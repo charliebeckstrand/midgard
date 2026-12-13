@@ -579,6 +579,30 @@ describe('a quote that waits for the reader', () => {
 		expect(screen.getByText('You approved').closest('p')).toHaveFocus()
 	})
 
+	it('leaves the focus where the reader moved it before the owner writes the answer', async () => {
+		const user = setupUser()
+
+		const { rerender } = renderUI(
+			<>
+				<ChatActivity events={[asks('pending')]} onDecide={() => {}} />
+				<input aria-label="Prompt" />
+			</>,
+		)
+
+		await user.click(screen.getByRole('button', { name: 'Approve' }))
+
+		await user.click(screen.getByRole('textbox', { name: 'Prompt' }))
+
+		rerender(
+			<>
+				<ChatActivity events={[asks('approved')]} onDecide={() => {}} />
+				<input aria-label="Prompt" />
+			</>,
+		)
+
+		expect(screen.getByRole('textbox', { name: 'Prompt' })).toHaveFocus()
+	})
+
 	it('gives a decline to onDecide', async () => {
 		const user = setupUser()
 

@@ -20,7 +20,6 @@ import { StatusDot } from '../../components/status'
 import { cn } from '../../core/cn'
 import { useMediaQuery } from '../../hooks/use-media-query'
 import { ControlScope } from '../../primitives/control/context'
-import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useInScrollRegion } from '../../primitives/virtual/context'
@@ -43,6 +42,7 @@ import { TOOL_STATUS } from './engine/chat-tool-status'
 import { useChatActivityFollow } from './use-chat-activity-follow'
 import { useChatActivityNews } from './use-chat-activity-news'
 import { useChatActivityWindow } from './use-chat-activity-window'
+import { useChatAnswerFocus } from './use-chat-answer-focus'
 
 const messages = defineMessages<{
 	label: Record<never, never>
@@ -106,8 +106,8 @@ export type ChatActivityProps = Omit<ComponentProps<'section'>, 'title' | 'child
 	/** What the work was for, such as `Ship the pricing page`. The header shows it beside the name of the log. */
 	title?: string
 	/**
-	 * Takes the answer of the reader to a quote that waits for one
-	 * (`decision: 'pending'`). Write it on the event as the `decision` of its
+	 * Fires when the reader answers a quote that waits for an answer
+	 * (`decision: 'pending'`). Write the answer on the event as the `decision` of its
 	 * quote, and the row records it. With no `onDecide`, the buttons of a
 	 * pending quote are read-only, as an ask is where a message takes no answer.
 	 */
@@ -141,10 +141,11 @@ export type ChatActivityProps = Omit<ComponentProps<'section'>, 'title' | 'child
  * name of the log and the title.
  *
  * The log can be live: the owner gives it new events as the agent works.
- * Each step that ends is spoken through the shared live region, and the
- * history that a log first gets, at the mount or later, says nothing. In a
- * scroll region, such as the body of a sheet, the region follows the newest
- * event while the reader is at its end, as a transcript does. A scroll of the reader toward the start
+ * Each step that ends, and each quote that starts to wait for the reader, is
+ * spoken through the shared live region, and the history that a log first
+ * gets, at the mount or later, says nothing. In a scroll region, such as the
+ * body of a sheet, the region follows the newest event while the reader is at
+ * its end, as a transcript does. A scroll of the reader toward the start
  * stops it, and a scroll back to the end starts it again.
  *
  * A log of more than 100 events in a scroll region, such as the body of a
@@ -448,10 +449,10 @@ type ChatActivityAnswerProps = {
  *
  * @remarks
  * The owner writes the answer on the event, so the record replaces the
- * buttons in a later render. When a button held the focus, the record takes
- * it, so the focus does not fall to the body (WCAG 2.4.3), as the alert of an
- * answered ask takes it in a message. With no `onDecide`, the buttons draw in
- * a locked scope, read-only.
+ * buttons in a later render. The record takes the focus from a button, as
+ * the alert of an answered ask takes it in a message
+ * ({@link useChatAnswerFocus}). With no `onDecide`, the buttons draw in a
+ * locked scope, read-only.
  *
  * @internal
  */
@@ -460,24 +461,12 @@ function ChatActivityAnswer({ decision, onDecide }: ChatActivityAnswerProps) {
 
 	const slots = k()
 
-	const askRef = useRef<HTMLDivElement>(null)
-
-	// Set when an answer leaves a button that holds the focus.
-	const focusRecord = useRef(false)
+	const { askRef, answered, answerRef } = useChatAnswerFocus()
 
 	const answer = (next: Exclude<ChatActivityDecision, 'pending'>) => {
-		focusRecord.current = askRef.current?.contains(document.activeElement) ?? false
+		answered()
 
 		onDecide?.(next)
-	}
-
-	// Runs when the record mounts, which is the commit that drew the answer.
-	const recordRef = (node: HTMLParagraphElement | null) => {
-		if (node === null || !focusRecord.current) return
-
-		focusRecord.current = false
-
-		focusFromInput(node)
 	}
 
 	if (decision === 'pending') {
@@ -496,7 +485,7 @@ function ChatActivityAnswer({ decision, onDecide }: ChatActivityAnswerProps) {
 	}
 
 	return (
-		<p ref={recordRef} tabIndex={-1} className={slots.decision}>
+		<p ref={answerRef} tabIndex={-1} className={slots.decision}>
 			<Icon icon={decision === 'approved' ? Check : X} size={14} />
 			{intl.formatMessage(messages[decision])}
 		</p>

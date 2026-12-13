@@ -9,7 +9,8 @@
  * once it has settled. Never say a chunk. A reply rewrites itself many times
  * a second, and a region that read every rewrite would be worse than silence.
  * The rule of an activity log is the same: say each step that ended, and not
- * each step that starts (`activityNews`).
+ * each step that starts. Also say each quote that starts to wait for the
+ * reader, because the agent stops until the reader answers (`activityNews`).
  *
  * Each builder takes the intl of the reader and speaks in its language.
  */
