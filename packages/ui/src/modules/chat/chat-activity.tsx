@@ -97,8 +97,6 @@ export function ChatActivity({ events, title, className, ...props }: ChatActivit
 
 	const groups = toActivityGroups(events)
 
-	let index = 0
-
 	return (
 		<section
 			aria-labelledby={title === undefined ? `${id}-label` : `${id}-label ${id}-title`}
@@ -136,18 +134,14 @@ export function ChatActivity({ events, title, className, ...props }: ChatActivit
 							aria-labelledby={group.phase === undefined ? undefined : phaseId}
 							className={slots.list}
 						>
-							{group.events.map((event) => {
-								const position = index++
-
-								return (
-									<ChatActivityItem
-										key={event.id}
-										event={event}
-										first={position === 0}
-										last={position === events.length - 1}
-									/>
-								)
-							})}
+							{group.events.map((event) => (
+								<ChatActivityItem
+									key={event.id}
+									event={event}
+									first={event === events[0]}
+									last={event === events.at(-1)}
+								/>
+							))}
 						</ol>
 					</div>
 				)
