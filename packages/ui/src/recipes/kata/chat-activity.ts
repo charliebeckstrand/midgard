@@ -67,15 +67,9 @@ export const k = defineKata({
 			},
 		},
 		/**
-		 * The node on the rail. An event with a status shows its mark on the soft
-		 * fill of its hue. Forced colors remove the fill, so the node of a status
-		 * keeps a ring, and a plain dot stays apart from a dot that runs. A plain
-		 * event shows a small dot.
-		 */
-		/**
 		 * A turn between the main rail and a branch, drawn by the lane of the
 		 * branch. It goes from the top of the row to the middle of the node, and
-		 * its style sets `--lane`, the number of lanes that it crosses. A `fork`
+		 * its style sets `--lane`, the column of the branch. A `fork`
 		 * goes down the main rail and turns to the side of the node on the
 		 * branch. A `merge` goes down the branch and turns to the side of the
 		 * node on the main rail. The half pixels put each line on the middle of
@@ -92,6 +86,12 @@ export const k = defineKata({
 					'end-[calc(50%-0.5px)] w-[calc((var(--lane)-1)*1.25rem+0.625rem+0.5px)] rounded-ee-[0.625rem] border-e',
 			},
 		},
+		/**
+		 * The node on the rail. An event with a status shows its mark on the soft
+		 * fill of its hue. Forced colors remove the fill, so the node of a status
+		 * keeps a ring, and a plain dot stays apart from a dot that runs. A plain
+		 * event shows a small dot.
+		 */
 		node: {
 			base: [flex.row, 'size-5 shrink-0 items-center justify-center rounded-full'],
 			tone: {

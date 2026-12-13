@@ -54,7 +54,7 @@ export type ChatActivityEvent = {
 	 */
 	phase?: string
 	/**
-	 * The lane of the event, a whole number. `0`, the default, is the main
+	 * The lane of the event, a whole number from `0`. `0`, the default, is the main
 	 * rail. A higher lane is a branch of work that runs beside it, such as one
 	 * of two test shards. A branch turns out of the main rail at its first event, and
 	 * each open branch turns back into the main rail at the next event on lane
@@ -110,8 +110,6 @@ export type ChatActivityGroup = {
 
 const NONE: ChatActivityLane = { above: 'none', node: false, below: false }
 
-const MERGE: ChatActivityLane = { above: 'merge', node: false, below: false }
-
 /**
  * What the lane `column` draws in the row of an event on `lane`. `into` gives,
  * for each lane, whether its rail comes down into the row, and `last` is true
@@ -139,7 +137,7 @@ function toLane(
 		return { above: column > 0 && into[0] === true ? 'fork' : 'none', node: true, below }
 	}
 
-	if (lane === 0) return enters ? MERGE : NONE
+	if (lane === 0) return enters ? { above: 'merge', node: false, below: false } : NONE
 
 	if (column > 0 && !enters) return NONE
 
