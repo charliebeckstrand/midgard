@@ -11,7 +11,7 @@ const SERIES = [
 // The page owns the set of hidden series, by the key of each series. The
 // legend switches report each change, and the subtitle reads the set.
 export default function HiddenSeries() {
-	const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set(['costs']))
+	const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set())
 
 	const names = SERIES.filter((series) => hidden.has(series.yKey)).map((series) => series.yName)
 
