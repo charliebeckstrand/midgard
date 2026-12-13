@@ -2,10 +2,10 @@
 
 import type { RefObject } from 'react'
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
+import { findRegionScroller } from '../../primitives/virtual/context'
 import { pitchLength, useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { FIRST_ROW_ESTIMATE, OVERSCAN } from '../../primitives/virtual/virtual-policy'
 import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margin'
-import { isScrollOverflow } from '../../utilities/scroll-overflow'
 
 /**
  * The height of a row and the gap after it, as CSS gives them (`kata/list.ts`).
@@ -38,26 +38,6 @@ const UNMEASURED_ROWS = 12
  * @internal
  */
 type ListFrame = { scrollMargin: number; gap: number; row: number }
-
-/**
- * The scroller that the list windows over: the nearest ancestor of the list
- * that scrolls on the block axis, up to the scroll region. A box in the region
- * that scrolls on its own, such as a box with a maximum height, holds the list
- * in place of the region. The list knows that it is in a region from its first
- * render (`ScrollRegionContext`), and the region marks its scroller with
- * `data-scroll-region`. The ref of the region attaches after the layout effects
- * of the list in a commit, so the list finds the scroller in the DOM.
- * @internal
- */
-function findScroller(list: HTMLElement | null): HTMLElement | null {
-	const region = list?.closest<HTMLElement>('[data-scroll-region]') ?? null
-
-	for (let node = list?.parentElement ?? null; node && node !== region; node = node.parentElement) {
-		if (isScrollOverflow(getComputedStyle(node).overflowY)) return node
-	}
-
-	return region
-}
 
 /** The frame until the list lays out. @internal */
 const FIRST_FRAME: ListFrame = { scrollMargin: 0, gap: 0, row: FIRST_ROW_ESTIMATE }
@@ -115,7 +95,7 @@ export function useListWindow({
 	useLayoutEffect(() => {
 		const list = listRef.current
 
-		const scroller = findScroller(list)
+		const scroller = findRegionScroller(list)
 
 		if (!enabled || !list || !scroller) return
 
@@ -156,7 +136,7 @@ export function useListWindow({
 	}, [enabled, listRef])
 
 	const getScrollElement = useCallback(
-		() => (enabled ? findScroller(listRef.current) : null),
+		() => (enabled ? findRegionScroller(listRef.current) : null),
 		[enabled, listRef],
 	)
 

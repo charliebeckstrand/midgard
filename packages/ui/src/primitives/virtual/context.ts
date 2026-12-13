@@ -5,6 +5,7 @@ import { useId, useRef, useState } from 'react'
 import { createContext } from '../../core/create-context'
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { isScrollOverflow } from '../../utilities/scroll-overflow'
 
 /**
  * Whether the part is in a scroll region, such as the body of a dialog, a
@@ -19,6 +20,28 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 export const [ScrollRegionContext, useInScrollRegion] = createContext<boolean>('ScrollRegion', {
 	default: false,
 })
+
+/**
+ * The scroller that a long list in a scroll region windows over: the nearest
+ * ancestor of the list that scrolls on the block axis, up to the scroll
+ * region. A box in the region that scrolls on its own, such as a box with a
+ * maximum height, holds the list in place of the region. The list knows that
+ * it is in a region from its first render ({@link ScrollRegionContext}), and
+ * the region marks its scroller with `data-scroll-region`. The ref of the
+ * region attaches after the layout effects of the list in a commit, so the
+ * list finds the scroller in the DOM.
+ *
+ * @internal
+ */
+export function findRegionScroller(list: HTMLElement | null): HTMLElement | null {
+	const region = list?.closest<HTMLElement>('[data-scroll-region]') ?? null
+
+	for (let node = list?.parentElement ?? null; node && node !== region; node = node.parentElement) {
+		if (isScrollOverflow(getComputedStyle(node).overflowY)) return node
+	}
+
+	return region
+}
 
 /**
  * The registration point that a roving owner gives to a `VirtualOptions` below
