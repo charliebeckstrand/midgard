@@ -592,10 +592,11 @@ export type ChartFrameProps = AccessibleName & {
 	 */
 	onActivate?: (index: number, press: ChartPress, stop: number) => void
 	/**
-	 * The hover indices of the held selection, or `null`. Marks that read the mark
-	 * emphasis keep full strength on these and recede elsewhere, until a hover
-	 * takes the emphasis. The keyboard cursor says "selected" on a stop at one of
-	 * these, and speaks the new state after Enter or Space picks it. Where the
+	 * The keys of the held selection, or `null`: hover indices, or the keys
+	 * that {@link selectionKey} gives. Marks that read the mark emphasis keep full
+	 * strength on these and recede elsewhere. A hover does not take the emphasis
+	 * while a selection is held. The keyboard cursor says "selected" on a stop at
+	 * one of these, and speaks the new state after Enter or Space picks it. Where the
 	 * stops index {@link readout}'s categories (no {@link describePoint}), the
 	 * data table also names the row of each one "selected".
 	 */
@@ -955,7 +956,7 @@ export function ChartFrame({
 
 	// The mark emphasis the marks and tooltip both read: the pointed marks, else
 	// the series the legend or keyboard emphasizes, lifted to a whole-series
-	// reference. The held category selection lights only its own data under either.
+	// reference. The held selection lights only its own data under either.
 	const markSeries = emphasizeMarks ? seriesEmphasis : null
 
 	// A pointer on rules alone emphasizes no mark: the marks recede as a whole.

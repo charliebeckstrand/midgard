@@ -348,6 +348,23 @@ describe('ScatterChart', () => {
 		])
 	})
 
+	it('selects a point by its row in data, after a row that does not parse', () => {
+		const { container } = renderUI(
+			scatter({
+				data: [{ distance: 'n/a', dwell: 1 }, ...STOPS],
+				animate: true,
+				selectedPoints: [{ series: 0, datum: 2 }],
+			}),
+		)
+
+		// Row 2 is the second drawn point, because row 0 draws no disc.
+		const lit = points(container).map(
+			(disc) => !(disc.parentElement?.getAttribute('class') ?? '').includes(CHART_RECEDE),
+		)
+
+		expect(lit).toEqual([false, true, false])
+	})
+
 	it('selects nothing for points that draw no disc', () => {
 		const { container } = renderUI(
 			scatter({

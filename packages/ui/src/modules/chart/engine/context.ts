@@ -195,9 +195,9 @@ export function useChartMarkLit(series: number, datum: number): boolean {
 
 /**
  * The keys of a held selection, for a chart whose selection does not key on the
- * hover index, such as a scatter, whose points share an x column. A key names
- * one data point. Absent, a mark keys on its datum, and a keyboard stop on its
- * hover index.
+ * hover index. An example is a scatter, whose points share an x column. A key
+ * names one data point. Absent, a mark keys on its datum, and a keyboard stop on
+ * its hover index.
  *
  * @internal
  */
@@ -228,7 +228,7 @@ function selectionLights(
 
 /**
  * Resolves the shared {@link ChartMarkEmphasis}. The pointed marks take the
- * emphasis, unless a category selection is held. The legend or keyboard series
+ * emphasis, unless a selection is held. The legend or keyboard series
  * lifts to a whole-series reference, and the held selection lights only its own
  * data. Else nothing is emphasized, and every mark reads lit. The frame builds
  * it from its own pointer state and the emphasis and selection that its chart
