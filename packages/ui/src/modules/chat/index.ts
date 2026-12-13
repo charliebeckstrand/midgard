@@ -1,11 +1,12 @@
 /**
- * The parts of a chat: a transcript, message bubbles, a prompt, and a list of
- * conversations.
+ * The parts of a chat: a transcript, message bubbles, a prompt, a list of
+ * conversations, and a log of what an agent did.
  *
  * @packageDocumentation
  */
 
 export type { ChatMessageVariants } from '../../recipes/kata/chat-message'
+export { ChatActivity, type ChatActivityProps } from './chat-activity'
 export {
 	ChatCitationProvider,
 	type ChatCitationProviderProps,
@@ -21,6 +22,7 @@ export {
 	type ChatTranscriptSkeletonProps,
 } from './chat-transcript-skeleton'
 export { chatActionParameters } from './engine/chat-action-parameters'
+export type { ChatActivityEvent, ChatActivityRun } from './engine/chat-activity'
 export {
 	type ChatAgUiEvent,
 	type ChatAgUiOptions,

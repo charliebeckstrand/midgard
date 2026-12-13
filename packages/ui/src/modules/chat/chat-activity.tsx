@@ -1,0 +1,257 @@
+'use client'
+
+import { File, GitBranch, GitCommitHorizontal, GitPullRequest } from 'lucide-react'
+import type { ComponentProps } from 'react'
+import { useId } from 'react'
+import { Badge } from '../../components/badge'
+import { Icon } from '../../components/icon'
+import { Markdown } from '../../components/markdown'
+import { StatusDot } from '../../components/status'
+import { cn } from '../../core/cn'
+import { useIntl } from '../../primitives/intl/context'
+import { defineMessages } from '../../primitives/intl/intl-messages'
+import { k } from '../../recipes/kata/chat-activity'
+import { MESSAGE_HEADING_OFFSET } from './chat-constants'
+import { TOOL_STATUS } from './chat-tool-status'
+import type { ChatActivityEvent, ChatActivityRun } from './engine/chat-activity'
+import { toActivityGroups } from './engine/chat-activity'
+
+const messages = defineMessages<{
+	label: Record<never, never>
+	count: { count: number }
+	diff: { added: number; removed: number }
+	approved: Record<never, never>
+	declined: Record<never, never>
+}>({
+	label: {
+		id: 'ui.chat.activity.label',
+		defaultMessage: 'Activity',
+		description: 'The name of the log of what an agent did.',
+	},
+	count: {
+		id: 'ui.chat.activity.count',
+		defaultMessage: '{count, plural, one {# event} other {# events}}',
+		description: 'The number of events in the log of what an agent did.',
+	},
+	diff: {
+		id: 'ui.chat.activity.diff',
+		defaultMessage:
+			'{added, plural, one {# line added} other {# lines added}}, {removed, plural, one {# line removed} other {# lines removed}}',
+		description: 'The lines that a change added and removed, for a screen reader.',
+	},
+	approved: {
+		id: 'ui.chat.activity.approved',
+		defaultMessage: 'You approved',
+		description: 'The record that the reader said yes to a request of an agent.',
+	},
+	declined: {
+		id: 'ui.chat.activity.declined',
+		defaultMessage: 'You declined',
+		description: 'The record that the reader said no to a request of an agent.',
+	},
+})
+
+/** The icon of a `ref` chip, by the kind of thing that it names. @internal */
+const REF_ICON = {
+	'pull-request': GitPullRequest,
+	branch: GitBranch,
+	commit: GitCommitHorizontal,
+	file: File,
+} as const
+
+/** Props for {@link ChatActivity}. The `<section>` takes the rest. */
+export type ChatActivityProps = Omit<ComponentProps<'section'>, 'title' | 'children'> & {
+	/** The events, in the order that they happened. */
+	events: ChatActivityEvent[]
+	/** What the work was for, such as `Ship the pricing page`. The header shows it beside the name of the log. */
+	title?: string
+}
+
+/**
+ * A log of what an agent did, read as a story: one line for each event, on
+ * a rail of dots, in groups by phase.
+ *
+ * @remarks
+ * A line names who acted and what they did. Its prose can hold chips: a
+ * thing that the work touched, the lines that a change added and removed, or
+ * how a step ended. Under the line, a quote shows a message of the agent, and
+ * the answer of the reader to it.
+ *
+ * The rail is part of each row, and the data gives each part of it: the
+ * first event has no rail above its dot, and the last event has none below.
+ * The server markup thus draws the final rail, and hydration moves nothing.
+ *
+ * The dot of an event with a `status` takes the hue of the status and its
+ * name, as the dot of a tool step does. The dot of an event with no status is
+ * a plain dot with no name.
+ *
+ * Each group is a list, named by its phase. The section is named by the
+ * name of the log and the title.
+ */
+export function ChatActivity({ events, title, className, ...props }: ChatActivityProps) {
+	const intl = useIntl()
+
+	const id = useId()
+
+	const slots = k()
+
+	const groups = toActivityGroups(events)
+
+	let index = 0
+
+	return (
+		<section
+			aria-labelledby={title === undefined ? `${id}-label` : `${id}-label ${id}-title`}
+			{...props}
+			data-slot="chat-activity"
+			className={cn(k().base, className)}
+		>
+			<header className={slots.header}>
+				<span id={`${id}-label`} className={slots.label}>
+					{intl.formatMessage(messages.label)}
+				</span>
+				{title !== undefined && (
+					<span id={`${id}-title`} className={slots.title}>
+						{title}
+					</span>
+				)}
+				<span className={slots.count}>
+					{intl.formatMessage(messages.count, { count: events.length })}
+				</span>
+			</header>
+			{groups.map((group, groupIndex) => {
+				const phaseId = `${id}-${groupIndex}`
+
+				return (
+					<div key={group.id}>
+						{group.phase !== undefined && (
+							<div id={phaseId} data-slot="chat-activity-phase" className={slots.phase}>
+								<span aria-hidden className={slots.marker}>
+									<span className={k({ edge: 'through', shown: groupIndex > 0 }).segment} />
+								</span>
+								<span>{group.phase}</span>
+							</div>
+						)}
+						<ol
+							aria-labelledby={group.phase === undefined ? undefined : phaseId}
+							className={slots.list}
+						>
+							{group.events.map((event) => {
+								const position = index++
+
+								return (
+									<ChatActivityItem
+										key={event.id}
+										event={event}
+										first={position === 0}
+										last={position === events.length - 1}
+									/>
+								)
+							})}
+						</ol>
+					</div>
+				)
+			})}
+		</section>
+	)
+}
+
+/** Props for {@link ChatActivityItem}. @internal */
+type ChatActivityItemProps = {
+	event: ChatActivityEvent
+	/** Whether the event is the first of the log, which has no rail above its dot. */
+	first: boolean
+	/** Whether the event is the last of the log, which has no rail below its dot. */
+	last: boolean
+}
+
+/** One row of a {@link ChatActivity}: the dot on the rail, the line, the quote, and the time. @internal */
+function ChatActivityItem({ event, first, last }: ChatActivityItemProps) {
+	const intl = useIntl()
+
+	const slots = k()
+
+	const look = event.status === undefined ? undefined : TOOL_STATUS[event.status]
+
+	const runs = typeof event.text === 'string' ? [event.text] : event.text
+
+	return (
+		<li data-slot="chat-activity-item" data-status={event.status} className={slots.item}>
+			<span className={slots.marker}>
+				<span aria-hidden className={k({ edge: 'above', shown: !first }).segment} />
+				<StatusDot
+					status={look?.status ?? 'info'}
+					pulse={look?.pulse}
+					label={look === undefined ? undefined : intl.formatMessage(look.label)}
+					className={slots.dot}
+				/>
+				<span aria-hidden className={k({ edge: 'below', shown: !last }).segment} />
+			</span>
+			<div className={slots.body}>
+				<p>
+					{event.actor !== undefined && (
+						<>
+							<span className={slots.actor}>{event.actor}</span>{' '}
+						</>
+					)}
+					{runs.map((run, runIndex) => (
+						// biome-ignore lint/suspicious/noArrayIndexKey: the runs of a line are fixed in order, and a run has no id.
+						<ChatActivityRunView key={runIndex} run={run} />
+					))}
+				</p>
+				{event.quote !== undefined && (
+					<>
+						<div data-slot="chat-activity-quote" className={slots.quote}>
+							<Markdown headingOffset={MESSAGE_HEADING_OFFSET}>{event.quote.text}</Markdown>
+						</div>
+						{event.quote.decision !== undefined && (
+							<p className={slots.decision}>{intl.formatMessage(messages[event.quote.decision])}</p>
+						)}
+					</>
+				)}
+			</div>
+			{event.timestamp !== undefined && <span className={slots.timestamp}>{event.timestamp}</span>}
+		</li>
+	)
+}
+
+/** Draws one run of the sentence of an event. @internal */
+function ChatActivityRunView({ run }: { run: ChatActivityRun }) {
+	const intl = useIntl()
+
+	const slots = k()
+
+	if (typeof run === 'string') return run
+
+	switch (run.kind) {
+		case 'ref':
+			return (
+				<Badge
+					variant="outline"
+					href={run.href}
+					prefix={<Icon icon={REF_ICON[run.icon]} />}
+					className={slots.chip}
+				>
+					{run.label}
+				</Badge>
+			)
+		case 'diff':
+			return (
+				<span className={slots.diff}>
+					<span aria-hidden>
+						<span className={slots.added}>+{intl.formatNumber(run.added)}</span>{' '}
+						<span className={slots.removed}>−{intl.formatNumber(run.removed)}</span>
+					</span>
+					<span className="sr-only">
+						{intl.formatMessage(messages.diff, { added: run.added, removed: run.removed })}
+					</span>
+				</span>
+			)
+		case 'badge':
+			return (
+				<Badge variant="soft" color={TOOL_STATUS[run.status].color} className={slots.chip}>
+					{run.label}
+				</Badge>
+			)
+	}
+}
