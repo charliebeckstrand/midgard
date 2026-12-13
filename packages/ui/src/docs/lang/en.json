@@ -8021,7 +8021,7 @@
 	},
 	"docs.prop.variant.flush": {
 		"defaultMessage": "Flush",
-		"description": "An option of the Variant field of a playground in the docs. It sets the prop variant to 'flush' on Button, HoldButton, IconButton."
+		"description": "An option of the Variant field of a playground in the docs. It sets the prop variant to 'flush' on IconButton."
 	},
 	"docs.prop.variant.outline": {
 		"defaultMessage": "Outline",
