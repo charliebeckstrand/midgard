@@ -79,7 +79,7 @@ describe('ChatMessage', () => {
 		expect(bySlot(container, 'chat-message-failure')?.className).not.toContain('mt-3')
 	})
 
-	it('ends the failure line with a soft Retry button that calls onRetry', () => {
+	it('starts the failure line with a Retry icon button in place of the dot', () => {
 		const onRetry = vi.fn()
 
 		const { container } = renderUI(
@@ -88,21 +88,27 @@ describe('ChatMessage', () => {
 			</ChatMessage>,
 		)
 
-		const retry = within(getSlot(container, 'chat-message-failure')).getByRole('button', {
-			name: 'Retry',
-		})
+		const failure = getSlot(container, 'chat-message-failure')
 
-		expect(retry).toHaveAttribute('data-variant', 'soft')
+		const retry = within(failure).getByRole('button', { name: 'Retry' })
+
+		expect(failure.firstElementChild).toBe(retry)
+
+		expect(bySlot(failure, 'status-dot')).toBeNull()
 
 		fireEvent.click(retry)
 
 		expect(onRetry).toHaveBeenCalledOnce()
 	})
 
-	it('draws no Retry button without onRetry, or on a reply that did not fail', () => {
-		const { rerender } = renderUI(<ChatMessage failed>Late stops rose</ChatMessage>)
+	it('draws the dot and no Retry button without onRetry, or no button on a reply that did not fail', () => {
+		const { container, rerender } = renderUI(<ChatMessage failed>Late stops rose</ChatMessage>)
 
 		expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+
+		expect(getSlot(container, 'chat-message-failure').firstElementChild).toBe(
+			getSlot(container, 'status-dot'),
+		)
 
 		rerender(<ChatMessage onRetry={() => {}}>Late stops rose</ChatMessage>)
 
