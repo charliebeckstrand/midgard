@@ -7,7 +7,6 @@ import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'r
 import type { ContextMenuOptions } from '../../components/context-menu/types'
 import { IconButton } from '../../components/icon-button'
 import { cn } from '../../core/cn'
-import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
 import { useMediaQuery } from '../../hooks/use-media-query'
@@ -25,8 +24,8 @@ import { describeTranscript } from './engine/chat-announcements'
 import type { ChatBranch } from './engine/chat-branch/types'
 import type { ChatActionResult } from './engine/chat-content/types'
 import type { ChatMessageData } from './engine/types'
+import { useChatPin } from './use-chat-pin'
 import { useChatTranscriptItemKey } from './use-chat-transcript-item-key'
-import { useChatTranscriptPin } from './use-chat-transcript-pin'
 import { useChatTranscriptStatus } from './use-chat-transcript-status'
 
 const labels = defineMessages({
@@ -317,7 +316,6 @@ export function ChatTranscript({
 	onRetry,
 	className,
 	ref,
-	onScroll,
 	...props
 }: ChatTranscriptProps) {
 	const containerRef = useRef<HTMLDivElement>(null)
@@ -431,7 +429,7 @@ export function ChatTranscript({
 	const contentRef = useRef<HTMLDivElement>(null)
 
 	// Every scroll of the transcript goes to the end of its newest row.
-	const pin = useChatTranscriptPin({
+	const pin = useChatPin({
 		containerRef,
 		contentRef,
 		goToEnd: (behavior) => scrollToIndex(count - 1, { align: 'end', behavior }),
@@ -540,7 +538,6 @@ export function ChatTranscript({
 			aria-label={intl.formatMessage(labels.conversation)}
 			{...props}
 			ref={setContainer}
-			onScroll={composeEventHandlers(onScroll, pin.onScroll)}
 			role="log"
 			aria-live="off"
 			className={cn(slots.base, className)}

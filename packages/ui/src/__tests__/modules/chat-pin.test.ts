@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import type { ChatPinEvent, ChatPinState } from '../../modules/chat/engine/chat-transcript-pin'
-import { INITIAL_PIN, transitionPin } from '../../modules/chat/engine/chat-transcript-pin'
+import type { ChatPinEvent, ChatPinState } from '../../modules/chat/engine/chat-pin'
+import { INITIAL_PIN, transitionPin } from '../../modules/chat/engine/chat-pin'
 
 /** Steps the pin through `events`, and gives the end state and each scroll. */
 function run(events: ChatPinEvent[], from: ChatPinState = INITIAL_PIN) {

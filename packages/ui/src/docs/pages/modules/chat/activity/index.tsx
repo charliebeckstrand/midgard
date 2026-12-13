@@ -1,4 +1,5 @@
 import { Example } from '../../../../kit/index.ts'
+import ALiveRun from './a-live-run.tsx'
 import ALongRun from './a-long-run.tsx'
 import ARunOfWork from './a-run-of-work.tsx'
 import ParallelWork from './parallel-work.tsx'
@@ -8,6 +9,7 @@ export default function ActivityTab() {
 		<>
 			<Example of={ARunOfWork} box="surface" />
 			<Example of={ParallelWork} box="surface" />
+			<Example of={ALiveRun} />
 			<Example of={ALongRun} />
 		</>
 	)
