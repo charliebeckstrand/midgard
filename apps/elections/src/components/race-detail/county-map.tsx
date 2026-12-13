@@ -15,8 +15,14 @@ export type CountyMapProps = {
 	state: string
 	/** The race is statewide, so its map holds every county of the state. */
 	statewide: boolean
-	/** The counties of the race, or `undefined` while the race loads. */
+	/** The counties of the race, or `undefined` while the race loads or after it fails. */
 	counties: readonly CountyResult[] | undefined
+	/**
+	 * The race did not load, so the shapes stop their pulse. The caller says so
+	 * in words.
+	 * @defaultValue false
+	 */
+	failed?: boolean
 	/** Opens a county of the race, by its FIPS code. Omit it for a map whose counties open nothing. */
 	onCounty?: (fips: string) => void
 	/**
@@ -46,13 +52,15 @@ type CountyRow = { fips: string; winner: string }
  *
  * Until the counties of the race load, a statewide race draws the shapes of its
  * state, and they pulse. The counties of a district are known only from the
- * race, so a district race reserves the frame until then.
+ * race, so a district race reserves the frame until then. A race that did not
+ * load stops the pulse (`failed`).
  */
 export function CountyMap({
 	label,
 	state,
 	statewide,
 	counties,
+	failed = false,
 	onCounty,
 	aspectRatio = 'auto',
 	shapes: seeded = null,
@@ -93,7 +101,7 @@ export function CountyMap({
 			geography={geography}
 			projection="identity"
 			aspectRatio={aspectRatio}
-			loading={counties === undefined}
+			loading={counties === undefined && !failed}
 			regionKey="fips"
 			onRegionClick={onCounty}
 			isRegionDisabled={(fips: string) => !counted.has(fips)}

@@ -24,7 +24,7 @@ import { entryKey, matchesSearch, stateRaces, stepEntry } from '../../utilities/
 import { contestItems } from '../../utilities/trail'
 import { OfficeCard } from '../office-card'
 import { RaceCard } from '../race-card'
-import type { CountyMapSeed } from '../race-detail'
+import type { CountyMapSeed, RaceError } from '../race-detail'
 import { RaceDetail, usePreloadCountyMap } from '../race-detail'
 import type { CountyMapProps } from '../race-detail/county-map'
 import { useBackToSearch } from '../race-search'
@@ -298,6 +298,7 @@ function CountyView({
 function raceView(
 	entry: RaceEntry,
 	race: Race | undefined,
+	error: RaceError | null,
 	trail: TrailCrumb[],
 	step: DrawerStep,
 	go: Go,
@@ -333,6 +334,7 @@ function raceView(
 			<RaceDetail
 				entry={entry}
 				race={race}
+				error={error}
 				onCounty={(fips) => go({ ...step, county: fips })}
 				view={views.view}
 				onViewChange={views.onViewChange}
@@ -353,6 +355,7 @@ function drawerView(
 	step: DrawerStep,
 	entry: RaceEntry | undefined,
 	race: Race | undefined,
+	error: RaceError | null,
 	go: Go,
 	views: Views,
 	layouts: Layouts,
@@ -373,7 +376,8 @@ function drawerView(
 		}
 	}
 
-	if (entry !== undefined) return raceView(entry, race, trail, step, go, views, layouts, maps)
+	if (entry !== undefined)
+		return raceView(entry, race, error, trail, step, go, views, layouts, maps)
 
 	if (office.contest.depth !== 'district' || step.district !== null) return null
 
@@ -381,6 +385,18 @@ function drawerView(
 		steps: trail,
 		body: <StateDelegation office={office} step={step} go={go} search={search} />,
 	}
+}
+
+/**
+ * The error of the read of a race, or `null` when the Drawer has the race or
+ * no read of it failed. A read again of a query with no data clears its error
+ * until the read ends. Thus the count of errors holds the alert in place, and
+ * its button shows the read.
+ */
+function raceError(read: ReturnType<typeof useRace>, race: Race | undefined): RaceError | null {
+	if (race !== undefined || read.errorUpdateCount === 0) return null
+
+	return { onRetry: () => void read.refetch(), retrying: read.isFetching }
 }
 
 /**
@@ -433,6 +449,8 @@ export function ElectionDrawer({ election, seed }: ElectionDrawerProps) {
 
 	const race = read.data?.id === entry?.raceId ? read.data : undefined
 
+	const error = raceError(read, race)
+
 	// The address holds the view of the race, so a reload opens the same view.
 	// A switch of view writes over the entry, so Back walks the trail and not the
 	// switches. A county keeps the view, so the map stays across a visit to one of
@@ -468,7 +486,20 @@ export function ElectionDrawer({ election, seed }: ElectionDrawerProps) {
 	const view =
 		step === null
 			? null
-			: drawerView(election, results, step, entry, race, go, views, layouts, search, pathname, maps)
+			: drawerView(
+					election,
+					results,
+					step,
+					entry,
+					race,
+					error,
+					go,
+					views,
+					layouts,
+					search,
+					pathname,
+					maps,
+				)
 
 	return <ResultDrawer view={view && { ...view, onBackToSearch }} onClose={() => go(null)} />
 }
