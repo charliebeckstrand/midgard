@@ -83,7 +83,7 @@ export type ChatActivityProps = Omit<ComponentProps<'section'>, 'title' | 'child
  *
  * The dot of an event with a `status` takes the hue of the status and its
  * name, as the dot of a tool step does. The dot of an event with no status is
- * a plain dot with no name.
+ * a plain neutral dot with no name, so no hue of a status means two things.
  *
  * Each group is a list, named by its phase. The section is named by the
  * name of the log and the title.
@@ -174,7 +174,7 @@ function ChatActivityItem({ event, first, last }: ChatActivityItemProps) {
 			<span className={slots.marker}>
 				<span aria-hidden className={k({ edge: 'above', shown: !first }).segment} />
 				<StatusDot
-					status={look?.status ?? 'info'}
+					status={look?.status}
 					pulse={look?.pulse}
 					label={look === undefined ? undefined : intl.formatMessage(look.label)}
 					className={slots.dot}

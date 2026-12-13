@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { ChatActivityEvent } from '../../modules/chat'
 import { ChatActivity } from '../../modules/chat'
 import { toActivityGroups } from '../../modules/chat/engine/chat-activity'
+import { k as badgeKata } from '../../recipes/kata/badge'
 import { k } from '../../recipes/kata/chat-activity'
+import { k as statusKata } from '../../recipes/kata/status'
 import { allBySlot, bySlot, present, renderUI, screen, within } from '../helpers'
 
 function makeEvent(overrides: Partial<ChatActivityEvent> & Pick<ChatActivityEvent, 'id'>) {
@@ -119,12 +121,20 @@ describe('ChatActivity', () => {
 		expect(second).toBe(k({ edge: 'through', shown: true }).segment)
 	})
 
-	it('names the dot of an event with a status, and leaves a plain dot unnamed', () => {
-		renderUI(
+	it('names the dot of an event with a status, and leaves a plain dot unnamed and neutral', () => {
+		const { container } = renderUI(
 			<ChatActivity events={[makeEvent({ id: 'a', status: 'failed' }), makeEvent({ id: 'b' })]} />,
 		)
 
 		expect(screen.getAllByRole('img')).toHaveLength(1)
+
+		// A plain dot takes no hue of a status, so it never reads as `running`.
+		const plain = present(
+			allBySlot(container, 'chat-activity-item')[1]?.querySelector('[data-slot="status-dot"]'),
+			'the plain dot',
+		)
+
+		expect(plain.className).toContain(statusKata.color.inactive.join(' '))
 
 		expect(screen.getByRole('img', { name: 'Failed' })).toBeInTheDocument()
 	})
@@ -162,6 +172,39 @@ describe('ChatActivity', () => {
 		expect(within(item).getByText('12 of 12 passed')).toBeInTheDocument()
 	})
 
+	it.each([
+		['done', 'green'],
+		['failed', 'red'],
+		['running', 'blue'],
+	] as const)('paints a %s badge in %s', (status, color) => {
+		const { container } = renderUI(
+			<ChatActivity
+				events={[makeEvent({ id: 'a', text: [{ kind: 'badge', status, label: 'tests' }] })]}
+			/>,
+		)
+
+		const badge = present(bySlot(container, 'badge'), 'the badge')
+
+		expect(badge.className).toContain(badgeKata({ variant: 'soft', color }).base)
+	})
+
+	it.each([
+		['pull-request', 'git-pull-request'],
+		['branch', 'git-branch'],
+		['commit', 'git-commit-horizontal'],
+		['file', 'file'],
+	] as const)('draws the %s icon in a ref chip', (icon, name) => {
+		const { container } = renderUI(
+			<ChatActivity
+				events={[makeEvent({ id: 'a', text: [{ kind: 'ref', icon, label: 'main' }] })]}
+			/>,
+		)
+
+		expect(present(bySlot(container, 'badge'), 'the chip').querySelector('svg')).toHaveClass(
+			`lucide-${name}`,
+		)
+	})
+
 	it('draws a quote under the line, with the answer of the reader under it', () => {
 		const { container } = renderUI(
 			<ChatActivity
@@ -181,6 +224,16 @@ describe('ChatActivity', () => {
 		expect(told).toHaveTextContent('Keep the toggle.')
 
 		expect(told).not.toHaveTextContent('You')
+	})
+
+	it('records a declined request', () => {
+		renderUI(
+			<ChatActivity
+				events={[makeEvent({ id: 'a', quote: { text: 'Deploy?', decision: 'declined' } })]}
+			/>,
+		)
+
+		expect(screen.getByText('You declined')).toBeInTheDocument()
 	})
 
 	it('shows the time of an event as the caller gives it', () => {

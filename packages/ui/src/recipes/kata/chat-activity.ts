@@ -6,12 +6,13 @@
  * column.
  */
 import { defineKata, mode } from '../../core/recipe'
-import { iro, ji, narabi, omote } from '../kiso'
+import { iro, ji, narabi, omote, sen } from '../kiso'
 
 const { text } = iro
 const { size } = ji
 const { flex } = narabi
 const { bg } = omote
+const { forced } = sen
 
 /**
  * The columns of each row. Each row sets the same columns, so the rail, the
@@ -61,7 +62,7 @@ export const k = defineKata({
 				true: [
 					...mode('bg-zinc-200', 'dark:bg-zinc-700'),
 					// The rail is only a background, which forced colors remove.
-					'forced-colors:bg-[CanvasText]',
+					forced.shape,
 				],
 				false: '',
 			},
@@ -74,7 +75,8 @@ export const k = defineKata({
 		diff: 'tabular-nums whitespace-nowrap',
 		added: text.success,
 		removed: text.error,
-		quote: ['mt-2 rounded-xl px-3 py-2', bg.tint],
+		// Forced colors replace the fill, so the quote keeps its edge as an outline.
+		quote: ['mt-2 rounded-xl px-3 py-2', bg.tint, forced.outline],
 		decision: ['mt-1', size.xs, ...text.muted],
 		timestamp: ['tabular-nums whitespace-nowrap', size.xs, ...text.muted],
 	},
