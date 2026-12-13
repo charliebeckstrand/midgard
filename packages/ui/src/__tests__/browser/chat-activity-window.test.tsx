@@ -244,4 +244,37 @@ describe('a long chat activity', () => {
 
 		expect(container).toHaveTextContent('The output of step 1.')
 	})
+
+	it('draws the next phase under the name of a group that the reader collapses', async () => {
+		const { container, region } = await renderFrame()
+
+		const height = region.scrollHeight
+
+		present(
+			container.querySelector<HTMLElement>('[data-index="0"] button[aria-expanded]'),
+			'the name of Phase 0',
+		).click()
+
+		// The name of Phase 1 and its first row take the items after the name of
+		// Phase 0, with no room for the rows that left.
+		const next = await waitFor(() => {
+			const row = present(
+				container.querySelector<HTMLElement>('[data-index="2"]'),
+				'the first row of Phase 1',
+			)
+
+			expect(row).toHaveTextContent('did step 40')
+
+			return row
+		})
+
+		const name = present(
+			container.querySelector<HTMLElement>('[data-index="1"]'),
+			'the name of Phase 1',
+		)
+
+		expect(next.getBoundingClientRect().top).toBeCloseTo(name.getBoundingClientRect().bottom, 0)
+
+		expect(region.scrollHeight).toBeLessThan(height)
+	})
 })

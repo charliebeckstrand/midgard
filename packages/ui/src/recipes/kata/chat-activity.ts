@@ -51,6 +51,17 @@ export const k = defineKata({
 		 */
 		phase: [columns, ...text.muted],
 		phaseName: ['pt-5 pb-1 font-medium uppercase tracking-wide', size['2xs']],
+		/**
+		 * The name of a finished phase is a disclosure: the name, the count of
+		 * its rows, and a chevron that points down while the rows show. It stays
+		 * muted as the other names, and takes the ink on hover.
+		 */
+		phaseToggle: [
+			'inline-flex items-center gap-0.5 rounded-sm uppercase',
+			fg.hover,
+			focus.ring,
+			...cursor,
+		],
 		/** The text and the time share the baseline of the first line. */
 		item: [columns, 'items-baseline leading-6'],
 		/** The lanes of a row, side by side. */
@@ -100,6 +111,23 @@ export const k = defineKata({
 				fork: 'end-full w-[calc(var(--lane)*1.25rem-0.625rem+0.5px)] rounded-es-[0.625rem] border-s',
 				merge:
 					'end-[calc(50%-0.5px)] w-[calc((var(--lane)-1)*1.25rem+0.625rem+0.5px)] rounded-ee-[0.625rem] border-e',
+			},
+		},
+		/**
+		 * A turn between the main rail and a branch beside the name of a
+		 * collapsed phase, drawn by the lane of the branch. It goes from the top
+		 * of the name to its middle, from the middle of the main rail to the
+		 * middle of the branch. A `fork` turns down into the branch, and a
+		 * `merge` turns down into the main rail.
+		 */
+		nameTurn: {
+			base: [
+				'absolute top-0 end-[calc(50%-0.5px)] h-[calc(50%+0.5px)] w-[calc(var(--lane)*1.25rem+1px)] border-b',
+				...mode('border-zinc-200', 'dark:border-zinc-700'),
+			],
+			above: {
+				fork: 'rounded-es-[0.625rem] border-s',
+				merge: 'rounded-ee-[0.625rem] border-e',
 			},
 		},
 		/**

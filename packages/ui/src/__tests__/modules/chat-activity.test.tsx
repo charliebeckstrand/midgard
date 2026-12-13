@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DrawerBody } from '../../components/drawer'
 import type { ChatActivityDecision, ChatActivityEvent } from '../../modules/chat'
 import { ChatActivity } from '../../modules/chat'
+import type { ChatActivityLane } from '../../modules/chat/engine/chat-activity'
 import {
 	activityItemKeys,
 	activityNews,
@@ -34,22 +35,25 @@ function rails(item: Element) {
 	return item.querySelectorAll(':scope > span > span:first-child > [aria-hidden]')
 }
 
-/** What each lane of each row draws, in a short form: `-` none, `|` rail, `/` fork, `\\` merge, `o` node, `.` nothing. */
+/** What a lane draws, in a short form: `-` none, `|` rail, `/` fork, `\\` merge, `o` node, `.` nothing. */
+function drawLanes(lanes: readonly ChatActivityLane[]) {
+	return lanes
+		.map(({ above, node, below }) => {
+			const edge = below ? '|' : '.'
+
+			return [
+				{ none: '.', rail: '|', fork: '/', merge: '\\' }[above],
+				node ? 'o' : edge,
+				edge,
+			].join('')
+		})
+		.join(' ')
+}
+
+/** What each lane of each row draws (see {@link drawLanes}). */
 function draw(events: ChatActivityEvent[]) {
 	return toActivityGroups(events).flatMap((group) =>
-		group.rows.map(({ lanes }) =>
-			lanes
-				.map(({ above, node, below }) => {
-					const edge = below ? '|' : '.'
-
-					return [
-						{ none: '.', rail: '|', fork: '/', merge: '\\' }[above],
-						node ? 'o' : edge,
-						edge,
-					].join('')
-				})
-				.join(' '),
-		),
+		group.rows.map(({ lanes }) => drawLanes(lanes)),
 	)
 }
 
@@ -166,10 +170,71 @@ describe('toActivityGroups', () => {
 			makeEvent({ id: 'c', phase: 'Ship' }),
 		])
 
-		expect(groups.map((group) => group.through)).toEqual([
+		expect(groups.map((group) => drawLanes(group.name))).toEqual(['... ...', '||| |||'])
+	})
+})
+
+describe('a collapsed group', () => {
+	const done = (id: string, phase: string, lane?: number) =>
+		makeEvent({ id, phase, lane, status: 'done' })
+
+	it('leaves its rows out of the items, so the starts and the keys agree', () => {
+		const groups = toActivityGroups(
+			[done('a', 'Test'), done('b', 'Test'), done('c', 'Ship')],
+			new Set(['a']),
+		)
+
+		expect(groups.map((group) => group.collapsed)).toEqual([true, false])
+
+		expect(activityItemKeys(groups)).toEqual(['phase:a', 'phase:c', 'c'])
+
+		expect(groups.map((group) => group.start)).toEqual([0, 1])
+	})
+
+	it('draws open while a step of it runs or a quote of it waits', () => {
+		const groups = toActivityGroups(
+			[
+				done('a', 'Test'),
+				makeEvent({ id: 'b', phase: 'Test', status: 'running' }),
+				makeEvent({ id: 'c', phase: 'Ship', quote: { text: 'Ship?', decision: 'pending' } }),
+			],
+			new Set(['a', 'c']),
+		)
+
+		expect(groups.map((group) => [group.finished, group.collapsed])).toEqual([
 			[false, false],
-			[true, true],
+			[false, false],
 		])
+	})
+
+	it('does not collapse a group with no phase', () => {
+		const [group] = toActivityGroups([makeEvent({ id: 'a' })], new Set(['a']))
+
+		expect(group?.collapsed).toBe(false)
+	})
+
+	it('shows beside its name where each lane goes: a fork, a merge, an end, and a start', () => {
+		const names = (events: ChatActivityEvent[], collapsed: string) =>
+			toActivityGroups(events, new Set([collapsed])).map((group) => drawLanes(group.name))
+
+		// A branch that starts in the group and goes on past it forks there.
+		expect(
+			names(
+				[done('a', 'Plan'), done('b', 'Test'), done('c', 'Test', 1), done('d', 'Ship', 1)],
+				'b',
+			),
+		).toEqual(['... ...', '||| /||', '||| |||'])
+
+		// A branch that ends in the group merges there.
+		expect(
+			names([done('a', 'Plan'), done('b', 'Plan', 1), done('c', 'Test'), done('d', 'Ship')], 'c'),
+		).toEqual(['... ...', '||| \\..', '||| ...'])
+
+		// The rail of the last group ends at its name.
+		expect(names([done('a', 'Plan'), done('b', 'Test')], 'b')).toEqual(['...', '|..'])
+
+		// The rail of the first group starts at its name.
+		expect(names([done('a', 'Plan'), done('b', 'Ship')], 'a')).toEqual(['.||', '|||'])
 	})
 })
 
@@ -470,6 +535,58 @@ function makeLog(count: number) {
 		makeEvent({ id: `e${index}`, phase: `Phase ${Math.floor(index / 30)}` }),
 	)
 }
+
+describe('the name of a finished phase', () => {
+	const run = (status: 'running' | 'done') => [
+		makeEvent({ id: 'a', phase: 'Test', status: 'done' }),
+		makeEvent({ id: 'b', phase: 'Test', status }),
+		makeEvent({ id: 'c', phase: 'Ship', status: 'running' }),
+	]
+
+	it('collapses and opens the rows of its group', async () => {
+		const user = setupUser()
+
+		renderUI(<ChatActivity events={run('done')} />)
+
+		const toggle = screen.getByRole('button', { name: 'Test (2)' })
+
+		expect(toggle).toBeExpanded()
+
+		await user.click(toggle)
+
+		expect(toggle).toBeCollapsed()
+
+		expect(screen.queryByRole('list', { name: 'Test' })).toBeNull()
+
+		await user.click(toggle)
+
+		expect(
+			within(screen.getByRole('list', { name: 'Test' })).getAllByRole('listitem'),
+		).toHaveLength(2)
+	})
+
+	it('is plain text while a step of its group runs', () => {
+		renderUI(<ChatActivity events={run('running')} />)
+
+		expect(screen.queryByRole('button', { name: /Test/ })).toBeNull()
+
+		expect(screen.queryByRole('button', { name: /Ship/ })).toBeNull()
+	})
+
+	it('draws a collapsed group open when a step of it runs again', async () => {
+		const user = setupUser()
+
+		const { rerender } = renderUI(<ChatActivity events={run('done')} />)
+
+		await user.click(screen.getByRole('button', { name: 'Test (2)' }))
+
+		rerender(<ChatActivity events={run('running')} />)
+
+		expect(
+			within(screen.getByRole('list', { name: 'Test' })).getAllByRole('listitem'),
+		).toHaveLength(2)
+	})
+})
 
 describe('ChatActivity window', () => {
 	it('renders each row of a log of more than 100 events outside a scroll region', () => {

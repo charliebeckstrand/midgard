@@ -3,6 +3,7 @@
 import {
 	Check,
 	ChevronDown,
+	ChevronRight,
 	File,
 	GitBranch,
 	GitCommitHorizontal,
@@ -138,7 +139,9 @@ export type ChatActivityProps = Omit<ComponentProps<'section'>, 'title' | 'child
  * with no name.
  *
  * Each group is a list, named by its phase. The section is named by the
- * name of the log and the title.
+ * name of the log and the title. When no step of a group runs and no quote of
+ * it waits, the name of its phase is a disclosure that collapses its rows.
+ * The name then shows where each rail goes.
  *
  * The log can be live: the owner gives it new events as the agent works.
  * Each step that ends, and each quote that starts to wait for the reader, is
@@ -161,27 +164,18 @@ export function ChatActivity({ events, title, onDecide, className, ...props }: C
 
 	const slots = k()
 
-	const groups = useMemo(() => toActivityGroups(events), [events])
+	// The ids of the groups that the reader collapsed, and of the events whose
+	// detail is open. The log holds them, and not a row, so the state of an
+	// item that the window unmounts comes back with it.
+	const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
+
+	const [openDetails, setOpenDetails] = useState<ReadonlySet<string>>(() => new Set())
+
+	const groups = useMemo(() => toActivityGroups(events, collapsed), [events, collapsed])
 
 	const keys = useMemo(() => activityItemKeys(groups), [groups])
 
 	const logRef = useRef<HTMLDivElement>(null)
-
-	// The ids of the events whose detail is open. The log holds them, and not
-	// the row, so a detail that the window unmounts comes back open.
-	const [openDetails, setOpenDetails] = useState<ReadonlySet<string>>(() => new Set())
-
-	const setDetailOpen = (id: string, open: boolean) =>
-		setOpenDetails((prev) => {
-			if (prev.has(id) === open) return prev
-
-			const next = new Set(prev)
-
-			if (open) next.add(id)
-			else next.delete(id)
-
-			return next
-		})
 
 	const inScrollRegion = useInScrollRegion()
 
@@ -248,38 +242,60 @@ export function ChatActivity({ events, title, onDecide, className, ...props }: C
 									className={slots.phase}
 								>
 									<span aria-hidden className={slots.marker}>
-										{group.through.map((through, column) => (
+										{group.name.map((lane, column) => (
 											// biome-ignore lint/suspicious/noArrayIndexKey: a lane is its column, and has no other id.
-											<span key={column} className={slots.lane}>
-												<span className={k({ edge: 'through', shown: through }).segment} />
-											</span>
+											<ChatActivityNameLane key={column} lane={lane} column={column} />
 										))}
 									</span>
-									<span className={slots.phaseName}>{group.phase}</span>
+									<span className={slots.phaseName}>
+										{group.finished ? (
+											<button
+												type="button"
+												aria-expanded={!group.collapsed}
+												onClick={() =>
+													setCollapsed((prev) => withMember(prev, group.id, !group.collapsed))
+												}
+												className={slots.phaseToggle}
+											>
+												{group.phase} ({intl.formatNumber(group.rows.length)})
+												<Icon icon={group.collapsed ? ChevronRight : ChevronDown} size={12} />
+											</button>
+										) : (
+											group.phase
+										)}
+									</span>
 								</div>
 							)}
-							<ol aria-label={group.phase} className={slots.list}>
-								{group.rows.map(
-									({ event, lanes }, at) =>
-										view.shown(rowStart + at) && (
-											<ChatActivityItem
-												key={event.id}
-												ref={view.measureRef}
-												event={event}
-												lanes={lanes}
-												detailOpen={openDetails.has(event.id)}
-												onDetailOpenChange={(open) => setDetailOpen(event.id, open)}
-												onDecide={onDecide}
-												style={view.itemStyle(rowStart + at)}
-												windowRow={
-													inScrollRegion
-														? { index: rowStart + at, posInSet: at + 1, setSize: group.rows.length }
-														: undefined
-												}
-											/>
-										),
-								)}
-							</ol>
+							{!group.collapsed && (
+								<ol aria-label={group.phase} className={slots.list}>
+									{group.rows.map(
+										({ event, lanes }, at) =>
+											view.shown(rowStart + at) && (
+												<ChatActivityItem
+													key={event.id}
+													ref={view.measureRef}
+													event={event}
+													lanes={lanes}
+													detailOpen={openDetails.has(event.id)}
+													onDetailOpenChange={(open) =>
+														setOpenDetails((prev) => withMember(prev, event.id, open))
+													}
+													onDecide={onDecide}
+													style={view.itemStyle(rowStart + at)}
+													windowRow={
+														inScrollRegion
+															? {
+																	index: rowStart + at,
+																	posInSet: at + 1,
+																	setSize: group.rows.length,
+																}
+															: undefined
+													}
+												/>
+											),
+									)}
+								</ol>
+							)}
 						</div>
 					)
 				})}
@@ -530,6 +546,47 @@ function ChatActivityLaneView({ lane, column, children }: ChatActivityLaneViewPr
 			<span aria-hidden className={k({ edge: 'below', shown: lane.below }).segment} />
 		</span>
 	)
+}
+
+/**
+ * Draws one lane beside the name of a phase: the rail above the middle of
+ * the name and the rail below it. A turn out of the main rail or into it
+ * goes from the top of the name to its middle. Its style gives it the column
+ * of the lane.
+ *
+ * @internal
+ */
+function ChatActivityNameLane({ lane, column }: { lane: ChatActivityLane; column: number }) {
+	const slots = k()
+
+	return (
+		<span className={slots.lane}>
+			{(lane.above === 'fork' || lane.above === 'merge') && (
+				<span
+					className={k({ above: lane.above }).nameTurn}
+					style={{ '--lane': column } as CSSProperties}
+				/>
+			)}
+			<span className={k({ edge: 'through', shown: lane.above === 'rail' }).segment} />
+			<span className={k({ edge: 'through', shown: lane.below }).segment} />
+		</span>
+	)
+}
+
+/**
+ * The set `set` with `id` in it when `member` is true, and out of it when
+ * not. It is `set` itself when that is already so, so a state that holds it
+ * does not render again.
+ */
+function withMember(set: ReadonlySet<string>, id: string, member: boolean): ReadonlySet<string> {
+	if (set.has(id) === member) return set
+
+	const next = new Set(set)
+
+	if (member) next.add(id)
+	else next.delete(id)
+
+	return next
 }
 
 /**
