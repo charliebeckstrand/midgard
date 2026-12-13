@@ -301,6 +301,23 @@ describe('PieChart', () => {
 		expect(swatches[0]?.getAttribute('class')).toContain('forced-color-adjust-none')
 	})
 
+	it('keys the readout with the new color of a slice after colors changes', () => {
+		const { container, rerender } = renderUI(chart({ colors: { Search: '#e11d48' } }))
+
+		const swatch = () => {
+			fireEvent.pointerEnter(allBySlot(container, 'chart-slice')[0] as Element)
+
+			return allBySlot(container, 'chart-tooltip-row')[0]?.querySelector('[data-slot="swatch"]')
+		}
+
+		expect(swatch()).toHaveStyle({ color: '#e11d48' })
+
+		// The same data with a new map: the readout reads the new color.
+		rerender(chart({ colors: { Search: '#2563eb' } }))
+
+		expect(swatch()).toHaveStyle({ color: '#2563eb' })
+	})
+
 	it('takes the palette color for a label that names a member of the object prototype', () => {
 		const { container } = renderUI(
 			chart({ data: [{ source: 'constructor', visits: 10 }], colors: {} }),

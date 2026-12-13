@@ -124,9 +124,9 @@ export const k = {
 	/**
 	 * The label inside a slice. It fills in the label ink of its slot, white on
 	 * the fill of the slice. The label of a raw slice fills in white or black by
-	 * contrast (`labelInk`). Forced colors replace the fill of a slot slice with a tile
-	 * on `Canvas`, so under forced colors the label fills in `CanvasText`, with
-	 * a halo in `Canvas` that parts it from the lines of the tile. A raw slice
+	 * contrast (`labelInk`). Forced colors replace the fill of a slot slice with
+	 * a tile on `Canvas`. Thus under forced colors the label fills in
+	 * `CanvasText`, with a halo in `Canvas` that parts it from the tile. A raw slice
 	 * keeps its fill there, and the halo parts the label from it.
 	 */
 	segment: [

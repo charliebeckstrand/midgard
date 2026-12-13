@@ -46,7 +46,7 @@ export type SeatChartGroup = {
 	seats: number
 	/**
 	 * The color of the seats: a palette slot, or a raw CSS color such as the
-	 * hex of a party, as the `color` of a cartesian series takes. A raw color
+	 * hex of a party. The `color` of a cartesian series takes the same. A raw color
 	 * opts the group out of the categorical palette.
 	 */
 	color: ChartSeriesColor
