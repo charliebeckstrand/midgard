@@ -186,8 +186,8 @@ export type CartesianConfig<T> = {
 	 * visible series, because the labels draw for the visible series and a legend
 	 * toggle changes them. It also takes the value formatter of the chart, so a
 	 * room can fit the formatted labels. The line, area, and combo charts set it
-	 * when they draw single-series point value labels, and the bar chart when it
-	 * draws its bar values. The hook keys the room on its numbers, so a new
+	 * when they draw single-series point value labels, and the bar and combo
+	 * charts when they draw their bar values. The hook keys the room on its numbers, so a new
 	 * object on each render does not change the layout memo. Absent, no room is
 	 * reserved.
 	 */

@@ -18,9 +18,10 @@ import type { ChartAxisTick } from '../engine/chart-axes/axis'
 import { LABEL_CHAR_WIDTH, TICK_CHAR_WIDTH } from '../engine/chart-constants'
 import type { ChartAspectRatio } from '../engine/chart-frame/sizing'
 import { chartAspectRatio, chartFrameSizing } from '../engine/chart-frame/sizing'
-import type { HeatmapCell, HeatmapText } from '../engine/chart-geometry/heatmap'
+import type { HeatmapBox, HeatmapCell, HeatmapText } from '../engine/chart-geometry/heatmap'
 import { cellAt, heatmapCells, heatmapPlane } from '../engine/chart-geometry/heatmap'
 import { gutterLabelRoom } from '../engine/chart-label-fit'
+import type { ChartAxisTitlePlacement } from '../engine/chart-layout'
 import type { PlotRect } from '../engine/chart-orientation'
 import type { PrepaintSource } from '../engine/chart-prepaint/engine'
 import type { HeatmapContent } from '../engine/chart-prepaint/heatmap'
@@ -179,6 +180,8 @@ export type HeatmapChartModel = {
 	thresholds: number[] | undefined
 	domain: [number, number] | null
 	ticks: { x: ChartAxisTick[]; y: ChartAxisTick[] }
+	/** The axis titles that the plane has room for. */
+	titles: ChartAxisTitlePlacement[]
 	readout: ChartReadoutSource | null
 	format: (value: number) => string
 	/** The keyboard stops, one per cell. */
@@ -222,7 +225,10 @@ export type HeatmapSides = {
  * @internal
  */
 function heatmapSides(
-	content: HeatmapContent & { text: HeatmapText; axes: boolean },
+	content: HeatmapContent & { text: HeatmapText; axes: boolean } & Pick<
+			HeatmapBox,
+			'priority' | 'titles'
+		>,
 	sizing: FrameSizing,
 	sparkWidth: number,
 ): HeatmapSides {
@@ -238,6 +244,8 @@ function heatmapSides(
 						height,
 						fit: ladderBox(sizing, width, height),
 						axes: content.axes && !spark && width >= SPARK_WIDTH,
+						priority: content.priority,
+						titles: content.titles,
 					}),
 			},
 			content,
@@ -278,6 +286,15 @@ export function useHeatmapChart<T>(
 	const formatX = axes?.x?.format
 
 	const formatY = axes?.y?.format
+
+	const priority = axes?.priority
+
+	const xTitle = axes?.x?.title
+
+	const yTitle = axes?.y?.title
+
+	// The titles are held by their texts, so the plane memo holds on a parent render.
+	const titles = useMemo(() => ({ x: xTitle, y: yTitle }), [xTitle, yTitle])
 
 	const matrix = useMemo(
 		(): HeatmapMatrix =>
@@ -400,8 +417,10 @@ export function useHeatmapChart<T>(
 				height: frameHeight,
 				fit: { width: fit.width, height: fit.height },
 				axes: drawAxes,
+				priority,
+				titles,
 			}),
-		[matrix, text, frameWidth, frameHeight, fit.width, fit.height, drawAxes],
+		[matrix, text, frameWidth, frameHeight, fit.width, fit.height, drawAxes, priority, titles],
 	)
 
 	const { plot, xBand, yBand } = plane
@@ -479,7 +498,11 @@ export function useHeatmapChart<T>(
 
 	const prepaint =
 		prepainted && sparkWidth !== undefined
-			? heatmapSides({ grid: matrix, text, fills, axes: axes !== null }, sizing, sparkWidth)
+			? heatmapSides(
+					{ grid: matrix, text, fills, axes: axes !== null, priority, titles },
+					sizing,
+					sparkWidth,
+				)
 			: null
 
 	const focus = useMemo(() => heatmapFocus(cols, rows, xBand, yBand), [cols, rows, xBand, yBand])
@@ -519,6 +542,7 @@ export function useHeatmapChart<T>(
 		thresholds,
 		domain,
 		ticks,
+		titles: plane.titles,
 		readout,
 		format,
 		focus,

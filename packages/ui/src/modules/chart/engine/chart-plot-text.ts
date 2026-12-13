@@ -9,6 +9,10 @@
 import type { Vec } from '../../../plot/coords'
 import { resolveOption } from '../../../utilities/resolve-option'
 import type { ChartValueAxisId } from './chart-axes/schema'
+import type { CartesianDrawing } from './chart-cartesian/drawing'
+import type { DrawnSeries } from './chart-cartesian/series'
+import type { BarMark, BarValueLabelPosition, BarValueLabels } from './chart-geometry/bar'
+import { barValueLabels } from './chart-geometry/bar'
 import type { PlacedCallout } from './chart-geometry/callout'
 import { placeCallouts } from './chart-geometry/callout'
 import type { LabelBox, LabelLine, PlacedValueLabel } from './chart-geometry/label'
@@ -156,6 +160,64 @@ export function annotationFrame(
 	return orientation === 'vertical'
 		? { x: 0, y: 0, width: box.width, height: plot.y + plot.height }
 		: { x: plot.x, y: 0, width: box.width - plot.x, height: box.height }
+}
+
+/**
+ * The `labels.values` switch of a chart that draws bars: off, on, or on at a
+ * `position` along each bar.
+ *
+ * @internal
+ */
+export type BarValueSwitch = boolean | { position?: BarValueLabelPosition } | undefined
+
+/** What the value labels of the bars read, apart from the drawing. @internal */
+export type BarValueOptions = {
+	/** The `labels.values` prop. */
+	values: BarValueSwitch
+	stacked: boolean
+	formatAxisValue: CartesianChart['formatAxisValue']
+	hidden: ReadonlySet<number>
+}
+
+/** No value labels: the labels of a chart with `labels.values` off. @internal */
+const NO_BAR_VALUES: BarValueLabels = { placement: null, labels: [] }
+
+/**
+ * The value labels of the bars of a drawing, in the format of the axis of each
+ * series. The spark tier draws none. The measured marks and the prepaint read
+ * the same labels. A bar chart and a combo chart share it.
+ *
+ * @param marks - The bars, series-major, aligned with `entries`.
+ * @param entries - The drawn bar series.
+ * @internal
+ */
+export function barValues(
+	marks: readonly (readonly (BarMark | null)[])[],
+	entries: readonly DrawnSeries[],
+	drawing: CartesianDrawing,
+	{ values, stacked, formatAxisValue, hidden }: BarValueOptions,
+): BarValueLabels {
+	if (!values || drawing.tier === 'spark') return NO_BAR_VALUES
+
+	const { orientation } = drawing
+
+	return barValueLabels(
+		marks,
+		// A hidden series stays drawn while its bars shrink, and its labels go at once,
+		// as the point labels of the frame do.
+		entries.map(({ meta }) =>
+			hidden.has(meta.index)
+				? []
+				: meta.values.map((value) => (value === null ? null : formatAxisValue(value, meta.axis))),
+		),
+		{
+			orientation,
+			position: typeof values === 'object' ? values.position : undefined,
+			stacked,
+			// The box that an outside value stays in.
+			frame: annotationFrame(drawing.plot, drawing, orientation),
+		},
+	)
 }
 
 /**

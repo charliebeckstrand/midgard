@@ -63,7 +63,8 @@ export type LabelRule = {
  * and the bar values. A reference label keeps off the callouts and the bar
  * values, and it prefers a spot off the drawn bars, points, and lines. It also
  * keeps off its own rules and the edges of the plot, which it reads from its
- * own input. A point label keeps off the reference labels and the callouts.
+ * own input. A point label keeps off the bar values, the reference labels,
+ * and the callouts.
  *
  * @internal
  */
@@ -74,7 +75,7 @@ export const LABEL_RULES = {
 		keepsOff: ['callout', 'bar-value'],
 		prefersOff: ['bar', 'point', 'line'],
 	},
-	'point-label': { keepsOff: ['reference-label', 'callout'] },
+	'point-label': { keepsOff: ['bar-value', 'reference-label', 'callout'] },
 } as const satisfies Record<TextKind, LabelRule>
 
 /**

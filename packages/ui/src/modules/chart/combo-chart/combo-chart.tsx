@@ -4,21 +4,25 @@ import { useMemo } from 'react'
 import { useStableValue } from '../../../hooks/use-stable-value'
 import type { AccessibleName } from '../../../types/accessible-name'
 import { sameElements } from '../../../utilities/same-elements'
+import type { BarChartProps } from '../bar-chart'
 import type { CartesianDrawing } from '../engine/chart-cartesian/drawing'
 import { barProjection } from '../engine/chart-cartesian/series'
 import { MARK_GAP } from '../engine/chart-constants'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
 import type { BarMark } from '../engine/chart-geometry/bar'
-import { barBoxes, barMarks } from '../engine/chart-geometry/bar'
+import { barBoxes, barMarks, barValueHeadroom, valueLabelBoxes } from '../engine/chart-geometry/bar'
 import { valueLabelHeadroom } from '../engine/chart-geometry/label'
 import type { ChartLineSeries, LineInterpolation } from '../engine/chart-geometry/line'
 import { buildLineSeries } from '../engine/chart-geometry/line'
 import { barMarkAt, washMarkAt } from '../engine/chart-hit-test'
-import { ChartBarMarks } from '../engine/chart-marks/bar'
+import { ChartBarMarks, ChartBarValueLabels } from '../engine/chart-marks/bar'
 import { ChartLineMarks } from '../engine/chart-marks/line'
-import { barParts } from '../engine/chart-prepaint/bar'
+import type { BarValueOptions } from '../engine/chart-plot-text'
+import { barValues } from '../engine/chart-plot-text'
+import { barParts, barValueParts } from '../engine/chart-prepaint/bar'
 import type { PrepaintMarks } from '../engine/chart-prepaint/cartesian'
 import { lineParts } from '../engine/chart-prepaint/lines'
+import type { ValueHeadroom } from '../engine/chart-scale'
 import type { ChartValueLabelOptions } from '../engine/chart-value-labels'
 import type { ChartMarkRef } from '../engine/context'
 import type {
@@ -59,8 +63,14 @@ export type ComboChartProps<T = never> = AccessibleName &
 		 * series. With `references`, each reference rule's label and value draw on
 		 * it in place of its hover tooltip. Off by default; the tooltip and data table
 		 * carry the full readout.
+		 *
+		 * `values` draws the value of each bar, as the `labels.values` of
+		 * {@link BarChart} does. The values sit inside the bars where all fit
+		 * there, else past the ends where all fit there, else not at all. They
+		 * draw over the washes and the lines, and a point label that meets one
+		 * drops.
 		 */
-		labels?: ChartValueLabelOptions
+		labels?: ChartValueLabelOptions & Pick<NonNullable<BarChartProps<T>['labels']>, 'values'>
 	}
 
 /** The drawn geometry {@link comboMarkAt} resolves the pointer against. @internal */
@@ -91,6 +101,21 @@ function comboMarkAt(marks: ComboMarks, x: number, y: number): ChartMarkRef | nu
 	const bar = barMarkAt(bars, x, y, MARK_GAP)
 
 	return bar && { series: barIndices[bar.series] ?? bar.series, datum: bar.datum }
+}
+
+/**
+ * The room past the data that both the point labels and the bar values need:
+ * the wider room at each end.
+ *
+ * @internal
+ */
+function widerHeadroom(
+	a: ValueHeadroom | undefined,
+	b: ValueHeadroom | undefined,
+): ValueHeadroom | undefined {
+	if (!a || !b) return a ?? b
+
+	return { ceiling: Math.max(a.ceiling, b.ceiling), floor: Math.max(a.floor, b.floor) }
 }
 
 /**
@@ -150,6 +175,7 @@ function markGeometry<T>(
 		areas: areaEntries.flatMap((entry) =>
 			buildLineSeries([entry], xs, entry.baseline, interpolation, points),
 		),
+		barEntries,
 		barPaints: barEntries.map((entry) => entry.meta.paint),
 		// The bar series' own indices, aligned to `bars`, so the isolation keys on
 		// the series identity rather than the bar's slot among the picked bar series.
@@ -165,9 +191,9 @@ function markGeometry<T>(
  * @internal
  */
 function prepaintMarks(
-	{ bars, areas, lines, barPaints, barIndices }: ReturnType<typeof markGeometry>,
+	{ bars, barEntries, areas, lines, barPaints, barIndices }: ReturnType<typeof markGeometry>,
 	drawing: CartesianDrawing,
-	hidden: ReadonlySet<number>,
+	options: BarValueOptions,
 ): PrepaintMarks | null {
 	const stroke = bars.length > 0
 
@@ -177,13 +203,16 @@ function prepaintMarks(
 
 	if (!washes || !strokes) return null
 
+	const values = barValues(bars, barEntries, drawing, options)
+
 	return {
 		parts: [
 			...barParts(bars, { paints: barPaints, indices: barIndices }, drawing.orientation),
 			...washes,
 			...strokes,
 		],
-		occupants: barBoxes(bars, barIndices, hidden),
+		text: barValueParts(values, { paints: barPaints, indices: barIndices }),
+		occupants: [...barBoxes(bars, barIndices, options.hidden), ...valueLabelBoxes(values)],
 		lines: [...areas, ...lines],
 	}
 }
@@ -229,10 +258,24 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 		// Reserve the room the point labels need past the data extremes. Only the
 		// visible line and area series carry labels, so only they count toward the
 		// single-series gate. The room widens the value axis the bars share.
-		valueHeadroom: (visible) =>
-			valueLabelHeadroom(
-				labels,
-				visible.filter((meta) => series[meta.index]?.type !== 'bar').length,
+		valueHeadroom: (visible, format) =>
+			widerHeadroom(
+				valueLabelHeadroom(
+					labels,
+					visible.filter((meta) => series[meta.index]?.type !== 'bar').length,
+				),
+				labels?.values
+					? barValueHeadroom(
+							visible.flatMap((meta) =>
+								series[meta.index]?.type === 'bar'
+									? meta.values.flatMap((value) =>
+											value === null ? [] : [format(value, meta.axis)],
+										)
+									: [],
+							),
+							'vertical',
+						)
+					: undefined,
 			),
 	})
 
@@ -254,7 +297,19 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 		[chart.drawing, types, interpolation, points],
 	)
 
-	const { areaEntries, bars, lines, areas, barPaints, barIndices } = geometry
+	const { areaEntries, barEntries, bars, lines, areas, barPaints, barIndices } = geometry
+
+	const { formatAxisValue, hidden } = chart
+
+	const valueOptions = useMemo(
+		() => ({ values: labels?.values, stacked: false, formatAxisValue, hidden }),
+		[labels?.values, formatAxisValue, hidden],
+	)
+
+	const barLabels = useMemo(
+		() => barValues(bars, barEntries, chart.drawing, valueOptions),
+		[bars, barEntries, chart.drawing, valueOptions],
+	)
 
 	// The hit test reads each wash down to the same zero line.
 	const areaBase = (order: number) => areaEntries[order]?.baseline ?? chart.floor
@@ -298,6 +353,15 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 				hidden={chart.hidden}
 				onExitComplete={chart.landSeries}
 			/>
+
+			{/* The bar values draw over the washes and the lines, which would hide them. */}
+			<ChartBarValueLabels
+				labels={barLabels.labels}
+				outside={barLabels.placement === 'outside'}
+				paints={barPaints}
+				indices={barIndices}
+				animate={animate}
+			/>
 		</>
 	)
 
@@ -315,13 +379,13 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 							prepaintMarks(
 								markGeometry(drawing, { types, interpolation, points }),
 								drawing,
-								chart.hidden,
+								valueOptions,
 							)
 			}
 			markAt={(x, y) => comboMarkAt({ areas, areaBase, bars, barIndices }, x, y)}
 			bars={(index) => types[index] === 'bar'}
-			occupants={barBoxes(bars, barIndices, chart.hidden)}
-			// Value labels ride the line and area series only: bars read against the axis.
+			occupants={[...barBoxes(bars, barIndices, chart.hidden), ...valueLabelBoxes(barLabels)]}
+			// The point labels ride the line and area series only. The bars take their own values (`labels.values`).
 			valueLabels={[...areas, ...lines]}
 			lineHits
 		/>

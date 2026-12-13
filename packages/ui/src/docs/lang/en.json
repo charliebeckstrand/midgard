@@ -1617,7 +1617,7 @@
 	},
 	"docs.demo.215cf4cae2fc": {
 		"defaultMessage": "Revenue and margin by month",
-		"description": "Text of a demo in the docs as aria-label, in modules/chart/area/smooth-interpolation.tsx, modules/chart/combo/bar-and-line.tsx, modules/chart/line/animated.tsx and 1 more."
+		"description": "Text of a demo in the docs as aria-label, in modules/chart/area/smooth-interpolation.tsx, modules/chart/combo/bar-and-line.tsx, modules/chart/combo/bar-values.tsx and 2 more."
 	},
 	"docs.demo.21692d4f37d0": {
 		"defaultMessage": "An empty board to build on",
@@ -1833,7 +1833,7 @@
 	},
 	"docs.demo.2bf63d817630": {
 		"defaultMessage": "Margin",
-		"description": "Text of a demo in the docs as yName, in modules/chart/area/smooth-interpolation.tsx, modules/chart/combo/animated.tsx, modules/chart/combo/bar-and-line.tsx and 4 more."
+		"description": "Text of a demo in the docs as yName, in modules/chart/area/smooth-interpolation.tsx, modules/chart/combo/animated.tsx, modules/chart/combo/bar-and-line.tsx and 5 more."
 	},
 	"docs.demo.2c3d371cbfd3": {
 		"defaultMessage": "Blank",
@@ -3051,9 +3051,17 @@
 		"defaultMessage": "⌘D",
 		"description": "Text of a demo in the docs, in components/menu/icons-and-shortcuts.tsx."
 	},
+	"docs.demo.6fa2038c8002": {
+		"defaultMessage": "Hour of the day",
+		"description": "Text of a demo in the docs as title, in modules/chart/heatmap/axis-titles.tsx."
+	},
 	"docs.demo.6fb52fd0eff0": {
 		"defaultMessage": "Sign before you save.",
 		"description": "Text of a demo in the docs, in components/signature-pad/imperative-handle.tsx."
+	},
+	"docs.demo.6ff81986ead1": {
+		"defaultMessage": "Weekday",
+		"description": "Text of a demo in the docs as title, in modules/chart/heatmap/axis-titles.tsx."
 	},
 	"docs.demo.7014aff13517": {
 		"defaultMessage": "Enter password",
@@ -3841,7 +3849,7 @@
 	},
 	"docs.demo.95236e3abc9d": {
 		"defaultMessage": "Orders by weekday and hour",
-		"description": "Text of a demo in the docs as aria-label, in modules/chart/heatmap/activity.tsx, modules/chart/heatmap/animated.tsx."
+		"description": "Text of a demo in the docs as aria-label, in modules/chart/heatmap/activity.tsx, modules/chart/heatmap/animated.tsx, modules/chart/heatmap/axis-titles.tsx."
 	},
 	"docs.demo.95697d144956": {
 		"defaultMessage": "Cities",
@@ -4573,7 +4581,7 @@
 	},
 	"docs.demo.b7e8acdd522e": {
 		"defaultMessage": "Orders",
-		"description": "Text of a demo in the docs as aria-label, colorName, label, shortLabel, title, in layouts/dashboard-layout/filter-rail.tsx, layouts/sidebar-layout/app-shell.tsx, layouts/sidebar-layout/with-aside.tsx and 8 more."
+		"description": "Text of a demo in the docs as aria-label, colorName, label, shortLabel, title, in layouts/dashboard-layout/filter-rail.tsx, layouts/sidebar-layout/app-shell.tsx, layouts/sidebar-layout/with-aside.tsx and 9 more."
 	},
 	"docs.demo.b80355750958": {
 		"defaultMessage": "Invoices",
@@ -4813,7 +4821,7 @@
 	},
 	"docs.demo.c4b7330bd91e": {
 		"defaultMessage": "Revenue",
-		"description": "Text of a demo in the docs as label, shortLabel, title, yName, in components/stat/dashboard-grid.tsx, components/stat/playground.tsx, modules/chart/area/animated.tsx and 27 more."
+		"description": "Text of a demo in the docs as label, shortLabel, title, yName, in components/stat/dashboard-grid.tsx, components/stat/playground.tsx, modules/chart/area/animated.tsx and 28 more."
 	},
 	"docs.demo.c4d6bb200f4c": {
 		"defaultMessage": "Folders",
@@ -8423,9 +8431,17 @@
 		"defaultMessage": "Avatar group",
 		"description": "The title of an example on a page of the docs. It comes from the file name avatar-group.tsx."
 	},
+	"docs.title.axis-titles": {
+		"defaultMessage": "Axis titles",
+		"description": "The title of an example on a page of the docs. It comes from the file name axis-titles.tsx."
+	},
 	"docs.title.bar-and-line": {
 		"defaultMessage": "Bar and line",
 		"description": "The title of an example on a page of the docs. It comes from the file name bar-and-line.tsx."
+	},
+	"docs.title.bar-values": {
+		"defaultMessage": "Bar values",
+		"description": "The title of an example on a page of the docs. It comes from the file name bar-values.tsx."
 	},
 	"docs.title.basic": {
 		"defaultMessage": "Basic",
