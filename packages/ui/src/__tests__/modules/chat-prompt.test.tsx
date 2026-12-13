@@ -686,6 +686,25 @@ describe('ChatPrompt', () => {
 			expect(pasted).toBe(false)
 		})
 
+		// "Copy image" in Chromium gives the file and its `<img>` markup, with no plain text.
+		it('attaches a copied web image, which holds markup and no plain text', () => {
+			const onAttach = vi.fn()
+
+			renderUI(<ChatPrompt value="" onValueChange={noop} onSubmit={noop} onAttach={onAttach} />)
+
+			const pasted = fireEvent.paste(screen.getByRole('textbox', { name: 'Message' }), {
+				clipboardData: {
+					types: ['text/html', 'Files'],
+					files: makeFileList([PNG]),
+					getData: () => '<img src="map.png">',
+				},
+			})
+
+			expect(onAttach).toHaveBeenCalledExactlyOnceWith([PNG])
+
+			expect(pasted).toBe(false)
+		})
+
 		// The cells of a spreadsheet come as text and as a picture of the cells.
 		it.each([
 			['text alone', []],
