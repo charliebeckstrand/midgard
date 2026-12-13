@@ -29,8 +29,9 @@ export type ChatListProps = ComponentProps<'ul'> & {
  * Roving-tabindex container for a column of {@link ChatListItem} rows.
  *
  * @remarks
- * The list is a single Tab stop resting on the current conversation
- * (`aria-current="true"`, else the first item). While an item holds focus,
+ * The list is a single Tab stop resting on the current conversation (the
+ * row with `aria-current`: `"page"` on a link and `"true"` on a button), else
+ * the first item. While an item holds focus,
  * Up/Down arrows rove between items, and Left/Right rove into that row's action
  * controls and back. The actions stay out of the Tab order, so Tab always
  * re-enters on an item. Establishes the list context, so nested items render
@@ -55,7 +56,7 @@ export function ChatList({
 		// static `<span>` select is skipped.
 		itemSelector: '[data-slot="chat-list-item-select"]:is(button,a[href]):not(:disabled)',
 		manageTabIndex: true,
-		activeSelector: '[aria-current="true"]',
+		activeSelector: '[aria-current]',
 		row: {
 			rowSelector: '[data-slot="chat-list-item"]',
 			actionSelector: '[data-slot="chat-list-item-actions"] :is(button,a[href]):not(:disabled)',
