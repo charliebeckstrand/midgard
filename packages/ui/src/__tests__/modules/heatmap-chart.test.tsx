@@ -778,12 +778,18 @@ describe('HeatmapChart axis titles', () => {
 					series={SERIES}
 					width={576}
 					height={240}
-					axes={priority ? { priority } : undefined}
+					axes={{ priority, x: { title: 'Month' }, y: { title: 'Channel' } }}
 				/>,
 			).container
 
 		const labels = (container: HTMLElement, axis: 'x' | 'y') =>
 			container.querySelectorAll(`[data-slot="chart-axis-${axis}"] text`).length
+
+		// A title shows only with the labels of its axis.
+		const titles = (container: HTMLElement) =>
+			[...(bySlot(container, 'chart-axis-titles')?.querySelectorAll('text') ?? [])].map(
+				(title) => title.textContent,
+			)
 
 		const rows = render()
 
@@ -791,11 +797,15 @@ describe('HeatmapChart axis titles', () => {
 
 		expect(labels(rows, 'x')).toBe(0)
 
+		expect(titles(rows)).toEqual(['Channel'])
+
 		const columns = render('x')
 
 		expect(labels(columns, 'x')).toBeGreaterThan(0)
 
 		expect(labels(columns, 'y')).toBe(0)
+
+		expect(titles(columns)).toEqual(['Month'])
 	})
 })
 
