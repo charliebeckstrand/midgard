@@ -25,14 +25,14 @@ const modeStats = (played: number, winRate: number | null): ModeStats => ({
 /** The tile with the label `label`, or null. */
 const tile = (label: string) => screen.queryByText(label)?.parentElement ?? null
 
-/** Renders the open dialog for a verified user. */
-function renderDialog() {
+/** Renders the open dialog for a user, verified by default. */
+function renderDialog(verified = true) {
 	return render(
 		<UIProvider>
 			<StatsDialog
 				open
 				onOpenChange={() => {}}
-				user={{ id: 'user-1', is_verified: true } as User}
+				user={{ id: 'user-1', is_verified: verified } as User}
 			/>
 		</UIProvider>,
 	)
@@ -45,6 +45,18 @@ afterEach(() => {
 })
 
 describe('StatsDialog', () => {
+	it('asks a reader with no verified email for the verification, with a button that sends the link', () => {
+		renderDialog(false)
+
+		expect(
+			screen.getByText('Verify your email to keep the stats of your runs.'),
+		).toBeInTheDocument()
+
+		expect(screen.getByRole('button', { name: 'Send link' })).toBeInTheDocument()
+
+		expect(useStats).not.toHaveBeenCalled()
+	})
+
 	it('shows Win % on Vs CPU only, as a whole percent', async () => {
 		useStats.mockReturnValue({
 			data: { solo: modeStats(4, null), vsCpu: modeStats(9, 4 / 9) },

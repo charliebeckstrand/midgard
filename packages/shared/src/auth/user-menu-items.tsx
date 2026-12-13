@@ -2,20 +2,12 @@
 
 import type { User } from 'auth'
 import { LogOut, MailCheck } from 'lucide-react'
-import { useState } from 'react'
 import { Icon } from 'ui/icon'
 import { MenuItem, MenuLabel, MenuSeparator } from 'ui/menu'
 import { useIntl } from 'ui/primitives/intl'
-import { sendVerificationEmail, signOut } from './account'
+import { signOut } from './account'
 import { menuMessages } from './menu-messages'
-
-/** Where sending a verification link stands, and the label it shows. */
-const verifyLabels = {
-	idle: menuMessages.verifyMenu,
-	sending: menuMessages.verifyMenu,
-	sent: menuMessages.verifyMenuSent,
-	failed: menuMessages.verifyMenuFailed,
-} as const
+import { useSendVerification } from './use-send-verification'
 
 /**
  * The user menu item that sends a verification link, and a separator below it.
@@ -30,28 +22,15 @@ const verifyLabels = {
 export function VerifyEmailMenuItem({ user }: { user: User }) {
 	const intl = useIntl()
 
-	const [verify, setVerify] = useState<keyof typeof verifyLabels>('idle')
+	const { send, disabled, result } = useSendVerification()
 
 	if (user.is_verified) return null
 
-	function sendVerification() {
-		setVerify('sending')
-
-		sendVerificationEmail().then(
-			() => setVerify('sent'),
-			() => setVerify('failed'),
-		)
-	}
-
 	return (
 		<>
-			<MenuItem
-				onAction={sendVerification}
-				disabled={verify === 'sending' || verify === 'sent'}
-				closeOnAction={false}
-			>
+			<MenuItem onAction={send} disabled={disabled} closeOnAction={false}>
 				<Icon icon={<MailCheck />} />
-				<MenuLabel>{intl.formatMessage(verifyLabels[verify])}</MenuLabel>
+				<MenuLabel>{result ?? intl.formatMessage(menuMessages.verifyMenu)}</MenuLabel>
 			</MenuItem>
 
 			<MenuSeparator />

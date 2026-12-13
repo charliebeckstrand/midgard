@@ -183,6 +183,8 @@ describe('LeaderboardDialog', () => {
 		expect(
 			screen.getByText(/Verify your email to participate in the leaderboard/),
 		).toBeInTheDocument()
+
+		expect(screen.getByRole('button', { name: 'Send link' })).toBeInTheDocument()
 	})
 
 	it('shows the board to a reader with no session, and asks them to sign in', async () => {

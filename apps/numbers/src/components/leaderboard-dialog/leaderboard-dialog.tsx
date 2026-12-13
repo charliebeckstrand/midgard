@@ -31,6 +31,7 @@ import { useBoard, usePrefetchBoards } from '../../queries/leaderboard-queries'
 import { dayKey } from '../../utilities/day'
 import { SLOTS } from '../../utilities/game'
 import { ROUTE_LABELS } from '../../utilities/seed'
+import { VerifyEmailNote } from '../verify-email-note'
 
 /** Props for {@link LeaderboardDialog}. */
 export type LeaderboardDialogProps = {
@@ -147,9 +148,7 @@ function ReaderNote({ user }: { user?: User }) {
 	}
 
 	if (!user.is_verified) {
-		return (
-			<Text>Verify your email to participate in the leaderboard. The menu sends the link.</Text>
-		)
+		return <VerifyEmailNote>Verify your email to participate in the leaderboard.</VerifyEmailNote>
 	}
 
 	if (user.name === null) {
@@ -240,7 +239,8 @@ function Boards({ user }: { user?: User }) {
  * Each player is ranked by their best score on a board, and shows by the
  * name of their account, or as anonymous when it has none. Each reader sees the
  * boards. A reader with no session gets a line that asks them to sign in, and a
- * reader with no verified email gets a line that asks for the verification.
+ * reader with no verified email gets a line that asks for the verification,
+ * with a button that sends the link.
  */
 export function LeaderboardDialog({ open, onOpenChange, user }: LeaderboardDialogProps) {
 	return (
