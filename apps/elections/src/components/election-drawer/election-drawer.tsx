@@ -385,8 +385,8 @@ function drawerView(
 /**
  * The error of the read of a race, or `null` when the Drawer has the race or
  * no read of it failed. A read again of a query with no data clears its error
- * until the read ends, so the count of errors holds the alert in place, and its
- * button shows the read.
+ * until the read ends. Thus the count of errors holds the alert in place, and
+ * its button shows the read.
  */
 function raceError(read: ReturnType<typeof useRace>, race: Race | undefined): RaceError | null {
 	if (race !== undefined || read.errorUpdateCount === 0) return null
