@@ -111,7 +111,8 @@ docker build --file Dockerfile.docs .
 
 To examine a pull request before it merges, add the `preview` label to it.
 The [`Preview`](.github/workflows/preview.yml) workflow builds the docs site, `elections`, and `numbers` from the branch with the same images.
-It runs each one on the runner for 60 minutes, and writes a temporary `trycloudflare.com` address for each one in a comment on the pull request.
+It runs each one on the runner for 60 minutes.
+A comment on the pull request gives a temporary `trycloudflare.com` address for each one.
 A push to the pull request starts the preview again, and the removal of the label stops it.
 The preview has no sign-in, because the gateway trusts only the origins of production.
 Thus `admin` and `places` get no preview, and `numbers` shows only the pages that need no session.

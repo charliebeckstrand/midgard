@@ -108,7 +108,8 @@ jobs:
             --build-arg "APP=$APP" --build-arg "BIFROST_URL=$BIFROST_URL" .
 
       # The signing key is random, because the gateway refuses each request
-      # anyway. A Next app does not start without a key in production.
+      # anyway. In production, the proxy of an app with sign-in fails each
+      # request when the key is not set (`packages/auth/src/proxy.ts`).
       - name: Start
         run: |
           docker run --detach --name preview --network host \
@@ -134,7 +135,10 @@ jobs:
 
           url=""
           for _ in $(seq 60); do
-            url=$(grep --only-matching --max-count 1 'https://[a-z0-9-]*\.trycloudflare\.com' "$log" || true)
+            # The API of cloudflared is also on trycloudflare.com, and an error
+            # of cloudflared can name it.
+            url=$(grep --only-matching 'https://[a-z0-9-]*\.trycloudflare\.com' "$log" \
+              | grep --invert-match --max-count 1 '^https://api\.' || true)
             [ -n "$url" ] && break
             sleep 2
           done
@@ -164,9 +168,10 @@ jobs:
       - name: Serve
         run: sleep "$((MINUTES * 60))"
 
-      # The label goes when the time ends, so the label shows that a preview
-      # runs. A removal with the job token starts no workflow run. Each job of
-      # the matrix tries it, and only the first finds the label.
+      # The label goes when the time ends, so a later push starts no preview.
+      # After a failure, the label stays, and a push tries again. A removal with
+      # the job token starts no workflow run. Each job of the matrix tries it,
+      # and only the first finds the label.
       - name: Remove the label
         run: gh api --method DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/preview" || true
 
