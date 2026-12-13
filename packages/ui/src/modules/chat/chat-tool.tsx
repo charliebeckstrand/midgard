@@ -7,8 +7,8 @@ import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/chat-message'
 import { MESSAGE_HEADING_OFFSET } from './chat-constants'
-import { TOOL_STATUS } from './chat-tool-status'
 import type { ChatToolPart } from './engine/chat-content/types'
+import { TOOL_STATUS } from './engine/chat-tool-status'
 
 /** Props for {@link ChatTool}. @internal */
 export type ChatToolProps = {

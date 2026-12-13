@@ -1,14 +1,14 @@
 'use client'
 
-import type { RefObject, UIEvent } from 'react'
+import type { RefObject } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import type { ChatPinEvent } from './engine/chat-transcript-pin'
-import { INITIAL_PIN, transitionPin } from './engine/chat-transcript-pin'
+import type { ChatPinEvent } from './engine/chat-pin'
+import { INITIAL_PIN, transitionPin } from './engine/chat-pin'
 
 /**
- * How near the end, in pixels, the transcript counts as at its end. It is the
+ * How near the end, in pixels, the scroller counts as at its end. It is the
  * default `scrollEndThreshold` of virtual-core, so the pin and the end anchor of
  * the window agree. @internal
  */
@@ -21,35 +21,37 @@ function isAtEnd(element: HTMLElement | null): boolean {
 	return element.scrollHeight - element.clientHeight - element.scrollTop <= END_THRESHOLD
 }
 
-/** Options for {@link useChatTranscriptPin}. @internal */
-type ChatTranscriptPinOptions = {
-	/** The scroll element of the transcript. */
-	containerRef: RefObject<HTMLDivElement | null>
+/** Options for {@link useChatPin}. @internal */
+type ChatPinOptions = {
+	/**
+	 * The scroll element, such as a transcript or the scroll region of an
+	 * activity log. The hook reads it in its effects, after the layout effects
+	 * of the caller, so a caller can find it in a layout effect.
+	 */
+	containerRef: RefObject<HTMLElement | null>
 	/** The element that holds the rows and the spacers. Its resize moves the end. */
-	contentRef: RefObject<HTMLDivElement | null>
+	contentRef: RefObject<HTMLElement | null>
 	/** Scrolls to the end of the newest row: a jump with no behavior, else with the behavior. */
 	goToEnd: (behavior?: 'auto' | 'smooth') => void
 }
 
 /**
- * The pin of a ChatTranscript: whether it follows its end. The rules are
+ * The pin of a chat scroller: whether it follows its end. The rules are
  * {@link transitionPin}. This hook reads the DOM, sends each event to the
  * rules, and runs the scroll that each transition returns. The state has one
  * writer, `send`, which also gives `pinned` to the render. A glide is smooth,
  * and it jumps when the reader asks for reduced motion.
  *
- * @returns `pinned`; `onScroll` for the scroll element; `open`, to call once
- *   when the transcript first has rows, with the distance of the reader from
- *   the end at the mount; `arrive`, to
+ * ChatTranscript owns its scroller. A ChatActivity in a scroll region gives
+ * the scroller of the region, which holds other content too.
+ *
+ * @returns `pinned`; `open`, to call once when the scroller first has rows,
+ *   with the distance of the reader from the end at the mount; `arrive`, to
  *   call when new rows come at the end; and `goToNewest`, for the button that
  *   goes to the newest message.
  * @internal
  */
-export function useChatTranscriptPin({
-	containerRef,
-	contentRef,
-	goToEnd,
-}: ChatTranscriptPinOptions) {
+export function useChatPin({ containerRef, contentRef, goToEnd }: ChatPinOptions) {
 	const readReducedMotion = usePrefersReducedMotionReader()
 
 	const state = useRef(INITIAL_PIN)
@@ -69,14 +71,16 @@ export function useChatTranscriptPin({
 		else if (transition.scroll === 'glide') scrollToEnd(readReducedMotion() ? 'auto' : 'smooth')
 	})
 
-	// The input of the reader. A trackpad sends wheel events toward the end after
-	// the scroll stops there. These events move nothing, and no scroll event
-	// clears them, so only a wheel toward the start counts. A press on the
-	// scroll itself, not on a row, is a press on the scrollbar.
+	// Each scroll, and the input of the reader. A trackpad sends wheel events
+	// toward the end after the scroll stops there. These events move nothing,
+	// and no scroll event clears them, so only a wheel toward the start counts.
+	// A press on the scroll itself, not on a row, is a press on the scrollbar.
 	useEffect(() => {
 		const element = containerRef.current
 
 		if (!element) return
+
+		const scroll = () => send({ type: 'scroll', top: element.scrollTop, atEnd: isAtEnd(element) })
 
 		const read = () => send({ type: 'read' })
 
@@ -88,12 +92,14 @@ export function useChatTranscriptPin({
 			if (event.target === element) read()
 		}
 
+		element.addEventListener('scroll', scroll, { passive: true })
 		element.addEventListener('wheel', wheel, { passive: true })
 		element.addEventListener('touchmove', read, { passive: true })
 		element.addEventListener('keydown', read)
 		element.addEventListener('pointerdown', press)
 
 		return () => {
+			element.removeEventListener('scroll', scroll)
 			element.removeEventListener('wheel', wheel)
 			element.removeEventListener('touchmove', read)
 			element.removeEventListener('keydown', read)
@@ -121,13 +127,6 @@ export function useChatTranscriptPin({
 		return () => observer.disconnect()
 	}, [containerRef, contentRef, send])
 
-	// A stable event, since it goes through `composeEventHandlers`.
-	const onScroll = useStableEvent((event: UIEvent<HTMLDivElement>) => {
-		const element = event.currentTarget
-
-		send({ type: 'scroll', top: element.scrollTop, atEnd: isAtEnd(element) })
-	})
-
 	// The browser reports the first move at the next frame. A scroll of the
 	// reader before then is measured from here, not from the top.
 	const open = useStableEvent((fromEnd: number) => {
@@ -152,5 +151,5 @@ export function useChatTranscriptPin({
 		send({ type: 'newest', atEnd: isAtEnd(containerRef.current), smooth: !readReducedMotion() }),
 	)
 
-	return { pinned, onScroll, open, arrive, goToNewest }
+	return { pinned, open, arrive, goToNewest }
 }

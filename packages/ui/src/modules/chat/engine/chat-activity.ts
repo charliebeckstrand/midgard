@@ -1,4 +1,20 @@
+import { defineMessage } from '../../../primitives/intl/intl-messages'
+import type { TypedMessageDescriptor } from '../../../primitives/intl/types'
 import type { ChatToolStatus } from './chat-content/types'
+
+/**
+ * The lines that a change added and removed, in words: the text of a `diff`
+ * run for a screen reader.
+ *
+ * @internal
+ */
+export const activityDiff: TypedMessageDescriptor<{ added: number; removed: number }> =
+	defineMessage<{ added: number; removed: number }>({
+		id: 'ui.chat.activity.diff',
+		defaultMessage:
+			'{added, plural, one {# line added} other {# lines added}}, {removed, plural, one {# line removed} other {# lines removed}}',
+		description: 'The lines that a change added and removed, for a screen reader.',
+	})
 
 /**
  * One piece of the sentence of a {@link ChatActivityEvent}: prose, or a
@@ -239,4 +255,37 @@ export function activityItemKeys(groups: readonly ChatActivityGroup[]): string[]
 		...(group.phase === undefined ? [] : [`phase:${group.id}`]),
 		...group.rows.map((row) => row.event.id),
 	])
+}
+
+/**
+ * What a log last showed for each event, by its id: the status of the event.
+ * {@link activityNews} reads it and gives the next one.
+ *
+ * @internal
+ */
+export type ChatActivitySeen = ReadonlyMap<string, ChatToolStatus | undefined>
+
+/**
+ * The events that a reader needs to hear about since `seen`, in the order of
+ * the log, and what the log shows now.
+ *
+ * @remarks
+ * An event is news when it shows an end (`done` or `failed`) that `seen` does
+ * not hold for it: a step that ended, or a new event that came in ended. A
+ * plain event and a running step are not news, because a log of a busy agent
+ * gets many of them a second, and a live region that read each one would
+ * drown the ends.
+ *
+ * @internal
+ */
+export function activityNews(
+	seen: ChatActivitySeen,
+	events: readonly ChatActivityEvent[],
+): { news: ChatActivityEvent[]; seen: ChatActivitySeen } {
+	const news = events.filter(
+		(event) =>
+			(event.status === 'done' || event.status === 'failed') && seen.get(event.id) !== event.status,
+	)
+
+	return { news, seen: new Map(events.map((event) => [event.id, event.status])) }
 }

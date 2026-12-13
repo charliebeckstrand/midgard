@@ -1,7 +1,7 @@
-import type { StatusDotProps } from '../../components/status'
-import { defineMessages } from '../../primitives/intl/intl-messages'
-import type { MessageDescriptor } from '../../primitives/intl/types'
-import type { ChatToolStatus } from './engine/chat-content/types'
+import type { StatusDotProps } from '../../../components/status'
+import { defineMessages } from '../../../primitives/intl/intl-messages'
+import type { MessageDescriptor } from '../../../primitives/intl/types'
+import type { ChatToolStatus } from './chat-content/types'
 
 /** How one status draws and what it is called. @internal */
 type StatusLook = {

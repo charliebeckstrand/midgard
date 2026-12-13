@@ -15,15 +15,16 @@ import { useInScrollRegion } from '../../primitives/virtual/context'
 import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { k } from '../../recipes/kata/chat-activity'
 import { MESSAGE_HEADING_OFFSET } from './chat-constants'
-import { TOOL_STATUS } from './chat-tool-status'
 import type { ChatActivityEvent, ChatActivityLane, ChatActivityRun } from './engine/chat-activity'
-import { activityItemKeys, toActivityGroups } from './engine/chat-activity'
+import { activityDiff, activityItemKeys, toActivityGroups } from './engine/chat-activity'
+import { TOOL_STATUS } from './engine/chat-tool-status'
+import { useChatActivityFollow } from './use-chat-activity-follow'
+import { useChatActivityNews } from './use-chat-activity-news'
 import { useChatActivityWindow } from './use-chat-activity-window'
 
 const messages = defineMessages<{
 	label: Record<never, never>
 	count: { count: number }
-	diff: { added: number; removed: number }
 	approved: Record<never, never>
 	declined: Record<never, never>
 }>({
@@ -36,12 +37,6 @@ const messages = defineMessages<{
 		id: 'ui.chat.activity.count',
 		defaultMessage: '{count, plural, one {# event} other {# events}}',
 		description: 'The number of events in the log of what an agent did.',
-	},
-	diff: {
-		id: 'ui.chat.activity.diff',
-		defaultMessage:
-			'{added, plural, one {# line added} other {# lines added}}, {removed, plural, one {# line removed} other {# lines removed}}',
-		description: 'The lines that a change added and removed, for a screen reader.',
 	},
 	approved: {
 		id: 'ui.chat.activity.approved',
@@ -97,6 +92,13 @@ export type ChatActivityProps = Omit<ComponentProps<'section'>, 'title' | 'child
  * Each group is a list, named by its phase. The section is named by the
  * name of the log and the title.
  *
+ * The log can be live: the owner gives it new events as the agent works.
+ * Each step that ends is spoken through the shared live region, and a log
+ * that mounts with its history says nothing. In a scroll region, such as the
+ * body of a sheet, the region follows the newest event while the reader is
+ * at its end, as a transcript does. A scroll of the reader toward the start
+ * stops it, and a scroll back to the end starts it again.
+ *
  * A log of more than 100 events in a scroll region, such as the body of a
  * sheet, renders only the rows in view and the names of their phases. Each
  * row holds all of its rail, so the window draws the rail of each row that it
@@ -125,6 +127,10 @@ export function ChatActivity({ events, title, className, ...props }: ChatActivit
 	const whole = events.length <= WINDOW_ABOVE || printing
 
 	const view = useChatActivityWindow({ enabled: inScrollRegion, whole, keys, logRef })
+
+	useChatActivityFollow({ enabled: inScrollRegion, events, logRef })
+
+	useChatActivityNews(events)
 
 	return (
 		<section
@@ -389,7 +395,7 @@ function ChatActivityRunView({ run }: { run: ChatActivityRun }) {
 						<span className={slots.removed}>−{intl.formatNumber(run.removed)}</span>
 					</span>
 					<span className="sr-only">
-						{intl.formatMessage(messages.diff, { added: run.added, removed: run.removed })}
+						{intl.formatMessage(activityDiff, { added: run.added, removed: run.removed })}
 					</span>
 				</span>
 			)

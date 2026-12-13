@@ -1,21 +1,27 @@
 /**
- * Pure builders for the transcript's polite a11y announcement (WCAG 4.1.3): the
- * one status string {@link ChatTranscript} narrates through the shared live
- * region when it changes. Kept pure and separate from the component so the
- * wording is unit-testable without rendering, as the grid's already is.
+ * Pure builders for the polite a11y announcements of the chat (WCAG 4.1.3):
+ * the status string that {@link ChatTranscript} narrates through the shared
+ * live region when it changes, and the news of a `ChatActivity`. Kept pure and
+ * separate from the components so the wording is unit-testable without
+ * rendering, as the grid's already is.
  *
- * The rule: say that a reply started, and say the reply once it has settled.
- * Never say a chunk. A reply rewrites itself many times a second, and a region
- * that read every rewrite would be worse than silence.
+ * The rule of the transcript: say that a reply started, and say the reply
+ * once it has settled. Never say a chunk. A reply rewrites itself many times
+ * a second, and a region that read every rewrite would be worse than silence.
+ * The rule of an activity log is the same: say each step that ended, and not
+ * each step that starts (`activityNews`).
  *
  * Each builder takes the intl of the reader and speaks in its language.
  */
 
 import { defineMessage, defineMessages } from '../../../primitives/intl/intl-messages'
 import type { IntlShape } from '../../../primitives/intl/types'
+import type { ChatActivityEvent, ChatActivityRun } from './chat-activity'
+import { activityDiff } from './chat-activity'
 import { toChatParts } from './chat-content/normalize'
 import { BLOCK_SEPARATOR, chatContentText } from './chat-content/text'
 import type { ChatPart } from './chat-content/types'
+import { TOOL_STATUS } from './chat-tool-status'
 import type { ChatMessageData } from './types'
 
 const replyMessages = defineMessages<{
@@ -118,4 +124,40 @@ export function describeTranscript(
 	const failure = intl.formatMessage(replyFailed)
 
 	return reply ? `${reply}${BLOCK_SEPARATOR}${failure}` : failure
+}
+
+/** The words of one run of the line of an activity event. @internal */
+function runText(intl: IntlShape, run: ChatActivityRun): string {
+	if (typeof run === 'string') return run
+
+	switch (run.kind) {
+		case 'ref':
+		case 'result':
+			return run.label
+		case 'diff':
+			return intl.formatMessage(activityDiff, { added: run.added, removed: run.removed })
+	}
+}
+
+/**
+ * The announcement for the events of an activity log that a reader needs to
+ * hear about (`activityNews`): for each, the line as it reads, and the word
+ * of its status.
+ *
+ * @internal
+ */
+export function describeActivity(intl: IntlShape, events: readonly ChatActivityEvent[]): string {
+	return events
+		.map((event) => {
+			const runs = typeof event.text === 'string' ? [event.text] : event.text
+
+			const line = [event.actor, runs.map((run) => runText(intl, run)).join('')]
+				.filter((part) => part !== undefined)
+				.join(' ')
+
+			if (event.status === undefined) return line
+
+			return `${line}${BLOCK_SEPARATOR}${intl.formatMessage(TOOL_STATUS[event.status].label)}`
+		})
+		.join(BLOCK_SEPARATOR)
 }

@@ -2,10 +2,24 @@ import { describe, expect, it } from 'vitest'
 import { DrawerBody } from '../../components/drawer'
 import type { ChatActivityEvent } from '../../modules/chat'
 import { ChatActivity } from '../../modules/chat'
-import { activityItemKeys, toActivityGroups } from '../../modules/chat/engine/chat-activity'
+import {
+	activityItemKeys,
+	activityNews,
+	toActivityGroups,
+} from '../../modules/chat/engine/chat-activity'
 import { k } from '../../recipes/kata/chat-activity'
 import { k as statusKata } from '../../recipes/kata/status'
-import { allBySlot, bySlot, present, renderUI, screen, stubMatchMedia, within } from '../helpers'
+import {
+	allBySlot,
+	bySlot,
+	expectAnnouncement,
+	liveRegion,
+	present,
+	renderUI,
+	screen,
+	stubMatchMedia,
+	within,
+} from '../helpers'
 
 function makeEvent(overrides: Partial<ChatActivityEvent> & Pick<ChatActivityEvent, 'id'>) {
 	return { actor: 'Builder', text: 'ran the tests', ...overrides } satisfies ChatActivityEvent
@@ -500,5 +514,55 @@ describe('ChatActivity window', () => {
 		)
 
 		expect(allBySlot(container, 'chat-activity-item')).toHaveLength(150)
+	})
+})
+
+describe('activityNews', () => {
+	it('gives each step that ended since the last read, and not a plain or a running event', () => {
+		const first = activityNews(new Map(), [
+			makeEvent({ id: 'a' }),
+			makeEvent({ id: 'b', status: 'running' }),
+			makeEvent({ id: 'c', status: 'done' }),
+		])
+
+		expect(first.news.map((event) => event.id)).toEqual(['c'])
+
+		const next = activityNews(first.seen, [
+			makeEvent({ id: 'a' }),
+			makeEvent({ id: 'b', status: 'failed' }),
+			makeEvent({ id: 'c', status: 'done' }),
+			makeEvent({ id: 'd', status: 'done' }),
+			makeEvent({ id: 'e', status: 'running' }),
+		])
+
+		expect(next.news.map((event) => event.id)).toEqual(['b', 'd'])
+
+		expect(activityNews(next.seen, [makeEvent({ id: 'b', status: 'failed' })]).news).toEqual([])
+	})
+})
+
+describe('a live ChatActivity', () => {
+	it('says nothing when it mounts with its history', () => {
+		renderUI(<ChatActivity events={[makeEvent({ id: 'a', status: 'done' })]} />)
+
+		expect(liveRegion()).toBeNull()
+	})
+
+	it('says each step that ends, and not a step that starts', async () => {
+		const { rerender } = renderUI(<ChatActivity events={[makeEvent({ id: 'a' })]} />)
+
+		rerender(
+			<ChatActivity events={[makeEvent({ id: 'a' }), makeEvent({ id: 'b', status: 'running' })]} />,
+		)
+
+		expect(liveRegion()).toBeNull()
+
+		rerender(
+			<ChatActivity events={[makeEvent({ id: 'a' }), makeEvent({ id: 'b', status: 'done' })]} />,
+		)
+
+		await expectAnnouncement('Builder ran the tests')
+
+		expect(liveRegion()).toHaveTextContent('Done')
 	})
 })

@@ -1,6 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { describeReply, describeTranscript } from '../../modules/chat/engine/chat-announcements'
+import type { ChatActivityEvent } from '../../modules/chat'
+import {
+	describeActivity,
+	describeReply,
+	describeTranscript,
+} from '../../modules/chat/engine/chat-announcements'
 import type { ChatEmbedPart, ChatPart } from '../../modules/chat/engine/chat-content/types'
 import type { ChatMessageData } from '../../modules/chat/engine/types'
 import { intlEn } from '../../primitives/intl/intl-catalog'
@@ -110,6 +115,38 @@ describe('describeTranscript', () => {
 
 		expect(describeTranscript(intlEn, [user('hi'), failed('Late stops rose')], false)).toBe(
 			'Late stops rose\n\nThe reply failed.',
+		)
+	})
+})
+
+/** An activity event of `Builder`, with the overrides. */
+function activity(overrides: Partial<ChatActivityEvent> & Pick<ChatActivityEvent, 'id'>) {
+	return { actor: 'Builder', text: 'ran the tests', ...overrides } satisfies ChatActivityEvent
+}
+
+describe('describeActivity', () => {
+	it('speaks the actor, the words of each run, and the status of each event', () => {
+		expect(
+			describeActivity(intlEn, [
+				activity({
+					id: 'a',
+					text: [
+						'changed ',
+						{ kind: 'ref', icon: 'file', label: 'alerts.ts' },
+						' ',
+						{ kind: 'diff', added: 1, removed: 2 },
+					],
+					status: 'done',
+				}),
+				activity({
+					id: 'b',
+					actor: undefined,
+					text: ['ran the tests ', { kind: 'result', status: 'failed', label: '3 of 40 failed' }],
+					status: 'failed',
+				}),
+			]),
+		).toBe(
+			'Builder changed alerts.ts 1 line added, 2 lines removed\n\nDone\n\nran the tests 3 of 40 failed\n\nFailed',
 		)
 	})
 })
