@@ -28,9 +28,10 @@ export type ChatActivityWindow = {
 	/** Whether an item from `start` up to, not including, `end` renders. */
 	reaches: (start: number, end: number) => boolean
 	/**
-	 * The style of the item at `index`. An item that the window keeps out of
-	 * view, such as the row that holds the focus, adds the height of the items
-	 * that do not render between it and the item before it above itself.
+	 * The style of the item at `index`. The window can keep an item out of
+	 * view, such as the row that holds the focus. Between that item and the
+	 * window, some items do not render. The next item that renders adds their
+	 * height above itself.
 	 */
 	itemStyle: (index: number) => CSSProperties | undefined
 	/** The height of the items above the window, which the log pads its top with. */
@@ -45,8 +46,8 @@ export type ChatActivityWindow = {
 }
 
 /**
- * The reads of a window from its rendered items: the index of each, with the
- * height of the items that do not render between it and the item before it.
+ * The reads of a window from its rendered items. `gaps` gives the index of
+ * each, and the height of the items that do not render before it.
  * @internal
  */
 function toWindowReads(gaps: ReadonlyMap<number, number>) {

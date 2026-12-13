@@ -159,6 +159,20 @@ describe('a long chat activity', () => {
 		expect(document.activeElement).toBe(link)
 
 		expect(link.isConnected).toBe(true)
+
+		// The window adds the height of the rows that do not render after the kept
+		// row, so the rows of the window are in view.
+		const box = region.getBoundingClientRect()
+
+		const inView = getRows(container).filter((row) => {
+			const rect = row.getBoundingClientRect()
+
+			return rect.bottom > box.top && rect.top < box.bottom
+		})
+
+		expect(inView.length).toBeGreaterThan(0)
+
+		expect(inView).not.toContain(present(link.closest('li'), 'the kept row'))
 	})
 
 	it('holds the row in view still when the log grows past 100 events', async () => {

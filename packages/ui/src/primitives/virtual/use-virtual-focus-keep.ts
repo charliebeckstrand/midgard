@@ -63,7 +63,7 @@ export function readRowIndex(target: EventTarget | null, list: Element): number 
  * back to the same element. A row that the list removes, as at a filter, loses
  * the focus to the page. `useFocusKeep` owns that loss.
  *
- * @param listRef - The element whose children are the rows.
+ * @param listRef - The element that holds the rows (see {@link readRowIndex}).
  * @returns `keep`, the indices to keep, and `focusedIndex`, the index of the
  * focused item, else -1.
  * @internal

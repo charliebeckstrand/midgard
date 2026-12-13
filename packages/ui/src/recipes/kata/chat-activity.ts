@@ -28,10 +28,10 @@ export const k = defineKata({
 		title: ['min-w-0 truncate', ...text.muted],
 		count: ['ms-auto shrink-0 tabular-nums', size.xs, ...text.muted],
 		/**
-		 * The items of the log. In a scroll region, the window of the log is the
-		 * only correction of the scroll offset when an item above the view
-		 * changes height, so the native scroll anchor of the browser skips the
-		 * items, as for a windowed grid body.
+		 * The items of the log. In a scroll region, an item above the view can
+		 * change height. The window of the log then corrects the scroll offset.
+		 * It must be the only correction, so the native scroll anchor of the
+		 * browser skips the items, as for a windowed grid body.
 		 */
 		log: {
 			base: '',
