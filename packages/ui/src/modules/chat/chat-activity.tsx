@@ -212,8 +212,8 @@ function ChatActivityItem({ event, first, last }: ChatActivityItemProps) {
 }
 
 /**
- * The mark in the node of an event: the icon of how a step ended, a pulse for
- * a step that runs, or a small dot for an event with no status. Color alone
+ * The mark in the node of an event. A step that ended shows its icon, and a
+ * step that runs shows a pulse. An event with no status shows a small dot. Color alone
  * does not say a status, so the mark of a status carries the word as its name.
  *
  * @internal

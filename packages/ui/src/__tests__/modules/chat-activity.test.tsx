@@ -3,6 +3,7 @@ import type { ChatActivityEvent } from '../../modules/chat'
 import { ChatActivity } from '../../modules/chat'
 import { toActivityGroups } from '../../modules/chat/engine/chat-activity'
 import { k } from '../../recipes/kata/chat-activity'
+import { k as statusKata } from '../../recipes/kata/status'
 import { allBySlot, bySlot, present, renderUI, screen, within } from '../helpers'
 
 function makeEvent(overrides: Partial<ChatActivityEvent> & Pick<ChatActivityEvent, 'id'>) {
@@ -135,6 +136,20 @@ describe('ChatActivity', () => {
 			).toBe(k({ tone: status }).node)
 		},
 	)
+
+	it('paints the dot of a running event in the hue of its status, not the neutral of a plain dot', () => {
+		renderUI(<ChatActivity events={[makeEvent({ id: 'a', status: 'running' })]} />)
+
+		const dot = screen.getByRole('img', { name: 'Running' })
+
+		expect(dot).toHaveClass(...statusKata.color.info)
+
+		expect(dot).not.toHaveClass(
+			...k()
+				.point.split(' ')
+				.filter((name) => name.includes('bg-')),
+		)
+	})
 
 	it('draws a plain event as a neutral dot with no name', () => {
 		const { container } = renderUI(<ChatActivity events={[makeEvent({ id: 'a' })]} />)

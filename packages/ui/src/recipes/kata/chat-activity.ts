@@ -63,7 +63,7 @@ export const k = defineKata({
 			},
 		},
 		/**
-		 * The node on the rail. An event with a status shows its icon on the soft
+		 * The node on the rail. An event with a status shows its mark on the soft
 		 * fill of its hue. Forced colors remove the fill, so the node of a status
 		 * keeps a ring, and a plain dot stays apart from a dot that runs. A plain
 		 * event shows a small dot.
