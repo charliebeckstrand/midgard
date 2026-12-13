@@ -8,10 +8,10 @@ import { activityNews } from './engine/chat-activity'
 import { describeActivity } from './engine/chat-announcements'
 
 /**
- * Speaks the news of a live `ChatActivity` through the shared live region:
- * each step that ended and each quote that started to wait for the reader
- * since the last commit (`activityNews`), in one polite announcement for each
- * commit.
+ * Speaks the news of a live `ChatActivity` through the shared live region,
+ * in one polite announcement for each commit. The news is each step that
+ * ended and each quote that started to wait for the reader since the last
+ * commit (`activityNews`).
  *
  * @remarks
  * The hook baselines at the first commit that has events, so a log that

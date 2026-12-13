@@ -142,8 +142,8 @@ export type ChatActivityProps = Omit<ComponentProps<'section'>, 'title' | 'child
  *
  * The log can be live: the owner gives it new events as the agent works.
  * Each step that ends, and each quote that starts to wait for the reader, is
- * spoken through the shared live region, and the history that a log first
- * gets, at the mount or later, says nothing. In a scroll region, such as the
+ * spoken through the shared live region. The history that a log first gets,
+ * at the mount or later, says nothing. In a scroll region, such as the
  * body of a sheet, the region follows the newest event while the reader is at
  * its end, as a transcript does. A scroll of the reader toward the start
  * stops it, and a scroll back to the end starts it again.

@@ -6,9 +6,9 @@ import { focusFromInput } from '../../primitives/focus/focus-from-input'
  *
  * @remarks
  * The owner writes the answer, so the ask unmounts in a later render, which
- * can come after an await. When a control of the ask held the focus at the
- * answer, the element that shows the answer takes the focus when it mounts,
- * so the focus does not fall to the body (WCAG 2.4.3). When the reader moved
+ * can come after an await. A control of the ask can hold the focus at the
+ * answer. Then the element that shows the answer takes the focus when it
+ * mounts, so the focus does not fall to the body (WCAG 2.4.3). When the reader moved
  * the focus before the answer came back, the focus stays there.
  *
  * Put `askRef` on the ask, call `answered` before the answer goes to the
