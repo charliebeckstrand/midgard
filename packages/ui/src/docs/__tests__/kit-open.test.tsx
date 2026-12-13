@@ -225,11 +225,9 @@ describe('ApiTable', () => {
 		onTestFinished(() => window.history.replaceState(null, '', href))
 
 		function Shell() {
-			return (
-				<div ref={useNavigationScroll('/thing')}>
-					<ApiTable api={THING} />
-				</div>
-			)
+			useNavigationScroll('/thing')
+
+			return <ApiTable api={THING} />
 		}
 
 		render(
@@ -259,12 +257,19 @@ describe('ApiTable', () => {
 		function Shell() {
 			const { pathname } = useLocation()
 
-			return (
-				<div ref={useNavigationScroll(pathname)} data-testid="box">
-					{pathname === '/thing' && <ApiTable api={THING} />}
-				</div>
-			)
+			useNavigationScroll(pathname)
+
+			return pathname === '/thing' && <ApiTable api={THING} />
 		}
+
+		// jsdom does no layout, so a scroll of the page only sets its scroll.
+		const page = { top: 0 }
+
+		vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => page.top)
+
+		vi.spyOn(window, 'scrollTo').mockImplementation(((_x: number, top: number) => {
+			page.top = top
+		}) as typeof window.scrollTo)
 
 		const router = createMemoryRouter([{ path: '*', Component: Shell }], {
 			initialEntries: ['/other'],
@@ -274,19 +279,13 @@ describe('ApiTable', () => {
 
 		render(<RouterProvider router={router} />)
 
-		const box = screen.getByTestId('box')
-
-		box.scrollTo = ((_x: number, top: number) => {
-			box.scrollTop = top
-		}) as typeof box.scrollTo
-
 		await act(() => router.navigate('/thing#api-Thing-size'))
 
 		await screen.findByRole('link', { name: 'size' })
 
-		box.scrollTop = 900
+		page.top = 900
 
-		box.dispatchEvent(new Event('scroll'))
+		window.dispatchEvent(new Event('scroll'))
 
 		await act(() => router.navigate('/other'))
 
@@ -301,7 +300,7 @@ describe('ApiTable', () => {
 		// One task, so that an entry that opens after the commit is open.
 		await act(() => tick())
 
-		expect(box.scrollTop).toBe(900)
+		expect(page.top).toBe(900)
 
 		expect(scroll).not.toHaveBeenCalled()
 	})

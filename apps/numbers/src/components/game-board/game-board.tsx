@@ -214,7 +214,7 @@ export function GameBoard({ seed, user, vsCpu = false }: GameBoardProps) {
 	useEffect(() => follow(pathname.split('/').at(-1) ?? ''), [pathname])
 
 	return (
-		<div className="flex h-full flex-col print:h-auto">
+		<div className="flex min-h-0 grow flex-col">
 			<GameBoardToolbar
 				game={game}
 				status={status}
@@ -225,7 +225,7 @@ export function GameBoard({ seed, user, vsCpu = false }: GameBoardProps) {
 				showDraw={!autoDraw}
 			/>
 
-			{/* `relative` keeps each positioned element in the box, as in the body of `StackedLayout`. */}
+			{/* `relative` keeps each positioned element in the box that scrolls. */}
 			<div className="relative min-h-0 flex-1 scroll-py-4 overflow-y-auto print:overflow-visible">
 				{/* The slots have 1rem of space under the border of the number bar and above the border of the score bar. */}
 				<Columns columns={cpu ? 2 : 1} gap="sm" className="mx-auto w-full max-w-md p-4">

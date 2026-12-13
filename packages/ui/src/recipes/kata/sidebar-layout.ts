@@ -14,59 +14,56 @@ const { flex, offcanvas, overscroll } = narabi
 const { gap, space } = dan
 const { focus } = sen
 
-// The layout has the height of the viewport, and its content column scrolls
-// (`content.wrapper`). The document is thus never taller than the screen.
-// Chrome on iOS collapses its toolbars only on a page that is taller than the
-// screen, and on a load of such a page it draws the old page under the toolbar
-// for a frame. The toolbars of a phone thus stay at their full size.
+// The layout is in the flow, and the page scrolls at each width. The scroll
+// restoration of a router and of the browser reads and sets the scroll of the
+// page, and a phone collapses its toolbars while the page scrolls.
 //
-// The navbar of the drawer layout and the panels of the inline layout are
-// outside the scroller. iOS draws the scroll bar along the full height of the
-// scroller, so the bar starts below the navbar.
-//
-// Do not clip the overflow of the layout. In the inline layout, WebKit then
-// gives the sticky header an ancestor clipping layer, and on iOS the header
-// stutters while the content scrolls (WebKit bug 247130).
+// Do not clip the overflow of the layout or of the content column. In the
+// drawer layout, WebKit then gives the sticky navbar an ancestor clipping
+// layer, and on iOS the bar stutters while the page scrolls (WebKit bug
+// 247130). A box with an overflow also becomes the scroller of the sticky
+// header, and the header does not stick to the top of the page.
 //
 // The layout is a drawer or inline at each breakpoint (`layout`). Each part
 // that changes with it has a table of the two values below, as a responsive
 // axis, and the unit puts the prefix of each breakpoint on its classes.
 //
 // `100cqh` is the height of the nearest size container. With no size
-// container, it is the height of the small viewport (`svh`). The document does
-// not scroll, so the toolbars do not collapse, and `svh` is the height that
-// shows. The layout thus fills the viewport in an app, and it fills its box in
-// a demo. In print, the layout has the height of its content, so each page
-// prints whole.
+// container, it is the height of the small viewport (`svh`). The layout thus
+// fills the viewport in an app, and it fills its box in a demo.
 //
 // The layout takes the full width, so a parent that is a flex row does not
 // shrink it to the width of its content.
-const layout = ['relative w-full h-[100cqh] print:h-auto', 'isolate', 'flex', 'dark:bg-zinc-950']
+const layout = ['relative w-full min-h-[100cqh]', 'isolate', 'flex', 'dark:bg-zinc-950']
 
 // The width of the sidebar. It holds text, so its width follows the nearest
 // density scope, as the text does. The inline panel and the body of the
 // floating sheet both take it, so the text wraps the same in each.
 const sidebarWidth = dan.size.sidebar.width
 
-// The bar at the top of the drawer layout, above the content that scrolls.
-// Keep the background opaque and the bar full width. Safari on iOS 26 then paints
+// The bar at the top of the drawer layout. It sticks to the top of the page,
+// over the content that scrolls under it. Keep the background opaque and the bar full width. Safari on iOS 26 then paints
 // the color of the bar under the status bar. The padding follows the nearest
 // density scope.
-const navbar = ['shrink-0', ...mode('bg-white', 'dark:bg-zinc-950'), space.shell.base]
+const navbar = [
+	'sticky top-0 z-30 shrink-0',
+	...mode('bg-white', 'dark:bg-zinc-950'),
+	space.shell.base,
+]
 
 // The actions of the layout, in the navbar of the drawer layout and in the
 // header of the inline layout. The gap between the actions follows the nearest density scope.
 const actions = [flex.row, 'shrink-0', gap.default]
 
 // The column of the panel and of the aside, which show in the inline layout
-// only. The row of the layout stretches it to the height of the layout, and it
-// scrolls on its own. A long sidebar thus does not scroll with the content. A
-// scroll that reaches the end of the column stops there and does not chain to
-// the viewport (`overscroll.contain`), so iOS does not bounce the whole page.
-// The column is the containing block of an absolute element in it that has no
-// other positioned ancestor, as the wrapper is for the content (`wrapper`).
+// only. It sticks to the top of the page, it is as tall as the layout at its
+// minimum (`100cqh`), and it scrolls on its own. A long sidebar thus does not
+// scroll with the page. A scroll that reaches the end of the column stops
+// there and does not chain to the page (`overscroll.contain`). The sticky
+// column is the containing block of an absolute element in it that has no
+// other positioned ancestor. In print, the column does not stick.
 const column = [
-	'relative shrink-0 min-w-0',
+	'sticky top-0 h-[100cqh] shrink-0 min-w-0 print:static print:h-auto',
 	overscroll.contain,
 	'overflow-x-hidden overflow-y-auto',
 ]
@@ -111,27 +108,14 @@ const sheetBody = [flex.col, 'h-full', sidebarWidth]
 // floating sheet at each step.
 const buffer = [sou.overlay, 'fixed top-0 bottom-0 w-10', dan.size.sidebar.edge]
 
-// The scroller of the layout. It holds the content, so the header, the body,
-// and the footer scroll in it. It has no padding: the sticky header sticks to
-// the top of the padding box, so a top padding shows content above the stuck
-// header. The gap of the inline card is a margin of the card (`content`). A
-// margin of a flex item counts in the scroll size, so the gap below the card
-// stays at the end of the scroll. In print, the wrapper does not scroll. While
-// it scrolls and holds no control, it is a Tab stop, so it shows an inset ring.
+// The content column. It holds the header, the body, and the footer, which
+// scroll with the page. Do not give it an overflow (see `layout`). The gap of
+// the inline card is a margin of the card (`content`).
 //
 // An absolute element of the content, such as an `sr-only` text, can have no
-// positioned ancestor of its own. The wrapper is then its containing block, so
-// the wrapper clips it and scrolls it. Without this, the containing block is
-// the layout, which does not clip. Then an element below the fold makes the
-// layout overflow, and the page or the box around the layout scrolls.
-const wrapper = [
-	flex.col,
-	'relative',
-	'flex-1',
-	'min-w-0 min-h-0',
-	'overflow-y-auto print:overflow-visible',
-	...focus.inset,
-]
+// positioned ancestor of its own. The column is then its containing block, so
+// the element stays at the side of the content.
+const wrapper = [flex.col, 'relative', 'flex-1', 'min-w-0']
 
 // The content block is flat in the drawer layout and a card in the inline
 // layout (`content`). Each sets `--surface-fill`, which the sticky
@@ -153,7 +137,7 @@ const content = [
 
 // The padding follows the nearest density scope. A header with `stickyHeader`
 // sticks in the inline layout only. In the drawer layout, the navbar
-// is above the scroller, and the header scrolls with the content. Each layout
+// is the one sticky bar of the page, and the header scrolls with the content. Each layout
 // renders its own header, so a header in a nested layout does not stick.
 //
 // The bottom 4 px of the gap below the header is a margin, not padding
@@ -161,12 +145,12 @@ const content = [
 // out of its element, so the ring of the first element of the body is in
 // that margin. The layer and the fill of a header with `stickyHeader` paint in
 // its border box only, so they do not cover the ring in either layout. The
-// scroll padding of the scroller counts the margin (`useLayoutBars`), so an
+// scroll padding of the page counts the margin (`useLayoutBars`), so an
 // element that scrolls into view stops with its ring in the margin too.
 const header = [flex.row, 'shrink-0', space.shell.header]
 
 // The body grows into the free height of the content region, so the footer
-// sits at the bottom of a short page. It scrolls with the content.
+// sits at the bottom of a short page. It scrolls with the page.
 const body = 'flex-1'
 
 // The skip link is first in the tab order. It is visually hidden until it has

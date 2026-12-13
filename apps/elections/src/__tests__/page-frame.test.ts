@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { PageBody, PageColumn } from '../components/page-frame'
 
 describe('PageColumn', () => {
-	it('keeps one main landmark, and gives each view a body of its own in it', () => {
+	it('keeps one main landmark, and puts each view in it', () => {
 		const { container } = render(
 			h(PageColumn, {
 				header: 'Trail',
@@ -20,11 +20,6 @@ describe('PageColumn', () => {
 
 		expect(container.querySelectorAll('main')).toHaveLength(1)
 
-		const views = Array.from(main.querySelectorAll('[data-slot="body"]'))
-
-		expect(views.map((view) => [view.tagName, view.textContent])).toEqual([
-			['DIV', 'Overview'],
-			['DIV', 'Senate'],
-		])
+		expect(Array.from(main.children, (view) => view.textContent)).toEqual(['Overview', 'Senate'])
 	})
 })

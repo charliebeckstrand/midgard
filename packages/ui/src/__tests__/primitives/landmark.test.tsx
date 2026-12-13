@@ -48,15 +48,16 @@ describe('Landmark', () => {
 		let element: HTMLElement | null = null
 
 		renderUI(
-			<SidebarLayout sidebar={null}>
-				<StackedLayout
-					scrollRef={(node) => {
+			<Landmark as="main">
+				<Landmark
+					as="main"
+					ref={(node) => {
 						element = node
 					}}
 				>
 					Preview
-				</StackedLayout>
-			</SidebarLayout>,
+				</Landmark>
+			</Landmark>,
 		)
 
 		expect(element).toBeInstanceOf(HTMLDivElement)

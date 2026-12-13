@@ -24,11 +24,11 @@ Static frame for sign-in, registration, and other single-card pages.
 
 ## `StackedLayout`: vertical page scaffold
 
-Static scaffold: a min-height-collapsing column with fixed-height ends around a flexing, scrolling body.
+Static scaffold: a min-height-collapsing column with fixed-height ends around a flexing body. The page scrolls.
 
 | Export | Summary |
 |---|---|
-| `StackedLayout` | Vertically stacked page scaffold (`data-slot="stacked-layout"`). The `header` and `footer` props have a fixed height. The `children` fill the body (`data-slot="body"`), which flexes between them, scrolls, and is the main landmark. Its scroll box is the client part `LayoutScroller`. |
+| `StackedLayout` | Vertically stacked page scaffold (`data-slot="stacked-layout"`). The `header` and `footer` props have a fixed height. The `children` fill the body (`data-slot="body"`), which flexes between them, is a flex column, and is the main landmark. |
 
 ## `DashboardLayout`: stacked content with a filter rail
 
@@ -41,8 +41,8 @@ Its filter drawer is a client part.
 
 ## `SidebarLayout`: sidebar app shell
 
-Static app shell: an inline sidebar or a drawer-and-navbar, and a content region.
-Its panel, sheet, drawer, and scroll box are client parts.
+Static app shell: an inline sidebar or a drawer-and-navbar, and a content region. The page scrolls.
+Its panel, sheet, drawer, and sticky bars are client parts.
 
 | Export | Summary |
 |---|---|

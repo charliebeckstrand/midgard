@@ -51,8 +51,8 @@ export type ElectionsHeaderProps = {
  * office, the election crumb leads up to the overview. The trail gives way from
  * the left, as the trail of Places does.
  * The search and the settings sit on its right. The settings add the Surfaces
- * picker to the appearance pickers. The bar stays at the top while the body
- * under it scrolls (`PageColumn`).
+ * picker to the appearance pickers. The bar is at the top of the page, and it
+ * scrolls with the page (`PageColumn`).
  */
 export function ElectionsHeader({ crumbs, search }: ElectionsHeaderProps) {
 	return (

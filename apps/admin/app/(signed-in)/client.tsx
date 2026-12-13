@@ -84,9 +84,8 @@ function SidebarSettings() {
  * session, so `usePathname` here does not stop the prerender of a route with
  * params.
  *
- * The pages scroll in the content column of the layout (`SidebarLayout`). On
- * a navigation to a new page, the router scrolls the new page into view in
- * the column, so the page starts at the top.
+ * The page scrolls (`SidebarLayout`). On a navigation to a new page, the
+ * router scrolls the new page into view, so the page starts at the top.
  */
 function SidebarShell({ user, children }: { user: User; children: ReactNode }) {
 	const pathname = usePathname()
@@ -144,15 +143,15 @@ function SidebarShell({ user, children }: { user: User; children: ReactNode }) {
 
 /**
  * Header chrome of a user that is not an admin: the name of the app, the
- * appearance settings, and the account menu. The layout has the height of the
- * viewport, and the body scrolls under the header (see `StackedLayout`).
+ * appearance settings, and the account menu. The layout is at least as tall as
+ * the viewport, and the page scrolls (see `StackedLayout`).
  *
  * @internal
  */
 function HeaderShell({ user, children }: { user: User; children: ReactNode }) {
 	return (
 		<StackedLayout
-			className="h-dvh w-full print:h-auto"
+			className="min-h-dvh w-full"
 			header={
 				<div className="border-b border-zinc-950/5 dark:border-white/5">
 					<Container size="md" padding="md">

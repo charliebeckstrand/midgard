@@ -31,8 +31,8 @@ export const [LayoutOffcanvasContext, useLayoutOffcanvas] = createContext<Layout
 )
 
 /**
- * The ref of a sticky bar of the nearest `LayoutScroller`, or `null` outside
- * one. A `LayoutBar` joins the bars of the scroller with it.
+ * The ref of a sticky bar of the nearest `LayoutBarsScope`, or `null` outside
+ * one. A `LayoutBar` joins the bars of the scope with it.
  *
  * @internal
  */

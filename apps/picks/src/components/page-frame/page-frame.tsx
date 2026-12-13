@@ -9,15 +9,13 @@ export type PageFrameProps = {
 }
 
 /**
- * The frame of a page: the header on top, and the body under it. The frame has
- * the height of the viewport, and the body scrolls in it, so the document is
- * never taller than the screen (see `StackedLayout`). Each page has its own
- * body, so a navigation to a new page starts at the top. In print, the frame
- * has the height of its content, so each page prints whole.
+ * The frame of a page: the header on top, and the body under it. The frame is
+ * at least as tall as the viewport, and the page scrolls (see
+ * `StackedLayout`).
  */
 export function PageFrame({ header, children }: PageFrameProps) {
 	return (
-		<StackedLayout className="h-dvh print:h-auto" header={header}>
+		<StackedLayout className="min-h-dvh" header={header}>
 			{children}
 		</StackedLayout>
 	)
