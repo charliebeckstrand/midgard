@@ -240,3 +240,14 @@ export const sales: { month: string; sales: number }[] = [
 	{ month: monthNames.nov, sales: 137_000 },
 	{ month: monthNames.dec, sales: 102_000 },
 ]
+
+// The views of a site and the signups from them: the views run about a
+// hundred times the signups, so a linear axis flattens the signups.
+export const funnel: { month: string; views: number; signups: number }[] = [
+	{ month: monthNames.jan, views: 4200, signups: 38 },
+	{ month: monthNames.feb, views: 5100, signups: 46 },
+	{ month: monthNames.mar, views: 4700, signups: 31 },
+	{ month: monthNames.apr, views: 6900, signups: 72 },
+	{ month: monthNames.may, views: 6100, signups: 55 },
+	{ month: monthNames.jun, views: 8300, signups: 94 },
+]
