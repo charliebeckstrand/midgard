@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { SidebarLayout } from '../../../layouts'
 import { frames, getSlot, present, renderUI, screen } from '../../helpers'
@@ -319,6 +319,10 @@ describe('sidebar layout scroll padding from lg up (real browser)', () => {
 	it('keeps the scroll padding of the consumer while no bar sticks', async () => {
 		document.documentElement.style.scrollPaddingTop = '64px'
 
+		onTestFinished(() => {
+			document.documentElement.style.scrollPaddingTop = ''
+		})
+
 		const { unmount } = renderUI(
 			<SidebarLayout sidebar={<nav>Links</nav>} header="Title">
 				<div className="h-[3000px]">Content</div>
@@ -332,8 +336,6 @@ describe('sidebar layout scroll padding from lg up (real browser)', () => {
 		unmount()
 
 		expect(pagePadding()).toBe('64px')
-
-		document.documentElement.style.scrollPaddingTop = ''
 	})
 
 	// The header keeps its size when it starts or stops to stick, so no resize
