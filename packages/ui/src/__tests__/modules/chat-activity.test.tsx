@@ -3,7 +3,7 @@ import type { ChatActivityEvent } from '../../modules/chat'
 import { ChatActivity } from '../../modules/chat'
 import { toActivityGroups } from '../../modules/chat/engine/chat-activity'
 import { k } from '../../recipes/kata/chat-activity'
-import { allBySlot, bySlot, renderUI, screen, within } from '../helpers'
+import { allBySlot, bySlot, present, renderUI, screen, within } from '../helpers'
 
 function makeEvent(overrides: Partial<ChatActivityEvent> & Pick<ChatActivityEvent, 'id'>) {
 	return { actor: 'Builder', text: 'ran the tests', ...overrides } satisfies ChatActivityEvent
@@ -148,7 +148,7 @@ describe('ChatActivity', () => {
 			/>,
 		)
 
-		const item = bySlot(container, 'chat-activity-item')
+		const item = present(bySlot(container, 'chat-activity-item'), 'the row')
 
 		expect(item).toHaveTextContent('Builder fixed format.ts')
 
@@ -174,7 +174,7 @@ describe('ChatActivity', () => {
 
 		const [asked, told] = allBySlot(container, 'chat-activity-item')
 
-		expect(within(asked as HTMLElement).getByText('now').tagName).toBe('STRONG')
+		expect(within(present(asked, 'the asked row')).getByText('now').tagName).toBe('STRONG')
 
 		expect(asked).toHaveTextContent('You approved')
 
