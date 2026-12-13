@@ -8,7 +8,8 @@ import { renderUI } from '../helpers'
  * A line wrapped between the icon and the name, so the icon of a file ended
  * one line and the name started the next. The test sweeps the width of the
  * log over each place where the line can break, and checks that the icon
- * sits on the first line of the name.
+ * sits on the first line of the name. The icon also takes the color of the
+ * name, so the two read as one thing.
  *
  * Rides the real browser because the claim is a layout one: jsdom has no
  * layout.
@@ -55,5 +56,25 @@ describe('the icon of a ref in a chat activity (real browser)', () => {
 
 			expect(mark.bottom, `at ${width}px`).toBeLessThanOrEqual(line.bottom + 4)
 		}
+	})
+
+	it('takes the ink of the name', () => {
+		const { container } = renderUI(
+			<ChatActivity
+				events={[
+					{
+						id: 'lint',
+						actor: 'Linter',
+						text: ['checked ', { kind: 'ref', icon: 'file', label: 'alerts.ts' }],
+					},
+				]}
+			/>,
+		)
+
+		const icon = container.querySelector('svg') as SVGElement
+
+		const name = icon.nextElementSibling as Element
+
+		expect(getComputedStyle(icon).color).toBe(getComputedStyle(name).color)
 	})
 })
