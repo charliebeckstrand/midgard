@@ -28,6 +28,17 @@ export type {
 	ChatActivityRun,
 } from './engine/chat-activity'
 export {
+	AG_UI_ACTIVITY_START,
+	type ChatAgUiActivity,
+	type ChatAgUiActivityOptions,
+	type ChatAgUiActivitySubject,
+	type ChatAgUiCall,
+	type ChatAgUiResume,
+	decideAgUiActivity,
+	readAgUiActivity,
+	toAgUiResume,
+} from './engine/chat-activity-ag-ui'
+export {
 	type ChatAgUiEvent,
 	type ChatAgUiOptions,
 	type ChatAgUiToolMessage,
