@@ -469,7 +469,6 @@ function ChartLegendDetail({ text, room = [] }: ChartLegendDetailProps) {
 			className={cn(
 				'inline-grid shrink-0 justify-items-end text-end leading-tight tabular-nums',
 				k.legend.exact,
-				k.legend.off.detail,
 			)}
 		>
 			<span className="col-start-1 row-start-1">{text}</span>
@@ -532,12 +531,7 @@ function ChartLegendOverflowSwitch({
 			</Text>
 
 			{item.detail && (
-				<Text
-					as="span"
-					tone="muted"
-					size="sm"
-					className={cn('ms-auto leading-tight tabular-nums', k.legend.off.detail)}
-				>
+				<Text as="span" tone="muted" size="sm" className={cn('ms-auto leading-tight tabular-nums')}>
 					{item.detail}
 				</Text>
 			)}
@@ -607,7 +601,7 @@ function ChartLegendReferenceValue({ value }: { value?: string }) {
 			tone="muted"
 			size="sm"
 			data-slot="chart-legend-reference-value"
-			className={cn('leading-tight font-normal tabular-nums', k.legend.off.detail)}
+			className={cn('leading-tight font-normal tabular-nums')}
 		>
 			{value}
 		</Text>
@@ -972,12 +966,7 @@ const ChartLegendNote = memo(function ChartLegendNote({
 				</span>
 
 				{reference.description && (
-					<Text
-						as="span"
-						tone="muted"
-						size="xs"
-						className={cn('col-start-2 min-w-0', k.legend.off.detail)}
-					>
+					<Text as="span" tone="muted" size="xs" className={cn('col-start-2 min-w-0')}>
 						{reference.description}
 					</Text>
 				)}

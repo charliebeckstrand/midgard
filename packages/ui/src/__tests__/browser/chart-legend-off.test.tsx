@@ -18,23 +18,23 @@ function look(node: Element | null | undefined) {
 /** The look of a part of an entry that is on. */
 const on = { line: 'none', opacity: '1' }
 
-/** The look of the label of an entry that is off. */
-const struck = { line: 'line-through', opacity: '0.6' }
-
-/** The look of a readout or a description of an entry that is off. */
-const dim = { line: 'none', opacity: '0.6' }
+/**
+ * The look of the label of an entry that is off. It keeps full opacity, so its
+ * ink keeps the contrast of an entry that is on.
+ */
+const struck = { line: 'line-through', opacity: '1' }
 
 /** The look of the key of an entry that is off. */
 const faint = { line: 'none', opacity: '0.4' }
 
 /**
- * A legend entry that is toggled off strikes its label and dims its readout and
- * its key. The chart kata keys that look on the `aria-pressed` of the switch that
+ * A legend entry that is toggled off strikes its label and dims its key. Its
+ * readout and its description keep their look. The chart kata keys that look on the `aria-pressed` of the switch that
  * holds each part, so the file reads the paint in a real browser. jsdom loads no
  * stylesheet.
  */
 describe('the look of a legend entry toggled off (real browser)', () => {
-	it('strikes a series entry and dims its share and its swatch', async () => {
+	it('strikes a series entry, keeps its share, and dims its swatch', async () => {
 		const { container } = renderUI(
 			<PieChart
 				aria-label="Traffic by source"
@@ -64,10 +64,10 @@ describe('the look of a legend entry toggled off (real browser)', () => {
 
 		expect(entry).toBeUnpressed()
 
-		expect(parts()).toEqual([struck, dim, faint])
+		expect(parts()).toEqual([struck, on, faint])
 	})
 
-	it('strikes a reference note and dims its value, its description, and its swatch', async () => {
+	it('strikes a reference note, keeps its value and its description, and dims its swatch', async () => {
 		const { container } = renderUI(
 			<LineChart
 				aria-label="Revenue by month"
@@ -102,7 +102,7 @@ describe('the look of a legend entry toggled off (real browser)', () => {
 
 		expect(note).toBeUnpressed()
 
-		expect(parts()).toEqual([struck, dim, dim, faint])
+		expect(parts()).toEqual([struck, on, on, faint])
 	})
 
 	it('strikes a map entry and dims its swatch', async () => {
