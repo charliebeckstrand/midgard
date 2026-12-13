@@ -46,7 +46,7 @@ const PREFETCH_COUNT = 3
  * The time in ms that the query must stay the same before the load starts, so
  * that each keystroke does not start a load.
  */
-const PREFETCH_SETTLE = 300
+export const PREFETCH_SETTLE = 300
 
 /**
  * Loads the code of the pages of the first results, as a `RouterLink` does on
