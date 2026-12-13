@@ -29,11 +29,17 @@ export const k = defineKata({
 		list: 'list-none p-0 m-0',
 		/**
 		 * The name of a group sits on the text column, with the rail beside it.
-		 * The room above it parts the group from the rows before it.
+		 * The room above it parts the group from the rows before it. The room is
+		 * in the name and not in the row, so the rail runs through it.
 		 */
-		phase: [columns, 'pt-4 pb-1', ...text.muted],
-		// The text and the time share the baseline of the first line.
-		item: [columns, 'items-baseline'],
+		phase: [columns, ...text.muted],
+		phaseName: 'pt-4 pb-1',
+		/**
+		 * The text and the time share the baseline of the first line. A line is
+		 * as tall as a chip of the `sm` step, so a chip does not move the line
+		 * or the dot beside it.
+		 */
+		item: [columns, 'items-baseline leading-7'],
 		/**
 		 * The rail runs through the row, and the dot sits on the middle of the
 		 * first line of the text. The segment above the dot is as tall as the
@@ -43,7 +49,7 @@ export const k = defineKata({
 		 */
 		marker: [flex.col, 'items-center self-stretch'],
 		segment: {
-			base: 'w-px',
+			base: 'w-0.5',
 			edge: {
 				above: 'h-[calc(0.375rem+(1lh-0.5rem)/2)] shrink-0',
 				below: 'flex-1',
@@ -63,8 +69,8 @@ export const k = defineKata({
 		dot: 'size-2 shrink-0',
 		body: 'py-1.5',
 		actor: 'font-semibold',
-		// A chip sits in the line of prose, on the middle of the line.
-		chip: 'align-middle',
+		// A chip fills the line of prose from its top, so it does not make the line taller.
+		chip: 'align-top',
 		diff: 'tabular-nums whitespace-nowrap',
 		added: text.success,
 		removed: text.error,

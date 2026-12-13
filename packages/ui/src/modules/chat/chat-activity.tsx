@@ -127,7 +127,7 @@ export function ChatActivity({ events, title, className, ...props }: ChatActivit
 								<span aria-hidden className={slots.marker}>
 									<span className={k({ edge: 'through', shown: groupIndex > 0 }).segment} />
 								</span>
-								<span>{group.phase}</span>
+								<span className={slots.phaseName}>{group.phase}</span>
 							</div>
 						)}
 						<ol
@@ -222,6 +222,7 @@ function ChatActivityRunView({ run }: { run: ChatActivityRun }) {
 			return (
 				<Badge
 					variant="outline"
+					size="sm"
 					href={run.href}
 					prefix={<Icon icon={REF_ICON[run.icon]} />}
 					className={slots.chip}
@@ -243,7 +244,12 @@ function ChatActivityRunView({ run }: { run: ChatActivityRun }) {
 			)
 		case 'badge':
 			return (
-				<Badge variant="soft" color={TOOL_STATUS[run.status].color} className={slots.chip}>
+				<Badge
+					variant="soft"
+					size="sm"
+					color={TOOL_STATUS[run.status].color}
+					className={slots.chip}
+				>
 					{run.label}
 				</Badge>
 			)
