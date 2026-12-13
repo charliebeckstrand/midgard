@@ -1,17 +1,19 @@
 /**
  * ChatActivity kata: the log of what an agent did. The root holds the
  * `header` and the groups of rows. A row is a grid of three columns: the
- * `marker` with a `lane` for each lane of the log, the `body` with the line
- * and the quote, and the `timestamp`. The lane of the event holds its `node`.
+ * `marker` with a `lane` for each lane of the log, the `body` with the line,
+ * the detail, and the quote, and the `timestamp` with the duration. The lane of the event holds its `node`.
  * A `phase` row names a group, and keeps the rails in its first column.
  */
 import { defineKata, mode } from '../../core/recipe'
-import { iro, ji, narabi, sen } from '../kiso'
+import { hannou, iro, ji, narabi, sen, ugoki } from '../kiso'
 
 const { palette, text } = iro
 const { size } = ji
 const { flex } = narabi
-const { border, forced } = sen
+const { border, focus, forced } = sen
+const { cursor, fg } = hannou
+const { css } = ugoki
 
 /**
  * The columns of each row. Each row sets the same columns, and has a lane for
@@ -155,9 +157,31 @@ export const k = defineKata({
 				running: text.primary,
 			},
 		},
+		/**
+		 * The button that opens the detail of a row, at the end of its line: a
+		 * small muted word and a chevron that turns while the detail is open. It
+		 * does not wrap, so it goes to the next line as one piece.
+		 */
+		detailTrigger: [
+			'group/detail inline-flex items-center gap-0.5 whitespace-nowrap rounded-sm align-baseline',
+			size.xs,
+			...text.muted,
+			fg.hover,
+			...fg.expanded,
+			focus.ring,
+			...cursor,
+		],
+		detailChevron: [css.transform, css.collapse, 'group-aria-expanded/detail:rotate-180'],
+		detail: ['mt-1.5', size.sm],
 		quote: ['mt-1.5 border-s-2 ps-3', ...border.color.subtle],
 		decision: [flex.row, 'mt-1.5 items-center gap-1', size.xs, ...text.muted],
-		timestamp: ['tabular-nums whitespace-nowrap', size.xs, ...text.muted],
+		/**
+		 * The time of the event, and under it the time that its step took. The
+		 * column stays as wide as a time, so a duration does not take room from
+		 * the line on a phone.
+		 */
+		timestamp: [flex.col, 'items-end tabular-nums whitespace-nowrap', size.xs, ...text.muted],
+		duration: '',
 	},
 	defaults: {
 		edge: 'below',

@@ -28,6 +28,9 @@ const events: ChatActivityEvent[] = [
 		text: ['ran the tests ', { kind: 'result', status: 'failed', label: '3 of 40 failed' }],
 		timestamp: '9:08 AM',
 		status: 'failed',
+		duration: 74_000,
+		detail:
+			'- `window.test.ts`: a stop at 11 PM closes on the next day\n- `alerts.test.ts`: a late stop in Denver is on time\n- `alerts.test.ts`: a stop with no window is late',
 		phase: 'Test',
 	},
 	{
@@ -48,6 +51,7 @@ const events: ChatActivityEvent[] = [
 		text: ['ran the tests again ', { kind: 'result', status: 'done', label: '40 of 40 passed' }],
 		timestamp: '9:12 AM',
 		status: 'done',
+		duration: 71_000,
 		phase: 'Test',
 	},
 	{

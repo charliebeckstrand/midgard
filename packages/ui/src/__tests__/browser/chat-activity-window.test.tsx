@@ -25,6 +25,7 @@ const events: ChatActivityEvent[] = Array.from({ length: COUNT }, (_, index) => 
 	...(index % 10 === 3
 		? { quote: { text: 'A note that wraps onto a second line in a narrow log.' } }
 		: {}),
+	...(index === 1 ? { detail: 'The output of step 1.' } : {}),
 }))
 
 const getRegion = (container: HTMLElement) =>
@@ -218,5 +219,29 @@ describe('a long chat activity', () => {
 		const after = getRows(container).find((row) => row.textContent === name)
 
 		expect(after?.getBoundingClientRect().top).toBeCloseTo(before, 0)
+	})
+
+	it('keeps a detail open when the window drops its row and draws it again', async () => {
+		const { container, region } = await renderFrame()
+
+		const trigger = () =>
+			present(
+				container.querySelector<HTMLElement>('[data-index="2"] button[aria-expanded]'),
+				'the Details button of step 1',
+			)
+
+		trigger().click()
+
+		await waitFor(() => expect(container).toHaveTextContent('The output of step 1.'))
+
+		await scrollTo(region, region.scrollHeight / 2)
+
+		await waitFor(() => expect(container).not.toHaveTextContent('did step 1 '))
+
+		await scrollTo(region, 0)
+
+		await waitFor(() => expect(trigger()).toBeExpanded())
+
+		expect(container).toHaveTextContent('The output of step 1.')
 	})
 })

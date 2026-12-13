@@ -3347,6 +3347,10 @@
 		"defaultMessage": "Refer a friend and earn rewards",
 		"description": "Text of a demo in the docs as description, in components/segment/campaigns.ts."
 	},
+	"docs.demo.7a7483b0106a": {
+		"defaultMessage": "- `window.test.ts`: a stop at 11 PM closes on the next day\n- `alerts.test.ts`: a late stop in Denver is on time\n- `alerts.test.ts`: a stop with no window is late",
+		"description": "Text of a demo in the docs as detail, in modules/chat/activity/a-run-of-work.tsx."
+	},
 	"docs.demo.7a97501fb535": {
 		"defaultMessage": "Tap a tab.",
 		"description": "Text of a demo in the docs as touchText, in components/tabs/preload.tsx."

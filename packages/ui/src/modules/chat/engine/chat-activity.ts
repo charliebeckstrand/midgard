@@ -1,5 +1,5 @@
 import { defineMessage } from '../../../primitives/intl/intl-messages'
-import type { TypedMessageDescriptor } from '../../../primitives/intl/types'
+import type { IntlShape, TypedMessageDescriptor } from '../../../primitives/intl/types'
 import type { ChatToolStatus } from './chat-content/types'
 
 /**
@@ -80,6 +80,19 @@ export type ChatActivityEvent = {
 	 * that is not a whole number from `0` is the main rail.
 	 */
 	lane?: number
+	/**
+	 * The time that the step took, in milliseconds, for a step that ended. The
+	 * row shows it beside the time, in its two largest units, such as `2m 14s`.
+	 * A step that runs has no duration: a clock that ticks would change the
+	 * server markup at hydration.
+	 */
+	duration?: number
+	/**
+	 * What lies behind the line, as GitHub-flavored Markdown, such as the names
+	 * of the tests that failed. The row shows it on a press of its Details
+	 * button, as the detail of a tool step (`ChatToolPart.detail`).
+	 */
+	detail?: string
 	/**
 	 * A message of the agent under the line, as GitHub-flavored Markdown, such
 	 * as the question that it asked before a deploy. `decision` records the
@@ -288,4 +301,54 @@ export function activityNews(
 	)
 
 	return { news, seen: new Map(events.map((event) => [event.id, event.status])) }
+}
+
+/** The units of a duration, from the largest, with their length in milliseconds. @internal */
+const DURATION_UNITS = [
+	['hour', 3_600_000],
+	['minute', 60_000],
+	['second', 1000],
+] as const
+
+/**
+ * The words of a duration: the two largest units that it holds, such as
+ * `2m 14s` (`narrow`) or `2 minutes, 14 seconds` (`long`). A duration under a
+ * second is in milliseconds. A unit of zero after the first unit does not
+ * show, so two minutes are `2m`.
+ *
+ * @remarks
+ * The number of each unit comes from `formatNumber` with its unit, and
+ * `formatList` with the `unit` type joins them. That is the method of
+ * `Intl.DurationFormat`, which the browsers of the floor do not all have.
+ *
+ * @internal
+ */
+export function formatActivityDuration(
+	intl: IntlShape,
+	ms: number,
+	style: 'narrow' | 'long',
+): string {
+	const unit = (value: number, name: string) =>
+		intl.formatNumber(value, { style: 'unit', unit: name, unitDisplay: style })
+
+	if (ms < 1000) return unit(Math.max(0, Math.round(ms)), 'millisecond')
+
+	let rest = Math.round(ms / 1000) * 1000
+
+	const parts = DURATION_UNITS.map(([name, length]) => {
+		const value = Math.floor(rest / length)
+
+		rest -= value * length
+
+		return { name, value }
+	})
+
+	const first = parts.findIndex((part) => part.value > 0)
+
+	const shown = parts.slice(first, first + 2).filter((part, at) => at === 0 || part.value > 0)
+
+	return intl.formatList(
+		shown.map((part) => unit(part.value, part.name)),
+		{ type: 'unit', style },
+	)
 }
