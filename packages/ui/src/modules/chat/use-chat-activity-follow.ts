@@ -60,8 +60,9 @@ function glideToEnd(scroller: HTMLElement, content: HTMLElement): () => void {
  * A glide to the end follows the end while it runs, so a row that grows
  * during the glide does not leave the log short of its end.
  *
- * At the mount, the pin opens where the reader is, and moves nothing: a
- * reader who opens a sheet at its start stays there. The pin follows a new
+ * When the log first has events, at the mount or later, the pin opens where
+ * the reader is, and moves nothing: a reader who opens a sheet at its start
+ * stays there. The pin follows a new
  * last event only while it is pinned, and only a scroll of the reader toward
  * the start releases it. A reader who scrolls back to the end pins it again.
  * The region of a mounted log does not change, so the hook finds its scroller
@@ -122,7 +123,9 @@ export function useChatActivityFollow({
 			return
 		}
 
-		const scroller = enabled ? findRegionScroller(logRef.current) : null
+		// The pin opens when the log first has events, as a transcript does, so a
+		// history that loads after the mount is not an arrival.
+		const scroller = enabled && last !== undefined ? findRegionScroller(logRef.current) : null
 
 		if (!scroller) return
 

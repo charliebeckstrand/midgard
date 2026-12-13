@@ -59,6 +59,20 @@ describe.each([
 		expect(region.scrollTop).toBe(0)
 	})
 
+	it('does not move the region for a history that loads after the mount', async () => {
+		const { container, rerender } = renderUI(frame([]))
+
+		const region = getRegion(container)
+
+		await frames()
+
+		rerender(frame(makeEvents(count)))
+
+		await frames()
+
+		expect(region.scrollTop).toBe(0)
+	})
+
 	it('follows each new event while the reader is at the end', async () => {
 		const { container, rerender } = renderUI(frame(makeEvents(count)))
 
