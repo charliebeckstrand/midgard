@@ -6,7 +6,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { cn } from '../../../core/cn'
 import { useHoverAcrossScroll } from '../../../hooks/use-hover-across-scroll'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
-import type { SlotPaint } from '../../../plot/color/paint'
+import type { PlotPaint } from '../../../plot/color/paint'
+import { fillClass, labelInk, rawColor } from '../../../plot/color/paint'
 import type { ChartPress } from '../../../plot/press'
 import { clickPress, tapPress } from '../../../plot/press'
 import * as m from '../../../primitives/motion/motion-elements'
@@ -187,7 +188,7 @@ function useSliceMorph(
 /** Shared shape for the static and animated segment-label renderers. @internal */
 type SectorSegmentLabelsProps = {
 	items: SectorSegmentLabel[]
-	paints: SlotPaint[]
+	paints: PlotPaint[]
 	animate: boolean
 	/** The held selection, or `null`; unselected labels dim with their slices. */
 	selected?: ReadonlySet<number> | null
@@ -232,17 +233,18 @@ export function SectorSegmentLabels({
 	return (
 		<g data-slot="chart-segment-labels" pointerEvents="none">
 			{items.map(({ slice, text }) => {
+				const paint = paints[slice.index]
+
+				const ink = paint ? labelInk(paint) : {}
+
 				const shared = {
 					'data-slot': 'chart-segment-label',
 					x: slice.centroid.x,
 					y: slice.centroid.y,
 					textAnchor: 'middle' as const,
 					dominantBaseline: 'central' as const,
-					className: cn(
-						'font-semibold text-sm tabular-nums',
-						paints[slice.index]?.label,
-						k.segment,
-					),
+					fill: ink.fill,
+					className: cn('font-semibold text-sm tabular-nums', ink.className, k.segment),
 				}
 
 				const fade = labelFade(entry, still, reflowed, slice.mid)
@@ -343,7 +345,7 @@ function sliceAt(
 /** Shared shape for the static and animated slice renderers. @internal */
 type SectorChartMarksProps = {
 	slices: PieSlice[]
-	paints: SlotPaint[]
+	paints: PlotPaint[]
 	animate: boolean
 	/** The pie center, which the sweep mask rotates about. */
 	center: { x: number; y: number }
@@ -527,6 +529,8 @@ export function SectorChartMarks({
 
 			<g ref={wedges} mask={animate ? `url(#${sweepId})` : undefined}>
 				{slices.map((slice) => {
+					const paint = paints[slice.index]
+
 					// Anchor the readout at the pointer within the SVG; the click branch
 					// toggles: a second click of the shown slice clears it. A click also
 					// reports through `onIndexClick` on either trigger, after the toggle,
@@ -619,9 +623,10 @@ export function SectorChartMarks({
 							<path
 								data-slot="chart-slice"
 								d={slice.d}
+								fill={paint && rawColor(paint)}
 								style={textureStyle(fills?.[slice.index])}
 								className={cn(
-									paints[slice.index]?.fill,
+									paint && fillClass(paint),
 									textureClass(textureActive, fills?.[slice.index]),
 									clickable && 'cursor-pointer',
 								)}

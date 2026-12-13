@@ -1,9 +1,8 @@
-import { cn } from '../../../core/cn'
-import type { SlotPaint } from '../../../plot/color/paint'
+import type { PlotPaint } from '../../../plot/color/paint'
 import type { ChartItemClick, ChartPress } from '../../../plot/press'
 import type { FrameSizing, FrameStep } from '../../../plot/use-plot-frame'
-import type { ChartColorSlot } from '../../../recipes/kata/chart'
 import { sameMembers } from '../../../utilities/same-elements'
+import { toLegendItem } from '../engine/chart-cartesian/series'
 import type { ChartAspectRatio } from '../engine/chart-frame/sizing'
 import { chartFrameSizing } from '../engine/chart-frame/sizing'
 import type { ChartLegendItem } from '../engine/chart-legend/legend'
@@ -152,7 +151,7 @@ function sliced(value: number | null): value is number {
  */
 export function sectorReadout(
 	labels: string[],
-	paints: SlotPaint[],
+	paints: PlotPaint[],
 	valueLabel: string,
 	values: (number | null)[],
 	shares: (number | null)[],
@@ -168,13 +167,7 @@ export function sectorReadout(
 
 	return {
 		categories: labels,
-		rows: [
-			readoutRow(
-				valueLabel,
-				cells,
-				paints.map((paint) => cn(paint.text)),
-			),
-		],
+		rows: [readoutRow(valueLabel, cells, paints)],
 	}
 }
 
@@ -213,18 +206,13 @@ export function sectorDetailRoom(
  */
 export function sectorLegendItems(
 	labels: string[],
-	paints: SlotPaint[],
-	colors: ChartColorSlot[],
+	paints: PlotPaint[],
 	shares: (number | null)[],
 	panel: boolean,
 	percent: (share: number) => string,
 ): ChartLegendItem[] {
-	return labels.map((label, index) => ({
-		index,
-		label,
-		swatchClass: cn(paints[index]?.text),
-		swatch: 'rect' as const,
-		color: colors[index],
+	return paints.map((paint, index) => ({
+		...toLegendItem({ index, label: labels[index] ?? '', paint, swatch: 'rect' }),
 		detail: panel ? readoutCell(shares[index], percent) : undefined,
 	}))
 }

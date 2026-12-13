@@ -2337,7 +2337,7 @@
 	},
 	"docs.demo.48b426d8d385": {
 		"defaultMessage": "Traffic by source",
-		"description": "Text of a demo in the docs as aria-label, in modules/chart/donut/animated.tsx, modules/chart/donut/basic.tsx, modules/chart/donut/center-content.tsx and 5 more."
+		"description": "Text of a demo in the docs as aria-label, in modules/chart/donut/animated.tsx, modules/chart/donut/basic.tsx, modules/chart/donut/center-content.tsx and 6 more."
 	},
 	"docs.demo.48d301f08c26": {
 		"defaultMessage": "Column actions",
@@ -5825,7 +5825,7 @@
 	},
 	"docs.demo.f514c310bd9e": {
 		"defaultMessage": "Visits",
-		"description": "Text of a demo in the docs as yName, in modules/chart/donut/animated.tsx, modules/chart/donut/basic.tsx, modules/chart/donut/center-content.tsx and 6 more."
+		"description": "Text of a demo in the docs as yName, in modules/chart/donut/animated.tsx, modules/chart/donut/basic.tsx, modules/chart/donut/center-content.tsx and 7 more."
 	},
 	"docs.demo.f5904cf7a123": {
 		"defaultMessage": "Marketing",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LineChart, ScatterChart } from '../../../modules/chart'
+import { LineChart, PieChart, ScatterChart, SeatChart } from '../../../modules/chart'
 import { baseline } from '../../a11y/cases'
 import { present, renderUI } from '../../helpers'
 import { eachAuthorScheme, systemColor } from '../helpers/forced-colors'
@@ -9,7 +9,8 @@ import { eachAuthorScheme, systemColor } from '../helpers/forced-colors'
  * change the stroke of a line or the fill of a disc, so each mark keeps the hue of its series.
  * The key of each mark must keep that hue too, or the reader cannot match a key to its mark: a
  * key in `CanvasText` matches no line. A solid key fills with the hue, a dashed key runs in it,
- * and the key of a disc takes no hatch. Forced colors do not change the fill of a heatmap cell or
+ * and the key of a disc takes no hatch. A mark in a raw color keeps its fill, so its key keeps
+ * the raw color, and a slot slice beside it keeps its hatch. Forced colors do not change the fill of a heatmap cell or
  * a choropleth region either, so the track of a range legend keeps its gradient.
  */
 
@@ -80,6 +81,58 @@ describe('chart legend keys under forced colors (real browser)', () => {
 						{ xKey: 'revenue', yKey: 'costs', yName: 'Costs' },
 						{ xKey: 'costs', yKey: 'revenue', yName: 'Revenue' },
 					]}
+					width={360}
+				/>,
+			)
+
+			const legend = keys(container)
+
+			expect(legend).toHaveLength(2)
+
+			for (const key of legend) {
+				const style = getComputedStyle(key)
+
+				expect(style.backgroundColor).toBe(style.color)
+
+				expect(style.backgroundColor).not.toBe(systemColor('CanvasText'))
+
+				expect(key.querySelector('svg')).toBeNull()
+			}
+		})
+
+		it('keys a slice in a raw color in that color, and hatches a slot slice', () => {
+			const { container } = renderUI(
+				<PieChart
+					aria-label="Revenue by quarter"
+					data={rows}
+					series={[{ xKey: 'quarter', yKey: 'revenue', yName: 'Revenue' }]}
+					colors={{ Q1: '#e11d48' }}
+					width={360}
+				/>,
+			)
+
+			const [raw, slot] = keys(container)
+
+			const style = getComputedStyle(present(raw, 'the key of the raw slice'))
+
+			expect(style.backgroundColor).toBe(style.color)
+
+			expect(style.backgroundColor).not.toBe(systemColor('CanvasText'))
+
+			expect(raw?.querySelector('svg')).toBeNull()
+
+			expect(slot?.querySelector('svg')).not.toBeNull()
+		})
+
+		it('keys each group of seats in the hue of its discs, with no hatch', () => {
+			const { container } = renderUI(
+				<SeatChart
+					aria-label="Senate seats"
+					groups={[
+						{ seats: 47, color: 'blue', label: 'Democrats' },
+						{ seats: 47, color: 'red', label: 'Republicans' },
+					]}
+					legend
 					width={360}
 				/>,
 			)

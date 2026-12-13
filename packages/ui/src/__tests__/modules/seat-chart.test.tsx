@@ -61,6 +61,41 @@ describe('SeatChart', () => {
 		expect(democrats?.getAttribute('class')).toContain('fill-blue')
 	})
 
+	it('paints a group in a raw color inline, as a ring or a disc', () => {
+		const { container } = renderUI(
+			chart({
+				legend: true,
+				groups: [
+					{ seats: 47, color: '#1d4ed8', label: 'Democrats' },
+					{ seats: 6, color: 'oklch(0.7 0 0)', label: 'Not called', hollow: true },
+					{ seats: 47, color: 'red', label: 'Republicans' },
+				],
+			}),
+		)
+
+		const [democrats, open, republicans] = allBySlot(container, 'chart-seat-group')
+
+		expect(democrats).toHaveAttribute('fill', '#1d4ed8')
+
+		expect(democrats?.getAttribute('class') ?? '').not.toContain('fill-')
+
+		expect(open).toHaveAttribute('fill', 'none')
+
+		expect(open).toHaveAttribute('stroke', 'oklch(0.7 0 0)')
+
+		expect(open?.getAttribute('class') ?? '').not.toContain('stroke-')
+
+		expect(republicans?.getAttribute('class')).toContain('fill-red')
+
+		const keys = allBySlot(container, 'chart-legend-item').map((item) =>
+			item.querySelector('[data-slot="swatch"]'),
+		)
+
+		expect(keys[0]).toHaveStyle({ color: '#1d4ed8' })
+
+		expect(keys[2]?.getAttribute('style')).toBeNull()
+	})
+
 	it('draws the majority line only with a majority inside the chamber', () => {
 		expect(bySlot(renderUI(chart()).container, 'chart-majority')).not.toBeNull()
 
@@ -194,6 +229,11 @@ describe('SeatChart', () => {
 		expect(row.textContent).toContain('47')
 
 		expect(row.getAttribute('class')).not.toContain(CHART_RECEDE)
+
+		// A seat is a disc, which keeps its hue under forced colors, so its key does too.
+		expect(row.querySelector('[data-slot="swatch"]')?.getAttribute('class')).toContain(
+			'forced-color-adjust-none',
+		)
 	})
 
 	it('draws an empty chamber with no seats and no hit layer', () => {
