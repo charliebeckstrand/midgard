@@ -48,8 +48,10 @@ export type NumbersMenuProps = {
  * which opens the stats of the reader, and Sign out.
  *
  * A plain click on Standard or Vs CPU goes to the address of a new seed at
- * once, with no redirect (`useNewRunClick`). The address of each item, `/` or
- * `/vs`, is for a new tab.
+ * once, with no redirect (`useNewRunClick`). The item of the mode of the page
+ * is a Reset of the board, so it asks the reader to confirm while the run goes
+ * on with a placed number. The address of each item, `/` or `/vs`, is for a new
+ * tab.
  *
  * The item of the route of the page is bold, and it is the current item
  * (`aria-current`). The route comes from the props of the page, not from the

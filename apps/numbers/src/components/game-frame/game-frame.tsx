@@ -6,6 +6,7 @@ import { GameBoard } from '../game-board'
 import { GameSettingsProvider } from '../game-settings'
 import { NumbersHeader } from '../numbers-header'
 import { RunPreloadProvider } from '../run-preload'
+import { RunResetProvider } from '../run-reset'
 
 /** Props for {@link GameFrame}. */
 export type GameFrameProps = {
@@ -26,21 +27,25 @@ export type GameFrameProps = {
  * document is never taller than the screen (see `StackedLayout`). Share
  * screenshot draws this box ({@link FRAME_ID}). The header preloads the run of
  * a new seed in the other mode, which its links go to (`RunPreloadProvider`).
+ * A link of the header to the mode of the page goes through the Reset of the
+ * board (`RunResetProvider`).
  */
 export function GameFrame({ seed, settings, vsCpu = false, user }: GameFrameProps) {
 	return (
 		<GameSettingsProvider settings={settings}>
-			<StackedLayout
-				id={FRAME_ID}
-				className="h-dvh print:h-auto"
-				header={
-					<RunPreloadProvider vsCpu={vsCpu}>
-						<NumbersHeader user={user} route={vsCpu ? 'vsCpu' : 'solo'} />
-					</RunPreloadProvider>
-				}
-			>
-				<GameBoard seed={seed} user={user} vsCpu={vsCpu} />
-			</StackedLayout>
+			<RunResetProvider>
+				<StackedLayout
+					id={FRAME_ID}
+					className="h-dvh print:h-auto"
+					header={
+						<RunPreloadProvider vsCpu={vsCpu}>
+							<NumbersHeader user={user} route={vsCpu ? 'vsCpu' : 'solo'} />
+						</RunPreloadProvider>
+					}
+				>
+					<GameBoard seed={seed} user={user} vsCpu={vsCpu} />
+				</StackedLayout>
+			</RunResetProvider>
 		</GameSettingsProvider>
 	)
 }
