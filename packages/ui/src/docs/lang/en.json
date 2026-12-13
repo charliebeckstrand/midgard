@@ -3809,7 +3809,7 @@
 	},
 	"docs.demo.942087cc2d41": {
 		"defaultMessage": "Retry",
-		"description": "Text of a demo in the docs as label, in modules/chat/conversation/conversation.tsx, modules/chat/conversation/failed-reply.tsx, modules/chat/with-actions.tsx."
+		"description": "Text of a demo in the docs as label, in modules/chat/conversation/conversation.tsx, modules/chat/with-actions.tsx."
 	},
 	"docs.demo.946884c0bab5": {
 		"defaultMessage": "Select a brand color, or enter a hex value.",

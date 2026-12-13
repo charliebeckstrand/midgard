@@ -79,6 +79,34 @@ describe('ChatMessage', () => {
 		expect(bySlot(container, 'chat-message-failure')?.className).not.toContain('mt-3')
 	})
 
+	it('ends the failure line with a Retry button that calls onRetry', () => {
+		const onRetry = vi.fn()
+
+		const { container } = renderUI(
+			<ChatMessage failed onRetry={onRetry}>
+				Late stops rose
+			</ChatMessage>,
+		)
+
+		const retry = within(getSlot(container, 'chat-message-failure')).getByRole('button', {
+			name: 'Retry',
+		})
+
+		fireEvent.click(retry)
+
+		expect(onRetry).toHaveBeenCalledOnce()
+	})
+
+	it('draws no Retry button without onRetry, or on a reply that did not fail', () => {
+		const { rerender } = renderUI(<ChatMessage failed>Late stops rose</ChatMessage>)
+
+		expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+
+		rerender(<ChatMessage onRetry={() => {}}>Late stops rose</ChatMessage>)
+
+		expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+	})
+
 	it('draws no failure line for a settled reply', () => {
 		const { container } = renderUI(<ChatMessage>Late stops rose</ChatMessage>)
 
