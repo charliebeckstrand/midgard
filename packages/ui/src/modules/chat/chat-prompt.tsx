@@ -10,6 +10,7 @@ import { useFileUploadHandlers } from '../../components/file-upload/use-file-upl
 import { IconButton } from '../../components/icon-button'
 import { Textarea } from '../../components/textarea'
 import { ariaAttr } from '../../core/aria-attr'
+import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
@@ -384,12 +385,12 @@ export function ChatPrompt({
 	}
 
 	return (
-		// Control supplies the stable id the field resolves through useControlProps.
-		<Control className={className}>
-			{/* The drop target. It has no box, so the layout of the composer stays,
-			    and the events of each part reach it. A paste in the field reaches it
-			    in the capture phase, before the field pastes. */}
-			<div data-slot="chat-prompt-drop" {...dropProps} className={k().drop}>
+		// The drop target wraps the Control, so the parts of the Control keep their
+		// gaps. A paste in the field reaches it in the capture phase, before the
+		// field pastes.
+		<div data-slot="chat-prompt-drop" {...dropProps} className={cn(k().drop, className)}>
+			{/* Control supplies the stable id the field resolves through useControlProps. */}
+			<Control>
 				{/* `editing && …` gives `false`, which renders nothing, so it is no toolbar. */}
 				{hasContent(toolbar) && (
 					<ChatPromptToolbar onUnmountWithFocus={focusField}>{toolbar}</ChatPromptToolbar>
@@ -455,8 +456,8 @@ export function ChatPrompt({
 						onChoose={picker.choose}
 					/>
 				)}
-			</div>
-		</Control>
+			</Control>
+		</div>
 	)
 }
 

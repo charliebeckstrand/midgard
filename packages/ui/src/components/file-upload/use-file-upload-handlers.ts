@@ -45,6 +45,11 @@ type FileHandlersOptions = Pick<
 	onRefuse?: (rejected: readonly FileRejection[]) => void
 }
 
+/** Whether a type of a clipboard is text, which a field pastes. @internal */
+function isText(type: string): boolean {
+	return type === 'text/plain' || type === 'text/html'
+}
+
 /**
  * Drives a hidden `<input type="file">`: opens the native picker, tracks the
  * accepted selection, and wires drag-and-drop. The selection goes through
@@ -65,8 +70,8 @@ type FileHandlersOptions = Pick<
  * @param options - The value binding (`name`, `value`, `defaultValue`,
  * `onValueChange`), constraints (`accept`, `maxSize`, `maxCount`), the
  * `disabled` and `readOnly` flags, and the `onAccept`/`onReject`/`onDragOverChange` callbacks.
- * A paste that carries files takes them as a drop does, through
- * `handlePaste`. A paste with no file goes on to the field.
+ * A paste of files alone takes them as a drop does, through `handlePaste`. A
+ * paste that holds text goes on to the field, also when it holds a file.
  *
  * @returns The hidden input `ref`, the current `dragOver` flag, the selected
  * `files`, and the `invalid` flag of a bound field. It also returns `openPicker`, `handleChange`, `clearFiles`, the
@@ -275,11 +280,14 @@ export function useFileUploadHandlers({
 		[inert, handleFiles],
 	)
 
-	// A paste with files takes them, and its `preventDefault` keeps the field from
-	// also pasting them, such as their names as text. A paste of text alone goes on.
+	// A paste of files alone takes them, and its `preventDefault` keeps the field
+	// from also pasting them. A paste that holds text goes on to the field, also
+	// with a file, such as the cells of a spreadsheet with their picture.
 	const handlePaste = useCallback(
 		(event: ClipboardEvent) => {
-			if (inert || event.clipboardData.files.length === 0) return
+			const data = event.clipboardData
+
+			if (inert || data.files.length === 0 || data.types.some(isText)) return
 
 			event.preventDefault()
 

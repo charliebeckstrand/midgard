@@ -21,27 +21,28 @@ export const k = defineKata({
 		status: ['p-2', dan.text.body, text.muted],
 		// The row of the `toolbar` of the composer, above the field.
 		toolbar: 'mb-2',
-		// The drop target generates no box, so the parts keep their layout. While
-		// files are dragged over it, the frame of the field takes the neutral step
-		// of a drop target, as the zone of FileUpload does: the ring of the hover
-		// of the frame, and the tint fill. Forced colors remove the fill, so there
-		// the outline of the frame takes `Highlight`.
+		// The drop target around the Control. While files are dragged over it, the
+		// frame of the field takes the neutral step of a drop target, as the zone
+		// of FileUpload does: the ring of the hover of the frame, and the tint
+		// fill. The frame of the field is the one that holds the textarea or the
+		// editor, so a control in `actions` or `toolbar` keeps its own frame.
+		// Forced colors remove the fill, so there the outline of the frame takes
+		// `Highlight`.
 		drop: [
-			'contents',
 			...mode(
 				[
-					'data-drag-over:**:data-[slot=control-frame]:ring-zinc-600',
-					'data-drag-over:**:data-[slot=control-frame]:bg-zinc-950/5',
+					'data-drag-over:**:data-[slot=control-frame]:has-[>[data-slot=chat-prompt],>[data-slot=wysiwyg]]:ring-zinc-600',
+					'data-drag-over:**:data-[slot=control-frame]:has-[>[data-slot=chat-prompt],>[data-slot=wysiwyg]]:bg-zinc-950/5',
 				],
 				[
-					'dark:data-drag-over:**:data-[slot=control-frame]:ring-zinc-400',
-					'dark:data-drag-over:**:data-[slot=control-frame]:bg-white/10',
+					'dark:data-drag-over:**:data-[slot=control-frame]:has-[>[data-slot=chat-prompt],>[data-slot=wysiwyg]]:ring-zinc-400',
+					'dark:data-drag-over:**:data-[slot=control-frame]:has-[>[data-slot=chat-prompt],>[data-slot=wysiwyg]]:bg-white/10',
 				],
 			),
-			'forced-colors:data-drag-over:**:data-[slot=control-frame]:outline-solid',
-			'forced-colors:data-drag-over:**:data-[slot=control-frame]:outline-2',
-			'forced-colors:data-drag-over:**:data-[slot=control-frame]:-outline-offset-2',
-			'forced-colors:data-drag-over:**:data-[slot=control-frame]:outline-[Highlight]',
+			'forced-colors:data-drag-over:**:data-[slot=control-frame]:has-[>[data-slot=chat-prompt],>[data-slot=wysiwyg]]:outline-solid',
+			'forced-colors:data-drag-over:**:data-[slot=control-frame]:has-[>[data-slot=chat-prompt],>[data-slot=wysiwyg]]:outline-2',
+			'forced-colors:data-drag-over:**:data-[slot=control-frame]:has-[>[data-slot=chat-prompt],>[data-slot=wysiwyg]]:-outline-offset-2',
+			'forced-colors:data-drag-over:**:data-[slot=control-frame]:has-[>[data-slot=chat-prompt],>[data-slot=wysiwyg]]:outline-[Highlight]',
 		],
 	},
 })

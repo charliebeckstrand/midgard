@@ -677,7 +677,7 @@ describe('ChatPrompt', () => {
 			const field = screen.getByRole('textbox', { name: 'Message' })
 
 			const pasted = fireEvent.paste(field, {
-				clipboardData: { files: makeFileList([PDF, PNG]), getData: () => '' },
+				clipboardData: { types: ['Files'], files: makeFileList([PDF, PNG]), getData: () => '' },
 			})
 
 			expect(onAttach).toHaveBeenCalledExactlyOnceWith([PDF])
@@ -686,13 +686,21 @@ describe('ChatPrompt', () => {
 			expect(pasted).toBe(false)
 		})
 
-		it('lets a paste of text alone go on to the field', () => {
+		// The cells of a spreadsheet come as text and as a picture of the cells.
+		it.each([
+			['text alone', []],
+			['text with a file', [PDF]],
+		])('lets a paste of %s go on to the field', (_name, files) => {
 			const onAttach = vi.fn()
 
 			renderAttach(onAttach)
 
 			const pasted = fireEvent.paste(screen.getByRole('textbox', { name: 'Message' }), {
-				clipboardData: { files: makeFileList([]), getData: () => 'late stops' },
+				clipboardData: {
+					types: ['text/plain', 'text/html', ...(files.length > 0 ? ['Files'] : [])],
+					files: makeFileList(files),
+					getData: () => 'late stops',
+				},
 			})
 
 			expect(onAttach).not.toHaveBeenCalled()
@@ -714,6 +722,20 @@ describe('ChatPrompt', () => {
 			expect(drop).not.toHaveAttribute('data-drag-over')
 		})
 
+		it('keeps the gap of the attachment row under the field', () => {
+			const { container } = renderUI(
+				<ChatPrompt value="" onValueChange={noop} onSubmit={noop} attachments={[PDF]} />,
+			)
+
+			// The gap rule of the Control reaches the row only when the frame of the
+			// field and the row are children of the Control.
+			const row = getSlot(container, 'chat-prompt-attachments')
+
+			expect(row.parentElement).toHaveAttribute('data-slot', 'control')
+
+			expect(row.previousElementSibling).toHaveAttribute('data-slot', 'control-frame')
+		})
+
 		it('takes no file without onAttach', () => {
 			const { container } = renderAttach()
 
@@ -724,7 +746,7 @@ describe('ChatPrompt', () => {
 			expect(drop).not.toHaveAttribute('data-drag-over')
 
 			const pasted = fireEvent.paste(screen.getByRole('textbox', { name: 'Message' }), {
-				clipboardData: { files: makeFileList([PDF]), getData: () => '' },
+				clipboardData: { types: ['Files'], files: makeFileList([PDF]), getData: () => '' },
 			})
 
 			expect(pasted).toBe(true)
