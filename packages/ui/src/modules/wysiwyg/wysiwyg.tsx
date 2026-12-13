@@ -130,6 +130,16 @@ export type WysiwygProps<R extends MarkdownRange = MarkdownRange> = {
 	/** Fires on each key in the field, before the editor. A handler that cancels the key stops the editor. */
 	onKeyDown?: (event: KeyboardEvent) => void
 	/**
+	 * Fires when the focus leaves the field and its rows, as the field marks
+	 * itself touched. A move of the focus between their parts, such as to a
+	 * toolbar button or into the link dialog, does not fire it.
+	 *
+	 * @remarks The call has no event: a move into a part that is not in the
+	 * DOM of the field, such as the link dialog, waits for the next focus to
+	 * decide, so the leave can come after the `blur` of the field.
+	 */
+	onBlur?: () => void
+	/**
 	 * Fires with the text block that holds the caret ({@link WysiwygBlock}) when
 	 * the block, its text, or the caret changes, such as for a completion that
 	 * reads the word at the caret. It gives `null` while the field does not have
@@ -295,6 +305,7 @@ export function Wysiwyg<R extends MarkdownRange = MarkdownRange>({
 	children,
 	onEnter,
 	onKeyDown,
+	onBlur,
 	onSelectionChange,
 	separated = false,
 	size,
@@ -525,8 +536,12 @@ export function Wysiwyg<R extends MarkdownRange = MarkdownRange>({
 
 	// The field is touched when the focus leaves the field and its rows, and not
 	// when it moves to a part of them, such as a toolbar button or the portaled
-	// link dialog.
-	const focusLeave = useFocusLeave(setTouched)
+	// link dialog. The leave also fires `onBlur`.
+	const focusLeave = useFocusLeave(() => {
+		setTouched()
+
+		onBlur?.()
+	})
 
 	function handleFocus(event: FocusEvent<HTMLElement>) {
 		load()

@@ -955,6 +955,31 @@ describe('WysiwygToolbar', () => {
 		expect(probe).not.toHaveAttribute('data-touched', 'true')
 	})
 
+	it('fires onBlur when the focus leaves the field and its toolbar', async () => {
+		const onBlur = vi.fn()
+
+		renderUI(
+			<>
+				<Wysiwyg aria-label="Notes" defaultValue="Text" onBlur={onBlur}>
+					<WysiwygToolbar actions={['bold']} />
+				</Wysiwyg>
+				<Button>After</Button>
+			</>,
+		)
+
+		const field = await loadEditor()
+
+		act(() => field.focus())
+
+		act(() => screen.getByRole('button', { name: 'Bold' }).focus())
+
+		expect(onBlur).not.toHaveBeenCalled()
+
+		act(() => screen.getByRole('button', { name: 'After' }).focus())
+
+		expect(onBlur).toHaveBeenCalledOnce()
+	})
+
 	describe('the heading levels', () => {
 		/** Renders a field with Bold and the heading levels, loads the editor, and gives the parts. */
 		async function renderLevels(defaultValue: string) {
