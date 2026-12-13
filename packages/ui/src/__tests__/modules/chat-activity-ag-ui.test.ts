@@ -8,6 +8,7 @@ import {
 	AG_UI_ACTIVITY_START,
 	decideAgUiActivity,
 	readAgUiActivity,
+	toAgUiResume,
 } from '../../modules/chat/engine/chat-activity-ag-ui'
 import type { ChatAgUiEvent } from '../../modules/chat/engine/chat-ag-ui'
 
@@ -131,7 +132,7 @@ describe('readAgUiActivity', () => {
 
 		expect(log.events.map((event) => event.status)).toEqual(['failed', 'running'])
 
-		expect(log.subagents).toEqual({})
+		expect(log.subagents).toEqual({ r1: { lane: 1, name: 'Tester', open: false } })
 	})
 
 	it('asks on the line of a tool call that an interrupt names, and gives the resume entry of the answer', () => {
@@ -150,13 +151,72 @@ describe('readAgUiActivity', () => {
 
 		expect(asked.events[0]?.quote).toEqual({ text: 'Deploy now?', decision: 'pending' })
 
-		const { log, resume } = decideAgUiActivity(asked, 'c1', 'declined')
-
-		expect(resume).toEqual({ interruptId: 'i1', status: 'resolved', payload: { approved: false } })
+		const log = decideAgUiActivity(asked, 'c1', 'declined')
 
 		expect(log.events[0]?.quote?.decision).toBe('declined')
 
-		expect(decideAgUiActivity(log, 'c1', 'approved')).toEqual({ log, resume: undefined })
+		expect(toAgUiResume(log)).toEqual([
+			{ interruptId: 'i1', status: 'resolved', payload: { approved: false } },
+		])
+
+		expect(decideAgUiActivity(log, 'c1', 'approved')).toBe(log)
+	})
+
+	it('gives the resume only once the reader answers each interrupt of the run', () => {
+		const asked = fold([
+			{
+				type: 'RUN_FINISHED',
+				outcome: {
+					type: 'interrupt',
+					interrupts: [
+						{ id: 'i1', reason: 'confirm' },
+						{ id: 'i2', reason: 'confirm' },
+					],
+				},
+			},
+		])
+
+		const one = decideAgUiActivity(asked, 'i1', 'approved')
+
+		expect(toAgUiResume(one)).toBeUndefined()
+
+		expect(toAgUiResume(decideAgUiActivity(one, 'i2', 'declined'))).toEqual([
+			{ interruptId: 'i1', status: 'resolved', payload: { approved: true } },
+			{ interruptId: 'i2', status: 'resolved', payload: { approved: false } },
+		])
+	})
+
+	it('starts each run with no step, no subagent, and no interrupt', () => {
+		const log = fold([
+			step('STEP_STARTED', 'Search'),
+			{ type: 'SUBAGENT_STARTED', subagentRunId: 'r1', name: 'Tester' },
+			{
+				type: 'RUN_FINISHED',
+				outcome: { type: 'interrupt', interrupts: [{ id: 'i1', reason: 'confirm' }] },
+			},
+			{ type: 'RUN_STARTED', threadId: 't', runId: 'run-2' },
+			start('a', 'one'),
+		])
+
+		expect(log.events.at(-1)).toEqual({ id: 'a', text: 'one', status: 'running' })
+
+		expect(toAgUiResume(log)).toBeUndefined()
+	})
+
+	it('names the subagent of an interrupt after the subagent ends', () => {
+		const log = fold([
+			{ type: 'SUBAGENT_STARTED', subagentRunId: 'r1', name: 'Tester' },
+			{ type: 'SUBAGENT_FINISHED', subagentRunId: 'r1', outcome: { type: 'suspended' } },
+			{
+				type: 'RUN_FINISHED',
+				outcome: {
+					type: 'interrupt',
+					interrupts: [{ id: 'i1', reason: 'confirm', subagentRunId: 'r1' }],
+				},
+			},
+		])
+
+		expect(log.events[0]).toMatchObject({ actor: 'Tester', lane: 1 })
 	})
 
 	it('adds a line for an interrupt with no tool call', () => {
@@ -171,7 +231,7 @@ describe('readAgUiActivity', () => {
 			{ id: 'i1', text: 'confirm', quote: { text: 'confirm', decision: 'pending' } },
 		])
 
-		expect(decideAgUiActivity(log, 'i1', 'approved').resume?.interruptId).toBe('i1')
+		expect(toAgUiResume(decideAgUiActivity(log, 'i1', 'approved'))?.[0]?.interruptId).toBe('i1')
 	})
 
 	it('fails each line that runs at a cancel or a run error, and keeps a call of the client at a success', () => {
@@ -195,6 +255,10 @@ describe('readAgUiActivity', () => {
 
 	it('gives the same log for an event that it does not read', () => {
 		const log = fold([start('a', 'one')])
+
+		expect(readAgUiActivity(AG_UI_ACTIVITY_START, { type: 'RUN_ERROR', message: 'boom' })).toBe(
+			AG_UI_ACTIVITY_START,
+		)
 
 		expect(
 			readAgUiActivity(log, { type: 'TEXT_MESSAGE_CONTENT', messageId: 'm', delta: 'hi' }),

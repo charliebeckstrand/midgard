@@ -12,8 +12,8 @@ import { isRecord } from '../../../utilities/is-record'
 import type { ChatActivityDecision, ChatActivityEvent } from './chat-activity'
 import type { ChatAgUiEvent } from './chat-ag-ui'
 
-/** A tool call that has no result yet. @internal */
-type Call = {
+/** A tool call of a {@link ChatAgUiActivity} that has no result yet. */
+export type ChatAgUiCall = {
 	/** The name of the tool. */
 	name: string
 	/** The arguments so far, as JSON text. */
@@ -32,11 +32,15 @@ type Call = {
 export type ChatAgUiActivity = {
 	events: ChatActivityEvent[]
 	/** The tool calls with no result yet, by the id of the call. */
-	calls: Record<string, Call>
+	calls: Record<string, ChatAgUiCall>
 	/** The names of the open steps, in the order that they started. */
 	steps: string[]
-	/** The lane and the name of each open subagent, by its `subagentRunId`. */
-	subagents: Record<string, { lane: number; name: string }>
+	/**
+	 * The lane and the name of each subagent of the run, by its
+	 * `subagentRunId`, and whether it is still open. A subagent that ended
+	 * keeps its name, because an interrupt can name it at the end of the run.
+	 */
+	subagents: Record<string, { lane: number; name: string; open: boolean }>
 	/** The id of the interrupt that each pending quote answers, by the id of its event. */
 	interrupts: Record<string, string>
 }
@@ -119,6 +123,8 @@ function endCalls(
 	event: ChatAgUiEvent,
 	detail?: string,
 ): ChatAgUiActivity {
+	if (ids.length === 0) return log
+
 	const time = readTime(event)
 
 	const calls = withoutKeys(log.calls, ids)
@@ -144,7 +150,11 @@ function withoutKeys<T>(record: Record<string, T>, keys: readonly string[]): Rec
 
 /** The lowest lane from `1` that no open subagent holds. @internal */
 function freeLane(log: ChatAgUiActivity): number {
-	const taken = new Set(Object.values(log.subagents).map(({ lane }) => lane))
+	const taken = new Set(
+		Object.values(log.subagents)
+			.filter(({ open }) => open)
+			.map(({ lane }) => lane),
+	)
 
 	let lane = 1
 
@@ -166,17 +176,17 @@ function getPlace(
 	subagent: unknown,
 	options: ChatAgUiActivityOptions,
 ): Pick<ChatActivityEvent, 'actor' | 'lane' | 'phase' | 'timestamp'> {
-	const open = typeof subagent === 'string' ? log.subagents[subagent] : undefined
+	const known = typeof subagent === 'string' ? log.subagents[subagent] : undefined
 
 	const time = readTime(event)
 
 	const phase = log.steps.at(-1)
 
 	return {
-		...(open === undefined ? {} : { lane: open.lane }),
-		...(open === undefined && options.actor === undefined
+		...(known === undefined ? {} : { lane: known.lane }),
+		...(known === undefined && options.actor === undefined
 			? {}
-			: { actor: open?.name ?? options.actor }),
+			: { actor: known?.name ?? options.actor }),
 		...(phase === undefined ? {} : { phase }),
 		...(time === undefined || options.formatTime === undefined
 			? {}
@@ -261,7 +271,9 @@ const startSubagent: Reader = (log, { subagentRunId: run, name }) => {
 
 	const label = typeof name === 'string' ? name : run
 
-	return { ...log, subagents: { ...log.subagents, [run]: { lane: freeLane(log), name: label } } }
+	const subagent = { lane: freeLane(log), name: label, open: true }
+
+	return { ...log, subagents: { ...log.subagents, [run]: subagent } }
 }
 
 /** A subagent ends, and frees its lane. An error fails its lines that run. @internal */
@@ -270,9 +282,11 @@ const endSubagent =
 	(log, event) => {
 		const { subagentRunId: run } = event
 
-		if (typeof run !== 'string' || !(run in log.subagents)) return log
+		const subagent = typeof run === 'string' ? log.subagents[run] : undefined
 
-		const subagents = withoutKeys(log.subagents, [run])
+		if (typeof run !== 'string' || subagent === undefined || !subagent.open) return log
+
+		const subagents = { ...log.subagents, [run]: { ...subagent, open: false } }
 
 		const open = Object.keys(log.calls).filter((id) => log.calls[id]?.subagent === run)
 
@@ -280,6 +294,16 @@ const endSubagent =
 
 		return { ...next, subagents }
 	}
+
+/**
+ * A run starts with no step, no subagent, and no interrupt of its own. A
+ * resumed run has the answers to the interrupts of the last run, so they no
+ * longer wait. A call with no result, such as a call to a tool of the client,
+ * runs on.
+ *
+ * @internal
+ */
+const startRun: Reader = (log) => ({ ...log, steps: [], subagents: {}, interrupts: {} })
 
 /** Each line that runs fails, as when the reader stops a reply. @internal */
 const failAll: Reader = (log, event) => endCalls(log, Object.keys(log.calls), 'failed', event)
@@ -360,6 +384,7 @@ const READERS: ReadonlyMap<string, Reader> = new Map([
 	['SUBAGENT_STARTED', startSubagent],
 	['SUBAGENT_FINISHED', endSubagent(false)],
 	['SUBAGENT_ERROR', endSubagent(true)],
+	['RUN_STARTED', startRun],
 	['RUN_FINISHED', finishRun],
 	['RUN_ERROR', failAll],
 ])
@@ -370,8 +395,8 @@ const READERS: ReadonlyMap<string, Reader> = new Map([
  * {@link AG_UI_ACTIVITY_START}.
  *
  * @remarks
- * The fold is pure, and gives `log` itself for an event that changes
- * nothing.
+ * The fold is pure, and gives `log` itself for an event that it does not
+ * read. Fold each run into the same log, from its `RUN_STARTED`.
  *
  * - A tool call is a line that runs, under the id of the call. Its result
  *   ends the line as `done`, with the content as its detail. When both events
@@ -384,7 +409,8 @@ const READERS: ReadonlyMap<string, Reader> = new Map([
  * - An interrupt at the end of the run is a quote that waits for the reader.
  *   An interrupt with a `toolCallId` asks on the line of the call. Each other
  *   interrupt adds a line under its own id. Answer it with
- *   {@link decideAgUiActivity}.
+ *   {@link decideAgUiActivity}, and give the answers to the next run with
+ *   {@link toAgUiResume}.
  * - A cancel and a `RUN_ERROR` fail each line that runs.
  *
  * The fold reads no other event. Text messages belong to the transcript,
@@ -402,38 +428,57 @@ export function readAgUiActivity(
 }
 
 /**
- * Writes the answer of the reader to a quote that waits, and gives the
- * resume entry for the next run: give it to the `onDecide` of the log.
- *
- * @remarks
- * The entry is `resolved`, and its payload is `{ approved }`, as
- * `toAgUiToolMessage` gives the answer to an action. An event with no open
- * interrupt gives no entry and the same log.
+ * Writes the answer of the reader on a quote of the log that waits: give it
+ * to the `onDecide` of the log. It gives `log` itself for an event that asks
+ * nothing.
  *
  * @example
  *   onDecide={(id, decision) => {
- *     const { log: next, resume } = decideAgUiActivity(log, id, decision)
+ *     const next = decideAgUiActivity(log, id, decision)
  *     setLog(next)
- *     if (resume) runAgent({ resume: [resume] })
+ *     const resume = toAgUiResume(next)
+ *     if (resume) runAgent({ resume })
  *   }}
  */
 export function decideAgUiActivity(
 	log: ChatAgUiActivity,
 	eventId: string,
 	decision: Exclude<ChatActivityDecision, 'pending'>,
-): { log: ChatAgUiActivity; resume: ChatAgUiResume | undefined } {
-	const interruptId = log.interrupts[eventId]
+): ChatAgUiActivity {
+	const event = log.events.find((each) => each.id === eventId)
 
-	if (interruptId === undefined) return { log, resume: undefined }
-
-	const interrupts = withoutKeys(log.interrupts, [eventId])
-
-	const events = withEvents(log, new Set([eventId]), (event) =>
-		event.quote === undefined ? event : { ...event, quote: { ...event.quote, decision } },
-	)
+	if (!(eventId in log.interrupts) || event?.quote?.decision !== 'pending') return log
 
 	return {
-		log: { ...log, events, interrupts },
-		resume: { interruptId, status: 'resolved', payload: { approved: decision === 'approved' } },
+		...log,
+		events: withEvents(log, new Set([eventId]), (each) =>
+			each.quote === undefined ? each : { ...each, quote: { ...each.quote, decision } },
+		),
 	}
+}
+
+/**
+ * The `resume` of the next `RunAgentInput`: one entry for each interrupt of
+ * the last run, once the reader has answered each one. Undefined while an
+ * interrupt waits, because AG-UI rejects a resume that leaves one out.
+ *
+ * @remarks
+ * Each entry is `resolved`, and its payload is `{ approved }`, as
+ * `toAgUiToolMessage` gives the answer to an action.
+ */
+export function toAgUiResume(log: ChatAgUiActivity): ChatAgUiResume[] | undefined {
+	const answers = Object.entries(log.interrupts).map(([eventId, interruptId]) => ({
+		interruptId,
+		decision: log.events.find((event) => event.id === eventId)?.quote?.decision,
+	}))
+
+	const waits = answers.some(({ decision }) => decision !== 'approved' && decision !== 'declined')
+
+	if (answers.length === 0 || waits) return undefined
+
+	return answers.map(({ interruptId, decision }) => ({
+		interruptId,
+		status: 'resolved',
+		payload: { approved: decision === 'approved' },
+	}))
 }

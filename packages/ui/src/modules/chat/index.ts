@@ -32,9 +32,11 @@ export {
 	type ChatAgUiActivity,
 	type ChatAgUiActivityOptions,
 	type ChatAgUiActivitySubject,
+	type ChatAgUiCall,
 	type ChatAgUiResume,
 	decideAgUiActivity,
 	readAgUiActivity,
+	toAgUiResume,
 } from './engine/chat-activity-ag-ui'
 export {
 	type ChatAgUiEvent,
