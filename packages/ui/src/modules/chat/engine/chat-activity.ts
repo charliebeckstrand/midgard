@@ -312,9 +312,10 @@ const DURATION_UNITS = [
 
 /**
  * The words of a duration: the two largest units that it holds, such as
- * `2m 14s` (`narrow`) or `2 minutes, 14 seconds` (`long`). A duration under a
- * second is in milliseconds. A unit of zero after the first unit does not
- * show, so two minutes are `2m`.
+ * `2m 14s` (`narrow`) or `2 minutes, 14 seconds` (`long`). The time rounds
+ * to the smaller unit that shows, so 1 h 1 min 59 s is `1h 2m`. A duration
+ * under a second is in milliseconds. A unit of zero after the first unit does
+ * not show, so two minutes are `2m`.
  *
  * @remarks
  * The number of each unit comes from `formatNumber` with its unit, and
@@ -337,7 +338,18 @@ export function formatActivityDuration(
 	// 999.6 ms is 1 s, as 59.6 s is 1 min.
 	if (Math.round(time) < 1000) return unit(Math.round(time), 'millisecond')
 
-	let rest = Math.round(time / 1000) * 1000
+	// The largest unit that the time holds, and the smaller unit that shows
+	// after it, which the time rounds to.
+	const seconds = Math.round(time / 1000) * 1000
+
+	const largest = DURATION_UNITS.findIndex(([, length]) => seconds >= length)
+
+	const [, step] = DURATION_UNITS[Math.min(largest + 1, DURATION_UNITS.length - 1)] ?? [
+		'second',
+		1000,
+	]
+
+	let rest = Math.round(time / step) * step
 
 	const parts = DURATION_UNITS.map(([name, length]) => {
 		const value = Math.floor(rest / length)
