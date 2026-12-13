@@ -137,9 +137,9 @@ function toColumns(events: readonly ChatActivityEvent[]): number[] {
 const NONE: ChatActivityLane = { above: 'none', node: false, below: false }
 
 /**
- * What the lane `column` draws in the row of an event on `lane`. `into` gives,
- * for each lane, whether its rail comes down into the row, and `last` is true
- * for the last row of the log.
+ * What the lane `column` draws in the row of an event in the column `at`.
+ * `into` gives, for each lane, whether its rail comes down into the row, and
+ * `last` is true for the last row of the log.
  *
  * @remarks
  * The lane of the event draws the node. When no rail comes into it, it turns
@@ -149,21 +149,21 @@ const NONE: ChatActivityLane = { above: 'none', node: false, below: false }
  */
 function toLane(
 	column: number,
-	lane: number,
+	at: number,
 	into: readonly boolean[],
 	last: boolean,
 ): ChatActivityLane {
 	const enters = into[column] === true
 
-	if (column === lane) {
-		const below = lane > 0 || !last
+	if (column === at) {
+		const below = at > 0 || !last
 
 		if (enters) return { above: 'rail', node: true, below }
 
 		return { above: column > 0 && into[0] === true ? 'fork' : 'none', node: true, below }
 	}
 
-	if (lane === 0) return enters ? { above: 'merge', node: false, below: false } : NONE
+	if (at === 0) return enters ? { above: 'merge', node: false, below: false } : NONE
 
 	if (column > 0 && !enters) return NONE
 
