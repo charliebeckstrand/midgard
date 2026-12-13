@@ -74,8 +74,8 @@ export type ChatActivityEvent = {
  * bottom.
  *
  * - `above` is how the lane comes in from the top of the row to the level of
- *   the node. It is `none`, a straight `rail`, a `fork` out of the main rail
- *   to the node, or a `merge` into the node on the main rail.
+ *   the node. It is `none`, a straight `rail`, a `fork` out of the main
+ *   rail, or a `merge` into the main rail.
  * - `node` is true on the lane of the event of the row.
  * - `below` is true when the lane goes on from the level of the node to the
  *   next row.
