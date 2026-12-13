@@ -21,6 +21,39 @@ export function isAtEnd(element: HTMLElement | null): boolean {
 	return element.scrollHeight - element.clientHeight - element.scrollTop <= END_THRESHOLD
 }
 
+/**
+ * Calls `read` at each input of the reader that moves the scroll of
+ * `element`, or is about to: a wheel toward the start, a touch drag, a key,
+ * or a press on the scrollbar. A trackpad sends wheel events toward the end
+ * after the scroll stops there. These events move nothing, and no scroll
+ * event clears them, so only a wheel toward the start counts. A press on the
+ * scroll itself, not on a row, is a press on the scrollbar.
+ *
+ * @returns The call that stops the listen.
+ * @internal
+ */
+export function listenToReader(element: HTMLElement, read: () => void): () => void {
+	const wheel = (event: WheelEvent) => {
+		if (event.deltaY < 0) read()
+	}
+
+	const press = (event: PointerEvent) => {
+		if (event.target === element) read()
+	}
+
+	element.addEventListener('wheel', wheel, { passive: true })
+	element.addEventListener('touchmove', read, { passive: true })
+	element.addEventListener('keydown', read)
+	element.addEventListener('pointerdown', press)
+
+	return () => {
+		element.removeEventListener('wheel', wheel)
+		element.removeEventListener('touchmove', read)
+		element.removeEventListener('keydown', read)
+		element.removeEventListener('pointerdown', press)
+	}
+}
+
 /** Options for {@link useChatPin}. @internal */
 type ChatPinOptions = {
 	/**
@@ -72,10 +105,7 @@ export function useChatPin({ containerRef, contentRef, goToEnd }: ChatPinOptions
 		else if (transition.scroll === 'glide') scrollToEnd(readReducedMotion() ? 'auto' : 'smooth')
 	})
 
-	// Each scroll, and the input of the reader. A trackpad sends wheel events
-	// toward the end after the scroll stops there. These events move nothing,
-	// and no scroll event clears them, so only a wheel toward the start counts.
-	// A press on the scroll itself, not on a row, is a press on the scrollbar.
+	// Each scroll, and the input of the reader (`listenToReader`).
 	useEffect(() => {
 		const element = containerRef.current
 
@@ -83,28 +113,14 @@ export function useChatPin({ containerRef, contentRef, goToEnd }: ChatPinOptions
 
 		const scroll = () => send({ type: 'scroll', top: element.scrollTop, atEnd: isAtEnd(element) })
 
-		const read = () => send({ type: 'read' })
-
-		const wheel = (event: WheelEvent) => {
-			if (event.deltaY < 0) read()
-		}
-
-		const press = (event: PointerEvent) => {
-			if (event.target === element) read()
-		}
-
 		element.addEventListener('scroll', scroll, { passive: true })
-		element.addEventListener('wheel', wheel, { passive: true })
-		element.addEventListener('touchmove', read, { passive: true })
-		element.addEventListener('keydown', read)
-		element.addEventListener('pointerdown', press)
+
+		const stop = listenToReader(element, () => send({ type: 'read' }))
 
 		return () => {
 			element.removeEventListener('scroll', scroll)
-			element.removeEventListener('wheel', wheel)
-			element.removeEventListener('touchmove', read)
-			element.removeEventListener('keydown', read)
-			element.removeEventListener('pointerdown', press)
+
+			stop()
 		}
 	}, [containerRef, send])
 

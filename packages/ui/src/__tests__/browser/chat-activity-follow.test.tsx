@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DrawerBody } from '../../components/drawer'
 import type { ChatActivityEvent } from '../../modules/chat'
 import { ChatActivity } from '../../modules/chat'
-import { frames, present, renderUI, waitFor } from '../helpers'
+import { frames, getSlot, present, renderUI, waitFor } from '../helpers'
 
 /**
  * A live ChatActivity in a scroll region, in a real browser: the region
@@ -81,7 +81,8 @@ describe.each([
 		expect(container).toHaveTextContent(`did step ${count + 2}`)
 	})
 
-	it('follows the end when the newest row grows during the glide', async () => {
+	/** Pins the region at its end, starts a glide to a new event, runs `during`, and grows the newest row. */
+	async function growDuringGlide(during: (region: HTMLElement, container: HTMLElement) => void) {
 		const { container, rerender } = renderUI(frame(makeEvents(count)))
 
 		const region = getRegion(container)
@@ -98,7 +99,9 @@ describe.each([
 
 		rerender(frame(next))
 
-		await frames(2)
+		await frames()
+
+		during(region, container)
 
 		// The glide runs. The newest row gets a quote of several lines.
 		rerender(
@@ -108,9 +111,33 @@ describe.each([
 			]),
 		)
 
-		await waitFor(() => expect(fromEnd(region)).toBeLessThanOrEqual(1))
+		return region
+	}
 
-		expect(container).toHaveTextContent('A long note.')
+	it('follows the end when the newest row grows during the glide', async () => {
+		const region = await growDuringGlide(() => {})
+
+		await waitFor(() => expect(fromEnd(region)).toBeLessThanOrEqual(1))
+	})
+
+	it('follows the end through a press on a row during the glide, which is not a scroll', async () => {
+		const region = await growDuringGlide((_, container) => {
+			getSlot(container, 'chat-activity-item').dispatchEvent(
+				new PointerEvent('pointerdown', { bubbles: true }),
+			)
+		})
+
+		await waitFor(() => expect(fromEnd(region)).toBeLessThanOrEqual(1))
+	})
+
+	it('leaves the end to the reader after a wheel toward the start during the glide', async () => {
+		const region = await growDuringGlide((scroller) => {
+			scroller.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 }))
+		})
+
+		await frames(30)
+
+		expect(fromEnd(region)).toBeGreaterThan(1)
 	})
 
 	it('stops when the reader scrolls toward the start, and follows again at the end', async () => {

@@ -4,16 +4,15 @@ import type { RefObject } from 'react'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { findRegionScroller } from '../../primitives/virtual/context'
 import type { ChatActivityEvent } from './engine/chat-activity'
-import { isAtEnd, useChatPin } from './use-chat-pin'
-
-/** The events of the reader that end a glide: a wheel, a touch, a key, or a press. @internal */
-const READER_INPUT = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const
+import { isAtEnd, listenToReader, useChatPin } from './use-chat-pin'
 
 /**
  * Glides the scroller to its end, and moves the glide with the end while it
  * runs: a resize of `content` aims it at the new end. The pin of the chat
  * expects this, as the virtualizer of a transcript moves its glide. The glide
- * ends when the scroller reaches its end, or at an input of the reader.
+ * ends when the scroller reaches its end, or at an input of the reader by the
+ * rule of the pin (`listenToReader`), so the glide and the pin agree on who
+ * moves the scroll.
  *
  * @returns The call that ends the glide.
  * @internal
@@ -28,18 +27,18 @@ function glideToEnd(scroller: HTMLElement, content: HTMLElement): () => void {
 
 		scroller.removeEventListener('scroll', landed)
 
-		for (const type of READER_INPUT) scroller.removeEventListener(type, end)
+		stopListen()
 	}
 
 	function landed() {
 		if (isAtEnd(scroller)) end()
 	}
 
+	const stopListen = listenToReader(scroller, end)
+
 	observer.observe(content)
 
 	scroller.addEventListener('scroll', landed, { passive: true })
-
-	for (const type of READER_INPUT) scroller.addEventListener(type, end, { passive: true })
 
 	aim()
 

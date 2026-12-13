@@ -24,8 +24,10 @@ export type ChatPinState = {
 	 */
 	reading: boolean
 	/**
-	 * Whether a glide to the end runs. The virtualizer moves the glide with the
-	 * end until it lands there, so the pin does not jump to the end meanwhile.
+	 * Whether a glide to the end runs. The shell moves the glide with the end
+	 * until it lands there, so the pin does not jump to the end meanwhile. The
+	 * virtualizer of a transcript moves it, and the glide of an activity log
+	 * aims again at each resize of the log.
 	 */
 	gliding: boolean
 	/** The scroll offset at the last `scroll` event, or at the `open`. */
