@@ -19,7 +19,7 @@ import { MapPlat } from 'ui/modules/map'
 
 - `chart`: the charts on one engine, from `BarChart` to `SeatChart`.
   The props that each chart shares are in `engine/types.ts`.
-- `chat`: a transcript, message bubbles, a prompt, citations into views beside the chat, and the AG-UI adapters.
+- `chat`: a transcript, message bubbles, a prompt, citations into views beside the chat, a log of what an agent did, and the AG-UI adapters.
 - `dashboard`: a board of tiles that a reader can move and resize, with cross-filter bindings.
 - `form`: `Form`, its submit and error parts, the hooks that read its state (`useFormStatus`, `useFormSelector`), and the `FormFilters` bar.
 - `grid`: `Grid`, a data table with sort, edit, group, and export, and `useGridExportActions`.

@@ -2,49 +2,13 @@
 
 import { Collapse, CollapsePanel, CollapseTrigger } from '../../components/collapse'
 import { Markdown } from '../../components/markdown'
-import type { StatusDotProps } from '../../components/status'
 import { StatusDot } from '../../components/status'
 import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/context'
-import { defineMessages } from '../../primitives/intl/intl-messages'
-import type { MessageDescriptor } from '../../primitives/intl/types'
 import { k } from '../../recipes/kata/chat-message'
 import { MESSAGE_HEADING_OFFSET } from './chat-constants'
-import type { ChatToolPart, ChatToolStatus } from './engine/chat-content/types'
-
-/** How one status draws and what it is called. @internal */
-type StatusLook = { status: StatusDotProps['status']; label: MessageDescriptor; pulse: boolean }
-
-const messages = defineMessages({
-	running: {
-		id: 'ui.chat.running',
-		defaultMessage: 'Running',
-		description: 'The status of a step of the assistant that has not ended.',
-	},
-	done: {
-		id: 'ui.chat.done',
-		defaultMessage: 'Done',
-		description: 'The status of a step of the assistant that ended well.',
-	},
-	failed: {
-		id: 'ui.chat.failed',
-		defaultMessage: 'Failed',
-		description: 'The status of a step of the assistant that ended with an error.',
-	},
-})
-
-/**
- * The look and the word per status. Color alone conveys a status, so the dot
- * carries the word as its accessible name. A mute dot beside a name that does
- * not say how the step ended fails WCAG 1.4.1.
- *
- * @internal
- */
-const STATUS = {
-	running: { status: 'info', label: messages.running, pulse: true },
-	done: { status: 'active', label: messages.done, pulse: false },
-	failed: { status: 'error', label: messages.failed, pulse: false },
-} as const satisfies Record<ChatToolStatus, StatusLook>
+import { TOOL_STATUS } from './chat-tool-status'
+import type { ChatToolPart } from './engine/chat-content/types'
 
 /** Props for {@link ChatTool}. @internal */
 export type ChatToolProps = {
@@ -81,7 +45,7 @@ export type ChatToolProps = {
 export function ChatTool({ part, className }: ChatToolProps) {
 	const intl = useIntl()
 
-	const { status, label, pulse } = STATUS[part.status]
+	const { status, label, pulse } = TOOL_STATUS[part.status]
 
 	const slots = k().tool
 
