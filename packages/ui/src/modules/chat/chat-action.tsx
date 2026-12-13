@@ -281,8 +281,9 @@ export function ChatAction({ part, className }: ChatActionProps) {
 	const show = (target: PanelState['show']) => setPanel({ open: true, show: target })
 
 	// The ask in the message. A choice submits from inside it. When the answer
-	// replaces the ask, the review button of the alert takes the focus. A form
-	// submits from its panel, and the panel gives the focus back when it closes.
+	// replaces an ask that held the focus, and the focus fell to the body, the
+	// review button of the alert takes it. A form submits from its panel, and
+	// the panel gives the focus back when it closes.
 	const { askRef, answered, answerRef } = useChatAnswerFocus()
 
 	const respond = (result: ChatActionResult) => {
