@@ -199,3 +199,39 @@ describe('ElectionDrawer', () => {
 		)
 	})
 })
+
+describe('CountyMap', () => {
+	it('stops the pulse of the shapes when the race does not load', async () => {
+		const shapes = (await readSeed('region=ga&office=senate&view=counties'))?.map?.shapes ?? null
+
+		/** The regions of a map with no counties yet draw, and pulse. */
+		const pulses = (failed: boolean) => {
+			const view = render(
+				h(QueryClientProvider, {
+					client: new QueryClient(),
+					children: h(CountyMap, {
+						label: 'Georgia Senate',
+						state: 'ga',
+						statewide: true,
+						counties: undefined,
+						failed,
+						shapes,
+					}),
+				}),
+			)
+
+			// The class of the busy state of `ui` pulses the group of the regions.
+			const pulse =
+				document.querySelector('path[data-region-index]') !== null &&
+				document.querySelector('[class~="motion-safe:animate-pulse"]') !== null
+
+			view.unmount()
+
+			return pulse
+		}
+
+		expect(pulses(false)).toBe(true)
+
+		expect(pulses(true)).toBe(false)
+	})
+})

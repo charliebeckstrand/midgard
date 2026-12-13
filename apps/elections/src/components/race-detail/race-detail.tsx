@@ -2,6 +2,8 @@
 
 import type { ComponentType } from 'react'
 import { Activity, Suspense, lazy } from 'react'
+import { Alert } from 'ui/alert'
+import { Button } from 'ui/button'
 import { DateTime } from 'ui/date-time'
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
 import type { MapFeatureCollection } from 'ui/modules/map'
@@ -34,12 +36,25 @@ export type CountyMapSeed = {
 	CountyMap: ComponentType<CountyMapProps>
 }
 
+/** A race that did not load, and the read of it again. */
+export type RaceError = {
+	/** Reads the race again. */
+	onRetry: () => void
+	/** A read again is in flight. */
+	retrying: boolean
+}
+
 /** Props for {@link RaceDetail}. */
 export type RaceDetailProps = {
 	/** The race of the national results, which the Drawer has before the race loads. */
 	entry: Pick<RaceEntry, 'candidates' | 'reporting' | 'called' | 'state' | 'district' | 'contest'>
-	/** The race with its counties, or `undefined` while it loads. */
+	/** The race with its counties, or `undefined` while it loads or after it fails. */
 	race: Race | undefined
+	/**
+	 * The race did not load, or `null`. An alert with a Retry button then shows
+	 * under the Segment, and the county map stops its pulse.
+	 */
+	error: RaceError | null
 	/** Opens a county of the race, by its FIPS code. */
 	onCounty: (fips: string) => void
 	/** The view. The address holds it, so a reload opens the same view. */
@@ -154,7 +169,9 @@ function RaceFacts({
  * - By county: the counties of the race on a map, and a county opens the county.
  *
  * The candidates and the facts show from the national results at once. The
- * times of the facts and the colors of the map show when the race loads.
+ * times of the facts and the colors of the map show when the race loads. When
+ * the race does not load, an alert under the Segment says so, in each view,
+ * and its Retry button reads the race again.
  *
  * The map renders in the background while the overview shows, in a hidden
  * `Activity`. A switch to By county therefore shows a map that is already
@@ -163,6 +180,7 @@ function RaceFacts({
 export function RaceDetail({
 	entry,
 	race,
+	error,
 	onCounty,
 	view,
 	onViewChange,
@@ -178,6 +196,7 @@ export function RaceDetail({
 		state: entry.state.key,
 		statewide: entry.district === null,
 		counties: race?.counties,
+		failed: error !== null,
 		onCounty,
 		shapes,
 	}
@@ -190,6 +209,18 @@ export function RaceDetail({
 					<SegmentItem value="counties">By county</SegmentItem>
 				</SegmentControl>
 			</Segment>
+
+			{error === null ? null : (
+				<Alert
+					severity="error"
+					description="The details of this race did not load."
+					actions={
+						<Button loading={error.retrying} onClick={error.onRetry}>
+							Retry
+						</Button>
+					}
+				/>
+			)}
 
 			{view === 'overview' ? (
 				<>

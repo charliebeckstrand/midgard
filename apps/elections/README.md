@@ -91,6 +91,10 @@ It is centered at each width.
 On a phone, it fills the width between its insets, and from `sm` it stops at the `lg` width of a panel.
 Its height travels to each new height of its content (`height="fit"`).
 
+The Drawer shows a race from the national results at once, and reads the race for its counties and its times.
+When that read fails, an alert under the view switch says so, and its Retry button reads the race again.
+The county map then stops its pulse.
+
 The search in the header of an election finds its states and races, and a pick opens the Drawer on the page.
 The search in the header of each level page finds each election and the states and races of each, and a pick opens the page of the election with the Drawer on the state or the race.
 `src/utilities/race-search.ts` gives the rows of both.

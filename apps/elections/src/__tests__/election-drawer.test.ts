@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { seed } from 'shared/queries'
 import { describe, expect, it, vi } from 'vitest'
+import { fetchRace } from '../api/race-api'
 import { ElectionDrawer } from '../components/election-drawer'
 import { ElectionRacesProvider } from '../components/election-drawer/context'
 import type { RaceSearchState } from '../components/race-search'
@@ -338,5 +339,29 @@ describe('ElectionDrawer', () => {
 
 		// A general election has no line of its kind.
 		expect(screen.queryByText('General election')).toBeNull()
+	})
+
+	it('shows an error with a Retry when the race does not load, and the race after a Retry', async () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate')
+
+		vi.mocked(fetchRace)
+			.mockRejectedValueOnce(new Error('The race did not load. Try again.'))
+			.mockResolvedValueOnce(georgia.data)
+
+		// The race of a click is not seeded, so it loads in the Drawer.
+		render(drawer(new QueryClient({ defaultOptions: { queries: { retry: false } } }), null))
+
+		const alert = await screen.findByRole('alert')
+
+		expect(alert.textContent).toContain('The details of this race did not load.')
+
+		fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+		await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+
+		// The time of the race came, so the facts show the race.
+		expect(screen.getByText('Unknown')).toBeInTheDocument()
+
+		expect(fetchRace).toHaveBeenCalledTimes(2)
 	})
 })
