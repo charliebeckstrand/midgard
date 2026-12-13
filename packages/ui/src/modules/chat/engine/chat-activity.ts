@@ -331,11 +331,13 @@ export function formatActivityDuration(
 	const unit = (value: number, name: string) =>
 		intl.formatNumber(value, { style: 'unit', unit: name, unitDisplay: style })
 
-	const whole = Math.max(0, Math.round(ms))
+	const time = Math.max(0, ms)
 
-	if (whole < 1000) return unit(whole, 'millisecond')
+	// A time that rounds to a whole second or more goes to the seconds, so
+	// 999.6 ms is 1 s, as 59.6 s is 1 min.
+	if (Math.round(time) < 1000) return unit(Math.round(time), 'millisecond')
 
-	let rest = Math.round(whole / 1000) * 1000
+	let rest = Math.round(time / 1000) * 1000
 
 	const parts = DURATION_UNITS.map(([name, length]) => {
 		const value = Math.floor(rest / length)

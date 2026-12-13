@@ -589,6 +589,7 @@ describe('formatActivityDuration', () => {
 		[3_605_000, '1h', '1 hour'],
 		[59_600, '1m', '1 minute'],
 		[999.6, '1s', '1 second'],
+		[1499.6, '1s', '1 second'],
 	])('words %d ms as %s, and in full as %s', (ms, narrow, long) => {
 		expect(formatActivityDuration(intlEn, ms, 'narrow')).toBe(narrow)
 
