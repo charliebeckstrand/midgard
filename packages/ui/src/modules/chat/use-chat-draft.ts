@@ -8,13 +8,24 @@ import { rebaseCitations } from './engine/chat-draft/rebase'
 /** Options for {@link useChatDraft}. */
 export type ChatDraftOptions = {
 	/**
-	 * Fires when {@link ChatDraft.submit} runs on non-empty input, with the
-	 * trimmed draft. `citations` address the trimmed text, so give both to
-	 * `send` of `useChatSend`.
+	 * Fires when {@link ChatDraft.submit} runs on a draft that holds text or an
+	 * attachment, with the trimmed draft. `citations` address the trimmed text,
+	 * so give both to `send` of `useChatSend`.
+	 *
+	 * @remarks
+	 * With attachments and no text, `value` is `''`. The app sends the files,
+	 * because `send` of `useChatSend` does nothing for empty content.
 	 */
 	onSubmit?: (value: string, citations: readonly ChatCitation[]) => void
 	/** Seed value for the composer. @defaultValue `''` */
 	initialValue?: string
+	/**
+	 * The files that the app holds for the draft. Give the same list to the
+	 * `attachments` of `ChatPrompt`. A draft with an attachment can submit with
+	 * no text, as the send button of `ChatPrompt` can.
+	 * @defaultValue `[]`
+	 */
+	attachments?: readonly File[]
 }
 
 /** Return shape of {@link useChatDraft}. */
@@ -40,9 +51,12 @@ export type ChatDraft = {
 	setValue: (value: string, citations?: readonly ChatCitation[]) => void
 	/** Clears the draft and its citations. */
 	clear: () => void
-	/** Trims, guards against empty input, invokes `onSubmit`, then clears. */
+	/**
+	 * Trims, guards against a draft with no text and no attachment, invokes
+	 * `onSubmit`, then clears the text and its citations.
+	 */
 	submit: () => void
-	/** Whether the trimmed draft is non-empty (i.e. sendable). */
+	/** Whether the draft can send: the trimmed text is not empty, or an attachment is present. */
 	canSubmit: boolean
 }
 
@@ -56,9 +70,10 @@ const EMPTY_DRAFT: DraftState = { value: '', citations: [] }
  *
  * @remarks
  * Pairs with `ChatPrompt`: `value`, `citations`, and `setValue` drive the
- * textarea, and `submit` handles send. Empty or whitespace-only drafts are
- * suppressed; a successful `submit` clears the field so the composer is ready
- * for the next message.
+ * textarea, and `submit` handles send. A draft with no attachment and only
+ * whitespace does not submit. A successful `submit` clears the field so the
+ * composer is ready for the next message. The app owns the attachments, and
+ * clears them in `onSubmit`.
  *
  * The text and its citations are one state, so a change of the text and the
  * move of its citations cannot come apart.
@@ -66,7 +81,11 @@ const EMPTY_DRAFT: DraftState = { value: '', citations: [] }
  * @param options - See {@link ChatDraftOptions}.
  * @returns See {@link ChatDraft}.
  */
-export function useChatDraft({ onSubmit, initialValue = '' }: ChatDraftOptions = {}): ChatDraft {
+export function useChatDraft({
+	onSubmit,
+	initialValue = '',
+	attachments,
+}: ChatDraftOptions = {}): ChatDraft {
 	const [draft, setDraft] = useState<DraftState>(() => ({ value: initialValue, citations: [] }))
 
 	const setValue = useCallback((value: string, citations?: readonly ChatCitation[]) => {
@@ -79,14 +98,12 @@ export function useChatDraft({ onSubmit, initialValue = '' }: ChatDraftOptions =
 	const clear = useCallback(() => setDraft(EMPTY_DRAFT), [])
 
 	const submit = useCallback(() => {
-		const content = draftContent(draft.value)
+		if (!canSubmitDraft(draft.value, attachments)) return
 
-		if (!content) return
-
-		onSubmit?.(content, draftCitations(draft.value, draft.citations))
+		onSubmit?.(draftContent(draft.value), draftCitations(draft.value, draft.citations))
 
 		setDraft(EMPTY_DRAFT)
-	}, [draft, onSubmit])
+	}, [draft, attachments, onSubmit])
 
 	return {
 		value: draft.value,
@@ -94,6 +111,6 @@ export function useChatDraft({ onSubmit, initialValue = '' }: ChatDraftOptions =
 		setValue,
 		clear,
 		submit,
-		canSubmit: canSubmitDraft(draft.value),
+		canSubmit: canSubmitDraft(draft.value, attachments),
 	}
 }

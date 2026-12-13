@@ -65,6 +65,24 @@ describe('useChatDraft', () => {
 		expect(onSubmit).not.toHaveBeenCalled()
 	})
 
+	it('submits an attachment with no text, with an empty value', () => {
+		const onSubmit = vi.fn()
+
+		const attachments = [new File(['a'], 'a.pdf')]
+
+		const { result } = renderHook(() => useChatDraft({ onSubmit, attachments }))
+
+		expect(result.current.canSubmit).toBe(true)
+
+		act(() => result.current.setValue('   '))
+
+		act(() => result.current.submit())
+
+		expect(onSubmit).toHaveBeenCalledWith('', [])
+
+		expect(result.current.value).toBe('')
+	})
+
 	it('clears the draft on demand', () => {
 		const { result } = renderHook(() => useChatDraft({ initialValue: 'draft' }))
 

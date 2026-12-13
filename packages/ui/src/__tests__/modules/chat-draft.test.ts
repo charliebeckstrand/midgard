@@ -31,6 +31,14 @@ describe('canSubmitDraft', () => {
 
 		expect(canSubmitDraft('  hi  ')).toBe(true)
 	})
+
+	it.each(['', '   '])('is true for the draft %j with an attachment', (draft) => {
+		expect(canSubmitDraft(draft, [new File(['a'], 'a.pdf')])).toBe(true)
+	})
+
+	it('is false for an empty draft with an empty attachment list', () => {
+		expect(canSubmitDraft('', [])).toBe(false)
+	})
 })
 
 const QUOTE = '@Late stops'
