@@ -13,15 +13,13 @@ const SERIES = [
 export default function HiddenSeries() {
 	const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set(['costs']))
 
+	const names = SERIES.filter((series) => hidden.has(series.yKey)).map((series) => series.yName)
+
 	return (
 		<LineChart
 			aria-label="Revenue, margin, and costs by month"
 			title="Revenue, margin, and costs"
-			subtitle={`Hidden: ${
-				SERIES.filter((series) => hidden.has(series.yKey))
-					.map((series) => series.yName)
-					.join(', ') || 'Empty'
-			}`}
+			subtitle={names.length > 0 ? `Value: ${names.join(', ')}` : 'Value: Empty'}
 			data={months}
 			series={[...SERIES]}
 			hiddenItems={hidden}

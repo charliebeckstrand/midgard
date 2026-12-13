@@ -1817,7 +1817,7 @@
 	},
 	"docs.demo.2b3841c97ea3": {
 		"defaultMessage": "Value: Empty",
-		"description": "Text of a demo in the docs as subtitle, in modules/chart/bubble/point-click.tsx, modules/chart/select-a-category.tsx, modules/grid/events/cell-range.tsx and 1 more."
+		"description": "Text of a demo in the docs as subtitle, in modules/chart/bubble/point-click.tsx, modules/chart/line/hidden-series.tsx, modules/chart/select-a-category.tsx and 2 more."
 	},
 	"docs.demo.2b5c3d26721a": {
 		"defaultMessage": "Contact",
@@ -4321,7 +4321,7 @@
 	},
 	"docs.demo.a9a9bcc0bb8b": {
 		"defaultMessage": "Value: {join}",
-		"description": "Text of a demo in the docs as subtitle, in modules/chart/select-a-category.tsx. The argument {join} is a value from the code."
+		"description": "Text of a demo in the docs as subtitle, in modules/chart/line/hidden-series.tsx, modules/chart/select-a-category.tsx. The argument {join} is a value from the code."
 	},
 	"docs.demo.a9b1dd1bbc06": {
 		"defaultMessage": "Hold to confirm",
