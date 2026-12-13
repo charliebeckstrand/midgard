@@ -1,7 +1,7 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import type { ChangeEvent, DragEvent, RefCallback } from 'react'
+import type { ChangeEvent, ClipboardEvent, DragEvent, RefCallback } from 'react'
 import { useCallback, useRef, useState } from 'react'
 import { announce } from '../../core/announcer'
 import { useReportedChange } from '../../hooks/use-reported-change'
@@ -65,9 +65,12 @@ type FileHandlersOptions = Pick<
  * @param options - The value binding (`name`, `value`, `defaultValue`,
  * `onValueChange`), constraints (`accept`, `maxSize`, `maxCount`), the
  * `disabled` and `readOnly` flags, and the `onAccept`/`onReject`/`onDragOverChange` callbacks.
+ * A paste that carries files takes them as a drop does, through
+ * `handlePaste`. A paste with no file goes on to the field.
+ *
  * @returns The hidden input `ref`, the current `dragOver` flag, the selected
- * `files`, and the `invalid` flag of a bound field. It also returns `openPicker`, `handleChange`, `clearFiles`, and the
- * drag/drop event handlers to spread onto the trigger and dropzone.
+ * `files`, and the `invalid` flag of a bound field. It also returns `openPicker`, `handleChange`, `clearFiles`, the
+ * drag/drop event handlers to spread onto the trigger and dropzone, and `handlePaste`.
  *
  * @internal
  */
@@ -272,6 +275,19 @@ export function useFileUploadHandlers({
 		[inert, handleFiles],
 	)
 
+	// A paste with files takes them, and its `preventDefault` keeps the field from
+	// also pasting them, such as their names as text. A paste of text alone goes on.
+	const handlePaste = useCallback(
+		(event: ClipboardEvent) => {
+			if (inert || event.clipboardData.files.length === 0) return
+
+			event.preventDefault()
+
+			handleFiles(event.clipboardData.files)
+		},
+		[inert, handleFiles],
+	)
+
 	return {
 		inputRef: setInputRef,
 		dragOver,
@@ -284,5 +300,6 @@ export function useFileUploadHandlers({
 		handleDragOver,
 		handleDragLeave,
 		handleDrop,
+		handlePaste,
 	}
 }

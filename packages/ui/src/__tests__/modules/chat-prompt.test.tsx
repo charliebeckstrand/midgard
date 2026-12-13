@@ -640,6 +640,97 @@ describe('ChatPrompt', () => {
 		expect(duplicate).toBe(false)
 	})
 
+	describe('paste and drop', () => {
+		const PDF = new File(['x'], 'loads.pdf', { type: 'application/pdf' })
+
+		const PNG = new File(['x'], 'map.png', { type: 'image/png' })
+
+		/** The transfer of a drag or a drop of `files` from the desktop. */
+		const transfer = (files: File[]) => ({ types: ['Files'], files: makeFileList(files) })
+
+		const renderAttach = (onAttach?: (files: File[]) => void) =>
+			renderUI(
+				<ChatPrompt
+					value=""
+					onValueChange={noop}
+					onSubmit={noop}
+					onAttach={onAttach}
+					accept=".pdf"
+				/>,
+			)
+
+		it('attaches the dropped files that match accept', () => {
+			const onAttach = vi.fn()
+
+			const { container } = renderAttach(onAttach)
+
+			fireEvent.drop(getSlot(container, 'chat-prompt-drop'), { dataTransfer: transfer([PDF, PNG]) })
+
+			expect(onAttach).toHaveBeenCalledExactlyOnceWith([PDF])
+		})
+
+		it('attaches the pasted files that match accept, and keeps them out of the field', () => {
+			const onAttach = vi.fn()
+
+			renderAttach(onAttach)
+
+			const field = screen.getByRole('textbox', { name: 'Message' })
+
+			const pasted = fireEvent.paste(field, {
+				clipboardData: { files: makeFileList([PDF, PNG]), getData: () => '' },
+			})
+
+			expect(onAttach).toHaveBeenCalledExactlyOnceWith([PDF])
+
+			// `fireEvent` gives false when a handler prevented the default.
+			expect(pasted).toBe(false)
+		})
+
+		it('lets a paste of text alone go on to the field', () => {
+			const onAttach = vi.fn()
+
+			renderAttach(onAttach)
+
+			const pasted = fireEvent.paste(screen.getByRole('textbox', { name: 'Message' }), {
+				clipboardData: { files: makeFileList([]), getData: () => 'late stops' },
+			})
+
+			expect(onAttach).not.toHaveBeenCalled()
+
+			expect(pasted).toBe(true)
+		})
+
+		it('marks the drop target while files are dragged over it', () => {
+			const { container } = renderAttach(vi.fn())
+
+			const drop = getSlot(container, 'chat-prompt-drop')
+
+			fireEvent.dragEnter(drop, { dataTransfer: transfer([PDF]) })
+
+			expect(drop).toHaveAttribute('data-drag-over')
+
+			fireEvent.dragLeave(drop, { dataTransfer: transfer([PDF]) })
+
+			expect(drop).not.toHaveAttribute('data-drag-over')
+		})
+
+		it('takes no file without onAttach', () => {
+			const { container } = renderAttach()
+
+			const drop = getSlot(container, 'chat-prompt-drop')
+
+			fireEvent.dragEnter(drop, { dataTransfer: transfer([PDF]) })
+
+			expect(drop).not.toHaveAttribute('data-drag-over')
+
+			const pasted = fireEvent.paste(screen.getByRole('textbox', { name: 'Message' }), {
+				clipboardData: { files: makeFileList([PDF]), getData: () => '' },
+			})
+
+			expect(pasted).toBe(true)
+		})
+	})
+
 	it('returns focus to the textarea after a chip removal (WCAG 2.4.3)', async () => {
 		function Harness() {
 			const [files, setFiles] = useState([FIRST, SECOND])
