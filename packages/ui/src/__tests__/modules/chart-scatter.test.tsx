@@ -301,6 +301,75 @@ describe('ScatterChart', () => {
 		expect(receded()).toEqual([false, false])
 	})
 
+	it('holds the selected points lit, and recedes the rest', () => {
+		const { container } = renderUI(
+			scatter({
+				'aria-label': 'Two series',
+				series: [...DWELL_WEIGHT],
+				selectedPoints: [{ series: 0, datum: 0 }],
+			}),
+		)
+
+		// Each plain series recedes, and the selected point draws again over its
+		// series. The Weight point of the same row is a point of its own, so it
+		// stays receded.
+		expect(
+			allBySlot(container, 'chart-scatter-discs').every((layer) =>
+				layer.getAttribute('class')?.includes(CHART_RECEDE),
+			),
+		).toBe(true)
+
+		const spots = allBySlot(container, 'chart-scatter-series').map(
+			(series) => series.querySelectorAll('[data-slot="chart-scatter-point"]').length,
+		)
+
+		expect(spots).toEqual([1, 0])
+	})
+
+	it('lights the selected animated disc alone, keyed on its series and row', () => {
+		const { container } = renderUI(
+			scatter({
+				'aria-label': 'Two series',
+				series: [...DWELL_WEIGHT],
+				animate: true,
+				selectedPoints: [{ series: 1, datum: 2 }],
+			}),
+		)
+
+		const lit = allBySlot(container, 'chart-scatter-series').map((series) =>
+			Array.from(series.querySelectorAll('[data-slot="chart-scatter-point"]')).map(
+				(disc) => !(disc.parentElement?.getAttribute('class') ?? '').includes(CHART_RECEDE),
+			),
+		)
+
+		expect(lit).toEqual([
+			[false, false, false],
+			[false, false, true],
+		])
+	})
+
+	it('selects nothing for points that draw no disc', () => {
+		const { container } = renderUI(
+			scatter({
+				'aria-label': 'Two series',
+				series: [...DWELL_WEIGHT],
+				hiddenItems: new Set(['distance:weight']),
+				selectedPoints: [
+					{ series: 1, datum: 0 },
+					{ series: 0, datum: 9 },
+				],
+			}),
+		)
+
+		expect(
+			allBySlot(container, 'chart-scatter-discs').some((layer) =>
+				layer.getAttribute('class')?.includes(CHART_RECEDE),
+			),
+		).toBe(false)
+
+		expect(points(container)).toHaveLength(0)
+	})
+
 	it('recedes the animated discs of the other series with the recede class', () => {
 		const { container } = renderUI(
 			scatter({ 'aria-label': 'Two series', series: [...DWELL_WEIGHT], animate: true }),
