@@ -98,6 +98,8 @@ export type ChatActivityRow = {
  * A run of events with the same phase. `id` is the id of its first event,
  * which names the group, because a group holds at least one event. `through`
  * gives, for each lane, whether its rail runs through the name of the phase.
+ * `start` is the index of the first item of the group in the items of the
+ * log (see {@link activityItemKeys}).
  *
  * @internal
  */
@@ -105,6 +107,7 @@ export type ChatActivityGroup = {
 	id: string
 	phase: string | undefined
 	through: boolean[]
+	start: number
 	rows: ChatActivityRow[]
 }
 
@@ -165,6 +168,9 @@ export function toActivityGroups(events: readonly ChatActivityEvent[]): ChatActi
 	// For each lane, whether its rail comes down into the next row.
 	let into: boolean[] = Array.from({ length: count }, () => false)
 
+	// The count of the items before the next row: the names and the rows.
+	let items = 0
+
 	for (const [index, event] of events.entries()) {
 		const last = index === events.length - 1
 
@@ -175,11 +181,37 @@ export function toActivityGroups(events: readonly ChatActivityEvent[]): ChatActi
 		if (group !== undefined && group.phase === event.phase) {
 			group.rows.push({ event, lanes })
 		} else {
-			groups.push({ id: event.id, phase: event.phase, through: into, rows: [{ event, lanes }] })
+			groups.push({
+				id: event.id,
+				phase: event.phase,
+				through: into,
+				start: items,
+				rows: [{ event, lanes }],
+			})
+
+			if (event.phase !== undefined) items++
 		}
+
+		items++
 
 		into = lanes.map((each) => each.below)
 	}
 
 	return groups
+}
+
+/**
+ * The key of each item of the log, in order: the name of the phase of a
+ * group, if it has one, and then each row of the group. A window of the log
+ * counts these items, and keeps the height of each item under its key. A row
+ * takes the id of its event, and a name takes the id of its group after a
+ * prefix.
+ *
+ * @internal
+ */
+export function activityItemKeys(groups: readonly ChatActivityGroup[]): string[] {
+	return groups.flatMap((group) => [
+		...(group.phase === undefined ? [] : [`phase:${group.id}`]),
+		...group.rows.map((row) => row.event.id),
+	])
 }

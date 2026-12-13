@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest'
+import { DrawerBody } from '../../components/drawer'
+import type { ChatActivityEvent } from '../../modules/chat'
+import { ChatActivity } from '../../modules/chat'
+import { frames, present, renderUI, waitFor } from '../helpers'
+
+/**
+ * The window of a long ChatActivity in a scroll region, in a real browser.
+ *
+ * The log windows its items over the scroller of its scroll region. Each item
+ * measures its height, because a line can wrap and a row can hold a quote.
+ * jsdom lays nothing out, so its window never holds an item.
+ */
+
+const COUNT = 300
+
+/** Phases of 40 events, a branch in each phase, and a quote on each tenth event. */
+const events: ChatActivityEvent[] = Array.from({ length: COUNT }, (_, index) => ({
+	id: `e${index}`,
+	actor: 'Builder',
+	text: `did step ${index}`,
+	phase: `Phase ${Math.floor(index / 40)}`,
+	lane: index % 40 === 5 ? 1 : 0,
+	...(index % 10 === 3
+		? { quote: { text: 'A note that wraps onto a second line in a narrow log.' } }
+		: {}),
+}))
+
+const getRegion = (container: HTMLElement) =>
+	present(container.querySelector<HTMLElement>('[data-scroll-region]'), 'the scroll region')
+
+const getRows = (container: HTMLElement) =>
+	Array.from(container.querySelectorAll<HTMLElement>('[data-slot="chat-activity-item"]'))
+
+/** Renders the log in a drawer body, and waits for its first row. */
+async function renderFrame() {
+	const { container } = renderUI(
+		<DrawerBody style={{ height: 400, width: 360 }}>
+			<ChatActivity title="A long run" events={events} />
+		</DrawerBody>,
+	)
+
+	await waitFor(() => expect(getRows(container).length).toBeGreaterThan(0))
+
+	return { container, region: getRegion(container) }
+}
+
+/** Scrolls the region to `top` and waits for the window to follow. */
+async function scrollTo(region: HTMLElement, top: number) {
+	region.scrollTop = top
+
+	region.dispatchEvent(new Event('scroll'))
+
+	await frames()
+}
+
+describe('a long chat activity', () => {
+	it('renders a window from the first row', async () => {
+		const { container } = await renderFrame()
+
+		const rows = getRows(container)
+
+		expect(rows.length).toBeLessThan(60)
+
+		expect(rows[0]).toHaveTextContent('did step 0')
+
+		expect(rows[0]).toHaveAttribute('aria-posinset', '1')
+
+		expect(rows[0]).toHaveAttribute('aria-setsize', '40')
+	})
+
+	it('shows the last row at the foot of the region at the end, under the name of its phase', async () => {
+		const { container, region } = await renderFrame()
+
+		// The case scrolls to the end until the offset holds, so a late measure of
+		// an item cannot leave it short of the end.
+		await waitFor(async () => {
+			const before = region.scrollTop
+
+			await scrollTo(region, region.scrollHeight)
+
+			expect(region.scrollTop).toBe(before)
+		})
+
+		const last = present(getRows(container).at(-1), 'the last row')
+
+		expect(last).toHaveTextContent(`did step ${COUNT - 1}`)
+
+		expect(last).toHaveAttribute('aria-posinset', '20')
+
+		expect(last.getBoundingClientRect().bottom).toBeCloseTo(
+			region.getBoundingClientRect().bottom - region.clientTop,
+			0,
+		)
+
+		expect(last.closest('ol')).toHaveAccessibleName('Phase 7')
+	})
+
+	it('keeps the rows in view still when it scrolls', async () => {
+		const { container, region } = await renderFrame()
+
+		const step = 53
+
+		for (let at = 0; at < 40; at++) {
+			const box = region.getBoundingClientRect()
+
+			const tracked = getRows(container).find(
+				(row) => row.getBoundingClientRect().top >= box.top + step,
+			)
+
+			const name = tracked?.textContent ?? ''
+
+			const before = tracked?.getBoundingClientRect().top ?? 0
+
+			await scrollTo(region, region.scrollTop + step)
+
+			const after = getRows(container)
+				.find((row) => row.textContent === name)
+				?.getBoundingClientRect().top
+
+			expect(after).toBeDefined()
+
+			expect(before - (after ?? 0)).toBeCloseTo(step, 0)
+		}
+	})
+})

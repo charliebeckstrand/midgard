@@ -2,19 +2,23 @@
 
 import { Check, File, GitBranch, GitCommitHorizontal, GitPullRequest, X } from 'lucide-react'
 import type { CSSProperties, ComponentProps, ReactNode } from 'react'
-import { useId } from 'react'
+import { useId, useMemo, useRef } from 'react'
 import { Icon } from '../../components/icon'
 import { Link } from '../../components/link'
 import { Markdown } from '../../components/markdown'
 import { StatusDot } from '../../components/status'
 import { cn } from '../../core/cn'
+import { useMediaQuery } from '../../hooks/use-media-query'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
+import { useInScrollRegion } from '../../primitives/virtual/context'
+import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { k } from '../../recipes/kata/chat-activity'
 import { MESSAGE_HEADING_OFFSET } from './chat-constants'
 import { TOOL_STATUS } from './chat-tool-status'
 import type { ChatActivityEvent, ChatActivityLane, ChatActivityRun } from './engine/chat-activity'
-import { toActivityGroups } from './engine/chat-activity'
+import { activityItemKeys, toActivityGroups } from './engine/chat-activity'
+import { useChatActivityWindow } from './use-chat-activity-window'
 
 const messages = defineMessages<{
 	label: Record<never, never>
@@ -92,6 +96,12 @@ export type ChatActivityProps = Omit<ComponentProps<'section'>, 'title' | 'child
  *
  * Each group is a list, named by its phase. The section is named by the
  * name of the log and the title.
+ *
+ * A log of more than 100 events in a scroll region, such as the body of a
+ * sheet, renders only the rows in view and the names of their phases. Each
+ * row holds all of its rail, so the window draws the rail of each row that it
+ * renders. A row keeps its position in its group for a screen reader. A print
+ * renders each row.
  */
 export function ChatActivity({ events, title, className, ...props }: ChatActivityProps) {
 	const intl = useIntl()
@@ -100,7 +110,23 @@ export function ChatActivity({ events, title, className, ...props }: ChatActivit
 
 	const slots = k()
 
-	const groups = toActivityGroups(events)
+	const groups = useMemo(() => toActivityGroups(events), [events])
+
+	const keys = useMemo(() => activityItemKeys(groups), [groups])
+
+	const logRef = useRef<HTMLDivElement>(null)
+
+	const inScrollRegion = useInScrollRegion()
+
+	const printing = useMediaQuery('print')
+
+	// A long log in a scroll region renders the items in view. A print renders
+	// each item.
+	const windowed = inScrollRegion && events.length > WINDOW_ABOVE && !printing
+
+	const view = useChatActivityWindow({ enabled: windowed, keys, logRef })
+
+	const shown = (index: number) => index >= view.first && index <= view.last
 
 	return (
 		<section
@@ -122,51 +148,88 @@ export function ChatActivity({ events, title, className, ...props }: ChatActivit
 					{intl.formatMessage(messages.count, { count: events.length })}
 				</span>
 			</header>
-			{groups.map((group, groupIndex) => {
-				const phaseId = `${id}-${groupIndex}`
+			<div
+				ref={logRef}
+				style={
+					windowed ? { paddingTop: view.paddingTop, paddingBottom: view.paddingBottom } : undefined
+				}
+			>
+				{groups.map((group) => {
+					const named = group.phase !== undefined
 
-				return (
-					<div key={group.id}>
-						{group.phase !== undefined && (
-							<div id={phaseId} data-slot="chat-activity-phase" className={slots.phase}>
-								<span aria-hidden className={slots.marker}>
-									{group.through.map((shown, column) => (
-										// biome-ignore lint/suspicious/noArrayIndexKey: a lane is its column, and has no other id.
-										<span key={column} className={slots.lane}>
-											<span className={k({ edge: 'through', shown }).segment} />
-										</span>
-									))}
-								</span>
-								<span className={slots.phaseName}>{group.phase}</span>
-							</div>
-						)}
-						<ol
-							aria-labelledby={group.phase === undefined ? undefined : phaseId}
-							className={slots.list}
-						>
-							{group.rows.map(({ event, lanes }) => (
-								<ChatActivityItem key={event.id} event={event} lanes={lanes} />
-							))}
-						</ol>
-					</div>
-				)
-			})}
+					// The index of the first row of the group in the items of the log.
+					const rowStart = group.start + (named ? 1 : 0)
+
+					const end = rowStart + group.rows.length - 1
+
+					if (end < view.first || group.start > view.last) return null
+
+					return (
+						<div key={group.id}>
+							{named && shown(group.start) && (
+								<div
+									ref={view.measureRef}
+									data-index={windowed ? group.start : undefined}
+									data-slot="chat-activity-phase"
+									className={slots.phase}
+								>
+									<span aria-hidden className={slots.marker}>
+										{group.through.map((through, column) => (
+											// biome-ignore lint/suspicious/noArrayIndexKey: a lane is its column, and has no other id.
+											<span key={column} className={slots.lane}>
+												<span className={k({ edge: 'through', shown: through }).segment} />
+											</span>
+										))}
+									</span>
+									<span className={slots.phaseName}>{group.phase}</span>
+								</div>
+							)}
+							<ol aria-label={group.phase} className={slots.list}>
+								{group.rows.map(
+									({ event, lanes }, at) =>
+										shown(rowStart + at) && (
+											<ChatActivityItem
+												key={event.id}
+												ref={view.measureRef}
+												event={event}
+												lanes={lanes}
+												windowRow={
+													windowed
+														? { index: rowStart + at, posInSet: at + 1, setSize: group.rows.length }
+														: undefined
+												}
+											/>
+										),
+								)}
+							</ol>
+						</div>
+					)
+				})}
+			</div>
 		</section>
 	)
 }
 
 /** Props for {@link ChatActivityItem}. @internal */
 type ChatActivityItemProps = {
+	/** The measure ref of the window, while the log windows its items. */
+	ref?: ((node: Element | null) => void) | undefined
 	event: ChatActivityEvent
 	/** What each lane draws beside the event. */
 	lanes: ChatActivityLane[]
+	/**
+	 * The place of the row while the log windows its items: its index in the
+	 * items of the log, and its position in its group. A screen reader thus
+	 * reads "n of m" when the window does not render each row of the group.
+	 */
+	windowRow?: { index: number; posInSet: number; setSize: number } | undefined
 }
 
 /** The icon of the node of an event that ended. @internal */
 const END_ICON = { done: Check, failed: X } as const
 
 /** One row of a {@link ChatActivity}: the node on the rail, the line, the quote, and the time. @internal */
-function ChatActivityItem({ event, lanes }: ChatActivityItemProps) {
+function ChatActivityItem({ ref, event, lanes, windowRow }: ChatActivityItemProps) {
 	const intl = useIntl()
 
 	const slots = k()
@@ -174,7 +237,15 @@ function ChatActivityItem({ event, lanes }: ChatActivityItemProps) {
 	const runs = typeof event.text === 'string' ? [event.text] : event.text
 
 	return (
-		<li data-slot="chat-activity-item" data-status={event.status} className={slots.item}>
+		<li
+			ref={ref}
+			data-index={windowRow?.index}
+			aria-posinset={windowRow?.posInSet}
+			aria-setsize={windowRow?.setSize}
+			data-slot="chat-activity-item"
+			data-status={event.status}
+			className={slots.item}
+		>
 			<span className={slots.marker}>
 				{lanes.map((lane, column) => (
 					// biome-ignore lint/suspicious/noArrayIndexKey: a lane is its column, and has no other id.

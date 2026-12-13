@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { DrawerBody } from '../../components/drawer'
 import type { ChatActivityEvent } from '../../modules/chat'
 import { ChatActivity } from '../../modules/chat'
-import { toActivityGroups } from '../../modules/chat/engine/chat-activity'
+import { activityItemKeys, toActivityGroups } from '../../modules/chat/engine/chat-activity'
 import { k } from '../../recipes/kata/chat-activity'
 import { k as statusKata } from '../../recipes/kata/status'
 import { allBySlot, bySlot, present, renderUI, screen, within } from '../helpers'
@@ -33,6 +34,21 @@ function draw(events: ChatActivityEvent[]) {
 		),
 	)
 }
+
+describe('activityItemKeys', () => {
+	it('gives the name of each phase and then each row of its group, and the start of each group', () => {
+		const groups = toActivityGroups([
+			makeEvent({ id: 'a' }),
+			makeEvent({ id: 'b', phase: 'Test' }),
+			makeEvent({ id: 'c', phase: 'Test' }),
+			makeEvent({ id: 'd', phase: 'Ship' }),
+		])
+
+		expect(activityItemKeys(groups)).toEqual(['a', 'phase:b', 'b', 'c', 'phase:d', 'd'])
+
+		expect(groups.map((group) => group.start)).toEqual([0, 1, 4])
+	})
+})
 
 describe('toActivityGroups', () => {
 	it('puts a run of events with the same phase in one group', () => {
@@ -138,10 +154,6 @@ describe('ChatActivity', () => {
 				events={[makeEvent({ id: 'a', phase: 'Test' }), makeEvent({ id: 'b', phase: 'Ship' })]}
 			/>,
 		)
-
-		expect(
-			screen.getAllByRole('list').map((list) => list.getAttribute('aria-labelledby')),
-		).not.toContain(null)
 
 		expect(screen.getByRole('list', { name: 'Test' })).toBeInTheDocument()
 
@@ -405,5 +417,50 @@ describe('ChatActivity', () => {
 		renderUI(<ChatActivity events={[makeEvent({ id: 'a', timestamp: '9:21 AM' })]} />)
 
 		expect(screen.getByText('9:21 AM')).toBeInTheDocument()
+	})
+})
+
+/** `count` events, in phases of 30 events. */
+function makeLog(count: number) {
+	return Array.from({ length: count }, (_, index) =>
+		makeEvent({ id: `e${index}`, phase: `Phase ${Math.floor(index / 30)}` }),
+	)
+}
+
+describe('ChatActivity window', () => {
+	it('renders each row of a log of more than 100 events outside a scroll region', () => {
+		const { container } = renderUI(<ChatActivity events={makeLog(150)} />)
+
+		expect(allBySlot(container, 'chat-activity-item')).toHaveLength(150)
+	})
+
+	it('renders each row of a log of 100 events in a scroll region', () => {
+		const { container } = renderUI(
+			<DrawerBody>
+				<ChatActivity events={makeLog(100)} />
+			</DrawerBody>,
+		)
+
+		expect(allBySlot(container, 'chat-activity-item')).toHaveLength(100)
+	})
+
+	it('renders a window of a log of more than 100 events in a scroll region, and names the place of each row in its group', () => {
+		const { container } = renderUI(
+			<DrawerBody>
+				<ChatActivity events={makeLog(150)} />
+			</DrawerBody>,
+		)
+
+		const rows = allBySlot(container, 'chat-activity-item')
+
+		expect(rows.length).toBeGreaterThan(0)
+
+		expect(rows.length).toBeLessThan(150)
+
+		expect(rows[1]).toHaveAttribute('aria-posinset', '2')
+
+		expect(rows[1]).toHaveAttribute('aria-setsize', '30')
+
+		expect(screen.getByRole('list', { name: 'Phase 0' })).toBeInTheDocument()
 	})
 })
