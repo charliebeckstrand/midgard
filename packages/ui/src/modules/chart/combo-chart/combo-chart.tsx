@@ -385,7 +385,7 @@ export function ComboChart<T>(props: ComboChartProps<T>) {
 			markAt={(x, y) => comboMarkAt({ areas, areaBase, bars, barIndices }, x, y)}
 			bars={(index) => types[index] === 'bar'}
 			occupants={[...barBoxes(bars, barIndices, chart.hidden), ...valueLabelBoxes(barLabels)]}
-			// Value labels ride the line and area series only: bars read against the axis.
+			// The point labels ride the line and area series only. The bars take their own values (`labels.values`).
 			valueLabels={[...areas, ...lines]}
 			lineHits
 		/>

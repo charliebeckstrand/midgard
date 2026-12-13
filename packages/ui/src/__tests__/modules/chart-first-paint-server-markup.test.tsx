@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
+import { ComboChart } from '../../modules/chart/combo-chart'
 import { DonutChart } from '../../modules/chart/donut-chart'
 import { MAX_PREPAINT_DISCS } from '../../modules/chart/engine/chart-prepaint/scatter'
 import { HeatmapChart } from '../../modules/chart/heatmap-chart'
@@ -108,6 +109,25 @@ describe('unmeasured chart server markup', () => {
 		expect(slots(markup, 'chart-prepaint')).toBe(1)
 
 		expect(slots(markup, 'chart-bar')).toBeGreaterThan(0)
+	})
+
+	it('paints the bar values of a combo chart in its prepaint', () => {
+		const markup = renderToString(
+			<ComboChart
+				aria-label="Revenue and costs"
+				data={DATA}
+				series={[
+					{ type: 'bar', xKey: 'q', yKey: 'revenue', yName: 'Revenue' },
+					{ type: 'line', xKey: 'q', yKey: 'costs', yName: 'Costs' },
+				]}
+				labels={{ values: true }}
+			/>,
+		)
+
+		expect(slots(markup, 'chart-prepaint')).toBeGreaterThan(0)
+
+		// The server has no width, so each value comes from the prepaint.
+		expect(slots(markup, 'chart-bar-label')).toBeGreaterThan(0)
 	})
 
 	it('paints no date label in the prepaint, as a date label waits for hydration', () => {

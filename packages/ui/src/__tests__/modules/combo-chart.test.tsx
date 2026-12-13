@@ -365,21 +365,81 @@ describe('ComboChart bar value labels', () => {
 		expect(bySlot(renderUI(chart()).container, 'chart-bar-label')).toBeNull()
 	})
 
-	it('keeps room past the data for an outside value, so the axis holds when the values move', () => {
-		const ticks = (container: HTMLElement) =>
-			allBySlot(container, 'chart-axis-y').flatMap((axis) =>
-				[...axis.querySelectorAll('text')].map((text) => Number(text.textContent)),
+	it('keeps room past the data for the values, and places each value inside the plot', () => {
+		const revenue = [40, 80, 65, 30, 55, 72, 20, 44, 61, 38, 77, 50]
+
+		const data = revenue.map((r, index) => ({ q: `M${index}`, r, m: 12 }))
+
+		const render = (values: boolean) =>
+			renderUI(
+				<ComboChart
+					aria-label="Revenue and margin"
+					width={400}
+					data={data}
+					series={[
+						{ type: 'bar', xKey: 'q', yKey: 'r', yName: 'Revenue' },
+						{ type: 'line', xKey: 'q', yKey: 'm', yName: 'Margin' },
+					]}
+					labels={values ? { values: true } : undefined}
+				/>,
+			).container
+
+		const topTick = (container: HTMLElement) =>
+			Number(
+				allBySlot(container, 'chart-axis-y')
+					.flatMap((axis) => [...axis.querySelectorAll('text')])
+					.find((text) => text.textContent === '80')
+					?.getAttribute('y'),
 			)
 
-		const plain = Math.max(...ticks(renderUI(chart()).container))
+		const container = render(true)
 
-		const { container } = renderUI(chart({ labels: { values: true } }))
-
-		expect(Math.max(...ticks(container))).toBeGreaterThanOrEqual(plain)
-
-		// The label of the tallest bar stays inside the plot.
+		// The bars are too narrow for the values, so each sits past its bar.
 		const label = allBySlot(container, 'chart-bar-label').find((node) => node.textContent === '80')
 
+		expect(label?.getAttribute('class')).toContain('stroke-')
+
+		// The headroom moves the top of the data down, so the value of the tallest bar has room.
+		expect(topTick(container)).toBeGreaterThan(topTick(render(false)))
+
 		expect(Number(label?.getAttribute('y'))).toBeGreaterThan(0)
+	})
+
+	it('drops a point label that meets a bar value', () => {
+		const { container } = renderUI(
+			<ComboChart
+				aria-label="Revenue and margin"
+				width={400}
+				labels={{ values: true, extremes: true }}
+				data={[
+					{ q: 'Q1', r: 40, m: 41 },
+					{ q: 'Q2', r: 80, m: 81 },
+					{ q: 'Q3', r: 65, m: 66 },
+				]}
+				series={[
+					{ type: 'bar', xKey: 'q', yKey: 'r', yName: 'Revenue' },
+					{ type: 'line', xKey: 'q', yKey: 'm', yName: 'Margin' },
+				]}
+			/>,
+		)
+
+		const box = (node: Element) => {
+			const x = Number(node.getAttribute('x'))
+
+			const y = Number(node.getAttribute('y'))
+
+			return { x, y }
+		}
+
+		const values = allBySlot(container, 'chart-bar-label').map(box)
+
+		// A point label of the line draws only where no bar value sits within a label of it.
+		for (const point of allBySlot(container, 'chart-value-label').map(box)) {
+			expect(
+				values.some(
+					(value) => Math.abs(value.x - point.x) < 16 && Math.abs(value.y - point.y) < 12,
+				),
+			).toBe(false)
+		}
 	})
 })

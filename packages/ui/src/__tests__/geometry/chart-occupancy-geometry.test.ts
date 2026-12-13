@@ -84,7 +84,7 @@ describe('LABEL_RULES', () => {
 				keepsOff: ['callout', 'bar-value'],
 				prefersOff: ['bar', 'point', 'line'],
 			},
-			'point-label': { keepsOff: ['reference-label', 'callout'] },
+			'point-label': { keepsOff: ['bar-value', 'reference-label', 'callout'] },
 		})
 	})
 
