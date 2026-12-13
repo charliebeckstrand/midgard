@@ -24,7 +24,7 @@ export const k = defineKata({
 	base: [flex.col, size.sm, ...text.default],
 	slots: {
 		header: [flex.row, 'items-baseline gap-2 pb-3'],
-		label: 'font-semibold',
+		label: 'font-medium',
 		title: ['min-w-0 truncate', ...text.muted],
 		count: ['ms-auto shrink-0 tabular-nums', ...text.muted],
 		list: 'list-none p-0 m-0',
@@ -34,7 +34,7 @@ export const k = defineKata({
 		 * in the name and not in the row, so the rail runs through it.
 		 */
 		phase: [columns, ...text.muted],
-		phaseName: 'pt-4 pb-1',
+		phaseName: ['pt-4 pb-1 font-medium', size.xs],
 		/**
 		 * The text and the time share the baseline of the first line. A line is
 		 * as tall as a chip of the `sm` step, so a chip does not move the line
@@ -69,7 +69,12 @@ export const k = defineKata({
 		},
 		dot: 'size-2 shrink-0',
 		body: 'py-1.5',
-		actor: 'font-semibold',
+		/**
+		 * The prose of a line is muted, and the actor and the chips carry the
+		 * ink, so a reader finds who acted and what they touched first.
+		 */
+		line: [...text.muted],
+		actor: ['font-medium', ...text.default],
 		// A chip fills the line of prose from its top, so it does not make the line taller.
 		chip: 'align-top',
 		diff: 'tabular-nums whitespace-nowrap',

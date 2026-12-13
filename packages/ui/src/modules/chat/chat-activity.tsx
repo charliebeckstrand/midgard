@@ -182,7 +182,7 @@ function ChatActivityItem({ event, first, last }: ChatActivityItemProps) {
 				<span aria-hidden className={k({ edge: 'below', shown: !last }).segment} />
 			</span>
 			<div className={slots.body}>
-				<p>
+				<p className={slots.line}>
 					{event.actor !== undefined && (
 						<>
 							<span className={slots.actor}>{event.actor}</span>{' '}
@@ -221,7 +221,7 @@ function ChatActivityRunView({ run }: { run: ChatActivityRun }) {
 		case 'ref':
 			return (
 				<Badge
-					variant="outline"
+					variant="soft"
 					size="sm"
 					href={run.href}
 					prefix={<Icon icon={REF_ICON[run.icon]} />}
