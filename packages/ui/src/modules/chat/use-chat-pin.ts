@@ -29,7 +29,7 @@ export function isAtEnd(element: HTMLElement | null): boolean {
  * event clears them, so only a wheel toward the start counts. A press on the
  * scroll itself, not on a row, is a press on the scrollbar.
  *
- * @returns The call that stops the listen.
+ * @returns The call that removes the listeners.
  * @internal
  */
 export function listenToReader(element: HTMLElement, read: () => void): () => void {

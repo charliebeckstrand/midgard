@@ -8,7 +8,7 @@ import { isAtEnd, listenToReader, useChatPin } from './use-chat-pin'
 
 /**
  * Glides the scroller to its end, and moves the glide with the end while it
- * runs: a resize of `content` aims it at the new end. The pin of the chat
+ * runs: a resize of `content` or of the scroller aims it at the new end. The pin of the chat
  * expects this, as the virtualizer of a transcript moves its glide. The glide
  * ends when the scroller reaches its end, or at an input of the reader by the
  * rule of the pin (`listenToReader`), so the glide and the pin agree on who
@@ -37,6 +37,8 @@ function glideToEnd(scroller: HTMLElement, content: HTMLElement): () => void {
 	const stopListen = listenToReader(scroller, end)
 
 	observer.observe(content)
+
+	observer.observe(scroller)
 
 	scroller.addEventListener('scroll', landed, { passive: true })
 
