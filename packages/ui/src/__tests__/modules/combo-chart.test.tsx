@@ -433,6 +433,11 @@ describe('ComboChart bar value labels', () => {
 
 		const values = allBySlot(container, 'chart-bar-label').map(box)
 
+		// The peak label meets the value of its bar and drops; the trough label stays.
+		expect(allBySlot(container, 'chart-value-label').map((node) => node.textContent)).toEqual([
+			'41',
+		])
+
 		// A point label of the line draws only where no bar value sits within a label of it.
 		for (const point of allBySlot(container, 'chart-value-label').map(box)) {
 			expect(
