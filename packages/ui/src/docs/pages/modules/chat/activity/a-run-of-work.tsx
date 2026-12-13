@@ -25,7 +25,7 @@ const events: ChatActivityEvent[] = [
 	{
 		id: 'e3',
 		actor: 'Builder',
-		text: ['ran the tests ', { kind: 'badge', status: 'failed', label: '3 of 40 failed' }],
+		text: ['ran the tests ', { kind: 'result', status: 'failed', label: '3 of 40 failed' }],
 		timestamp: '9:08 AM',
 		status: 'failed',
 		phase: 'Test',
@@ -45,7 +45,7 @@ const events: ChatActivityEvent[] = [
 	{
 		id: 'e5',
 		actor: 'Builder',
-		text: ['ran the tests again ', { kind: 'badge', status: 'done', label: '40 of 40 passed' }],
+		text: ['ran the tests again ', { kind: 'result', status: 'done', label: '40 of 40 passed' }],
 		timestamp: '9:12 AM',
 		status: 'done',
 		phase: 'Test',

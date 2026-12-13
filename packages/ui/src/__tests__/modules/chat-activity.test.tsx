@@ -2,18 +2,16 @@ import { describe, expect, it } from 'vitest'
 import type { ChatActivityEvent } from '../../modules/chat'
 import { ChatActivity } from '../../modules/chat'
 import { toActivityGroups } from '../../modules/chat/engine/chat-activity'
-import { k as badgeKata } from '../../recipes/kata/badge'
 import { k } from '../../recipes/kata/chat-activity'
-import { k as statusKata } from '../../recipes/kata/status'
 import { allBySlot, bySlot, present, renderUI, screen, within } from '../helpers'
 
 function makeEvent(overrides: Partial<ChatActivityEvent> & Pick<ChatActivityEvent, 'id'>) {
 	return { actor: 'Builder', text: 'ran the tests', ...overrides } satisfies ChatActivityEvent
 }
 
-/** The two segments of the rail of a row: the one above its dot, and the one below. */
+/** The two segments of the rail of a row: the one above its node, and the one below. */
 function rails(item: Element) {
-	return item.querySelectorAll('[aria-hidden]')
+	return item.querySelectorAll(':scope > span > [aria-hidden]')
 }
 
 describe('toActivityGroups', () => {
@@ -79,7 +77,7 @@ describe('ChatActivity', () => {
 		expect(screen.getByRole('list', { name: 'Ship' })).toBeInTheDocument()
 	})
 
-	it('draws no rail above the first dot and none below the last', () => {
+	it('draws no rail above the first node and none below the last', () => {
 		const { container } = renderUI(
 			<ChatActivity
 				events={[makeEvent({ id: 'a' }), makeEvent({ id: 'b' }), makeEvent({ id: 'c' })]}
@@ -121,22 +119,31 @@ describe('ChatActivity', () => {
 		expect(second).toBe(k({ edge: 'through', shown: true }).segment)
 	})
 
-	it('names the dot of an event with a status, and leaves a plain dot unnamed and neutral', () => {
-		const { container } = renderUI(
-			<ChatActivity events={[makeEvent({ id: 'a', status: 'failed' }), makeEvent({ id: 'b' })]} />,
-		)
+	it.each([
+		['done', 'Done'],
+		['failed', 'Failed'],
+		['running', 'Running'],
+	] as const)(
+		'names the node of a %s event, because its hue alone does not say it',
+		(status, label) => {
+			const { container } = renderUI(<ChatActivity events={[makeEvent({ id: 'a', status })]} />)
 
-		expect(screen.getAllByRole('img')).toHaveLength(1)
+			expect(screen.getByRole('img', { name: label })).toBeInTheDocument()
 
-		// A plain dot takes no hue of a status, so it never reads as `running`.
-		const plain = present(
-			allBySlot(container, 'chat-activity-item')[1]?.querySelector('[data-slot="status-dot"]'),
-			'the plain dot',
-		)
+			expect(
+				present(container.querySelector('li > span > span:nth-child(2)'), 'the node').className,
+			).toBe(k({ tone: status }).node)
+		},
+	)
 
-		expect(plain.className).toContain(statusKata.color.inactive.join(' '))
+	it('draws a plain event as a neutral dot with no name', () => {
+		const { container } = renderUI(<ChatActivity events={[makeEvent({ id: 'a' })]} />)
 
-		expect(screen.getByRole('img', { name: 'Failed' })).toBeInTheDocument()
+		expect(screen.queryByRole('img')).not.toBeInTheDocument()
+
+		expect(
+			present(container.querySelector('li > span > span:nth-child(2)'), 'the node').className,
+		).toBe(k({ tone: 'plain' }).node)
 	})
 
 	it('draws the actor, the prose, and each chip of the line', () => {
@@ -151,7 +158,7 @@ describe('ChatActivity', () => {
 							' ',
 							{ kind: 'diff', added: 6, removed: 1 },
 							' ',
-							{ kind: 'badge', status: 'done', label: '12 of 12 passed' },
+							{ kind: 'result', status: 'done', label: '12 of 12 passed' },
 						],
 					}),
 				]}
@@ -172,37 +179,32 @@ describe('ChatActivity', () => {
 		expect(within(item).getByText('12 of 12 passed')).toBeInTheDocument()
 	})
 
-	it.each([
-		['done', 'green'],
-		['failed', 'red'],
-		['running', 'blue'],
-	] as const)('paints a %s badge in %s', (status, color) => {
-		const { container } = renderUI(
-			<ChatActivity
-				events={[makeEvent({ id: 'a', text: [{ kind: 'badge', status, label: 'tests' }] })]}
-			/>,
-		)
+	it.each(['done', 'failed', 'running'] as const)(
+		'paints a %s result in the hue of its status',
+		(status) => {
+			renderUI(
+				<ChatActivity
+					events={[makeEvent({ id: 'a', text: [{ kind: 'result', status, label: 'tests' }] })]}
+				/>,
+			)
 
-		const badge = present(bySlot(container, 'badge'), 'the badge')
-
-		expect(badge.className).toContain(badgeKata({ variant: 'soft', color }).base)
-	})
+			expect(screen.getByText('tests')).toHaveClass(...k({ status }).result.split(' '))
+		},
+	)
 
 	it.each([
 		['pull-request', 'git-pull-request'],
 		['branch', 'git-branch'],
 		['commit', 'git-commit-horizontal'],
 		['file', 'file'],
-	] as const)('draws the %s icon in a ref chip', (icon, name) => {
-		const { container } = renderUI(
+	] as const)('draws the %s icon before a ref', (icon, name) => {
+		renderUI(
 			<ChatActivity
 				events={[makeEvent({ id: 'a', text: [{ kind: 'ref', icon, label: 'main' }] })]}
 			/>,
 		)
 
-		expect(present(bySlot(container, 'badge'), 'the chip').querySelector('svg')).toHaveClass(
-			`lucide-${name}`,
-		)
+		expect(screen.getByText('main').querySelector('svg')).toHaveClass(`lucide-${name}`)
 	})
 
 	it('draws a quote under the line, with the answer of the reader under it', () => {

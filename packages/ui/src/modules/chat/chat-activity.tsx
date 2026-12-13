@@ -1,10 +1,10 @@
 'use client'
 
-import { File, GitBranch, GitCommitHorizontal, GitPullRequest } from 'lucide-react'
+import { Check, File, GitBranch, GitCommitHorizontal, GitPullRequest, X } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { useId } from 'react'
-import { Badge } from '../../components/badge'
 import { Icon } from '../../components/icon'
+import { Link } from '../../components/link'
 import { Markdown } from '../../components/markdown'
 import { StatusDot } from '../../components/status'
 import { cn } from '../../core/cn'
@@ -51,7 +51,7 @@ const messages = defineMessages<{
 	},
 })
 
-/** The icon of a `ref` chip, by the kind of thing that it names. @internal */
+/** The icon of a `ref`, by the kind of thing that it names. @internal */
 const REF_ICON = {
 	'pull-request': GitPullRequest,
 	branch: GitBranch,
@@ -69,21 +69,22 @@ export type ChatActivityProps = Omit<ComponentProps<'section'>, 'title' | 'child
 
 /**
  * A log of what an agent did, read as a story: one line for each event, on
- * a rail of dots, in groups by phase.
+ * a rail, in groups by phase.
  *
  * @remarks
- * A line names who acted and what they did. Its prose can hold chips: a
- * thing that the work touched, the lines that a change added and removed, or
- * how a step ended. Under the line, a quote shows a message of the agent, and
+ * A line names who acted and what they did. Its prose can mark a thing that
+ * the work touched, the lines that a change added and removed, or how a step
+ * ended. Under the line, a quote shows a message of the agent, and
  * the answer of the reader to it.
  *
  * The rail is part of each row, and the data gives each part of it: the
- * first event has no rail above its dot, and the last event has none below.
+ * first event has no rail above its node, and the last event has none below.
  * The server markup thus draws the final rail, and hydration moves nothing.
  *
- * The dot of an event with a `status` takes the hue of the status and its
- * name, as the dot of a tool step does. The dot of an event with no status is
- * a plain neutral dot with no name, so no hue of a status means two things.
+ * The node of an event with a `status` shows a check, a cross, or a pulse on
+ * the soft fill of its hue, and carries the name of the status, as the dot of
+ * a tool step does. The node of an event with no status is a small neutral
+ * dot with no name.
  *
  * Each group is a list, named by its phase. The section is named by the
  * name of the log and the title.
@@ -153,19 +154,20 @@ export function ChatActivity({ events, title, className, ...props }: ChatActivit
 /** Props for {@link ChatActivityItem}. @internal */
 type ChatActivityItemProps = {
 	event: ChatActivityEvent
-	/** Whether the event is the first of the log, which has no rail above its dot. */
+	/** Whether the event is the first of the log, which has no rail above its node. */
 	first: boolean
-	/** Whether the event is the last of the log, which has no rail below its dot. */
+	/** Whether the event is the last of the log, which has no rail below its node. */
 	last: boolean
 }
 
-/** One row of a {@link ChatActivity}: the dot on the rail, the line, the quote, and the time. @internal */
+/** The icon of the node of an event that ended. @internal */
+const END_ICON = { done: Check, failed: X } as const
+
+/** One row of a {@link ChatActivity}: the node on the rail, the line, the quote, and the time. @internal */
 function ChatActivityItem({ event, first, last }: ChatActivityItemProps) {
 	const intl = useIntl()
 
 	const slots = k()
-
-	const look = event.status === undefined ? undefined : TOOL_STATUS[event.status]
 
 	const runs = typeof event.text === 'string' ? [event.text] : event.text
 
@@ -173,12 +175,9 @@ function ChatActivityItem({ event, first, last }: ChatActivityItemProps) {
 		<li data-slot="chat-activity-item" data-status={event.status} className={slots.item}>
 			<span className={slots.marker}>
 				<span aria-hidden className={k({ edge: 'above', shown: !first }).segment} />
-				<StatusDot
-					status={look?.status}
-					pulse={look?.pulse}
-					label={look === undefined ? undefined : intl.formatMessage(look.label)}
-					className={slots.dot}
-				/>
+				<span className={k({ tone: event.status ?? 'plain' }).node}>
+					<ChatActivityNode status={event.status} />
+				</span>
 				<span aria-hidden className={k({ edge: 'below', shown: !last }).segment} />
 			</span>
 			<div className={slots.body}>
@@ -199,7 +198,10 @@ function ChatActivityItem({ event, first, last }: ChatActivityItemProps) {
 							<Markdown headingOffset={MESSAGE_HEADING_OFFSET}>{event.quote.text}</Markdown>
 						</div>
 						{event.quote.decision !== undefined && (
-							<p className={slots.decision}>{intl.formatMessage(messages[event.quote.decision])}</p>
+							<p className={slots.decision}>
+								<Icon icon={event.quote.decision === 'approved' ? Check : X} size={14} />
+								{intl.formatMessage(messages[event.quote.decision])}
+							</p>
 						)}
 					</>
 				)}
@@ -207,6 +209,27 @@ function ChatActivityItem({ event, first, last }: ChatActivityItemProps) {
 			{event.timestamp !== undefined && <span className={slots.timestamp}>{event.timestamp}</span>}
 		</li>
 	)
+}
+
+/**
+ * The mark in the node of an event: the icon of how a step ended, a pulse for
+ * a step that runs, or a small dot for an event with no status. A mark of a
+ * status carries the word as its name, because color alone does not say it.
+ *
+ * @internal
+ */
+function ChatActivityNode({ status }: { status: ChatActivityEvent['status'] }) {
+	const intl = useIntl()
+
+	if (status === undefined) return <span aria-hidden className={k().point} />
+
+	const label = intl.formatMessage(TOOL_STATUS[status].label)
+
+	if (status === 'running') {
+		return <StatusDot status="info" pulse label={label} className={k().point} />
+	}
+
+	return <Icon icon={END_ICON[status]} size={12} label={label} />
 }
 
 /** Draws one run of the sentence of an event. @internal */
@@ -218,18 +241,22 @@ function ChatActivityRunView({ run }: { run: ChatActivityRun }) {
 	if (typeof run === 'string') return run
 
 	switch (run.kind) {
-		case 'ref':
-			return (
-				<Badge
-					variant="soft"
-					size="sm"
-					href={run.href}
-					prefix={<Icon icon={REF_ICON[run.icon]} />}
-					className={slots.chip}
-				>
+		case 'ref': {
+			const name = (
+				<span className={k({ code: run.icon !== 'pull-request' }).ref}>
+					<Icon icon={REF_ICON[run.icon]} size={14} className={slots.refIcon} />
 					{run.label}
-				</Badge>
+				</span>
 			)
+
+			return run.href === undefined ? (
+				name
+			) : (
+				<Link href={run.href} underline>
+					{name}
+				</Link>
+			)
+		}
 		case 'diff':
 			return (
 				<span className={slots.diff}>
@@ -242,16 +269,7 @@ function ChatActivityRunView({ run }: { run: ChatActivityRun }) {
 					</span>
 				</span>
 			)
-		case 'badge':
-			return (
-				<Badge
-					variant="soft"
-					size="sm"
-					color={TOOL_STATUS[run.status].color}
-					className={slots.chip}
-				>
-					{run.label}
-				</Badge>
-			)
+		case 'result':
+			return <span className={k({ status: run.status }).result}>{run.label}</span>
 	}
 }

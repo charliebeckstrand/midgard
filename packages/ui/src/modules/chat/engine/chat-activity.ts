@@ -1,27 +1,27 @@
 import type { ChatToolStatus } from './chat-content/types'
 
 /**
- * One piece of the sentence of a {@link ChatActivityEvent}: prose, or a chip
- * in the prose. `kind` names the chip, and the kinds are closed for the reason
+ * One piece of the sentence of a {@link ChatActivityEvent}: prose, or a
+ * marked piece of the prose. `kind` names the piece, and the kinds are closed for the reason
  * that the kinds of a part are.
  *
  * - `ref` names a thing that the work touched, such as a pull request or a
- *   file, as a chip with an icon. With `href`, the chip is a link.
+ *   file, after its icon. With `href`, the name is a link.
  * - `diff` counts the lines that a change added and removed, as `+6 −2`.
- * - `badge` says how a step ended, in the words of the caller, such as
+ * - `result` says how a step ended, in the words of the caller, such as
  *   `4 of 12 failed`. `status` sets its hue.
  */
 export type ChatActivityRun =
 	| string
 	| {
 			kind: 'ref'
-			/** The kind of thing, which sets the icon of the chip. */
+			/** The kind of thing, which sets its icon. */
 			icon: 'pull-request' | 'branch' | 'commit' | 'file'
 			label: string
 			href?: string
 	  }
 	| { kind: 'diff'; added: number; removed: number }
-	| { kind: 'badge'; status: ChatToolStatus; label: string }
+	| { kind: 'result'; status: ChatToolStatus; label: string }
 
 /**
  * One thing that an agent did, as a line of an activity log: who did it, what
@@ -44,8 +44,8 @@ export type ChatActivityEvent = {
 	 */
 	timestamp?: string
 	/**
-	 * How the step ended. The dot of the row takes its hue and its name. Absent
-	 * draws a plain dot for a thing that happened.
+	 * How the step ended. The node of the row on the rail takes its icon, its
+	 * hue, and its name. Absent draws a plain dot for a thing that happened.
 	 */
 	status?: ChatToolStatus
 	/**
