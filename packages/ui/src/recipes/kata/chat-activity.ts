@@ -1,9 +1,10 @@
 /**
  * ChatActivity kata: the log of what an agent did. The root holds the
- * `header` and the groups of rows. A row is a grid of three columns: the
- * `marker` with a `lane` for each lane of the log, the `body` with the line,
- * the detail, and the quote, and the `timestamp` with the duration. The lane of the event holds its `node`.
- * A `phase` row names a group, and keeps the rails in its first column.
+ * `header` and the groups of rows. A row is a grid of three columns. The
+ * `marker` holds a `lane` for each lane of the log. The `body` holds the line,
+ * the detail, and the quote. The `timestamp` holds the time and the duration.
+ * The lane of the event holds its `node`. A `phase` row names a group, and
+ * keeps the rails in its first column.
  */
 import { defineKata, mode } from '../../core/recipe'
 import { hannou, iro, ji, narabi, sen, ugoki } from '../kiso'

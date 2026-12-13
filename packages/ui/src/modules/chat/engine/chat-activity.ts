@@ -82,7 +82,7 @@ export type ChatActivityEvent = {
 	lane?: number
 	/**
 	 * The time that the step took, in milliseconds, for a step that ended. The
-	 * row shows it beside the time, in its two largest units, such as `2m 14s`.
+	 * row shows it under the time, in its two largest units, such as `2m 14s`.
 	 * A step that runs has no duration: a clock that ticks would change the
 	 * server markup at hydration.
 	 */
@@ -331,9 +331,11 @@ export function formatActivityDuration(
 	const unit = (value: number, name: string) =>
 		intl.formatNumber(value, { style: 'unit', unit: name, unitDisplay: style })
 
-	if (ms < 1000) return unit(Math.max(0, Math.round(ms)), 'millisecond')
+	const whole = Math.max(0, Math.round(ms))
 
-	let rest = Math.round(ms / 1000) * 1000
+	if (whole < 1000) return unit(whole, 'millisecond')
+
+	let rest = Math.round(whole / 1000) * 1000
 
 	const parts = DURATION_UNITS.map(([name, length]) => {
 		const value = Math.floor(rest / length)
