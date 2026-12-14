@@ -46,7 +46,7 @@ function CellNotes({ value, onValueUpdate, ariaLabel }: GridEditCellContext<unkn
 		<Textarea
 			aria-label={ariaLabel}
 			rows={1}
-			autoResize
+			resize="auto"
 			value={typeof value === 'string' ? value : ''}
 			onChange={(event) => onValueUpdate(event.target.value)}
 		/>

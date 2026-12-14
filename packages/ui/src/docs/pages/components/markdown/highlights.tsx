@@ -27,15 +27,15 @@ for (const piece of pieces) {
 	offset = end
 }
 
-// `renderRange` draws each piece of a range. The function and the ranges stay
+// `piece` draws each piece of a range. The function and the ranges stay
 // the same from render to render, because the block is memoized on its props.
-const renderRange: MarkdownRangeRenderer = (_piece, children) => (
+const highlight: MarkdownRangeRenderer = (_piece, children) => (
 	<mark className="rounded-sm bg-amber-200 dark:bg-amber-500/30 dark:text-white">{children}</mark>
 )
 
 export default function Highlights() {
 	return (
-		<Markdown ranges={ranges} renderRange={renderRange}>
+		<Markdown ranges={ranges} piece={highlight}>
 			{source}
 		</Markdown>
 	)

@@ -24,7 +24,7 @@ export default function WithActions() {
 				ref={messageRef}
 				value={message}
 				onValueChange={setMessage}
-				autoResize
+				resize="auto"
 				rows={1}
 				placeholder="Ask anything"
 				actions={

@@ -69,7 +69,7 @@ export type QueryBuilderRuleProps = {
  * controls read as part of one rule. Memoized.
  */
 function QueryBuilderRuleImpl({ rule, removable = true, className }: QueryBuilderRuleProps) {
-	const { fields, getField, disabled, hideFieldSelector, orientation } = useQueryBuilderState()
+	const { fields, getField, disabled, fieldSelector, orientation } = useQueryBuilderState()
 
 	const { updateRule, remove } = useQueryBuilderActions()
 
@@ -164,7 +164,7 @@ function QueryBuilderRuleImpl({ rule, removable = true, className }: QueryBuilde
 				direction={mapResponsive(orientation, toDirection)}
 				className={slots.parts.base}
 			>
-				{!hideFieldSelector && (
+				{fieldSelector && (
 					<Select
 						value={rule.field}
 						displayValue={displayField}

@@ -134,7 +134,7 @@ export function ColumnPickerColumn<T>({
 }: ColumnPickerColumnProps<T>) {
 	const intl = useIntl()
 
-	const { getKey, getLabel, getState, isDisabled, renderMeta, onToggle, onToggleMany } = shared
+	const { getKey, getLabel, getState, isDisabled, meta, onToggle, onToggleMany } = shared
 
 	const { hasChildren, matches, rowHeight } = shared
 
@@ -328,7 +328,7 @@ export function ColumnPickerColumn<T>({
 				id={`${id}-row-${index}`}
 				index={index}
 				label={getLabel(node)}
-				meta={renderMeta?.(node, level)}
+				meta={meta?.(node, level)}
 				state={getState(node, level)}
 				disabled={isDisabled?.(node, level) ?? false}
 				current={key === viewedKey}
@@ -365,7 +365,7 @@ export function ColumnPickerColumn<T>({
 		<div data-slot="column-picker-column" data-level={level} className={cn(k.column.base)}>
 			<ColumnPickerHeader
 				headingId={headingId}
-				headingLevel={shared.headingLevel}
+				titleLevel={shared.titleLevel}
 				title={columnTitle(config, parent, getLabel)}
 				count={count}
 				onBack={onBack}

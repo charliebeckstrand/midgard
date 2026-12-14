@@ -81,7 +81,7 @@ export function GridColumnFilterSheet({
 						<SheetBody>
 							<QueryBuilder
 								fields={fields}
-								hideFieldSelector
+								fieldSelector={false}
 								allowGroups={false}
 								requireRule
 								value={draft}

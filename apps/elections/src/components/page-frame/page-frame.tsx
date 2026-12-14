@@ -35,7 +35,7 @@ export function PageBody({ status, children }: PageBodyProps) {
 		// The column grows into the free height of the body, so the footer is at the
 		// bottom of a short page.
 		<div className="flex grow flex-col">
-			<Container size="lg" padding="lg" className="py-6">
+			<Container width="lg" padding="lg" className="py-6">
 				<Stack gap="xl">{children}</Stack>
 			</Container>
 

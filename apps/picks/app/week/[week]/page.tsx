@@ -67,7 +67,7 @@ export default async function WeekPage({ params }: Params) {
 		<PageFrame header={<PicksHeader user={user} week={week.label} />}>
 			<LiveRefresh live={inPlay(games, now)} />
 
-			<Container size="full" padding="lg" className="py-6">
+			<Container width="full" padding="lg" className="py-6">
 				{games.length === 0 ? (
 					<Text tone="muted">No games this week.</Text>
 				) : (

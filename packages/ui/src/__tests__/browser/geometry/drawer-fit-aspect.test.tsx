@@ -92,7 +92,7 @@ function FitDrawer({ app }: { app: boolean }) {
 
 					<DrawerBody className="mx-0">
 						{app ? (
-							<Container size="lg" padding="lg" className="h-auto">
+							<Container width="lg" padding="lg" className="h-auto">
 								<div className="max-w-[440px]">{content}</div>
 							</Container>
 						) : (

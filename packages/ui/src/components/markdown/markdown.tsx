@@ -35,7 +35,7 @@ export type MarkdownProps<R extends MarkdownRange = MarkdownRange> = Omit<
 	 */
 	breaks?: boolean
 	/**
-	 * Ranges of the source to draw through `renderRange`, such as the phrases
+	 * Ranges of the source to draw through `piece`, such as the phrases
 	 * that a citation points to. A range draws only while its `quote` is the
 	 * source between its offsets. A range that overlaps a range before it does
 	 * not draw. Give the same array while the ranges stay the same, because the
@@ -51,7 +51,7 @@ export type MarkdownProps<R extends MarkdownRange = MarkdownRange> = Omit<
 	 * with `data-slot="markdown-range"` and `data-range` set to the id of its
 	 * range. Give a stable function, because the block is memoized on its props.
 	 */
-	renderRange?: MarkdownRangeRenderer<R>
+	piece?: MarkdownRangeRenderer<R>
 }
 
 /**
@@ -64,7 +64,7 @@ function MarkdownImpl<R extends MarkdownRange = MarkdownRange>({
 	headingOffset,
 	breaks,
 	ranges,
-	renderRange,
+	piece,
 	className,
 	...props
 }: MarkdownProps<R>) {
@@ -80,7 +80,7 @@ function MarkdownImpl<R extends MarkdownRange = MarkdownRange>({
 				headingOffset={headingOffset}
 				source={ranges ? children : undefined}
 				ranges={ranges}
-				renderRange={renderRange as MarkdownRangeRenderer | undefined}
+				piece={piece as MarkdownRangeRenderer | undefined}
 			/>
 		</div>
 	)
@@ -134,7 +134,7 @@ function MarkdownImpl<R extends MarkdownRange = MarkdownRange>({
  * A source that a block lexed before, or that {@link primeMarkdown} stored,
  * renders from a process-wide token cache and does not lex again.
  *
- * `ranges` and `renderRange` draw a slot over a range of the source, such as
+ * `ranges` and `piece` draw a slot over a range of the source, such as
  * an anchor on a phrase. A range addresses the source by offset, and its
  * `quote` guards the address. A piece of a range holds only text, inside the
  * bold, emphasis, or code span that holds the text. A piece does not go into a
@@ -144,7 +144,7 @@ function MarkdownImpl<R extends MarkdownRange = MarkdownRange>({
  * @example
  *   <Markdown
  *     ranges={[{ id: 'late', start: 0, end: 21, quote: 'Twelve stops are late' }]}
- *     renderRange={({ index }, children) => (index === 0 ? <button type="button">{children}</button> : children)}
+ *     piece={({ index }, children) => (index === 0 ? <button type="button">{children}</button> : children)}
  *   >
  *     {'Twelve stops are late.'}
  *   </Markdown>

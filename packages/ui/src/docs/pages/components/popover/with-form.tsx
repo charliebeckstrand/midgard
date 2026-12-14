@@ -28,7 +28,7 @@ export default function WithForm() {
 				<PopoverTrigger>
 					<Button variant="outline">Rename</Button>
 				</PopoverTrigger>
-				<PopoverContent aria-label="Rename the file" autoFocus>
+				<PopoverContent aria-label="Rename the file" initialFocus>
 					<form onSubmit={save}>
 						<Stack gap="md">
 							<Field>

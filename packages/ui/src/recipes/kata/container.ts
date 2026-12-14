@@ -1,8 +1,7 @@
 /**
  * Container kata: the unit of `<Container>`. The `base` slot is the centered
- * page wrapper, with the `width` and `padding` axes. The `size` prop of the
- * component sets `width`, because a kata axis named `size` is a density step. The max width applies from
- * `lg` up; below that the container is full-bleed. The horizontal padding
+ * page wrapper, with the `width` and `padding` axes. The max width applies
+ * from `lg` up; below that the container is full-bleed. The horizontal padding
  * applies at every width.
  */
 import { defineKata } from '../../core/recipe'

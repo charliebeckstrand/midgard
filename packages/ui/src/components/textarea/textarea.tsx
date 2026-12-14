@@ -15,7 +15,7 @@ import type { ControlVariant } from '../control/context'
 import { useInputControl } from '../input/use-input-control'
 import { TextareaGrip } from './textarea-grip'
 
-/** Props for {@link Textarea}: density `size`, `variant`, `autoResize`, an `actions` slot, an `invalid` override, and the remaining `<textarea>` surface. */
+/** Props for {@link Textarea}: density `size`, `variant`, `resize`, an `actions` slot, an `invalid` override, and the remaining `<textarea>` surface. */
 export type TextareaProps = Omit<TextareaVariants, 'size' | 'variant'> & {
 	/**
 	 * The density step. Omit it to take the step of the nearest density scope.
@@ -33,17 +33,8 @@ export type TextareaProps = Omit<TextareaVariants, 'size' | 'variant'> & {
 	 */
 	variant?: ControlVariant
 	/**
-	 * Grows and shrinks the field with its content. `rows` sets the minimum
-	 * height, and a `max-height` class sets the maximum height. CSS sizes the
-	 * field (`field-sizing: content`). A browser without the property keeps the
-	 * `rows` height and scrolls. Under `<HeadlessProvider>`, the CSS of the
-	 * consumer sizes the field.
-	 * @defaultValue false
-	 */
-	autoResize?: boolean
-	/**
 	 * Control slot rendered as a right-justified row below the field; its
-	 * presence pins `resize: none`. `null` and `false` count as absent. A press
+	 * presence pins a drag axis of `resize` to `none`. `null` and `false` count as absent. A press
 	 * on a button in the row, or on the empty part of the row, does not move
 	 * the focus, and the button still gets the click. Under `<HeadlessProvider>`, there is no row, so a press
 	 * moves the focus as usual.
@@ -68,14 +59,14 @@ export type TextareaProps = Omit<TextareaVariants, 'size' | 'variant'> & {
 	 */
 	onValueChange?: (value: string) => void
 	/**
-	 * The visible height in lines. With `autoResize`, it is the minimum height.
+	 * The visible height in lines. With `resize="auto"`, it is the minimum height.
 	 * @defaultValue 3
 	 */
 	rows?: ComponentProps<'textarea'>['rows']
 } & Omit<ComponentProps<'textarea'>, 'size' | 'value' | 'rows'>
 
 /**
- * A text field for many lines. It can grow with its content (`autoResize`) and
+ * A text field for many lines. It can grow with its content (`resize="auto"`) and
  * show `actions`. Resolves variant and binding from enclosing `<Form>`,
  * `<Control>`, and `<GlassProvider>` contexts, and takes the step of the
  * nearest density scope. Under headless context, the textarea and its actions
@@ -85,7 +76,7 @@ export type TextareaProps = Omit<TextareaVariants, 'size' | 'variant'> & {
  * including the §7.3 value contract that `useInputValue` owns. `defaultValue`
  * reaches the element only while the textarea is uncontrolled, so a bound
  * textarea ignores it.
- * With `autoResize`, the textarea takes the height of its content through
+ * With `resize="auto"`, the textarea takes the height of its content through
  * `field-sizing: content`, so the server paints the final height. A minimum
  * height gives back the `rows` lines that the property ignores. A browser
  * without the property keeps the `rows` height, and the field scrolls (the
@@ -95,7 +86,7 @@ export type TextareaProps = Omit<TextareaVariants, 'size' | 'variant'> & {
  * row, or on the empty part of the row, does not move the focus. Thus a press
  * does not show the focus ring of the frame, and it does not take the focus
  * from the field.
- * With `resize`, a touch device gets a grip of its own on the edge that the
+ * With a drag axis in `resize`, a touch device gets a grip of its own on the edge that the
  * drag moves, because Safari on iOS and iPadOS draws no native grip.
  * A set `size` opens a density scope. The actions row gets the affix size, one
  * step below the textarea, as the Input affixes do.
@@ -106,8 +97,7 @@ export function Textarea({
 	className,
 	variant,
 	size,
-	resize,
-	autoResize = false,
+	resize = 'none',
 	actions,
 	id,
 	autoComplete,
@@ -152,14 +142,12 @@ export function Textarea({
 	// An empty slot renders no row.
 	const hasActions = hasContent(actions)
 
-	const axis = hasActions ? 'none' : (resize ?? 'none')
+	// An `auto` field keeps its size rule with actions. Actions pin a drag axis.
+	const fit = resize === 'auto'
 
-	const slots = useHeadlessSlots(k, {
-		variant: field.variant,
-		resize: axis,
-		actions: hasActions,
-		autoResize,
-	})
+	const axis = hasActions && !fit ? 'none' : resize
+
+	const slots = useHeadlessSlots(k, { variant: field.variant, resize: axis, actions: hasActions })
 
 	const textarea = (
 		<textarea
@@ -167,9 +155,7 @@ export function Textarea({
 			ref={composedRef}
 			rows={rows}
 			{...props}
-			style={
-				autoResize ? ({ '--ui-textarea-rows': rows, ...props.style } as CSSProperties) : props.style
-			}
+			style={fit ? ({ '--ui-textarea-rows': rows, ...props.style } as CSSProperties) : props.style}
 			// The bound field state comes after the rest props (§3.9). Thus a stray
 			// `aria-invalid` or `id` cannot change the state of a bound field.
 			{...field.attrs}
@@ -180,7 +166,9 @@ export function Textarea({
 	return (
 		<ControlFrame density={size} className={cn(slots.base)}>
 			{textarea}
-			{axis !== 'none' && <TextareaGrip field={fieldRef} axis={axis} className={cn(slots.grip)} />}
+			{(axis === 'vertical' || axis === 'horizontal') && (
+				<TextareaGrip field={fieldRef} axis={axis} className={cn(slots.grip)} />
+			)}
 			{hasActions && (
 				<ControlActions data-slot="textarea-actions" className={cn(slots.actions)}>
 					{actions}

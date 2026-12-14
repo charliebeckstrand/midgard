@@ -849,10 +849,10 @@ describe('state marks under forced colors (real browser)', () => {
 		})
 
 		it('password strength: a filled segment paints the mark, and an empty meter paints none', () => {
-			const weak = renderUI(<PasswordStrength value="a" showRules={false} />)
+			const weak = renderUI(<PasswordStrength value="a" checklist={false} />)
 			expect(paintsMark(weak.container)).toBe(true)
 			weak.unmount()
-			const empty = renderUI(<PasswordStrength value="" showRules={false} />)
+			const empty = renderUI(<PasswordStrength value="" checklist={false} />)
 			expect(paintsMark(empty.container)).toBe(false)
 		})
 	})

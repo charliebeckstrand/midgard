@@ -18,7 +18,7 @@ import { columnPickerMessages as messages } from './column-picker-messages'
  */
 type ColumnPickerHeaderProps = {
 	headingId: string
-	headingLevel: HeadingLevel
+	titleLevel: HeadingLevel
 	title: ReactNode
 	count: ReactNode
 	/** Narrow layout only: return to the previous column. */
@@ -51,7 +51,7 @@ type ColumnPickerHeaderProps = {
  */
 export function ColumnPickerHeader({
 	headingId,
-	headingLevel,
+	titleLevel,
 	title,
 	count,
 	onBack,
@@ -71,7 +71,7 @@ export function ColumnPickerHeader({
 }: ColumnPickerHeaderProps) {
 	const intl = useIntl()
 
-	const HeadingTag = `h${headingLevel}` as const
+	const HeadingTag = `h${titleLevel}` as const
 
 	return (
 		<div data-slot="column-picker-header" className={cn(k.column.header)}>

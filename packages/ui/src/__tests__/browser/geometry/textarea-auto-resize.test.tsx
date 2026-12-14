@@ -7,7 +7,7 @@ import { HeadlessProvider } from '../../../providers/headless'
 import { getSlot, renderUI, setupUser } from '../../helpers'
 
 /**
- * An `autoResize` textarea keeps the height of its content, and `rows` sets the
+ * An auto-sized textarea (`resize="auto"`) keeps the height of its content, and `rows` sets the
  * minimum height. Chromium supports `field-sizing: content`, so CSS sizes the
  * field here, and the server markup paints the final height.
  *
@@ -18,7 +18,7 @@ function height(el: HTMLElement): number {
 	return el.getBoundingClientRect().height
 }
 
-/** The height of a fixed textarea with the same props: the floor of an `autoResize` one. */
+/** The height of a fixed textarea with the same props: the floor of an auto-sized one. */
 function floor(props: ComponentProps<typeof Textarea>, scope?: string): number {
 	const { container } = renderUI(
 		<div data-density={scope}>
@@ -35,7 +35,7 @@ function Controlled({ initial }: { initial: string }) {
 	return (
 		<>
 			<Textarea
-				autoResize
+				resize="auto"
 				rows={3}
 				value={value}
 				onChange={(event) => setValue(event.target.value)}
@@ -47,16 +47,16 @@ function Controlled({ initial }: { initial: string }) {
 	)
 }
 
-describe('Textarea autoResize (real browser)', () => {
+describe('Textarea resize="auto" (real browser)', () => {
 	it('keeps the rows height as the minimum', () => {
 		const { container: fixed } = renderUI(<Textarea rows={3} />)
-		const { container: auto } = renderUI(<Textarea autoResize rows={3} />)
+		const { container: auto } = renderUI(<Textarea resize="auto" rows={3} />)
 
 		expect(height(getSlot(auto, 'textarea'))).toBe(height(getSlot(fixed, 'textarea')))
 	})
 
 	it('grows as the user types past the rows height, with no scroll', async () => {
-		const { container } = renderUI(<Textarea autoResize rows={1} />)
+		const { container } = renderUI(<Textarea resize="auto" rows={1} />)
 
 		const textarea = getSlot<HTMLTextAreaElement>(container, 'textarea')
 
@@ -88,7 +88,7 @@ describe('Textarea autoResize (real browser)', () => {
 	})
 
 	it('stops at a max-height class and scrolls', async () => {
-		const { container } = renderUI(<Textarea autoResize rows={1} className="max-h-20" />)
+		const { container } = renderUI(<Textarea resize="auto" rows={1} className="max-h-20" />)
 
 		const textarea = getSlot<HTMLTextAreaElement>(container, 'textarea')
 
@@ -100,21 +100,21 @@ describe('Textarea autoResize (real browser)', () => {
 	})
 
 	it('refits to the new floor when rows changes with the same text', () => {
-		const { container, rerender } = renderUI(<Textarea autoResize rows={3} />)
+		const { container, rerender } = renderUI(<Textarea resize="auto" rows={3} />)
 
 		const textarea = getSlot<HTMLTextAreaElement>(container, 'textarea')
 
-		rerender(<Textarea autoResize rows={8} />)
+		rerender(<Textarea resize="auto" rows={8} />)
 
 		expect(height(textarea)).toBe(floor({ rows: 8 }))
 
-		rerender(<Textarea autoResize rows={3} />)
+		rerender(<Textarea resize="auto" rows={3} />)
 
 		expect(height(textarea)).toBe(floor({ rows: 3 }))
 	})
 
 	it('refits when size changes the padding and the text size', async () => {
-		const { container, rerender } = renderUI(<Textarea autoResize rows={3} size="sm" />)
+		const { container, rerender } = renderUI(<Textarea resize="auto" rows={3} size="sm" />)
 
 		const textarea = getSlot<HTMLTextAreaElement>(container, 'textarea')
 
@@ -122,7 +122,7 @@ describe('Textarea autoResize (real browser)', () => {
 
 		expect(height(textarea)).not.toBe(xl)
 
-		rerender(<Textarea autoResize rows={3} size="xl" />)
+		rerender(<Textarea resize="auto" rows={3} size="xl" />)
 
 		await expect.poll(() => height(textarea)).toBe(xl)
 	})
@@ -130,7 +130,7 @@ describe('Textarea autoResize (real browser)', () => {
 	it('refits when an ancestor density scope changes, with no render', async () => {
 		const { container } = renderUI(
 			<div data-density="sm">
-				<Textarea autoResize rows={3} />
+				<Textarea resize="auto" rows={3} />
 			</div>,
 		)
 
@@ -148,7 +148,7 @@ describe('Textarea autoResize (real browser)', () => {
 	it('shrinks back to the rows height on a native reset of its form', async () => {
 		const { container } = renderUI(
 			<form>
-				<Textarea autoResize rows={3} />
+				<Textarea resize="auto" rows={3} />
 			</form>,
 		)
 
@@ -170,7 +170,7 @@ describe('Textarea autoResize (real browser)', () => {
 
 		document.body.append(host)
 
-		host.innerHTML = renderToString(<Textarea autoResize rows={1} defaultValue={'a\nb\nc'} />)
+		host.innerHTML = renderToString(<Textarea resize="auto" rows={1} defaultValue={'a\nb\nc'} />)
 
 		expect(height(getSlot(host, 'textarea'))).toBe(floor({ rows: 3 }))
 
@@ -179,7 +179,7 @@ describe('Textarea autoResize (real browser)', () => {
 
 	it('grows in a frame with actions', async () => {
 		const { container } = renderUI(
-			<Textarea autoResize rows={1} actions={<button type="button">Send</button>} />,
+			<Textarea resize="auto" rows={1} actions={<button type="button">Send</button>} />,
 		)
 
 		const textarea = getSlot<HTMLTextAreaElement>(container, 'textarea')
@@ -195,7 +195,7 @@ describe('Textarea autoResize (real browser)', () => {
 
 	it('keeps the rows height as the minimum of a bare field', () => {
 		const { container: fixed } = renderUI(<Textarea variant="bare" rows={3} />)
-		const { container: auto } = renderUI(<Textarea variant="bare" autoResize rows={3} />)
+		const { container: auto } = renderUI(<Textarea variant="bare" resize="auto" rows={3} />)
 
 		expect(height(getSlot(auto, 'textarea'))).toBe(height(getSlot(fixed, 'textarea')))
 	})
@@ -205,7 +205,7 @@ describe('Textarea autoResize (real browser)', () => {
 	it('keeps the rows height and scrolls where CSS does not size the field', async () => {
 		const { container } = renderUI(
 			<Textarea
-				autoResize
+				resize="auto"
 				rows={1}
 				className="field-sizing-fixed"
 				actions={<button type="button">Send</button>}
@@ -230,7 +230,7 @@ describe('Textarea autoResize (real browser)', () => {
 	it('keeps the rows height under headless context', async () => {
 		const { container } = renderUI(
 			<HeadlessProvider>
-				<Textarea autoResize rows={1} />
+				<Textarea resize="auto" rows={1} />
 			</HeadlessProvider>,
 		)
 
@@ -245,13 +245,13 @@ describe('Textarea autoResize (real browser)', () => {
 
 	// CSS sizes the field, so a render of a bound field reads no style.
 	it('reads no style when a render writes a new value', () => {
-		const { container, rerender } = renderUI(<Textarea autoResize rows={1} value="a" readOnly />)
+		const { container, rerender } = renderUI(<Textarea resize="auto" rows={1} value="a" readOnly />)
 
 		const read = vi.spyOn(window, 'getComputedStyle')
 
-		rerender(<Textarea autoResize rows={1} value={'a\nb'} readOnly />)
+		rerender(<Textarea resize="auto" rows={1} value={'a\nb'} readOnly />)
 
-		rerender(<Textarea autoResize rows={1} value={'a\nb\nc'} readOnly />)
+		rerender(<Textarea resize="auto" rows={1} value={'a\nb\nc'} readOnly />)
 
 		expect(read).not.toHaveBeenCalled()
 

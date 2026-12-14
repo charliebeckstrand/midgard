@@ -406,7 +406,7 @@ export function ChatPrompt({
 						<WysiwygToolbar actions={wysiwygOptions.actions} />
 					</Wysiwyg>
 				) : (
-					<Textarea data-slot="chat-prompt" {...fieldProps} {...field.textarea} autoResize />
+					<Textarea data-slot="chat-prompt" {...fieldProps} {...field.textarea} resize="auto" />
 				)}
 				{attachments && attachments.length > 0 && (
 					// A list, so assistive tech reads the count of the attachments. The

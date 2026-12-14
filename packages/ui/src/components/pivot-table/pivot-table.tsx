@@ -17,7 +17,7 @@ const messages = defineMessages({
 })
 
 /** Which totals a {@link PivotTable} renders: row totals, column totals, both, or none. */
-export type PivotTotals = 'row' | 'col' | 'both' | 'none'
+export type PivotTotals = 'row' | 'column' | 'both' | 'none'
 
 /**
  * Props for {@link PivotTable}: the props of {@link Table}, without `children`,
@@ -98,7 +98,7 @@ export function PivotTable<T>({
 	const totalLabel = <IntlMessage message={messages.total} />
 
 	const showRowTotals = totals === 'row' || totals === 'both'
-	const showColumnTotals = totals === 'col' || totals === 'both'
+	const showColumnTotals = totals === 'column' || totals === 'both'
 
 	/** The text of a cell or a total: `emptyCell` when its group holds no values. */
 	const show = (value: number | undefined): ReactNode => {

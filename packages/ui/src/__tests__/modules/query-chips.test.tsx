@@ -164,7 +164,7 @@ describe('QueryChips', () => {
 	})
 
 	it('shows the empty text, and holds no Tab stop, when no rule puts a constraint', () => {
-		renderUI(<QueryChips fields={fields} emptyLabel="Nothing set" />)
+		renderUI(<QueryChips fields={fields} empty="Nothing set" />)
 
 		const row = screen.getByRole('toolbar', { name: 'Filters' })
 
