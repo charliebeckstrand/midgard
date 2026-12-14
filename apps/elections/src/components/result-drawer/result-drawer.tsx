@@ -112,7 +112,7 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 
 	return (
 		<Dialog open={view !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
-			<DialogPanel height="fit" footer={null} aria-label={title}>
+			<DialogPanel height="fit" footer={false} aria-label={title}>
 				{/* The trail and the body are children of the panel, so the body is the scroll region of the panel. */}
 				<DialogHeader closable>
 					<DialogTitle className="sr-only">{title}</DialogTitle>

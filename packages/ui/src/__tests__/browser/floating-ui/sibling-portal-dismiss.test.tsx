@@ -53,7 +53,7 @@ function PopoverBesideSheet() {
 				</PopoverContent>
 			</Popover>
 			<Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-				<SheetPanel side="start" modal={false} footer={null} aria-label="Navigation">
+				<SheetPanel side="start" modal={false} footer={false} aria-label="Navigation">
 					<p data-testid="sheet-body">Sheet</p>
 				</SheetPanel>
 			</Sheet>

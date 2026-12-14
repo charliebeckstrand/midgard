@@ -16,7 +16,7 @@ const INSET = 16
 function open(content: number, host: HTMLElement) {
 	renderUI(
 		<Dialog open onOpenChange={() => {}}>
-			<DialogPanel container={host} width="auto" footer={null} aria-label="Auto">
+			<DialogPanel container={host} width="auto" footer={false} aria-label="Auto">
 				<div data-testid="content" style={{ width: content }} />
 			</DialogPanel>
 		</Dialog>,

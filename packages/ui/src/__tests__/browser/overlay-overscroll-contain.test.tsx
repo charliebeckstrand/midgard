@@ -30,7 +30,7 @@ describe('a scroll region in an overlay panel', () => {
 			'Sidebar body in a drawer',
 			'sidebar-body',
 			<Drawer key="sidebar" open onOpenChange={() => {}}>
-				<DrawerPanel aria-label="Panel" footer={null}>
+				<DrawerPanel aria-label="Panel" footer={false}>
 					<Sidebar>
 						<SidebarBody>Body</SidebarBody>
 					</Sidebar>

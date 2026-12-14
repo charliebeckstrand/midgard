@@ -99,13 +99,11 @@ export type DialogPanelProps = Omit<DialogPanelVariants, 'surface'> &
 		height?: DialogHeight
 		children: ReactNode
 		/**
-		 * The content of the footer row that the dialog shows when no `DialogFooter`
-		 * is in its children. A `DialogFooter` child replaces it. Set `null` to show
-		 * no footer row.
-		 *
-		 * @defaultValue `<DialogClose />`, the standard Close button.
+		 * Set `false` to show no default footer row. With no `DialogFooter` in its
+		 * children, the dialog shows a footer row with the standard Close button. Give
+		 * other actions in a `DialogFooter`, which replaces that row.
 		 */
-		footer?: ReactNode
+		footer?: false
 		/**
 		 * Dialog role. Use `'alertdialog'` for confirmations and other prompts that
 		 * require a response before proceeding.
@@ -219,9 +217,11 @@ export function DialogPanel({
 			<MotionHeightContext value={height === 'fit' ? fit.host : null}>
 				<Density step={size}>
 					{children}
-					<DialogDefaultFooter>
-						{footer === undefined ? <DialogClose /> : footer}
-					</DialogDefaultFooter>
+					{footer === false ? null : (
+						<DialogDefaultFooter>
+							<DialogClose />
+						</DialogDefaultFooter>
+					)}
 				</Density>
 			</MotionHeightContext>
 		</PanelSurface>

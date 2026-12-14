@@ -40,7 +40,7 @@ function NestedOverlays({ onSheetChange }: { onSheetChange: (open: boolean) => v
 					setSheetOpen(open)
 				}}
 			>
-				<SheetPanel side="start" modal={false} footer={null} aria-label="Navigation">
+				<SheetPanel side="start" modal={false} footer={false} aria-label="Navigation">
 					<button type="button" onClick={() => setDialogOpen(true)}>
 						Open dialog
 					</button>
@@ -161,7 +161,7 @@ function PopoverDialog({
 			</button>
 			{outer === 'sheet' ? (
 				<Sheet open={outerOpen} onOpenChange={changeOuter}>
-					<SheetPanel side="start" modal={false} footer={null} aria-label="Navigation">
+					<SheetPanel side="start" modal={false} footer={false} aria-label="Navigation">
 						{content}
 					</SheetPanel>
 				</Sheet>
@@ -249,7 +249,7 @@ function GridInSheet({ onSheetChange }: { onSheetChange: (open: boolean) => void
 					setOpen(next)
 				}}
 			>
-				<SheetPanel side="start" modal={false} footer={null} aria-label="Records">
+				<SheetPanel side="start" modal={false} footer={false} aria-label="Records">
 					<Grid
 						columns={gridColumns}
 						rows={gridRows}

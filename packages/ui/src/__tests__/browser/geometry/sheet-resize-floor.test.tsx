@@ -65,7 +65,7 @@ describe('sheet resize floor (real browser)', () => {
 	] as const)('%s on a narrow fit sheet, and does not jump', async (_, travel, change) => {
 		const { panel, dragBy } = await openSheet(
 			<Sheet open onOpenChange={() => {}}>
-				<SheetPanel handle side="right" width="fit" footer={null} aria-label="Narrow">
+				<SheetPanel handle side="right" width="fit" footer={false} aria-label="Narrow">
 					<SheetBody>
 						<div className="w-32">Body</div>
 					</SheetBody>

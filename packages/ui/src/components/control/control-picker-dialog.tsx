@@ -3,10 +3,10 @@
 import type { ReactNode } from 'react'
 import { PopoverGlassContext, useGlass } from '../../primitives/glass/context'
 import type { DialogPanelProps } from '../dialog'
-import { Dialog, DialogBody, DialogHeader, DialogPanel, DialogTitle } from '../dialog'
+import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogPanel, DialogTitle } from '../dialog'
 
 /** Props for {@link ControlPickerDialog}. @internal */
-type ControlPickerDialogProps = Omit<DialogPanelProps, 'width' | 'children'> & {
+type ControlPickerDialogProps = Omit<DialogPanelProps, 'width' | 'children' | 'footer'> & {
 	open: boolean
 	onOpenChange: (open: boolean) => void
 	/** The title of the dialog, which is also its accessible name. */
@@ -17,6 +17,8 @@ type ControlPickerDialogProps = Omit<DialogPanelProps, 'width' | 'children'> & {
 	bodySlot: string
 	/** The classes of the body. */
 	bodyClassName?: string
+	/** The content of the footer row. Without it, the footer row holds the standard Close button. */
+	footer?: ReactNode
 	children: ReactNode
 }
 
@@ -35,6 +37,7 @@ export function ControlPickerDialog({
 	bodyId,
 	bodySlot,
 	bodyClassName,
+	footer,
 	children,
 	...panel
 }: ControlPickerDialogProps) {
@@ -53,6 +56,8 @@ export function ControlPickerDialog({
 							{children}
 						</div>
 					</DialogBody>
+
+					{footer === undefined ? null : <DialogFooter>{footer}</DialogFooter>}
 				</DialogPanel>
 			</Dialog>
 		</PopoverGlassContext>

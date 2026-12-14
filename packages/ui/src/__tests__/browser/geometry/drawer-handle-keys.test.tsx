@@ -23,7 +23,7 @@ describe('drawer grip keys (real browser)', () => {
 	it('keeps the footer on the screen under a held arrow', async () => {
 		renderUI(
 			<Drawer open onOpenChange={() => {}}>
-				<DrawerPanel handle height="half" aria-label="Probe" footer={null}>
+				<DrawerPanel handle height="half" aria-label="Probe" footer={false}>
 					<DrawerTitle>Title</DrawerTitle>
 					<DrawerBody>
 						<div style={{ height: 2000 }} />

@@ -137,13 +137,11 @@ export type SheetPanelProps = Omit<SheetPanelVariants, 'surface' | 'width' | 'si
 		onCloseComplete?: () => void
 		children: ReactNode
 		/**
-		 * The content of the footer row that the sheet shows when no `SheetFooter`
-		 * is in its children. A `SheetFooter` child replaces it. Set `null` to show
-		 * no footer row.
-		 *
-		 * @defaultValue `<SheetClose />`, the standard Close button.
+		 * Set `false` to show no default footer row. With no `SheetFooter` in its
+		 * children, the sheet shows a footer row with the standard Close button. Give
+		 * other actions in a `SheetFooter`, which replaces that row.
 		 */
-		footer?: ReactNode
+		footer?: false
 		/**
 		 * Accessible name for sheets without a visible `SheetTitle`. Ignored once a
 		 * `SheetTitle` registers.
@@ -281,7 +279,11 @@ export function SheetPanel({
 			) : null}
 
 			{children}
-			<SheetDefaultFooter>{footer === undefined ? <SheetClose /> : footer}</SheetDefaultFooter>
+			{footer === false ? null : (
+				<SheetDefaultFooter>
+					<SheetClose />
+				</SheetDefaultFooter>
+			)}
 		</PanelSurface>
 	)
 }

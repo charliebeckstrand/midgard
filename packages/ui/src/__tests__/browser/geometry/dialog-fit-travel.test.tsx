@@ -34,7 +34,7 @@ function FitProbe({
 			</button>
 
 			<Dialog open onOpenChange={() => {}}>
-				<DialogPanel align={align} height={height} footer={null} aria-label="Probe">
+				<DialogPanel align={align} height={height} footer={false} aria-label="Probe">
 					<DialogBody>
 						<div style={{ height: grown ? tall : short }} />
 					</DialogBody>
@@ -102,7 +102,7 @@ describe('fit dialog height (real browser)', () => {
 	] as const)('stops a %s %s panel 1rem short of each edge', async ([align, height]) => {
 		renderUI(
 			<Dialog open onOpenChange={() => {}}>
-				<DialogPanel align={align} height={height} footer={null} aria-label="Tall">
+				<DialogPanel align={align} height={height} footer={false} aria-label="Tall">
 					<DialogBody>
 						<div style={{ height: window.innerHeight + 400 }} />
 					</DialogBody>

@@ -2,7 +2,13 @@ import type { ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { commands } from 'vitest/browser'
 import { CommandPalette, CommandPaletteClose } from '../../../components/command-palette'
-import { Dialog, DialogClose, DialogHeader, DialogPanel } from '../../../components/dialog'
+import {
+	Dialog,
+	DialogClose,
+	DialogFooter,
+	DialogHeader,
+	DialogPanel,
+} from '../../../components/dialog'
 import { Drawer, DrawerPanel } from '../../../components/drawer'
 import { Input } from '../../../components/input'
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '../../../components/popover'
@@ -58,7 +64,7 @@ const CASES: Case[] = [
 		selector: '[data-slot="dialog-close"]',
 		render: (onOpenChange) => (
 			<Dialog open onOpenChange={onOpenChange}>
-				<DialogPanel aria-label="Edit" footer={null}>
+				<DialogPanel aria-label="Edit" footer={false}>
 					<DialogHeader closable>Edit</DialogHeader>
 					{field}
 				</DialogPanel>
@@ -70,17 +76,15 @@ const CASES: Case[] = [
 		selector: '[data-testid="cancel"]',
 		render: (onOpenChange) => (
 			<Dialog open onOpenChange={onOpenChange}>
-				<DialogPanel
-					aria-label="Edit"
-					footer={
+				<DialogPanel aria-label="Edit">
+					{field}
+					<DialogFooter>
 						<DialogClose>
 							<button type="button" data-testid="cancel">
 								Cancel
 							</button>
 						</DialogClose>
-					}
-				>
-					{field}
+					</DialogFooter>
 				</DialogPanel>
 			</Dialog>
 		),
@@ -90,9 +94,9 @@ const CASES: Case[] = [
 		selector: '[data-testid="all"] svg',
 		render: (onOpenChange) => (
 			<Dialog open onOpenChange={onOpenChange}>
-				<DialogPanel
-					aria-label="Edit"
-					footer={
+				<DialogPanel aria-label="Edit">
+					{field}
+					<DialogFooter>
 						<DialogClose>
 							<a href="#all" data-testid="all">
 								<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
@@ -101,9 +105,7 @@ const CASES: Case[] = [
 								View all
 							</a>
 						</DialogClose>
-					}
-				>
-					{field}
+					</DialogFooter>
 				</DialogPanel>
 			</Dialog>
 		),
