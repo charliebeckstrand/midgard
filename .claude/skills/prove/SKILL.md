@@ -102,7 +102,8 @@ The plan copies the edits into `<out>/state.json`, so a new set of edits takes a
 4.3 The baseline runs the direct test files of each file with `vitest run`, not `vitest related`, so a unit costs seconds for each edit.
 A direct test file imports the file, or imports a script file, such as a consumer or a test helper, that imports the file.
 The script finds them by the end of the import path, also in a file that git does not track yet.
-It follows one file between a test and the file, so it does not find a test that reaches the file through two, such as through a barrel that re-exports another barrel: give such files with `--tests`.
+It follows one file between a test and the file.
+Give a test that reaches the file through two files, such as a barrel that re-exports another barrel, with `--tests`.
 A file with no direct test file is `n/a`, and runs no test.
 
 4.4 For an edit, `assertion` means that the tests catch it, and `survived` means that no test fails with it.
