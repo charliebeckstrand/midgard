@@ -629,7 +629,7 @@ function ChatActivityNameLane({ lane, column }: { lane: ChatActivityLane; column
 					style={{ '--lane': column } as CSSProperties}
 				/>
 			)}
-			<span className={k({ edge: 'through', shown: lane.above === 'rail' }).segment} />
+			<span className={k({ edge: 'name', shown: lane.above === 'rail' }).segment} />
 			<span className={k({ edge: 'through', shown: lane.below }).segment} />
 		</span>
 	)

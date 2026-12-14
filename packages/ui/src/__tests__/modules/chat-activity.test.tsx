@@ -372,9 +372,9 @@ describe('ChatActivity', () => {
 			(phase) => phase.querySelector('[aria-hidden] > span > span')?.className,
 		)
 
-		expect(first).toBe(k({ edge: 'through', shown: false }).segment)
+		expect(first).toBe(k({ edge: 'name', shown: false }).segment)
 
-		expect(second).toBe(k({ edge: 'through', shown: true }).segment)
+		expect(second).toBe(k({ edge: 'name', shown: true }).segment)
 	})
 
 	it.each([
@@ -632,7 +632,7 @@ describe('the name of a finished phase', () => {
 		const segments = Array.from(present(turn.parentElement, 'the lane').children).slice(1)
 
 		expect(segments.map((segment) => segment.className)).toEqual([
-			k({ edge: 'through', shown: false }).segment,
+			k({ edge: 'name', shown: false }).segment,
 			k({ edge: 'through', shown: false }).segment,
 		])
 	})
