@@ -38,6 +38,12 @@ type Script = {
 	) => Map<string, { status: string; message: string; cls: string | null }>
 	unitDeadline: (started: number, clock: () => number) => { end: number; capped: boolean }
 	vitestArgs: (cmd: string) => { env: Record<string, string>; args: string[] }
+	applyMutant: (text: string, m: { id: string; find: string; replace: string }) => string
+	planMutants: (
+		list: unknown[],
+		read: (path: string) => string | null,
+	) => { id: string; newStart: number; result: string | null; note: string }[]
+	moduleName: (path: string) => string
 	kills: (
 		base: Map<string, { status: string }>,
 		run: Map<string, { status: string; cls: string | null; message: string }>,
@@ -50,16 +56,20 @@ const script: Script = await import(pathToFileURL(PROVE).href)
 
 // A stub of the vitest bin. Its one test passes while `src/a.js` returns 2,
 // and it writes the JSON report of vitest to the `--outputFile` path. The
-// failure message of each failed run comes from `FAILS`, in turn.
+// failure message of each failed run comes from `FAILS`, in turn. A `run`
+// that does not name `src/a.test.js` runs no test. Each call adds its
+// arguments as one line to `node_modules/.calls`.
 const stub = (fails: string[]) => `#!/usr/bin/env node
-const { existsSync, readFileSync, writeFileSync } = require('node:fs')
+const { appendFileSync, existsSync, readFileSync, writeFileSync } = require('node:fs')
+appendFileSync('node_modules/.calls', process.argv.slice(2).join(' ') + '\\n')
 const out = process.argv.find((arg) => arg.startsWith('--outputFile=')).slice(13)
 const ok = readFileSync('src/a.js', 'utf8').includes('return 2')
 const FAILS = ${JSON.stringify(fails)}
 const count = existsSync('node_modules/.fails') ? Number(readFileSync('node_modules/.fails', 'utf8')) : 0
 if (!ok) writeFileSync('node_modules/.fails', String(count + 1))
 const test = { fullName: 'a two', status: ok ? 'passed' : 'failed', failureMessages: ok ? [] : [FAILS[Math.min(count, FAILS.length - 1)]] }
-writeFileSync(out, JSON.stringify({ testResults: [{ name: process.cwd() + '/src/a.test.js', status: ok ? 'passed' : 'failed', message: '', assertionResults: [test] }] }))
+const named = process.argv.includes('related') || process.argv.includes('src/a.test.js')
+writeFileSync(out, JSON.stringify({ testResults: named ? [{ name: process.cwd() + '/src/a.test.js', status: ok ? 'passed' : 'failed', message: '', assertionResults: [test] }] : [] }))
 `
 
 const ASSERTION = 'AssertionError: expected 1 to be 2'
@@ -81,6 +91,8 @@ function makeRepo({ fails = [ASSERTION], deletes = false } = {}): string {
 	writeFileSync(join(dir, 'package.json'), JSON.stringify({ scripts: { test: 'vitest run' } }))
 	writeFileSync(join(dir, 'src', 'a.js'), '// a\nexport function a() {\n\treturn 1\n}\n')
 	writeFileSync(join(dir, 'src', 'b.js'), 'export const b = 1\n')
+	writeFileSync(join(dir, 'src', 'a.test.js'), "import { a } from './a.js'\n")
+	writeFileSync(join(dir, 'src', 'c.js'), "export { a as c } from './a'\n")
 	git('init', '-q', '-b', 'main')
 	git('-c', 'user.name=t', '-c', 'user.email=t@t', 'add', '.')
 	git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base')
@@ -440,6 +452,150 @@ describe('prove.mjs', () => {
 		)
 
 		expect(existsSync(join(dir, 'src', 'b.js'))).toBe(false)
+	})
+
+	it('applies a seeded edit as text, so a `$` in it stays', () => {
+		expect(script.applyMutant('a + b', { id: 'm1', find: '+', replace: "$&$'" })).toBe("a $&$' b")
+
+		expect(() => script.applyMutant('a + b + c', { id: 'm1', find: '+', replace: '-' })).toThrow(
+			'the find text of m1 does not occur one time',
+		)
+	})
+
+	it('plans a seeded edit n/a unless its find text occurs one time', () => {
+		const read = (path: string) => (path === 'a.js' ? 'one\ntwo two\nthree\n' : null)
+
+		const rows = script.planMutants(
+			[
+				{ path: 'a.js', find: 'three', replace: '3' },
+				{ path: 'a.js', find: 'two', replace: '2' },
+				{ path: 'a.js', find: 'one', replace: 'one' },
+				{ path: 'b.js', find: 'x', replace: 'y' },
+				{ path: 'a.js', find: 'one' },
+			],
+			read,
+		)
+
+		expect(rows.map((r) => [r.id, r.newStart, r.result, r.note])).toEqual([
+			['m1', 3, null, ''],
+			['m2', 0, 'n/a', 'the find text occurs 2 times, not one time'],
+			['m3', 0, 'n/a', 'the edit changes nothing'],
+			['m4', 0, 'n/a', 'the file is not there'],
+			['m5', 0, 'n/a', 'the edit needs a path, a find text, and a replace text'],
+		])
+	})
+
+	it('names a module by its file, or by its folder for an index file', () => {
+		expect(script.moduleName('src/hooks/use-a.ts')).toBe('use-a')
+
+		expect(script.moduleName('src/primitives/overlay/index.ts')).toBe('overlay')
+	})
+
+	it('runs seeded edits on the direct tests, and leaves the tree as it was', () => {
+		const dir = makeRepo()
+
+		const out = join(dir, '..', `${dir.split('/').pop()}-out`)
+
+		const mutants = join(dir, '..', `${dir.split('/').pop()}-mutants.json`)
+
+		writeFileSync(
+			mutants,
+			JSON.stringify([
+				{ path: 'src/a.js', find: 'return 2', replace: 'return 3', bug: 'a gives 3' },
+				{ path: 'src/a.js', find: '// the a', replace: '// a', bug: 'a comment' },
+			]),
+		)
+
+		const run = (...args: string[]) =>
+			spawnSync('node', [PROVE, '--out', out, ...args], { cwd: dir, encoding: 'utf8' })
+
+		// A test of a consumer that git does not track yet.
+		writeFileSync(join(dir, 'src', 'c.test.js'), "import { c } from './c.js'\n")
+
+		const before = execFileSync('git', ['status', '--porcelain'], { cwd: dir, encoding: 'utf8' })
+
+		for (const option of ['--base', '--paths']) {
+			expect(run('--mutants', mutants, option, 'HEAD').stderr).toContain(
+				'--mutants takes no --base and no --paths',
+			)
+		}
+
+		const plan = run('--mutants', mutants)
+
+		expect(plan.stdout).toContain('plan: 2 seeded edits in 1 files, 0 n/a.')
+
+		expect(plan.stdout).toContain('more: 2 of 2 seeded edits left.')
+
+		let last = run()
+
+		while (last.status === 3) last = run()
+
+		expect(last.status).toBe(0)
+
+		expect(readFileSync(join(out, 'hunks.tsv'), 'utf8').split('\n').slice(1, 3)).toEqual([
+			'm1\tsrc/a.js\t3\tmutant\tassertion\tsrc/a.test.js > a two\ta gives 3',
+			'm2\tsrc/a.js\t1\tmutant\tsurvived\t\ta comment; 1 test files ran',
+		])
+
+		expect(last.stdout).toMatch(/^## Mutants: /m)
+
+		expect(readFileSync(join(dir, 'node_modules', '.calls'), 'utf8').split('\n')[0]).toMatch(
+			/^run --passWithNoTests src\/a\.test\.js src\/c\.test\.js /,
+		)
+
+		expect(execFileSync('git', ['status', '--porcelain'], { cwd: dir, encoding: 'utf8' })).toBe(
+			before,
+		)
+
+		expect(readFileSync(join(dir, 'src', 'a.js'), 'utf8')).toContain('// the a')
+	})
+
+	it('runs only the files of --tests, and no suite for a file with no direct test', () => {
+		const dir = makeRepo()
+
+		const out = (name: string) => join(dir, '..', `${dir.split('/').pop()}-${name}`)
+
+		writeFileSync(
+			out('mutants.json'),
+			JSON.stringify([
+				{ path: 'src/a.js', find: 'return 2', replace: 'return 3' },
+				{ path: 'src/b.js', find: '= 1', replace: '= 2' },
+			]),
+		)
+
+		const run = (dest: string, ...args: string[]) =>
+			spawnSync('node', [PROVE, '--out', dest, ...args], { cwd: dir, encoding: 'utf8' })
+
+		let last = run(out('out'), '--mutants', out('mutants.json'), '--tests', 'src/a.test.js')
+
+		while (last.status === 3) last = run(out('out'))
+
+		expect(last.status).toBe(0)
+
+		expect(
+			readFileSync(join(out('out'), 'hunks.tsv'), 'utf8')
+				.split('\n')
+				.slice(1, 3),
+		).toEqual([
+			'm1\tsrc/a.js\t3\tmutant\tassertion\tsrc/a.test.js > a two\t',
+			'm2\tsrc/b.js\t1\tmutant\tsurvived\t\t1 test files ran',
+		])
+
+		last = run(out('none'), '--mutants', out('mutants.json'))
+
+		while (last.status === 3) last = run(out('none'))
+
+		expect(readFileSync(join(out('none'), 'hunks.tsv'), 'utf8').split('\n')[2]).toBe(
+			'm2\tsrc/b.js\t1\tmutant\tn/a\t\tno direct test file; give --tests',
+		)
+
+		const calls = readFileSync(join(dir, 'node_modules', '.calls'), 'utf8').split('\n')
+
+		expect(
+			calls
+				.filter((line) => line.startsWith('run '))
+				.every((line) => line.includes(' src/a.test.js ')),
+		).toBe(true)
 	})
 
 	it('names itself in an error, and ends a cleanup that has no plan', () => {

@@ -6,6 +6,8 @@
  *
  *   node .claude/skills/prove/scripts/prove.mjs --out <dir> [--base <ref>]
  *     [--change <ref>] [--paths <a,b>] [--browser <a,b>] [--budget <seconds>]
+ *   node .claude/skills/prove/scripts/prove.mjs --out <dir> --mutants <file>
+ *     [--tests <a,b>] [--change <ref>] [--browser <a,b>] [--budget <seconds>]
  *   node .claude/skills/prove/scripts/prove.mjs --out <dir> --cleanup
  *
  * The first call writes the plan to `<out>/state.json`, and ends. A later call
@@ -30,10 +32,15 @@
  * makes the hunk `crash`, and a timeout there counts as a timeout. A hunk of
  * comments or of Markdown is `skipped`. A code hunk of a deleted file is
  * `n/a`, because the script does not put a deleted file back.
+ *
+ * With `--mutants`, the script reads seeded edits in place of the hunks. It
+ * applies each edit to its file, runs the direct test files of the file in
+ * place of `vitest related`, and restores the file. The same results then
+ * tell whether the tests catch the edit.
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const EXCLUDE = [
@@ -42,6 +49,8 @@ const EXCLUDE = [
 	':(exclude,glob)**/*.test.*',
 	':(exclude,glob)**/*.bench.*',
 ]
+
+const TEST = /\.(?:test|spec)\.[cm]?[jt]sx?$/
 
 const DOC = /\.(?:md|mdx|txt)$/
 
@@ -161,6 +170,112 @@ export function revertHunk(text, baseText, h) {
 	lines.splice(at, h.newLen, ...base.slice(from, from + h.oldLen))
 
 	return lines.join('\n')
+}
+
+/**
+ * Applies one seeded edit: puts `replace` in place of the one match of
+ * `find`. A splice, not `String.replace`, so that a `$` in `replace` stays as
+ * it is.
+ *
+ * @param {string} text - The file.
+ * @param {{ id: string, find: string, replace: string }} m - The edit.
+ * @returns {string} The file with the edit.
+ */
+export function applyMutant(text, m) {
+	if (occurrences(text, m.find) !== 1) {
+		throw new Error(`the find text of ${m.id} does not occur one time`)
+	}
+
+	const at = text.indexOf(m.find)
+
+	return text.slice(0, at) + m.replace + text.slice(at + m.find.length)
+}
+
+function occurrences(text, find) {
+	return find === '' ? 0 : text.split(find).length - 1
+}
+
+/**
+ * Reads the seeded edits of `--mutants` into rows. An edit that does not
+ * give three texts, whose file is not there, that changes nothing, or whose
+ * `find` text does not occur one time in its file, is `n/a`.
+ *
+ * @param {{ path: string, find: string, replace: string, bug?: string }[]} list - The edits.
+ * @param {(path: string) => string | null} read - Reads a file, or gives `null` when it is not there.
+ */
+export function planMutants(list, read) {
+	return list.map((m, index) => {
+		const texts = [m.path, m.find, m.replace].every((v) => typeof v === 'string')
+
+		const text = texts ? read(m.path) : null
+
+		const count = text === null ? 0 : occurrences(text, m.find)
+
+		const note = !texts
+			? 'the edit needs a path, a find text, and a replace text'
+			: text === null
+				? 'the file is not there'
+				: m.find === m.replace
+					? 'the edit changes nothing'
+					: count !== 1
+						? `the find text occurs ${count} times, not one time`
+						: ''
+
+		return {
+			id: `m${index + 1}`,
+			path: String(m.path),
+			newStart: note ? 0 : text.slice(0, text.indexOf(m.find)).split('\n').length,
+			kind: 'mutant',
+			find: m.find,
+			replace: m.replace,
+			bug: m.bug ?? '',
+			result: note ? 'n/a' : null,
+			tests: [],
+			note,
+		}
+	})
+}
+
+/**
+ * The name that an import of `path` ends with: the file name without its
+ * extension, or the folder name for an `index` file.
+ */
+export function moduleName(path) {
+	const name = basename(path, extname(path))
+
+	return name === 'index' ? basename(dirname(path)) : name
+}
+
+/**
+ * The direct test files of a file, relative to `pkgDir`: each test file that
+ * imports the file, and each test file that imports a script file, such as a
+ * consumer or a test helper, that imports the file. The script matches the
+ * end of the import path, also in a file that git does not track yet. It
+ * follows one file between a test and the file. A test that reaches the file
+ * through two files, such as a barrel of a barrel, needs `--tests`.
+ */
+function directTests(root, pkgDir, path) {
+	const importers = (file) => {
+		const name = moduleName(file).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+		const pattern = `['"][^'"]*/${name}(\\.[cm]?[jt]sx?)?['"]`
+
+		const found = git(pkgDir, ['grep', '-l', '--untracked', '-E', pattern, '--', '.'], { allowFail: true })
+
+		return (found ?? '').split('\n').filter(Boolean)
+	}
+
+	const unit = relative(pkgDir, resolve(root, path))
+
+	const direct = importers(unit).filter((f) => f !== unit)
+
+	const tests = new Set(direct.filter((f) => TEST.test(f)))
+
+	for (const consumer of direct.filter((f) => !TEST.test(f) && SCRIPT.test(f))) {
+		for (const f of importers(consumer)) if (TEST.test(f)) tests.add(f)
+	}
+
+	return [...tests].sort()
 }
 
 /**
@@ -385,6 +500,10 @@ function restorePending(state) {
 }
 
 function plan(args) {
+	if (args.mutants && (args.base || args.paths)) {
+		throw new Error('--mutants takes no --base and no --paths')
+	}
+
 	const top = git(process.cwd(), ['rev-parse', '--show-toplevel']).trim()
 
 	const out = resolve(args.out)
@@ -418,7 +537,44 @@ function plan(args) {
 		if (r.status !== 0) throw new Error(`install failed: see ${join(out, 'install.log')}`)
 	}
 
-	const base = args.base
+	const state = {
+		out,
+		top,
+		root,
+		base: null,
+		change,
+		mutants: args.mutants ? resolve(args.mutants) : null,
+		tests: args.tests ? args.tests.split(',') : null,
+		browser: args.browser ? args.browser.split(',') : [],
+		startStatus,
+		startWorktrees,
+		baselines: {},
+		hunks: [],
+		pending: null,
+		done: false,
+	}
+
+	if (state.mutants) {
+		const read = (path) => {
+			const file = resolve(root, path)
+
+			return existsSync(file) ? readFileSync(file, 'utf8') : null
+		}
+
+		state.hunks = planMutants(JSON.parse(readFileSync(state.mutants, 'utf8')), read)
+
+		save(state)
+
+		const open = state.hunks.filter((h) => !h.result)
+
+		const files = new Set(open.map((h) => h.path)).size
+
+		console.log(`plan: ${open.length} seeded edits in ${files} files, ${state.hunks.length - open.length} n/a.`)
+
+		return state
+	}
+
+	state.base = args.base
 		? git(top, ['rev-parse', args.base]).trim()
 		: git(top, ['merge-base', 'origin/main', args.change ?? 'HEAD']).trim()
 
@@ -429,14 +585,14 @@ function plan(args) {
 		'-U0',
 		'--no-color',
 		'--no-renames',
-		base,
+		state.base,
 		...(args.change ? ['HEAD'] : []),
 		'--',
 		...paths,
 		...EXCLUDE,
 	])
 
-	const hunks = parseHunks(diff).map((h, index) => ({
+	state.hunks = parseHunks(diff).map((h, index) => ({
 		id: `h${index + 1}`,
 		...h,
 		result: h.kind === 'code' ? null : h.kind === 'deleted' ? 'n/a' : 'skipped',
@@ -447,22 +603,9 @@ function plan(args) {
 				: '',
 	}))
 
-	const state = {
-		out,
-		top,
-		root,
-		base,
-		change,
-		browser: args.browser ? args.browser.split(',') : [],
-		startStatus,
-		startWorktrees,
-		baselines: {},
-		hunks,
-		pending: null,
-		done: false,
-	}
-
 	save(state)
+
+	const { hunks } = state
 
 	const code = hunks.filter((h) => !h.result)
 
@@ -475,7 +618,10 @@ function plan(args) {
 	return state
 }
 
-/** Runs the baseline of one file: its related tests, and the browser files. */
+/**
+ * Runs the baseline of one file: its related tests, or for a seeded edit its
+ * direct tests (or `--tests`), and the browser files.
+ */
 function baseline(state, path) {
 	const pkg = packageOf(state.root, path, 'test')
 
@@ -485,7 +631,16 @@ function baseline(state, path) {
 
 	const label = `base-${state.hunks.findIndex((h) => h.path === path) + 1}`
 
-	const run = vitest(state, pkg, [rel], 'related', label)
+	const given = state.tests?.map((f) => relative(pkg.dir, resolve(state.root, f)))
+
+	const direct = state.mutants ? (given ?? directTests(state.root, pkg.dir, path)) : null
+
+	// With no file, `vitest run` runs the whole suite of the package.
+	if (direct?.length === 0) return { error: 'no direct test file; give --tests' }
+
+	const run = direct
+		? vitest(state, pkg, direct, 'run', label)
+		: vitest(state, pkg, [rel], 'related', label)
 
 	if (!run.tests) return { error: `the baseline wrote no report (runs/${label}.log)` }
 
@@ -516,7 +671,9 @@ function baseline(state, path) {
 		result.failed.push(...[...brun.tests].filter(([, t]) => t.status === 'failed').map(([k]) => k))
 	}
 
-	if (files.length === 0 && !result.browser) return { error: 'no related test file' }
+	if (files.length === 0 && !result.browser) {
+		return { error: `no ${direct ? 'direct' : 'related'} test file` }
+	}
 
 	return result
 }
@@ -539,7 +696,10 @@ function runHunk(state, h, runs, label) {
 
 	const text = readFileSync(file, 'utf8')
 
-	const baseText = git(state.root, ['show', `${state.base}:${h.path}`], { allowFail: true }) ?? ''
+	const next =
+		h.kind === 'mutant'
+			? applyMutant(text, h)
+			: revertHunk(text, git(state.root, ['show', `${state.base}:${h.path}`], { allowFail: true }) ?? '', h)
 
 	state.pending = { path: h.path, text }
 
@@ -548,7 +708,7 @@ function runHunk(state, h, runs, label) {
 	const all = new Map()
 
 	try {
-		writeFileSync(file, revertHunk(text, baseText, h))
+		writeFileSync(file, next)
 
 		for (const run of runs) {
 			const result = vitest(state, run.pkg, run.files, 'run', `${label}${run.tag}`)
@@ -696,6 +856,11 @@ function finish(state) {
 	save(state)
 }
 
+/** The note of a row, after the bug that a seeded edit gives. */
+function noteOf(h) {
+	return [h.bug, h.note].filter(Boolean).join('; ')
+}
+
 function table(state) {
 	const short = (ref) => (ref === 'working tree' || !ref ? (ref ?? '-') : ref.slice(0, 9))
 
@@ -706,7 +871,9 @@ function table(state) {
 
 		const tests = shown.length > 0 ? `${shown.join(', ')}${more}` : '-'
 
-		const note = h.note ? ` (${h.note.replaceAll('|', '\\|')})` : ''
+		const text = noteOf(h)
+
+		const note = text ? ` (${text.replaceAll('|', '\\|')})` : ''
 
 		return `| \`${h.path}:${h.newStart}\` | ${h.kind} | ${h.result} | ${tests}${note} |`
 	})
@@ -718,7 +885,7 @@ function table(state) {
 	const tsv = [
 		['id', 'path', 'line', 'kind', 'result', 'tests', 'note'].join('\t'),
 		...state.hunks.map((h) =>
-			[h.id, h.path, h.newStart, h.kind, h.result, h.tests.join(' ; '), h.note].join('\t'),
+			[h.id, h.path, h.newStart, h.kind, h.result, h.tests.join(' ; '), noteOf(h)].join('\t'),
 		),
 	]
 
@@ -727,7 +894,9 @@ function table(state) {
 	const shownRows = rows.slice(0, 28)
 
 	return [
-		`## Proof: ${short(state.base)} vs ${short(state.change)}, ${state.hunks.length} hunks`,
+		state.mutants
+			? `## Mutants: ${state.mutants} on ${short(state.change)}, ${state.hunks.length} edits`
+			: `## Proof: ${short(state.base)} vs ${short(state.change)}, ${state.hunks.length} hunks`,
 		'',
 		'| Hunk | Kind | Result | Tests |',
 		'| --- | --- | --- | --- |',
@@ -746,11 +915,13 @@ function table(state) {
 
 /** Ends a call that leaves work for the next call. */
 function more(state) {
-	const code = state.hunks.filter((x) => x.kind === 'code').length
+	const code = state.hunks.filter((x) => x.kind === 'code' || x.kind === 'mutant').length
 
 	const left = state.hunks.filter((x) => !x.result).length
 
-	console.log(`more: ${left} of ${code} code hunks left. Run the same command again.`)
+	const unit = state.mutants ? 'seeded edits' : 'code hunks'
+
+	console.log(`more: ${left} of ${code} ${unit} left. Run the same command again.`)
 
 	process.exit(3)
 }
@@ -759,7 +930,7 @@ function main() {
 	const args = parseArgs(process.argv.slice(2))
 
 	if (!args.out) {
-		console.error('Usage: node prove.mjs --out <dir> [--base <ref>] [--change <ref>] [--paths <a,b>] [--browser <a,b>] [--budget <s>] | --cleanup')
+		console.error('Usage: node prove.mjs --out <dir> [--base <ref>] [--change <ref>] [--paths <a,b>] [--browser <a,b>] [--budget <s>] | --mutants <file> [--tests <a,b>] | --cleanup')
 
 		process.exit(1)
 	}
