@@ -12,7 +12,7 @@ import { createContext } from '../../core/create-context'
 export type RadioGroupSelection = {
 	/** The value of the checked radio, or `undefined` when no radio is checked. */
 	value: unknown
-	/** The native grouping name of the radios that set no `name`. */
+	/** The native grouping name of the radios that follow the group and set no `name`. */
 	name: string
 	/** Checks the radio of `value`, and reports it to the group. */
 	select: (value: unknown) => void

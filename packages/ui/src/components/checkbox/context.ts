@@ -12,7 +12,7 @@ import { createContext } from '../../core/create-context'
 export type CheckboxGroupSelection = {
 	/** The values of the checked boxes. */
 	value: readonly unknown[]
-	/** The native name of the boxes that set no `name`. */
+	/** The native name of the boxes that follow the group and set no `name`. */
 	name: string
 	/** Adds `value` to the value of the group when `checked` is `true`, and else removes it. */
 	toggle: (value: unknown, checked: boolean) => void

@@ -267,6 +267,24 @@ describe('CheckboxGroup value', () => {
 		for (const box of screen.getAllByRole('checkbox')) expect(box).toBeInvalid()
 	})
 
+	it('gives the group name only to the boxes that follow the group', () => {
+		renderUI(
+			<CheckboxGroup aria-label="Toppings" onValueChange={() => {}}>
+				<Checkbox value="cheese" aria-label="Cheese" />
+				<Checkbox value="ham" aria-label="Ham" />
+				<Checkbox aria-label="Extra" />
+			</CheckboxGroup>,
+		)
+
+		const cheese = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Cheese' })
+
+		expect(cheese.name).not.toBe('')
+
+		expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Ham' }).name).toBe(cheese.name)
+
+		expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Extra' }).name).toBe('')
+	})
+
 	it('keeps the own state of a box with no value', async () => {
 		const user = setupUser()
 

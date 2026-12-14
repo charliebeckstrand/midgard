@@ -34,7 +34,7 @@ const joinIds = (...ids: (string | undefined)[]) => ids.filter(Boolean).join(' '
  * means, such as a role or a plan.
  *
  * @remarks
- * Like {@link Radio}, a native radio that binds no Form field. It follows the value of a {@link RadioGroup} that holds
+ * Like {@link Radio}, the card is a native radio that binds no Form field. It follows the value of a {@link RadioGroup} that holds
  * one, or else its own `checked`/`defaultChecked` and a shared `name`. It resolves its id, its states, and its
  * description from the RadioGroup and the Control as Radio does. A read-only card keeps its state. Group cards in a
  * {@link RadioGroup} with a value, or with one `name`. The browser then gives single selection and arrow-key movement:
