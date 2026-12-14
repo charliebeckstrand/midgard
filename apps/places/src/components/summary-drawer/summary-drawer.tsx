@@ -277,7 +277,7 @@ export function SummaryDrawer<T extends Located>({
 				// is how the reader gets back to it.
 				height="fit"
 				// The header holds the close, so the panel shows no Close row.
-				footer={null}
+				footer={false}
 				aria-label={title}
 			>
 				<DrawerHeader closable>

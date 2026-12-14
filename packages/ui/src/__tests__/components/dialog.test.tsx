@@ -130,7 +130,7 @@ describe('Dialog', () => {
 
 		renderUI(
 			<Dialog defaultOpen onOpenChange={onOpenChange}>
-				<DialogPanel footer={null}>
+				<DialogPanel footer={false}>
 					<DialogHeader closable>
 						<DialogTitle>Results</DialogTitle>
 					</DialogHeader>
@@ -152,7 +152,7 @@ describe('Dialog', () => {
 	it('renders no X close in a header that is not closable', () => {
 		renderUI(
 			<Dialog defaultOpen>
-				<DialogPanel footer={null}>
+				<DialogPanel footer={false}>
 					<DialogHeader>
 						<DialogTitle>Results</DialogTitle>
 					</DialogHeader>

@@ -82,7 +82,7 @@ const PANELS: Panel[] = [
 		slot: 'sheet',
 		row: (
 			<Sheet open onOpenChange={() => {}}>
-				<SheetPanel footer={null}>
+				<SheetPanel footer={false}>
 					<SheetHeader>
 						<Flex justify="between" align="center" gap="md">
 							<SheetTitle>Settings</SheetTitle>
@@ -109,7 +109,7 @@ const PANELS: Panel[] = [
 		),
 		bare: (
 			<Sheet open onOpenChange={() => {}}>
-				<SheetPanel aria-label="Bare" footer={null}>
+				<SheetPanel aria-label="Bare" footer={false}>
 					<SheetBody>{LONG}</SheetBody>
 				</SheetPanel>
 			</Sheet>
@@ -142,7 +142,7 @@ const PANELS: Panel[] = [
 		),
 		bareFormed: (
 			<Sheet open onOpenChange={() => {}}>
-				<SheetPanel aria-label="Bare" footer={null}>
+				<SheetPanel aria-label="Bare" footer={false}>
 					<Form defaultValues={{}}>
 						<SheetBody>{LONG}</SheetBody>
 					</Form>
@@ -169,7 +169,7 @@ const PANELS: Panel[] = [
 		),
 		bare: (
 			<Dialog open onOpenChange={() => {}}>
-				<DialogPanel aria-label="Bare" footer={null}>
+				<DialogPanel aria-label="Bare" footer={false}>
 					<DialogBody>{LONG}</DialogBody>
 				</DialogPanel>
 			</Dialog>
@@ -202,7 +202,7 @@ const PANELS: Panel[] = [
 		),
 		bareFormed: (
 			<Dialog open onOpenChange={() => {}}>
-				<DialogPanel aria-label="Bare" footer={null}>
+				<DialogPanel aria-label="Bare" footer={false}>
 					<Form defaultValues={{}}>
 						<DialogBody>{LONG}</DialogBody>
 					</Form>
@@ -215,7 +215,7 @@ const PANELS: Panel[] = [
 		slot: 'drawer',
 		row: (
 			<Drawer open onOpenChange={() => {}}>
-				<DrawerPanel footer={null}>
+				<DrawerPanel footer={false}>
 					<DrawerHeader>
 						<Flex justify="between" align="center" gap="md">
 							<DrawerTitle>Settings</DrawerTitle>
@@ -242,7 +242,7 @@ const PANELS: Panel[] = [
 		),
 		bare: (
 			<Drawer open onOpenChange={() => {}}>
-				<DrawerPanel aria-label="Bare" footer={null}>
+				<DrawerPanel aria-label="Bare" footer={false}>
 					<DrawerBody>{LONG}</DrawerBody>
 				</DrawerPanel>
 			</Drawer>
@@ -275,7 +275,7 @@ const PANELS: Panel[] = [
 		),
 		bareFormed: (
 			<Drawer open onOpenChange={() => {}}>
-				<DrawerPanel aria-label="Bare" footer={null}>
+				<DrawerPanel aria-label="Bare" footer={false}>
 					<Form defaultValues={{}}>
 						<DrawerBody>{LONG}</DrawerBody>
 					</Form>

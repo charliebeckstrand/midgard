@@ -260,7 +260,7 @@ export function CommandPalette({
 				aria-label={intl.formatMessage(messages.label)}
 				// The palette renders its own footer from `footer`, inside the query
 				// context, so the dialog adds none.
-				footer={null}
+				footer={false}
 			>
 				<QueryContext value={queryValue}>
 					{/* A filtering consumer reads the deferred query alone, so a keystroke

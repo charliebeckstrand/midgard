@@ -17,7 +17,7 @@ type RootProps = {
 type Family = {
 	name: string
 	Root: ComponentType<RootProps>
-	Panel: ComponentType<{ 'aria-label'?: string; footer?: ReactNode; children: ReactNode }>
+	Panel: ComponentType<{ 'aria-label'?: string; footer?: boolean; children: ReactNode }>
 	Trigger: ComponentType<{ className?: string; children: ReactNode }>
 	Close: ComponentType<{ children?: ReactNode }>
 }
@@ -54,7 +54,7 @@ describe.each(FAMILIES)('$name trigger', ({ Root, Panel, Trigger, Close }) => {
 				<Trigger>
 					<Button type="button">Open</Button>
 				</Trigger>
-				<Panel aria-label="Panel" footer={null}>
+				<Panel aria-label="Panel" footer={false}>
 					<Close>
 						<Button type="button">Done</Button>
 					</Close>

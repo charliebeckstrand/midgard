@@ -43,7 +43,7 @@ function PopoverInOverlay({ modal }: { modal: boolean }) {
 				</Dialog>
 			) : (
 				<Sheet open={open} onOpenChange={setOpen}>
-					<SheetPanel side="start" modal={false} footer={null} aria-label="Navigation">
+					<SheetPanel side="start" modal={false} footer={false} aria-label="Navigation">
 						<p data-testid="overlay-body">Sheet</p>
 						{popover}
 					</SheetPanel>
@@ -157,7 +157,7 @@ function DialogOverSheet() {
 				Open dialog
 			</button>
 			<Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-				<SheetPanel side="start" modal={false} footer={null} aria-label="Navigation">
+				<SheetPanel side="start" modal={false} footer={false} aria-label="Navigation">
 					<p data-testid="sheet-body">Sheet</p>
 				</SheetPanel>
 			</Sheet>
@@ -192,7 +192,7 @@ function SheetInDialog() {
 							side="start"
 							modal={false}
 							dismissOnBackdrop={false}
-							footer={null}
+							footer={false}
 							aria-label="Navigation"
 						>
 							<p data-testid="sheet-body">Sheet</p>

@@ -14,7 +14,7 @@ function Navigation() {
 			<DrawerTrigger>
 				<Button type="button">Menu</Button>
 			</DrawerTrigger>
-			<DrawerPanel aria-label="Navigation" footer={null}>
+			<DrawerPanel aria-label="Navigation" footer={false}>
 				<Button type="button" onClick={() => setOpen(false)}>
 					Home
 				</Button>

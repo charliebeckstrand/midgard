@@ -91,7 +91,7 @@ describe('DrawerClose', () => {
 
 		renderUI(
 			<Drawer open onOpenChange={onOpenChange}>
-				<DrawerPanel footer={null}>
+				<DrawerPanel footer={false}>
 					<DrawerClose>
 						<button type="button">Close</button>
 					</DrawerClose>
@@ -111,7 +111,7 @@ describe('DrawerClose', () => {
 
 		renderUI(
 			<Drawer open onOpenChange={onOpenChange}>
-				<DrawerPanel footer={null}>
+				<DrawerPanel footer={false}>
 					<DrawerClose>
 						<button type="button" onClick={childClick}>
 							Close

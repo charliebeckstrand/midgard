@@ -34,7 +34,7 @@ function GrowingLine({ children }: { children: (line: ReactNode) => ReactNode })
 function drawer(size: DrawerPanelProps['size']) {
 	return (
 		<Drawer open onOpenChange={() => {}}>
-			<DrawerPanel handle height="half" size={size} aria-label="Probe" footer={null}>
+			<DrawerPanel handle height="half" size={size} aria-label="Probe" footer={false}>
 				<DrawerTitle>Title</DrawerTitle>
 				<DrawerBody>
 					<div style={{ height: 2000 }} />
@@ -120,7 +120,7 @@ describe('panel grip floor (real browser)', () => {
 	it('follows chrome that grows from state inside a bottom sheet that a key sized', async () => {
 		renderUI(
 			<Sheet open onOpenChange={() => {}}>
-				<SheetPanel handle side="bottom" aria-label="Probe" footer={null}>
+				<SheetPanel handle side="bottom" aria-label="Probe" footer={false}>
 					<SheetTitle>Title</SheetTitle>
 					<SheetBody>
 						<div style={{ height: 2000 }} />

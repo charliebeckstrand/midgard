@@ -140,13 +140,13 @@ export type DrawerPanelProps = Omit<DrawerPanelVariants, 'surface' | 'height'> &
 		handle?: boolean
 		children: ReactNode
 		/**
-		 * The content of the footer row that the drawer shows when no `DrawerFooter`
-		 * is in its children. A `DrawerFooter` child replaces it. Set `null` to show
-		 * no footer row.
+		 * Shows the footer row with the standard Close button while no `DrawerFooter`
+		 * is in the children. Give other actions in a `DrawerFooter`, which replaces
+		 * that row.
 		 *
-		 * @defaultValue `<DrawerClose />`, the standard Close button.
+		 * @defaultValue true
 		 */
-		footer?: ReactNode
+		footer?: boolean
 		/**
 		 * Accessible name for drawers without a visible `DrawerTitle`. Ignored once a
 		 * `DrawerTitle` registers.
@@ -306,9 +306,11 @@ export function DrawerPanel({
 
 				<Density step={size}>
 					{children}
-					<DrawerDefaultFooter>
-						{footer === undefined ? <DrawerClose /> : footer}
-					</DrawerDefaultFooter>
+					{footer === false ? null : (
+						<DrawerDefaultFooter>
+							<DrawerClose />
+						</DrawerDefaultFooter>
+					)}
 				</Density>
 			</MotionHeightContext>
 		</PanelSurface>

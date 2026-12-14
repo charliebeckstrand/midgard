@@ -144,7 +144,7 @@ describe('SheetClose', () => {
 
 		renderUI(
 			<Sheet open onOpenChange={onOpenChange}>
-				<SheetPanel footer={null}>
+				<SheetPanel footer={false}>
 					<SheetClose>
 						<button type="button" onClick={childOnClick}>
 							Close

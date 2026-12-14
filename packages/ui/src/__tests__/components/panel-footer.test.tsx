@@ -2,21 +2,9 @@ import type { ComponentType, ReactNode } from 'react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
-import {
-	Dialog,
-	DialogClose,
-	DialogContent,
-	DialogFooter,
-	DialogPanel,
-} from '../../components/dialog'
-import {
-	Drawer,
-	DrawerClose,
-	DrawerContent,
-	DrawerFooter,
-	DrawerPanel,
-} from '../../components/drawer'
-import { Sheet, SheetClose, SheetContent, SheetFooter, SheetPanel } from '../../components/sheet'
+import { Dialog, DialogContent, DialogFooter, DialogPanel } from '../../components/dialog'
+import { Drawer, DrawerContent, DrawerFooter, DrawerPanel } from '../../components/drawer'
+import { Sheet, SheetContent, SheetFooter, SheetPanel } from '../../components/sheet'
 import { allBySlot, attach, bySlot, fireEvent, renderUI, screen, within } from '../helpers'
 import { serverMarkup } from '../helpers/hydrate'
 
@@ -27,7 +15,7 @@ const shown = (elements: HTMLElement[]) =>
 type PanelRootProps = {
 	open: boolean
 	onOpenChange: (open: boolean) => void
-	footer?: ReactNode
+	footer?: boolean
 	children: ReactNode
 }
 
@@ -38,7 +26,7 @@ function composed(
 		onOpenChange: (open: boolean) => void
 		children: ReactNode
 	}>,
-	Panel: ComponentType<{ footer?: ReactNode; children: ReactNode }>,
+	Panel: ComponentType<{ footer?: boolean; children: ReactNode }>,
 ): ComponentType<PanelRootProps> {
 	return function ComposedPanel({ open, onOpenChange, footer, children }: PanelRootProps) {
 		return (
@@ -52,7 +40,6 @@ function composed(
 type Family = {
 	name: string
 	Root: ComponentType<PanelRootProps>
-	Close: ComponentType<{ children?: ReactNode }>
 	Content: ComponentType<{ children?: ReactNode }>
 	Footer: ComponentType<{ children?: ReactNode }>
 }
@@ -61,27 +48,24 @@ const FAMILIES: Family[] = [
 	{
 		name: 'dialog',
 		Root: composed(Dialog, DialogPanel),
-		Close: DialogClose as Family['Close'],
 		Content: DialogContent,
 		Footer: DialogFooter,
 	},
 	{
 		name: 'drawer',
 		Root: composed(Drawer, DrawerPanel),
-		Close: DrawerClose as Family['Close'],
 		Content: DrawerContent,
 		Footer: DrawerFooter,
 	},
 	{
 		name: 'sheet',
 		Root: composed(Sheet, SheetPanel),
-		Close: SheetClose as Family['Close'],
 		Content: SheetContent,
 		Footer: SheetFooter,
 	},
 ]
 
-describe.each(FAMILIES)('$name footer', ({ name, Root, Close, Content, Footer }) => {
+describe.each(FAMILIES)('$name footer', ({ name, Root, Content, Footer }) => {
 	it('shows the standard Close button in a footer after the children', () => {
 		const onOpenChange = vi.fn()
 
@@ -179,32 +163,9 @@ describe.each(FAMILIES)('$name footer', ({ name, Root, Close, Content, Footer })
 		expect(within(container).queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
 	})
 
-	it('shows the footer prop as the content of the footer row', () => {
+	it('shows no footer row when footer is false', () => {
 		renderUI(
-			<Root
-				open
-				onOpenChange={() => {}}
-				footer={
-					<>
-						<Button type="button">Help</Button>
-						<Close />
-					</>
-				}
-			>
-				Body
-			</Root>,
-		)
-
-		const footer = bySlot(document.body, `${name}-footer`)
-
-		expect(footer).toContainElement(screen.getByRole('button', { name: 'Help' }))
-
-		expect(footer).toContainElement(screen.getByRole('button', { name: 'Close' }))
-	})
-
-	it('shows no footer row when footer is null', () => {
-		renderUI(
-			<Root open onOpenChange={() => {}} footer={null}>
+			<Root open onOpenChange={() => {}} footer={false}>
 				Body
 			</Root>,
 		)

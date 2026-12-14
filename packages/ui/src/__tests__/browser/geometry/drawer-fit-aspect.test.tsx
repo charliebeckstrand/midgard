@@ -85,7 +85,7 @@ function FitDrawer({ app }: { app: boolean }) {
 	return (
 		<GlassSurfacesContext value={createFixedStore(app)}>
 			<Drawer open onOpenChange={() => {}}>
-				<DrawerPanel height="fit" footer={null} aria-label="Race">
+				<DrawerPanel height="fit" footer={false} aria-label="Race">
 					<DrawerHeader className="px-0">
 						<DrawerTitle>Texas › Governor</DrawerTitle>
 					</DrawerHeader>

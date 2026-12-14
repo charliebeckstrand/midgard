@@ -189,7 +189,7 @@ export default function EditAMessage() {
 					if (!open) void close()
 				}}
 			>
-				<DrawerPanel initialFocus={field} returnFocusTo={returnTo} footer={null}>
+				<DrawerPanel initialFocus={field} returnFocusTo={returnTo} footer={false}>
 					<DrawerHeader closable>
 						<DrawerTitle>Edit message</DrawerTitle>
 					</DrawerHeader>

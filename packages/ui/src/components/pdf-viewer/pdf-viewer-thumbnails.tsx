@@ -176,7 +176,7 @@ export function PdfViewerThumbnails() {
 					side="start"
 					container={root}
 					// The X beside the title closes the sheet, so it has no Close row.
-					footer={null}
+					footer={false}
 				>
 					{/* The X of the closable header sits beside the `<h2>`, not in it: a
 					    heading takes phrasing content only, and the title names the dialog. */}

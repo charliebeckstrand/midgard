@@ -7267,6 +7267,10 @@
 		"defaultMessage": "Auto",
 		"description": "An option of the Flex field of a playground in the docs. It sets the prop flex to 'auto' on Flex, Stack."
 	},
+	"docs.prop.footer": {
+		"defaultMessage": "Footer",
+		"description": "The label of a field of a playground in the docs. The field sets the prop footer of DialogPanel, DrawerPanel, SheetPanel."
+	},
 	"docs.prop.format": {
 		"defaultMessage": "Format",
 		"description": "The label of a field of a playground in the docs. The field sets the prop format of DateInput, DatePicker."

@@ -13,7 +13,7 @@ type Family = {
 	Root: ComponentType<{ children: ReactNode }>
 	Panel: ComponentType<{
 		'aria-label'?: string
-		footer?: ReactNode
+		footer?: boolean
 		returnFocusTo?: RefObject<HTMLElement | null>
 		children: ReactNode
 	}>
@@ -70,7 +70,7 @@ describe.each(FAMILIES)('$name trigger (real focus manager)', ({ Root, Panel, Tr
 						Open
 					</Button>
 				</Trigger>
-				<Panel aria-label="Panel" footer={null} returnFocusTo={returnFocusTo}>
+				<Panel aria-label="Panel" footer={false} returnFocusTo={returnFocusTo}>
 					<Close>
 						<Button type="button">Done</Button>
 					</Close>

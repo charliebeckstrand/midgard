@@ -7,7 +7,6 @@ import { cn } from '../../core/cn'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { k as heading } from '../../recipes/kata/heading'
 import { k } from '../../recipes/kata/panel'
-import { hasContent } from '../../utilities/children'
 import { ScrollRegionContext } from '../virtual/context'
 import { usePanelA11y } from './context'
 import type {
@@ -141,11 +140,9 @@ export function createPanel(slotPrefix: string, slots?: PanelSlots) {
 
 	/**
 	 * The footer that the root shows when the panel has no Footer slot. Pass the
-	 * content of the footer row. Empty content (see `hasContent`) shows no footer.
+	 * content of the footer row.
 	 */
-	function DefaultFooter({ children }: { children?: ReactNode }) {
-		if (!hasContent(children)) return null
-
+	function DefaultFooter({ children }: { children: ReactNode }) {
 		return (
 			<div
 				data-slot={`${slotPrefix}-footer`}

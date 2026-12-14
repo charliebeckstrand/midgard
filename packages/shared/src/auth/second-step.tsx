@@ -228,7 +228,7 @@ export function SecondStepPanel({ pending }: { pending: SecondStepPending | unde
 		<Dialog open={pending !== undefined} onOpenChange={(open) => open || pending?.resolve(false)}>
 			<DialogPanel
 				// The Cancel button of the form closes the dialog, so it has no Close row.
-				footer={null}
+				footer={false}
 			>
 				<DialogHeader>
 					<DialogTitle>{intl.formatMessage(authMessages.confirmIdentity)}</DialogTitle>

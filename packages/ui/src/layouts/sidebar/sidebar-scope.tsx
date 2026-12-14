@@ -239,7 +239,7 @@ export function SidebarLayoutFloating({ children }: SidebarLayoutCopyProps) {
 					aria-label={intl.formatMessage(messages.navigation)}
 					// The peek closes when the pointer leaves, or on a tap outside it, so it has
 					// no Close row.
-					footer={null}
+					footer={false}
 					className={slots.sheet}
 				>
 					<div className={slots.body} onPointerEnter={peek} onPointerLeave={closeOnLeave}>
@@ -355,7 +355,7 @@ export function SidebarLayoutDrawerPanel({ children }: SidebarLayoutCopyProps) {
 	const offcanvas = useMemo(() => ({ close }), [close])
 
 	return (
-		<DrawerPanel footer={null} aria-label={intl.formatMessage(messages.navigation)}>
+		<DrawerPanel footer={false} aria-label={intl.formatMessage(messages.navigation)}>
 			<OffcanvasContext value={offcanvas}>
 				<div ref={scrollToCurrent} className="contents">
 					<SharedCurrentContext value={shared}>{children}</SharedCurrentContext>

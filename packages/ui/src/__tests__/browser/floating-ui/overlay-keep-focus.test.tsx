@@ -22,7 +22,7 @@ function Steps() {
 				Open
 			</Button>
 			<Drawer open={open} onOpenChange={setOpen}>
-				<DrawerPanel aria-label="Steps" footer={null}>
+				<DrawerPanel aria-label="Steps" footer={false}>
 					<p>Intro</p>
 					{step === 1 ? (
 						<Button type="button" onClick={() => setStep(2)}>
@@ -53,7 +53,7 @@ function PaletteToDrawer() {
 				Search
 			</Button>
 			<Dialog open={palette} onOpenChange={setPalette}>
-				<DialogPanel aria-label="Palette" footer={null}>
+				<DialogPanel aria-label="Palette" footer={false}>
 					<Button
 						type="button"
 						onClick={() => {
@@ -67,7 +67,7 @@ function PaletteToDrawer() {
 				</DialogPanel>
 			</Dialog>
 			<Drawer open={drawer} onOpenChange={setDrawer}>
-				<DrawerPanel aria-label="Result" footer={null}>
+				<DrawerPanel aria-label="Result" footer={false}>
 					<Button type="button">Inside</Button>
 				</DrawerPanel>
 			</Drawer>
@@ -93,7 +93,7 @@ function HidesTrigger() {
 			</div>
 			<Button type="button">After</Button>
 			<Dialog open={open} onOpenChange={setOpen}>
-				<DialogPanel aria-label="Settings" footer={null}>
+				<DialogPanel aria-label="Settings" footer={false}>
 					<Button
 						type="button"
 						onClick={() => {
@@ -120,7 +120,7 @@ function TreeInDialog({ filterRef }: { filterRef?: { current: (() => void) | nul
 
 	return (
 		<Dialog open onOpenChange={() => {}}>
-			<DialogPanel aria-label="Data" footer={null}>
+			<DialogPanel aria-label="Data" footer={false}>
 				<JsonTree
 					data={{ list: Array.from({ length: 500 }, (_, index) => `v${index}`) }}
 					rootKey="root"

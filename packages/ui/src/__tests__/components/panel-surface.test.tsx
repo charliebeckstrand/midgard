@@ -18,7 +18,7 @@ type Family = {
 		onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void
 		modal?: boolean
 		container?: HTMLElement
-		footer?: ReactNode
+		footer?: boolean
 		children: ReactNode
 	}>
 }
@@ -161,7 +161,7 @@ describe.each(FAMILIES)('$name panel surface', ({ name, Root, Panel }) => {
 			// component tree.
 			<button type="button" onClick={onAncestorClick}>
 				<Root open onOpenChange={() => {}}>
-					<Panel aria-label="Panel" footer={null}>
+					<Panel aria-label="Panel" footer={false}>
 						Body
 					</Panel>
 				</Root>
