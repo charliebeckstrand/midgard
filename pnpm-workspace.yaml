@@ -37,7 +37,7 @@ catalog:
   tsup: ^9.0.0
   typescript: ^7.0.2
   us-atlas: ^3.0.1
-  vitest: 5.1.1
+  vitest: 5.1.2
   world-atlas: ^2.0.2
 
 # `auth` and `shared` generate their API types with `openapi-typescript`, which
