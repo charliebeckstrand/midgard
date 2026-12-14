@@ -70,7 +70,7 @@ function useTileLift(
 ) {
 	const store = useDashboardStoreContext()
 
-	const { stepTile, returnTile } = useDashboardActions()
+	const { stepTile, returnTile, lift: bracket } = useDashboardActions()
 
 	const locked = useControlLock()
 
@@ -83,7 +83,12 @@ function useTileLift(
 	}
 
 	// The cell keeps its object while its geometry holds, so it changes only with a move.
-	const lift = useKeyboardLifted<readonly DashboardCell[]>(focusGrip, movable && !locked, cell)
+	const lift = useKeyboardLifted<readonly DashboardCell[]>(
+		focusGrip,
+		movable && !locked,
+		cell,
+		bracket,
+	)
 
 	const { readLifted, setLiftedId, toggleLift, drop, markMoved, takeOrigin, refocus, endRefocus } =
 		lift
@@ -142,6 +147,10 @@ function useTileLift(
 
 	return { lifted: lift.liftedId === id, onKeyDown, onBlur: lift.onBlur }
 }
+
+/** Whether a pointer drag of any tile is live on the board. */
+const readBoardDragging = (_: DashboardView, state: DashboardState) =>
+	state.gesture?.kind === 'drag'
 
 /** No offset. */
 const ORIGIN: DashboardOffset = { x: 0, y: 0 }
@@ -205,7 +214,12 @@ export function useDashboardTileDrag(
 	// canceled lifts nothing.
 	const dragging = isDragging && owned
 
-	const { lifted, onKeyDown, onBlur } = useTileLift(id, cell, node, movable)
+	// A pointer drag on the board ends each lift before it starts, so no tile
+	// takes a lift until the drop. A touch drag of another tile moves no focus,
+	// so the lifted tile gets no blur.
+	const boardDragging = useDashboardStore(readBoardDragging)
+
+	const { lifted, onKeyDown, onBlur } = useTileLift(id, cell, node, movable && !boardDragging)
 
 	const travel = useDashboardStore(
 		useCallback((view: DashboardView) => (dragging ? view.travel : null), [dragging]),

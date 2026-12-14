@@ -19,6 +19,7 @@ import type { MockInstance } from 'vitest'
 import { afterEach, describe, expect, onTestFinished, vi } from 'vitest'
 import { Dialog, DialogPanel } from '../../components/dialog'
 import type {
+	DashboardGestureEndEvent,
 	DashboardHandle,
 	DashboardLayoutItem,
 	DashboardProps,
@@ -724,8 +725,12 @@ describe('Dashboard', () => {
 
 		expect(grip).not.toHaveAttribute('data-dragging')
 
-		// A lift is no drag, so it never reports one.
-		expect(onDragEnd).not.toHaveBeenCalled()
+		// The lift ends on the cells of its start, so its end is canceled.
+		expect(onDragEnd).toHaveBeenCalledExactlyOnceWith({
+			id: 'a',
+			canceled: true,
+			layout: SALES_LAYOUT,
+		})
 
 		// With no lift, the next Escape reaches the dialog.
 		fireEvent.keyDown(grip, { code: 'Escape', key: 'Escape' })
@@ -773,6 +778,99 @@ describe('Dashboard', () => {
 		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
 
 		expect(document.head.querySelector('style[data-drag-cursor]')).toBeNull()
+	})
+
+	it('brackets a keyboard lift with onDragStart and onDragEnd, around its steps', () => {
+		const log: string[] = []
+
+		const saved: DashboardLayoutItem[][] = []
+
+		const ends: DashboardGestureEndEvent[] = []
+
+		renderUI(
+			<Grid
+				onLayout={(next) => {
+					saved.push(next)
+
+					log.push('layout')
+				}}
+				onDragStart={({ id }) => log.push(`start ${id}`)}
+				onDragEnd={(event) => {
+					ends.push(event)
+
+					log.push(`end ${event.id} ${event.canceled}`)
+				}}
+			/>,
+		)
+
+		const grip = screen.getByRole('button', { name: 'Move Revenue' })
+
+		act(() => grip.focus())
+
+		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
+
+		fireEvent.keyDown(grip, { code: 'ArrowDown', key: 'ArrowDown' })
+
+		fireEvent.keyDown(grip, { code: 'Enter', key: 'Enter' })
+
+		expect(log).toEqual(['start a', 'layout', 'end a false'])
+
+		// The end gives the layout that the step saved.
+		expect(ends[0]?.layout).toEqual(saved[0])
+	})
+
+	it('gives the saved layout at the end of a lift, after a change from outside', () => {
+		const onDragEnd = vi.fn()
+
+		const moved: DashboardLayoutItem[] = [
+			...GRID.slice(0, 2),
+			{ id: 'c', x: 8, y: 10, w: 8, h: 10 },
+		]
+
+		const board = (value: DashboardLayoutItem[]) => (
+			<Dashboard
+				aria-label="Sales"
+				editing
+				layout={{ value, onValueChange: vi.fn() }}
+				onDragEnd={onDragEnd}
+			>
+				<DashboardTile id="a" title="Revenue" />
+
+				<DashboardTile id="b" title="Traffic" />
+
+				<DashboardTile id="c" title="Orders" />
+			</Dashboard>
+		)
+
+		const { rerender } = renderUI(board(GRID))
+
+		const grip = screen.getByRole('button', { name: 'Move Revenue' })
+
+		act(() => grip.focus())
+
+		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
+
+		rerender(board(moved))
+
+		fireEvent.keyDown(grip, { code: 'Enter', key: 'Enter' })
+
+		expect(onDragEnd).toHaveBeenCalledExactlyOnceWith({ id: 'a', canceled: true, layout: moved })
+	})
+
+	it('ends a keyboard lift when the board unmounts', () => {
+		const { onDragStart, onDragEnd, unmount } = renderGrid()
+
+		const grip = screen.getByRole('button', { name: 'Move Revenue' })
+
+		act(() => grip.focus())
+
+		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
+
+		expect(onDragStart).toHaveBeenCalledExactlyOnceWith({ id: 'a', layout: GRID })
+
+		unmount()
+
+		expect(onDragEnd).toHaveBeenCalledExactlyOnceWith({ id: 'a', canceled: true, layout: GRID })
 	})
 
 	it('commits each step of a keyboard lift, and keeps the steps on Enter', async () => {
@@ -926,6 +1024,73 @@ describe('Dashboard', () => {
 			expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(
 				expect.objectContaining({ id: 'a', canceled: false }),
 			)
+		})
+
+		it('ends a keyboard lift before a pointer drag of the tile starts', () => {
+			const log: string[] = []
+
+			renderUI(
+				<Grid
+					onDragStart={({ id }) => log.push(`start ${id}`)}
+					onDragEnd={({ id, canceled }) => log.push(`end ${id} ${canceled}`)}
+				/>,
+			)
+
+			const grip = screen.getByRole('button', { name: 'Move Revenue' })
+
+			act(() => grip.focus())
+
+			fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
+
+			fireEvent.pointerDown(grip, { ...PRIMARY, clientX: 0, clientY: 0 })
+
+			fireEvent.pointerMove(document, { ...PRIMARY, clientX: 10, clientY: 0 })
+
+			expect(log).toEqual(['start a', 'end a true', 'start a'])
+
+			// The pointer drag holds the grip pressed.
+			expect(grip).toBePressed()
+
+			fireEvent.pointerUp(document, { ...PRIMARY, clientX: 10, clientY: 0 })
+
+			expect(log).toEqual(['start a', 'end a true', 'start a', 'end a true'])
+
+			// The drop leaves no lift behind.
+			expect(grip).not.toHaveAttribute('aria-pressed')
+		})
+
+		it('ends a keyboard lift before a pointer drag of another tile starts', () => {
+			const log: string[] = []
+
+			renderUI(
+				<Grid
+					onDragStart={({ id }) => log.push(`start ${id}`)}
+					onDragEnd={({ id, canceled }) => log.push(`end ${id} ${canceled}`)}
+				/>,
+			)
+
+			const lifted = screen.getByRole('button', { name: 'Move Revenue' })
+
+			act(() => lifted.focus())
+
+			fireEvent.keyDown(lifted, { code: 'Space', key: ' ' })
+
+			// A touch drag moves no focus, so the lifted grip gets no blur.
+			fireEvent.pointerDown(screen.getByRole('button', { name: 'Move Traffic' }), {
+				...PRIMARY,
+				clientX: 0,
+				clientY: 0,
+			})
+
+			fireEvent.pointerMove(document, { ...PRIMARY, clientX: 10, clientY: 0 })
+
+			expect(log).toEqual(['start a', 'end a true', 'start b'])
+
+			expect(lifted).not.toHaveAttribute('aria-pressed')
+
+			fireEvent.pointerUp(document, { ...PRIMARY, clientX: 10, clientY: 0 })
+
+			expect(log).toEqual(['start a', 'end a true', 'start b', 'end b true'])
 		})
 
 		it('starts no drag from a press on the card outside the grip', () => {
@@ -2270,10 +2435,12 @@ describe('Dashboard gesture owner', () => {
 
 			fireEvent.keyDown(again, { code: 'ArrowRight', key: 'ArrowRight' })
 
-			// A lift is no drag, so it never reports one.
 			expect(onLayout).not.toHaveBeenCalled()
 
-			expect(onDragEnd).not.toHaveBeenCalled()
+			// The edit exit ended the lift once, and no step moved the tile.
+			expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(
+				expect.objectContaining({ id: 'a', canceled: true }),
+			)
 		})
 
 		it('ends a pointer drag with the board when edit mode ends, so the next drag starts', async () => {

@@ -77,24 +77,29 @@ export type DashboardHandle = {
 	tidy: () => boolean
 }
 
-/** The payload when a drag or a resize starts. */
+/** The payload when a drag, a keyboard lift, or a resize starts. */
 export type DashboardGestureStartEvent = {
 	/** The id of the tile that the gesture moves. */
 	id: string
 	/**
-	 * The saved layout at the start. A cancel commits nothing, so a change from
-	 * outside during the gesture stays.
+	 * The saved layout at the start. The cancel of a pointer gesture commits
+	 * nothing, so a change from outside during the gesture stays. Escape in a
+	 * keyboard lift commits the layout from the start of the lift.
 	 */
 	layout: readonly DashboardLayoutItem[]
 }
 
 /**
- * The payload when a drag or a resize ends. A cancel and a gesture that changes
+ * The payload when a drag, a keyboard lift, or a resize ends. A cancel and a gesture that changes
  * nothing both set `canceled`, so each start has exactly one end.
  *
  * @remarks
- * When the layout changes from outside during a gesture, the gesture ends as
- * canceled and commits nothing. The outside change stays on the board.
+ * When the layout changes from outside during a pointer gesture, the gesture
+ * ends as canceled and commits nothing. The outside change stays on the board.
+ * A keyboard lift commits each step at once, so it has no drop to cancel. Its
+ * end gives the saved layout at that time. It is canceled when no step moved
+ * the tile, or when the last step, such as Escape, put the cells back to the
+ * start of the lift.
  *
  * When the `onValueChange` of the layout throws, the gesture still ends once,
  * and the board then throws the error again. An uncontrolled board keeps the new

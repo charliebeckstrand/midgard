@@ -47,7 +47,9 @@ export type KanbanProps<T, C extends KanbanColumnBase<T>> = AccessibleName &
 		/**
 		 * Fires when a pointer drag or a keyboard lift ends, with the key of the
 		 * card. A drop ends it, whether or not the card moved, and so does a
-		 * cancel. It fires after the last `onReorder` of the drag or the lift.
+		 * cancel or an unmount of the board. An unmount ends a drag as a cancel,
+		 * and a lift as a drop. Each start has exactly one end. It fires after the
+		 * last `onReorder` of the drag or the lift.
 		 */
 		onReorderEnd?: (key: string) => void
 		/**

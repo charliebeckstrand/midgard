@@ -71,6 +71,7 @@ function renderDrag(store: DashboardStore, canvasRef = makeCanvas()) {
 			commit: (cells) => ({ layout: cells, kept: true }),
 			onDragStart,
 			onDragEnd,
+			endLift: () => {},
 		}),
 	)
 

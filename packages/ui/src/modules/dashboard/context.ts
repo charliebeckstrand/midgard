@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { createContext } from '../../core/create-context'
+import type { KeyboardLiftBracket } from '../../hooks/use-keyboard-lifted'
 import type { QueryGroup } from '../query/engine/types'
 import type { DashboardTileRank } from './engine/dashboard-layout'
 import type { DashboardSelection } from './engine/dashboard-scope'
@@ -25,7 +26,8 @@ export const [DashboardStoreContext, useDashboardStoreContext] = createContext<D
 
 /**
  * The commands that a tile sends to the nearest `Dashboard`: the resize
- * handlers, the steps of the tile menu, and the scope and error commands. The object keeps its identity for
+ * handlers, the steps of the tile menu, the report of a keyboard lift, and the
+ * scope and error commands. The object keeps its identity for
  * the life of the dashboard.
  *
  * @internal
@@ -38,6 +40,8 @@ export type DashboardActions = DashboardResizeHandlers &
 		updateSelections: (update: (prev: DashboardSelection[]) => DashboardSelection[]) => void
 		/** Reports an error that a tile caught. */
 		reportError: (id: string, error: unknown) => void
+		/** Reports the start and the end of the keyboard lift of a tile as a drag. */
+		lift: KeyboardLiftBracket
 	}
 
 /** @internal */

@@ -384,6 +384,44 @@ describe('useSortableContainers: cancel', () => {
 		})
 	})
 
+	it('ends a live drag as a cancel when the board unmounts, so the item goes back', () => {
+		const events: string[] = []
+
+		let columns = baseColumns
+
+		const { result, rerender, unmount } = renderHook(
+			({ current }: { current: Column[] }) =>
+				useSortableContainers<Card, Column>({
+					containers: current,
+					getKey: (item) => item.id,
+					onReorder: (next, { fromContainer, toContainer }) => {
+						columns = next
+
+						events.push(`reorder ${fromContainer}>${toContainer}`)
+					},
+					names,
+					onDragEnd: (item) => events.push(`end ${item.id}`),
+				}),
+			{ initialProps: { current: columns } },
+		)
+
+		act(() => {
+			drag(result.current).start('a')
+		})
+
+		act(() => {
+			drag(result.current).over('a', 'doing')
+		})
+
+		rerender({ current: columns })
+
+		unmount()
+
+		expect(events).toEqual(['reorder todo>doing', 'reorder doing>todo', 'end a'])
+
+		expect(columns).toEqual(baseColumns)
+	})
+
 	it('reports nothing on a cancel with no cross-container move', () => {
 		const onReorder = vi.fn()
 

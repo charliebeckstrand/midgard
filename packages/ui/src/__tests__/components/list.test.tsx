@@ -1076,6 +1076,34 @@ describe('List keyboard reordering', () => {
 		expect(log).toEqual(['start a', 'reorder a 0>2', 'end a'])
 	})
 
+	it('ends a keyboard lift when the list unmounts, and keeps its moves', () => {
+		const log: string[] = []
+
+		const { container, unmount } = renderUI(
+			<List
+				items={items}
+				getKey={(i) => i.id}
+				onReorder={(_next, { key, from, to }) => log.push(`reorder ${key} ${from}>${to}`)}
+				onReorderStart={(key) => log.push(`start ${key}`)}
+				onReorderEnd={(key) => log.push(`end ${key}`)}
+			>
+				{(item) => <ListItem>{item.label}</ListItem>}
+			</List>,
+		)
+
+		const first = allBySlot(container, 'list-item')[0] as HTMLElement
+
+		first.focus()
+
+		fireEvent.keyDown(first, { key: ' ' })
+
+		fireEvent.keyDown(first, { key: 'End' })
+
+		unmount()
+
+		expect(log).toEqual(['start a', 'reorder a 0>2', 'end a'])
+	})
+
 	it('ignores navigation when modifier keys are pressed', () => {
 		const { container } = renderList()
 
