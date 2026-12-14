@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { DrawerBody } from '../../components/drawer'
 import type { ChatActivityEvent } from '../../modules/chat'
 import { ChatActivity } from '../../modules/chat'
@@ -174,6 +175,37 @@ describe('a long chat activity', () => {
 		expect(inView.length).toBeGreaterThan(0)
 
 		expect(inView).not.toContain(present(link.closest('li'), 'the kept row'))
+	})
+
+	it('tabs from the focused row out of view to the next row of the log', async () => {
+		const ref = (label: string) => [
+			'opened ',
+			{ kind: 'ref' as const, icon: 'file' as const, label, href: `#${label}` },
+		]
+
+		const linked = events.map((event, index) =>
+			index === 2 || index === 3 ? { ...event, text: ref(`step-${index}`) } : event,
+		)
+
+		const { container } = renderUI(
+			<DrawerBody style={{ height: 400, width: 360 }}>
+				<ChatActivity events={linked} />
+			</DrawerBody>,
+		)
+
+		const region = getRegion(container)
+
+		const link = await waitFor(() =>
+			present(container.querySelector<HTMLElement>('a[href="#step-2"]'), 'the link'),
+		)
+
+		link.focus()
+
+		await scrollTo(region, region.scrollHeight / 2)
+
+		await userEvent.keyboard('{Tab}')
+
+		expect(document.activeElement).toBe(container.querySelector('a[href="#step-3"]'))
 	})
 
 	it('holds the row in view still when the log grows past 100 events', async () => {

@@ -7,6 +7,7 @@ import {
 	createKeyFinder,
 	useVirtualFocusKeep,
 } from '../../primitives/virtual/use-virtual-focus-keep'
+import { useVirtualTabReveal } from '../../primitives/virtual/use-virtual-tab-reveal'
 import { pitchLength, useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { FIRST_ROW_ESTIMATE, OVERSCAN } from '../../primitives/virtual/virtual-policy'
 import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margin'
@@ -95,7 +96,9 @@ export type ListWindow = {
  *
  * CSS gives each row one height, so the hook reads the height of one row and
  * measures no row. The window keeps the row that holds the focus
- * (`useVirtualFocusKeep`), so a scroll does not take the focus out of the list. The rows keep their keys, so a change of the items holds
+ * (`useVirtualFocusKeep`), so a scroll does not take the focus out of the list.
+ * A Tab from that row first brings it into view (`useVirtualTabReveal`), so
+ * the focus goes on to the next row of the list. The rows keep their keys, so a change of the items holds
  * the first row in view still (`useVirtualWindow`).
  *
  * The padding of the list stands in for the rows outside the window, so the
@@ -171,7 +174,7 @@ export function useListWindow({
 
 	const { keep } = useVirtualFocusKeep(listRef, { getItemKey, findIndex, enabled })
 
-	const { virtualItems, topSpacer, bottomSpacer, gaps } = useVirtualWindow({
+	const { virtualItems, topSpacer, bottomSpacer, gaps, reveal } = useVirtualWindow({
 		count: enabled ? count : 0,
 		getScrollElement,
 		estimateSize: frame.row,
@@ -182,6 +185,8 @@ export function useListWindow({
 		pitch: ROW_PITCH,
 		keep,
 	})
+
+	useVirtualTabReveal(listRef, reveal, enabled)
 
 	// One array for each window, so a render that keeps the window lets the list
 	// keep its row elements. An empty window draws the first rows, and each

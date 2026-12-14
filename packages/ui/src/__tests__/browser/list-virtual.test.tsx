@@ -196,6 +196,56 @@ describe('a virtual list', () => {
 		expect(Math.floor((region.scrollTop - 120) / pitch) + 1).toBe(place)
 	})
 
+	it('tabs from the focused row out of view to the next row of the list', async () => {
+		const { container, region } = await renderFrame()
+
+		present(container.querySelector<HTMLElement>('a[href="#row-2"]'), 'the link').focus()
+
+		await scrollTo(region, region.scrollHeight / 2)
+
+		await userEvent.keyboard('{Tab}')
+
+		expect(document.activeElement).toBe(container.querySelector('a[href="#row-3"]'))
+
+		await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
+
+		expect(document.activeElement).toBe(container.querySelector('a[href="#row-2"]'))
+	})
+
+	it('brings the focused row out of view into view on Option+Tab', async () => {
+		const { container, region } = await renderFrame()
+
+		const link = present(container.querySelector<HTMLElement>('a[href="#row-2"]'), 'the link')
+
+		link.focus()
+
+		await scrollTo(region, region.scrollHeight / 2)
+
+		// Safari on macOS moves to links with Option+Tab, so the key must render the
+		// rows around the focused row as Tab does.
+		link.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', altKey: true, bubbles: true }))
+
+		expect(container.querySelector('a[href="#row-3"]')).not.toBeNull()
+	})
+
+	it('shift-tabs from the focused row out of view to the row before it', async () => {
+		const { container, region } = await renderFrame()
+
+		await scrollTo(region, region.scrollHeight)
+
+		const link = await waitFor(() =>
+			present(container.querySelector<HTMLElement>('a[href="#row-190"]'), 'the link'),
+		)
+
+		link.focus()
+
+		await scrollTo(region, 0)
+
+		await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
+
+		expect(document.activeElement).toBe(container.querySelector('a[href="#row-189"]'))
+	})
+
 	it('keeps the row that holds the focus when the list starts to window', async () => {
 		const grown = (count: number) => (
 			<DrawerBody style={{ height: 300, width: 360 }}>

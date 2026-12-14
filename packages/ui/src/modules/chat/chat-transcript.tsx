@@ -19,6 +19,7 @@ import {
 	createKeyFinder,
 	useVirtualFocusKeep,
 } from '../../primitives/virtual/use-virtual-focus-keep'
+import { useVirtualTabReveal } from '../../primitives/virtual/use-virtual-tab-reveal'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { OVERSCAN, WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { k } from '../../recipes/kata/chat-transcript'
@@ -215,7 +216,8 @@ const ChatTranscriptRow = memo(function ChatTranscriptRow({
  * {@link useVirtualWindow}, and spacers stand in for the others. Its newest 20
  * rows stay mounted. The server paint holds them, so the hydration keeps them.
  * The row that holds the focus also stays mounted (`useVirtualFocusKeep`), so
- * a scroll does not take the focus out of the transcript. A print renders each
+ * a scroll does not take the focus out of the transcript. A Tab from that row
+ * first brings it into view (`useVirtualTabReveal`). A print renders each
  * row. A streamed chunk re-renders the rows that render,
  * not the whole transcript.
  *
@@ -431,7 +433,7 @@ export function ChatTranscript({
 	// The end anchor keeps a pinned transcript at its end while a row grows. The
 	// append rule below follows a new row. Where the anchor does not hold the end,
 	// as on iOS, the pin takes the transcript back there.
-	const { virtualItems, topSpacer, bottomSpacer, gaps, scrollToIndex, measureRef } =
+	const { virtualItems, topSpacer, bottomSpacer, gaps, scrollToIndex, reveal, measureRef } =
 		useVirtualWindow({
 			count,
 			getScrollElement,
@@ -441,6 +443,10 @@ export function ChatTranscript({
 			anchorTo: 'end',
 			keep: [...tail, ...focusKeep],
 		})
+
+	// A Tab from the focused row out of view first brings it into view, so the
+	// focus goes on to the next message, not to the first message in view.
+	useVirtualTabReveal(containerRef, reveal, tailStart > 0)
 
 	// The rows and the spacers. A resize of them moves the end.
 	const contentRef = useRef<HTMLDivElement>(null)

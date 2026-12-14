@@ -1,5 +1,6 @@
 import { _resetIOSDetectionForTests } from '@tanstack/virtual-core'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import type { ChatEmbedRenderer, ChatMessageData } from '../../modules/chat'
 import { ChatEmbedProvider, ChatTranscript } from '../../modules/chat'
 import { frames, present, renderUI, waitFor } from '../helpers'
@@ -233,6 +234,40 @@ describe('the transcript window', () => {
 		expect(inView.length).toBeGreaterThan(0)
 
 		expect(kept?.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.top)
+	})
+
+	it('tabs from the focused row out of view to the next message', async () => {
+		const messages = history(200).map((message, index) =>
+			index === 3 ? { ...message, content: `${message.content} [Source](#source)` } : message,
+		)
+
+		const { container, transcript } = await mountAtEnd(messages)
+
+		await scrollTo(transcript, 0)
+
+		// The last tab stop of message 2, so the next Tab leaves the message.
+		const row = await waitFor(() =>
+			present(
+				container.querySelector<HTMLElement>('[data-slot="chat-message"][data-index="2"]'),
+				'message 2',
+			),
+		)
+
+		const stops = row.querySelectorAll<HTMLElement>(
+			'a[href], button:not([disabled]), [tabindex="0"]',
+		)
+
+		const last = present(stops[stops.length - 1] ?? row, 'the last stop')
+
+		last.focus()
+
+		await scrollTo(transcript, transcript.scrollHeight / 2)
+
+		await userEvent.keyboard('{Tab}')
+
+		expect(
+			document.activeElement?.closest('[data-slot="chat-message"]')?.getAttribute('data-index'),
+		).toBe('3')
 	})
 
 	it('jumps to the end, with no glide, when its history arrives after the mount', async () => {
