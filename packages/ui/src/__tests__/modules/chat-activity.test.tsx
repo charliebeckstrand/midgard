@@ -560,6 +560,8 @@ describe('the name of a finished phase', () => {
 
 		expect(toggle).toHaveAttribute('data-open')
 
+		expect(toggle.querySelector('svg')).not.toBeNull()
+
 		await user.click(toggle)
 
 		expect(toggle).toBeCollapsed()
@@ -593,6 +595,9 @@ describe('the name of a finished phase', () => {
 		expect(toggle).toHaveAttribute('tabindex', '-1')
 
 		expect(toggle).toHaveAttribute('data-disabled')
+
+		// A group that cannot collapse shows no chevron.
+		expect(toggle.querySelector('svg')).toBeNull()
 
 		await user.click(toggle)
 

@@ -314,7 +314,7 @@ type ChatActivityPhaseProps = {
  * @remarks
  * A group collapses when it is finished. While a step of it runs, the name
  * stays a button, so it keeps the focus that it has, but it is
- * `aria-disabled`, leaves the tab order, and does nothing.
+ * `aria-disabled`, leaves the tab order, shows no chevron, and does nothing.
  *
  * @internal
  */
@@ -359,7 +359,7 @@ function ChatActivityPhase({
 					className={slots.phaseToggle}
 				>
 					{group.phase} ({intl.formatNumber(group.rows.length)})
-					<Icon icon={collapsed ? ChevronRight : ChevronDown} size={12} />
+					{finished && <Icon icon={collapsed ? ChevronRight : ChevronDown} size={12} />}
 				</button>
 			</span>
 		</div>
