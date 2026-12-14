@@ -62,10 +62,6 @@ export function PdfViewerMagnifierSettings({ disabled, failed }: PdfViewerMagnif
 		setMagnifierChoice,
 	} = usePdfViewerContext()
 
-	// Scopes the radio `name`s, which is what groups a set of radios natively. Two viewers on
-	// one page would otherwise share three groups, and each would steer the other's lens.
-	const scope = useId()
-
 	const intl = useIntl()
 
 	// The toolbar renders this only where the consumer asked for a loupe, so the settings are
@@ -104,7 +100,6 @@ export function PdfViewerMagnifierSettings({ disabled, failed }: PdfViewerMagnif
 						</SwitchField>
 
 						<PdfViewerMagnifierChoice
-							name={`${scope}-zoom`}
 							label={intl.formatMessage(pdfViewerMessages.magnification)}
 							options={zoomOptions}
 							value={choice.zoom}
@@ -112,7 +107,6 @@ export function PdfViewerMagnifierSettings({ disabled, failed }: PdfViewerMagnif
 						/>
 
 						<PdfViewerMagnifierChoice
-							name={`${scope}-size`}
 							label={intl.formatMessage(pdfViewerMessages.size)}
 							options={sizeOptions}
 							value={choice.size}
@@ -120,7 +114,6 @@ export function PdfViewerMagnifierSettings({ disabled, failed }: PdfViewerMagnif
 						/>
 
 						<PdfViewerMagnifierChoice
-							name={`${scope}-delay`}
 							label={intl.formatMessage(pdfViewerMessages.delay)}
 							options={delayOptions}
 							value={choice.delay}
@@ -135,8 +128,6 @@ export function PdfViewerMagnifierSettings({ disabled, failed }: PdfViewerMagnif
 
 /** Props for {@link PdfViewerMagnifierChoice}. @internal */
 type PdfViewerMagnifierChoiceProps<T extends string> = {
-	/** Groups the radios natively, and must be unique to this group on the page. */
-	name: string
 	/** Captions the group, and names it for assistive tech. */
 	label: string
 	options: readonly MagnifierOption<T>[]
@@ -152,12 +143,14 @@ type PdfViewerMagnifierChoiceProps<T extends string> = {
  * `<legend>`, and again names the `radiogroup` the `RadioGroup` renders through
  * `aria-labelledby`. Both are needed, because a legend does not reach a `radiogroup` div.
  *
+ * The group holds the value, and gives its radios one native grouping name of its own. Two
+ * viewers on one page thus never share a group.
+ *
  * It is local rather than in a file of its own. It has no meaning outside this dialog. A move
  * would only put three call sites further from the settings that they configure.
  * @internal
  */
 function PdfViewerMagnifierChoice<T extends string>({
-	name,
 	label,
 	options,
 	value,
@@ -170,15 +163,19 @@ function PdfViewerMagnifierChoice<T extends string>({
 	return (
 		<Fieldset className={k().settings.group}>
 			<Legend id={legendId}>{label}</Legend>
-			<RadioGroup aria-labelledby={legendId} className={k().settings.options}>
+			<RadioGroup
+				aria-labelledby={legendId}
+				className={k().settings.options}
+				value={value}
+				// A check of a radio gives its value. Only a Form reset gives `null`, and no Form binds
+				// this group.
+				onValueChange={(next) => {
+					if (next !== null) onChange(next)
+				}}
+			>
 				{options.map((option) => (
 					<RadioField key={option.value}>
-						<Radio
-							name={name}
-							value={option.value}
-							checked={value === option.value}
-							onChange={() => onChange(option.value)}
-						/>
+						<Radio value={option.value} />
 						<Label>{option.label(intl)}</Label>
 					</RadioField>
 				))}
