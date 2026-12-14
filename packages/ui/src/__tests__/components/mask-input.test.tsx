@@ -83,6 +83,59 @@ describe('MaskInput', () => {
 		expect(input.selectionStart).toBe(3)
 	})
 
+	// A caret before a trailing separator lets backspace remove the last digit.
+	it('keeps the caret before a separator that the mask adds at the end', async () => {
+		const formatEager = (raw: string) => {
+			const d = raw.replace(/\D/g, '').slice(0, 6)
+
+			return d.length < 3 ? d : `${d.slice(0, 3)}-${d.slice(3)}`
+		}
+
+		const { container } = renderUI(<MaskInput mask={formatEager} />)
+
+		const input = getSlot<HTMLInputElement>(container, 'mask-input')
+
+		const user = setupUser()
+
+		await user.type(input, '123')
+
+		expect(input.value).toBe('123-')
+
+		expect(input.selectionStart).toBe(3)
+
+		await user.keyboard('{Backspace}')
+
+		expect(input.value).toBe('12')
+	})
+
+	it('counts a typed `+` by default', async () => {
+		const formatSigned = (raw: string) => {
+			const sign = raw.startsWith('+') ? '+' : ''
+
+			const d = raw.replace(/\D/g, '').slice(0, 4)
+
+			return sign + (d.length <= 2 ? d : `${d.slice(0, 2)} ${d.slice(2)}`)
+		}
+
+		const { container } = renderUI(<MaskInput mask={formatSigned} defaultValue="1234" />)
+
+		const input = getSlot<HTMLInputElement>(container, 'mask-input')
+
+		expect(input.value).toBe('12 34')
+
+		input.focus()
+
+		input.setSelectionRange(0, 0)
+
+		const user = setupUser()
+
+		await user.keyboard('+')
+
+		expect(input.value).toBe('+12 34')
+
+		expect(input.selectionStart).toBe(1)
+	})
+
 	it('honors a custom meaningful predicate', async () => {
 		const format = (raw: string) =>
 			raw
