@@ -15,6 +15,7 @@ Each step names the agent or the skill that holds its detail.
 Behavior is each effect that a test can observe, such as a return value, a render, a call, or a log line.
 A change to only comments, types, or Markdown changes no behavior.
 Before the review of §5, give the proof to the [`prover`](../../agents/prover.md) agent, or run the [`prove`](../prove/SKILL.md) skill when you cannot start an agent.
+Put each code hunk that the proof gives as `survived` under `Not verified` in the `## Review` section, with the reason that no test fails without it, such as a refactor, a type, or a dead branch.
 
 1.2 While you edit, run only the tests of the unit that you change: `pnpm -F <package> test <path>`, with the path relative to the package.
 A path such as `src/__tests__/components/badge` selects each test file whose name starts with the name of the unit ([CONVENTIONS.md](../../../CONVENTIONS.md) §10.1).

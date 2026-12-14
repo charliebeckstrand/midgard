@@ -54,7 +54,7 @@ It names each check that the author did not do only under `Not verified` in that
 Each sentence of the description, the `## Review` section included, is true of the final diff.
 When a sentence says that a check ran, that check ran on the code of the final diff.
 
-The section has the four parts of the table, in this order.
+The section has the five parts of the table, in this order.
 Each part is one list item that starts with its label and a colon.
 A part with no item holds the word "None".
 A part with one item, or with "None", keeps it on the same line.
@@ -67,6 +67,7 @@ A part with two or more items puts each item on its own line, in a nested list:
   - <finding> in `<file>`. Reach: <places searched, or an area for a wider look>.
   - <finding> in `<file>`. Reach: <places searched>.
 - Rejected: <finding>, because <reason>.
+- Decided: <choice>, not <option not taken>, because <reason>.
 - Look again: None
 - Not verified: <check>, because <reason>.
 ```
@@ -75,8 +76,9 @@ A part with two or more items puts each item on its own line, in a nested list:
 |---|---|
 | Fixed | The finding and the file of the fix. Then the reach of the cause (CLAUDE.md §1.4): the places that you searched, or an area for a wider look. |
 | Rejected | The finding and the reason under CLAUDE.md §1.5. |
+| Decided | A choice that the task left open and that the author made, such as a threshold, a default, or a fallback. Then the option that the author did not take, and the reason. |
 | Look again | An area or a risk that needs a second view, and the reason. |
-| Not verified | A check that the author did not do and that the CI of the pull request does not do (CLAUDE.md §1.6). Examples are a browser check and an input that the author could not make. |
+| Not verified | A check that the author did not do and that the CI of the pull request does not do (CLAUDE.md §1.6). Examples are a browser check, an input that the author could not make, and a code hunk with no test that fails without it (`workflow` §1.1). |
 
 This form is the one source of the section.
 Other files point to it and do not restate it.
@@ -98,6 +100,7 @@ These are findings:
 - a missing part of a section that exists;
 - an item that is not true;
 - an item that leaves out a field of the table of §3.1, such as a Fixed item with no reach;
+- a choice of the diff that the task left open and that no Decided item lists;
 - a skip of the `review` skill for a change that has behavior (`workflow` §5.2).
 
 These are not findings:
@@ -106,5 +109,5 @@ These are not findings:
 - the layout of the section, such as its labels, its list form, and its order;
 - an item that the part does not need, such as a Not verified check that CI also does.
 
-When a finding matches a Rejected item, report it only when the reason of the item is not correct.
+When a finding matches a Rejected or a Decided item, report it only when the reason of the item is not correct.
 That finding tells why the reason is not correct.
