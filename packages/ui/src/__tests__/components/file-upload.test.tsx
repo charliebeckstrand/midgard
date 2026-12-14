@@ -82,8 +82,8 @@ describe('FileUpload drop variant selection', () => {
 	it('names the gesture of the primary pointer in the drop prompt', () => {
 		renderUI(<FileUploadDrop />)
 
-		// jsdom resolves no media query, so the classes stand in for the text that
-		// shows. The browser suite reads the name that a fine pointer gets.
+		// jsdom loads no Tailwind, so the classes stand in for the text that shows.
+		// The browser suite reads the name that a fine pointer gets.
 		expect(screen.getByText('Drop files here or click to browse')).toHaveClass(
 			'pointer-coarse:hidden',
 		)

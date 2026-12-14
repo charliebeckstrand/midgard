@@ -5,7 +5,7 @@ import ContainerPlayground from './playground.tsx'
 export default function ContainerPage() {
 	return (
 		<>
-			<ExamplePlayground of={ContainerPlayground} api={api} omit={['size']} />
+			<ExamplePlayground of={ContainerPlayground} api={api} omit={['width']} />
 			<ApiTable api={api} />
 		</>
 	)

@@ -94,7 +94,7 @@ describe('a11y focus: restoration (dropdown family)', () => {
 				<PopoverTrigger>
 					<Button variant="outline">Details</Button>
 				</PopoverTrigger>
-				<PopoverContent autoFocus aria-label="Details">
+				<PopoverContent initialFocus aria-label="Details">
 					<Button>Inside</Button>
 				</PopoverContent>
 			</Popover>

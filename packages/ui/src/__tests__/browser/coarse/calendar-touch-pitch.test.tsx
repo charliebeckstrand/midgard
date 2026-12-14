@@ -1,6 +1,7 @@
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { Calendar, CalendarRange, CalendarSkeleton } from '../../../components/calendar'
+import { Calendar, CalendarSkeleton } from '../../../components/calendar'
+import { CalendarRangeInternal } from '../../../components/calendar/calendar-range'
 import { scale } from '../../../recipes/kata/calendar'
 import { getSlot, present, renderUI } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
@@ -99,7 +100,7 @@ describe('the touch pitch of Calendar on a coarse pointer', () => {
 
 	it('fills each column with the days of a range band', () => {
 		const { container } = renderUI(
-			<CalendarRange
+			<CalendarRangeInternal
 				size="sm"
 				rangeStart={new Date(2026, 4, 11)}
 				rangeEnd={new Date(2026, 4, 14)}

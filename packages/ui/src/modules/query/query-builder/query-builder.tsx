@@ -93,11 +93,11 @@ export type QueryBuilderProps = Omit<
 	 */
 	allowGroups?: boolean
 	/**
-	 * Hides the field selector of each rule, for a single fixed field such as a
-	 * column-scoped filter. Supply that one field in `fields`.
-	 * @defaultValue false
+	 * Shows the field selector of each rule. Set `false` for a single fixed
+	 * field, such as a column-scoped filter, and give that one field in `fields`.
+	 * @defaultValue true
 	 */
-	hideFieldSelector?: boolean
+	fieldSelector?: boolean
 	/**
 	 * The axis of the field, the operator, and the value of each rule:
 	 * `vertical` stacks them at full width, and `horizontal` puts them in a row
@@ -175,7 +175,7 @@ export function QueryBuilder({
 	invalid,
 	'aria-describedby': ariaDescribedBy,
 	allowGroups = true,
-	hideFieldSelector = false,
+	fieldSelector = true,
 	orientation = QUERY_BUILDER_ORIENTATION,
 	requireRule = false,
 	reorder = false,
@@ -265,7 +265,7 @@ export function QueryBuilder({
 			getField,
 			disabled,
 			allowGroups,
-			hideFieldSelector,
+			fieldSelector,
 			orientation,
 			requireRule,
 			reorderable: reorder,
@@ -276,7 +276,7 @@ export function QueryBuilder({
 			getField,
 			disabled,
 			allowGroups,
-			hideFieldSelector,
+			fieldSelector,
 			orientation,
 			requireRule,
 			reorder,

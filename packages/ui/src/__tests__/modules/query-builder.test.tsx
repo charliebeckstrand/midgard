@@ -229,10 +229,12 @@ describe('QueryBuilder', () => {
 		expect(labels).toContain('Operator')
 	})
 
-	it('hides the field selector when hideFieldSelector is set', () => {
+	it('hides the field selector when fieldSelector is false', () => {
 		const tree = createGroup('and', [createRule(fields[0])])
 
-		const { container } = renderUI(<QueryBuilder fields={fields} value={tree} hideFieldSelector />)
+		const { container } = renderUI(
+			<QueryBuilder fields={fields} value={tree} fieldSelector={false} />,
+		)
 
 		const labels = Array.from(
 			container.querySelectorAll('[data-slot="listbox-button"]'),
@@ -986,7 +988,7 @@ describe('QueryBuilder add focus', () => {
 	})
 
 	it('moves focus to the operator select when the field select is hidden', () => {
-		renderUI(<QueryBuilder fields={fields} hideFieldSelector />)
+		renderUI(<QueryBuilder fields={fields} fieldSelector={false} />)
 
 		openAddMenu()
 

@@ -33,7 +33,7 @@ describe('ShinyText sweep direction (real browser)', () => {
 		// With no sweep, the shine rests where the sweep starts.
 		rerender(
 			<LocaleProvider dir={dir}>
-				<ShinyText direction={direction} disabled>
+				<ShinyText direction={direction} animate={false}>
 					Shine
 				</ShinyText>
 			</LocaleProvider>,

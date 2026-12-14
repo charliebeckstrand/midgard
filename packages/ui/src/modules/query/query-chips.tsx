@@ -2,7 +2,7 @@
 
 import type { HTMLAttributes, ReactNode } from 'react'
 import { Fragment, useCallback, useId, useRef } from 'react'
-import { BadgeRemovable } from '../../components/badge'
+import { BadgeRemovableInternal } from '../../components/badge/badge-removable'
 import { Button } from '../../components/button'
 import { announce } from '../../core/announcer'
 import { cn } from '../../core/cn'
@@ -95,7 +95,7 @@ export type QueryChipsProps = Omit<HTMLAttributes<HTMLElement>, 'defaultValue'> 
 	 * rows.
 	 * @defaultValue `'No filters'`, in the language of the reader.
 	 */
-	emptyLabel?: ReactNode
+	empty?: ReactNode
 }
 
 /**
@@ -130,7 +130,7 @@ function QueryChip({ token, onRemove, disabled, register }: QueryChipProps) {
 	const ref = useCallback((el: HTMLButtonElement | null) => register(id, el), [register, id])
 
 	return (
-		<BadgeRemovable
+		<BadgeRemovableInternal
 			label={renderToken(token)}
 			className={k().chip}
 			disabled={disabled}
@@ -146,7 +146,7 @@ function QueryChip({ token, onRemove, disabled, register }: QueryChipProps) {
 					<span className={k().value}>{token.value}</span>
 				</>
 			)}
-		</BadgeRemovable>
+		</BadgeRemovableInternal>
 	)
 }
 
@@ -175,7 +175,7 @@ function focusLadder(tokens: QuerySummaryToken[], id: string): string[] {
  * across its controls. A chip's remove button removes its rule. A combinator
  * switches between AND and OR on a click. After a removal, focus moves to a
  * neighbor chip. After the last removal, focus moves to the row, which then
- * shows `emptyLabel`. The row is controlled or uncontrolled through
+ * shows `empty`. The row is controlled or uncontrolled through
  * `value`/`onValueChange`. A blank or half-built rule has no chip, as in
  * `QuerySummary`.
  *
@@ -194,7 +194,7 @@ export function QueryChips({
 	readOnly = false,
 	disabled = false,
 	'aria-label': ariaLabelProp,
-	emptyLabel: emptyLabelProp,
+	empty: emptyProp,
 	className,
 	onKeyDown: onKeyDownProp,
 	...props
@@ -207,7 +207,7 @@ export function QueryChips({
 
 	const ariaLabel = ariaLabelProp ?? intl.formatMessage(messages.filters)
 
-	const emptyLabel = emptyLabelProp ?? intl.formatMessage(messages.noFilters)
+	const emptyContent = emptyProp ?? intl.formatMessage(messages.noFilters)
 
 	const rowRef = useRef<HTMLDivElement>(null)
 
@@ -327,7 +327,7 @@ export function QueryChips({
 				checkForDefaultPrevented: false,
 			})}
 		>
-			{empty ? <span className={k().empty}>{emptyLabel}</span> : body}
+			{empty ? <span className={k().empty}>{emptyContent}</span> : body}
 			{/* The full sentence keeps the brackets for assistive technology, which
 			    hears only the focused control inside the toolbar. */}
 			<span id={descriptionId} hidden>

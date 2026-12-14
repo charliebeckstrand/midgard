@@ -112,8 +112,9 @@ afterEach((ctx) => {
 	// largest tree in the suite for each test, and discard all but one.
 	if (ctx.task.result?.state === 'fail') console.error(`page state at failure:\n  ${pageState()}`)
 
-	// As in the jsdom setup: the spies, the stubs, and a fake clock that a case
-	// times out with come off before `cleanup`.
+	// The spies, the stubs, and a fake clock that a case times out with come off
+	// before `cleanup`. The jsdom setup removes the clock after `cleanup`,
+	// because jsdom schedules on the timers that a case fakes.
 	restoreTestState()
 
 	cleanup()

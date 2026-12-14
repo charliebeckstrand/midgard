@@ -63,7 +63,7 @@ export type ChartExportOutcome =
 
 /**
  * A chart's right-click menu configuration: the shared {@link ContextMenuOptions}
- * (custom `items`, `defaultItems`, `insert`) plus the chart's own export
+ * (custom `items`, `insert`) plus the chart's own export
  * options.
  */
 export type ChartContextMenuOptions = Omit<ContextMenuOptions, 'items'> & {
@@ -480,8 +480,6 @@ export function ChartContextMenu({
 	// touch screen can show beside the hold. A press of the button lands on no
 	// mark, so a function-form `items` gets `index: null` there, not the mark of
 	// an earlier right-click.
-	const defaultItems = options?.defaultItems
-
 	const insert = options?.insert
 
 	const button = options?.button ?? false
@@ -489,8 +487,8 @@ export function ChartContextMenu({
 	const capped = options?.capped
 
 	const entries = useMemo(
-		() => chartMenuEntries({ items, defaultItems, insert }, defaults),
-		[items, defaultItems, insert, defaults],
+		() => chartMenuEntries({ items, insert }, defaults),
+		[items, insert, defaults],
 	)
 
 	// The menu, its button, and the data dialog take this one name.
@@ -516,7 +514,6 @@ export function ChartContextMenu({
 			<ContextMenu
 				defaults={defaults}
 				items={customItems}
-				defaultItems={defaultItems}
 				insert={insert}
 				capped={capped}
 				aria-label={chartMenuName(intl, name)}

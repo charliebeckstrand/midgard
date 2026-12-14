@@ -15,7 +15,7 @@ import { Box } from '../../structure/box'
 import { usePopoverContext, usePopoverPosition } from './context'
 
 /**
- * Props for {@link PopoverContent}: focus behavior (`autoFocus`/`modal`), `size`,
+ * Props for {@link PopoverContent}: focus behavior (`initialFocus`/`modal`), `size`,
  * and the accessible name. The animated `<div>` of the panel takes the rest,
  * except the keys that Motion gives a meaning of its own. The `className` goes
  * on the padded box inside it.
@@ -32,7 +32,7 @@ export type PopoverContentProps = Omit<
 	 * `null`.
 	 * @defaultValue false
 	 */
-	autoFocus?: boolean | ((panel: HTMLElement) => HTMLElement | null)
+	initialFocus?: boolean | ((panel: HTMLElement) => HTMLElement | null)
 	/**
 	 * Traps focus inside the panel while open (`FloatingFocusManager`): Tab
 	 * cycles within it and focus returns to the trigger on close. For panels
@@ -70,13 +70,13 @@ export type PopoverContentProps = Omit<
  * The floating surface. Non-modal by default: a non-modal focus manager puts
  * the panel in the tab order right after the trigger. Tab goes from the
  * trigger into the panel and from the panel on into the page, an outside
- * press dismisses it, and focus returns to the trigger on close. `autoFocus` moves initial focus into the panel on
+ * press dismisses it, and focus returns to the trigger on close. `initialFocus` moves initial focus into the panel on
  * open; `modal` traps focus inside it. Use `Dialog` for page-level modal
  * content. The panel stamps `data-open` while it is open.
  */
 export function PopoverContent({
 	className,
-	autoFocus = false,
+	initialFocus = false,
 	modal = false,
 	size,
 	glass: glassProp,
@@ -112,9 +112,9 @@ export function PopoverContent({
 
 	// The surface calls it after the commit that attaches the panel, so the ref
 	// holds the node.
-	const target = typeof autoFocus === 'function' ? autoFocus : undefined
+	const target = typeof initialFocus === 'function' ? initialFocus : undefined
 
-	const initialFocus = autoFocus
+	const arrival = initialFocus
 		? () => {
 				const panel = contentRef.current
 
@@ -135,7 +135,7 @@ export function PopoverContent({
 			// trigger into the panel and from the panel on to the next element after
 			// the trigger.
 			focus={{ context: floatingContext, mode: modal ? 'modal' : 'tab-order' }}
-			initialFocus={initialFocus}
+			initialFocus={arrival}
 		>
 			<m.div
 				data-slot="popover-content"
@@ -143,7 +143,7 @@ export function PopoverContent({
 				{...k.motion}
 				ref={setPanel}
 				id={panelId}
-				tabIndex={autoFocus === false ? undefined : -1}
+				tabIndex={initialFocus === false ? undefined : -1}
 				role={dialog ? 'dialog' : undefined}
 				aria-label={ariaLabel}
 				aria-labelledby={ariaLabelledby}

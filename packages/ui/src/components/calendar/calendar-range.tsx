@@ -1,6 +1,6 @@
 'use client'
 
-import type { ComponentProps, Ref, RefObject } from 'react'
+import type { ComponentProps, ReactNode, Ref, RefObject } from 'react'
 import { useCallback } from 'react'
 import type { ScaleStep } from '../../core/density/scale'
 import { useControllable } from '../../hooks/use-controllable'
@@ -9,25 +9,25 @@ import type { scale } from '../../recipes/kata/calendar'
 import { k } from '../../recipes/kata/calendar'
 import { getOrCompute } from '../../utilities/get-or-compute'
 import { useControlProps } from '../control/use-control-props'
+import type { CalendarHandle } from './calendar'
 import type {
 	CalendarActive,
 	CalendarDayContextValue,
 	CalendarDayProps,
-	CalendarHandle,
-} from './calendar'
-import { Calendar } from './calendar'
+	CalendarInternalHandle,
+} from './calendar-internal'
+import { CalendarInternal } from './calendar-internal'
 import { isBeforeDay, isBetween, orderDates, sameDay } from './calendar-utilities'
 import { useCalendarRangeSelection } from './use-calendar-range-selection'
 
-/** Props for {@link CalendarRange}: the range value, or the endpoints that a parent steers, hover-date tracking, the shown month, bounds, the disabled and read-only states, locale/size, `ref`, and the native `<div>` attributes of the root. */
+/** Props for {@link CalendarRange}: the range value, the shown month, bounds, the disabled and read-only states, locale/size, `ref`, and the native `<div>` attributes of the root. */
 export type CalendarRangeProps = Omit<
 	ComponentProps<'div'>,
 	'ref' | 'defaultValue' | 'onChange' | 'children'
 > & {
 	/**
 	 * The selected range of a controlled calendar, as `[start, end]` in day
-	 * order. `null` selects no day. A calendar that gets `rangeStart` or
-	 * `rangeEnd` ignores it.
+	 * order. `null` selects no day.
 	 *
 	 * @remarks As for `Calendar.value`, build each date from local parts on a
 	 * page that renders on a server.
@@ -68,6 +68,31 @@ export type CalendarRangeProps = Omit<
 	 * `<Calendar>`.
 	 */
 	isDayDisabled?: (date: Date) => boolean
+	/** The first of the month that a controlled calendar shows. The prop passes through to `<Calendar>`. */
+	month?: Date
+	/** The month that an uncontrolled calendar shows first. The prop passes through to `<Calendar>`. */
+	defaultMonth?: Date
+	/** Fires when the month of the grid changes, with the first of that month. The prop passes through to `<Calendar>`. */
+	onMonthChange?: (month: Date) => void
+	/** The imperative handle of the calendar (`CalendarHandle`). */
+	ref?: Ref<CalendarHandle>
+	/** Forwarded to `<Calendar>`. See its docs for the resolution chain. */
+	locale?: string
+	/**
+	 * The density step, forwarded to `<Calendar>`. Omit it to take the step of
+	 * the nearest density scope.
+	 */
+	size?: ScaleStep<typeof scale>
+}
+
+/**
+ * Props for {@link CalendarRangeInternal}: the props of {@link CalendarRange},
+ * and the endpoints, the preview, and the props of {@link CalendarInternal} by
+ * which DatePicker steers the calendar.
+ *
+ * @internal
+ */
+export type CalendarRangeInternalProps = Omit<CalendarRangeProps, 'ref'> & {
 	/**
 	 * The first endpoint that a parent steers, as DatePicker does. The band is
 	 * painted from here to the effective end. A parent that sets `rangeStart` or
@@ -93,27 +118,14 @@ export type CalendarRangeProps = Omit<
 	 * disabled or read-only calendar does not fire it.
 	 */
 	onHoverDateChange?: (date: Date | null) => void
-	/** The first of the month that a controlled calendar shows. The prop passes through to `<Calendar>`. */
-	month?: Date
-	/** The month that an uncontrolled calendar shows first. The prop passes through to `<Calendar>`. */
-	defaultMonth?: Date
-	/** Fires when the month of the grid changes, with the first of that month. The prop passes through to `<Calendar>`. */
-	onMonthChange?: (month: Date) => void
 	/** The cell that a parent steers, or `null` while no cell is active. The prop passes through to `<Calendar>`. */
 	active?: CalendarActive | null
 	/** Element that holds the footer controls. The prop passes through to `<Calendar>`. */
 	footerRef?: RefObject<HTMLElement | null>
 	/** Id for the day listbox, which also gives each day its id. The prop passes through to `<Calendar>`. */
 	listboxId?: string
-	/** The imperative handle of the calendar (`CalendarHandle`). */
-	ref?: Ref<CalendarHandle>
-	/** Forwarded to `<Calendar>`. See its docs for the resolution chain. */
-	locale?: string
-	/**
-	 * The density step, forwarded to `<Calendar>`. Omit it to take the step of
-	 * the nearest density scope.
-	 */
-	size?: ScaleStep<typeof scale>
+	/** The imperative handle of the calendar (`CalendarInternalHandle`). */
+	ref?: Ref<CalendarInternalHandle>
 }
 
 /**
@@ -215,30 +227,20 @@ function isCommitted(
 }
 
 /**
- * Range-aware variant of {@link Calendar}. Drives the underlying calendar's
- * per-day styling through `getDayProps`. It paints the band between
- * `rangeStart` and the effective end. In a multiselectable listbox, it selects
- * each day from `rangeStart` to `rangeEnd`, the endpoints included, or only
- * `rangeStart` while no end is set. The `hoverDate` preview selects no day. It
- * rounds the leading and trailing edges in either selection order. The
- * effective end is the `hoverDate` preview when it and `rangeStart` are set,
- * else `rangeEnd`. Hover over a day, or its focus, reports it through
- * `onHoverDateChange` for live in-progress feedback.
+ * The calendar of {@link CalendarRange}, with the endpoints that a parent in
+ * `ui` steers ({@link CalendarRangeInternalProps}). It drives the per-day
+ * styling of {@link CalendarInternal} through `getDayProps`, and paints the
+ * band between `rangeStart` and the effective end. The effective end is the
+ * `hoverDate` preview when it and `rangeStart` are set, else `rangeEnd`. Hover
+ * over a day, or its focus, reports it through `onHoverDateChange`.
  *
- * With no `rangeStart` and no `rangeEnd`, the calendar owns the pick, by the
- * rules of the range of `DatePicker`. The first press sets the start, a hover
- * or a focus previews the end, and the second press selects the range in day
- * order and reports it through `onValueChange`. The `value` is controlled or
- * uncontrolled. A parent that sets `rangeStart` or `rangeEnd` steers the
- * endpoints itself, as DatePicker does.
+ * With no `rangeStart` and no `rangeEnd`, the calendar owns the pick, as
+ * {@link CalendarRange} does. A parent that sets `rangeStart` or `rangeEnd`
+ * steers the endpoints itself, as DatePicker does.
  *
- * When the start (else the end) moves to another month, the view follows it,
- * unless `month` controls the view. Forwards `locale`, `size`, bounds, the
- * month props, and the imperative `ref` to `Calendar`.
- *
- * @remarks Client component (`'use client'`).
+ * @internal
  */
-export function CalendarRange({
+export function CalendarRangeInternal({
 	value: valueProp,
 	defaultValue,
 	onValueChange,
@@ -263,7 +265,7 @@ export function CalendarRange({
 	size,
 	className,
 	...props
-}: CalendarRangeProps) {
+}: CalendarRangeInternalProps) {
 	// The lock of the calendar: the props, then the Control, by the rule that
 	// Calendar resolves.
 	const control = useControlProps({ disabled, readOnly })
@@ -365,7 +367,7 @@ export function CalendarRange({
 	)
 
 	return (
-		<Calendar
+		<CalendarInternal
 			{...props}
 			ref={ref}
 			// The first endpoint anchors the view, so the grid follows a parent that
@@ -391,3 +393,21 @@ export function CalendarRange({
 		/>
 	)
 }
+
+/**
+ * Range-aware variant of {@link Calendar}, with the pick rules of the range of
+ * `DatePicker`. The first press of a day sets the start, and a hover or a
+ * focus previews the end. The second press selects the range in day order and
+ * reports it through `onValueChange`. The `value` is controlled or uncontrolled. It
+ * paints the band between the two ends and rounds its leading and trailing
+ * edges in either selection order. In a multiselectable listbox, it selects
+ * each day of the range, the ends included, or only the start while no end is
+ * set. The preview selects no day.
+ *
+ * When the start (else the end) moves to another month, the view follows it,
+ * unless `month` controls the view. Forwards `locale`, `size`, bounds, the
+ * month props, and the imperative `ref` to `Calendar`.
+ *
+ * @remarks Client component (`'use client'`).
+ */
+export const CalendarRange = CalendarRangeInternal as (props: CalendarRangeProps) => ReactNode

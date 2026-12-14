@@ -2137,7 +2137,7 @@
 	},
 	"docs.demo.3a8697318abe": {
 		"defaultMessage": "1 second per sweep",
-		"description": "Text of a demo in the docs, in components/shiny-text/speed.tsx."
+		"description": "Text of a demo in the docs, in components/shiny-text/duration.tsx."
 	},
 	"docs.demo.3ac8bbca9a74": {
 		"defaultMessage": "Billing",
@@ -3794,10 +3794,6 @@
 	"docs.demo.902de6ab8d9a": {
 		"defaultMessage": "Your content",
 		"description": "Text of a demo in the docs as title, in components/dialog/long-content.tsx."
-	},
-	"docs.demo.90331fd234ad": {
-		"defaultMessage": "{speed} seconds per sweep",
-		"description": "Text of a demo in the docs, in components/shiny-text/speed.tsx. The argument {speed} is a value from the code."
 	},
 	"docs.demo.9046da16aea9": {
 		"defaultMessage": "Pages",
@@ -5543,6 +5539,10 @@
 		"defaultMessage": "Stage",
 		"description": "Text of a demo in the docs as aria-label, in components/select/controlled.tsx, components/select/disabled-option.tsx, components/select/in-a-field.tsx and 2 more."
 	},
+	"docs.demo.df146fd71655": {
+		"defaultMessage": "{seconds} seconds per sweep",
+		"description": "Text of a demo in the docs, in components/shiny-text/duration.tsx. The argument {seconds} is a value from the code."
+	},
 	"docs.demo.df4fe8dd42cb": {
 		"defaultMessage": "One second",
 		"description": "Text of a demo in the docs, in components/tooltip/delay.tsx."
@@ -6937,7 +6937,7 @@
 	},
 	"docs.prop.animate": {
 		"defaultMessage": "Animate",
-		"description": "The label of a field of a playground in the docs. The field sets the prop animate of Calendar, Collapse, ColumnPicker, IconButton, NavList, Sidebar, Stepper, Switch, TabContents, Tree."
+		"description": "The label of a field of a playground in the docs. The field sets the prop animate of Calendar, Collapse, ColumnPicker, IconButton, NavList, ShinyText, Sidebar, Stepper, Switch, TabContents, Tree."
 	},
 	"docs.prop.animate.fade": {
 		"defaultMessage": "Fade",
@@ -6946,10 +6946,6 @@
 	"docs.prop.animate.slide": {
 		"defaultMessage": "Slide",
 		"description": "An option of the Animate field of a playground in the docs. It sets the prop animate to 'slide' on Collapse, TabContents."
-	},
-	"docs.prop.autoResize": {
-		"defaultMessage": "Auto resize",
-		"description": "The label of a field of a playground in the docs. The field sets the prop autoResize of Textarea."
 	},
 	"docs.prop.backdrop": {
 		"defaultMessage": "Backdrop",
@@ -6990,6 +6986,10 @@
 	"docs.prop.capitalize": {
 		"defaultMessage": "Capitalize",
 		"description": "The label of a field of a playground in the docs. The field sets the prop capitalize of AddressInput, Combobox, Listbox, Select."
+	},
+	"docs.prop.checklist": {
+		"defaultMessage": "Checklist",
+		"description": "The label of a field of a playground in the docs. The field sets the prop checklist of PasswordStrength."
 	},
 	"docs.prop.clearOnEmpty": {
 		"defaultMessage": "Clear on empty",
@@ -7087,10 +7087,6 @@
 		"defaultMessage": "Debounce",
 		"description": "The label of a field of a playground in the docs. The field sets the prop debounce of AddressInput."
 	},
-	"docs.prop.defaultItems": {
-		"defaultMessage": "Default items",
-		"description": "The label of a field of a playground in the docs. The field sets the prop defaultItems of ContextMenu."
-	},
 	"docs.prop.delay": {
 		"defaultMessage": "Delay",
 		"description": "The label of a field of a playground in the docs. The field sets the prop delay of Tooltip."
@@ -7177,7 +7173,7 @@
 	},
 	"docs.prop.disabled": {
 		"defaultMessage": "Disabled",
-		"description": "The label of a field of a playground in the docs. The field sets the prop disabled of AddressInput, Calendar, ColorPicker, Combobox, ContextMenu, Control, DatePicker, FileUploadDrop, Form, IconButton, Kanban, Listbox, QueryBuilder, Rating, Select, ShinyText, SignaturePad, Tooltip, Wysiwyg."
+		"description": "The label of a field of a playground in the docs. The field sets the prop disabled of AddressInput, Calendar, ColorPicker, Combobox, ContextMenu, Control, DatePicker, FileUploadDrop, Form, IconButton, Kanban, Listbox, QueryBuilder, Rating, Select, SignaturePad, Tooltip, Wysiwyg."
 	},
 	"docs.prop.dismissOnBackdrop": {
 		"defaultMessage": "Dismiss on backdrop",
@@ -7185,7 +7181,7 @@
 	},
 	"docs.prop.duration": {
 		"defaultMessage": "Duration",
-		"description": "The label of a field of a playground in the docs. The field sets the prop duration of HoldButton, Odometer."
+		"description": "The label of a field of a playground in the docs. The field sets the prop duration of HoldButton, Odometer, ShinyText."
 	},
 	"docs.prop.echo": {
 		"defaultMessage": "Echo",
@@ -7238,6 +7234,10 @@
 	"docs.prop.failed": {
 		"defaultMessage": "Failed",
 		"description": "The label of a field of a playground in the docs. The field sets the prop failed of ChatMessage."
+	},
+	"docs.prop.fieldSelector": {
+		"defaultMessage": "Field selector",
+		"description": "The label of a field of a playground in the docs. The field sets the prop fieldSelector of QueryBuilder."
 	},
 	"docs.prop.fill": {
 		"defaultMessage": "Fill",
@@ -7303,10 +7303,6 @@
 		"defaultMessage": "Handle",
 		"description": "The label of a field of a playground in the docs. The field sets the prop handle of DrawerPanel, SheetPanel."
 	},
-	"docs.prop.headingLevel": {
-		"defaultMessage": "Heading level",
-		"description": "The label of a field of a playground in the docs. The field sets the prop headingLevel of ColumnPicker."
-	},
 	"docs.prop.height": {
 		"defaultMessage": "Height",
 		"description": "The label of a field of a playground in the docs. The field sets the prop height of DialogPanel, DrawerPanel."
@@ -7326,10 +7322,6 @@
 	"docs.prop.height.half": {
 		"defaultMessage": "Half",
 		"description": "An option of the Height field of a playground in the docs. It sets the prop height to 'half' on DrawerPanel."
-	},
-	"docs.prop.hideFieldSelector": {
-		"defaultMessage": "Hide field selector",
-		"description": "The label of a field of a playground in the docs. The field sets the prop hideFieldSelector of QueryBuilder."
 	},
 	"docs.prop.hover": {
 		"defaultMessage": "Hover",
@@ -7358,6 +7350,10 @@
 	"docs.prop.insert.before": {
 		"defaultMessage": "Before",
 		"description": "An option of the Insert field of a playground in the docs. It sets the prop insert to 'before' on ContextMenu."
+	},
+	"docs.prop.insert.replace": {
+		"defaultMessage": "Replace",
+		"description": "An option of the Insert field of a playground in the docs. It sets the prop insert to 'replace' on ContextMenu."
 	},
 	"docs.prop.interactive": {
 		"defaultMessage": "Interactive",
@@ -7779,6 +7775,10 @@
 		"defaultMessage": "Resize",
 		"description": "The label of a field of a playground in the docs. The field sets the prop resize of Textarea."
 	},
+	"docs.prop.resize.auto": {
+		"defaultMessage": "Auto",
+		"description": "An option of the Resize field of a playground in the docs. It sets the prop resize to 'auto' on Textarea."
+	},
 	"docs.prop.resize.horizontal": {
 		"defaultMessage": "Horizontal",
 		"description": "An option of the Resize field of a playground in the docs. It sets the prop resize to 'horizontal' on Textarea."
@@ -7883,14 +7883,6 @@
 		"defaultMessage": "Sheet",
 		"description": "The label of a field of a playground in the docs. The field sets the prop sheet of Menu."
 	},
-	"docs.prop.showRules": {
-		"defaultMessage": "Show rules",
-		"description": "The label of a field of a playground in the docs. The field sets the prop showRules of PasswordStrength."
-	},
-	"docs.prop.showToggle": {
-		"defaultMessage": "Show toggle",
-		"description": "The label of a field of a playground in the docs. The field sets the prop showToggle of PasswordInput."
-	},
 	"docs.prop.side": {
 		"defaultMessage": "Side",
 		"description": "The label of a field of a playground in the docs. The field sets the prop side of SheetPanel."
@@ -7946,10 +7938,6 @@
 	"docs.prop.soft": {
 		"defaultMessage": "Soft",
 		"description": "The label of a field of a playground in the docs. The field sets the prop soft of Divider."
-	},
-	"docs.prop.speed": {
-		"defaultMessage": "Speed",
-		"description": "The label of a field of a playground in the docs. The field sets the prop speed of ShinyText."
 	},
 	"docs.prop.sphere": {
 		"defaultMessage": "Sphere",
@@ -8059,6 +8047,14 @@
 		"defaultMessage": "Timeout",
 		"description": "The label of a field of a playground in the docs. The field sets the prop timeout of CopyButton."
 	},
+	"docs.prop.titleLevel": {
+		"defaultMessage": "Title level",
+		"description": "The label of a field of a playground in the docs. The field sets the prop titleLevel of ColumnPicker."
+	},
+	"docs.prop.toggle": {
+		"defaultMessage": "Toggle",
+		"description": "The label of a field of a playground in the docs. The field sets the prop toggle of PasswordInput."
+	},
 	"docs.prop.tone": {
 		"defaultMessage": "Tone",
 		"description": "The label of a field of a playground in the docs. The field sets the prop tone of Text."
@@ -8099,9 +8095,9 @@
 		"defaultMessage": "Both",
 		"description": "An option of the Totals field of a playground in the docs. It sets the prop totals to 'both' on PivotTable."
 	},
-	"docs.prop.totals.col": {
-		"defaultMessage": "Col",
-		"description": "An option of the Totals field of a playground in the docs. It sets the prop totals to 'col' on PivotTable."
+	"docs.prop.totals.column": {
+		"defaultMessage": "Column",
+		"description": "An option of the Totals field of a playground in the docs. It sets the prop totals to 'column' on PivotTable."
 	},
 	"docs.prop.totals.none": {
 		"defaultMessage": "None",
@@ -8117,19 +8113,15 @@
 	},
 	"docs.prop.trigger": {
 		"defaultMessage": "Trigger",
-		"description": "The label of a field of a playground in the docs. The field sets the prop trigger of ChatMessage, Tooltip."
+		"description": "The label of a field of a playground in the docs. The field sets the prop trigger of Tooltip."
 	},
 	"docs.prop.trigger.click": {
 		"defaultMessage": "Click",
 		"description": "An option of the Trigger field of a playground in the docs. It sets the prop trigger to 'click' on Tooltip."
 	},
-	"docs.prop.trigger.contextmenu": {
-		"defaultMessage": "contextmenu",
-		"description": "An option of the Trigger field of a playground in the docs. It sets the prop trigger to 'contextmenu' on ChatMessage."
-	},
 	"docs.prop.trigger.hover": {
 		"defaultMessage": "Hover",
-		"description": "An option of the Trigger field of a playground in the docs. It sets the prop trigger to 'hover' on ChatMessage, Tooltip."
+		"description": "An option of the Trigger field of a playground in the docs. It sets the prop trigger to 'hover' on Tooltip."
 	},
 	"docs.prop.truncate": {
 		"defaultMessage": "Truncate",
@@ -9039,6 +9031,10 @@
 		"defaultMessage": "Dual axis",
 		"description": "The title of an example on a page of the docs. It comes from the file name dual-axis.tsx."
 	},
+	"docs.title.duration": {
+		"defaultMessage": "Duration",
+		"description": "The title of an example on a page of the docs. It comes from the file name duration.tsx."
+	},
 	"docs.title.durations": {
 		"defaultMessage": "Durations",
 		"description": "The title of an example on a page of the docs. It comes from the file name durations.tsx."
@@ -9882,10 +9878,6 @@
 	"docs.title.spanning": {
 		"defaultMessage": "Spanning",
 		"description": "The title of an example on a page of the docs. It comes from the file name spanning.tsx."
-	},
-	"docs.title.speed": {
-		"defaultMessage": "Speed",
-		"description": "The title of an example on a page of the docs. It comes from the file name speed.tsx."
 	},
 	"docs.title.split-time-zones": {
 		"defaultMessage": "Split time zones",

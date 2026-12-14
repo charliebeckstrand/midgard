@@ -1,18 +1,31 @@
-import { describe, expect, onTestFinished, vi } from 'vitest'
+import { afterEach, describe, expect, vi } from 'vitest'
 import { subscribeTick } from '../../components/time-ago/time-ago-ticker'
 import { it, onFakeClock } from '../helpers/fake-clock'
 
-/**
- * Subscribes to the ticker and pushes the name of the subscriber to `log` on
- * each tick. The subscriber leaves when the case finishes, also after a
- * failure. A second unsubscribe does nothing.
- */
+// The calls that remove the subscribers of the case that runs.
+const leaves = new Set<() => void>()
+
+// Each subscriber leaves in an `afterEach`, also after a failure, and not in
+// `onTestFinished`. The setup runs each timer that is left before it removes
+// the fake clock, and the timer of a subscriber that stays never ends.
+afterEach(() => {
+	for (const leave of leaves) leave()
+
+	leaves.clear()
+})
+
+/** Subscribes to the ticker until the case ends. A second unsubscribe does nothing. */
+function subscribeUntilEnd(intervalMs: number, subscriber: () => void): () => void {
+	const leave = subscribeTick(intervalMs, subscriber)
+
+	leaves.add(leave)
+
+	return leave
+}
+
+/** Subscribes to the ticker and pushes the name of the subscriber to `log` on each tick. */
 function subscribe(intervalMs: number, name: string, log: string[]): () => void {
-	const off = subscribeTick(intervalMs, () => log.push(name))
-
-	onTestFinished(off)
-
-	return off
+	return subscribeUntilEnd(intervalMs, () => log.push(name))
 }
 
 /** Sets `document.hidden` and sends `visibilitychange`, as a tab switch does. */
@@ -133,11 +146,9 @@ describe('subscribeTick', () => {
 
 		const log: string[] = []
 
-		onTestFinished(
-			subscribeTick(1000, () => {
-				throw error
-			}),
-		)
+		subscribeUntilEnd(1000, () => {
+			throw error
+		})
 
 		subscribe(1000, 'b', log)
 

@@ -17,7 +17,7 @@ const stateValue = {
 	getField: (name: string) => fields.find((f) => f.name === name),
 	disabled: false,
 	allowGroups: true,
-	hideFieldSelector: false,
+	fieldSelector: true,
 	orientation: 'horizontal' as const,
 	requireRule: false,
 	reorderable: false,

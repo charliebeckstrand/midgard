@@ -14,7 +14,7 @@ export default function Loading() {
 	return (
 		<PageFrame header={<WeekHeaderSkeleton />}>
 			{/* The region is busy while the week loads. The skeletons are hidden from a screen reader. */}
-			<Container size="full" padding="lg" className="py-6" aria-busy="true">
+			<Container width="full" padding="lg" className="py-6" aria-busy="true">
 				<GameGrid>
 					{Array.from({ length: CARDS }, (_, index) => (
 						<GameCardSkeleton key={index} />

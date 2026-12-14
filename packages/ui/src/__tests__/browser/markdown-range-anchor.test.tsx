@@ -36,7 +36,7 @@ function anchor({ index }: MarkdownRangePiece, children: ReactNode): ReactNode {
 describe('Markdown: an anchor on a range', () => {
 	it('gives the range one tab stop around the whole phrase, before the link of the next paragraph', async () => {
 		const { container } = renderUI(
-			<Markdown ranges={[RANGE]} renderRange={anchor}>
+			<Markdown ranges={[RANGE]} piece={anchor}>
 				{SOURCE}
 			</Markdown>,
 		)

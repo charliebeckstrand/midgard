@@ -27,7 +27,7 @@ const openFrom = (label: string, surface: () => Promise<unknown>) => async (user
 /**
  * Focus corpus: dismissable surfaces that move keyboard focus programmatically
  * (an explicit `.focus()` call) on open, observable in jsdom: the command
- * palette's search input, an `autoFocus` popover, and the select's listbox
+ * palette's search input, an `initialFocus` popover, and the select's listbox
  * panel. The gate (`focus.test.tsx`) asserts focus leaves the trigger for the
  * surface.
  *
@@ -63,7 +63,7 @@ export const focus: readonly FocusCase[] = [
 		open: openFrom('Open command palette', () => screen.findByRole('dialog')),
 	},
 	{
-		// Non-modal popover opted into `autoFocus`: the panel focuses itself on open
+		// Non-modal popover opted into `initialFocus`: the panel focuses itself on open
 		// rather than leaving focus on the trigger.
 		name: 'popover',
 		element: (
@@ -71,7 +71,7 @@ export const focus: readonly FocusCase[] = [
 				<PopoverTrigger>
 					<Button variant="outline">Open popover</Button>
 				</PopoverTrigger>
-				<PopoverContent autoFocus aria-label="Details">
+				<PopoverContent initialFocus aria-label="Details">
 					<Button>Action</Button>
 				</PopoverContent>
 			</Popover>

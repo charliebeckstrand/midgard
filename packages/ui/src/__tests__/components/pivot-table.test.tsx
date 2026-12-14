@@ -131,6 +131,21 @@ describe('PivotTable', () => {
 		expect(within(ordRow).getByText('15')).toBeInTheDocument()
 	})
 
+	it('renders only column totals when totals="column"', () => {
+		renderPivot({ totals: 'column' })
+
+		const totalCells = screen.getAllByText('Total')
+
+		const totalRow = present(
+			totalCells.find((el) => el.getAttribute('scope') === 'row')?.closest('tr'),
+			'totals row',
+		)
+
+		expect(within(totalRow).getByText('19')).toBeInTheDocument()
+
+		expect(within(getRow('LAX → DFW')).queryByText('24')).not.toBeInTheDocument()
+	})
+
 	it('renders column totals and grand total when totals="both"', () => {
 		renderPivot({ totals: 'both' })
 

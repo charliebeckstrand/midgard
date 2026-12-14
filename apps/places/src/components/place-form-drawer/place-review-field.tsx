@@ -87,7 +87,7 @@ export function PlaceReviewField() {
 						</ToolbarGroup>
 					</Toolbar>
 
-					<Textarea ref={ref} name="review" rows={3} autoResize placeholder="How was it?" />
+					<Textarea ref={ref} name="review" rows={3} resize="auto" placeholder="How was it?" />
 				</Stack>
 			</Field>
 		</ColumnsItem>

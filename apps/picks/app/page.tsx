@@ -121,7 +121,7 @@ export default async function Page() {
 
 	return (
 		<PageFrame header={<PicksHeader user={user} />}>
-			<Container size="full" padding="lg" className="py-6">
+			<Container width="full" padding="lg" className="py-6">
 				<Suspense>
 					<ScheduleList
 						header={<TallyTotal tally={seasonTally} />}

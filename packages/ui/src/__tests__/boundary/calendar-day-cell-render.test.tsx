@@ -1,8 +1,9 @@
 import { createRef, memo } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import type { CalendarHandle } from '../../components/calendar'
-import { Calendar, CalendarRange } from '../../components/calendar'
+import { Calendar } from '../../components/calendar'
 import { CalendarDayCell } from '../../components/calendar/calendar-day-cell'
+import type { CalendarInternalHandle } from '../../components/calendar/calendar-internal'
+import { CalendarRangeInternal } from '../../components/calendar/calendar-range'
 import { sameDay } from '../../components/calendar/calendar-utilities'
 import { DatePicker } from '../../components/date-picker'
 import { act, fireEvent, getSlot, renderUI, screen, setupUser } from '../helpers'
@@ -114,13 +115,13 @@ describe('calendar day cell renders', () => {
 	}
 
 	it('gives a month that the reader revisits new hover handlers', () => {
-		const ref = createRef<CalendarHandle>()
+		const ref = createRef<CalendarInternalHandle>()
 
 		// One identity for the life of the range, as the DatePicker callback has.
 		const onHoverDateChange = () => {}
 
 		const june = (rangeEnd: Date | null) => (
-			<CalendarRange
+			<CalendarRangeInternal
 				ref={ref}
 				rangeStart={new Date(2025, 5, 1)}
 				rangeEnd={rangeEnd}

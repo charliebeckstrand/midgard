@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CalendarRange } from '../../components/calendar/calendar-range'
+import { CalendarRangeInternal } from '../../components/calendar/calendar-range'
 import { present, renderUI, screen } from '../helpers'
 
 function d(year: number, month: number, day: number) {
@@ -33,7 +33,7 @@ describe('calendar range edges in right-to-left (real browser)', () => {
 		it(`squares the band-side corners of each endpoint (${dir})`, () => {
 			renderUI(
 				<div dir={dir}>
-					<CalendarRange rangeStart={d(2024, 3, 4)} rangeEnd={d(2024, 3, 7)} />
+					<CalendarRangeInternal rangeStart={d(2024, 3, 4)} rangeEnd={d(2024, 3, 7)} />
 				</div>,
 			)
 

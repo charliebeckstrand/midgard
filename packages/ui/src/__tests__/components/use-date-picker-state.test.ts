@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, vi } from 'vitest'
-import type { CalendarHandle } from '../../components/calendar'
+import type { CalendarInternalHandle } from '../../components/calendar/calendar-internal'
 import { useDatePickerState } from '../../components/date-picker/use-date-picker-state'
 import { attach, makeKeyEvent } from '../helpers'
 import { it } from '../helpers/fake-clock'
@@ -12,7 +12,7 @@ const Jan15 = new Date(2025, 0, 15)
 const Feb1 = new Date(2025, 1, 1)
 
 // A Calendar handle whose grid entry is `date`. The Calendar owns the entry rule.
-function entering(date: Date | null): CalendarHandle {
+function entering(date: Date | null): CalendarInternalHandle {
 	return {
 		prevMonth: vi.fn(),
 		nextMonth: vi.fn(),

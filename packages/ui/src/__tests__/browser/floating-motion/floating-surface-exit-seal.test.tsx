@@ -56,7 +56,7 @@ describe('FloatingSurface exit seal (real engine, real Motion)', () => {
 				<PopoverTrigger>
 					<Button>Open</Button>
 				</PopoverTrigger>
-				<PopoverContent aria-label="Details" modal autoFocus>
+				<PopoverContent aria-label="Details" modal initialFocus>
 					<button type="button">Inside</button>
 				</PopoverContent>
 			</Popover>,
@@ -96,7 +96,7 @@ describe('FloatingSurface exit seal (real engine, real Motion)', () => {
 				<PopoverTrigger>
 					<Button>Open</Button>
 				</PopoverTrigger>
-				<PopoverContent aria-label="Details" autoFocus>
+				<PopoverContent aria-label="Details" initialFocus>
 					<button type="button">Inside</button>
 				</PopoverContent>
 			</Popover>,

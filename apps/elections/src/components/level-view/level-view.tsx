@@ -67,8 +67,8 @@ function ListView({
 }
 
 /**
- * The calendar view: a month with each election day marked, and under it the
- * elections of the picked day. A day with no election is disabled.
+ * The calendar view: a month in which only an election day can be picked, and
+ * under it the elections of the picked day. A day with no election is disabled.
  */
 function CalendarView({
 	elections,
@@ -91,9 +91,6 @@ function CalendarView({
 				value={picked === null ? null : fromIsoDay(picked)}
 				onDayClick={(day) => setPicked(toIsoDay(day))}
 				isDayDisabled={(day) => !dates.has(toIsoDay(day))}
-				getDayProps={({ disabled, selected }) =>
-					disabled || selected ? {} : { variant: 'soft', color: 'blue' }
-				}
 				className="w-fit"
 			/>
 
@@ -213,7 +210,8 @@ function LevelFilter({
  * year. A scope with no filter of two options or more has no filter button.
  *
  * - List: the elections counted now, then those to come, then the past ones.
- * - Calendar: the month of the first of them, with each election day marked.
+ * - Calendar: the month of the first of them, in which only an election day
+ *   can be picked.
  */
 export function LevelView({
 	elections,

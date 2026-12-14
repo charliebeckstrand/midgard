@@ -436,7 +436,7 @@ export function GridContextMenu<T>({
 			</GridContextMenuSurface>
 
 			<MenuContent aria-label={name}>
-				<ContextMenuList key={generation} entries={items} />
+				<ContextMenuList key={generation} items={items} />
 			</MenuContent>
 		</Menu>
 	)

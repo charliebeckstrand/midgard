@@ -10,7 +10,7 @@ import type { ContextMenuEntry, ContextMenuOptions } from './types'
 /** Props for {@link ContextMenu}. */
 export type ContextMenuProps = ContextMenuOptions & {
 	/**
-	 * The host's built-in entries, shown unless `defaultItems` is off. An entry is
+	 * The host's built-in entries, shown unless `insert` is `'replace'`. An entry is
 	 * an item, a separator, or a submenu ({@link ContextMenuEntry}). A consumer
 	 * embedding a bare menu leaves this empty and supplies `items`.
 	 * @defaultValue []
@@ -55,12 +55,13 @@ export type ContextMenuProps = ContextMenuOptions & {
 /**
  * A menu that opens on a right-click of its content. Its items are the
  * `defaults` of a host, merged with the custom {@link ContextMenuOptions} of a
- * caller. The custom items sit before or after the defaults per `insert`, with
- * a separator between when both show. With nothing to show (no defaults kept
- * and no custom items, or `disabled`) it opens no menu, so the native menu
- * still opens. The wrapper stays in both states, so the content keeps its state
- * when the menu turns on or off. Both lists take each {@link ContextMenuEntry}
- * kind: an item, a separator, or a submenu that opens a nested menu.
+ * caller. The custom items sit before or after the defaults, or replace them,
+ * per `insert`, with a separator between when both show. With nothing to show
+ * (no defaults kept and no custom items, or `disabled`) it opens no menu, so
+ * the native menu still opens. The wrapper stays in both states, so the
+ * content keeps its state when the menu turns on or off. Both lists take each
+ * {@link ContextMenuEntry} kind: an item, a separator, or a submenu that opens
+ * a nested menu.
  *
  * A keyboard opens the menu with the ContextMenu key or Shift+F10. The browser
  * then fires `contextmenu` at the focused element, so the menu opens only from a
@@ -78,7 +79,6 @@ export type ContextMenuProps = ContextMenuOptions & {
 export function ContextMenu({
 	defaults,
 	items,
-	defaultItems,
 	insert,
 	capped,
 	disabled = false,
@@ -88,8 +88,8 @@ export function ContextMenu({
 	children,
 }: ContextMenuProps) {
 	const entries = useMemo(
-		() => resolveContextMenuEntries({ items, defaultItems, insert }, defaults ?? []),
-		[items, defaultItems, insert, defaults],
+		() => resolveContextMenuEntries({ items, insert }, defaults ?? []),
+		[items, insert, defaults],
 	)
 
 	// The menu turns off inside the wrapper. A bare return would change the
@@ -101,7 +101,7 @@ export function ContextMenu({
 			{children}
 
 			<MenuContent aria-label={ariaLabel}>
-				<ContextMenuList entries={entries} />
+				<ContextMenuList items={entries} />
 			</MenuContent>
 		</Menu>
 	)

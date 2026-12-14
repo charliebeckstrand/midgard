@@ -6,18 +6,18 @@ import { Popover, PopoverContent, PopoverTrigger } from '../../../components/pop
 import { renderUI, screen, waitFor } from '../../helpers'
 
 /**
- * A Popover with `autoFocus` gives the focus to its panel at the open. A field
+ * A Popover with `initialFocus` gives the focus to its panel at the open. A field
  * in the panel with `autoFocus` takes the focus in the commit, before that
  * effect, and keeps it, as in an overlay (`useInitialFocus`).
  */
-describe('PopoverContent autoFocus (real engine)', () => {
+describe('PopoverContent initialFocus (real engine)', () => {
 	it('keeps the focus of a field with autoFocus in the panel', async () => {
 		renderUI(
 			<Popover>
 				<PopoverTrigger>
 					<Button>Find</Button>
 				</PopoverTrigger>
-				<PopoverContent autoFocus aria-label="Find">
+				<PopoverContent initialFocus aria-label="Find">
 					<Input aria-label="Query" autoFocus />
 				</PopoverContent>
 			</Popover>,
@@ -41,7 +41,7 @@ describe('PopoverContent autoFocus (real engine)', () => {
 				<PopoverTrigger>
 					<Button>Find</Button>
 				</PopoverTrigger>
-				<PopoverContent autoFocus aria-label="Find">
+				<PopoverContent initialFocus aria-label="Find">
 					<Input aria-label="Query" />
 				</PopoverContent>
 			</Popover>,

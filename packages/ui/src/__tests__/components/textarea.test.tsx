@@ -346,6 +346,14 @@ describe('Textarea touch grip', () => {
 		}
 	})
 
+	it('sizes a resize="auto" field to its content with actions, and renders no grip', () => {
+		const { container } = renderUI(<Textarea resize="auto" actions={<span>send</span>} />)
+
+		expect(getSlot(container, 'textarea')).toHaveClass('field-sizing-content', 'resize-none')
+
+		expect(bySlot(container, 'textarea-grip')).not.toBeInTheDocument()
+	})
+
 	it('sets the height of the field from a vertical drag', () => {
 		const { container } = renderUI(<Textarea resize="vertical" />)
 

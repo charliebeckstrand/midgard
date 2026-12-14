@@ -2,7 +2,10 @@ import type { DateDuration } from '@internationalized/date'
 import { renderHook } from '@testing-library/react'
 import type { KeyboardEvent, RefObject } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import type { CalendarActive, CalendarHandle } from '../../components/calendar'
+import type {
+	CalendarActive,
+	CalendarInternalHandle,
+} from '../../components/calendar/calendar-internal'
 import { stepDate } from '../../components/date-picker/date-picker-utilities'
 import type { FooterButton } from '../../components/date-picker/use-date-picker-keyboard'
 import { useDatePickerKeyboard } from '../../components/date-picker/use-date-picker-keyboard'
@@ -38,7 +41,7 @@ function setup(overrides: Setup = {}) {
 
 	const onFooterActivate = vi.fn()
 
-	const calendarHandle: CalendarHandle = {
+	const calendarHandle: CalendarInternalHandle = {
 		prevMonth: vi.fn(),
 		nextMonth: vi.fn(),
 		openPicker: vi.fn(),
@@ -46,7 +49,7 @@ function setup(overrides: Setup = {}) {
 		getEntryDate: vi.fn(() => entryDate),
 	}
 
-	const calendarRef = { current: calendarHandle } as RefObject<CalendarHandle | null>
+	const calendarRef = { current: calendarHandle } as RefObject<CalendarInternalHandle | null>
 
 	const { result } = renderHook(() =>
 		useDatePickerKeyboard({
@@ -304,7 +307,7 @@ describe('useDatePickerKeyboard: header zone', () => {
 		expect(setActive).not.toHaveBeenCalled()
 	})
 
-	it.each<[string, HeaderIndex, string, keyof CalendarHandle]>([
+	it.each<[string, HeaderIndex, string, keyof CalendarInternalHandle]>([
 		['activates the previous-month button on Enter when index=0', 0, 'Enter', 'prevMonth'],
 		['opens the picker on Enter when index=1', 1, 'Enter', 'openPicker'],
 		['activates the next-month button on Enter when index=2', 2, 'Enter', 'nextMonth'],

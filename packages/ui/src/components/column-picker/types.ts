@@ -98,7 +98,7 @@ export type ColumnPickerProps<T> = AccessibleName &
 		 */
 		isDisabled?: (node: T, level: number) => boolean
 		/** Trailing meta for a row, such as a count or a badge ("3 of 7", "All"). */
-		renderMeta?: (node: T, level: number) => ReactNode
+		meta?: (node: T, level: number) => ReactNode
 		/** Fires when the user toggles the checkbox of a row. `checked` is the state that the user asks for. */
 		onToggle: (node: T, checked: boolean, level: number) => void
 		/**
@@ -128,7 +128,7 @@ export type ColumnPickerProps<T> = AccessibleName &
 		 */
 		rowHeight?: number
 		/** Heading level of each column's title. @defaultValue 3 */
-		headingLevel?: HeadingLevel
+		titleLevel?: HeadingLevel
 		/**
 		 * The smallest width of a column, in pixels. When the picker is narrower than
 		 * this times the number of levels, it shows one column at a time with a
@@ -188,11 +188,11 @@ export type CascadeSelection<T> = {
 /** Accessors and callbacks a {@link ColumnPicker} column shares with its rows. @internal */
 export type ColumnPickerShared<T> = Pick<
 	ColumnPickerProps<T>,
-	'getKey' | 'getLabel' | 'getState' | 'isDisabled' | 'renderMeta' | 'onToggle' | 'onToggleMany'
+	'getKey' | 'getLabel' | 'getState' | 'isDisabled' | 'meta' | 'onToggle' | 'onToggleMany'
 > & {
 	animate: boolean
 	hasChildren: (node: T, level: number) => boolean
 	matches: (node: T, query: string) => boolean
 	rowHeight: number
-	headingLevel: HeadingLevel
+	titleLevel: HeadingLevel
 }

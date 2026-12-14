@@ -168,28 +168,28 @@ describe('ChartHeaderActions', () => {
 		['a menu button', { button: true }, ['chart-view-data', 'chart-menu-button']],
 		['the menu off', false, []],
 		// No entries, so the chart shows no menu button.
-		['no default items and no items', { button: true, defaultItems: false }, []],
+		['no default items and no items', { button: true, insert: 'replace' }, []],
 		[
 			'function items that give nothing for no mark',
-			{ button: true, defaultItems: false, items: drillItems },
+			{ button: true, insert: 'replace', items: drillItems },
 			[],
 		],
 		[
 			'a custom View data item',
-			{ defaultItems: false, items: [{ key: 'view-data', label: 'Table', onAction: noop }] },
+			{ insert: 'replace', items: [{ key: 'view-data', label: 'Table', onAction: noop }] },
 			['chart-view-data'],
 		],
 		[
 			'a disabled custom View data item',
 			{
-				defaultItems: false,
+				insert: 'replace',
 				items: [{ key: 'view-data', label: 'Table', onAction: noop, disabled: true }],
 			},
 			['chart-view-data (disabled)'],
 		],
 		[
 			'a View data item with no action',
-			{ button: true, defaultItems: false, items: [{ key: 'view-data', label: 'Table' }] },
+			{ button: true, insert: 'replace', items: [{ key: 'view-data', label: 'Table' }] },
 			['chart-menu-button'],
 		],
 		[

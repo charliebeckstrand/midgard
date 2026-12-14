@@ -55,7 +55,7 @@ type Draw = RangeWalk & {
 
 /**
  * The piece that a {@link MarkdownRenderer} draws when the caller gives no
- * `renderRange`.
+ * `piece`.
  *
  * @internal
  */
@@ -96,7 +96,7 @@ function defaultRangeRenderer({ range }: MarkdownRangePiece, children: ReactNode
  * range 1 to 6. Its look stays that of its source depth.
  *
  * With `source` and `ranges`, each range that can draw goes through
- * `renderRange`. The renderer finds each text token in the source with a
+ * `piece`. The renderer finds each text token in the source with a
  * cursor that moves forward, and cuts the text at the edges of each range. A
  * range in one block that holds each inline element that it touches whole,
  * such as `**4** to **14**`, draws as one piece around those elements. Any
@@ -110,26 +110,26 @@ function defaultRangeRenderer({ range }: MarkdownRangePiece, children: ReactNode
  * @param headingOffset - The number of levels to add to each heading.
  * @param source - The source that `tokens` came from. The ranges address it.
  * @param ranges - The ranges to draw.
- * @param renderRange - Draws one piece of a range.
+ * @param piece - Draws one piece of a range.
  */
 export function MarkdownRenderer({
 	tokens,
 	headingOffset = 0,
 	source,
 	ranges,
-	renderRange,
+	piece,
 }: {
 	tokens: Token[]
 	headingOffset?: MarkdownHeadingOffset
 	source?: string
 	ranges?: readonly MarkdownRange[]
-	renderRange?: MarkdownRangeRenderer
+	piece?: MarkdownRangeRenderer
 }) {
 	const walk = source === undefined ? undefined : rangeWalk(source, ranges)
 
 	const draw = walk && {
 		...walk,
-		render: renderRange ?? defaultRangeRenderer,
+		render: piece ?? defaultRangeRenderer,
 		texts: walk.ranges.map(() => ''),
 		ends: walk.ranges.map(() => 0),
 	}
@@ -138,7 +138,7 @@ export function MarkdownRenderer({
 
 	// Only a caller's renderer reads the text of a range. The walk is done here,
 	// so the text of each range is whole before a piece renders.
-	if (!draw || !renderRange) return <>{nodes}</>
+	if (!draw || !piece) return <>{nodes}</>
 
 	return <MarkdownRangeTextProvider texts={rangeTexts(draw)}>{nodes}</MarkdownRangeTextProvider>
 }

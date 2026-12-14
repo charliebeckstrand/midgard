@@ -4,7 +4,7 @@ import { fromCalendarDate, toCalendarDate, toIsoDay } from '../../core/iso-day'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { getOrCompute } from '../../utilities/get-or-compute'
 import { toUtcDay } from '../../utilities/wall-date'
-import type { CalendarDayContextValue, CalendarDayProps } from './calendar'
+import type { CalendarDayContextValue, CalendarDayProps } from './calendar-internal'
 
 /**
  * The first year that the calendar can show. `@internationalized/date` holds

@@ -39,7 +39,7 @@ export function ChatCitedText({ part, className }: ChatCitedTextProps) {
 			className={className}
 			headingOffset={MESSAGE_HEADING_OFFSET}
 			ranges={part.citations}
-			renderRange={renderCitation}
+			piece={renderCitation}
 		>
 			{part.text}
 		</Markdown>

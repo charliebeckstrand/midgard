@@ -130,7 +130,7 @@ describe('Markdown ranges', () => {
 		}
 
 		const { container } = renderUI(
-			<Markdown ranges={[findRange(md, 'A **b')]} renderRange={render}>
+			<Markdown ranges={[findRange(md, 'A **b')]} piece={render}>
 				{md}
 			</Markdown>,
 		)
@@ -458,7 +458,7 @@ const renderNamed = (piece: MarkdownRangePiece, children: ReactNode) => (
 /** The text that piece 0 of the one range in `source` reads. */
 function readName(source: string, quote: string): string | null | undefined {
 	const { container } = renderUI(
-		<Markdown ranges={[findRange(source, quote)]} renderRange={renderNamed}>
+		<Markdown ranges={[findRange(source, quote)]} piece={renderNamed}>
 			{source}
 		</Markdown>,
 	)
@@ -508,7 +508,7 @@ describe('useMarkdownRangeText', () => {
 		const { container } = renderUI(
 			<Markdown
 				ranges={[findRange(md, 'stops', 'hit'), findRange(md, 'on **Tuesday**', 'hit')]}
-				renderRange={renderNamed}
+				piece={renderNamed}
 			>
 				{md}
 			</Markdown>,

@@ -6,7 +6,7 @@ import type { MarkdownRange } from './markdown-ranges'
 /**
  * The text that the nearest {@link Markdown} drew for a range: the text of
  * each piece, in order, as a reader sees it. Call it in a component that
- * `renderRange` draws, such as the control on piece 0 of a range, to give that
+ * `piece` draws, such as the control on piece 0 of a range, to give that
  * control the whole phrase as its name.
  *
  * @remarks
@@ -20,7 +20,7 @@ import type { MarkdownRange } from './markdown-ranges'
  * and join directly elsewhere, such as across bold in a word. Runs of white
  * space read as one space.
  *
- * @param range - The range of the piece, as `renderRange` got it.
+ * @param range - The range of the piece, as `piece` got it.
  * @returns The text of the range, or `undefined` outside a render that drew it.
  * @example
  *   function Anchor({ piece, children }: { piece: MarkdownRangePiece; children: ReactNode }) {

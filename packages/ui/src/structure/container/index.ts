@@ -2,5 +2,5 @@ export {
 	Container,
 	type ContainerPadding,
 	type ContainerProps,
-	type ContainerSize,
+	type ContainerWidth,
 } from './container'

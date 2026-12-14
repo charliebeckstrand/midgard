@@ -85,8 +85,6 @@ function useMenuEntries({ config, content, bubble }: ChatMessageMenuProps): {
 
 	const items = config.items
 
-	const defaultItems = config.defaultItems
-
 	const insert = config.insert
 
 	// The plain-text projection that the announcer and `retry` also read. A
@@ -112,10 +110,10 @@ function useMenuEntries({ config, content, bubble }: ChatMessageMenuProps): {
 			},
 		}
 
-		const entries = resolveContextMenuEntries({ items, defaultItems, insert }, [copyItem])
+		const entries = resolveContextMenuEntries({ items, insert }, [copyItem])
 
 		return { entries, copyItem, focusBubble }
-	}, [text, copy, items, defaultItems, insert, bubble])
+	}, [text, copy, items, insert, bubble])
 
 	return { entries, copyItem, text, focusBubble, copy, name }
 }
@@ -348,7 +346,7 @@ export function ChatMessageToolbar({
 					</MenuTrigger>
 
 					<MenuContent>
-						<ContextMenuList entries={rest} />
+						<ContextMenuList items={rest} />
 					</MenuContent>
 				</Menu>
 			)}

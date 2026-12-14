@@ -181,7 +181,7 @@ describe('PasswordInput onVisibleChange', () => {
 	// reveal; the cases below cover them, and the first case above covers the
 	// silence at mount.
 	it('renders no toggle to report from when suppressed', () => {
-		renderUI(<PasswordInput showToggle={false} />)
+		renderUI(<PasswordInput toggle={false} />)
 
 		expect(screen.queryByRole('button', { name: 'Show password' })).not.toBeInTheDocument()
 	})

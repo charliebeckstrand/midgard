@@ -16,7 +16,7 @@ import Range from './range.tsx'
 export default function CalendarPage() {
 	return (
 		<>
-			<ExamplePlayground of={CalendarPlayground} api={api} omit={['multiselectable']} />
+			<ExamplePlayground of={CalendarPlayground} api={api} />
 			<Example of={MinAndMax} />
 			<Example of={Range} />
 			<Example of={Locale} />

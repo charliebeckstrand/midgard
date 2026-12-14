@@ -21,7 +21,7 @@ const messages = defineMessages({
 /** Props for {@link PasswordInput}: {@link InputProps} (less `type`/`suffix`) plus the reveal state and its toggle. */
 export type PasswordInputProps = Omit<InputProps, 'type' | 'suffix'> & {
 	/** Renders the suffix show/hide toggle. Pass `false` to suppress it. @defaultValue true */
-	showToggle?: boolean
+	toggle?: boolean
 	/**
 	 * Shows the password as plain text. Use it with `onVisibleChange` to keep
 	 * the reveal in the state of the caller, for example to show two fields
@@ -80,10 +80,10 @@ function VisibilityToggle({ visible, onToggle, label, disabled }: ToggleProps) {
 
 /**
  * A password field with a button that shows or hides the password. A tooltip
- * labels the button. Suppress the button via `showToggle={false}`.
+ * labels the button. Suppress the button via `toggle={false}`.
  */
 export function PasswordInput({
-	showToggle = true,
+	toggle = true,
 	visible: visibleProp,
 	defaultVisible,
 	onVisibleChange,
@@ -113,7 +113,7 @@ export function PasswordInput({
 			data-slot="password-input"
 			type={revealed ? 'text' : 'password'}
 			suffix={
-				showToggle ? (
+				toggle ? (
 					<VisibilityToggle
 						visible={revealed}
 						onToggle={() => setVisible((prev) => !prev)}
