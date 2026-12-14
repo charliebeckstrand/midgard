@@ -6,8 +6,8 @@ import { attach, present, unmountAtCleanup } from '../helpers'
 // The patch of `react-dom` (`pnpm-workspace.yaml`) puts the `dblclick`
 // listeners of a root on the document on its root element. The root style of
 // `core/touch/base.ts` then stops iOS from joining two quick taps into one
-// double-click. Each test makes its own document, so no root of the suite
-// shares it.
+// double-click. The case with a root on a document makes its own document, so
+// no other root of the suite shares it.
 
 /** Sends an event of `type` that bubbles from `target`. */
 function send(target: EventTarget, type: string) {
