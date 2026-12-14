@@ -8,7 +8,7 @@ import type { GridSettleControls as SettleControls } from './context'
 import { useGridEditingSession } from './context'
 import { isCellEditing, isColumnEditable } from './engine/grid-edit/utilities'
 import { GridCellEditor } from './grid-cell-editor'
-import type { GridEditableConfig } from './grid-editing-types'
+import type { GridEditableOptions } from './grid-editing-types'
 import { searchedContent } from './grid-highlight-utilities'
 import { GridNavCell } from './grid-nav-cell'
 import type { GridColumn } from './types'
@@ -100,7 +100,7 @@ const CELL_HELD = 'held'
  * narrows that to the one cell it names. A cell whose commit is in flight shows
  * the value as pending and mounts no editor, whatever the session holds. On a
  * phone the open cell shows its content, and the overlay of the grid holds its
- * editor ({@link GridEditableConfig.overlay}). The
+ * editor ({@link GridEditableOptions.overlay}). The
  * cell reads the coord and the editable set from the session's store through
  * its own flag. A session move therefore re-renders the two cells whose flag
  * flipped, and a row that opens re-renders only its own cells.

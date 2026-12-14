@@ -10,12 +10,12 @@ import { describeRangeFigure } from './engine/grid-announcements'
 import { gridMessages } from './engine/grid-messages'
 import type { GridRangeFigure } from './engine/grid-range/figures'
 import type { GridFooterScope } from './grid-data-resolvers'
-import type { GridFooter as GridFooterConfig, GridFooterStats } from './grid-data-types'
+import type { GridFooterOptions, GridFooterStats } from './grid-data-types'
 
 /** Props for {@link GridFooterBar}. @internal */
 type GridFooterProps = {
 	/** The footer configuration, or `undefined` when the grid has no `footer` (renders nothing). */
-	config: GridFooterConfig | undefined
+	config: GridFooterOptions | undefined
 	/** Live row counts, or `null` when there is no configured footer to feed. */
 	stats: GridFooterStats | null
 	/**
@@ -24,12 +24,12 @@ type GridFooterProps = {
 	 * (infinite scroll has more to load and no `rowCount`).
 	 */
 	scope: GridFooterScope
-	/** The figures of the cell range (see {@link GridFooterConfig.rangeFigures}), or an empty list. */
+	/** The figures of the cell range (see {@link GridFooterOptions.rangeFigures}), or an empty list. */
 	figures: readonly GridRangeFigure[]
 }
 
 /**
- * The row-count label for {@link GridFooterConfig.rowTotal}: `'12 of 47 rows
+ * The row-count label for {@link GridFooterOptions.rowTotal}: `'12 of 47 rows
  * visible'` when a client-side filter narrows the source, or a bare `'47 rows'`
  * otherwise. Pluralized against the count it names. When the grid does not know
  * the server total, the label counts the page and says so (`'25 rows on this
@@ -61,7 +61,7 @@ function rowTotalLabel(
 }
 
 /**
- * The selected-count label for {@link GridFooterConfig.selectedTotal}, nested
+ * The selected-count label for {@link GridFooterOptions.selectedTotal}, nested
  * against the visible extent: `'3 of 12 rows selected'`. The denominator is the
  * post-filter row count, so the label carries the visible context even as it
  * replaces the row total (see {@link GridFooterBar}). A selection outlives the
@@ -92,9 +92,9 @@ function selectedLabel(
  * stacking, so the bar stays one concise line. That total is
  * `'12 of 47 rows visible'` while filtered, else a bare `'47 rows'`. Because the selected label
  * nests against the visible extent, its denominator preserves the filter context
- * the total would otherwise show. Any custom {@link GridFooterConfig.content} is
+ * the total would otherwise show. Any custom {@link GridFooterOptions.content} is
  * pushed to the trailing edge, after the figures of the cell range
- * ({@link GridFooterConfig.rangeFigures}). Renders nothing when no setting
+ * ({@link GridFooterOptions.rangeFigures}). Renders nothing when no setting
  * yields output.
  * An enabled `footer` carrying `selectedTotal` alone stays invisible until a
  * row is selected, and a `rowTotal` alone until there is a row to count. The

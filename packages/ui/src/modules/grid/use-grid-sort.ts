@@ -4,7 +4,7 @@ import { useCallback } from 'react'
 import { useControllableBinding } from '../../hooks/use-controllable'
 import type { GridSortState } from './context'
 import { EMPTY_SORT, nextSort } from './engine/grid-sort/state'
-import type { GridSort } from './grid-data-types'
+import type { GridSortOptions } from './grid-data-types'
 
 /**
  * Owns the grid's controllable sort. The resolved list is ordered and never
@@ -14,7 +14,7 @@ import type { GridSort } from './grid-data-types'
  *
  * @internal
  */
-export function useGridSort(config: GridSort | undefined): {
+export function useGridSort(config: GridSortOptions | undefined): {
 	sort: GridSortState[]
 	setSort: (sort: GridSortState[]) => void
 	toggleSort: (column: string | number, additive: boolean) => void

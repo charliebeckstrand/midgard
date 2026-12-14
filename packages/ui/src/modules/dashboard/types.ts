@@ -37,7 +37,7 @@ type DashboardBinding<T> = {
  * the settle phase of a gesture on the next render. A value that arrives later
  * makes the moved tiles glide back, and then forward again.
  */
-export type DashboardLayoutBinding = DashboardBinding<DashboardLayoutItem[]>
+export type DashboardLayoutOptions = DashboardBinding<DashboardLayoutItem[]>
 
 /**
  * The binding of the filter that the app owns. Edit it with `QueryBuilder`, and
@@ -48,13 +48,13 @@ export type DashboardLayoutBinding = DashboardBinding<DashboardLayoutItem[]>
  * lets the board hold the filter itself. A filter that a tile set then stays
  * when the app clears its own filter.
  */
-export type DashboardFilterBinding = DashboardBinding<QueryGroup>
+export type DashboardFilterOptions = DashboardBinding<QueryGroup>
 
 /**
  * The binding of the cross-filter selections that the tiles make. The board
  * reads a value as given, so read a saved value through `parseDashboardSelection`.
  */
-export type DashboardSelectionBinding = DashboardBinding<DashboardSelection[]>
+export type DashboardSelectionOptions = DashboardBinding<DashboardSelection[]>
 
 /**
  * The commands that an app sends to a `Dashboard` through its `ref`, for example

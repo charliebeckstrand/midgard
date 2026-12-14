@@ -19,7 +19,7 @@ import {
 	GAUGE_STROKE_WIDTH,
 	GAUGE_VIEW_BOX,
 } from './progress-gauge-constants'
-import type { ProgressStepConfig } from './progress-steps'
+import type { ProgressStepsOptions } from './progress-steps'
 import { resolveSteps, stepLevel, stepShare, stepTransition } from './progress-steps'
 import { useProgressStepStart } from './use-progress-step-start'
 
@@ -73,7 +73,7 @@ export type ProgressGaugeProps = AccessibleName &
 		 * arcs fill one after another. The gauge rounds the count and holds it
 		 * between 2 and 24. Omit it for a continuous ring.
 		 */
-		steps?: number | ProgressStepConfig
+		steps?: number | ProgressStepsOptions
 	}
 
 /**

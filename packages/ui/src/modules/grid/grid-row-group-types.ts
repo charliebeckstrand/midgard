@@ -4,7 +4,7 @@ import type { ControllableBinding } from '../../hooks/use-controllable'
 
 /**
  * One row group's presentation overlay for a {@link Grid} grouped by a column
- * (see {@link GridGroupBy}). Row groups stay value-derived: a group's identity
+ * (see {@link GridGroupByOptions}). Row groups stay value-derived: a group's identity
  * is the grouping column's shared `value`. This therefore carries only what the
  * row manager layers on top. It holds a palette `color`, and the group's slot in
  * the manual group order (its position in the array). It is the row-side
@@ -32,7 +32,7 @@ export type GridRowGroup = {
 }
 
 /**
- * Controlled/uncontrolled binding for {@link GridGroupBy.rowGroups}. The plain
+ * Controlled/uncontrolled binding for {@link GridGroupByOptions.rowGroups}. The plain
  * array shorthand seeds the overlay uncontrolled, and the row manager mutates it
  * from there. The object form threads a controlled `value` with an
  * `onValueChange` sink, so a consumer can persist the colors and ordering the
@@ -43,7 +43,10 @@ export type GridRowGroup = {
  * every current group, which the manager always commits. A stray or partial
  * binding therefore tints without reshuffling the groups.
  */
-export type GridRowGroups = GridRowGroup[] | ControllableBinding<GridRowGroup[]>
+export type GridRowGroups = GridRowGroup[] | GridRowGroupsOptions
+
+/** The object form of {@link GridRowGroups}: a controlled or uncontrolled `value`. */
+export type GridRowGroupsOptions = ControllableBinding<GridRowGroup[]>
 
 /**
  * One row group as {@link GridRowManager} shows it: the key, the label, the

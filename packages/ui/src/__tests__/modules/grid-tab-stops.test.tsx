@@ -1,7 +1,7 @@
 import '../setup/grid-modules'
 import { act, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import type { GridColumn, GridEditableConfig } from '../../modules/grid'
+import type { GridColumn, GridEditableOptions } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { fireEvent, present, renderUI, screen, setupUser } from '../helpers'
 
@@ -479,7 +479,7 @@ describe('Grid tab stops', () => {
 		it.each([
 			['a grid-owned session', { session: 'managed' }],
 			['a row the consumer opens', { rows: new Set([1]) }],
-		] satisfies [string, Partial<GridEditableConfig>][])(
+		] satisfies [string, Partial<GridEditableOptions>][])(
 			'opens to Tab as a form under %s: editors, then actions',
 			async (_name, editable) => {
 				const user = setupUser()

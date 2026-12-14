@@ -103,7 +103,7 @@ type GridEditOverlayProps<T> = {
 }
 
 /**
- * The overlay that a phone edits in ({@link GridEditableConfig.overlay}), and
+ * The overlay that a phone edits in ({@link GridEditableOptions.overlay}), and
  * the form of an expanded row ({@link GridRowActionsContext.expand}). It shows
  * the editors of the expanded row, of the open row, or of the one cell that a
  * cell-scoped session holds, with Cancel and Save. The editors stage into the session as the

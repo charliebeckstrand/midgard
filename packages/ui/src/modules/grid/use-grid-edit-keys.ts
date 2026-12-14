@@ -30,7 +30,7 @@ export type GridSessionTarget = { rowKey: string | number; columnId: string | nu
  * row's editable cells, and the cell left behind commits. At the edge of the
  * row, the key commits as F2 does. Under row scope Tab
  * stays with the browser, and the row commits when it closes (see
- * `GridEditableConfig.scope`). Every editor therefore inherits the keys
+ * `GridEditableOptions.scope`). Every editor therefore inherits the keys
  * without wiring of its own. A move that commits holds back while
  * `validate` refuses a cell that it closes: the editor stays open, and the
  * cursor and focus do not move.

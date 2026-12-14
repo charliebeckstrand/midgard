@@ -4,17 +4,17 @@ import { useDeferredValue, useMemo } from 'react'
 import type { Aggregation } from '../../utilities/aggregate'
 import type { GridRangeFigure } from './engine/grid-range/figures'
 import { RANGE_FIGURES_DEFAULT, rangeFigures } from './engine/grid-range/figures'
-import type { GridFooter } from './grid-data-types'
+import type { GridFooterOptions } from './grid-data-types'
 import type { GridColumn } from './types'
 import type { GridRangeHandle } from './use-grid-range-value'
 
 /**
- * The figures that {@link GridFooter.rangeFigures} asks for, each one time, or
+ * The figures that {@link GridFooterOptions.rangeFigures} asks for, each one time, or
  * `null` for none. A new list with the same names keeps the same identity, so
  * an inline list does not compute the figures again on each render. @internal
  */
 export function useGridRangeFiguresOps(
-	setting: GridFooter['rangeFigures'],
+	setting: GridFooterOptions['rangeFigures'],
 ): readonly Aggregation[] | null {
 	const names = setting === true ? RANGE_FIGURES_DEFAULT : setting || []
 

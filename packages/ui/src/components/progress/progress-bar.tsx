@@ -14,7 +14,7 @@ import { k } from '../../recipes/kata/progress'
 import type { AccessibleName } from '../../types/accessible-name'
 import { clamp } from '../../utilities/clamp'
 import { pct } from '../../utilities/pct'
-import type { ProgressStepConfig } from './progress-steps'
+import type { ProgressStepsOptions } from './progress-steps'
 import { resolveSteps, stepLevel, stepShare, stepTransition } from './progress-steps'
 import { useProgressStepStart } from './use-progress-step-start'
 
@@ -116,7 +116,7 @@ export type ProgressBarProps = AccessibleName &
 				 * rounds the count and holds it at 2 or more. An indeterminate bar
 				 * shows no steps. Omit it for a continuous track.
 				 */
-				steps?: number | ProgressStepConfig
+				steps?: number | ProgressStepsOptions
 		  }
 	)
 

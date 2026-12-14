@@ -47,7 +47,7 @@ export function stepTransition(index: number, from: number, to: number, still: b
 }
 
 /** The steps of a {@link ProgressBar} or a {@link ProgressGauge}, with their shape. */
-export type ProgressStepConfig = {
+export type ProgressStepsOptions = {
 	/** The count of equal steps. */
 	count: number
 	/**
@@ -65,7 +65,7 @@ export type ProgressStepConfig = {
  * @internal
  */
 export function resolveSteps(
-	steps: number | ProgressStepConfig | undefined,
+	steps: number | ProgressStepsOptions | undefined,
 	min: number,
 	max: number,
 ): { count: number; rounded: boolean } | undefined {

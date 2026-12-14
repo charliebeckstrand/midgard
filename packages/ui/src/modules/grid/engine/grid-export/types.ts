@@ -4,7 +4,7 @@ import type { GridColumn, GridToolSurfaces } from '../../types'
 /**
  * An export format's identifier: one of the built-ins shipped in this folder
  * (`csv.ts` / `excel.ts` / `print.ts`) or a consumer-defined string naming a
- * custom exporter (see {@link GridExportTypeConfig.onExport}).
+ * custom exporter (see {@link GridExportTypeOptions.onExport}).
  *
  * @see {@link GridDataProps.exportable}
  */
@@ -45,7 +45,7 @@ export type GridExportRows<T> = () => T[] | Promise<T[]>
  *
  * @typeParam T - Shape of a single row.
  */
-export type GridExportTypeConfig<T> = {
+export type GridExportTypeOptions<T> = {
 	onExport?: (context: GridExportContext<T>) => void
 	/**
 	 * The name of the file that the built-in `csv` or `excel` exporter downloads,
@@ -65,7 +65,7 @@ export type GridExportTypeConfig<T> = {
  */
 export type GridExportEntry<T> =
 	| GridExportType
-	| Partial<Record<GridExportType, GridExportTypeConfig<T>>>
+	| Partial<Record<GridExportType, GridExportTypeOptions<T>>>
 
 /**
  * The object form of {@link GridDataProps.exportable}: the types to offer, plus

@@ -22,7 +22,7 @@ import { gridMessages } from './engine/grid-messages'
 import type { GridColumnFilter, GridGlobalFilterView } from './engine/grid-table/filter-view'
 import { exportIcon } from './grid-context-menu-utilities'
 import { preloadDataDialogs } from './grid-data-dialogs'
-import type { GridSelection } from './grid-data-types'
+import type { GridSelectionOptions } from './grid-data-types'
 import { GridFilter } from './grid-filter'
 import type { GridToolbarButtonOptions } from './types'
 
@@ -63,7 +63,7 @@ type GridToolbarProps = {
 	 */
 	columnFilters: GridColumnFilter | null
 	/** Batch-action builder; its controls fill the second row while a row is selected. */
-	batchActions: GridSelection['batchActions']
+	batchActions: GridSelectionOptions['batchActions']
 	/** Whether at least one row is selected: gates the batch-action row. */
 	hasSelection: boolean
 	/** Live selection handed to {@link GridToolbarProps.batchActions}. */

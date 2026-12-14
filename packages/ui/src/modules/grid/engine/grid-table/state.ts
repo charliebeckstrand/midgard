@@ -113,7 +113,7 @@ export function hashKeys(rowKeys: readonly (string | number)[]): string {
  * Whether `next` is an append to `prev`: it holds each key of `prev` at the
  * same position, and more keys after them. A frozen grid holds its column
  * widths against an append, and measures a replacement again (see
- * `GridInfiniteScroll.stableColumnWidths`).
+ * `GridInfiniteScrollOptions.stableColumnWidths`).
  *
  * @internal
  */

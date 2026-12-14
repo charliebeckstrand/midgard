@@ -1,4 +1,5 @@
-import type { GridNewRowAdd } from '../grid-editing-types'
+import { resolveOption } from '../../../utilities/resolve-option'
+import type { GridNewRowAddOptions } from '../grid-editing-types'
 import type { GridColumn } from '../types'
 import { cellChrome } from './grid-sizing/measure'
 
@@ -62,6 +63,22 @@ export function withNewRowAddColumn<T>(
 	return [...columns, add]
 }
 
+/** The options of `newRowAdd: true`: the built-in button, at the width that it measures. */
+const NEW_ROW_ADD_DEFAULTS: GridNewRowAddOptions = {}
+
+/**
+ * The options of the Add control of the new-row slot, or `null` when the grid
+ * adds none. The control is on when the consumer omits `newRowAdd`.
+ *
+ * @param add - The consumer's `newRowAdd`.
+ * @internal
+ */
+export function resolveNewRowAdd(
+	add: boolean | GridNewRowAddOptions | undefined,
+): GridNewRowAddOptions | null {
+	return resolveOption(add ?? true, NEW_ROW_ADD_DEFAULTS)
+}
+
 /**
  * The width (px) of the Add column, or `null` when the grid adds none: with no
  * new-row slot, or with `newRowAdd: false`. A fixed `width` wins. Else the
@@ -76,12 +93,14 @@ export function withNewRowAddColumn<T>(
  */
 export function resolveNewRowAddWidth(
 	shown: boolean,
-	add: false | GridNewRowAdd | undefined,
+	add: boolean | GridNewRowAddOptions | undefined,
 	measured: number | null,
 ): number | undefined | null {
-	if (!shown || add === false) return null
+	const options = resolveNewRowAdd(add)
 
-	return add?.width ?? measured ?? undefined
+	if (!shown || !options) return null
+
+	return options.width ?? measured ?? undefined
 }
 
 /**

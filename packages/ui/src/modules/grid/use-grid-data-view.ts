@@ -60,7 +60,7 @@ export function useGridDataView<T>({
 	sort: GridSortState[]
 	selection: GridSelectionState['selection']
 	setSelection: GridSelectionState['setSelection']
-	/** Whether a row can take the selection (see `GridSelection.isRowSelectable`). */
+	/** Whether a row can take the selection (see `GridSelectionOptions.isRowSelectable`). */
 	isRowSelectable: ((row: T) => boolean) | undefined
 	/** Whether the grid shows a page, which narrows the selection narration. */
 	paginated: boolean

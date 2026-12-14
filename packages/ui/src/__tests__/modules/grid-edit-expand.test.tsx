@@ -6,7 +6,7 @@ import type {
 	GridCellRef,
 	GridCellRefusal,
 	GridColumn,
-	GridEditableConfig,
+	GridEditableOptions,
 } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { NO_HOVER_QUERY, PHONE_QUERY } from '../../utilities/media-query'
@@ -50,7 +50,7 @@ const columns: GridColumn<Row>[] = [
 ]
 
 /** A grid on a wide screen, with an expand button on each row. */
-function renderGrid(editable: Partial<GridEditableConfig> = {}) {
+function renderGrid(editable: Partial<GridEditableOptions> = {}) {
 	const user = setupUser()
 
 	const onCommit = vi.fn<(changes: GridCellChange[]) => void>()

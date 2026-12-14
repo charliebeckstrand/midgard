@@ -9,7 +9,7 @@ import type { GridSortState } from './engine/grid-sort/state'
 import type { GridEditCell, GridRowActionsContext } from './grid-editing-types'
 
 /** The built-in per-column aggregation names. @see {@link GridColumn.aggregate} */
-export type GridAggFuncName = Aggregation
+export type GridAggregation = Aggregation
 
 /**
  * A column's aggregation: a built-in name reducing the column's numeric
@@ -18,7 +18,7 @@ export type GridAggFuncName = Aggregation
  *
  * @typeParam T - Shape of a single row.
  */
-export type GridAggFunc<T> = GridAggFuncName | ((rows: T[]) => unknown)
+export type GridAggregate<T> = GridAggregation | ((rows: T[]) => unknown)
 
 /**
  * The filter of a column, for {@link GridColumn.filterable}. Unavailable under
@@ -46,14 +46,14 @@ export type GridColumnFilterOptions = {
 }
 
 /**
- * Context for a {@link GridColumn.aggCell} renderer: the aggregated `value`
+ * Context for a {@link GridColumn.aggregateCell} renderer: the aggregated `value`
  * and the `rows` it was computed over. That is a group's leaves on a group
  * row, and the whole filtered set on the grand total.
  *
  * @typeParam T - Shape of a single row.
  */
-export type GridAggCellContext<T> = {
-	/** The column's aggregate over {@link GridAggCellContext.rows}. */
+export type GridAggregateCellContext<T> = {
+	/** The column's aggregate over {@link GridAggregateCellContext.rows}. */
 	value: unknown
 	/** The rows behind the aggregate. */
 	rows: T[]
@@ -101,7 +101,7 @@ export type GridColumn<T> = {
 	 * dates, and natural string order). Receives two rows and returns a negative,
 	 * zero, or positive number for ascending order; the grid flips it for
 	 * descending. Runs under client sorting only: it is ignored when
-	 * {@link GridSort.manual} defers sorting to the consumer.
+	 * {@link GridSortOptions.manual} defers sorting to the consumer.
 	 */
 	sort?: (a: T, b: T) => number
 	/**
@@ -148,7 +148,7 @@ export type GridColumn<T> = {
 	 * Marks this as the row-expander column: renders a disclosure chevron that
 	 * opens the row's master-detail panel, rather than a cell value. Effective
 	 * only while the grid is {@link GridProps.expandable | expandable} (and the
-	 * row passes {@link GridExpandable.isRowExpandable}); inert otherwise. Like
+	 * row passes {@link GridExpandableOptions.isRowExpandable}); inert otherwise. Like
 	 * {@link GridColumn.selectable} it is a non-data column (never sorted,
 	 * filtered, resized, or column-reordered) and takes the width of the
 	 * chevron; set {@link GridColumn.width} to override. With no `title`, the
@@ -164,7 +164,7 @@ export type GridColumn<T> = {
 	 * data column with a `field` (or an {@link GridColumn.editCell} slot) is
 	 * editable. The editor the grid mounts is inferred from the field value's
 	 * primitive type (string → text, number → number, boolean → yes/no listbox).
-	 * The committed value flows out through {@link GridEditableConfig.onCommit}.
+	 * The committed value flows out through {@link GridEditableOptions.onCommit}.
 	 */
 	field?: keyof T
 	/**
@@ -230,7 +230,7 @@ export type GridColumn<T> = {
 	 * value. A number cell reads a number as sort reads it. A yes/no cell reads
 	 * `true`, `false`, `yes`, `no`, `1`, or `0`. A text cell takes the text. An
 	 * empty text clears a number cell or a yes/no cell. A text that does not
-	 * fit goes to {@link GridEditableConfig.onReject}.
+	 * fit goes to {@link GridEditableOptions.onReject}.
 	 *
 	 * The value then goes through {@link GridColumn.validate}, as an edited
 	 * value does. In a line that a paste adds as a new row, `row` holds the
@@ -243,7 +243,7 @@ export type GridColumn<T> = {
 	 * grid: each editor carries `aria-required`, so assistive tech announces the
 	 * obligation (WCAG 1.3.1 / 3.3.2). This is the programmatic cue only: enforcing
 	 * a non-empty value remains the consumer's, through {@link GridColumn.validate}.
-	 * In the row of {@link GridEditableConfig.newRow}, an add also gives
+	 * In the row of {@link GridEditableOptions.newRow}, an add also gives
 	 * `validate` a required cell with no value, so `validate` can block the add.
 	 * No effect on a non-editable or `readOnly` column.
 	 * @defaultValue false
@@ -265,7 +265,7 @@ export type GridColumn<T> = {
 	value?: (row: T) => unknown
 	/**
 	 * Marks this data column as one the rows can be grouped by from the grid's
-	 * chrome: the {@link GridGroupBy.groupButton | group-by button} shows on its
+	 * chrome: the {@link GridGroupByOptions.groupButton | group-by button} shows on its
 	 * header. A click groups the rows by the column, and a second click ungroups.
 	 * Gates that button only; a `groupBy` binding can still name any data column
 	 * directly.
@@ -282,17 +282,17 @@ export type GridColumn<T> = {
 	 * fabricated zero. A function receives the rows themselves and returns any
 	 * value. The grid computes each aggregate one time for each set of rows, so a
 	 * function must read only its rows.
-	 * Rendered through {@link GridColumn.aggCell} when given, else locale number
+	 * Rendered through {@link GridColumn.aggregateCell} when given, else locale number
 	 * formatting.
 	 */
-	aggregate?: GridAggFunc<T>
+	aggregate?: GridAggregate<T>
 	/**
 	 * Renders this column's aggregated value on group-header and total rows,
 	 * superseding the default locale number formatting. Pair a currency column's
-	 * `cell` with an `aggCell` reading the same formatter. Receives the
-	 * {@link GridAggCellContext}: the aggregate and the rows behind it.
+	 * `cell` with an `aggregateCell` reading the same formatter. Receives the
+	 * {@link GridAggregateCellContext}: the aggregate and the rows behind it.
 	 */
-	aggCell?: (context: GridAggCellContext<T>) => ReactNode
+	aggregateCell?: (context: GridAggregateCellContext<T>) => ReactNode
 	/**
 	 * Per-row props spread onto the underlying `<td>`. Use to wire ARIA, data
 	 * attributes, or handlers (e.g. `role="gridcell"` + `onMouseDown` for a
@@ -464,20 +464,20 @@ export type GridColumnSizingState = Record<string, number>
  * rather than being re-fit. The binding therefore round-trips: persist what
  * `onValueChange` reports, and feed it back as `defaultValue`.
  */
-export type GridColumnSizing = {
+export type GridColumnSizingOptions = {
 	value?: GridColumnSizingState
 	defaultValue?: GridColumnSizingState
 	onValueChange?: (sizing: GridColumnSizingState) => void
 	/**
 	 * Fires with the column id when a pointer/touch drag-resize begins. Pair with
-	 * {@link GridColumnSizing.onResizeEnd} to bracket the drag. A keyboard nudge
+	 * {@link GridColumnSizingOptions.onResizeEnd} to bracket the drag. A keyboard nudge
 	 * has no drag lifecycle (it commits straight through
-	 * {@link GridColumnSizing.onValueChange}), so it fires neither.
+	 * {@link GridColumnSizingOptions.onValueChange}), so it fires neither.
 	 */
 	onResizeStart?: (columnId: string) => void
 	/**
 	 * Fires with the column id when a pointer/touch drag-resize ends. The settled
-	 * width has already flowed through {@link GridColumnSizing.onValueChange}; this
+	 * width has already flowed through {@link GridColumnSizingOptions.onValueChange}; this
 	 * only marks the drag's conclusion (e.g. to re-enable something held down over
 	 * it).
 	 */
@@ -493,7 +493,7 @@ export type GridColumnSizing = {
  * `rows`. Set `manual` for server-side, where the consumer refetches from the
  * emitted query and feeds back `rows`.
  */
-export type GridSearch = {
+export type GridSearchOptions = {
 	value?: string
 	defaultValue?: string
 	onValueChange?: (value: string) => void
@@ -502,7 +502,7 @@ export type GridSearch = {
 	 * query and feeds back `rows`; the grid doesn't filter locally.
 	 *
 	 * @remarks Filtering mode is table-wide: one client pass applies the search
-	 * and the column filters ({@link GridColumnFilters.manual}), so set both the
+	 * and the column filters ({@link GridColumnFiltersOptions.manual}), so set both the
 	 * same. If they disagree the grid runs manual for both (a dev warning fires)
 	 * and the client-side surface won't filter.
 	 * @defaultValue false
@@ -518,9 +518,9 @@ export type GridSearch = {
 	 * @remarks Highlighting decorates the rendered value, so it marks the text a
 	 * cell renders. That is a plain string, or the string leaves nested inside a
 	 * custom `cell` node. A non-text cell passes through unmarked. Independent of
-	 * {@link GridColumnFilters}, which always prune; a highlight-mode search paired
+	 * {@link GridColumnFiltersOptions}, which always prune; a highlight-mode search paired
 	 * with active column filters marks matches among the rows those filters leave.
-	 * Under {@link GridSearch.manual} the grid never prunes anyway, so this only
+	 * Under {@link GridSearchOptions.manual} the grid never prunes anyway, so this only
 	 * governs whether the returned rows are also marked.
 	 * @defaultValue 'filter'
 	 */
@@ -548,13 +548,13 @@ export type GridColumnFilterState = { id: string; value: QueryGroup }
  * {@link GridColumn.value} accessor). Each filterable column shows a filter
  * button in its header. The button opens a query-builder sheet.
  * Client-side by default; `manual` defers filtering to the consumer, which
- * shares the table-wide filter mode with {@link GridSearch}.
+ * shares the table-wide filter mode with {@link GridSearchOptions}.
  *
  * A client filter applies only to a filterable column with a `value`. An
  * entry whose id names another column, or no column, puts no constraint on
  * the rows. So does an entry whose value is not a query.
  */
-export type GridColumnFilters = {
+export type GridColumnFiltersOptions = {
 	value?: GridColumnFilterState[]
 	defaultValue?: GridColumnFilterState[]
 	onValueChange?: (filters: GridColumnFilterState[]) => void
@@ -563,7 +563,7 @@ export type GridColumnFilters = {
 	 * filters and feeds back `rows`; the grid doesn't filter locally.
 	 *
 	 * @remarks Filtering mode is table-wide: one client pass applies the column
-	 * filters and the search ({@link GridSearch.manual}), so set both the same. If
+	 * filters and the search ({@link GridSearchOptions.manual}), so set both the same. If
 	 * they disagree the grid runs manual for both (a dev warning fires) and the
 	 * client-side surface won't filter. With no filterable column, this flag has
 	 * no effect, and the search keeps its own mode.

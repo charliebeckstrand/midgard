@@ -807,7 +807,7 @@ export const k = {
 		// one with an explicit `size` keeps that size.
 		font: ['[&>*>tr>:is(td,th)]:text-sm'],
 	},
-	// The opt-in summary footer (`GridFooter`) below the table: a small, muted
+	// The opt-in summary footer (`GridFooterOptions`) below the table: a small, muted
 	// status bar. Wraps on narrow viewports; the leading slot holds a single count
 	// (the selected total swaps in over the row total in place), and any custom
 	// content is pushed to the far edge by `ms-auto` in the trailing cluster.

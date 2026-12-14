@@ -92,7 +92,7 @@ const orderColumns: GridColumn<Order>[] = [
 		cell: (row) => <MoneyText amount={row.revenue} />,
 		value: (row) => row.revenue,
 		aggregate: 'sum',
-		aggCell: ({ value }) => <MoneyText amount={Number(value)} />,
+		aggregateCell: ({ value }) => <MoneyText amount={Number(value)} />,
 	},
 ]
 

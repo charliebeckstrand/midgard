@@ -12,7 +12,7 @@ import type { GridTreePlace, GridWindowRowProps } from './engine/grid-row/shell'
 import { treeRowProps } from './engine/grid-row/shell'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import { GridAggregateCells } from './grid-aggregate-cells'
-import type { GridGroupBy } from './grid-data-types'
+import type { GridGroupByOptions } from './grid-data-types'
 import { GridGroupDisclosure } from './grid-group-disclosure'
 import { GridNavCell } from './grid-nav-cell'
 import { GridSkeletonCells } from './grid-skeleton-cells'
@@ -40,7 +40,7 @@ type GridGroupRowProps<T> = {
 	/** The grouped column id, which a `header` override receives. */
 	columnId: string | number
 	/** Header-label override; falls back to `value (count)`. */
-	header: GridGroupBy['header']
+	header: GridGroupByOptions['header']
 	/** The group's overlay color: colors the leading rail; `undefined` leaves it neutral. */
 	color?: PaletteColor
 	/** The rows of a client group, which give the figures of its aggregated columns. */
@@ -59,7 +59,7 @@ type GridGroupRowProps<T> = {
  * expansion, for a client group and for a server group alike. The group's
  * shared value and row count (`Developer (3)`) sit at the start. A chevron at
  * the trailing edge points right while collapsed and down while expanded. A
- * {@link GridGroupBy.header} override replaces the value/count label; the
+ * {@link GridGroupByOptions.header} override replaces the value/count label; the
  * toggle and chevron stay. Without aggregation the row is one full-width cell.
  * Once any column aggregates, the label spans only the columns before the first
  * aggregated one, and each aggregated column carries the group's figure: from

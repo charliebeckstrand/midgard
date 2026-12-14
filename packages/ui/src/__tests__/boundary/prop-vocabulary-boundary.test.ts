@@ -25,7 +25,8 @@ import { srcRelative, uiRoot } from '../helpers/walk-source'
 // The `onChange` row is out of scope: a native `onChange` is correct on a
 // component that takes the native base of an input. The gate also holds the
 // feature row: a feature prop is `boolean | <Owner><Feature>Options`, and a key
-// that tunes the feature goes into the options, not beside the prop.
+// that tunes the feature goes into the options, not beside the prop. An object
+// that any prop takes does not end in `Config`, `Input`, or `Binding`.
 // `PENDING_OPTIONS` lets each current break stay until its PR.
 
 /** Each alias of the table, and the name that replaces it. */
@@ -67,6 +68,12 @@ const PENDING_OPTIONS = new Map<string, number>([])
  * that options tune, so the option-object row does not apply to it.
  */
 const STATES = new Set(['open', 'disabled', 'readOnly', 'loading'])
+
+/**
+ * A suffix that an options type can take in place of `Options`. An object arm
+ * of any public prop fails with one, not only the arm of a feature prop.
+ */
+const OPTIONS_ALIAS_SUFFIX = /(Config|Input|Binding)$/
 
 /**
  * A sibling key that tunes a feature only while it is on, such as `clearLabel`
@@ -289,11 +296,12 @@ function typeName(type: Type): string | undefined {
 }
 
 /**
- * Each break of the option-object row of the table by `property`, as a fix. A
- * feature prop has a `false` arm, as `boolean | XOptions` and `XOptions | false`
- * do. Its options type ends in `Options`, and its arm for off is `boolean`. A
- * key that tunes the feature only while it is on goes into the options, not
- * beside the feature prop.
+ * Each break of the option-object row of the table by `property`, as a fix.
+ * The name of each object arm does not end in a suffix of {@link
+ * OPTIONS_ALIAS_SUFFIX}. A feature prop has a `false` arm, as `boolean |
+ * XOptions` and `XOptions | false` do. Its options type ends in `Options`, and
+ * its arm for off is `boolean`. A key that tunes the feature only while it is
+ * on goes into the options, not beside the feature prop.
  */
 function optionBreaks(
 	project: Project,
@@ -308,20 +316,20 @@ function optionBreaks(
 
 	const { on, off, objects } = featureArms(project, type)
 
-	if (!off) return []
-
 	const fixes: string[] = []
-
-	if (!on && objects.length > 0)
-		fixes.push('type it `boolean | <Options>`, not `<Options> | false`')
 
 	for (const object of objects) {
 		const name = typeName(object)
 
-		if (name && !name.endsWith('Options')) {
-			fixes.push(`name the type \`${name}\` with the suffix \`Options\``)
-		}
+		const misnamed = off ? !name?.endsWith('Options') : OPTIONS_ALIAS_SUFFIX.test(name ?? '')
+
+		if (name && misnamed) fixes.push(`name the type \`${name}\` with the suffix \`Options\``)
 	}
+
+	if (!off) return fixes
+
+	if (!on && objects.length > 0)
+		fixes.push('type it `boolean | <Options>`, not `<Options> | false`')
 
 	const stem = property.name.replace(/(?:able|ible)$/, '')
 

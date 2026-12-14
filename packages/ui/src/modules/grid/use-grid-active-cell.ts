@@ -7,7 +7,7 @@ import { readControlledCell } from './engine/grid-edit/transition'
 import type { GridActiveEdit } from './engine/grid-edit/utilities'
 import { sameCell } from './engine/grid-edit/utilities'
 import type { GridEditSource } from './grid-data-types'
-import type { GridEditableConfig } from './grid-editing-types'
+import type { GridEditableOptions } from './grid-editing-types'
 
 /**
  * Resolves the session's cell against the set. It owns the `cell`
@@ -23,7 +23,7 @@ export function useActiveCell<T>({
 	editSource,
 	entry,
 }: {
-	config: GridEditableConfig | undefined
+	config: GridEditableOptions | undefined
 	cellScoped: boolean
 	controlled: boolean
 	initialCell: GridActiveEdit | null

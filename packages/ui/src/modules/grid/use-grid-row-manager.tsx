@@ -15,7 +15,7 @@ import type { GridMenuResolution } from './engine/grid-menu-targeting'
 import { gridMessages } from './engine/grid-messages'
 import { applyColumnReorder } from './engine/grid-reorder-compute'
 import { rowGroupMenuItems } from './grid-context-menu-utilities'
-import type { GridGroupBy } from './grid-data-types'
+import type { GridGroupByOptions } from './grid-data-types'
 import type {
 	GridRowGroup,
 	GridRowGroupPresentation,
@@ -158,7 +158,7 @@ export type GridRowManagerRegionResult = {
 
 /** Options for {@link useGridRowManagerRegion}. @internal */
 type GridRowManagerRegionOptions<T> = {
-	groupByConfig: GridGroupBy<T> | undefined
+	groupByConfig: GridGroupByOptions<T> | undefined
 	/** Whether client grouping is active: the row manager runs under it alone. */
 	groupingActive: boolean
 	/** The groups, or `null` when ungrouped. */

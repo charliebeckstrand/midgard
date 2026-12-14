@@ -32,7 +32,7 @@ export type GridHeadContextValue = {
 	 * Cycles a column's sort. The `additive` (a Shift-click) folds the column into
 	 * the existing sort, and leaves the others in place. It appends the column,
 	 * flips its direction, then drops it. Otherwise the sort collapses to this
-	 * column alone and cycles per `GridSort.cycle`. The default cycle is ascending
+	 * column alone and cycles per `GridSortOptions.cycle`. The default cycle is ascending
 	 * → descending → unsorted.
 	 */
 	toggleSort: (column: string | number, additive: boolean) => void
@@ -55,7 +55,7 @@ export type GridHeadContextValue = {
 export const [GridHeadContext, useGridHead] = createContext<GridHeadContextValue>('GridHead')
 
 /**
- * The keys of the shown rows that `GridSelection.isRowSelectable` rejects.
+ * The keys of the shown rows that `GridSelectionOptions.isRowSelectable` rejects.
  * The checkbox of such a row is disabled. The set keeps its identity while its
  * keys stay the same, so a render of the grid does not render the rows.
  *
@@ -98,7 +98,7 @@ export function useGridResizing(): boolean {
 
 /**
  * The active quick-search query when the grid searches in highlight mode
- * ({@link GridSearch.mode} `'highlight'`). It is `null` when the grid filters, has no
+ * ({@link GridSearchOptions.mode} `'highlight'`). It is `null` when the grid filters, has no
  * query, or has no search at all. Data cells read it to mark the matched
  * substring in the columns the search scans. A query change re-renders only the
  * cells that subscribe, so the default (filtering, or unsearched) grid pays nothing.
@@ -206,7 +206,7 @@ export type GridActiveEditStore = {
 	get: () => GridActiveEdit | null
 	/**
 	 * The row whose overlay has finished opening on a phone
-	 * ({@link GridEditableConfig.overlay}), or `null` while no overlay is up.
+	 * ({@link GridEditableOptions.overlay}), or `null` while no overlay is up.
 	 * The row actions read it, so the control of a row changes when its
 	 * overlay is up, not when its session starts.
 	 */
@@ -329,7 +329,7 @@ export type GridEditingSession = {
 	managed: boolean
 	/**
 	 * The overlay that the open cells edit in on a phone
-	 * ({@link GridEditableConfig.overlay}), or `null` where they edit in
+	 * ({@link GridEditableOptions.overlay}), or `null` where they edit in
 	 * place. With an overlay, the data cells show their content, and no editor
 	 * mounts in the table.
 	 */
@@ -381,7 +381,7 @@ export function useGridEditingSession(): GridEditingSession {
 }
 
 /**
- * The new-row slot of an editable grid ({@link GridEditableConfig.newRow}), as
+ * The new-row slot of an editable grid ({@link GridEditableOptions.newRow}), as
  * the slot's cells read it. It rides a context of its own, so a change to the
  * slot renders the slot and no data cell.
  *

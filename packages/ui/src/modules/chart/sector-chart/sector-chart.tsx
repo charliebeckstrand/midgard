@@ -64,7 +64,7 @@ import {
 import { SectorChartPrepaint } from './sector-chart-prepaint'
 
 /** The label switches {@link SectorBaseProps.labels} accepts. */
-export type SectorLabels = {
+export type ChartSectorLabelOptions = {
 	/**
 	 * Show the percent share of each slice at its centroid, where it fits.
 	 * @defaultValue false
@@ -113,7 +113,7 @@ export type SectorBaseProps<T> = ChartBaseProps<T> & {
 	 * pie to the spark floor. The share is read from the tooltip and table
 	 * instead.
 	 */
-	labels?: SectorLabels
+	labels?: ChartSectorLabelOptions
 	/**
 	 * Fires when a click lands on a slice, with the slice's `xKey` label and its
 	 * data index. The target is its gap-spanning hit wedge, the same generous

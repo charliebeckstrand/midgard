@@ -9,7 +9,7 @@ import type { GridRangeFill } from './engine/grid-range/fill'
 import type { GridCellActivate, GridRowActivate } from './engine/grid-row/bridges'
 import type { GridCellClick, GridCellClickContext } from './engine/grid-row/cell'
 import type { GridEditSource } from './grid-data-types'
-import type { GridEditableConfig } from './grid-editing-types'
+import type { GridEditableOptions } from './grid-editing-types'
 import type { GridNewRow } from './grid-new-row'
 import type { GridColumn } from './types'
 import { useGridCursorColumns } from './use-grid-cursor-columns'
@@ -31,10 +31,10 @@ export type GridCursorInput<T> = {
 	navigable: boolean
 	/** Whether the cursor holds a cell range (see {@link GridDataProps.range}). */
 	range: boolean
-	/** The figures that the grid speaks with the range (see {@link GridFooter.rangeFigures}), or `null`. */
+	/** The figures that the grid speaks with the range (see {@link GridFooterOptions.rangeFigures}), or `null`. */
 	rangeFigures: readonly Aggregation[] | null
 	/** The editing config after the grouping gates. Only the editing cursor reads it. */
-	editable: GridEditableConfig | undefined
+	editable: GridEditableOptions | undefined
 	/** The pinned/resolved columns to augment. */
 	columns: GridColumn<T>[]
 	onRowActivate: GridRowActivate | undefined

@@ -57,12 +57,12 @@ import type { DashboardSelection } from './engine/dashboard-scope'
 import type { DashboardStore } from './engine/dashboard-store'
 import { createDashboardStore } from './engine/dashboard-store'
 import type {
-	DashboardFilterBinding,
+	DashboardFilterOptions,
 	DashboardGestureEndEvent,
 	DashboardGestureStartEvent,
 	DashboardHandle,
-	DashboardLayoutBinding,
-	DashboardSelectionBinding,
+	DashboardLayoutOptions,
+	DashboardSelectionOptions,
 	DashboardWidgetRegistry,
 } from './types'
 import { useDashboardDrag } from './use-dashboard-drag'
@@ -224,17 +224,17 @@ export type DashboardProps = AccessibleName &
 		 * of its own: a lift fires `onDragStart` and `onDragEnd` around its steps.
 		 * Omit it to let
 		 * the dashboard hold the layout, and each tile with no entry takes a new row.
-		 * Apply each value in the same event, as {@link DashboardLayoutBinding} says.
+		 * Apply each value in the same event, as {@link DashboardLayoutOptions} says.
 		 */
-		layout?: DashboardLayoutBinding
+		layout?: DashboardLayoutOptions
 		/** The filter that the app owns. The tiles read it through the scope hooks. */
-		filter?: DashboardFilterBinding
+		filter?: DashboardFilterOptions
 		/**
 		 * The cross-filter selections that the tiles make. Bind it to save or reset
 		 * them. Read a saved value through `parseDashboardSelection`, which drops each
 		 * malformed selection.
 		 */
-		selection?: DashboardSelectionBinding
+		selection?: DashboardSelectionOptions
 		/**
 		 * Turns on edit mode. The column guides show, each tile gets a drag grip and
 		 * resize splitters, and the content of each tile goes inert. A drag starts only

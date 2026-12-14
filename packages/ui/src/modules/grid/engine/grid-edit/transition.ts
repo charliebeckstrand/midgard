@@ -6,7 +6,7 @@
  */
 
 import type { GridEditSource } from '../../grid-data-types'
-import type { GridEditableConfig } from '../../grid-editing-types'
+import type { GridEditableOptions } from '../../grid-editing-types'
 import { EMPTY_SET } from '../grid-constants'
 import type { GridActiveEdit } from './utilities'
 import { findColumn, isColumnEditable, sameCell } from './utilities'
@@ -128,7 +128,7 @@ export function moveSessionRow(
  */
 export function initialSessionRow(
 	cell: GridActiveEdit | null,
-	config: GridEditableConfig | undefined,
+	config: GridEditableOptions | undefined,
 ): SessionRow | null {
 	if (!cell) return null
 
@@ -143,7 +143,7 @@ export function initialSessionRow(
  * flagged for the development warning. @internal
  */
 export function readInitialCell<T>(
-	config: GridEditableConfig | undefined,
+	config: GridEditableOptions | undefined,
 	cellScoped: boolean,
 	source: GridEditSource<T>,
 ): { cell: GridActiveEdit | null; uneditable: boolean } {

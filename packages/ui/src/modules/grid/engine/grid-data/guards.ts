@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { hasContent } from '../../../../utilities/children'
-import type { GridInfiniteScroll } from '../../grid-data-types'
+import type { GridInfiniteScrollOptions } from '../../grid-data-types'
 import type { GridPaginationOptions } from '../../types'
 
 /**
@@ -19,7 +19,7 @@ export function hasErrorSlot(error: ReactNode): boolean {
  * Kept off {@link GridData}'s cognitive-complexity budget. @internal
  */
 export function assertProps(args: {
-	infiniteScroll: GridInfiniteScroll | undefined
+	infiniteScroll: GridInfiniteScrollOptions | undefined
 	pagination: GridPaginationOptions | undefined
 	expandable: boolean
 }): void {

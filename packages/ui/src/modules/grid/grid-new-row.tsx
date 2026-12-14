@@ -25,7 +25,7 @@ import { stickyHeadInset } from './engine/grid-sticky-insets'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import { GridAddRowButton } from './grid-add-row-button'
 import { GridCellEditor } from './grid-cell-editor'
-import type { GridNewRowAdd, GridNewRowAddContext } from './grid-editing-types'
+import type { GridNewRowAddContext, GridNewRowAddOptions } from './grid-editing-types'
 import { GridNavCell, focusGridOnPress } from './grid-nav-cell'
 import type { GridColumn } from './types'
 import { stackStickyHead, useGridStickyHead } from './use-grid-sticky-head'
@@ -68,10 +68,10 @@ type GridNewRowProps<T> = {
 	/** The slot's `aria-rowindex`, or `undefined` where the grid sets no row indexes. */
 	ariaRowIndex: number | undefined
 	/**
-	 * The consumer's {@link GridEditableConfig.newRowAdd}, which sets the Add
+	 * The consumer's {@link GridEditableOptions.newRowAdd}, which sets the Add
 	 * control. The Add cell renders only where the grid added its column.
 	 */
-	add: GridNewRowAdd | undefined
+	add: GridNewRowAddOptions | undefined
 	/** Takes the width that the Add cell needs, when no fixed width holds the column. */
 	onMeasureAdd: (width: number) => void
 }
@@ -187,11 +187,11 @@ function GridNewRowCell<T>({
 
 /**
  * The cell of the Add column in the new-row slot. It holds the built-in Add
- * control, or the consumer's {@link GridNewRowAdd.render} slot. It sticks to
+ * control, or the consumer's {@link GridNewRowAddOptions.render} slot. It sticks to
  * the inline end. While an add is in flight, its content is inert and pulses,
  * as the editors do.
  *
- * Without a fixed {@link GridNewRowAdd.width}, the cell reports the width that
+ * Without a fixed {@link GridNewRowAddOptions.width}, the cell reports the width that
  * its control needs through `onMeasure`, and the grid sets the column to it.
  * It measures again when the control changes size. While an add is in flight
  * it holds the width, so a pending label does not move the columns.
@@ -277,7 +277,7 @@ function GridNewRowAddCell({
 }
 
 /**
- * The new-row slot of an editable grid ({@link GridEditableConfig.newRow}): one
+ * The new-row slot of an editable grid ({@link GridEditableOptions.newRow}): one
  * blank editor row in a `<tbody>` of its own, before or after the data body. It
  * is outside the row model, so no sort, filter, grouping, pagination, or
  * virtual window reaches it. Its cells stick to the top or the bottom edge of

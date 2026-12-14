@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { GridCellRef, GridEditableConfig } from 'ui/modules/grid'
+import type { GridCellRef, GridEditableOptions } from 'ui/modules/grid'
 import { Grid } from 'ui/modules/grid'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
@@ -23,7 +23,7 @@ function CellStatus({ cell, people }: { cell: GridCellRef | null; people: Person
 export default function CellScopeAndSpreadsheetKeys({
 	commitOn,
 }: {
-	commitOn: NonNullable<GridEditableConfig['commitOn']>
+	commitOn: NonNullable<GridEditableOptions['commitOn']>
 }) {
 	const [people, setPeople] = useState(initialPeople)
 

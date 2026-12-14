@@ -25,7 +25,7 @@ import type { GridEditSession } from './engine/grid-edit/session'
 import type { GridActiveEdit, GridDraftStore } from './engine/grid-edit/utilities'
 import { NEW_ROW_KEY, readRefusals, trackSink } from './engine/grid-edit/utilities'
 import type { GridEditSource } from './grid-data-types'
-import type { GridCellChange, GridEditableConfig } from './grid-editing-types'
+import type { GridCellChange, GridEditableOptions } from './grid-editing-types'
 
 /**
  * The settled batches of one write: the column labels of the accepted and the
@@ -86,7 +86,7 @@ export function useGridEditSweep<T>({
 	restoreStep: (step: GridHistoryStep, refused: readonly GridHistoryCell[]) => void
 	/** Whether the config has an `onCommit` sink. */
 	hasCommit: boolean
-	sendCommit: GridEditableConfig['onCommit']
+	sendCommit: GridEditableOptions['onCommit']
 	sendReject: (refused: GridCellChange[]) => void
 }) {
 	const intl = useIntl()

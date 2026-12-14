@@ -14,7 +14,7 @@ export type GridCellRef = {
 /**
  * A single committed cell write: the new `value` for `columnId` on the row keyed
  * by `rowKey`. Cells commit when the edit session closes them, batched per row
- * into a single {@link GridEditableConfig.onCommit} call. A saved row therefore
+ * into a single {@link GridEditableOptions.onCommit} call. A saved row therefore
  * emits one per changed cell. A cell-scoped session emits one per move, because
  * it holds one cell open. A session that narrowed a row already open is the
  * exception: the editors it closes emit together.
@@ -25,12 +25,12 @@ export type GridCellChange = GridCellRef & {
 
 /**
  * One cell whose commit the consumer refused, as an async
- * {@link GridEditableConfig.onCommit} reports it. `error` is the message that
+ * {@link GridEditableOptions.onCommit} reports it. `error` is the message that
  * the cell shows. Without one, the cell shows a generic message.
  *
  * @remarks The grid keeps the refused value as an edit while the cell can
  * open again. It drops the value when the row cannot open again. See
- * {@link GridEditableConfig.onCommit} for the cases.
+ * {@link GridEditableOptions.onCommit} for the cases.
  */
 export type GridCellRefusal = GridCellRef & {
 	/** The message that explains the refusal, shown under the cell's editor. */
@@ -39,7 +39,7 @@ export type GridCellRefusal = GridCellRef & {
 
 /**
  * Whether the undo history of an editable grid holds a step each way, as
- * {@link GridEditableConfig.onHistoryChange} reports it. A toolbar disables its
+ * {@link GridEditableOptions.onHistoryChange} reports it. A toolbar disables its
  * Undo and Redo buttons with it.
  *
  * @remarks `canUndo` means that the stack holds an entry. A step can still
@@ -79,7 +79,7 @@ export type GridEditCellContext<T> = {
 	onValueChange: (next: unknown) => void
 	/**
 	 * Stage `next` (when given) as the final value of the cell. Where a
-	 * cell-scoped session holds the cell ({@link GridEditableConfig.scope}
+	 * cell-scoped session holds the cell ({@link GridEditableOptions.scope}
 	 * `'cell'`), this also commits the cell and ends the session, as F2 does.
 	 * The cursor stays on the cell. While {@link GridColumn.validate} refuses
 	 * the value, the commit holds back, and the editor stays open with its
@@ -158,7 +158,7 @@ export type GridRowActionsContext = {
 	 * Open the row in a form: one labeled field for each editable column, at
 	 * full width, with Cancel and Save. Use it for a row with more columns, or
 	 * wider values, than the cells show well. On a phone the form is the
-	 * {@link GridEditableConfig.overlay}, and on a wider screen it is a `Sheet`
+	 * {@link GridEditableOptions.overlay}, and on a wider screen it is a `Sheet`
 	 * from the side. Save commits the changed fields as one batch through
 	 * `onCommit`, and Cancel, Escape, and a press outside the form drop them.
 	 * Focus goes into the field of the cell in use on the row: the cell that a
@@ -180,11 +180,11 @@ export type GridRowActionsContext = {
 }
 
 /**
- * The Add control of the new row, as {@link GridEditableConfig.newRowAdd} sets
+ * The Add control of the new row, as {@link GridEditableOptions.newRowAdd} sets
  * it. Each field is optional, so `{}` is the built-in button at the width of
  * that button.
  */
-export type GridNewRowAdd = {
+export type GridNewRowAddOptions = {
 	/**
 	 * Renders your own control from a {@link GridNewRowAddContext}. Omit it for
 	 * the built-in button. Render a control that focus can reach. Tab reaches it
@@ -202,18 +202,18 @@ export type GridNewRowAdd = {
 }
 
 /**
- * Context handed to the {@link GridNewRowAdd.render} slot, which renders the
+ * Context handed to the {@link GridNewRowAddOptions.render} slot, which renders the
  * Add control of the new row.
  */
 export type GridNewRowAddContext = {
 	/**
 	 * Adds the row, as Enter in the row does. An add with no value adds
-	 * nothing, but the checks of {@link GridEditableConfig.onRowAdd} still
+	 * nothing, but the checks of {@link GridEditableOptions.onRowAdd} still
 	 * run. A second add waits while one is in flight.
 	 */
 	add: () => void
 	/**
-	 * Whether an add that {@link GridEditableConfig.onRowAdd} returned as a
+	 * Whether an add that {@link GridEditableOptions.onRowAdd} returned as a
 	 * promise is in flight. The grid makes the control inert until it settles.
 	 */
 	pending: boolean
@@ -226,14 +226,14 @@ export type GridNewRowAddContext = {
  * at once. Edits stage live; removing the row from the set saves its changed
  * cells as one batch through `onCommit` (Escape reverts a cell).
  *
- * A grid-owned session ({@link GridEditableConfig.session} `'managed'`) can
+ * A grid-owned session ({@link GridEditableOptions.session} `'managed'`) can
  * narrow to the entered cell instead of its whole row through {@link
- * GridEditableConfig.scope}. The set and the batch sink stay the model either
+ * GridEditableOptions.scope}. The set and the batch sink stay the model either
  * way. A cell-scoped session adds one binding for its cell, {@link
- * GridEditableConfig.cell}.
+ * GridEditableOptions.cell}.
  *
  * @remarks The editable-row set is a controllable `Set<key>`, mirroring
- * {@link GridSelection}. Flip a row in (e.g. from a row-action pencil) to put
+ * {@link GridSelectionOptions}. Flip a row in (e.g. from a row-action pencil) to put
  * it into edit mode. Flip it out (a save action's check) to settle and commit
  * it. Selection
  * and editing are independent: a row can be selected without being editable, and
@@ -243,9 +243,9 @@ export type GridNewRowAddContext = {
  * the package exports no editor component. The grid has no form model, so it
  * gives no dirty state and no submit lifecycle.
  */
-export type GridEditableConfig = {
+export type GridEditableOptions = {
 	/**
-	 * Controlled set of row keys whose cells are editable; pair with {@link GridEditableConfig.onRowsChange}.
+	 * Controlled set of row keys whose cells are editable; pair with {@link GridEditableOptions.onRowsChange}.
 	 *
 	 * @remarks A row's staged edits belong to the session, not to its editors.
 	 * They commit when the row leaves this set. While the row stays in the set,
@@ -278,9 +278,9 @@ export type GridEditableConfig = {
 	 * cell only moves the cursor to it. A press that scrolls or holds opens
 	 * nothing. Entering and leaving a row flows through `rows`/`onRowsChange`,
 	 * so a controlled binding stays the source of truth for which rows edit. Under
-	 * {@link GridEditableConfig.scope} `'cell'` a move between cells of one row
+	 * {@link GridEditableOptions.scope} `'cell'` a move between cells of one row
 	 * leaves that set alone. The cell itself flows through
-	 * {@link GridEditableConfig.cell} and `onCellChange`.
+	 * {@link GridEditableOptions.cell} and `onCellChange`.
 	 *
 	 * `'managed'` also turns on the spreadsheet keys. On the keyboard cursor's
 	 * active cell, Enter and F2 enter edit mode. A printable character enters it
@@ -304,7 +304,7 @@ export type GridEditableConfig = {
 	 *
 	 * Beside the keys, a move to another cell and the settle pair commit. Under
 	 * `scope: 'cell'`, a pick in a choice editor (a listbox or a date picker)
-	 * also commits the cell, as F2 does. By default nothing else does. {@link GridEditableConfig.commitOn} also
+	 * also commits the cell, as F2 does. By default nothing else does. {@link GridEditableOptions.commitOn} also
 	 * commits the session when focus leaves its editors or the grid.
 	 *
 	 * @remarks The keys live on the grid's own key surface, so an `editCell` slot
@@ -330,7 +330,7 @@ export type GridEditableConfig = {
 	 * editors that close with the narrowing commit together, in one batch. Escape under
 	 * `'cell'` drops the active cell's draft alone, because the cells before it
 	 * already committed. The setting needs a grid-owned session ({@link
-	 * GridEditableConfig.session} `'managed'`). Under `'manual'` the consumer
+	 * GridEditableOptions.session} `'managed'`). Under `'manual'` the consumer
 	 * names a row, never a cell, so the row's editors all mount as under `'row'`.
 	 * A row the consumer opens through `rows` reads the same way until the grid
 	 * narrows it. Its editors all mount, and entering one of its cells starts the
@@ -341,13 +341,13 @@ export type GridEditableConfig = {
 	 * carries a save and a discard control beside its editor. The grid owns this
 	 * session, and nothing else on screen ends it. The pair is for a pointer and
 	 * sits outside the tab order, so Tab from the editor still commits and moves.
-	 * Under {@link GridEditableConfig.commitOn} `'leaveEditor'` the held cell
+	 * Under {@link GridEditableOptions.commitOn} `'leaveEditor'` the held cell
 	 * shows discard alone, because a move away saves. Under that setting, focus
 	 * that leaves the held cell commits it. Under row scope, focus that leaves
 	 * the open row, its editors and its actions, commits the row. Row scope shows
 	 * none: its settle control is the consumer's own row action, at the
 	 * granularity that matches. The session's cell is a binding of its own,
-	 * {@link GridEditableConfig.cell}, beside `rows`. The settle pair is grid
+	 * {@link GridEditableOptions.cell}, beside `rows`. The settle pair is grid
 	 * chrome that you cannot replace or remove, so an `editCell` slot that draws
 	 * its own save shows two.
 	 * @defaultValue 'row'
@@ -371,7 +371,7 @@ export type GridEditableConfig = {
 	 *
 	 * A commit on leave is the commit of Enter. It ends the session, and a cell
 	 * that {@link GridColumn.validate} refuses goes to
-	 * {@link GridEditableConfig.onReject}, not to `onCommit`. Focus has left
+	 * {@link GridEditableOptions.onReject}, not to `onCommit`. Focus has left
 	 * the editor, so the editor cannot stay open as it does for Enter. The
 	 * grid announces that the cell did not save. A commit on leave does not
 	 * move the cursor, and focus stays where the user sent it.
@@ -385,7 +385,7 @@ export type GridEditableConfig = {
 	 * because a move away saves. Under `'leaveEditor'`, a pointer move to another
 	 * cell ends the session on mousedown, and the double-click starts a new one.
 	 * So `cell` reads `null` and `rows` changes between the two cells. The
-	 * setting needs {@link GridEditableConfig.session} `'managed'`. Anywhere else it has no effect,
+	 * setting needs {@link GridEditableOptions.session} `'managed'`. Anywhere else it has no effect,
 	 * and it warns in development.
 	 * @defaultValue 'explicit'
 	 */
@@ -397,7 +397,7 @@ export type GridEditableConfig = {
 	 * `Drawer` from the bottom edge, and `'sheet'` is a `Sheet`
 	 * from the side. `'dialog'` is a `Dialog` in the middle of the screen,
 	 * at the full width between its insets. Save commits as Enter does, and shows a spinner while an
-	 * async {@link GridEditableConfig.onCommit} runs. Cancel, Escape, and a
+	 * async {@link GridEditableOptions.onCommit} runs. Cancel, Escape, and a
 	 * press outside the overlay discard, as Escape does. The phone is the one
 	 * of the DatePicker dialog: no hover, and a viewport narrower than the `sm`
 	 * breakpoint. A wider screen, and a screen with hover, edit in place. Under
@@ -414,7 +414,7 @@ export type GridEditableConfig = {
 	 * form is always a `Sheet` from the side.
 	 *
 	 * @remarks The overlay commits only on Save, so
-	 * {@link GridEditableConfig.commitOn} has no effect while it shows. Save
+	 * {@link GridEditableOptions.commitOn} has no effect while it shows. Save
 	 * does nothing while a {@link GridColumn.validate} refuses a value. A
 	 * refused async commit opens the overlay again, with the error under the
 	 * field. A controlled `rows` or `cell` that declines the exit of Save keeps
@@ -424,21 +424,21 @@ export type GridEditableConfig = {
 	overlay?: 'drawer' | 'sheet' | 'dialog' | false
 	/**
 	 * The controlled active cell of a cell-scoped session: the one cell with an
-	 * open editor. Pair it with {@link GridEditableConfig.onCellChange}.
+	 * open editor. Pair it with {@link GridEditableOptions.onCellChange}.
 	 * `null` keeps the binding controlled with no open cell.
 	 *
 	 * A move that the grid asks for takes effect only when you apply it. If you
 	 * do not apply it, the held cell stays open and does not commit. Enter is
 	 * the exception: it reports `null` and then the cell below. Apply the `null`,
 	 * and the held cell commits even when you, or your `rows`, decline the cell
-	 * below (see {@link GridEditableConfig.onCellChange}). Set a new
+	 * below (see {@link GridEditableOptions.onCellChange}). Set a new
 	 * cell to enter it. The grid commits the held cell, and opens the new row
 	 * through `onRowsChange` if necessary. Set `null` to end the session. The
 	 * held cell then commits, as a save through `rows` does. It commits even
 	 * when its editor is not mounted, because the draft belongs to the session.
 	 *
-	 * @remarks The binding needs {@link GridEditableConfig.session} `'managed'`
-	 * and {@link GridEditableConfig.scope} `'cell'`. Anywhere else it has no
+	 * @remarks The binding needs {@link GridEditableOptions.session} `'managed'`
+	 * and {@link GridEditableOptions.scope} `'cell'`. Anywhere else it has no
 	 * effect, and it warns in development. This is the cell of the edit session,
 	 * not the cell of the keyboard cursor, which {@link GridDataProps.onActiveCellChange}
 	 * reports. A cell that is not editable reads as `null`, and it warns once in
@@ -465,7 +465,7 @@ export type GridEditableConfig = {
 	 * The grid reports each cell that it enters, in controlled and in
 	 * uncontrolled mode. A move along one row reports only the cell. A move into
 	 * a row that is not open reports the cell first, and then
-	 * {@link GridEditableConfig.onRowsChange} opens the row. An exit reports
+	 * {@link GridEditableOptions.onRowsChange} opens the row. An exit reports
 	 * `null` first, and then `onRowsChange` closes the row. Enter is an exit and
 	 * an entry, so it reports `null` and then the cell below.
 	 *
@@ -475,7 +475,7 @@ export type GridEditableConfig = {
 	 * also strands the cell without a report. An entry from a held cell is the
 	 * exception. The session goes back to the held cell and reports it, so the
 	 * declined move changes nothing. Under a controlled
-	 * {@link GridEditableConfig.cell}, the rows write waits until you
+	 * {@link GridEditableOptions.cell}, the rows write waits until you
 	 * apply the cell.
 	 *
 	 * Enter is the other exception. It means "commit, then move", so a declined
@@ -497,7 +497,7 @@ export type GridEditableConfig = {
 	 * column stopped being editable while the editor was open. A row that is no
 	 * longer in the grid's `rows` still commits. The grid compares and
 	 * validates against the row object that the edit was first staged against
-	 * (see {@link GridEditableConfig.rows}). Apply each change to your own row
+	 * (see {@link GridEditableOptions.rows}). Apply each change to your own row
 	 * data and feed it back as `rows`. Ignore a change for a row that you
 	 * deleted.
 	 *
@@ -517,7 +517,7 @@ export type GridEditableConfig = {
 	 *
 	 * A refused cell gets its value back as a staged edit. It shows the error
 	 * where a `validate` error shows. Under row scope its row opens again
-	 * through {@link GridEditableConfig.onRowsChange}. Under `scope: 'cell'` its
+	 * through {@link GridEditableOptions.onRowsChange}. Under `scope: 'cell'` its
 	 * editor opens beside the session, and focus into it moves the session there.
 	 * Focus does not move. The next edit clears the error. A discard drops the
 	 * edit and the error. The grid announces each settled batch politely.
@@ -540,7 +540,7 @@ export type GridEditableConfig = {
 	/**
 	 * Fires with the cells that the grid refused. A session save reports the
 	 * cells that {@link GridColumn.validate} refused, one batch per row, beside
-	 * the {@link GridEditableConfig.onCommit} batch of the same flush. A paste or
+	 * the {@link GridEditableOptions.onCommit} batch of the same flush. A paste or
 	 * a fill reports all its rows in one call: the cells that `validate` refused,
 	 * and each pasted text that does not fit its cell, with the text as the value.
 	 * {@link GridColumn.parse} (or the default coercion) decides the fit.
@@ -548,7 +548,7 @@ export type GridEditableConfig = {
 	 * In a grid-owned session, Enter, Tab, F2, and the save controls do not
 	 * close a cell that `validate` refuses. The editor stays open with its
 	 * message, and the grid speaks the error. A refused cell still closes when
-	 * focus leaves the editor under {@link GridEditableConfig.commitOn}, when
+	 * focus leaves the editor under {@link GridEditableOptions.commitOn}, when
 	 * focus moves to another cell, or when your `rows` closes the row. The cell
 	 * then leaves the staging map with every other closed cell, so the value
 	 * that the user typed is gone. The grid announces that the cell did not
@@ -570,7 +570,7 @@ export type GridEditableConfig = {
 	 * when the grid shows its row and its column.
 	 *
 	 * The grid does not change the rows. An undo sends the old values through
-	 * {@link GridEditableConfig.onCommit}, one batch for each row, and a redo
+	 * {@link GridEditableOptions.onCommit}, one batch for each row, and a redo
 	 * sends the new values again. Apply them as you apply a save. A promise
 	 * works as it does for a save: the cells show as pending, and a refused
 	 * cell keeps the value with its error. `validate` does not run, because
@@ -587,7 +587,7 @@ export type GridEditableConfig = {
 	 * not in the history, because the grid cannot read its old value. A step
 	 * waits while the editor of one of its cells is open, or while one of its
 	 * cells has an edit that is not saved. The history
-	 * works under both values of {@link GridEditableConfig.session}. The
+	 * works under both values of {@link GridEditableOptions.session}. The
 	 * new-row slot is not in it, and neither is a row that a paste adds through
 	 * the slot. An undo of such a paste restores the cells that it wrote into
 	 * the data rows, and the added rows stay.
@@ -598,7 +598,7 @@ export type GridEditableConfig = {
 	 * Fires when the undo history gains its first step in a direction, or loses
 	 * its last. Hold the state to enable a toolbar's Undo and Redo buttons, which
 	 * call {@link GridHandle.undo} and {@link GridHandle.redo}. It fires while
-	 * {@link GridEditableConfig.history} is on, and once more with both values
+	 * {@link GridEditableOptions.history} is on, and once more with both values
 	 * `false` when the history turns off.
 	 */
 	onHistoryChange?: (state: GridHistoryState) => void
@@ -606,8 +606,8 @@ export type GridEditableConfig = {
 	 * Adds a blank editor row, pinned at the top or the bottom of the body, for
 	 * the entry of a new record. Its editable cells are always editors. Fill
 	 * them, then press Enter in the row, or its Add control, to call
-	 * {@link GridEditableConfig.onRowAdd}. The Add control is in a column of
-	 * its own, which {@link GridEditableConfig.newRowAdd} sets. Escape clears
+	 * {@link GridEditableOptions.onRowAdd}. The Add control is in a column of
+	 * its own, which {@link GridEditableOptions.newRowAdd} sets. Escape clears
 	 * the row, and F2 keeps its values. Both put focus back on the grid, with
 	 * the keyboard cursor on the cell. The row also shows over an empty grid.
 	 *
@@ -618,7 +618,7 @@ export type GridEditableConfig = {
 	 * cursor, so the arrow keys reach it from the data row next to it.
 	 *
 	 * @remarks An add is always explicit. Focus that leaves the row does not
-	 * add it, whatever {@link GridEditableConfig.commitOn} says, because a
+	 * add it, whatever {@link GridEditableOptions.commitOn} says, because a
 	 * half-filled row must not create a record. Its values stay until an add
 	 * or an Escape clears them. Tab and Shift+Tab move between the controls of
 	 * the row in the tab order. They do not wrap, so Tab from the last control
@@ -635,13 +635,13 @@ export type GridEditableConfig = {
 	 * next page, rows still to load, or a closed group comes after the last
 	 * shown row, the paste stops at that row and adds no row.
 	 *
-	 * The row needs {@link GridEditableConfig.session} `'managed'` and
-	 * {@link GridEditableConfig.onRowAdd}. Without either, the grid renders no
+	 * The row needs {@link GridEditableOptions.session} `'managed'` and
+	 * {@link GridEditableOptions.onRowAdd}. Without either, the grid renders no
 	 * row, and it warns in development.
 	 */
 	newRow?: 'top' | 'bottom'
 	/**
-	 * Fires when the user adds the row that {@link GridEditableConfig.newRow}
+	 * Fires when the user adds the row that {@link GridEditableOptions.newRow}
 	 * shows. `values` maps the `field` of each editable column to the value
 	 * that the user entered, or the column id for a column with no `field`.
 	 * It holds only the cells with a value. An empty text, `null`, and no entry
@@ -678,18 +678,18 @@ export type GridEditableConfig = {
 	 * occurs only when focus is still in the grid. The grid announces
 	 * "Row added", or the refusal, politely.
 	 *
-	 * @remarks This is a sibling of {@link GridEditableConfig.onCommit}, not
+	 * @remarks This is a sibling of {@link GridEditableOptions.onCommit}, not
 	 * part of it, because a new record has no row key yet. {@link
-	 * GridEditableConfig.onReject} does not report the new row.
+	 * GridEditableOptions.onReject} does not report the new row.
 	 */
 	// biome-ignore lint/suspicious/noConfusingVoidType: `void` lets an `async` function with no `return` pass as the callback; `undefined` would refuse its `Promise<void>`.
 	onRowAdd?: (values: Record<string, unknown>) => void | Promise<void | GridCellRefusal[]>
 	/**
-	 * The Add control of the row that {@link GridEditableConfig.newRow} shows,
-	 * as one {@link GridNewRowAdd}. Omit it for the built-in button. Set
-	 * `render` for your own control, and `width` to fix the width of its
-	 * column. Pass `false` to show no control, so that only Enter in the row
-	 * adds it.
+	 * The Add control of the row that {@link GridEditableOptions.newRow} shows,
+	 * as one {@link GridNewRowAddOptions}. Omit it, or pass `true`, for the
+	 * built-in button. Set `render` for your own control, and `width` to fix the
+	 * width of its column. Pass `false` to show no control, so that only Enter
+	 * in the row adds it.
 	 *
 	 * The control is in a column that the grid adds after your columns. The
 	 * column is locked to the inline end, so it stays in view as the grid
@@ -712,5 +712,5 @@ export type GridEditableConfig = {
 	 * tech only. With `false`, the grid adds no column. Before the first
 	 * measure, and in an environment with no layout, the column is 48 px wide.
 	 */
-	newRowAdd?: false | GridNewRowAdd
+	newRowAdd?: boolean | GridNewRowAddOptions
 }

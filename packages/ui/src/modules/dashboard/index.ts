@@ -26,12 +26,12 @@ export {
 	parseDashboardSpec,
 } from './engine/dashboard-spec-parse'
 export type {
-	DashboardFilterBinding,
+	DashboardFilterOptions,
 	DashboardGestureEndEvent,
 	DashboardGestureStartEvent,
 	DashboardHandle,
-	DashboardLayoutBinding,
-	DashboardSelectionBinding,
+	DashboardLayoutOptions,
+	DashboardSelectionOptions,
 	DashboardWidget,
 	DashboardWidgetRegistry,
 	DashboardWidgetRenderer,

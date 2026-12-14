@@ -7,7 +7,7 @@ import type {
 	GridCellRef,
 	GridCellRefusal,
 	GridColumn,
-	GridEditableConfig,
+	GridEditableOptions,
 } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import {
@@ -44,7 +44,7 @@ describe('Grid commitOn', () => {
 	const moveFocus = (element: HTMLElement) => act(() => element.focus())
 
 	function renderCommitOn(
-		editable: Partial<GridEditableConfig> = {},
+		editable: Partial<GridEditableOptions> = {},
 		cols: GridColumn<SessionRow>[] = sessionColumns,
 	) {
 		const onCommit = vi.fn()
@@ -666,7 +666,7 @@ describe('Grid session-owned drafts', () => {
 	 * rows, the data rows, and the hidden columns, and its buttons change each.
 	 * `save` empties the editable rows, which is the consumer's own save.
 	 */
-	function renderDraftGrid(editable: Partial<GridEditableConfig> = {}) {
+	function renderDraftGrid(editable: Partial<GridEditableOptions> = {}) {
 		const onCommit = vi.fn()
 
 		function Harness() {
@@ -1103,7 +1103,7 @@ describe('Grid async commit', () => {
 	 * and `declineWhen` decides which rows writes of the grid it refuses.
 	 */
 	function renderAsyncGrid(
-		editable: Partial<GridEditableConfig> = {},
+		editable: Partial<GridEditableOptions> = {},
 		{
 			controlRows = false,
 			columns = sessionColumns,
@@ -1175,7 +1175,7 @@ describe('Grid async commit', () => {
 
 			setOpen = setOpenState
 
-			const bound: Partial<GridEditableConfig> = controlRows
+			const bound: Partial<GridEditableOptions> = controlRows
 				? {
 						rows: open,
 						onRowsChange: (next) => {

@@ -16,7 +16,7 @@ A helper of `ui` that `ui/core` does not export lives here ([`CORE.md`](CORE.md)
 | `parseAspectRatio` | Parses a chart or map `aspectRatio` to its numeric `width / height`, or `null` for a free-form frame. |
 | `digitsOnly` | Returns `value` with every non-digit character removed. |
 | `reduceNumbers` | Reduces a set of numbers that is not empty to its sum, mean, minimum, or maximum. Each caller keeps its own `count` and empty-set rules. |
-| `Aggregation` *(type)* | The built-in aggregation names. `PivotAggregation` and `GridAggFuncName` are aliases of it. |
+| `Aggregation` *(type)* | The built-in aggregation names. `PivotAggregation` and `GridAggregation` are aliases of it. |
 | `capitalizeFirst` | Returns `value` with its first letter uppercased and the rest unchanged. |
 | `parseNumeric` | Parses a data cell to a number, or `null`. It is the one numeric rule for data cells, so a blank gives `null`, not `0`. |
 | `finiteOrUndefined` | `value` when it is a finite number, else `undefined`. Import it from `utilities/parse-numeric`. |

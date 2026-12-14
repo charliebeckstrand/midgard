@@ -3,7 +3,7 @@ import { userEvent } from 'vitest/browser'
 import { CurrencyInput } from '../../components/currency-input'
 import { DatePicker } from '../../components/date-picker'
 import { Listbox, ListboxLabel, ListboxOption } from '../../components/listbox'
-import type { GridColumn, GridEditableConfig } from '../../modules/grid'
+import type { GridColumn, GridEditableOptions } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { present, renderUI, waitFor } from '../helpers'
 import { gridCell } from '../helpers/grid-cells'
@@ -92,17 +92,17 @@ describe('grid editor content width (real browser)', () => {
 		)
 
 	/** The open row of a manual session. */
-	const openRow: GridEditableConfig = { rows: new Set([1]), onCommit: () => {} }
+	const openRow: GridEditableOptions = { rows: new Set([1]), onCommit: () => {} }
 
 	/** The new-row slot of a managed session. */
-	const newRow: GridEditableConfig = {
+	const newRow: GridEditableOptions = {
 		session: 'managed',
 		newRow: 'bottom',
 		onCommit: () => {},
 		onRowAdd: () => {},
 	}
 
-	const renderNarrow = (editable: GridEditableConfig) =>
+	const renderNarrow = (editable: GridEditableOptions) =>
 		renderUI(
 			<div style={{ width: '240px' }}>
 				<Grid columns={columns} rows={rows} getKey={(row) => row.id} editable={editable} />

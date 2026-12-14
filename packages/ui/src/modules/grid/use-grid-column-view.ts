@@ -25,8 +25,8 @@ import {
 } from './engine/grid-pin/overrides'
 import type {
 	GridColumnManagerOptions,
-	GridColumnOrder,
-	GridPinning,
+	GridColumnOrderOptions,
+	GridPinningOptions,
 	GridPinningState,
 } from './grid-data-types'
 import type { GridColumnGroup } from './grid-group-types'
@@ -43,9 +43,9 @@ const NO_GROUPS: GridColumnGroup[] = []
 type GridColumnViewOptions<T> = {
 	/** The columns as the consumer defines them, before the runtime pins. */
 	columns: GridColumn<T>[]
-	columnOrderConfig?: GridColumnOrder
+	columnOrderConfig?: GridColumnOrderOptions
 	columnManagerConfig: GridColumnManagerOptions | undefined
-	pinningConfig?: GridPinning
+	pinningConfig?: GridPinningOptions
 	/** Column groups, if any; keep their members contiguous in the effective order. */
 	groups?: GridColumnGroup[]
 	/** Commits the groups that a header drag writes (see {@link settleColumnReorder}). */

@@ -70,7 +70,7 @@ export type GridRowsProps<T> = {
 	/**
 	 * Animate rows sliding to their sorted places: a Framer `layout` (FLIP) glide
 	 * over each row's position change when a sort reorders the plain body. Resolved
-	 * by {@link GridData}: opted in through {@link GridSort.animate} and already
+	 * by {@link GridData}: opted in through {@link GridSortOptions.animate} and already
 	 * stood down under virtualization, grouping, and master-detail, so a row
 	 * honors it directly. @defaultValue false
 	 */

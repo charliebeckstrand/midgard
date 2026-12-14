@@ -51,7 +51,7 @@ export type GridRowManagerProps = {
  * locked to the y-axis and bounded to the list. A move menu beside the color
  * menu gives the same moves with no drag (WCAG 2.5.7). A colored group outlines its whole Card in its
  * hue. Rows within a group are not managed: they follow the grid's order. Every
- * edit commits through the handlers, which write the {@link GridGroupBy.rowGroups}
+ * edit commits through the handlers, which write the {@link GridGroupByOptions.rowGroups}
  * overlay.
  *
  * The color Menu offers the full standard and extended palette

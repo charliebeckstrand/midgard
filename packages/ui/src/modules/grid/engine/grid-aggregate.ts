@@ -19,7 +19,7 @@ import { columnAccessor } from './grid-column/accessor'
 import type { GridColumnPinning } from './grid-table/pinning-view'
 
 /**
- * `rows` as the type that the public `aggregate` and `aggCell` take. The array is
+ * `rows` as the type that the public `aggregate` and `aggregateCell` take. The array is
  * the `rows` prop of the consumer or an array that the grid builds, and the
  * grid does not change it. The callbacks keep `T[]`, so a consumer that types
  * its callback with `T[]` still compiles.
@@ -113,7 +113,7 @@ export function cachedAggregate<T>(column: GridColumn<T>, rows: readonly T[]): u
 
 /**
  * Default aggregate formatting, where a column has no
- * {@link GridColumn.aggCell}:
+ * {@link GridColumn.aggregateCell}:
  *
  * - Locale numbers (integers plain, fractions to two places).
  * - Strings as they are.
@@ -169,7 +169,7 @@ export function aggregateLabelSpan<T>(
 }
 
 /**
- * One column's rendered aggregate: its {@link GridColumn.aggCell} over the
+ * One column's rendered aggregate: its {@link GridColumn.aggregateCell} over the
  * value and rows, else the default formatting. A column with no aggregation
  * yields `null`, so its cell stays empty. Client grouping and totals compute
  * the value over `rows`. Manual (server) grouping passes the group-header row
@@ -192,7 +192,7 @@ export function renderAggregate<T>(
 	const value =
 		headerRow !== undefined ? columnAccessor(column)(headerRow) : cachedAggregate(column, rows)
 
-	return column.aggCell
-		? column.aggCell({ value, rows: callbackRows(rows) })
+	return column.aggregateCell
+		? column.aggregateCell({ value, rows: callbackRows(rows) })
 		: formatAggregate(value, locale)
 }

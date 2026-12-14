@@ -1,4 +1,4 @@
-import type { GridEditableConfig } from 'ui/modules/grid'
+import type { GridEditableOptions } from 'ui/modules/grid'
 import { Example } from '../../../../kit/index.ts'
 import AsyncCommit from './async-commit.tsx'
 import BulkEdit from './bulk-edit.tsx'
@@ -11,7 +11,7 @@ import PasteAndFill from './paste-and-fill.tsx'
 import RowForm from './row-form.tsx'
 import UndoAndRedo from './undo-and-redo.tsx'
 
-const commitOnOptions: { value: NonNullable<GridEditableConfig['commitOn']>; label: string }[] = [
+const commitOnOptions: { value: NonNullable<GridEditableOptions['commitOn']>; label: string }[] = [
 	{ value: 'explicit', label: 'Keys' },
 	{ value: 'leaveEditor', label: 'Leave cell' },
 	{ value: 'leaveGrid', label: 'Leave grid' },

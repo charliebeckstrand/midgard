@@ -6,7 +6,7 @@ import type { GridExportContext, GridExportType } from './types'
 
 /**
  * A built-in exporter. It takes the rows to export and the
- * {@link GridExportTypeConfig.filename} of its entry. An exporter that
+ * {@link GridExportTypeOptions.filename} of its entry. An exporter that
  * downloads no file ignores the name.
  */
 type BuiltinExporter = <T>(
@@ -59,7 +59,7 @@ async function exportExcel<T>(
  * dialog over the same rows. Adding a shipped type is one entry here (plus its
  * own file alongside `csv.ts` / `excel.ts` / `print.ts`), and nothing else in
  * the module changes. A consumer-defined type instead supplies its own
- * `onExport` (see {@link GridExportTypeConfig}), bypassing this registry
+ * `onExport` (see {@link GridExportTypeOptions}), bypassing this registry
  * entirely.
  *
  * @internal

@@ -3,7 +3,7 @@ import { createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type {
 	GridCellRefusal,
-	GridEditableConfig,
+	GridEditableOptions,
 	GridHandle,
 	GridHistoryState,
 } from '../../modules/grid'
@@ -41,7 +41,7 @@ describe('Grid undo and redo (history)', () => {
 		fireEvent.keyDown(input, { key: 'F2' })
 	}
 
-	function renderHistoryGrid(editable: Partial<GridEditableConfig> = {}) {
+	function renderHistoryGrid(editable: Partial<GridEditableOptions> = {}) {
 		const onCommit = vi.fn()
 
 		let setRows: (update: (rows: SessionRow[]) => SessionRow[]) => void = () => {}
@@ -405,7 +405,7 @@ describe('Grid undo and redo (history)', () => {
 		expect(view.cell('count')).toHaveTextContent('9')
 	})
 	/** A history grid that hands its commands to a `ref`, and reports its state. */
-	function renderHandleGrid(editable: Partial<GridEditableConfig> = {}) {
+	function renderHandleGrid(editable: Partial<GridEditableOptions> = {}) {
 		const handle = createRef<GridHandle>()
 
 		const states: GridHistoryState[] = []

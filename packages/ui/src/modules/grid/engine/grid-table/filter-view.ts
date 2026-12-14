@@ -87,7 +87,7 @@ export type GridColumnFilterActions = Pick<GridColumnFilter, 'setQuery' | 'clear
 export type GridGlobalFilterView = {
 	value: string
 	setValue: (value: string) => void
-	/** The placeholder of {@link GridSearch}. The search input says "Search" without one. */
+	/** The placeholder of {@link GridSearchOptions}. The search input says "Search" without one. */
 	placeholder: string | undefined
 }
 

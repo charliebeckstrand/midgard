@@ -5,7 +5,7 @@ import { useIntl } from '../../primitives/intl/context'
 import type { SortableListOptions } from '../../primitives/sortable/use-sortable-list'
 import type { ReorderDetail } from '../../types/reorder-detail'
 import { rowName } from './engine/grid-row/cell'
-import type { GridRowReorder } from './grid-data-types'
+import type { GridRowReorderOptions } from './grid-data-types'
 import { useGridItemMoves } from './use-grid-item-moves'
 
 /** A row paired with its stable key: the shape the vertical row sortable orders. @internal */
@@ -18,9 +18,9 @@ const rowItemKey = (item: GridRowItem<unknown>) => String(item.key)
 const EMPTY_ITEMS: never[] = []
 
 /** Options for {@link useGridRowReorder}. @internal */
-type GridRowReorderOptions<T> = {
+type GridRowReorderParams<T> = {
 	/** The row-reorder binding, or `undefined` when the grid isn't row-reorderable. */
-	rowReorder: GridRowReorder<T> | undefined
+	rowReorder: GridRowReorderOptions<T> | undefined
 	/**
 	 * Whether the grid's current state permits a manual row order: no active
 	 * column sort, filter/search, pagination, virtualization, row grouping, or
@@ -29,9 +29,9 @@ type GridRowReorderOptions<T> = {
 	 * own gates (`disabled`, at least two rows) on top.
 	 */
 	enabled: boolean
-	/** The rendered rows, parallel to {@link GridRowReorderOptions.rowKeys}. */
+	/** The rendered rows, parallel to {@link GridRowReorderParams.rowKeys}. */
 	rows: readonly T[]
-	/** Each rendered row's stable key, parallel to {@link GridRowReorderOptions.rows}. */
+	/** Each rendered row's stable key, parallel to {@link GridRowReorderParams.rows}. */
 	rowKeys: (string | number)[]
 	/** Human-readable row name for the drag announcements; falls back to the row key. */
 	rowLabel?: (row: T) => string
@@ -62,7 +62,7 @@ export function useGridRowReorder<T>({
 	rows,
 	rowKeys,
 	rowLabel,
-}: GridRowReorderOptions<T>) {
+}: GridRowReorderParams<T>) {
 	const intl = useIntl()
 
 	const canReorder = enabled && !!rowReorder && !rowReorder.disabled && rows.length > 1

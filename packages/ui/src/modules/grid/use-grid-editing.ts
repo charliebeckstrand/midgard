@@ -41,7 +41,7 @@ import {
 import { resolveNewRow } from './engine/grid-new-row'
 import type { GridRowStep } from './engine/grid-range/range'
 import type { GridEditSource } from './grid-data-types'
-import type { GridCellChange, GridEditableConfig } from './grid-editing-types'
+import type { GridCellChange, GridEditableOptions } from './grid-editing-types'
 import type { GridColumn } from './types'
 import { useActiveCell } from './use-grid-active-cell'
 import { useGridCellBinding } from './use-grid-cell-binding'
@@ -89,7 +89,7 @@ export type GridEditingApi = {
 	 * The undo and redo keys, layered onto the grid `<table>`'s key handler by
 	 * {@link useGridEditCursor} under either session. They act on the tab stop only,
 	 * so an open editor keeps its own text undo. `undefined` unless
-	 * {@link GridEditableConfig.history} is on.
+	 * {@link GridEditableOptions.history} is on.
 	 */
 	historyKeys: ((event: ReactKeyboardEvent<HTMLTableElement>) => void) | undefined
 	/**
@@ -129,7 +129,7 @@ export type GridEditingApi = {
 	 * that policy watches, it commits the session. A move into a floating
 	 * surface of an editor, to the settle controls, or into the row form does
 	 * not leave, and nor does a window blur (see
-	 * {@link GridEditableConfig.commitOn}). `focus` tells a surface that the grid
+	 * {@link GridEditableOptions.commitOn}). `focus` tells a surface that the grid
 	 * renders from an unrelated element, through the React tree. `undefined`
 	 * unless the grid owns the session, `commitOn` is not `'explicit'`, and no
 	 * phone overlay edits the session.
@@ -140,7 +140,7 @@ export type GridEditingApi = {
 				focus: (event: ReactFocusEvent<HTMLTableElement>) => void
 		  }
 		| undefined
-	/** The new-row slot ({@link GridEditableConfig.newRow}). */
+	/** The new-row slot ({@link GridEditableOptions.newRow}). */
 	newRow: Pick<GridNewRowApi, 'session' | 'enter' | 'editorKind'>
 }
 
@@ -222,7 +222,7 @@ export function useGridEditing<T>({
 	rowStep,
 	readCursor,
 }: {
-	config: GridEditableConfig | undefined
+	config: GridEditableOptions | undefined
 	/**
 	 * The grid's own rows and columns in this render. The render reads this
 	 * value, and the event and effect paths read {@link editSourceRef}.

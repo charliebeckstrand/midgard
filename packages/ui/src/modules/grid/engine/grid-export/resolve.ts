@@ -16,7 +16,7 @@ import type {
 	GridExportEntry,
 	GridExportRows,
 	GridExportType,
-	GridExportTypeConfig,
+	GridExportTypeOptions,
 	GridExportable,
 } from './types'
 
@@ -91,7 +91,7 @@ function isBuiltinType(type: GridExportType): type is keyof typeof BUILTIN_EXPOR
  */
 function getExporter<T>(
 	type: GridExportType,
-	config: GridExportTypeConfig<T> | undefined,
+	config: GridExportTypeOptions<T> | undefined,
 ): ((context: GridExportContext<T>) => void | Promise<void>) | undefined {
 	if (config?.onExport) return config.onExport
 
@@ -112,7 +112,7 @@ function getExporter<T>(
 function buildAction<T>(
 	intl: IntlShape,
 	type: GridExportType,
-	config: GridExportTypeConfig<T> | undefined,
+	config: GridExportTypeOptions<T> | undefined,
 	getContext: () => GridExportContext<T> | Promise<GridExportContext<T>>,
 ): GridExportAction | null {
 	const exporter = getExporter(type, config)
