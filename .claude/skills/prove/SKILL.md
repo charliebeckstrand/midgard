@@ -107,7 +107,8 @@ Give a test that reaches the file through two files, such as a barrel that re-ex
 A file with no direct test file is `n/a`, and runs no test.
 
 4.4 For an edit, `assertion` means that the tests catch it, and `survived` means that no test fails with it.
-A `crash` catches a bug only when the code loads and then throws, such as after a guard was removed; an edit that does not load is a bad seed.
+A `crash` catches a bug only when the code loads and then throws, such as after the edit removes a guard.
+An edit that does not load is a bad seed.
 A survivor is a fact, not a verdict.
 The caller judges if the edit is equivalent, or if the unit needs a test.
 

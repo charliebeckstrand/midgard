@@ -47,7 +47,8 @@ Do not read a consumer to find what it uses: a bug in a branch that no consumer 
 
 3.2 Write 5 to 10 edits.
 Each edit is one small change, of one to three lines, that a caller of the unit can see for some input.
-Spread the edits over the parts of the unit, such as a condition, a default, a boundary, a cleanup or a restore, a dependency list, and an order of steps.
+Spread the edits over the parts of the unit.
+Examples are a condition, a default, a boundary, a cleanup, a restore, a dependency list, and an order of steps.
 
 3.3 Each edit must parse and type-check.
 A crash from code that does not load tests nothing.

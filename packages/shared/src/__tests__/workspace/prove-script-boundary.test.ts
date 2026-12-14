@@ -514,13 +514,17 @@ describe('prove.mjs', () => {
 
 		const before = execFileSync('git', ['status', '--porcelain'], { cwd: dir, encoding: 'utf8' })
 
-		expect(run('--mutants', mutants, '--base', 'HEAD').stderr).toContain(
-			'--mutants takes no --base and no --paths',
-		)
+		for (const option of ['--base', '--paths']) {
+			expect(run('--mutants', mutants, option, 'HEAD').stderr).toContain(
+				'--mutants takes no --base and no --paths',
+			)
+		}
 
 		const plan = run('--mutants', mutants)
 
 		expect(plan.stdout).toContain('plan: 2 seeded edits in 1 files, 0 n/a.')
+
+		expect(plan.stdout).toContain('more: 2 of 2 seeded edits left.')
 
 		let last = run()
 
