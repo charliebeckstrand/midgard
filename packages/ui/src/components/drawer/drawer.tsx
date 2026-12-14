@@ -140,11 +140,13 @@ export type DrawerPanelProps = Omit<DrawerPanelVariants, 'surface' | 'height'> &
 		handle?: boolean
 		children: ReactNode
 		/**
-		 * Set `false` to show no default footer row. With no `DrawerFooter` in its
-		 * children, the drawer shows a footer row with the standard Close button. Give
-		 * other actions in a `DrawerFooter`, which replaces that row.
+		 * Shows the footer row with the standard Close button while no `DrawerFooter`
+		 * is in the children. Give other actions in a `DrawerFooter`, which replaces
+		 * that row.
+		 *
+		 * @defaultValue true
 		 */
-		footer?: false
+		footer?: boolean
 		/**
 		 * Accessible name for drawers without a visible `DrawerTitle`. Ignored once a
 		 * `DrawerTitle` registers.

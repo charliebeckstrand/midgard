@@ -15,7 +15,7 @@ const shown = (elements: HTMLElement[]) =>
 type PanelRootProps = {
 	open: boolean
 	onOpenChange: (open: boolean) => void
-	footer?: false
+	footer?: boolean
 	children: ReactNode
 }
 
@@ -26,7 +26,7 @@ function composed(
 		onOpenChange: (open: boolean) => void
 		children: ReactNode
 	}>,
-	Panel: ComponentType<{ footer?: false; children: ReactNode }>,
+	Panel: ComponentType<{ footer?: boolean; children: ReactNode }>,
 ): ComponentType<PanelRootProps> {
 	return function ComposedPanel({ open, onOpenChange, footer, children }: PanelRootProps) {
 		return (

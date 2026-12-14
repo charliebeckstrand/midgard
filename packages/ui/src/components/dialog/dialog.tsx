@@ -99,11 +99,13 @@ export type DialogPanelProps = Omit<DialogPanelVariants, 'surface'> &
 		height?: DialogHeight
 		children: ReactNode
 		/**
-		 * Set `false` to show no default footer row. With no `DialogFooter` in its
-		 * children, the dialog shows a footer row with the standard Close button. Give
-		 * other actions in a `DialogFooter`, which replaces that row.
+		 * Shows the footer row with the standard Close button while no `DialogFooter`
+		 * is in the children. Give other actions in a `DialogFooter`, which replaces
+		 * that row.
+		 *
+		 * @defaultValue true
 		 */
-		footer?: false
+		footer?: boolean
 		/**
 		 * Dialog role. Use `'alertdialog'` for confirmations and other prompts that
 		 * require a response before proceeding.

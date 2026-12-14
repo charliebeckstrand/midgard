@@ -17,7 +17,7 @@ type RootProps = {
 type Family = {
 	name: string
 	Root: ComponentType<RootProps>
-	Panel: ComponentType<{ 'aria-label'?: string; footer?: false; children: ReactNode }>
+	Panel: ComponentType<{ 'aria-label'?: string; footer?: boolean; children: ReactNode }>
 	Trigger: ComponentType<{ className?: string; children: ReactNode }>
 	Close: ComponentType<{ children?: ReactNode }>
 }

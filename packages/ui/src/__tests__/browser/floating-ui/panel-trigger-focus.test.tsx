@@ -13,7 +13,7 @@ type Family = {
 	Root: ComponentType<{ children: ReactNode }>
 	Panel: ComponentType<{
 		'aria-label'?: string
-		footer?: false
+		footer?: boolean
 		returnFocusTo?: RefObject<HTMLElement | null>
 		children: ReactNode
 	}>

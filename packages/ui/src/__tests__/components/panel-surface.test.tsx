@@ -18,7 +18,7 @@ type Family = {
 		onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void
 		modal?: boolean
 		container?: HTMLElement
-		footer?: false
+		footer?: boolean
 		children: ReactNode
 	}>
 }

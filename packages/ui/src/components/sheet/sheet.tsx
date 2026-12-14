@@ -137,11 +137,13 @@ export type SheetPanelProps = Omit<SheetPanelVariants, 'surface' | 'width' | 'si
 		onCloseComplete?: () => void
 		children: ReactNode
 		/**
-		 * Set `false` to show no default footer row. With no `SheetFooter` in its
-		 * children, the sheet shows a footer row with the standard Close button. Give
-		 * other actions in a `SheetFooter`, which replaces that row.
+		 * Shows the footer row with the standard Close button while no `SheetFooter`
+		 * is in the children. Give other actions in a `SheetFooter`, which replaces
+		 * that row.
+		 *
+		 * @defaultValue true
 		 */
-		footer?: false
+		footer?: boolean
 		/**
 		 * Accessible name for sheets without a visible `SheetTitle`. Ignored once a
 		 * `SheetTitle` registers.
