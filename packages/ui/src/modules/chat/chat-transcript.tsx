@@ -4,7 +4,6 @@ import { ArrowDown } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps } from 'react'
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { ContextMenuOptions } from '../../components/context-menu/types'
 import { IconButton } from '../../components/icon-button'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
@@ -23,6 +22,7 @@ import { useVirtualTabReveal } from '../../primitives/virtual/use-virtual-tab-re
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { OVERSCAN, WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { k } from '../../recipes/kata/chat-transcript'
+import type { ChatMessageContextMenuOptions } from './chat-message'
 import { ChatMessage } from './chat-message'
 import { ChatRowContext } from './context'
 import { describeTranscript } from './engine/chat-announcements'
@@ -99,7 +99,9 @@ export type ChatTranscriptProps = Omit<ComponentProps<'div'>, 'children' | 'cont
 	 * default menu alone. Return `false`, or pass `false` here for each
 	 * message, to keep the native menu of the browser.
 	 */
-	contextMenu?: ((message: ChatMessageData) => boolean | ContextMenuOptions | undefined) | false
+	contextMenu?:
+		| ((message: ChatMessageData) => boolean | ChatMessageContextMenuOptions | undefined)
+		| false
 	/**
 	 * The branches on the path that `messages` holds, by the id of the message
 	 * that shows, as the `branches` of `useChatSend` gives them. A message with

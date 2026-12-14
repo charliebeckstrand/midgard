@@ -7,12 +7,7 @@ import WithActions from './with-actions.tsx'
 export default function ContextMenuPage() {
 	return (
 		<>
-			<ExamplePlayground
-				of={ContextMenuPlayground}
-				api={api}
-				omit={['capped']}
-				values={{ defaultItems: [false, true] }}
-			/>
+			<ExamplePlayground of={ContextMenuPlayground} api={api} omit={['capped']} />
 			<Example of={WithActions} />
 			<Example of={Submenus} />
 			<ExampleState of={ContextMenuPlayground} state="disabled" />

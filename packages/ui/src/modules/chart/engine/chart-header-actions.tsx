@@ -121,7 +121,7 @@ export function ChartMenuPopover({ place, menu }: ChartMenuPopoverProps) {
 				</MenuTrigger>
 
 				<MenuContent>
-					<ContextMenuList entries={menu.entries} />
+					<ContextMenuList items={menu.entries} />
 				</MenuContent>
 			</Menu>
 		</ChartMenuButtonBox>
@@ -187,7 +187,7 @@ export type ChartHeaderActionsProps = Omit<ComponentProps<'span'>, 'children'> &
  * The chart in a `slotted` box draws no copy of the buttons.
  *
  * The buttons come from the same rules as the menu of the chart: its default
- * items, its custom `items`, `defaultItems`, and `button`. A chart with no data
+ * items, its custom `items`, `insert`, and `button`. A chart with no data
  * has no View data button. A scatter chart or a bubble chart with rows but no
  * row where the x and the y are numbers is the one exception: the button shows
  * until the mount, and then goes, because the chart has no readout.

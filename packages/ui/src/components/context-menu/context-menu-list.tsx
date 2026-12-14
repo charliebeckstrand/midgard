@@ -4,8 +4,8 @@ import type { ContextMenuEntry } from './types'
 
 /** Props for {@link ContextMenuList}. */
 export type ContextMenuListProps = {
-	/** The rows to render, in order: actionable items and separators. */
-	entries: ContextMenuEntry[]
+	/** The rows to render, in order: actionable items, separators, and submenus. */
+	items: ContextMenuEntry[]
 }
 
 /**
@@ -20,10 +20,10 @@ export type ContextMenuListProps = {
  * then the menu closes. A submenu entry recurses through this same renderer, so
  * its rows nest to any depth.
  */
-export function ContextMenuList({ entries }: ContextMenuListProps) {
+export function ContextMenuList({ items }: ContextMenuListProps) {
 	return (
 		<>
-			{entries.map((entry, index) => {
+			{items.map((entry, index) => {
 				const key = entry.key ?? index
 
 				if ('separator' in entry) return <MenuSeparator key={key} />
@@ -31,7 +31,7 @@ export function ContextMenuList({ entries }: ContextMenuListProps) {
 				if ('items' in entry) {
 					return (
 						<MenuSub key={key} label={entry.label} icon={entry.icon} disabled={entry.disabled}>
-							<ContextMenuList entries={entry.items} />
+							<ContextMenuList items={entry.items} />
 						</MenuSub>
 					)
 				}

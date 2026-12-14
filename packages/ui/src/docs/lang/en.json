@@ -7087,10 +7087,6 @@
 		"defaultMessage": "Debounce",
 		"description": "The label of a field of a playground in the docs. The field sets the prop debounce of AddressInput."
 	},
-	"docs.prop.defaultItems": {
-		"defaultMessage": "Default items",
-		"description": "The label of a field of a playground in the docs. The field sets the prop defaultItems of ContextMenu."
-	},
 	"docs.prop.delay": {
 		"defaultMessage": "Delay",
 		"description": "The label of a field of a playground in the docs. The field sets the prop delay of Tooltip."
@@ -7358,6 +7354,10 @@
 	"docs.prop.insert.before": {
 		"defaultMessage": "Before",
 		"description": "An option of the Insert field of a playground in the docs. It sets the prop insert to 'before' on ContextMenu."
+	},
+	"docs.prop.insert.replace": {
+		"defaultMessage": "Replace",
+		"description": "An option of the Insert field of a playground in the docs. It sets the prop insert to 'replace' on ContextMenu."
 	},
 	"docs.prop.interactive": {
 		"defaultMessage": "Interactive",
@@ -8117,19 +8117,15 @@
 	},
 	"docs.prop.trigger": {
 		"defaultMessage": "Trigger",
-		"description": "The label of a field of a playground in the docs. The field sets the prop trigger of ChatMessage, Tooltip."
+		"description": "The label of a field of a playground in the docs. The field sets the prop trigger of Tooltip."
 	},
 	"docs.prop.trigger.click": {
 		"defaultMessage": "Click",
 		"description": "An option of the Trigger field of a playground in the docs. It sets the prop trigger to 'click' on Tooltip."
 	},
-	"docs.prop.trigger.contextmenu": {
-		"defaultMessage": "contextmenu",
-		"description": "An option of the Trigger field of a playground in the docs. It sets the prop trigger to 'contextmenu' on ChatMessage."
-	},
 	"docs.prop.trigger.hover": {
 		"defaultMessage": "Hover",
-		"description": "An option of the Trigger field of a playground in the docs. It sets the prop trigger to 'hover' on ChatMessage, Tooltip."
+		"description": "An option of the Trigger field of a playground in the docs. It sets the prop trigger to 'hover' on Tooltip."
 	},
 	"docs.prop.truncate": {
 		"defaultMessage": "Truncate",

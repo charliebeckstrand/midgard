@@ -62,13 +62,17 @@ export type ContextMenuSubmenu = {
  */
 export type ContextMenuEntry = ContextMenuItem | ContextMenuSeparator | ContextMenuSubmenu
 
-/** Where a caller's custom items sit relative to a host's default items. @see {@link ContextMenuOptions.insert} */
-export type ContextMenuInsert = 'before' | 'after'
+/**
+ * Where a caller's custom items sit relative to a host's default items, or
+ * `'replace'` to show the custom items in place of the defaults.
+ * @see {@link ContextMenuOptions.insert}
+ */
+export type ContextMenuInsert = 'before' | 'after' | 'replace'
 
 /**
  * The options of the right-click menu of a host, exposed as a prop (a chart's
- * `contextMenu`, say). It holds the custom `items` to add, whether to keep the
- * host's default items, and where the custom block sits relative to them. A separator
+ * `contextMenu`, say). It holds the custom `items` to add, and where they sit
+ * relative to the host's default items, or that they replace them. A separator
  * divides the two groups when both show.
  */
 export type ContextMenuOptions = {
@@ -84,13 +88,9 @@ export type ContextMenuOptions = {
 	 */
 	items?: ContextMenuEntry[]
 	/**
-	 * Keeps the host's built-in items. Turn it off to show only the custom `items`.
-	 * @defaultValue true
-	 */
-	defaultItems?: boolean
-	/**
 	 * Where the custom `items` sit relative to the default items: `'after'` them
-	 * (the default) or `'before'` them.
+	 * (the default) or `'before'` them. `'replace'` drops the default items, so
+	 * the menu shows only the custom `items`.
 	 * @defaultValue 'after'
 	 */
 	insert?: ContextMenuInsert

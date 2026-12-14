@@ -41,7 +41,7 @@ export function chartMenuDefaultKeys(fullscreen: boolean, readout: boolean): Cha
  * @internal
  */
 export function chartMenuEntries(
-	config: Pick<ChartContextMenuOptions, 'items' | 'defaultItems' | 'insert'> | undefined,
+	config: Pick<ChartContextMenuOptions, 'items' | 'insert'> | undefined,
 	defaults: ContextMenuEntry[],
 ): ContextMenuEntry[] {
 	const items = config?.items
@@ -49,7 +49,6 @@ export function chartMenuEntries(
 	return resolveContextMenuEntries(
 		{
 			items: typeof items === 'function' ? items({ index: null, label: null }) : items,
-			defaultItems: config?.defaultItems,
 			insert: config?.insert,
 		},
 		defaults,

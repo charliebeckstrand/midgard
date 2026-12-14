@@ -238,7 +238,7 @@ describe('ChoroplethChart context menu', () => {
 			chart({
 				contextMenu: {
 					items: [{ key: 'inspect', label: 'Inspect', onAction: onInspect }],
-					defaultItems: false,
+					insert: 'replace',
 				},
 			}),
 		)
