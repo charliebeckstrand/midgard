@@ -1,4 +1,5 @@
 export { Collapse, type CollapseProps } from './collapse'
+export { CollapseIndicator, type CollapseIndicatorProps } from './collapse-indicator'
 export { CollapsePanel, type CollapsePanelProps } from './collapse-panel'
 export { CollapseTrigger, type CollapseTriggerProps } from './collapse-trigger'
 export { useCollapseContext } from './context'

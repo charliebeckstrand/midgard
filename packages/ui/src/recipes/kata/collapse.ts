@@ -6,7 +6,7 @@ const { text } = iro
 const { size } = ji
 const { flex } = narabi
 const { focus } = sen
-const { collapse } = ugoki
+const { collapse, css } = ugoki
 
 export const k = defineKata(
 	{
@@ -28,9 +28,21 @@ export const k = defineKata(
 				// The open color reads the `aria-expanded` of the trigger itself. Thus an open
 				// outer Collapse does not give its color to the trigger of a nested Collapse.
 				...fg.expanded,
+				// The indicator reads the `aria-expanded` of the trigger through this group. A
+				// button cannot hold a button, so an open outer Collapse does not turn the
+				// indicator of a nested trigger.
+				'group/collapse-trigger',
 				focus.ring,
 				...disabled.base,
 				...cursor,
+			],
+			// The chevron of the trigger, as the accordion draws it: it turns a half
+			// turn while the panel is open, in the tempo of the panel motion.
+			indicator: [
+				'shrink-0',
+				css.transform,
+				css.collapse,
+				'group-aria-expanded/collapse-trigger:rotate-180',
 			],
 		},
 	},
