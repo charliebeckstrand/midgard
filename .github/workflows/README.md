@@ -37,6 +37,7 @@ It runs the density files and the press files in the two browsers (the `density-
 It runs the Wysiwyg files in WebKit (the `wysiwyg-*-webkit` instances).
 It runs the files of a floating panel that animates out in WebKit (`floating-exit-webkit`).
 It runs the files of a first paint that only CSS opens at its place in the two browsers (`first-paint-firefox` and `first-paint-webkit`).
+It runs the files of where a line of text wraps in WebKit (`wrap-webkit`).
 The tag of that image is a literal in `ci.yml` and `density-stress.yml`.
 `playwright-image-boundary.test.ts` fails when the tag is not the version of Playwright that `ui` pins.
 A regex manager in `renovate.json` moves the tag with the package.

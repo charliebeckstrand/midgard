@@ -40,8 +40,10 @@ const ASYNC_UTIL_TIMEOUT = budgets.provide.asyncUtilTimeout * COVERAGE_FACTOR
 /**
  * Whether the browser suite adds the instances in Firefox and WebKit: the
  * density instances (`DENSITY_FILES`), the press instances (`PRESS_FILES`),
- * the Wysiwyg instances (`WYSIWYG_WEBKIT`), and the floating exit instance
- * (`FLOATING_EXIT_FILES`). Playwright must have Firefox and WebKit installed.
+ * the Wysiwyg instances (`WYSIWYG_WEBKIT`), the floating exit instance
+ * (`FLOATING_EXIT_FILES`), the first paint instances (`FIRST_PAINT_FILES`), and
+ * the line wrap instance (`WRAP_FILES`). Playwright must have Firefox and
+ * WebKit installed.
  */
 const ALL_ENGINES = Boolean(process.env.ALL_ENGINES)
 
@@ -95,6 +97,14 @@ const FLOATING_EXIT_FILES = [
  * `first-paint-webkit` run these files with no module mock.
  */
 const FIRST_PAINT_FILES = ['src/__tests__/browser/chat-transcript-first-paint.test.tsx']
+
+/**
+ * The files whose subject is where a line of text wraps. WebKit breaks a line
+ * after an icon by the `white-space` of the next text, and Chromium does not,
+ * so a fix that passes in Chromium can fail on an iPhone. The instance
+ * `wrap-webkit` runs these files with no module mock.
+ */
+const WRAP_FILES = ['src/__tests__/browser/chat-activity-wrap.test.tsx']
 
 /**
  * The Firefox preferences of `density-firefox` and `press-firefox`. Vitest sets
@@ -559,6 +569,9 @@ const releasePointer: BrowserCommand<[selector?: string]> = async (context, sele
  * - `first-paint-firefox` and `first-paint-webkit`: the files whose subject is
  *   a first paint that only CSS opens at its place (`FIRST_PAINT_FILES`).
  *
+ * - `wrap-webkit`: the files whose subject is where a line of text wraps
+ *   (`WRAP_FILES`), in WebKit.
+ *
  * The instances in Firefox and WebKit exist only when `ALL_ENGINES` is set,
  * because a dev machine often holds only Chromium. The `engines` job of
  * `ci.yml` sets it. `pnpm test:browser` runs the Chromium instances, and each
@@ -899,6 +912,7 @@ export default defineConfig({
 								name: 'first-paint-webkit',
 								include: FIRST_PAINT_FILES,
 							},
+							{ browser: 'webkit' as const, name: 'wrap-webkit', include: WRAP_FILES },
 						]
 					: []),
 				...(ALL_ENGINES
