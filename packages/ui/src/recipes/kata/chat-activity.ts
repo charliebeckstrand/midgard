@@ -47,10 +47,11 @@ export const k = defineKata({
 		/**
 		 * The name of a group sits on the text column, with the rail beside it.
 		 * The room above it parts the group from the rows before it. The room is
-		 * in the name and not in the row, so the rail runs through it.
+		 * in the name and not in the row, so the rail runs through it. The lanes
+		 * take the size of the name, so `1lh` beside it is the line of the name.
 		 */
-		phase: [columns, ...text.muted],
-		phaseName: ['pt-5 pb-1 font-medium uppercase tracking-wide', size['2xs']],
+		phase: [columns, ...text.muted, size['2xs']],
+		phaseName: 'pt-5 pb-1 font-medium uppercase tracking-wide',
 		/**
 		 * The name of a finished phase is a disclosure: the name, the count of
 		 * its rows, and a chevron that points down while the rows show. It stays
@@ -81,6 +82,9 @@ export const k = defineKata({
 				past: 'h-5 shrink-0',
 				below: 'flex-1',
 				through: 'flex-1',
+				// The rail above the middle of the line of a name, under its room
+				// (`pt-5` of the name).
+				name: 'h-[calc(1.25rem+0.5lh)] shrink-0',
 			},
 			// A segment past the first or the last event keeps its room, so the node
 			// stays in place, and paints nothing.
@@ -116,13 +120,13 @@ export const k = defineKata({
 		/**
 		 * A turn between the main rail and a branch beside the name of a
 		 * collapsed phase, drawn by the lane of the branch. It goes from the top
-		 * of the name to its middle, from the middle of the main rail to the
-		 * middle of the branch. A `fork` turns down into the branch, and a
-		 * `merge` turns down into the main rail.
+		 * of the name to the middle of its line, from the middle of the main
+		 * rail to the middle of the branch. A `fork` turns down into the branch,
+		 * and a `merge` turns down into the main rail.
 		 */
 		nameTurn: {
 			base: [
-				'absolute top-0 end-[calc(50%-0.5px)] h-[calc(50%+0.5px)] w-[calc(var(--lane)*1.25rem+1px)] border-b',
+				'absolute top-0 end-[calc(50%-0.5px)] h-[calc(1.25rem+0.5lh+0.5px)] w-[calc(var(--lane)*1.25rem+1px)] border-b',
 				...mode('border-zinc-200', 'dark:border-zinc-700'),
 			],
 			above: {

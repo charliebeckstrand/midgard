@@ -612,9 +612,9 @@ function ChatActivityLaneView({ lane, column, children }: ChatActivityLaneViewPr
 
 /**
  * Draws one lane beside the name of a phase: the rail above the middle of
- * the name and the rail below it. A turn out of the main rail or into it
- * goes from the top of the name to its middle. Its style gives it the column
- * of the lane.
+ * the line of the name and the rail below it. A turn out of the main rail or
+ * into it goes from the top of the name to the middle of its line. Its style
+ * gives it the column of the lane.
  *
  * @internal
  */
@@ -629,7 +629,7 @@ function ChatActivityNameLane({ lane, column }: { lane: ChatActivityLane; column
 					style={{ '--lane': column } as CSSProperties}
 				/>
 			)}
-			<span className={k({ edge: 'through', shown: lane.above === 'rail' }).segment} />
+			<span className={k({ edge: 'name', shown: lane.above === 'rail' }).segment} />
 			<span className={k({ edge: 'through', shown: lane.below }).segment} />
 		</span>
 	)
