@@ -632,7 +632,12 @@ function readComponent(walk: Walk, symbol: TsSymbol, signature: Signature): void
 
 	const node = getSource(signature.declaration)
 
-	const [parameter] = node && walk.ast.isFunctionLikeDeclaration(node) ? node.parameters : []
+	// A component that a cast types, such as `Calendar`, has a function type as
+	// its declaration.
+	const declared =
+		node && (walk.ast.isFunctionLikeDeclaration(node) || walk.ast.isFunctionTypeNode(node))
+
+	const [parameter] = declared ? node.parameters : []
 
 	readType(walk, parameter?.type)
 }

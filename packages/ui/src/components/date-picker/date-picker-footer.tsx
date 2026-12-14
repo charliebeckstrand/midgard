@@ -6,7 +6,7 @@ import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { k } from '../../recipes/kata/calendar'
 import { Button } from '../button'
-import type { CalendarActive } from '../calendar'
+import type { CalendarActive } from '../calendar/calendar-internal'
 import { datePickerMessages } from './date-picker-messages'
 import type { FooterButton } from './use-date-picker-keyboard'
 
@@ -18,11 +18,11 @@ type DatePickerFooterProps = {
 	footerButtons: FooterButton[]
 	onClear: () => void
 	onToday?: () => void
-	/** The toolbar element, which the calendar reads as its footer zone (`Calendar.footerRef`). */
+	/** The toolbar element, which the calendar reads as its footer zone (`CalendarInternalProps.footerRef`). */
 	footerRef?: RefObject<HTMLDivElement | null>
 	/**
 	 * The key handler of the toolbar. The variants pass the footer handler of the
-	 * calendar (`CalendarHandle.footerKeyDown`): the arrows, Home, and End move
+	 * calendar (`CalendarInternalHandle.footerKeyDown`): the arrows, Home, and End move
 	 * the focus between the buttons, and ArrowUp moves it into the day grid. It does nothing while the
 	 * picker steers the calendar, because the dialog then owns these keys.
 	 */

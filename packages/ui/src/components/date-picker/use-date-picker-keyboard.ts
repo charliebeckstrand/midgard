@@ -4,7 +4,7 @@ import { useCallback } from 'react'
 import { fromIsoDay } from '../../core/iso-day'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { isActivationKey, isArrowKey, wrap } from '../../utilities/keyboard-navigation'
-import type { CalendarActive, CalendarHandle } from '../calendar'
+import type { CalendarActive, CalendarInternalHandle } from '../calendar/calendar-internal'
 import { DAY_KEY_SELECTOR, gridStep, sameDay } from '../calendar/calendar-utilities'
 
 /** A footer action button in the date picker. */
@@ -40,7 +40,7 @@ type DatePickerKeyDownParams = {
 	 */
 	getViewEntryDate: () => Date | null
 	handleSelect: (date: Date) => void
-	calendarRef: RefObject<CalendarHandle | null>
+	calendarRef: RefObject<CalendarInternalHandle | null>
 	footerButtons: FooterButton[]
 	onFooterActivate: FooterAction
 }

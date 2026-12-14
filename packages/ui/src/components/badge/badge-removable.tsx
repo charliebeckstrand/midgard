@@ -59,10 +59,18 @@ export type BadgeRemovableProps<V = undefined> = {
 	disabled?: boolean
 	/** The ref of the remove button. */
 	removeRef?: Ref<HTMLButtonElement>
-	/**
-	 * More props for the remove button. Its `onClick` runs before `onRemove`.
-	 * @internal
-	 */
+}
+
+/**
+ * Props for {@link BadgeRemovableInternal}: the props of
+ * {@link BadgeRemovable}, and more props for the remove button. TagInput and
+ * QueryChips set them.
+ *
+ * @typeParam V - The type of `value`, which `onRemove` takes.
+ * @internal
+ */
+export type BadgeRemovableInternalProps<V = undefined> = BadgeRemovableProps<V> & {
+	/** More props for the remove button. Its `onClick` runs before `onRemove`. */
 	removeProps?: {
 		'data-slot'?: string
 		onMouseDown?: MouseEventHandler<HTMLButtonElement>
@@ -81,7 +89,7 @@ function BadgeRemovableImpl<V = undefined>({
 	removeRef,
 	removeProps,
 	value,
-}: BadgeRemovableProps<V>) {
+}: BadgeRemovableInternalProps<V>) {
 	const intl = useIntl()
 
 	const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -154,6 +162,14 @@ function BadgeRemovableImpl<V = undefined>({
 }
 
 /**
+ * The chip of {@link BadgeRemovable}, with the props for its remove button
+ * ({@link BadgeRemovableInternalProps}). It is memoized as the public chip is.
+ *
+ * @internal
+ */
+export const BadgeRemovableInternal = memo(BadgeRemovableImpl) as typeof BadgeRemovableImpl
+
+/**
  * The removable chip: an `outline`, full-radius Badge with a remove button
  * that shows an X, for a tag, a filter, or an attachment. TagInput, QueryChips,
  * and ChatPrompt use it.
@@ -183,4 +199,6 @@ function BadgeRemovableImpl<V = undefined>({
  *
  * @typeParam V - The type of `value`, which `onRemove` takes.
  */
-export const BadgeRemovable = memo(BadgeRemovableImpl) as typeof BadgeRemovableImpl
+export const BadgeRemovable = BadgeRemovableInternal as <V = undefined>(
+	props: BadgeRemovableProps<V>,
+) => ReactNode

@@ -1,12 +1,12 @@
 import type { RefObject } from 'react'
 import { useCallback, useMemo } from 'react'
-import type { CalendarHandle } from '../calendar'
+import type { CalendarInternalHandle } from '../calendar/calendar-internal'
 import { dayOptionId } from '../calendar/calendar-utilities'
 import { clampDate } from './date-picker-utilities'
 
 /**
  * The two seeds of the grid highlight. `getViewEntryDate` starts the arrow keys
- * on the entry day of the calendar (`CalendarHandle.getEntryDate`). That day is
+ * on the entry day of the calendar (`CalendarInternalHandle.getEntryDate`). That day is
  * in the month that the calendar shows, which header paging can move away from
  * `anchor`. It is `null` when that month holds no enabled day.
  * `getInitialActiveDate` gives `anchor`, else today, and `min` and `max` bound
@@ -22,7 +22,7 @@ export function useDatePickerGridEntry(
 	anchor: Date | null | undefined,
 	min: Date | undefined,
 	max: Date | undefined,
-	calendarRef: RefObject<CalendarHandle | null>,
+	calendarRef: RefObject<CalendarInternalHandle | null>,
 ) {
 	const getInitialActiveDate = useCallback(
 		() => clampDate(anchor ?? new Date(), min, max),
@@ -40,7 +40,7 @@ export function useDatePickerGridEntry(
 
 /**
  * The day button that gets DOM focus when the dialog opens, as a ref. It is
- * the entry day of the calendar (`CalendarHandle.getEntryDate`): the selected
+ * the entry day of the calendar (`CalendarInternalHandle.getEntryDate`): the selected
  * day, else today, else the first day of the shown month between `min` and
  * `max`. A day that `isDayDisabled` disables keeps the focus, so it can be the
  * entry day. The ref reads the day when the focus manager reads `current`, after the dialog
@@ -54,7 +54,7 @@ export function useDatePickerGridEntry(
  */
 export function useDatePickerGridEntryFocus(
 	listboxId: string,
-	calendarRef: RefObject<CalendarHandle | null>,
+	calendarRef: RefObject<CalendarInternalHandle | null>,
 ): RefObject<HTMLElement | null> {
 	return useMemo(() => entryFocusRef(listboxId, calendarRef), [listboxId, calendarRef])
 }
@@ -63,7 +63,7 @@ export function useDatePickerGridEntryFocus(
 // is in this plain function.
 function entryFocusRef(
 	listboxId: string,
-	calendarRef: RefObject<CalendarHandle | null>,
+	calendarRef: RefObject<CalendarInternalHandle | null>,
 ): RefObject<HTMLElement | null> {
 	return {
 		get current() {

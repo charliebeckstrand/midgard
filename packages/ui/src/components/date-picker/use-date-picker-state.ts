@@ -7,7 +7,7 @@ import { useCallback, useId, useMemo, useRef, useState } from 'react'
 
 import { useHydrated } from '../../hooks/use-hydrated'
 import { useLocale } from '../../providers/locale/context'
-import type { CalendarActive, CalendarHandle } from '../calendar'
+import type { CalendarActive, CalendarInternalHandle } from '../calendar/calendar-internal'
 import { dayOptionId } from '../calendar/calendar-utilities'
 import type { PickerResetOption } from '../control/use-control-picker-field'
 import { useControlPickerField } from '../control/use-control-picker-field'
@@ -154,7 +154,7 @@ export function useDatePickerState({
 		returnFocusTo: focusHomeRef,
 	})
 
-	const calendarRef = useRef<CalendarHandle>(null)
+	const calendarRef = useRef<CalendarInternalHandle>(null)
 
 	const footerRef = useRef<HTMLDivElement>(null)
 

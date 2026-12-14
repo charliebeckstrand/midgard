@@ -18,7 +18,7 @@ import type { Color } from '../../recipes'
 import { k } from '../../recipes/kata/tag-input'
 import { Flex } from '../../structure/flex'
 import { keyByOccurrence } from '../../utilities/key-by-occurrence'
-import { BadgeRemovable } from '../badge'
+import { BadgeRemovableInternal } from '../badge/badge-removable'
 import { useControlFallbackLabel } from '../control/use-control-fallback-label'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
@@ -479,7 +479,7 @@ export function TagInput({
 					// The chip sits in the prefix scope of the host Input, one step below
 					// the control, so it takes that step with no `size`. A locked chip has
 					// no remove button and no Tab stop.
-					<BadgeRemovable
+					<BadgeRemovableInternal
 						key={key}
 						role="listitem"
 						label={tag}

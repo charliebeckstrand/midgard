@@ -6,7 +6,7 @@ import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/date-picker'
-import { Calendar } from '../calendar'
+import { CalendarInternal } from '../calendar/calendar-internal'
 import { useControlPickerDialog } from '../control/use-control-picker-dialog'
 import { DateInput } from '../date-input'
 import { DateInputResetContext, useDateInputResetScope } from '../date-input/context'
@@ -130,7 +130,7 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 			// dialog semantics: the closed trigger is hidden with the page.
 			getInsideElements={input ? getTriggerElements : undefined}
 		>
-			<Calendar
+			<CalendarInternal
 				ref={calendarRef}
 				value={calendar.value}
 				onDayClick={calendar.onDayClick}

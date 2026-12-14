@@ -2,7 +2,7 @@
 
 import type { HTMLAttributes, ReactNode } from 'react'
 import { Fragment, useCallback, useId, useRef } from 'react'
-import { BadgeRemovable } from '../../components/badge'
+import { BadgeRemovableInternal } from '../../components/badge/badge-removable'
 import { Button } from '../../components/button'
 import { announce } from '../../core/announcer'
 import { cn } from '../../core/cn'
@@ -130,7 +130,7 @@ function QueryChip({ token, onRemove, disabled, register }: QueryChipProps) {
 	const ref = useCallback((el: HTMLButtonElement | null) => register(id, el), [register, id])
 
 	return (
-		<BadgeRemovable
+		<BadgeRemovableInternal
 			label={renderToken(token)}
 			className={k().chip}
 			disabled={disabled}
@@ -146,7 +146,7 @@ function QueryChip({ token, onRemove, disabled, register }: QueryChipProps) {
 					<span className={k().value}>{token.value}</span>
 				</>
 			)}
-		</BadgeRemovable>
+		</BadgeRemovableInternal>
 	)
 }
 

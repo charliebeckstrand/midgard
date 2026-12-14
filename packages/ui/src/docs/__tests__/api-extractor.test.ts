@@ -9,6 +9,7 @@ import { it } from './helpers/extractor.ts'
 // of device.
 
 const BARRELS = [
+	'components/calendar',
 	'components/card',
 	'components/color',
 	'components/confirm',
@@ -76,6 +77,16 @@ describe('API extractor', { timeout: 60_000 }, () => {
 		expect(api.TableCell?.elements).toEqual(['td'])
 
 		expect(api.TableHeader?.elements).toEqual(['th'])
+	})
+
+	it('reads the tags of a component that a cast types to its public props', async ({
+		extractor,
+	}) => {
+		const api = await load(extractor)
+
+		expect(api.Calendar?.elements).toEqual(['div'])
+
+		expect(api.CalendarRange?.elements).toEqual(['div'])
 	})
 
 	it('keeps only the tags whose attributes the props take', async ({ extractor }) => {
