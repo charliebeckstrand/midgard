@@ -193,8 +193,9 @@ export function useComboboxHighlight({
 
 	// The deferred query that the highlight of the open panel follows. The
 	// anchoring effect below reads and writes it. A closed panel holds the empty
-	// query, so a panel that opens on a query seeds, as the same query typed in
-	// does. Such a query is a controlled query that the owner filled in or kept
+	// query, so a panel that opens on a query seeds, as a filter change in an
+	// open panel does. Such a query is one typed while a controlled `open` held
+	// the panel closed, or a controlled query that the owner filled in or kept
 	// across a close.
 	const lastQueryRef = useRef('')
 

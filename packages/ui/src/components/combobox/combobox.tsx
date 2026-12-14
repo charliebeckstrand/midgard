@@ -251,7 +251,10 @@ type ComboboxBaseProps<T> = {
 	 * @defaultValue Uncontrolled, with an empty query that clears on each close.
 	 */
 	query?: string
-	/** Fires when the input query changes. */
+	/**
+	 * Fires with each change of the input query. Under a controlled `query`, it
+	 * requests the change, and the owner can refuse it.
+	 */
 	onQueryChange?: (query: string) => void
 	/**
 	 * Marks the options as loading, such as while a fetch for the query runs.
