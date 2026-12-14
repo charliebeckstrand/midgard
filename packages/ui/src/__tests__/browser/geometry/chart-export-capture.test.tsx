@@ -41,7 +41,7 @@ const renderChart = vi.defineHelper(async (legend: Placement, dir: 'ltr' | 'rtl'
 				data={DATA}
 				series={SERIES}
 				legend={legend}
-				reference={[{ value: 60, label: 'Target' }]}
+				references={[{ value: 60, label: 'Target' }]}
 				animate={false}
 			/>
 		</div>,

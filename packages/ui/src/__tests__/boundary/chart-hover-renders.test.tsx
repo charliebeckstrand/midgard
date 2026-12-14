@@ -227,7 +227,7 @@ describe('Chart hover renders', () => {
 
 	it('holds the legend while the pointer rests on a reference rule', async () => {
 		const { container } = renderUI(
-			bars({ legend: true, reference: [{ value: 50, label: 'Target' }] }),
+			bars({ legend: true, references: [{ value: 50, label: 'Target' }] }),
 		)
 
 		await act(async () => {})
@@ -376,7 +376,7 @@ describe('Chart hover renders', () => {
 					{ region: 'B', pop: 50 },
 					{ region: 'C', pop: 100 },
 				]}
-				series={[{ idKey: 'region', colorKey: 'pop', colorRange: ['#dbeafe', '#1e3a8a'] }]}
+				series={[{ regionKey: 'region', valueKey: 'pop', colorRange: ['#dbeafe', '#1e3a8a'] }]}
 				width={400}
 			/>,
 		)

@@ -148,7 +148,7 @@ function runDistanceSquared(run: Vec[], x: number, y: number): number {
 
 /**
  * A thin mark: a line, by its place in the list of lines, or a reference rule,
- * by its place in the `reference` prop.
+ * by its place in the `references` prop.
  *
  * @internal
  */

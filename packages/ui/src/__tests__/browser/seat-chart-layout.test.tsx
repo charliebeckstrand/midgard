@@ -69,8 +69,7 @@ describe('SeatChart layout (real browser)', () => {
 							{ seats: 18, color: 'zinc', label: 'Not called', hollow: true },
 							{ seats: 203, color: 'red', label: 'Republicans' },
 						]}
-						majority={218}
-						majorityLabel
+						majority={{ seats: 218, label: true }}
 					/>
 				</div>,
 			)

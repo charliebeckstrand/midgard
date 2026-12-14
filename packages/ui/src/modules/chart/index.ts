@@ -74,5 +74,10 @@ export {
 export { LineChart, type LineChartProps, type LineInterpolation } from './line-chart'
 export { PieChart, type PieChartProps } from './pie-chart'
 export { ScatterChart, type ScatterChartProps } from './scatter-chart'
-export { SeatChart, type SeatChartGroup, type SeatChartProps } from './seat-chart'
+export {
+	SeatChart,
+	type SeatChartGroup,
+	type SeatChartMajorityOptions,
+	type SeatChartProps,
+} from './seat-chart'
 export type { SectorLabels } from './sector-chart'

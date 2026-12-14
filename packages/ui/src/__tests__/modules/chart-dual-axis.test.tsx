@@ -238,7 +238,7 @@ describe('secondary y-axis', () => {
 					{ xKey: 'week', yKey: 'rate', yName: 'Rate', axis: 'y2' },
 				]}
 				axes={{ y2: { format: percent } }}
-				reference={[{ value: 40, label: 'Ceiling', axis: 'y2' }]}
+				references={[{ value: 40, label: 'Ceiling', axis: 'y2' }]}
 			/>,
 		)
 

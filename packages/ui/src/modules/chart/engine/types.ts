@@ -525,7 +525,7 @@ export type CartesianFrameProps = {
 	 * rule takes no stop: the cursor speaks its label and its description with
 	 * the readout of its category.
 	 */
-	reference?: ChartReferenceLine[]
+	references?: ChartReferenceLine[]
 	/**
 	 * Fires when a click lands on a category's band, with the category's label,
 	 * its data index, and the {@link ChartPress} that selected it. The whole band is the target, the same generous hit the
@@ -617,7 +617,7 @@ type ChartReadoutRow = {
 export type ChartReadoutNote = {
 	/** The key of the rule ({@link ruleKeys}), unique in the chart. */
 	key: string
-	/** The index of the rule in the `reference` prop, which its emphasis keys on. */
+	/** The index of the rule in the `references` prop, which its emphasis keys on. */
 	index: number
 	/** The label of the rule, or its description where it has no label. */
 	text: string

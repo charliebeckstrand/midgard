@@ -94,7 +94,7 @@ describe('chart prepaint text', () => {
 				]}
 				series={[FIRST, SECOND, { xKey: 'm', yKey: 'c', yName: 'C' }]}
 				orientation="horizontal"
-				reference={[{ value: 300, label: 'Goal' }]}
+				references={[{ value: 300, label: 'Goal' }]}
 				labels={{ references: true, values: true }}
 			/>,
 		)
@@ -123,7 +123,7 @@ describe('chart prepaint text', () => {
 				data={DATA}
 				series={[FIRST, SECOND]}
 				labels={{ references: true }}
-				reference={[{ value: 600, label: 'Target' }]}
+				references={[{ value: 600, label: 'Target' }]}
 			/>,
 		)
 
@@ -151,7 +151,7 @@ describe('chart prepaint text', () => {
 				orientation="horizontal"
 				axes={{ priority: 'x' }}
 				height={100}
-				reference={[{ value: 600, label: 'Target' }]}
+				references={[{ value: 600, label: 'Target' }]}
 			/>,
 		)
 
@@ -168,7 +168,7 @@ describe('chart prepaint text', () => {
 				aria-label="Lines"
 				data={DATA}
 				series={[FIRST]}
-				reference={[{ category: 'Dec', mark: 'callout', label: 'Peak' }]}
+				references={[{ category: 'Dec', mark: 'callout', label: 'Peak' }]}
 			/>,
 		)
 
@@ -182,7 +182,7 @@ describe('chart prepaint text', () => {
 				data={DATA}
 				series={[FIRST, SECOND]}
 				stacked
-				reference={[{ category: 'Dec', mark: 'callout', label: 'Peak' }]}
+				references={[{ category: 'Dec', mark: 'callout', label: 'Peak' }]}
 			/>,
 		)
 
@@ -199,7 +199,7 @@ describe('chart prepaint text', () => {
 				series={[FIRST, SECOND]}
 				points
 				labels={{ references: true }}
-				reference={[{ category: 'Dec', label: 'Launch' }]}
+				references={[{ category: 'Dec', label: 'Launch' }]}
 			/>,
 		)
 

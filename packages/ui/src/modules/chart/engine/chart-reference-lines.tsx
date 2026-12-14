@@ -75,7 +75,7 @@ export type ChartReferenceLinesProps = {
 	/** The chart that the rules annotate. */
 	chart: ChartReferenceFrame
 	/** The reference lines to draw, or none. */
-	reference: ChartReferenceLine[] | undefined
+	references: ChartReferenceLine[] | undefined
 	/**
 	 * Reveal each rule on mount by sliding it in along the value axis, from the
 	 * baseline to its value. It slides in the direction the value points, on the
@@ -87,7 +87,7 @@ export type ChartReferenceLinesProps = {
 	animate?: boolean
 	/**
 	 * The placed standing labels from {@link placeReferenceLabels}, aligned with
-	 * `reference`: the `labels.references` mode, or the value alone of a rule
+	 * `references`: the `labels.references` mode, or the value alone of a rule
 	 * on a value axis that draws no tick labels. Each rule draws its label on
 	 * it. The label shows the parts that the placement chose
 	 * ({@link StandingReferenceLabel}). A label without `hover` stands in for
@@ -212,7 +212,7 @@ export type StandingReferenceLabel = PlacedReferenceLabel & {
 }
 
 /**
- * Places the standing reference labels, aligned with `reference`, or none when
+ * Places the standing reference labels, aligned with `references`, or none when
  * there is no rule. Each label sits on its rule, which breaks for it. A value
  * rule takes a label under the `labels.references` mode, or its value alone
  * where its axis draws no tick labels (`modes.bare`). A category rule
@@ -233,19 +233,19 @@ export type StandingReferenceLabel = PlacedReferenceLabel & {
  */
 export function placeReferenceLabels(
 	chart: ChartReferenceFrame,
-	reference: ChartReferenceLine[] | undefined,
+	references: ChartReferenceLine[] | undefined,
 	modes: ReferenceLabelModes,
 	space: PlotOccupancy = EMPTY_PLOT,
 ): (StandingReferenceLabel | null)[] | undefined {
-	if (!reference || reference.length === 0) return undefined
+	if (!references || references.length === 0) return undefined
 
-	const categories = modes.categories && reference.some(isCategoryReference)
+	const categories = modes.categories && references.some(isCategoryReference)
 
-	const bare = reference.some((line) => showsBareValue(line, modes))
+	const bare = references.some((line) => showsBareValue(line, modes))
 
 	if (!modes.values && !categories && !bare) return undefined
 
-	const parts = reference.map((line) => {
+	const parts = references.map((line) => {
 		const format = (value: number) => chart.formatAxisValue(value, line.axis ?? 'y')
 
 		return showsBareValue(line, modes)
@@ -254,7 +254,7 @@ export function placeReferenceLabels(
 	})
 
 	const placed = referenceLabels(
-		reference.map((line, index) => {
+		references.map((line, index) => {
 			const text = parts[index] ?? { lead: '', tail: '' }
 
 			const category = isCategoryReference(line)
@@ -289,7 +289,7 @@ export function placeReferenceLabels(
 
 		const text = parts[index] ?? { lead: '', tail: '' }
 
-		const line = reference[index]
+		const line = references[index]
 
 		// A cut label draws the cut that its width holds. A value rule then keeps
 		// its tooltip and its keyboard stop, which read the whole label. A bare
@@ -343,7 +343,7 @@ export function referenceStops(
 /** Props for {@link ReferenceRule}. @internal */
 type ReferenceRuleProps = {
 	line: ChartReferenceLine
-	/** The rule's position in the `reference` array: its identity to the keyboard emphasis. */
+	/** The rule's position in the `references` array: its identity to the keyboard emphasis. */
 	index: number
 	/** The rule's paint, resolved once for the stroke, the label, and the tooltip swatch. */
 	paint: PlotPaint
@@ -705,7 +705,7 @@ function ruleRecedes(emphasized: readonly number[] | null, index: number): boole
 /** What {@link ReferenceReadout} reads of a rule. @internal */
 type RuleReadout = Pick<ReferenceRuleProps, 'line' | 'paint' | 'format' | 'orientation'>
 
-/** The readout of each drawn rule, by its index in the `reference` prop. @internal */
+/** The readout of each drawn rule, by its index in the `references` prop. @internal */
 type RuleReadouts = ReadonlyMap<number, RuleReadout>
 
 /**
@@ -882,7 +882,7 @@ function RulePresence({
 }
 
 /**
- * The span of one drawn reference rule: its index in the `reference` prop, its
+ * The span of one drawn reference rule: its index in the `references` prop, its
  * position on its axis, and its two ends.
  *
  * @internal
@@ -900,17 +900,17 @@ export type ReferenceSpan = {
  * axis at its band, which is the value rule of the other facing. A rule that
  * the chart holds `null` for, or whose scale never resolved, draws nothing,
  * but keeps its index, so a shown rule's emphasis still keys off its own
- * `reference` index. The measured rules and the prepaint read the same spans.
+ * `references` index. The measured rules and the prepaint read the same spans.
  *
  * @internal
  */
 export function referenceSpans(
 	chart: ChartReferenceFrame,
-	reference: readonly ChartReferenceLine[],
+	references: readonly ChartReferenceLine[],
 ): ReferenceSpan[] {
 	const { plot, orientation } = chart
 
-	return reference.flatMap((line, index): ReferenceSpan[] => {
+	return references.flatMap((line, index): ReferenceSpan[] => {
 		const category = isCategoryReference(line)
 
 		const scale = line.axis === 'y2' ? chart.value2Scale : chart.valueScale
@@ -959,7 +959,7 @@ export function referencePaint(line: ChartReferenceLine): PlotPaint {
  */
 export function ChartReferenceLines({
 	chart,
-	reference,
+	references,
 	animate = false,
 	labels,
 	points = [],
@@ -969,13 +969,13 @@ export function ChartReferenceLines({
 	// The rules enter apart from the marks, so the group holds its own window.
 	const { entry, props: entryProps } = useChartEntryWindow(animate)
 
-	if (!reference || reference.length === 0) return null
+	if (!references || references.length === 0) return null
 
 	const { orientation } = chart
 
-	const keys = ruleKeys(reference)
+	const keys = ruleKeys(references)
 
-	const rules = referenceSpans(chart, reference).map(
+	const rules = referenceSpans(chart, references).map(
 		({
 			index,
 			line,
@@ -1039,7 +1039,7 @@ export function ChartReferenceLines({
 			<RulePresence
 				animate={animate}
 				onExitComplete={
-					onExitComplete && (() => onExitComplete(reference.map((_, index) => index)))
+					onExitComplete && (() => onExitComplete(references.map((_, index) => index)))
 				}
 			>
 				{rules.map(({ key, from, to, ...rule }) => (
@@ -1075,7 +1075,7 @@ export function ChartReferenceLines({
 
 /** Props for {@link ChartReferenceList}. @internal */
 export type ChartReferenceListProps = {
-	reference: ChartReferenceLine[] | undefined
+	references: ChartReferenceLine[] | undefined
 	/** Formats each rule's value with its axis's formatter. */
 	format: ReferenceFormat
 	/** Writes a category as the band axis does. */
@@ -1098,13 +1098,13 @@ export type ChartReferenceListProps = {
  * @internal
  */
 export function ChartReferenceList({
-	reference,
+	references,
 	format,
 	formatCategory,
 	hidden,
 }: ChartReferenceListProps) {
 	const lines =
-		reference?.filter(
+		references?.filter(
 			(line, index) =>
 				(isCategoryReference(line) || Number.isFinite(line.value)) && !hidden?.has(index),
 		) ?? []

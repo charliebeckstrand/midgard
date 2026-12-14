@@ -277,7 +277,7 @@ describe('chart entry window (real browser)', () => {
 					series={[SERIES[0]]}
 					width={400}
 					orientation={orientation}
-					reference={[{ value }]}
+					references={[{ value }]}
 					animate
 				/>,
 			)
@@ -574,7 +574,7 @@ describe('chart entry window (real browser)', () => {
 				data={DATA}
 				series={[...SERIES]}
 				width={400}
-				reference={[{ value: 30, label: 'Goal' }]}
+				references={[{ value: 30, label: 'Goal' }]}
 				animate
 			/>,
 			'chart-reference-lines',
@@ -588,7 +588,7 @@ describe('chart entry window (real browser)', () => {
 				data={DATA}
 				series={[...SERIES]}
 				width={400}
-				reference={[{ category: 'Q2', mark: 'callout', label: 'Peak' }]}
+				references={[{ category: 'Q2', mark: 'callout', label: 'Peak' }]}
 				animate
 			/>,
 			'chart-callout',
@@ -716,7 +716,7 @@ describe('chart exit during the entry (real Motion)', () => {
 					data={data}
 					series={[SERIES[0]]}
 					width={400}
-					reference={[{ category: 'Q2', mark: 'callout', label: 'Peak' }]}
+					references={[{ category: 'Q2', mark: 'callout', label: 'Peak' }]}
 					animate
 				/>
 			),

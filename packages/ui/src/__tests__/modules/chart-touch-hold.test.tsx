@@ -90,7 +90,7 @@ describe('a touch hold on a chart', () => {
 					aria-label="Population"
 					geography={FIXTURE_GEOJSON}
 					data={[{ region: 'A', pop: 10 }]}
-					series={[{ idKey: 'region', colorKey: 'pop', colorRange: ['#fff', '#000'] }]}
+					series={[{ regionKey: 'region', valueKey: 'pop', colorRange: ['#fff', '#000'] }]}
 					width={400}
 				/>
 				<ContextMenu items={[{ key: 'page', label: 'Page item', onAction: () => {} }]}>
@@ -146,7 +146,7 @@ describe('a touch hold on a chart', () => {
 						{ region: 'A', pop: 0 },
 						{ region: 'B', pop: 10 },
 					]}
-					series={[{ idKey: 'region', colorKey: 'pop', colorRange: ['#fff', '#000'] }]}
+					series={[{ regionKey: 'region', valueKey: 'pop', colorRange: ['#fff', '#000'] }]}
 					width={400}
 					legend="range"
 				/>

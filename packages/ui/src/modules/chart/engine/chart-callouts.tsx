@@ -19,8 +19,8 @@ import { handOffExit, mountsAtRest, useChartMarkEntry } from './use-chart-entry'
 /** Props for {@link ChartCallouts}. @internal */
 export type ChartCalloutsProps = {
 	callouts: readonly PlacedCallout[]
-	/** The `reference` prop, which each callout reads its badge from by its index. */
-	reference: readonly ChartReferenceLine[] | undefined
+	/** The `references` prop, which each callout reads its badge from by its index. */
+	references: readonly ChartReferenceLine[] | undefined
 	/** The rows of the held selection, or `null` with none. A callout off it recedes. */
 	selected: ReadonlySet<number> | null
 	animate: boolean
@@ -63,7 +63,7 @@ export function CalloutBadge({ line, text }: { line: ChartReferenceCallout; text
  */
 export function ChartCallouts({
 	callouts,
-	reference,
+	references,
 	selected,
 	animate,
 	dataKey,
@@ -81,7 +81,7 @@ export function ChartCallouts({
 			pointerEvents="none"
 		>
 			{callouts.map((callout) => {
-				const line = reference?.[callout.index]
+				const line = references?.[callout.index]
 
 				if (!line || !isCallout(line)) return null
 

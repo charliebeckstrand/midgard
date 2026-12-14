@@ -61,6 +61,21 @@ export type SeatChartGroup = {
 	hollow?: boolean
 }
 
+/** The majority of a {@link SeatChart} with a label: the object form of its `majority`. */
+export type SeatChartMajorityOptions = {
+	/** The seats for a majority. */
+	seats: number
+	/**
+	 * Labels the majority line with the seats to win, such as "218 to win". The
+	 * label sits centered above the line. It shows only where the frame has
+	 * the space above the line, clear of the seats. The frame never grows for
+	 * it.
+	 *
+	 * @defaultValue false
+	 */
+	label?: boolean
+}
+
 /**
  * Props for {@link SeatChart}. Requires an accessible name (`aria-label` or
  * `aria-labelledby`): the plot is `role="img"`, so assistive tech needs a
@@ -89,18 +104,10 @@ export type SeatChartProps = AccessibleName &
 		 * same clear space to the seats on each side and at each end. A group
 		 * passes the line on the seat that makes the majority, so the line of a
 		 * simple majority runs down the middle. Omit it for a chamber with no
-		 * majority to read, such as the governors.
+		 * majority to read, such as the governors. Give the object form to label
+		 * the line ({@link SeatChartMajorityOptions}).
 		 */
-		majority?: number
-		/**
-		 * Labels the majority line with the seats to win, such as "218 to win". The
-		 * label sits centered above the line. It shows only where the frame has
-		 * the space above the line, clear of the seats. The frame never grows for
-		 * it.
-		 *
-		 * @defaultValue false
-		 */
-		majorityLabel?: boolean
+		majority?: number | SeatChartMajorityOptions
 		/**
 		 * The number of arcs. Omit it to take the number that keeps the seats about
 		 * as far apart along an arc as from one arc to the next: 4 for 50 seats, 5
@@ -147,7 +154,7 @@ function seatCount(group: SeatChartGroup): number {
  * order from the start of the hemicycle, so each group reads as one block.
  * A hollow group draws rings, such as seats that are not called yet, and its
  * legend key is a frame. A dashed line down an aisle marks the `majority`,
- * with an optional label above it (`majorityLabel`), and `children`
+ * with an optional label above it (`majority.label`), and `children`
  * render in the hole, as in a {@link DonutChart}. Content too large for the
  * hole scales down, so it never covers a seat.
  *
@@ -159,7 +166,7 @@ function seatCount(group: SeatChartGroup): number {
  * fullscreen view, the data, and the downloads.
  *
  * The first paint draws the seats before the width is measured, where the
- * measured frame draws them. A chart with `majorityLabel` or `children` draws
+ * measured frame draws them. A chart with `majority.label` or `children` draws
  * its seats after the measure. The label needs the width of its text, and the
  * content of the hole needs its own size to fit the hole. The seats then show
  * with the label or the content, not before it.
@@ -173,16 +180,14 @@ function seatCount(group: SeatChartGroup): number {
  *     { seats: 18, color: 'zinc', label: 'Not called', hollow: true },
  *     { seats: 203, color: 'red', label: 'Republicans' },
  *   ]}
- *   majority={218}
- *   majorityLabel
+ *   majority={{ seats: 218, label: true }}
  * />
  * ```
  */
 export function SeatChart(props: SeatChartProps) {
 	const {
 		groups,
-		majority,
-		majorityLabel = false,
+		majority: majorityProp,
 		rows,
 		width,
 		height,
@@ -194,6 +199,9 @@ export function SeatChart(props: SeatChartProps) {
 		children,
 		...name
 	} = props
+
+	const { seats: majority, label: majorityLabel = false } =
+		typeof majorityProp === 'object' ? majorityProp : { seats: majorityProp }
 
 	const intl = useIntl()
 

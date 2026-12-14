@@ -80,7 +80,7 @@ export type PlotTextMarks = {
  */
 export type PlotText = {
 	callouts: PlacedCallout[]
-	/** The standing reference labels, aligned with the `reference` prop ({@link placeReferenceLabels}). */
+	/** The standing reference labels, aligned with the `references` prop ({@link placeReferenceLabels}). */
 	referenceLabels: (StandingReferenceLabel | null)[] | undefined
 	/** The placed point value labels. */
 	pointLabels: PlacedValueLabel[]
@@ -121,18 +121,18 @@ function drawnLines(list: readonly ChartLineSeries[]): LabelLine[] {
 }
 
 /**
- * The box of each drawn reference rule of `reference`, with no thickness. A
+ * The box of each drawn reference rule of `references`, with no thickness. A
  * callout draws no rule, so it takes none.
  *
  * @internal
  */
 function drawnRules(
 	frame: PlotTextFrame,
-	reference: readonly ChartReferenceLine[] | undefined,
+	references: readonly ChartReferenceLine[] | undefined,
 ): LabelBox[] {
 	const { orientation, plot } = frame
 
-	return (reference ?? []).flatMap((line, index) => {
+	return (references ?? []).flatMap((line, index) => {
 		const at = isCallout(line) ? null : rulePosition(frame, line, index)
 
 		if (at === null) return []
@@ -236,13 +236,13 @@ export function barValues(
  */
 export function plotText(
 	frame: PlotTextFrame,
-	reference: ChartReferenceLine[] | undefined,
+	references: ChartReferenceLine[] | undefined,
 	labels: ChartValueLabelOptions | undefined,
 	marks: PlotTextMarks,
 ): PlotText {
 	const spark = frame.tier === 'spark'
 
-	const references = resolveOption(labels?.references, REFERENCE_LABEL_DEFAULTS)
+	const labelOptions = resolveOption(labels?.references, REFERENCE_LABEL_DEFAULTS)
 
 	// A hidden series drops its labels and its points at once, though the layout
 	// holds its place while its marks play their exit.
@@ -254,7 +254,7 @@ export function plotText(
 		occupants: marks.occupants,
 		points,
 		lines: labelled && drawnLines(labelled),
-		rules: drawnRules(frame, reference),
+		rules: drawnRules(frame, references),
 	})
 
 	const callouts = placeCallouts(
@@ -273,11 +273,11 @@ export function plotText(
 
 	const referenceLabels = placeReferenceLabels(
 		frame,
-		reference,
+		references,
 		{
-			values: references !== null && !spark,
+			values: labelOptions !== null && !spark,
 			categories: !spark,
-			withValue: (references ?? REFERENCE_LABEL_DEFAULTS).value,
+			withValue: (labelOptions ?? REFERENCE_LABEL_DEFAULTS).value,
 			listed: frame.listedReferences,
 			// A value axis that draws no tick labels, where the axes draw.
 			bare: {

@@ -316,7 +316,7 @@ describe('ComboChart reference labels', () => {
 					{ type: 'bar', xKey: 'q', yKey: 'r', yName: 'Revenue' },
 					{ type: 'line', xKey: 'q', yKey: 'm', yName: 'Margin' },
 				]}
-				reference={[{ value: 70, label: 'Target' }]}
+				references={[{ value: 70, label: 'Target' }]}
 				labels={{ references: true }}
 			/>,
 		)

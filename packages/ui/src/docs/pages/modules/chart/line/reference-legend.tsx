@@ -11,7 +11,7 @@ export default function ReferenceLegend() {
 				{ xKey: 'month', yKey: 'revenue', yName: 'Revenue' },
 				{ xKey: 'month', yKey: 'costs', yName: 'Costs' },
 			]}
-			reference={[
+			references={[
 				{ value: 60, label: 'Revenue target', color: 'green' },
 				{ value: 32, label: 'Cost cap', color: 'red' },
 				{ category: monthNames.apr, label: 'Price change', color: 'amber' },

@@ -80,7 +80,7 @@ describe('chart chrome reserve (real browser)', () => {
 							aria-label="Revenue and costs by month"
 							data={DATA}
 							series={[...SERIES]}
-							reference={reference}
+							references={reference}
 						/>
 					</div>
 				)

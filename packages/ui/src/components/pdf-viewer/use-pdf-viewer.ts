@@ -141,7 +141,6 @@ type PdfViewerOptions = Pick<
 	| 'thumbnails'
 	| 'magnifier'
 	| 'onHighlightsVisibleChange'
-	| 'onMagnifierChange'
 	| 'data'
 > & {
 	/** Whether the consumer supplied any highlight regions; gates the toolbar's visibility toggle. */
@@ -384,7 +383,6 @@ export function usePdfViewer({
 	searchOffered = false,
 	magnifier: magnifierProp,
 	onHighlightsVisibleChange,
-	onMagnifierChange,
 	data,
 }: PdfViewerOptions): PdfViewerResult {
 	// The document lifecycle settles outside each call site that this hook runs, so the report
@@ -417,6 +415,7 @@ export function usePdfViewer({
 		zoom: magnifierZoom,
 		size: magnifierSize,
 		delay: magnifierDelay,
+		onValueChange: onMagnifierChange,
 	} = magnifierOptions ?? MAGNIFIER_DEFAULTS
 
 	const magnifierOffered = useMemo(

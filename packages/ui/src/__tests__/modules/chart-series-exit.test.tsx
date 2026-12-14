@@ -275,7 +275,7 @@ describe('reference toggle layout hold', () => {
 				data={DATA}
 				series={[...SERIES]}
 				width={400}
-				reference={[{ value: 80, label: 'Margin' }]}
+				references={[{ value: 80, label: 'Margin' }]}
 				animate={animate}
 			/>,
 		)
