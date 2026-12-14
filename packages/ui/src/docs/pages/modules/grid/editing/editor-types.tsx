@@ -27,13 +27,13 @@ const editing = new Set<string | number>(tasks.map((task) => task.id))
 const statusOptions = Object.entries(taskStatuses).map(([value, label]) => ({ label, value }))
 
 // A date editor: a typed DatePicker that stages a date.
-function CellDate({ value, onValueUpdate, ariaLabel }: GridEditCellContext<unknown>) {
+function CellDate({ value, onValueChange, ariaLabel }: GridEditCellContext<unknown>) {
 	return (
 		<DatePicker
 			input
 			aria-label={ariaLabel}
 			value={value instanceof Date ? value : undefined}
-			onValueChange={(date) => onValueUpdate(date ?? undefined)}
+			onValueChange={(date) => onValueChange(date ?? undefined)}
 		/>
 	)
 }
@@ -41,25 +41,25 @@ function CellDate({ value, onValueUpdate, ariaLabel }: GridEditCellContext<unkno
 // A text editor for long text: a Textarea of one row that fits its height to
 // its text. In the cell it shows one line. With focus, it grows past the cell,
 // down and toward the end, as the text needs.
-function CellNotes({ value, onValueUpdate, ariaLabel }: GridEditCellContext<unknown>) {
+function CellNotes({ value, onValueChange, ariaLabel }: GridEditCellContext<unknown>) {
 	return (
 		<Textarea
 			aria-label={ariaLabel}
 			rows={1}
 			autoResize
 			value={typeof value === 'string' ? value : ''}
-			onChange={(event) => onValueUpdate(event.target.value)}
+			onChange={(event) => onValueChange(event.target.value)}
 		/>
 	)
 }
 
 // A currency editor that stages a number.
-function CellCurrency({ value, onValueUpdate, ariaLabel }: GridEditCellContext<unknown>) {
+function CellCurrency({ value, onValueChange, ariaLabel }: GridEditCellContext<unknown>) {
 	return (
 		<CurrencyInput
 			aria-label={ariaLabel}
 			value={typeof value === 'number' ? value : null}
-			onValueChange={(next) => onValueUpdate(next ?? undefined)}
+			onValueChange={(next) => onValueChange(next ?? undefined)}
 		/>
 	)
 }
@@ -79,7 +79,7 @@ export default function EditorTypes() {
 					<CellListbox
 						value={String(context.value ?? '')}
 						options={statusOptions}
-						onValueUpdate={context.onValueUpdate}
+						onValueChange={context.onValueChange}
 						commit={context.commit}
 						ariaLabel={context.ariaLabel}
 						entered={context.entered}

@@ -20,7 +20,7 @@ export type GridExpansionResult<T> = {
 	/** The detail-panel renderer, or `null` when inactive. */
 	render: ((row: T) => ReactNode) | null
 	/** Whether a given row can expand at all. */
-	rowExpandable: (row: T) => boolean
+	isRowExpandable: (row: T) => boolean
 }
 
 /**
@@ -29,7 +29,7 @@ export type GridExpansionResult<T> = {
  */
 export type GridDetailExpansion<T> = {
 	expanded: ReadonlySet<string | number>
-	rowExpandable: (row: T) => boolean
+	isRowExpandable: (row: T) => boolean
 	toggle: (key: string | number) => void
 	render: (row: T) => ReactNode
 	/** The DOM id of a row's detail panel, which the expander's `aria-controls` names. */
@@ -299,7 +299,7 @@ export function resolveDetailExpansion<T>(
 		active: true,
 		body: {
 			expanded: expansion.expanded,
-			rowExpandable: expansion.rowExpandable,
+			isRowExpandable: expansion.isRowExpandable,
 			toggle: expansion.toggle,
 			render: expansion.render,
 			panelId: (rowKey) => detailPanelId(idScope, rowKey),

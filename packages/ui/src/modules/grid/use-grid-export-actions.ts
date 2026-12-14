@@ -15,14 +15,15 @@ import type { GridColumn } from './types'
  * labels, the built-in exporters, and the async pending state therefore match
  * the grid's own Export items.
  *
- * @remarks `exportRows` is required. Without the grid there is no filtered
+ * @remarks `rows` is required. Without the grid there is no filtered
  * and sorted view (and no selection) to infer rows from, so the caller
  * supplies them. It is the same escape hatch a server-paginated grid uses.
  * Return an array for an in-memory list, or a promise for a round-trip. While
  * one is in flight `pending` is true, for a spinner on whatever control hosts
  * the actions.
  *
- * The `exportable` surfaces are ignored here: the caller *is* the surface. Pair
+ * The `exportable` surfaces and `rows` are ignored here: the caller *is* the
+ * surface, and the `rows` argument gives the rows. Pair
  * with `exportable={false}` on the grid so its own Export items stay out and the
  * page's control is the only one.
  *
@@ -36,11 +37,11 @@ export function useGridExportActions<T>(args: {
 	/** The columns each row is read through, as the grid would. */
 	columns: GridColumn<T>[]
 	/** The rows to export: the full filtered/sorted set the page is showing. */
-	exportRows: GridExportRows<T>
+	rows: GridExportRows<T>
 }): { actions: GridExportAction[]; pending: boolean } {
 	// The same CSV + Excel pair an omitted `exportable` gives the grid, so an
 	// out-of-grid menu never quietly gains a Print item the grid wouldn't show.
-	const { exportable = DEFAULT_EXPORTABLE, columns, exportRows } = args
+	const { exportable = DEFAULT_EXPORTABLE, columns, rows } = args
 
 	const [pendingCount, setPendingCount] = useState(0)
 
@@ -48,10 +49,10 @@ export function useGridExportActions<T>(args: {
 
 	const actions = useMemo(
 		() =>
-			resolveExportActions(intl, exportable, () => exportRowsContext(exportRows, columns)).map(
+			resolveExportActions(intl, exportable, () => exportRowsContext(rows, columns)).map(
 				(action) => ({ ...action, run: trackPending(action.run, setPendingCount) }),
 			),
-		[intl, exportable, columns, exportRows],
+		[intl, exportable, columns, rows],
 	)
 
 	return { actions, pending: pendingCount > 0 }

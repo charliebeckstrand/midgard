@@ -149,10 +149,10 @@ queryFilter.autoRemove = (value) => !isQueryGroup(value) || value.children.lengt
  * its filter, sort, and group options.
  */
 function referenceColumnDef<T>(column: GridColumn<T>): ColumnDef<ReferenceFeatures, EngineData<T>> {
-	const { sortFn } = column
+	const { sort } = column
 
-	const dataSort: SortFn<ReferenceFeatures, EngineData<T>> = sortFn
-		? (rowA, rowB) => sortFn(rowA.original, rowB.original)
+	const dataSort: SortFn<ReferenceFeatures, EngineData<T>> = sort
+		? (rowA, rowB) => sort(rowA.original, rowB.original)
 		: (smartSort as SortFn<ReferenceFeatures, EngineData<T>>)
 
 	const engineSort = isDataColumn(column) ? dataSort : undefined

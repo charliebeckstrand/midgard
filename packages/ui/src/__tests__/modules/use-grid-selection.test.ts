@@ -26,7 +26,7 @@ function useGridSelection<T>({
 		...state,
 		rowKeys,
 		rows,
-		rowSelectable: selectionConfig?.rowSelectable,
+		isRowSelectable: selectionConfig?.isRowSelectable,
 	})
 
 	return { ...state, ...actions }
@@ -143,7 +143,7 @@ describe('useGridSelection', () => {
 	})
 })
 
-describe('useGridSelection span and rowSelectable', () => {
+describe('useGridSelection span and isRowSelectable', () => {
 	type Row = { id: string; locked?: boolean }
 
 	const rows: Row[] = [
@@ -156,10 +156,10 @@ describe('useGridSelection span and rowSelectable', () => {
 
 	const rowKeys = rows.map((row) => row.id)
 
-	const render = (rowSelectable?: (row: Row) => boolean) =>
+	const render = (isRowSelectable?: (row: Row) => boolean) =>
 		renderHook(() =>
 			useGridSelection<Row>({
-				selectionConfig: { rowSelectable },
+				selectionConfig: { isRowSelectable },
 				rowKeys,
 				rows,
 			}),
@@ -198,7 +198,7 @@ describe('useGridSelection span and rowSelectable', () => {
 		expect([...result.current.selection]).toEqual(['c'])
 	})
 
-	it('rejects a row that rowSelectable refuses, in a toggle, a span, and select-all', () => {
+	it('rejects a row that isRowSelectable refuses, in a toggle, a span, and select-all', () => {
 		const { result } = render((row) => !row.locked)
 
 		expect([...result.current.unselectable]).toEqual(['c'])
@@ -227,15 +227,15 @@ describe('useGridSelection span and rowSelectable', () => {
 
 	it('keeps the set of rejected keys while its keys stay the same', () => {
 		const { result, rerender } = renderHook(
-			({ rowSelectable }) =>
-				useGridSelection<Row>({ selectionConfig: { rowSelectable }, rowKeys, rows }),
-			{ initialProps: { rowSelectable: (row: Row) => !row.locked } },
+			({ isRowSelectable }) =>
+				useGridSelection<Row>({ selectionConfig: { isRowSelectable }, rowKeys, rows }),
+			{ initialProps: { isRowSelectable: (row: Row) => !row.locked } },
 		)
 
 		const first = result.current.unselectable
 
 		// A new function with the same answer, as an inline prop gives on each render.
-		rerender({ rowSelectable: (row: Row) => !row.locked })
+		rerender({ isRowSelectable: (row: Row) => !row.locked })
 
 		expect(result.current.unselectable).toBe(first)
 	})

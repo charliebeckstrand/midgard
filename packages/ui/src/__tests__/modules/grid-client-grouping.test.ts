@@ -24,7 +24,7 @@ const columns: GridColumn<Row>[] = [
 		title: 'Rank',
 		value: (row) => row.id % 3,
 		sortable: true,
-		sortFn: (a, b) => (a.id % 3) - (b.id % 3),
+		sort: (a, b) => (a.id % 3) - (b.id % 3),
 	},
 	// A custom comparator that is no consistent order, so a sort of each group
 	// can differ from the full order with the other rows taken out.
@@ -33,7 +33,7 @@ const columns: GridColumn<Row>[] = [
 		title: 'Skew',
 		value: (row) => row.id,
 		sortable: true,
-		sortFn: (a, b) => ((a.id * 7 + b.id * 3) % 5) - 2,
+		sort: (a, b) => ((a.id * 7 + b.id * 3) % 5) - 2,
 	},
 ]
 

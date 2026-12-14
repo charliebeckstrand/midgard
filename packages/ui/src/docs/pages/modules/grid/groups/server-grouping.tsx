@@ -83,7 +83,7 @@ const orderColumns: GridColumn<Order>[] = [
 		sortable: false,
 		cell: (row) => String(row.orders),
 		value: (row) => row.orders,
-		aggFunc: 'sum',
+		aggregate: 'sum',
 	},
 	{
 		id: 'revenue',
@@ -91,7 +91,7 @@ const orderColumns: GridColumn<Order>[] = [
 		sortable: false,
 		cell: (row) => <MoneyText amount={row.revenue} />,
 		value: (row) => row.revenue,
-		aggFunc: 'sum',
+		aggregate: 'sum',
 		aggCell: ({ value }) => <MoneyText amount={Number(value)} />,
 	},
 ]

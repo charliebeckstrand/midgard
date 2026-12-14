@@ -32,7 +32,7 @@ export default function ServerInfiniteScroll() {
 	}
 
 	// The first page of rows renders at mount, and the client fetches each next page.
-	// `loadingMore` stops a second request while one runs, and `totalRows`
+	// `loadingMore` stops a second request while one runs, and `rowCount`
 	// gives the count of the whole set.
 	return (
 		<Grid
@@ -42,7 +42,7 @@ export default function ServerInfiniteScroll() {
 			getKey={(row) => row.id}
 			infiniteScroll={{
 				onLoadMore: loadMore,
-				totalRows: TOTAL,
+				rowCount: TOTAL,
 				loadingMore,
 				loadingIndicator: true,
 				endMessage: <>No more results</>,

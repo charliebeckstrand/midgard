@@ -217,7 +217,7 @@ describe('grid resize handle with reorder active (real browser)', () => {
 	function setup() {
 		const { container } = renderUI(
 			<div style={{ width: '400px' }}>
-				<Grid reorder resizable columns={columns} rows={rows} getKey={(row) => row.id} />
+				<Grid columnReorder resizable columns={columns} rows={rows} getKey={(row) => row.id} />
 			</div>,
 		)
 

@@ -220,11 +220,11 @@ describe('Grid per-row editing', () => {
 				title: 'Name',
 				field: 'name',
 				cell: (row) => row.name,
-				editCell: ({ value, onValueUpdate }) => (
+				editCell: ({ value, onValueChange }) => (
 					<input
 						data-slot="custom-edit"
 						value={String(value ?? '')}
-						onChange={(event) => onValueUpdate(event.target.value)}
+						onChange={(event) => onValueChange(event.target.value)}
 					/>
 				),
 			},
@@ -325,11 +325,11 @@ describe('Grid per-row editing', () => {
 				field: 'name',
 				cell: (row) => row.name,
 				validate: (value) => (String(value).length > 0 ? null : 'Required'),
-				editCell: ({ value, onValueUpdate, ariaLabel }) => (
+				editCell: ({ value, onValueChange, ariaLabel }) => (
 					<Input
 						aria-label={ariaLabel}
 						value={String(value ?? '')}
-						onChange={(event) => onValueUpdate(event.target.value)}
+						onChange={(event) => onValueChange(event.target.value)}
 					/>
 				),
 			},
@@ -356,12 +356,12 @@ describe('Grid per-row editing', () => {
 				field: 'name',
 				cell: (row) => row.name,
 				validate: (value) => (String(value).length > 0 ? null : 'Required'),
-				editCell: ({ value, onValueUpdate, ariaLabel, errorId }) => (
+				editCell: ({ value, onValueChange, ariaLabel, errorId }) => (
 					<input
 						aria-label={ariaLabel}
 						aria-describedby={errorId}
 						value={String(value ?? '')}
-						onChange={(event) => onValueUpdate(event.target.value)}
+						onChange={(event) => onValueChange(event.target.value)}
 					/>
 				),
 			},
@@ -1119,11 +1119,11 @@ describe("Grid double-click-to-edit (session: 'managed')", () => {
 					title: 'Name',
 					field: 'name',
 					cell: (row) => row.name,
-					editCell: ({ value, onValueUpdate }) => (
+					editCell: ({ value, onValueChange }) => (
 						<input
 							data-slot="custom-edit"
 							value={String(value ?? '')}
-							onChange={(event) => onValueUpdate(event.target.value)}
+							onChange={(event) => onValueChange(event.target.value)}
 						/>
 					),
 				},
@@ -1853,13 +1853,13 @@ describe('Grid commit-and-move keys', () => {
 				title: 'Name',
 				field: 'name',
 				cell: (row) => row.name,
-				editCell: ({ value, onValueUpdate }) => (
+				editCell: ({ value, onValueChange }) => (
 					<span>
 						<input
 							data-slot="slot-first"
 							aria-label="First"
 							value={String(value)}
-							onChange={(event) => onValueUpdate(event.target.value)}
+							onChange={(event) => onValueChange(event.target.value)}
 						/>
 						<button type="button" disabled>
 							disabled

@@ -40,16 +40,14 @@ const ticketColumns: GridColumn<Ticket>[] = [
 		title: 'Due',
 		cell: (row) => <DayText date={row.due} />,
 		value: (row) => isoDay(row.due),
-		filterable: true,
-		filterType: 'date',
+		filterable: { type: 'date' },
 	},
 	{
 		id: 'estimate',
 		title: 'Estimate (hours)',
 		cell: (row) => row.estimate,
 		value: (row) => row.estimate,
-		filterable: true,
-		filterType: 'number',
+		filterable: { type: 'number' },
 	},
 	{
 		id: 'resolved',
@@ -58,8 +56,7 @@ const ticketColumns: GridColumn<Ticket>[] = [
 			<Badge color={row.resolved ? 'green' : 'zinc'}>{row.resolved ? 'Yes' : 'No'}</Badge>
 		),
 		value: (row) => row.resolved,
-		filterable: true,
-		filterType: 'boolean',
+		filterable: { type: 'boolean' },
 	},
 ]
 

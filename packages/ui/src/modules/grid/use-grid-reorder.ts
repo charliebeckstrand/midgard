@@ -17,7 +17,7 @@ const columnDragId = (col: { id: string | number }) => String(col.id)
 const EMPTY_COLUMNS: never[] = []
 
 /** Options for {@link useGridReorder}. @internal */
-type GridReorderOptions<T> = {
+type GridColumnReorderOptions<T> = {
 	/** Whether header column reordering is enabled (the resolved {@link resolveReorder} `enabled`). */
 	reorder: boolean
 	/** The ordered, visible columns the header renders. */
@@ -55,7 +55,7 @@ export function useGridReorder<T>({
 	reorderColumns,
 	onReorderStart,
 	onReorderEnd,
-}: GridReorderOptions<T>) {
+}: GridColumnReorderOptions<T>) {
 	const intl = useIntl()
 
 	const draggableColumns = useMemo(

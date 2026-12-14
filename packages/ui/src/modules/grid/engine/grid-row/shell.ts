@@ -77,7 +77,7 @@ type GridRowShellArgs<T> = GridClickHandlers<T> & {
 	selected: boolean
 	/**
 	 * Whether the row can take the selection: the grid has a selection column,
-	 * and `rowSelectable` does not reject the row. A row that cannot states no
+	 * and `isRowSelectable` does not reject the row. A row that cannot states no
 	 * `aria-selected`.
 	 */
 	selectable: boolean
@@ -216,7 +216,7 @@ export function treeRowProps(
  * the new-row slot, give `undefined`. @internal
  */
 export function specialCellClass<T>(col: GridColumn<T>): string | undefined {
-	if (col.dragHandle) return k.row.reorder.cell
+	if (col.handle) return k.row.reorder.cell
 
 	if (col.selectable) return k.cell.select
 

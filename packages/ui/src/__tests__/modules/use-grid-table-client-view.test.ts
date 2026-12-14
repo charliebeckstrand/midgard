@@ -259,7 +259,7 @@ describe('useGridTable search and custom sort', () => {
 		title: 'Amount',
 		value: (row) => row.amount,
 		sortable: true,
-		sortFn: (a, b) => ((a.id * 7 + b.id * 3) % 5) - 2,
+		sort: (a, b) => ((a.id * 7 + b.id * 3) % 5) - 2,
 	}
 
 	// A custom comparator that orders by the length of the name text.
@@ -269,7 +269,7 @@ describe('useGridTable search and custom sort', () => {
 			title: 'Name',
 			value: (row) => row.name,
 			sortable: true,
-			sortFn: (a, b) => String(a.name).length - String(b.name).length,
+			sort: (a, b) => String(a.name).length - String(b.name).length,
 		},
 		{ id: 'amount', title: 'Amount', value: (row) => row.amount, sortable: true },
 	]

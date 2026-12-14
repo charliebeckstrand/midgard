@@ -438,7 +438,7 @@ describe('grid infinite scroll (real browser)', () => {
 
 								setCount((prev) => Math.min(prev + 50, allRows.length))
 							},
-							totalRows: allRows.length,
+							rowCount: allRows.length,
 						}}
 						maxHeight="fill"
 					/>
@@ -458,7 +458,7 @@ describe('grid infinite scroll (real browser)', () => {
 
 		expect(scroll.scrollHeight).toBeGreaterThan(scroll.clientHeight)
 
-		// And infinite scroll works through it, `hasMore` derived from `totalRows`.
+		// And infinite scroll works through it, `hasMore` derived from `rowCount`.
 		toEnd(scroll)
 
 		await waitFor(() => expect(onLoadMore).toHaveBeenCalled())

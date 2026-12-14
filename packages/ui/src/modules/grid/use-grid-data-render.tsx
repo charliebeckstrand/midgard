@@ -137,8 +137,7 @@ export function useGridDataRender<T>(
 		columnFilters: columnFiltersConfig,
 		contextMenu,
 		exportable = DEFAULT_EXPORTABLE,
-		exportRows,
-		reorder = false,
+		columnReorder = false,
 		rowReorder: rowReorderConfig,
 		ref,
 		truncate = true,
@@ -149,7 +148,7 @@ export function useGridDataRender<T>(
 		rowLabel,
 		maxHeight,
 		loading = false,
-		rowLoading,
+		isRowLoading,
 		empty,
 		error,
 		footer,
@@ -200,7 +199,7 @@ export function useGridDataRender<T>(
 		setGroupExpanded,
 		manualExpanded,
 		toggleGroup,
-		groupRenderHeader,
+		groupLabel,
 		groupingActive,
 		manualGroupingActive,
 		indexRefs,
@@ -341,7 +340,7 @@ export function useGridDataRender<T>(
 		sort,
 		selection,
 		setSelection,
-		rowSelectable: selectionConfig?.rowSelectable,
+		isRowSelectable: selectionConfig?.isRowSelectable,
 		paginated: pagination != null,
 		cursorEnabled: cursor.cursorEnabled,
 		cursorOrder: groupingActive || manualGroupingActive || detail.active,
@@ -421,7 +420,7 @@ export function useGridDataRender<T>(
 	// each reading the selected rows when a selection is active, else the full
 	// filtered + sorted set (all pages). The selected subset keeps the displayed
 	// order. A selection that holds no row of that set exports every row. Both are
-	// taken over the leaves, so a group header never exports. An `exportRows`
+	// taken over the leaves, so a group header never exports. An `exportable.rows`
 	// source overrides both, supplying the rows that the grid does not hold under
 	// server pagination. Split by surface: the toolbar's "Export" dropdown and
 	// both context menus each take the set their own switch opens. The groups
@@ -434,7 +433,6 @@ export function useGridDataRender<T>(
 		exportable,
 		columns: visibleColumns,
 		rows: exportedRows,
-		exportRows,
 	})
 
 	// The direction of the grid, read from its wrapper. The dialogs portal out of
@@ -458,7 +456,7 @@ export function useGridDataRender<T>(
 	// the header reads `canReorder` to register each draggable cell against it.
 	// `reorderHandle` picks the grip vs. whole-header drag affordance the
 	// headers render.
-	const { enabled: reorderEnabled, handle: reorderHandle } = resolveReorder(reorder)
+	const { enabled: reorderEnabled, handle: reorderHandle } = resolveReorder(columnReorder)
 
 	const {
 		canReorder,
@@ -763,7 +761,7 @@ export function useGridDataRender<T>(
 				rows: renderRows,
 				rowKeys,
 				rowIndexMap,
-				rowLoading,
+				isRowLoading,
 				rowClassName,
 				rowLabel,
 				onRowClick: handleRowClick,
@@ -785,7 +783,7 @@ export function useGridDataRender<T>(
 				manualGroup: manualGroupBody,
 				paged: pagination != null,
 				groupColumnId: grouping,
-				groupRenderHeader,
+				groupLabel,
 				rowGroupPresentation: rowManager.presentation,
 				groupTotalRow,
 				expansion: detail.body,

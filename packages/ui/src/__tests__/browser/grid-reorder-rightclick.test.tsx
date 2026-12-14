@@ -36,7 +36,7 @@ describe('grid reorder grip: context-menu press (real browser)', () => {
 	const getKey = (row: Row) => row.id
 
 	function gripHeader() {
-		renderUI(<Grid columns={columns} rows={rows} getKey={getKey} reorder />)
+		renderUI(<Grid columns={columns} rows={rows} getKey={getKey} columnReorder />)
 
 		const grip = screen.getByRole('button', { name: 'Reorder Name' })
 

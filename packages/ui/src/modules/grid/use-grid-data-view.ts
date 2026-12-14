@@ -39,7 +39,7 @@ export function useGridDataView<T>({
 	sort,
 	selection,
 	setSelection,
-	rowSelectable,
+	isRowSelectable,
 	paginated,
 	cursorEnabled,
 	cursorOrder,
@@ -60,8 +60,8 @@ export function useGridDataView<T>({
 	sort: GridSortState[]
 	selection: GridSelectionState['selection']
 	setSelection: GridSelectionState['setSelection']
-	/** Whether a row can take the selection (see `GridSelection.rowSelectable`). */
-	rowSelectable: ((row: T) => boolean) | undefined
+	/** Whether a row can take the selection (see `GridSelection.isRowSelectable`). */
+	isRowSelectable: ((row: T) => boolean) | undefined
 	/** Whether the grid shows a page, which narrows the selection narration. */
 	paginated: boolean
 	cursorEnabled: boolean
@@ -143,7 +143,7 @@ export function useGridDataView<T>({
 		setSelection,
 		rowKeys,
 		rows: renderRows,
-		rowSelectable,
+		isRowSelectable,
 	})
 
 	const { allSelected } = selectionActions

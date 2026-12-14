@@ -155,7 +155,7 @@ describe('Grid client sorting', () => {
 		expect(order()).toEqual(['$90', '$250', '$1,000'])
 	})
 
-	it('uses a column sortFn as the client comparator', () => {
+	it('uses a column sort as the client comparator', () => {
 		type Ranked = { id: number; name: string; rank: number }
 
 		const rankedColumns: GridColumn<Ranked>[] = [
@@ -164,7 +164,7 @@ describe('Grid client sorting', () => {
 				title: 'Name',
 				cell: (row) => row.name,
 				sortable: true,
-				sortFn: (a, b) => a.rank - b.rank,
+				sort: (a, b) => a.rank - b.rank,
 			},
 		]
 
@@ -183,7 +183,7 @@ describe('Grid client sorting', () => {
 			/>,
 		)
 
-		// By rank (1, 2, 3), not by name: the sortFn overrides the smart default.
+		// By rank (1, 2, 3), not by name: the sort overrides the smart default.
 		expect(order()).toEqual(['Bea', 'Cody', 'Aaron'])
 	})
 })
@@ -410,7 +410,7 @@ describe('Grid sort header: reorder-drag hover hold', () => {
 	// override of `fg.hover` on the sort control; assert it rides the sort button
 	// (computed `:hover` color is unreliable in tests: mirror `list.test.tsx`).
 	it('holds the sortable title muted on hover under a dragging ancestor', () => {
-		renderUI(<Grid columns={columns} rows={rows} getKey={(row) => row.id} reorder />)
+		renderUI(<Grid columns={columns} rows={rows} getKey={(row) => row.id} columnReorder />)
 
 		const sortButton = screen.getByRole('button', { name: 'Sort by A' })
 

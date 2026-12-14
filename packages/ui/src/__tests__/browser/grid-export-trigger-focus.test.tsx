@@ -27,11 +27,10 @@ describe('grid Export trigger focus (real browser)', () => {
 
 		renderUI(
 			<Grid
-				exportable={{ types: ['csv'], toolbar: true }}
+				exportable={{ types: ['csv'], toolbar: true, rows: () => server.promise }}
 				columns={columns}
 				rows={rows}
 				getKey={(row) => row.id}
-				exportRows={() => server.promise}
 			/>,
 		)
 

@@ -158,7 +158,7 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		setExpanded: setGroupExpanded,
 		manualExpanded,
 		toggleGroup,
-		renderHeader: groupRenderHeader,
+		header: groupLabel,
 	} = rowGrouping
 
 	const { groupingActive, manualGroupingActive } = groupingMode
@@ -235,7 +235,7 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		setGroupExpanded,
 		manualExpanded,
 		toggleGroup,
-		groupRenderHeader,
+		groupLabel,
 		groupingActive,
 		manualGroupingActive,
 		indexRefs,

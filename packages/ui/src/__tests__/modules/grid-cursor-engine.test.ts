@@ -321,7 +321,7 @@ describe('cursorRows', () => {
 			kind: 'detail',
 			rows,
 			rowKeys: [1, 2],
-			expansion: { expanded: new Set([2]), rowExpandable: () => true, indexed: false },
+			expansion: { expanded: new Set([2]), isRowExpandable: () => true, indexed: false },
 		}
 
 		expect(shape(order(source))).toEqual([

@@ -41,15 +41,15 @@ export function useGridExpansion<T>(
 
 	const active = config != null
 	const render = config?.render ?? null
-	const rowExpandable = config?.rowExpandable ?? ALWAYS_EXPANDABLE
+	const isRowExpandable = config?.isRowExpandable ?? ALWAYS_EXPANDABLE
 
 	return useMemo(
 		() =>
 			resolveDetailExpansion(
-				{ active, expanded, toggle, render, rowExpandable },
+				{ active, expanded, toggle, render, isRowExpandable },
 				idScope,
 				paginated,
 			),
-		[active, expanded, toggle, render, rowExpandable, idScope, paginated],
+		[active, expanded, toggle, render, isRowExpandable, idScope, paginated],
 	)
 }

@@ -234,7 +234,7 @@ describe('Grid footer', () => {
 		expect(bySlot(container, 'grid-footer')).toHaveTextContent(/^3 rows$/)
 	})
 
-	it('counts the rows that a search shows under infinite scroll, not the totalRows', () => {
+	it('counts the rows that a search shows under infinite scroll, not the rowCount', () => {
 		const { container } = renderUI(
 			<Grid
 				columns={columns}
@@ -242,7 +242,7 @@ describe('Grid footer', () => {
 				getKey={getKey}
 				search={{ defaultValue: 'Ada' }}
 				maxHeight="300px"
-				infiniteScroll={{ onLoadMore: () => {}, totalRows: 500 }}
+				infiniteScroll={{ onLoadMore: () => {}, rowCount: 500 }}
 				footer={{ rowTotal: true }}
 			/>,
 		)

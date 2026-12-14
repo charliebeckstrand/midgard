@@ -38,7 +38,7 @@ describe('grid editor width (real browser)', () => {
 				<Listbox<string>
 					aria-label={ctx.ariaLabel}
 					value={String(ctx.value)}
-					onValueChange={(next) => ctx.onValueUpdate(next ?? '')}
+					onValueChange={(next) => ctx.onValueChange(next ?? '')}
 				>
 					<ListboxOption value="dev">
 						<ListboxLabel>Developer</ListboxLabel>
@@ -65,7 +65,7 @@ describe('grid editor width (real browser)', () => {
 				<CurrencyInput
 					aria-label={ctx.ariaLabel}
 					value={typeof ctx.value === 'number' ? ctx.value : null}
-					onValueChange={(next) => ctx.onValueUpdate(next ?? undefined)}
+					onValueChange={(next) => ctx.onValueChange(next ?? undefined)}
 				/>
 			),
 		},

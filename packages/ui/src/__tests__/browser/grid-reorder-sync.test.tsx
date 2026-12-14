@@ -45,7 +45,7 @@ describe('grid column reorder: header/body shift stay in phase (real browser)', 
 	}
 
 	it('keeps each column header and its body cells on the same transform mid-drag', async () => {
-		renderUI(<Grid columns={columns} rows={rows} getKey={(row) => row.id} reorder />)
+		renderUI(<Grid columns={columns} rows={rows} getKey={(row) => row.id} columnReorder />)
 
 		const grip = screen.getByRole('button', { name: 'Reorder A' })
 

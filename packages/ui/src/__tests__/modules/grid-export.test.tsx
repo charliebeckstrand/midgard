@@ -735,7 +735,7 @@ describe('Grid export', () => {
 		expect(warn).toHaveBeenCalled()
 	})
 
-	// A server-paginated grid holds only the page it was handed; `exportRows`
+	// A server-paginated grid holds only the page it was handed; `exportable.rows`
 	// supplies the full list the engine can't reach on its own.
 	const pageRow: Row[] = [{ id: 1, name: 'Alice', role: 'Developer' }]
 
@@ -745,15 +745,14 @@ describe('Grid export', () => {
 		{ id: 3, name: 'Carol', role: 'Manager' },
 	]
 
-	it('exports a synchronous exportRows list, not just the loaded page', async () => {
+	it('exports a synchronous exportable.rows list, not just the loaded page', async () => {
 		const text = await exportCsv(
 			<Grid
-				exportable={{ types: ['csv'], toolbar: true }}
+				exportable={{ types: ['csv'], toolbar: true, rows: () => allRows }}
 				columns={columns}
 				rows={pageRow}
 				getKey={getKey}
 				pagination={{ manual: true, rowCount: allRows.length }}
-				exportRows={() => allRows}
 			/>,
 		)
 
@@ -765,19 +764,18 @@ describe('Grid export', () => {
 		expect(text).toContain('Carol,Manager')
 	})
 
-	it('awaits an async exportRows server function before downloading', async () => {
+	it('awaits an async exportable.rows server function before downloading', async () => {
 		const download = captureDownload()
 
 		const fetchAll = vi.fn().mockResolvedValue(allRows)
 
 		renderUI(
 			<Grid
-				exportable={{ types: ['csv'], toolbar: true }}
+				exportable={{ types: ['csv'], toolbar: true, rows: fetchAll }}
 				columns={columns}
 				rows={pageRow}
 				getKey={getKey}
 				pagination={{ manual: true, rowCount: allRows.length }}
-				exportRows={fetchAll}
 			/>,
 		)
 
@@ -802,11 +800,10 @@ describe('Grid export', () => {
 
 		renderUI(
 			<Grid
-				exportable={{ types: ['csv'], toolbar: true }}
+				exportable={{ types: ['csv'], toolbar: true, rows: () => server.promise }}
 				columns={columns}
 				rows={pageRow}
 				getKey={getKey}
-				exportRows={() => server.promise}
 			/>,
 		)
 
@@ -857,19 +854,18 @@ describe('Grid export', () => {
 		expect(screen.getByRole('menuitem', { name: 'Export to CSV' })).toBeInTheDocument()
 	})
 
-	it('lets exportRows win over an active selection', async () => {
+	it('lets exportable.rows win over an active selection', async () => {
 		const text = await exportCsv(
 			<Grid
-				exportable={{ types: ['csv'], toolbar: true }}
+				exportable={{ types: ['csv'], toolbar: true, rows: () => allRows }}
 				columns={columns}
 				rows={pageRow}
 				getKey={getKey}
 				selection={{ defaultValue: new Set([1]) }}
-				exportRows={() => allRows}
 			/>,
 		)
 
-		// Selecting Alice does not narrow the export: exportRows supplies them all.
+		// Selecting Alice does not narrow the export: `exportable.rows` supplies them all.
 		expect(text).toContain('Alice,Developer')
 
 		expect(text).toContain('Bob,Designer')
@@ -877,16 +873,15 @@ describe('Grid export', () => {
 		expect(text).toContain('Carol,Manager')
 	})
 
-	it('feeds the exportRows list into an onExport override', () => {
+	it('feeds the exportable.rows list into an onExport override', () => {
 		const onExport = vi.fn()
 
 		renderUI(
 			<Grid
-				exportable={[{ csv: { onExport } }]}
+				exportable={{ types: [{ csv: { onExport } }], rows: () => allRows }}
 				columns={columns}
 				rows={pageRow}
 				getKey={getKey}
-				exportRows={() => allRows}
 			/>,
 		)
 
@@ -897,18 +892,21 @@ describe('Grid export', () => {
 		expect(onExport).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ rows: allRows }))
 	})
 
-	it('swallows a rejected exportRows with a dev-only warning, downloading nothing', async () => {
+	it('swallows a rejected exportable.rows with a dev-only warning, downloading nothing', async () => {
 		const error = vi.spyOn(console, 'error').mockImplementation(() => {})
 
 		const download = captureDownload()
 
 		renderUI(
 			<Grid
-				exportable={{ types: ['csv'], toolbar: true }}
+				exportable={{
+					types: ['csv'],
+					toolbar: true,
+					rows: () => Promise.reject(new Error('server down')),
+				}}
 				columns={columns}
 				rows={pageRow}
 				getKey={getKey}
-				exportRows={() => Promise.reject(new Error('server down'))}
 			/>,
 		)
 
@@ -934,11 +932,10 @@ describe('Grid export', () => {
 		renderUI(
 			<Grid
 				// Menus only: no toolbar trigger to spin, which is the case the overlay exists for.
-				exportable={['csv']}
+				exportable={{ types: ['csv'], rows: () => server.promise }}
 				columns={columns}
 				rows={pageRow}
 				getKey={getKey}
-				exportRows={() => server.promise}
 			/>,
 		)
 
@@ -977,11 +974,10 @@ describe('Grid export', () => {
 
 		renderUI(
 			<Grid
-				exportable={['csv']}
+				exportable={{ types: ['csv'], rows: () => server.promise }}
 				columns={columns}
 				rows={pageRow}
 				getKey={getKey}
-				exportRows={() => server.promise}
 			/>,
 		)
 
@@ -1017,11 +1013,10 @@ describe('Grid export', () => {
 
 		renderUI(
 			<Grid
-				exportable={{ types: ['csv'], toolbar: true }}
+				exportable={{ types: ['csv'], toolbar: true, rows: () => server.promise }}
 				columns={columns}
 				rows={pageRow}
 				getKey={getKey}
-				exportRows={() => server.promise}
 			/>,
 		)
 
@@ -1177,13 +1172,13 @@ describe('useGridExportActions', () => {
 	 * `renderHook`, matching how the rest of this suite drives hooks.
 	 */
 	function Probe(props: {
-		exportRows: GridExportRows<Row>
+		rows: GridExportRows<Row>
 		onExport: (context: { rows: Row[] }) => void
 		columns?: GridColumn<Row>[]
 	}) {
 		const { actions, pending } = useGridExportActions<Row>({
 			columns: props.columns ?? columns,
-			exportRows: props.exportRows,
+			rows: props.rows,
 			exportable: [{ csv: { onExport: props.onExport } }],
 		})
 
@@ -1203,7 +1198,7 @@ describe('useGridExportActions', () => {
 	it('resolves one action per configured type, labeled as the grid labels its own', () => {
 		const onExport = vi.fn()
 
-		renderUI(<Probe exportRows={() => rows} onExport={onExport} />)
+		renderUI(<Probe rows={() => rows} onExport={onExport} />)
 
 		fireEvent.click(screen.getByRole('button', { name: 'Export to CSV' }))
 
@@ -1212,7 +1207,7 @@ describe('useGridExportActions', () => {
 	})
 
 	it('stays settled through a synchronous export, because there is nothing to wait on', () => {
-		renderUI(<Probe exportRows={() => rows} onExport={() => {}} />)
+		renderUI(<Probe rows={() => rows} onExport={() => {}} />)
 
 		fireEvent.click(screen.getByRole('button', { name: 'Export to CSV' }))
 
@@ -1224,7 +1219,7 @@ describe('useGridExportActions', () => {
 
 		const onExport = vi.fn()
 
-		renderUI(<Probe exportRows={() => server.promise} onExport={onExport} />)
+		renderUI(<Probe rows={() => server.promise} onExport={onExport} />)
 
 		fireEvent.click(screen.getByRole('button', { name: 'Export to CSV' }))
 
@@ -1245,7 +1240,7 @@ describe('useGridExportActions', () => {
 		renderUI(
 			<Probe
 				columns={[{ id: 'select', selectable: true }, ...columns]}
-				exportRows={() => server.promise}
+				rows={() => server.promise}
 				onExport={onExport}
 			/>,
 		)

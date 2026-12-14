@@ -7,7 +7,7 @@ export default function ColumnReorderWithoutHandle() {
 	return (
 		<Grid
 			tableProps={{ 'aria-label': 'People' }}
-			reorder={{ handle: false }}
+			columnReorder={{ handle: false }}
 			columns={columns}
 			rows={people}
 			getKey={(row) => row.id}

@@ -69,12 +69,12 @@ export function groupMembers<T>(
  * - A sort orders the rows of each group, and orders the groups by their
  *   first rows. A smart field on the grouped column reads the value of that
  *   row. A smart field on another column reads no value, so the groups keep
- *   the order of the data. A custom `sortFn` compares the first rows.
+ *   the order of the data. A custom `compare` compares the first rows.
  *
  * `grid-client-grouping.test.ts` holds the parity with the engine.
  *
  * @param args.order - The indices that the sort keeps, in sorted order, when
- *   the sort has only smart fields. A custom `sortFn` need not be a consistent
+ *   the sort has only smart fields. A custom `compare` need not be a consistent
  *   order, so its groups sort their own rows, as the engine does.
  * @param args.locale - The locale that collates the text values, as the flat
  *   sort does. `undefined` uses the locale of the runtime.
@@ -121,7 +121,7 @@ export function orderGroups<T>(args: {
 /**
  * The indices of each group in sorted order. With only smart fields, a group
  * takes its rows from `order`, the sorted order of the kept rows. A custom
- * `sortFn` sorts the rows of each group apart.
+ * `compare` sorts the rows of each group apart.
  *
  * @internal
  */
@@ -132,7 +132,7 @@ function sortLeaves<T>(
 	sort: GroupSort<T>,
 	collator: Intl.Collator,
 ): number[][] {
-	if (order && sort.fields.every((field) => field.sortFn === null)) {
+	if (order && sort.fields.every((field) => field.compare === null)) {
 		const groupByRow = new Int32Array(rows.length).fill(-1)
 
 		lists.forEach((list, group) => {
@@ -177,7 +177,7 @@ function sortGroups<T>(
 	const firsts = lists.map((list) => rows[list[0] as number] as T)
 
 	const fields = sort.fields.map((field, index) =>
-		field.sortFn !== null || sort.grouped[index] ? field : { ...field, accessor: () => undefined },
+		field.compare !== null || sort.grouped[index] ? field : { ...field, accessor: () => undefined },
 	)
 
 	return computeSortOrder(firsts, fields, collator)

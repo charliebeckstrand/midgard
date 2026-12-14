@@ -27,7 +27,7 @@ import { columnLabel } from './engine/grid-column/label'
 import { gridMessages } from './engine/grid-messages'
 import type { GridColumnFacets, GridColumnFilter } from './engine/grid-table/filter-view'
 import { GridOverlayDensity } from './grid-region'
-import type { GridColumn } from './types'
+import type { GridColumn, GridColumnFilterOptions } from './types'
 
 /**
  * The filter sheet, loaded on the first open. It carries the query builder, the
@@ -42,38 +42,42 @@ const GridColumnFilterSheet = lazy(() =>
 )
 
 /** The subset of a column the filter sheet reads. @internal */
-type FilterColumn = Pick<
-	GridColumn<unknown>,
-	'id' | 'title' | 'filterType' | 'filterOptions' | 'sortable'
->
+type FilterColumn = Pick<GridColumn<unknown>, 'id' | 'title' | 'filterable' | 'sortable'>
+
+/** The filter options of a column: the object form of `filterable`, else none. @internal */
+function filterOptions(column: FilterColumn): GridColumnFilterOptions {
+	return typeof column.filterable === 'object' ? column.filterable : {}
+}
 
 /** Whether the column's sheet offers facets: a `select` without explicit options, or a `number`. @internal */
 function takesFacets(column: FilterColumn): boolean {
-	return (column.filterType === 'select' && !column.filterOptions) || column.filterType === 'number'
+	const { type, options } = filterOptions(column)
+
+	return (type === 'select' && !options) || type === 'number'
 }
 
 /**
  * The single query field that the sheet of a column edits. The options of a
- * `select` field are the explicit {@link GridColumn.filterOptions} of the
- * column, else the faceted values of the data of the column, else none. The
+ * `select` field are the explicit {@link GridColumnFilterOptions.options} of
+ * the column, else the faceted values of the data of the column, else none. The
  * `span` of a `number` field is the faceted `[min, max]` of the data of the
  * column, and its `between` editor clamps to it.
  *
  * @internal
  */
 function sheetField(column: FilterColumn, facets: GridColumnFacets | null): QueryField {
-	const options =
-		column.filterOptions ??
-		(column.filterType === 'select'
-			? facets?.values.map((value) => ({ label: value, value }))
-			: undefined)
+	const { type = 'text', options: declared } = filterOptions(column)
 
-	const span = column.filterType === 'number' ? facets?.span : undefined
+	const options =
+		declared ??
+		(type === 'select' ? facets?.values.map((value) => ({ label: value, value })) : undefined)
+
+	const span = type === 'number' ? facets?.span : undefined
 
 	return {
 		name: String(column.id),
 		label: columnLabel(column),
-		type: column.filterType ?? 'text',
+		type,
 		...(options ? { options } : {}),
 		...(span ? { span } : {}),
 	}

@@ -182,7 +182,7 @@ describe('gridItems, master-detail', () => {
 
 	const expansion = {
 		expanded: new Set<string | number>([2]),
-		rowExpandable: () => true,
+		isRowExpandable: () => true,
 		indexed: true,
 	}
 
@@ -225,7 +225,7 @@ describe('gridItems, master-detail', () => {
 
 	it('gives no panel to a row that cannot expand', () => {
 		const items = gridItems(
-			{ ...source, expansion: { ...expansion, rowExpandable: () => false } },
+			{ ...source, expansion: { ...expansion, isRowExpandable: () => false } },
 			{ keepCollapsed: true, motions: NO_MOTIONS },
 		)
 
@@ -242,7 +242,7 @@ describe('gridItems, master-detail', () => {
 describe('gridItems, panels of grouped leaves', () => {
 	const details = (expanded: (string | number)[], indexed = true) => ({
 		expanded: new Set<string | number>(expanded),
-		rowExpandable: (row: Person) => row.id !== 3,
+		isRowExpandable: (row: Person) => row.id !== 3,
 		indexed,
 	})
 
@@ -286,7 +286,7 @@ describe('gridItems, panels of grouped leaves', () => {
 		expect(itemRowCount(grouped(false, [1]))).toBe(1)
 	})
 
-	it('gives no panel to a leaf that rowExpandable rejects', () => {
+	it('gives no panel to a leaf that isRowExpandable rejects', () => {
 		const items = windowItems(grouped(true, [3]))
 
 		expect(items.some((item) => item.key === 'detail:3')).toBe(false)
@@ -315,7 +315,7 @@ describe('gridItems, panels of grouped leaves', () => {
 			segments: [segment],
 			expanded: new Set(['a']),
 			paged: false,
-			details: { ...details([1, '']), rowExpandable: () => true },
+			details: { ...details([1, '']), isRowExpandable: () => true },
 		}
 
 		expect(windowItems(source).map((item) => item.key)).toEqual([

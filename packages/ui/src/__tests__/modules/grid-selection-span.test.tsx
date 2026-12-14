@@ -19,7 +19,7 @@ const columns: GridColumn<Row>[] = [
 ]
 
 /** Renders a grid with a selection column, and reports each selection. */
-function renderSelectable(rowSelectable?: (row: Row) => boolean) {
+function renderSelectable(isRowSelectable?: (row: Row) => boolean) {
 	const onValueChange = vi.fn()
 
 	renderUI(
@@ -28,7 +28,7 @@ function renderSelectable(rowSelectable?: (row: Row) => boolean) {
 			rows={rows}
 			getKey={(row) => row.id}
 			rowLabel={(row) => row.name}
-			selection={{ onValueChange, rowSelectable }}
+			selection={{ onValueChange, isRowSelectable }}
 		/>,
 	)
 
@@ -41,9 +41,9 @@ function renderSelectable(rowSelectable?: (row: Row) => boolean) {
 
 /**
  * Shift with a click on a row checkbox selects the span from the last toggled
- * row, and `rowSelectable` disables the checkbox of a row that it rejects.
+ * row, and `isRowSelectable` disables the checkbox of a row that it rejects.
  */
-describe('Grid selection span and rowSelectable', () => {
+describe('Grid selection span and isRowSelectable', () => {
 	it('selects the span from the last toggled row on a click with Shift', () => {
 		const { box, selected } = renderSelectable()
 
@@ -107,7 +107,7 @@ describe('Grid selection span and rowSelectable', () => {
 				rows={rows}
 				getKey={(row) => row.id}
 				rowLabel={(row) => row.name}
-				selection={{ defaultValue: new Set([3]), rowSelectable: (row) => !row.locked }}
+				selection={{ defaultValue: new Set([3]), isRowSelectable: (row) => !row.locked }}
 			/>,
 		)
 

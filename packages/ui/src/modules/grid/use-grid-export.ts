@@ -5,10 +5,11 @@ import { useIntl } from '../../primitives/intl/context'
 import {
 	exportRowsContext,
 	resolveExportActions,
+	resolveExportRows,
 	resolveExportSurfaces,
 	trackPending,
 } from './engine/grid-export/resolve'
-import type { GridExportAction, GridExportRows, GridExportable } from './engine/grid-export/types'
+import type { GridExportAction, GridExportable } from './engine/grid-export/types'
 import type { GridColumn, GridToolbarButtonOptions } from './types'
 
 /** A surface offering no export actions. A fixed identity, so an off surface never re-renders its menu. @internal */
@@ -42,12 +43,13 @@ export type GridExportSurfaceActions = {
  * the "Export" dropdown, the menu items, or both. Each action's context builds
  * lazily at run time. It therefore always reflects the grid's current state,
  * rather than the state at the last render that changed `exportable`, `columns`,
- * `rows`, or `exportRows`.
+ * or `rows`.
  *
- * Without `exportRows` the rows come from `rows`, which reads the view of the
- * grid when the export runs (`GridTableResult.rowsForExport`). Those are the
- * full filtered and sorted set, or only its selected rows when the selection
- * holds a row of that set. With `exportRows` set, its return value wins
+ * Without the `rows` of a {@link GridExportOptions}, the rows come from the
+ * `rows` argument, which reads the view of the grid when the export runs
+ * (`GridTableResult.rowsForExport`). Those are the full filtered and sorted set,
+ * or only its selected rows when the selection holds a row of that set. With
+ * the options `rows` set, its return value wins
  * outright. It is the escape hatch for server pagination, where the grid holds
  * only the current page. The awaited list is exported whole, and any selection is ignored.
  *
@@ -59,9 +61,8 @@ export function useGridExport<T>(args: {
 	columns: GridColumn<T>[]
 	/** Reads the rows to export when an export runs. */
 	rows: () => T[]
-	exportRows?: GridExportRows<T>
 }): GridExportSurfaceActions {
-	const { exportable, columns, rows, exportRows } = args
+	const { exportable, columns, rows } = args
 
 	// Counted, not flagged: two exports fired from different surfaces must both
 	// settle before the grid stops reading as busy.
@@ -69,13 +70,13 @@ export function useGridExport<T>(args: {
 
 	const intl = useIntl()
 
-	const actions = useMemo(
-		() =>
-			resolveExportActions(intl, exportable, () =>
-				exportRows ? exportRowsContext(exportRows, columns) : { columns, rows: rows() },
-			).map((action) => ({ ...action, run: trackPending(action.run, setPendingCount) })),
-		[intl, exportable, columns, rows, exportRows],
-	)
+	const actions = useMemo(() => {
+		const sourceRows = resolveExportRows(exportable)
+
+		return resolveExportActions(intl, exportable, () =>
+			sourceRows ? exportRowsContext(sourceRows, columns) : { columns, rows: rows() },
+		).map((action) => ({ ...action, run: trackPending(action.run, setPendingCount) }))
+	}, [intl, exportable, columns, rows])
 
 	const surfaces = resolveExportSurfaces(exportable)
 

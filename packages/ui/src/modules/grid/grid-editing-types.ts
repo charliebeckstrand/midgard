@@ -76,7 +76,7 @@ export type GridEditCellContext<T> = {
 	 * the save controls read the staged value to decide whether
 	 * {@link GridColumn.validate} holds the save, before the editor blurs.
 	 */
-	onValueUpdate: (next: unknown) => void
+	onValueChange: (next: unknown) => void
 	/**
 	 * Stage `next` (when given) as the final value of the cell. Where a
 	 * cell-scoped session holds the cell ({@link GridEditableConfig.scope}
@@ -84,13 +84,13 @@ export type GridEditCellContext<T> = {
 	 * The cursor stays on the cell. While {@link GridColumn.validate} refuses
 	 * the value, the commit holds back, and the editor stays open with its
 	 * message. Everywhere else it only stages, as
-	 * `onValueUpdate` does. Under row scope, and under the default
+	 * `onValueChange` does. Under row scope, and under the default
 	 * consumer-owned session, the row commits as one, so there is no per-cell
 	 * close. The overlay of a phone and the new-row slot also only stage: Save
 	 * and the add commit them.
 	 *
 	 * @remarks A choice control, such as a `Listbox`, stages its pick with
-	 * `onValueUpdate` and calls `commit()` with no value as its panel closes
+	 * `onValueChange` and calls `commit()` with no value as its panel closes
 	 * (`onOpenChange` with `false`). A pick then commits as in a spreadsheet,
 	 * and a close with no pick, such as a press outside the panel or Escape,
 	 * ends the edit with the value unchanged. Do not also commit the pick,

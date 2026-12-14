@@ -134,7 +134,7 @@ describe('measureColumns', () => {
 
 		const sales: GridColumn<Sale>[] = [
 			{ id: 'name', title: 'Name', cell: (row) => row.id },
-			{ id: 'amount', title: 'Amount', cell: (row) => row.amount, aggFunc: 'sum' },
+			{ id: 'amount', title: 'Amount', cell: (row) => row.amount, aggregate: 'sum' },
 		]
 
 		const rows = [{ id: 1, amount: 2 }]

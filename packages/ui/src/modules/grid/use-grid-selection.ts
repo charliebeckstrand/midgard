@@ -26,9 +26,9 @@ type GridSelectionActions = {
 	toggleAll: () => void
 	allSelected: boolean
 	someSelected: boolean
-	/** Whether `rowSelectable` accepts one or more of the shown rows. */
+	/** Whether `isRowSelectable` accepts one or more of the shown rows. */
 	anySelectable: boolean
-	/** The keys of the shown rows that `rowSelectable` rejects. */
+	/** The keys of the shown rows that `isRowSelectable` rejects. */
 	unselectable: ReadonlySet<string | number>
 }
 
@@ -71,7 +71,7 @@ function setSpan(
  * newest rows when they run, so they keep their identity across selection edits (the
  * memoized rows don't churn).
  *
- * `rowSelectable` rejects a row: its toggle does nothing, a span and
+ * `isRowSelectable` rejects a row: its toggle does nothing, a span and
  * select-all skip it, and `allSelected` and `someSelected` count only the rows
  * that it accepts.
  * A span runs from the last row that a toggle named to the row that it names,
@@ -84,28 +84,28 @@ export function useGridSelectionActions<T>({
 	setSelection,
 	rowKeys,
 	rows,
-	rowSelectable,
+	isRowSelectable,
 }: GridSelectionState & {
 	rowKeys: (string | number)[]
 	/** The rows of `rowKeys`, in the same order. */
 	rows: readonly T[]
-	rowSelectable: ((row: T) => boolean) | undefined
+	isRowSelectable: ((row: T) => boolean) | undefined
 }): GridSelectionActions {
 	const rejected = useMemo(() => {
-		if (!rowSelectable) return EMPTY_SET
+		if (!isRowSelectable) return EMPTY_SET
 
 		const keys = new Set<string | number>()
 
 		rows.forEach((row, index) => {
 			const key = rowKeys[index]
 
-			if (key !== undefined && !rowSelectable(row)) keys.add(key)
+			if (key !== undefined && !isRowSelectable(row)) keys.add(key)
 		})
 
 		return keys.size === 0 ? EMPTY_SET : keys
-	}, [rows, rowKeys, rowSelectable])
+	}, [rows, rowKeys, isRowSelectable])
 
-	// The same keys keep one identity, so an inline `rowSelectable` does not
+	// The same keys keep one identity, so an inline `isRowSelectable` does not
 	// render each row checkbox again on each render of the grid.
 	const unselectable = useStableValue(rejected, sameKeys)
 

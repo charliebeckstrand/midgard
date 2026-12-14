@@ -153,7 +153,7 @@ describe('a column header with controls', () => {
 				rows={wideRows}
 				getKey={getKey}
 				resizable
-				reorder={{ handle: true }}
+				columnReorder={{ handle: true }}
 			/>,
 		)
 

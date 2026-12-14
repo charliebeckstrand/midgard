@@ -984,16 +984,14 @@ describe('Grid date and boolean filters', () => {
 			title: 'Due',
 			cell: (task) => task.due,
 			value: (task) => task.due,
-			filterable: true,
-			filterType: 'date',
+			filterable: { type: 'date' },
 		},
 		{
 			id: 'done',
 			title: 'Done',
 			cell: (task) => (task.done ? 'yes' : 'no'),
 			value: (task) => task.done,
-			filterable: true,
-			filterType: 'boolean',
+			filterable: { type: 'boolean' },
 		},
 	]
 
@@ -1077,8 +1075,7 @@ describe('Grid numeric range filter', () => {
 			title: 'Price',
 			cell: (item) => item.price,
 			value: (item) => item.price,
-			filterable: true,
-			filterType: 'number',
+			filterable: { type: 'number' },
 		},
 	]
 
@@ -1156,8 +1153,7 @@ describe('Grid faceted select filter', () => {
 				title: 'Role',
 				cell: (row) => row.role,
 				value: (row) => row.role,
-				filterable: true,
-				filterType: 'select',
+				filterable: { type: 'select' },
 			},
 		]
 
@@ -1185,8 +1181,7 @@ describe('Grid faceted select filter', () => {
 				title: 'Place',
 				cell: (row) => row.place,
 				value: (row) => row.place,
-				filterable: true,
-				filterType: 'select',
+				filterable: { type: 'select' },
 			},
 		]
 
@@ -1225,7 +1220,7 @@ describe('Grid faceted select filter', () => {
 		expect(screen.getByRole('option', { name: 'Cafe' })).toHaveAttribute('aria-selected', 'true')
 	})
 
-	it('uses explicit filterOptions over the faceted values when provided', () => {
+	it('uses explicit filterable.options over the faceted values when provided', () => {
 		const columns: GridColumn<Row>[] = [
 			{ id: 'name', title: 'Name', cell: (row) => row.name, value: (row) => row.name },
 			{
@@ -1233,9 +1228,7 @@ describe('Grid faceted select filter', () => {
 				title: 'Role',
 				cell: (row) => row.role,
 				value: (row) => row.role,
-				filterable: true,
-				filterType: 'select',
-				filterOptions: [{ label: 'Engineer', value: 'Engineer' }],
+				filterable: { type: 'select', options: [{ label: 'Engineer', value: 'Engineer' }] },
 			},
 		]
 
@@ -1272,8 +1265,7 @@ describe('Grid faceted number span', () => {
 			title: 'Age',
 			cell: (row) => String(row.age ?? ''),
 			value: (row) => row.age,
-			filterable: true,
-			filterType: 'number',
+			filterable: { type: 'number' },
 		},
 	]
 

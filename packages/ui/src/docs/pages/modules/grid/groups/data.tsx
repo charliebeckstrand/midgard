@@ -19,7 +19,7 @@ export const sales: Sale[] = [
 	{ id: 6, region: regions.east, rep: 'Ravi Shah', units: 9, revenue: 1170 },
 ]
 
-// An `aggFunc` gives the value of a column on a group header and on a total
+// An `aggregate` gives the value of a column on a group header and on a total
 // row. Units and revenue add up. The price of a unit is a function of the
 // rows, as it reads two fields.
 export const salesColumns: GridColumn<Sale>[] = [
@@ -30,14 +30,14 @@ export const salesColumns: GridColumn<Sale>[] = [
 		title: 'Units',
 		cell: (row) => String(row.units),
 		value: (row) => row.units,
-		aggFunc: 'sum',
+		aggregate: 'sum',
 	},
 	{
 		id: 'revenue',
 		title: 'Revenue',
 		cell: (row) => <MoneyText amount={row.revenue} />,
 		value: (row) => row.revenue,
-		aggFunc: 'sum',
+		aggregate: 'sum',
 		aggCell: ({ value }) => <MoneyText amount={Number(value)} />,
 	},
 	{
@@ -45,7 +45,7 @@ export const salesColumns: GridColumn<Sale>[] = [
 		title: 'Unit price',
 		cell: (row) => <MoneyText amount={row.revenue / row.units} />,
 		value: (row) => row.revenue / row.units,
-		aggFunc: (rows: Sale[]) => {
+		aggregate: (rows: Sale[]) => {
 			const revenue = rows.reduce((sum, row) => sum + row.revenue, 0)
 
 			const units = rows.reduce((sum, row) => sum + row.units, 0)

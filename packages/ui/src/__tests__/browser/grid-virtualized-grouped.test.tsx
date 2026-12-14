@@ -38,7 +38,14 @@ describe('grid virtualized grouped body (real browser)', () => {
 		{ id: 'name', title: 'Name', width: 120, cell: (row) => row.name, value: (row) => row.name },
 		{ id: 'role', title: 'Role', width: 100, cell: (row) => row.role, value: (row) => row.role },
 		{ id: 'note', title: 'Note', width: 200, cell: (row) => row.note, value: (row) => row.note },
-		{ id: 'n', title: 'N', width: 80, cell: (row) => row.n, value: (row) => row.n, aggFunc: 'sum' },
+		{
+			id: 'n',
+			title: 'N',
+			width: 80,
+			cell: (row) => row.n,
+			value: (row) => row.n,
+			aggregate: 'sum',
+		},
 	]
 
 	/** The count of items with every group open: 8 headers, 400 leaves, 8 totals. */

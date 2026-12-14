@@ -24,14 +24,14 @@ describe('grid commit on leave vs a date picker slot (real floating engine)', ()
 			title: 'Due',
 			field: 'due',
 			cell: (row) => row.due,
-			editCell: ({ value, onValueUpdate, ariaLabel }) => (
+			editCell: ({ value, onValueChange, ariaLabel }) => (
 				<DatePicker
 					input
 					format="YYYY-MM-DD"
 					aria-label={ariaLabel}
 					value={typeof value === 'string' ? new Date(`${value}T00:00:00`) : undefined}
 					onValueChange={(date) =>
-						onValueUpdate(
+						onValueChange(
 							date
 								? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 								: '',

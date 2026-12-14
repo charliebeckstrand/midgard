@@ -460,7 +460,7 @@ function GridEditOverlayField<T>({
 				editCell={column.editCell}
 				row={row}
 				draft={draft}
-				onValueUpdate={update}
+				onValueChange={update}
 				commit={commit}
 				cancel={cancel}
 				ariaLabel={label}

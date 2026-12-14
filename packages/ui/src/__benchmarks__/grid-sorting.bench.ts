@@ -127,13 +127,13 @@ compareBenches('grid-sort · parseNumeric (per-value)', (bench) => {
 const stringField: SmartSortField<Shipment> = {
 	descending: false,
 	accessor: (row) => row.origin,
-	sortFn: null,
+	compare: null,
 }
 
 const numberField: SmartSortField<Shipment> = {
 	descending: false,
 	accessor: (row) => row.weight,
-	sortFn: null,
+	compare: null,
 }
 
 compareBenches('grid-sort · sortRowsSmart split (compute vs materialize)', (bench) => {

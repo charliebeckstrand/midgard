@@ -208,7 +208,7 @@ describe('grid virtualized cursor over item bodies (real browser)', () => {
 	const columns: GridColumn<Row>[] = [
 		{ id: 'name', title: 'Name', cell: (row) => row.name, value: (row) => row.name },
 		{ id: 'team', title: 'Team', cell: (row) => row.team, value: (row) => row.team },
-		{ id: 'n', title: 'N', cell: (row) => row.n, value: (row) => row.n, aggFunc: 'sum' },
+		{ id: 'n', title: 'N', cell: (row) => row.n, value: (row) => row.n, aggregate: 'sum' },
 	]
 
 	const getKey = (row: Row) => row.id

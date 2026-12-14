@@ -43,7 +43,7 @@ type GridRowDragHandleProps = {
 }
 
 /**
- * The grip in a {@link GridColumn.dragHandle} cell. When the row is reorderable
+ * The grip in a {@link GridColumn.handle} cell. When the row is reorderable
  * it carries the sortable's activator ref, attributes, and pointer/keyboard
  * listeners. Otherwise it renders disabled: present for layout, inert because a
  * manual order isn't meaningful right now (a column sort, a filtered view, …).
@@ -167,7 +167,7 @@ function GridRowSpecialCellImpl<T>({
 
 	const unselectable = useGridUnselectable()
 
-	if (col.dragHandle) {
+	if (col.handle) {
 		return (
 			<GridFitBox col={col}>
 				<GridRowDragHandle sortable={sortable} rowLabel={rowLabel} rowKey={rowKey} />

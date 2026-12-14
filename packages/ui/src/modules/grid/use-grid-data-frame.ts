@@ -61,12 +61,12 @@ function useBodyRowCount<T>(args: {
 
 	const expanded = args.expansion?.expanded
 
-	const rowExpandable = args.expansion?.rowExpandable
+	const isRowExpandable = args.expansion?.isRowExpandable
 
 	const indexed = args.expansion?.indexed ?? false
 
 	return useMemo(() => {
-		const details = expanded && rowExpandable ? { expanded, rowExpandable, indexed } : null
+		const details = expanded && isRowExpandable ? { expanded, isRowExpandable, indexed } : null
 
 		if (manualSegments && manualExpanded) {
 			return itemRowCount({
@@ -97,7 +97,7 @@ function useBodyRowCount<T>(args: {
 		groupTotalRow,
 		columns,
 		expanded,
-		rowExpandable,
+		isRowExpandable,
 		indexed,
 		rows,
 		rowKeys,
@@ -311,7 +311,7 @@ export function useGridDataFrame<T>({
 
 	// The group band, the grand-total row, and an infinite-scroll message row at
 	// the end each add a rendered row, so the count spans them; and infinite scroll with more rows to load can't state
-	// the whole extent (unless the binding's `totalRows` states it), so the count
+	// the whole extent (unless the binding's `rowCount` states it), so the count
 	// goes ARIA-indeterminate (`-1`) rather than advertising the loaded window as
 	// the full set (see `resolveAriaRowCount`). A grouped or master-detail body
 	// counts its headers, totals, and open detail panels as rows (see
@@ -341,7 +341,7 @@ export function useGridDataFrame<T>({
 
 	// Counts for the optional summary footer, which track client-side
 	// search/filtering (see `resolveFooterStats`); `null` when no `footer` is
-	// configured, so no bar renders. An infinite-scroll `totalRows` reports the
+	// configured, so no bar renders. An infinite-scroll `rowCount` reports the
 	// real (server) set rather than the loaded extent. Manual grouping carries
 	// its group headers in `rows`, so its source is the leaves, which no filter
 	// narrows.

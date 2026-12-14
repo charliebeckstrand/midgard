@@ -50,7 +50,7 @@ describe('Grid', () => {
 						title: 'Age',
 						cell: (row: Row) => row.age,
 						value: (row: Row) => row.age,
-						aggFunc: oldest,
+						aggregate: oldest,
 					},
 				]}
 				rows={frozen}
@@ -572,7 +572,7 @@ describe('Grid', () => {
 					columns={columns}
 					rows={rows}
 					getKey={getKey}
-					rowLoading={(row) => row.name === 'Alice'}
+					isRowLoading={(row) => row.name === 'Alice'}
 				/>,
 			)
 
@@ -774,7 +774,7 @@ describe('Grid', () => {
 		// that a committed drag produces is covered in use-grid-column-view.
 
 		it('renders a reorder handle on every data column when reorder is set', () => {
-			renderUI(<Grid columns={columns} rows={rows} getKey={getKey} reorder />)
+			renderUI(<Grid columns={columns} rows={rows} getKey={getKey} columnReorder />)
 
 			expect(screen.getByRole('button', { name: 'Reorder Name' })).toBeInTheDocument()
 
@@ -797,7 +797,7 @@ describe('Grid', () => {
 				},
 			]
 
-			renderUI(<Grid columns={mixed} rows={rows} getKey={getKey} reorder />)
+			renderUI(<Grid columns={mixed} rows={rows} getKey={getKey} columnReorder />)
 
 			// Only the two data columns are draggable; select/actions get no handle.
 			expect(screen.getAllByRole('button', { name: /^Reorder / })).toHaveLength(2)
@@ -810,7 +810,7 @@ describe('Grid', () => {
 				{ id: 'role', title: 'Role', cell: () => 'Member' },
 			]
 
-			renderUI(<Grid columns={pinnedColumns} rows={rows} getKey={getKey} reorder />)
+			renderUI(<Grid columns={pinnedColumns} rows={rows} getKey={getKey} columnReorder />)
 
 			// Two non-pinned data columns remain draggable; the pinned one is held.
 			expect(screen.queryByRole('button', { name: 'Reorder Name' })).not.toBeInTheDocument()
@@ -823,7 +823,7 @@ describe('Grid', () => {
 		it('renders no handles when fewer than two columns are reorderable', () => {
 			const single = [{ id: 'name', title: 'Name', cell: (row: Row) => row.name }]
 
-			renderUI(<Grid columns={single} rows={rows} getKey={getKey} reorder />)
+			renderUI(<Grid columns={single} rows={rows} getKey={getKey} columnReorder />)
 
 			expect(screen.queryByRole('button', { name: /^Reorder / })).not.toBeInTheDocument()
 
@@ -832,7 +832,7 @@ describe('Grid', () => {
 		})
 
 		it('still renders body cell content for reorderable columns (drag-along cells)', () => {
-			renderUI(<Grid columns={columns} rows={rows} getKey={getKey} reorder />)
+			renderUI(<Grid columns={columns} rows={rows} getKey={getKey} columnReorder />)
 
 			// Each non-pinned data cell registers against the column sortable; its
 			// content must keep rendering through that wrapper.
@@ -847,7 +847,7 @@ describe('Grid', () => {
 				{ id: 'age', title: 'Age', cell: (row: Row) => row.age },
 			]
 
-			renderUI(<Grid columns={sortable} rows={rows} getKey={getKey} reorder />)
+			renderUI(<Grid columns={sortable} rows={rows} getKey={getKey} columnReorder />)
 
 			expect(screen.getByRole('button', { name: 'Reorder Name' })).toBeInTheDocument()
 
@@ -859,7 +859,7 @@ describe('Grid', () => {
 			// context menu eating the pointerup, an `active:cursor-grabbing` cue would
 			// stay stuck as if the column were held. The cue tracks `data-[dragging]`,
 			// which dnd-kit never sets for a right-click, so it cannot stick.
-			renderUI(<Grid columns={columns} rows={rows} getKey={getKey} reorder />)
+			renderUI(<Grid columns={columns} rows={rows} getKey={getKey} columnReorder />)
 
 			const handle = screen.getByRole('button', { name: 'Reorder Name' })
 
@@ -1307,7 +1307,7 @@ describe('Grid', () => {
 					getKey={getKey}
 					infiniteScroll={{
 						onLoadMore: vi.fn(),
-						totalRows: 1000,
+						rowCount: 1000,
 						error: 'Could not load more',
 					}}
 					maxHeight="300px"
@@ -1407,13 +1407,13 @@ describe('Grid', () => {
 			expect(container.querySelector('table')).toHaveAttribute('aria-rowcount', '61')
 		})
 
-		it('reports a determinate aria-rowcount from totalRows while more rows load', () => {
+		it('reports a determinate aria-rowcount from rowCount while more rows load', () => {
 			const { container } = renderUI(
 				<Grid
 					columns={columns}
 					rows={manyRows}
 					getKey={getKey}
-					infiniteScroll={{ onLoadMore: vi.fn(), totalRows: 500 }}
+					infiniteScroll={{ onLoadMore: vi.fn(), rowCount: 500 }}
 					maxHeight="300px"
 				/>,
 			)
@@ -1423,13 +1423,13 @@ describe('Grid', () => {
 			expect(container.querySelector('table')).toHaveAttribute('aria-rowcount', '501')
 		})
 
-		it('reports totalRows through the footer rowTotal instead of the loaded extent', () => {
+		it('reports rowCount through the footer rowTotal instead of the loaded extent', () => {
 			const { container } = renderUI(
 				<Grid
 					columns={columns}
 					rows={manyRows}
 					getKey={getKey}
-					infiniteScroll={{ onLoadMore: vi.fn(), totalRows: 500 }}
+					infiniteScroll={{ onLoadMore: vi.fn(), rowCount: 500 }}
 					maxHeight="300px"
 					footer={{ rowTotal: true }}
 				/>,

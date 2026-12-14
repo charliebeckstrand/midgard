@@ -40,18 +40,18 @@ import { SHIPMENT_FIELDS, shipments } from './fixtures'
 /** The reducers a grouped grid runs, plus the custom-function escape hatch. */
 const AGG_FUNCS = ['sum', 'avg', 'min', 'max', 'count'] as const
 
-const numeric = (aggFunc: (typeof AGG_FUNCS)[number]): GridColumn<Shipment> => ({
+const numeric = (aggregate: (typeof AGG_FUNCS)[number]): GridColumn<Shipment> => ({
 	id: 'weight',
 	title: 'Weight',
-	aggFunc,
+	aggregate,
 })
 
 /** The eight shipment columns, undecorated: the set every scenario here starts from. */
 const COLUMNS: GridColumn<Shipment>[] = SHIPMENT_FIELDS.map(([id, title]) => ({ id, title }))
 
-/** The same eight, each reducing through `aggFunc`. */
-const aggregating = (aggFunc: (typeof AGG_FUNCS)[number]): GridColumn<Shipment>[] =>
-	COLUMNS.map((column) => ({ ...column, aggFunc }))
+/** The same eight, each reducing through `aggregate`. */
+const aggregating = (aggregate: (typeof AGG_FUNCS)[number]): GridColumn<Shipment>[] =>
+	COLUMNS.map((column) => ({ ...column, aggregate }))
 
 compareBenches(
 	'grid-aggregate · aggregateColumn (per group, per column, per row change)',
@@ -64,10 +64,10 @@ compareBenches(
 		for (const count of [100, 1_000, 10_000]) {
 			const rows = shipments(count)
 
-			for (const aggFunc of AGG_FUNCS) {
-				const column = numeric(aggFunc)
+			for (const aggregate of AGG_FUNCS) {
+				const column = numeric(aggregate)
 
-				bench(`${count.toLocaleString()} rows · ${aggFunc}`, () => {
+				bench(`${count.toLocaleString()} rows · ${aggregate}`, () => {
 					aggregateColumn(column, rows)
 				})
 			}
@@ -109,7 +109,7 @@ compareBenches('grid-aggregate · a grouped body (20 groups × 8 columns)', (ben
 
 compareBenches('grid-aggregate · gates and formatting', (bench) => {
 	const aggregated: GridColumn<Shipment>[] = COLUMNS.map((column, index) =>
-		index === COLUMNS.length - 1 ? { ...column, aggFunc: 'sum' } : column,
+		index === COLUMNS.length - 1 ? { ...column, aggregate: 'sum' } : column,
 	)
 
 	// The one gate for the aggregate rows, run per render. `some` exits on the

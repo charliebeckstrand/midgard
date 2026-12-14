@@ -46,7 +46,7 @@ describe('Grid menu moves and width steps', () => {
 
 	describe('column menu Move items', () => {
 		it('offers only the moves that change the place of the column', () => {
-			renderUI(<Grid reorder columns={columns} rows={rows} getKey={getKey} />)
+			renderUI(<Grid columnReorder columns={columns} rows={rows} getKey={getKey} />)
 
 			rightClick('columnheader', 'Name')
 
@@ -66,7 +66,7 @@ describe('Grid menu moves and width steps', () => {
 
 			renderUI(
 				<Grid
-					reorder
+					columnReorder
 					columns={columns}
 					rows={rows}
 					getKey={getKey}
@@ -108,7 +108,7 @@ describe('Grid menu moves and width steps', () => {
 				column.id === 'name' ? { ...column, pinned: 'left' as const } : column,
 			)
 
-			renderUI(<Grid reorder columns={pinned} rows={rows} getKey={getKey} />)
+			renderUI(<Grid columnReorder columns={pinned} rows={rows} getKey={getKey} />)
 
 			rightClick('columnheader', 'Name')
 
@@ -224,7 +224,7 @@ describe('Grid menu moves and width steps', () => {
 	})
 
 	describe('cell menu row moves', () => {
-		const rowColumns: GridColumn<Row>[] = [{ id: 'drag', dragHandle: true }, ...columns]
+		const rowColumns: GridColumn<Row>[] = [{ id: 'drag', handle: true }, ...columns]
 
 		it('moves the row through onReorder and announces its place', async () => {
 			const onReorder = vi.fn()

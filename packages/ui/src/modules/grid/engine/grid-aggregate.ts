@@ -19,7 +19,7 @@ import { columnAccessor } from './grid-column/accessor'
 import type { GridColumnPinning } from './grid-table/pinning-view'
 
 /**
- * `rows` as the type that the public `aggFunc` and `aggCell` take. The array is
+ * `rows` as the type that the public `aggregate` and `aggCell` take. The array is
  * the `rows` prop of the consumer or an array that the grid builds, and the
  * grid does not change it. The callbacks keep `T[]`, so a consumer that types
  * its callback with `T[]` still compiles.
@@ -32,7 +32,7 @@ function callbackRows<T>(rows: readonly T[]): T[] {
 
 /** Whether any column carries an aggregation: the one gate for the aggregate rows. @internal */
 export function hasAggregation<T>(columns: GridColumn<T>[]): boolean {
-	return columns.some((column) => column.aggFunc !== undefined)
+	return columns.some((column) => column.aggregate !== undefined)
 }
 
 /**
@@ -70,19 +70,19 @@ function numericValues<T>(column: GridColumn<T>, rows: readonly T[]): number[] {
  * @internal
  */
 export function aggregateColumn<T>(column: GridColumn<T>, rows: readonly T[]): unknown {
-	const { aggFunc } = column
+	const { aggregate } = column
 
-	if (aggFunc === undefined) return null
+	if (aggregate === undefined) return null
 
-	if (typeof aggFunc === 'function') return aggFunc(callbackRows(rows))
+	if (typeof aggregate === 'function') return aggregate(callbackRows(rows))
 
-	if (aggFunc === 'count') return rows.length
+	if (aggregate === 'count') return rows.length
 
 	const values = numericValues(column, rows)
 
 	if (values.length === 0) return null
 
-	return reduceNumbers(values, aggFunc)
+	return reduceNumbers(values, aggregate)
 }
 
 /**
@@ -153,7 +153,7 @@ export function aggregateLabelSpan<T>(
 	columns: GridColumn<T>[],
 	pinning: GridColumnPinning | null,
 ): number {
-	const first = columns.findIndex((column) => column.aggFunc !== undefined)
+	const first = columns.findIndex((column) => column.aggregate !== undefined)
 
 	const end = first <= 0 ? 1 : first
 
@@ -187,7 +187,7 @@ export function renderAggregate<T>(
 	locale: string | undefined,
 	headerRow?: T,
 ): ReactNode {
-	if (column.aggFunc === undefined) return null
+	if (column.aggregate === undefined) return null
 
 	const value =
 		headerRow !== undefined ? columnAccessor(column)(headerRow) : cachedAggregate(column, rows)

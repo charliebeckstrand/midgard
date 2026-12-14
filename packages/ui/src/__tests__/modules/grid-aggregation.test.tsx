@@ -29,14 +29,14 @@ const columns: GridColumn<Sale>[] = [
 		title: 'Units',
 		cell: (row) => String(row.units),
 		value: (row) => row.units,
-		aggFunc: 'sum',
+		aggregate: 'sum',
 	},
 	{
 		id: 'revenue',
 		title: 'Revenue',
 		cell: (row) => `$${row.revenue}`,
 		value: (row) => row.revenue,
-		aggFunc: 'sum',
+		aggregate: 'sum',
 		aggCell: ({ value }) => `$${value}`,
 	},
 	{
@@ -45,7 +45,7 @@ const columns: GridColumn<Sale>[] = [
 		id: 'perUnit',
 		title: '$/unit',
 		cell: (row) => (row.revenue / row.units).toFixed(2),
-		aggFunc: (rows: Sale[]) => {
+		aggregate: (rows: Sale[]) => {
 			const revenue = rows.reduce((sum, row) => sum + row.revenue, 0)
 
 			const units = rows.reduce((sum, row) => sum + row.units, 0)
@@ -93,7 +93,7 @@ describe('grid aggregation core', () => {
 		const col = (name: SumName): GridColumn<{ n: unknown }> => ({
 			id: 'n',
 			value: (row) => row.n,
-			aggFunc: name,
+			aggregate: name,
 		})
 
 		type SumName = 'sum' | 'avg' | 'min' | 'max' | 'count'
@@ -116,7 +116,7 @@ describe('grid aggregation core', () => {
 		const col = (name: 'sum' | 'min' | 'max'): GridColumn<{ n: unknown }> => ({
 			id: 'n',
 			value: (row) => row.n,
-			aggFunc: name,
+			aggregate: name,
 		})
 
 		// $1,234 + 45 + (accounting negative) -10, whitespace-only cell dropped, not 0.
@@ -130,13 +130,13 @@ describe('grid aggregation core', () => {
 	it('reduces min/max over a large set without overflowing the call stack', () => {
 		const rows = Array.from({ length: 200_000 }, (_, i) => ({ n: i }))
 
-		const col: GridColumn<{ n: unknown }> = { id: 'n', value: (row) => row.n, aggFunc: 'max' }
+		const col: GridColumn<{ n: unknown }> = { id: 'n', value: (row) => row.n, aggregate: 'max' }
 
 		expect(aggregateColumn(col, rows)).toBe(199_999)
 	})
 
 	it('yields null for an all-non-numeric set rather than a fabricated zero', () => {
-		const col: GridColumn<{ n: unknown }> = { id: 'n', value: (row) => row.n, aggFunc: 'sum' }
+		const col: GridColumn<{ n: unknown }> = { id: 'n', value: (row) => row.n, aggregate: 'sum' }
 
 		expect(aggregateColumn(col, [{ n: 'a' }, { n: null }])).toBeNull()
 
@@ -150,7 +150,7 @@ describe('grid aggregation core', () => {
 	it('hands the rows themselves to a custom function', () => {
 		const col: GridColumn<Sale> = {
 			id: 'perUnit',
-			aggFunc: (rows) => rows.length * 2,
+			aggregate: (rows) => rows.length * 2,
 		}
 
 		expect(aggregateColumn(col, sales)).toBe(8)
@@ -161,11 +161,11 @@ describe('grid aggregation core', () => {
 
 		expect(hasAggregation([{ id: 'region' }])).toBe(false)
 
-		// region (index 0) has no aggFunc, units (index 1) does → label spans the 1 leading column.
+		// region (index 0) has no aggregate, units (index 1) does → label spans the 1 leading column.
 		expect(aggregateLabelSpan(columns, null)).toBe(1)
 
 		// A leading aggregated column still leaves one cell for the label.
-		expect(aggregateLabelSpan([{ id: 'a', aggFunc: 'sum' }, { id: 'b' }], null)).toBe(1)
+		expect(aggregateLabelSpan([{ id: 'a', aggregate: 'sum' }, { id: 'b' }], null)).toBe(1)
 	})
 
 	it('ends the label span at a frozen boundary', () => {
@@ -173,7 +173,7 @@ describe('grid aggregation core', () => {
 			{ id: 'a' },
 			{ id: 'b' },
 			{ id: 'c' },
-			{ id: 'd', aggFunc: 'sum' },
+			{ id: 'd', aggregate: 'sum' },
 		]
 
 		expect(aggregateLabelSpan(label, null)).toBe(3)
@@ -251,7 +251,7 @@ describe('cachedAggregate', () => {
 
 		const col: GridColumn<Sale> = {
 			id: 'units',
-			aggFunc: (rows) => {
+			aggregate: (rows) => {
 				calls.push(rows.map((row) => row.id))
 
 				return rows.length
@@ -275,9 +275,9 @@ describe('cachedAggregate', () => {
 	it('keeps each column apart, and caches an empty result', () => {
 		const rows = sales.slice()
 
-		const sum: GridColumn<Sale> = { id: 'units', value: (row) => row.units, aggFunc: 'sum' }
+		const sum: GridColumn<Sale> = { id: 'units', value: (row) => row.units, aggregate: 'sum' }
 
-		const max: GridColumn<Sale> = { id: 'units', value: (row) => row.units, aggFunc: 'max' }
+		const max: GridColumn<Sale> = { id: 'units', value: (row) => row.units, aggregate: 'max' }
 
 		expect(cachedAggregate(sum, rows)).toBe(aggregateColumn(sum, rows))
 
@@ -433,12 +433,12 @@ describe('Grid aggregation rendering', () => {
 		const pinned: GridColumn<Sale>[] = [
 			{ id: 'id', title: 'ID', cell: (row) => String(row.id), pinned: 'left' },
 			{ id: 'region', title: 'Region', cell: (row) => row.region, value: (row) => row.region },
-			{ id: 'units', title: 'Units', value: (row) => row.units, aggFunc: 'sum' },
+			{ id: 'units', title: 'Units', value: (row) => row.units, aggregate: 'sum' },
 			{
 				id: 'revenue',
 				title: 'Revenue',
 				value: (row) => row.revenue,
-				aggFunc: 'sum',
+				aggregate: 'sum',
 				pinned: 'right',
 			},
 		]

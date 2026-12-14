@@ -75,14 +75,14 @@ export function EditHelp({ label, children }: { label: string; children: ReactNo
 export function CellListbox({
 	value,
 	options,
-	onValueUpdate,
+	onValueChange,
 	commit,
 	ariaLabel,
 	entered,
 }: {
 	value: string
 	options: { label: string; value: string }[]
-	onValueUpdate: GridEditCellContext<unknown>['onValueUpdate']
+	onValueChange: GridEditCellContext<unknown>['onValueChange']
 	commit: GridEditCellContext<unknown>['commit']
 	ariaLabel: string
 	entered: boolean
@@ -92,7 +92,7 @@ export function CellListbox({
 			aria-label={ariaLabel}
 			defaultOpen={entered}
 			value={value || null}
-			onValueChange={(next) => onValueUpdate(next ?? '')}
+			onValueChange={(next) => onValueChange(next ?? '')}
 			onOpenChange={(open) => {
 				if (!open) commit()
 			}}
@@ -135,7 +135,7 @@ export const personColumns: GridColumn<Person>[] = [
 			<CellListbox
 				value={String(context.value ?? '')}
 				options={roleOptions}
-				onValueUpdate={context.onValueUpdate}
+				onValueChange={context.onValueChange}
 				commit={context.commit}
 				ariaLabel={context.ariaLabel}
 				entered={context.entered}

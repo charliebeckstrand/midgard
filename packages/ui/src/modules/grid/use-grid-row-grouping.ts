@@ -29,7 +29,7 @@ type GridRowGroupingResult<T> = {
 	/** Toggles a manual group's expansion, emitting `onExpandedChange` (and `onGroupExpand` when opening). */
 	toggleGroup: (key: string | number) => void
 	/** The group-header label override from the binding, if any. */
-	renderHeader: GridGroupBy['renderHeader']
+	header: GridGroupBy['header']
 }
 
 /**
@@ -108,6 +108,6 @@ export function useGridRowGrouping<T>(
 		setExpanded,
 		manualExpanded,
 		toggleGroup,
-		renderHeader: config?.renderHeader,
+		header: config?.header,
 	}
 }

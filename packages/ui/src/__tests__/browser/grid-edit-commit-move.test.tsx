@@ -107,7 +107,7 @@ describe('grid commit-and-move keys (real browser)', () => {
 				title: 'Name',
 				field: 'name',
 				cell: (row) => row.name,
-				editCell: ({ value, onValueUpdate }) => (
+				editCell: ({ value, onValueChange }) => (
 					// Narrow controls, so that the slot fits its cell and does not truncate.
 					<span>
 						<input
@@ -115,7 +115,7 @@ describe('grid commit-and-move keys (real browser)', () => {
 							aria-label="First"
 							size={3}
 							value={String(value)}
-							onChange={(event) => onValueUpdate(event.target.value)}
+							onChange={(event) => onValueChange(event.target.value)}
 						/>
 						<input data-slot="slot-last" aria-label="Last" size={3} defaultValue="" />
 					</span>

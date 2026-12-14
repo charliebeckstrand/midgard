@@ -25,7 +25,7 @@ const columns: GridColumn<Sale>[] = [
 		title: 'Units',
 		cell: (row) => `${row.units} units`,
 		value: (row) => row.units,
-		aggFunc: 'sum',
+		aggregate: 'sum',
 	},
 ]
 

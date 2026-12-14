@@ -18,6 +18,7 @@ export { Grid, type GridProps } from './grid'
 export type {
 	GridColumnManagerOptions,
 	GridColumnOrder,
+	GridColumnReorderOptions,
 	GridExpandable,
 	GridFooter,
 	GridFooterStats,
@@ -32,7 +33,6 @@ export type {
 	GridPreferences,
 	GridRangeOptions,
 	GridRangeState,
-	GridReorderOptions,
 	GridRowReorder,
 	GridRowReorderDetail,
 	GridSelection,
@@ -59,6 +59,7 @@ export type {
 	GridCellMenu,
 	GridCellMenuContext,
 	GridColumn,
+	GridColumnFilterOptions,
 	GridColumnFilterState,
 	GridColumnFilters,
 	GridColumnMenu,
