@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, relative } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 // `next` bundles its own copies of `react-dom`, and the app routes run on
-// them. The patch of `next` (`pnpm-workspace.yaml`) puts the `dblclick`
-// listeners of a root on the document on its root element in each copy, as the
-// patch of `react-dom` does for the package (`react-double-click.test.tsx` of
-// `ui`). The test finds each bundle that adds the listeners of a root, so a
-// bump of `next` that drops a hunk, or that adds a bundle, fails here.
+// them. The patch of `next` (`pnpm-workspace.yaml`) changes each copy. A root
+// on the document then puts its `dblclick` listeners on its root element. The
+// patch of `react-dom` does the same for the package
+// (`react-double-click.test.tsx` of `ui`). The test finds each bundle that adds
+// the listeners of a root. Thus a bump of `next` fails here when it drops a
+// hunk or adds a bundle.
 
 const nextRequire = createRequire(import.meta.url)
 
@@ -18,7 +19,7 @@ const compiled = join(dirname(nextRequire.resolve('next/package.json')), 'dist',
 
 /** Each bundle of `next` that adds the event listeners of a root. */
 const bundles = readdirSync(compiled)
-	.filter((name) => /^react-dom(-experimental)?$/.test(name))
+	.filter((name) => name.startsWith('react-dom') && existsSync(join(compiled, name, 'cjs')))
 	.flatMap((name) =>
 		readdirSync(join(compiled, name, 'cjs')).map((file) => join(compiled, name, 'cjs', file)),
 	)
