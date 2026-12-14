@@ -98,12 +98,11 @@ const messages = defineMessages<{
 /**
  * The text after the icon of a `ref`, which holds the icon to the name.
  *
- * WebKit ends a line between an icon and the text after it by the
- * `white-space` of that text, not of their nearest common ancestor, so a
- * `whitespace-nowrap` ref around a name that wraps did not hold the icon in
- * Safari. Unicode forbids a break after a word joiner in each engine. The
- * joiner sits in the hidden lead of the ref, so it is not in the name of a
- * link.
+ * WebKit breaks a line after an icon by the `white-space` of the next text.
+ * Their nearest common ancestor does not hold the break, as in other engines.
+ * Unicode forbids a break after a word joiner in each engine. The joiner sits
+ * in the hidden lead of the ref, so it is not in the name of a link or in a
+ * copy of the line.
  * @internal
  */
 const WORD_JOINER = '\u2060'

@@ -175,9 +175,9 @@ export const k = defineKata({
 		/**
 		 * The icon of a ref and a word joiner after it, as one piece that does
 		 * not wrap. Unicode forbids a break after the joiner, so no line ends
-		 * between the icon and the name.
+		 * between the icon and the name. A copy of the line leaves the joiner out.
 		 */
-		refLead: 'whitespace-nowrap',
+		refLead: 'whitespace-nowrap select-none',
 		refIcon: 'me-1 inline-block align-[-0.125em]',
 		diff: ['font-mono tabular-nums whitespace-nowrap', size.xs],
 		added: text.success,
