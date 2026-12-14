@@ -260,10 +260,12 @@ export const packed: readonly { name: string; element: ReactElement }[] = [
 					value=""
 					onValueChange={noop}
 					onSubmit={noop}
-					onAttach={noop}
 					placeholder="Message"
-					attachments={letters.slice(0, 8).map((name) => new File(['x'], `${name}.pdf`))}
-					onRemoveAttachment={noop}
+					attachments={{
+						value: letters.slice(0, 8).map((name) => new File(['x'], `${name}.pdf`)),
+						onAttach: noop,
+						onRemove: noop,
+					}}
 				/>
 			</div>
 		),

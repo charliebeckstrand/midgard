@@ -78,7 +78,7 @@ function charts(full: boolean, contextMenu?: ChartContextMenuOptions): [string, 
 				{...props}
 				geography={FIXTURE_GEOJSON}
 				data={full ? REGIONS : []}
-				series={[{ idKey: 'region', colorKey: 'pop', colorRange: ['#fff', '#000'] }]}
+				series={[{ regionKey: 'region', valueKey: 'pop', colorRange: ['#fff', '#000'] }]}
 			/>
 		),
 		SeatChart: (

@@ -690,7 +690,9 @@ export const dataDisplayCases: readonly Case[] = [
 				geography={FIXTURE_GEOJSON}
 				legend="range"
 				data={regionRows}
-				series={[{ idKey: 'region', colorKey: 'customers', colorRange, colorName: 'Customers' }]}
+				series={[
+					{ regionKey: 'region', valueKey: 'customers', colorRange, colorName: 'Customers' },
+				]}
 				width={360}
 			/>
 		),

@@ -73,6 +73,43 @@ export type ChatPromptWysiwygOptions = {
 	actions?: readonly WysiwygAction[]
 }
 
+/** The attachments of a {@link ChatPrompt}. */
+export type ChatPromptAttachmentsOptions = {
+	/**
+	 * Selected attachments to surface as chips below the field. Each chip gains a
+	 * remove button when `onRemove` is provided.
+	 * An attachment makes the draft sendable with no text. With
+	 * {@link useChatDraft}, give the same list to its `attachments` option, or
+	 * its `submit` ignores a draft with no text.
+	 */
+	value?: readonly File[]
+	/**
+	 * Accepted attachment types (e.g. `".pdf,.csv"`). The file picker shows
+	 * them, and a pick, a paste, or a drop gives only the files that match to
+	 * `onAttach`. A live region names each refused file.
+	 */
+	accept?: string
+	/**
+	 * Fires when the user attaches files: by the paperclip button, by a paste
+	 * in the field, or by a drop on the composer. It gets the files that match
+	 * `accept`. The paperclip button renders, and a paste or a drop takes
+	 * files, only when this is provided.
+	 */
+	onAttach?: (files: File[]) => void
+	/**
+	 * Fires when the user clicks the remove button of an attachment, with the
+	 * index of that attachment. The textarea then takes the focus (WCAG 2.4.3).
+	 */
+	onRemove?: (index: number) => void
+}
+
+/**
+ * The attachments of a composer that takes none. The React Compiler reads an
+ * object literal in the body as a value that a call can change. This module
+ * constant lets it keep the manual memos of `ChatPrompt`.
+ */
+const NO_ATTACHMENTS: ChatPromptAttachmentsOptions = {}
+
 /** Props for {@link ChatPrompt}. */
 export type ChatPromptProps = {
 	/**
@@ -194,31 +231,10 @@ export type ChatPromptProps = {
 	 */
 	disabled?: boolean
 	/**
-	 * Fires when the user attaches files: by the paperclip button, by a paste
-	 * in the field, or by a drop on the composer. It gets the files that match
-	 * `accept`. The paperclip button renders, and a paste or a drop takes
-	 * files, only when this is provided.
+	 * The attachments of the draft: the chips below the field, and the paperclip
+	 * button, the paste, and the drop that add files.
 	 */
-	onAttach?: (files: File[]) => void
-	/**
-	 * Accepted attachment types (e.g. `".pdf,.csv"`). The file picker shows
-	 * them, and a pick, a paste, or a drop gives only the files that match to
-	 * `onAttach`. A live region names each refused file.
-	 */
-	accept?: string
-	/**
-	 * Selected attachments to surface as chips below the field. Each chip gains a
-	 * remove button when {@link ChatPromptProps.onRemoveAttachment} is provided.
-	 * An attachment makes the draft sendable with no text. With
-	 * {@link useChatDraft}, give the same list to its `attachments` option, or
-	 * its `submit` ignores a draft with no text.
-	 */
-	attachments?: readonly File[]
-	/**
-	 * Fires when the user clicks the remove button of an attachment, with the
-	 * index of that attachment. The textarea then takes the focus (WCAG 2.4.3).
-	 */
-	onRemoveAttachment?: (index: number) => void
+	attachments?: ChatPromptAttachmentsOptions
 	/**
 	 * Extra controls, such as a model picker or a slash-command trigger. They
 	 * render at the start of the action row, before the paperclip and send.
@@ -255,8 +271,8 @@ export type ChatPromptProps = {
  * While `streaming`, Enter does nothing, and the draft stays. A reader who
  * presses Enter asks to send, so the key does not stop a reply that the
  * reader cannot get back. Only the stop button calls `onStop`. It offers a
- * paperclip file picker when `onAttach` is provided, and surfaces
- * `attachments` as removable chips below the field. With `onAttach`, a paste
+ * paperclip file picker when `attachments.onAttach` is provided, and surfaces
+ * `attachments.value` as removable chips below the field. With `onAttach`, a paste
  * of files in the field and a drop of files on the composer also attach them.
  * While files are dragged over the composer, its frame takes the edge and the
  * fill of a drop target, as `FileUpload` does. The action row (extra
@@ -287,10 +303,7 @@ export function ChatPrompt({
 	rows = 2,
 	wysiwyg = false,
 	disabled,
-	onAttach,
-	accept,
 	attachments,
-	onRemoveAttachment,
 	actions,
 	className,
 	ref,
@@ -300,9 +313,11 @@ export function ChatPrompt({
 }: ChatPromptProps) {
 	const intl = useIntl()
 
-	const canSubmit = !disabled && canSubmitDraft(value, attachments)
+	const { value: files, accept, onAttach, onRemove } = attachments ?? NO_ATTACHMENTS
 
-	const attach = useStableEvent((files: File[]) => onAttach?.(files))
+	const canSubmit = !disabled && canSubmitDraft(value, files)
+
+	const attach = useStableEvent((picked: File[]) => onAttach?.(picked))
 
 	// The paperclip, a paste, and a drop take files through one path, and each
 	// one checks them against `accept`. Without `onAttach`, the composer takes no
@@ -408,7 +423,7 @@ export function ChatPrompt({
 				) : (
 					<Textarea data-slot="chat-prompt" {...fieldProps} {...field.textarea} resize="auto" />
 				)}
-				{attachments && attachments.length > 0 && (
+				{files && files.length > 0 && (
 					// A list, so assistive tech reads the count of the attachments. The
 					// group caps the hit areas of the remove buttons of two rows.
 					<BadgeRemovableGroup data-slot="chat-prompt-attachments" className="mt-2">
@@ -416,9 +431,9 @@ export function ChatPrompt({
 					    as when the user picks the same file again. The name, the date, and
 					    the size do not make a unique key, so a repeat gets its occurrence. */}
 						{keyByOccurrence(
-							attachments.map((file) => `${file.name}-${file.lastModified}-${file.size}`),
+							files.map((file) => `${file.name}-${file.lastModified}-${file.size}`),
 						).map(({ key }, index) => {
-							const file = attachments[index]
+							const file = files[index]
 
 							if (file === undefined) return null
 
@@ -428,9 +443,9 @@ export function ChatPrompt({
 									role="listitem"
 									label={file.name}
 									onRemove={
-										onRemoveAttachment &&
+										onRemove &&
 										(() => {
-											onRemoveAttachment(index)
+											onRemove(index)
 
 											// Returns focus to the field after chip removal (WCAG 2.4.3).
 											focusField()

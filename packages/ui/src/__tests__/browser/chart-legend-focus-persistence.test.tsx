@@ -44,7 +44,7 @@ describe('chart legend focus persistence (real browser)', () => {
 	 * Renders a button before the chart, so a Tab from it enters the legend. Returns the button,
 	 * the first series switch, and the first reference chip.
 	 */
-	function renderChart(props: Pick<BarChartProps, 'legend' | 'reference'> = {}) {
+	function renderChart(props: Pick<BarChartProps, 'legend' | 'references'> = {}) {
 		const { container } = renderUI(
 			<>
 				<button type="button">before</button>
@@ -132,7 +132,7 @@ describe('chart legend focus persistence (real browser)', () => {
 	}
 
 	it('recedes the marks while a reference chip holds keyboard focus', async () => {
-		const { container, before, chip } = renderChart({ legend: 'top', reference: TARGET })
+		const { container, before, chip } = renderChart({ legend: 'top', references: TARGET })
 
 		// Tab to the row of reference chips: a keyboard focus carries the ring, so
 		// the chip recedes the marks the way pointing the rule does.
@@ -146,7 +146,7 @@ describe('chart legend focus persistence (real browser)', () => {
 	})
 
 	it('stops the recede when keyboard focus leaves a reference chip toggled off and on', async () => {
-		const { container, before, chip } = renderChart({ legend: 'top', reference: TARGET })
+		const { container, before, chip } = renderChart({ legend: 'top', references: TARGET })
 
 		// Tab to the chip, then toggle its rule off and on with the keyboard.
 		await tabTo(before, chip)
@@ -171,7 +171,7 @@ describe('chart legend focus persistence (real browser)', () => {
 	})
 
 	it('does not recede the marks on a reference chip clicked into ring-less focus', async () => {
-		const { container, chip } = renderChart({ legend: 'top', reference: TARGET })
+		const { container, chip } = renderChart({ legend: 'top', references: TARGET })
 
 		// Clicking the chip toggles its rule off and leaves the chip DOM-focused with
 		// no ring; leaving must settle the marks back to full rather than stranding

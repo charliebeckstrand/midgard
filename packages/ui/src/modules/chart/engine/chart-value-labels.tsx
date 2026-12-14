@@ -76,7 +76,7 @@ export type ChartValueLabelOptions = {
 	 * stays legible where a line or a rule crosses it. The visually-hidden reference list keeps the assistive-tech
 	 * parity either way. An object turns the labels on and sets them. With it
 	 * off, a value rule on an axis that draws no tick labels still shows its
-	 * value alone (`reference`).
+	 * value alone (`references`).
 	 * @defaultValue false
 	 */
 	references?: boolean | ChartReferenceLabelOptions

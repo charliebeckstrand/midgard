@@ -1063,7 +1063,7 @@ const REGIONS = [
 ]
 
 const REGION_SERIES: [ChoroplethChartSeries<(typeof REGIONS)[number]>] = [
-	{ idKey: 'region', colorKey: 'pop', colorRange: ['#fff', '#000'] },
+	{ regionKey: 'region', valueKey: 'pop', colorRange: ['#fff', '#000'] },
 ]
 
 describe('Chart menu button on a chart with no header', () => {

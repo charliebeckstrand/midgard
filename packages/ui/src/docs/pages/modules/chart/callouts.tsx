@@ -12,7 +12,7 @@ export default function Callouts() {
 			data={team}
 			series={[{ xKey: 'member', yKey: 'completed', yName: 'Completed' }]}
 			axes={{ y: { max: 100, format: (value) => formatNumber(value / 100, { style: 'percent' }) } }}
-			reference={[
+			references={[
 				{ value: 70, label: 'Target' },
 				{
 					category: 'Priya',

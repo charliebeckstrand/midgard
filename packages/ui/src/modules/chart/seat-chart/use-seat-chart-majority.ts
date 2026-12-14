@@ -24,8 +24,8 @@ const messages = defineMessages<{ toWin: { majority: number } }>({
 	},
 })
 
-/** Options for {@link useSeatChartMajority}. @internal */
-type SeatChartMajorityOptions = {
+/** Parameters for {@link useSeatChartMajority}. @internal */
+type SeatChartMajorityParams = {
 	layout: SeatLayout
 	/** The majority mark ({@link majorityMark}), or `null` where the chamber has no aisle. */
 	mark: MajorityMark | null
@@ -61,7 +61,7 @@ export function useSeatChartMajority({
 	label,
 	width,
 	height,
-}: SeatChartMajorityOptions): SeatChartMajority {
+}: SeatChartMajorityParams): SeatChartMajority {
 	const intl = useIntl()
 
 	const text =

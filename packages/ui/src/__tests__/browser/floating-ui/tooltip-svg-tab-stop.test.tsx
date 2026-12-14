@@ -146,7 +146,7 @@ describe('a tooltip on an SVG trigger (real browser)', () => {
 				series={[{ xKey: 'month', yKey: 'revenue', yName: 'Revenue' }]}
 				width={400}
 				legend
-				reference={[
+				references={[
 					{ value: 55, label: 'Target' },
 					{ value: 80, label: 'Ceiling' },
 				]}

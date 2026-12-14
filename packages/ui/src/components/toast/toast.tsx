@@ -89,7 +89,7 @@ export type ToastProps = {
  *
  * When a toast that has focus closes, focus goes to the next toast, else to the
  * previous toast. This applies to each route that closes a toast: the close
- * button, an action that calls `dismiss(id)`, and an eviction by `maxToasts`. When it was the last toast, focus goes back to the element
+ * button, an action that calls `dismiss(id)`, and an eviction by `max`. When it was the last toast, focus goes back to the element
  * that had focus before focus went into the stack (WCAG 2.4.3). When focus went
  * into the stack from the body, as with F8, focus does not go to an element. A
  * close while focus is not in the toast does not move focus.

@@ -25,7 +25,7 @@ describe('chart callout under forced colors (real browser)', () => {
 						aria-label="Items completed"
 						data={rows}
 						series={[{ xKey: 'member', yKey: 'completed' }]}
-						reference={[
+						references={[
 							{ category: 'Priya', label: '+12%', mark: 'callout', variant, color: 'green' },
 						]}
 						width={360}

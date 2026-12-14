@@ -93,8 +93,10 @@ describe('removable chip truncation tooltip (real browser)', () => {
 					value=""
 					onValueChange={noop}
 					onSubmit={noop}
-					attachments={[new File(['a'], name, { type: 'application/pdf' })]}
-					onRemoveAttachment={noop}
+					attachments={{
+						value: [new File(['a'], name, { type: 'application/pdf' })],
+						onRemove: noop,
+					}}
 				/>
 			</div>,
 		)

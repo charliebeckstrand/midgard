@@ -175,7 +175,7 @@ const CALLOUT = (
 		aria-label="Callout"
 		data={DATA}
 		series={SERIES}
-		reference={[{ category: 'Jun', mark: 'callout', label: 'Peak' }]}
+		references={[{ category: 'Jun', mark: 'callout', label: 'Peak' }]}
 	/>
 )
 
@@ -229,7 +229,7 @@ const TEXT: Record<string, ReactElement> = {
 			data={DATA}
 			series={SERIES}
 			stacked
-			reference={[{ category: 'Dec', mark: 'callout', label: 'Peak' }]}
+			references={[{ category: 'Dec', mark: 'callout', label: 'Peak' }]}
 		/>
 	),
 	references: (
@@ -238,7 +238,7 @@ const TEXT: Record<string, ReactElement> = {
 			data={DATA}
 			series={SERIES}
 			labels={{ references: true }}
-			reference={[
+			references={[
 				{ value: 600, label: 'Target' },
 				{ value: 300, dashed: false },
 			]}
@@ -260,7 +260,7 @@ const TEXT: Record<string, ReactElement> = {
 			series={SERIES}
 			points
 			labels={{ references: true }}
-			reference={[{ value: 640, label: 'Target' }]}
+			references={[{ value: 640, label: 'Target' }]}
 		/>
 	),
 	// The label of a category rule keeps the room under each line that it meets.
@@ -270,7 +270,7 @@ const TEXT: Record<string, ReactElement> = {
 			data={DATA}
 			series={SERIES}
 			points
-			reference={[{ category: 'Dec', label: 'Launch' }]}
+			references={[{ category: 'Dec', label: 'Launch' }]}
 		/>
 	),
 	// The text of the animated case at rest: it tells the layout of the text from its motion.
@@ -280,7 +280,7 @@ const TEXT: Record<string, ReactElement> = {
 			data={DATA}
 			series={[FIRST]}
 			labels={{ references: true, endpoints: true }}
-			reference={[
+			references={[
 				{ value: 600, label: 'Target' },
 				{ category: 'Dec', mark: 'callout', label: 'Peak' },
 			]}
@@ -294,7 +294,7 @@ const TEXT: Record<string, ReactElement> = {
 			data={DATA}
 			series={[FIRST]}
 			labels={{ references: true, endpoints: true }}
-			reference={[
+			references={[
 				{ value: 600, label: 'Target' },
 				{ category: 'Dec', mark: 'callout', label: 'Peak' },
 			]}
@@ -309,7 +309,7 @@ const TEXT: Record<string, ReactElement> = {
 				{ ...FIRST, type: 'bar' as const },
 				{ ...SECOND, type: 'line' as const },
 			]}
-			reference={[
+			references={[
 				{ category: 'Dec', mark: 'callout', label: 'Peak' },
 				{ value: 200, label: 'Floor' },
 			]}

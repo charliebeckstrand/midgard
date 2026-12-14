@@ -30,7 +30,11 @@ const ROWS: Row[] = [
 const RANGE = ['#dbeafe', '#1e3a8a']
 
 /** The one series of most cases: it joins a row by `region` and shades it by `pop`. */
-const SERIES: ChoroplethChartSeries<Row> = { idKey: 'region', colorKey: 'pop', colorRange: RANGE }
+const SERIES: ChoroplethChartSeries<Row> = {
+	regionKey: 'region',
+	valueKey: 'pop',
+	colorRange: RANGE,
+}
 
 const readFill = (el?: Element) => el?.getAttribute('fill')
 
@@ -66,7 +70,7 @@ function stubTrack(container: HTMLElement): HTMLElement {
 }
 
 describe('ChoroplethChart', () => {
-	it('shades regions from the series colorRange, joined by idKey / colorKey', () => {
+	it('shades regions from the series colorRange, joined by regionKey / valueKey', () => {
 		const { container } = renderUI(chart({ series: [{ ...SERIES, colorName: 'Population' }] }))
 
 		const regions = allRegions(container)
@@ -345,7 +349,7 @@ describe('the default value format', () => {
 					{ region: 'B', pop: 50 },
 					{ region: 'C', pop: 100 },
 				]}
-				series={[{ idKey: 'region', colorKey: 'pop', colorRange: ['#fff', '#000'] }]}
+				series={[{ regionKey: 'region', valueKey: 'pop', colorRange: ['#fff', '#000'] }]}
 			/>,
 		)
 
@@ -371,7 +375,12 @@ describe('the range legend under quantile binning', () => {
 					{ region: 'C', pop: 100 },
 				]}
 				series={[
-					{ idKey: 'region', colorKey: 'pop', colorRange: ['#fff', '#000'], binning: 'quantile' },
+					{
+						regionKey: 'region',
+						valueKey: 'pop',
+						colorRange: ['#fff', '#000'],
+						binning: 'quantile',
+					},
 				]}
 			/>,
 		)
@@ -400,7 +409,7 @@ describe('the range legend probe', () => {
 					{ region: 'B', pop: 2 },
 					{ region: 'C', pop: 100 },
 				]}
-				series={[{ idKey: 'region', colorKey: 'pop', colorRange: ['#fff', '#000'] }]}
+				series={[{ regionKey: 'region', valueKey: 'pop', colorRange: ['#fff', '#000'] }]}
 			/>,
 		)
 
@@ -448,7 +457,7 @@ describe('the range legend probe', () => {
 					{ region: 'B', pop: 2 },
 					{ region: 'C', pop: 100 },
 				]}
-				series={[{ idKey: 'region', colorKey: 'pop', colorRange: ['#fff', '#000'] }]}
+				series={[{ regionKey: 'region', valueKey: 'pop', colorRange: ['#fff', '#000'] }]}
 			/>
 		)
 
@@ -483,8 +492,8 @@ describe('the range legend domain under quantile binning', () => {
 				]}
 				series={[
 					{
-						idKey: 'region',
-						colorKey: 'pop',
+						regionKey: 'region',
+						valueKey: 'pop',
 						colorRange: ['#fff', '#000'],
 						colorDomain: [0, 100],
 						binning: 'quantile',
@@ -508,7 +517,7 @@ describe('ChoroplethChart value domain', () => {
 				aria-label="Population"
 				geography={FIXTURE_GEOJSON}
 				data={rows}
-				series={[{ idKey: 'region', colorKey: 'pop', colorRange: ['#dbeafe', '#1e3a8a'] }]}
+				series={[{ regionKey: 'region', valueKey: 'pop', colorRange: ['#dbeafe', '#1e3a8a'] }]}
 				width={400}
 			/>,
 		)
@@ -546,7 +555,7 @@ describe('ChoroplethChart value domain', () => {
 						{ region: 'B', pop: 5 },
 					]}
 					series={[
-						{ idKey: 'region', colorKey: 'pop', colorRange: ['#fff', '#888', '#000'], binning },
+						{ regionKey: 'region', valueKey: 'pop', colorRange: ['#fff', '#888', '#000'], binning },
 					]}
 					width={400}
 				/>,
@@ -582,7 +591,7 @@ describe('under a LocaleProvider', () => {
 						{ region: 'B', pop: 50 },
 						{ region: 'C', pop: 100 },
 					]}
-					series={[{ idKey: 'region', colorKey: 'pop', colorRange: ['#fff', '#000'] }]}
+					series={[{ regionKey: 'region', valueKey: 'pop', colorRange: ['#fff', '#000'] }]}
 				/>
 			</LocaleProvider>,
 		)

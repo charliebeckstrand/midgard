@@ -2293,13 +2293,13 @@ describe('PdfViewer chrome events', () => {
 	 * would not be enough to do that with.
 	 */
 	it('reports the reader turning the magnifier off and then on', () => {
-		const onMagnifierChange = vi.fn()
+		const onValueChange = vi.fn()
 
-		renderUI(<PdfViewer pages={sizedPages} magnifier onMagnifierChange={onMagnifierChange} />)
+		renderUI(<PdfViewer pages={sizedPages} magnifier={{ onValueChange }} />)
 
 		fireEvent.click(screen.getByLabelText('Magnifier'))
 
-		expect(onMagnifierChange).toHaveBeenCalledExactlyOnceWith({
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith({
 			enabled: false,
 			zoom: 'md',
 			size: 'md',
@@ -2308,7 +2308,7 @@ describe('PdfViewer chrome events', () => {
 
 		fireEvent.click(screen.getByLabelText('Magnifier'))
 
-		expect(onMagnifierChange).toHaveBeenLastCalledWith({
+		expect(onValueChange).toHaveBeenLastCalledWith({
 			enabled: true,
 			zoom: 'md',
 			size: 'md',
@@ -2318,19 +2318,18 @@ describe('PdfViewer chrome events', () => {
 
 	/** The settings the consumer opened on, not the defaults, are what the report carries. */
 	it('reports the settings the consumer asked for', () => {
-		const onMagnifierChange = vi.fn()
+		const onValueChange = vi.fn()
 
 		renderUI(
 			<PdfViewer
 				pages={sizedPages}
-				magnifier={{ zoom: 'lg', size: 'sm', delay: 'none' }}
-				onMagnifierChange={onMagnifierChange}
+				magnifier={{ zoom: 'lg', size: 'sm', delay: 'none', onValueChange }}
 			/>,
 		)
 
 		fireEvent.click(screen.getByLabelText('Magnifier'))
 
-		expect(onMagnifierChange).toHaveBeenCalledExactlyOnceWith({
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith({
 			enabled: false,
 			zoom: 'lg',
 			size: 'sm',

@@ -21,7 +21,7 @@ function ShowToast() {
 // A fourth toast dismisses the oldest of the three.
 export default function MaxToasts() {
 	return (
-		<ToastProvider maxToasts={3}>
+		<ToastProvider max={3}>
 			<ShowToast />
 			<Toast />
 		</ToastProvider>

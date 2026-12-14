@@ -19,11 +19,11 @@ const toastModule = createLazyModule(() => import('./toast'))
 
 /**
  * The toast setup that `UIProvider` takes in its `toast` prop: the
- * `position` of the viewport, and the `duration` and the `maxToasts` of the
+ * `position` of the viewport, and the `duration` and the `max` of the
  * queue.
  * @internal
  */
-export type ToastHostOptions = Pick<ToastProviderProps, 'duration' | 'maxToasts'> &
+export type ToastHostOptions = Pick<ToastProviderProps, 'duration' | 'max'> &
 	Pick<ToastProps, 'position'>
 
 /**
@@ -65,7 +65,7 @@ export function ToastHost({
 	children: ReactNode
 }) {
 	return (
-		<ToastProvider duration={options?.duration} maxToasts={options?.maxToasts}>
+		<ToastProvider duration={options?.duration} max={options?.max}>
 			{children}
 			<ToastViewport position={options?.position} />
 		</ToastProvider>

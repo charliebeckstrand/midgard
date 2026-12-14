@@ -36,7 +36,7 @@ describe('chart legend baseline (real browser)', () => {
 					{ month: 'Feb', revenue: 80 },
 				]}
 				series={[{ xKey: 'month', yKey: 'revenue', yName: 'Revenue' }]}
-				reference={[{ value: 60, label: 'Target' }]}
+				references={[{ value: 60, label: 'Target' }]}
 				legend={{ references: true }}
 				width={520}
 			/>,

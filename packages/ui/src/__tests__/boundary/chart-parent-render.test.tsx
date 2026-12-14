@@ -192,7 +192,7 @@ describe('chart parent render', () => {
 				title="T"
 				data={DATA}
 				series={SERIES}
-				reference={REFERENCE}
+				references={REFERENCE}
 				width={400}
 			/>
 		),

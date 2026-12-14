@@ -18,7 +18,7 @@ describe('chart callout under reduced motion (real Motion)', () => {
 					{ member: 'Priya', completed: 87 },
 				]}
 				series={[{ xKey: 'member', yKey: 'completed' }]}
-				reference={[{ category: 'Priya', label: '+12%', mark: 'callout' }]}
+				references={[{ category: 'Priya', label: '+12%', mark: 'callout' }]}
 				width={360}
 				animate
 			/>,

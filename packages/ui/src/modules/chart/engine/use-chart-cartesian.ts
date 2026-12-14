@@ -116,7 +116,7 @@ export type CartesianData<T> = Pick<
 	| 'defaultHiddenItems'
 	| 'onHiddenItemsChange'
 	| 'texture'
-	| 'reference'
+	| 'references'
 	| 'onCategoryClick'
 	| 'selectedCategories'
 	| 'formatValue'
@@ -217,15 +217,15 @@ function calloutWidth(line: ChartReferenceCallout, width: ReferenceLabelWidth): 
 	return width({ lead: line.label, tail: '' }) + 2 * CALLOUT_PAD + (line.icon ? CALLOUT_ICON : 0)
 }
 
-/** The callouts of `reference` that have a label to draw. @internal */
-function drawnCallouts(reference: readonly ChartReferenceLine[] | undefined) {
-	return (reference ?? []).flatMap((line, index) =>
+/** The callouts of `references` that have a label to draw. @internal */
+function drawnCallouts(references: readonly ChartReferenceLine[] | undefined) {
+	return (references ?? []).flatMap((line, index) =>
 		isCallout(line) && line.label ? [{ line, index }] : [],
 	)
 }
 
 /**
- * The room past the end of the value axis that the callouts of `reference`
+ * The room past the end of the value axis that the callouts of `references`
  * take ({@link CartesianLayoutInput.endRoom}): the height of a badge and its
  * gap in a vertical chart, and the width of the widest badge and its gap in a
  * horizontal one. With no callout that draws, it is `0`.
@@ -233,11 +233,11 @@ function drawnCallouts(reference: readonly ChartReferenceLine[] | undefined) {
  * @internal
  */
 function calloutRoom(
-	reference: readonly ChartReferenceLine[] | undefined,
+	references: readonly ChartReferenceLine[] | undefined,
 	orientation: ChartOrientation,
 	width: ReferenceLabelWidth,
 ): number {
-	const callouts = drawnCallouts(reference)
+	const callouts = drawnCallouts(references)
 
 	if (callouts.length === 0) return 0
 
@@ -257,7 +257,7 @@ function calloutRoom(
  * @internal
  */
 function calloutFloor(
-	reference: readonly ChartReferenceLine[] | undefined,
+	references: readonly ChartReferenceLine[] | undefined,
 	rawCategories: readonly unknown[],
 	values: readonly (readonly (number | null)[])[],
 	orientation: ChartOrientation,
@@ -265,7 +265,7 @@ function calloutFloor(
 ): number {
 	const rows = categoryRows(rawCategories)
 
-	const falling = drawnCallouts(reference).filter(({ line }) => {
+	const falling = drawnCallouts(references).filter(({ line }) => {
 		const row = rows.get(line.category)
 
 		const at = row === undefined ? [] : values.flatMap((series) => series[row] ?? [])
@@ -286,7 +286,7 @@ function calloutFloor(
 }
 
 /**
- * The room that the callouts of `reference` take at each tier
+ * The room that the callouts of `references` take at each tier
  * ({@link calloutRoomAt}): past the end of the value axis ({@link calloutRoom}),
  * and past the trough of the data for a callout under a falling mark
  * ({@link calloutFloor}), joined with the headroom of the chart (`own`).
@@ -294,7 +294,7 @@ function calloutFloor(
  * @internal
  */
 function useCalloutRoom(
-	reference: readonly ChartReferenceLine[] | undefined,
+	references: readonly ChartReferenceLine[] | undefined,
 	rawCategories: readonly unknown[],
 	visibleValues: readonly VisibleValues[],
 	orientation: ChartOrientation,
@@ -302,14 +302,14 @@ function useCalloutRoom(
 	own: ValueHeadroom | undefined,
 ): (tier: ChartTier) => CalloutRoom {
 	const floor = calloutFloor(
-		reference,
+		references,
 		rawCategories,
 		visibleValues.map((entry) => entry.values),
 		orientation,
 		width,
 	)
 
-	const endRoom = calloutRoom(reference, orientation, width)
+	const endRoom = calloutRoom(references, orientation, width)
 
 	const owned = own !== undefined
 
@@ -338,19 +338,19 @@ function calloutHeadroom(own: ValueHeadroom | undefined, floor: number): ValueHe
 }
 
 /**
- * The callouts of `reference` ({@link CartesianChart.callouts}), in the order
+ * The callouts of `references` ({@link CartesianChart.callouts}), in the order
  * of the prop.
  *
  * @internal
  */
 function calloutInputs(
-	reference: readonly ChartReferenceLine[] | undefined,
+	references: readonly ChartReferenceLine[] | undefined,
 	rawCategories: readonly unknown[],
 	width: ReferenceLabelWidth,
 ): CalloutInput[] {
 	const rows = categoryRows(rawCategories)
 
-	return drawnCallouts(reference).flatMap(({ line, index }) => {
+	return drawnCallouts(references).flatMap(({ line, index }) => {
 		const row = rows.get(line.category)
 
 		return row === undefined
@@ -440,7 +440,7 @@ export type CartesianChart = CartesianDrawing & {
 	 */
 	referenceItems: ChartLegendReference[]
 	/**
-	 * The readout row of each rule, aligned with the `reference` prop, or `null`
+	 * The readout row of each rule, aligned with the `references` prop, or `null`
 	 * for a category rule with nothing to say ({@link ruleNotes}). The tooltip
 	 * adds the row of each rule that the pointer emphasizes with the data.
 	 */
@@ -458,18 +458,18 @@ export type CartesianChart = CartesianDrawing & {
 	referenceHidden: ReadonlySet<number>
 	/** Lands the exits of the hidden rules. The rules call it when each exit has played. */
 	landReferences: (rules: Iterable<number>) => void
-	/** Toggles a reference rule on or off by its index in the `reference` array. */
+	/** Toggles a reference rule on or off by its index in the `references` array. */
 	toggleReference: (index: number) => void
 	/**
 	 * Each reference line's value-axis position, projected through its own axis's
-	 * scale. It is index-aligned to the `reference` prop, so a keyboard stop maps
+	 * scale. It is index-aligned to the `references` prop, so a keyboard stop maps
 	 * back to the rule it draws. It is `null` where the value is non-finite (no
 	 * rule, no stop), or its scale never resolved.
 	 */
 	referencePositions: (number | null)[]
 	/**
 	 * Each category reference line's band-axis position, aligned with the
-	 * `reference` prop ({@link buildCategoryReferences}). It is `null` for a
+	 * `references` prop ({@link buildCategoryReferences}). It is `null` for a
 	 * value rule and for a category that no row carries, and empty when no
 	 * category rule exists.
 	 */
@@ -532,28 +532,28 @@ export type PrepaintDrawing = CartesianDrawing &
 
 /** What the reference rules and the callouts of a drawing read from the chart. @internal */
 type ReferenceSource = {
-	reference: ChartReferenceLine[] | undefined
+	references: ChartReferenceLine[] | undefined
 	rawCategories: readonly unknown[]
 	/** Whether the chart draws bars, so a category rule marks the leading edge of its slot. */
 	bars: boolean
 	hidden: ReadonlySet<number>
-	/** The callouts of `reference`, which the spark tier does not draw. */
+	/** The callouts of `references`, which the spark tier does not draw. */
 	callouts: CalloutInput[]
 }
 
 /** A drawing with the positions of its rules and its callouts ({@link PrepaintDrawing}). @internal */
 function referenceDrawing(drawing: CartesianDrawing, source: ReferenceSource): PrepaintDrawing {
-	const { reference, rawCategories, bars, hidden } = source
+	const { references, rawCategories, bars, hidden } = source
 
 	return {
 		...drawing,
 		referencePositions: buildReferences(
-			reference,
+			references,
 			{ y: drawing.valueScale, y2: drawing.value2Scale },
 			hidden,
 		),
 		categoryReferencePositions: buildCategoryReferences(
-			reference,
+			references,
 			rawCategories,
 			drawing.band,
 			bars,
@@ -680,12 +680,12 @@ export function useChartCartesian<T>(
 ): CartesianChart {
 	const { data, width, height, aspectRatio = '16/9', formatValue } = props
 
-	// A caller often passes `series` and `reference` as new list literals on each
+	// A caller often passes `series` and `references` as new list literals on each
 	// render. Each list is held while its entries keep the same fields, so the
 	// memos below that read it hold too. A real change costs one more render pass.
 	const series = useStableValue(props.series, sameFieldElements)
 
-	const reference = useStableValue(props.reference, sameFieldElements)
+	const references = useStableValue(props.references, sameFieldElements)
 
 	// The legend prop resolves to its placement / show value and the inert flag.
 	// The hook reads the value, and the legend reads the flag. The memo freezes
@@ -698,8 +698,8 @@ export function useChartCartesian<T>(
 	// entry of the legend, so it counts toward the two entries that show it. A
 	// legend that does not show names no rule, and the rules keep their labels.
 	const legendCandidates = useMemo(
-		() => legendRules(reference, resolvedLegend.references),
-		[reference, resolvedLegend.references],
+		() => legendRules(references, resolvedLegend.references),
+		[references, resolvedLegend.references],
 	)
 
 	const { hidden, toggle } = useChartToggle(
@@ -711,10 +711,10 @@ export function useChartCartesian<T>(
 		},
 	)
 
-	// A rule keeps its hide by its key, so a `reference` list that drops a rule
+	// A rule keeps its hide by its key, so a `references` list that drops a rule
 	// leaves each other rule as the reader left it.
 	const { hidden: referenceHidden, toggle: toggleReference } = useChartToggle(
-		ruleKeys(reference ?? []),
+		ruleKeys(references ?? []),
 	)
 
 	// A series or a rule that the reader switched off holds the default legend
@@ -730,8 +730,8 @@ export function useChartCartesian<T>(
 	const standing = Boolean(props.labels?.references)
 
 	const legendEntries = useMemo(
-		() => legendEntryRules(reference, listedReferences, standing),
-		[reference, listedReferences, standing],
+		() => legendEntryRules(references, listedReferences, standing),
+		[references, listedReferences, standing],
 	)
 
 	// The one place the `axes` prop's boolean-or-object union is read: the draw
@@ -835,7 +835,7 @@ export function useChartCartesian<T>(
 	const valueAxes = useCallback(
 		({ compactFormat, axisTitles }: Pick<ChartPolicy, 'compactFormat' | 'axisTitles'>) =>
 			resolveValueAxes(
-				{ formatValue, reference },
+				{ formatValue, references },
 				axes,
 				plotted,
 				stackMode,
@@ -845,7 +845,7 @@ export function useChartCartesian<T>(
 				axisTitles,
 				locale,
 			),
-		[formatValue, reference, axes, plotted, stackMode, data, landedReferences, locale],
+		[formatValue, references, axes, plotted, stackMode, data, landedReferences, locale],
 	)
 
 	// The readout formatter keys only on the two formatters and the locale, apart
@@ -910,10 +910,10 @@ export function useChartCartesian<T>(
 
 	// Measured before the layout: the room of a horizontal callout is the width
 	// of its pill.
-	const referenceLabels = useReferenceLabelWidth(reference, formatAxisValue)
+	const referenceLabels = useReferenceLabelWidth(references, formatAxisValue)
 
 	const room = useCalloutRoom(
-		reference,
+		references,
 		rawCategories,
 		visibleValues,
 		orientation,
@@ -1008,9 +1008,9 @@ export function useChartCartesian<T>(
 			cells &&
 			once(() => ({
 				...cells(),
-				notes: referenceNotes(reference, rawCategories, referenceHidden, orientation),
+				notes: referenceNotes(references, rawCategories, referenceHidden, orientation),
 			})),
-		[cells, reference, rawCategories, referenceHidden, orientation],
+		[cells, references, rawCategories, referenceHidden, orientation],
 	)
 
 	// The tooltip lists its rows in the marks' visible order (a vertical stack
@@ -1023,8 +1023,10 @@ export function useChartCartesian<T>(
 
 	const callouts = useMemo(
 		() =>
-			policy.tier === 'spark' ? [] : calloutInputs(reference, rawCategories, referenceLabels.width),
-		[policy.tier, reference, rawCategories, referenceLabels.width],
+			policy.tier === 'spark'
+				? []
+				: calloutInputs(references, rawCategories, referenceLabels.width),
+		[policy.tier, references, rawCategories, referenceLabels.width],
 	)
 
 	// Reference lines map onto their own axis's scale the way the rules do, kept
@@ -1033,11 +1035,11 @@ export function useChartCartesian<T>(
 	const referencePositions = useMemo(
 		() =>
 			buildReferences(
-				reference,
+				references,
 				{ y: drawing.valueScale, y2: drawing.value2Scale },
 				referenceHidden,
 			),
-		[reference, drawing.valueScale, drawing.value2Scale, referenceHidden],
+		[references, drawing.valueScale, drawing.value2Scale, referenceHidden],
 	)
 
 	// A category rule marks the leading edge of its slot on a chart that draws
@@ -1045,8 +1047,8 @@ export function useChartCartesian<T>(
 	const bars = metas.some((meta) => meta.swatch === 'rect')
 
 	const categoryReferencePositions = useMemo(
-		() => buildCategoryReferences(reference, rawCategories, drawing.band, bars, referenceHidden),
-		[reference, rawCategories, drawing.band, bars, referenceHidden],
+		() => buildCategoryReferences(references, rawCategories, drawing.band, bars, referenceHidden),
+		[references, rawCategories, drawing.band, bars, referenceHidden],
 	)
 
 	const formatCategory = useMemo(() => {
@@ -1061,7 +1063,7 @@ export function useChartCartesian<T>(
 	// A chip whose rule draws nothing, as outside a pinned domain, recedes nothing.
 	const referenceItems = useMemo(
 		() =>
-			referenceLegendItems(reference, legendEntries, {
+			referenceLegendItems(references, legendEntries, {
 				format: formatAxisValue,
 				formatCategory,
 				value: resolvedLegend.referenceValue,
@@ -1072,7 +1074,7 @@ export function useChartCartesian<T>(
 					: item,
 			),
 		[
-			reference,
+			references,
 			legendEntries,
 			formatAxisValue,
 			formatCategory,
@@ -1084,8 +1086,8 @@ export function useChartCartesian<T>(
 	)
 
 	const ruleRows = useMemo(
-		() => ruleNotes(reference, formatAxisValue, orientation),
-		[reference, formatAxisValue, orientation],
+		() => ruleNotes(references, formatAxisValue, orientation),
+		[references, formatAxisValue, orientation],
 	)
 
 	const legendItems = useMemo(
@@ -1103,11 +1105,11 @@ export function useChartCartesian<T>(
 	const prepaint =
 		prepainted && frameAt
 			? cartesianPrepaint(source, frameAt, {
-					reference,
+					references,
 					rawCategories,
 					bars,
 					hidden: referenceHidden,
-					callouts: calloutInputs(reference, rawCategories, referenceLabels.width),
+					callouts: calloutInputs(references, rawCategories, referenceLabels.width),
 				})
 			: null
 
