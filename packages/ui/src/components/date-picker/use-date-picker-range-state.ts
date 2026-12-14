@@ -1,7 +1,7 @@
 'use client'
 
 import type { KeyboardEvent } from 'react'
-import { useCallback, useId, useMemo, useReducer, useRef } from 'react'
+import { useCallback, useId, useMemo, useRef } from 'react'
 
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
 import { useHydrated } from '../../hooks/use-hydrated'
@@ -9,12 +9,12 @@ import { useIntl } from '../../primitives/intl/context'
 import { useLocale } from '../../providers/locale/context'
 import { resolveLocale } from '../../utilities/resolve-locale'
 import type { CalendarHandle } from '../calendar'
-import { formatDayName, orderDates } from '../calendar/calendar-utilities'
+import { formatDayName } from '../calendar/calendar-utilities'
+import { useCalendarRangeSelection } from '../calendar/use-calendar-range-selection'
 import { useControlPickerField } from '../control/use-control-picker-field'
 import { useControlPickerPopover } from '../control/use-control-picker-popover'
 import type { DatePickerBaseProps, DatePickerRangeProps } from './date-picker'
 import { datePickerMessages } from './date-picker-messages'
-import { datePickerRangeReducer, initialDatePickerRangeState } from './date-picker-range-reducer'
 import { formatRange, resolveFooter, serverLabel } from './date-picker-utilities'
 import { useDatePickerGridEntryFocus } from './use-date-picker-grid-entry'
 import type { FooterButton } from './use-date-picker-keyboard'
@@ -37,10 +37,10 @@ function rangeLabel(
 }
 
 /**
- * Range state for {@link DatePicker}: a two-tap start/end selection held in a
- * reducer, committed as `[Date, Date]` through the Form/Control binding. It also
- * holds popover wiring, the key handler of the closed trigger, and the clear
- * footer. In the open dialog, DOM focus moves through the days, and the
+ * Range state for {@link DatePicker}: a two-tap start/end selection by the
+ * rules of `useCalendarRangeSelection`, committed as `[Date, Date]` through
+ * the Form/Control binding. It also holds popover wiring, the key handler of
+ * the closed trigger, and the clear footer. In the open dialog, DOM focus moves through the days, and the
  * calendar owns the keys. The focus of a day previews the end of the range, as
  * a hover does. The first press announces the start and asks for the end.
  *
@@ -98,10 +98,6 @@ export function useDatePickerRangeState({
 		invalid,
 	})
 
-	const [state, dispatch] = useReducer(datePickerRangeReducer, initialDatePickerRangeState)
-
-	const { rangeStart, hoverDate } = state
-
 	const calendarRef = useRef<CalendarHandle>(null)
 
 	const footerRef = useRef<HTMLDivElement>(null)
@@ -112,12 +108,11 @@ export function useDatePickerRangeState({
 
 	const entryFocusRef = useDatePickerGridEntryFocus(listboxId, calendarRef)
 
-	// Clears the in-progress selection. Deferred to `onExitComplete` (and re-run
-	// on the next open) so the pinned start and previewed end survive the exit
-	// animation rather than collapsing onto the committed value mid-fade.
-	const resetSelection = useCallback(() => {
-		dispatch({ type: 'reset' })
-	}, [])
+	// The in-progress selection, by the range rules of the calendar. Its reset is
+	// deferred to `onExitComplete` (and re-run on the next open) so the pinned
+	// start and previewed end survive the exit animation rather than collapsing
+	// onto the committed value mid-fade.
+	const { rangeStart, select, reset: resetSelection, endpoints } = useCalendarRangeSelection(value)
 
 	const {
 		open,
@@ -155,20 +150,18 @@ export function useDatePickerRangeState({
 			// `open` can show.
 			if (field.readOnly) return
 
-			if (rangeStart === null) {
-				dispatch({ type: 'startRange', date })
-			} else {
-				// Pin the end so the span stays rendered through the exit animation,
-				// then commit now: the trigger and `onValueChange` update on this
-				// click instead of waiting for `onExitComplete`.
-				dispatch({ type: 'pinEndpoint', date })
+			const range = select(date)
 
-				setValue(orderDates(rangeStart, date))
+			if (range === null) return
 
-				closeCalendar()
-			}
+			// The selection pins the end, so the span stays rendered through the
+			// exit animation. The commit runs now: the trigger and `onValueChange`
+			// update on this click instead of waiting for `onExitComplete`.
+			setValue(range)
+
+			closeCalendar()
 		},
-		[closeCalendar, field.readOnly, rangeStart, setValue],
+		[closeCalendar, field.readOnly, select, setValue],
 	)
 
 	// `footer.clear` (default on) gates the only footer button this variant has.
@@ -177,11 +170,6 @@ export function useDatePickerRangeState({
 		!field.readOnly && resolveFooter(footer).clear && rangeStart === null && value != null
 
 	const footerButtons = useMemo<FooterButton[]>(() => (showClear ? ['clear'] : []), [showClear])
-
-	const onHoverDateChange = useCallback(
-		(date: Date | null) => dispatch({ type: 'hover', date }),
-		[],
-	)
 
 	// The trigger takes keys only while closed: the open dialog is modal and holds
 	// the focus.
@@ -212,10 +200,6 @@ export function useDatePickerRangeState({
 
 	const serverText = value ? serverLabel(dateText, value[0], value[1], ambient.locale) : undefined
 
-	const committedStart = value ? value[0] : null
-
-	const committedEnd = value ? value[1] : null
-
 	return {
 		...field,
 		dialogId,
@@ -236,10 +220,7 @@ export function useDatePickerRangeState({
 		getFloatingProps,
 		context,
 		calendar: {
-			rangeStart: rangeStart ?? committedStart,
-			rangeEnd: rangeStart === null ? committedEnd : null,
-			hoverDate: rangeStart !== null ? hoverDate : null,
-			onHoverDateChange,
+			...endpoints,
 			// A press, not a change: the second press of a range commits it.
 			onDayClick: handleSelect,
 			calendarRef,

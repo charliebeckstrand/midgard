@@ -2,8 +2,10 @@
 
 import { useCallback, useState } from 'react'
 import { fromCalendarDate, toCalendarDate } from '../../core/iso-day'
+import { useControlledLatch } from '../../hooks/use-controlled-latch'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { useReportedChange } from '../../hooks/use-reported-change'
+import { useStableEvent } from '../../hooks/use-stable-event'
 import { firstOfMonth, sameInstant, stepDay } from './calendar-utilities'
 
 /** First of the month that holds `date`. @internal */
@@ -11,10 +13,14 @@ function toMonth(date: Date): Date {
 	return firstOfMonth(date.getFullYear(), date.getMonth())
 }
 
-/** Options for {@link useCalendarMonth}: the resolved `value`, which also seeds the view, and the roving-focus grid date that pulls the view along. @internal */
+/** Options for {@link useCalendarMonth}: the resolved `value`, which also seeds the view, the roving-focus grid date that pulls the view along, and the month props of the calendar. @internal */
 type CalendarMonthOptions = {
 	value: Date | null | undefined
 	activeGridDate: Date | null
+	/** The month of a controlled view: any day of it. */
+	month?: Date
+	/** The first month of an uncontrolled view: any day of it. It wins over `value` as the seed. */
+	defaultMonth?: Date
 	onMonthChange?: (month: Date) => void
 }
 
@@ -54,9 +60,9 @@ function reanchor(date: Date | null | undefined, viewDate: Date): Date | null {
  *
  * @returns `viewDate` (first of the rendered month), its `year`/`month`
  * (0-based), and the `prevMonth`/`nextMonth`/`navigateTo` view steppers. The
- * steppers keep their identity, and each step applies to the last one, so two
- * calls in one event move two months. `shown` tells whether the markup can
- * show the month.
+ * steppers keep their identity. In an uncontrolled view, each step applies to
+ * the last one, so two calls in one event move two months. `shown` tells
+ * whether the markup can show the month.
  * @remarks A clock-seeded view (no `value`) reads the
  * clock of the side that renders it. Across a timezone offset at a month
  * boundary, the server and the client can read different months. Thus `shown`
@@ -66,36 +72,77 @@ function reanchor(date: Date | null | undefined, viewDate: Date): Date | null {
  * popover that mounts on the client, gets `true` at once. It shows the month in
  * its first commit.
  *
- * A seeded view (a `value`) is `shown` on the server too.
- * Each side reads the month of the seed in its own zone, so the caller must
- * build the seed from local parts. Then the two sides read the same month.
+ * A seeded view (a `month`, a `defaultMonth`, or a `value`) is `shown` on the
+ * server too. Each side reads the month of the seed in its own zone, so the
+ * caller must build the seed from local parts. Then the two sides read the
+ * same month.
+ *
+ * A `month` controls the view. The view then shows that month, and the
+ * owner moves it. A step, `navigateTo`, or a re-anchor writes no state, and
+ * `onMonthChange` asks the owner for the next month. A step applies to the
+ * shown month, so the owner that refuses a step gets the same request again.
+ * A `value` or a grid date that moves to another month does not move a
+ * controlled view: the owner of the view moves it.
  */
-export function useCalendarMonth({ value, activeGridDate, onMonthChange }: CalendarMonthOptions) {
+export function useCalendarMonth({
+	value,
+	activeGridDate,
+	month: monthProp,
+	defaultMonth,
+	onMonthChange,
+}: CalendarMonthOptions) {
+	const controlled = useControlledLatch(monthProp)
+
+	const seed = monthProp ?? defaultMonth ?? value
+
 	// The hydration render seeds from the client clock, so the state holds the
 	// month of the client from the start. Only the markup waits for hydration, as
 	// the sibling `today` does. The month in state does not change when the
 	// markup shows it, so nothing reports or announces it.
-	const [viewDate, setViewDate] = useState(() => toMonth(value ?? new Date()))
+	const [viewDate, setViewDate] = useState(() => toMonth(seed ?? new Date()))
+
+	// A controlled view follows the owner. The adjustment runs during render, so
+	// no commit shows the month of the last render.
+	const ownedMonth = controlled ? reanchor(monthProp, viewDate) : null
+
+	if (ownedMonth) setViewDate(ownedMonth)
 
 	const hydrated = useHydrated()
 
-	const shown = hydrated || value != null
+	const shown = hydrated || seed != null
 
 	const year = viewDate.getFullYear()
 
 	const month = viewDate.getMonth()
 
+	// An uncontrolled view stores the move, and a controlled view asks its owner
+	// for it.
+	const moveView = useStableEvent((update: (prev: Date) => Date) => {
+		if (!controlled) {
+			setViewDate(update)
+
+			return
+		}
+
+		const next = update(viewDate)
+
+		if (!sameInstant(next, viewDate)) onMonthChange?.(next)
+	})
+
 	const prevMonth = useCallback(() => {
-		setViewDate((prev) => stepMonth(prev, -1))
-	}, [])
+		moveView((prev) => stepMonth(prev, -1))
+	}, [moveView])
 
 	const nextMonth = useCallback(() => {
-		setViewDate((prev) => stepMonth(prev, 1))
-	}, [])
+		moveView((prev) => stepMonth(prev, 1))
+	}, [moveView])
 
-	const navigateTo = useCallback((y: number, m: number) => {
-		setViewDate(firstOfMonth(y, m))
-	}, [])
+	const navigateTo = useCallback(
+		(y: number, m: number) => {
+			moveView(() => firstOfMonth(y, m))
+		},
+		[moveView],
+	)
 
 	// The anchors live in state, not in a ref. A render that React discards
 	// then discards its anchors too, and the React Compiler can compile the hook.
@@ -117,7 +164,8 @@ export function useCalendarMonth({ value, activeGridDate, onMonthChange }: Calen
 			(valueMoved ? reanchor(value, viewDate) : null) ??
 			(gridMoved ? reanchor(activeGridDate, viewDate) : null)
 
-		if (next) setViewDate(next)
+		// The owner of a controlled view moves it.
+		if (next && !controlled) setViewDate(next)
 	}
 
 	/*
@@ -129,9 +177,10 @@ export function useCalendarMonth({ value, activeGridDate, onMonthChange }: Calen
 	 * comparison uses the instant, not the identity, because `navigateTo` mints a
 	 * fresh `Date` also when the reader picks the rendered month again. The mount
 	 * reports nothing. The month that a clock-seeded view shows after hydration is
-	 * part of the mount, so it reports nothing too.
+	 * part of the mount, so it reports nothing too. A controlled view moves only
+	 * when its owner moves it, so it reports nothing back.
 	 */
-	useReportedChange(viewDate, onMonthChange, sameInstant)
+	useReportedChange(viewDate, controlled ? undefined : onMonthChange, sameInstant)
 
 	return { viewDate, year, month, shown, prevMonth, nextMonth, navigateTo }
 }

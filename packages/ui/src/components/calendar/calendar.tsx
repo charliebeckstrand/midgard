@@ -185,6 +185,23 @@ export type CalendarProps = Omit<
 	 */
 	active?: CalendarActive | null
 	/**
+	 * The month that a controlled calendar shows: any day of that month. The
+	 * calendar then shows this month and does not move it. The header buttons,
+	 * the month picker, and the keys ask for the next month through
+	 * `onMonthChange`, and the parent passes it back. A `value` in another month
+	 * does not move the view.
+	 *
+	 * @remarks As for `value`, build the date from local parts on a page that
+	 * renders on a server.
+	 */
+	month?: Date
+	/**
+	 * The month that an uncontrolled calendar shows first: any day of that
+	 * month. It wins over the month of `value` or `defaultValue`. A controlled
+	 * calendar ignores it.
+	 */
+	defaultMonth?: Date
+	/**
 	 * Fires when the month of the grid changes, with the first of that month.
 	 *
 	 * The calendar owns the rendered month outright, and `onValueChange` reports a
@@ -193,7 +210,9 @@ export type CalendarProps = Omit<
 	 * month and year pickers, keyboard roving across a month edge, and a `value`
 	 * that lands elsewhere all report here. Mounting reports nothing. That
 	 * includes the month that a calendar with no seed date shows after
-	 * hydration.
+	 * hydration. With `month`, it asks for the next month, and the calendar
+	 * moves only when `month` moves. A refused step asks again on the next
+	 * press.
 	 */
 	onMonthChange?: (month: Date) => void
 	/** Per-cell decorator invoked for every day; returns selection, button variant/color, hover handlers, and classes. @see {@link CalendarDayProps} */
@@ -315,8 +334,9 @@ export type CalendarProps = Omit<
  * change it. The reset of a `<Form>` sets a bound calendar back to the default
  * of its field.
  *
- * With no seed date, the month waits for hydration too. The seed is the
- * selected date, or the `defaultValue` of an uncontrolled, unbound calendar.
+ * With no seed date, the month waits for hydration too. The seed is `month`,
+ * else `defaultMonth`, else the selected date, or the `defaultValue` of an
+ * uncontrolled, unbound calendar.
  * The server and the hydration render draw the header and the weekday row,
  * with no month label and no days. The month of the client clock follows in
  * the next render, and it reports and announces nothing. A client-only mount,
@@ -348,6 +368,8 @@ export function Calendar({
 	max,
 	isDayDisabled,
 	active,
+	month: monthProp,
+	defaultMonth,
 	onMonthChange,
 	getDayProps,
 	footerRef,
@@ -404,6 +426,8 @@ export function Calendar({
 	const { viewDate, year, month, shown, prevMonth, nextMonth, navigateTo } = useCalendarMonth({
 		value,
 		activeGridDate,
+		month: monthProp,
+		defaultMonth,
 		onMonthChange,
 	})
 

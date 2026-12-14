@@ -3,6 +3,8 @@
 import type { ComponentProps, Ref, RefObject } from 'react'
 import { useCallback } from 'react'
 import type { ScaleStep } from '../../core/density/scale'
+import { useControllable } from '../../hooks/use-controllable'
+import { useStableEvent } from '../../hooks/use-stable-event'
 import type { scale } from '../../recipes/kata/calendar'
 import { k } from '../../recipes/kata/calendar'
 import { getOrCompute } from '../../utilities/get-or-compute'
@@ -15,17 +17,33 @@ import type {
 } from './calendar'
 import { Calendar } from './calendar'
 import { isBeforeDay, isBetween, orderDates, sameDay } from './calendar-utilities'
+import { useCalendarRangeSelection } from './use-calendar-range-selection'
 
-/** Props for {@link CalendarRange}: the controlled `rangeStart`/`rangeEnd` endpoints, hover-date tracking, bounds, the disabled and read-only states, locale/size, `ref`, and the native `<div>` attributes of the root. */
+/** Props for {@link CalendarRange}: the range value, or the endpoints that a parent steers, hover-date tracking, the shown month, bounds, the disabled and read-only states, locale/size, `ref`, and the native `<div>` attributes of the root. */
 export type CalendarRangeProps = Omit<
 	ComponentProps<'div'>,
 	'ref' | 'defaultValue' | 'onChange' | 'children'
 > & {
 	/**
+	 * The selected range of a controlled calendar, as `[start, end]` in day
+	 * order. `null` selects no day. A calendar that gets `rangeStart` or
+	 * `rangeEnd` ignores it.
+	 *
+	 * @remarks As for `Calendar.value`, build each date from local parts on a
+	 * page that renders on a server.
+	 */
+	value?: [Date, Date] | null
+	/** The initially selected range of an uncontrolled calendar. It also seeds the month that the calendar shows first. */
+	defaultValue?: [Date, Date]
+	/**
+	 * Fires when the second press of a pick selects a range, with the range in
+	 * day order. A pick of the range that is already selected does not fire it.
+	 */
+	onValueChange?: (value: [Date, Date] | null) => void
+	/**
 	 * Fires when the reader presses a day, by pointer or by keyboard, with that
 	 * day. It fires also on a second press of the same day. It is an event, not
-	 * a change report, as `Calendar.onDayClick` is. The parent owns the
-	 * endpoints, as DatePicker does.
+	 * a change report, as `Calendar.onDayClick` is.
 	 */
 	onDayClick?: (date: Date) => void
 	/**
@@ -50,15 +68,22 @@ export type CalendarRangeProps = Omit<
 	 * `<Calendar>`.
 	 */
 	isDayDisabled?: (date: Date) => boolean
-	/** Controlled first range endpoint; the band is painted from here to the effective end. */
+	/**
+	 * The first endpoint that a parent steers, as DatePicker does. The band is
+	 * painted from here to the effective end. A parent that sets `rangeStart` or
+	 * `rangeEnd` owns the pick. The calendar then keeps no pick of its own, it
+	 * ignores `value` and `defaultValue`, and it shows `hoverDate` as the
+	 * preview. Leave the two endpoints unset, and the calendar owns the pick.
+	 */
 	rangeStart?: Date | null
-	/** Controlled second range endpoint; superseded by `hoverDate` while `rangeStart` and a preview are set. */
+	/** The second endpoint that a parent steers; superseded by `hoverDate` while `rangeStart` and a preview are set. */
 	rangeEnd?: Date | null
 	/**
 	 * Day under the pointer, used as the provisional end of the band before the
 	 * second click commits `rangeEnd`. With no `rangeStart`, the calendar ignores
 	 * it: the day is not an endpoint and is not selected. A disabled or read-only
-	 * calendar also ignores it, because it takes no pick.
+	 * calendar also ignores it, because it takes no pick. A calendar that owns
+	 * its pick ignores it, and previews the day under the pointer itself.
 	 */
 	hoverDate?: Date | null
 	/**
@@ -68,6 +93,10 @@ export type CalendarRangeProps = Omit<
 	 * disabled or read-only calendar does not fire it.
 	 */
 	onHoverDateChange?: (date: Date | null) => void
+	/** The first of the month that a controlled calendar shows. The prop passes through to `<Calendar>`. */
+	month?: Date
+	/** The month that an uncontrolled calendar shows first. The prop passes through to `<Calendar>`. */
+	defaultMonth?: Date
 	/** Fires when the month of the grid changes, with the first of that month. The prop passes through to `<Calendar>`. */
 	onMonthChange?: (month: Date) => void
 	/** The cell that a parent steers, or `null` while no cell is active. The prop passes through to `<Calendar>`. */
@@ -186,28 +215,40 @@ function isCommitted(
  * `rangeStart` and the effective end. In a multiselectable listbox, it selects
  * each day from `rangeStart` to `rangeEnd`, the endpoints included, or only
  * `rangeStart` while no end is set. The `hoverDate` preview selects no day. It
- * rounds
- * the leading and trailing edges in either selection order. The effective end
- * is the `hoverDate` preview when it and `rangeStart` are set, else
- * `rangeEnd`. Hover over a day, or its focus,
- * reports it through `onHoverDateChange` for live in-progress feedback. Endpoint
- * state is fully controlled by the parent. When the parent moves `rangeStart`
- * (else `rangeEnd`) to another month, the view follows it. Forwards `locale`,
- * `size`, bounds, and the imperative `ref` to `Calendar`.
+ * rounds the leading and trailing edges in either selection order. The
+ * effective end is the `hoverDate` preview when it and `rangeStart` are set,
+ * else `rangeEnd`. Hover over a day, or its focus, reports it through
+ * `onHoverDateChange` for live in-progress feedback.
+ *
+ * With no `rangeStart` and no `rangeEnd`, the calendar owns the pick, by the
+ * rules of the range of `DatePicker`. The first press sets the start, a hover
+ * or a focus previews the end, and the second press selects the range in day
+ * order and reports it through `onValueChange`. The `value` is controlled or
+ * uncontrolled. A parent that sets `rangeStart` or `rangeEnd` steers the
+ * endpoints itself, as DatePicker does.
+ *
+ * When the start (else the end) moves to another month, the view follows it,
+ * unless `month` controls the view. Forwards `locale`, `size`, bounds, the
+ * month props, and the imperative `ref` to `Calendar`.
  *
  * @remarks Client component (`'use client'`).
  */
 export function CalendarRange({
+	value: valueProp,
+	defaultValue,
+	onValueChange,
 	onDayClick,
 	disabled,
 	readOnly,
 	min,
 	max,
 	isDayDisabled,
-	rangeStart,
-	rangeEnd,
-	hoverDate,
-	onHoverDateChange,
+	rangeStart: rangeStartProp,
+	rangeEnd: rangeEndProp,
+	hoverDate: hoverDateProp,
+	onHoverDateChange: onHoverDateChangeProp,
+	month,
+	defaultMonth,
 	onMonthChange,
 	active,
 	footerRef,
@@ -224,11 +265,64 @@ export function CalendarRange({
 
 	const locked = control.disabled === true || control.readOnly === true
 
+	const [value, setValue] = useControllable<[Date, Date]>({
+		value: valueProp,
+		defaultValue,
+		onValueChange,
+	})
+
+	const { select, reset, endpoints } = useCalendarRangeSelection(value)
+
+	// A parent that steers an endpoint owns the pick.
+	const owned = rangeStartProp === undefined && rangeEndProp === undefined
+
+	const reportHover = useStableEvent((date: Date | null) => onHoverDateChangeProp?.(date))
+
+	const previewHover = endpoints.onHoverDateChange
+
+	// One identity for the mount, so the hover handlers of each day cell hold.
+	const ownedHover = useCallback(
+		(date: Date | null) => {
+			previewHover(date)
+
+			reportHover(date)
+		},
+		[previewHover, reportHover],
+	)
+
+	// A locked calendar takes no press, so `Calendar` calls this only for a pick.
+	const handleDayClick = useCallback(
+		(date: Date) => {
+			if (owned) {
+				const range = select(date)
+
+				// An inline pick has no exit animation, so the committed value shows
+				// at once.
+				if (range !== null) {
+					setValue(range)
+
+					reset()
+				}
+			}
+
+			onDayClick?.(date)
+		},
+		[owned, select, reset, setValue, onDayClick],
+	)
+
+	const rangeStart = owned ? endpoints.rangeStart : rangeStartProp
+
+	const rangeEnd = owned ? endpoints.rangeEnd : rangeEndProp
+
+	const hoverDate = owned ? endpoints.hoverDate : hoverDateProp
+
 	// A locked range takes no pick, so it shows no preview of one and reports no
 	// hover.
 	const preview = locked ? undefined : hoverDate
 
-	const onHover = locked ? undefined : onHoverDateChange
+	let onHover: ((date: Date | null) => void) | undefined
+
+	if (!locked) onHover = owned ? ownedHover : onHoverDateChangeProp
 
 	// A preview needs a start. With no `rangeStart`, the hover marks no day, and a
 	// lone `rangeEnd` stays the end.
@@ -270,13 +364,15 @@ export function CalendarRange({
 			// The first endpoint anchors the view, so the grid follows a parent that
 			// moves the range to another month. `getDayProps` owns the selection.
 			value={rangeStart ?? rangeEnd ?? null}
-			onDayClick={onDayClick}
+			onDayClick={handleDayClick}
 			disabled={disabled}
 			readOnly={readOnly}
 			min={min}
 			max={max}
 			isDayDisabled={isDayDisabled}
 			active={active}
+			month={month}
+			defaultMonth={defaultMonth}
 			onMonthChange={onMonthChange}
 			getDayProps={getDayProps}
 			multiselectable
