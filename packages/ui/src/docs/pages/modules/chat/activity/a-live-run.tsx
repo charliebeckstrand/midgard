@@ -68,7 +68,13 @@ function LiveLog() {
 		return () => clearTimeout(timer)
 	}, [tick])
 
-	return <ChatActivity title="Check the delivery routes" events={logAt(tick)} />
+	return (
+		<ChatActivity
+			title="Check the delivery routes"
+			events={logAt(tick)}
+			running={tick < steps.length}
+		/>
+	)
 }
 
 export default function ALiveRun() {

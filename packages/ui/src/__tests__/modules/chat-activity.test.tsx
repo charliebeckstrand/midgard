@@ -191,6 +191,21 @@ describe('a collapsed group', () => {
 		expect(groups.map((group) => group.start)).toEqual([0, 1])
 	})
 
+	it('draws its last group open while the work runs, also between two steps', () => {
+		const events = [done('a', 'Test'), done('b', 'Ship')]
+
+		const groups = toActivityGroups(events, new Set(['a', 'b']), true)
+
+		expect(groups.map((group) => group.finished)).toEqual([true, false])
+
+		expect(groups.map((group) => group.collapsed)).toEqual([true, false])
+
+		expect(toActivityGroups(events, new Set(['a', 'b'])).map((group) => group.collapsed)).toEqual([
+			true,
+			true,
+		])
+	})
+
 	it('draws open while a step of it runs or a quote of it waits', () => {
 		const groups = toActivityGroups(
 			[
@@ -575,6 +590,24 @@ describe('the name of a finished phase', () => {
 		expect(
 			within(screen.getByRole('list', { name: 'Test' })).getAllByRole('listitem'),
 		).toHaveLength(2)
+	})
+
+	it('cannot collapse the last phase of a log that runs, between two of its steps', () => {
+		const events = run('done').slice(0, 2)
+
+		const { rerender } = renderUI(<ChatActivity events={events} running />)
+
+		const toggle = screen.getByRole('button', { name: 'Test (2)' })
+
+		expect(toggle).toHaveAttribute('aria-disabled', 'true')
+
+		expect(toggle.querySelector('svg')).toBeNull()
+
+		rerender(<ChatActivity events={events} />)
+
+		expect(toggle).not.toHaveAttribute('aria-disabled')
+
+		expect(toggle.querySelector('svg')).not.toBeNull()
 	})
 
 	it('does nothing while a step of its group runs, and keeps the focus that it has', async () => {

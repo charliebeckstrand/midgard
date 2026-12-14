@@ -286,6 +286,21 @@ describe('readAgUiActivity', () => {
 		])
 	})
 
+	it('says that a run goes on from its start to its end', () => {
+		const started: ChatAgUiEvent = { type: 'RUN_STARTED', threadId: 't', runId: 'r' }
+
+		expect(AG_UI_ACTIVITY_START.running).toBe(false)
+
+		expect(fold([started, start('a', 'one')]).running).toBe(true)
+
+		for (const end of [
+			{ type: 'RUN_FINISHED', outcome: { type: 'success' } },
+			{ type: 'RUN_FINISHED', outcome: { type: 'interrupt', interrupts: [] } },
+			{ type: 'RUN_ERROR', message: 'boom' },
+		] as ChatAgUiEvent[])
+			expect(fold([started, end]).running, end.type).toBe(false)
+	})
+
 	it('gives the same log for an event that it does not read', () => {
 		const log = fold([start('a', 'one')])
 

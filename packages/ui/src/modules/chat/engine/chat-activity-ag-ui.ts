@@ -46,6 +46,11 @@ export type ChatAgUiActivity = {
 	 * quote asks it. An answered interrupt stays until the next run starts.
 	 */
 	interrupts: Record<string, string>
+	/**
+	 * Whether a run started and did not end yet. Give it to `ChatActivity` as
+	 * `running`.
+	 */
+	running: boolean
 }
 
 /** What a line of the log tells: a tool call, or an interrupt with no tool call. */
@@ -95,6 +100,7 @@ export const AG_UI_ACTIVITY_START: ChatAgUiActivity = {
 	steps: [],
 	subagents: {},
 	interrupts: {},
+	running: false,
 }
 
 /** Reads one event, and gives the next log. @internal */
@@ -306,9 +312,20 @@ const endSubagent =
  *
  * @internal
  */
-const startRun: Reader = (log) => ({ ...log, steps: [], subagents: {}, interrupts: {} })
+const startRun: Reader = (log) => ({
+	...log,
+	steps: [],
+	subagents: {},
+	interrupts: {},
+	running: true,
+})
 
 /** Each line that runs fails, as when the reader stops a reply. @internal */
+/** The log with no run going on. It is `log` itself when no run goes on. @internal */
+function endRun(log: ChatAgUiActivity): ChatAgUiActivity {
+	return log.running ? { ...log, running: false } : log
+}
+
 const failAll: Reader = (log, event) => endCalls(log, Object.keys(log.calls), 'failed', event)
 
 /**
@@ -361,7 +378,9 @@ function ask(
  *
  * @internal
  */
-const finishRun: Reader = (log, event, options) => {
+const finishRun: Reader = (current, event, options) => {
+	const log = endRun(current)
+
 	const { outcome } = event
 
 	if (!isRecord(outcome)) return log
@@ -389,17 +408,18 @@ const READERS: ReadonlyMap<string, Reader> = new Map([
 	['SUBAGENT_ERROR', endSubagent(true)],
 	['RUN_STARTED', startRun],
 	['RUN_FINISHED', finishRun],
-	['RUN_ERROR', failAll],
+	['RUN_ERROR', (log, event, options) => failAll(endRun(log), event, options)],
 ])
 
 /**
  * The next activity log of an AG-UI run, after one event: keep the log in
- * state, and give its `events` to a `ChatActivity`. Start from
+ * state, and give its `events` and `running` to a `ChatActivity`. Start from
  * {@link AG_UI_ACTIVITY_START}.
  *
  * @remarks
  * The fold is pure, and gives `log` itself for an event that it does not
- * read. Fold each run into the same log, from its `RUN_STARTED`.
+ * read. Fold each run into the same log, from its `RUN_STARTED`. The log is
+ * `running` from a `RUN_STARTED` to the end of the run.
  *
  * - A tool call is a line that runs, under the id of the call. Its result
  *   ends the line as `done`, with the content as its detail. When both events
