@@ -105,9 +105,11 @@ type SliderBaseProps = SliderVariants & {
 	 * and a slider that leaves the page all end the drag. Exactly one end follows
 	 * each start.
 	 *
-	 * The settled value already went through `onValueChange`, and the native
-	 * `change` event of the input fires before this callback. This callback marks
-	 * only the end of the drag. Use it to persist the value, or to release what
+	 * The settled value already went through `onValueChange`. When the drag
+	 * changed the value, the native `change` event of the input fires before
+	 * this callback. A drag that ends at its start value fires no `change`
+	 * event, but it still ends. This callback marks only the end of the drag.
+	 * Use it to persist the value, or to release what
 	 * {@link SliderBaseProps.onDragStart} held.
 	 */
 	onDragEnd?: () => void

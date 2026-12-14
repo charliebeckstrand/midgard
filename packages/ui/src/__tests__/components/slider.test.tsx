@@ -208,6 +208,7 @@ describe('Slider', () => {
 
 		expect(onPointerDown).toHaveBeenCalledOnce()
 	})
+
 	it('brackets a pointer drag with one start and one end, around the value and the change', () => {
 		const calls: string[] = []
 
