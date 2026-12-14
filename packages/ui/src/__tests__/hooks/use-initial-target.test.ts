@@ -12,7 +12,7 @@ describe('useInitialTarget', () => {
 		expect(renderTarget(true).result.current).toBe(true)
 	})
 
-	it('drops the target when the item stops being current, and does not take it again', () => {
+	it('drops the target when the item is no longer current, and does not take it again', () => {
 		const { result, rerender } = renderTarget(true)
 
 		rerender({ current: false })

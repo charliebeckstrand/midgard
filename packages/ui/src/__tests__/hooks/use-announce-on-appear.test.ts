@@ -48,8 +48,8 @@ describe('useAnnounceOnAppear', () => {
 		expect(announce).not.toHaveBeenCalled()
 	})
 
-	// The hook records each change of `shown` while it is off, so turning it on
-	// does not speak a message that was already on the page.
+	// The hook records each change of `shown` while it is off, so when it
+	// turns on, it does not speak a message that was already on the page.
 	it('does not announce a message that appeared while it was off, when it turns on', () => {
 		const { rerender } = renderAppear({
 			source: 'Saved',

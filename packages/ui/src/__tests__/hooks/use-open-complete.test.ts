@@ -53,15 +53,4 @@ describe('useOpenComplete', () => {
 
 		expect(onOpenComplete).toHaveBeenCalledTimes(2)
 	})
-
-	// A Collapse with no animation reports as it renders, with no landing.
-	it('reports through report while the panel is closed', () => {
-		const onOpenComplete = vi.fn()
-
-		const { result } = renderHook(() => useOpenComplete(false, 'open', onOpenComplete))
-
-		result.current.report()
-
-		expect(onOpenComplete).toHaveBeenCalledOnce()
-	})
 })

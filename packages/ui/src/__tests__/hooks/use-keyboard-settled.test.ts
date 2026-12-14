@@ -159,7 +159,7 @@ describe('useKeyboardSettled', () => {
 		expect(cancel).toHaveBeenCalledWith(99)
 	})
 
-	// The keyboard can finish opening between two calls, so the second fires at once.
+	// The keyboard can open fully between two calls, so the second fires at once.
 	it('drops a pending callback when a later call fires at once', () => {
 		const viewport = { height: window.innerHeight }
 

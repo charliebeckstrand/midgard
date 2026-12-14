@@ -112,7 +112,7 @@ describe('useFormResetSync', () => {
 		expect(onReset).not.toHaveBeenCalled()
 	})
 
-	it('stops listening when the input unmounts', () => {
+	it('removes its listener when the input unmounts', () => {
 		const onReset = vi.fn()
 
 		const { form, unmount } = renderForm(true, onReset)
@@ -126,7 +126,7 @@ describe('useFormResetSync', () => {
 		expect(onReset).not.toHaveBeenCalled()
 	})
 
-	it('stops listening when it turns off', () => {
+	it('removes its listener when it turns off', () => {
 		const onReset = vi.fn()
 
 		const { form, rerender } = renderForm(true, onReset)

@@ -132,7 +132,7 @@ describe('useTypeahead', () => {
 		expect(result.current.matchIndexed(3, labelAt, (index) => index === 1, 'b', -1)).toBe(2)
 	})
 
-	it('starts a new prefix after the reader stops typing', async ({ clock }) => {
+	it('starts a new prefix after a pause of the reader', async ({ clock }) => {
 		const { result } = renderHook(() => useTypeahead())
 
 		expect(result.current.matchIndexed(3, labelAt, undefined, 'b', -1)).toBe(1)

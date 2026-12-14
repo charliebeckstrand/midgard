@@ -1,41 +1,9 @@
-import { act, render } from '@testing-library/react'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { render } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
 import type { EntryWindow } from '../../hooks/use-entry-window'
 import { useEntryWindow } from '../../hooks/use-entry-window'
-import { deferred } from '../helpers/deferred'
 import { serverMarkup } from '../helpers/hydrate'
-
-/**
- * Gives each element a `getAnimations` that returns the list that the case
- * fills. jsdom has none, so with no stub each entry lands at once.
- */
-function stubAnimations(): object[] {
-	const running: object[] = []
-
-	Object.defineProperty(Element.prototype, 'getAnimations', {
-		configurable: true,
-		value: () => running,
-	})
-
-	onTestFinished(() => {
-		Reflect.deleteProperty(Element.prototype, 'getAnimations')
-	})
-
-	return running
-}
-
-/** An entry transition of `scale`, which lands when the case settles it. */
-function entry() {
-	const finished = deferred<Animation>()
-
-	// The window reads only these two fields of an animation.
-	const animation = {
-		transitionProperty: 'scale',
-		finished: finished.promise,
-	} as unknown as Animation
-
-	return { animation, finished }
-}
+import { stubRunningTransitions } from '../helpers/running-transitions'
 
 /** A group element that takes the window. `current` holds the window of the last render. */
 function renderGroup(opens: boolean) {
@@ -68,50 +36,37 @@ describe('useEntryWindow', () => {
 	})
 
 	it('keeps the window open until the entry lands', async () => {
-		const running = stubAnimations()
-
-		const first = entry()
-
-		running.push(first.animation)
+		const entry = stubRunningTransitions('scale')
 
 		const { group } = renderGroup(true)
 
 		expect(group).toHaveAttribute('data-entry')
 
-		running.length = 0
-
-		await act(async () => first.finished.resolve(first.animation))
+		await entry.land()
 
 		expect(group).not.toHaveAttribute('data-entry')
 	})
 
 	// A series that a toggle shows again enters in the open window, and holds it.
 	it('keeps the window open for an entry that starts after the first one', async () => {
-		const running = stubAnimations()
-
-		const first = entry()
-
-		const second = entry()
-
-		running.push(first.animation)
+		const first = stubRunningTransitions('scale')
 
 		const { group } = renderGroup(true)
 
-		running.splice(0, 1, second.animation)
+		// The second stub replaces the first, so the element now runs only the second entry.
+		const second = stubRunningTransitions('scale')
 
-		await act(async () => first.finished.resolve(first.animation))
+		await first.land()
 
 		expect(group).toHaveAttribute('data-entry')
 
-		running.length = 0
-
-		await act(async () => second.finished.resolve(second.animation))
+		await second.land()
 
 		expect(group).not.toHaveAttribute('data-entry')
 	})
 
 	it('closes the window when opens turns false', () => {
-		stubAnimations().push(entry().animation)
+		stubRunningTransitions('scale')
 
 		const { group, seen, rerender } = renderGroup(true)
 
