@@ -57,7 +57,7 @@ function followGroup(
 	if (!selection) return { checked, onChange }
 
 	return {
-		checked: value !== undefined && selection.value.includes(value),
+		checked: selection.value.includes(value),
 		onChange: ((event) => {
 			onChange?.(event)
 
@@ -69,9 +69,9 @@ function followGroup(
 /**
  * A checkbox with its label. It can also show an `indeterminate` state. Binds
  * to enclosing Form and Control context for `name` and validation. In a
- * {@link CheckboxGroup} that holds a value, a box with no `checked` of its own
- * is checked when the value of the group holds its `value`, and a toggle adds
- * or removes its `value` after `onChange`. The box
+ * {@link CheckboxGroup} that holds a value, a box with a `value` and no
+ * `checked` follows the group. It is checked when the value of the group holds
+ * its `value`. A toggle adds or removes its `value` after `onChange`. The box
  * takes the step of the nearest density scope, and an explicit `size` opens a
  * scope on the label. An explicit `checked` prop wins over the bound field;
  * `onChange` fires in either mode. `defaultChecked` reaches the element only
@@ -107,8 +107,9 @@ export function Checkbox({
 	const group = useCheckboxGroup()
 
 	// A box with its own `checked` keeps it, as an explicit `checked` wins over
-	// a bound field (CONVENTIONS §7.2).
-	const selection = checked === undefined ? group?.selection : undefined
+	// a bound field (CONVENTIONS §7.2). A box with no `value` has nothing to
+	// give the group, so it keeps its own state too.
+	const selection = checked === undefined && value !== undefined ? group?.selection : undefined
 
 	const {
 		checked: resolvedChecked,

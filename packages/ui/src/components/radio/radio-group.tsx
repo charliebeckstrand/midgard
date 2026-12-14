@@ -111,14 +111,15 @@ export type RadioGroupProps<T extends string | number = string> = {
  * disc to it, as the mark of a Segment travels (`animate`).
  *
  * The group holds the value of its radios when it sets `value`,
- * `defaultValue`, `onValueChange`, or `name`. Then each radio with no
- * `checked` of its own is checked when its `value` is the value of the group,
- * and a radio with no `name` of its own takes the native grouping name of the
- * group. A check of a radio calls its `onChange` and then sets the value of
- * the group. The group binds the Form field of `name`, and marks it touched on
- * a check and on a blur. An uncontrolled group goes back to `defaultValue` on
- * a native form reset, and `onValueChange` reports it. A group with none of
- * these props holds no value, and each radio keeps its own native state.
+ * `defaultValue`, `onValueChange`, or `name`. Then each radio with a `value`
+ * and no `checked` follows the group. It is checked when its `value` is the
+ * value of the group. A radio with no `name` takes the native grouping name of
+ * the group. A check of a radio calls its `onChange` and then sets the value
+ * of the group. The group binds the Form field of `name`. It marks the field
+ * touched on a check and on a blur. An error of that field makes each radio
+ * invalid. An uncontrolled group goes back to `defaultValue` on a native form
+ * reset, and `onValueChange` reports it. A group with none of these props holds
+ * no value, and each radio keeps its own native state.
  *
  * @remarks It adds no roving-focus or arrow-key handling: the radios of one
  * native grouping name give single selection and arrow-key navigation. A

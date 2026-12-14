@@ -52,12 +52,12 @@ export type RadioProps = RadioVariants & {
  * outside a group paints its disc with no motion.
  *
  * @remarks Unlike {@link Checkbox} and {@link Switch}, a radio binds no Form
- * field: a radio group is one value across its inputs, so the
+ * field. A radio group is one value across its inputs, so the
  * {@link RadioGroup} binds it by `name` (CONVENTIONS §7.2). `name` here is the
- * native grouping name. In a group that holds a value, a radio with no
- * `checked` of its own is checked when its `value` is the value of the group,
- * a check sets the value of the group after `onChange`, and a radio with no
- * `name` takes the grouping name of the group.
+ * native grouping name. In a group that holds a value, a radio with a `value`
+ * and no `checked` follows the group. It is checked when its `value` is the
+ * value of the group. A check sets the value of the group after `onChange`. A
+ * radio with no `name` takes the grouping name of the group.
  *
  * Outside such a group, the radio has no internal checked state, and stays a
  * native input controlled by `checked`/`defaultChecked` and a shared `name`.

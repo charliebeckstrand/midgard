@@ -40,7 +40,7 @@ function followGroup(
 	if (!selection) return { checked, onChange }
 
 	return {
-		checked: value !== undefined && Object.is(selection.value, value),
+		checked: Object.is(selection.value, value),
 		onChange: ((event) => {
 			onChange?.(event)
 
@@ -57,9 +57,9 @@ function followGroup(
  * radio as it is. {@link Radio} and {@link RadioCard} share it, so a radio
  * follows one rule in each form.
  *
- * In a group that holds a value, a radio with no `checked` of its own is
- * checked when its `value` is the value of the group, and a change sets the
- * value of the group after the `onChange` of the radio. A radio with no `name`
+ * In a group that holds a value, a radio with a `value` and no `checked`
+ * follows the group. It is checked when its `value` is the value of the group.
+ * A change sets the value of the group after the `onChange` of the radio. A radio with no `name`
  * of its own takes the grouping name of the group.
  *
  * @internal
@@ -117,6 +117,18 @@ export function useRadioInput({
 
 	const resolvedDescribedBy = groupField ? ariaDescribedBy : controlledDescribedBy
 
+	// A radio with its own `checked` keeps it, as an explicit `checked` wins
+	// over a bound field (CONVENTIONS §7.2). A radio with no `value` has nothing
+	// to give the group, so it keeps its own state too.
+	const selection = checked === undefined && value !== undefined ? group.selection : undefined
+
+	const { checked: resolvedChecked, onChange: resolvedChange } = followGroup(
+		selection,
+		value,
+		checked,
+		onChange,
+	)
+
 	// A read-only radio undoes the check and does not call the consumer handler.
 	// The write goes through the setter, so the change tracker of React keeps the
 	// correct value, as on Checkbox. The click also cleared the old radio of the
@@ -137,17 +149,6 @@ export function useRadioInput({
 	// shows the cancel. The wrapper attaches only while the radio is read-only or
 	// has a handler. React then keeps its warning for a `checked` radio with no
 	// `onChange`.
-	// A radio with its own `checked` keeps it, as an explicit `checked` wins
-	// over a bound field (CONVENTIONS §7.2).
-	const selection = checked === undefined ? group.selection : undefined
-
-	const { checked: resolvedChecked, onChange: resolvedChange } = followGroup(
-		selection,
-		value,
-		checked,
-		onChange,
-	)
-
 	const handleChange: ChangeEventHandler<HTMLInputElement> | undefined =
 		resolvedReadOnly || resolvedChange
 			? (event) => {

@@ -234,6 +234,76 @@ describe('CheckboxGroup value', () => {
 		expect(getFieldProbe('toppings')).toHaveAttribute('data-touched', 'true')
 	})
 
+	it('marks the bound field touched when the focus leaves the group', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Form defaultValues={{ toppings: [] }}>
+				<Toppings name="toppings" />
+				<FieldProbe name="toppings" />
+			</Form>,
+		)
+
+		await user.tab()
+
+		expect(screen.getByRole('checkbox', { name: 'Cheese' })).toHaveFocus()
+
+		act(() => screen.getByRole('checkbox', { name: 'Cheese' }).blur())
+
+		expect(getFieldProbe('toppings')).toHaveAttribute('data-touched', 'true')
+	})
+
+	it('makes each box invalid when the bound field has an error', () => {
+		const { container } = renderUI(
+			<Form defaultValues={{ toppings: [] }} validate={{ toppings: () => 'Pick one' }}>
+				<Toppings name="toppings" />
+			</Form>,
+		)
+
+		for (const box of screen.getAllByRole('checkbox')) expect(box).not.toBeInvalid()
+
+		fireEvent.submit(getSlot<HTMLFormElement>(container, 'form'))
+
+		for (const box of screen.getAllByRole('checkbox')) expect(box).toBeInvalid()
+	})
+
+	it('keeps the own state of a box with no value', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<CheckboxGroup aria-label="Toppings" onValueChange={onValueChange}>
+				<Checkbox aria-label="Extra" />
+			</CheckboxGroup>,
+		)
+
+		await user.click(screen.getByRole('checkbox', { name: 'Extra' }))
+
+		expect(screen.getByRole('checkbox', { name: 'Extra' })).toBeChecked()
+
+		expect(onValueChange).not.toHaveBeenCalled()
+	})
+
+	it('checks a CheckboxField by the value of the group', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<CheckboxGroup aria-label="Toppings" defaultValue={['ham']}>
+				<CheckboxField>
+					<Checkbox value="ham" />
+					<Label>Ham</Label>
+				</CheckboxField>
+			</CheckboxGroup>,
+		)
+
+		expect(screen.getByRole('checkbox', { name: 'Ham' })).toBeChecked()
+
+		await user.click(screen.getByText('Ham'))
+
+		expect(screen.getByRole('checkbox', { name: 'Ham' })).toBeUnchecked()
+	})
+
 	it('returns an uncontrolled group to defaultValue on a native form reset', async () => {
 		const user = setupUser()
 

@@ -53,7 +53,7 @@ export type RadioGroupContextValue = {
 	scoped: boolean
 	/**
 	 * The value of the group, when it sets `value`, `defaultValue`,
-	 * `onValueChange`, or `name`. A radio with no `checked` of its own is checked
+	 * `onValueChange`, or `name`. A radio with a `value` and no `checked` is checked
 	 * when its `value` is the value of the group. When it is `undefined`, each
 	 * radio keeps its own native state.
 	 */

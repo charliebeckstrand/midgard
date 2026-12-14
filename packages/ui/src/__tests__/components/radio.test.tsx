@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Control } from '../../components/control'
 import { Description, Field, Label } from '../../components/fieldset'
-import { Radio, RadioField, RadioGroup } from '../../components/radio'
+import { Radio, RadioCard, RadioField, RadioGroup } from '../../components/radio'
 import { Form } from '../../modules/form'
 import { act, bySlot, fireEvent, getSlot, present, renderUI, screen, setupUser } from '../helpers'
 import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
@@ -503,6 +503,69 @@ describe('RadioGroup value', () => {
 		expect(getFieldProbe('plan')).toHaveAttribute('data-touched', 'true')
 
 		expect(screen.getByRole('radio', { name: 'Team' })).toBeChecked()
+	})
+
+	it('marks the bound field touched when the focus leaves the group', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Form defaultValues={{ plan: 'free' }}>
+				<Plans name="plan" />
+				<button type="button">After</button>
+				<FieldProbe name="plan" />
+			</Form>,
+		)
+
+		await user.tab()
+
+		expect(screen.getByRole('radio', { name: 'Free' })).toHaveFocus()
+
+		await user.tab()
+
+		expect(getFieldProbe('plan')).toHaveAttribute('data-touched', 'true')
+
+		expect(getFieldProbe('plan')).toHaveTextContent('free')
+	})
+
+	it('keeps the own state of a radio with no value', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<RadioGroup aria-label="Plan" onValueChange={onValueChange}>
+				<Radio aria-label="Other" defaultChecked />
+			</RadioGroup>,
+		)
+
+		expect(screen.getByRole('radio', { name: 'Other' })).toBeChecked()
+
+		await user.click(screen.getByRole('radio', { name: 'Other' }))
+
+		expect(onValueChange).not.toHaveBeenCalled()
+	})
+
+	it('checks a RadioCard by the value of the group', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<RadioGroup aria-label="Plan" defaultValue="free" onValueChange={onValueChange}>
+				<RadioCard value="free" title="Free" />
+				<RadioCard value="pro" title="Pro" />
+			</RadioGroup>,
+		)
+
+		expect(screen.getByRole('radio', { name: 'Free' })).toBeChecked()
+
+		await user.click(screen.getByRole('radio', { name: 'Pro' }))
+
+		expect(screen.getByRole('radio', { name: 'Pro' })).toBeChecked()
+
+		expect(screen.getByRole('radio', { name: 'Free' })).toBeUnchecked()
+
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith('pro')
 	})
 
 	it('keeps the type of a number value', async () => {
