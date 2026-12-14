@@ -408,9 +408,9 @@ export type GridRowReorderDetail = ReorderDetail<string | number>
 export type GridRowReorder<T> = {
 	/**
 	 * Fires when a drag settles the rows into a new order, with the full row set
-	 * in that order and the move of the row (the same shape {@link List}'s
-	 * `onReorder` takes). Reassign it to your `rows` to commit the move, or send
-	 * the move to a server.
+	 * in that order (the same shape {@link List}'s `onReorder` takes). The
+	 * second argument is the move of the row. Reassign the rows to your `rows`
+	 * to commit the move, or send the move to a server.
 	 */
 	onReorder: (rows: T[], detail: GridRowReorderDetail) => void
 	/**
