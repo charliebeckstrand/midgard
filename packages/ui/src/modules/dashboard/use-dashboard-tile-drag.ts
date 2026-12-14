@@ -148,6 +148,10 @@ function useTileLift(
 	return { lifted: lift.liftedId === id, onKeyDown, onBlur: lift.onBlur }
 }
 
+/** Whether a pointer drag of any tile is live on the board. */
+const readBoardDragging = (_: DashboardView, state: DashboardState) =>
+	state.gesture?.kind === 'drag'
+
 /** No offset. */
 const ORIGIN: DashboardOffset = { x: 0, y: 0 }
 
@@ -210,8 +214,12 @@ export function useDashboardTileDrag(
 	// canceled lifts nothing.
 	const dragging = isDragging && owned
 
-	// A pointer drag of the tile ends its lift, so the lift takes no key until the drop.
-	const { lifted, onKeyDown, onBlur } = useTileLift(id, cell, node, movable && !dragging)
+	// A pointer drag on the board ends each lift before it starts, so no tile
+	// takes a lift until the drop. A touch drag of another tile moves no focus,
+	// so the lifted tile gets no blur.
+	const boardDragging = useDashboardStore(readBoardDragging)
+
+	const { lifted, onKeyDown, onBlur } = useTileLift(id, cell, node, movable && !boardDragging)
 
 	const travel = useDashboardStore(
 		useCallback((view: DashboardView) => (dragging ? view.travel : null), [dragging]),

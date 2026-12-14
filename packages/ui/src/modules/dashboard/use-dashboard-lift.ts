@@ -39,6 +39,11 @@ type LiveLift = {
 	snapshot: readonly DashboardCell[]
 	/** The saved layout after the last step that the layout took. */
 	layout: readonly DashboardLayoutItem[]
+	/**
+	 * The layout of the store when `layout` was written. The store takes a
+	 * commit in a later render, so while it holds this value, `layout` is newer.
+	 */
+	stored: readonly DashboardLayoutItem[]
 	/** Whether the last step that the layout took put the cells back to the snapshot. */
 	canceled: boolean
 }
@@ -46,8 +51,9 @@ type LiveLift = {
 /**
  * Reports the keyboard lift of a tile as a drag: `onDragStart` when the lift
  * starts, and `onDragEnd` when it ends. Each step of a lift commits at once, so
- * the end comes after the last `layout` change of the lift. The end is
- * `canceled` when the cells are those of the start, for example after Escape.
+ * the end comes after the last `layout` change of the lift, and gives the saved
+ * layout at that time. The end is `canceled` when the cells are those of the
+ * start, for example after Escape.
  *
  * The board keeps one live lift. A new lift ends the live lift first, and a
  * pointer drag calls `endLift` before it starts, so each start has one end. An
@@ -79,9 +85,17 @@ export function useDashboardLift({
 
 			liveRef.current = null
 
-			reportDragEnd({ id: live.id, canceled: live.canceled, layout: live.layout })
+			// A change of the store since the last step, such as the commit of that
+			// step or a new value from a controlled app, is the saved layout now.
+			const { layout } = store.getState()
+
+			reportDragEnd({
+				id: live.id,
+				canceled: live.canceled,
+				layout: layout === live.stored ? live.layout : layout,
+			})
 		},
-		[reportDragEnd],
+		[store, reportDragEnd],
 	)
 
 	const start = useCallback(
@@ -90,7 +104,13 @@ export function useDashboardLift({
 
 			const { layout } = store.getState()
 
-			liveRef.current = { id, snapshot: [...store.getView().canonical], layout, canceled: true }
+			liveRef.current = {
+				id,
+				snapshot: [...store.getView().canonical],
+				layout,
+				stored: layout,
+				canceled: true,
+			}
 
 			reportDragStart({ id, layout })
 		},
@@ -108,12 +128,14 @@ export function useDashboardLift({
 			if (live !== null && result.kept) {
 				live.layout = result.layout
 
+				live.stored = store.getState().layout
+
 				live.canceled = sameGeometry(cells, live.snapshot)
 			}
 
 			return result
 		},
-		[commitCells],
+		[store, commitCells],
 	)
 
 	const lift = useMemo(() => ({ onStart: start, onEnd: end }), [start, end])

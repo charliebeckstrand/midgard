@@ -819,6 +819,44 @@ describe('Dashboard', () => {
 		expect(ends[0]?.layout).toEqual(saved[0])
 	})
 
+	it('gives the saved layout at the end of a lift, after a change from outside', () => {
+		const onDragEnd = vi.fn()
+
+		const moved: DashboardLayoutItem[] = [
+			...GRID.slice(0, 2),
+			{ id: 'c', x: 8, y: 10, w: 8, h: 10 },
+		]
+
+		const board = (value: DashboardLayoutItem[]) => (
+			<Dashboard
+				aria-label="Sales"
+				editing
+				layout={{ value, onValueChange: vi.fn() }}
+				onDragEnd={onDragEnd}
+			>
+				<DashboardTile id="a" title="Revenue" />
+
+				<DashboardTile id="b" title="Traffic" />
+
+				<DashboardTile id="c" title="Orders" />
+			</Dashboard>
+		)
+
+		const { rerender } = renderUI(board(GRID))
+
+		const grip = screen.getByRole('button', { name: 'Move Revenue' })
+
+		act(() => grip.focus())
+
+		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
+
+		rerender(board(moved))
+
+		fireEvent.keyDown(grip, { code: 'Enter', key: 'Enter' })
+
+		expect(onDragEnd).toHaveBeenCalledExactlyOnceWith({ id: 'a', canceled: true, layout: moved })
+	})
+
 	it('ends a keyboard lift when the board unmounts', () => {
 		const { onDragStart, onDragEnd, unmount } = renderGrid()
 
@@ -1019,6 +1057,40 @@ describe('Dashboard', () => {
 
 			// The drop leaves no lift behind.
 			expect(grip).not.toHaveAttribute('aria-pressed')
+		})
+
+		it('ends a keyboard lift before a pointer drag of another tile starts', () => {
+			const log: string[] = []
+
+			renderUI(
+				<Grid
+					onDragStart={({ id }) => log.push(`start ${id}`)}
+					onDragEnd={({ id, canceled }) => log.push(`end ${id} ${canceled}`)}
+				/>,
+			)
+
+			const lifted = screen.getByRole('button', { name: 'Move Revenue' })
+
+			act(() => lifted.focus())
+
+			fireEvent.keyDown(lifted, { code: 'Space', key: ' ' })
+
+			// A touch drag moves no focus, so the lifted grip gets no blur.
+			fireEvent.pointerDown(screen.getByRole('button', { name: 'Move Traffic' }), {
+				...PRIMARY,
+				clientX: 0,
+				clientY: 0,
+			})
+
+			fireEvent.pointerMove(document, { ...PRIMARY, clientX: 10, clientY: 0 })
+
+			expect(log).toEqual(['start a', 'end a true', 'start b'])
+
+			expect(lifted).not.toHaveAttribute('aria-pressed')
+
+			fireEvent.pointerUp(document, { ...PRIMARY, clientX: 10, clientY: 0 })
+
+			expect(log).toEqual(['start a', 'end a true', 'start b', 'end b true'])
 		})
 
 		it('starts no drag from a press on the card outside the grip', () => {
