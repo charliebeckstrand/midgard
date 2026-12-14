@@ -10,9 +10,8 @@ import type {
 	UniqueIdentifier,
 } from '@dnd-kit/core'
 import { closestCorners } from '@dnd-kit/core'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAnimationFrame } from '../../hooks/use-animation-frame'
-import { useEndOnUnmount } from '../../hooks/use-end-on-unmount'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../intl/context'
 import type { IntlShape } from '../intl/types'
@@ -370,8 +369,9 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 		if (ended.item !== null) onDragEnd?.(ended.item)
 	})
 
-	// The unmount ends a live drag as a cancel, so the item goes back.
-	useEndOnUnmount(handleDragCancel)
+	// The unmount ends a live drag as a cancel, so the item goes back. The cancel
+	// keeps its identity, so only the unmount runs the cleanup.
+	useLayoutEffect(() => handleDragCancel, [handleDragCancel])
 
 	// Read at drag time, so the announcements keep one identity. dnd-kit reads
 	// each announcement before the board renders the move of that step.

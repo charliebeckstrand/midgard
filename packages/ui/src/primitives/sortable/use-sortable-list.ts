@@ -15,8 +15,7 @@ import {
 	horizontalListSortingStrategy,
 	verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
-import { useCallback, useMemo, useRef, useState } from 'react'
-import { useEndOnUnmount } from '../../hooks/use-end-on-unmount'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useIsRtl } from '../../hooks/use-is-rtl'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
@@ -232,14 +231,15 @@ export function useSortableList<T>({
 		return dragged
 	}, [])
 
-	const handleDragCancel = useCallback(() => {
+	const handleDragCancel = useStableEvent(() => {
 		const dragged = settle()
 
 		if (dragged != null) onDragEnd?.(dragged)
-	}, [settle, onDragEnd])
+	})
 
-	// The unmount ends a live drag as a cancel, which reports no move.
-	useEndOnUnmount(handleDragCancel)
+	// The unmount ends a live drag as a cancel, which reports no move. The cancel
+	// keeps its identity, so only the unmount runs the cleanup.
+	useLayoutEffect(() => handleDragCancel, [handleDragCancel])
 
 	const handleDragEnd = useCallback(
 		(event: DragEndEvent) => {

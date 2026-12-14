@@ -4,7 +4,6 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { announce } from '../core/announcer'
 import { useIntl } from '../primitives/intl/context'
 import { sortableMessages } from '../primitives/sortable/sortable-messages'
-import { useEndOnUnmount } from './use-end-on-unmount'
 import { useStableEvent } from './use-stable-event'
 
 /**
@@ -115,8 +114,9 @@ export function useKeyboardLifted<O>(
 		if (!enabled) setLiftedId(null)
 	}, [enabled, setLiftedId])
 
-	// An unmount drops the lift, as a blur does, so each start of a lift has an end.
-	useEndOnUnmount(() => setLiftedId(null))
+	// An unmount drops the lift, as a blur does, so each start of a lift has an
+	// end. `setLiftedId` keeps its identity, so only the unmount runs the cleanup.
+	useLayoutEffect(() => () => setLiftedId(null), [setLiftedId])
 
 	const toggleLift = useCallback(
 		(id: string, describe: () => string, origin?: O) => {
