@@ -225,6 +225,9 @@ The pre-commit hook corrects the format of each staged file with `biome check --
 A session in a project thread runs no hook of `.claude/settings.json`, so this hook formats its edits.
 It also stops a commit that adds a conflict marker, because Biome reads no Markdown.
 
+In a cloud session, `.claude/hooks/session-start.sh` repairs the toolchain, and it starts no background job.
+A warmup of the caches used about as much memory as the gate, so a push during the warmup ran out of memory (`session-start-warmup-boundary.test.ts`).
+
 [`scripts/README.md`](scripts/README.md) gives the script files under `scripts/` and the rule that keeps them runnable.
 [`.github/workflows/README.md`](../../.github/workflows/README.md) gives each CI job, what a merge requires, and the behaviors of GitHub Actions that surprise.
 
