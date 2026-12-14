@@ -25,7 +25,7 @@ export default function MagnifierSettings() {
 		<Stack gap="md">
 			<PdfViewer
 				pages={pages}
-				magnifier={{ mode: 'config', onChange: setState }}
+				magnifier={{ mode: 'config', onValueChange: setState }}
 				aria-label="Invoice 1046"
 			/>
 			<Text tone="muted">

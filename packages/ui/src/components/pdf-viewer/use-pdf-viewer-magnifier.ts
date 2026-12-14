@@ -18,7 +18,7 @@ import type { PdfViewerMagnifierOptions } from './types'
  * @internal
  */
 export type MagnifierChoice = Required<
-	Omit<PdfViewerMagnifierOptions, 'mode' | 'enabled' | 'onChange'>
+	Omit<PdfViewerMagnifierOptions, 'mode' | 'enabled' | 'onValueChange'>
 >
 
 /**

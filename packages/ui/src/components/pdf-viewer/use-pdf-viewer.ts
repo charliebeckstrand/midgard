@@ -415,7 +415,7 @@ export function usePdfViewer({
 		zoom: magnifierZoom,
 		size: magnifierSize,
 		delay: magnifierDelay,
-		onChange: onMagnifierChange,
+		onValueChange: onMagnifierChange,
 	} = magnifierOptions ?? MAGNIFIER_DEFAULTS
 
 	const magnifierOffered = useMemo(
