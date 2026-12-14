@@ -111,6 +111,13 @@ export const k = defineKata(
 		 * class. `removable-chip-pad.test.ts` holds the sum at each step.
 		 */
 		removable: dan.space.badge.removable,
+		/**
+		 * The row of `BadgeRemovableGroup`, a Flex that wraps. The row caps the hit
+		 * areas of the remove buttons (`TouchTarget`) at the space between them.
+		 * The buttons of two rows are the `gap-1` of the row and the `py-ring-1`
+		 * pad of two chips apart, 10px in all at each step.
+		 */
+		removableGroup: 'max-w-full gap-1 [--touch-target-gap-y:--spacing(2.5)]',
 	},
 )
 

@@ -1,4 +1,5 @@
 export type { BadgeVariants } from '../../recipes/kata/badge'
 export { Badge, type BadgeProps } from './badge'
 export { BadgeRemovable, type BadgeRemovableProps } from './badge-removable'
+export { BadgeRemovableGroup, type BadgeRemovableGroupProps } from './badge-removable-group'
 export { BadgeSkeleton, type BadgeSkeletonProps } from './badge-skeleton'

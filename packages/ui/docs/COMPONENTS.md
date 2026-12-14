@@ -56,7 +56,7 @@ To put the cards or the radio fields in more than one column, give the `RadioGro
 `table` · `pivot-table` · `list` · `listbox` · `tree` · `json-tree` · `pagination` · `description-list` · `timeline` · `stat` · `sparkline` · `odometer` · `date-time` · `time-ago` · `status` · `swatch` · `badge` · `avatar` · `kbd` · `code`
 
 > `badge` also gives `BadgeRemovable`, a chip with a remove button, for a tag, a filter, or an attachment.
-> TagInput, QueryChips, and ChatPrompt show their chips with it.
+> `BadgeRemovableGroup` is the list of these chips: a row that wraps, with the touch gaps of a phone.
 
 > `code/server` gives `CodeBlockServer`, a `CodeBlock` for a React Server Component.
 > It highlights on the server, so the client loads no Shiki worker for it.

@@ -173,6 +173,8 @@ function BadgeRemovableImpl<V = undefined>({
  * The name of the remove button holds the label, so the tooltip adds no
  * description. Rich `children` show no tooltip.
  *
+ * Put a list of chips in a {@link BadgeRemovableGroup}, which keeps the hit
+ * areas of two rows apart on a phone.
  * The chip does not move the focus after a removal. The owner of the list
  * moves it, for example to the next chip or to its field (WCAG 2.4.3).
  * The chip is memoized. When a list gives each chip its own `value` and one

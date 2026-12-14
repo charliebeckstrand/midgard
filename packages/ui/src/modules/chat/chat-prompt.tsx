@@ -3,7 +3,7 @@
 import { ArrowUp, Paperclip, Square } from 'lucide-react'
 import type { ChangeEvent, ReactNode, Ref } from 'react'
 import { memo, useCallback, useLayoutEffect, useRef } from 'react'
-import { BadgeRemovable } from '../../components/badge'
+import { BadgeRemovable, BadgeRemovableGroup } from '../../components/badge'
 import { Control } from '../../components/control'
 import { ControlContext } from '../../components/control/context'
 import { useFileUploadHandlers } from '../../components/file-upload/use-file-upload-handlers'
@@ -409,14 +409,9 @@ export function ChatPrompt({
 					<Textarea data-slot="chat-prompt" {...fieldProps} {...field.textarea} autoResize />
 				)}
 				{attachments && attachments.length > 0 && (
-					// The row wraps. The remove buttons of two rows are the `gap-1` of the
-					// row and the `py-ring-1` pad of two chips apart, so the row caps the
-					// height of each hit area (`TouchTarget`) at that 10px.
-					// A list, so assistive tech reads the count of the attachments.
-					<ul
-						data-slot="chat-prompt-attachments"
-						className="mt-2 flex list-none flex-wrap gap-1 [--touch-target-gap-y:--spacing(2.5)]"
-					>
+					// A list, so assistive tech reads the count of the attachments. The
+					// group caps the hit areas of the remove buttons of two rows.
+					<BadgeRemovableGroup data-slot="chat-prompt-attachments" className="mt-2">
 						{/* The consumer owns the list, and it can hold one file two times, such
 					    as when the user picks the same file again. The name, the date, and
 					    the size do not make a unique key, so a repeat gets its occurrence. */}
@@ -428,25 +423,23 @@ export function ChatPrompt({
 							if (file === undefined) return null
 
 							return (
-								// `flex` keeps the line box of the item off the height of the chip, and
-								// `max-w-full` holds a long name to the row, so the chip truncates it.
-								<li key={key} className="flex max-w-full">
-									<BadgeRemovable
-										label={file.name}
-										onRemove={
-											onRemoveAttachment &&
-											(() => {
-												onRemoveAttachment(index)
+								<BadgeRemovable
+									key={key}
+									role="listitem"
+									label={file.name}
+									onRemove={
+										onRemoveAttachment &&
+										(() => {
+											onRemoveAttachment(index)
 
-												// Returns focus to the field after chip removal (WCAG 2.4.3).
-												focusField()
-											})
-										}
-									/>
-								</li>
+											// Returns focus to the field after chip removal (WCAG 2.4.3).
+											focusField()
+										})
+									}
+								/>
 							)
 						})}
-					</ul>
+					</BadgeRemovableGroup>
 				)}
 				{sources && (
 					<ChatPromptPicker

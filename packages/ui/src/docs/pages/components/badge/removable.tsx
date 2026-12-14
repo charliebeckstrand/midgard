@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
-import { BadgeRemovable } from 'ui/badge'
-import { Flex } from 'ui/structure/flex'
+import { BadgeRemovable, BadgeRemovableGroup } from 'ui/badge'
 import { topics } from '../../../data/topics.ts'
 
 const FILTERS = [topics.design, topics.research, topics.testing, topics.writing]
@@ -21,7 +20,7 @@ export default function Removable() {
 	}
 
 	return (
-		<Flex role="list" gap="xs" wrap>
+		<BadgeRemovableGroup>
 			{filters.map((filter, index) => (
 				<BadgeRemovable
 					key={filter}
@@ -35,6 +34,6 @@ export default function Removable() {
 					onRemove={handleRemove}
 				/>
 			))}
-		</Flex>
+		</BadgeRemovableGroup>
 	)
 }
