@@ -17,6 +17,7 @@ import { MARK_GAP } from '../engine/chart-constants'
 import { ChartFrame } from '../engine/chart-frame/frame'
 import { chartAspectRatio } from '../engine/chart-frame/sizing'
 import { CALLOUT_CHAR_WIDTH, pieSlices } from '../engine/chart-geometry/pie'
+import { ChartHole } from '../engine/chart-hole'
 import { ChartLegend } from '../engine/chart-legend/legend'
 import { ChartMarksLayer } from '../engine/chart-marks/layer'
 import { seriesDataKey } from '../engine/chart-motion'
@@ -491,8 +492,8 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 
 	// The slices draw in the server markup where their fit needs no measure: with
 	// no callouts, whose fit reads the widths of their text, and with no texture,
-	// whose tiles a scale would stretch. The segment labels show after the
-	// measure.
+	// whose tiles a scale would stretch. The segment labels and the content of
+	// the hole show after the measure.
 	const prepaint = usePrepaint(frame.width, !showCallouts && !tex.active) && (
 		<SectorChartPrepaint
 			values={sliceValues}
@@ -538,18 +539,16 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 			className={className}
 			prepaint={prepaint}
 			overlay={
-				innerRatio > 0 && children ? (
-					<div data-slot="chart-center" className="pointer-events-none absolute inset-0">
-						{/* Center the content on the ring's hole, not the plot box. Callouts
-						    shift the pie center off `frame.width / 2` to balance the two label
-						    columns. The content follows it, rather than drifting out of the hole. */}
-						<div
-							className="absolute -translate-x-1/2 -translate-y-1/2"
-							style={donutCenterStyle(center, frame.width, frame.height)}
-						>
-							{children}
-						</div>
-					</div>
+				children ? (
+					<ChartHole
+						shape="disc"
+						{...donutCenterStyle(center, frame.width, frame.height)}
+						// The content keeps the gap of the slices clear of the ring.
+						radius={innerRadius - MARK_GAP}
+						measured={frame.width > 0 && frame.height > 0}
+					>
+						{children}
+					</ChartHole>
 				) : undefined
 			}
 		>

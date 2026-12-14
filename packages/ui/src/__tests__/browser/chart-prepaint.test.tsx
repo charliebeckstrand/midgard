@@ -149,12 +149,9 @@ const CHARTS: Record<string, ReactElement> = {
 /** The pies and the donut. */
 const SECTORS: Record<string, ReactElement> = {
 	pie: <PieChart aria-label="Pie" data={SHARES} series={SLICES} />,
-	// The center content sits on the hole before and after the measure.
-	donut: (
-		<DonutChart aria-label="Donut" data={SHARES} series={SLICES}>
-			<span>100</span>
-		</DonutChart>
-	),
+	// The ring draws before the measure. Content in the hole shows only after it
+	// (`chart-hole-fit.test.tsx`), so this case has none.
+	donut: <DonutChart aria-label="Donut" data={SHARES} series={SLICES} />,
 	// The slices out of the selection recede before the measure too.
 	selected: (
 		<PieChart aria-label="Selected" data={SHARES} series={SLICES} selectedCategories={['Food']} />

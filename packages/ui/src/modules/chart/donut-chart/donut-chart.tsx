@@ -10,7 +10,11 @@ import { SectorChart } from '../sector-chart'
  * name for it.
  */
 export type DonutChartProps<T = never> = SectorBaseProps<T> & {
-	/** Center content, rendered over the hole: a total, a stat, an icon. */
+	/**
+	 * Center content, rendered over the hole: a total, a stat, an icon. Content
+	 * too large for the hole scales down to fit it. Content that would become too
+	 * small to read does not show, and the plot keeps it as its description.
+	 */
 	children?: ReactNode
 }
 
