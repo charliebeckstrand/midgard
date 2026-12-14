@@ -21,7 +21,12 @@ describe('BadgeRemovableGroup', () => {
 
 		const row = getSlot(container, 'badge-removable-group')
 
-		expect(row).toHaveClass('flex-wrap', 'gap-1', '[--touch-target-gap-y:--spacing(2.5)]')
+		expect(row).toHaveClass(
+			'flex-wrap',
+			'[--touch-target-gap-y:--spacing(2.5)]',
+			'pointer-coarse:density-gap-y-[4,3,2,1,0]',
+			'pointer-coarse:[--touch-target-gap-y:initial]',
+		)
 	})
 
 	it('takes the data-slot of its owner', () => {

@@ -114,10 +114,17 @@ export const k = defineKata(
 		/**
 		 * The row of `BadgeRemovableGroup`, a Flex that wraps. The row caps the hit
 		 * areas of the remove buttons (`TouchTarget`) at the space between them.
-		 * The buttons of two rows are the `gap-1` of the row and the `py-ring-1`
-		 * pad of two chips apart, 10px in all at each step.
+		 * On a fine pointer, the buttons of two rows are the `gap-y-1` of the row and
+		 * the `py-ring-1` pad of two chips apart, 10px in all. On a coarse pointer,
+		 * the rows are 44px apart (`dan.gap.touch.removable`), so each hit area
+		 * takes the floor and meets the hit area of the next row. A plain gap
+		 * outranks a stepped one, so `gap-y-1` is off on a coarse pointer.
 		 */
-		removableGroup: 'max-w-full gap-1 [--touch-target-gap-y:--spacing(2.5)]',
+		removableGroup: [
+			'max-w-full gap-x-1 not-pointer-coarse:gap-y-1 [--touch-target-gap-y:--spacing(2.5)]',
+			dan.gap.touch.removable,
+			'pointer-coarse:[--touch-target-gap-y:initial]',
+		],
 	},
 )
 

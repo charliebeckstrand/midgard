@@ -118,6 +118,14 @@ export const gap = {
 		 * below the scope around it, and `kata/query-chips.ts` gives the lengths.
 		 */
 		chips: 'density-set-[2.75,3.25,3.75,4.25,4.25]/[--touch-target-gap-x]',
+		/**
+		 * The row gap of a list of removable chips on a coarse pointer: the 44px
+		 * floor less the height of a chip, which the bare remove button sets: 28px
+		 * at `xs` to 44px at `xl`.
+		 * So two rows are 44px apart, center to center, and the hit areas of their
+		 * remove buttons meet.
+		 */
+		removable: 'pointer-coarse:density-gap-y-[4,3,2,1,0]',
 		/** The touch gap between two stars of a rating, as `rating` gives it. */
 		rating: 'density-set-[0.25,0.5,0.75,1,1.25]/[--touch-target-gap-x]',
 		/**

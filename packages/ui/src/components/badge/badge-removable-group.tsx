@@ -11,10 +11,10 @@ export type BadgeRemovableGroupProps = Omit<FlexProps, 'as' | 'direction' | 'gap
  * `role="listitem"`.
  *
  * @remarks
- * On a coarse pointer, the hit area of a remove button grows to 44px. The
- * group sets the touch gap between two rows to the space between the buttons
- * of two rows: the gap of the row and the pad of two chips. So the hit areas
- * of two rows do not overlap.
+ * On a coarse pointer, the hit area of a remove button grows to 44px, and the
+ * group puts two rows 44px apart, center to center. So the hit areas of two
+ * rows meet and do not overlap. On a fine pointer, the group caps each hit
+ * area at the space between the buttons of two rows.
  * Static leaf: renders in React Server Components.
  */
 export function BadgeRemovableGroup({ className, ...props }: BadgeRemovableGroupProps) {
