@@ -22,7 +22,6 @@ import type {
 	PdfViewerHighlight,
 	PdfViewerHighlightUnit,
 	PdfViewerMagnifierOptions,
-	PdfViewerMagnifierState,
 	PdfViewerPage,
 	PdfViewerPageSize,
 	PdfViewerSearchOptions,
@@ -193,7 +192,7 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 * navigate by but not to read. An invoice scan or a plan sheet is one. A reader can then
 	 * check one figure without zooming the page and losing their place in it. `true` takes
 	 * the defaults; pass {@link PdfViewerMagnifierOptions} to set the power, the lens size
-	 * or the dwell.
+	 * or the dwell, or to hear each change that the reader makes.
 	 *
 	 * The toolbar then carries one of two controls, and
 	 * {@link PdfViewerMagnifierOptions.mode} says which. `'simple'` is a switch, which is all
@@ -256,16 +255,6 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 * reader's, and nothing outside can turn them back on under them.
 	 */
 	onHighlightsVisibleChange?: (visible: boolean) => void
-	/**
-	 * Fires when the reader changes the magnifier: off or on from the toolbar, and in
-	 * `'config'` mode any of the three settings in the dialog. Present only when
-	 * {@link PdfViewerProps.magnifier} offered a loupe; starts **on**, for the same reason.
-	 *
-	 * @remarks Reports the whole of what the reader owns, not the one field that moved. A
-	 * consumer that keeps the preference across sessions stores what arrives, and hands it
-	 * straight back through {@link PdfViewerProps.magnifier}.
-	 */
-	onMagnifierChange?: (state: PdfViewerMagnifierState) => void
 	/**
 	 * Where the page thumbnails are: a `rail` pinned beside the page, which the
 	 * toolbar shows and hides, or a `sheet` that the toolbar opens. A
@@ -340,7 +329,6 @@ export function PdfViewer({
 	data,
 	search,
 	onHighlightsVisibleChange,
-	onMagnifierChange,
 	defaultActiveHighlightId,
 	onActiveHighlightIdChange,
 	className,
@@ -371,7 +359,6 @@ export function PdfViewer({
 		searchOffered: isSearchOffered(data, search),
 		magnifier,
 		onHighlightsVisibleChange,
-		onMagnifierChange,
 		data,
 	})
 

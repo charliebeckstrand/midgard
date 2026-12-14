@@ -17,7 +17,9 @@ import type { PdfViewerMagnifierOptions } from './types'
  * The loupe's three settings, in the named steps the prop and the config dialog both speak.
  * @internal
  */
-export type MagnifierChoice = Required<Omit<PdfViewerMagnifierOptions, 'mode' | 'enabled'>>
+export type MagnifierChoice = Required<
+	Omit<PdfViewerMagnifierOptions, 'mode' | 'enabled' | 'onValueChange'>
+>
 
 /**
  * The same three settings, in the numbers the lens draws with.
