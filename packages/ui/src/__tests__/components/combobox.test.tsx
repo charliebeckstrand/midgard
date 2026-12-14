@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { createRef, use, useEffect, useMemo, useState } from 'react'
+import { createRef, use, useEffect, useMemo, useRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import {
 	Combobox,
@@ -507,6 +507,177 @@ describe('Combobox open state', () => {
 		)
 
 		expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+	})
+})
+
+describe('Combobox controlled query', () => {
+	const fruits = ['apple', 'apricot', 'banana']
+
+	// Renders the fruits that match the deferred query.
+	function Fruits() {
+		const { deferredQuery } = useComboboxQuery()
+
+		return fruits
+			.filter((fruit) => fruit.startsWith(deferredQuery))
+			.map((fruit) => (
+				<ComboboxOption key={fruit} value={fruit}>
+					<ComboboxLabel>{fruit}</ComboboxLabel>
+				</ComboboxOption>
+			))
+	}
+
+	// An owner that keeps each query that the combobox requests, except the
+	// clear of a close when `keepOnClose` is set. A close reports the open
+	// state before it requests the clear.
+	function Owner({ keepOnClose = false }: { keepOnClose?: boolean }) {
+		const [query, setQuery] = useState('')
+
+		const closing = useRef(false)
+
+		return (
+			<Combobox<string>
+				aria-label="Fruit"
+				displayValue={(v) => v}
+				capitalize={false}
+				onOpenChange={(open) => {
+					closing.current = !open
+				}}
+				query={query}
+				onQueryChange={(next) => {
+					if (keepOnClose && closing.current) return
+
+					setQuery(next)
+				}}
+			>
+				<Fruits />
+			</Combobox>
+		)
+	}
+
+	it('shows a query that the owner fills in, in place of the value, and filters on it', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Combobox<string>
+				aria-label="Fruit"
+				defaultValue="banana"
+				displayValue={(v) => v}
+				capitalize={false}
+				query="ap"
+				onQueryChange={() => {}}
+			>
+				<Fruits />
+			</Combobox>,
+		)
+
+		const input = screen.getByRole('combobox')
+
+		expect(input).toHaveValue('ap')
+
+		await user.click(input)
+
+		expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+			'apple',
+			'apricot',
+		])
+	})
+
+	it('requests each keystroke and shows only the query that the owner keeps', async () => {
+		const user = setupUser()
+
+		const onQueryChange = vi.fn()
+
+		renderUI(
+			<Combobox<string> aria-label="Fruit" query="" onQueryChange={onQueryChange}>
+				<Fruits />
+			</Combobox>,
+		)
+
+		const input = screen.getByRole('combobox')
+
+		await user.type(input, 'b')
+
+		expect(onQueryChange).toHaveBeenCalledExactlyOnceWith('b')
+
+		expect(input).toHaveValue('')
+	})
+
+	it('requests the clear of a close, as an uncontrolled query clears', async () => {
+		const user = setupUser()
+
+		renderUI(<Owner />)
+
+		const input = screen.getByRole('combobox')
+
+		await user.type(input, 'ap')
+
+		expect(input).toHaveValue('ap')
+
+		await user.keyboard('{Escape}')
+
+		expect(input).toHaveValue('')
+	})
+
+	it('keeps a query that the owner holds across a close, and seeds the top match on the reopen', async () => {
+		const user = setupUser()
+
+		renderUI(<Owner keepOnClose />)
+
+		const input = screen.getByRole('combobox')
+
+		await user.type(input, 'ap')
+
+		await user.keyboard('{Escape}')
+
+		expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+
+		expect(input).toHaveValue('ap')
+
+		await user.click(document.body)
+
+		await user.click(input)
+
+		expect(input).toHaveValue('ap')
+
+		await waitFor(() => {
+			const activeId = input.getAttribute('aria-activedescendant')
+
+			expect(activeId && document.getElementById(activeId)).toHaveTextContent('apple')
+		})
+	})
+
+	it('shows the value again when the owner clears the query', () => {
+		const { rerender } = renderUI(
+			<Combobox<string>
+				aria-label="Fruit"
+				value="banana"
+				displayValue={(v) => v}
+				capitalize={false}
+				query="ap"
+				onQueryChange={() => {}}
+			>
+				<Fruits />
+			</Combobox>,
+		)
+
+		const input = screen.getByRole('combobox')
+
+		expect(input).toHaveValue('ap')
+
+		rerender(
+			<Combobox<string>
+				aria-label="Fruit"
+				value="banana"
+				displayValue={(v) => v}
+				capitalize={false}
+				query=""
+				onQueryChange={() => {}}
+			>
+				<Fruits />
+			</Combobox>,
+		)
+
+		expect(input).toHaveValue('banana')
 	})
 })
 

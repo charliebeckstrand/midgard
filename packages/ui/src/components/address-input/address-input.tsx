@@ -41,6 +41,7 @@ export type AddressInputProps = Omit<
 	| 'open'
 	| 'defaultOpen'
 	| 'onOpenChange'
+	| 'query'
 	| 'onQueryChange'
 	| 'clearOnEmpty'
 	| 'children'

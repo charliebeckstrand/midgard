@@ -176,6 +176,26 @@ describe('AddressInput', () => {
 		expect(getByText('X Oak Ave')).toBeInTheDocument()
 	})
 
+	it('highlights the top suggestion when the panel opens on the typed query', async ({ clock }) => {
+		const { container } = renderUI(
+			<AddressInput provider={mockProvider} debounce={0} minQueryLength={1} />,
+		)
+
+		const input = getSlot<HTMLInputElement>(container, 'combobox-input')
+
+		await clock.user.type(input, 'x')
+
+		await clock.advance(0)
+
+		// The panel opens when the suggestions arrive, after the query changed.
+		// The open seeds the top match, as a filter change does, so Enter picks it.
+		await waitFor(() => {
+			const activeId = input.getAttribute('aria-activedescendant')
+
+			expect(activeId && document.getElementById(activeId)).toHaveTextContent('X Main St')
+		})
+	})
+
 	it('renders every match when a provider returns colliding ids', async ({ clock }) => {
 		// Photon does this: one OSM object is several documents in its index, so a
 		// search can return the same `osm_type`/`osm_id` pair twice. Keyed by the
