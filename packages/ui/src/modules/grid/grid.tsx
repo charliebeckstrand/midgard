@@ -10,7 +10,7 @@ import type { GridPaginationOptions } from './types'
 
 /**
  * Props for {@link Grid}: a flat `rows` source mapped through `columns`. Pass an
- * `editable` {@link GridEditableConfig} to bake in per-row inline editing.
+ * `editable` {@link GridEditableOptions} to bake in per-row inline editing.
  *
  * @typeParam T - Shape of a single row.
  */
@@ -68,14 +68,14 @@ const DEFAULT_PAGINATION: GridPaginationOptions = {}
  * header chrome, and the compact step of the table scope, which cell content
  * follows.
  *
- * Pass `editable` (a {@link GridEditableConfig}) to bake in inline editing. A
+ * Pass `editable` (a {@link GridEditableOptions}) to bake in inline editing. A
  * row in the editable set puts all of its editable cells into edit mode at once.
  * Each editor is inferred from the value's primitive type, or comes from a
  * column's {@link GridColumn.editCell} slot. Edits stage live; removing the row from the
  * set saves its changed cells as one batch through
- * {@link GridEditableConfig.onCommit} (Escape reverts a cell). A grid-owned
- * session ({@link GridEditableConfig.session}) can narrow to one cell instead
- * through {@link GridEditableConfig.scope}.
+ * {@link GridEditableOptions.onCommit} (Escape reverts a cell). A grid-owned
+ * session ({@link GridEditableOptions.session}) can narrow to one cell instead
+ * through {@link GridEditableOptions.scope}.
  *
  * The editing layer (the editors, the new-row slot, and the row form) is in a
  * chunk of its own, and only an editable grid loads it. On the server and in

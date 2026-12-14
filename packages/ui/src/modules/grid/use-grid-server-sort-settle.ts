@@ -9,7 +9,7 @@ import { sameSorts } from './engine/grid-sort/state'
  * between the grid emitting a sort change and the consumer handing back the
  * reordered `rows`. The body can then dim its rows to a settle wash until the
  * new order lands (see `k.body.settling`). Enabled only under
- * {@link GridSort.manual}.
+ * {@link GridSortOptions.manual}.
  *
  * The grid settles while the live `sort` differs from the order the on-screen
  * `rows` reflect. That order is snapshotted whenever `rows` change, since

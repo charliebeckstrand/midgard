@@ -13,7 +13,7 @@ import { tooltipAfterHover } from '../helpers/tooltip'
  * `@floating-ui/react`, so a hover tooltip only surfaces here. The clip half is
  * `browser/grid-footer-content-truncate`.
  *
- * `GridFooter.content` is a consumer slot, so this asserts the composition it
+ * `GridFooterOptions.content` is a consumer slot, so this asserts the composition it
  * documents rather than a component of its own: a `truncate` label gated on
  * {@link useTruncation}, which is also the arrangement that puts `block` up
  * against the `inline-flex` {@link TooltipTrigger} clones onto its child.

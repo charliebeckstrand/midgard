@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import type { GridColumn, GridEditableConfig } from '../../modules/grid'
+import type { GridColumn, GridEditableOptions } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { bySlot, getSlot, renderUI, screen } from '../helpers'
 import { gridCell } from '../helpers/grid-cells'
@@ -25,7 +25,7 @@ describe('grid commit on leave (real browser)', () => {
 		{ id: 'note', title: 'Note', field: 'note', cell: (row) => row.note, readOnly: true },
 	]
 
-	function renderGrid(editable: Partial<GridEditableConfig>) {
+	function renderGrid(editable: Partial<GridEditableOptions>) {
 		const onCommit = vi.fn()
 
 		const view = renderUI(

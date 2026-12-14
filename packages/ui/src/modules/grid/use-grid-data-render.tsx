@@ -19,6 +19,7 @@ import { manualGroupPredicate } from './engine/grid-group/resolve'
 import { applyRowKeyOrder } from './engine/grid-group/row-manager'
 import { manualSegmentOpen } from './engine/grid-group/segments'
 import { getGroupKey } from './engine/grid-items/items'
+import { resolveNewRowAdd } from './engine/grid-new-row-column'
 import { resolveReorder } from './engine/grid-reorder-compute'
 import { composeCellDoubleClick } from './engine/grid-row/bridges'
 import { GridBusyStatus } from './grid-busy-status'
@@ -303,7 +304,7 @@ export function useGridDataRender<T>(
 		// container built around the grid (see `GridDataProps.width`).
 		fitContent: width === 'fit',
 		// Infinite scroll holds the auto-fit column widths steady by default, so an
-		// appended batch never reflows the columns (see `GridInfiniteScroll.stableColumnWidths`).
+		// appended batch never reflows the columns (see `GridInfiniteScrollOptions.stableColumnWidths`).
 		// `resolveInfiniteScroll` already defaulted the flag; `useGridTable` treats an
 		// absent binding (undefined) as off.
 		stableColumnWidths: infiniteScroll?.stableColumnWidths,
@@ -792,7 +793,7 @@ export function useGridDataRender<T>(
 			}}
 			newRow={{
 				place: newRowPlace,
-				add: editable?.newRowAdd || undefined,
+				add: resolveNewRowAdd(editable?.newRowAdd) ?? undefined,
 			}}
 			grandTotal={grandTotal}
 			scroll={{

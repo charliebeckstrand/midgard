@@ -7,7 +7,7 @@
 
 import { isThenable } from '../../../../utilities/is-thenable'
 import type { GridEditSource } from '../../grid-data-types'
-import type { GridCellChange, GridCellRef, GridEditableConfig } from '../../grid-editing-types'
+import type { GridCellChange, GridCellRef, GridEditableOptions } from '../../grid-editing-types'
 import type { GridColumn } from '../../types'
 import type { GridSaveOutcome } from '../grid-announcements'
 import { findColumnLabel } from '../grid-column/label'
@@ -242,8 +242,8 @@ function byRow<C extends GridCellRef>(cells: readonly C[]): Map<string | number,
 	return rows
 }
 
-/** The sink of a commit, {@link GridEditableConfig.onCommit}. @internal */
-type CommitSink = GridEditableConfig['onCommit']
+/** The sink of a commit, {@link GridEditableOptions.onCommit}. @internal */
+type CommitSink = GridEditableOptions['onCommit']
 
 /**
  * One `onCommit` batch that returned a promise: the row, the drafts of its

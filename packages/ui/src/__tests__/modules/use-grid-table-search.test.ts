@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { GridColumn, GridSort } from '../../modules/grid'
+import type { GridColumn, GridSortOptions } from '../../modules/grid'
 import { useGridTable } from '../../modules/grid/use-grid-table'
 import { engineTable } from '../helpers/grid-engine'
 
@@ -27,7 +27,7 @@ describe('useGridTable search', () => {
 
 	const getKey = (row: Row) => `row-${row.id}`
 
-	function view(query: string, sort: GridSort['value']) {
+	function view(query: string, sort: GridSortOptions['value']) {
 		const { result } = renderHook(() =>
 			useGridTable<Row>({
 				rows,
@@ -42,7 +42,7 @@ describe('useGridTable search', () => {
 	}
 
 	/** The rows and keys of a stock engine table. */
-	function engineView(query: string, sort: GridSort['value']) {
+	function engineView(query: string, sort: GridSortOptions['value']) {
 		const shown = engineTable(rows, columns, getKey, { query, sort: sort ?? [] }).getRowModel().rows
 
 		return {

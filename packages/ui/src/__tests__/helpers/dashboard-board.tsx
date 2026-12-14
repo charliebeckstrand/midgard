@@ -4,8 +4,8 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { Mock } from 'vitest'
 import { afterEach, beforeEach, expect, onTestFinished, vi } from 'vitest'
 import type {
-	DashboardLayoutBinding,
 	DashboardLayoutItem,
+	DashboardLayoutOptions,
 	DashboardProps,
 } from '../../modules/dashboard'
 import { Dashboard, DashboardTile } from '../../modules/dashboard'
@@ -180,7 +180,7 @@ export function carryTile(grip: HTMLElement, pitch = 50): TileCarry {
 export function useControlledLayout(
 	initial: DashboardLayoutItem[],
 	onLayout?: (next: DashboardLayoutItem[]) => void,
-): DashboardLayoutBinding {
+): DashboardLayoutOptions {
 	const [value, setValue] = useState(initial)
 
 	return {

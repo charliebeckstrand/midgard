@@ -6,7 +6,7 @@ import type {
 	GridCellRef,
 	GridCellRefusal,
 	GridColumn,
-	GridEditableConfig,
+	GridEditableOptions,
 } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { NO_HOVER_QUERY, PHONE_QUERY } from '../../utilities/media-query'
@@ -43,7 +43,7 @@ const columns: GridColumn<Row>[] = [
  * grid, and `hide` and `show` change its mode.
  */
 function renderPhoneGrid(
-	editable: Partial<GridEditableConfig> = {},
+	editable: Partial<GridEditableOptions> = {},
 	gridColumns: GridColumn<Row>[] = columns,
 ) {
 	stubMatchMedia((query) => query === NO_HOVER_QUERY || query === PHONE_QUERY)

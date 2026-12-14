@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type {
 	GridCellRefusal,
 	GridColumn,
-	GridEditableConfig,
+	GridEditableOptions,
 	GridNewRowAddContext,
 	GridProps,
 } from '../../modules/grid'
@@ -38,7 +38,7 @@ describe('Grid new row', () => {
 	const moveFocus = (element: HTMLElement) => act(() => element.focus())
 
 	function renderNewRow(
-		editable: Partial<GridEditableConfig> = {},
+		editable: Partial<GridEditableOptions> = {},
 		props: Partial<GridProps<SessionRow>> = {},
 		cols: GridColumn<SessionRow>[] = sessionColumns,
 	) {
@@ -162,7 +162,7 @@ describe('Grid new row', () => {
 	})
 
 	it('infers the editor of a slot cell from the rows of the same render', () => {
-		const editable: GridEditableConfig = {
+		const editable: GridEditableOptions = {
 			session: 'managed',
 			newRow: 'bottom',
 			onRowAdd: vi.fn(),
@@ -351,6 +351,8 @@ describe('Grid new row', () => {
 			expect(resolveNewRowAddWidth(true, { width: 90 }, 70)).toBe(90)
 
 			expect(resolveNewRowAddWidth(true, {}, 70)).toBe(70)
+
+			expect(resolveNewRowAddWidth(true, true, 70)).toBe(70)
 
 			// Before its first measure, the column takes the width of its content.
 			expect(resolveNewRowAddWidth(true, undefined, null)).toBeUndefined()

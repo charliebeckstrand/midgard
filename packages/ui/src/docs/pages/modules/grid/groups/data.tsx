@@ -38,7 +38,7 @@ export const salesColumns: GridColumn<Sale>[] = [
 		cell: (row) => <MoneyText amount={row.revenue} />,
 		value: (row) => row.revenue,
 		aggregate: 'sum',
-		aggCell: ({ value }) => <MoneyText amount={Number(value)} />,
+		aggregateCell: ({ value }) => <MoneyText amount={Number(value)} />,
 	},
 	{
 		id: 'perUnit',
@@ -52,6 +52,6 @@ export const salesColumns: GridColumn<Sale>[] = [
 
 			return units === 0 ? null : revenue / units
 		},
-		aggCell: ({ value }) => (value === null ? '' : <MoneyText amount={Number(value)} />),
+		aggregateCell: ({ value }) => (value === null ? '' : <MoneyText amount={Number(value)} />),
 	},
 ]

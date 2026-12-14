@@ -15,7 +15,7 @@ import {
 	writeRowsPlan,
 } from '../../modules/grid/engine/grid-edit/transition'
 import type { GridEditSource } from '../../modules/grid/grid-data-types'
-import type { GridEditableConfig } from '../../modules/grid/grid-editing-types'
+import type { GridEditableOptions } from '../../modules/grid/grid-editing-types'
 import { intlEn } from '../../primitives/intl/intl-catalog'
 
 type Row = { id: number; name: string; note: string }
@@ -37,7 +37,7 @@ const source: GridEditSource<Row> = {
 const at = (rowKey: number, columnId = 'name') => ({ rowKey, columnId })
 
 /** A config with a sink, and the fields of `extra`. */
-const config = (extra: Partial<GridEditableConfig>): GridEditableConfig => ({
+const config = (extra: Partial<GridEditableOptions>): GridEditableOptions => ({
 	onCommit: () => {},
 	...extra,
 })

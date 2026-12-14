@@ -80,4 +80,4 @@ export {
 	type SeatChartMajorityOptions,
 	type SeatChartProps,
 } from './seat-chart'
-export type { SectorLabels } from './sector-chart'
+export type { ChartSectorLabelOptions } from './sector-chart'

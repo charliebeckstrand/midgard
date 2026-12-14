@@ -36,6 +36,7 @@ Use the name in each component that has the idea, and do not use the alias in th
 
 A feature prop reads through `resolveOption(value, defaults)`: `true` gives the defaults, `false` switches it off, and absent gives the default state.
 A value that acts only while the feature is on goes in the options object, not in a sibling prop.
+The name of an object that any prop takes does not end in `Config`, `Input`, or `Binding`.
 A tooltip is one `tooltip` prop of `TooltipProp`, read through `resolveTooltip` (`tooltip-prop-boundary.test.ts`).
 
 `prop-vocabulary-boundary.test.ts` holds each row that has an entry in the last column, except the `onChange` row, and the feature row.

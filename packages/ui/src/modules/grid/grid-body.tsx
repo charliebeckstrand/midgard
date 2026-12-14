@@ -13,7 +13,7 @@ import type { GridGroup } from './engine/grid-group/tree'
 import type { GridItemSource } from './engine/grid-items/items'
 import { NO_MOTIONS, gridItems, groupTotaled } from './engine/grid-items/items'
 import { gridMessages } from './engine/grid-messages'
-import type { GridGroupBy, GridGroupHeaderRow } from './grid-data-types'
+import type { GridGroupByOptions, GridGroupHeaderRow } from './grid-data-types'
 import type { GridItemRowContext } from './grid-item-utilities'
 import { renderItemRow } from './grid-item-utilities'
 import type { GridRowsProps } from './grid-row'
@@ -117,8 +117,8 @@ type GridBodyProps<T> = GridRowsProps<T> & {
 	} | null
 	/** The grouped column id, read for each group header's value; `null` when ungrouped. */
 	groupColumnId: string | number | null
-	/** Group-header label override from the {@link GridGroupBy} binding, if any. */
-	groupLabel: GridGroupBy['header']
+	/** Group-header label override from the {@link GridGroupByOptions} binding, if any. */
+	groupLabel: GridGroupByOptions['header']
 	/** Append a per-group total row under each group's leaves; effective only while columns aggregate. */
 	groupTotalRow: boolean | undefined
 	/**

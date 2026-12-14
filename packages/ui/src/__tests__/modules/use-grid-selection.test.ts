@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { useControllableBinding } from '../../hooks/use-controllable'
-import type { GridSelection } from '../../modules/grid'
+import type { GridSelectionOptions } from '../../modules/grid'
 import { EMPTY_SET } from '../../modules/grid/engine/grid-constants'
 import { useGridSelectionActions } from '../../modules/grid/use-grid-selection'
 
@@ -14,7 +14,7 @@ function useGridSelection<T>({
 	rowKeys,
 	rows = [],
 }: {
-	selectionConfig: GridSelection<T> | undefined
+	selectionConfig: GridSelectionOptions<T> | undefined
 	rowKeys: (string | number)[]
 	rows?: readonly T[]
 }) {

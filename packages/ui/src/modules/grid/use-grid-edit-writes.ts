@@ -20,7 +20,7 @@ import type { GridHistoryCell, GridHistoryStep, GridPendingEntry } from './engin
 import { historyStep, historyValue, recordWrite } from './engine/grid-edit/history'
 import { findCoord, readKeyPress } from './engine/grid-edit/utilities'
 import type { GridEditSource } from './grid-data-types'
-import type { GridCellChange, GridEditableConfig } from './grid-editing-types'
+import type { GridCellChange, GridEditableOptions } from './grid-editing-types'
 import type { GridColumn } from './types'
 import type { GridEditHistory } from './use-grid-edit-history'
 
@@ -57,7 +57,7 @@ export function useGridEditWrites<T>({
 	history: GridEditHistory
 	/** Whether the config has an `onCommit` sink. */
 	hasCommit: boolean
-	sendCommit: GridEditableConfig['onCommit']
+	sendCommit: GridEditableOptions['onCommit']
 	sendReject: (refused: GridCellChange[]) => void
 	/** Holds an async batch as pending until it settles (see `useGridEditSweep`). */
 	trackBatch: (batch: InFlightBatch, entry: GridPendingEntry) => void

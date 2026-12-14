@@ -26,7 +26,7 @@ import type { GridHistoryState } from './grid-editing-types'
  * @internal
  */
 export type GridEditHistory = {
-	/** Whether {@link GridEditableConfig.history} turns the history on. */
+	/** Whether {@link GridEditableOptions.history} turns the history on. */
 	on: boolean
 	/** Records one saved entry. It does nothing while the history is off. */
 	record: (entry: GridHistoryEntry) => void
@@ -50,8 +50,8 @@ const EMPTY_STATE: GridHistoryState = { canUndo: false, canRedo: false }
  * `restore` keep their identity, so the sweep and the settle can read them without a new
  * dependency. `onChange` hears the state each time either value flips.
  *
- * @param history - The {@link GridEditableConfig.history} flag.
- * @param onChange - The {@link GridEditableConfig.onHistoryChange} callback.
+ * @param history - The {@link GridEditableOptions.history} flag.
+ * @param onChange - The {@link GridEditableOptions.onHistoryChange} callback.
  * @internal
  */
 export function useGridEditHistory(

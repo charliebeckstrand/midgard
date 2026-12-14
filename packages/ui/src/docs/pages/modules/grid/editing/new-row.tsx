@@ -2,7 +2,7 @@ import { UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
-import type { GridCellRefusal, GridColumn, GridEditableConfig } from 'ui/modules/grid'
+import type { GridCellRefusal, GridColumn, GridEditableOptions } from 'ui/modules/grid'
 import { Grid } from 'ui/modules/grid'
 import { Flex } from 'ui/structure/flex'
 import { isRole } from '../../../../data/people.ts'
@@ -14,7 +14,7 @@ export type AddControl = 'button' | 'custom' | 'none'
 
 // The Add control of each choice: the button of the grid, a button of the
 // example, or none.
-function toAddConfig(choice: AddControl): GridEditableConfig['newRowAdd'] {
+function toAddConfig(choice: AddControl): GridEditableOptions['newRowAdd'] {
 	if (choice === 'none') return false
 
 	if (choice === 'button') return undefined

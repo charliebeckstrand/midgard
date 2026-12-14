@@ -217,7 +217,7 @@ export function seedFromKey(press: GridKeyPress, kind: EditorKind): string | num
 export type GridActiveEdit = GridCellRef
 
 /**
- * The reserved row key of the new-row slot ({@link GridEditableConfig.newRow}).
+ * The reserved row key of the new-row slot ({@link GridEditableOptions.newRow}).
  * A symbol cannot equal a key that `getKey` returns. The drafts of the slot
  * therefore share the draft store with the data rows, and never collide with
  * one. The key never reaches `rows`, `cell`, `onCommit`, or `onRowAdd`.

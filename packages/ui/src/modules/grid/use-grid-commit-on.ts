@@ -1,5 +1,5 @@
 import { useDevWarning } from '../../hooks/use-dev-warning'
-import type { GridEditableConfig } from './grid-editing-types'
+import type { GridEditableOptions } from './grid-editing-types'
 
 /**
  * The warning for a `commitOn` that asks for more than `'explicit'` without the
@@ -8,8 +8,8 @@ import type { GridEditableConfig } from './grid-editing-types'
 const COMMIT_ON_WITHOUT_SESSION_WARNING =
 	"Grid: `editable.commitOn` commits a session that the grid owns, but `editable.session` is 'manual', where you own every exit. The setting has no effect. Set `session: 'managed'` to commit a session on leave."
 
-/** The commit policy of a grid-owned session, {@link GridEditableConfig.commitOn}. @internal */
-export type CommitOn = NonNullable<GridEditableConfig['commitOn']>
+/** The commit policy of a grid-owned session, {@link GridEditableOptions.commitOn}. @internal */
+export type CommitOn = NonNullable<GridEditableOptions['commitOn']>
 
 /**
  * The commit policy that applies, from the policy the config asks for. The

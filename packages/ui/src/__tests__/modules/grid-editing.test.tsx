@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Input } from '../../components/input'
-import type { GridCellRef, GridColumn, GridEditableConfig, GridProps } from '../../modules/grid'
+import type { GridCellRef, GridColumn, GridEditableOptions, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import {
 	act,
@@ -1199,7 +1199,7 @@ describe("Grid double-click-to-edit (session: 'managed')", () => {
  * sink stay the model, so a consumer binding reads the same as under row scope.
  */
 describe("Grid cell-scoped editing (scope: 'cell')", () => {
-	const renderCellGrid = (editable: Partial<GridEditableConfig> = {}) =>
+	const renderCellGrid = (editable: Partial<GridEditableOptions> = {}) =>
 		renderSessionGrid({ editable: { scope: 'cell', ...editable } })
 
 	it('mounts an editor in the entered cell alone, leaving the row it sits in reading', () => {
@@ -1714,7 +1714,7 @@ describe('Grid commit-and-move keys', () => {
 		{ id: 'count', title: 'Count', field: 'count', cell: (row) => String(row.count) },
 	]
 
-	const renderKeysGrid = (editable: Partial<GridEditableConfig> = {}) =>
+	const renderKeysGrid = (editable: Partial<GridEditableOptions> = {}) =>
 		renderSessionGrid({ editable: { scope: 'cell', ...editable }, cols: keyColumns })
 
 	/** The cell the cursor sits on, as `aria-activedescendant` names it. */

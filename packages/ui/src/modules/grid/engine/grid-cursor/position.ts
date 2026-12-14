@@ -7,7 +7,7 @@ import { clamp } from '../../../../utilities/clamp'
 export type Coord = { row: number; col: number }
 
 /**
- * The cursor row of the new-row slot ({@link GridEditableConfig.newRow}). It
+ * The cursor row of the new-row slot ({@link GridEditableOptions.newRow}). It
  * stays the same while the data rows change, so a cursor on the slot stays
  * there when a row is added. It is not `-1`, which a cell of an unknown row
  * reads as. @internal

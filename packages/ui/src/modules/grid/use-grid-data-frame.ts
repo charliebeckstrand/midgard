@@ -383,7 +383,7 @@ export function useGridDataFrame<T>({
 	// column reorder stands down while it's active (documented on `rowReorder`).
 	const reorderActive = canReorder && hasData && !rowReorderActive
 
-	// Opt-in row-sort FLIP (see `GridSort.animate`), resolved to the plain body: it
+	// Opt-in row-sort FLIP (see `GridSortOptions.animate`), resolved to the plain body: it
 	// stands down under virtualization (windowed rows unmount on scroll, leaving no
 	// stable element to glide), under either grouping mode (whose group and leaf
 	// rows run their own reveals), and under master-detail (an open panel row would

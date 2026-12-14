@@ -9,12 +9,12 @@ import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/grid'
 import { groupValueLabel } from './engine/grid-column/label'
-import type { GridGroupBy } from './grid-data-types'
+import type { GridGroupByOptions } from './grid-data-types'
 
 /**
  * The disclosure button of a group-header row. The group's value and count
  * (`Developer (3)`) sit at the start, or the label of a
- * {@link GridGroupBy.header} override. A chevron at the trailing edge
+ * {@link GridGroupByOptions.header} override. A chevron at the trailing edge
  * points right while collapsed and down while expanded. The client and the
  * manual group rows share it. The visible label is the accessible name, and
  * `aria-expanded` gives the state.
@@ -33,7 +33,7 @@ export function GridGroupDisclosure({
 	count: number
 	/** The grouped column id, which a `header` override receives. */
 	columnId: string | number
-	header: GridGroupBy['header']
+	header: GridGroupByOptions['header']
 	expanded: boolean
 	onToggle: () => void
 }) {

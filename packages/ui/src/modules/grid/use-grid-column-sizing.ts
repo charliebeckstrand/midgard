@@ -17,7 +17,7 @@ import { appendsKeys } from './engine/grid-table/state'
 import type { GridColumn, GridColumnSizingState } from './types'
 
 /** Options for {@link useGridColumnSizing}. @internal */
-type GridColumnSizingOptions<T> = {
+type GridColumnSizingParams<T> = {
 	resizable: boolean
 	/**
 	 * Whether the consumer controls `columnSizing`. The table then takes the fixed
@@ -285,7 +285,7 @@ export function useGridColumnSizing<T>({
 	autoSizingRef,
 	clearPreference,
 	setContentSizing,
-}: GridColumnSizingOptions<T>): GridColumnSizingResult {
+}: GridColumnSizingParams<T>): GridColumnSizingResult {
 	// Whether the width passes run. A controlled binding holds the data columns, but
 	// a content-sized column is never the consumer's to size, so its pass still runs.
 	const automatic = resizable && (!controlled || columns.some(isContentSized))

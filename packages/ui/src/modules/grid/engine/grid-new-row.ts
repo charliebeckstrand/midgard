@@ -1,4 +1,4 @@
-import type { GridEditableConfig } from '../grid-editing-types'
+import type { GridEditableOptions } from '../grid-editing-types'
 import type { GridNewRowPosition } from './grid-cursor/position'
 import type { EditableColumn, GridDraft, GridDraftStore, NewRowEntry } from './grid-edit/utilities'
 import { NEW_ROW_KEY, isBlankDraft, isColumnEditable } from './grid-edit/utilities'
@@ -10,7 +10,7 @@ import { NEW_ROW_KEY, isBlankDraft, isColumnEditable } from './grid-edit/utiliti
  * @internal
  */
 export function resolveNewRow(
-	config: GridEditableConfig | undefined,
+	config: GridEditableOptions | undefined,
 	managed: boolean,
 ): GridNewRowPosition {
 	if (!managed || config?.newRow == null || config.onRowAdd == null) return null

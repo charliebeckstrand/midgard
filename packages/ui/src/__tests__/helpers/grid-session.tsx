@@ -1,7 +1,7 @@
 import type { RenderResult } from '@testing-library/react'
 import type { Mock } from 'vitest'
 import { vi } from 'vitest'
-import type { GridColumn, GridEditableConfig } from '../../modules/grid'
+import type { GridColumn, GridEditableOptions } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { renderUI } from './render-ui'
 import { allBySlot } from './slot-queries'
@@ -54,7 +54,7 @@ export function renderSessionGrid({
 	cols = sessionColumns,
 	rows = sessionRows,
 }: {
-	editable?: Partial<GridEditableConfig>
+	editable?: Partial<GridEditableOptions>
 	cols?: GridColumn<SessionRow>[]
 	rows?: SessionRow[]
 } = {}): SessionGrid {

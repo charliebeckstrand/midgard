@@ -121,7 +121,7 @@ export const GRID_STATUS_DEBOUNCE_MS = 150
 export const GRID_SEARCH_DEBOUNCE_MS = 200
 
 /**
- * Placeholder skeleton rows shown under an expanded {@link GridGroupBy.manual}
+ * Placeholder skeleton rows shown under an expanded {@link GridGroupByOptions.manual}
  * group while its children load. A group opens instantly on expand, and these
  * fill it until the consumer's `onGroupExpand` fetch feeds the children back. A
  * single loading line stands in for the whole group, whatever its size (server

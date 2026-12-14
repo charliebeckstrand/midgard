@@ -5,13 +5,13 @@ import { useControllableBinding } from '../../hooks/use-controllable'
 import { toggleItem } from '../../utilities/toggle-item'
 import { EMPTY_SET } from './engine/grid-constants'
 import { resolveDetailExpansion } from './engine/grid-group/resolve'
-import type { GridExpandable } from './grid-data-types'
+import type { GridExpandableOptions } from './grid-data-types'
 
 /** Stable default predicate for grids that don't restrict which rows expand. @internal */
 const ALWAYS_EXPANDABLE = () => true
 
 /**
- * Resolves the {@link GridExpandable} binding into master-detail state: the
+ * Resolves the {@link GridExpandableOptions} binding into master-detail state: the
  * controllable expanded-key set (uncontrolled from `defaultValue`, else an empty
  * set). The state also holds a stable per-key toggle, the detail renderer, and
  * the per-row expandability predicate. Then {@link resolveDetailExpansion} gives
@@ -26,7 +26,7 @@ const ALWAYS_EXPANDABLE = () => true
  * @internal
  */
 export function useGridExpansion<T>(
-	config: GridExpandable<T> | undefined,
+	config: GridExpandableOptions<T> | undefined,
 	idScope: string,
 	paginated: boolean,
 ) {

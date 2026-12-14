@@ -51,7 +51,10 @@ export type GridColumnGroup = {
  * `value` with an `onValueChange` sink, so a consumer can persist the group
  * layout that the manager and a header drag produce.
  */
-export type GridColumnGroups = GridColumnGroup[] | ControllableBinding<GridColumnGroup[]>
+export type GridColumnGroups = GridColumnGroup[] | GridColumnGroupsOptions
+
+/** The object form of {@link GridColumnGroups}: a controlled or uncontrolled `value`. */
+export type GridColumnGroupsOptions = ControllableBinding<GridColumnGroup[]>
 
 /**
  * A resolved group-header span: either a `group` band covering `colSpan`

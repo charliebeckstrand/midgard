@@ -5,7 +5,7 @@ import { getSlot, renderUI, screen, waitFor } from '../../helpers'
 
 /**
  * The footer's trailing slot shrinks past its content, so custom
- * {@link GridFooter.content} that opts into `truncate` clips against the bar
+ * {@link GridFooterOptions.content} that opts into `truncate` clips against the bar
  * instead of running out of it (`k.summary.trailing` carries why).
  *
  * Only real layout can see this: jsdom reports `scrollWidth`/`clientWidth` as 0

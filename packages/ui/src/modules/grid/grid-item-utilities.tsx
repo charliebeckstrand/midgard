@@ -5,7 +5,7 @@ import type { GridItem, GridItemMotion } from './engine/grid-items/items'
 import { getGroupKey } from './engine/grid-items/items'
 import type { GridWindowRowProps } from './engine/grid-row/shell'
 import { itemAriaRowIndex } from './engine/grid-row/shell'
-import type { GridGroupBy } from './grid-data-types'
+import type { GridGroupByOptions } from './grid-data-types'
 import { GridDetailRow } from './grid-detail-row'
 import { GridGroupLeafRow, leafRowProps } from './grid-group-leaf-row'
 import { GridGroupPlaceholderRow, GridGroupRow } from './grid-group-row'
@@ -25,8 +25,8 @@ export type GridItemRowContext<T> = {
 	rowsProps: GridRowsProps<T>
 	/** The grouped column id, read for each group header's value; `null` when ungrouped. */
 	groupColumnId: string | number | null
-	/** Group-header label override from the {@link GridGroupBy} binding, if any. */
-	header: GridGroupBy['header']
+	/** Group-header label override from the {@link GridGroupByOptions} binding, if any. */
+	header: GridGroupByOptions['header']
 	/** Whether each client group shows a total row. */
 	totaled: boolean
 	/** The row-manager overlay presentation (per-group color), or `null` when off. */

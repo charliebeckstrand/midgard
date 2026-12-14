@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import type { GridColumn, GridColumnGroup, GridEditableConfig } from '../../../modules/grid'
+import type { GridColumn, GridColumnGroup, GridEditableOptions } from '../../../modules/grid'
 import { Grid } from '../../../modules/grid'
 import { WINDOW_ABOVE } from '../../../primitives/virtual/virtual-policy'
 import {
@@ -36,7 +36,7 @@ describe('grid new row (real browser)', () => {
 	}))
 
 	function renderGrid(
-		editable: Partial<GridEditableConfig>,
+		editable: Partial<GridEditableOptions>,
 		{
 			sticky = false,
 			windowed = true,

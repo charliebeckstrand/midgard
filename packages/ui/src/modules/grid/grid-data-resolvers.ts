@@ -30,8 +30,12 @@ import { clearFocusTarget } from './engine/grid-sticky-insets'
 import type { GridColumnFilter, GridGlobalFilterView } from './engine/grid-table/filter-view'
 import type { GridPaginationView } from './engine/grid-table/pagination-view'
 import type { GridColumnResize } from './engine/grid-table/resize-view'
-import type { GridFooter, GridFooterStats, GridInfiniteScroll } from './grid-data-types'
-import type { GridColumn, GridColumnFilters, GridSearch } from './types'
+import type {
+	GridFooterOptions,
+	GridFooterStats,
+	GridInfiniteScrollOptions,
+} from './grid-data-types'
+import type { GridColumn, GridColumnFiltersOptions, GridSearchOptions } from './types'
 import type { GridNavTableProps } from './use-grid-navigation'
 
 /**
@@ -55,11 +59,11 @@ export function resolveSortable<T>(columns: GridColumn<T>[]): GridColumn<T>[] {
  */
 export type ResolvedInfiniteScroll = Required<
 	Pick<
-		GridInfiniteScroll,
+		GridInfiniteScrollOptions,
 		'onLoadMore' | 'hasMore' | 'loadingMore' | 'threshold' | 'stableColumnWidths'
 	>
 > &
-	Pick<GridInfiniteScroll, 'endMessage' | 'error'> & {
+	Pick<GridInfiniteScrollOptions, 'endMessage' | 'error'> & {
 		/** Server-known total row count, or `null` when the full extent is unknown. */
 		rowCount: number | null
 		/** Whether the trailing loading indicator shows while `loadingMore`. */
@@ -81,7 +85,7 @@ export type ResolvedInfiniteScroll = Required<
  * @internal
  */
 export function resolveInfiniteScroll(
-	infiniteScroll: GridInfiniteScroll | undefined,
+	infiniteScroll: GridInfiniteScrollOptions | undefined,
 	/** Rows currently loaded (the source `rows` length); derives `hasMore` under `rowCount`. */
 	loadedCount: number,
 ): ResolvedInfiniteScroll | null {
@@ -279,7 +283,7 @@ export function resolveTableProps(args: {
  * The grid's `aria-rowcount`:
  *
  * - The server total + 1 when paginating with a known total, or
- *   infinite-scrolling with a known {@link GridInfiniteScroll.rowCount}.
+ *   infinite-scrolling with a known {@link GridInfiniteScrollOptions.rowCount}.
  * - The rendered count + 1 when unpaginated.
  * - ARIA's `-1` "indeterminate" sentinel when the whole extent is unknown.
  *
@@ -317,7 +321,7 @@ export function resolveAriaRowCount(
  * server total does not count them. @internal
  */
 export function resolveFooterStats(args: {
-	footer: GridFooter | undefined
+	footer: GridFooterOptions | undefined
 	/** The supplied row count, before any filter. */
 	sourceCount: number
 	/** Full filtered row extent across all pages (the grid's `dataRowCount`). */
@@ -525,7 +529,7 @@ export function resolveResizeLayout<T>(args: {
  * header. The header's affordances (sort toggles, funnels, the right-click
  * menu) are therefore the only way back to the rows, and have to stay live.
  * Client-side, `rows` still holds the source and the case never arose.
- * Server-side ({@link GridColumnFilters.manual}), the consumer feeds back the *filtered*
+ * Server-side ({@link GridColumnFiltersOptions.manual}), the consumer feeds back the *filtered*
  * set, so an over-narrow rule leaves zero rows here. Standing the header down
  * then strands the user in a view they cannot undo. Row-level actions still
  * read `hasRows`: dragging a row needs a row.
@@ -624,8 +628,8 @@ export function resolveNewRowIndex(args: {
  * @internal
  */
 export function manualNarrowed(args: {
-	search: GridSearch | undefined
-	columnFilters: GridColumnFilters | undefined
+	search: GridSearchOptions | undefined
+	columnFilters: GridColumnFiltersOptions | undefined
 	globalFilter: GridGlobalFilterView | null
 	filters: GridColumnFilter | null
 }): boolean {
@@ -678,7 +682,7 @@ export function rowReorderPermitted(args: {
 
 /**
  * The active highlight-search query: the debounced quick-search value when the
- * search marks rather than prunes ({@link GridSearch.mode} `'highlight'`) and it holds
+ * search marks rather than prunes ({@link GridSearchOptions.mode} `'highlight'`) and it holds
  * a query, else `null`. Data cells read it through {@link GridHighlightContext} to
  * mark their matches; `null` while the search filters, is empty, or is unset.
  * Kept out of {@link GridData} for its cognitive-complexity budget.
@@ -686,7 +690,7 @@ export function rowReorderPermitted(args: {
  * @internal
  */
 export function resolveHighlightQuery(
-	search: GridSearch | undefined,
+	search: GridSearchOptions | undefined,
 	globalFilter: GridGlobalFilterView | null,
 ): string | null {
 	if (search?.mode !== 'highlight') return null

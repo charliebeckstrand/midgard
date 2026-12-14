@@ -8,7 +8,7 @@ import { toggleItem } from '../../utilities/toggle-item'
 import { EMPTY_SET } from './engine/grid-constants'
 import type { GroupExpansion } from './engine/grid-group/tree'
 import { ALL_GROUPS_CLOSED, ALL_GROUPS_OPEN } from './engine/grid-group/tree'
-import type { GridGroupBy, GridGroupHeaderRow } from './grid-data-types'
+import type { GridGroupByOptions, GridGroupHeaderRow } from './grid-data-types'
 
 /** Resolved row-grouping state for {@link useGridTable} and the grouped body. @internal */
 type GridRowGroupingResult<T> = {
@@ -29,11 +29,11 @@ type GridRowGroupingResult<T> = {
 	/** Toggles a manual group's expansion, emitting `onExpandedChange` (and `onGroupExpand` when opening). */
 	toggleGroup: (key: string | number) => void
 	/** The group-header label override from the binding, if any. */
-	header: GridGroupBy['header']
+	header: GridGroupByOptions['header']
 }
 
 /**
- * Resolves the {@link GridGroupBy} binding into the grouping state the grid
+ * Resolves the {@link GridGroupByOptions} binding into the grouping state the grid
  * runs on:
  *
  * - the grouped column id, controllable: the group-by button writes it back
@@ -55,7 +55,7 @@ type GridRowGroupingResult<T> = {
  * @internal
  */
 export function useGridRowGrouping<T>(
-	config: GridGroupBy<T> | undefined,
+	config: GridGroupByOptions<T> | undefined,
 	isGroupable: (id: string | number) => boolean,
 ): GridRowGroupingResult<T> {
 	const [grouping, setGrouping] = useControllableBinding(config, null)

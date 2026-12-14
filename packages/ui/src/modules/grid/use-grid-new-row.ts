@@ -38,7 +38,7 @@ import {
 	stageEmptyRefusals,
 } from './engine/grid-new-row'
 import type { GridEditSource } from './grid-data-types'
-import type { GridEditableConfig } from './grid-editing-types'
+import type { GridEditableOptions } from './grid-editing-types'
 import type { GridColumn } from './types'
 
 /** The warning for a slot under a session that the consumer owns. @internal */
@@ -82,7 +82,7 @@ export type GridNewRowApi = {
 }
 
 /**
- * Owns the new-row slot of an editable grid ({@link GridEditableConfig.newRow}).
+ * Owns the new-row slot of an editable grid ({@link GridEditableOptions.newRow}).
  * The slot is not a data row. Its drafts live in the session's draft store
  * under the reserved key {@link NEW_ROW_KEY}, which no data row has, and the
  * commit sweep never takes them. They leave the store through an add, or an
@@ -110,7 +110,7 @@ export function useGridNewRow<T>({
 	moveTo,
 	seatNewRow,
 }: {
-	config: GridEditableConfig | undefined
+	config: GridEditableOptions | undefined
 	managed: boolean
 	/** Where the slot shows, from {@link resolveNewRow}. */
 	position: GridNewRowPosition

@@ -8,7 +8,7 @@ import { chartFrameSizing } from '../engine/chart-frame/sizing'
 import type { ChartLegendItem } from '../engine/chart-legend/legend'
 import { readoutCell, readoutRow } from '../engine/chart-series'
 import type { ChartReadout } from '../engine/types'
-import type { SectorLabels } from './sector-chart'
+import type { ChartSectorLabelOptions } from './sector-chart'
 
 /**
  * The default ratio of a pie or a donut with a side legend and no callouts.
@@ -31,7 +31,9 @@ export function sideLegendRatio(aside: boolean, callouts: boolean): ChartAspectR
 }
 
 /** Defaults both label switches off. @internal */
-export function resolveLabels(labels: SectorLabels | undefined): Required<SectorLabels> {
+export function resolveLabels(
+	labels: ChartSectorLabelOptions | undefined,
+): Required<ChartSectorLabelOptions> {
 	return { segment: labels?.segment ?? false, callouts: labels?.callouts ?? false }
 }
 

@@ -37,7 +37,7 @@ const columns: GridColumn<Sale>[] = [
 		cell: (row) => `$${row.revenue}`,
 		value: (row) => row.revenue,
 		aggregate: 'sum',
-		aggCell: ({ value }) => `$${value}`,
+		aggregateCell: ({ value }) => `$${value}`,
 	},
 	{
 		// A weighted ratio across two fields: the custom form needs row access,
@@ -295,7 +295,7 @@ describe('Grid aggregation rendering', () => {
 
 		expect(west).not.toBeNull()
 
-		// West units 10+30=40, revenue $100+$300=$400 via aggCell, $/unit 400/40=$10.00.
+		// West units 10+30=40, revenue $100+$300=$400 via aggregateCell, $/unit 400/40=$10.00.
 		expect(west?.textContent).toContain('40')
 
 		expect(west?.textContent).toContain('$400')
@@ -354,7 +354,7 @@ describe('Grid aggregation rendering', () => {
 
 		const grandGrouped = grouped.container.querySelector('[data-total-row="grand"]')
 
-		// Every row: units 100, revenue $1200 (via aggCell), $/unit 1200/100 = $12.00.
+		// Every row: units 100, revenue $1200 (via aggregateCell), $/unit 1200/100 = $12.00.
 		expect(grandGrouped?.textContent).toContain('100')
 
 		expect(grandGrouped?.textContent).toContain('$1200')

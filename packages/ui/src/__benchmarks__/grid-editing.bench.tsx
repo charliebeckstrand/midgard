@@ -9,7 +9,7 @@
  */
 
 import { Grid } from '../modules/grid'
-import type { GridEditableConfig } from '../modules/grid/grid-editing-types'
+import type { GridEditableOptions } from '../modules/grid/grid-editing-types'
 import type { GridColumn } from '../modules/grid/types'
 import { noop } from '../utilities/noop'
 import { compareBenches } from './compare'
@@ -81,7 +81,7 @@ const NEW_ROW = {
 	session: 'managed',
 	newRow: 'bottom',
 	onRowAdd: noop,
-} satisfies GridEditableConfig
+} satisfies GridEditableOptions
 
 compareBenches('Grid · editable new row', (bench) => {
 	mountBenches(

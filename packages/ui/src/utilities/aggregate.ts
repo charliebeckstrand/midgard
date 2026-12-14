@@ -1,6 +1,6 @@
 /**
  * The built-in aggregation names. The pivot table and the grid both take them:
- * `PivotAggregation` and `GridAggFuncName` are aliases of this union.
+ * `PivotAggregation` and `GridAggregation` are aliases of this union.
  *
  * @internal
  */

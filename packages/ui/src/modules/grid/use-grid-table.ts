@@ -52,12 +52,12 @@ import {
 import type {
 	GridColumn,
 	GridColumnFilterState,
-	GridColumnFilters,
-	GridColumnSizing,
+	GridColumnFiltersOptions,
+	GridColumnSizingOptions,
 	GridColumnSizingState,
 	GridPaginationOptions,
 	GridPaginationState,
-	GridSearch,
+	GridSearchOptions,
 } from './types'
 import { useGridClientView } from './use-grid-client-view'
 import { useColumnResizeLifecycle } from './use-grid-column-resize-lifecycle'
@@ -108,9 +108,9 @@ type GridTableParams<T> = {
 	stableColumnWidths?: boolean
 	/** Whether the body is windowed, so a fit that reads the rows again reads the first window too. */
 	windowed?: boolean
-	columnSizing?: GridColumnSizing
-	globalFilter?: GridSearch
-	columnFilters?: GridColumnFilters
+	columnSizing?: GridColumnSizingOptions
+	globalFilter?: GridSearchOptions
+	columnFilters?: GridColumnFiltersOptions
 	/** Grid wrapper element, which holds the rendered cells that the autosizer measures. */
 	containerRef?: RefObject<HTMLElement | null>
 	/** Table density; threaded to the autosizer, whose measurements scale with it. */
@@ -484,7 +484,7 @@ function useFilterView<T>(args: {
  *
  * @internal
  */
-function useSizingPreference(config: GridColumnSizing | undefined) {
+function useSizingPreference(config: GridColumnSizingOptions | undefined) {
 	const preferredRef = useRef<GridColumnSizingState>(
 		config?.value ?? config?.defaultValue ?? EMPTY_SIZING,
 	)

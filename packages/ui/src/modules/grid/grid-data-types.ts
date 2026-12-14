@@ -8,18 +8,18 @@ import type { GridSortState } from './context'
 import type { GridExportable } from './engine/grid-export/types'
 import type { PinSide } from './engine/grid-pin/overrides'
 import type { GridCellClick, GridCellClickContext, GridRowClick } from './engine/grid-row/cell'
-import type { GridCellRef, GridEditableConfig } from './grid-editing-types'
+import type { GridCellRef, GridEditableOptions } from './grid-editing-types'
 import type { GridColumnGroups } from './grid-group-types'
 import type { GridRowGroups } from './grid-row-group-types'
 import type {
-	GridAggFuncName,
+	GridAggregation,
 	GridColumn,
-	GridColumnFilters,
-	GridColumnSizing,
+	GridColumnFiltersOptions,
+	GridColumnSizingOptions,
 	GridColumnSizingState,
 	GridContextMenuOptions,
 	GridPaginationOptions,
-	GridSearch,
+	GridSearchOptions,
 	GridToolSurfaces,
 } from './types'
 
@@ -37,7 +37,7 @@ import type {
  * flight, so the grid holds off re-requesting. With `loadingIndicator`, that
  * also shows a trailing skeleton row. In both, `hasMore` is the master gate:
  * once `false`, `onLoadMore` never fires again and the indicator drops. Supply
- * {@link GridInfiniteScroll.rowCount} when the backend reports its total, and
+ * {@link GridInfiniteScrollOptions.rowCount} when the backend reports its total, and
  * `hasMore` derives itself. The grid then reports a determinate `aria-rowcount`
  * and a real footer `rowTotal` instead of the loaded extent. Its busy status
  * announces each grown total as a batch settles.
@@ -66,9 +66,9 @@ import type {
  * than auto-fetching; use {@link GridProps.loading} for the initial load. The
  * grid grows the set from there as the scroll advances.
  */
-export type GridInfiniteScroll = {
+export type GridInfiniteScrollOptions = {
 	/**
-	 * Fires when the scroll reaches within {@link GridInfiniteScroll.threshold}
+	 * Fires when the scroll reaches within {@link GridInfiniteScrollOptions.threshold}
 	 * rows of the loaded end and more rows remain. It fires at most once per
 	 * scroll interaction, plus the bounded viewport-fill; see the binding
 	 * remarks. Append the next rows to your `rows`: a local slice, or a server
@@ -78,14 +78,14 @@ export type GridInfiniteScroll = {
 	/**
 	 * Tells the grid that more rows remain beyond the loaded set. Once `false`, the
 	 * grid stops calling `onLoadMore` and drops the trailing indicator.
-	 * @defaultValue `rows.length < rowCount` when {@link GridInfiniteScroll.rowCount} is set, else true.
+	 * @defaultValue `rows.length < rowCount` when {@link GridInfiniteScrollOptions.rowCount} is set, else true.
 	 */
 	hasMore?: boolean
 	/**
 	 * Total rows in the full (server) set, when the backend reports it. Derives
 	 * `hasMore`, unless it is explicitly set. Makes `aria-rowcount` determinate
 	 * instead of the indeterminate `-1`, and reports the real set through the
-	 * {@link GridFooter.rowTotal | footer} rather than the loaded extent. While a
+	 * {@link GridFooterOptions.rowTotal | footer} rather than the loaded extent. While a
 	 * client search or filter narrows the loaded rows, the footer counts the rows
 	 * that it shows, not this total.
 	 */
@@ -151,7 +151,7 @@ export type GridInfiniteScroll = {
  * list; the empty list is unsorted. A header Shift-click sorts by several
  * columns at once (see {@link GridHeadContextValue.toggleSort}).
  */
-export type GridSort = {
+export type GridSortOptions = {
 	value?: GridSortState[]
 	defaultValue?: GridSortState[]
 	/** Fires when the sort changes, with the next list of sorted columns. */
@@ -188,7 +188,7 @@ export type GridSort = {
 }
 
 /**
- * Context for a {@link GridGroupBy.header} override: the grouped column's
+ * Context for a {@link GridGroupByOptions.header} override: the grouped column's
  * id, the group's shared value, and the number of rows it holds.
  */
 export type GridGroupHeaderContext = {
@@ -201,9 +201,9 @@ export type GridGroupHeaderContext = {
 }
 
 /**
- * What a manual-mode {@link GridGroupBy.groupRow} resolver returns to mark a row
+ * What a manual-mode {@link GridGroupByOptions.groupRow} resolver returns to mark a row
  * as a group header. It carries the group's stable `key`, which is the identity
- * the expanded set and {@link GridGroupBy.onGroupExpand} speak. It also carries
+ * the expanded set and {@link GridGroupByOptions.onGroupExpand} speak. It also carries
  * the grouped column's shared `value`, the default header label. The backend
  * supplies the group's child `count`, because the grid holds no child row of a
  * collapsed group.
@@ -224,12 +224,12 @@ export type GridGroupHeaderRow = {
  * group-header row, which shows the value and a row count. The grid groups the
  * rows itself.
  *
- * @remarks {@link GridGroupBy.manual} selects one of two modes: the same split
+ * @remarks {@link GridGroupByOptions.manual} selects one of two modes: the same split
  * as the pagination, sort, and filter bindings. In client mode (the default)
  * the grid computes the groups from the in-memory `rows`. In manual (server)
  * mode the grid computes nothing: the consumer's backend groups the data and
  * supplies `rows` as the rendered sequence. That sequence interleaves the
- * group-header rows (marked by {@link GridGroupBy.groupRow}) with their child
+ * group-header rows (marked by {@link GridGroupByOptions.groupRow}) with their child
  * rows.
  *
  * Either mode renders its own body, so grouping stands
@@ -248,17 +248,17 @@ export type GridGroupHeaderRow = {
  * @typeParam T - Shape of a single row; defaulted for the client mode, which
  * never reads the rows through this binding.
  */
-export type GridGroupBy<T = unknown> = {
-	/** Controlled grouped column id, or `null` for no grouping. Pair it with {@link GridGroupBy.onValueChange}. */
+export type GridGroupByOptions<T = unknown> = {
+	/** Controlled grouped column id, or `null` for no grouping. Pair it with {@link GridGroupByOptions.onValueChange}. */
 	value?: string | number | null
 	/** Initial grouped column id when uncontrolled. @defaultValue null */
 	defaultValue?: string | number | null
-	/** Fires when a {@link GridGroupBy.groupButton} press or a controlled write changes the grouping, with the next grouped column id (or `null` when grouping is cleared). */
+	/** Fires when a {@link GridGroupByOptions.groupButton} press or a controlled write changes the grouping, with the next grouped column id (or `null` when grouping is cleared). */
 	onValueChange?: (columnId: string | number | null) => void
 	/**
 	 * Initial expanded state of the groups when uncontrolled: expanded (rows
 	 * visible) or collapsed (just the group headers). Each group's header toggles it
-	 * thereafter. Under {@link GridGroupBy.manual} a boolean can't enumerate the
+	 * thereafter. Under {@link GridGroupByOptions.manual} a boolean can't enumerate the
 	 * (server-known) groups. Pass a `Set` of group keys to seed the uncontrolled
 	 * expanded state instead; a manual grid otherwise starts fully collapsed.
 	 * @defaultValue true
@@ -267,21 +267,21 @@ export type GridGroupBy<T = unknown> = {
 	/**
 	 * Renders a group header's label, superseding the default `value (count)`.
 	 * Receives the {@link GridGroupHeaderContext}; the expand toggle and count
-	 * chrome around it stay. Serves both modes: under {@link GridGroupBy.manual}
-	 * the context reads from the row's {@link GridGroupBy.groupRow} descriptor.
+	 * chrome around it stay. Serves both modes: under {@link GridGroupByOptions.manual}
+	 * the context reads from the row's {@link GridGroupByOptions.groupRow} descriptor.
 	 */
 	header?: (context: GridGroupHeaderContext) => ReactNode
 	/**
 	 * Server-side (manual) grouping: the backend groups, and the consumer
 	 * supplies `rows` as the rendered sequence. That sequence interleaves
 	 * group-header rows with the child rows of expanded groups.
-	 * {@link GridGroupBy.groupRow} marks a header, which carries the backend's
+	 * {@link GridGroupByOptions.groupRow} marks a header, which carries the backend's
 	 * counts and aggregates. The grid
 	 * associates children positionally: a leaf row belongs to the nearest group
 	 * header above it, indents under its rail, and collapses with it. Expansion
-	 * is a controllable set of group keys ({@link GridGroupBy.expanded} /
-	 * {@link GridGroupBy.onExpandedChange}). An expand fires
-	 * {@link GridGroupBy.onGroupExpand}, so the consumer can lazily fetch that
+	 * is a controllable set of group keys ({@link GridGroupByOptions.expanded} /
+	 * {@link GridGroupByOptions.onExpandedChange}). An expand fires
+	 * {@link GridGroupByOptions.onGroupExpand}, so the consumer can lazily fetch that
 	 * group's children and feed them back in `rows`. Every row (header and
 	 * leaf alike) still needs a stable, unique {@link GridDataProps.getKey}.
 	 * Single-level, like client grouping; the aggregate total rows
@@ -301,13 +301,13 @@ export type GridGroupBy<T = unknown> = {
 	/**
 	 * Manual-mode row contract: marks a row as a group header by returning its
 	 * {@link GridGroupHeaderRow} descriptor, or `null` for a leaf row. Required
-	 * for {@link GridGroupBy.manual} grouping to render. Without it, every row
+	 * for {@link GridGroupByOptions.manual} grouping to render. Without it, every row
 	 * renders flat.
 	 */
 	groupRow?: (row: T) => GridGroupHeaderRow | null
 	/**
-	 * Controlled set of expanded group keys under {@link GridGroupBy.manual};
-	 * pair with {@link GridGroupBy.onExpandedChange}. Client grouping keeps its
+	 * Controlled set of expanded group keys under {@link GridGroupByOptions.manual};
+	 * pair with {@link GridGroupByOptions.onExpandedChange}. Client grouping keeps its
 	 * own expansion state and ignores this.
 	 */
 	expanded?: Set<string | number>
@@ -334,7 +334,7 @@ export type GridGroupBy<T = unknown> = {
 	/**
 	 * Adds a group-by button to each {@link GridColumn.groupable} column header:
 	 * press it to group the rows by that column, and press it again to ungroup.
-	 * Each press emits through {@link GridGroupBy.onValueChange}. The active
+	 * Each press emits through {@link GridGroupByOptions.onValueChange}. The active
 	 * column's button holds a blue accent, like an applied column filter. Works
 	 * in both modes; single-level, so grouping one column replaces any current
 	 * grouping.
@@ -346,7 +346,7 @@ export type GridGroupBy<T = unknown> = {
 	 * and the group's slot in the manual group order, keyed by each group's value
 	 * (see {@link GridRowGroup}). The
 	 * plain-array shorthand seeds it uncontrolled; the `{ value, onValueChange }`
-	 * form persists it. Client grouping only: under {@link GridGroupBy.manual} the
+	 * form persists it. Client grouping only: under {@link GridGroupByOptions.manual} the
 	 * backend owns the sequence and the overlay stands down.
 	 */
 	rowGroups?: GridRowGroups
@@ -354,7 +354,7 @@ export type GridGroupBy<T = unknown> = {
 	 * Turns on the row manager, a "Manage rows" dialog reached from the group-header
 	 * right-click menu. Each group takes a color and a place in the group order
 	 * there. Rows keep the engine order. The dialog commits through
-	 * {@link GridGroupBy.rowGroups}. On by default whenever client grouping and the
+	 * {@link GridGroupByOptions.rowGroups}. On by default whenever client grouping and the
 	 * header context menu are both live; `false` is the off switch: no "Manage
 	 * rows" item, no dialog.
 	 * @defaultValue true
@@ -371,8 +371,8 @@ export type GridGroupBy<T = unknown> = {
  *
  * @typeParam T - Shape of a single row.
  */
-export type GridExpandable<T> = {
-	/** Controlled set of expanded row keys; pair with {@link GridExpandable.onValueChange}. */
+export type GridExpandableOptions<T> = {
+	/** Controlled set of expanded row keys; pair with {@link GridExpandableOptions.onValueChange}. */
 	value?: Set<string | number>
 	/** Initial expanded keys when uncontrolled. @defaultValue an empty set. */
 	defaultValue?: Set<string | number>
@@ -405,7 +405,7 @@ export type GridRowReorderDetail = ReorderDetail<string | number>
  *
  * @typeParam T - Shape of a single row.
  */
-export type GridRowReorder<T> = {
+export type GridRowReorderOptions<T> = {
 	/**
 	 * Fires when a drag settles the rows into a new order, with the full row set
 	 * in that order (the same shape {@link List}'s `onReorder` takes). The
@@ -424,13 +424,13 @@ export type GridRowReorder<T> = {
 	disabled?: boolean
 	/**
 	 * Fires when a reorder drag begins, with the key of the dragged row. Pair with
-	 * {@link GridRowReorder.onReorderEnd} to bracket the drag.
+	 * {@link GridRowReorderOptions.onReorderEnd} to bracket the drag.
 	 */
 	onReorderStart?: (rowKey: string | number) => void
 	/**
 	 * Fires when a reorder drag ends (a drop, whether or not the order changed, a
 	 * cancel, or an unmount of the grid), with the key of the dragged row. The reordered rows, when they
-	 * changed, arrive separately through {@link GridRowReorder.onReorder}.
+	 * changed, arrive separately through {@link GridRowReorderOptions.onReorder}.
 	 */
 	onReorderEnd?: (rowKey: string | number) => void
 }
@@ -441,14 +441,14 @@ export type GridRowReorder<T> = {
  * both the column-manager dialog and the `columnReorder` header drag handles, so the
  * two stay in lockstep over one source of truth.
  */
-export type GridColumnOrder = {
+export type GridColumnOrderOptions = {
 	value?: (string | number)[]
 	defaultValue?: (string | number)[]
 	/** Fires when the column order changes, with the next order. */
 	onValueChange?: (order: (string | number)[]) => void
 	/**
 	 * Fires when a header reorder drag begins (the `columnReorder` handles), with the id
-	 * of the dragged column. Pair with {@link GridColumnOrder.onReorderEnd} to
+	 * of the dragged column. Pair with {@link GridColumnOrderOptions.onReorderEnd} to
 	 * bracket the drag.
 	 */
 	onReorderStart?: (columnId: string | number) => void
@@ -456,7 +456,7 @@ export type GridColumnOrder = {
 	 * Fires when a header reorder drag ends (a drop, whether or not the order
 	 * changed, a cancel, or an unmount of the grid), with the id of the dragged
 	 * column. The new order, when
-	 * it changed, arrives separately through {@link GridColumnOrder.onValueChange}.
+	 * it changed, arrives separately through {@link GridColumnOrderOptions.onValueChange}.
 	 */
 	onReorderEnd?: (columnId: string | number) => void
 }
@@ -518,7 +518,7 @@ export type GridRangeOptions = {
 }
 
 /**
- * Runtime pin state for {@link GridPinning}, keyed by stringified column id: a
+ * Runtime pin state for {@link GridPinningOptions}, keyed by stringified column id: a
  * side freezes the column to that edge, `'none'` unpins a statically-pinned
  * one. `'left'` is the inline start, and `'right'` the inline end. Columns
  * absent keep their {@link GridColumn.pinned} flag; a {@link GridColumn.locked}
@@ -535,7 +535,7 @@ export type GridPinningState = Record<string, PinSide | 'none'>
  * {@link GridColumn.pinned} flag. Omit it and the grid keeps the state internally, exactly as before:
  * bind it to persist the user's pins.
  */
-export type GridPinning = {
+export type GridPinningOptions = {
 	value?: GridPinningState
 	defaultValue?: GridPinningState
 	/** Fires when the pin state changes, with the next state. */
@@ -551,13 +551,13 @@ export type GridPinning = {
  * @see {@link GridProps.preferences}
  */
 export type GridPreferences = {
-	/** Column display order, by id (the {@link GridColumnOrder} seed). */
+	/** Column display order, by id (the {@link GridColumnOrderOptions} seed). */
 	order?: (string | number)[]
 	/** Hidden column ids (the {@link GridColumnManagerOptions.defaultHidden} seed). */
 	hidden?: (string | number)[]
-	/** Per-column widths in px, keyed by id (the {@link GridColumnSizing} seed): held as manual widths, so the auto-fit fills the rest around them. */
+	/** Per-column widths in px, keyed by id (the {@link GridColumnSizingOptions} seed): held as manual widths, so the auto-fit fills the rest around them. */
 	columnSizing?: GridColumnSizingState
-	/** Runtime pin overrides, keyed by id (the {@link GridPinning} seed). */
+	/** Runtime pin overrides, keyed by id (the {@link GridPinningOptions} seed). */
 	pinning?: GridPinningState
 }
 
@@ -572,7 +572,7 @@ export type GridPreferences = {
  *
  * @typeParam T - Shape of a single row.
  */
-export type GridSelection<T = unknown> = {
+export type GridSelectionOptions<T = unknown> = {
 	value?: Set<string | number>
 	defaultValue?: Set<string | number>
 	/**
@@ -652,7 +652,7 @@ export type GridColumnManagerOptions = GridToolSurfaces & {
 	 * Fires when the user runs the "save preset" action, with the whole column
 	 * layout as a {@link GridPreferences} snapshot that seeds `preferences` back:
 	 * the order, the hidden ids, the widths, and the runtime pins. The widths are
-	 * the ones the grid reports through {@link GridColumnSizing.onValueChange},
+	 * the ones the grid reports through {@link GridColumnSizingOptions.onValueChange},
 	 * or the controlled `columnSizing.value`. An automatic fit is not in them.
 	 */
 	onSavePreset?: (preset: GridPreferences) => void
@@ -663,7 +663,7 @@ export type GridColumnManagerOptions = GridToolSurfaces & {
  * row's positioning today. Further header options attach here as the surface
  * grows, so the grid takes one `header` binding, not a prop per setting.
  */
-export type GridHeader = {
+export type GridHeaderOptions = {
 	/**
 	 * Header row positioning. `'sticky'` pins the header to the top while the body
 	 * scrolls, forcing a scroll wrapper around the table; `'static'` leaves it in
@@ -675,7 +675,7 @@ export type GridHeader = {
 }
 
 /**
- * Live row counts handed to the {@link GridFooter} settings: the filtered
+ * Live row counts handed to the {@link GridFooterOptions} settings: the filtered
  * extent, the source total, and the current selection size. Computed at render
  * so they track client-side search and filtering.
  */
@@ -713,16 +713,16 @@ export type GridFooterStats = {
  * {@link GridPaginationOptions} footer: a paginated grid can carry both, the pagination
  * navigation beneath this summary bar.
  */
-export type GridFooter = {
+export type GridFooterOptions = {
 	/**
 	 * Shows the total row count: `'47 rows'`, or `'12 of 47 rows visible'` while a
 	 * client-side search or filter narrows the set. Counts the full filtered extent
 	 * across all pages, not just the rendered window. When server-side pagination
 	 * gives a `pageCount` but no `rowCount`, the total is not known, so the count
 	 * names the current page: `'25 rows on this page'`. In the same way, while
-	 * {@link GridInfiniteScroll} has more rows to load and no `rowCount`, the
+	 * {@link GridInfiniteScrollOptions} has more rows to load and no `rowCount`, the
 	 * count names the loaded rows: `'50 rows loaded'`. An active
-	 * {@link GridFooter.selectedTotal} replaces this count in place rather than
+	 * {@link GridFooterOptions.selectedTotal} replaces this count in place rather than
 	 * sitting beside it.
 	 *
 	 * Withheld on an empty set, where the body's own empty state already says there
@@ -733,7 +733,7 @@ export type GridFooter = {
 	/**
 	 * Shows the selected-row count nested against the visible extent
 	 * (`'3 of 12 rows selected'`) while a selection is active; silent when nothing
-	 * is selected. Takes the leading slot from {@link GridFooter.rowTotal} while
+	 * is selected. Takes the leading slot from {@link GridFooterOptions.rowTotal} while
 	 * active: its `of` denominator keeps the visible context the total would show.
 	 * When the denominator is one page of a server set whose total the grid does
 	 * not know, the count says so: `'3 of 25 rows selected on this page'`. Needs a
@@ -755,7 +755,7 @@ export type GridFooter = {
 	 * the range, once the range stops changing. Needs {@link GridDataProps.range}.
 	 * @defaultValue false
 	 */
-	rangeFigures?: boolean | readonly GridAggFuncName[]
+	rangeFigures?: boolean | readonly GridAggregation[]
 	/**
 	 * Custom content rendered at the footer's trailing edge, receiving the live
 	 * {@link GridFooterStats}. Use for a summary line, a column aggregate, or a
@@ -774,7 +774,7 @@ export type GridFooter = {
  */
 export type GridHandle = {
 	/**
-	 * Undoes the last save under {@link GridEditableConfig.history}, as Ctrl+Z
+	 * Undoes the last save under {@link GridEditableOptions.history}, as Ctrl+Z
 	 * or Cmd+Z on the grid's tab stop does. It returns `true` when it wrote a
 	 * cell. It returns `false` when no step applies, and the live region says
 	 * why, as it does for the key. With the history off, it does nothing and
@@ -886,18 +886,18 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	/** Derives a stable, unique key per row; backs selection, sort, and virtualization identity. */
 	getKey: (row: T, index: number) => string | number
 
-	/** The sort of the rows, controlled or uncontrolled ({@link GridSort}). */
-	sort?: GridSort
+	/** The sort of the rows, controlled or uncontrolled ({@link GridSortOptions}). */
+	sort?: GridSortOptions
 
 	/**
 	 * Groups rows by a single column's value, drawing an expandable group-header
 	 * row (the shared value plus a row count) above each run. Pass a
-	 * {@link GridGroupBy} binding whose `value` is the grouped column id, or `null`
+	 * {@link GridGroupByOptions} binding whose `value` is the grouped column id, or `null`
 	 * to leave the grid ungrouped. Client-side by default, where the grid groups
 	 * the rows itself. Server-side with
-	 * {@link GridGroupBy.manual}, where the backend groups, and `rows` carries the
+	 * {@link GridGroupByOptions.manual}, where the backend groups, and `rows` carries the
 	 * group-header rows interleaved with lazily fetched children.
-	 * {@link GridGroupBy.groupRow} marks each header.
+	 * {@link GridGroupByOptions.groupRow} marks each header.
 	 *
 	 * Grouping renders its own body. Under client grouping, the
 	 * {@link GridDataProps.navigable} cursor stops once on each group header and
@@ -909,9 +909,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * {@link GridDataProps.pagination} down; manual grouping composes with
 	 * manual pagination and forces sort/search/filter manual.
 	 *
-	 * @see {@link GridGroupBy}
+	 * @see {@link GridGroupByOptions}
 	 */
-	groupBy?: GridGroupBy<T>
+	groupBy?: GridGroupByOptions<T>
 
 	/**
 	 * Appends a total row under each group's leaves while {@link GridDataProps.groupBy}
@@ -919,7 +919,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * rows (see {@link GridColumn.aggregate}). The row collapses with its group
 	 * and renders only once a visible column aggregates. Each figure shows in
 	 * one place: on the group header while the group is collapsed, and on the
-	 * total row while it is expanded. Stands down under {@link GridGroupBy.manual} grouping,
+	 * total row while it is expanded. Stands down under {@link GridGroupByOptions.manual} grouping,
 	 * where the backend owns the figures.
 	 * @defaultValue false
 	 */
@@ -930,14 +930,14 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * {@link GridColumn.aggregate} over the full filtered set. That set is all pages
 	 * under client pagination, and the flat leaf set under grouping. Under server
 	 * pagination it is the supplied page, because the grid holds nothing more. Works grouped or
-	 * flat, and renders only once a visible column aggregates. Stands down under {@link GridGroupBy.manual} grouping,
+	 * flat, and renders only once a visible column aggregates. Stands down under {@link GridGroupByOptions.manual} grouping,
 	 * where the backend owns the figures.
 	 * @defaultValue false
 	 */
 	grandTotalRow?: boolean
 
-	/** The row selection, controlled or uncontrolled, and the action bar while rows are selected ({@link GridSelection}). */
-	selection?: GridSelection<T>
+	/** The row selection, controlled or uncontrolled, and the action bar while rows are selected ({@link GridSelectionOptions}). */
+	selection?: GridSelectionOptions<T>
 
 	/**
 	 * A saved column layout applied as the initial state of every dimension it
@@ -959,17 +959,17 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 */
 	preferences?: GridPreferences
 
-	/** The order of the columns, controlled or uncontrolled ({@link GridColumnOrder}). */
-	columnOrder?: GridColumnOrder
+	/** The order of the columns, controlled or uncontrolled ({@link GridColumnOrderOptions}). */
+	columnOrder?: GridColumnOrderOptions
 
 	/**
-	 * The pins of the columns, controlled or uncontrolled ({@link GridPinning}).
+	 * The pins of the columns, controlled or uncontrolled ({@link GridPinningOptions}).
 	 * The header menu and the column manager change them. Omit it to keep the
 	 * state internal.
 	 *
-	 * @see {@link GridPinning}
+	 * @see {@link GridPinningOptions}
 	 */
-	pinning?: GridPinning
+	pinning?: GridPinningOptions
 
 	/**
 	 * Column management: the "Manage columns" dialog over column visibility,
@@ -1056,7 +1056,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * job; under the panel's title it would read as being about the panel.
 	 *
 	 * The row renders for this alone, so a grid with no search and no tools still
-	 * gets one. The footer's own slot is {@link GridFooter.content}.
+	 * gets one. The footer's own slot is {@link GridFooterOptions.content}.
 	 */
 	toolbar?: ReactNode
 
@@ -1087,7 +1087,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * width. The Auto-size actions still run, and they report their widths through
 	 * `onValueChange`.
 	 */
-	columnSizing?: GridColumnSizing
+	columnSizing?: GridColumnSizingOptions
 
 	/**
 	 * Quick-search binding; renders a search field above the table that searches
@@ -1095,9 +1095,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * default, where the client view of the grid filters the rows; set `manual`
 	 * for server-side.
 	 *
-	 * @see {@link GridSearch}
+	 * @see {@link GridSearchOptions}
 	 */
-	search?: GridSearch
+	search?: GridSearchOptions
 
 	/**
 	 * Per-column filter binding. Columns opt in through {@link GridColumn.filterable},
@@ -1105,9 +1105,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * button in its header, which opens a query-builder sheet. Shares the table-wide
 	 * filter mode with {@link GridDataProps.search}.
 	 *
-	 * @see {@link GridColumnFilters}
+	 * @see {@link GridColumnFiltersOptions}
 	 */
-	columnFilters?: GridColumnFilters
+	columnFilters?: GridColumnFiltersOptions
 
 	/**
 	 * Right-click context menus. A `column` menu on headers carries Manage columns,
@@ -1202,7 +1202,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 
 	/**
 	 * Enables per-row master-detail: an expandable panel beneath each row
-	 * rendering an arbitrary React sub-component. Pass a {@link GridExpandable}
+	 * rendering an arbitrary React sub-component. Pass a {@link GridExpandableOptions}
 	 * binding with the detail `render`, and add an {@link GridColumn.expander}
 	 * column for the disclosure chevron. The panel spans the full row width and
 	 * opens over an auto-height transition.
@@ -1222,9 +1222,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * under it. A panel closes with its group, and opens again with the group.
 	 * A leaf of a server grouping that `getKey` gives no key has no panel.
 	 *
-	 * @see {@link GridExpandable}
+	 * @see {@link GridExpandableOptions}
 	 */
-	expandable?: GridExpandable<T>
+	expandable?: GridExpandableOptions<T>
 
 	/**
 	 * Enables drag-reordering of rows. Add a {@link GridColumn.handle} column,
@@ -1246,9 +1246,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * Not combinable with column
 	 * {@link GridProps.columnReorder} on the same grid (row reorder takes precedence).
 	 *
-	 * @see {@link GridRowReorder}
+	 * @see {@link GridRowReorderOptions}
 	 */
-	rowReorder?: GridRowReorder<T>
+	rowReorder?: GridRowReorderOptions<T>
 
 	/**
 	 * Adds a keyboard cell cursor. The grid becomes one tab stop
@@ -1301,7 +1301,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * A grid with a click handler ({@link GridDataProps.onRowClick},
 	 * {@link GridDataProps.onCellClick}, or their double-click counterparts)
 	 * carries the cursor too, so Enter or Space fires the handler. Over a
-	 * grouped body, client or manual ({@link GridGroupBy.manual}), the grid is
+	 * grouped body, client or manual ({@link GridGroupByOptions.manual}), the grid is
 	 * a `treegrid`, and the cursor stops once on each group header. Each group
 	 * header row carries `aria-level` 1 and `aria-expanded`, and each leaf
 	 * carries `aria-level` 2. A leaf of a leading run of a manual grouping with
@@ -1341,7 +1341,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 *   range. A block goes side by side into a range that is a whole multiple
 	 *   of it. Else the block starts at the top-left cell, or at the active cell
 	 *   with no range, and the grid cuts it off at the last column. A grid that
-	 *   shows the row of {@link GridEditableConfig.newRow} adds each line after
+	 *   shows the row of {@link GridEditableOptions.newRow} adds each line after
 	 *   the last row through it, one line at a time, as if the user typed the
 	 *   line into the row and pressed Enter. Each line waits for the add of the
 	 *   line before it. The first refused line stops the paste, and stays in the
@@ -1370,7 +1370,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 *   release fills the new cells.
 	 *
 	 * A paste, a clear, a cut, or a fill is one save and one entry in the
-	 * history, through {@link GridEditableConfig.onCommit}. A fill copies the
+	 * history, through {@link GridEditableOptions.onCommit}. A fill copies the
 	 * values of its source cells. A source line of two or more values with a
 	 * constant step continues the step: numbers (`1, 2` gives `3`), dates as
 	 * `Date` values or `YYYY-MM-DD` strings by days or by months (`Jan 31,
@@ -1381,7 +1381,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * `10:30` or of `2026-11-30`, repeats.
 	 * {@link GridColumn.parse} reads each
 	 * pasted text, and {@link GridColumn.validate} checks each value. A refused
-	 * cell goes to {@link GridEditableConfig.onReject}. A paste, a clear, or a
+	 * cell goes to {@link GridEditableOptions.onReject}. A paste, a clear, or a
 	 * fill skips a cell that cannot edit, a cell of a column with no `field`,
 	 * a cell whose editor is open, and a cell that holds a draft. The live
 	 * region counts the written and the skipped cells.
@@ -1534,9 +1534,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * Header configuration. A `position` of `'sticky'` pins the header row while
 	 * the body scrolls, forcing a scroll wrapper around the table.
 	 *
-	 * @see {@link GridHeader}
+	 * @see {@link GridHeaderOptions}
 	 */
-	header?: GridHeader
+	header?: GridHeaderOptions
 
 	/**
 	 * Footer configuration: an opt-in summary bar below the table. It holds a
@@ -1544,9 +1544,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * renders only when enabled. Independent of {@link GridDataProps.pagination}, whose own
 	 * footer sits beneath this bar when both are set. Omit for no footer.
 	 *
-	 * @see {@link GridFooter}
+	 * @see {@link GridFooterOptions}
 	 */
-	footer?: GridFooter
+	footer?: GridFooterOptions
 
 	/**
 	 * Puts the table in a scroll region, and caps the height of that region. A
@@ -1627,11 +1627,11 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * parent unless `maxHeight` gives a cap. Infinite scroll stands down while a
 	 * column groups the rows.
 	 *
-	 * @see {@link GridInfiniteScroll} for the binding, including the firing
+	 * @see {@link GridInfiniteScrollOptions} for the binding, including the firing
 	 * invariant (once per scroll interaction, bounded viewport-fill) and
 	 * `rowCount`.
 	 */
-	infiniteScroll?: GridInfiniteScroll
+	infiniteScroll?: GridInfiniteScrollOptions
 
 	/**
 	 * Renders only the rows in view, plus overscan. `Grid` sets it from its
@@ -1649,24 +1649,24 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 
 	/**
 	 * Bakes per-row inline editing into the grid. Supply an
-	 * {@link GridEditableConfig}: which rows are editable and a commit sink. A row
+	 * {@link GridEditableOptions}: which rows are editable and a commit sink. A row
 	 * in the editable set puts all of its editable cells into edit mode at once.
 	 * Edits stage live, and removing the row from the set saves its changed cells
 	 * as one batch. A column binds to a row property via {@link GridColumn.field}.
 	 * The editor is inferred from the value's primitive type, unless the column
 	 * supplies an {@link GridColumn.editCell} slot.
 	 *
-	 * Set {@link GridEditableConfig.session} to `'managed'` for grid-owned edit
+	 * Set {@link GridEditableOptions.session} to `'managed'` for grid-owned edit
 	 * sessions. Double-clicking an editable cell starts its row's edit, as do
 	 * Enter on the keyboard cursor's active cell and a double tap on a cell. An editor's Enter saves the row,
 	 * and Escape abandons it. Such a session can narrow to the entered cell
-	 * rather than its whole row through {@link GridEditableConfig.scope}. Omit for
+	 * rather than its whole row through {@link GridEditableOptions.scope}. Omit for
 	 * a read-only grid.
 	 *
-	 * Under manual grouping ({@link GridGroupBy.manual}), the leaves edit as
+	 * Under manual grouping ({@link GridGroupByOptions.manual}), the leaves edit as
 	 * flat rows do, and a commit names each leaf by its key.
 	 */
-	editable?: GridEditableConfig
+	editable?: GridEditableOptions
 
 	/** Receives the commands of the grid, such as {@link GridHandle.undo}. */
 	ref?: Ref<GridHandle>

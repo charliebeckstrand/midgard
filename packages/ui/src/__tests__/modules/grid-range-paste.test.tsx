@@ -1,7 +1,7 @@
 import '../setup/grid-modules'
 import { useState } from 'react'
 import { describe, expect, vi } from 'vitest'
-import type { GridColumn, GridEditableConfig, GridProps } from '../../modules/grid'
+import type { GridColumn, GridEditableOptions, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import {
 	FIRST_WRITE_MS,
@@ -36,7 +36,7 @@ const columns: GridColumn<Row>[] = [
 function renderPasteGrid(
 	props: {
 		columns?: GridColumn<Row>[]
-		editable?: Partial<GridEditableConfig>
+		editable?: Partial<GridEditableOptions>
 		/** Makes `onCommit` return a promise that resolves at once. */
 		async?: boolean
 		/** More props of the grid, such as a page or a grouping. */

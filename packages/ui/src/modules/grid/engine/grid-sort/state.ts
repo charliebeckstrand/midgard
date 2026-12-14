@@ -14,7 +14,7 @@ export const EMPTY_SORT: GridSortState[] = []
  * plain click collapses the sort to this column alone and cycles it per `cycle`.
  * The `'tri-state'` default runs ascending → descending → unsorted, so a lone
  * sorted column clears on its third click. The `'toggle'` cycle flips ascending
- * ↔ descending and never clears (see `GridSort.cycle`).
+ * ↔ descending and never clears (see `GridSortOptions.cycle`).
  *
  * @internal
  */

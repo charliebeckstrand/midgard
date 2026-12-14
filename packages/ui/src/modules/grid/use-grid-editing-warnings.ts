@@ -1,5 +1,5 @@
 import { useDevWarning } from '../../hooks/use-dev-warning'
-import type { GridEditableConfig } from './grid-editing-types'
+import type { GridEditableOptions } from './grid-editing-types'
 
 /**
  * The warning for `scope: 'cell'` without the grid-owned session that it
@@ -26,7 +26,7 @@ export const UNEDITABLE_CELL_WARNING =
  * without a cell-scoped session. @internal
  */
 export function useGridEditingWarnings(args: {
-	config: GridEditableConfig | undefined
+	config: GridEditableOptions | undefined
 	managed: boolean
 	scopeRequested: boolean
 	cellScoped: boolean

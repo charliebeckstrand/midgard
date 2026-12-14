@@ -1,7 +1,7 @@
 import '../setup/grid-modules'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import type { GridColumn, GridEditableConfig } from '../../modules/grid'
+import type { GridColumn, GridEditableOptions } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import {
 	act,
@@ -31,7 +31,7 @@ const columns: GridColumn<Row>[] = [
  * Renders a fill grid with the history on. `async` makes the sink answer with
  * a resolved promise, so each row of a write settles as a batch of its own.
  */
-function renderFillGrid(props: { editable?: Partial<GridEditableConfig>; async?: boolean } = {}) {
+function renderFillGrid(props: { editable?: Partial<GridEditableOptions>; async?: boolean } = {}) {
 	const onCommit = vi.fn()
 
 	function Harness() {
