@@ -242,6 +242,15 @@ type ComboboxBaseProps<T> = {
 	defaultOpen?: boolean
 	/** Fires when the menu open state changes. */
 	onOpenChange?: (open: boolean) => void
+	/**
+	 * Controlled query of the input. Pair it with `onQueryChange`, which
+	 * requests each change: a keystroke, and the clear of a close, a pick, or a
+	 * form reset. While the query holds text, the input shows it in place of the
+	 * value. An owner can thus fill in a query, clear it, or keep it across a
+	 * close. A close reports to `onOpenChange` before it requests the clear.
+	 * @defaultValue Uncontrolled, with an empty query that clears on each close.
+	 */
+	query?: string
 	/** Fires when the input query changes. */
 	onQueryChange?: (query: string) => void
 	/**
@@ -369,6 +378,7 @@ export function Combobox<T>({
 	open: openProp,
 	defaultOpen,
 	onOpenChange,
+	query: queryProp,
 	onQueryChange,
 	loading,
 	onPaste,
@@ -490,6 +500,7 @@ export function Combobox<T>({
 		defaultOpen,
 		inputRef,
 		onOpenChange,
+		query: queryProp,
 		onQueryChange,
 		setValue,
 		cancelPendingOpen,

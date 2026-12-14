@@ -2,10 +2,9 @@
 
 import type { RefObject } from 'react'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { useControllableFlag } from '../../hooks/use-controllable'
+import { useControllableBinding, useControllableFlag } from '../../hooks/use-controllable'
 import { useDeferredToggle } from '../../hooks/use-deferred-toggle'
 import { useFrozenOnClose } from '../../hooks/use-frozen-on-close'
-import { useReportedChangeEvent } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useDeferredQueryValue } from '../../primitives/query/use-query-value'
@@ -18,6 +17,8 @@ type ComboboxStateParams<T> = {
 	open?: boolean
 	defaultOpen?: boolean
 	onOpenChange?: (open: boolean) => void
+	/** The controlled query, or `undefined` for a query that the combobox holds. */
+	query?: string
 	onQueryChange?: (query: string) => void
 	setValue: (
 		value: T | T[] | undefined | ((prev: T | T[] | undefined) => T | T[] | undefined),
@@ -48,6 +49,8 @@ type ComboboxStateParams<T> = {
  *   therefore holds steady through the exit animation, instead of snapping back
  *   to the full list. That holds a deeply scrolled virtual window too. While
  *   `open` is `true`, the menu reads the live query and the live selection.
+ *   `query` is controllable via the `query` prop, and `editing` is also true
+ *   while it holds text.
  * @remarks `closeOnSelect` defaults to `true` for single, `false` for multiple.
  *   `setOpen` and `setQuery` report to `onOpenChange` and `onQueryChange` only
  *   a value that is new to the consumer.
@@ -61,12 +64,24 @@ export function useComboboxState<T>({
 	open: openProp,
 	defaultOpen,
 	onOpenChange,
+	query: queryProp,
 	onQueryChange,
 	setValue,
 	inputRef,
 	cancelPendingOpen,
 }: ComboboxStateParams<T>) {
-	const [query, setQueryInternal] = useState('')
+	// Each change of the query goes through `setQuery`: a keystroke, and the
+	// resets of a close, a pick, a consumed paste, and a form reset. A controlled
+	// owner thus gets each change as a request, and keeps or refuses it. The
+	// setter reports only a change, so a close or a multi pick that clears a
+	// query that is already empty reports nothing. The setter keeps one identity
+	// across keystrokes, so `close`, `select`, and the combobox context do too. A
+	// new identity would render each option again on the typing path that the
+	// deferred query keeps cheap.
+	const [query, setQuery] = useControllableBinding(
+		{ value: queryProp, onValueChange: onQueryChange },
+		'',
+	)
 
 	const deferredQuery = useDeferredQueryValue(query)
 
@@ -79,29 +94,14 @@ export function useComboboxState<T>({
 		onValueChange: onOpenChange,
 	})
 
-	const [editing, setEditing] = useState(false)
+	const [editingState, setEditing] = useState(false)
 
-	// Read `onQueryChange` as a stable event so `setQuery` keeps one identity
-	// across keystrokes. Carried as a dependency, an inline `onQueryChange`
-	// would give `setQuery` (and through it `close`, `select`, and the combobox
-	// context) a new identity each render, re-rendering every option on the
-	// typing path the refs below (and the deferred query) exist to keep cheap.
-	// `useControllable` keeps its own `onValueChange` in a ref instead, because
-	// its setter can run during render.
-	//
-	// The query is internal state, and only `setQuery` writes it. Thus the last
-	// report is the query that the consumer knows. A call with that query does
-	// not report: close() and a multi pick clear a query that is already empty.
-	const reportQuery = useReportedChangeEvent(query, onQueryChange)
-
-	const setQuery = useCallback(
-		(next: string) => {
-			setQueryInternal(next)
-
-			reportQuery(next)
-		},
-		[reportQuery],
-	)
+	// The input shows the query while the reader edits it. Each route that ends
+	// an edit also clears the query, so a query that the combobox holds is empty
+	// when the edit ends. A controlled query can hold text with no edit, such as
+	// a query that the owner fills in or keeps across a close. The input shows
+	// that text too, so it never filters the options on a query that it hides.
+	const editing = editingState || query !== ''
 
 	// Snapshot of the query the menu content filters on, frozen while the panel
 	// animates closed. Clearing `query` synchronously on close snaps

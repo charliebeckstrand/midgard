@@ -191,9 +191,12 @@ export function useComboboxHighlight({
 	// Set when `warnOnMixedSource` warns, so that it warns one time.
 	const mixedSourceWarnedRef = useRef(false)
 
-	// The deferred query of the last run of the anchoring effect below. The
-	// effect reads and writes it.
-	const lastQueryRef = useRef(deferredQuery)
+	// The deferred query that the highlight of the open panel follows. The
+	// anchoring effect below reads and writes it. A closed panel holds the empty
+	// query, so a panel that opens on a query seeds, as the same query typed in
+	// does. Such a query is a controlled query that the owner filled in or kept
+	// across a close.
+	const lastQueryRef = useRef('')
 
 	// A source that registers in the commit of a filter change registers before
 	// the anchoring effect of that commit, which seeds the same source. Thus only
@@ -245,10 +248,10 @@ export function useComboboxHighlight({
 	// Keeps the virtual highlight anchored to a real option: clears
 	// `aria-activedescendant` while the menu is closed, on each filter change
 	// seeds it through `seedTopMatch`, and on an arrow-key open puts it on the
-	// selection through `highlightSelection`. Skips the initial query; the first
-	// arrow key then picks the first option. Passes `ariaSelected: false`;
-	// options own their selection state. Each path records the origin of the
-	// highlight in `highlightOriginRef`.
+	// selection through `highlightSelection`. An open on the empty query does
+	// not seed; the first arrow key then picks the first option. Passes
+	// `ariaSelected: false`; options own their selection state. Each path
+	// records the origin of the highlight in `highlightOriginRef`.
 	//
 	// Under a registered `virtualSourceRef`, index math replaces the DOM query
 	// (a windowed-out option isn't in the DOM to find), via
@@ -264,7 +267,7 @@ export function useComboboxHighlight({
 			if (source) clearVirtualActiveIndexed(optionsRef.current, activeIndexRef, inputRef)
 			else clearVirtualActive(inputRef)
 
-			lastQueryRef.current = deferredQuery
+			lastQueryRef.current = ''
 
 			anchorSelectedOnOpenRef.current = false
 
