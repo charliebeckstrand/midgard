@@ -57,9 +57,11 @@ const script: Script = await import(pathToFileURL(PROVE).href)
 // A stub of the vitest bin. Its one test passes while `src/a.js` returns 2,
 // and it writes the JSON report of vitest to the `--outputFile` path. The
 // failure message of each failed run comes from `FAILS`, in turn. A `run`
-// that does not name `src/a.test.js` runs no test.
+// that does not name `src/a.test.js` runs no test. Each call adds its
+// arguments as one line to `node_modules/.calls`.
 const stub = (fails: string[]) => `#!/usr/bin/env node
-const { existsSync, readFileSync, writeFileSync } = require('node:fs')
+const { appendFileSync, existsSync, readFileSync, writeFileSync } = require('node:fs')
+appendFileSync('node_modules/.calls', process.argv.slice(2).join(' ') + '\\n')
 const out = process.argv.find((arg) => arg.startsWith('--outputFile=')).slice(13)
 const ok = readFileSync('src/a.js', 'utf8').includes('return 2')
 const FAILS = ${JSON.stringify(fails)}
@@ -90,6 +92,7 @@ function makeRepo({ fails = [ASSERTION], deletes = false } = {}): string {
 	writeFileSync(join(dir, 'src', 'a.js'), '// a\nexport function a() {\n\treturn 1\n}\n')
 	writeFileSync(join(dir, 'src', 'b.js'), 'export const b = 1\n')
 	writeFileSync(join(dir, 'src', 'a.test.js'), "import { a } from './a.js'\n")
+	writeFileSync(join(dir, 'src', 'c.js'), "export { a as c } from './a'\n")
 	git('init', '-q', '-b', 'main')
 	git('-c', 'user.name=t', '-c', 'user.email=t@t', 'add', '.')
 	git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base')
@@ -506,6 +509,9 @@ describe('prove.mjs', () => {
 		const run = (...args: string[]) =>
 			spawnSync('node', [PROVE, '--out', out, ...args], { cwd: dir, encoding: 'utf8' })
 
+		// A test of a consumer that git does not track yet.
+		writeFileSync(join(dir, 'src', 'c.test.js'), "import { c } from './c.js'\n")
+
 		const before = execFileSync('git', ['status', '--porcelain'], { cwd: dir, encoding: 'utf8' })
 
 		expect(run('--mutants', mutants, '--base', 'HEAD').stderr).toContain(
@@ -529,11 +535,63 @@ describe('prove.mjs', () => {
 
 		expect(last.stdout).toMatch(/^## Mutants: /m)
 
+		expect(readFileSync(join(dir, 'node_modules', '.calls'), 'utf8').split('\n')[0]).toMatch(
+			/^run --passWithNoTests src\/a\.test\.js src\/c\.test\.js /,
+		)
+
 		expect(execFileSync('git', ['status', '--porcelain'], { cwd: dir, encoding: 'utf8' })).toBe(
 			before,
 		)
 
 		expect(readFileSync(join(dir, 'src', 'a.js'), 'utf8')).toContain('// the a')
+	})
+
+	it('runs only the files of --tests, and no suite for a file with no direct test', () => {
+		const dir = makeRepo()
+
+		const out = (name: string) => join(dir, '..', `${dir.split('/').pop()}-${name}`)
+
+		writeFileSync(
+			out('mutants.json'),
+			JSON.stringify([
+				{ path: 'src/a.js', find: 'return 2', replace: 'return 3' },
+				{ path: 'src/b.js', find: '= 1', replace: '= 2' },
+			]),
+		)
+
+		const run = (dest: string, ...args: string[]) =>
+			spawnSync('node', [PROVE, '--out', dest, ...args], { cwd: dir, encoding: 'utf8' })
+
+		let last = run(out('out'), '--mutants', out('mutants.json'), '--tests', 'src/a.test.js')
+
+		while (last.status === 3) last = run(out('out'))
+
+		expect(last.status).toBe(0)
+
+		expect(
+			readFileSync(join(out('out'), 'hunks.tsv'), 'utf8')
+				.split('\n')
+				.slice(1, 3),
+		).toEqual([
+			'm1\tsrc/a.js\t3\tmutant\tassertion\tsrc/a.test.js > a two\t',
+			'm2\tsrc/b.js\t1\tmutant\tsurvived\t\t1 test files ran',
+		])
+
+		last = run(out('none'), '--mutants', out('mutants.json'))
+
+		while (last.status === 3) last = run(out('none'))
+
+		expect(readFileSync(join(out('none'), 'hunks.tsv'), 'utf8').split('\n')[2]).toBe(
+			'm2\tsrc/b.js\t1\tmutant\tn/a\t\tno direct test file; give --tests',
+		)
+
+		const calls = readFileSync(join(dir, 'node_modules', '.calls'), 'utf8').split('\n')
+
+		expect(
+			calls
+				.filter((line) => line.startsWith('run '))
+				.every((line) => line.includes(' src/a.test.js ')),
+		).toBe(true)
 	})
 
 	it('names itself in an error, and ends a cleanup that has no plan', () => {

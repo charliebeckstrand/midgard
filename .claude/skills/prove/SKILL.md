@@ -100,8 +100,10 @@ An edit whose `find` text does not occur exactly one time in its file is `n/a`.
 The plan copies the edits into `<out>/state.json`, so a new set of edits takes a new `--out`.
 
 4.3 The baseline runs the direct test files of each file with `vitest run`, not `vitest related`, so a unit costs seconds for each edit.
-A direct test file imports the file, or imports a source file that imports the file.
-The script finds them by the end of the import path, so it does not find an import through a barrel: give such files with `--tests`.
+A direct test file imports the file, or imports a script file, such as a consumer or a test helper, that imports the file.
+The script finds them by the end of the import path, also in a file that git does not track yet.
+It finds an `index` file by its folder, but not an import through the barrel of a folder above, such as `../../hooks`: give such files with `--tests`.
+A file with no direct test file is `n/a`, and runs no test.
 
 4.4 For an edit, `assertion` means that the tests catch it, and `survived` means that no test fails with it.
 A `crash` catches a bug only when the code loads and then throws, such as after a guard was removed; an edit that does not load is a bad seed.

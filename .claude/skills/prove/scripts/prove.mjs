@@ -50,7 +50,7 @@ const EXCLUDE = [
 	':(exclude,glob)**/*.bench.*',
 ]
 
-const TEST = /(?:^|\/)__tests__\/|\.(?:test|spec)\.[cm]?[jt]sx?$/
+const TEST = /\.(?:test|spec)\.[cm]?[jt]sx?$/
 
 const DOC = /\.(?:md|mdx|txt)$/
 
@@ -248,9 +248,11 @@ export function moduleName(path) {
 
 /**
  * The direct test files of a file, relative to `pkgDir`: each test file that
- * imports the file, and each test file that imports a source file that
- * imports the file. The script matches the end of the import path, so an
- * import through a barrel is not found; give `--tests` for it.
+ * imports the file, and each test file that imports a script file, such as a
+ * consumer or a test helper, that imports the file. The script matches the
+ * end of the import path, also in a file that git does not track yet. It
+ * finds an `index` file by its folder, but not an import through the barrel
+ * of a folder above, such as `../../hooks`: give `--tests` for it.
  */
 function directTests(root, pkgDir, path) {
 	const importers = (file) => {
@@ -258,7 +260,7 @@ function directTests(root, pkgDir, path) {
 
 		const pattern = `['"][^'"]*/${name}(\\.[cm]?[jt]sx?)?['"]`
 
-		const found = git(pkgDir, ['grep', '-l', '-E', pattern, '--', '.'], { allowFail: true })
+		const found = git(pkgDir, ['grep', '-l', '--untracked', '-E', pattern, '--', '.'], { allowFail: true })
 
 		return (found ?? '').split('\n').filter(Boolean)
 	}
@@ -632,6 +634,9 @@ function baseline(state, path) {
 	const given = state.tests?.map((f) => relative(pkg.dir, resolve(state.root, f)))
 
 	const direct = state.mutants ? (given ?? directTests(state.root, pkg.dir, path)) : null
+
+	// With no file, `vitest run` runs the whole suite of the package.
+	if (direct?.length === 0) return { error: 'no direct test file; give --tests' }
 
 	const run = direct
 		? vitest(state, pkg, direct, 'run', label)
