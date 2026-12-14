@@ -155,7 +155,7 @@ export function useGridDataColumns<T>({
 	// Infinite scroll layers on the flat window, so it stands down
 	// under a self-rendering body (`gated.infiniteScroll`). Its `threshold`
 	// defaults to the overscan of the window, so the fetch leads the viewport by that
-	// margin; the source `rows` length derives `hasMore` when a `rowCount` is supplied.
+	// margin; the source row count derives `hasMore` against an `infiniteScroll.rowCount`.
 	const infiniteScroll = gated.infiniteScroll
 		? resolveInfiniteScroll(infiniteScrollConfig, rowCount)
 		: null

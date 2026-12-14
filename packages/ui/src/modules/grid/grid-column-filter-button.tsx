@@ -20,9 +20,10 @@ import { dataAttr } from '../../core/data-attr'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/grid'
+import { resolveOption } from '../../utilities/resolve-option'
 import { isQueryActive } from '../query/engine/query-active'
 import { createGroup, createRule } from '../query/engine/query-node'
-import type { QueryField, QueryGroup } from '../query/engine/types'
+import type { QueryField, QueryFieldType, QueryGroup } from '../query/engine/types'
 import { columnLabel } from './engine/grid-column/label'
 import { gridMessages } from './engine/grid-messages'
 import type { GridColumnFacets, GridColumnFilter } from './engine/grid-table/filter-view'
@@ -44,9 +45,12 @@ const GridColumnFilterSheet = lazy(() =>
 /** The subset of a column the filter sheet reads. @internal */
 type FilterColumn = Pick<GridColumn<unknown>, 'id' | 'title' | 'filterable' | 'sortable'>
 
-/** The filter options of a column: the object form of `filterable`, else none. @internal */
-function filterOptions(column: FilterColumn): GridColumnFilterOptions {
-	return typeof column.filterable === 'object' ? column.filterable : {}
+/** The filter of `filterable={true}`: a text editor. @internal */
+const FILTER_DEFAULTS: { type: QueryFieldType } = { type: 'text' }
+
+/** The filter options of a column, resolved over {@link FILTER_DEFAULTS}. @internal */
+function filterOptions(column: FilterColumn): GridColumnFilterOptions & { type: QueryFieldType } {
+	return resolveOption(column.filterable, FILTER_DEFAULTS) ?? FILTER_DEFAULTS
 }
 
 /** Whether the column's sheet offers facets: a `select` without explicit options, or a `number`. @internal */
@@ -66,7 +70,7 @@ function takesFacets(column: FilterColumn): boolean {
  * @internal
  */
 function sheetField(column: FilterColumn, facets: GridColumnFacets | null): QueryField {
-	const { type = 'text', options: declared } = filterOptions(column)
+	const { type, options: declared } = filterOptions(column)
 
 	const options =
 		declared ??
