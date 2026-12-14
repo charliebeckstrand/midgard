@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect } from 'vitest'
 import { it } from '../../__tests__/helpers/fake-clock'
 import { stubAnimate } from '../../__tests__/helpers/stub-animate.ts'
 import { Example } from '../kit/example/index.ts'
 import AlertControlled from '../pages/components/alert/controlled.tsx'
+import BadgeRemovable from '../pages/components/badge/removable.tsx'
 import BannerControlled from '../pages/components/banner/controlled.tsx'
 import DrawerFitContent from '../pages/components/drawer/fit-content.tsx'
 import HoldButtonDestructive from '../pages/components/hold-button/destructive.tsx'
@@ -91,6 +92,35 @@ describe('demo focus', () => {
 		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Hold to delete' }))
 
 		expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull()
+	})
+
+	// The example moves the focus to the next chip, or else to the chip before.
+	// The last removal leaves no chip, so the frame gives the focus to Reset.
+	it('moves the focus between the chips and Reset of the Removable example', async () => {
+		render(<Example of={BadgeRemovable} remount="reset" />)
+
+		// A focus of the remove button sets state in the chip, so each press goes in `act`.
+		act(() => press(screen.getByRole('button', { name: 'Remove Research' })))
+
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remove Testing' }))
+
+		act(() => press(screen.getByRole('button', { name: 'Remove Writing' })))
+
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remove Testing' }))
+
+		act(() => press(screen.getByRole('button', { name: 'Remove Testing' })))
+
+		act(() => press(screen.getByRole('button', { name: 'Remove Design' })))
+
+		const reset = await screen.findByRole('button', { name: 'Reset' })
+
+		await waitFor(() => expect(document.activeElement).toBe(reset))
+
+		press(reset)
+
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remove Design' }))
+
+		expect(screen.getAllByRole('listitem')).toHaveLength(4)
 	})
 
 	const MarkPagination =

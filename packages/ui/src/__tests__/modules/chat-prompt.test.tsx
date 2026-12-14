@@ -544,11 +544,13 @@ describe('ChatPrompt', () => {
 
 		const list = getSlot(container, 'chat-prompt-attachments')
 
-		expect(list.tagName).toBe('UL')
+		expect(list).toHaveRole('list')
 
-		expect(screen.getAllByRole('listitem')).toHaveLength(2)
+		const items = screen.getAllByRole('listitem')
 
-		expect(screen.getByText('first.pdf').closest('li')?.parentElement).toBe(list)
+		expect(items).toHaveLength(2)
+
+		for (const item of items) expect(item.parentElement).toBe(list)
 	})
 
 	it('omits chip remove buttons when onRemoveAttachment is not provided', () => {

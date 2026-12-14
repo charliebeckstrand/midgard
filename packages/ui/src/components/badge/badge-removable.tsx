@@ -27,12 +27,11 @@ const messages = defineMessages<{ remove: { label: string } }>({
  * Props for {@link BadgeRemovable}.
  *
  * @typeParam V - The type of `value`, which `onRemove` takes.
- * @internal
  */
 export type BadgeRemovableProps<V = undefined> = {
 	/**
-	 * The text of the chip. The remove button has the name "Remove <label>", in
-	 * the language of the reader.
+	 * The text of the chip. The name of the remove button is "Remove" and the
+	 * label, such as "Remove Design", in the language of the reader.
 	 */
 	label: string
 	/**
@@ -56,12 +55,13 @@ export type BadgeRemovableProps<V = undefined> = {
 	 * Backspace on it. Omit it for a chip with no remove button.
 	 */
 	onRemove?: (value: V) => void
-	/** Disables the remove button. The button stays in the chip. */
+	/** Disables the remove button. The button stays in the chip. @defaultValue false */
 	disabled?: boolean
 	/** The ref of the remove button. */
 	removeRef?: Ref<HTMLButtonElement>
 	/**
 	 * More props for the remove button. Its `onClick` runs before `onRemove`.
+	 * @internal
 	 */
 	removeProps?: {
 		'data-slot'?: string
@@ -70,27 +70,6 @@ export type BadgeRemovableProps<V = undefined> = {
 	}
 }
 
-/**
- * The removable chip: an `outline`, full-radius Badge with a remove button
- * that shows an X. TagInput, QueryChips, and ChatPrompt use it.
- *
- * @remarks
- * The remove button is the one Tab stop of the chip. It removes the chip on a
- * click, Enter, Space, Delete, or Backspace. Delete and Backspace prevent the
- * default action of the key, so the key does nothing more after the removal.
- * The button cancels an auto-repeat of each of these keys. So a key held down
- * removes one chip, also when the removal moves focus to the remove button of
- * the next chip.
- * The `outline` variant has the page surface as its fill, so the muted glyph
- * of the `bare` button stays above the 3:1 contrast floor for non-text. A
- * `label` truncates to the width of the chip, and the chip is no wider than
- * its container. While the label truncates, a hover of the chip and a keyboard
- * focus of the remove button show the full label in a tooltip (WCAG 1.4.10).
- * The name of the remove button holds the label, so the tooltip adds no
- * description. Rich `children` show no tooltip.
- *
- * @internal
- */
 function BadgeRemovableImpl<V = undefined>({
 	label,
 	children,
@@ -175,8 +154,33 @@ function BadgeRemovableImpl<V = undefined>({
 }
 
 /**
- * Memoized {@link BadgeRemovableImpl}. When a list gives each chip its own
- * `value`, and one `onRemove` and one `removeProps` object that keep their
- * identity, the list renders only the chips whose props change. @internal
+ * The removable chip: an `outline`, full-radius Badge with a remove button
+ * that shows an X, for a tag, a filter, or an attachment. TagInput, QueryChips,
+ * and ChatPrompt use it.
+ *
+ * @remarks
+ * The remove button is the one Tab stop of the chip. It removes the chip on a
+ * click, Enter, Space, Delete, or Backspace. Delete and Backspace prevent the
+ * default action of the key, so the key does nothing more after the removal.
+ * The button cancels an auto-repeat of each of these keys. So a key held down
+ * removes one chip, also when the removal moves focus to the remove button of
+ * the next chip.
+ * The `outline` variant has the page surface as its fill, so the muted glyph
+ * of the `bare` button stays above the 3:1 contrast floor for non-text. A
+ * `label` truncates to the width of the chip, and the chip is no wider than
+ * its container. While the label truncates, a hover of the chip and a keyboard
+ * focus of the remove button show the full label in a tooltip (WCAG 1.4.10).
+ * The name of the remove button holds the label, so the tooltip adds no
+ * description. Rich `children` show no tooltip.
+ *
+ * Put a list of chips in a {@link BadgeRemovableGroup}, which keeps the hit
+ * areas of two rows apart on a phone.
+ * The chip does not move the focus after a removal. The owner of the list
+ * moves it, for example to the next chip or to its field (WCAG 2.4.3).
+ * The chip is memoized. When a list gives each chip its own `value` and one
+ * `onRemove` that keeps its identity, the list renders only the chips whose
+ * props change.
+ *
+ * @typeParam V - The type of `value`, which `onRemove` takes.
  */
 export const BadgeRemovable = memo(BadgeRemovableImpl) as typeof BadgeRemovableImpl

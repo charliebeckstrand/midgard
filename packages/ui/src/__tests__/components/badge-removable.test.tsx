@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { BadgeRemovable } from '../../components/badge/badge-removable'
+import { BadgeRemovable } from '../../components/badge'
 import { act, fireEvent, renderUI, screen } from '../helpers'
 
 describe('BadgeRemovable', () => {
