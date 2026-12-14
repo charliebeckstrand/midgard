@@ -384,11 +384,17 @@ export function GridGroupManager({
 		[intl],
 	)
 
-	// The menu path of the group drag, with the commit of a group drop.
+	// The menu path of the group drag, with the commit of a group drop. A group
+	// drop reports the groups alone, so the menu drops the move.
+	const commitGroups = useCallback(
+		(next: GridColumnGroup[]) => onGroupsChange(next),
+		[onGroupsChange],
+	)
+
 	const groupMoves = useGridItemMoves({
 		items: groups,
 		getKey: groupKey,
-		commit: onGroupsChange,
+		commit: commitGroups,
 		describe: describeGroup,
 	})
 
