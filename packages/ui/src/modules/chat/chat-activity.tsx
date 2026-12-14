@@ -120,6 +120,8 @@ export type ChatActivityProps = Omit<ComponentProps<'section'>, 'title' | 'child
 	 * Whether the work goes on, so more events can come. While it does, the
 	 * last phase is not finished and does not collapse, also between two of
 	 * its steps.
+	 *
+	 * @defaultValue false
 	 */
 	running?: boolean
 }
