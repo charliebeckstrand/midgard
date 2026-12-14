@@ -104,7 +104,7 @@ function ChatFull() {
 			onValueChange={(next) => setValue(next)}
 			onSubmit={() => undefined}
 			sources={SOURCES}
-			onAttach={() => undefined}
+			attachments={{ onAttach: () => undefined }}
 			wysiwyg
 		/>
 	)

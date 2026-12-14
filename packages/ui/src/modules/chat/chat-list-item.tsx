@@ -55,7 +55,7 @@ export type ChatListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title' | 'onS
 	 * `false` to keep the drawer open.
 	 * @defaultValue true
 	 */
-	closeOnClick?: boolean
+	closeOnSelect?: boolean
 	/**
 	 * Trailing controls, such as a delete button. They are a sibling of the
 	 * select region, so no control nests inside another.
@@ -79,8 +79,9 @@ export type ChatListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title' | 'onS
  * therefore never nests inside the select control (nested-interactive markup).
  *
  * A select closes an enclosing offcanvas drawer, such as the sidebar of a
- * layout on a phone, as `SidebarItem` and `NavItem` do (`closeOnClick`). A Ctrl,
- * Meta, or Alt click on a link is for the browser, so the drawer stays open.
+ * layout on a phone (`closeOnSelect`). A click of a `SidebarItem` or a
+ * `NavItem` does the same (`closeOnClick`). A Ctrl, Meta, or Alt click on a
+ * link is for the browser, so the drawer stays open.
  *
  * While the title truncates, a hover of the row and a keyboard focus of the
  * select region show the full title in a tooltip (WCAG 1.4.10). The select
@@ -108,7 +109,7 @@ export function ChatListItem({
 	current,
 	href,
 	onSelect,
-	closeOnClick,
+	closeOnSelect,
 	actions,
 	className,
 	...props
@@ -129,7 +130,7 @@ export function ChatListItem({
 		current: isCurrent,
 		ariaCurrent,
 		handleClick,
-	} = useNavItem({ current, href, closeOnClick, onClick: select })
+	} = useNavItem({ current, href, closeOnClick: closeOnSelect, onClick: select })
 
 	// Inside a ChatList the row is a list item; standalone it is a plain row.
 	const inList = useInChatList()

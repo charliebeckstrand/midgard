@@ -191,7 +191,7 @@ describe('ChatTranscript', () => {
 	})
 
 	it('rings only the message that the composer edits', () => {
-		const { container } = renderUI(<ChatTranscript messages={messages} editing="1" />)
+		const { container } = renderUI(<ChatTranscript messages={messages} editingId="1" />)
 
 		const edited = allBySlot(container, 'chat-message').filter((el) =>
 			el.hasAttribute('data-editing'),

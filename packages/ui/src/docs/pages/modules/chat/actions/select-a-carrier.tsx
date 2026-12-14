@@ -8,7 +8,7 @@ const carriers = [
 	{ value: 'atlas', label: 'Atlas Haulage', description: 'Pickup at 3 PM, $380' },
 ]
 
-const initialMessages: ChatMessageData[] = [
+const defaultMessages: ChatMessageData[] = [
 	{ id: 'ask', sender: 'user', content: 'Who can take the Denver order on Thursday?' },
 	{
 		id: 'offer',
@@ -39,9 +39,9 @@ const revise = ({ result }: { result: ChatActionResult }) => {
 
 export default function SelectACarrier() {
 	// The shown path, for the agent to revise an earlier message.
-	const shown = useRef<readonly ChatMessageData[]>(initialMessages)
+	const shown = useRef<readonly ChatMessageData[]>(defaultMessages)
 	const [transport] = useState(() => agentTransport(revise, () => shown.current))
-	const chat = useChatSend({ transport, initialMessages })
+	const chat = useChatSend({ transport, defaultMessages })
 
 	useEffect(() => {
 		shown.current = chat.messages

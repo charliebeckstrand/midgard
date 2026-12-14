@@ -19,7 +19,12 @@ export {
 	type ChatMessageContextMenuOptions,
 	type ChatMessageProps,
 } from './chat-message'
-export { ChatPrompt, type ChatPromptProps, type ChatPromptWysiwygOptions } from './chat-prompt'
+export {
+	ChatPrompt,
+	type ChatPromptAttachmentsOptions,
+	type ChatPromptProps,
+	type ChatPromptWysiwygOptions,
+} from './chat-prompt'
 export { ChatTranscript, type ChatTranscriptProps } from './chat-transcript'
 export {
 	ChatTranscriptSkeleton,

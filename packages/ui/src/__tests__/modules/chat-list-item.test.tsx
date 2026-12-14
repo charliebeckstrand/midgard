@@ -70,12 +70,12 @@ describe('ChatListItem', () => {
 		expect(close).toHaveBeenCalledOnce()
 	})
 
-	it('keeps an enclosing drawer open when closeOnClick is false', () => {
+	it('keeps an enclosing drawer open when closeOnSelect is false', () => {
 		const close = vi.fn()
 
 		renderUI(
 			<OffcanvasContext value={{ close }}>
-				<ChatListItem title="One" onSelect={() => {}} closeOnClick={false} />
+				<ChatListItem title="One" onSelect={() => {}} closeOnSelect={false} />
 			</OffcanvasContext>,
 		)
 

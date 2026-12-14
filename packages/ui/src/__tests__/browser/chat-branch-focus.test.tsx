@@ -25,7 +25,7 @@ const transport = numbered()
 function Chat({ onReady }: { onReady: (retry: () => Promise<void>) => void }) {
 	const chat = useChatSend({
 		transport,
-		initialMessages: [
+		defaultMessages: [
 			{ id: 'u1', sender: 'user', content: 'How are late stops trending?' },
 			{ id: 'r0', sender: 'assistant', content: 'Reply 0' },
 		],

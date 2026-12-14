@@ -20,7 +20,7 @@ const scope = { quote: '@Late stops by day' }
 const question = { text: 'How are late stops trending this week?' }
 
 // The question holds a citation, so an edit must bring it back to the composer.
-const initialMessages: ChatMessageData[] = [
+const defaultMessages: ChatMessageData[] = [
 	{
 		id: 'question',
 		sender: 'user',
@@ -83,7 +83,7 @@ function sameDraft(a: Draft, b: Draft): boolean {
 }
 
 export default function EditAMessage() {
-	const chat = useChatSend({ transport, initialMessages })
+	const chat = useChatSend({ transport, defaultMessages })
 
 	const { edit, send } = chat
 

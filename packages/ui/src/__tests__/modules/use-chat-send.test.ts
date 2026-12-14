@@ -68,7 +68,7 @@ describe('useChatSend', () => {
 		const { result } = renderHook(() =>
 			useChatSend({
 				transport: makeStream('ok'),
-				initialMessages: [
+				defaultMessages: [
 					{ id: 'server-1', sender: 'user', content: 'seed' },
 					{ id: 'server-2', sender: 'assistant', content: 'reply' },
 				],
@@ -82,7 +82,7 @@ describe('useChatSend', () => {
 		const { result } = renderHook(() =>
 			useChatSend({
 				transport: makeStream('ok'),
-				initialMessages: [
+				defaultMessages: [
 					{ id: 'server-1', sender: 'user', content: 'seed' },
 					{ sender: 'assistant', content: 'reply' },
 				],
@@ -118,7 +118,7 @@ describe('useChatSend', () => {
 		const { result, rerender } = renderHook(() =>
 			useChatSend({
 				transport: makeStream('ok'),
-				initialMessages: [
+				defaultMessages: [
 					{ id: 'server-1', sender: 'user', content: 'hi' },
 					{ id: 'server-1', sender: 'assistant', content: 'hello' },
 				],
@@ -142,7 +142,7 @@ describe('useChatSend', () => {
 		renderHook(() =>
 			useChatSend({
 				transport: makeStream('ok'),
-				initialMessages: [
+				defaultMessages: [
 					{ id: 'server-1', sender: 'user', content: 'hi' },
 					{ sender: 'assistant', content: 'hello' },
 				],
@@ -160,7 +160,7 @@ describe('useChatSend', () => {
 		const { result } = renderHook(() =>
 			useChatSend({
 				transport,
-				initialMessages: [{ id: 'server-1', sender: 'user', content: 'seed' }],
+				defaultMessages: [{ id: 'server-1', sender: 'user', content: 'seed' }],
 			}),
 		)
 
@@ -186,7 +186,7 @@ describe('useChatSend', () => {
 		const { result } = renderHook(() =>
 			useChatSend({
 				transport: makeStream('Hello'),
-				initialMessages: [{ sender: 'assistant', content: 'Welcome' }],
+				defaultMessages: [{ sender: 'assistant', content: 'Welcome' }],
 			}),
 		)
 
@@ -332,7 +332,7 @@ describe('useChatSend', () => {
 		const { result } = renderHook(() =>
 			useChatSend({
 				transport,
-				initialMessages: [
+				defaultMessages: [
 					{ id: 'u1', sender: 'user', content: 'hi' },
 					{ id: 'r1', sender: 'assistant', content: 'first reply' },
 				],
@@ -458,7 +458,7 @@ describe('useChatSend', () => {
 		const { result } = renderHook(() =>
 			useChatSend({
 				transport,
-				initialMessages: [
+				defaultMessages: [
 					{ id: 'u1', sender: 'user', content: 'hi' },
 					{ id: 'r1', sender: 'assistant', content: 'first reply' },
 				],
@@ -492,7 +492,7 @@ describe('useChatSend', () => {
 		const { result } = renderHook(() =>
 			useChatSend({
 				transport,
-				initialMessages: [
+				defaultMessages: [
 					{ id: 'u1', sender: 'user', content: 'hi' },
 					{ id: 'r1', sender: 'assistant', content: 'first reply' },
 				],
@@ -556,7 +556,7 @@ describe('useChatSend', () => {
 		const { result } = renderHook(() =>
 			useChatSend({
 				transport,
-				initialMessages: [
+				defaultMessages: [
 					{ sender: 'user', content: 'hi' },
 					{ sender: 'assistant', content: 'hello' },
 				],
@@ -1151,7 +1151,7 @@ describe('useChatSend with citations', () => {
 		const { result } = renderHook(() =>
 			useChatSend({
 				transport,
-				initialMessages: [{ id: 'u1', sender: 'user', content: 'Late stops by day' }],
+				defaultMessages: [{ id: 'u1', sender: 'user', content: 'Late stops by day' }],
 			}),
 		)
 
@@ -1177,7 +1177,7 @@ describe('useChatSend submitAction', () => {
 		input: { kind: 'choice', name: 'carrier', options: [{ value: 'atlas', label: 'Atlas' }] },
 	}
 
-	const initialMessages: ChatMessageData[] = [
+	const defaultMessages: ChatMessageData[] = [
 		{ id: 'u1', sender: 'user', content: 'Who can take it?' },
 		{
 			id: 'r1',
@@ -1189,7 +1189,7 @@ describe('useChatSend submitAction', () => {
 	it('answers the action, and gives the transport the action with its message', async () => {
 		const transport = vi.fn(makeStream())
 
-		const { result } = renderHook(() => useChatSend({ transport, initialMessages }))
+		const { result } = renderHook(() => useChatSend({ transport, defaultMessages }))
 
 		await act(async () => {
 			await result.current.submitAction('r1', 'a1', { carrier: 'atlas' })
@@ -1214,7 +1214,7 @@ describe('useChatSend submitAction', () => {
 				yield { revise: 'r1', parts: [{ kind: 'text', id: 't1', text: 'Atlas takes it.' }] }
 			})()
 
-		const { result } = renderHook(() => useChatSend({ transport, initialMessages }))
+		const { result } = renderHook(() => useChatSend({ transport, defaultMessages }))
 
 		await act(async () => {
 			await result.current.submitAction('r1', 'a1', { carrier: 'atlas' })
@@ -1236,7 +1236,7 @@ describe('useChatSend submitAction', () => {
 		const onSent = vi.fn()
 
 		const { result } = renderHook(() =>
-			useChatSend({ transport: makeStream('Booked.'), initialMessages, onSent }),
+			useChatSend({ transport: makeStream('Booked.'), defaultMessages, onSent }),
 		)
 
 		await act(async () => {
@@ -1251,7 +1251,7 @@ describe('useChatSend submitAction', () => {
 	it('answers an ask once', async () => {
 		const transport = vi.fn(makeStream())
 
-		const { result } = renderHook(() => useChatSend({ transport, initialMessages }))
+		const { result } = renderHook(() => useChatSend({ transport, defaultMessages }))
 
 		await act(async () => {
 			await result.current.submitAction('r1', 'a1', { carrier: 'atlas' })
@@ -1267,7 +1267,7 @@ describe('useChatSend submitAction', () => {
 	it('does nothing while a send is in flight', async () => {
 		const { transport, gate } = gatedStream(['Hel'], ['Hello'])
 
-		const { result } = renderHook(() => useChatSend({ transport, initialMessages }))
+		const { result } = renderHook(() => useChatSend({ transport, defaultMessages }))
 
 		let sending: Promise<void> | undefined
 
@@ -1286,7 +1286,7 @@ describe('useChatSend submitAction', () => {
 			await sending
 		})
 
-		expect(result.current.messages[1]?.content).toEqual(initialMessages[1]?.content)
+		expect(result.current.messages[1]?.content).toEqual(defaultMessages[1]?.content)
 	})
 })
 

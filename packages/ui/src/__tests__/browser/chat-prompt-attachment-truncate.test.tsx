@@ -21,8 +21,7 @@ describe('a chat attachment chip with a long name (real browser)', () => {
 					value=""
 					onValueChange={noop}
 					onSubmit={noop}
-					attachments={[file]}
-					onRemoveAttachment={noop}
+					attachments={{ value: [file], onRemove: noop }}
 				/>
 			</div>,
 		)

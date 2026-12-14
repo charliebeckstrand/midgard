@@ -327,8 +327,10 @@ export const specializedCases: readonly Case[] = [
 				onValueChange={noop}
 				onSubmit={noop}
 				placeholder="Message"
-				attachments={[new File(['x'], 'report.pdf', { type: 'application/pdf' })]}
-				onRemoveAttachment={noop}
+				attachments={{
+					value: [new File(['x'], 'report.pdf', { type: 'application/pdf' })],
+					onRemove: noop,
+				}}
 			/>
 		),
 	},

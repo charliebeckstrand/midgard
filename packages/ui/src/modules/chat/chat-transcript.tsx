@@ -90,7 +90,7 @@ export type ChatTranscriptProps = Omit<ComponentProps<'div'>, 'children' | 'cont
 	 * The id of the message that the composer edits. A ring marks that message,
 	 * as the `editing` of {@link ChatMessage} tells.
 	 */
-	editing?: string
+	editingId?: string
 	/**
 	 * The menu of one message, with Copy by default, as the `contextMenu` of
 	 * {@link ChatMessage} tells. The transcript calls it for each row that it
@@ -318,7 +318,7 @@ const ChatTranscriptRow = memo(function ChatTranscriptRow({
 export function ChatTranscript({
 	messages,
 	streaming,
-	editing,
+	editingId,
 	contextMenu,
 	branches,
 	onBranchChange,
@@ -526,7 +526,7 @@ export function ChatTranscript({
 					className={index === 0 ? cn(slots.row, slots.first) : slots.row}
 					message={message}
 					streaming={streaming === true && message.sender === 'assistant' && index === count - 1}
-					editing={editing !== undefined && message.id === editing}
+					editing={editingId !== undefined && message.id === editingId}
 					contextMenu={contextMenu}
 					branch={branch}
 					onBranchChange={branch && branchChange}
