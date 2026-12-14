@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 // `hydrateServerRender` hydrates the server markup in a container on the body.
+import { render } from '@testing-library/react'
+import { useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { useLazyModule } from '../../hooks/use-lazy-module'
 import { createLazyModule } from '../../utilities/lazy-module'
@@ -30,24 +32,61 @@ describe('a load that a case does not wait for', { shuffle: false }, () => {
 	})
 })
 
+/**
+ * Puts the frame timer of jsdom on a fake clock. The case requests the first
+ * frame on the real clock, so that frame runs. The frame that it requests goes
+ * on the fake clock.
+ */
+async function takeFrameTimer(): Promise<void> {
+	const first = new Promise<void>((resolve) => {
+		requestAnimationFrame(() => {
+			requestAnimationFrame(() => {})
+
+			resolve()
+		})
+	})
+
+	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+	await first
+}
+
 // jsdom schedules each frame on the global `setTimeout`. Thus a frame that a
 // case requests under a fake clock puts the frame timer on that clock. The
 // setup runs the timers that are left before it removes the clock
 // (`index.ts`), so jsdom schedules its next frame on the real clock.
 describe('a frame timer that a fake clock takes', { shuffle: false }, () => {
 	it('goes on the fake clock', async () => {
-		// The case requests the first frame on the real clock, so it runs.
-		const first = new Promise<void>((resolve) => {
-			requestAnimationFrame(() => {
-				requestAnimationFrame(() => {})
+		await takeFrameTimer()
 
-				resolve()
-			})
-		})
+		expect(vi.getTimerCount()).toBe(1)
+	})
 
-		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+	it('runs frames in the next case', async () => {
+		await frames()
 
-		await first
+		expect(vi.isFakeTimers()).toBe(false)
+	})
+})
+
+// The setup runs the timers that are left also when the unmount throws.
+describe('an unmount that throws on the fake clock', { shuffle: false }, () => {
+	/** Throws when it unmounts. */
+	function Thrower() {
+		useEffect(
+			() => () => {
+				throw new Error('unmount')
+			},
+			[],
+		)
+
+		return null
+	}
+
+	it.fails('fails its case in the setup', async () => {
+		await takeFrameTimer()
+
+		render(<Thrower />)
 
 		expect(vi.getTimerCount()).toBe(1)
 	})
