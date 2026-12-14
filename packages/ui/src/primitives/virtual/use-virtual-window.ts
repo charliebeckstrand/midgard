@@ -725,6 +725,27 @@ function useWindowVirtualizer(
 			},
 	)
 
+	// One identity for the mount. See `reveal` of `VirtualWindow`.
+	const [reveal] = useState(() => (index: number) => {
+		const range = instance.range
+
+		if (!range || (index >= range.startIndex && index <= range.endIndex)) return
+
+		syncScrollHeight(instance)
+
+		const target = instance.getOffsetForIndex(index, 'auto')?.[0]
+
+		const delta = target === undefined ? 0 : target - (instance.scrollOffset ?? 0)
+
+		if (Math.abs(delta) < 1)
+			return // The move goes through the scroll correction, which takes the new offset
+			// into the virtualizer at once, as the start anchor does. A scroll command
+			// takes the offset only at the `scroll` event, after the caller returns.
+		;(instance as unknown as ScrollCorrection).applyScrollAdjustment(delta)
+
+		flushSync(rerender)
+	})
+
 	useLayoutEffect(() => instance._didMount(), [instance])
 
 	useLayoutEffect(() => instance._willUpdate())
@@ -753,6 +774,7 @@ function useWindowVirtualizer(
 	return {
 		virtualizer: instance,
 		scrollToIndex,
+		reveal,
 		rerender,
 		virtualItems,
 		totalSize,
@@ -805,6 +827,13 @@ type VirtualWindow = {
 		index: number,
 		options?: { align?: 'auto' | 'center' | 'end' | 'start'; behavior?: 'auto' | 'smooth' },
 	) => void
+	/**
+	 * Brings the item at `index` into view, and renders the window there before
+	 * it returns. An item in view stays where it is. A key handler calls it
+	 * before the default action of the key, which then reads the new rows (see
+	 * `useVirtualTabReveal`). It keeps its identity.
+	 */
+	reveal: (index: number) => void
 }
 
 type MeasuredVirtualWindow = VirtualWindow & {
@@ -1020,26 +1049,34 @@ export function useVirtualWindow({
 	// so a later value of this flag changes nothing.
 	const hydrated = useHydrated()
 
-	const { virtualizer, scrollToIndex, rerender, virtualItems, totalSize, rendered, measured } =
-		useWindowVirtualizer(
-			{
-				count,
-				getScrollElement,
-				estimateSize: getSize,
-				overscan,
-				scrollMargin,
-				gap,
-				scrollPaddingStart,
-				scrollPaddingEnd,
-				initialRect: hydrated || anchorTo === 'end' ? undefined : FIRST_WINDOW_RECT,
-				rangeExtractor,
-				getItemKey,
-				anchorTo,
-				followOnAppend,
-			},
-			getItemKey != null,
-			keepFirst,
-		)
+	const {
+		virtualizer,
+		scrollToIndex,
+		reveal,
+		rerender,
+		virtualItems,
+		totalSize,
+		rendered,
+		measured,
+	} = useWindowVirtualizer(
+		{
+			count,
+			getScrollElement,
+			estimateSize: getSize,
+			overscan,
+			scrollMargin,
+			gap,
+			scrollPaddingStart,
+			scrollPaddingEnd,
+			initialRect: hydrated || anchorTo === 'end' ? undefined : FIRST_WINDOW_RECT,
+			rangeExtractor,
+			getItemKey,
+			anchorTo,
+			followOnAppend,
+		},
+		getItemKey != null,
+		keepFirst,
+	)
 
 	// The start anchor. virtual-core 3.19 holds only the end edge. The measured
 	// path holds the start edge in a layout effect below.
@@ -1150,6 +1187,7 @@ export function useVirtualWindow({
 		gaps,
 		lastIndex,
 		scrollToIndex,
+		reveal,
 		measureRef,
 	}
 }

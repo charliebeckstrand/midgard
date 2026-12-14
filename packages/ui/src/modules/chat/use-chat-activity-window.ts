@@ -4,6 +4,7 @@ import type { CSSProperties, RefObject } from 'react'
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
 import { findRegionScroller } from '../../primitives/virtual/context'
 import { useVirtualFocusKeep } from '../../primitives/virtual/use-virtual-focus-keep'
+import { useVirtualTabReveal } from '../../primitives/virtual/use-virtual-tab-reveal'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { FIRST_ROW_ESTIMATE, OVERSCAN } from '../../primitives/virtual/virtual-policy'
 import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margin'
@@ -92,7 +93,8 @@ const FULL: ChatActivityWindow = {
  * window, so each item measures. A log that grows past 100 events then has
  * the height of each item, and the first window holds the item in view still.
  * The window also keeps the row that holds the focus (`useVirtualFocusKeep`),
- * so a scroll does not take the focus out of the log.
+ * so a scroll does not take the focus out of the log. A Tab from that row
+ * first brings it into view (`useVirtualTabReveal`).
  *
  * The padding of the log stands in for the items outside the window, so the
  * log keeps its full height.
@@ -160,7 +162,7 @@ export function useChatActivityWindow({
 
 	const every = useMemo(() => Array.from({ length: count }, (_, index) => index), [count])
 
-	const { virtualItems, topSpacer, bottomSpacer, gaps, measureRef } = useVirtualWindow({
+	const { virtualItems, topSpacer, bottomSpacer, gaps, measureRef, reveal } = useVirtualWindow({
 		count: enabled ? count : 0,
 		getScrollElement,
 		estimateSize: FIRST_ROW_ESTIMATE,
@@ -169,6 +171,10 @@ export function useChatActivityWindow({
 		getItemKey,
 		keep: whole ? every : focusKeep,
 	})
+
+	// A Tab from the focused row out of view first brings it into view, so the
+	// focus goes on to the next row of the log.
+	useVirtualTabReveal(logRef, reveal, enabled && !whole)
 
 	if (!enabled) return FULL
 
