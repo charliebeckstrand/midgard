@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import type { DatePickerRangeState } from '../../components/date-picker/date-picker-range-reducer'
+import type { CalendarRangeState } from '../../components/calendar/calendar-range-reducer'
 import {
-	datePickerRangeReducer,
-	initialDatePickerRangeState,
-} from '../../components/date-picker/date-picker-range-reducer'
+	calendarRangeReducer,
+	initialCalendarRangeState,
+} from '../../components/calendar/calendar-range-reducer'
 
 const start = new Date(2024, 0, 1)
 
@@ -12,28 +12,28 @@ const end = new Date(2024, 0, 10)
 
 const hover = new Date(2024, 0, 5)
 
-describe('datePickerRangeReducer', () => {
+describe('calendarRangeReducer', () => {
 	it('exposes a sensible initial state', () => {
-		expect(initialDatePickerRangeState).toEqual({
+		expect(initialCalendarRangeState).toEqual({
 			rangeStart: null,
 			hoverDate: null,
 		})
 	})
 
 	it('reset returns to the initial state from any state', () => {
-		const dirty: DatePickerRangeState = {
+		const dirty: CalendarRangeState = {
 			rangeStart: start,
 			hoverDate: hover,
 		}
 
-		expect(datePickerRangeReducer(dirty, { type: 'reset' })).toEqual({
+		expect(calendarRangeReducer(dirty, { type: 'reset' })).toEqual({
 			rangeStart: null,
 			hoverDate: null,
 		})
 	})
 
 	it('startRange seeds rangeStart and clears hoverDate', () => {
-		const seeded = datePickerRangeReducer(
+		const seeded = calendarRangeReducer(
 			{ rangeStart: null, hoverDate: hover },
 			{ type: 'startRange', date: start },
 		)
@@ -44,7 +44,7 @@ describe('datePickerRangeReducer', () => {
 	})
 
 	it('pinEndpoint stores the date as hoverDate without touching rangeStart', () => {
-		const next = datePickerRangeReducer(
+		const next = calendarRangeReducer(
 			{ rangeStart: start, hoverDate: null },
 			{ type: 'pinEndpoint', date: end },
 		)
@@ -55,7 +55,7 @@ describe('datePickerRangeReducer', () => {
 	})
 
 	it('hover updates only hoverDate', () => {
-		const next = datePickerRangeReducer(
+		const next = calendarRangeReducer(
 			{ rangeStart: start, hoverDate: null },
 			{ type: 'hover', date: hover },
 		)
@@ -64,7 +64,7 @@ describe('datePickerRangeReducer', () => {
 	})
 
 	it('hover with null clears hoverDate', () => {
-		const next = datePickerRangeReducer(
+		const next = calendarRangeReducer(
 			{ rangeStart: start, hoverDate: hover },
 			{ type: 'hover', date: null },
 		)
@@ -73,20 +73,20 @@ describe('datePickerRangeReducer', () => {
 	})
 
 	it('hover keeps the state before the first endpoint', () => {
-		const state: DatePickerRangeState = { rangeStart: null, hoverDate: null }
+		const state: CalendarRangeState = { rangeStart: null, hoverDate: null }
 
-		expect(datePickerRangeReducer(state, { type: 'hover', date: hover })).toBe(state)
+		expect(calendarRangeReducer(state, { type: 'hover', date: hover })).toBe(state)
 	})
 
 	it('hover keeps the state for the same day', () => {
-		const state: DatePickerRangeState = { rangeStart: start, hoverDate: hover }
+		const state: CalendarRangeState = { rangeStart: start, hoverDate: hover }
 
 		const sameDay = new Date(2024, 0, 5, 12)
 
-		expect(datePickerRangeReducer(state, { type: 'hover', date: sameDay })).toBe(state)
+		expect(calendarRangeReducer(state, { type: 'hover', date: sameDay })).toBe(state)
 
-		const cleared: DatePickerRangeState = { rangeStart: start, hoverDate: null }
+		const cleared: CalendarRangeState = { rangeStart: start, hoverDate: null }
 
-		expect(datePickerRangeReducer(cleared, { type: 'hover', date: null })).toBe(cleared)
+		expect(calendarRangeReducer(cleared, { type: 'hover', date: null })).toBe(cleared)
 	})
 })

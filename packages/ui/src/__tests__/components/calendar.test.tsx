@@ -1697,6 +1697,190 @@ describe('Calendar onMonthChange', () => {
 	})
 })
 
+describe('Calendar month', () => {
+	const june = new Date(2025, 5, 15)
+
+	it('shows the month of defaultMonth in place of the month of the value', () => {
+		renderUI(<Calendar defaultValue={june} defaultMonth={new Date(2025, 8, 20)} />)
+
+		expect(screen.getByRole('listbox')).toHaveAccessibleName(/September 2025/)
+	})
+
+	it('steps an uncontrolled view from defaultMonth', async () => {
+		const user = setupUser()
+
+		const onMonthChange = vi.fn()
+
+		renderUI(<Calendar defaultMonth={june} onMonthChange={onMonthChange} />)
+
+		await user.click(screen.getByLabelText('Next month'))
+
+		expect(onMonthChange).toHaveBeenCalledExactlyOnceWith(new Date(2025, 6, 1))
+
+		expect(screen.getByRole('listbox')).toHaveAccessibleName(/July 2025/)
+	})
+
+	it('asks for the next month and stays on the controlled month', async () => {
+		const user = setupUser()
+
+		const onMonthChange = vi.fn()
+
+		renderUI(<Calendar month={june} onMonthChange={onMonthChange} />)
+
+		await user.click(screen.getByLabelText('Next month'))
+
+		expect(onMonthChange).toHaveBeenCalledExactlyOnceWith(new Date(2025, 6, 1))
+
+		expect(screen.getByRole('listbox')).toHaveAccessibleName(/June 2025/)
+
+		// A refused step asks for the same month again.
+		await user.click(screen.getByLabelText('Next month'))
+
+		expect(onMonthChange).toHaveBeenLastCalledWith(new Date(2025, 6, 1))
+
+		expect(onMonthChange).toHaveBeenCalledTimes(2)
+	})
+
+	it('shows the month that the parent passes back, and reports it not again', async () => {
+		const user = setupUser()
+
+		const onMonthChange = vi.fn()
+
+		function Owner() {
+			const [month, setMonth] = useState(june)
+
+			return (
+				<Calendar
+					month={month}
+					onMonthChange={(next) => {
+						onMonthChange(next)
+
+						setMonth(next)
+					}}
+				/>
+			)
+		}
+
+		renderUI(<Owner />)
+
+		await user.click(screen.getByLabelText('Next month'))
+
+		expect(screen.getByRole('listbox')).toHaveAccessibleName(/July 2025/)
+
+		await user.click(screen.getByLabelText('Previous month'))
+
+		expect(screen.getByRole('listbox')).toHaveAccessibleName(/June 2025/)
+
+		expect(onMonthChange.mock.calls).toEqual([[new Date(2025, 6, 1)], [new Date(2025, 5, 1)]])
+	})
+
+	it('asks for the month that the picker navigates to', async () => {
+		const user = setupUser()
+
+		const onMonthChange = vi.fn()
+
+		renderUI(<Calendar month={june} onMonthChange={onMonthChange} />)
+
+		await user.click(screen.getByRole('button', { name: /June 2025/ }))
+
+		await user.click(screen.getByRole('option', { name: 'Sep' }))
+
+		expect(onMonthChange).toHaveBeenCalledExactlyOnceWith(new Date(2025, 8, 1))
+	})
+
+	it('keeps a controlled view when the value moves to another month', () => {
+		const onMonthChange = vi.fn()
+
+		const { rerender } = renderUI(
+			<Calendar month={june} value={june} onMonthChange={onMonthChange} />,
+		)
+
+		rerender(<Calendar month={june} value={new Date(2025, 8, 2)} onMonthChange={onMonthChange} />)
+
+		expect(screen.getByRole('listbox')).toHaveAccessibleName(/June 2025/)
+
+		expect(onMonthChange).not.toHaveBeenCalled()
+	})
+
+	it('keeps the focus on the day when the parent keeps the month for an arrow', async () => {
+		const user = setupUser()
+
+		const onMonthChange = vi.fn()
+
+		renderUI(<Calendar month={june} value={new Date(2025, 5, 30)} onMonthChange={onMonthChange} />)
+
+		const last = screen.getByRole('option', { selected: true })
+
+		last.focus()
+
+		await user.keyboard('{ArrowRight}')
+
+		expect(onMonthChange).toHaveBeenCalledExactlyOnceWith(new Date(2025, 6, 1))
+
+		expect(last).toHaveFocus()
+	})
+
+	it('focuses the day of the month that the parent passes back for an arrow', async () => {
+		const user = setupUser()
+
+		function Owner() {
+			const [month, setMonth] = useState(june)
+
+			return <Calendar month={month} value={new Date(2025, 5, 30)} onMonthChange={setMonth} />
+		}
+
+		renderUI(<Owner />)
+
+		screen.getByRole('option', { selected: true }).focus()
+
+		await user.keyboard('{ArrowRight}')
+
+		expect(screen.getByRole('listbox')).toHaveAccessibleName(/July 2025/)
+
+		expect(document.activeElement).toHaveAttribute('data-date', '2025-07-01')
+	})
+
+	it('focuses the day when the parent shows its month in a later commit', async () => {
+		const user = setupUser()
+
+		function Owner() {
+			const [month, setMonth] = useState(june)
+
+			return (
+				<Calendar
+					month={month}
+					value={new Date(2025, 5, 30)}
+					onMonthChange={(next) => {
+						void Promise.resolve().then(() => setMonth(next))
+					}}
+				/>
+			)
+		}
+
+		renderUI(<Owner />)
+
+		screen.getByRole('option', { selected: true }).focus()
+
+		await user.keyboard('{ArrowRight}')
+
+		expect(await screen.findByRole('listbox', { name: /July 2025/ })).toBeInTheDocument()
+
+		expect(document.activeElement).toHaveAttribute('data-date', '2025-07-01')
+	})
+
+	it('moves the view when the parent moves month, and reports nothing', () => {
+		const onMonthChange = vi.fn()
+
+		const { rerender } = renderUI(<Calendar month={june} onMonthChange={onMonthChange} />)
+
+		rerender(<Calendar month={new Date(2025, 10, 1)} onMonthChange={onMonthChange} />)
+
+		expect(screen.getByRole('listbox')).toHaveAccessibleName(/November 2025/)
+
+		expect(onMonthChange).not.toHaveBeenCalled()
+	})
+})
+
 // The suite pins the zone to UTC, so local midnight is 00:00 UTC. June 2025
 // holds each day that these cases pass, so the grid stays on one month.
 describe('Calendar today', () => {

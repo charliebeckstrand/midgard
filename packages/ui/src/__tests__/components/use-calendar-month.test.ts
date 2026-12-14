@@ -5,11 +5,11 @@ import { describe, expect, vi } from 'vitest'
 import { useCalendarMonth } from '../../components/calendar/use-calendar-month'
 import { it } from '../helpers/fake-clock'
 
-type MonthSeed = { value?: Date | null }
+type MonthSeed = { value?: Date | null; month?: Date; defaultMonth?: Date }
 
 /** Renders whether the hook shows the month, as the text `true` or `false`. */
-function ShownProbe({ value }: MonthSeed) {
-	return String(useCalendarMonth({ value, activeGridDate: null }).shown)
+function ShownProbe(seed: MonthSeed) {
+	return String(useCalendarMonth({ ...seed, value: seed.value, activeGridDate: null }).shown)
 }
 
 /** The server markup of {@link ShownProbe} for one seed. */
@@ -212,6 +212,12 @@ describe('useCalendarMonth: shown', () => {
 
 	it('shows a seeded month on the server', () => {
 		expect(shownOnServer({ value: new Date(2026, 4, 15) })).toBe('true')
+	})
+
+	it('shows a month that month or defaultMonth seeds on the server', () => {
+		expect(shownOnServer({ month: new Date(2026, 4, 1) })).toBe('true')
+
+		expect(shownOnServer({ defaultMonth: new Date(2026, 4, 1) })).toBe('true')
 	})
 
 	it('shows a clock-seeded month at once in a render that does not hydrate', () => {

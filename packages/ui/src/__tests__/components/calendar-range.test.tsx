@@ -208,3 +208,155 @@ describe('CalendarRange', () => {
 		expect(screen.getByText('July 2024')).toBeInTheDocument()
 	})
 })
+
+describe('CalendarRange value', () => {
+	it('selects the range of two presses, in day order', () => {
+		const onValueChange = vi.fn()
+
+		renderUI(<CalendarRange defaultMonth={d(2024, 3, 1)} onValueChange={onValueChange} />)
+
+		fireEvent.click(findDay(12) as HTMLElement)
+
+		// The first press sets the start, and reports no value yet.
+		expect(onValueChange).not.toHaveBeenCalled()
+
+		expect(findDay(12)).toHaveAttribute('aria-selected', 'true')
+
+		fireEvent.click(findDay(5) as HTMLElement)
+
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith([d(2024, 3, 5), d(2024, 3, 12)])
+
+		for (const day of [5, 8, 12]) expect(findDay(day)).toHaveAttribute('aria-selected', 'true')
+
+		expect(findDay(13)).toHaveAttribute('aria-selected', 'false')
+	})
+
+	it('previews the band from the start to the hovered day, and selects only the start', () => {
+		const onHoverDateChange = vi.fn()
+
+		renderUI(<CalendarRange defaultMonth={d(2024, 3, 1)} onHoverDateChange={onHoverDateChange} />)
+
+		fireEvent.click(findDay(5) as HTMLElement)
+
+		fireEvent.mouseEnter(findDay(9) as HTMLElement)
+
+		expect(onHoverDateChange).toHaveBeenLastCalledWith(d(2024, 3, 9))
+
+		expect(findDay(7)?.className).toContain('rounded-none')
+
+		expect(findDay(7)).toHaveAttribute('aria-selected', 'false')
+	})
+
+	it('shows the defaultValue and opens on its month', () => {
+		renderUI(<CalendarRange defaultValue={[d(2024, 7, 3), d(2024, 7, 6)]} />)
+
+		expect(screen.getByText('July 2024')).toBeInTheDocument()
+
+		for (const day of [3, 4, 6]) expect(findDay(day)).toHaveAttribute('aria-selected', 'true')
+	})
+
+	it('keeps a controlled value that the parent does not change', () => {
+		const onValueChange = vi.fn()
+
+		const value: [Date, Date] = [d(2024, 3, 1), d(2024, 3, 2)]
+
+		renderUI(<CalendarRange value={value} onValueChange={onValueChange} />)
+
+		fireEvent.click(findDay(10) as HTMLElement)
+
+		fireEvent.click(findDay(12) as HTMLElement)
+
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith([d(2024, 3, 10), d(2024, 3, 12)])
+
+		// The pick ends, so the calendar shows the value of the parent again.
+		expect(findDay(1)).toHaveAttribute('aria-selected', 'true')
+
+		expect(findDay(11)).toHaveAttribute('aria-selected', 'false')
+	})
+
+	it('reports no change for a pick of the range that is already selected', () => {
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<CalendarRange
+				defaultValue={[d(2024, 3, 5), d(2024, 3, 12)]}
+				onValueChange={onValueChange}
+			/>,
+		)
+
+		fireEvent.click(findDay(12) as HTMLElement)
+
+		fireEvent.click(findDay(5) as HTMLElement)
+
+		expect(onValueChange).not.toHaveBeenCalled()
+	})
+
+	it('starts a new pick on the press after a range', () => {
+		renderUI(<CalendarRange defaultValue={[d(2024, 3, 1), d(2024, 3, 4)]} />)
+
+		fireEvent.click(findDay(20) as HTMLElement)
+
+		expect(findDay(20)).toHaveAttribute('aria-selected', 'true')
+
+		expect(findDay(2)).toHaveAttribute('aria-selected', 'false')
+	})
+
+	it('fires onDayClick for each press of a pick', () => {
+		const onDayClick = vi.fn()
+
+		renderUI(<CalendarRange defaultMonth={d(2024, 3, 1)} onDayClick={onDayClick} />)
+
+		fireEvent.click(findDay(5) as HTMLElement)
+
+		fireEvent.click(findDay(8) as HTMLElement)
+
+		expect(onDayClick.mock.calls).toEqual([[d(2024, 3, 5)], [d(2024, 3, 8)]])
+	})
+
+	it('takes no pick while read-only', () => {
+		const onValueChange = vi.fn()
+
+		renderUI(<CalendarRange readOnly defaultMonth={d(2024, 3, 1)} onValueChange={onValueChange} />)
+
+		fireEvent.click(findDay(5) as HTMLElement)
+
+		fireEvent.click(findDay(8) as HTMLElement)
+
+		expect(onValueChange).not.toHaveBeenCalled()
+
+		expect(findDay(5)).toHaveAttribute('aria-selected', 'false')
+	})
+
+	it('leaves the pick to a parent that steers an endpoint', () => {
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<CalendarRange
+				rangeStart={null}
+				rangeEnd={null}
+				defaultMonth={d(2024, 3, 1)}
+				onValueChange={onValueChange}
+			/>,
+		)
+
+		fireEvent.click(findDay(5) as HTMLElement)
+
+		fireEvent.click(findDay(8) as HTMLElement)
+
+		expect(onValueChange).not.toHaveBeenCalled()
+
+		expect(findDay(5)).toHaveAttribute('aria-selected', 'false')
+	})
+
+	it('shows the controlled month and asks for the next one', () => {
+		const onMonthChange = vi.fn()
+
+		renderUI(<CalendarRange month={d(2024, 3, 1)} onMonthChange={onMonthChange} />)
+
+		fireEvent.click(screen.getByLabelText('Next month'))
+
+		expect(onMonthChange).toHaveBeenCalledExactlyOnceWith(d(2024, 4, 1))
+
+		expect(screen.getByText('March 2024')).toBeInTheDocument()
+	})
+})

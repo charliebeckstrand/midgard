@@ -4,41 +4,20 @@ import { DateTime } from 'ui/date-time'
 import { Text } from 'ui/text'
 
 export default function Range() {
-	const [start, setStart] = useState<Date | null>(new Date(2026, 5, 8))
-
-	const [end, setEnd] = useState<Date | null>(new Date(2026, 5, 12))
-
-	const [hover, setHover] = useState<Date | null>(null)
-
-	function pick(date: Date) {
-		if (start === null || end !== null) {
-			setStart(date)
-
-			setEnd(null)
-		} else if (date < start) {
-			setStart(date)
-
-			setEnd(start)
-		} else {
-			setEnd(date)
-		}
-	}
+	const [value, setValue] = useState<[Date, Date] | null>([
+		new Date(2026, 5, 8),
+		new Date(2026, 5, 12),
+	])
 
 	return (
 		<>
-			<CalendarRange
-				rangeStart={start}
-				rangeEnd={end}
-				hoverDate={end === null ? hover : null}
-				onHoverDateChange={setHover}
-				onDayClick={pick}
-			/>
+			<CalendarRange value={value} onValueChange={setValue} />
 			<Text>
 				Value:{' '}
-				{start && end ? (
+				{value ? (
 					<>
-						<DateTime value={start} format={{ dateStyle: 'long' }} /> to{' '}
-						<DateTime value={end} format={{ dateStyle: 'long' }} />
+						<DateTime value={value[0]} format={{ dateStyle: 'long' }} /> to{' '}
+						<DateTime value={value[1]} format={{ dateStyle: 'long' }} />
 					</>
 				) : (
 					'Empty'

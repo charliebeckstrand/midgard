@@ -1,39 +1,39 @@
-import { sameDayOrEmpty } from '../calendar/calendar-utilities'
+import { sameDayOrEmpty } from './calendar-utilities'
 
 /**
  * In-progress range selection: the pinned first endpoint, and the hovered or
  * focused second endpoint that previews the span.
- * The committed `[Date, Date]` lives in the Form field, not here.
+ * The committed `[Date, Date]` lives in the value of the owner, not here.
  *
  * @internal
  */
-export type DatePickerRangeState = {
+export type CalendarRangeState = {
 	rangeStart: Date | null
 	hoverDate: Date | null
 }
 
 /**
- * Transitions for {@link datePickerRangeReducer}. `pinEndpoint` and `hover`
+ * Transitions for {@link calendarRangeReducer}. `pinEndpoint` and `hover`
  * both write `hoverDate`, because the second endpoint and its live preview are
- * the same field. `pinEndpoint` names the commit-time write that freezes the
- * span through the popover's exit animation.
+ * the same field. `pinEndpoint` names the commit-time write that keeps the
+ * span, as DatePicker does through the exit animation of its popover.
  *
  * @internal
  */
-type DatePickerRangeAction =
+type CalendarRangeAction =
 	| { type: 'reset' }
 	| { type: 'startRange'; date: Date }
 	| { type: 'pinEndpoint'; date: Date }
 	| { type: 'hover'; date: Date | null }
 
-/** Advances the {@link DatePickerRangeState} for a selection action. @internal */
-export function datePickerRangeReducer(
-	state: DatePickerRangeState,
-	action: DatePickerRangeAction,
-): DatePickerRangeState {
+/** Advances the {@link CalendarRangeState} for a selection action. @internal */
+export function calendarRangeReducer(
+	state: CalendarRangeState,
+	action: CalendarRangeAction,
+): CalendarRangeState {
 	switch (action.type) {
 		case 'reset':
-			return initialDatePickerRangeState
+			return initialCalendarRangeState
 		case 'startRange':
 			return { ...state, rangeStart: action.date, hoverDate: null }
 		case 'pinEndpoint':
@@ -49,7 +49,7 @@ export function datePickerRangeReducer(
 }
 
 /** Empty selection: no pinned start and no preview. @internal */
-export const initialDatePickerRangeState: DatePickerRangeState = {
+export const initialCalendarRangeState: CalendarRangeState = {
 	rangeStart: null,
 	hoverDate: null,
 }
