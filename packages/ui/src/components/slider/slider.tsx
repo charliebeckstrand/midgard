@@ -88,6 +88,29 @@ type SliderBaseProps = SliderVariants & {
 	 * @defaultValue `false`, or `true` when the bound form field has an error or the enclosing Control has the `error` severity.
 	 */
 	invalid?: boolean
+	/**
+	 * Fires when a pointer drag starts. Pair it with
+	 * {@link SliderBaseProps.onDragEnd} to bracket the drag.
+	 *
+	 * `onValueChange` reports the value, not the gesture. It also fires once per
+	 * move for the whole drag. Use this callback to hold expensive work down while
+	 * the drag runs. An arrow-key step has no drag lifecycle, so it fires neither
+	 * callback. A press of a finger or a pen grabs the thumb when it starts to
+	 * move along the track, or on the release of a tap, so its start arrives
+	 * then. A press of a read-only slider starts no drag.
+	 */
+	onDragStart?: () => void
+	/**
+	 * Fires when a pointer drag ends. The pointer lift, a cancel, a lost capture,
+	 * and a slider that leaves the page all end the drag. Exactly one end follows
+	 * each start.
+	 *
+	 * The settled value already went through `onValueChange`, and the native
+	 * `change` event of the input fires before this callback. This callback marks
+	 * only the end of the drag. Use it to persist the value, or to release what
+	 * {@link SliderBaseProps.onDragStart} held.
+	 */
+	onDragEnd?: () => void
 	/** Fires on a press on the slider. The host takes the pointer, so the event comes from the host. */
 	onPointerDown?: PointerEventHandler<HTMLSpanElement>
 	/** Fires on a move of the pointer over the slider, and of a press that the slider holds. */
@@ -114,6 +137,8 @@ export type SliderProps = SliderBaseProps &
 		| 'size'
 		| 'color'
 		| 'readOnly'
+		| 'onDragStart'
+		| 'onDragEnd'
 		| 'onPointerDown'
 		| 'onPointerMove'
 		| 'onPointerUp'
@@ -171,6 +196,8 @@ export function Slider({
 	invalid,
 	name,
 	onBlur,
+	onDragStart,
+	onDragEnd,
 	onPointerDown,
 	onPointerMove,
 	onPointerUp,
@@ -225,8 +252,9 @@ export function Slider({
 
 	const scope = useControlScope(name, controlProps.id)
 
-	// The value of the input when the press took the thumb. The release fires
-	// `change` when the value differs, as a native range does.
+	// The value of the input when the press took the thumb, or `null` when no
+	// press holds the thumb. The release fires `change` when the value differs,
+	// as a native range does. A press that took the thumb also owes one drag end.
 	const pressValueRef = useRef<string | null>(null)
 
 	// Each call comes from a pointer, so `focusFromInput` gives the focus
@@ -245,7 +273,9 @@ export function Slider({
 		onGrab: (ratio, jump) => {
 			focusInput()
 
-			pressValueRef.current = inputRef.current?.value ?? null
+			pressValueRef.current = inputRef.current?.value ?? ''
+
+			onDragStart?.()
 
 			if (jump) writeRatio(ratio)
 		},
@@ -258,9 +288,14 @@ export function Slider({
 
 			pressValueRef.current = null
 
-			if (input && start !== null && input.value !== start) {
+			// A read-only press took no thumb, so it closes no drag.
+			if (start === null) return
+
+			if (input && input.value !== start) {
 				input.dispatchEvent(new Event('change', { bubbles: true }))
 			}
+
+			onDragEnd?.()
 		},
 	})
 
