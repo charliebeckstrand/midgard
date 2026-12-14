@@ -99,8 +99,9 @@ export type ListItemContextValue = {
 	 * are not in the DOM to count.
 	 *
 	 * `gap` is the height in pixels of the rows that do not render between this
-	 * row and the row before it. The row adds it as its top margin. A row has a
-	 * gap only next to a row that the window keeps out of view.
+	 * row and the row before it. The row adds it as its top margin. Only the
+	 * first row after such rows has a gap: the first row of the window after a
+	 * kept row above it, or a kept row below the window.
 	 */
 	position?: ListRowPosition
 }

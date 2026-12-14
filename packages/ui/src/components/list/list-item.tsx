@@ -309,8 +309,8 @@ export function ListItem<Fallback extends ElementType = 'div'>({
 
 /**
  * The attributes of a row in a windowed list: its place for AT, and the room
- * above it. A row next to a row that the window keeps out of view stands in
- * for the rows that do not render between them.
+ * above it. The first row after rows that do not render, such as the rows
+ * between a kept row and the window, takes their height as its top margin.
  *
  * @internal
  */
