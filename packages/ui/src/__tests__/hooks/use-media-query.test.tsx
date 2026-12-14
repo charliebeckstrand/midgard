@@ -49,6 +49,22 @@ describe('useMediaQuery', () => {
 		expect(removeEventListener).toHaveBeenCalledWith('change', expect.any(Function))
 	})
 
+	it('follows a new query', () => {
+		const addEventListener = vi.fn()
+
+		stubMatchMedia((query) => query === '(min-width: 1024px)', { addEventListener })
+
+		const { result, rerender } = renderHook(({ query }) => useMediaQuery(query), {
+			initialProps: { query: QUERY },
+		})
+
+		rerender({ query: '(min-width: 1024px)' })
+
+		expect(result.current).toBe(true)
+
+		expect(addEventListener).toHaveBeenCalledTimes(2)
+	})
+
 	it('is false on the server', () => {
 		const seen: boolean[] = []
 

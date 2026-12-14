@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { useOffcanvas } from '../../hooks/use-offcanvas'
+import type { OffcanvasLayout } from '../../utilities/offcanvas-layout'
 import { BREAKPOINT_WIDTHS, adaptive } from '../../utilities/responsive'
 import { stubMatchMedia } from '../helpers'
 
@@ -211,6 +212,33 @@ describe('useOffcanvas: breakpoint listener', () => {
 		renderHook(() => useOffcanvas({ layout: adaptive({ compact: 'drawer', medium: 'inline' }) }))
 
 		expect(matchMedia).toHaveBeenCalledWith(`(min-width: ${BREAKPOINT_WIDTHS.sm})`)
+	})
+
+	// Below the first breakpoint that the map names, the panel is a drawer.
+	it('takes drawer where the layout names no initial value', () => {
+		stubMatchMedia(() => false)
+
+		const { result } = renderHook(() => useOffcanvas({ layout: { md: 'inline' } }))
+
+		expect(result.current.layout).toMatchObject({ initial: 'drawer' })
+
+		act(() => {
+			result.current.setOpen(true)
+		})
+
+		expect(result.current.open).toBe(true)
+	})
+
+	it('reads a new layout', () => {
+		stubMatchMedia(() => false)
+
+		const { result, rerender } = renderHook(({ layout }) => useOffcanvas({ layout }), {
+			initialProps: { layout: 'drawer' as OffcanvasLayout },
+		})
+
+		rerender({ layout: 'inline' })
+
+		expect(result.current.inline).toBe(true)
 	})
 
 	it('watches the lg breakpoint in the unit Tailwind emits', () => {

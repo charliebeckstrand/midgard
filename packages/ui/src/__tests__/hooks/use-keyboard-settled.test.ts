@@ -4,7 +4,7 @@ import { useKeyboardSettled } from '../../hooks/use-keyboard-settled'
 
 /**
  * Stubs the frame pair. Each request gives `handle` and keeps its callback,
- * and `run(n)` calls the newest callback `n` times.
+ * `run(n)` calls the newest callback `n` times, and `drop()` forgets it.
  */
 function stubFrames(handle = 1) {
 	let pending: FrameRequestCallback | null = null
@@ -20,6 +20,10 @@ function stubFrames(handle = 1) {
 	return {
 		run(n: number) {
 			for (let i = 0; i < n; i++) (pending as FrameRequestCallback | null)?.(0)
+		},
+		/** Forgets the pending callback, as a real cancel does. */
+		drop() {
+			pending = null
 		},
 		cancel,
 	}
@@ -99,6 +103,28 @@ describe('useKeyboardSettled', () => {
 		expect(callback).toHaveBeenCalledOnce()
 	})
 
+	it('fires once a viewport that grows has settled', () => {
+		const viewport = { height: window.innerHeight }
+
+		vi.stubGlobal('visualViewport', viewport)
+
+		vi.stubGlobal('ontouchstart', null)
+
+		const frames = stubFrames()
+
+		const { result } = renderHook(() => useKeyboardSettled())
+
+		const callback = vi.fn()
+
+		result.current.schedule(callback)
+
+		viewport.height = window.innerHeight + 100
+
+		frames.run(6)
+
+		expect(callback).toHaveBeenCalledOnce()
+	})
+
 	it('bails out and fires after 60 frames even if the viewport never changes', () => {
 		vi.stubGlobal('visualViewport', { height: window.innerHeight })
 
@@ -131,6 +157,37 @@ describe('useKeyboardSettled', () => {
 		result.current.schedule(vi.fn())
 
 		expect(cancel).toHaveBeenCalledWith(99)
+	})
+
+	// The keyboard can finish opening between two calls, so the second fires at once.
+	it('drops a pending callback when a later call fires at once', () => {
+		const viewport = { height: window.innerHeight }
+
+		vi.stubGlobal('visualViewport', viewport)
+
+		vi.stubGlobal('ontouchstart', null)
+
+		const frames = stubFrames(7)
+
+		frames.cancel.mockImplementation(() => frames.drop())
+
+		const { result } = renderHook(() => useKeyboardSettled())
+
+		const first = vi.fn()
+
+		result.current.schedule(first)
+
+		viewport.height = window.innerHeight / 2
+
+		const second = vi.fn()
+
+		result.current.schedule(second)
+
+		frames.run(60)
+
+		expect(second).toHaveBeenCalledOnce()
+
+		expect(first).not.toHaveBeenCalled()
 	})
 
 	it('cancels a pending rAF on cancel', () => {

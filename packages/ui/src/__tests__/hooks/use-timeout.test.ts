@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
-import { useLayoutEffect } from 'react'
+import type { ReactNode } from 'react'
+import { Activity, createElement, useLayoutEffect } from 'react'
 import { describe, expect, vi } from 'vitest'
 import { useTimeout } from '../../hooks/use-timeout'
 import { MAX_TIMEOUT } from '../../utilities/time-units'
@@ -154,6 +155,68 @@ describe('useTimeout', () => {
 		await clock.advance(100)
 
 		expect(callback).toHaveBeenCalledTimes(1)
+	})
+
+	// A hidden `<Activity>` runs the effect cleanup, and keeps the component.
+	function renderInActivity() {
+		let mode: 'hidden' | 'visible' = 'visible'
+
+		const wrapper = ({ children }: { children: ReactNode }) =>
+			createElement(Activity, { mode, children })
+
+		const view = renderHook(() => useTimeout(), { wrapper })
+
+		const show = (next: typeof mode) => {
+			mode = next
+
+			view.rerender()
+		}
+
+		return { result: view.result, show }
+	}
+
+	it('holds a timer that is set while hidden as pending until the component shows', async ({
+		clock,
+	}) => {
+		const callback = vi.fn()
+
+		const { result, show } = renderInActivity()
+
+		show('hidden')
+
+		act(() => result.current.set(callback, 100))
+
+		expect(result.current.pending()).toBe(true)
+
+		await clock.advance(100)
+
+		expect(callback).not.toHaveBeenCalled()
+
+		show('visible')
+
+		await clock.advance(100)
+
+		expect(callback).toHaveBeenCalledOnce()
+	})
+
+	it('clears a timer that waits while hidden', async ({ clock }) => {
+		const callback = vi.fn()
+
+		const { result, show } = renderInActivity()
+
+		show('hidden')
+
+		act(() => result.current.set(callback, 100))
+
+		act(() => result.current.clear())
+
+		expect(result.current.pending()).toBe(false)
+
+		show('visible')
+
+		await clock.advance(100)
+
+		expect(callback).not.toHaveBeenCalled()
 	})
 
 	it('keeps its identity across renders', () => {

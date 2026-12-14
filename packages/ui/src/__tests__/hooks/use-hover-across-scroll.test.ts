@@ -88,6 +88,21 @@ describe('useHoverAcrossScroll', () => {
 		expect(resolveAt).not.toHaveBeenCalled()
 	})
 
+	// A finger that panned the surface has lifted, so its point is not where a hover is.
+	it('does not re-resolve at the point of a touch move', async ({ clock }) => {
+		const { resolveAt } = setup()
+
+		window.dispatchEvent(
+			new PointerEvent('pointermove', { clientX: 50, clientY: 50, pointerType: 'touch' }),
+		)
+
+		scroll()
+
+		await clock.advance(200)
+
+		expect(resolveAt).not.toHaveBeenCalled()
+	})
+
 	it('ignores scroll while disabled', async ({ clock }) => {
 		const { clear, resolveAt } = setup(false)
 

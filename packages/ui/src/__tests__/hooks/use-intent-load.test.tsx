@@ -55,12 +55,15 @@ describe('useIntentLoad', () => {
 		expect(seen).not.toHaveBeenCalledWith(undefined)
 	})
 
-	it('runs the callback in the same call when the value is there', async () => {
+	// An `onError` does not change the path: a value that is there needs no load.
+	it('runs the callback once, in the same call, when the value is there', async () => {
 		stubIdle()
 
 		const load = vi.fn(() => Promise.resolve('loaded'))
 
 		const ran: boolean[] = []
+
+		const callback = vi.fn()
 
 		function Sync() {
 			const { request } = useIntentLoad(load)
@@ -68,9 +71,14 @@ describe('useIntentLoad', () => {
 			const press = () => {
 				let called = false
 
-				request(() => {
-					called = true
-				})
+				request(
+					() => {
+						called = true
+
+						callback()
+					},
+					() => {},
+				)
 
 				ran.push(called)
 			}
@@ -86,9 +94,11 @@ describe('useIntentLoad', () => {
 
 		await act(async () => fireEvent.click(screen.getByRole('button')))
 
-		act(() => fireEvent.click(screen.getByRole('button')))
+		await act(async () => fireEvent.click(screen.getByRole('button')))
 
 		expect(ran).toEqual([false, true])
+
+		expect(callback).toHaveBeenCalledTimes(2)
 
 		expect(load).toHaveBeenCalledTimes(1)
 	})

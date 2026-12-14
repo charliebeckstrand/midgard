@@ -341,6 +341,21 @@ describe('useA11yRoving', () => {
 		expect(clickSpy).toHaveBeenCalledTimes(1)
 	})
 
+	it.each<[string, boolean, number]>([
+		['Tab enters at the first item', false, 0],
+		['Shift+Tab enters at the last item', true, 2],
+	])('trapTab: %s when the container holds the focus', (_name, shiftKey, expected) => {
+		const container = makeContainer(3)
+
+		container.tabIndex = -1
+
+		container.focus()
+
+		renderRoving(container, { trapTab: true }).current(makeKeyEvent('Tab', { shiftKey }))
+
+		expect(document.activeElement).toBe(container.querySelectorAll('button')[expected])
+	})
+
 	it('virtual mode: mirrors the active item into aria-selected and aria-activedescendant', () => {
 		const container = makeContainer(3)
 
@@ -498,6 +513,37 @@ describe('useA11yRoving: nested containers', () => {
 		outerHandler(makeKeyEvent('ArrowDown', { target: present(bold, 'Bold') }))
 
 		expect(document.activeElement).toBe(a)
+	})
+
+	it('gives the keys of its items back to the outer container when it turns off', () => {
+		const outer = attach(document.createElement('div'))
+
+		outer.innerHTML = '<div data-inner><button>A</button><button>B</button></div><button>C</button>'
+
+		const inner = present(outer.querySelector<HTMLElement>('[data-inner]'), 'the inner container')
+
+		const [, b, c] = Array.from(outer.querySelectorAll('button'), (button, index) =>
+			present(button, `button ${index}`),
+		)
+
+		const outerHandler = renderRoving(outer, { itemSelector: 'button' }).current
+
+		const { rerender } = renderHook(
+			({ enabled }: { enabled: boolean }) => {
+				const ref = useRef<HTMLElement>(inner)
+
+				return useA11yRoving(ref, { itemSelector: 'button', enabled })
+			},
+			{ initialProps: { enabled: true } },
+		)
+
+		rerender({ enabled: false })
+
+		present(b, 'B').focus()
+
+		outerHandler(makeKeyEvent('ArrowDown', { target: present(b, 'B') }))
+
+		expect(document.activeElement).toBe(c)
 	})
 
 	// The inner container keeps its own Tab stop. When the outer container also
@@ -820,6 +866,26 @@ describe('useA11yRoving: inert items', () => {
 		expect(clickSpy).not.toHaveBeenCalled()
 	})
 
+	it('does not click an active row of an indexed source under an inert ancestor', () => {
+		const { container, options } = makeOptions(['0', '1', '2'], [1])
+
+		options.forEach((option, index) => {
+			option.id = `exit-opt-${index}`
+		})
+
+		const clickSpy = vi.fn()
+
+		options[1]?.addEventListener('click', clickSpy)
+
+		renderRoving(container, {
+			mode: 'virtual',
+			itemSource: { current: makeSource(3, {}, 'exit-opt') },
+			activeIndexRef: { current: 1 },
+		}).current(makeKeyEvent('Enter'))
+
+		expect(clickSpy).not.toHaveBeenCalled()
+	})
+
 	it('makes each key a no-op in virtual mode when the container is under an inert ancestor', () => {
 		// A closing popup keeps its rows for the exit, while focus stays on the
 		// owner outside the popup.
@@ -890,6 +956,16 @@ describe('useA11yRoving: inert items', () => {
 		await Promise.resolve()
 
 		expect(options.map((option) => option.tabIndex)).toEqual([-1, 0, -1])
+	})
+
+	it('seats the resting stop when the container itself is inert', () => {
+		const { container, options } = makeOptions(['0', '1', '2'])
+
+		container.setAttribute('inert', '')
+
+		renderRoving(container, { manageTabIndex: true })
+
+		expect(options.map((option) => option.tabIndex)).toEqual([0, -1, -1])
 	})
 
 	it('seats the resting stop when the container mounts under an inert ancestor', () => {
@@ -1370,6 +1446,24 @@ describe('useA11yRoving: itemSource in focus mode', () => {
 		expect(source.scrollToIndex).toHaveBeenCalledWith(42, { align: 'auto' })
 
 		expect(document.activeElement).toBe(next)
+	})
+
+	it('leaves an arrow key alone when no other row of the source is enabled', () => {
+		const container = attach(document.createElement('div'))
+
+		mountRow(container, 'opt-0').focus()
+
+		mountRow(container, 'opt-1')
+
+		const source = makeSource(3, { isDisabled: (index) => index !== 0 })
+
+		const event = makeKeyEvent('ArrowDown')
+
+		setup(container, source).current(event)
+
+		expect(event.preventDefault).not.toHaveBeenCalled()
+
+		expect(source.scrollToIndex).not.toHaveBeenCalled()
 	})
 
 	it('trapTab steps Tab to the next row of the source', () => {

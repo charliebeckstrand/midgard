@@ -29,6 +29,16 @@ describe('useA11yLiveRegion', () => {
 		expect(result.current.className).toBe('sr-only pt-2')
 	})
 
+	it('takes a new className', () => {
+		const { result, rerender } = renderHook(({ className }) => useA11yLiveRegion({ className }), {
+			initialProps: { className: 'pt-2' },
+		})
+
+		rerender({ className: 'pt-4' })
+
+		expect(result.current.className).toBe('pt-4')
+	})
+
 	it('honors atomic = false', () => {
 		const { result } = renderHook(() => useA11yLiveRegion({ atomic: false }))
 

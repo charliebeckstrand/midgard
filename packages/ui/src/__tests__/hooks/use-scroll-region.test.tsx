@@ -61,7 +61,7 @@ describe('useScrollRegion', () => {
 
 		node.setAttribute('tabindex', '-1')
 
-		result.current(node)
+		attachMeasured(result.current, node)
 
 		expect(node.getAttribute('tabindex')).toBe('-1')
 
@@ -80,8 +80,11 @@ describe('useScrollRegion', () => {
 		expect(node).not.toHaveAttribute('aria-label')
 	})
 
-	it('removes its attributes on detach', () => {
-		const { result } = renderHook(() => useScrollRegion({ label: 'Orders' }))
+	it.each([
+		['label', { label: 'Orders' }, 'aria-label'],
+		['labelledBy', { labelledBy: 'title' }, 'aria-labelledby'],
+	])('removes its attributes on detach, with a %s', (_name, options, attribute) => {
+		const { result } = renderHook(() => useScrollRegion(options))
 
 		const node = makeOverflowing()
 
@@ -91,12 +94,43 @@ describe('useScrollRegion', () => {
 
 		expect(node.getAttribute('role')).toBe('region')
 
+		expect(node).toHaveAttribute(attribute)
+
 		if (typeof cleanup === 'function') cleanup()
 
 		expect(node).not.toHaveAttribute('tabindex')
 
 		expect(node).not.toHaveAttribute('role')
 
-		expect(node).not.toHaveAttribute('aria-label')
+		expect(node).not.toHaveAttribute(attribute)
+	})
+
+	it('adds no tab stop when the content fills the box exactly', () => {
+		const { result } = renderHook(() => useScrollRegion())
+
+		const node = attach(document.createElement('div'))
+
+		node.style.overflowY = 'auto'
+
+		mockDomGeometry(node, { clientHeight: 200, scrollHeight: 200 })
+
+		attachMeasured(result.current, node)
+
+		expect(node).not.toHaveAttribute('tabindex')
+	})
+
+	// The keyboard cannot scroll the box from a control that does not render.
+	it('counts no hidden control with onlyWithoutControls', () => {
+		const { result } = renderHook(() => useScrollRegion({ onlyWithoutControls: true }))
+
+		const node = makeOverflowing()
+
+		const button = node.appendChild(document.createElement('button'))
+
+		button.checkVisibility = () => false
+
+		attachMeasured(result.current, node)
+
+		expect(node.getAttribute('tabindex')).toBe('0')
 	})
 })

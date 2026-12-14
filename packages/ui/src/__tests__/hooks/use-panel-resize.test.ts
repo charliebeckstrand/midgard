@@ -33,11 +33,12 @@ function windowPointer(type: string, at: number, t: number, pointerId = 1): Poin
 function renderResize(
 	side: PanelSide = 'bottom',
 	floor: (panel: HTMLElement, size: number) => number = () => 0,
+	ceiling = 10_000,
 ) {
 	const getFloor = vi.fn(floor)
 
 	const hook = renderHook(
-		({ open }) => usePanelResize({ side, open, getFloor, getCeiling: () => 10_000 }),
+		({ open }) => usePanelResize({ side, open, getFloor, getCeiling: () => ceiling }),
 		{ initialProps: { open: true } },
 	)
 
@@ -48,8 +49,9 @@ function renderResize(
 function renderAttached(
 	side: PanelSide = 'bottom',
 	floor?: (panel: HTMLElement, size: number) => number,
+	ceiling?: number,
 ) {
-	const rendered = renderResize(side, floor)
+	const rendered = renderResize(side, floor, ceiling)
 
 	const panel = makePanel()
 
@@ -479,6 +481,29 @@ describe('usePanelResize', () => {
 			expect(result.current.size).toBeCloseTo(120)
 		})
 
+		it('widens the range to hold a panel larger than the ceiling', () => {
+			const { result } = renderAttached('bottom', undefined, 200)
+
+			const { value, max } = result.current.splitterProps
+
+			expect(value).toBeCloseTo((300 / window.innerHeight) * 100)
+
+			expect(max).toBe(value)
+		})
+
+		// A held arrow reads no layout for the size after the first press.
+		it('gives the floor the committed size of the last key step, not the box', () => {
+			const { result, getFloor } = renderAttached('bottom')
+
+			step(result, (400 / window.innerHeight) * 100)
+
+			step(result, (500 / window.innerHeight) * 100)
+
+			expect(result.current.size).toBeCloseTo(500)
+
+			expect(getFloor.mock.lastCall?.[1]).toBeCloseTo(400)
+		})
+
 		// A panel wider than the screen covers more than all of it. A share clamped to
 		// 100 stopped the splitter from growing it again after a step.
 		it('steps a panel that covers more than the screen', () => {
@@ -568,6 +593,45 @@ describe('usePanelResize', () => {
 			expect(result.current.size).toBe(dragged)
 
 			expect(result.current.handleProps['data-dragging']).toBe('')
+		})
+
+		// A pointer drag commits the share on release, so the drag frames render nothing.
+		it('keeps the share while a pointer drags, and takes it on release', () => {
+			const rendered = renderResize('bottom')
+
+			const panel = document.createElement('div')
+
+			Object.defineProperty(panel, 'getBoundingClientRect', {
+				value: () => {
+					const height = Number.parseFloat(panel.style.height) || 300
+
+					return DOMRect.fromRect({ width: height, height })
+				},
+			})
+
+			act(() => rendered.result.current.ref(panel))
+
+			const { result } = rendered
+
+			const before = result.current.splitterProps.value
+
+			press(result)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointermove', 350, 100))
+			})
+
+			act(() => {
+				window.dispatchEvent(new Event('resize'))
+			})
+
+			expect(result.current.splitterProps.value).toBe(before)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 350, 1000))
+			})
+
+			expect(result.current.splitterProps.value).toBeCloseTo((350 / window.innerHeight) * 100)
 		})
 
 		it('sizes nothing from a key before the panel mounts', () => {

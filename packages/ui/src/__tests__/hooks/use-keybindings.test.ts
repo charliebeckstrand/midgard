@@ -156,22 +156,6 @@ describe('useKeybindings', () => {
 		expect(add.mock.calls.filter(([type]) => type === 'keydown')).toEqual([])
 	})
 
-	// A descendant that handles the key and stops it cannot swallow a capture-phase
-	// binding, which runs on the way down, before the descendant sees the event.
-	it('fires ahead of a descendant that stops propagation, with capture', () => {
-		const handler = vi.fn()
-
-		const field = attach(document.createElement('div'))
-
-		field.addEventListener('keydown', (event) => event.stopPropagation())
-
-		renderHook(() => useKeybindings({ 'Shift+a': handler }, { capture: true }))
-
-		pressShiftA(field)
-
-		expect(handler).toHaveBeenCalledOnce()
-	})
-
 	it('is swallowed by a descendant that stops propagation, without capture', () => {
 		const handler = vi.fn()
 
@@ -184,6 +168,27 @@ describe('useKeybindings', () => {
 		pressShiftA(field)
 
 		expect(handler).not.toHaveBeenCalled()
+	})
+
+	// A descendant that handles the key and stops it cannot swallow a capture-phase
+	// binding, which runs on the way down, before the descendant sees the event.
+	it('fires ahead of a descendant that stops propagation, once capture turns on', () => {
+		const handler = vi.fn()
+
+		const field = attach(document.createElement('div'))
+
+		field.addEventListener('keydown', (event) => event.stopPropagation())
+
+		const { rerender } = renderHook(
+			({ capture }) => useKeybindings({ 'Shift+a': handler }, { capture }),
+			{ initialProps: { capture: false } },
+		)
+
+		rerender({ capture: true })
+
+		pressShiftA(field)
+
+		expect(handler).toHaveBeenCalledOnce()
 	})
 
 	it('removes the listener on unmount', () => {
