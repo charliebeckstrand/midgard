@@ -30,8 +30,8 @@ const messages = defineMessages<{ remove: { label: string } }>({
  */
 export type BadgeRemovableProps<V = undefined> = {
 	/**
-	 * The text of the chip. The remove button has the name "Remove <label>", in
-	 * the language of the reader.
+	 * The text of the chip. The name of the remove button is "Remove" and the
+	 * label, such as "Remove Design", in the language of the reader.
 	 */
 	label: string
 	/**
