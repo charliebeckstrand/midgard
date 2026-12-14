@@ -56,7 +56,7 @@ export type AccordionPanelProps = Omit<
 export function AccordionPanel({ className, children, ref, ...props }: AccordionPanelProps) {
 	const { value, open, triggerProps, panelProps } = useAccordionItem()
 
-	const { mount, onOpenComplete } = useAccordion()
+	const { mount, onOpenComplete, onCloseComplete } = useAccordion()
 
 	const hold = useMountHold(open, mount, { defer: true })
 
@@ -73,6 +73,14 @@ export function AccordionPanel({ className, children, ref, ...props }: Accordion
 	const { onAnimationComplete } = useOpenComplete(open, k.motion.animate, () =>
 		onOpenComplete?.(value),
 	)
+
+	// The close lands on the same handler as the open. The motion library hands
+	// back the preset's own `exit` target on the way out.
+	const landed = (definition: unknown) => {
+		if (definition === k.motion.exit) onCloseComplete?.(value)
+
+		onAnimationComplete(definition)
+	}
 
 	// The consumer props spread first, so the wiring of the item and the motion
 	// win.
@@ -98,7 +106,7 @@ export function AccordionPanel({ className, children, ref, ...props }: Accordion
 			hold={hold}
 			preset={k.motion}
 			name="accordion-panel"
-			onAnimationComplete={onAnimationComplete}
+			onAnimationComplete={landed}
 		>
 			{panel}
 		</MountPresence>

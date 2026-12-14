@@ -17,6 +17,7 @@ import { useControllable, useTimeout } from 'ui/hooks'
 | `useControllableFlag` | The boolean form of `useControllable` for `open`, `pressed`, or `checked`. The value is never `undefined`. |
 | `useIdleLoad` | Loads a value, such as the module of a menu, in idle time after the mount. The mounts of one loader share one load. |
 | `useIntentLoad` | `useIdleLoad` that also loads on a pointer, a focus, or a press, for a trigger that loads its code first. |
+| `useHeldOnClose` | The value of the last open render while a panel is closed, so the body of a panel does not change while it animates out. |
 | `useHydrated` | Whether the page has hydrated: `false` on the server and in the hydration render, `true` after. |
 | `useToday` | The current day of the reader, as its local midnight, or `null` until hydration. |
 | `useTimeout` | One restartable timer with stable `set`, `clear`, and `pending`, for a debounce or a dwell delay. It clears on unmount. |

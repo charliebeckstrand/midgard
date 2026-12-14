@@ -37,6 +37,11 @@ export type OverlayProps = {
 	open: boolean
 	onOpenChange: (open: boolean) => void
 	/**
+	 * Fires once the exit of a close completes and the portal node unmounts.
+	 * A reopen during the exit stops the exit, so it does not fire then.
+	 */
+	onCloseComplete?: () => void
+	/**
 	 * Whether a press on the backdrop closes the overlay. A non-modal overlay
 	 * has no backdrop that takes a press, so the flag then sets whether a
 	 * pointer press outside the panel closes it.
@@ -205,6 +210,7 @@ export type OverlayProps = {
 export function Overlay({
 	open,
 	onOpenChange,
+	onCloseComplete,
 	dismissOnBackdrop = true,
 	surface = 'flat',
 	keyboard = 'follow',
@@ -442,6 +448,8 @@ export function Overlay({
 				setPresent(false)
 
 				settle()
+
+				onCloseComplete?.()
 			}}
 		>
 			{modal ? (

@@ -74,6 +74,18 @@ export type AccordionProps = (SingleProps | MultipleProps) &
 		 * @see {@link DrawerPanelProps.onOpenComplete} for the panel family's form of this callback.
 		 */
 		onOpenComplete?: (value: string) => void
+		/**
+		 * Fires when the close of a section is done and the section is at its closed
+		 * height, with the `value` of the section that closed.
+		 *
+		 * `onValueChange` reports the flip, while the panel still shrinks.
+		 * Use this to remove or resize something next to the section only once it is
+		 * closed. Never fires for an open, and never for a section that mounts already
+		 * closed. A single accordion's swap therefore reports only the section that closed.
+		 *
+		 * @see {@link CollapseProps.onCloseComplete} for the same contract on one panel.
+		 */
+		onCloseComplete?: (value: string) => void
 		children: ReactNode
 	}
 
@@ -102,6 +114,7 @@ export function Accordion(props: AccordionProps) {
 		mount = 'active',
 		region = true,
 		onOpenComplete,
+		onCloseComplete,
 		className,
 		children,
 		ref: consumerRef,
@@ -120,6 +133,10 @@ export function Accordion(props: AccordionProps) {
 	// reads the value.
 	const reportOpenComplete = useStableEvent((value: string) => {
 		onOpenComplete?.(value)
+	})
+
+	const reportCloseComplete = useStableEvent((value: string) => {
+		onCloseComplete?.(value)
 	})
 
 	const ref = useRef<HTMLDivElement>(null)
@@ -154,6 +171,7 @@ export function Accordion(props: AccordionProps) {
 			toggle,
 			collapsible,
 			onOpenComplete: reportOpenComplete,
+			onCloseComplete: reportCloseComplete,
 			onTriggerKeyDown: handleTriggerKeyDown,
 			focusNextHeader,
 		}),
@@ -165,6 +183,7 @@ export function Accordion(props: AccordionProps) {
 			toggle,
 			collapsible,
 			reportOpenComplete,
+			reportCloseComplete,
 			handleTriggerKeyDown,
 			focusNextHeader,
 		],

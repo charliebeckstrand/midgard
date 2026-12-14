@@ -56,6 +56,7 @@ export type PanelSurfaceProps<P extends PanelMotion> = PanelOverlayProps &
 		/** How the overlay follows the on-screen keyboard (`Overlay`). @defaultValue 'follow' */
 		keyboard?: 'follow' | 'hold'
 		onOpenComplete?: () => void
+		onCloseComplete?: () => void
 		/** The `aria-label` fallback of the panel. A registered title replaces it. */
 		'aria-label'?: string
 		children: ReactNode
@@ -157,6 +158,7 @@ export function PanelSurface<P extends PanelMotion>({
 	motion,
 	keyboard,
 	onOpenComplete,
+	onCloseComplete,
 	'aria-label': ariaLabel,
 	'aria-labelledby': ariaLabelledby,
 	'aria-describedby': ariaDescribedby,
@@ -260,6 +262,7 @@ export function PanelSurface<P extends PanelMotion>({
 		<Overlay
 			open={open}
 			onOpenChange={setOpen}
+			onCloseComplete={onCloseComplete}
 			modal={modal}
 			dismissOnBackdrop={dismissOnBackdrop}
 			backdrop={backdrop}

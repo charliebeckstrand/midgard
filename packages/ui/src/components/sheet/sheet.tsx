@@ -128,6 +128,13 @@ export type SheetPanelProps = Omit<SheetPanelVariants, 'surface' | 'width' | 'si
 		 * @see {@link DrawerPanelProps.onOpenComplete} for the same contract on the sibling panel.
 		 */
 		onOpenComplete?: () => void
+		/**
+		 * Fires when the exit of the panel is done and the panel is out of the page.
+		 * Once per close, and never for an open.
+		 *
+		 * @see {@link DrawerPanelProps.onCloseComplete} for the same contract on the sibling panel.
+		 */
+		onCloseComplete?: () => void
 		children: ReactNode
 		/**
 		 * The content of the footer row that the sheet shows when no `SheetFooter`

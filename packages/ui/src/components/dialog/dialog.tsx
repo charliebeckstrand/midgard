@@ -60,6 +60,13 @@ export type DialogPanelProps = Omit<DialogPanelVariants, 'surface'> &
 		 */
 		onOpenComplete?: () => void
 		/**
+		 * Fires when the exit of the panel is done and the panel is out of the page.
+		 * Once per close, and never for an open.
+		 *
+		 * @see {@link DrawerPanelProps.onCloseComplete} for the same contract on the sibling panel.
+		 */
+		onCloseComplete?: () => void
+		/**
 		 * The density step of the panel content. Omit it to take the step of the
 		 * nearest density scope of the dialog, which the portal carries. A step
 		 * makes the panel a density scope.

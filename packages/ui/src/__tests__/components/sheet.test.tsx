@@ -4,7 +4,8 @@ import { panelAxis } from '../../hooks/use-panel-resize'
 import { Direction } from '../../primitives/direction/direction'
 import { k } from '../../recipes/kata/sheet'
 import { shaku } from '../../recipes/kiso'
-import { bySlot, fireEvent, getSlot, renderUI, screen, setupUser, waitFor } from '../helpers'
+import { act, bySlot, fireEvent, getSlot, renderUI, screen, setupUser, waitFor } from '../helpers'
+import { landPresenceExits } from '../mocks/motion-react'
 
 describe('Sheet', () => {
 	// The named `width` steps are max-widths on a panel that fills to them. `fit`
@@ -278,6 +279,41 @@ describe('Sheet onOpenComplete', () => {
 		rerender(sheet({ open: false, side: 'top', onOpenComplete }))
 
 		expect(onOpenComplete).not.toHaveBeenCalled()
+	})
+})
+
+describe('Sheet onCloseComplete', () => {
+	const sheet = (open: boolean, onCloseComplete: () => void) => (
+		<Sheet open={open} onOpenChange={() => {}}>
+			<SheetPanel onCloseComplete={onCloseComplete} aria-label="Panel">
+				content
+			</SheetPanel>
+		</Sheet>
+	)
+
+	it('reports once the exit completes, not at the close', () => {
+		const onCloseComplete = vi.fn()
+
+		const { rerender } = renderUI(sheet(true, onCloseComplete))
+
+		rerender(sheet(false, onCloseComplete))
+
+		// The mock presence holds the exit until the test lands it.
+		expect(onCloseComplete).not.toHaveBeenCalled()
+
+		act(() => landPresenceExits())
+
+		expect(onCloseComplete).toHaveBeenCalledOnce()
+	})
+
+	it('says nothing for an open, or for a panel that mounts closed', () => {
+		const onCloseComplete = vi.fn()
+
+		const { rerender } = renderUI(sheet(false, onCloseComplete))
+
+		rerender(sheet(true, onCloseComplete))
+
+		expect(onCloseComplete).not.toHaveBeenCalled()
 	})
 })
 

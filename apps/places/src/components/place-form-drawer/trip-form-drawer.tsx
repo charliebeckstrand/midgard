@@ -2,6 +2,7 @@
 
 import { DatePicker } from 'ui/date-picker'
 import { Field, Label, Message } from 'ui/fieldset'
+import { useHeldOnClose } from 'ui/hooks'
 import { Input } from 'ui/input'
 import { ColumnsItem } from 'ui/structure/columns'
 import type { Place, TripDraft, TripStop } from '../../types'
@@ -11,7 +12,6 @@ import type { TripFormTarget, TripValues } from './trip-form'
 import { toTripDraft, toTripStops, tripValidators, tripValues } from './trip-form'
 import { TripLocationField } from './trip-location-field'
 import { TripStopsField } from './trip-stops-field'
-import { useHeldTarget } from './use-held-target'
 import { usePhotoUploads } from './use-photo-uploads'
 
 /** Props for {@link TripFormDrawer}. */
@@ -42,7 +42,9 @@ const NEW_TRIP: TripFormTarget = { trip: null }
  * address: a trip often goes to a city before it has an address in it.
  */
 export function TripFormDrawer({ target, onOpenChange, onSubmit, places }: TripFormDrawerProps) {
-	const seed = useHeldTarget(target) ?? NEW_TRIP
+	// The target of the last open, so that the fields stay while the drawer
+	// slides out after a close clears the target.
+	const seed = useHeldOnClose(target, target !== null) ?? NEW_TRIP
 
 	const editing = seed.trip !== null
 
