@@ -34,10 +34,10 @@ describe('resolveContextMenuEntries', () => {
 		expect(resolveContextMenuEntries(undefined, defaults)).toEqual(defaults)
 	})
 
-	it('drops the defaults when defaultItems is false', () => {
+	it('drops the defaults when insert is "replace"', () => {
 		const items: ContextMenuItem[] = [custom]
 
-		expect(resolveContextMenuEntries({ items, defaultItems: false }, defaults)).toEqual(items)
+		expect(resolveContextMenuEntries({ items, insert: 'replace' }, defaults)).toEqual(items)
 	})
 
 	it('places a separator between the defaults and custom items when both show', () => {
@@ -185,12 +185,10 @@ describe('resolveContextMenuEntries', () => {
 		expect(resolveContextMenuEntries({ items: [own] }, [submenu])).toEqual([own])
 	})
 
-	it('replaces nothing when defaultItems is false, so the custom item stays', () => {
+	it('replaces nothing when insert is "replace", so the custom item stays', () => {
 		const own: ContextMenuItem = { key: 'a', label: 'Own alpha', onAction: noop }
 
-		expect(resolveContextMenuEntries({ items: [own], defaultItems: false }, defaults)).toEqual([
-			own,
-		])
+		expect(resolveContextMenuEntries({ items: [own], insert: 'replace' }, defaults)).toEqual([own])
 	})
 
 	it('leaves the defaults whole beside a custom item with no key', () => {
@@ -207,7 +205,7 @@ describe('resolveContextMenuEntries', () => {
 		expect(resolveContextMenuEntries({ items: [] }, defaults)).toEqual(defaults)
 
 		expect(
-			resolveContextMenuEntries({ items: defaults, defaultItems: false }, []),
+			resolveContextMenuEntries({ items: defaults, insert: 'replace' }, []),
 		).not.toContainEqual(expect.objectContaining({ separator: true }))
 	})
 })
@@ -330,9 +328,9 @@ describe('ContextMenu', () => {
 		expect(bySlot(document.body, 'menu-separator')).toBeInTheDocument()
 	})
 
-	it('shows only the custom items when defaultItems is false', () => {
+	it('shows only the custom items when insert is "replace"', () => {
 		renderUI(
-			<ContextMenu defaults={defaults} items={[custom]} defaultItems={false}>
+			<ContextMenu defaults={defaults} items={[custom]} insert="replace">
 				{surface}
 			</ContextMenu>,
 		)
@@ -593,7 +591,7 @@ describe('ContextMenuList submenus', () => {
 			<div data-testid="surface">Right-click</div>
 
 			<MenuContent>
-				<ContextMenuList entries={entries} />
+				<ContextMenuList items={entries} />
 			</MenuContent>
 		</Menu>
 	)

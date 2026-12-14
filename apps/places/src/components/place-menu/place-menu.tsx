@@ -42,7 +42,7 @@ export function PlaceMenu({ items, 'aria-label': ariaLabel, children }: PlaceMen
 			)}
 
 			<MenuContent aria-label={ariaLabel}>
-				<ContextMenuList entries={items} />
+				<ContextMenuList items={items} />
 			</MenuContent>
 		</Menu>
 	)

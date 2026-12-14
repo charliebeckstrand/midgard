@@ -426,10 +426,11 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * corner of the chart.
 	 *
 	 * Pass the options to add custom `items` (each a `{ label, icon, onAction }`).
-	 * Place them `'before'` or `'after'` the defaults, or drop the defaults with
-	 * `defaultItems: false`. A separator divides the two groups when both show. Set
-	 * `downloadLegend: false` to export images without the legend. `false` disables
-	 * the menu and the hold, leaving the browser's native menu.
+	 * Place them `'before'` or `'after'` the defaults, or show them in place of
+	 * the defaults with `insert: 'replace'`. A separator divides the two groups
+	 * when both show. Set `downloadLegend: false` to export images without the
+	 * legend. `false` disables the menu and the hold, leaving the browser's
+	 * native menu.
 	 * @defaultValue true
 	 * @see {@link ChartContextMenuOptions}
 	 */

@@ -227,8 +227,8 @@ export type ChoroplethChartProps<T = never> = AccessibleName & {
 	 * live interactive copy in a large dialog. Then it offers View data and Copy
 	 * data from the `data`, and last the downloads: PNG and JPG (legend
 	 * included), and CSV. View data shows the values in a table in a dialog.
-	 * Pass the options to add custom `items`, place them `'before'` or `'after'`
-	 * the defaults, or drop them with `defaultItems: false`. Set
+	 * Pass the options to add custom `items`, and place them `'before'` or
+	 * `'after'` the defaults, or in their place with `insert: 'replace'`. Set
 	 * `downloadLegend: false` to export the map without its legend. `false`
 	 * removes the menu, and the browser shows its own menu.
 	 *

@@ -124,14 +124,14 @@ function ChatMessageBlock({ part, className }: { part: ChatPart; className?: str
  *
  * @internal
  */
-function hasMenuItems(menu: ContextMenuOptions | null): boolean {
+function hasMenuItems(menu: ChatMessageContextMenuOptions | null): boolean {
 	if (!menu) return false
 
-	return menu.defaultItems !== false || (menu.items?.length ?? 0) > 0
+	return menu.insert !== 'replace' || (menu.items?.length ?? 0) > 0
 }
 
 /** The options that `contextMenu` gives as `true`: the default items alone. */
-const MENU_DEFAULTS: ContextMenuOptions = {}
+const MENU_DEFAULTS: ChatMessageContextMenuOptions = {}
 
 /**
  * The "(edited)" or "(revised)" label, the last line of the bubble. A message
@@ -175,6 +175,24 @@ function ChatMessageFooter({
 			<ChatMessageBranch branch={branch} onBranchChange={onBranchChange} />
 		</div>
 	)
+}
+
+/**
+ * The options of the menu of a {@link ChatMessage}: the shared
+ * {@link ContextMenuOptions}, and how the menu opens on a device that hovers.
+ */
+export type ChatMessageContextMenuOptions = ContextMenuOptions & {
+	/**
+	 * How the menu opens on a device that hovers. `'hover'` shows the actions
+	 * in a toolbar while the pointer is over the bubble, and a
+	 * right-click keeps the native menu of the browser. `'contextmenu'` opens
+	 * the menu on a right-click on the bubble, and the message shows no
+	 * toolbar. The bubble is then a tab stop, so a keyboard opens the menu with
+	 * the ContextMenu key or Shift+F10. On a device with no hover, a long press
+	 * opens the menu for each value.
+	 * @defaultValue 'hover'
+	 */
+	trigger?: 'hover' | 'contextmenu'
 }
 
 /**
@@ -248,23 +266,12 @@ export type ChatMessageProps = ChatMessageVariants &
 		 * bubble is a tab stop that a keyboard opens the menu from. Its
 		 * default item is Copy, with the key `'copy'`, which copies the text of
 		 * the message. `items` adds the actions of the app, such as
-		 * Edit and Retry, after a separator ({@link ContextMenuOptions}). `false`
-		 * removes the menu and its button, and the bubble keeps the native menu
-		 * of the browser.
+		 * Edit and Retry, after a separator. `trigger` sets how the menu opens
+		 * ({@link ChatMessageContextMenuOptions}). `false` removes the menu and
+		 * its button, and the bubble keeps the native menu of the browser.
 		 * @defaultValue true
 		 */
-		contextMenu?: boolean | ContextMenuOptions
-		/**
-		 * How the menu opens on a device that hovers. `'hover'` shows the actions
-		 * in a toolbar while the pointer is over the bubble, and a
-		 * right-click keeps the native menu of the browser. `'contextmenu'` opens
-		 * the menu on a right-click on the bubble, and the message shows no
-		 * toolbar. The bubble is then a tab stop, so a keyboard opens the menu with
-		 * the ContextMenu key or Shift+F10. On a device with no hover, a long press
-		 * opens the menu for each value.
-		 * @defaultValue 'hover'
-		 */
-		trigger?: 'hover' | 'contextmenu'
+		contextMenu?: boolean | ChatMessageContextMenuOptions
 		/**
 		 * The branches at the place of the message. A retry and an edit each add
 		 * one. With more than one, a switcher below the bubble shows the position,
@@ -356,7 +363,7 @@ export type ChatMessageProps = ChatMessageVariants &
  * The menu holds each action of the message, and the message shows no row of
  * icons below its bubble. On a device that hovers, a toolbar over the bubble
  * shows the actions, and a right-click keeps the native menu of the browser.
- * With `trigger` `'contextmenu'`, a right-click on the bubble opens the menu
+ * With the `trigger` `'contextmenu'` of `contextMenu`, a right-click on the bubble opens the menu
  * there in place of the toolbar. On a device with no hover, a touch long press
  * on the bubble opens it as a context menu, for each `trigger`. The Copy item
  * copies the plain text of the message ({@link chatContentText}), and it is off
@@ -402,7 +409,6 @@ export const ChatMessage = memo(function ChatMessage({
 	failed,
 	onRetry,
 	contextMenu = true,
-	trigger = 'hover',
 	branch,
 	onBranchChange,
 	className,
@@ -417,9 +423,9 @@ export const ChatMessage = memo(function ChatMessage({
 
 	// The toolbar holds the actions on a device that hovers, unless a
 	// right-click opens the menu there.
-	const toolbar = hasMenu && trigger === 'hover'
+	const rightClick = hasMenu && menu?.trigger === 'contextmenu'
 
-	const rightClick = hasMenu && trigger === 'contextmenu'
+	const toolbar = hasMenu && !rightClick
 
 	const slots = k({ sender, streaming, editing, menu: toolbar })
 

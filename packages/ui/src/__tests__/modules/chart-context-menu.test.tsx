@@ -162,7 +162,7 @@ describe('Chart context menu', () => {
 				series={[...series]}
 				contextMenu={{
 					items: [{ key: 'inspect', label: 'Inspect', onAction: onInspect }],
-					defaultItems: false,
+					insert: 'replace',
 				}}
 			/>,
 		)

@@ -652,7 +652,7 @@ describe('ChatMessage', () => {
 		renderUI(
 			<ChatMessage
 				contextMenu={{
-					defaultItems: false,
+					insert: 'replace',
 					items: [{ key: 'retry', label: 'Retry', icon: <svg />, onAction }],
 				}}
 			>
@@ -669,7 +669,7 @@ describe('ChatMessage', () => {
 
 	it('keeps the ellipsis for a lone item with no icon', () => {
 		renderUI(
-			<ChatMessage contextMenu={{ defaultItems: false, items: [{ key: 'edit', label: 'Edit' }] }}>
+			<ChatMessage contextMenu={{ insert: 'replace', items: [{ key: 'edit', label: 'Edit' }] }}>
 				content
 			</ChatMessage>,
 		)
@@ -705,7 +705,9 @@ describe('ChatMessage', () => {
 
 	it('opens the menu on a right-click on a device that hovers, with trigger contextmenu', () => {
 		const { container } = renderUI(
-			<ChatMessage trigger="contextmenu" contextMenu={{ items: [{ key: 'edit', label: 'Edit' }] }}>
+			<ChatMessage
+				contextMenu={{ trigger: 'contextmenu', items: [{ key: 'edit', label: 'Edit' }] }}
+			>
 				content
 			</ChatMessage>,
 		)
@@ -730,7 +732,7 @@ describe('ChatMessage', () => {
 
 	it.each([
 		['false', false],
-		['a menu with no item', { defaultItems: false }],
+		['a menu with no item', { insert: 'replace' }],
 	] as const)('keeps the native menu and shows no menu button for %s', (_, contextMenu) => {
 		stubTouch()
 
