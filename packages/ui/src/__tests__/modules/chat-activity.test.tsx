@@ -456,7 +456,8 @@ describe('ChatActivity', () => {
 
 		const item = present(bySlot(container, 'chat-activity-item'), 'the row')
 
-		expect(item).toHaveTextContent('Builder fixed format.ts')
+		// A word joiner holds the icon of the ref to its name.
+		expect(item).toHaveTextContent('Builder fixed \u2060format.ts')
 
 		expect(within(item).getByRole('link', { name: 'format.ts' })).toHaveAttribute(
 			'href',
@@ -508,7 +509,9 @@ describe('ChatActivity', () => {
 			/>,
 		)
 
-		expect(screen.getByText('main').previousElementSibling).toHaveClass(`lucide-${name}`)
+		expect(screen.getByText('main').parentElement?.querySelector('svg')).toHaveClass(
+			`lucide-${name}`,
+		)
 	})
 
 	it('draws a quote under the line, with the answer of the reader under it', () => {

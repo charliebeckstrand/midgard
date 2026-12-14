@@ -161,20 +161,24 @@ export const k = defineKata({
 		actor: ['font-medium', ...text.default],
 		/**
 		 * A thing that the work touched: an icon and a name, both in the ink of
-		 * the text, so they read as one thing apart from the muted prose. The ref
-		 * does not wrap, so no line ends between the icon and the name: the
-		 * nearest common ancestor of the two holds that break. The name can wrap.
+		 * the text, so they read as one thing apart from the muted prose. The name
+		 * can wrap.
 		 */
 		ref: {
-			base: ['font-medium whitespace-nowrap', ...text.default],
+			base: ['font-medium', ...text.default],
 			code: {
 				// A branch, a commit, or a file is a name from code.
 				true: 'font-mono font-normal',
 				false: '',
 			},
 		},
+		/**
+		 * The icon of a ref and a word joiner after it, as one piece that does
+		 * not wrap. Unicode forbids a break after the joiner, so no line ends
+		 * between the icon and the name.
+		 */
+		refLead: 'whitespace-nowrap',
 		refIcon: 'me-1 inline-block align-[-0.125em]',
-		refLabel: 'whitespace-normal',
 		diff: ['font-mono tabular-nums whitespace-nowrap', size.xs],
 		added: text.success,
 		removed: text.error,
