@@ -59,8 +59,8 @@ function followGroup(
  *
  * In a group that holds a value, a radio with a `value` and no `checked`
  * follows the group. It is checked when its `value` is the value of the group.
- * A change sets the value of the group after the `onChange` of the radio. A radio with no `name`
- * of its own takes the grouping name of the group.
+ * A change sets the value of the group after the `onChange` of the radio. A radio that
+ * follows the group and has no `name` takes the grouping name of the group.
  *
  * @internal
  */
@@ -187,7 +187,7 @@ export function useRadioInput({
 		resetRef: selection?.resetRef,
 		inputProps: {
 			id: resolvedId,
-			name: name ?? group.selection?.name,
+			name: name ?? selection?.name,
 			value,
 			disabled: resolvedDisabled,
 			required: resolvedRequired,

@@ -113,8 +113,8 @@ export type RadioGroupProps<T extends string | number = string> = {
  * The group holds the value of its radios when it sets `value`,
  * `defaultValue`, `onValueChange`, or `name`. Then each radio with a `value`
  * and no `checked` follows the group. It is checked when its `value` is the
- * value of the group. A radio with no `name` takes the native grouping name of
- * the group. A check of a radio calls its `onChange` and then sets the value
+ * value of the group. Such a radio with no `name` takes the native grouping
+ * name of the group. A check of a radio calls its `onChange` and then sets the value
  * of the group. The group binds the Form field of `name`. It marks the field
  * touched on a check and on a blur. An error of that field makes each radio
  * invalid. An uncontrolled group goes back to `defaultValue` on a native form

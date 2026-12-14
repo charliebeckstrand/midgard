@@ -32,8 +32,8 @@ export type CheckboxGroupProps<T extends string | number = string> = {
 	onValueChange?: (value: T[]) => void
 	/**
 	 * Binds the values to the enclosing Form field of this name, as an array
-	 * (CONVENTIONS §7.2). The boxes that set no `name` of their own take the id
-	 * of the group as their native name.
+	 * (CONVENTIONS §7.2). The boxes that follow the group and set no `name` take
+	 * the id of the group as their native name.
 	 */
 	name?: string
 } & Omit<ComponentProps<'div'>, 'defaultValue'>

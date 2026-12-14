@@ -533,14 +533,17 @@ describe('RadioGroup value', () => {
 		const onValueChange = vi.fn()
 
 		renderUI(
-			<RadioGroup aria-label="Plan" onValueChange={onValueChange}>
-				<Radio aria-label="Other" defaultChecked />
+			<RadioGroup aria-label="Plan" defaultValue="free" onValueChange={onValueChange}>
+				<Radio value="free" aria-label="Free" />
+				<Radio aria-label="Other" />
 			</RadioGroup>,
 		)
 
+		await user.click(screen.getByRole('radio', { name: 'Other' }))
+
 		expect(screen.getByRole('radio', { name: 'Other' })).toBeChecked()
 
-		await user.click(screen.getByRole('radio', { name: 'Other' }))
+		expect(screen.getByRole('radio', { name: 'Free' })).toBeChecked()
 
 		expect(onValueChange).not.toHaveBeenCalled()
 	})
@@ -566,6 +569,18 @@ describe('RadioGroup value', () => {
 		expect(screen.getByRole('radio', { name: 'Free' })).toBeUnchecked()
 
 		expect(onValueChange).toHaveBeenCalledExactlyOnceWith('pro')
+	})
+
+	it('makes each radio invalid when the bound field has an error', () => {
+		const { container } = renderUI(
+			<Form defaultValues={{ plan: null }} validate={{ plan: () => 'Pick one' }}>
+				<Plans name="plan" />
+			</Form>,
+		)
+
+		fireEvent.submit(getSlot<HTMLFormElement>(container, 'form'))
+
+		for (const radio of screen.getAllByRole('radio')) expect(radio).toBeInvalid()
 	})
 
 	it('keeps the type of a number value', async () => {

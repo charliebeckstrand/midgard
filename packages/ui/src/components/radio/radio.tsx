@@ -57,7 +57,8 @@ export type RadioProps = RadioVariants & {
  * native grouping name. In a group that holds a value, a radio with a `value`
  * and no `checked` follows the group. It is checked when its `value` is the
  * value of the group. A check sets the value of the group after `onChange`. A
- * radio with no `name` takes the grouping name of the group.
+ * radio that follows the group and has no `name` takes the grouping name of
+ * the group.
  *
  * Outside such a group, the radio has no internal checked state, and stays a
  * native input controlled by `checked`/`defaultChecked` and a shared `name`.

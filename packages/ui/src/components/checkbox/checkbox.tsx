@@ -217,7 +217,7 @@ export function Checkbox({
 					data-indeterminate={dataAttr(indeterminate)}
 					ref={setRef}
 					id={scope.id}
-					name={name ?? group?.selection?.name}
+					name={name ?? selection?.name}
 					value={value}
 					disabled={resolvedDisabled}
 					required={resolvedRequired}
