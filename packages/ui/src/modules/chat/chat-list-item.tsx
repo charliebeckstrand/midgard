@@ -79,9 +79,9 @@ export type ChatListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title' | 'onS
  * therefore never nests inside the select control (nested-interactive markup).
  *
  * A select closes an enclosing offcanvas drawer, such as the sidebar of a
- * layout on a phone (`closeOnSelect`), as a click of a `SidebarItem` or a
- * `NavItem` does (`closeOnClick`). A Ctrl,
- * Meta, or Alt click on a link is for the browser, so the drawer stays open.
+ * layout on a phone (`closeOnSelect`). A click of a `SidebarItem` or a
+ * `NavItem` does the same (`closeOnClick`). A Ctrl, Meta, or Alt click on a
+ * link is for the browser, so the drawer stays open.
  *
  * While the title truncates, a hover of the row and a keyboard focus of the
  * select region show the full title in a tooltip (WCAG 1.4.10). The select

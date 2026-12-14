@@ -104,9 +104,9 @@ export type ChatPromptAttachmentsOptions = {
 }
 
 /**
- * The attachments of a composer that takes none. It is a module constant, so
- * the React Compiler keeps the manual memos of `ChatPrompt`: an object literal
- * in the body is a local value that a call can change.
+ * The attachments of a composer that takes none. The React Compiler reads an
+ * object literal in the body as a value that a call can change. This module
+ * constant lets it keep the manual memos of `ChatPrompt`.
  */
 const NO_ATTACHMENTS: ChatPromptAttachmentsOptions = {}
 
