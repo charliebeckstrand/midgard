@@ -508,7 +508,7 @@ export type ChartFrameProps = AccessibleName & {
 	 */
 	readoutOrder?: number[]
 	/**
-	 * The readout row of each rule, aligned with the `reference` prop, or `null`
+	 * The readout row of each rule, aligned with the `references` prop, or `null`
 	 * for a rule with nothing to say. Where the pointer emphasizes the data, the
 	 * tooltip adds the row of each rule that it emphasizes with it.
 	 */

@@ -144,7 +144,7 @@ describe('LineChart value labels', () => {
 				]}
 				series={[{ xKey: 'month', yKey: 'revenue', yName: 'Revenue' }]}
 				width={400}
-				reference={[{ value: 70, label: 'Target' }]}
+				references={[{ value: 70, label: 'Target' }]}
 				labels={{ extremes: true, references: true }}
 			/>,
 		)

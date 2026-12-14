@@ -116,7 +116,7 @@ export type ReferenceLabelMeasure = {
 }
 
 /**
- * Measures the standing label of each rule in `reference`, in the font of the
+ * Measures the standing label of each rule in `references`, in the font of the
  * chart, so that a label takes its spot, and its rule breaks for it, by the
  * real width of the text. The lead and the tail measure in their own weights
  * ({@link useChartTextWidth}), and a label is the two widths and the
@@ -127,12 +127,12 @@ export type ReferenceLabelMeasure = {
  * @internal
  */
 export function useReferenceLabelWidth(
-	reference: ChartReferenceLine[] | undefined,
+	references: ChartReferenceLine[] | undefined,
 	format: ReferenceFormat,
 ): ReferenceLabelMeasure {
 	// A value rule measures its bare value too, which it shows where its axis
 	// draws no tick labels (`bareValueParts`).
-	const parts = (reference ?? []).flatMap((line) => {
+	const parts = (references ?? []).flatMap((line) => {
 		const lineFormat = (value: number) => format(value, line.axis ?? 'y')
 		const own = referenceLabelParts(line, lineFormat)
 

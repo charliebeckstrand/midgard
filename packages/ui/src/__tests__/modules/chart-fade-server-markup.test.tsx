@@ -103,7 +103,7 @@ describe('animated chart server markup', () => {
 					aria-label="Revenue"
 					data={DATA}
 					series={[{ xKey: 'q', yKey: 'v' }]}
-					reference={[{ value: 25, label: 'Goal' }]}
+					references={[{ value: 25, label: 'Goal' }]}
 					{...BOX}
 				/>
 			),

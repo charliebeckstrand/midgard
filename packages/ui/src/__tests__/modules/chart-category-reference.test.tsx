@@ -70,7 +70,7 @@ function tickXs(container: HTMLElement): number[] {
 
 describe('a category reference', () => {
 	it('draws a vertical rule at the band center of its category on a line chart', () => {
-		const { container } = line({ reference: [RELEASE] })
+		const { container } = line({ references: [RELEASE] })
 
 		const [rule] = rules(container)
 
@@ -84,7 +84,7 @@ describe('a category reference', () => {
 	})
 
 	it('draws at the leading edge of the slot on a chart with bars, between two bars', () => {
-		const { container } = bar({ reference: [RELEASE] })
+		const { container } = bar({ references: [RELEASE] })
 
 		const [rule] = rules(container)
 
@@ -94,7 +94,7 @@ describe('a category reference', () => {
 	})
 
 	it('draws a horizontal rule under a horizontal orientation', () => {
-		const { container } = bar({ orientation: 'horizontal', reference: [RELEASE] })
+		const { container } = bar({ orientation: 'horizontal', references: [RELEASE] })
 
 		const [rule] = rules(container)
 
@@ -104,7 +104,7 @@ describe('a category reference', () => {
 	})
 
 	it('draws nothing for a category that the chart does not draw', () => {
-		const { container } = bar({ reference: [{ category: 'Dec', label: 'Launch' }] })
+		const { container } = bar({ references: [{ category: 'Dec', label: 'Launch' }] })
 
 		expect(rules(container)).toHaveLength(0)
 
@@ -114,7 +114,7 @@ describe('a category reference', () => {
 	it('leaves the value axis as the data sets it', () => {
 		const plain = bar()
 
-		const marked = bar({ reference: [RELEASE] })
+		const marked = bar({ references: [RELEASE] })
 
 		expect(axisLabels(marked.container, 'chart-axis-y')).toEqual(
 			axisLabels(plain.container, 'chart-axis-y'),
@@ -122,7 +122,7 @@ describe('a category reference', () => {
 	})
 
 	it('stands its label without labels.references, and a rule with no label draws none', () => {
-		const { container } = line({ reference: [RELEASE, { category: 'Mar' }] })
+		const { container } = line({ references: [RELEASE, { category: 'Mar' }] })
 
 		expect(rules(container)).toHaveLength(2)
 
@@ -133,7 +133,7 @@ describe('a category reference', () => {
 
 	it('keeps its label clear of the line of the data, with room', () => {
 		// The chart draws no point markers, so only the line moves the label.
-		const { container } = line({ reference: [RELEASE] })
+		const { container } = line({ references: [RELEASE] })
 
 		// The line peaks at Feb, the rule of the label, and falls to Mar.
 		const d = getSlot(container, 'chart-line').getAttribute('d') ?? ''
@@ -162,7 +162,7 @@ describe('a category reference', () => {
 		const label = 'Release of the new invoice classifier'
 
 		const { container } = line({
-			reference: [{ category: 'Jan' }, { category: 'Feb', label }, { category: 'Mar' }],
+			references: [{ category: 'Jan' }, { category: 'Feb', label }, { category: 'Mar' }],
 		})
 
 		const cut = getSlot(container, 'chart-reference-label')
@@ -189,13 +189,13 @@ describe('a category reference', () => {
 		const labelY = (container: HTMLElement) =>
 			Number(getSlot(container, 'chart-reference-label').getAttribute('y'))
 
-		const alone = line({ reference: [RELEASE] })
+		const alone = line({ references: [RELEASE] })
 
 		// A value rule through the label, under `labels.references` off.
 		const at = labelY(alone.container)
 
 		const ruleY = (value: number) => {
-			const { container } = line({ reference: [{ value }] })
+			const { container } = line({ references: [{ value }] })
 
 			return Number(
 				bySlot(container, 'chart-reference-line')?.querySelector('line')?.getAttribute('y1'),
@@ -207,7 +207,7 @@ describe('a category reference', () => {
 			Math.abs(ruleY(next) - at) < Math.abs(ruleY(best) - at) ? next : best,
 		)
 
-		const crossed = line({ reference: [{ value, label: 'Goal' }, RELEASE] })
+		const crossed = line({ references: [{ value, label: 'Goal' }, RELEASE] })
 
 		expect(allBySlot(crossed.container, 'chart-reference-label')).toHaveLength(1)
 
@@ -217,7 +217,7 @@ describe('a category reference', () => {
 	it('takes the pointer through the hit area, and no legend chip, while a value rule keeps both', () => {
 		const { container } = bar({
 			legend: true,
-			reference: [RELEASE, { value: 60, label: 'Goal' }],
+			references: [RELEASE, { value: 60, label: 'Goal' }],
 		})
 
 		const [category, value] = allBySlot(container, 'chart-reference-line')
@@ -268,7 +268,7 @@ describe('a category reference', () => {
 			const { container, unmount } = bar({
 				orientation,
 				legend: true,
-				reference: [{ ...RELEASE, legend: true }],
+				references: [{ ...RELEASE, legend: true }],
 			})
 
 			const plot = getSlot(container, 'chart-plot')
@@ -296,7 +296,7 @@ describe('a category reference', () => {
 	})
 
 	it('joins the readout of its category, which the keyboard cursor speaks', async () => {
-		const { container } = line({ reference: [RELEASE] })
+		const { container } = line({ references: [RELEASE] })
 
 		const plot = getSlot(container, 'chart-plot')
 
@@ -314,7 +314,7 @@ describe('a category reference', () => {
 	})
 
 	it('names itself in the visually-hidden list with its category and its description', () => {
-		const { container } = bar({ reference: [RELEASE, { value: 60, label: 'Goal' }] })
+		const { container } = bar({ references: [RELEASE, { value: 60, label: 'Goal' }] })
 
 		expect(
 			[...getSlot(container, 'chart-reference-list').querySelectorAll('li')].map(
@@ -325,7 +325,7 @@ describe('a category reference', () => {
 
 	it('names the category in the format of the band axis', () => {
 		const { container } = bar({
-			reference: [RELEASE],
+			references: [RELEASE],
 			axes: { x: { format: (value) => `Month ${String(value)}` } },
 		})
 

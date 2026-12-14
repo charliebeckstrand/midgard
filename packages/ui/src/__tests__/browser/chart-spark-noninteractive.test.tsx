@@ -272,7 +272,7 @@ describe('spark tier is non-interactive (real browser)', () => {
 			aria-label="Revenue"
 			data={ONE_BAR}
 			series={[{ xKey: 'month', yKey: 'revenue', yName: 'Revenue' }]}
-			reference={[{ value: 30_000, label: 'Target' }]}
+			references={[{ value: 30_000, label: 'Target' }]}
 			width={width}
 			height={height}
 		/>
@@ -343,7 +343,7 @@ describe('spark tier is non-interactive (real browser)', () => {
 				aria-label="Revenue by month"
 				data={MONTHS}
 				series={[{ xKey: 'month', yKey: 'revenue', yName: 'Revenue' }]}
-				reference={[{ value: 50_000, label: 'Target' }]}
+				references={[{ value: 50_000, label: 'Target' }]}
 				labels={{ endpoints: true, references: true }}
 				width={width}
 				height={height}

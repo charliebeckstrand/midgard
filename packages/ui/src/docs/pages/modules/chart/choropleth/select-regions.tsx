@@ -22,7 +22,7 @@ export default function SelectRegions() {
 				legend="range"
 				data={customersByState}
 				series={[
-					{ idKey: 'state', colorKey: 'customers', colorRange: heat, colorName: 'Customers' },
+					{ regionKey: 'state', valueKey: 'customers', colorRange: heat, colorName: 'Customers' },
 				]}
 				regionId={(feature) => String(feature.properties?.name)}
 				regionLabel={stateLabel}

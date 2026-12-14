@@ -132,7 +132,7 @@ function leavePlot(container: HTMLElement, init: PointerEventInit = {}) {
 
 describe('reference lines', () => {
 	it('draws one rule per reference line, and nothing without the prop', () => {
-		const withRefs = bar({ reference: [{ value: 50 }, { value: 70 }] })
+		const withRefs = bar({ references: [{ value: 50 }, { value: 70 }] })
 
 		expect(allBySlot(withRefs.container, 'chart-reference-line')).toHaveLength(2)
 
@@ -145,7 +145,7 @@ describe('reference lines', () => {
 	})
 
 	it('takes no pointer of its own: the hit area catches it within 16 px, and holds it 2 px farther', () => {
-		const { container } = bar({ reference: [{ value: 50 }] })
+		const { container } = bar({ references: [{ value: 50 }] })
 
 		// The rule is pointer-inert, so no edge of its own takes the pointer.
 		expect(getSlot(container, 'chart-reference-line').getAttribute('pointer-events')).toBe('none')
@@ -187,7 +187,7 @@ describe('reference lines', () => {
 				]}
 				width={400}
 				axes={{ y: { min: 0, max: 100 } }}
-				reference={[
+				references={[
 					{ value: 50, label: 'Target' },
 					{ value: 80, label: 'Cap' },
 					{ category: 'Feb', label: 'Release' },
@@ -270,7 +270,7 @@ describe('reference lines', () => {
 
 	it('reads each of two rules in reach together in one tooltip', async () => {
 		const { container } = bar({
-			reference: [
+			references: [
 				{ value: 60, label: 'Goal' },
 				{ value: 62, label: 'Stretch' },
 			],
@@ -297,7 +297,7 @@ describe('reference lines', () => {
 	})
 
 	it('dashes the rule by default and draws it solid when dashed is false', () => {
-		const dashed = bar({ reference: [{ value: 50 }] })
+		const dashed = bar({ references: [{ value: 50 }] })
 
 		// The rule starts on a full dash, at the dash and the gap of a rule.
 		const [dash = 0, gap = 0] = readDashes(rule(dashed.container))
@@ -306,22 +306,22 @@ describe('reference lines', () => {
 
 		expect(gap).toBe(4)
 
-		const solid = bar({ reference: [{ value: 50, dashed: false }] })
+		const solid = bar({ references: [{ value: 50, dashed: false }] })
 
 		expect(rule(solid.container)?.getAttribute('stroke-dasharray')).toBeNull()
 	})
 
 	it('paints a named slot through its class and a raw color inline', () => {
-		const slot = bar({ reference: [{ value: 50, color: 'red' }] })
+		const slot = bar({ references: [{ value: 50, color: 'red' }] })
 
 		expect(rule(slot.container)?.getAttribute('class')).toContain('stroke-red-600')
 
-		const neutral = bar({ reference: [{ value: 50 }] })
+		const neutral = bar({ references: [{ value: 50 }] })
 
 		// Defaults to the neutral de-emphasis slot.
 		expect(rule(neutral.container)?.getAttribute('class')).toContain('stroke-zinc-600')
 
-		const hex = bar({ reference: [{ value: 50, color: '#e11d48' }] })
+		const hex = bar({ references: [{ value: 50, color: '#e11d48' }] })
 
 		const hexRule = rule(hex.container)
 
@@ -333,7 +333,7 @@ describe('reference lines', () => {
 	})
 
 	it('carries the label and value in a visually-hidden list for parity', () => {
-		const { container } = bar({ reference: [{ value: 55, label: 'Target' }, { value: 30 }] })
+		const { container } = bar({ references: [{ value: 55, label: 'Target' }, { value: 30 }] })
 
 		const list = bySlot(container, 'chart-reference-list')
 
@@ -350,7 +350,7 @@ describe('reference lines', () => {
 	it('folds an off-data target into the domain so it stays on the frame', () => {
 		// 200 sits far above the data max of 80; the fold grows the domain to meet
 		// it rather than clamping the rule to the top edge.
-		const { container } = bar({ reference: [{ value: 200 }] })
+		const { container } = bar({ references: [{ value: 200 }] })
 
 		expect(bySlot(container, 'chart-axis-y')?.textContent).toContain('200')
 
@@ -370,7 +370,7 @@ describe('reference lines', () => {
 		// drew on the clamped top edge, where it read as 100.
 		const { container } = bar({
 			axes: { y: { max: 100 } },
-			reference: [
+			references: [
 				{ value: 150, label: 'Stretch' },
 				{ value: 55, label: 'Target' },
 			],
@@ -384,7 +384,7 @@ describe('reference lines', () => {
 	})
 
 	it('transposes the rule to a vertical line under horizontal orientation', () => {
-		const { container } = bar({ reference: [{ value: 50 }], orientation: 'horizontal' })
+		const { container } = bar({ references: [{ value: 50 }], orientation: 'horizontal' })
 
 		const line = rule(container)
 
@@ -397,7 +397,7 @@ describe('reference lines', () => {
 	it('floats a tooltip with the value and label when a rule is hovered', async () => {
 		// The chart reads the pointer and holds the tooltip of the pointed rule
 		// open, so this proves the rule's trigger is wired to its content.
-		const { container } = bar({ reference: [{ value: 55, label: 'Target' }] })
+		const { container } = bar({ references: [{ value: 55, label: 'Target' }] })
 
 		pointRule(container, 0)
 
@@ -418,7 +418,7 @@ describe('reference lines', () => {
 
 	it('shows the description of a rule in its tooltip', async () => {
 		const { container } = bar({
-			reference: [{ value: 55, label: 'Target', description: 'Q3 target' }],
+			references: [{ value: 55, label: 'Target', description: 'Q3 target' }],
 		})
 
 		pointRule(container, 0)
@@ -431,7 +431,7 @@ describe('reference lines', () => {
 	it('wraps a long description inside the width cap of the tooltip', async () => {
 		const description = 'PDFs the classifier is unsure of are held for a person to check'
 
-		const { container } = bar({ reference: [{ value: 55, label: 'Target', description }] })
+		const { container } = bar({ references: [{ value: 55, label: 'Target', description }] })
 
 		pointRule(container, 0)
 
@@ -449,7 +449,7 @@ describe('reference lines', () => {
 	// The legend chip of the rule is a line Swatch, which keeps a paint under
 	// forced colors. The swatch of the readout is the same key.
 	it('keys the readout with a dashed line Swatch, as the legend chip does', async () => {
-		const { container } = bar({ reference: [{ value: 55, label: 'Target' }] })
+		const { container } = bar({ references: [{ value: 55, label: 'Target' }] })
 
 		pointRule(container, 0)
 
@@ -461,7 +461,7 @@ describe('reference lines', () => {
 	})
 
 	it('recedes the marks while a rule is hovered, like a legend emphasis', () => {
-		const { container } = bar({ reference: [{ value: 50 }] })
+		const { container } = bar({ references: [{ value: 50 }] })
 
 		const marks = () => bySlot(container, 'chart-marks')?.getAttribute('class') ?? ''
 
@@ -479,7 +479,7 @@ describe('reference lines', () => {
 
 	it('recedes nothing under a touch, as the marks do', () => {
 		const { container } = bar({
-			reference: [
+			references: [
 				{ value: 50, label: 'Floor' },
 				{ value: 70, label: 'Ceiling' },
 			],
@@ -497,7 +497,7 @@ describe('reference lines', () => {
 
 	it('recedes the sibling rules while one is hovered', () => {
 		const { container } = bar({
-			reference: [
+			references: [
 				{ value: 50, label: 'Floor' },
 				{ value: 70, label: 'Ceiling' },
 			],
@@ -532,7 +532,7 @@ describe('reference lines', () => {
 				data={DATA}
 				series={[...SERIES]}
 				width={400}
-				reference={[{ value: 60, label: 'Goal' }]}
+				references={[{ value: 60, label: 'Goal' }]}
 			/>,
 		)
 
@@ -556,7 +556,7 @@ describe('reference lines', () => {
 					{ xKey: 'w', yKey: 'a', yName: 'A' },
 					{ xKey: 'w', yKey: 'b', yName: 'B', axis: 'y2' },
 				]}
-				reference={[{ value: 25 }, { value: 25, axis: 'y2' }]}
+				references={[{ value: 25 }, { value: 25, axis: 'y2' }]}
 			/>,
 		)
 
@@ -570,7 +570,7 @@ describe('reference lines', () => {
 	})
 
 	it('leaves the rule static without animate, no motion wrapper', () => {
-		const { container } = bar({ reference: [{ value: 50 }] })
+		const { container } = bar({ references: [{ value: 50 }] })
 
 		expect(riseWrapper(container)).toBeNull()
 	})
@@ -586,7 +586,7 @@ describe('reference line pointer', () => {
 			?.closest('[data-slot="tooltip-content"]') ?? null
 
 	it('opens the tooltip of the rule that the pointer rests on, and closes it off the rule', async () => {
-		const { container } = bar({ reference: [{ value: 60, label: 'Goal' }] })
+		const { container } = bar({ references: [{ value: 60, label: 'Goal' }] })
 
 		pointRule(container, 0)
 
@@ -607,7 +607,10 @@ describe('reference line pointer', () => {
 			['vertical', 'horizontal'],
 			['horizontal', 'vertical'],
 		] as const) {
-			const { container, unmount } = bar({ orientation, reference: [{ value: 60, label: 'Goal' }] })
+			const { container, unmount } = bar({
+				orientation,
+				references: [{ value: 60, label: 'Goal' }],
+			})
 
 			pointRule(container, 0)
 
@@ -624,7 +627,7 @@ describe('reference line pointer', () => {
 	})
 
 	it('reads the rule with the chart tooltip off', async () => {
-		const { container } = bar({ reference: [{ value: 60, label: 'Goal' }], tooltip: false })
+		const { container } = bar({ references: [{ value: 60, label: 'Goal' }], tooltip: false })
 
 		pointRule(container, 0)
 
@@ -634,7 +637,7 @@ describe('reference line pointer', () => {
 	it('activates nothing on a click of the rule', () => {
 		const onCategoryClick = vi.fn()
 
-		const { container } = bar({ reference: [{ value: 60 }], onCategoryClick })
+		const { container } = bar({ references: [{ value: 60 }], onCategoryClick })
 
 		const [x, y] = ruleMiddle(container, 0)
 
@@ -775,7 +778,7 @@ describe('reference line keyboard navigation', () => {
 			?.closest('[data-slot="tooltip-content"]') ?? null
 
 	it('roves onto the rule, receding the marks and floating its tooltip', async () => {
-		const { container } = bar({ reference: [{ value: 60, label: 'Goal' }] })
+		const { container } = bar({ references: [{ value: 60, label: 'Goal' }] })
 
 		const plot = getSlot(container, 'chart-plot')
 
@@ -807,7 +810,7 @@ describe('reference line keyboard navigation', () => {
 		// A category rule at Feb crosses the rule near its middle, and the label is
 		// too wide for either side of it.
 		const { container } = bar({
-			reference: [
+			references: [
 				{ value: 60, label: 'Hold every invoice for a second review' },
 				{ category: 'Feb' },
 			],
@@ -828,7 +831,7 @@ describe('reference line keyboard navigation', () => {
 
 	it('keeps the stop and the tooltip of a labeled rule whose value reads on hover', async () => {
 		const { container } = bar({
-			reference: [{ value: 60, label: 'Goal', valueDisplay: 'hover' }],
+			references: [{ value: 60, label: 'Goal', valueDisplay: 'hover' }],
 			labels: { references: true },
 		})
 
@@ -862,7 +865,7 @@ describe('reference line keyboard navigation', () => {
 	})
 
 	it('restores the marks stepping back off the rule', async () => {
-		const { container } = bar({ reference: [{ value: 60 }] })
+		const { container } = bar({ references: [{ value: 60 }] })
 
 		const plot = getSlot(container, 'chart-plot')
 
@@ -884,7 +887,7 @@ describe('reference line keyboard navigation', () => {
 	})
 
 	it('releases the emphasis on Escape', async () => {
-		const { container } = bar({ reference: [{ value: 60 }] })
+		const { container } = bar({ references: [{ value: 60 }] })
 
 		const plot = getSlot(container, 'chart-plot')
 
@@ -904,7 +907,7 @@ describe('reference line keyboard navigation', () => {
 	})
 
 	it('releases the emphasis when the rule it parks on goes away', () => {
-		const chart = (reference?: ChartReferenceLine[]) => barChart({ reference })
+		const chart = (references?: ChartReferenceLine[]) => barChart({ references })
 
 		const { container, rerender } = renderUI(chart([{ value: 60 }]))
 
@@ -931,7 +934,7 @@ describe('reference line keyboard navigation', () => {
 	})
 
 	it('transposes the roving with orientation, so the value axis reaches the rule', async () => {
-		const { container } = bar({ reference: [{ value: 60 }], orientation: 'horizontal' })
+		const { container } = bar({ references: [{ value: 60 }], orientation: 'horizontal' })
 
 		const plot = getSlot(container, 'chart-plot')
 
@@ -961,7 +964,7 @@ describe('reference lines in the legend', () => {
 		// follow the one series switch as identity chips.
 		const { container } = bar({
 			legend: true,
-			reference: [
+			references: [
 				{ value: 55, label: 'Target' },
 				{ value: 70, label: 'Ceiling' },
 			],
@@ -979,7 +982,7 @@ describe('reference lines in the legend', () => {
 	})
 
 	it('puts the reference chips in a row of their own under the figure', () => {
-		const { container } = bar({ legend: true, reference: [{ value: 55, label: 'Target' }] })
+		const { container } = bar({ legend: true, references: [{ value: 55, label: 'Target' }] })
 
 		const row = getSlot(container, 'chart-legend-references')
 
@@ -1004,7 +1007,7 @@ describe('reference lines in the legend', () => {
 	it('takes no toolbar and no pointer on the chips of an inert legend', () => {
 		const { container } = bar({
 			legend: { inert: true, references: true },
-			reference: [{ value: 55, label: 'Target' }],
+			references: [{ value: 55, label: 'Target' }],
 		})
 
 		const row = getSlot(container, 'chart-legend-references')
@@ -1017,7 +1020,7 @@ describe('reference lines in the legend', () => {
 	it('roves between the chips under the figure with the arrow keys', () => {
 		const { container } = bar({
 			legend: true,
-			reference: [
+			references: [
 				{ value: 55, label: 'Target' },
 				{ value: 70, label: 'Ceiling' },
 			],
@@ -1036,7 +1039,7 @@ describe('reference lines in the legend', () => {
 	})
 
 	it('falls back to the value for an unlabeled reference, and shows it once', () => {
-		const { container } = bar({ legend: true, reference: [{ value: 55 }] })
+		const { container } = bar({ legend: true, references: [{ value: 55 }] })
 
 		expect(bySlot(container, 'chart-legend-reference')?.textContent).toBe('55')
 
@@ -1046,14 +1049,14 @@ describe('reference lines in the legend', () => {
 	it('shows the label alone with `legend.references.value` off', () => {
 		const { container } = bar({
 			legend: { references: { value: false } },
-			reference: [{ value: 55, label: 'Good 55' }],
+			references: [{ value: 55, label: 'Good 55' }],
 		})
 
 		expect(bySlot(container, 'chart-legend-reference')?.textContent).toBe('Good 55')
 	})
 
 	it('runs the swatch of a value rule across the value axis', () => {
-		const vertical = bar({ legend: true, reference: [{ value: 55, label: 'Target' }] })
+		const vertical = bar({ legend: true, references: [{ value: 55, label: 'Target' }] })
 
 		expect(
 			bySlot(vertical.container, 'chart-legend-reference')
@@ -1064,7 +1067,7 @@ describe('reference lines in the legend', () => {
 		const horizontal = bar({
 			orientation: 'horizontal',
 			legend: true,
-			reference: [{ value: 55, label: 'Target' }],
+			references: [{ value: 55, label: 'Target' }],
 		})
 
 		expect(
@@ -1087,7 +1090,7 @@ describe('reference lines in the legend', () => {
 					{ xKey: 'month', yKey: 'costs', yName: 'Costs' },
 				]}
 				width={400}
-				reference={[{ value: 55, label: 'Target' }]}
+				references={[{ value: 55, label: 'Target' }]}
 			/>,
 		)
 
@@ -1100,7 +1103,7 @@ describe('reference lines in the legend', () => {
 	it('stays out of the legend while it is hidden, keeping its list parity', () => {
 		// One series keeps the legend off by default; the rule stays out of the
 		// (absent) legend, and the reference list still carries it.
-		const { container } = bar({ reference: [{ value: 55, label: 'Target' }] })
+		const { container } = bar({ references: [{ value: 55, label: 'Target' }] })
 
 		expect(bySlot(container, 'chart-legend')).toBeNull()
 
@@ -1110,7 +1113,7 @@ describe('reference lines in the legend', () => {
 	})
 
 	it('recedes the marks on hover, as a switch beside the switchboard', () => {
-		const { container } = bar({ legend: true, reference: [{ value: 55, label: 'Target' }] })
+		const { container } = bar({ legend: true, references: [{ value: 55, label: 'Target' }] })
 
 		// One series → one switch; the rule is a separate switch that recedes the
 		// marks like a series entry's emphasis and carries its own toggle: pressed
@@ -1140,7 +1143,7 @@ describe('reference lines in the legend', () => {
 	it('toggles its rule off when the chip is clicked, and back on again', async () => {
 		const user = setupUser()
 
-		const { container } = bar({ legend: true, reference: [{ value: 55, label: 'Target' }] })
+		const { container } = bar({ legend: true, references: [{ value: 55, label: 'Target' }] })
 
 		const chip = () => getSlot(container, 'chart-legend-reference')
 
@@ -1173,7 +1176,7 @@ describe('reference lines in the legend', () => {
 
 		const ceiling = { value: 70, label: 'Ceiling' }
 
-		const chart = (reference: ChartReferenceLine[]) => barChart({ legend: true, reference })
+		const chart = (references: ChartReferenceLine[]) => barChart({ legend: true, references })
 
 		const { container, rerender } = renderUI(chart([floor, target, ceiling]))
 
@@ -1203,7 +1206,7 @@ describe('reference lines in the legend', () => {
 		const { container } = bar({
 			legend: true,
 			axes: { y: { max: 100 } },
-			reference: [
+			references: [
 				{ value: 150, label: 'Stretch' },
 				{ value: 55, label: 'Target' },
 			],
@@ -1231,7 +1234,7 @@ describe('reference lines in the legend', () => {
 		const chart = (average: number) =>
 			barChart({
 				legend: true,
-				reference: [
+				references: [
 					{ value: average, label: 'Average' },
 					{ value: 70, label: 'Ceiling' },
 				],
@@ -1257,7 +1260,7 @@ describe('reference lines in the legend', () => {
 		const user = setupUser()
 
 		// The rule at 200 folds the axis up to meet it while shown.
-		const { container } = bar({ legend: true, reference: [{ value: 200, label: 'Ceiling' }] })
+		const { container } = bar({ legend: true, references: [{ value: 200, label: 'Ceiling' }] })
 
 		const axis = () => bySlot(container, 'chart-axis-y')?.textContent ?? ''
 
@@ -1284,7 +1287,7 @@ describe('reference lines in the legend', () => {
 				{ xKey: 'month', yKey: 'revenue', yName: 'Revenue' },
 				{ xKey: 'month', yKey: 'revenue', yName: 'Copy' },
 			],
-			reference: [{ value: 55, label: 'Target' }],
+			references: [{ value: 55, label: 'Target' }],
 		})
 
 		const chip = getSlot(container, 'chart-legend-reference')
@@ -1306,7 +1309,7 @@ describe('reference lines in the legend', () => {
 			// A non-finite rule drops from both the plot and the chips, so the second
 			// chip's array index (2) outruns its position (1): the emphasis must key
 			// off the index to land on the rule the plot draws.
-			reference: [
+			references: [
 				{ value: 50, label: 'Floor' },
 				{ value: Number.NaN, label: 'Gap' },
 				{ value: 70, label: 'Ceiling' },
@@ -1339,7 +1342,7 @@ describe('reference lines in the legend', () => {
 	it('paints a slot chip through its class and a raw color inline', () => {
 		const { container } = bar({
 			legend: true,
-			reference: [
+			references: [
 				{ value: 55, label: 'Target', color: 'green' },
 				{ value: 70, label: 'Ceiling', color: '#e11d48' },
 			],
@@ -1367,7 +1370,7 @@ describe('reference lines in the legend', () => {
 	it('dashes the chip swatch to match the rule, solid only when the rule is', () => {
 		const { container } = bar({
 			legend: true,
-			reference: [
+			references: [
 				{ value: 55, label: 'Target' },
 				{ value: 70, label: 'Ceiling', dashed: false },
 			],
@@ -1389,8 +1392,8 @@ describe('reference value labels', () => {
 	// `labels` is a line / area prop, so the labeled rules ride the line chart;
 	// `labels.references` turns each rule's hover tooltip into a standing label.
 	function lineLabels(
-		reference: ChartReferenceLine[],
-		references: boolean | { value?: boolean } = true,
+		references: ChartReferenceLine[],
+		labels: boolean | { value?: boolean } = true,
 	) {
 		return renderUI(
 			<LineChart
@@ -1398,8 +1401,8 @@ describe('reference value labels', () => {
 				data={DATA}
 				series={[...SERIES]}
 				width={400}
-				reference={reference}
-				labels={{ references }}
+				references={references}
+				labels={{ references: labels }}
 			/>,
 		)
 	}
@@ -1527,7 +1530,7 @@ describe('reference value labels', () => {
 				series={[...SERIES]}
 				width={400}
 				legend
-				reference={[{ value: 60, label: 'Goal' }]}
+				references={[{ value: 60, label: 'Goal' }]}
 				labels={{ references: true }}
 			/>,
 		)
@@ -1541,7 +1544,7 @@ describe('reference value labels', () => {
 				series={[...SERIES]}
 				width={400}
 				legend
-				reference={[{ value: 60, label: 'Goal' }]}
+				references={[{ value: 60, label: 'Goal' }]}
 			/>,
 		)
 
@@ -1602,7 +1605,7 @@ describe('reference value labels', () => {
 	it('labels the rules of a horizontal bar chart the room down from the top edge', () => {
 		const { container } = bar({
 			orientation: 'horizontal',
-			reference: [{ value: 60, label: 'Goal' }],
+			references: [{ value: 60, label: 'Goal' }],
 			labels: { references: true },
 		})
 
@@ -1641,7 +1644,7 @@ describe('reference rule breaks', () => {
 				series={[...SERIES]}
 				width={400}
 				points={points}
-				reference={[{ value, label: 'Goal' }]}
+				references={[{ value, label: 'Goal' }]}
 			/>,
 		)
 	}
@@ -1729,7 +1732,7 @@ describe('reference lines that the legend names', () => {
 		const { container } = bar({
 			legend: { references: true },
 			labels: { references: true },
-			reference: RULES,
+			references: RULES,
 		})
 
 		// One series keeps the legend off by default. The rules that it names
@@ -1759,7 +1762,7 @@ describe('reference lines that the legend names', () => {
 	it('shows each rule as a note with its description', () => {
 		const { container } = bar({
 			legend: { references: { variant: 'notes' } },
-			reference: [
+			references: [
 				{ value: 55, label: 'Target', description: 'Set in January' },
 				{ category: 'Feb', label: 'Release' },
 			],
@@ -1812,7 +1815,7 @@ describe('reference lines that the legend names', () => {
 
 		const { container } = bar({
 			legend: { references: { variant: 'notes' } },
-			reference: [{ value: 55, label: 'Target', description: 'Set in January' }],
+			references: [{ value: 55, label: 'Target', description: 'Set in January' }],
 		})
 
 		const note = () => getSlot(container, 'chart-legend-reference')
@@ -1835,7 +1838,7 @@ describe('reference lines that the legend names', () => {
 	it('shows the notes of a side panel in its References section', () => {
 		const { container } = bar({
 			legend: { placement: 'right', references: { variant: 'notes' } },
-			reference: [{ value: 55, label: 'Target', description: 'Set in January' }],
+			references: [{ value: 55, label: 'Target', description: 'Set in January' }],
 		})
 
 		const section = getSlot(container, 'chart-legend-references')
@@ -1851,7 +1854,7 @@ describe('reference lines that the legend names', () => {
 	it('roves between the notes under the figure with the arrow keys', () => {
 		const { container } = bar({
 			legend: { references: { variant: 'notes' } },
-			reference: [
+			references: [
 				{ value: 55, label: 'Target', description: 'Set in January' },
 				{ value: 70, label: 'Ceiling' },
 			],
@@ -1874,7 +1877,7 @@ describe('reference lines that the legend names', () => {
 
 		const { container } = bar({
 			legend: { placement: 'right', references: { variant: 'notes' } },
-			reference: [{ value: 55, label: 'Target', description: 'Set in January' }],
+			references: [{ value: 55, label: 'Target', description: 'Set in January' }],
 		})
 
 		const legend = getSlot(container, 'chart-legend')
@@ -1923,7 +1926,7 @@ describe('reference lines that the legend names', () => {
 	it('takes no toolbar and no pointer on the notes of an inert legend', () => {
 		const { container } = bar({
 			legend: { inert: true, references: { variant: 'notes' } },
-			reference: [{ value: 55, label: 'Target' }],
+			references: [{ value: 55, label: 'Target' }],
 		})
 
 		// The notes sit under the figure, outside the inert legend, so they take
@@ -1938,7 +1941,7 @@ describe('reference lines that the legend names', () => {
 	it('heads the series and the rules of a side panel', () => {
 		const { container } = bar({
 			legend: { placement: 'right', references: true },
-			reference: [{ value: 55, label: 'Target' }],
+			references: [{ value: 55, label: 'Target' }],
 		})
 
 		expect(
@@ -1950,7 +1953,7 @@ describe('reference lines that the legend names', () => {
 		const { container } = bar({
 			legend: { references: true },
 			labels: { references: true },
-			reference: [
+			references: [
 				{ value: 55, label: 'Target', legend: false },
 				{ value: 70, label: 'Ceiling' },
 				{ category: 'Feb', label: 'Release', legend: false },
@@ -1965,7 +1968,7 @@ describe('reference lines that the legend names', () => {
 
 		const one = bar({
 			labels: { references: true },
-			reference: [
+			references: [
 				{ value: 55, label: 'Target' },
 				{ category: 'Feb', label: 'Release', legend: true },
 			],
@@ -1982,7 +1985,7 @@ describe('reference lines that the legend names', () => {
 		const { container } = bar({
 			legend: false,
 			labels: { references: true },
-			reference: [
+			references: [
 				{ value: 55, label: 'Target', legend: true },
 				{ category: 'Feb', label: 'Release', legend: true },
 			],
@@ -1996,7 +1999,7 @@ describe('reference lines that the legend names', () => {
 	it('toggles a category rule off through its chip, with its readout note', async () => {
 		const user = setupUser()
 
-		const { container } = bar({ legend: { references: true }, reference: RULES })
+		const { container } = bar({ legend: { references: true }, references: RULES })
 
 		const plot = getSlot(container, 'chart-plot')
 
@@ -2028,19 +2031,19 @@ describe('reference value on an axis with no tick labels', () => {
 	}
 
 	it('shows the value of an unlabeled rule where its axis draws no tick labels', () => {
-		const { container } = bar({ ...short, reference: [{ value: 55 }] })
+		const { container } = bar({ ...short, references: [{ value: 55 }] })
 
 		expect(bySlot(container, 'chart-reference-label')?.textContent).toBe('55')
 	})
 
 	it('shows the value alone for a labeled rule, not its label', () => {
-		const { container } = bar({ ...short, reference: [{ value: 55, label: 'Target' }] })
+		const { container } = bar({ ...short, references: [{ value: 55, label: 'Target' }] })
 
 		expect(bySlot(container, 'chart-reference-label')?.textContent).toBe('55')
 	})
 
 	it('keeps the hover of the rule, which reads its label', () => {
-		const { container } = bar({ ...short, reference: [{ value: 55, label: 'Target' }] })
+		const { container } = bar({ ...short, references: [{ value: 55, label: 'Target' }] })
 
 		pointRule(container, 0)
 
@@ -2048,13 +2051,13 @@ describe('reference value on an axis with no tick labels', () => {
 	})
 
 	it('shows no value where the value axis draws its tick labels', () => {
-		const { container } = bar({ reference: [{ value: 55 }] })
+		const { container } = bar({ references: [{ value: 55 }] })
 
 		expect(bySlot(container, 'chart-reference-label')).toBeNull()
 	})
 
 	it('shows no value for a rule that the legend names', () => {
-		const { container } = bar({ ...short, reference: [{ value: 55, legend: true }], legend: true })
+		const { container } = bar({ ...short, references: [{ value: 55, legend: true }], legend: true })
 
 		expect(allBySlot(container, 'chart-legend-reference').map((el) => el.textContent)).toEqual([
 			'55',

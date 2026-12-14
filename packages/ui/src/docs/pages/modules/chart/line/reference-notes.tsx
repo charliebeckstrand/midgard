@@ -11,7 +11,7 @@ export default function ReferenceNotes() {
 				{ xKey: 'month', yKey: 'revenue', yName: 'Revenue' },
 				{ xKey: 'month', yKey: 'costs', yName: 'Costs' },
 			]}
-			reference={[
+			references={[
 				{
 					value: 60,
 					label: 'Revenue target',

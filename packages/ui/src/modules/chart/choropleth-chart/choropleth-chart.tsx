@@ -29,16 +29,17 @@ import type { ChartReadout, DataKey } from '../engine/types'
 import { useChartMenuShown } from '../engine/use-chart-menu-shown'
 
 /**
- * The one series a choropleth shades regions with: the id and value fields to
+ * The one series a choropleth shades regions with: the region and value fields to
  * join and color by, plus the data-driven color scale. Mirrors the chart
- * family's `series` shape and AG Charts' map-shape series (`idKey` / `colorKey`
- * / `colorRange` / `colorDomain` / `colorName`).
+ * family's `series` shape. The two fields take the names of the region data of
+ * {@link MapPlat} (`regionKey` / `valueKey`), and the scale takes the names of
+ * AG Charts' map-shape series (`colorRange` / `colorDomain` / `colorName`).
  */
 export type ChoroplethChartSeries<T> = {
-	/** The field joining a row to a geography feature id (see {@link regionId}); AG Charts' `idKey`. */
-	idKey: DataKey<T>
-	/** The numeric field the scale shades by; AG Charts' `colorKey`. */
-	colorKey: DataKey<T>
+	/** The field joining a row to a geography feature id (see {@link regionId}). */
+	regionKey: DataKey<T>
+	/** The numeric field the scale shades by. */
+	valueKey: DataKey<T>
 	/**
 	 * The color scale as ordered CSS color stops, low → high: the data-driven
 	 * range (AG Charts' `colorRange`). The bins sample it; the range legend
@@ -106,7 +107,7 @@ export type ChoroplethChartProps<T = never> = AccessibleName & {
 	 */
 	projection?: MapProjection
 	/**
-	 * A region's identity, matched against each row's `idKey` value.
+	 * A region's identity, matched against each row's `regionKey` value.
 	 * @defaultValue `String(feature.id ?? feature.properties.name)`
 	 */
 	regionId?: (feature: MapFeature) => string
@@ -247,7 +248,7 @@ export type ChoroplethChartProps<T = never> = AccessibleName & {
 /**
  * The context menu's CSV / copy readout: one column of region ids against one
  * column of formatted values, built from the input `data`. It is a faithful
- * export of the rows the caller passed, keyed by the `idKey` they join on. Distinct from
+ * export of the rows the caller passed, keyed by the `regionKey` they join on. Distinct from
  * the map's own feature-joined table, which names regions from the geography and
  * carries the no-data ones; this mirrors the data instead.
  *
@@ -258,14 +259,14 @@ function choroplethReadout<T>(
 	primary: ChoroplethChartSeries<T>,
 	format: (value: number) => string,
 ): ChartReadout {
-	const { idKey, colorKey, colorName } = primary
+	const { regionKey, valueKey, colorName } = primary
 
 	return {
-		categories: data.map((row) => String(row[idKey])),
+		categories: data.map((row) => String(row[regionKey])),
 		rows: [
 			readoutRow(
-				colorName ?? colorKey,
-				seriesValues(data, colorKey).map((value) => readoutCell(value, format)),
+				colorName ?? valueKey,
+				seriesValues(data, valueKey).map((value) => readoutCell(value, format)),
 			),
 		],
 	}
@@ -275,8 +276,8 @@ function choroplethReadout<T>(
  * A choropleth: geographic regions shaded by a numeric value along a
  * data-driven color scale. It re-composes the map module's {@link MapPlat}: the
  * same geography loading, projection, merged legend, pointer tooltip, and
- * visually-hidden data table. It drives the numeric mode from an
- * AG-Charts-aligned `series` (`idKey` / `colorKey` / `colorRange`). Pass
+ * visually-hidden data table. It drives the numeric mode from a
+ * chart-family `series` (`regionKey` / `valueKey` / `colorRange`). Pass
  * `legend="range"` for the continuous heatmap scale bar. Regions with no
  * matching row take the neutral no-data fill.
  *
@@ -287,7 +288,7 @@ function choroplethReadout<T>(
  *   geography={states}
  *   projection="albers-usa"
  *   data={statePopulation}
- *   series={[{ idKey: 'state', colorKey: 'people', colorRange: blues, colorName: 'Population' }]}
+ *   series={[{ regionKey: 'state', valueKey: 'people', colorRange: blues, colorName: 'Population' }]}
  * />
  * ```
  */
@@ -321,15 +322,15 @@ export function ChoroplethChart<T = never>(props: ChoroplethChartProps<T>) {
 	// and the feature index, and the feature order is not the data order. The
 	// map joins a region to a row with `rowsByRegion`, so this reads the same
 	// join. A region with no row targets no row.
-	const idKey = primary?.idKey
+	const regionKey = primary?.regionKey
 
 	const onRegionContextMenu = useCallback(
 		(id: string) => {
-			const row = idKey ? rowsByRegion(data, idKey).get(id) : undefined
+			const row = regionKey ? rowsByRegion(data, regionKey).get(id) : undefined
 
 			setMenuRegion(row === undefined ? null : data.lastIndexOf(row))
 		},
-		[data, idKey],
+		[data, regionKey],
 	)
 
 	// The default writes numbers in the ambient locale, as a cartesian chart does.
@@ -370,8 +371,8 @@ export function ChoroplethChart<T = never>(props: ChoroplethChartProps<T>) {
 		...numericRegionData<T>({
 			legend,
 			data,
-			regionKey: primary?.idKey,
-			valueKey: primary?.colorKey,
+			regionKey: primary?.regionKey,
+			valueKey: primary?.valueKey,
 			colorRange: primary?.colorRange,
 			colorDomain: primary?.colorDomain,
 			colorName: primary?.colorName,

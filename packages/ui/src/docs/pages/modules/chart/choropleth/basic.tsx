@@ -16,8 +16,8 @@ export default function Basic() {
 			data={customersByState}
 			series={[
 				{
-					idKey: 'state',
-					colorKey: 'customers',
+					regionKey: 'state',
+					valueKey: 'customers',
 					colorRange: heat,
 					colorName: 'Customers',
 				},

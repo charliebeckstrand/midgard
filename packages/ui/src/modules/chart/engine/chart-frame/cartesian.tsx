@@ -58,7 +58,7 @@ export type CartesianStops = {
 /** Props for {@link ChartCartesianFrame}. @internal */
 export type ChartCartesianFrameProps = AccessibleName &
 	Pick<ChartFrameProps, 'title' | 'subtitle' | 'contextMenu'> &
-	Pick<CartesianChartProps<unknown>, 'crosshair' | 'tooltip' | 'animate' | 'reference'> & {
+	Pick<CartesianChartProps<unknown>, 'crosshair' | 'tooltip' | 'animate' | 'references'> & {
 		/** The resolved chart the frame reads its sizing, tier, legend, and readout off. */
 		chart: CartesianChart
 		/** A fresh copy of the chart for the menu's fullscreen view. */
@@ -254,7 +254,7 @@ function thinTarget(
 }
 
 /**
- * Where each rule that takes the pointer stands, aligned with the `reference`
+ * Where each rule that takes the pointer stands, aligned with the `references`
  * prop: a value rule with a keyboard stop at its value position, and a drawn
  * category rule at its band position. `null` for a rule that takes no pointer:
  * a value rule with a standing label, or a rule that draws nothing.
@@ -381,7 +381,7 @@ function cartesianLegend(chart: CartesianChart): { legend: ReactNode; footer: Re
  */
 function prepaintText(
 	chart: CartesianChart,
-	{ reference, labels }: Pick<ChartCartesianFrameProps, 'reference' | 'labels'>,
+	{ references, labels }: Pick<ChartCartesianFrameProps, 'references' | 'labels'>,
 ) {
 	return (drawing: PrepaintDrawing, drawn: PrepaintMarks): ScenePart[] => {
 		const frame: PlotTextFrame = {
@@ -393,12 +393,12 @@ function prepaintText(
 			hidden: chart.hidden,
 		}
 
-		const placed = plotText(frame, reference, labels, {
+		const placed = plotText(frame, references, labels, {
 			...drawn,
 			focusPoints: drawn.focusPoints ?? drawing.snapPoints,
 		})
 
-		return plotTextParts(frame, reference, placed, chart.selected)
+		return plotTextParts(frame, references, placed, chart.selected)
 	}
 }
 
@@ -465,7 +465,7 @@ export function ChartCartesianFrame({
 	crosshairOver = false,
 	tooltip,
 	animate = false,
-	reference,
+	references,
 	snapStops,
 	focusStops,
 	bars = false,
@@ -499,7 +499,7 @@ export function ChartCartesianFrame({
 	// one.
 	const { callouts, referenceLabels, pointLabels, labelled, points, space } = plotText(
 		chart,
-		reference,
+		references,
 		labels,
 		{ occupants, lines: valueLabels, focusPoints: focus.points },
 	)
@@ -539,7 +539,7 @@ export function ChartCartesianFrame({
 						scenes={cartesianScenes(
 							chart.prepaint,
 							prepaint,
-							prepaintText(chart, { reference, labels }),
+							prepaintText(chart, { references, labels }),
 						)}
 						texture={chart.tex}
 					/>
@@ -560,7 +560,7 @@ export function ChartCartesianFrame({
 				callouts.length > 0 && (
 					<ChartCallouts
 						callouts={callouts}
-						reference={reference}
+						references={references}
 						selected={chart.selected}
 						animate={animate}
 						dataKey={chart.dataKey}
@@ -585,7 +585,7 @@ export function ChartCartesianFrame({
 				focus.series,
 			)}
 			describeReference={(index) => {
-				const line = reference?.[index]
+				const line = references?.[index]
 
 				return line ? referenceText(line, chart.formatAxisValue) : null
 			}}
@@ -596,7 +596,7 @@ export function ChartCartesianFrame({
 			className={className}
 			annotations={
 				<ChartReferenceList
-					reference={reference}
+					references={references}
 					hidden={chart.referenceHidden}
 					format={chart.formatAxisValue}
 					formatCategory={chart.formatCategory}
@@ -639,7 +639,7 @@ export function ChartCartesianFrame({
 			{/* The rules take no pointer: the hit area resolves them with the lines. */}
 			<ChartReferenceLines
 				chart={chart}
-				reference={reference}
+				references={references}
 				animate={animate}
 				labels={referenceLabels}
 				points={points}

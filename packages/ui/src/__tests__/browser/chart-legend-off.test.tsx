@@ -76,7 +76,7 @@ describe('the look of a legend entry toggled off (real browser)', () => {
 					{ month: 'Feb', revenue: 80 },
 				]}
 				series={[{ xKey: 'month', yKey: 'revenue', yName: 'Revenue' }]}
-				reference={[{ value: 60, label: 'Target', description: 'Set in January' }]}
+				references={[{ value: 60, label: 'Target', description: 'Set in January' }]}
 				legend={{ references: { variant: 'notes' } }}
 				width={520}
 			/>,

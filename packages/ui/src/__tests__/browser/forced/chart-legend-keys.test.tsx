@@ -52,7 +52,7 @@ describe('chart legend keys under forced colors (real browser)', () => {
 						{ xKey: 'quarter', yKey: 'revenue', yName: 'Revenue' },
 						{ xKey: 'quarter', yKey: 'costs', yName: 'Costs', dashed: true },
 					]}
-					reference={[{ value: 55, label: 'Target', color: 'green', legend: true }]}
+					references={[{ value: 55, label: 'Target', color: 'green', legend: true }]}
 					width={360}
 				/>,
 			)

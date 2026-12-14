@@ -14,7 +14,7 @@ import { EMPTY_PLOT, LABEL_RULES, findLines, findOccupants } from './occupancy'
 
 /** One callout to place: its reference index, its row, its text, and the width of its badge. @internal */
 export type CalloutInput = {
-	/** The index of the reference in the `reference` prop. */
+	/** The index of the reference in the `references` prop. */
 	index: number
 	/** The row of the category of the callout. */
 	row: number

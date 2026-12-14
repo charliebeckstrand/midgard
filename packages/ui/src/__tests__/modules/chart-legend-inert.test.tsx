@@ -529,7 +529,7 @@ describe('chart legend fit after a label change', () => {
 				series={[{ xKey: 'quarter', yKey: 'revenue', yName: 'Revenue' }]}
 				width={300}
 				legend
-				reference={['Target', 'Ceiling', 'Floor', LONG].map((label, index) => ({
+				references={['Target', 'Ceiling', 'Floor', LONG].map((label, index) => ({
 					value: 40 + index * 10,
 					label,
 				}))}
