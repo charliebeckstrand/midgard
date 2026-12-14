@@ -78,7 +78,7 @@ A part with two or more items puts each item on its own line, in a nested list:
 | Rejected | The finding and the reason under CLAUDE.md §1.5. |
 | Decided | A choice that the task left open and that the author made, such as a threshold, a default, or a fallback. Then the option that the author did not take, and the reason. |
 | Look again | An area or a risk that needs a second view, and the reason. |
-| Not verified | A check that the author did not do and that the CI of the pull request does not do (CLAUDE.md §1.6). Examples are a browser check, an input that the author could not make, and a code hunk with no test that fails without it (`workflow` §1.1). |
+| Not verified | A check that the author did not do and that the CI of the pull request does not do (CLAUDE.md §1.6). Examples are a browser check, an input that the author could not make, and a hunk that no test kills (`workflow` §1.1). |
 
 This form is the one source of the section.
 Other files point to it and do not restate it.
