@@ -63,7 +63,7 @@ export function useGridClientView<T>(args: {
 	query: string
 	/** The compiled column filters (see `compileColumnFilters`). */
 	columnTests: ColumnTests<T>
-	/** The full column set, to resolve each sort column's value accessor and any manual `sortFn`. */
+	/** The full column set, to resolve each sort column's value accessor and any manual `sort`. */
 	columns: GridColumn<T>[]
 	/** Whether a grand total reads {@link ClientView.filtered}. */
 	grandTotal: boolean
@@ -90,7 +90,7 @@ export function useGridClientView<T>(args: {
 				accessor: col
 					? columnAccessor(col)
 					: (row) => (row as Record<string | number, unknown>)[entry.column],
-				sortFn: col?.sortFn ?? null,
+				compare: col?.sort ?? null,
 			}
 		})
 	}, [clientSort, sort, columns])
@@ -138,9 +138,9 @@ export function useGridClientView<T>(args: {
 		// The smart comparison is a total order, with the data index as the last
 		// key. The order of a subset is then the full order with the other rows
 		// taken out. The full order stays cached across the keystrokes of a
-		// search, so a search filters it and sorts nothing. A custom `sortFn` can
+		// search, so a search filters it and sorts nothing. A custom `compare` can
 		// break that rule, so its fields sort the kept rows.
-		if (!kept || fields.every((field) => field.sortFn === null)) {
+		if (!kept || fields.every((field) => field.compare === null)) {
 			const full = cachedSortOrder(rows, columns, signature, fields, mirror, locale)
 
 			return kept ? keepInOrder(full, kept, rows.length) : full

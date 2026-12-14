@@ -43,7 +43,7 @@ const FALLBACK_MIN_SIZE = 20
 function affordanceColumnSize<T>(col: GridColumn<T>): number | undefined {
 	if (col.selectable) return SELECT_COLUMN_SIZE
 
-	if (col.dragHandle) return DRAG_HANDLE_COLUMN_SIZE
+	if (col.handle) return DRAG_HANDLE_COLUMN_SIZE
 
 	if (col.expander) return EXPANDER_COLUMN_SIZE
 

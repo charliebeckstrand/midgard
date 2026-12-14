@@ -44,6 +44,21 @@ function resolveEntries<T>(exportable: GridExportable<T> | undefined): GridExpor
 }
 
 /**
+ * The rows that `exportable` supplies in place of the grid's own set: the
+ * `rows` of the options form, else `undefined`.
+ *
+ * @typeParam T - Shape of a single row.
+ * @internal
+ */
+export function resolveExportRows<T>(
+	exportable: GridExportable<T> | undefined,
+): GridExportRows<T> | undefined {
+	if (!exportable || exportable === true || Array.isArray(exportable)) return undefined
+
+	return exportable.rows
+}
+
+/**
  * The surfaces `exportable` offers its actions on: none when off, the tool
  * {@link DEFAULT_SURFACES} for the boolean and array forms. Only the config form
  * names its own. Reads the union exactly as {@link resolveEntries} does,
@@ -122,7 +137,7 @@ function buildAction<T>(
 
 			// A synchronous context (the grid's own rows) runs the exporter inline,
 			// preserving the click-time download; a promised one (an
-			// {@link GridDataProps.exportRows} server round-trip) defers it until
+			// {@link GridExportOptions.rows} server round-trip) defers it until
 			// the rows land, surfacing a failed fetch as a dev-only warning rather
 			// than an unhandled rejection. Only the fetch is caught: a throw from
 			// the exporter rejects the chain, as a sync exporter throws. The chain
@@ -179,14 +194,14 @@ function resolveEntry<T>(
  * @internal
  */
 export function exportRowsContext<T>(
-	exportRows: GridExportRows<T>,
+	rows: GridExportRows<T>,
 	columns: GridColumn<T>[],
 ): GridExportContext<T> | Promise<GridExportContext<T>> {
-	const rows = exportRows()
+	const read = rows()
 
-	return rows instanceof Promise
-		? rows.then((resolved) => ({ columns, rows: resolved }))
-		: { columns, rows }
+	return read instanceof Promise
+		? read.then((resolved) => ({ columns, rows: resolved }))
+		: { columns, rows: read }
 }
 
 /**

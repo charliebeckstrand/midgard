@@ -60,7 +60,7 @@ describe('Grid row grouping', () => {
 
 	// The visible label is in the name, with the count (WCAG 2.5.3), and
 	// `aria-expanded` gives the state.
-	it('applies rowClassName and rowLoading to a leaf row, as to a flat row', () => {
+	it('applies rowClassName and isRowLoading to a leaf row, as to a flat row', () => {
 		renderUI(
 			<Grid
 				columns={columns}
@@ -68,7 +68,7 @@ describe('Grid row grouping', () => {
 				getKey={getKey}
 				groupBy={{ value: 'role' }}
 				rowClassName={(row) => (row.name === 'Wade' ? 'flagged' : undefined)}
-				rowLoading={(row) => row.name === 'Tom'}
+				isRowLoading={(row) => row.name === 'Tom'}
 			/>,
 		)
 
@@ -82,7 +82,7 @@ describe('Grid row grouping', () => {
 	it('gives the grip and expander cells of a leaf the class of a flat row', () => {
 		renderUI(
 			<Grid
-				columns={[{ id: 'grip', dragHandle: true }, { id: 'more', expander: true }, ...columns]}
+				columns={[{ id: 'grip', handle: true }, { id: 'more', expander: true }, ...columns]}
 				rows={people}
 				getKey={getKey}
 				groupBy={{ value: 'role' }}
@@ -102,7 +102,7 @@ describe('Grid row grouping', () => {
 				columns={columns}
 				rows={people}
 				getKey={getKey}
-				groupBy={{ value: 'role', renderHeader: ({ value, count }) => `${value}: ${count} people` }}
+				groupBy={{ value: 'role', header: ({ value, count }) => `${value}: ${count} people` }}
 			/>,
 		)
 
@@ -369,7 +369,13 @@ describe('Grid row grouping', () => {
 			<Grid
 				columns={[
 					...columns,
-					{ id: 'id', title: 'ID', cell: (row) => row.id, value: (row) => row.id, aggFunc: 'sum' },
+					{
+						id: 'id',
+						title: 'ID',
+						cell: (row) => row.id,
+						value: (row) => row.id,
+						aggregate: 'sum',
+					},
 				]}
 				rows={people}
 				getKey={getKey}

@@ -22,7 +22,7 @@ const exportPeople = () => [...people]
 export default function PageHeaderMenu() {
 	const { actions, pending } = useGridExportActions({
 		columns: viewColumns,
-		exportRows: exportPeople,
+		rows: exportPeople,
 	})
 
 	return (

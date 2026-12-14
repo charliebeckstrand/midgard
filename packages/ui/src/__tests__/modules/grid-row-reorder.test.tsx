@@ -6,7 +6,7 @@ import { createGroup, createRule } from '../../modules/query'
 import { act, fireEvent, renderUI, screen } from '../helpers'
 
 /**
- * Row drag-reorder gating (the `rowReorder` binding + a `dragHandle` column). A
+ * Row drag-reorder gating (the `rowReorder` binding + a `handle` column). A
  * manual row order only holds against the natural order, so the grip is live
  * only when the rendered rows match the source set; otherwise it renders present
  * but disabled. The drag mechanics themselves ride `useSortableList` (covered by
@@ -26,7 +26,7 @@ describe('Grid row reorder', () => {
 	const rowLabel = (row: Row) => row.name
 
 	const columns: GridColumn<Row>[] = [
-		{ id: 'drag', dragHandle: true },
+		{ id: 'drag', handle: true },
 		{
 			id: 'name',
 			title: 'Name',

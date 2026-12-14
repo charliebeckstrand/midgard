@@ -145,13 +145,13 @@ describe('Grid master-detail', () => {
 		expect(detailRow(container, 2)).not.toHaveAttribute('aria-hidden')
 	})
 
-	it('withholds the chevron from a row rowExpandable rejects', () => {
+	it('withholds the chevron from a row isRowExpandable rejects', () => {
 		renderUI(
 			<Grid
 				columns={columns}
 				rows={people}
 				getKey={getKey}
-				expandable={{ render: detail, rowExpandable: (row) => row.role !== 'Manager' }}
+				expandable={{ render: detail, isRowExpandable: (row) => row.role !== 'Manager' }}
 			/>,
 		)
 
@@ -163,7 +163,7 @@ describe('Grid master-detail', () => {
 		).toBeInTheDocument()
 	})
 
-	it('never renders the detail of a row rowExpandable rejects', () => {
+	it('never renders the detail of a row isRowExpandable rejects', () => {
 		type Order = { id: number; lines?: { items: string[] } }
 
 		const orders: Order[] = [{ id: 1, lines: { items: ['Pen'] } }, { id: 2 }]
@@ -183,7 +183,7 @@ describe('Grid master-detail', () => {
 				]}
 				rows={orders}
 				getKey={(order) => order.id}
-				expandable={{ render, rowExpandable: (order) => order.lines != null }}
+				expandable={{ render, isRowExpandable: (order) => order.lines != null }}
 			/>,
 		)
 

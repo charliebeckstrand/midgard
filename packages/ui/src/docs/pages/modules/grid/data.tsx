@@ -88,16 +88,17 @@ export const filterableColumns: GridColumn<Person>[] = searchableColumns.map((co
 		return {
 			...column,
 			value: (row) => row.status,
-			filterable: true,
-			filterType: 'select',
-			filterOptions: [
-				{ label: personStatuses.active, value: 'active' },
-				{ label: personStatuses.inactive, value: 'inactive' },
-			],
+			filterable: {
+				type: 'select',
+				options: [
+					{ label: personStatuses.active, value: 'active' },
+					{ label: personStatuses.inactive, value: 'inactive' },
+				],
+			},
 		}
 	}
 
-	if (column.id === 'role') return { ...column, filterable: true, filterType: 'select' }
+	if (column.id === 'role') return { ...column, filterable: { type: 'select' } }
 
 	return { ...column, filterable: true }
 })

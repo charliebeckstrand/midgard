@@ -37,10 +37,10 @@ type GridGroupRowProps<T> = {
 	groupKey?: string
 	/** The visible columns, in render order: the label span and aggregate cells derive from them. */
 	columns: GridColumn<T>[]
-	/** The grouped column id, which a `renderHeader` override receives. */
+	/** The grouped column id, which a `header` override receives. */
 	columnId: string | number
 	/** Header-label override; falls back to `value (count)`. */
-	renderHeader: GridGroupBy['renderHeader']
+	header: GridGroupBy['header']
 	/** The group's overlay color: colors the leading rail; `undefined` leaves it neutral. */
 	color?: PaletteColor
 	/** The rows of a client group, which give the figures of its aggregated columns. */
@@ -59,7 +59,7 @@ type GridGroupRowProps<T> = {
  * expansion, for a client group and for a server group alike. The group's
  * shared value and row count (`Developer (3)`) sit at the start. A chevron at
  * the trailing edge points right while collapsed and down while expanded. A
- * {@link GridGroupBy.renderHeader} override replaces the value/count label; the
+ * {@link GridGroupBy.header} override replaces the value/count label; the
  * toggle and chevron stay. Without aggregation the row is one full-width cell.
  * Once any column aggregates, the label spans only the columns before the first
  * aggregated one, and each aggregated column carries the group's figure: from
@@ -85,7 +85,7 @@ function GridGroupRowImpl<T>({
 	groupKey,
 	columns,
 	columnId,
-	renderHeader,
+	header,
 	color,
 	rows,
 	headerRow,
@@ -131,7 +131,7 @@ function GridGroupRowImpl<T>({
 					value={value}
 					count={count}
 					columnId={columnId}
-					renderHeader={renderHeader}
+					header={header}
 					expanded={expanded}
 					onToggle={() => onToggle(id)}
 				/>

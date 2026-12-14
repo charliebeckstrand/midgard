@@ -42,7 +42,7 @@ export type GridRowsProps<T> = {
 	rowIndexMap: ReadonlyMap<T, number>
 	/** Visible columns, in display order: each row renders its cells straight from these, and the loading/empty/spacer rows span them. */
 	visibleColumns: GridColumn<T>[]
-	rowLoading?: (row: T) => boolean
+	isRowLoading?: (row: T) => boolean
 	rowClassName?: (row: T) => string | undefined
 	rowLabel?: (row: T) => string
 	/** Stable per-row click handler; rows are inert when omitted. */
@@ -124,7 +124,7 @@ export function renderRow<T>(
 
 	// Master-detail state for this row: whether it can expand and whether it is
 	// open. Both flow to the row as primitives so the memoized row still holds.
-	const expandable = props.expansion?.rowExpandable(row) ?? false
+	const expandable = props.expansion?.isRowExpandable(row) ?? false
 
 	const expanded = props.expansion ? detailOpen(row, key, props.expansion) : false
 
@@ -132,7 +132,7 @@ export function renderRow<T>(
 		columns: props.visibleColumns,
 		row,
 		rowKey: key,
-		loading: props.rowLoading?.(row) ?? false,
+		loading: props.isRowLoading?.(row) ?? false,
 		className: props.rowClassName?.(row),
 		rowLabel: props.rowLabel?.(row),
 		onRowClick: props.onRowClick,
@@ -327,7 +327,7 @@ export function GridRowImpl<T>({
 	// not change with the reduced-motion preference, so the element type holds.
 	const animate = animateSortRows && sortable == null
 
-	// A row that `rowSelectable` rejects cannot take the selection, so it states
+	// A row that `isRowSelectable` rejects cannot take the selection, so it states
 	// no selected state.
 	const unselectable = useGridUnselectable()
 

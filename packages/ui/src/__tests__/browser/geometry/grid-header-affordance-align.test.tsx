@@ -76,7 +76,7 @@ describe('grid header affordance alignment (real browser)', () => {
 			const { container } = renderUI(
 				<div dir={dir} style={{ width: '640px' }}>
 					<Grid
-						reorder
+						columnReorder
 						columns={columns}
 						rows={people}
 						getKey={(row) => row.id}

@@ -35,7 +35,7 @@ describe('grid column reorder: keyboard lift indicator (real browser)', () => {
 	]
 
 	it('mutes the held column header and body when a drag starts from the keyboard', async () => {
-		renderUI(<Grid columns={columns} rows={rows} getKey={(row) => row.id} reorder />)
+		renderUI(<Grid columns={columns} rows={rows} getKey={(row) => row.id} columnReorder />)
 
 		const grip = screen.getByRole('button', { name: 'Reorder A' })
 

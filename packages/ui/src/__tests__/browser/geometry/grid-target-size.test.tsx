@@ -74,7 +74,7 @@ describe('grid target size (real browser)', () => {
 
 		renderUI(
 			<div style={{ width: '480px' }}>
-				<Grid reorder columns={reorderColumns} rows={rows} getKey={getKey} />
+				<Grid columnReorder columns={reorderColumns} rows={rows} getKey={getKey} />
 			</div>,
 		)
 

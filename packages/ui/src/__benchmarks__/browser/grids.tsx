@@ -108,12 +108,12 @@ const TOTALED = new Set(['loads', 'weight'])
 
 /** {@link UI_COLUMNS} with a sum on the loads and the weight. */
 const UI_TOTAL_COLUMNS: GridColumn<Shipment>[] = UI_COLUMNS.map((column) =>
-	TOTALED.has(String(column.id)) ? { ...column, aggFunc: 'sum' } : column,
+	TOTALED.has(String(column.id)) ? { ...column, aggregate: 'sum' } : column,
 )
 
 /** {@link UI_COLUMNS} with a carrier filter that lists the carriers of the rows. */
 const UI_FACET_COLUMNS: GridColumn<Shipment>[] = UI_COLUMNS.map((column) =>
-	column.id === 'carrier' ? { ...column, filterable: true, filterType: 'select' } : column,
+	column.id === 'carrier' ? { ...column, filterable: { type: 'select' } } : column,
 )
 
 /** {@link UI_COLUMNS} with a filterable carrier column. */

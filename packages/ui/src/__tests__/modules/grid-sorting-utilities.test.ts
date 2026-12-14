@@ -98,7 +98,7 @@ describe('sortRowsSmart', () => {
 	const field = (key: keyof Row, descending = false): SmartSortField<Row> => ({
 		descending,
 		accessor: (row) => row[key],
-		sortFn: null,
+		compare: null,
 	})
 
 	/** The resulting id order. */
@@ -148,13 +148,13 @@ describe('sortRowsSmart', () => {
 		expect(order(rows, [field('group')])).toEqual(['a', 'b', 'c'])
 	})
 
-	it('honors a custom sortFn, negated for descending', () => {
+	it('honors a custom compare, negated for descending', () => {
 		const rows: Row[] = [{ id: 'a' }, { id: 'bb' }, { id: 'ccc' }]
 
 		const byLength: SmartSortField<Row> = {
 			descending: true,
 			accessor: (row) => row.id,
-			sortFn: (x, y) => x.id.length - y.id.length,
+			compare: (x, y) => x.id.length - y.id.length,
 		}
 
 		expect(order(rows, [byLength])).toEqual(['ccc', 'bb', 'a'])
@@ -260,7 +260,7 @@ const anyRows = () => makeRows(fc.oneof(plainCell(), dateCell()))
 
 /** One smart field over a named cell. */
 function field(key: 'a' | 'b', descending: boolean): SmartSortField<PropertyRow> {
-	return { descending, accessor: (row) => row[key], sortFn: null }
+	return { descending, accessor: (row) => row[key], compare: null }
 }
 
 // A key that reads both arguments. A key built from the row alone cannot tell

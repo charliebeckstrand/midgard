@@ -24,7 +24,7 @@ describe('Grid on a self-rendering body', () => {
 	const columns: GridColumn<Person>[] = [
 		{ id: 'name', title: 'Name', cell: (row) => row.name, value: (row) => row.name },
 		{ id: 'role', title: 'Role', cell: (row) => row.role, value: (row) => row.role },
-		{ id: 'n', title: 'N', cell: (row) => row.n, value: (row) => row.n, aggFunc: 'sum' },
+		{ id: 'n', title: 'N', cell: (row) => row.n, value: (row) => row.n, aggregate: 'sum' },
 	]
 
 	const getKey = (row: Person) => row.id

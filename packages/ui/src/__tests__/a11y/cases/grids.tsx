@@ -36,7 +36,7 @@ const columns: GridColumn<Order>[] = [
 		title: 'Total',
 		cell: (row) => row.total,
 		value: (row) => row.total,
-		aggFunc: 'sum',
+		aggregate: 'sum',
 	},
 ]
 

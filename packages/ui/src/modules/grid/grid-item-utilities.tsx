@@ -26,7 +26,7 @@ export type GridItemRowContext<T> = {
 	/** The grouped column id, read for each group header's value; `null` when ungrouped. */
 	groupColumnId: string | number | null
 	/** Group-header label override from the {@link GridGroupBy} binding, if any. */
-	renderHeader: GridGroupBy['renderHeader']
+	header: GridGroupBy['header']
 	/** Whether each client group shows a total row. */
 	totaled: boolean
 	/** The row-manager overlay presentation (per-group color), or `null` when off. */
@@ -102,7 +102,7 @@ export function renderItemRow<T>(
 					groupKey={group?.key}
 					columns={props.visibleColumns}
 					columnId={context.groupColumnId ?? ''}
-					renderHeader={context.renderHeader}
+					header={context.header}
 					color={group ? context.presentation?.color(getGroupKey(group)) : undefined}
 					rows={group?.rows}
 					headerRow={item.header?.row}

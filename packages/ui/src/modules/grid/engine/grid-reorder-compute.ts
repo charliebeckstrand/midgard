@@ -2,7 +2,7 @@ import type { Modifier } from '@dnd-kit/core'
 import type { CSSProperties } from 'react'
 import { clampToBoundingRect } from '../../../primitives/sortable/sortable-bounds'
 import { resolveOption } from '../../../utilities/resolve-option'
-import type { GridReorderOptions } from '../grid-data-types'
+import type { GridColumnReorderOptions } from '../grid-data-types'
 
 /**
  * dnd-kit modifier that keeps a column drag within its first scrollable
@@ -106,18 +106,18 @@ export function applyColumnReorder(
 	return next
 }
 
-/** The options of `reorder={true}`: a grip on each reorderable header. @internal */
-const REORDER_DEFAULTS = { handle: true } satisfies GridReorderOptions
+/** The options of `columnReorder={true}`: a grip on each reorderable header. @internal */
+const REORDER_DEFAULTS = { handle: true } satisfies GridColumnReorderOptions
 
 /**
- * Resolves the {@link GridReorderOptions} prop to its two flags: `enabled` gates the
+ * Resolves the {@link GridColumnReorderOptions} prop to its two flags: `enabled` gates the
  * reorder wiring, `handle` picks the grip vs. whole-header drag affordance. The
  * boolean shorthand keeps the grip; the object form is the opt-in (`enabled`
  * true) and defaults `handle` to `true`.
  *
  * @internal
  */
-export function resolveReorder(reorder: boolean | GridReorderOptions): {
+export function resolveReorder(reorder: boolean | GridColumnReorderOptions): {
 	enabled: boolean
 	handle: boolean
 } {

@@ -131,7 +131,7 @@ describe('resolveInfiniteScroll', () => {
 			hasMore: true,
 			loadingMore: false,
 			threshold: OVERSCAN,
-			totalRows: null,
+			rowCount: null,
 			showLoadingIndicator: false,
 			loadingIndicator: undefined,
 			endMessage: undefined,
@@ -162,7 +162,7 @@ describe('resolveInfiniteScroll', () => {
 			hasMore: false,
 			loadingMore: true,
 			threshold: 3,
-			totalRows: null,
+			rowCount: null,
 			showLoadingIndicator: true,
 			loadingIndicator: 'more',
 			endMessage: 'No more results',
@@ -179,20 +179,20 @@ describe('resolveInfiniteScroll', () => {
 		expect(resolved?.loadingIndicator).toBeUndefined()
 	})
 
-	it('derives hasMore from totalRows against the loaded count', () => {
+	it('derives hasMore from rowCount against the loaded count', () => {
 		const onLoadMore = vi.fn()
 
 		// 50 of 200 loaded: more remain.
-		expect(resolveInfiniteScroll({ onLoadMore, totalRows: 200 }, 50)?.hasMore).toBe(true)
+		expect(resolveInfiniteScroll({ onLoadMore, rowCount: 200 }, 50)?.hasMore).toBe(true)
 
 		// The whole set is loaded: done.
-		expect(resolveInfiniteScroll({ onLoadMore, totalRows: 200 }, 200)?.hasMore).toBe(false)
+		expect(resolveInfiniteScroll({ onLoadMore, rowCount: 200 }, 200)?.hasMore).toBe(false)
 	})
 
-	it('lets an explicit hasMore override the totalRows derivation', () => {
+	it('lets an explicit hasMore override the rowCount derivation', () => {
 		const onLoadMore = vi.fn()
 
-		expect(resolveInfiniteScroll({ onLoadMore, totalRows: 200, hasMore: false }, 50)?.hasMore).toBe(
+		expect(resolveInfiniteScroll({ onLoadMore, rowCount: 200, hasMore: false }, 50)?.hasMore).toBe(
 			false,
 		)
 	})
@@ -201,22 +201,22 @@ describe('resolveInfiniteScroll', () => {
 describe('resolveAriaRowCount: under infinite scroll', () => {
 	it('reports the loaded count + 1 when no more rows remain to load', () => {
 		// Unpaginated: rendered 50 + the header row.
-		expect(resolveAriaRowCount(null, 50, 0, { hasMore: false, totalRows: null })).toBe(51)
+		expect(resolveAriaRowCount(null, 50, 0, { hasMore: false, rowCount: null })).toBe(51)
 	})
 
 	it('reports ARIA -1 while more rows may load and no total is stated', () => {
-		expect(resolveAriaRowCount(null, 50, 0, { hasMore: true, totalRows: null })).toBe(-1)
+		expect(resolveAriaRowCount(null, 50, 0, { hasMore: true, rowCount: null })).toBe(-1)
 	})
 
-	it('reports the stated totalRows + 1 while more rows remain to load', () => {
+	it('reports the stated rowCount + 1 while more rows remain to load', () => {
 		// The binding's server total makes the count determinate despite the
 		// partially-loaded window.
-		expect(resolveAriaRowCount(null, 50, 0, { hasMore: true, totalRows: 30000 })).toBe(30001)
+		expect(resolveAriaRowCount(null, 50, 0, { hasMore: true, rowCount: 30000 })).toBe(30001)
 	})
 
 	it('carries the group-band header row into the count when determinate', () => {
-		expect(resolveAriaRowCount(null, 50, 1, { hasMore: false, totalRows: null })).toBe(52)
+		expect(resolveAriaRowCount(null, 50, 1, { hasMore: false, rowCount: null })).toBe(52)
 
-		expect(resolveAriaRowCount(null, 50, 1, { hasMore: true, totalRows: 30000 })).toBe(30002)
+		expect(resolveAriaRowCount(null, 50, 1, { hasMore: true, rowCount: 30000 })).toBe(30002)
 	})
 })

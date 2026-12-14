@@ -21,7 +21,7 @@ type GridFooterProps = {
 	/**
 	 * What `stats.rows` counts: the whole set, only the current page (server
 	 * pagination gives a page count but no row count), or only the loaded rows
-	 * (infinite scroll has more to load and no `totalRows`).
+	 * (infinite scroll has more to load and no `rowCount`).
 	 */
 	scope: GridFooterScope
 	/** The figures of the cell range (see {@link GridFooterConfig.rangeFigures}), or an empty list. */

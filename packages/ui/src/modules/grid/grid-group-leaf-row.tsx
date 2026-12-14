@@ -47,7 +47,7 @@ type GridGroupLeafRowProps<T> = {
 	toggleRow: (key: string | number, span?: boolean) => void
 	selectable: boolean
 	rowLabel?: string
-	/** Whether the row shows its loading state, from {@link GridRowsProps.rowLoading}. @defaultValue false */
+	/** Whether the row shows its loading state, from {@link GridRowsProps.isRowLoading}. @defaultValue false */
 	loading?: boolean
 	/** The class of the row, from {@link GridRowsProps.rowClassName}. */
 	className?: string
@@ -118,7 +118,7 @@ function leafCellInner<T>(props: GridGroupLeafCellProps<T>): ReactNode {
 
 	// Row reorder stands down under grouping, so the leaf gives no sortable and
 	// its grip is inert.
-	if (col.dragHandle || col.selectable || col.actions) {
+	if (col.handle || col.selectable || col.actions) {
 		return (
 			<GridRowSpecialCell
 				col={col}
@@ -257,7 +257,7 @@ function GridGroupLeafRowImpl<T>({
 	// The cursor makes a grouped grid a treegrid, which reads the level.
 	const tree = useGridNavContext().enabled
 
-	// A row that `rowSelectable` rejects cannot take the selection, so it states
+	// A row that `isRowSelectable` rejects cannot take the selection, so it states
 	// no selected state.
 	const unselectable = useGridUnselectable()
 
@@ -372,7 +372,7 @@ export function leafRowProps<T>(
 		toggleRow: props.toggleRow,
 		selectable: props.selectable,
 		rowLabel: props.rowLabel?.(leaf.row),
-		loading: props.rowLoading?.(leaf.row) ?? false,
+		loading: props.isRowLoading?.(leaf.row) ?? false,
 		className: props.rowClassName?.(leaf.row),
 		onRowClick: props.onRowClick,
 		onCellClick: props.onCellClick,

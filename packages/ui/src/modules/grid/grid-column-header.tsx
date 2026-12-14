@@ -39,7 +39,7 @@ import type { GridHeaderCursor } from './use-grid-header-cursor'
  * The handle-less header's drag activators, deaf to a press on a child that opens
  * a surface.
  *
- * A `reorder={{ handle: false }}` header *is* its own activator, so every control
+ * A `columnReorder={{ handle: false }}` header *is* its own activator, so every control
  * inside it (the filter button, its applied-state menu) sits on the drag
  * target. Pressing one arms the sensor. A few pixels of drift past the activation
  * distance lifts the column. The surface that opens then takes the `pointerup`
@@ -107,8 +107,7 @@ export type GridColumnHeaderProps = {
 		| 'suffix'
 		| 'sortable'
 		| 'headerClassName'
-		| 'filterType'
-		| 'filterOptions'
+		| 'filterable'
 		| 'groupable'
 	>
 	/**

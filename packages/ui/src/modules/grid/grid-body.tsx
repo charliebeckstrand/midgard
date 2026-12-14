@@ -118,7 +118,7 @@ type GridBodyProps<T> = GridRowsProps<T> & {
 	/** The grouped column id, read for each group header's value; `null` when ungrouped. */
 	groupColumnId: string | number | null
 	/** Group-header label override from the {@link GridGroupBy} binding, if any. */
-	groupRenderHeader: GridGroupBy['renderHeader']
+	groupLabel: GridGroupBy['header']
 	/** Append a per-group total row under each group's leaves; effective only while columns aggregate. */
 	groupTotalRow: boolean | undefined
 	/**
@@ -147,12 +147,12 @@ function useBodySource<T>(props: GridBodyProps<T>): GridItemSource<T> {
 
 	const expanded = expansion?.expanded
 
-	const rowExpandable = expansion?.rowExpandable
+	const isRowExpandable = expansion?.isRowExpandable
 
 	const indexed = expansion?.indexed ?? false
 
 	return useMemo((): GridItemSource<T> => {
-		const details = expanded && rowExpandable ? { expanded, rowExpandable, indexed } : null
+		const details = expanded && isRowExpandable ? { expanded, isRowExpandable, indexed } : null
 
 		if (manualSegments && manualExpanded) {
 			return { kind: 'manual', segments: manualSegments, expanded: manualExpanded, paged, details }
@@ -170,7 +170,7 @@ function useBodySource<T>(props: GridBodyProps<T>): GridItemSource<T> {
 		groups,
 		totaled,
 		expanded,
-		rowExpandable,
+		isRowExpandable,
 		indexed,
 		rows,
 		rowKeys,
@@ -251,7 +251,7 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 	const context: Omit<GridItemRowContext<T>, 'motions'> = {
 		rowsProps: props,
 		groupColumnId,
-		renderHeader: props.groupRenderHeader,
+		header: props.groupLabel,
 		totaled: source.kind === 'grouped' && source.totaled,
 		presentation: props.rowGroupPresentation,
 		toggleCursor,

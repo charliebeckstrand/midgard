@@ -59,7 +59,12 @@ describe('grid column reorder: pressing a header affordance (real browser)', () 
 
 	it('does not lift the column when the filter button is pressed and drifts', async () => {
 		renderUI(
-			<Grid columns={columns} rows={rows} getKey={(row) => row.id} reorder={{ handle: false }} />,
+			<Grid
+				columns={columns}
+				rows={rows}
+				getKey={(row) => row.id}
+				columnReorder={{ handle: false }}
+			/>,
 		)
 
 		const trigger = screen.getByRole('button', { name: 'Filter A' })
@@ -75,7 +80,12 @@ describe('grid column reorder: pressing a header affordance (real browser)', () 
 	// no surface, so it stays the grab handle the whole-header policy relies on.
 	it('still lifts the column when the header cell itself is pressed and drifts', async () => {
 		renderUI(
-			<Grid columns={columns} rows={rows} getKey={(row) => row.id} reorder={{ handle: false }} />,
+			<Grid
+				columns={columns}
+				rows={rows}
+				getKey={(row) => row.id}
+				columnReorder={{ handle: false }}
+			/>,
 		)
 
 		const cell = gridHeader(document, 'a')

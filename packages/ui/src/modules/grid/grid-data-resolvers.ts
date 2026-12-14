@@ -61,7 +61,7 @@ export type ResolvedInfiniteScroll = Required<
 > &
 	Pick<GridInfiniteScroll, 'endMessage' | 'error'> & {
 		/** Server-known total row count, or `null` when the full extent is unknown. */
-		totalRows: number | null
+		rowCount: number | null
 		/** Whether the trailing loading indicator shows while `loadingMore`. */
 		showLoadingIndicator: boolean
 		/** Trailing-row content shown while loading, or `undefined` for the default skeleton. */
@@ -71,7 +71,7 @@ export type ResolvedInfiniteScroll = Required<
 /**
  * Collapses the `infiniteScroll` binding into its resolved gates, or `null` when
  * unset. `hasMore` defaults to comparing the loaded count against a supplied
- * `totalRows`, else on outright (the consumer stops it). `loadingMore` defaults
+ * `rowCount`, else on outright (the consumer stops it). `loadingMore` defaults
  * off. `threshold` falls back to the virtualization `overscan`, so the fetch
  * leads the viewport by about the windowed overscan. The loading indicator
  * is presence-implied (`loadingIndicator`, off by default), and `stableColumnWidths`
@@ -82,12 +82,12 @@ export type ResolvedInfiniteScroll = Required<
  */
 export function resolveInfiniteScroll(
 	infiniteScroll: GridInfiniteScroll | undefined,
-	/** Rows currently loaded (the source `rows` length); derives `hasMore` under `totalRows`. */
+	/** Rows currently loaded (the source `rows` length); derives `hasMore` under `rowCount`. */
 	loadedCount: number,
 ): ResolvedInfiniteScroll | null {
 	if (!infiniteScroll) return null
 
-	const totalRows = infiniteScroll.totalRows ?? null
+	const rowCount = infiniteScroll.rowCount ?? null
 
 	// Presence-implied: `loadingIndicator` truthy (a `true` gate or a real node)
 	// shows the indicator; a boolean carries no content, so only a node overrides
@@ -96,10 +96,10 @@ export function resolveInfiniteScroll(
 
 	return {
 		onLoadMore: infiniteScroll.onLoadMore,
-		hasMore: infiniteScroll.hasMore ?? (totalRows != null ? loadedCount < totalRows : true),
+		hasMore: infiniteScroll.hasMore ?? (rowCount != null ? loadedCount < rowCount : true),
 		loadingMore: infiniteScroll.loadingMore ?? false,
 		threshold: infiniteScroll.threshold ?? OVERSCAN,
-		totalRows,
+		rowCount,
 		showLoadingIndicator: indicator === true || hasContent(indicator),
 		loadingIndicator: typeof indicator === 'boolean' ? undefined : indicator,
 		endMessage: infiniteScroll.endMessage,
@@ -279,7 +279,7 @@ export function resolveTableProps(args: {
  * The grid's `aria-rowcount`:
  *
  * - The server total + 1 when paginating with a known total, or
- *   infinite-scrolling with a known {@link GridInfiniteScroll.totalRows}.
+ *   infinite-scrolling with a known {@link GridInfiniteScroll.rowCount}.
  * - The rendered count + 1 when unpaginated.
  * - ARIA's `-1` "indeterminate" sentinel when the whole extent is unknown.
  *
@@ -295,9 +295,9 @@ export function resolveAriaRowCount(
 	pagination: GridPaginationView | null,
 	renderedCount: number,
 	extraHeaderRows = 0,
-	infiniteScroll: Pick<ResolvedInfiniteScroll, 'hasMore' | 'totalRows'> | null = null,
+	infiniteScroll: Pick<ResolvedInfiniteScroll, 'hasMore' | 'rowCount'> | null = null,
 ): number {
-	if (infiniteScroll?.totalRows != null) return infiniteScroll.totalRows + 1 + extraHeaderRows
+	if (infiniteScroll?.rowCount != null) return infiniteScroll.rowCount + 1 + extraHeaderRows
 
 	if (infiniteScroll?.hasMore || (pagination && pagination.rowCount == null)) return -1
 
@@ -310,7 +310,7 @@ export function resolveAriaRowCount(
  * source count only when it exceeds the filtered extent, where a client filter
  * is narrowing the set. Under server-side filtering the core model is one page.
  * It then collapses to the filtered count, and the footer shows a bare total
- * rather than a misleading "N of pageSize". An infinite-scroll `totalRows`
+ * rather than a misleading "N of pageSize". An infinite-scroll `rowCount`
  * supersedes the filtered extent only while no client filter narrows the loaded
  * rows: the footer then reports the real (server) set rather than the loaded
  * window. A narrowed set counts the rows that the filter shows, because the
@@ -325,15 +325,15 @@ export function resolveFooterStats(args: {
 	selected: number
 	/** How many selected rows the filtered set does not hold. */
 	hidden: number
-	/** Resolved infinite scroll, whose known `totalRows` supersedes the loaded extent. */
-	infiniteScroll: Pick<ResolvedInfiniteScroll, 'totalRows'> | null
+	/** Resolved infinite scroll, whose known `rowCount` supersedes the loaded extent. */
+	infiniteScroll: Pick<ResolvedInfiniteScroll, 'rowCount'> | null
 }): GridFooterStats | null {
 	if (!args.footer) return null
 
-	const totalRows = args.infiniteScroll?.totalRows ?? null
+	const rowCount = args.infiniteScroll?.rowCount ?? null
 
 	const rows =
-		totalRows != null && args.filteredCount === args.sourceCount ? totalRows : args.filteredCount
+		rowCount != null && args.filteredCount === args.sourceCount ? rowCount : args.filteredCount
 
 	return {
 		rows,
@@ -354,16 +354,16 @@ export type GridFooterScope = 'all' | 'page' | 'loaded'
 /**
  * The {@link GridFooterScope} of the footer row count. Server pagination with a
  * page count but no row count gives no total, so the count is only the page.
- * Infinite scroll with more rows to load and no `totalRows` holds only a window
+ * Infinite scroll with more rows to load and no `rowCount` holds only a window
  * of the set. @internal
  */
 export function resolveFooterScope(
 	pagination: GridPaginationView | null,
-	infiniteScroll: Pick<ResolvedInfiniteScroll, 'hasMore' | 'totalRows'> | null,
+	infiniteScroll: Pick<ResolvedInfiniteScroll, 'hasMore' | 'rowCount'> | null,
 ): GridFooterScope {
 	if (pagination != null && pagination.rowCount == null) return 'page'
 
-	if (infiniteScroll?.hasMore && infiniteScroll.totalRows == null) return 'loaded'
+	if (infiniteScroll?.hasMore && infiniteScroll.rowCount == null) return 'loaded'
 
 	return 'all'
 }

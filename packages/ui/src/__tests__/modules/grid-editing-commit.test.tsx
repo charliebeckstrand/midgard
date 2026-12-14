@@ -281,13 +281,13 @@ describe('Grid commitOn', () => {
 				const cols: GridColumn<SessionRow>[] = [
 					{
 						...(sessionColumns[0] as GridColumn<SessionRow>),
-						editCell: ({ value, onValueUpdate, ariaLabel }) => (
+						editCell: ({ value, onValueChange, ariaLabel }) => (
 							<>
 								<input
 									data-slot="slot-input"
 									aria-label={ariaLabel}
 									value={String(value)}
-									onChange={(event) => onValueUpdate(event.target.value)}
+									onChange={(event) => onValueChange(event.target.value)}
 								/>
 								{createPortal(
 									<div data-floating-ui-portal="">
@@ -896,15 +896,15 @@ describe('Grid session-owned drafts', () => {
 				title: 'Name',
 				field: 'name',
 				cell: (row) => row.name,
-				editCell: ({ value, onValueUpdate, ariaLabel, row }) => {
-					if (row.id === 1) late = onValueUpdate
+				editCell: ({ value, onValueChange, ariaLabel, row }) => {
+					if (row.id === 1) late = onValueChange
 
 					return (
 						<input
 							aria-label={ariaLabel}
 							data-slot="slot-name"
 							value={String(value ?? '')}
-							onChange={(event) => onValueUpdate(event.target.value)}
+							onChange={(event) => onValueChange(event.target.value)}
 						/>
 					)
 				},
@@ -1034,7 +1034,7 @@ describe('Grid session-owned drafts', () => {
 
 		const slot =
 			(id: 'name' | 'count'): GridColumn<SessionRow>['editCell'] =>
-			({ value, onValueUpdate, ariaLabel }) => {
+			({ value, onValueChange, ariaLabel }) => {
 				renders[id]++
 
 				return (
@@ -1042,7 +1042,7 @@ describe('Grid session-owned drafts', () => {
 						aria-label={ariaLabel}
 						data-slot={`slot-${id}`}
 						value={String(value ?? '')}
-						onChange={(event) => onValueUpdate(event.target.value)}
+						onChange={(event) => onValueChange(event.target.value)}
 					/>
 				)
 			}
@@ -1567,13 +1567,13 @@ describe('Grid async commit', () => {
 		const columns: GridColumn<SessionRow>[] = [
 			{
 				...(sessionColumns[0] as GridColumn<SessionRow>),
-				editCell: ({ value, onValueUpdate, ariaLabel }) => (
+				editCell: ({ value, onValueChange, ariaLabel }) => (
 					<>
 						<input
 							data-slot="slot-input"
 							aria-label={ariaLabel}
 							value={String(value)}
-							onChange={(event) => onValueUpdate(event.target.value)}
+							onChange={(event) => onValueChange(event.target.value)}
 							onFocus={(event) => event.stopPropagation()}
 						/>
 						{createPortal(

@@ -39,7 +39,7 @@ describe('grid column menu moves (real browser)', () => {
 		renderUI(
 			<LocaleProvider dir={dir}>
 				<Grid
-					reorder
+					columnReorder
 					columns={columns}
 					rows={rows}
 					getKey={(row) => row.id}

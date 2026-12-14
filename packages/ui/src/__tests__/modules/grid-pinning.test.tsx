@@ -541,7 +541,7 @@ describe('Grid column pinning', () => {
 			{ id: 'status', title: 'Status', cell: (row) => row.status },
 		]
 
-		renderUI(<Grid reorder columns={columns} rows={rows} getKey={getKey} />)
+		renderUI(<Grid columnReorder columns={columns} rows={rows} getKey={getKey} />)
 
 		// A locked column is excluded from drag-reorder (no grip) like a pinned one.
 		expect(screen.queryByRole('button', { name: 'Reorder Name' })).not.toBeInTheDocument()

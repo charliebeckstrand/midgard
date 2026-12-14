@@ -66,7 +66,7 @@ describe('Grid header observers after the table mounts again (real browser)', ()
 
 		const { container, before } = hydrateGrid(
 			<div style={{ width: '480px' }}>
-				<Grid columns={columns} rows={rows} getKey={(row) => row.id} reorder />
+				<Grid columns={columns} rows={rows} getKey={(row) => row.id} columnReorder />
 			</div>,
 			'name',
 		)
@@ -94,7 +94,7 @@ describe('Grid header observers after the table mounts again (real browser)', ()
 
 		const { container, before } = hydrateGrid(
 			<div style={{ width: '480px' }}>
-				<Grid resizable columns={columns} rows={rows} getKey={(row) => row.id} reorder />
+				<Grid resizable columns={columns} rows={rows} getKey={(row) => row.id} columnReorder />
 			</div>,
 			'name',
 		)

@@ -8,7 +8,7 @@ import type { PinSide } from './engine/grid-pin/overrides'
 import type { GridSortState } from './engine/grid-sort/state'
 import type { GridEditCell, GridRowActionsContext } from './grid-editing-types'
 
-/** The built-in per-column aggregation names. @see {@link GridColumn.aggFunc} */
+/** The built-in per-column aggregation names. @see {@link GridColumn.aggregate} */
 export type GridAggFuncName = Aggregation
 
 /**
@@ -19,6 +19,31 @@ export type GridAggFuncName = Aggregation
  * @typeParam T - Shape of a single row.
  */
 export type GridAggFunc<T> = GridAggFuncName | ((rows: T[]) => unknown)
+
+/**
+ * The filter of a column, for {@link GridColumn.filterable}. Unavailable under
+ * server-side filtering.
+ */
+export type GridColumnFilterOptions = {
+	/**
+	 * Editor the filter sheet uses for this column: a text input, a number
+	 * input, a {@link GridColumnFilterOptions.options} select, a date picker, or a
+	 * boolean is-true/is-false toggle. The column's {@link GridColumn.value} must
+	 * return a value the matching operators compare against: an ISO `YYYY-MM-DD`
+	 * string for `date`, a boolean for `boolean`. A `number` filter's `between`
+	 * bounds clamp to the `[min, max]` of the column's own values, among the rows
+	 * that other filters leave.
+	 * @defaultValue 'text'
+	 */
+	type?: QueryFieldType
+	/**
+	 * Options for a `select` {@link GridColumnFilterOptions.type}. Omit to offer the
+	 * column's own values instead, faceted from the data (the distinct
+	 * {@link GridColumn.value}s among the rows other filters leave, sorted and
+	 * de-duplicated).
+	 */
+	options?: NonNullable<QueryField['options']>
+}
 
 /**
  * Context for a {@link GridColumn.aggCell} renderer: the aggregated `value`
@@ -78,27 +103,15 @@ export type GridColumn<T> = {
 	 * descending. Runs under client sorting only: it is ignored when
 	 * {@link GridSort.manual} defers sorting to the consumer.
 	 */
-	sortFn?: (a: T, b: T) => number
-	/** Adds a filter button to this column's header that opens a query-builder sheet (settled with Apply); requires {@link GridColumn.value}. */
-	filterable?: boolean
+	sort?: (a: T, b: T) => number
 	/**
-	 * Editor the filter sheet uses for this column: a text input, a number
-	 * input, a {@link GridColumn.filterOptions} select, a date picker, or a
-	 * boolean is-true/is-false toggle. The column's {@link GridColumn.value} must
-	 * return a value the matching operators compare against: an ISO `YYYY-MM-DD`
-	 * string for `date`, a boolean for `boolean`. A `number` filter's `between`
-	 * bounds clamp to the `[min, max]` of the column's own values, among the rows
-	 * that other filters leave. Unavailable under server-side filtering.
-	 * @defaultValue 'text'
+	 * Adds a filter button to this column's header that opens a query-builder
+	 * sheet (settled with Apply); requires {@link GridColumn.value}. `true` takes
+	 * a text editor. A {@link GridColumnFilterOptions} is itself the opt-in, and
+	 * chooses the editor and its options.
+	 * @defaultValue false
 	 */
-	filterType?: QueryFieldType
-	/**
-	 * Options for a `select` {@link GridColumn.filterType}. Omit to offer the
-	 * column's own values instead, faceted from the data (the distinct
-	 * {@link GridColumn.value}s among the rows other filters leave, sorted and
-	 * de-duplicated). Unavailable under server-side filtering.
-	 */
-	filterOptions?: NonNullable<QueryField['options']>
+	filterable?: boolean | GridColumnFilterOptions
 	/**
 	 * Marks this as the selection column; renders the row-select checkboxes
 	 * instead of a cell value. Takes the width of the checkbox rather than a
@@ -130,12 +143,12 @@ export type GridColumn<T> = {
 	 * it is a non-data column (never sorted, filtered, resized, or column-reordered)
 	 * and takes the width of the grip; set {@link GridColumn.width} to override.
 	 */
-	dragHandle?: boolean
+	handle?: boolean
 	/**
 	 * Marks this as the row-expander column: renders a disclosure chevron that
 	 * opens the row's master-detail panel, rather than a cell value. Effective
 	 * only while the grid is {@link GridProps.expandable | expandable} (and the
-	 * row passes {@link GridExpandable.rowExpandable}); inert otherwise. Like
+	 * row passes {@link GridExpandable.isRowExpandable}); inert otherwise. Like
 	 * {@link GridColumn.selectable} it is a non-data column (never sorted,
 	 * filtered, resized, or column-reordered) and takes the width of the
 	 * chevron; set {@link GridColumn.width} to override. With no `title`, the
@@ -168,7 +181,7 @@ export type GridColumn<T> = {
 	/**
 	 * Custom in-cell editor for an {@link GridProps.editable | editable} grid,
 	 * superseding the primitive-typed editor the grid would otherwise infer.
-	 * Receives the cell's value plus `onValueUpdate` / `commit` / `cancel`; render
+	 * Receives the cell's value plus `onValueChange` / `commit` / `cancel`; render
 	 * a control (select, date picker, currency input, …) and stage or commit the
 	 * value through them.
 	 *
@@ -272,7 +285,7 @@ export type GridColumn<T> = {
 	 * Rendered through {@link GridColumn.aggCell} when given, else locale number
 	 * formatting.
 	 */
-	aggFunc?: GridAggFunc<T>
+	aggregate?: GridAggFunc<T>
 	/**
 	 * Renders this column's aggregated value on group-header and total rows,
 	 * superseding the default locale number formatting. Pair a currency column's
@@ -693,7 +706,7 @@ export type GridColumnMenuContext<T> = {
  *   both directions stay, because each collapses the sort onto this column.
  * - The Pin menu (Pin left / Pin right / Unpin).
  * - The Move menu (key `move`), which moves the column one place or to an
- *   edge, while the columns reorder (see {@link GridProps.reorder}).
+ *   edge, while the columns reorder (see {@link GridProps.columnReorder}).
  * - Group by …, when groupable.
  * - The Auto-size menu (this column, all columns, then Reset column widths),
  *   when resizing is on.

@@ -23,7 +23,7 @@ describe('grid row reorder: a drag commits the new order (real browser)', () => 
 	type Row = { id: number; name: string }
 
 	const columns: GridColumn<Row>[] = [
-		{ id: 'drag', dragHandle: true },
+		{ id: 'drag', handle: true },
 		{ id: 'name', title: 'Name', cell: (row) => row.name, width: '160px' },
 	]
 

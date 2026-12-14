@@ -74,7 +74,7 @@ describe('Grid manual (server-side) row grouping', () => {
 			title: 'Revenue',
 			cell: (row) => String(row.revenue),
 			value: (row) => row.revenue,
-			aggFunc: 'sum',
+			aggregate: 'sum',
 			aggCell: ({ value }) => `$${String(value)}`,
 		},
 	]

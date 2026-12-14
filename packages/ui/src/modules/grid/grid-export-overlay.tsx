@@ -10,7 +10,7 @@ import { gridMessages } from './engine/grid-messages'
 
 /**
  * The grid's "Exporting" overlay: a scrim with a spinner-led label while an
- * async export resolves its rows, on a {@link GridDataProps.exportRows}
+ * async export resolves its rows, on a {@link GridExportOptions.rows}
  * round-trip. An Excel export also shows it while it loads the serializer and
  * writes the workbook. A synchronous export downloads on the click and never
  * reaches this.

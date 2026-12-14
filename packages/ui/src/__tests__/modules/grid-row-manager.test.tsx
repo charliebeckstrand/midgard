@@ -29,7 +29,7 @@ describe('Grid row manager', () => {
 			title: 'Salary',
 			cell: (row) => row.salary,
 			value: (row) => row.salary,
-			aggFunc: 'sum',
+			aggregate: 'sum',
 		},
 	]
 

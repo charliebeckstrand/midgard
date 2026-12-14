@@ -18,7 +18,7 @@ import { compareSmart, naturalCollator } from '../grid-sort/utilities'
 export type GridColumnFacets = {
 	/**
 	 * The distinct cell values, sorted and de-duplicated: what a `select` filter
-	 * offers when it declares no explicit `filterOptions`. Two values that differ
+	 * offers when it declares no explicit `filterable.options`. Two values that differ
 	 * only in case or accents are one value, because the filter matches them
 	 * alike. Empty under server-side (manual) filtering or for a column without
 	 * a value accessor.

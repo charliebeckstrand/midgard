@@ -44,7 +44,7 @@ describe('Grid disables column interactions when empty', () => {
 	})
 
 	it('hides the reorder grips', () => {
-		renderUI(<Grid reorder columns={columns} rows={[]} getKey={getKey} />)
+		renderUI(<Grid columnReorder columns={columns} rows={[]} getKey={getKey} />)
 
 		expect(screen.queryByRole('button', { name: /^Reorder / })).not.toBeInTheDocument()
 	})

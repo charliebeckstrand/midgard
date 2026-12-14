@@ -55,7 +55,7 @@ export type GridHeadContextValue = {
 export const [GridHeadContext, useGridHead] = createContext<GridHeadContextValue>('GridHead')
 
 /**
- * The keys of the shown rows that `GridSelection.rowSelectable` rejects.
+ * The keys of the shown rows that `GridSelection.isRowSelectable` rejects.
  * The checkbox of such a row is disabled. The set keeps its identity while its
  * keys stay the same, so a render of the grid does not render the rows.
  *

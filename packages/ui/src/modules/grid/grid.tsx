@@ -58,7 +58,7 @@ const DEFAULT_PAGINATION: GridPaginationOptions = {}
  * via `getKey`, and sorts its rows by column value itself. It shares that state
  * with head and cells through context. Sort, selection, and `columnOrder`
  * are controllable. Selecting rows surfaces a batch-action {@link Toolbar}, and
- * a column manager dialog reorders and hides columns. The `reorder` adds header
+ * a column manager dialog reorders and hides columns. The `columnReorder` adds header
  * drag handles, and `navigable` adds a keyboard cell cursor (`role="grid"` with
  * an `aria-activedescendant` active cell). A row or cell click handler adds
  * the cursor too. The `range` lets that cursor hold a

@@ -23,11 +23,11 @@ import type { GridEditCell } from './grid-editing-types'
  */
 export type GridEditInputProps = {
 	draft: unknown
-	onValueUpdate: (next: unknown) => void
+	onValueChange: (next: unknown) => void
 	/**
 	 * Stage a final value when one is given, and settle the cell. Where a
 	 * cell-scoped session holds the cell, this also commits it, as F2 does.
-	 * Everywhere else it only stages, as {@link GridEditInputProps.onValueUpdate}
+	 * Everywhere else it only stages, as {@link GridEditInputProps.onValueChange}
 	 * does. A choice editor calls it with no value as its panel closes.
 	 */
 	commit: (next: unknown) => void
@@ -83,7 +83,7 @@ const editorKeys =
 /** Text editor for string cells, backed by the `Input` component. @internal */
 function GridTextEditInput({
 	draft,
-	onValueUpdate,
+	onValueChange,
 	cancel,
 	ariaLabel,
 	error,
@@ -102,7 +102,7 @@ function GridTextEditInput({
 			aria-describedby={error != null ? errorId : undefined}
 			className={k.edit.input}
 			value={value}
-			onChange={(event) => onValueUpdate(event.target.value)}
+			onChange={(event) => onValueChange(event.target.value)}
 			onKeyDown={editorKeys({ cancel, managed })}
 		/>
 	)
@@ -114,7 +114,7 @@ function GridTextEditInput({
  */
 function GridNumberEditInput({
 	draft,
-	onValueUpdate,
+	onValueChange,
 	cancel,
 	ariaLabel,
 	error,
@@ -132,7 +132,7 @@ function GridNumberEditInput({
 			className={k.edit.input}
 			value={typeof draft === 'number' ? draft : null}
 			round={false}
-			onValueChange={(next) => onValueUpdate(next ?? undefined)}
+			onValueChange={(next) => onValueChange(next ?? undefined)}
 			onKeyDown={editorKeys({ cancel, managed })}
 		/>
 	)
@@ -167,7 +167,7 @@ const BOOLEAN_OPTIONS = [
  */
 function GridBooleanEditInput({
 	draft,
-	onValueUpdate,
+	onValueChange,
 	commit,
 	cancel,
 	ariaLabel,
@@ -200,7 +200,7 @@ function GridBooleanEditInput({
 				value={value}
 				defaultOpen={entered}
 				onValueChange={(next) => {
-					if (next !== null) onValueUpdate(next === 'true')
+					if (next !== null) onValueChange(next === 'true')
 				}}
 				onOpenChange={(open) => {
 					if (!open) commit(undefined)
@@ -251,7 +251,7 @@ export function GridEditInputs<T>({
 		return editCell({
 			row,
 			value: props.draft,
-			onValueUpdate: props.onValueUpdate,
+			onValueChange: props.onValueChange,
 			commit: props.commit,
 			cancel: props.cancel,
 			ariaLabel: props.ariaLabel,

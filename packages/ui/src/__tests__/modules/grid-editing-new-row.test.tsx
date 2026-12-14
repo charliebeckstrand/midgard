@@ -649,11 +649,11 @@ describe('Grid new row', () => {
 					id: 'tag',
 					title: 'Tag',
 					cell: () => '',
-					editCell: ({ value, onValueUpdate, ariaLabel }) => (
+					editCell: ({ value, onValueChange, ariaLabel }) => (
 						<input
 							aria-label={ariaLabel}
 							value={String(value ?? '')}
-							onChange={(event) => onValueUpdate(event.target.value)}
+							onChange={(event) => onValueChange(event.target.value)}
 						/>
 					),
 				},

@@ -190,7 +190,7 @@ export function compareSmart(a: unknown, b: unknown, collator: Intl.Collator): n
  * - Its direction.
  * - The accessor that reads its value from a row: `value`, else the id field
  *   (`columnAccessor`).
- * - An optional custom `sortFn` that overrides the smart comparison.
+ * - An optional custom `compare` that overrides the smart comparison.
  *
  * The caller resolves these from the sort list and column set, so this stays
  * free of any `GridColumn` dependency.
@@ -201,7 +201,7 @@ export type SmartSortField<T> = {
 	descending: boolean
 	accessor: (row: T) => unknown
 	/** A column's manual comparator; when set, overrides the smart {@link SortKey} path for this field. */
-	sortFn: ((a: T, b: T) => number) | null
+	compare: ((a: T, b: T) => number) | null
 }
 
 /**
@@ -362,7 +362,7 @@ const sortOrders = new WeakMap<object, WeakMap<object, Map<string, number[]>>>()
  *
  * A first sort of one field in the other direction, the first asc/desc flip,
  * turns the cached order around in one pass when `mirror` names it (see
- * {@link mirrorOrder}). A custom `sortFn`, or a sort of more than one column,
+ * {@link mirrorOrder}). A custom `compare`, or a sort of more than one column,
  * computes: its order in the other direction is not a reversal.
  *
  * @param columns - The column set that the fields read. A new set drops the orders.
@@ -398,7 +398,7 @@ export function cachedSortOrder<T>(
 
 		const flipped = mirror === undefined ? undefined : orders.get(`${scope}|${mirror}`)
 
-		return flipped && only && fields.length === 1 && only.sortFn === null
+		return flipped && only && fields.length === 1 && only.compare === null
 			? mirrorOrder(rows, flipped, only, collator)
 			: computeSortOrder(rows, fields, collator)
 	})
@@ -437,7 +437,7 @@ export function materializeSort<T>(
 }
 
 /**
- * Builds one field's index comparator. A custom `sortFn` compares the two rows
+ * Builds one field's index comparator. A custom `compare` compares the two rows
  * directly, negated for a descending field. The smart path instead decodes each
  * row's {@link SortKey} once up front, then compares the pre-decoded keys.
  * Empties sink last under both directions, and only the non-empty comparison
@@ -450,11 +450,11 @@ function buildFieldComparator<T>(
 	field: SmartSortField<T>,
 	collator: Intl.Collator,
 ): (i: number, j: number) => number {
-	const { descending, sortFn } = field
+	const { descending, compare } = field
 
-	if (sortFn) {
+	if (compare) {
 		return (i, j) => {
-			const raw = sortFn(rows[i] as T, rows[j] as T)
+			const raw = compare(rows[i] as T, rows[j] as T)
 
 			return descending ? -raw : raw
 		}

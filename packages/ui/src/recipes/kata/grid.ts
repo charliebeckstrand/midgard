@@ -536,7 +536,7 @@ export const k = {
 		// click. Interactive cell content (buttons, the select checkbox) handles its
 		// own clicks; the row guard skips those.
 		clickable: 'cursor-pointer',
-		// A row that `rowLoading` marks, while it waits on data (`hannou.busy`).
+		// A row that `isRowLoading` marks, while it waits on data (`hannou.busy`).
 		loading: busy,
 		group: {
 			// A 2px rail down the group's leading edge, keyed by color, so a cell reads

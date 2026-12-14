@@ -9,7 +9,7 @@ const selectColumns: GridColumn<Person>[] = [{ id: 'select', selectable: true },
 
 export default function Selection() {
 	// Shift with a click selects the span from the last checked row.
-	// `rowSelectable` disables the checkbox of an inactive person, and the span
+	// `isRowSelectable` disables the checkbox of an inactive person, and the span
 	// and select-all skip that row.
 	return (
 		<>
@@ -25,7 +25,7 @@ export default function Selection() {
 				rows={people}
 				getKey={(row) => row.id}
 				rowLabel={(row) => row.name}
-				selection={{ rowSelectable: (row) => row.status === 'active' }}
+				selection={{ isRowSelectable: (row) => row.status === 'active' }}
 			/>
 		</>
 	)

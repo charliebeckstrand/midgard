@@ -29,7 +29,7 @@ export type Deferred<T> = {
  * ```typescript
  * const rows = deferred<Row[]>()
  *
- * renderUI(<Grid exportRows={() => rows.promise} … />)
+ * renderUI(<Grid exportable={{ rows: () => rows.promise }} … />)
  *
  * rows.resolve(allRows)
  * ```

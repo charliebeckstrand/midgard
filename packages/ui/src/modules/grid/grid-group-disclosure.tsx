@@ -14,7 +14,7 @@ import type { GridGroupBy } from './grid-data-types'
 /**
  * The disclosure button of a group-header row. The group's value and count
  * (`Developer (3)`) sit at the start, or the label of a
- * {@link GridGroupBy.renderHeader} override. A chevron at the trailing edge
+ * {@link GridGroupBy.header} override. A chevron at the trailing edge
  * points right while collapsed and down while expanded. The client and the
  * manual group rows share it. The visible label is the accessible name, and
  * `aria-expanded` gives the state.
@@ -25,22 +25,22 @@ export function GridGroupDisclosure({
 	value,
 	count,
 	columnId,
-	renderHeader,
+	header,
 	expanded,
 	onToggle,
 }: {
 	value: unknown
 	count: number
-	/** The grouped column id, which a `renderHeader` override receives. */
+	/** The grouped column id, which a `header` override receives. */
 	columnId: string | number
-	renderHeader: GridGroupBy['renderHeader']
+	header: GridGroupBy['header']
 	expanded: boolean
 	onToggle: () => void
 }) {
 	const intl = useIntl()
 
-	const label: ReactNode = renderHeader
-		? renderHeader({ columnId, value, count })
+	const label: ReactNode = header
+		? header({ columnId, value, count })
 		: `${groupValueLabel(value)} (${intl.formatNumber(count)})`
 
 	return (
@@ -49,7 +49,7 @@ export function GridGroupDisclosure({
 			variant="bare"
 			onClick={onToggle}
 			// The visible label names the button, and `aria-expanded` gives its state,
-			// so the count and a `renderHeader` label stay in the name (WCAG 2.5.3).
+			// so the count and a `header` label stay in the name (WCAG 2.5.3).
 			aria-expanded={expanded}
 			className="p-0"
 			suffix={

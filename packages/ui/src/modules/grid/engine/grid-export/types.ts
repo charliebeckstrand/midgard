@@ -16,7 +16,7 @@ export type GridExportType = 'csv' | 'excel' | 'print' | (string & {})
  * not in `columns`. The rows come from the grid's filtered/sorted set (all
  * pages), in display order. When a {@link GridDataProps.selection} holds a
  * row of that set, only the selected rows export. When the selection holds no
- * row of that set, every row of the set exports. When {@link GridDataProps.exportRows} supplies its own set,
+ * row of that set, every row of the set exports. When {@link GridExportOptions.rows} supplies its own set,
  * that set wins outright (see there for the server-pagination case).
  *
  * @typeParam T - Shape of a single row.
@@ -33,7 +33,7 @@ export type GridExportContext<T> = {
  * before handing the rows to any exporter.
  *
  * @typeParam T - Shape of a single row.
- * @see {@link GridDataProps.exportRows}
+ * @see {@link GridExportOptions.rows}
  */
 export type GridExportRows<T> = () => T[] | Promise<T[]>
 
@@ -82,6 +82,27 @@ export type GridExportOptions<T> = GridToolSurfaces & {
 	 * @defaultValue `['csv', 'excel']`
 	 */
 	types?: GridExportEntry<T>[]
+	/**
+	 * Overrides the rows every export type serializes with a consumer-supplied
+	 * list, sidestepping the grid's own filtered/sorted set. Meant for
+	 * server-side {@link GridDataProps.pagination | pagination}, where the grid
+	 * holds only the current page. Return the full dataset synchronously if it is
+	 * already in memory, or a promise for a server round-trip. CSV, Excel, and
+	 * print all export the awaited list whole.
+	 *
+	 * When set it wins outright: any active {@link GridDataProps.selection} is
+	 * ignored, since off-page selections can't be reconciled with a server fetch.
+	 * A rejected promise is swallowed with a dev-only warning rather than
+	 * downloading a partial file.
+	 *
+	 * A promise is also what puts the grid's "Exporting" overlay up. The wait is
+	 * covered whichever surface the export ran from, and the overlay lifts when the
+	 * promise settles either way. Return the rows synchronously and there is no wait to
+	 * cover, so nothing appears.
+	 *
+	 * @see {@link GridExportRows}
+	 */
+	rows?: GridExportRows<T>
 }
 
 /**
@@ -105,7 +126,7 @@ export type GridExportable<T> = boolean | GridExportEntry<T>[] | GridExportOptio
  * {@link GridCellMenuContext.exportActions}.
  *
  * `run` returns nothing for a synchronous export, or the in-flight promise
- * when the rows come from an async {@link GridDataProps.exportRows} round-trip.
+ * when the rows come from an async {@link GridExportOptions.rows} round-trip.
  * The promise settles once the export has fired (or its fetch failed), so a
  * caller can reflect the pending state.
  *

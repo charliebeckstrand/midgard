@@ -133,7 +133,7 @@ function GridNewRowAddHeaderCell<T>({
 
 /** Whether a column takes a {@link GridStaticHeaderCell}: selection, drag handle, or Add. @internal */
 export function isStaticHeaderColumn<T>(column: GridColumn<T>): boolean {
-	return Boolean(column.selectable || column.dragHandle) || isNewRowAddColumn(column.id)
+	return Boolean(column.selectable || column.handle) || isNewRowAddColumn(column.id)
 }
 
 /**
@@ -159,7 +159,7 @@ export function GridStaticHeaderCell<T>({
 		return <GridSelectHeaderCell {...place} showCheckbox={showCheckbox} label={label} />
 	}
 
-	if (column.dragHandle) return <GridDragHandleHeaderCell {...place} />
+	if (column.handle) return <GridDragHandleHeaderCell {...place} />
 
 	return <GridNewRowAddHeaderCell {...place} />
 }

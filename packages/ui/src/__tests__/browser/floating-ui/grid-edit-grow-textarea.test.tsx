@@ -36,13 +36,13 @@ const columns: GridColumn<Row>[] = [
 		field: 'notes',
 		width: '160px',
 		cell: (row) => row.notes,
-		editCell: ({ value, onValueUpdate, ariaLabel }) => (
+		editCell: ({ value, onValueChange, ariaLabel }) => (
 			<Textarea
 				aria-label={ariaLabel}
 				rows={1}
 				resize="auto"
 				value={String(value ?? '')}
-				onChange={(event) => onValueUpdate(event.target.value)}
+				onChange={(event) => onValueChange(event.target.value)}
 			/>
 		),
 	},

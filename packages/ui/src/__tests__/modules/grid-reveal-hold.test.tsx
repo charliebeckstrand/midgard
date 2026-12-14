@@ -80,7 +80,7 @@ it('mounts an entering group total closed, and opens it after a flush', () => {
 
 	const columns: GridColumn<Row>[] = [
 		{ id: 'name', title: 'Name', cell: (row) => row.id },
-		{ id: 'amount', title: 'Amount', cell: (row) => row.amount, aggFunc: 'sum' },
+		{ id: 'amount', title: 'Amount', cell: (row) => row.amount, aggregate: 'sum' },
 	]
 
 	const tracks: (string | null)[] = []

@@ -348,7 +348,7 @@ describe('grid choice editor on entry (real floating engine)', () => {
 							aria-label={context.ariaLabel}
 							defaultOpen={context.entered}
 							value={context.value ? 'done' : 'open'}
-							onValueChange={(next) => context.onValueUpdate(next === 'done')}
+							onValueChange={(next) => context.onValueChange(next === 'done')}
 						>
 							<ListboxOption value="open">
 								<ListboxLabel>Open</ListboxLabel>
@@ -393,7 +393,7 @@ describe('grid choice editor on entry (real floating engine)', () => {
 						aria-label={context.ariaLabel}
 						defaultOpen={context.entered}
 						value={context.value ? 'done' : 'open'}
-						onValueChange={(next) => context.onValueUpdate(next === 'done')}
+						onValueChange={(next) => context.onValueChange(next === 'done')}
 						onOpenChange={(open) => {
 							if (!open) context.commit()
 						}}

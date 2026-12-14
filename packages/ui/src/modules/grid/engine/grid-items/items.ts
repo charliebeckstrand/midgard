@@ -105,7 +105,7 @@ export type GridItem<T> = ItemBase &
 /** The master-detail wiring that the item builders read. @internal */
 type DetailWiring<T> = {
 	expanded: ReadonlySet<string | number>
-	rowExpandable: (row: T) => boolean
+	isRowExpandable: (row: T) => boolean
 }
 
 /**
@@ -278,7 +278,7 @@ function manualShowsPlaceholder<T>(segment: GridManualGroupSegment<T>): boolean 
  * expand. @internal
  */
 export function detailOpen<T>(row: T, key: string | number, expansion: DetailWiring<T>): boolean {
-	return expansion.expanded.has(key) && expansion.rowExpandable(row)
+	return expansion.expanded.has(key) && expansion.isRowExpandable(row)
 }
 
 /**
@@ -287,7 +287,7 @@ export function detailOpen<T>(row: T, key: string | number, expansion: DetailWir
  * follow the row, so an expanded key could not name it. @internal
  */
 export function leafHasPanel<T>(leaf: GridLeaf<T>, expansion: DetailWiring<T>): boolean {
-	return hasLeafKey(leaf) && expansion.rowExpandable(leaf.row)
+	return hasLeafKey(leaf) && expansion.isRowExpandable(leaf.row)
 }
 
 /** Whether the panel of a leaf is open, whatever the state of its group. @internal */
@@ -379,8 +379,8 @@ function pushRows<T>(
 
 		pushRow(walk, item, true)
 
-		// A row that `rowExpandable` rejects has no panel, so `render` never sees it.
-		if (expansion?.rowExpandable(row)) pushDetail(walk, row, rowKey, item.key, true, expansion)
+		// A row that `isRowExpandable` rejects has no panel, so `render` never sees it.
+		if (expansion?.isRowExpandable(row)) pushDetail(walk, row, rowKey, item.key, true, expansion)
 	})
 }
 

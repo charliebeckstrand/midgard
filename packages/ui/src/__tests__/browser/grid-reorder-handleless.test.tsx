@@ -34,7 +34,12 @@ describe('grid column reorder: whole-header handle (real browser)', () => {
 
 	it('drops the grip and makes the header the grab handle, sort control aside', async () => {
 		renderUI(
-			<Grid columns={columns} rows={rows} getKey={(row) => row.id} reorder={{ handle: false }} />,
+			<Grid
+				columns={columns}
+				rows={rows}
+				getKey={(row) => row.id}
+				columnReorder={{ handle: false }}
+			/>,
 		)
 
 		// No grip button: the header itself is the handle.
@@ -85,7 +90,7 @@ describe('grid column reorder: whole-header handle (real browser)', () => {
 				rows={rows}
 				getKey={(row) => row.id}
 				navigable
-				reorder={{ handle: false }}
+				columnReorder={{ handle: false }}
 			/>,
 		)
 
@@ -111,7 +116,7 @@ describe('grid column reorder: whole-header handle (real browser)', () => {
 	})
 
 	it('keeps the grip when handle defaults to true', () => {
-		renderUI(<Grid columns={columns} rows={rows} getKey={(row) => row.id} reorder={{}} />)
+		renderUI(<Grid columns={columns} rows={rows} getKey={(row) => row.id} columnReorder={{}} />)
 
 		// The object form with the default `handle` still renders the grip button.
 		const grip = screen.getByRole('button', { name: 'Reorder A' })

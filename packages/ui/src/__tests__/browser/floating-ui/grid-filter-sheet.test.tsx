@@ -148,8 +148,7 @@ describe('grid column filter sheet: date picker layering (real browser)', () => 
 			title: 'Due',
 			cell: (task) => task.due,
 			value: (task) => task.due,
-			filterable: true,
-			filterType: 'date',
+			filterable: { type: 'date' },
 		},
 	]
 

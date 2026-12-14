@@ -35,7 +35,7 @@ describe('grid editor content width (real browser)', () => {
 				<Listbox<string>
 					aria-label={ctx.ariaLabel}
 					value={typeof ctx.value === 'string' && ctx.value !== '' ? ctx.value : null}
-					onValueChange={(next) => ctx.onValueUpdate(next ?? '')}
+					onValueChange={(next) => ctx.onValueChange(next ?? '')}
 					displayValue={(key) => roles.find((role) => role.value === key)?.label ?? key}
 				>
 					{roles.map((role) => (
@@ -57,7 +57,7 @@ describe('grid editor content width (real browser)', () => {
 					format="YYYY-MM-DD"
 					aria-label={ctx.ariaLabel}
 					value={ctx.value instanceof Date ? ctx.value : undefined}
-					onValueChange={(date) => ctx.onValueUpdate(date ?? undefined)}
+					onValueChange={(date) => ctx.onValueChange(date ?? undefined)}
 				/>
 			),
 		},
@@ -70,7 +70,7 @@ describe('grid editor content width (real browser)', () => {
 				<CurrencyInput
 					aria-label={ctx.ariaLabel}
 					value={typeof ctx.value === 'number' ? ctx.value : null}
-					onValueChange={(next) => ctx.onValueUpdate(next ?? undefined)}
+					onValueChange={(next) => ctx.onValueChange(next ?? undefined)}
 				/>
 			),
 		},
