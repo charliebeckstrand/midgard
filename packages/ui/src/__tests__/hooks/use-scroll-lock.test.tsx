@@ -10,9 +10,9 @@ function Lock() {
 	return null
 }
 
-// A 15px gap between the window and the root box, as a vertical scrollbar
-// leaves (jsdom has no layout). `overflows` says if the page is taller than
-// the viewport.
+// Mocks the 15px gap that a vertical scrollbar leaves between the window and
+// the root box, because jsdom has no layout. `overflows` says if the page is
+// taller than the viewport.
 function mockScrollbar({ overflows }: { overflows: boolean }) {
 	const root = document.documentElement
 
