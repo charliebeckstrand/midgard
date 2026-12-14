@@ -1,7 +1,7 @@
 ---
 name: prove
-description: Find the tests that fail without each source hunk of a change, with one script that undoes one hunk at a time, runs the tests of the file, and restores the tree. Use for the proof of `workflow` §1.1, for a test-gap claim, or for a "without the fix" run. The `prover` agent preloads it.
-argument-hint: [--base <ref>] [--change <ref>] [--paths <a,b>] [--browser <a,b>]
+description: Find the tests that fail without each source hunk of a change, with one script that undoes one hunk at a time, runs the tests of the file, and restores the tree. Its mutant mode runs seeded bugs in the same way. Use for the proof of `workflow` §1.1, for a test-gap claim, for a "without the fix" run, or to find what the tests of a unit miss. The `prover` agent preloads it.
+argument-hint: [--base <ref>] [--change <ref>] [--paths <a,b>] [--browser <a,b>] | --mutants <file> [--tests <a,b>]
 ---
 
 # Prove
@@ -27,6 +27,8 @@ node .claude/skills/prove/scripts/prove.mjs --out <dir> [--base <ref>] [--change
 | `--paths` | The source paths to examine, relative to the root. | Each changed file that is not a test or a bench. |
 | `--browser` | Browser test files to run for each hunk, relative to the root. | None. |
 | `--budget` | The seconds after which a call stops. | 480. |
+| `--mutants` | A JSON file of seeded edits, in place of the hunks of a change (§4). It takes no `--base` and no `--paths`. | None. |
+| `--tests` | With `--mutants`, the test files to run, relative to the root. | The direct test files (§4.3). |
 
 1.2 The first call prints the count of code hunks and of files.
 Each file takes one baseline, and each code hunk takes one run of the same tests, so a file that many tests import costs minutes for each hunk.
@@ -85,3 +87,24 @@ To prove one edit of a branch with many commits, give the commit before the edit
 
 The script prints the table, at most 40 lines, and writes `<out>/hunks.tsv` with each row and each test.
 `<out>/runs/` holds the JSON report and the log of each run.
+
+## 4. Mutant mode
+
+4.1 The mutant mode measures what the tests of a unit miss.
+The [`seeder`](../../agents/seeder.md) agent writes the bugs from the source of the unit, and a hook stops it from reading a test.
+An author who read the tests writes bugs that the tests catch, so do not write the bugs yourself after you read the tests.
+
+4.2 The file of `--mutants` is a JSON array of edits, each with `path`, `find`, `replace`, and `bug`.
+The script applies each edit to its file in place of the undo of a hunk, so §1.3 to §1.5 and the results of §3 apply.
+An edit whose `find` text does not occur exactly one time in its file is `n/a`.
+The plan copies the edits into `<out>/state.json`, so a new set of edits takes a new `--out`.
+
+4.3 The baseline runs the direct test files of each file with `vitest run`, not `vitest related`, so a unit costs seconds for each edit.
+A direct test file imports the file, or imports a source file that imports the file.
+The script finds them by the end of the import path, so it does not find an import through a barrel: give such files with `--tests`.
+
+4.4 For an edit, `assertion` means that the tests catch it, and `survived` means that no test fails with it.
+A `crash` catches a bug only when the code loads and then throws, such as after a guard was removed; an edit that does not load is a bad seed.
+A survivor is a fact, not a verdict.
+The caller judges if the edit is equivalent, or if the unit needs a test.
+

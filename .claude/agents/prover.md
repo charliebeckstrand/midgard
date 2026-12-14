@@ -3,7 +3,7 @@ name: prover
 description: |
   Finds, for each source hunk of a branch, the tests that fail without it, with the script of the `prove` skill, and returns one row for each hunk.
 
-  USE WHEN: a session must prove that a change has a test that fails without it (`workflow` §1.1), answer a test-gap finding, or run the tests "without the fix". The caller gives the base ref, the change, the source paths or "all non-test hunks", the browser test files that it wants, and an output path.
+  USE WHEN: a session must prove that a change has a test that fails without it (`workflow` §1.1), answer a test-gap finding, or run the tests "without the fix". The caller gives the base ref, the change, the source paths or "all non-test hunks", the browser test files that it wants, and an output path. Also to run the seeded edits that `seeder` wrote, when the caller gives their file in place of the base ref and the paths.
 
   DO NOT USE FOR: a judgment if a hunk that no test kills needs a test, a new test, a timed measure, or a flake count. The caller judges and writes tests, and `bencher` measures.
 model: sonnet
@@ -46,7 +46,10 @@ For all hunks, leave out `--paths`.
 
 2.4 The browser test files, only when the caller names them.
 
-2.5 An output path outside the repository.
+2.5 For a mutant run, the file of seeded edits in place of the base ref and the source paths, and the test files when the caller names them.
+Give them with `--mutants` and `--tests` (`prove` §4).
+
+2.6 An output path outside the repository.
 When the caller gives none, make one with `mktemp -d`.
 
 ## 3. Method
@@ -56,7 +59,7 @@ When the caller gives none, make one with `mktemp -d`.
 3.2 While the exit code is 3, run the same command again.
 When a call ends with no exit code, such as at the Bash timeout, also run the same command again.
 Do not change an option between calls.
-The plan line gives the count of code hunks and of files.
+The plan line gives the count of code hunks, or of seeded edits, and of files.
 A slow call ends only one unit: a baseline for each file, and up to two runs for each hunk.
 When two times the hunks plus the files is more than 30, run `--cleanup`, and return the plan line.
 The caller then gives narrower paths.
