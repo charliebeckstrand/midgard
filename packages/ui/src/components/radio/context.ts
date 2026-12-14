@@ -1,6 +1,24 @@
 'use client'
 
+import type { RefCallback } from 'react'
 import { createContext } from '../../core/create-context'
+
+/**
+ * The value of a {@link RadioGroup} that holds one: the checked value, the
+ * native grouping name of the radios, and the setter.
+ *
+ * @internal
+ */
+export type RadioGroupSelection = {
+	/** The value of the checked radio, or `undefined` when no radio is checked. */
+	value: unknown
+	/** The native grouping name of the radios that set no `name`. */
+	name: string
+	/** Checks the radio of `value`, and reports it to the group. */
+	select: (value: unknown) => void
+	/** Put on each radio, so that a native reset of its form sets an uncontrolled group back to its `defaultValue`. */
+	resetRef: RefCallback<HTMLInputElement>
+}
 
 /**
  * The state that the enclosing {@link RadioGroup} gives to each {@link Radio}.
@@ -33,6 +51,13 @@ export type RadioGroupContextValue = {
 	 * radio outside a group opens a scope of its own.
 	 */
 	scoped: boolean
+	/**
+	 * The value of the group, when it sets `value`, `defaultValue`,
+	 * `onValueChange`, or `name`. A radio with no `checked` of its own is checked
+	 * when its `value` is the value of the group. When it is `undefined`, each
+	 * radio keeps its own native state.
+	 */
+	selection: RadioGroupSelection | undefined
 }
 
 /**
@@ -44,5 +69,13 @@ export type RadioGroupContextValue = {
  */
 export const [RadioGroupContext, useRadioGroup] = createContext<RadioGroupContextValue>(
 	'RadioGroup',
-	{ default: { readOnly: undefined, invalid: undefined, fieldId: undefined, scoped: false } },
+	{
+		default: {
+			readOnly: undefined,
+			invalid: undefined,
+			fieldId: undefined,
+			scoped: false,
+			selection: undefined,
+		},
+	},
 )

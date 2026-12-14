@@ -21,6 +21,8 @@ For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcod
 
 For an option that needs a sentence to tell what it means, use `RadioCard` from `radio`.
 To put the cards or the radio fields in more than one column, give the `RadioGroup` the `columns` prop, not a `grid` class.
+A `RadioGroup` holds one value for its radios, and a `CheckboxGroup` holds an array for its checkboxes, when it gets `value`, `defaultValue`, `onValueChange`, or the `name` of a Form field.
+Then give each radio or checkbox only its `value`.
 
 `column-picker` selects rows of a tree in one column for each level.
 `ColumnPickerLayout` sets it beside a summary panel, and `createCascadeSelection` gives the model where a selected parent covers its descendants.

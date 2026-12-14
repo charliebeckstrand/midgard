@@ -1,10 +1,12 @@
 'use client'
 
 import type { ComponentProps } from 'react'
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
+import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
+import { useFormValue } from '../../primitives/form/use-form-value'
 import { MarkScope } from '../../primitives/mark'
 import { ToggleGroup } from '../../primitives/toggle/toggle-group'
 import { k as grid } from '../../recipes/kata/columns'
@@ -13,6 +15,7 @@ import { k as card } from '../../recipes/kata/radio-card'
 import type { ResponsiveColumnCount } from '../../structure/columns/variants'
 import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
+import { useControlScope } from '../control/use-control-scope'
 import { RadioGroupContext } from './context'
 
 /**
@@ -20,13 +23,28 @@ import { RadioGroupContext } from './context'
  * enclosing `<Field>`, an `aria-label`, or an `aria-labelledby`.
  *
  * @remarks
- * RadioGroup carries no `name` binding, and neither does {@link Radio}. A radio
- * group is one value across N inputs, so the §7.2 per-control binding does not
- * apply. `name` on a {@link Radio} is the native grouping name that makes the
- * inputs one set. Bind the group's value through a {@link Field} instead.
+ * The group holds the value of its radios when it sets `value`,
+ * `defaultValue`, `onValueChange`, or `name`. The group binds the Form field
+ * of `name` (CONVENTIONS §7.2), and not each {@link Radio}, because a radio
+ * group is one value across its inputs.
  */
 // An enclosing `<fieldset>`'s `<legend>` does not name a `radiogroup` div.
-export type RadioGroupProps = {
+export type RadioGroupProps<T extends string | number = string> = {
+	/**
+	 * The value of the checked radio. `undefined` leaves the group uncontrolled,
+	 * and `null` keeps it controlled with no radio checked (CONVENTIONS §7.3).
+	 */
+	value?: T | null
+	/** The value of the radio that is checked first, when the group is uncontrolled and not bound to a Form field. */
+	defaultValue?: T
+	/** Fires with the `value` of the radio that the user checks. */
+	onValueChange?: (value: T | null) => void
+	/**
+	 * Binds the value to the enclosing Form field of this name (CONVENTIONS
+	 * §7.2). It is not the native grouping name. The radios group under the id
+	 * of the group, so two groups bound to different fields never merge.
+	 */
+	name?: string
 	/**
 	 * Keeps the selection of the group. A click, a Space press, or an arrow key
 	 * does not check a radio, and `onChange` does not fire. The arrow keys still
@@ -80,7 +98,7 @@ export type RadioGroupProps = {
 	 * @defaultValue true
 	 */
 	animate?: boolean
-} & ComponentProps<'div'>
+} & Omit<ComponentProps<'div'>, 'defaultValue'>
 
 /**
  * Group layout container for a set of {@link Radio} controls, rendered as a
@@ -92,11 +110,20 @@ export type RadioGroupProps = {
  * is a `Mark`, so a press or a key that checks a different radio travels the
  * disc to it, as the mark of a Segment travels (`animate`).
  *
- * @remarks Layout, ARIA role, and the read-only state only; it adds no
- * roving-focus or arrow-key handling. Wire radios to a shared `name` for native
- * single-selection and arrow-key navigation. A read-only group sets
- * `aria-readonly`, and each radio in it blocks the check. A radio does not set
- * `aria-readonly`, because ARIA defines it on the group.
+ * The group holds the value of its radios when it sets `value`,
+ * `defaultValue`, `onValueChange`, or `name`. Then each radio with no
+ * `checked` of its own is checked when its `value` is the value of the group,
+ * and a radio with no `name` of its own takes the native grouping name of the
+ * group. A check of a radio calls its `onChange` and then sets the value of
+ * the group. The group binds the Form field of `name`, and marks it touched on
+ * a check and on a blur. An uncontrolled group goes back to `defaultValue` on
+ * a native form reset, and `onValueChange` reports it. A group with none of
+ * these props holds no value, and each radio keeps its own native state.
+ *
+ * @remarks It adds no roving-focus or arrow-key handling: the radios of one
+ * native grouping name give single selection and arrow-key navigation. A
+ * read-only group sets `aria-readonly`, and each radio in it blocks the check.
+ * A radio does not set `aria-readonly`, because ARIA defines it on the group.
  *
  * In a `<Field>` or `<Control>`, the group takes the id of that wrapper. A
  * `<label for>` does not name a group, so the Label of the wrapper names it
@@ -111,7 +138,11 @@ export type RadioGroupProps = {
  * its radio its own id.
  * @see {@link Radio}
  */
-export function RadioGroup({
+export function RadioGroup<T extends string | number = string>({
+	value,
+	defaultValue,
+	onValueChange,
+	name,
 	id,
 	readOnly,
 	invalid,
@@ -119,11 +150,26 @@ export function RadioGroup({
 	columns,
 	animate = true,
 	className,
+	onBlur,
 	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
 	...props
-}: RadioGroupProps) {
+}: RadioGroupProps<T>) {
 	const fieldId = useControl()?.id
+
+	const valued =
+		value !== undefined ||
+		defaultValue !== undefined ||
+		onValueChange !== undefined ||
+		name !== undefined
+
+	const {
+		value: current,
+		resetRef,
+		setValue,
+		setTouched,
+		invalid: boundInvalid,
+	} = useFormValue<T>(name, { value, defaultValue, onValueChange })
 
 	const {
 		id: resolvedId,
@@ -134,6 +180,7 @@ export function RadioGroup({
 	} = useControlProps({
 		id,
 		readOnly,
+		invalid: boundInvalid,
 		explicitInvalid: invalid,
 		labelable: false,
 		'aria-labelledby': ariaLabelledBy,
@@ -145,10 +192,38 @@ export function RadioGroup({
 	// `readOnly` gives `undefined`, and each radio resolves from its own Control.
 	const groupReadOnly = resolvedReadOnly || (readOnly === false ? false : undefined)
 
-	const group = useMemo(
-		() => ({ readOnly: groupReadOnly, invalid, fieldId, scoped: true }),
-		[groupReadOnly, invalid, fieldId],
+	// The id of the group, and the native grouping name of its radios. It is
+	// the group's own, and never the bound field's, as on SwitchChoice.
+	const scope = useControlScope(name, resolvedId)
+
+	const select = useCallback(
+		(next: unknown) => {
+			setValue(next as T)
+
+			setTouched()
+		},
+		[setValue, setTouched],
 	)
+
+	const selection = useMemo(
+		() => (valued ? { value: current, name: scope.id, select, resetRef } : undefined),
+		[valued, current, scope.id, select, resetRef],
+	)
+
+	// An error of the bound field makes each radio invalid, as an explicit
+	// `invalid` does.
+	const groupInvalid = invalid ?? (boundInvalid ? true : undefined)
+
+	const group = useMemo(
+		() => ({ readOnly: groupReadOnly, invalid: groupInvalid, fieldId, scoped: true, selection }),
+		[groupReadOnly, groupInvalid, fieldId, selection],
+	)
+
+	// The touched mark keeps the state of the field true, so a consumer `onBlur`
+	// does not switch it off (CONVENTIONS §3.9).
+	const handleBlur = composeEventHandlers(onBlur, () => setTouched(), {
+		checkForDefaultPrevented: false,
+	})
 
 	// A bare 1 is a stack, so it keeps the look of the variant. More columns
 	// are the grid of `<Columns>`, with the gap of a separated stack in both
@@ -166,12 +241,13 @@ export function RadioGroup({
 					className={cn(card.group, inColumns && grid({ columns, gap: 'sm' }).base, className)}
 					data-variant={inColumns ? 'separated' : variant}
 					data-columns={dataAttr(inColumns)}
-					id={resolvedId}
+					id={valued ? scope.id : resolvedId}
 					role="radiogroup"
 					aria-labelledby={resolvedLabelledBy}
 					aria-describedby={resolvedDescribedBy}
 					aria-readonly={ariaAttr(resolvedReadOnly)}
 					aria-invalid={ariaAttr(resolvedInvalid)}
+					onBlur={handleBlur}
 				/>
 			</MarkScope>
 		</RadioGroupContext>

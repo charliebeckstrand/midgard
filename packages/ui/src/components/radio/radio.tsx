@@ -51,21 +51,21 @@ export type RadioProps = RadioVariants & {
  * or a key that checks a different radio travels the disc to it. A radio
  * outside a group paints its disc with no motion.
  *
- * @remarks Unlike {@link Checkbox} and {@link Switch}, this binds no Form
- * field. It has no internal checked state, and stays a native input controlled
- * by `checked`/`defaultChecked` and a shared `name`. An uncontrolled radio
- * reads its input after each change of a radio, after each click on a radio,
- * and after each form reset, so its disc follows the native state. A script
- * that checks a radio fires no event, so the disc moves at the next event. Until
- * then, the circle of the checked radio paints the look of the disc, and the
- * disc of the cleared radio hides. Group radios with
- * {@link RadioGroup} and a common `name` for single-selection.
+ * @remarks Unlike {@link Checkbox} and {@link Switch}, a radio binds no Form
+ * field: a radio group is one value across its inputs, so the
+ * {@link RadioGroup} binds it by `name` (CONVENTIONS §7.2). `name` here is the
+ * native grouping name. In a group that holds a value, a radio with no
+ * `checked` of its own is checked when its `value` is the value of the group,
+ * a check sets the value of the group after `onChange`, and a radio with no
+ * `name` takes the grouping name of the group.
  *
- * `name` here is the native grouping name, not the CONVENTIONS §7.2 value
- * binding it carries on Checkbox and Switch. A radio group is one value across
- * N inputs, not a boolean per input, so no per-radio binding is correct. Inside
- * a Form, hold the group's value in the form field and drive each radio's
- * `checked` from it.
+ * Outside such a group, the radio has no internal checked state, and stays a
+ * native input controlled by `checked`/`defaultChecked` and a shared `name`.
+ * An uncontrolled radio reads its input after each change of a radio, after
+ * each click on a radio, and after each form reset, so its disc follows the
+ * native state. A script that checks a radio fires no event, so the disc moves
+ * at the next event. Until then, the circle of the checked radio paints the
+ * look of the disc, and the disc of the cleared radio hides.
  */
 export function Radio({
 	className,
@@ -77,6 +77,8 @@ export function Radio({
 	required,
 	invalid,
 	ref,
+	name,
+	value,
 	checked,
 	defaultChecked,
 	onChange,
@@ -84,8 +86,18 @@ export function Radio({
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: RadioProps) {
-	const { disabled: resolvedDisabled, inputProps } = useRadioInput({
+	const {
+		disabled: resolvedDisabled,
+		checked: resolvedChecked,
+		defaultChecked: resolvedDefaultChecked,
+		resetRef,
+		inputProps,
+	} = useRadioInput({
 		id,
+		name,
+		value,
+		checked,
+		defaultChecked,
 		disabled,
 		readOnly,
 		required,
@@ -97,9 +109,9 @@ export function Radio({
 
 	const inputRef = useRef<HTMLInputElement>(null)
 
-	const setRef = useComposedRefs(ref, inputRef)
+	const setRef = useComposedRefs(ref, inputRef, resetRef)
 
-	const on = useRadioChecked(inputRef, checked, defaultChecked)
+	const on = useRadioChecked(inputRef, resolvedChecked, resolvedDefaultChecked)
 
 	const slots = k({ color })
 
@@ -112,16 +124,16 @@ export function Radio({
 		>
 			<TouchTarget>
 				<input
-					// Consumer props spread first; `type`, the native grouping `name`,
-					// the read-only guard, the validation attributes, and data-slot
-					// below take precedence. Radio carries no §7.2 value binding (see
-					// the remarks above).
+					// Consumer props spread first; `type`, the checked state, the native
+					// grouping `name`, the read-only guard, the validation attributes,
+					// and data-slot below take precedence. The group carries the §7.2
+					// value binding (see the remarks above).
 					{...props}
 					type="radio"
 					data-slot="radio"
 					ref={setRef}
-					checked={checked}
-					defaultChecked={defaultChecked}
+					checked={resolvedChecked}
+					defaultChecked={resolvedDefaultChecked}
 					{...inputProps}
 					className={slots.input}
 				/>

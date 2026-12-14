@@ -153,6 +153,109 @@ describe('Checkbox in a Form', () => {
 	})
 })
 
+describe('CheckboxGroup value', () => {
+	/** A group of three boxes, with the props of the group. */
+	function Toppings(props: Parameters<typeof CheckboxGroup<string>>[0]) {
+		return (
+			<CheckboxGroup aria-label="Toppings" {...props}>
+				<Checkbox value="cheese" aria-label="Cheese" />
+				<Checkbox value="ham" aria-label="Ham" />
+				<Checkbox value="olives" aria-label="Olives" />
+			</CheckboxGroup>
+		)
+	}
+
+	it('checks the boxes of defaultValue and reports each toggle', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		renderUI(<Toppings defaultValue={['ham']} onValueChange={onValueChange} />)
+
+		expect(screen.getByRole('checkbox', { name: 'Ham' })).toBeChecked()
+
+		await user.click(screen.getByRole('checkbox', { name: 'Olives' }))
+
+		expect(onValueChange).toHaveBeenLastCalledWith(['ham', 'olives'])
+
+		await user.click(screen.getByRole('checkbox', { name: 'Ham' }))
+
+		expect(onValueChange).toHaveBeenLastCalledWith(['olives'])
+
+		expect(screen.getByRole('checkbox', { name: 'Ham' })).toBeUnchecked()
+
+		expect(screen.getByRole('checkbox', { name: 'Olives' })).toBeChecked()
+	})
+
+	it('follows a controlled value, and null clears it', () => {
+		const { rerender } = renderUI(<Toppings value={['cheese']} onValueChange={() => {}} />)
+
+		expect(screen.getByRole('checkbox', { name: 'Cheese' })).toBeChecked()
+
+		rerender(<Toppings value={null} onValueChange={() => {}} />)
+
+		for (const box of screen.getAllByRole('checkbox')) expect(box).toBeUnchecked()
+	})
+
+	it('keeps the value of a read-only box', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<CheckboxGroup aria-label="Toppings" onValueChange={onValueChange}>
+				<Checkbox value="cheese" aria-label="Cheese" readOnly />
+			</CheckboxGroup>,
+		)
+
+		await user.click(screen.getByRole('checkbox', { name: 'Cheese' }))
+
+		expect(screen.getByRole('checkbox', { name: 'Cheese' })).toBeUnchecked()
+
+		expect(onValueChange).not.toHaveBeenCalled()
+	})
+
+	it('binds a Form field by name as an array and marks it touched', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Form defaultValues={{ toppings: ['cheese'] }}>
+				<Toppings name="toppings" />
+				<FieldProbe name="toppings" />
+			</Form>,
+		)
+
+		expect(screen.getByRole('checkbox', { name: 'Cheese' })).toBeChecked()
+
+		await user.click(screen.getByRole('checkbox', { name: 'Ham' }))
+
+		expect(getFieldProbe('toppings')).toHaveTextContent('cheese,ham')
+
+		expect(getFieldProbe('toppings')).toHaveAttribute('data-touched', 'true')
+	})
+
+	it('returns an uncontrolled group to defaultValue on a native form reset', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<form>
+				<Toppings defaultValue={['cheese']} />
+				<button type="reset">Reset</button>
+			</form>,
+		)
+
+		await user.click(screen.getByRole('checkbox', { name: 'Ham' }))
+
+		await user.click(screen.getByRole('button', { name: 'Reset' }))
+
+		await act(() => new Promise(requestAnimationFrame))
+
+		expect(screen.getByRole('checkbox', { name: 'Cheese' })).toBeChecked()
+
+		expect(screen.getByRole('checkbox', { name: 'Ham' })).toBeUnchecked()
+	})
+})
+
 describe('CheckboxGroup', () => {
 	it('exposes role="group" and accepts an accessible name', () => {
 		renderUI(<CheckboxGroup aria-label="Notifications">items</CheckboxGroup>)

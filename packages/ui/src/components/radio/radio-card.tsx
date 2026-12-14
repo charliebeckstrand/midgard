@@ -34,9 +34,9 @@ const joinIds = (...ids: (string | undefined)[]) => ids.filter(Boolean).join(' '
  * means, such as a role or a plan.
  *
  * @remarks
- * Like {@link Radio}, a native radio controlled by `checked`/`defaultChecked` and a shared `name`; it binds no Form
- * field. It resolves its id, its states, and its description from the RadioGroup and the Control as Radio does,
- * and a read-only card keeps its state. Group cards in a {@link RadioGroup} with one `name`: the browser then gives single selection and arrow-key
+ * Like {@link Radio}, a native radio that binds no Form field: it follows the value of a {@link RadioGroup} that holds
+ * one, or else its own `checked`/`defaultChecked` and a shared `name`. It resolves its id, its states, and its description from the RadioGroup and the Control as Radio does,
+ * and a read-only card keeps its state. Group cards in a {@link RadioGroup} with a value, or with one `name`: the browser then gives single selection and arrow-key
  * movement (an arrow key moves and selects, and Space selects the focused card). The `variant` of the group
  * joins the cards into one stack (`outline`) or puts a gap between them (`separated`). The title names the radio and the description
  * describes it, so neither the badges nor any other `children` join its accessible name. `disabled`, or an enclosing
@@ -56,6 +56,8 @@ export function RadioCard({
 	required,
 	invalid,
 	ref,
+	name,
+	value,
 	checked,
 	defaultChecked,
 	onChange,
@@ -67,8 +69,18 @@ export function RadioCard({
 
 	const descriptionId = useId()
 
-	const { disabled: resolvedDisabled, inputProps } = useRadioInput({
+	const {
+		disabled: resolvedDisabled,
+		checked: resolvedChecked,
+		defaultChecked: resolvedDefaultChecked,
+		resetRef,
+		inputProps,
+	} = useRadioInput({
 		id,
+		name,
+		value,
+		checked,
+		defaultChecked,
 		disabled,
 		readOnly,
 		required,
@@ -80,9 +92,9 @@ export function RadioCard({
 
 	const inputRef = useRef<HTMLInputElement>(null)
 
-	const setRef = useComposedRefs(ref, inputRef)
+	const setRef = useComposedRefs(ref, inputRef, resetRef)
 
-	const on = useRadioChecked(inputRef, checked, defaultChecked)
+	const on = useRadioChecked(inputRef, resolvedChecked, resolvedDefaultChecked)
 
 	const slots = k({ color })
 
@@ -98,8 +110,8 @@ export function RadioCard({
 					type="radio"
 					data-slot="radio"
 					ref={setRef}
-					checked={checked}
-					defaultChecked={defaultChecked}
+					checked={resolvedChecked}
+					defaultChecked={resolvedDefaultChecked}
 					{...inputProps}
 					aria-labelledby={joinIds(titleId, inputProps['aria-labelledby'])}
 					aria-describedby={joinIds(

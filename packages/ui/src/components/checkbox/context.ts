@@ -1,6 +1,24 @@
 'use client'
 
+import type { RefCallback } from 'react'
 import { createContext } from '../../core/create-context'
+
+/**
+ * The value of a {@link CheckboxGroup} that holds one: the checked values, the
+ * native name of the boxes, and the setter.
+ *
+ * @internal
+ */
+export type CheckboxGroupSelection = {
+	/** The values of the checked boxes. */
+	value: readonly unknown[]
+	/** The native name of the boxes that set no `name`. */
+	name: string
+	/** Adds `value` to the value of the group when `checked` is `true`, and else removes it. */
+	toggle: (value: unknown, checked: boolean) => void
+	/** Put on each box, so that a native reset of its form sets an uncontrolled group back to its `defaultValue`. */
+	resetRef: RefCallback<HTMLInputElement>
+}
 
 /**
  * The state that the enclosing {@link CheckboxGroup} gives to each
@@ -16,6 +34,15 @@ export type CheckboxGroupContextValue = {
 	 * because they are for the group and not for one checkbox.
 	 */
 	fieldId: string | undefined
+	/** `true` when the bound field of the group has an error. A checkbox with no `invalid` of its own takes it. */
+	invalid: boolean | undefined
+	/**
+	 * The value of the group, when it sets `value`, `defaultValue`,
+	 * `onValueChange`, or `name`. A checkbox with no `checked` of its own is
+	 * checked when the value of the group holds its `value`. When it is
+	 * `undefined`, each checkbox keeps its own state.
+	 */
+	selection: CheckboxGroupSelection | undefined
 }
 
 /**
