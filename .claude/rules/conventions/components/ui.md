@@ -63,6 +63,7 @@ When a second component needs a behavior that one component holds, move it to a 
 | A primary press | `isPrimaryPress` | `primary-press-boundary.test.ts` |
 | A drag along one axis | `hannou.drag`, `useTouchAxis`, `createAxisGate` | `touch-axis-boundary.test.ts` |
 | The scroller of a long list in a scroll region | `findRegionScroller` in `primitives/virtual/context.ts` | `region-scroller-boundary.test.ts` |
+| Content in the clear hole of a chart (fit or hide) | `ChartHole` in `modules/chart/engine/chart-hole.tsx` | `chart-hole-boundary.test.ts` |
 
 A focus that waits for an animation goes through `delayFocus` and the event that ends the animation, never a timer or a frame count.
 

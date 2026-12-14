@@ -24,6 +24,7 @@ import {
 	seatRows,
 } from '../engine/chart-geometry/seat'
 import { ChartHitArea } from '../engine/chart-hit-area'
+import { ChartHole } from '../engine/chart-hole'
 import { ChartLegend } from '../engine/chart-legend/legend'
 import { usePrepaint } from '../engine/chart-prepaint/use-prepaint'
 import { readoutCell, readoutRow } from '../engine/chart-series'
@@ -34,7 +35,6 @@ import type { ChartBaseProps, ChartReadout } from '../engine/types'
 import { useChartFrameSizing } from '../engine/use-chart-frame-sizing'
 import { markTargetAt } from '../engine/use-chart-pointer'
 import { sectorLegendItems, sliceShares } from '../sector-chart/sector-chart-frame'
-import { SeatChartHole } from './seat-chart-hole'
 import { SeatChartMajority } from './seat-chart-majority'
 import { SeatChartMarks } from './seat-chart-marks'
 import { SeatChartPrepaint } from './seat-chart-prepaint'
@@ -109,7 +109,8 @@ export type SeatChartProps = AccessibleName &
 		rows?: number
 		/**
 		 * Content in the hole of the hemicycle, above its base: a total, a stat. Content
-		 * too large for the hole scales down to fit it.
+		 * too large for the hole scales down to fit it. Content that would become too
+		 * small to read does not show, and the plot keeps it as its description.
 		 */
 		children?: ReactNode
 	}
@@ -386,14 +387,15 @@ export function SeatChart(props: SeatChartProps) {
 			className={className}
 			overlay={
 				children ? (
-					<SeatChartHole
+					<ChartHole
+						shape="half-disc"
 						left={frame.width > 0 ? `${(fit.cx / frame.width) * 100}%` : '50%'}
 						top={frame.height > 0 ? `${(fit.cy / frame.height) * 100}%` : '100%'}
 						radius={seatHole(layout) * fit.scale}
 						measured={frame.width > 0 && frame.height > 0}
 					>
 						{children}
-					</SeatChartHole>
+					</ChartHole>
 				) : undefined
 			}
 		>
