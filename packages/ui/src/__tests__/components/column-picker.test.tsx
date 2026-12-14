@@ -90,6 +90,12 @@ describe('ColumnPicker', () => {
 		expect(third).toHaveTextContent('Select a row in the previous column.')
 	})
 
+	it('renders each column title at the titleLevel', () => {
+		renderPicker({ titleLevel: 2 })
+
+		expect(screen.getByRole('heading', { name: 'Companies', level: 2 })).toBeInTheDocument()
+	})
+
 	it("shows a level's own prompt while no parent is open", () => {
 		const { container } = renderPicker({
 			levels: [

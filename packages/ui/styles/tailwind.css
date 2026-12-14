@@ -58,7 +58,7 @@
  * The shine starts past the right edge and stops past the left edge.
  * `animate-shiny-text-reverse` is the same sweep from the left edge to the
  * right edge. The `direction` prop of ShinyText selects one of the two, and
- * ShinyText sets the duration from its `speed` prop.
+ * ShinyText sets the duration from its `duration` prop.
  *
  * `animate-skeleton-aurora` turns the ring of an `aurora` skeleton through one
  * full turn.
