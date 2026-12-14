@@ -59,6 +59,40 @@ describe('the icon of a ref in a chat activity (real browser)', () => {
 		}
 	})
 
+	it('leaves the joiner after the icon out of a copy of the line', () => {
+		const { container } = renderUI(
+			<ChatActivity
+				events={[
+					{
+						id: 'lint',
+						actor: 'Linter',
+						text: ['checked ', { kind: 'ref', icon: 'file', label: 'alerts.ts' }, ' twice'],
+					},
+				]}
+			/>,
+		)
+
+		const range = document.createRange()
+
+		range.selectNodeContents(container)
+
+		const selection = getSelection()
+
+		if (selection === null) throw new Error('The page has no selection.')
+
+		selection.removeAllRanges()
+
+		selection.addRange(range)
+
+		const copy = selection.toString()
+
+		selection.removeAllRanges()
+
+		expect(copy).toContain('alerts.ts')
+
+		expect(copy).not.toContain('\u2060')
+	})
+
 	it('takes the ink of the name', () => {
 		const { container } = renderUI(
 			<ChatActivity

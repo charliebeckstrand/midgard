@@ -99,10 +99,10 @@ const messages = defineMessages<{
  * The text after the icon of a `ref`, which holds the icon to the name.
  *
  * WebKit breaks a line after an icon by the `white-space` of the next text.
- * Their nearest common ancestor does not hold the break, as in other engines.
- * Unicode forbids a break after a word joiner in each engine. The joiner sits
- * in the hidden lead of the ref, so it is not in the name of a link or in a
- * copy of the line.
+ * Chromium and Firefox use the `white-space` of the nearest common ancestor.
+ * Unicode forbids a break after a word joiner in each engine. The lead of the
+ * ref is hidden, so the joiner is not in the name of a link. The lead cannot
+ * be selected, so the joiner is not in a copy of the line.
  * @internal
  */
 const WORD_JOINER = '\u2060'
