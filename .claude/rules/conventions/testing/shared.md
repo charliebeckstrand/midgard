@@ -63,8 +63,9 @@ The root `vitest.shared.mts` restores spies and stubs and shuffles files and cas
 Replay a red run with `VITEST_SEED=<seed>`, or with the replay command that the run prints, never with `--sequence.seed`.
 
 10.13 A jsdom case that needs the fake clock takes the `clock` fixture of `helpers/fake-clock.ts`, or calls `onFakeClock()` in its `describe` block (`test-isolation-boundary.test.ts`).
-The jsdom setup of `ui` runs each timer that is left on the fake clock before it removes the clock, because jsdom schedules on the timers that a case fakes.
-Thus a case stops each repeating timer that it starts in an `afterEach`, not in `onTestFinished`.
+jsdom schedules on the timers that a case fakes.
+Thus the jsdom setup of `ui` runs each timer that is left on the fake clock, and then removes the clock.
+A case stops each repeating timer that it starts in an `afterEach`, not in `onTestFinished`.
 
 10.14 A case times only its own work.
 When a case starts the first load of a heavy lazy module, import the module at collection.
