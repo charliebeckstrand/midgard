@@ -12,9 +12,10 @@ export type HeldPointer = {
  * Presses a pointer on `node` and keeps it down.
  *
  * A drag that captures its pointer gets each later move and the release on the
- * node that it captured. jsdom has no pointer capture, so the moves and the
- * release go to `node` itself. The press is a primary mouse press with the
- * pointer id 1, unless `init` states its own.
+ * node that it captured. The stub of the pointer capture
+ * (`setup/jsdom-stubs.ts`) sends no event to the node that it captured, so the
+ * moves and the release go to `node` itself. The press is a primary mouse press
+ * with the pointer id 1, unless `init` states its own.
  *
  * @param node - The node that the press lands on.
  * @param init - Pointer state for the press. The moves and the release keep its pointer.
