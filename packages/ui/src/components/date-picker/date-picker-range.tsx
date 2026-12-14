@@ -1,7 +1,7 @@
 'use client'
 
 import { useIntl } from '../../primitives/intl/context'
-import { CalendarRange } from '../calendar'
+import { CalendarRangeInternal } from '../calendar/calendar-range'
 import { useControlPickerDialog } from '../control/use-control-picker-dialog'
 import type { DatePickerBaseProps, DatePickerRangeProps } from './date-picker'
 import { DatePickerContent } from './date-picker-content'
@@ -60,7 +60,7 @@ export function DatePickerRange(props: DatePickerBaseProps & DatePickerRangeProp
 				footer={<DatePickerFooter {...footer} />}
 				initialFocusRef={state.entryFocusRef}
 			>
-				<CalendarRange
+				<CalendarRangeInternal
 					ref={calendarRef}
 					onDayClick={calendar.onDayClick}
 					// The resolved state of the picker, so an explicit prop on the picker

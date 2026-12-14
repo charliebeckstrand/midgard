@@ -2,7 +2,13 @@ import { Profiler, createRef, useState } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, vi } from 'vitest'
 import type { CalendarHandle, CalendarProps } from '../../components/calendar'
-import { Calendar, CalendarRange } from '../../components/calendar'
+import { Calendar } from '../../components/calendar'
+import type {
+	CalendarInternalHandle,
+	CalendarInternalProps,
+} from '../../components/calendar/calendar-internal'
+import { CalendarInternal } from '../../components/calendar/calendar-internal'
+import { CalendarRangeInternal } from '../../components/calendar/calendar-range'
 import { Control } from '../../components/control'
 import { Field, Fieldset, Label, Message } from '../../components/fieldset'
 import { Input } from '../../components/input'
@@ -137,7 +143,7 @@ describe('Calendar', () => {
 
 	it('gives no mark to a selected day that getDayProps styles with a class', () => {
 		const { container } = renderUI(
-			<Calendar
+			<CalendarInternal
 				defaultValue={new Date(2025, 5, 15)}
 				getDayProps={({ selected }) => (selected ? { className: 'rounded-full' } : {})}
 			/>,
@@ -270,7 +276,7 @@ describe('Calendar', () => {
 	it('marks header zone buttons as active when active.zone is "header"', () => {
 		const defaultValue = new Date(2025, 5, 15)
 
-		renderUI(<Calendar defaultValue={defaultValue} active={{ zone: 'header', index: 1 }} />)
+		renderUI(<CalendarInternal defaultValue={defaultValue} active={{ zone: 'header', index: 1 }} />)
 
 		// index 1 is the center picker trigger; `k.day.active` (focus.virtual)
 		// paints its `outline-focus-600` ring. index 0 (Previous month) must stay bare.
@@ -282,7 +288,7 @@ describe('Calendar', () => {
 	it('forwards day rendering through getDayProps to customize variants', () => {
 		const getDayProps = vi.fn(() => ({ className: 'custom-day' }))
 
-		renderUI(<Calendar defaultValue={new Date(2025, 5, 15)} getDayProps={getDayProps} />)
+		renderUI(<CalendarInternal defaultValue={new Date(2025, 5, 15)} getDayProps={getDayProps} />)
 
 		expect(getDayProps).toHaveBeenCalled()
 
@@ -297,7 +303,7 @@ describe('Calendar', () => {
 		const selected = new Date(2025, 5, 15)
 
 		renderUI(
-			<Calendar
+			<CalendarInternal
 				defaultValue={selected}
 				active={{ zone: 'grid', date: selected }}
 				getDayProps={({ selected }) => (selected ? { color: 'red' } : {})}
@@ -376,7 +382,7 @@ describe('Calendar day press', () => {
 			const [start, setStart] = useState<Date | null>(null)
 
 			return (
-				<CalendarRange
+				<CalendarRangeInternal
 					rangeStart={start}
 					onDayClick={(date) => {
 						onDayClick(date)
@@ -397,7 +403,9 @@ describe('Calendar day press', () => {
 	})
 
 	it('disables CalendarRange from its own prop', () => {
-		const { container } = renderUI(<CalendarRange disabled rangeStart={new Date(2025, 5, 15)} />)
+		const { container } = renderUI(
+			<CalendarRangeInternal disabled rangeStart={new Date(2025, 5, 15)} />,
+		)
 
 		expect(screen.getByRole('listbox')).toHaveAttribute('aria-disabled', 'true')
 
@@ -410,7 +418,7 @@ describe('Calendar day press', () => {
 		const onDayClick = vi.fn()
 
 		const { container } = renderUI(
-			<CalendarRange readOnly rangeStart={new Date(2025, 5, 15)} onDayClick={onDayClick} />,
+			<CalendarRangeInternal readOnly rangeStart={new Date(2025, 5, 15)} onDayClick={onDayClick} />,
 		)
 
 		expect(screen.getByRole('listbox')).toHaveAttribute('aria-readonly', 'true')
@@ -478,9 +486,9 @@ describe('Calendar disabled', () => {
 	})
 
 	it('holds no entry day while disabled', () => {
-		const ref = createRef<CalendarHandle>()
+		const ref = createRef<CalendarInternalHandle>()
 
-		renderUI(<Calendar ref={ref} disabled defaultValue={seed} />)
+		renderUI(<CalendarInternal ref={ref} disabled defaultValue={seed} />)
 
 		expect(ref.current?.getEntryDate()).toBeNull()
 	})
@@ -796,7 +804,7 @@ describe('Calendar keyboard navigation', () => {
 	it('leaves ArrowUp on the top row to a parent that steers the calendar', async () => {
 		const user = setupUser()
 
-		renderUI(<Calendar defaultValue={new Date(2025, 5, 15)} active={null} />)
+		renderUI(<CalendarInternal defaultValue={new Date(2025, 5, 15)} active={null} />)
 
 		act(() => day('1').focus())
 
@@ -853,7 +861,7 @@ describe('Calendar keyboard navigation', () => {
 
 		renderUI(
 			<>
-				<Calendar
+				<CalendarInternal
 					defaultValue={new Date(2025, 5, 15)}
 					max={new Date(2025, 5, 20)}
 					footerRef={footer ? footerRef : undefined}
@@ -1058,10 +1066,10 @@ describe('Calendar isDayDisabled', () => {
 	})
 
 	it('gives getDayProps disabled for a day that the rule disables', () => {
-		const getDayProps = vi.fn<NonNullable<CalendarProps['getDayProps']>>(() => ({}))
+		const getDayProps = vi.fn<NonNullable<CalendarInternalProps['getDayProps']>>(() => ({}))
 
 		renderUI(
-			<Calendar
+			<CalendarInternal
 				defaultValue={new Date(2025, 5, 11)}
 				isDayDisabled={isWeekend}
 				getDayProps={getDayProps}
@@ -1078,9 +1086,9 @@ describe('Calendar isDayDisabled', () => {
 	it('holds the Tab stop on a disabled today when no day is selected', ({ clock }) => {
 		clock.set(new Date(2025, 5, 14, 12))
 
-		const ref = createRef<CalendarHandle>()
+		const ref = createRef<CalendarInternalHandle>()
 
-		renderUI(<Calendar ref={ref} value={null} isDayDisabled={isWeekend} />)
+		renderUI(<CalendarInternal ref={ref} value={null} isDayDisabled={isWeekend} />)
 
 		expect(ref.current?.getEntryDate()).toEqual(new Date(2025, 5, 14))
 
@@ -1157,7 +1165,7 @@ describe('Calendar keyboard month steps', () => {
 
 		renderUI(
 			<>
-				<Calendar defaultValue={new Date(2025, 5, 15)} footerRef={footerRef} />
+				<CalendarInternal defaultValue={new Date(2025, 5, 15)} footerRef={footerRef} />
 				<div ref={footerRef}>
 					<button type="button">Clear</button>
 				</div>
@@ -1258,7 +1266,7 @@ describe('Calendar keyboard month steps', () => {
 	})
 
 	it('leaves the Page keys to a parent that steers active', () => {
-		renderUI(<Calendar defaultValue={new Date(2025, 5, 15)} active={null} />)
+		renderUI(<CalendarInternal defaultValue={new Date(2025, 5, 15)} active={null} />)
 
 		act(() => day('15').focus())
 
@@ -1352,7 +1360,7 @@ describe('Calendar entry date', () => {
 	// After a month step, the roving hook moves the Tab stop in a microtask, so a
 	// case that steps the month awaits its `act`.
 	const expectEntry = vi.defineHelper(
-		(ref: { current: CalendarHandle | null }, expected: Date | null) => {
+		(ref: { current: CalendarInternalHandle | null }, expected: Date | null) => {
 			expect(ref.current?.getEntryDate()).toEqual(expected)
 
 			expect(dayStops()).toEqual(expected ? [String(expected.getDate())] : [])
@@ -1362,9 +1370,9 @@ describe('Calendar entry date', () => {
 	it('enters on the selected day of the shown month', ({ clock }) => {
 		clock.set(now)
 
-		const ref = createRef<CalendarHandle>()
+		const ref = createRef<CalendarInternalHandle>()
 
-		renderUI(<Calendar ref={ref} value={new Date(2025, 5, 20)} />)
+		renderUI(<CalendarInternal ref={ref} value={new Date(2025, 5, 20)} />)
 
 		expectEntry(ref, new Date(2025, 5, 20))
 	})
@@ -1372,9 +1380,9 @@ describe('Calendar entry date', () => {
 	it('enters on today when the shown month holds no selected day', async ({ clock }) => {
 		clock.set(now)
 
-		const ref = createRef<CalendarHandle>()
+		const ref = createRef<CalendarInternalHandle>()
 
-		renderUI(<Calendar ref={ref} defaultValue={new Date(2025, 4, 20)} />)
+		renderUI(<CalendarInternal ref={ref} defaultValue={new Date(2025, 4, 20)} />)
 
 		await act(async () => ref.current?.nextMonth())
 
@@ -1384,10 +1392,14 @@ describe('Calendar entry date', () => {
 	it('enters on min when min is in the middle of the shown month', async ({ clock }) => {
 		clock.set(now)
 
-		const ref = createRef<CalendarHandle>()
+		const ref = createRef<CalendarInternalHandle>()
 
 		renderUI(
-			<Calendar ref={ref} defaultValue={new Date(2025, 1, 20)} min={new Date(2025, 2, 10)} />,
+			<CalendarInternal
+				ref={ref}
+				defaultValue={new Date(2025, 1, 20)}
+				min={new Date(2025, 2, 10)}
+			/>,
 		)
 
 		await act(async () => ref.current?.nextMonth())
@@ -1398,9 +1410,9 @@ describe('Calendar entry date', () => {
 	it('enters on the first enabled day when today is disabled', ({ clock }) => {
 		clock.set(now)
 
-		const ref = createRef<CalendarHandle>()
+		const ref = createRef<CalendarInternalHandle>()
 
-		renderUI(<Calendar ref={ref} max={new Date(2025, 5, 10)} />)
+		renderUI(<CalendarInternal ref={ref} max={new Date(2025, 5, 10)} />)
 
 		expectEntry(ref, new Date(2025, 5, 1))
 	})
@@ -1408,9 +1420,11 @@ describe('Calendar entry date', () => {
 	it('enters on today when the selected day is disabled', ({ clock }) => {
 		clock.set(now)
 
-		const ref = createRef<CalendarHandle>()
+		const ref = createRef<CalendarInternalHandle>()
 
-		renderUI(<Calendar ref={ref} value={new Date(2025, 5, 20)} max={new Date(2025, 5, 18)} />)
+		renderUI(
+			<CalendarInternal ref={ref} value={new Date(2025, 5, 20)} max={new Date(2025, 5, 18)} />,
+		)
 
 		expectEntry(ref, new Date(2025, 5, 15))
 	})
@@ -1418,9 +1432,11 @@ describe('Calendar entry date', () => {
 	it('gives null when the shown month holds no enabled day', async ({ clock }) => {
 		clock.set(now)
 
-		const ref = createRef<CalendarHandle>()
+		const ref = createRef<CalendarInternalHandle>()
 
-		renderUI(<Calendar ref={ref} value={new Date(2025, 5, 15)} max={new Date(2025, 5, 30)} />)
+		renderUI(
+			<CalendarInternal ref={ref} value={new Date(2025, 5, 15)} max={new Date(2025, 5, 30)} />,
+		)
 
 		await act(async () => ref.current?.nextMonth())
 
@@ -1432,11 +1448,11 @@ describe('Calendar entry date', () => {
 	it('enters a range on the earlier endpoint of the shown month', ({ clock }) => {
 		clock.set(now)
 
-		const ref = createRef<CalendarHandle>()
+		const ref = createRef<CalendarInternalHandle>()
 
 		// The start comes after the end, so the earlier endpoint is the end.
 		renderUI(
-			<CalendarRange
+			<CalendarRangeInternal
 				ref={ref}
 				rangeStart={new Date(2025, 5, 20)}
 				rangeEnd={new Date(2025, 5, 10)}
@@ -1449,10 +1465,10 @@ describe('Calendar entry date', () => {
 	it('enters a range on its first selected day in the shown month', async ({ clock }) => {
 		clock.set(now)
 
-		const ref = createRef<CalendarHandle>()
+		const ref = createRef<CalendarInternalHandle>()
 
 		renderUI(
-			<CalendarRange
+			<CalendarRangeInternal
 				ref={ref}
 				rangeStart={new Date(2025, 4, 20)}
 				rangeEnd={new Date(2025, 5, 25)}
@@ -1580,7 +1596,7 @@ describe('Calendar + Form', () => {
 				<Label>Due</Label>
 				<Input />
 				<Calendar defaultValue={new Date(2025, 5, 15)} />
-				<CalendarRange rangeStart={new Date(2025, 5, 10)} />
+				<CalendarRangeInternal rangeStart={new Date(2025, 5, 10)} />
 			</Field>,
 		)
 

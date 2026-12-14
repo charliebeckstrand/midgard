@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from 'react'
 import { describe, expect, vi } from 'vitest'
-import { CalendarRange } from '../../components/calendar/calendar-range'
+import { CalendarRange, CalendarRangeInternal } from '../../components/calendar/calendar-range'
 import { Fieldset } from '../../components/fieldset'
 import { act, bySlot, fireEvent, renderUI, screen } from '../helpers'
 import { it } from '../helpers/fake-clock'
@@ -26,14 +26,18 @@ describe('CalendarRange', () => {
 
 	it('applies a custom className to the calendar root', () => {
 		const { container } = renderUI(
-			<CalendarRange className="custom" rangeStart={d(2024, 3, 5)} rangeEnd={d(2024, 3, 10)} />,
+			<CalendarRangeInternal
+				className="custom"
+				rangeStart={d(2024, 3, 5)}
+				rangeEnd={d(2024, 3, 10)}
+			/>,
 		)
 
 		expect(bySlot(container, 'calendar')?.className).toContain('custom')
 	})
 
 	it('marks the range start and end cells as selected', () => {
-		renderUI(<CalendarRange rangeStart={d(2024, 3, 5)} rangeEnd={d(2024, 3, 10)} />)
+		renderUI(<CalendarRangeInternal rangeStart={d(2024, 3, 5)} rangeEnd={d(2024, 3, 10)} />)
 
 		expect(findDay(5)).toHaveAttribute('aria-selected', 'true')
 
@@ -41,21 +45,21 @@ describe('CalendarRange', () => {
 	})
 
 	it('marks the day listbox multiselectable, as both endpoints are selected', () => {
-		renderUI(<CalendarRange rangeStart={d(2024, 3, 5)} rangeEnd={d(2024, 3, 10)} />)
+		renderUI(<CalendarRangeInternal rangeStart={d(2024, 3, 5)} rangeEnd={d(2024, 3, 10)} />)
 
 		expect(screen.getByRole('listbox')).toHaveAttribute('aria-multiselectable', 'true')
 	})
 
 	it('gives no mark to its endpoints, which keep their own fill', () => {
 		const { container } = renderUI(
-			<CalendarRange rangeStart={d(2024, 3, 5)} rangeEnd={d(2024, 3, 10)} />,
+			<CalendarRangeInternal rangeStart={d(2024, 3, 5)} rangeEnd={d(2024, 3, 10)} />,
 		)
 
 		expect(container.querySelector('[data-slot="mark"]')).toBeNull()
 	})
 
 	it('selects the cells inside the range and paints them with a soft background', () => {
-		renderUI(<CalendarRange rangeStart={d(2024, 3, 5)} rangeEnd={d(2024, 3, 10)} />)
+		renderUI(<CalendarRangeInternal rangeStart={d(2024, 3, 5)} rangeEnd={d(2024, 3, 10)} />)
 
 		const inside = findDay(7)
 
@@ -70,7 +74,7 @@ describe('CalendarRange', () => {
 
 	it('squares the inner corners of both edges in either selection order', () => {
 		// The later day first, as a reader who picks the end before the start.
-		renderUI(<CalendarRange rangeStart={d(2024, 3, 10)} rangeEnd={d(2024, 3, 5)} />)
+		renderUI(<CalendarRangeInternal rangeStart={d(2024, 3, 10)} rangeEnd={d(2024, 3, 5)} />)
 
 		expect(findDay(5)?.className).toContain('rounded-e-none')
 
@@ -80,7 +84,7 @@ describe('CalendarRange', () => {
 	})
 
 	it('keeps each corner of a one-day range round', () => {
-		renderUI(<CalendarRange rangeStart={d(2024, 3, 5)} rangeEnd={d(2024, 3, 5)} />)
+		renderUI(<CalendarRangeInternal rangeStart={d(2024, 3, 5)} rangeEnd={d(2024, 3, 5)} />)
 
 		expect(findDay(5)).toHaveAttribute('aria-selected', 'true')
 
@@ -91,7 +95,7 @@ describe('CalendarRange', () => {
 		const onHoverDateChange = vi.fn()
 
 		renderUI(
-			<CalendarRange
+			<CalendarRangeInternal
 				rangeStart={d(2024, 3, 5)}
 				rangeEnd={d(2024, 3, 10)}
 				onHoverDateChange={onHoverDateChange}
@@ -112,7 +116,9 @@ describe('CalendarRange', () => {
 	it('calls onHoverDateChange with the day that gets the focus', () => {
 		const onHoverDateChange = vi.fn()
 
-		renderUI(<CalendarRange rangeStart={d(2024, 3, 5)} onHoverDateChange={onHoverDateChange} />)
+		renderUI(
+			<CalendarRangeInternal rangeStart={d(2024, 3, 5)} onHoverDateChange={onHoverDateChange} />,
+		)
 
 		act(() => findDay(9)?.focus())
 
@@ -131,7 +137,7 @@ describe('CalendarRange', () => {
 
 			renderUI(
 				wrap(
-					<CalendarRange
+					<CalendarRangeInternal
 						{...lock}
 						rangeStart={d(2024, 3, 5)}
 						hoverDate={d(2024, 3, 8)}
@@ -153,7 +159,7 @@ describe('CalendarRange', () => {
 	})
 
 	it('paints the hoverDate preview as the range end but selects only the start', () => {
-		renderUI(<CalendarRange rangeStart={d(2024, 3, 5)} hoverDate={d(2024, 3, 8)} />)
+		renderUI(<CalendarRangeInternal rangeStart={d(2024, 3, 5)} hoverDate={d(2024, 3, 8)} />)
 
 		expect(findDay(5)).toHaveAttribute('aria-selected', 'true')
 
@@ -173,13 +179,13 @@ describe('CalendarRange', () => {
 		// With no endpoint, the grid opens on the month of the clock.
 		clock.set(new Date(2024, 2, 1, 12))
 
-		renderUI(<CalendarRange hoverDate={d(2024, 3, 8)} />)
+		renderUI(<CalendarRangeInternal hoverDate={d(2024, 3, 8)} />)
 
 		expect(findDay(8)).toHaveAttribute('aria-selected', 'false')
 	})
 
 	it('keeps a lone rangeEnd as the endpoint under a hover preview with no rangeStart', () => {
-		renderUI(<CalendarRange rangeEnd={d(2024, 3, 10)} hoverDate={d(2024, 3, 8)} />)
+		renderUI(<CalendarRangeInternal rangeEnd={d(2024, 3, 10)} hoverDate={d(2024, 3, 8)} />)
 
 		expect(findDay(10)).toHaveAttribute('aria-selected', 'true')
 
@@ -187,23 +193,23 @@ describe('CalendarRange', () => {
 	})
 
 	it('uses rangeStart as the default month when no end is provided', () => {
-		renderUI(<CalendarRange rangeStart={d(2024, 3, 15)} />)
+		renderUI(<CalendarRangeInternal rangeStart={d(2024, 3, 15)} />)
 
 		expect(screen.getByText('March 2024')).toBeInTheDocument()
 	})
 
 	it('falls back to rangeEnd for the default month when there is no start', () => {
-		renderUI(<CalendarRange rangeEnd={d(2024, 5, 20)} />)
+		renderUI(<CalendarRangeInternal rangeEnd={d(2024, 5, 20)} />)
 
 		expect(screen.getByText('May 2024')).toBeInTheDocument()
 	})
 
 	it('follows endpoints that the parent moves to another month', () => {
 		const { rerender } = renderUI(
-			<CalendarRange rangeStart={d(2024, 3, 5)} rangeEnd={d(2024, 3, 10)} />,
+			<CalendarRangeInternal rangeStart={d(2024, 3, 5)} rangeEnd={d(2024, 3, 10)} />,
 		)
 
-		rerender(<CalendarRange rangeStart={d(2024, 7, 1)} rangeEnd={d(2024, 7, 31)} />)
+		rerender(<CalendarRangeInternal rangeStart={d(2024, 7, 1)} rangeEnd={d(2024, 7, 31)} />)
 
 		expect(screen.getByText('July 2024')).toBeInTheDocument()
 	})
@@ -234,7 +240,9 @@ describe('CalendarRange value', () => {
 	it('previews the band from the start to the hovered day, and selects only the start', () => {
 		const onHoverDateChange = vi.fn()
 
-		renderUI(<CalendarRange defaultMonth={d(2024, 3, 1)} onHoverDateChange={onHoverDateChange} />)
+		renderUI(
+			<CalendarRangeInternal defaultMonth={d(2024, 3, 1)} onHoverDateChange={onHoverDateChange} />,
+		)
 
 		fireEvent.click(findDay(5) as HTMLElement)
 
@@ -331,7 +339,7 @@ describe('CalendarRange value', () => {
 		const onValueChange = vi.fn()
 
 		renderUI(
-			<CalendarRange
+			<CalendarRangeInternal
 				rangeStart={null}
 				rangeEnd={null}
 				defaultMonth={d(2024, 3, 1)}

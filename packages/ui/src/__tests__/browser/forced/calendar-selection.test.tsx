@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { Calendar, CalendarRange } from '../../../components/calendar'
+import { Calendar } from '../../../components/calendar'
+import { CalendarRangeInternal } from '../../../components/calendar/calendar-range'
 import { present, renderUI } from '../../helpers'
 import { eachAuthorScheme, systemColor } from '../helpers/forced-colors'
 
@@ -150,7 +151,7 @@ describe('calendar selection under forced colors (real browser)', () => {
 			const { range } = month()
 
 			const { container } = renderUI(
-				<CalendarRange rangeStart={range.start} rangeEnd={range.end} />,
+				<CalendarRangeInternal rangeStart={range.start} rangeEnd={range.end} />,
 			)
 
 			const days = [...container.querySelectorAll<HTMLElement>('[role=option][aria-selected=true]')]
@@ -184,7 +185,7 @@ describe('calendar selection under forced colors (real browser)', () => {
 			)
 
 			const { container } = renderUI(
-				<CalendarRange
+				<CalendarRangeInternal
 					rangeStart={range.start}
 					rangeEnd={range.end}
 					active={{ zone: 'grid', date: inner }}
