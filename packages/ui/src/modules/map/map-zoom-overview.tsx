@@ -12,19 +12,13 @@ import { MAP_ZOOM_FIT } from './engine/map-constants'
 import type { MapClientBox } from './engine/map-projection/frame'
 import { clientToFrame } from './engine/map-projection/frame'
 import { invertTransform, transformAttribute } from './engine/map-zoom/transform'
-import type { MapZoomControlsPlacement } from './engine/types'
 import type { MapFrameShape } from './use-map-shape'
 import type { MapZoom } from './use-map-zoom'
 
-/** Props for {@link MapZoomOverview}: the geography to draw, and the side of the zoom buttons. @internal */
+/** Props for {@link MapZoomOverview}: the geography to draw. @internal */
 type MapZoomOverviewProps = {
 	/** The region paths, the transform that carries them onto the drawn frame, and that frame. */
 	shape: Pick<MapFrameShape, 'paths' | 'regionFrame' | 'viewWidth' | 'viewHeight'>
-	/**
-	 * The side of the zoom buttons, or `null` for none. The inset takes the
-	 * bottom corner on the left for `left`, and on the right in every other case.
-	 */
-	controls: MapZoomControlsPlacement | null
 }
 
 /**
@@ -54,12 +48,14 @@ type MapZoomOverviewProps = {
 export function MapZoomOverview(props: MapZoomOverviewProps) {
 	const zoom = useMapZoomView()
 
-	if (zoom === null || zoom.transform.k <= MAP_ZOOM_FIT) return null
+	if (zoom === null || !zoom.overview || zoom.transform.k <= MAP_ZOOM_FIT) return null
 
 	// The side is the key, so an inset that changes corners mounts again, and its
 	// ref measures the room on the new side. A resize observer reports a change
-	// of size, and a change of corners keeps the size.
-	const side = props.controls === 'left' ? 'left' : 'right'
+	// of size, and a change of corners keeps the size. The inset takes the
+	// bottom corner on the side of the zoom buttons, or the right where there
+	// are none.
+	const side = zoom.controls === 'left' ? 'left' : 'right'
 
 	return <MapZoomOverviewInset key={side} shape={props.shape} side={side} zoom={zoom} />
 }

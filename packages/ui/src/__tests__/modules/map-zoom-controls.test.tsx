@@ -52,8 +52,8 @@ describe('MapZoomControls', () => {
 		expect(bySlot(container, 'map-plot-box')).toBeNull()
 	})
 
-	it('shows none with `zoomControls={false}`, and the keys still zoom', () => {
-		const { container, plot, queryByRole } = renderControls({ zoomControls: false })
+	it('shows none with `controls: false`, and the keys still zoom', () => {
+		const { container, plot, queryByRole } = renderControls({ zoom: { controls: false } })
 
 		expect(queryByRole('group', { name: 'Zoom' })).toBeNull()
 
@@ -82,7 +82,7 @@ describe('MapZoomControls', () => {
 		['left', Node.DOCUMENT_POSITION_FOLLOWING],
 		['right', Node.DOCUMENT_POSITION_FOLLOWING],
 	] as const)('puts the group on the %s side, in the order of the screen', (side, position) => {
-		const { container, plot, getByRole } = renderControls({ zoomControls: side })
+		const { container, plot, getByRole } = renderControls({ zoom: { controls: side } })
 
 		expect(bySlot(container, 'map-plot-box')).toHaveAttribute('data-zoom-controls', side)
 
@@ -114,7 +114,7 @@ describe('MapZoomControls', () => {
 	})
 
 	it('marks a button at the end of its range aria-disabled, and drops its press', () => {
-		const { container, zoomIn, zoomOut, reset } = renderControls({ zoom: 2 })
+		const { container, zoomIn, zoomOut, reset } = renderControls({ zoom: { max: 2 } })
 
 		// At the fit, the view can go nowhere but in.
 		expect(zoomOut()).toHaveAttribute('aria-disabled', 'true')

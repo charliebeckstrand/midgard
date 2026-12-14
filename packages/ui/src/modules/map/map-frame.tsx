@@ -21,7 +21,7 @@ import type { MapKeyboardOptions } from './use-map-keyboard'
 import { useMapKeyboard } from './use-map-keyboard'
 import type { MapFrameShape } from './use-map-shape'
 import { useMapTouchTap } from './use-map-touch-tap'
-import type { MapZoomOptions } from './use-map-zoom'
+import type { MapZoomParams } from './use-map-zoom'
 
 /**
  * Props for {@link MapFrame}: the assembled parts laid out around the plot. The
@@ -43,7 +43,7 @@ type MapFrameProps = Omit<ComponentProps<'div'>, 'ref' | 'children'> & {
 	/** The frame's outer box; its measured width drives the range bar's tier-aware placement. */
 	containerRef: Ref<HTMLDivElement>
 	/** What the view transform needs; the provider mounts around the plot alone. */
-	zoom: MapZoomOptions
+	zoom: MapZoomParams
 	/** Whether the pointer can drive the readout or the pointed emphasis; gates the hover provider's scroll listener. */
 	hover: boolean
 	/** Whether the region paths take the pointer; the hover provider's scroll-settle gate. */
@@ -217,10 +217,6 @@ type MapPlotRegionProps = Pick<ComponentProps<'div'>, 'aria-label' | 'aria-label
 	tooltip: ReactNode
 	/** What the keyboard cursor needs; the plat resolves it, this element hosts it. */
 	keyboard: Omit<MapKeyboardOptions, 'zoom'>
-	/** Where a zooming plot shows its zoom buttons ({@link MapZoomControls}), or `null` for none. */
-	controls: MapZoomControlsPlacement | null
-	/** Whether a zoomed view shows the overview inset ({@link MapZoomOverview}). */
-	overview: boolean
 	children: ReactNode
 }
 
@@ -237,8 +233,6 @@ export function MapPlotRegion({
 	aside,
 	tooltip,
 	keyboard: options,
-	controls,
-	overview,
 	children,
 	'aria-label': ariaLabel,
 	'aria-labelledby': ariaLabelledBy,
@@ -247,6 +241,9 @@ export function MapPlotRegion({
 	// the plat is above it, which is the whole point of holding the view state
 	// below the plat.
 	const zoom = useMapZoomView()
+
+	// The side of the zoom buttons ({@link MapZoomControls}), or `null` for none.
+	const controls = zoom?.controls ?? null
 
 	const keyboard = useMapKeyboard({ ...options, zoom: zoom?.cursor ?? null })
 
@@ -328,7 +325,7 @@ export function MapPlotRegion({
 			</PlotBox>
 
 			{/* Before the tooltip, so a readout near the corner paints over it. */}
-			{overview && <MapZoomOverview shape={shape} controls={controls} />}
+			<MapZoomOverview shape={shape} />
 
 			{tooltip}
 		</div>

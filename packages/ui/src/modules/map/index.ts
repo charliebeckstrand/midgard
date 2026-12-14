@@ -11,7 +11,7 @@ export type { MapRouteFailure, MapRouteFailureKind } from './engine/map-routing/
 export { type FetchOsrmRouteOptions, fetchOsrmRoute } from './engine/map-routing/osrm'
 export type { MapRouteAnswer, MapRouteResult } from './engine/map-routing/result'
 export type { MapZipSelection } from './engine/map-zip/selection'
-export type { MapZoomInput, MapZoomModifier } from './engine/map-zoom/input'
+export type { MapZoomModifier, MapZoomOptions } from './engine/map-zoom/input'
 export type { MapTransform } from './engine/map-zoom/transform'
 export type {
 	DataKey,
