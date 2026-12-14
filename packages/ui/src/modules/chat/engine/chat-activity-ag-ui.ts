@@ -320,12 +320,12 @@ const startRun: Reader = (log) => ({
 	running: true,
 })
 
-/** Each line that runs fails, as when the reader stops a reply. @internal */
 /** The log with no run going on. It is `log` itself when no run goes on. @internal */
 function endRun(log: ChatAgUiActivity): ChatAgUiActivity {
 	return log.running ? { ...log, running: false } : log
 }
 
+/** Each line that runs fails, as when the reader stops a reply. @internal */
 const failAll: Reader = (log, event) => endCalls(log, Object.keys(log.calls), 'failed', event)
 
 /**
