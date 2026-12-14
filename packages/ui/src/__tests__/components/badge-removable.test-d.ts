@@ -1,6 +1,5 @@
 import { describe, expectTypeOf, it } from 'vitest'
-import type { BadgeVariants } from '../../components/badge'
-import type { BadgeRemovableProps } from '../../components/badge/badge-removable'
+import type { BadgeRemovableProps, BadgeVariants } from '../../components/badge'
 
 describe('BadgeRemovable', () => {
 	it('takes each color of the Badge axis, the extended hues included', () => {

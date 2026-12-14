@@ -2,7 +2,7 @@
 
 import type { HTMLAttributes, ReactNode } from 'react'
 import { Fragment, useCallback, useId, useRef } from 'react'
-import { BadgeRemovable } from '../../components/badge/badge-removable'
+import { BadgeRemovable } from '../../components/badge'
 import { Button } from '../../components/button'
 import { announce } from '../../core/announcer'
 import { cn } from '../../core/cn'
