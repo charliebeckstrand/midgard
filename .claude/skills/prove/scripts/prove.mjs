@@ -251,8 +251,9 @@ export function moduleName(path) {
  * imports the file, and each test file that imports a script file, such as a
  * consumer or a test helper, that imports the file. The script matches the
  * end of the import path, also in a file that git does not track yet. It
- * finds an `index` file by its folder, but not an import through the barrel
- * of a folder above, such as `../../hooks`: give `--tests` for it.
+ * follows one file between a test and the file, so a test that reaches the
+ * file through two, such as a barrel that re-exports another barrel, needs
+ * `--tests`.
  */
 function directTests(root, pkgDir, path) {
 	const importers = (file) => {
