@@ -1,11 +1,11 @@
 import { describe, expectTypeOf, it } from 'vitest'
-import type { ListProps } from '../../components/list'
+import type { ListProps, ListReorderDetail } from '../../components/list'
 
 type Item = { id: string; label: string }
 
 describe('List', () => {
 	it('keeps the two reorder arms of ListProps (compile-time)', () => {
-		// The arms share one declaration of `getKey` and `onReorder`, so the API
+		// The arms share one declaration of `getKey` and the reorder callbacks, so the API
 		// prints each type one time. A list with `onReorder` needs `getKey` and can
 		// drop the auto handle.
 		type Arms<P> = P extends unknown ? Pick<P, keyof ReorderArm & keyof P> : never
@@ -13,19 +13,25 @@ describe('List', () => {
 		type ReorderArm = {
 			handle?: boolean
 			getKey?: (item: Item) => string
-			onReorder?: (next: Item[]) => void
+			onReorder?: (next: Item[], detail: ListReorderDetail) => void
+			onReorderStart?: (key: string) => void
+			onReorderEnd?: (key: string) => void
 		}
 
 		type Expected =
 			| {
 					handle?: boolean
 					getKey: (item: Item) => string
-					onReorder?: (next: Item[]) => void
+					onReorder?: (next: Item[], detail: ListReorderDetail) => void
+					onReorderStart?: (key: string) => void
+					onReorderEnd?: (key: string) => void
 			  }
 			| {
 					handle?: undefined
 					getKey?: (item: Item) => string
 					onReorder?: undefined
+					onReorderStart?: undefined
+					onReorderEnd?: undefined
 			  }
 
 		expectTypeOf<Arms<ListProps<Item>>>().toEqualTypeOf<Expected>()

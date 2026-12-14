@@ -15,6 +15,7 @@ import {
 	useSortableList,
 } from '../../primitives/sortable/use-sortable-list'
 import type { Orientation } from '../../types/orientation'
+import type { ReorderDetail } from '../../types/reorder-detail'
 import { ListItemContext, useListItemContext } from './context'
 
 /**
@@ -32,12 +33,14 @@ type ListDndGroupProps = ComponentProps<'ul'> & {
 	orientation: Orientation
 	/** Whether a drop can commit. A drag that runs when it turns false ends as a cancel. */
 	enabled: boolean
-	/** Called once, on a drop that changes the order, with the next order of keys. */
-	onReorder: (order: string[]) => void
+	/** Called once, on a drop that changes the order, with the next order of keys and the move. */
+	onReorder: (order: string[], detail: ReorderDetail) => void
 	/** The name of the row with a key, for the announcements. */
 	name: (id: string) => string
-	/** Called when a pointer drag starts, so a keyboard lift can drop. */
-	onStart: () => void
+	/** Called with the key of the row when a pointer drag starts, so a keyboard lift can drop. */
+	onStart: (id: string) => void
+	/** Called with the key of the row when a pointer drag ends: a drop, after any `onReorder`, or a cancel. */
+	onEnd: (id: string) => void
 }
 
 /** The keys are the items of the sortable list. */
@@ -54,6 +57,7 @@ function ListDndGroup({
 	onReorder,
 	name,
 	onStart,
+	onEnd,
 	...ul
 }: ListDndGroupProps) {
 	const { itemIds, strategy, dndContextProps } = useSortableList({
@@ -63,6 +67,7 @@ function ListDndGroup({
 		orientation,
 		disabled: !enabled,
 		onDragStart: onStart,
+		onDragEnd: onEnd,
 		describe: name,
 		keyboard: 'lift',
 	})

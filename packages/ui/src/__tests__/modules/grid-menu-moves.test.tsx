@@ -245,7 +245,11 @@ describe('Grid menu moves and width steps', () => {
 
 			fireEvent.click(item('Move down'))
 
-			expect(onReorder).toHaveBeenCalledWith([rows[1], rows[0], rows[2]])
+			expect(onReorder).toHaveBeenCalledWith([rows[1], rows[0], rows[2]], {
+				key: 1,
+				from: 0,
+				to: 1,
+			})
 
 			await expectAnnouncement('Alice moved to position 2 of 3.', 'assertive')
 
@@ -255,7 +259,11 @@ describe('Grid menu moves and width steps', () => {
 
 			fireEvent.click(item('Move up'))
 
-			expect(onReorder).toHaveBeenLastCalledWith([rows[0], rows[2], rows[1]])
+			expect(onReorder).toHaveBeenLastCalledWith([rows[0], rows[2], rows[1]], {
+				key: 3,
+				from: 2,
+				to: 1,
+			})
 		})
 
 		it('offers no row move while the rows do not reorder', () => {

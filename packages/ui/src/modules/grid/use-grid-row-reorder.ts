@@ -3,6 +3,7 @@
 import { useCallback, useMemo } from 'react'
 import { useIntl } from '../../primitives/intl/context'
 import type { SortableListOptions } from '../../primitives/sortable/use-sortable-list'
+import type { ReorderDetail } from '../../types/reorder-detail'
 import { rowName } from './engine/grid-row/cell'
 import type { GridRowReorder } from './grid-data-types'
 import { useGridItemMoves } from './use-grid-item-moves'
@@ -80,8 +81,20 @@ export function useGridRowReorder<T>({
 
 	const onReorderEnd = rowReorder?.onReorderEnd
 
+	// The drag and the menu name a row by the string of its key. The row at the
+	// target index of the next order is the row that moved. Its key is the key
+	// of the row, not the string.
 	const handleReorder = useCallback(
-		(next: GridRowItem<T>[]) => onReorder?.(next.map((item) => item.row)),
+		(next: GridRowItem<T>[], { from, to }: ReorderDetail) => {
+			const moved = next[to]
+
+			if (moved === undefined) return
+
+			onReorder?.(
+				next.map((item) => item.row),
+				{ key: moved.key, from, to },
+			)
+		},
 		[onReorder],
 	)
 

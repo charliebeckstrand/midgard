@@ -124,6 +124,8 @@ describe('useSortableList', () => {
 		expect(onReorder).toHaveBeenCalledOnce()
 
 		expect(onReorder.mock.calls[0]?.[0].map((item: Item) => item.id)).toEqual(['b', 'c', 'a'])
+
+		expect(onReorder.mock.calls[0]?.[1]).toEqual({ key: 'a', from: 0, to: 2 })
 	})
 
 	it.each([

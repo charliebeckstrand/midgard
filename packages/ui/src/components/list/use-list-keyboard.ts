@@ -3,9 +3,11 @@
 import type { RefObject } from 'react'
 import { useCallback } from 'react'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
+import type { KeyboardLiftBracket } from '../../hooks/use-keyboard-lifted'
 import { useKeyboardReorder } from '../../hooks/use-keyboard-reorder'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import type { Orientation } from '../../types/orientation'
+import type { ReorderDetail } from '../../types/reorder-detail'
 import { accessibleName } from '../../utilities/accessible-name'
 import { querySlot } from '../../utilities/query-slot'
 
@@ -27,7 +29,9 @@ type Options<T> = {
 	items: readonly T[]
 	getKey: (item: T) => string
 	orientation: Orientation
-	onReorder?: (next: T[]) => void
+	onReorder?: (next: T[], detail: ReorderDetail) => void
+	/** Called when a lift starts and when it ends. See `useKeyboardLifted`. */
+	bracket?: KeyboardLiftBracket
 	/** Whether the surface takes a lift. See `useKeyboardLifted`. */
 	enabled: boolean
 	/** List root; scopes item lookups so concurrent lists with overlapping ids don't cross-match. */
@@ -64,6 +68,7 @@ export function useListKeyboard<T>({
 	getKey,
 	orientation,
 	onReorder,
+	bracket,
 	enabled,
 	containerRef,
 }: Options<T>) {
@@ -85,8 +90,8 @@ export function useListKeyboard<T>({
 	return useKeyboardReorder({
 		items,
 		getKey,
-		// The list reports the next order alone.
-		onReorder: onReorder && ((next) => onReorder(next)),
+		onReorder,
+		bracket,
 		focusItem,
 		itemName: (id) => listItemName(containerRef.current, id),
 		stepFor: (key) => listStep(key, orientation, containerRef.current),

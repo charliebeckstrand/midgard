@@ -101,7 +101,71 @@ describe('List pointer reorder (real browser)', () => {
 
 		expect(onReorder.mock.calls[0]?.[0].map((item: Item) => item.id)).toEqual(['b', 'a', 'c'])
 
+		expect(onReorder.mock.calls[0]?.[1]).toEqual({ key: 'a', from: 0, to: 1 })
+
 		expect(first.getAttribute('aria-describedby')).toBeTruthy()
+	})
+
+	it('brackets a pointer drag with onReorderStart and onReorderEnd, after the drop', async () => {
+		const log: string[] = []
+
+		const { container } = renderUI(
+			<List
+				items={items}
+				getKey={(item) => item.id}
+				onReorder={(_next, { key }) => log.push(`reorder ${key}`)}
+				onReorderStart={(key) => log.push(`start ${key}`)}
+				onReorderEnd={(key) => log.push(`end ${key}`)}
+			>
+				{(item) => <ListItem>{item.label}</ListItem>}
+			</List>,
+		)
+
+		const [first, second] = allBySlot(getSlot(container, 'list'), 'list-item')
+
+		if (!first || !second) throw new Error('expected rows')
+
+		const held = await dragDown(first, second)
+
+		await expect.poll(() => log).toEqual(['start a'])
+
+		await held.release()
+
+		await expect.poll(() => log).toEqual(['start a', 'reorder a', 'end a'])
+	})
+
+	it('ends the bracket of a pointer drag that Escape cancels, with no reorder', async () => {
+		const log: string[] = []
+
+		const { container } = renderUI(
+			<List
+				items={items}
+				getKey={(item) => item.id}
+				onReorder={(_next, { key }) => log.push(`reorder ${key}`)}
+				onReorderStart={(key) => log.push(`start ${key}`)}
+				onReorderEnd={(key) => log.push(`end ${key}`)}
+			>
+				{(item) => <ListItem>{item.label}</ListItem>}
+			</List>,
+		)
+
+		const [first, second] = allBySlot(getSlot(container, 'list'), 'list-item')
+
+		if (!first || !second) throw new Error('expected rows')
+
+		const held = await dragDown(first, second)
+
+		await expect.poll(() => log).toEqual(['start a'])
+
+		document.dispatchEvent(
+			new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }),
+		)
+
+		await expect.poll(() => log).toEqual(['start a', 'end a'])
+
+		await held.release()
+
+		expect(log).toEqual(['start a', 'end a'])
 	})
 
 	// On macOS a Ctrl-click is the secondary click. The context menu can take the

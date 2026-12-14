@@ -151,7 +151,11 @@ describe('useListKeyboard', () => {
 
 			expect(move.preventDefault).toHaveBeenCalled()
 
-			expect(onReorder).toHaveBeenCalledExactlyOnceWith(makeItems(['b', 'a', 'c']))
+			expect(onReorder).toHaveBeenCalledExactlyOnceWith(makeItems(['b', 'a', 'c']), {
+				key: 'a',
+				from: 0,
+				to: 1,
+			})
 		})
 
 		it('ArrowUp moves the lifted item backward', () => {

@@ -4,12 +4,14 @@ import type { KeyboardEvent, RefObject } from 'react'
 import { useCallback, useMemo } from 'react'
 import { announce } from '../../core/announcer'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
+import type { KeyboardLiftBracket } from '../../hooks/use-keyboard-lifted'
 import { useKeyboardLifted } from '../../hooks/use-keyboard-lifted'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
 import type {
 	BoardMove,
+	BoardReorderDetail,
 	SortableBoard,
 	SortableContainer,
 } from '../../primitives/sortable/sortable-board'
@@ -19,6 +21,7 @@ import {
 	describeMove,
 	describeReturn,
 	indexBoard,
+	returnDetail,
 } from '../../primitives/sortable/sortable-board'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { querySlot } from '../../utilities/query-slot'
@@ -104,7 +107,7 @@ function carryCard<T, C extends SortableContainer<T>>(
  * Keyboard reordering and an accessible drag alternative for the {@link Kanban}
  * board (APG grabbed-element pattern). Space lifts a card or drops it, and a
  * live region announces each step. Each step commits through `onReorder`.
- * Enter keeps the moves, and Escape reports the columns of the lift start. While a card is lifted, the arrow keys move
+ * Enter keeps the moves, and Escape reports the columns of the lift start and the move of the card back there. While a card is lifted, the arrow keys move
  * it in its column and across columns. While no card is lifted, the arrow keys,
  * Home, and End move the focus between cards. Emits the next columns
  * through `onReorder`. Returns the lifted-card state and the card
@@ -115,12 +118,15 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 	columns,
 	getKey,
 	onReorder,
+	bracket,
 	enabled,
 	containerRef,
 }: {
 	columns: C[]
 	getKey: (item: T) => string
-	onReorder?: (next: C[]) => void
+	onReorder?: (next: C[], detail: BoardReorderDetail) => void
+	/** Called when a lift starts and when it ends. See `useKeyboardLifted`. */
+	bracket?: KeyboardLiftBracket
 	/** Whether the surface takes a lift. See `useKeyboardLifted`. */
 	enabled: boolean
 	/** Board root; scopes card lookups so concurrent boards (and the drag overlay clone) don't cross-match. */
@@ -154,7 +160,7 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 		refocus: refocusCard,
 		endRefocus,
 		onBlur: onCardBlur,
-	} = useKeyboardLifted<C[]>(focusCard, enabled, orderKey)
+	} = useKeyboardLifted<C[]>(focusCard, enabled, orderKey, bracket)
 
 	// A stable event, so that the key handler keeps one identity. With `columns`
 	// in its dependencies, the handler, and through it the board context, took a
@@ -202,15 +208,21 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 			cancel: () => {
 				const origin = takeOrigin()
 
-				if (origin === null || !onReorder) {
+				const originBoard = origin && indexBoard(origin, getKey)
+
+				const detail = originBoard && returnDetail(board, originBoard, cardId)
+
+				if (origin === null || originBoard === null || detail === null || !onReorder) {
 					drop(describe)
 
 					return
 				}
 
-				onReorder(origin)
+				onReorder(origin, detail)
 
-				const slot = currentSlot(indexBoard(origin, getKey), cardId)
+				setLiftedCardId(null)
+
+				const slot = currentSlot(originBoard, cardId)
 
 				announce(describeReturn(intl, names, cardId, slot), { assertive: true })
 
@@ -219,7 +231,7 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 			commit:
 				onReorder &&
 				((move) => {
-					onReorder(move.containers)
+					onReorder(move.containers, move.detail)
 
 					markMoved()
 
@@ -265,7 +277,7 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 
 		if (!move) return
 
-		onReorder(move.containers)
+		onReorder(move.containers, move.detail)
 
 		const names = { ...kanbanNames(containerRef), item: () => cardName }
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Fragment, createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import type { KanbanReorderDetail } from '../../modules/kanban'
 import {
 	Kanban,
 	KanbanCard,
@@ -81,7 +82,15 @@ const keyboardColumns: Column[] = [
 	{ id: 'done', title: 'Done', items: [{ id: 'd', title: 'D' }] },
 ]
 
-function KeyboardBoard({ onReorder }: { onReorder?: (next: Column[]) => void } = {}) {
+function KeyboardBoard({
+	onReorder,
+	onReorderStart,
+	onReorderEnd,
+}: {
+	onReorder?: (next: Column[], detail: KanbanReorderDetail) => void
+	onReorderStart?: (key: string) => void
+	onReorderEnd?: (key: string) => void
+} = {}) {
 	const [cols, setCols] = useState(keyboardColumns)
 
 	return (
@@ -89,11 +98,13 @@ function KeyboardBoard({ onReorder }: { onReorder?: (next: Column[]) => void } =
 			columns={cols}
 			getKey={(item: Item) => item.id}
 			aria-label="Board"
-			onReorder={(next) => {
+			onReorder={(next, detail) => {
 				setCols(next)
 
-				onReorder?.(next)
+				onReorder?.(next, detail)
 			}}
+			onReorderStart={onReorderStart}
+			onReorderEnd={onReorderEnd}
 		>
 			{cols.map((column) => (
 				<KanbanColumn key={column.id} value={column.id} aria-label={column.title}>
@@ -670,6 +681,26 @@ describe('Kanban keyboard reorder', () => {
 		expect(document.activeElement).toBe(getHandle(container, 'd'))
 	})
 
+	it('brackets a keyboard lift with onReorderStart and onReorderEnd, around its moves', () => {
+		const log: string[] = []
+
+		const { container } = renderUI(
+			<KeyboardBoard
+				onReorder={(_next, { key }) => log.push(`reorder ${key}`)}
+				onReorderStart={(key) => log.push(`start ${key}`)}
+				onReorderEnd={(key) => log.push(`end ${key}`)}
+			/>,
+		)
+
+		const handle = liftedCard(container)
+
+		fireEvent.keyDown(handle, { key: 'ArrowDown' })
+
+		fireEvent.keyDown(handle, { key: 'Enter' })
+
+		expect(log).toEqual(['start a', 'reorder a', 'end a'])
+	})
+
 	it('reorders within the column when a lifted card is moved down', () => {
 		const onReorder = vi.fn()
 
@@ -696,6 +727,14 @@ describe('Kanban keyboard reorder', () => {
 		fireEvent.keyDown(handle, { key: 'ArrowRight' })
 
 		const next = onReorder.mock.calls[0]?.[0]
+
+		expect(onReorder.mock.calls[0]?.[1]).toEqual({
+			key: 'a',
+			from: 0,
+			to: 1,
+			fromColumn: 'todo',
+			toColumn: 'done',
+		})
 
 		expect(itemIds(next, 'todo')).toEqual(['b', 'c'])
 
@@ -1111,8 +1150,12 @@ describe('KanbanCardMenu', () => {
 		columns = keyboardColumns,
 		named = true,
 		disabled,
+		onReorderStart,
+		onReorderEnd,
 	}: {
-		onReorder?: (next: Column[]) => void
+		onReorderStart?: (key: string) => void
+		onReorderEnd?: (key: string) => void
+		onReorder?: (next: Column[], detail: KanbanReorderDetail) => void
 		columns?: Column[]
 		disabled?: boolean
 		/** Whether each column takes an `aria-label`. */
@@ -1128,12 +1171,14 @@ describe('KanbanCardMenu', () => {
 				disabled={disabled}
 				onReorder={
 					onReorder &&
-					((next: Column[]) => {
+					((next: Column[], detail: KanbanReorderDetail) => {
 						setCols(next)
 
-						onReorder(next)
+						onReorder(next, detail)
 					})
 				}
+				onReorderStart={onReorderStart}
+				onReorderEnd={onReorderEnd}
 			>
 				{cols.map((column) => (
 					<KanbanColumn
@@ -1195,6 +1240,32 @@ describe('KanbanCardMenu', () => {
 			['b', 'c'],
 			['d', 'a'],
 		])
+
+		expect(onReorder.mock.lastCall?.[1]).toEqual({
+			key: 'a',
+			from: 0,
+			to: 1,
+			fromColumn: 'todo',
+			toColumn: 'done',
+		})
+	})
+
+	it('fires no onReorderStart or onReorderEnd for a move from the menu', async () => {
+		const onReorderStart = vi.fn()
+
+		const onReorderEnd = vi.fn()
+
+		const { container } = renderUI(
+			<MenuBoard onReorder={vi.fn()} onReorderStart={onReorderStart} onReorderEnd={onReorderEnd} />,
+		)
+
+		const user = await openMenu(container, 'b')
+
+		await user.click(screen.getByRole('menuitem', { name: 'Move up' }))
+
+		expect(onReorderStart).not.toHaveBeenCalled()
+
+		expect(onReorderEnd).not.toHaveBeenCalled()
 	})
 
 	it('moves the card one place in its column', async () => {

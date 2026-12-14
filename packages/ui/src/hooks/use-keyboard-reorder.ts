@@ -9,9 +9,11 @@ import {
 	sortableReturnedText,
 	sortableSubject,
 } from '../primitives/sortable/sortable-messages'
+import type { ReorderDetail } from '../types/reorder-detail'
 import { clamp } from '../utilities/clamp'
 import { hasBrowserModifier } from '../utilities/modifier-keys'
 import { moveItem } from '../utilities/move-item'
+import type { KeyboardLiftBracket } from './use-keyboard-lifted'
 import { useKeyboardLifted } from './use-keyboard-lifted'
 import { useStableEvent } from './use-stable-event'
 
@@ -27,10 +29,13 @@ export type KeyboardReorderOptions<T> = {
 	/** Stable key extractor. */
 	getKey: (item: T) => string
 	/**
-	 * Called with the next ordering, the key of the item that moved, and its new
-	 * index. Omit to navigate without reordering.
+	 * Called with the next ordering and the move: the key of the item that
+	 * moved, its index before, and its index after. Omit to navigate without
+	 * reordering.
 	 */
-	onReorder?: (next: T[], id: string, index: number) => void
+	onReorder?: (next: T[], detail: ReorderDetail) => void
+	/** Called when a lift starts and when it ends. See `useKeyboardLifted`. */
+	bracket?: KeyboardLiftBracket
 	/** Moves focus to the item with the key. It must keep its identity. */
 	focusItem: (id: string) => void
 	/** The accessible name of the item with the key, for announcements. */
@@ -110,7 +115,7 @@ function useOrderKey<T>({ items, getKey }: Pick<KeyboardReorderOptions<T>, 'item
  * The keyboard reorder model of a sortable list. Space lifts, a step key moves focus
  * or, when lifted, moves the item, Home and End jump to the ends, and Enter drops. Each step
  * commits through `onReorder`. Escape cancels the lift: it reports the order of the lift start,
- * the key of the item, and its index there. Each change is announced.
+ * and the move of the item back to its index there. Each change is announced.
  *
  * @remarks
  * A step clamps at the ends and does not wrap. `onItemKeyDown` is a stable event: it keeps its
@@ -141,7 +146,7 @@ export function useKeyboardReorder<T>(options: KeyboardReorderOptions<T>) {
 		refocus,
 		endRefocus,
 		onBlur: onItemBlur,
-	} = useKeyboardLifted<readonly T[]>(options.focusItem, options.enabled, orderKey)
+	} = useKeyboardLifted<readonly T[]>(options.focusItem, options.enabled, orderKey, options.bracket)
 
 	/**
 	 * Lifted: Escape puts the items back in the order of the lift start, as a pointer
@@ -158,7 +163,12 @@ export function useKeyboardReorder<T>(options: KeyboardReorderOptions<T>) {
 			return
 		}
 
-		onReorder(back.items, at.id, back.index)
+		// The item can be gone from the order of now, and then it moves from its origin.
+		const from = at.index === -1 ? back.index : at.index
+
+		onReorder(back.items, { key: at.id, from, to: back.index })
+
+		setLiftedId(null)
 
 		const slot = { position: back.index + 1, total: back.items.length }
 
@@ -209,7 +219,7 @@ export function useKeyboardReorder<T>(options: KeyboardReorderOptions<T>) {
 
 			if (!onReorder || at.index === -1 || target === at.index) return
 
-			onReorder(moveItem(items, at.index, target), at.id, target)
+			onReorder(moveItem(items, at.index, target), { key: at.id, from: at.index, to: target })
 
 			markMoved()
 
@@ -273,7 +283,7 @@ export function useKeyboardReorder<T>(options: KeyboardReorderOptions<T>) {
 
 		if (target === index) return
 
-		onReorder(moveItem(items, index, target), id, target)
+		onReorder(moveItem(items, index, target), { key: id, from: index, to: target })
 
 		announce(sortableMovedText(intl, name, { position: target + 1, total: items.length }), {
 			assertive: true,

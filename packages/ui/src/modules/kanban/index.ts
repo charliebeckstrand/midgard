@@ -10,4 +10,4 @@ export {
 } from './kanban-column-body'
 export { KanbanColumnHeader, type KanbanColumnHeaderProps } from './kanban-column-header'
 export { KanbanColumnTitle, type KanbanColumnTitleProps } from './kanban-column-title'
-export type { KanbanColumnBase } from './types'
+export type { KanbanColumnBase, KanbanReorderDetail } from './types'

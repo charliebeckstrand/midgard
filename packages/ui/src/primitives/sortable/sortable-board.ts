@@ -5,8 +5,8 @@
  * read. A pointer drag reads the index on each move, so no lookup scans the
  * board.
  *
- * Each move reads a board, and gives the next containers and the slot that the
- * item lands in. A move that changes nothing gives `null`, so the caller
+ * Each move reads a board, and gives the next containers, the slot that the
+ * item lands in, and the detail of the move. A move that changes nothing gives `null`, so the caller
  * reports no reorder. Each container that a move does not touch keeps its
  * identity.
  *
@@ -15,6 +15,7 @@
  * pointer in its container.
  */
 
+import type { ReorderDetail } from '../../types/reorder-detail'
 import { moveItem } from '../../utilities/move-item'
 import { sameElements } from '../../utilities/same-elements'
 import type { IntlShape } from '../intl/types'
@@ -56,8 +57,17 @@ export type SortableBoard<T, C extends SortableContainer<T>> = {
  */
 export type BoardSlot = { containerId: string; position: number; total: number }
 
-/** The result of a move: the next containers, and the slot that the item lands in. @internal */
-export type BoardMove<C> = { containers: C[]; slot: BoardSlot }
+/**
+ * The move of one item on a board. It gives the key of the item, and its
+ * index in its container before and after the move. It also gives the ids of
+ * the two containers, which are the same for a move in one container.
+ *
+ * @internal
+ */
+export type BoardReorderDetail = ReorderDetail & { fromContainer: string; toContainer: string }
+
+/** The result of a move: the next containers, the slot that the item lands in, and the detail of the move. @internal */
+export type BoardMove<C> = { containers: C[]; slot: BoardSlot; detail: BoardReorderDetail }
 
 /**
  * The names that the announcements of a board read. The caller reads them from
@@ -266,6 +276,14 @@ export function boardMove<T, C extends SortableContainer<T>>(
 
 	if (!source || !target || item === undefined) return null
 
+	const detail = {
+		key: board.getKey(item),
+		from: from.itemIndex,
+		to: to.itemIndex,
+		fromContainer: source.id,
+		toContainer: target.id,
+	}
+
 	if (from.containerIndex === to.containerIndex) {
 		const items = moveItem(source.items, from.itemIndex, to.itemIndex)
 
@@ -275,7 +293,7 @@ export function boardMove<T, C extends SortableContainer<T>>(
 
 		const slot = { containerId: source.id, position: to.itemIndex + 1, total: items.length }
 
-		return { containers: containers as C[], slot }
+		return { containers: containers as C[], slot, detail }
 	}
 
 	const sourceItems = source.items.filter((_, index) => index !== from.itemIndex)
@@ -292,7 +310,35 @@ export function boardMove<T, C extends SortableContainer<T>>(
 
 	const slot = { containerId: target.id, position: to.itemIndex + 1, total: targetItems.length }
 
-	return { containers: containers as C[], slot }
+	return { containers: containers as C[], slot, detail }
+}
+
+/**
+ * The detail of a return, as a cancel reports it. The item `itemId` goes from
+ * its place on the board of now to its place on the board of `origin`. An
+ * item that is gone from the board of now moves from its origin place.
+ *
+ * @returns `null` when the item is not on the board of `origin`.
+ * @internal
+ */
+export function returnDetail<T, C extends SortableContainer<T>>(
+	now: SortableBoard<T, C>,
+	origin: SortableBoard<T, C>,
+	itemId: string,
+): BoardReorderDetail | null {
+	const back = currentSlot(origin, itemId)
+
+	if (back === null) return null
+
+	const at = currentSlot(now, itemId) ?? back
+
+	return {
+		key: itemId,
+		from: at.position - 1,
+		to: back.position - 1,
+		fromContainer: at.containerId,
+		toContainer: back.containerId,
+	}
 }
 
 /**

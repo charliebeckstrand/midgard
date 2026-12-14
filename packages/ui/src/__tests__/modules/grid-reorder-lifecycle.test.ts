@@ -97,4 +97,66 @@ describe('Grid row reorder lifecycle', () => {
 
 		expect(onReorderEnd).toHaveBeenCalledExactlyOnceWith('Bob')
 	})
+
+	it('reports the move of a drop with the key of the row, not the string of the drag id', () => {
+		const onReorder = vi.fn()
+
+		const keyed = [
+			{ id: 1, name: 'Alice' },
+			{ id: 2, name: 'Bob' },
+		]
+
+		const { result } = renderHook(() =>
+			useSortableList(
+				useGridRowReorder({
+					rowReorder: { onReorder },
+					enabled: true,
+					rows: keyed,
+					rowKeys: keyed.map((row) => row.id),
+				}).sortable,
+			),
+		)
+
+		act(() => {
+			result.current.dndContextProps.onDragEnd({
+				active: { id: '1' },
+				over: { id: '2' },
+			} as DragEndEvent)
+		})
+
+		expect(onReorder).toHaveBeenCalledExactlyOnceWith([keyed[1], keyed[0]], {
+			key: 1,
+			from: 0,
+			to: 1,
+		})
+	})
+
+	it('reports the move of a menu move with the key of the row', () => {
+		const onReorder = vi.fn()
+
+		const keyed = [
+			{ id: 1, name: 'Alice' },
+			{ id: 2, name: 'Bob' },
+			{ id: 3, name: 'Carol' },
+		]
+
+		const { result } = renderHook(() =>
+			useGridRowReorder({
+				rowReorder: { onReorder },
+				enabled: true,
+				rows: keyed,
+				rowKeys: keyed.map((row) => row.id),
+			}),
+		)
+
+		act(() => {
+			result.current.moves.move('3', 'first')
+		})
+
+		expect(onReorder).toHaveBeenCalledExactlyOnceWith([keyed[2], keyed[0], keyed[1]], {
+			key: 3,
+			from: 2,
+			to: 0,
+		})
+	})
 })

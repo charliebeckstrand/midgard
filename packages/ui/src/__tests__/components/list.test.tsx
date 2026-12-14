@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Confirm } from '../../components/confirm'
 import { DrawerBody } from '../../components/drawer'
-import type { ListItemProps, ListProps } from '../../components/list'
+import type { ListItemProps, ListProps, ListReorderDetail } from '../../components/list'
 import {
 	List,
 	ListDescription,
@@ -842,7 +842,11 @@ describe('List keyboard reordering', () => {
 		fireEvent.keyDown(content, { key: ' ' })
 		fireEvent.keyDown(content, { key: 'ArrowDown' })
 
-		expect(onReorder).toHaveBeenCalledWith([items[1], items[0], items[2]])
+		expect(onReorder).toHaveBeenCalledWith([items[1], items[0], items[2]], {
+			key: 'a',
+			from: 0,
+			to: 1,
+		})
 	})
 
 	it('moves no item from the keyboard in a locked scope, and ends a lift that the lock finds', () => {
@@ -905,7 +909,11 @@ describe('List keyboard reordering', () => {
 		// The row's stop and the consumer's props land on the same element, so a plain spread would
 		// have let one silently win, and a consumer's `onKeyDown` quietly disabling reorder on that
 		// row is a bug with nothing pointing at it.
-		expect(onReorder).toHaveBeenCalledWith([items[1], items[0], items[2]])
+		expect(onReorder).toHaveBeenCalledWith([items[1], items[0], items[2]], {
+			key: 'a',
+			from: 0,
+			to: 1,
+		})
 
 		expect(onKeyDown).toHaveBeenCalledTimes(2)
 	})
@@ -1040,6 +1048,34 @@ describe('List keyboard reordering', () => {
 		expect(onReorder.mock.calls[0]?.[0].map((i: Item) => i.id)).toEqual(expected)
 	})
 
+	it('brackets a keyboard lift with onReorderStart and onReorderEnd, around its moves', () => {
+		const log: string[] = []
+
+		const { container } = renderUI(
+			<List
+				items={items}
+				getKey={(i) => i.id}
+				onReorder={(_next, { key, from, to }) => log.push(`reorder ${key} ${from}>${to}`)}
+				onReorderStart={(key) => log.push(`start ${key}`)}
+				onReorderEnd={(key) => log.push(`end ${key}`)}
+			>
+				{(item) => <ListItem>{item.label}</ListItem>}
+			</List>,
+		)
+
+		const first = allBySlot(container, 'list-item')[0] as HTMLElement
+
+		first.focus()
+
+		fireEvent.keyDown(first, { key: ' ' })
+
+		fireEvent.keyDown(first, { key: 'End' })
+
+		fireEvent.keyDown(first, { key: 'Enter' })
+
+		expect(log).toEqual(['start a', 'reorder a 0>2', 'end a'])
+	})
+
 	it('ignores navigation when modifier keys are pressed', () => {
 		const { container } = renderList()
 
@@ -1146,7 +1182,7 @@ describe('ListItemMenu', () => {
 		disabled,
 		handle,
 	}: {
-		onReorder?: (next: Item[]) => void
+		onReorder?: (next: Item[], detail: ListReorderDetail) => void
 		orientation?: 'vertical' | 'horizontal'
 		disabled?: boolean
 		handle?: false
@@ -1162,10 +1198,10 @@ describe('ListItemMenu', () => {
 				handle={handle}
 				onReorder={
 					onReorder &&
-					((next: Item[]) => {
+					((next: Item[], detail: ListReorderDetail) => {
 						setRows(next)
 
-						onReorder(next)
+						onReorder(next, detail)
 					})
 				}
 			>
@@ -1288,6 +1324,8 @@ describe('ListItemMenu', () => {
 		await user.click(screen.getByRole('menuitem', { name: 'Move to bottom' }))
 
 		expect(order(container)).toEqual(['b', 'c', 'a'])
+
+		expect(onReorder).toHaveBeenCalledWith(expect.any(Array), { key: 'a', from: 0, to: 2 })
 	})
 
 	it('renders nothing in a list that cannot reorder', () => {

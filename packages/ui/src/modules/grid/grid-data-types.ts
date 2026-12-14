@@ -3,6 +3,7 @@ import type { TableElementProps, TableVariants } from '../../components/table'
 import type { ScaleStep } from '../../core/density/scale'
 import type { IntlShape } from '../../primitives/intl/types'
 import type { scale } from '../../recipes/kata/table'
+import type { ReorderDetail } from '../../types/reorder-detail'
 import type { GridSortState } from './context'
 import type { GridExportRows, GridExportable } from './engine/grid-export/types'
 import type { PinSide } from './engine/grid-pin/overrides'
@@ -391,6 +392,12 @@ export type GridExpandable<T> = {
 }
 
 /**
+ * The move of one row in a reorder of a {@link Grid}. It gives the key of the
+ * row, and the index of the row before and after the move.
+ */
+export type GridRowReorderDetail = ReorderDetail<string | number>
+
+/**
  * Row drag-reorder binding for {@link GridProps.rowReorder}. The consumer owns
  * the `rows` source, so the grid reports the reordered rows through `onReorder`
  * rather than mutating them. Apply the new order to your state, or persist it,
@@ -401,10 +408,11 @@ export type GridExpandable<T> = {
 export type GridRowReorder<T> = {
 	/**
 	 * Fires when a drag settles the rows into a new order, with the full row set
-	 * in that order (the same shape {@link List}'s `onReorder` takes). Reassign it
-	 * to your `rows` to commit the move.
+	 * in that order (the same shape {@link List}'s `onReorder` takes). The
+	 * second argument is the move of the row. Reassign the rows to your `rows`
+	 * to commit the move, or send the move to a server.
 	 */
-	onReorder: (rows: T[]) => void
+	onReorder: (rows: T[], detail: GridRowReorderDetail) => void
 	/**
 	 * Turns the drag handles off without dropping the handle column, e.g. while a
 	 * mutation is in flight. The grid also stands reordering down on its own

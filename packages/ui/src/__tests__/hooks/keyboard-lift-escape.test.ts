@@ -19,9 +19,26 @@ type Item = { id: string }
 
 type Column = KanbanColumnBase<Item> & { id: string; items: Item[] }
 
+/**
+ * The order of the reports of a lift. Each `reorder` gives the key and the
+ * indexes of its move, and `start` and `end` bracket the lift.
+ */
+function makeLog() {
+	const log: string[] = []
+
+	const bracket = {
+		onStart: (id: string) => log.push(`start ${id}`),
+		onEnd: (id: string) => log.push(`end ${id}`),
+	}
+
+	return { log, bracket }
+}
+
 /** A list that takes each reported order, as a controlled consumer does. */
 function setupList() {
 	const onReorder = vi.fn()
+
+	const { log, bracket } = makeLog()
 
 	const { result } = renderHook(() => {
 		const [items, setItems] = useState<Item[]>([{ id: 'a' }, { id: 'b' }, { id: 'c' }])
@@ -31,11 +48,17 @@ function setupList() {
 			items,
 			getKey: (item) => item.id,
 			orientation: 'vertical',
-			onReorder: (next) => {
-				onReorder(next.map((item) => item.id))
+			onReorder: (next, detail) => {
+				onReorder(
+					next.map((item) => item.id),
+					detail,
+				)
+
+				log.push(`reorder ${detail.key} ${detail.from}>${detail.to}`)
 
 				setItems(next)
 			},
+			bracket,
 			enabled: true,
 		})
 
@@ -46,12 +69,14 @@ function setupList() {
 		act(() => result.current.onItemKeyDown(id, makeKeyEvent(key)))
 	}
 
-	return { result, press, onReorder }
+	return { result, press, onReorder, log }
 }
 
 /** A board that takes each reported set of columns. */
 function setupBoard() {
 	const onReorder = vi.fn()
+
+	const { log, bracket } = makeLog()
 
 	const { result } = renderHook(() => {
 		const [columns, setColumns] = useState<Column[]>([
@@ -63,11 +88,19 @@ function setupBoard() {
 			containerRef,
 			columns,
 			getKey: (item) => item.id,
-			onReorder: (next) => {
-				onReorder(next.map((column) => column.items.map((item) => item.id)))
+			onReorder: (next, detail) => {
+				onReorder(
+					next.map((column) => column.items.map((item) => item.id)),
+					detail,
+				)
+
+				log.push(
+					`reorder ${detail.key} ${detail.fromContainer}${detail.from}>${detail.toContainer}${detail.to}`,
+				)
 
 				setColumns(next)
 			},
+			bracket,
 			enabled: true,
 		})
 
@@ -78,7 +111,7 @@ function setupBoard() {
 		act(() => result.current.onCardKeyDown(id, makeKeyEvent(key)))
 	}
 
-	return { result, press, onReorder }
+	return { result, press, onReorder, log }
 }
 
 /** The text of the last announcement. */
@@ -104,7 +137,7 @@ describe('Escape on a keyboard lift', () => {
 
 		press('a', 'Escape')
 
-		expect(onReorder).toHaveBeenLastCalledWith(['a', 'b', 'c'])
+		expect(onReorder).toHaveBeenLastCalledWith(['a', 'b', 'c'], { key: 'a', from: 2, to: 0 })
 
 		expect(result.current.liftedId).toBeNull()
 
@@ -170,7 +203,13 @@ describe('Escape on a keyboard lift', () => {
 
 		press('a1', 'Escape')
 
-		expect(onReorder).toHaveBeenLastCalledWith([['a1', 'a2'], ['b1']])
+		expect(onReorder).toHaveBeenLastCalledWith([['a1', 'a2'], ['b1']], {
+			key: 'a1',
+			from: 1,
+			to: 0,
+			fromContainer: 'b',
+			toContainer: 'a',
+		})
 
 		expect(result.current.liftedCardId).toBeNull()
 
@@ -189,5 +228,88 @@ describe('Escape on a keyboard lift', () => {
 		expect(onReorder).toHaveBeenCalledTimes(1)
 
 		expect(result.current.columns[1]?.items.map((item) => item.id)).toEqual(['b1', 'a1'])
+	})
+})
+
+describe('The bracket of a keyboard lift', () => {
+	beforeEach(() => {
+		vi.spyOn(announcer, 'announce').mockImplementation(() => {})
+	})
+
+	it('starts with the lift and ends after the last move of a list item', () => {
+		const { press, log } = setupList()
+
+		press('a', ' ')
+
+		press('a', 'ArrowDown')
+
+		press('a', 'Enter')
+
+		expect(log).toEqual(['start a', 'reorder a 0>1', 'end a'])
+	})
+
+	it('ends after the return of an Escape', () => {
+		const { press, log } = setupList()
+
+		press('a', ' ')
+
+		press('a', 'ArrowDown')
+
+		press('a', 'Escape')
+
+		expect(log).toEqual(['start a', 'reorder a 0>1', 'reorder a 1>0', 'end a'])
+	})
+
+	it.each([
+		['Space', (press: (id: string, key: string) => void) => press('a', ' ')],
+		['Escape with no move', (press: (id: string, key: string) => void) => press('a', 'Escape')],
+	])('ends a lift that %s drops', (_name, end) => {
+		const { press, log } = setupList()
+
+		press('a', ' ')
+
+		end(press)
+
+		expect(log).toEqual(['start a', 'end a'])
+	})
+
+	it('ends a lift on a blur', () => {
+		const { result, press, log } = setupList()
+
+		press('a', ' ')
+
+		act(() => result.current.onItemBlur())
+
+		expect(log).toEqual(['start a', 'end a'])
+	})
+
+	it('ends one lift before the lift of another item starts', () => {
+		const { press, log } = setupList()
+
+		press('a', ' ')
+
+		press('b', ' ')
+
+		expect(log).toEqual(['start a', 'end a', 'start b'])
+	})
+
+	it('reports the columns of each move of a Kanban card, and ends after the return', () => {
+		const { press, log } = setupBoard()
+
+		press('a1', ' ')
+
+		press('a1', 'ArrowDown')
+
+		press('a1', 'ArrowRight')
+
+		press('a1', 'Escape')
+
+		expect(log).toEqual([
+			'start a1',
+			'reorder a1 a0>a1',
+			'reorder a1 a1>b1',
+			'reorder a1 b1>a0',
+			'end a1',
+		])
 	})
 })
