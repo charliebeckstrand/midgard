@@ -71,8 +71,8 @@ describe('MapZoomOverview', () => {
 		expect(inset()).toHaveAttribute('aria-hidden', 'true')
 	})
 
-	it('shows none with `zoomOverview={false}`, or on a map that does not zoom', () => {
-		const off = renderOverview({ zoomOverview: false })
+	it('shows none with `overview: false`, or on a map that does not zoom', () => {
+		const off = renderOverview({ zoom: { overview: false } })
 
 		off.zoomIn()
 

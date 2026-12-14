@@ -29,7 +29,7 @@ import {
 	wheelZoomFactor,
 	zoomKeyFactor,
 } from './engine/map-zoom/gesture'
-import type { MapZoomInput, MapZoomSettings } from './engine/map-zoom/input'
+import type { MapZoomOptions, MapZoomSettings } from './engine/map-zoom/input'
 import { mapZoomSettings } from './engine/map-zoom/input'
 import type {
 	MapPanFrame,
@@ -115,11 +115,12 @@ export function zoomByKey(intl: IntlShape, cursor: MapZoomCursor, scale: MapZoom
 
 /**
  * What {@link useMapZoom} resolves, or `null` on a map that does not zoom: one
- * encoding of that bit, which every consumer tests the same way.
+ * encoding of that bit, which every consumer tests the same way. It holds what
+ * the `zoom` prop asks for, and the view state.
  *
  * @internal
  */
-export type MapZoom = {
+export type MapZoom = MapZoomSettings & {
 	/** The view transform the zoom layer draws through. */
 	transform: MapTransform
 	/** Frame units per CSS pixel: `1 / k`, the marks' one reading of the zoom. */
@@ -131,10 +132,6 @@ export type MapZoom = {
 	 * crossing.
 	 */
 	gesturing: boolean
-	/** The key that arms the wheel, or `null` where a plain wheel zooms. */
-	modifier: MapZoomSettings['modifier']
-	/** The ceiling of the scale, so a zoom-in control can tell that it is at the end. */
-	max: number
 	surface: MapZoomSurface
 	cursor: MapZoomCursor
 	/**
@@ -146,9 +143,9 @@ export type MapZoom = {
 }
 
 /** What {@link useMapZoom} needs from the plat. @internal */
-export type MapZoomOptions = {
+export type MapZoomParams = {
 	/** The public prop, in any of its forms. */
-	zoom: MapZoomInput | undefined
+	zoom: boolean | MapZoomOptions | undefined
 	/** The active viewBox frame, which the pan constraint is measured against. */
 	view: MapViewFrame
 	/** The plot's SVG, whose box converts a pointer's viewport position to frame units. */
@@ -232,7 +229,7 @@ export function useMapZoom({
 	svgRef,
 	subject,
 	onViewChange,
-}: MapZoomOptions): MapZoom | null {
+}: MapZoomParams): MapZoom | null {
 	// The subject rides with the transform rather than beside it, so a geography
 	// swap and the view it invalidates land in one write, and the reset happens
 	// during render, before the stale transform can paint. Gated on the zoom below,
@@ -930,8 +927,7 @@ export function useMapZoom({
 		transform,
 		unitsPerPixel: 1 / transform.k,
 		gesturing,
-		modifier: settings.modifier,
-		max,
+		...settings,
 		surface: {
 			onPointerDown,
 			onPointerMove,

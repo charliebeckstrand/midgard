@@ -182,6 +182,7 @@ The root commands, such as the build of each package and `pnpm check`, are in th
 | Wysiwyg in WebKit | `ALL_ENGINES=1 pnpm test:browser --project wysiwyg-webkit --project wysiwyg-floating-ui-webkit --project wysiwyg-floating-motion-webkit` |
 | The position of a floating panel during its exit, in WebKit | `ALL_ENGINES=1 pnpm test:browser --project floating-exit-webkit` |
 | The first paint of a chat transcript, in Firefox and WebKit | `ALL_ENGINES=1 pnpm test:browser --project first-paint-firefox --project first-paint-webkit` |
+| Where a line of text wraps, in WebKit | `ALL_ENGINES=1 pnpm test:browser --project wrap-webkit` |
 | The suite of the docs build (`src/__tests__/docs-build/`). It reads the output of `docs:build`, so run the build first | `pnpm test:docs-build` |
 | Code under the React Compiler ([CONVENTIONS.md](../../CONVENTIONS.md) §10.7) | `pnpm test:compiler` |
 | The accessibility tests in `src/__tests__/a11y` | `pnpm test:a11y` |
@@ -224,6 +225,9 @@ The pre-push hook runs `pnpm check`, and the commit-msg hook runs commitlint.
 The pre-commit hook corrects the format of each staged file with `biome check --write`, and `stage_fixed` stages the changes again (`pre-commit-format-boundary.test.ts`).
 A session in a project thread runs no hook of `.claude/settings.json`, so this hook formats its edits.
 It also stops a commit that adds a conflict marker, because Biome reads no Markdown.
+
+In a cloud session, `.claude/hooks/session-start.sh` repairs the toolchain, and it starts no background job.
+A warmup of the caches used about as much memory as the gate, so a push during the warmup ran out of memory (`session-start-warmup-boundary.test.ts`).
 
 [`scripts/README.md`](scripts/README.md) gives the script files under `scripts/` and the rule that keeps them runnable.
 [`.github/workflows/README.md`](../../.github/workflows/README.md) gives each CI job, what a merge requires, and the behaviors of GitHub Actions that surprise.

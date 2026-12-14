@@ -410,9 +410,10 @@ jobs:
   # `density-webkit`), the press files in the two browsers (`press-firefox`,
   # `press-webkit`), the Wysiwyg files in WebKit (`wysiwyg-webkit`,
   # `wysiwyg-floating-ui-webkit`, `wysiwyg-floating-motion-webkit`), the exit
-  # of a floating panel in WebKit (`floating-exit-webkit`), and the first
-  # paint of a chat transcript in the two browsers (`first-paint-firefox`,
-  # `first-paint-webkit`). A separate job, not a matrix entry of `browser`:
+  # of a floating panel in WebKit (`floating-exit-webkit`), the first paint
+  # of a chat transcript in the two browsers (`first-paint-firefox`,
+  # `first-paint-webkit`), and the line wrap files in WebKit (`wrap-webkit`).
+  # A separate job, not a matrix entry of `browser`:
   # only this job runs the two browsers. The instances hold a few files, so one job runs them with no
   # shard. `--project` runs only them, so the Chromium instances stay in
   # `browser`. The patterns select each instance by the end of its name: each
@@ -441,7 +442,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     container:
-      image: mcr.microsoft.com/playwright:v1.64.1-resolute
+      image: mcr.microsoft.com/playwright:v1.66.0-resolute
       options: --ipc=host
     steps:
       - uses: actions/checkout@v7

@@ -25,3 +25,7 @@ A failure in a test that the change reaches is real until you find its cause.
 2.1 When you accept a finding, reply with the reason that the [`review`](../review/SKILL.md) skill did not find it.
 
 2.2 When no rule of [`rules.md`](../review/rules.md) covers the finding, propose a rule.
+
+2.3 Fix each finding that you accept, also a Nit, and push the fix at once.
+Then resolve its thread.
+Do not keep a fix for a later push, because there can be no later push.

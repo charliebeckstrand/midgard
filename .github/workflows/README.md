@@ -35,6 +35,9 @@ The `test-apps` job runs the tests of the apps, `auth`, and `shared`, and the wo
 The `engines` job runs parts of the browser suite in Firefox and WebKit, in the Playwright image.
 It runs the density files and the press files in the two browsers (the `density-*` and `press-*` instances of `vitest.browser.config.ts`).
 It runs the Wysiwyg files in WebKit (the `wysiwyg-*-webkit` instances).
+It runs the files of a floating panel that animates out in WebKit (`floating-exit-webkit`).
+It runs the files of a first paint that only CSS opens at its place in the two browsers (`first-paint-firefox` and `first-paint-webkit`).
+It runs the files of where a line of text wraps in WebKit (`wrap-webkit`).
 The tag of that image is a literal in `ci.yml` and `density-stress.yml`.
 `playwright-image-boundary.test.ts` fails when the tag is not the version of Playwright that `ui` pins.
 A regex manager in `renovate.json` moves the tag with the package.
@@ -47,15 +50,22 @@ It fails when a build for a base path other than the root puts a file or a link 
 It fails when the bundle goes over its budget, or when a chunk holds the message parser of FormatJS (`bundle-budget.test.ts`).
 It also fails when the critical CSS does not hold the basic font faces.
 It also fails when a page loads a font file before the first paint.
+It also fails when the `<style>` of a page holds more than the font faces.
+The rules of the page go in a linked stylesheet.
+It also fails when the code that each page loads brings in the timeline of Motion before hydration.
 It fails on a WCAG 2.2 A or AA violation that axe finds in the light or the dark theme (`accessibility.test.ts`).
 It fails on a link to no page or to no element id (`links.test.ts`).
 It fails when the first paint of a page, before hydration, does not show the current sidebar item (`first-paint.test.ts`).
 It also fails when hydration moves the scroll of the sidebar or of a tab row.
+It fails when a load or a reload with a hash does not paint the element of the hash in the viewport before hydration.
+It fails when a `Form` that the reader submits before hydration does not post its values to its page.
+It fails when a dashboard demo loses its edit control after its board measures.
 It fails when the letters of a closed section of the index rail do not show after the reader opens the section in the drawer.
 It fails when the document of a page is taller than the viewport on a phone.
 Chrome on iOS then draws the old page under its toolbar for a frame.
 It reads the index rail of the sidebar (`index-rail.test.ts`).
 The rail must take a press in the gap at each side, and collapse the letters of a section that closes.
+A rail that is too short for its sections must hide with its room in the floating sheet of the drawer.
 It reads each page as a phone, and fails when two tap targets overlap (`touch-targets.test.ts`).
 It also fails when a finger on a target under 44 px can reach another target.
 It presses Tab and then Shift+Tab around each page in Chromium (`keyboard-walk.test.ts`).
@@ -111,7 +121,7 @@ The `Claude review` workflow (`claude-review.yml`) reviews a pull request when i
 A draft that becomes ready gets no second review.
 A comment of a collaborator that starts with `@claude review` also starts a review.
 A pull request from a fork gets no review, and the job passes with a notice.
-A pull request that a bot opened, such as one from Renovate, gets no review, also from a comment.
+A pull request that a bot opened, such as one from Renovate, gets no review, also from a comment (`review-bot-boundary.test.ts`).
 A push does not start a review.
 The review only writes comments, and a merge does not require it.
 It follows the rules of [`.claude/skills/review/rules.md`](../../.claude/skills/review/rules.md), and the [`review`](../../.claude/skills/review/SKILL.md) skill applies the same rules before a pull request opens ([`workflow`](../../.claude/skills/workflow/SKILL.md) §5).
@@ -127,6 +137,9 @@ It follows the rules of [`.claude/skills/review/rules.md`](../../.claude/skills/
 - A `pull_request` run reads the workflow file of the pull request, so a pull request that changes `claude-review.yml` gets a review from its own version.
   An `issue_comment` run reads the workflow file from the default branch, so an `@claude review` comment on the same pull request uses the version on `main`.
 - A comment that the job token writes starts no workflow run (#4592).
+- A branch or a ref such as `refs/pull/<n>/head` can move after a check.
+  A job can then check out a commit that it did not examine.
+  Thus each `ref:` of a workflow or a local action names a commit SHA (`checkout-ref-boundary.test.ts`).
 
 ---
 

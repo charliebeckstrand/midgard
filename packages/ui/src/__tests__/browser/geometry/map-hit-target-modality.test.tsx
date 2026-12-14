@@ -232,8 +232,7 @@ describe('dot hit target by pointer modality', () => {
 				aria-label="Test map"
 				geography={FIXTURE_GEOJSON}
 				width={400}
-				zoom
-				zoomControls={false}
+				zoom={{ controls: false }}
 			>
 				<MapPoints label="Stops" points={[{ at: [15, 5] }, { at: [15.16, 5] }]} />
 			</MapPlat>,

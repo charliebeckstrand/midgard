@@ -59,7 +59,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
-      image: mcr.microsoft.com/playwright:v1.64.1-resolute
+      image: mcr.microsoft.com/playwright:v1.66.0-resolute
       options: --ipc=host
     strategy:
       # Let each run finish, so that the result gives the crash rate.

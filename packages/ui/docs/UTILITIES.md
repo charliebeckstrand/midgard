@@ -23,6 +23,7 @@ A helper of `ui` that `ui/core` does not export lives here ([`CORE.md`](CORE.md)
 | `SECOND`, `MINUTE`, `HOUR`, `DAY`, `WEEK`, `MONTH`, `YEAR` | Time units in milliseconds. `MONTH` and `YEAR` are approximations, for choosing a unit or a step only. Import them from `utilities/time-units`. |
 | `MAX_TIMEOUT` | The longest delay that the platform timer holds, 2³¹−1 ms. Import it from `utilities/time-units`. |
 | `localWallDate` / `utcWallDate` | The local or the UTC `Date` of the fields of a wall-clock datetime. They use only the native `Date`, so a unit that reads them does not load `@internationalized/date`. Import them from `utilities/wall-date`. |
+| `toUtcDay` | The UTC midnight of the local day of a date. Text of the day in UTC then names the local day in each time zone. Import it from `utilities/wall-date`. |
 | `formatInteger` | Locale-formats `value` with no fraction digits (cached formatter). An optional `locale` overrides the runtime locale. |
 | `formatFraction` | Locale-formats `value` with up to two fraction digits (cached formatter). An optional `locale` overrides the runtime locale. |
 | `integerFormat` / `fractionFormat` | The cached formatter behind each helper above for a `locale`. Use it where a memo needs a stable input. |
@@ -114,6 +115,9 @@ Import these from `utilities/layer-stack`.
 | `isUnderEnteringOverlay` | Whether the backdrop of an overlay that covers an element still fades in. `MapPlat` holds a change of its selection then. |
 | `subscribeOverlaySignal` | Subscribes to the overlay signal: a surface on the stack opens. A tooltip closes on it, and its listener can give a function that runs when no surface is open any more. |
 | `claimEscape` | Claims Escape for a live gesture: holds the top of the layer stack, and with a listener cancels the gesture on Escape. Returns the release. The one Escape path of a drag or a resize. |
+| `EscapeClaimListener` *(type)* | The listener of `claimEscape`: the window of the gesture, and the cancel that an Escape press runs. |
+| `createPageDim` | Dims the elements of the page under an overlay, and returns a `PageDimHandle`. An element under more than one overlay shows the strongest dim. Import it from `utilities/page-dim`. |
+| `PageDimHandle` *(type)* | The dim of the page that an overlay holds. |
 
 ## Floating portals
 
@@ -142,6 +146,7 @@ They tell whether a press landed in a surface that opened from inside a containe
 | `createListenerRegistry` | Handlers for each key behind one shared native listener, which attaches for the first subscriber and detaches after the last. |
 | `ListenerRegistry` *(type)* | The `{ subscribe, source }` pair that `createListenerRegistry` returns. |
 | `ListenerRegistryOptions` *(type)* | How a registry makes the source of a key, attaches its listener, and whether it keeps an empty entry. |
+| `callEach` | Calls each handler with an event, in order. A handler that throws does not stop the others: a microtask throws the error again, so the global error handler gets it. Import it from `utilities/listener-registry`. |
 | `subscribeDocumentEvent` | Subscribes to a document event via one shared listener per type; returns an unsubscribe fn. |
 | `subscribeMediaQuery` | Subscribes to a media query via one shared `MediaQueryList` and `change` listener per query string; returns an unsubscribe fn. |
 | `matchesMediaQuery` | Whether a media query currently matches, read from the shared `MediaQueryList` when registered (client only). |
@@ -177,6 +182,8 @@ They tell whether a press landed in a surface that opened from inside a containe
 | `isTabbable` | Whether a match of `FOCUSABLE_SELECTOR` is in the tab order. It drops a hidden input, a control that `:disabled` matches, and each unchecked radio of a set that has a checked radio. |
 | `getTabbableElements` | The tab stops of a subtree in document order, by the rule of `isTabbable`. |
 | `getTabStops` | The element itself when it is a tab stop, or else the tab stops of its subtree, by the same rule. |
+| `elementPath` | The child indexes from a top element down to an element, or an empty path when the top does not hold it. A list keeps its focus through a move with it. Import it from `utilities/element-path`. |
+| `elementAtPath` | The element at a path below a top element, or `null`. |
 
 ## Stored choices
 
@@ -226,6 +233,7 @@ They tell whether a press landed in a surface that opened from inside a containe
 | `inTransformedSubtree` | Whether an element or one of its ancestors in the flattened tree has a transform. Import the two from `utilities/anchor-transforms`. |
 | `forceStyleFlush` | Makes the browser compute styles and layout now, so a CSS transition has a style to start from. It is a call, not a bare `offsetHeight` read, which the React Compiler removes. |
 | `whenLanded` | Calls a function when the transitions of a property under a layer have landed, and returns the cancel. Import it from `utilities/transition-landed`. |
+| `animateNumber` | Animates a number and gives each value to `onUpdate`, as `animate(from, to, transition)` of Motion does. It brings in only the animation of one value, not the timeline of Motion, so a module that each page loads uses it. Import it from `utilities/animate-number`. |
 | `textExtent` | The advance and the drawn width of a line of text in a face of the font of ui, from the table that `pnpm fonts` writes. It needs no DOM, so the server and the browser agree. It gives `null` for text outside the `basic` and `latin` subsets, or with a mark that does not compose. |
 | `TextFace` *(type)* | A face of the table: a size and a weight, such as `xs-semibold`, with tabular figures unless the name says `proportional`. Import it from `utilities/text-extent`. |
 

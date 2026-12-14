@@ -56,32 +56,46 @@ const MAX = 8
 const BOX = { left: 0, top: 0, width: 400, height: 200 }
 
 describe('mapZoomSettings', () => {
-	it("reads the prop's three on-forms to one ceiling, armed by the shift key", () => {
+	const DEFAULTS = { max: 8, modifier: 'shift', controls: 'right', overview: true }
+
+	it("reads the prop's on-forms to one ceiling, armed by the shift key", () => {
 		// The default the other way round would let a map dropped into a page
 		// swallow a scroll, which fails silently and strands the reader.
-		expect(mapZoomSettings(true)).toEqual({ max: 8, modifier: 'shift' })
+		expect(mapZoomSettings(true)).toEqual(DEFAULTS)
 
-		expect(mapZoomSettings(12)).toEqual({ max: 12, modifier: 'shift' })
+		expect(mapZoomSettings({ max: 12 })).toEqual({ ...DEFAULTS, max: 12 })
 
-		expect(mapZoomSettings({ max: 12 })).toEqual({ max: 12, modifier: 'shift' })
+		expect(mapZoomSettings({})).toEqual(DEFAULTS)
 
-		expect(mapZoomSettings({})).toEqual({ max: 8, modifier: 'shift' })
-
-		expect(mapZoomSettings({ modifier: 'shift' })).toEqual({ max: 8, modifier: 'shift' })
+		expect(mapZoomSettings({ modifier: 'shift' })).toEqual(DEFAULTS)
 	})
 
 	it('arms the wheel outright only where the prop asks it to', () => {
-		expect(mapZoomSettings({ modifier: false })).toEqual({ max: 8, modifier: null })
+		expect(mapZoomSettings({ modifier: false })).toEqual({ ...DEFAULTS, modifier: null })
 
-		expect(mapZoomSettings({ max: 4, modifier: false })).toEqual({ max: 4, modifier: null })
+		expect(mapZoomSettings({ max: 4, modifier: false })).toEqual({
+			...DEFAULTS,
+			max: 4,
+			modifier: null,
+		})
+	})
+
+	it('reads the buttons to a side, or to none, and the overview to a bit', () => {
+		expect(mapZoomSettings({ controls: true })).toEqual(DEFAULTS)
+
+		expect(mapZoomSettings({ controls: 'left' })).toEqual({ ...DEFAULTS, controls: 'left' })
+
+		expect(mapZoomSettings({ controls: false })).toEqual({ ...DEFAULTS, controls: null })
+
+		expect(mapZoomSettings({ overview: false })).toEqual({ ...DEFAULTS, overview: false })
 	})
 
 	it('reads every off-form, and a ceiling the fit already reaches, as no zoom', () => {
 		// A ceiling at or under the fit could never move, and such a map must take
 		// none of what a zoom costs: no tab stop it cannot answer, no claim on
-		// touch, and no layer.
-		for (const off of [false, undefined, 0, 1, -4, { max: 1 }, { max: 0.5, modifier: false }]) {
-			expect(mapZoomSettings(off as Parameters<typeof mapZoomSettings>[0])).toBeNull()
+		// touch, no buttons, and no layer.
+		for (const off of [false, undefined, { max: 1 }, { max: 0.5, modifier: false as const }]) {
+			expect(mapZoomSettings(off)).toBeNull()
 		}
 	})
 })

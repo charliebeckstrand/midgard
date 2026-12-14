@@ -56,13 +56,7 @@ describe('a point under the overview inset', () => {
 		// The southwest corner of the fixture, which the inset covers once the
 		// zoom buttons move to the left.
 		const map = (controls: 'left' | 'right') => (
-			<MapPlat
-				aria-label="Test map"
-				geography={FIXTURE_GEOJSON}
-				width={400}
-				zoom
-				zoomControls={controls}
-			>
+			<MapPlat aria-label="Test map" geography={FIXTURE_GEOJSON} width={400} zoom={{ controls }}>
 				<MapPoint id="depot" label="Depot" at={[0, 0]} />
 			</MapPlat>
 		)
