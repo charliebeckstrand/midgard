@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { CollapseTriggerProps } from '../../components/collapse'
 import {
 	Collapse,
+	CollapseIndicator,
 	CollapsePanel,
 	CollapseTrigger,
 	useCollapseContext,
@@ -81,6 +82,22 @@ describe('Collapse', () => {
 			</CollapsePanel>
 		</Collapse>
 	)
+
+	it('draws a decorative indicator in the trigger, out of its accessible name', () => {
+		renderUI(
+			<Collapse>
+				<CollapseTrigger>
+					Toggle
+					<CollapseIndicator />
+				</CollapseTrigger>
+				<CollapsePanel>Content</CollapsePanel>
+			</Collapse>,
+		)
+
+		const trigger = screen.getByRole('button', { name: 'Toggle' })
+
+		expect(trigger.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+	})
 
 	it('keeps type="button" when a consumer supplies a type', () => {
 		renderUI(triggered({ type: 'submit' }))

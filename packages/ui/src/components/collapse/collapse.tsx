@@ -77,10 +77,12 @@ export type CollapseProps = Omit<ComponentProps<'div'>, 'children'> & {
  * `aria-expanded`/`aria-controls` through {@link useCollapseContext}, and
  * honors reduced-motion. The `aria-controls` names the panel only while the
  * panel is in the DOM. Compose `<CollapseTrigger>` and `<CollapsePanel>` as
- * children for full control over placement.
+ * children for full control over placement. A `<CollapseIndicator>` in the
+ * trigger draws a chevron that turns as the panel opens.
  *
  * @see {@link CollapseTrigger}
  * @see {@link CollapsePanel}
+ * @see {@link CollapseIndicator}
  */
 export function Collapse({
 	defaultOpen = false,

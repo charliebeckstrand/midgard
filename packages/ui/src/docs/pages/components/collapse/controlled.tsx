@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Collapse, CollapsePanel, CollapseTrigger } from 'ui/collapse'
+import { Collapse, CollapseIndicator, CollapsePanel, CollapseTrigger } from 'ui/collapse'
 import { Text } from 'ui/text'
 
 export default function Controlled() {
@@ -7,7 +7,10 @@ export default function Controlled() {
 
 	return (
 		<Collapse open={open} onOpenChange={setOpen}>
-			<CollapseTrigger>Show details</CollapseTrigger>
+			<CollapseTrigger>
+				Show details
+				<CollapseIndicator />
+			</CollapseTrigger>
 			<CollapsePanel>
 				<Text tone="muted">
 					Your order ships in one business day. You get a tracking link by email.

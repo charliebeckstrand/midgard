@@ -16,7 +16,8 @@ export type CollapseTriggerProps = ComponentProps<'button'>
  * a11y wiring (`aria-expanded`, plus `aria-controls` while open), preserving
  * any supplied `onClick`.
  * The button stamps `data-open` while the panel is open, and `data-disabled`
- * while it is disabled.
+ * while it is disabled. The trigger draws no chevron of its own: put a
+ * {@link CollapseIndicator} in it for one.
  *
  * @remarks The `data-slot` anchor stays renameable, because no library selector
  * reads it ([CONVENTIONS.md](CONVENTIONS.md) §3.9).
