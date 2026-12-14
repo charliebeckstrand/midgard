@@ -285,6 +285,16 @@ describe('CheckboxGroup value', () => {
 		expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Extra' }).name).toBe('')
 	})
 
+	it('lets the checked prop of a box win over the group', () => {
+		renderUI(
+			<CheckboxGroup aria-label="Toppings" defaultValue={[]}>
+				<Checkbox value="cheese" aria-label="Cheese" checked onChange={() => {}} />
+			</CheckboxGroup>,
+		)
+
+		expect(screen.getByRole('checkbox', { name: 'Cheese' })).toBeChecked()
+	})
+
 	it('keeps the own state of a box with no value', async () => {
 		const user = setupUser()
 
