@@ -45,8 +45,8 @@ export type CalendarActive =
 
 /**
  * The handle of {@link CalendarInternal}: the handle of {@link Calendar}, the
- * entry day of the day grid, and the footer key routing, for a parent in `ui`
- * that steers the calendar, as DatePicker does.
+ * entry day of the day grid, and the footer key handler. DatePicker reads it
+ * when it steers the calendar.
  *
  * @internal
  */
@@ -99,8 +99,8 @@ export type CalendarDayProps = {
 
 /**
  * Props for {@link CalendarInternal}: the props of {@link Calendar}, and the
- * props by which a parent in `ui` steers the calendar or paints its days, as
- * DatePicker and {@link CalendarRange} do.
+ * props that steer the calendar or paint its days. DatePicker and
+ * {@link CalendarRange} set them.
  *
  * @internal
  */

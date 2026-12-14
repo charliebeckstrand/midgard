@@ -63,8 +63,8 @@ export type BadgeRemovableProps<V = undefined> = {
 
 /**
  * Props for {@link BadgeRemovableInternal}: the props of
- * {@link BadgeRemovable}, and more props for the remove button, which a
- * field in `ui` that holds the chips sets, as TagInput and QueryChips do.
+ * {@link BadgeRemovable}, and more props for the remove button. TagInput and
+ * QueryChips set them.
  *
  * @typeParam V - The type of `value`, which `onRemove` takes.
  * @internal

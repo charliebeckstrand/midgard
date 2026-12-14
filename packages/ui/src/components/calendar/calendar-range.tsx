@@ -395,10 +395,10 @@ export function CalendarRangeInternal({
 }
 
 /**
- * Range-aware variant of {@link Calendar}. The first press of a day sets the
- * start, a hover or a focus previews the end, and the second press selects the
- * range in day order and reports it through `onValueChange`, by the rules of
- * the range of `DatePicker`. The `value` is controlled or uncontrolled. It
+ * Range-aware variant of {@link Calendar}, with the pick rules of the range of
+ * `DatePicker`. The first press of a day sets the start, and a hover or a
+ * focus previews the end. The second press selects the range in day order and
+ * reports it through `onValueChange`. The `value` is controlled or uncontrolled. It
  * paints the band between the two ends and rounds its leading and trailing
  * edges in either selection order. In a multiselectable listbox, it selects
  * each day of the range, the ends included, or only the start while no end is
