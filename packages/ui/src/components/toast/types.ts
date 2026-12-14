@@ -30,7 +30,7 @@ export type ToastPosition =
  *
  * - `timeout`: the toast's own lifetime running out
  * - `close`: the reader pressing its close button
- * - `evicted`: the `maxToasts` cap pushing out the oldest to make room for a
+ * - `evicted`: the `max` cap pushing out the oldest to make room for a
  *   newer one
  * - `dismissed`: a `dismiss(id)` call from the application
  */
@@ -42,8 +42,8 @@ export type ToastData = {
 	id: string
 	/**
 	 * The time in milliseconds that the toast stays before it leaves with `timeout`.
-	 * Use `persist` to keep a toast. `Infinity` keeps the toast too, and the timer
-	 * arms again one time in each 2^31−1 ms.
+	 * `Infinity` keeps the toast until the reader closes it, `dismiss(id)` removes
+	 * it, or the `max` cap pushes it out.
 	 */
 	duration: number
 	/** The main text of the toast. */
@@ -63,17 +63,6 @@ export type ToastData = {
 	 * @defaultValue true
 	 */
 	closable?: boolean
-	/**
-	 * Keep the toast until the reader closes it, `dismiss(id)` removes it, or the
-	 * `maxToasts` cap pushes it out. The toast then has no timer, and `duration`
-	 * has no effect.
-	 *
-	 * A toast with `actions` and no `duration` stays by default, because a timer
-	 * on an action such as Undo is a time limit on input (WCAG 2.2.1). Set
-	 * `persist: false` or a `duration` to give it a timer.
-	 * @defaultValue true when `actions` holds content and `duration` is not set, else false
-	 */
-	persist?: boolean
 	/** True from the time the toast starts to leave. The provider sets it. */
 	dismissed?: boolean
 	/**
@@ -102,9 +91,13 @@ export type ToastData = {
 export type ToastInput = Omit<ToastData, 'id' | 'duration' | 'dismissed' | 'revision'> & {
 	/**
 	 * The time in milliseconds that the toast stays before it leaves with `timeout`.
-	 * Use `persist` to keep a toast. `Infinity` keeps the toast too, and the timer
-	 * arms again one time in each 2^31−1 ms.
-	 * @defaultValue the `duration` of the `ToastProvider`, 5000 when it sets none.
+	 * `Infinity` keeps the toast until the reader closes it, `dismiss(id)` removes
+	 * it, or the `max` cap pushes it out.
+	 *
+	 * A toast with `actions` stays by default, because a timer on an action such
+	 * as Undo is a time limit on input (WCAG 2.2.1). Set a `duration` to give it a
+	 * timer.
+	 * @defaultValue `Infinity` when `actions` holds content, else the `duration` of the `ToastProvider`, 5000 when it sets none.
 	 */
 	duration?: number
 	/**

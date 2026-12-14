@@ -24,9 +24,9 @@ function Fire() {
 
 		fired.current = true
 
-		toast({ title: 'First', persist: true })
+		toast({ title: 'First', duration: Infinity })
 
-		toast({ title: 'Second', persist: true })
+		toast({ title: 'Second', duration: Infinity })
 	}, [toast])
 
 	return null

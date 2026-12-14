@@ -59,14 +59,14 @@ export type UIProviderProps = {
 	/**
 	 * The setup of the toasts that `useToast` from `ui/toast` shows: the
 	 * `position` of the viewport, the default `duration` of a toast in
-	 * milliseconds, and the `maxToasts` cap.
+	 * milliseconds, and the `max` cap.
 	 *
 	 * @remarks
 	 * Only the outermost provider mounts the toast queue and its viewport, so
 	 * a nested provider ignores this prop.
-	 * @defaultValue `{ position: 'bottom-right', duration: 5000, maxToasts: 5 }`
+	 * @defaultValue `{ position: 'bottom-right', duration: 5000, max: 5 }`
 	 */
-	toast?: Pick<ToastProviderProps, 'duration' | 'maxToasts'> & Pick<ToastProps, 'position'>
+	toast?: Pick<ToastProviderProps, 'duration' | 'max'> & Pick<ToastProps, 'position'>
 	/**
 	 * The icons to draw in place of the Lucide defaults of ui, by the Lucide
 	 * name of each glyph, such as `{ X: <FontAwesomeIcon icon={faXmark} /> }`.

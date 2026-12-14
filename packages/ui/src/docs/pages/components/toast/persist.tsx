@@ -11,7 +11,7 @@ export default function Persist() {
 					title: 'Connection lost',
 					description: 'Your changes save when the connection returns.',
 					severity: 'warning',
-					persist: true,
+					duration: Infinity,
 				})
 			}
 		>

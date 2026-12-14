@@ -306,8 +306,8 @@ describe('Toast: useToast behavior', () => {
 		expect(screen.queryByText('Dismissable')).not.toBeInTheDocument()
 	})
 
-	it('caps active toasts at maxToasts by dismissing the oldest', async ({ clock }) => {
-		const api = renderToasts({ maxToasts: 2 })
+	it('caps active toasts at max by dismissing the oldest', async ({ clock }) => {
+		const api = renderToasts({ max: 2 })
 
 		act(() => {
 			api.toast({ title: 'A' })
@@ -327,7 +327,7 @@ describe('Toast: useToast behavior', () => {
 		expect(screen.getByText('C')).toBeInTheDocument()
 	})
 
-	it('drains non-persist toasts after the duration elapses', async ({ clock }) => {
+	it('drains toasts after the duration elapses', async ({ clock }) => {
 		const api = renderToasts({ duration: 1000 })
 
 		act(() => {
@@ -437,7 +437,7 @@ describe('Toast: useToast behavior', () => {
 		expect(liveRegion()).toHaveTextContent('Link copied Paste it anywhere')
 	})
 
-	it('keeps or counts down a replaced toast by the persist of the new call', async ({ clock }) => {
+	it('keeps or counts down a replaced toast by the duration of the new call', async ({ clock }) => {
 		const api = renderToasts({ duration: 500 })
 
 		act(() => {
@@ -445,7 +445,7 @@ describe('Toast: useToast behavior', () => {
 		})
 
 		act(() => {
-			api.toast({ id: 'sync', title: 'Still saving', persist: true })
+			api.toast({ id: 'sync', title: 'Still saving', duration: Infinity })
 		})
 
 		await clock.advance(1500)
@@ -483,11 +483,11 @@ describe('Toast: useToast behavior', () => {
 		expect(screen.getAllByText('Second')).toHaveLength(1)
 	})
 
-	it('keeps persist toasts past the duration', async ({ clock }) => {
+	it('keeps a toast with an Infinity duration', async ({ clock }) => {
 		const api = renderToasts({ duration: 500 })
 
 		act(() => {
-			api.toast({ title: 'Sticky', persist: true })
+			api.toast({ title: 'Sticky', duration: Infinity })
 		})
 
 		await clock.advance(1500)
@@ -526,26 +526,16 @@ describe('Toast: useToast behavior', () => {
 		},
 	)
 
-	it('counts down a toast with actions that sets a duration or persist: false', async ({
-		clock,
-	}) => {
+	it('counts down a toast with actions that sets a duration', async ({ clock }) => {
 		const api = renderToasts({ duration: 500 })
 
 		act(() => {
 			api.toast({ title: 'Timed', duration: 200, actions: <button type="button">Undo</button> })
-
-			api.toast({
-				title: 'Opted out',
-				persist: false,
-				actions: <button type="button">Undo</button>,
-			})
 		})
 
 		await clock.advance(1500)
 
 		expect(screen.queryByText('Timed')).not.toBeInTheDocument()
-
-		expect(screen.queryByText('Opted out')).not.toBeInTheDocument()
 	})
 
 	it('uses a per-toast duration override', async ({ clock }) => {
@@ -934,7 +924,7 @@ describe('Toast: useToast behavior', () => {
 		const api = renderToasts()
 
 		act(() => {
-			api.toast({ title: 'Quiet', persist: true, closable: false })
+			api.toast({ title: 'Quiet', duration: Infinity, closable: false })
 		})
 
 		expect(screen.getByText('Quiet')).toBeInTheDocument()
@@ -946,7 +936,7 @@ describe('Toast: useToast behavior', () => {
 		const api = renderToasts({ duration: 5000 })
 
 		act(() => {
-			api.toast({ title: 'Closable', persist: true })
+			api.toast({ title: 'Closable', duration: Infinity })
 		})
 
 		expect(screen.getByText('Closable')).toBeInTheDocument()
@@ -975,18 +965,18 @@ describe('Toast: useToast behavior', () => {
 		}).not.toThrow()
 	})
 
-	it('disables the maxToasts cap when set to 0', () => {
-		const api = renderToasts({ maxToasts: 0 })
+	it('disables the max cap when set to 0', () => {
+		const api = renderToasts({ max: 0 })
 
 		act(() => {
-			api.toast({ title: 'One', persist: true })
+			api.toast({ title: 'One', duration: Infinity })
 
-			api.toast({ title: 'Two', persist: true })
+			api.toast({ title: 'Two', duration: Infinity })
 
-			api.toast({ title: 'Three', persist: true })
+			api.toast({ title: 'Three', duration: Infinity })
 		})
 
-		// With maxToasts=0 the excess-cap branch is skipped; everything stays.
+		// With max=0 the excess-cap branch is skipped; everything stays.
 		expect(screen.getByText('One')).toBeInTheDocument()
 
 		expect(screen.getByText('Two')).toBeInTheDocument()
@@ -1051,7 +1041,7 @@ describe('Toast: useToast behavior', () => {
 			const api = renderToasts({ duration: 5000 })
 
 			act(() => {
-				api.toast({ title: 'Closable', persist: true, onDismiss })
+				api.toast({ title: 'Closable', duration: Infinity, onDismiss })
 			})
 
 			act(() => {
@@ -1064,12 +1054,12 @@ describe('Toast: useToast behavior', () => {
 		it('names the cap pushing the oldest out', () => {
 			const onDismiss = vi.fn()
 
-			const api = renderToasts({ maxToasts: 1 })
+			const api = renderToasts({ max: 1 })
 
 			act(() => {
-				api.toast({ title: 'First', persist: true, onDismiss })
+				api.toast({ title: 'First', duration: Infinity, onDismiss })
 
-				api.toast({ title: 'Second', persist: true })
+				api.toast({ title: 'Second', duration: Infinity })
 			})
 
 			// Evicted to make room, not dismissed by anyone: a caller that retries on
@@ -1335,9 +1325,9 @@ describe('Toast: useToast behavior', () => {
 			const api = renderToasts()
 
 			act(() => {
-				api.toast({ title: 'First', persist: true })
+				api.toast({ title: 'First', duration: Infinity })
 
-				api.toast({ title: 'Second', persist: true })
+				api.toast({ title: 'Second', duration: Infinity })
 			})
 
 			const close = within(screen.getByText('Second').closest('li') as HTMLElement).getByRole(
@@ -1372,7 +1362,7 @@ describe('Toast: useToast behavior', () => {
 			act(() => {
 				const id = api.toast({
 					title: 'Deleted',
-					persist: true,
+					duration: Infinity,
 					actions: (
 						<button type="button" onClick={() => api.dismiss(id as string)}>
 							Undo
@@ -1411,7 +1401,7 @@ describe('Toast: useToast behavior', () => {
 			act(() => {
 				const id = api?.toast({
 					title: 'Deleted',
-					persist: true,
+					duration: Infinity,
 					actions: (
 						<button
 							type="button"
@@ -1460,7 +1450,7 @@ describe('Toast: useToast behavior', () => {
 			act(() => save.focus())
 
 			act(() => {
-				api.toast({ title: 'Saved', persist: true })
+				api.toast({ title: 'Saved', duration: Infinity })
 			})
 
 			const close = screen.getByRole('button', { name: 'Close' })
@@ -1482,11 +1472,11 @@ describe('Toast: useToast behavior', () => {
 			const api = renderToasts()
 
 			act(() => {
-				api.toast({ title: 'Far', persist: true })
+				api.toast({ title: 'Far', duration: Infinity })
 
-				api.toast({ title: 'Quiet', persist: true, closable: false })
+				api.toast({ title: 'Quiet', duration: Infinity, closable: false })
 
-				api.toast({ title: 'Near', persist: true })
+				api.toast({ title: 'Near', duration: Infinity })
 			})
 
 			const close = within(screen.getByText('Near').closest('li') as HTMLElement).getByRole(
@@ -1519,9 +1509,9 @@ describe('Toast: useToast behavior', () => {
 			act(() => save.focus())
 
 			act(() => {
-				api.toast({ title: 'Uploading', persist: true, closable: false })
+				api.toast({ title: 'Uploading', duration: Infinity, closable: false })
 
-				api.toast({ title: 'Saved', persist: true })
+				api.toast({ title: 'Saved', duration: Infinity })
 			})
 
 			const close = screen.getByRole('button', { name: 'Close' })
@@ -1545,7 +1535,7 @@ describe('Toast: useToast behavior', () => {
 			)
 
 			act(() => {
-				api.toast({ title: 'First', persist: true })
+				api.toast({ title: 'First', duration: Infinity })
 
 				api.toast({ title: 'Second' })
 			})

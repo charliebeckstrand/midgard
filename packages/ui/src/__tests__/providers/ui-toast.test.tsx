@@ -68,11 +68,11 @@ describe('UIProvider toast', () => {
 		expect(viewports()[0]?.querySelectorAll('li')).toHaveLength(0)
 	})
 
-	it('applies the maxToasts of its toast prop', async () => {
+	it('applies the max of its toast prop', async () => {
 		const held: { toast?: ReturnType<typeof useToast>['toast'] } = {}
 
 		renderUI(
-			<UIProvider toast={{ maxToasts: 1, duration: 60_000 }}>
+			<UIProvider toast={{ max: 1, duration: 60_000 }}>
 				<Probe held={held} />
 			</UIProvider>,
 		)
