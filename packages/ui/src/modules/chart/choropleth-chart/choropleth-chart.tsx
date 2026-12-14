@@ -31,9 +31,9 @@ import { useChartMenuShown } from '../engine/use-chart-menu-shown'
 /**
  * The one series a choropleth shades regions with: the region and value fields to
  * join and color by, plus the data-driven color scale. Mirrors the chart
- * family's `series` shape. The two fields take the names of the region data of
- * {@link MapPlat} (`regionKey` / `valueKey`), and the scale takes the names of
- * AG Charts' map-shape series (`colorRange` / `colorDomain` / `colorName`).
+ * family's `series` shape. The two fields take their names from {@link MapPlat}
+ * (`regionKey` / `valueKey`). The scale takes the names of AG Charts' map-shape
+ * series (`colorRange` / `colorDomain` / `colorName`).
  */
 export type ChoroplethChartSeries<T> = {
 	/** The field joining a row to a geography feature id (see {@link regionId}). */
