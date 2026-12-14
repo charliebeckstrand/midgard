@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ChatActivity } from '../../modules/chat'
-import { present, renderUI } from '../helpers'
+import { present, renderUI, screen } from '../helpers'
 
 /**
  * The icon of a thing that the work touched stays on the line of its name.
@@ -12,7 +12,8 @@ import { present, renderUI } from '../helpers'
  * name, so the two read as one thing.
  *
  * Rides the real browser because the claim is a layout one: jsdom has no
- * layout.
+ * layout. WebKit broke the line at the icon after Chromium held it, so the
+ * claim needs each engine.
  */
 describe('the icon of a ref in a chat activity (real browser)', () => {
 	it('wraps with the start of the name', () => {
@@ -58,6 +59,40 @@ describe('the icon of a ref in a chat activity (real browser)', () => {
 		}
 	})
 
+	it('leaves the joiner after the icon out of a copy of the line', () => {
+		const { container } = renderUI(
+			<ChatActivity
+				events={[
+					{
+						id: 'lint',
+						actor: 'Linter',
+						text: ['checked ', { kind: 'ref', icon: 'file', label: 'alerts.ts' }, ' twice'],
+					},
+				]}
+			/>,
+		)
+
+		const range = document.createRange()
+
+		range.selectNodeContents(container)
+
+		const selection = getSelection()
+
+		if (selection === null) throw new Error('The page has no selection.')
+
+		selection.removeAllRanges()
+
+		selection.addRange(range)
+
+		const copy = selection.toString()
+
+		selection.removeAllRanges()
+
+		expect(copy).toContain('alerts.ts')
+
+		expect(copy).not.toContain('\u2060')
+	})
+
 	it('takes the ink of the name', () => {
 		const { container } = renderUI(
 			<ChatActivity
@@ -73,7 +108,7 @@ describe('the icon of a ref in a chat activity (real browser)', () => {
 
 		const icon = present(container.querySelector('svg'), 'the icon of the ref')
 
-		const name = present(icon.nextElementSibling, 'the name of the ref')
+		const name = screen.getByText('alerts.ts')
 
 		expect(getComputedStyle(icon).color).toBe(getComputedStyle(name).color)
 	})

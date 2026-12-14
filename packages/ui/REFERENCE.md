@@ -182,6 +182,7 @@ The root commands, such as the build of each package and `pnpm check`, are in th
 | Wysiwyg in WebKit | `ALL_ENGINES=1 pnpm test:browser --project wysiwyg-webkit --project wysiwyg-floating-ui-webkit --project wysiwyg-floating-motion-webkit` |
 | The position of a floating panel during its exit, in WebKit | `ALL_ENGINES=1 pnpm test:browser --project floating-exit-webkit` |
 | The first paint of a chat transcript, in Firefox and WebKit | `ALL_ENGINES=1 pnpm test:browser --project first-paint-firefox --project first-paint-webkit` |
+| Where a line of text wraps, in WebKit | `ALL_ENGINES=1 pnpm test:browser --project wrap-webkit` |
 | The suite of the docs build (`src/__tests__/docs-build/`). It reads the output of `docs:build`, so run the build first | `pnpm test:docs-build` |
 | Code under the React Compiler ([CONVENTIONS.md](../../CONVENTIONS.md) §10.7) | `pnpm test:compiler` |
 | The accessibility tests in `src/__tests__/a11y` | `pnpm test:a11y` |

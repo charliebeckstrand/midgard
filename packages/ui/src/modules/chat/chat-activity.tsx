@@ -95,6 +95,18 @@ const messages = defineMessages<{
 	},
 })
 
+/**
+ * The text after the icon of a `ref`, which holds the icon to the name.
+ *
+ * WebKit breaks a line after an icon by the `white-space` of the next text.
+ * Chromium and Firefox use the `white-space` of the nearest common ancestor.
+ * Unicode forbids a break after a word joiner in each engine. The lead of the
+ * ref is hidden, so the joiner is not in the name of a link. The lead cannot
+ * be selected, so the joiner is not in a copy of the line.
+ * @internal
+ */
+const WORD_JOINER = '\u2060'
+
 /** The icon of a `ref`, by the kind of thing that it names. @internal */
 const REF_ICON = {
 	'pull-request': GitPullRequest,
@@ -704,8 +716,11 @@ function ChatActivityRunView({ run }: { run: ChatActivityRun }) {
 		case 'ref': {
 			const name = (
 				<span className={k({ code: run.icon !== 'pull-request' }).ref}>
-					<Icon icon={REF_ICON[run.icon]} size={14} className={slots.refIcon} />
-					<span className={slots.refLabel}>{run.label}</span>
+					<span aria-hidden className={slots.refLead}>
+						<Icon icon={REF_ICON[run.icon]} size={14} className={slots.refIcon} />
+						{WORD_JOINER}
+					</span>
+					<span>{run.label}</span>
 				</span>
 			)
 
