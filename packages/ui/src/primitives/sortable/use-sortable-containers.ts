@@ -3,6 +3,7 @@
 import type {
 	Announcements,
 	CollisionDetection,
+	DragCancelEvent,
 	DragEndEvent,
 	DragOverEvent,
 	DragStartEvent,
@@ -355,8 +356,9 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 	})
 
 	// A cancel reports the containers from the drag start after a
-	// cross-container move, so the item goes back.
-	const handleDragCancel = useStableEvent(() => {
+	// cross-container move, so the item goes back. It reads the item of the live
+	// drag, so the unmount can call it with no event.
+	const handleDragCancel = useStableEvent((_event?: DragCancelEvent) => {
 		const { origin, ended } = endDrag()
 
 		if (ended === null) return
