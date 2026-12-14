@@ -7,8 +7,7 @@ import { DEFAULT_FOOTER_SELECTOR } from '../../core/panel/base'
 import { loadQueryBuilderDnd } from '../../modules/query/query-builder/use-query-builder-dnd'
 import { installSingletonResets } from '../helpers/reset-singletons'
 import { installResidueGuard } from '../helpers/residue'
-import { restartRendering } from '../helpers/restart-rendering'
-import { restoreTestState } from '../helpers/restore-test-state'
+import { restoreClock, restoreDoubles } from '../helpers/restore-test-state'
 import { cleanupRoots } from '../helpers/unmount-at-cleanup'
 
 import './aria'
@@ -95,17 +94,24 @@ if (!document.querySelector('style[data-default-footer-style]')) {
 installSingletonResets()
 
 afterEach(async () => {
-	const fakeClock = vi.isFakeTimers()
-
 	// Before `cleanup`, so a timer spy cannot outlive the fake clock it wraps.
-	restoreTestState()
-
-	// The fake clock can take the frame timer of jsdom with it.
-	if (fakeClock) restartRendering()
+	restoreDoubles()
 
 	cleanup()
 
 	cleanupRoots()
+
+	// A fake clock comes off only when it holds no timer. `useRealTimers` does
+	// not run the timers that are left, and their owners do not know. jsdom is
+	// such an owner: it schedules its rendering update and its tasks on the
+	// global timers, which are the timers that a case fakes. After a timer that
+	// never fires, it runs no frame again on the shared window. Thus the setup
+	// runs each timer that is left, after the unmount, which stops the timers
+	// of the tree. A repeating timer that a case leaves fails here, because it
+	// never ends.
+	if (vi.isFakeTimers()) vi.runAllTimers()
+
+	restoreClock()
 
 	// A case can start a load and not wait for it. An example is the idle
 	// preload of the toast viewport, which starts when the clock moves 1 s past

@@ -19,11 +19,24 @@ import { vi } from 'vitest'
  * `useRealTimers` is a no-op where no fake clock is installed.
  */
 export function restoreTestState(): void {
+	restoreDoubles()
+
+	restoreClock()
+}
+
+/**
+ * Reverts the spies and the stubs of the test that just ran. A setup that has
+ * work between the two steps calls this function and then {@link restoreClock}.
+ */
+export function restoreDoubles(): void {
 	vi.restoreAllMocks()
 
 	vi.unstubAllGlobals()
 
 	vi.unstubAllEnvs()
+}
 
+/** Removes the fake clock of the test that just ran, after {@link restoreDoubles}. */
+export function restoreClock(): void {
 	vi.useRealTimers()
 }
