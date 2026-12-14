@@ -103,6 +103,13 @@ export type ChatPromptAttachmentsOptions = {
 	onRemove?: (index: number) => void
 }
 
+/**
+ * The attachments of a composer that takes none. It is a module constant, so
+ * the React Compiler keeps the manual memos of `ChatPrompt`: an object literal
+ * in the body is a local value that a call can change.
+ */
+const NO_ATTACHMENTS: ChatPromptAttachmentsOptions = {}
+
 /** Props for {@link ChatPrompt}. */
 export type ChatPromptProps = {
 	/**
@@ -306,11 +313,11 @@ export function ChatPrompt({
 }: ChatPromptProps) {
 	const intl = useIntl()
 
-	const { value: files, accept, onAttach, onRemove } = attachments ?? {}
+	const { value: files, accept, onAttach, onRemove } = attachments ?? NO_ATTACHMENTS
 
 	const canSubmit = !disabled && canSubmitDraft(value, files)
 
-	const attach = useStableEvent((files: File[]) => onAttach?.(files))
+	const attach = useStableEvent((picked: File[]) => onAttach?.(picked))
 
 	// The paperclip, a paste, and a drop take files through one path, and each
 	// one checks them against `accept`. Without `onAttach`, the composer takes no
