@@ -51,8 +51,8 @@ function trimSeparators(group: ContextMenuEntry[]): ContextMenuEntry[] {
 /**
  * Resolves a host's {@link ContextMenuOptions} against the default items it
  * supplies, ordered by `insert`. The result holds the custom items in array
- * order, the defaults unless `insert` is `'replace'`, and a separator between the
- * groups when both show. Either group empty, no separator renders; both empty,
+ * order, the defaults unless `insert` is `'replace'`, and a separator between
+ * the groups when both show. Either group empty, no separator renders; both empty,
  * the result is empty and the host leaves the native menu alone. As in
  * {@link mergeContextMenuItems}, the separators at the start and the end of
  * each group go, and a group that holds only separators counts as empty. Thus

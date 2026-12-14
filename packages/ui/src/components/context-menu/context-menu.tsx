@@ -57,10 +57,11 @@ export type ContextMenuProps = ContextMenuOptions & {
  * `defaults` of a host, merged with the custom {@link ContextMenuOptions} of a
  * caller. The custom items sit before or after the defaults, or replace them,
  * per `insert`, with a separator between when both show. With nothing to show
- * (no defaults kept and no custom items, or `disabled`) it opens no menu, so the native menu
- * still opens. The wrapper stays in both states, so the content keeps its state
- * when the menu turns on or off. Both lists take each {@link ContextMenuEntry}
- * kind: an item, a separator, or a submenu that opens a nested menu.
+ * (no defaults kept and no custom items, or `disabled`) it opens no menu, so
+ * the native menu still opens. The wrapper stays in both states, so the
+ * content keeps its state when the menu turns on or off. Both lists take each
+ * {@link ContextMenuEntry} kind: an item, a separator, or a submenu that opens
+ * a nested menu.
  *
  * A keyboard opens the menu with the ContextMenu key or Shift+F10. The browser
  * then fires `contextmenu` at the focused element, so the menu opens only from a
