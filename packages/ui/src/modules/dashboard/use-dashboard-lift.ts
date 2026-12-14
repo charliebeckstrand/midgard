@@ -118,7 +118,5 @@ export function useDashboardLift({
 
 	const lift = useMemo(() => ({ onStart: start, onEnd: end }), [start, end])
 
-	const endLift = useCallback(() => end(), [end])
-
-	return { lift, endLift, commitStep }
+	return { lift, endLift: end, commitStep }
 }
