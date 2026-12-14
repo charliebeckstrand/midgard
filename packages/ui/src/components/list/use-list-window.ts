@@ -35,6 +35,23 @@ const ROW_PITCH = 'calc(var(--list-row) + var(--list-row-gap, 0px))'
 const UNMEASURED_ROWS = 12
 
 /**
+ * The rows that an empty window draws: the first rows, and each kept row
+ * after them (`keepKey`, the kept indexes joined by commas). @internal
+ */
+function standInRows(count: number, keepKey: string) {
+	const first = Math.min(count, UNMEASURED_ROWS)
+
+	const kept = keepKey === '' ? [] : keepKey.split(',').map(Number)
+
+	const indexes = [
+		...Array.from({ length: first }, (_, index) => index),
+		...kept.filter((index) => index >= first && index < count).sort((a, b) => a - b),
+	]
+
+	return indexes.map((index) => ({ index, count, gap: 0 }))
+}
+
+/**
  * Where the list sits in its scroller, and the height of a row, in pixels.
  * `scrollMargin` is the distance from the top of the scroll content to the
  * first row, `gap` is the space between two rows, and `row` is the height that
@@ -54,7 +71,7 @@ export type ListWindow = {
 	 * index, the row count, and the height of the rows that do not render
 	 * between it and the row before it.
 	 */
-	rows: readonly ListRowPosition[] | null
+	rows: readonly (ListRowPosition & { index: number })[] | null
 	/** The height of the rows above the window, which the list pads its top with. */
 	paddingTop: number | string
 	/** The height of the rows below the window, which the list pads its bottom with. */
@@ -167,17 +184,18 @@ export function useListWindow({
 	})
 
 	// One array for each window, so a render that keeps the window lets the list
-	// keep its row elements. An empty window draws the first rows.
+	// keep its row elements. An empty window draws the first rows, and each
+	// kept row after them. The list can start to window with the focus in a row
+	// past the first rows. The scroller measures before the paint, so the kept
+	// row is not seen at that place.
+	const keepKey = keep.join(',')
+
 	const rows = useMemo(
 		() =>
 			virtualItems.length === 0
-				? Array.from({ length: Math.min(count, UNMEASURED_ROWS) }, (_, index) => ({
-						index,
-						count,
-						gap: 0,
-					}))
+				? standInRows(count, keepKey)
 				: virtualItems.map((item, at) => ({ index: item.index, count, gap: gaps[at] ?? 0 })),
-		[virtualItems, gaps, count],
+		[virtualItems, gaps, count, keepKey],
 	)
 
 	if (!enabled) return { rows: null, paddingTop: 0, paddingBottom: 0 }

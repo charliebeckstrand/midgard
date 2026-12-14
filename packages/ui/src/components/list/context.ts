@@ -60,12 +60,12 @@ export type ListContextValue = {
 export const [ListContext, useListContext] = createContext<ListContextValue>('List')
 
 /**
- * The place of a row in a windowed {@link List}: its index, the row count, and
- * the gap above it.
+ * The place of a row in a windowed {@link List}: the row count, and the gap
+ * above it.
  *
  * @internal
  */
-export type ListRowPosition = { index: number; count: number; gap: number }
+export type ListRowPosition = { count: number; gap: number }
 
 /** Per-item drag bindings shared with an item and its handle: the item `id`, the row ref, the reorder bindings, and the `dragging` flag. */
 export type ListItemContextValue = {
@@ -88,10 +88,15 @@ export type ListItemContextValue = {
 	 */
 	contentId?: string
 	/**
-	 * The place of the row in a windowed list. The row writes it as
-	 * `aria-posinset` and `aria-setsize`, because the rows outside the window are
-	 * not in the DOM to count. The row also writes its index as `data-index`.
-	 * The window reads it to keep the row that holds the focus.
+	 * The index of the item in a read-only list. The row writes it as
+	 * `data-index`. The window reads it to keep the row that holds the focus,
+	 * also in the render where the list starts to window.
+	 */
+	index?: number
+	/**
+	 * The place of the row in a windowed list. The row writes it with `index`
+	 * as `aria-posinset` and `aria-setsize`, because the rows outside the window
+	 * are not in the DOM to count.
 	 *
 	 * `gap` is the height in pixels of the rows that do not render between this
 	 * row and the row before it. The row adds it as its top margin. A row has a

@@ -137,7 +137,7 @@ export function ListItem<Fallback extends ElementType = 'div'>({
 }: ListItemProps<Fallback>) {
 	const item = useListItemContext()
 
-	const { id, setNodeRef, describedBy, dragging, position, contentId: rowContentId } = item
+	const { id, setNodeRef, describedBy, dragging, index, position, contentId: rowContentId } = item
 
 	// The list's own `interactive` is the reorder wiring; the row's is the
 	// content area's activation treatment. Alias the former to keep them apart.
@@ -256,7 +256,8 @@ export function ListItem<Fallback extends ElementType = 'div'>({
 		...(stopOnRow ? reorderProps : {}),
 		'data-slot': 'list-item',
 		'data-item-id': id,
-		...positionProps(position),
+		'data-index': index,
+		...positionProps(index, position),
 		'data-dragging': dataAttr(dragging),
 		'data-lifted': dataAttr(lifted),
 		'data-interactive': dataAttr(interactive),
@@ -307,19 +308,18 @@ export function ListItem<Fallback extends ElementType = 'div'>({
 }
 
 /**
- * The attributes of a row in a windowed list: its place for AT, its index for
- * the window (`data-index`), and the room above a row that the window keeps
- * out of view.
+ * The attributes of a row in a windowed list: its place for AT, and the room
+ * above it. A row next to a row that the window keeps out of view stands in
+ * for the rows that do not render between them.
  *
  * @internal
  */
-function positionProps(position: ListRowPosition | undefined) {
-	if (position === undefined) return {}
+function positionProps(index: number | undefined, position: ListRowPosition | undefined) {
+	if (index === undefined || position === undefined) return {}
 
 	return {
-		'aria-posinset': position.index + 1,
+		'aria-posinset': index + 1,
 		'aria-setsize': position.count,
-		'data-index': position.index,
 		style: position.gap > 0 ? { marginTop: position.gap } : undefined,
 	}
 }

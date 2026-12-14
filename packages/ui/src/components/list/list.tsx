@@ -307,15 +307,15 @@ export function List<T>({
 	const rows = useMemo(() => {
 		if (listWindow.rows !== null) {
 			// The window counts the same items, so each index names one of them.
-			return listWindow.rows.map((position) => {
-				const { index } = position
+			return listWindow.rows.map((row) => {
+				const { index } = row
 
 				const item = items[index] as T
 
 				const id = effectiveGetKey(item, index)
 
 				return (
-					<ListItemStatic key={id} id={id} position={position}>
+					<ListItemStatic key={id} id={id} index={index} position={row}>
 						{children(item, index)}
 					</ListItemStatic>
 				)
@@ -327,7 +327,7 @@ export function List<T>({
 				const id = effectiveGetKey(item, index)
 
 				return (
-					<ListItemStatic key={id} id={id}>
+					<ListItemStatic key={id} id={id} index={index}>
 						{children(item, index)}
 					</ListItemStatic>
 				)

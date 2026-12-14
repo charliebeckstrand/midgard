@@ -196,6 +196,32 @@ describe('a virtual list', () => {
 		expect(Math.floor((region.scrollTop - 120) / pitch) + 1).toBe(place)
 	})
 
+	it('keeps the row that holds the focus when the list starts to window', async () => {
+		const grown = (count: number) => (
+			<DrawerBody style={{ height: 300, width: 360 }}>
+				<List items={items.slice(0, count)} getKey={(item: Item) => item.id}>
+					{(item) => <ListItem href={`#${item.id}`}>{item.label}</ListItem>}
+				</List>
+			</DrawerBody>
+		)
+
+		const { container, rerender } = renderUI(grown(100))
+
+		const link = present(container.querySelector<HTMLElement>('a[href="#row-50"]'), 'the link')
+
+		link.focus()
+
+		rerender(grown(101))
+
+		await frames()
+
+		expect(getRows(container).length).toBeLessThan(60)
+
+		expect(link.isConnected).toBe(true)
+
+		expect(document.activeElement).toBe(link)
+	})
+
 	it('measures again when a box above the parent of the list grows', async () => {
 		// The parent of the list keeps its size. Only the outer box, an ancestor
 		// above the parent, grows, as a drawer body holds a section above it.
