@@ -87,6 +87,29 @@ describe('useKeybindings', () => {
 		expect(handler).toHaveBeenCalledOnce()
 	})
 
+	it('moves the listener when the target changes', () => {
+		const handler = vi.fn()
+
+		const first = attach(document.createElement('div'))
+
+		const second = attach(document.createElement('div'))
+
+		const { rerender } = renderHook(
+			({ target }: { target: HTMLElement }) => useKeybindings({ 'Shift+a': handler }, { target }),
+			{ initialProps: { target: first } },
+		)
+
+		rerender({ target: second })
+
+		pressShiftA(first)
+
+		expect(handler).not.toHaveBeenCalled()
+
+		pressShiftA(second)
+
+		expect(handler).toHaveBeenCalledOnce()
+	})
+
 	it('forwards the ignore option', () => {
 		const handler = vi.fn()
 

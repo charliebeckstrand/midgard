@@ -2,11 +2,27 @@ import { render, renderHook } from '@testing-library/react'
 import { useLayoutEffect } from 'react'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { useScrollLock } from '../../hooks/use-scroll-lock'
+import { attach } from '../helpers'
 
 function Lock() {
 	useScrollLock(true)
 
 	return null
+}
+
+// A 15px gap between the window and the root box, as a vertical scrollbar
+// leaves (jsdom has no layout). `overflows` says if the page is taller than
+// the viewport.
+function mockScrollbar({ overflows }: { overflows: boolean }) {
+	const root = document.documentElement
+
+	vi.spyOn(root, 'scrollHeight', 'get').mockReturnValue(overflows ? 2000 : 1000)
+
+	vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(1000)
+
+	vi.spyOn(root, 'clientWidth', 'get').mockReturnValue(1000)
+
+	vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1015)
 }
 
 describe('useScrollLock', () => {
@@ -45,22 +61,57 @@ describe('useScrollLock', () => {
 	})
 
 	it('compensates for the scrollbar width and restores it on release', () => {
-		// Patch dimensions to simulate a 15px vertical scrollbar (jsdom has no layout).
-		const root = document.documentElement
-
-		vi.spyOn(root, 'scrollHeight', 'get').mockReturnValue(2000)
-
-		vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(1000)
-
-		vi.spyOn(root, 'clientWidth', 'get').mockReturnValue(1000)
-
-		vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1015)
+		mockScrollbar({ overflows: true })
 
 		const { unmount } = renderHook(() => useScrollLock(true))
 
 		expect(document.body.style.paddingRight).toBe('15px')
 
 		unmount()
+
+		expect(document.body.style.paddingRight).toBe('')
+	})
+
+	it('adds to the padding of the body and gives back its inline value on release', () => {
+		mockScrollbar({ overflows: true })
+
+		document.body.style.paddingRight = '10px'
+
+		onTestFinished(() => {
+			document.body.style.paddingRight = ''
+		})
+
+		const { unmount } = renderHook(() => useScrollLock(true))
+
+		expect(document.body.style.paddingRight).toBe('25px')
+
+		unmount()
+
+		expect(document.body.style.paddingRight).toBe('10px')
+	})
+
+	it('adds to a padding from a stylesheet and leaves no inline padding on release', () => {
+		mockScrollbar({ overflows: true })
+
+		const style = attach(document.createElement('style'))
+
+		style.textContent = 'body { padding-right: 8px; }'
+
+		const { unmount } = renderHook(() => useScrollLock(true))
+
+		expect(document.body.style.paddingRight).toBe('23px')
+
+		unmount()
+
+		expect(document.body.style.paddingRight).toBe('')
+	})
+
+	it('pads nothing when the page does not overflow', () => {
+		mockScrollbar({ overflows: false })
+
+		renderHook(() => useScrollLock(true))
+
+		expect(document.body.style.overflow).toBe('hidden')
 
 		expect(document.body.style.paddingRight).toBe('')
 	})
