@@ -47,9 +47,9 @@ const FIELDS: {
 	{ name: 'Radio', render: (invalid) => <Radio aria-label="A" name="r" invalid={invalid} /> },
 	{
 		name: 'RadioGroup',
-		render: (invalid) => (
-			<RadioGroup aria-label="Plan" invalid={invalid}>
-				<Radio aria-label="A" name="plan" />
+		render: (invalid, name) => (
+			<RadioGroup aria-label="Plan" name={name} invalid={invalid}>
+				<Radio aria-label="A" value="a" />
 			</RadioGroup>
 		),
 	},
@@ -116,8 +116,9 @@ const FIELDS: {
 	},
 ]
 
-// Radio and RadioGroup carry no Form binding, so a Form gives them no error.
-const BOUND = FIELDS.filter(({ name }) => name !== 'Radio' && name !== 'RadioGroup')
+// A Radio carries no Form binding, so a Form gives it no error. Its group binds
+// the field.
+const BOUND = FIELDS.filter(({ name }) => name !== 'Radio')
 
 function invalidElements(container: HTMLElement): Element[] {
 	return [...container.querySelectorAll('[aria-invalid="true"]')]

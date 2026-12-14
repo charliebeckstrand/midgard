@@ -4,28 +4,72 @@ import type { ChangeEventHandler, ComponentProps } from 'react'
 import { dataAttr } from '../../core/data-attr'
 import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
+import type { RadioGroupSelection } from './context'
 import { useRadioGroup } from './context'
 
 /** What {@link useRadioInput} reads: the props of a radio that the group and the Control resolve. @internal */
 type RadioInputOptions = Pick<
 	ComponentProps<'input'>,
-	'id' | 'disabled' | 'required' | 'onChange' | 'aria-labelledby' | 'aria-describedby'
+	| 'id'
+	| 'name'
+	| 'value'
+	| 'checked'
+	| 'defaultChecked'
+	| 'disabled'
+	| 'required'
+	| 'onChange'
+	| 'aria-labelledby'
+	| 'aria-describedby'
 > & {
 	readOnly?: boolean
 	invalid?: boolean
 }
 
 /**
+ * The checked state and the change handler of a radio in a group that holds a
+ * value: the radio is checked when its `value` is the value of the group, and
+ * a change sets the value of the group after `onChange`. With no `selection`,
+ * the radio keeps its own `checked` and `onChange`.
+ */
+function followGroup(
+	selection: RadioGroupSelection | undefined,
+	value: RadioInputOptions['value'],
+	checked: boolean | undefined,
+	onChange: ChangeEventHandler<HTMLInputElement> | undefined,
+) {
+	if (!selection) return { checked, onChange }
+
+	return {
+		checked: Object.is(selection.value, value),
+		onChange: ((event) => {
+			onChange?.(event)
+
+			selection.select(value)
+		}) satisfies ChangeEventHandler<HTMLInputElement>,
+	}
+}
+
+/**
  * The props of the native input of a radio, resolved from the {@link RadioGroup}
- * and the enclosing Control: the id, the disabled, required, and read-only
- * state, the validation attributes, the label and the description, and the
- * change handler that keeps a read-only radio as it is. {@link Radio} and
- * {@link RadioCard} share it, so a radio follows one rule in each form.
+ * and the enclosing Control: the id, the grouping name, the checked state, the
+ * disabled, required, and read-only state, the validation attributes, the
+ * label and the description, and the change handler that keeps a read-only
+ * radio as it is. {@link Radio} and {@link RadioCard} share it, so a radio
+ * follows one rule in each form.
+ *
+ * In a group that holds a value, a radio with a `value` and no `checked`
+ * follows the group. It is checked when its `value` is the value of the group.
+ * A change sets the value of the group after the `onChange` of the radio. A radio that
+ * follows the group and has no `name` takes the grouping name of the group.
  *
  * @internal
  */
 export function useRadioInput({
 	id,
+	name,
+	value,
+	checked,
+	defaultChecked,
 	disabled,
 	readOnly,
 	required,
@@ -73,6 +117,18 @@ export function useRadioInput({
 
 	const resolvedDescribedBy = groupField ? ariaDescribedBy : controlledDescribedBy
 
+	// A radio with its own `checked` keeps it, as an explicit `checked` wins
+	// over a bound field (CONVENTIONS §7.2). A radio with no `value` has nothing
+	// to give the group, so it keeps its own state too.
+	const selection = checked === undefined && value !== undefined ? group.selection : undefined
+
+	const { checked: resolvedChecked, onChange: resolvedChange } = followGroup(
+		selection,
+		value,
+		checked,
+		onChange,
+	)
+
 	// A read-only radio undoes the check and does not call the consumer handler.
 	// The write goes through the setter, so the change tracker of React keeps the
 	// correct value, as on Checkbox. The click also cleared the old radio of the
@@ -94,7 +150,7 @@ export function useRadioInput({
 	// has a handler. React then keeps its warning for a `checked` radio with no
 	// `onChange`.
 	const handleChange: ChangeEventHandler<HTMLInputElement> | undefined =
-		resolvedReadOnly || onChange
+		resolvedReadOnly || resolvedChange
 			? (event) => {
 					if (resolvedReadOnly || event.nativeEvent.defaultPrevented) {
 						const input = event.currentTarget
@@ -118,14 +174,21 @@ export function useRadioInput({
 						return
 					}
 
-					onChange?.(event)
+					resolvedChange?.(event)
 				}
 			: undefined
 
 	return {
 		disabled: resolvedDisabled,
+		checked: resolvedChecked,
+		// A radio of a group that holds a value is controlled, so it drops a
+		// `defaultChecked`, which React refuses beside `checked`.
+		defaultChecked: selection ? undefined : defaultChecked,
+		resetRef: selection?.resetRef,
 		inputProps: {
 			id: resolvedId,
+			name: name ?? selection?.name,
+			value,
 			disabled: resolvedDisabled,
 			required: resolvedRequired,
 			onChange: handleChange,

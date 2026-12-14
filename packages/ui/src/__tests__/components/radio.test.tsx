@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Control } from '../../components/control'
 import { Description, Field, Label } from '../../components/fieldset'
-import { Radio, RadioField, RadioGroup } from '../../components/radio'
+import { Radio, RadioCard, RadioField, RadioGroup } from '../../components/radio'
+import { Form } from '../../modules/form'
 import { act, bySlot, fireEvent, getSlot, present, renderUI, screen, setupUser } from '../helpers'
+import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
 
 describe('Radio', () => {
 	it('renders a radio input with data-slot="radio"', () => {
@@ -389,6 +391,236 @@ describe('Radio touch', () => {
 		expect(field).toHaveClass('touch-manipulation')
 
 		expect(getSlot(field, 'control')).toHaveClass('touch-manipulation')
+	})
+})
+
+describe('RadioGroup value', () => {
+	/** A group of three radios, with the props of the group. */
+	function Plans(props: Parameters<typeof RadioGroup<string>>[0]) {
+		return (
+			<RadioGroup aria-label="Plan" {...props}>
+				<Radio value="free" aria-label="Free" />
+				<Radio value="pro" aria-label="Pro" />
+				<Radio value="team" aria-label="Team" />
+			</RadioGroup>
+		)
+	}
+
+	it('checks the radio of defaultValue and reports a check', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		renderUI(<Plans defaultValue="pro" onValueChange={onValueChange} />)
+
+		expect(screen.getByRole('radio', { name: 'Pro' })).toBeChecked()
+
+		await user.click(screen.getByRole('radio', { name: 'Team' }))
+
+		expect(screen.getByRole('radio', { name: 'Team' })).toBeChecked()
+
+		expect(screen.getByRole('radio', { name: 'Pro' })).toBeUnchecked()
+
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith('team')
+	})
+
+	it('gives its radios one native grouping name', () => {
+		renderUI(<Plans onValueChange={() => {}} />)
+
+		const names = screen.getAllByRole<HTMLInputElement>('radio').map((radio) => radio.name)
+
+		expect(names[0]).not.toBe('')
+
+		expect(new Set(names).size).toBe(1)
+	})
+
+	it('follows a controlled value, and null clears it', () => {
+		const { rerender } = renderUI(<Plans value="free" onValueChange={() => {}} />)
+
+		expect(screen.getByRole('radio', { name: 'Free' })).toBeChecked()
+
+		rerender(<Plans value={null} onValueChange={() => {}} />)
+
+		for (const radio of screen.getAllByRole('radio')) expect(radio).toBeUnchecked()
+	})
+
+	it('calls the onChange of the radio before it sets the value', async () => {
+		const user = setupUser()
+
+		const calls: string[] = []
+
+		renderUI(
+			<RadioGroup aria-label="Plan" onValueChange={(value) => calls.push(`group ${value}`)}>
+				<Radio value="free" aria-label="Free" onChange={() => calls.push('radio')} />
+			</RadioGroup>,
+		)
+
+		await user.click(screen.getByRole('radio', { name: 'Free' }))
+
+		expect(calls).toEqual(['radio', 'group free'])
+	})
+
+	it('keeps the value of a read-only group', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		renderUI(<Plans defaultValue="free" readOnly onValueChange={onValueChange} />)
+
+		await user.click(screen.getByRole('radio', { name: 'Pro' }))
+
+		expect(screen.getByRole('radio', { name: 'Free' })).toBeChecked()
+
+		expect(onValueChange).not.toHaveBeenCalled()
+	})
+
+	it('lets the checked prop of a radio win over the group', () => {
+		renderUI(
+			<RadioGroup aria-label="Plan" defaultValue="free">
+				<Radio value="free" aria-label="Free" checked={false} onChange={() => {}} />
+			</RadioGroup>,
+		)
+
+		expect(screen.getByRole('radio', { name: 'Free' })).toBeUnchecked()
+	})
+
+	it('binds a Form field by name and marks it touched', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Form defaultValues={{ plan: 'free' }}>
+				<Plans name="plan" />
+				<FieldProbe name="plan" />
+			</Form>,
+		)
+
+		expect(screen.getByRole('radio', { name: 'Free' })).toBeChecked()
+
+		await user.click(screen.getByRole('radio', { name: 'Team' }))
+
+		expect(getFieldProbe('plan')).toHaveTextContent('team')
+
+		expect(getFieldProbe('plan')).toHaveAttribute('data-touched', 'true')
+
+		expect(screen.getByRole('radio', { name: 'Team' })).toBeChecked()
+	})
+
+	it('marks the bound field touched when the focus leaves the group', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Form defaultValues={{ plan: 'free' }}>
+				<Plans name="plan" />
+				<button type="button">After</button>
+				<FieldProbe name="plan" />
+			</Form>,
+		)
+
+		await user.tab()
+
+		expect(screen.getByRole('radio', { name: 'Free' })).toHaveFocus()
+
+		await user.tab()
+
+		expect(getFieldProbe('plan')).toHaveAttribute('data-touched', 'true')
+
+		expect(getFieldProbe('plan')).toHaveTextContent('free')
+	})
+
+	it('keeps the own state of a radio with no value', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<RadioGroup aria-label="Plan" defaultValue="free" onValueChange={onValueChange}>
+				<Radio value="free" aria-label="Free" />
+				<Radio aria-label="Other" />
+			</RadioGroup>,
+		)
+
+		await user.click(screen.getByRole('radio', { name: 'Other' }))
+
+		expect(screen.getByRole('radio', { name: 'Other' })).toBeChecked()
+
+		expect(screen.getByRole('radio', { name: 'Free' })).toBeChecked()
+
+		expect(onValueChange).not.toHaveBeenCalled()
+	})
+
+	it('checks a RadioCard by the value of the group', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<RadioGroup aria-label="Plan" defaultValue="free" onValueChange={onValueChange}>
+				<RadioCard value="free" title="Free" />
+				<RadioCard value="pro" title="Pro" />
+			</RadioGroup>,
+		)
+
+		expect(screen.getByRole('radio', { name: 'Free' })).toBeChecked()
+
+		await user.click(screen.getByRole('radio', { name: 'Pro' }))
+
+		expect(screen.getByRole('radio', { name: 'Pro' })).toBeChecked()
+
+		expect(screen.getByRole('radio', { name: 'Free' })).toBeUnchecked()
+
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith('pro')
+	})
+
+	it('makes each radio invalid when the bound field has an error', () => {
+		const { container } = renderUI(
+			<Form defaultValues={{ plan: null }} validate={{ plan: () => 'Pick one' }}>
+				<Plans name="plan" />
+			</Form>,
+		)
+
+		fireEvent.submit(getSlot<HTMLFormElement>(container, 'form'))
+
+		for (const radio of screen.getAllByRole('radio')) expect(radio).toBeInvalid()
+	})
+
+	it('keeps the type of a number value', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<RadioGroup<number> aria-label="Rating" onValueChange={onValueChange}>
+				<Radio value={3} aria-label="Three" />
+				<Radio value={4} aria-label="Four" />
+			</RadioGroup>,
+		)
+
+		await user.click(screen.getByRole('radio', { name: 'Four' }))
+
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith(4)
+	})
+
+	it('returns an uncontrolled group to defaultValue on a native form reset', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<form>
+				<Plans defaultValue="free" onValueChange={onValueChange} />
+				<button type="reset">Reset</button>
+			</form>,
+		)
+
+		await user.click(screen.getByRole('radio', { name: 'Pro' }))
+
+		await user.click(screen.getByRole('button', { name: 'Reset' }))
+
+		await act(() => new Promise(requestAnimationFrame))
+
+		expect(screen.getByRole('radio', { name: 'Free' })).toBeChecked()
+
+		expect(onValueChange).toHaveBeenLastCalledWith('free')
 	})
 })
 

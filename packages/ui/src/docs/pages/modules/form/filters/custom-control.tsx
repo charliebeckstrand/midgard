@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import {
@@ -8,7 +8,6 @@ import {
 	FormFiltersField,
 	FormFiltersRow,
 	FormFiltersSuffix,
-	useFormValue,
 } from 'ui/modules/form'
 import { Radio, RadioField, RadioGroup } from 'ui/radio'
 import { Flex } from 'ui/structure/flex'
@@ -21,24 +20,15 @@ type Value = {
 
 const ratings = [3, 4, 5]
 
-// A `Radio` takes its `name` as the native group name, so the group binds the
-// slot through the `name` that the field gives it.
+// The field gives `name` to its control, so a wrapper passes it on to the
+// control that binds it.
 function MinRating({ name }: { name?: string }) {
-	const group = useId()
-
-	const { value, setValue } = useFormValue<number>(name, {})
-
 	return (
-		<RadioGroup>
+		<RadioGroup<number> name={name}>
 			<Flex gap="md" align="center" className="min-h-9">
 				{ratings.map((rating) => (
 					<RadioField key={rating}>
-						<Radio
-							name={group}
-							value={rating}
-							checked={value === rating}
-							onChange={() => setValue(rating)}
-						/>
+						<Radio value={rating} />
 						<Label>{rating}+</Label>
 					</RadioField>
 				))}

@@ -33,10 +33,9 @@ export type FormFiltersFieldProps = Omit<FieldProps, 'children'> & {
  *
  * A custom control binds its slot through the `name` that it gets, as it binds
  * a field of a `Form`. It takes a `name` prop and gives it to `useFormValue`,
- * which reads and writes the slot of the bar. Do this for a group of `Radio`
- * controls, because a `Radio` takes its `name` as the native group name and
- * binds no field. Do it also for a control that does not bind by `name`, or
- * for a control whose value needs a change before the slot holds it.
+ * which reads and writes the slot of the bar. Do this for a control that does
+ * not bind by `name`, or for a control whose value needs a change before the
+ * slot holds it.
  *
  * @example
  * ```tsx

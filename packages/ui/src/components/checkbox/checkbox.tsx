@@ -15,6 +15,7 @@ import { k } from '../../recipes/kata/checkbox'
 import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
+import type { CheckboxGroupSelection } from './context'
 import { useCheckboxGroup } from './context'
 
 /** Props for {@link Checkbox}. */
@@ -42,8 +43,35 @@ export type CheckboxProps = CheckboxVariants & {
 } & Omit<ComponentProps<'input'>, 'type' | 'size' | 'readOnly'>
 
 /**
+ * The checked state and the change handler of a box in a group that holds a
+ * value: the box is checked when the value of the group holds its `value`, and
+ * a toggle adds or removes its `value` after `onChange`. With no `selection`,
+ * the box keeps its own `checked` and `onChange`.
+ */
+function followGroup(
+	selection: CheckboxGroupSelection | undefined,
+	value: CheckboxProps['value'],
+	checked: boolean | undefined,
+	onChange: ChangeEventHandler<HTMLInputElement> | undefined,
+) {
+	if (!selection) return { checked, onChange }
+
+	return {
+		checked: selection.value.includes(value),
+		onChange: ((event) => {
+			onChange?.(event)
+
+			selection.toggle(value, event.target.checked)
+		}) satisfies ChangeEventHandler<HTMLInputElement>,
+	}
+}
+
+/**
  * A checkbox with its label. It can also show an `indeterminate` state. Binds
- * to enclosing Form and Control context for `name` and validation. The box
+ * to enclosing Form and Control context for `name` and validation. In a
+ * {@link CheckboxGroup} that holds a value, a box with a `value` and no
+ * `checked` follows the group. It is checked when the value of the group holds
+ * its `value`. A toggle adds or removes its `value` after `onChange`. The box
  * takes the step of the nearest density scope, and an explicit `size` opens a
  * scope on the label. An explicit `checked` prop wins over the bound field;
  * `onChange` fires in either mode. `defaultChecked` reaches the element only
@@ -68,6 +96,7 @@ export function Checkbox({
 	invalid,
 	ref,
 	name,
+	value,
 	checked,
 	defaultChecked,
 	onChange,
@@ -75,13 +104,18 @@ export function Checkbox({
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: CheckboxProps) {
+	const group = useCheckboxGroup()
+
+	// A box with its own `checked` keeps it, as an explicit `checked` wins over
+	// a bound field (CONVENTIONS §7.2). A box with no `value` has nothing to
+	// give the group, so it keeps its own state too.
+	const selection = checked === undefined && value !== undefined ? group?.selection : undefined
+
 	const {
 		checked: resolvedChecked,
 		onChange: resolvedOnChange,
 		invalid: boundInvalid,
-	} = useFormToggle({ name, checked, onChange })
-
-	const group = useCheckboxGroup()
+	} = useFormToggle({ name, ...followGroup(selection, value, checked, onChange) })
 
 	// A bare checkbox of a group in a `<Field>` sees the Control of the Field. The
 	// id, the label, and the description of that Control are for the group, so
@@ -108,7 +142,7 @@ export function Checkbox({
 		'aria-labelledby': ariaLabelledBy,
 		'aria-describedby': ariaDescribedBy,
 		invalid: boundInvalid,
-		explicitInvalid: invalid,
+		explicitInvalid: invalid ?? group?.invalid,
 	})
 
 	const resolvedId = groupField ? id : controlledId
@@ -121,7 +155,7 @@ export function Checkbox({
 
 	const inputRef = useRef<HTMLInputElement>(null)
 
-	const setRef = useComposedRefs(inputRef, ref)
+	const setRef = useComposedRefs(inputRef, ref, selection?.resetRef)
 
 	// `indeterminate` is a DOM property with no attribute; sync it before paint.
 	// A server render runs no effect, so the input also carries
@@ -183,7 +217,8 @@ export function Checkbox({
 					data-indeterminate={dataAttr(indeterminate)}
 					ref={setRef}
 					id={scope.id}
-					name={name}
+					name={name ?? selection?.name}
+					value={value}
 					disabled={resolvedDisabled}
 					required={resolvedRequired}
 					checked={resolvedChecked}

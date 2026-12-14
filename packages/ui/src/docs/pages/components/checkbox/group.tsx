@@ -3,19 +3,19 @@ import { Description, Label } from 'ui/fieldset'
 
 export default function Group() {
 	return (
-		<CheckboxGroup aria-label="Email notifications">
+		<CheckboxGroup aria-label="Email notifications" defaultValue={['comments', 'mentions']}>
 			<CheckboxField>
-				<Checkbox defaultChecked />
+				<Checkbox value="comments" />
 				<Label>Comments</Label>
 				<Description>Get an email when someone comments on your post.</Description>
 			</CheckboxField>
 			<CheckboxField>
-				<Checkbox defaultChecked />
+				<Checkbox value="mentions" />
 				<Label>Mentions</Label>
 				<Description>Get an email when someone mentions you.</Description>
 			</CheckboxField>
 			<CheckboxField>
-				<Checkbox />
+				<Checkbox value="updates" />
 				<Label>Product updates</Label>
 				<Description>Get an email about new features, about once a month.</Description>
 			</CheckboxField>
