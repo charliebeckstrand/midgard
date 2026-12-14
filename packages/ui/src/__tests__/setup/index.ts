@@ -7,7 +7,7 @@ import { DEFAULT_FOOTER_SELECTOR } from '../../core/panel/base'
 import { loadQueryBuilderDnd } from '../../modules/query/query-builder/use-query-builder-dnd'
 import { installSingletonResets } from '../helpers/reset-singletons'
 import { installResidueGuard } from '../helpers/residue'
-import { restoreTestState } from '../helpers/restore-test-state'
+import { restoreClock, restoreDoubles } from '../helpers/restore-test-state'
 import { cleanupRoots } from '../helpers/unmount-at-cleanup'
 
 import './aria'
@@ -93,13 +93,38 @@ if (!document.querySelector('style[data-default-footer-style]')) {
 // Registered before the `afterEach` below, whose `cleanup` then runs first.
 installSingletonResets()
 
+/** Runs each timer that is left on a fake clock, also the timers that these timers start. */
+function runLeftTimers(): void {
+	if (vi.isFakeTimers()) vi.runAllTimers()
+}
+
 afterEach(async () => {
 	// Before `cleanup`, so a timer spy cannot outlive the fake clock it wraps.
-	restoreTestState()
+	restoreDoubles()
 
-	cleanup()
+	// A fake clock comes off only when it holds no timer. `useRealTimers` does
+	// not run the timers that are left, and their owners do not know. jsdom is
+	// such an owner: it schedules its rendering update and its tasks on the
+	// global timers, which are the timers that a case fakes. After a timer that
+	// never fires, it runs no frame again on the shared window. Thus the setup
+	// runs each timer that is left, after the unmount, which stops the timers
+	// of the tree. A timer that repeats and that a case leaves fails here,
+	// because it never ends.
+	//
+	// Each step runs also when a step before it throws, so an unmount that
+	// throws leaves no timer and no fake clock to the next case. The first error
+	// fails the case.
+	const errors: unknown[] = []
 
-	cleanupRoots()
+	for (const step of [cleanup, cleanupRoots, runLeftTimers, restoreClock]) {
+		try {
+			step()
+		} catch (error) {
+			errors.push(error)
+		}
+	}
+
+	if (errors.length > 0) throw errors[0]
 
 	// A case can start a load and not wait for it. An example is the idle
 	// preload of the toast viewport, which starts when the clock moves 1 s past

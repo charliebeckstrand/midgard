@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 // `hydrateServerRender` hydrates the server markup in a container on the body.
-import { describe, expect, it } from 'vitest'
+import { render } from '@testing-library/react'
+import { useEffect } from 'react'
+import { describe, expect, it, vi } from 'vitest'
 import { useLazyModule } from '../../hooks/use-lazy-module'
 import { createLazyModule } from '../../utilities/lazy-module'
+import { frames } from '../helpers/frames'
 import { hydrateServerRender } from '../helpers/hydrate'
 
 // The unit project shares one module registry across the cases of a worker. A
@@ -26,5 +29,88 @@ describe('a load that a case does not wait for', { shuffle: false }, () => {
 
 	it('ends before the next case', () => {
 		expect(slow.read()?.loaded).toBe(true)
+	})
+})
+
+/**
+ * Puts the frame timer of jsdom on a fake clock. The case requests the first
+ * frame on the real clock, so that frame runs. The frame that it requests goes
+ * on the fake clock.
+ */
+async function takeFrameTimer(): Promise<void> {
+	const first = new Promise<void>((resolve) => {
+		requestAnimationFrame(() => {
+			requestAnimationFrame(() => {})
+
+			resolve()
+		})
+	})
+
+	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+	await first
+}
+
+// jsdom schedules each frame on the global `setTimeout`. Thus a frame that a
+// case requests under a fake clock puts the frame timer on that clock. The
+// setup runs the timers that are left before it removes the clock
+// (`index.ts`), so jsdom schedules its next frame on the real clock.
+describe('a frame timer that a fake clock takes', { shuffle: false }, () => {
+	it('goes on the fake clock', async () => {
+		await takeFrameTimer()
+
+		expect(vi.getTimerCount()).toBe(1)
+	})
+
+	it('runs frames in the next case', async () => {
+		await frames()
+
+		expect(vi.isFakeTimers()).toBe(false)
+	})
+})
+
+// The setup runs the timers that are left also when the unmount throws.
+describe('an unmount that throws on the fake clock', { shuffle: false }, () => {
+	/** Throws when it unmounts. */
+	function Thrower() {
+		useEffect(
+			() => () => {
+				throw new Error('unmount')
+			},
+			[],
+		)
+
+		return null
+	}
+
+	it.fails('fails its case in the setup', async () => {
+		await takeFrameTimer()
+
+		render(<Thrower />)
+
+		expect(vi.getTimerCount()).toBe(1)
+	})
+
+	it('runs frames in the next case', async () => {
+		await frames()
+
+		expect(vi.isFakeTimers()).toBe(false)
+	})
+})
+
+// A timer that repeats never ends, so the run of the timers fails its case.
+// The setup removes the fake clock also then, and the next case is on the real
+// clock.
+describe('a timer that repeats on the fake clock', { shuffle: false }, () => {
+	it.fails('fails its case in the setup', () => {
+		vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+
+		setInterval(() => {}, 1000)
+
+		expect(vi.getTimerCount()).toBe(1)
+	})
+
+	it('leaves the next case on the real clock', () => {
+		expect(vi.isFakeTimers()).toBe(false)
 	})
 })

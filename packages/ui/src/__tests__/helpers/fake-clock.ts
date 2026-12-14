@@ -63,7 +63,9 @@ export type FakeClock = {
  *
  * The fixture does not install the real clock again. The setups do that after
  * each test, after the spies (`restore-test-state.ts`), also when a test fails
- * or times out.
+ * or times out. The jsdom setup first runs each timer that is left on the
+ * clock (`setup/index.ts`). Thus a test stops each timer that repeats in an
+ * `afterEach`, not in `onTestFinished`, which runs after the setup.
  */
 export const it = test
 	.extend('clock', startClock)

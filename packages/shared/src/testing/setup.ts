@@ -44,6 +44,18 @@ if (typeof window !== 'undefined') {
 		disconnect() {}
 	}
 
+	// jsdom matches a media query against its own viewport, which is wide. The
+	// suites render the layout where no query matches, as the narrow drawer
+	// layout, so the stub matches no query.
+	window.matchMedia = (query) =>
+		Object.assign(new EventTarget(), {
+			matches: false,
+			media: query,
+			onchange: null,
+			addListener() {},
+			removeListener() {},
+		})
+
 	// jsdom has no layout, so it cannot answer whether an element renders. The
 	// roving focus of a list skips an element that does not render. When the
 	// suite cannot tell, it shows the element.

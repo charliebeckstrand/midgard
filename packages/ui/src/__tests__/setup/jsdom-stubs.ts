@@ -2,8 +2,8 @@ import { lastInput } from '../../utilities/last-input'
 import { makeMediaQueryList } from '../helpers/stub-match-media'
 
 /**
- * Stubs for the browser APIs that jsdom does not have. `setup/index.ts` imports
- * this file for its side effects.
+ * Stubs for the browser APIs that jsdom does not have, or has in a form that the
+ * suites cannot use. `setup/index.ts` imports this file for its side effects.
  *
  * Each stub is a plain function, not `vi.fn()`. A case that needs a spy calls
  * `vi.spyOn`, and `restoreMocks` removes that spy. On a member that is already a
@@ -11,13 +11,15 @@ import { makeMediaQueryList } from '../helpers/stub-match-media'
  * nothing restores the implementation that a case gives it.
  */
 
-if (typeof window.matchMedia !== 'function') {
-	Object.defineProperty(window, 'matchMedia', {
-		writable: true,
-		configurable: true,
-		value: (query: string) => makeMediaQueryList(query, false),
-	})
-}
+// jsdom matches a media query against its own viewport, which is wide. The
+// suites render the layout where no query matches, as the narrow drawer layout,
+// and a case that needs a match stubs it (`stubMatchMedia`). Thus the stub
+// replaces the matchMedia of jsdom.
+Object.defineProperty(window, 'matchMedia', {
+	writable: true,
+	configurable: true,
+	value: (query: string) => makeMediaQueryList(query, false),
+})
 
 if (typeof window.ResizeObserver !== 'function') {
 	class StubResizeObserver implements ResizeObserver {
@@ -134,32 +136,32 @@ if (typeof Element.prototype.scrollTo !== 'function') {
 	Element.prototype.scrollTo = () => {}
 }
 
-// jsdom implements no pointer capture, so a drag handler that captures its
-// pointer throws on the first press. The stub keeps the captured pointer ids of
-// each element, so `hasPointerCapture` answers what the code set and released.
-// A stub that always answers `true` hides every path that takes the capture.
+// The pointer capture of jsdom knows only the mouse, and its buttons are always
+// up. It throws for the id of each other pointer, and `hasPointerCapture` always
+// gives `false`. Thus a drag handler that captures a pen or a finger throws on
+// the first press. The stub keeps the captured pointer ids of each element, so
+// `hasPointerCapture` answers what the code set and released. A stub that
+// always answers `true` hides every path that takes the capture.
 //
 // A capture ends only on an explicit release. A browser also releases it after
 // `pointerup` and `pointercancel`, and fires `lostpointercapture`. jsdom fires
 // neither event, so the stub does not either.
-if (typeof Element.prototype.setPointerCapture !== 'function') {
-	const captured = new WeakMap<Element, Set<number>>()
+const captured = new WeakMap<Element, Set<number>>()
 
-	Element.prototype.setPointerCapture = function setPointerCapture(pointerId: number) {
-		const ids = captured.get(this) ?? new Set<number>()
+Element.prototype.setPointerCapture = function setPointerCapture(pointerId: number) {
+	const ids = captured.get(this) ?? new Set<number>()
 
-		ids.add(pointerId)
+	ids.add(pointerId)
 
-		captured.set(this, ids)
-	}
+	captured.set(this, ids)
+}
 
-	Element.prototype.releasePointerCapture = function releasePointerCapture(pointerId: number) {
-		captured.get(this)?.delete(pointerId)
-	}
+Element.prototype.releasePointerCapture = function releasePointerCapture(pointerId: number) {
+	captured.get(this)?.delete(pointerId)
+}
 
-	Element.prototype.hasPointerCapture = function hasPointerCapture(pointerId: number) {
-		return captured.get(this)?.has(pointerId) ?? false
-	}
+Element.prototype.hasPointerCapture = function hasPointerCapture(pointerId: number) {
+	return captured.get(this)?.has(pointerId) ?? false
 }
 
 // jsdom defines `window.scrollBy`, but it logs a "Not implemented" jsdomError on
@@ -224,40 +226,6 @@ if (typeof URL.revokeObjectURL !== 'function') {
 	URL.revokeObjectURL = () => {}
 }
 
-// jsdom runs each frame callback from one `setInterval`. It starts the interval
-// when the count of pending callbacks goes up from zero, and it stops the
-// interval when the count goes back to zero. It reads the global `setInterval`
-// when it starts the interval. A fake clock replaces that global, but not
-// `window.requestAnimationFrame`. Thus a frame that code requests through the
-// window under a fake clock starts the interval on the fake clock. Motion and
-// virtual-core request their frames through the window. `useRealTimers` then
-// removes the interval, but the count stays above zero, so jsdom never starts a
-// new interval. No frame runs again on the shared window, and each later file
-// that waits for a frame times out.
-//
-// Two callbacks that each request the next frame keep the count above zero.
-// The interval that starts here, on the real clock, then stays for the life of
-// the window. One callback cannot do this: jsdom removes a callback before it
-// runs it, so the count goes to zero between the two steps. The callbacks use
-// the native function, so a spy or a stub on the window does not stop them.
-const framesKept = Symbol.for('midgard.framesKept')
-
-const host = window as Window & { [framesKept]?: true }
-
-if (!host[framesKept]) {
-	host[framesKept] = true
-
-	const request = window.requestAnimationFrame
-
-	const keep = () => {
-		request(keep)
-	}
-
-	request(keep)
-
-	request(keep)
-}
-
 // jsdom 31 matches `:focus-visible` on each focused element, so the focus that
 // a click gives a button matches it. A browser matches it on a field that takes
 // text, after a key press, and on a script focus before the first input. It
@@ -266,8 +234,7 @@ if (!host[framesKept]) {
 // sees the focus that a browser shows.
 //
 // Vitest runs this file again before each test file on the shared window, so
-// the stub installs once, as the frame keeper does. Else each file wraps the
-// stub of the last file.
+// the stub installs once. Else each file wraps the stub of the last file.
 const focusVisibleStubbed = Symbol.for('midgard.focusVisibleStubbed')
 
 const stubHost = window as Window & { [focusVisibleStubbed]?: true }
