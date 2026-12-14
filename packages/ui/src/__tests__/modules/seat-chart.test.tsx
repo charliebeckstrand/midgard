@@ -108,10 +108,13 @@ describe('SeatChart', () => {
 		expect(discs(getSlot(renderUI(chart()).container, 'chart-majority'))).toBeGreaterThan(1)
 	})
 
-	it('labels the majority above its line only with majorityLabel', () => {
+	it('labels the majority above its line only with majority.label', () => {
 		expect(bySlot(renderUI(chart()).container, 'chart-majority-label')).toBeNull()
 
-		const label = bySlot(renderUI(chart({ majorityLabel: true })).container, 'chart-majority-label')
+		const label = bySlot(
+			renderUI(chart({ majority: { seats: 51, label: true } })).container,
+			'chart-majority-label',
+		)
 
 		expect(label?.textContent).toBe('51 to win')
 
@@ -119,14 +122,16 @@ describe('SeatChart', () => {
 
 		expect(
 			bySlot(
-				renderUI(chart({ majorityLabel: true, majority: undefined })).container,
+				renderUI(chart({ majority: { seats: 101, label: true } })).container,
 				'chart-majority-label',
 			),
 		).toBeNull()
 	})
 
 	it('drops the majority label where it has no space, and keeps the line', () => {
-		const { container } = renderUI(chart({ majorityLabel: true, width: 60, height: 30 }))
+		const { container } = renderUI(
+			chart({ majority: { seats: 51, label: true }, width: 60, height: 30 }),
+		)
 
 		expect(bySlot(container, 'chart-majority-label')).toBeNull()
 

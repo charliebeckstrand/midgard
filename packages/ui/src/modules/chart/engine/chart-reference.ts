@@ -1,5 +1,5 @@
 /**
- * The reference-line schema: the line that the `reference` prop of a cartesian
+ * The reference-line schema: the line that the `references` prop of a cartesian
  * chart takes. It also holds the pure reads of the line that the hook and the
  * legend share. It holds no React, so a module that reads the schema does not
  * import the rules that {@link ChartReferenceLines} draws.
@@ -276,12 +276,12 @@ function chipped(line: ChartReferenceLine): boolean {
  * @internal
  */
 export function legendRules(
-	reference: readonly ChartReferenceLine[] | undefined,
+	references: readonly ChartReferenceLine[] | undefined,
 	all: boolean,
 ): ReadonlySet<number> {
 	const listed = new Set<number>()
 
-	reference?.forEach((line, index) => {
+	references?.forEach((line, index) => {
 		if ((line.legend ?? all) && chipped(line)) listed.add(index)
 	})
 
@@ -299,7 +299,7 @@ export function legendRules(
  * @internal
  */
 export function legendEntryRules(
-	reference: readonly ChartReferenceLine[] | undefined,
+	references: readonly ChartReferenceLine[] | undefined,
 	listed: ReadonlySet<number>,
 	standing: boolean,
 ): ReadonlySet<number> {
@@ -307,7 +307,7 @@ export function legendEntryRules(
 
 	const entries = new Set(listed)
 
-	reference?.forEach((line, index) => {
+	references?.forEach((line, index) => {
 		if (!isCategoryReference(line) && chipped(line)) entries.add(index)
 	})
 
@@ -340,11 +340,11 @@ type ReferenceLegendOptions = {
  * @internal
  */
 export function referenceLegendItems(
-	reference: ChartReferenceLine[] | undefined,
+	references: ChartReferenceLine[] | undefined,
 	entries: ReadonlySet<number>,
 	{ format, formatCategory, value, orientation }: ReferenceLegendOptions,
 ): ChartLegendReference[] {
-	return (reference ?? []).flatMap((line, index) => {
+	return (references ?? []).flatMap((line, index) => {
 		if (!entries.has(index)) return []
 
 		const paint = resolvePaint(line.color ?? DEFAULT_REFERENCE_COLOR)
@@ -421,12 +421,12 @@ export function categoryRows(rawCategories: readonly unknown[]): Map<string, num
  * @internal
  */
 export function referenceNotes(
-	reference: ChartReferenceLine[] | undefined,
+	references: ChartReferenceLine[] | undefined,
 	rawCategories: readonly unknown[],
 	hidden: ReadonlySet<number>,
 	orientation: ChartOrientation,
 ): ChartReadoutNote[][] | undefined {
-	const lines = reference ?? []
+	const lines = references ?? []
 
 	const keys = ruleKeys(lines)
 
@@ -495,7 +495,7 @@ function ruleNote(
 }
 
 /**
- * The readout row of each rule, aligned with the `reference` prop
+ * The readout row of each rule, aligned with the `references` prop
  * ({@link ruleNote}). A category rule with no label and no description has
  * nothing to say, so it takes no row. A readout adds the row of each rule that
  * the pointer emphasizes with the data, where its category does not hold it as
@@ -504,11 +504,11 @@ function ruleNote(
  * @internal
  */
 export function ruleNotes(
-	reference: ChartReferenceLine[] | undefined,
+	references: ChartReferenceLine[] | undefined,
 	format: ReferenceFormat,
 	orientation: ChartOrientation,
 ): (ChartReadoutNote | null)[] {
-	const lines = reference ?? []
+	const lines = references ?? []
 
 	const keys = ruleKeys(lines)
 

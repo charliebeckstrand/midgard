@@ -26,7 +26,7 @@ describe('chart reference cut label (real browser)', () => {
 				]}
 				series={[{ xKey: 'month', yKey: 'revenue', yName: 'Revenue' }]}
 				width={400}
-				reference={[{ category: 'Jan' }, { category: 'Feb', label }, { category: 'Mar' }]}
+				references={[{ category: 'Jan' }, { category: 'Feb', label }, { category: 'Mar' }]}
 			/>,
 		)
 

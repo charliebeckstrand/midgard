@@ -66,7 +66,7 @@ export type ChartMarkRef = { series: number; datum: number | null }
 
 /**
  * What the pointer emphasizes in the plot: a set of marks and reference rules,
- * by the index of each rule in the `reference` prop. One bar, disc, or wash is
+ * by the index of each rule in the `references` prop. One bar, disc, or wash is
  * a set of one mark. Each line and each rule in reach joins the set, and a line
  * joins as its whole series. Every mark and every rule outside the set
  * recedes. `null`, never an empty set, stands for no emphasis.

@@ -21,7 +21,7 @@ const CHARTS = [
 			aria-label="Sales"
 			data={DATA}
 			series={[{ xKey: 'quarter', yKey: 'north' }]}
-			reference={[{ value: 35 }]}
+			references={[{ value: 35 }]}
 			width={400}
 			points
 			animate

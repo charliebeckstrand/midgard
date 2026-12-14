@@ -655,7 +655,7 @@ export type ChartLegendItem = ChartLegendSwatchKey & {
  */
 export type ChartLegendReference = {
 	/**
-	 * The rule's own index in the chart's `reference` array. The emphasis keys off
+	 * The rule's own index in the chart's `references` array. The emphasis keys off
 	 * it, not the chip's position. A non-finite rule dropped from the chips
 	 * therefore still lines the emphasis up with the rule the plot draws under that
 	 * index.

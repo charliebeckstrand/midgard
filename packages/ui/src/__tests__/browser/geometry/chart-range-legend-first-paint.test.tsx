@@ -37,7 +37,12 @@ const choropleth = (
 			{ region: 'C', pop: 100 },
 		]}
 		series={[
-			{ idKey: 'region', colorKey: 'pop', colorRange: ['#dbeafe', '#1e3a8a'], colorName: 'Pop' },
+			{
+				regionKey: 'region',
+				valueKey: 'pop',
+				colorRange: ['#dbeafe', '#1e3a8a'],
+				colorName: 'Pop',
+			},
 		]}
 	/>
 )

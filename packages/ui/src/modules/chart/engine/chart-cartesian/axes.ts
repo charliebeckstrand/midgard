@@ -50,11 +50,11 @@ function domainValuesFor<T>(args: {
 	visible: SeriesMeta[]
 	stack: StackMode
 	data: T[]
-	reference: ChartReferenceLine[] | undefined
+	references: ChartReferenceLine[] | undefined
 	referenceHidden: ReadonlySet<number>
 	log: boolean
 }): number[] {
-	const { axis, visible, stack, data, reference, referenceHidden, log } = args
+	const { axis, visible, stack, data, references, referenceHidden, log } = args
 
 	const bound = visible.filter((meta) => meta.axis === axis)
 
@@ -69,7 +69,7 @@ function domainValuesFor<T>(args: {
 		}
 	}
 
-	reference?.forEach((line, index) => {
+	references?.forEach((line, index) => {
 		if (isCategoryReference(line) || referenceHidden.has(index)) return
 
 		if ((line.axis ?? 'y') === axis) values.push(line.value)
@@ -106,7 +106,7 @@ export type ResolvedValueAxes = {
  * @internal
  */
 export function resolveValueAxes<T>(
-	props: Pick<CartesianChartProps<T>, 'formatValue' | 'reference'>,
+	props: Pick<CartesianChartProps<T>, 'formatValue' | 'references'>,
 	axes: Partial<ChartCartesianAxesOptions>,
 	visible: SeriesMeta[],
 	stack: StackMode,
@@ -134,7 +134,7 @@ export function resolveValueAxes<T>(
 				visible,
 				stack,
 				data,
-				reference: props.reference,
+				references: props.references,
 				referenceHidden,
 				log: scales[axis] === 'log',
 			}),
@@ -261,11 +261,11 @@ export function buildCategoryGrid(
  * @internal
  */
 export function buildReferences(
-	reference: ChartReferenceLine[] | undefined,
+	references: ChartReferenceLine[] | undefined,
 	scales: Record<ChartValueAxisId, ValueScale | null>,
 	hidden: ReadonlySet<number>,
 ): (number | null)[] {
-	return (reference ?? []).map((line, index) => {
+	return (references ?? []).map((line, index) => {
 		if (isCategoryReference(line)) return null
 
 		const scale = scales[line.axis ?? 'y']
@@ -289,17 +289,17 @@ export function buildReferences(
  * @internal
  */
 export function buildCategoryReferences(
-	reference: ChartReferenceLine[] | undefined,
+	references: ChartReferenceLine[] | undefined,
 	rawCategories: readonly unknown[],
 	band: BandScale,
 	bars: boolean,
 	hidden: ReadonlySet<number>,
 ): (number | null)[] {
-	if (!reference?.some(isCategoryReference)) return []
+	if (!references?.some(isCategoryReference)) return []
 
 	const rows = categoryRows(rawCategories)
 
-	return reference.map((line, at) => {
+	return references.map((line, at) => {
 		const index =
 			isCategoryReference(line) && !isCallout(line) ? rows.get(line.category) : undefined
 

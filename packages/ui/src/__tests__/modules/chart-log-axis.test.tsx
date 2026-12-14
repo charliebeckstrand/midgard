@@ -95,7 +95,7 @@ describe('a log value axis', () => {
 				data={DATA}
 				series={[SERIES[0]]}
 				axes={LOG}
-				reference={[
+				references={[
 					{ value: 0, label: 'Floor' },
 					{ value: 3000, label: 'Target' },
 				]}

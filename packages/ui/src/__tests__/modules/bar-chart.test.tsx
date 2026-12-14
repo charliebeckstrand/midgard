@@ -278,7 +278,7 @@ describe('BarChart', () => {
 			chart({
 				series: [SERIES[0]],
 				labels: { values: true, references: true },
-				reference: [{ value: 70, label: 'Target' }],
+				references: [{ value: 70, label: 'Target' }],
 			}),
 		)
 
@@ -361,13 +361,18 @@ describe('BarChart', () => {
 		// The rule is a legend entry, but a default legend shows for two series.
 		const reference = [{ value: 50, label: 'Target' }]
 
-		const { container, rerender } = renderUI(chart({ reference }))
+		const { container, rerender } = renderUI(chart({ references: reference }))
 
 		const [target] = allBySlot(container, 'chart-legend-reference')
 
 		fireEvent.click(present(target, 'the Target entry'))
 
-		rerender(chart({ reference, series: [{ xKey: 'quarter', yKey: 'revenue', yName: 'Revenue' }] }))
+		rerender(
+			chart({
+				references: reference,
+				series: [{ xKey: 'quarter', yKey: 'revenue', yName: 'Revenue' }],
+			}),
+		)
 
 		// The rule is off, so its switch stays to bring it back.
 		expect(allBySlot(container, 'chart-legend-reference').map((el) => el.textContent)).toEqual([

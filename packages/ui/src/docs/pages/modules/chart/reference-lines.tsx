@@ -8,7 +8,7 @@ export default function ReferenceLines() {
 			data={months}
 			series={[{ xKey: 'month', yKey: 'revenue', yName: 'Revenue' }]}
 			legend
-			reference={[
+			references={[
 				{ value: 55, label: 'Target', color: 'green' },
 				{ value: 80, label: 'Ceiling', color: '#e11d48' },
 			]}

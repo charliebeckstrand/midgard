@@ -97,7 +97,7 @@ function clearCounts() {
 	}
 }
 
-/** A line chart, with a `series` and a `reference` that are new list literals on each call. */
+/** A line chart, with a `series` and a `references` that are new list literals on each call. */
 const lineChart = (data: Row[], width = 400) => (
 	<LineChart
 		aria-label="L"
@@ -106,13 +106,13 @@ const lineChart = (data: Row[], width = 400) => (
 			{ xKey: 'week', yKey: 'a', yName: 'A' },
 			{ xKey: 'week', yKey: 'b', yName: 'B' },
 		]}
-		reference={[{ value: 20, label: 'Goal' }]}
+		references={[{ value: 20, label: 'Goal' }]}
 		width={width}
 	/>
 )
 
 /**
- * Each chart, with a `series` and a `reference` that are new list literals on
+ * Each chart, with a `series` and a `references` that are new list literals on
  * each call, as a caller writes them inline. `geometry` is the builder of the
  * chart body.
  */
@@ -127,7 +127,7 @@ const CHARTS: [string, (data: Row[]) => ReactElement, unknown][] = [
 					{ xKey: 'week', yKey: 'a', yName: 'A' },
 					{ xKey: 'week', yKey: 'b', yName: 'B' },
 				]}
-				reference={[{ value: 20, label: 'Goal' }]}
+				references={[{ value: 20, label: 'Goal' }]}
 				width={400}
 			/>
 		),
@@ -144,7 +144,7 @@ const CHARTS: [string, (data: Row[]) => ReactElement, unknown][] = [
 					{ xKey: 'week', yKey: 'a', yName: 'A' },
 					{ xKey: 'week', yKey: 'b', yName: 'B' },
 				]}
-				reference={[{ value: 20, label: 'Goal' }]}
+				references={[{ value: 20, label: 'Goal' }]}
 				width={400}
 			/>
 		),
@@ -160,7 +160,7 @@ const CHARTS: [string, (data: Row[]) => ReactElement, unknown][] = [
 					{ type: 'bar', xKey: 'week', yKey: 'a', yName: 'A' },
 					{ type: 'line', xKey: 'week', yKey: 'b', yName: 'B' },
 				]}
-				reference={[{ value: 20, label: 'Goal' }]}
+				references={[{ value: 20, label: 'Goal' }]}
 				width={400}
 			/>
 		),
@@ -294,7 +294,7 @@ describe('cartesian chart body', () => {
 				aria-label="L"
 				data={DATA}
 				series={[{ xKey: 'week', yKey: 'a', yName: 'A' }]}
-				reference={[{ value, label: 'Goal' }]}
+				references={[{ value, label: 'Goal' }]}
 				width={400}
 			/>
 		)

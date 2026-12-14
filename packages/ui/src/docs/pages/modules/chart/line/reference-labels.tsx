@@ -8,7 +8,7 @@ export default function ReferenceLabels() {
 			data={months}
 			series={[{ xKey: 'month', yKey: 'revenue', yName: 'Revenue' }]}
 			points
-			reference={[{ value: 58, label: 'Target', color: 'green' }]}
+			references={[{ value: 58, label: 'Target', color: 'green' }]}
 			labels={{ references: true }}
 		/>
 	)

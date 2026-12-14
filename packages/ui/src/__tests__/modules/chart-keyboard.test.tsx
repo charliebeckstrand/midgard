@@ -798,7 +798,7 @@ describe('LineChart keyboard cursor under a pointer', () => {
 	it('drops the recede of a parked rule when the rule goes', () => {
 		const rule = [{ value: 50, label: 'Target' }]
 
-		const { container, rerender } = renderUI(line({ reference: rule }))
+		const { container, rerender } = renderUI(line({ references: rule }))
 
 		const plot = getSlot(container, 'chart-plot')
 
@@ -821,7 +821,7 @@ describe('LineChart keyboard cursor under a pointer', () => {
 		fireEvent.pointerEnter(hit, { clientX: width / 2, clientY: height / 2 })
 
 		// With no rule left, nothing recedes the marks.
-		rerender(line({ reference: [] }))
+		rerender(line({ references: [] }))
 
 		expect(receded()).toBe(false)
 	})
@@ -886,7 +886,7 @@ describe('LineChart keyboard announcements on a reference line', () => {
 	onFakeClock()
 
 	it('speaks the label and the value of a rule that a key moves the cursor onto', async () => {
-		const { container } = renderUI(line({ reference: [{ value: 50, label: 'Target' }] }))
+		const { container } = renderUI(line({ references: [{ value: 50, label: 'Target' }] }))
 
 		const plot = getSlot(container, 'chart-plot')
 
@@ -909,7 +909,7 @@ describe('LineChart keyboard announcements on a reference line', () => {
 	})
 
 	it('speaks the value alone for a rule with no label', async () => {
-		const { container } = renderUI(line({ reference: [{ value: 50 }] }))
+		const { container } = renderUI(line({ references: [{ value: 50 }] }))
 
 		const plot = getSlot(container, 'chart-plot')
 

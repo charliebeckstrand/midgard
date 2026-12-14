@@ -58,7 +58,7 @@ function plotTop(container: HTMLElement): number {
 
 describe('chart callout', () => {
 	it('draws its label and its icon in a badge over the bar of its category, and no rule', () => {
-		const { container } = bar({ reference: [UP] })
+		const { container } = bar({ references: [UP] })
 
 		const callout = getSlot(container, 'chart-callout')
 
@@ -82,7 +82,7 @@ describe('chart callout', () => {
 	it('takes the variant and the palette color of a badge', () => {
 		const soft: ChartReferenceCallout = { ...UP, icon: undefined, variant: 'soft', color: 'green' }
 
-		const { container } = bar({ reference: [soft] })
+		const { container } = bar({ references: [soft] })
 
 		const plain = renderUI(
 			<Badge size="xs" radius="full" variant="soft" color="green">
@@ -108,7 +108,7 @@ describe('chart callout', () => {
 
 		without.unmount()
 
-		const { container } = bar({ axes: { y: { max: 100 } }, reference: [UP] })
+		const { container } = bar({ axes: { y: { max: 100 } }, references: [UP] })
 
 		expect(plotTop(container)).toBe(Math.max(top, CALLOUT_ROOM))
 
@@ -122,13 +122,13 @@ describe('chart callout', () => {
 	it('takes no legend chip and no standing label, while a value rule keeps both', () => {
 		const reference = [UP, { value: 70, label: 'Target' }]
 
-		const chips = bar({ legend: { references: true }, reference }).container
+		const chips = bar({ legend: { references: true }, references: reference }).container
 
 		expect(allBySlot(chips, 'chart-legend-reference').map((chip) => chip.textContent)).toEqual([
 			'Target70',
 		])
 
-		const labels = bar({ labels: { references: true }, reference }).container
+		const labels = bar({ labels: { references: true }, references: reference }).container
 
 		expect(allBySlot(labels, 'chart-reference-label').map((label) => label.textContent)).toEqual([
 			'Target70',
@@ -136,7 +136,7 @@ describe('chart callout', () => {
 	})
 
 	it('joins the readout of its category, which the keyboard cursor speaks', async () => {
-		const { container } = bar({ reference: [UP] })
+		const { container } = bar({ references: [UP] })
 
 		const plot = getSlot(container, 'chart-plot')
 
@@ -148,7 +148,7 @@ describe('chart callout', () => {
 	})
 
 	it('names itself in the visually-hidden list', () => {
-		const { container } = bar({ reference: [UP] })
+		const { container } = bar({ references: [UP] })
 
 		expect(getSlot(container, 'chart-reference-list').textContent).toBe(
 			'12%: Priya, Up 12% on last week',
@@ -156,7 +156,7 @@ describe('chart callout', () => {
 	})
 
 	it('recedes with its category off a held selection', () => {
-		const { container } = bar({ reference: [UP], selectedCategories: ['Maya'] })
+		const { container } = bar({ references: [UP], selectedCategories: ['Maya'] })
 
 		expect(getSlot(container, 'chart-callout').getAttribute('class')).toContain(CHART_RECEDE)
 	})
@@ -165,11 +165,11 @@ describe('chart callout', () => {
 		const none = (options: ChartOptions) =>
 			allBySlot(bar(options).container, 'chart-callout').length
 
-		expect(none({ reference: [{ ...UP, label: '' }] })).toBe(0)
+		expect(none({ references: [{ ...UP, label: '' }] })).toBe(0)
 
-		expect(none({ reference: [{ ...UP, category: 'Sam' }] })).toBe(0)
+		expect(none({ references: [{ ...UP, category: 'Sam' }] })).toBe(0)
 
-		expect(none({ reference: [UP], width: 120 })).toBe(0)
+		expect(none({ references: [UP], width: 120 })).toBe(0)
 	})
 
 	it('sits past the outermost point of its category on a line chart', () => {
@@ -179,7 +179,7 @@ describe('chart callout', () => {
 				data={DATA}
 				series={[...SERIES]}
 				width={400}
-				reference={[UP]}
+				references={[UP]}
 			/>,
 		)
 
@@ -200,7 +200,7 @@ describe('chart callout', () => {
 				]}
 				stacked
 				width={400}
-				reference={[UP]}
+				references={[UP]}
 			/>,
 		)
 
@@ -217,7 +217,7 @@ describe('chart callout', () => {
 				]}
 				series={[{ xKey: 'member', yKey: 'change', yName: 'Change' }]}
 				width={400}
-				reference={[{ category: 'Maya', label: '-12%', mark: 'callout' }]}
+				references={[{ category: 'Maya', label: '-12%', mark: 'callout' }]}
 			/>,
 		)
 
@@ -239,7 +239,7 @@ describe('chart callout', () => {
 
 	it('sits past the outside value label of its category', () => {
 		// The default bars are too narrow for the values, so every value sits over its bar.
-		const { container } = bar({ reference: [UP], labels: { values: true } })
+		const { container } = bar({ references: [UP], labels: { values: true } })
 
 		const label = allBySlot(container, 'chart-bar-label').find(
 			(entry) => entry.textContent === '87',
@@ -262,7 +262,7 @@ describe('chart callout', () => {
 		}
 
 		const callouts = (options: ChartOptions) =>
-			allBySlot(bar({ reference: [UP, DOWN], ...options }).container, 'chart-callout').map(
+			allBySlot(bar({ references: [UP, DOWN], ...options }).container, 'chart-callout').map(
 				(callout) => callout.textContent,
 			)
 
@@ -274,6 +274,6 @@ describe('chart callout', () => {
 		expect(callouts({ width: 160, height: 110 })).toEqual(['12%'])
 
 		// A rule across the badge over Maya drops it.
-		expect(callouts({ reference: [UP, DOWN, { value: 30, label: 'Floor' }] })).toEqual(['12%'])
+		expect(callouts({ references: [UP, DOWN, { value: 30, label: 'Floor' }] })).toEqual(['12%'])
 	})
 })

@@ -52,7 +52,7 @@ async function settle() {
 describe('chart toggle render', () => {
 	it('runs a static chart body once for a reference toggle', async () => {
 		const { container } = renderUI(
-			<LineChart aria-label="L" data={DATA} series={SERIES} reference={REFERENCE} width={400} />,
+			<LineChart aria-label="L" data={DATA} series={SERIES} references={REFERENCE} width={400} />,
 		)
 
 		await settle()

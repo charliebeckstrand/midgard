@@ -293,14 +293,14 @@ function along(from: Vec, to: Vec, distance: number): Vec {
  */
 function referenceParts(
 	frame: PlotTextFrame,
-	reference: readonly ChartReferenceLine[],
+	references: readonly ChartReferenceLine[],
 	text: PlotText,
 ): ScenePart[] {
 	const labels = text.referenceLabels?.flatMap((label) => (label ? [label] : [])) ?? []
 
 	const texts = findOccupants(text.space, RULE_BREAKS)
 
-	return referenceSpans(frame, reference).flatMap(({ line, from, to }) => {
+	return referenceSpans(frame, references).flatMap(({ line, from, to }) => {
 		const length = Math.hypot(to.x - from.x, to.y - from.y)
 
 		const breaks = ruleBreaks(from, to, labels, text.points ?? [], texts)
@@ -313,13 +313,13 @@ function referenceParts(
 	})
 }
 
-/** The standing reference labels, aligned with `reference`. @internal */
+/** The standing reference labels, aligned with `references`. @internal */
 function referenceLabelParts(
-	reference: readonly ChartReferenceLine[],
+	references: readonly ChartReferenceLine[],
 	text: PlotText,
 ): ScenePart[] {
 	return (text.referenceLabels ?? []).flatMap((label, index) => {
-		const line = reference[index]
+		const line = references[index]
 
 		if (!label || !line) return []
 
@@ -349,11 +349,11 @@ function referenceLabelParts(
  */
 export function plotTextParts(
 	frame: PlotTextFrame,
-	reference: readonly ChartReferenceLine[] | undefined,
+	references: readonly ChartReferenceLine[] | undefined,
 	text: PlotText,
 	selected: ReadonlySet<number> | null,
 ): ScenePart[] {
-	const lines = reference ?? []
+	const lines = references ?? []
 
 	return [
 		...referenceParts(frame, lines, text),

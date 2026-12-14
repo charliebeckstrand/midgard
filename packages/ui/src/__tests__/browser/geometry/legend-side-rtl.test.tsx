@@ -86,8 +86,8 @@ describe('side legend in a right-to-left page (real browser)', () => {
 					]}
 					series={[
 						{
-							idKey: 'region',
-							colorKey: 'pop',
+							regionKey: 'region',
+							valueKey: 'pop',
 							colorRange: ['#dbeafe', '#1e3a8a'],
 							colorName: 'Pop',
 						},

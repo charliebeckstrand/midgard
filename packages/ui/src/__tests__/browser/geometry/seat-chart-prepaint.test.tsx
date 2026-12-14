@@ -78,7 +78,7 @@ describe('seat chart before measure (real browser)', () => {
 	// The label needs the width of its text, and the content of the hole needs
 	// its own size. The seats show with them after the measure, not before.
 	it.each([
-		{ name: 'the majority label', props: { majority: 218, majorityLabel: true } },
+		{ name: 'the majority label', props: { majority: { seats: 218, label: true } } },
 		{ name: 'content in the hole', props: { children: <span>435</span> } },
 	])('draws nothing before measure with $name', ({ props }) => {
 		const container = serverMarkup(

@@ -1,1 +1,6 @@
-export { SeatChart, type SeatChartGroup, type SeatChartProps } from './seat-chart'
+export {
+	SeatChart,
+	type SeatChartGroup,
+	type SeatChartMajorityOptions,
+	type SeatChartProps,
+} from './seat-chart'

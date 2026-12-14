@@ -38,7 +38,7 @@ function bar(axes?: { y: { max: number } }) {
 			]}
 			width={400}
 			legend
-			reference={[{ value: 55, label: 'Target' }]}
+			references={[{ value: 55, label: 'Target' }]}
 		/>,
 	)
 }
