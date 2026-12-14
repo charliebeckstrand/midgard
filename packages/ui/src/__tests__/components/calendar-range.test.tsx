@@ -274,6 +274,23 @@ describe('CalendarRange value', () => {
 		expect(findDay(11)).toHaveAttribute('aria-selected', 'false')
 	})
 
+	it('reports no change for a pick of the range that is already selected', () => {
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<CalendarRange
+				defaultValue={[d(2024, 3, 5), d(2024, 3, 12)]}
+				onValueChange={onValueChange}
+			/>,
+		)
+
+		fireEvent.click(findDay(12) as HTMLElement)
+
+		fireEvent.click(findDay(5) as HTMLElement)
+
+		expect(onValueChange).not.toHaveBeenCalled()
+	})
+
 	it('starts a new pick on the press after a range', () => {
 		renderUI(<CalendarRange defaultValue={[d(2024, 3, 1), d(2024, 3, 4)]} />)
 

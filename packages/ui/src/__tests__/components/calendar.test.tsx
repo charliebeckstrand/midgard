@@ -1802,6 +1802,44 @@ describe('Calendar month', () => {
 		expect(onMonthChange).not.toHaveBeenCalled()
 	})
 
+	it('keeps the focus on the day when the parent keeps the month for an arrow', async () => {
+		const user = setupUser()
+
+		const onMonthChange = vi.fn()
+
+		renderUI(<Calendar month={june} value={new Date(2025, 5, 30)} onMonthChange={onMonthChange} />)
+
+		const last = screen.getByRole('option', { selected: true })
+
+		last.focus()
+
+		await user.keyboard('{ArrowRight}')
+
+		expect(onMonthChange).toHaveBeenCalledExactlyOnceWith(new Date(2025, 6, 1))
+
+		expect(last).toHaveFocus()
+	})
+
+	it('focuses the day of the month that the parent passes back for an arrow', async () => {
+		const user = setupUser()
+
+		function Owner() {
+			const [month, setMonth] = useState(june)
+
+			return <Calendar month={month} value={new Date(2025, 5, 30)} onMonthChange={setMonth} />
+		}
+
+		renderUI(<Owner />)
+
+		screen.getByRole('option', { selected: true }).focus()
+
+		await user.keyboard('{ArrowRight}')
+
+		expect(screen.getByRole('listbox')).toHaveAccessibleName(/July 2025/)
+
+		expect(document.activeElement).toHaveAttribute('data-date', '2025-07-01')
+	})
+
 	it('moves the view when the parent moves month, and reports nothing', () => {
 		const onMonthChange = vi.fn()
 

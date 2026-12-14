@@ -9,7 +9,7 @@ type MonthSeed = { value?: Date | null; month?: Date; defaultMonth?: Date }
 
 /** Renders whether the hook shows the month, as the text `true` or `false`. */
 function ShownProbe(seed: MonthSeed) {
-	return String(useCalendarMonth({ ...seed, activeGridDate: null }).shown)
+	return String(useCalendarMonth({ ...seed, value: seed.value, activeGridDate: null }).shown)
 }
 
 /** The server markup of {@link ShownProbe} for one seed. */

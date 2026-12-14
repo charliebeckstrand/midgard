@@ -188,6 +188,11 @@ function hoverHandlers(
 	}
 }
 
+/** Whether two ranges hold the same days. @internal */
+function sameRange(a: readonly [Date, Date], b: readonly [Date, Date]): boolean {
+	return sameDay(a[0], b[0]) && sameDay(a[1], b[1])
+}
+
 /**
  * Whether `date` is in the committed range: from `rangeStart` to `rangeEnd`,
  * the two days included. With no `rangeEnd`, only `rangeStart` is in it. The
@@ -299,7 +304,9 @@ export function CalendarRange({
 				// An inline pick has no exit animation, so the committed value shows
 				// at once.
 				if (range !== null) {
-					setValue(range)
+					// The selected range stays as it is: new dates of the same days are no
+					// change.
+					setValue((current) => (current != null && sameRange(current, range) ? current : range))
 
 					reset()
 				}

@@ -4,7 +4,7 @@ import { isSameMonth } from '@internationalized/date'
 import type { KeyboardEvent, RefObject } from 'react'
 import { useCallback, useRef } from 'react'
 import { flushSync } from 'react-dom'
-import { fromCalendarDate, toCalendarDate } from '../../core/iso-day'
+import { fromCalendarDate, toCalendarDate, toIsoDay } from '../../core/iso-day'
 import { queryItems, rovedStop, useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
@@ -131,8 +131,9 @@ type CalendarFocusOptions = {
 	/**
 	 * The date model of a day grid that no parent steers, as in the WAI-ARIA APG
 	 * date grid. An arrow that leaves the shown month, and PageUp or PageDown,
-	 * move the view through `navigateTo` and focus the new day. Shift with a Page
-	 * key moves a year. Leave it unset when a parent steers the grid, and for the
+	 * move the view through `navigateTo` and focus the new day. When the view
+	 * stays, as a controlled month that its owner keeps, the focus stays. Shift
+	 * with a Page key moves a year. Leave it unset when a parent steers the grid, and for the
 	 * month and year picker.
 	 *
 	 * The target day of each arrow and Page key is held between `min` and `max`,
@@ -292,7 +293,13 @@ function moveDay(
 
 	flushSync(() => dayGrid.navigateTo(date.getFullYear(), date.getMonth()))
 
-	focusFromInput(queryItems(grid, DAY_BUTTON)[to.day - 1])
+	// The owner of a controlled month can keep the month, so the focus goes to
+	// the day only when the grid shows it. Else it stays on the focused day.
+	const day = toIsoDay(date)
+
+	const target = queryItems(grid, DAY_BUTTON).find((button) => button.dataset.date === day)
+
+	if (target) focusFromInput(target)
 
 	return true
 }
