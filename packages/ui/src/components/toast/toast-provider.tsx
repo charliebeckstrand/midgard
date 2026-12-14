@@ -11,21 +11,22 @@ import type { ToastData, ToastDismissReason, ToastInput } from './types'
 import { useToastQueue } from './use-toast-queue'
 import { useToastTimer } from './use-toast-timer'
 
-/** Props for {@link ToastProvider}: the default `duration` and `maxToasts` cap, plus `children`. */
+/** Props for {@link ToastProvider}: the default `duration` and the `max` cap, plus `children`. */
 export type ToastProviderProps = {
 	children: ReactNode
 	/**
-	 * Default lifetime (ms) for toasts that set no `persist`, no `duration`, and no `actions`.
+	 * Default lifetime (ms) for toasts that set no `duration` and no `actions`.
 	 *
 	 * @defaultValue 5000
 	 */
 	duration?: number
 	/**
-	 * Cap on active toasts; oldest are dismissed when exceeded.
+	 * The most toasts that show at one time. A new toast past the cap pushes out
+	 * the oldest. `0` turns the cap off.
 	 *
 	 * @defaultValue 5
 	 */
-	maxToasts?: number
+	max?: number
 }
 
 /**
@@ -36,7 +37,7 @@ export type ToastProviderProps = {
  *
  * `UIProvider` already mounts one, with its viewport, for the whole app. Use
  * this provider for a queue of its own, such as one with a different
- * `maxToasts` in one part of the page.
+ * `max` in one part of the page.
  *
  * @remarks
  * Each toast counts down its own `duration`, and leaves with `'timeout'` when its own time is
@@ -47,7 +48,7 @@ export type ToastProviderProps = {
  * countdown starts again. A repeated toast thus shows once, and a loading toast can turn
  * into its result.
  */
-export function ToastProvider({ children, duration = 5000, maxToasts = 5 }: ToastProviderProps) {
+export function ToastProvider({ children, duration = 5000, max = 5 }: ToastProviderProps) {
 	// The callbacks read and write the list in the store, because one call can
 	// read its own write before the next render. Render reads the store through
 	// `useSyncExternalStore`.
@@ -74,7 +75,7 @@ export function ToastProvider({ children, duration = 5000, maxToasts = 5 }: Toas
 
 	const { start, stop, unqueue, exited } = useToastQueue(store, shown, handleRemove)
 
-	const { arm, disarm, pause, resume } = useToastTimer(store.get, start, stop)
+	const { arm, pause, resume } = useToastTimer(store.get, start, stop)
 
 	// Removes the entry of `id` that leaves, so its exit starts. A viewport calls
 	// it when it committed the mark (`marked`). A later call can give the id to a
@@ -150,9 +151,11 @@ export function ToastProvider({ children, duration = 5000, maxToasts = 5 }: Toas
 			// A toast with actions is a time limit on input, so it stays until the
 			// reader acts, unless the caller sets a time (WCAG 2.2.1). The test is the
 			// test of the Alert, so a toast that shows no actions row gets a timer.
-			const persist = data.persist ?? (hasContent(data.actions) && data.duration === undefined)
-
-			const next: ToastData = { ...data, id, persist, duration: data.duration ?? duration }
+			const next: ToastData = {
+				...data,
+				id,
+				duration: data.duration ?? (hasContent(data.actions) ? Infinity : duration),
+			}
 
 			// The id leaves the exit queue, so the toast of this call does not leave in
 			// the place of an earlier toast whose time was up under the same id.
@@ -169,8 +172,7 @@ export function ToastProvider({ children, duration = 5000, maxToasts = 5 }: Toas
 
 				store.set(store.get().map((item) => (item.id === id ? replaced : item)))
 
-				if (persist) disarm(id)
-				else arm(id, next.duration)
+				arm(id, next.duration)
 
 				return id
 			}
@@ -179,26 +181,26 @@ export function ToastProvider({ children, duration = 5000, maxToasts = 5 }: Toas
 			// takes its place at once, so two entries never share a key.
 			store.set([...store.get().filter((item) => item.id !== id), next])
 
-			if (maxToasts > 0) {
+			if (max > 0) {
 				const active = store.get().filter((item) => !item.dismissed)
 
-				for (const evicted of active.slice(0, Math.max(0, active.length - maxToasts))) {
+				for (const evicted of active.slice(0, Math.max(0, active.length - max))) {
 					dismiss(evicted.id, 'evicted')
 				}
 			}
 
-			if (!persist) arm(id, next.duration)
+			arm(id, next.duration)
 
 			return id
 		},
-		[store, maxToasts, duration, arm, disarm, dismiss, unqueue],
+		[store, max, duration, arm, dismiss, unqueue],
 	)
 
 	const resetToast = useCallback(
 		(id: string) => {
 			const target = store.get().find((item) => item.id === id)
 
-			if (!target || target.dismissed || target.persist) return
+			if (!target || target.dismissed) return
 
 			arm(id, target.duration)
 		},

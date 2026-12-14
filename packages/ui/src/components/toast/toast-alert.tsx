@@ -172,7 +172,7 @@ export function ToastAlert({
 
 	const holdFocus = useEffectEvent(() => hold(focusHeldRef))
 
-	// A toast removed while hovered or focused (close click, maxToasts eviction,
+	// A toast removed while hovered or focused (close click, eviction by `max`,
 	// programmatic dismiss) gets no pointerleave/blur, so release its holds here;
 	// otherwise the stuck count freezes auto-dismiss for every later toast.
 	useEffect(() => {
