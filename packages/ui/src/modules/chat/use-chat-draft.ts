@@ -18,10 +18,10 @@ export type ChatDraftOptions = {
 	 */
 	onSubmit?: (value: string, citations: readonly ChatCitation[]) => void
 	/** Seed value for the composer. @defaultValue `''` */
-	initialValue?: string
+	defaultValue?: string
 	/**
 	 * The files that the app holds for the draft. Give the same list to the
-	 * `attachments` of `ChatPrompt`. A draft with an attachment can submit with
+	 * `attachments.value` of `ChatPrompt`. A draft with an attachment can submit with
 	 * no text, as the send button of `ChatPrompt` can.
 	 * @defaultValue `[]`
 	 */
@@ -83,10 +83,10 @@ const EMPTY_DRAFT: DraftState = { value: '', citations: [] }
  */
 export function useChatDraft({
 	onSubmit,
-	initialValue = '',
+	defaultValue = '',
 	attachments,
 }: ChatDraftOptions = {}): ChatDraft {
-	const [draft, setDraft] = useState<DraftState>(() => ({ value: initialValue, citations: [] }))
+	const [draft, setDraft] = useState<DraftState>(() => ({ value: defaultValue, citations: [] }))
 
 	const setValue = useCallback((value: string, citations?: readonly ChatCitation[]) => {
 		setDraft((prev) => ({

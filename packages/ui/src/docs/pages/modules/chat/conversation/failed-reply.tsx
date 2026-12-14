@@ -3,7 +3,7 @@ import { ChatCitationProvider, ChatTranscript, useChatSend } from 'ui/modules/ch
 import { transport } from './reply.ts'
 import { targets } from './targets.tsx'
 
-const initialMessages: ChatMessageData[] = [
+const defaultMessages: ChatMessageData[] = [
 	{ id: 'question', sender: 'user', content: 'How are late stops trending this week?' },
 	{
 		id: 'reply',
@@ -14,7 +14,7 @@ const initialMessages: ChatMessageData[] = [
 ]
 
 export default function FailedReply() {
-	const chat = useChatSend({ transport, initialMessages })
+	const chat = useChatSend({ transport, defaultMessages })
 
 	// A Retry icon button starts the line of the failed reply. The old reply stays as a branch.
 	return (

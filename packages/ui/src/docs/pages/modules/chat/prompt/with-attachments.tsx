@@ -14,12 +14,12 @@ export default function WithAttachments() {
 				setValue('')
 				setFiles([])
 			}}
-			onAttach={(picked) => setFiles((prev) => [...prev, ...picked])}
-			accept=".pdf,.csv,.txt"
-			attachments={files}
-			onRemoveAttachment={(index) =>
-				setFiles((prev) => prev.filter((_, position) => position !== index))
-			}
+			attachments={{
+				value: files,
+				accept: '.pdf,.csv,.txt',
+				onAttach: (picked) => setFiles((prev) => [...prev, ...picked]),
+				onRemove: (index) => setFiles((prev) => prev.filter((_, position) => position !== index)),
+			}}
 		/>
 	)
 }

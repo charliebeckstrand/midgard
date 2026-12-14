@@ -10,7 +10,7 @@ function renderDrop() {
 			value=""
 			onValueChange={() => {}}
 			onSubmit={() => {}}
-			onAttach={() => {}}
+			attachments={{ onAttach: () => {} }}
 			toolbar={<Input aria-label="Model" />}
 		/>,
 	)

@@ -49,7 +49,7 @@ import type { ChatMessageData, ChatReplyChunk } from './engine/types'
  * discard the id a store persisted. That is the defect the seeding rule exists
  * to avoid. The guard reports and leaves the transcript as the caller built it.
  *
- * Read once, because the seed is read once. A later `initialMessages` does not
+ * Read once, because the seed is read once. A later `defaultMessages` does not
  * reach the state, so a later scan would report a list the hook never held. It
  * also keeps the scan off the streaming path, where it would run per chunk.
  *
@@ -68,7 +68,7 @@ function useDuplicateSeedIdWarning(seed: ChatMessageData[] | undefined): void {
 		if (duplicates.length === 0) return
 
 		console.warn(
-			`useChatSend({ initialMessages }): ${duplicates.map((id) => `"${id}"`).join(', ')} names more than one message. Every rule over the transcript reads an id rather than a position, so messages under one id are edited, branched, and rolled back together. Give each message its own id.`,
+			`useChatSend({ defaultMessages }): ${duplicates.map((id) => `"${id}"`).join(', ')} names more than one message. Every rule over the transcript reads an id rather than a position, so messages under one id are edited, branched, and rolled back together. Give each message its own id.`,
 		)
 	}, [seed])
 }
@@ -167,7 +167,7 @@ export type ChatSendOptions = {
 	 * transcript reads it. Two messages under one id are edited, branched, and
 	 * rolled back together, so a duplicate warns once in development.
 	 */
-	initialMessages?: ChatMessageData[]
+	defaultMessages?: ChatMessageData[]
 	/** Streams the assistant reply for a sent message. See {@link ChatTransport}. */
 	transport: ChatTransport
 	/**
@@ -402,12 +402,12 @@ async function streamReply(
  * @returns See {@link ChatSend}.
  */
 export function useChatSend({
-	initialMessages,
+	defaultMessages,
 	transport,
 	onSent,
 	onError,
 }: ChatSendOptions): ChatSend {
-	const [tree, setTree] = useState(() => toChatTree(seedMessages(initialMessages ?? [], randomId)))
+	const [tree, setTree] = useState(() => toChatTree(seedMessages(defaultMessages ?? [], randomId)))
 
 	const messages = tree.path
 
@@ -424,7 +424,7 @@ export function useChatSend({
 		[],
 	)
 
-	useDuplicateSeedIdWarning(initialMessages)
+	useDuplicateSeedIdWarning(defaultMessages)
 
 	const [streaming, setStreaming] = useState(false)
 

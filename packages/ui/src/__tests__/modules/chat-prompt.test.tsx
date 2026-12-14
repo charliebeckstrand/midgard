@@ -330,7 +330,14 @@ describe('ChatPrompt', () => {
 	it('sends an attachment with no text', async () => {
 		const onSubmit = vi.fn()
 
-		renderUI(<ChatPrompt value="" onValueChange={noop} onSubmit={onSubmit} attachments={[FIRST]} />)
+		renderUI(
+			<ChatPrompt
+				value=""
+				onValueChange={noop}
+				onSubmit={onSubmit}
+				attachments={{ value: [FIRST] }}
+			/>,
+		)
 
 		const send = screen.getByRole('button', { name: 'Send message' })
 
@@ -439,7 +446,7 @@ describe('ChatPrompt', () => {
 		)
 	})
 
-	it('omits the attachment button when onAttach is not provided', () => {
+	it('omits the attachment button when attachments.onAttach is not provided', () => {
 		const { container } = renderUI(<ChatPrompt value="" onValueChange={noop} onSubmit={noop} />)
 
 		expect(screen.queryByRole('button', { name: 'Add attachment' })).not.toBeInTheDocument()
@@ -449,7 +456,7 @@ describe('ChatPrompt', () => {
 
 	it('clicking the attachment button opens the file picker', async () => {
 		const { container } = renderUI(
-			<ChatPrompt value="" onValueChange={noop} onSubmit={noop} onAttach={noop} />,
+			<ChatPrompt value="" onValueChange={noop} onSubmit={noop} attachments={{ onAttach: noop }} />,
 		)
 
 		const input = present<HTMLInputElement>(
@@ -468,7 +475,7 @@ describe('ChatPrompt', () => {
 
 	it('exposes one "Add attachment" control: the button, not the hidden file input', () => {
 		const { container } = renderUI(
-			<ChatPrompt value="" onValueChange={noop} onSubmit={noop} onAttach={noop} />,
+			<ChatPrompt value="" onValueChange={noop} onSubmit={noop} attachments={{ onAttach: noop }} />,
 		)
 
 		const input = present<HTMLInputElement>(
@@ -488,7 +495,7 @@ describe('ChatPrompt', () => {
 		const onAttach = vi.fn()
 
 		const { container } = renderUI(
-			<ChatPrompt value="" onValueChange={noop} onSubmit={noop} onAttach={onAttach} />,
+			<ChatPrompt value="" onValueChange={noop} onSubmit={noop} attachments={{ onAttach }} />,
 		)
 
 		const input = present<HTMLInputElement>(
@@ -511,8 +518,10 @@ describe('ChatPrompt', () => {
 				value=""
 				onValueChange={noop}
 				onSubmit={noop}
-				onAttach={noop}
-				accept=".pdf,.csv"
+				attachments={{
+					accept: '.pdf,.csv',
+					onAttach: noop,
+				}}
 			/>,
 		)
 
@@ -529,7 +538,12 @@ describe('ChatPrompt', () => {
 
 	it('renders a chip per attachment', () => {
 		renderUI(
-			<ChatPrompt value="" onValueChange={noop} onSubmit={noop} attachments={[FIRST, SECOND]} />,
+			<ChatPrompt
+				value=""
+				onValueChange={noop}
+				onSubmit={noop}
+				attachments={{ value: [FIRST, SECOND] }}
+			/>,
 		)
 
 		expect(screen.getByText('first.pdf')).toBeInTheDocument()
@@ -539,7 +553,12 @@ describe('ChatPrompt', () => {
 
 	it('renders the attachments as the items of a list', () => {
 		const { container } = renderUI(
-			<ChatPrompt value="" onValueChange={noop} onSubmit={noop} attachments={[FIRST, SECOND]} />,
+			<ChatPrompt
+				value=""
+				onValueChange={noop}
+				onSubmit={noop}
+				attachments={{ value: [FIRST, SECOND] }}
+			/>,
 		)
 
 		const list = getSlot(container, 'chat-prompt-attachments')
@@ -553,22 +572,26 @@ describe('ChatPrompt', () => {
 		for (const item of items) expect(item.parentElement).toBe(list)
 	})
 
-	it('omits chip remove buttons when onRemoveAttachment is not provided', () => {
-		renderUI(<ChatPrompt value="" onValueChange={noop} onSubmit={noop} attachments={[FIRST]} />)
+	it('omits chip remove buttons when onRemove is not provided', () => {
+		renderUI(
+			<ChatPrompt value="" onValueChange={noop} onSubmit={noop} attachments={{ value: [FIRST] }} />,
+		)
 
 		expect(screen.queryByRole('button', { name: 'Remove first.pdf' })).not.toBeInTheDocument()
 	})
 
-	it('clicking a chip remove button calls onRemoveAttachment with its index', async () => {
-		const onRemoveAttachment = vi.fn()
+	it('clicking a chip remove button calls onRemove with its index', async () => {
+		const onRemove = vi.fn()
 
 		renderUI(
 			<ChatPrompt
 				value=""
 				onValueChange={noop}
 				onSubmit={noop}
-				attachments={[FIRST, SECOND]}
-				onRemoveAttachment={onRemoveAttachment}
+				attachments={{
+					value: [FIRST, SECOND],
+					onRemove,
+				}}
 			/>,
 		)
 
@@ -576,21 +599,23 @@ describe('ChatPrompt', () => {
 
 		await user.click(screen.getByRole('button', { name: 'Remove second.pdf' }))
 
-		expect(onRemoveAttachment).toHaveBeenCalledWith(1)
+		expect(onRemove).toHaveBeenCalledWith(1)
 	})
 
 	it.each(['Delete', 'Backspace'])(
 		'%s on a chip remove button removes that attachment',
 		async (key) => {
-			const onRemoveAttachment = vi.fn()
+			const onRemove = vi.fn()
 
 			renderUI(
 				<ChatPrompt
 					value=""
 					onValueChange={noop}
 					onSubmit={noop}
-					attachments={[FIRST, SECOND]}
-					onRemoveAttachment={onRemoveAttachment}
+					attachments={{
+						value: [FIRST, SECOND],
+						onRemove,
+					}}
 				/>,
 			)
 
@@ -600,7 +625,7 @@ describe('ChatPrompt', () => {
 
 			button.dispatchEvent(event)
 
-			expect(onRemoveAttachment).toHaveBeenCalledExactlyOnceWith(1)
+			expect(onRemove).toHaveBeenCalledExactlyOnceWith(1)
 
 			expect(event.defaultPrevented).toBe(true)
 		},
@@ -617,9 +642,11 @@ describe('ChatPrompt', () => {
 					value=""
 					onValueChange={noop}
 					onSubmit={noop}
-					onAttach={(picked) => setFiles((prev) => [...prev, ...picked])}
-					attachments={files}
-					onRemoveAttachment={(index) => setFiles((prev) => prev.filter((_, i) => i !== index))}
+					attachments={{
+						value: files,
+						onAttach: (picked) => setFiles((prev) => [...prev, ...picked]),
+						onRemove: (index) => setFiles((prev) => prev.filter((_, i) => i !== index)),
+					}}
 				/>
 			)
 		}
@@ -670,8 +697,10 @@ describe('ChatPrompt', () => {
 					value=""
 					onValueChange={noop}
 					onSubmit={noop}
-					onAttach={onAttach}
-					accept=".pdf"
+					attachments={{
+						accept: '.pdf',
+						onAttach,
+					}}
 				/>,
 			)
 
@@ -721,7 +750,9 @@ describe('ChatPrompt', () => {
 		it('attaches a copied web image, which holds markup and no plain text', () => {
 			const onAttach = vi.fn()
 
-			renderUI(<ChatPrompt value="" onValueChange={noop} onSubmit={noop} onAttach={onAttach} />)
+			renderUI(
+				<ChatPrompt value="" onValueChange={noop} onSubmit={noop} attachments={{ onAttach }} />,
+			)
 
 			const pasted = fireEvent.paste(screen.getByRole('textbox', { name: 'Message' }), {
 				clipboardData: {
@@ -774,7 +805,7 @@ describe('ChatPrompt', () => {
 
 		it('keeps the gap of the attachment row under the field', () => {
 			const { container } = renderUI(
-				<ChatPrompt value="" onValueChange={noop} onSubmit={noop} attachments={[PDF]} />,
+				<ChatPrompt value="" onValueChange={noop} onSubmit={noop} attachments={{ value: [PDF] }} />,
 			)
 
 			// The gap rule of the Control reaches the row only when the frame of the
@@ -812,8 +843,10 @@ describe('ChatPrompt', () => {
 					value=""
 					onValueChange={noop}
 					onSubmit={noop}
-					attachments={files}
-					onRemoveAttachment={(index) => setFiles((prev) => prev.filter((_, i) => i !== index))}
+					attachments={{
+						value: files,
+						onRemove: (index) => setFiles((prev) => prev.filter((_, i) => i !== index)),
+					}}
 				/>
 			)
 		}

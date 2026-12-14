@@ -24,7 +24,7 @@ describe('useChatDraft', () => {
 	})
 
 	it('honors an initial value', () => {
-		const { result } = renderHook(() => useChatDraft({ initialValue: 'hi' }))
+		const { result } = renderHook(() => useChatDraft({ defaultValue: 'hi' }))
 
 		expect(result.current.value).toBe('hi')
 
@@ -84,7 +84,7 @@ describe('useChatDraft', () => {
 	})
 
 	it('clears the draft on demand', () => {
-		const { result } = renderHook(() => useChatDraft({ initialValue: 'draft' }))
+		const { result } = renderHook(() => useChatDraft({ defaultValue: 'draft' }))
 
 		act(() => result.current.clear())
 

@@ -17,7 +17,7 @@ import { targets } from './targets.tsx'
 // The draft that the composer opens with, so the reader can send it at once.
 const suggestion = { text: 'How are late stops trending this week?' }
 
-const initialMessages: ChatMessageData[] = [
+const defaultMessages: ChatMessageData[] = [
 	{
 		id: 'welcome',
 		sender: 'assistant',
@@ -26,10 +26,10 @@ const initialMessages: ChatMessageData[] = [
 ]
 
 export default function Conversation() {
-	const chat = useChatSend({ transport, initialMessages })
+	const chat = useChatSend({ transport, defaultMessages })
 
 	const draft = useChatDraft({
-		initialValue: suggestion.text,
+		defaultValue: suggestion.text,
 		onSubmit: chat.send,
 	})
 
