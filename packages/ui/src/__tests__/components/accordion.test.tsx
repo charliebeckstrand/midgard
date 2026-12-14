@@ -921,6 +921,54 @@ describe('Accordion onOpenComplete', () => {
 	})
 })
 
+// Held branch, for the reason the Collapse suite records.
+describe('Accordion onCloseComplete', () => {
+	const accordion = (props: { value: string; onCloseComplete: (value: string) => void }) => (
+		<Accordion mount="always" collapsible onValueChange={() => {}} {...props}>
+			<AccordionItem value="one">
+				<AccordionTrigger>One</AccordionTrigger>
+				<AccordionPanel>First</AccordionPanel>
+			</AccordionItem>
+			<AccordionItem value="two">
+				<AccordionTrigger>Two</AccordionTrigger>
+				<AccordionPanel>Second</AccordionPanel>
+			</AccordionItem>
+		</Accordion>
+	)
+
+	it('names the section that closed', () => {
+		const onCloseComplete = vi.fn()
+
+		const { rerender } = renderUI(accordion({ value: 'two', onCloseComplete }))
+
+		expect(onCloseComplete).not.toHaveBeenCalled()
+
+		rerender(accordion({ value: '', onCloseComplete }))
+
+		expect(onCloseComplete).toHaveBeenCalledExactlyOnceWith('two')
+	})
+
+	it('reports only the section that closed on a swap in a single accordion', () => {
+		const onCloseComplete = vi.fn()
+
+		const { rerender } = renderUI(accordion({ value: 'one', onCloseComplete }))
+
+		rerender(accordion({ value: 'two', onCloseComplete }))
+
+		// 'two' opens in the same pass, and its entry lands on the same handler; the
+		// definition gate keeps it out.
+		expect(onCloseComplete).toHaveBeenCalledExactlyOnceWith('one')
+	})
+
+	it('says nothing for a section that mounts already closed', () => {
+		const onCloseComplete = vi.fn()
+
+		renderUI(accordion({ value: '', onCloseComplete }))
+
+		expect(onCloseComplete).not.toHaveBeenCalled()
+	})
+})
+
 describe('structure roots pass native props through', () => {
 	// Eight structure roots were closed prop bags while six siblings spread. One
 	// test covers them all, because the rule is one rule: a root takes native

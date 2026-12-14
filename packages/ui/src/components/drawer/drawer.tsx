@@ -54,6 +54,20 @@ export type DrawerPanelProps = Omit<DrawerPanelVariants, 'surface' | 'height'> &
 		 */
 		onOpenComplete?: () => void
 		/**
+		 * Fires when the panel has finished leaving: its exit is done and it is out of the
+		 * page.
+		 *
+		 * The close counterpart of `onOpenComplete`. `onOpenChange` reports the close as it
+		 * is asked for, and the panel is still sliding out then. Use this for work that has
+		 * to wait until the panel is gone, such as a clear of the content that the panel
+		 * shows. A slide that the reduced-motion preference of the reader collapses still
+		 * reports.
+		 *
+		 * Once per close, and never for an open. A reopen during the exit stops the exit,
+		 * so that close does not report.
+		 */
+		onCloseComplete?: () => void
+		/**
 		 * The density step of the panel content. Omit it to take the step of the
 		 * nearest density scope of the drawer, which the portal carries. A step
 		 * makes the panel a density scope.

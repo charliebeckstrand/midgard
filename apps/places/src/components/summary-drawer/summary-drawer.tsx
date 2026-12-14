@@ -1,8 +1,9 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Drawer, DrawerBody, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
+import { useHeldOnClose } from 'ui/hooks'
 import { useIntl } from 'ui/primitives/intl'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
@@ -214,21 +215,16 @@ export function SummaryDrawer<T extends Located>({
 }: SummaryDrawerProps<T>) {
 	const intl = useIntl()
 
+	const open = items.length > 0
+
 	// The last group the drawer was given, and its step. The panel stays mounted
 	// while it closes so the slide out plays, and a closing panel is handed an
 	// empty group and the start step, so the body reads the last open ones rather
 	// than the current ones, or it would blank or flip back to the list halfway
 	// through its own exit.
-	const [last, setLast] = useState({ items, step })
+	const held = useHeldOnClose(items, open)
 
-	const open = items.length > 0
-
-	const { items: held, step: heldStep } = open ? { items, step } : last
-
-	// Keeps the group and the step that a close will need, during render rather
-	// than in an effect. Guarded on the close, which is what hands over the empty
-	// group the hold exists to survive.
-	if (open && (last.items !== items || last.step !== step)) setLast({ items, step })
+	const heldStep = useHeldOnClose(step, open)
 
 	// The list under the trail, and the group's own step over it where there is
 	// one. See `drawerList` for which list that is.

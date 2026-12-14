@@ -19,6 +19,8 @@ type AccordionContextValue = {
 	collapsible: boolean
 	/** The root's arrival callback, raised by the section panel that owns the motion. */
 	onOpenComplete?: (value: string) => void
+	/** The root's close callback, raised by the section panel that owns the motion. */
+	onCloseComplete?: (value: string) => void
 	/** The arrow-key navigation of the root, which each header button runs. */
 	onTriggerKeyDown: (event: KeyboardEvent) => void
 	/** Moves the focus from a header button to the next enabled header, after the last to the first. */
@@ -73,8 +75,8 @@ export const AccordionItemContext = accordionItem[0]
  * custom trigger that spreads `triggerProps` takes part in the arrow keys of the
  * accordion, as an `<AccordionTrigger>` does. A custom panel that spreads
  * `panelProps` gets the role and the name that the `region` of the accordion
- * gives. The `mount` policy, the motion, and `onOpenComplete` belong to
- * `<AccordionPanel>`: put the custom content in an `<AccordionPanel>` when it
- * needs them.
+ * gives. The `mount` policy, the motion, `onOpenComplete`, and
+ * `onCloseComplete` belong to `<AccordionPanel>`: put the custom content in an
+ * `<AccordionPanel>` when it needs them.
  */
 export const useAccordionItem = accordionItem[1]

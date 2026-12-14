@@ -20,7 +20,8 @@ import { GlassSurfacesContext } from '../../primitives/glass/context'
 import { DensityProvider } from '../../providers/density'
 import { k as heading } from '../../recipes/kata/heading'
 import { createFixedStore } from '../../utilities/emitter'
-import { bySlot, fireEvent, renderUI, screen, waitFor } from '../helpers'
+import { act, bySlot, fireEvent, renderUI, screen, waitFor } from '../helpers'
+import { landPresenceExits } from '../mocks/motion-react'
 
 describe('Dialog', () => {
 	it('renders children with role="dialog" when open', () => {
@@ -390,6 +391,41 @@ describe('Dialog onOpenComplete', () => {
 		)
 
 		expect(onOpenComplete).not.toHaveBeenCalled()
+	})
+})
+
+describe('Dialog onCloseComplete', () => {
+	const dialog = (open: boolean, onCloseComplete: () => void) => (
+		<Dialog open={open} onOpenChange={() => {}}>
+			<DialogPanel onCloseComplete={onCloseComplete} aria-label="Panel">
+				content
+			</DialogPanel>
+		</Dialog>
+	)
+
+	it('reports once the exit completes, not at the close', () => {
+		const onCloseComplete = vi.fn()
+
+		const { rerender } = renderUI(dialog(true, onCloseComplete))
+
+		rerender(dialog(false, onCloseComplete))
+
+		// The mock presence holds the exit until the test lands it.
+		expect(onCloseComplete).not.toHaveBeenCalled()
+
+		act(() => landPresenceExits())
+
+		expect(onCloseComplete).toHaveBeenCalledOnce()
+	})
+
+	it('says nothing for an open, or for a panel that mounts closed', () => {
+		const onCloseComplete = vi.fn()
+
+		const { rerender } = renderUI(dialog(false, onCloseComplete))
+
+		rerender(dialog(true, onCloseComplete))
+
+		expect(onCloseComplete).not.toHaveBeenCalled()
 	})
 })
 

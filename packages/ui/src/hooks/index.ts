@@ -11,6 +11,7 @@ export {
 	useControllableFlag,
 } from './use-controllable'
 export { useHasHover } from './use-has-hover'
+export { useHeldOnClose } from './use-held-on-close'
 export { useHydrated } from './use-hydrated'
 export { useIdleLoad } from './use-idle-load'
 export { type IntentLoad, useIntentLoad } from './use-intent-load'

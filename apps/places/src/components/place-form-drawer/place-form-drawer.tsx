@@ -1,7 +1,7 @@
 'use client'
 
 import { Field, Label, Message } from 'ui/fieldset'
-import { useToday } from 'ui/hooks'
+import { useHeldOnClose, useToday } from 'ui/hooks'
 import { Input } from 'ui/input'
 import { Rating } from 'ui/rating'
 import { ColumnsItem } from 'ui/structure/columns'
@@ -18,7 +18,6 @@ import { PlaceReviewField } from './place-review-field'
 import { PlaceSearchField } from './place-search-field'
 import { PlaceTripField, PlaceVisitedField } from './place-trip-field'
 import { PlaceWebsiteField } from './place-website-field'
-import { useHeldTarget } from './use-held-target'
 import { usePhotoUploads } from './use-photo-uploads'
 
 /** Props for {@link PlaceFormDrawer}. */
@@ -83,7 +82,9 @@ function targetKey(target: PlaceFormTarget): string {
  * The Trip field shows among the visit fields while the reader has a trip.
  */
 export function PlaceFormDrawer({ target, onOpenChange, onSubmit, trips }: PlaceFormDrawerProps) {
-	const seed = useHeldTarget(target) ?? { kind: 'place', place: null }
+	// The target of the last open, so that the fields stay while the drawer
+	// slides out after a close clears the target.
+	const seed = useHeldOnClose(target, target !== null) ?? { kind: 'place', place: null }
 
 	const today = useToday()
 

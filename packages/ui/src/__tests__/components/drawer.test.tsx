@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
 import { Drawer, DrawerClose, DrawerPanel } from '../../components/drawer'
 import {
+	act,
 	bySlot,
 	fireEvent,
 	getSlot,
@@ -13,6 +14,7 @@ import {
 	setupUser,
 	waitFor,
 } from '../helpers'
+import { landPresenceExits } from '../mocks/motion-react'
 
 describe('Drawer', () => {
 	it('renders children with role="dialog" when open', () => {
@@ -487,5 +489,40 @@ describe('Drawer drag handle', () => {
 		expect(panel.style.height).toBe('')
 
 		expect(panel).not.toHaveAttribute('data-resizing')
+	})
+})
+
+describe('Drawer onCloseComplete', () => {
+	const drawer = (open: boolean, onCloseComplete: () => void) => (
+		<Drawer open={open} onOpenChange={() => {}}>
+			<DrawerPanel onCloseComplete={onCloseComplete} aria-label="Panel">
+				content
+			</DrawerPanel>
+		</Drawer>
+	)
+
+	it('reports once the exit completes, not at the close', () => {
+		const onCloseComplete = vi.fn()
+
+		const { rerender } = renderUI(drawer(true, onCloseComplete))
+
+		rerender(drawer(false, onCloseComplete))
+
+		// The mock presence holds the exit until the test lands it.
+		expect(onCloseComplete).not.toHaveBeenCalled()
+
+		act(() => landPresenceExits())
+
+		expect(onCloseComplete).toHaveBeenCalledOnce()
+	})
+
+	it('says nothing for an open, or for a panel that mounts closed', () => {
+		const onCloseComplete = vi.fn()
+
+		const { rerender } = renderUI(drawer(false, onCloseComplete))
+
+		rerender(drawer(true, onCloseComplete))
+
+		expect(onCloseComplete).not.toHaveBeenCalled()
 	})
 })

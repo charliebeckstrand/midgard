@@ -2,7 +2,7 @@
 
 import { ArrowLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Fragment, useState } from 'react'
+import { Fragment } from 'react'
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -12,6 +12,7 @@ import {
 } from 'ui/breadcrumb'
 import { Button } from 'ui/button'
 import { Dialog, DialogBody, DialogHeader, DialogPanel, DialogTitle } from 'ui/dialog'
+import { useHeldOnClose } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { MenuItem, MenuLabel } from 'ui/menu'
 import { Flex } from 'ui/structure/flex'
@@ -105,11 +106,7 @@ export type ResultDrawerProps = {
  */
 export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 	// The last view, so that the body stays while the panel closes.
-	const [last, setLast] = useState(view)
-
-	if (view !== null && view !== last) setLast(view)
-
-	const shown = view ?? last
+	const shown = useHeldOnClose(view, view !== null)
 
 	const title = shown?.steps.map((step) => step.label).join(' › ') ?? ''
 
