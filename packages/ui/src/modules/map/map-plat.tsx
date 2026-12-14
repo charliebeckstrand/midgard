@@ -47,7 +47,7 @@ import { activeCategory } from './engine/map-region/category'
 import type { MapCategoricalData, MapNoData, MapNumericData } from './engine/map-region/data'
 import { defaultRegionId, selectedRegionIndices } from './engine/map-region/identity'
 import { NO_REGION_CLAIM } from './engine/map-region/spare'
-import type { MapZoomInput } from './engine/map-zoom/input'
+import type { MapZoomOptions, MapZoomSettings } from './engine/map-zoom/input'
 import { mapZoomSettings } from './engine/map-zoom/input'
 import type { MapTransform } from './engine/map-zoom/transform'
 import { transformAttribute } from './engine/map-zoom/transform'
@@ -59,7 +59,6 @@ import type {
 	MapOverlaySelection,
 	MapProjection,
 	MapSwatchShape,
-	MapZoomControlsPlacement,
 } from './engine/types'
 import { MapChrome } from './map-chrome'
 import { MapFrame, MapPlotRegion } from './map-frame'
@@ -232,10 +231,9 @@ type MapPlatBaseProps = AccessibleName &
 		 * the pointer does. Each of these keys speaks the result through a polite
 		 * live region. `+` and `-` speak the new scale as a percent of the fit,
 		 * such as `Zoom 160%`, and `0` speaks `Zoom reset`. Zoom-in, zoom-out,
-		 * and reset buttons show in a gutter beside the plot (see
-		 * `zoomControls`). `true` takes the
-		 * default ceiling, a number sets its own, and the object form adds
-		 * `modifier` (below).
+		 * and reset buttons show in a gutter beside the plot (`controls`), and an
+		 * overview inset shows on a zoomed view (`overview`). `true` takes the
+		 * default of each key of {@link MapZoomOptions}.
 		 *
 		 * It is a transform over the fitted geography, not a refit. The projection
 		 * places the regions once and the layer moves what it placed, so a gesture
@@ -277,48 +275,7 @@ type MapPlatBaseProps = AccessibleName &
 		 * where the view can no longer move. The plot claims touch, so one finger
 		 * pans. Reach for it rarely.
 		 */
-		zoom?: MapZoomInput
-		/**
-		 * Shows the zoom-in, zoom-out, and reset buttons of a zooming map. Each
-		 * button steps the view as the `+`, `-`, and `0` keys do, and speaks the
-		 * same line. They sit in a gutter beside the `role="img"` plot, in a named
-		 * group, so they never cover the geography and each is a tab stop of its
-		 * own. A side places the group: `left` and `right` stack the buttons,
-		 * centered on the height of the plot; `top` and `bottom` set them in a
-		 * row, centered on its width. `true` is `right`. A button at the end of its range is
-		 * `aria-disabled` and keeps the focus. A map with no `zoom` shows none.
-		 *
-		 * The buttons are the single-pointer path to each scale, which WCAG 2.2
-		 * SC 2.5.1 and SC 2.5.7 require: without them, only a pinch or the wheel
-		 * zooms. They step the view about its center, so they do not move it to
-		 * other ground: `zoomOverview` is the single-pointer path for the pan. Set
-		 * `false` only where the page gives the reader another single-pointer path
-		 * to each scale.
-		 *
-		 * @defaultValue true
-		 */
-		zoomControls?: boolean | MapZoomControlsPlacement
-		/**
-		 * Shows the overview inset of a zooming map while the view is zoomed in: a
-		 * thumbnail of the whole geography in a bottom corner of the plot, with a
-		 * frame on the part the view shows. A press on the thumbnail centers the
-		 * view there, and a drag on it moves the view along. It gives the pointer
-		 * a single-pointer path to all of the ground (WCAG 2.2 SC 2.5.7), and it
-		 * tells the reader where the view is. It sits on the side of the zoom
-		 * buttons, or at the right where there are none.
-		 *
-		 * The inset is for the pointer alone, and takes no focus. The arrow keys
-		 * already pan the view. While the plot holds the keyboard focus, the inset
-		 * fades out, so it never covers the focused mark. At the fit, and on a map with no `zoom`, it
-		 * does not show.
-		 *
-		 * Without the inset, only a drag pans a zoomed view. Set `false` only
-		 * where the page gives the reader another single-pointer path to all of
-		 * the ground.
-		 *
-		 * @defaultValue true
-		 */
-		zoomOverview?: boolean
+		zoom?: boolean | MapZoomOptions
 		/**
 		 * Fires when the view transform changes, with that transform: `x` and `y` pan
 		 * the fitted geography in frame units, `k` scales it.
@@ -835,25 +792,9 @@ function MapZoomLayer({ children }: { children: ReactNode }) {
 	)
 }
 
-/**
- * The side of the zoom buttons, or `null` for none: a map that does not zoom
- * shows none, and `zoomControls={false}` hides them. `true` is the end of a
- * physical row: `right`.
- *
- * @internal
- */
-function zoomControlsPlacement(
-	zoom: MapZoomInput | undefined,
-	input: boolean | MapZoomControlsPlacement,
-): MapZoomControlsPlacement | null {
-	if (mapZoomSettings(zoom) === null || input === false) return null
-
-	return input === true ? 'right' : input
-}
-
 /** Whether the zoom buttons take a gutter beside the plot, which takes a share of its width. @internal */
-function beside(placement: MapZoomControlsPlacement | null): boolean {
-	return placement !== null && legendAside(placement)
+function beside(zoom: MapZoomSettings | null): boolean {
+	return zoom?.controls != null && legendAside(zoom.controls)
 }
 
 /** The data table's value-column header: the name of the colored field, else the localized "Detail". A data key is never a header. @internal */
@@ -1146,8 +1087,6 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		tooltip = true,
 		nameRegions = false,
 		zoom: zoomInput,
-		zoomControls = true,
-		zoomOverview = true,
 		onViewChange,
 		regionPointer,
 		animate: animation = false,
@@ -1183,9 +1122,10 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		...rest
 	} = props
 
-	// The zoom buttons of a zooming map, or `null` for none. A gutter at the left
-	// or the right takes a share of an explicit `width` from the plot.
-	const controlsPlacement = zoomControlsPlacement(zoomInput, zoomControls)
+	// What the `zoom` prop asks for, or `null` where the map does not zoom. A
+	// gutter of zoom buttons at the left or the right takes a share of an
+	// explicit `width` from the plot.
+	const zoomSettings = mapZoomSettings(zoomInput)
 
 	const shape = useMapShape({
 		geography,
@@ -1196,7 +1136,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		aspectRatio,
 		graticule: graticuleStep(graticule),
 		sphere,
-		sharedWidth: beside(controlsPlacement),
+		sharedWidth: beside(zoomSettings),
 	})
 
 	const animate = animation !== false
@@ -1634,7 +1574,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 	// itself lives in `MapZoomProvider`, below this component and around the plot,
 	// so a wheel notch never re-renders the plat, but the tab-stop gate below
 	// needs the bit, and the bit is a pure function of the prop.
-	const zoomable = mapZoomSettings(zoomInput) !== null
+	const zoomable = zoomSettings !== null
 
 	// The keyboard cursor's stops, handed over as a closure rather than built
 	// here: every region at its centroid, then every registered overlay at its
@@ -2008,8 +1948,6 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 					aria-labelledby={ariaLabelledBy}
 					shape={shape}
 					aside={aside}
-					controls={controlsPlacement}
-					overview={zoomOverview}
 					keyboard={{
 						enabled: navigable,
 						activate: activateTarget,

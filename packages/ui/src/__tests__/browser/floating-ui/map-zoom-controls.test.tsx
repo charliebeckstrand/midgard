@@ -31,7 +31,7 @@ describe('the zoom buttons of a map', () => {
 				aria-label="Test map"
 				geography={FIXTURE_GEOJSON}
 				width={400}
-				zoom={2}
+				zoom={{ max: 2 }}
 				onRegionClick={onRegionClick}
 			/>,
 		)
@@ -110,8 +110,7 @@ describe('the zoom buttons of a map', () => {
 					aria-label="Test map"
 					geography={FIXTURE_GEOJSON}
 					width={400}
-					zoom
-					zoomControls={side}
+					zoom={{ controls: side }}
 				/>,
 			)
 
@@ -148,8 +147,7 @@ describe('the zoom buttons of a map', () => {
 					aria-label="Test map"
 					geography={FIXTURE_GEOJSON}
 					width={400}
-					zoom
-					zoomControls={side}
+					zoom={{ controls: side }}
 				/>,
 			)
 

@@ -35,7 +35,7 @@ describe('the zoom buttons of a map on a coarse pointer', () => {
 	it.each(PLACEMENTS)('keeps each hit area in its cell of the group at %s', (placement, shape) => {
 		const { container } = renderUI(
 			<div className="w-100">
-				<MapPlat aria-label="Test map" geography={FIXTURE_GEOJSON} zoom zoomControls={placement} />
+				<MapPlat aria-label="Test map" geography={FIXTURE_GEOJSON} zoom={{ controls: placement }} />
 			</div>,
 		)
 

@@ -199,7 +199,7 @@ describe('MapPlat zoom layer', () => {
 	})
 
 	it('reads a ceiling at the fit as no zoom at all', () => {
-		const { container, plot } = renderZoomable({ zoom: 1 })
+		const { container, plot } = renderZoomable({ zoom: { max: 1 } })
 
 		expect(bySlot(container, 'map-zoom')).toBeNull()
 
@@ -1271,7 +1271,7 @@ describe('MapPlat pinch under the page', () => {
 
 describe('MapPlat wheel zoom', () => {
 	it('stops at the ceiling the prop names', () => {
-		const { container, svg } = renderZoomable({ zoom: 2 })
+		const { container, svg } = renderZoomable({ zoom: { max: 2 } })
 
 		zoomWheel(svg, -2000)
 
