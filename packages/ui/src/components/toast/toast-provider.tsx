@@ -21,7 +21,8 @@ export type ToastProviderProps = {
 	 */
 	duration?: number
 	/**
-	 * Cap on active toasts; oldest are dismissed when exceeded.
+	 * The most toasts that show at one time. A new toast past the cap pushes out
+	 * the oldest. `0` turns the cap off.
 	 *
 	 * @defaultValue 5
 	 */
