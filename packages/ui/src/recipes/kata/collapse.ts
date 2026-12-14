@@ -36,8 +36,8 @@ export const k = defineKata(
 				...disabled.base,
 				...cursor,
 			],
-			// The chevron of the trigger, as the accordion draws it: it turns a half
-			// turn while the panel is open, in the tempo of the panel motion.
+			// The chevron of the trigger, as the accordion draws it. While the panel is
+			// open, the chevron points up. Its rotation takes the tempo of the panel motion.
 			indicator: [
 				'shrink-0',
 				css.transform,

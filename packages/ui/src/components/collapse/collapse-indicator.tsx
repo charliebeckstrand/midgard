@@ -10,10 +10,11 @@ export type CollapseIndicatorProps = {
 
 /**
  * The chevron of a {@link CollapseTrigger}, as the chevron of an
- * `AccordionTrigger`. It points down while the panel is closed, and turns to
- * point up while the panel is open, in the time that the panel takes to open.
- * The chevron is decorative: the trigger tells assistive technology the state
- * through `aria-expanded`.
+ * `AccordionTrigger`. It points down while the panel is closed, and up while
+ * the panel is open. Its half turn takes the duration and the curve of the
+ * `fade` and `slide` panel motion, also when `animate` is `false`. The chevron
+ * is decorative: the trigger tells assistive technology the state through
+ * `aria-expanded`.
  *
  * @remarks
  * Put it in a `CollapseTrigger`. The chevron reads the `aria-expanded` of the
