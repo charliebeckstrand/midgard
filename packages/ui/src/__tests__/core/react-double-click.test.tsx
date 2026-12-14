@@ -1,13 +1,13 @@
 import { act } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { describe, expect, it, vi } from 'vitest'
-import { present } from '../helpers'
+import { attach, present, unmountAtCleanup } from '../helpers'
 
 // The patch of `react-dom` (`pnpm-workspace.yaml`) puts the `dblclick`
 // listeners of a root on the document on its root element. The root style of
 // `core/touch/base.ts` then stops iOS from joining two quick taps into one
-// double-click. Each test makes its own document, so no root of the suite
-// shares it.
+// double-click. The case with a root on a document makes its own document, so
+// no other root of the suite shares it.
 
 /** Sends an event of `type` that bubbles from `target`. */
 function send(target: EventTarget, type: string) {
@@ -18,10 +18,10 @@ function send(target: EventTarget, type: string) {
  * Runs `mount` while a spy records each listener that is added, and gives the
  * nodes that got a listener for `type`.
  */
-async function listen<T>(mount: () => T) {
+async function listen(mount: () => void) {
 	const add = vi.spyOn(EventTarget.prototype, 'addEventListener')
 
-	const result = await act(async () => mount())
+	await act(async () => mount())
 
 	const calls = add.mock.calls.map(([type], index) => ({ type, target: add.mock.contexts[index] }))
 
@@ -30,7 +30,7 @@ async function listen<T>(mount: () => T) {
 	const targets = (type: string) =>
 		calls.filter((call) => call.type === type).map((call) => call.target)
 
-	return { result, targets }
+	return targets
 }
 
 describe('the patch of react-dom for dblclick', () => {
@@ -45,17 +45,19 @@ describe('the patch of react-dom for dblclick', () => {
 
 		const onDoubleClick = vi.fn()
 
-		const { result: root, targets } = await listen(() =>
-			hydrateRoot(
-				doc,
-				<html lang="en">
-					<head />
-					<body>
-						<button type="button" onClick={onClick} onDoubleClick={onDoubleClick}>
-							Day
-						</button>
-					</body>
-				</html>,
+		const targets = await listen(() =>
+			unmountAtCleanup(
+				hydrateRoot(
+					doc,
+					<html lang="en">
+						<head />
+						<body>
+							<button type="button" onClick={onClick} onDoubleClick={onDoubleClick}>
+								Day
+							</button>
+						</body>
+					</html>,
+				),
 			),
 		)
 
@@ -75,28 +77,20 @@ describe('the patch of react-dom for dblclick', () => {
 		expect(onClick).toHaveBeenCalledOnce()
 
 		expect(onDoubleClick).toHaveBeenCalledOnce()
-
-		act(() => root.unmount())
 	})
 
 	it('keeps the dblclick listeners of a root on an element on that element', async () => {
-		const container = document.createElement('div')
-
-		document.body.append(container)
+		const container = attach(document.createElement('div'))
 
 		const onDoubleClick = vi.fn()
 
-		const { result: root, targets } = await listen(() => {
-			const root = createRoot(container)
-
-			root.render(
+		const targets = await listen(() =>
+			unmountAtCleanup(createRoot(container)).render(
 				<button type="button" onDoubleClick={onDoubleClick}>
 					Day
 				</button>,
-			)
-
-			return root
-		})
+			),
+		)
 
 		expect(targets('dblclick').length).toBeGreaterThan(0)
 
@@ -105,9 +99,5 @@ describe('the patch of react-dom for dblclick', () => {
 		send(present(container.querySelector('button'), 'the button'), 'dblclick')
 
 		expect(onDoubleClick).toHaveBeenCalledOnce()
-
-		act(() => root.unmount())
-
-		container.remove()
 	})
 })
