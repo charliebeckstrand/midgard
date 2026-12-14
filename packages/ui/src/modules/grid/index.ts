@@ -34,6 +34,7 @@ export type {
 	GridRangeState,
 	GridReorderOptions,
 	GridRowReorder,
+	GridRowReorderDetail,
 	GridSelection,
 	GridSort,
 } from './grid-data-types'

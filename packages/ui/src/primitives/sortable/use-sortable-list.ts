@@ -20,6 +20,7 @@ import { useIsRtl } from '../../hooks/use-is-rtl'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
 import type { Orientation } from '../../types/orientation'
+import type { ReorderDetail } from '../../types/reorder-detail'
 import { sameElements } from '../../utilities/same-elements'
 import { useIntl } from '../intl/context'
 import type { IntlShape } from '../intl/types'
@@ -93,8 +94,11 @@ export type SortableListOptions<T> = {
 	items: T[]
 	/** Stable key extractor. */
 	getKey: (item: T) => string
-	/** Called with the next ordering whenever the list reorders. Omit for read-only. */
-	onReorder?: (next: T[]) => void
+	/**
+	 * Called with the next ordering and the move whenever the list reorders: the
+	 * key of the item, its index before, and its index after. Omit for read-only.
+	 */
+	onReorder?: (next: T[], detail: ReorderDetail) => void
 	/** Layout axis. @defaultValue 'vertical' */
 	orientation?: Orientation
 	/**
@@ -243,7 +247,8 @@ export function useSortableList<T>({
 
 				const to = itemIds.indexOf(String(over.id))
 
-				if (from !== -1 && to !== -1) onReorder(arrayMove(items, from, to))
+				if (from !== -1 && to !== -1)
+					onReorder(arrayMove(items, from, to), { key: String(active.id), from, to })
 			}
 
 			if (dragged != null) onDragEnd?.(dragged)

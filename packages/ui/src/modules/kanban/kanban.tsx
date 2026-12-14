@@ -7,13 +7,14 @@ import { useMemo, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { keyMatcher, useKeyedStore } from '../../hooks/use-keyed-store'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
+import type { BoardReorderDetail } from '../../primitives/sortable/sortable-board'
 import { useSortableContainers } from '../../primitives/sortable/use-sortable-containers'
 import { k } from '../../recipes/kata/kanban'
 import type { AccessibleName } from '../../types/accessible-name'
 import { KanbanContext, KanbanDragStateContext } from './context'
 import { KanbanDragOverlay } from './kanban-drag-overlay'
 import { cardName, columnName } from './kanban-names'
-import type { KanbanColumnBase, KanbanOverlayEntry } from './types'
+import type { KanbanColumnBase, KanbanOverlayEntry, KanbanReorderDetail } from './types'
 import { useKanbanKeyboard } from './use-kanban-keyboard'
 
 /**
@@ -29,8 +30,26 @@ export type KanbanProps<T, C extends KanbanColumnBase<T>> = AccessibleName &
 		columns: C[]
 		/** Stable key extractor for items. */
 		getKey: (item: T) => string
-		/** Fires when the ordering changes, with the next columns. Omit for read-only. */
-		onReorder?: (next: C[]) => void
+		/**
+		 * Fires when the ordering changes, with the next columns and the move of
+		 * the card. Omit for read-only. A pointer drag across columns calls it when
+		 * the card enters a column, and again on the drop when the card takes
+		 * another slot there. Each step of a keyboard lift calls it. A cancel calls
+		 * it with the columns from the start and the move of the card back there.
+		 */
+		onReorder?: (next: C[], detail: KanbanReorderDetail) => void
+		/**
+		 * Fires when a pointer drag or a keyboard lift starts, with the key of the
+		 * card. Pair it with `onReorderEnd` to bracket the reorder. A move from the
+		 * menu of a card is not a drag, and fires neither.
+		 */
+		onReorderStart?: (key: string) => void
+		/**
+		 * Fires when a pointer drag or a keyboard lift ends, with the key of the
+		 * card: a drop, whether or not the card moved, or a cancel. It fires after
+		 * the last `onReorder` of the drag or the lift.
+		 */
+		onReorderEnd?: (key: string) => void
 		/**
 		 * Disables all drag / keyboard reorder interaction. It has an effect only
 		 * when `onReorder` is set. A board with no `onReorder` is read-only.
@@ -78,6 +97,8 @@ export function Kanban<T, C extends KanbanColumnBase<T>>({
 	columns,
 	getKey,
 	onReorder,
+	onReorderStart,
+	onReorderEnd,
 	disabled,
 	children,
 	className,
@@ -99,6 +120,15 @@ export function Kanban<T, C extends KanbanColumnBase<T>>({
 		container: (columnId: string) => columnName(containerRef.current, columnId),
 	}
 
+	// The board reports a move in the words of a board: a column, not a container.
+	const reorder = useMemo(
+		() =>
+			onReorder &&
+			((next: C[], { fromContainer, toContainer, ...move }: BoardReorderDetail) =>
+				onReorder(next, { ...move, fromColumn: fromContainer, toColumn: toContainer })),
+		[onReorder],
+	)
+
 	const {
 		activeId,
 		dropContainerId: dropColumnId,
@@ -108,13 +138,28 @@ export function Kanban<T, C extends KanbanColumnBase<T>>({
 	} = useSortableContainers({
 		containers: columns,
 		getKey,
-		onReorder,
+		onReorder: reorder,
 		disabled,
 		names,
-		// A pointer drag drops a keyboard lift.
-		onDragStart: () => setLiftedCardId(null),
-		onDragEnd: () => setOverlayEntry(undefined),
+		// A pointer drag drops a keyboard lift, which ends the reorder of the lift
+		// before the drag starts its own.
+		onDragStart: (item) => {
+			setLiftedCardId(null)
+
+			onReorderStart?.(getKey(item))
+		},
+		onDragEnd: (item) => {
+			setOverlayEntry(undefined)
+
+			onReorderEnd?.(getKey(item))
+		},
 	})
+
+	// A keyboard lift brackets a reorder as a pointer drag does.
+	const bracket = useMemo(
+		() => ({ onStart: onReorderStart, onEnd: onReorderEnd }),
+		[onReorderStart, onReorderEnd],
+	)
 
 	// Whether a card can move now. A lock, such as a `Form` while a submit runs,
 	// stops a move as `disabled` does: it ends a keyboard lift, stops the live
@@ -125,7 +170,8 @@ export function Kanban<T, C extends KanbanColumnBase<T>>({
 		useKanbanKeyboard({
 			columns,
 			getKey,
-			onReorder,
+			onReorder: reorder,
+			bracket,
 			enabled: moving,
 			containerRef,
 		})

@@ -3,6 +3,7 @@
 import type {
 	Announcements,
 	CollisionDetection,
+	DragCancelEvent,
 	DragEndEvent,
 	DragOverEvent,
 	DragStartEvent,
@@ -14,7 +15,7 @@ import { useAnimationFrame } from '../../hooks/use-animation-frame'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../intl/context'
 import type { IntlShape } from '../intl/types'
-import type { BoardNames, SortableContainer } from './sortable-board'
+import type { BoardNames, BoardReorderDetail, SortableContainer } from './sortable-board'
 import {
 	currentSlot,
 	describeMove,
@@ -24,6 +25,7 @@ import {
 	indexBoard,
 	namedSlot,
 	overSlot,
+	returnDetail,
 	reuseContainerIds,
 	targetContainerIndex,
 } from './sortable-board'
@@ -109,8 +111,11 @@ export type SortableContainersOptions<T, C extends SortableContainer<T>> = {
 	containers: C[]
 	/** Stable key extractor for items. */
 	getKey: (item: T) => string
-	/** Called with the next containers whenever an item moves. Omit for read-only. */
-	onReorder?: (next: C[]) => void
+	/**
+	 * Called with the next containers and the move whenever an item moves. Omit
+	 * for read-only.
+	 */
+	onReorder?: (next: C[], detail: BoardReorderDetail) => void
 	/**
 	 * Disable the pointer drag. A drag that runs when the board turns disabled,
 	 * or when a lock scope locks it, ends as a cancel at its drop.
@@ -298,7 +303,7 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 
 		if (!move) return
 
-		onReorder(move.containers)
+		onReorder(move.containers, move.detail)
 
 		if (originContainers.current === null) originContainers.current = startContainers.current
 
@@ -341,16 +346,19 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 			// slot of the item under the pointer, so the drop commits that slot.
 			const move = dropMove(board, String(active.id), String(over.id))
 
-			if (move) onReorder(move.containers)
+			if (move) onReorder(move.containers, move.detail)
 		}
 
 		if (dragged !== null) onDragEnd?.(dragged)
 	})
 
-	const handleDragCancel = useStableEvent(() => {
+	const handleDragCancel = useStableEvent((event: DragCancelEvent) => {
 		const { origin, dragged } = endDrag()
 
-		if (origin) onReorder?.(origin)
+		const detail =
+			origin && returnDetail(board, indexBoard(origin, getKey), String(event.active.id))
+
+		if (origin && detail) onReorder?.(origin, detail)
 
 		if (dragged !== null) onDragEnd?.(dragged)
 	})

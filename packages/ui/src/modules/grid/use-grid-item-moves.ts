@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { announce } from '../../core/announcer'
 import { useIntl } from '../../primitives/intl/context'
 import { sortableMovedText } from '../../primitives/sortable/sortable-messages'
+import type { ReorderDetail } from '../../types/reorder-detail'
 import type { GridItemMoves, GridMoveTarget } from './engine/grid-reorder-move'
 import { availableMoves, planMove } from './engine/grid-reorder-move'
 
@@ -13,8 +14,8 @@ type GridItemMovesOptions<T> = {
 	items: readonly T[]
 	/** The key of an item, as a string: the same key that the drag reads. */
 	getKey: (item: T) => string
-	/** Commits the next order: the same callback that a drop calls. */
-	commit: (next: T[]) => void
+	/** Commits the next order and the move: the same callback that a drop calls. */
+	commit: (next: T[], detail: ReorderDetail) => void
 	/** The name of an item for the announcement: the same name that the drag reads. */
 	describe: (item: T) => string
 }
@@ -51,7 +52,7 @@ export function useGridItemMoves<T>({
 
 				if (!plan || item === undefined) return
 
-				commit(plan.next)
+				commit(plan.next, { key, from, to: plan.position - 1 })
 
 				announce(
 					sortableMovedText(intl, describe(item), { position: plan.position, total: items.length }),

@@ -1,9 +1,19 @@
-import type { Active, DragEndEvent, DragOverEvent, DragStartEvent, Over } from '@dnd-kit/core'
+import type {
+	Active,
+	DragCancelEvent,
+	DragEndEvent,
+	DragOverEvent,
+	DragStartEvent,
+	Over,
+} from '@dnd-kit/core'
 import { closestCenter, closestCorners } from '@dnd-kit/core'
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { intlEn } from '../../primitives/intl/intl-catalog'
-import type { SortableContainer } from '../../primitives/sortable/sortable-board'
+import type {
+	BoardReorderDetail,
+	SortableContainer,
+} from '../../primitives/sortable/sortable-board'
 import {
 	boardAnnouncements,
 	useSortableContainers,
@@ -40,10 +50,14 @@ const drag = (board: Board) => ({
 		board.dndContextProps.onDragOver?.(makeDragEvent(activeId, overId)),
 	end: (activeId: string, overId: string | null) =>
 		board.dndContextProps.onDragEnd(makeDragEvent(activeId, overId)),
-	cancel: () => board.dndContextProps.onDragCancel(),
+	cancel: (activeId: string) =>
+		board.dndContextProps.onDragCancel({ active: { id: activeId } } as DragCancelEvent),
 })
 
-function useBoard(columns: Column[], onReorder?: (next: Column[]) => void) {
+function useBoard(
+	columns: Column[],
+	onReorder?: (next: Column[], detail: BoardReorderDetail) => void,
+) {
 	return useSortableContainers<Card, Column>({
 		containers: columns,
 		getKey: (item) => item.id,
@@ -81,7 +95,7 @@ describe('useSortableContainers: state', () => {
 	})
 
 	it.each<[string, (board: Board) => void]>([
-		['drag cancel', (board) => drag(board).cancel()],
+		['drag cancel', (board) => drag(board).cancel('a')],
 		['drag end', (board) => drag(board).end('a', 'a')],
 	])('sets activeId on drag start and clears it on %s', (_name, finish) => {
 		const { result } = renderHook(() => useBoard(baseColumns, () => {}))
@@ -238,7 +252,7 @@ describe('useSortableContainers: drag callbacks', () => {
 		})
 
 		act(() => {
-			drag(result.current).cancel()
+			drag(result.current).cancel('a')
 		})
 
 		expect(onDragEnd).toHaveBeenCalledWith({ id: 'a' })
@@ -255,7 +269,7 @@ describe('useSortableContainers: drag callbacks', () => {
 function startCrossContainerDrag() {
 	let columns = baseColumns.map((column) => ({ ...column, items: [...column.items] }))
 
-	const onReorder = vi.fn((next: Column[]) => {
+	const onReorder = vi.fn((next: Column[], _detail: BoardReorderDetail) => {
 		columns = next
 	})
 
@@ -316,6 +330,12 @@ describe('useSortableContainers: cross-container drop after the live preview', (
 		expect(keys(0)).toEqual(['b'])
 
 		expect(keys(1)).toEqual(['c', 'a'])
+
+		// The move into the container, then the move to the slot under the pointer.
+		expect(onReorder.mock.calls.map((call) => call[1])).toEqual([
+			{ key: 'a', from: 0, to: 0, fromContainer: 'todo', toContainer: 'doing' },
+			{ key: 'a', from: 0, to: 1, fromContainer: 'doing', toContainer: 'doing' },
+		])
 	})
 
 	it('shows the drop in the container that the item moved into', () => {
@@ -350,12 +370,18 @@ describe('useSortableContainers: cancel', () => {
 		rerender({ columns: moved })
 
 		act(() => {
-			drag(result.current).cancel()
+			drag(result.current).cancel('a')
 		})
 
 		expect(onReorder).toHaveBeenCalledTimes(2)
 
-		expect(onReorder).toHaveBeenLastCalledWith(baseColumns)
+		expect(onReorder).toHaveBeenLastCalledWith(baseColumns, {
+			key: 'a',
+			from: 1,
+			to: 0,
+			fromContainer: 'doing',
+			toContainer: 'todo',
+		})
 	})
 
 	it('reports nothing on a cancel with no cross-container move', () => {
@@ -368,7 +394,7 @@ describe('useSortableContainers: cancel', () => {
 		})
 
 		act(() => {
-			drag(result.current).cancel()
+			drag(result.current).cancel('a')
 		})
 
 		expect(onReorder).not.toHaveBeenCalled()
@@ -412,7 +438,7 @@ describe('useSortableContainers: reverse over after a cross-container move', () 
 	})
 
 	it.each<[string, (board: Board) => void]>([
-		['drag cancel', (board) => drag(board).cancel()],
+		['drag cancel', (board) => drag(board).cancel('a')],
 		['drag end', (board) => drag(board).end('a', 'a')],
 	])('does not block the next drag after a %s', (_name, finish) => {
 		const { result, onReorder, commit, keys } = startCrossContainerDrag()

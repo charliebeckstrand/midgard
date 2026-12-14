@@ -1,4 +1,4 @@
-export { List, type ListProps } from './list'
+export { List, type ListProps, type ListReorderDetail } from './list'
 export { ListDescription, type ListDescriptionProps } from './list-description'
 export { ListHandle, type ListHandleProps } from './list-handle'
 export { ListItem, type ListItemProps } from './list-item'

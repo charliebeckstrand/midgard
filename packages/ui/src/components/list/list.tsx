@@ -15,6 +15,7 @@ import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import type { ListVariant } from '../../recipes/kata/list'
 import { k } from '../../recipes/kata/list'
 import type { Orientation } from '../../types/orientation'
+import type { ReorderDetail } from '../../types/reorder-detail'
 import { ListContext } from './context'
 import { ListItemReorder } from './list-item-reorder'
 import { ListItemStatic } from './list-item-static'
@@ -57,16 +58,35 @@ type ListKey<T> = {
 	getKey?: (item: T) => string
 }
 
-/** The reorder callback of {@link List}. Two arms of {@link ListProps} take this one declaration. */
+/**
+ * The move of one row in a reorder of a {@link List}: the key of the row, its
+ * index before the move, and its index after the move.
+ */
+export type ListReorderDetail = ReorderDetail
+
+/** The reorder callbacks of {@link List}. Two arms of {@link ListProps} take this one declaration. */
 type ListReorder<T> = {
 	/**
-	 * Fires when the reader reorders the list, with the next ordering. Omit it to
-	 * render a list that does not reorder. With `handle: false`, render a
-	 * `<ListHandle>` and a `<ListItemMenu>` in each item. A pointer drag calls it
-	 * once, on the drop. Each step of a keyboard lift calls it, and Escape calls
-	 * it with the order from the start of the lift.
+	 * Fires when the reader reorders the list, with the next ordering and the
+	 * move. Omit it to render a list that does not reorder. With `handle: false`,
+	 * render a `<ListHandle>` and a `<ListItemMenu>` in each item. A pointer drag
+	 * calls it once, on the drop. Each step of a keyboard lift calls it, and
+	 * Escape calls it with the order from the start of the lift and the move of
+	 * the row back there.
 	 */
-	onReorder?: (next: T[]) => void
+	onReorder?: (next: T[], detail: ListReorderDetail) => void
+	/**
+	 * Fires when a pointer drag or a keyboard lift starts, with the key of the
+	 * row. Pair it with `onReorderEnd` to bracket the reorder. A move from the
+	 * menu of a row is not a drag, and fires neither.
+	 */
+	onReorderStart?: (key: string) => void
+	/**
+	 * Fires when a pointer drag or a keyboard lift ends, with the key of the row:
+	 * a drop, whether or not the order changed, or a cancel. It fires after the
+	 * last `onReorder` of the drag or the lift.
+	 */
+	onReorderEnd?: (key: string) => void
 }
 
 /**
@@ -90,6 +110,8 @@ export type ListProps<T> = BaseListProps<T> &
 				})
 		| (ListKey<T> & {
 				onReorder?: undefined
+				onReorderStart?: undefined
+				onReorderEnd?: undefined
 				handle?: undefined
 		  })
 	)
@@ -159,6 +181,8 @@ export function List<T>({
 	items,
 	getKey,
 	onReorder,
+	onReorderStart,
+	onReorderEnd,
 	variant = 'separated',
 	orientation = 'vertical',
 	disabled,
@@ -194,12 +218,19 @@ export function List<T>({
 		[items, effectiveGetKey],
 	)
 
+	// A keyboard lift brackets a reorder as a pointer drag does.
+	const bracket = useMemo(
+		() => ({ onStart: onReorderStart, onEnd: onReorderEnd }),
+		[onReorderStart, onReorderEnd],
+	)
+
 	const { liftedId, setLiftedId, onItemKeyDown, onItemBlur, menuMoves, menuMove } = useListKeyboard(
 		{
 			items,
 			getKey: effectiveGetKey,
 			orientation,
 			onReorder,
+			bracket,
 			enabled: moving,
 			containerRef,
 		},
@@ -213,18 +244,31 @@ export function List<T>({
 	const onReorderIds = useMemo(() => {
 		if (onReorder === undefined) return undefined
 
-		return (order: string[]) => {
+		return (order: string[], detail: ListReorderDetail) => {
 			const byKey = new Map(ids.map((id, index) => [id, items[index] as T]))
 
-			onReorder(order.filter((id) => byKey.has(id)).map((id) => byKey.get(id) as T))
+			onReorder(
+				order.filter((id) => byKey.has(id)).map((id) => byKey.get(id) as T),
+				detail,
+			)
 		}
 	}, [ids, items, onReorder])
 
 	// The drag names a row by its content area.
 	const name = useCallback((id: string) => listItemName(containerRef.current, id), [])
 
-	// A pointer drag drops a keyboard lift.
-	const dropLift = useCallback(() => setLiftedId(null), [setLiftedId])
+	// A pointer drag drops a keyboard lift, which ends the reorder of the lift
+	// before the drag starts its own.
+	const startDrag = useCallback(
+		(id: string) => {
+			setLiftedId(null)
+
+			onReorderStart?.(id)
+		},
+		[setLiftedId, onReorderStart],
+	)
+
+	const endDrag = useCallback((id: string) => onReorderEnd?.(id), [onReorderEnd])
 
 	const describedBy = useId()
 
@@ -377,7 +421,8 @@ export function List<T>({
 					enabled={moving}
 					onReorder={onReorderIds}
 					name={name}
-					onStart={dropLift}
+					onStart={startDrag}
+					onEnd={endDrag}
 				>
 					{rows}
 				</dnd.Group>

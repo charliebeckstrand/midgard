@@ -46,8 +46,8 @@ describe('grid row reorder: a drag commits the new order (real browser)', () => 
 					getKey={(row) => row.id}
 					rowLabel={(row) => row.name}
 					rowReorder={{
-						onReorder: (next) => {
-							onReorder(next)
+						onReorder: (next, detail) => {
+							onReorder(next, detail)
 
 							setRows(next)
 						},
@@ -86,6 +86,8 @@ describe('grid row reorder: a drag commits the new order (real browser)', () => 
 			'Alice',
 			'Carol',
 		])
+
+		expect(onReorder.mock.calls[0]?.[1]).toEqual({ key: 1, from: 0, to: 1 })
 	})
 	it('makes a drop after a lock arrives a cancel, and keeps the grips', async () => {
 		const onReorder = vi.fn()

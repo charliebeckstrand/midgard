@@ -7,6 +7,16 @@ import { sortableMessages } from '../primitives/sortable/sortable-messages'
 import { useStableEvent } from './use-stable-event'
 
 /**
+ * The start and the end of a keyboard lift, with the id of the item.
+ *
+ * @internal
+ */
+export type KeyboardLiftBracket = {
+	onStart?: (id: string) => void
+	onEnd?: (id: string) => void
+}
+
+/**
  * Lifted-item state for keyboard reordering. Space toggles an item's "lifted"
  * id; blur drops it. `refocus` gives the focus back to the item in the commit
  * that moves it. React sends no blur while it commits, so the move keeps the
@@ -42,8 +52,9 @@ import { useStableEvent } from './use-stable-event'
  *   handles with `sortableMessages.liftInstructions`.
  * - `markMoved()`: records that a step of the lift committed a move.
  * - `takeOrigin()`: the `origin` of the lift when a step moved the item, else
- *   `null`. It drops the lift and announces nothing, so the caller reports the
- *   origin and announces the return. With `null`, the caller drops.
+ *   `null`. It keeps the lift, so the caller reports the origin, then ends
+ *   the lift with `setLiftedId(null)`, and announces the return. With `null`,
+ *   the caller drops.
  * - `drop(describe)`: drops the lift and announces "Dropped".
  * - `refocus(id)`: focuses `id` in the commit of the next `order`.
  * - `endRefocus()`: drops a pending `refocus`. Each key on an item calls it
@@ -57,6 +68,7 @@ export function useKeyboardLifted<O>(
 	focus: (id: string) => void,
 	enabled: boolean,
 	order: unknown,
+	bracket?: KeyboardLiftBracket,
 ) {
 	const intl = useIntl()
 
@@ -68,13 +80,28 @@ export function useKeyboardLifted<O>(
 	// moved the item since. A new lift or a drop replaces it.
 	const originRef = useRef<{ value: O; moved: boolean } | null>(null)
 
-	const setLiftedId = useCallback((id: string | null) => {
-		liftedRef.current = id
+	const startLift = useStableEvent((id: string) => bracket?.onStart?.(id))
 
-		originRef.current = null
+	const endLift = useStableEvent((id: string) => bracket?.onEnd?.(id))
 
-		setLiftedState(id)
-	}, [])
+	const setLiftedId = useCallback(
+		(id: string | null) => {
+			const prev = liftedRef.current
+
+			liftedRef.current = id
+
+			originRef.current = null
+
+			setLiftedState(id)
+
+			if (prev === id) return
+
+			if (prev !== null) endLift(prev)
+
+			if (id !== null) startLift(id)
+		},
+		[startLift, endLift],
+	)
 
 	const readLifted = useCallback(() => liftedRef.current, [])
 
@@ -121,12 +148,8 @@ export function useKeyboardLifted<O>(
 	const takeOrigin = useCallback((): O | null => {
 		const origin = originRef.current
 
-		if (!origin?.moved) return null
-
-		setLiftedId(null)
-
-		return origin.value
-	}, [setLiftedId])
+		return origin?.moved ? origin.value : null
+	}, [])
 
 	// The item to focus in the commit of the next order.
 	const pendingRef = useRef<string | null>(null)

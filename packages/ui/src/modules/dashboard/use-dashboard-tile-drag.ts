@@ -85,7 +85,8 @@ function useTileLift(
 	// The cell keeps its object while its geometry holds, so it changes only with a move.
 	const lift = useKeyboardLifted<readonly DashboardCell[]>(focusGrip, movable && !locked, cell)
 
-	const { readLifted, toggleLift, drop, markMoved, takeOrigin, refocus, endRefocus } = lift
+	const { readLifted, setLiftedId, toggleLift, drop, markMoved, takeOrigin, refocus, endRefocus } =
+		lift
 
 	const describe = () => store.getState().demands.get(id)?.label ?? id
 
@@ -100,6 +101,8 @@ function useTileLift(
 		}
 
 		returnTile(id, origin)
+
+		setLiftedId(null)
 
 		// The tile snaps back, and a step can have left the start cell out of view.
 		refocus(id)

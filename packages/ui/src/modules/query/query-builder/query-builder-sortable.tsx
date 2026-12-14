@@ -164,7 +164,7 @@ export function QueryBuilderSortable({
 		useKeyboardReorder({
 			items: children,
 			getKey,
-			onReorder: (_next, id, index) => move(id, index),
+			onReorder: (_next, { key, to }) => move(key, to),
 			focusItem,
 			itemName: name,
 			stepFor,
