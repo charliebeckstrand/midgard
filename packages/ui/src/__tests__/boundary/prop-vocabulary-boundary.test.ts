@@ -27,7 +27,6 @@ import { srcRelative, uiRoot } from '../helpers/walk-source'
 // feature row: a feature prop is `boolean | <Owner><Feature>Options`, and a key
 // that tunes the feature goes into the options, not beside the prop. An object
 // that any prop takes does not end in `Config`, `Input`, or `Binding`.
-// `PENDING_OPTIONS` lets each current break stay until its PR.
 
 /** Each alias of the table, and the name that replaces it. */
 const ALIASES = new Map([
@@ -55,13 +54,6 @@ const NUMBER_FORMATTER = /^\(\s*\w+\s*:\s*number\s*[,)]/
 
 /** A union of heading levels written by hand, such as `1 | 2 | 3`. */
 const HAND_LEVELS = /^\(?\s*[1-6](?:\s*\|\s*[1-6])+\s*\)?$/
-
-/**
- * Each feature prop that breaks the option-object row today, by the PR of the
- * plan that fixes it. Each PR removes its rows, and the last PR leaves the
- * list empty.
- */
-const PENDING_OPTIONS = new Map<string, number>([])
 
 /**
  * A state that the table names, such as `loading`. A state is not a feature
@@ -348,8 +340,8 @@ function optionBreaks(
 
 /**
  * Each property of a public props type that breaks a row of the table. The
- * breaks of the option-object row are apart, by `<Type>.<prop>`, because
- * {@link PENDING_OPTIONS} lets some of them stay.
+ * breaks of the option-object row are apart, so that a case of its own
+ * reports them.
  */
 function violations(project: Project) {
 	const { checker } = project
@@ -358,7 +350,7 @@ function violations(project: Project) {
 
 	const found = new Set<string>()
 
-	const options = new Map<string, string[]>()
+	const options = new Set<string>()
 
 	for (const props of publicProps(project)) {
 		const declaration = props.declarations?.[0]?.resolve(project)
@@ -383,14 +375,7 @@ function violations(project: Project) {
 
 			for (const fix of ownBreaks(project, property, text, byName)) found.add(`${at}: ${fix}`)
 
-			const fixes = optionBreaks(project, property, byName)
-
-			if (fixes.length > 0) {
-				options.set(
-					`${props.name}.${property.name}`,
-					fixes.map((fix) => `${at}: ${fix}`),
-				)
-			}
+			for (const fix of optionBreaks(project, property, byName)) options.add(`${at}: ${fix}`)
 
 			if (property.name !== 'severity') continue
 
@@ -412,7 +397,7 @@ function violations(project: Project) {
 		}
 	}
 
-	return { found: [...found].sort(), options }
+	return { found: [...found].sort(), options: [...options].sort() }
 }
 
 describe('prop vocabulary boundary', () => {
@@ -426,13 +411,6 @@ describe('prop vocabulary boundary', () => {
 
 	const { found, options } = violations(project)
 
-	const unlisted = [...options]
-		.filter(([key]) => !PENDING_OPTIONS.has(key))
-		.flatMap(([, fixes]) => fixes)
-		.sort()
-
-	const fixed = [...PENDING_OPTIONS.keys()].filter((key) => !options.has(key))
-
 	const props = publicProps(project)
 
 	it('a public prop takes the name and the type that the vocabulary gives', () => {
@@ -441,13 +419,9 @@ describe('prop vocabulary boundary', () => {
 
 	it('a feature prop takes one prop: `boolean | <Owner><Feature>Options`', () => {
 		expect(
-			unlisted,
-			`take one option object (CONVENTIONS §4.9):\n  ${unlisted.join('\n  ')}`,
+			options,
+			`take one option object (CONVENTIONS §4.9):\n  ${options.join('\n  ')}`,
 		).toEqual([])
-	})
-
-	it('each row of the pending list still breaks the option-object row', () => {
-		expect(fixed, `remove these rows from PENDING_OPTIONS:\n  ${fixed.join('\n  ')}`).toEqual([])
 	})
 
 	it('reads the props types of the public surface', () => {
