@@ -14,8 +14,8 @@ import { drag } from './helpers/drag'
 
 /**
  * The reports of a pointer drag on a Kanban board. Each `onReorder` gives its
- * move, and `onReorderStart` and `onReorderEnd` come around them. jsdom lays
- * nothing out for the pointer sensor, so a real browser runs the drag.
+ * move, and `onReorderStart` and `onReorderEnd` come around them. A real
+ * browser runs the drag, because jsdom lays nothing out for the pointer sensor.
  */
 describe('Kanban pointer reorder reports (real browser)', () => {
 	type Item = { id: string; label: string }
