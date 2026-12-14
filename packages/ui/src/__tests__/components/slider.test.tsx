@@ -208,6 +208,88 @@ describe('Slider', () => {
 
 		expect(onPointerDown).toHaveBeenCalledOnce()
 	})
+
+	it('brackets a pointer drag with one start and one end, around the value and the change', () => {
+		const calls: string[] = []
+
+		const { container } = renderUI(
+			<Slider
+				defaultValue={50}
+				onDragStart={() => calls.push('start')}
+				onValueChange={(value) => calls.push(`value ${value}`)}
+				onDragEnd={() => calls.push('end')}
+			/>,
+		)
+
+		getSlot(container, 'slider').addEventListener('change', () => calls.push('change'))
+
+		const mouse = holdPointer(getSlot(container, 'slider-control'), { clientX: 10, clientY: 10 })
+
+		expect(calls).toEqual(['start', 'value 0'])
+
+		mouse.release()
+
+		expect(calls).toEqual(['start', 'value 0', 'change', 'end'])
+	})
+
+	it('starts the drag of a finger on its swipe along the track', () => {
+		const onDragStart = vi.fn()
+
+		const onDragEnd = vi.fn()
+
+		const { container } = renderUI(
+			<Slider defaultValue={50} onDragStart={onDragStart} onDragEnd={onDragEnd} />,
+		)
+
+		const finger = holdPointer(getSlot(container, 'slider-control'), {
+			pointerType: 'touch',
+			clientX: 10,
+			clientY: 10,
+		})
+
+		expect(onDragStart).not.toHaveBeenCalled()
+
+		finger.move({ clientX: 40, clientY: 12 })
+
+		expect(onDragStart).toHaveBeenCalledOnce()
+
+		finger.release()
+
+		expect(onDragEnd).toHaveBeenCalledOnce()
+	})
+
+	it('ends a drag that runs when the slider leaves the page', () => {
+		const onDragEnd = vi.fn()
+
+		const { container, unmount } = renderUI(<Slider defaultValue={50} onDragEnd={onDragEnd} />)
+
+		holdPointer(getSlot(container, 'slider-control'), { clientX: 10, clientY: 10 })
+
+		unmount()
+
+		expect(onDragEnd).toHaveBeenCalledOnce()
+	})
+
+	it('starts no drag on a press of a read-only slider, or on a change from the keys', () => {
+		const onDragStart = vi.fn()
+
+		const onDragEnd = vi.fn()
+
+		const { container, rerender } = renderUI(
+			<Slider readOnly defaultValue={50} onDragStart={onDragStart} onDragEnd={onDragEnd} />,
+		)
+
+		holdPointer(getSlot(container, 'slider-control'), { clientX: 10, clientY: 10 }).release()
+
+		rerender(<Slider defaultValue={50} onDragStart={onDragStart} onDragEnd={onDragEnd} />)
+
+		// The keys change the value through the input, which fires `change` alone.
+		fireEvent.change(getSlot(container, 'slider'), { target: { value: '60' } })
+
+		expect(onDragStart).not.toHaveBeenCalled()
+
+		expect(onDragEnd).not.toHaveBeenCalled()
+	})
 })
 
 describe('RangeSlider', () => {
