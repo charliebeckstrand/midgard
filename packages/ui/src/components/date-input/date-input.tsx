@@ -46,6 +46,7 @@ export type DateInputProps = Omit<
 	| 'value'
 	| 'defaultValue'
 	| 'onChange'
+	| 'onValueChange'
 	| 'min'
 	| 'max'
 	| 'clearable'

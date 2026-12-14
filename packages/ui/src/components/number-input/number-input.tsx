@@ -42,7 +42,16 @@ const messages = defineMessages({
  */
 export type NumberInputProps = Omit<
 	InputProps,
-	'type' | 'value' | 'defaultValue' | 'onChange' | 'suffix' | 'min' | 'max' | 'step' | 'width'
+	| 'type'
+	| 'value'
+	| 'defaultValue'
+	| 'onChange'
+	| 'onValueChange'
+	| 'suffix'
+	| 'min'
+	| 'max'
+	| 'step'
+	| 'width'
 > & {
 	/** Controlled value. `undefined` leaves the field uncontrolled; `null` keeps it controlled and empty (CONVENTIONS §7.3). */
 	value?: number | null

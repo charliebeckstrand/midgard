@@ -23,7 +23,7 @@ import { useCurrencyInputFormatting } from './use-currency-input-formatting'
 /** Props for {@link CurrencyInput}: {@link InputProps} with a numeric value, a number-valued change callback, and `currency`/`locale`/`precision` formatting controls. */
 export type CurrencyInputProps = Omit<
 	InputProps,
-	'type' | 'inputMode' | 'value' | 'defaultValue' | 'onChange'
+	'type' | 'inputMode' | 'value' | 'defaultValue' | 'onChange' | 'onValueChange'
 > & {
 	/**
 	 * The value of a controlled field.

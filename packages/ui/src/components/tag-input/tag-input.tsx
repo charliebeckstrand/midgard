@@ -111,7 +111,15 @@ function useLockedTagsDescription(locked: boolean, tags: string[]) {
  */
 export type TagInputProps = Omit<
 	InputProps,
-	'value' | 'defaultValue' | 'onChange' | 'prefix' | 'suffix' | 'invalid' | 'type' | 'children'
+	| 'value'
+	| 'defaultValue'
+	| 'onChange'
+	| 'onValueChange'
+	| 'prefix'
+	| 'suffix'
+	| 'invalid'
+	| 'type'
+	| 'children'
 > & {
 	/** Binds the tag list to an enclosing Form field. `Form.defaultValues` seeds `string[]`. */
 	name?: string
