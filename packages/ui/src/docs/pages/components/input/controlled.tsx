@@ -9,7 +9,7 @@ export default function Controlled() {
 			aria-label="Email"
 			placeholder="wade@example.com"
 			value={value}
-			onChange={(event) => setValue(event.target.value)}
+			onValueChange={setValue}
 		/>
 	)
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import type { ChangeEventHandler, ComponentProps, FocusEventHandler } from 'react'
+import { composeEventHandlers } from '../../core/compose-event-handlers'
 import type { ControlVariant } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
@@ -25,6 +26,7 @@ export type InputControlOptions<E extends HTMLInputElement | HTMLTextAreaElement
 	value?: ComponentProps<'input'>['value'] | null
 	defaultValue?: ComponentProps<'input'>['defaultValue']
 	onChange?: ChangeEventHandler<E>
+	onValueChange?: (value: string) => void
 	onBlur?: FocusEventHandler<E>
 	'aria-labelledby'?: string
 	'aria-describedby'?: string
@@ -47,6 +49,9 @@ export type InputControlOptions<E extends HTMLInputElement | HTMLTextAreaElement
  * an `aria-labelledby` hides the native label of the control. Without a
  * consumer id, the control takes no `aria-labelledby`, and the Field label
  * names it through its `for`.
+ * `onValueChange` gets the text of each edit after `onChange`, and before a
+ * bound field writes the text. A `preventDefault()` in `onChange` does not
+ * stop it, because the element already holds the new text.
  * @internal
  */
 export function useInputControl<E extends HTMLInputElement | HTMLTextAreaElement>({
@@ -61,11 +66,19 @@ export function useInputControl<E extends HTMLInputElement | HTMLTextAreaElement
 	value,
 	defaultValue,
 	onChange,
+	onValueChange,
 	onBlur,
 	'aria-labelledby': ariaLabelledby,
 	'aria-describedby': ariaDescribedBy,
 }: InputControlOptions<E>) {
-	const valueState = useInputValue<E>({ name, value, onChange, onBlur })
+	// The value callback runs whatever the caller does (CONVENTIONS.md §3.9).
+	const handleChange = onValueChange
+		? composeEventHandlers(onChange, (event) => onValueChange(event.target.value), {
+				checkForDefaultPrevented: false,
+			})
+		: onChange
+
+	const valueState = useInputValue<E>({ name, value, onChange: handleChange, onBlur })
 
 	const shared = useControlProps({
 		id,

@@ -63,6 +63,11 @@ export type TextareaProps = Omit<TextareaVariants, 'size' | 'variant'> & {
 	/** Controlled value. `undefined` leaves the textarea uncontrolled; `null` keeps it controlled with no current value (CONVENTIONS §7.3). */
 	value?: ComponentProps<'textarea'>['value'] | null
 	/**
+	 * Fires on each edit with the text of the field. It is the value-first
+	 * counterpart to `onChange`, and it fires after it.
+	 */
+	onValueChange?: (value: string) => void
+	/**
 	 * The visible height in lines. With `autoResize`, it is the minimum height.
 	 * @defaultValue 3
 	 */
@@ -114,6 +119,7 @@ export function Textarea({
 	value,
 	defaultValue,
 	onChange,
+	onValueChange,
 	onBlur,
 	rows = 3,
 	ref,
@@ -133,6 +139,7 @@ export function Textarea({
 		value,
 		defaultValue,
 		onChange,
+		onValueChange,
 		onBlur,
 		'aria-labelledby': ariaLabelledby,
 		'aria-describedby': ariaDescribedBy,

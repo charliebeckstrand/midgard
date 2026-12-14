@@ -9,7 +9,7 @@ export default function Controlled() {
 			aria-label="Password"
 			placeholder="Enter password"
 			value={value}
-			onChange={(event) => setValue(event.target.value)}
+			onValueChange={setValue}
 		/>
 	)
 }

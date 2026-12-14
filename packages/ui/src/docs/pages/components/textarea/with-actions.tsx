@@ -23,7 +23,7 @@ export default function WithActions() {
 			<Textarea
 				ref={messageRef}
 				value={message}
-				onChange={(event) => setMessage(event.target.value)}
+				onValueChange={setMessage}
 				autoResize
 				rows={1}
 				placeholder="Ask anything"
