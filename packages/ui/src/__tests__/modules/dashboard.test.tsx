@@ -19,6 +19,7 @@ import type { MockInstance } from 'vitest'
 import { afterEach, describe, expect, onTestFinished, vi } from 'vitest'
 import { Dialog, DialogPanel } from '../../components/dialog'
 import type {
+	DashboardGestureEndEvent,
 	DashboardHandle,
 	DashboardLayoutItem,
 	DashboardProps,
@@ -782,11 +783,23 @@ describe('Dashboard', () => {
 	it('brackets a keyboard lift with onDragStart and onDragEnd, around its steps', () => {
 		const log: string[] = []
 
+		const saved: DashboardLayoutItem[][] = []
+
+		const ends: DashboardGestureEndEvent[] = []
+
 		renderUI(
 			<Grid
-				onLayout={() => log.push('layout')}
+				onLayout={(next) => {
+					saved.push(next)
+
+					log.push('layout')
+				}}
 				onDragStart={({ id }) => log.push(`start ${id}`)}
-				onDragEnd={({ id, canceled }) => log.push(`end ${id} ${canceled}`)}
+				onDragEnd={(event) => {
+					ends.push(event)
+
+					log.push(`end ${event.id} ${event.canceled}`)
+				}}
 			/>,
 		)
 
@@ -801,6 +814,9 @@ describe('Dashboard', () => {
 		fireEvent.keyDown(grip, { code: 'Enter', key: 'Enter' })
 
 		expect(log).toEqual(['start a', 'layout', 'end a false'])
+
+		// The end gives the layout that the step saved.
+		expect(ends[0]?.layout).toEqual(saved[0])
 	})
 
 	it('ends a keyboard lift when the board unmounts', () => {
