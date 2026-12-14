@@ -8,10 +8,10 @@ export type KanbanOverlayEntry = { children: ReactNode; className: string | unde
 export type KanbanColumnBase<T> = { id: string; items: T[] }
 
 /**
- * The move of one card in a reorder of a {@link Kanban}: the key of the card,
- * its index in its column before the move, its index in its column after the
- * move, and the ids of the two columns. The columns are the same for a move in
- * one column.
+ * The move of one card in a reorder of a {@link Kanban}. It gives the key of
+ * the card, and the index of the card in its column before and after the
+ * move. It also gives the ids of the two columns, which are the same for a
+ * move in one column.
  */
 export type KanbanReorderDetail = ReorderDetail & {
 	/** The id of the column that held the card before the move. */

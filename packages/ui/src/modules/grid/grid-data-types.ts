@@ -392,8 +392,8 @@ export type GridExpandable<T> = {
 }
 
 /**
- * The move of one row in a reorder of a {@link Grid}: the key of the row, its
- * index before the move, and its index after the move.
+ * The move of one row in a reorder of a {@link Grid}. It gives the key of the
+ * row, and the index of the row before and after the move.
  */
 export type GridRowReorderDetail = ReorderDetail<string | number>
 

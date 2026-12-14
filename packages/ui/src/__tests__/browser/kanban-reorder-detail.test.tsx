@@ -13,9 +13,9 @@ import { getCenter } from '../helpers/geometry/box'
 import { drag } from './helpers/drag'
 
 /**
- * The reports of a pointer drag on a Kanban board: the move of each
- * `onReorder`, and the `onReorderStart` and `onReorderEnd` around them. jsdom
- * lays nothing out for the pointer sensor, so a real browser runs the drag.
+ * The reports of a pointer drag on a Kanban board. Each `onReorder` gives its
+ * move, and `onReorderStart` and `onReorderEnd` come around them. jsdom lays
+ * nothing out for the pointer sensor, so a real browser runs the drag.
  */
 describe('Kanban pointer reorder reports (real browser)', () => {
 	type Item = { id: string; label: string }

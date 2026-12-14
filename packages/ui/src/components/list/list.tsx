@@ -59,8 +59,8 @@ type ListKey<T> = {
 }
 
 /**
- * The move of one row in a reorder of a {@link List}: the key of the row, its
- * index before the move, and its index after the move.
+ * The move of one row in a reorder of a {@link List}. It gives the key of the
+ * row, and the index of the row before and after the move.
  */
 export type ListReorderDetail = ReorderDetail
 
@@ -82,9 +82,9 @@ type ListReorder<T> = {
 	 */
 	onReorderStart?: (key: string) => void
 	/**
-	 * Fires when a pointer drag or a keyboard lift ends, with the key of the row:
-	 * a drop, whether or not the order changed, or a cancel. It fires after the
-	 * last `onReorder` of the drag or the lift.
+	 * Fires when a pointer drag or a keyboard lift ends, with the key of the row.
+	 * A drop ends it, whether or not the order changed, and so does a cancel. It
+	 * fires after the last `onReorder` of the drag or the lift.
 	 */
 	onReorderEnd?: (key: string) => void
 }

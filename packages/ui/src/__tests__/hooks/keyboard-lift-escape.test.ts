@@ -20,8 +20,8 @@ type Item = { id: string }
 type Column = KanbanColumnBase<Item> & { id: string; items: Item[] }
 
 /**
- * The order of the reports of a lift: each `reorder` with the key and the
- * indexes of its move, and the `start` and the `end` of the lift.
+ * The order of the reports of a lift. Each `reorder` gives the key and the
+ * indexes of its move, and `start` and `end` bracket the lift.
  */
 function makeLog() {
 	const log: string[] = []

@@ -58,9 +58,9 @@ export type SortableBoard<T, C extends SortableContainer<T>> = {
 export type BoardSlot = { containerId: string; position: number; total: number }
 
 /**
- * The move of one item on a board: its key, its index in its container before
- * and after the move, and the ids of the two containers. The containers are
- * the same for a move in one container.
+ * The move of one item on a board. It gives the key of the item, and its
+ * index in its container before and after the move. It also gives the ids of
+ * the two containers, which are the same for a move in one container.
  *
  * @internal
  */
@@ -314,8 +314,8 @@ export function boardMove<T, C extends SortableContainer<T>>(
 }
 
 /**
- * The detail of a return: the item `itemId` goes from its place on the board
- * of now to its place on the board of `origin`, as a cancel reports it. An
+ * The detail of a return, as a cancel reports it. The item `itemId` goes from
+ * its place on the board of now to its place on the board of `origin`. An
  * item that is gone from the board of now moves from its origin place.
  *
  * @returns `null` when the item is not on the board of `origin`.

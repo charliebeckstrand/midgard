@@ -82,8 +82,8 @@ export function useGridRowReorder<T>({
 	const onReorderEnd = rowReorder?.onReorderEnd
 
 	// The drag and the menu name a row by the string of its key. The row at the
-	// target index of the next order is the row that moved, so its key is the
-	// key of the row, not the string.
+	// target index of the next order is the row that moved. Its key is the key
+	// of the row, not the string.
 	const handleReorder = useCallback(
 		(next: GridRowItem<T>[], { from, to }: ReorderDetail) => {
 			const moved = next[to]

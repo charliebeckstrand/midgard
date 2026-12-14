@@ -46,8 +46,8 @@ export type KanbanProps<T, C extends KanbanColumnBase<T>> = AccessibleName &
 		onReorderStart?: (key: string) => void
 		/**
 		 * Fires when a pointer drag or a keyboard lift ends, with the key of the
-		 * card: a drop, whether or not the card moved, or a cancel. It fires after
-		 * the last `onReorder` of the drag or the lift.
+		 * card. A drop ends it, whether or not the card moved, and so does a
+		 * cancel. It fires after the last `onReorder` of the drag or the lift.
 		 */
 		onReorderEnd?: (key: string) => void
 		/**
