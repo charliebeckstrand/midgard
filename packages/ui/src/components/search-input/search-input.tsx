@@ -27,13 +27,13 @@ const messages = defineMessages({
 })
 
 /**
- * Props for {@link SearchInput}: {@link InputProps} (less `type`/`prefix`/`suffix`/`value`/`defaultValue`/`clearable`) plus a loading flag and the clear affordance.
+ * Props for {@link SearchInput}: {@link InputProps} (less `type`/`prefix`/`suffix`/`value`/`defaultValue`/`onValueChange`/`clearable`) plus a loading flag and the clear affordance.
  *
  * @see {@link SearchInput}
  */
 export type SearchInputProps = Omit<
 	InputProps,
-	'type' | 'prefix' | 'suffix' | 'value' | 'defaultValue' | 'clearable'
+	'type' | 'prefix' | 'suffix' | 'value' | 'defaultValue' | 'onValueChange' | 'clearable'
 > & {
 	/** Controlled text. `undefined` leaves the field uncontrolled; `null` keeps it controlled and empty (CONVENTIONS §7.3). */
 	value?: string | null

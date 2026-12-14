@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Control } from '../../components/control'
 import { Field, Label } from '../../components/fieldset'
 import { Input } from '../../components/input'
@@ -137,6 +137,62 @@ describe('Input spread order (§3.9)', () => {
 		expect(bySlot(container, 'combobox-input')?.tagName).toBe('INPUT')
 
 		expect(bySlot(container, 'input')).toBeNull()
+	})
+})
+
+describe('Input onValueChange', () => {
+	it('gives the text of each edit after onChange, which cannot stop it', async () => {
+		const calls: string[] = []
+
+		const user = setupUser()
+
+		renderUI(
+			<Input
+				aria-label="Name"
+				onChange={(event) => {
+					event.preventDefault()
+
+					calls.push(`change ${event.target.value}`)
+				}}
+				onValueChange={(value) => calls.push(`value ${value}`)}
+			/>,
+		)
+
+		await user.type(screen.getByRole('textbox', { name: 'Name' }), 'ab')
+
+		expect(calls).toEqual(['change a', 'value a', 'change ab', 'value ab'])
+	})
+
+	it('gives an empty string when the clear button clears the input', async () => {
+		const onValueChange = vi.fn()
+
+		const user = setupUser()
+
+		renderUI(<Input clearable defaultValue="abc" aria-label="Name" onValueChange={onValueChange} />)
+
+		await user.click(screen.getByRole('button', { name: 'Clear' }))
+
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith('')
+	})
+
+	it('gives the text of a bound input, and the field still takes the edit', async () => {
+		const onValueChange = vi.fn()
+
+		const user = setupUser()
+
+		renderUI(
+			<Form defaultValues={{ email: '' }}>
+				<Input name="email" aria-label="Email" onValueChange={onValueChange} />
+			</Form>,
+		)
+
+		const input = screen.getByRole('textbox', { name: 'Email' })
+
+		await user.type(input, 'x')
+
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith('x')
+
+		expect(input).toHaveValue('x')
 	})
 })
 

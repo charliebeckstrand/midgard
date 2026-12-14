@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Control } from '../../components/control'
 import { PasswordInput } from '../../components/password-input'
-import { bySlot, renderUI, screen, setupUser } from '../helpers'
+import { bySlot, getSlot, renderUI, screen, setupUser } from '../helpers'
 
 describe('PasswordInput', () => {
 	it('renders an input with type password by default', () => {
@@ -13,6 +13,18 @@ describe('PasswordInput', () => {
 		expect(input).toBeInTheDocument()
 
 		expect(input).toHaveAttribute('type', 'password')
+	})
+
+	it('gives the text of each edit to onValueChange', async () => {
+		const onValueChange = vi.fn()
+
+		const user = setupUser()
+
+		const { container } = renderUI(<PasswordInput onValueChange={onValueChange} />)
+
+		await user.type(getSlot(container, 'password-input'), 'pw')
+
+		expect(onValueChange.mock.calls).toEqual([['p'], ['pw']])
 	})
 
 	it('reveals the value from a pressed-state toggle with a fixed name', async () => {

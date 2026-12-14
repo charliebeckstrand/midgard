@@ -23,7 +23,7 @@ import { useCreditCardInputField } from './use-credit-card-input-field'
  */
 export type CreditCardInputCvvProps = Omit<
 	InputProps,
-	'type' | 'inputMode' | 'value' | 'defaultValue' | 'onChange'
+	'type' | 'inputMode' | 'value' | 'defaultValue' | 'onChange' | 'onValueChange'
 > & {
 	/** Controlled text. `undefined` leaves the field uncontrolled; `null` keeps it controlled and empty (CONVENTIONS §7.3). */
 	value?: string | null

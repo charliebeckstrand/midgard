@@ -10,7 +10,7 @@ export default function Controlled() {
 			aria-label="Comment"
 			placeholder="Leave a comment"
 			value={value}
-			onChange={(event) => setValue(event.target.value)}
+			onValueChange={setValue}
 		/>
 	)
 }

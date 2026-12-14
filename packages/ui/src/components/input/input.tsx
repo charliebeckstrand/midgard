@@ -94,6 +94,12 @@ export type InputProps = Omit<InputVariants, 'size' | 'variant'> & {
 	'aria-labelledby'?: string
 	/** Controlled value. `undefined` leaves the input uncontrolled; `null` keeps it controlled with no current value (CONVENTIONS §7.3). */
 	value?: ComponentProps<'input'>['value'] | null
+	/**
+	 * Fires on each edit with the text of the field. It is the value-first
+	 * counterpart to `onChange`, and it fires after it. A clear by the clear
+	 * button gives `''`.
+	 */
+	onValueChange?: (value: string) => void
 } & Omit<ComponentProps<'input'>, 'size' | 'prefix' | 'value' | 'width'>
 
 /**
@@ -140,6 +146,7 @@ export function Input({
 	value,
 	defaultValue,
 	onChange,
+	onValueChange,
 	onBlur,
 	placeholder,
 	ref,
@@ -161,6 +168,7 @@ export function Input({
 		value,
 		defaultValue,
 		onChange,
+		onValueChange,
 		onBlur,
 		'aria-labelledby': ariaLabelledby,
 		'aria-describedby': ariaDescribedBy,

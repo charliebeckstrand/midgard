@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
 import { Control } from '../../components/control'
 import { Field, Label } from '../../components/fieldset'
@@ -35,6 +35,18 @@ describe('Textarea', () => {
 		expect(textarea).toHaveAttribute('aria-labelledby', `${labelId} notes-hint`)
 
 		expect(textarea).toHaveAccessibleName('Notes Markdown')
+	})
+
+	it('gives the text of each edit to onValueChange', async () => {
+		const onValueChange = vi.fn()
+
+		const user = setupUser()
+
+		renderUI(<Textarea aria-label="Notes" onValueChange={onValueChange} />)
+
+		await user.type(screen.getByRole('textbox', { name: 'Notes' }), 'a{Enter}')
+
+		expect(onValueChange.mock.calls).toEqual([['a'], ['a\n']])
 	})
 
 	it('renders with data-slot="textarea"', () => {

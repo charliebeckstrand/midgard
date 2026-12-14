@@ -21,7 +21,7 @@ import { useCreditCardInputField } from './use-credit-card-input-field'
 /** Props for {@link CreditCardInput}; extends Input minus the masked value and change slots. */
 export type CreditCardInputProps = Omit<
 	InputProps,
-	'type' | 'inputMode' | 'value' | 'defaultValue' | 'onChange'
+	'type' | 'inputMode' | 'value' | 'defaultValue' | 'onChange' | 'onValueChange'
 > & {
 	/** Controlled text. `undefined` leaves the field uncontrolled; `null` keeps it controlled and empty (CONVENTIONS §7.3). */
 	value?: string | null
