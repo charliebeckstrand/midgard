@@ -2,10 +2,11 @@ import { vi } from 'vitest'
 
 /**
  * Reverts the spies, the stubs, and the fake clock of the test that just ran.
- * Each setup calls this after each test, so a test file restores nothing
- * itself.
+ * The browser and node setups call this after each test, and the jsdom setup
+ * calls its two steps with the unmount between them (`setup/index.ts`). Thus a
+ * test file restores nothing itself.
  *
- * The order is the reason for one shared function. A spy on a timer global,
+ * The order is the reason for one shared file. A spy on a timer global,
  * such as `vi.spyOn(window, 'setInterval')` under a fake clock, wraps the fake
  * function. When `useRealTimers` runs first, the restore of the spy puts that
  * dead fake back on the window. On a shared worker, each later file then

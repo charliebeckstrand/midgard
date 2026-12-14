@@ -191,8 +191,8 @@ const NULLABLE_CAST = {
 		/(?:bySlot|querySelector(?:All)?)(?:<[^<>]*>)?\((?:[^()]|\([^()]*\))*\)\s+as\s+(?:HTML|SVG)[A-Za-z]*Element(?!\s*\|)/g,
 } as const
 
-// Each setup calls `restoreTestState` after each test. It restores the spies,
-// the stubs, the environment, and the clock, in an order that matters (see
+// Each setup restores the spies, the stubs, the environment, and the clock
+// after each test, in an order that matters (see
 // `helpers/restore-test-state.ts`). A test file that makes one of these calls
 // itself repeats the restore, or makes it out of order. A test that needs the
 // fake clock takes the `clock` fixture of `helpers/fake-clock.ts`, and does not
@@ -1068,7 +1068,7 @@ describe('test isolation boundary', () => {
 
 		expect(
 			restores,
-			`the setups restore the spies, the stubs, the environment, and the clock after each test (\`restoreTestState\`). Remove the call, and take the \`clock\` fixture for fake time:\n  ${restores.join('\n  ')}`,
+			`the setups restore the spies, the stubs, the environment, and the clock after each test (\`restore-test-state.ts\`). Remove the call, and take the \`clock\` fixture for fake time:\n  ${restores.join('\n  ')}`,
 		).toEqual([])
 	})
 

@@ -107,11 +107,14 @@ afterEach(async () => {
 	// global timers, which are the timers that a case fakes. After a timer that
 	// never fires, it runs no frame again on the shared window. Thus the setup
 	// runs each timer that is left, after the unmount, which stops the timers
-	// of the tree. A repeating timer that a case leaves fails here, because it
-	// never ends.
-	if (vi.isFakeTimers()) vi.runAllTimers()
-
-	restoreClock()
+	// of the tree. A timer that repeats and that a case leaves fails here,
+	// because it never ends. The clock comes off also then, so the failure
+	// stays in its case.
+	try {
+		if (vi.isFakeTimers()) vi.runAllTimers()
+	} finally {
+		restoreClock()
+	}
 
 	// A case can start a load and not wait for it. An example is the idle
 	// preload of the toast viewport, which starts when the clock moves 1 s past
