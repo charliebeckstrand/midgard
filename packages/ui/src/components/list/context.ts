@@ -90,10 +90,12 @@ export type ListItemContextValue = {
 	/**
 	 * The place of the row in a windowed list. The row writes it as
 	 * `aria-posinset` and `aria-setsize`, because the rows outside the window are
-	 * not in the DOM to count, and its index as `data-index`, which the window
-	 * reads to keep the row that holds the focus. `gap` is the height in pixels
-	 * of the rows that do not render between this row and the row before it.
-	 * Only a row that the window keeps out of view has a gap.
+	 * not in the DOM to count. The row also writes its index as `data-index`.
+	 * The window reads it to keep the row that holds the focus.
+	 *
+	 * `gap` is the height in pixels of the rows that do not render between this
+	 * row and the row before it. The row adds it as its top margin. A row has a
+	 * gap only next to a row that the window keeps out of view.
 	 */
 	position?: ListRowPosition
 }

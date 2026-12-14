@@ -50,7 +50,11 @@ describe('readRowIndex', () => {
 	})
 })
 
-/** A list of three rows that reports the indices that it keeps. */
+/**
+ * A list of three rows that reports the indices that it keeps. While it
+ * windows, it renders the first row and each kept row, as a window at the top
+ * does.
+ */
 function KeepList({ enabled, onKeep }: { enabled: boolean; onKeep: (keep: number[]) => void }) {
 	const ref = useRef<HTMLUListElement>(null)
 
@@ -62,9 +66,11 @@ function KeepList({ enabled, onKeep }: { enabled: boolean; onKeep: (keep: number
 
 	onKeep(keep)
 
+	const rows = [0, 1, 2].filter((index) => !enabled || index === 0 || keep.includes(index))
+
 	return (
 		<ul ref={ref}>
-			{[0, 1, 2].map((index) => (
+			{rows.map((index) => (
 				<li key={index} data-index={index}>
 					<a href={`#row-${index}`}>Row {index}</a>
 				</li>
@@ -84,19 +90,17 @@ describe('useVirtualFocusKeep', () => {
 		expect(kept).toEqual([])
 	})
 
-	it('keeps the row that holds the focus when the list starts to window', () => {
-		let kept: number[] = []
+	it('keeps the row that holds the focus in the render that starts to window', () => {
+		const { container, rerender } = renderUI(<KeepList enabled={false} onKeep={() => {}} />)
 
-		const onKeep = (keep: number[]) => {
-			kept = keep
-		}
+		const link = present(container.querySelector<HTMLElement>('a[href="#row-2"]'), 'a row')
 
-		const { container, rerender } = renderUI(<KeepList enabled={false} onKeep={onKeep} />)
+		act(() => link.focus())
 
-		act(() => present(container.querySelector<HTMLElement>('a[href="#row-2"]'), 'a row').focus())
+		rerender(<KeepList enabled onKeep={() => {}} />)
 
-		rerender(<KeepList enabled onKeep={onKeep} />)
+		expect(link.isConnected).toBe(true)
 
-		expect(kept).toEqual([2])
+		expect(link).toHaveFocus()
 	})
 })
