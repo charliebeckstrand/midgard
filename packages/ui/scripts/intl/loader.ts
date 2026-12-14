@@ -70,12 +70,15 @@ function unwrap(node: ESTree.Node): ESTree.Node {
 	return current
 }
 
+// A property of an object literal: a value, a method, or an accessor.
+type Property = Exclude<ESTree.ObjectPropertyKind, ESTree.SpreadElement>
+
 // The properties of an object literal, without its spreads.
-function properties(object: ESTree.ObjectExpression): ESTree.ObjectProperty[] {
+function properties(object: ESTree.ObjectExpression): Property[] {
 	return object.properties.filter((property) => property.type === 'Property')
 }
 
-function keyName(property: ESTree.ObjectProperty): string | undefined {
+function keyName(property: Property): string | undefined {
 	if (property.computed) return undefined
 
 	const { key } = property

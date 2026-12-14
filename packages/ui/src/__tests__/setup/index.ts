@@ -7,6 +7,7 @@ import { DEFAULT_FOOTER_SELECTOR } from '../../core/panel/base'
 import { loadQueryBuilderDnd } from '../../modules/query/query-builder/use-query-builder-dnd'
 import { installSingletonResets } from '../helpers/reset-singletons'
 import { installResidueGuard } from '../helpers/residue'
+import { restartRendering } from '../helpers/restart-rendering'
 import { restoreTestState } from '../helpers/restore-test-state'
 import { cleanupRoots } from '../helpers/unmount-at-cleanup'
 
@@ -94,8 +95,13 @@ if (!document.querySelector('style[data-default-footer-style]')) {
 installSingletonResets()
 
 afterEach(async () => {
+	const fakeClock = vi.isFakeTimers()
+
 	// Before `cleanup`, so a timer spy cannot outlive the fake clock it wraps.
 	restoreTestState()
+
+	// The fake clock can take the frame timer of jsdom with it.
+	if (fakeClock) restartRendering()
 
 	cleanup()
 

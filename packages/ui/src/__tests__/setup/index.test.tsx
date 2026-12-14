@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 // `hydrateServerRender` hydrates the server markup in a container on the body.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { useLazyModule } from '../../hooks/use-lazy-module'
 import { createLazyModule } from '../../utilities/lazy-module'
+import { frames } from '../helpers/frames'
 import { hydrateServerRender } from '../helpers/hydrate'
 
 // The unit project shares one module registry across the cases of a worker. A
@@ -26,5 +27,34 @@ describe('a load that a case does not wait for', { shuffle: false }, () => {
 
 	it('ends before the next case', () => {
 		expect(slow.read()?.loaded).toBe(true)
+	})
+})
+
+// jsdom schedules each frame on the global `setTimeout`, so a frame that a
+// case requests under a fake clock puts the frame timer of the shared window
+// on that clock. The restore after the case removes the clock, and the setup
+// then gives the window a new scheduler (`restartRendering`).
+describe('a frame timer that a fake clock takes', { shuffle: false }, () => {
+	it('goes on the fake clock', async () => {
+		// Requested on the real clock, so the first frame runs on it.
+		const first = new Promise<void>((resolve) => {
+			requestAnimationFrame(() => {
+				requestAnimationFrame(() => {})
+
+				resolve()
+			})
+		})
+
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+		await first
+
+		expect(vi.getTimerCount()).toBe(1)
+	})
+
+	it('runs frames in the next case', async () => {
+		await frames()
+
+		expect(vi.isFakeTimers()).toBe(false)
 	})
 })
