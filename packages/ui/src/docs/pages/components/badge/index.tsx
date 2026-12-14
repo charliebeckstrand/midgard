@@ -11,7 +11,7 @@ export default function BadgePage() {
 			<ExamplePlayground of={BadgePlayground} api={api} />
 			<Example of={WithIcon} />
 			<Example of={AsLink} />
-			<Example of={Removable} />
+			<Example of={Removable} remount="reset" />
 			<ApiTable api={api} />
 		</>
 	)
