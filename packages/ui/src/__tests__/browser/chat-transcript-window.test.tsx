@@ -2,7 +2,7 @@ import { _resetIOSDetectionForTests } from '@tanstack/virtual-core'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { ChatEmbedRenderer, ChatMessageData } from '../../modules/chat'
 import { ChatEmbedProvider, ChatTranscript } from '../../modules/chat'
-import { frames, renderUI, waitFor } from '../helpers'
+import { frames, present, renderUI, waitFor } from '../helpers'
 import { hasIntermediate, settledValue } from './helpers/sample'
 import { budget } from './helpers/wall-clock'
 
@@ -191,6 +191,48 @@ describe('the transcript window', () => {
 		}
 
 		expect(texts.some((text) => text.includes('Message 179.'))).toBe(false)
+	})
+
+	it('keeps the row that holds the focus when a scroll moves it out of view', async () => {
+		const messages = history(200).map((message, index) =>
+			index === 2 ? { ...message, content: `${message.content} [Source](#source)` } : message,
+		)
+
+		const { container, transcript } = await mountAtEnd(messages)
+
+		await scrollTo(transcript, 0)
+
+		const link = await waitFor(() =>
+			present(container.querySelector<HTMLElement>('a[href="#source"]'), 'the link'),
+		)
+
+		link.focus()
+
+		await scrollTo(transcript, transcript.scrollHeight / 2)
+
+		const texts = getRows(container).map((row) => row.textContent ?? '')
+
+		expect(texts.some((text) => text.includes('Message 0.'))).toBe(false)
+
+		expect(link.isConnected).toBe(true)
+
+		expect(document.activeElement).toBe(link)
+
+		// The window adds the height of the rows that do not render after the kept
+		// row, so the rows of the window are in view.
+		const box = transcript.getBoundingClientRect()
+
+		const kept = link.closest('[data-slot="chat-message"]')
+
+		const inView = getRows(container).filter((row) => {
+			const rect = row.getBoundingClientRect()
+
+			return row !== kept && rect.bottom > box.top && rect.top < box.bottom
+		})
+
+		expect(inView.length).toBeGreaterThan(0)
+
+		expect(kept?.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.top)
 	})
 
 	it('jumps to the end, with no glide, when its history arrives after the mount', async () => {

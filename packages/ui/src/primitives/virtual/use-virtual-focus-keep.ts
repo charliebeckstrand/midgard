@@ -1,7 +1,7 @@
 'use client'
 
 import type { RefObject } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 
 /** The key by which a windowed list names one of its items. @internal */
@@ -20,6 +20,15 @@ export type VirtualFocusKeepOptions = {
 	 * @defaultValue null
 	 */
 	activeKey?: VirtualItemKey | null
+	/**
+	 * Whether the list windows its items. A list that renders each item keeps
+	 * none, and does not render on each move of the focus. The hook records the
+	 * focus all the same, so the render that starts to window keeps the row
+	 * that holds the focus.
+	 *
+	 * @defaultValue true
+	 */
+	enabled?: boolean
 }
 
 /**
@@ -43,6 +52,63 @@ export function readRowIndex(target: EventTarget | null, list: Element): number 
 	}
 
 	return index === null ? null : Number(index)
+}
+
+/**
+ * The key of the item whose row holds the focus, and the listeners of its
+ * changes. @internal
+ */
+type FocusStore = {
+	key: VirtualItemKey | null
+	set: (key: VirtualItemKey | null) => void
+	subscribe: (listener: () => void) => () => void
+}
+
+/** Creates the store of the focused key of one list. @internal */
+function createFocusStore(): FocusStore {
+	const listeners = new Set<() => void>()
+
+	const store: FocusStore = {
+		key: null,
+		set: (key) => {
+			if (store.key === key) return
+
+			store.key = key
+
+			for (const listener of listeners) listener()
+		},
+		subscribe: (listener) => {
+			listeners.add(listener)
+
+			return () => listeners.delete(listener)
+		},
+	}
+
+	return store
+}
+
+/**
+ * Returns the `findIndex` of a list of `count` items. It builds the index of
+ * each key at its first call, so a list that holds no focus builds none. Where
+ * a key repeats, it gives the first index.
+ *
+ * @internal
+ */
+export function createKeyFinder(
+	count: number,
+	getItemKey: (index: number) => VirtualItemKey,
+): (key: VirtualItemKey) => number {
+	let index: Map<VirtualItemKey, number> | undefined
+
+	return (key) => {
+		if (!index) {
+			index = new Map()
+
+			for (let at = count - 1; at >= 0; at--) index.set(getItemKey(at), at)
+		}
+
+		return index.get(key) ?? -1
+	}
 }
 
 /**
@@ -70,9 +136,18 @@ export function readRowIndex(target: EventTarget | null, list: Element): number 
  */
 export function useVirtualFocusKeep(
 	listRef: RefObject<HTMLElement | null>,
-	{ getItemKey, findIndex, activeKey = null }: VirtualFocusKeepOptions,
+	{ getItemKey, findIndex, activeKey = null, enabled = true }: VirtualFocusKeepOptions,
 ) {
-	const [focusedKey, setFocusedKey] = useState<VirtualItemKey | null>(null)
+	const [focus] = useState(createFocusStore)
+
+	// A list that does not window reads no key, so a move of the focus does not
+	// render it. The store records each move all the same, so the render that
+	// starts to window keeps the row that holds the focus.
+	const focusedKey = useSyncExternalStore(
+		focus.subscribe,
+		() => (enabled ? focus.key : null),
+		() => null,
+	)
 
 	const readKey = useStableEvent((target: EventTarget | null, list: Element) => {
 		const index = readRowIndex(target, list)
@@ -85,7 +160,7 @@ export function useVirtualFocusKeep(
 
 		if (!list) return
 
-		const onFocusIn = (event: FocusEvent) => setFocusedKey(readKey(event.target, list))
+		const onFocusIn = (event: FocusEvent) => focus.set(readKey(event.target, list))
 
 		const onFocusOut = (event: FocusEvent) => {
 			const next = event.relatedTarget
@@ -94,7 +169,7 @@ export function useVirtualFocusKeep(
 
 			if (next === null && !document.hasFocus()) return
 
-			setFocusedKey(null)
+			focus.set(null)
 		}
 
 		list.addEventListener('focusin', onFocusIn)
@@ -106,11 +181,11 @@ export function useVirtualFocusKeep(
 
 			list.removeEventListener('focusout', onFocusOut)
 		}
-	}, [listRef, readKey])
+	}, [focus, listRef, readKey])
 
 	const focusedIndex = focusedKey === null ? -1 : findIndex(focusedKey)
 
-	const activeIndex = activeKey === null ? -1 : findIndex(activeKey)
+	const activeIndex = activeKey === null || !enabled ? -1 : findIndex(activeKey)
 
 	const keep = [focusedIndex, activeIndex].filter((index) => index >= 0)
 

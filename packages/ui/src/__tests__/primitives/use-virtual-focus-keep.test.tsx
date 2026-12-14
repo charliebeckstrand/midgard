@@ -1,6 +1,7 @@
+import { useRef } from 'react'
 import { describe, expect, it } from 'vitest'
-import { readRowIndex } from '../../primitives/virtual/use-virtual-focus-keep'
-import { present, renderUI } from '../helpers'
+import { readRowIndex, useVirtualFocusKeep } from '../../primitives/virtual/use-virtual-focus-keep'
+import { act, present, renderUI } from '../helpers'
 
 /** A list whose rows sit in groups, and whose second row holds a nested list. */
 function renderList() {
@@ -46,5 +47,60 @@ describe('readRowIndex', () => {
 		const { list } = renderList()
 
 		expect(readRowIndex(present(list.firstElementChild, 'the group'), list)).toBeNull()
+	})
+})
+
+/**
+ * A list of three rows that reports the indices that it keeps. While it
+ * windows, it renders the first row and each kept row, as a window at the top
+ * does.
+ */
+function KeepList({ enabled, onKeep }: { enabled: boolean; onKeep: (keep: number[]) => void }) {
+	const ref = useRef<HTMLUListElement>(null)
+
+	const { keep } = useVirtualFocusKeep(ref, {
+		getItemKey: (index) => `row-${index}`,
+		findIndex: (key) => Number(String(key).slice(4)),
+		enabled,
+	})
+
+	onKeep(keep)
+
+	const rows = [0, 1, 2].filter((index) => !enabled || index === 0 || keep.includes(index))
+
+	return (
+		<ul ref={ref}>
+			{rows.map((index) => (
+				<li key={index} data-index={index}>
+					<a href={`#row-${index}`}>Row {index}</a>
+				</li>
+			))}
+		</ul>
+	)
+}
+
+describe('useVirtualFocusKeep', () => {
+	it('keeps no row while the list does not window', () => {
+		let kept: number[] = []
+
+		const { container } = renderUI(<KeepList enabled={false} onKeep={(keep) => (kept = keep)} />)
+
+		act(() => present(container.querySelector<HTMLElement>('a[href="#row-1"]'), 'a row').focus())
+
+		expect(kept).toEqual([])
+	})
+
+	it('keeps the row that holds the focus in the render that starts to window', () => {
+		const { container, rerender } = renderUI(<KeepList enabled={false} onKeep={() => {}} />)
+
+		const link = present(container.querySelector<HTMLElement>('a[href="#row-2"]'), 'a row')
+
+		act(() => link.focus())
+
+		rerender(<KeepList enabled onKeep={() => {}} />)
+
+		expect(link.isConnected).toBe(true)
+
+		expect(link).toHaveFocus()
 	})
 })

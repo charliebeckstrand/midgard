@@ -164,6 +164,64 @@ describe('a virtual list', () => {
 		expect(focused).toHaveAttribute('aria-posinset', String(initial + 6))
 	})
 
+	it('keeps the row that holds the focus when a scroll moves it out of view', async () => {
+		const { container, region } = await renderFrame()
+
+		const link = present(container.querySelector<HTMLElement>('a[href="#row-2"]'), 'the link')
+
+		link.focus()
+
+		await scrollTo(region, region.scrollHeight / 2)
+
+		expect(getRows(container)[0]).toBe(link.closest('[data-slot="list-item"]'))
+
+		expect(document.activeElement).toBe(link)
+
+		// The window adds the height of the rows that do not render after the kept
+		// row, so the rows of the window are in view at their own places.
+		const box = region.getBoundingClientRect()
+
+		const top = getRows(container).find((row) => row.getBoundingClientRect().bottom > box.top)
+
+		const place = Number(top?.getAttribute('aria-posinset'))
+
+		const pitch =
+			present(getRows(container)[2], 'a row').getBoundingClientRect().top -
+			present(getRows(container)[1], 'a row').getBoundingClientRect().top
+
+		expect(place).toBeGreaterThan(3)
+
+		// The scroll offset counts the content above the list, then a pitch for each
+		// row above the row at the top edge.
+		expect(Math.floor((region.scrollTop - 120) / pitch) + 1).toBe(place)
+	})
+
+	it('keeps the row that holds the focus when the list starts to window', async () => {
+		const grown = (count: number) => (
+			<DrawerBody style={{ height: 300, width: 360 }}>
+				<List items={items.slice(0, count)} getKey={(item: Item) => item.id}>
+					{(item) => <ListItem href={`#${item.id}`}>{item.label}</ListItem>}
+				</List>
+			</DrawerBody>
+		)
+
+		const { container, rerender } = renderUI(grown(100))
+
+		const link = present(container.querySelector<HTMLElement>('a[href="#row-50"]'), 'the link')
+
+		link.focus()
+
+		rerender(grown(101))
+
+		await frames()
+
+		expect(getRows(container).length).toBeLessThan(60)
+
+		expect(link.isConnected).toBe(true)
+
+		expect(document.activeElement).toBe(link)
+	})
+
 	it('measures again when a box above the parent of the list grows', async () => {
 		// The parent of the list keeps its size. Only the outer box, an ancestor
 		// above the parent, grows, as a drawer body holds a section above it.

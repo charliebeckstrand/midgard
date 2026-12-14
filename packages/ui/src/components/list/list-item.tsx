@@ -10,7 +10,7 @@ import type { PolymorphicProps } from '../../primitives/polymorphic'
 import { Polymorphic } from '../../primitives/polymorphic'
 import { k } from '../../recipes/kata/list'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../tooltip'
-import type { ListItemContextValue } from './context'
+import type { ListItemContextValue, ListRowPosition } from './context'
 import {
 	ListItemContext,
 	ListItemRevealContext,
@@ -137,7 +137,7 @@ export function ListItem<Fallback extends ElementType = 'div'>({
 }: ListItemProps<Fallback>) {
 	const item = useListItemContext()
 
-	const { id, setNodeRef, describedBy, dragging, position, contentId: rowContentId } = item
+	const { id, setNodeRef, describedBy, dragging, index, position, contentId: rowContentId } = item
 
 	// The list's own `interactive` is the reorder wiring; the row's is the
 	// content area's activation treatment. Alias the former to keep them apart.
@@ -256,8 +256,8 @@ export function ListItem<Fallback extends ElementType = 'div'>({
 		...(stopOnRow ? reorderProps : {}),
 		'data-slot': 'list-item',
 		'data-item-id': id,
-		'aria-posinset': position === undefined ? undefined : position.index + 1,
-		'aria-setsize': position?.count,
+		'data-index': index,
+		...positionProps(index, position),
 		'data-dragging': dataAttr(dragging),
 		'data-lifted': dataAttr(lifted),
 		'data-interactive': dataAttr(interactive),
@@ -305,6 +305,23 @@ export function ListItem<Fallback extends ElementType = 'div'>({
 			</ListItemRevealContext>
 		</ListItemContext>
 	)
+}
+
+/**
+ * The attributes of a row in a windowed list: its place for AT, and the room
+ * above it. The first row after rows that do not render, such as the rows
+ * between a kept row and the window, takes their height as its top margin.
+ *
+ * @internal
+ */
+function positionProps(index: number | undefined, position: ListRowPosition | undefined) {
+	if (index === undefined || position === undefined) return {}
+
+	return {
+		'aria-posinset': index + 1,
+		'aria-setsize': position.count,
+		style: position.gap > 0 ? { marginTop: position.gap } : undefined,
+	}
 }
 
 /**

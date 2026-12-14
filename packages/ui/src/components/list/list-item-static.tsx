@@ -3,13 +3,16 @@
 import type { ReactNode } from 'react'
 import { useMemo } from 'react'
 import { noop } from '../../utilities/noop'
+import type { ListRowPosition } from './context'
 import { ListItemContext } from './context'
 
 type ListItemStaticProps = {
 	id: string
+	/** The index of the item in the list. */
+	index: number
 	children: ReactNode
 	/** The place of the row in a windowed list. */
-	position?: { index: number; count: number }
+	position?: ListRowPosition
 }
 
 /**
@@ -22,17 +25,17 @@ export const STATIC_CONTEXT = {
 	dragging: false,
 } as const
 
-export function ListItemStatic({ id, children, position }: ListItemStaticProps) {
-	const index = position?.index
-
+export function ListItemStatic({ id, index, children, position }: ListItemStaticProps) {
 	const count = position?.count
+
+	const gap = position?.gap
 
 	const value = useMemo(
 		() =>
-			index === undefined || count === undefined
-				? { id, ...STATIC_CONTEXT }
-				: { id, ...STATIC_CONTEXT, position: { index, count } },
-		[id, index, count],
+			count === undefined || gap === undefined
+				? { id, index, ...STATIC_CONTEXT }
+				: { id, index, ...STATIC_CONTEXT, position: { count, gap } },
+		[id, index, count, gap],
 	)
 
 	return <ListItemContext value={value}>{children}</ListItemContext>
