@@ -30,13 +30,13 @@ describe('a load that a case does not wait for', { shuffle: false }, () => {
 	})
 })
 
-// jsdom schedules each frame on the global `setTimeout`, so a frame that a
-// case requests under a fake clock puts the frame timer of the shared window
-// on that clock. The restore after the case removes the clock, and the setup
-// then gives the window a new scheduler (`restartRendering`).
+// jsdom schedules each frame on the global `setTimeout`. Thus a frame that a
+// case requests under a fake clock puts the frame timer on that clock. The
+// restore after the case removes the clock. The setup then gives the window a
+// new scheduler (`restartRendering`).
 describe('a frame timer that a fake clock takes', { shuffle: false }, () => {
 	it('goes on the fake clock', async () => {
-		// Requested on the real clock, so the first frame runs on it.
+		// The case requests the first frame on the real clock, so it runs.
 		const first = new Promise<void>((resolve) => {
 			requestAnimationFrame(() => {
 				requestAnimationFrame(() => {})

@@ -30,9 +30,9 @@ type RenderingWindow = {
  * for a frame times out.
  *
  * The scheduler holds the handle in a private field, so the restart replaces
- * the scheduler of each window in the tree. The new scheduler then requests one
- * frame and one style update, because the old one can have work that it did not
- * run: a frame callback, a focus fixup, or a change of a media query.
+ * the scheduler of each window in the tree. The old scheduler can have work
+ * that it did not run: a frame callback, a focus fixup, or a change of a media
+ * query. Thus the new scheduler requests one frame and one style update.
  */
 export function restartRendering(): void {
 	const root = (window as unknown as RenderingWindow)._document
