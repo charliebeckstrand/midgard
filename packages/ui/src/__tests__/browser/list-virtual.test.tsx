@@ -212,6 +212,22 @@ describe('a virtual list', () => {
 		expect(document.activeElement).toBe(container.querySelector('a[href="#row-2"]'))
 	})
 
+	it('brings the focused row out of view into view on Option+Tab', async () => {
+		const { container, region } = await renderFrame()
+
+		const link = present(container.querySelector<HTMLElement>('a[href="#row-2"]'), 'the link')
+
+		link.focus()
+
+		await scrollTo(region, region.scrollHeight / 2)
+
+		// Safari on macOS moves to links with Option+Tab, so the key must render the
+		// rows around the focused row as Tab does.
+		link.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', altKey: true, bubbles: true }))
+
+		expect(container.querySelector('a[href="#row-3"]')).not.toBeNull()
+	})
+
 	it('shift-tabs from the focused row out of view to the row before it', async () => {
 		const { container, region } = await renderFrame()
 

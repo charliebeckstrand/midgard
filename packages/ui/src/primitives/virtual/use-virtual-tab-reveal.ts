@@ -3,7 +3,6 @@
 import type { RefObject } from 'react'
 import { useEffect } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { readRowIndex } from './use-virtual-focus-keep'
 
 /**
@@ -18,7 +17,8 @@ import { readRowIndex } from './use-virtual-focus-keep'
  * A Tab from a row of the list first brings that row into view, through
  * `reveal` of `useVirtualWindow`. The window renders around the row before the
  * browser moves the focus, so the next row and the row before it are in the
- * DOM, in order. A row in view takes no move.
+ * DOM, in order. A row in view takes no move. A Tab with a modifier counts
+ * too, because Safari on macOS moves to links and buttons with Option+Tab.
  *
  * @param listRef - The element that holds the rows. Each row carries the index
  * of its item in `data-index` (see {@link readRowIndex}).
@@ -32,7 +32,7 @@ export function useVirtualTabReveal(
 	enabled = true,
 ) {
 	const onKeyDown = useStableEvent((event: KeyboardEvent, list: Element) => {
-		if (event.key !== 'Tab' || event.defaultPrevented || hasBrowserModifier(event)) return
+		if (event.key !== 'Tab' || event.defaultPrevented) return
 
 		const index = readRowIndex(event.target, list)
 
