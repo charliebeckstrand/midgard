@@ -67,6 +67,7 @@ import type {
 } from './types'
 import { useDashboardDrag } from './use-dashboard-drag'
 import { useDashboardHandle } from './use-dashboard-handle'
+import { useDashboardLift } from './use-dashboard-lift'
 import { useDashboardResize } from './use-dashboard-resize'
 import { useDashboardSteps } from './use-dashboard-steps'
 
@@ -219,8 +220,9 @@ export type DashboardProps = AccessibleName &
 		/**
 		 * The saved layout. It fires once for each committed change: a drop, a pointer
 		 * resize, a keyboard resize step, a step from the menu of a tile or from a
-		 * keyboard lift, or a tidy that moves a tile. A step from the menu or from a
-		 * lift fires no gesture event. Omit it to let
+		 * keyboard lift, or a tidy that moves a tile. A step fires no gesture event
+		 * of its own: a lift fires `onDragStart` and `onDragEnd` around its steps.
+		 * Omit it to let
 		 * the dashboard hold the layout, and each tile with no entry takes a new row.
 		 * Apply each value in the same event, as {@link DashboardLayoutBinding} says.
 		 */
@@ -253,9 +255,19 @@ export type DashboardProps = AccessibleName &
 		 * @defaultValue 24
 		 */
 		columns?: number
-		/** Fires when a pointer drag starts. A keyboard lift commits steps, and fires no drag event. */
+		/**
+		 * Fires when a pointer drag or a keyboard lift of a tile starts. Pair it with
+		 * `onDragEnd` to bracket the move. A step from the menu of a tile is not a
+		 * drag, and fires neither.
+		 */
 		onDragStart?: (event: DashboardGestureStartEvent) => void
-		/** Fires when a pointer drag ends, with `canceled` when it changed nothing. */
+		/**
+		 * Fires when a pointer drag or a keyboard lift of a tile ends, with
+		 * `canceled` when it changed nothing. A drop, a cancel, a blur, an edit
+		 * exit, a lock, and an unmount each end it, and a pointer drag ends a lift
+		 * before it starts. Each start has exactly one end. A lift commits each
+		 * step, so its end comes after the last `layout` change of the lift.
+		 */
 		onDragEnd?: (event: DashboardGestureEndEvent) => void
 		/** Fires when a pointer resize starts. */
 		onResizeStart?: (event: DashboardGestureStartEvent) => void
@@ -493,12 +505,15 @@ export function Dashboard({
 		if (width !== store.getState().width) store.setState({ width })
 	})
 
+	const { lift, endLift, commitStep } = useDashboardLift({ store, commit, onDragStart, onDragEnd })
+
 	const { context: dndContextProps, cancelDrag } = useDashboardDrag({
 		store,
 		canvasRef,
 		commit,
 		onDragStart,
 		onDragEnd,
+		endLift,
 	})
 
 	const { startResize, resizeTo } = useDashboardResize({
@@ -509,7 +524,11 @@ export function Dashboard({
 		onResizeEnd,
 	})
 
-	const { tileSteps, stepTile, returnTile } = useDashboardSteps({ store, canvasRef, commit })
+	const { tileSteps, stepTile, returnTile } = useDashboardSteps({
+		store,
+		canvasRef,
+		commit: commitStep,
+	})
 
 	useDashboardHandle({ ref, store, commit })
 
@@ -547,8 +566,9 @@ export function Dashboard({
 			setFilter: (next) => setFilterValue(next),
 			updateSelections: (update) => setSelectionValue((prev) => update(prev ?? [])),
 			reportError,
+			lift,
 		}),
-		[startResize, lockedSteps, tileSteps, setFilterValue, setSelectionValue, reportError],
+		[startResize, lockedSteps, tileSteps, setFilterValue, setSelectionValue, reportError, lift],
 	)
 
 	// The root reads flags only, so a preview never renders the root again.

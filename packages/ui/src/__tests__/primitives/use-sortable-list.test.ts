@@ -232,6 +232,45 @@ describe('useSortableList', () => {
 
 		expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(items[2])
 	})
+
+	it('ends a live drag as a cancel when the list unmounts, and reports no move', () => {
+		const onReorder = vi.fn()
+
+		const onDragEnd = vi.fn()
+
+		const { result, unmount } = renderList({ onReorder, onDragEnd })
+
+		act(() => {
+			result.current.dndContextProps.onDragStart({ active: { id: 'b' } } as DragStartEvent)
+		})
+
+		unmount()
+
+		expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(items[1])
+
+		expect(onReorder).not.toHaveBeenCalled()
+	})
+
+	it('reports no second end when the list unmounts after a drop', () => {
+		const onDragEnd = vi.fn()
+
+		const { result, unmount } = renderList({ onReorder: vi.fn(), onDragEnd })
+
+		act(() => {
+			result.current.dndContextProps.onDragStart({ active: { id: 'a' } } as DragStartEvent)
+		})
+
+		act(() => {
+			result.current.dndContextProps.onDragEnd({
+				active: { id: 'a' },
+				over: { id: 'c' },
+			} as DragEndEvent)
+		})
+
+		unmount()
+
+		expect(onDragEnd).toHaveBeenCalledOnce()
+	})
 })
 
 describe('sortableAnnouncements', () => {

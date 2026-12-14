@@ -428,8 +428,8 @@ export type GridRowReorder<T> = {
 	 */
 	onReorderStart?: (rowKey: string | number) => void
 	/**
-	 * Fires when a reorder drag ends (a drop, whether or not the order changed, or a
-	 * cancel), with the key of the dragged row. The reordered rows, when they
+	 * Fires when a reorder drag ends (a drop, whether or not the order changed, a
+	 * cancel, or an unmount of the grid), with the key of the dragged row. The reordered rows, when they
 	 * changed, arrive separately through {@link GridRowReorder.onReorder}.
 	 */
 	onReorderEnd?: (rowKey: string | number) => void
@@ -454,7 +454,8 @@ export type GridColumnOrder = {
 	onReorderStart?: (columnId: string | number) => void
 	/**
 	 * Fires when a header reorder drag ends (a drop, whether or not the order
-	 * changed, or a cancel), with the id of the dragged column. The new order, when
+	 * changed, a cancel, or an unmount of the grid), with the id of the dragged
+	 * column. The new order, when
 	 * it changed, arrives separately through {@link GridColumnOrder.onValueChange}.
 	 */
 	onReorderEnd?: (columnId: string | number) => void

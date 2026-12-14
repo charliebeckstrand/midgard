@@ -16,6 +16,7 @@ import {
 	verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { useCallback, useMemo, useRef, useState } from 'react'
+import { useEndOnUnmount } from '../../hooks/use-end-on-unmount'
 import { useIsRtl } from '../../hooks/use-is-rtl'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
@@ -111,8 +112,8 @@ export type SortableListOptions<T> = {
 	onDragStart?: (item: T) => void
 	/**
 	 * Called with the item that was dragged when a drag concludes: a drop
-	 * (whether or not it reordered) or a cancel. Fires after any
-	 * {@link onReorder}, so the two together bracket the interaction.
+	 * (whether or not it reordered), a cancel, or an unmount of the list. Fires
+	 * after any {@link onReorder}, so the two together bracket the interaction.
 	 */
 	onDragEnd?: (item: T) => void
 	/**
@@ -184,8 +185,9 @@ export function useSortableList<T>({
 
 	const [activeId, setActiveId] = useState<string | null>(null)
 
-	// The item picked up at drag start, held so `onDragEnd` fires with it from
-	// both a drop and a cancel: the cancel event carries no reliable target.
+	// The item picked up at drag start, held so `onDragEnd` fires with it from a
+	// drop, a cancel, and an unmount: the cancel event carries no reliable target.
+	// Each ending clears it, so a second ending reports no end.
 	const draggedItemRef = useRef<T | null>(null)
 
 	// The previous array while the keys do not change. `SortableContext` keys its
@@ -235,6 +237,9 @@ export function useSortableList<T>({
 
 		if (dragged != null) onDragEnd?.(dragged)
 	}, [settle, onDragEnd])
+
+	// The unmount ends a live drag as a cancel, which reports no move.
+	useEndOnUnmount(handleDragCancel)
 
 	const handleDragEnd = useCallback(
 		(event: DragEndEvent) => {

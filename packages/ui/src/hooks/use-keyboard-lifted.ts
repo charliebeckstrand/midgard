@@ -4,6 +4,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { announce } from '../core/announcer'
 import { useIntl } from '../primitives/intl/context'
 import { sortableMessages } from '../primitives/sortable/sortable-messages'
+import { useEndOnUnmount } from './use-end-on-unmount'
 import { useStableEvent } from './use-stable-event'
 
 /**
@@ -22,7 +23,8 @@ export type KeyboardLiftBracket = {
  * that moves it. React sends no blur while it commits, so the move keeps the
  * lifted state.
  *
- * Each step of a lift commits, so Enter, Space, and a blur keep the moves.
+ * Each step of a lift commits, so Enter, Space, a blur, and an unmount keep
+ * the moves.
  * Escape cancels (APG grabbed-element pattern): a lift holds the order of the
  * surface at its start, `O`, and `takeOrigin` gives it back after a move. The
  * surface then reports that order, as a pointer drag cancel does.
@@ -40,6 +42,9 @@ export type KeyboardLiftBracket = {
  * consumer can derive in render. A consumer can commit a move late, for
  * example in a transition or after an `await`, so the focus follows this
  * commit and not a guessed time.
+ * @param bracket - Called with the id of the item when a lift starts and when
+ * it ends. Each start has one end: a drop, an Escape, a blur, a lift of another
+ * item, a turn to disabled, or an unmount.
  * @returns
  * - `liftedId`: the lifted item of the last render, or `null`.
  * - `readLifted`: the lifted item of the last write. A second key in the same
@@ -109,6 +114,9 @@ export function useKeyboardLifted<O>(
 	useLayoutEffect(() => {
 		if (!enabled) setLiftedId(null)
 	}, [enabled, setLiftedId])
+
+	// An unmount drops the lift, as a blur does, so each start of a lift has an end.
+	useEndOnUnmount(() => setLiftedId(null))
 
 	const toggleLift = useCallback(
 		(id: string, describe: () => string, origin?: O) => {

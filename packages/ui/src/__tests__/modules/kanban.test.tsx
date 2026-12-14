@@ -701,6 +701,24 @@ describe('Kanban keyboard reorder', () => {
 		expect(log).toEqual(['start a', 'reorder a', 'end a'])
 	})
 
+	it('ends a keyboard lift when the board unmounts, and keeps its moves', () => {
+		const log: string[] = []
+
+		const { container, unmount } = renderUI(
+			<KeyboardBoard
+				onReorder={(_next, { key }) => log.push(`reorder ${key}`)}
+				onReorderStart={(key) => log.push(`start ${key}`)}
+				onReorderEnd={(key) => log.push(`end ${key}`)}
+			/>,
+		)
+
+		fireEvent.keyDown(liftedCard(container), { key: 'ArrowDown' })
+
+		unmount()
+
+		expect(log).toEqual(['start a', 'reorder a', 'end a'])
+	})
+
 	it('reorders within the column when a lifted card is moved down', () => {
 		const onReorder = vi.fn()
 

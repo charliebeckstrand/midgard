@@ -41,6 +41,8 @@ export type DashboardDragOptions = {
 	onDragStart?: (event: DashboardGestureStartEvent) => void
 	/** Receives the end of each drag. */
 	onDragEnd?: (event: DashboardGestureEndEvent) => void
+	/** Ends a live keyboard lift. A pointer drag calls it before it starts. */
+	endLift: () => void
 }
 
 /** What {@link useDashboardDrag} returns. @internal */
@@ -263,6 +265,7 @@ export function useDashboardDrag({
 	commit,
 	onDragStart,
 	onDragEnd,
+	endLift,
 }: DashboardDragOptions): DashboardDragHandlers {
 	const intl = useIntl()
 
@@ -309,9 +312,12 @@ export function useDashboardDrag({
 
 			if (measure.view.projected) stackRef.current = startStack(measure.snapshot, id, canvas)
 
+			// The lift ends first, so each start of a drag follows the end of the last.
+			endLift()
+
 			startGesture(store, 'drag', id, measure, reportDragStart)
 		},
-		[store, canvasRef, reportDragStart],
+		[store, canvasRef, endLift, reportDragStart],
 	)
 
 	const handleDragMove = useCallback(

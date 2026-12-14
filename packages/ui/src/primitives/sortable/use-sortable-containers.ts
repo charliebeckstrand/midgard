@@ -3,7 +3,6 @@
 import type {
 	Announcements,
 	CollisionDetection,
-	DragCancelEvent,
 	DragEndEvent,
 	DragOverEvent,
 	DragStartEvent,
@@ -12,6 +11,7 @@ import type {
 import { closestCorners } from '@dnd-kit/core'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAnimationFrame } from '../../hooks/use-animation-frame'
+import { useEndOnUnmount } from '../../hooks/use-end-on-unmount'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../intl/context'
 import type { IntlShape } from '../intl/types'
@@ -138,7 +138,8 @@ export type SortableContainersOptions<T, C extends SortableContainer<T>> = {
 	onDragStart?: (item: T) => void
 	/**
 	 * Called with the item that was dragged when a drag concludes: a drop
-	 * (whether or not it moved the item) or a cancel. Fires after any
+	 * (whether or not it moved the item), a cancel, or an unmount of the board.
+	 * An unmount ends the drag as a cancel does. Fires after any
 	 * {@link onReorder}, so the two together bracket the interaction.
 	 */
 	onDragEnd?: (item: T) => void
@@ -231,9 +232,10 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 
 	const startContainers = useRef<C[]>(containers)
 
-	// The item picked up at the drag start, held so `onDragEnd` fires with it
-	// from both a drop and a cancel.
-	const draggedItem = useRef<T | null>(null)
+	// The live drag, from its start to its end: the key of the item, and the item,
+	// held so `onDragEnd` fires with it from a drop, a cancel, and an unmount.
+	// `null` when no drag is live, so a second end of one drag reports no end.
+	const live = useRef<{ id: string; item: T | null } | null>(null)
 
 	// The last cross-container move, until the frame after its containers
 	// commit. `from` is the container that the item left. `containers` are the
@@ -277,7 +279,7 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 
 		const item = place && containers[place.containerIndex]?.items[place.itemIndex]
 
-		draggedItem.current = item ?? null
+		live.current = { id: itemId, item: item ?? null }
 
 		if (item !== undefined) onDragStart?.(item)
 	})
@@ -314,9 +316,9 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 		freshMove.current = { from, containers }
 	})
 
-	// The drop and the cancel end the drag the same way. It gives the
-	// containers from the drag start, or `null` when no move occurred, and the
-	// item that the drag carried.
+	// The drop, the cancel, and the unmount end the drag the same way. It gives
+	// the containers from the drag start, or `null` when no move occurred, and the
+	// live drag, or `null` when no drag is live.
 	const endDrag = () => {
 		clearFreshMove()
 
@@ -326,17 +328,17 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 
 		const origin = originContainers.current
 
-		const dragged = draggedItem.current
+		const ended = live.current
 
 		originContainers.current = null
 
-		draggedItem.current = null
+		live.current = null
 
-		return { origin, dragged }
+		return { origin, ended }
 	}
 
 	const handleDragEnd = useStableEvent((event: DragEndEvent) => {
-		const { dragged } = endDrag()
+		const { ended } = endDrag()
 
 		const { active, over } = event
 
@@ -349,19 +351,25 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 			if (move) onReorder(move.containers, move.detail)
 		}
 
-		if (dragged !== null) onDragEnd?.(dragged)
+		if (ended?.item != null) onDragEnd?.(ended.item)
 	})
 
-	const handleDragCancel = useStableEvent((event: DragCancelEvent) => {
-		const { origin, dragged } = endDrag()
+	// A cancel reports the containers from the drag start after a
+	// cross-container move, so the item goes back.
+	const handleDragCancel = useStableEvent(() => {
+		const { origin, ended } = endDrag()
 
-		const detail =
-			origin && returnDetail(board, indexBoard(origin, getKey), String(event.active.id))
+		if (ended === null) return
+
+		const detail = origin && returnDetail(board, indexBoard(origin, getKey), ended.id)
 
 		if (origin && detail) onReorder?.(origin, detail)
 
-		if (dragged !== null) onDragEnd?.(dragged)
+		if (ended.item !== null) onDragEnd?.(ended.item)
 	})
+
+	// The unmount ends a live drag as a cancel, so the item goes back.
+	useEndOnUnmount(handleDragCancel)
 
 	// Read at drag time, so the announcements keep one identity. dnd-kit reads
 	// each announcement before the board renders the move of that step.

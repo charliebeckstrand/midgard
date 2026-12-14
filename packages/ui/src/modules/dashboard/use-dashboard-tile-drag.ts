@@ -70,7 +70,7 @@ function useTileLift(
 ) {
 	const store = useDashboardStoreContext()
 
-	const { stepTile, returnTile } = useDashboardActions()
+	const { stepTile, returnTile, lift: bracket } = useDashboardActions()
 
 	const locked = useControlLock()
 
@@ -83,7 +83,12 @@ function useTileLift(
 	}
 
 	// The cell keeps its object while its geometry holds, so it changes only with a move.
-	const lift = useKeyboardLifted<readonly DashboardCell[]>(focusGrip, movable && !locked, cell)
+	const lift = useKeyboardLifted<readonly DashboardCell[]>(
+		focusGrip,
+		movable && !locked,
+		cell,
+		bracket,
+	)
 
 	const { readLifted, setLiftedId, toggleLift, drop, markMoved, takeOrigin, refocus, endRefocus } =
 		lift
@@ -205,7 +210,8 @@ export function useDashboardTileDrag(
 	// canceled lifts nothing.
 	const dragging = isDragging && owned
 
-	const { lifted, onKeyDown, onBlur } = useTileLift(id, cell, node, movable)
+	// A pointer drag of the tile ends its lift, so the lift takes no key until the drop.
+	const { lifted, onKeyDown, onBlur } = useTileLift(id, cell, node, movable && !dragging)
 
 	const travel = useDashboardStore(
 		useCallback((view: DashboardView) => (dragging ? view.travel : null), [dragging]),
