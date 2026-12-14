@@ -1840,6 +1840,34 @@ describe('Calendar month', () => {
 		expect(document.activeElement).toHaveAttribute('data-date', '2025-07-01')
 	})
 
+	it('focuses the day when the parent shows its month in a later commit', async () => {
+		const user = setupUser()
+
+		function Owner() {
+			const [month, setMonth] = useState(june)
+
+			return (
+				<Calendar
+					month={month}
+					value={new Date(2025, 5, 30)}
+					onMonthChange={(next) => {
+						void Promise.resolve().then(() => setMonth(next))
+					}}
+				/>
+			)
+		}
+
+		renderUI(<Owner />)
+
+		screen.getByRole('option', { selected: true }).focus()
+
+		await user.keyboard('{ArrowRight}')
+
+		expect(await screen.findByRole('listbox', { name: /July 2025/ })).toBeInTheDocument()
+
+		expect(document.activeElement).toHaveAttribute('data-date', '2025-07-01')
+	})
+
 	it('moves the view when the parent moves month, and reports nothing', () => {
 		const onMonthChange = vi.fn()
 

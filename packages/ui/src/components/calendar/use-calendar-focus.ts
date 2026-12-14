@@ -2,7 +2,7 @@
 
 import { isSameMonth } from '@internationalized/date'
 import type { KeyboardEvent, RefObject } from 'react'
-import { useCallback, useRef } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { fromCalendarDate, toCalendarDate, toIsoDay } from '../../core/iso-day'
 import { queryItems, rovedStop, useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
@@ -245,7 +245,9 @@ const DAY_BUTTON = 'button'
  * each Page key move the focus to the target day, held between `min` and
  * `max`. When the held day is the focused day, the focus stays. When the held
  * day is in another month, the view moves there in a synchronous commit
- * first, so that its button is in the DOM.
+ * first, so that its button is in the DOM. The owner of a controlled month can
+ * keep the month, or move it in a later commit. Then the button is not in the
+ * DOM, and `pendingDay` holds the day until a month mounts.
  *
  * @returns `true` when the key is such a move, or when the focus stays. An
  * arrow to a day of the shown month between `min` and `max` returns `false`,
@@ -256,7 +258,10 @@ function moveDay(
 	event: KeyboardEvent,
 	grid: HTMLElement | null,
 	dayGrid: CalendarDayGrid,
+	pendingDay: { current: string | null },
 ): boolean {
+	pendingDay.current = null
+
 	const step = gridStep(event, grid)
 
 	if (!step) return false
@@ -293,13 +298,15 @@ function moveDay(
 
 	flushSync(() => dayGrid.navigateTo(date.getFullYear(), date.getMonth()))
 
-	// The owner of a controlled month can keep the month, so the focus goes to
-	// the day only when the grid shows it. Else it stays on the focused day.
+	// The owner of a controlled month can keep the month, or move it later, so
+	// the focus goes to the day only when the grid shows it. Else it stays on the
+	// focused day, and the day waits for the next month that mounts.
 	const day = toIsoDay(date)
 
 	const target = queryItems(grid, DAY_BUTTON).find((button) => button.dataset.date === day)
 
 	if (target) focusFromInput(target)
+	else pendingDay.current = day
 
 	return true
 }
@@ -420,6 +427,33 @@ export function useCalendarFocus({
 		[gridRef, headerRoving, stopPropagation, activeSelector, gridMounted],
 	)
 
+	// The day of a key that left the month, while the owner of a controlled month
+	// has not shown that month yet.
+	const pendingDay = useRef<string | null>(null)
+
+	const days = dayGrid?.days
+
+	// A month that mounts replaces each day button, so the focused button can
+	// leave the DOM. The pending day takes the focus then, unless the reader
+	// moved it out of the grid.
+	useLayoutEffect(() => {
+		const day = pendingDay.current
+
+		if (day === null || !days) return
+
+		pendingDay.current = null
+
+		const index = days.findIndex((date) => toIsoDay(date) === day)
+
+		const grid = gridRef.current
+
+		const focused = document.activeElement
+
+		if (index < 0 || (focused !== document.body && !grid?.contains(focused))) return
+
+		focusFromInput(queryItems(grid, DAY_BUTTON)[index])
+	}, [days, gridRef])
+
 	const handleGridKeyDown = useCallback(
 		(event: KeyboardEvent) => {
 			if (leaveToBrowser(event, stopPropagation)) return
@@ -427,7 +461,7 @@ export function useCalendarFocus({
 			// A day grid moves by date, so its arrows never leave the grid. Only a
 			// grid with no date model bridges to the header.
 			const handled = dayGrid
-				? moveDay(event, gridRef.current, dayGrid)
+				? moveDay(event, gridRef.current, dayGrid, pendingDay)
 				: crossToHeader(event, headerRef.current, gridRef.current, cols)
 
 			if (handled) {
