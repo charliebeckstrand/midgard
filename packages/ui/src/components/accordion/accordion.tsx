@@ -75,10 +75,10 @@ export type AccordionProps = (SingleProps | MultipleProps) &
 		 */
 		onOpenComplete?: (value: string) => void
 		/**
-		 * Fires when a section has finished closing and is at its closed height, with the
-		 * `value` of the section that closed.
+		 * Fires when the close of a section is done and the section is at its closed
+		 * height, with the `value` of the section that closed.
 		 *
-		 * `onValueChange` reports the flip, and the panel is still shrinking when it does.
+		 * `onValueChange` reports the flip, while the panel still shrinks.
 		 * Use this to remove or resize something next to the section only once it is
 		 * closed. Never fires for an open, and never for a section that mounts already
 		 * closed. A single accordion's swap therefore reports only the section that closed.

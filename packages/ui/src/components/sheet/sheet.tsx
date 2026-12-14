@@ -129,8 +129,8 @@ export type SheetPanelProps = Omit<SheetPanelVariants, 'surface' | 'width' | 'si
 		 */
 		onOpenComplete?: () => void
 		/**
-		 * Fires when the panel has finished leaving: its exit is done and it is out of the
-		 * page. Once per close, and never for an open.
+		 * Fires when the exit of the panel is done and the panel is out of the page.
+		 * Once per close, and never for an open.
 		 *
 		 * @see {@link DrawerPanelProps.onCloseComplete} for the same contract on the sibling panel.
 		 */

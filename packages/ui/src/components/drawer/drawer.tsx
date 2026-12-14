@@ -54,11 +54,10 @@ export type DrawerPanelProps = Omit<DrawerPanelVariants, 'surface' | 'height'> &
 		 */
 		onOpenComplete?: () => void
 		/**
-		 * Fires when the panel has finished leaving: its exit is done and it is out of the
-		 * page.
+		 * Fires when the exit of the panel is done and the panel is out of the page.
 		 *
-		 * The close counterpart of `onOpenComplete`. `onOpenChange` reports the close as it
-		 * is asked for, and the panel is still sliding out then. Use this for work that has
+		 * The close counterpart of `onOpenComplete`. `onOpenChange` reports the close when
+		 * it is asked for, while the panel still slides out. Use this for work that has
 		 * to wait until the panel is gone, such as a clear of the content that the panel
 		 * shows. A slide that the reduced-motion preference of the reader collapses still
 		 * reports.
