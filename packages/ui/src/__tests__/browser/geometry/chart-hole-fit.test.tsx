@@ -155,8 +155,8 @@ describe('chart hole fit (real browser)', () => {
 				<SeatChart
 					aria-label="House seats"
 					groups={[
-						{ label: 'Left', seats: 220 },
-						{ label: 'Right', seats: 215 },
+						{ label: 'Left', seats: 220, color: 'blue' },
+						{ label: 'Right', seats: 215, color: 'red' },
 					]}
 					legend={false}
 				>
