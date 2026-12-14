@@ -612,9 +612,9 @@ function ChatActivityLaneView({ lane, column, children }: ChatActivityLaneViewPr
 
 /**
  * Draws one lane beside the name of a phase: the rail above the middle of
- * the name and the rail below it. A turn out of the main rail or into it
- * goes from the top of the name to its middle. Its style gives it the column
- * of the lane.
+ * the line of the name and the rail below it. A turn out of the main rail or
+ * into it goes from the top of the name to the middle of its line. Its style
+ * gives it the column of the lane.
  *
  * @internal
  */
