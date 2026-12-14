@@ -42,7 +42,7 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 
 	const [open, setOpen] = useState(false)
 
-	// The panel gives the field the focus at each open (`autoFocus`).
+	// The panel gives the field the focus at each open (`initialFocus`).
 	const fieldRef = useRef<HTMLInputElement | null>(null)
 
 	const status = useA11yLiveRegion({ className: k().search.count })
@@ -85,7 +85,7 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 				/>
 			</PopoverTrigger>
 			<PopoverContent
-				autoFocus={() => fieldRef.current}
+				initialFocus={() => fieldRef.current}
 				aria-label={intl.formatMessage(pdfViewerMessages.search)}
 				data-slot="pdf-viewer-search"
 			>

@@ -184,7 +184,7 @@ export type GridColumn<T> = {
 	 * its default width. The grid reads the editors at load, as it reads the
 	 * other cells. A new value moves no column.
 	 *
-	 * For long text, render a `Textarea` with `rows={1}` and `autoResize`. In
+	 * For long text, render a `Textarea` with `rows={1}` and `resize="auto"`. In
 	 * the cell it shows one line, so the row keeps its height. With focus, it
 	 * grows past the cell, as a text input does, when its text has more than
 	 * one line or a line is wider than the cell. It grows down, or up from a

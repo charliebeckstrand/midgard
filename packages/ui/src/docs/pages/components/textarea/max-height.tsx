@@ -6,7 +6,7 @@ export default function MaxHeight() {
 	return (
 		<Field>
 			<Label>Notes</Label>
-			<Textarea autoResize rows={2} className="max-h-48" defaultValue={drafts.notes} />
+			<Textarea resize="auto" rows={2} className="max-h-48" defaultValue={drafts.notes} />
 		</Field>
 	)
 }

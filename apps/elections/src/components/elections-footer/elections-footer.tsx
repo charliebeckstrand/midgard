@@ -21,7 +21,11 @@ export type ElectionsFooterProps = FooterStatusProps
 export function ElectionsFooter({ counting, updated }: ElectionsFooterProps) {
 	return (
 		<footer className="mt-auto border-t border-zinc-950/10 dark:border-white/10">
-			<Container size="lg" padding="lg" className="py-4 text-xs/5 text-zinc-500 dark:text-zinc-400">
+			<Container
+				width="lg"
+				padding="lg"
+				className="py-4 text-xs/5 text-zinc-500 dark:text-zinc-400"
+			>
 				<Flex
 					direction={{ initial: 'col', sm: 'row' }}
 					align={{ initial: 'start', sm: 'center' }}

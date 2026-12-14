@@ -311,7 +311,7 @@ describe('a surface that holds the focus in its exit (real engine, real Motion)'
 				<PopoverTrigger>
 					<Button>Open</Button>
 				</PopoverTrigger>
-				<PopoverContent aria-label="Details" autoFocus>
+				<PopoverContent aria-label="Details" initialFocus>
 					<button type="button">Inside</button>
 				</PopoverContent>
 			</Popover>,

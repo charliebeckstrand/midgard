@@ -14,7 +14,7 @@ describe('Container', () => {
 	})
 
 	it('applies the maximum width from lg up', () => {
-		const { container } = renderUI(<Container size="sm" />)
+		const { container } = renderUI(<Container width="sm" />)
 
 		expect(bySlot(container, 'container')).toHaveClass('lg:max-w-4xl')
 	})

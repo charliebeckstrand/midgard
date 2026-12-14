@@ -15,34 +15,30 @@ export const k = defineKata(
 				/**
 				 * Where the primary pointer is coarse, the grip slot replaces the native
 				 * grip. Safari on iOS and iPadOS draws no native grip.
-				 */
-				resize: {
-					none: 'resize-none',
-					vertical: 'resize-y pointer-coarse:resize-none',
-					horizontal: 'resize-x pointer-coarse:resize-none',
-				},
-				/**
-				 * The field takes the height of its content in CSS, so the server
-				 * paints the final height. `field-sizing` ignores `rows`, so the
+				 *
+				 * With `auto`, the field takes the height of its content in CSS, so the
+				 * server paints the final height. `field-sizing` ignores `rows`, so the
 				 * minimum height gives the height of `rows` lines: the floor holds the
 				 * first line and its inset, and each other line adds `1lh`. A `bare`
 				 * field has no floor and no inset, so its first line is `1lh`. A
 				 * browser without `field-sizing` ignores the property, so the field
 				 * keeps the minimum height and scrolls.
 				 */
-				autoResize: {
-					true: [
-						'field-sizing-content',
+				resize: {
+					none: 'resize-none',
+					vertical: 'resize-y pointer-coarse:resize-none',
+					horizontal: 'resize-x pointer-coarse:resize-none',
+					auto: [
+						'resize-none field-sizing-content',
 						'min-h-[calc(var(--ui-textarea-floor,1lh)+(var(--ui-textarea-rows)-1)*1lh)]',
 					],
-					false: [],
 				},
-				/** The floor of the minimum height of `autoResize`: the height of an Input. */
+				/** The floor of the minimum height of `resize="auto"`: the height of an Input. */
 				variant: framed(dan.size.textarea.floor),
 				/**
 				 * The frame with actions is a column, and the field fills it
 				 * (`flex-1`). A basis of 0 would hide the height of the field, so the
-				 * basis is the height, which `autoResize` sets.
+				 * basis is the height, which `resize="auto"` sets.
 				 */
 				actions: { true: 'basis-auto', false: [] },
 			},
@@ -71,23 +67,26 @@ export const k = defineKata(
 						...hannou.drag.horizontal,
 						'after:inset-y-2 after:end-1.5 after:w-[3px]',
 					],
+					auto: [],
 				},
 			},
 		},
-		defaults: { resize: 'none', autoResize: false },
+		defaults: { resize: 'none' },
 	},
 	{ skeleton: textarea },
 )
 
 /** Recipe variant props for {@link Textarea}: the `resize` and `variant` axes of its kata, for consumers composing custom slots. */
-export type TextareaVariants = Omit<
-	VariantProps<typeof k>,
-	'resize' | 'variant' | 'actions' | 'autoResize'
-> & {
+export type TextareaVariants = Omit<VariantProps<typeof k>, 'resize' | 'variant' | 'actions'> & {
 	/**
-	 * The axis on which the reader can resize the field. `none` keeps the size
-	 * fixed. Where the primary pointer is coarse, a touch grip on the bottom edge
-	 * or the end edge replaces the native grip.
+	 * How the field takes its size. `vertical` and `horizontal` give the axis
+	 * on which the reader can resize the field. Where the primary pointer is
+	 * coarse, a touch grip on the bottom edge or the end edge replaces the
+	 * native grip. `auto` grows and shrinks the field with its content: `rows`
+	 * sets the minimum height, and a `max-height` class sets the maximum height.
+	 * CSS sizes the field (`field-sizing: content`). A browser without the
+	 * property keeps the `rows` height and scrolls. Under `<HeadlessProvider>`,
+	 * the CSS of the consumer sizes the field. `none` keeps the size fixed.
 	 * @defaultValue 'none'
 	 */
 	resize?: VariantProps<typeof k>['resize']

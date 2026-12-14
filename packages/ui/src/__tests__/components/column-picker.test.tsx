@@ -653,7 +653,7 @@ describe('ColumnPicker', () => {
 	})
 
 	it('renders per-row meta', () => {
-		renderPicker({ renderMeta: (node) => (node.id === 'acme' ? '3 of 7' : null) })
+		renderPicker({ meta: (node) => (node.id === 'acme' ? '3 of 7' : null) })
 
 		expect(screen.getByText('3 of 7')).toHaveAttribute('data-slot', 'column-picker-row-meta')
 	})

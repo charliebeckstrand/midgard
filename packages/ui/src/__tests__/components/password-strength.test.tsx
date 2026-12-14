@@ -54,8 +54,8 @@ describe('PasswordStrength', () => {
 		expect(active).toHaveLength(count)
 	})
 
-	it('hides the rules list when showRules is false', () => {
-		const { container } = renderUI(<PasswordStrength value="abc" showRules={false} />)
+	it('hides the checklist when checklist is false', () => {
+		const { container } = renderUI(<PasswordStrength value="abc" checklist={false} />)
 
 		expect(allBySlot(container, 'password-strength-rule')).toHaveLength(0)
 	})
@@ -137,7 +137,7 @@ describe('PasswordStrength', () => {
 				<Field>
 					<Label>Password</Label>
 					<PasswordInput defaultValue="" />
-					<PasswordStrength value="" showRules={false} />
+					<PasswordStrength value="" checklist={false} />
 				</Field>,
 			)
 

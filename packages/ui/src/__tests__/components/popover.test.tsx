@@ -357,13 +357,13 @@ describe('Popover non-modal semantics', () => {
 				<PopoverTrigger>
 					<Button>Open</Button>
 				</PopoverTrigger>
-				<PopoverContent autoFocus aria-label="Details">
+				<PopoverContent initialFocus aria-label="Details">
 					<Button>Inside</Button>
 				</PopoverContent>
 			</Popover>,
 		)
 
-		// Focus starts on the panel (autoFocus); tabbing past its single control
+		// Focus starts on the panel (initialFocus); tabbing past its single control
 		// leaves the panel, where a modal focus trap would keep focus inside.
 		await user.tab()
 

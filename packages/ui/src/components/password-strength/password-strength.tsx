@@ -145,7 +145,7 @@ export type PasswordStrengthProps = Omit<ComponentProps<'div'>, 'children'> & {
 	 * `Control`, the checklist is also a description of the field.
 	 * @defaultValue true
 	 */
-	showRules?: boolean
+	checklist?: boolean
 	/**
 	 * Fires when the strength changes, and on the first render. See
 	 * {@link PasswordStrengthChange} for the payload.
@@ -173,7 +173,7 @@ export type PasswordStrengthProps = Omit<ComponentProps<'div'>, 'children'> & {
 export function PasswordStrength({
 	value,
 	rules = defaultPasswordRules,
-	showRules = true,
+	checklist = true,
 	onStrengthChange,
 	className,
 	...props
@@ -195,8 +195,8 @@ export function PasswordStrength({
 	const registerDescription = useControl()?.registerDescription
 
 	useEffect(
-		() => (showRules ? registerDescription?.(rulesId) : undefined),
-		[showRules, registerDescription, rulesId],
+		() => (checklist ? registerDescription?.(rulesId) : undefined),
+		[checklist, registerDescription, rulesId],
 	)
 
 	return (
@@ -227,7 +227,7 @@ export function PasswordStrength({
 				<span className="sr-only">{intl.formatMessage(statusMessage, { level: label })}</span>
 				<span aria-hidden="true">{label}</span>
 			</div>
-			{showRules && (
+			{checklist && (
 				<ul id={rulesId} className={k().rules}>
 					{results.map(({ rule, passed }) => (
 						<li

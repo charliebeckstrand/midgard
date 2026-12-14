@@ -40,7 +40,7 @@ const columns: GridColumn<Row>[] = [
 			<Textarea
 				aria-label={ariaLabel}
 				rows={1}
-				autoResize
+				resize="auto"
 				value={String(value ?? '')}
 				onChange={(event) => onValueUpdate(event.target.value)}
 			/>

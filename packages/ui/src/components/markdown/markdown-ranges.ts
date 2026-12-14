@@ -3,7 +3,7 @@ import { REFERENCE } from './markdown-entities'
 
 /**
  * A range of the Markdown source that a {@link Markdown} draws through its
- * `renderRange`, such as the phrase that a citation points to.
+ * `piece`, such as the phrase that a citation points to.
  *
  * @remarks
  * The offsets are UTF-16 offsets into the source string, as `String.slice`
@@ -25,7 +25,7 @@ export type MarkdownRange = {
 }
 
 /**
- * One piece of a {@link MarkdownRange}, as `renderRange` gets it. A range in
+ * One piece of a {@link MarkdownRange}, as `piece` gets it. A range in
  * one block that holds each inline element that it touches whole, such as
  * `**4** to **14**`, draws as one piece around those elements. A range that
  * crosses a block boundary, ends inside an inline element, or holds a link

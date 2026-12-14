@@ -9,10 +9,10 @@ import { k } from '../../recipes/kata/shiny-text'
 /** Props for {@link ShinyText}; tunes the sweep animation and gradient colors atop a `<span>`. */
 export type ShinyTextProps = {
 	/**
-	 * Halts the sweep, leaving the shine parked off-screen so only the base color shows.
-	 * @defaultValue false
+	 * Runs the sweep. Set `false` to park the shine off-screen, so only the base color shows.
+	 * @defaultValue true
 	 */
-	disabled?: boolean
+	animate?: boolean
 	/**
 	 * The inline edge that the shine sweeps toward. `start` moves it to the left
 	 * in a left-to-right layout and to the right in a right-to-left layout. `end`
@@ -21,10 +21,10 @@ export type ShinyTextProps = {
 	 */
 	direction?: 'start' | 'end'
 	/**
-	 * Seconds per sweep.
-	 * @defaultValue 2
+	 * The time of one sweep, in milliseconds.
+	 * @defaultValue 2000
 	 */
-	speed?: number
+	duration?: number
 	/**
 	 * Base text color; any CSS color. The default is zinc-600, and zinc-400 in
 	 * dark mode.
@@ -71,9 +71,9 @@ export type ShinyTextProps = {
  * @see {@link ShinyTextSkeleton} for the loading placeholder.
  */
 export function ShinyText({
-	disabled = false,
+	animate = true,
 	direction = 'start',
-	speed = 2,
+	duration = 2000,
 	color = 'var(--shiny-text-color)',
 	shineColor = 'var(--shiny-text-shine)',
 	spread = 120,
@@ -91,11 +91,11 @@ export function ShinyText({
 
 	const [offScreen, setOffScreen] = useState(false)
 
-	// A disabled text runs no sweep, so it watches nothing.
+	// A text with no sweep watches nothing.
 	useEffect(() => {
 		const text = own.current
 
-		if (disabled || !text) return
+		if (!animate || !text) return
 
 		const observer = new IntersectionObserver(([entry]) => {
 			if (entry) setOffScreen(!entry.isIntersecting)
@@ -104,7 +104,7 @@ export function ShinyText({
 		observer.observe(text)
 
 		return () => observer.disconnect()
-	}, [disabled])
+	}, [animate])
 
 	const composedRef = useComposedRefs(ref, own)
 
@@ -124,7 +124,7 @@ export function ShinyText({
 				'[--shiny-text-shine:var(--color-zinc-950)] dark:[--shiny-text-shine:var(--color-white)]',
 				// At rest the shine is past the edge where the sweep starts.
 				sweep.rest,
-				!disabled && sweep.run,
+				animate && sweep.run,
 				className,
 			)}
 			{...props}
@@ -132,7 +132,7 @@ export function ShinyText({
 				...style,
 				backgroundImage: `linear-gradient(${spread}deg, ${color} 0%, ${color} 35%, ${shineColor} 50%, ${color} 65%, ${color} 100%)`,
 				backgroundSize: '200% auto',
-				animationDuration: `${speed}s`,
+				animationDuration: `${duration}ms`,
 				animationPlayState: offScreen ? 'paused' : style?.animationPlayState,
 			}}
 		>

@@ -92,10 +92,10 @@ describe('ShinyText', () => {
 		expect(el).not.toHaveClass(SWEEP)
 	})
 
-	it('takes the duration of a sweep from speed', () => {
-		const { container } = renderUI(<ShinyText speed={3}>Shine</ShinyText>)
+	it('takes the time of a sweep from duration', () => {
+		const { container } = renderUI(<ShinyText duration={3000}>Shine</ShinyText>)
 
-		expect(bySlot(container, 'shiny-text')?.style.animationDuration).toBe('3s')
+		expect(bySlot(container, 'shiny-text')?.style.animationDuration).toBe('3000ms')
 	})
 
 	it('sweeps in the server markup, before an observer reports', () => {
@@ -128,8 +128,8 @@ describe('ShinyText', () => {
 		expect(el?.style.animationPlayState).toBe('')
 	})
 
-	it('renders static text and runs no sweep when disabled', () => {
-		const { container } = renderUI(<ShinyText disabled>Shine</ShinyText>)
+	it('renders static text and runs no sweep when animate is false', () => {
+		const { container } = renderUI(<ShinyText animate={false}>Shine</ShinyText>)
 
 		expect(bySlot(container, 'shiny-text')).toHaveTextContent('Shine')
 
@@ -139,7 +139,7 @@ describe('ShinyText', () => {
 	it('watches the viewport only while the sweep runs', () => {
 		const observer = installControlledObserver()
 
-		const { rerender } = renderUI(<ShinyText disabled>Shine</ShinyText>)
+		const { rerender } = renderUI(<ShinyText animate={false}>Shine</ShinyText>)
 
 		expect(observer.observed()).toBe(0)
 

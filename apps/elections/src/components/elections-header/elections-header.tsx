@@ -57,7 +57,7 @@ export type ElectionsHeaderProps = {
 export function ElectionsHeader({ crumbs, search }: ElectionsHeaderProps) {
 	return (
 		<div className="border-b border-zinc-950/10 dark:border-white/10">
-			<Container size="lg" padding="lg">
+			<Container width="lg" padding="lg">
 				<Flex justify="between" align="center" gap="md" className="h-16">
 					{/* `min-w-0` lets the trail give way, and `flex-1` gives it the room of its fit. */}
 					<div className="min-w-0 flex-1">

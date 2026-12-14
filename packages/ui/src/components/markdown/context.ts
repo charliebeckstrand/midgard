@@ -14,7 +14,7 @@ export type MarkdownRangeTexts = Readonly<Record<number, string>>
 
 /**
  * The text of each range that the nearest render drew, or `null` outside a
- * render that draws ranges through a caller's `renderRange`.
+ * render that draws ranges through a caller's `piece`.
  *
  * @internal
  */

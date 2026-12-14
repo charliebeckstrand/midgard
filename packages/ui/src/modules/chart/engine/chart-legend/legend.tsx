@@ -902,7 +902,7 @@ function LegendOverflow({ count, listRef, onClose, children }: LegendOverflowPro
 				</Button>
 			</PopoverTrigger>
 
-			<PopoverContent autoFocus aria-label={intl.formatMessage(chartMessages.moreEntries)}>
+			<PopoverContent initialFocus aria-label={intl.formatMessage(chartMessages.moreEntries)}>
 				<div
 					ref={listRef}
 					data-slot="chart-legend-overflow"
