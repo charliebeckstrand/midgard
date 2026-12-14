@@ -58,3 +58,20 @@ describe('a frame timer that a fake clock takes', { shuffle: false }, () => {
 		expect(vi.isFakeTimers()).toBe(false)
 	})
 })
+
+// A timer that repeats never ends, so the run of the timers fails its case.
+// The setup removes the fake clock also then, and the next case is on the real
+// clock.
+describe('a timer that repeats on the fake clock', { shuffle: false }, () => {
+	it.fails('fails its case in the setup', () => {
+		vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+
+		setInterval(() => {}, 1000)
+
+		expect(vi.getTimerCount()).toBe(1)
+	})
+
+	it('leaves the next case on the real clock', () => {
+		expect(vi.isFakeTimers()).toBe(false)
+	})
+})

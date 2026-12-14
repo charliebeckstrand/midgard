@@ -97,10 +97,6 @@ afterEach(async () => {
 	// Before `cleanup`, so a timer spy cannot outlive the fake clock it wraps.
 	restoreDoubles()
 
-	cleanup()
-
-	cleanupRoots()
-
 	// A fake clock comes off only when it holds no timer. `useRealTimers` does
 	// not run the timers that are left, and their owners do not know. jsdom is
 	// such an owner: it schedules its rendering update and its tasks on the
@@ -108,9 +104,12 @@ afterEach(async () => {
 	// never fires, it runs no frame again on the shared window. Thus the setup
 	// runs each timer that is left, after the unmount, which stops the timers
 	// of the tree. A timer that repeats and that a case leaves fails here,
-	// because it never ends. The clock comes off also then, so the failure
-	// stays in its case.
+	// because it never ends. The clock comes off also when a step throws.
 	try {
+		cleanup()
+
+		cleanupRoots()
+
 		if (vi.isFakeTimers()) vi.runAllTimers()
 	} finally {
 		restoreClock()
