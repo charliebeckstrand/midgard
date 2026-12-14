@@ -20,6 +20,13 @@ export type VirtualFocusKeepOptions = {
 	 * @defaultValue null
 	 */
 	activeKey?: VirtualItemKey | null
+	/**
+	 * Whether the list windows its items. A list that renders each item keeps
+	 * none, and does not render on each move of the focus.
+	 *
+	 * @defaultValue true
+	 */
+	enabled?: boolean
 }
 
 /**
@@ -43,6 +50,30 @@ export function readRowIndex(target: EventTarget | null, list: Element): number 
 	}
 
 	return index === null ? null : Number(index)
+}
+
+/**
+ * Returns the `findIndex` of a list of `count` items. It builds the index of
+ * each key at its first call, so a list that holds no focus builds none. Where
+ * a key repeats, it gives the first index.
+ *
+ * @internal
+ */
+export function createKeyFinder(
+	count: number,
+	getItemKey: (index: number) => VirtualItemKey,
+): (key: VirtualItemKey) => number {
+	let index: Map<VirtualItemKey, number> | undefined
+
+	return (key) => {
+		if (!index) {
+			index = new Map()
+
+			for (let at = count - 1; at >= 0; at--) index.set(getItemKey(at), at)
+		}
+
+		return index.get(key) ?? -1
+	}
 }
 
 /**
@@ -70,7 +101,7 @@ export function readRowIndex(target: EventTarget | null, list: Element): number 
  */
 export function useVirtualFocusKeep(
 	listRef: RefObject<HTMLElement | null>,
-	{ getItemKey, findIndex, activeKey = null }: VirtualFocusKeepOptions,
+	{ getItemKey, findIndex, activeKey = null, enabled = true }: VirtualFocusKeepOptions,
 ) {
 	const [focusedKey, setFocusedKey] = useState<VirtualItemKey | null>(null)
 
@@ -83,7 +114,12 @@ export function useVirtualFocusKeep(
 	useEffect(() => {
 		const list = listRef.current
 
-		if (!list) return
+		if (!enabled || !list) return
+
+		// A list that starts to window can hold the focus already.
+		const focused = document.activeElement
+
+		setFocusedKey(focused && list.contains(focused) ? readKey(focused, list) : null)
 
 		const onFocusIn = (event: FocusEvent) => setFocusedKey(readKey(event.target, list))
 
@@ -106,11 +142,11 @@ export function useVirtualFocusKeep(
 
 			list.removeEventListener('focusout', onFocusOut)
 		}
-	}, [listRef, readKey])
+	}, [enabled, listRef, readKey])
 
-	const focusedIndex = focusedKey === null ? -1 : findIndex(focusedKey)
+	const focusedIndex = focusedKey === null || !enabled ? -1 : findIndex(focusedKey)
 
-	const activeIndex = activeKey === null ? -1 : findIndex(activeKey)
+	const activeIndex = activeKey === null || !enabled ? -1 : findIndex(activeKey)
 
 	const keep = [focusedIndex, activeIndex].filter((index) => index >= 0)
 

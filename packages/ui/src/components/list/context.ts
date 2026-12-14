@@ -59,6 +59,14 @@ export type ListContextValue = {
  */
 export const [ListContext, useListContext] = createContext<ListContextValue>('List')
 
+/**
+ * The place of a row in a windowed {@link List}: its index, the row count, and
+ * the gap above it.
+ *
+ * @internal
+ */
+export type ListRowPosition = { index: number; count: number; gap: number }
+
 /** Per-item drag bindings shared with an item and its handle: the item `id`, the row ref, the reorder bindings, and the `dragging` flag. */
 export type ListItemContextValue = {
 	id: string
@@ -82,9 +90,12 @@ export type ListItemContextValue = {
 	/**
 	 * The place of the row in a windowed list. The row writes it as
 	 * `aria-posinset` and `aria-setsize`, because the rows outside the window are
-	 * not in the DOM to count.
+	 * not in the DOM to count, and its index as `data-index`, which the window
+	 * reads to keep the row that holds the focus. `gap` is the height in pixels
+	 * of the rows that do not render between this row and the row before it.
+	 * Only a row that the window keeps out of view has a gap.
 	 */
-	position?: { index: number; count: number }
+	position?: ListRowPosition
 }
 
 /**

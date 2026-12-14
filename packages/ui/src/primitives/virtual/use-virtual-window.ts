@@ -1092,14 +1092,19 @@ export function useVirtualWindow({
 	const bottomSpacer = pitched ? pitchLength(rowsAfter, pitch) : bottomPixels
 
 	// The items are in index order. Two neighbors of the window touch, so only a
-	// kept item out of view has a gap to the item before it.
+	// kept item out of view has a gap to the item before it. The gaps keep their
+	// identity while the items do, so a caller can memoize its rows on them.
 	const rowGap = gap ?? 0
 
-	const gaps = virtualItems.map((item, at) => {
-		const before = virtualItems[at - 1]
+	const gaps = useMemo(
+		() =>
+			virtualItems.map((item, at) => {
+				const before = virtualItems[at - 1]
 
-		return before ? Math.max(0, item.start - before.end - rowGap) : 0
-	})
+				return before ? Math.max(0, item.start - before.end - rowGap) : 0
+			}),
+		[virtualItems, rowGap],
+	)
 
 	// The window ends where the default range ends: the overscan after the last
 	// row in view.

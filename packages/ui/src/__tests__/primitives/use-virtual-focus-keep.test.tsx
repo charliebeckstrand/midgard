@@ -1,6 +1,7 @@
+import { useRef } from 'react'
 import { describe, expect, it } from 'vitest'
-import { readRowIndex } from '../../primitives/virtual/use-virtual-focus-keep'
-import { present, renderUI } from '../helpers'
+import { readRowIndex, useVirtualFocusKeep } from '../../primitives/virtual/use-virtual-focus-keep'
+import { act, present, renderUI } from '../helpers'
 
 /** A list whose rows sit in groups, and whose second row holds a nested list. */
 function renderList() {
@@ -46,5 +47,56 @@ describe('readRowIndex', () => {
 		const { list } = renderList()
 
 		expect(readRowIndex(present(list.firstElementChild, 'the group'), list)).toBeNull()
+	})
+})
+
+/** A list of three rows that reports the indices that it keeps. */
+function KeepList({ enabled, onKeep }: { enabled: boolean; onKeep: (keep: number[]) => void }) {
+	const ref = useRef<HTMLUListElement>(null)
+
+	const { keep } = useVirtualFocusKeep(ref, {
+		getItemKey: (index) => `row-${index}`,
+		findIndex: (key) => Number(String(key).slice(4)),
+		enabled,
+	})
+
+	onKeep(keep)
+
+	return (
+		<ul ref={ref}>
+			{[0, 1, 2].map((index) => (
+				<li key={index} data-index={index}>
+					<a href={`#row-${index}`}>Row {index}</a>
+				</li>
+			))}
+		</ul>
+	)
+}
+
+describe('useVirtualFocusKeep', () => {
+	it('keeps no row while the list does not window', () => {
+		let kept: number[] = []
+
+		const { container } = renderUI(<KeepList enabled={false} onKeep={(keep) => (kept = keep)} />)
+
+		act(() => present(container.querySelector<HTMLElement>('a[href="#row-1"]'), 'a row').focus())
+
+		expect(kept).toEqual([])
+	})
+
+	it('keeps the row that holds the focus when the list starts to window', () => {
+		let kept: number[] = []
+
+		const onKeep = (keep: number[]) => {
+			kept = keep
+		}
+
+		const { container, rerender } = renderUI(<KeepList enabled={false} onKeep={onKeep} />)
+
+		act(() => present(container.querySelector<HTMLElement>('a[href="#row-2"]'), 'a row').focus())
+
+		rerender(<KeepList enabled onKeep={onKeep} />)
+
+		expect(kept).toEqual([2])
 	})
 })

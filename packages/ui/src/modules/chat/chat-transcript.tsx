@@ -15,6 +15,10 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
+import {
+	createKeyFinder,
+	useVirtualFocusKeep,
+} from '../../primitives/virtual/use-virtual-focus-keep'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { OVERSCAN, WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { k } from '../../recipes/kata/chat-transcript'
@@ -210,7 +214,9 @@ const ChatTranscriptRow = memo(function ChatTranscriptRow({
  * renders the rows near the viewport, through the measured path of
  * {@link useVirtualWindow}, and spacers stand in for the others. Its newest 20
  * rows stay mounted. The server paint holds them, so the hydration keeps them.
- * A print renders each row. A streamed chunk re-renders the rows that render,
+ * The row that holds the focus also stays mounted (`useVirtualFocusKeep`), so
+ * a scroll does not take the focus out of the transcript. A print renders each
+ * row. A streamed chunk re-renders the rows that render,
  * not the whole transcript.
  *
  * Each row measures its real height. A bubble that wraps, a step a reader
@@ -411,6 +417,17 @@ export function ChatTranscript({
 		[count, tailStart],
 	)
 
+	const findIndex = useMemo(() => createKeyFinder(count, getItemKey), [count, getItemKey])
+
+	// The row that holds the focus stays mounted when a scroll moves it out of
+	// the window, as a control in a bubble can hold the focus. A transcript that
+	// keeps each row needs no more.
+	const { keep: focusKeep } = useVirtualFocusKeep(containerRef, {
+		getItemKey,
+		findIndex,
+		enabled: tailStart > 0,
+	})
+
 	// The end anchor keeps a pinned transcript at its end while a row grows. The
 	// append rule below follows a new row. Where the anchor does not hold the end,
 	// as on iOS, the pin takes the transcript back there.
@@ -422,7 +439,7 @@ export function ChatTranscript({
 			overscan: OVERSCAN,
 			getItemKey,
 			anchorTo: 'end',
-			keep: tail,
+			keep: [...tail, ...focusKeep],
 		})
 
 	// The rows and the spacers. A resize of them moves the end.

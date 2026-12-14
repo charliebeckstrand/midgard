@@ -304,15 +304,17 @@ export function List<T>({
 	// recreate every item element. Only the rows are held: the consumer rest spread is a fresh object every render, so
 	// keeping the `<ul>` itself in here would make the memo miss every time.
 	const rows = useMemo(() => {
-		if (listWindow.indexes !== null) {
+		if (listWindow.rows !== null) {
 			// The window counts the same items, so each index names one of them.
-			return listWindow.indexes.map((index) => {
+			return listWindow.rows.map((position) => {
+				const { index } = position
+
 				const item = items[index] as T
 
 				const id = effectiveGetKey(item, index)
 
 				return (
-					<ListItemStatic key={id} id={id} position={{ index, count: items.length }}>
+					<ListItemStatic key={id} id={id} position={position}>
 						{children(item, index)}
 					</ListItemStatic>
 				)
@@ -340,10 +342,10 @@ export function List<T>({
 				</ListItemReorder>
 			)
 		})
-	}, [items, effectiveGetKey, interactive, children, describedBy, listWindow.indexes])
+	}, [items, effectiveGetKey, interactive, children, describedBy, listWindow.rows])
 
 	const style =
-		listWindow.indexes === null
+		listWindow.rows === null
 			? props.style
 			: {
 					...props.style,

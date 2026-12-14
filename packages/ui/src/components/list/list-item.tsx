@@ -10,7 +10,7 @@ import type { PolymorphicProps } from '../../primitives/polymorphic'
 import { Polymorphic } from '../../primitives/polymorphic'
 import { k } from '../../recipes/kata/list'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../tooltip'
-import type { ListItemContextValue } from './context'
+import type { ListItemContextValue, ListRowPosition } from './context'
 import {
 	ListItemContext,
 	ListItemRevealContext,
@@ -256,8 +256,7 @@ export function ListItem<Fallback extends ElementType = 'div'>({
 		...(stopOnRow ? reorderProps : {}),
 		'data-slot': 'list-item',
 		'data-item-id': id,
-		'aria-posinset': position === undefined ? undefined : position.index + 1,
-		'aria-setsize': position?.count,
+		...positionProps(position),
 		'data-dragging': dataAttr(dragging),
 		'data-lifted': dataAttr(lifted),
 		'data-interactive': dataAttr(interactive),
@@ -305,6 +304,24 @@ export function ListItem<Fallback extends ElementType = 'div'>({
 			</ListItemRevealContext>
 		</ListItemContext>
 	)
+}
+
+/**
+ * The attributes of a row in a windowed list: its place for AT, its index for
+ * the window (`data-index`), and the room above a row that the window keeps
+ * out of view.
+ *
+ * @internal
+ */
+function positionProps(position: ListRowPosition | undefined) {
+	if (position === undefined) return {}
+
+	return {
+		'aria-posinset': position.index + 1,
+		'aria-setsize': position.count,
+		'data-index': position.index,
+		style: position.gap > 0 ? { marginTop: position.gap } : undefined,
+	}
 }
 
 /**
