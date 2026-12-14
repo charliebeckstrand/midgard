@@ -93,8 +93,11 @@ export type DashboardGestureStartEvent = {
  * nothing both set `canceled`, so each start has exactly one end.
  *
  * @remarks
- * When the layout changes from outside during a gesture, the gesture ends as
- * canceled and commits nothing. The outside change stays on the board.
+ * When the layout changes from outside during a pointer gesture, the gesture
+ * ends as canceled and commits nothing. The outside change stays on the board.
+ * A keyboard lift commits each step at once, so it has no drop to cancel. Its
+ * end gives the saved layout at that time, and it is canceled when the cells
+ * are those of the start of the lift.
  *
  * When the `onValueChange` of the layout throws, the gesture still ends once,
  * and the board then throws the error again. An uncontrolled board keeps the new
