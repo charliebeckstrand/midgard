@@ -284,12 +284,21 @@ export type PdfViewerMagnifierOptions = {
 	 * @defaultValue 'default'
 	 */
 	delay?: PdfViewerMagnifierDelay
+	/**
+	 * Fires when the reader changes the loupe: off or on from the toolbar, and in `'config'`
+	 * mode any of the three settings in the dialog.
+	 *
+	 * @remarks Reports the whole of what the reader owns, not the one field that moved. A
+	 * consumer that keeps the preference across sessions stores what arrives, and gives it
+	 * back in these options.
+	 */
+	onChange?: (state: PdfViewerMagnifierState) => void
 }
 
 /**
  * The loupe as the reader left it: whether it is on, and the three settings they chose.
  *
- * @remarks What {@link PdfViewerProps.onMagnifierChange} reports. A consumer that keeps the
+ * @remarks What {@link PdfViewerMagnifierOptions.onChange} reports. A consumer that keeps the
  * reader's preference across sessions stores this and hands it back through
  * {@link PdfViewerProps.magnifier}.
  */

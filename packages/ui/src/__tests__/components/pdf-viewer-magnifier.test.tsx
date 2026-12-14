@@ -303,21 +303,15 @@ describe('PdfViewer magnifier controls', () => {
 	})
 
 	it('reports the step the reader picks, with the settings they left alone', () => {
-		const onMagnifierChange = vi.fn()
+		const onChange = vi.fn()
 
-		renderUI(
-			<PdfViewer
-				pages={pages}
-				magnifier={{ mode: 'config' }}
-				onMagnifierChange={onMagnifierChange}
-			/>,
-		)
+		renderUI(<PdfViewer pages={pages} magnifier={{ mode: 'config', onChange }} />)
 
 		fireEvent.click(screen.getByRole('button', { name: 'Magnifier settings' }))
 
 		fireEvent.click(screen.getByRole('radio', { name: '4×' }))
 
-		expect(onMagnifierChange).toHaveBeenCalledExactlyOnceWith({
+		expect(onChange).toHaveBeenCalledExactlyOnceWith({
 			enabled: true,
 			zoom: 'lg',
 			size: 'md',
@@ -327,7 +321,7 @@ describe('PdfViewer magnifier controls', () => {
 		// The second press carries the first one's choice, rather than reverting to the prop.
 		fireEvent.click(screen.getByRole('radio', { name: 'None' }))
 
-		expect(onMagnifierChange).toHaveBeenLastCalledWith({
+		expect(onChange).toHaveBeenLastCalledWith({
 			enabled: true,
 			zoom: 'lg',
 			size: 'md',
@@ -342,21 +336,15 @@ describe('PdfViewer magnifier controls', () => {
 	 * one thing simple mode always offered.
 	 */
 	it('turns the loupe off from inside the dialog', () => {
-		const onMagnifierChange = vi.fn()
+		const onChange = vi.fn()
 
-		renderUI(
-			<PdfViewer
-				pages={pages}
-				magnifier={{ mode: 'config' }}
-				onMagnifierChange={onMagnifierChange}
-			/>,
-		)
+		renderUI(<PdfViewer pages={pages} magnifier={{ mode: 'config', onChange }} />)
 
 		fireEvent.click(screen.getByRole('button', { name: 'Magnifier settings' }))
 
 		fireEvent.click(screen.getByRole('switch', { name: 'Show magnifier' }))
 
-		expect(onMagnifierChange).toHaveBeenCalledExactlyOnceWith({
+		expect(onChange).toHaveBeenCalledExactlyOnceWith({
 			enabled: false,
 			zoom: 'md',
 			size: 'md',
