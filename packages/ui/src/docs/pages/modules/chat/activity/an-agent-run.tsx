@@ -87,6 +87,7 @@ export default function AnAgentRun() {
 		<ChatActivity
 			title="Deploy the alert fix"
 			events={log.events}
+			running={log.running}
 			onDecide={(id, decision) => setLog(decideAgUiActivity(log, id, decision))}
 		/>
 	)

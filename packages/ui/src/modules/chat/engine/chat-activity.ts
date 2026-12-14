@@ -255,7 +255,9 @@ function toNameLane(
  * row what each lane draws. A phase that comes back after another phase
  * starts a new group, because the log tells the work in the order that it
  * happened. `collapsed` holds the ids of the groups that the reader
- * collapsed. A group in it that is not finished draws open.
+ * collapsed. A group in it that is not finished draws open. While the work
+ * is `running`, the last group is not finished, because more events can
+ * come into it.
  *
  * @remarks
  * Each row has one entry for each lane of the whole log, so each row is as
@@ -267,6 +269,7 @@ function toNameLane(
 export function toActivityGroups(
 	events: readonly ChatActivityEvent[],
 	collapsed: ReadonlySet<string> = new Set(),
+	running = false,
 ): ChatActivityGroup[] {
 	const columns = toColumns(events)
 
@@ -308,8 +311,10 @@ export function toActivityGroups(
 	// The count of the items before the next group: the names and the rows.
 	let items = 0
 
-	return runs.map(({ id, phase, through, out, rows }) => {
-		const finished = rows.every(({ event }) => event.status !== 'running' && !activityAsks(event))
+	return runs.map(({ id, phase, through, out, rows }, index) => {
+		const finished =
+			!(running && index === runs.length - 1) &&
+			rows.every(({ event }) => event.status !== 'running' && !activityAsks(event))
 
 		const shut = phase !== undefined && finished && collapsed.has(id)
 

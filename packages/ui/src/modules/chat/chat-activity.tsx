@@ -116,6 +116,14 @@ export type ChatActivityProps = Omit<ComponentProps<'section'>, 'title' | 'child
 	 * pending quote are read-only, as an ask is where a message takes no answer.
 	 */
 	onDecide?: (eventId: string, decision: Exclude<ChatActivityDecision, 'pending'>) => void
+	/**
+	 * Whether the work goes on, so more events can come. While it does, the
+	 * last phase is not finished and does not collapse, also between two of
+	 * its steps.
+	 *
+	 * @defaultValue false
+	 */
+	running?: boolean
 }
 
 /**
@@ -144,7 +152,9 @@ export type ChatActivityProps = Omit<ComponentProps<'section'>, 'title' | 'child
  * Each group is a list, named by its phase. The section is named by the
  * name of the log and the title. The name of a phase is a disclosure that
  * collapses the rows of its group when no step of it runs and no quote of it
- * waits. The name then shows where each rail goes.
+ * waits. The name then shows where each rail goes. While the log is
+ * `running`, its last phase does not collapse, because its next step can
+ * still come.
  *
  * The log can be live: the owner gives it new events as the agent works.
  * Each step that ends, and each quote that starts to wait for the reader, is
@@ -160,7 +170,14 @@ export type ChatActivityProps = Omit<ComponentProps<'section'>, 'title' | 'child
  * renders. A row keeps its position in its group for a screen reader. A print
  * renders each row.
  */
-export function ChatActivity({ events, title, onDecide, className, ...props }: ChatActivityProps) {
+export function ChatActivity({
+	events,
+	title,
+	onDecide,
+	running = false,
+	className,
+	...props
+}: ChatActivityProps) {
 	const intl = useIntl()
 
 	const id = useId()
@@ -174,7 +191,10 @@ export function ChatActivity({ events, title, onDecide, className, ...props }: C
 
 	const [openDetails, setOpenDetails] = useState<ReadonlySet<string>>(() => new Set())
 
-	const groups = useMemo(() => toActivityGroups(events, collapsed), [events, collapsed])
+	const groups = useMemo(
+		() => toActivityGroups(events, collapsed, running),
+		[events, collapsed, running],
+	)
 
 	// A collapsed group that runs again, or whose quote waits, draws open and
 	// leaves the set. It thus stays open when it ends again, and only the reader
