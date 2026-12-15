@@ -43,8 +43,8 @@ export function trackParts(tracks: TrackMark[], orientation: ChartOrientation): 
 /**
  * The view of a slot of the track, as `ChartBarTrack` and `ChartBarCellTrack`
  * draw it: the empty cells in their neutral fill, or a rect in the hatch tile.
- * The tile is in px from the origin of the drawing, as the measured tile is,
- * so the hatch of each slot keeps the phase of the measured track. A tile in
+ * The tile is in px from the origin of the drawing, as the measured tile is.
+ * Thus the hatch of each slot keeps the phase of the measured track. A tile in
  * one step paints only while its step shows, so each slot holds its own tile.
  *
  * @internal

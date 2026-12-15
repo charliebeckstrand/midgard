@@ -248,8 +248,8 @@ function cellGrids(
 }
 
 /**
- * The track behind the bars of a drawing: one slot for each bar slot, so the
- * series that the layout holds set the slots, as they do for the marks. The
+ * The track behind the bars of a drawing: one slot for each bar slot. Thus
+ * the series that the layout holds set the slots, as they do for the marks. The
  * track spans the value domain of the drawn bars, through the scale that they
  * read. Cell bars take the cells of that domain as their track. The spark tier
  * draws no chrome, so it draws no track.
