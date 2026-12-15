@@ -159,7 +159,7 @@ function seatCount(group: SeatChartGroup): number {
  * legend key is a frame. A dashed line down an aisle marks the `majority`,
  * with an optional label above it (`majority.label`), and `children`
  * render in the hole, as in a {@link DonutChart}. Content too large for the
- * hole scales down, so it never covers a seat.
+ * hole scales down once it is measured, so it covers no seat.
  *
  * The chart reuses the frame of the Chart module: the legend names each group,
  * the tooltip reads the group under the pointer, and a visually-hidden data
