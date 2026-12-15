@@ -1,7 +1,7 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import type { FocusEvent } from 'react'
+import type { CSSProperties, FocusEvent } from 'react'
 import { useCallback, useId, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
@@ -80,6 +80,7 @@ export function ColumnPicker<T>({
 	minColumnWidth = 176,
 	animate = true,
 	className,
+	style,
 	ref,
 	onBlur,
 	...props
@@ -92,9 +93,8 @@ export function ColumnPicker<T>({
 		onValueChange: onPathChange && ((next) => onPathChange(next ?? EMPTY_PATH)),
 	})
 
-	// On a coarse pointer, the CSS gives each row the coarse floor from the first
-	// paint. The server and the hydration render cannot read the pointer, so the
-	// window counts the rows at the floor only after hydration.
+	// On a coarse pointer, the CSS gives each row and each spacer the coarse floor
+	// (`--column-picker-pitch`). The window reads the pointer to find the rows in view.
 	const coarse = useMediaQuery(COARSE_POINTER_QUERY)
 
 	const rowPitch = coarse ? Math.max(rowHeight, FLOOR_PX) : rowHeight
@@ -104,13 +104,16 @@ export function ColumnPicker<T>({
 	const setRoot = useComposedRefs(rootRef, ref)
 
 	// The picker's own width, not the viewport's, decides the layout: it often
-	// sits in a dialog or beside a summary panel. Unmeasured (0: server render,
-	// first paint) counts as wide.
+	// sits in a dialog or beside a summary panel. A container query paints the
+	// layout of the width (ColumnPickerNarrowStyle). Unmeasured (0: server render,
+	// first paint), the picker renders each column, and the query shows the first.
+	const wideWidth = levels.length * minColumnWidth
+
 	const [width, setWidth] = useState(0)
 
 	useResizeObserver(rootRef, () => setWidth(rootRef.current?.clientWidth ?? 0))
 
-	const wide = width === 0 || width >= levels.length * minColumnWidth
+	const wide = width === 0 || width >= wideWidth
 
 	const [narrowLevel, setNarrowLevel] = useState(0)
 
@@ -238,19 +241,42 @@ export function ColumnPicker<T>({
 			ref={setRoot}
 			role="group"
 			data-narrow={dataAttr(!wide)}
+			data-wide-width={wideWidth}
 			onBlur={composeEventHandlers(onBlur, handleBlur, { checkForDefaultPrevented: false })}
 			className={cn(k.base, className)}
+			style={
+				{
+					...style,
+					'--column-picker-levels': levels.length,
+					'--column-picker-column': `${minColumnWidth}px`,
+					'--column-picker-row': `${rowHeight}px`,
+				} as CSSProperties
+			}
 		>
-			<div
-				className={cn(k.columns)}
-				style={
-					wide
-						? { gridTemplateColumns: `repeat(${levels.length}, minmax(${minColumnWidth}px, 1fr))` }
-						: undefined
-				}
-			>
+			<div data-slot="column-picker-columns" className={cn(k.columns)}>
 				{onScreen.map(renderColumn)}
 			</div>
+			<ColumnPickerNarrowStyle wideWidth={wideWidth} />
 		</div>
 	)
+}
+
+/**
+ * The style of the narrow layout: below `wideWidth` px, the columns take one
+ * track, and only the first column shows. The query applies before the picker
+ * measures, so the server paint shows the first column of a narrow picker. The
+ * narrow layout renders only the column that it shows, so the rule holds after
+ * the measure too. The measured width is rounded to whole px, so the query
+ * starts half a pixel early, and the query and the measure take the same step.
+ * A rule selects only the pickers of its width, so two pickers with other
+ * widths do not share a rule.
+ *
+ * @internal
+ */
+function ColumnPickerNarrowStyle({ wideWidth }: { wideWidth: number }) {
+	const columns = `[data-wide-width="${wideWidth}"]>[data-slot=column-picker-columns]`
+
+	const rule = `@container column-picker (width < ${wideWidth - 0.5}px){${columns}{grid-template-columns:1fr}${columns}>:not(:first-child){display:none}}`
+
+	return <style>{rule}</style>
 }

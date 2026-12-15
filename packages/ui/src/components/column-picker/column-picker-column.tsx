@@ -54,6 +54,13 @@ type ColumnPickerColumnProps<T> = {
 	onFocusHandled: () => void
 }
 
+/**
+ * The height of a row, as CSS gives it (`kata/column-picker.ts`). The spacers
+ * count the rows outside the window at this pitch, so a server render paints
+ * the scroll height that the rows give after hydration.
+ */
+const ROW_PITCH = 'var(--column-picker-pitch)'
+
 /** The text that a column shows in place of rows, or `null` when it has rows to show. */
 function columnMessage<T>(
 	config: ColumnPickerLevel<T>,
@@ -208,6 +215,7 @@ export function ColumnPickerColumn<T>({
 		getScrollElement,
 		estimateSize: rowHeight,
 		overscan: OVERSCAN,
+		pitch: ROW_PITCH,
 		keep,
 	})
 
@@ -335,7 +343,6 @@ export function ColumnPickerColumn<T>({
 				openable={hasChildren(node, level)}
 				tabbable={index === activeIndex}
 				controls={nextListId}
-				height={rowHeight}
 				onCheckedChange={(checked) => onToggle(node, checked, level)}
 			/>
 		)
@@ -402,7 +409,6 @@ export function ColumnPickerColumn<T>({
 					query: trimmed,
 					intl,
 				})}
-				rowHeight={rowHeight}
 				animate={shared.animate}
 				topSpacer={topSpacer}
 				bottomSpacer={bottomSpacer}

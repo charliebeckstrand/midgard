@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { ColumnPicker } from '../../../components/column-picker'
-import { getSlot, renderUI, screen, waitFor } from '../../helpers'
+import { attach, getSlot, renderUI, screen, waitFor } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
+import { serverMarkup } from '../../helpers/hydrate'
 
 /**
  * A row of a ColumnPicker holds two targets: the checkbox and the label that
  * opens the row. On a coarse pointer, each row is at least 44 px tall, and the
  * cell of the checkbox is 44 px wide. Thus the hit area of the checkbox stays
  * in its row and does not reach the label. The window of a virtualized column
- * counts the rows at the same pitch.
+ * counts the rows at the same pitch, and so does the server paint.
  *
  * The page has a touch screen, so the real `(pointer: coarse)` rules of the CSS
  * lay out each case.
@@ -24,26 +25,25 @@ const rows: Row[] = Array.from({ length: 150 }, (_, index) => ({
 	children: [{ id: `Leaf ${index + 1}` }],
 }))
 
+const picker = (
+	<div style={{ width: '360px' }}>
+		<ColumnPicker<Row>
+			aria-label="Rows"
+			items={rows}
+			levels={[{ label: 'Rows' }, { label: 'Leaves' }]}
+			getKey={(row) => row.id}
+			getLabel={(row) => row.id}
+			getChildren={(row) => row.children}
+			getState={() => 'unchecked'}
+			onToggle={() => {}}
+			onToggleMany={() => {}}
+			minColumnWidth={360}
+		/>
+	</div>
+)
+
 function renderPicker() {
-	return getSlot(
-		renderUI(
-			<div style={{ width: '360px' }}>
-				<ColumnPicker<Row>
-					aria-label="Rows"
-					items={rows}
-					levels={[{ label: 'Rows' }, { label: 'Leaves' }]}
-					getKey={(row) => row.id}
-					getLabel={(row) => row.id}
-					getChildren={(row) => row.children}
-					getState={() => 'unchecked'}
-					onToggle={() => {}}
-					onToggleMany={() => {}}
-					minColumnWidth={360}
-				/>
-			</div>,
-		).container,
-		'column-picker',
-	)
+	return getSlot(renderUI(picker).container, 'column-picker')
 }
 
 describe('ColumnPicker rows on a coarse pointer', () => {
@@ -60,6 +60,12 @@ describe('ColumnPicker rows on a coarse pointer', () => {
 		const list = getSlot(picker, 'column-picker-list')
 
 		await waitFor(() => expect(list.scrollHeight).toBe(rows.length * FLOOR))
+	})
+
+	it('paints the scroll height of the rows at the floor before hydration', () => {
+		const list = getSlot(attach(serverMarkup(picker)), 'column-picker-list')
+
+		expect(list.scrollHeight).toBe(rows.length * FLOOR)
 	})
 
 	it('keeps the hit area of the checkbox off the label of the row', async () => {
