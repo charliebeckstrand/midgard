@@ -9,8 +9,8 @@ import SegmentLabels from './segment-labels.tsx'
 import Texture from './texture.tsx'
 
 export default function PieTab() {
-	// A pie is as tall as it is wide, so a fixed start width keeps it from
-	// filling a wide screen.
+	// A pie is as tall as it is wide. A fixed start width makes sure
+	// that it does not fill a wide screen.
 	return (
 		<FrameDefaults startWidth="40rem">
 			<Example of={NoLabels} />
