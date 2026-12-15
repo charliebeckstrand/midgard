@@ -6,7 +6,7 @@ import { cn } from '../../core/cn'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
-import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
+import { pitchLength, useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { OVERSCAN, WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { k } from '../../recipes/kata/column-picker'
 import { CHECK_SELECTOR, ROW_SELECTOR } from './column-picker-constants'
@@ -53,6 +53,13 @@ type ColumnPickerColumnProps<T> = {
 	wantsFocus: boolean
 	onFocusHandled: () => void
 }
+
+/**
+ * The height of a row, as CSS gives it (`kata/column-picker.ts`). The spacers
+ * count the rows outside the window at this pitch. Thus a server render paints
+ * the scroll height and the place of each row that hydration gives.
+ */
+const ROW_PITCH = 'var(--column-picker-pitch)'
 
 /** The text that a column shows in place of rows, or `null` when it has rows to show. */
 function columnMessage<T>(
@@ -203,11 +210,12 @@ export function ColumnPickerColumn<T>({
 	// The window keeps the active row out of view too, so the Tab stop and the focus never unmount.
 	const keep = useMemo(() => (activeIndex >= 0 ? [activeIndex] : []), [activeIndex])
 
-	const { virtualItems, topSpacer, bottomSpacer, gaps, scrollToIndex } = useVirtualWindow({
+	const { virtualItems, topSpacer, bottomSpacer, scrollToIndex } = useVirtualWindow({
 		count: virtualize ? visible.length : 0,
 		getScrollElement,
 		estimateSize: rowHeight,
 		overscan: OVERSCAN,
+		pitch: ROW_PITCH,
 		keep,
 	})
 
@@ -335,26 +343,28 @@ export function ColumnPickerColumn<T>({
 				openable={hasChildren(node, level)}
 				tabbable={index === activeIndex}
 				controls={nextListId}
-				height={rowHeight}
 				onCheckedChange={(checked) => onToggle(node, checked, level)}
 			/>
 		)
 	}
 
-	// A kept row out of the window sits apart from it, with a spacer for the rows between.
+	// A kept row out of the window sits apart from it, with a spacer for the rows
+	// between. The spacer counts them at the pitch, as the other spacers do.
 	const rows = virtualize
 		? virtualItems.map(({ index }, position) => {
 				const node = visible[index]
 
 				if (node === undefined) return null
 
-				const gap = gaps[position] ?? 0
+				const before = virtualItems[position - 1]
+
+				const gap = before ? pitchLength(index - before.index - 1, ROW_PITCH) : 0
 
 				// One element type at each key, so a row that gains a spacer does not
 				// mount again and keeps the focus.
 				return (
 					<Fragment key={getKey(node)}>
-						{gap > 0 && <div data-slot="column-picker-spacer" style={{ height: gap }} />}
+						{gap !== 0 && <div data-slot="column-picker-spacer" style={{ height: gap }} />}
 						{renderRow(node, index)}
 					</Fragment>
 				)
@@ -402,7 +412,6 @@ export function ColumnPickerColumn<T>({
 					query: trimmed,
 					intl,
 				})}
-				rowHeight={rowHeight}
 				animate={shared.animate}
 				topSpacer={topSpacer}
 				bottomSpacer={bottomSpacer}

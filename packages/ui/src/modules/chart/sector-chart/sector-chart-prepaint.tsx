@@ -1,10 +1,14 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { useId } from 'react'
 import type { PlotPaint } from '../../../plot/color/paint'
+import { paintSlot } from '../../../plot/color/paint'
 import { MARK_GAP } from '../engine/chart-constants'
 import { pieSlices } from '../engine/chart-geometry/pie'
-import { SectorChartMarks } from './sector-chart-marks'
+import { useChartSeriesEmphasis } from '../engine/context'
+import type { ChartTexture } from '../engine/use-chart-texture'
+import { sliceFill, sliceGroupClass } from './sector-chart-marks'
 
 /** The outer radius of the pie in the drawing, in the units of its `viewBox`. */
 const UNIT = 1000
@@ -12,8 +16,8 @@ const UNIT = 1000
 /** The `viewBox` of the drawing: the square box of the pie. */
 const VIEW_BOX = `${-UNIT} ${-UNIT} ${UNIT * 2} ${UNIT * 2}`
 
-/** The center of the pie at the origin of the `viewBox`. */
-const CENTER = { x: 0, y: 0 }
+/** The margin of the pie on each side of the box, in px. */
+const INSET = MARK_GAP * 2
 
 /** Props for {@link SectorChartPrepaint}. @internal */
 type SectorChartPrepaintProps = {
@@ -24,6 +28,8 @@ type SectorChartPrepaintProps = {
 	paints: PlotPaint[]
 	/** The held selection, or `null`. */
 	selected: ReadonlySet<number> | null
+	/** The texture of the chart, which gives the tile of each slice. */
+	texture: ChartTexture
 }
 
 /**
@@ -43,9 +49,14 @@ type SectorChartPrepaintProps = {
  * the whole pie, by a part of the radius (`pieSlices`). The mask therefore shows each slice again where it stays
  * with that narrowed gap: the narrowed slice scales with the radius.
  *
- * The chart draws it only without callouts and without a texture. The callouts
- * need the widths of their text and change the fit of the pie. A texture tile
- * keeps its size in the units of the drawing, so the scale would stretch it.
+ * A texture tile keeps its size in px, so the scale cannot draw it either.
+ * Each slice therefore fills a rect of the box in px, and a mask of its
+ * scaled path gives the rect the shape of the slice. The rect fills as the
+ * measured slice does ({@link sliceFill}), and its tiles start at the corner
+ * of the plot, as the tiles of the measured drawing do.
+ *
+ * The chart draws it only without callouts. The callouts need the widths of
+ * their text and change the fit of the pie.
  *
  * @internal
  */
@@ -54,10 +65,13 @@ export function SectorChartPrepaint({
 	innerRatio,
 	paints,
 	selected,
+	texture,
 }: SectorChartPrepaintProps) {
 	const maskId = useId()
 
-	const pie = { cx: CENTER.x, cy: CENTER.y, radius: UNIT, innerRadius: UNIT * innerRatio }
+	const emphasis = useChartSeriesEmphasis()
+
+	const pie = { cx: 0, cy: 0, radius: UNIT, innerRadius: UNIT * innerRatio }
 
 	const slices = pieSlices(values, pie)
 
@@ -74,7 +88,7 @@ export function SectorChartPrepaint({
 			// The slices take no pointer before the measure: the hover reads the units
 			// of the measured drawing.
 			className="pointer-events-none absolute"
-			style={{ inset: MARK_GAP * 2 }}
+			style={{ inset: INSET }}
 		>
 			<svg
 				aria-hidden="true"
@@ -82,6 +96,8 @@ export function SectorChartPrepaint({
 				direction="ltr"
 				className="block size-full"
 			>
+				{texture.defs}
+
 				<mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
 					<rect width="100%" height="100%" fill="#fff" />
 
@@ -103,39 +119,70 @@ export function SectorChartPrepaint({
 						/>
 					))}
 
-					<svg
-						aria-hidden="true"
-						width="100%"
-						height="100%"
-						viewBox={VIEW_BOX}
-						preserveAspectRatio="xMidYMid meet"
-					>
+					<ScaledPie>
 						{narrowed.map((slice) => (
 							<path key={slice.index} d={slice.d} fill="#fff" />
 						))}
-					</svg>
+					</ScaledPie>
 				</mask>
 
-				<g mask={`url(#${maskId})`}>
-					<svg
-						aria-hidden="true"
+				{slices.map((slice) => (
+					<mask
+						key={slice.index}
+						id={`${maskId}-${slice.index}`}
+						maskUnits="userSpaceOnUse"
+						x="0"
+						y="0"
 						width="100%"
 						height="100%"
-						viewBox={VIEW_BOX}
-						preserveAspectRatio="xMidYMid meet"
 					>
-						<SectorChartMarks
-							slices={slices}
-							paints={paints}
-							animate={false}
-							center={CENTER}
-							radius={UNIT}
-							innerRadius={UNIT * innerRatio}
-							selected={selected}
-						/>
-					</svg>
+						<ScaledPie>
+							<path d={slice.d} fill="#fff" />
+						</ScaledPie>
+					</mask>
+				))}
+
+				<g mask={`url(#${maskId})`}>
+					{slices.map((slice) => {
+						const paint = paints[slice.index]
+
+						const tile = paint && texture.fillFor(paintSlot(paint))
+
+						return (
+							<g
+								key={slice.index}
+								mask={`url(#${maskId}-${slice.index})`}
+								className={sliceGroupClass(emphasis, slice.index, selected)}
+							>
+								{/* The shift moves the origin of the tiles to the corner of the plot. */}
+								<rect
+									x={INSET}
+									y={INSET}
+									width="100%"
+									height="100%"
+									transform={`translate(${-INSET} ${-INSET})`}
+									{...sliceFill(paint, tile, texture.active)}
+								/>
+							</g>
+						)
+					})}
 				</g>
 			</svg>
 		</div>
+	)
+}
+
+/** An SVG whose `viewBox` is the box of the pie, scaled to meet the box. @internal */
+function ScaledPie({ children }: { children: ReactNode }) {
+	return (
+		<svg
+			aria-hidden="true"
+			width="100%"
+			height="100%"
+			viewBox={VIEW_BOX}
+			preserveAspectRatio="xMidYMid meet"
+		>
+			{children}
+		</svg>
 	)
 }

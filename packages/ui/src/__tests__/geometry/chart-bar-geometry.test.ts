@@ -8,7 +8,7 @@ import {
 import type { BarMark } from '../../modules/chart/engine/chart-geometry/bar'
 import {
 	barMarks,
-	barTracks,
+	barTrackMarks,
 	barValueHeadroom,
 	barValueLabels,
 	stackedBarMarks,
@@ -96,30 +96,44 @@ describe('barMarks', () => {
 	})
 })
 
-describe('barTracks', () => {
+describe('barTrackMarks', () => {
 	const band = bandScale({ count: 2, range: [0, 200] })
 
 	it('spans the value extent over each bar slot', () => {
 		const [bar] = barMarks([[40, null]], band, (value) => 100 - value, 100)[0] ?? []
 
-		const d = barTracks(1, 2, band, [100, 10])
+		const tracks = barTrackMarks(1, 2, band, [100, 10])
 
 		// One track for each category, a gap included.
-		expect(d.match(/M /g)).toHaveLength(2)
+		expect(tracks).toHaveLength(2)
 
 		// The first track has the band span of its bar, from the top of the extent to its floor.
-		expect(d.startsWith(`M ${bar?.x} 10 H ${bar?.x1} V 100 H ${bar?.x} Z`)).toBe(true)
+		expect(tracks[0]).toEqual({
+			d: `M ${bar?.x} 10 H ${bar?.x1} V 100 H ${bar?.x} Z`,
+			x: bar?.x,
+			x1: bar?.x1,
+			top: 10,
+			bottom: 100,
+		})
 	})
 
 	it('takes one track for each series of a group', () => {
-		expect(barTracks(3, 2, band, [100, 10]).match(/M /g)).toHaveLength(6)
+		expect(barTrackMarks(3, 2, band, [100, 10])).toHaveLength(6)
 	})
 
 	it('transposes when horizontal', () => {
-		const d = barTracks(1, 1, bandScale({ count: 1, range: [10, 100] }), [12, 188], 'horizontal')
+		const [track] = barTrackMarks(
+			1,
+			1,
+			bandScale({ count: 1, range: [10, 100] }),
+			[12, 188],
+			'horizontal',
+		)
 
 		// The value axis runs across: x from one end of the extent to the other.
-		expect(d).toMatch(/^M 12 \S+ V \S+ H 188 V \S+ Z$/)
+		expect(track?.d).toMatch(/^M 12 \S+ V \S+ H 188 V \S+ Z$/)
+
+		expect([track?.x, track?.x1]).toEqual([12, 188])
 	})
 })
 

@@ -7,11 +7,11 @@ import type { DrawnSeries } from '../engine/chart-cartesian/series'
 import { barProjection } from '../engine/chart-cartesian/series'
 import { MARK_GAP } from '../engine/chart-constants'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
-import type { BarMark } from '../engine/chart-geometry/bar'
+import type { BarMark, TrackMark } from '../engine/chart-geometry/bar'
 import {
 	barBoxes,
 	barMarks,
-	barTracks,
+	barTrackMarks,
 	barValueHeadroom,
 	groupSlots,
 	stackedBarMarks,
@@ -22,7 +22,7 @@ import type { CellGrid } from '../engine/chart-geometry/cell'
 import {
 	cellBarMarks,
 	cellGrid,
-	cellTracks,
+	cellTrackMarks,
 	markEndSnaps,
 	stackedCellBarMarks,
 } from '../engine/chart-geometry/cell'
@@ -39,10 +39,10 @@ import type { BarValueOptions } from '../engine/chart-plot-text'
 import { barValues } from '../engine/chart-plot-text'
 import { barParts, barValueParts } from '../engine/chart-prepaint/bar'
 import type { PrepaintMarks } from '../engine/chart-prepaint/cartesian'
+import { trackParts } from '../engine/chart-prepaint/track'
 import type { BandScale, ValueScale } from '../engine/chart-scale'
 import type { ChartValueLabelOptions } from '../engine/chart-value-labels'
 import type { CartesianChartProps } from '../engine/types'
-import type { CartesianChart } from '../engine/use-chart-cartesian'
 import { useChartCartesian } from '../engine/use-chart-cartesian'
 
 /** The cell grid of a {@link BarChart} with `cells`. */
@@ -225,6 +225,8 @@ type GeometryOptions = {
 	thick: boolean
 	/** The cell step ({@link cellsStep}), or `null` for plain bars. */
 	cellStep: number | undefined | null
+	/** Whether a track draws behind the bars. */
+	track: boolean
 }
 
 /**
@@ -246,8 +248,38 @@ function cellGrids(
 }
 
 /**
- * The bars of a bar chart in a drawing, and the cell grids that they fill.
- * The measured marks and the prepaint read the same geometry.
+ * The track behind the bars of a drawing: one slot for each bar slot. Thus
+ * the series that the layout holds set the slots, as they do for the marks. The
+ * track spans the value domain of the drawn bars, through the scale that they
+ * read. Cell bars take the cells of that domain as their track. The spark tier
+ * draws no chrome, so it draws no track.
+ *
+ * @internal
+ */
+function trackMarks(
+	{ drawn, band, orientation, tier, bandPositions }: CartesianDrawing,
+	grids: (CellGrid | null)[] | null,
+	{ stacked, thick, track }: GeometryOptions,
+): TrackMark[] {
+	if (!track || tier === 'spark') return []
+
+	const count = bandPositions.length
+
+	if (grids) return cellTrackMarks(grids, count, band, orientation, thick)
+
+	const scale = drawn[0]?.scale
+
+	if (!scale) return []
+
+	const extent = [scale.map(scale.domain[0]), scale.map(scale.domain[1])] as const
+
+	return barTrackMarks(stacked ? 1 : drawn.length, count, band, extent, orientation, thick)
+}
+
+/**
+ * The bars of a bar chart in a drawing, the cell grids that they fill, and the
+ * track behind them. The measured marks and the prepaint read the same
+ * geometry.
  *
  * @internal
  */
@@ -260,9 +292,12 @@ function markGeometry(drawing: CartesianDrawing, options: GeometryOptions) {
 
 	const values = drawn.map((entry) => entry.meta.values)
 
+	const tracks = trackMarks(drawing, grids, options)
+
 	if (grids) {
 		return {
 			grids,
+			tracks,
 			marks: stacked
 				? stackedCellBarMarks(values, grids[0] ?? null, band, orientation, thick)
 				: cellBarMarks(values, grids, band, orientation, thick),
@@ -271,6 +306,7 @@ function markGeometry(drawing: CartesianDrawing, options: GeometryOptions) {
 
 	return {
 		grids,
+		tracks,
 		marks: stacked
 			? stackedColumns(drawn, values, band, orientation, thick)
 			: groupedBars(drawn, drawing, orientation, thick),
@@ -278,13 +314,13 @@ function markGeometry(drawing: CartesianDrawing, options: GeometryOptions) {
 }
 
 /**
- * The bars of a bar chart and their value labels as prepaint marks, with the
- * boxes that the frame places its text against.
+ * The bars of a bar chart and their value labels as prepaint marks, behind
+ * them the track, with the boxes that the frame places its text against.
  *
  * @internal
  */
 function prepaintMarks(
-	{ marks }: ReturnType<typeof markGeometry>,
+	{ marks, tracks, grids }: ReturnType<typeof markGeometry>,
 	drawing: CartesianDrawing,
 	options: BarValueOptions,
 ): PrepaintMarks {
@@ -295,14 +331,15 @@ function prepaintMarks(
 	const values = barValues(marks, drawing.drawn, drawing, options)
 
 	return {
-		parts: barParts(marks, { paints, indices }, drawing.orientation),
+		parts: [
+			...trackParts(tracks, drawing.orientation),
+			...barParts(marks, { paints, indices }, drawing.orientation),
+		],
 		text: barValueParts(values, { paints, indices }),
 		occupants: [...barBoxes(marks, indices, options.hidden), ...valueLabelBoxes(values)],
-		// The callouts keep off the top of each stack, as the measured frame reads
-		// the stops of `barSnaps`.
-		focusPoints: options.stacked
-			? stackedBarSnaps(marks, indices, drawing.bandPositions.length, drawing.orientation).points
-			: undefined,
+		// The callouts keep off the drawn ends of the bars, as the measured frame
+		// reads the stops of `barSnaps`.
+		focusPoints: barSnaps(drawing, marks, indices, options.stacked, grids !== null)?.points,
 	}
 }
 
@@ -312,8 +349,10 @@ function prepaintMarks(
  *
  * @internal
  */
-function underlay(d: string, cells: boolean) {
-	if (!d) return undefined
+function underlay(tracks: TrackMark[], cells: boolean) {
+	if (tracks.length === 0) return undefined
+
+	const d = tracks.map((mark) => mark.d).join(' ')
 
 	return cells ? <ChartBarCellTrack d={d} /> : <ChartBarTrack d={d} />
 }
@@ -328,21 +367,21 @@ function underlay(d: string, cells: boolean) {
  * @internal
  */
 function barSnaps(
-	chart: CartesianChart,
+	drawing: CartesianDrawing,
 	marks: (BarMark | null)[][],
 	indices: number[],
 	stacked: boolean,
 	cells: boolean,
 ) {
-	const count = chart.bandPositions.length
+	const count = drawing.bandPositions.length
 
-	if (stacked) return stackedBarSnaps(marks, indices, count, chart.orientation)
+	if (stacked) return stackedBarSnaps(marks, indices, count, drawing.orientation)
 
 	if (!cells) return undefined
 
-	const stops = { points: chart.snapPoints, series: chart.snapSeries }
+	const stops = { points: drawing.snapPoints, series: drawing.snapSeries }
 
-	return markEndSnaps(stops, marks, indices, chart.orientation)
+	return markEndSnaps(stops, marks, indices, drawing.orientation)
 }
 
 /**
@@ -418,9 +457,9 @@ export function BarChart<T>(props: BarChartProps<T>) {
 
 	// The geometry keeps its identity while the drawing keeps its own, so the
 	// memos of the marks hold on a parent render.
-	const { grids, marks } = useMemo(
-		() => markGeometry(chart.drawing, { stacked, thick, cellStep }),
-		[chart.drawing, stacked, thick, cellStep],
+	const { grids, marks, tracks } = useMemo(
+		() => markGeometry(chart.drawing, { stacked, thick, cellStep, track }),
+		[chart.drawing, stacked, thick, cellStep, track],
 	)
 
 	// Each drawn series' own index, aligned to `marks`, so the isolation and hit
@@ -454,42 +493,6 @@ export function BarChart<T>(props: BarChartProps<T>) {
 		/>
 	)
 
-	// One track for each bar slot, so the series that the layout holds set the
-	// slots, as they do for the marks. The spark tier draws no chrome.
-	// The track spans the value domain of the drawn bars, through the scale that
-	// they read. Cell bars take the cells of that domain as their track.
-	const scale = drawn[0]?.scale
-
-	const tracks = useMemo(() => {
-		if (!track || chart.tier === 'spark') return ''
-
-		const count = chart.bandPositions.length
-
-		if (grids) return cellTracks(grids, count, chart.band, chart.orientation, thick)
-
-		return scale
-			? barTracks(
-					stacked ? 1 : drawn.length,
-					count,
-					chart.band,
-					[scale.map(scale.domain[0]), scale.map(scale.domain[1])],
-					chart.orientation,
-					thick,
-				)
-			: ''
-	}, [
-		track,
-		chart.tier,
-		grids,
-		scale,
-		stacked,
-		drawn.length,
-		chart.bandPositions.length,
-		chart.band,
-		chart.orientation,
-		thick,
-	])
-
 	const marksWithLabels = (
 		<>
 			{marksNode}
@@ -512,16 +515,12 @@ export function BarChart<T>(props: BarChartProps<T>) {
 			chart={chart}
 			fullscreen={<BarChart {...props} />}
 			marks={marksWithLabels}
-			// The plain bars, grouped or stacked, with no track.
-			prepaint={
-				track || grids
-					? undefined
-					: (drawing) =>
-							prepaintMarks(
-								markGeometry(drawing, { stacked, thick, cellStep }),
-								drawing,
-								valueOptions,
-							)
+			prepaint={(drawing) =>
+				prepaintMarks(
+					markGeometry(drawing, { stacked, thick, cellStep, track }),
+					drawing,
+					valueOptions,
+				)
 			}
 			underlay={underlay(tracks, grids !== null)}
 			crosshairOver

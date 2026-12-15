@@ -44,10 +44,6 @@ npm-debug.log*
 .claude/settings.local.json
 .playwright-mcp/
 
-# Skill outputs
-deliberate-*.md
-deliberate-*.html
-
 # raster images: only an app keeps an image, in its public/ folder or as its app/icon.png.
 # Save a screenshot of a check outside the repository.
 *.png

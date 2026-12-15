@@ -24,44 +24,61 @@ const rule = ['border-b', ...border.color.subtle]
 const headerWash = mode('bg-zinc-50', 'dark:bg-zinc-900/50')
 
 export const k = {
-	base: [flex.col, 'h-128 min-h-0 overflow-hidden', rounded.lg, border.default, bg.surface],
-	/** The columns track. Wide: one grid column per level, separated by rules. */
+	/**
+	 * The picker is the container of its columns (`ColumnPickerNarrowStyle`), so
+	 * its content does not size it. A picker that sizes to its content takes the
+	 * width of the wide layout: one column per level, each at its smallest width.
+	 * The variables come from the props: `--column-picker-levels`,
+	 * `--column-picker-column` (the smallest width of a column), and
+	 * `--column-picker-row` (the height of a row). On a coarse pointer, the
+	 * pitch of the rows is at least the coarse floor, as `touch.pitchRow` gives
+	 * each row.
+	 */
+	base: [
+		flex.col,
+		'h-128 min-h-0 overflow-hidden',
+		'@container/column-picker [contain-intrinsic-inline-size:calc(var(--column-picker-levels)*var(--column-picker-column))]',
+		'[--column-picker-pitch:var(--column-picker-row)] pointer-coarse:[--column-picker-pitch:max(var(--column-picker-row),2.75rem)]',
+		rounded.lg,
+		border.default,
+		bg.surface,
+	],
+	/** The columns track: one grid column per level. A narrow picker takes one track. */
 	columns: [
-		'grid flex-1 min-h-0 grid-cols-1',
-		mode('divide-x divide-zinc-950/10', 'dark:divide-white/10'),
+		'grid flex-1 min-h-0',
+		'grid-cols-[repeat(var(--column-picker-levels),minmax(var(--column-picker-column),1fr))]',
 	],
 	column: {
-		base: [flex.col, 'min-h-0 min-w-0'],
+		/**
+		 * A rule separates a column from the column before it. The first column
+		 * has none, also while the columns after it hide.
+		 */
+		base: [
+			flex.col,
+			'min-h-0 min-w-0 not-first:border-s',
+			mode('border-zinc-950/10', 'dark:border-white/10'),
+		],
 		/**
 		 * On a coarse pointer, the gap is wider, so the search field and the
 		 * actions under it are not in reach of one finger.
 		 */
 		header: [flex.col, 'gap-2 pointer-coarse:gap-3 p-2.5', ...rule, headerWash],
 		back: '-ms-1 self-start',
-		/**
-		 * A pick changes the title, the slot, and the rows of a column. These
-		 * parts do not size the column (`contain-inline-size`), so a pick does
-		 * not change the width of a picker that sizes to its content. The fixed
-		 * parts, such as the actions, still size it.
-		 */
-		titleRow: ['flex items-baseline justify-between gap-2 contain-inline-size'],
+		titleRow: ['flex items-baseline justify-between gap-2'],
 		title: ['min-w-0 truncate', size.sm, 'font-semibold', text.default],
 		count: ['shrink-0', size.xs, text.muted],
 		actions: [flex.row, 'flex-wrap gap-0.5 *:whitespace-nowrap'],
 		/** The consumer's per-level slot, between the toolbar and the list. */
-		slot: ['px-2.5 py-2 contain-inline-size'],
+		slot: ['px-2.5 py-2'],
 		/**
 		 * The scroller of a column. It keeps the default `overscroll-behavior`, so
 		 * a wheel that the column cannot use, such as at its end or when it has no
 		 * overflow, scrolls the page. The list is a stacking context, so a row can
 		 * go under the other rows while its mark travels.
 		 */
-		list: [
-			travel.group,
-			'relative flex-1 min-h-0 overflow-x-hidden overflow-y-auto contain-inline-size',
-		],
+		list: [travel.group, 'relative flex-1 min-h-0 overflow-x-hidden overflow-y-auto'],
 		empty: [flex.col, 'items-center justify-center gap-1 p-6 text-center', size.sm, text.muted],
-		skeleton: [flex.row, 'gap-2 ps-2.5 pe-2', touch.pitchRow, ...rule],
+		skeleton: [flex.row, 'h-(--column-picker-row) gap-2 ps-2.5 pe-2', touch.pitchRow, ...rule],
 		skeletonText: 'w-2/3',
 	},
 	row: {
@@ -69,7 +86,7 @@ export const k = {
 		base: [
 			'group/row relative',
 			flex.row,
-			'gap-2 pe-2',
+			'h-(--column-picker-row) gap-2 pe-2',
 			touch.pitchRow,
 			...rule,
 			size.sm,

@@ -164,12 +164,20 @@ describe('unmeasured chart server markup', () => {
 		expect(slots(markup, 'chart-bar')).toBeGreaterThan(0)
 	})
 
-	it('paints no prepaint for a bar chart with a track', () => {
+	it.each<[string, { track?: boolean; cells?: boolean }]>([
+		['a track', { track: true }],
+		['cells', { cells: true }],
+		['cells on a track', { cells: true, track: true }],
+	])('paints the prepaint of a bar chart with %s', (_name, props) => {
 		const markup = renderToString(
-			<BarChart aria-label="Revenue" data={DATA} series={[...TWO_SERIES]} track />,
+			<BarChart aria-label="Revenue" data={DATA} series={[...TWO_SERIES]} {...props} />,
 		)
 
-		expect(slots(markup, 'chart-prepaint')).toBe(0)
+		expect(slots(markup, 'chart-prepaint')).toBe(1)
+
+		expect(slots(markup, 'chart-bar')).toBeGreaterThan(0)
+
+		expect(slots(markup, 'chart-bar-track') > 0).toBe(props.track === true)
 	})
 
 	it('paints the seats, the majority label, and the content of the hole of a seat chart', () => {
@@ -240,12 +248,11 @@ describe('unmeasured chart server markup', () => {
 		expect(slots(markup, 'chart-plot')).toBe(1)
 	})
 
-	// The callouts need the widths of their text and change the fit of the pie. A
-	// texture tile would stretch with the scale of the slices.
+	// The callouts need the widths of their text and change the fit of the pie.
 	it.for([
 		{ name: 'no option', props: {}, prepaints: 1 },
 		{ name: 'callouts', props: { labels: { callouts: true } }, prepaints: 0 },
-		{ name: 'a texture', props: { texture: true }, prepaints: 0 },
+		{ name: 'a texture', props: { texture: true }, prepaints: 1 },
 	])('paints $prepaints pie prepaint with $name', ({ props, prepaints }) => {
 		const markup = renderToString(
 			<PieChart
@@ -257,6 +264,28 @@ describe('unmeasured chart server markup', () => {
 		)
 
 		expect(slots(markup, 'chart-prepaint')).toBe(prepaints)
+	})
+
+	// The tile of a slice paints in every mode with a texture, and only under forced
+	// colors and in print without one, as on the measured slice.
+	it.for([
+		{ name: 'a texture', props: { texture: true }, tile: ' fill-(--chart-fill)!' },
+		{ name: 'no texture', props: {}, tile: ' forced-colors:fill-(--chart-fill)!' },
+	])('fills each slice of the pie prepaint with its tile with $name', ({ props, tile }) => {
+		const markup = renderToString(
+			<PieChart
+				aria-label="Revenue by quarter"
+				data={DATA}
+				series={[{ xKey: 'q', yKey: 'revenue' }]}
+				{...props}
+			/>,
+		)
+
+		const prepaint = markup.slice(markup.indexOf('data-slot="chart-prepaint"'))
+
+		expect(slots(prepaint, 'chart-patterns')).toBe(1)
+
+		expect(prepaint.split(tile).length - 1).toBe(DATA.length)
 	})
 
 	it.for([

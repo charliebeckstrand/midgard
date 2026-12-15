@@ -27,6 +27,8 @@ import type { RulePart } from './rule'
 import { RuleView } from './rule'
 import type { TextPart } from './text'
 import { TextView } from './text'
+import type { TrackPart } from './track'
+import { TrackView } from './track'
 
 /** One part of a prepaint scene, of each kind that {@link ChartPrepaint} draws. @internal */
 export type ScenePart =
@@ -40,6 +42,7 @@ export type ScenePart =
 	| CalloutPart
 	| DiscPart
 	| CellPart
+	| TrackPart
 
 /** One fitted part of a prepaint scene. @internal */
 type FittedScenePart = FittedPart<ScenePart>
@@ -69,6 +72,7 @@ const PART_VIEWS: {
 	callout: { view: CalloutView, placed: true },
 	disc: { view: DiscView, placed: false },
 	cell: { view: CellView, placed: false },
+	track: { view: TrackView, placed: false },
 }
 
 /**

@@ -384,10 +384,18 @@ export function stackedBarMarks(
 }
 
 /**
- * The track behind the bars, as one path: a rect for each bar slot, across the
- * full extent of the value axis. Grouped bars take one track for each series,
- * and a stacked column takes one track. A category with no bar keeps its
- * track, so the tracks stay even across the band axis.
+ * One slot of the track behind the bars: its path, and the span that the
+ * prepaint fits. A track of cell bars holds the count of its cells.
+ *
+ * @internal
+ */
+export type TrackMark = Pick<BarMark, 'd' | 'x' | 'x1' | 'top' | 'bottom' | 'cells'>
+
+/**
+ * The track behind the bars: a rect for each bar slot, across the full extent
+ * of the value axis. Grouped bars take one track for each series, and a
+ * stacked column takes one track. A category with no bar keeps its track, so
+ * the tracks stay even across the band axis.
  *
  * @param seriesCount - The number of bars in each category: the drawn series,
  * or 1 for a stacked column.
@@ -396,23 +404,27 @@ export function stackedBarMarks(
  * so the plot edges are not the ends of the axis.
  * @internal
  */
-export function barTracks(
+export function barTrackMarks(
 	seriesCount: number,
 	count: number,
 	band: BandScale,
 	extent: readonly [number, number],
 	orientation: ChartOrientation = 'vertical',
 	thick = false,
-): string {
+): TrackMark[] {
 	const { thickness, start } = groupSlots(band, seriesCount, thick)
 
 	const vertical = orientation === 'vertical'
 
-	const v0 = coord(Math.min(...extent))
+	const low = Math.min(...extent)
 
-	const v1 = coord(Math.max(...extent))
+	const high = Math.max(...extent)
 
-	const rects: string[] = []
+	const v0 = coord(low)
+
+	const v1 = coord(high)
+
+	const tracks: TrackMark[] = []
 
 	for (let index = 0; index < count; index++) {
 		for (let seriesIndex = 0; seriesIndex < Math.max(1, seriesCount); seriesIndex++) {
@@ -422,15 +434,27 @@ export function barTracks(
 
 			const a1 = coord(c0 + thickness)
 
-			rects.push(
+			tracks.push(
 				vertical
-					? `M ${a0} ${v0} H ${a1} V ${v1} H ${a0} Z`
-					: `M ${v0} ${a0} V ${a1} H ${v1} V ${a0} Z`,
+					? {
+							d: `M ${a0} ${v0} H ${a1} V ${v1} H ${a0} Z`,
+							x: c0,
+							x1: c0 + thickness,
+							top: low,
+							bottom: high,
+						}
+					: {
+							d: `M ${v0} ${a0} V ${a1} H ${v1} V ${a0} Z`,
+							x: low,
+							x1: high,
+							top: c0,
+							bottom: c0 + thickness,
+						},
 			)
 		}
 	}
 
-	return rects.join(' ')
+	return tracks
 }
 
 /**

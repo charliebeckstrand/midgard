@@ -27,12 +27,11 @@ type ColumnPickerListProps = {
 	loading: boolean
 	/** Renders this message instead of `children` (prompt, empty, no matches). */
 	message: ReactNode
-	rowHeight: number
 	/** Whether the mark of the open row travels to the next row that opens. */
 	animate: boolean
-	/** The heights of the virtual spacers that take the place of the rows outside the window. */
-	topSpacer: number
-	bottomSpacer: number
+	/** The heights of the virtual spacers that take the place of the rows outside the window: CSS lengths, or 0 for none. */
+	topSpacer: number | string
+	bottomSpacer: number | string
 	onKeyDown: KeyboardEventHandler<HTMLDivElement>
 	onClick: MouseEventHandler<HTMLDivElement>
 	onFocus: FocusEventHandler<HTMLDivElement>
@@ -57,7 +56,6 @@ export function ColumnPickerList({
 	headingId,
 	loading,
 	message,
-	rowHeight,
 	animate,
 	topSpacer,
 	bottomSpacer,
@@ -75,7 +73,6 @@ export function ColumnPickerList({
 				key={index}
 				data-slot="column-picker-skeleton"
 				className={cn(k.column.skeleton)}
-				style={{ height: rowHeight }}
 			>
 				<CheckboxSkeleton />
 				<TextSkeleton className={k.column.skeletonText} />
@@ -103,12 +100,12 @@ export function ColumnPickerList({
 			onClick={onClick}
 			onFocus={onFocus}
 		>
-			{topSpacer > 0 && <div data-slot="column-picker-spacer" style={{ height: topSpacer }} />}
+			{topSpacer !== 0 && <div data-slot="column-picker-spacer" style={{ height: topSpacer }} />}
 			{/* The mark of the viewed row travels only between the rows of this column. */}
 			<MarkScope orientation="vertical" animate={animate}>
 				{content}
 			</MarkScope>
-			{bottomSpacer > 0 && (
+			{bottomSpacer !== 0 && (
 				<div data-slot="column-picker-spacer" style={{ height: bottomSpacer }} />
 			)}
 		</div>
