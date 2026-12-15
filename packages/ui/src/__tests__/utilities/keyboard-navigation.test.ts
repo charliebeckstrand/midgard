@@ -27,7 +27,7 @@ describe('nextIndexForKey', () => {
 		['grid ArrowRight moves forward', 'ArrowRight', 0, 6, grid, 1],
 		['grid ArrowLeft moves backward', 'ArrowLeft', 1, 6, grid, 0],
 		['grid ArrowDown moves to the next row', 'ArrowDown', 1, 6, grid, 4],
-		['grid ArrowUp moves to the previous row', 'ArrowUp', 4, 6, grid, 1],
+		['grid ArrowUp moves from the second row to the first', 'ArrowUp', 3, 6, grid, 0],
 		['-1 index with a forward key returns 0', 'ArrowDown', -1, 5, undefined, 0],
 		['-1 index with a backward key returns the last index', 'ArrowUp', -1, 5, undefined, 4],
 		['grid -1 index with ArrowRight returns 0', 'ArrowRight', -1, 6, grid, 0],
@@ -35,8 +35,8 @@ describe('nextIndexForKey', () => {
 		['grid -1 index with ArrowLeft returns the last index', 'ArrowLeft', -1, 6, grid, 5],
 		['grid -1 index with ArrowUp returns the last index', 'ArrowUp', -1, 6, grid, 5],
 		['grid -1 index with a non-arrow key returns null', 'a', -1, 6, grid, null],
-		// idx 4: row 1, col 1 → wraps to col 1 on row 0 (idx 1).
-		['grid ArrowDown wraps from the bottom row, same column', 'ArrowDown', 4, 6, grid, 1],
+		// idx 3: row 1, col 0 → wraps to col 0 on row 0 (idx 0), not to idx 6 past the end.
+		['grid ArrowDown wraps from the bottom row, same column', 'ArrowDown', 3, 6, grid, 0],
 		// idx 1: row 0, col 1 → wraps to col 1 on row 1 (idx 4).
 		['grid ArrowUp wraps from the top row, same column', 'ArrowUp', 1, 6, grid, 4],
 		// 10 items × 3 cols → rows [0,1,2], [3,4,5], [6,7,8], [9]. Only col 0

@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { getTabStops, getTabbableElements } from '../../utilities/tabbable'
+import { FOCUSABLE_SELECTOR, getTabStops, getTabbableElements } from '../../utilities/tabbable'
+
+// A caller such as `Label` matches the selector alone, with no second filter.
+describe('FOCUSABLE_SELECTOR', () => {
+	it('matches an element with a tabindex, except a tabindex of -1', () => {
+		const element = document.createElement('div')
+
+		element.tabIndex = 0
+
+		expect(element.matches(FOCUSABLE_SELECTOR)).toBe(true)
+
+		element.tabIndex = -1
+
+		expect(element.matches(FOCUSABLE_SELECTOR)).toBe(false)
+	})
+})
 
 describe('getTabbableElements', () => {
 	it('keeps the tab order and drops what the browser skips', () => {

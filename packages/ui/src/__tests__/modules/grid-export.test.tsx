@@ -80,13 +80,16 @@ describe('rowsToCsv', () => {
 			{ id: 3, label: '-2+3+cmd|calc' },
 			{ id: 4, label: '-5' },
 			{ id: 5, label: '+1.5e3' },
+			{ id: 6, label: '\tcmd' },
+			{ id: 7, label: '\rcmd' },
 		]
 
-		// Formula leads (`=`, `@`, and a signed non-number) are prefixed with a
-		// quote (the `=` field also gets RFC-quoted for its comma) while the
-		// genuine negative and positive numbers pass through untouched.
+		// Formula leads (`=`, `@`, a tab, a carriage return, and a signed
+		// non-number) are prefixed with a quote (the `=` and carriage return fields
+		// also get RFC-quoted) while the genuine negative and positive numbers pass
+		// through untouched.
 		expect(rowsToCsv(columns, items)).toBe(
-			'Label\r\n"\'=HYPERLINK(""http://evil"")"\r\n\'@handle\r\n\'-2+3+cmd|calc\r\n-5\r\n+1.5e3',
+			'Label\r\n"\'=HYPERLINK(""http://evil"")"\r\n\'@handle\r\n\'-2+3+cmd|calc\r\n-5\r\n+1.5e3\r\n\'\tcmd\r\n"\'\rcmd"',
 		)
 	})
 

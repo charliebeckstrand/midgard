@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Dialog, DialogPanel } from '../../components/dialog'
+import { sou } from '../../recipes/kiso/sou'
 import { attach, renderUI, screen, waitFor } from '../helpers'
 
 /**
@@ -151,5 +152,17 @@ describe('page dim under an overlay', () => {
 		await waitFor(() => expect(page).toHaveAttribute('data-page-dim', 'flat'))
 
 		expect(toast).not.toHaveAttribute('data-page-dim')
+	})
+
+	// An overlay that opened before the Dialog is on the same layer, and the
+	// portal of the Dialog comes after it in the document, so it is under the Dialog.
+	it('dims an element on the layer of the overlay', async () => {
+		const earlier = attach(document.createElement('section'))
+
+		earlier.className = `fixed ${sou.overlay}`
+
+		openDialog()
+
+		await waitFor(() => expect(earlier).toHaveAttribute('data-page-dim', 'flat'))
 	})
 })

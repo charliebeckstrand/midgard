@@ -141,4 +141,30 @@ describe('scrollWithin against a real scroller', () => {
 			HALF_PIXEL,
 		)
 	})
+	it('passes a nearer box that overflows only on the inline axis, with no inline option', async () => {
+		renderUI(
+			<div data-testid="scroller" style={{ height: 100, overflow: 'auto' }}>
+				<div style={{ height: 300 }} />
+
+				<div style={{ width: 200, overflowX: 'auto' }}>
+					<div data-testid="target" style={{ height: 40, width: 600 }} />
+				</div>
+
+				<div style={{ height: 300 }} />
+			</div>,
+		)
+
+		const scroller = present(screen.getByTestId('scroller'), 'the scroller')
+
+		const target = present(screen.getByTestId('target'), 'the target')
+
+		scrollWithin(target, { block: 'start' })
+
+		await waitFor(() =>
+			expect(target.getBoundingClientRect().top).toBeNear(
+				scroller.getBoundingClientRect().top,
+				HALF_PIXEL,
+			),
+		)
+	})
 })

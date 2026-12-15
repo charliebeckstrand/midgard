@@ -31,12 +31,16 @@ describe('animateNumber', () => {
 		})
 	})
 
-	it('eases a tween out by default, as animate does', () => {
+	it('eases a tween out by default, as animate does, and keeps an ease that the caller gives', () => {
 		stubValue()
 
 		animateNumber(0, 10, { duration: 0.2 })
 
 		expect(lastOptions()?.ease).toBe('easeOut')
+
+		animateNumber(0, 10, { duration: 0.2, ease: 'linear' })
+
+		expect(lastOptions()?.ease).toBe('linear')
 	})
 
 	it('keeps a spring as it is', () => {

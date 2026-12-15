@@ -10,6 +10,8 @@ describe('parseAspectRatio', () => {
 		expect(parseAspectRatio('16/9')).toBeNear(16 / 9, RATIO_TOLERANCE)
 
 		expect(parseAspectRatio('1/1')).toBe(1)
+
+		expect(parseAspectRatio('1.5/1')).toBe(1.5)
 	})
 
 	it('passes a positive number through', () => {

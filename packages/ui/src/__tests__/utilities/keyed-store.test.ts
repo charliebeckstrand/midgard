@@ -65,18 +65,24 @@ describe('createKeyedStore', () => {
 		expect(listener).not.toHaveBeenCalled()
 	})
 
-	it('stops the calls after the unsubscribe', () => {
+	it('stops the calls after the unsubscribe, and keeps the listeners of another key', () => {
 		const store = createKeyedStore(() => 0)
 
 		const listener = vi.fn()
 
+		const other = vi.fn()
+
 		const unsubscribe = store.subscribe('x', listener)
+
+		store.subscribe('y', other)
 
 		unsubscribe()
 
 		store.publish(() => 1)
 
 		expect(listener).not.toHaveBeenCalled()
+
+		expect(other).toHaveBeenCalledTimes(1)
 	})
 
 	it('calls each listener that was subscribed when the publish started', () => {

@@ -80,6 +80,19 @@ describe('resolveColorBins', () => {
 		expect(bins[0]).toEqual({ color: '#000000', lo: 0, hi: 50 })
 
 		expect(bins[1]).toEqual({ color: '#ffffff', lo: 50, hi: 100 })
+
+		// 7 × (0.9 / 7) is not 0.9 in floating point, so only the pin gives the max.
+		const sevenColors = [
+			'#000000',
+			'#222222',
+			'#444444',
+			'#666666',
+			'#888888',
+			'#aaaaaa',
+			'#cccccc',
+		]
+
+		expect(resolveColorBins([0, 0.9], sevenColors)[6]?.hi).toBe(0.9)
 	})
 
 	it('resamples the ramp when an explicit bin count differs from the stops', () => {

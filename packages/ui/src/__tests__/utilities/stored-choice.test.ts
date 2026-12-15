@@ -1,10 +1,11 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { writeCookie } from '../../core/cookie'
 import type { StoredChoice } from '../../utilities/stored-choice'
 import {
 	parseChoice,
 	readChoice,
 	restoreChoiceCookie,
+	subscribeChoices,
 	writeChoice,
 } from '../../utilities/stored-choice'
 import { tick } from '../helpers/frames'
@@ -98,5 +99,68 @@ describe('readChoice', () => {
 
 		// A value of the choice with the old name wins over the rename.
 		expect(parseChoice({ ...renamed, renamed: { b: 'a' } }, 'b')).toBe('b')
+	})
+})
+
+// With cookies off, the cookie never holds the choice, and a read falls back to storage.
+describe('a write that storage refuses', () => {
+	/** Refuses each storage write until the returned call, and forgets the choices in memory at the end. */
+	function refuseWrites() {
+		const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw new Error('quota')
+		})
+
+		const unsubscribe = subscribeChoices(() => {})
+
+		onTestFinished(() => {
+			window.dispatchEvent(new StorageEvent('storage', { key: null }))
+
+			unsubscribe()
+		})
+
+		return () => setItem.mockRestore()
+	}
+
+	/** Takes the cookie of the choice away, as a browser with cookies off does, in a new task. */
+	async function dropCookie() {
+		writeCookie(CHOICE.key, '')
+
+		await tick()
+	}
+
+	it('keeps the choice in memory for the page', async () => {
+		refuseWrites()
+
+		writeChoice(CHOICE, 'b')
+
+		await dropCookie()
+
+		expect(readChoice(CHOICE)).toBe('b')
+	})
+
+	it('reads storage again after a later write that storage takes', async () => {
+		const accept = refuseWrites()
+
+		writeChoice(CHOICE, 'b')
+
+		accept()
+
+		writeChoice(CHOICE, 'a')
+
+		await dropCookie()
+
+		expect(readChoice(CHOICE)).toBe('a')
+	})
+
+	it('keeps the choice in memory when another tab writes another key', async () => {
+		refuseWrites()
+
+		writeChoice(CHOICE, 'b')
+
+		window.dispatchEvent(new StorageEvent('storage', { key: 'other' }))
+
+		await dropCookie()
+
+		expect(readChoice(CHOICE)).toBe('b')
 	})
 })

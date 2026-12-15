@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { resolveOption } from '../../utilities/resolve-option'
 
-type ClearableOptions = { label?: string; tooltip?: boolean }
+type ClearableOptions = { label?: string | null; tooltip?: boolean }
 
 const DEFAULTS = { label: 'Clear' }
 
@@ -45,6 +45,8 @@ describe('resolveOption', () => {
 
 	it('keeps a falsy option that is not undefined', () => {
 		expect(clearable({ label: '' })).toEqual({ label: '' })
+
+		expect(clearable({ label: null })).toEqual({ label: null })
 	})
 
 	it('does not change the defaults', () => {

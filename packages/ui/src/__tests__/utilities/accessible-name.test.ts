@@ -30,8 +30,8 @@ describe('accessibleName', () => {
 			'Labeled',
 		],
 		[
-			'joins the trimmed text of every aria-labelledby target in list order',
-			'<span id="verb"> Move </span><span id="noun">Card 1</span><button aria-labelledby="noun  verb">x</button>',
+			'joins the trimmed text of each aria-labelledby target that has text, in list order',
+			'<span id="verb"> Move </span><span id="blank"></span><span id="noun">Card 1</span><button aria-labelledby="noun\tblank\n verb">x</button>',
 			'Card 1 Move',
 		],
 		[
@@ -56,8 +56,8 @@ describe('accessibleName', () => {
 		],
 		[
 			'leaves a hidden or aria-hidden descendant out of its own text',
-			'<button>A<span hidden>Drag</span><b aria-hidden="true">*</b><i>!</i></button>',
-			'A!',
+			'<button>A<span hidden>Drag</span><b aria-hidden="true">*</b><u aria-hidden="false">?</u><i>!</i></button>',
+			'A?!',
 		],
 		[
 			'reads a hidden aria-labelledby target',
