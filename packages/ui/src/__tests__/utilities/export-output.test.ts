@@ -33,7 +33,11 @@ describe('copyRichText', () => {
 		vi.stubGlobal(
 			'ClipboardItem',
 			class {
-				constructor(readonly data: Record<string, Blob>) {}
+				data: Record<string, Blob>
+
+				constructor(data: Record<string, Blob>) {
+					this.data = data
+				}
 			},
 		)
 
