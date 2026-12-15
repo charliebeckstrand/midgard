@@ -48,9 +48,21 @@ catalogs:
   typescript6:
     typescript: ^6.0.3
 
-allowBuilds:
-  esbuild: false
-  lefthook: true
+# What each dependency can do in an install. `build` lets the build script of
+# a package run: the script of esbuild only checks its binary, and lefthook
+# installs the git hooks. `skills` links the agent skills that a package ships
+# into `.claude/skills`. The repository gives its own rules and skills to an
+# agent, so no dependency adds a skill. Without a decision for a package, pnpm
+# shows it as awaiting approval after each install.
+permissions:
+  '@tanstack/react-table':
+    skills: false
+  '@tanstack/table-core':
+    skills: false
+  esbuild:
+    build: false
+  lefthook:
+    build: true
 
 # pnpm gives a package one copy for each set of peers that it resolves to. The
 # optional peers of `next` reach `supports-color` through `@babel/core` and
