@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { workspaceRoot } from './roots'
 
 // The `Seed` workflow holds its draw, its join, and its report as shell in the
-// workflow file. A wrong line range seeds code that the pull request did not
+// workflow file. A wrong diff seeds code that the pull request did not
 // change, and a wrong report hides an edit that no test caught. These cases
 // run the shell of each step, as the workflow file holds it.
 
@@ -111,26 +111,31 @@ it('runs each step of the Seed workflow with `shell: bash`', () => {
 })
 
 describe('the draw of the Seed workflow', () => {
-	it('gives the changed lines of each changed source file, and of no other file', () => {
+	it('gives the diff of each changed source file, and of no other file', () => {
 		const { root, from, sha, seed } = repository(
 			{
 				[`${src}/hooks/use-a.ts`]: lines(10),
 				[`${src}/hooks/use-cut.ts`]: lines(10),
 				[`${src}/hooks/use-old.ts`]: lines(10),
+				[`${src}/hooks/use-space.ts`]: lines(10),
 				[`${src}/__tests__/hooks/use-a.test.ts`]: lines(3),
 				'apps/docs/page.ts': lines(3),
 			},
 			(git, at) => {
-				// One changed line, one block of three added lines, and one removed line.
+				// Two changed lines, one of them by a removed space, one new blank
+				// line, and one new space at the end of a line.
 				writeFileSync(
 					join(at, src, 'hooks/use-a.ts'),
 					lines(10)
 						.replace('line 2\n', 'line two\n')
-						.replace('line 5\n', 'line 5\na\nb\nc\n')
-						.replace('line 9\n', ''),
+						.replace('line 5\n', 'line 5\n\n')
+						.replace('line 7\n', 'line7\n')
+						.replace('line 9\n', 'line 9 \n'),
 				)
 
 				writeFileSync(join(at, src, 'hooks/use-cut.ts'), lines(9))
+
+				writeFileSync(join(at, src, 'hooks/use-space.ts'), lines(10).replaceAll('line ', 'line  '))
 
 				git('mv', `${src}/hooks/use-old.ts`, `${src}/hooks/use-new.ts`)
 
@@ -146,18 +151,21 @@ describe('the draw of the Seed workflow', () => {
 
 		expect(run.status).toBe(0)
 
-		expect(readFileSync(join(seed, 'draw.tsv'), 'utf8').split('\n').filter(Boolean).sort()).toEqual(
-			[`${src}/hooks/use-a.ts\t2, 6-8`, `${src}/hooks/use-new.ts\t1-10`],
+		const drawn = readFileSync(join(seed, 'draw.txt'), 'utf8').split('\n').filter(Boolean)
+
+		expect([...drawn].sort()).toEqual([`${src}/hooks/use-a.ts`, `${src}/hooks/use-new.ts`])
+
+		const a = drawn.indexOf(`${src}/hooks/use-a.ts`) + 1
+
+		expect(readFileSync(join(seed, `${a}.diff`), 'utf8')).toMatch(
+			/\n@@ -2 \+2 @@.*\n-line 2\n\+line two\n@@ -7 \+8 @@.*\n-line 7\n\+line7\n$/,
 		)
 
 		expect(run.output).toContain(
-			`- File ${src}/hooks/use-a.ts, lines 2, 6-8, at most 5 edits, output path ${seed}/`,
+			`- File ${src}/hooks/use-a.ts, diff ${seed}/${a}.diff, at most 5 edits, output path ${seed}/${a}.json`,
 		)
 
-		expect(JSON.parse(run.output.match(/^paths=(.*)$/m)?.[1] ?? '[]').sort()).toEqual([
-			`${src}/hooks/use-a.ts`,
-			`${src}/hooks/use-new.ts`,
-		])
+		expect(JSON.parse(run.output.match(/^paths=(.*)$/m)?.[1] ?? '[]')).toEqual(drawn)
 	})
 
 	it('takes 3 files, and the same 3 files on a second run', () => {
@@ -171,7 +179,7 @@ describe('the draw of the Seed workflow', () => {
 		const draw = () => {
 			step('draw', root, { BASE: from, SHA: sha, SEED: seed })
 
-			return readFileSync(join(seed, 'draw.tsv'), 'utf8')
+			return readFileSync(join(seed, 'draw.txt'), 'utf8')
 		}
 
 		const first = draw()
@@ -321,6 +329,8 @@ describe('the report of the Seed workflow', () => {
 		)
 
 		expect(comment).not.toContain('crashed')
+
+		expect(comment).toContain('`.claude/skills/workflow/ci.md` §3 gives the next step.')
 
 		expect(calls).toEqual([expect.stringMatching(/^pr comment 7 --repo o\/r --body-file /)])
 	})
