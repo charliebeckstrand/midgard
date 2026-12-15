@@ -19,7 +19,7 @@ const HOME = 'utilities/client-width-from.ts'
 const CONTAINER_QUERY = /@container\b/
 
 /** A half-pixel edge by hand. A Tailwind class such as `w-0.5` has no space before the minus. */
-const HALF_PIXEL = /\s-\s*0\.5\b/
+const HALF_PIXEL = /\s-\s*0\.5(?:px)?\b/
 
 describe('client-width-from boundary', () => {
 	const files = sourceFiles([srcDir], srcRelative)
