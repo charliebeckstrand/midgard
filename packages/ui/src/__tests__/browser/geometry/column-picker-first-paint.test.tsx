@@ -19,20 +19,22 @@ const items: Row[] = [
 	{ id: 'East', children: [{ id: 'Boston' }] },
 ]
 
-const picker = (
-	<ColumnPicker<Row>
-		aria-label="Places"
-		items={items}
-		levels={[{ label: 'Regions' }, { label: 'Cities' }, { label: 'Depots' }]}
-		getKey={(row) => row.id}
-		getLabel={(row) => row.id}
-		getChildren={(row) => row.children}
-		getState={() => 'unchecked'}
-		onToggle={() => {}}
-		onToggleMany={() => {}}
-		defaultPath={['West']}
-	/>
-)
+/** The default `rowHeight` of a ColumnPicker, in px. */
+const ROW_HEIGHT = 38
+
+const props = {
+	'aria-label': 'Places',
+	items,
+	levels: [{ label: 'Regions' }, { label: 'Cities' }, { label: 'Depots' }],
+	getKey: (row: Row) => row.id,
+	getLabel: (row: Row) => row.id,
+	getChildren: (row: Row) => row.children,
+	getState: () => 'unchecked' as const,
+	onToggle: () => {},
+	onToggleMany: () => {},
+}
+
+const picker = <ColumnPicker<Row> {...props} defaultPath={['West']} />
 
 /** The box of each column and row that paints, relative to the container. */
 function paintedBoxes(container: HTMLElement): string[] {
@@ -73,5 +75,19 @@ describe('the first paint of a ColumnPicker', () => {
 		)
 
 		expect(columns).toHaveLength(count)
+
+		for (const row of allBySlot(container, 'column-picker-row').slice(0, 2))
+			expect(row.getBoundingClientRect().height).toBe(ROW_HEIGHT)
+	})
+
+	it('paints each skeleton row of a column that loads at the row height', () => {
+		const container = attach(serverMarkup(<ColumnPicker<Row> {...props} loading />))
+
+		const skeletons = allBySlot(container, 'column-picker-skeleton')
+
+		expect(skeletons.length).toBeGreaterThan(0)
+
+		for (const skeleton of skeletons)
+			expect(skeleton.getBoundingClientRect().height).toBe(ROW_HEIGHT)
 	})
 })
