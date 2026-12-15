@@ -6,6 +6,7 @@ import CustomColors from './custom-colors.tsx'
 import LegendPlacement from './legend-placement.tsx'
 import NoLabels from './no-labels.tsx'
 import SegmentLabels from './segment-labels.tsx'
+import Texture from './texture.tsx'
 
 export default function PieTab() {
 	return (
@@ -14,6 +15,7 @@ export default function PieTab() {
 			<Example of={SegmentLabels} />
 			<Example of={CalloutLabels} />
 			<Example of={CustomColors} />
+			<Example of={Texture} />
 			<Example
 				of={LegendPlacement}
 				controls={{ placement: { label: 'Legend', start: 'right', options: legendPlacements } }}
