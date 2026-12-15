@@ -11,7 +11,7 @@ import {
 } from '../../../modules/chart/engine/chart-geometry/seat'
 import { SeatChart } from '../../../modules/chart/seat-chart'
 import { attach } from '../../helpers'
-import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
+import { HALF_PIXEL, LAYOUT_UNIT } from '../../helpers/geometry/tolerance'
 import { hydrate, serverMarkup } from '../../helpers/hydrate'
 
 /**
@@ -159,9 +159,15 @@ describe('seat chart before measure (real browser)', () => {
 
 			const anchor = container.firstElementChild?.firstElementChild?.getBoundingClientRect()
 
-			expect((anchor?.left ?? 0) - (frame?.left ?? 0)).toBeCloseTo(fit.cx + at.x * fit.scale, 1)
+			expect((anchor?.left ?? 0) - (frame?.left ?? 0)).toBeNear(
+				fit.cx + at.x * fit.scale,
+				LAYOUT_UNIT,
+			)
 
-			expect((anchor?.top ?? 0) - (frame?.top ?? 0)).toBeCloseTo(fit.cy + at.y * fit.scale, 1)
+			expect((anchor?.top ?? 0) - (frame?.top ?? 0)).toBeNear(
+				fit.cy + at.y * fit.scale,
+				LAYOUT_UNIT,
+			)
 		}
 	})
 
