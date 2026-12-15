@@ -514,6 +514,7 @@ describe('useMarkdownRangeText', () => {
 			'from 4 to 14',
 		],
 		['bold in a word', 'It is **Tue**sday now.', '**Tue**sday', 'Tuesday'],
+		['white space at its ends', 'Twelve stops are late.', ' stops are ', 'stops are'],
 		['a soft line break', 'The stops are\nlate today.', 'are\nlate', 'are late'],
 		['a block boundary', 'Twelve stops.\n\nMost on Tuesday.', 'stops.\n\nMost', 'stops. Most'],
 		['an entity', 'Fish &amp; chips here.', 'Fish &amp; chips', 'Fish & chips'],

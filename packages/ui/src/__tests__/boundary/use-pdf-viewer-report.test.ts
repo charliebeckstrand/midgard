@@ -285,3 +285,34 @@ describe('usePdfViewer · download name', () => {
 		expect(result.current.filename).toBe('March invoice.pdf')
 	})
 })
+
+describe('usePdfViewer · zoom', () => {
+	it('resets the zoom to 1 when the reader picks a fit', async () => {
+		await seedDocument('/a.pdf')
+
+		const { result } = renderHook(() => usePdfViewer({ src: '/a.pdf' }))
+
+		act(() => result.current.zoom.setValue(2))
+
+		act(() => result.current.zoom.fitTo('width'))
+
+		expect(result.current.zoom).toMatchObject({ value: 1, fit: 'width' })
+	})
+
+	it('follows a new fit prop after the reader returns to the fit of the viewer', async () => {
+		await seedDocument('/a.pdf')
+
+		const { result, rerender } = renderHook(
+			({ fit }: { fit: 'page' | 'width' }) => usePdfViewer({ src: '/a.pdf', fit }),
+			{ initialProps: { fit: 'page' } },
+		)
+
+		act(() => result.current.zoom.fitTo('width'))
+
+		act(() => result.current.zoom.fitTo('page'))
+
+		rerender({ fit: 'width' })
+
+		expect(result.current.zoom.fit).toBe('width')
+	})
+})

@@ -571,6 +571,64 @@ describe('usePdfViewerMagnifier over a pan', () => {
 		expect(result.current.open).toBe(false)
 	})
 
+	it('drops the point of the open lens when the mouse leaves the page', async ({ clock }) => {
+		const { result, move, leave, scroll } = setup()
+
+		const frame = frameAt(() => 0)
+
+		act(() => {
+			move(pointerOn(frame, 120, 300))
+
+			scroll()
+		})
+
+		await clock.advance(300)
+
+		act(() => {
+			leave(pointerOn(frame, 120, 300))
+		})
+
+		expect(result.current.point).toBeNull()
+	})
+
+	it('drops the return of a pan when the loupe turns off before the page comes to rest', async ({
+		clock,
+	}) => {
+		const { result, rerender } = renderHook(
+			({ on }: { on: boolean }) => usePdfViewerMagnifier(on ? settings : null),
+			{ initialProps: { on: true } },
+		)
+
+		const frame = frameAt(() => 0)
+
+		const { onPointerMove } = result.current.referenceProps
+
+		act(() => {
+			;(onPointerMove as (event: ReactPointerEvent<HTMLElement>) => void)(
+				pointerOn(frame, 120, 300),
+			)
+
+			document.dispatchEvent(new Event('scroll'))
+		})
+
+		rerender({ on: false })
+
+		rerender({ on: true })
+
+		// A move after the loupe turns on again opens the lens only through the dwell.
+		act(() => {
+			;(
+				result.current.referenceProps.onPointerMove as (
+					event: ReactPointerEvent<HTMLElement>,
+				) => void
+			)(pointerOn(frame, 130, 300))
+		})
+
+		await clock.advance(300)
+
+		expect(result.current.open).toBe(false)
+	})
+
 	/** A loupe the consumer never asked for attaches nothing, and a pan is nothing to it. */
 	it('watches for no pan when there is no loupe', () => {
 		const { result } = renderHook(() => usePdfViewerMagnifier(null))

@@ -35,8 +35,11 @@ function zoomedViewport() {
 
 	scroller.scrollTo = scrollTo
 
-	/** A new layer in the viewport. With `current`, it holds a box of the current match. */
-	function layer(current: boolean) {
+	/**
+	 * A new layer in the viewport. With `current`, it holds a box of the current match. With
+	 * `laidOut` false, that box has no layout yet.
+	 */
+	function layer(current: boolean, { laidOut = true } = {}) {
 		const node = document.createElement('div')
 
 		if (current) {
@@ -48,7 +51,7 @@ function zoomedViewport() {
 
 			hit.getBoundingClientRect = () => box
 
-			hit.getClientRects = () => [box] as unknown as DOMRectList
+			hit.getClientRects = () => (laidOut ? [box] : []) as unknown as DOMRectList
 
 			node.append(hit)
 		}
@@ -181,6 +184,18 @@ describe('usePdfViewerSearch', () => {
 		expect(result.current.current).toBe(2)
 
 		expect(goToPage).toHaveBeenLastCalledWith(3)
+	})
+
+	it('makes the first match current when the reader types past the last match', () => {
+		const goToPage = vi.fn()
+
+		const { result } = renderSearch({ safePage: 4, goToPage })
+
+		act(() => result.current.setQuery('total'))
+
+		expect(result.current.current).toBe(0)
+
+		expect(goToPage).toHaveBeenLastCalledWith(1)
 	})
 
 	it('wraps at each end of the document', () => {
@@ -400,6 +415,22 @@ describe('usePdfViewerSearch', () => {
 		act(() => result.current.reveal(layer(true)))
 
 		expect(scrollTo).toHaveBeenCalledTimes(2)
+	})
+
+	it('waits to scroll until the box of the current match has a layout', () => {
+		const { scrollTo, layer } = zoomedViewport()
+
+		const { result } = renderSearch({ safePage: 2 })
+
+		act(() => result.current.setQuery('total'))
+
+		act(() => result.current.reveal(layer(true, { laidOut: false })))
+
+		expect(scrollTo).not.toHaveBeenCalled()
+
+		act(() => result.current.reveal(layer(true)))
+
+		expect(scrollTo).toHaveBeenCalledOnce()
 	})
 
 	it('clears the matches with the query', () => {

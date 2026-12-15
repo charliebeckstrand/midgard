@@ -428,6 +428,21 @@ describe('pdf viewer document cache · bound', () => {
 		expect(globalThis.URL.revokeObjectURL).toHaveBeenCalledWith('blob:doc-/1.pdf')
 	})
 
+	it('keeps a document that a viewer came back to, and evicts the next oldest', async () => {
+		for (const src of ['/1.pdf', '/2.pdf', '/3.pdf', '/4.pdf']) await resident(src)
+
+		subscribeDocument('/1.pdf', () => {})()
+
+		await resident('/5.pdf')
+
+		expect(documentCacheState().map((entry) => entry.src)).toEqual([
+			'/3.pdf',
+			'/4.pdf',
+			'/1.pdf',
+			'/5.pdf',
+		])
+	})
+
 	it('never evicts a document a viewer is still showing', async () => {
 		await resident('/held.pdf')
 
@@ -967,7 +982,8 @@ describe('pdf viewer document cache · sharp rasters', () => {
 
 		focusPage('/a.pdf', viewer, 0)
 
-		sizePage('/a.pdf', viewer, 1000)
+		// 1.1 times the slot rounds up to 1.25.
+		sizePage('/a.pdf', viewer, 880)
 
 		await pages.landBitmap(800)
 

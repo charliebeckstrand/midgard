@@ -119,6 +119,10 @@ describe('Markdown', () => {
 			'a loose item',
 			'- [x] Ship **the** `fix` &amp; [docs](https://example.com)\n\n  More text\n\n- [ ] b',
 		],
+		[
+			'an item with a hard line break',
+			'- [x] Ship **the** `fix` &amp;  \n  [docs](https://example.com)',
+		],
 	])('names the checkbox of %s from the plain text of the item', (_name, md) => {
 		renderUI(<Markdown>{md}</Markdown>)
 
@@ -131,6 +135,16 @@ describe('Markdown', () => {
 		expect(screen.getByRole('checkbox', { name: 'Parent' })).toBeUnchecked()
 
 		expect(screen.getByRole('checkbox', { name: 'Child' })).toBeChecked()
+	})
+
+	it.for([
+		['0. zero', '0'],
+		['3. three', '3'],
+		['1. one', null],
+	] as const)('gives the ordered list %j the start %j', ([md, start]) => {
+		const { container } = renderUI(<Markdown>{md}</Markdown>)
+
+		expect(container.querySelector('ol')?.getAttribute('start')).toBe(start)
 	})
 
 	it('renders GFM tables', () => {
@@ -180,14 +194,15 @@ describe('Markdown', () => {
 		expect(el?.querySelector('img')).not.toHaveAttribute('src')
 	})
 
-	it('keeps safe link URLs and data-URI images', () => {
-		const { container } = renderUI(
-			<Markdown>{'[ok](https://example.com) ![pic](data:image/png;base64,iVBORw0KGgo=)'}</Markdown>,
-		)
+	// `safeUrl` holds the table of schemes. Only an image takes `data:`.
+	it('gives a data URI to an image and not to a link', () => {
+		const data = 'data:image/png;base64,iVBORw0KGgo='
+
+		const { container } = renderUI(<Markdown>{`[file](${data}) ![pic](${data})`}</Markdown>)
 
 		const el = bySlot(container, 'markdown')
 
-		expect(el?.querySelector('a')).toHaveAttribute('href', 'https://example.com')
+		expect(el?.querySelector('a')).not.toHaveAttribute('href')
 
 		expect(el?.querySelector('img')?.getAttribute('src')).toMatch(/^data:image\/png/)
 	})

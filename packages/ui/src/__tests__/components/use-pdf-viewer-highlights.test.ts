@@ -5,7 +5,8 @@ import {
 	HIGHLIGHT_ID_ATTR,
 	usePdfViewerHighlights,
 } from '../../components/pdf-viewer/use-pdf-viewer-highlights'
-import { attach, mockDomGeometry, noop } from '../helpers'
+import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
+import { attach, mockDomGeometry, noop, stubMatchMedia } from '../helpers'
 
 // The hook takes the document as arguments, so these are the whole of what a case needs: no
 // `<PdfViewer>`, no context stub, and no rasterizer. Each test names the one decision it is
@@ -199,17 +200,15 @@ describe('usePdfViewerHighlights', () => {
 	})
 
 	it('waits for the pages of a cold document before it turns to the active region', () => {
-		const coldGoToPage = vi.fn()
+		const goToPage = vi.fn()
 
-		const loadedGoToPage = vi.fn()
+		type LoadProps = { activePage: typeof letter | undefined }
 
-		type LoadProps = { activePage: typeof letter | undefined; goToPage: (page: number) => void }
-
-		// A cold `src` has no pages yet: no page on screen, and a goToPage that does nothing.
-		const initialProps: LoadProps = { activePage: undefined, goToPage: coldGoToPage }
+		// A cold `src` has no pages yet: no page on screen, and goToPage does nothing there.
+		const initialProps: LoadProps = { activePage: undefined }
 
 		const { rerender } = renderHook(
-			({ activePage, goToPage }: LoadProps) =>
+			({ activePage }: LoadProps) =>
 				usePdfViewerHighlights({
 					highlights,
 					activeHighlightId: 'pro',
@@ -221,12 +220,12 @@ describe('usePdfViewerHighlights', () => {
 			{ initialProps },
 		)
 
-		expect(coldGoToPage).not.toHaveBeenCalled()
+		expect(goToPage).not.toHaveBeenCalled()
 
 		// The pages arrive, and the navigation runs once.
-		rerender({ activePage: letter, goToPage: loadedGoToPage })
+		rerender({ activePage: letter })
 
-		expect(loadedGoToPage).toHaveBeenCalledExactlyOnceWith(2)
+		expect(goToPage).toHaveBeenCalledExactlyOnceWith(2)
 	})
 
 	it('reports a press to the handler of the latest render, through one stable function', () => {
@@ -323,5 +322,62 @@ describe('usePdfViewerHighlights', () => {
 		result.current.revealOnShow()
 
 		expect(scrollTo).toHaveBeenCalledOnce()
+	})
+
+	// The ref of the region attaches before the layout effect of the commit that makes it
+	// active, and StrictMode replays the attach.
+	it('reveals a region once when its ref attaches in the commit that makes it active', () => {
+		const initialProps: ActiveIdProps = { activeHighlightId: 'total' }
+
+		const { result, rerender } = renderHook(
+			({ activeHighlightId }: ActiveIdProps) =>
+				usePdfViewerHighlights({
+					highlights,
+					activeHighlightId,
+					onActiveHighlightIdChange: noop,
+					activePage: letter,
+					safePage: 1,
+					goToPage: noop,
+				}),
+			{ initialProps },
+		)
+
+		const { node, scrollTo, show } = regionInZoomedViewport('tax')
+
+		show()
+
+		result.current.revealRef(node)
+
+		rerender({ activeHighlightId: 'tax' })
+
+		result.current.revealRef(node)
+
+		expect(scrollTo).toHaveBeenCalledOnce()
+	})
+
+	it.each([
+		[true, 'auto'],
+		[false, 'smooth'],
+	])('scrolls to a region with reduced motion %s as %s', (reduced, behavior) => {
+		stubMatchMedia((query) => reduced && query === REDUCED_MOTION_QUERY)
+
+		const { result } = renderHook(() =>
+			usePdfViewerHighlights({
+				highlights,
+				activeHighlightId: 'total',
+				onActiveHighlightIdChange: noop,
+				activePage: letter,
+				safePage: 1,
+				goToPage: noop,
+			}),
+		)
+
+		const { node, scrollTo, show } = regionInZoomedViewport('total')
+
+		show()
+
+		result.current.revealRef(node)
+
+		expect(scrollTo.mock.calls[0]?.[0].behavior).toBe(behavior)
 	})
 })
