@@ -4,7 +4,7 @@ import type { LightboxPhoto } from '../../components/lightbox'
 import { Lightbox, LightboxTrigger } from '../../components/lightbox'
 import { frames, getSlot, present, renderUI, screen } from '../helpers'
 import { press } from './helpers/drag'
-import { waitForNoTween } from './helpers/motion-frame'
+import { holdTweens, waitForNoTween } from './helpers/motion-frame'
 import { pause } from './helpers/wall-clock'
 
 /**
@@ -102,7 +102,7 @@ const expectSteppedAtRest = vi.defineHelper(() => {
 })
 
 /**
- * Sends a pointer event to the stage at `(dx, dy)` from its center. Each event carries its own
+ * Sends a pointer event to `target`, the stage by default, at `(dx, dy)` from the center of the stage. Each event carries its own
  * time, in ms, so the speed of a move does not depend on the speed of the runner.
  */
 function fire(
@@ -110,7 +110,11 @@ function fire(
 	dx: number,
 	dy: number,
 	timeStamp: number,
-	{ pointerId = 1, pointerType = 'touch' }: { pointerId?: number; pointerType?: string } = {},
+	{
+		pointerId = 1,
+		pointerType = 'touch',
+		target = stage(),
+	}: { pointerId?: number; pointerType?: string; target?: HTMLElement } = {},
 ) {
 	const box = stage().getBoundingClientRect()
 
@@ -128,7 +132,7 @@ function fire(
 
 	Object.defineProperty(event, 'timeStamp', { value: timeStamp })
 
-	stage().dispatchEvent(event)
+	target.dispatchEvent(event)
 }
 
 /**
@@ -251,6 +255,41 @@ describe('Lightbox press lifecycle (real browser)', () => {
 		await settle()
 
 		expectSteppedAtRest()
+	})
+
+	it('starts a swipe of a mouse on a step button at the threshold of a swipe', async () => {
+		await open()
+
+		const next = screen.getByRole('button', { name: 'Next photo' })
+
+		fire('pointerdown', 0, 0, 0, { pointerType: 'mouse', target: next })
+
+		fire('pointermove', -8, 0, 100, { pointerType: 'mouse', target: next })
+
+		expect(track().style.transform).toMatch(/^translateX\(-/)
+
+		fire('pointerup', -8, 0, 200, { pointerType: 'mouse', target: next })
+	})
+
+	it('swipes, and does not close, on a vertical press that catches the track during a slide', async () => {
+		await open()
+
+		// The slide holds at its middle, so the press catches the track between two photos.
+		const slide = await holdTweens(() => document.getAnimations(), 0.5, {
+			during: async () => arrowRight(),
+		})
+
+		fire('pointerdown', 0, 0, 0)
+
+		fire('pointermove', 0, 60, 500)
+
+		expect(photosOffRest()).toEqual([])
+
+		expect(stage()).not.toHaveAttribute('data-raised')
+
+		fire('pointerup', 0, 60, 1000)
+
+		for (const tween of slide) tween.play()
 	})
 
 	it('does not click a step button that a swipe starts and ends on', async () => {
