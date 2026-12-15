@@ -37,7 +37,7 @@ Thus give the edits that survive, in a new file, to `prover` again, with the bro
 An edit that changes nothing that a caller sees goes under `Not verified`, with the reason.
 Each other edit is a gap in the tests.
 When gaps stay, ask the person one time, with a decision card when the session has one, and not with an offer in plain text.
-List the gaps, give one option as the recommendation with a reason, and do the work of that option while you wait.
+List the gaps, recommend one option with a reason, and do its work while you wait.
 Use these options, word for word:
 
 | Option | Consequence |
@@ -46,8 +46,6 @@ Use these options, word for word:
 | Add tests in a follow-up thread | When this PR merges, I start a new thread that adds the tests. If the PR closes without merging, no thread starts. |
 | Add no tests | No tests are added. The PR lists each surviving bug under Not verified. |
 
-Recommend the first option when the tests are small and in the units that the change touches.
-Recommend the second option when the gaps were in the code before the change, or need browser tests.
 For the second and the third option, put each gap under `Not verified`.
 
 ## 2. Docs
