@@ -40,12 +40,16 @@ Do not edit a file of the repository.
 
 2.2 An output path for the JSON file, outside the repository.
 
+2.3 Optional: the line ranges of the file to seed, and the count of edits.
+
 ## 3. Method
 
 3.1 Read the unit, its TSDoc, and the source files that it imports when a bug needs them.
 Do not read a consumer to find what it uses: a bug in a branch that no consumer reaches is a fact for the caller too.
 
 3.2 Write 5 to 10 edits.
+When the caller gives a count, write at most that many.
+When the caller gives line ranges, each edit changes a line of those ranges, and fewer edits are correct when the ranges hold fewer bugs.
 Each edit is one small change, of one to three lines, that a caller of the unit can see for some input.
 Spread the edits over the parts of the unit.
 Examples are a condition, a default, a boundary, a cleanup, a restore, a dependency list, and an order of steps.

@@ -126,6 +126,15 @@ A push does not start a review.
 The review only writes comments, and a merge does not require it.
 It follows the rules of [`.claude/skills/review/rules.md`](../../.claude/skills/review/rules.md), and the [`review`](../../.claude/skills/review/SKILL.md) skill applies the same rules before a pull request opens ([`workflow`](../../.claude/skills/workflow/SKILL.md) §5).
 
+The `Seed` workflow (`seed.yml`) seeds bugs into the `ui` source that a pull request changed, and writes one comment with each bug that no test caught.
+It starts when a pull request opens, and when a comment of a collaborator starts with `@claude seed`.
+The rules of the `Claude review` workflow for a fork, a bot, and a push apply (`review-bot-boundary.test.ts`).
+The commit is the seed of the draw: the job takes 3 of the changed files in the order of a hash of the head commit and the path.
+The [`seeder`](../../.claude/agents/seeder.md) agent writes at most 5 bugs in the changed lines of each file, with no test file in its checkout.
+The mutant mode of the [`prove`](../../.claude/skills/prove/SKILL.md) script (§4) then runs the direct tests of each file against each bug.
+A run writes a first comment only when a bug survived, and a later run updates that comment.
+A bug that no test caught is a fact, not a verdict, so a merge does not require the job.
+
 ## Behaviors that surprise
 
 - A re-run of a job uses the commit and the workflow file of the first run.

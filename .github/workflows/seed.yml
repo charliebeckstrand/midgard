@@ -1,0 +1,219 @@
+name: Seed
+
+# Seeds bugs into the `ui` source that a pull request changed, runs the direct
+# tests of those files against each bug, and writes one comment with each bug
+# that no test caught. The job is not a part of CI, so it cannot delay or stop
+# a merge. A bug that no test caught is a fact, not a verdict: the edit can
+# change nothing that a caller sees (`.claude/skills/prove/SKILL.md` §4.4).
+#
+# The job has a fixed size: 3 files, 5 bugs for each file, and only the direct
+# tests. The `seeder` agent writes the bugs, and each run spends usage of the
+# Claude plan that the token belongs to. Thus the job starts at the two points
+# of `claude-review.yml`, with the same rules for a bot and a fork:
+#
+# - A pull request opens, also as a draft.
+# - A collaborator writes a comment that starts with `@claude seed`.
+on:
+  pull_request:
+    types: [opened]
+  # zizmor flags `issue_comment` as a dangerous trigger. The `if` of the job
+  # and the `pr` step hold the guards of `claude-review.yml` (decision of
+  # 2026-11-16).
+  issue_comment: # zizmor: ignore[dangerous-triggers]
+    types: [created]
+
+permissions:
+  contents: read
+
+jobs:
+  seed:
+    if: >-
+      (github.event_name == 'pull_request'
+        && github.event.pull_request.user.type != 'Bot'
+        && github.event.pull_request.head.repo.full_name == github.repository)
+      || (github.event_name == 'issue_comment'
+        && github.event.issue.pull_request
+        && github.event.issue.state == 'open'
+        && github.event.issue.user.type != 'Bot'
+        && startsWith(github.event.comment.body, '@claude seed')
+        && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The concurrency is on the job, as in `claude-review.yml`: each comment of
+    # a person starts a run, and a skipped job must not cancel a run in
+    # progress.
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event.issue.number }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      # The report step writes the comment with the job token.
+      pull-requests: write
+    env:
+      PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+      REPO: ${{ github.repository }}
+    steps:
+      # A comment event carries no commit, so both events read the head and the
+      # base here. The later steps use the head commit that this step examined,
+      # not a later push. An `issue_comment` run gets the secrets for any pull
+      # request, so the step stops the run for a fork. `SEED` is the folder of
+      # the later steps for the draw, the edits, and the results.
+      - id: pr
+        run: |
+          read -r fork sha base < <(gh pr view "$PR" --repo "$REPO" --json isCrossRepository,headRefOid,baseRefOid --jq '"\(.isCrossRepository) \(.headRefOid) \(.baseRefOid)"')
+          if [ "$fork" != "false" ]; then
+            echo "::notice::The pull request comes from a fork, so no seed runs."
+          else
+            printf 'sha=%s\nbase=%s\n' "$sha" "$base" >> "$GITHUB_OUTPUT"
+            echo "SEED=$RUNNER_TEMP/seed" >> "$GITHUB_ENV"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      # The whole history, because the draw needs the merge base of the pull
+      # request. `persist-credentials: false` keeps the job token out of
+      # `.git/config`, which Claude and the tests of the pull request can read.
+      - if: steps.pr.outputs.sha
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.pr.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The draw: the source files of `ui` that the pull request changed, in
+      # the order of a hash of the head commit and the path, and the first 3
+      # of them. The commit is the seed of the draw, so a second run on the
+      # same commit draws the same files. A file with only removed lines has
+      # no line to seed, and is not in the draw.
+      #
+      # Each line of `tasks` is the task of one `seeder` call: the file, the
+      # lines that the pull request changed in it, and the output path.
+      - id: draw
+        if: steps.pr.outputs.sha
+        run: |
+          mkdir -p "$SEED"
+          from=$(git merge-base "$BASE" "$SHA")
+          git diff --name-only --diff-filter=AM "$from" "$SHA" -- \
+            'packages/ui/src/*.ts' 'packages/ui/src/*.tsx' \
+            ':(exclude,glob)**/__tests__/**' ':(exclude,glob)**/__benchmarks__/**' \
+            ':(exclude,glob)**/*.test.*' ':(exclude,glob)**/*.bench.*' ':(exclude,glob)**/*.d.ts' |
+            while read -r path; do
+              lines=$(git diff -U0 "$from" "$SHA" -- "$path" |
+                sed -nE 's/^@@ -[0-9,]+ \+([0-9]+)(,([0-9]+))? @@.*/\1 \3/p' |
+                awk '$2 != "0" { end = $1 + ($2 == "" ? 1 : $2) - 1; printf "%s%s", sep, ($1 == end ? $1 : $1 "-" end); sep = ", " }')
+              if [ -n "$lines" ]; then
+                printf '%s\t%s\t%s\n' "$(printf '%s %s' "$SHA" "$path" | sha256sum | cut -d ' ' -f 1)" "$path" "$lines"
+              fi
+            done | sort | head -n 3 | cut -f 2- > "$SEED/draw.tsv"
+          if [ ! -s "$SEED/draw.tsv" ]; then
+            echo "::notice::The pull request changes no source file of ui, so no seed runs."
+            exit 0
+          fi
+          {
+            echo "paths=$(cut -f 1 "$SEED/draw.tsv" | jq -R . | jq -sc .)"
+            echo 'tasks<<END_OF_TASKS'
+            awk -F '\t' -v out="$SEED" '{ printf "- File %s, lines %s, at most 5 edits, output path %s/%d.json\n", $1, $2, out, NR }' "$SEED/draw.tsv"
+            echo 'END_OF_TASKS'
+          } >> "$GITHUB_OUTPUT"
+        env:
+          BASE: ${{ steps.pr.outputs.base }}
+          SHA: ${{ steps.pr.outputs.sha }}
+
+      # The bugs are blind: a bug that a test shaped finds only what the tests
+      # already check. The hook of the `seeder` agent stops its reads of a
+      # test, but the session that starts the agents has no such hook. With no
+      # test file in the checkout, no session can read one.
+      - if: steps.draw.outputs.tasks
+        run: git ls-files -z '*/__tests__/*' '*.test.*' '*.spec.*' | xargs -0 rm -f
+
+      # The action restores `.claude/` from the base branch before Claude
+      # starts, so a pull request cannot change the agent or the hook that run
+      # next to the token. The restored files stay for the later steps, so the
+      # run step uses the `prove` script of the base branch too.
+      #
+      # The session can only start agents, read a file, and write a file. The
+      # `seeder` agents write to `$SEED`, outside the checkout.
+      #
+      # A failure of this step does not fail the job. The usage limit of the
+      # plan and a token that is not set are the usual causes, and the next
+      # step then ends the run with a notice.
+      - if: steps.draw.outputs.tasks
+        continue-on-error: true
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN || secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK }}
+          github_token: ${{ github.token }}
+          claude_args: >-
+            --strict-mcp-config
+            --model sonnet
+            --add-dir ${{ runner.temp }}/seed
+            --allowedTools "Agent,Read,Write"
+          prompt: |
+            Start one `seeder` agent for each task below, all in one message. Give each agent its task as it is. Do nothing else: read no file, and write no file.
+
+            ${{ steps.draw.outputs.tasks }}
+
+      # The test files come back for the run step. Then the step joins the
+      # edits of the agents into one file. It keeps only an edit of a drawn
+      # file, because the run step writes each edit to its path.
+      - id: mutants
+        if: steps.draw.outputs.tasks
+        run: |
+          git ls-files -z --deleted | xargs -0 git checkout --
+          shopt -s nullglob
+          files=("$SEED"/[0-9]*.json)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::notice::The seeder wrote no edit, so no test runs."
+            exit 0
+          fi
+          jq -s --argjson paths "$PATHS" 'add | map(select(.path as $path | $paths | index($path)))' "${files[@]}" > "$SEED/mutants.json"
+          echo "written=true" >> "$GITHUB_OUTPUT"
+        env:
+          PATHS: ${{ steps.draw.outputs.paths }}
+
+      # The install runs the scripts of the pull request, so it comes after
+      # the step that holds the Claude token.
+      - if: steps.mutants.outputs.written
+        uses: ./.github/actions/setup
+
+      # The first call makes the plan, and the second call runs the edits for
+      # at most 300 s. Exit code 3 means that edits stay, and the report then
+      # counts them as edits with no result.
+      - if: steps.mutants.outputs.written
+        run: |
+          prove() { node .claude/skills/prove/scripts/prove.mjs --mutants "$SEED/mutants.json" --out "$SEED/out" "$@" || [ $? -eq 3 ]; }
+          prove
+          prove --budget 300
+
+      # One comment for each pull request, which a later run updates. A run
+      # writes a first comment only when an edit survived. An `assertion`
+      # result is a caught edit. A `crash`, a `timeout`, a `flaky` result, and
+      # an edit that did not run have no result.
+      - if: steps.mutants.outputs.written
+        run: |
+          jq -r --arg sha "$SHA" --arg run "$RUN" '
+            .hunks as $all
+            | ($all | map(select(.result == "assertion")) | length) as $caught
+            | ($all | map(select(.result == "survived"))) as $survived
+            | (($all | length) - $caught - ($survived | length)) as $other
+            | "<!-- seed -->",
+              "**Seeded bugs: \($all | length) seeded in \($all | map(.path) | unique | length) files, \($caught) caught, \($survived | length) survived\(if $other > 0 then ", \($other) with no result" else "" end)**",
+              "",
+              ($survived[] | "<details><summary><code>\(.path):\(.newStart)</code> \(.bug)</summary>\n\n~~~diff\n\(.find | split("\n") | map("- " + .) | join("\n"))\n\(.replace | split("\n") | map("+ " + .) | join("\n"))\n~~~\n\n</details>\n"),
+              (if ($survived | length) > 0
+                then "No test failed with these edits. For each one, add a test that fails with it, or answer why it changes nothing that a caller sees."
+                else "A test caught each edit that ran." end),
+              "",
+              "<sub>[Run](\($run)) on \($sha[0:9]). The edits are in the code that this pull request changed.</sub>"
+          ' "$SEED/out/state.json" > "$SEED/comment.md"
+          sed -n 2p "$SEED/comment.md" >> "$GITHUB_STEP_SUMMARY"
+          comment=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | select(.body | startswith("<!-- seed -->")) | .id' | tail -n 1)
+          if [ -n "$comment" ]; then
+            gh api --method PATCH "repos/$REPO/issues/comments/$comment" -F "body=@$SEED/comment.md" --silent
+          elif grep -q '^<details>' "$SEED/comment.md"; then
+            gh pr comment "$PR" --repo "$REPO" --body-file "$SEED/comment.md"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ steps.pr.outputs.sha }}
