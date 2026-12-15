@@ -19,6 +19,7 @@ import {
 	CALLOUT_TEXT_GAP,
 	pieCalloutFit,
 	pieCallouts,
+	pieSlices,
 } from '../engine/chart-geometry/pie'
 import type { ChartTextStyle, TextWidth } from '../engine/chart-text-width'
 import { useChartSeriesEmphasis } from '../engine/context'
@@ -29,7 +30,7 @@ import { LABEL_EXIT, labelFade, sliceGroupClass } from './sector-chart-marks'
 import { useSliceReflowed } from './use-sector-chart-slice-reflowed'
 
 /** A placed callout with its resolved label text. @internal */
-type CalloutLabel = PieCallout & { text: string }
+export type CalloutLabel = PieCallout & { text: string }
 
 /**
  * The classes of a callout label. The measurement of its width sets the same
@@ -196,7 +197,7 @@ export const CALLOUT_FRAME: FrameStep = {
 }
 
 /**
- * Whether the callouts draw in the measured box. They are off below
+ * Whether the callouts draw in a box. They are off below
  * {@link CALLOUT_MIN_WIDTH}, where the columns would cut most names, and where
  * the box reads spark. The chart then draws a bare pie that fills the box with
  * the plain gap, and the legend names the slices. The box does not depend on
@@ -204,7 +205,7 @@ export const CALLOUT_FRAME: FrameStep = {
  *
  * @internal
  */
-export function calloutsShown(show: boolean, frameWidth: number, frameHeight: number): boolean {
+function calloutsShown(show: boolean, frameWidth: number, frameHeight: number): boolean {
 	return show && frameWidth >= CALLOUT_MIN_WIDTH && !isSparkBox(frameWidth, frameHeight)
 }
 
@@ -217,7 +218,7 @@ export function calloutsShown(show: boolean, frameWidth: number, frameHeight: nu
  *
  * @internal
  */
-export function resolveFit(
+function resolveFit(
 	show: boolean,
 	spec: CalloutSpec,
 	frameWidth: number,
@@ -231,7 +232,7 @@ export function resolveFit(
 }
 
 /** Places the callouts around the pie, each with the text of its visible slice. @internal */
-export function buildCallouts(
+function buildCallouts(
 	spec: CalloutSpec,
 	slices: PieSlice[],
 	center: { x: number; y: number },
@@ -245,6 +246,64 @@ export function buildCallouts(
 		top: CALLOUT_LINE,
 		bottom: frameHeight - CALLOUT_LINE,
 	}).map((placed) => ({ ...placed, text: spec.shown[placed.index] ?? '' }))
+}
+
+/** What {@link pieLayout} lays out: the slices and the callouts of the visible rows. @internal */
+export type PieLayoutInput = {
+	/** Whether the chart has callouts. */
+	show: boolean
+	spec: CalloutSpec
+	/** The value of each row, or `null` for a row that takes no slice. */
+	values: (number | null)[]
+	/** Hole radius as a fraction of the outer radius. */
+	innerRatio: number
+}
+
+/** The drawing of a pie in one box. @internal */
+export type PieLayout = {
+	radius: number
+	innerRadius: number
+	center: { x: number; y: number }
+	slices: PieSlice[]
+	/** The callouts that draw in the box, or none. */
+	callouts: CalloutLabel[]
+}
+
+/**
+ * The drawing of a pie in a box of `frameWidth` by `frameHeight`: its fit,
+ * its slices, and its callouts. The measured chart and the prepaint each read
+ * it, so the two draw one layout.
+ *
+ * @internal
+ */
+export function pieLayout(
+	{ show, spec, values, innerRatio }: PieLayoutInput,
+	frameWidth: number,
+	frameHeight: number,
+): PieLayout {
+	const drawCallouts = calloutsShown(show, frameWidth, frameHeight)
+
+	// A dropped callout returns the pie to the plain gap all round, so it fills the
+	// box rather than holding the taller callout band's margin.
+	const vMargin = drawCallouts ? CALLOUT_FRAME.vMargin : MARK_GAP * 2
+
+	const fit = resolveFit(drawCallouts, spec, frameWidth, frameHeight / 2 - vMargin)
+
+	const radius = Math.max(0, fit.radius)
+
+	const innerRadius = radius * innerRatio
+
+	const center = { x: fit.cx, y: frameHeight / 2 }
+
+	const slices =
+		radius > 0
+			? pieSlices(values, { cx: center.x, cy: center.y, radius, innerRadius, pad: MARK_GAP })
+			: []
+
+	const callouts =
+		drawCallouts && radius > 0 ? buildCallouts(spec, slices, center, radius, frameHeight) : []
+
+	return { radius, innerRadius, center, slices, callouts }
 }
 
 /** Props for {@link SectorChartCallouts}. @internal */

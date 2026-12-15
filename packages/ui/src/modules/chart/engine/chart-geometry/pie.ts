@@ -513,6 +513,16 @@ export type PieCallout = {
 	y: number
 	/** Right-side labels read outward from the start, left-side from the end. */
 	anchor: 'start' | 'end'
+	/**
+	 * Where the leader turns to the nub: the elbow, or the end of its run along
+	 * the leader circle.
+	 */
+	knee: { x: number; y: number }
+	/**
+	 * Whether the declump moved the label off the height of its elbow. Its
+	 * leader then follows the leader circle.
+	 */
+	moved: boolean
 }
 
 /** Options for {@link pieCallouts}. @internal */
@@ -619,6 +629,16 @@ function movedLeader(
 }
 
 /**
+ * The radial run of the leader of a callout at `mid` degrees: from the slice
+ * edge out to the elbow, {@link CALLOUT_LEADER} long.
+ *
+ * @internal
+ */
+export function calloutRun(mid: number): { x: number; y: number } {
+	return at(0, 0, CALLOUT_LEADER, mid)
+}
+
+/**
  * The `count` entries of the largest slices, in their first order. @internal
  */
 function largest<E extends { slice: PieSlice }>(entries: E[], count: number): E[] {
@@ -707,6 +727,8 @@ export function pieCallouts(
 				x: nubX + CALLOUT_TEXT_GAP * dir,
 				y,
 				anchor: dir > 0 ? ('start' as const) : ('end' as const),
+				knee: moved.knee,
+				moved: moved.points.length > 0,
 			}
 		})
 	})
