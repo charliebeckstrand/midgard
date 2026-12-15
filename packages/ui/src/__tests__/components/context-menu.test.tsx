@@ -575,7 +575,7 @@ describe('ContextMenu focus restore', () => {
 	it.each([
 		['the pointer', (field: HTMLElement) => fireEvent.pointerDown(field, { button: 2 })],
 		[
-			'the pointer after a plain F10',
+			'a right-click after a plain F10',
 			(field: HTMLElement) => fireEvent.keyDown(field, { key: 'F10' }),
 		],
 	])('leaves focus alone after a menu that %s opened closes', (_, before) => {

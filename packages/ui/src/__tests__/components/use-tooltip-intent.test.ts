@@ -186,7 +186,7 @@ describe('useTooltipIntent in Safari on a Mac', () => {
 	})
 })
 
-/** The pointer gate of a hover, and the gates that keep an intent through a key or a change of `enabled`. */
+/** The pointer gate of a hover, the key that keeps a focus, and the clear of an intent when the tooltip turns off. */
 describe('useTooltipIntent gates', () => {
 	it('opens a hover before any pointer event, as for a mouse that rests on a node that mounted under it', () => {
 		expect(hoverOpens(null)).toBe(true)

@@ -88,7 +88,11 @@ describe('useCalendarFocus: grid', () => {
 
 		present<HTMLButtonElement>(grid.querySelectorAll('button').item(index), 'button').focus()
 
-		handleGridKeyDown(makeKeyEvent('ArrowUp'))
+		const event = makeKeyEvent('ArrowUp')
+
+		handleGridKeyDown(event)
+
+		expect(event.preventDefault).toHaveBeenCalled()
 
 		const headerButtons = header.querySelectorAll('button')
 

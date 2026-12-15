@@ -146,7 +146,7 @@ describe('sparklineGeometry', () => {
 		expect(sparklineGeometry([0, 0, 0], { ...box }).baseline).toBe(38)
 	})
 
-	it('keeps each bar 1 unit wide when the gap fills its slot', () => {
+	it('keeps each bar 1 unit wide when its slot leaves less room after the gap', () => {
 		const geometry = sparklineGeometry(
 			Array.from({ length: 50 }, (_, index) => index),
 			{ ...box },
