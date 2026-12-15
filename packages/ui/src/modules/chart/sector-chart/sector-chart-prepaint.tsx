@@ -41,7 +41,7 @@ const VIEW_BOX = `${-UNIT} ${-UNIT} ${UNIT * 2} ${UNIT * 2}`
 const INSET = MARK_GAP * 2
 
 /** The slices of a pie that a prepaint draws. @internal */
-type PieSlicesProps = {
+type PrepaintSlices = {
 	/** The value of each row, or `null` for a row that takes no slice. */
 	values: (number | null)[]
 	/** Hole radius as a fraction of the outer radius. */
@@ -54,7 +54,7 @@ type PieSlicesProps = {
 }
 
 /** Props for {@link SectorChartPrepaint}. @internal */
-type SectorChartPrepaintProps = PieSlicesProps
+type SectorChartPrepaintProps = PrepaintSlices
 
 /**
  * The slices of a pie or a donut before the frame is measured. With no
@@ -100,7 +100,7 @@ export function SectorChartPrepaint({ texture, ...slices }: SectorChartPrepaintP
 type PieCircle = { cx: string; cy: string; scale: string }
 
 /** Props for {@link PieSlices}. @internal */
-type PlacedSlicesProps = PieSlicesProps & {
+type PieSlicesProps = PrepaintSlices & {
 	/**
 	 * The circle of the pie. Without it, the pie meets the SVG, as
 	 * {@link ScaledPie} scales it.
@@ -141,7 +141,7 @@ function PieSlices({
 	texture,
 	circle,
 	origin = 0,
-}: PlacedSlicesProps) {
+}: PieSlicesProps) {
 	const maskId = useId()
 
 	const emphasis = useChartSeriesEmphasis()
@@ -337,7 +337,7 @@ export function calloutPieSource(
 }
 
 /** Props for {@link CalloutPiePrepaint}. @internal */
-type CalloutPiePrepaintProps = PieSlicesProps & {
+type CalloutPiePrepaintProps = PrepaintSlices & {
 	/** The fitted steps of the pie (`useCalloutSteps`). */
 	steps: PrepaintStep<CalloutPiePart>[]
 }
@@ -370,7 +370,7 @@ export function CalloutPiePrepaint({ steps, ...slices }: CalloutPiePrepaintProps
 }
 
 /** The slices of a callout pie, scaled to the circle of its step. @internal */
-function PieView({ part, slices }: { part: FittedPart<PiePart>; slices: PieSlicesProps }) {
+function PieView({ part, slices }: { part: FittedPart<PiePart>; slices: PrepaintSlices }) {
 	const { cx, cy, r } = part.at
 
 	return (
@@ -429,6 +429,8 @@ function CalloutView({
 	return (
 		<div
 			data-slot="chart-callout"
+			// The drawing is physical, as the measured drawing is.
+			dir="ltr"
 			className={cn(
 				'absolute inset-0',
 				LENGTH_RATIO,

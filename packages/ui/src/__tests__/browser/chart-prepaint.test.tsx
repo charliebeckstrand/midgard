@@ -193,6 +193,12 @@ const SECTORS: Record<string, ReactElement> = {
 	// the circle, the leaders, and the labels at each width. Below 512 px the
 	// callouts drop, and the bare pie fills the box.
 	callouts: <PieChart aria-label="Callouts" data={SHARES} series={SLICES} labels={CALLOUTS} />,
+	// The drawing is physical in a right-to-left page, as the measured drawing is.
+	'callouts rtl': (
+		<div dir="rtl">
+			<PieChart aria-label="Callouts" data={SHARES} series={SLICES} labels={CALLOUTS} />
+		</div>
+	),
 	'callout texture donut': (
 		<DonutChart
 			aria-label="Callout texture"
