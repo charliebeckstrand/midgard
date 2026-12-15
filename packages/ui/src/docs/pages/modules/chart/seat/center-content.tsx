@@ -1,5 +1,5 @@
 import { SeatChart } from 'ui/modules/chart'
-import { Stat, StatLabel, StatValue } from 'ui/stat'
+import { Stat, StatValue } from 'ui/stat'
 
 export default function CenterContent() {
 	return (
@@ -12,7 +12,6 @@ export default function CenterContent() {
 			]}
 		>
 			<Stat className="items-center">
-				<StatLabel>Seats</StatLabel>
 				<StatValue>435</StatValue>
 			</Stat>
 		</SeatChart>
