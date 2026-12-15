@@ -112,7 +112,7 @@ An edit that does not load is a bad seed.
 A survivor is a fact, not a verdict.
 The caller judges if the edit is equivalent, or if the unit needs a test.
 
-4.5 The `Seed` workflow (`.github/workflows/seed.yml`) runs this mode on each pull request that changes `ui` source.
+4.5 The `Seed` workflow (`.github/workflows/seed.yml`) runs this mode on the `ui` source that a pull request changed, when the pull request opens.
 It writes a comment on the pull request with each edit that survived.
 For each one, add a test that fails with the edit, or answer in the pull request why the edit is equivalent.
 

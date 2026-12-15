@@ -84,7 +84,9 @@ jobs:
       # the order of a hash of the head commit and the path, and the first 3
       # of them. The commit is the seed of the draw, so a second run on the
       # same commit draws the same files. A file with only removed lines has
-      # no line to seed, and is not in the draw.
+      # no line to seed, and is not in the draw. With `--no-renames`, a file
+      # that the pull request moved is a new file, and each line of it is a
+      # changed line.
       #
       # Each line of `tasks` is the task of one `seeder` call: the file, the
       # lines that the pull request changed in it, and the output path.
@@ -93,16 +95,16 @@ jobs:
         run: |
           mkdir -p "$SEED"
           from=$(git merge-base "$BASE" "$SHA")
-          git diff --name-only --diff-filter=AM "$from" "$SHA" -- \
+          git diff --name-only --no-renames --diff-filter=AM "$from" "$SHA" -- \
             'packages/ui/src/*.ts' 'packages/ui/src/*.tsx' \
             ':(exclude,glob)**/__tests__/**' ':(exclude,glob)**/__benchmarks__/**' \
             ':(exclude,glob)**/*.test.*' ':(exclude,glob)**/*.bench.*' ':(exclude,glob)**/*.d.ts' |
             while read -r path; do
-              lines=$(git diff -U0 "$from" "$SHA" -- "$path" |
+              lines=$(git diff -U0 --no-renames "$from" "$SHA" -- "$path" |
                 sed -nE 's/^@@ -[0-9,]+ \+([0-9]+)(,([0-9]+))? @@.*/\1 \3/p' |
                 awk '$2 != "0" { end = $1 + ($2 == "" ? 1 : $2) - 1; printf "%s%s", sep, ($1 == end ? $1 : $1 "-" end); sep = ", " }')
               if [ -n "$lines" ]; then
-                printf '%s\t%s\t%s\n' "$(printf '%s %s' "$SHA" "$path" | sha256sum | cut -d ' ' -f 1)" "$path" "$lines"
+                printf '%s\t%s\t%s\n' "$(printf '%s %s' "$SHA" "$path" | git hash-object --stdin)" "$path" "$lines"
               fi
             done | sort | head -n 3 | cut -f 2- > "$SEED/draw.tsv"
           if [ ! -s "$SEED/draw.tsv" ]; then
@@ -189,7 +191,8 @@ jobs:
       # writes a first comment only when an edit survived. An `assertion`
       # result is a caught edit. A `crash`, a `timeout`, a `flaky` result, and
       # an edit that did not run have no result.
-      - if: steps.mutants.outputs.written
+      - id: report
+        if: steps.mutants.outputs.written
         run: |
           jq -r --arg sha "$SHA" --arg run "$RUN" '
             .hunks as $all
@@ -207,7 +210,7 @@ jobs:
               "<sub>[Run](\($run)) on \($sha[0:9]). The edits are in the code that this pull request changed.</sub>"
           ' "$SEED/out/state.json" > "$SEED/comment.md"
           sed -n 2p "$SEED/comment.md" >> "$GITHUB_STEP_SUMMARY"
-          comment=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | select(.body | startswith("<!-- seed -->")) | .id' | tail -n 1)
+          comment=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- seed -->"))) | .id' | tail -n 1)
           if [ -n "$comment" ]; then
             gh api --method PATCH "repos/$REPO/issues/comments/$comment" -F "body=@$SEED/comment.md" --silent
           elif grep -q '^<details>' "$SEED/comment.md"; then

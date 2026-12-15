@@ -1,0 +1,326 @@
+import { execFileSync, spawnSync } from 'node:child_process'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { workspaceRoot } from './roots'
+
+// The `Seed` workflow holds its draw, its join, and its report as shell in the
+// workflow file. A wrong line range seeds code that the pull request did not
+// change, and a wrong report hides an edit that no test caught. These cases
+// run the shell of each step, as the workflow file holds it.
+
+const workflow = readFileSync(join(workspaceRoot, '.github/workflows/seed.yml'), 'utf8')
+
+/** The shell of the step of the workflow with `id`. */
+function shell(id: string): string {
+	const block = workflow.match(
+		new RegExp(`^ {6}- id: ${id}\\n(?: {8}.*\\n)*? {8}run: \\|\\n((?: {10}.*\\n|\\n)+)`, 'm'),
+	)
+
+	return (block?.[1] ?? '').replaceAll(/^ {10}/gm, '')
+}
+
+/**
+ * Runs the step with `id` in `cwd` with the variables of `env`, and gives its
+ * exit code and its outputs. `before` is shell that runs before the step.
+ */
+function step(id: string, cwd: string, env: Record<string, string>, before = '') {
+	const output = join(mkdtempSync(join(tmpdir(), 'seed-')), 'output')
+
+	writeFileSync(output, '')
+
+	const all = { GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: `${output}.summary`, ...env }
+
+	for (const [name, value] of Object.entries(all)) vi.stubEnv(name, value)
+
+	const run = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', before + shell(id)], {
+		cwd,
+		encoding: 'utf8',
+	})
+
+	return { status: run.status, output: readFileSync(output, 'utf8') }
+}
+
+// A git hook exports `GIT_DIR` and other variables that point git at the
+// repository of the hook. With them, git in a temporary folder works on that
+// repository. `git rev-parse --local-env-vars` gives these variables, and each
+// case removes them, for its own git and for the step that it runs.
+const repositoryVars = execFileSync('git', ['rev-parse', '--local-env-vars'], { encoding: 'utf8' })
+	.split('\n')
+	.filter(Boolean)
+
+beforeEach(() => {
+	for (const name of repositoryVars) vi.stubEnv(name, undefined)
+})
+
+/** A repository with one commit of `base`, and a second commit that `change` makes. */
+function repository(
+	base: Record<string, string>,
+	change: (git: (...args: string[]) => string, root: string) => void,
+) {
+	const root = mkdtempSync(join(tmpdir(), 'seed-repo-'))
+
+	const git = (...args: string[]) =>
+		execFileSync(
+			'git',
+			['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args],
+			{
+				cwd: root,
+				encoding: 'utf8',
+			},
+		).trim()
+
+	git('init', '-q')
+
+	for (const [path, text] of Object.entries(base)) {
+		mkdirSync(dirname(join(root, path)), { recursive: true })
+
+		writeFileSync(join(root, path), text)
+	}
+
+	git('add', '-A')
+
+	git('commit', '-q', '--no-verify', '-m', 'base')
+
+	const from = git('rev-parse', 'HEAD')
+
+	change(git, root)
+
+	git('add', '-A')
+
+	git('commit', '-q', '--no-verify', '-m', 'change')
+
+	return {
+		root,
+		from,
+		sha: git('rev-parse', 'HEAD'),
+		seed: mkdtempSync(join(tmpdir(), 'seed-out-')),
+	}
+}
+
+const src = 'packages/ui/src'
+
+const lines = (count: number) =>
+	Array.from({ length: count }, (_, index) => `line ${index + 1}\n`).join('')
+
+describe('the draw of the Seed workflow', () => {
+	it('gives the changed lines of each changed source file, and of no other file', () => {
+		const { root, from, sha, seed } = repository(
+			{
+				[`${src}/hooks/use-a.ts`]: lines(10),
+				[`${src}/hooks/use-cut.ts`]: lines(10),
+				[`${src}/hooks/use-old.ts`]: lines(10),
+				[`${src}/__tests__/hooks/use-a.test.ts`]: lines(3),
+				'apps/docs/page.ts': lines(3),
+			},
+			(git, at) => {
+				// One changed line, one block of three added lines, and one removed line.
+				writeFileSync(
+					join(at, src, 'hooks/use-a.ts'),
+					lines(10)
+						.replace('line 2\n', 'line two\n')
+						.replace('line 5\n', 'line 5\na\nb\nc\n')
+						.replace('line 9\n', ''),
+				)
+
+				writeFileSync(join(at, src, 'hooks/use-cut.ts'), lines(9))
+
+				git('mv', `${src}/hooks/use-old.ts`, `${src}/hooks/use-new.ts`)
+
+				writeFileSync(join(at, src, '__tests__/hooks/use-a.test.ts'), lines(4))
+
+				writeFileSync(join(at, src, 'types.d.ts'), lines(2))
+
+				writeFileSync(join(at, 'apps/docs/page.ts'), lines(4))
+			},
+		)
+
+		const run = step('draw', root, { BASE: from, SHA: sha, SEED: seed })
+
+		expect(run.status).toBe(0)
+
+		expect(readFileSync(join(seed, 'draw.tsv'), 'utf8').split('\n').filter(Boolean).sort()).toEqual(
+			[`${src}/hooks/use-a.ts\t2, 6-8`, `${src}/hooks/use-new.ts\t1-10`],
+		)
+
+		expect(run.output).toContain(
+			`- File ${src}/hooks/use-a.ts, lines 2, 6-8, at most 5 edits, output path ${seed}/`,
+		)
+
+		expect(JSON.parse(run.output.match(/^paths=(.*)$/m)?.[1] ?? '[]').sort()).toEqual([
+			`${src}/hooks/use-a.ts`,
+			`${src}/hooks/use-new.ts`,
+		])
+	})
+
+	it('takes 3 files, and the same 3 files on a second run', () => {
+		const { root, from, sha, seed } = repository({ 'README.md': 'a\n' }, (_, at) => {
+			mkdirSync(join(at, src), { recursive: true })
+
+			for (const name of ['a', 'b', 'c', 'd', 'e'])
+				writeFileSync(join(at, src, `${name}.ts`), lines(2))
+		})
+
+		const draw = () => {
+			step('draw', root, { BASE: from, SHA: sha, SEED: seed })
+
+			return readFileSync(join(seed, 'draw.tsv'), 'utf8')
+		}
+
+		const first = draw()
+
+		expect(first.split('\n').filter(Boolean)).toHaveLength(3)
+
+		expect(draw()).toBe(first)
+	})
+
+	it('gives no task when the pull request changes no source file of ui', () => {
+		const { root, from, sha, seed } = repository({ 'README.md': 'a\n' }, (_, at) => {
+			writeFileSync(join(at, 'README.md'), 'b\n')
+		})
+
+		const run = step('draw', root, { BASE: from, SHA: sha, SEED: seed })
+
+		expect(run.status).toBe(0)
+
+		expect(run.output).toBe('')
+	})
+})
+
+describe('the join of the Seed workflow', () => {
+	it('keeps only the edits of a drawn file', () => {
+		const { root, seed } = repository({ 'a.ts': 'a\n' }, (_, at) =>
+			writeFileSync(join(at, 'a.ts'), 'b\n'),
+		)
+
+		writeFileSync(
+			join(seed, '1.json'),
+			JSON.stringify([{ path: 'a.ts', find: 'b', replace: 'c', bug: 'x' }]),
+		)
+
+		writeFileSync(
+			join(seed, '2.json'),
+			JSON.stringify([{ path: 'a.test.ts', find: 'b', replace: 'c', bug: 'y' }]),
+		)
+
+		const run = step('mutants', root, { SEED: seed, PATHS: '["a.ts"]' })
+
+		expect(run.output).toBe('written=true\n')
+
+		expect(JSON.parse(readFileSync(join(seed, 'mutants.json'), 'utf8'))).toEqual([
+			{ path: 'a.ts', find: 'b', replace: 'c', bug: 'x' },
+		])
+	})
+
+	it('writes no file when the seeder wrote no edit', () => {
+		const { root, seed } = repository({ 'a.ts': 'a\n' }, (_, at) =>
+			writeFileSync(join(at, 'a.ts'), 'b\n'),
+		)
+
+		expect(step('mutants', root, { SEED: seed, PATHS: '[]' }).output).toBe('')
+	})
+})
+
+describe('the report of the Seed workflow', () => {
+	const edit = (result: string | null, bug: string) => ({
+		path: `${src}/hooks/use-a.ts`,
+		newStart: 4,
+		find: '\tif (a < b) {\n\t\treturn a',
+		replace: '\tif (a <= b) {\n\t\treturn a',
+		bug,
+		result,
+	})
+
+	const comment = (id: number, login: string) => ({
+		id,
+		user: { login },
+		body: '<!-- seed -->\nold',
+	})
+
+	/**
+	 * Runs the report on `hunks`, with a stub of `gh`. The stub answers the
+	 * list call with `comments`, through the `--jq` filter of the call.
+	 */
+	function report(hunks: unknown[], comments: unknown[] = []) {
+		const seed = mkdtempSync(join(tmpdir(), 'seed-out-'))
+
+		mkdirSync(join(seed, 'out'))
+
+		mkdirSync(join(seed, 'bin'))
+
+		writeFileSync(join(seed, 'out/state.json'), JSON.stringify({ hunks }))
+
+		writeFileSync(join(seed, 'comments.json'), JSON.stringify(comments))
+
+		writeFileSync(
+			join(seed, 'bin/gh'),
+			`#!/bin/bash\necho "$*" >> "${seed}/gh.log"\ncase "$*" in *--paginate*) jq -r "\${@: -1}" "${seed}/comments.json" ;; esac\n`,
+		)
+
+		chmodSync(join(seed, 'bin/gh'), 0o755)
+
+		writeFileSync(join(seed, 'gh.log'), '')
+
+		const run = step(
+			'report',
+			seed,
+			{
+				SEED: seed,
+				PR: '7',
+				REPO: 'o/r',
+				SHA: '0123456789abcdef',
+				RUN: 'https://example.test/run',
+			},
+			'export PATH="$SEED/bin:$PATH"\n',
+		)
+
+		expect(run.status).toBe(0)
+
+		return {
+			comment: readFileSync(join(seed, 'comment.md'), 'utf8'),
+			calls: readFileSync(join(seed, 'gh.log'), 'utf8').split('\n').filter(Boolean).slice(1),
+		}
+	}
+
+	it('writes a comment with each edit that survived, as a diff', () => {
+		const { comment, calls } = report([
+			edit('assertion', 'caught'),
+			edit('survived', 'With a equal to b, the branch runs.'),
+			edit('crash', 'crashed'),
+			edit(null, 'did not run'),
+		])
+
+		expect(comment).toContain(
+			'**Seeded bugs: 4 seeded in 1 files, 1 caught, 1 survived, 2 with no result**',
+		)
+
+		expect(comment).toContain(
+			`<code>${src}/hooks/use-a.ts:4</code> With a equal to b, the branch runs.`,
+		)
+
+		expect(comment).toContain(
+			'~~~diff\n- \tif (a < b) {\n- \t\treturn a\n+ \tif (a <= b) {\n+ \t\treturn a\n~~~',
+		)
+
+		expect(comment).not.toContain('crashed')
+
+		expect(calls).toEqual([expect.stringMatching(/^pr comment 7 --repo o\/r --body-file /)])
+	})
+
+	it('writes no comment when a test caught each edit', () => {
+		expect(report([edit('assertion', 'caught')]).calls).toEqual([])
+	})
+
+	it('updates its comment of an earlier run, also when a test caught each edit', () => {
+		const earlier = [comment(41, 'github-actions[bot]'), comment(42, 'a-person')]
+
+		const { comment: body, calls } = report([edit('assertion', 'caught')], earlier)
+
+		expect(body).toContain('1 caught, 0 survived**')
+
+		expect(calls).toEqual([
+			expect.stringMatching(/^api --method PATCH repos\/o\/r\/issues\/comments\/41 /),
+		])
+	})
+})
