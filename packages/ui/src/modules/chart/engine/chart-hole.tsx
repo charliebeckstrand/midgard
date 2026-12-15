@@ -66,9 +66,9 @@ export function holeScale(size: Size, radius: number, shape: ChartHoleShape): nu
  *
  * The anchor is CSS, so the content has its place in the server render.
  * There the content shows at its own size, and it keeps that size where it
- * fits the hole. Content that does not fit can cover a mark in the server
- * render, and it scales down, or hides, once the frame and the content have
- * their sizes. Each size of the hole derives from
+ * fits the hole. In the server render, content that does not fit can cover a
+ * mark. It scales down, or hides, once the frame and the content have their
+ * sizes. Each size of the hole derives from
  * the frame. Only the content measures its own size, which the chart cannot
  * know.
  *

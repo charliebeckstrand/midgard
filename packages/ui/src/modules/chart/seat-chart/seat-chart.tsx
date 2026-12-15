@@ -172,9 +172,9 @@ function seatCount(group: SeatChartGroup): number {
  * before the width is measured, where the measured frame draws them. The
  * label takes the width of its text from the table of the font. Content too
  * large for the hole scales down, or hides, once its size is measured. A fill
- * frame (`aspectRatio={false}`) with `majority.label` draws nothing before the
- * measure, because the label shows by the height of the frame at each width,
- * which a fill frame does not give.
+ * frame (`aspectRatio={false}`) with `majority.label` draws its seats and its
+ * label after the measure. The label shows by the height of the frame at each
+ * width, and a fill frame does not give that height.
  *
  * @example
  * ```tsx
