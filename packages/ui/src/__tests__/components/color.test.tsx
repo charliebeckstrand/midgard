@@ -14,6 +14,7 @@ import {
 	hsvaToRgba,
 	rgbaToHsva,
 	sameHex,
+	serializeColor,
 } from '../../components/color/color-utilities'
 import type { ColorFormat, Hsva } from '../../components/color/types'
 import { useColorState } from '../../components/color/use-color-state'
@@ -155,6 +156,19 @@ describe('color conversions', () => {
 		}
 
 		expect(sameHex({ h: 0, s: 100, v: 100, a: 0.5 }, toHsva('#ff000080'))).toBe(true)
+	})
+
+	it('wraps a hue below 0 on the red arm to the top of the circle', () => {
+		expect(rgbaToHsva({ r: 255, g: 0, b: 128, a: 1 }).h).toBeCloseTo(329.9, 1)
+	})
+
+	it('serializes an hsva with whole channels and an alpha of two decimals', () => {
+		expect(serializeColor({ h: 10.4, s: 50.6, v: 99.5, a: 0.254 }, 'hsva', true)).toEqual({
+			h: 10,
+			s: 51,
+			v: 100,
+			a: 0.25,
+		})
 	})
 
 	it('builds a css rgba fill, dropping alpha unless requested', () => {

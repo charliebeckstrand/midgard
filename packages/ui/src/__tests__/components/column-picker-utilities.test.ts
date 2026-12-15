@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { createCascadeSelection } from '../../components/column-picker'
 import {
+	matchesLabel,
 	nextRowIndex,
 	resolveColumns,
 } from '../../components/column-picker/column-picker-utilities'
@@ -119,6 +120,16 @@ describe('createCascadeSelection', () => {
 	})
 })
 
+describe('matchesLabel', () => {
+	it('matches a part of the label without case or accents on either side', () => {
+		expect(matchesLabel('Café Noir', 'CAFE')).toBe(true)
+
+		expect(matchesLabel('cafe noir', 'Café')).toBe(true)
+
+		expect(matchesLabel('Café Noir', 'tea')).toBe(false)
+	})
+})
+
 describe('nextRowIndex', () => {
 	it.each([
 		['ArrowDown', 2, 3],
@@ -127,14 +138,11 @@ describe('nextRowIndex', () => {
 		['End', 2, 9],
 		['PageDown', 2, 6],
 		['PageUp', 2, 0],
-	])('%s from row %i lands on row %i', (key, from, to) => {
+		['ArrowDown', 9, 9],
+		['PageDown', 7, 9],
+		['a', 2, null],
+	])('%s from row %i lands on row %s', (key, from, to) => {
 		expect(nextRowIndex(key, from, 9, 4)).toBe(to)
-	})
-
-	it('clamps at the last row and ignores other keys', () => {
-		expect(nextRowIndex('ArrowDown', 9, 9, 4)).toBe(9)
-
-		expect(nextRowIndex('a', 2, 9, 4)).toBeNull()
 	})
 })
 

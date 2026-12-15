@@ -4,6 +4,7 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import {
 	firstOfMonth,
 	getCalendarDays,
+	getFirstDayColumn,
 	isBeforeDay,
 	isBetween,
 	isDayInRange,
@@ -135,6 +136,18 @@ describe('firstOfMonth', () => {
 		expect(firstOfMonth(1, 0).getFullYear()).toBe(1)
 
 		expect(firstOfMonth(99, 11).getFullYear()).toBe(99)
+	})
+})
+
+describe('getFirstDayColumn', () => {
+	// 1 June 2025 is a Sunday, and 1 September 2025 is a Monday. The month is 0-based.
+	it.for([
+		[5, 'en-US', 1],
+		[5, 'en-GB', 7],
+		[8, 'en-US', 2],
+		[8, 'en-GB', 1],
+	] as const)('puts the 1st of month %d in %s in column %d', ([month, locale, column]) => {
+		expect(getFirstDayColumn(2025, month, locale)).toBe(column)
 	})
 })
 
