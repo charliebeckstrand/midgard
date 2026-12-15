@@ -126,6 +126,7 @@ describe('useRangePointer', () => {
 		['focuses the lower thumb when the pointer lands below a stack', [50, 50], 20, 0],
 		['focuses the upper thumb when the pointer lands above a stack', [50, 50], 90, 1],
 		['focuses the upper thumb when the press lands on a stack', [50, 50], 50, 1],
+		['focuses the upper thumb when the press lands midway between the thumbs', [20, 80], 50, 1],
 	])('onPointerDown %s', (_name, current, clientX, thumb) => {
 		const { api, thumbs } = setup({ current })
 
@@ -274,6 +275,30 @@ describe('useRangePointer', () => {
 		api.onPointerMove(makeEvent({ clientX: moveX }))
 
 		expect(setRange).not.toHaveBeenCalled()
+	})
+
+	// A press near a stack at min snaps onto it, so a first move toward min finds
+	// thumb 0 with nowhere to go.
+	it('drags the upper thumb off a stack at min after a first move toward min', () => {
+		const { api, setRange } = setup({ current: [0, 0], bounds: { min: 0, max: 100, step: 10 } })
+
+		api.onPointerDown(makeEvent({ clientX: 4 }))
+
+		api.onPointerMove(makeEvent({ clientX: 0 }))
+
+		api.onPointerMove(makeEvent({ clientX: 50 }))
+
+		expect(firstUpdate(setRange, [0, 0])).toEqual([0, 50])
+	})
+
+	it('keeps the focus on the dragged thumb when it meets the other in clamp mode', () => {
+		const { api, thumbs } = setup({ current: [20, 30] })
+
+		api.onPointerDown(makeEvent({ clientX: 20 }))
+
+		api.onPointerMove(makeEvent({ clientX: 90 }))
+
+		expect(document.activeElement).toBe(thumbs[0])
 	})
 
 	it('reassigns the dragging thumb when overlap is swap and thumbs cross', () => {
@@ -437,6 +462,8 @@ describe('useRangePointer', () => {
 			api.onPointerDown(makeEvent({ clientX: 50 }))
 
 			api.onPointerMove(makeEvent({ clientX: 20 }))
+
+			api.onPointerMove(makeEvent({ clientX: 10 }))
 
 			expect(onDragStart).toHaveBeenCalledExactlyOnceWith(0)
 		})

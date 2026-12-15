@@ -157,6 +157,16 @@ describe('useDatePickerRelativeState', () => {
 			expect(result.current.footer.footerButtons).toEqual([])
 		})
 
+		it('fills the inputs from the committed custom span when custom mode opens', () => {
+			const { result } = renderHook(() =>
+				useDatePickerRelativeState({ relative: true, defaultValue: [{ from: Jan1, to: Jan31 }] }),
+			)
+
+			act(() => result.current.enterCustom())
+
+			expect(result.current.custom).toMatchObject({ start: Jan1, end: Jan31 })
+		})
+
 		it('reopens to the list with an empty draft, and holds the draft while it closes', () => {
 			const { result } = renderHook(() => useDatePickerRelativeState({ relative: true }))
 
@@ -176,6 +186,62 @@ describe('useDatePickerRelativeState', () => {
 			expect(result.current.mode).toBe('list')
 
 			expect(result.current.custom.start).toBeNull()
+		})
+	})
+
+	// Two presets that resolve to one span, as "This month" and "This quarter" do
+	// in the first month of a quarter.
+	describe('twin presets', () => {
+		const span = { from: Jan1, to: Jan31 }
+
+		const presets = [
+			{ id: 'a', label: 'A', resolve: () => span },
+			{ id: 'b', label: 'B', resolve: () => span },
+		]
+
+		it('keeps the selected twin when a read-only picker refuses a toggle', () => {
+			const { result } = renderHook(() =>
+				useDatePickerRelativeState({
+					relative: { presets },
+					readOnly: true,
+					open: true,
+					value: [span],
+				}),
+			)
+
+			const [, b] = presets
+
+			if (!b) throw new Error('No preset b.')
+
+			act(() => result.current.togglePreset(b))
+
+			expect(result.current.selectedIds).toEqual(new Set(['a']))
+		})
+
+		it('forgets a twin that was toggled off, so a later value matches the first twin', () => {
+			const { result, rerender } = renderHook(
+				(value: (typeof span)[] | undefined) =>
+					useDatePickerRelativeState({ relative: { presets }, value }),
+				{ initialProps: undefined },
+			)
+
+			const [, b] = presets
+
+			if (!b) throw new Error('No preset b.')
+
+			// The parent commits each toggle: b on, then b off.
+			act(() => result.current.togglePreset(b))
+
+			rerender([span])
+
+			act(() => result.current.togglePreset(b))
+
+			rerender(undefined)
+
+			// A later value with the same span, such as from a shared link.
+			rerender([span])
+
+			expect(result.current.selectedIds).toEqual(new Set(['a']))
 		})
 	})
 

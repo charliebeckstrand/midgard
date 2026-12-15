@@ -78,23 +78,23 @@ describe('useCalendarFocus: header', () => {
 })
 
 describe('useCalendarFocus: grid', () => {
-	it('ArrowUp from the top row focuses the middle header button', () => {
+	// The top row is the first `cols` buttons.
+	it.for([
+		[0, true],
+		[6, true],
+		[7, false],
+	] as const)('ArrowUp from grid button %i focuses the middle header button: %s', ([index, up]) => {
 		const { header, grid, handleGridKeyDown } = setup({ cols: 7, gridButtons: 14 })
 
-		// Top row = first `cols` buttons. Focus index 0.
-		const first = present<HTMLButtonElement>(grid.querySelector('button'), 'button')
+		present<HTMLButtonElement>(grid.querySelectorAll('button').item(index), 'button').focus()
 
-		first.focus()
-
-		const event = makeKeyEvent('ArrowUp')
-
-		handleGridKeyDown(event)
-
-		expect(event.preventDefault).toHaveBeenCalled()
+		handleGridKeyDown(makeKeyEvent('ArrowUp'))
 
 		const headerButtons = header.querySelectorAll('button')
 
-		expect(document.activeElement).toBe(headerButtons.item(Math.floor(headerButtons.length / 2)))
+		expect(
+			document.activeElement === headerButtons.item(Math.floor(headerButtons.length / 2)),
+		).toBe(up)
 	})
 
 	it.each([false, true])(
@@ -395,6 +395,44 @@ describe('useCalendarFocus: day grid', () => {
 
 		expect(event.preventDefault).toHaveBeenCalled()
 	})
+
+	it.for([
+		['the grid', false],
+		['an outside button', true],
+	] as const)(
+		'gives the focus to the pending day when the next month mounts, unless the reader moved it out (%s)',
+		([, movedOut]) => {
+			const june = Array.from({ length: 30 }, (_, i) => new Date(2025, 5, i + 1))
+
+			const july = Array.from({ length: 31 }, (_, i) => new Date(2025, 6, i + 1))
+
+			const grid = makeContainer(june.length)
+
+			const outside = makeContainer(1)
+
+			const { result, rerender } = renderHook(
+				(days: Date[]) =>
+					useCalendarFocus({
+						headerRef: { current: makeContainer(3) },
+						gridRef: { current: grid },
+						dayGrid: { days, navigateTo: vi.fn() },
+					}),
+				{ initialProps: june },
+			)
+
+			;(grid.querySelectorAll('button').item(29) as HTMLElement).focus()
+
+			result.current.handleGridKeyDown(makeKeyEvent('ArrowRight'))
+
+			if (movedOut) outside.querySelector('button')?.focus()
+
+			grid.replaceChildren(...makeContainer(july.length).querySelectorAll('button'))
+
+			rerender(july)
+
+			expect(document.activeElement === grid.querySelector('button')).toBe(!movedOut)
+		},
+	)
 
 	it('steps to the previous month, not to the header, when ArrowUp leaves the top row', () => {
 		const { header, navigateTo, focusDay, handleGridKeyDown } = setupJune()

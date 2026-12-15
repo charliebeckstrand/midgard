@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, vi } from 'vitest'
-import { useTooltipIntent } from '../../components/tooltip/use-tooltip-intent'
+import { hoverOpens, useTooltipIntent } from '../../components/tooltip/use-tooltip-intent'
 import { attach } from '../helpers'
 import { it } from '../helpers/fake-clock'
 
@@ -183,5 +183,78 @@ describe('useTooltipIntent in Safari on a Mac', () => {
 		expect(focusAfter(attach(document.createElement('button')), () => press('mouse'))).toBeNull()
 
 		expect(focusAfter(attach(document.createElement('input')), () => press('mouse'))).not.toBeNull()
+	})
+})
+
+/** The pointer gate of a hover, and the gates that keep an intent through a key or a change of `enabled`. */
+describe('useTooltipIntent gates', () => {
+	it('opens a hover before any pointer event, as for a mouse that rests on a node that mounted under it', () => {
+		expect(hoverOpens(null)).toBe(true)
+	})
+
+	it.for([
+		['mouse', true],
+		['touch', false],
+	] as const)('records a hover from a %s: %s', ([pointerType, recorded]) => {
+		const node = attach(document.createElement('button'))
+
+		const { result } = renderHook(() => useTooltipIntent({ enabled: true, trigger: 'hover' }))
+
+		result.current.setReference(node)
+
+		act(() => {
+			node.dispatchEvent(new PointerEvent('pointerenter', { pointerType }))
+		})
+
+		expect(result.current.takeIntent().hover !== null).toBe(recorded)
+	})
+
+	it('keeps the focus intent for an Escape that ends a composition', () => {
+		const node = keyboardTrigger()
+
+		const { result } = renderHook(() => useTooltipIntent({ enabled: true, trigger: 'hover' }))
+
+		result.current.setReference(node)
+
+		focus(node)
+
+		node.dispatchEvent(
+			new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, isComposing: true }),
+		)
+
+		expect(result.current.takeIntent().focus).not.toBeNull()
+	})
+
+	it('forgets a trigger that turned enabled under a mouse when the tooltip turns off', async () => {
+		const node = document.createElement('button')
+
+		node.disabled = true
+
+		const matches = node.matches.bind(node)
+
+		vi.spyOn(node, 'matches').mockImplementation(
+			(selector) => selector === ':hover' || matches(selector),
+		)
+
+		attach(node)
+
+		const { result, rerender } = renderHook(
+			({ enabled }: { enabled: boolean }) => useTooltipIntent({ enabled, trigger: 'hover' }),
+			{ initialProps: { enabled: true } },
+		)
+
+		result.current.setReference(node)
+
+		act(() => {
+			node.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+		})
+
+		await act(async () => {
+			node.disabled = false
+		})
+
+		rerender({ enabled: false })
+
+		expect(result.current.takeIntent().reenabled).toBe(false)
 	})
 })

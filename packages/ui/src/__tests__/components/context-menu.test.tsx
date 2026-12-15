@@ -570,11 +570,18 @@ describe('ContextMenu focus restore', () => {
 		expect(group).toHaveFocus()
 	})
 
-	it('leaves focus alone after a menu that the pointer opened closes', () => {
+	// A press comes before each pointer contextmenu event. A plain F10 is no
+	// context-menu key, so it records no opener.
+	it.each([
+		['the pointer', (field: HTMLElement) => fireEvent.pointerDown(field, { button: 2 })],
+		[
+			'the pointer after a plain F10',
+			(field: HTMLElement) => fireEvent.keyDown(field, { key: 'F10' }),
+		],
+	])('leaves focus alone after a menu that %s opened closes', (_, before) => {
 		const field = renderFocusedField()
 
-		// A press comes before each pointer contextmenu event.
-		fireEvent.pointerDown(field, { button: 2 })
+		before(field)
 
 		fireEvent.contextMenu(field)
 

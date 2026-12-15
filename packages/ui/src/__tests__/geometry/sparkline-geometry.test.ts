@@ -31,7 +31,7 @@ describe('sparklineGeometry', () => {
 	it('draws a single point as a flat line across the box', () => {
 		const geometry = sparklineGeometry([7], { ...box })
 
-		expect(geometry.points).toHaveLength(1)
+		expect(geometry.points).toEqual([{ x: 50, y: 20 }])
 
 		expect(geometry.line).toBe('M 2 20 L 98 20')
 	})
@@ -102,14 +102,14 @@ describe('sparklineGeometry', () => {
 	})
 
 	it('grows bars from zero when the domain crosses zero', () => {
-		const geometry = sparklineGeometry([-3, 2, -1, 4], { ...box })
+		const geometry = sparklineGeometry([-3, 2, -1, 4, 0], { ...box })
 
 		// Zero sits 3/7 of the way up the 36-unit inner height, from y = 38.
 		const zero = 38 - (3 / 7) * 36
 
 		expect(geometry.baseline).toBeNear(zero, FLOAT)
 
-		const [low, up, dip, high] = geometry.bars
+		const [low, up, dip, high, nil] = geometry.bars
 
 		// A negative value hangs below the zero line, and the most negative is the longest.
 		expect(low?.y).toBeNear(zero, FLOAT)
@@ -120,8 +120,10 @@ describe('sparklineGeometry', () => {
 
 		expect((low?.y ?? 0) + (low?.height ?? 0)).toBeNear(38, FLOAT)
 
-		// A positive value stands on the zero line.
+		// A positive value, and the sliver of zero, stand on the zero line.
 		expect((up?.y ?? 0) + (up?.height ?? 0)).toBeNear(zero, FLOAT)
+
+		expect((nil?.y ?? 0) + (nil?.height ?? 0)).toBeNear(zero, FLOAT)
 
 		expect((high?.y ?? 0) + (high?.height ?? 0)).toBeNear(zero, FLOAT)
 
@@ -138,6 +140,19 @@ describe('sparklineGeometry', () => {
 		expect(geometry.bars[1]).toMatchObject({ y: 2, height: 1 })
 
 		expect(geometry.bars[0]).toMatchObject({ y: 2, height: 36 })
+	})
+
+	it('stands an all-zero series on the bottom edge', () => {
+		expect(sparklineGeometry([0, 0, 0], { ...box }).baseline).toBe(38)
+	})
+
+	it('keeps each bar 1 unit wide when the gap fills its slot', () => {
+		const geometry = sparklineGeometry(
+			Array.from({ length: 50 }, (_, index) => index),
+			{ ...box },
+		)
+
+		for (const bar of geometry.bars) expect(bar.width).toBe(1)
 	})
 
 	it('hangs a flat negative series from the top edge', () => {

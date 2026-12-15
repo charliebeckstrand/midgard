@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import type { DragEvent } from 'react'
+import type { ClipboardEvent, DragEvent } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { useFileUploadHandlers } from '../../components/file-upload/use-file-upload-handlers'
 import { makeChangeEvent, makeFileList } from '../helpers'
@@ -224,6 +224,62 @@ describe('useFileUploadHandlers', () => {
 		})
 
 		expect(result.current.dragOver).toBe(false)
+
+		// A stray leave does not count below zero, so the next enter shows the highlight.
+		act(() => {
+			result.current.handleDragLeave(makeDragEvent())
+		})
+
+		act(() => {
+			result.current.handleDragEnter(makeDragEvent())
+		})
+
+		expect(result.current.dragOver).toBe(true)
+	})
+
+	it('clears dragOver at a drop after the upload turns read-only mid-drag', () => {
+		const { result, rerender } = renderHook(
+			(readOnly: boolean) => useFileUploadHandlers({ readOnly }),
+			{
+				initialProps: false,
+			},
+		)
+
+		act(() => {
+			result.current.handleDragEnter(makeDragEvent())
+		})
+
+		rerender(true)
+
+		act(() => {
+			result.current.handleDrop(makeDragEvent([makeFile()]))
+		})
+
+		expect(result.current.dragOver).toBe(false)
+
+		expect(result.current.files).toEqual([])
+	})
+
+	it.for([
+		[['Files'], true],
+		[['text/plain', 'Files'], false],
+	] as const)('takes the files of a paste with types %j: %s', ([types, taken]) => {
+		const { result } = renderHook(() => useFileUploadHandlers({}))
+
+		const file = makeFile()
+
+		const event = {
+			preventDefault: vi.fn(),
+			clipboardData: { files: makeFileList([file]), types },
+		} as unknown as ClipboardEvent
+
+		act(() => {
+			result.current.handlePaste(event)
+		})
+
+		expect(result.current.files).toEqual(taken ? [file] : [])
+
+		expect(event.preventDefault).toHaveBeenCalledTimes(taken ? 1 : 0)
 	})
 
 	it('clearFiles empties the selection and invokes onAccept with an empty array', () => {

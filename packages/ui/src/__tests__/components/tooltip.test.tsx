@@ -368,6 +368,22 @@ describe('Tooltip', () => {
 		// A suppressed tooltip stays shut even when forced.
 		expect(screen.queryByText('Tooltip text')).not.toBeInTheDocument()
 	})
+
+	it('stays shut when it turns enabled again with no new hover or focus', async () => {
+		const user = setupUser()
+
+		const { rerender } = renderUI(tip())
+
+		await user.tab()
+
+		expect(screen.getByText('Tooltip text')).toBeInTheDocument()
+
+		rerender(tip({ disabled: true }))
+
+		rerender(tip())
+
+		expect(screen.queryByText('Tooltip text')).not.toBeInTheDocument()
+	})
 })
 
 describe('useTooltipState', () => {
