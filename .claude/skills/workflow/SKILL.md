@@ -26,9 +26,9 @@ A test outside the projects of the `test` script runs through its own script, su
 The gate of §3 runs the tests that the change reaches.
 
 1.4 When the change alters behavior in a source file of `ui`, seed bugs into it before the review of §5, so that the review and CI read finished tests.
-Write the diff of each such file to a folder outside the repository, with `git diff -U0 -w --ignore-blank-lines <base> -- <path>`.
+Write the diff of each such file to a folder outside the repository, with `git diff -U0 -b --ignore-blank-lines $(git merge-base origin/main HEAD) -- <path>`.
 Give each file, its diff, at most 5 edits, and an output path to one call of the [`seeder`](../../agents/seeder.md) agent.
-When you cannot start that agent, copy the source to a folder outside the repository, remove each test file from the copy, and give the body of `seeder.md` and the copy to a general agent.
+When you cannot start that agent, copy the source to a folder outside the repository, remove each test file from the copy, and give the body of `seeder.md`, the copy, and the diffs to a general agent.
 Join the edits into one file, and give it to the `prover` agent (`prove` §4).
 The direct tests do not include the browser tests.
 Thus give the edits that survive, in a new file, to `prover` again, with the browser test files of their units (`--browser`).
@@ -37,16 +37,9 @@ Thus give the edits that survive, in a new file, to `prover` again, with the bro
 An edit that changes nothing that a caller sees goes under `Not verified`, with the reason.
 Each other edit is a gap in the tests.
 When gaps stay, ask the person one time, with a decision card when the session has one, and not with an offer in plain text.
-List the gaps, recommend one option with a reason, and do its work while you wait.
-Use these options, word for word:
-
-| Option | Consequence |
-| --- | --- |
-| Add tests in this PR | I add a test that fails with each surviving bug, in this PR, before it merges. |
-| Add tests in a follow-up thread | When this PR merges, I start a new thread that adds the tests. If the PR closes without merging, no thread starts. |
-| Add no tests | No tests are added. The PR lists each surviving bug under Not verified. |
-
-For the second and the third option, put each gap under `Not verified`.
+List the gaps, give the options, recommend one with a reason, and do its work while you wait.
+A follow-up thread for the gaps starts only after the pull request merges.
+Put each gap that the pull request does not close under `Not verified`.
 
 ## 2. Docs
 
@@ -132,4 +125,4 @@ Follow the [`diagram`](../diagram/SKILL.md) skill, §3.3.
 
 ## 7. CI
 
-7.1 When a CI job fails, or the `Claude review` workflow posts a finding, follow [`ci.md`](ci.md).
+7.1 When a CI job fails, the `Claude review` workflow posts a finding, or the `Seed` workflow posts a comment, follow [`ci.md`](ci.md).

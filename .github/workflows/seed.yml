@@ -91,9 +91,9 @@ jobs:
       # the order of a hash of the head commit and the path, and the first 3
       # of them. Each `awk` reads each line, so that no command writes to a
       # closed pipe. The commit is the seed of the draw, so a second run on the
-      # same commit draws the same files. `changes` leaves out whitespace, so a
-      # file with only removed lines or new whitespace has no line to seed, and
-      # is not in the draw. With `--no-renames`, a file that the pull request
+      # same commit draws the same files. `changes` leaves out a change of the
+      # amount of whitespace, so a file with only removed lines or such changes
+      # has no line to seed, and is not in the draw. With `--no-renames`, a file that the pull request
       # moved is a new file, and each line of it is a changed line.
       #
       # Each line of `tasks` is one task of the `seeder` agent: the file, the
@@ -104,7 +104,7 @@ jobs:
         run: |
           mkdir -p "$SEED"
           from=$(git merge-base "$BASE" "$SHA")
-          changes() { git diff -U0 -w --ignore-blank-lines --no-renames "$from" "$SHA" -- "$1"; }
+          changes() { git diff -U0 -b --ignore-blank-lines --no-renames "$from" "$SHA" -- "$1"; }
           git diff --name-only --no-renames --diff-filter=AM "$from" "$SHA" -- \
             'packages/ui/src/*.ts' 'packages/ui/src/*.tsx' \
             ':(exclude,glob)**/__tests__/**' ':(exclude,glob)**/__benchmarks__/**' \
@@ -221,7 +221,7 @@ jobs:
               "",
               ($survived[] | "<details><summary><code>\(.path):\(.newStart)</code> \(.bug)</summary>\n\n~~~diff\n\(.find | split("\n") | map("- " + .) | join("\n"))\n\(.replace | split("\n") | map("+ " + .) | join("\n"))\n~~~\n\n</details>\n"),
               (if ($survived | length) > 0
-                then "No test failed with these edits. For each one, add a test that fails with it, or answer why it changes nothing that a caller sees."
+                then "No test failed with these edits. `.claude/skills/workflow/ci.md` §3 gives the next step."
                 else "A test caught each edit that ran." end),
               "",
               "<sub>[Run](\($run)) on \($sha[0:9]). The edits are in the code that this pull request changed.</sub>"

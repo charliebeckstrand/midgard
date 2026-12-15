@@ -122,13 +122,15 @@ describe('the draw of the Seed workflow', () => {
 				'apps/docs/page.ts': lines(3),
 			},
 			(git, at) => {
-				// One changed line, one new blank line, and one changed indent.
+				// Two changed lines, one of them by a removed space, one new blank
+				// line, and one new space at the end of a line.
 				writeFileSync(
 					join(at, src, 'hooks/use-a.ts'),
 					lines(10)
 						.replace('line 2\n', 'line two\n')
 						.replace('line 5\n', 'line 5\n\n')
-						.replace('line 9\n', '\tline 9\n'),
+						.replace('line 7\n', 'line7\n')
+						.replace('line 9\n', 'line 9 \n'),
 				)
 
 				writeFileSync(join(at, src, 'hooks/use-cut.ts'), lines(9))
@@ -156,7 +158,7 @@ describe('the draw of the Seed workflow', () => {
 		const a = drawn.indexOf(`${src}/hooks/use-a.ts`) + 1
 
 		expect(readFileSync(join(seed, `${a}.diff`), 'utf8')).toMatch(
-			/\n@@ -2 \+2 @@.*\n-line 2\n\+line two\n$/,
+			/\n@@ -2 \+2 @@.*\n-line 2\n\+line two\n@@ -7 \+8 @@.*\n-line 7\n\+line7\n$/,
 		)
 
 		expect(run.output).toContain(
