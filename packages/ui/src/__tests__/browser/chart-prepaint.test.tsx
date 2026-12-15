@@ -51,9 +51,9 @@ const CHANGED_SHARE = 0.02
 
 /**
  * The share of the inked pixels of a pie that can change. A pie has no text
- * and no stroke, and both drawings tile a texture in px from the same origin,
- * so only the edges of its slices antialias apart. A gap that is wrong along
- * the radius of a slice changes more.
+ * and no stroke, so only the edges of its slices antialias apart. The tiles of
+ * a texture are in px from the same origin in the two drawings. A gap that is
+ * wrong along the radius of a slice changes more.
  */
 const SECTOR_CHANGED_SHARE = 0.006
 

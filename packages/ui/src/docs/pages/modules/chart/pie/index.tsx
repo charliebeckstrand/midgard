@@ -9,7 +9,8 @@ import SegmentLabels from './segment-labels.tsx'
 import Texture from './texture.tsx'
 
 export default function PieTab() {
-	// A pie is as tall as it is wide, so it starts narrower than the other charts.
+	// A pie is as tall as it is wide, so a fixed start width keeps it from
+	// filling a wide screen.
 	return (
 		<FrameDefaults startWidth="40rem">
 			<Example of={NoLabels} />
