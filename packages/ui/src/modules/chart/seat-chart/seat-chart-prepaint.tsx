@@ -9,6 +9,7 @@ import {
 	seatPointStyle,
 	seatTopMargin,
 } from '../engine/chart-geometry/seat'
+import { PREPAINT_DRAWING } from '../engine/chart-prepaint/drawing'
 import { PREPAINT_SEARCH_LIMIT, prepaintBreaks } from '../engine/chart-prepaint/engine'
 import { PREPAINT_CONTAINER, stepRules } from '../engine/chart-prepaint/prepaint'
 import type { SeatChartGroup } from './seat-chart'
@@ -95,6 +96,7 @@ export function SeatChartPrepaint({ layout, owners, groups, mark, label }: SeatC
 			style={{ containerType: 'size', containerName: PREPAINT_CONTAINER }}
 		>
 			<div
+				{...PREPAINT_DRAWING}
 				className="absolute"
 				style={{
 					inset: `${seatTopMargin(MARK_GAP, labelled)}px ${MARK_GAP}px ${MARK_GAP}px`,

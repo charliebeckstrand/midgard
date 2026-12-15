@@ -75,6 +75,50 @@ const charts: [string, ReactElement][] = [
 	],
 ]
 
+/** A chart of each kind of prepaint. */
+const prepainted: [string, ReactElement][] = [
+	...charts,
+	['line', <LineChart key="line" aria-label="Revenue" data={DATA} series={[...TWO_SERIES]} />],
+	[
+		'heatmap',
+		<HeatmapChart
+			key="heatmap"
+			aria-label="Revenue by quarter"
+			data={DATA}
+			series={[
+				{
+					xKey: 'q',
+					yKey: 'q',
+					colorKey: 'revenue',
+					colorRange: ['oklch(0.98 0.02 156)', 'oklch(0.53 0.14 150)'],
+				},
+			]}
+		/>,
+	],
+	[
+		'callout pie',
+		<PieChart
+			key="callout pie"
+			aria-label="Revenue by quarter"
+			data={DATA}
+			series={[{ xKey: 'q', yKey: 'revenue' }]}
+			labels={{ callouts: true }}
+		/>,
+	],
+	[
+		'seat',
+		<SeatChart
+			key="seat"
+			aria-label="House seats"
+			groups={[
+				{ seats: 220, color: 'blue', label: 'Left' },
+				{ seats: 215, color: 'red', label: 'Right' },
+			]}
+			majority={{ seats: 218, label: true }}
+		/>,
+	],
+]
+
 describe('unmeasured chart server markup', () => {
 	it.each(charts)('draws the %s chrome around the plot box', (_name, chart) => {
 		const markup = renderToString(chart)
@@ -103,6 +147,16 @@ describe('unmeasured chart server markup', () => {
 
 		// No drawing at a measured width: the measured SVG has a size in px.
 		expect(markup).not.toMatch(/<svg[^>]*direction="ltr"[^>]*width="/)
+	})
+
+	// The entry of the first marks rests only where the reader sees a drawing of
+	// the prepaint (`data-prepaint-drawing`).
+	it.each(prepainted)('marks the drawing of each %s prepaint', (_name, chart) => {
+		const prepaints = renderToString(chart).split('data-slot="chart-prepaint"').slice(1)
+
+		expect(prepaints.length).toBeGreaterThan(0)
+
+		for (const prepaint of prepaints) expect(prepaint).toContain('data-prepaint-drawing')
 	})
 
 	it('paints the prepaint of a vertical cartesian chart in the plot box', () => {

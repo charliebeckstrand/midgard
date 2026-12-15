@@ -14,6 +14,7 @@ import type { CellPart } from './cell'
 import { CellView } from './cell'
 import type { DiscPart } from './disc'
 import { DiscView } from './disc'
+import { PREPAINT_DRAWING } from './drawing'
 import type { FittedPart, PrepaintPart, PrepaintSource, PrepaintStep } from './engine'
 import { prepaintSteps } from './engine'
 import type { LabelPart } from './label'
@@ -272,6 +273,7 @@ export function PrepaintSteps<Part extends PrepaintPart>({
 							key={step.from}
 							data-prepaint={id}
 							data-prepaint-step={index}
+							{...PREPAINT_DRAWING}
 							className="absolute inset-0 hidden"
 						>
 							{scene(step.scene)}

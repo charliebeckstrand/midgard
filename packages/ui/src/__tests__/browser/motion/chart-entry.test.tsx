@@ -1,3 +1,5 @@
+import type { ReactElement } from 'react'
+import { cloneElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import { AreaChart } from '../../../modules/chart/area-chart'
 import { BarChart } from '../../../modules/chart/bar-chart'
@@ -26,6 +28,22 @@ const SERIES = [
 ] as const
 
 type Rows = typeof DATA
+
+/** Twelve months of the two series. */
+const MONTHS = Array.from({ length: 12 }, (_, month) => ({
+	quarter: `M${month + 1}`,
+	north: 20 + ((month * 7) % 30),
+	south: 10 + ((month * 11) % 25),
+}))
+
+/** Shares with three small slices, whose callouts crowd at some widths. */
+const CROWDED = [
+	{ region: 'North', share: 60 },
+	{ region: 'South', share: 30 },
+	{ region: 'East', share: 4 },
+	{ region: 'West', share: 3 },
+	{ region: 'Other', share: 3 },
+]
 
 /** One pie of the North values, a slice for each quarter. */
 const PIE = { xKey: 'quarter', yKey: 'north' } as const
@@ -74,6 +92,11 @@ const SCATTER = (
 		animate
 	/>
 )
+
+/** The chart with no `width`, so it fills its box and paints its prepaint on the server. */
+function makeFluid(chart: ReactElement<{ width?: number }>) {
+	return cloneElement(chart, { width: undefined })
+}
 
 /** The CSS transitions that run in the subtree of `root`, by property. */
 function entries(root: Element, property: string): CSSTransition[] {
@@ -403,6 +426,101 @@ describe('chart entry window (real browser)', () => {
 
 		expect(entries(group, property)).toEqual([])
 	})
+
+	// Twelve months of grouped cells take more steps than a prepaint draws, so the
+	// server paints no bars of the second chart. Each chart reads its own plot.
+	it('enters the first bars of a fluid chart whose prepaint shows no drawing, beside one that shows a drawing', async () => {
+		const { container } = hydrateServerRender(
+			<div style={{ width: 400 }}>
+				<BarChart aria-label="Sales" data={DATA} series={[...SERIES]} animate />
+
+				<BarChart aria-label="Sales by month" data={MONTHS} series={[...SERIES]} cells animate />
+			</div>,
+		)
+
+		const [painted, blank] = await waitFor(() => {
+			const groups = allBySlot(container, 'chart-marks')
+
+			expect(groups).toHaveLength(2)
+
+			return groups
+		})
+
+		expect(painted).not.toHaveAttribute('data-entry')
+
+		expect(blank).toHaveAttribute('data-entry')
+	})
+
+	// Each kind of prepaint marks its drawing, so the marks that it painted rest.
+	it.each([
+		[
+			'line',
+			<LineChart key="line" aria-label="Sales" data={DATA} series={[...LINES]} animate />,
+			'chart-marks',
+			'stroke-dasharray',
+		],
+		['scatter', makeFluid(SCATTER), 'chart-marks', 'scale'],
+		['heatmap', makeFluid(makeHeatmap(true)), 'heatmap-cells', 'fill'],
+		[
+			'pie',
+			<PieChart key="pie" aria-label="Pie" data={DATA} series={[PIE]} animate />,
+			'chart-marks',
+			'stroke-dasharray',
+		],
+	] as const)(
+		'rests the first marks of a fluid %s that the server prepainted',
+		async (_, chart, slot, property) => {
+			const { container } = hydrateServerRender(<div style={{ width: 400 }}>{chart}</div>)
+
+			const group = await waitFor(() => getSlot(container, slot))
+
+			expect(group).not.toHaveAttribute('data-entry')
+
+			expect(entries(group, property)).toEqual([])
+		},
+	)
+
+	it('enters the first bars of a chart that the server painted in a hidden box', async () => {
+		const { container } = hydrateServerRender(
+			<div style={{ width: 400, display: 'none' }}>
+				<BarChart aria-label="Sales" data={DATA} series={[...SERIES]} animate />
+			</div>,
+		)
+
+		await frames()
+
+		present(container.firstElementChild as HTMLElement | null, 'the box').style.display = ''
+
+		const group = await waitFor(() => marks(container))
+
+		expect(group).toHaveAttribute('data-entry')
+	})
+
+	// A callout of a small slice moves at the widths of the middle step, so its
+	// prepaint draws nothing there.
+	it.each([
+		['rests', 'shows a drawing', 400, false],
+		['enters', 'shows no drawing', 640, true],
+	] as const)(
+		'%s the first slices of a callout pie whose prepaint %s',
+		async (_, _shows, width, enters) => {
+			const { container } = hydrateServerRender(
+				<div style={{ width }}>
+					<PieChart
+						aria-label="Pie"
+						data={CROWDED}
+						series={[{ xKey: 'region', yKey: 'share' }]}
+						labels={{ callouts: true }}
+						animate
+					/>
+				</div>,
+			)
+
+			const group = await waitFor(() => marks(container))
+
+			expect(group.hasAttribute('data-entry')).toBe(enters)
+		},
+	)
 
 	it('sweeps in a pie that the server rendered with no prepaint', async () => {
 		// The fit of the callouts reads the size of the box. A free-form pie fills

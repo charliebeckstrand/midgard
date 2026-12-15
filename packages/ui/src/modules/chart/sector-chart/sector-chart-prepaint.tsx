@@ -15,6 +15,7 @@ import {
 	calloutRun,
 	pieSlices,
 } from '../engine/chart-geometry/pie'
+import { PREPAINT_DRAWING } from '../engine/chart-prepaint/drawing'
 import type {
 	FittedPart,
 	PrepaintFrame,
@@ -72,6 +73,7 @@ export function SectorChartPrepaint({ texture, ...slices }: SectorChartPrepaintP
 	return (
 		<div
 			data-slot="chart-prepaint"
+			{...PREPAINT_DRAWING}
 			// The slices take no pointer before the measure: the hover reads the units
 			// of the measured drawing.
 			className="pointer-events-none absolute"
