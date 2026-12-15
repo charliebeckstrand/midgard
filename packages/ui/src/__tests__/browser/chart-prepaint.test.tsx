@@ -51,8 +51,9 @@ const CHANGED_SHARE = 0.02
 
 /**
  * The share of the inked pixels of a pie that can change. A pie has no text
- * and no stroke, so only the edges of its slices antialias apart. A gap that
- * is wrong along the radius of a slice changes more.
+ * and no stroke, so only the edges of its slices antialias apart. The tiles of
+ * a texture are in px from the same origin in the two drawings. A gap that is
+ * wrong along the radius of a slice changes more.
  */
 const SECTOR_CHANGED_SHARE = 0.006
 
@@ -176,6 +177,10 @@ const SECTORS: Record<string, ReactElement> = {
 	// The hydration mounts the slices at rest, as the prepaint drew them, with no
 	// sweep.
 	animated: <PieChart aria-label="Animated" data={SHARES} series={SLICES} animate />,
+	// The tiles of a texture keep their size in px, and start where the measured
+	// tiles start.
+	texture: <PieChart aria-label="Texture" data={SHARES} series={SLICES} texture />,
+	'texture donut': <DonutChart aria-label="Texture" data={SHARES} series={SLICES} texture />,
 	// A side legend makes the plot a square next to the legend, and the CSS gives
 	// the square its size before the measure.
 	'side legend': (

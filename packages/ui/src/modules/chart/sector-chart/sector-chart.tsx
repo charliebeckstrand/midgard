@@ -491,15 +491,15 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 	)
 
 	// The slices draw in the server markup where their fit needs no measure: with
-	// no callouts, whose fit reads the widths of their text, and with no texture,
-	// whose tiles a scale would stretch. The segment labels and the content of
-	// the hole show after the measure.
-	const prepaint = usePrepaint(frame.width, !showCallouts && !tex.active) && (
+	// no callouts, whose fit reads the widths of their text. The segment labels
+	// and the content of the hole show after the measure.
+	const prepaint = usePrepaint(frame.width, !showCallouts) && (
 		<SectorChartPrepaint
 			values={sliceValues}
 			innerRatio={innerRatio}
 			paints={paints}
 			selected={selectedSlices}
+			texture={tex}
 		/>
 	)
 
