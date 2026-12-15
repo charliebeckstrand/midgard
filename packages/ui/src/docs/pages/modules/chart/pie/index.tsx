@@ -1,4 +1,4 @@
-import { Example } from '../../../../kit/index.ts'
+import { Example, FrameDefaults } from '../../../../kit/index.ts'
 import { legendPlacements } from '../data.ts'
 import Animated from './animated.tsx'
 import CalloutLabels from './callout-labels.tsx'
@@ -9,8 +9,9 @@ import SegmentLabels from './segment-labels.tsx'
 import Texture from './texture.tsx'
 
 export default function PieTab() {
+	// A pie is as tall as it is wide, so it starts narrower than the other charts.
 	return (
-		<>
+		<FrameDefaults startWidth="40rem">
 			<Example of={NoLabels} />
 			<Example of={SegmentLabels} />
 			<Example of={CalloutLabels} />
@@ -21,6 +22,6 @@ export default function PieTab() {
 				controls={{ placement: { label: 'Legend', start: 'right', options: legendPlacements } }}
 			/>
 			<Example of={Animated} remount="replay" />
-		</>
+		</FrameDefaults>
 	)
 }

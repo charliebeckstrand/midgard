@@ -454,6 +454,12 @@ export type FrameOptions = {
 	 */
 	box?: FrameBox
 	/**
+	 * Sets the width that the frame starts at, as a CSS length, in place of the
+	 * start width of `box`. A drag sets the width as for each other frame, and the
+	 * frame does not become wider than the column.
+	 */
+	startWidth?: string
+	/**
 	 * Makes the instance area a viewport of 32rem in height, for an instance that
 	 * opens an overlay, a popover, or a toast. The instance is at the center of
 	 * the area, and the surfaces stay in the area. A drag on the bottom border of
@@ -485,7 +491,9 @@ const [FrameDefaultsContext, useFrameDefaults] = createContext<FrameOptions>('Fr
  * Gives each example frame in `children` the same frame options. A page whose
  * component opens a portal, such as a dialog or a toast, gives `viewport` to
  * each of its frames in one place, so a new example of the page cannot leave it
- * out. A frame that sets an option overrides the default of the page.
+ * out. A frame that sets an option overrides the default of the page. A tab of
+ * the page can set more options: its `FrameDefaults` keeps each option of the
+ * page that it does not set.
  *
  * @example
  * <FrameDefaults viewport>
@@ -494,7 +502,11 @@ const [FrameDefaultsContext, useFrameDefaults] = createContext<FrameOptions>('Fr
  * </FrameDefaults>
  */
 export function FrameDefaults({ children, ...options }: FrameOptions & { children: ReactNode }) {
-	return <FrameDefaultsContext value={options}>{children}</FrameDefaultsContext>
+	return (
+		<FrameDefaultsContext value={{ ...useFrameDefaults(), ...options }}>
+			{children}
+		</FrameDefaultsContext>
+	)
 }
 
 // The classes of the instance box for each width. A box that is not the width
@@ -711,6 +723,7 @@ export function ExampleFrame(
 		showActions = false,
 		controls,
 		box = 'content',
+		startWidth,
 		viewport = false,
 		page = false,
 		remount,
@@ -792,7 +805,7 @@ export function ExampleFrame(
 			</Flex>
 			<div
 				ref={widthResize.ref}
-				style={widthResize.size === null ? undefined : { width: widthResize.size }}
+				style={{ width: widthResize.size ?? startWidth }}
 				className={
 					box === 'ratio'
 						? 'relative w-[max(50%,32rem)] min-w-40 max-w-full'
