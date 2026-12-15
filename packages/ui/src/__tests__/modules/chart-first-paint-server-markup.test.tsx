@@ -163,12 +163,20 @@ describe('unmeasured chart server markup', () => {
 		expect(slots(markup, 'chart-bar')).toBeGreaterThan(0)
 	})
 
-	it('paints no prepaint for a bar chart with a track', () => {
+	it.each<[string, { track?: boolean; cells?: boolean }]>([
+		['a track', { track: true }],
+		['cells', { cells: true }],
+		['cells on a track', { cells: true, track: true }],
+	])('paints the prepaint of a bar chart with %s', (_name, props) => {
 		const markup = renderToString(
-			<BarChart aria-label="Revenue" data={DATA} series={[...TWO_SERIES]} track />,
+			<BarChart aria-label="Revenue" data={DATA} series={[...TWO_SERIES]} {...props} />,
 		)
 
-		expect(slots(markup, 'chart-prepaint')).toBe(0)
+		expect(slots(markup, 'chart-prepaint')).toBe(1)
+
+		expect(slots(markup, 'chart-bar')).toBeGreaterThan(0)
+
+		expect(slots(markup, 'chart-bar-track') > 0).toBe(props.track === true)
 	})
 
 	it('paints the framed chrome alone beside a side legend', () => {

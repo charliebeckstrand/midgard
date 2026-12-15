@@ -118,6 +118,23 @@ const CHARTS: Record<string, ReactElement> = {
 			stacked
 		/>
 	),
+	// The track under the bars: the hatch, and the empty cells under cell bars.
+	track: <BarChart aria-label="Track" data={DATA} series={SERIES} track />,
+	'horizontal track': (
+		<BarChart aria-label="Track" data={DATA} series={SERIES} orientation="horizontal" track />
+	),
+	cells: <BarChart aria-label="Cells" data={DATA} series={SERIES} cells track />,
+	'stacked cells': <BarChart aria-label="Cells" data={DATA} series={SERIES} stacked cells />,
+	'horizontal cells': (
+		<BarChart
+			aria-label="Cells"
+			data={DATA}
+			series={[FIRST]}
+			orientation="horizontal"
+			cells
+			track
+		/>
+	),
 	line: <LineChart aria-label="Lines" data={DATA} series={SERIES} points />,
 	area: <AreaChart aria-label="Areas" data={DATA} series={SERIES} stacked />,
 	combo: (
@@ -229,6 +246,16 @@ const TEXT: Record<string, ReactElement> = {
 			data={DATA}
 			series={SERIES}
 			stacked
+			references={[{ category: 'Dec', mark: 'callout', label: 'Peak' }]}
+		/>
+	),
+	// A callout of grouped cell bars keeps off the last lit cell, not the exact value.
+	'cell callout': (
+		<BarChart
+			aria-label="Cell callout"
+			data={DATA}
+			series={[FIRST]}
+			cells
 			references={[{ category: 'Dec', mark: 'callout', label: 'Peak' }]}
 		/>
 	),
