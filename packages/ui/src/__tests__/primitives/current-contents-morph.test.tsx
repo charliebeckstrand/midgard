@@ -18,10 +18,10 @@ import { stubResizeObserver } from '../helpers/stub-resize-observer'
  * What the container does against real layout is asserted in
  * `browser/current-morph.test.tsx`: that it tweens rather than snapping, that
  * it rests at `height: auto`, and that a real width-coupled drag passes through
- * with no morph and no React commit. The cases below cannot move there, for
- * the reason that also keeps the chart frame's equality guard under jsdom. Each
- * needs a resize sequence delivered on demand (such as a height-only frame at a fixed
- * width, then a width-coupled frame arriving mid-morph) and a real
+ * with no morph and no React commit. A case below that delivers a resize
+ * sequence on demand cannot move there, for the reason that also keeps the
+ * chart frame's equality guard under jsdom. Such a sequence is a height-only
+ * frame at a fixed width, then a width-coupled frame arriving mid-morph. A real
  * `ResizeObserver` delivers what layout produces, never what a case asks for. A
  * browser attempt at the interrupt could not observe the pin reliably, so it
  * would have asserted nothing at all.
