@@ -171,7 +171,10 @@ function seatCount(group: SeatChartGroup): number {
  * The first paint draws the seats, the label, and the content of the hole
  * before the width is measured, where the measured frame draws them. The
  * label takes the width of its text from the table of the font. Content too
- * large for the hole scales down once its size is measured.
+ * large for the hole scales down, or hides, once its size is measured. A fill
+ * frame (`aspectRatio={false}`) with `majority.label` draws nothing before the
+ * measure, because the label shows by the height of the frame at each width,
+ * which a fill frame does not give.
  *
  * @example
  * ```tsx

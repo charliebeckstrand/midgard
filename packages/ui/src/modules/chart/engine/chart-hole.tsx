@@ -57,16 +57,18 @@ export function holeScale(size: Size, radius: number, shape: ChartHoleShape): nu
 
 /**
  * The content in the clear hole of a chart: the center of a donut, or the
- * hemicycle of a seat chart. Content larger than the hole scales down to fit
- * it, so it never covers a mark. Content that fits keeps its size. Content
+ * hemicycle of a seat chart. Once the frame is measured, content larger than
+ * the hole scales down to fit it, so it covers no mark. Content that fits
+ * keeps its size. Content
  * that would scale below {@link HOLE_MIN_SCALE} to fit does not show, because
  * its text would be too small to read. It stays in the accessibility tree,
  * because the plot takes it as its description.
  *
  * The anchor is CSS, so the content has its place in the server render.
  * There the content shows at its own size, and it keeps that size where it
- * fits the hole. Content that does not fit scales down, or hides, once the
- * frame and the content have their sizes. Each size of the hole derives from
+ * fits the hole. Content that does not fit can cover a mark in the server
+ * render, and it scales down, or hides, once the frame and the content have
+ * their sizes. Each size of the hole derives from
  * the frame. Only the content measures its own size, which the chart cannot
  * know.
  *
