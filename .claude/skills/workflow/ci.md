@@ -37,4 +37,6 @@ Run the edits that survive again with the browser tests of their units, as [`SKI
 
 3.2 Sort the edits that still survive, and ask the person as [`SKILL.md`](SKILL.md) §1.5 says.
 
-3.3 After you push the tests, comment `@claude seed`, so that the comment shows the result of the new head.
+3.3 After you push the tests, write one comment that starts with `@claude seed`, so that the `Seed` comment shows the result of the new head.
+Under that line, link the `Seed` comment, and give each gap with the test that closes it, or with the reason that it stays open.
+Thus the pull request keeps a record of what you did.
