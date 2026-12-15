@@ -58,6 +58,27 @@ export function sliceGroupClass(
 }
 
 /**
+ * The fill of a slice: the color of its paint, and its texture tile where the
+ * tile paints ({@link textureClass}). The measured slice and the prepaint read
+ * the same fill.
+ *
+ * @param fill - The tile fill URL of the slice, or `undefined` for a flat fill.
+ * @param textureActive - Whether the tile paints in every mode.
+ * @internal
+ */
+export function sliceFill(
+	paint: PlotPaint | undefined,
+	fill: string | undefined,
+	textureActive: boolean,
+) {
+	return {
+		fill: paint && rawColor(paint),
+		style: textureStyle(fill),
+		className: cn(paint && fillClass(paint), textureClass(textureActive, fill)),
+	}
+}
+
+/**
  * When the sweep reveal reaches `mid` degrees: the moment a label's slice is
  * half uncovered. Text fades in just as its slice appears under it.
  *
@@ -529,7 +550,7 @@ export function SectorChartMarks({
 
 			<g ref={wedges} mask={animate ? `url(#${sweepId})` : undefined}>
 				{slices.map((slice) => {
-					const paint = paints[slice.index]
+					const look = sliceFill(paints[slice.index], fills?.[slice.index], textureActive)
 
 					// Anchor the readout at the pointer within the SVG; the click branch
 					// toggles: a second click of the shown slice clears it. A click also
@@ -623,13 +644,8 @@ export function SectorChartMarks({
 							<path
 								data-slot="chart-slice"
 								d={slice.d}
-								fill={paint && rawColor(paint)}
-								style={textureStyle(fills?.[slice.index])}
-								className={cn(
-									paint && fillClass(paint),
-									textureClass(textureActive, fills?.[slice.index]),
-									clickable && 'cursor-pointer',
-								)}
+								{...look}
+								className={cn(look.className, clickable && 'cursor-pointer')}
 								{...handlers}
 							/>
 						</g>

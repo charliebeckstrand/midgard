@@ -159,6 +159,10 @@ const SECTORS: Record<string, ReactElement> = {
 	// The hydration mounts the slices at rest, as the prepaint drew them, with no
 	// sweep.
 	animated: <PieChart aria-label="Animated" data={SHARES} series={SLICES} animate />,
+	// The tiles of a texture keep their size in px, and start where the measured
+	// tiles start.
+	texture: <PieChart aria-label="Texture" data={SHARES} series={SLICES} texture />,
+	'texture donut': <DonutChart aria-label="Texture" data={SHARES} series={SLICES} texture />,
 	// A side legend makes the plot a square next to the legend, and the CSS gives
 	// the square its size before the measure.
 	'side legend': (
