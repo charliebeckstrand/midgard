@@ -100,19 +100,23 @@ describe('partitionFiles', () => {
 		expect(rejected).toEqual([])
 	})
 
-	it('caps at maxCount and rejects the overflow with reason "count" in order', () => {
-		const a = fileOfSize('a.txt', 1)
+	it.for([
+		[2, ['a.txt', 'b.txt'], ['c.txt']],
+		[0, [], ['a.txt', 'b.txt', 'c.txt']],
+	] as const)(
+		'caps at maxCount %d and rejects the overflow with reason "count" in order',
+		([maxCount, kept, over]) => {
+			const files = ['a.txt', 'b.txt', 'c.txt'].map((name) => fileOfSize(name, 1))
 
-		const b = fileOfSize('b.txt', 1)
+			const { accepted, rejected } = partitionFiles(files, { maxCount })
 
-		const c = fileOfSize('c.txt', 1)
+			expect(accepted.map((file) => file.name)).toEqual(kept)
 
-		const { accepted, rejected } = partitionFiles([a, b, c], { maxCount: 2 })
-
-		expect(accepted).toEqual([a, b])
-
-		expect(rejected).toEqual([{ file: c, reason: 'count' }])
-	})
+			expect(rejected.map(({ file, reason }) => `${file.name} ${reason}`)).toEqual(
+				over.map((name) => `${name} count`),
+			)
+		},
+	)
 
 	it('applies maxCount to the survivors of maxSize, not the raw selection', () => {
 		const big = fileOfSize('big.txt', 500)
@@ -143,24 +147,17 @@ describe('partitionFiles', () => {
 })
 
 describe('matchesAccept', () => {
-	const png = new File(['x'], 'Photo.PNG', { type: 'image/png' })
-
-	it('matches every file when accept is absent or empty', () => {
-		expect(matchesAccept(png, undefined)).toBe(true)
-
-		expect(matchesAccept(png, ' , ')).toBe(true)
-	})
-
-	it('matches a MIME group, an exact MIME type, and an extension without case', () => {
-		expect(matchesAccept(png, 'image/*')).toBe(true)
-
-		expect(matchesAccept(png, 'IMAGE/PNG')).toBe(true)
-
-		expect(matchesAccept(png, '.pdf, .png')).toBe(true)
-	})
-
-	it('rejects a file that no token matches', () => {
-		expect(matchesAccept(png, 'video/*,application/pdf,.jpg')).toBe(false)
+	it.for([
+		['Photo.PNG', 'image/png', undefined, true],
+		['Photo.PNG', 'image/png', ' , ', true],
+		['Photo.PNG', 'image/png', 'image/*', true],
+		['Photo.PNG', 'image/png', 'IMAGE/PNG', true],
+		['Photo.PNG', 'image/png', '.pdf, .png', true],
+		['Photo.PNG', 'image/png', 'video/*,application/pdf,.jpg', false],
+		['photo.png.exe', 'application/x-msdownload', '.png', false],
+		['photo', 'imagex/png', 'image/*', false],
+	] as const)('matches %s (%s) against %j: %s', ([name, type, accept, matches]) => {
+		expect(matchesAccept(new File(['x'], name, { type }), accept)).toBe(matches)
 	})
 })
 
@@ -189,7 +186,7 @@ describe('describeSelection', () => {
 					{ file: new File(['x'], 'extra.png'), reason: 'count' },
 				],
 			},
-			{ accept: 'image/png, .jpg', maxSize: 2_000_000, maxCount: 2 },
+			{ accept: 'image/png, .jpg, ', maxSize: 2_000_000, maxCount: 2 },
 		)
 
 		expect(text).toBe(

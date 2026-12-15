@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import type { MarkdownRange, MarkdownRangePiece } from '../../components/markdown'
 import { Markdown, useMarkdownRangeText } from '../../components/markdown'
+import { find, rangeWalk, textLines } from '../../components/markdown/markdown-ranges'
 import { renderUI, waitFor } from '../helpers'
 
 /** A range over the first occurrence of `quote` in `source`. */
@@ -256,25 +257,31 @@ describe('Markdown ranges', () => {
 		expect(pieces(container)[0]?.parentElement?.tagName).toBe('CODE')
 	})
 
-	it('moves a cut out of an entity reference, so that the reference decodes whole', () => {
-		const md = 'Fish &amp; chips'
+	it.for([
+		[6, 15, 'amp; chip', '& chip'],
+		[0, 7, 'Fish &a', 'Fish &'],
+		[0, 5, 'Fish ', 'Fish '],
+	] as const)(
+		'moves a cut out of an entity reference, so that the reference decodes whole: %s to %s draws %s',
+		([start, end, quote, drawn]) => {
+			const { container } = renderUI(
+				<Markdown ranges={[{ id: 'r', start, end, quote }]}>{'Fish &amp; chips'}</Markdown>,
+			)
 
-		const { container } = renderUI(
-			<Markdown ranges={[{ id: 'r', start: 6, end: 15, quote: 'amp; chip' }]}>{md}</Markdown>,
-		)
-
-		expect(text(container)).toEqual(['& chip'])
-	})
+			expect(text(container)).toEqual([drawn])
+		},
+	)
 
 	it('drops a range whose quote does not match, which is out of bounds, or which is empty', () => {
-		const md = 'Twelve stops are late.'
+		// The empty range sits in a code span, which a range draws whole when it overlaps it.
+		const md = 'Twelve `stops` are late.'
 
 		const { container } = renderUI(
 			<Markdown
 				ranges={[
 					{ id: 'stale', start: 0, end: 6, quote: 'Eleven' },
-					{ id: 'ahead', start: 20, end: 40, quote: 'not yet streamed in' },
-					{ id: 'empty', start: 3, end: 3, quote: '' },
+					{ id: 'ahead', start: 22, end: 40, quote: 'not yet streamed in' },
+					{ id: 'empty', start: 9, end: 9, quote: '' },
 				]}
 			>
 				{md}
@@ -283,7 +290,7 @@ describe('Markdown ranges', () => {
 
 		expect(pieces(container)).toHaveLength(0)
 
-		expect(container.textContent).toBe(md)
+		expect(container.textContent).toBe('Twelve stops are late.')
 	})
 
 	it('draws a range when the streamed text reaches its quote', () => {
@@ -319,16 +326,26 @@ describe('Markdown ranges', () => {
 		expect(pieces(container).map((piece) => piece.dataset.range)).toEqual(['a', 'c'])
 	})
 
-	it('keeps the outer of two ranges that nest, whichever comes first', () => {
+	it('keeps the outer of two ranges that start together, whichever comes first', () => {
 		const md = 'one two three'
 
 		const { container } = renderUI(
-			<Markdown ranges={[findRange(md, 'two', 'inner'), findRange(md, md, 'outer')]}>
+			<Markdown ranges={[findRange(md, 'one', 'inner'), findRange(md, md, 'outer')]}>
 				{md}
 			</Markdown>,
 		)
 
 		expect(pieces(container).map((piece) => piece.dataset.range)).toEqual(['outer'])
+	})
+
+	it('draws two ranges that touch', () => {
+		const md = 'one two'
+
+		const { container } = renderUI(
+			<Markdown ranges={[findRange(md, 'one ', 'a'), findRange(md, 'two', 'b')]}>{md}</Markdown>,
+		)
+
+		expect(pieces(container).map((piece) => piece.dataset.range)).toEqual(['a', 'b'])
 	})
 
 	it('renders the same markup as before with no ranges', () => {
@@ -345,6 +362,27 @@ describe('Markdown ranges', () => {
 		expect(empty.innerHTML).toBe(plain.innerHTML)
 
 		expect(missed.innerHTML).toBe(plain.innerHTML)
+	})
+})
+
+describe('Markdown range walk', () => {
+	const range = { id: 'r', start: 3, end: 4, quote: 'b' }
+
+	it('finds no text that ends past the limit of the walk', () => {
+		const walk = {
+			...(rangeWalk('a\n\nb', [range]) as NonNullable<ReturnType<typeof rangeWalk>>),
+			limit: 2,
+		}
+
+		expect(find(walk, 'a\n', 0)).toBe(0)
+
+		expect(find(walk, 'a\n\n', 0)).toBe(-1)
+	})
+
+	it('keeps finding the lines of a text after an empty line', () => {
+		const walk = rangeWalk('a\n\nb', [range]) as NonNullable<ReturnType<typeof rangeWalk>>
+
+		expect(textLines(walk, 'a\n\nb')[2]).toEqual([{ text: 'b', start: 3, end: 4, range: 0 }])
 	})
 })
 

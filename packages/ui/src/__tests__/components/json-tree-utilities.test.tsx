@@ -12,6 +12,8 @@ import {
 	joinPath,
 	matchesSearch,
 	normalizeSearch,
+	packNodeSearch,
+	unpackNodeSearch,
 	valueType,
 } from '../../components/json-tree/json-tree-utilities'
 import type { JsonValue } from '../../components/json-tree/types'
@@ -121,14 +123,16 @@ describe('matchesSearch', () => {
 		expect(matchesSearch('k', 'Alice', 'alice')).toBe(true)
 	})
 
-	it('does not match against branch values', () => {
-		expect(matchesSearch('k', { nested: 'alice' }, 'alice')).toBe(false)
+	it('does not match against the text of a branch value', () => {
+		expect(matchesSearch('k', { nested: 'alice' }, 'object')).toBe(false)
+
+		expect(matchesSearch('k', ['alice'], 'alice')).toBe(false)
 	})
 })
 
 describe('buildSearchIndex', () => {
-	it('marks branches containing a match as true', () => {
-		const tree = { outer: { inner: 'needle' }, other: 'no' }
+	it('marks each branch that holds a match, also after a direct match in the same branch', () => {
+		const tree = { first: 'needle', outer: { inner: 'needle' }, other: 'no' }
 
 		const index = buildSearchIndex(tree, 'needle')
 
@@ -141,6 +145,26 @@ describe('buildSearchIndex', () => {
 		const tree = { a: 'x' }
 
 		expect(buildSearchIndex(tree, '').get(tree)).toBeUndefined()
+	})
+})
+
+describe('packNodeSearch', () => {
+	const tree = { a: 'needle', b: 'no', c: { d: 'needle' } }
+
+	const state = { term: 'needle', filter: true, index: buildSearchIndex(tree, 'needle') }
+
+	it('keeps a root branch and counts the entries that the filter keeps', () => {
+		expect(unpackNodeSearch(packNodeSearch(state, undefined, tree, true))).toEqual({
+			highlighted: false,
+			hasMatch: true,
+			filtered: true,
+			hidden: false,
+			kept: 2,
+		})
+	})
+
+	it('hides a root leaf that does not match', () => {
+		expect(unpackNodeSearch(packNodeSearch(state, undefined, 'no', true)).hidden).toBe(true)
 	})
 })
 
