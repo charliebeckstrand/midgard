@@ -22,6 +22,7 @@ describe('anchor transforms (real browser)', () => {
 		['translate', '10px 0'],
 		['scale', '2'],
 		['rotate', '10deg'],
+		['offset-path', 'path("M 0 0 L 10 0")'],
 	])('finds a %s on an ancestor', (property, value) => {
 		const ancestor = attach(document.createElement('div'))
 

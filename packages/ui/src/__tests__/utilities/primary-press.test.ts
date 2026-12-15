@@ -30,7 +30,8 @@ describe('isPrimaryPress', () => {
 })
 
 describe('createPressOwner', () => {
-	const pen = { ...press, pointerId: 1, pointerType: 'pen' }
+	// Id 0 is a real pointer: Firefox gives it to the mouse.
+	const pen = { ...press, pointerId: 0, pointerType: 'pen' }
 
 	// Each pointer type has its own primary pointer, so a palm is primary while a pen draws.
 	const palm = { ...press, pointerId: 2, pointerType: 'touch' }
@@ -79,6 +80,8 @@ describe('createPressOwner', () => {
 		const owner = createPressOwner()
 
 		expect(owner.claim({ button: 0, ctrlKey: false })).toBe(true)
+
+		expect(owner.held()).toBe(true)
 
 		expect(owner.claim(palm)).toBe(false)
 	})

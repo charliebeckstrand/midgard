@@ -25,21 +25,23 @@ describe('querySlot', () => {
 	})
 
 	it('returns null when no element matches the id', () => {
-		const container = fixture('<div data-slot="row" data-id="1">a</div>')
+		// An id that only starts with the one asked for does not match.
+		const container = fixture('<div data-slot="row" data-id="12">a</div>')
 
-		expect(querySlot(container, 'row', 'id', '99')).toBeNull()
+		expect(querySlot(container, 'row', 'id', '1')).toBeNull()
 	})
 
 	it('requires the slot to match, not just the id', () => {
-		const container = fixture('<div data-slot="other" data-id="1">a</div>')
+		// A slot whose name only holds the one asked for does not match.
+		const container = fixture('<div data-slot="list-row" data-id="1">a</div>')
 
 		expect(querySlot(container, 'row', 'id', '1')).toBeNull()
 	})
 
 	it('escapes ids containing CSS-special characters', () => {
-		const container = fixture('<div data-slot="row" data-id="a.b:c">a</div>')
+		const container = fixture(`<div data-slot="row" data-id='a.b:"c"'>a</div>`)
 
-		expect(querySlot(container, 'row', 'id', 'a.b:c')?.textContent).toBe('a')
+		expect(querySlot(container, 'row', 'id', 'a.b:"c"')?.textContent).toBe('a')
 	})
 
 	it('scopes the lookup to the given container', () => {

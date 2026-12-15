@@ -76,6 +76,8 @@ describe('the touch gap utilities', () => {
 
 		expect(cn('gap-2', 'touch-gap-1')).toBe('touch-gap-1')
 
+		expect(cn('density-gap-x-[1,2,3,4,5]', 'touch-gap-x-0.5')).toBe('touch-gap-x-0.5')
+
 		expect(cn('touch-gap-x-0.5', 'gap-y-2')).toBe('touch-gap-x-0.5 gap-y-2')
 	})
 
@@ -102,6 +104,8 @@ describe('the touch gap utilities', () => {
 		expect(cn('touch-gap-y-0.5', 'gap-2')).toBe('gap-2')
 
 		expect(cn('touch-gap-x-0.5', 'density-gap-x-[1,2,3,4,5]')).toBe('density-gap-x-[1,2,3,4,5]')
+
+		expect(cn('touch-gap-y-0.5', 'density-gap-y-[1,2,3,4,5]')).toBe('density-gap-y-[1,2,3,4,5]')
 	})
 })
 

@@ -23,14 +23,17 @@ describe('once', () => {
 		expect(compute).not.toHaveBeenCalled()
 	})
 
-	it('caches a result of undefined', () => {
-		const compute = vi.fn(() => undefined)
+	it.each([
+		['undefined', undefined],
+		['a function', () => 1],
+	])('caches a result of %s', (_, result) => {
+		const compute = vi.fn(() => result)
 
 		const get = once(compute)
 
 		get()
 
-		get()
+		expect(get()).toBe(result)
 
 		expect(compute).toHaveBeenCalledTimes(1)
 	})

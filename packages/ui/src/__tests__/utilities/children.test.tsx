@@ -61,15 +61,23 @@ describe('flattenFragments', () => {
 		expect(keys(['b', 'a'])).toEqual(['$b.0', '$a.0'])
 	})
 
-	it('escapes a dot in an explicit key, so it cannot read as a Fragment path', () => {
+	it('escapes a dot and an escape mark in an explicit key, so no two keys meet', () => {
 		const flat = flattenFragments([
 			<Other key="a.0" />,
 			<Fragment key="a">
 				<Slot />
 			</Fragment>,
+			<Other key="b=1" />,
+			<Other key="b." />,
 		])
 
-		expect(new Set(flat.map(({ key }) => key)).size).toBe(2)
+		expect(new Set(flat.map(({ key }) => key)).size).toBe(4)
+	})
+
+	it('gives no child for a boolean', () => {
+		expect(flattenFragments(false)).toEqual([])
+
+		expect(flattenFragments(true)).toEqual([])
 	})
 
 	it('keys two arrays apart where they use the same keys', () => {

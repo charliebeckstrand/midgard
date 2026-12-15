@@ -99,18 +99,35 @@ describe('getScroller against real overflow', () => {
 		)
 	})
 
-	it('ends the walk at a clipping ancestor when stopAtClip is set', () => {
+	it.each(['hidden', 'clip'] as const)(
+		'ends the walk at an ancestor with overflow %s when stopAtClip is set',
+		(overflow) => {
+			renderUI(
+				<div style={{ height: 100, overflowY: 'auto' }}>
+					<div style={{ height: 50, overflow }}>
+						<div data-testid="child" />
+					</div>
+				</div>,
+			)
+
+			expect(getScroller(start(), { stopAtClip: true })).toBeNull()
+
+			expect(getScroller(start())).not.toBeNull()
+		},
+	)
+
+	it('ends the walk at an ancestor that clips the inline axis only when inline is set', () => {
 		renderUI(
 			<div style={{ height: 100, overflowY: 'auto' }}>
-				<div style={{ height: 50, overflow: 'hidden' }}>
+				<div style={{ height: 50, overflowX: 'clip' }}>
 					<div data-testid="child" />
 				</div>
 			</div>,
 		)
 
-		expect(getScroller(start(), { stopAtClip: true })).toBeNull()
+		expect(getScroller(start(), { stopAtClip: true })).not.toBeNull()
 
-		expect(getScroller(start())).not.toBeNull()
+		expect(getScroller(start(), { stopAtClip: true, inline: true })).toBeNull()
 	})
 
 	it('never returns the body or the root', () => {

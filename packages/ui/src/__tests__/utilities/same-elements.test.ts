@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
 	sameElements,
 	sameFieldElements,
+	sameFields,
 	sameMembers,
 	sameOptionalMembers,
 	sameShallow,
@@ -70,6 +71,14 @@ describe('sameFieldElements', () => {
 	})
 })
 
+describe('sameFields', () => {
+	it('rejects an absent object, and a field that the other object does not have', () => {
+		expect(sameFields({ a: 1 }, undefined)).toBe(false)
+
+		expect(sameFields({ a: undefined }, { b: undefined })).toBe(false)
+	})
+})
+
 describe('sameMembers', () => {
 	it('matches two sets with the same members in any order', () => {
 		expect(sameMembers(new Set([1, 2, 3]), new Set([3, 1, 2]))).toBe(true)
@@ -91,10 +100,12 @@ describe('sameOptionalMembers', () => {
 		expect(sameOptionalMembers(new Set(['a', 'b']), new Set(['b', 'a']))).toBe(true)
 	})
 
-	it('rejects an absent set beside a set, even an empty one', () => {
+	it('rejects an absent set beside a set, even an empty one, and a different member', () => {
 		expect(sameOptionalMembers(undefined, new Set())).toBe(false)
 
 		expect(sameOptionalMembers(new Set(), undefined)).toBe(false)
+
+		expect(sameOptionalMembers(new Set(['a']), new Set(['b']))).toBe(false)
 	})
 })
 

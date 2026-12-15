@@ -370,10 +370,14 @@ describe('subscribeOverlaySignal', () => {
 		return close
 	}
 
-	it('sends the signal when a surface opens', () => {
+	it('sends the signal one time when a surface opens, through the end of its entry', () => {
 		const listener = listen()
 
-		surface()
+		const layer: Layer = { node: () => null }
+
+		surface(layer, 'entering')
+
+		setLayerPhase(layer, 'open')
 
 		expect(listener).toHaveBeenCalledOnce()
 	})

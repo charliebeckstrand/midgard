@@ -59,6 +59,10 @@ describe('resolveFormat', () => {
 
 		it('takes the spec currency over the default', () => {
 			expect(resolveFormat({ type: 'currency', currency: 'GBP' })(5)).toBe('£5.00')
+
+			expect(resolveFormat({ type: 'currency', currency: 'GBP' }, { currency: 'EUR' })(5)).toBe(
+				'£5.00',
+			)
 		})
 
 		it('reads the ambient currency and locale', () => {
@@ -123,6 +127,12 @@ describe('resolveFormat', () => {
 
 		it('keeps the sign ahead of the padding', () => {
 			expect(resolveFormat({ type: 'id', pad: 3 })(-5)).toBe('-005')
+		})
+
+		it('drops the fraction toward zero, with no sign for a negative zero', () => {
+			expect(resolveFormat({ type: 'id' })(7.6)).toBe('7')
+
+			expect(resolveFormat({ type: 'id' })(-0.5)).toBe('0')
 		})
 
 		it('renders NaN as Intl does, with no prefix and no padding', () => {

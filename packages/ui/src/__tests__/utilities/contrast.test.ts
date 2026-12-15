@@ -20,6 +20,8 @@ describe('parseColor', () => {
 
 	it('drops the hex alpha channel', () => {
 		expect(parseColor('#ff000080')).toEqual(parseColor('#ff0000'))
+
+		expect(parseColor('#f008')).toEqual(parseColor('#f00'))
 	})
 
 	it('reads rgb() with 0–255 or percentage channels, comma- or space-separated', () => {
@@ -41,6 +43,10 @@ describe('parseColor', () => {
 		expect(relativeLuminance(black)).toBeCloseTo(0, 5)
 
 		expect(relativeLuminance(white)).toBeCloseTo(1, 5)
+	})
+
+	it('reads an oklch() hue with or without a deg unit', () => {
+		expect(parseColor('oklch(0.6 0.1 200deg)')).toEqual(parseColor('oklch(0.6 0.1 200)'))
 	})
 
 	it('clamps an Srgb triple into range and passes it through', () => {
@@ -96,12 +102,20 @@ describe('readableInk', () => {
 		// No candidate clears 7:1 on mid-gray; black (5.32:1) is the fallback. Black
 		// sits between the others, so a fallback to the first or the last fails here.
 		expect(readableInk('#808080', ['white', 'black', '#a0a0a0'], 7)).toBe('black')
+
+		// Of two candidates with the same contrast, the first wins.
+		expect(readableInk('#808080', ['black', '#000000'], 7)).toBe('black')
 	})
 
 	it('respects the floor it is given', () => {
 		// At 3:1 white already clears on the same gray, so it stays first. The
 		// default 4.5 fails it and flips to black, as the case above shows.
 		expect(readableInk('#808080', ['white', 'black'], 3)).toBe('white')
+
+		// A candidate that meets the floor exactly clears it.
+		expect(readableInk('white', ['#777777', 'black'], contrastRatio('#777777', 'white'))).toBe(
+			'#777777',
+		)
 	})
 
 	it('throws on an empty candidate list', () => {

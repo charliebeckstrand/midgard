@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { whenLanded } from '../../utilities/transition-landed'
 import { deferred } from '../helpers/deferred'
+import { tick } from '../helpers/frames'
 
 /** A layer whose subtree runs the given animations. */
 function layerWith(animations: object[]): Element {
@@ -54,7 +55,8 @@ describe('whenLanded', () => {
 
 		first.finished.resolve(first.animation as unknown as Animation)
 
-		await Promise.resolve()
+		// The promises that one landed transition starts settle before this read.
+		await tick()
 
 		expect(land).not.toHaveBeenCalled()
 
@@ -87,7 +89,8 @@ describe('whenLanded', () => {
 
 		left.finished.resolve(left.animation as unknown as Animation)
 
-		await Promise.resolve()
+		// The promises that one landed transition starts settle before this read.
+		await tick()
 
 		expect(land).not.toHaveBeenCalled()
 

@@ -28,5 +28,8 @@ describe('day names after the runtime zone moves', () => {
 		inTokyo()
 
 		expect(formatDayName(new Date(2025, 5, 1), 'en-US')).toBe('Sunday, June 1, 2025')
+
+		// Local New Year's Day is the last day of the year before in UTC.
+		expect(formatDayName(new Date(2026, 0, 1), 'en-US')).toBe('Thursday, January 1, 2026')
 	})
 })

@@ -129,5 +129,27 @@ describe('printInHiddenFrame', () => {
 
 			expect(iframe.parentNode).toBeNull()
 		})
+
+		// A caller with no recovery takes the throw, so a blocked print is not silent.
+		it('throws a blocked print with no onFail, and reclaims the frame', () => {
+			const win = stubWindow(() => {
+				throw new Error('print blocked')
+			})
+
+			const iframe = frameWith(win, { prepare })
+
+			// The DOM reports the throw of a listener as an error event of the window.
+			const reported = vi.fn((event: ErrorEvent) => event.preventDefault())
+
+			window.addEventListener('error', reported)
+
+			iframe.dispatchEvent(new Event('load'))
+
+			window.removeEventListener('error', reported)
+
+			expect(reported.mock.calls[0]?.[0].error).toEqual(new Error('print blocked'))
+
+			expect(iframe.parentNode).toBeNull()
+		})
 	})
 })

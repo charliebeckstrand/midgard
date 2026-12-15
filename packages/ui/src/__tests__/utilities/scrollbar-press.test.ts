@@ -108,5 +108,15 @@ describe('isScrollbarPress', () => {
 		Object.defineProperty(target, 'scrollHeight', { configurable: true, value: 100 })
 
 		expect(isScrollbarPress(press(0), target)).toBe(false)
+
+		// A box that can scroll on the inline axis, with content that fits it.
+		target.style.overflowX = 'auto'
+
+		expect(isScrollbarPress(press(50, 100), target)).toBe(false)
+
+		// A box with no client width, such as a collapsed one, has no gutter either.
+		Object.defineProperty(target, 'clientWidth', { configurable: true, value: 0 })
+
+		expect(isScrollbarPress(press(0, 100), target)).toBe(false)
 	})
 })

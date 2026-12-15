@@ -12,6 +12,12 @@ describe('parseNumeric', () => {
 
 		expect(parseNumeric('€90')).toBe(90)
 
+		expect(parseNumeric('£90')).toBe(90)
+
+		expect(parseNumeric('+5')).toBe(5)
+
+		expect(parseNumeric('1_000')).toBe(1000)
+
 		expect(parseNumeric('45%')).toBe(45)
 
 		expect(parseNumeric('(1,234)')).toBe(-1234)
@@ -34,6 +40,11 @@ describe('parseNumeric', () => {
 		expect(parseNumeric('2024-01-05')).toBeNull()
 
 		expect(parseNumeric('555-1234')).toBeNull()
+
+		// A paren on one side only is not an accounting negative.
+		expect(parseNumeric('(1,234')).toBeNull()
+
+		expect(parseNumeric('1,234)')).toBeNull()
 
 		expect(parseNumeric('abc')).toBeNull()
 

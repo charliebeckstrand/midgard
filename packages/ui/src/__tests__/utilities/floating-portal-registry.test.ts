@@ -56,6 +56,8 @@ describe('closestFloatingPortal', () => {
 		const node = portal()
 
 		expect(closestFloatingPortal(box(box(node)))).toBe(node)
+
+		expect(closestFloatingPortal(node)).toBe(node)
 	})
 
 	it('finds no portal for an element on the page, and for a target that is not an element', () => {

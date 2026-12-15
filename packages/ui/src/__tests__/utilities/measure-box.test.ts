@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { maxHeightIn } from '../../utilities/measure-box'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { maxHeightIn, measureBox } from '../../utilities/measure-box'
 
 function capped(maxHeight: string) {
 	const element = document.createElement('div')
@@ -13,6 +13,23 @@ function capped(maxHeight: string) {
 
 afterEach(() => {
 	document.body.replaceChildren()
+})
+
+describe('measureBox', () => {
+	it('reads the border box of an observer entry', () => {
+		expect(measureBox(capped('none'), { inlineSize: 120, blockSize: 40 })).toEqual({
+			inline: 120,
+			block: 40,
+		})
+	})
+
+	it('reads the box of the element where no entry is given', () => {
+		const element = capped('none')
+
+		vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 120, 40))
+
+		expect(measureBox(element)).toEqual({ inline: 120, block: 40 })
+	})
 })
 
 describe('maxHeightIn', () => {
