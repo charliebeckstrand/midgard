@@ -40,7 +40,7 @@ Do not edit a file of the repository.
 
 2.2 An output path for the JSON file, outside the repository.
 
-2.3 Optional: the line ranges of the file to seed, and the count of edits.
+2.3 Optional: the path of a diff of the file, and the count of edits.
 
 2.4 A caller can give more than one task, each with its own file and output path.
 Do each task in turn.
@@ -52,7 +52,9 @@ Do not read a consumer to find what it uses: a bug in a branch that no consumer 
 
 3.2 Write 5 to 10 edits.
 When the caller gives a count, write at most that many.
-When the caller gives line ranges, each edit changes a line of those ranges, and fewer edits are correct when the ranges hold fewer bugs.
+When the caller gives a diff, each edit changes an added line of a hunk that changes logic.
+Skip a hunk whose only change is an export, a name, or the format.
+Fewer edits, or none, are correct when few hunks change logic.
 Each edit is one small change, of one to three lines, that a caller of the unit can see for some input.
 Spread the edits over the parts of the unit.
 Examples are a condition, a default, a boundary, a cleanup, a restore, a dependency list, and an order of steps.

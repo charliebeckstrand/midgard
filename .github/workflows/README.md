@@ -132,7 +132,7 @@ It starts when a pull request opens, and when a comment of a collaborator starts
 The rules of the `Claude review` workflow for a fork, a bot, and a push apply (`review-bot-boundary.test.ts`).
 The head commit is the seed of the draw.
 The job orders the changed files by a hash of that commit and the path, and takes the first 3.
-The [`seeder`](../../.claude/agents/seeder.md) agent writes at most 5 bugs in the changed lines of each file, with no test file in its checkout.
+The [`seeder`](../../.claude/agents/seeder.md) agent reads the diff of each file, and writes at most 5 bugs in the hunks that change logic, with no test file in its checkout.
 The mutant mode of the [`prove`](../../.claude/skills/prove/SKILL.md) script (§4) then runs the direct tests of each file against each bug.
 A run writes a first comment only when a bug survived, and a later run updates that comment.
 A bug that no test caught is a fact, not a verdict, so a merge does not require the job.

@@ -25,6 +25,31 @@ A test outside the projects of the `test` script runs through its own script, su
 1.3 Do not run `test:related`, `test:changed`, or `test:boundary` yourself.
 The gate of §3 runs the tests that the change reaches.
 
+1.4 When the change alters behavior in a source file of `ui`, seed bugs into it before the review of §5, so that the review and CI read finished tests.
+Write the diff of each such file to a folder outside the repository, with `git diff -U0 -w --ignore-blank-lines <base> -- <path>`.
+Give each file, its diff, at most 5 edits, and an output path to one call of the [`seeder`](../../agents/seeder.md) agent.
+When you cannot start that agent, copy the source to a folder outside the repository, remove each test file from the copy, and give the body of `seeder.md` and the copy to a general agent.
+Join the edits into one file, and give it to the `prover` agent (`prove` §4).
+The direct tests do not include the browser tests.
+Thus give the edits that survive, in a new file, to `prover` again, with the browser test files of their units (`--browser`).
+
+1.5 Sort each edit that survives.
+An edit that changes nothing that a caller sees goes under `Not verified`, with the reason.
+Each other edit is a gap in the tests.
+When gaps stay, ask the person one time, with a decision card when the session has one, and not with an offer in plain text.
+List the gaps, give one option as the recommendation with a reason, and do the work of that option while you wait.
+Use these options, word for word:
+
+| Option | Consequence |
+| --- | --- |
+| Add tests in this PR | I add a test that fails with each surviving bug, in this PR, before it merges. |
+| Add tests in a follow-up thread | When this PR merges, I start a new thread that adds the tests. If the PR closes without merging, no thread starts. |
+| Add no tests | No tests are added. The PR lists each surviving bug under Not verified. |
+
+Recommend the first option when the tests are small and in the units that the change touches.
+Recommend the second option when the gaps were in the code before the change, or need browser tests.
+For the second and the third option, put each gap under `Not verified`.
+
 ## 2. Docs
 
 2.1 When you change a public `ui` export, update its TSDoc.
