@@ -428,26 +428,27 @@ describe('chart entry window (real browser)', () => {
 	})
 
 	// Twelve months of grouped cells take more steps than a prepaint draws, so the
-	// server paints no bars of the second chart.
-	it.each([
-		['rests', 'shows a drawing', false],
-		['enters', 'shows no drawing', true],
-	] as const)('%s the first bars of a fluid chart whose prepaint %s', async (_, _shows, cells) => {
+	// server paints no bars of the second chart. Each chart reads its own plot.
+	it('enters the first bars of a fluid chart whose prepaint shows no drawing, beside one that shows a drawing', async () => {
 		const { container } = hydrateServerRender(
 			<div style={{ width: 400 }}>
-				<BarChart
-					aria-label="Sales"
-					data={cells ? MONTHS : DATA}
-					series={[...SERIES]}
-					cells={cells}
-					animate
-				/>
+				<BarChart aria-label="Sales" data={DATA} series={[...SERIES]} animate />
+
+				<BarChart aria-label="Sales by month" data={MONTHS} series={[...SERIES]} cells animate />
 			</div>,
 		)
 
-		const group = await waitFor(() => marks(container))
+		const [painted, blank] = await waitFor(() => {
+			const groups = allBySlot(container, 'chart-marks')
 
-		expect(group.hasAttribute('data-entry')).toBe(cells)
+			expect(groups).toHaveLength(2)
+
+			return groups
+		})
+
+		expect(painted).not.toHaveAttribute('data-entry')
+
+		expect(blank).toHaveAttribute('data-entry')
 	})
 
 	// Each kind of prepaint marks its drawing, so the marks that it painted rest.
