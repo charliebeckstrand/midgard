@@ -63,7 +63,7 @@ export function firstOfMonth(year: number, month: number): Date {
  * @internal
  */
 function dayNumber(date: Date): number {
-	return date.getFullYear() * 10_000 + date.getMonth() * 100 + date.getDate()
+	return (date.getFullYear() * 100 + date.getMonth()) * 100 + date.getDate()
 }
 
 /** Wall-clock-day equality, ignoring time-of-day and timezone. @internal */
@@ -75,7 +75,7 @@ export function sameDay(a: Date, b: Date): boolean {
 export function sameInstant(a: Date | null | undefined, b: Date | null | undefined): boolean {
 	if (a == null || b == null) return a == null && b == null
 
-	return a.getTime() === b.getTime()
+	return a.valueOf() === b.valueOf()
 }
 
 /** Whether two values are the same calendar day, or are both empty. @internal */
