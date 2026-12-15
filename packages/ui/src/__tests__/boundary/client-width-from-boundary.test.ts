@@ -6,8 +6,8 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 //
 // A container query that agrees with `clientWidth`, which rounds to whole px,
 // starts half a pixel early. The edge has one home,
-// `utilities/client-width-from.ts`. Before, each chart and plot rule wrote
-// `width - 0.5` again.
+// `utilities/client-width-from.ts`. Before, each chart, plot, and
+// ColumnPicker rule wrote `width - 0.5` again.
 //
 // A file that writes a container query does not subtract half a pixel itself.
 // It calls `clientWidthFrom`.
