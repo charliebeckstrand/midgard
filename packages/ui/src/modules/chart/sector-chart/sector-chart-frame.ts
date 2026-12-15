@@ -3,6 +3,7 @@ import type { ChartItemClick, ChartPress } from '../../../plot/press'
 import type { FrameSizing, FrameStep } from '../../../plot/use-plot-frame'
 import { sameMembers } from '../../../utilities/same-elements'
 import { toLegendItem } from '../engine/chart-cartesian/series'
+import { MARK_GAP } from '../engine/chart-constants'
 import type { ChartAspectRatio } from '../engine/chart-frame/sizing'
 import { chartFrameSizing } from '../engine/chart-frame/sizing'
 import type { ChartLegendItem } from '../engine/chart-legend/legend'
@@ -53,21 +54,32 @@ export function sliceActivation(
 }
 
 /**
- * The inline position that centers a donut's overlay on the ring's hole rather
- * than the plot box. Callouts shift the pie center off `frameWidth / 2` to
- * balance the two label columns, so the content follows `center` into the hole.
- * Falls back to the box center before the frame is measured.
+ * The hole of a donut, for its `ChartHole`. The anchor centers the content on
+ * the hole rather than the plot box. Callouts shift the pie center off
+ * `frameWidth / 2` to balance the two label columns, so the content follows
+ * `center` into the hole. Before the frame is measured, a pie with no
+ * callouts centers in the box, and a pie with `callouts` has no anchor yet.
+ * The radius keeps the gap of the slices clear of the ring.
  *
  * @internal
  */
-export function donutCenterStyle(
+export function donutHole(
 	center: { x: number; y: number },
+	innerRadius: number,
 	frameWidth: number,
 	frameHeight: number,
-): { left: string; top: string } {
+	callouts: boolean,
+): { anchor: { left: string; top: string } | null; radius: number | null } {
+	if (frameWidth === 0 || frameHeight === 0) {
+		return { anchor: callouts ? null : { left: '50%', top: '50%' }, radius: null }
+	}
+
 	return {
-		left: frameWidth > 0 ? `${(center.x / frameWidth) * 100}%` : '50%',
-		top: frameHeight > 0 ? `${(center.y / frameHeight) * 100}%` : '50%',
+		anchor: {
+			left: `${(center.x / frameWidth) * 100}%`,
+			top: `${(center.y / frameHeight) * 100}%`,
+		},
+		radius: innerRadius - MARK_GAP,
 	}
 }
 

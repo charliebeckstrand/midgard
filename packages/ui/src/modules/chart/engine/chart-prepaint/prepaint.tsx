@@ -97,7 +97,7 @@ const MAX_PREPAINT_STEPS = 12
 export const MAX_TEXT_PREPAINT_STEPS = 48
 
 /** The name of the query container of the prepaint: the drawing box. @internal */
-const CONTAINER = 'chart-prepaint'
+export const PREPAINT_CONTAINER = 'chart-prepaint'
 
 /**
  * The size of the drawing box that each length of the prepaint reads
@@ -128,7 +128,7 @@ type ChartPrepaintProps = {
  *
  * @internal
  */
-function stepRules(id: string, steps: readonly { from: number }[]): string {
+export function stepRules(id: string, steps: readonly { from: number }[]): string {
 	return steps
 		.map((step, index) => {
 			const next = steps[index + 1]
@@ -141,7 +141,7 @@ function stepRules(id: string, steps: readonly { from: number }[]): string {
 			const selector = `[data-prepaint="${id}"][data-prepaint-step="${index}"]`
 
 			return range.length > 0
-				? `@container ${CONTAINER} ${range.join(' and ')}{${selector}{display:block}}`
+				? `@container ${PREPAINT_CONTAINER} ${range.join(' and ')}{${selector}{display:block}}`
 				: `${selector}{display:block}`
 		})
 		.join('')
@@ -241,7 +241,7 @@ export function ChartPrepaint({ steps, texture }: ChartPrepaintProps) {
 			data-slot="chart-prepaint"
 			aria-hidden="true"
 			className={cn('absolute inset-0', DRAWING_SIZE)}
-			style={{ containerType: 'size', containerName: CONTAINER }}
+			style={{ containerType: 'size', containerName: PREPAINT_CONTAINER }}
 		>
 			<style>{stepRules(id, steps)}</style>
 
