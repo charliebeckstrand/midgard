@@ -1,24 +1,31 @@
 'use client'
 
 import type { CSSProperties } from 'react'
+import { cn } from '../../../../core/cn'
 import type { PlotPaint } from '../../../../plot/color/paint'
 import { paintSlot, rawColor } from '../../../../plot/color/paint'
-import { BAR_END_RADIUS, SEGMENT_GAP_LIMIT } from '../chart-constants'
+import { rangeKeys } from '../../../../utilities/range-keys'
+import { BAR_END_RADIUS, MARK_GAP, SEGMENT_GAP_LIMIT } from '../chart-constants'
 import type { BarEnds, BarMark, BarValueLabels } from '../chart-geometry/bar'
+import { CELL_RADIUS } from '../chart-geometry/heatmap'
 import { barClass, barLabelInk } from '../chart-marks/bar'
 import type { ChartOrientation } from '../chart-orientation'
 import { textureStyle } from '../chart-texture-defs'
 import { useChartMarkEmphasis } from '../context'
 import type { ChartTexture } from '../use-chart-texture'
-import type { FittedPart } from './engine'
+import type { DrawingLength, FittedPart } from './engine'
 import { between, cssLength } from './engine'
 import type { LabelPart } from './label'
 import { labelPart } from './label'
 
+/** How a bar of the prepaint draws: the ends of a plain bar, or the count of the cells of a cell bar. @internal */
+type BarShape = { ends: BarEnds; cells?: undefined } | { cells: number; ends?: undefined }
+
 /**
  * One bar of the prepaint: its full span, as the hit span of the measured bar,
- * and how its path ends. The view insets the ends and rounds the data end in
- * CSS, so the fit places only the edges of the span.
+ * and how its path ends, or the count of the cells of a cell bar. The view
+ * insets the ends and rounds the data end in CSS, or splits the span into its
+ * cells in CSS, so the fit places only the edges of the span.
  *
  * @internal
  */
@@ -32,16 +39,22 @@ export type BarPart = {
 	orientation: ChartOrientation
 	/** Whether the data end is past the baseline on the positive side: up, or to the right. */
 	positive: boolean
-	ends: BarEnds
 	at: { x: number; x1: number; top: number; bottom: number }
+} & BarShape
+
+/** The {@link BarShape} of a bar, or `null` for a bar with neither, which draws nothing. @internal */
+function barShape(bar: BarMark): BarShape | null {
+	if (bar.ends) return { ends: bar.ends }
+
+	return bar.cells ? { cells: bar.cells } : null
 }
 
 /**
- * The bars of a chart, series by series, as the plain bars draw them. A bar
- * with no ends, such as a cell bar, has no part.
+ * The bars of a chart, series by series, as the plain bars and the cell bars
+ * draw them.
  *
- * @param marks - The bars, series-major, as `barMarks` or `stackedBarMarks`
- * gives them.
+ * @param marks - The bars, series-major, as `barMarks`, `stackedBarMarks`,
+ * `cellBarMarks`, or `stackedCellBarMarks` gives them.
  * @param series - The paint and the own index of each series, aligned with
  * `marks`, as the bar marks take them.
  * @param orientation - Which way the bars grow.
@@ -57,22 +70,24 @@ export function barParts(
 
 		if (!paint) return []
 
-		return row.flatMap((bar, datum): BarPart[] =>
-			bar?.ends
-				? [
-						{
-							kind: 'bar',
-							series: indices[slot] ?? slot,
-							datum,
-							paint,
-							orientation,
-							positive: bar.positive,
-							ends: bar.ends,
-							at: { x: bar.x, x1: bar.x1, top: bar.top, bottom: bar.bottom },
-						},
-					]
-				: [],
-		)
+		return row.flatMap((bar, datum): BarPart[] => {
+			const shape = bar && barShape(bar)
+
+			if (!bar || !shape) return []
+
+			return [
+				{
+					kind: 'bar',
+					series: indices[slot] ?? slot,
+					datum,
+					paint,
+					orientation,
+					positive: bar.positive,
+					...shape,
+					at: { x: bar.x, x1: bar.x1, top: bar.top, bottom: bar.bottom },
+				},
+			]
+		})
 	})
 }
 
@@ -102,21 +117,77 @@ function endInset(gap: number, gaps: number, length: string): string {
 export function BarView({ part, texture }: { part: FittedPart<BarPart>; texture: ChartTexture }) {
 	const { lit } = useChartMarkEmphasis()
 
-	const { x, x1, top, bottom } = part.at
+	const tile = texture.fillFor(paintSlot(part.paint))
 
-	const { rounded, gap } = part.ends
+	return (
+		<g
+			data-slot="chart-bar"
+			fill={rawColor(part.paint)}
+			style={textureStyle(tile)}
+			className={barClass(part.paint, !lit(part.series, part.datum), texture.active, tile)}
+		>
+			{part.ends ? (
+				<BarRects
+					at={part.at}
+					ends={part.ends}
+					orientation={part.orientation}
+					positive={part.positive}
+				/>
+			) : (
+				<CellRun at={part.at} count={part.cells} orientation={part.orientation} />
+			)}
+		</g>
+	)
+}
 
-	const vertical = part.orientation === 'vertical'
+/** The span of a bar or of a track in the prepaint, as the fit places it. @internal */
+export type SpanAt = {
+	x: DrawingLength
+	x1: DrawingLength
+	top: DrawingLength
+	bottom: DrawingLength
+}
 
-	// The span along the value axis and the slot across the band axis.
-	const [low, high] = vertical ? [top, bottom] : [x, x1]
+/**
+ * The span of `at` along the value axis and the slot across the band axis.
+ *
+ * @internal
+ */
+function spanAxes({ x, x1, top, bottom }: SpanAt, orientation: ChartOrientation) {
+	return orientation === 'vertical'
+		? { along: [top, bottom] as const, across: [x, x1] as const }
+		: { along: [x, x1] as const, across: [top, bottom] as const }
+}
 
-	const [across, acrossEnd] = vertical ? [x, x1] : [top, bottom]
+/**
+ * The rects of a plain bar ({@link BarView}).
+ *
+ * @internal
+ */
+function BarRects({
+	at,
+	ends,
+	orientation,
+	positive,
+}: {
+	at: SpanAt
+	ends: BarEnds
+	orientation: ChartOrientation
+	positive: boolean
+}) {
+	const { rounded, gap } = ends
+
+	const vertical = orientation === 'vertical'
+
+	const {
+		along: [low, high],
+		across: [across, acrossEnd],
+	} = spanAxes(at, orientation)
 
 	const span = cssLength(between(low, high))
 
 	// The data end is the low edge for a bar up, and for a bar to the left.
-	const dataLow = vertical === part.positive
+	const dataLow = vertical === positive
 
 	const gaps = gap.base + gap.data
 
@@ -136,8 +207,6 @@ export function BarView({ part, texture }: { part: FittedPart<BarPart>; texture:
 			? { x: cssLength(across), y: from, width: thickness, height: size }
 			: { x: from, y: cssLength(across), width: size, height: thickness }) as CSSProperties
 
-	const tile = texture.fillFor(paintSlot(part.paint))
-
 	// The radius of the data end, as `endRadius` gives it to the measured bar.
 	const r = `min(${BAR_END_RADIUS}px, ${length}, ${thickness} / 2)`
 
@@ -145,15 +214,82 @@ export function BarView({ part, texture }: { part: FittedPart<BarPart>; texture:
 	const capStart = dataLow ? `calc(${start} + ${length} - ${r})` : start
 
 	return (
-		<g
-			data-slot="chart-bar"
-			fill={rawColor(part.paint)}
-			style={textureStyle(tile)}
-			className={barClass(part.paint, !lit(part.series, part.datum), texture.active, tile)}
-		>
+		<>
 			<rect style={rounded ? { ...box(start, length), rx: r } : box(start, length)} />
 
 			{rounded && <rect style={box(capStart, r)} />}
+		</>
+	)
+}
+
+/**
+ * The size and the corner of each square of a {@link CellRun}, from the
+ * lengths of the run.
+ *
+ * @internal
+ */
+const CELL_SQUARE =
+	'*:[width:var(--cell-side)] *:[height:var(--cell-side)] *:[rx:var(--cell-radius)]'
+
+/**
+ * The place of each square of a {@link CellRun}, from the lengths of the run
+ * and the index of the square (`--cell`), for each orientation.
+ *
+ * @internal
+ */
+const CELL_PLACE: Record<ChartOrientation, string> = {
+	vertical:
+		'*:[x:var(--cell-across)] *:[y:calc(var(--cell-along)_+_var(--cell)_*_var(--cell-pitch))]',
+	horizontal:
+		'*:[x:calc(var(--cell-along)_+_var(--cell)_*_var(--cell-pitch))] *:[y:var(--cell-across)]',
+}
+
+/**
+ * The squares of a run of cells, as `cellRun` draws them: the span splits into
+ * `count` equal slots along the value axis, and each slot holds one square,
+ * centered in the slot and across the span. The side is the pitch less the
+ * gap, capped at the thickness of the span, as `cellGrid` gives it, and the
+ * corner radius is a quarter of the side, capped at the radius of a cell. Each
+ * is a `min()` in CSS, so a step does not split where the side changes from
+ * the pitch to the thickness. A cell bar and the track of cell bars draw it.
+ *
+ * @internal
+ */
+export function CellRun({
+	at,
+	count,
+	orientation,
+}: {
+	at: SpanAt
+	count: number
+	orientation: ChartOrientation
+}) {
+	const {
+		along: [low, high],
+		across: [across, acrossEnd],
+	} = spanAxes(at, orientation)
+
+	const thickness = cssLength(between(across, acrossEnd))
+
+	const pitch = `calc(${cssLength(between(low, high))} / ${count})`
+
+	const side = `max(1px, min(${thickness}, var(--cell-pitch) - ${MARK_GAP}px))`
+
+	// The run sets each length once, and each square reads them with its index,
+	// so a long run keeps its markup short.
+	const run = {
+		'--cell-pitch': pitch,
+		'--cell-side': side,
+		'--cell-radius': `min(${CELL_RADIUS}px, var(--cell-side) / 4)`,
+		'--cell-across': `calc(${cssLength(across)} + (${thickness} - var(--cell-side)) / 2)`,
+		'--cell-along': `calc(${cssLength(low)} + (var(--cell-pitch) - var(--cell-side)) / 2)`,
+	} as CSSProperties
+
+	return (
+		<g style={run} className={cn(CELL_SQUARE, CELL_PLACE[orientation])}>
+			{rangeKeys(count, 'cell').map((key, index) => (
+				<rect key={key} style={{ '--cell': index } as CSSProperties} />
+			))}
 		</g>
 	)
 }

@@ -6,7 +6,7 @@ import {
 	cellBarMarks,
 	cellCount,
 	cellGrid,
-	cellTracks,
+	cellTrackMarks,
 	markEndSnaps,
 	stackedCellBarMarks,
 } from '../../modules/chart/engine/chart-geometry/cell'
@@ -209,7 +209,7 @@ describe('cellBarMarks', () => {
 
 		expect(bar?.top).toBe(200)
 
-		expect(cellsIn(cellTracks([pinned], 1, one))).toBe(6)
+		expect(cellTrackMarks([pinned], 1, one)[0]?.cells).toBe(6)
 
 		// A bar under the floor draws nothing.
 		expect(cellBarMarks([[30]], [pinned], one)[0]?.[0]).toBeNull()
@@ -245,33 +245,42 @@ describe('stackedCellBarMarks', () => {
 	})
 })
 
-describe('cellTracks', () => {
+describe('cellTrackMarks', () => {
 	const band = bandScale({ count: 3, range: [0, 300] })
 
 	const grid = cellGrid(scale([0, 300], [0, 100, 200, 300]), 24, 20)
 
+	/** The cells of each track, as its count and as the squares of its path. */
+	const trackCells = (tracks: { d: string; cells?: number }[]) =>
+		tracks.map((track) => [track.cells, cellsIn(track.d)])
+
 	it('holds each cell of the domain in each bar slot', () => {
 		// 15 cells to a slot, one slot for each of three categories.
-		expect(cellsIn(cellTracks([grid], 3, band))).toBe(45)
+		expect(trackCells(cellTrackMarks([grid], 3, band))).toEqual(Array(3).fill([15, 15]))
 
 		// Two series take two slots in each category.
-		expect(cellsIn(cellTracks([grid, grid], 3, band))).toBe(90)
+		expect(cellTrackMarks([grid, grid], 3, band)).toHaveLength(6)
 	})
 
 	it('puts each cell where a bar lights it, so a lit cell covers its track cell', () => {
-		const lit = cellBarMarks([[20]], [grid], band)[0]?.[0]?.d
+		const lit = cellBarMarks([[20]], [grid], band)[0]?.[0]
 
-		expect(cellTracks([grid], 1, band).startsWith(lit ?? '-')).toBe(true)
+		const [track] = cellTrackMarks([grid], 1, band)
+
+		expect(track?.d.startsWith(lit?.d ?? '-')).toBe(true)
+
+		// The track spans its whole column, from the floor that the bar grows from.
+		expect([track?.x, track?.x1, track?.bottom]).toEqual([lit?.x, lit?.x1, lit?.bottom])
 	})
 
 	it('holds the cells on both sides of zero', () => {
 		const signed = cellGrid(scale([-100, 300], [-100, 0, 100, 200, 300], [400, 0]), 24, 20)
 
-		expect(cellsIn(cellTracks([signed], 1, band))).toBe(20)
+		expect(trackCells(cellTrackMarks([signed], 1, band))).toEqual([[20, 20]])
 	})
 
 	it('skips a slot with no grid', () => {
-		expect(cellTracks([null], 3, band)).toBe('')
+		expect(cellTrackMarks([null], 3, band)).toEqual([])
 	})
 })
 

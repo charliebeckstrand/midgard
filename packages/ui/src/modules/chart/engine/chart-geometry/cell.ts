@@ -11,7 +11,7 @@ import { coord } from '../../../../plot/coords'
 import { MARK_GAP } from '../chart-constants'
 import type { ChartOrientation } from '../chart-orientation'
 import type { BandScale, ValueScale } from '../chart-scale'
-import type { BarMark } from './bar'
+import type { BarMark, TrackMark } from './bar'
 import { barSpanFields, groupSlots } from './bar'
 import { CELL_RADIUS } from './heatmap'
 
@@ -345,37 +345,33 @@ export function stackedCellBarMarks(
 }
 
 /**
- * The track of cell bars, as one path: each whole cell of the domain, in each
- * bar slot. The lit cells draw over it at the same places, so it shows as the
- * empty cells. It holds the lit places too, so a bar that grows, shrinks, or
- * dims shows the grid under it, not a hole. Grouped bars take one column for
- * each series, through the grid of the series, and a stacked column takes one
- * (`grids` holds its one grid).
+ * The track of cell bars: each whole cell of the domain, in each bar slot. The
+ * lit cells draw over it at the same places, so it shows as the empty cells.
+ * It holds the lit places too, so a bar that grows, shrinks, or dims shows the
+ * grid under it, not a hole. Grouped bars take one column for each series,
+ * through the grid of the series, and a stacked column takes one (`grids`
+ * holds its one grid).
  *
  * @internal
  */
-export function cellTracks(
+export function cellTrackMarks(
 	grids: (CellGrid | null)[],
 	count: number,
 	band: BandScale,
 	orientation: ChartOrientation = 'vertical',
 	thick = false,
-): string {
+): TrackMark[] {
 	const { thickness, start } = groupSlots(band, grids.length, thick)
 
-	const runs: string[] = []
+	return Array.from({ length: count }, (_, index) =>
+		grids.flatMap((grid, seriesIndex) => {
+			const mark =
+				grid &&
+				cellMark(grid, [grid.first, grid.last], start(index, seriesIndex), thickness, orientation)
 
-	for (let index = 0; index < count; index++) {
-		grids.forEach((grid, seriesIndex) => {
-			if (!grid) return
-
-			runs.push(
-				cellRun(grid, grid.first, grid.last, start(index, seriesIndex), thickness, orientation),
-			)
-		})
-	}
-
-	return runs.filter(Boolean).join(' ')
+			return mark ? [mark] : []
+		}),
+	).flat()
 }
 
 /**

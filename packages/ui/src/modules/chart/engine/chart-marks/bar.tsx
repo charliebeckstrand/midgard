@@ -452,7 +452,7 @@ const AnimatedBarSeries = memo(function AnimatedBarSeries({
 
 /**
  * The hatched track behind the bars (the `track` prop of BarChart): one path of
- * every track (`barTracks`), filled with the track tile. It takes no
+ * every track (`barTrackMarks`), filled with the track tile. It takes no
  * pointer and no emphasis, and it does not animate.
  *
  * @internal
@@ -475,7 +475,7 @@ export function ChartBarTrack({ d }: { d: string }) {
 
 /**
  * The track of cell bars (`cells` with `track` of BarChart): one path of each
- * cell of the domain (`cellTracks`), in a flat neutral fill. The lit cells draw
+ * cell of the domain (`cellTrackMarks`), in a flat neutral fill. The lit cells draw
  * over it, so it shows as the empty cells. It takes no pointer and no emphasis, and
  * it does not animate. Unlike the hatched track, it shows under forced colors,
  * with an edge of its own.
