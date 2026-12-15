@@ -10,6 +10,7 @@ import { HeatmapChart } from '../../modules/chart/heatmap-chart'
 import { LineChart } from '../../modules/chart/line-chart'
 import { PieChart } from '../../modules/chart/pie-chart'
 import { ScatterChart } from '../../modules/chart/scatter-chart'
+import { SeatChart } from '../../modules/chart/seat-chart'
 
 /**
  * The server markup of a chart that measures its own width.
@@ -169,6 +170,31 @@ describe('unmeasured chart server markup', () => {
 		)
 
 		expect(slots(markup, 'chart-prepaint')).toBe(0)
+	})
+
+	it('paints the seats, the majority label, and the content of the hole of a seat chart', () => {
+		const markup = renderToString(
+			<SeatChart
+				aria-label="House seats"
+				groups={[
+					{ seats: 220, color: 'blue', label: 'Left' },
+					{ seats: 215, color: 'red', label: 'Right' },
+				]}
+				majority={{ seats: 218, label: true }}
+			>
+				<span>435</span>
+			</SeatChart>,
+		)
+
+		expect(slots(markup, 'chart-seats')).toBe(1)
+
+		// One label for each run of widths that shows it, behind a container query.
+		expect(slots(markup, 'chart-majority-label')).toBeGreaterThan(0)
+
+		expect(markup).toContain('@container chart-prepaint')
+
+		// The content of the hole shows at its own size.
+		expect(markup).not.toContain('opacity-0')
 	})
 
 	it('paints the framed chrome alone beside a side legend', () => {

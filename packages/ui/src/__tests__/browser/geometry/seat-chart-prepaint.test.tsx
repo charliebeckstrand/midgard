@@ -1,5 +1,14 @@
 import type { ComponentProps } from 'react'
 import { describe, expect, it } from 'vitest'
+import { MARK_GAP } from '../../../modules/chart/engine/chart-constants'
+import {
+	majorityMark,
+	seatExtent,
+	seatFit,
+	seatLayout,
+	seatPointStyle,
+	seatRows,
+} from '../../../modules/chart/engine/chart-geometry/seat'
 import { SeatChart } from '../../../modules/chart/seat-chart'
 import { attach } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
@@ -9,9 +18,10 @@ import { hydrate, serverMarkup } from '../../helpers/hydrate'
  * The server markup of a seat chart draws its seats before the width of the
  * frame is measured. The fit of a seat chart is one scale and one center, so an
  * SVG that scales its drawing to the box puts each seat where the measured
- * frame puts it. The box of the plot was empty until hydration, and then the
- * seats appeared. These tests hold each group of seats, and the majority line,
- * at the same box before and after the hydration.
+ * frame puts it. CSS places the majority label and the content of the hole by
+ * the same fit, and a container query shows the label where it has the space.
+ * These tests hold each group of seats, the majority line, the label, and the
+ * content at the same box before and after the hydration.
  */
 const GROUPS = [
 	{ seats: 214, color: 'blue', label: 'Democrats' },
@@ -27,19 +37,57 @@ const cases = [
 		width: 600,
 		props: { majority: 218, height: 160 },
 	},
+	{
+		name: 'a majority label',
+		width: 640,
+		props: { majority: { seats: 218, label: true } },
+	},
+	{
+		name: 'a majority label with no space',
+		width: 80,
+		props: { majority: { seats: 218, label: true }, legend: false },
+	},
+	{
+		name: 'a majority label at a fixed height',
+		width: 600,
+		props: { majority: { seats: 218, label: true }, height: 160 },
+	},
+	{ name: 'content in the hole', width: 320, props: { children: <span>435</span> } },
+	{
+		name: 'content in the hole under a label',
+		width: 480,
+		props: { majority: { seats: 218, label: true }, children: <span>435</span> },
+	},
 ] as const
 
-function boxes(container: Element) {
-	return [
-		...container.querySelectorAll('[data-slot="chart-seat-group"], [data-slot="chart-majority"]'),
-	].map((node) => {
-		const rect = node.getBoundingClientRect()
+/** The slots of the marks, the label, and the content of the hole. */
+const SLOTS = [
+	'chart-seat-group',
+	'chart-majority',
+	'chart-majority-label',
+	'chart-center',
+] as const
 
-		return {
+/** The box of each mark, label, and hole content that shows. */
+function boxes(container: Element) {
+	return [...container.querySelectorAll(SLOTS.map((slot) => `[data-slot="${slot}"]`).join(', '))]
+		.map((node) => ({
 			slot: node.getAttribute('data-slot'),
-			box: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
-		}
-	})
+			// The content of the hole, not the layer over the whole frame.
+			node: node.getAttribute('data-slot') === 'chart-center' ? node.firstElementChild : node,
+		}))
+		.flatMap(({ slot, node }) => {
+			if (!node) return []
+
+			const rect = node.getBoundingClientRect()
+
+			// A label in a run of widths that does not show it takes no box.
+			if (rect.width === 0 || getComputedStyle(node).opacity !== '1') return []
+
+			return [
+				{ slot, box: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom } },
+			]
+		})
 }
 
 describe('seat chart before measure (real browser)', () => {
@@ -56,7 +104,7 @@ describe('seat chart before measure (real browser)', () => {
 
 			const before = boxes(container)
 
-			expect(before.length).toBe('majority' in props ? GROUPS.length + 1 : GROUPS.length)
+			expect(before.filter((mark) => mark.slot === 'chart-seat-group')).toHaveLength(GROUPS.length)
 
 			const { onRecoverableError } = hydrate(container, chart)
 
@@ -75,18 +123,61 @@ describe('seat chart before measure (real browser)', () => {
 		},
 	)
 
-	// The label needs the width of its text, and the content of the hole needs
-	// its own size. The seats show with them after the measure, not before.
+	// The hole and the label take their place from CSS before and after the
+	// measure, so the cases above cannot tell a wrong rule. The point must sit
+	// where the measured fit puts it.
 	it.each([
-		{ name: 'the majority label', props: { majority: { seats: 218, label: true } } },
-		{ name: 'content in the hole', props: { children: <span>435</span> } },
-	])('draws nothing before measure with $name', ({ props }) => {
-		const container = serverMarkup(
-			<div style={{ width: 320 }}>
-				<SeatChart aria-label="House seats" groups={GROUPS} {...props} />
-			</div>,
+		{ width: 320, height: 160, label: false },
+		{ width: 320, height: 160, label: true },
+		{ width: 600, height: 160, label: true },
+		{ width: 101, height: 77, label: true },
+	])('places a point by the rule of the fit: $width x $height, label $label', (box) => {
+		const layout = seatLayout(435, seatRows(435), 218)
+
+		const extent = seatExtent(layout)
+
+		const point = majorityMark(layout)?.top ?? { x: 0, y: 0 }
+
+		const fit = seatFit(box.width, box.height, MARK_GAP, extent, box.label)
+
+		for (const at of [{ x: 0, y: 0 }, point]) {
+			const container = attach(
+				serverMarkup(
+					<div
+						className="relative"
+						style={{ width: box.width, height: box.height, containerType: 'size' }}
+					>
+						<div
+							className="absolute size-0"
+							style={seatPointStyle(at, MARK_GAP, extent, box.label)}
+						/>
+					</div>,
+				),
+			)
+
+			const frame = container.firstElementChild?.getBoundingClientRect()
+
+			const anchor = container.firstElementChild?.firstElementChild?.getBoundingClientRect()
+
+			expect((anchor?.left ?? 0) - (frame?.left ?? 0)).toBeCloseTo(fit.cx + at.x * fit.scale, 1)
+
+			expect((anchor?.top ?? 0) - (frame?.top ?? 0)).toBeCloseTo(fit.cy + at.y * fit.scale, 1)
+		}
+	})
+
+	it('paints the majority label before the measure', () => {
+		const container = attach(
+			serverMarkup(
+				<div style={{ width: 640 }}>
+					<SeatChart
+						aria-label="House seats"
+						groups={GROUPS}
+						majority={{ seats: 218, label: true }}
+					/>
+				</div>,
+			),
 		)
 
-		expect(container.querySelector('[data-slot="chart-seats"]')).toBeNull()
+		expect(boxes(container).map((mark) => mark.slot)).toContain('chart-majority-label')
 	})
 })

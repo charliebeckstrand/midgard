@@ -37,6 +37,14 @@ const DASH_RATIO = 0.6
 /** The gap between the majority label and the top of the line, in px. @internal */
 const MAJORITY_LABEL_GAP = 2
 
+/**
+ * The rise of the middle of the majority label above the top of the line, in
+ * px: the gap and half of one {@link CALLOUT_LINE line}.
+ *
+ * @internal
+ */
+export const MAJORITY_LABEL_RISE = MAJORITY_LABEL_GAP + CALLOUT_LINE / 2
+
 /** One seat in unit space: its center, and its angle and arc radius. @internal */
 export type Seat = {
 	x: number
@@ -422,7 +430,7 @@ export function seatFit(
 ): SeatFit {
 	const { top, across, down } = extent
 
-	const topMargin = label ? Math.max(margin, CALLOUT_LINE + MAJORITY_LABEL_GAP) : margin
+	const topMargin = seatTopMargin(margin, label)
 
 	const scale = Math.max(
 		0,
@@ -435,6 +443,47 @@ export function seatFit(
 		scale,
 		cx: width / 2,
 		cy: (topMargin + height - margin) / 2 + ((2 * top - down) * scale) / 2,
+	}
+}
+
+/**
+ * The top margin of a {@link seatFit}: `margin`, and with `label`, the room of
+ * one {@link CALLOUT_LINE line} and a gap above the majority line.
+ *
+ * @internal
+ */
+export function seatTopMargin(margin: number, label: boolean): number {
+	return label ? Math.max(margin, CALLOUT_LINE + MAJORITY_LABEL_GAP) : margin
+}
+
+/**
+ * A point of the unit space in CSS, by the rule of {@link seatFit}: its
+ * `left` and `top` in the box of the frame, which must be a size container.
+ * The measure rounds the frame to whole px, so each length reads the box
+ * rounded in the same way. Thus the point sits where the measured fit puts
+ * it, and the server render places it with no measure.
+ *
+ * @internal
+ */
+export function seatPointStyle(
+	point: Vec,
+	margin: number,
+	extent: SeatExtent,
+	label: boolean,
+): { left: string; top: string } {
+	const { top, across, down } = extent
+
+	const topMargin = seatTopMargin(margin, label)
+
+	const width = 'round(100cqw, 1px)'
+
+	const height = 'round(100cqh, 1px)'
+
+	const scale = `max(0px, min((${width} - ${2 * margin}px) / ${across}, (${height} - ${margin + topMargin}px) / ${down}))`
+
+	return {
+		left: `calc(${width} / 2 + ${point.x} * ${scale})`,
+		top: `calc((${height} + ${topMargin - margin}px) / 2 + ${top - down / 2 + point.y} * ${scale})`,
 	}
 }
 
@@ -486,9 +535,11 @@ export function majorityLabel({
 
 	const x = fit.cx + mark.top.x * fit.scale
 
-	const bottom = fit.cy + mark.top.y * fit.scale - MAJORITY_LABEL_GAP
+	const y = fit.cy + mark.top.y * fit.scale - MAJORITY_LABEL_RISE
 
-	const top = bottom - CALLOUT_LINE
+	const top = y - CALLOUT_LINE / 2
+
+	const bottom = y + CALLOUT_LINE / 2
 
 	const left = x - textWidth / 2
 
@@ -513,7 +564,7 @@ export function majorityLabel({
 
 	if (Math.hypot(nearX - fit.cx, nearY - fit.cy) < end - EDGE_SLACK) return null
 
-	return { x, y: top + CALLOUT_LINE / 2 }
+	return { x, y }
 }
 
 /**

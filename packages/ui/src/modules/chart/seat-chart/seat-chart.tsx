@@ -13,14 +13,17 @@ import type { AccessibleName } from '../../../types/accessible-name'
 import { percentFormat, readoutFormat } from '../../../utilities/format-number'
 import { once } from '../../../utilities/once'
 import { sameFieldElements } from '../../../utilities/same-elements'
+import { MARK_GAP } from '../engine/chart-constants'
 import { ChartFrame } from '../engine/chart-frame/frame'
 import { chartAspectRatio, chartFrameSizing } from '../engine/chart-frame/sizing'
 import {
 	majorityMark,
 	nearestSeat,
+	seatExtent,
 	seatGroups,
 	seatHole,
 	seatLayout,
+	seatPointStyle,
 	seatRows,
 } from '../engine/chart-geometry/seat'
 import { ChartHitArea } from '../engine/chart-hit-area'
@@ -165,11 +168,10 @@ function seatCount(group: SeatChartGroup): number {
  * one tab stop, and the arrow keys walk the groups. The context menu offers the
  * fullscreen view, the data, and the downloads.
  *
- * The first paint draws the seats before the width is measured, where the
- * measured frame draws them. A chart with `majority.label` or `children` draws
- * its seats after the measure. The label needs the width of its text, and the
- * content of the hole needs its own size to fit the hole. The seats then show
- * with the label or the content, not before it.
+ * The first paint draws the seats, the label, and the content of the hole
+ * before the width is measured, where the measured frame draws them. The
+ * label takes the width of its text from the table of the font. Content too
+ * large for the hole scales down once its size is measured.
  *
  * @example
  * ```tsx
@@ -238,7 +240,7 @@ export function SeatChart(props: SeatChartProps) {
 	// The legend of a seat chart is a key, so no entry is switched off.
 	const hasLegend = legendVisible(resolvedLegend.value, stableGroups.length, false)
 
-	const { ref, frame, policy, aside } = useChartFrameSizing({
+	const { ref, frame, policy, aside, frameAt } = useChartFrameSizing({
 		width,
 		sizing,
 		legend: resolvedLegend.value,
@@ -258,6 +260,7 @@ export function SeatChart(props: SeatChartProps) {
 	const {
 		fit,
 		label: markLabel,
+		labelAt,
 		hostRef: textHostRef,
 	} = useSeatChartMajority({
 		layout,
@@ -351,12 +354,22 @@ export function SeatChart(props: SeatChartProps) {
 
 	const empty = new Set(counts.flatMap((count, group) => (count > 0 ? [] : [group])))
 
-	const prepainted = usePrepaint(frame.width, true)
+	// The label shows at the widths where it has the space, so its prepaint reads
+	// the height of the frame at each width. A free-form fill frame gives none.
+	const prepaintLabel = labelAt &&
+		frameAt && {
+			text: labelAt.text,
+			shownAt: (chartWidth: number) => labelAt.shownAt(chartWidth, frameAt(chartWidth).height),
+		}
 
-	// A label above the line needs the width of its text, and content in the hole
-	// shows only once it has its size, so either one waits for the measure.
-	const prepaint = prepainted && !majorityLabel && !children && (
-		<SeatChartPrepaint layout={layout} owners={owners} groups={stableGroups} mark={mark} />
+	const prepaint = usePrepaint(frame.width, !labelAt || prepaintLabel !== null) && (
+		<SeatChartPrepaint
+			layout={layout}
+			owners={owners}
+			groups={stableGroups}
+			mark={mark}
+			label={prepaintLabel}
+		/>
 	)
 
 	return (
@@ -397,10 +410,8 @@ export function SeatChart(props: SeatChartProps) {
 				children ? (
 					<ChartHole
 						shape="half-disc"
-						left={frame.width > 0 ? `${(fit.cx / frame.width) * 100}%` : '50%'}
-						top={frame.height > 0 ? `${(fit.cy / frame.height) * 100}%` : '100%'}
-						radius={seatHole(layout) * fit.scale}
-						measured={frame.width > 0 && frame.height > 0}
+						anchor={seatPointStyle({ x: 0, y: 0 }, MARK_GAP, seatExtent(layout), labelAt !== null)}
+						radius={frame.width > 0 && frame.height > 0 ? seatHole(layout) * fit.scale : null}
 					>
 						{children}
 					</ChartHole>
