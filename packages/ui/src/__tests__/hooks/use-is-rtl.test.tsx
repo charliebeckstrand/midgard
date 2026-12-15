@@ -7,10 +7,11 @@ import { attach } from '../helpers'
 import { serverMarkup } from '../helpers/hydrate'
 
 /**
- * The read of the direction. The shared observer and the update on a `dir`
- * change are asserted in `browser/shared-observers.test.tsx`. These cases hold
- * the read to the `dir` attribute, so a render does not make the browser
- * compute the style of the page.
+ * The read of the direction, and its update on a `dir` change. The read
+ * stops at the nearest valid `dir` attribute, so a render does not make the
+ * browser compute the style of the page. The server reads left to right, and
+ * a target wins over the direction scope. `browser/shared-observers.test.tsx`
+ * asserts the shared observer.
  */
 
 /** A `span` in a `div` that carries `dir`. */
