@@ -107,8 +107,11 @@ const WIDE_PIE = <PieChart aria-label="Wide" data={WIDE} series={SLICES} />
 /** A donut with a slice of more than half of it. */
 const WIDE_DONUT = <DonutChart aria-label="Wide" data={WIDE} series={SLICES} />
 
+/** Grouped bars of two series. */
+const BARS = <BarChart aria-label="Bars" title="Bars" data={DATA} series={SERIES} />
+
 const CHARTS: Record<string, ReactElement> = {
-	bar: <BarChart aria-label="Bars" title="Bars" data={DATA} series={SERIES} />,
+	bar: BARS,
 	stacked: <BarChart aria-label="Stacked" data={DATA} series={SERIES} stacked />,
 	horizontal: (
 		<BarChart aria-label="Horizontal" data={DATA} series={SERIES} orientation="horizontal" />
@@ -707,6 +710,17 @@ async function drawings(
 	}
 }
 
+/**
+ * The first width of each step of the prepaint of `chart` after the first,
+ * as its container query reads it. Each is the end of the query of the step
+ * before, so a query that misses the start of its step still gives the width.
+ */
+function stepStarts(chart: ReactElement): number[] {
+	const rules = markupCopy(chart).querySelector('[data-slot=chart-prepaint] style')?.textContent
+
+	return [...(rules ?? '').matchAll(/\(width < ([\d.]+)px\)/g)].map((match) => Number(match[1]))
+}
+
 /** A case of a chart, at a width, and at a plot width where the case names one. */
 type ChartCase = { name: string; chart: ReactElement; width: number; plotWidth?: number }
 
@@ -749,6 +763,26 @@ describe('chart prepaint (real browser)', () => {
 			)
 		},
 	)
+
+	// A box exactly at the first width of a step, half a pixel under the width
+	// of the step, where `clientWidth` rounds up to it. The query of the step
+	// shows the step there, as the measure draws it.
+	it('draws the bar chart at the start of each step as the measure does', async ({ signal }) => {
+		const starts = stepStarts(BARS)
+
+		expect(starts).not.toEqual([])
+
+		for (const start of starts) {
+			signal.throwIfAborted()
+
+			const { before, after, layout } = await drawings(BARS, start, signal, start)
+
+			expect(
+				difference(before, after),
+				`${start} px\n${layout}\n-- pixels --\n${changedPixels(before, after)}`,
+			).toBeLessThan(CHANGED_SHARE)
+		}
+	})
 
 	// A box of a fraction of a pixel, such as a dashboard tile, whose rows are a
 	// share of the width of the board. The measure draws at the box in whole px,
