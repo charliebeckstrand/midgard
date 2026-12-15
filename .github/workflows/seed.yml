@@ -153,6 +153,7 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN || secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK }}
           github_token: ${{ github.token }}
+          show_full_output: true
           claude_args: >-
             --strict-mcp-config
             --model sonnet
