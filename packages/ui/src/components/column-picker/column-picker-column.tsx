@@ -56,9 +56,8 @@ type ColumnPickerColumnProps<T> = {
 
 /**
  * The height of a row, as CSS gives it (`kata/column-picker.ts`). The spacers
- * count the rows outside the window at this pitch, so a server render paints
- * the scroll height and the place of each row that the rows give after
- * hydration.
+ * count the rows outside the window at this pitch. Thus a server render paints
+ * the scroll height and the place of each row that hydration gives.
  */
 const ROW_PITCH = 'var(--column-picker-pitch)'
 

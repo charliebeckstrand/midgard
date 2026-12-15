@@ -50,8 +50,8 @@ const EMPTY_PATH: readonly string[] = []
  * When the picker itself is narrower than `minColumnWidth` per level, one
  * column shows at a time: a row that opens moves the view to the next column, and a back
  * button returns. A click on the open row opens it again. The content of the
- * picker does not size it, so in a box that sizes to its content, the picker
- * takes the width of its levels at `minColumnWidth`.
+ * picker does not size it. In a box that sizes to its content, the picker takes
+ * the width of its levels at `minColumnWidth`.
  *
  * @remarks Every row renders at exactly `rowHeight` (the virtualizer assumes
  * uniform rows), so labels and meta truncate rather than wrap. On a coarse

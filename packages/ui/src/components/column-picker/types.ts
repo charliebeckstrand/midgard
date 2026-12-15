@@ -132,7 +132,7 @@ export type ColumnPickerProps<T> = AccessibleName &
 		/**
 		 * The smallest width of a column, in pixels. When the picker is narrower than
 		 * this times the number of levels, it shows one column at a time with a
-		 * back button. The content of the picker does not size it, so in a box that
+		 * back button. The content of the picker does not size it. In a box that
 		 * sizes to its content, the picker takes this width times the number of
 		 * levels. @defaultValue 176
 		 */
