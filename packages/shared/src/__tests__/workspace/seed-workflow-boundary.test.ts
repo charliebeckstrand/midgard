@@ -310,9 +310,7 @@ describe('the report of the Seed workflow', () => {
 			edit(null, 'did not run'),
 		])
 
-		expect(comment).toContain(
-			'**Seeded bugs: 4 seeded in 1 files, 1 caught, 1 survived, 2 with no result**',
-		)
+		expect(comment).toContain('**Seeded bugs: 1 of 4 survived, 2 with no result**')
 
 		expect(comment).toContain(
 			`<code>${src}/hooks/use-a.ts:4</code> With a equal to b, the branch runs.`,
@@ -336,7 +334,7 @@ describe('the report of the Seed workflow', () => {
 
 		const { comment: body, calls } = report([edit('assertion', 'caught')], earlier)
 
-		expect(body).toContain('1 caught, 0 survived**')
+		expect(body).toContain('**Seeded bugs: 0 of 1 survived**')
 
 		expect(calls).toEqual([
 			expect.stringMatching(/^api --method PATCH repos\/o\/r\/issues\/comments\/41 /),

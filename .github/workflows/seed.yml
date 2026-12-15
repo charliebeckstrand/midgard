@@ -165,7 +165,8 @@ jobs:
 
       # The test files come back for the run step. Then the step joins the
       # edits of the agents into one file. It keeps only an edit of a drawn
-      # file, because the run step writes each edit to its path.
+      # file, because the run step writes each edit to its path. The paths
+      # come from the output of the draw, which no agent can write.
       - id: mutants
         if: steps.draw.outputs.tasks
         run: |
@@ -186,14 +187,14 @@ jobs:
       - if: steps.mutants.outputs.written
         uses: ./.github/actions/setup
 
-      # The first call makes the plan, and the second call runs the edits for
-      # at most 300 s. Exit code 3 means that edits stay, and the report then
-      # counts them as edits with no result.
+      # The first call makes the plan, and the second call runs the edits
+      # until the budget of the script ends. Exit code 3 means that edits stay,
+      # and the report then counts them as edits with no result.
       - if: steps.mutants.outputs.written
         run: |
           prove() { node .claude/skills/prove/scripts/prove.mjs --mutants "$SEED/mutants.json" --out "$SEED/out" "$@" || [ $? -eq 3 ]; }
           prove
-          prove --budget 300
+          prove
 
       # One comment for each pull request, which a later run updates. A run
       # writes a first comment only when an edit survived. An `assertion`
@@ -204,11 +205,10 @@ jobs:
         run: |
           jq -r --arg sha "$SHA" --arg run "$RUN" '
             .hunks as $all
-            | ($all | map(select(.result == "assertion")) | length) as $caught
             | ($all | map(select(.result == "survived"))) as $survived
-            | (($all | length) - $caught - ($survived | length)) as $other
+            | ($all | map(select(.result != "assertion" and .result != "survived")) | length) as $other
             | "<!-- seed -->",
-              "**Seeded bugs: \($all | length) seeded in \($all | map(.path) | unique | length) files, \($caught) caught, \($survived | length) survived\(if $other > 0 then ", \($other) with no result" else "" end)**",
+              "**Seeded bugs: \($survived | length) of \($all | length) survived\(if $other > 0 then ", \($other) with no result" else "" end)**",
               "",
               ($survived[] | "<details><summary><code>\(.path):\(.newStart)</code> \(.bug)</summary>\n\n~~~diff\n\(.find | split("\n") | map("- " + .) | join("\n"))\n\(.replace | split("\n") | map("+ " + .) | join("\n"))\n~~~\n\n</details>\n"),
               (if ($survived | length) > 0
