@@ -104,6 +104,12 @@ const src = 'packages/ui/src'
 const lines = (count: number) =>
 	Array.from({ length: count }, (_, index) => `line ${index + 1}\n`).join('')
 
+// `step` runs the shell with `-e -o pipefail`, which is the shell of a step
+// only under `shell: bash`.
+it('runs each step of the Seed workflow with `shell: bash`', () => {
+	expect(workflow).toMatch(/^ {4}defaults:\n {6}run:\n {8}shell: bash$/m)
+})
+
 describe('the draw of the Seed workflow', () => {
 	it('gives the changed lines of each changed source file, and of no other file', () => {
 		const { root, from, sha, seed } = repository(
@@ -252,9 +258,10 @@ describe('the report of the Seed workflow', () => {
 
 	/**
 	 * Runs the report on `hunks`, with a stub of `gh`. The stub answers the
-	 * list call with `comments`, through the `--jq` filter of the call.
+	 * list call with `comments`, through the `--jq` filter of the call. With
+	 * `null`, the list call fails, and the step must fail with it.
 	 */
-	function report(hunks: unknown[], comments: unknown[] = []) {
+	function report(hunks: unknown[], comments: unknown[] | null = []) {
 		const seed = mkdtempSync(join(tmpdir(), 'seed-out-'))
 
 		mkdirSync(join(seed, 'out'))
@@ -263,7 +270,7 @@ describe('the report of the Seed workflow', () => {
 
 		writeFileSync(join(seed, 'out/state.json'), JSON.stringify({ hunks }))
 
-		writeFileSync(join(seed, 'comments.json'), JSON.stringify(comments))
+		if (comments) writeFileSync(join(seed, 'comments.json'), JSON.stringify(comments))
 
 		writeFileSync(
 			join(seed, 'bin/gh'),
@@ -287,7 +294,7 @@ describe('the report of the Seed workflow', () => {
 			'export PATH="$SEED/bin:$PATH"\n',
 		)
 
-		expect(run.status).toBe(0)
+		expect(run.status === 0).toBe(comments !== null)
 
 		return {
 			comment: readFileSync(join(seed, 'comment.md'), 'utf8'),
@@ -334,5 +341,9 @@ describe('the report of the Seed workflow', () => {
 		expect(calls).toEqual([
 			expect.stringMatching(/^api --method PATCH repos\/o\/r\/issues\/comments\/41 /),
 		])
+	})
+
+	it('writes no comment when it cannot read the comments of the pull request', () => {
+		expect(report([edit('survived', 'not caught')], null).calls).toEqual([])
 	})
 })

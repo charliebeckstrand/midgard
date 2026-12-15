@@ -6,10 +6,11 @@ name: Seed
 # a merge. A bug that no test caught is a fact, not a verdict: the edit can
 # change nothing that a caller sees (`.claude/skills/prove/SKILL.md` §4.4).
 #
-# The job has a fixed size: 3 files, 5 bugs for each file, and only the direct
-# tests. The `seeder` agent writes the bugs, and each run spends usage of the
-# Claude plan that the token belongs to. Thus the job starts at the two points
-# of `claude-review.yml`, with the same rules for a bot and a fork:
+# The job has a limit: at most 3 files, at most 5 bugs for each file, and only
+# the direct tests. The `seeder` agent writes the bugs, and each run spends
+# usage of the Claude plan that the token belongs to. Thus the job starts at
+# the two points of `claude-review.yml`, with the same rules for a bot and a
+# fork:
 #
 # - A pull request opens, also as a draft.
 # - A collaborator writes a comment that starts with `@claude seed`.
@@ -49,6 +50,12 @@ jobs:
       contents: read
       # The report step writes the comment with the job token.
       pull-requests: write
+    # With `shell: bash`, a step fails when a command of a pipe fails
+    # (`pipefail`). With no `shell`, the report would read a failed list of the
+    # comments as "no comment", and write a second one.
+    defaults:
+      run:
+        shell: bash
     env:
       PR: ${{ github.event.pull_request.number || github.event.issue.number }}
       REPO: ${{ github.repository }}
@@ -82,7 +89,8 @@ jobs:
 
       # The draw: the source files of `ui` that the pull request changed, in
       # the order of a hash of the head commit and the path, and the first 3
-      # of them. The commit is the seed of the draw, so a second run on the
+      # of them. `awk` reads each line, so that `sort` never writes to a
+      # closed pipe. The commit is the seed of the draw, so a second run on the
       # same commit draws the same files. A file with only removed lines has
       # no line to seed, and is not in the draw. With `--no-renames`, a file
       # that the pull request moved is a new file, and each line of it is a
@@ -106,7 +114,7 @@ jobs:
               if [ -n "$lines" ]; then
                 printf '%s\t%s\t%s\n' "$(printf '%s %s' "$SHA" "$path" | git hash-object --stdin)" "$path" "$lines"
               fi
-            done | sort | head -n 3 | cut -f 2- > "$SEED/draw.tsv"
+            done | sort | awk 'NR <= 3' | cut -f 2- > "$SEED/draw.tsv"
           if [ ! -s "$SEED/draw.tsv" ]; then
             echo "::notice::The pull request changes no source file of ui, so no seed runs."
             exit 0
