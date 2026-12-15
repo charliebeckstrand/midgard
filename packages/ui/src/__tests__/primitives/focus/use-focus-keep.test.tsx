@@ -1,5 +1,5 @@
 import { act, useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { useFocusKeep } from '../../../primitives/focus/use-focus-keep'
 import { renderUI, screen } from '../../helpers'
 
@@ -50,8 +50,13 @@ function Keeps({
 const settle = () => act(async () => {})
 
 describe('useFocusKeep', () => {
+	// The root can be out of view, so the focus moves with no scroll.
 	it('gives the focus to the root when the focused element leaves the DOM', async () => {
 		const { rerender } = renderUI(<Keeps shown={['a', 'b']} inner={false} />)
+
+		const outer = screen.getByTestId('outer')
+
+		const focus = vi.spyOn(outer, 'focus')
 
 		act(() => screen.getByRole('button', { name: 'b' }).focus())
 
@@ -59,7 +64,9 @@ describe('useFocusKeep', () => {
 
 		await settle()
 
-		expect(document.activeElement).toBe(screen.getByTestId('outer'))
+		expect(document.activeElement).toBe(outer)
+
+		expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true })
 	})
 
 	it('leaves a focus that went to the body there', async () => {
@@ -74,6 +81,31 @@ describe('useFocusKeep', () => {
 		await settle()
 
 		rerender(<Keeps shown={['a']} inner={false} />)
+
+		await settle()
+
+		expect(document.activeElement).toBe(document.body)
+	})
+
+	// The keep holds only a focus in its root. A loss outside the root is not
+	// its loss, also when the root changes after it.
+	it('leaves a focus that left the root and then fell to the body', async () => {
+		const tree = (shown: string[], outside: boolean) => (
+			<>
+				<Keeps shown={shown} inner={false} />
+				{outside && <button type="button">Outside</button>}
+			</>
+		)
+
+		const { rerender } = renderUI(tree(['a', 'b'], true))
+
+		act(() => screen.getByRole('button', { name: 'b' }).focus())
+
+		act(() => screen.getByRole('button', { name: 'Outside' }).focus())
+
+		rerender(tree(['a', 'b'], false))
+
+		rerender(tree(['a'], false))
 
 		await settle()
 

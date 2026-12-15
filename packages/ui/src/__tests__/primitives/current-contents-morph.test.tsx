@@ -6,7 +6,9 @@ import { CurrentContext } from '../../primitives/current/context'
 import { CurrentContent } from '../../primitives/current/current-content'
 import { CurrentContents } from '../../primitives/current/current-contents'
 import { MotionHeightContext } from '../../primitives/motion/context'
+import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import { act, getSlot, renderUI } from '../helpers'
+import { stubMatchMedia } from '../helpers/stub-match-media'
 import type { ResizeObserverStub } from '../helpers/stub-resize-observer'
 import { stubResizeObserver } from '../helpers/stub-resize-observer'
 
@@ -61,14 +63,16 @@ describe('CurrentContents morph pin arithmetic', () => {
 		return renderUI(tree(value, ref))
 	}
 
-	/** Delivers one observer frame for every observed panel. */
-	function fire(box: { inline: number; block: number }) {
+	/** Delivers one observer batch, with an entry of each box for every observed panel. */
+	function fire(...boxes: { inline: number; block: number }[]) {
 		act(() => {
 			for (const observer of observers) {
-				const entries = observer.targets.map((target) => ({
-					target,
-					borderBoxSize: [{ inlineSize: box.inline, blockSize: box.block }],
-				})) as unknown as ResizeObserverEntry[]
+				const entries = boxes.flatMap((box) =>
+					observer.targets.map((target) => ({
+						target,
+						borderBoxSize: [{ inlineSize: box.inline, blockSize: box.block }],
+					})),
+				) as unknown as ResizeObserverEntry[]
 
 				observer.callback(entries, observer as unknown as ResizeObserver)
 			}
@@ -98,6 +102,37 @@ describe('CurrentContents morph pin arithmetic', () => {
 		fire({ inline: 640, block: 500 })
 
 		expect(contents.style.height).toBe('320px')
+	})
+
+	it('settles a batch that holds a width change and a later height-only change', () => {
+		const { container } = mount('a')
+
+		const contents = getSlot(container, 'test-contents')
+
+		mockRect(contents, { width: 600, height: 300 })
+
+		fire({ inline: 600, block: 300 })
+
+		// A window drag: the width moves, then the height follows at the new width.
+		fire({ inline: 640, block: 300 }, { inline: 640, block: 420 })
+
+		expect(contents.style.height).toBe('')
+	})
+
+	it('does not morph under reduced motion', () => {
+		stubMatchMedia((query) => query === REDUCED_MOTION_QUERY)
+
+		const { container } = mount('a')
+
+		const contents = getSlot(container, 'test-contents')
+
+		mockRect(contents, { width: 600, height: 300 })
+
+		fire({ inline: 600, block: 300 })
+
+		fire({ inline: 600, block: 420 })
+
+		expect(contents.style.height).toBe('')
 	})
 
 	// Under `mount="active"` the outgoing panel leaves the DOM when its fade-out

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
 	TOUCH_MULTI_TAP_DISTANCE,
 	TOUCH_MULTI_TAP_WINDOW,
+	TOUCH_TAP_THRESHOLD,
 	useTouchTap,
 } from '../../primitives/touch/use-touch-tap'
 
@@ -28,10 +29,14 @@ describe('useTouchTap', () => {
 		return { onTap, touch: () => result.current }
 	}
 
+	// A move of the full threshold is still a tap, as it is a press for the axis
+	// intent of a drag (`touch-axis-intent`).
 	it('reports a one-finger tap at the lift', () => {
 		const { onTap, touch } = setup()
 
 		touch().onPointerDown(finger(1, true))
+
+		touch().onPointerMove(finger(1, true, 40 + TOUCH_TAP_THRESHOLD, 60))
 
 		touch().onPointerUp(finger(1, true, 42, 61))
 

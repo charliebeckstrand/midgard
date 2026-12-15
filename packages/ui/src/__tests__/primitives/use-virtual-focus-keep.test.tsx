@@ -3,22 +3,27 @@ import { describe, expect, it } from 'vitest'
 import { readRowIndex, useVirtualFocusKeep } from '../../primitives/virtual/use-virtual-focus-keep'
 import { act, present, renderUI } from '../helpers'
 
-/** A list whose rows sit in groups, and whose second row holds a nested list. */
+/**
+ * A list in a row of an outer list. Its rows sit in groups, and its second row
+ * holds a nested list.
+ */
 function renderList() {
 	const { container } = renderUI(
-		<div data-testid="list">
-			<div>
-				<span data-index={0}>Name</span>
-				<ol>
-					<li data-index={1}>
-						<a href="#one">One</a>
-						<ol>
-							<li data-index={0}>
-								<a href="#nested">Nested</a>
-							</li>
-						</ol>
-					</li>
-				</ol>
+		<div data-index={5}>
+			<div data-testid="list">
+				<div>
+					<span data-index={0}>Name</span>
+					<ol>
+						<li data-index={1}>
+							<a href="#one">One</a>
+							<ol>
+								<li data-index={0}>
+									<a href="#nested">Nested</a>
+								</li>
+							</ol>
+						</li>
+					</ol>
+				</div>
 			</div>
 		</div>,
 	)
@@ -43,7 +48,7 @@ describe('readRowIndex', () => {
 		expect(readRowIndex(link('#nested'), list)).toBe(1)
 	})
 
-	it('reads no row for an element of the list outside each row', () => {
+	it('reads no row for an element of the list outside each row, nor the row of an outer list', () => {
 		const { list } = renderList()
 
 		expect(readRowIndex(present(list.firstElementChild, 'the group'), list)).toBeNull()

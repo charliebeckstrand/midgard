@@ -234,7 +234,10 @@ describe('useSortableContainers: drag callbacks', () => {
 		expect(events).toEqual(['start a', 'reorder', 'end a'])
 	})
 
-	it('reports the end of a cancel', () => {
+	it.for([
+		{ name: 'a cancel', end: (api: ReturnType<typeof drag>) => api.cancel('a') },
+		{ name: 'a drop over no target', end: (api: ReturnType<typeof drag>) => api.end('a', null) },
+	])('reports the end of $name', ({ end }) => {
 		const onDragEnd = vi.fn()
 
 		const { result } = renderHook(() =>
@@ -252,10 +255,10 @@ describe('useSortableContainers: drag callbacks', () => {
 		})
 
 		act(() => {
-			drag(result.current).cancel('a')
+			end(drag(result.current))
 		})
 
-		expect(onDragEnd).toHaveBeenCalledWith({ id: 'a' })
+		expect(onDragEnd).toHaveBeenCalledExactlyOnceWith({ id: 'a' })
 	})
 })
 
@@ -346,7 +349,9 @@ describe('useSortableContainers: cross-container drop after the live preview', (
 })
 
 describe('useSortableContainers: cancel', () => {
-	it('puts an item that crossed containers back in its origin container', () => {
+	// The board can change between two drags, so a cancel reads the containers
+	// at the start of its own drag.
+	it('puts an item that crossed containers back in the containers of its own drag start', () => {
 		const onReorder = vi.fn()
 
 		const { result, rerender } = renderHook(
@@ -363,24 +368,38 @@ describe('useSortableContainers: cancel', () => {
 		})
 
 		// The consumer applies the live move, as a controlled board does.
-		const moved = onReorder.mock.lastCall?.[0] as Column[]
+		const afterFirst = onReorder.mock.lastCall?.[0] as Column[]
 
-		expect(ids(moved.find((column) => column.id === 'doing'))).toEqual(['c', 'a'])
+		expect(ids(afterFirst.find((column) => column.id === 'doing'))).toEqual(['c', 'a'])
 
-		rerender({ columns: moved })
+		rerender({ columns: afterFirst })
 
 		act(() => {
-			drag(result.current).cancel('a')
+			drag(result.current).end('a', null)
 		})
 
-		expect(onReorder).toHaveBeenCalledTimes(2)
+		act(() => {
+			drag(result.current).start('c')
+		})
 
-		expect(onReorder).toHaveBeenLastCalledWith(baseColumns, {
-			key: 'a',
+		act(() => {
+			drag(result.current).over('c', 'todo')
+		})
+
+		rerender({ columns: onReorder.mock.lastCall?.[0] as Column[] })
+
+		onReorder.mockClear()
+
+		act(() => {
+			drag(result.current).cancel('c')
+		})
+
+		expect(onReorder).toHaveBeenCalledExactlyOnceWith(afterFirst, {
+			key: 'c',
 			from: 1,
 			to: 0,
-			fromContainer: 'doing',
-			toContainer: 'todo',
+			fromContainer: 'todo',
+			toContainer: 'doing',
 		})
 	})
 

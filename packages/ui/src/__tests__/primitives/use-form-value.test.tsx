@@ -67,6 +67,9 @@ describe('useFormValue', () => {
 
 		expect(result.current.bound.value).toBe(5)
 
+		// The field drives the value, so a native reset does not set it back.
+		expect(result.current.bound.controlled).toBe(true)
+
 		act(() => {
 			result.current.bound.setValue(7)
 		})
@@ -210,5 +213,43 @@ describe('useFormValue', () => {
 		expect(input.value).toBe('seed')
 
 		expect(onReset).toHaveBeenCalledOnce()
+	})
+
+	// The parent owns a value that a prop gives, so a native reset of the form
+	// does not change it.
+	it('does not follow a native reset while a value prop controls the field', async () => {
+		const onValueChange = vi.fn()
+
+		const onReset = vi.fn()
+
+		function Controlled() {
+			const { value, resetRef } = useFormValue<string>(undefined, {
+				value: 'typed',
+				defaultValue: 'seed',
+				onValueChange,
+				onReset,
+			})
+
+			return (
+				<>
+					<input ref={resetRef} aria-label="Controlled" value={value ?? ''} readOnly />
+					<button type="reset">Reset form</button>
+				</>
+			)
+		}
+
+		render(
+			<form>
+				<Controlled />
+			</form>,
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Reset form' }))
+
+		await act(frame)
+
+		expect(onValueChange).not.toHaveBeenCalled()
+
+		expect(onReset).not.toHaveBeenCalled()
 	})
 })

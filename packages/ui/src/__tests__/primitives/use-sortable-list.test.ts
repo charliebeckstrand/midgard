@@ -131,6 +131,8 @@ describe('useSortableList', () => {
 	it.each([
 		['over the same item', { id: 'a' }],
 		['without an over target', null],
+		// One context can hold two lists, as the column and the row reorder of a grid.
+		['over a target that is not in the list', { id: 'row-1' }],
 	])('does not call onReorder when drag ends %s', (_name, over) => {
 		const onReorder = vi.fn()
 

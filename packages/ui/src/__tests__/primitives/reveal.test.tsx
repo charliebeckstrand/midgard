@@ -111,7 +111,7 @@ describe('Reveal onRevealComplete', () => {
 		</Reveal>
 	)
 
-	it('reports the settle once the fallback has faded out', () => {
+	it('reports the settle, and rests the fallback in a hidden Activity, once the fallback has faded out', () => {
 		const onRevealComplete = vi.fn()
 
 		const { rerender } = renderUI(reveal({ loading: true, onRevealComplete }))
@@ -121,6 +121,8 @@ describe('Reveal onRevealComplete', () => {
 		rerender(reveal({ loading: false, onRevealComplete }))
 
 		expect(onRevealComplete).toHaveBeenCalledOnce()
+
+		expect(screen.getByText('P').parentElement).not.toBeVisible()
 	})
 
 	it('says nothing for the return to loading, which lands on the same handler', () => {

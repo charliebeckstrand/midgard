@@ -1,7 +1,13 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Box, TravelRoute } from '../../primitives/mark/mark-springs'
-import { STILL, paced, travelFrame } from '../../primitives/mark/mark-springs'
+import {
+	STILL,
+	isEmpty,
+	measureCorners,
+	paced,
+	travelFrame,
+} from '../../primitives/mark/mark-springs'
 import { k } from '../../recipes/kata/mark'
 
 const SPRING = { type: 'spring', stiffness: 600, damping: 38 } as const
@@ -102,7 +108,7 @@ describe('travelFrame', () => {
 	})
 
 	it('does not move an edge past the end, also on a short travel', () => {
-		for (const distance of [8, 40, 600]) {
+		for (const distance of [4, 8, 40, 600]) {
 			for (const step of STEPS) {
 				const { box } = travelFrame(rowRoute(distance), step)
 
@@ -115,5 +121,41 @@ describe('travelFrame', () => {
 		const route = { ...rowRoute(600), from: { left: 0, top: -4, width: 160, height: 48 } }
 
 		for (const step of STEPS) expect(travelFrame(route, step).box.height).toBeLessThanOrEqual(48)
+	})
+})
+
+describe('measureCorners', () => {
+	/** Measures an element whose four corners have the computed radius `radius`. */
+	function corners(radius: string, box: Box) {
+		vi.stubGlobal('getComputedStyle', () => ({
+			borderTopLeftRadius: radius,
+			borderTopRightRadius: radius,
+			borderBottomRightRadius: radius,
+			borderBottomLeftRadius: radius,
+		}))
+
+		return measureCorners({} as Element, box)
+	}
+
+	const pill: Box = { left: 0, top: 0, width: 160, height: 40 }
+
+	// The browser takes a percent of the short side, and holds each corner inside
+	// half of the short side.
+	it('reads a percent of the short side of the box', () => {
+		expect(corners('10%', pill)).toEqual([4, 4, 4, 4])
+	})
+
+	it('holds a full round inside half of the short side', () => {
+		expect(corners('9999px', pill)).toEqual([20, 20, 20, 20])
+	})
+})
+
+describe('isEmpty', () => {
+	it('reads a box with no width or no height as empty', () => {
+		expect(isEmpty({ left: 0, top: 0, width: 0, height: 40 })).toBe(true)
+
+		expect(isEmpty({ left: 0, top: 0, width: 160, height: 0 })).toBe(true)
+
+		expect(isEmpty({ left: 0, top: 0, width: 160, height: 40 })).toBe(false)
 	})
 })

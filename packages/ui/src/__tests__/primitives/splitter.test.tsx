@@ -10,11 +10,13 @@ function renderKeys({
 	orientation = 'vertical',
 	grows,
 	dir = 'ltr',
+	min = 10,
 	max = 80,
 }: {
 	orientation?: Orientation
 	grows?: SplitterGrowth
 	dir?: 'ltr' | 'rtl'
+	min?: number
 	max?: number
 } = {}) {
 	const onValueChange = vi.fn()
@@ -27,8 +29,8 @@ function renderKeys({
 				label="Resize"
 				orientation={orientation}
 				value={40}
-				min={10}
-				max={max === Number.POSITIVE_INFINITY ? undefined : max}
+				min={Number.isFinite(min) ? min : undefined}
+				max={Number.isFinite(max) ? max : undefined}
 				step={2}
 				pageStep={8}
 				grows={grows}
@@ -204,8 +206,11 @@ describe('Splitter', () => {
 			expect(onValueChange).toHaveBeenLastCalledWith(0.4)
 		})
 
-		it('moves one page step toward a maximum that is not given', () => {
-			expect(renderKeys({ max: Number.POSITIVE_INFINITY }).press('End')).toBe(48)
+		it.each([
+			['Home', { min: Number.NEGATIVE_INFINITY }, 32],
+			['End', { max: Number.POSITIVE_INFINITY }, 48],
+		])('moves %s one page step toward a bound that is not given', (key, bounds, value) => {
+			expect(renderKeys(bounds).press(key)).toBe(value)
 		})
 
 		it('takes a key that it moves on, and leaves the others to the page', () => {

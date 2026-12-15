@@ -80,6 +80,45 @@ describe('Option', () => {
 		expect(onSelect).not.toHaveBeenCalled()
 	})
 
+	// Space would scroll the list, and Enter would submit a form around it.
+	it('stops the default action of Enter and Space', () => {
+		renderUI(
+			<Option selected={false} onSelect={() => {}}>
+				Option
+			</Option>,
+		)
+
+		const option = screen.getByRole('option')
+
+		expect(fireEvent.keyDown(option, { key: 'Enter' })).toBe(false)
+
+		expect(fireEvent.keyDown(option, { key: ' ' })).toBe(false)
+	})
+
+	it('commits an unselected option on Tab only with commitOnTab', () => {
+		const onSelect = vi.fn()
+
+		const { rerender } = renderUI(
+			<Option selected={false} onSelect={onSelect}>
+				Option
+			</Option>,
+		)
+
+		fireEvent.keyDown(screen.getByRole('option'), { key: 'Tab' })
+
+		expect(onSelect).not.toHaveBeenCalled()
+
+		rerender(
+			<Option selected={false} commitOnTab onSelect={onSelect}>
+				Option
+			</Option>,
+		)
+
+		fireEvent.keyDown(screen.getByRole('option'), { key: 'Tab' })
+
+		expect(onSelect).toHaveBeenCalledOnce()
+	})
+
 	it('ignores keys other than Enter and Space', () => {
 		const onSelect = vi.fn()
 
@@ -259,6 +298,23 @@ describe('createSelectOption', () => {
 		)
 
 		expect(screen.getByRole('option')).toHaveAttribute('aria-selected', 'true')
+	})
+
+	// A multiple selection changes only on Enter, Space, or a click.
+	it('Option of a multiple selection does not commit on Tab', () => {
+		const onSelect = vi.fn()
+
+		renderUI(
+			<SelectionContext
+				value={{ selection: createKeyedStore(() => false), multiple: true, onSelect }}
+			>
+				<SelectOption value="a">Item A</SelectOption>
+			</SelectionContext>,
+		)
+
+		fireEvent.keyDown(screen.getByRole('option'), { key: 'Tab' })
+
+		expect(onSelect).not.toHaveBeenCalled()
 	})
 
 	it('Label capitalizes a string label when the host asks for it', () => {
