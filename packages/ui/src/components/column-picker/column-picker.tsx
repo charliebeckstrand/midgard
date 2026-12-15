@@ -10,6 +10,7 @@ import { useControllable } from '../../hooks/use-controllable'
 import { useMediaQuery } from '../../hooks/use-media-query'
 import { useResizeObserver } from '../../hooks/use-resize-observer'
 import { k } from '../../recipes/kata/column-picker'
+import { clientWidthFrom } from '../../utilities/client-width-from'
 import { COARSE_POINTER_QUERY } from '../../utilities/media-query'
 import { ColumnPickerColumn } from './column-picker-column'
 import type { ResolvedColumn } from './column-picker-utilities'
@@ -267,8 +268,7 @@ export function ColumnPicker<T>({
  * track, and only the first column shows. The query applies before the picker
  * measures, so the server paint shows the first column of a narrow picker. The
  * narrow layout renders only the column that it shows, so the rule holds after
- * the measure too. The measure rounds the width to whole px. So the query
- * starts half a pixel early, and the query and the measure take the same step.
+ * the measure too. The query starts at {@link clientWidthFrom} of `wideWidth`.
  * A rule selects only the pickers of its width, so two pickers with other
  * widths do not share a rule.
  *
@@ -277,7 +277,7 @@ export function ColumnPicker<T>({
 function ColumnPickerNarrowStyle({ wideWidth }: { wideWidth: number }) {
 	const columns = `[data-wide-width="${wideWidth}"]>[data-slot=column-picker-columns]`
 
-	const rule = `@container column-picker (width < ${wideWidth - 0.5}px){${columns}{grid-template-columns:1fr}${columns}>:not(:first-child){display:none}}`
+	const rule = `@container column-picker (width < ${clientWidthFrom(wideWidth)}px){${columns}{grid-template-columns:1fr}${columns}>:not(:first-child){display:none}}`
 
 	return <style>{rule}</style>
 }

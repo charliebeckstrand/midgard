@@ -36,12 +36,25 @@ type SeatChartMajorityParams = {
 	height: number
 }
 
+/** The majority label at each size of the frame ({@link useSeatChartMajority}). @internal */
+type SeatChartLabelAt = {
+	text: string
+	/** Whether the label shows in a frame of `width` by `height` px. */
+	shownAt: (width: number, height: number) => boolean
+}
+
 /** What {@link useSeatChartMajority} returns. @internal */
 type SeatChartMajority = {
 	/** The fit of the hemicycle, with the room of the line and of the label. */
 	fit: SeatFit
 	/** The label above the line, or `null` where it is off or has no space. */
 	label: (MajorityLabel & { text: string }) | null
+	/**
+	 * The label at each size of the frame, for the drawing before the measure:
+	 * its text, and whether it shows in a frame of a size. `null` where the
+	 * label is off.
+	 */
+	labelAt: SeatChartLabelAt | null
 	/** Attach to an element inside the chart, so that the label measures in its font. */
 	hostRef: RefObject<HTMLDivElement | null>
 }
@@ -75,19 +88,35 @@ export function useSeatChartMajority({
 		CALLOUT_CHAR_WIDTH,
 	)
 
-	const fit = seatFit(width, height, MARK_GAP, seatExtent(layout), label && mark !== null)
+	const extent = seatExtent(layout)
 
-	const placed =
+	const fitAt = (frameWidth: number, frameHeight: number) =>
+		seatFit(frameWidth, frameHeight, MARK_GAP, extent, text !== '')
+
+	const placeAt = (frameWidth: number, frameHeight: number) =>
 		mark === null || text === ''
 			? null
 			: majorityLabel({
 					mark,
-					fit,
-					width,
-					height,
+					fit: fitAt(frameWidth, frameHeight),
+					width: frameWidth,
+					height: frameHeight,
 					margin: MARK_GAP,
 					textWidth: textWidth.width(text),
 				})
 
-	return { fit, label: placed && { ...placed, text }, hostRef: textWidth.hostRef }
+	const placed = placeAt(width, height)
+
+	return {
+		fit: fitAt(width, height),
+		label: placed && { ...placed, text },
+		labelAt:
+			text === ''
+				? null
+				: {
+						text,
+						shownAt: (frameWidth, frameHeight) => placeAt(frameWidth, frameHeight) !== null,
+					},
+		hostRef: textWidth.hostRef,
+	}
 }

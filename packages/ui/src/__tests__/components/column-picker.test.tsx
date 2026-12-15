@@ -681,6 +681,17 @@ describe('ColumnPicker', () => {
 			vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
 		})
 
+		// The query starts half a pixel early, where `clientWidth` first reads three 176px columns.
+		it('shows only the first column below the client width of its levels, before the measure', () => {
+			const { container } = renderPicker()
+
+			const columns = '[data-wide-width="528"]>[data-slot=column-picker-columns]'
+
+			expect(container.querySelector('style')?.textContent).toBe(
+				`@container column-picker (width < 527.5px){${columns}{grid-template-columns:1fr}${columns}>:not(:first-child){display:none}}`,
+			)
+		})
+
 		it('shows one column at a time, with a back button into the previous one', async () => {
 			const user = setupUser()
 

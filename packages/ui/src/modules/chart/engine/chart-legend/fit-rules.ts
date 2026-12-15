@@ -3,6 +3,7 @@ import type { ContentReserve } from '../../../../plot/plot-box'
 import { contentHeight } from '../../../../plot/plot-box'
 import { SPARK_WIDTH } from '../../../../plot/tier'
 import type { FrameReserve } from '../../../../plot/use-plot-frame'
+import { clientWidthFrom } from '../../../../utilities/client-width-from'
 import type { ChartTextStyle } from '../chart-text-width'
 import { tableTextAdvance } from '../chart-text-width'
 import { CHART_LEGEND_ROW_HEIGHT } from '../chart-tier'
@@ -209,9 +210,8 @@ export function legendBeforeFit({
 
 	const widths = switches?.map(({ base, name }) => base + Math.min(name, nameMax)) ?? null
 
-	// The row of a `beside` panel keeps its cap at each width. The frame rounds
-	// the width, so the second row starts half a pixel early.
-	const twoRowsFrom = beside || legendWidth === undefined ? undefined : legendWidth - 0.5
+	// The row of a `beside` panel keeps its cap at each width.
+	const twoRowsFrom = beside || legendWidth === undefined ? undefined : clientWidthFrom(legendWidth)
 
 	const ranges = legendRanges(
 		widths,
@@ -430,8 +430,8 @@ function lengthFrom(x: string, from: string, atOrAbove: string, below: string): 
 
 /**
  * The height of a `content` fit at the CSS width `width` (`contentHeight`).
- * From `wide.from`, the fit takes its `wide` margins, as the plot box does. The
- * box rounds its width, so the step starts half a pixel early.
+ * From `wide.from`, the fit takes its `wide` margins, as the plot box does,
+ * and the step starts at {@link clientWidthFrom} of `wide.from`.
  *
  * @internal
  */
@@ -442,7 +442,7 @@ function contentFitHeight(reserve: ContentReserve, width: string): string {
 
 	return lengthFrom(
 		width,
-		`${reserve.wide.from - 0.5}px`,
+		`${clientWidthFrom(reserve.wide.from)}px`,
 		contentHeight(reserve.wide, width),
 		narrow,
 	)

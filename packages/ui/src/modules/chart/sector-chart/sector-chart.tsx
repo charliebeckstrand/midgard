@@ -41,7 +41,7 @@ import {
 	resolveCallouts,
 } from './sector-chart-callouts'
 import {
-	donutCenterStyle,
+	donutHole,
 	drawnSelection,
 	resolveLabels,
 	sameSelection,
@@ -474,8 +474,8 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 	// The slices draw in the server markup. With no callouts, their fit needs no
 	// measure. With callouts, the fit reads the widths of their text, so the
 	// prepaint fits the layout at each width of the box, and a pie with no step
-	// waits for the measure. The segment labels and the content of the hole show
-	// after the measure.
+	// waits for the measure. The segment labels, and the content of the hole of a
+	// callout donut, show after the measure.
 	const calloutSteps = useCalloutSteps(layoutInput, frameAt)
 
 	const prepainted = usePrepaint(frame.width, !showCallouts || calloutSteps.length > 0)
@@ -535,10 +535,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 				children ? (
 					<ChartHole
 						shape="disc"
-						{...donutCenterStyle(center, frame.width, frame.height)}
-						// The content keeps the gap of the slices clear of the ring.
-						radius={innerRadius - MARK_GAP}
-						measured={frame.width > 0 && frame.height > 0}
+						{...donutHole(center, innerRadius, frame.width, frame.height, showCallouts)}
 					>
 						{children}
 					</ChartHole>

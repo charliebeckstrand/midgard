@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { useId, useState } from 'react'
 import { cn } from '../../../../core/cn'
+import { clientWidthFrom } from '../../../../utilities/client-width-from'
 import { rangeKeys } from '../../../../utilities/range-keys'
 import type { ChartTexture } from '../use-chart-texture'
 import type { BarPart } from './bar'
@@ -96,7 +97,7 @@ const MAX_PREPAINT_STEPS = 12
 export const MAX_TEXT_PREPAINT_STEPS = 48
 
 /** The name of the query container of the prepaint: the drawing box. @internal */
-const CONTAINER = 'chart-prepaint'
+export const PREPAINT_CONTAINER = 'chart-prepaint'
 
 /**
  * The size of the drawing box that each length of the prepaint reads
@@ -126,27 +127,26 @@ type ChartPrepaintProps = Omit<PrepaintStepsProps<ScenePart>, 'scene'>
 
 /**
  * The style that shows one step of each prepaint: a step shows from its first
- * width to the first width of the next step. The measured width is rounded to
- * whole px, so each query starts half a pixel early, and the query and the
- * measure take the same step. A rule selects only the steps of its own
- * prepaint, so two charts do not share a rule.
+ * width to the first width of the next step. Each query starts at
+ * {@link clientWidthFrom} of its width. A rule selects only the steps of its
+ * own prepaint, so two charts do not share a rule.
  *
  * @internal
  */
-function stepRules(id: string, steps: readonly { from: number }[]): string {
+export function stepRules(id: string, steps: readonly { from: number }[]): string {
 	return steps
 		.map((step, index) => {
 			const next = steps[index + 1]
 
 			const range = [
-				index > 0 && `(width >= ${step.from - 0.5}px)`,
-				next && `(width < ${next.from - 0.5}px)`,
+				index > 0 && `(width >= ${clientWidthFrom(step.from)}px)`,
+				next && `(width < ${clientWidthFrom(next.from)}px)`,
 			].filter(Boolean)
 
 			const selector = `[data-prepaint="${id}"][data-prepaint-step="${index}"]`
 
 			return range.length > 0
-				? `@container ${CONTAINER} ${range.join(' and ')}{${selector}{display:block}}`
+				? `@container ${PREPAINT_CONTAINER} ${range.join(' and ')}{${selector}{display:block}}`
 				: `${selector}{display:block}`
 		})
 		.join('')
@@ -251,7 +251,7 @@ export function PrepaintSteps<Part extends PrepaintPart>({
 			data-slot="chart-prepaint"
 			aria-hidden="true"
 			className={cn('absolute inset-0', DRAWING_SIZE)}
-			style={{ containerType: 'size', containerName: CONTAINER }}
+			style={{ containerType: 'size', containerName: PREPAINT_CONTAINER }}
 		>
 			<style>{stepRules(id, steps)}</style>
 

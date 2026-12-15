@@ -1,6 +1,6 @@
 # Workflow: CI
 
-Load this part when a CI job of the pull request fails, or when the `Claude review` workflow posts a finding.
+Load this part when a CI job of the pull request fails, when the `Claude review` workflow posts a finding, or when the `Seed` workflow posts a comment.
 
 ## 1. A failed job
 
@@ -29,3 +29,14 @@ A failure in a test that the change reaches is real until you find its cause.
 2.3 Fix each finding that you accept, also a Nit, and push the fix at once.
 Then resolve its thread.
 Do not keep a fix for a later push, because there can be no later push.
+
+## 3. A comment of the Seed workflow
+
+3.1 The `Seed` workflow ([`seed.yml`](../../../.github/workflows/seed.yml)) runs only the direct tests.
+Run the edits that survive again with the browser tests of their units, as [`SKILL.md`](SKILL.md) §1.4 says.
+
+3.2 Sort the edits that still survive, and ask the person as [`SKILL.md`](SKILL.md) §1.5 says.
+
+3.3 After you push the tests, write one comment that answers the `Seed` comment, so that the pull request keeps a record of what you did.
+Give each edit that survived, by its path, its line, and its bug, with the test that now fails with it, or with the reason that it stays open.
+Do not comment `@claude seed` for this record: a new run seeds new edits, and it writes over the `Seed` comment.

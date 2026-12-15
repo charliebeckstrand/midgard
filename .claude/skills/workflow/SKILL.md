@@ -25,6 +25,22 @@ A test outside the projects of the `test` script runs through its own script, su
 1.3 Do not run `test:related`, `test:changed`, or `test:boundary` yourself.
 The gate of §3 runs the tests that the change reaches.
 
+1.4 When the change alters behavior in a source file of `ui`, seed bugs into it before the review of §5, so that the review and CI read finished tests.
+Write the diff of each such file to a folder outside the repository, with `git diff -U0 -b --ignore-blank-lines $(git merge-base origin/main HEAD) -- <path>`.
+Give each file, its diff, at most 5 edits, and an output path to one call of the [`seeder`](../../agents/seeder.md) agent.
+When you cannot start that agent, copy the source to a folder outside the repository, remove each test file from the copy, and give the body of `seeder.md`, the copy, and the diffs to a general agent.
+Join the edits into one file, and give it to the `prover` agent (`prove` §4).
+The direct tests do not include the browser tests.
+Thus give the edits that survive, in a new file, to `prover` again, with the browser test files of their units (`--browser`).
+
+1.5 Sort each edit that survives.
+An edit that changes nothing that a caller sees goes under `Not verified`, with the reason.
+Each other edit is a gap in the tests.
+When gaps stay, ask the person one time, with a decision card when the session has one, and not with an offer in plain text.
+List the gaps, give the options, recommend one with a reason, and do its work while you wait.
+A follow-up thread for the gaps starts only after the pull request merges.
+Put each gap that the pull request does not close under `Not verified`.
+
 ## 2. Docs
 
 2.1 When you change a public `ui` export, update its TSDoc.
@@ -109,4 +125,4 @@ Follow the [`diagram`](../diagram/SKILL.md) skill, §3.3.
 
 ## 7. CI
 
-7.1 When a CI job fails, or the `Claude review` workflow posts a finding, follow [`ci.md`](ci.md).
+7.1 When a CI job fails, the `Claude review` workflow posts a finding, or the `Seed` workflow posts a comment, follow [`ci.md`](ci.md).

@@ -1,3 +1,4 @@
+import type { SVGProps } from 'react'
 import { cn } from '../../../core/cn'
 import { coord } from '../../../plot/coords'
 import { k } from '../../../recipes/kata/chart'
@@ -48,18 +49,32 @@ export function SeatChartMajority({
 				className={cn(k.majority)}
 			/>
 
-			{label && (
-				<text
-					data-slot="chart-majority-label"
-					x={label.x}
-					y={label.y}
-					textAnchor="middle"
-					dominantBaseline="central"
-					className={CALLOUT_TEXT_CLASS}
-				>
-					{label.text}
-				</text>
-			)}
+			{label && <SeatChartMajorityLabel text={label.text} x={label.x} y={label.y} />}
 		</g>
+	)
+}
+
+/** Props for {@link SeatChartMajorityLabel}. @internal */
+type SeatChartMajorityLabelProps = Pick<SVGProps<SVGTextElement>, 'x' | 'y' | 'style'> & {
+	text: string
+}
+
+/**
+ * The text of the majority label, centered on its point: the measured drawing
+ * places it by `x` and `y`, and the drawing before the measure by a transform.
+ *
+ * @internal
+ */
+export function SeatChartMajorityLabel({ text, ...place }: SeatChartMajorityLabelProps) {
+	return (
+		<text
+			data-slot="chart-majority-label"
+			{...place}
+			textAnchor="middle"
+			dominantBaseline="central"
+			className={CALLOUT_TEXT_CLASS}
+		>
+			{text}
+		</text>
 	)
 }

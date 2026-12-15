@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { AspectRatio } from '../components/aspect-ratio'
 import { cn } from '../core/cn'
+import { clientWidthFrom } from '../utilities/client-width-from'
 import type { FrameReserve } from './use-plot-frame'
 
 /** Props for {@link PlotBox}. @internal */
@@ -64,14 +65,14 @@ export function contentHeight(
 
 /**
  * The rule that gives a box its `wide` height from `from` px wide and up. The
- * measured width is rounded to whole px, so the query starts half a pixel
- * early: the box and the drawing then take the same step. The rule renders in
- * place with its box, so it leaves nothing in the head when the box unmounts.
+ * query starts at {@link clientWidthFrom} of `from`, so the box and the
+ * drawing take the same step. The rule renders in place with its box, so it
+ * leaves nothing in the head when the box unmounts.
  *
  * @internal
  */
 function wideRule(from: number): string {
-	return `@container plot (width >= ${from - 0.5}px){[data-plot-step="${from}"]{--plot-fit:var(--plot-fit-wide)}}`
+	return `@container plot (width >= ${clientWidthFrom(from)}px){[data-plot-step="${from}"]{--plot-fit:var(--plot-fit-wide)}}`
 }
 
 /**

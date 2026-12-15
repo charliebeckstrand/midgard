@@ -25,17 +25,16 @@ export type ChartHoleShape = 'disc' | 'half-disc'
 
 /** Props for {@link ChartHole}. @internal */
 type ChartHoleProps = {
-	/** The anchor of the hole, as a percent of the frame from the left and the top. */
-	left: string
-	top: string
-	/** The radius of the clear hole, in pixels. */
-	radius: number
-	shape: ChartHoleShape
 	/**
-	 * Whether the frame has its size. Before the first measure the hole has no
-	 * place yet, so the content holds its place but does not show.
+	 * The anchor of the hole: CSS lengths from the left and the top of the
+	 * frame. The frame is a size container, so a length can read its size in
+	 * container units. `null` where the anchor waits for the measure: the
+	 * content then holds its place but does not show.
 	 */
-	measured: boolean
+	anchor: { left: string; top: string } | null
+	/** The radius of the clear hole, in px, or `null` before the frame is measured. */
+	radius: number | null
+	shape: ChartHoleShape
 	children: ReactNode
 }
 
@@ -58,19 +57,24 @@ export function holeScale(size: Size, radius: number, shape: ChartHoleShape): nu
 
 /**
  * The content in the clear hole of a chart: the center of a donut, or the
- * hemicycle of a seat chart. Content larger than the hole scales down to fit
- * it, so it never covers a mark. Content that fits keeps its size. Content
+ * hemicycle of a seat chart. Once the frame is measured, content larger than
+ * the hole scales down to fit it, so it covers no mark. Content that fits
+ * keeps its size. Content
  * that would scale below {@link HOLE_MIN_SCALE} to fit does not show, because
  * its text would be too small to read. It stays in the accessibility tree,
  * because the plot takes it as its description.
  *
- * The content shows once the frame and the content have their sizes, so it
- * never moves after the first paint. Each size of the hole derives from the
- * frame. Only the content measures its own size, which the chart cannot know.
+ * The anchor is CSS, so the content has its place in the server render.
+ * There the content shows at its own size, and it keeps that size where it
+ * fits the hole. In the server render, content that does not fit can cover a
+ * mark. It scales down, or hides, once the frame and the content have their
+ * sizes. Each size of the hole derives from
+ * the frame. Only the content measures its own size, which the chart cannot
+ * know.
  *
  * @internal
  */
-export function ChartHole({ left, top, radius, shape, measured, children }: ChartHoleProps) {
+export function ChartHole({ anchor, radius, shape, children }: ChartHoleProps) {
 	const ref = useRef<HTMLDivElement>(null)
 
 	const [size, setSize] = useState<Size | null>(null)
@@ -82,12 +86,16 @@ export function ChartHole({ left, top, radius, shape, measured, children }: Char
 		if (el) setSize({ width: el.offsetWidth, height: el.offsetHeight })
 	})
 
-	const scale = size === null ? 1 : holeScale(size, radius, shape)
+	const scale = size === null || radius === null ? 1 : holeScale(size, radius, shape)
 
-	const shown = measured && size !== null && scale >= HOLE_MIN_SCALE
+	const shown = anchor !== null && scale >= HOLE_MIN_SCALE
 
 	return (
-		<div data-slot="chart-center" className="pointer-events-none absolute inset-0">
+		<div
+			data-slot="chart-center"
+			className="pointer-events-none absolute inset-0"
+			style={{ containerType: 'size' }}
+		>
 			<div
 				ref={ref}
 				className={cn(
@@ -95,7 +103,7 @@ export function ChartHole({ left, top, radius, shape, measured, children }: Char
 					shape === 'disc' ? 'origin-center -translate-y-1/2' : 'origin-bottom -translate-y-full',
 					!shown && 'opacity-0',
 				)}
-				style={{ left, top, scale: scale < 1 ? String(scale) : undefined }}
+				style={{ ...anchor, scale: scale < 1 ? String(scale) : undefined }}
 			>
 				{children}
 			</div>
