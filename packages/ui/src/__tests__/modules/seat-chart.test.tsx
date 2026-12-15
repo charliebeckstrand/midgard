@@ -128,6 +128,29 @@ describe('SeatChart', () => {
 		).toBeNull()
 	})
 
+	it('keeps the majority label a gap from the sides of the frame', () => {
+		const label = (width: number) =>
+			bySlot(
+				renderUI(chart({ majority: { seats: 51, label: true }, width, height: width / 2 }))
+					.container,
+				'chart-majority-label',
+			)
+
+		// At 70 px the label fits the frame, but not with the gap on each side.
+		expect(label(70)).toBeNull()
+
+		expect(label(76)).not.toBeNull()
+	})
+
+	it('reserves no room for a label where the chamber has no aisle', () => {
+		const seats = (majority: SeatChartProps['majority']) =>
+			allBySlot(renderUI(chart({ majority })).container, 'chart-seat-group').map((path) =>
+				path.getAttribute('d'),
+			)
+
+		expect(seats({ seats: 101, label: true })).toEqual(seats(101))
+	})
+
 	it('drops the majority label where it has no space, and keeps the line', () => {
 		const { container } = renderUI(
 			chart({ majority: { seats: 51, label: true }, width: 60, height: 30 }),

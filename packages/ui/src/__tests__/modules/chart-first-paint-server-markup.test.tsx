@@ -201,6 +201,9 @@ describe('unmeasured chart server markup', () => {
 
 		expect(markup).toContain('@container chart-prepaint')
 
+		// The drawing scales to its box, so the majority line keeps its stroke in px.
+		expect(markup).toContain('vector-effect="non-scaling-stroke"')
+
 		// The content of the hole shows at its own size.
 		expect(markup).not.toContain('opacity-0')
 	})
