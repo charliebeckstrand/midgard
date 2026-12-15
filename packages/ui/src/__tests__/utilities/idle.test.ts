@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+// The fallback reads the timers of the window.
 import { describe, expect, vi } from 'vitest'
 import { cancelIdle, requestIdle } from '../../utilities/idle'
 import { it } from '../helpers/fake-clock'
