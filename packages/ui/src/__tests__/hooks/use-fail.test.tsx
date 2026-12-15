@@ -1,4 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { Component } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { useFail } from '../../hooks/use-fail'
 import { FailBoundary } from '../helpers/fail-boundary.tsx'
@@ -14,6 +16,23 @@ function Probe({ run }: { run: (fail: (error: unknown) => void) => void }) {
 	)
 }
 
+/** An error boundary that keeps each value that it catches, as it came. */
+class Catch extends Component<{ caught: unknown[]; children: ReactNode }, { failed: boolean }> {
+	state = { failed: false }
+
+	static getDerivedStateFromError() {
+		return { failed: true }
+	}
+
+	componentDidCatch(error: unknown) {
+		this.props.caught.push(error)
+	}
+
+	render() {
+		return this.state.failed ? null : this.props.children
+	}
+}
+
 describe('useFail', () => {
 	it('renders the children until an error comes', () => {
 		render(
@@ -25,23 +44,6 @@ describe('useFail', () => {
 		expect(screen.getByRole('button', { name: 'Run' })).toBeTruthy()
 
 		expect(screen.queryByText('Failed')).toBeNull()
-	})
-
-	it('gives an error from an event handler to the error boundary', () => {
-		// React writes the caught error to the console.
-		vi.spyOn(console, 'error').mockImplementation(() => {})
-
-		render(
-			<FailBoundary>
-				<Probe run={(fail) => fail(new Error('handler'))} />
-			</FailBoundary>,
-		)
-
-		act(() => {
-			fireEvent.click(screen.getByRole('button', { name: 'Run' }))
-		})
-
-		expect(screen.getByText('Failed')).toBeTruthy()
 	})
 
 	it('gives the error of a rejected promise to the error boundary', async () => {
@@ -60,4 +62,32 @@ describe('useFail', () => {
 
 		expect(await screen.findByText('Failed')).toBeTruthy()
 	})
+
+	// A promise can reject with any value, also with no value.
+	it.each([
+		['an error object', new Error('handler')],
+		['undefined', undefined],
+	])(
+		'gives an error from an event handler to the error boundary as it came: %s',
+		(_name, error) => {
+			// React writes the caught error to the console.
+			vi.spyOn(console, 'error').mockImplementation(() => {})
+
+			const caught: unknown[] = []
+
+			render(
+				<Catch caught={caught}>
+					<Probe run={(fail) => fail(error)} />
+				</Catch>,
+			)
+
+			act(() => {
+				fireEvent.click(screen.getByRole('button', { name: 'Run' }))
+			})
+
+			expect(caught).toHaveLength(1)
+
+			expect(caught[0]).toBe(error)
+		},
+	)
 })

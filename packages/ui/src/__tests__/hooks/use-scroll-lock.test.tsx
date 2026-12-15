@@ -32,6 +32,22 @@ describe('useScrollLock', () => {
 		expect(document.body.style.overflow).not.toBe('hidden')
 	})
 
+	it('gives back the inline overflow of the body on release', () => {
+		document.body.style.overflow = 'scroll'
+
+		onTestFinished(() => {
+			document.body.style.overflow = ''
+		})
+
+		const { unmount } = renderHook(() => useScrollLock(true))
+
+		expect(document.body.style.overflow).toBe('hidden')
+
+		unmount()
+
+		expect(document.body.style.overflow).toBe('scroll')
+	})
+
 	it('keeps the lock while nested instances overlap', () => {
 		const outer = renderHook(() => useScrollLock(true))
 
@@ -136,6 +152,22 @@ describe('useScrollLock', () => {
 		)
 
 		expect(seen).toBe('hidden')
+	})
+
+	it('pads the right side of a page that is scrolled horizontally', () => {
+		const html = document.documentElement
+
+		mockScrollbar({ overflows: true })
+
+		// Scrolled 200px to the right: the root box starts 200px left of the window.
+		vi.spyOn(html, 'scrollLeft', 'get').mockReturnValue(200)
+		vi.spyOn(html, 'getBoundingClientRect').mockReturnValue(new DOMRect(-200, 0, 1000, 1000))
+
+		renderHook(() => useScrollLock(true))
+
+		expect(document.body.style.paddingRight).toBe('15px')
+
+		expect(document.body.style.paddingLeft).toBe('')
 	})
 
 	it('pads the left side when the scrollbar is on the left (RTL in WebKit and Gecko)', () => {

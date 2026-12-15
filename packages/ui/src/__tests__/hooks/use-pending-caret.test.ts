@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
+import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { usePendingCaret } from '../../hooks/use-pending-caret'
 import { attach } from '../helpers'
@@ -54,6 +55,36 @@ describe('usePendingCaret', () => {
 		await flushMicrotasks()
 
 		expect(input.selectionStart).toBe(4)
+	})
+
+	it('cancels a pending caret on setCaret(null)', () => {
+		const { input, result, rerender } = setup()
+
+		input.setSelectionRange(11, 11)
+
+		act(() => {
+			result.current.setCaret(3)
+
+			result.current.setCaret(null)
+		})
+
+		rerender()
+
+		expect(input.selectionStart).toBe(11)
+	})
+
+	it('gives the input to the external ref', () => {
+		const external = createRef<HTMLInputElement>()
+
+		const input = attach(document.createElement('input'))
+
+		const { result } = renderHook(() => usePendingCaret(external))
+
+		act(() => {
+			result.current.ref?.(input)
+		})
+
+		expect(external.current).toBe(input)
 	})
 
 	it('does not re-apply a consumed caret on a later unrelated commit', async () => {

@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { renderHook } from '@testing-library/react'
+import { describe, expect } from 'vitest'
 import type { TypeaheadState } from '../../hooks/a11y/use-typeahead'
-import { matchTypeahead } from '../../hooks/a11y/use-typeahead'
+import { isTypeaheadKey, matchTypeahead, useTypeahead } from '../../hooks/a11y/use-typeahead'
+import { it } from '../helpers/fake-clock'
 
 describe('matchTypeahead', () => {
 	// The idle reset never fires in these tests, so the timer does nothing.
@@ -116,5 +118,36 @@ describe('matchTypeahead', () => {
 		const items = makeItems(['Apple', 'Banana'])
 
 		expect(matchTypeahead(makeState(), items, 'z', -1)).toBeNull()
+	})
+})
+
+describe('useTypeahead', () => {
+	const labels = ['Apple', 'Banana', 'Blueberry']
+
+	const labelAt = (index: number) => labels[index] ?? ''
+
+	it('skips a disabled index of an indexed list', () => {
+		const { result } = renderHook(() => useTypeahead())
+
+		expect(result.current.matchIndexed(3, labelAt, (index) => index === 1, 'b', -1)).toBe(2)
+	})
+
+	it('starts a new prefix after a pause of the reader', async ({ clock }) => {
+		const { result } = renderHook(() => useTypeahead())
+
+		expect(result.current.matchIndexed(3, labelAt, undefined, 'b', -1)).toBe(1)
+
+		await clock.advance(600)
+
+		expect(result.current.matchIndexed(3, labelAt, undefined, 'a', 1)).toBe(0)
+	})
+})
+
+describe('isTypeaheadKey', () => {
+	// Space belongs to the widget, which selects or presses with it.
+	it('takes a printable key and not Space', () => {
+		expect(isTypeaheadKey({ key: 'a', ctrlKey: false, metaKey: false, altKey: false })).toBe(true)
+
+		expect(isTypeaheadKey({ key: ' ', ctrlKey: false, metaKey: false, altKey: false })).toBe(false)
 	})
 })

@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
+import { StrictMode } from 'react'
 import { describe, expect, it } from 'vitest'
 import type { A11yRelation } from '../../hooks/a11y/use-a11y-scope'
 import { useA11yScope } from '../../hooks/a11y/use-a11y-scope'
@@ -57,8 +58,12 @@ describe('useA11yScope', () => {
 		expect(result.current.ariaProps['aria-labelledby']).toBe('custom-title')
 	})
 
+	// StrictMode runs each state updater twice, so an updater that changed the
+	// state that it read dropped the count by two.
 	it('reference-counts a slot so one unmount keeps a co-mounted id', () => {
-		const { result } = renderHook(() => useA11yScope({ id: 'x', slots: SLOTS }))
+		const { result } = renderHook(() => useA11yScope({ id: 'x', slots: SLOTS }), {
+			wrapper: StrictMode,
+		})
 
 		let cleanupA = () => {}
 
@@ -101,6 +106,20 @@ describe('useA11yScope', () => {
 		})
 
 		expect(result.current.ariaProps['aria-labelledby']).toBeUndefined()
+	})
+
+	it('registers the derived id of a new scope id', () => {
+		const { result, rerender } = renderHook(({ id }) => useA11yScope({ id, slots: SLOTS }), {
+			initialProps: { id: 'x' },
+		})
+
+		rerender({ id: 'y' })
+
+		act(() => {
+			result.current.register.title()
+		})
+
+		expect(result.current.ariaProps['aria-labelledby']).toBe('y-title')
 	})
 
 	it('keeps ids and register referentially stable across re-renders', () => {

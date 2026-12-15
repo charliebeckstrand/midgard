@@ -1,4 +1,5 @@
 import { renderHook } from '@testing-library/react'
+import { animate } from 'motion'
 import type { MotionValue } from 'motion/react'
 import { describe, expect, it, vi } from 'vitest'
 import { useStrokeDraw } from '../../hooks/use-stroke-draw'
@@ -218,10 +219,12 @@ describe('a stroke that draws itself, when reduced motion turns on mid-draw', ()
 
 		const { pathLength } = result.current
 
-		// A share part of the way along, as a tween in flight leaves it.
-		pathLength.set(0.4)
+		// A tween in flight, part of the way along.
+		animate(pathLength, 1, { duration: 10 })
 
 		rerender({ still: true })
+
+		expect(pathLength.isAnimating()).toBe(false)
 
 		expect(pathLength.get()).toBe(1)
 	})

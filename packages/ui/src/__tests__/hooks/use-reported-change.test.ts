@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { useReportedChange } from '../../hooks/use-reported-change'
+import { useReportedChange, useReportedChangeEvent } from '../../hooks/use-reported-change'
 
 describe('useReportedChange', () => {
 	it('says nothing for a mount, open or closed', () => {
@@ -71,5 +71,21 @@ describe('useReportedChange', () => {
 		expect(first).not.toHaveBeenCalled()
 
 		expect(second).toHaveBeenCalledExactlyOnceWith(true)
+	})
+})
+
+describe('useReportedChangeEvent', () => {
+	it('reports each new value, and not the value it started from', () => {
+		const onChange = vi.fn()
+
+		const { result } = renderHook(() => useReportedChangeEvent<number>(0, onChange))
+
+		result.current(0)
+
+		result.current(1)
+
+		result.current(2)
+
+		expect(onChange.mock.calls).toEqual([[1], [2]])
 	})
 })

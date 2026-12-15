@@ -30,6 +30,25 @@ describe('useKeyboardLifted', () => {
 		expect(focus).toHaveBeenCalledTimes(1)
 	})
 
+	// A move and a move back give the first order again, as the key of a list does.
+	it('refocuses the item when the order goes back to an earlier one', () => {
+		const focus = vi.fn()
+
+		const { result, rerender } = renderHook(({ order }) => useKeyboardLifted(focus, true, order), {
+			initialProps: { order: 'a,b' },
+		})
+
+		act(() => result.current.refocus('a'))
+
+		rerender({ order: 'b,a' })
+
+		act(() => result.current.refocus('a'))
+
+		rerender({ order: 'a,b' })
+
+		expect(focus.mock.calls).toEqual([['a'], ['a']])
+	})
+
 	it('replaces a pending refocus with a later one', () => {
 		const focus = vi.fn()
 
@@ -110,6 +129,22 @@ describe('useKeyboardLifted', () => {
 			'Picked up Alpha, position 1 of 2. Use the arrow keys to move it, then press Space or Enter to drop it, or Escape to put it back.',
 			'Dropped Alpha, position 1 of 2.',
 		])
+	})
+
+	it('does not end and start again a lift that a write of the same id repeats', () => {
+		const onStart = vi.fn()
+
+		const onEnd = vi.fn()
+
+		const { result } = renderHook(() => useKeyboardLifted(vi.fn(), true, null, { onStart, onEnd }))
+
+		act(() => result.current.setLiftedId('a'))
+
+		act(() => result.current.setLiftedId('a'))
+
+		expect(onStart).toHaveBeenCalledOnce()
+
+		expect(onEnd).not.toHaveBeenCalled()
 	})
 
 	it('reads a lift before its commit', () => {

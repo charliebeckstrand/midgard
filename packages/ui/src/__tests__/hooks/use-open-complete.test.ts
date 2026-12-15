@@ -30,4 +30,27 @@ describe('useOpenComplete', () => {
 
 		expect(onOpenComplete).toHaveBeenCalledOnce()
 	})
+
+	it('reports one time for each open', () => {
+		const onOpenComplete = vi.fn()
+
+		const { result, rerender } = renderHook(
+			({ open }: { open: boolean }) => useOpenComplete(open, 'open', onOpenComplete),
+			{ initialProps: { open: true } },
+		)
+
+		result.current.report()
+
+		result.current.report()
+
+		expect(onOpenComplete).toHaveBeenCalledOnce()
+
+		rerender({ open: false })
+
+		rerender({ open: true })
+
+		result.current.report()
+
+		expect(onOpenComplete).toHaveBeenCalledTimes(2)
+	})
 })

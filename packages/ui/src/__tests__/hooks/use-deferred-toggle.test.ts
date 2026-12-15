@@ -44,6 +44,24 @@ describe('useDeferredToggle', () => {
 		expect(result.current.selectionValue).toBe('b')
 	})
 
+	it('freezes an empty selection until flushed', () => {
+		const setValue = vi.fn()
+
+		const { result, rerender } = renderHook(
+			({ value }: { value: string | undefined }) =>
+				useDeferredToggle<string>({ multiple: false, nullable: false, value, setValue }),
+			{ initialProps: { value: undefined as string | undefined } },
+		)
+
+		act(() => {
+			result.current.commit('a')
+		})
+
+		rerender({ value: 'a' })
+
+		expect(result.current.selectionValue).toBeUndefined()
+	})
+
 	it('tracks the live value when nothing has been committed', () => {
 		const setValue = vi.fn()
 
@@ -95,6 +113,15 @@ describe('useDeferredToggle', () => {
 			undefined,
 		],
 		['adds an unselected value to the array in multiple mode', ['a'], true, false, 'b', ['a', 'b']],
+		['starts the array from no value in multiple mode', undefined, true, false, 'a', ['a']],
+		[
+			'adds a value to the array in multiple mode that is also nullable',
+			['a'],
+			true,
+			true,
+			'b',
+			['a', 'b'],
+		],
 		[
 			'removes an already-selected value from the array in multiple mode',
 			['a', 'b'],

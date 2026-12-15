@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
+import { useState } from 'react'
 import { describe, expect, vi } from 'vitest'
 import { useListKeyboard } from '../../components/list/use-list-keyboard'
 import { attach, makeKeyEvent } from '../helpers'
@@ -192,6 +193,57 @@ describe('useListKeyboard', () => {
 			// preventDefault still fires (the switch case unconditionally prevents),
 			// but no reorder side effect is observable.
 			expect(result.current.liftedId).toBe('a')
+		})
+	})
+
+	describe('a lift in one tick', () => {
+		onFakeClock()
+
+		it('carries the item that a Space in the same tick lifted', () => {
+			const onReorder = vi.fn()
+
+			const { result } = setup({ onReorder })
+
+			act(() => {
+				result.current.onItemKeyDown('a', makeKeyEvent(' '))
+
+				result.current.onItemKeyDown('a', makeKeyEvent('ArrowDown'))
+			})
+
+			expect(onReorder.mock.calls[0]?.[0].map((i: Item) => i.id)).toEqual(['b', 'a', 'c'])
+		})
+	})
+
+	describe('focus after a move', () => {
+		onFakeClock()
+
+		// A key function from outside render keeps its identity, so only the
+		// order of the items says that the commit moved the item.
+		const getKey = (item: Item) => item.id
+
+		it('focuses the moved item when the consumer keeps one key function', () => {
+			const nodes = mountListDom(['a', 'b', 'c'])
+
+			const { result } = renderHook(() => {
+				const [items, setItems] = useState(() => makeItems(['a', 'b', 'c']))
+
+				return useListKeyboard({
+					containerRef,
+					items,
+					getKey,
+					orientation: 'vertical',
+					onReorder: setItems,
+					enabled: true,
+				})
+			})
+
+			act(() => result.current.onItemKeyDown('a', makeKeyEvent(' ')))
+
+			nodes[2]?.focus()
+
+			act(() => result.current.onItemKeyDown('a', makeKeyEvent('ArrowDown')))
+
+			expect(document.activeElement).toBe(nodes[0])
 		})
 	})
 

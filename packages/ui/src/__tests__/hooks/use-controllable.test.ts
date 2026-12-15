@@ -362,6 +362,23 @@ describe('useControllableBinding', () => {
 		expect(onValueChange).toHaveBeenCalledWith(EMPTY)
 	})
 
+	it('reports a clear as the empty value of the last render', () => {
+		const onValueChange = vi.fn()
+
+		const next: string[] = ['none']
+
+		const { result, rerender } = renderHook(
+			({ empty }) => useControllableBinding({ defaultValue: ['a'], onValueChange }, empty),
+			{ initialProps: { empty: EMPTY } },
+		)
+
+		rerender({ empty: next })
+
+		act(() => result.current[1](null))
+
+		expect(onValueChange).toHaveBeenCalledWith(next)
+	})
+
 	it('does not report a clear of a binding that holds the empty value', () => {
 		const onValueChange = vi.fn()
 

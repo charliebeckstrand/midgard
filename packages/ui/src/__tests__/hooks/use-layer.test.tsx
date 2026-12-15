@@ -97,6 +97,41 @@ describe('useLayer', () => {
 		expect(onDismiss.mock.calls).toEqual([['parent']])
 	})
 
+	// A layer that opens again takes a new place in the stack, over each layer
+	// that opened while it was closed.
+	it('stacks a layer that opens again over one that opened while it was closed', () => {
+		const onDismiss = vi.fn()
+
+		const tree = (first: boolean, second: boolean) => (
+			<>
+				<Layer name="first" open={first} onDismiss={onDismiss} />
+				<Layer name="second" open={second} onDismiss={onDismiss} />
+			</>
+		)
+
+		const { rerender } = render(tree(true, false))
+
+		rerender(tree(false, false))
+
+		rerender(tree(false, true))
+
+		rerender(tree(true, true))
+
+		pressEscape()
+
+		expect(onDismiss.mock.calls).toEqual([['first']])
+	})
+
+	it('takes no Escape while it is turned off', () => {
+		const onEscape = vi.fn()
+
+		renderHook(() => useLayer({ open: true, enabled: false, onEscape }))
+
+		pressEscape()
+
+		expect(onEscape).not.toHaveBeenCalled()
+	})
+
 	// An IME uses Escape to cancel a composition. The key belongs to the textbox,
 	// so no surface closes on it. The key that starts a composition reports
 	// `keyCode` 229 before `isComposing` becomes true, so both signals count.
@@ -206,6 +241,33 @@ describe('useLayer outside press', () => {
 		unmount()
 
 		expect(below.current(press())).toBe(true)
+	})
+
+	it('takes no press while it is closed, also after it was open', () => {
+		const element = attach(document.createElement('div'))
+
+		const press = () => {
+			const event = new PointerEvent('pointerdown', { bubbles: true })
+
+			act(() => {
+				element.dispatchEvent(event)
+			})
+
+			return event
+		}
+
+		const { result, rerender } = renderHook(
+			({ open }) => useLayer({ open, onEscape: () => {}, node: () => element, modal: true }),
+			{ initialProps: { open: false } },
+		)
+
+		expect(result.current(press())).toBe(false)
+
+		rerender({ open: true })
+
+		rerender({ open: false })
+
+		expect(result.current(press())).toBe(false)
 	})
 })
 

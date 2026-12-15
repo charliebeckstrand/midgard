@@ -1,5 +1,6 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import type { DragCursor } from '../../hooks/use-drag-cursor'
 import { holdDragCursor, useDragCursor, useDragCursorHold } from '../../hooks/use-drag-cursor'
 import { NO_CURSOR_QUERY } from '../../utilities/media-query'
 import { stubMatchMedia } from '../helpers'
@@ -14,6 +15,16 @@ describe('useDragCursor', () => {
 		renderHook(() => useDragCursor(true, cursor))
 
 		expect(rule()?.textContent).toBe(`*{cursor:${expected} !important}`)
+	})
+
+	it('holds a new cursor that the drag names while it is live', () => {
+		const { rerender } = renderHook(({ cursor }) => useDragCursor(true, cursor), {
+			initialProps: { cursor: 'grabbing' as DragCursor },
+		})
+
+		rerender({ cursor: 'col-resize' })
+
+		expect(rule()?.textContent).toBe('*{cursor:col-resize !important}')
 	})
 
 	it('injects nothing when inactive', () => {
