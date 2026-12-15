@@ -141,6 +141,7 @@ describe('scrollWithin against a real scroller', () => {
 			HALF_PIXEL,
 		)
 	})
+
 	it('passes a nearer box that overflows only on the inline axis, with no inline option', async () => {
 		renderUI(
 			<div data-testid="scroller" style={{ height: 100, overflow: 'auto' }}>

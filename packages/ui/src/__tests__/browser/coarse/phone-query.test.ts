@@ -4,8 +4,9 @@ import { PHONE_QUERY } from '../../../utilities/media-query'
 
 /**
  * The phone query matches a touch screen narrower than the `sm` breakpoint, as
- * the `max-sm:` prefix of the CSS does. The fine half is a narrow window with a
- * mouse, which `menu-trigger-focus.test.tsx` and the other floating cases stub.
+ * the `max-sm:` prefix of the CSS does. The coarse project gives the touch
+ * screen, so these cases check the width. `browser/phone-query.test.ts` checks
+ * a narrow window with a mouse.
  */
 describe('a touch screen below the sm breakpoint', () => {
 	beforeAll(() => page.viewport(639, 844))

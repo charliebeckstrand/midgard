@@ -109,7 +109,7 @@ describe('isScrollbarPress', () => {
 
 		expect(isScrollbarPress(press(0), target)).toBe(false)
 
-		// A box that may scroll on the inline axis, with content that fits it.
+		// A box that can scroll on the inline axis, with content that fits it.
 		target.style.overflowX = 'auto'
 
 		expect(isScrollbarPress(press(50, 100), target)).toBe(false)
