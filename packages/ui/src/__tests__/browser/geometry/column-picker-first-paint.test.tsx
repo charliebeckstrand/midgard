@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { ColumnPicker } from '../../../components/column-picker'
-import { act, allBySlot, attach, frames } from '../../helpers'
+import { act, allBySlot, attach, frames, getSlot } from '../../helpers'
 import { hydrate, serverMarkup } from '../../helpers/hydrate'
 
 /**
  * The server cannot measure a ColumnPicker, so it renders each column. A
- * container query shows the layout of the width of the picker, so the first
- * paint is the layout that the picker has after hydration: one column in a
- * picker narrower than its levels at their smallest width, and each column
- * else. A row of the first column is open, so the wide layout lists its
- * children in the second column.
+ * container query shows the layout of the width of the picker. So the first
+ * paint is the layout that the picker has after hydration. A picker that is
+ * narrower than its levels at their smallest width shows one column, and a
+ * wider picker shows each column. A row of the first column is open, so the
+ * wide layout lists its children in the second column.
  */
 
 type Row = { id: string; children?: Row[] }
@@ -78,6 +78,21 @@ describe('the first paint of a ColumnPicker', () => {
 
 		for (const row of allBySlot(container, 'column-picker-row').slice(0, 2))
 			expect(row.getBoundingClientRect().height).toBe(ROW_HEIGHT)
+	})
+
+	it('measures the width that the query reads, inside the padding of the picker', async () => {
+		// The content box is 520 px, under the 528 px of three levels; the padding box is 540 px.
+		const padded = <ColumnPicker<Row> {...props} style={{ width: 542, paddingInline: 10 }} />
+
+		const container = attach(serverMarkup(padded))
+
+		hydrate(container, padded)
+
+		await act(() => frames(2))
+
+		expect(getSlot(container, 'column-picker')).toHaveAttribute('data-narrow')
+
+		expect(allBySlot(container, 'column-picker-column')).toHaveLength(1)
 	})
 
 	it('paints each skeleton row of a column that loads at the row height', () => {

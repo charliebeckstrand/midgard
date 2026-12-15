@@ -25,7 +25,8 @@ const rows: Row[] = Array.from({ length: 150 }, (_, index) => ({
 	children: [{ id: `Leaf ${index + 1}` }],
 }))
 
-const picker = (
+/** The picker in a box of one column, with the row of `path` open. */
+const picker = (path?: string[]) => (
 	<div style={{ width: '360px' }}>
 		<ColumnPicker<Row>
 			aria-label="Rows"
@@ -38,12 +39,13 @@ const picker = (
 			onToggle={() => {}}
 			onToggleMany={() => {}}
 			minColumnWidth={360}
+			defaultPath={path}
 		/>
 	</div>
 )
 
 function renderPicker() {
-	return getSlot(renderUI(picker).container, 'column-picker')
+	return getSlot(renderUI(picker()).container, 'column-picker')
 }
 
 describe('ColumnPicker rows on a coarse pointer', () => {
@@ -62,10 +64,16 @@ describe('ColumnPicker rows on a coarse pointer', () => {
 		await waitFor(() => expect(list.scrollHeight).toBe(rows.length * FLOOR))
 	})
 
-	it('paints the scroll height of the rows at the floor before hydration', () => {
-		const list = getSlot(attach(serverMarkup(picker)), 'column-picker-list')
+	it('paints the scroll height and a kept open row at the floor before hydration', () => {
+		const list = getSlot(attach(serverMarkup(picker(['Row 120']))), 'column-picker-list')
 
 		expect(list.scrollHeight).toBe(rows.length * FLOOR)
+
+		const open = list.querySelector('[data-slot="column-picker-row"][data-current]')
+
+		if (!open) throw new Error('expected the open row')
+
+		expect(open.getBoundingClientRect().top - list.getBoundingClientRect().top).toBe(119 * FLOOR)
 	})
 
 	it('keeps the hit area of the checkbox off the label of the row', async () => {
