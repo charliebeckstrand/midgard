@@ -273,14 +273,15 @@ describe('Markdown ranges', () => {
 	)
 
 	it('drops a range whose quote does not match, which is out of bounds, or which is empty', () => {
-		const md = 'Twelve stops are late.'
+		// The empty range sits in a code span, which a range draws whole when it overlaps it.
+		const md = 'Twelve `stops` are late.'
 
 		const { container } = renderUI(
 			<Markdown
 				ranges={[
 					{ id: 'stale', start: 0, end: 6, quote: 'Eleven' },
-					{ id: 'ahead', start: 20, end: 40, quote: 'not yet streamed in' },
-					{ id: 'empty', start: 3, end: 3, quote: '' },
+					{ id: 'ahead', start: 22, end: 40, quote: 'not yet streamed in' },
+					{ id: 'empty', start: 9, end: 9, quote: '' },
 				]}
 			>
 				{md}
@@ -289,7 +290,7 @@ describe('Markdown ranges', () => {
 
 		expect(pieces(container)).toHaveLength(0)
 
-		expect(container.textContent).toBe(md)
+		expect(container.textContent).toBe('Twelve stops are late.')
 	})
 
 	it('draws a range when the streamed text reaches its quote', () => {
@@ -364,13 +365,6 @@ describe('Markdown ranges', () => {
 	})
 })
 
-/**
- * A document built from words in known places, so that the source offset of
- * each word is known without a parser. Each word is unique, and no word is a
- * prefix of another.
- */
-type Word = { text: string; start: number; link: boolean }
-
 describe('Markdown range walk', () => {
 	const range = { id: 'r', start: 3, end: 4, quote: 'b' }
 
@@ -391,6 +385,13 @@ describe('Markdown range walk', () => {
 		expect(textLines(walk, 'a\n\nb')[2]).toEqual([{ text: 'b', start: 3, end: 4, range: 0 }])
 	})
 })
+
+/**
+ * A document built from words in known places, so that the source offset of
+ * each word is known without a parser. Each word is unique, and no word is a
+ * prefix of another.
+ */
+type Word = { text: string; start: number; link: boolean }
 
 const wrap = fc.constantFrom('plain', 'strong', 'em', 'code', 'link')
 
