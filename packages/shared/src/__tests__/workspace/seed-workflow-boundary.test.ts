@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -211,6 +211,18 @@ describe('the join of the Seed workflow', () => {
 		expect(JSON.parse(readFileSync(join(seed, 'mutants.json'), 'utf8'))).toEqual([
 			{ path: 'a.ts', find: 'b', replace: 'c', bug: 'x' },
 		])
+	})
+
+	it('puts back each file that the test removal step removed', () => {
+		const { root, seed } = repository({ 'a.test.ts': 'a\n' }, (_, at) =>
+			writeFileSync(join(at, 'a.ts'), 'b\n'),
+		)
+
+		rmSync(join(root, 'a.test.ts'))
+
+		step('mutants', root, { SEED: seed, PATHS: '[]' })
+
+		expect(readFileSync(join(root, 'a.test.ts'), 'utf8')).toBe('a\n')
 	})
 
 	it('writes no file when the seeder wrote no edit', () => {
