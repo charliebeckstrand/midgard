@@ -10,7 +10,7 @@ import {
 	seatRows,
 } from '../../../modules/chart/engine/chart-geometry/seat'
 import { SeatChart } from '../../../modules/chart/seat-chart'
-import { attach } from '../../helpers'
+import { attach, getSlot, renderUI } from '../../helpers'
 import { HALF_PIXEL, LAYOUT_UNIT } from '../../helpers/geometry/tolerance'
 import { hydrate, serverMarkup } from '../../helpers/hydrate'
 
@@ -169,6 +169,50 @@ describe('seat chart before measure (real browser)', () => {
 				LAYOUT_UNIT,
 			)
 		}
+	})
+
+	// The anchor of the hole reads the frame in container units, so it must sit
+	// at the center of the arcs, where the measured fit puts it.
+	it.each([
+		{ name: 'no majority', width: 320, height: undefined, majority: undefined, label: false },
+		// A tall frame bounds the scale by the width, so the top margin of the label moves the center.
+		{ name: 'a label', width: 480, height: 320, majority: 218, label: true },
+	])('anchors the content of the hole at the center of the arcs: $name', (chart) => {
+		const { container } = renderUI(
+			<div style={{ width: chart.width }}>
+				<SeatChart
+					aria-label="House seats"
+					groups={GROUPS}
+					height={chart.height}
+					majority={chart.majority && { seats: chart.majority, label: chart.label }}
+				>
+					<span>435</span>
+				</SeatChart>
+			</div>,
+		)
+
+		const plot = getSlot(container, 'chart-plot')
+
+		const frame = plot.getBoundingClientRect()
+
+		const layout = seatLayout(435, seatRows(435), chart.majority)
+
+		const fit = seatFit(
+			plot.clientWidth,
+			plot.clientHeight,
+			MARK_GAP,
+			seatExtent(layout),
+			chart.label,
+		)
+
+		const content = getSlot(container, 'chart-center').firstElementChild?.getBoundingClientRect()
+
+		expect(((content?.left ?? 0) + (content?.right ?? 0)) / 2 - frame.left).toBeNear(
+			fit.cx,
+			HALF_PIXEL,
+		)
+
+		expect((content?.bottom ?? 0) - frame.top).toBeNear(fit.cy, HALF_PIXEL)
 	})
 
 	it('paints the majority label before the measure', () => {
