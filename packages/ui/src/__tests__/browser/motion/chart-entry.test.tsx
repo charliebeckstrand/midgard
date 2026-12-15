@@ -36,6 +36,15 @@ const MONTHS = Array.from({ length: 12 }, (_, month) => ({
 	south: 10 + ((month * 11) % 25),
 }))
 
+/** Shares with three small slices, whose callouts crowd at some widths. */
+const CROWDED = [
+	{ region: 'North', share: 60 },
+	{ region: 'South', share: 30 },
+	{ region: 'East', share: 4 },
+	{ region: 'West', share: 3 },
+	{ region: 'Other', share: 3 },
+]
+
 /** One pie of the North values, a slice for each quarter. */
 const PIE = { xKey: 'quarter', yKey: 'north' } as const
 
@@ -486,12 +495,47 @@ describe('chart entry window (real browser)', () => {
 		expect(group).toHaveAttribute('data-entry')
 	})
 
+	// A callout of a small slice moves at the widths of the middle step, so its
+	// prepaint draws nothing there.
+	it.each([
+		['rests', 'shows a drawing', 400, false],
+		['enters', 'shows no drawing', 640, true],
+	] as const)(
+		'%s the first slices of a callout pie whose prepaint %s',
+		async (_, _shows, width, enters) => {
+			const { container } = hydrateServerRender(
+				<div style={{ width }}>
+					<PieChart
+						aria-label="Pie"
+						data={CROWDED}
+						series={[{ xKey: 'region', yKey: 'share' }]}
+						labels={{ callouts: true }}
+						animate
+					/>
+				</div>,
+			)
+
+			const group = await waitFor(() => marks(container))
+
+			expect(group.hasAttribute('data-entry')).toBe(enters)
+		},
+	)
+
 	it('sweeps in a pie that the server rendered with no prepaint', async () => {
-		// A fluid pie with callouts paints no marks on the server: the callouts
-		// need the measure.
+		// The fit of the callouts reads the size of the box. A free-form pie fills
+		// its parent, so its box does not follow its width, and the server paints
+		// no marks.
 		const { container } = hydrateServerRender(
-			<div style={{ width: 640 }}>
-				<PieChart aria-label="Pie" data={DATA} series={[PIE]} labels={{ callouts: true }} animate />
+			<div style={{ width: 640, height: 400, display: 'flex', flexDirection: 'column' }}>
+				<PieChart
+					aria-label="Pie"
+					data={DATA}
+					series={[PIE]}
+					labels={{ callouts: true }}
+					aspectRatio={false}
+					className="min-h-0 flex-1"
+					animate
+				/>
 			</div>,
 		)
 

@@ -96,6 +96,16 @@ const prepainted: [string, ReactElement][] = [
 		/>,
 	],
 	[
+		'callout pie',
+		<PieChart
+			key="callout pie"
+			aria-label="Revenue by quarter"
+			data={DATA}
+			series={[{ xKey: 'q', yKey: 'revenue' }]}
+			labels={{ callouts: true }}
+		/>,
+	],
+	[
 		'seat',
 		<SeatChart
 			key="seat"
@@ -298,10 +308,9 @@ describe('unmeasured chart server markup', () => {
 		expect(slots(markup, 'chart-plot')).toBe(1)
 	})
 
-	// The callouts need the widths of their text and change the fit of the pie.
 	it.for([
 		{ name: 'no option', props: {}, prepaints: 1 },
-		{ name: 'callouts', props: { labels: { callouts: true } }, prepaints: 0 },
+		{ name: 'callouts', props: { labels: { callouts: true } }, prepaints: 1 },
 		{ name: 'a texture', props: { texture: true }, prepaints: 1 },
 	])('paints $prepaints pie prepaint with $name', ({ props, prepaints }) => {
 		const markup = renderToString(
@@ -314,6 +323,25 @@ describe('unmeasured chart server markup', () => {
 		)
 
 		expect(slots(markup, 'chart-prepaint')).toBe(prepaints)
+	})
+
+	// Each step of the prepaint that has room for the callouts draws a label for
+	// each slice.
+	it('paints the callouts of a pie in the server markup', () => {
+		const markup = renderToString(
+			<PieChart
+				aria-label="Revenue by quarter"
+				data={DATA}
+				series={[{ xKey: 'q', yKey: 'revenue' }]}
+				labels={{ callouts: true }}
+			/>,
+		)
+
+		const labels = slots(markup, 'chart-callout-label')
+
+		expect(labels).toBeGreaterThan(0)
+
+		expect(labels % DATA.length).toBe(0)
 	})
 
 	// The tile of a slice paints in every mode with a texture, and only under forced

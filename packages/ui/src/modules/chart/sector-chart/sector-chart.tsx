@@ -16,7 +16,7 @@ import { sameElements } from '../../../utilities/same-elements'
 import { MARK_GAP } from '../engine/chart-constants'
 import { ChartFrame } from '../engine/chart-frame/frame'
 import { chartAspectRatio } from '../engine/chart-frame/sizing'
-import { CALLOUT_CHAR_WIDTH, pieSlices } from '../engine/chart-geometry/pie'
+import { CALLOUT_CHAR_WIDTH } from '../engine/chart-geometry/pie'
 import { ChartHole } from '../engine/chart-hole'
 import { ChartLegend } from '../engine/chart-legend/legend'
 import { ChartMarksLayer } from '../engine/chart-marks/layer'
@@ -34,13 +34,11 @@ import {
 	CALLOUT_FRAME,
 	CALLOUT_TEXT_STYLE,
 	SectorChartCallouts,
-	buildCallouts,
 	calloutNameRoom,
 	calloutParts,
 	calloutShares,
-	calloutsShown,
+	pieLayout,
 	resolveCallouts,
-	resolveFit,
 } from './sector-chart-callouts'
 import {
 	donutHole,
@@ -61,7 +59,8 @@ import {
 	segmentLabelItems,
 	sliceLayout,
 } from './sector-chart-marks'
-import { SectorChartPrepaint } from './sector-chart-prepaint'
+import { CalloutPiePrepaint, SectorChartPrepaint } from './sector-chart-prepaint'
+import { useCalloutSteps } from './use-sector-chart-callout-steps'
 
 /** The label switches {@link SectorBaseProps.labels} accepts. */
 export type ChartSectorLabelOptions = {
@@ -274,7 +273,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 	// and the legend leave. With a side legend, the figure carries the ratio too
 	// from `@sm`, and the pie is a square next to the legend. Below `@sm`, the
 	// legend wraps under a pie of the full width, and the chart gets taller.
-	const { ref, frame, policy, aside } = useChartFrameSizing({
+	const { ref, frame, policy, aside, frameAt } = useChartFrameSizing({
 		width,
 		sizing,
 		legend: resolvedLegend.value,
@@ -318,26 +317,13 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 
 	const sliceFills = slots.map((slot) => tex.fillFor(slot))
 
-	// Callouts need a wide horizontal band; below CALLOUT_MIN_WIDTH, or where that
-	// band would starve the pie to the spark floor, drop them and draw a bare pie.
-	const drawCallouts = calloutsShown(showCallouts, frame.width, frame.height)
+	const layoutInput = { show: showCallouts, spec: calloutSpec, values: sliceValues, innerRatio }
 
-	// A dropped callout returns the pie to the plain gap all round, so it fills the
-	// box rather than holding the taller callout band's margin.
-	const drawVMargin = drawCallouts ? CALLOUT_FRAME.vMargin : MARK_GAP * 2
-
-	const pieFit = resolveFit(drawCallouts, calloutSpec, frame.width, frame.height / 2 - drawVMargin)
-
-	const radius = Math.max(0, pieFit.radius)
-
-	const innerRadius = radius * innerRatio
-
-	const center = { x: pieFit.cx, y: frame.height / 2 }
-
-	const slices =
-		radius > 0
-			? pieSlices(sliceValues, { cx: center.x, cy: center.y, radius, innerRadius, pad: MARK_GAP })
-			: []
+	const { radius, innerRadius, center, slices, callouts } = pieLayout(
+		layoutInput,
+		frame.width,
+		frame.height,
+	)
 
 	// A legend entry for a non-positive (or toggled-off) row carries no slice, so
 	// an emphasis landing on it would recede every real slice with nothing lifted
@@ -358,11 +344,6 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 		drawnSelection(selectedIndices(sliceLabels, selectedCategories), drawn),
 		sameSelection,
 	)
-
-	const calloutItems =
-		drawCallouts && radius > 0
-			? buildCallouts(calloutSpec, slices, center, radius, frame.height)
-			: []
 
 	// A cached thunk ({@link ChartReadoutSource}): slices are few, but the frame
 	// contract defers every readout to its first consumer all the same. Its inputs
@@ -479,9 +460,9 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 				/>
 			)}
 
-			{calloutItems.length > 0 && (
+			{callouts.length > 0 && (
 				<SectorChartCallouts
-					items={calloutItems}
+					items={callouts}
 					animate={animate}
 					selected={selectedSlices}
 					layout={layout}
@@ -490,18 +471,30 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 		</>
 	)
 
-	// The slices draw in the server markup where their fit needs no measure: with
-	// no callouts, whose fit reads the widths of their text. The segment labels
-	// show after the measure.
-	const prepaint = usePrepaint(frame.width, !showCallouts) && (
-		<SectorChartPrepaint
-			values={sliceValues}
-			innerRatio={innerRatio}
-			paints={paints}
-			selected={selectedSlices}
-			texture={tex}
-		/>
-	)
+	// The slices draw in the server markup. With no callouts, their fit needs no
+	// measure. With callouts, the fit reads the widths of their text, so the
+	// prepaint fits the layout at each width of the box, and a pie with no step
+	// waits for the measure. The segment labels, and the content of the hole of a
+	// callout donut, show after the measure.
+	const calloutSteps = useCalloutSteps(layoutInput, frameAt)
+
+	const prepainted = usePrepaint(frame.width, !showCallouts || calloutSteps.length > 0)
+
+	const slicesProps = {
+		values: sliceValues,
+		innerRatio,
+		paints,
+		selected: selectedSlices,
+		texture: tex,
+	}
+
+	const prepaint =
+		prepainted &&
+		(showCallouts ? (
+			<CalloutPiePrepaint {...slicesProps} steps={calloutSteps} />
+		) : (
+			<SectorChartPrepaint {...slicesProps} />
+		))
 
 	return (
 		<ChartFrame
