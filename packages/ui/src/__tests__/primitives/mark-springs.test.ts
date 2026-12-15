@@ -139,8 +139,8 @@ describe('measureCorners', () => {
 
 	const pill: Box = { left: 0, top: 0, width: 160, height: 40 }
 
-	// The browser takes a percent of the short side, and holds each corner inside
-	// half of the short side.
+	// The mark draws a round corner, so a percent reads the short side of the box,
+	// and each corner stays inside half of the short side.
 	it('reads a percent of the short side of the box', () => {
 		expect(corners('10%', pill)).toEqual([4, 4, 4, 4])
 	})

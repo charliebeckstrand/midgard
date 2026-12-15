@@ -76,7 +76,7 @@ describe('useFormToggle', () => {
 
 	// The field write runs also after a `preventDefault` of the consumer
 	// (CONVENTIONS §3.9).
-	it('chains the consumer onChange while bound, and writes the field after it', () => {
+	it('chains the consumer onChange while bound, and writes the field also after its preventDefault', () => {
 		const onChange = vi.fn()
 
 		const wrapper = makeFormWrapper({ defaultValues: { agree: false } })
