@@ -5971,10 +5971,6 @@
 		"defaultMessage": "Views and signups by month",
 		"description": "Text of a demo in the docs as aria-label, in modules/chart/line/log-scale.tsx."
 	},
-	"docs.demo.f3b81325942e": {
-		"defaultMessage": "Seats",
-		"description": "Text of a demo in the docs, in modules/chart/seat/center-content.tsx."
-	},
 	"docs.demo.f3dce2762403": {
 		"defaultMessage": "Mastercard",
 		"description": "Text of a demo in the docs, in components/credit-card-input/brand-detection.tsx."
