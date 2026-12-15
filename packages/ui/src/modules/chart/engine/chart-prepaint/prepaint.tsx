@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { useId, useState } from 'react'
 import { cn } from '../../../../core/cn'
+import { clientWidthFrom } from '../../../../utilities/client-width-from'
 import { rangeKeys } from '../../../../utilities/range-keys'
 import type { ChartTexture } from '../use-chart-texture'
 import type { BarPart } from './bar'
@@ -121,10 +122,9 @@ type ChartPrepaintProps = {
 
 /**
  * The style that shows one step of each prepaint: a step shows from its first
- * width to the first width of the next step. The measured width is rounded to
- * whole px, so each query starts half a pixel early, and the query and the
- * measure take the same step. A rule selects only the steps of its own
- * prepaint, so two charts do not share a rule.
+ * width to the first width of the next step. Each query starts at
+ * {@link clientWidthFrom} of its width. A rule selects only the steps of its
+ * own prepaint, so two charts do not share a rule.
  *
  * @internal
  */
@@ -134,8 +134,8 @@ function stepRules(id: string, steps: readonly { from: number }[]): string {
 			const next = steps[index + 1]
 
 			const range = [
-				index > 0 && `(width >= ${step.from - 0.5}px)`,
-				next && `(width < ${next.from - 0.5}px)`,
+				index > 0 && `(width >= ${clientWidthFrom(step.from)}px)`,
+				next && `(width < ${clientWidthFrom(next.from)}px)`,
 			].filter(Boolean)
 
 			const selector = `[data-prepaint="${id}"][data-prepaint-step="${index}"]`

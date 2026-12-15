@@ -18,6 +18,7 @@ import { useIntl } from '../../../../primitives/intl/context'
 import type { IntlShape } from '../../../../primitives/intl/types'
 import { k } from '../../../../recipes/kata/chart'
 import type { AccessibleName } from '../../../../types/accessible-name'
+import { clientWidthFrom } from '../../../../utilities/client-width-from'
 import { createValueStore } from '../../../../utilities/emitter'
 import { holdTextSelection } from '../../../../utilities/hold-text-selection'
 import type { ChartContextMenuOptions, ChartContextMenuTarget } from '../chart-context-menu'
@@ -185,11 +186,10 @@ export function SparkSide({ side, sparkWidth, children }: SparkSideProps) {
 /**
  * The style that shows one side of each {@link SparkSide}: the spark side
  * below `sparkWidth` px, and the framed side from `sparkWidth` px and up. The
- * measured width is rounded to whole px, so the query starts half a pixel
- * early, and the query and the measure take the same step. A rule selects only
- * the sides of its spark width, so two charts with other widths do not share a
- * rule. It renders in place with its chart, so it leaves nothing in the head
- * when the chart unmounts. With no spark width, it renders nothing.
+ * query starts at {@link clientWidthFrom} of the spark width. A rule selects
+ * only the sides of its spark width, so two charts with other widths do not
+ * share a rule. It renders in place with its chart, so it leaves nothing in
+ * the head when the chart unmounts. With no spark width, it renders nothing.
  *
  * @internal
  */
@@ -199,7 +199,7 @@ function SparkWidthStyle({ sparkWidth }: { sparkWidth: number | undefined }) {
 	const side = (name: SparkSideProps['side']) =>
 		`[data-spark-side=${name}][data-spark-width="${sparkWidth}"]`
 
-	const edge = `${sparkWidth - 0.5}px`
+	const edge = `${clientWidthFrom(sparkWidth)}px`
 
 	const rule = `@container chart (width < ${edge}){${side('framed')}{display:none}}@container chart (width >= ${edge}){${side('spark')}{display:none}}`
 

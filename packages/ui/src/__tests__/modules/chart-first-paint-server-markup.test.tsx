@@ -87,9 +87,12 @@ describe('unmeasured chart server markup', () => {
 
 		expect(markup).toContain('data-spark-side="spark"')
 
-		expect(markup).toMatch(/data-spark-width="\d+"/)
+		// The query starts half a pixel early, where `clientWidth` first reads the spark width.
+		const sparkWidth = Number(markup.match(/data-spark-width="(\d+)"/)?.[1])
 
-		expect(markup).toContain('@container chart (width <')
+		expect(markup).toContain(`@container chart (width < ${sparkWidth - 0.5}px){`)
+
+		expect(markup).toContain(`@container chart (width >= ${sparkWidth - 0.5}px){`)
 
 		expect(slots(markup, 'chart-legend-item')).toBeGreaterThanOrEqual(2)
 
