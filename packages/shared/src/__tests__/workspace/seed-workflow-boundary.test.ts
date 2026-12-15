@@ -330,6 +330,8 @@ describe('the report of the Seed workflow', () => {
 
 		expect(comment).not.toContain('crashed')
 
+		expect(comment).toContain('`.claude/skills/workflow/ci.md` §3 gives the next step.')
+
 		expect(calls).toEqual([expect.stringMatching(/^pr comment 7 --repo o\/r --body-file /)])
 	})
 
