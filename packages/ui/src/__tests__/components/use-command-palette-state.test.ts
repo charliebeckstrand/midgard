@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { Suspense, createElement, use, useLayoutEffect } from 'react'
+import { Suspense, createElement, use, useLayoutEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { useCommandPaletteState } from '../../components/command-palette/use-command-palette-state'
 import { deferred, makeKeyEvent } from '../helpers'
@@ -15,9 +15,10 @@ function SuspenseBoundary({ children }: { children: ReactNode }) {
  * Renders the open hook over a listbox that it filters on the deferred query,
  * as a consumer does. The render that brings the deferred query to `slowQuery`
  * suspends until the case calls `release`. Thus the deferred query lags the
- * input, as it does while a long list renders.
+ * input, as it does while a long list renders. With `controlled`, the hook
+ * gets its query from an owner.
  */
-function renderLaggingPalette(slowQuery: string) {
+function renderLaggingPalette(slowQuery: string, { controlled = false } = {}) {
 	const gate = deferred()
 
 	const input = document.createElement('input')
@@ -28,7 +29,13 @@ function renderLaggingPalette(slowQuery: string) {
 
 	const view = renderHook(
 		({ open }: { open: boolean }) => {
-			const state = useCommandPaletteState({ open })
+			// A controlled query, which its owner keeps across a close.
+			const [owned, setOwned] = useState('')
+
+			const state = useCommandPaletteState({
+				open,
+				...(controlled && { query: owned, onQueryChange: setOwned }),
+			})
 
 			const { deferredQuery } = state
 
@@ -103,6 +110,30 @@ describe('useCommandPaletteState', () => {
 
 		expect(result.current.query).toBe('')
 	})
+
+	it('keeps a query that is set while closed when it opens', () => {
+		const { result, rerender } = renderHook(({ open }) => useCommandPaletteState({ open }), {
+			initialProps: { open: false },
+		})
+
+		act(() => result.current.setQuery('search term'))
+
+		rerender({ open: true })
+
+		expect(result.current.query).toBe('search term')
+	})
+
+	it('reports each edit of a query that it holds', () => {
+		const onQueryChange = vi.fn()
+
+		const { result } = renderHook(() => useCommandPaletteState({ open: true, onQueryChange }))
+
+		act(() => result.current.setQuery('a'))
+
+		expect(onQueryChange).toHaveBeenCalledExactlyOnceWith('a')
+
+		expect(result.current.query).toBe('a')
+	})
 })
 
 describe('useCommandPaletteState Enter while the deferred query lags', () => {
@@ -149,21 +180,24 @@ describe('useCommandPaletteState Enter while the deferred query lags', () => {
 		expect(onRun).not.toHaveBeenCalled()
 	})
 
-	it('drops a held Enter when the palette closes', async () => {
-		const { onRun, press, type, release, rerender } = renderLaggingPalette('b')
+	it.each([false, true])(
+		'drops a held Enter when the palette closes (controlled: %s)',
+		async (controlled) => {
+			const { onRun, press, type, release, rerender } = renderLaggingPalette('b', { controlled })
 
-		press('ArrowDown')
+			press('ArrowDown')
 
-		await type('b')
+			await type('b')
 
-		press('Enter')
+			press('Enter')
 
-		rerender({ open: false })
+			await act(async () => rerender({ open: false }))
 
-		await release()
+			await release()
 
-		expect(onRun).not.toHaveBeenCalled()
-	})
+			expect(onRun).not.toHaveBeenCalled()
+		},
+	)
 
 	// A paste from the mouse changes the query with no keystroke.
 	it('drops a held Enter when the query changes before the results catch up', async () => {

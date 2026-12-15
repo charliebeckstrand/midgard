@@ -521,6 +521,16 @@ describe('useDatePickerKeyboard: Tab-focused toolbar buttons', () => {
 		expect(setActive).toHaveBeenCalledExactlyOnceWith({ zone: 'header', index: 2 })
 	})
 
+	it('sets the zone to a focused header button with another index, also on a key that it swallows', () => {
+		const { dialog, header } = renderToolbars()
+
+		const { handler, setActive } = setup({ active: { zone: 'header', index: 0 } })
+
+		handler(keyFrom('ArrowUp', header[2] as Element, dialog))
+
+		expect(setActive).toHaveBeenCalledExactlyOnceWith({ zone: 'header', index: 2 })
+	})
+
 	it.each<[string, number, string, number]>([
 		['wraps from Clear to Today on ArrowLeft', 0, 'ArrowLeft', 1],
 		['wraps from Today to Clear on ArrowRight', 1, 'ArrowRight', 0],

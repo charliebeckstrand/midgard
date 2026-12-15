@@ -249,6 +249,16 @@ describe('useResizablePanel', () => {
 				-90,
 				[20, 80],
 			],
+			// One split holds both panels, and the clamp keeps it.
+			[
+				'keeps the one split that both panels allow',
+				[
+					{ key: '.0', defaultSize: 1, minSize: 0, maxSize: 100 },
+					{ key: '.1', defaultSize: 1, minSize: 60, maxSize: 60 },
+				],
+				30,
+				[40, 60],
+			],
 			// The two minimums sum past 100, so no split holds both. The left panel
 			// keeps its own bounds, and the right panel takes the remainder.
 			[
@@ -393,21 +403,28 @@ describe('useResizablePanel', () => {
 			expect(result.current.sizes).toEqual([60, 40])
 		})
 
-		it('mirrors the travel in a right-to-left group', () => {
-			const group = makeGroup({ width: 1000, height: 100 })
+		// The block axis of a vertical group does not mirror.
+		it.each<[PanelOptions['orientation'], number[]]>([
+			['horizontal', [40, 60]],
+			['vertical', [60, 40]],
+		])(
+			'mirrors the travel of a %s right-to-left group by the inline axis',
+			(orientation, expected) => {
+				const group = makeGroup({ width: 1000, height: 1000 })
 
-			group.style.direction = 'rtl'
+				group.style.direction = 'rtl'
 
-			document.body.append(group)
+				document.body.append(group)
 
-			const { result } = renderPanel({ groupRef: makeRef(group) })
+				const { result } = renderPanel({ groupRef: makeRef(group), orientation })
 
-			move(start(result), 600)
+				move(start(result, 500, 500), 600, 600)
 
-			expect(result.current.sizes).toEqual([40, 60])
+				expect(result.current.sizes).toEqual(expected)
 
-			group.remove()
-		})
+				group.remove()
+			},
+		)
 
 		it('reports nothing for a move that changes no size', () => {
 			const onSizesChange = vi.fn()
@@ -583,18 +600,21 @@ describe('useResizablePanel', () => {
 			expect(onResizeEnd).not.toHaveBeenCalled()
 		})
 
-		it('resets nothing on a double-click whose second press dragged', () => {
+		it.each([
+			[700, [70, 30]],
+			[300, [30, 70]],
+		])('resets nothing on a double-click whose second press dragged to %i', (x, expected) => {
 			const { result } = renderPanel({ groupRef: wideGroup() })
 
 			const drag = start(result)
 
-			move(drag, 700)
+			move(drag, x)
 
 			step(drag, (live) => live.end())
 
 			act(() => result.current.reset(0))
 
-			expect(result.current.sizes).toEqual([70, 30])
+			expect(result.current.sizes).toEqual(expected)
 		})
 	})
 

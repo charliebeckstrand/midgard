@@ -664,6 +664,22 @@ describe('MenuContent', () => {
 		expect(screen.getByRole('menu')).toHaveFocus()
 	})
 
+	// Only a press in a panel that the menu portaled belongs to the open menu.
+	it('opens on a right-click of a menu that the surface holds in its own DOM', () => {
+		renderUI(
+			<Menu>
+				<div role="menu" aria-label="Toolbar" data-testid="inline" />
+				<MenuContent>
+					<MenuItem>Edit</MenuItem>
+				</MenuContent>
+			</Menu>,
+		)
+
+		fireEvent.contextMenu(screen.getByTestId('inline'))
+
+		expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeInTheDocument()
+	})
+
 	it('wraps items in a scroll viewport carrying the edge fade', () => {
 		const { container } = renderUI(
 			<Menu defaultOpen>
@@ -777,6 +793,21 @@ describe('Menu keepFocus', () => {
 		await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
 
 		expect(field).toHaveFocus()
+	})
+
+	it('gives the focus back to the field, not the trigger, when a row took it', async () => {
+		const { field, trigger } = renderKeepFocus()
+
+		fireEvent.click(trigger, { detail: 1 })
+
+		const menu = await screen.findByRole('menu')
+
+		// The hover of a mouse moves the focus to a row.
+		act(() => screen.getByRole('menuitem', { name: 'Edit' }).focus())
+
+		fireEvent.keyDown(menu, { key: 'Escape' })
+
+		await waitFor(() => expect(field).toHaveFocus())
 	})
 
 	it('opens on its first row from a key', async () => {
@@ -2048,6 +2079,26 @@ describe('Menu on a phone', () => {
 		expect(fireEvent.keyDown(line, { key: 'ArrowLeft', metaKey: true })).toBe(true)
 
 		expect(screen.getByRole('group', { name: 'Charts' })).toBeInTheDocument()
+	})
+
+	it('opens a context menu as a popover', () => {
+		stubMatchMedia((query) => query === NO_HOVER_QUERY || query === PHONE_QUERY)
+
+		renderUI(
+			<Menu>
+				<div data-testid="surface">Right-click</div>
+
+				<MenuContent>
+					<MenuItem>Orders</MenuItem>
+				</MenuContent>
+			</Menu>,
+		)
+
+		fireEvent.contextMenu(screen.getByTestId('surface'))
+
+		expect(screen.getByRole('menu')).toBeInTheDocument()
+
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 	})
 
 	it('keeps the popover when the sheet is turned off', async () => {
