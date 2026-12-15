@@ -658,7 +658,8 @@ export type ChartFrameProps = AccessibleName & {
 	 * a table of the font, or a point chart, whose gutter takes an estimate of
 	 * its tick labels. The drawing must then sit where the
 	 * measured SVG draws it, at each size. Without it, the box stays empty until
-	 * the width is measured.
+	 * the width is measured. Each drawing spreads `PREPAINT_DRAWING`, so the
+	 * first marks rest only where the reader sees a drawing.
 	 */
 	prepaint?: ReactNode
 	/** The SVG content: axes, gridlines, marks, and the hit layer. */
@@ -978,7 +979,7 @@ export function ChartFrame({
 	// the commit, and each reader that flips renders again before the paint.
 	const [markStore] = useState(() => createValueStore(markEmphasis))
 
-	const entry = useChartEntry(width > 0, Boolean(prepaint))
+	const entry = useChartEntry(width > 0, ref)
 
 	useLayoutEffect(() => markStore.set(markEmphasis), [markStore, markEmphasis])
 

@@ -1,3 +1,5 @@
+import type { ReactElement } from 'react'
+import { cloneElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import { AreaChart } from '../../../modules/chart/area-chart'
 import { BarChart } from '../../../modules/chart/bar-chart'
@@ -26,6 +28,13 @@ const SERIES = [
 ] as const
 
 type Rows = typeof DATA
+
+/** Twelve months of the two series. */
+const MONTHS = Array.from({ length: 12 }, (_, month) => ({
+	quarter: `M${month + 1}`,
+	north: 20 + ((month * 7) % 30),
+	south: 10 + ((month * 11) % 25),
+}))
 
 /** One pie of the North values, a slice for each quarter. */
 const PIE = { xKey: 'quarter', yKey: 'north' } as const
@@ -74,6 +83,11 @@ const SCATTER = (
 		animate
 	/>
 )
+
+/** The chart with no `width`, so it fills its box and paints its prepaint on the server. */
+function makeFluid(chart: ReactElement<{ width?: number }>) {
+	return cloneElement(chart, { width: undefined })
+}
 
 /** The CSS transitions that run in the subtree of `root`, by property. */
 function entries(root: Element, property: string): CSSTransition[] {
@@ -402,6 +416,74 @@ describe('chart entry window (real browser)', () => {
 		expect(group).not.toHaveAttribute('data-entry')
 
 		expect(entries(group, property)).toEqual([])
+	})
+
+	// Twelve months of grouped cells take more steps than a prepaint draws, so the
+	// server paints no bars of the second chart.
+	it.each([
+		['rests', 'shows a drawing', false],
+		['enters', 'shows no drawing', true],
+	] as const)('%s the first bars of a fluid chart whose prepaint %s', async (_, _shows, cells) => {
+		const { container } = hydrateServerRender(
+			<div style={{ width: 400 }}>
+				<BarChart
+					aria-label="Sales"
+					data={cells ? MONTHS : DATA}
+					series={[...SERIES]}
+					cells={cells}
+					animate
+				/>
+			</div>,
+		)
+
+		const group = await waitFor(() => marks(container))
+
+		expect(group.hasAttribute('data-entry')).toBe(cells)
+	})
+
+	// Each kind of prepaint marks its drawing, so the marks that it painted rest.
+	it.each([
+		[
+			'line',
+			<LineChart key="line" aria-label="Sales" data={DATA} series={[...LINES]} animate />,
+			'chart-marks',
+			'stroke-dasharray',
+		],
+		['scatter', makeFluid(SCATTER), 'chart-marks', 'scale'],
+		['heatmap', makeFluid(makeHeatmap(true)), 'heatmap-cells', 'fill'],
+		[
+			'pie',
+			<PieChart key="pie" aria-label="Pie" data={DATA} series={[PIE]} animate />,
+			'chart-marks',
+			'stroke-dasharray',
+		],
+	] as const)(
+		'rests the first marks of a fluid %s that the server prepainted',
+		async (_, chart, slot, property) => {
+			const { container } = hydrateServerRender(<div style={{ width: 400 }}>{chart}</div>)
+
+			const group = await waitFor(() => getSlot(container, slot))
+
+			expect(group).not.toHaveAttribute('data-entry')
+
+			expect(entries(group, property)).toEqual([])
+		},
+	)
+
+	it('enters the first bars of a chart that the server painted in a hidden box', async () => {
+		const { container } = hydrateServerRender(
+			<div style={{ width: 400, display: 'none' }}>
+				<BarChart aria-label="Sales" data={DATA} series={[...SERIES]} animate />
+			</div>,
+		)
+
+		await frames()
+
+		present(container.firstElementChild as HTMLElement | null, 'the box').style.display = ''
+
+		const group = await waitFor(() => marks(container))
+
+		expect(group).toHaveAttribute('data-entry')
 	})
 
 	it('sweeps in a pie that the server rendered with no prepaint', async () => {

@@ -2,11 +2,13 @@
 
 import type { TargetAndTransition } from 'motion/react'
 import { visualElementStore } from 'motion/react'
-import { use, useEffect, useState } from 'react'
+import type { RefObject } from 'react'
+import { use, useEffect, useLayoutEffect, useState } from 'react'
 import { createContext } from '../../../core/create-context'
 import type { EntryWindow } from '../../../hooks/use-entry-window'
 import { ENTRY_PROPERTIES, useEntryWindow } from '../../../hooks/use-entry-window'
 import { useHydrated } from '../../../hooks/use-hydrated'
+import { showsPrepaint } from './chart-prepaint/drawing'
 
 /**
  * The entry of a group of marks that mounts now ({@link ChartMarkEntry}). The
@@ -23,22 +25,31 @@ export const [ChartEntryContext] = createContext<ChartMarkEntry>('ChartEntry', {
 })
 
 /**
- * The value of {@link ChartEntryContext} for a frame. The first render decides,
- * so the hydration of a chart whose marks the server painted never enters its
- * first marks. A chart that the server rendered with no marks, such as a fluid
- * chart with no prepaint, enters them through CSS after the measure.
+ * The value of {@link ChartEntryContext} for a frame. The marks of a chart
+ * that the server rendered rest where the reader saw them: in the server
+ * drawing, or in a prepaint that shows a drawing at the width of the box
+ * ({@link showsPrepaint}). The reader saw no marks of a chart that shows no
+ * drawing, such as a fluid chart with no prepaint, or a prepaint with no step
+ * at that width. Its first marks enter through CSS after the measure, as in a
+ * chart that the client mounted.
  *
  * @param drawn - Whether the frame shows its drawing. Each group that mounts
  * after the first drawing enters through Motion.
- * @param prepainted - Whether the frame shows a prepaint of its marks.
+ * @param plot - The plot region, which holds the prepaint.
  * @internal
  */
-export function useChartEntry(drawn: boolean, prepainted: boolean): ChartMarkEntry {
+export function useChartEntry(drawn: boolean, plot: RefObject<HTMLElement | null>): ChartMarkEntry {
 	const hydrated = useHydrated()
 
-	const [entry, setEntry] = useState<ChartMarkEntry>(
-		hydrated || !(drawn || prepainted) ? 'css' : 'rest',
-	)
+	const [entry, setEntry] = useState<ChartMarkEntry>(hydrated ? 'css' : 'rest')
+
+	// The hydration commit reads the prepaint before the measure draws the first
+	// marks, so the first groups read the result.
+	useLayoutEffect(() => {
+		if (entry === 'rest' && !drawn && plot.current && !showsPrepaint(plot.current)) {
+			setEntry('css')
+		}
+	}, [entry, drawn, plot])
 
 	useEffect(() => {
 		if (drawn) setEntry('motion')
