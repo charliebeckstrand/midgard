@@ -3,10 +3,10 @@ import { ColumnPicker } from '../../../components/column-picker'
 import { getSlot, renderUI, screen, setupUser } from '../../helpers'
 
 /**
- * A ColumnPicker in a box that sizes to its content keeps its width when a
- * pick changes the content of a column. The title, the slot, and the rows of a
- * column do not size it, so a long label in the next column does not make the
- * picker wider.
+ * A ColumnPicker in a box that sizes to its content takes the width of the
+ * wide layout: each level at the smallest width of a column, and the border.
+ * Its content does not size it, so a long label in the next column does not
+ * make the picker wider.
  */
 
 type Row = { id: string; children?: Row[] }
@@ -17,7 +17,7 @@ const items: Row[] = [
 ]
 
 describe('the width of a ColumnPicker that sizes to its content', () => {
-	it('does not change when a row opens', async () => {
+	it('is the wide width, and does not change when a row opens', async () => {
 		const user = setupUser()
 
 		const picker = getSlot(
@@ -40,6 +40,8 @@ describe('the width of a ColumnPicker that sizes to its content', () => {
 		)
 
 		const before = picker.getBoundingClientRect().width
+
+		expect(before).toBe(2 * 176 + 2)
 
 		await user.click(screen.getByRole('button', { name: 'West' }))
 

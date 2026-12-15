@@ -33,7 +33,6 @@ type ColumnPickerRowProps = {
 	tabbable: boolean
 	/** Id of the column the row opens into, while that column is on screen. */
 	controls: string | undefined
-	height: number
 	onCheckedChange: (checked: boolean) => void
 }
 
@@ -66,7 +65,6 @@ export function ColumnPickerRow({
 	openable,
 	tabbable,
 	controls,
-	height,
 	onCheckedChange,
 }: ColumnPickerRowProps) {
 	const checkboxId = `${id}-checkbox`
@@ -80,7 +78,6 @@ export function ColumnPickerRow({
 			data-current={dataAttr(current)}
 			data-disabled={dataAttr(disabled)}
 			className={cn(k.row.base)}
-			style={{ height }}
 		>
 			{current && <Mark className={cn(k.row.mark)} />}
 			<span data-slot="column-picker-check" className={cn(k.row.check)}>
