@@ -42,6 +42,9 @@ Do not edit a file of the repository.
 
 2.3 Optional: the line ranges of the file to seed, and the count of edits.
 
+2.4 A caller can give more than one task, each with its own file and output path.
+Do each task in turn.
+
 ## 3. Method
 
 3.1 Read the unit, its TSDoc, and the source files that it imports when a bug needs them.
