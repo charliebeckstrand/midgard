@@ -96,7 +96,7 @@ jobs:
       # that the pull request moved is a new file, and each line of it is a
       # changed line.
       #
-      # Each line of `tasks` is the task of one `seeder` call: the file, the
+      # Each line of `tasks` is one task of the `seeder` agent: the file, the
       # lines that the pull request changed in it, and the output path.
       - id: draw
         if: steps.pr.outputs.sha
@@ -131,8 +131,8 @@ jobs:
 
       # The bugs are blind: a bug that a test shaped finds only what the tests
       # already check. The hook of the `seeder` agent stops its reads of a
-      # test, but the session that starts the agents has no such hook. With no
-      # test file in the checkout, no session can read one.
+      # test. With no test file in the checkout, the blind seed does not
+      # depend on that hook.
       - if: steps.draw.outputs.tasks
         run: git ls-files -z '*/__tests__/*' '*.test.*' '*.spec.*' | xargs -0 rm -f
 
@@ -141,8 +141,11 @@ jobs:
       # next to the token. The restored files stay for the later steps, so the
       # run step uses the `prove` script of the base branch too.
       #
-      # The session can only start agents, read a file, and write a file. The
-      # `seeder` agents write to `$SEED`, outside the checkout.
+      # The session is the `seeder` agent itself (`--agent`), and it does the
+      # tasks in turn. A session that starts one agent for each task ends
+      # before its agents do, and their edits are lost (run 49592302447). The
+      # session can only read a file and write a file, and it writes to
+      # `$SEED`, outside the checkout.
       #
       # A failure of this step does not fail the job. The usage limit of the
       # plan and a token that is not set are the usual causes, and the next
@@ -155,18 +158,18 @@ jobs:
           github_token: ${{ github.token }}
           claude_args: >-
             --strict-mcp-config
-            --model sonnet
+            --agent seeder
             --add-dir ${{ runner.temp }}/seed
-            --allowedTools "Agent,Read,Write"
+            --allowedTools "Read,Write"
           prompt: |
-            Start one `seeder` agent for each task below, all in one message. Give each agent its task as it is. Do nothing else: read no file, and write no file.
+            Do each task below in turn. Each task has its own output file.
 
             ${{ steps.draw.outputs.tasks }}
 
       # The test files come back for the run step. Then the step joins the
-      # edits of the agents into one file. It keeps only an edit of a drawn
+      # edits of the tasks into one file. It keeps only an edit of a drawn
       # file, because the run step writes each edit to its path. The paths
-      # come from the output of the draw, which no agent can write.
+      # come from the output of the draw, which the agent cannot write.
       - id: mutants
         if: steps.draw.outputs.tasks
         run: |
