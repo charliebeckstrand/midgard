@@ -405,11 +405,20 @@ describe('chart entry window (real browser)', () => {
 	})
 
 	it('sweeps in a pie that the server rendered with no prepaint', async () => {
-		// A fluid pie with callouts paints no marks on the server: the callouts
-		// need the measure.
+		// The fit of the callouts reads the size of the box. A free-form pie fills
+		// its parent, so its box does not follow its width, and the server paints
+		// no marks.
 		const { container } = hydrateServerRender(
-			<div style={{ width: 640 }}>
-				<PieChart aria-label="Pie" data={DATA} series={[PIE]} labels={{ callouts: true }} animate />
+			<div style={{ width: 640, height: 400, display: 'flex', flexDirection: 'column' }}>
+				<PieChart
+					aria-label="Pie"
+					data={DATA}
+					series={[PIE]}
+					labels={{ callouts: true }}
+					aspectRatio={false}
+					className="min-h-0 flex-1"
+					animate
+				/>
 			</div>,
 		)
 

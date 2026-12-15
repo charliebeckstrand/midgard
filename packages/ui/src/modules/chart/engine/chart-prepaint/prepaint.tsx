@@ -13,7 +13,7 @@ import type { CellPart } from './cell'
 import { CellView } from './cell'
 import type { DiscPart } from './disc'
 import { DiscView } from './disc'
-import type { FittedPart, PrepaintSource, PrepaintStep } from './engine'
+import type { FittedPart, PrepaintPart, PrepaintSource, PrepaintStep } from './engine'
 import { prepaintSteps } from './engine'
 import type { LabelPart } from './label'
 import { LabelView } from './label'
@@ -112,12 +112,17 @@ const DRAWING_SIZE = cn(
 	'[--chart-drawing-width:round(100cqw,1px)] [--chart-drawing-height:round(100cqh,1px)]',
 )
 
-/** Props for {@link ChartPrepaint}. @internal */
-type ChartPrepaintProps = {
-	steps: PrepaintStep<ScenePart>[]
-	/** The texture of the chart, which gives the tile of each bar and wash. */
+/** Props for {@link PrepaintSteps}. @internal */
+type PrepaintStepsProps<Part extends PrepaintPart> = {
+	steps: PrepaintStep<Part>[]
+	/** The texture of the chart, which gives the tile of each bar, wash, and slice. */
 	texture: ChartTexture
+	/** The drawing of the fitted scene of one step. */
+	scene: (scene: FittedPart<Part>[]) => ReactNode
 }
+
+/** Props for {@link ChartPrepaint}. @internal */
+type ChartPrepaintProps = Omit<PrepaintStepsProps<ScenePart>, 'scene'>
 
 /**
  * The style that shows one step of each prepaint: a step shows from its first
@@ -224,6 +229,7 @@ function PrepaintScene({
  * draws its fitted scene, and a container query on the drawing box shows the
  * step of its width. Each coordinate is px plus container units, so the
  * drawing sits where the measured drawing draws it, at each size in the step.
+ * The chart gives the drawing of a scene.
  *
  * The prepaint draws its parts at rest. Once the box is measured, the frame
  * draws its measured SVG in place of the prepaint. With no step, it draws
@@ -231,7 +237,11 @@ function PrepaintScene({
  *
  * @internal
  */
-export function ChartPrepaint({ steps, texture }: ChartPrepaintProps) {
+export function PrepaintSteps<Part extends PrepaintPart>({
+	steps,
+	texture,
+	scene,
+}: PrepaintStepsProps<Part>) {
 	const id = useId()
 
 	if (steps.length === 0) return null
@@ -264,11 +274,27 @@ export function ChartPrepaint({ steps, texture }: ChartPrepaintProps) {
 							data-prepaint-step={index}
 							className="absolute inset-0 hidden"
 						>
-							<PrepaintScene scene={step.scene} texture={texture} />
+							{scene(step.scene)}
 						</div>
 					),
 			)}
 		</div>
+	)
+}
+
+/**
+ * The prepaint of a cartesian chart, a point chart, or a heatmap: the steps of
+ * {@link PrepaintSteps}, each with the parts of {@link ScenePart}.
+ *
+ * @internal
+ */
+export function ChartPrepaint({ steps, texture }: ChartPrepaintProps) {
+	return (
+		<PrepaintSteps
+			steps={steps}
+			texture={texture}
+			scene={(scene) => <PrepaintScene scene={scene} texture={texture} />}
+		/>
 	)
 }
 
@@ -301,7 +327,10 @@ export function HeldPrepaint({ source, texture }: HeldPrepaintProps) {
  *
  * @internal
  */
-export function cappedSteps(source: PrepaintSource<ScenePart>, maxSteps = MAX_PREPAINT_STEPS) {
+export function cappedSteps<Part extends PrepaintPart>(
+	source: PrepaintSource<Part>,
+	maxSteps = MAX_PREPAINT_STEPS,
+): PrepaintStep<Part>[] {
 	const steps = prepaintSteps(source, maxSteps)
 
 	return steps.length > maxSteps ? [] : steps

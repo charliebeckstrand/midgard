@@ -50,8 +50,9 @@ const CHANNEL_TOLERANCE = 48
 const CHANGED_SHARE = 0.02
 
 /**
- * The share of the inked pixels of a pie that can change. A pie has no text
- * and no stroke, so only the edges of its slices antialias apart. The tiles of
+ * The share of the inked pixels of a pie that can change. Only the edges of
+ * its slices antialias apart: a callout draws its leader and its label where
+ * the measure draws them. The tiles of
  * a texture are in px from the same origin in the two drawings. A gap that is
  * wrong along the radius of a slice changes more.
  */
@@ -97,6 +98,8 @@ const WIDE = [
 ]
 
 const SLICES: [{ xKey: 'name'; yKey: 'value' }] = [{ xKey: 'name', yKey: 'value' }]
+
+const CALLOUTS = { callouts: true }
 
 /** A pie with a slice of more than half of it. */
 const WIDE_PIE = <PieChart aria-label="Wide" data={WIDE} series={SLICES} />
@@ -185,6 +188,19 @@ const SECTORS: Record<string, ReactElement> = {
 	// the square its size before the measure.
 	'side legend': (
 		<DonutChart aria-label="Side legend" data={SHARES} series={SLICES} legend="right" />
+	),
+	// The fit of the callouts reads the widths of their text, so the prepaint fits
+	// the circle, the leaders, and the labels at each width. Below 512 px the
+	// callouts drop, and the bare pie fills the box.
+	callouts: <PieChart aria-label="Callouts" data={SHARES} series={SLICES} labels={CALLOUTS} />,
+	'callout texture donut': (
+		<DonutChart
+			aria-label="Callout texture"
+			data={SHARES}
+			series={SLICES}
+			labels={CALLOUTS}
+			texture
+		/>
 	),
 }
 
