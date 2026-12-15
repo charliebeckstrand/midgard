@@ -245,13 +245,14 @@ const CELL_PLACE: Record<ChartOrientation, string> = {
 }
 
 /**
- * The squares of a run of cells, as `cellRun` draws them: the span splits into
- * `count` equal slots along the value axis, and each slot holds one square,
+ * The squares of a run of cells, as `cellRun` draws them. The span splits into
+ * `count` equal slots along the value axis. Each slot holds one square,
  * centered in the slot and across the span. The side is the pitch less the
- * gap, capped at the thickness of the span, as `cellGrid` gives it, and the
- * corner radius is a quarter of the side, capped at the radius of a cell. Each
- * is a `min()` in CSS, so a step does not split where the side changes from
- * the pitch to the thickness. A cell bar and the track of cell bars draw it.
+ * gap, but not more than the thickness of the span, as `cellGrid` gives it.
+ * The corner radius is a quarter of the side, but not more than the radius of
+ * a cell. Each is a `min()` in CSS, so a step does not split where the side
+ * changes from the pitch to the thickness. A cell bar and the track of cell
+ * bars draw it.
  *
  * @internal
  */

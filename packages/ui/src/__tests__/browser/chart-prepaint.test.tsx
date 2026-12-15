@@ -249,6 +249,16 @@ const TEXT: Record<string, ReactElement> = {
 			references={[{ category: 'Dec', mark: 'callout', label: 'Peak' }]}
 		/>
 	),
+	// A callout of grouped cell bars keeps off the last lit cell, not the exact value.
+	'cell callout': (
+		<BarChart
+			aria-label="Cell callout"
+			data={DATA}
+			series={[FIRST]}
+			cells
+			references={[{ category: 'Dec', mark: 'callout', label: 'Peak' }]}
+		/>
+	),
 	references: (
 		<LineChart
 			aria-label="References"
