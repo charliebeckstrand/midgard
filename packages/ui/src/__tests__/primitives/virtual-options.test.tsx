@@ -43,8 +43,6 @@ const makeItems = (count: number) =>
 // suite (`browser/virtualization.test.tsx`) tests the window of rendered items.
 
 describe('VirtualOptions', () => {
-	const items = makeItems(1_000)
-
 	function TestPanel({ items: itemList }: { items: { id: number; label: string }[] }) {
 		return (
 			<div role="listbox" style={{ maxHeight: '200px', overflow: 'auto' }}>
@@ -66,7 +64,7 @@ describe('VirtualOptions', () => {
 	})
 
 	it('leaves data-empty off the wrapper when items are present', () => {
-		const { container } = renderUI(<TestPanel items={items} />)
+		const { container } = renderUI(<TestPanel items={makeItems(1)} />)
 
 		expect(bySlot(container, 'virtual-options')).not.toHaveAttribute('data-empty')
 	})
@@ -93,6 +91,20 @@ describe('VirtualOptions', () => {
 		expect(option).toHaveAttribute('aria-setsize', '3')
 
 		expect(option).toHaveAttribute('aria-posinset', '2')
+	})
+
+	// The list holds its ids while they are the same, and takes the new ids when
+	// items come after them.
+	it('gives an id to each option that comes after the others', () => {
+		const { rerender } = renderUI(<TestPanel items={makeItems(2)} />)
+
+		rerender(<TestPanel items={makeItems(3)} />)
+
+		const ids = screen.getAllByRole('option').map((option) => option.id)
+
+		expect(new Set(ids).size).toBe(3)
+
+		expect(ids).not.toContain('')
 	})
 
 	// `aria-activedescendant` is a list of ids split at white space, so an id

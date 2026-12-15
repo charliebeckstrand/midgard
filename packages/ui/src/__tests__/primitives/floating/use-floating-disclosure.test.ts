@@ -136,6 +136,22 @@ describe('useFloatingDisclosure', () => {
 			expect(second).toHaveBeenCalledExactlyOnceWith(true)
 		})
 
+		it('gives setOpen to the newest gate of the caller', () => {
+			const onOpenChange = vi.fn()
+
+			const { result, rerender } = renderHook(
+				({ gate }: { gate: FloatingDisclosureOptions['gate'] }) =>
+					useFloatingDisclosure({ placement: 'bottom-start', open: false, onOpenChange, gate }),
+				{ initialProps: { gate: (): boolean => true } },
+			)
+
+			rerender({ gate: () => false })
+
+			act(() => result.current.setOpen(true))
+
+			expect(onOpenChange).not.toHaveBeenCalled()
+		})
+
 		// A child runs its layout effects before the hook syncs its refs, so a
 		// request from there in the commit of a new owner reaches the new owner.
 		it('gives a request of the engine to the onOpenChange of the current render', () => {

@@ -269,24 +269,30 @@ describe('useTouchAxis', () => {
 			expect(onEnd).toHaveBeenCalledTimes(3)
 		})
 
-		// A long press of a finger sends a context menu on Android.
-		it('does not cancel the drag of a finger on a context menu', () => {
-			const { api, event, onCancel, onEnd } = setup()
+		// A long press of a finger sends a context menu on Android, and so does a
+		// press of the barrel button of a pen.
+		it.for(['touch', 'pen'] as const)(
+			'does not cancel the drag of a %s on a context menu',
+			(pointerType) => {
+				const { api, event, onCancel, onEnd } = setup()
 
-			api().onPointerDown(event({ ...touch, clientX: 10, clientY: 5 }))
+				api().onPointerDown(event({ pointerType, clientX: 10, clientY: 5 }))
 
-			api().onPointerMove(event({ ...touch, clientX: 40, clientY: 5 }))
+				api().onPointerMove(event({ pointerType, clientX: 40, clientY: 5 }))
 
-			window.dispatchEvent(new MouseEvent('contextmenu'))
+				window.dispatchEvent(new MouseEvent('contextmenu'))
 
-			expect(onCancel).not.toHaveBeenCalled()
+				expect(onCancel).not.toHaveBeenCalled()
 
-			expect(pressEscape().defaultPrevented).toBe(true)
+				expect(pressEscape().defaultPrevented).toBe(true)
 
-			expect(onEnd).toHaveBeenCalledOnce()
-		})
+				expect(onEnd).toHaveBeenCalledOnce()
+			},
+		)
 
-		it('does not cancel a release, a tap, or a pan', () => {
+		// A finger that waits for its intent changed nothing, so the scroll that
+		// the browser takes (a pointercancel) has nothing to put back.
+		it('does not cancel a release, a tap, a pan, or a finger that waits', () => {
 			const { api, event, onCancel, onEnd } = setup()
 
 			api().onPointerDown(event({ ...mouse, clientX: 10, clientY: 5 }))
@@ -301,9 +307,13 @@ describe('useTouchAxis', () => {
 
 			api().onPointerMove(event({ ...touch, clientX: 12, clientY: 40 }))
 
+			api().onPointerDown(event({ ...touch, clientX: 10, clientY: 5 }))
+
+			api().onPointerCancel(event(touch))
+
 			expect(onCancel).not.toHaveBeenCalled()
 
-			expect(onEnd).toHaveBeenCalledTimes(3)
+			expect(onEnd).toHaveBeenCalledTimes(4)
 		})
 
 		it('cancels a press at once when the surface turns disabled', () => {

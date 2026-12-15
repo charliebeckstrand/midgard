@@ -18,7 +18,7 @@ describe('useFormToggle', () => {
 		expect(result.current.invalid).toBeUndefined()
 	})
 
-	it('reads the form field and writes back through it when no checked prop', () => {
+	it('reads the form field, writes back through it, and marks it touched when no checked prop', () => {
 		const wrapper = makeFormWrapper({ defaultValues: { agree: false } })
 
 		const { result } = renderHook(
@@ -40,6 +40,8 @@ describe('useFormToggle', () => {
 		expect(result.current.toggle.checked).toBe(true)
 
 		expect(result.current.field?.value).toBe(true)
+
+		expect(result.current.field?.touched).toBe(true)
 	})
 
 	it('lets an explicit checked prop win over the form field', () => {
@@ -72,19 +74,32 @@ describe('useFormToggle', () => {
 		expect(result.current.toggle.invalid).toBe(false)
 	})
 
-	it('chains the consumer onChange while bound', () => {
+	// The field write runs also after a `preventDefault` of the consumer
+	// (CONVENTIONS §3.9).
+	it('chains the consumer onChange while bound, and writes the field also after its preventDefault', () => {
 		const onChange = vi.fn()
 
 		const wrapper = makeFormWrapper({ defaultValues: { agree: false } })
 
-		const { result } = renderHook(() => useFormToggle({ name: 'agree', onChange }), { wrapper })
+		const { result } = renderHook(
+			() => ({
+				toggle: useFormToggle({ name: 'agree', onChange }),
+				field: useFormField('agree'),
+			}),
+			{ wrapper },
+		)
 
 		act(() => {
-			result.current.onChange?.(
-				makeChangeEvent<HTMLInputElement>({ target: { checked: true } as HTMLInputElement }),
+			result.current.toggle.onChange?.(
+				makeChangeEvent<HTMLInputElement>({
+					target: { checked: true } as HTMLInputElement,
+					defaultPrevented: true,
+				}),
 			)
 		})
 
 		expect(onChange).toHaveBeenCalled()
+
+		expect(result.current.field?.value).toBe(true)
 	})
 })

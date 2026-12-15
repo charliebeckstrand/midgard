@@ -68,16 +68,20 @@ describe('createFormFieldTargets', () => {
 		expect(targets.getSnapshot()).toEqual({})
 	})
 
+	// The end of a registration removes that registration, also when an earlier
+	// one gives the same id.
 	it('falls back to the earlier registration when the later one ends', () => {
 		const targets = createFormFieldTargets()
 
 		targets.register('email', 'field-1')
 
-		const unregisterLater = targets.register('email', 'field-2')
+		targets.register('email', 'field-2')
+
+		const unregisterLater = targets.register('email', 'field-1')
 
 		unregisterLater()
 
-		expect(targets.getSnapshot()).toEqual({ email: { id: 'field-1' } })
+		expect(targets.getSnapshot()).toEqual({ email: { id: 'field-2' } })
 	})
 
 	it('gives a field the label of its control', () => {
@@ -141,5 +145,20 @@ describe('createFormFieldTargets', () => {
 		targets.registerLabel('field-1', 'Email')
 
 		expect(listener).toHaveBeenCalledOnce()
+	})
+
+	// A second end of one summary is a no-op, so it does not end another summary.
+	it('counts each mounted summary, and each summary ends one time', () => {
+		const targets = createFormFieldTargets()
+
+		const removeFirst = targets.registerSummary()
+
+		targets.registerSummary()
+
+		removeFirst()
+
+		removeFirst()
+
+		expect(targets.hasSummary()).toBe(true)
 	})
 })

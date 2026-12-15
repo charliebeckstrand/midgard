@@ -3,7 +3,8 @@ import { SortableContext } from '@dnd-kit/sortable'
 import { act, fireEvent, renderHook, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { createElement } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { IntlProvider } from '../../primitives/intl/intl-provider'
 import { useSortableItem } from '../../primitives/sortable/use-sortable-item'
 import { renderUI } from '../helpers'
 import { keyboardSensorAttached } from '../helpers/dnd-kit'
@@ -25,7 +26,22 @@ describe('useSortableItem', () => {
 		})
 	})
 
-	it('keeps the style identity while its values hold', () => {
+	it('speaks the role of the item in the language of the reader', () => {
+		const { result } = renderHook(() => useSortableItem({ id: 'a' }), {
+			wrapper: ({ children }) =>
+				wrapper({
+					children: createElement(IntlProvider, {
+						locale: 'es',
+						catalogs: { es: { 'ui.reorder.sortableRole': 'ordenable' } },
+						children,
+					}),
+				}),
+		})
+
+		expect(result.current.attributes['aria-roledescription']).toBe('ordenable')
+	})
+
+	it('keeps the style identity while its values hold, and gives the raw transition', () => {
 		const { result, rerender } = renderHook(() => useSortableItem({ id: 'a' }), { wrapper })
 
 		// dnd-kit sets the transition on the render after the mount.
@@ -36,10 +52,23 @@ describe('useSortableItem', () => {
 		rerender()
 
 		expect(result.current.style).toBe(settled)
+
+		expect(result.current.transition).toBe(settled.transition)
 	})
 
-	it('keeps the reflow transition of dnd-kit for the displaced items', async () => {
-		renderUI(createElement(SortableHarness, { ids: ['a', 'b', 'c'] }))
+	it('hides only the lifted item, and moves a displaced item with no scale on the reflow transition of dnd-kit', async () => {
+		const ids = ['a', 'b', 'c']
+
+		// Stacks the rows 40px apart, so dnd-kit gives the displaced row a transform.
+		vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+			this: HTMLElement,
+		) {
+			const row = ids.indexOf(this.closest('[data-testid]')?.getAttribute('data-testid') ?? '')
+
+			return DOMRect.fromRect({ y: row * 40, width: 200, height: 40 })
+		})
+
+		renderUI(createElement(SortableHarness, { ids }))
 
 		const grip = screen.getByRole('button', { name: 'a' })
 
@@ -51,11 +80,17 @@ describe('useSortableItem', () => {
 
 		await keyboardSensorAttached()
 
-		const transition = screen.getByTestId('b').style.transition
+		const lifted = screen.getByTestId('a').style.opacity
+
+		const { opacity, transform, transition } = screen.getByTestId('b').style
 
 		await act(async () => {
 			fireEvent.keyDown(grip, { code: 'Escape', key: 'Escape' })
 		})
+
+		expect([lifted, opacity]).toEqual(['0', '1'])
+
+		expect(transform).toBe('translate3d(0px, -40px, 0px)')
 
 		expect(transition).toContain('transform 200ms')
 	})

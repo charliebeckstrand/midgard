@@ -136,28 +136,32 @@ describe('delayFocus', () => {
 		expect(document.activeElement).toBe(from)
 	})
 
-	it('focuses with no scroll by default', () => {
+	it('focuses with no scroll by default, and with a scroll on request', () => {
 		const from = button()
 
 		const target = button()
 
 		const calls: (FocusOptions | undefined)[] = []
 
-		const focus = target.focus.bind(target)
+		for (const element of [from, target]) {
+			const focus = element.focus.bind(element)
 
-		target.focus = (options) => {
-			calls.push(options)
+			element.focus = (options) => {
+				calls.push(options)
 
-			focus(options)
+				focus(options)
+			}
 		}
 
 		from.focus()
+
+		calls.length = 0
 
 		delayFocus(() => target, { from: () => from })()
 
 		delayFocus(() => from, { from: () => target, preventScroll: false })()
 
-		expect(calls).toEqual([{ preventScroll: true }])
+		expect(calls).toEqual([{ preventScroll: true }, { preventScroll: false }])
 
 		expect(document.activeElement).toBe(from)
 	})
