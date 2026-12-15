@@ -773,6 +773,8 @@ describe('chart prepaint (real browser)', () => {
 		expect(starts).not.toEqual([])
 
 		for (const start of starts) {
+			signal.throwIfAborted()
+
 			const { before, after, layout } = await drawings(BARS, start, signal, start)
 
 			expect(
