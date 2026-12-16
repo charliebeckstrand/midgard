@@ -2,8 +2,9 @@
  * The palette color sets.
  *
  * `colors` is the **standard** palette every chromatic kata carries by
- * default. `extendedColors` is an **opt-in** set a kata offers by reading
- * the `extended` palette of iro.
+ * default. `extendedColors` is an **opt-in** set a kata offers when it writes
+ * those hues in its `color` axis. Badge and Button read the `extended` palette
+ * of iro, and Checkbox and Radio read the `color` map of the `check` group.
  *
  * The recipe engine derives a palette's `color` axis from the keys of the
  * matrix it's handed (`engine/palette.ts`). A kata that writes the extended
@@ -11,8 +12,9 @@
  *
  * Adding a standard color: append to `colors`, then add its string to each
  * variant of `palette` and `hover` in `iro/palette.ts`, and its rows to the
- * other maps in `iro/*`. Adding an extended color: append to `extendedColors`
- * and add its strings to `extended` and `hover`.
+ * other maps in `iro/*`. Adding an extended color: append to `extendedColors`,
+ * add its strings to `extended` and `hover`, and add its entry to the `color`
+ * map of the `check` group.
  */
 
 export const colors = ['zinc', 'red', 'amber', 'green', 'blue'] as const

@@ -132,8 +132,8 @@ describe('checked mark contrast', () => {
 })
 
 describe('checked fill contrast', () => {
-	// The fill shows a checked control against the page (WCAG 1.4.11). The zinc fill of each control
-	// has its own case.
+	// The fill shows a checked control against the page (WCAG 1.4.11). These cases hold the hues of
+	// the `check` group. Each control sets its own zinc fill, so these cases do not hold zinc.
 	it.for(
 		[...colors, ...extendedColors]
 			.filter((color) => color !== 'zinc')
