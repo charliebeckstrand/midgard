@@ -124,7 +124,7 @@ describe('Form async validation', () => {
 		expect(result.current.name).toMatchObject({ validating: false, errors: undefined })
 	})
 
-	it('runs a debounced validator once, after the reader stops typing', async ({ clock }) => {
+	it('runs a debounced validator once, after the last change of its field', async ({ clock }) => {
 		const validate = vi.fn(async (value: string) => (value === 'ada' ? 'Taken.' : undefined))
 
 		const { result } = renderFieldHooks({ validate: { name: { validate, debounce: 300 } } })
@@ -349,6 +349,94 @@ describe('Form async validation', () => {
 		expect(onSettled).toHaveBeenCalledWith({ ok: false, error })
 
 		expect(screen.getByTestId('status').textContent).toBe('false')
+	})
+
+	it('starts a field check again when <Activity> shows the form again', async () => {
+		const check = deferred<string | undefined>()
+
+		let setName: ((value: string) => void) | undefined
+
+		function NameProbe() {
+			const field = useFormField('name')
+
+			setName = (value) => field?.setValue(value)
+
+			return (
+				<output data-testid="name" data-validating={field?.validating}>
+					{field?.errors?.[0]}
+				</output>
+			)
+		}
+
+		function Host({ mode }: { mode: 'visible' | 'hidden' }) {
+			return (
+				<Activity mode={mode}>
+					<Form
+						defaultValues={defaultValues}
+						validateOn="change"
+						validate={{ name: () => check.promise }}
+					>
+						<NameProbe />
+					</Form>
+				</Activity>
+			)
+		}
+
+		const { rerender } = renderUI(<Host mode="visible" />)
+
+		act(() => {
+			setName?.('ada')
+		})
+
+		await act(async () => {
+			rerender(<Host mode="hidden" />)
+		})
+
+		await act(async () => {
+			rerender(<Host mode="visible" />)
+		})
+
+		await act(async () => {
+			check.resolve('Taken.')
+		})
+
+		expect(screen.getByTestId('name')).toHaveTextContent('Taken.')
+
+		expect(screen.getByTestId('name')).not.toHaveAttribute('data-validating', 'true')
+	})
+
+	it('reports nothing for a validator that rejects after <Activity> hid its submit', async () => {
+		const check = deferred<string | undefined>()
+
+		const onSettled = vi.fn()
+
+		function Host({ mode }: { mode: 'visible' | 'hidden' }) {
+			return (
+				<Activity mode={mode}>
+					<Form
+						defaultValues={defaultValues}
+						validate={{ name: () => check.promise }}
+						onSettled={onSettled}
+					>
+						<StatusProbe />
+					</Form>
+				</Activity>
+			)
+		}
+
+		const { container, rerender } = renderUI(<Host mode="visible" />)
+
+		await submit(container)
+
+		await act(async () => {
+			rerender(<Host mode="hidden" />)
+		})
+
+		await act(async () => {
+			check.reject(new Error('offline'))
+		})
+
+		expect(onSettled).not.toHaveBeenCalled()
 	})
 
 	it('drops a submit that <Activity> hid while its validation waited', async () => {

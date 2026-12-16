@@ -40,7 +40,7 @@ export type DebouncedValidator<T, K extends keyof T> = {
 /**
  * A map of the {@link Validator} of each field of `T`. Each field is optional.
  * An entry is a validator, or `{ validate, debounce }` for a validator that
- * waits until the reader stops typing. `Form` reads the map through its
+ * runs `debounce` milliseconds after the last change of its field. `Form` reads the map through its
  * `validate` prop. Make one from a schema with `schemaResolver`.
  */
 export type Validators<T> = { [K in keyof T]?: Validator<T, K> | DebouncedValidator<T, K> }
