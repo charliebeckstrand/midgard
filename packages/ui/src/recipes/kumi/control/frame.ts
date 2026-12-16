@@ -28,17 +28,18 @@ export const frame = ['relative', 'group/control', flex.row, 'w-full']
 
 /**
  * The chrome of the frame: the kasane layers and the radius. Each surface but
- * `bare` draws it (`./index.ts`).
+ * `soft` and `bare` draws it (`./index.ts`). `soft` draws `softChrome`.
  */
 export const chrome = [...layers, ...frameRadius]
 
 /**
- * The chrome of a `soft` frame: the soft stack and the radius of the box and
- * the overlay. A soft frame has no inset fill, so it takes no `before:` class:
- * that class would give the box a `::before` in the flow, which takes a cell of
- * the grid of a wrapped TagInput.
+ * The chrome of a `soft` frame: the soft stack and the radius. A soft frame has
+ * no inset fill, so it hides its `::before`. Each `before:` class, such as the
+ * radius of the fill or a join of a Group, gives the box a `::before` with no
+ * position. Shown, that box would take a cell of the grid of a wrapped
+ * TagInput.
  */
-export const softChrome = [...softLayers, radius, 'after:rounded-[inherit]']
+export const softChrome = [...softLayers, ...frameRadius, 'before:hidden']
 
 /**
  * The placeholder of a `soft` field. The hover wash of a soft frame is 10%

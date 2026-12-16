@@ -118,17 +118,10 @@ const validation = [
 /** Disabled state: dims and locks pointer when the wrapped element is :disabled. */
 const disabled = [
 	'has-[>:disabled]:opacity-50',
+	'has-[>:disabled]:before:shadow-none',
 	'has-[>:disabled]:cursor-not-allowed',
 	'has-[>:disabled]:**:cursor-not-allowed',
 ]
-
-/**
- * The inset fill of a disabled control has no shadow. Only the stack with an
- * inset fill takes it. A `before:` class gives the box a `::before`, and a
- * stack with no inset fill does not position one: then the `::before` is a
- * box in the flow, and in a grid it takes a cell.
- */
-const disabledInset = ['has-[>:disabled]:before:shadow-none']
 
 /**
  * The fill of a soft control: a translucent wash in place of the base ring.
@@ -162,7 +155,6 @@ export const layers = [
 	...focus,
 	...validation,
 	...disabled,
-	...disabledInset,
 ]
 
 /**

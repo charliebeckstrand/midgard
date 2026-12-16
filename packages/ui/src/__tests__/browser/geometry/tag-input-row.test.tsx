@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Input } from '../../../components/input'
 import { TagInput } from '../../../components/tag-input'
+import { GlassProvider } from '../../../providers/glass'
 import { getSlot, renderUI, screen } from '../../helpers'
 import { HALF_PIXEL, LAYOUT_UNIT } from '../../helpers/geometry/tolerance'
 
@@ -127,14 +128,23 @@ describe('the tag row of a TagInput (real browser)', () => {
 	// the edge of its frame, so its first wrapped row starts at the top edge.
 	it.each(
 		(['xs', 'sm', 'md', 'lg', 'xl'] as const).flatMap((size) =>
-			(['default', 'outline', 'soft', 'bare'] as const).map((variant) => [size, variant] as const),
+			(['default', 'outline', 'soft', 'glass', 'bare'] as const).map(
+				(variant) => [size, variant] as const,
+			),
 		),
 	)('places the first wrapped row at %s, %s', (size, variant) => {
-		const { container } = renderUI(
+		// A field inside a glass panel takes the `glass` surface.
+		const surface = variant === 'glass' ? undefined : variant
+
+		const fields = (
 			<div style={{ width: 300 }}>
-				<TagInput aria-label="One" size={size} variant={variant} defaultValue={['Design']} />
-				<TagInput aria-label="Wrapped" size={size} variant={variant} defaultValue={tags} wrap />
-			</div>,
+				<TagInput aria-label="One" size={size} variant={surface} defaultValue={['Design']} />
+				<TagInput aria-label="Wrapped" size={size} variant={surface} defaultValue={tags} wrap />
+			</div>
+		)
+
+		const { container } = renderUI(
+			variant === 'glass' ? <GlassProvider>{fields}</GlassProvider> : fields,
 		)
 
 		const [one, wrapped] = [
