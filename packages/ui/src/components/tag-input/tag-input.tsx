@@ -112,6 +112,11 @@ export type TagInputTagOptions = {
 	color?: Color
 }
 
+/** The badge color of each tag: the `color` of `tag`, else `'zinc'`. */
+function resolveTagColor(tag: TagInputTagOptions | undefined): Color {
+	return tag?.color ?? 'zinc'
+}
+
 /**
  * Props for {@link TagInput}: controlled/uncontrolled tag list plus `max`, `validate`, the `onReject` report, and `<Form>` binding via `name`.
  *
@@ -257,7 +262,7 @@ export type TagInputProps = Omit<
 export function TagInput({
 	name,
 	size,
-	tag: { color: tagColor = 'zinc' } = {},
+	tag,
 	value,
 	defaultValue,
 	onValueChange,
@@ -459,6 +464,8 @@ export function TagInput({
 	// repeats get an occurrence suffix (the validate path dedupes, the
 	// controlled path can't).
 	const keyedTags = keyByOccurrence(tags)
+
+	const tagColor = resolveTagColor(tag)
 
 	const tagsDescription = useLockedTagsDescription(locked, tags)
 
