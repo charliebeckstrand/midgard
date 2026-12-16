@@ -82,6 +82,18 @@ describe('validateSubmit with checks that wait', () => {
 		})
 	})
 
+	it('keeps the issues of the validators that give them at once', async () => {
+		const validation = validateSubmit<Values, never>(
+			{ name: validators.name, age: async () => undefined },
+			{ name: '', age: 30 },
+		)
+
+		await expect(validation).resolves.toMatchObject({
+			errors: { name: ['Enter a name.'], age: undefined },
+			refused: true,
+		})
+	})
+
 	it('waits for the rule of the whole form and the output', async () => {
 		const values = { name: 'ada', age: 30 }
 

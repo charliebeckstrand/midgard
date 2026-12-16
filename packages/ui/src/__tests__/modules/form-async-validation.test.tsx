@@ -24,8 +24,10 @@ function renderFieldHooks(
 	return renderHook(
 		() => ({
 			name: useFormField('name'),
+			email: useFormField('email'),
 			status: useFormStatus(),
 			group: useFormStatus(['email']),
+			both: useFormStatus(['name', 'email']),
 			actions: useFormActions(),
 		}),
 		{ wrapper: makeFormWrapper<Values>({ defaultValues, validateOn: 'change', ...props }) },
@@ -66,8 +68,12 @@ describe('Form async validation', () => {
 
 		expect(result.current.status?.validating).toBe(true)
 
-		// A group without the field does not wait.
+		// Another field, and a group without the field, do not wait.
+		expect(result.current.email?.validating).toBe(false)
+
 		expect(result.current.group?.validating).toBe(false)
+
+		expect(result.current.both?.validating).toBe(true)
 
 		await act(async () => {
 			checks[0]?.resolve('Taken.')
@@ -143,6 +149,30 @@ describe('Form async validation', () => {
 		expect(validate).toHaveBeenCalledWith('ada', { name: 'ada', email: '' })
 
 		expect(result.current.name).toMatchObject({ validating: false, errors: ['Taken.'] })
+	})
+
+	it('keeps a debounced check running when another field starts a check', async ({ clock }) => {
+		const validate = vi.fn(async () => undefined)
+
+		const { result } = renderFieldHooks({
+			validate: { name: { validate, debounce: 300 }, email: async () => undefined },
+		})
+
+		act(() => {
+			result.current.actions?.setValue('name', 'ada')
+		})
+
+		await clock.advance(100)
+
+		act(() => {
+			result.current.actions?.setValue('email', 'ada@example.com')
+		})
+
+		await clock.advance(400)
+
+		expect(validate).toHaveBeenCalledOnce()
+
+		expect(result.current.status?.validating).toBe(false)
 	})
 
 	it('keeps the issues of a field whose check rejects, and ends the check', async () => {
@@ -264,6 +294,34 @@ describe('Form async validation', () => {
 		})
 
 		expect(onSubmit).toHaveBeenCalledWith({ name: 'ada', email: '' }, expect.anything())
+	})
+
+	it('settles and unlocks a form with no onSubmit after its validation waits', async () => {
+		const check = deferred<string | undefined>()
+
+		const onSettled = vi.fn()
+
+		const { container } = renderUI(
+			<Form
+				defaultValues={defaultValues}
+				validate={{ name: () => check.promise }}
+				onSettled={onSettled}
+			>
+				<StatusProbe />
+			</Form>,
+		)
+
+		await submit(container)
+
+		expect(screen.getByTestId('status').textContent).toBe('true')
+
+		await act(async () => {
+			check.resolve(undefined)
+		})
+
+		expect(onSettled).toHaveBeenCalledWith({ ok: true, values: defaultValues })
+
+		expect(screen.getByTestId('status').textContent).toBe('false')
 	})
 
 	it('settles a submit whose validator rejects as a failure', async () => {

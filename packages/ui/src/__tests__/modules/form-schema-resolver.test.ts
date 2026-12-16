@@ -251,4 +251,22 @@ describe('schemaResolver', () => {
 		// One validation for each values object, shared by the fields, the rule, and the output.
 		expect(validate).toHaveBeenCalledTimes(2)
 	})
+
+	it('gives each async validation the output of its own values', async () => {
+		const validators = schemaResolver(
+			{
+				'~standard': { version: 1, vendor: 'test', validate: async () => ({ issues: [] }) },
+			} satisfies FormSchema,
+			defaults,
+		)
+
+		const first: Values = { ...defaults, name: 'Ada' }
+
+		const output = runFormOutput(validators, first)
+
+		// New values come before the first validation settles.
+		runFormOutput(validators, { ...defaults, name: 'Grace' })
+
+		await expect(output).resolves.toBe(first)
+	})
 })
