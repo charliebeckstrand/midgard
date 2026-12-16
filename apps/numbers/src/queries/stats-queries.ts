@@ -2,10 +2,8 @@
 
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
-import { toBoardMode } from '../api/leaderboard-api'
-import type { NumbersStats, RunResult } from '../api/stats-api'
+import type { NumbersStats } from '../api/stats-api'
 import { readStats, recordResult } from '../api/stats-api'
-import { boardKey } from './leaderboard-queries'
 
 /** The query of the stats of the reader, in one place, so the reader and the writer name the same entry. */
 const statsQuery = queryOptions({ queryKey: ['numbers-stats'] as const, queryFn: readStats })
@@ -31,21 +29,16 @@ export function usePrefetchStats() {
 }
 
 /**
- * Counts a finished run, and puts the stats of the answer into the cache. A run
- * that counts on a leaderboard of the day can change the score of the reader
- * on it, so that board reads again. A failure shows in a toast.
+ * Counts a finished run, and puts the stats of the answer into the cache. A
+ * failure shows in a toast.
  */
 export function useRecordResult() {
 	const client = useQueryClient()
 
 	return useMutation({
 		mutationFn: recordResult,
-		onSuccess: (stats, result: RunResult) => {
+		onSuccess: (stats) => {
 			client.setQueryData<NumbersStats>(statsQuery.queryKey, stats)
-
-			const board = toBoardMode(result)
-
-			if (board) client.invalidateQueries({ queryKey: boardKey(result.today, board) })
 		},
 	})
 }
