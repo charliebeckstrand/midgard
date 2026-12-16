@@ -3,7 +3,7 @@
 import type { ClassValue } from 'clsx'
 import clsx from 'clsx'
 import { describe, expect, it } from 'vitest'
-import { colors } from '../../core/recipe'
+import { colors, extendedColors } from '../../core/recipe'
 import { k as checkbox } from '../../recipes/kata/checkbox'
 import { k as radio } from '../../recipes/kata/radio'
 import { k as switchKata } from '../../recipes/kata/switch'
@@ -83,6 +83,24 @@ describe('one graphic shade for each hue', () => {
 
 				// A fill with no dark class keeps its light shade in dark mode.
 				expect({ fill, light, dark: dark.length > 0 ? dark : light }).toEqual({ fill, ...slot })
+			}
+		},
+	)
+
+	it.each(extendedColors)(
+		'gives the checked %s fill of a check and a radio the shade of the slot',
+		(hue) => {
+			const slot = readShades(zu.palette.series[hue].bg, hue)
+
+			for (const classes of [checkbox({ color: hue }).base, radio({ color: hue }).base]) {
+				const fills = clsx(classes)
+					.split(' ')
+					.filter((name) => name.includes('[--check-bg:'))
+
+				const { light, dark } = readShades(fills, hue)
+
+				// A fill with no dark class keeps its light shade in dark mode.
+				expect({ light, dark: dark.length > 0 ? dark : light }).toEqual(slot)
 			}
 		},
 	)

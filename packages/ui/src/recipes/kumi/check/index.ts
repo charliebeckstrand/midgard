@@ -3,8 +3,8 @@
  * `base` slot is the visible box or circle, with the standard hover and
  * disabled treatment. The `input` slot is the native input over it, so the
  * keyboard, the focus, and the form semantics stay on the native element.
- * The `color` axis sets the accent of a checked control, and each unit adds
- * its own `zinc`.
+ * The `color` axis sets the accent of a checked control in the standard and
+ * the extended hues, and each unit adds its own `zinc`.
  *
  * Switch, Rating, SignaturePad, and Tree read the `hidden`, `validation`, and
  * `rest` fragments.
@@ -93,7 +93,8 @@ const shell = [
 /**
  * Checked-state accent colors shared by the checkbox and radio kata: each
  * injects the foreground mark, fill, and border into `--check-mark` /
- * `--check-bg` / `--check-border` for one accent. A checked control marks a
+ * `--check-bg` / `--check-border` for one accent. The group gives the standard
+ * hues and the extended hues (`extendedColors`). A checked control marks a
  * state as a graphic, so each hue fills with the shade of its series slot
  * (`zu.palette.series`) and draws a white mark. The zinc accent diverges per
  * component (checkbox uses a neutral fill, radio a high-contrast one). Each kata
@@ -113,6 +114,15 @@ const color = {
 		'[--check-mark:var(--color-white)] [--check-bg:var(--color-blue-600)] [--check-border:var(--color-blue-800)]/90',
 		'dark:[--check-bg:var(--color-blue-500)]',
 	),
+	rose: mode(
+		'[--check-mark:var(--color-white)] [--check-bg:var(--color-rose-600)] [--check-border:var(--color-rose-800)]/90',
+		'dark:[--check-bg:var(--color-rose-500)]',
+	),
+	violet: mode(
+		'[--check-mark:var(--color-white)] [--check-bg:var(--color-violet-600)] [--check-border:var(--color-violet-800)]/90',
+		'dark:[--check-bg:var(--color-violet-500)]',
+	),
+	sky: '[--check-mark:var(--color-white)] [--check-bg:var(--color-sky-600)] [--check-border:var(--color-sky-800)]/90',
 } as const
 
 export const check = defineGroup({
