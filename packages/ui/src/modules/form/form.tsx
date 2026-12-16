@@ -57,8 +57,8 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
 	 * check on the server. The field then shows `validating` until the result
 	 * lands, and keeps its last issues meanwhile. A later value of the field
 	 * drops the result of an earlier check. An entry `{ validate, debounce }`
-	 * runs its validator `debounce` milliseconds after the last change of the
-	 * field. Make the map from a schema with {@link schemaResolver}, and a submit
+	 * runs its validator `debounce` milliseconds after the last change that
+	 * validates the field. Make the map from a schema with {@link schemaResolver}, and a submit
 	 * gives the output of the schema to `onSubmit` and `onSettled`.
 	 */
 	validate?: (Validators<T> & { readonly [FORM_OUTPUT]?: never }) | SchemaValidators<T, O>

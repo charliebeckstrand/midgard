@@ -151,7 +151,9 @@ describe('Form async validation', () => {
 		expect(result.current.name).toMatchObject({ validating: false, errors: ['Taken.'] })
 	})
 
-	it('keeps a debounced check running when another field starts a check', async ({ clock }) => {
+	it('restarts the wait of a debounced check when a change of another field validates it', async ({
+		clock,
+	}) => {
 		const validate = vi.fn(async () => undefined)
 
 		const { result } = renderFieldHooks({
@@ -168,9 +170,16 @@ describe('Form async validation', () => {
 			result.current.actions?.setValue('email', 'ada@example.com')
 		})
 
-		await clock.advance(400)
+		// The first wait ends here, but the change of `email` started a new one.
+		await clock.advance(200)
+
+		expect(validate).not.toHaveBeenCalled()
+
+		await clock.advance(100)
 
 		expect(validate).toHaveBeenCalledOnce()
+
+		expect(validate).toHaveBeenCalledWith('ada', { name: 'ada', email: 'ada@example.com' })
 
 		expect(result.current.status?.validating).toBe(false)
 	})

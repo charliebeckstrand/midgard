@@ -28,7 +28,8 @@ export type Validator<T, K extends keyof T> = (
 
 /**
  * A {@link Validator} that runs `debounce` milliseconds after the last change
- * of its field. A submit runs it at once.
+ * that validates its field. `validateOn` sets these changes, and a change of
+ * another field can be one of them. A submit runs it at once.
  *
  * @internal
  */
@@ -40,8 +41,8 @@ export type DebouncedValidator<T, K extends keyof T> = {
 /**
  * A map of the {@link Validator} of each field of `T`. Each field is optional.
  * An entry is a validator, or `{ validate, debounce }` for a validator that
- * runs `debounce` milliseconds after the last change of its field. `Form` reads the map through its
- * `validate` prop. Make one from a schema with `schemaResolver`.
+ * runs `debounce` milliseconds after the last change that validates its field.
+ * `Form` reads the map through its `validate` prop. Make one from a schema with `schemaResolver`.
  */
 export type Validators<T> = { [K in keyof T]?: Validator<T, K> | DebouncedValidator<T, K> }
 
