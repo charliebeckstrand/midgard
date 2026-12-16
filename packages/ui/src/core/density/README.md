@@ -98,7 +98,7 @@ A Badge, an Icon, a LoadingSpinner, or a Button in the slot therefore steps down
 The affix compensation constants of `kumi/control/affix` assume the stepped-down chip.
 
 An inner slot writes `data-density="inner"`.
-It is a scope two steps below its host, also inside the slot of that host (`innerStep` in [`steps.ts`](steps.ts)).
+It is a scope two steps below its host, also inside the slot of that host (`innerSlotStep` in [`steps.ts`](steps.ts)).
 The row of chips of a TagInput is an inner slot, so a chip leaves room in a frame of the height of the control.
 Two steps below an `xs` or an `sm` host is below `xs`.
 The inner slot then takes `xs`, and it sets `--ui-below-xs` to `1` (`BELOW_XS` in [`utilities.ts`](utilities.ts)).

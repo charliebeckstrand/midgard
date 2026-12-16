@@ -73,7 +73,7 @@
 
 import type { PluginAPI, PluginCreator } from 'tailwindcss/plugin'
 import type { DensityStep } from './steps.ts'
-import { densitySteps, innerStep, rootDensityClasses, slotStep, valuesByStep } from './steps.ts'
+import { densitySteps, innerSlotStep, rootDensityClasses, slotStep, valuesByStep } from './steps.ts'
 import type { UtilityEntry, UtilityValue } from './utility-table.ts'
 import { utilityTable } from './utility-table.ts'
 
@@ -403,7 +403,7 @@ function weightsAt(step: DensityStep): Record<string, string> {
 
 /**
  * The base rules of the density scopes, from `densitySteps`,
- * `rootDensityClasses`, `slotStep`, and `innerStep`.
+ * `rootDensityClasses`, `slotStep`, and `innerSlotStep`.
  *
  * The root is `md` with no mark. A root class has the specificity of `:root`
  * and a class, so it wins over `:root`. Each other scope sets the weights of
@@ -421,7 +421,7 @@ function scopes(): CssInJs {
 
 	// Two steps below an `xs` or an `sm` host is below `xs`.
 	rules["[data-density='inner']"] = {
-		...stepBelowHost(innerStep),
+		...stepBelowHost(innerSlotStep),
 		[BELOW_XS]: `calc(${sum([`var(${toHostWeight('xs')})`, `var(${toHostWeight('sm')})`])})`,
 	}
 

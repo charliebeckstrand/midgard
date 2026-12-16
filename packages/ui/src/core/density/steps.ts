@@ -4,7 +4,8 @@
  *
  * `sm`, `md`, and `lg` are the inner steps: a density level, and so the root
  * element and `DensityProvider`, takes one of them. `xs` and `xl` are the
- * outer steps. Only an explicit `size` or a control slot sets one of them.
+ * outer steps. Only an explicit `size`, a control slot, or an inner slot sets
+ * one of them.
  *
  * @internal
  */
@@ -84,7 +85,7 @@ export function slotStep(step: DensityStep) {
  *
  * @internal
  */
-export function innerStep(step: DensityStep) {
+export function innerSlotStep(step: DensityStep) {
 	return stepDown(stepDown(step))
 }
 
