@@ -10,7 +10,7 @@ import type { FormFieldTarget, FormFieldTargets } from './form-field-targets'
 import { hasFormIssues } from './form-issues'
 
 /** Snapshot of a form's reactive state: field values, per-field errors/touched/dirty/validating maps, the derived `dirty`/`valid`/`touched`/`validating`/`submitting` flags, and the issue of the whole form. */
-export type FormStateValue = {
+export type FormSnapshot = {
 	values: Record<string, unknown>
 	errors: Record<string, string[] | undefined>
 	touchedFields: Record<string, boolean>
@@ -59,8 +59,8 @@ export type FormActions = {
  */
 export type FormStore = {
 	subscribe: (listener: () => void) => () => void
-	getState: () => FormStateValue
-	getServerState: () => FormStateValue
+	getState: () => FormSnapshot
+	getServerState: () => FormSnapshot
 }
 
 const [FormStoreContext, useFormStoreContext] = createContext<FormStore | undefined>('FormStore', {
@@ -328,7 +328,7 @@ export function useFormStatus(names?: readonly string[]): FormStatus | undefined
 	return useFormSelector((state) => (names ? groupStatus(state, names) : formStatus(state)))
 }
 
-function formStatus(state: FormStateValue): FormStatus {
+function formStatus(state: FormSnapshot): FormStatus {
 	return {
 		submitting: state.submitting,
 		dirty: state.dirty,
@@ -338,7 +338,7 @@ function formStatus(state: FormStateValue): FormStatus {
 	}
 }
 
-function groupStatus(state: FormStateValue, names: readonly string[]): FormStatus {
+function groupStatus(state: FormSnapshot, names: readonly string[]): FormStatus {
 	return {
 		submitting: state.submitting,
 		dirty: names.some((name) => state.dirtyFields[name] === true),
@@ -353,7 +353,7 @@ function groupStatus(state: FormStateValue, names: readonly string[]): FormStatu
  * form, such as a value that comes from more than one field, or the key of a
  * query that reads a field.
  *
- * @param select - Gives the selection from the whole {@link FormStateValue}:
+ * @param select - Gives the selection from the whole {@link FormSnapshot}:
  * the values, the issues, the touched and dirty maps, and the flags. It must
  * not write to the form.
  * @param equal - Tells if a new selection is the same as the last one, so the
@@ -373,7 +373,7 @@ function groupStatus(state: FormStateValue, names: readonly string[]): FormStatu
  * @see {@link useFormField} for one field.
  */
 export function useFormSelector<S>(
-	select: (state: FormStateValue) => S,
+	select: (state: FormSnapshot) => S,
 	equal: (prev: S, next: S) => boolean = sameShallow,
 ): S | undefined {
 	const store = useFormStoreContext()
@@ -382,12 +382,12 @@ export function useFormSelector<S>(
 	// give the cached selection with no new call, so each read of one snapshot
 	// gives the same reference, whatever `equal` tells.
 	const cacheRef = useRef<{
-		state: FormStateValue
-		select: (state: FormStateValue) => S
+		state: FormSnapshot
+		select: (state: FormSnapshot) => S
 		selection: S
 	} | null>(null)
 
-	const read = (state: FormStateValue | undefined): S | undefined => {
+	const read = (state: FormSnapshot | undefined): S | undefined => {
 		if (!state) return undefined
 
 		const prev = cacheRef.current
@@ -411,7 +411,7 @@ export function useFormSelector<S>(
 }
 
 // The error map of no form. One object, so the snapshot keeps its identity.
-const NO_ERRORS: FormStateValue['errors'] = {}
+const NO_ERRORS: FormSnapshot['errors'] = {}
 
 /**
  * Subscribes to the error map of the enclosing form.
@@ -421,7 +421,7 @@ const NO_ERRORS: FormStateValue['errors'] = {}
  * not render again. A validation run gives a new map.
  * @internal
  */
-export function useFormErrors(): FormStateValue['errors'] {
+export function useFormErrors(): FormSnapshot['errors'] {
 	const store = useFormStoreContext()
 
 	return useSyncExternalStore(

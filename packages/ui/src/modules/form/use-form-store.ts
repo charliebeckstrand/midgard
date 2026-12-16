@@ -1,7 +1,7 @@
 'use client'
 
 import { useLayoutEffect, useState } from 'react'
-import type { FormStateValue, FormStore } from '../../primitives/form/context'
+import type { FormSnapshot, FormStore } from '../../primitives/form/context'
 import { createFormStore } from './engine/form-store'
 
 /**
@@ -17,7 +17,7 @@ import { createFormStore } from './engine/form-store'
  * `getServerState`) that `FormProvider` puts in context.
  * @internal
  */
-export function useFormStore(formState: FormStateValue): FormStore {
+export function useFormStore(formState: FormSnapshot): FormStore {
 	const [{ store, publish }] = useState(() => createFormStore(formState))
 
 	useLayoutEffect(() => {

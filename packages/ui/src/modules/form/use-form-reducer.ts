@@ -3,7 +3,7 @@
 import type { SyntheticEvent } from 'react'
 import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import type { FormActions, FormStateValue, FormStore } from '../../primitives/form/context'
+import type { FormActions, FormSnapshot, FormStore } from '../../primitives/form/context'
 import type { FormFieldTargets } from '../../primitives/form/form-field-targets'
 import { hasFormIssues } from '../../primitives/form/form-issues'
 import { dirtyFields as deriveDirtyFields } from './engine/form-dirty'
@@ -28,7 +28,7 @@ type FormReducerOptions<T extends Record<string, unknown>, O> = Pick<
 
 /** State, store, actions, and form-element handlers returned by {@link useFormReducer}. @internal */
 type FormReducerResult = {
-	formState: FormStateValue
+	formState: FormSnapshot
 	store: FormStore
 	actions: FormActions
 	handleSubmit: (event: SyntheticEvent<HTMLFormElement>) => Promise<void>
@@ -128,7 +128,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 
 	const validating = useMemo(() => Object.keys(validatingFields).length > 0, [validatingFields])
 
-	const formState = useMemo<FormStateValue>(
+	const formState = useMemo<FormSnapshot>(
 		() => ({
 			values,
 			errors,

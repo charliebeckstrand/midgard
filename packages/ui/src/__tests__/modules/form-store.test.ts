@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { createFormStore } from '../../modules/form/engine/form-store'
-import type { FormStateValue } from '../../primitives/form/context'
+import type { FormSnapshot } from '../../primitives/form/context'
 
-function makeState(values: Record<string, unknown>): FormStateValue {
+function makeState(values: Record<string, unknown>): FormSnapshot {
 	return {
 		values,
 		errors: {},

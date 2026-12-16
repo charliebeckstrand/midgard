@@ -1,4 +1,4 @@
-import type { FormStateValue, FormStore } from '../../../primitives/form/context'
+import type { FormSnapshot, FormStore } from '../../../primitives/form/context'
 import { createEmitter } from '../../../utilities/emitter'
 
 /**
@@ -8,9 +8,9 @@ import { createEmitter } from '../../../utilities/emitter'
  *
  * @internal
  */
-export function createFormStore(initial: FormStateValue): {
+export function createFormStore(initial: FormSnapshot): {
 	store: FormStore
-	publish: (state: FormStateValue) => void
+	publish: (state: FormSnapshot) => void
 } {
 	let state = initial
 

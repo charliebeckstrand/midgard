@@ -1,4 +1,4 @@
-import type { FormStateValue } from '../../../primitives/form/context'
+import type { FormSnapshot } from '../../../primitives/form/context'
 import { defineMessage } from '../../../primitives/intl/intl-messages'
 import type { IntlShape } from '../../../primitives/intl/types'
 
@@ -96,7 +96,7 @@ export function formatActiveFilters(intl: IntlShape, count: number): string {
 }
 
 // A filter has no validation, touch, or baseline, so these maps stay empty.
-const NO_ERRORS: FormStateValue['errors'] = {}
+const NO_ERRORS: FormSnapshot['errors'] = {}
 
 const NO_FLAGS: Record<string, boolean> = {}
 
@@ -108,7 +108,7 @@ const NO_FLAGS: Record<string, boolean> = {}
  *
  * @internal
  */
-export function filtersFormState(record: Record<string, unknown>): FormStateValue {
+export function filtersFormState(record: Record<string, unknown>): FormSnapshot {
 	return {
 		values: record,
 		errors: NO_ERRORS,
