@@ -63,6 +63,8 @@ type ControlPickerTriggerProps = {
 	label: string
 	/** The `data-slot` of the button. */
 	'data-slot': string
+	/** The content of the prefix slot, outside the button. */
+	prefix?: ReactNode
 	/** The content of the suffix slot, outside the button. */
 	suffix?: ReactNode
 	/** The button node. The trigger uses its own ref when this is omitted. */
@@ -95,6 +97,7 @@ export function ControlPickerTrigger({
 	size,
 	label,
 	'data-slot': slot,
+	prefix,
 	suffix,
 	buttonRef,
 	ref: consumerRef,
@@ -135,7 +138,17 @@ export function ControlPickerTrigger({
 			slots={slots}
 			size={size}
 			className={className}
+			prefix={prefix}
 			suffix={suffix}
+			// The frame takes the press, as on Listbox, so a press on an affix also
+			// opens the picker. A press on the button bubbles here. The clear button
+			// stops its press. A disabled button gets no click, so the frame checks
+			// `disabled` for a press on an affix.
+			frameProps={{
+				onClick: () => {
+					if (!disabled) onOpenChange(!open)
+				},
+			}}
 		>
 			<HeadlessProvider>
 				<Button
@@ -159,7 +172,6 @@ export function ControlPickerTrigger({
 					data-open={dataAttr(open)}
 					data-disabled={dataAttr(disabled)}
 					{...validation}
-					onClick={() => onOpenChange(!open)}
 					onKeyDown={onTriggerKeyDown}
 					className={cn(slots.field)}
 				>

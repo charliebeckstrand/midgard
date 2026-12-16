@@ -24,6 +24,7 @@ export function DatePickerRange(props: DatePickerBaseProps & DatePickerRangeProp
 		size,
 		truncate = true,
 		clearable = false,
+		prefix,
 		className,
 		'aria-label': ariaLabel,
 		ref,
@@ -50,6 +51,7 @@ export function DatePickerRange(props: DatePickerBaseProps & DatePickerRangeProp
 				truncate={truncate}
 				aria-label={ariaLabel}
 				clearable={clearable}
+				prefix={prefix}
 				ref={ref}
 				className={className}
 			/>
