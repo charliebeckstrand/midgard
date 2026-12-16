@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { Input } from '../../../components/input'
 import { TagInput } from '../../../components/tag-input'
 import { getSlot, renderUI, screen } from '../../helpers'
-import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
+import { HALF_PIXEL, LAYOUT_UNIT } from '../../helpers/geometry/tolerance'
 
 const tags = ['Design systems', 'Accessibility', 'Forms', 'Motion', 'Typography']
 
@@ -85,5 +86,50 @@ describe('the tag row of a TagInput (real browser)', () => {
 		expect(input.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 			last.getBoundingClientRect().bottom,
 		)
+	})
+
+	// The row of tags is an inner slot, two steps below the field, and an `sm` or
+	// `xs` field takes a chip below `xs`. So a chip leaves at least 3px in the
+	// frame, and the field keeps the height of an Input at each step.
+	it.each(['xs', 'sm', 'md', 'lg', 'xl'] as const)(
+		'keeps the height of an Input at %s, with room around each chip',
+		(size) => {
+			const { container } = renderUI(
+				<div style={{ width: 400 }}>
+					<Input aria-label="Name" size={size} />
+					<TagInput aria-label="Topics" size={size} defaultValue={['Design', 'Forms']} />
+				</div>,
+			)
+
+			const [input, field] = container.querySelectorAll<HTMLElement>(
+				'[data-slot="control-frame"]',
+			) as unknown as [HTMLElement, HTMLElement]
+
+			const frame = field.getBoundingClientRect()
+
+			expect(frame.height).toBeNear(input.getBoundingClientRect().height, LAYOUT_UNIT)
+
+			for (const chip of screen.getAllByRole('listitem')) {
+				const box = chip.getBoundingClientRect()
+
+				expect(box.top - frame.top).toBeGreaterThanOrEqual(3 - HALF_PIXEL)
+
+				expect(frame.bottom - box.bottom).toBeGreaterThanOrEqual(3 - HALF_PIXEL)
+			}
+		},
+	)
+
+	it.each(['xs', 'sm', 'lg'] as const)('aligns the add button with the first row at %s', (size) => {
+		renderUI(
+			<div style={{ width: 300 }}>
+				<TagInput aria-label="Topics" size={size} defaultValue={tags} wrap />
+			</div>,
+		)
+
+		const first = screen.getAllByRole('listitem')[0] as HTMLElement
+
+		const add = screen.getByRole('button', { name: 'Add tag' })
+
+		expect(middle(add)).toBeNear(middle(first), HALF_PIXEL)
 	})
 })

@@ -91,13 +91,17 @@ describe('TagInput', () => {
 	})
 
 	it.each(['sm', 'md', 'lg'] as const)(
-		'puts the badges in a slot one step below control size %s',
+		'puts the badges in an inner slot, two steps below control size %s',
 		(controlSize) => {
 			const { container } = renderUI(<TagInput size={controlSize} defaultValue={['react']} />)
 
-			// The slot is a relative scope: CSS steps it one below the scope above it
+			// The inner slot is a relative scope: CSS steps it two below the host
 			// (`browser/density-scope.test.tsx` checks the computed step).
-			const slot = present(getBadges(container)[0]?.closest('[data-density]'), 'slot')
+			const inner = present(getBadges(container)[0]?.closest('[data-density]'), 'inner slot')
+
+			expect(inner).toHaveAttribute('data-density', 'inner')
+
+			const slot = present(inner.parentElement?.closest('[data-density]'), 'slot')
 
 			expect(slot).toHaveAttribute('data-density', 'slot')
 
@@ -108,10 +112,36 @@ describe('TagInput', () => {
 		},
 	)
 
-	it('puts the badges in a slot under no explicit scope when size is omitted', () => {
+	it('colors each tag with tag.color, and zinc by default', () => {
+		const chipClass = (element: ReactElement) => {
+			const { container, unmount } = renderUI(element)
+
+			const value = present(getBadges(container)[0], 'chip').className
+
+			unmount()
+
+			return value
+		}
+
+		const fallback = chipClass(<TagInput aria-label="Tags" defaultValue={['a']} />)
+
+		expect(fallback).toBe(
+			chipClass(<TagInput aria-label="Tags" defaultValue={['a']} tag={{ color: 'zinc' }} />),
+		)
+
+		expect(fallback).not.toBe(
+			chipClass(<TagInput aria-label="Tags" defaultValue={['a']} tag={{ color: 'blue' }} />),
+		)
+	})
+
+	it('puts the badges in an inner slot under no explicit scope when size is omitted', () => {
 		const { container } = renderUI(<TagInput defaultValue={['react']} />)
 
-		const slot = present(getBadges(container)[0]?.closest('[data-density]'), 'slot')
+		const inner = present(getBadges(container)[0]?.closest('[data-density]'), 'inner slot')
+
+		expect(inner).toHaveAttribute('data-density', 'inner')
+
+		const slot = present(inner.parentElement?.closest('[data-density]'), 'slot')
 
 		expect(slot).toHaveAttribute('data-density', 'slot')
 

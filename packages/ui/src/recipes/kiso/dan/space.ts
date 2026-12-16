@@ -388,10 +388,6 @@ export const space = {
 		/** The end margin of a nav row suffix slot, one step below the item. */
 		suffix: 'density-me-[1.5,2,2.5,3,3.5]',
 	},
-	tags: {
-		/** The block padding of the tag row of a tag input. */
-		y: 'density-py-ring-[2,2.5,3,3.5,4]',
-	},
 	list: {
 		plain: {
 			/** The inline padding of a plain list row: the `sm` stop of the padding scale. */

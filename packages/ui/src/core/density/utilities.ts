@@ -73,7 +73,7 @@
 
 import type { PluginAPI, PluginCreator } from 'tailwindcss/plugin'
 import type { DensityStep } from './steps.ts'
-import { densitySteps, rootDensityClasses, slotStep, valuesByStep } from './steps.ts'
+import { densitySteps, innerSlotStep, rootDensityClasses, slotStep, valuesByStep } from './steps.ts'
 import type { UtilityEntry, UtilityValue } from './utility-table.ts'
 import { utilityTable } from './utility-table.ts'
 
@@ -103,6 +103,16 @@ const toWeight = (step: DensityStep) => `--ui-d${step}`
  * a step sets it, so a control slot reads the weights of its host.
  */
 const toHostWeight = (step: DensityStep) => `--ui-h${step}`
+
+/**
+ * The custom property that gives the count of steps that an inner slot is
+ * below `xs`: `2` under an `xs` host, `1` under an `sm` host, and `0` in each
+ * other scope. A part of an inner slot reads it to take less room than `xs`
+ * gives, as the chips of a TagInput do.
+ *
+ * @internal
+ */
+export const BELOW_XS = '--ui-below-xs'
 
 /** A stop of the spacing scale, such as `2` or `1.5`. */
 const isStop = (value: string) => /^\d+(\.\d+)?$/.test(value)
@@ -363,7 +373,7 @@ function parseProperty(modifier: string | null): string | null {
 }
 
 /** The custom properties that the stepped classes read: the weights, `--spacing`, and the names of Tailwind. */
-const RESERVED = /^--(?:ui-[dh](?:xs|sm|md|lg|xl)|spacing|tw-[a-z0-9-]*)$/i
+const RESERVED = /^--(?:ui-[dh](?:xs|sm|md|lg|xl)|ui-below-xs|spacing|tw-[a-z0-9-]*)$/i
 
 /** The selectors of the scopes of `step`: a root class, if the step has one, and `data-density`. */
 function formatScope(step: DensityStep): string {
@@ -374,40 +384,62 @@ function formatScope(step: DensityStep): string {
 	return mark ? `:root.${mark}, ${attribute}` : attribute
 }
 
-/** The weights and the host weights of a scope at `step`. */
+/** The weights and the host weights of a scope at `step`. A scope at a step is not below `xs`. */
 function weightsAt(step: DensityStep): Record<string, string> {
-	return Object.fromEntries(
-		densitySteps.flatMap((other) => {
-			const on = other === step ? '1' : '0'
+	return {
+		...Object.fromEntries(
+			densitySteps.flatMap((other) => {
+				const on = other === step ? '1' : '0'
 
-			return [
-				[toWeight(other), on],
-				[toHostWeight(other), on],
-			]
-		}),
-	)
+				return [
+					[toWeight(other), on],
+					[toHostWeight(other), on],
+				]
+			}),
+		),
+		[BELOW_XS]: '0',
+	}
 }
 
 /**
  * The base rules of the density scopes, from `densitySteps`,
- * `rootDensityClasses`, and `slotStep`.
+ * `rootDensityClasses`, `slotStep`, and `innerSlotStep`.
  *
  * The root is `md` with no mark. A root class has the specificity of `:root`
  * and a class, so it wins over `:root`. Each other scope sets the weights of
  * its step, and `md` sets them again. A control slot sets the weight of each
  * step to the sum of the host weights of the hosts whose slot takes that step.
  * The slot sets no host weight, so a slot in a slot takes the step of the
- * outer slot.
+ * outer slot. An inner slot does the same, two steps below its host.
  */
 function scopes(): CssInJs {
 	const rules: CssInJs = { ':root': weightsAt('md') }
 
 	for (const step of densitySteps) rules[formatScope(step)] = weightsAt(step)
 
-	rules["[data-density='slot']"] = Object.fromEntries(
+	rules["[data-density='slot']"] = { ...stepBelowHost(slotStep), [BELOW_XS]: '0' }
+
+	// Two steps below an `xs` host is two steps below `xs`, and two steps below
+	// an `sm` host is one step below `xs`.
+	rules["[data-density='inner']"] = {
+		...stepBelowHost(innerSlotStep),
+		[BELOW_XS]: `calc(${sum([`2 * var(${toHostWeight('xs')})`, `var(${toHostWeight('sm')})`])})`,
+	}
+
+	return rules
+}
+
+/**
+ * The weights of a scope below its host: the weight of each step is the sum of
+ * the host weights of the hosts that `toStep` maps to that step. The scope sets
+ * no host weight, so a scope of this kind in another one takes its step from
+ * the same host.
+ */
+function stepBelowHost(toStep: (host: DensityStep) => DensityStep): CssInJs {
+	return Object.fromEntries(
 		densitySteps.map((step) => {
 			const hosts = densitySteps
-				.filter((host) => slotStep(host) === step)
+				.filter((host) => toStep(host) === step)
 				.map((host) => `var(${toHostWeight(host)})`)
 
 			// `sum` gives `0` for no host and the host alone for one.
@@ -416,8 +448,6 @@ function scopes(): CssInJs {
 			return [toWeight(step), total]
 		}),
 	)
-
-	return rules
 }
 
 /**
