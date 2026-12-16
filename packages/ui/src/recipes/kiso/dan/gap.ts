@@ -107,8 +107,8 @@ export const gap = {
 		y: touchY,
 		/**
 		 * The touch gaps of the tag row of a tag input, at the step of the row: an
-		 * inner slot, two steps below the host. The block gap goes in
-		 * `--tags-gap-y`, and each chip takes its touch gap from it
+		 * inner slot, two steps below the host. The touch gap between two rows goes
+		 * in `--tags-gap-y`, and each chip takes its touch gap from it
 		 * (`kata/tag-input.ts`).
 		 */
 		tags: {

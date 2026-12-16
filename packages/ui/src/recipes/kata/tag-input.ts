@@ -43,7 +43,8 @@ export const k = defineKata({
 		//
 		// The row caps the hit areas of the remove buttons (`TouchTarget`) at the
 		// space between them. When the row wraps, the buttons of two rows are the
-		// `xs` gap of the row and the `py-ring-1` pad of two chips apart. Along the
+		// `xs` gap of the row and the `py-ring-1` pad of two chips apart, and 4px
+		// nearer below `xs` (`belowXs`). Along the
 		// row, a one-letter tag still puts the gap, the leading pad, and the inner
 		// gap of its chip between two buttons.
 		//
