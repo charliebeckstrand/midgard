@@ -9,7 +9,7 @@ import type { FieldCheck, FormAction, SettledCheck } from './engine/types'
  * check that rejects reports `null`, and the rejection goes on, so the console
  * shows it.
  *
- * @returns Cancels the check. A cancelled check reports nothing.
+ * @returns Cancels the check. A canceled check reports nothing.
  * @internal
  */
 function startCheck(
