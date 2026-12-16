@@ -73,7 +73,7 @@
 
 import type { PluginAPI, PluginCreator } from 'tailwindcss/plugin'
 import type { DensityStep } from './steps.ts'
-import { densitySteps, rootDensityClasses, slotStep, valuesByStep } from './steps.ts'
+import { densitySteps, innerStep, rootDensityClasses, slotStep, valuesByStep } from './steps.ts'
 import type { UtilityEntry, UtilityValue } from './utility-table.ts'
 import { utilityTable } from './utility-table.ts'
 
@@ -390,24 +390,38 @@ function weightsAt(step: DensityStep): Record<string, string> {
 
 /**
  * The base rules of the density scopes, from `densitySteps`,
- * `rootDensityClasses`, and `slotStep`.
+ * `rootDensityClasses`, `slotStep`, and `innerStep`.
  *
  * The root is `md` with no mark. A root class has the specificity of `:root`
  * and a class, so it wins over `:root`. Each other scope sets the weights of
  * its step, and `md` sets them again. A control slot sets the weight of each
  * step to the sum of the host weights of the hosts whose slot takes that step.
  * The slot sets no host weight, so a slot in a slot takes the step of the
- * outer slot.
+ * outer slot. An inner slot does the same, two steps below its host.
  */
 function scopes(): CssInJs {
 	const rules: CssInJs = { ':root': weightsAt('md') }
 
 	for (const step of densitySteps) rules[formatScope(step)] = weightsAt(step)
 
-	rules["[data-density='slot']"] = Object.fromEntries(
+	rules["[data-density='slot']"] = stepBelowHost(slotStep)
+
+	rules["[data-density='inner']"] = stepBelowHost(innerStep)
+
+	return rules
+}
+
+/**
+ * The weights of a scope below its host: the weight of each step is the sum of
+ * the host weights of the hosts that `toStep` maps to that step. The scope sets
+ * no host weight, so a scope of this kind in another one takes its step from
+ * the same host.
+ */
+function stepBelowHost(toStep: (host: DensityStep) => DensityStep): CssInJs {
+	return Object.fromEntries(
 		densitySteps.map((step) => {
 			const hosts = densitySteps
-				.filter((host) => slotStep(host) === step)
+				.filter((host) => toStep(host) === step)
 				.map((host) => `var(${toHostWeight(host)})`)
 
 			// `sum` gives `0` for no host and the host alone for one.
@@ -416,8 +430,6 @@ function scopes(): CssInJs {
 			return [toWeight(step), total]
 		}),
 	)
-
-	return rules
 }
 
 /**

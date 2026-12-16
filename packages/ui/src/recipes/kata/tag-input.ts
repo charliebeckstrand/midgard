@@ -11,37 +11,29 @@ export const k = defineKata({
 		// removable chip is `removable` of the Badge kata. The chip takes the step
 		// of the prefix scope, one step below the host Input.
 		badge: [focus.inset],
-		// Vertical padding for the tag row.
-		//
-		// A chip nearly fills the host Input's text-line box, so centered against
-		// the bare input it clears the frame by only the centering gap and reads
-		// squished. Padding the row one step above the control's `py` insets the
-		// chips and lets the frame grow to fit the row. The row is in the prefix
-		// slot, a scope one step below the host, so each value is for a host one
-		// step above: `xs` for an `sm` host, `sm` for `md`, and `md` for `lg`.
+		// The row of tags is an inner slot (`data-density="inner"`), two steps
+		// below the host Input, so a chip leaves room in a frame of the height of
+		// the Input. The row adds no block padding, and the field keeps the height
+		// of an Input.
 		//
 		// The row caps the hit areas of the remove buttons (`TouchTarget`) at the
 		// space between them. When the row wraps, the buttons of two rows are the
-		// `xs` gap of the row and the `py-ring-1` pad of two chips (3px each) apart:
-		// 10px in all at `md`. The gap steps with the scope, so the block cap is 1px
-		// less or more for each step below or above. Along the row, a one-letter tag
-		// still puts the gap, the leading pad, and the inner gap of its `xs` chip
-		// between two buttons, more than the inline cap at each step.
+		// `xs` gap of the row and the `py-ring-1` pad of two chips apart. Along the
+		// row, a one-letter tag still puts the gap, the leading pad, and the inner
+		// gap of its chip between two buttons.
 		//
 		// By default the row stays on one line and scrolls on the inline axis
 		// (`omote.rail`). A chip does not shrink with the other chips. A tag wider
 		// than the row truncates to the row (`BadgeRemovable`).
 		// With `wrap`, the row wraps.
 		tags: {
-			base: [dan.space.tags.y, dan.gap.touch.tags.x, dan.gap.touch.tags.y],
+			base: [dan.gap.touch.tags.x, dan.gap.touch.tags.y],
 			wrap: { true: '', false: [...omote.rail, '*:shrink-0'] },
 		},
 		/**
-		 * The box of the add button while the tags wrap. It has the height of one
-		 * row of tags: the block padding of the row, and inside it the line and the
-		 * `py-ring-1` pad of a chip. The button is centered in the box, so it aligns
-		 * with the first row of tags (`frame` of the Input kata). The suffix slot has
-		 * the step of the prefix slot, so the lengths match at each step.
+		 * The box of the add button while the tags wrap. A strut gives it the height
+		 * of one row of tags, and the button is centered in it, so it aligns with
+		 * the first row of tags (`frame` of the Input kata).
 		 *
 		 * The row of tags can fill the width up to the button. So the box keeps the
 		 * touch gap of the row (`--touch-target-gap-x`) as its start margin, and caps
@@ -50,9 +42,14 @@ export const k = defineKata({
 		 */
 		add: {
 			slots: {
-				row: ['flex', dan.space.tags.y, dan.gap.touch.tags.x, 'ms-(--touch-target-gap-x)'],
-				/** The box of the add button in `add.row`: the line and the pad of a chip. */
-				chip: [flex.row, 'min-h-lh py-ring-1', dan.text.chip],
+				row: [flex.row, dan.gap.touch.tags.x, 'ms-(--touch-target-gap-x)'],
+				/**
+				 * The strut of `add.row`, in an inner slot as the row of tags is, with no
+				 * width. A chip takes the height of its remove button and its pad
+				 * (`py-ring-1`), so the strut takes the same pad around the height of a bare
+				 * icon button.
+				 */
+				strut: ['w-0 box-content py-ring-1', dan.size.button.row],
 			},
 		},
 		// The text input keeps a width that a draft tag fits in: half of the frame,

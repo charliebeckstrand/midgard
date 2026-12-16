@@ -8007,30 +8007,6 @@
 		"defaultMessage": "Stroke width",
 		"description": "The label of a field of a playground in the docs. The field sets the prop strokeWidth of ProgressGauge, SignaturePad, Sparkline."
 	},
-	"docs.prop.tagColor": {
-		"defaultMessage": "Tag color",
-		"description": "The label of a field of a playground in the docs. The field sets the prop tagColor of TagInput."
-	},
-	"docs.prop.tagColor.amber": {
-		"defaultMessage": "Amber",
-		"description": "An option of the Tag color field of a playground in the docs. It sets the prop tagColor to 'amber' on TagInput."
-	},
-	"docs.prop.tagColor.blue": {
-		"defaultMessage": "Blue",
-		"description": "An option of the Tag color field of a playground in the docs. It sets the prop tagColor to 'blue' on TagInput."
-	},
-	"docs.prop.tagColor.green": {
-		"defaultMessage": "Green",
-		"description": "An option of the Tag color field of a playground in the docs. It sets the prop tagColor to 'green' on TagInput."
-	},
-	"docs.prop.tagColor.red": {
-		"defaultMessage": "Red",
-		"description": "An option of the Tag color field of a playground in the docs. It sets the prop tagColor to 'red' on TagInput."
-	},
-	"docs.prop.tagColor.zinc": {
-		"defaultMessage": "Zinc",
-		"description": "An option of the Tag color field of a playground in the docs. It sets the prop tagColor to 'zinc' on TagInput."
-	},
 	"docs.prop.texture": {
 		"defaultMessage": "Texture",
 		"description": "The label of a field of a playground in the docs. The field sets the prop texture of BarChart."

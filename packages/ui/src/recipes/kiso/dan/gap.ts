@@ -106,8 +106,8 @@ export const gap = {
 		/** The touch gap in a stack at each stop of `scale` above `0`. */
 		y: touchY,
 		/**
-		 * The touch gaps of the tag row of a tag input. The row is in the prefix
-		 * slot, one step below the host, and `kata/tag-input.ts` gives the lengths.
+		 * The touch gaps of the tag row of a tag input. The row is an inner slot,
+		 * two steps below the host, and `kata/tag-input.ts` gives the lengths.
 		 */
 		tags: {
 			x: 'density-set-[3,3,3.5,4,4]/[--touch-target-gap-x]',

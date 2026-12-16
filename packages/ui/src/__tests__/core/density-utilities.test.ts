@@ -205,8 +205,18 @@ describe('the base rules of the density scopes', () => {
 		})
 	})
 
+	it('steps an inner slot two steps below the host weights, and sets no host weight', () => {
+		expect(rules["[data-density='inner']"]).toEqual({
+			'--ui-dxs': 'calc(var(--ui-hxs) + var(--ui-hsm) + var(--ui-hmd))',
+			'--ui-dsm': 'var(--ui-hlg)',
+			'--ui-dmd': 'var(--ui-hxl)',
+			'--ui-dlg': '0',
+			'--ui-dxl': '0',
+		})
+	})
+
 	it('writes no other rule', () => {
-		expect(Object.keys(rules)).toHaveLength(densitySteps.length + 2)
+		expect(Object.keys(rules)).toHaveLength(densitySteps.length + 3)
 	})
 })
 

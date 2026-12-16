@@ -105,6 +105,14 @@ function useLockedTagsDescription(locked: boolean, tags: string[]) {
 }
 
 /**
+ * The look of each tag of a {@link TagInput}.
+ */
+export type TagInputTagOptions = {
+	/** The badge color of each tag. @defaultValue 'zinc' */
+	color?: Color
+}
+
+/**
  * Props for {@link TagInput}: controlled/uncontrolled tag list plus `max`, `validate`, the `onReject` report, and `<Form>` binding via `name`.
  *
  * @see {@link TagInput}
@@ -123,8 +131,8 @@ export type TagInputProps = Omit<
 > & {
 	/** Binds the tag list to an enclosing Form field. `Form.defaultValues` seeds `string[]`. */
 	name?: string
-	/** Badge color for every tag. @defaultValue 'zinc' */
-	tagColor?: Color
+	/** The look of each tag. */
+	tag?: TagInputTagOptions
 	/**
 	 * Controlled tag values. Pair it with `onValueChange`; `null` is
 	 * controlled-and-empty (CONVENTIONS §7.3).
@@ -249,7 +257,7 @@ export type TagInputProps = Omit<
 export function TagInput({
 	name,
 	size,
-	tagColor = 'zinc',
+	tag: { color: tagColor = 'zinc' } = {},
 	value,
 	defaultValue,
 	onValueChange,
@@ -466,6 +474,9 @@ export function TagInput({
 				ref={listRef}
 				data-slot="tags"
 				data-wrap={dataAttr(wrap)}
+				// An inner slot: the chips are two steps below the host, so the field
+				// keeps the height of an Input.
+				data-density="inner"
 				role="list"
 				aria-label={intl.formatMessage(messages.tags)}
 				// A disabled field dims its tags, and this state tells AT. WCAG 1.4.3
@@ -475,14 +486,14 @@ export function TagInput({
 				wrap={wrap}
 				className={k({ wrap }).tags}
 			>
-				{keyedTags.map(({ value: tag, key }, index) => (
-					// The chip sits in the prefix scope of the host Input, one step below
-					// the control, so it takes that step with no `size`. A locked chip has
-					// no remove button and no Tab stop.
+				{keyedTags.map(({ value: label, key }, index) => (
+					// The chip sits in the inner slot of the row, two steps below the
+					// control, so it takes that step with no `size`. A locked chip has no
+					// remove button and no Tab stop.
 					<BadgeRemovableInternal
 						key={key}
 						role="listitem"
-						label={tag}
+						label={label}
 						color={tagColor}
 						className={k().badge}
 						value={index}
@@ -549,11 +560,12 @@ export function TagInput({
 				prefix={badges}
 				suffix={
 					// With `wrap`, the button sits in a box with the height of one row of
-					// tags, so it aligns with the first row. The boxes are always there and
-					// only their classes change, so the first tag does not remount the
-					// button and take its focus.
+					// tags, so it aligns with the first row. The box is always there, and
+					// the strut holds its place in the children, so the first tag does
+					// not remount the button and take its focus.
 					<span className={cn(addBox && k().add.row)}>
-						<span className={cn(addBox && k().add.chip)}>{addButton}</span>
+						{addBox && <span aria-hidden data-density="inner" className={k().add.strut} />}
+						{addButton}
 					</span>
 				}
 				className={cn(k().input, className, atMax && 'cursor-not-allowed')}
