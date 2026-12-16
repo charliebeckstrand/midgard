@@ -140,6 +140,15 @@ export function ControlPickerTrigger({
 			className={className}
 			prefix={prefix}
 			suffix={suffix}
+			// The frame takes the press, as on Listbox, so a press on an affix also
+			// opens the picker. A press on the button bubbles here. The clear button
+			// stops its press. A disabled button gets no click, so the frame checks
+			// `disabled` for a press on an affix.
+			frameProps={{
+				onClick: () => {
+					if (!disabled) onOpenChange(!open)
+				},
+			}}
 		>
 			<HeadlessProvider>
 				<Button
@@ -163,7 +172,6 @@ export function ControlPickerTrigger({
 					data-open={dataAttr(open)}
 					data-disabled={dataAttr(disabled)}
 					{...validation}
-					onClick={() => onOpenChange(!open)}
 					onKeyDown={onTriggerKeyDown}
 					className={cn(slots.field)}
 				>

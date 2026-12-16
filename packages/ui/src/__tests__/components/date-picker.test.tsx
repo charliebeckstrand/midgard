@@ -170,6 +170,26 @@ describe('DatePicker', () => {
 		},
 	)
 
+	it('opens the calendar on a press on the prefix', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(<DatePicker prefix={<span>Expired</span>} />)
+
+		await user.click(getSlot(container, 'prefix'))
+
+		expect(screen.getByRole('combobox')).toBeExpanded()
+	})
+
+	it('stays closed on a press on the prefix while disabled', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(<DatePicker disabled prefix={<span>Expired</span>} />)
+
+		await user.click(getSlot(container, 'prefix'))
+
+		expect(screen.getByRole('combobox')).toBeCollapsed()
+	})
+
 	it('renders trigger button', () => {
 		const { container } = renderUI(<DatePicker />)
 
