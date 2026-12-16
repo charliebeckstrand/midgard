@@ -119,29 +119,30 @@ describe('the tag row of a TagInput (real browser)', () => {
 		},
 	)
 
-	// A wrapped row has the top padding of the frame, so its first row sits where
-	// one row of tags sits when it does not wrap.
-	it.each(['xs', 'sm', 'md', 'lg', 'xl'] as const)(
-		'keeps the first wrapped row at the inset of one row at %s',
-		(size) => {
-			const { container } = renderUI(
-				<div style={{ width: 300 }}>
-					<TagInput aria-label="One" size={size} defaultValue={['Design']} />
-					<TagInput aria-label="Wrapped" size={size} defaultValue={tags} wrap />
-				</div>,
-			)
+	// A framed, wrapped field has a top padding, so its first row sits where one
+	// row of tags sits when it does not wrap. A `bare` field takes no inset from
+	// the edge of its frame, so its first wrapped row starts at the top edge.
+	it.each(
+		(['xs', 'sm', 'md', 'lg', 'xl'] as const).flatMap((size) =>
+			(['default', 'bare'] as const).map((variant) => [size, variant] as const),
+		),
+	)('places the first wrapped row at %s, %s', (size, variant) => {
+		const { container } = renderUI(
+			<div style={{ width: 300 }}>
+				<TagInput aria-label="One" size={size} variant={variant} defaultValue={['Design']} />
+				<TagInput aria-label="Wrapped" size={size} variant={variant} defaultValue={tags} wrap />
+			</div>,
+		)
 
-			const [one, wrapped] = [
-				...container.querySelectorAll<HTMLElement>('[data-slot="control-frame"]'),
-			].map((frame) => {
-				const chip = getSlot(frame, 'badge')
+		const [one, wrapped] = [
+			...container.querySelectorAll<HTMLElement>('[data-slot="control-frame"]'),
+		].map(
+			(frame) =>
+				getSlot(frame, 'badge').getBoundingClientRect().top - frame.getBoundingClientRect().top,
+		) as [number, number]
 
-				return chip.getBoundingClientRect().top - frame.getBoundingClientRect().top
-			}) as [number, number]
-
-			expect(wrapped).toBeNear(one, HALF_PIXEL)
-		},
-	)
+		expect(wrapped).toBeNear(variant === 'bare' ? 0 : one, HALF_PIXEL)
+	})
 
 	it.each(['xs', 'sm', 'lg'] as const)('aligns the add button with the first row at %s', (size) => {
 		renderUI(
