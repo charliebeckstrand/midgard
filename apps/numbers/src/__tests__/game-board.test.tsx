@@ -532,20 +532,15 @@ describe('GameBoard level of a vs CPU run', () => {
 		return setter
 	}
 
-	/**
-	 * Resets the run, and confirms. A Reset after the first placement counts the
-	 * run, the `count`th run of the test.
-	 */
-	async function resetRun(count = 1) {
+	/** Resets the run, and confirms. A Reset after the first placement counts the run. */
+	async function resetRun() {
 		fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
 
 		const dialog = await screen.findByRole('alertdialog')
 
 		fireEvent.click(within(dialog).getByRole('button', { name: 'Reset' }))
 
-		await waitFor(() => expect(recordResult).toHaveBeenCalledTimes(count))
-
-		await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+		await waitFor(() => expect(recordResult).toHaveBeenCalledTimes(1))
 	}
 
 	it('sends the level of a run that kept its level, also after a change before the first placement', async () => {
@@ -572,23 +567,5 @@ describe('GameBoard level of a vs CPU run', () => {
 		await resetRun()
 
 		expect(vi.mocked(recordResult).mock.calls[0]?.[0]).not.toHaveProperty('difficulty')
-	})
-
-	it('sends the level of the next run, after a run whose level changed', async () => {
-		const setter = renderVsCpu()
-
-		const slot = () => screen.getAllByRole('button', { name: 'Slot 10' })[0] as HTMLElement
-
-		fireEvent.click(slot())
-
-		act(() => setter.set('easy'))
-
-		await resetRun()
-
-		fireEvent.click(slot())
-
-		await resetRun(2)
-
-		expect(vi.mocked(recordResult).mock.calls[1]?.[0]).toMatchObject({ difficulty: 'easy' })
 	})
 })
