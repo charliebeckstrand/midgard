@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Input } from '../../../components/input'
 import { TagInput } from '../../../components/tag-input'
+import { GlassProvider } from '../../../providers/glass'
 import { getSlot, renderUI, screen } from '../../helpers'
 import { HALF_PIXEL, LAYOUT_UNIT } from '../../helpers/geometry/tolerance'
 
@@ -86,6 +87,9 @@ describe('the tag row of a TagInput (real browser)', () => {
 		expect(input.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 			last.getBoundingClientRect().bottom,
 		)
+
+		// The input takes the full row below the tags, under the add button too.
+		expect(input.getBoundingClientRect().right).toBeGreaterThan(add.getBoundingClientRect().right)
 	})
 
 	// The row of tags is an inner slot, two steps below the field, and an `sm` or
@@ -118,6 +122,40 @@ describe('the tag row of a TagInput (real browser)', () => {
 			}
 		},
 	)
+
+	// A framed, wrapped field has a top padding, so its first row sits where one
+	// row of tags sits when it does not wrap. A `bare` field takes no inset from
+	// the edge of its frame, so its first wrapped row starts at the top edge.
+	it.each(
+		(['xs', 'sm', 'md', 'lg', 'xl'] as const).flatMap((size) =>
+			(['default', 'outline', 'soft', 'glass', 'bare'] as const).map(
+				(variant) => [size, variant] as const,
+			),
+		),
+	)('places the first wrapped row at %s, %s', (size, variant) => {
+		// A field inside a glass panel takes the `glass` surface.
+		const surface = variant === 'glass' ? undefined : variant
+
+		const fields = (
+			<div style={{ width: 300 }}>
+				<TagInput aria-label="One" size={size} variant={surface} defaultValue={['Design']} />
+				<TagInput aria-label="Wrapped" size={size} variant={surface} defaultValue={tags} wrap />
+			</div>
+		)
+
+		const { container } = renderUI(
+			variant === 'glass' ? <GlassProvider>{fields}</GlassProvider> : fields,
+		)
+
+		const [one, wrapped] = [
+			...container.querySelectorAll<HTMLElement>('[data-slot="control-frame"]'),
+		].map(
+			(frame) =>
+				getSlot(frame, 'badge').getBoundingClientRect().top - frame.getBoundingClientRect().top,
+		) as [number, number]
+
+		expect(wrapped).toBeNear(variant === 'bare' ? 0 : one, HALF_PIXEL)
+	})
 
 	it.each(['xs', 'sm', 'lg'] as const)('aligns the add button with the first row at %s', (size) => {
 		renderUI(
