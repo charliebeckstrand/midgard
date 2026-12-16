@@ -94,6 +94,32 @@ function changeValidationFields<T>(
 	)
 }
 
+/**
+ * Gives `checks` without the check of each field whose value changes from
+ * `prev` to `next`. Such a check validates the old value, so its result must
+ * not land. A field that keeps its value keeps its check, as it keeps its
+ * issues. Gives the same reference when no check drops.
+ *
+ * @internal
+ */
+function keepSameValueChecks<T>(
+	checks: Record<string, FieldCheck>,
+	prev: T,
+	next: T,
+): Record<string, FieldCheck> {
+	let kept = checks
+
+	for (const key in checks) {
+		if (Object.is(prev[key as keyof T], next[key as keyof T])) continue
+
+		if (kept === checks) kept = { ...checks }
+
+		delete kept[key]
+	}
+
+	return kept
+}
+
 /** Gives `external` without `name`, or the same reference when `name` is not in it. @internal */
 function dropExternal(external: Record<string, true>, name: string): Record<string, true> {
 	if (!Object.hasOwn(external, name)) return external
@@ -249,12 +275,11 @@ export function formReducer<T extends Record<string, unknown>>(
 		case 'sync-values':
 			if (state.values === action.values && state.defaults === action.values) return state
 
-			// New values drop each check in flight, which validates the old values.
 			return {
 				...state,
 				values: action.values,
 				defaults: action.values,
-				checks: state.values === action.values ? state.checks : {},
+				checks: keepSameValueChecks(state.checks, state.values, action.values),
 			}
 		case 'reset': {
 			const defaults = action.defaults ?? state.defaults

@@ -247,12 +247,17 @@ describe('formReducer', () => {
 			expect(next.checks.name).not.toBe(check)
 		})
 
-		it('drops each check in flight when new controlled values arrive', () => {
-			const prior: FormState<Values> = { ...initialState(), checks: { name: makeCheck() } }
+		it('drops the check of each field that new controlled values change', () => {
+			const name = makeCheck()
+
+			const age = makeCheck()
+
+			const prior: FormState<Values> = { ...initialState(), checks: { name, age } }
 
 			const next = formReducer(prior, { type: 'sync-values', values: { name: 'bob', age: 0 } })
 
-			expect(next.checks).toEqual({})
+			// The age keeps its value, so its check still validates it.
+			expect(next.checks).toEqual({ age })
 		})
 
 		it('drops the check of a field that a later value validates at once', () => {
