@@ -4,24 +4,20 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import type { User } from 'auth'
 import { UIProvider } from 'ui/providers/ui'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { readBoard } from '../api/leaderboard-api'
 import { readStats } from '../api/stats-api'
 import { NumbersMenu } from '../components/numbers-menu/numbers-menu'
 import { RunPreloadProvider } from '../components/run-preload'
 import type { Route } from '../utilities/seed'
 
-// The menu loads the Leaderboard dialog, and the Stats dialog and its bar chart,
-// in idle time (`useIntentLoad`, `useIdleLoad`). These imports load those
-// modules before the cases run. Thus a case waits for the dialog to open, not
+// The menu loads the Stats dialog and its bar chart in idle time
+// (`useIdleLoad`). This import loads those modules before the cases run.
+// Thus a case waits for the dialog to open, not
 // for the first transform of the module. On a slow machine,
 // that transform took longer than the budget of `findByRole` (CONVENTIONS.md
 // §10.14).
-import '../components/leaderboard-dialog'
 import '../components/stats-dialog'
 
 vi.mock('../api/stats-api', () => ({ readStats: vi.fn() }))
-
-vi.mock('../api/leaderboard-api', () => ({ readBoard: vi.fn() }))
 
 const push = vi.fn()
 
@@ -44,8 +40,6 @@ function renderMenu(user?: User, route: Route = 'solo') {
 }
 
 beforeEach(() => {
-	vi.mocked(readBoard).mockResolvedValue({ players: 0, entries: [] })
-
 	vi.useFakeTimers({ toFake: ['Date'] })
 
 	vi.setSystemTime(new Date(2026, 10, 16, 12))
@@ -73,17 +67,7 @@ describe('NumbersMenu', () => {
 		await waitFor(() => expect(document.activeElement).toBe(standard))
 	})
 
-	it('opens Leaderboard, whose code loads on use', async () => {
-		renderMenu()
-
-		fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
-
-		fireEvent.click(await screen.findByRole('menuitem', { name: 'Leaderboard' }))
-
-		expect(await screen.findByRole('dialog', { name: 'Leaderboard' })).toBeInTheDocument()
-	})
-
-	it('lists the modes in order, Standard then Vs CPU, with Leaderboard between two dividers', async () => {
+	it('lists the modes in order, Standard then Vs CPU, and the account under a divider', async () => {
 		renderMenu()
 
 		fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
@@ -94,22 +78,7 @@ describe('NumbersMenu', () => {
 			row.tagName === 'HR' ? '---' : row.textContent,
 		)
 
-		// A divider above and below Leaderboard sets it apart from the routes and the account.
-		expect(rows).toEqual(['Standard', 'Vs CPU', '---', 'Leaderboard', '---', 'Sign in'])
-	})
-
-	it('reads the boards of today when the menu opens, so the leaderboard opens with its rows', async () => {
-		renderMenu()
-
-		expect(readBoard).not.toHaveBeenCalled()
-
-		fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
-
-		await waitFor(() => expect(readBoard).toHaveBeenCalledTimes(2))
-
-		for (const mode of ['solo', 'vsCpu'] as const) {
-			expect(readBoard).toHaveBeenCalledWith('20261116', mode)
-		}
+		expect(rows).toEqual(['Standard', 'Vs CPU', '---', 'Sign in'])
 	})
 
 	it.each([
@@ -178,7 +147,7 @@ describe('NumbersMenu', () => {
 
 		fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
 
-		await waitFor(() => expect(readBoard).toHaveBeenCalledTimes(2))
+		await screen.findByRole('menuitem', { name: 'Standard' })
 
 		expect(readStats).not.toHaveBeenCalled()
 	})

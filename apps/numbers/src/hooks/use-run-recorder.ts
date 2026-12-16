@@ -11,7 +11,7 @@ import { SLOTS, countPlaced, getOutcome, getStatus, isEnded, playCpu } from '../
  * Gives the function that counts a finished run toward the stats of `user`.
  * The score is the count of the filled slots, and the date is the date of the
  * reader. A vs CPU run also sends whether it beat the CPU at `difficulty`,
- * because only a win counts on the vs CPU leaderboard. A run that a Reset ends
+ * which gives the Win % of the stats. A run that a Reset ends
  * has no outcome, and does not beat the CPU. A run counts only for a user with
  * a verified email, because the gateway refuses the write of any other reader.
  */
