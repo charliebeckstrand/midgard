@@ -32,7 +32,7 @@ describe('useRecordResult', () => {
 	it.each([
 		[{ seed: TODAY, mode: 'solo' }, 'solo'],
 		[{ seed: 'k3x9q2', mode: 'solo' }, 'solo'],
-		[{ seed: 'k3x9q2', mode: 'vsCpu', beatCpu: true }, 'vsCpu'],
+		[{ seed: 'k3x9q2', mode: 'vsCpu', beatCpu: true, difficulty: 'hard' }, 'hard'],
 	] as const)('makes the board of the day of %j stale: %s', async (run, board) => {
 		vi.mocked(recordResult).mockResolvedValue({} as NumbersStats)
 
@@ -45,18 +45,19 @@ describe('useRecordResult', () => {
 		)
 	})
 
-	it.each([false, undefined])(
-		'makes no board stale for a vs CPU run with beatCpu %s',
-		async (beatCpu) => {
-			vi.mocked(recordResult).mockResolvedValue({} as NumbersStats)
+	it.each([
+		{ beatCpu: false, difficulty: 'normal' },
+		{ beatCpu: undefined, difficulty: 'normal' },
+		{ beatCpu: true, difficulty: undefined },
+	] as const)('makes no board stale for a vs CPU run with %j', async (outcome) => {
+		vi.mocked(recordResult).mockResolvedValue({} as NumbersStats)
 
-			const { result, invalidate } = renderRecorder()
+		const { result, invalidate } = renderRecorder()
 
-			result.current.mutate({ seed: 'k3x9q2', mode: 'vsCpu', beatCpu, score: 10, today: TODAY })
+		result.current.mutate({ seed: 'k3x9q2', mode: 'vsCpu', ...outcome, score: 10, today: TODAY })
 
-			await waitFor(() => expect(result.current.isSuccess).toBe(true))
+		await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
-			expect(invalidate).not.toHaveBeenCalled()
-		},
-	)
+		expect(invalidate).not.toHaveBeenCalled()
+	})
 })
