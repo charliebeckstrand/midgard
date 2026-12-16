@@ -214,6 +214,23 @@ describe('formReducer', () => {
 			expect(Object.keys(next.checks)).toEqual(['name'])
 		})
 
+		it('keeps the check in flight of a field that a touch marks', () => {
+			const check = makeCheck()
+
+			const prior: FormState<Values> = { ...initialState(), checks: { name: check } }
+
+			const next = formReducer(prior, {
+				type: 'set-touched',
+				names: ['name'],
+				validate: pending,
+				validateOn: 'change',
+			})
+
+			expect(next.touched).toEqual({ name: true })
+
+			expect(next.checks.name).toBe(check)
+		})
+
 		it('drops the check of a field that a later value validates at once', () => {
 			const prior: FormState<Values> = { ...initialState(), checks: { name: makeCheck() } }
 

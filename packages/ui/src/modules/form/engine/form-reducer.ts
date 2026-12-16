@@ -36,7 +36,8 @@ function nextChecks(
 /**
  * Applies the `set-touched` action: marks the named fields touched, then
  * validates each field that it marks unless `validateOn` is `'submit'`. A field
- * that is already touched keeps its result.
+ * that is already touched keeps its result, and a field whose check is in
+ * flight keeps its check, which already validates the current value.
  *
  * @internal
  */
@@ -57,7 +58,9 @@ function touchFields<T extends Record<string, unknown>>(
 		return { ...state, touched: nextTouched }
 	}
 
-	const run = runValidators(action.validate, state.values, nextTouched, action.validateOn, names)
+	const fields = names.filter((name) => !Object.hasOwn(state.checks, name))
+
+	const run = runValidators(action.validate, state.values, nextTouched, action.validateOn, fields)
 
 	return {
 		...state,
