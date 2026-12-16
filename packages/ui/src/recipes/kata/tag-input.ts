@@ -4,13 +4,34 @@ import { dan, narabi, omote, sen } from '../kiso'
 const { flex } = narabi
 const { focus } = sen
 
+/**
+ * The chip below `xs`. Under an `xs` or an `sm` host, the inner slot of the
+ * row is below `xs`, and the core sets `--ui-below-xs` to `1` there (`BELOW_XS`
+ * in `core/density/utilities.ts`). Then the chips take the `xs` step and 4px
+ * less height: 24px, so the frame of an `sm` field keeps 4px around a chip, and
+ * an `xs` field 1px. The text keeps the `xs` size. Each value is `0` while the
+ * row is at a step.
+ */
+const belowXs = {
+	chip: [
+		// The label takes a line 2px shorter: 18px for the 12px text of `xs`.
+		'*:not-data-slot:leading-[calc(1lh-var(--spacing)*0.5*var(--ui-below-xs))]',
+		// The remove button takes only the room of its glyph: its margin cancels
+		// the block padding of a bare icon button at `xs` (`dan.size.button.bare`).
+		// Its hit area stays (`TouchTarget`).
+		'*:data-[slot=icon-button]:my-[calc(var(--spacing)*-0.75*var(--ui-below-xs))]',
+	],
+	/** The strut of the add button takes the same 4px less than a chip at `xs`. */
+	strut: 'my-[calc(var(--spacing)*-0.5*var(--ui-below-xs))]',
+}
+
 export const k = defineKata({
 	slots: {
 		// A tag's bordered, inline box can't carry an outset stroke; focus reads
 		// through an inset ring (see `sen.focus` shapes). The leading pad of the
 		// removable chip is `removable` of the Badge kata. The chip takes the step
 		// of the prefix scope, one step below the host Input.
-		badge: [focus.inset],
+		badge: [focus.inset, ...belowXs.chip],
 		// The row of tags is an inner slot (`data-density="inner"`), two steps
 		// below the host Input, so a chip leaves room in a frame of the height of
 		// the Input. The row adds no block padding, and the field keeps the height
@@ -49,7 +70,7 @@ export const k = defineKata({
 				 * (`py-ring-1`), so the strut takes the same pad around the height of a bare
 				 * icon button.
 				 */
-				strut: ['w-0 box-content py-ring-1', dan.size.button.row],
+				strut: ['w-0 box-content py-ring-1', dan.size.button.row, belowXs.strut],
 			},
 		},
 		// The text input keeps a width that a draft tag fits in: half of the frame,

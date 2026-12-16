@@ -167,13 +167,16 @@ describe('the base rules of the density scopes', () => {
 	const [rules] = base as [CssInJs]
 
 	/** The weights that a scope at `step` sets: 1 for its step, and 0 for each other step. */
-	const getWeights = (step: DensityStep) =>
-		Object.fromEntries(
+	// A scope at a step is not below `xs`.
+	const getWeights = (step: DensityStep) => ({
+		...Object.fromEntries(
 			densitySteps.flatMap((other) => [
 				[`--ui-d${other}`, other === step ? '1' : '0'],
 				[`--ui-h${other}`, other === step ? '1' : '0'],
 			]),
-		)
+		),
+		'--ui-below-xs': '0',
+	})
 
 	it('writes one set of base rules', () => {
 		expect(base).toHaveLength(1)
@@ -202,6 +205,7 @@ describe('the base rules of the density scopes', () => {
 			'--ui-dmd': 'var(--ui-hlg)',
 			'--ui-dlg': 'var(--ui-hxl)',
 			'--ui-dxl': '0',
+			'--ui-below-xs': '0',
 		})
 	})
 
@@ -212,6 +216,8 @@ describe('the base rules of the density scopes', () => {
 			'--ui-dmd': 'var(--ui-hxl)',
 			'--ui-dlg': '0',
 			'--ui-dxl': '0',
+			// Two steps below an `xs` or an `sm` host is below `xs`.
+			'--ui-below-xs': 'calc(var(--ui-hxs) + var(--ui-hsm))',
 		})
 	})
 

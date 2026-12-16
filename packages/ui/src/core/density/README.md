@@ -97,6 +97,14 @@ The slot opens no context, so a panel that a slot opens, such as a tooltip, take
 A Badge, an Icon, a LoadingSpinner, or a Button in the slot therefore steps down with no `size`.
 The affix compensation constants of `kumi/control/affix` assume the stepped-down chip.
 
+An inner slot writes `data-density="inner"`.
+It is a scope two steps below its host, also inside the slot of that host (`innerStep` in [`steps.ts`](steps.ts)).
+The row of chips of a TagInput is an inner slot, so a chip leaves room in a frame of the height of the control.
+Two steps below an `xs` or an `sm` host is below `xs`.
+The inner slot then takes `xs`, and it sets `--ui-below-xs` to `1` (`BELOW_XS` in [`utilities.ts`](utilities.ts)).
+Each other scope sets it to `0`.
+A part of the inner slot reads it to take less room than `xs` gives, as the chips of a TagInput do.
+
 ## Density in JS
 
 A scope also opens the density context, one `DensityStep`.

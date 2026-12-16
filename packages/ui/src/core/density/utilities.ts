@@ -104,6 +104,16 @@ const toWeight = (step: DensityStep) => `--ui-d${step}`
  */
 const toHostWeight = (step: DensityStep) => `--ui-h${step}`
 
+/**
+ * The custom property that is `1` in an inner slot whose host is `xs` or `sm`,
+ * where two steps below the host is below `xs`, and `0` in each other scope. A
+ * part of an inner slot reads it to take less room than `xs` gives, as the
+ * chips of a TagInput do.
+ *
+ * @internal
+ */
+export const BELOW_XS = '--ui-below-xs'
+
 /** A stop of the spacing scale, such as `2` or `1.5`. */
 const isStop = (value: string) => /^\d+(\.\d+)?$/.test(value)
 
@@ -363,7 +373,7 @@ function parseProperty(modifier: string | null): string | null {
 }
 
 /** The custom properties that the stepped classes read: the weights, `--spacing`, and the names of Tailwind. */
-const RESERVED = /^--(?:ui-[dh](?:xs|sm|md|lg|xl)|spacing|tw-[a-z0-9-]*)$/i
+const RESERVED = /^--(?:ui-[dh](?:xs|sm|md|lg|xl)|ui-below-xs|spacing|tw-[a-z0-9-]*)$/i
 
 /** The selectors of the scopes of `step`: a root class, if the step has one, and `data-density`. */
 function formatScope(step: DensityStep): string {
@@ -374,18 +384,21 @@ function formatScope(step: DensityStep): string {
 	return mark ? `:root.${mark}, ${attribute}` : attribute
 }
 
-/** The weights and the host weights of a scope at `step`. */
+/** The weights and the host weights of a scope at `step`. A scope at a step is not below `xs`. */
 function weightsAt(step: DensityStep): Record<string, string> {
-	return Object.fromEntries(
-		densitySteps.flatMap((other) => {
-			const on = other === step ? '1' : '0'
+	return {
+		...Object.fromEntries(
+			densitySteps.flatMap((other) => {
+				const on = other === step ? '1' : '0'
 
-			return [
-				[toWeight(other), on],
-				[toHostWeight(other), on],
-			]
-		}),
-	)
+				return [
+					[toWeight(other), on],
+					[toHostWeight(other), on],
+				]
+			}),
+		),
+		[BELOW_XS]: '0',
+	}
 }
 
 /**
@@ -404,9 +417,13 @@ function scopes(): CssInJs {
 
 	for (const step of densitySteps) rules[formatScope(step)] = weightsAt(step)
 
-	rules["[data-density='slot']"] = stepBelowHost(slotStep)
+	rules["[data-density='slot']"] = { ...stepBelowHost(slotStep), [BELOW_XS]: '0' }
 
-	rules["[data-density='inner']"] = stepBelowHost(innerStep)
+	// Two steps below an `xs` or an `sm` host is below `xs`.
+	rules["[data-density='inner']"] = {
+		...stepBelowHost(innerStep),
+		[BELOW_XS]: `calc(${sum([`var(${toHostWeight('xs')})`, `var(${toHostWeight('sm')})`])})`,
+	}
 
 	return rules
 }
