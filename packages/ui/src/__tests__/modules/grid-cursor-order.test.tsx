@@ -557,7 +557,16 @@ describe('Grid cursor over master-detail rows', () => {
 
 		const toggle = screen.getByRole('button', { name: 'Details for row 1' })
 
+		const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+
 		expect(fireEvent.mouseDown(toggle)).toBe(false)
+
+		// The toggle is in view, so the focus does not scroll.
+		const onGrid = focus.mock.calls.filter((_, index) => focus.mock.contexts[index] === grid)
+
+		expect(onGrid).toEqual([[{ preventScroll: true }]])
+
+		focus.mockRestore()
 
 		fireEvent.click(toggle)
 
