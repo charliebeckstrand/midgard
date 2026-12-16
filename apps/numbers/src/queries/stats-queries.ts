@@ -2,7 +2,7 @@
 
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
-import { toBoardMode } from '../api/leaderboard-api'
+import { toBoardName } from '../api/leaderboard-api'
 import type { NumbersStats, RunResult } from '../api/stats-api'
 import { readStats, recordResult } from '../api/stats-api'
 import { boardKey } from './leaderboard-queries'
@@ -43,7 +43,7 @@ export function useRecordResult() {
 		onSuccess: (stats, result: RunResult) => {
 			client.setQueryData<NumbersStats>(statsQuery.queryKey, stats)
 
-			const board = toBoardMode(result)
+			const board = toBoardName(result)
 
 			if (board) client.invalidateQueries({ queryKey: boardKey(result.today, board) })
 		},

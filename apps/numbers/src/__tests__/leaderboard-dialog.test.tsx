@@ -2,15 +2,26 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from 'auth'
+import { writeCookie } from 'ui/core'
 import { UIProvider } from 'ui/providers/ui'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { Board } from '../api/leaderboard-api'
 import { readBoard } from '../api/leaderboard-api'
+import { GameSettingsProvider } from '../components/game-settings'
 import { LeaderboardDialog } from '../components/leaderboard-dialog'
+import type { GameSettings } from '../utilities/settings'
 
 vi.mock('../api/leaderboard-api', () => ({
 	readBoard: vi.fn(),
 }))
+
+/** The settings of the request, as the page gives them. The browser reads each from its cookie. */
+const SETTINGS: GameSettings = {
+	autoDraw: true,
+	showScore: true,
+	placementOrder: true,
+	difficulty: 'normal',
+}
 
 /** A user, verified or not, with the name of their account. */
 const makeUser = (verified: boolean, name: string | null = 'Grace') =>
@@ -26,7 +37,9 @@ function renderDialog(user?: User) {
 	return render(
 		<QueryClientProvider client={client}>
 			<UIProvider>
-				<LeaderboardDialog open onOpenChange={() => {}} user={user} />
+				<GameSettingsProvider settings={SETTINGS}>
+					<LeaderboardDialog open onOpenChange={() => {}} user={user} />
+				</GameSettingsProvider>
 			</UIProvider>
 		</QueryClientProvider>,
 	)
@@ -94,36 +107,78 @@ describe('LeaderboardDialog', () => {
 	})
 
 	it('reads the boards of the day, in the order of the menu, and shows the board of each tab', async () => {
-		vi.mocked(readBoard).mockImplementation(async (_date, mode) =>
-			board(1, [{ rank: 1, name: `Top ${mode}`, score: 12, you: false }]),
+		vi.mocked(readBoard).mockImplementation(async (_date, name) =>
+			board(1, [{ rank: 1, name: `Top ${name}`, score: 12, you: false }]),
 		)
 
 		renderDialog(makeUser(true))
 
 		await screen.findByText('Top solo')
 
-		expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Standard', 'Vs CPU'])
+		const boards = screen.getByRole('tablist', { name: 'Board' })
+
+		expect(
+			within(boards)
+				.getAllByRole('tab')
+				.map((tab) => tab.textContent),
+		).toEqual(['Standard', 'Vs CPU'])
 
 		expect(screen.getByRole('tab', { name: 'Standard' }).getAttribute('aria-selected')).toBe('true')
 
-		for (const mode of ['solo', 'vsCpu'] as const) {
-			expect(readBoard).toHaveBeenCalledWith('20261116', mode)
+		for (const name of ['solo', 'normal'] as const) {
+			expect(readBoard).toHaveBeenCalledWith('20261116', name)
 		}
 
 		fireEvent.click(screen.getByRole('tab', { name: 'Vs CPU' }))
 
-		expect(await screen.findByText('Top vsCpu')).toBeInTheDocument()
+		expect(await screen.findByText('Top normal')).toBeInTheDocument()
+	})
+
+	it('opens Vs CPU on the level of the reader, and shows the board of each level', async () => {
+		writeCookie('numbers-difficulty', 'hard')
+
+		onTestFinished(() => writeCookie('numbers-difficulty', 'normal'))
+
+		vi.mocked(readBoard).mockImplementation(async (_date, name) =>
+			board(1, [{ rank: 1, name: `Top ${name}`, score: 12, you: false }]),
+		)
+
+		renderDialog(makeUser(true))
+
+		await waitFor(() => expect(readBoard).toHaveBeenCalledWith('20261116', 'hard'))
+
+		fireEvent.click(screen.getByRole('tab', { name: 'Vs CPU' }))
+
+		const levels = screen.getByRole('tablist', { name: 'CPU difficulty' })
+
+		expect(
+			within(levels)
+				.getAllByRole('tab')
+				.map((tab) => tab.textContent),
+		).toEqual(['Easy', 'Normal', 'Hard'])
+
+		expect(within(levels).getByRole('tab', { name: 'Hard' }).getAttribute('aria-selected')).toBe(
+			'true',
+		)
+
+		expect(await screen.findByText('Top hard')).toBeInTheDocument()
+
+		expect(readBoard).not.toHaveBeenCalledWith('20261116', 'easy')
+
+		fireEvent.click(within(levels).getByRole('tab', { name: 'Easy' }))
+
+		expect(await screen.findByText('Top easy')).toBeInTheDocument()
 	})
 
 	it('keeps the rows of the last day, dimmed, until the rows of the new day arrive', async () => {
 		// The answers for the earlier day, by board, held until the test lets them arrive.
 		const arrive = new Map<string, (value: Board) => void>()
 
-		vi.mocked(readBoard).mockImplementation((date, mode) =>
+		vi.mocked(readBoard).mockImplementation((date, name) =>
 			date === '20261116'
 				? Promise.resolve(board(1, [{ rank: 1, name: 'Ada', score: 15, you: false }]))
 				: new Promise((resolve) => {
-						arrive.set(mode, resolve)
+						arrive.set(name, resolve)
 					}),
 		)
 
@@ -217,7 +272,9 @@ describe('LeaderboardDialog', () => {
 		const dialog = (user?: User) => (
 			<QueryClientProvider client={client}>
 				<UIProvider>
-					<LeaderboardDialog open onOpenChange={() => {}} user={user} />
+					<GameSettingsProvider settings={SETTINGS}>
+						<LeaderboardDialog open onOpenChange={() => {}} user={user} />
+					</GameSettingsProvider>
 				</UIProvider>
 			</QueryClientProvider>
 		)

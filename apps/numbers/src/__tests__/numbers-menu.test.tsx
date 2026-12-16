@@ -6,9 +6,11 @@ import { UIProvider } from 'ui/providers/ui'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readBoard } from '../api/leaderboard-api'
 import { readStats } from '../api/stats-api'
+import { GameSettingsProvider } from '../components/game-settings'
 import { NumbersMenu } from '../components/numbers-menu/numbers-menu'
 import { RunPreloadProvider } from '../components/run-preload'
 import type { Route } from '../utilities/seed'
+import type { GameSettings } from '../utilities/settings'
 
 // The menu loads the Leaderboard dialog, and the Stats dialog and its bar chart,
 // in idle time (`useIntentLoad`, `useIdleLoad`). These imports load those
@@ -29,6 +31,14 @@ const prefetch = vi.fn()
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, prefetch }) }))
 
+/** The settings of the request, as the page gives them. The browser reads each from its cookie. */
+const SETTINGS: GameSettings = {
+	autoDraw: true,
+	showScore: true,
+	placementOrder: true,
+	difficulty: 'normal',
+}
+
 /** A user, verified or not. */
 const makeUser = (verified: boolean) => ({ id: 'user-1', is_verified: verified }) as User
 
@@ -37,7 +47,9 @@ function renderMenu(user?: User, route: Route = 'solo') {
 	return render(
 		<QueryClientProvider client={new QueryClient()}>
 			<UIProvider>
-				<NumbersMenu user={user} route={route} />
+				<GameSettingsProvider settings={SETTINGS}>
+					<NumbersMenu user={user} route={route} />
+				</GameSettingsProvider>
 			</UIProvider>
 		</QueryClientProvider>,
 	)
@@ -98,7 +110,7 @@ describe('NumbersMenu', () => {
 		expect(rows).toEqual(['Standard', 'Vs CPU', '---', 'Leaderboard', '---', 'Sign in'])
 	})
 
-	it('reads the boards of today when the menu opens, so the leaderboard opens with its rows', async () => {
+	it('reads the boards of today at the level of the reader when the menu opens, so the leaderboard opens with its rows', async () => {
 		renderMenu()
 
 		expect(readBoard).not.toHaveBeenCalled()
@@ -107,8 +119,8 @@ describe('NumbersMenu', () => {
 
 		await waitFor(() => expect(readBoard).toHaveBeenCalledTimes(2))
 
-		for (const mode of ['solo', 'vsCpu'] as const) {
-			expect(readBoard).toHaveBeenCalledWith('20261116', mode)
+		for (const board of ['solo', 'normal'] as const) {
+			expect(readBoard).toHaveBeenCalledWith('20261116', board)
 		}
 	})
 
@@ -218,9 +230,11 @@ describe('NumbersMenu', () => {
 		render(
 			<QueryClientProvider client={new QueryClient()}>
 				<UIProvider>
-					<RunPreloadProvider vsCpu={route === 'vsCpu'}>
-						<NumbersMenu route={route} />
-					</RunPreloadProvider>
+					<GameSettingsProvider settings={SETTINGS}>
+						<RunPreloadProvider vsCpu={route === 'vsCpu'}>
+							<NumbersMenu route={route} />
+						</RunPreloadProvider>
+					</GameSettingsProvider>
 				</UIProvider>
 			</QueryClientProvider>,
 		)

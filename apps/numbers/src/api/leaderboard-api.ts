@@ -15,22 +15,35 @@ export type Board = components['schemas']['NumbersBoard']
 /** One row of a leaderboard. */
 export type BoardEntry = Board['entries'][number]
 
-/** A board of a day: `solo` for the solo runs, and `vsCpu` for the runs that beat the CPU. */
-export type BoardMode = paths['/api/games/numbers/daily']['get']['parameters']['query']['mode']
+/** The query of a board of a day. */
+type BoardQuery = paths['/api/games/numbers/daily']['get']['parameters']['query']
+
+/** A level of the CPU. */
+type Level = NonNullable<BoardQuery['difficulty']>
+
+/**
+ * A board of a day: `solo` for the solo runs, or a level of the CPU for the
+ * vs CPU runs that beat the CPU at that level.
+ */
+export type BoardName = 'solo' | Level
 
 const mimir = createMimirClient()
 
-/** The board `mode` of the day `date` (`YYYYMMDD`). */
-export function readBoard(date: string, mode: BoardMode): Promise<Board> {
-	return unwrap(mimir.GET('/api/games/numbers/daily', { params: { query: { date, mode } } }))
+/** The board `board` of the day `date` (`YYYYMMDD`). */
+export function readBoard(date: string, board: BoardName): Promise<Board> {
+	const query: BoardQuery =
+		board === 'solo' ? { date, mode: 'solo' } : { date, mode: 'vsCpu', difficulty: board }
+
+	return unwrap(mimir.GET('/api/games/numbers/daily', { params: { query } }))
 }
 
 /**
  * The board that a run counts on, by the rule that Mimir also uses, or `null`
- * for a vs CPU run that did not beat the CPU.
+ * for a vs CPU run that did not beat the CPU, or that has no level because the
+ * level changed during the run.
  */
-export function toBoardMode(result: RunResult): BoardMode | null {
-	if (result.mode === 'vsCpu') return result.beatCpu ? 'vsCpu' : null
+export function toBoardName(result: RunResult): BoardName | null {
+	if (result.mode === 'vsCpu') return result.beatCpu && result.difficulty ? result.difficulty : null
 
 	return 'solo'
 }

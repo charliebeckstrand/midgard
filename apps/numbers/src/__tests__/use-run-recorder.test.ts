@@ -31,7 +31,7 @@ describe('useRunRecorder', () => {
 	it('sends the solo run of a verified user, with its score, mode, and date', () => {
 		const { result } = renderHook(() => useRunRecorder(makeUser(true), 'solo', 'normal'))
 
-		result.current(game)
+		result.current(game, false)
 
 		expect(mutate).toHaveBeenCalledWith({
 			seed: 'charlie',
@@ -52,15 +52,33 @@ describe('useRunRecorder', () => {
 	] as const)('sends whether a vs CPU run beat the CPU: %s', (_, run, difficulty, beatCpu) => {
 		const { result } = renderHook(() => useRunRecorder(makeUser(true), 'vsCpu', difficulty))
 
-		result.current(run)
+		result.current(run, false)
 
 		expect(mutate).toHaveBeenCalledWith(expect.objectContaining({ mode: 'vsCpu', beatCpu }))
 	})
 
-	it('sends nothing for a user with no verified email, or for no user', () => {
-		renderHook(() => useRunRecorder(makeUser(false), 'solo', 'normal')).result.current(game)
+	it('sends the level of a vs CPU run, and no level when the level changed during the run', () => {
+		const { result } = renderHook(() => useRunRecorder(makeUser(true), 'vsCpu', 'easy'))
 
-		renderHook(() => useRunRecorder(undefined, 'solo', 'normal')).result.current(game)
+		const won = playCpu('abc', SLOTS, 'hard')
+
+		result.current(won, false)
+
+		expect(mutate).toHaveBeenLastCalledWith(
+			expect.objectContaining({ beatCpu: true, difficulty: 'easy' }),
+		)
+
+		result.current(won, true)
+
+		expect(mutate).toHaveBeenLastCalledWith(expect.objectContaining({ beatCpu: true }))
+
+		expect(mutate.mock.lastCall?.[0]).not.toHaveProperty('difficulty')
+	})
+
+	it('sends nothing for a user with no verified email, or for no user', () => {
+		renderHook(() => useRunRecorder(makeUser(false), 'solo', 'normal')).result.current(game, false)
+
+		renderHook(() => useRunRecorder(undefined, 'solo', 'normal')).result.current(game, false)
 
 		expect(mutate).not.toHaveBeenCalled()
 	})
