@@ -47,11 +47,11 @@ describe('placeValidators', () => {
 	const validators = placeValidators([trip('t1', { startsOn: '2026-09-25', endsOn: '2026-09-28' })])
 
 	it('takes a place with no match, because the address locates it', () => {
-		expect(validators.place?.(undefined, typed())).toBeUndefined()
+		expect(validators.place?.(undefined)).toBeUndefined()
 	})
 
 	it('refuses a match with no position', () => {
-		expect(validators.place?.({ id: 'a', label: 'A' }, typed())).toBe(
+		expect(validators.place?.({ id: 'a', label: 'A' })).toBe(
 			'That match has no position. Pick another.',
 		)
 	})

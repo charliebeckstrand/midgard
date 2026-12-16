@@ -58,7 +58,7 @@ export const NO_POSITION = 'That match has no position. Pick another.'
  * the reader gives the coordinates, the coordinates are required and the
  * address is not.
  */
-export const locationValidators: NonNullable<FormProps<LocationValues>['validate']> = {
+export const locationValidators = {
 	place: (value) => (value === undefined || hasPosition(value) ? undefined : NO_POSITION),
 	address: (value, values) =>
 		values.locateBy === 'address' && value.trim() === '' ? required('Address') : undefined,
@@ -66,7 +66,7 @@ export const locationValidators: NonNullable<FormProps<LocationValues>['validate
 		values.locateBy === 'coordinates' ? coordinateIssue('Latitude', value, 90) : undefined,
 	longitude: (value, values) =>
 		values.locateBy === 'coordinates' ? coordinateIssue('Longitude', value, 180) : undefined,
-}
+} satisfies NonNullable<FormProps<LocationValues>['validate']>
 
 /** The location fields of an empty form. */
 export function emptyLocation(): LocationValues {
