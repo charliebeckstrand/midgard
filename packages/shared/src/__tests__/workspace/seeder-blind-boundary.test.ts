@@ -6,8 +6,8 @@ import { workspaceRoot } from './roots'
 
 // The `seeder` agent writes seeded bugs blind, so that no test shapes a bug.
 // Its hook stops each read of a test file. A tool that reads files past the
-// hook, such as Bash or Grep, would undo that, so the agent has Read and
-// Write only.
+// hook, such as Bash or Grep, would undo that, so the agent has Read, Write,
+// and StructuredOutput only.
 
 const HOOK = join(workspaceRoot, '.claude', 'hooks', 'deny-test-read.sh')
 
@@ -37,7 +37,7 @@ describe('the seeder agent', () => {
 	})
 
 	it('reads only through the hook', () => {
-		expect(SEEDER).toMatch(/^tools: Read, Write$/m)
+		expect(SEEDER).toMatch(/^tools: Read, Write, StructuredOutput$/m)
 
 		expect(SEEDER).toMatch(/^ {4}- matcher: Read$/m)
 

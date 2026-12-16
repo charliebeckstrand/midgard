@@ -9,7 +9,7 @@ description: |
 model: sonnet
 effort: medium
 maxTurns: 20
-tools: Read, Write
+tools: Read, Write, StructuredOutput
 disallowedTools: Agent
 omitClaudeMd: true
 hooks:
@@ -38,7 +38,7 @@ Do not edit a file of the repository.
 
 2.1 The path of one source file, relative to the root of the repository.
 
-2.2 An output path for the JSON file, outside the repository.
+2.2 An output path for the JSON file, outside the repository, or a schema for the result of the session (§4.3).
 
 2.3 Optional: the path of a diff of the file, and the count of edits.
 
@@ -82,5 +82,12 @@ State in `bug` the input for which the result changes, and what a caller sees th
 ]
 ```
 
+In a JSON string, write a tab as `\t` and a line break as `\n`.
+A tab or a line break in a string makes the file JSON that no parser reads.
+
 4.2 Return the output path and the count of edits.
 Do not return the edits again.
+
+4.3 When the session has a schema for its result, the caller gives no output path.
+Then call the `StructuredOutput` tool one time, with the edits of all tasks in `edits`, and write no file.
+The tool encodes each string, so the indentation of `find` stays as it is in the file.

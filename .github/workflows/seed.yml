@@ -96,9 +96,9 @@ jobs:
       # has no line to seed, and is not in the draw. With `--no-renames`, a file that the pull request
       # moved is a new file, and each line of it is a changed line.
       #
-      # Each line of `tasks` is one task of the `seeder` agent: the file, the
-      # diff of the file, and the output path. The seeder reads the diff, so
-      # that it can skip a hunk that only adds an export or changes a name.
+      # Each line of `tasks` is one task of the `seeder` agent: the file and
+      # the diff of the file. The seeder reads the diff, so that it can skip a
+      # hunk that only adds an export or changes a name.
       - id: draw
         if: steps.pr.outputs.sha
         run: |
@@ -126,7 +126,7 @@ jobs:
           {
             echo "paths=$(jq -R . "$SEED/draw.txt" | jq -sc .)"
             echo 'tasks<<END_OF_TASKS'
-            awk -v out="$SEED" '{ printf "- File %s, diff %s/%d.diff, at most 5 edits, output path %s/%d.json\n", $0, out, NR, out, NR }' "$SEED/draw.txt"
+            awk -v out="$SEED" '{ printf "- File %s, diff %s/%d.diff, at most 5 edits\n", $0, out, NR }' "$SEED/draw.txt"
             echo 'END_OF_TASKS'
           } >> "$GITHUB_OUTPUT"
         env:
@@ -148,13 +148,20 @@ jobs:
       # The session is the `seeder` agent itself (`--agent`), and it does the
       # tasks in turn. A session that starts one agent for each task ends
       # before its agents do, and their edits are lost (run 49592302447). The
-      # session can only read a file and write a file, and it writes to
-      # `$SEED`, outside the checkout.
+      # session can only read a file, and it reads the diffs in `$SEED`,
+      # outside the checkout.
+      #
+      # The session gives its edits as the structured output of the action,
+      # which `--json-schema` validates. Claude Code encodes that JSON, so a
+      # tab or a line break in `find` cannot break it. A JSON file that the
+      # agent wrote itself held a raw tab in a string, and `jq` stopped the
+      # join (run 49751123196).
       #
       # A failure of this step does not fail the job. The usage limit of the
       # plan and a token that is not set are the usual causes, and the next
       # step then ends the run with a notice.
-      - if: steps.draw.outputs.tasks
+      - id: seeder
+        if: steps.draw.outputs.tasks
         continue-on-error: true
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
         with:
@@ -164,29 +171,30 @@ jobs:
             --strict-mcp-config
             --agent seeder
             --add-dir ${{ runner.temp }}/seed
-            --allowedTools "Read,Write"
+            --allowedTools "Read,StructuredOutput"
+            --json-schema '{"type":"object","required":["edits"],"additionalProperties":false,"properties":{"edits":{"type":"array","items":{"type":"object","required":["path","find","replace","bug"],"additionalProperties":false,"properties":{"path":{"type":"string"},"find":{"type":"string"},"replace":{"type":"string"},"bug":{"type":"string"}}}}}}'
           prompt: |
-            Do each task below in turn. Each task has its own output file.
+            Do each task below in turn. Return the edits of all tasks as the result of the session (§4.3).
 
             ${{ steps.draw.outputs.tasks }}
 
-      # The test files come back for the run step. Then the step joins the
-      # edits of the tasks into one file. It keeps only an edit of a drawn
+      # The test files come back for the run step. Then the step writes the
+      # edits of the seeder to one file. It keeps only an edit of a drawn
       # file, because the run step writes each edit to its path. The paths
-      # come from the output of the draw, which the agent cannot write.
+      # come from the output of the draw, which the agent cannot write. A
+      # failed or skipped seeder step gives no structured output.
       - id: mutants
         if: steps.draw.outputs.tasks
         run: |
           git ls-files -z --deleted | xargs -0 git checkout --
-          shopt -s nullglob
-          files=("$SEED"/[0-9]*.json)
-          if [ ${#files[@]} -eq 0 ]; then
+          if [ -z "$EDITS" ]; then
             echo "::notice::The seeder wrote no edit, so no test runs."
             exit 0
           fi
-          jq -s --argjson paths "$PATHS" 'add | map(select(.path as $path | $paths | index($path)))' "${files[@]}" > "$SEED/mutants.json"
+          jq --argjson paths "$PATHS" '.edits | map(select(.path as $path | $paths | index($path)))' <<< "$EDITS" > "$SEED/mutants.json"
           echo "written=true" >> "$GITHUB_OUTPUT"
         env:
+          EDITS: ${{ steps.seeder.outputs.structured_output }}
           PATHS: ${{ steps.draw.outputs.paths }}
 
       # The install runs the scripts of the pull request, so it comes after
