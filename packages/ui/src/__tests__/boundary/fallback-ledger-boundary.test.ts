@@ -42,13 +42,7 @@ type Tier = (typeof TIERS)[number]
 
 /** The browsers of web-features. */
 type Browser =
-	| 'chrome'
-	| 'chrome_android'
-	| 'edge'
-	| 'firefox'
-	| 'firefox_android'
-	| 'safari'
-	| 'safari_ios'
+	'chrome' | 'chrome_android' | 'edge' | 'firefox' | 'firefox_android' | 'safari' | 'safari_ios'
 
 /**
  * The browser of web-features for each browser of `.browserslistrc` that ships

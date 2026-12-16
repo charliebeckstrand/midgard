@@ -79,11 +79,7 @@ function describeToken(from: Element, id: string): string {
 
 /** The id-reference attributes of ARIA that the helpers of this file read. */
 export type IdReference =
-	| 'aria-controls'
-	| 'aria-activedescendant'
-	| 'aria-labelledby'
-	| 'aria-describedby'
-	| 'aria-owns'
+	'aria-controls' | 'aria-activedescendant' | 'aria-labelledby' | 'aria-describedby' | 'aria-owns'
 
 /**
  * Returns the ids in `attribute` of `element`. `aria-activedescendant` takes

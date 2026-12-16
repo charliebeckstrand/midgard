@@ -10,12 +10,7 @@ import type { SortableBoard, SortableContainer } from '../../../primitives/sorta
 
 /** A key that moves the focus between cards. */
 export type KanbanNavigationKey =
-	| 'ArrowUp'
-	| 'ArrowDown'
-	| 'ArrowLeft'
-	| 'ArrowRight'
-	| 'Home'
-	| 'End'
+	'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight' | 'Home' | 'End'
 
 /** The step of a lifted card: in its column, or across the board, and the direction. */
 export type KanbanStep = { across: boolean; direction: -1 | 1 }

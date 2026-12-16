@@ -192,9 +192,7 @@ export type ChartReferenceCallout = Pick<ChartReferenceShared, 'description'> & 
  * description, color, and dash, and draw over the marks.
  */
 export type ChartReferenceLine =
-	| ChartReferenceValue
-	| ChartReferenceCategory
-	| ChartReferenceCallout
+	ChartReferenceValue | ChartReferenceCategory | ChartReferenceCallout
 
 /** Whether a reference marks a category, not a value: a category rule or a callout. @internal */
 export function isCategoryReference(

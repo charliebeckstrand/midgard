@@ -68,13 +68,7 @@ type Layout = 'paged' | 'windowed'
 
 /** The gestures that this file counts. */
 type Gesture =
-	| 'rerender'
-	| 'firstFlip'
-	| 'sortFlip'
-	| 'sortedRefresh'
-	| 'refresh'
-	| 'append'
-	| 'pageTurn'
+	'rerender' | 'firstFlip' | 'sortFlip' | 'sortedRefresh' | 'refresh' | 'append' | 'pageTurn'
 
 /** The passes of a gesture over the loaded rows, for each callback. */
 type Passes = { key: number; value: number }

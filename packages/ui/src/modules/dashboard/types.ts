@@ -230,14 +230,7 @@ export type DashboardStepHandlers = {
  * @internal
  */
 export type DashboardTileStep =
-	| 'left'
-	| 'right'
-	| 'up'
-	| 'down'
-	| 'wider'
-	| 'narrower'
-	| 'taller'
-	| 'shorter'
+	'left' | 'right' | 'up' | 'down' | 'wider' | 'narrower' | 'taller' | 'shorter'
 
 /** What `useDashboardTileDrag` returns. @internal */
 export type DashboardTileDrag = {

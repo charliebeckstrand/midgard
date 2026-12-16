@@ -726,8 +726,7 @@ export type GridColumnMenuContext<T> = {
  * @typeParam T - Shape of a single row.
  */
 export type GridColumnMenu<T> =
-	| boolean
-	| ((context: GridColumnMenuContext<T>, defaults: GridMenuItem[]) => GridMenuItem[])
+	boolean | ((context: GridColumnMenuContext<T>, defaults: GridMenuItem[]) => GridMenuItem[])
 
 /**
  * Context for a {@link GridContextMenuOptions.cell} builder: the right-clicked row, its
@@ -766,8 +765,7 @@ export type GridCellMenuContext<T> = {
  * @typeParam T - Shape of a single row.
  */
 export type GridCellMenu<T> =
-	| boolean
-	| ((context: GridCellMenuContext<T>, defaults: GridMenuItem[]) => GridMenuItem[])
+	boolean | ((context: GridCellMenuContext<T>, defaults: GridMenuItem[]) => GridMenuItem[])
 
 /**
  * Right-click context menus for {@link GridProps.contextMenu}: a `column` menu on

@@ -136,8 +136,7 @@ type SlotKeys<S, D extends unknown[] = []> =
 
 /** The names of the responsive axes of a config: its own, and the axes of its group. */
 type ResponsiveKeys<C> =
-	| SlotKeys<C>
-	| (C extends { extends: Group<unknown, unknown, infer R> } ? R : never)
+	SlotKeys<C> | (C extends { extends: Group<unknown, unknown, infer R> } ? R : never)
 
 /** The props of a unit with each responsive axis as a {@link Responsive} value. */
 type ResponsiveProps<P, R> = [R] extends [never]

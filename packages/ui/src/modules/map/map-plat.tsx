@@ -614,9 +614,7 @@ export type MapPlatNoDataProps = MapPlatBaseProps & MapNoData
  * accessible name: the plot is `role="img"`.
  */
 export type MapPlatProps<T = never> =
-	| MapPlatCategoricalProps<T>
-	| MapPlatNumericProps<T>
-	| MapPlatNoDataProps
+	MapPlatCategoricalProps<T> | MapPlatNumericProps<T> | MapPlatNoDataProps
 
 /** What {@link declareOverlays} reads off the walk of the children of the plat. @internal */
 type MapDeclaredOverlays = {
