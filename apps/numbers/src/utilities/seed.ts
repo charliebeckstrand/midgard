@@ -24,7 +24,7 @@ export const VS_SEGMENT = 'vs'
 /** A route of the menu: solo (the Standard item) or Vs CPU. */
 export type Route = 'solo' | 'vsCpu'
 
-/** The label of each route, in the menu, in the trail of the header, and and on the tabs of Stats. */
+/** The label of each route, in the menu, in the trail of the header, and on the tabs of Stats. */
 export const ROUTE_LABELS: Record<Route, string> = {
 	solo: 'Standard',
 	vsCpu: 'Vs CPU',

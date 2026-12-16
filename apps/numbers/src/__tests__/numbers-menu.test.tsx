@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { User } from 'auth'
 import { UIProvider } from 'ui/providers/ui'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readStats } from '../api/stats-api'
 import { NumbersMenu } from '../components/numbers-menu/numbers-menu'
 import { RunPreloadProvider } from '../components/run-preload'
@@ -39,16 +39,8 @@ function renderMenu(user?: User, route: Route = 'solo') {
 	)
 }
 
-beforeEach(() => {
-	vi.useFakeTimers({ toFake: ['Date'] })
-
-	vi.setSystemTime(new Date(2026, 10, 16, 12))
-})
-
 afterEach(() => {
 	cleanup()
-
-	vi.useRealTimers()
 
 	vi.unstubAllGlobals()
 
