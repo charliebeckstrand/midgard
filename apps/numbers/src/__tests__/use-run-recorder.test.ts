@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { renderHook } from '@testing-library/react'
 import type { User } from 'auth'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useRunRecorder } from '../hooks/use-run-recorder'
 import { SLOTS, createGame, drawNumber, placeNumber, playCpu } from '../utilities/game'
 
@@ -15,20 +15,12 @@ const game = placeNumber(drawNumber(createGame('charlie')), 0)
 /** A user, verified or not. */
 const makeUser = (verified: boolean) => ({ id: 'user-1', is_verified: verified }) as User
 
-beforeEach(() => {
-	vi.useFakeTimers({ toFake: ['Date'] })
-
-	vi.setSystemTime(new Date(2026, 10, 16, 12))
-})
-
 afterEach(() => {
-	vi.useRealTimers()
-
 	vi.clearAllMocks()
 })
 
 describe('useRunRecorder', () => {
-	it('sends the solo run of a verified user, with its score, mode, and date', () => {
+	it('sends the solo run of a verified user, with its score and mode', () => {
 		const { result } = renderHook(() => useRunRecorder(makeUser(true), 'solo', 'normal'))
 
 		result.current(game)
@@ -37,7 +29,6 @@ describe('useRunRecorder', () => {
 			seed: 'charlie',
 			score: 1,
 			mode: 'solo',
-			today: '20261116',
 		})
 	})
 

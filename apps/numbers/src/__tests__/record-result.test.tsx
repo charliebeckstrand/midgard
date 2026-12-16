@@ -29,7 +29,7 @@ describe('useRecordResult', () => {
 
 		const { result } = renderHook(() => useRecordResult(), { wrapper })
 
-		result.current.mutate({ seed: 'k3x9q2', mode: 'solo', score: 10, today: '20261116' })
+		result.current.mutate({ seed: 'k3x9q2', mode: 'solo', score: 10 })
 
 		await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
