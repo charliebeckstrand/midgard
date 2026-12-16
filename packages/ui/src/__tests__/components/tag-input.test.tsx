@@ -112,6 +112,28 @@ describe('TagInput', () => {
 		},
 	)
 
+	it('colors each tag with tag.color, and zinc by default', () => {
+		const chipClass = (element: ReactElement) => {
+			const { container, unmount } = renderUI(element)
+
+			const value = present(getBadges(container)[0], 'chip').className
+
+			unmount()
+
+			return value
+		}
+
+		const fallback = chipClass(<TagInput aria-label="Tags" defaultValue={['a']} />)
+
+		expect(fallback).toBe(
+			chipClass(<TagInput aria-label="Tags" defaultValue={['a']} tag={{ color: 'zinc' }} />),
+		)
+
+		expect(fallback).not.toBe(
+			chipClass(<TagInput aria-label="Tags" defaultValue={['a']} tag={{ color: 'blue' }} />),
+		)
+	})
+
 	it('puts the badges in an inner slot under no explicit scope when size is omitted', () => {
 		const { container } = renderUI(<TagInput defaultValue={['react']} />)
 

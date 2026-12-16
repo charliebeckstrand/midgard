@@ -6,11 +6,12 @@ const { focus } = sen
 
 /**
  * The chip below `xs`. Under an `xs` or an `sm` host, the inner slot of the
- * row is below `xs`, and the core sets `--ui-below-xs` to `1` there (`BELOW_XS`
- * in `core/density/utilities.ts`). Then the chips take the `xs` step and 4px
- * less height: 24px, so the frame of an `sm` field keeps 4px around a chip, and
- * an `xs` field 1px. The text keeps the `xs` size. Each value is `0` while the
- * row is at a step.
+ * row is below `xs`. There the core sets `--ui-below-xs` to `1` (`BELOW_XS` in
+ * `core/density/utilities.ts`), and each value below takes effect. Each value
+ * is `0` while the row is at a step.
+ *
+ * The chips take the `xs` step and 4px less height: 24px. So an `sm` field
+ * keeps 4px around a chip, and an `xs` field 1px. The text keeps the `xs` size.
  */
 const belowXs = {
 	chip: [
@@ -20,6 +21,9 @@ const belowXs = {
 		// the block padding of a bare icon button at `xs` (`dan.size.button.bare`).
 		// Its hit area stays (`TouchTarget`).
 		'*:data-[slot=icon-button]:my-[calc(var(--spacing)*-0.75*var(--ui-below-xs))]',
+		// The remove buttons of two rows are then 4px nearer, so their hit areas
+		// meet 4px sooner. The touch gap of the row is in `--tags-gap-y`.
+		'[--touch-target-gap-y:calc(var(--tags-gap-y)-var(--spacing)*var(--ui-below-xs))]',
 	],
 	/** The strut of the add button takes the same 4px less than a chip at `xs`. */
 	strut: 'my-[calc(var(--spacing)*-0.5*var(--ui-below-xs))]',
@@ -30,7 +34,7 @@ export const k = defineKata({
 		// A tag's bordered, inline box can't carry an outset stroke; focus reads
 		// through an inset ring (see `sen.focus` shapes). The leading pad of the
 		// removable chip is `removable` of the Badge kata. The chip takes the step
-		// of the prefix scope, one step below the host Input.
+		// of the inner slot of the row, two steps below the host Input.
 		badge: [focus.inset, ...belowXs.chip],
 		// The row of tags is an inner slot (`data-density="inner"`), two steps
 		// below the host Input, so a chip leaves room in a frame of the height of
@@ -67,8 +71,8 @@ export const k = defineKata({
 				/**
 				 * The strut of `add.row`, in an inner slot as the row of tags is, with no
 				 * width. A chip takes the height of its remove button and its pad
-				 * (`py-ring-1`), so the strut takes the same pad around the height of a bare
-				 * icon button.
+				 * (`py-ring-1`). The strut takes the same pad around the height of a
+				 * bare icon button.
 				 */
 				strut: ['w-0 box-content py-ring-1', dan.size.button.row, belowXs.strut],
 			},

@@ -368,6 +368,7 @@ describe('density utilities', () => {
 		['a declaration', '--gap:1px'],
 		['a weight', '--ui-dmd'],
 		['a host weight', '--ui-hxs'],
+		['the flag below xs', '--ui-below-xs'],
 		['the spacing unit', '--spacing'],
 		['a property of Tailwind', '--tw-space-x-reverse'],
 	])('writes no CSS for density-set with %s', (_, modifier) => {

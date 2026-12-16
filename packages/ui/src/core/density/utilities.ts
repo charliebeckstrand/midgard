@@ -106,7 +106,7 @@ const toHostWeight = (step: DensityStep) => `--ui-h${step}`
 
 /**
  * The custom property that is `1` in an inner slot whose host is `xs` or `sm`,
- * where two steps below the host is below `xs`, and `0` in each other scope. A
+ * and `0` in each other scope. Two steps below such a host is below `xs`. A
  * part of an inner slot reads it to take less room than `xs` gives, as the
  * chips of a TagInput do.
  *

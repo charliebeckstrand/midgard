@@ -106,12 +106,14 @@ export const gap = {
 		/** The touch gap in a stack at each stop of `scale` above `0`. */
 		y: touchY,
 		/**
-		 * The touch gaps of the tag row of a tag input. The row is an inner slot,
-		 * two steps below the host, and `kata/tag-input.ts` gives the lengths.
+		 * The touch gaps of the tag row of a tag input, at the step of the row: an
+		 * inner slot, two steps below the host. The block gap goes in
+		 * `--tags-gap-y`, and each chip takes its touch gap from it
+		 * (`kata/tag-input.ts`).
 		 */
 		tags: {
 			x: 'density-set-[3,3,3.5,4,4]/[--touch-target-gap-x]',
-			y: 'density-set-[2,2.25,2.5,2.75,3]/[--touch-target-gap-y]',
+			y: 'density-set-[2,2.25,2.5,2.75,3]/[--tags-gap-y]',
 		},
 		/**
 		 * The touch gap along the row of query chips. The row is a slot, one step

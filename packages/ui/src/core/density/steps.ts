@@ -79,7 +79,7 @@ export function slotStep(step: DensityStep) {
 /**
  * The step of an inner slot in a scope at `step`: two steps below the step of
  * the host, and `xs` where no step is that far below. A row of chips in a
- * control slot is an inner slot, so the chips leave room in a frame of the
+ * control slot is an inner slot. Thus the chips leave room in a frame of the
  * height of the control.
  *
  * @internal
