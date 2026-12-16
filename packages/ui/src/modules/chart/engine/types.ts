@@ -193,8 +193,9 @@ export type ChartBaseProps<T> = AccessibleName & {
 	/**
 	 * A heading drawn above the plot: the chart's own title, distinct from the
 	 * accessible name the `role="img"` region carries for assistive tech. It sits
-	 * inside the aspect box, so the drawing fills the height it leaves, and
-	 * truncates to one line with a reveal tooltip. At the spark tier the header
+	 * inside the aspect box, so the drawing fills the height it leaves. A heatmap
+	 * keeps the ratio of its grid, so its header adds height above the grid. The
+	 * title truncates to one line with a reveal tooltip. At the spark tier the header
 	 * leaves the flow, and shows as a centered overlay on hover or focus. A
 	 * sparkline therefore stays pure marks until a reader asks what it is.
 	 * Escape removes the veil until the chart is neither hovered nor focused.

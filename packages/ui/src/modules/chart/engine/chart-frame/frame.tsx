@@ -100,8 +100,10 @@ type Chrome = {
 
 /**
  * The header, spark veil, and legend a framed chart draws at its resolved tier.
- * A framed tier bands the header above the plot inside the aspect box, and keeps
- * the legend beside or below it. Spark strips both to bare marks. The header
+ * A framed tier bands the header above the plot, and keeps the legend beside or
+ * below it. With an `aspect`, the header is inside the aspect box. With no
+ * `aspect`, as on the heatmap, the plot keeps its own height, and the header
+ * adds height above it. Spark strips both to bare marks. The header
  * leaves the flow for a centered hover / focus veil over the plot. The legend
  * drops entirely, so the `flex-1` plot reclaims the whole aspect box and draws
  * as a pure sparkline. It therefore never wraps under a legend band that
@@ -449,8 +451,9 @@ export type ChartFrameProps = AccessibleName & {
 	/** The box that the frame lays out ({@link ChartFrameBox}). */
 	frame: ChartFrameBox
 	/**
-	 * The chart title, drawn above the plot inside the aspect box (so the drawing
-	 * fills the height it leaves). It is clipped to one line with a reveal tooltip. At
+	 * The chart title, drawn above the plot. With an `aspect`, it is inside the
+	 * aspect box, so the drawing fills the height it leaves. With no `aspect`, it
+	 * adds height above the plot. It is clipped to one line with a reveal tooltip. At
 	 * the spark tier it leaves the flow for a centered hover / focus veil over the
 	 * marks instead.
 	 */
@@ -1190,7 +1193,7 @@ export function ChartFrame({
 /** Props for {@link ChartFigure}. @internal */
 type ChartFigureProps = {
 	plot: ReactNode
-	/** The inline header banded above the plot inside the aspect box, or `null`. */
+	/** The inline header banded above the plot, or `null`. */
 	header: ReactNode
 	/** The id of the visible title, which names the figure, or `undefined` for no visible title. */
 	labelledBy?: string
