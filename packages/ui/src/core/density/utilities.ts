@@ -105,10 +105,10 @@ const toWeight = (step: DensityStep) => `--ui-d${step}`
 const toHostWeight = (step: DensityStep) => `--ui-h${step}`
 
 /**
- * The custom property that is `1` in an inner slot whose host is `xs` or `sm`,
- * and `0` in each other scope. Two steps below such a host is below `xs`. A
- * part of an inner slot reads it to take less room than `xs` gives, as the
- * chips of a TagInput do.
+ * The custom property that gives the count of steps that an inner slot is
+ * below `xs`: `2` under an `xs` host, `1` under an `sm` host, and `0` in each
+ * other scope. A part of an inner slot reads it to take less room than `xs`
+ * gives, as the chips of a TagInput do.
  *
  * @internal
  */
@@ -419,10 +419,11 @@ function scopes(): CssInJs {
 
 	rules["[data-density='slot']"] = { ...stepBelowHost(slotStep), [BELOW_XS]: '0' }
 
-	// Two steps below an `xs` or an `sm` host is below `xs`.
+	// Two steps below an `xs` host is two steps below `xs`, and two steps below
+	// an `sm` host is one step below `xs`.
 	rules["[data-density='inner']"] = {
 		...stepBelowHost(innerSlotStep),
-		[BELOW_XS]: `calc(${sum([`var(${toHostWeight('xs')})`, `var(${toHostWeight('sm')})`])})`,
+		[BELOW_XS]: `calc(${sum([`2 * var(${toHostWeight('xs')})`, `var(${toHostWeight('sm')})`])})`,
 	}
 
 	return rules

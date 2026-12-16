@@ -217,7 +217,7 @@ describe('the base rules of the density scopes', () => {
 			'--ui-dlg': '0',
 			'--ui-dxl': '0',
 			// Two steps below an `xs` or an `sm` host is below `xs`.
-			'--ui-below-xs': 'calc(var(--ui-hxs) + var(--ui-hsm))',
+			'--ui-below-xs': 'calc(2 * var(--ui-hxs) + var(--ui-hsm))',
 		})
 	})
 

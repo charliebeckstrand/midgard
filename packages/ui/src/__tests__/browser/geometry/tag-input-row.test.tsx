@@ -89,8 +89,8 @@ describe('the tag row of a TagInput (real browser)', () => {
 	})
 
 	// The row of tags is an inner slot, two steps below the field, and an `sm` or
-	// `xs` field takes the chip below `xs`. So a chip leaves room in the frame, and
-	// the field keeps the height of an Input at each step.
+	// `xs` field takes a chip below `xs`. So a chip leaves at least 3px in the
+	// frame, and the field keeps the height of an Input at each step.
 	it.each(['xs', 'sm', 'md', 'lg', 'xl'] as const)(
 		'keeps the height of an Input at %s, with room around each chip',
 		(size) => {
@@ -112,9 +112,9 @@ describe('the tag row of a TagInput (real browser)', () => {
 			for (const chip of screen.getAllByRole('listitem')) {
 				const box = chip.getBoundingClientRect()
 
-				expect(box.top).toBeGreaterThan(frame.top)
+				expect(box.top - frame.top).toBeGreaterThanOrEqual(3 - HALF_PIXEL)
 
-				expect(box.bottom).toBeLessThan(frame.bottom)
+				expect(frame.bottom - box.bottom).toBeGreaterThanOrEqual(3 - HALF_PIXEL)
 			}
 		},
 	)
