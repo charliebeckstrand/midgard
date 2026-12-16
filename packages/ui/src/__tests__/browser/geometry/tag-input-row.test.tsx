@@ -127,7 +127,7 @@ describe('the tag row of a TagInput (real browser)', () => {
 	// the edge of its frame, so its first wrapped row starts at the top edge.
 	it.each(
 		(['xs', 'sm', 'md', 'lg', 'xl'] as const).flatMap((size) =>
-			(['default', 'bare'] as const).map((variant) => [size, variant] as const),
+			(['default', 'outline', 'soft', 'bare'] as const).map((variant) => [size, variant] as const),
 		),
 	)('places the first wrapped row at %s, %s', (size, variant) => {
 		const { container } = renderUI(

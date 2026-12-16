@@ -32,8 +32,13 @@ export const frame = ['relative', 'group/control', flex.row, 'w-full']
  */
 export const chrome = [...layers, ...frameRadius]
 
-/** The chrome of a `soft` frame: the soft stack and the radius. */
-export const softChrome = [...softLayers, ...frameRadius]
+/**
+ * The chrome of a `soft` frame: the soft stack and the radius of the box and
+ * the overlay. A soft frame has no inset fill, so it takes no `before:` class:
+ * that class would give the box a `::before` in the flow, which takes a cell of
+ * the grid of a wrapped TagInput.
+ */
+export const softChrome = [...softLayers, radius, 'after:rounded-[inherit]']
 
 /**
  * The placeholder of a `soft` field. The hover wash of a soft frame is 10%
