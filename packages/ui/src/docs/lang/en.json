@@ -7057,15 +7057,15 @@
 	},
 	"docs.prop.color.rose": {
 		"defaultMessage": "Rose",
-		"description": "An option of the Color field of a playground in the docs. It sets the prop color to 'rose' on Badge, Button, HoldButton, IconButton."
+		"description": "An option of the Color field of a playground in the docs. It sets the prop color to 'rose' on Badge, Button, Checkbox, HoldButton, IconButton, Radio."
 	},
 	"docs.prop.color.sky": {
 		"defaultMessage": "Sky",
-		"description": "An option of the Color field of a playground in the docs. It sets the prop color to 'sky' on Badge, Button, HoldButton, IconButton."
+		"description": "An option of the Color field of a playground in the docs. It sets the prop color to 'sky' on Badge, Button, Checkbox, HoldButton, IconButton, Radio."
 	},
 	"docs.prop.color.violet": {
 		"defaultMessage": "Violet",
-		"description": "An option of the Color field of a playground in the docs. It sets the prop color to 'violet' on Badge, Button, HoldButton, IconButton."
+		"description": "An option of the Color field of a playground in the docs. It sets the prop color to 'violet' on Badge, Button, Checkbox, HoldButton, IconButton, Radio."
 	},
 	"docs.prop.color.zinc": {
 		"defaultMessage": "Zinc",
