@@ -18,7 +18,7 @@ function UsernameDescription() {
 
 	return (
 		<Description>
-			{field?.validating ? 'Checking the username…' : 'Try "admin" or "wade".'}
+			{field?.validating ? 'The server checks the username.' : 'Try "admin" or "wade".'}
 		</Description>
 	)
 }

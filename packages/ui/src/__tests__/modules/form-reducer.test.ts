@@ -231,6 +231,30 @@ describe('formReducer', () => {
 			expect(next.checks.name).toBe(check)
 		})
 
+		it('runs again the check in flight of an untouched field when another field changes', () => {
+			const check = makeCheck()
+
+			const prior: FormState<Values> = { ...initialState(), checks: { name: check } }
+
+			const next = formReducer(prior, {
+				type: 'set-value',
+				name: 'age',
+				value: 30,
+				validate: pending,
+				validateOn: 'change',
+			})
+
+			expect(next.checks.name).not.toBe(check)
+		})
+
+		it('drops each check in flight when new controlled values arrive', () => {
+			const prior: FormState<Values> = { ...initialState(), checks: { name: makeCheck() } }
+
+			const next = formReducer(prior, { type: 'sync-values', values: { name: 'bob', age: 0 } })
+
+			expect(next.checks).toEqual({})
+		})
+
 		it('drops the check of a field that a later value validates at once', () => {
 			const prior: FormState<Values> = { ...initialState(), checks: { name: makeCheck() } }
 

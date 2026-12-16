@@ -1323,6 +1323,10 @@
 		"defaultMessage": "Press Escape or click the backdrop to close the dialog without an answer.",
 		"description": "Text of a demo in the docs as mouseText, in components/confirm/cancel-or-close.tsx."
 	},
+	"docs.demo.11a49288923c": {
+		"defaultMessage": "The server checks the username.",
+		"description": "Text of a demo in the docs, in modules/form/async-validation.tsx."
+	},
 	"docs.demo.11a6767d5674": {
 		"defaultMessage": "Done",
 		"description": "Text of a demo in the docs as label, title, in components/list/horizontal.tsx, modules/dashboard/build-and-save.tsx, modules/dashboard/query.tsx and 1 more."
@@ -3702,10 +3706,6 @@
 	"docs.demo.8b12507783d5": {
 		"defaultMessage": "One",
 		"description": "Text of a demo in the docs, in structure/columns/playground.tsx, structure/columns/responsive.tsx, structure/columns/spanning.tsx and 3 more."
-	},
-	"docs.demo.8b13579f44fb": {
-		"defaultMessage": "Checking the username…",
-		"description": "Text of a demo in the docs, in modules/form/async-validation.tsx."
 	},
 	"docs.demo.8b2085f74dfa": {
 		"defaultMessage": "Manager",

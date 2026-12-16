@@ -72,7 +72,8 @@ function touchFields<T extends Record<string, unknown>>(
 
 /**
  * The fields that a change of `name` validates in the `'change'` mode. They are
- * that field, and each field that is touched or already has a result in `errors`. A
+ * that field, and each field that is touched, already has a result in `errors`,
+ * or has a check in flight. A
  * validator gets all the values, so a change can make the result of a
  * validated field stale (a confirmation that compares to a password). A field
  * that the user has not used gets no result.
@@ -85,7 +86,11 @@ function changeValidationFields<T>(
 	state: FormState<T>,
 ): string[] {
 	return Object.keys(validate).filter(
-		(key) => key === name || state.touched[key] === true || Object.hasOwn(state.errors, key),
+		(key) =>
+			key === name ||
+			state.touched[key] === true ||
+			Object.hasOwn(state.errors, key) ||
+			Object.hasOwn(state.checks, key),
 	)
 }
 
@@ -244,7 +249,13 @@ export function formReducer<T extends Record<string, unknown>>(
 		case 'sync-values':
 			if (state.values === action.values && state.defaults === action.values) return state
 
-			return { ...state, values: action.values, defaults: action.values }
+			// New values drop each check in flight, which validates the old values.
+			return {
+				...state,
+				values: action.values,
+				defaults: action.values,
+				checks: state.values === action.values ? state.checks : {},
+			}
 		case 'reset': {
 			const defaults = action.defaults ?? state.defaults
 
