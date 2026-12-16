@@ -49,17 +49,17 @@ function row(match: AddressSuggestion | undefined, day: string, fields: Partial<
 
 describe('tripValidators', () => {
 	it('requires a location with a position', () => {
-		expect(tripValidators.location?.(undefined, filled())).toBe('Location is required.')
+		expect(tripValidators.location?.(undefined)).toBe('Location is required.')
 
-		expect(tripValidators.location?.({ id: 'x', label: 'Nowhere' }, filled())).toBe(
+		expect(tripValidators.location?.({ id: 'x', label: 'Nowhere' })).toBe(
 			'That match has no position. Pick another.',
 		)
 
-		expect(tripValidators.location?.(lisbon, filled())).toBeUndefined()
+		expect(tripValidators.location?.(lisbon)).toBeUndefined()
 	})
 
 	it('requires the dates', () => {
-		expect(tripValidators.days?.(undefined, filled())).toBe('Dates are required.')
+		expect(tripValidators.days?.(undefined)).toBe('Dates are required.')
 	})
 
 	it('takes a trip with no places, because its places can come later', () => {

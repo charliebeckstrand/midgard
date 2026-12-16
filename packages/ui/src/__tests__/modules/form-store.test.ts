@@ -9,9 +9,11 @@ function makeState(values: Record<string, unknown>): FormStateValue {
 		errors: {},
 		touchedFields: {},
 		dirtyFields: {},
+		validatingFields: {},
 		dirty: false,
 		valid: true,
 		touched: false,
+		validating: false,
 		submitting: false,
 		formError: null,
 	}

@@ -114,9 +114,11 @@ export function filtersFormState(record: Record<string, unknown>): FormStateValu
 		errors: NO_ERRORS,
 		touchedFields: NO_FLAGS,
 		dirtyFields: NO_FLAGS,
+		validatingFields: NO_FLAGS,
 		dirty: false,
 		valid: true,
 		touched: false,
+		validating: false,
 		submitting: false,
 		formError: null,
 	}

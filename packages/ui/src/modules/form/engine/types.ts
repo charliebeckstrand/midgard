@@ -11,35 +11,78 @@ export type Errors = Record<string, string[] | undefined>
  */
 export type Touched = Record<string, boolean>
 
+/** What a validator gives: an issue (or issues), or `undefined` when the value is valid. @internal */
+export type ValidatorResult = string | string[] | undefined
+
 /**
- * Validates one field against its value and the whole record. It returns an
- * issue (or issues), or `undefined` when the value is valid.
+ * Validates one field against its value and the whole record. It returns a
+ * {@link ValidatorResult}, or a promise of one for a check that waits, such as
+ * a check on the server.
  *
  * @internal
  */
 export type Validator<T, K extends keyof T> = (
 	value: T[K],
 	values: T,
-) => string | string[] | undefined
+) => ValidatorResult | Promise<ValidatorResult>
+
+/**
+ * A {@link Validator} that runs `debounce` milliseconds after the last change
+ * that validates its field. `validateOn` sets these changes, and a change of
+ * another field can be one of them. A submit runs it at once.
+ *
+ * @internal
+ */
+export type DebouncedValidator<T, K extends keyof T> = {
+	validate: Validator<T, K>
+	debounce: number
+}
 
 /**
  * A map of the {@link Validator} of each field of `T`. Each field is optional.
- * `Form` reads the map through its `validate` prop. Make one from a schema with
- * `schemaResolver`.
+ * An entry is a validator, or `{ validate, debounce }` for a validator that
+ * runs `debounce` milliseconds after the last change that validates its field.
+ * `Form` reads the map through its `validate` prop. Make one from a schema with `schemaResolver`.
  */
-export type Validators<T> = { [K in keyof T]?: Validator<T, K> }
+export type Validators<T> = { [K in keyof T]?: Validator<T, K> | DebouncedValidator<T, K> }
 
 /**
- * The {@link Validators} map that `schemaResolver` makes. It also gives the
- * output of the schema, which a submit gives to `onSubmit` in place of the
- * values of the fields.
+ * A validation of one field that waits: a validator that returned a promise,
+ * or a debounced validator. `run` starts it after `wait` milliseconds. The
+ * object is the token of the check. A later validation of the field replaces
+ * it, and the result of a check that the field no longer holds does not land.
+ *
+ * @internal
+ */
+export type FieldCheck = {
+	run: () => Promise<string[] | undefined>
+	wait: number
+}
+
+/**
+ * A check that ended: the issues of its field, or `null` when the validator
+ * rejected, and the field keeps its issues.
+ *
+ * @internal
+ */
+export type SettledCheck = {
+	name: string
+	check: FieldCheck
+	issues: string[] | undefined | null
+}
+
+/**
+ * The {@link Validators} map that `schemaResolver` makes, with a plain
+ * {@link Validator} for each field. It also gives the output of the schema,
+ * which a submit gives to `onSubmit` in place of the values of the fields. A
+ * schema that validates asynchronously gives a promise of the output.
  *
  * @typeParam T - The shape of the value record.
  * @typeParam O - The shape of the output of the schema, or `never` when the
  * schema gives no type for its output. Then the type of the output is `T`.
  */
-export type SchemaValidators<T, O> = Validators<T> & {
-	readonly [FORM_OUTPUT]: (values: T) => O
+export type SchemaValidators<T, O> = { [K in keyof T]?: Validator<T, K> } & {
+	readonly [FORM_OUTPUT]: (values: T) => O | Promise<O>
 }
 
 /**
@@ -50,7 +93,7 @@ export type SchemaValidators<T, O> = Validators<T> & {
  */
 export type SubmitValues<T, O> = [O] extends [never] ? T : O
 
-/** When the reducer runs validators: on a field's first blur (`'touched'`), on each change of a field (`'change'`), or only on submit (`'submit'`). A change validates that field and the fields that are touched or have a result already, so that a cross-field rule (a confirmation) stays current. It does not validate a field that the user has not used. A change of one field does not replace an issue of another field that came from `setErrors` or a `{ fieldErrors }` return. A change of the field itself replaces its issue with the result of its validator, or clears the issue when the field has no validator. Under `'submit'`, the issue stays until the next submit. */
+/** When the reducer runs validators: on a field's first blur (`'touched'`), on each change of a field (`'change'`), or only on submit (`'submit'`). A change validates that field and the fields that are touched or have a result already, so that a cross-field rule (a confirmation) stays current. It does not validate a field that the user has not used. A change of one field does not replace an issue of another field that came from `setErrors` or a `{ fieldErrors }` return. A change of the field itself replaces its issue with the result of its validator, or clears the issue when the field has no validator. Under `'submit'`, the issue stays until the next submit. A validator that waits follows the same rules, and its result lands when it settles. */
 export type ValidateOn = 'touched' | 'change' | 'submit'
 
 /**
@@ -66,6 +109,8 @@ export type FormState<T> = {
 	errors: Errors
 	touched: Touched
 	external: Record<string, true>
+	/** The {@link FieldCheck} of each field whose validation waits. */
+	checks: Record<string, FieldCheck>
 	/** The issue of the whole form, which is about no one field, or `null`. */
 	formError: string | null
 }
@@ -78,6 +123,7 @@ export type FormState<T> = {
  * - sync the controlled values and their defaults.
  * - reset the form to new defaults or to the held ones.
  * - commit the validation of all the fields for a submit.
+ * - land the results of the checks that waited.
  *
  * @internal
  */
@@ -100,6 +146,7 @@ export type FormAction<T> =
 	| { type: 'sync-values'; values: T }
 	| { type: 'reset'; defaults?: T }
 	| { type: 'submit-validate'; touched: Touched; errors: Errors; formError: string | null }
+	| { type: 'settle-checks'; settled: readonly SettledCheck[] }
 
 /**
  * Optional shape returned from `onSubmit` to surface server-side validation

@@ -1928,6 +1928,7 @@ describe('useFormStatus', () => {
 			dirty: false,
 			valid: true,
 			touched: false,
+			validating: false,
 		})
 	})
 
@@ -1965,6 +1966,7 @@ describe('useFormStatus', () => {
 			dirty: false,
 			valid: true,
 			touched: false,
+			validating: false,
 		})
 
 		expect(result.current.other).toEqual({
@@ -1972,6 +1974,7 @@ describe('useFormStatus', () => {
 			dirty: false,
 			valid: false,
 			touched: true,
+			validating: false,
 		})
 
 		expect(result.current.form?.valid).toBe(false)

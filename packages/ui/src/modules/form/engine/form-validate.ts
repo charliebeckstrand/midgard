@@ -1,4 +1,15 @@
-import type { Errors, SchemaValidators, Touched, ValidateOn, Validator, Validators } from './types'
+import { isThenable } from '../../../utilities/is-thenable'
+import { noop } from '../../../utilities/noop'
+import type {
+	Errors,
+	FieldCheck,
+	SchemaValidators,
+	Touched,
+	ValidateOn,
+	Validator,
+	ValidatorResult,
+	Validators,
+} from './types'
 
 /**
  * The key of the rule of the whole form on a {@link Validators} map. A symbol,
@@ -21,32 +32,38 @@ export const FORM_OUTPUT: unique symbol = Symbol('formOutput')
 
 /** A validators map that can carry the rule of the whole form under {@link FORM_RULE}. @internal */
 export type WithFormRule<T> = Validators<T> & {
-	[FORM_RULE]?: (values: T) => string | undefined
+	[FORM_RULE]?: (values: T) => string | undefined | Promise<string | undefined>
 }
 
 /**
  * The issue of the whole form from the rule under {@link FORM_RULE}, or `null`
- * when the map has no rule or the rule passes.
+ * when the map has no rule or the rule passes. A rule that waits gives a
+ * promise of the issue.
  *
  * @internal
  */
-export function runFormRule<T>(validate: Validators<T> | undefined, values: T): string | null {
+export function runFormRule<T>(
+	validate: Validators<T> | undefined,
+	values: T,
+): string | null | Promise<string | null> {
 	const rule = (validate as WithFormRule<T> | undefined)?.[FORM_RULE]
 
-	return rule?.(values) ?? null
+	const out = rule?.(values)
+
+	return isThenable(out) ? Promise.resolve(out).then((issue) => issue ?? null) : (out ?? null)
 }
 
 /**
  * The output of the whole form from the function under {@link FORM_OUTPUT}, or
  * `values` when the map has no such function. Read it only for values that
- * pass validation.
+ * pass validation. An output that waits gives a promise.
  *
  * @internal
  */
 export function runFormOutput<T, O>(
 	validate: Validators<T> | SchemaValidators<T, O> | undefined,
 	values: T,
-): O {
+): O | Promise<O> {
 	const output = (validate as Partial<SchemaValidators<T, O>> | undefined)?.[FORM_OUTPUT]
 
 	return output ? output(values) : (values as unknown as O)
@@ -80,9 +97,78 @@ export function normalizeErrors(errors: Record<string, string | string[] | undef
 }
 
 /**
- * Runs the applicable field validators and returns their normalized issues.
- * Runs a field when `fields` forces it, when `validateOn` is `'change'`, or when
- * `'touched'` and the field is touched.
+ * The {@link FieldCheck} of a validator that returned a promise. The check
+ * holds the started promise. Its rejection is handled at once, so a check that
+ * no field holds, such as the check of a render that React discards, gives no
+ * unhandled rejection. The runner of a held check still sees the rejection.
+ *
+ * @internal
+ */
+function startedCheck(out: PromiseLike<ValidatorResult>): FieldCheck {
+	const issues = Promise.resolve(out).then(normalizeIssues)
+
+	issues.catch(noop)
+
+	return { run: () => issues, wait: 0 }
+}
+
+/**
+ * The {@link FieldCheck} of a debounced validator. Its `run` calls the
+ * validator with the values of the change. The runner of a field waits `wait`
+ * before it calls `run`, and a submit calls it at once.
+ *
+ * @internal
+ */
+function deferredCheck<T>(
+	validate: Validator<T, never>,
+	key: string,
+	values: T,
+	wait: number,
+): FieldCheck {
+	return {
+		run: () =>
+			Promise.resolve()
+				.then(() => (validate as Validator<T, keyof T>)(values[key as keyof T], values))
+				.then(normalizeIssues),
+		wait,
+	}
+}
+
+/** The issues of the validators that gave them at once, and the checks of the validators that wait. @internal */
+export type ValidationRun = {
+	errors: Errors
+	checks: Record<string, FieldCheck>
+}
+
+/**
+ * Runs one entry of a {@link Validators} map into `run`: the issues of a
+ * validator that gives them at once, or a check for a validation that waits.
+ *
+ * @internal
+ */
+function runEntry<T>(
+	entry: NonNullable<Validators<T>[keyof T]>,
+	key: string,
+	values: T,
+	run: ValidationRun,
+): void {
+	if (typeof entry !== 'function') {
+		run.checks[key] = deferredCheck(entry.validate, key, values, entry.debounce)
+
+		return
+	}
+
+	const out = (entry as Validator<T, keyof T>)(values[key as keyof T], values)
+
+	if (isThenable(out)) run.checks[key] = startedCheck(out)
+	else run.errors[key] = normalizeIssues(out)
+}
+
+/**
+ * Runs the applicable field validators. It gives the normalized issues of each
+ * validator that gives them at once, and a {@link FieldCheck} for each
+ * validation that waits. Runs a field when `fields` forces it, when
+ * `validateOn` is `'change'`, or when `'touched'` and the field is touched.
  *
  * @param fields - The field keys to run, each of them even when its trigger has not come. Leave it out to consider each validator.
  * @internal
@@ -93,26 +179,24 @@ export function runValidators<T extends Record<string, unknown>>(
 	touched: Touched,
 	validateOn: ValidateOn,
 	fields?: string[],
-): Errors {
-	if (!validate) return {}
+): ValidationRun {
+	const run: ValidationRun = { errors: {}, checks: {} }
+
+	if (!validate) return run
 
 	const forced = fields !== undefined
 
 	const keys = fields ?? Object.keys(validate)
 
-	const result: Errors = {}
-
 	for (const key of keys) {
-		const fn = validate[key as keyof T] as Validator<T, keyof T> | undefined
+		const entry = validate[key as keyof T]
 
-		if (!fn) continue
+		if (!entry) continue
 
 		if (forced || validateOn === 'change' || (validateOn === 'touched' && touched[key])) {
-			const out = fn(values[key as keyof T], values)
-
-			result[key] = normalizeIssues(out)
+			runEntry(entry, key, values, run)
 		}
 	}
 
-	return result
+	return run
 }

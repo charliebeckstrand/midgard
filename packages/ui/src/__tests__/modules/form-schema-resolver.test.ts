@@ -135,7 +135,7 @@ describe('schemaResolver', () => {
 
 		const validators = schemaResolver(schema, defaults)
 
-		const errors = runValidators(validators, defaults, {}, 'change')
+		const { errors } = runValidators(validators, defaults, {}, 'change')
 
 		expect(errors).toEqual({
 			name: ['required'],
@@ -224,13 +224,49 @@ describe('schemaResolver', () => {
 		expect(runFormOutput({}, defaults)).toBe(defaults)
 	})
 
-	it('throws when the schema validates asynchronously, so the form never passes as valid', () => {
-		const schema = {
-			'~standard': { version: 1, vendor: 'test', validate: async () => ({ issues: [] }) },
-		} satisfies FormSchema
+	it('passes the promise of a schema that validates asynchronously to each field, the rule, and the output', async () => {
+		const validate = vi.fn(async (value: unknown) =>
+			(value as Values).name
+				? { value: { ...(value as Values), age: 1 } }
+				: { issues: [{ path: ['name'], message: 'required' }, { message: 'global' }] },
+		)
 
-		const validators = schemaResolver(schema, defaults)
+		const validators = schemaResolver(
+			{ '~standard': { version: 1, vendor: 'test', validate } } satisfies FormSchema,
+			defaults,
+		)
 
-		expect(() => validators.name?.('', defaults)).toThrow(TypeError)
+		await expect(validators.name?.('', defaults)).resolves.toEqual(['required'])
+
+		await expect(validators.age?.(0, defaults)).resolves.toBeUndefined()
+
+		await expect(runFormRule(validators, defaults)).resolves.toBe('global')
+
+		const values: Values = { ...defaults, name: 'Ada' }
+
+		await expect(runFormRule(validators, values)).resolves.toBeNull()
+
+		await expect(runFormOutput(validators, values)).resolves.toEqual({ ...values, age: 1 })
+
+		// One validation for each values object, shared by the fields, the rule, and the output.
+		expect(validate).toHaveBeenCalledTimes(2)
+	})
+
+	it('gives each async validation the output of its own values', async () => {
+		const validators = schemaResolver(
+			{
+				'~standard': { version: 1, vendor: 'test', validate: async () => ({ issues: [] }) },
+			} satisfies FormSchema,
+			defaults,
+		)
+
+		const first: Values = { ...defaults, name: 'Ada' }
+
+		const output = runFormOutput(validators, first)
+
+		// New values come before the first validation settles.
+		runFormOutput(validators, { ...defaults, name: 'Grace' })
+
+		await expect(output).resolves.toBe(first)
 	})
 })

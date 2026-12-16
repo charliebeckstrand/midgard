@@ -1323,6 +1323,10 @@
 		"defaultMessage": "Press Escape or click the backdrop to close the dialog without an answer.",
 		"description": "Text of a demo in the docs as mouseText, in components/confirm/cancel-or-close.tsx."
 	},
+	"docs.demo.11a49288923c": {
+		"defaultMessage": "The server checks the username.",
+		"description": "Text of a demo in the docs, in modules/form/async-validation.tsx."
+	},
 	"docs.demo.11a6767d5674": {
 		"defaultMessage": "Done",
 		"description": "Text of a demo in the docs as label, title, in components/list/horizontal.tsx, modules/dashboard/build-and-save.tsx, modules/dashboard/query.tsx and 1 more."
@@ -2301,7 +2305,7 @@
 	},
 	"docs.demo.4572c8914b9a": {
 		"defaultMessage": "Enter a different username. This one is taken.",
-		"description": "Text of a demo in the docs as fieldErrors, in modules/form/server-errors.tsx."
+		"description": "Text of a demo in the docs as fieldErrors, validate, in modules/form/async-validation.tsx, modules/form/server-errors.tsx."
 	},
 	"docs.demo.45a232b3c4ec": {
 		"defaultMessage": "Count late stops",
@@ -2758,6 +2762,10 @@
 	"docs.demo.5b70db36c8ff": {
 		"defaultMessage": "{formatNumber} times normal speed",
 		"description": "Text of a demo in the docs as getValueText, in components/slider/decimal-step.tsx. The argument {formatNumber} is a value from the code."
+	},
+	"docs.demo.5b716b469206": {
+		"defaultMessage": "Try \"admin\" or \"wade\".",
+		"description": "Text of a demo in the docs, in modules/form/async-validation.tsx."
 	},
 	"docs.demo.5b945079589d": {
 		"defaultMessage": "Amex",
@@ -3329,7 +3337,7 @@
 	},
 	"docs.demo.78db4f777c25": {
 		"defaultMessage": "Enter a username.",
-		"description": "Text of a demo in the docs as validate, in modules/form/server-errors.tsx."
+		"description": "Text of a demo in the docs as validate, in modules/form/async-validation.tsx, modules/form/server-errors.tsx."
 	},
 	"docs.demo.7913dcafb16d": {
 		"defaultMessage": "Select a template and add tiles. Then select Edit layout to drag and resize them.",
@@ -4781,7 +4789,7 @@
 	},
 	"docs.demo.bb7234ec1245": {
 		"defaultMessage": "Register",
-		"description": "Text of a demo in the docs, in modules/form/server-errors.tsx."
+		"description": "Text of a demo in the docs, in modules/form/async-validation.tsx, modules/form/server-errors.tsx."
 	},
 	"docs.demo.bb954d61fd85": {
 		"defaultMessage": "Add a number.",
@@ -5633,7 +5641,7 @@
 	},
 	"docs.demo.e3b89e9d33f8": {
 		"defaultMessage": "Username",
-		"description": "Text of a demo in the docs, in components/fieldset/severity.tsx, modules/form/server-errors.tsx, modules/form/unsaved-changes.tsx."
+		"description": "Text of a demo in the docs, in components/fieldset/severity.tsx, modules/form/async-validation.tsx, modules/form/server-errors.tsx and 1 more."
 	},
 	"docs.demo.e46149b6aef0": {
 		"defaultMessage": "75 Linden Avenue",
@@ -8622,6 +8630,10 @@
 	"docs.title.async-commit": {
 		"defaultMessage": "Async commit",
 		"description": "The title of an example on a page of the docs. It comes from the file name async-commit.tsx."
+	},
+	"docs.title.async-validation": {
+		"defaultMessage": "Async validation",
+		"description": "The title of an example on a page of the docs. It comes from the file name async-validation.tsx."
 	},
 	"docs.title.auto-width": {
 		"defaultMessage": "Auto width",

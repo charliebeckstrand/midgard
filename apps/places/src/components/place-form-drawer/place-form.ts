@@ -85,9 +85,7 @@ export type PlaceValues = LocationValues & {
  *
  * A visit on a trip falls on a day of the trip, which is the rule Mimir keeps.
  */
-export function placeValidators(
-	trips: readonly Trip[],
-): NonNullable<FormProps<PlaceValues>['validate']> {
+export function placeValidators(trips: readonly Trip[]) {
 	return {
 		...locationValidators,
 		name: (value) => (value.trim() === '' ? required('Name') : undefined),
@@ -103,7 +101,7 @@ export function placeValidators(
 		},
 		url: (value) =>
 			value.trim() === '' || isWebAddress(value.trim()) ? undefined : 'That is not a web address.',
-	}
+	} satisfies NonNullable<FormProps<PlaceValues>['validate']>
 }
 
 /**

@@ -53,9 +53,13 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
 	 */
 	values?: T
 	/**
-	 * A validator for each field. Make the map from a schema with
-	 * {@link schemaResolver}, and a submit gives the output of the schema to
-	 * `onSubmit` and `onSettled`.
+	 * A validator for each field. A validator can return a promise, such as a
+	 * check on the server. The field then shows `validating` until the result
+	 * lands, and keeps its last issues meanwhile. A later value of the field
+	 * drops the result of an earlier check. An entry `{ validate, debounce }`
+	 * runs its validator `debounce` milliseconds after the last change that
+	 * validates the field. Make the map from a schema with {@link schemaResolver}, and a submit
+	 * gives the output of the schema to `onSubmit` and `onSettled`.
 	 */
 	validate?: (Validators<T> & { readonly [FORM_OUTPUT]?: never }) | SchemaValidators<T, O>
 	/**
@@ -134,6 +138,11 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  * on the submit and the reset of its own `<form>`. React sends the events of a
  * form in a portal, such as a form in a `Dialog`, up the tree of components.
  * These events do not submit or reset this form.
+ *
+ * A submit runs each validator again, with no debounce. While a validator
+ * waits, the submit holds the lock, as while `onSubmit` runs. A validator that
+ * rejects settles the submit as a failure. A reset, an unmount, or a hide by
+ * `<Activity>` drops a submit that waits.
  *
  * A refused submit moves the focus to the first invalid control, in the order
  * of the document. In a set of radios, the focus goes to the checked radio,

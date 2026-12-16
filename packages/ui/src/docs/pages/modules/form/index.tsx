@@ -7,6 +7,7 @@ import {
 	FrameDefaults,
 	PageTabs,
 } from '../../../kit/index.ts'
+import AsyncValidation from './async-validation.tsx'
 import Checkboxes from './checkboxes.tsx'
 import ControlledValues from './controlled-values.tsx'
 import ErrorSummary from './error-summary.tsx'
@@ -26,6 +27,7 @@ export default function FormPage() {
 				<FrameDefaults box="column">
 					<ExamplePlayground of={FormPlayground} api={api} />
 					<Example of={Validation} />
+					<Example of={AsyncValidation} />
 					<Example of={ErrorSummary} />
 					<Example of={Checkboxes} />
 					<Example of={ServerErrors} />

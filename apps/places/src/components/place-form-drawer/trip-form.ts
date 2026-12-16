@@ -82,7 +82,7 @@ function stopIssue(rows: readonly StopRow[], days: [Date, Date] | undefined): st
 }
 
 /** Per-field validators, in the shape `Form` takes. */
-export const tripValidators: NonNullable<FormProps<TripValues>['validate']> = {
+export const tripValidators = {
 	location: (value) => {
 		if (value === undefined) return required('Location')
 
@@ -94,7 +94,7 @@ export const tripValidators: NonNullable<FormProps<TripValues>['validate']> = {
 			? required('Dates', 'are')
 			: undefined,
 	stops: (rows, values) => stopIssue(rows, values.days),
-}
+} satisfies NonNullable<FormProps<TripValues>['validate']>
 
 /** The fields that the form opens with for a target. */
 export function tripValues({ trip }: TripFormTarget): TripValues {
