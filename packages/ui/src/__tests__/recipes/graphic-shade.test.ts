@@ -105,6 +105,25 @@ describe('one graphic shade for each hue', () => {
 		},
 	)
 
+	// Each hue of the check group draws a white mark and a border in the 800 of its hue. A black mark
+	// can clear 3:1 on a fill too, so the contrast cases do not hold the mark color.
+	it.each([...colors, ...extendedColors].filter((hue) => hue !== 'zinc'))(
+		'gives the checked %s check and radio a white mark and the 800 border of the hue',
+		(hue) => {
+			for (const classes of [checkbox({ color: hue }).base, radio({ color: hue }).base]) {
+				const names = clsx(classes).split(' ')
+
+				expect(names.filter((name) => name.includes('[--check-mark:'))).toEqual([
+					'[--check-mark:var(--color-white)]',
+				])
+
+				expect(names.filter((name) => name.includes('[--check-border:'))).toEqual([
+					`[--check-border:var(--color-${hue}-800)]/90`,
+				])
+			}
+		},
+	)
+
 	// A validation ring marks the state of a control as a graphic, so it takes the slot shade too.
 	it.each([
 		['a control frame', kasane.layers],
