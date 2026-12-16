@@ -218,11 +218,13 @@ The menu reads the stats of a verified reader when it opens, so the dialog opens
 
 Leaderboard in the header menu opens a dialog with the boards of each day, for each reader.
 A tab for each board holds the board of one date, in the order of the menu: Standard for the solo runs, and Vs CPU for the runs that beat the CPU.
-Vs CPU has a board for each level of the CPU, and a run that beats the CPU counts on the board of its level (`difficulty` of the result).
+Vs CPU has a board for each level of the CPU.
+A run that beats the CPU counts on the board of its level (`difficulty` of the result).
 A control of the Vs CPU tab picks the level, and the tab opens on the level of the reader.
 The dialog opens on Standard.
 A vs CPU run that ties or loses, or that a Reset ends, counts in the stats but on no board (`beatCpu` of the result).
-A run in which the level changed after the first placement also counts on no board, so a switch to Easy during a run does not put a win on a board.
+A run in which the level changed after the first placement also counts on no board.
+Thus a switch to Easy during a run does not put a win on a board.
 A run counts on the board of the reader's date.
 A board shows the top 10 players by their best score on it, then the reader when they are below them, and the count of players.
 A better run on a new seed moves a player up.
@@ -232,7 +234,8 @@ A switch of tab slides to the next board.
 Mimir keeps the boards (`/api/games/numbers/daily`, `src/api/leaderboard-api.ts`).
 
 The dialog keeps its height while a board loads.
-The menu reads the Standard board of today and the Vs CPU board of the level of the reader when it opens, so the dialog opens with its rows.
+When the menu opens, it reads two boards of today: Standard, and Vs CPU at the level of the reader.
+Thus the dialog opens with its rows.
 The dialog reads the same two boards of each day that the arrows go to, so each tab has its rows.
 A switch of level reads the board of that level.
 Until the rows of a new day arrive, the rows of the last day stay, dimmed.

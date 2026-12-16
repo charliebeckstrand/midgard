@@ -1,10 +1,26 @@
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('shared/mimir', () => ({ createMimirClient: () => ({}) }))
+const { GET } = vi.hoisted(() => ({ GET: vi.fn() }))
 
-import { toBoardName } from '../api/leaderboard-api'
+vi.mock('shared/mimir', () => ({ createMimirClient: () => ({ GET }) }))
+
+vi.mock('shared/auth', () => ({ unwrap: (call: Promise<unknown>) => call }))
+
+import { readBoard, toBoardName } from '../api/leaderboard-api'
 
 const TODAY = '20261116'
+
+describe('readBoard', () => {
+	it.each([
+		['solo', { date: TODAY, mode: 'solo' }],
+		['easy', { date: TODAY, mode: 'vsCpu', difficulty: 'easy' }],
+		['hard', { date: TODAY, mode: 'vsCpu', difficulty: 'hard' }],
+	] as const)('reads the %s board with the query %j', async (board, query) => {
+		await readBoard(TODAY, board)
+
+		expect(GET).toHaveBeenLastCalledWith('/api/games/numbers/daily', { params: { query } })
+	})
+})
 
 describe('toBoardName', () => {
 	it.each([
