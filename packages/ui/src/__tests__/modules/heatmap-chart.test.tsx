@@ -14,6 +14,7 @@ import {
 	getSlot,
 	liveRegion,
 	renderUI,
+	screen,
 	stubMatchMedia,
 } from '../helpers'
 import { it } from '../helpers/fake-clock'
@@ -80,6 +81,27 @@ describe('HeatmapChart', () => {
 		expect(root).toHaveClass('w-full')
 
 		expect(root.className).not.toMatch(/(^|\s)max-w-/)
+	})
+
+	it('draws its title and subtitle above the grid, and the title names the figure', () => {
+		const { container } = renderUI(
+			<HeatmapChart
+				title="Commits"
+				subtitle="By weekday and hour"
+				aria-label="Commits"
+				data={ROWS}
+				series={SERIES}
+				width={400}
+			/>,
+		)
+
+		const header = getSlot(container, 'chart-header')
+
+		expect(header).toHaveTextContent('Commits')
+
+		expect(header).toHaveTextContent('By weekday and hour')
+
+		expect(screen.getByRole('figure', { name: 'Commits' })).toBe(getSlot(container, 'chart-figure'))
 	})
 
 	it('draws one cell per grid slot, shaded from the series colorRange', () => {

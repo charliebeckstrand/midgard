@@ -1070,7 +1070,6 @@ describe('Chart menu button on a chart with no header', () => {
 	it('sits in the corner of a heatmap outside a box', () => {
 		const { container } = renderUI(
 			<HeatmapChart
-				title="Commits"
 				aria-label="Commits"
 				data={CELLS}
 				contextMenu={BUTTON}

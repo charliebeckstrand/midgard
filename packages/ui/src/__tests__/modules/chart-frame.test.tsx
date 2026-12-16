@@ -123,16 +123,6 @@ describe('ChartFrame', () => {
 		expect(bySlot(container, 'chart-plot')).toBe(plot)
 	})
 
-	it('draws no header for a title that names the context menu alone', () => {
-		const drawn = renderUI(frame(400, { title: 'Revenue' }))
-
-		expect(bySlot(drawn.container, 'chart-header')).not.toBeNull()
-
-		const unheaded = renderUI(frame(400, { title: 'Revenue', heading: false }))
-
-		expect(bySlot(unheaded.container, 'chart-header')).toBeNull()
-	})
-
 	it('names the figure of the plot and the legend from its visible title', () => {
 		renderUI(frame(400, { title: 'Revenue', subtitle: 'By quarter' }))
 
@@ -144,7 +134,7 @@ describe('ChartFrame', () => {
 	})
 
 	it('leaves the figure unnamed when no title shows above the plot', () => {
-		const { container } = renderUI(frame(400, { title: 'Revenue', heading: false }))
+		const { container } = renderUI(frame(400, { subtitle: 'By quarter' }))
 
 		expect(bySlot(container, 'chart-figure')).not.toHaveAttribute('aria-labelledby')
 
