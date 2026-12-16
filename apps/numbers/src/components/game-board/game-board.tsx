@@ -12,7 +12,6 @@ import { Columns } from 'ui/structure/columns'
 import { useGame } from '../../hooks/use-game'
 import { useGameSetting, useGameSettingChange } from '../../hooks/use-game-setting'
 import { useRunRecorder } from '../../hooks/use-run-recorder'
-import type { Game } from '../../utilities/game'
 import {
 	SLOTS,
 	countPlaced,
@@ -79,23 +78,9 @@ export function GameBoard({ seed, user, vsCpu = false }: GameBoardProps) {
 
 	const mode = vsCpu ? 'vsCpu' : 'solo'
 
-	const record = useRunRecorder(user, mode, difficulty)
-
-	// The deck of the run in which the level changed after the first placement.
-	// Each run makes its deck, and each step keeps it, so the deck names the run.
-	const levelChange = useRef<Game['deck'] | null>(null)
-
-	/** Counts a finished run, with whether the level changed during it. */
-	const recordRun = (run: Game) => record(run, levelChange.current === run.deck)
+	const recordRun = useRunRecorder(user, mode, difficulty)
 
 	const { game, status, draw, place, reset } = useGame(seed, autoDraw, recordRun)
-
-	// Only a run at one level counts on a vs CPU board, so a change of the level
-	// in a run with a placement marks the run. A change before the first
-	// placement, or after the end, leaves the run at one level.
-	useGameSettingChange('difficulty', () => {
-		if (isUnfinished(game)) levelChange.current = game.deck
-	})
 
 	// When Auto-draw comes on during a run, the run draws. The change comes from
 	// the store of the settings, so a held route that shows again does not draw

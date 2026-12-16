@@ -8,7 +8,6 @@ import { Button } from 'ui/button'
 import { useIdleLoad, useIntentLoad } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from 'ui/menu'
-import { useGameSetting } from '../../hooks/use-game-setting'
 import { useNewRunClick } from '../../hooks/use-new-run-click'
 import { usePrefetchBoards } from '../../queries/leaderboard-queries'
 import { usePrefetchStats } from '../../queries/stats-queries'
@@ -84,9 +83,7 @@ export function NumbersMenu({ user, route }: NumbersMenuProps) {
 
 	const leaderboard = useIntentLoad(loadLeaderboardDialog)
 
-	const [difficulty] = useGameSetting('difficulty')
-
-	const prefetchBoards = usePrefetchBoards(user?.id ?? null, difficulty)
+	const prefetchBoards = usePrefetchBoards(user?.id ?? null)
 
 	const prefetchStats = usePrefetchStats()
 

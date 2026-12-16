@@ -5,12 +5,11 @@ import type { User } from 'auth'
 import { Activity } from 'react'
 import { writeCookie } from 'ui/core'
 import { UIProvider } from 'ui/providers/ui'
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordResult } from '../api/stats-api'
 import { GameBoard } from '../components/game-board'
 import { GameSettingsProvider } from '../components/game-settings'
 import { useGameSetting } from '../hooks/use-game-setting'
-import type { Difficulty } from '../utilities/game'
 import { createGame } from '../utilities/game'
 
 const address = vi.hoisted(() => ({ pathname: '/charlie' }))
@@ -484,88 +483,5 @@ describe('GameBoard Auto-draw', () => {
 		act(() => setter.set(true))
 
 		expect(readout()).toBe(String(deck[0]))
-	})
-})
-
-describe('GameBoard level of a vs CPU run', () => {
-	beforeEach(() => window.history.replaceState(null, '', '/vs/charlie'))
-
-	afterEach(() => vi.clearAllMocks())
-
-	/** Renders the vs CPU board of a verified user at Normal, and gives the setter of the level. */
-	function renderVsCpu() {
-		writeCookie('numbers-auto-draw', 'on')
-
-		writeCookie('numbers-difficulty', 'normal')
-
-		onTestFinished(() => writeCookie('numbers-difficulty', 'normal'))
-
-		address.pathname = '/vs/charlie'
-
-		const setter: { set: (value: Difficulty) => void } = { set: () => {} }
-
-		function Switch() {
-			setter.set = useGameSetting('difficulty')[1]
-
-			return null
-		}
-
-		render(
-			<QueryClientProvider client={new QueryClient()}>
-				<UIProvider>
-					<GameSettingsProvider
-						settings={{
-							autoDraw: true,
-							showScore: true,
-							placementOrder: true,
-							difficulty: 'normal',
-						}}
-					>
-						<GameBoard seed="charlie" vsCpu user={{ id: 'user-1', is_verified: true } as User} />
-
-						<Switch />
-					</GameSettingsProvider>
-				</UIProvider>
-			</QueryClientProvider>,
-		)
-
-		return setter
-	}
-
-	/** Resets the run, and confirms. A Reset after the first placement counts the run. */
-	async function resetRun() {
-		fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
-
-		const dialog = await screen.findByRole('alertdialog')
-
-		fireEvent.click(within(dialog).getByRole('button', { name: 'Reset' }))
-
-		await waitFor(() => expect(recordResult).toHaveBeenCalledTimes(1))
-	}
-
-	it('sends the level of a run that kept its level, also after a change before the first placement', async () => {
-		const setter = renderVsCpu()
-
-		act(() => setter.set('hard'))
-
-		// The first column is the slots of the player, and the second the slots of the CPU.
-		fireEvent.click(screen.getAllByRole('button', { name: 'Slot 10' })[0] as HTMLElement)
-
-		await resetRun()
-
-		expect(vi.mocked(recordResult).mock.calls[0]?.[0]).toMatchObject({ difficulty: 'hard' })
-	})
-
-	it('sends no level for a run whose level changed after the first placement', async () => {
-		const setter = renderVsCpu()
-
-		// The first column is the slots of the player, and the second the slots of the CPU.
-		fireEvent.click(screen.getAllByRole('button', { name: 'Slot 10' })[0] as HTMLElement)
-
-		act(() => setter.set('easy'))
-
-		await resetRun()
-
-		expect(vi.mocked(recordResult).mock.calls[0]?.[0]).not.toHaveProperty('difficulty')
 	})
 })

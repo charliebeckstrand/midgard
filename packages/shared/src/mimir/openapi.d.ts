@@ -1079,7 +1079,7 @@ export interface paths {
 		put?: never
 		/**
 		 * Count a finished run
-		 * @description Only the first run of each seed counts in each mode. A replay, a later run of a seed, changes no stat and no leaderboard, and the answer is the stats as they were. Each counted run also counts on the leaderboard of the reader's date: a solo run on `solo`, and a run that beat the CPU (`beatCpu`) on the `vsCpu` board of its level (`difficulty`). A vs CPU run that tied or lost, or that has no level, counts on no board. A board keeps the best score of each player. Each counted run keeps the name of the account, which the leaderboards show.
+		 * @description Only the first run of each seed counts in each mode. A replay, a later run of a seed, changes no stat and no leaderboard, and the answer is the stats as they were. Each counted run also counts on the leaderboard of the reader's date: a solo run on `solo`, and a run that beat the CPU (`beatCpu`) on `vsCpu`. A vs CPU run that tied or lost counts on no board. A board keeps the best score of each player. Each counted run keeps the name of the account, which the leaderboards show.
 		 */
 		post: {
 			parameters: {
@@ -1147,7 +1147,7 @@ export interface paths {
 		}
 		/**
 		 * Get a leaderboard of a day
-		 * @description The best score of each player on the board `mode` of the day `date`, at the level `difficulty` for `vsCpu`: the top 10 by score, then the reader when they are below them. Equal scores share a rank and list in the order that the players got them. A date more than one day ahead of the server's date is refused. A reader with no session gets the top 10, with no entry of their own.
+		 * @description The best score of each player on the board `mode` of the day `date`: the top 10 by score, then the reader when they are below them. Equal scores share a rank and list in the order that the players got them. A date more than one day ahead of the server's date is refused. A reader with no session gets the top 10, with no entry of their own.
 		 */
 		get: {
 			parameters: {
@@ -1156,8 +1156,6 @@ export interface paths {
 					date: string
 					/** @description The board: `solo` for the solo runs, and `vsCpu` for the runs that beat the CPU */
 					mode: 'solo' | 'vsCpu'
-					/** @description Vs CPU only: the level of the board. A `vsCpu` board with no level is empty: it is for the apps from before the levels, until each app sends one. A `solo` board ignores it. */
-					difficulty?: 'easy' | 'normal' | 'hard'
 				}
 				header?: never
 				path?: never
@@ -1205,14 +1203,14 @@ export interface components {
 			status: 'healthy' | 'degraded' | 'unhealthy'
 			version: string
 			uptime: number
-			services: {
+			services?: {
 				[key: string]: {
 					/**
 					 * @description Connection status
 					 * @enum {string}
 					 */
 					status: 'up' | 'down' | 'unknown'
-					latency: number
+					latency?: number
 				}
 			}
 		}
@@ -1244,7 +1242,6 @@ export interface components {
 		Visit: {
 			id: string
 			/**
-			 * Format: date
 			 * @description The day of the visit
 			 * @example 2026-09-27
 			 */
@@ -1287,13 +1284,11 @@ export interface components {
 			/** @description What the user calls the trip */
 			name: string
 			/**
-			 * Format: date
 			 * @description The first day of the trip
 			 * @example 2026-09-25
 			 */
 			startsOn: string
 			/**
-			 * Format: date
 			 * @description The last day of the trip, on or after `startsOn`
 			 * @example 2026-09-28
 			 */
@@ -1355,7 +1350,6 @@ export interface components {
 			/** @description The id of a stored visit, kept on a write. Mimir gives a new visit its id. */
 			id?: string
 			/**
-			 * Format: date
 			 * @description The day of the visit
 			 * @example 2026-09-27
 			 */
@@ -1392,13 +1386,11 @@ export interface components {
 			/** @description What the user calls the trip */
 			name: string
 			/**
-			 * Format: date
 			 * @description The first day of the trip
 			 * @example 2026-09-25
 			 */
 			startsOn: string
 			/**
-			 * Format: date
 			 * @description The last day of the trip, on or after `startsOn`
 			 * @example 2026-09-28
 			 */
@@ -1454,13 +1446,8 @@ export interface components {
 			 * @example 20261116
 			 */
 			today: string
-			/** @description Whether a vs CPU run ended with more slots filled than the CPU. Only such a run counts on a vs CPU leaderboard. A solo run ignores it. */
+			/** @description Whether a vs CPU run ended with more slots filled than the CPU. Only such a run counts on the vs CPU leaderboard. A solo run ignores it. */
 			beatCpu?: boolean
-			/**
-			 * @description Vs CPU only: the level of the CPU from the first placement of the run to its end. The app leaves it out when the level changed during the run. A run that beat the CPU counts on the vs CPU board of its level, and with no level on no board. A solo run ignores it.
-			 * @enum {string}
-			 */
-			difficulty?: 'easy' | 'normal' | 'hard'
 		}
 		/** @description The best run of each player on one board of one day, by score */
 		NumbersBoard: {

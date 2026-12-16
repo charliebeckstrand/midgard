@@ -167,7 +167,6 @@ The CPU difficulty setting gives the rule:
 On average, each level fills more slots than the level below it, and `game.test.ts` holds that order.
 The game of the CPU comes from the seed, the count of the draws, and the level only (`playCpu`), so the page keeps no state for it.
 A change of the level applies at once, also during a run: the column of the CPU plays the same numbers again at the new level.
-After the first placement, a change of the level keeps the run off the leaderboard (see [Leaderboard](#leaderboard)).
 The stats keep the score of the player only, and the CPU does not change the game of the player, so the level does not change the stats.
 
 The bar at the bottom has the score of the player above the score of the CPU.
@@ -218,11 +217,8 @@ The menu reads the stats of a verified reader when it opens, so the dialog opens
 
 Leaderboard in the header menu opens a dialog with the boards of each day, for each reader.
 A tab for each board holds the board of one date, in the order of the menu: Standard for the solo runs, and Vs CPU for the runs that beat the CPU.
-Vs CPU has a board for each level of the CPU, and a run that beats the CPU counts on the board of its level (`difficulty` of the result).
-A control of the Vs CPU tab picks the level, and the tab opens on the level of the reader.
 The dialog opens on Standard.
 A vs CPU run that ties or loses, or that a Reset ends, counts in the stats but on no board (`beatCpu` of the result).
-A run in which the level changed after the first placement also counts on no board, so a switch to Easy during a run does not put a win on a board.
 A run counts on the board of the reader's date.
 A board shows the top 10 players by their best score on it, then the reader when they are below them, and the count of players.
 A better run on a new seed moves a player up.
@@ -232,9 +228,8 @@ A switch of tab slides to the next board.
 Mimir keeps the boards (`/api/games/numbers/daily`, `src/api/leaderboard-api.ts`).
 
 The dialog keeps its height while a board loads.
-The menu reads the Standard board of today and the Vs CPU board of the level of the reader when it opens, so the dialog opens with its rows.
-The dialog reads the same two boards of each day that the arrows go to, so each tab has its rows.
-A switch of level reads the board of that level.
+The menu reads the two boards of today when it opens, so the dialog opens with its rows.
+The dialog reads the two boards of each day that the arrows go to, so each tab has its rows.
 Until the rows of a new day arrive, the rows of the last day stay, dimmed.
 The answer holds the row of the reader, so the client keeps the boards of each reader apart.
 A sign-in keeps the cache of the page, and the boards then read again for the signed-in reader.

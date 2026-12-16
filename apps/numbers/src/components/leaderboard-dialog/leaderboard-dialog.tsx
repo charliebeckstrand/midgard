@@ -26,11 +26,10 @@ import {
 } from 'ui/table'
 import { TabContent, TabContents } from 'ui/tabs'
 import { Text } from 'ui/text'
-import type { BoardEntry, BoardName } from '../../api/leaderboard-api'
-import { useGameSetting } from '../../hooks/use-game-setting'
+import type { BoardEntry, BoardMode } from '../../api/leaderboard-api'
 import { useBoard, usePrefetchBoards } from '../../queries/leaderboard-queries'
 import { dayKey } from '../../utilities/day'
-import { DIFFICULTIES, DIFFICULTY_LABELS, SLOTS } from '../../utilities/game'
+import { SLOTS } from '../../utilities/game'
 import { ROUTE_LABELS } from '../../utilities/seed'
 import { VerifyEmailNote } from '../verify-email-note'
 
@@ -82,13 +81,13 @@ function BoardRow({ entry }: { entry: BoardEntry }) {
 }
 
 /**
- * The board `board` of the day `date`: the top 10 by their best score on it,
+ * The board `mode` of the day `date`: the top 10 by their best score on it,
  * then the reader when they are below them, and the count of players.
  */
-function Board({ date, board, viewer }: { date: string; board: BoardName; viewer: string | null }) {
+function Board({ date, mode, viewer }: { date: string; mode: BoardMode; viewer: string | null }) {
 	const intl = useIntl()
 
-	const { data, isError, isPlaceholderData } = useBoard(date, board, viewer)
+	const { data, isError, isPlaceholderData } = useBoard(date, mode, viewer)
 
 	if (isError) return <Text>The leaderboard could not be loaded. Try again later.</Text>
 
@@ -165,15 +164,12 @@ function ReaderNote({ user }: { user?: User }) {
 
 /**
  * The boards of a day that the arrows move, in the order of the menu: Standard for
- * the solo runs, and Vs CPU for the runs that beat the CPU. Vs CPU has a board
- * for each level of the CPU, and opens on the level of the reader. The dialog
- * opens on Standard. The boards open on today, and go back to earlier days, but
- * not past today.
+ * the solo runs, and Vs CPU for the runs that beat the CPU. The dialog opens on
+ * Standard. The boards open on today, and go back to earlier days, but not past
+ * today.
  */
 function Boards({ user }: { user?: User }) {
 	const today = useToday()
-
-	const [difficulty] = useGameSetting('difficulty')
 
 	const [back, setBack] = useState(0)
 
@@ -183,11 +179,10 @@ function Boards({ user }: { user?: User }) {
 
 	const viewer = user?.id ?? null
 
-	const prefetchBoards = usePrefetchBoards(viewer, difficulty)
+	const prefetchBoards = usePrefetchBoards(viewer)
 
 	// The tab that shows reads its own board. This reads the other one, so a
-	// switch of tab slides to a board that has its rows. A switch of level reads
-	// the board of the level then.
+	// switch of tab slides to a board that has its rows.
 	useEffect(() => {
 		if (date) prefetchBoards(date)
 	}, [date, prefetchBoards])
@@ -224,29 +219,11 @@ function Boards({ user }: { user?: User }) {
 
 					<TabContents animate="slide">
 						<TabContent value="solo">
-							<Board date={date} board="solo" viewer={viewer} />
+							<Board date={date} mode="solo" viewer={viewer} />
 						</TabContent>
 
 						<TabContent value="vsCpu">
-							<Segment activation="manual" defaultValue={difficulty}>
-								<Stack gap="lg">
-									<SegmentControl aria-label="CPU difficulty">
-										{DIFFICULTIES.map((level) => (
-											<SegmentItem key={level} value={level}>
-												{DIFFICULTY_LABELS[level]}
-											</SegmentItem>
-										))}
-									</SegmentControl>
-
-									<TabContents animate="slide">
-										{DIFFICULTIES.map((level) => (
-											<TabContent key={level} value={level}>
-												<Board date={date} board={level} viewer={viewer} />
-											</TabContent>
-										))}
-									</TabContents>
-								</Stack>
-							</Segment>
+							<Board date={date} mode="vsCpu" viewer={viewer} />
 						</TabContent>
 					</TabContents>
 				</Stack>
