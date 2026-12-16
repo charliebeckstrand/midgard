@@ -382,6 +382,16 @@ export const space = {
 		/** The end inset of the autofill fill beside a suffix. It equals `control.x`. */
 		suffix: 'group-has-[[data-slot=suffix]]/control:autofill:density-me-ring-[2,2.5,3,3.5,4]',
 	},
+	tags: {
+		/**
+		 * The top padding of a framed control whose tags wrap. A row of chips on
+		 * one line is centered in the frame: the frame has the height of an Input
+		 * at its step, and a chip is two steps smaller. This padding puts the
+		 * first wrapped row at that same place, half of the difference below the
+		 * top edge.
+		 */
+		wrap: 'has-[[data-slot=tags][data-wrap]]:density-pt-[0.75,1,1.25,1.5,1.75]',
+	},
 	slot: {
 		/** The start margin of a nav row prefix slot, one step below the item. */
 		prefix: 'density-ms-[1.5,2,2.5,3,3.5]',

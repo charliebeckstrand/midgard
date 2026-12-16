@@ -135,7 +135,8 @@ export const input = defineGroup({
 	 * fill the first cell, and the add button stays at the end of the first
 	 * row. The text input takes the full row below the tags. The box of the
 	 * add button aligns it with the first row of tags (`add` of the TagInput
-	 * kata).
+	 * kata). A top padding puts the first row where one row of tags sits
+	 * when it does not wrap (`dan.space.tags.wrap`).
 	 */
 	affixed: {
 		true: [
@@ -145,6 +146,7 @@ export const input = defineGroup({
 			'has-[[data-slot=tags][data-wrap]]:*:data-[slot=suffix]:row-start-1',
 			'has-[[data-slot=tags][data-wrap]]:*:data-[slot=suffix]:self-start',
 			'has-[[data-slot=tags][data-wrap]]:[&>input]:col-span-2',
+			dan.space.tags.wrap,
 			dan.text.body,
 		],
 		false: [],

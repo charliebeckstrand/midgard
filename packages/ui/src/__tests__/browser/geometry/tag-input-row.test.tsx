@@ -119,6 +119,30 @@ describe('the tag row of a TagInput (real browser)', () => {
 		},
 	)
 
+	// A wrapped row has the top padding of the frame, so its first row sits where
+	// one row of tags sits when it does not wrap.
+	it.each(['xs', 'sm', 'md', 'lg', 'xl'] as const)(
+		'keeps the first wrapped row at the inset of one row at %s',
+		(size) => {
+			const { container } = renderUI(
+				<div style={{ width: 300 }}>
+					<TagInput aria-label="One" size={size} defaultValue={['Design']} />
+					<TagInput aria-label="Wrapped" size={size} defaultValue={tags} wrap />
+				</div>,
+			)
+
+			const [one, wrapped] = [
+				...container.querySelectorAll<HTMLElement>('[data-slot="control-frame"]'),
+			].map((frame) => {
+				const chip = frame.querySelector('[role="listitem"]') as HTMLElement
+
+				return chip.getBoundingClientRect().top - frame.getBoundingClientRect().top
+			}) as [number, number]
+
+			expect(wrapped).toBeNear(one, HALF_PIXEL)
+		},
+	)
+
 	it.each(['xs', 'sm', 'lg'] as const)('aligns the add button with the first row at %s', (size) => {
 		renderUI(
 			<div style={{ width: 300 }}>
