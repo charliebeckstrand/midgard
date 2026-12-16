@@ -162,7 +162,7 @@ describe('the draw of the Seed workflow', () => {
 		)
 
 		expect(run.output).toContain(
-			`- File ${src}/hooks/use-a.ts, diff ${seed}/${a}.diff, at most 5 edits, output path ${seed}/${a}.json`,
+			`- File ${src}/hooks/use-a.ts, diff ${seed}/${a}.diff, at most 5 edits\n`,
 		)
 
 		expect(JSON.parse(run.output.match(/^paths=(.*)$/m)?.[1] ?? '[]')).toEqual(drawn)
@@ -208,23 +208,33 @@ describe('the join of the Seed workflow', () => {
 			writeFileSync(join(at, 'a.ts'), 'b\n'),
 		)
 
-		writeFileSync(
-			join(seed, '1.json'),
-			JSON.stringify([{ path: 'a.ts', find: 'b', replace: 'c', bug: 'x' }]),
-		)
+		const edits = [
+			{ path: 'a.ts', find: '\tif (a) {\n\t\treturn b', replace: 'c', bug: 'x' },
+			{ path: 'a.test.ts', find: 'b', replace: 'c', bug: 'y' },
+		]
 
-		writeFileSync(
-			join(seed, '2.json'),
-			JSON.stringify([{ path: 'a.test.ts', find: 'b', replace: 'c', bug: 'y' }]),
-		)
-
-		const run = step('mutants', root, { SEED: seed, PATHS: '["a.ts"]' })
+		const run = step('mutants', root, {
+			SEED: seed,
+			PATHS: '["a.ts"]',
+			EDITS: JSON.stringify({ edits }),
+		})
 
 		expect(run.output).toBe('written=true\n')
 
-		expect(JSON.parse(readFileSync(join(seed, 'mutants.json'), 'utf8'))).toEqual([
-			{ path: 'a.ts', find: 'b', replace: 'c', bug: 'x' },
-		])
+		expect(JSON.parse(readFileSync(join(seed, 'mutants.json'), 'utf8'))).toEqual([edits[0]])
+	})
+
+	// The seeder gives its edits only as the structured output of the action,
+	// which Claude Code encodes. A JSON file that the agent wrote itself can
+	// hold a raw tab in a string (run 49751123196).
+	it('reads the edits from the structured output of the seeder', () => {
+		expect(workflow).toMatch(/^ {6}- id: seeder\n/m)
+
+		expect(workflow).toMatch(/^ {10}EDITS: \$\{\{ steps\.seeder\.outputs\.structured_output \}\}$/m)
+
+		expect(workflow).toMatch(/^ {12}--json-schema '\{.*"edits".*\}'$/m)
+
+		expect(workflow).toMatch(/^ {12}--allowedTools "Read,StructuredOutput"$/m)
 	})
 
 	it('puts back each file that the test removal step removed', () => {
@@ -234,17 +244,17 @@ describe('the join of the Seed workflow', () => {
 
 		rmSync(join(root, 'a.test.ts'))
 
-		step('mutants', root, { SEED: seed, PATHS: '[]' })
+		step('mutants', root, { SEED: seed, PATHS: '[]', EDITS: '' })
 
 		expect(readFileSync(join(root, 'a.test.ts'), 'utf8')).toBe('a\n')
 	})
 
-	it('writes no file when the seeder wrote no edit', () => {
+	it('writes no file when the seeder gave no structured output', () => {
 		const { root, seed } = repository({ 'a.ts': 'a\n' }, (_, at) =>
 			writeFileSync(join(at, 'a.ts'), 'b\n'),
 		)
 
-		expect(step('mutants', root, { SEED: seed, PATHS: '[]' }).output).toBe('')
+		expect(step('mutants', root, { SEED: seed, PATHS: '[]', EDITS: '' }).output).toBe('')
 	})
 })
 
