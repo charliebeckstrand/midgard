@@ -68,7 +68,6 @@ const NO_RULE_NOTES: readonly (ChartReadoutNote | null)[] = []
 
 /** The props of a chart that its chrome reads ({@link chartChrome}). @internal */
 type ChromeProps = {
-	heading: boolean
 	title: string | undefined
 	/** The id of the title line, or `undefined` for a header that must not take the id. */
 	titleId: string | undefined
@@ -108,8 +107,7 @@ type Chrome = {
  * as a pure sparkline. It therefore never wraps under a legend band that
  * crushes it to a sliver of dashes. The series then read on the hover tooltip,
  * as the title does on the veil. The footer under the figure drops with the
- * legend. A chart with no title or subtitle draws no header either way, and
- * neither does a chart with `heading` off.
+ * legend. A chart with no title or subtitle draws no header either way.
  *
  * The figure takes its name from the title of an inline header, through
  * `aria-labelledby`. A `figcaption` would not do: the header row also holds the
@@ -118,20 +116,19 @@ type Chrome = {
  *
  * A chart that draws no inline header puts the touch menu button in the top
  * end corner of the chart root, and the root then anchors it (`rootClass`).
- * That is a chart with `heading` off, a chart with no title or subtitle, and a
- * spark chart, whose header is the veil. The button shows only with
- * `contextMenu.button`. A touch hold opens the menu either way.
+ * That is a chart with no title or subtitle, and a spark chart, whose header
+ * is the veil. The button shows only with `contextMenu.button`. A touch hold opens the menu either way.
  *
  * @internal
  */
 function chartChrome(
 	tier: ChartTier | undefined,
-	{ heading, title, titleId, subtitle, legend, footer }: ChromeProps,
+	{ title, titleId, subtitle, legend, footer }: ChromeProps,
 ): Chrome {
 	const spark = tier === 'spark'
 
 	const head =
-		heading && (title || subtitle) ? (
+		title || subtitle ? (
 			<ChartHeader
 				title={title}
 				titleId={titleId}
@@ -149,7 +146,7 @@ function chartChrome(
 		sparkVeil: spark ? head : null,
 		legend: spark ? null : legend,
 		footer: spark ? null : footer,
-		labelledBy: !spark && heading && title ? titleId : undefined,
+		labelledBy: !spark && title ? titleId : undefined,
 		corner: header ? null : <ChartMenuButton place="corner" />,
 		rootClass: header ? undefined : 'relative',
 	}
@@ -460,14 +457,6 @@ export type ChartFrameProps = AccessibleName & {
 	title?: string
 	/** The chart subtitle, muted under the {@link ChartFrameProps.title | title}, sharing its clip and spark veil. */
 	subtitle?: string
-	/**
-	 * Whether the title and the subtitle draw as a header. Off, the title names
-	 * the context menu alone: it heads the fullscreen view and the export files.
-	 * The touch menu button, when it shows, then sits in the top end corner of
-	 * the chart. The heatmap draws no heading.
-	 * @defaultValue true
-	 */
-	heading?: boolean
 	/** The prepared legend row, or `null` to omit it (single series). */
 	legend: ReactNode
 	/**
@@ -789,7 +778,6 @@ export function ChartFrame({
 	frame: { width, fixedWidth, height, reserve, fill, aspect, tier, sparkWidth, legendWidth },
 	title,
 	subtitle,
-	heading = true,
 	legend,
 	legendPlacement = 'bottom',
 	legendBeside = false,
@@ -1027,13 +1015,11 @@ export function ChartFrame({
 	// A framed tier bands the header above the plot and keeps the legend; spark
 	// strips both to bare marks: the header to a centered hover / focus veil, the
 	// legend gone so the plot reclaims the whole aspect box (see chartChrome).
-	// A chart with `heading` off keeps its title for the context menu alone.
 	const titleId = useId()
 
 	const plotOverlay = describingOverlay(overlay, useId())
 
 	const chrome = resolveChrome(width, tier, sparkWidth, legendWidth, {
-		heading,
 		title,
 		titleId,
 		subtitle,

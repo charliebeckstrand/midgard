@@ -7,7 +7,7 @@
  * `colorKey` / `colorRange` / `colorDomain` / `colorName`). The two
  * color-scaled charts therefore read the same.
  *
- * The frame props reuse {@link ChartBaseProps}, less five props that the heatmap
+ * The frame props reuse {@link ChartBaseProps}, less the props that the heatmap
  * does not wire. A heatmap adds no
  * value axis (both axes are categorical), so it takes none of the cartesian
  * value-domain or crosshair switches.
@@ -142,9 +142,8 @@ export type HeatmapChartAxesOptions = {
  * visually-hidden data table (categories × rows). The grid therefore carries
  * full value parity without the pointer, the way every chart in the module does.
  *
- * @remarks The grid wires no `texture`, and the heatmap draws no series
- * header, so it takes neither that nor `subtitle`. It takes its own `animate`,
- * a color wash and not the reveal of the marks. `legend`
+ * @remarks The grid wires no `texture`, so the heatmap does not take it. It
+ * takes its own `animate`, a color wash and not the reveal of the marks. `legend`
  * controls the continuous range scale bar, which is the only legend of the
  * heatmap. The object form holds only a `placement`. The name joins outside the
  * `Omit`: an `Omit` of the name union keeps only the keys common to its arms,
@@ -159,17 +158,9 @@ export type HeatmapChartProps<T = never> = AccessibleName &
 		| 'onHiddenItemsChange'
 		| 'animate'
 		| 'texture'
-		| 'title'
-		| 'subtitle'
 		| 'aria-label'
 		| 'aria-labelledby'
 	> & {
-		/**
-		 * The chart's name for its context menu: it heads the fullscreen view and
-		 * starts the name of each exported file. The heatmap draws no heading, so
-		 * the title does not show above the grid.
-		 */
-		title?: string
 		/**
 		 * The one series to shade cells with. A one-element tuple, as pie and donut
 		 * take: the heatmap draws one color scale, so a second entry had no reading.
