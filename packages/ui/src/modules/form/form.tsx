@@ -67,6 +67,12 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
 	 * Fires when a submit passes client validation, with the values and the form
 	 * helpers. The values are the output of the schema when `validate` comes from
 	 * {@link schemaResolver}.
+	 *
+	 * A server function can be the handler. Give it the values only, as in
+	 * `onSubmit={(values) => save(values)}`: the helpers are client functions,
+	 * which a server function cannot get. The values and the return must be
+	 * serializable. A `SubmitResult` that the server function returns shows
+	 * its issues, as the return of a client handler does.
 	 */
 	onSubmit?: FormSubmitHandler<T, NoInfer<SubmitValues<T, O>>>
 	/**

@@ -1366,12 +1366,23 @@ describe('Form', () => {
 		expect(screen.getByTestId('valid').textContent).toBe('true')
 	})
 
-	it('reports valid=false once server fieldErrors are applied, with no client validator', async () => {
+	it('shows the fieldErrors that a server function returns from a serialized copy of the values', async () => {
+		const onSettled = vi.fn()
+
+		// A server function gets a serialized copy of its arguments, and no helpers.
+		const register = vi.fn(async (values: { name: string }) => {
+			const copy: { name: string } = JSON.parse(JSON.stringify(values))
+
+			return copy.name === 'Ada' ? { fieldErrors: { name: 'taken on the server' } } : undefined
+		})
+
 		const { container } = renderUI(
 			<Form
 				defaultValues={{ name: 'Ada' }}
-				onSubmit={() => ({ fieldErrors: { name: 'taken on the server' } })}
+				onSubmit={(values) => register(values)}
+				onSettled={onSettled}
 			>
+				<FieldProbe name="name" />
 				<ValidProbe />
 				<button type="submit">Submit</button>
 			</Form>,
@@ -1383,7 +1394,13 @@ describe('Form', () => {
 
 		await submit(container)
 
+		expect(register).toHaveBeenCalledExactlyOnceWith({ name: 'Ada' })
+
+		expect(getFieldProbe('name')).toHaveAttribute('data-error', 'taken on the server')
+
 		expect(screen.getByTestId('valid').textContent).toBe('false')
+
+		expect(onSettled).not.toHaveBeenCalled()
 	})
 
 	it('marks an object-valued field clean after restoring its structural value', () => {
