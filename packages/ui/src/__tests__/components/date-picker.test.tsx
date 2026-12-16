@@ -155,20 +155,23 @@ describe('DatePicker', () => {
 		expect(screen.getByRole('combobox', { name: 'Due date' })).toBeInTheDocument()
 	})
 
-	it.for<[string, DatePickerProps]>([...pickers, ['relative', { relative: true }]])(
-		'renders its prefix before the %s trigger',
-		([, variant]) => {
-			const { container } = renderUI(<DatePicker {...variant} prefix={<span>Expired</span>} />)
+	it.for<[string, DatePickerProps]>([
+		...pickers,
+		['relative', { relative: true }],
+		['clearable single', { clearable: true }],
+		['clearable range', { range: true, clearable: true }],
+		['clearable relative', { relative: true, clearable: true }],
+	])('renders its prefix before the %s trigger', ([, variant]) => {
+		const { container } = renderUI(<DatePicker {...variant} prefix={<span>Expired</span>} />)
 
-			const prefix = getSlot(container, 'prefix')
+		const prefix = getSlot(container, 'prefix')
 
-			expect(prefix).toHaveTextContent('Expired')
+		expect(prefix).toHaveTextContent('Expired')
 
-			expect(prefix.compareDocumentPosition(getSlot(container, 'datepicker-button'))).toBe(
-				Node.DOCUMENT_POSITION_FOLLOWING,
-			)
-		},
-	)
+		expect(prefix.compareDocumentPosition(getSlot(container, 'datepicker-button'))).toBe(
+			Node.DOCUMENT_POSITION_FOLLOWING,
+		)
+	})
 
 	it('opens the calendar on a press on the prefix', async () => {
 		const user = setupUser()
