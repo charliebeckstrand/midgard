@@ -113,14 +113,7 @@ function photonUrl(endpoint: string, params: URLSearchParams): string {
  * doorstep, `['city']` one that picks a market.
  */
 export type PhotonLayer =
-	| 'house'
-	| 'street'
-	| 'locality'
-	| 'district'
-	| 'city'
-	| 'county'
-	| 'state'
-	| 'country'
+	'house' | 'street' | 'locality' | 'district' | 'city' | 'county' | 'state' | 'country'
 
 /** Options for {@link createPhotonProvider}. */
 export type PhotonProviderOptions = {

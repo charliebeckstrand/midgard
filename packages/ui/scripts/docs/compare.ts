@@ -30,8 +30,7 @@ import { chromium } from 'playwright'
 
 /** The result of the compare of one pair in the page. */
 type PairResult =
-	| { sizes: [before: string, after: string] }
-	| { pixels: number; box: string; image?: string }
+	{ sizes: [before: string, after: string] } | { pixels: number; box: string; image?: string }
 
 /**
  * Decodes two PNG files and compares their pixels, in the page. Only the

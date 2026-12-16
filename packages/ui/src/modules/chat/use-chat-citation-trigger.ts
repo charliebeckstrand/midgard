@@ -19,8 +19,7 @@ export type ChatCitationTriggerInput = 'click' | 'hover'
  * cites it.
  */
 export type ChatCitationTrigger =
-	| ChatCitationTriggerInput
-	| readonly [ChatCitationTriggerInput, ...ChatCitationTriggerInput[]]
+	ChatCitationTriggerInput | readonly [ChatCitationTriggerInput, ...ChatCitationTriggerInput[]]
 
 /**
  * The inputs of a trigger as one value, so that a memo can list it.
