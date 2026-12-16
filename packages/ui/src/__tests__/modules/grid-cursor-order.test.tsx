@@ -537,6 +537,13 @@ describe('Grid cursor over master-detail rows', () => {
 		expect(activeCell(grid)).toBe(before)
 
 		expect(grid).toHaveFocus()
+
+		// A press on the expander cell off its toggle seats the cursor there.
+		const cell = toggle.closest('td') as HTMLElement
+
+		fireEvent.mouseDown(cell)
+
+		expect(activeCell(grid)).toBe(cell)
 	})
 
 	it('gives the focus to the grid on a press on the toggle of a panel that holds it', () => {
