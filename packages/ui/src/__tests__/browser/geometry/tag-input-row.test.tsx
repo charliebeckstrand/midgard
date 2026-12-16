@@ -86,6 +86,9 @@ describe('the tag row of a TagInput (real browser)', () => {
 		expect(input.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 			last.getBoundingClientRect().bottom,
 		)
+
+		// The input takes the full row below the tags, under the add button too.
+		expect(input.getBoundingClientRect().right).toBeGreaterThan(add.getBoundingClientRect().right)
 	})
 
 	// The row of tags is an inner slot, two steps below the field, and an `sm` or
