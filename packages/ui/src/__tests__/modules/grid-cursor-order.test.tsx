@@ -518,6 +518,27 @@ describe('Grid cursor over master-detail rows', () => {
 		expect(activeCell(grid)).toHaveTextContent('East')
 	})
 
+	it('keeps the cursor where it is on a press on the toggle of an expander', () => {
+		const grid = renderDetail()
+
+		act(() => grid.focus())
+
+		press(grid, 'ArrowRight')
+
+		const before = activeCell(grid)
+
+		expect(before).toHaveTextContent('West')
+
+		const toggle = screen.getByRole('button', { name: 'Details for row 2' })
+
+		// `false`: the press prevents its default, so the toggle takes no focus.
+		expect(fireEvent.mouseDown(toggle)).toBe(false)
+
+		expect(activeCell(grid)).toBe(before)
+
+		expect(grid).toHaveFocus()
+	})
+
 	it('leaves a press on a cell of a nested grid to that grid', () => {
 		renderUI(
 			<Grid
