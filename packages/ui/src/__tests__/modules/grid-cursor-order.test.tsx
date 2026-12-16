@@ -539,6 +539,28 @@ describe('Grid cursor over master-detail rows', () => {
 		expect(grid).toHaveFocus()
 	})
 
+	it('gives the focus to the grid on a press on the toggle of a panel that holds it', () => {
+		const grid = renderDetail()
+
+		const edit = screen.getByRole('button', { name: 'Edit 1' })
+
+		act(() => edit.focus())
+
+		expect(activeCell(grid)?.closest('tr')).toHaveAttribute('data-detail-row', '1')
+
+		const toggle = screen.getByRole('button', { name: 'Details for row 1' })
+
+		expect(fireEvent.mouseDown(toggle)).toBe(false)
+
+		fireEvent.click(toggle)
+
+		expect(toggle).toBeCollapsed()
+
+		expect(grid).toHaveFocus()
+
+		expect(activeCell(grid)).not.toBeNull()
+	})
+
 	it('leaves a press on a cell of a nested grid to that grid', () => {
 		renderUI(
 			<Grid

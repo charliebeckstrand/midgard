@@ -144,9 +144,9 @@ export function GridNavCell({
  * the grid container (see {@link focusGridOnPress}). A press on focusable cell content (a link, a button, an
  * editor) moves the cursor too, but the content keeps the focus and the default
  * of the press. A press on the toggle of an {@link GridColumn.expander} cell is
- * the exception: it prevents its default, so the toggle does not take the focus,
- * and the cursor stays where it is. The click of the press opens or closes the
- * panel. A press in a portal that the cell renders does nothing. Merged
+ * the exception: it prevents its default and pulls focus onto the grid, so the
+ * toggle does not take the focus, and the cursor stays where it is. The click
+ * of the press opens or closes the panel. A press in a portal that the cell renders does nothing. Merged
  * over the consumer's own `cellProps` and any `extra`
  * attributes the caller layers on (the editable projection adds `aria-readonly`).
  * A column's own `onMouseDown` runs first, and its `preventDefault()` does not
@@ -191,10 +191,15 @@ export function seatingCellProps<T>(args: {
 				if (!focusGridOnPress(event)) return
 
 				// The toggle of an expander is a control of the row, not a value of
-				// the cell. A press on it keeps the cursor and the focus where they
-				// are, and its click opens or closes the panel.
+				// the cell. A press on it keeps the cursor where it is, and its click
+				// opens or closes the panel. The grid takes the focus, not the toggle.
+				// Thus a focus in a panel that the click closes does not stay there.
 				if (col.expander && fromInteractiveContent(event.target)) {
 					event.preventDefault()
+
+					focusFromInput(event.currentTarget.closest<HTMLElement>(GRID_ROLE), {
+						preventScroll: true,
+					})
 
 					return
 				}
