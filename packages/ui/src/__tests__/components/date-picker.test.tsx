@@ -155,6 +155,21 @@ describe('DatePicker', () => {
 		expect(screen.getByRole('combobox', { name: 'Due date' })).toBeInTheDocument()
 	})
 
+	it.for<[string, DatePickerProps]>([...pickers, ['relative', { relative: true }]])(
+		'renders its prefix before the %s trigger',
+		([, variant]) => {
+			const { container } = renderUI(<DatePicker {...variant} prefix={<span>Expired</span>} />)
+
+			const prefix = getSlot(container, 'prefix')
+
+			expect(prefix).toHaveTextContent('Expired')
+
+			expect(prefix.compareDocumentPosition(getSlot(container, 'datepicker-button'))).toBe(
+				Node.DOCUMENT_POSITION_FOLLOWING,
+			)
+		},
+	)
+
 	it('renders trigger button', () => {
 		const { container } = renderUI(<DatePicker />)
 
@@ -1089,6 +1104,18 @@ describe('DatePicker input', () => {
 		expect(container.querySelector('[data-slot=suffix]')).toContainElement(calendar)
 
 		expect(calendar).toBeCollapsed()
+	})
+
+	it('renders its prefix before the typed date', () => {
+		const { container } = renderUI(<DatePicker input prefix={<span>Expired</span>} />)
+
+		const prefix = getSlot(container, 'prefix')
+
+		expect(prefix).toHaveTextContent('Expired')
+
+		expect(prefix.compareDocumentPosition(getSlot(container, 'datepicker-input'))).toBe(
+			Node.DOCUMENT_POSITION_FOLLOWING,
+		)
 	})
 
 	it('renders the value through the format', () => {

@@ -40,6 +40,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 		size,
 		truncate = true,
 		clearable = false,
+		prefix,
 		className,
 		'aria-label': ariaLabel,
 		ref,
@@ -110,6 +111,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 				truncate={truncate}
 				aria-label={ariaLabel}
 				clearable={clearable}
+				prefix={prefix}
 				ref={ref}
 				className={className}
 			>

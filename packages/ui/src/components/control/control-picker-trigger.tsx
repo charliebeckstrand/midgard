@@ -63,6 +63,8 @@ type ControlPickerTriggerProps = {
 	label: string
 	/** The `data-slot` of the button. */
 	'data-slot': string
+	/** The content of the prefix slot, outside the button. */
+	prefix?: ReactNode
 	/** The content of the suffix slot, outside the button. */
 	suffix?: ReactNode
 	/** The button node. The trigger uses its own ref when this is omitted. */
@@ -95,6 +97,7 @@ export function ControlPickerTrigger({
 	size,
 	label,
 	'data-slot': slot,
+	prefix,
 	suffix,
 	buttonRef,
 	ref: consumerRef,
@@ -135,6 +138,7 @@ export function ControlPickerTrigger({
 			slots={slots}
 			size={size}
 			className={className}
+			prefix={prefix}
 			suffix={suffix}
 		>
 			<HeadlessProvider>
