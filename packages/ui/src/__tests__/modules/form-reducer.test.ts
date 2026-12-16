@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { sameValues } from '../../modules/form/engine/form-dirty'
 import { formReducer } from '../../modules/form/engine/form-reducer'
 import { runValidators } from '../../modules/form/engine/form-validate'
@@ -175,6 +175,27 @@ describe('runValidators with checks that wait', () => {
 		await expect(run.checks.name?.run()).resolves.toEqual(['required'])
 
 		expect(validate).toHaveBeenCalledWith('', { name: '', age: 0 })
+	})
+
+	it('gives no unhandled rejection for a check that rejects and that no field holds', async () => {
+		const unhandled = vi.fn()
+
+		process.on('unhandledRejection', unhandled)
+
+		onTestFinished(() => {
+			process.off('unhandledRejection', unhandled)
+		})
+
+		runValidators<Values>(
+			{ name: () => Promise.reject(new Error('offline')) },
+			{ name: 'ada', age: 0 },
+			{},
+			'change',
+		)
+
+		await new Promise((resolve) => setTimeout(resolve, 0))
+
+		expect(unhandled).not.toHaveBeenCalled()
 	})
 })
 
