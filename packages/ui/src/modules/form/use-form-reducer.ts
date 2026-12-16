@@ -9,8 +9,9 @@ import { hasFormIssues } from '../../primitives/form/form-issues'
 import { dirtyFields as deriveDirtyFields } from './engine/form-dirty'
 import { formReducer } from './engine/form-reducer'
 import { normalizeErrors } from './engine/form-validate'
-import type { FormAction, FormState } from './engine/types'
+import type { FieldCheck, FormAction, FormState } from './engine/types'
 import type { FormProps } from './form'
+import { useFormChecks } from './use-form-checks'
 import { useFormStore } from './use-form-store'
 import { useFormSubmission } from './use-form-submission'
 import { useFormSync } from './use-form-sync'
@@ -40,9 +41,18 @@ type FormReducerResult = {
 	formErrorWrites: number
 }
 
+/** The `validatingFields` map of the form state: each field that holds a check. @internal */
+function validatingFieldsFor(checks: Record<string, FieldCheck>): Record<string, boolean> {
+	const fields: Record<string, boolean> = {}
+
+	for (const name in checks) fields[name] = true
+
+	return fields
+}
+
 /**
  * Drives the state of `Form` through the form reducer of the engine. It
- * derives `dirty`, `valid`, and `touched`, gives the value, touched, and error
+ * derives `dirty`, `valid`, `touched`, and `validating`, gives the value, touched, and error
  * setters and `reset`, and builds the submit and reset handlers. {@link useFormSubmission}
  * runs the submit, and {@link useFormSync} syncs the controlled `values` prop
  * during render.
@@ -72,6 +82,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			errors: {},
 			touched: {},
 			external: {},
+			checks: {},
 			formError: null,
 		}),
 	)
@@ -97,7 +108,9 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	// consumer gives a new `onReset` on each render.
 	const reportReset = useStableEvent(() => onReset?.())
 
-	const { values, defaults, errors, touched: touchedFields, formError } = state
+	const { values, defaults, errors, touched: touchedFields, checks, formError } = state
+
+	useFormChecks(checks, dispatch)
 
 	const dirtyFields = useMemo(() => deriveDirtyFields(values, defaults), [values, defaults])
 
@@ -111,19 +124,37 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 
 	const touched = useMemo(() => Object.values(touchedFields).some(Boolean), [touchedFields])
 
+	const validatingFields = useMemo(() => validatingFieldsFor(checks), [checks])
+
+	const validating = useMemo(() => Object.keys(validatingFields).length > 0, [validatingFields])
+
 	const formState = useMemo<FormStateValue>(
 		() => ({
 			values,
 			errors,
 			touchedFields,
 			dirtyFields,
+			validatingFields,
 			dirty,
 			valid,
 			touched,
+			validating,
 			submitting,
 			formError,
 		}),
-		[values, errors, touchedFields, dirtyFields, dirty, valid, touched, submitting, formError],
+		[
+			values,
+			errors,
+			touchedFields,
+			dirtyFields,
+			validatingFields,
+			dirty,
+			valid,
+			touched,
+			validating,
+			submitting,
+			formError,
+		],
 	)
 
 	// Made before the callbacks, so that `getValue` and `handleSubmit` read the

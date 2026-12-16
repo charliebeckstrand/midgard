@@ -6,6 +6,8 @@ import { flushSync } from 'react-dom'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { FormStore } from '../../primitives/form/context'
 import type { FormFieldTargets } from '../../primitives/form/form-field-targets'
+import { isThenable } from '../../utilities/is-thenable'
+import type { SubmitValidation } from './engine/form-submission'
 import {
 	extractFieldErrors,
 	extractFormError,
@@ -108,13 +110,58 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 	// second submit event can come before the commit that publishes `submitting`.
 	const inFlightRef = useRef<number | null>(null)
 
-	const supersede = useCallback(() => {
-		tokenRef.current++
+	// Starts a submit: a new token, the in-flight mark, and the lock.
+	const claim = useCallback(() => {
+		const token = ++tokenRef.current
 
+		inFlightRef.current = token
+
+		setSubmitting(true)
+
+		return token
+	}, [setSubmitting])
+
+	// Ends the current submit: clears the in-flight mark and the lock.
+	const release = useCallback(() => {
 		inFlightRef.current = null
 
 		setSubmitting(false)
 	}, [setSubmitting])
+
+	const supersede = useCallback(() => {
+		tokenRef.current++
+
+		release()
+	}, [release])
+
+	// Waits for a validation that waits, and holds the submit from its start:
+	// the fields lock, so the values do not change under the check, and the form
+	// ignores a second submit. Gives `null` when a reset, an unmount, a hide, or
+	// a rejected validator ends the wait.
+	const awaitValidation = useCallback(
+		async (
+			validation: Promise<SubmitValidation<O>>,
+		): Promise<{ held: number; verdict: SubmitValidation<O> } | null> => {
+			const held = claim()
+
+			let verdict: SubmitValidation<O>
+
+			try {
+				verdict = await validation
+			} catch (error) {
+				if (tokenRef.current === held) {
+					release()
+
+					reportSettled({ ok: false, error: toError(error) })
+				}
+
+				return null
+			}
+
+			return tokenRef.current === held ? { held, verdict } : null
+		},
+		[claim, release, reportSettled],
+	)
 
 	// The cleanup supersedes the submit in full, not only the token. A hidden
 	// `<Activity>` runs the cleanup and keeps the state. A superseded handler
@@ -148,10 +195,18 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 				focusFirstControl(doc, Object.keys(invalidFields(errors)), targets.getSnapshot())
 			}
 
-			const { touched, errors, formError, refused, output } = validateSubmit(
-				validateRef.current,
-				submitValues,
-			)
+			const validation = validateSubmit(validateRef.current, submitValues)
+
+			// A validation that gives its verdict at once keeps it in this task.
+			const settled = isThenable(validation)
+				? await awaitValidation(validation)
+				: { held: null, verdict: validation }
+
+			if (!settled) return
+
+			const { held } = settled
+
+			const { touched, errors, formError, refused, output } = settled.verdict
 
 			// A refused submit returns here and never reaches `onSubmit`, so no other
 			// callback fires. Without this report the caller cannot tell a refused
@@ -169,6 +224,9 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 					if (formError !== null) countFormError()
 
 					fail()
+
+					// Ends the hold of a validation that waited.
+					release()
 				})
 
 				focusInvalid(errors)
@@ -186,16 +244,14 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 
 			// With no handler, the passed validation is the terminal outcome.
 			if (!onSubmit) {
+				release()
+
 				reportSettled({ ok: true, values: submitOutput })
 
 				return
 			}
 
-			const token = ++tokenRef.current
-
-			inFlightRef.current = token
-
-			setSubmitting(true)
+			const token = held ?? claim()
 
 			// A reset from the handler of the current attempt resets the store and
 			// keeps the attempt live. A handler that a newer submit or an outside
@@ -264,9 +320,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 
 						fail()
 
-						inFlightRef.current = null
-
-						setSubmitting(false)
+						release()
 					})
 
 					focusInvalid(store.getState().errors)
@@ -305,11 +359,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 				},
 				() => {
 					// Clear `submitting` only for the un-superseded submit.
-					if (tokenRef.current !== token) return
-
-					inFlightRef.current = null
-
-					setSubmitting(false)
+					if (tokenRef.current === token) release()
 				},
 			)
 		},
@@ -321,7 +371,9 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			setErrors,
 			setFormError,
 			countFormError,
-			setSubmitting,
+			claim,
+			release,
+			awaitValidation,
 			resetForm,
 			supersede,
 			fail,

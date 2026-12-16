@@ -1,6 +1,7 @@
 import { hasFormIssues } from '../../../primitives/form/form-issues'
+import { isThenable } from '../../../utilities/is-thenable'
 import { normalizeIssues, runFormOutput, runFormRule, runValidators } from './form-validate'
-import type { Errors, SchemaValidators, Touched, Validators } from './types'
+import type { Errors, FieldCheck, SchemaValidators, Touched, Validators } from './types'
 
 /**
  * The verdict of the client validation of one submit: each field marked
@@ -25,21 +26,46 @@ export type SubmitValidation<O> = {
  * touched, so that each field shows its issue. A submit that passes also gets
  * its output.
  *
+ * @returns The verdict, or a promise of it when a validator, the rule, or the
+ * output waits. A debounced validator runs at once. Thus a submit whose
+ * validation does not wait keeps its verdict in the same task.
  * @internal
  */
 export function validateSubmit<T extends Record<string, unknown>, O>(
 	validators: Validators<T> | SchemaValidators<T, O> | undefined,
 	values: T,
-): SubmitValidation<O> {
+): SubmitValidation<O> | Promise<SubmitValidation<O>> {
 	const touched: Touched = {}
 
 	for (const key in values) touched[key] = true
 
 	// The `'change'` mode runs each validator.
-	const errors = runValidators(validators, values, touched, 'change')
+	const { errors, checks } = runValidators(validators, values, touched, 'change')
 
 	const formError = runFormRule(validators, values)
 
+	if (Object.keys(checks).length === 0 && !isThenable(formError)) {
+		const verdict = judgeSubmit(validators, values, touched, errors, formError)
+
+		if (!isThenable(verdict.output)) return { ...verdict, output: verdict.output }
+	}
+
+	return settleSubmitValidation(validators, values, touched, errors, checks, formError)
+}
+
+/**
+ * Whether the issues refuse a submit, and the output of a submit that passes,
+ * which can wait.
+ *
+ * @internal
+ */
+function judgeSubmit<T extends Record<string, unknown>, O>(
+	validators: Validators<T> | SchemaValidators<T, O> | undefined,
+	values: T,
+	touched: Touched,
+	errors: Errors,
+	formError: string | null,
+): Omit<SubmitValidation<O>, 'output'> & { output: O | Promise<O> | undefined } {
 	const refused = formError !== null || Object.values(errors).some(hasFormIssues)
 
 	return {
@@ -49,6 +75,36 @@ export function validateSubmit<T extends Record<string, unknown>, O>(
 		refused,
 		output: refused ? undefined : runFormOutput(validators, values),
 	}
+}
+
+/**
+ * Waits for each check of a submit, with no debounce, and for the rule of the
+ * whole form, then gives the verdict, with the output that it waits for.
+ *
+ * @internal
+ */
+async function settleSubmitValidation<T extends Record<string, unknown>, O>(
+	validators: Validators<T> | SchemaValidators<T, O> | undefined,
+	values: T,
+	touched: Touched,
+	errors: Errors,
+	checks: Record<string, FieldCheck>,
+	formError: string | null | Promise<string | null>,
+): Promise<SubmitValidation<O>> {
+	const names = Object.keys(checks)
+
+	const [issues, rule] = await Promise.all([
+		Promise.all(names.map((name) => (checks[name] as FieldCheck).run())),
+		formError,
+	])
+
+	const settled: Errors = { ...errors }
+
+	for (const [index, name] of names.entries()) settled[name] = issues[index]
+
+	const verdict = judgeSubmit(validators, values, touched, settled, rule)
+
+	return { ...verdict, output: await verdict.output }
 }
 
 /**

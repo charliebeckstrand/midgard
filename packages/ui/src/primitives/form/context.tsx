@@ -9,17 +9,21 @@ import { ControlSubmitLock, useControlLock } from '../control/context'
 import type { FormFieldTarget, FormFieldTargets } from './form-field-targets'
 import { hasFormIssues } from './form-issues'
 
-/** Snapshot of a form's reactive state: field values, per-field errors/touched/dirty maps, the derived `dirty`/`valid`/`touched`/`submitting` flags, and the issue of the whole form. */
+/** Snapshot of a form's reactive state: field values, per-field errors/touched/dirty/validating maps, the derived `dirty`/`valid`/`touched`/`validating`/`submitting` flags, and the issue of the whole form. */
 export type FormStateValue = {
 	values: Record<string, unknown>
 	errors: Record<string, string[] | undefined>
 	touchedFields: Record<string, boolean>
 	dirtyFields: Record<string, boolean>
+	/** The fields whose validation waits, such as a check on the server. */
+	validatingFields: Record<string, boolean>
 	dirty: boolean
 	/** Whether no field has an issue. The issue of the whole form does not count. */
 	valid: boolean
 	/** Whether the reader touched a field. */
 	touched: boolean
+	/** Whether the validation of a field waits. */
+	validating: boolean
 	submitting: boolean
 	/**
 	 * The issue of the whole form, which is about no one field, or `null`. A
@@ -193,6 +197,7 @@ type FieldSlice = {
 	errors: string[] | undefined
 	touched: boolean
 	dirty: boolean
+	validating: boolean
 }
 
 /** Whether two field slices hold the same content. The issues compare by their items. */
@@ -203,6 +208,7 @@ function sameFieldSlice(prev: FieldSlice | null, next: FieldSlice | null): boole
 		prev.value === next.value &&
 		prev.touched === next.touched &&
 		prev.dirty === next.dirty &&
+		prev.validating === next.validating &&
 		sameElements(prev.errors, next.errors)
 	)
 }
@@ -216,10 +222,15 @@ export type FormFieldState = {
 	errors: string[] | undefined
 	touched: boolean
 	dirty: boolean
+	/**
+	 * Whether the validation of the field waits, such as a check on the server.
+	 * The field keeps its last issues until the result lands.
+	 */
+	validating: boolean
 }
 
 /**
- * Subscribes to a single named field's slice (value, errors, touched, dirty)
+ * Subscribes to a single named field's slice (value, errors, touched, dirty, validating)
  * and returns it alongside bound mutators.
  *
  * @param name - Field key to track; pass undefined to opt out (returns undefined).
@@ -248,6 +259,7 @@ export function useFormField(name: string | undefined): FormFieldState | undefin
 						errors: state.errors[name],
 						touched: state.touchedFields[name] ?? false,
 						dirty: state.dirtyFields[name] ?? false,
+						validating: state.validatingFields[name] ?? false,
 					}
 				: null,
 		sameFieldSlice,
@@ -276,6 +288,7 @@ export function useFormField(name: string | undefined): FormFieldState | undefin
 		errors: slice.errors,
 		touched: slice.touched,
 		dirty: slice.dirty,
+		validating: slice.validating,
 		setValue,
 		setTouched,
 	}
@@ -291,6 +304,8 @@ export type FormStatus = {
 	valid: boolean
 	/** Whether the reader touched a field. */
 	touched: boolean
+	/** Whether the validation of a field waits, such as a check on the server. */
+	validating: boolean
 }
 
 /**
@@ -298,8 +313,8 @@ export type FormStatus = {
  * without pulling in field-level state.
  *
  * @param names - The fields of a group, such as the fields of a step or of a
- * tab. With names, `dirty`, `valid`, and `touched` read only these fields.
- * Without names, they read each field of the form.
+ * tab. With names, `dirty`, `valid`, `touched`, and `validating` read only
+ * these fields. Without names, they read each field of the form.
  * @returns The current {@link FormStatus}, or undefined outside a `Form`.
  * @remarks Re-renders only when a flag flips. The snapshot is cached and
  * returned by reference while the flags hold, so per-keystroke value changes do
@@ -319,6 +334,7 @@ function formStatus(state: FormStateValue): FormStatus {
 		dirty: state.dirty,
 		valid: state.valid,
 		touched: state.touched,
+		validating: state.validating,
 	}
 }
 
@@ -328,6 +344,7 @@ function groupStatus(state: FormStateValue, names: readonly string[]): FormStatu
 		dirty: names.some((name) => state.dirtyFields[name] === true),
 		valid: !names.some((name) => hasFormIssues(state.errors[name])),
 		touched: names.some((name) => state.touchedFields[name] === true),
+		validating: names.some((name) => state.validatingFields[name] === true),
 	}
 }
 

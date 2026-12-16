@@ -1,10 +1,12 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { sameValues } from '../../modules/form/engine/form-dirty'
 import { formReducer } from '../../modules/form/engine/form-reducer'
 import { runValidators } from '../../modules/form/engine/form-validate'
 import type {
 	Errors,
+	FieldCheck,
+	FormAction,
 	FormState,
 	Touched,
 	ValidateOn,
@@ -20,6 +22,7 @@ function initialState(): FormState<Values> {
 		errors: {},
 		touched: {},
 		external: {},
+		checks: {},
 		formError: null,
 	}
 }
@@ -132,11 +135,174 @@ describe('runValidators', () => {
 			{ name: undefined },
 		],
 	])('%s', (_name, validate, values, touched, validateOn, fields, expected) => {
-		expect(runValidators(validate, values, touched, validateOn, fields)).toEqual(expected)
+		expect(runValidators(validate, values, touched, validateOn, fields)).toEqual({
+			errors: expected,
+			checks: {},
+		})
 	})
 })
 
+describe('runValidators with checks that wait', () => {
+	it('gives a check for a validator that returns a promise, and no issue entry', async () => {
+		const run = runValidators<Values>(
+			{ name: async () => 'Taken.', age: validators.age },
+			{ name: 'ada', age: 30 },
+			{},
+			'change',
+		)
+
+		expect(run.errors).toEqual({ age: undefined })
+
+		expect(run.checks.name?.wait).toBe(0)
+
+		await expect(run.checks.name?.run()).resolves.toEqual(['Taken.'])
+	})
+
+	it('gives a debounced validator a check that calls it only when it runs', async () => {
+		const validate = vi.fn((value: string) => (value ? undefined : 'required'))
+
+		const run = runValidators<Values>(
+			{ name: { validate, debounce: 300 } },
+			{ name: '', age: 0 },
+			{},
+			'change',
+		)
+
+		expect(run.checks.name?.wait).toBe(300)
+
+		expect(validate).not.toHaveBeenCalled()
+
+		await expect(run.checks.name?.run()).resolves.toEqual(['required'])
+
+		expect(validate).toHaveBeenCalledWith('', { name: '', age: 0 })
+	})
+})
+
+/** A check that gives `issues`, for the reducer cases. */
+function makeCheck(issues?: string[]): FieldCheck {
+	return { run: () => Promise.resolve(issues), wait: 0 }
+}
+
 describe('formReducer', () => {
+	describe('checks', () => {
+		const pending: Validators<Values> = { name: () => new Promise(() => {}) }
+
+		it('keeps the issues of a field while its new check runs', () => {
+			const prior: FormState<Values> = { ...initialState(), errors: { name: ['required'] } }
+
+			const next = formReducer(prior, {
+				type: 'set-value',
+				name: 'name',
+				value: 'ada',
+				validate: pending,
+				validateOn: 'change',
+			})
+
+			expect(next.errors).toBe(prior.errors)
+
+			expect(Object.keys(next.checks)).toEqual(['name'])
+		})
+
+		it('drops the check of a field that a later value validates at once', () => {
+			const prior: FormState<Values> = { ...initialState(), checks: { name: makeCheck() } }
+
+			const next = formReducer(prior, {
+				type: 'set-value',
+				name: 'name',
+				value: '',
+				validate: validators,
+				validateOn: 'change',
+			})
+
+			expect(next.checks).toEqual({})
+
+			expect(next.errors.name).toEqual(['required'])
+		})
+
+		it('starts no check for another field whose issue is external', () => {
+			const prior: FormState<Values> = {
+				...initialState(),
+				touched: { age: true },
+				external: { age: true },
+			}
+
+			const next = formReducer(prior, {
+				type: 'set-value',
+				name: 'name',
+				value: 'ada',
+				validate: { age: () => new Promise(() => {}) },
+				validateOn: 'touched',
+			})
+
+			expect(next.checks).toBe(prior.checks)
+		})
+
+		it('lets an external issue drop the check of its field', () => {
+			const prior: FormState<Values> = { ...initialState(), checks: { name: makeCheck() } }
+
+			const next = formReducer(prior, {
+				type: 'set-errors-external',
+				errors: { name: ['Taken on the server.'] },
+			})
+
+			expect(next.checks).toEqual({})
+		})
+
+		it('lands the result of a check that its field still holds', () => {
+			const check = makeCheck()
+
+			const prior: FormState<Values> = { ...initialState(), checks: { name: check } }
+
+			const next = formReducer(prior, {
+				type: 'settle-checks',
+				settled: [{ name: 'name', check, issues: ['Taken.'] }],
+			})
+
+			expect(next.errors).toEqual({ name: ['Taken.'] })
+
+			expect(next.checks).toEqual({})
+		})
+
+		it('drops the result of a check that a later check replaced', () => {
+			const prior: FormState<Values> = { ...initialState(), checks: { name: makeCheck() } }
+
+			const next = formReducer(prior, {
+				type: 'settle-checks',
+				settled: [{ name: 'name', check: makeCheck(), issues: ['Taken.'] }],
+			})
+
+			expect(next).toBe(prior)
+		})
+
+		it('keeps the issues of a field whose check rejected', () => {
+			const check = makeCheck()
+
+			const prior: FormState<Values> = {
+				...initialState(),
+				errors: { name: ['required'] },
+				checks: { name: check },
+			}
+
+			const next = formReducer(prior, {
+				type: 'settle-checks',
+				settled: [{ name: 'name', check, issues: null }],
+			})
+
+			expect(next.errors).toBe(prior.errors)
+
+			expect(next.checks).toEqual({})
+		})
+
+		it.each<FormAction<Values>>([
+			{ type: 'reset' },
+			{ type: 'submit-validate', touched: {}, errors: {}, formError: null },
+		])('drops each check on $type', (action) => {
+			const prior: FormState<Values> = { ...initialState(), checks: { name: makeCheck() } }
+
+			expect(formReducer(prior, action).checks).toEqual({})
+		})
+	})
+
 	describe('set-value', () => {
 		it('updates the named field without touching others', () => {
 			const next = formReducer(initialState(), {
@@ -157,6 +323,7 @@ describe('formReducer', () => {
 				errors: { name: ['stale'] },
 				touched: {},
 				external: {},
+				checks: {},
 				formError: null,
 			}
 
@@ -217,6 +384,7 @@ describe('formReducer', () => {
 				errors: { confirm: ['mismatch'] },
 				touched: { password: true },
 				external: {},
+				checks: {},
 				formError: null,
 			}
 
@@ -239,6 +407,7 @@ describe('formReducer', () => {
 					errors: { name: ['taken'] },
 					touched: { name: true, age: true },
 					external: { name: true },
+					checks: {},
 					formError: null,
 				}
 			}
@@ -340,6 +509,7 @@ describe('formReducer', () => {
 				errors: {},
 				touched: { name: true },
 				external: {},
+				checks: {},
 				formError: null,
 			}
 
@@ -374,6 +544,7 @@ describe('formReducer', () => {
 				errors: { name: ['stale'] },
 				touched: {},
 				external: {},
+				checks: {},
 				formError: null,
 			}
 
@@ -396,6 +567,7 @@ describe('formReducer', () => {
 				errors: { name: ['server'] },
 				touched: { name: true },
 				external: { name: true },
+				checks: {},
 				formError: null,
 			}
 
@@ -420,6 +592,7 @@ describe('formReducer', () => {
 				errors: { age: ['prev'] },
 				touched: {},
 				external: {},
+				checks: {},
 				formError: null,
 			}
 
@@ -455,6 +628,7 @@ describe('formReducer', () => {
 				errors: { age: ['taken'] },
 				touched: { age: true },
 				external: { age: true },
+				checks: {},
 				formError: null,
 			}
 
@@ -504,6 +678,7 @@ describe('formReducer', () => {
 				errors: { name: ['oops'] },
 				touched: { name: true, age: true },
 				external: { name: true },
+				checks: {},
 				formError: null,
 			}
 
@@ -518,6 +693,7 @@ describe('formReducer', () => {
 				errors: {},
 				touched: {},
 				external: {},
+				checks: {},
 				formError: null,
 			})
 		})
@@ -531,6 +707,7 @@ describe('formReducer', () => {
 				errors: { name: ['oops'] },
 				touched: { name: true },
 				external: {},
+				checks: {},
 				formError: null,
 			}
 
@@ -552,6 +729,7 @@ describe('formReducer', () => {
 				errors: { age: ['too young'] },
 				touched: { name: true },
 				external: { age: true },
+				checks: {},
 				formError: null,
 			}
 
@@ -580,6 +758,7 @@ describe('formReducer', () => {
 				errors: {},
 				touched: {},
 				external: {},
+				checks: {},
 				formError: null,
 			}
 
@@ -597,6 +776,7 @@ describe('formReducer', () => {
 				errors: { name: ['stale'] },
 				touched: {},
 				external: { name: true },
+				checks: {},
 				formError: null,
 			}
 

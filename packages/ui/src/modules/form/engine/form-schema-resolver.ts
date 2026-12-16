@@ -1,3 +1,4 @@
+import { isThenable } from '../../../utilities/is-thenable'
 import { FORM_OUTPUT, FORM_RULE } from './form-validate'
 import type { SchemaValidators, Validator } from './types'
 
@@ -48,7 +49,7 @@ export type FormSchemaOutput<S extends FormSchema> = NonNullable<
 		: O
 	: never
 
-/** The result of one validation that `validate` gives synchronously. @internal */
+/** The result of one validation, which `validate` gives or a promise of `validate` holds. @internal */
 type FormSchemaResult = Exclude<ReturnType<FormSchema['~standard']['validate']>, Promise<unknown>>
 
 /** One issue of a validation. @internal */
@@ -133,8 +134,6 @@ function bucketIssues(
  * @typeParam S - The schema. The type of its output is `O`. When the schema
  * gives no `types`, `O` is `never`, and a submit types the output as `T` (see
  * {@link FormSchemaOutput}).
- * @throws {TypeError} When `validate` returns a promise. `Form` validates
- * synchronously, so a schema with an async refinement cannot pass as valid.
  * @remarks The resolver validates the whole schema once for each `values`
  * object, and keeps the result. Thus the field validators of one reducer pass,
  * a refinement across fields, and the output share one validation. A field
@@ -146,6 +145,11 @@ function bucketIssues(
  * the reader types. To show an issue at a field as the reader types, give the
  * issue a path that starts at the field, as Zod does with
  * `.refine(..., { path: ['…'] })`.
+ *
+ * A schema that validates asynchronously, such as a schema with an async
+ * refinement, gives each field validator, the rule, and the output a promise
+ * of the one validation. `Form` waits for it, as for each validator that
+ * returns a promise.
  *
  * The store keeps the values of the fields, so a field never shows the
  * output, such as a trimmed string, while the reader types.
@@ -161,24 +165,16 @@ export function schemaResolver<T extends Record<string, unknown>, S extends Form
 	const fields: ReadonlySet<string> = new Set(keys)
 
 	let cachedValues: T | undefined
-	let cachedResult: ParsedResult<O> | undefined
+	let cachedResult: ParsedResult<O> | Promise<ParsedResult<O>> | undefined
 
-	function resultFor(values: T): ParsedResult<O> {
+	function resultFor(values: T): ParsedResult<O> | Promise<ParsedResult<O>> {
 		if (cachedResult && cachedValues === values) return cachedResult
 
 		const result = schema['~standard'].validate(values)
 
-		if (result instanceof Promise) {
-			throw new TypeError(
-				'schemaResolver: the schema validates asynchronously. Form validates synchronously, so remove the async refinement from the schema.',
-			)
-		}
-
-		// A result with no issue passes, also with an empty list of issues. Such a
-		// result has no `value`, so its output is the values, as with no schema.
-		const parsed: ParsedResult<O> = result.issues?.length
-			? { ...bucketIssues(result.issues, fields), output: undefined }
-			: { fields: {}, form: undefined, output: ('value' in result ? result.value : values) as O }
+		const parsed = isThenable(result)
+			? Promise.resolve(result).then((settled) => parse(settled as FormSchemaResult, values))
+			: parse(result, values)
 
 		cachedValues = values
 		cachedResult = parsed
@@ -186,13 +182,29 @@ export function schemaResolver<T extends Record<string, unknown>, S extends Form
 		return parsed
 	}
 
+	// A result with no issue passes, also with an empty list of issues. Such a
+	// result has no `value`, so its output is the values, as with no schema.
+	function parse(result: FormSchemaResult, values: T): ParsedResult<O> {
+		return result.issues?.length
+			? { ...bucketIssues(result.issues, fields), output: undefined }
+			: { fields: {}, form: undefined, output: ('value' in result ? result.value : values) as O }
+	}
+
+	// Reads one part of the result, and waits with it when the schema waits.
+	function read<R>(values: T, part: (result: ParsedResult<O>) => R): R | Promise<R> {
+		const result = resultFor(values)
+
+		return isThenable(result) ? result.then(part) : part(result)
+	}
+
 	const validators: Record<string, Validator<T, keyof T>> = {}
 
-	for (const key of keys) validators[key] = (_value, values) => resultFor(values).fields[key]
+	for (const key of keys)
+		validators[key] = (_value, values) => read(values, (result) => result.fields[key])
 
 	return Object.assign(validators, {
-		[FORM_RULE]: (values: T) => resultFor(values).form,
+		[FORM_RULE]: (values: T) => read(values, (result) => result.form),
 		// A submit reads the output only for values that pass, so it is set.
-		[FORM_OUTPUT]: (values: T) => resultFor(values).output as O,
+		[FORM_OUTPUT]: (values: T) => read(values, (result) => result.output as O),
 	}) as SchemaValidators<T, O>
 }

@@ -1,6 +1,37 @@
 import { hasFormIssues } from '../../../primitives/form/form-issues'
+import type { ValidationRun } from './form-validate'
 import { runValidators } from './form-validate'
-import type { Errors, FormAction, FormState, Validators } from './types'
+import type { Errors, FieldCheck, FormAction, FormState, SettledCheck, Validators } from './types'
+
+/**
+ * Gives `checks` after a validation run: a field that the run validated at once
+ * drops its check, and a field whose validation waits takes its new check. It
+ * gives the same reference when the run changes no check.
+ *
+ * @internal
+ */
+function nextChecks(
+	checks: Record<string, FieldCheck>,
+	run: ValidationRun,
+): Record<string, FieldCheck> {
+	let next = checks
+
+	for (const key in run.errors) {
+		if (!Object.hasOwn(next, key)) continue
+
+		if (next === checks) next = { ...checks }
+
+		delete next[key]
+	}
+
+	for (const key in run.checks) {
+		if (next === checks) next = { ...checks }
+
+		next[key] = run.checks[key] as FieldCheck
+	}
+
+	return next
+}
 
 /**
  * Applies the `set-touched` action: marks the named fields touched, then
@@ -26,12 +57,13 @@ function touchFields<T extends Record<string, unknown>>(
 		return { ...state, touched: nextTouched }
 	}
 
-	const errors = runValidators(action.validate, state.values, nextTouched, action.validateOn, names)
+	const run = runValidators(action.validate, state.values, nextTouched, action.validateOn, names)
 
 	return {
 		...state,
-		errors: { ...state.errors, ...errors },
+		errors: { ...state.errors, ...run.errors },
 		touched: nextTouched,
+		checks: nextChecks(state.checks, run),
 	}
 }
 
@@ -92,17 +124,17 @@ function setFieldValue<T extends Record<string, unknown>>(
 			? changeValidationFields(action.validate, action.name, state)
 			: undefined
 
-	const errors = runValidators(
-		action.validate,
-		nextValues,
-		state.touched,
-		action.validateOn,
-		fields,
-	)
+	const run = runValidators(action.validate, nextValues, state.touched, action.validateOn, fields)
+
+	const { errors, checks } = run
 
 	// Keep each issue from `set-errors-external`. Here, only a change of its own
-	// field replaces it.
-	for (const key in external) delete errors[key]
+	// field replaces it, so no check starts for another field in `external`.
+	for (const key in external) {
+		delete errors[key]
+
+		delete checks[key]
+	}
 
 	// The changed field left `external`, so its issue goes. A validator result
 	// replaces it, and with no result (no validator for the field) the field has
@@ -116,6 +148,7 @@ function setFieldValue<T extends Record<string, unknown>>(
 		values: nextValues,
 		errors: Object.keys(errors).length > 0 ? { ...state.errors, ...errors } : state.errors,
 		external,
+		checks: nextChecks(state.checks, run),
 	}
 }
 
@@ -132,6 +165,7 @@ function setExternalErrors<T>(state: FormState<T>, errors: Errors): FormState<T>
 	const nextErrors = { ...state.errors }
 	const nextTouched = { ...state.touched }
 	const nextExternal = { ...state.external }
+	const nextChecks = { ...state.checks }
 
 	for (const key in errors) {
 		if (hasFormIssues(errors[key])) {
@@ -140,6 +174,9 @@ function setExternalErrors<T>(state: FormState<T>, errors: Errors): FormState<T>
 			nextTouched[key] = true
 
 			nextExternal[key] = true
+
+			// The external issue replaces the result of a check in flight.
+			delete nextChecks[key]
 		} else {
 			if (Object.hasOwn(nextErrors, key)) nextErrors[key] = errors[key]
 
@@ -147,10 +184,45 @@ function setExternalErrors<T>(state: FormState<T>, errors: Errors): FormState<T>
 		}
 	}
 
-	return { ...state, errors: nextErrors, touched: nextTouched, external: nextExternal }
+	return {
+		...state,
+		errors: nextErrors,
+		touched: nextTouched,
+		external: nextExternal,
+		checks: nextChecks,
+	}
 }
 
-/** Reducer for `Form` state: applies value/touched/error/form-error/sync/reset/submit actions, re-validating per `validateOn`. A submit sets the issue of the whole form to the result of its client rule, and so clears an issue of the last attempt. @internal */
+/**
+ * Applies the `settle-checks` action: lands the result of each check that its
+ * field still holds, and drops the check. A later validation of the field
+ * replaced each other check, so its result does not land. A check that
+ * rejected leaves the issues of its field as they were.
+ *
+ * @internal
+ */
+function settleChecks<T>(state: FormState<T>, settled: readonly SettledCheck[]): FormState<T> {
+	let errors = state.errors
+	let checks = state.checks
+
+	for (const { name, check, issues } of settled) {
+		if (checks[name] !== check) continue
+
+		if (checks === state.checks) checks = { ...checks }
+
+		delete checks[name]
+
+		if (issues === null) continue
+
+		if (errors === state.errors) errors = { ...errors }
+
+		errors[name] = issues
+	}
+
+	return checks === state.checks ? state : { ...state, errors, checks }
+}
+
+/** Reducer for `Form` state: applies value/touched/error/form-error/sync/reset/submit/settle actions, re-validating per `validateOn`. A submit sets the issue of the whole form to the result of its client rule, and so clears an issue of the last attempt. @internal */
 export function formReducer<T extends Record<string, unknown>>(
 	state: FormState<T>,
 	action: FormAction<T>,
@@ -179,16 +251,21 @@ export function formReducer<T extends Record<string, unknown>>(
 				errors: {},
 				touched: {},
 				external: {},
+				checks: {},
 				formError: null,
 			}
 		}
 		case 'submit-validate':
+			// The submit validated each field, so it drops each check in flight.
 			return {
 				...state,
 				errors: action.errors,
 				touched: action.touched,
 				external: {},
+				checks: {},
 				formError: action.formError,
 			}
+		case 'settle-checks':
+			return settleChecks(state, action.settled)
 	}
 }
