@@ -134,7 +134,7 @@ describe('the tag row of a TagInput (real browser)', () => {
 			const [one, wrapped] = [
 				...container.querySelectorAll<HTMLElement>('[data-slot="control-frame"]'),
 			].map((frame) => {
-				const chip = frame.querySelector('[role="listitem"]') as HTMLElement
+				const chip = getSlot(frame, 'badge')
 
 				return chip.getBoundingClientRect().top - frame.getBoundingClientRect().top
 			}) as [number, number]
