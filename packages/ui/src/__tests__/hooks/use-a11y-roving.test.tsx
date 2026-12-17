@@ -574,6 +574,20 @@ describe('useA11yRoving: paging', () => {
 		expect(focusedIndex(viewport)).toBe(2)
 	})
 
+	it('measures the height of the current row', () => {
+		const container = makePagedContainer(20, 100, 20)
+
+		mockDomGeometry(container.querySelectorAll('button')[0] as HTMLElement, { offsetHeight: 50 })
+
+		focusItem(container, 1)
+
+		const result = renderRoving(container, { paging: true })
+
+		result.current(makeKeyEvent('PageDown'))
+
+		expect(focusedIndex(container)).toBe(5)
+	})
+
 	it('moves ten rows when nothing can be measured', () => {
 		const container = makeContainer(30)
 
