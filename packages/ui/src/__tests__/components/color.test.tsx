@@ -37,6 +37,7 @@ import {
 } from '../helpers'
 import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
 import { hydrate } from '../helpers/hydrate'
+import { stubClipboard } from '../helpers/stub-clipboard'
 
 const within = (a: number, b: number, tolerance = 2) => Math.abs(a - b) <= tolerance
 
@@ -558,6 +559,46 @@ describe('ColorPanel', () => {
 		expect(onValueChange).toHaveBeenLastCalledWith('#aabbccff')
 	})
 
+	// A space around a shorthand does not make it a full hex, so it still
+	// waits for the blur.
+	it('commits a shorthand with a space around it only on blur', () => {
+		const onValueChange = vi.fn()
+
+		const { container } = renderUI(
+			<ColorPanel defaultValue="#3b82f6" onValueChange={onValueChange} />,
+		)
+
+		const hex = getSlot<HTMLInputElement>(container, 'color-hex-input')
+
+		fireEvent.change(hex, { target: { value: ' abc ' } })
+
+		expect(onValueChange).not.toHaveBeenCalled()
+
+		fireEvent.blur(hex)
+
+		expect(onValueChange).toHaveBeenLastCalledWith('#aabbcc')
+	})
+
+	it('copies the hex with its # prefix', async () => {
+		const writeText = vi.fn().mockResolvedValue(undefined)
+
+		stubClipboard({ writeText })
+
+		const { container } = renderUI(<ColorPanel defaultValue="#3b82f6" />)
+
+		await act(async () => {
+			fireEvent.click(getSlot(container, 'copy-button'))
+		})
+
+		expect(writeText).toHaveBeenCalledWith('#3b82f6')
+	})
+
+	it('draws no swatch group for an empty swatches array', () => {
+		const { container } = renderUI(<ColorPanel defaultValue="#3b82f6" swatches={[]} />)
+
+		expect(bySlot(container, 'color-swatches')).toBeNull()
+	})
+
 	describe('eyedropper', () => {
 		// A render that does not hydrate draws the button in its first commit,
 		// and starts no second render.
@@ -737,6 +778,9 @@ describe('ColorPanel lock cascade', () => {
 			</Fieldset>,
 		],
 	])('disables each part and hides the eyedropper from %s', (_, ui) => {
+		// The API exists, so only the lock hides the eyedropper.
+		stubEyeDropper()
+
 		const { container } = renderUI(ui)
 
 		expect(getSlot(container, 'color-panel')).toHaveAttribute('data-disabled')
@@ -795,6 +839,9 @@ describe('ColorPanel lock cascade', () => {
 			),
 		],
 	])('keeps each part focusable and refuses each change from %s', (_, render) => {
+		// The API exists, so only the lock hides the eyedropper.
+		stubEyeDropper()
+
 		const onValueChange = vi.fn()
 
 		const { container } = renderUI(render(onValueChange))
