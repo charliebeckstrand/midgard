@@ -140,7 +140,8 @@ if (typeof Element.prototype.scrollTo !== 'function') {
 // `prosemirror-view` measures a text range when it scrolls to the selection,
 // for example after it restores the selection that a focus reset. The stubs
 // give the empty boxes that jsdom gives for an element, because jsdom lays
-// nothing out.
+// nothing out. A source check for Range geometry thus finds it in jsdom, and
+// reads a width of zero.
 if (typeof Range.prototype.getClientRects !== 'function') {
 	Range.prototype.getClientRects = () => document.createElement('span').getClientRects()
 }
