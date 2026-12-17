@@ -193,9 +193,9 @@ type MapPlatBaseProps = AccessibleName &
 		 * an output of its own. On that stop, with the readout off, each arrow key
 		 * speaks the name of the stop alone.
 		 *
-		 * With the readout on, a stop that reads nothing speaks its name, so a
-		 * step onto a region with no row, or onto a category that the legend holds
-		 * off, does not sound like a dead key. An unmatched region raises no
+		 * With the readout on, a stop that reads nothing speaks its name. Examples
+		 * are a region with no row, and a region whose category the legend holds
+		 * off. A silent step sounds like a dead key. An unmatched region raises no
 		 * tooltip and takes no emphasis. Its table row shows the gap mark as its
 		 * value.
 		 */
@@ -1709,11 +1709,11 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		],
 	)
 
-	// The cursor speaks the readout of its stop, and the name of the stop where
-	// the readout says nothing: `tooltip={false}`, a region with no row, or a
-	// category that the legend holds off. A step that speaks nothing sounds like a
-	// dead key, so the reader must hear where the cursor is. The tooltip keeps
-	// its own silence there.
+	// The cursor speaks the readout of its stop. Where the readout says nothing,
+	// it speaks the name of the stop. Examples are `tooltip={false}`, a region
+	// with no row, and a category that the legend holds off. A silent step sounds
+	// like a dead key, so the reader must hear where the cursor is. The tooltip
+	// keeps its own silence there.
 	const describeStop = useCallback(
 		(target: MapHoverTarget) =>
 			(readable ? describeMapTarget(target, tooltipProps) : null) ??
