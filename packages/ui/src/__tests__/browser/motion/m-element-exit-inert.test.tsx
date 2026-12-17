@@ -35,6 +35,66 @@ function Panel({ open, inert = false }: { open: boolean; inert?: boolean }) {
 	)
 }
 
+/** The HTML tags that the `m` wrappers give, each in a parent that takes it. */
+const TAGS = [
+	['div', m.div, 'div'],
+	['li', m.li, 'ul'],
+	['span', m.span, 'div'],
+] as const
+
+/** An element of `Element` under `AnimatePresence`, in a `Parent`. */
+function TagPanel({
+	Element,
+	Parent,
+	open,
+	inert = false,
+}: {
+	Element: (typeof TAGS)[number][1]
+	Parent: (typeof TAGS)[number][2]
+	open: boolean
+	inert?: boolean
+}) {
+	return (
+		<MotionRoot>
+			<Parent>
+				<AnimatePresence initial={false}>
+					{open && (
+						<Element data-testid="panel" data-open="" inert={inert} {...fade}>
+							<m.span data-testid="inner" />
+						</Element>
+					)}
+				</AnimatePresence>
+			</Parent>
+		</MotionRoot>
+	)
+}
+
+describe.each(TAGS)('m.%s exit (real Motion)', (_, Element, Parent) => {
+	it('is live while present, and inert with its subtree while it exits', () => {
+		const { rerender } = renderUI(<TagPanel Element={Element} Parent={Parent} open />)
+
+		const panel = screen.getByTestId('panel')
+
+		expect(panel).not.toHaveAttribute('inert')
+
+		expect(panel).toHaveAttribute('data-open')
+
+		rerender(<TagPanel Element={Element} Parent={Parent} open={false} />)
+
+		expect(panel).toHaveAttribute('inert')
+
+		expect(panel).not.toHaveAttribute('data-open')
+
+		expect(screen.getByTestId('inner')).toHaveAttribute('inert')
+	})
+
+	it('keeps the inert prop of the caller while it is present', () => {
+		renderUI(<TagPanel Element={Element} Parent={Parent} open inert />)
+
+		expect(screen.getByTestId('panel')).toHaveAttribute('inert')
+	})
+})
+
 describe('m element exit (real Motion)', () => {
 	it('is inert while it exits, with each m element under it', async () => {
 		const { rerender } = renderUI(<Panel open />)
