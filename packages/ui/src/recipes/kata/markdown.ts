@@ -33,7 +33,11 @@ const align = { left: 'text-left', right: 'text-right', center: 'text-center' }
 export const k = defineKata({
 	// First/last-child margin collapse so the prose sits flush in its container
 	// (API-reference rows, Example previews). No color: inherits the container.
-	base: ['[&>:first-child]:mt-0', '[&>:last-child]:mb-0'],
+	// A long word, such as a URL or a hash, breaks to stay in the container.
+	// `anywhere`, not `break-word`, as in a chat bubble: the word then does not
+	// set the min-content width, so the prose does not grow in a flex or grid
+	// host.
+	base: ['[&>:first-child]:mt-0', '[&>:last-child]:mb-0', 'wrap-anywhere'],
 	slots: {
 		heading: {
 			base: headingBase,
@@ -71,8 +75,12 @@ export const k = defineKata({
 			base: 'w-full text-start',
 			slots: {
 				// A wide table scrolls in its own box (`omote.rail`), so the container of
-				// the prose does not scroll.
-				scroll: ['my-4', ...omote.rail],
+				// the prose does not scroll. `break-word` keeps the min-content width of
+				// each column at its longest word, so the columns do not shrink to one
+				// character. The box is a grid of one `minmax(0,1fr)` column, so its own
+				// min-content width is zero: the table does not widen the prose or a
+				// chat bubble that fits its content, and scrolls in the box.
+				scroll: ['my-4', ...omote.rail, 'grid grid-cols-[minmax(0,1fr)] wrap-break-word'],
 			},
 		},
 		// Emphasis rule under the header, default rule under cells.

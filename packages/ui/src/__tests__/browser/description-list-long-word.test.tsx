@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest'
+import {
+	DescriptionDetails,
+	DescriptionList,
+	DescriptionTerm,
+} from '../../components/description-list'
+import { getSlot, renderUI } from '../helpers'
+
+const url = `https://example.com/${'a'.repeat(200)}`
+
+/**
+ * A term or details with a word that is wider than its column, such as an id or
+ * a URL, breaks the word and stays in its column.
+ *
+ * Rides the real browser because the claim is a layout one: jsdom has no
+ * layout.
+ */
+describe('DescriptionList: a long word (real browser)', () => {
+	for (const orientation of ['horizontal', 'vertical'] as const) {
+		it(`keeps a long term and long details in their columns (${orientation})`, () => {
+			const { container } = renderUI(
+				<div style={{ width: 240 }}>
+					<DescriptionList orientation={orientation}>
+						<DescriptionTerm>{'t'.repeat(80)}</DescriptionTerm>
+						<DescriptionDetails>{url}</DescriptionDetails>
+					</DescriptionList>
+				</div>,
+			)
+
+			for (const slot of ['dl-term', 'dl-details']) {
+				const content = getSlot(container, slot).firstElementChild as HTMLElement
+
+				expect(content.scrollWidth).toBeLessThanOrEqual(content.clientWidth)
+			}
+		})
+	}
+})

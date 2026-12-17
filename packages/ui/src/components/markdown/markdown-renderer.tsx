@@ -394,20 +394,24 @@ function renderTokenAt(
 		// A link renders its text with no walk. A piece in a link would put a
 		// second control in the link, and the link already acts. The cursor moves
 		// past the whole link in `within`. The text of the link is still part of
-		// the name of each range that overlaps it.
-		case 'link':
+		// the name of each range that overlaps it. A link with a blocked scheme
+		// renders its text with no link: an `a` with no `href` looks like a link,
+		// but it is not a control.
+		case 'link': {
 			if (draw) nameAtom(draw, draw.cursor, draw.limit, plainText(token.tokens ?? []))
 
+			const href = safeUrl(token.href)
+
+			if (href === undefined) {
+				return <Fragment key={index}>{renderChildren(token.tokens, offset)}</Fragment>
+			}
+
 			return (
-				<a
-					key={index}
-					href={safeUrl(token.href)}
-					title={decodeTitle(token.title)}
-					className={k().link}
-				>
+				<a key={index} href={href} title={decodeTitle(token.title)} className={k().link}>
 					{renderChildren(token.tokens, offset)}
 				</a>
 			)
+		}
 		case 'image':
 			return (
 				<img

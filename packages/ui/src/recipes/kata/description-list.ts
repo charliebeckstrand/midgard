@@ -80,8 +80,12 @@ export const k = defineKata(
 			// A rung above muted, so a term holds against its details and does not compete with them.
 			term: [...mode('text-zinc-600', 'dark:text-zinc-300'), 'font-medium'],
 			details: text.default,
-			/** The content of a term or of details: the one item of its subgrid, on the first baseline of the row. */
-			content: 'self-baseline min-w-0',
+			/**
+			 * The content of a term or of details: the one item of its subgrid, on the
+			 * first baseline of the row. A long word, such as an id or a URL, breaks to
+			 * stay in its column.
+			 */
+			content: 'self-baseline min-w-0 wrap-break-word',
 		},
 		defaults: { variant: 'separated' },
 	},
