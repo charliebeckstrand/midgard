@@ -58,7 +58,7 @@ export const queryBuilderMessages: MessageSet<QueryBuilderValues> =
 		addRule: {
 			id: 'ui.queryBuilder.addRule',
 			defaultMessage: 'Add rule',
-			description: 'The menu item that adds a condition to a filter.',
+			description: 'The menu item or button that adds a condition to a filter.',
 		},
 		addGroup: {
 			id: 'ui.queryBuilder.addGroup',

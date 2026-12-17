@@ -40,9 +40,10 @@ function toDirection(orientation: Orientation) {
  * moves focus to the remove button of a neighbor while the key that removed
  * the node can still be down. Each repeat of Enter then fires a native click,
  * and a repeat of Space arms one, so each repeat would remove one more node.
- * The Add menu trigger cancels the repeat for the same cause. @internal
+ * The Add menu trigger and the Add rule button cancel the repeat for the same
+ * cause. @internal
  */
-function cancelKeyRepeat(event: KeyboardEvent<HTMLButtonElement>) {
+export function cancelKeyRepeat(event: KeyboardEvent<HTMLButtonElement>) {
 	if (event.repeat && isActivationKey(event.key)) event.preventDefault()
 }
 

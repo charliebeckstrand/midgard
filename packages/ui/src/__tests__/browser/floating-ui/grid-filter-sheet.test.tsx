@@ -46,8 +46,8 @@ describe('grid column filter sheet (real browser)', () => {
 	it('keeps the sheet open when picking from the nested operator select', async () => {
 		await openFilter()
 
-		// The sheet is open: its single-column query builder shows the "Add" menu.
-		await screen.findByRole('button', { name: 'Add' })
+		// The sheet is open: its single-column query builder shows the "Add rule" button.
+		await screen.findByRole('button', { name: 'Add rule' })
 
 		// The operator listbox teleports to its own floating portal, outside the
 		// sheet. Opening it and picking an option must not dismiss the sheet.
@@ -63,28 +63,28 @@ describe('grid column filter sheet (real browser)', () => {
 		// The sheet stands, and the pick committed to the draft's operator trigger.
 		await waitFor(() => expect(operator).toHaveTextContent('Starts with'))
 
-		expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument()
+		expect(screen.getByRole('button', { name: 'Add rule' })).toBeInTheDocument()
 	})
 
 	it('closes the operator listbox on a press elsewhere in the sheet', async () => {
 		await openFilter()
 
-		await screen.findByRole('button', { name: 'Add' })
+		await screen.findByRole('button', { name: 'Add rule' })
 
 		await userEvent.click(screen.getByRole('combobox', { name: 'Operator' }))
 
 		await screen.findByRole('listbox')
 
-		// Press "Add": inside the sheet, outside the listbox. The open listbox
+		// Press "Add rule": inside the sheet, outside the listbox. The open listbox
 		// overlays the row, so dispatch the pointerdown the dismiss listens for
 		// directly rather than via a click Playwright would block as covered.
-		// A pointerdown does not open the menu (the trigger toggles on click).
-		fireEvent.pointerDown(screen.getByRole('button', { name: 'Add' }))
+		// A pointerdown does not add a rule (the button acts on click).
+		fireEvent.pointerDown(screen.getByRole('button', { name: 'Add rule' }))
 
 		// The listbox dismisses; the sheet stays open.
 		await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
 
-		expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument()
+		expect(screen.getByRole('button', { name: 'Add rule' })).toBeInTheDocument()
 	})
 
 	// The sheet loads its code on the first open, and mounts open when the code
