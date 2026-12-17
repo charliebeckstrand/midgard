@@ -5,8 +5,16 @@ import { useCallback, useEffect } from 'react'
 import { focusDropped } from '../../primitives/focus/focus-dropped'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import type { Orientation } from '../../types/orientation'
+import { getScroller } from '../../utilities/get-scroller'
 import type { NavigationConfig } from '../../utilities/keyboard-navigation'
-import { crossAxisDelta, nextIndexForKey, wrap } from '../../utilities/keyboard-navigation'
+import {
+	crossAxisDelta,
+	isPageKey,
+	nextIndexForKey,
+	pageIndexForKey,
+	pageRows,
+	wrap,
+} from '../../utilities/keyboard-navigation'
 import { NO_HOVER_QUERY, matchesMediaQuery } from '../../utilities/media-query'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { scrollWithin } from '../../utilities/scroll-within'
@@ -1173,7 +1181,103 @@ function handleTabTrap(
 }
 
 /**
- * Main-axis arrow / Home / End navigation, after the focus-empty guard. A key
+ * The rows that one page moves when the list has no height to measure, as in
+ * jsdom.
+ */
+const PAGE_FALLBACK_ROWS = 10
+
+/**
+ * The rows that one page of the list of `context` moves ({@link pageRows}). The
+ * scrollport is the scroller of the container, the container included. The
+ * row is the current item, else the first item that is in the DOM. A windowed
+ * list mounts only some of its rows, and they have one height.
+ *
+ * @internal
+ */
+function pageStep(context: RovingKeyContext, currentIndex: number, itemSelector: string): number {
+	const row =
+		context.items[Math.max(currentIndex, 0)] ??
+		context.container?.querySelector<HTMLElement>(itemSelector)
+
+	const viewport = getScroller(context.container)?.clientHeight ?? 0
+
+	return pageRows(viewport, row?.offsetHeight ?? 0, PAGE_FALLBACK_ROWS)
+}
+
+/**
+ * {@link pageIndexForKey} extended to skip indices that `isDisabled` marks. From
+ * a disabled target, it walks on in the direction of the key. At the end of
+ * the list, it walks back to the nearest enabled index. The active index is
+ * enabled, so the walk back stops there at the latest. It returns null when no
+ * item is active and no index is enabled.
+ *
+ * @internal
+ */
+function nextEnabledPageIndex(
+	key: string,
+	currentIndex: number,
+	count: number,
+	page: number,
+	isDisabled: ((index: number) => boolean) | undefined,
+): number | null {
+	const base = pageIndexForKey(key, currentIndex, count, page)
+
+	if (base === null || !isDisabled || !isDisabled(base)) return base
+
+	const step = key === 'PageDown' ? 1 : -1
+
+	for (let index = base + step; index >= 0 && index < count; index += step) {
+		if (!isDisabled(index)) return index
+	}
+
+	for (let index = base - step; index >= 0 && index < count; index -= step) {
+		if (!isDisabled(index)) return index
+	}
+
+	return null
+}
+
+/**
+ * The index that PageUp or PageDown moves to, or null when the hook does not
+ * page: `paging` is off, `cols` is set, or the axis is horizontal.
+ *
+ * @internal
+ */
+function pageTarget(
+	key: string,
+	currentIndex: number,
+	context: RovingKeyContext,
+	options: MainAxisOptions,
+): number | null {
+	if (!options.paging || options.cols !== undefined || options.orientation === 'horizontal') {
+		return null
+	}
+
+	const page = pageStep(context, currentIndex, options.itemSelector)
+
+	return context.itemSource
+		? nextEnabledPageIndex(
+				key,
+				currentIndex,
+				context.itemSource.count,
+				page,
+				context.itemSource.isDisabled,
+			)
+		: pageIndexForKey(key, currentIndex, context.items.length, page)
+}
+
+/** What {@link handleMainAxisNav} reads besides the key and the context. @internal */
+type MainAxisOptions = {
+	cols: NavigationConfig['cols']
+	orientation: NavigationConfig['orientation']
+	focusOnEmpty: boolean
+	paging: boolean
+	itemSelector: string
+}
+
+/**
+ * Main-axis arrow / Home / End navigation, after the focus-empty guard. With
+ * `paging`, PageUp and PageDown move one page ({@link pageTarget}). A key
  * with Ctrl, Cmd, or Alt is for the browser, such as Alt+ArrowLeft for its
  * history, so it moves nothing.
  *
@@ -1184,25 +1288,24 @@ function handleMainAxisNav(
 	key: string,
 	currentIndex: number,
 	context: RovingKeyContext,
-	options: {
-		cols: NavigationConfig['cols']
-		orientation: NavigationConfig['orientation']
-		focusOnEmpty: boolean
-	},
+	options: MainAxisOptions,
 ): void {
 	if (!context.virtual && currentIndex === -1 && !options.focusOnEmpty) return
 
 	if (hasBrowserModifier(event)) return
 
-	const nextIndex = context.itemSource
-		? nextEnabledIndex(
-				key,
-				currentIndex,
-				context.itemSource.count,
-				options,
-				context.itemSource.isDisabled,
-			)
-		: nextIndexForKey(key, currentIndex, context.items.length, options)
+	let nextIndex: number | null
+
+	if (isPageKey(key)) nextIndex = pageTarget(key, currentIndex, context, options)
+	else if (context.itemSource) {
+		nextIndex = nextEnabledIndex(
+			key,
+			currentIndex,
+			context.itemSource.count,
+			options,
+			context.itemSource.isDisabled,
+		)
+	} else nextIndex = nextIndexForKey(key, currentIndex, context.items.length, options)
 
 	if (nextIndex === null) return
 
@@ -1263,6 +1366,16 @@ export type RovingOptions = Omit<NavigationConfig, 'orientation'> & {
 	 * @defaultValue false
 	 */
 	escapeBlurs?: boolean
+	/**
+	 * PageUp and PageDown move one page of items: the items that fit in the
+	 * scrollport of the container, less one. A page stops at the first and at
+	 * the last item, and does not wrap. Only a vertical list pages: the hook
+	 * ignores the option when `cols` is set or the axis is horizontal. For a
+	 * list that scrolls, such as the options of a panel. Without it, the
+	 * browser scrolls the list and the highlight stays where it was.
+	 * @defaultValue false
+	 */
+	paging?: boolean
 	/**
 	 * Jump to the item whose label starts with recently typed characters
 	 * (WAI-ARIA type-ahead). Off by default; enable for menus and listboxes,
@@ -1354,8 +1467,8 @@ export type RovingOptions = Omit<NavigationConfig, 'orientation'> & {
 }
 
 /**
- * Arrow / Home / End navigation over items inside `containerRef`. Wraps at
- * both ends; with `row`, the cross arrows rove into per-row action controls.
+ * Arrow / Home / End navigation over items inside `containerRef`, and PageUp /
+ * PageDown with `paging`. Arrows wrap at both ends; with `row`, the cross arrows rove into per-row action controls.
  * Composes `nextIndexForKey` (key → index math) and `useTypeahead` with the
  * DOM choreography: focus or virtual active-state moves, single-Tab-stop
  * `tabIndex` ownership, and row cross-axis roving. Pass `itemSource` (with
@@ -1403,6 +1516,7 @@ export function useA11yRoving(
 		focusOnEmpty = false,
 		trapTab = false,
 		escapeBlurs = false,
+		paging = false,
 		typeahead = false,
 		activationKey = 'Enter',
 		activeDescendantRef,
@@ -1569,6 +1683,8 @@ export function useA11yRoving(
 				cols,
 				orientation: axis,
 				focusOnEmpty,
+				paging,
+				itemSelector,
 			})
 		},
 		[
@@ -1580,6 +1696,7 @@ export function useA11yRoving(
 			focusOnEmpty,
 			trapTab,
 			escapeBlurs,
+			paging,
 			typeahead,
 			activationKey,
 			activeDescendantRef,

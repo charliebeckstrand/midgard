@@ -311,6 +311,39 @@ describe('CommandPalette active descendant', () => {
 		expect(input).toHaveActiveDescendant(options[0])
 	})
 
+	// jsdom measures no height, so a page moves the ten rows of the fallback.
+	const PAGED_LABELS = Array.from({ length: 15 }, (_, index) => `Item ${index}`)
+
+	it('moves the highlight one page on PageDown and PageUp', async () => {
+		renderUI(
+			<CommandPalette open onOpenChange={() => {}}>
+				{PAGED_LABELS.map((label) => (
+					<CommandPaletteItem key={label}>{label}</CommandPaletteItem>
+				))}
+			</CommandPalette>,
+		)
+
+		await inputFocused()
+
+		const input = screen.getByRole('combobox')
+
+		const user = setupUser()
+
+		await user.keyboard('{ArrowDown}{PageDown}')
+
+		const options = screen.getAllByRole('option')
+
+		expect(input).toHaveActiveDescendant(options[10])
+
+		await user.keyboard('{PageDown}')
+
+		expect(input).toHaveActiveDescendant(options[14])
+
+		await user.keyboard('{PageUp}')
+
+		expect(input).toHaveActiveDescendant(options[4])
+	})
+
 	it('reserves End for the input caret instead of jumping the highlight to the last option', async () => {
 		renderUI(
 			<CommandPalette open onOpenChange={() => {}}>

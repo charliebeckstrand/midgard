@@ -132,6 +132,7 @@ export function MenuSheet({
 	const handleKeyDown = useA11yRoving(panelRef, {
 		itemSelector: MENUITEM_SELECTOR,
 		focusOnEmpty: true,
+		paging: true,
 		typeahead: true,
 	})
 

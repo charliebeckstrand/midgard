@@ -729,6 +729,37 @@ describe('Combobox active-descendant keyboard model', () => {
 		expect(active).toHaveAttribute('data-active')
 	})
 
+	// jsdom measures no height, so a page moves the ten rows of the fallback.
+	const PAGED_LABELS = Array.from({ length: 15 }, (_, index) => `Item ${index}`)
+
+	it('moves the highlight one page on PageDown and PageUp', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Combobox<string> placeholder="Search">
+				{PAGED_LABELS.map((label) => (
+					<ComboboxOption key={label} value={label}>
+						<ComboboxLabel>{label}</ComboboxLabel>
+					</ComboboxOption>
+				))}
+			</Combobox>,
+		)
+
+		const input = screen.getByRole('combobox')
+
+		await user.click(input)
+
+		await user.keyboard('{ArrowDown}{PageDown}')
+
+		const options = screen.getAllByRole('option')
+
+		expect(input).toHaveActiveDescendant(options[10])
+
+		await user.keyboard('{PageDown}{PageUp}')
+
+		expect(input).toHaveActiveDescendant(options[4])
+	})
+
 	it('re-anchors the highlight when options swap under an unchanged query', async () => {
 		const user = setupUser()
 
