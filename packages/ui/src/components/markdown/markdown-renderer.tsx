@@ -395,8 +395,9 @@ function renderTokenAt(
 		// second control in the link, and the link already acts. The cursor moves
 		// past the whole link in `within`. The text of the link is still part of
 		// the name of each range that overlaps it. A link with a blocked scheme
-		// renders its text with no link: an `a` with no `href` looks like a link,
-		// but it is not a control.
+		// renders the same text with no link, because an `a` with no `href` looks
+		// like a link but is not a control. Its text stays out of the walk, as the
+		// text of a link does.
 		case 'link': {
 			if (draw) nameAtom(draw, draw.cursor, draw.limit, plainText(token.tokens ?? []))
 

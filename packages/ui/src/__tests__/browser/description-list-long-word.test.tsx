@@ -27,10 +27,20 @@ describe('DescriptionList: a long word (real browser)', () => {
 				</div>,
 			)
 
+			const list = getSlot(container, 'dl').getBoundingClientRect()
+
 			for (const slot of ['dl-term', 'dl-details']) {
 				const content = getSlot(container, slot).firstElementChild as HTMLElement
 
+				const box = content.getBoundingClientRect()
+
 				expect(content.scrollWidth).toBeLessThanOrEqual(content.clientWidth)
+
+				expect(box.width).toBeGreaterThan(0)
+
+				expect(box.left).toBeGreaterThanOrEqual(list.left)
+
+				expect(box.right).toBeLessThanOrEqual(list.right)
 			}
 		})
 	}
