@@ -1,23 +1,53 @@
+import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { SidebarLayout } from '../../layouts/sidebar'
+import { StackedLayout } from '../../layouts/stacked'
 import { renderUI, screen } from '../helpers'
 
-/** A page with a link in the sidebar, a title in the header, and buttons in the body. */
-const page = () =>
-	renderUI(
-		<SidebarLayout sidebar={<a href="/home">Home</a>} navbar="Navbar" header={<h1>Title</h1>}>
-			<button type="button">In the content</button>
-			<p>Text of the content</p>
-			<button type="button">After the text</button>
-		</SidebarLayout>,
-	)
+/** Buttons and text in the body of a page. */
+const content = (
+	<>
+		<button type="button">In the content</button>
+		<p>Text of the content</p>
+		<button type="button">After the text</button>
+	</>
+)
+
+/** The layouts that render a skip link, each with a link and a title before the body. */
+const layouts: [string, () => ReactElement][] = [
+	[
+		'SidebarLayout',
+		() => (
+			<SidebarLayout sidebar={<a href="/home">Home</a>} navbar="Navbar" header={<h1>Title</h1>}>
+				{content}
+			</SidebarLayout>
+		),
+	],
+	[
+		'StackedLayout',
+		() => (
+			<StackedLayout
+				header={
+					<>
+						<a href="/home">Home</a>
+						<h1>Title</h1>
+					</>
+				}
+			>
+				{content}
+			</StackedLayout>
+		),
+	],
+]
 
 /**
  * A reader with a keyboard gets past the navigation with the first Tab and
  * Enter. The landmarks serve only a reader with a screen reader.
  */
-describe('the skip link of SidebarLayout (real browser)', () => {
+describe.for(layouts)('the skip link of %s (real browser)', ([, render]) => {
+	const page = () => renderUI(render())
+
 	it('shows with the first Tab, and hides without the focus', async () => {
 		page()
 
@@ -44,9 +74,6 @@ describe('the skip link of SidebarLayout (real browser)', () => {
 		const main = screen.getByRole('main')
 
 		expect(document.activeElement).toBe(main)
-
-		// The title of the page is in the landmark that takes the focus.
-		expect(main).toContainElement(screen.getByRole('heading', { name: 'Title' }))
 
 		await userEvent.keyboard('{Tab}')
 

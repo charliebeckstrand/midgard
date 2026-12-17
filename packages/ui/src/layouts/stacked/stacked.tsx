@@ -1,9 +1,8 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../../core/cn'
-import { Landmark } from '../../primitives/landmark/landmark'
 import { k } from '../../recipes/kata/stacked-layout'
-import { Stack } from '../../structure/stack'
 import { hasContent } from '../../utilities/children'
+import { StackedLayoutMain, StackedLayoutScope, StackedLayoutSkipLink } from './stacked-scope'
 
 /**
  * Props for {@link StackedLayout}: the content of each region. The `children`
@@ -43,6 +42,13 @@ const slots = k()
  * absolute element in it that has no other positioned ancestor. Inside the main
  * landmark of another layout, the body renders a `<div>`, so the page keeps one
  * main landmark.
+ *
+ * With a `header`, a "Skip to content" link is first in the tab order, so a
+ * reader with a keyboard gets past the header (WCAG 2.4.1). It is in the
+ * server HTML. The link shows only while it has the focus, and it moves the
+ * focus to the main landmark, which takes `tabindex="-1"` until it loses the
+ * focus. Inside the main landmark of another layout, the layout renders no
+ * link, as the page has one.
  */
 export function StackedLayout({
 	header,
@@ -51,21 +57,26 @@ export function StackedLayout({
 	children,
 	...props
 }: StackedLayoutProps) {
+	const hasHeader = hasContent(header)
+
 	return (
-		<Stack data-slot="stacked-layout" {...props} className={cn('min-h-0', className)}>
-			{hasContent(header) && (
+		<StackedLayoutScope data-slot="stacked-layout" {...props} className={cn('min-h-0', className)}>
+			{/* The skip link gets past the header. With no header, the main landmark
+			    is first, and the link has nothing to skip. */}
+			{hasHeader && <StackedLayoutSkipLink />}
+			{hasHeader && (
 				<header data-slot="header" className={slots.header}>
 					{header}
 				</header>
 			)}
-			<Landmark as="main" data-slot="body" className={slots.body}>
+			<StackedLayoutMain data-slot="body" className={slots.body}>
 				{children}
-			</Landmark>
+			</StackedLayoutMain>
 			{hasContent(footer) && (
 				<footer data-slot="footer" className={slots.footer}>
 					{footer}
 				</footer>
 			)}
-		</Stack>
+		</StackedLayoutScope>
 	)
 }

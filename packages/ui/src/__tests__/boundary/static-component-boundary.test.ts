@@ -31,7 +31,8 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 //   - Each source file under `layouts`, except the client scope of a layout
 //     (LAYOUT_SCOPE_FILE below). Each layout is a static frame that server
 //     modules of the apps render. A client part that two layouts share lives
-//     in `primitives/layout`. The state of one layout, and each client part
+//     in `primitives/layout`, or in `components` when it renders a component,
+//     such as `ButtonSkip`. The state of one layout, and each client part
 //     that reads it, lives in the scope files of its folder. So any other
 //     client file under `layouts` fails.
 //
