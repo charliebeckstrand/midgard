@@ -2413,4 +2413,10 @@ describe('DatePicker affix text', () => {
 
 		expect(getSlot(container, 'datepicker-input')).toHaveAccessibleDescription('Due')
 	})
+
+	it('marks the prefix text disabled for AT while the picker is disabled', () => {
+		renderUI(<DatePicker aria-label="Ship date" prefix="Due" disabled />)
+
+		expect(screen.getByText('Due')).toHaveAttribute('aria-disabled', 'true')
+	})
 })

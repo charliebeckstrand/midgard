@@ -123,8 +123,8 @@ type ComboboxBaseProps<T> = {
 	 */
 	prefix?: ReactNode
 	/**
-	 * Content after the field, inside the control frame, before the toggle.
-	 * Plain text also describes the field.
+	 * Content after the field, inside the control frame, in place of the
+	 * toggle and the clear button. Plain text also describes the field.
 	 */
 	suffix?: ReactNode
 	/** The density step. Omit it to take the step of the nearest density scope. A step makes the combobox a density scope. */

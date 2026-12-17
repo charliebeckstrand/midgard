@@ -2331,4 +2331,14 @@ describe('Combobox affix text', () => {
 
 		expect(bySlot(container, 'combobox-input')).not.toHaveAttribute('aria-describedby')
 	})
+
+	it('marks the affix text disabled for AT while the combobox is disabled', () => {
+		renderUI(
+			<Combobox aria-label="Host" suffix=".example.com" disabled>
+				<div>Option</div>
+			</Combobox>,
+		)
+
+		expect(screen.getByText('.example.com')).toHaveAttribute('aria-disabled', 'true')
+	})
 })
