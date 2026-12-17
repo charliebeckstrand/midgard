@@ -2334,11 +2334,23 @@ describe('Combobox affix text', () => {
 
 	it('marks the affix text disabled for AT while the combobox is disabled', () => {
 		renderUI(
-			<Combobox aria-label="Host" suffix=".example.com" disabled>
+			<Combobox aria-label="Host" prefix="https://" suffix=".example.com" disabled>
 				<div>Option</div>
 			</Combobox>,
 		)
 
+		expect(screen.getByText('https://')).toHaveAttribute('aria-disabled', 'true')
+
 		expect(screen.getByText('.example.com')).toHaveAttribute('aria-disabled', 'true')
+	})
+
+	it('keeps a number suffix in the accessibility tree', () => {
+		const { container } = renderUI(
+			<Combobox aria-label="Count" suffix={0}>
+				<div>Option</div>
+			</Combobox>,
+		)
+
+		expect(getSlot(container, 'suffix')).not.toHaveAttribute('aria-hidden')
 	})
 })

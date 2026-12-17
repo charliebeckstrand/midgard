@@ -907,11 +907,13 @@ describe('Listbox affix text', () => {
 
 	it('marks the affix text disabled for AT while the listbox is disabled', () => {
 		renderUI(
-			<Listbox aria-label="Sort" prefix="By" disabled>
+			<Listbox aria-label="Sort" prefix="By" suffix="first" disabled>
 				{option}
 			</Listbox>,
 		)
 
 		expect(screen.getByText('By')).toHaveAttribute('aria-disabled', 'true')
+
+		expect(screen.getByText('first')).toHaveAttribute('aria-disabled', 'true')
 	})
 })

@@ -739,7 +739,7 @@ export function Combobox<T>({
 							// hide from assistive tech: custom suffix content (e.g. a live
 							// LoadingSpinner) owns its own semantics. Interactive suffix
 							// content (the clear button) stops propagation to opt out.
-							'aria-hidden': ariaAttr(!(suffix || showClear)),
+							'aria-hidden': ariaAttr(!(suffixText.node || showClear)),
 							onMouseDown: onSuffixMouseDown,
 						}}
 					>
