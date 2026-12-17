@@ -30,11 +30,14 @@ export const k = defineKata({
 		/**
 		 * The selected-state check icon: its color and its size. The size is the
 		 * glyph size of each step. The check of a row that is not selected is
-		 * invisible, so it keeps its column.
+		 * invisible, so it keeps its column. Under forced colors, the row does not
+		 * adjust its colors, so the check takes the text color of the row:
+		 * `CanvasText` at rest, and `HighlightText` on a roved or focused row.
 		 */
 		check: [
 			'relative invisible shrink-0 self-center group-data-selected/option:visible',
 			...zu.marker.green,
+			'forced-colors:text-inherit',
 			dan.size.check.box,
 		],
 	},

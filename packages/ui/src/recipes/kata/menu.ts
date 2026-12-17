@@ -49,8 +49,14 @@ const row = defineKata({
 		description: dan.text.small,
 		// The check at the end of a checked row. It has the color and the size of
 		// the check of an option, so a checked menu row and a selected option look
-		// the same.
-		check: ['ms-auto shrink-0 self-center', ...zu.marker.green, dan.size.check.box],
+		// the same. Under forced colors, the row does not adjust its colors, so the
+		// check takes the text color of the row, as the check of an option does.
+		check: [
+			'ms-auto shrink-0 self-center',
+			...zu.marker.green,
+			'forced-colors:text-inherit',
+			dan.size.check.box,
+		],
 	},
 })
 
