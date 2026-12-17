@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Avatar, AvatarGroup } from '../../components/avatar'
+import { Avatar, AvatarGroup, AvatarSkeleton } from '../../components/avatar'
 import { densitySteps } from '../../core/density'
 import { allBySlot, bySlot, getSlot, present, renderUI } from '../helpers'
 
@@ -41,6 +41,46 @@ describe('avatar geometry (real browser)', () => {
 			}
 		},
 	)
+
+	it.each(densitySteps)(
+		'keeps each %s avatar of a group round in a container narrower than the row',
+		(size) => {
+			const { container } = renderUI(
+				<div style={{ width: 40 }}>
+					<AvatarGroup size={size}>
+						<Avatar initials="GH" />
+						<Avatar initials="CD" status="active" />
+						<Avatar initials="AB" />
+					</AvatarGroup>
+				</div>,
+			)
+
+			for (const avatar of allBySlot(container, 'avatar')) {
+				const { width, height } = avatar.getBoundingClientRect()
+
+				expect(width).toBe(height)
+			}
+		},
+	)
+
+	it('keeps an avatar skeleton round in a flex row narrower than its content', () => {
+		const { container } = renderUI(
+			<div style={{ display: 'flex', width: 40 }}>
+				<AvatarSkeleton size="lg" />
+				<AvatarSkeleton size="lg" />
+			</div>,
+		)
+
+		const skeletons = [...present(container.querySelector('div'), 'row').children]
+
+		expect(skeletons).toHaveLength(2)
+
+		for (const skeleton of skeletons) {
+			const { width, height } = skeleton.getBoundingClientRect()
+
+			expect(width).toBe(height)
+		}
+	})
 
 	it('keeps the status wrapper at the width of the circle in a stretching parent', () => {
 		const { container } = renderUI(
