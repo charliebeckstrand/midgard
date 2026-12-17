@@ -89,12 +89,17 @@ type GridBodyProps<T> = GridRowsProps<T> & {
 	loading: boolean
 	empty: ReactNode
 	/**
-	 * The count of the rows that the grid got, before a search or a filter.
-	 * When a search or a filter hides each of them, the default content of the
-	 * empty body says "No results", as the live region of the grid does, and
-	 * not "No items".
+	 * The count of the rows that the grid got, before a client search or
+	 * filter. When a search or a filter hides each of them, the default content
+	 * of the empty body says "No results", as the live region of the grid does,
+	 * and not "No items".
 	 */
 	sourceCount: number
+	/**
+	 * Whether a server-side search or column filter narrows the rows. An empty
+	 * body then also says "No results".
+	 */
+	narrowed: boolean
 	/** Error-state node shown in place of the body; `true` for a default alert. Takes precedence over `empty`. */
 	error: ReactNode
 	/**
@@ -199,6 +204,7 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 		visibleColumns,
 		empty,
 		sourceCount,
+		narrowed,
 		error,
 		manualSegments,
 		manualGroup,
@@ -256,7 +262,7 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 	if (!manualShown && rows.length === 0) {
 		return (
 			<TableEmpty columns={visibleColumns.length}>
-				{empty === undefined && sourceCount > 0 ? (
+				{empty === undefined && (sourceCount > 0 || narrowed) ? (
 					<Alert
 						variant="soft"
 						title={intl.formatMessage(intlMessages.noResults)}

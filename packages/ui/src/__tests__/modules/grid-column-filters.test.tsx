@@ -165,6 +165,20 @@ describe('Grid per-column filters', () => {
 		expect(screen.getByRole('table')).toHaveTextContent('No items')
 	})
 
+	it('says No results when a manual search matches no row', () => {
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={[]}
+				getKey={getKey}
+				search={{ manual: true, defaultValue: 'zzz' }}
+				columnFilters={{ manual: true }}
+			/>,
+		)
+
+		expect(screen.getByRole('table')).toHaveTextContent('No results')
+	})
+
 	it('keeps the empty content of the caller when a search hides each row', () => {
 		renderUI(
 			<Grid

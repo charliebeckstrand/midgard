@@ -215,7 +215,8 @@ export type GridColumn<T> = {
 	 * reject it, or `null` to accept it. The editor shows the message inline while
 	 * editing. In a grid-owned session, a save from the editor holds back while
 	 * the column refuses the value: the editor stays open, and the grid speaks
-	 * the message. A cell that closes with a refused value, as on a leave, drops
+	 * the message. Save of the phone overlay moves the focus to the field of the
+	 * refused value instead. A cell that closes with a refused value, as on a leave, drops
 	 * and does not go to `onCommit`, and the grid announces that it did not
 	 * save.
 	 */

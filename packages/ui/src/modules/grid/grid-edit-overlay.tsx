@@ -116,10 +116,10 @@ type GridEditOverlayProps<T> = {
  * Under cell scope the refused cell is held beside the session, so the overlay
  * moves the session back onto it. A form expands its row again. A consumer that declines the exit keeps the
  * overlay open, and Save settles with nothing committed. While a
- * {@link GridColumn.validate} refuses a changed value, Save commits nothing and
- * moves the focus to the first refused field, which shows why, as a refused
- * submit of a `Form` does. A value that the reader did not change does not
- * block Save, as on Enter.
+ * {@link GridColumn.validate} refuses a changed value, Save commits nothing.
+ * It moves the focus to the first refused field, which shows why, as a
+ * refused submit of a `Form` does. A value that the reader did not change does
+ * not block Save, as on Enter.
  *
  * @remarks The overlay is a sibling of the table in the React tree, so its keys
  * and focus moves do not reach the key surface of the table.

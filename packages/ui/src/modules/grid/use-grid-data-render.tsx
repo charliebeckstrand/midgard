@@ -471,6 +471,15 @@ export function useGridDataRender<T>(
 		onReorderEnd: columnOrderConfig?.onReorderEnd,
 	})
 
+	// Whether a server-side search or column filter narrows the rows. Row
+	// reorder stands down for it, and an empty body says "No results".
+	const serverNarrowed = manualNarrowed({
+		search: searchConfig,
+		columnFilters: columnFiltersConfig,
+		globalFilter,
+		filters,
+	})
+
 	// Row drag-reorder rides @dnd-kit's vertical sortable; `rowReorderPermitted`
 	// gates it on the rendered rows matching the natural source order (see there).
 	const rowReorder = useGridRowReorder<T>({
@@ -486,12 +495,7 @@ export function useGridDataRender<T>(
 			grouped: groupingMode.active,
 			expanded: detail.active,
 			sorted: sort.length > 0,
-			narrowed: manualNarrowed({
-				search: searchConfig,
-				columnFilters: columnFiltersConfig,
-				globalFilter,
-				filters,
-			}),
+			narrowed: serverNarrowed,
 			renderedCount: renderRows.length,
 			sourceCount: rows.length,
 		}),
@@ -771,6 +775,7 @@ export function useGridDataRender<T>(
 				onCellDoubleClick: cellDoubleClick,
 				empty,
 				sourceCount: rows.length,
+				narrowed: serverNarrowed,
 				error,
 				selection,
 				toggleRow: toggleShownRow,
