@@ -1,4 +1,5 @@
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { TOOLBAR_ITEM_SELECTOR } from './toolbar-constants'
 
 /**
  * The attribute that marks an item that the row of a toolbar with More cannot
@@ -79,7 +80,8 @@ export function markPaged(toolbar: HTMLElement | null, count: number): void {
  * An `inert` item cannot hold the focus, so the browser moves the focus of a
  * marked item to the body. Thus, when the focus is in an item that the mark
  * removes from the row, the focus goes to More, which then shows at the end of
- * the row.
+ * the row. When the focus is on More and each item comes back to the row, the
+ * focus goes to the last item of the row.
  * @internal
  */
 export function markOverflow(toolbar: HTMLElement | null): void {
@@ -110,9 +112,25 @@ export function markOverflow(toolbar: HTMLElement | null): void {
 		if (over) hidden = true
 	}
 
-	toolbar.querySelector(':scope > [data-slot="toolbar-more"]')?.toggleAttribute('inert', !hidden)
+	const anchor = toolbar.querySelector(':scope > [data-slot="toolbar-more"]')
 
-	if (stranded) focusFromInput(moreButton(toolbar))
+	if (!hidden && anchor && !anchor.hasAttribute('inert') && anchor.contains(active)) stranded = true
+
+	anchor?.toggleAttribute('inert', !hidden)
+
+	if (stranded) focusFromInput(hidden ? moreButton(toolbar) : lastItem(toolbar))
+}
+
+/**
+ * The last item of the row of a toolbar with More: the last control that is
+ * not `inert` and not in the More anchor. Back is the item when the page has
+ * no other control.
+ * @internal
+ */
+function lastItem(toolbar: HTMLElement): HTMLElement | undefined {
+	return Array.from(toolbar.querySelectorAll<HTMLElement>(TOOLBAR_ITEM_SELECTOR)).findLast(
+		(item) => !item.closest('[inert], [data-slot="toolbar-more"]'),
+	)
 }
 
 /** The More button of a toolbar with More. @internal */

@@ -111,7 +111,8 @@ type ToolbarPage = { paged: number; back: readonly number[]; focus: 'page' | 'mo
  * @remarks With `overflow="more"`, the toolbar sets `inert` on each item that is
  * not on the row, so the arrow keys and the Tab key skip it, and a screen
  * reader does not read it. When a resize takes the focused item off the row,
- * the focus goes to More. More and Back are in the arrow order. When the
+ * the focus goes to More. When the focus is on More and a resize brings each
+ * item back to the row, the focus goes to the last item. More and Back are in the arrow order. When the
  * focus is in the toolbar, a press on More moves it to the first item of the
  * next page, and Back moves it to More on the page before. A press that keeps the focus out of
  * the toolbar, such as in the toolbar of a Wysiwyg, moves no focus. Back and

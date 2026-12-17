@@ -309,6 +309,14 @@ describe('Toolbar with More (real browser)', () => {
 		// The More button is the Tab stop of the toolbar.
 		expect(getMore(container).tabIndex).toBe(0)
 
+		// A resize that brings each item back to the row moves the focus from
+		// More to the last item.
+		rerender(<Probe width={300} />)
+
+		await waitFor(() => expect(within(toolbar).getByRole('button', { name: 'c2' })).toHaveFocus())
+
+		expect(container.querySelector('[data-slot="toolbar-more"]')).toHaveAttribute('inert')
+
 		// A resize that keeps the focused item on the row leaves the focus there.
 		const a1 = within(toolbar).getByRole('button', { name: 'a1' })
 
