@@ -250,7 +250,8 @@ jobs:
       # result is a caught edit. A `crash`, a `timeout`, a `flaky` result, and
       # an edit that did not run have no result. The result of the browser
       # run replaces the result of an edit that survived. When the browser run
-      # gives no result, the edit stays a survivor of the direct tests.
+      # gives no result, the edit stays a survivor of the direct tests, and
+      # the footer says when the browser run failed.
       - id: report
         if: steps.mutants.outputs.written
         run: |
@@ -270,7 +271,10 @@ jobs:
                 then "No test failed with these edits. `.claude/skills/workflow/ci.md` §3 gives the next step."
                 else "A test caught each edit that ran." end),
               "",
-              "<sub>[Run](\($run)) on \($sha[0:9]). The edits are in the code that this pull request changed. Each edit ran with the direct tests of its file, and each edit that survived them ran again with the direct browser tests of its file, if it has some.</sub>"
+              "<sub>[Run](\($run)) on \($sha[0:9]). The edits are in the code that this pull request changed. Each edit ran with the direct tests of its file\(
+                if ($again | length) > 0 then ", and each edit that survived them ran again with the direct browser tests of its file, if it has some."
+                elif ($survived | length) > 0 then ". The browser run failed, so no browser test ran."
+                else "." end)</sub>"
           ' "$SEED/out/state.json" > "$SEED/comment.md"
           sed -n 2p "$SEED/comment.md" >> "$GITHUB_STEP_SUMMARY"
           comment=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- seed -->"))) | .id' | tail -n 1)

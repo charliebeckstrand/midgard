@@ -456,6 +456,16 @@ describe('the report of the Seed workflow', () => {
 		expect(comment).not.toContain('caught by a browser test')
 
 		expect(comment).toContain('no browser test')
+
+		expect(comment).toContain('ran again with the direct browser tests of its file')
+	})
+
+	it('says when the browser run failed', () => {
+		const { comment } = report([edit('survived', 'not caught')])
+
+		expect(comment).toContain('The browser run failed, so no browser test ran.')
+
+		expect(comment).not.toContain('ran again')
 	})
 
 	it('writes no comment when it cannot read the comments of the pull request', () => {
