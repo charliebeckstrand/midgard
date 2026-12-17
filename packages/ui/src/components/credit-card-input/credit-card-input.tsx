@@ -8,7 +8,6 @@ import type { FieldValidity } from '../control/types'
 import { Icon } from '../icon'
 import type { InputProps } from '../input'
 import { Input } from '../input'
-import { useInputAffixText } from '../input/use-input-affix-text'
 import { creditCardMessages } from './credit-card-input-messages'
 import {
 	detectCardBrand,
@@ -103,9 +102,6 @@ export function CreditCardInput({
 	// return a `formatted` string the masked input already holds.
 	const brand = useMemo(() => detectCardBrand(digitsOnly(fieldValue)), [fieldValue])
 
-	// The brand describes the input, unless the caller replaces the suffix.
-	const brandAffix = useInputAffixText(brand?.label, suffix, ariaDescribedBy, props.disabled)
-
 	return (
 		<Input
 			ref={fieldRef}
@@ -116,8 +112,10 @@ export function CreditCardInput({
 			aria-label={label}
 			placeholder={placeholder ?? '1234 1234 1234 1234'}
 			prefix={prefix ?? <Icon icon={CreditCard} />}
-			suffix={brandAffix.node}
-			aria-describedby={brandAffix.describedBy}
+			// The brand describes the input, unless the caller replaces the
+			// suffix, `null` included. Input describes the field with the text.
+			suffix={suffix === undefined ? brand?.label : suffix}
+			aria-describedby={ariaDescribedBy}
 			name={name}
 			value={fieldValue}
 			{...props}

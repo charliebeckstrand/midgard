@@ -23,6 +23,23 @@ describe('NumberInput', () => {
 		expect(screen.getByLabelText('Increase')).toBeInTheDocument()
 	})
 
+	// The decimal keypad of a phone has no minus key.
+	it('asks for the decimal keypad only when the value cannot go below zero', () => {
+		const { rerender } = renderUI(<NumberInput min={0} />)
+
+		const input = screen.getByRole('spinbutton')
+
+		expect(input).toHaveAttribute('inputmode', 'decimal')
+
+		rerender(<NumberInput min={-10} />)
+
+		expect(input).not.toHaveAttribute('inputmode')
+
+		rerender(<NumberInput />)
+
+		expect(input).not.toHaveAttribute('inputmode')
+	})
+
 	it('composes a consumer onBlur with the clamp/round-on-blur contract', async () => {
 		const onBlur = vi.fn()
 

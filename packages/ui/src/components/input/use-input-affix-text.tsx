@@ -4,12 +4,14 @@ import type { ReactNode } from 'react'
 import { useId } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { useAriaIds } from '../../hooks/use-aria-ids'
+import { hasContent } from '../../utilities/children'
 import { useControlProps } from '../control/use-control-props'
 
 /**
- * The text that a field puts in one affix slot to tell about its value, such
- * as a currency symbol or a card brand. Focus mode does not read text in an
- * affix, so the text also describes the input.
+ * Plain text in one affix slot of an input, such as a unit, a domain, a
+ * currency symbol, or a card brand. Focus mode does not read text in an affix,
+ * so the text also describes the input. An element, such as an icon, stays as
+ * it is: its caller names it.
  *
  * A disabled input dims its frame, the text included. The text then takes
  * `aria-disabled`, so AT reads it as part of an inactive control. WCAG 1.4.3
@@ -17,18 +19,16 @@ import { useControlProps } from '../control/use-control-props'
  * it. The state resolves as the input resolves it, so a disabled `Control` or
  * `Fieldset` counts.
  *
- * @param text - The text to show. `undefined` shows nothing.
- * @param slot - The affix that the caller gives for the same slot. Any value
- * other than `undefined`, `null` included, replaces the text.
+ * @param affix - The content of the slot. A string or a number that
+ * {@link hasContent} accepts is text.
  * @param describedBy - The `aria-describedby` of the caller.
  * @param disabled - The `disabled` prop of the input.
  * @returns The `node` for the slot, and the `describedBy` that adds the id of
- * the text while the text shows.
+ * the text while the slot holds text.
  * @internal
  */
 export function useInputAffixText(
-	text: string | undefined,
-	slot: ReactNode,
+	affix: ReactNode,
 	describedBy: string | undefined,
 	disabled: boolean | undefined,
 ) {
@@ -36,16 +36,16 @@ export function useInputAffixText(
 
 	const inactive = useControlProps({ disabled }).disabled
 
-	const shows = slot === undefined && text !== undefined
+	const text = (typeof affix === 'string' || typeof affix === 'number') && hasContent(affix)
 
 	return {
-		node: shows ? (
+		node: text ? (
 			<span id={id} aria-disabled={ariaAttr(inactive)}>
-				{text}
+				{affix}
 			</span>
 		) : (
-			slot
+			affix
 		),
-		describedBy: useAriaIds(shows && id, describedBy),
+		describedBy: useAriaIds(text && id, describedBy),
 	}
 }
