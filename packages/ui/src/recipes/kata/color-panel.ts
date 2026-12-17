@@ -39,17 +39,18 @@ const handle = [
 	...ring.line[1].outset,
 ] as const
 
-// The area is a `<div>`, and a `<div>` does not match `:disabled`. The range
+// The area is an `AspectRatio` box. The box shows its overflow, so the handle
+// at an edge of the area is not clipped. The area is a `<div>`, and a `<div>`
+// does not match `:disabled`. The range
 // input of each track is disabled by the same rule that locks the area: the
 // `disabled` prop or a disabled ancestor `<fieldset>`. Thus the area dims when
 // the panel holds a disabled range input.
 const area = [
-	'relative w-full cursor-crosshair touch-none',
+	'relative w-full overflow-visible cursor-crosshair touch-none',
 	'forced-color-adjust-none',
 	...focus.ring,
 	'in-[[data-slot=color-panel]:has([data-slot=color-slider-input]:disabled)]:opacity-50',
 	'in-[[data-slot=color-panel]:has([data-slot=color-slider-input]:disabled)]:cursor-not-allowed',
-	dan.size.colorPanel.area,
 ]
 
 // The track dims through its native range input (`disabled.host`). It drags
@@ -77,7 +78,14 @@ const checkMark = 'pointer-events-none absolute inset-0 m-auto size-3/5'
 
 export const k = defineKata(
 	{
-		base: [flex.col, 'select-none', dan.size.colorPanel.width, 'max-w-full', dan.gap.colorPanel],
+		base: [
+			'@container/color-panel',
+			flex.col,
+			'select-none',
+			dan.size.colorPanel.width,
+			'max-w-full',
+			dan.gap.colorPanel,
+		],
 		slots: {
 			area: {
 				base: area,
@@ -123,8 +131,11 @@ export const k = defineKata(
 			checkerboard: [omote.checkerboard, 'bg-size-[12px_12px]'],
 			/** Full-width stack for the hue (and optional alpha) tracks. */
 			sliders: [flex.col, dan.gap.scale.sm],
-			/** The grid of the channel inputs. */
-			channels: ['grid', dan.gap.scale.sm],
+			/**
+			 * The grid of the channel inputs. A panel narrower than the panel at
+			 * the `xs` step (16rem) stacks the inputs in one column.
+			 */
+			channels: ['grid', dan.gap.scale.sm, '@max-3xs/color-panel:grid-cols-1'],
 			/** Label-above-input column for one channel input. */
 			field: [flex.col, 'min-w-0', dan.gap.scale.xs],
 			label: [size['2xs'], 'font-medium uppercase tracking-wide', ...text.muted],
@@ -165,9 +176,8 @@ export const k = defineKata(
 	{ skeleton: kokkaku.colorPanel },
 )
 
-/** The size scale of {@link ColorPanel}: the steps of its area, channels, preview, and gap. */
+/** The size scale of {@link ColorPanel}: the steps of its channels, preview, and gap. */
 export const scale = defineScale(
-	dan.size.colorPanel.area,
 	dan.size.colorPanel.channel,
 	dan.size.colorPanel.preview,
 	dan.gap.colorPanel,

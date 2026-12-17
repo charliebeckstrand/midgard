@@ -3,8 +3,9 @@ import type { ScaleStep } from '../../core/density/scale'
 import type { scale } from '../../recipes/kata/color-panel'
 import { k } from '../../recipes/kata/color-panel'
 import { rangeKeys } from '../../utilities/range-keys'
+import { AspectRatio } from '../aspect-ratio'
 import { Placeholder } from '../placeholder'
-import { DEFAULT_SWATCHES } from './color-constants'
+import { AREA_RATIO, DEFAULT_SWATCHES } from './color-constants'
 
 /** Props for {@link ColorPanelSkeleton}: mirrors the `alpha`, `swatches`, and `size` of {@link ColorPanelProps}. */
 export type ColorPanelSkeletonProps = {
@@ -48,11 +49,15 @@ export function ColorPanelSkeleton({
 	// and each row takes the height of its square cells.
 	const cells = rangeKeys(swatches ? swatches.length : 0, 'swatch')
 
+	// One empty field for each channel input. A narrow panel stacks the fields,
+	// so the silhouette needs each one.
+	const channels = rangeKeys(alpha ? 4 : 3, 'channel')
+
 	return (
 		<div data-density={size} aria-hidden="true" className={cn(k().base, 'relative', className)}>
 			<Placeholder className="absolute inset-0 size-full" />
 
-			<div className={k.skeleton.area} />
+			<AspectRatio ratio={AREA_RATIO} />
 
 			<div className={k().sliders}>
 				<div className={k.skeleton.track} />
@@ -64,9 +69,13 @@ export function ColorPanelSkeleton({
 				<div className={cn(k.skeleton.control, 'flex-1')} />
 			</div>
 
-			<div className={k().field}>
-				<div className={cn(k().label, k.skeleton.line)} />
-				<div className={k.skeleton.control} />
+			<div className={cn(k().channels, alpha ? 'grid-cols-4' : 'grid-cols-3')}>
+				{channels.map((channelKey) => (
+					<div key={channelKey} className={k().field}>
+						<div className={cn(k().label, k.skeleton.line)} />
+						<div className={k.skeleton.control} />
+					</div>
+				))}
 			</div>
 
 			{cells.length > 0 && (

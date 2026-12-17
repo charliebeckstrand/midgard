@@ -1,5 +1,5 @@
 import { File, Inbox, Settings, Star } from 'lucide-react'
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import {
 	Accordion,
@@ -343,6 +343,22 @@ describe('skeleton parity (real browser)', () => {
 
 			expect(
 				placeholder(renderUI(<ColorPanelSkeleton {...props} size={size} />).container),
+			).toStrictEqual(real)
+		})
+
+		// A parent narrower than the panel shrinks the color area and stacks the
+		// channel inputs. The silhouette does the same.
+		it('has the box of the panel in a narrow parent', () => {
+			const narrow = (ui: ReactNode) => <div style={{ width: 200 }}>{ui}</div>
+
+			const real = box(
+				renderUI(narrow(<ColorPanel {...props} defaultValue="#3b82f6" />)).container
+					.firstElementChild?.firstElementChild,
+				'color panel',
+			)
+
+			expect(
+				placeholder(renderUI(narrow(<ColorPanelSkeleton {...props} />)).container),
 			).toStrictEqual(real)
 		})
 	})

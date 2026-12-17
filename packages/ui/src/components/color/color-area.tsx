@@ -7,6 +7,8 @@ import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/color-panel'
 import { clamp } from '../../utilities/clamp'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
+import { AspectRatio } from '../aspect-ratio'
+import { AREA_RATIO } from './color-constants'
 import { colorMessages } from './color-messages'
 import { useColorPanelContext } from './context'
 import type { DragPosition } from './use-color-drag'
@@ -15,7 +17,8 @@ import { inDisabledFieldset, useColorDrag } from './use-color-drag'
 /**
  * The 2D saturation × brightness field. X maps to saturation, Y (inverted) to
  * value, over a base painted in the current hue. Pointer-draggable and
- * arrow-key operable; `Shift` takes a coarser step.
+ * arrow-key operable; `Shift` takes a coarser step. Its box is an
+ * {@link AspectRatio} at {@link AREA_RATIO}, so its height follows its width.
  *
  * @remarks
  * Exposed as a single `role="slider"`: `aria-valuenow` carries saturation while
@@ -88,8 +91,9 @@ export function ColorArea() {
 	}
 
 	return (
-		<div
+		<AspectRatio
 			ref={ref}
+			ratio={AREA_RATIO}
 			data-slot="color-area"
 			role="slider"
 			tabIndex={disabled ? -1 : 0}
@@ -120,6 +124,6 @@ export function ColorArea() {
 				className={k().handle}
 				style={{ left: `${hsva.s}%`, top: `${100 - hsva.v}%` }}
 			/>
-		</div>
+		</AspectRatio>
 	)
 }
