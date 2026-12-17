@@ -285,7 +285,10 @@ export function ColumnPicker<T>({
 
 /**
  * The style of the narrow layout: below `wideWidth` px, the columns take one
- * track, and only the first column shows. The query applies before the picker
+ * track, and only the first column shows. The open row of a column has no
+ * mark and no bold label, because the column that it opens is not on screen.
+ * The column marks its open row only while the next column is on screen, so
+ * the rule gives the server paint the look of the measured narrow layout. The query applies before the picker
  * measures, so the server paint shows the first column of a narrow picker. The
  * narrow layout renders only the column that it shows, so the rule holds after
  * the measure too. The query starts at {@link clientWidthFrom} of `wideWidth`.
@@ -297,7 +300,7 @@ export function ColumnPicker<T>({
 function ColumnPickerNarrowStyle({ wideWidth }: { wideWidth: number }) {
 	const columns = `[data-wide-width="${wideWidth}"]>[data-slot=column-picker-columns]`
 
-	const rule = `@container column-picker (width < ${clientWidthFrom(wideWidth)}px){${columns}{grid-template-columns:1fr}${columns}>:not(:first-child){display:none}}`
+	const rule = `@container column-picker (width < ${clientWidthFrom(wideWidth)}px){${columns}{grid-template-columns:1fr;--column-picker-open-mark:none;--column-picker-open-weight:normal}${columns}>:not(:first-child){display:none}}`
 
 	return <style>{rule}</style>
 }

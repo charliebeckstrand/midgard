@@ -471,6 +471,33 @@ describe('ColumnPicker', () => {
 		expect(screen.getAllByRole('button', { name: 'Select all' })).toHaveLength(3)
 	})
 
+	it('drops the query of a column when search turns off', async () => {
+		const user = setupUser()
+
+		const { container, rerender } = renderPicker()
+
+		await user.type(screen.getByRole('searchbox', { name: 'Search Companies' }), 'acme')
+
+		expect(getRows(columns(container)[0])).toHaveLength(1)
+
+		rerender(
+			<ColumnPicker<Node>
+				aria-label="Account access"
+				items={TREE}
+				levels={LEVELS}
+				getKey={(node) => node.id}
+				getLabel={(node) => node.label}
+				getChildren={(node) => node.children}
+				getState={() => 'unchecked'}
+				onToggle={vi.fn()}
+				onToggleMany={vi.fn()}
+				search={false}
+			/>,
+		)
+
+		expect(getRows(columns(container)[0])).toHaveLength(3)
+	})
+
 	it('hides Select all and Deselect all of each column when selectAll is false', () => {
 		renderPicker({ selectAll: false })
 
@@ -768,7 +795,7 @@ describe('ColumnPicker', () => {
 			const columns = '[data-wide-width="528"]>[data-slot=column-picker-columns]'
 
 			expect(container.querySelector('style')?.textContent).toBe(
-				`@container column-picker (width < 527.5px){${columns}{grid-template-columns:1fr}${columns}>:not(:first-child){display:none}}`,
+				`@container column-picker (width < 527.5px){${columns}{grid-template-columns:1fr;--column-picker-open-mark:none;--column-picker-open-weight:normal}${columns}>:not(:first-child){display:none}}`,
 			)
 		})
 

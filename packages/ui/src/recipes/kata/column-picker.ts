@@ -113,6 +113,8 @@ export const k = {
 		 */
 		mark: [
 			'-z-1 rounded-none',
+			// The narrow style hides the mark before the picker measures (`ColumnPickerNarrowStyle`).
+			'[display:var(--column-picker-open-mark,block)]',
 			...mode(
 				'bg-blue-50 shadow-[inset_--spacing(0.75)_0_0_var(--color-blue-600)] rtl:shadow-[inset_--spacing(-0.75)_0_0_var(--color-blue-600)]',
 				'dark:bg-blue-500/10 dark:shadow-[inset_--spacing(0.75)_0_0_var(--color-blue-500)] dark:rtl:shadow-[inset_--spacing(-0.75)_0_0_var(--color-blue-500)]',
@@ -139,7 +141,8 @@ export const k = {
 		label: [
 			'min-w-0 flex-auto truncate text-start outline-none',
 			"after:absolute after:inset-0 after:content-['']",
-			'group-data-current/row:font-semibold',
+			// The narrow style keeps the open label at the weight of the row before the picker measures.
+			'group-data-current/row:[font-weight:var(--column-picker-open-weight,600)]',
 			...cursor,
 		],
 		/** A leaf row only checks its checkbox, so an unavailable one refuses the pointer. */

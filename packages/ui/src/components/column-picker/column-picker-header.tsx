@@ -47,11 +47,11 @@ type ColumnPickerHeaderProps = {
 	searchPlaceholder: string
 	/** Id of the list the search filters. */
 	listId: string
-	/** Show the search box. */
+	/** Shows the search box. */
 	search: boolean
 	/** Nothing to search yet (loading, or waiting for a parent). */
 	searchDisabled: boolean
-	/** Show Select all and Deselect all. */
+	/** Shows Select all and Deselect all. */
 	selectAll: boolean
 	/** No enabled row to check. */
 	selectAllDisabled: boolean

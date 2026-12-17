@@ -49,7 +49,7 @@ type ColumnPickerColumnProps<T> = {
 	trail?: readonly ColumnPickerCrumb[]
 	/** ArrowLeft from a row: hand focus to the previous column. */
 	onFocusPrevious?: () => void
-	/** The picker asks this column to take focus (its active row, else its search box). */
+	/** The picker asks this column to take focus (its active row, else its search box, else its last crumb). */
 	wantsFocus: boolean
 	onFocusHandled: () => void
 }
@@ -141,7 +141,8 @@ export function ColumnPickerColumn<T>({
 
 	const headerRef = useRef<HTMLDivElement>(null)
 
-	const trimmed = query.trim()
+	// A column with no search box has no query, also when `search` turns off after the user typed one.
+	const trimmed = shared.search ? query.trim() : ''
 
 	// An input method reports each step of a composition as a change of the query. A step can hide the open row that
 	// the committed text finds again, so the check waits for the commit.

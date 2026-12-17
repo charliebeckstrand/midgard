@@ -122,10 +122,10 @@ export type ColumnPickerProps<T> = AccessibleName &
 		matches?: (node: T, query: string) => boolean
 		/** Shows skeleton rows in the first column while `items` loads. @defaultValue false */
 		loading?: boolean
-		/** Whether each column shows a search box. @defaultValue true */
+		/** Shows a search box in each column. @defaultValue true */
 		search?: boolean
 		/**
-		 * Whether each column shows Select all and Deselect all. Select all is
+		 * Shows Select all and Deselect all in each column. Select all is
 		 * disabled while each enabled row that the column shows is checked, and
 		 * Deselect all while each one is unchecked. @defaultValue true
 		 */
