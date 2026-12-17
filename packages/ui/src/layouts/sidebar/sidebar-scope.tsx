@@ -1,22 +1,20 @@
 'use client'
 
-import { CornerDownLeft, Menu } from 'lucide-react'
+import { Menu } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
-import type { ComponentProps, MouseEvent, PointerEvent, ReactNode } from 'react'
+import type { ComponentProps, PointerEvent, ReactNode } from 'react'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { KeybindingFilter } from 'tinykeys'
 import { defaultKeybindingsHandlerIgnore } from 'tinykeys'
-import { Button } from '../../components/button'
+import { ButtonSkip } from '../../components/button/button-skip'
 import { DrawerPanel, DrawerTrigger } from '../../components/drawer'
-import { Icon } from '../../components/icon'
 import { IconButton } from '../../components/icon-button'
-import { Kbd } from '../../components/kbd'
 import { Sheet, SheetPanel } from '../../components/sheet'
 import { useKeybindings } from '../../hooks/use-keybindings'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { useStoredChoice } from '../../hooks/use-stored-choice'
 import { SharedCurrentContext } from '../../primitives/current/context'
-import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { focusSkipTarget } from '../../primitives/focus/focus-skip-target'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useLandmark } from '../../primitives/landmark/context'
@@ -45,12 +43,6 @@ const messages = defineMessages({
 		defaultMessage: 'Open navigation',
 		description: 'The name of the menu button that opens the navigation of a narrow page.',
 	},
-	skipToContent: {
-		id: 'ui.sidebarLayout.skipToContent',
-		defaultMessage: 'Skip to content',
-		description:
-			'The link first in the tab order of a page that moves the focus past the navigation to the main content.',
-	},
 })
 
 // The filter of the shortcut. It skips a press that an earlier handler took, so
@@ -78,23 +70,6 @@ function toggleSidebar(event: KeyboardEvent) {
 	event.preventDefault()
 
 	writeChoice(SIDEBAR, readChoice(SIDEBAR) === 'offcanvas' ? 'locked' : 'offcanvas')
-}
-
-/**
- * Moves the focus to the target of a skip link. A target that a script cannot
- * focus takes `tabindex="-1"` until it loses the focus. A permanent
- * `tabindex` would let a click on the text of the main landmark focus it, and
- * the next Tab would then go to the first control of the landmark, and not to
- * the control after the click.
- */
-function focusSkipTarget(target: HTMLElement) {
-	if (!target.hasAttribute('tabindex')) {
-		target.setAttribute('tabindex', '-1')
-
-		target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true })
-	}
-
-	focusFromInput(target)
 }
 
 /** Props for {@link SidebarLayoutScope}: the root `<div>` of the layout. @internal */
@@ -265,50 +240,15 @@ export function SidebarLayoutFloating({ children }: SidebarLayoutCopyProps) {
 }
 
 /**
- * The skip link of the layout: first in the tab order, and visible only with
- * the focus. It moves the focus to the main landmark. Inside the main landmark
- * of another layout, the page has its skip link, so it renders nothing.
+ * The skip link of the layout ({@link ButtonSkip}), which names the main
+ * landmark of the layout.
  *
  * @internal
  */
 export function SidebarLayoutSkipLink() {
-	const { mainId, mainRef } = useSidebarLayoutScope()
+	const { mainId } = useSidebarLayoutScope()
 
-	const intl = useIntl()
-
-	const enclosed = useLandmark() === 'main'
-
-	// The link moves the focus to the main landmark itself. The hash would scroll
-	// only, and a router can read a change of the hash as a navigation.
-	const skipToMain = useCallback(
-		(event: MouseEvent) => {
-			event.preventDefault()
-
-			if (mainRef.current) focusSkipTarget(mainRef.current)
-		},
-		[mainRef],
-	)
-
-	if (enclosed) return null
-
-	return (
-		<Button
-			href={`#${mainId}`}
-			onClick={skipToMain}
-			variant="plain"
-			color="inherit"
-			// The key tells the reader to press Enter. Its icon is decorative, so
-			// the name of the link stays its text.
-			suffix={
-				<Kbd>
-					<Icon icon={CornerDownLeft} />
-				</Kbd>
-			}
-			className={k().skip}
-		>
-			{intl.formatMessage(messages.skipToContent)}
-		</Button>
-	)
+	return <ButtonSkip targetId={mainId} />
 }
 
 /**
