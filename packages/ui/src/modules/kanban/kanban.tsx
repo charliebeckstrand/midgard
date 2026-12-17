@@ -186,8 +186,8 @@ export function Kanban<T, C extends KanbanColumnBase<T>>({
 	const liftedStore = useKeyedStore(liftedCardId, keyMatcher)
 
 	// The board is a named region already. While its columns overflow, it is
-	// also a tab stop, so a keyboard user can scroll it. Else only a script can
-	// focus it, such as the focus keep.
+	// also a tab stop, so a keyboard user can scroll it. Else it carries
+	// `tabindex="-1"`: the focus keep can focus it, and so can a press on it.
 	const scrollRegionRef = useScrollRegion({ focusable: true })
 
 	const [board, setBoard] = useState<HTMLElement | null>(null)
