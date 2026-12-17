@@ -5,10 +5,10 @@
  * the alpha slider and the swatches.
  *
  * The skeleton root is the root of the ColorPanel kata, so the silhouette has
- * the width of the real panel. `area` is the height of the color area, and
- * `track` is the height of one slider track. The preview row and the channel
- * field are the rows of the real panel, with empty parts in place of the
- * controls. `preview` is the box of the preview swatch, `control` is the
+ * the width of the real panel. The color area is an `AspectRatio` box, as
+ * in the real panel. `track` is the height of one slider track. The preview
+ * row and the grid of channel fields are the rows of the real panel, with
+ * empty parts in place of the controls. `preview` is the box of the preview swatch, `control` is the
  * height of an input, and `line` is one line of the channel label. So the rows
  * take the height of the real rows from the same classes, with no sum of their
  * own. `swatch` is one square cell of the swatch grid. The ColorPanel kata
@@ -22,7 +22,6 @@
 import { dan } from '../dan'
 
 export const colorPanel = {
-	area: dan.size.colorPanel.area,
 	track: dan.size.colorPanel.channel,
 	preview: dan.size.colorPanel.preview,
 	control: dan.size.control.base,

@@ -3,8 +3,9 @@ import type { ScaleStep } from '../../core/density/scale'
 import type { scale } from '../../recipes/kata/color-panel'
 import { k } from '../../recipes/kata/color-panel'
 import { rangeKeys } from '../../utilities/range-keys'
+import { AspectRatio } from '../aspect-ratio'
 import { Placeholder } from '../placeholder'
-import { DEFAULT_SWATCHES } from './color-constants'
+import { AREA_RATIO, DEFAULT_SWATCHES } from './color-constants'
 
 /** Props for {@link ColorPanelSkeleton}: mirrors the `alpha`, `swatches`, and `size` of {@link ColorPanelProps}. */
 export type ColorPanelSkeletonProps = {
@@ -29,10 +30,11 @@ export type ColorPanelSkeletonProps = {
 
 /**
  * A placeholder for a ColorPanel while it loads. It is one block over empty
- * rows that have the structure of the real panel. The color area, the slider stack, the
- * preview row with the channel inputs, and the swatch grid come from the
- * color-panel recipes. So the block has the box of a real panel at each step,
- * with the same `alpha` and `swatches`. The silhouette follows those props as
+ * rows that have the structure of the real panel. The color area is an
+ * `AspectRatio` box at the ratio of the real area. The slider stack, the
+ * preview row, the grid of channel fields, and the swatch grid come from the
+ * color-panel recipes. So the block has the box of a real panel at each step
+ * and at each width, with the same `alpha` and `swatches`. The silhouette follows those props as
  * well as the size step, so it does not use the `createSkeleton` factory.
  *
  * @remarks Static leaf: renders in React Server Components.
@@ -48,11 +50,15 @@ export function ColorPanelSkeleton({
 	// and each row takes the height of its square cells.
 	const cells = rangeKeys(swatches ? swatches.length : 0, 'swatch')
 
+	// One empty field for each channel input. A narrow panel stacks the fields,
+	// so the silhouette needs each one.
+	const channels = rangeKeys(alpha ? 4 : 3, 'channel')
+
 	return (
 		<div data-density={size} aria-hidden="true" className={cn(k().base, 'relative', className)}>
 			<Placeholder className="absolute inset-0 size-full" />
 
-			<div className={k.skeleton.area} />
+			<AspectRatio ratio={AREA_RATIO} />
 
 			<div className={k().sliders}>
 				<div className={k.skeleton.track} />
@@ -64,9 +70,13 @@ export function ColorPanelSkeleton({
 				<div className={cn(k.skeleton.control, 'flex-1')} />
 			</div>
 
-			<div className={k().field}>
-				<div className={cn(k().label, k.skeleton.line)} />
-				<div className={k.skeleton.control} />
+			<div className={cn(k().channels, alpha ? 'grid-cols-4' : 'grid-cols-3')}>
+				{channels.map((channelKey) => (
+					<div key={channelKey} className={k().field}>
+						<div className={cn(k().label, k.skeleton.line)} />
+						<div className={k.skeleton.control} />
+					</div>
+				))}
 			</div>
 
 			{cells.length > 0 && (

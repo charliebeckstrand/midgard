@@ -1,6 +1,14 @@
 import type { Hsva } from './types'
 
 /**
+ * The ratio of the width to the height of the color area. The area takes the
+ * width of the panel, and its height follows the width.
+ *
+ * @internal
+ */
+export const AREA_RATIO = 2
+
+/**
  * Opaque black; the fallback when no initial value is given.
  *
  * @internal

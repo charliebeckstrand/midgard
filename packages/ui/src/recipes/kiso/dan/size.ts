@@ -84,8 +84,6 @@ export const size = {
 	colorPanel: {
 		/** The color preview of a color panel. */
 		preview: 'density-size-[7,8,9,10,11]',
-		/** The height of the color area of a color panel. */
-		area: 'density-h-[24,32,40,48,56]',
 		/** The height of a color channel slider. */
 		channel: 'density-h-[2.5,3,3.5,4,4.5]',
 		/** The width of a color panel. */
