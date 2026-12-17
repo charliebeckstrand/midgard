@@ -5,9 +5,9 @@ import { useEffect, useState } from 'react'
 import { useLayer } from './use-layer'
 
 /**
- * Whether the keyboard focus is in `scope`, until an Escape press. It holds the
- * truncation reveal of a line that takes no focus, such as a title, open while
- * the keyboard is on a control near the line. The focus must match
+ * Whether the keyboard focus is in `scope`, until an Escape press. It holds
+ * open the truncation reveal of a line that takes no focus, such as a title.
+ * The keyboard is then on a control near the line. The focus must match
  * `:focus-visible`, so a click that focuses a control in the scope shows no
  * reveal. Escape puts the reveal away until the focus leaves the scope
  * (WCAG 1.4.13), as it closes a `Tooltip`. An Escape that a control in the
@@ -43,9 +43,10 @@ export function useKeyboardFocusWithin(
 		if (!node) return
 
 		// A focus anywhere in the document decides, not only a focus in the scope.
-		// Firefox and WebKit send no blur when they remove the focused element, so
-		// a focus that a removal moves to another scope, such as a Kanban card that
-		// a move renders in the next column, gives this scope no focus leave.
+		// Firefox and WebKit send no blur when they remove the focused element.
+		// Thus a focus that a removal moves to another scope gives this scope no
+		// focus leave. An example is a Kanban card that a move renders in the next
+		// column.
 		const focusIn = (event: FocusEvent) => {
 			const target = event.target
 

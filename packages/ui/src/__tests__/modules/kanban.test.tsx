@@ -772,7 +772,7 @@ describe('Kanban keyboard reorder', () => {
 	it('focuses the board when it turns disabled under a focused handle', async () => {
 		const { container, rerender } = renderUI(<KeyboardBoard />)
 
-		getHandle(container, 'a').focus()
+		act(() => getHandle(container, 'a').focus())
 
 		rerender(<KeyboardBoard disabled />)
 
