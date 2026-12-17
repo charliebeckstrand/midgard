@@ -414,8 +414,9 @@ export type GridEditableOptions = {
 	 * form is always a `Sheet` from the side.
 	 *
 	 * @remarks The overlay commits only on Save, so
-	 * {@link GridEditableOptions.commitOn} has no effect while it shows. Save
-	 * does nothing while a {@link GridColumn.validate} refuses a value. A
+	 * {@link GridEditableOptions.commitOn} has no effect while it shows. While a
+	 * {@link GridColumn.validate} refuses a value, Save commits nothing and
+	 * moves the focus to the first refused field. A
 	 * refused async commit opens the overlay again, with the error under the
 	 * field. A controlled `rows` or `cell` that declines the exit of Save keeps
 	 * the overlay open with its values, and nothing commits.

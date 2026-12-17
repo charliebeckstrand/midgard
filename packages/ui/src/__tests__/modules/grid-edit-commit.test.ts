@@ -53,13 +53,14 @@ function stagedStore(cells: [Row, string, unknown][]) {
 describe('findRefusal', () => {
 	const source = makeSource([alice, bob])
 
-	it('gives the label and the error of the first cell that validate refuses', () => {
+	it('gives the column, the label, and the error of the first cell that validate refuses', () => {
 		const drafts = stagedStore([
 			[alice, 'name', 'Alicia'],
 			[alice, 'count', -1],
 		])
 
 		expect(findRefusal(source, 1, drafts.readRow(1) ?? [])).toEqual({
+			columnId: 'count',
 			label: 'Count',
 			error: 'Too low',
 		})

@@ -12,6 +12,7 @@ import { keepFocusOnClosePress } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { Stack } from '../../structure/stack'
+import { scrollWithin } from '../../utilities/scroll-within'
 import { Form, FormSubmit } from '../form'
 import type { GridEditingSession } from './context'
 import { columnLabel } from './engine/grid-column/label'
@@ -114,9 +115,11 @@ type GridEditOverlayProps<T> = {
  * async commit that the consumer refuses opens the row again with its errors.
  * Under cell scope the refused cell is held beside the session, so the overlay
  * moves the session back onto it. A form expands its row again. A consumer that declines the exit keeps the
- * overlay open, and Save settles with nothing committed. Save does nothing
- * while a {@link GridColumn.validate} refuses a changed value: the field shows
- * why. A value that the reader did not change does not block Save, as on Enter.
+ * overlay open, and Save settles with nothing committed. While a
+ * {@link GridColumn.validate} refuses a changed value, Save commits nothing.
+ * It moves the focus to the first refused field, which shows why, as a
+ * refused submit of a `Form` does. A value that the reader did not change does
+ * not block Save, as on Enter.
  *
  * @remarks The overlay is a sibling of the table in the React tree, so its keys
  * and focus moves do not reach the key surface of the table.
@@ -153,6 +156,10 @@ export function GridEditOverlay<T>({
 	// The editor of the field that an entry named, which the overlay focuses as
 	// it opens. Without it, the overlay focuses its dialog.
 	const initialFocusRef = useRef<HTMLElement | null>(null)
+
+	// The stack of the fields, in the order of `fields`. A refused Save finds
+	// the field of the refused column in it.
+	const fieldsRef = useRef<HTMLDivElement>(null)
 
 	const snapshot = useSyncExternalStore(
 		store.subscribe,
@@ -232,16 +239,22 @@ export function GridEditOverlay<T>({
 		const { rowKey, columnId } = shown
 
 		// A staged value that `validate` refuses blocks the save, as Enter in the
-		// table does (see `holdsSave`). A field that the reader did not change
-		// does not block it. The drafts are read now, because a field stages its
-		// value without a render of the overlay.
+		// table does (see `holdsSave`), and the focus moves to its field. A field
+		// that the reader did not change does not block it. The drafts are read
+		// now, because a field stages its value without a render of the overlay.
 		const staged = fields.flatMap((column) => {
 			const draft = readDraft(rowKey, column.id)
 
 			return draft?.status === 'staged' ? [[column.id, draft] as const] : []
 		})
 
-		if (findRefusal(source, rowKey, staged)) return
+		const refusal = findRefusal(source, rowKey, staged)
+
+		if (refusal) {
+			focusField(refusal.columnId)
+
+			return
+		}
 
 		returnRef.current = focusTarget(rowKey)
 
@@ -263,6 +276,22 @@ export function GridEditOverlay<T>({
 				if (refused && !store.rows().has(rowKey)) expandRow(rowKey)
 			} else if (columnId !== null && refused) resumeCell(rowKey, columnId)
 		})
+	}
+
+	// Moves the focus to the editor of the field of `columnId`, as a refused
+	// submit of a `Form` does. The focus does not scroll the page: on iOS, a
+	// scroll moves the page under the overlay (`useInitialFocus`). Only the
+	// body of the overlay scrolls the field into view.
+	function focusField(columnId: string | number) {
+		const index = fields.findIndex((column) => column.id === columnId)
+
+		const host = fieldsRef.current?.children[index]
+
+		if (!(host instanceof HTMLElement)) return
+
+		focusFromInput(host.querySelector<HTMLElement>(EDITOR_FOCUSABLE), { preventScroll: true })
+
+		scrollWithin(host)
 	}
 
 	function discard() {
@@ -290,7 +319,7 @@ export function GridEditOverlay<T>({
 			<Title>{title}</Title>
 
 			<Body>
-				<Stack gap="lg">
+				<Stack ref={fieldsRef} gap="lg">
 					{fields.map((column) => (
 						<GridEditOverlayField
 							key={`${String(shown.rowKey)}:${String(column.id)}:${settled}`}
