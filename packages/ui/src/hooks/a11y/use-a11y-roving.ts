@@ -1188,9 +1188,10 @@ const PAGE_FALLBACK_ROWS = 10
 
 /**
  * The rows that one page of the list of `context` moves ({@link pageRows}). The
- * scrollport is the scroller of the container, the container included. The
  * row is the current item, else the first item that is in the DOM. A windowed
- * list mounts only some of its rows, and they have one height.
+ * list mounts only some of its rows, and they have one height. The scrollport
+ * is the scroller of that row. It can be inside the container, such as the
+ * viewport of a Menu under its title, so the container is not the scrollport.
  *
  * @internal
  */
@@ -1199,7 +1200,7 @@ function pageStep(context: RovingKeyContext, currentIndex: number, itemSelector:
 		context.items[Math.max(currentIndex, 0)] ??
 		context.container?.querySelector<HTMLElement>(itemSelector)
 
-	const viewport = getScroller(context.container)?.clientHeight ?? 0
+	const viewport = (row && getScroller(row.parentElement)?.clientHeight) ?? 0
 
 	return pageRows(viewport, row?.offsetHeight ?? 0, PAGE_FALLBACK_ROWS)
 }
@@ -1368,7 +1369,7 @@ export type RovingOptions = Omit<NavigationConfig, 'orientation'> & {
 	escapeBlurs?: boolean
 	/**
 	 * PageUp and PageDown move one page of items: the items that fit in the
-	 * scrollport of the container, less one. A page stops at the first and at
+	 * scrollport of the items, less one. A page stops at the first and at
 	 * the last item, and does not wrap. Only a vertical list pages: the hook
 	 * ignores the option when `cols` is set or the axis is horizontal. For a
 	 * list that scrolls, such as the options of a panel. Without it, the

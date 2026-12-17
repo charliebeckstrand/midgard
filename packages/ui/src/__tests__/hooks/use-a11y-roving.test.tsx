@@ -552,6 +552,28 @@ describe('useA11yRoving: paging', () => {
 		expect(focusedIndex(container)).toBe(2)
 	})
 
+	// A Menu with a title scrolls its rows in a viewport under the title, so the
+	// panel is taller than the scrollport of the rows.
+	it('measures the scroller of the rows, not of the container', () => {
+		const container = attach(document.createElement('div'))
+
+		container.style.overflowY = 'auto'
+
+		mockDomGeometry(container, { clientHeight: 200 })
+
+		const viewport = makePagedContainer(20, 60, 20)
+
+		container.appendChild(viewport)
+
+		focusItem(viewport, 0)
+
+		const result = renderRoving(container, { paging: true })
+
+		result.current(makeKeyEvent('PageDown'))
+
+		expect(focusedIndex(viewport)).toBe(2)
+	})
+
 	it('moves ten rows when nothing can be measured', () => {
 		const container = makeContainer(30)
 

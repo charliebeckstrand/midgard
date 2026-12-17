@@ -442,7 +442,8 @@ export function Listbox<T>({
 	// or the last option. The guard keeps a read-only listbox closed. An open
 	// menu holds the focus, so the key reaches the trigger only while the menu
 	// is closed. A key that the consumer's `onKeyDown` takes does not open the
-	// menu, and neither does a key with Ctrl, Cmd, or Alt.
+	// menu. A printable key, Home, or End with Ctrl, Cmd, or Alt is for the
+	// browser, and does not open it either.
 	const handleTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
 		onKeyDown?.(event)
 
