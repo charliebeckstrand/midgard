@@ -5,6 +5,7 @@ import type { ChangeEvent, Ref, RefCallback } from 'react'
 import type { FormattedInputOptions } from '../../hooks/use-formatted-input'
 import { useFormattedInput } from '../../hooks/use-formatted-input'
 import { useFormValue } from '../../primitives/form/use-form-value'
+import { toAsciiDigits } from '../../utilities/to-ascii-digits'
 
 type MaskedInputOptions = {
 	/**
@@ -25,7 +26,8 @@ type MaskedInputOptions = {
 /**
  * Controlled/uncontrolled string state for masked text inputs. Applies `format`
  * to the seed, to a controlled `value` on each render, and to every subsequent
- * change. It returns props ready to spread onto an `Input`. Restores the caret
+ * change. Before each format, a decimal digit of a different script, such as
+ * `٤` or `４`, becomes its ASCII digit. It returns props ready to spread onto an `Input`. Restores the caret
  * to its pre-format position when the returned `ref` is attached. It also binds
  * to an enclosing Form field by `name` (the value, and the touched mark on
  * blur). When the value is uncontrolled and not bound, a native reset of the
@@ -52,6 +54,11 @@ export function useMaskInput({
 	ref: externalRef,
 	meaningful,
 }: MaskedInputOptions) {
+	// A seed, a controlled value, or a set can hold digits of a different
+	// script, as a keystroke can. `useFormattedInput` changes the digits of a
+	// keystroke.
+	const formatText = (raw: string) => format(toAsciiDigits(raw))
+
 	const {
 		value: current,
 		resetRef,
@@ -61,7 +68,7 @@ export function useMaskInput({
 		// The controlled arm goes in raw, so the controllable compares a set with the
 		// value that the parent holds. A set that formats that value then reports.
 		value,
-		defaultValue: defaultValue !== undefined ? format(defaultValue) : '',
+		defaultValue: defaultValue !== undefined ? formatText(defaultValue) : '',
 		onValueChange: onChange ? (next) => onChange(next ?? '') : undefined,
 	})
 
@@ -75,9 +82,9 @@ export function useMaskInput({
 
 	return {
 		// Format the controlled arm on read. The bound arm stays raw, because the Form submits it.
-		value: typeof value === 'string' ? format(value) : (current ?? ''),
+		value: typeof value === 'string' ? formatText(value) : (current ?? ''),
 		ref,
-		setValue: (raw: string) => setValue(format(raw)),
+		setValue: (raw: string) => setValue(formatText(raw)),
 		onChange: (event: ChangeEvent<HTMLInputElement>) => setValue(reformat(event)),
 		onBlur: () => setTouched(),
 	}
