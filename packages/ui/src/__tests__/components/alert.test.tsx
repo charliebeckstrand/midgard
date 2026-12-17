@@ -412,6 +412,54 @@ describe('Alert', () => {
 		expect(screen.getByRole('button', { name: 'Trigger' })).toHaveFocus()
 	})
 
+	it('keeps a focus that the owner moves as it unmounts the alert', async () => {
+		function Owner() {
+			const triggerRef = useRef<HTMLButtonElement>(null)
+
+			const otherRef = useRef<HTMLButtonElement>(null)
+
+			const [shown, setShown] = useState(true)
+
+			return (
+				<>
+					<button ref={triggerRef} type="button">
+						Trigger
+					</button>
+
+					<button ref={otherRef} type="button">
+						Other
+					</button>
+
+					{shown && (
+						<Alert
+							closable
+							returnFocusTo={triggerRef}
+							onOpenChange={(open) => {
+								setShown(open)
+
+								otherRef.current?.focus()
+							}}
+						>
+							content
+						</Alert>
+					)}
+				</>
+			)
+		}
+
+		renderUI(<Owner />)
+
+		const dismiss = screen.getByRole('button', { name: 'Close' })
+
+		dismiss.focus()
+
+		fireEvent.click(dismiss)
+
+		await Promise.resolve()
+
+		expect(screen.getByRole('button', { name: 'Other' })).toHaveFocus()
+	})
+
 	it('moves no focus when the owner closes the alert after it refused the press', async () => {
 		function Refusing() {
 			const [open, setOpen] = useState(true)
