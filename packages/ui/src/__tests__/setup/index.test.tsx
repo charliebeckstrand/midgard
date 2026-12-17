@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // `hydrateServerRender` hydrates the server markup in a container on the body.
 import { render } from '@testing-library/react'
+import { animate } from 'motion'
 import { useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { useLazyModule } from '../../hooks/use-lazy-module'
@@ -112,5 +113,28 @@ describe('a timer that repeats on the fake clock', { shuffle: false }, () => {
 
 	it('leaves the next case on the real clock', () => {
 		expect(vi.isFakeTimers()).toBe(false)
+	})
+})
+
+// A Motion animation does not stop when its case ends. It reads the real time,
+// and jsdom runs its frames on the global timers. Thus, when a later case puts
+// the frame timer on a fake clock, the run of the timers that are left would
+// never end. The setup completes each animation that a case leaves
+// (`mocks/motion.ts`), and the animation ends in its next frame.
+describe('a Motion animation that a case leaves', { shuffle: false }, () => {
+	let left: ReturnType<typeof animate> | undefined
+
+	it('runs when its case ends', () => {
+		left = animate(0, 1, { duration: 10 })
+
+		expect(left.state).toBe('running')
+	})
+
+	it('ends before a later case runs the frames on a fake clock', async () => {
+		await takeFrameTimer()
+
+		vi.runAllTimers()
+
+		expect(left?.state).toBe('finished')
 	})
 })
