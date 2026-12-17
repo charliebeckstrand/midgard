@@ -27,6 +27,7 @@ import { k } from '../../recipes/kata/listbox'
 import type { SelectionValueProps } from '../../types/selection-value'
 import { resolveOption } from '../../utilities/resolve-option'
 import { useControl } from '../control/context'
+import { useControlAffixText } from '../control/use-control-affix-text'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { useControlSurface } from '../control/use-control-surface'
@@ -69,12 +70,16 @@ type ListboxBaseProps = {
 	 */
 	placement?: FloatingPlacement
 	/**
-	 * Content before the value, inside the control frame, such as an icon. The
-	 * prefix is not part of the name or the description of the field. To have a
-	 * screen reader speak a status in the prefix, pass its id in `aria-describedby`.
+	 * Content before the value, inside the control frame, such as an icon.
+	 * Plain text, such as `'Sort:'`, also describes the trigger. An element is
+	 * not part of the name or the description of the trigger. To have a screen
+	 * reader speak a status in it, pass its id in `aria-describedby`.
 	 */
 	prefix?: ReactNode
-	/** Content after the value, inside the control frame, before the chevron. */
+	/**
+	 * Content after the value, inside the control frame, in place of the
+	 * chevron and the clear button. Plain text also describes the trigger.
+	 */
 	suffix?: ReactNode
 	/** The density step. Omit it to take the step of the nearest density scope. A step makes the listbox a density scope. */
 	size?: ScaleStep<typeof scale>
@@ -317,6 +322,13 @@ export function Listbox<T>({
 	// In the accessible name, `aria-labelledby` wins over `aria-label`. The trigger
 	// and the panel use the same rule, so both take one name.
 	const resolvedLabel = labelledBy ? undefined : ariaLabel
+
+	// Plain text in an affix describes the trigger, as on an `Input`. The suffix
+	// id comes after the prefix id, so AT reads the affixes in the order that
+	// they show.
+	const suffixText = useControlAffixText(suffix, describedBy, disabled)
+
+	const prefixText = useControlAffixText(prefix, suffixText.describedBy, disabled)
 
 	const scope = useControlScope(name, resolvedId)
 
@@ -570,8 +582,8 @@ export function Listbox<T>({
 						// fires, stranding focus on the trigger and killing keyboard navigation.
 						onMouseDown: open ? (event) => event.preventDefault() : undefined,
 					}}
-					prefix={prefix}
-					suffix={suffix || clearSuffix || <Icon icon={ChevronsUpDown} />}
+					prefix={prefixText.node}
+					suffix={suffixText.node || clearSuffix || <Icon icon={ChevronsUpDown} />}
 					suffixProps={
 						suffix || showClear || resolvedDisabled
 							? undefined
@@ -591,7 +603,7 @@ export function Listbox<T>({
 						controlsId={listboxId}
 						ariaLabel={resolvedLabel}
 						ariaLabelledby={labelledBy}
-						describedBy={describedBy}
+						describedBy={prefixText.describedBy}
 						disabled={resolvedDisabled}
 						readOnly={resolvedReadOnly}
 						required={resolvedRequired}

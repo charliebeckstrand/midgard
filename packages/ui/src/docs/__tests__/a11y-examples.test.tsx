@@ -28,7 +28,7 @@ describe('the With action example of Toast', () => {
 })
 
 describe('the With prefix example of DatePicker', () => {
-	// The prefix is not part of the name or the description of the field.
+	// An element in the prefix is not part of the name or the description of the field.
 	it('describes the field with the status in the prefix', () => {
 		render(<DatePickerWithPrefix />)
 

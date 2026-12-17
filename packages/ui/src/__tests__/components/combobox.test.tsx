@@ -2303,3 +2303,54 @@ describe('ComboboxText and ComboboxDescription', () => {
 		)
 	})
 })
+
+// Focus mode does not read the frame around the field, so plain text in an
+// affix describes the input, as on an Input.
+describe('Combobox affix text', () => {
+	it('describes the input by the text of each affix, in the order that they show', () => {
+		const { container } = renderUI(
+			<>
+				<Combobox aria-label="Host" prefix="https://" suffix=".example.com" aria-describedby="hint">
+					<div>Option</div>
+				</Combobox>
+				<p id="hint">Letters only</p>
+			</>,
+		)
+
+		expect(bySlot(container, 'combobox-input')).toHaveAccessibleDescription(
+			'https:// .example.com Letters only',
+		)
+	})
+
+	it('does not describe the input by an element affix', () => {
+		const { container } = renderUI(
+			<Combobox aria-label="Host" prefix={<b>https://</b>}>
+				<div>Option</div>
+			</Combobox>,
+		)
+
+		expect(bySlot(container, 'combobox-input')).not.toHaveAttribute('aria-describedby')
+	})
+
+	it('marks the affix text disabled for AT while the combobox is disabled', () => {
+		renderUI(
+			<Combobox aria-label="Host" prefix="https://" suffix=".example.com" disabled>
+				<div>Option</div>
+			</Combobox>,
+		)
+
+		expect(screen.getByText('https://')).toHaveAttribute('aria-disabled', 'true')
+
+		expect(screen.getByText('.example.com')).toHaveAttribute('aria-disabled', 'true')
+	})
+
+	it('keeps a number suffix in the accessibility tree', () => {
+		const { container } = renderUI(
+			<Combobox aria-label="Count" suffix={0}>
+				<div>Option</div>
+			</Combobox>,
+		)
+
+		expect(getSlot(container, 'suffix')).not.toHaveAttribute('aria-hidden')
+	})
+})

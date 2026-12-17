@@ -2398,3 +2398,25 @@ describe('DatePicker glass marker', () => {
 		expect(content).toHaveClass('group/glass')
 	})
 })
+
+// Focus mode does not read the frame around the trigger, so plain text in the
+// prefix describes the trigger, as on an Input.
+describe('DatePicker affix text', () => {
+	it('describes the trigger by the text of the prefix', () => {
+		const { container } = renderUI(<DatePicker aria-label="Ship date" prefix="Due" />)
+
+		expect(getSlot(container, 'datepicker-button')).toHaveAccessibleDescription('Due')
+	})
+
+	it('describes the field of input mode by the text of the prefix', () => {
+		const { container } = renderUI(<DatePicker aria-label="Ship date" prefix="Due" input />)
+
+		expect(getSlot(container, 'datepicker-input')).toHaveAccessibleDescription('Due')
+	})
+
+	it('marks the prefix text disabled for AT while the picker is disabled', () => {
+		renderUI(<DatePicker aria-label="Ship date" prefix="Due" disabled />)
+
+		expect(screen.getByText('Due')).toHaveAttribute('aria-disabled', 'true')
+	})
+})

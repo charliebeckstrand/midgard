@@ -876,3 +876,44 @@ describe('ListboxText and ListboxDescription', () => {
 		expect(getSlot(markup, 'listbox-text')).toContainElement(getSlot(markup, 'listbox-description'))
 	})
 })
+
+// Focus mode does not read the frame around the trigger, so plain text in an
+// affix describes the trigger, as on an Input.
+describe('Listbox affix text', () => {
+	it('describes the trigger by the text of each affix, in the order that they show', () => {
+		const { container } = renderUI(
+			<>
+				<Listbox aria-label="Sort" prefix="By" suffix="first" aria-describedby="hint">
+					{option}
+				</Listbox>
+				<p id="hint">Applies to the list</p>
+			</>,
+		)
+
+		expect(bySlot(container, 'listbox-button')).toHaveAccessibleDescription(
+			'By first Applies to the list',
+		)
+	})
+
+	it('does not describe the trigger by an element affix', () => {
+		const { container } = renderUI(
+			<Listbox aria-label="Sort" prefix={<b>By</b>}>
+				{option}
+			</Listbox>,
+		)
+
+		expect(bySlot(container, 'listbox-button')).not.toHaveAttribute('aria-describedby')
+	})
+
+	it('marks the affix text disabled for AT while the listbox is disabled', () => {
+		renderUI(
+			<Listbox aria-label="Sort" prefix="By" suffix="first" disabled>
+				{option}
+			</Listbox>,
+		)
+
+		expect(screen.getByText('By')).toHaveAttribute('aria-disabled', 'true')
+
+		expect(screen.getByText('first')).toHaveAttribute('aria-disabled', 'true')
+	})
+})
