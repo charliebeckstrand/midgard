@@ -105,6 +105,44 @@ describe('useScrollRegion', () => {
 		expect(node).not.toHaveAttribute(attribute)
 	})
 
+	it('gives a focusable box tabindex -1 at rest and 0 while it scrolls', () => {
+		const { result } = renderHook(() => useScrollRegion({ focusable: true }))
+
+		const node = attach(document.createElement('div'))
+
+		node.style.overflowX = 'auto'
+
+		mockDomGeometry(node, { clientWidth: 200, scrollWidth: 200 })
+
+		const observers = stubResizeObserver()
+
+		const cleanup = result.current(node)
+
+		const report = () => {
+			for (const observer of observers) observer.callback([], observer as unknown as ResizeObserver)
+		}
+
+		report()
+
+		expect(node.getAttribute('tabindex')).toBe('-1')
+
+		mockDomGeometry(node, { clientWidth: 200, scrollWidth: 600 })
+
+		report()
+
+		expect(node.getAttribute('tabindex')).toBe('0')
+
+		mockDomGeometry(node, { clientWidth: 200, scrollWidth: 200 })
+
+		report()
+
+		expect(node.getAttribute('tabindex')).toBe('-1')
+
+		cleanup?.()
+
+		expect(node).not.toHaveAttribute('tabindex')
+	})
+
 	it('adds no tab stop when the content fills the box exactly', () => {
 		const { result } = renderHook(() => useScrollRegion())
 

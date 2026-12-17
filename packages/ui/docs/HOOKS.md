@@ -60,7 +60,7 @@ Hooks export the option and return shapes consumers thread through their own pro
 | `ControllableOptions` | Options for `useControllable`: the controlled `value`, the uncontrolled `defaultValue`, and the change report. |
 | `ControllableFlagOptions` | Options for `useControllableFlag`: the controlled flag, the uncontrolled default (`false`), and the change report. |
 | `KeybindingsOptions` | Options for `useKeybindings`: the enable gate, the target, the capture phase, and the skip predicate. |
-| `ScrollRegionOptions` | Options for `useScrollRegion`: the `label` or `labelledBy` that names the region while it scrolls, and `onlyWithoutControls`. |
+| `ScrollRegionOptions` | Options for `useScrollRegion`: the `label` or `labelledBy` that names the region while it scrolls, `onlyWithoutControls`, and `focusable`, which keeps `tabindex="-1"` while the container does not scroll. |
 
 ## Internal hooks
 
