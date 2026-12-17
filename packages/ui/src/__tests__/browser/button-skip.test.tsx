@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { SidebarLayout } from '../../layouts/sidebar'
@@ -15,7 +15,7 @@ const content = (
 )
 
 /** The layouts that render a skip link, each with a link and a title before the body. */
-const layouts: [string, () => ReactNode][] = [
+const layouts: [string, () => ReactElement][] = [
 	[
 		'SidebarLayout',
 		() => (
