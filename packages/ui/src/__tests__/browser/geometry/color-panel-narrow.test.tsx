@@ -77,3 +77,16 @@ describe('ColorPanel in a parent narrower than its xs step', () => {
 		else expect(new Set(lefts).size).toBe(4)
 	})
 })
+
+describe('ColorPanel swatches', () => {
+	// A preset chip is a square cell of the swatch grid, as is a cell of the skeleton.
+	it('keeps each preset chip square', () => {
+		const { container } = renderUI(<ColorPanel />)
+
+		for (const chip of getAllSlots(container, 'color-swatch')) {
+			const { width, height } = chip.getBoundingClientRect()
+
+			expect(height).toBe(width)
+		}
+	})
+})
