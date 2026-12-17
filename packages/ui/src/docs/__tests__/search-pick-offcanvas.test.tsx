@@ -1,10 +1,11 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { setupUser } from '../../__tests__/helpers/setup-user.ts'
 import { OffcanvasContext } from '../../primitives/offcanvas'
 import { SearchButton } from '../search/ui/search-button.tsx'
 import { DocsSearch, SearchPaletteHost } from '../search/ui/search-provider.tsx'
+import '../search/ui/search-palette.tsx'
 
 // The button of the search in the mobile sidebar closes the sidebar in the
 // press of a pick, as an item of the sidebar does. The search and the sidebar
@@ -14,9 +15,10 @@ import { DocsSearch, SearchPaletteHost } from '../search/ui/search-provider.tsx'
 
 // The first import of the palette transforms its module graph, which can take
 // longer than the budget of `findBy`. The tests are about the press, not the load.
-beforeAll(async () => {
-	await import('../search/ui/search-palette.tsx')
-})
+// Thus the file imports the palette before the cases. The import is static,
+// not in a `beforeAll`, because an import has no time limit. On a cold module
+// cache, the compiled run transforms the graph, and on a busy runner that took
+// more than the hook limit.
 
 function renderSearch() {
 	const close = vi.fn()
