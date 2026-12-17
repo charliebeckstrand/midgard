@@ -133,7 +133,8 @@ export type DateInputProps = Omit<
 }
 
 /**
- * A text field that formats the typed digits as a date. The pattern is
+ * A text field that formats the typed digits as a date. A typed digit of a
+ * different script, such as `٤` or `４`, becomes its ASCII digit. The pattern is
  * `format`, or else the field order of the ambient locale. Emits a `Date` via
  * `onValueChange` once the text is a complete, real, in-range date. Marks
  * itself invalid, and renders the `invalidMessage`, in four cases. A complete

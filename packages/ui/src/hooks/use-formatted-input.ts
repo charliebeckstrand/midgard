@@ -2,6 +2,7 @@
 
 import type { ChangeEvent, Ref } from 'react'
 import { countMeaningful, cursorForCount } from '../utilities/caret'
+import { toAsciiDigits } from '../utilities/to-ascii-digits'
 import { usePendingCaret } from './use-pending-caret'
 
 /**
@@ -12,7 +13,11 @@ import { usePendingCaret } from './use-pending-caret'
  * @internal
  */
 export type FormattedInputOptions = {
-	/** Reformats raw text on every change. */
+	/**
+	 * Reformats raw text on every change. The raw text has ASCII digits: the
+	 * hook first changes each decimal digit in the Basic Multilingual Plane, such
+	 * as `٤` or `４`, to its ASCII digit.
+	 */
 	format: (raw: string) => string
 	/**
 	 * Predicate identifying characters preserved across `format`. Keeps the
@@ -46,8 +51,9 @@ const defaultMeaningful = (char: string) => /[A-Za-z0-9+]/.test(char)
 
 /**
  * Caret-preserving reformat engine for formatted text inputs: the stateless
- * core under `useMaskInput`, `CurrencyInput` and `DateInput`. `reformat` applies `format`
- * to a change event's text and queues a caret restore, via the returned `ref`.
+ * core under `useMaskInput`, `CurrencyInput` and `DateInput`. `reformat` changes
+ * the digits of a change event's text to ASCII, applies `format`, and queues a
+ * caret restore, via the returned `ref`.
  * That restore keeps the cursor on the typed character when formatting inserts
  * separators. The caller owns the state the formatted text commits to.
  *
@@ -66,7 +72,9 @@ export function useFormattedInput({
 	const { ref, setCaret } = usePendingCaret(externalRef)
 
 	const reformat = (event: ChangeEvent<HTMLInputElement>) => {
-		const raw = event.target.value
+		// An Arabic-Indic or a fullwidth keyboard types its own digits. The fold
+		// keeps the length of the text, so the caret offset stays correct.
+		const raw = toAsciiDigits(event.target.value)
 
 		const cursor = event.target.selectionStart ?? raw.length
 

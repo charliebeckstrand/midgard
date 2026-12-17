@@ -35,7 +35,8 @@ export type MaskInputProps = Omit<
 
 /**
  * A text field that formats its value with a `mask` as the reader types. The
- * caret keeps its position. Controlled or uncontrolled via
+ * caret keeps its position. A typed digit of a different script, such as `٤`
+ * or `４`, becomes its ASCII digit before the mask reads it. Controlled or uncontrolled via
  * `value`/`defaultValue`, and bound to an enclosing Form field by `name`. An
  * uncontrolled value goes back to the formatted `defaultValue` on a native form
  * reset.
