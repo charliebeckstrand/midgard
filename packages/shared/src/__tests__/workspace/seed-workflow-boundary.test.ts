@@ -440,7 +440,7 @@ describe('the report of the Seed workflow', () => {
 	it('takes the result of the browser run for an edit that survived the direct tests', () => {
 		const caught = { ...edit('survived', 'caught by a browser test'), find: 'caught' }
 
-		const kept = { ...edit('survived', 'no browser test'), find: 'kept' }
+		const kept = { ...edit('survived', 'no browser result'), find: 'kept' }
 
 		const { comment } = report(
 			[edit('assertion', 'caught'), caught, kept],
@@ -455,17 +455,29 @@ describe('the report of the Seed workflow', () => {
 
 		expect(comment).not.toContain('caught by a browser test')
 
-		expect(comment).toContain('no browser test')
+		expect(comment).toContain('no browser result')
 
-		expect(comment).toContain('ran again with the direct browser tests of its file')
+		expect(comment).toContain(
+			'The browser run gave no result for 1 of these edits, so they keep the result of the direct tests.',
+		)
 	})
 
-	it('says when the browser run failed', () => {
-		const { comment } = report([edit('survived', 'not caught')])
+	it('counts each survivor with no browser result, also when the browser run did not start', () => {
+		const { comment } = report([edit('survived', 'not caught'), edit('assertion', 'caught')])
 
-		expect(comment).toContain('The browser run failed, so no browser test ran.')
+		expect(comment).toContain('The browser run gave no result for 1 of these edits')
+	})
 
-		expect(comment).not.toContain('ran again')
+	it('gives no count when the browser run gave each survivor a result', () => {
+		const survivor = edit('survived', 'caught by a browser test')
+
+		const { comment } = report([survivor], [], [{ ...survivor, result: 'survived' }])
+
+		expect(comment).toContain(
+			'ran again with the direct browser tests of its file, if it has some.',
+		)
+
+		expect(comment).not.toContain('gave no result')
 	})
 
 	it('writes no comment when it cannot read the comments of the pull request', () => {
