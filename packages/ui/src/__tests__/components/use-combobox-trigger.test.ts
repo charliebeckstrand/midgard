@@ -11,7 +11,7 @@ const settledNow: KeyboardSettled = {
 	pending: () => false,
 }
 
-function setup(open: boolean, keyboardSettled: KeyboardSettled = settledNow) {
+function setup(open: boolean, keyboardSettled: KeyboardSettled = settledNow, locked = false) {
 	const close = vi.fn()
 
 	const setOpen = vi.fn()
@@ -29,6 +29,7 @@ function setup(open: boolean, keyboardSettled: KeyboardSettled = settledNow) {
 			setOpen,
 			inputRef: { current: input },
 			keyboardSettled,
+			isLocked: () => locked,
 		}),
 	)
 
@@ -117,6 +118,22 @@ describe('useComboboxTrigger', () => {
 		expect(cancel).toHaveBeenCalled()
 
 		expect(schedule).not.toHaveBeenCalled()
+
+		expect(focus).not.toHaveBeenCalled()
+
+		expect(setOpen).not.toHaveBeenCalled()
+
+		expect(close).not.toHaveBeenCalled()
+	})
+
+	it('does nothing on a locked combobox, and keeps the default of the press', () => {
+		const { handler, close, setOpen, focus } = setup(false, settledNow, true)
+
+		const event = makePointerEvent<HTMLElement>()
+
+		handler(event)
+
+		expect(event.preventDefault).not.toHaveBeenCalled()
 
 		expect(focus).not.toHaveBeenCalled()
 
