@@ -322,6 +322,46 @@ describe('Form async validation', () => {
 		expect(name).toHaveBeenCalledOnce()
 	})
 
+	it('runs no validator of a field with an external issue on a change of another field', () => {
+		const name = vi.fn(async () => undefined)
+
+		const { result } = renderFieldHooks({ validate: { name, email: () => undefined } })
+
+		act(() => {
+			result.current.actions?.setErrors({ name: 'Taken on the server.' })
+		})
+
+		act(() => {
+			result.current.actions?.setValue('email', 'a')
+		})
+
+		expect(name).not.toHaveBeenCalled()
+
+		expect(result.current.name?.errors).toEqual(['Taken on the server.'])
+	})
+
+	it('runs a validator that waited only for its own field beside the validators of a schema', async () => {
+		const schema = {
+			'~standard': { version: 1, vendor: 'test', validate: (value: unknown) => ({ value }) },
+		} satisfies FormSchema
+
+		const name = vi.fn(async () => undefined)
+
+		const { result } = renderFieldHooks({
+			validate: { ...schemaResolver(schema, defaultValues), name },
+		})
+
+		await act(async () => {
+			result.current.actions?.setValue('name', 'ada')
+		})
+
+		act(() => {
+			result.current.actions?.setValue('email', 'a')
+		})
+
+		expect(name).toHaveBeenCalledOnce()
+	})
+
 	it('runs each field of an async schema again on a change of another field', async () => {
 		type Passwords = { password: string; confirm: string }
 

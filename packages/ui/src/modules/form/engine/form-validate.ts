@@ -30,6 +30,32 @@ export const FORM_RULE: unique symbol = Symbol('formRule')
  */
 export const FORM_OUTPUT: unique symbol = Symbol('formOutput')
 
+/**
+ * The field validators of {@link schemaResolver}. Each one reads one
+ * validation of the whole schema for each values object.
+ *
+ * @internal
+ */
+const sharedValidators = new WeakSet<object>()
+
+/**
+ * Marks `validator` as a reader of one validation that the fields share, such
+ * as a field validator of {@link schemaResolver}. A run of it for another field
+ * starts no new validation.
+ *
+ * @internal
+ */
+export function shareValidation<V extends object>(validator: V): V {
+	sharedValidators.add(validator)
+
+	return validator
+}
+
+/** Whether `entry` reads a validation that the fields share ({@link shareValidation}). @internal */
+export function readsSharedValidation(entry: unknown): boolean {
+	return typeof entry === 'function' && sharedValidators.has(entry)
+}
+
 /** A validators map that can carry the rule of the whole form under {@link FORM_RULE}. @internal */
 export type WithFormRule<T> = Validators<T> & {
 	[FORM_RULE]?: (values: T) => string | undefined | Promise<string | undefined>

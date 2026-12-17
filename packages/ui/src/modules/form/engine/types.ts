@@ -114,7 +114,8 @@ export type FormState<T> = {
 	checks: Record<string, FieldCheck>
 	/**
 	 * The fields whose validator waited on its last run. A change of another
-	 * field does not run such a validator again.
+	 * field does not run such a validator again, unless it is a field validator
+	 * of `schemaResolver`.
 	 */
 	waits: Record<string, true>
 	/**
