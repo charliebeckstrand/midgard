@@ -637,6 +637,7 @@ export function Combobox<T>({
 		setOpen: setOpenGuarded,
 		inputRef,
 		isLocked,
+		keyboardSettled,
 	})
 
 	const hasValue = hasOptionSelection(value, multiple)

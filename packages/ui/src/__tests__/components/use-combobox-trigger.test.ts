@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { useComboboxTrigger } from '../../components/combobox/use-combobox-trigger'
 import { makePointerEvent } from '../helpers'
 
-function setup(open: boolean) {
+function setup(
+	open: boolean,
+	keyboardSettled: (callback: () => void) => void = (callback) => callback(),
+) {
 	const close = vi.fn()
 
 	const setOpen = vi.fn()
@@ -20,6 +23,7 @@ function setup(open: boolean) {
 			close,
 			setOpen,
 			inputRef: { current: input },
+			keyboardSettled,
 		}),
 	)
 
@@ -64,6 +68,25 @@ describe('useComboboxTrigger', () => {
 		expect(setOpen).toHaveBeenCalledWith(true)
 
 		expect(close).not.toHaveBeenCalled()
+	})
+
+	it('opens only once the keyboard has settled', () => {
+		let settle: (() => void) | undefined
+
+		const { handler, setOpen, focus } = setup(false, (callback) => {
+			settle = callback
+		})
+
+		handler(makePointerEvent<HTMLElement>())
+
+		// The press focuses the input at once, which brings up the keyboard.
+		expect(focus).toHaveBeenCalled()
+
+		expect(setOpen).not.toHaveBeenCalled()
+
+		settle?.()
+
+		expect(setOpen).toHaveBeenCalledWith(true)
 	})
 
 	it('opens from a press on the frame itself', () => {
