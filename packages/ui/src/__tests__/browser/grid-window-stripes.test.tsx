@@ -126,7 +126,7 @@ describe('grid window stripes (real browser)', () => {
 		const members: Member[] = Array.from({ length: 300 }, (_, index) => ({
 			id: index + 1,
 			name: `Member ${index + 1}`,
-			team: `Team ${Math.floor(index / 3)}`,
+			team: `Team ${Math.floor(index / 2)}`,
 		}))
 
 		const view = renderUI(
@@ -149,7 +149,7 @@ describe('grid window stripes (real browser)', () => {
 
 		await waitFor(() => expect(screen.queryByText('Member 2')).not.toBeNull())
 
-		// Each group is a header and its three rows. The stripe counts both kinds,
+		// Each group is a header and its two rows. The stripe counts both kinds,
 		// so the header of each group alternates with the header before it.
 		const shades = [...body.querySelectorAll<HTMLElement>(':scope > tr[data-index]')]
 			.slice(0, 8)
