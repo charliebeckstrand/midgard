@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { PopoverPanel } from '../../primitives/popover/popover-panel'
 import { fireEvent, renderUI, screen } from '../helpers'
 
+const PAGED_LABELS = Array.from({ length: 15 }, (_, index) => `Item ${index}`)
+
 describe('PopoverPanel', () => {
 	it('passes native attributes and a ref to the panel, and keeps its anchor', () => {
 		const ref = createRef<HTMLDivElement>()
@@ -71,6 +73,42 @@ describe('PopoverPanel', () => {
 		)
 
 		expect(screen.getByRole('button', { name: 'Selected' })).toHaveFocus()
+	})
+
+	// jsdom measures no height, so a page moves the ten rows of the fallback.
+	it('moves focus one page on PageDown', () => {
+		renderUI(
+			<PopoverPanel>
+				{PAGED_LABELS.map((label) => (
+					<div key={label} role="option" tabIndex={-1} aria-selected={false}>
+						{label}
+					</div>
+				))}
+			</PopoverPanel>,
+		)
+
+		const options = screen.getAllByRole('option')
+
+		options[0]?.focus()
+
+		fireEvent.keyDown(screen.getByRole('listbox'), { key: 'PageDown' })
+
+		expect(options[10]).toHaveFocus()
+	})
+
+	// ARIA allows `aria-multiselectable` on a listbox, not on a menu.
+	it('sets aria-multiselectable only on the listbox role', () => {
+		const { rerender } = renderUI(<PopoverPanel multiselectable>items</PopoverPanel>)
+
+		expect(screen.getByRole('listbox')).toHaveAttribute('aria-multiselectable', 'true')
+
+		rerender(
+			<PopoverPanel role="menu" multiselectable>
+				items
+			</PopoverPanel>,
+		)
+
+		expect(screen.getByRole('menu')).not.toHaveAttribute('aria-multiselectable')
 	})
 
 	it('applies custom role', () => {
