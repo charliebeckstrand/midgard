@@ -5,7 +5,7 @@ import { act, renderUI, screen, setupUser, waitFor } from '../helpers'
 
 /**
  * The focus state of `useKeyboardFocusWithin` in jsdom. Like Firefox and
- * WebKit, jsdom sends no blur when it removes the focused element, so these
+ * WebKit, jsdom sends no blur when it removes the focused element. Thus these
  * cases hold the paths that Chromium covers with its blur on a removal.
  */
 describe('useKeyboardFocusWithin', () => {

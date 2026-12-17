@@ -75,7 +75,7 @@ export function useKeyboardFocusWithin(
 	}, [scope, ignore])
 
 	// Firefox and WebKit also send no event when they remove the focused element
-	// and focus nothing else, such as a removed card, or a control that a
+	// and focus nothing else. Examples are a removed card, and a control that a
 	// disabled state renders as another element. While the focus is in the
 	// scope, a removal in it therefore checks where the focus is.
 	useEffect(() => {
