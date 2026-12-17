@@ -254,7 +254,12 @@ describe('QueryBuilder', () => {
 		// A menu with one item adds a step, so no menu shows.
 		expect(screen.queryByRole('button', { name: 'Add' })).not.toBeInTheDocument()
 
-		fireEvent.click(screen.getByRole('button', { name: 'Add rule' }))
+		const addRule = screen.getByRole('button', { name: 'Add rule' })
+
+		// The button leads with the plus icon that the menu item had.
+		expect(addRule.querySelector('.lucide-plus')).not.toBeNull()
+
+		fireEvent.click(addRule)
 
 		expect(screen.queryByRole('menu')).not.toBeInTheDocument()
 
