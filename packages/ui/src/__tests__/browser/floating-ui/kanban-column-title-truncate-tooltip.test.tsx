@@ -133,6 +133,19 @@ describe('kanban column title truncation tooltip (real browser)', () => {
 		expect(tip).toHaveTextContent(LONG)
 	})
 
+	// A click focuses the handle, but that focus does not match `:focus-visible`.
+	it('opens no reveal when a click focuses a card of the column', async () => {
+		renderUI(<Board />)
+
+		const handle = getSlot(parts(LONG).column, 'kanban-card-handle')
+
+		await userEvent.click(handle)
+
+		expect(document.activeElement).toBe(handle)
+
+		expect(await tooltipAfterHover()).toBeNull()
+	})
+
 	it('closes the focus reveal when the focus leaves the column', async () => {
 		renderUI(<Board />)
 
