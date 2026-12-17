@@ -188,10 +188,24 @@ describe('Markdown', () => {
 
 		const el = bySlot(container, 'markdown')
 
-		// A `javascript:` / `vbscript:` URL renders no href/src, so a click runs nothing.
-		expect(el?.querySelector('a')).not.toHaveAttribute('href')
+		// A `javascript:` link renders as text, and a `vbscript:` image renders no src.
+		expect(el?.querySelector('a')).toBeNull()
 
 		expect(el?.querySelector('img')).not.toHaveAttribute('src')
+	})
+
+	it('renders the text of a link with a blocked scheme, with no link', () => {
+		const { container } = renderUI(
+			<Markdown>{'Open [the **team** room](slack://channel).'}</Markdown>,
+		)
+
+		const el = bySlot(container, 'markdown')
+
+		expect(el?.querySelector('a')).toBeNull()
+
+		expect(el?.querySelector('p')?.textContent).toBe('Open the team room.')
+
+		expect(el?.querySelector('p strong')?.textContent).toBe('team')
 	})
 
 	// `safeUrl` holds the table of schemes. Only an image takes `data:`.
@@ -202,7 +216,7 @@ describe('Markdown', () => {
 
 		const el = bySlot(container, 'markdown')
 
-		expect(el?.querySelector('a')).not.toHaveAttribute('href')
+		expect(el?.querySelector('a')).toBeNull()
 
 		expect(el?.querySelector('img')?.getAttribute('src')).toMatch(/^data:image\/png/)
 	})
@@ -216,7 +230,7 @@ describe('Markdown', () => {
 
 		const { container } = renderUI(<Markdown>{src}</Markdown>)
 
-		expect(bySlot(container, 'markdown')?.querySelector('a')).not.toHaveAttribute('href')
+		expect(bySlot(container, 'markdown')?.querySelector('a')).toBeNull()
 	})
 
 	it('decodes entity references in text, image alt, and titles', () => {
@@ -256,7 +270,7 @@ describe('Markdown', () => {
 		const el = bySlot(container, 'markdown')
 
 		// `&#106;avascript:` is `javascript:` after the decode, so no href renders.
-		expect(el?.querySelector('a')).not.toHaveAttribute('href')
+		expect(el?.querySelector('a')).toBeNull()
 
 		expect(el?.querySelector('img')).not.toHaveAttribute('src')
 	})

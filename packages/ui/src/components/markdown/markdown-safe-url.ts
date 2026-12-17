@@ -7,8 +7,9 @@ const SAFE_URL_SCHEMES = /^(?:https?|mailto|tel)$/i
  * anchor, and protocol-relative URLs pass through; an absolute URL passes only
  * on a known-safe scheme: http/https/mailto/tel, plus `data:` for images.
  * Untrusted Markdown can carry `javascript:`, `data:text/html`, or `vbscript:`
- * URLs that run script when the link is clicked. Those resolve to `undefined`,
- * and no `href`/`src` renders. Entity references in the URL decode first.
+ * URLs that run script when the link is clicked. Those resolve to `undefined`:
+ * the link renders as its text, and the image renders no `src`. Entity
+ * references in the URL decode first.
  *
  * @internal
  */
