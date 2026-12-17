@@ -117,6 +117,7 @@ A survivor is a fact, not a verdict.
 The caller judges if the edit is equivalent, or if the unit needs a test.
 
 4.6 The `workflow` skill runs this mode on the changed `ui` source before a pull request opens (`workflow` §1.4).
-The `Seed` workflow (`.github/workflows/seed.yml`) runs it again when the pull request opens, runs each edit that survived again with `--browser direct`, and writes a comment on the pull request with each edit that survived.
+The `Seed` workflow (`.github/workflows/seed.yml`) runs it again when the pull request opens.
+It runs each edit that survived again with `--browser direct`, and writes a comment on the pull request with each edit that survived.
 `workflow` §1.5 gives the next step for each edit that survives.
 

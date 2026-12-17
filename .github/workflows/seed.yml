@@ -220,6 +220,9 @@ jobs:
       # files of its file that `test:browser` includes (`--browser direct`,
       # `prove` §4.4). Only a survivor costs a browser run, as in `workflow`
       # §1.4.
+      #
+      # A failure of the browser run does not fail the job: the report then
+      # gives the result of the direct tests for each survivor.
       - id: survivors
         if: steps.mutants.outputs.written
         run: |
@@ -228,10 +231,13 @@ jobs:
             echo "written=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - if: steps.survivors.outputs.written
+      - id: playwright
+        if: steps.survivors.outputs.written
+        continue-on-error: true
         uses: ./.github/actions/playwright
 
-      - if: steps.survivors.outputs.written
+      - if: steps.playwright.outcome == 'success'
+        continue-on-error: true
         run: |
           for call in plan run; do
             echo "::group::browser $call"

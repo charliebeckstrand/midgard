@@ -59,12 +59,14 @@ const script: Script = await import(pathToFileURL(PROVE).href)
 // failure message of each failed run comes from `FAILS`, in turn. A `run`
 // runs the test of each file that it names of `src/a.test.js` and, with
 // `--config`, `src/browser/a.test.js`. `list` lists the files that it names
-// under `src/browser/`. Each call adds its arguments as one line to
+// under `src/browser/`, and fails when `node_modules/.list-fails` exists.
+// Each call adds its arguments as one line to
 // `node_modules/.calls`.
 const stub = (fails: string[]) => `#!/usr/bin/env node
 const { appendFileSync, existsSync, readFileSync, writeFileSync } = require('node:fs')
 appendFileSync('node_modules/.calls', process.argv.slice(2).join(' ') + '\\n')
 if (process.argv[2] === 'list') {
+  if (existsSync('node_modules/.list-fails')) process.exit(1)
   const json = process.argv.find((arg) => arg.startsWith('--json=')).slice(7)
   const listed = process.argv.filter((arg) => arg.startsWith('src/browser/'))
   writeFileSync(json, JSON.stringify(listed.map((file) => ({ file: process.cwd() + '/' + file, projectName: 'browser' }))))
@@ -597,6 +599,8 @@ describe('prove.mjs', () => {
 			'm1\tsrc/a.js\t3\tmutant\tassertion\tsrc/a.test.js > a two ; src/browser/a.test.js > a two\t',
 		)
 
+		expect(last.stdout).toContain('Browser files: the direct browser test files of each file.')
+
 		const calls = readFileSync(join(dir, 'node_modules', '.calls'), 'utf8').split('\n')
 
 		expect(calls.filter((line) => line.startsWith('list '))).toEqual([
@@ -607,6 +611,21 @@ describe('prove.mjs', () => {
 
 		expect(calls.filter((line) => line.includes('--config'))).toContainEqual(
 			expect.stringMatching(/^run --passWithNoTests src\/browser\/a\.test\.js --config /),
+		)
+
+		const failed = join(dir, '..', `${dir.split('/').pop()}-failed`)
+
+		const again = (...args: string[]) =>
+			spawnSync('node', [PROVE, '--out', failed, ...args], { cwd: dir, encoding: 'utf8' })
+
+		writeFileSync(join(dir, 'node_modules', '.list-fails'), '')
+
+		last = again('--mutants', mutants, '--browser', 'direct')
+
+		while (last.status === 3) last = again()
+
+		expect(readFileSync(join(failed, 'hunks.tsv'), 'utf8').split('\n')[1]).toBe(
+			'm1\tsrc/a.js\t3\tmutant\tn/a\t\t`vitest list` of the direct browser test files failed',
 		)
 	})
 

@@ -306,7 +306,17 @@ describe('the survivors of the Seed workflow', () => {
 		expect(edits).toEqual([])
 	})
 
-	it('runs the survivors with the direct browser tests', () => {
+	// A failed browser run must not skip the report, which then gives the
+	// result of the direct tests for each survivor.
+	it('runs the survivors with the direct browser tests, and reports when that run fails', () => {
+		expect(workflow).toMatch(
+			/^ {6}- id: playwright\n {8}if: steps\.survivors\.outputs\.written\n {8}continue-on-error: true\n/m,
+		)
+
+		expect(workflow).toMatch(
+			/^ {6}- if: steps\.playwright\.outcome == 'success'\n {8}continue-on-error: true\n/m,
+		)
+
 		expect(workflow).toMatch(
 			/^ {12}node \.claude\/skills\/prove\/scripts\/prove\.mjs --mutants "\$SEED\/survivors\.json" --browser direct --out "\$SEED\/browser" /m,
 		)
