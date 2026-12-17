@@ -9,6 +9,7 @@ import { installSingletonResets } from '../helpers/reset-singletons'
 import { installResidueGuard } from '../helpers/residue'
 import { restoreClock, restoreDoubles } from '../helpers/restore-test-state'
 import { cleanupRoots } from '../helpers/unmount-at-cleanup'
+import { completeAnimations } from '../mocks/motion'
 
 import './aria'
 import './geometry'
@@ -109,14 +110,15 @@ afterEach(async () => {
 	// never fires, it runs no frame again on the shared window. Thus the setup
 	// runs each timer that is left, after the unmount, which stops the timers
 	// of the tree. A timer that repeats and that a case leaves fails here,
-	// because it never ends.
+	// because it never ends. A Motion animation that the case left also runs on
+	// these timers, so it ends first (`mocks/motion.ts`).
 	//
 	// Each step runs also when a step before it throws, so an unmount that
 	// throws leaves no timer and no fake clock to the next case. The first error
 	// fails the case.
 	const errors: unknown[] = []
 
-	for (const step of [cleanup, cleanupRoots, runLeftTimers, restoreClock]) {
+	for (const step of [cleanup, cleanupRoots, completeAnimations, runLeftTimers, restoreClock]) {
 		try {
 			step()
 		} catch (error) {

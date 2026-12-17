@@ -4,8 +4,8 @@ import { onTestFinished, vi } from 'vitest'
 /**
  * Makes the shared `animate` spy (`mocks/motion.ts`) run no animation for the
  * current case. The spy gives an empty control. Use it for a case on the fake
- * clock. There, a real animation waits on a fake frame, and the frame loop of
- * Motion stays stuck for the next files of the worker (`isolate: false`).
+ * clock. There, a real animation waits on a fake frame and reads the real time,
+ * so it does not move with the clock of the case.
  *
  * `clearMocks` keeps the implementation of the spy, so the stub removes itself
  * when the case finishes, also after a timeout. The spy then calls the real
