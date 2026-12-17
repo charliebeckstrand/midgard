@@ -72,8 +72,8 @@ describe('ChatPrompt wysiwyg citations (real browser)', () => {
 		await waitFor(() => expect(citations()).toEqual([{ ...CITATION, start: 17, end: 23 }]))
 	})
 
-	// A click puts the caret in the text, and the restore after a focus reset
-	// must not take a Home key just after that click for a reset of the browser.
+	// A click puts the caret in the text. ProseMirror must not read a Home key
+	// just after that click as a reset of the browser.
 	it('moves a citation across an edit at a Home key just after a click gives the focus back', async () => {
 		renderUI(<Composer />)
 
