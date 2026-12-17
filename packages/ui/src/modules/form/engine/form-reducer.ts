@@ -1,6 +1,6 @@
 import { hasFormIssues } from '../../../primitives/form/form-issues'
 import type { ValidationRun } from './form-validate'
-import { readsSharedValidation, runValidators } from './form-validate'
+import { isSharedValidator, runValidators } from './form-validate'
 import type { Errors, FieldCheck, FormAction, FormState, SettledCheck, Validators } from './types'
 
 /**
@@ -110,15 +110,13 @@ function touchFields<T extends Record<string, unknown>>(
  *
  * @internal
  */
-function waitsForOwnChange<T>(
+function isOwnChangeOnly<T>(
 	validate: Validators<T>,
 	key: string,
 	name: string,
 	waits: Record<string, true>,
 ): boolean {
-	return (
-		key !== name && Object.hasOwn(waits, key) && !readsSharedValidation(validate[key as keyof T])
-	)
+	return key !== name && Object.hasOwn(waits, key) && !isSharedValidator(validate[key as keyof T])
 }
 
 /**
@@ -129,7 +127,7 @@ function waitsForOwnChange<T>(
  * validated field stale (a confirmation that compares to a password). A field
  * that the user has not used gets no result. A field in `external` keeps its
  * issue from `set-errors-external`, so it does not run. A validator that
- * {@link waitsForOwnChange} runs only for its own field.
+ * {@link isOwnChangeOnly} runs only for its own field.
  *
  * @internal
  */
@@ -143,7 +141,7 @@ function changeValidationFields<T>(
 	return Object.keys(validate).filter((key) => {
 		if (Object.hasOwn(external, key)) return false
 
-		if (waitsForOwnChange(validate, key, name, state.waits)) return false
+		if (isOwnChangeOnly(validate, key, name, state.waits)) return false
 
 		if (validateOn === 'touched') return state.touched[key] === true
 

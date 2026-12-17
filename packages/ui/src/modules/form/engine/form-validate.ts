@@ -52,7 +52,7 @@ export function shareValidation<V extends object>(validator: V): V {
 }
 
 /** Whether `entry` reads a validation that the fields share ({@link shareValidation}). @internal */
-export function readsSharedValidation(entry: unknown): boolean {
+export function isSharedValidator(entry: unknown): boolean {
 	return typeof entry === 'function' && sharedValidators.has(entry)
 }
 
