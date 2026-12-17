@@ -26,8 +26,8 @@ type MaskedInputOptions = {
 /**
  * Controlled/uncontrolled string state for masked text inputs. Applies `format`
  * to the seed, to a controlled `value` on each render, and to every subsequent
- * change. Before each format, a decimal digit of a different script, such as
- * `٤` or `４`, becomes its ASCII digit. It returns props ready to spread onto an `Input`. Restores the caret
+ * change. Before each format, a decimal digit in the Basic Multilingual Plane,
+ * such as `٤` or `４`, becomes its ASCII digit. It returns props ready to spread onto an `Input`. Restores the caret
  * to its pre-format position when the returned `ref` is attached. It also binds
  * to an enclosing Form field by `name` (the value, and the touched mark on
  * blur). When the value is uncontrolled and not bound, a native reset of the
