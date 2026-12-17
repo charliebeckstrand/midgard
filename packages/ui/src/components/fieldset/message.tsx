@@ -98,7 +98,9 @@ function resolveElementId(
  * `FormErrorSummary`, and the screen reader then speaks the error. Thus a
  * submit does not start many alerts together, and a keystroke that changes the
  * error does not interrupt the reader. The trade-off: an error that appears on
- * blur is spoken only when the reader goes back to the field or submits.
+ * blur is spoken only when the reader goes back to the field or submits. The
+ * form announces the new issue of a check that waits, such as a check on the
+ * server, when it settles while its control has the focus.
  *
  * @remarks A nested `<Message>` is presentational: it does not mark the control
  * invalid. Drive the validation ring (and, for `error`, `aria-invalid`) with

@@ -1,6 +1,6 @@
 import { hasFormIssues } from '../../../primitives/form/form-issues'
 import type { ValidationRun } from './form-validate'
-import { runValidators } from './form-validate'
+import { isSharedValidator, runValidators } from './form-validate'
 import type { Errors, FieldCheck, FormAction, FormState, SettledCheck, Validators } from './types'
 
 /**
@@ -28,6 +28,35 @@ function nextChecks(
 		if (next === checks) next = { ...checks }
 
 		next[key] = run.checks[key] as FieldCheck
+	}
+
+	return next
+}
+
+/**
+ * Gives `waits` after a validation run: a field whose validation waits joins
+ * it, and a field that the run validated at once leaves it. It gives the same
+ * reference when the run changes no entry.
+ *
+ * @internal
+ */
+function nextWaits(waits: Record<string, true>, run: ValidationRun): Record<string, true> {
+	let next = waits
+
+	for (const key in run.errors) {
+		if (!Object.hasOwn(next, key)) continue
+
+		if (next === waits) next = { ...waits }
+
+		delete next[key]
+	}
+
+	for (const key in run.checks) {
+		if (Object.hasOwn(next, key)) continue
+
+		if (next === waits) next = { ...waits }
+
+		next[key] = true
 	}
 
 	return next
@@ -67,31 +96,62 @@ function touchFields<T extends Record<string, unknown>>(
 		errors: { ...state.errors, ...run.errors },
 		touched: nextTouched,
 		checks: nextChecks(state.checks, run),
+		waits: nextWaits(state.waits, run),
 	}
 }
 
 /**
- * The fields that a change of `name` validates in the `'change'` mode. They are
+ * Whether the validator of `key` runs again only on a change of its own field,
+ * and so not on a change of `name`. Such a validator waited on its last run, so
+ * a check on the server does not run on each keystroke in another field. A
+ * field validator of `schemaResolver` reads one validation of the schema for
+ * each values object, so a run for another field costs no new validation, and
+ * it always runs.
+ *
+ * @internal
+ */
+function isOwnChangeOnly<T>(
+	validate: Validators<T>,
+	key: string,
+	name: string,
+	waits: Record<string, true>,
+): boolean {
+	return key !== name && Object.hasOwn(waits, key) && !isSharedValidator(validate[key as keyof T])
+}
+
+/**
+ * The fields that a change of `name` validates. In the `'change'` mode they are
  * that field, and each field that is touched, already has a result in `errors`,
- * or has a check in flight. A
- * validator gets all the values, so a change can make the result of a
+ * or has a check in flight. In the `'touched'` mode they are the touched
+ * fields. A validator gets all the values, so a change can make the result of a
  * validated field stale (a confirmation that compares to a password). A field
- * that the user has not used gets no result.
+ * that the user has not used gets no result. A field in `external` keeps its
+ * issue from `set-errors-external`, so it does not run. A validator that
+ * {@link isOwnChangeOnly} runs only for its own field.
  *
  * @internal
  */
 function changeValidationFields<T>(
 	validate: Validators<T>,
 	name: string,
+	validateOn: 'touched' | 'change',
 	state: FormState<T>,
+	external: Record<string, true>,
 ): string[] {
-	return Object.keys(validate).filter(
-		(key) =>
+	return Object.keys(validate).filter((key) => {
+		if (Object.hasOwn(external, key)) return false
+
+		if (isOwnChangeOnly(validate, key, name, state.waits)) return false
+
+		if (validateOn === 'touched') return state.touched[key] === true
+
+		return (
 			key === name ||
 			state.touched[key] === true ||
 			Object.hasOwn(state.errors, key) ||
-			Object.hasOwn(state.checks, key),
-	)
+			Object.hasOwn(state.checks, key)
+		)
+	})
 }
 
 /**
@@ -132,10 +192,9 @@ function dropExternal(external: Record<string, true>, name: string): Record<stri
 }
 
 /**
- * Applies the `set-value` action: writes the value, then validates per
- * `validateOn`. The `'change'` mode validates the fields that
- * {@link changeValidationFields} gives. The result of a field in `external`
- * does not land, except for the changed field, which leaves `external`.
+ * Applies the `set-value` action: writes the value, then validates the fields
+ * that {@link changeValidationFields} gives. A field in `external` does not
+ * run, except for the changed field, which leaves `external`.
  *
  * @internal
  */
@@ -151,24 +210,13 @@ function setFieldValue<T extends Record<string, unknown>>(
 		return { ...state, values: nextValues, external }
 	}
 
-	// The `fields` argument forces the run, so pass it in the `'change'` mode
-	// only. The `'touched'` mode validates the touched fields.
-	const fields =
-		action.validateOn === 'change' && action.validate
-			? changeValidationFields(action.validate, action.name, state)
-			: undefined
+	const fields = action.validate
+		? changeValidationFields(action.validate, action.name, action.validateOn, state, external)
+		: undefined
 
 	const run = runValidators(action.validate, nextValues, state.touched, action.validateOn, fields)
 
-	const { errors, checks } = run
-
-	// Keep each issue from `set-errors-external`. Here, only a change of its own
-	// field replaces it, so no check starts for another field in `external`.
-	for (const key in external) {
-		delete errors[key]
-
-		delete checks[key]
-	}
+	const { errors } = run
 
 	// The changed field left `external`, so its issue goes. A validator result
 	// replaces it, and with no result (no validator for the field) the field has
@@ -183,6 +231,7 @@ function setFieldValue<T extends Record<string, unknown>>(
 		errors: Object.keys(errors).length > 0 ? { ...state.errors, ...errors } : state.errors,
 		external,
 		checks: nextChecks(state.checks, run),
+		waits: nextWaits(state.waits, run),
 	}
 }
 
@@ -231,13 +280,16 @@ function setExternalErrors<T>(state: FormState<T>, errors: Errors): FormState<T>
  * Applies the `settle-checks` action: lands the result of each check that its
  * field still holds, and drops the check. A later validation of the field
  * replaced each other check, so its result does not land. A check that
- * rejected leaves the issues of its field as they were.
+ * rejected leaves the issues of its field as they were. `settledIssues` gets
+ * each field whose first issue the action changes to a new issue.
  *
  * @internal
  */
 function settleChecks<T>(state: FormState<T>, settled: readonly SettledCheck[]): FormState<T> {
 	let errors = state.errors
 	let checks = state.checks
+
+	const settledIssues: Record<string, string> = {}
 
 	for (const { name, check, issues } of settled) {
 		if (checks[name] !== check) continue
@@ -248,12 +300,17 @@ function settleChecks<T>(state: FormState<T>, settled: readonly SettledCheck[]):
 
 		if (issues === null) continue
 
+		// The message of a field shows its first issue.
+		const issue = issues?.[0]
+
+		if (issue && issue !== errors[name]?.[0]) settledIssues[name] = issue
+
 		if (errors === state.errors) errors = { ...errors }
 
 		errors[name] = issues
 	}
 
-	return checks === state.checks ? state : { ...state, errors, checks }
+	return checks === state.checks ? state : { ...state, errors, checks, settledIssues }
 }
 
 /** Reducer for `Form` state: applies value/touched/error/form-error/sync/reset/submit/settle actions, re-validating per `validateOn`. A submit sets the issue of the whole form to the result of its client rule, and so clears an issue of the last attempt. @internal */
@@ -291,6 +348,8 @@ export function formReducer<T extends Record<string, unknown>>(
 				touched: {},
 				external: {},
 				checks: {},
+				waits: {},
+				settledIssues: {},
 				formError: null,
 			}
 		}
@@ -302,6 +361,7 @@ export function formReducer<T extends Record<string, unknown>>(
 				touched: action.touched,
 				external: {},
 				checks: {},
+				waits: action.waits,
 				formError: action.formError,
 			}
 		case 'settle-checks':

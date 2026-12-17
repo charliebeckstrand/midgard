@@ -55,6 +55,7 @@ describe('validateSubmit', () => {
 			formError: null,
 			refused: false,
 			output: values,
+			waits: {},
 		})
 	})
 
@@ -79,6 +80,7 @@ describe('validateSubmit with checks that wait', () => {
 			formError: null,
 			refused: true,
 			output: undefined,
+			waits: { name: true },
 		})
 	})
 

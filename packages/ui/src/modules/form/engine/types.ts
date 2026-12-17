@@ -28,8 +28,9 @@ export type Validator<T, K extends keyof T> = (
 
 /**
  * A {@link Validator} that runs `debounce` milliseconds after the last change
- * that validates its field. `validateOn` sets these changes, and a change of
- * another field can be one of them. A submit runs it at once.
+ * that validates its field. `validateOn` sets these changes, and only a change
+ * of the field itself is one of them (see {@link ValidateOn}). A submit runs
+ * it at once.
  *
  * @internal
  */
@@ -93,7 +94,7 @@ export type SchemaValidators<T, O> = { [K in keyof T]?: Validator<T, K> } & {
  */
 export type SubmitValues<T, O> = [O] extends [never] ? T : O
 
-/** When the reducer runs validators: on a field's first blur (`'touched'`), on each change of a field (`'change'`), or only on submit (`'submit'`). A change validates that field and the fields that are touched or have a result already, so that a cross-field rule (a confirmation) stays current. It does not validate a field that the user has not used. A change of one field does not replace an issue of another field that came from `setErrors` or a `{ fieldErrors }` return. A change of the field itself replaces its issue with the result of its validator, or clears the issue when the field has no validator. Under `'submit'`, the issue stays until the next submit. A validator that waits follows the same rules, and its result lands when it settles. */
+/** When the reducer runs validators: on a field's first blur (`'touched'`), on each change of a field (`'change'`), or only on submit (`'submit'`). A change validates that field and the fields that are touched or have a result already, so that a cross-field rule (a confirmation) stays current. It does not validate a field that the user has not used. A validator that waits runs again only on a change of its own field, so a check on the server does not run on each keystroke in another field. A debounced validator always waits, and a plain validator waits when its last run returned a promise. The field validators of `schemaResolver` share one validation of the schema, so they run again on each change. A change of one field does not replace an issue of another field that came from `setErrors` or a `{ fieldErrors }` return. A change of the field itself replaces its issue with the result of its validator, or clears the issue when the field has no validator. Under `'submit'`, the issue stays until the next submit. The result of a validator that waits lands when it settles. */
 export type ValidateOn = 'touched' | 'change' | 'submit'
 
 /**
@@ -111,6 +112,19 @@ export type FormState<T> = {
 	external: Record<string, true>
 	/** The {@link FieldCheck} of each field whose validation waits. */
 	checks: Record<string, FieldCheck>
+	/**
+	 * The fields whose validator waited on its last run. A change of another
+	 * field does not run such a validator again, unless it is a field validator
+	 * of `schemaResolver`.
+	 */
+	waits: Record<string, true>
+	/**
+	 * The first issue of each field that the last `settle-checks` action gave a
+	 * new first issue. A field that the action cleared, or whose first issue
+	 * stayed the same, is not in it. The form announces the issue of a field
+	 * whose control has the focus.
+	 */
+	settledIssues: Record<string, string>
 	/** The issue of the whole form, which is about no one field, or `null`. */
 	formError: string | null
 }
@@ -145,7 +159,13 @@ export type FormAction<T> =
 	| { type: 'set-form-error'; formError: string | null }
 	| { type: 'sync-values'; values: T }
 	| { type: 'reset'; defaults?: T }
-	| { type: 'submit-validate'; touched: Touched; errors: Errors; formError: string | null }
+	| {
+			type: 'submit-validate'
+			touched: Touched
+			errors: Errors
+			formError: string | null
+			waits: Record<string, true>
+	  }
 	| { type: 'settle-checks'; settled: readonly SettledCheck[] }
 
 /**

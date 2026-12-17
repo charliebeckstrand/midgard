@@ -1,5 +1,5 @@
 import { isThenable } from '../../../utilities/is-thenable'
-import { FORM_OUTPUT, FORM_RULE } from './form-validate'
+import { FORM_OUTPUT, FORM_RULE, shareValidation } from './form-validate'
 import type { SchemaValidators, Validator } from './types'
 
 /**
@@ -200,7 +200,9 @@ export function schemaResolver<T extends Record<string, unknown>, S extends Form
 	const validators: Record<string, Validator<T, keyof T>> = {}
 
 	for (const key of keys)
-		validators[key] = (_value, values) => read(values, (result) => result.fields[key])
+		validators[key] = shareValidation((_value: T[keyof T], values: T) =>
+			read(values, (result) => result.fields[key]),
+		)
 
 	return Object.assign(validators, {
 		[FORM_RULE]: (values: T) => read(values, (result) => result.form),

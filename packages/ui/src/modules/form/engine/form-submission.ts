@@ -18,6 +18,8 @@ export type SubmitValidation<O> = {
 	refused: boolean
 	/** The value that `onSubmit` gets, or `undefined` when the submit is refused. */
 	output: O | undefined
+	/** The fields whose validator waited. */
+	waits: Record<string, true>
 }
 
 /**
@@ -44,13 +46,17 @@ export function validateSubmit<T extends Record<string, unknown>, O>(
 
 	const formError = runFormRule(validators, values)
 
+	const waits: Record<string, true> = {}
+
+	for (const key in checks) waits[key] = true
+
 	if (Object.keys(checks).length === 0 && !isThenable(formError)) {
 		const verdict = judgeSubmit(validators, values, touched, errors, formError)
 
-		if (!isThenable(verdict.output)) return { ...verdict, output: verdict.output }
+		if (!isThenable(verdict.output)) return { ...verdict, output: verdict.output, waits }
 	}
 
-	return settleSubmitValidation(validators, values, touched, errors, checks, formError)
+	return settleSubmitValidation(validators, values, touched, errors, checks, formError, waits)
 }
 
 /**
@@ -65,7 +71,7 @@ function judgeSubmit<T extends Record<string, unknown>, O>(
 	touched: Touched,
 	errors: Errors,
 	formError: string | null,
-): Omit<SubmitValidation<O>, 'output'> & { output: O | Promise<O> | undefined } {
+): Omit<SubmitValidation<O>, 'output' | 'waits'> & { output: O | Promise<O> | undefined } {
 	const refused = formError !== null || Object.values(errors).some(hasFormIssues)
 
 	return {
@@ -90,6 +96,7 @@ async function settleSubmitValidation<T extends Record<string, unknown>, O>(
 	errors: Errors,
 	checks: Record<string, FieldCheck>,
 	formError: string | null | Promise<string | null>,
+	waits: Record<string, true>,
 ): Promise<SubmitValidation<O>> {
 	const names = Object.keys(checks)
 
@@ -104,7 +111,7 @@ async function settleSubmitValidation<T extends Record<string, unknown>, O>(
 
 	const verdict = judgeSubmit(validators, values, touched, settled, rule)
 
-	return { ...verdict, output: await verdict.output }
+	return { ...verdict, output: await verdict.output, waits }
 }
 
 /**
