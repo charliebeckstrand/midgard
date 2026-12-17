@@ -31,13 +31,26 @@ const padding = [dan.space.cell.x, dan.space.cell.y]
  * The `hover` scopes to `tbody` rows only, because the head holds no data. It
  * washes at the 5% `hannou.tint` value. A striped row under the pointer adds
  * the two washes, 2.5% and 5%, and washes at 7.5% (`hoveredStripe`). Its
- * selector has one more pseudo-class than each of the two, so it wins the
- * cascade in each order. It uses the `hover:` variant, as `hover` does, so it
+ * selector is more specific than the selector of its stripe and the selector
+ * of the hover, so it wins the cascade in each order. It uses the `hover:`
+ * variant, as `hover` does, so it
  * applies only on a device that can hover, and a tap on a touch screen leaves
  * no wash.
  *
  * Each wash sets the color of the row in `--row-wash`, and {@link wash} paints
  * it on the cells of the row.
+ *
+ * A `striped` table shades a body row by its place among the rows of its
+ * `<tbody>` (`:nth-child`). A table with `data-stripe-marks` shades a body row
+ * by its `data-stripe` mark (`odd` or `even`) instead, and a row with no mark
+ * gets no stripe. An owner that renders rows that are not rows of the list,
+ * or that renders only a part of the list, sets the marks from the place of
+ * each row in the list. Grid does this, because a window starts at any row,
+ * and its spacers and detail panels are rows of the `<tbody>` too. The
+ * selector of a mark has the specificity of the selector of the hover, and
+ * the `hoveredStripe` selector of a mark adds `:hover` to it. The selector of
+ * a place has one more pseudo-class (`:not`), and its `hoveredStripe`
+ * selector adds `:hover` too.
  *
  * Tailwind scans whole class literals. The `odd` and `even` `striped` rows
  * therefore cannot be built from each other. Keep them in step by hand.
@@ -45,12 +58,16 @@ const padding = [dan.space.cell.x, dan.space.cell.y]
 const projection = {
 	striped: {
 		odd: [
-			'[&>tbody>tr:nth-child(odd)]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]',
-			'dark:[&>tbody>tr:nth-child(odd)]:[--row-wash:color-mix(in_oklab,var(--color-white)_2.5%,transparent)]',
+			'[&:not([data-stripe-marks])>tbody>tr:nth-child(odd)]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]',
+			'dark:[&:not([data-stripe-marks])>tbody>tr:nth-child(odd)]:[--row-wash:color-mix(in_oklab,var(--color-white)_2.5%,transparent)]',
+			'[&>tbody>tr[data-stripe=odd]]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]',
+			'dark:[&>tbody>tr[data-stripe=odd]]:[--row-wash:color-mix(in_oklab,var(--color-white)_2.5%,transparent)]',
 		],
 		even: [
-			'[&>tbody>tr:nth-child(even)]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]',
-			'dark:[&>tbody>tr:nth-child(even)]:[--row-wash:color-mix(in_oklab,var(--color-white)_2.5%,transparent)]',
+			'[&:not([data-stripe-marks])>tbody>tr:nth-child(even)]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]',
+			'dark:[&:not([data-stripe-marks])>tbody>tr:nth-child(even)]:[--row-wash:color-mix(in_oklab,var(--color-white)_2.5%,transparent)]',
+			'[&>tbody>tr[data-stripe=even]]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]',
+			'dark:[&>tbody>tr[data-stripe=even]]:[--row-wash:color-mix(in_oklab,var(--color-white)_2.5%,transparent)]',
 		],
 	},
 	hover: [
@@ -62,12 +79,16 @@ const projection = {
 /** The wash of a striped row under the pointer, for each parity: the stripe and the hover added. */
 const hoveredStripe = {
 	odd: [
-		'[&>tbody>tr:nth-child(odd)]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]',
-		'dark:[&>tbody>tr:nth-child(odd)]:hover:[--row-wash:color-mix(in_oklab,var(--color-white)_7.5%,transparent)]',
+		'[&:not([data-stripe-marks])>tbody>tr:nth-child(odd)]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]',
+		'dark:[&:not([data-stripe-marks])>tbody>tr:nth-child(odd)]:hover:[--row-wash:color-mix(in_oklab,var(--color-white)_7.5%,transparent)]',
+		'[&>tbody>tr[data-stripe=odd]]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]',
+		'dark:[&>tbody>tr[data-stripe=odd]]:hover:[--row-wash:color-mix(in_oklab,var(--color-white)_7.5%,transparent)]',
 	],
 	even: [
-		'[&>tbody>tr:nth-child(even)]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]',
-		'dark:[&>tbody>tr:nth-child(even)]:hover:[--row-wash:color-mix(in_oklab,var(--color-white)_7.5%,transparent)]',
+		'[&:not([data-stripe-marks])>tbody>tr:nth-child(even)]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]',
+		'dark:[&:not([data-stripe-marks])>tbody>tr:nth-child(even)]:hover:[--row-wash:color-mix(in_oklab,var(--color-white)_7.5%,transparent)]',
+		'[&>tbody>tr[data-stripe=even]]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]',
+		'dark:[&>tbody>tr[data-stripe=even]]:hover:[--row-wash:color-mix(in_oklab,var(--color-white)_7.5%,transparent)]',
 	],
 } as const
 
