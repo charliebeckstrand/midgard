@@ -122,6 +122,14 @@ export type ColumnPickerProps<T> = AccessibleName &
 		matches?: (node: T, query: string) => boolean
 		/** Shows skeleton rows in the first column while `items` loads. @defaultValue false */
 		loading?: boolean
+		/** Whether each column shows a search box. @defaultValue true */
+		search?: boolean
+		/**
+		 * Whether each column shows Select all and Deselect all. Select all is
+		 * disabled while each enabled row that the column shows is checked, and
+		 * Deselect all while each one is unchecked. @defaultValue true
+		 */
+		selectAll?: boolean
 		/**
 		 * Row height in pixels; every row renders at exactly this height. On a
 		 * coarse pointer, a row is at least 44 px tall. @defaultValue 38
@@ -131,8 +139,8 @@ export type ColumnPickerProps<T> = AccessibleName &
 		titleLevel?: HeadingLevel
 		/**
 		 * The smallest width of a column, in pixels. When the picker is narrower than
-		 * this times the number of levels, it shows one column at a time with a
-		 * back button. The content of the picker does not size it. In a box that
+		 * this times the number of levels, it shows one column at a time, with a
+		 * breadcrumb trail of the columns before it in place of its heading. The content of the picker does not size it. In a box that
 		 * sizes to its content, the picker takes this width times the number of
 		 * levels. @defaultValue 176
 		 */
@@ -193,6 +201,8 @@ export type ColumnPickerShared<T> = Pick<
 	'getKey' | 'getLabel' | 'getState' | 'isDisabled' | 'meta' | 'onToggle' | 'onToggleMany'
 > & {
 	animate: boolean
+	search: boolean
+	selectAll: boolean
 	hasChildren: (node: T, level: number) => boolean
 	matches: (node: T, query: string) => boolean
 	rowHeight: number

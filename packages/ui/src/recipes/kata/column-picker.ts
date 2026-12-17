@@ -9,13 +9,13 @@
 import { mode } from '../../core/recipe'
 import { hannou, iro, ji, kasane, narabi, omote, sen } from '../kiso'
 
-const { cursor } = hannou
+const { cursor, fg } = hannou
 const { text } = iro
 const { size } = ji
 const { rounded, travel } = kasane
 const { flex, touch } = narabi
 const { bg } = omote
-const { border } = sen
+const { border, focus } = sen
 
 /** Hairline under a header or between rows. */
 const rule = ['border-b', ...border.color.subtle]
@@ -63,8 +63,14 @@ export const k = {
 		 * actions under it are not in reach of one finger.
 		 */
 		header: [flex.col, 'gap-2 pointer-coarse:gap-3 p-2.5', ...rule, headerWash],
-		back: '-ms-1 self-start',
+		/** The heading and the count. In the narrow layout, it is the `<nav>` of the trail. */
 		titleRow: ['flex items-baseline justify-between gap-2'],
+		/** The trail of the narrow layout: the crumbs take the size of the heading. */
+		trail: ['min-w-0', size.sm],
+		/** A crumb of a column before the one on screen. A press shows that column again. */
+		crumb: ['relative', rounded.sm, text.muted, fg.hover, focus.ring, ...cursor],
+		/** The item of the heading. It can be narrower than its text, so a long heading truncates. */
+		current: 'min-w-0',
 		title: ['min-w-0 truncate', size.sm, 'font-semibold', text.default],
 		count: ['shrink-0', size.xs, text.muted],
 		actions: [flex.row, 'flex-wrap gap-0.5 *:whitespace-nowrap'],

@@ -10,11 +10,12 @@ import { pitchLength, useVirtualWindow } from '../../primitives/virtual/use-virt
 import { OVERSCAN, WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { k } from '../../recipes/kata/column-picker'
 import { CHECK_SELECTOR, ROW_SELECTOR } from './column-picker-constants'
+import type { ColumnPickerCrumb } from './column-picker-header'
 import { ColumnPickerHeader } from './column-picker-header'
 import { ColumnPickerList } from './column-picker-list'
 import { columnPickerMessages as messages } from './column-picker-messages'
 import { ColumnPickerRow } from './column-picker-row'
-import { nextRowIndex } from './column-picker-utilities'
+import { columnTitle, nextRowIndex } from './column-picker-utilities'
 import type { ColumnPickerCountInfo, ColumnPickerLevel, ColumnPickerShared } from './types'
 import { useColumnPickerFocus } from './use-column-picker-focus'
 import { useColumnPickerInitialScroll } from './use-column-picker-initial-scroll'
@@ -44,9 +45,8 @@ type ColumnPickerColumnProps<T> = {
 	onView: (node: T, level: number, focusNext: boolean) => void
 	/** Close the open row of `level` and the columns after it. */
 	onClose: (level: number) => void
-	/** Narrow layout only: return to the previous column. */
-	onBack?: () => void
-	backLabel?: string
+	/** Narrow layout only: a crumb for each column before this one. */
+	trail?: readonly ColumnPickerCrumb[]
 	/** ArrowLeft from a row: hand focus to the previous column. */
 	onFocusPrevious?: () => void
 	/** The picker asks this column to take focus (its active row, else its search box). */
@@ -98,17 +98,6 @@ function columnCount<T>(
 		: intl.formatMessage(messages.count, { total })
 }
 
-/** The column heading: the level's `title`, else the opened parent's label, else the level's label. */
-function columnTitle<T>(
-	config: ColumnPickerLevel<T>,
-	parent: T | undefined,
-	getLabel: (node: T) => string,
-): ReactNode {
-	if (config.title) return config.title(parent)
-
-	return parent === undefined ? config.label : getLabel(parent)
-}
-
 /**
  * One column of a {@link ColumnPicker}: header (heading, count, search, Select
  * all / Deselect all), the level's slot, and the checkable rows, with
@@ -133,8 +122,7 @@ export function ColumnPickerColumn<T>({
 	shared,
 	onView,
 	onClose,
-	onBack,
-	backLabel,
+	trail,
 	onFocusPrevious,
 	wantsFocus,
 	onFocusHandled,
@@ -151,7 +139,7 @@ export function ColumnPickerColumn<T>({
 
 	const listRef = useRef<HTMLDivElement>(null)
 
-	const searchRef = useRef<HTMLInputElement>(null)
+	const headerRef = useRef<HTMLDivElement>(null)
 
 	const trimmed = query.trim()
 
@@ -228,7 +216,7 @@ export function ColumnPickerColumn<T>({
 
 	const focusIndex = useColumnPickerFocus({
 		listRef,
-		searchRef,
+		headerRef,
 		activeIndex,
 		loading,
 		virtualize,
@@ -315,6 +303,18 @@ export function ColumnPickerColumn<T>({
 		[visible, isDisabled, level],
 	)
 
+	// Select all has nothing to do when each of these rows is checked, and Deselect all when each one is unchecked.
+	const { anyChecked, anyUnchecked } = useMemo(() => {
+		if (!shared.selectAll) return { anyChecked: false, anyUnchecked: false }
+
+		const states = enabled.map((node) => getState(node, level))
+
+		return {
+			anyChecked: states.some((state) => state !== 'unchecked'),
+			anyUnchecked: states.some((state) => state !== 'checked'),
+		}
+	}, [shared.selectAll, enabled, getState, level])
+
 	const toggleVisible = (checked: boolean) => onToggleMany(enabled, checked, level)
 
 	const total = items?.length ?? 0
@@ -339,7 +339,9 @@ export function ColumnPickerColumn<T>({
 				meta={meta?.(node, level)}
 				state={getState(node, level)}
 				disabled={isDisabled?.(node, level) ?? false}
-				current={key === viewedKey}
+				// The mark shows which row fills the next column, so it shows only while that column is on screen. In
+				// the narrow layout, a column that shows again keeps its open row without a mark.
+				current={nextListId !== undefined && key === viewedKey}
 				openable={hasChildren(node, level)}
 				tabbable={index === activeIndex}
 				controls={nextListId}
@@ -378,20 +380,22 @@ export function ColumnPickerColumn<T>({
 				titleLevel={shared.titleLevel}
 				title={columnTitle(config, parent, getLabel)}
 				count={count}
-				onBack={onBack}
-				backLabel={backLabel}
+				trail={trail}
 				query={query}
 				onQueryChange={search}
 				onCompositionStart={startComposition}
 				onCompositionEnd={endComposition}
-				searchRef={searchRef}
+				ref={headerRef}
 				searchLabel={intl.formatMessage(messages.search, { label: config.label })}
 				searchPlaceholder={
 					config.searchPlaceholder ?? intl.formatMessage(messages.searchPlaceholder)
 				}
 				listId={listId}
+				search={shared.search}
 				searchDisabled={awaitingParent || loading}
-				actionsDisabled={awaitingParent || loading || enabled.length === 0}
+				selectAll={shared.selectAll}
+				selectAllDisabled={awaitingParent || loading || !anyUnchecked}
+				deselectAllDisabled={awaitingParent || loading || !anyChecked}
 				onSelectAll={() => toggleVisible(true)}
 				onDeselectAll={() => toggleVisible(false)}
 			/>

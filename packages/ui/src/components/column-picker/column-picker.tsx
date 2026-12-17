@@ -14,7 +14,7 @@ import { clientWidthFrom } from '../../utilities/client-width-from'
 import { COARSE_POINTER_QUERY } from '../../utilities/media-query'
 import { ColumnPickerColumn } from './column-picker-column'
 import type { ResolvedColumn } from './column-picker-utilities'
-import { matchesLabel, resolveColumns } from './column-picker-utilities'
+import { columnTitle, matchesLabel, resolveColumns } from './column-picker-utilities'
 import type { ColumnPickerProps, ColumnPickerShared } from './types'
 
 const EMPTY_PATH: readonly string[] = []
@@ -27,7 +27,8 @@ const EMPTY_PATH: readonly string[] = []
  *
  * Every column has a heading and count, its own search, Select all / Deselect
  * all over its filtered rows, an optional per-level slot above its list, and
- * skeleton, empty and no-match states. A column past 100 rows renders only the
+ * skeleton, empty and no-match states. Set `search` or `selectAll` to `false`
+ * to remove the search or the two buttons from each column. A column past 100 rows renders only the
  * rows in view, so a level can hold thousands of rows.
  *
  * Selection is controlled and domain-agnostic: the picker renders whatever
@@ -49,8 +50,11 @@ const EMPTY_PATH: readonly string[] = []
  * the columns after it. The selection does not change.
  *
  * When the picker itself is narrower than `minColumnWidth` per level, one
- * column shows at a time: a row that opens moves the view to the next column, and a back
- * button returns. A click on the open row opens it again. The content of the
+ * column shows at a time: a row that opens moves the view to the next column.
+ * The heading of the column is the last crumb of a breadcrumb trail, and a
+ * press on an earlier crumb shows its column again. A click on the open row
+ * opens it again. The open row has no `Mark` in this layout, because the column
+ * that it opens is not on screen. The content of the
  * picker does not size it. In a box that sizes to its content, the picker takes
  * the width of its levels at `minColumnWidth`.
  *
@@ -77,6 +81,8 @@ export function ColumnPicker<T>({
 	onPathChange,
 	matches,
 	loading = false,
+	search = true,
+	selectAll = true,
 	rowHeight = 38,
 	titleLevel = 3,
 	minColumnWidth = 176,
@@ -145,6 +151,8 @@ export function ColumnPicker<T>({
 		rowHeight: rowPitch,
 		titleLevel,
 		animate,
+		search,
+		selectAll,
 	}
 
 	const columns = resolveColumns({
@@ -184,11 +192,11 @@ export function ColumnPicker<T>({
 		setFocusLevel(null)
 	}
 
-	// The back button and ArrowLeft: show and focus the previous column.
-	const back = (level: number) => {
-		setNarrowLevel(level - 1)
+	// A crumb of the narrow layout and ArrowLeft: show and focus the column of `level`.
+	const show = (level: number) => {
+		setNarrowLevel(level)
 
-		setFocusLevel(level - 1)
+		setFocusLevel(level)
 	}
 
 	// A request for focus ends when the focus moves to an element outside the picker, so rows that load later do
@@ -199,14 +207,27 @@ export function ColumnPicker<T>({
 		if (next instanceof Node && !event.currentTarget.contains(next)) setFocusLevel(null)
 	}
 
+	// Narrow: a crumb for each column before the one on screen. A press on a crumb shows its column again.
+	const trail = columns.slice(0, shownLevel).flatMap((column) => {
+		const config = levels[column.level]
+
+		return config
+			? [
+					{
+						level: column.level,
+						title: columnTitle(config, column.parent, getLabel),
+						onSelect: () => show(column.level),
+					},
+				]
+			: []
+	})
+
 	const renderColumn = (column: ResolvedColumn<T>) => {
 		const { level } = column
 
 		const config = levels[level]
 
 		if (!config) return null
-
-		const previous = levels[level - 1]
 
 		const nextOnScreen = wide && level < lastLevel
 
@@ -224,9 +245,8 @@ export function ColumnPicker<T>({
 				shared={shared}
 				onView={view}
 				onClose={close}
-				onBack={!wide && level > 0 ? () => back(level) : undefined}
-				backLabel={previous?.label}
-				onFocusPrevious={level > 0 ? () => back(level) : undefined}
+				trail={wide ? undefined : trail}
+				onFocusPrevious={level > 0 ? () => show(level - 1) : undefined}
 				wantsFocus={focusLevel === level}
 				onFocusHandled={() => setFocusLevel(null)}
 			/>

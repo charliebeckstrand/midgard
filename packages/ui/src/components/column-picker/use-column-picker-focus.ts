@@ -3,14 +3,14 @@
 import type { RefObject } from 'react'
 import { useEffect, useRef } from 'react'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
-import { ROW_SELECTOR } from './column-picker-constants'
+import { CRUMB_SELECTOR, ROW_SELECTOR } from './column-picker-constants'
 
 /** Options for {@link useColumnPickerFocus}. @internal */
 type ColumnPickerFocusOptions = {
 	/** The list of the column that scrolls and holds the rows. */
 	listRef: RefObject<HTMLDivElement | null>
-	/** The column's search box: focus lands here when the column has no rows. */
-	searchRef: RefObject<HTMLInputElement | null>
+	/** The header of the column. When the column has no rows, focus lands on its search box, else on its last crumb. */
+	headerRef: RefObject<HTMLDivElement | null>
 	/** The row that has the Tab stop of the column, or -1 when there are no rows. */
 	activeIndex: number
 	/** The rows are still loading. */
@@ -23,6 +23,14 @@ type ColumnPickerFocusOptions = {
 	onFocusHandled: () => void
 }
 
+/** The control of a header that takes the focus when its column has no rows: the search box, else the last crumb. */
+function headerFallback(header: HTMLDivElement | null): HTMLElement | null | undefined {
+	return (
+		header?.querySelector('input') ??
+		[...(header?.querySelectorAll<HTMLElement>(CRUMB_SELECTOR) ?? [])].at(-1)
+	)
+}
+
 /** Sentinel for "focus the active row once the rows exist". */
 const ACTIVE_ROW = -1
 
@@ -31,7 +39,8 @@ const ACTIVE_ROW = -1
  * which focuses the checkbox of a row. For a row outside the window, it
  * scrolls the row in first and focuses it when it mounts. The hook also
  * answers the `wantsFocus` request of the picker: it focuses the active row
- * when the rows have loaded, or the search box when there are no rows. Each
+ * when the rows have loaded. When there are no rows, it focuses the search box,
+ * else the last crumb, so the focus stays in a narrow picker. Each
  * focus goes through `focusFromInput`, so a pointer press shows no ring on
  * a checkbox. The search box shows its ring, as a text field does.
  *
@@ -39,7 +48,7 @@ const ACTIVE_ROW = -1
  */
 export function useColumnPickerFocus({
 	listRef,
-	searchRef,
+	headerRef,
 	activeIndex,
 	loading,
 	virtualize,
@@ -75,7 +84,7 @@ export function useColumnPickerFocus({
 		if (loading) return false
 
 		if (activeIndex < 0) {
-			focusFromInput(searchRef.current)
+			focusFromInput(headerFallback(headerRef.current))
 
 			settle()
 
