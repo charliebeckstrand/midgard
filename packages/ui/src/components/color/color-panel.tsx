@@ -99,7 +99,7 @@ export type ColorPanelProps = ColorPanelNativeProps &
 /**
  * Inline color picker: a saturation/brightness field with hue and optional
  * alpha sliders, hex and RGB channel inputs, preset swatches, and an eyedropper.
- * The eyedropper is disabled where the platform has no `EyeDropper` API.
+ * The eyedropper shows only where the platform has the `EyeDropper` API.
  * Holds HSVA internally so drags stay lossless. It speaks a hex string (default) or an HSVA object
  * through `value`/`onValueChange` per `format`. It takes the step of the
  * nearest density scope, and an explicit `size` opens a scope on the panel.

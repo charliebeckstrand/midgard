@@ -580,19 +580,18 @@ describe('ColorPanel', () => {
 			expect(commits).toEqual([true])
 		})
 
-		// The server cannot read the API, so it draws the button enabled, and the
-		// hydration render agrees. The button keeps its place in each browser:
-		// where the API exists it stays enabled, else the render after hydration
-		// disables it.
+		// The server cannot read the API, so it draws no button, and the
+		// hydration render agrees. The render after hydration adds the button
+		// only where the API exists.
 		it.each([
 			['exists', true],
 			['does not exist', false],
-		])('hydrates the server button, which keeps its place where the API %s', (_, api) => {
+		])('adds the button after hydration only where the API %s', (_, api) => {
 			const element = <ColorPanel defaultValue="#3b82f6" />
 
 			const markup = renderToString(element)
 
-			expect(markup).toContain('color-eyedropper')
+			expect(markup).not.toContain('color-eyedropper')
 
 			if (api) stubEyeDropper()
 
@@ -604,10 +603,17 @@ describe('ColorPanel', () => {
 
 			expect(onRecoverableError).not.toHaveBeenCalled()
 
-			const button = getSlot(container, 'color-eyedropper')
+			const button = bySlot(container, 'color-eyedropper')
 
-			if (api) expect(button).not.toHaveAttribute('aria-disabled')
-			else expect(button).toHaveAttribute('aria-disabled', 'true')
+			if (api) expect(button).toBeInTheDocument()
+			else expect(button).toBeNull()
+		})
+
+		// A client render where the API does not exist draws no button.
+		it('draws no eyedropper where the API does not exist', () => {
+			const { container } = renderUI(<ColorPanel defaultValue="#3b82f6" />)
+
+			expect(bySlot(container, 'color-eyedropper')).toBeNull()
 		})
 
 		// The pick settles after the panel locked. The write refuses it, though

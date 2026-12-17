@@ -192,11 +192,6 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 		reason: 'A color swatch is 25 px, and the swatches are closer than 44 px.',
 	},
 	{
-		finding: 'crowded color-panel/color-eyedropper',
-		paths: ['/color'],
-		reason: 'The eyedropper of the color panel is 38 px wide, beside the copy button.',
-	},
-	{
 		finding: 'crowded rating-star/rating-half',
 		paths: ['/rating'],
 		reason: 'A half of a star of Rating is 10 × 20 px, against the other half.',
