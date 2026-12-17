@@ -6,6 +6,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { useAnnounceOnAppear } from '../../hooks/a11y/use-announce-on-appear'
 import { useControllableFlag } from '../../hooks/use-controllable'
+import { focusDropped } from '../../primitives/focus/focus-dropped'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
@@ -45,18 +46,39 @@ export function AlertState({
 	// The announcer reads `ref`, so a consumer `ref` joins it.
 	const setRoot = useComposedRefs(ref, consumerRef)
 
-	// Set when the close button is pressed. The focus moves only on the commit
-	// that closes the alert, because a controlled alert can stay open.
-	const closePressedRef = useRef(false)
+	// The press of the close button, with the target that it names. It lives to
+	// the end of its task, as a refused set does in `useControllable`: a close
+	// that the owner accepts commits in that task, and a close that it refuses
+	// commits nothing, so a later close by the owner moves no focus.
+	const pressRef = useRef<{ returnFocusTo: AlertProps['returnFocusTo'] } | null>(null)
 
 	useLayoutEffect(() => {
-		if (open || !closePressedRef.current) return
+		const press = pressRef.current
 
-		closePressedRef.current = false
+		if (open || !press) return
+
+		pressRef.current = null
 
 		// Moves focus to the caller's element rather than <body> (WCAG 2.4.3).
-		focusFromInput(returnFocusTo?.current)
-	}, [open, returnFocusTo])
+		focusFromInput(press.returnFocusTo?.current)
+	}, [open])
+
+	// An owner can unmount the alert when the press closes it, so the close above
+	// never runs. The browser then drops the focus to the body. The focus goes
+	// back in a microtask, after the commit removes the alert, and only from the
+	// body, as the floating focus return does.
+	useLayoutEffect(
+		() => () => {
+			const press = pressRef.current
+
+			if (!press) return
+
+			queueMicrotask(() => {
+				if (focusDropped()) focusFromInput(press.returnFocusTo?.current)
+			})
+		},
+		[],
+	)
 
 	// Screen readers can miss `role="status"` (info/success) when the live
 	// region and its text are inserted together, so an alert that opens mirrors
@@ -80,9 +102,17 @@ export function AlertState({
 				aria-label={intl.formatMessage(intlMessages.close)}
 				icon={X}
 				onClick={() => {
-					closePressedRef.current = true
+					const press = { returnFocusTo }
+
+					pressRef.current = press
 
 					setOpen(false)
+
+					// Queued after the owner sets state, so the commit of an accepted
+					// close runs first.
+					queueMicrotask(() => {
+						if (pressRef.current === press) pressRef.current = null
+					})
 				}}
 			/>
 		</div>
