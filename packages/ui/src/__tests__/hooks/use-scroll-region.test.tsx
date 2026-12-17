@@ -48,6 +48,19 @@ describe('useScrollRegion', () => {
 		expect(result.current).toBe(first)
 	})
 
+	// React attaches a new callback ref again, so the new setting reaches the node.
+	it('returns a new callback ref when focusable changes', () => {
+		const { result, rerender } = renderHook(({ focusable }) => useScrollRegion({ focusable }), {
+			initialProps: { focusable: false },
+		})
+
+		const first = result.current
+
+		rerender({ focusable: true })
+
+		expect(result.current).not.toBe(first)
+	})
+
 	it('is a no-op when called with null', () => {
 		const { result } = renderHook(() => useScrollRegion())
 
