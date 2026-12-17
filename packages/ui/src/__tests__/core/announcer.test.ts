@@ -94,6 +94,22 @@ describe('announce', () => {
 		expect(liveRegion('polite')?.textContent).toBe('Copied\u00A0')
 	})
 
+	it('changes the region text when the same message repeats across an await in one task', async () => {
+		announce('Saved')
+
+		await flushAnnouncer()
+
+		announce('Saving')
+
+		await flushMicrotasks()
+
+		announce('Saved')
+
+		await flushAnnouncer()
+
+		expect(liveRegion('polite')?.textContent).toBe('Saved\u00A0')
+	})
+
 	it('writes the first text 100ms after the next paint once it creates the region', async ({
 		clock,
 	}) => {
