@@ -57,19 +57,30 @@ const script: Script = await import(pathToFileURL(PROVE).href)
 // A stub of the vitest bin. Its one test passes while `src/a.js` returns 2,
 // and it writes the JSON report of vitest to the `--outputFile` path. The
 // failure message of each failed run comes from `FAILS`, in turn. A `run`
-// that does not name `src/a.test.js` runs no test. Each call adds its
-// arguments as one line to `node_modules/.calls`.
+// runs the test of each file that it names of `src/a.test.js` and, with
+// `--config`, `src/browser/a.test.js`. `list` lists the files that it names
+// under `src/browser/`, and fails when `node_modules/.list-fails` exists.
+// Each call adds its arguments as one line to
+// `node_modules/.calls`.
 const stub = (fails: string[]) => `#!/usr/bin/env node
 const { appendFileSync, existsSync, readFileSync, writeFileSync } = require('node:fs')
 appendFileSync('node_modules/.calls', process.argv.slice(2).join(' ') + '\\n')
+if (process.argv[2] === 'list') {
+  if (existsSync('node_modules/.list-fails')) process.exit(1)
+  const json = process.argv.find((arg) => arg.startsWith('--json=')).slice(7)
+  const listed = process.argv.filter((arg) => arg.startsWith('src/browser/'))
+  writeFileSync(json, JSON.stringify(listed.map((file) => ({ file: process.cwd() + '/' + file, projectName: 'browser' }))))
+  process.exit(0)
+}
 const out = process.argv.find((arg) => arg.startsWith('--outputFile=')).slice(13)
 const ok = readFileSync('src/a.js', 'utf8').includes('return 2')
 const FAILS = ${JSON.stringify(fails)}
 const count = existsSync('node_modules/.fails') ? Number(readFileSync('node_modules/.fails', 'utf8')) : 0
 if (!ok) writeFileSync('node_modules/.fails', String(count + 1))
 const test = { fullName: 'a two', status: ok ? 'passed' : 'failed', failureMessages: ok ? [] : [FAILS[Math.min(count, FAILS.length - 1)]] }
-const named = process.argv.includes('related') || process.argv.includes('src/a.test.js')
-writeFileSync(out, JSON.stringify({ testResults: named ? [{ name: process.cwd() + '/src/a.test.js', status: ok ? 'passed' : 'failed', message: '', assertionResults: [test] }] : [] }))
+const file = process.argv.includes('--config') ? 'src/browser/a.test.js' : 'src/a.test.js'
+const named = process.argv.includes('related') || process.argv.includes(file)
+writeFileSync(out, JSON.stringify({ testResults: named ? [{ name: process.cwd() + '/' + file, status: ok ? 'passed' : 'failed', message: '', assertionResults: [test] }] : [] }))
 `
 
 const ASSERTION = 'AssertionError: expected 1 to be 2'
@@ -548,6 +559,74 @@ describe('prove.mjs', () => {
 		)
 
 		expect(readFileSync(join(dir, 'src', 'a.js'), 'utf8')).toContain('// the a')
+	})
+
+	it('runs the direct browser test files of a file with --browser direct', () => {
+		const dir = makeRepo()
+
+		const out = join(dir, '..', `${dir.split('/').pop()}-out`)
+
+		const mutants = join(dir, '..', `${dir.split('/').pop()}-mutants.json`)
+
+		writeFileSync(
+			mutants,
+			JSON.stringify([{ path: 'src/a.js', find: 'return 2', replace: 'return 3' }]),
+		)
+
+		writeFileSync(
+			join(dir, 'package.json'),
+			JSON.stringify({
+				scripts: { test: 'vitest run', 'test:browser': 'vitest run --config browser.config.ts' },
+			}),
+		)
+
+		mkdirSync(join(dir, 'src', 'browser'))
+
+		writeFileSync(join(dir, 'src', 'browser', 'a.test.js'), "import { a } from '../a.js'\n")
+
+		const run = (...args: string[]) =>
+			spawnSync('node', [PROVE, '--out', out, ...args], { cwd: dir, encoding: 'utf8' })
+
+		expect(run('--browser', 'direct').stderr).toContain('--browser direct needs --mutants')
+
+		let last = run('--mutants', mutants, '--browser', 'direct')
+
+		while (last.status === 3) last = run()
+
+		expect(last.status).toBe(0)
+
+		expect(readFileSync(join(out, 'hunks.tsv'), 'utf8').split('\n')[1]).toBe(
+			'm1\tsrc/a.js\t3\tmutant\tassertion\tsrc/a.test.js > a two ; src/browser/a.test.js > a two\t',
+		)
+
+		expect(last.stdout).toContain('Browser files: the direct browser test files of each file.')
+
+		const calls = readFileSync(join(dir, 'node_modules', '.calls'), 'utf8').split('\n')
+
+		expect(calls.filter((line) => line.startsWith('list '))).toEqual([
+			expect.stringMatching(
+				/^list --filesOnly --json=\S+ src\/a\.test\.js src\/browser\/a\.test\.js --config browser\.config\.ts$/,
+			),
+		])
+
+		expect(calls.filter((line) => line.includes('--config'))).toContainEqual(
+			expect.stringMatching(/^run --passWithNoTests src\/browser\/a\.test\.js --config /),
+		)
+
+		const failed = join(dir, '..', `${dir.split('/').pop()}-failed`)
+
+		const again = (...args: string[]) =>
+			spawnSync('node', [PROVE, '--out', failed, ...args], { cwd: dir, encoding: 'utf8' })
+
+		writeFileSync(join(dir, 'node_modules', '.list-fails'), '')
+
+		last = again('--mutants', mutants, '--browser', 'direct')
+
+		while (last.status === 3) last = again()
+
+		expect(readFileSync(join(failed, 'hunks.tsv'), 'utf8').split('\n')[1]).toBe(
+			'm1\tsrc/a.js\t3\tmutant\tn/a\t\t`vitest list` of the direct browser test files failed',
+		)
 	})
 
 	it('runs only the files of --tests, and no suite for a file with no direct test', () => {

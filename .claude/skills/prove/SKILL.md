@@ -1,7 +1,7 @@
 ---
 name: prove
 description: Find the tests that fail without each source hunk of a change, with one script that undoes one hunk at a time, runs the tests of the file, and restores the tree. Its mutant mode runs seeded bugs in the same way. Use for the proof of `workflow` §1.1, for a test-gap claim, for a "without the fix" run, or to find what the tests of a unit miss. The `prover` agent preloads it.
-argument-hint: [--base <ref>] [--change <ref>] [--paths <a,b>] [--browser <a,b>] | --mutants <file> [--tests <a,b>]
+argument-hint: [--base <ref>] [--change <ref>] [--paths <a,b>] [--browser <a,b>] | --mutants <file> [--tests <a,b>] [--browser direct]
 ---
 
 # Prove
@@ -25,7 +25,7 @@ node .claude/skills/prove/scripts/prove.mjs --out <dir> [--base <ref>] [--change
 | `--base` | The ref that the change starts from. | `git merge-base origin/main <change>`. |
 | `--change` | A commit. The script checks it out in a worktree in `<out>/wt` and installs it. | The working tree, also with edits that you did not commit. |
 | `--paths` | The source paths to examine, relative to the root. | Each changed file that is not a test or a bench. |
-| `--browser` | Browser test files to run for each hunk, relative to the root. | None. |
+| `--browser` | Browser test files to run for each hunk, relative to the root. With `--mutants`, `direct` runs the direct browser test files of each file (§4.3). | None. |
 | `--budget` | The seconds after which a call stops. | 480. |
 | `--mutants` | A JSON file of seeded edits, in place of the hunks of a change (§4). It takes no `--base` and no `--paths`. | None. |
 | `--tests` | With `--mutants`, the test files to run, relative to the root. | The direct test files (§4.3). |
@@ -106,13 +106,18 @@ It follows one file between a test and the file.
 Give a test that reaches the file through two files, such as a barrel that re-exports another barrel, with `--tests`.
 A file with no direct test file is `n/a`, and runs no test.
 
-4.4 For an edit, `assertion` means that the tests catch it, and `survived` means that no test fails with it.
+4.4 The direct test files of §4.3 run with the `test` script, which leaves out each browser test file.
+With `--browser direct`, the script also runs, with the `test:browser` script, each direct test file that `vitest list` of that script includes.
+A file with no such test file runs only its direct test files.
+
+4.5 For an edit, `assertion` means that the tests catch it, and `survived` means that no test fails with it.
 A `crash` catches a bug only when the code loads and then throws, such as after the edit removes a guard.
 An edit that does not load is a bad seed.
 A survivor is a fact, not a verdict.
 The caller judges if the edit is equivalent, or if the unit needs a test.
 
-4.5 The `workflow` skill runs this mode on the changed `ui` source before a pull request opens (`workflow` §1.4).
-The `Seed` workflow (`.github/workflows/seed.yml`) runs it again when the pull request opens, and writes a comment on the pull request with each edit that survived.
+4.6 The `workflow` skill runs this mode on the changed `ui` source before a pull request opens (`workflow` §1.4).
+The `Seed` workflow (`.github/workflows/seed.yml`) runs it again when the pull request opens.
+It runs each edit that survived again with `--browser direct`, and writes a comment on the pull request with each edit that survived.
 `workflow` §1.5 gives the next step for each edit that survives.
 

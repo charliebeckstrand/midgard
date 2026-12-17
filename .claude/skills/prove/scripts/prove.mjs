@@ -7,7 +7,7 @@
  *   node .claude/skills/prove/scripts/prove.mjs --out <dir> [--base <ref>]
  *     [--change <ref>] [--paths <a,b>] [--browser <a,b>] [--budget <seconds>]
  *   node .claude/skills/prove/scripts/prove.mjs --out <dir> --mutants <file>
- *     [--tests <a,b>] [--change <ref>] [--browser <a,b>] [--budget <seconds>]
+ *     [--tests <a,b>] [--change <ref>] [--browser <a,b> | direct] [--budget <seconds>]
  *   node .claude/skills/prove/scripts/prove.mjs --out <dir> --cleanup
  *
  * The first call writes the plan to `<out>/state.json`, and ends. A later call
@@ -36,7 +36,8 @@
  * With `--mutants`, the script reads seeded edits in place of the hunks. It
  * applies each edit to its file, runs the direct test files of the file in
  * place of `vitest related`, and restores the file. The same results then
- * tell whether the tests catch the edit.
+ * tell whether the tests catch the edit. With `--browser direct`, it also runs
+ * the direct test files of the file that the `test:browser` script includes.
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -504,6 +505,8 @@ function plan(args) {
 		throw new Error('--mutants takes no --base and no --paths')
 	}
 
+	if (args.browser === 'direct' && !args.mutants) throw new Error('--browser direct needs --mutants')
+
 	const top = git(process.cwd(), ['rev-parse', '--show-toplevel']).trim()
 
 	const out = resolve(args.out)
@@ -545,7 +548,8 @@ function plan(args) {
 		change,
 		mutants: args.mutants ? resolve(args.mutants) : null,
 		tests: args.tests ? args.tests.split(',') : null,
-		browser: args.browser ? args.browser.split(',') : [],
+		browser: args.browser && args.browser !== 'direct' ? args.browser.split(',') : [],
+		browserDirect: args.browser === 'direct',
 		startStatus,
 		startWorktrees,
 		baselines: {},
@@ -619,6 +623,31 @@ function plan(args) {
 }
 
 /**
+ * The files of `files` that the Vitest projects of `pkg` include, relative to
+ * its folder, or `null` when `vitest list` fails. `vitest list` reads the
+ * config and starts no browser.
+ */
+function included(state, pkg, files) {
+	if (files.length === 0) return []
+
+	const out = join(state.out, 'runs', 'list.json')
+
+	const bin = join(pkg.dir, 'node_modules', '.bin', 'vitest')
+
+	const result = spawnSync(bin, ['list', '--filesOnly', `--json=${out}`, ...files, ...pkg.args], {
+		cwd: pkg.dir,
+		env: { ...process.env, ...pkg.env, FORCE_COLOR: '0' },
+		stdio: 'ignore',
+	})
+
+	if (result.status !== 0 || !existsSync(out)) return null
+
+	const listed = new Set(JSON.parse(readFileSync(out, 'utf8')).map((e) => relative(pkg.dir, e.file)))
+
+	return files.filter((f) => listed.has(f))
+}
+
+/**
  * Runs the baseline of one file: its related tests, or for a seeded edit its
  * direct tests (or `--tests`), and the browser files.
  */
@@ -653,13 +682,19 @@ function baseline(state, path) {
 		failed: [...run.tests].filter(([, t]) => t.status === 'failed').map(([k]) => k),
 	}
 
-	const browser = state.browser.filter((f) => packageOf(state.root, f, 'test:browser')?.dir === pkg.dir)
+	const bpkg = packageOf(state.root, path, 'test:browser')
 
-	if (browser.length > 0) {
-		const bpkg = packageOf(state.root, browser[0], 'test:browser')
+	const bfiles = !bpkg
+		? []
+		: state.browserDirect
+			? included(state, bpkg, direct)
+			: state.browser
+					.filter((f) => packageOf(state.root, f, 'test:browser')?.dir === bpkg.dir)
+					.map((f) => relative(bpkg.dir, resolve(state.root, f)))
 
-		const bfiles = browser.map((f) => relative(bpkg.dir, resolve(state.root, f)))
+	if (!bfiles) return { error: '`vitest list` of the direct browser test files failed' }
 
+	if (bfiles.length > 0) {
 		const brun = vitest(state, bpkg, bfiles, 'run', `${label}-browser`)
 
 		if (!brun.tests) return { error: `the browser baseline wrote no report (runs/${label}-browser.log)` }
@@ -907,7 +942,7 @@ function table(state) {
 			.map(([k, n]) => `${k} ${n}`)
 			.join(', ')}.`,
 		`Baseline failures left out: ${Object.values(state.baselines).reduce((n, b) => n + (b.failed?.length ?? 0), 0)}.`,
-		`Browser files: ${state.browser.length > 0 ? state.browser.join(', ') : 'none'}.`,
+		`Browser files: ${state.browserDirect ? 'the direct browser test files of each file' : state.browser.length > 0 ? state.browser.join(', ') : 'none'}.`,
 		`Tree: ${state.clean ? 'same as at the start' : 'CHANGED, see git status'}.`,
 		`Data: ${join(state.out, 'hunks.tsv')}, ${join(state.out, 'runs')}/`,
 	].join('\n')
@@ -930,7 +965,7 @@ function main() {
 	const args = parseArgs(process.argv.slice(2))
 
 	if (!args.out) {
-		console.error('Usage: node prove.mjs --out <dir> [--base <ref>] [--change <ref>] [--paths <a,b>] [--browser <a,b>] [--budget <s>] | --mutants <file> [--tests <a,b>] | --cleanup')
+		console.error('Usage: node prove.mjs --out <dir> [--base <ref>] [--change <ref>] [--paths <a,b>] [--browser <a,b>] [--budget <s>] | --mutants <file> [--tests <a,b>] [--browser direct] | --cleanup')
 
 		process.exit(1)
 	}
