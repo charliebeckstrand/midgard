@@ -1,10 +1,9 @@
 'use client'
 
 import type { ReactNode, RefObject } from 'react'
-import { useEffect, useState } from 'react'
 import { CardDescription, CardTitle } from '../../components/card'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'
-import { useLayer } from '../../hooks/use-layer'
+import { useKeyboardFocusWithin } from '../../hooks/use-keyboard-focus-within'
 import { useTruncation } from '../../hooks/use-truncation'
 import { k } from '../../recipes/kata/dashboard'
 import { hasContent } from '../../utilities/children'
@@ -16,64 +15,6 @@ import { DashboardTileHint } from './dashboard-tile-hint'
  * tooltip of its own, so the reveal of the title does not also show.
  */
 const HINT_SELECTOR = '[data-slot=dashboard-tile-hint]'
-
-/**
- * Whether the keyboard focus is in `scope`, until an Escape press. The focus
- * must match `:focus-visible`, so a click that focuses a widget of the tile
- * shows no reveal. A focus on the hint button does not count, because the
- * hint shows there. Escape puts the reveal away until the focus leaves the
- * scope (WCAG 1.4.13), as it closes a `Tooltip`.
- *
- * @param scope - The tile. A focus on any of its controls or of its widget counts.
- * @param enabled - Whether the reveal has text to show. A reveal with none takes no Escape press.
- * @internal
- */
-function useKeyboardFocusWithin(scope: RefObject<HTMLElement | null>, enabled: boolean): boolean {
-	const [focused, setFocused] = useState(false)
-
-	const [dismissed, setDismissed] = useState(false)
-
-	// Adjusted during render: the focus that the press dismissed has left the scope.
-	if (dismissed && !focused) setDismissed(false)
-
-	useLayer({
-		open: enabled && focused && !dismissed,
-		transient: true,
-		onEscape: () => setDismissed(true),
-	})
-
-	useEffect(() => {
-		const node = scope.current
-
-		if (!node) return
-
-		const focusIn = (event: FocusEvent) => {
-			const target = event.target
-
-			setFocused(
-				target instanceof Element &&
-					target.matches(':focus-visible') &&
-					!target.matches(HINT_SELECTOR),
-			)
-		}
-
-		const focusOut = (event: FocusEvent) => {
-			if (!node.contains(event.relatedTarget as Node | null)) setFocused(false)
-		}
-
-		node.addEventListener('focusin', focusIn)
-
-		node.addEventListener('focusout', focusOut)
-
-		return () => {
-			node.removeEventListener('focusin', focusIn)
-
-			node.removeEventListener('focusout', focusOut)
-		}
-	}, [scope])
-
-	return focused && !dismissed
-}
 
 /** Props for {@link DashboardTileHeader}. @internal */
 export type DashboardTileHeaderProps = {
@@ -153,7 +94,7 @@ export function DashboardTileHeader({
 
 	const enabled = (titleCut || descriptionCut) && !editing
 
-	const held = useKeyboardFocusWithin(shell, enabled)
+	const held = useKeyboardFocusWithin(shell, enabled, HINT_SELECTOR)
 
 	const hasTitle = title !== undefined
 
