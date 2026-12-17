@@ -118,6 +118,14 @@ describe('Input affix text', () => {
 		rerender(<Input aria-label="Weight" suffix="kg" />)
 
 		expect(screen.getByText('kg')).not.toHaveAttribute('aria-disabled')
+
+		rerender(
+			<Control disabled>
+				<Input aria-label="Weight" suffix="kg" />
+			</Control>,
+		)
+
+		expect(screen.getByText('kg')).toHaveAttribute('aria-disabled', 'true')
 	})
 })
 
