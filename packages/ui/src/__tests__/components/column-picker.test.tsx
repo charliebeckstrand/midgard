@@ -854,7 +854,8 @@ describe('ColumnPicker', () => {
 
 			fireEvent.click(screen.getByRole('button', { name: 'East' }))
 
-			const trail = screen.getByRole('navigation')
+			// A name of its own, so the landmark list tells it apart from the breadcrumb of the page.
+			const trail = screen.getByRole('navigation', { name: 'Column path' })
 
 			expect(
 				within(trail)

@@ -117,7 +117,10 @@ export function ColumnPickerHeader({
 	return (
 		<div ref={ref} data-slot="column-picker-header" className={cn(k.column.header)}>
 			{crumbs ? (
-				<Breadcrumb className={cn(k.column.titleRow)}>
+				<Breadcrumb
+					aria-label={intl.formatMessage(messages.trail)}
+					className={cn(k.column.titleRow)}
+				>
 					<BreadcrumbList className={cn(k.column.trail)}>
 						{trail.map((crumb) => (
 							<Fragment key={crumb.level}>
