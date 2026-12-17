@@ -1,12 +1,17 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { useComboboxTrigger } from '../../components/combobox/use-combobox-trigger'
+import type { KeyboardSettled } from '../../hooks/use-keyboard-settled'
 import { makePointerEvent } from '../helpers'
 
-function setup(
-	open: boolean,
-	keyboardSettled: (callback: () => void) => void = (callback) => callback(),
-) {
+/** A keyboard wait that runs each callback at once, as a mouse press does. */
+const settledNow: KeyboardSettled = {
+	schedule: (callback) => callback(),
+	cancel: () => {},
+	pending: () => false,
+}
+
+function setup(open: boolean, keyboardSettled: KeyboardSettled = settledNow) {
 	const close = vi.fn()
 
 	const setOpen = vi.fn()
@@ -73,8 +78,11 @@ describe('useComboboxTrigger', () => {
 	it('opens only when the keyboard stops its motion', () => {
 		let settle: (() => void) | undefined
 
-		const { handler, setOpen, focus } = setup(false, (callback) => {
-			settle = callback
+		const { handler, setOpen, focus } = setup(false, {
+			...settledNow,
+			schedule: (callback) => {
+				settle = callback
+			},
 		})
 
 		handler(makePointerEvent<HTMLElement>())
@@ -87,6 +95,34 @@ describe('useComboboxTrigger', () => {
 		settle?.()
 
 		expect(setOpen).toHaveBeenCalledWith(true)
+	})
+
+	it('cancels an open that waits for the keyboard', () => {
+		const cancel = vi.fn()
+
+		const schedule = vi.fn()
+
+		const { handler, setOpen, close, focus } = setup(false, {
+			schedule,
+			cancel,
+			pending: () => true,
+		})
+
+		const event = makePointerEvent<HTMLElement>()
+
+		handler(event)
+
+		expect(event.preventDefault).toHaveBeenCalled()
+
+		expect(cancel).toHaveBeenCalled()
+
+		expect(schedule).not.toHaveBeenCalled()
+
+		expect(focus).not.toHaveBeenCalled()
+
+		expect(setOpen).not.toHaveBeenCalled()
+
+		expect(close).not.toHaveBeenCalled()
 	})
 
 	it('opens from a press on the frame itself', () => {

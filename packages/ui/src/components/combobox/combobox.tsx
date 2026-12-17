@@ -481,7 +481,9 @@ export function Combobox<T>({
 
 	const attachOptions = useComposedRefs(optionsRef, setOptionsNode)
 
-	const { schedule: keyboardSettled, cancel: cancelPendingOpen } = useKeyboardSettled()
+	const keyboardWait = useKeyboardSettled()
+
+	const { schedule: keyboardSettled, cancel: cancelPendingOpen } = keyboardWait
 
 	const {
 		query,
@@ -637,7 +639,7 @@ export function Combobox<T>({
 		setOpen: setOpenGuarded,
 		inputRef,
 		isLocked,
-		keyboardSettled,
+		keyboardSettled: keyboardWait,
 	})
 
 	const hasValue = hasOptionSelection(value, multiple)

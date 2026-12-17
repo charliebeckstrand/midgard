@@ -100,29 +100,29 @@ describe('Combobox chevron press area on a coarse pointer (real browser)', () =>
 
 		await expect.poll(expanded).toBe('false')
 
+		// A tap opens the menu when the keyboard settles, as the focus does.
 		await commands.tapPointer(TOGGLE, start)
 
-		await expect.poll(expanded).toBe('true')
+		await expect.poll(expanded, { timeout: budget(3000) }).toBe('true')
 
 		// The center of the chevron.
 		await commands.tapPointer(TOGGLE)
 
 		await expect.poll(expanded).toBe('false')
 	})
-	it('stays closed when a tap closes it before the keyboard settles', async () => {
+	it('stays closed when a second tap comes before the keyboard settles', async () => {
 		renderCombobox()
 
-		// The tap focuses the input and opens the menu. The focus also starts an
-		// open that waits for the keyboard, about 60 frames with no keyboard.
+		// The tap focuses the input and starts an open that waits for the keyboard,
+		// about 60 frames with no keyboard. The menu stays closed in that time.
 		await commands.tapPointer(TOGGLE)
 
-		await expect.poll(expanded).toBe('true')
+		expect(expanded()).toBe('false')
 
+		// The second tap cancels the open that waits.
 		await commands.tapPointer(TOGGLE)
 
-		await expect.poll(expanded).toBe('false')
-
-		// Past the wait of the open that the focus started.
+		// Past the wait of the first tap.
 		await frames(SETTLE_FRAMES)
 
 		expect(expanded()).toBe('false')

@@ -88,7 +88,7 @@ Hooks export the option and return shapes consumers thread through their own pro
 |---|---|
 | `useKeyboardLifted` | Lifted-item state for keyboard reordering, with announcements and an Escape cancel. Each keyboard reorder uses it (CONVENTIONS §3.10). |
 | `useKeyboardFocusWithin` | Whether the keyboard focus is in a scope, until an Escape press. It holds open the truncation reveal of a title that takes no focus, as in a dashboard tile and a Kanban column. |
-| `useKeyboardSettled` | Defers a callback until the virtual keyboard settles; fires immediately on desktop. `cancel` drops a pending callback. |
+| `useKeyboardSettled` | Defers a callback until the virtual keyboard settles; fires immediately when the last input was not a touch press. `cancel` drops a pending callback, and `pending` tells if one waits. |
 | `useHoverAcrossScroll` | Hides a chart/map tooltip while scrolling and recomputes hover at the pointer once the scroll settles. |
 
 ### Accessibility

@@ -1,6 +1,18 @@
-import { renderHook } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, renderHook } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useKeyboardSettled } from '../../hooks/use-keyboard-settled'
+import { __resetLastInput } from '../../utilities/last-input'
+
+/** Gives the page a last input of the pointer type: a tap, or a mouse press. */
+function press(pointerType: 'touch' | 'mouse') {
+	fireEvent.pointerDown(document.body, { pointerType })
+
+	fireEvent.pointerUp(document.body, { pointerType })
+}
+
+afterEach(() => {
+	__resetLastInput()
+})
 
 /**
  * Stubs the frame pair. Each request gives `handle` and keeps its callback,
@@ -37,7 +49,7 @@ describe('useKeyboardSettled', () => {
 			touch: false,
 		},
 		{
-			name: 'fires callback immediately on non-touch devices even when visualViewport is present',
+			name: 'fires callback immediately after a mouse press even when visualViewport is present',
 			viewport: 1,
 			touch: false,
 		},
@@ -52,10 +64,7 @@ describe('useKeyboardSettled', () => {
 			viewport === null ? null : { height: window.innerHeight * viewport },
 		)
 
-		// jsdom puts its own `ontouchstart` on the window, so a device with no touch
-		// needs a delete. `vi.stubGlobal` cannot remove a key.
-		if (touch) vi.stubGlobal('ontouchstart', null)
-		else if ('ontouchstart' in window) Reflect.deleteProperty(window, 'ontouchstart')
+		press(touch ? 'touch' : 'mouse')
 
 		const { result } = renderHook(() => useKeyboardSettled())
 
@@ -83,7 +92,7 @@ describe('useKeyboardSettled', () => {
 
 		vi.stubGlobal('visualViewport', viewport)
 
-		vi.stubGlobal('ontouchstart', null)
+		press('touch')
 
 		const frames = stubFrames()
 
@@ -108,7 +117,7 @@ describe('useKeyboardSettled', () => {
 
 		vi.stubGlobal('visualViewport', viewport)
 
-		vi.stubGlobal('ontouchstart', null)
+		press('touch')
 
 		const frames = stubFrames()
 
@@ -128,7 +137,7 @@ describe('useKeyboardSettled', () => {
 	it('bails out and fires after 60 frames even if the viewport never changes', () => {
 		vi.stubGlobal('visualViewport', { height: window.innerHeight })
 
-		vi.stubGlobal('ontouchstart', null)
+		press('touch')
 
 		const frames = stubFrames()
 
@@ -146,7 +155,7 @@ describe('useKeyboardSettled', () => {
 	it('cancels a pending rAF when invoked a second time', () => {
 		vi.stubGlobal('visualViewport', { height: window.innerHeight })
 
-		vi.stubGlobal('ontouchstart', null)
+		press('touch')
 
 		const { cancel } = stubFrames(99)
 
@@ -165,7 +174,7 @@ describe('useKeyboardSettled', () => {
 
 		vi.stubGlobal('visualViewport', viewport)
 
-		vi.stubGlobal('ontouchstart', null)
+		press('touch')
 
 		const frames = stubFrames(7)
 
@@ -190,10 +199,34 @@ describe('useKeyboardSettled', () => {
 		expect(first).not.toHaveBeenCalled()
 	})
 
+	it('reports a callback that waits as pending until it fires', () => {
+		const viewport = { height: window.innerHeight }
+
+		vi.stubGlobal('visualViewport', viewport)
+
+		press('touch')
+
+		const frames = stubFrames()
+
+		const { result } = renderHook(() => useKeyboardSettled())
+
+		expect(result.current.pending()).toBe(false)
+
+		result.current.schedule(vi.fn())
+
+		expect(result.current.pending()).toBe(true)
+
+		viewport.height = window.innerHeight / 2
+
+		frames.run(6)
+
+		expect(result.current.pending()).toBe(false)
+	})
+
 	it('cancels a pending rAF on cancel', () => {
 		vi.stubGlobal('visualViewport', { height: window.innerHeight })
 
-		vi.stubGlobal('ontouchstart', null)
+		press('touch')
 
 		const { cancel } = stubFrames(7)
 
@@ -209,7 +242,7 @@ describe('useKeyboardSettled', () => {
 	it('cancels any pending rAF on unmount', () => {
 		vi.stubGlobal('visualViewport', { height: window.innerHeight })
 
-		vi.stubGlobal('ontouchstart', null)
+		press('touch')
 
 		const { cancel } = stubFrames(42)
 

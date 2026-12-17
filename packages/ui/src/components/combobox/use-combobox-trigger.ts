@@ -2,6 +2,7 @@
 
 import type { MouseEvent, RefObject } from 'react'
 import { useCallback } from 'react'
+import type { KeyboardSettled } from '../../hooks/use-keyboard-settled'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 
 type ComboboxTriggerParams = {
@@ -16,11 +17,11 @@ type ComboboxTriggerParams = {
 	isLocked?: () => boolean
 	/**
 	 * Runs the open when the virtual keyboard stops its motion (`useKeyboardSettled`).
-	 * The press focuses the input, and on a touch device that brings up the
-	 * keyboard. A panel that opens before the keyboard is up takes its side from
-	 * the space without the keyboard, and then jumps to the other side.
+	 * The press focuses the input, and a tap then brings up the keyboard. A panel
+	 * that opens before the keyboard is up takes its side from the space without
+	 * the keyboard, and then jumps to the other side.
 	 */
-	keyboardSettled: (callback: () => void) => void
+	keyboardSettled: KeyboardSettled
 }
 
 /**
@@ -30,7 +31,9 @@ type ComboboxTriggerParams = {
  *   slot: it toggles the menu, and prevents the default to keep focus on the
  *   input. When it opens the menu, it focuses the input and selects its text, so
  *   the next keystroke replaces the display. The menu then opens when the
- *   keyboard stops its motion, as an open from the focus of the input does. `onFrameMouseDown` is for the
+ *   keyboard stops its motion, as an open from the focus of the input does. A
+ *   press while an open waits for the keyboard cancels that open, so a second
+ *   tap stops the open that the first tap starts. `onFrameMouseDown` is for the
  *   control frame: it does the same for a press on the frame itself, and
  *   ignores a press on a child, which keeps its own handler.
  * @internal
@@ -51,11 +54,13 @@ export function useComboboxTrigger({
 
 			if (open) {
 				close()
+			} else if (keyboardSettled.pending()) {
+				keyboardSettled.cancel()
 			} else {
 				focusFromInput(inputRef.current)
 				inputRef.current?.select()
 
-				keyboardSettled(() => setOpen(true))
+				keyboardSettled.schedule(() => setOpen(true))
 			}
 		},
 		[open, close, setOpen, inputRef, isLocked, keyboardSettled],
