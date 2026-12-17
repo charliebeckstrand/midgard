@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, relative } from 'node:path'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 
 // `next` bundles its own copies of `react-dom`, and the app routes run on
 // them. The patch of `next` (`pnpm-workspace.yaml`) changes each copy. A root
@@ -26,11 +26,51 @@ const bundles = readdirSync(compiled)
 	.filter((path) => readFileSync(path, 'utf8').includes('function addTrappedEventListener('))
 	.map((path) => ({ name: relative(compiled, path), path }))
 
+/** The suffix of the folders of `next` that hold the bundle at `path`. */
+function channel(path: string) {
+	return path.includes('react-dom-experimental') ? '-experimental' : ''
+}
+
 /** The React of the bundle at `path`, from the same folder set of `next`. */
 function readReact(path: string): typeof import('react') {
-	const experimental = path.includes('react-dom-experimental')
+	return nextRequire(`next/dist/compiled/react${channel(path)}`)
+}
 
-	return nextRequire(`next/dist/compiled/react${experimental ? '-experimental' : ''}`)
+/** The part of the Scheduler of React that this test uses. */
+type Scheduler = {
+	unstable_IdlePriority: number
+	unstable_scheduleCallback(priority: number, callback: () => void): unknown
+}
+
+/** The Scheduler of the bundle at `path`, from the same folder set of `next`. */
+function readScheduler(path: string): Scheduler {
+	return nextRequire(`next/dist/compiled/scheduler${channel(path)}`)
+}
+
+/**
+ * Unmounts `root` after the current test, and then waits until the Scheduler of
+ * the bundle at `path` runs each task that it holds.
+ *
+ * @remarks
+ * A commit of the bundle puts a task on its Scheduler, which runs it after a
+ * `setImmediate`. The task of a development bundle reads `window`. When the
+ * last test of the file does not wait for it, the task can run after the
+ * teardown of jsdom, and it throws "window is not defined". The Scheduler runs
+ * an idle task after each task that has a higher priority, so the wait ends
+ * after the tasks of the unmount.
+ */
+function unmountAtEnd<T extends { unmount(): void }>(path: string, root: T): T {
+	const scheduler = readScheduler(path)
+
+	onTestFinished(async () => {
+		root.unmount()
+
+		await new Promise<void>((resolve) => {
+			scheduler.unstable_scheduleCallback(scheduler.unstable_IdlePriority, () => resolve())
+		})
+	})
+
+	return root
 }
 
 /**
@@ -73,20 +113,23 @@ describe('the patch of next for dblclick', () => {
 
 			const onDoubleClick = vi.fn()
 
-			const { result: root, targets } = dblclickTargets(() =>
-				client.hydrateRoot(
-					doc,
-					createElement(
-						'html',
-						null,
-						createElement('head'),
+			const { targets } = dblclickTargets(() =>
+				unmountAtEnd(
+					path,
+					client.hydrateRoot(
+						doc,
 						createElement(
-							'body',
+							'html',
 							null,
-							createElement('button', { type: 'button', onDoubleClick }, 'Day'),
+							createElement('head'),
+							createElement(
+								'body',
+								null,
+								createElement('button', { type: 'button', onDoubleClick }, 'Day'),
+							),
 						),
+						{ onRecoverableError: () => {} },
 					),
-					{ onRecoverableError: () => {} },
 				),
 			)
 
@@ -103,8 +146,6 @@ describe('the patch of next for dblclick', () => {
 
 				expect(onDoubleClick).toHaveBeenCalled()
 			})
-
-			root.unmount()
 		})
 
 		it('keeps the dblclick listeners of a root on an element on that element', async () => {
@@ -112,9 +153,13 @@ describe('the patch of next for dblclick', () => {
 
 			document.body.append(container)
 
+			onTestFinished(() => container.remove())
+
 			const onDoubleClick = vi.fn()
 
-			const { result: root, targets } = dblclickTargets(() => client.createRoot(container))
+			const { result: root, targets } = dblclickTargets(() =>
+				unmountAtEnd(path, client.createRoot(container)),
+			)
 
 			root.render(createElement('button', { type: 'button', onDoubleClick }, 'Day'))
 
@@ -131,10 +176,6 @@ describe('the patch of next for dblclick', () => {
 
 				expect(onDoubleClick).toHaveBeenCalled()
 			})
-
-			root.unmount()
-
-			container.remove()
 		})
 	})
 })
