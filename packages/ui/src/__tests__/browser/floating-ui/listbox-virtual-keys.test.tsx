@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Listbox, ListboxLabel, ListboxOption, ListboxOptions } from '../../../components/listbox'
+import { pageRows } from '../../../utilities/keyboard-navigation'
 import { fireEvent, optionByKey, optionKey, renderUI, screen, waitFor } from '../../helpers'
 import { budget } from '../helpers/wall-clock'
 
@@ -51,6 +52,51 @@ describe('Listbox + ListboxOptions: keys reach options outside the window', () =
 		await waitFor(() => expect(optionKey(document.activeElement?.id)).toBe(String(COUNT - 1)), {
 			timeout: budget(1500),
 		})
+	})
+
+	it('End on the closed trigger reaches the last of 5,000 options', async () => {
+		renderUI(<LargeListbox />)
+
+		screen.getByRole('combobox').focus()
+
+		await userEvent.keyboard('{End}')
+
+		await waitFor(() => expect(optionKey(document.activeElement?.id)).toBe(String(COUNT - 1)), {
+			timeout: budget(1500),
+		})
+	})
+
+	// A page is the options that fit in the panel, less one, so the option that
+	// had the focus stays in view.
+	it('PageDown and PageUp move one page of options', async () => {
+		renderUI(<LargeListbox />)
+
+		await userEvent.click(screen.getByRole('combobox'))
+
+		await userEvent.keyboard('{ArrowDown}')
+
+		await waitFor(() => expect(optionKey(document.activeElement?.id)).toBe('0'))
+
+		const panel = document.querySelector<HTMLElement>('[data-slot="popover-panel"]')
+
+		const row = document.activeElement as HTMLElement
+
+		const page = pageRows(panel?.clientHeight ?? 0, row.offsetHeight, 0)
+
+		// The panel scrolls, so one page is more than one option and less than all.
+		expect(page).toBeGreaterThan(1)
+
+		await userEvent.keyboard('{PageDown}')
+
+		await waitFor(() => expect(optionKey(document.activeElement?.id)).toBe(String(page)))
+
+		await userEvent.keyboard('{PageDown}')
+
+		await waitFor(() => expect(optionKey(document.activeElement?.id)).toBe(String(2 * page)))
+
+		await userEvent.keyboard('{PageUp}')
+
+		await waitFor(() => expect(optionKey(document.activeElement?.id)).toBe(String(page)))
 	})
 
 	it('type-ahead reaches an option outside the window', async () => {

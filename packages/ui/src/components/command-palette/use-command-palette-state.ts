@@ -174,6 +174,7 @@ export function useCommandPaletteState({
 	const rovingKeyDown = useA11yRoving(listRef, {
 		mode: 'virtual',
 		itemSelector: ITEM_SELECTOR,
+		paging: true,
 		activeDescendantRef: inputRef,
 		itemSource: virtualSourceRef,
 		activeIndexRef,

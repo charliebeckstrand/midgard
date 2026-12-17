@@ -174,6 +174,7 @@ export function PopoverPanel({
 	const handleKeyDown = useA11yRoving(panelRef, {
 		itemSelector,
 		focusOnEmpty: true,
+		paging: true,
 		typeahead,
 		trapTab,
 		manageTabIndex,

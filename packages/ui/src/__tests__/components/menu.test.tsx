@@ -1017,6 +1017,41 @@ describe('MenuItem', () => {
 		expect(calls).toEqual(['consumer', 'action'])
 	})
 
+	// jsdom measures no height, so a page moves the ten rows of the fallback.
+	const PAGED_LABELS = Array.from({ length: 15 }, (_, index) => `Item ${index}`)
+
+	it.each([
+		['dropdown', false],
+		['sheet', true],
+	])('moves focus one page on PageDown and PageUp in a %s', (_name, sheet) => {
+		if (sheet) stubMatchMedia((query) => query === NO_HOVER_QUERY || query === PHONE_QUERY)
+
+		renderUI(
+			<Menu placement="bottom-start" sheet={sheet} defaultOpen>
+				<MenuTrigger>
+					<button type="button">Open</button>
+				</MenuTrigger>
+				<MenuContent>
+					{PAGED_LABELS.map((label) => (
+						<MenuItem key={label}>{label}</MenuItem>
+					))}
+				</MenuContent>
+			</Menu>,
+		)
+
+		const items = screen.getAllByRole('menuitem')
+
+		act(() => items[0]?.focus())
+
+		expect(fireEvent.keyDown(items[0] as HTMLElement, { key: 'PageDown' })).toBe(false)
+
+		expect(items[10]).toHaveFocus()
+
+		fireEvent.keyDown(items[10] as HTMLElement, { key: 'PageUp' })
+
+		expect(items[0]).toHaveFocus()
+	})
+
 	it('ignores non-Enter/Space keys', () => {
 		const onAction = vi.fn()
 
