@@ -19,6 +19,10 @@ let assertiveRegion: HTMLElement | null = null
 // speak it.
 const firstWrites = new Map<HTMLElement, string>()
 
+// The write that waits for its microtask, by region: the text that the region showed before
+// the write, and the text to write.
+const pendingWrites = new Map<HTMLElement, { shown: string; text: string }>()
+
 /**
  * The time from the paint after a new region to its first write. VoiceOver in Safari can
  * miss text that lands sooner. React Aria's `LiveAnnouncer` waits this long for that reason.
@@ -64,8 +68,9 @@ function region(assertive: boolean): HTMLElement {
  * No-op during SSR and for empty messages.
  *
  * @remarks
- * A message equal to the current region text gets a trailing no-break space
- * (`U+00A0`), so that the repeat is a real change of text. A read of the region
+ * A message equal to the region text before the current task gets a trailing
+ * no-break space (`U+00A0`), so that the repeat is a real change of text. Of
+ * two messages in one task, the region shows the last. A read of the region
  * text must allow for this suffix.
  */
 export function announce(message: string, { assertive = false }: AnnounceOptions = {}): void {
@@ -97,15 +102,32 @@ export function announce(message: string, { assertive = false }: AnnounceOptions
 	}
 
 	// A live region speaks only a real change of text. The clear and the set run in one task,
-	// so the region shows no empty state between them. Thus a repeat of the current text gets
-	// a trailing no-break space, which screen readers do not speak. The repeat after that
-	// writes the plain text again.
-	const text = node.textContent === message ? `${message}\u00A0` : message
+	// so the region shows no empty state between them. Thus a repeat of the text that the
+	// region showed before the task gets a trailing no-break space, which screen readers do not
+	// speak. The repeat after that writes the plain text again. A second message in the same
+	// task replaces the waiting text, and compares with the same shown text.
+	const pending = pendingWrites.get(node)
+
+	const shown = pending ? pending.shown : (node.textContent ?? '')
+
+	const text = shown === message ? `${message}\u00A0` : message
+
+	if (pending) {
+		pending.text = text
+
+		return
+	}
+
+	pendingWrites.set(node, { shown, text })
 
 	node.textContent = ''
 
 	queueMicrotask(() => {
-		node.textContent = text
+		const write = pendingWrites.get(node)
+
+		pendingWrites.delete(node)
+
+		if (write) node.textContent = write.text
 	})
 }
 
@@ -118,4 +140,5 @@ export function __resetAnnouncer(): void {
 	assertiveRegion = null
 
 	firstWrites.clear()
+	pendingWrites.clear()
 }

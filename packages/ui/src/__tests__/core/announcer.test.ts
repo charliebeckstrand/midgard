@@ -68,6 +68,32 @@ describe('announce', () => {
 		expect(liveRegion('polite')?.textContent).toBe('Copied')
 	})
 
+	it('changes the region text when the same message repeats twice in one task', async () => {
+		announce('Copied')
+
+		await flushAnnouncer()
+
+		announce('Copied')
+		announce('Copied')
+
+		await flushAnnouncer()
+
+		expect(liveRegion('polite')?.textContent).toBe('Copied\u00A0')
+	})
+
+	it('writes the last message of one task', async () => {
+		announce('Copied')
+
+		await flushAnnouncer()
+
+		announce('Saved')
+		announce('Copied')
+
+		await flushAnnouncer()
+
+		expect(liveRegion('polite')?.textContent).toBe('Copied\u00A0')
+	})
+
 	it('writes the first text 100ms after the next paint once it creates the region', async ({
 		clock,
 	}) => {
