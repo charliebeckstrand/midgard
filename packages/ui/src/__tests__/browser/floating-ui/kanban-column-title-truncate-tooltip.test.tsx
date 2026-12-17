@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import {
@@ -32,18 +33,20 @@ describe('kanban column title truncation tooltip (real browser)', () => {
 		{ id: 'short', title: SHORT, items: [{ id: 'b', label: 'Bravo' }] },
 	]
 
-	function Board({ onReorder = () => {} }: { onReorder?: (next: Column[]) => void }) {
+	function Board() {
+		const [columns, setColumns] = useState(COLUMNS)
+
 		return (
 			<div style={{ width: 960 }}>
 				<button type="button">before</button>
 
 				<Kanban
-					columns={COLUMNS}
+					columns={columns}
 					getKey={(item: Item) => item.id}
-					onReorder={onReorder}
+					onReorder={setColumns}
 					aria-label="Board"
 				>
-					{COLUMNS.map((column) => (
+					{columns.map((column) => (
 						<KanbanColumn key={column.id} value={column.id}>
 							<KanbanColumnHeader>
 								<KanbanColumnTitle>{column.title}</KanbanColumnTitle>
@@ -71,12 +74,15 @@ describe('kanban column title truncation tooltip (real browser)', () => {
 		return { column, heading: getSlot(column, 'kanban-column-title') }
 	}
 
-	it('clips a long title to one line, and keeps it the name of the column', () => {
+	it('clips a long title to one line with an ellipsis', () => {
 		renderUI(<Board />)
 
 		const { heading } = parts(LONG)
 
 		expect(heading.scrollWidth).toBeGreaterThan(heading.clientWidth)
+
+		// The tooltip trigger stamps `inline-flex`, and an ellipsis paints only on a block box.
+		expect(getComputedStyle(heading)).toMatchObject({ display: 'block', textOverflow: 'ellipsis' })
 	})
 
 	it('shows the full title in a tooltip on a hover of a clipped title', async () => {
@@ -179,6 +185,25 @@ describe('kanban column title truncation tooltip (real browser)', () => {
 		expect(screen.getByRole('tooltip')).toHaveTextContent(LONG)
 
 		await userEvent.keyboard('{Escape}')
+
+		await expect.poll(() => screen.queryByRole('tooltip')).toBeNull()
+	})
+
+	// The move renders the card in the other column, and the focus follows it to
+	// a new handle there. A browser that sends no blur for the removed handle
+	// gives the first column no focus leave.
+	it('moves the focus reveal with a lifted card into the next column', async () => {
+		renderUI(<Board />)
+
+		await tabIntoColumn()
+
+		await screen.findByRole('tooltip')
+
+		await userEvent.keyboard(' ')
+
+		await userEvent.keyboard('{ArrowRight}')
+
+		await expect.poll(() => parts(SHORT).column.contains(document.activeElement)).toBe(true)
 
 		await expect.poll(() => screen.queryByRole('tooltip')).toBeNull()
 	})

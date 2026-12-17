@@ -42,11 +42,16 @@ export function useKeyboardFocusWithin(
 
 		if (!node) return
 
+		// A focus anywhere in the document decides, not only a focus in the scope.
+		// Firefox and WebKit send no blur when they remove the focused element, so
+		// a focus that a removal moves to another scope, such as a Kanban card that
+		// a move renders in the next column, gives this scope no focus leave.
 		const focusIn = (event: FocusEvent) => {
 			const target = event.target
 
 			setFocused(
 				target instanceof Element &&
+					node.contains(target) &&
 					target.matches(':focus-visible') &&
 					!(ignore !== undefined && target.matches(ignore)),
 			)
@@ -56,12 +61,14 @@ export function useKeyboardFocusWithin(
 			if (!node.contains(event.relatedTarget as Node | null)) setFocused(false)
 		}
 
-		node.addEventListener('focusin', focusIn)
+		const owner = node.ownerDocument
+
+		owner.addEventListener('focusin', focusIn)
 
 		node.addEventListener('focusout', focusOut)
 
 		return () => {
-			node.removeEventListener('focusin', focusIn)
+			owner.removeEventListener('focusin', focusIn)
 
 			node.removeEventListener('focusout', focusOut)
 		}
