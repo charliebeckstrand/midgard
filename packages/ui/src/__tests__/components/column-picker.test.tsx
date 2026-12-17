@@ -322,7 +322,11 @@ describe('ColumnPicker', () => {
 	it("Select all hands onToggleMany the column's filtered, enabled rows", async () => {
 		const user = setupUser()
 
-		const { onToggleMany } = renderPicker({ isDisabled: (node) => node.id === 'cedar' })
+		// A partly checked row leaves something to select and something to deselect.
+		const { onToggleMany } = renderPicker({
+			isDisabled: (node) => node.id === 'cedar',
+			getState: (node) => (node.id === 'bluepeak' ? 'indeterminate' : 'unchecked'),
+		})
 
 		await user.type(screen.getByRole('searchbox', { name: 'Search Companies' }), 'p')
 
@@ -401,6 +405,128 @@ describe('ColumnPicker', () => {
 		expect(within(companies).getByRole('button', { name: 'Select all' })).toBeEnabled()
 	})
 
+	it('disables Select all while each enabled row is checked, and Deselect all while each one is unchecked', async () => {
+		const user = setupUser()
+
+		const states: Record<string, ColumnPickerCheckState> = { acme: 'checked', bluepeak: 'checked' }
+
+		const { container, rerender } = renderPicker({
+			isDisabled: (node) => node.id === 'cedar',
+			getState: (node) => states[node.id] ?? 'unchecked',
+		})
+
+		const companies = columns(container)[0] as HTMLElement
+
+		const selectAll = within(companies).getByRole('button', { name: 'Select all' })
+
+		const deselectAll = within(companies).getByRole('button', { name: 'Deselect all' })
+
+		// Cedar Supply is unchecked, but it is disabled, so Select all has nothing to check.
+		expect(selectAll).toBeDisabled()
+
+		expect(deselectAll).toBeEnabled()
+
+		// The search narrows the rows that the buttons act on.
+		await user.type(within(companies).getByRole('searchbox'), 'acme')
+
+		expect(selectAll).toBeDisabled()
+
+		await user.clear(within(companies).getByRole('searchbox'))
+
+		const next = (state: (node: Node) => ColumnPickerCheckState) =>
+			rerender(
+				<ColumnPicker<Node>
+					aria-label="Account access"
+					items={TREE}
+					levels={LEVELS}
+					getKey={(node) => node.id}
+					getLabel={(node) => node.label}
+					getChildren={(node) => node.children}
+					isDisabled={(node) => node.id === 'cedar'}
+					getState={state}
+					onToggle={vi.fn()}
+					onToggleMany={vi.fn()}
+				/>,
+			)
+
+		next(() => 'unchecked')
+
+		expect(selectAll).toBeEnabled()
+
+		expect(deselectAll).toBeDisabled()
+
+		// A partly checked row has checks to clear and checks to add.
+		next((node) => (node.id === 'acme' ? 'indeterminate' : 'checked'))
+
+		expect(selectAll).toBeEnabled()
+
+		expect(deselectAll).toBeEnabled()
+	})
+
+	it('hides the search of each column when search is false', () => {
+		renderPicker({ search: false })
+
+		expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+
+		expect(screen.getAllByRole('button', { name: 'Select all' })).toHaveLength(3)
+	})
+
+	it('drops the query of a column when search turns off', async () => {
+		const user = setupUser()
+
+		const { container, rerender } = renderPicker()
+
+		await user.type(screen.getByRole('searchbox', { name: 'Search Companies' }), 'acme')
+
+		expect(getRows(columns(container)[0])).toHaveLength(1)
+
+		rerender(
+			<ColumnPicker<Node>
+				aria-label="Account access"
+				items={TREE}
+				levels={LEVELS}
+				getKey={(node) => node.id}
+				getLabel={(node) => node.label}
+				getChildren={(node) => node.children}
+				getState={() => 'unchecked'}
+				onToggle={vi.fn()}
+				onToggleMany={vi.fn()}
+				search={false}
+			/>,
+		)
+
+		expect(getRows(columns(container)[0])).toHaveLength(3)
+
+		const props = {
+			'aria-label': 'Account access',
+			items: TREE,
+			levels: LEVELS,
+			getKey: (node: Node) => node.id,
+			getLabel: (node: Node) => node.label,
+			getChildren: (node: Node) => node.children,
+			getState: (): ColumnPickerCheckState => 'unchecked',
+			onToggle: vi.fn(),
+			onToggleMany: vi.fn(),
+		}
+
+		rerender(<ColumnPicker<Node> {...props} search />)
+
+		// The query does not come back with the search box.
+		expect(screen.getByRole('searchbox', { name: 'Search Companies' })).toHaveValue('')
+
+		expect(getRows(columns(container)[0])).toHaveLength(3)
+	})
+
+	it('hides Select all and Deselect all of each column when selectAll is false', () => {
+		renderPicker({ selectAll: false })
+
+		expect(screen.queryByRole('button', { name: 'Select all' })).not.toBeInTheDocument()
+
+		expect(screen.queryByRole('button', { name: 'Deselect all' })).not.toBeInTheDocument()
+
+		expect(screen.getAllByRole('searchbox')).toHaveLength(3)
+	})
+
 	it('keeps a disabled row focusable and openable but never toggles it', async () => {
 		const user = setupUser()
 
@@ -434,8 +560,8 @@ describe('ColumnPicker', () => {
 
 		expect(checkbox('Bluepeak Packaging')).toHaveAttribute('tabindex', '-1')
 
-		// The column's search, Select all and Deselect all come before its one row stop.
-		await user.tab()
+		// The column's search and Select all come before its one row stop. Deselect
+		// all is disabled, because no row is checked.
 		await user.tab()
 		await user.tab()
 		await user.tab()
@@ -469,8 +595,8 @@ describe('ColumnPicker', () => {
 
 		const { onPathChange } = renderPicker()
 
-		// The column's search, Select all and Deselect all come before its one row stop.
-		await user.tab()
+		// The column's search and Select all come before its one row stop. Deselect
+		// all is disabled, because no row is checked.
 		await user.tab()
 		await user.tab()
 		await user.tab()
@@ -598,7 +724,7 @@ describe('ColumnPicker', () => {
 			</>,
 		)
 
-		await user.tab()
+		// Deselect all is disabled, because no row is checked.
 		await user.tab()
 		await user.tab()
 		await user.tab()
@@ -688,11 +814,11 @@ describe('ColumnPicker', () => {
 			const columns = '[data-wide-width="528"]>[data-slot=column-picker-columns]'
 
 			expect(container.querySelector('style')?.textContent).toBe(
-				`@container column-picker (width < 527.5px){${columns}{grid-template-columns:1fr}${columns}>:not(:first-child){display:none}}`,
+				`@container column-picker (width < 527.5px){${columns}{grid-template-columns:1fr;--column-picker-open-mark:none;--column-picker-open-weight:normal}${columns}>:not(:first-child){display:none}}`,
 			)
 		})
 
-		it('shows one column at a time, with a back button into the previous one', async () => {
+		it('shows one column at a time, with a crumb for each column before it', async () => {
 			const user = setupUser()
 
 			const { container } = renderPicker()
@@ -714,6 +840,78 @@ describe('ColumnPicker', () => {
 			expect(screen.getByRole('heading', { name: 'Companies' })).toBeInTheDocument()
 
 			expect(checkbox('Acme Foods')).toHaveFocus()
+		})
+
+		it('shows the heading as the last crumb of a trail, and a crumb shows its column again', async () => {
+			const user = setupUser()
+
+			const { container } = renderPicker({ defaultPath: ['acme', 'acme-east'] })
+
+			// Companies holds no trail: its heading is the first column.
+			expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+
+			fireEvent.click(screen.getByRole('button', { name: 'Acme Foods' }))
+
+			fireEvent.click(screen.getByRole('button', { name: 'East' }))
+
+			// A name of its own, so the landmark list tells it apart from the breadcrumb of the page.
+			const trail = screen.getByRole('navigation', { name: 'Column path' })
+
+			expect(
+				within(trail)
+					.getAllByRole('listitem')
+					.map((item) => item.textContent),
+			).toEqual(['Companies', 'Acme Foods', 'East'])
+
+			expect(within(trail).getByRole('heading', { name: 'East' })).toHaveAttribute(
+				'aria-current',
+				'location',
+			)
+
+			expect(
+				within(trail)
+					.getAllByRole('button')
+					.map((crumb) => crumb.textContent),
+			).toEqual(['Companies', 'Acme Foods'])
+
+			await user.click(within(trail).getByRole('button', { name: 'Companies' }))
+
+			expect(columns(container)).toHaveLength(1)
+
+			expect(screen.getByRole('heading', { name: 'Companies' })).toBeInTheDocument()
+
+			expect(checkbox('Acme Foods')).toHaveFocus()
+		})
+
+		it('does not mark the open row of a column that shows again', async () => {
+			const user = setupUser()
+
+			const { container } = renderPicker()
+
+			fireEvent.click(screen.getByRole('button', { name: 'Acme Foods' }))
+
+			await user.click(screen.getByRole('button', { name: 'Companies' }))
+
+			const [acme] = getRows(columns(container)[0])
+
+			expect(acme).not.toHaveAttribute('data-current')
+
+			expect(bySlot(acme as HTMLElement, 'mark')).toBeNull()
+
+			expect(screen.getByRole('button', { name: 'Acme Foods' })).toBeCollapsed()
+
+			// The open row keeps the Tab stop, so the keyboard returns to where it was.
+			expect(checkbox('Acme Foods')).toHaveFocus()
+		})
+
+		it('moves the focus to the last crumb when a column with no rows and no search shows', () => {
+			renderPicker({ search: false })
+
+			fireEvent.click(screen.getByRole('button', { name: 'Bluepeak Packaging' }))
+
+			expect(screen.getByRole('heading', { name: 'Bluepeak Packaging' })).toBeInTheDocument()
+
+			expect(screen.getByRole('button', { name: 'Companies' })).toHaveFocus()
 		})
 
 		it('opens the open row again rather than closing it', () => {
@@ -768,7 +966,7 @@ describe('ColumnPicker inside a form', () => {
 					getKey={(node) => node.id}
 					getLabel={(node) => node.label}
 					getChildren={(node) => node.children}
-					getState={() => 'unchecked'}
+					getState={(node) => (node.id === 'acme' ? 'checked' : 'unchecked')}
 					onToggle={vi.fn()}
 					onToggleMany={onToggleMany}
 				/>

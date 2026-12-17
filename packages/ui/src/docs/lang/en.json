@@ -7863,6 +7863,14 @@
 		"defaultMessage": "Rows",
 		"description": "The label of a field of a playground in the docs. The field sets the prop rows of Textarea, Wysiwyg."
 	},
+	"docs.prop.search": {
+		"defaultMessage": "Search",
+		"description": "The label of a field of a playground in the docs. The field sets the prop search of ColumnPicker."
+	},
+	"docs.prop.selectAll": {
+		"defaultMessage": "Select all",
+		"description": "The label of a field of a playground in the docs. The field sets the prop selectAll of ColumnPicker."
+	},
 	"docs.prop.sender": {
 		"defaultMessage": "Sender",
 		"description": "The label of a field of a playground in the docs. The field sets the prop sender of ChatMessage."

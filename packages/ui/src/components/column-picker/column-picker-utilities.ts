@@ -1,5 +1,11 @@
+import type { ReactNode } from 'react'
 import { foldText } from '../../core/fold-text'
-import type { CascadeSelection, CascadeSelectionOptions, ColumnPickerCheckState } from './types'
+import type {
+	CascadeSelection,
+	CascadeSelectionOptions,
+	ColumnPickerCheckState,
+	ColumnPickerLevel,
+} from './types'
 
 /**
  * Default {@link ColumnPickerProps.matches}: a substring match of `query`
@@ -295,4 +301,21 @@ export function resolveColumns<T>({
 	}
 
 	return columns
+}
+
+/**
+ * The heading of a column: the `title` of its level, else the label of the
+ * open parent, else the label of the level. The narrow layout also gives it
+ * to the crumb of the column.
+ *
+ * @internal
+ */
+export function columnTitle<T>(
+	config: ColumnPickerLevel<T>,
+	parent: T | undefined,
+	getLabel: (node: T) => string,
+): ReactNode {
+	if (config.title) return config.title(parent)
+
+	return parent === undefined ? config.label : getLabel(parent)
 }
