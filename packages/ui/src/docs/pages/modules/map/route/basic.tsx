@@ -1,19 +1,17 @@
 import type { LngLat } from 'ui/modules/map'
 import { MapPlat, MapRoute } from 'ui/modules/map'
-import { useIntl } from 'ui/primitives/intl'
-import { miles, states } from '../data.ts'
+import { states } from '../data.ts'
 import { corridors } from '../routes.ts'
 import { useRoute } from '../use-route.ts'
 
-// A route that follows the roads. It mounts when the road is in.
+// A route that follows the roads, or a straight line when the server gives no
+// road. It mounts when the line is in.
 function RoutedLine({ label, start, end }: { label: string; start: LngLat; end: LngLat }) {
-	const intl = useIntl()
-
 	const route = useRoute(start, end)
 
 	if (route === null) return null
 
-	return <MapRoute label={label} path={route.path} detail={miles(route.distanceMeters, intl)} />
+	return <MapRoute label={label} path={route.path} detail={route.detail} />
 }
 
 export default function Basic() {
