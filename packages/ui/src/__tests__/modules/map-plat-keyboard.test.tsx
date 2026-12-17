@@ -8,7 +8,6 @@ import {
 	bySlot,
 	expectAnnouncement,
 	fireEvent,
-	flushAnnouncer,
 	liveRegion,
 	renderUI,
 	waitFor,
@@ -213,23 +212,22 @@ describe('MapPlat keyboard navigation', () => {
 		expect(onRegionClick).toHaveBeenLastCalledWith('B', 1, KEY)
 	})
 
-	it('picks nothing with Enter on a disabled region, and speaks nothing where it reads nothing', async () => {
+	it('picks nothing with Enter on a disabled region, and still speaks its name', async () => {
 		const onRegionClick = vi.fn()
 
 		const { plot } = renderNavigable(
 			categoricalPlat({ onRegionClick, isRegionDisabled: (id) => id === 'C' }),
 		)
 
-		// Gamma matches no row and is disabled, so it is a stop with no output.
+		// Gamma matches no row and is disabled. Enter picks nothing there, but the
+		// step still says where the cursor is.
 		fireEvent.keyDown(plot, { key: 'End' })
+
+		await expectAnnouncement('Gamma')
 
 		fireEvent.keyDown(plot, { key: 'Enter' })
 
 		expect(onRegionClick).not.toHaveBeenCalled()
-
-		await flushAnnouncer()
-
-		expect(liveRegion()?.textContent ?? '').toBe('')
 
 		fireEvent.keyDown(plot, { key: 'Home' })
 
@@ -384,33 +382,25 @@ describe('MapPlat keyboard navigation', () => {
 		expect(liveRegion()).toHaveAttribute('aria-atomic', 'true')
 	})
 
-	it('speaks nothing for a stop with no readout', async () => {
-		const { plot } = renderNavigable(categoricalPlat())
+	it('speaks the name of a stop with no readout', async () => {
+		const { container, plot } = renderNavigable(categoricalPlat())
 
-		// Gamma matches no row, so the tooltip stays away and the cursor is silent.
-		fireEvent.keyDown(plot, { key: 'End' })
-
-		await act(async () => {})
-
-		await flushAnnouncer()
-
-		expect(liveRegion()?.textContent ?? '').toBe('')
-	})
-
-	it('speaks the name of a stop with no readout where Enter picks it', async () => {
-		const { container, plot } = renderNavigable(categoricalPlat({ onRegionClick: vi.fn() }))
-
-		// Gamma matches no row, but Enter picks it, so the reader hears what it picks.
+		// Gamma matches no row, so the tooltip stays away. The cursor speaks the
+		// name, or the step sounds like a dead key.
 		fireEvent.keyDown(plot, { key: 'End' })
 
 		await waitFor(() => expect(liveRegion()?.textContent).toBe('Gamma'))
 
-		// A category the legend holds off reads nothing, and it is a pick as well.
+		expect(readout(container)).toBeNull()
+
+		// A category the legend holds off reads nothing too.
 		fireEvent.click(allBySlot(container, 'map-legend-item')[0] as Element)
 
 		fireEvent.keyDown(plot, { key: 'Home' })
 
 		await waitFor(() => expect(liveRegion()?.textContent).toBe('Alpha'))
+
+		expect(readout(container)).toBeNull()
 	})
 
 	it('speaks the name of each region on a zoom map whose regions answer a preload', async () => {

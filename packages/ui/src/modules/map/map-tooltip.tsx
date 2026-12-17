@@ -186,10 +186,11 @@ export function describeMapTarget(target: MapHoverTarget, props: MapTooltipProps
 
 /**
  * The name of `target` alone, for the announcement of a keyboard cursor step on
- * a map that shows no readout. A region reads its display name, and an overlay
- * stop reads the name that {@link markReadout} gives it, for each part of a
- * shared summary (`targetParts`). Returns `null` for a
- * target with no name, or an overlay that its legend toggled off.
+ * a map that shows no readout, or onto a stop whose readout says nothing. A
+ * region reads its display name, and an overlay stop reads the name that
+ * {@link markReadout} gives it, for each part of a shared summary
+ * (`targetParts`). Returns `null` for a target with no name, or an overlay that
+ * its legend toggled off.
  *
  * @internal
  */
