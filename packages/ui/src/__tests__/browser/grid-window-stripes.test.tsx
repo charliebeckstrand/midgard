@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { fireEvent, frames, getSlot, renderUI, screen, waitFor, windowBody } from '../helpers'
@@ -156,5 +157,35 @@ describe('grid window stripes (real browser)', () => {
 			.map(washed)
 
 		expect(shades).toEqual([true, false, true, false, true, false, true, false])
+	})
+
+	it.each([
+		['odd', 'Name 1'],
+		['even', 'Name 2'],
+	] as const)('adds the hover to the stripe of a hovered %s row', async (striped, name) => {
+		renderUI(
+			<div style={{ width: 320 }}>
+				<Grid
+					hover
+					striped={striped}
+					maxHeight="300px"
+					columns={columns}
+					rows={rows}
+					getKey={(row) => row.id}
+				/>
+			</div>,
+		)
+
+		await waitFor(() => expect(screen.queryByText(name)).not.toBeNull())
+
+		const row = screen.getByText(name).closest('tr') as HTMLElement
+
+		expect(row.dataset.stripe).toBe(striped)
+
+		await userEvent.hover(row)
+
+		await waitFor(() =>
+			expect(getComputedStyle(row).getPropertyValue('--row-wash')).toContain('7.5%'),
+		)
 	})
 })
