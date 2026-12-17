@@ -74,5 +74,23 @@ export function useKeyboardFocusWithin(
 		}
 	}, [scope, ignore])
 
+	// Firefox and WebKit also send no event when they remove the focused element
+	// and focus nothing else, such as a removed card, or a control that a
+	// disabled state renders as another element. While the focus is in the
+	// scope, a removal in it therefore checks where the focus is.
+	useEffect(() => {
+		const node = scope.current
+
+		if (!focused || !node) return
+
+		const observer = new MutationObserver(() => {
+			if (!node.contains(node.ownerDocument.activeElement)) setFocused(false)
+		})
+
+		observer.observe(node, { childList: true, subtree: true })
+
+		return () => observer.disconnect()
+	}, [scope, focused])
+
 	return focused && !dismissed
 }
