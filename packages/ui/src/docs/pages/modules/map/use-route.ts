@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
-import type { LngLat, MapRouteAnswer, MapRouteResult } from 'ui/modules/map'
+import { useEffect, useMemo, useState } from 'react'
+import type { LngLat, MapRouteAnswer } from 'ui/modules/map'
 import { fetchOsrmRoute } from 'ui/modules/map'
+import { useIntl } from 'ui/primitives/intl'
 import { getOrCompute } from '../../../../utilities/get-or-compute.ts'
+import { miles } from './data.ts'
 
 // The answer for each pair of places, so a second mount of a map, such as on
 // a return to its tab, sends no request. A failed answer leaves the cache, so
@@ -20,24 +22,30 @@ function answerFor(start: LngLat, end: LngLat): Promise<MapRouteAnswer> {
 	)
 }
 
+/** The line of a route: its `path`, and its length as the `detail` of the mark. */
+export type RouteLine = { path: LngLat[]; detail?: string }
+
 /**
- * The road between two places, from the OSRM demo server, or `null` while it
- * loads or when the server gives no road. An example mounts its line only
- * when the road is in. Thus no straight line shows first, and the line then
- * draws itself in under `animate`.
+ * The line between two places, or `null` while the road loads. The line
+ * follows the road from the OSRM demo server, with its length in miles. When
+ * the server gives no road, the line is straight and has no length. An example
+ * mounts its mark only when the line is in. Thus no straight line shows first,
+ * and the line then draws itself in under `animate`.
  *
  * @remarks
  * The demo server is free, and it limits the rate of requests. An app sends
  * `fetchOsrmRoute` to an OSRM server of its own with the `baseUrl` option.
  */
-export function useRoute(start: LngLat, end: LngLat): MapRouteResult | null {
-	const [route, setRoute] = useState<MapRouteResult | null>(null)
+export function useRoute(start: LngLat, end: LngLat): RouteLine | null {
+	const intl = useIntl()
+
+	const [answer, setAnswer] = useState<MapRouteAnswer | null>(null)
 
 	useEffect(() => {
 		let live = true
 
-		answerFor(start, end).then((answer) => {
-			if (live && answer.ok) setRoute(answer.route)
+		answerFor(start, end).then((next) => {
+			if (live) setAnswer(next)
 		})
 
 		return () => {
@@ -45,5 +53,11 @@ export function useRoute(start: LngLat, end: LngLat): MapRouteResult | null {
 		}
 	}, [start, end])
 
-	return route
+	return useMemo(() => {
+		if (answer === null) return null
+
+		if (!answer.ok) return { path: [start, end] }
+
+		return { path: answer.route.path, detail: miles(answer.route.distanceMeters, intl) }
+	}, [answer, start, end, intl])
 }

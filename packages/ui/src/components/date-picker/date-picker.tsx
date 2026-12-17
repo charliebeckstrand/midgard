@@ -266,7 +266,9 @@ export type DatePickerBaseProps = {
 	clearable?: boolean | ClearableOptions
 	/**
 	 * Content before the value, inside the control frame, such as an icon or a
-	 * status dot. In `input` mode, it comes before the typed date.
+	 * status dot. In `input` mode, it comes before the typed date. The prefix is not
+	 * part of the name or the description of the field. To have a screen reader
+	 * speak a status in the prefix, pass its id in `aria-describedby`.
 	 */
 	prefix?: ReactNode
 	/**

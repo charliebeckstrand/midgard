@@ -364,11 +364,16 @@ export default function BuildAndSave() {
 						</MenuContent>
 					</Menu>
 					<Spacer />
-					{!pristine && (
-						<Button variant="soft" color="red" onClick={() => restart(fresh(initial))}>
-							Reset
-						</Button>
-					)}
+					{/* Reset stays mounted and is disabled on the first template. Thus a
+					    press of Reset keeps the focus on the button. */}
+					<Button
+						variant="soft"
+						color="red"
+						disabled={pristine}
+						onClick={() => restart(fresh(initial))}
+					>
+						Reset
+					</Button>
 					{editing && !empty && (
 						<Button variant="outline" onClick={() => dashboardRef.current?.tidy()}>
 							Tidy
