@@ -48,6 +48,13 @@ describe('the Error state example of Grid', () => {
 
 		fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
+		// The request runs: the grid is busy, and the error leaves at once.
+		expect(screen.getByRole('table', { name: 'People' })).toHaveAttribute('aria-busy', 'true')
+
+		expect(screen.queryByText("Couldn't load people")).toBeNull()
+
+		expect(screen.queryByText('Wade Cooper')).toBeNull()
+
 		expect(await screen.findByText('Wade Cooper', {}, { timeout: 3000 })).toBeInTheDocument()
 
 		expect(screen.queryByText("Couldn't load people")).toBeNull()
