@@ -41,6 +41,18 @@ describe('PasswordStrength', () => {
 	})
 
 	it.for([
+		{ name: 'reads a non-ASCII uppercase letter as uppercase', value: 'Äb', passed: ['uppercase'] },
+		{ name: 'reads a non-ASCII letter as no symbol', value: 'ö', passed: [] },
+		{ name: 'reads a combining mark as no symbol', value: 'o\u0308', passed: [] },
+		{ name: 'reads an Arabic-Indic digit as a digit', value: '\u0663', passed: ['number'] },
+		{ name: 'reads punctuation as a symbol', value: 'a!', passed: ['symbol'] },
+	])('$name', ({ value, passed }) => {
+		const ids = defaultPasswordRules.filter((rule) => rule.test(value)).map((rule) => rule.id)
+
+		expect(ids).toEqual(passed)
+	})
+
+	it.for([
 		// All four default rules pass.
 		{ name: 'activates meter segments based on strength', value: 'Abcdefgh1!', count: 4 },
 		{ name: 'shows no active segments when value is empty', value: '', count: 0 },

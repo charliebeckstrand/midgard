@@ -90,8 +90,10 @@ const statusMessage = defineMessage<{ level: string }>({
 
 /**
  * Default rule set: at least 8 characters and at least one uppercase letter,
- * digit, and symbol. The label of each rule shows in the language of the
- * reader.
+ * digit, and symbol. The rules read Unicode classes, so a letter of any script
+ * is a letter and not a symbol, and a digit of any script is a digit. A
+ * combining mark goes with its letter. The label of each rule shows in the
+ * language of the reader.
  */
 export const defaultPasswordRules: readonly PasswordRule[] = [
 	{
@@ -102,17 +104,17 @@ export const defaultPasswordRules: readonly PasswordRule[] = [
 	{
 		id: 'uppercase',
 		label: <IntlMessage message={messages.ruleUppercase} />,
-		test: (value) => /[A-Z]/.test(value),
+		test: (value) => /\p{Lu}/u.test(value),
 	},
 	{
 		id: 'number',
 		label: <IntlMessage message={messages.ruleNumber} />,
-		test: (value) => /\d/.test(value),
+		test: (value) => /\p{Nd}/u.test(value),
 	},
 	{
 		id: 'symbol',
 		label: <IntlMessage message={messages.ruleSymbol} />,
-		test: (value) => /[^A-Za-z0-9]/.test(value),
+		test: (value) => /[^\p{L}\p{M}\p{Nd}]/u.test(value),
 	},
 ]
 
