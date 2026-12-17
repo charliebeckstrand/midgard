@@ -290,4 +290,38 @@ describe('Toolbar with More (real browser)', () => {
 
 		expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
 	})
+
+	it('moves the focus to More when a resize takes the focused item off the row', async () => {
+		const { container, rerender } = renderUI(<Probe width={300} />)
+
+		const toolbar = getToolbar(container)
+
+		const c1 = within(toolbar).getByRole('button', { name: 'c1' })
+
+		c1.focus()
+
+		rerender(<Probe width={180} />)
+
+		await waitFor(() => expect(getMore(container)).toHaveFocus())
+
+		expect(c1.closest('[inert]')).not.toBeNull()
+
+		// The More button is the Tab stop of the toolbar.
+		expect(getMore(container).tabIndex).toBe(0)
+
+		// A resize that keeps the focused item on the row leaves the focus there.
+		const a1 = within(toolbar).getByRole('button', { name: 'a1' })
+
+		a1.focus()
+
+		rerender(<Probe width={140} />)
+
+		await waitFor(() =>
+			expect(within(toolbar).getByRole('group', { name: 'b', hidden: true })).toHaveAttribute(
+				'inert',
+			),
+		)
+
+		expect(a1).toHaveFocus()
+	})
 })

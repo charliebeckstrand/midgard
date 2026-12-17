@@ -1,3 +1,5 @@
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
+
 /**
  * The attribute that marks an item that the row of a toolbar with More cannot
  * hold. The item is below the clip, and it is `inert`.
@@ -73,6 +75,11 @@ export function markPaged(toolbar: HTMLElement | null, count: number): void {
  * height. An item is thus on a wrapped row when its top is at or below the
  * bottom of the first child that has a box: Back, or the first item of the
  * page. The function reads one box for each item, and writes no layout.
+ *
+ * An `inert` item cannot hold the focus, so the browser moves the focus of a
+ * marked item to the body. Thus, when the focus is in an item that the mark
+ * removes from the row, the focus goes to More, which then shows at the end of
+ * the row.
  * @internal
  */
 export function markOverflow(toolbar: HTMLElement | null): void {
@@ -84,7 +91,11 @@ export function markOverflow(toolbar: HTMLElement | null): void {
 
 	const rowBottom = first.getBoundingClientRect().bottom
 
+	const active = toolbar.ownerDocument.activeElement
+
 	let hidden = false
+
+	let stranded = false
 
 	for (const item of callerItems(toolbar)) {
 		const over =
@@ -92,12 +103,21 @@ export function markOverflow(toolbar: HTMLElement | null): void {
 			item.getClientRects().length > 0 &&
 			item.getBoundingClientRect().top >= rowBottom
 
+		if (over && !item.hasAttribute(OVERFLOW_ATTRIBUTE) && item.contains(active)) stranded = true
+
 		setMark(item, OVERFLOW_ATTRIBUTE, over)
 
 		if (over) hidden = true
 	}
 
 	toolbar.querySelector(':scope > [data-slot="toolbar-more"]')?.toggleAttribute('inert', !hidden)
+
+	if (stranded) focusFromInput(moreButton(toolbar))
+}
+
+/** The More button of a toolbar with More. @internal */
+export function moreButton(toolbar: HTMLElement | null): HTMLElement | null {
+	return toolbar?.querySelector<HTMLElement>(':scope > [data-slot="toolbar-more"] button') ?? null
 }
 
 /**

@@ -22,7 +22,7 @@ import type { ToolbarContextValue } from './context'
 import { ToolbarContext } from './context'
 import { TOOLBAR_ITEM_SELECTOR } from './toolbar-constants'
 import { toolbarMessages } from './toolbar-messages'
-import { PAGED_ATTRIBUTE, markOverflow, markPaged, nextPage } from './toolbar-overflow'
+import { PAGED_ATTRIBUTE, markOverflow, markPaged, moreButton, nextPage } from './toolbar-overflow'
 import { markRowEdges } from './toolbar-row-edges'
 
 /**
@@ -110,7 +110,8 @@ type ToolbarPage = { paged: number; back: readonly number[]; focus: 'page' | 'mo
  *
  * @remarks With `overflow="more"`, the toolbar sets `inert` on each item that is
  * not on the row, so the arrow keys and the Tab key skip it, and a screen
- * reader does not read it. More and Back are in the arrow order. When the
+ * reader does not read it. When a resize takes the focused item off the row,
+ * the focus goes to More. More and Back are in the arrow order. When the
  * focus is in the toolbar, a press on More moves it to the first item of the
  * next page, and Back moves it to More on the page before. A press that keeps the focus out of
  * the toolbar, such as in the toolbar of a Wysiwyg, moves no focus. Back and
@@ -331,11 +332,6 @@ export function Toolbar({
 			</div>
 		</ToolbarContext>
 	)
-}
-
-/** The More button of a toolbar with More. @internal */
-function moreButton(toolbar: HTMLElement | null): HTMLElement | null {
-	return toolbar?.querySelector<HTMLElement>(':scope > [data-slot="toolbar-more"] button') ?? null
 }
 
 /**
