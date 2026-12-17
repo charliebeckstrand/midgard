@@ -215,6 +215,18 @@ describe('Markdown ranges', () => {
 		expect(container.querySelector('a [data-slot="markdown-range"]')).toBeNull()
 	})
 
+	it('puts no piece in the text of a link with a blocked scheme, as in a link', () => {
+		const md = 'See [the late stops](slack://late) on the map.'
+
+		const { container } = renderUI(
+			<Markdown ranges={[findRange(md, 'See [the late stops](slack://late) on')]}>{md}</Markdown>,
+		)
+
+		expect(text(container)).toEqual(['See ', ' on'])
+
+		expect(container.querySelector('a')).toBeNull()
+	})
+
 	it('does not find text in a link destination', () => {
 		const md = '[x](https://example.com/late) late'
 
