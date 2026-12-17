@@ -8,8 +8,8 @@ import { loadLazyModules } from '../helpers/lazy-modules'
 // worker pays for the first load. In the compiled run
 // (`vitest.compiler.config.ts`), each module of that load goes through Babel and
 // the React Compiler first. On a cold module cache and a busy CI runner, the
-// load of the query builder took more than the 15 s hook limit of CI, and the
-// first file of the worker failed before its first case.
+// load of the query builder took more than the hook limit of CI. The first file
+// of the worker then failed before its first case.
 //
 // The load runs after `module-mocks.ts`, so the modules load against its
 // doubles. These two projects mock only through `module-mocks.ts`. The
