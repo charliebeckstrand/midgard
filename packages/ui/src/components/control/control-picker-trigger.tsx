@@ -11,6 +11,7 @@ import { SelectTrigger } from '../../primitives/select/select-trigger'
 import { HeadlessProvider } from '../../providers/headless'
 import type { ValidationAttrs } from '../../utilities/validation-attrs'
 import { Button } from '../button'
+import { useControlAffixText } from './use-control-affix-text'
 import { useControlFallbackLabel } from './use-control-fallback-label'
 
 /**
@@ -63,9 +64,9 @@ type ControlPickerTriggerProps = {
 	label: string
 	/** The `data-slot` of the button. */
 	'data-slot': string
-	/** The content of the prefix slot, outside the button. */
+	/** The content of the prefix slot, outside the button. Plain text also describes the button. */
 	prefix?: ReactNode
-	/** The content of the suffix slot, outside the button. */
+	/** The content of the suffix slot, outside the button. Plain text also describes the button. */
 	suffix?: ReactNode
 	/** The button node. The trigger uses its own ref when this is omitted. */
 	buttonRef?: RefObject<HTMLButtonElement | null>
@@ -88,7 +89,8 @@ type ControlPickerTriggerProps = {
  * in place of that native label. Only where no label names it does the
  * trigger take the name `label` (WCAG 4.1.2). A read-only trigger keeps its
  * tab stop, so a keyboard or a screen reader can reach it and read the value.
- * Only `disabled` sets the native `disabled` attribute.
+ * Only `disabled` sets the native `disabled` attribute. Plain text in an affix
+ * describes the button, as it describes the field of an `Input`.
  * @internal
  */
 export function ControlPickerTrigger({
@@ -128,6 +130,12 @@ export function ControlPickerTrigger({
 
 	const fallbackLabel = useControlFallbackLabel(label, ref)
 
+	// The suffix id comes after the prefix id, so AT reads the affixes in the
+	// order that they show.
+	const suffixText = useControlAffixText(suffix, describedBy, disabled)
+
+	const prefixText = useControlAffixText(prefix, suffixText.describedBy, disabled)
+
 	return (
 		// An explicit `size` makes the trigger a density scope. Without it, the
 		// stepped classes of the control bridge take the step of the nearest scope.
@@ -138,8 +146,8 @@ export function ControlPickerTrigger({
 			slots={slots}
 			size={size}
 			className={className}
-			prefix={prefix}
-			suffix={suffix}
+			prefix={prefixText.node}
+			suffix={suffixText.node}
 			// The frame takes the press, as on Listbox, so a press on an affix also
 			// opens the picker. A press on the button bubbles here. The clear button
 			// stops its press. A disabled button gets no click, so the frame checks
@@ -163,7 +171,7 @@ export function ControlPickerTrigger({
 					aria-haspopup="dialog"
 					aria-expanded={open}
 					aria-controls={open ? dialogId : undefined}
-					aria-describedby={describedBy}
+					aria-describedby={prefixText.describedBy}
 					aria-readonly={ariaAttr(readOnly)}
 					aria-required={ariaAttr(required)}
 					data-slot={slot}

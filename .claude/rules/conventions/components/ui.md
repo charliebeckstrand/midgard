@@ -56,6 +56,7 @@ When a second component needs a behavior that one component holds, move it to a 
 | A React context | `createContext` in `core/create-context.ts` | `no-react-create-context` |
 | A focus that the library moves | `focusFromInput` | `no-bare-focus-call` |
 | Focus return from a closing panel | `useFocusPanelReturn` | `focus-panel-return-boundary.test.ts` |
+| Plain text in an affix slot that describes the control | `useControlAffixText` in `components/control/use-control-affix-text.tsx` | `control-affix-text-boundary.test.ts` |
 | The skip link of a layout (WCAG 2.4.1) | `ButtonSkip` in `components/button/button-skip.tsx` | `button-skip.test.tsx` |
 | A value inside a range | `clamp` | `no-hand-written-clamp` |
 | Text folded for search | `foldText` | `no-hand-written-fold` |

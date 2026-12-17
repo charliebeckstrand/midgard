@@ -15,11 +15,11 @@ import { k } from '../../recipes/kata/input'
 import { hasContent } from '../../utilities/children'
 import { resolveOption } from '../../utilities/resolve-option'
 import type { ControlVariant } from '../control/context'
+import { useControlAffixText } from '../control/use-control-affix-text'
 import { clearNativeInput } from './input-clear'
 import { InputClearButton } from './input-clear-button'
 import type { ClearableOptions } from './input-clearable'
 import { InputFrame } from './input-frame'
-import { useInputAffixText } from './use-input-affix-text'
 import { useInputControl } from './use-input-control'
 
 /** The defaults of `clearable`: the label comes from the intl catalog at render. */
@@ -169,9 +169,9 @@ export function Input({
 
 	// The suffix id comes after the prefix id, so AT reads the affixes in the
 	// order that they show.
-	const suffixText = useInputAffixText(suffix, ariaDescribedBy, disabled)
+	const suffixText = useControlAffixText(suffix, ariaDescribedBy, disabled)
 
-	const prefixText = useInputAffixText(prefix, suffixText.describedBy, disabled)
+	const prefixText = useControlAffixText(prefix, suffixText.describedBy, disabled)
 
 	const field = useInputControl({
 		id,

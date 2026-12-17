@@ -2303,3 +2303,32 @@ describe('ComboboxText and ComboboxDescription', () => {
 		)
 	})
 })
+
+// Focus mode does not read the frame around the field, so plain text in an
+// affix describes the input, as on an Input.
+describe('Combobox affix text', () => {
+	it('describes the input by the text of each affix, in the order that they show', () => {
+		const { container } = renderUI(
+			<>
+				<Combobox aria-label="Host" prefix="https://" suffix=".example.com" aria-describedby="hint">
+					<div>Option</div>
+				</Combobox>
+				<p id="hint">Letters only</p>
+			</>,
+		)
+
+		expect(bySlot(container, 'combobox-input')).toHaveAccessibleDescription(
+			'https:// .example.com Letters only',
+		)
+	})
+
+	it('does not describe the input by an element affix', () => {
+		const { container } = renderUI(
+			<Combobox aria-label="Host" prefix={<b>https://</b>}>
+				<div>Option</div>
+			</Combobox>,
+		)
+
+		expect(bySlot(container, 'combobox-input')).not.toHaveAttribute('aria-describedby')
+	})
+})

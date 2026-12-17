@@ -32,6 +32,7 @@ import type { SelectionValueProps } from '../../types/selection-value'
 import { resolveOption } from '../../utilities/resolve-option'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { useControl } from '../control/context'
+import { useControlAffixText } from '../control/use-control-affix-text'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { useControlSurface } from '../control/use-control-surface'
@@ -115,12 +116,16 @@ type ComboboxBaseProps<T> = {
 	 */
 	placement?: FloatingPlacement
 	/**
-	 * Content before the field, inside the control frame, such as an icon. The
-	 * prefix is not part of the name or the description of the field. To have a
-	 * screen reader speak a status in the prefix, pass its id in `aria-describedby`.
+	 * Content before the field, inside the control frame, such as an icon.
+	 * Plain text, such as `'https://'`, also describes the field. An element is
+	 * not part of the name or the description of the field. To have a screen
+	 * reader speak a status in it, pass its id in `aria-describedby`.
 	 */
 	prefix?: ReactNode
-	/** Content after the field, inside the control frame, before the toggle. */
+	/**
+	 * Content after the field, inside the control frame, before the toggle.
+	 * Plain text also describes the field.
+	 */
 	suffix?: ReactNode
 	/** The density step. Omit it to take the step of the nearest density scope. A step makes the combobox a density scope. */
 	size?: ScaleStep<typeof scale>
@@ -466,6 +471,14 @@ export function Combobox<T>({
 	// and the panel use the same rule, so both take one name.
 	const resolvedLabel = labelledBy ? undefined : ariaLabel
 
+	// Plain text in an affix describes the input, as on an `Input`. The suffix
+	// id comes after the prefix id, so AT reads the affixes in the order that
+	// they show. The ids join the raw `aria-describedby`, which the `<Input>`
+	// beneath merges with the ids of the field.
+	const suffixText = useControlAffixText(suffix, ariaDescribedBy, disabled)
+
+	const prefixText = useControlAffixText(prefix, suffixText.describedBy, disabled)
+
 	const scope = useControlScope(name, resolvedId)
 
 	const listboxId = useId()
@@ -718,8 +731,8 @@ export function Combobox<T>({
 							// menu, as the chevron does.
 							onMouseDown: onFrameMouseDown,
 						}}
-						prefix={prefix}
-						suffix={suffix || clearSuffix || <ComboboxToggle className={slots.toggle} />}
+						prefix={prefixText.node}
+						suffix={suffixText.node || clearSuffix || <ComboboxToggle className={slots.toggle} />}
 						suffixProps={{
 							// Mouse-only toggle affordance; the input carries combobox
 							// semantics. Only the default chevron is decorative enough to
@@ -744,9 +757,10 @@ export function Combobox<T>({
 							// Passed raw: the `<Input>` beneath merges the Field label, so the
 							// merged list here would join the Field label two times.
 							aria-labelledby={ariaLabelledby}
-							// Passed raw: the `<Input>` beneath runs the same `useControlProps`
-							// merge, so resolving it here would join the field's ids twice.
-							aria-describedby={ariaDescribedBy}
+							// Passed raw, with the ids of the affix text: the `<Input>` beneath
+							// runs the same `useControlProps` merge, so resolving it here would
+							// join the field's ids twice.
+							aria-describedby={prefixText.describedBy}
 							open={open}
 							controlsId={listboxId}
 							disabled={resolvedDisabled}
