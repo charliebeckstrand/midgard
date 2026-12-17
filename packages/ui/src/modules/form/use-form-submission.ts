@@ -206,7 +206,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 
 			const { held } = settled
 
-			const { touched, errors, formError, refused, output } = settled.verdict
+			const { touched, errors, formError, refused, output, waits } = settled.verdict
 
 			// A refused submit returns here and never reaches `onSubmit`, so no other
 			// callback fires. Without this report the caller cannot tell a refused
@@ -219,7 +219,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			// the synchronous render.
 			if (refused) {
 				flushSync(() => {
-					dispatch({ type: 'submit-validate', touched, errors, formError })
+					dispatch({ type: 'submit-validate', touched, errors, formError, waits })
 
 					if (formError !== null) countFormError()
 
@@ -237,7 +237,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			}
 
 			// The submit clears the issue of the whole form of the last attempt.
-			dispatch({ type: 'submit-validate', touched, errors, formError })
+			dispatch({ type: 'submit-validate', touched, errors, formError, waits })
 
 			// A submit that passes has an output: the values, or the output of a schema.
 			const submitOutput = output as SubmitValues<T, O>

@@ -1,6 +1,9 @@
 import { act, renderHook } from '@testing-library/react'
 import { Activity } from 'react'
 import { describe, expect, onTestFinished, vi } from 'vitest'
+import { Field, Label, Message } from '../../components/fieldset'
+import { Input } from '../../components/input'
+import { Radio, RadioGroup } from '../../components/radio'
 import type { FormSchema } from '../../modules/form'
 import {
 	Form,
@@ -9,7 +12,16 @@ import {
 	useFormField,
 	useFormStatus,
 } from '../../modules/form'
-import { deferred, fireEvent, getSlot, renderUI, screen } from '../helpers'
+import {
+	deferred,
+	expectAnnouncement,
+	fireEvent,
+	flushAnnouncer,
+	getSlot,
+	liveRegion,
+	renderUI,
+	screen,
+} from '../helpers'
 import { it } from '../helpers/fake-clock'
 import { makeFormWrapper } from '../helpers/form-wrapper'
 
@@ -151,9 +163,7 @@ describe('Form async validation', () => {
 		expect(result.current.name).toMatchObject({ validating: false, errors: ['Taken.'] })
 	})
 
-	it('restarts the wait of a debounced check when a change of another field validates it', async ({
-		clock,
-	}) => {
+	it('keeps the wait of a debounced check when another field changes', async ({ clock }) => {
 		const validate = vi.fn(async () => undefined)
 
 		const { result } = renderFieldHooks({
@@ -170,18 +180,189 @@ describe('Form async validation', () => {
 			result.current.actions?.setValue('email', 'ada@example.com')
 		})
 
-		// The first wait ends here, but the change of `email` started a new one.
 		await clock.advance(200)
 
-		expect(validate).not.toHaveBeenCalled()
+		// The change of `email` did not start a new wait, and the check reads the
+		// values of the change of its own field.
+		expect(validate).toHaveBeenCalledOnce()
 
-		await clock.advance(100)
+		expect(validate).toHaveBeenCalledWith('ada', { name: 'ada', email: '' })
+
+		await clock.advance(300)
 
 		expect(validate).toHaveBeenCalledOnce()
 
-		expect(validate).toHaveBeenCalledWith('ada', { name: 'ada', email: 'ada@example.com' })
-
 		expect(result.current.status?.validating).toBe(false)
+	})
+
+	it('runs a validator that waited only on a change of its own field', async () => {
+		const name = vi.fn(async (value: string) => (value === 'ada' ? 'Taken.' : undefined))
+
+		const email = vi.fn((_value: string, values: Values) =>
+			values.name === values.email ? 'Use another email.' : undefined,
+		)
+
+		const { result } = renderFieldHooks({ validate: { name, email } })
+
+		await act(async () => {
+			result.current.actions?.setValue('name', 'ada')
+		})
+
+		await act(async () => {
+			result.current.actions?.setValue('email', 'a')
+
+			result.current.actions?.setValue('email', 'ad')
+
+			result.current.actions?.setValue('email', 'ada')
+		})
+
+		expect(name).toHaveBeenCalledOnce()
+
+		expect(result.current.name).toMatchObject({ validating: false, errors: ['Taken.'] })
+
+		// A sync rule keeps its run on a change of another field.
+		await act(async () => {
+			result.current.actions?.setValue('name', 'bo')
+		})
+
+		expect(email).toHaveBeenLastCalledWith('ada', { name: 'bo', email: 'ada' })
+
+		expect(result.current.email?.errors).toBeUndefined()
+
+		expect(name).toHaveBeenCalledTimes(2)
+	})
+
+	it('runs a validator on a change of another field until a run of it waits', async () => {
+		const name = vi.fn((value: string) => (value ? Promise.resolve(undefined) : 'Enter a name.'))
+
+		const { result } = renderFieldHooks({ validate: { name, email: () => undefined } })
+
+		act(() => {
+			result.current.actions?.setValue('name', '')
+		})
+
+		act(() => {
+			result.current.actions?.setValue('email', 'a')
+		})
+
+		expect(name).toHaveBeenCalledTimes(2)
+
+		await act(async () => {
+			result.current.actions?.setValue('name', 'ada')
+		})
+
+		act(() => {
+			result.current.actions?.setValue('email', 'ad')
+		})
+
+		expect(name).toHaveBeenCalledTimes(3)
+	})
+
+	it('runs a validator on a change of another field again once a run of it gives a result at once', async () => {
+		const name = vi.fn((value: string) => (value ? Promise.resolve(undefined) : 'Enter a name.'))
+
+		const { result } = renderFieldHooks({ validate: { name, email: () => undefined } })
+
+		await act(async () => {
+			result.current.actions?.setValue('name', 'ada')
+		})
+
+		act(() => {
+			result.current.actions?.setValue('name', '')
+		})
+
+		act(() => {
+			result.current.actions?.setValue('email', 'a')
+		})
+
+		expect(name).toHaveBeenCalledTimes(3)
+	})
+
+	it('runs a validator that waited only on a change of its own field in the touched mode', async () => {
+		const name = vi.fn(async () => undefined)
+
+		const { result } = renderFieldHooks({
+			validate: { name, email: () => undefined },
+			validateOn: 'touched',
+		})
+
+		await act(async () => {
+			result.current.actions?.setTouched('name')
+		})
+
+		act(() => {
+			result.current.actions?.setValue('email', 'a')
+		})
+
+		expect(name).toHaveBeenCalledOnce()
+
+		await act(async () => {
+			result.current.actions?.setValue('name', 'ada')
+		})
+
+		expect(name).toHaveBeenCalledTimes(2)
+	})
+
+	it('runs a validator that waited on a submit only on a change of its own field', async () => {
+		const name = vi.fn(async () => undefined)
+
+		const { result } = renderFieldHooks({
+			validate: { name, email: () => undefined },
+			onSubmit: () => undefined,
+		})
+
+		await submit(document.body)
+
+		expect(name).toHaveBeenCalledOnce()
+
+		act(() => {
+			result.current.actions?.setValue('email', 'a')
+		})
+
+		expect(name).toHaveBeenCalledOnce()
+	})
+
+	it('runs each field of an async schema again on a change of another field', async () => {
+		type Passwords = { password: string; confirm: string }
+
+		const schema = {
+			'~standard': {
+				version: 1,
+				vendor: 'test',
+				validate: async (value: unknown) => {
+					const { password, confirm } = value as Passwords
+
+					return password === confirm
+						? { value }
+						: { issues: [{ message: 'Match the password.', path: ['confirm'] }] }
+				},
+			},
+		} satisfies FormSchema
+
+		const defaults: Passwords = { password: '', confirm: '' }
+
+		const { result } = renderHook(
+			() => ({ confirm: useFormField('confirm'), actions: useFormActions() }),
+			{
+				wrapper: makeFormWrapper<Passwords>({
+					defaultValues: defaults,
+					validateOn: 'change',
+					validate: schemaResolver(schema, defaults),
+				}),
+			},
+		)
+
+		await act(async () => {
+			result.current.actions?.setValue('confirm', 'secret')
+		})
+
+		expect(result.current.confirm?.errors).toEqual(['Match the password.'])
+
+		await act(async () => {
+			result.current.actions?.setValue('password', 'secret')
+		})
+
+		expect(result.current.confirm?.errors).toBeUndefined()
 	})
 
 	it('keeps the issues of a field whose check rejects, and ends the check', async () => {
@@ -512,5 +693,146 @@ describe('Form async validation', () => {
 		await submit(container)
 
 		expect(onSubmit).toHaveBeenCalledWith({ ...values, name: 'Ada' }, expect.anything())
+	})
+})
+
+describe('Form async validation announcements', () => {
+	/** Renders a form with a `name` field whose validator gives the next check. */
+	function renderNameField(checks: ReturnType<typeof deferred<string | undefined>>[]) {
+		const validate = vi.fn(() => checks[validate.mock.calls.length - 1]?.promise)
+
+		renderUI(
+			<Form defaultValues={defaultValues} validateOn="change" validate={{ name: validate }}>
+				<Field>
+					<Label>Name</Label>
+					<Input name="name" />
+					<Message name="name" />
+				</Field>
+				<Field>
+					<Label>Email</Label>
+					<Input name="email" />
+				</Field>
+			</Form>,
+		)
+
+		return {
+			name: screen.getByLabelText('Name'),
+			email: screen.getByLabelText('Email'),
+		}
+	}
+
+	it('announces the new first issue of a check that settles in the focused field', async () => {
+		const checks = [deferred<string | undefined>()]
+
+		const { name } = renderNameField(checks)
+
+		act(() => name.focus())
+
+		fireEvent.change(name, { target: { value: 'ada' } })
+
+		await act(async () => {
+			checks[0]?.resolve('Taken.')
+		})
+
+		await expectAnnouncement('Taken.')
+	})
+
+	it('announces nothing for a check that passes, or that settles outside the focus', async () => {
+		const checks = [deferred<string | undefined>(), deferred<string | undefined>()]
+
+		const { name, email } = renderNameField(checks)
+
+		act(() => name.focus())
+
+		fireEvent.change(name, { target: { value: 'ada' } })
+
+		await act(async () => {
+			checks[0]?.resolve(undefined)
+		})
+
+		fireEvent.change(name, { target: { value: 'adam' } })
+
+		act(() => email.focus())
+
+		await act(async () => {
+			checks[1]?.resolve('Taken.')
+		})
+
+		await flushAnnouncer()
+
+		expect(liveRegion()?.textContent ?? '').toBe('')
+
+		expect(name).toHaveAttribute('aria-invalid', 'true')
+	})
+
+	it('announces an issue one time while the next checks keep it', async () => {
+		const checks = [deferred<string | undefined>(), deferred<string | undefined>()]
+
+		const { name } = renderNameField(checks)
+
+		act(() => name.focus())
+
+		fireEvent.change(name, { target: { value: 'ada' } })
+
+		await act(async () => {
+			checks[0]?.resolve('Taken.')
+		})
+
+		await expectAnnouncement('Taken.')
+
+		await flushAnnouncer()
+
+		const region = liveRegion() as HTMLElement
+
+		const write = vi.fn()
+
+		new MutationObserver(write).observe(region, {
+			childList: true,
+			characterData: true,
+			subtree: true,
+		})
+
+		fireEvent.change(name, { target: { value: 'adam' } })
+
+		await act(async () => {
+			checks[1]?.resolve('Taken.')
+		})
+
+		await flushAnnouncer()
+
+		expect(write).not.toHaveBeenCalled()
+	})
+
+	it('announces the issue of a group control while a control in it has the focus', async () => {
+		const check = deferred<string | undefined>()
+
+		renderUI(
+			<Form
+				defaultValues={{ plan: '' }}
+				validateOn="change"
+				validate={{ plan: () => check.promise }}
+			>
+				<Field>
+					<Label>Plan</Label>
+					<RadioGroup name="plan">
+						<Radio value="free" aria-label="Free" />
+						<Radio value="pro" aria-label="Pro" />
+					</RadioGroup>
+					<Message name="plan" />
+				</Field>
+			</Form>,
+		)
+
+		const pro = screen.getByLabelText('Pro')
+
+		act(() => pro.focus())
+
+		fireEvent.click(pro)
+
+		await act(async () => {
+			check.resolve('Pick another plan.')
+		})
+
+		await expectAnnouncement('Pick another plan.')
 	})
 })
