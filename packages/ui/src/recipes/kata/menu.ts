@@ -4,7 +4,8 @@
  * row, the `title` of the header, and the `viewport` scroll container take the
  * step of that scope through stepped classes. `item` is the unit of a row,
  * which extends the item group: its root, and its `label`, `text`,
- * `description`, and `shortcut` slots. The other slots:
+ * `description`, and `shortcut` slots, and the `check` of a checked row. The
+ * other slots:
  *
  * - `surface` and `floating` are the wrapper and the panel of a floating menu.
  * - `header` is the box above the rows, and `title` and `description` are its
@@ -19,7 +20,7 @@
  */
 import { defineScale } from '../../core/density'
 import { defineKata, mode } from '../../core/recipe'
-import { dan, iro, ji, narabi, sen, ugoki } from '../kiso'
+import { dan, iro, ji, narabi, sen, ugoki, zu } from '../kiso'
 import { item } from '../kumi/item'
 
 const { text } = iro
@@ -43,8 +44,14 @@ const row = defineKata({
 		dan.space.option.y,
 		dan.text.body,
 	],
-	// The description is one step below the body text of the row.
-	slots: { description: dan.text.small },
+	slots: {
+		// The description is one step below the body text of the row.
+		description: dan.text.small,
+		// The check at the end of a checked row. It has the color and the size of
+		// the check of an option, so a checked menu row and a selected option look
+		// the same.
+		check: ['ms-auto shrink-0 self-center', ...zu.marker.green, dan.size.check.box],
+	},
 })
 
 export const k = defineKata(
