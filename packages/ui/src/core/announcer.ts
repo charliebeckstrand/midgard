@@ -19,13 +19,9 @@ let assertiveRegion: HTMLElement | null = null
 // speak it.
 const firstWrites = new Map<HTMLElement, string>()
 
-// The text that each region showed before the current task, by region. A timer clears it
-// after the task, so two messages in one task compare with the same text, also across an
-// `await` between them.
-const shownBefore = new Map<HTMLElement, string>()
-
-// The text that waits for its microtask, by region.
-const pendingWrites = new Map<HTMLElement, string>()
+// The write that waits for its microtask, by region: the text that the region showed before
+// the write, and the text to write.
+const pendingWrites = new Map<HTMLElement, { shown: string; text: string }>()
 
 /**
  * The time from the paint after a new region to its first write. VoiceOver in Safari can
@@ -72,10 +68,10 @@ function region(assertive: boolean): HTMLElement {
  * No-op during SSR and for empty messages.
  *
  * @remarks
- * A message equal to the region text before the current task gets a trailing
- * no-break space (`U+00A0`), so that the repeat is a real change of text. Of
- * two messages in one task, the region shows the last. A read of the region
- * text must allow for this suffix.
+ * A message equal to the region text before the waiting write gets a trailing
+ * no-break space (`U+00A0`), so that the repeat is a real change of text. The
+ * write waits for a microtask, and of two messages before it runs, the region
+ * shows the last. A read of the region text must allow for this suffix.
  */
 export function announce(message: string, { assertive = false }: AnnounceOptions = {}): void {
 	if (typeof document === 'undefined' || !message) return
@@ -107,29 +103,31 @@ export function announce(message: string, { assertive = false }: AnnounceOptions
 
 	// A live region speaks only a real change of text. The clear and the set run in one task,
 	// so the region shows no empty state between them. Thus a repeat of the text that the
-	// region showed before the task gets a trailing no-break space, which screen readers do not
-	// speak. The repeat after that writes the plain text again. A later message in the same
-	// task replaces the waiting text, and the first microtask writes it.
-	let shown = shownBefore.get(node)
+	// region showed before the waiting write gets a trailing no-break space, which screen
+	// readers do not speak. The repeat after that writes the plain text again. A second message
+	// before the microtask replaces the waiting text, and compares with the same shown text.
+	const pending = pendingWrites.get(node)
 
-	if (shown === undefined) {
-		shown = node.textContent ?? ''
+	const shown = pending ? pending.shown : (node.textContent ?? '')
 
-		shownBefore.set(node, shown)
+	const text = shown === message ? `${message}\u00A0` : message
 
-		setTimeout(() => shownBefore.delete(node))
+	if (pending) {
+		pending.text = text
+
+		return
 	}
 
-	pendingWrites.set(node, shown === message ? `${message}\u00A0` : message)
+	pendingWrites.set(node, { shown, text })
 
 	node.textContent = ''
 
 	queueMicrotask(() => {
-		const text = pendingWrites.get(node)
+		const write = pendingWrites.get(node)
 
 		pendingWrites.delete(node)
 
-		if (text !== undefined) node.textContent = text
+		if (write) node.textContent = write.text
 	})
 }
 
@@ -142,6 +140,5 @@ export function __resetAnnouncer(): void {
 	assertiveRegion = null
 
 	firstWrites.clear()
-	shownBefore.clear()
 	pendingWrites.clear()
 }
