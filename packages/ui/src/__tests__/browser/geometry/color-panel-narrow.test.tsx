@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { ColorPanel, ColorPanelSkeleton } from '../../../components/color'
-import { AREA_RATIO } from '../../../components/color/color-constants'
 import { DensityProvider } from '../../../providers/density'
 import { getAllSlots, getSlot, present, renderUI } from '../../helpers'
 
@@ -46,7 +45,15 @@ describe('ColorPanel in a parent narrower than its xs step', () => {
 
 		expect(area.width).toBe(200)
 
-		expect(area.height).toBe(200 / AREA_RATIO)
+		expect(area.height).toBe(100)
+	})
+
+	// The handle is centered on its point, so at an edge of the area half of it
+	// is outside the area. The area shows its overflow, so the handle is whole.
+	it('does not clip the handle at an edge of the area', () => {
+		const { container } = renderUI(<ColorPanel defaultValue="#ffffff" />)
+
+		expect(getComputedStyle(getSlot(container, 'color-area')).overflow).toBe('visible')
 	})
 
 	// Under 16rem, the channel inputs stack in one column. At 16rem, they share a row.

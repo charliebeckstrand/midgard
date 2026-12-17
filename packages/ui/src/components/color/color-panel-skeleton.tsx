@@ -30,10 +30,11 @@ export type ColorPanelSkeletonProps = {
 
 /**
  * A placeholder for a ColorPanel while it loads. It is one block over empty
- * rows that have the structure of the real panel. The color area, the slider stack, the
- * preview row with the channel inputs, and the swatch grid come from the
- * color-panel recipes. So the block has the box of a real panel at each step,
- * with the same `alpha` and `swatches`. The silhouette follows those props as
+ * rows that have the structure of the real panel. The color area is an
+ * `AspectRatio` box at the ratio of the real area. The slider stack, the
+ * preview row, the grid of channel fields, and the swatch grid come from the
+ * color-panel recipes. So the block has the box of a real panel at each step
+ * and at each width, with the same `alpha` and `swatches`. The silhouette follows those props as
  * well as the size step, so it does not use the `createSkeleton` factory.
  *
  * @remarks Static leaf: renders in React Server Components.
