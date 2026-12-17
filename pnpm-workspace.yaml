@@ -143,7 +143,7 @@ minimumReleaseAgeExclude:
 # ProseMirror reads a caret that goes back to the start of the doc just after a focus as a
 # reset of the browser, and it writes its own selection to the page again. It does this at two
 # places. For 200 ms after the focus, a selection change to the start of the doc goes back,
-# unless a press of the view came in the last 300 ms. And 20 ms after the focus, a check writes
+# unless a touch on the view came in the last 300 ms. And 20 ms after the focus, a check writes
 # the selection again when the selection of the page is the same as at the focus.
 #
 # A Home key just after the focus puts the caret at the start of the doc, so ProseMirror took
