@@ -88,7 +88,7 @@ export type QueryBuilderProps = Omit<
 	invalid?: boolean
 	/**
 	 * Allows nested groups via an "Add group" action. Set `false` for a flat list
-	 * of rules joined by AND/OR.
+	 * of rules joined by AND/OR. The Add menu then becomes an "Add rule" button.
 	 * @defaultValue true
 	 */
 	allowGroups?: boolean

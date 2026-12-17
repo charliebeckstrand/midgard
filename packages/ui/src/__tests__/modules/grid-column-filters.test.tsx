@@ -39,7 +39,7 @@ beforeAll(async () => {
 		await import('../../modules/grid/grid-column-filter-sheet')
 	})
 
-	await screen.findByRole('button', { name: 'Add' })
+	await screen.findByRole('button', { name: 'Add rule' })
 
 	unmount()
 })
@@ -79,10 +79,8 @@ describe('Grid per-column filters', () => {
 	const nameIsEmpty = () =>
 		createGroup('and', [{ ...createRule(nameField), operator: 'isEmpty', value: '' }])
 
-	// The builder's "Add rule" action now lives behind the group's "Add" menu.
-	const openAddMenu = () => fireEvent.click(screen.getByRole('button', { name: 'Add' }))
-
-	const addRuleItem = () => screen.getByRole('menuitem', { name: 'Add rule' })
+	// The builder of the sheet has no groups, so it shows an "Add rule" button and no Add menu.
+	const addRuleButton = () => screen.getByRole('button', { name: 'Add rule' })
 
 	/** Opens the Name filter, sets `text` as the rule value, and applies the rule. */
 	const applyNameFilter = (text: string) => {
@@ -214,12 +212,10 @@ describe('Grid per-column filters', () => {
 
 		fireEvent.click(screen.getByRole('button', { name: /^Filter Name/ }))
 
-		openAddMenu()
-
-		expect(addRuleItem()).toBeInTheDocument()
+		expect(addRuleButton()).toBeInTheDocument()
 
 		// Scoped to the column: no field picker, no nested groups.
-		expect(screen.queryByRole('menuitem', { name: 'Add group' })).not.toBeInTheDocument()
+		expect(screen.queryByRole('button', { name: 'Add' })).not.toBeInTheDocument()
 
 		const labels = getAllSlots(document.body, 'listbox-button').map((el) =>
 			el.getAttribute('aria-label'),
@@ -294,9 +290,7 @@ describe('Grid per-column filters', () => {
 		// The lone seeded rule can't be removed (the filter keeps one), so no control.
 		expect(screen.queryByRole('button', { name: 'Remove rule' })).not.toBeInTheDocument()
 
-		openAddMenu()
-
-		fireEvent.click(addRuleItem())
+		fireEvent.click(addRuleButton())
 
 		// Two rules now: each can be removed.
 		expect(screen.getAllByRole('button', { name: 'Remove rule' })).toHaveLength(2)
@@ -478,8 +472,8 @@ describe('Grid per-column filters', () => {
 
 		expect(screen.queryByRole('menuitem', { name: 'Edit filters' })).not.toBeInTheDocument()
 
-		// The sheet's builder is shown: its "Add" affordance is present.
-		expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument()
+		// The sheet's builder is shown: its "Add rule" button is present.
+		expect(addRuleButton()).toBeInTheDocument()
 
 		fireEvent.change(screen.getByRole('textbox', { name: 'Name value' }), {
 			target: { value: 'Bob' },

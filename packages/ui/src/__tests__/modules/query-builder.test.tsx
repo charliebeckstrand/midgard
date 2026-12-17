@@ -246,15 +246,30 @@ describe('QueryBuilder', () => {
 		expect(labels).toContain('Operator')
 	})
 
-	it('hides the "Add group" action when allowGroups is false', () => {
-		renderUI(<QueryBuilder fields={fields} allowGroups={false} />)
+	it('shows an "Add rule" button in place of the Add menu when allowGroups is false', () => {
+		const onChange = vi.fn()
 
-		openAddMenu()
+		renderUI(<QueryBuilder fields={fields} allowGroups={false} onValueChange={onChange} />)
 
-		expect(screen.queryByRole('menuitem', { name: 'Add group' })).not.toBeInTheDocument()
+		// A menu with one item adds a step, so no menu shows.
+		expect(screen.queryByRole('button', { name: 'Add' })).not.toBeInTheDocument()
 
-		// "Add rule" stays available.
-		expect(addRuleItem()).toBeInTheDocument()
+		const addRule = screen.getByRole('button', { name: 'Add rule' })
+
+		// The button leads with the plus icon that the menu item had.
+		const html = addRule.innerHTML
+
+		expect(html).toContain('lucide-plus')
+
+		expect(html.indexOf('lucide-plus')).toBeLessThan(html.indexOf('Add rule'))
+
+		fireEvent.click(addRule)
+
+		expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+
+		expect((onChange.mock.calls.at(-1)?.[0] as QueryGroup | undefined)?.children).toMatchObject([
+			{ type: 'rule' },
+		])
 	})
 
 	it('writes the edited text value back into the rule', () => {
@@ -898,6 +913,26 @@ describe('QueryBuilder removal focus', () => {
 		expect(screen.queryAllByRole('button', { name: 'Remove rule' })).toHaveLength(0)
 
 		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add' }))
+	})
+
+	it('moves focus to the "Add rule" button after removing the only rule when allowGroups is false', () => {
+		const tree = createGroup('and', [createRule(fields[0])])
+
+		renderUI(<QueryBuilder fields={fields} defaultValue={tree} allowGroups={false} />)
+
+		fireEvent.click(removeButtons()[0] as HTMLElement)
+
+		const addRule = screen.getByRole('button', { name: 'Add rule' })
+
+		expect(document.activeElement).toBe(addRule)
+
+		// The key that removed the rule can still be down. Its auto-repeat must not
+		// add a rule.
+		expect(fireEvent.keyDown(addRule, { key: 'Enter', repeat: true })).toBe(false)
+
+		expect(fireEvent.keyDown(addRule, { key: ' ', repeat: true })).toBe(false)
+
+		expect(fireEvent.keyDown(addRule, { key: 'Enter' })).toBe(true)
 	})
 
 	// A removal moves focus to the remove button of a neighbor while the key that
