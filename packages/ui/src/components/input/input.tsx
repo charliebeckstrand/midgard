@@ -118,8 +118,9 @@ export type InputProps = Omit<InputVariants, 'size' | 'variant'> & {
  * Plain text in an affix has the text size of the input at each step.
  *
  * @remarks A string or a number in an affix describes the input through
- * `aria-describedby`, because a screen reader in focus mode does not read the
- * frame around the field. An element in an affix, such as an icon, does not.
+ * `aria-describedby`. A screen reader in focus mode does not read the frame
+ * around the field. An element in an affix, such as an icon, does not
+ * describe the input.
  * Follows the §7.3 value contract and the resolution order
  * (explicit prop > bound field > internal state) owned by {@link useInputValue}.
  * `defaultValue` reaches the element only while the input is uncontrolled, so
