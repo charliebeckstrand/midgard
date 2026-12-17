@@ -15,7 +15,7 @@ type ComboboxTriggerParams = {
 	 */
 	isLocked?: () => boolean
 	/**
-	 * Runs the open once the virtual keyboard has settled (`useKeyboardSettled`).
+	 * Runs the open when the virtual keyboard stops its motion (`useKeyboardSettled`).
 	 * The press focuses the input, and on a touch device that brings up the
 	 * keyboard. A panel that opens before the keyboard is up takes its side from
 	 * the space without the keyboard, and then jumps to the other side.
@@ -29,8 +29,8 @@ type ComboboxTriggerParams = {
  * @returns `{ onMouseDown, onFrameMouseDown }`. `onMouseDown` is for the suffix
  *   slot: it toggles the menu, and prevents the default to keep focus on the
  *   input. When it opens the menu, it focuses the input and selects its text, so
- *   the next keystroke replaces the display. The menu then opens once the
- *   keyboard has settled, as an open from the focus of the input does. `onFrameMouseDown` is for the
+ *   the next keystroke replaces the display. The menu then opens when the
+ *   keyboard stops its motion, as an open from the focus of the input does. `onFrameMouseDown` is for the
  *   control frame: it does the same for a press on the frame itself, and
  *   ignores a press on a child, which keeps its own handler.
  * @internal

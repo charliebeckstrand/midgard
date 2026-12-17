@@ -70,7 +70,7 @@ describe('useComboboxTrigger', () => {
 		expect(close).not.toHaveBeenCalled()
 	})
 
-	it('opens only once the keyboard has settled', () => {
+	it('opens only when the keyboard stops its motion', () => {
 		let settle: (() => void) | undefined
 
 		const { handler, setOpen, focus } = setup(false, (callback) => {
