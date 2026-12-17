@@ -48,6 +48,19 @@ describe('useScrollRegion', () => {
 		expect(result.current).toBe(first)
 	})
 
+	// React attaches a new callback ref again, so the new setting reaches the node.
+	it('returns a new callback ref when focusable changes', () => {
+		const { result, rerender } = renderHook(({ focusable }) => useScrollRegion({ focusable }), {
+			initialProps: { focusable: false },
+		})
+
+		const first = result.current
+
+		rerender({ focusable: true })
+
+		expect(result.current).not.toBe(first)
+	})
+
 	it('is a no-op when called with null', () => {
 		const { result } = renderHook(() => useScrollRegion())
 
@@ -103,6 +116,44 @@ describe('useScrollRegion', () => {
 		expect(node).not.toHaveAttribute('role')
 
 		expect(node).not.toHaveAttribute(attribute)
+	})
+
+	it('gives a focusable box tabindex -1 at rest and 0 while it scrolls', () => {
+		const { result } = renderHook(() => useScrollRegion({ focusable: true }))
+
+		const node = attach(document.createElement('div'))
+
+		node.style.overflowX = 'auto'
+
+		mockDomGeometry(node, { clientWidth: 200, scrollWidth: 200 })
+
+		const observers = stubResizeObserver()
+
+		const cleanup = result.current(node)
+
+		const report = () => {
+			for (const observer of observers) observer.callback([], observer as unknown as ResizeObserver)
+		}
+
+		report()
+
+		expect(node.getAttribute('tabindex')).toBe('-1')
+
+		mockDomGeometry(node, { clientWidth: 200, scrollWidth: 600 })
+
+		report()
+
+		expect(node.getAttribute('tabindex')).toBe('0')
+
+		mockDomGeometry(node, { clientWidth: 200, scrollWidth: 200 })
+
+		report()
+
+		expect(node.getAttribute('tabindex')).toBe('-1')
+
+		cleanup?.()
+
+		expect(node).not.toHaveAttribute('tabindex')
 	})
 
 	it('adds no tab stop when the content fills the box exactly', () => {

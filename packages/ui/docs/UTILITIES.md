@@ -15,6 +15,7 @@ A helper of `ui` that `ui/core` does not export lives here ([`CORE.md`](CORE.md)
 | `pct` | Maps `value` to its percentage position within `[min, max]`; `0` when the range is empty. |
 | `parseAspectRatio` | Parses a chart or map `aspectRatio` to its numeric `width / height`, or `null` for a free-form frame. |
 | `digitsOnly` | Returns `value` with every non-digit character removed. |
+| `toAsciiDigits` | Changes each decimal digit in the Basic Multilingual Plane, such as `٤` or `４`, to its ASCII digit. The length of the text does not change. Import it from `utilities/to-ascii-digits`. |
 | `reduceNumbers` | Reduces a set of numbers that is not empty to its sum, mean, minimum, or maximum. Each caller keeps its own `count` and empty-set rules. |
 | `Aggregation` *(type)* | The built-in aggregation names. `PivotAggregation` and `GridAggregation` are aliases of it. |
 | `capitalizeFirst` | Returns `value` with its first letter uppercased and the rest unchanged. |

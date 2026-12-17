@@ -1,6 +1,6 @@
 import cardValidator from 'card-validator'
-import { isDecimalDigit } from '../../utilities/caret'
 import { digitsOnly } from '../../utilities/digits-only'
+import { toAsciiDigits } from '../../utilities/to-ascii-digits'
 import type { FieldValidity } from '../control/types'
 import type { CreditCardBrand, CreditCardBrandInfo } from './types'
 
@@ -43,39 +43,6 @@ const brands: ReadonlyArray<{
 	{ type: 'jcb', brand: 'jcb', label: 'JCB' },
 	{ type: 'unionpay', brand: 'unionpay', label: 'UnionPay' },
 ]
-
-/** The last code point of the Basic Multilingual Plane. */
-const BMP_END = 0xffff
-
-/**
- * Changes each decimal digit in the Basic Multilingual Plane, such as an
- * Arabic-Indic or a fullwidth digit, to its ASCII digit. Thus `digitsOnly`
- * keeps the digit.
- *
- * A digit outside the plane, such as a mathematical or an Adlam digit, stays
- * as it is, and `digitsOnly` removes it. The caret of a card mask reads one
- * UTF-16 code unit and cannot count such a digit. When the mask keeps one, the
- * next typed digit goes in front of it.
- *
- * Unicode puts the digits 0 to 9 of each set in ten consecutive code points.
- * Thus the value of a digit is its distance from the start of its run of
- * digits. Each run in the plane holds one set. The modulo 10 is only a guard
- * for a later Unicode version.
- */
-function toAsciiDigits(text: string): string {
-	return text.replace(/\p{Nd}/gu, (digit) => {
-		const code = digit.codePointAt(0) ?? 0
-
-		// An ASCII digit is the only decimal digit at or below "9".
-		if (code <= 0x39 || code > BMP_END) return digit
-
-		let start = code
-
-		while (start > 0 && isDecimalDigit(String.fromCodePoint(start - 1))) start--
-
-		return String((code - start) % 10)
-	})
-}
 
 /**
  * The ASCII digits of a raw string, for the card masks. A decimal digit in the

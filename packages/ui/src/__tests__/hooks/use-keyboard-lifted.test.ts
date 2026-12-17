@@ -67,6 +67,32 @@ describe('useKeyboardLifted', () => {
 		expect(focus.mock.calls).toEqual([['b']])
 	})
 
+	// The removed item leaves with the focus, and React sends no blur in a commit.
+	it('ends the lift when the next order holds no lifted item', () => {
+		const onEnd = vi.fn()
+
+		const { result, rerender } = renderHook(
+			({ order }) =>
+				useKeyboardLifted(vi.fn(), true, order.join(), { onEnd }, (id) => order.includes(id)),
+			{ initialProps: { order: ['a', 'b'] } },
+		)
+
+		act(() => result.current.setLiftedId('a'))
+
+		// A new order that still holds the item keeps the lift.
+		rerender({ order: ['b', 'a'] })
+
+		expect(result.current.liftedId).toBe('a')
+
+		rerender({ order: ['b'] })
+
+		expect(result.current.liftedId).toBeNull()
+
+		expect(result.current.readLifted()).toBeNull()
+
+		expect(onEnd.mock.calls).toEqual([['a']])
+	})
+
 	it('ends the lift and a pending refocus on blur', () => {
 		const focus = vi.fn()
 

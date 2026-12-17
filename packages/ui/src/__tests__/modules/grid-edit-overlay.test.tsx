@@ -153,7 +153,7 @@ describe('Grid editing on a phone', () => {
 		expect(fireEvent.mouseDown(cancel)).toBe(false)
 	})
 
-	it('blocks Save while a validate refuses a value, and shows why', async () => {
+	it('blocks Save while a validate refuses a value, shows why, and focuses the field', async () => {
 		const { user, onCommit, editRow1 } = renderPhoneGrid({}, [
 			{
 				...(columns[0] as GridColumn<Row>),
@@ -174,10 +174,12 @@ describe('Grid editing on a phone', () => {
 
 		expect(within(sheet).getByText('Enter a name.')).toBeInTheDocument()
 
+		expect(within(sheet).getByRole('textbox', { name: 'Name' })).toHaveFocus()
+
 		expect(screen.getByRole('dialog')).toBeInTheDocument()
 	})
 
-	it('blocks Save while a validate refuses a cleared number, and keeps the field', async () => {
+	it('blocks Save while a validate refuses a cleared number, and focuses its field', async () => {
 		const { user, onCommit, editRow1 } = renderPhoneGrid({}, [
 			columns[0] as GridColumn<Row>,
 			{
@@ -200,7 +202,35 @@ describe('Grid editing on a phone', () => {
 
 		expect(within(sheet).getByText('Enter a count.')).toBeInTheDocument()
 
+		// The second field is the refused one, so the focus skips the first.
+		expect(count).toHaveFocus()
+
 		expect(screen.getByRole('dialog')).toBeInTheDocument()
+	})
+
+	it('focuses the refused field of a column whose id is a number', async () => {
+		const { user, onCommit, editRow1 } = renderPhoneGrid({}, [
+			{ ...(columns[0] as GridColumn<Row>), id: 1 },
+			{
+				...(columns[1] as GridColumn<Row>),
+				id: 2,
+				validate: (value) => (value == null ? 'Enter a count.' : null),
+			},
+		])
+
+		await editRow1()
+
+		const sheet = screen.getByRole('dialog')
+
+		const count = within(sheet).getByRole('spinbutton', { name: 'Count' })
+
+		await user.clear(count)
+
+		await user.click(within(sheet).getByRole('button', { name: 'Save' }))
+
+		expect(onCommit).not.toHaveBeenCalled()
+
+		expect(count).toHaveFocus()
 	})
 
 	// Save checks only the staged values, as Enter does in the table. A value

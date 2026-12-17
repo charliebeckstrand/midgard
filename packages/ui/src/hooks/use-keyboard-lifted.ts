@@ -43,7 +43,12 @@ export type KeyboardLiftBracket = {
  * commit and not a guessed time.
  * @param bracket - Called with the id of the item when a lift starts and when
  * it ends. Each start has one end: a drop, an Escape, a blur, a lift of another
- * item, a turn to disabled, or an unmount.
+ * item, a turn to disabled, a removal of the item, or an unmount.
+ * @param holds - Whether the surface holds the item with the given id. The
+ * commit of a new `order` reads it. When the lifted item is gone, as when the
+ * consumer removes it, the lift ends. React sends no blur while it commits, so
+ * the item that leaves the DOM sends none. Omit it for a surface whose items
+ * own their lift, because the unmount of the item ends the lift.
  * @returns
  * - `liftedId`: the lifted item of the last render, or `null`.
  * - `readLifted`: the lifted item of the last write. A second key in the same
@@ -73,6 +78,7 @@ export function useKeyboardLifted<O>(
 	enabled: boolean,
 	order: unknown,
 	bracket?: KeyboardLiftBracket,
+	holds?: (id: string) => boolean,
 ) {
 	const intl = useIntl()
 
@@ -172,6 +178,8 @@ export function useKeyboardLifted<O>(
 
 	const focusItem = useStableEvent(focus)
 
+	const holdsItem = useStableEvent((id: string) => holds?.(id) ?? true)
+
 	// The order of the last commit.
 	const shownRef = useRef(order)
 
@@ -182,6 +190,12 @@ export function useKeyboardLifted<O>(
 
 		shownRef.current = order
 
+		// The new order has no lifted item, so the lift ends. The item can leave
+		// with the focus, and then no blur comes to end it.
+		const lifted = liftedRef.current
+
+		if (lifted !== null && !holdsItem(lifted)) setLiftedId(null)
+
 		const id = pendingRef.current
 
 		if (id === null) return
@@ -189,7 +203,7 @@ export function useKeyboardLifted<O>(
 		pendingRef.current = null
 
 		focusItem(id)
-	}, [order, focusItem])
+	}, [order, focusItem, holdsItem, setLiftedId])
 
 	// React sends no blur while it commits, so the blur of a moved or mounted
 	// item never comes here. Each blur that comes is the user's, such as a press
