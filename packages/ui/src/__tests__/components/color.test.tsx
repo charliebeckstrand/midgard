@@ -274,7 +274,8 @@ describe('ColorPanel', () => {
 
 		expect(hex).not.toBeRequired()
 
-		expect(hex).not.toHaveAttribute('aria-describedby')
+		// The '#' prefix describes the input, and the Field message does not.
+		expect(hex).toHaveAccessibleDescription('#')
 
 		expect(hex).not.toHaveAttribute('aria-invalid')
 
