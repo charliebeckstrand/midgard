@@ -89,11 +89,6 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 			'The steppers of NumberInput are 28 px wide and touch. Most of these pages have one in an example.',
 	},
 	{
-		finding: 'crowded suffix/copy-button',
-		paths: ['/color'],
-		reason: 'The copy button of ColorHexInput is 34 px wide, against its input.',
-	},
-	{
 		finding: 'crowded textarea-actions/icon-button',
 		paths: [
 			'/modules/chat/conversation',
@@ -190,11 +185,6 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 		finding: 'crowded color-swatches/color-swatch',
 		paths: ['/color'],
 		reason: 'A color swatch is 25 px, and the swatches are closer than 44 px.',
-	},
-	{
-		finding: 'crowded color-panel/color-eyedropper',
-		paths: ['/color'],
-		reason: 'The eyedropper of the color panel is 38 px wide, beside the copy button.',
 	},
 	{
 		finding: 'crowded rating-star/rating-half',
@@ -371,9 +361,18 @@ const PATHS = shardPaths()
 
 const launch = launchChromium()
 
-/** Opens a tab as a phone, with reduced motion. */
-function openTab(context: TestContext): Promise<Page> {
-	return openBuildTab(launch, { ...PHONE, reducedMotion: 'reduce' }, context)
+/**
+ * Opens a tab as a phone, with reduced motion. A phone has no `EyeDropper`
+ * API, but Chromium has it, so the tab removes it before the page loads.
+ */
+async function openTab(context: TestContext): Promise<Page> {
+	const tab = await openBuildTab(launch, { ...PHONE, reducedMotion: 'reduce' }, context)
+
+	await tab.addInitScript(() => {
+		delete (window as { EyeDropper?: unknown }).EyeDropper
+	})
+
+	return tab
 }
 
 /** A finding and the targets that show it. */

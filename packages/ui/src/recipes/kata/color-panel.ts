@@ -102,12 +102,8 @@ export const k = defineKata(
 			preview: {
 				base: preview,
 				slots: {
-					/**
-					 * Preview swatch + hex field share a row beneath the sliders. The gap
-					 * also caps the hit areas (`TouchTarget`), so the copy button of the hex
-					 * field and the eyedropper after it do not overlap.
-					 */
-					row: [flex.row, dan.gap.scale.sm, dan.gap.touch.x.sm],
+					/** Preview swatch + hex field share a row beneath the sliders. */
+					row: [flex.row, dan.gap.scale.sm],
 					/**
 					 * The color in the preview. The inset ring gives a white or a black color
 					 * an edge on the panel, as it does on a preset chip. The fill has the

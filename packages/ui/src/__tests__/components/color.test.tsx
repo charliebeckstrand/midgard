@@ -37,6 +37,7 @@ import {
 } from '../helpers'
 import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
 import { hydrate } from '../helpers/hydrate'
+import { stubClipboard } from '../helpers/stub-clipboard'
 
 const within = (a: number, b: number, tolerance = 2) => Math.abs(a - b) <= tolerance
 
@@ -558,6 +559,46 @@ describe('ColorPanel', () => {
 		expect(onValueChange).toHaveBeenLastCalledWith('#aabbccff')
 	})
 
+	// A space around a shorthand does not make it a full hex, so it still
+	// waits for the blur.
+	it('commits a shorthand with a space around it only on blur', () => {
+		const onValueChange = vi.fn()
+
+		const { container } = renderUI(
+			<ColorPanel defaultValue="#3b82f6" onValueChange={onValueChange} />,
+		)
+
+		const hex = getSlot<HTMLInputElement>(container, 'color-hex-input')
+
+		fireEvent.change(hex, { target: { value: ' abc ' } })
+
+		expect(onValueChange).not.toHaveBeenCalled()
+
+		fireEvent.blur(hex)
+
+		expect(onValueChange).toHaveBeenLastCalledWith('#aabbcc')
+	})
+
+	it('copies the hex with its # prefix', async () => {
+		const writeText = vi.fn().mockResolvedValue(undefined)
+
+		stubClipboard({ writeText })
+
+		const { container } = renderUI(<ColorPanel defaultValue="#3b82f6" />)
+
+		await act(async () => {
+			fireEvent.click(getSlot(container, 'copy-button'))
+		})
+
+		expect(writeText).toHaveBeenCalledWith('#3b82f6')
+	})
+
+	it('draws no swatch group for an empty swatches array', () => {
+		const { container } = renderUI(<ColorPanel defaultValue="#3b82f6" swatches={[]} />)
+
+		expect(bySlot(container, 'color-swatches')).toBeNull()
+	})
+
 	describe('eyedropper', () => {
 		// A render that does not hydrate draws the button in its first commit,
 		// and starts no second render.
@@ -580,19 +621,18 @@ describe('ColorPanel', () => {
 			expect(commits).toEqual([true])
 		})
 
-		// The server cannot read the API, so it draws the button enabled, and the
-		// hydration render agrees. The button keeps its place in each browser:
-		// where the API exists it stays enabled, else the render after hydration
-		// disables it.
+		// The server cannot read the API, so it draws no button, and the
+		// hydration render agrees. The render after hydration adds the button
+		// only where the API exists.
 		it.each([
 			['exists', true],
 			['does not exist', false],
-		])('hydrates the server button, which keeps its place where the API %s', (_, api) => {
+		])('adds the button after hydration only where the API %s', (_, api) => {
 			const element = <ColorPanel defaultValue="#3b82f6" />
 
 			const markup = renderToString(element)
 
-			expect(markup).toContain('color-eyedropper')
+			expect(markup).not.toContain('color-eyedropper')
 
 			if (api) stubEyeDropper()
 
@@ -604,10 +644,40 @@ describe('ColorPanel', () => {
 
 			expect(onRecoverableError).not.toHaveBeenCalled()
 
-			const button = getSlot(container, 'color-eyedropper')
+			const button = bySlot(container, 'color-eyedropper')
 
-			if (api) expect(button).not.toHaveAttribute('aria-disabled')
-			else expect(button).toHaveAttribute('aria-disabled', 'true')
+			if (api) expect(button).toBeInTheDocument()
+			else expect(button).toBeNull()
+		})
+
+		// The eyedropper comes before the copy button in the suffix of the hex
+		// field. So the button that the render after hydration adds takes free
+		// space of the field, and the copy button keeps its place.
+		it('puts the eyedropper in the hex field, before the copy button', () => {
+			stubEyeDropper()
+
+			const { container } = renderUI(<ColorPanel defaultValue="#3b82f6" />)
+
+			const suffix = getSlot(container, 'suffix')
+
+			const eyedropper = getSlot(container, 'color-eyedropper')
+
+			const copy = getSlot(container, 'copy-button')
+
+			expect(suffix).toContainElement(eyedropper)
+
+			expect(suffix).toContainElement(copy)
+
+			expect(
+				eyedropper.compareDocumentPosition(copy) & Node.DOCUMENT_POSITION_FOLLOWING,
+			).toBeTruthy()
+		})
+
+		// A client render where the API does not exist draws no button.
+		it('draws no eyedropper where the API does not exist', () => {
+			const { container } = renderUI(<ColorPanel defaultValue="#3b82f6" />)
+
+			expect(bySlot(container, 'color-eyedropper')).toBeNull()
 		})
 
 		// The pick settles after the panel locked. The write refuses it, though
@@ -708,6 +778,9 @@ describe('ColorPanel lock cascade', () => {
 			</Fieldset>,
 		],
 	])('disables each part and hides the eyedropper from %s', (_, ui) => {
+		// The API exists, so only the lock hides the eyedropper.
+		stubEyeDropper()
+
 		const { container } = renderUI(ui)
 
 		expect(getSlot(container, 'color-panel')).toHaveAttribute('data-disabled')
@@ -766,6 +839,9 @@ describe('ColorPanel lock cascade', () => {
 			),
 		],
 	])('keeps each part focusable and refuses each change from %s', (_, render) => {
+		// The API exists, so only the lock hides the eyedropper.
+		stubEyeDropper()
+
 		const onValueChange = vi.fn()
 
 		const { container } = renderUI(render(onValueChange))
