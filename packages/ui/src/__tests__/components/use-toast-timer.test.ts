@@ -324,6 +324,7 @@ describe('useToastTimer', () => {
 
 		expect(start).not.toHaveBeenCalled()
 	})
+
 	it('pauses every countdown while the document is hidden', async ({ clock, signal }) => {
 		const { result, start, stop } = setup()
 
@@ -391,6 +392,26 @@ describe('useToastTimer', () => {
 		expect(start).not.toHaveBeenCalled()
 
 		signal.throwIfAborted()
+
+		setHidden(false)
+
+		await clock.advance(1000)
+
+		expect(start).toHaveBeenCalledExactlyOnceWith(['a'])
+	})
+
+	it('takes one hidden hold when Strict Mode runs the effect again', async ({ clock }) => {
+		vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+
+		const start = vi.fn()
+
+		const toasts = () => [makeToast('a')]
+
+		const { result } = renderHook(() => useToastTimer(toasts, start, vi.fn()), {
+			reactStrictMode: true,
+		})
+
+		act(() => result.current.arm('a', 1000))
 
 		setHidden(false)
 

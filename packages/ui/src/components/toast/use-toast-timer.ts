@@ -152,8 +152,8 @@ export function useToastTimer(
 		schedule()
 	}, [settle, schedule])
 
-	// The hidden document is one more hold. An effect event, so that a new `pause`
-	// or `resume` does not subscribe again.
+	// The hidden document is one more hold. The sync is an effect event, so that a
+	// new `pause` or `resume` does not subscribe again.
 	const hiddenHeldRef = useRef(false)
 
 	const syncHidden = useEffectEvent(() => {
