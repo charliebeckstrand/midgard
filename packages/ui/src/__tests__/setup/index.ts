@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import { act, cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, inject, vi } from 'vitest'
 import { DEFAULT_FOOTER_SELECTOR } from '../../core/panel/base'
+import { releaseIntersection } from '../helpers/intersection-stub'
 import { installSingletonResets } from '../helpers/reset-singletons'
 import { installResidueGuard } from '../helpers/residue'
 import { restoreClock, restoreDoubles } from '../helpers/restore-test-state'
@@ -97,7 +98,14 @@ afterEach(async () => {
 	// fails the case.
 	const errors: unknown[] = []
 
-	for (const step of [cleanup, cleanupRoots, completeAnimations, runLeftTimers, restoreClock]) {
+	for (const step of [
+		cleanup,
+		cleanupRoots,
+		completeAnimations,
+		runLeftTimers,
+		restoreClock,
+		releaseIntersection,
+	]) {
 		try {
 			step()
 		} catch (error) {
