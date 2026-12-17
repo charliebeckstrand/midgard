@@ -1247,6 +1247,10 @@
 		"defaultMessage": "Late stops by day",
 		"description": "Text of a demo in the docs as aria-label, label, title, in modules/chat/citations/opens-a-chart-and-a-map.tsx, modules/chat/citations/selects-in-a-chart.tsx, modules/chat/citations/selects-in-a-map-and-a-chart.tsx and 2 more."
 	},
+	"docs.demo.0d7d12ac624c": {
+		"defaultMessage": "Grid",
+		"description": "Text of a demo in the docs, in components/menu/checkable-items.tsx."
+	},
 	"docs.demo.0d7e88302090": {
 		"defaultMessage": "Try ''aquarium'' or ''lighthouse''",
 		"description": "Text of a demo in the docs as placeholder, in components/address-input/business-search.tsx."
@@ -2302,6 +2306,10 @@
 	"docs.demo.450acb7e2a00": {
 		"defaultMessage": "Can you help me plan the routes for Monday?",
 		"description": "Text of a demo in the docs as content, in modules/chat/transcript/transcript.tsx."
+	},
+	"docs.demo.451aa51a0fb5": {
+		"defaultMessage": "Toolbar",
+		"description": "Text of a demo in the docs, in components/menu/checkable-items.tsx."
 	},
 	"docs.demo.454989cfb56d": {
 		"defaultMessage": "Enter the same password again.",
@@ -4623,6 +4631,10 @@
 		"defaultMessage": "London, UK",
 		"description": "Text of a demo in the docs as description, in components/address-input/places.ts."
 	},
+	"docs.demo.b2eb0fa2b016": {
+		"defaultMessage": "Ruler",
+		"description": "Text of a demo in the docs, in components/menu/checkable-items.tsx."
+	},
 	"docs.demo.b3a60e61a523": {
 		"defaultMessage": "Tasks",
 		"description": "Text of a demo in the docs as aria-label, in components/list/handle-at-the-end.tsx, components/list/sortable.tsx, components/list/with-descriptions.tsx and 2 more."
@@ -5505,7 +5517,7 @@
 	},
 	"docs.demo.dcc839a4015c": {
 		"defaultMessage": "View",
-		"description": "Text of a demo in the docs as aria-label, in components/menu/sections.tsx, components/segment/controlled.tsx, components/segment/disabled-item.tsx and 2 more."
+		"description": "Text of a demo in the docs as aria-label, in components/menu/checkable-items.tsx, components/menu/sections.tsx, components/segment/controlled.tsx and 3 more."
 	},
 	"docs.demo.dcd1d5223f73": {
 		"defaultMessage": "Name",
@@ -8746,6 +8758,10 @@
 	"docs.title.center-content": {
 		"defaultMessage": "Center content",
 		"description": "The title of an example on a page of the docs. It comes from the file name center-content.tsx."
+	},
+	"docs.title.checkable-items": {
+		"defaultMessage": "Checkable items",
+		"description": "The title of an example on a page of the docs. It comes from the file name checkable-items.tsx."
 	},
 	"docs.title.checkboxes": {
 		"defaultMessage": "Checkboxes",

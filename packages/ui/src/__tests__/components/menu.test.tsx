@@ -19,6 +19,7 @@ import { MenuCappedContext } from '../../components/menu/context'
 import { MenuPointerLevel } from '../../components/menu/menu-pointer-level'
 import { MenuViewport } from '../../components/menu/menu-viewport'
 import { GlassProvider } from '../../providers/glass'
+import { dan, zu } from '../../recipes/kiso'
 import { NO_HOVER_QUERY, PHONE_QUERY } from '../../utilities/media-query'
 import {
 	act,
@@ -839,6 +840,38 @@ describe('MenuItem', () => {
 		expect(screen.getByRole('menuitem', { name: 'Plain' })).not.toHaveAttribute('aria-checked')
 
 		expect(container.querySelectorAll('[data-slot="menu-item-check"]')).toHaveLength(1)
+	})
+
+	it('sizes and colors the check mark as the check of an option', () => {
+		const { container } = renderUI(
+			<Menu defaultOpen>
+				<MenuContent>
+					<MenuItem checked>On</MenuItem>
+				</MenuContent>
+			</Menu>,
+		)
+
+		const check = container.querySelector('[data-slot="menu-item-check"]')
+
+		// Lucide draws an icon with no size class at 24 px, larger than the glyphs
+		// of the row.
+		expect(check).toHaveClass(dan.size.check.box, ...zu.marker.green)
+	})
+
+	it('lets the `className` of the caller win over a base class of the row', () => {
+		renderUI(
+			<Menu defaultOpen>
+				<MenuContent>
+					<MenuItem className="w-auto">Item</MenuItem>
+				</MenuContent>
+			</Menu>,
+		)
+
+		const item = screen.getByRole('menuitem', { name: 'Item' })
+
+		expect(item).toHaveClass('w-auto')
+
+		expect(item).not.toHaveClass('w-full')
 	})
 
 	it('renders as a button by default with data-slot="menu-item"', () => {

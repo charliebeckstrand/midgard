@@ -19,6 +19,9 @@ import {
 } from './menu-item-utilities'
 import { useMenuRowPointer } from './use-menu-row-pointer'
 
+/** The slots of a row of the menu. */
+const row = k.item()
+
 type MenuItemBaseProps = {
 	/**
 	 * Disables the item, so that it cannot be selected.
@@ -83,7 +86,7 @@ export function MenuItem(props: MenuItemProps) {
 	// picks up from the row the pointer left off on.
 	const handlePointerMove = useMenuRowPointer(disabled)
 
-	const classes = cn(k.item().base, className)
+	const classes = cn(row.base, className)
 
 	// The button arm types the handlers of both elements. The handlers read
 	// only what each element has.
@@ -157,7 +160,7 @@ export function MenuItem(props: MenuItemProps) {
 			onPointerMove={composeEventHandlers(consumerOnPointerMove, handlePointerMove)}
 		>
 			{children}
-			{checked && <Glyph icon={Check} data-slot="menu-item-check" className="ms-auto" />}
+			{checked && <Glyph icon={Check} data-slot="menu-item-check" className={cn(row.check)} />}
 		</Polymorphic>
 	)
 }
