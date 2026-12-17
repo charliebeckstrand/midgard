@@ -1614,9 +1614,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	/**
 	 * Content shown in place of the body when no row shows and `loading` is
 	 * false.
-	 * @defaultValue A "No items" message, in the language of the reader. When a
-	 * search or a filter hides each row, a "No results" message: a client search
-	 * or filter that hides each row of `rows`, or a `manual` one that is active.
+	 * @defaultValue A "No items" message, in the language of the reader. A "No
+	 * results" message when a client search or filter hides each row of
+	 * `rows`. The same message when a `manual` search or filter is active.
 	 */
 	empty?: ReactNode
 
