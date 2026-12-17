@@ -111,8 +111,8 @@ function stopRadius(slot: HTMLElement) {
  * paints now, in seconds.
  *
  * Where it can, Motion runs the tween as a native animation. It then gives the
- * time of the tween by the clock of its own frame, which comes later than the
- * time of the document timeline that the browser paints from. Thus the native
+ * time of the tween by the clock of its own frame. That clock comes later than
+ * the document timeline that the browser paints from. Thus the native
  * animation of the slot gives the time. When Motion runs the tween on the main
  * thread, the slot has no native animation, and the tween writes the transform
  * of its own time.

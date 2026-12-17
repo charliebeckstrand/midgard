@@ -11,7 +11,7 @@ import { controlIntersection } from './intersection-stub'
  * and of the dashboard mount policy use this module.
  */
 
-/** The controls of the observer that {@link installControlledObserver} installs. */
+/** The controls of the stub observer that {@link installControlledObserver} takes. */
 export type ControlledObserver = {
 	/**
 	 * Reports each target under observation as in or out of view. Each target

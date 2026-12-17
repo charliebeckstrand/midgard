@@ -13,10 +13,11 @@ import { act } from '@testing-library/react'
  * target as intersecting, once, when an observer watches it.
  *
  * The stub reports that entry in a microtask, in `act`, as a browser reports it
- * after the `observe` call returns. Motion shares one observer among the elements of each
- * root and each set of options, and its `useInView` stops the watch in the
- * callback, with the value that `observe` returns. A report in the `observe`
- * call gets to the callback before that value exists.
+ * after the `observe` call returns. Motion shares one observer among the
+ * elements of each root and each set of options. Its `useInView` keeps the
+ * stop function that `observeIntersection` returns, and calls it in the
+ * callback. A report in the `observe` call gets to the callback before that
+ * function exists.
  *
  * Motion keeps each shared observer for the life of its document, and the
  * document lives across the cases of a worker. Thus a case cannot install a new
