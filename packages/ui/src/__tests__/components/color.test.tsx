@@ -609,6 +609,29 @@ describe('ColorPanel', () => {
 			else expect(button).toBeNull()
 		})
 
+		// The eyedropper comes before the copy button in the suffix of the hex
+		// field. So the button that the render after hydration adds takes free
+		// space of the field, and the copy button keeps its place.
+		it('puts the eyedropper in the hex field, before the copy button', () => {
+			stubEyeDropper()
+
+			const { container } = renderUI(<ColorPanel defaultValue="#3b82f6" />)
+
+			const suffix = getSlot(container, 'suffix')
+
+			const eyedropper = getSlot(container, 'color-eyedropper')
+
+			const copy = getSlot(container, 'copy-button')
+
+			expect(suffix).toContainElement(eyedropper)
+
+			expect(suffix).toContainElement(copy)
+
+			expect(
+				eyedropper.compareDocumentPosition(copy) & Node.DOCUMENT_POSITION_FOLLOWING,
+			).toBeTruthy()
+		})
+
 		// A client render where the API does not exist draws no button.
 		it('draws no eyedropper where the API does not exist', () => {
 			const { container } = renderUI(<ColorPanel defaultValue="#3b82f6" />)

@@ -14,7 +14,6 @@ import { useControlScope } from '../control/use-control-scope'
 import { ColorArea } from './color-area'
 import { ColorChannelInputs } from './color-channel-inputs'
 import { DEFAULT_SWATCHES } from './color-constants'
-import { ColorEyedropper } from './color-eyedropper'
 import { ColorHexInput } from './color-hex-input'
 import { ColorSlider } from './color-slider'
 import { ColorSwatches } from './color-swatches'
@@ -267,8 +266,6 @@ export function ColorPanelView({
 					<div className="min-w-0 flex-1">
 						<ColorHexInput />
 					</div>
-
-					{!locked && <ColorEyedropper />}
 				</div>
 
 				<ColorChannelInputs />

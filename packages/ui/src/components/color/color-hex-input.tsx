@@ -9,6 +9,7 @@ import { ControlContext, useControl } from '../control/context'
 import { CopyButton } from '../copy-button'
 import { Label } from '../fieldset'
 import { Input } from '../input'
+import { ColorEyedropper } from './color-eyedropper'
 import { colorMessages } from './color-messages'
 import { hexToHsva, hsvaToHex } from './color-utilities'
 import { useColorPanelContext } from './context'
@@ -18,7 +19,9 @@ import { useColorField } from './use-color-field'
 const SHORT_HEX = /^#?[0-9a-f]{3,4}$/i
 
 /**
- * Hex entry with a copy affordance, two-way bound to the panel's color.
+ * Hex entry with an eyedropper and a copy affordance, two-way bound to the
+ * panel's color. The eyedropper comes before the copy button, so the copy
+ * button keeps its place when the eyedropper shows after hydration.
  * A 6 or 8 digit hex commits as the reader types it. A 3 or 4 digit shorthand
  * commits on blur.
  *
@@ -91,11 +94,15 @@ export function ColorHexInput() {
 					autoComplete="off"
 					className="font-mono uppercase"
 					suffix={
-						<CopyButton
-							text={`#${hex}`}
-							icon={<Glyph icon={Copy} />}
-							aria-label={intl.formatMessage(colorMessages.copyHex)}
-						/>
+						<>
+							{!disabled && !readOnly && <ColorEyedropper />}
+
+							<CopyButton
+								text={`#${hex}`}
+								icon={<Glyph icon={Copy} />}
+								aria-label={intl.formatMessage(colorMessages.copyHex)}
+							/>
+						</>
 					}
 				/>
 			</div>

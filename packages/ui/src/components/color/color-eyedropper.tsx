@@ -23,8 +23,8 @@ function getEyeDropper(): EyeDropperConstructor | undefined {
  * @remarks
  * The server cannot read `window.EyeDropper`, so the server and the hydration
  * render draw no button ({@link useHydrated}). Where the API exists, the
- * render after hydration adds the button, and the hex field gives it space.
- * Where the API does not exist, the row of the panel does not move. A render
+ * render after hydration adds the button in free space of the hex field, so
+ * nothing that the server painted moves. A render
  * that does not hydrate reads the API in its first commit.
  * A dismissed picker rejects with `AbortError`, and the button ignores it.
  *
