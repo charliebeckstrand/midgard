@@ -820,6 +820,11 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * odd rows instead. With {@link TableVariants.outline}, `true` shades odd
 	 * rows, to pair with the rules of the cells. `'odd'` and `'even'` keep their
 	 * parity.
+	 *
+	 * A row takes its parity from its place in the list that the body shows.
+	 * A group header and a group total count as rows. A detail panel and a
+	 * loading row do not count, and get no stripe. Thus a window, which renders
+	 * only some rows, gives each row the stripe that it has with no window.
 	 * @defaultValue false
 	 */
 	striped?: TableVariants['striped']

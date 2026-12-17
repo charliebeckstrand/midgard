@@ -98,10 +98,10 @@ export type GridRowsProps<T> = {
 }
 
 /**
- * The window props of a data row. Its `aria-rowindex` comes from `rowIndex`,
- * which also sets the cell indexes. @internal
+ * The window props of a data row, and its stripe parity. Its `aria-rowindex`
+ * comes from `rowIndex`, which also sets the cell indexes. @internal
  */
-type GridRowWindowProps = Pick<GridWindowRowProps, 'ref' | 'data-index'>
+type GridRowWindowProps = Pick<GridWindowRowProps, 'ref' | 'data-index' | 'data-stripe'>
 
 /**
  * Renders one data row of a flat or a master-detail body through
@@ -319,6 +319,7 @@ export function GridRowImpl<T>({
 	detailPanelId,
 	ref,
 	'data-index': dataIndex,
+	'data-stripe': stripe,
 }: GridRowProps<T>) {
 	// A sort-animated row renders through `MotionTableRow`, so Framer's `layout`
 	// FLIPs it from its old slot to its new one when a sort reorders the rows. A
@@ -355,6 +356,7 @@ export function GridRowImpl<T>({
 			// owns the node ref of a sortable row, stands down under a window.
 			ref={sortable?.setNodeRef ?? ref}
 			data-index={dataIndex}
+			data-stripe={stripe}
 			style={sortable?.style}
 			data-dragging={dataAttr(sortable?.dragging)}
 			// The shared row shell: identifying/state attributes, pointer handlers

@@ -39,6 +39,9 @@ export type GridItemMotion = { phase: 'closing'; size: number } | { phase: 'ente
  * shrinking height does not replace the open height. `size` is the first height
  * guess of a closing row. `position` is the 0-based place among the rows that
  * assistive tech sees, and it is `-1` for a row that it does not see.
+ * `stripe` is the 0-based place among the rows that the zebra stripes of the
+ * table shade (see {@link gridItems}). It is absent for a row that they do not
+ * shade.
  *
  * @internal
  */
@@ -48,6 +51,7 @@ type ItemBase = {
 	position: number
 	phase: GridItemPhase
 	size?: number
+	stripe?: number
 }
 
 /**
@@ -307,13 +311,23 @@ function closingSize(
 
 /**
  * The state of one walk of {@link gridItems}: the item list, the next
- * position, and the options. @internal
+ * position, the next stripe, and the options. @internal
  */
-type Walk<T> = GridItemOptions & { items: GridItem<T>[]; position: number }
+type Walk<T> = GridItemOptions & { items: GridItem<T>[]; position: number; stripe: number }
+
+/**
+ * Whether the zebra stripes shade the rows of an item kind: a data row, a
+ * leaf, a group header, and a group total. A detail panel and a loading
+ * placeholder are not rows of the list, so they take no stripe. @internal
+ */
+function striped<T>(item: GridItem<T>): boolean {
+	return item.kind !== 'detail' && item.kind !== 'placeholder'
+}
 
 /**
  * Pushes one row, an item that the caller builds open under its open key with
- * no position. An open row takes the next position when `counted`. A row that
+ * no position. An open row takes the next position when `counted`, and the
+ * next stripe when its kind is {@link striped}. A row that
  * is not open is a `closed` item under `keepCollapsed`, a `closing` item under
  * its closing key while `motions` marks it as closing, and no item otherwise.
  * The walk sets the fields of the new item in place, because a copy of each
@@ -322,6 +336,8 @@ type Walk<T> = GridItemOptions & { items: GridItem<T>[]; position: number }
 function pushRow<T>(walk: Walk<T>, item: GridItem<T>, open: boolean, counted = true): void {
 	if (open) {
 		if (counted) item.position = walk.position++
+
+		if (striped(item)) item.stripe = walk.stripe++
 
 		walk.items.push(item)
 
@@ -604,9 +620,14 @@ function pushSegmentRows<T>(
 
 /**
  * Builds the item list of a Grid body: the rows that it renders, in display
- * order, each with its key, its position, and its phase. The body renders the
- * list, a window renders a part of it, and the cursor walks its open rows (see
- * `cursorRows`).
+ * order, each with its key, its position, its stripe, and its phase. The body
+ * renders the list, a window renders a part of it, and the cursor walks its
+ * open rows (see `cursorRows`).
+ *
+ * The stripe counts the open rows of the list that the zebra stripes shade.
+ * The row carries its parity, and the table shades the row by it (see
+ * `itemStripe`). Thus the shade of a row does not change with the rows that
+ * the body renders before it, such as a window, its spacers, or a closed row.
  *
  * A closed group or panel gives its rows as `closed` items under
  * `keepCollapsed`, and else only the rows that `motions` marks as closing.
@@ -614,7 +635,7 @@ function pushSegmentRows<T>(
  * @internal
  */
 export function gridItems<T>(source: GridItemSource<T>, options: GridItemOptions): GridItem<T>[] {
-	const walk: Walk<T> = { ...options, items: [], position: 0 }
+	const walk: Walk<T> = { ...options, items: [], position: 0, stripe: 0 }
 
 	if (source.kind === 'grouped') pushGroups(walk, source)
 	else if (source.kind === 'manual') pushSegments(walk, source)
@@ -653,6 +674,8 @@ export function flatItemList<T>(
 			const item = dataItem(rows[dataIndex] as T, rowKeys[dataIndex] as string | number, dataIndex)
 
 			item.position = dataIndex
+
+			item.stripe = dataIndex
 
 			return item
 		},

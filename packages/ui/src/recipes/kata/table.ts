@@ -39,18 +39,32 @@ const padding = [dan.space.cell.x, dan.space.cell.y]
  * Each wash sets the color of the row in `--row-wash`, and {@link wash} paints
  * it on the cells of the row.
  *
+ * A `striped` table shades a body row by its place among the rows of its
+ * `<tbody>` (`:nth-child`). A table with `data-stripe-marks` shades a body row
+ * by its `data-stripe` mark (`odd` or `even`) instead, and a row with no mark
+ * gets no stripe. An owner that renders rows that are not rows of the list,
+ * or that renders only a part of the list, sets the marks from the place of
+ * each row in the list. Grid does this, because a window starts at any row,
+ * and its spacers and detail panels are rows of the `<tbody>` too. For each
+ * selector of a stripe, the selector of its `hoveredStripe` has one more
+ * pseudo-class, so the 7.5% wash wins over the stripe and over the hover.
+ *
  * Tailwind scans whole class literals. The `odd` and `even` `striped` rows
  * therefore cannot be built from each other. Keep them in step by hand.
  */
 const projection = {
 	striped: {
 		odd: [
-			'[&>tbody>tr:nth-child(odd)]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]',
-			'dark:[&>tbody>tr:nth-child(odd)]:[--row-wash:color-mix(in_oklab,var(--color-white)_2.5%,transparent)]',
+			'[&:not([data-stripe-marks])>tbody>tr:nth-child(odd)]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]',
+			'dark:[&:not([data-stripe-marks])>tbody>tr:nth-child(odd)]:[--row-wash:color-mix(in_oklab,var(--color-white)_2.5%,transparent)]',
+			'[&>tbody>tr[data-stripe=odd]]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]',
+			'dark:[&>tbody>tr[data-stripe=odd]]:[--row-wash:color-mix(in_oklab,var(--color-white)_2.5%,transparent)]',
 		],
 		even: [
-			'[&>tbody>tr:nth-child(even)]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]',
-			'dark:[&>tbody>tr:nth-child(even)]:[--row-wash:color-mix(in_oklab,var(--color-white)_2.5%,transparent)]',
+			'[&:not([data-stripe-marks])>tbody>tr:nth-child(even)]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]',
+			'dark:[&:not([data-stripe-marks])>tbody>tr:nth-child(even)]:[--row-wash:color-mix(in_oklab,var(--color-white)_2.5%,transparent)]',
+			'[&>tbody>tr[data-stripe=even]]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]',
+			'dark:[&>tbody>tr[data-stripe=even]]:[--row-wash:color-mix(in_oklab,var(--color-white)_2.5%,transparent)]',
 		],
 	},
 	hover: [
@@ -62,12 +76,16 @@ const projection = {
 /** The wash of a striped row under the pointer, for each parity: the stripe and the hover added. */
 const hoveredStripe = {
 	odd: [
-		'[&>tbody>tr:nth-child(odd)]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]',
-		'dark:[&>tbody>tr:nth-child(odd)]:hover:[--row-wash:color-mix(in_oklab,var(--color-white)_7.5%,transparent)]',
+		'[&:not([data-stripe-marks])>tbody>tr:nth-child(odd)]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]',
+		'dark:[&:not([data-stripe-marks])>tbody>tr:nth-child(odd)]:hover:[--row-wash:color-mix(in_oklab,var(--color-white)_7.5%,transparent)]',
+		'[&>tbody>tr[data-stripe=odd]]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]',
+		'dark:[&>tbody>tr[data-stripe=odd]]:hover:[--row-wash:color-mix(in_oklab,var(--color-white)_7.5%,transparent)]',
 	],
 	even: [
-		'[&>tbody>tr:nth-child(even)]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]',
-		'dark:[&>tbody>tr:nth-child(even)]:hover:[--row-wash:color-mix(in_oklab,var(--color-white)_7.5%,transparent)]',
+		'[&:not([data-stripe-marks])>tbody>tr:nth-child(even)]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]',
+		'dark:[&:not([data-stripe-marks])>tbody>tr:nth-child(even)]:hover:[--row-wash:color-mix(in_oklab,var(--color-white)_7.5%,transparent)]',
+		'[&>tbody>tr[data-stripe=even]]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]',
+		'dark:[&>tbody>tr[data-stripe=even]]:hover:[--row-wash:color-mix(in_oklab,var(--color-white)_7.5%,transparent)]',
 	],
 } as const
 

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import type { GridItem, GridItemMotion } from './engine/grid-items/items'
 import { getGroupKey } from './engine/grid-items/items'
 import type { GridWindowRowProps } from './engine/grid-row/shell'
-import { itemAriaRowIndex } from './engine/grid-row/shell'
+import { itemAriaRowIndex, itemStripe } from './engine/grid-row/shell'
 import type { GridGroupByOptions } from './grid-data-types'
 import { GridDetailRow } from './grid-detail-row'
 import { GridGroupLeafRow, leafRowProps } from './grid-group-leaf-row'
@@ -41,8 +41,9 @@ export type GridItemRowContext<T> = {
  * Renders the row of one item of a Grid body. `windowRow` is the measure ref
  * and the index of a windowed row, or `{}` outside a window. A row that
  * assistive tech sees carries its `aria-rowindex` from its position, and a
- * closed or closing row does not move it. Each row is keyed by the React key of
- * its item.
+ * closed or closing row does not move it. A row that the zebra stripes shade
+ * carries its parity from its stripe (see `itemStripe`). Each row is keyed by
+ * the React key of its item.
  *
  * @internal
  */
@@ -59,14 +60,16 @@ export function renderItemRow<T>(
 
 	const enter = motions.get(item.reactKey)?.phase === 'entering'
 
-	const row = { ...windowRow, 'aria-rowindex': ariaRowIndex }
+	const stripe = itemStripe(item.stripe)
+
+	const row = { ...windowRow, 'aria-rowindex': ariaRowIndex, 'data-stripe': stripe }
 
 	switch (item.kind) {
 		case 'data':
 			return renderRow(props, item.row, item.dataIndex, {
 				key: item.reactKey,
 				rowIndex: ariaRowIndex,
-				windowRow,
+				windowRow: { ...windowRow, 'data-stripe': stripe },
 			})
 		case 'detail': {
 			const expansion = props.expansion
