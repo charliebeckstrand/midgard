@@ -31,8 +31,9 @@ const padding = [dan.space.cell.x, dan.space.cell.y]
  * The `hover` scopes to `tbody` rows only, because the head holds no data. It
  * washes at the 5% `hannou.tint` value. A striped row under the pointer adds
  * the two washes, 2.5% and 5%, and washes at 7.5% (`hoveredStripe`). Its
- * selector has one more pseudo-class than each of the two, so it wins the
- * cascade in each order. It uses the `hover:` variant, as `hover` does, so it
+ * selector is more specific than the selector of its stripe and the selector
+ * of the hover, so it wins the cascade in each order. It uses the `hover:`
+ * variant, as `hover` does, so it
  * applies only on a device that can hover, and a tap on a touch screen leaves
  * no wash.
  *
@@ -45,9 +46,11 @@ const padding = [dan.space.cell.x, dan.space.cell.y]
  * gets no stripe. An owner that renders rows that are not rows of the list,
  * or that renders only a part of the list, sets the marks from the place of
  * each row in the list. Grid does this, because a window starts at any row,
- * and its spacers and detail panels are rows of the `<tbody>` too. For each
- * selector of a stripe, the selector of its `hoveredStripe` has one more
- * pseudo-class, so the 7.5% wash wins over the stripe and over the hover.
+ * and its spacers and detail panels are rows of the `<tbody>` too. The
+ * selector of a mark has the specificity of the selector of the hover, and
+ * the `hoveredStripe` selector of a mark adds `:hover` to it. The selector of
+ * a place has one more pseudo-class (`:not`), and its `hoveredStripe`
+ * selector adds `:hover` too.
  *
  * Tailwind scans whole class literals. The `odd` and `even` `striped` rows
  * therefore cannot be built from each other. Keep them in step by hand.

@@ -1,4 +1,5 @@
 import type { MouseEvent as ReactMouseEvent, Ref } from 'react'
+import type { TableVariants } from '../../../../components/table'
 import { dataAttr } from '../../../../core/data-attr'
 import { k } from '../../../../recipes/kata/grid'
 import type { GridColumn } from '../../types'
@@ -189,7 +190,7 @@ export type GridWindowRowProps = {
  * The parity of a row among the rows that the zebra stripes shade, as the
  * `striped` value of the table names it. The first row is `odd`. @internal
  */
-export type GridRowStripe = 'odd' | 'even'
+export type GridRowStripe = Exclude<TableVariants['striped'], boolean | undefined>
 
 /**
  * The `data-stripe` mark of a row from the stripe of its item, or `undefined`

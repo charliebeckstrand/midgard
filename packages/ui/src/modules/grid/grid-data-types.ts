@@ -824,7 +824,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * A row takes its parity from its place in the list that the body shows.
 	 * A group header and a group total count as rows. A detail panel and a
 	 * loading row do not count, and get no stripe. Thus a window, which renders
-	 * only some rows, gives each row the stripe that it has with no window.
+	 * only some rows, gives each row the stripe that it has with no window. A
+	 * row that is not in the list gets no stripe: the grand total, the new-row
+	 * slot, the loading skeleton, and the infinite-scroll trailer.
 	 * @defaultValue false
 	 */
 	striped?: TableVariants['striped']

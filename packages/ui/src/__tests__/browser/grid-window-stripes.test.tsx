@@ -119,4 +119,42 @@ describe('grid window stripes (real browser)', () => {
 
 		expect(shades).toEqual([true, false, true, false])
 	})
+
+	it('counts a group header as a row, and shades it by its place', async () => {
+		type Member = { id: number; name: string; team: string }
+
+		const members: Member[] = Array.from({ length: 300 }, (_, index) => ({
+			id: index + 1,
+			name: `Member ${index + 1}`,
+			team: `Team ${Math.floor(index / 3)}`,
+		}))
+
+		const view = renderUI(
+			<div style={{ width: 320 }}>
+				<Grid<Member>
+					striped="odd"
+					maxHeight="300px"
+					columns={[
+						{ id: 'name', title: 'Name', cell: (row) => row.name },
+						{ id: 'team', title: 'Team', cell: (row) => row.team },
+					]}
+					rows={members}
+					getKey={(row) => row.id}
+					groupBy={{ value: 'team' }}
+				/>
+			</div>,
+		)
+
+		const body = windowBody(view.container)
+
+		await waitFor(() => expect(screen.queryByText('Member 2')).not.toBeNull())
+
+		// Each group is a header and its three rows. The stripe counts both kinds,
+		// so the header of each group alternates with the header before it.
+		const shades = [...body.querySelectorAll<HTMLElement>(':scope > tr[data-index]')]
+			.slice(0, 8)
+			.map(washed)
+
+		expect(shades).toEqual([true, false, true, false, true, false, true, false])
+	})
 })

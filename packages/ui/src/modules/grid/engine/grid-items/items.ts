@@ -320,14 +320,14 @@ type Walk<T> = GridItemOptions & { items: GridItem<T>[]; position: number; strip
  * leaf, a group header, and a group total. A detail panel and a loading
  * placeholder are not rows of the list, so they take no stripe. @internal
  */
-function striped<T>(item: GridItem<T>): boolean {
+function hasStripe<T>(item: GridItem<T>): boolean {
 	return item.kind !== 'detail' && item.kind !== 'placeholder'
 }
 
 /**
  * Pushes one row, an item that the caller builds open under its open key with
  * no position. An open row takes the next position when `counted`, and the
- * next stripe when its kind is {@link striped}. A row that
+ * next stripe when its kind {@link hasStripe}. A row that
  * is not open is a `closed` item under `keepCollapsed`, a `closing` item under
  * its closing key while `motions` marks it as closing, and no item otherwise.
  * The walk sets the fields of the new item in place, because a copy of each
@@ -337,7 +337,7 @@ function pushRow<T>(walk: Walk<T>, item: GridItem<T>, open: boolean, counted = t
 	if (open) {
 		if (counted) item.position = walk.position++
 
-		if (striped(item)) item.stripe = walk.stripe++
+		if (hasStripe(item)) item.stripe = walk.stripe++
 
 		walk.items.push(item)
 
