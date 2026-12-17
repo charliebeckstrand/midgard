@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ColumnPicker } from '../../../components/column-picker'
-import { act, allBySlot, attach, frames, getSlot } from '../../helpers'
+import { act, allBySlot, attach, frames, getSlot, present } from '../../helpers'
 import { hydrate, serverMarkup } from '../../helpers/hydrate'
 
 /**
@@ -79,6 +79,39 @@ describe('the first paint of a ColumnPicker', () => {
 		for (const row of allBySlot(container, 'column-picker-row').slice(0, 2))
 			expect(row.getBoundingClientRect().height).toBe(ROW_HEIGHT)
 	})
+
+	// The narrow layout marks no open row, because the column that it opens is not on screen.
+	it.each([
+		[390, 'none', '400'],
+		[900, 'block', '600'],
+	])(
+		'at %i px paints the open row with the mark and the label weight that it has after hydration',
+		async (width, display, weight) => {
+			const container = attach(serverMarkup(picker))
+
+			container.style.width = `${width}px`
+
+			const label = () =>
+				present(
+					getSlot(container, 'column-picker-row').querySelector('button'),
+					'the label of the open row',
+				)
+
+			const mark = getSlot(container, 'column-picker-row').querySelector<HTMLElement>(
+				'[data-slot=mark]',
+			)
+
+			expect(mark && getComputedStyle(mark).display).toBe(display)
+
+			expect(getComputedStyle(label()).fontWeight).toBe(weight)
+
+			hydrate(container, picker)
+
+			await act(() => frames(2))
+
+			expect(getComputedStyle(label()).fontWeight).toBe(weight)
+		},
+	)
 
 	it('measures the width that the query reads, inside the padding of the picker', async () => {
 		// The content box is 520 px, under the 528 px of three levels; the padding box is 540 px.

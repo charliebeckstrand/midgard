@@ -141,8 +141,7 @@ export function ColumnPickerColumn<T>({
 
 	const headerRef = useRef<HTMLDivElement>(null)
 
-	// A column with no search box has no query, also when `search` turns off after the user typed one.
-	const trimmed = shared.search ? query.trim() : ''
+	const trimmed = query.trim()
 
 	// An input method reports each step of a composition as a change of the query. A step can hide the open row that
 	// the committed text finds again, so the check waits for the commit.

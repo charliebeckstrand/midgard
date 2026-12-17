@@ -496,6 +496,25 @@ describe('ColumnPicker', () => {
 		)
 
 		expect(getRows(columns(container)[0])).toHaveLength(3)
+
+		const props = {
+			'aria-label': 'Account access',
+			items: TREE,
+			levels: LEVELS,
+			getKey: (node: Node) => node.id,
+			getLabel: (node: Node) => node.label,
+			getChildren: (node: Node) => node.children,
+			getState: (): ColumnPickerCheckState => 'unchecked',
+			onToggle: vi.fn(),
+			onToggleMany: vi.fn(),
+		}
+
+		rerender(<ColumnPicker<Node> {...props} search />)
+
+		// The query does not come back with the search box.
+		expect(screen.getByRole('searchbox', { name: 'Search Companies' })).toHaveValue('')
+
+		expect(getRows(columns(container)[0])).toHaveLength(3)
 	})
 
 	it('hides Select all and Deselect all of each column when selectAll is false', () => {

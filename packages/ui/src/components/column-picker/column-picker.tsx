@@ -233,7 +233,8 @@ export function ColumnPicker<T>({
 
 		return (
 			<ColumnPickerColumn<T>
-				key={`${level}:${column.parent === undefined ? '' : getKey(column.parent)}`}
+				// A column with no search box has no query, so a change of `search` mounts the column again and clears it.
+				key={`${level}:${column.parent === undefined ? '' : getKey(column.parent)}:${search}`}
 				level={level}
 				config={config}
 				parent={column.parent}
@@ -287,7 +288,7 @@ export function ColumnPicker<T>({
  * The style of the narrow layout: below `wideWidth` px, the columns take one
  * track, and only the first column shows. The open row of a column has no
  * mark and no bold label, because the column that it opens is not on screen.
- * The column marks its open row only while the next column is on screen, so
+ * The column marks its open row only while the next column is on screen. Thus
  * the rule gives the server paint the look of the measured narrow layout. The query applies before the picker
  * measures, so the server paint shows the first column of a narrow picker. The
  * narrow layout renders only the column that it shows, so the rule holds after
