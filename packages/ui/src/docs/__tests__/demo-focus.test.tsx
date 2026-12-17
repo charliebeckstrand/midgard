@@ -183,26 +183,23 @@ describe('demo focus', () => {
 
 	it('keeps the focus on Reset when it puts the Dashboard board back', async () => {
 		// A saved board of another template, which the example loads after its mount.
+		// The setup clears the storage after each case.
 		localStorage.setItem(
 			'midgard-docs:dashboard-board:en',
 			JSON.stringify({ template: 'blank', spec: { tiles: [], layout: [] } }),
 		)
 
-		try {
-			render(<DashboardBuildAndSave />)
+		render(<DashboardBuildAndSave />)
 
-			const reset = screen.getByRole('button', { name: 'Reset' })
+		const reset = screen.getByRole('button', { name: 'Reset' })
 
-			await waitFor(() => expect(reset).toBeEnabled())
+		await waitFor(() => expect(reset).toBeEnabled())
 
-			press(reset)
+		press(reset)
 
-			// The board is the first template again. Reset stays, disabled, and keeps the focus.
-			await waitFor(() => expect(reset).toHaveAttribute('aria-disabled', 'true'))
+		// The board is the first template again. Reset stays, disabled, and keeps the focus.
+		await waitFor(() => expect(reset).toHaveAttribute('aria-disabled', 'true'))
 
-			expect(document.activeElement).toBe(reset)
-		} finally {
-			localStorage.clear()
-		}
+		expect(document.activeElement).toBe(reset)
 	})
 })
