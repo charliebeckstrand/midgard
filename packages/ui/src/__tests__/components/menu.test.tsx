@@ -858,6 +858,22 @@ describe('MenuItem', () => {
 		expect(check).toHaveClass(dan.size.check.box, ...zu.marker.green)
 	})
 
+	it('lets the `className` of the caller win over a base class of the row', () => {
+		renderUI(
+			<Menu defaultOpen>
+				<MenuContent>
+					<MenuItem className="w-auto">Item</MenuItem>
+				</MenuContent>
+			</Menu>,
+		)
+
+		const item = screen.getByRole('menuitem', { name: 'Item' })
+
+		expect(item).toHaveClass('w-auto')
+
+		expect(item).not.toHaveClass('w-full')
+	})
+
 	it('renders as a button by default with data-slot="menu-item"', () => {
 		const { container } = renderUI(
 			<Menu defaultOpen>

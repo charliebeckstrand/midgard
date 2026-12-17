@@ -89,7 +89,10 @@ describe('row ink on Highlight under forced colors (real browser)', () => {
 				'the check of the focused row',
 			)
 
-			expect(getComputedStyle(check).color).toBe(systemColor('HighlightText'))
+			expect(getComputedStyle(check)).toMatchObject({
+				color: systemColor('HighlightText'),
+				visibility: 'visible',
+			})
 
 			expect(focused).toEqual({
 				row: systemColor('HighlightText'),
@@ -152,7 +155,10 @@ describe('row ink on Highlight under forced colors (real browser)', () => {
 				'the check of the focused option',
 			)
 
-			expect(getComputedStyle(check).color).toBe(systemColor('HighlightText'))
+			expect(getComputedStyle(check)).toMatchObject({
+				color: systemColor('HighlightText'),
+				visibility: 'visible',
+			})
 
 			expect(inks(resting, 'listbox-description')).toEqual({
 				row: systemColor('CanvasText'),
