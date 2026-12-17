@@ -59,6 +59,12 @@ export type ScrollRegionOptions = {
 	 * the whole page before the first control.
 	 */
 	onlyWithoutControls?: boolean
+	/**
+	 * When `true`, the container can take the focus from a script also while it
+	 * does not scroll: it then carries `tabindex="-1"`, which adds no Tab stop.
+	 * A container that is the target of a focus keep uses this.
+	 */
+	focusable?: boolean
 }
 
 /**
@@ -70,7 +76,9 @@ export type ScrollRegionOptions = {
  * a `labelledBy`, it also carries `role="region"` and that name. When the
  * content fits again, the hook removes the attributes, so a container that
  * does not scroll adds no empty tab stop. With `onlyWithoutControls`, a
- * container that holds a control adds no tab stop either.
+ * container that holds a control adds no tab stop either. With `focusable`, a
+ * container that does not scroll carries `tabindex="-1"`, so a script can still
+ * focus it.
  *
  * @param options - The accessible name of the region, and whether a control in it removes the stop.
  * @returns A callback ref to attach to the scroll container.
@@ -97,7 +105,7 @@ export type ScrollRegionOptions = {
  * ```
  */
 export function useScrollRegion(options: ScrollRegionOptions = {}): RefCallback<HTMLElement> {
-	const { label, labelledBy, onlyWithoutControls = false } = options
+	const { label, labelledBy, onlyWithoutControls = false, focusable = false } = options
 
 	return useCallback(
 		(node: HTMLElement | null) => {
@@ -112,7 +120,8 @@ export function useScrollRegion(options: ScrollRegionOptions = {}): RefCallback<
 
 			const apply = (on: boolean) => {
 				if (!on) {
-					node.removeAttribute('tabindex')
+					if (focusable) node.setAttribute('tabindex', '-1')
+					else node.removeAttribute('tabindex')
 
 					if (name) {
 						node.removeAttribute('role')
@@ -141,6 +150,8 @@ export function useScrollRegion(options: ScrollRegionOptions = {}): RefCallback<
 
 				apply(next)
 			}
+
+			if (focusable) apply(false)
 
 			// The first report of the resize observer comes after the layout of the
 			// frame and before its paint, so the ref does not measure on attach.
@@ -187,8 +198,10 @@ export function useScrollRegion(options: ScrollRegionOptions = {}): RefCallback<
 				stopObserving()
 
 				if (scrolls) apply(false)
+
+				if (focusable) node.removeAttribute('tabindex')
 			}
 		},
-		[label, labelledBy, onlyWithoutControls],
+		[label, labelledBy, onlyWithoutControls, focusable],
 	)
 }

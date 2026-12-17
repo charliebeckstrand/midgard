@@ -1076,6 +1076,35 @@ describe('List keyboard reordering', () => {
 		expect(log).toEqual(['start a', 'reorder a 0>2', 'end a'])
 	})
 
+	// The app owns `items`, so it can drop a row while the keyboard lifts it.
+	it('ends the lift of a row that the app removes', () => {
+		const log: string[] = []
+
+		const render = (rows: Item[]) => (
+			<List
+				items={rows}
+				getKey={(i) => i.id}
+				onReorder={vi.fn()}
+				onReorderStart={(key) => log.push(`start ${key}`)}
+				onReorderEnd={(key) => log.push(`end ${key}`)}
+			>
+				{(item) => <ListItem>{item.label}</ListItem>}
+			</List>
+		)
+
+		const { container, rerender } = renderUI(render(items))
+
+		const first = allBySlot(container, 'list-item')[0] as HTMLElement
+
+		first.focus()
+
+		fireEvent.keyDown(first, { key: ' ' })
+
+		rerender(render(items.slice(1)))
+
+		expect(log).toEqual(['start a', 'end a'])
+	})
+
 	it('ends a keyboard lift when the list unmounts, and keeps its moves', () => {
 		const log: string[] = []
 
