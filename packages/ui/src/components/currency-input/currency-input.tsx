@@ -89,6 +89,8 @@ export type CurrencyInputProps = Omit<
  * default action of `Enter` stays, so it submits an enclosing form. Group and
  * decimal separators are pinned to the resolved locale via Intl and digits to
  * ASCII (`numberingSystem: 'latn'`), so native-digit locales are normalized.
+ * A typed decimal digit in the Basic Multilingual Plane, such as `٤` or `４`,
+ * becomes its ASCII digit.
  * See {@link useCurrencyInputFormatting} for the Intl caveats.
  *
  * A decimal keypad follows the region of the device, so it can offer only the

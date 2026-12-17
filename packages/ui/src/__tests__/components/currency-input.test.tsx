@@ -118,6 +118,16 @@ describe('CurrencyInput', () => {
 		expect(input.value).toBe('1,234,567.89')
 	})
 
+	it('changes Arabic-Indic and fullwidth digits to ASCII digits', async () => {
+		const { input, user, onValueChange } = renderCurrency()
+
+		await user.type(input, '١٢٣４.٥')
+
+		expect(input.value).toBe('1,234.5')
+
+		expect(onValueChange).toHaveBeenLastCalledWith(1234.5)
+	})
+
 	it('keeps grouping when focusing a prefilled value', async () => {
 		const { input, user } = renderCurrency({ defaultValue: 1234.5 })
 

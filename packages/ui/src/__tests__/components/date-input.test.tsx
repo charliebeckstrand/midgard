@@ -253,6 +253,15 @@ describe('DateInput', () => {
 		expect(emitted.getDate()).toBe(25)
 	})
 
+	// A digit of a different script is not a separator: it stays in its segment.
+	it('changes Arabic-Indic and fullwidth digits to ASCII digits', async () => {
+		const { input, user } = renderDateInput()
+
+		await user.type(input, '١٢٢٥２０٢٦')
+
+		expect(input.value).toBe('12/25/2026')
+	})
+
 	it('pads segments typed with separators', async () => {
 		const { input, user } = renderDateInput()
 
