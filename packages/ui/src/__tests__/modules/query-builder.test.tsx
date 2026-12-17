@@ -257,7 +257,11 @@ describe('QueryBuilder', () => {
 		const addRule = screen.getByRole('button', { name: 'Add rule' })
 
 		// The button leads with the plus icon that the menu item had.
-		expect(addRule.querySelector('.lucide-plus')).not.toBeNull()
+		const html = addRule.innerHTML
+
+		expect(html).toContain('lucide-plus')
+
+		expect(html.indexOf('lucide-plus')).toBeLessThan(html.indexOf('Add rule'))
 
 		fireEvent.click(addRule)
 
