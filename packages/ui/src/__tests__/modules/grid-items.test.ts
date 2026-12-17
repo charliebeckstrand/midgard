@@ -115,6 +115,20 @@ describe('gridItems, client groups', () => {
 		expect(items.map((item) => item.position)).toEqual([0, 1, 2, 3, 4])
 	})
 
+	it('stripes each open row, a header and a total included, and no closed row', () => {
+		const items = gridItems(source, { keepCollapsed: true, motions: NO_MOTIONS })
+
+		expect(items.map((item) => [item.key, item.stripe])).toEqual([
+			['group:role:A', 0],
+			['leaf:1', 1],
+			['leaf:2', 2],
+			['total:role:A', 3],
+			['group:role:B', 4],
+			['leaf:3', undefined],
+			['total:role:B', undefined],
+		])
+	})
+
 	it('gives each header its place among the groups and each leaf its place in its group', () => {
 		const items = windowItems(source)
 
@@ -196,6 +210,12 @@ describe('gridItems, master-detail', () => {
 		expect(items.map((item) => item.position)).toEqual([0, 1, 2, 3])
 
 		expect(itemRowCount(source)).toBe(items.length)
+	})
+
+	it('gives a panel no stripe, so the rows alternate across it', () => {
+		const items = windowItems(source)
+
+		expect(items.map((item) => item.stripe)).toEqual([0, 1, undefined, 2])
 	})
 
 	it('keeps a closing panel as an item that assistive tech does not count', () => {
@@ -364,6 +384,12 @@ describe('gridItems, manual groups', () => {
 		])
 
 		expect(itemRowCount(source(['a', 'b']))).toBe(6)
+	})
+
+	it('gives a loading row no stripe', () => {
+		const items = windowItems(source(['a', 'b']))
+
+		expect(items.map((item) => item.stripe)).toEqual([0, 1, 2, 3, 4, undefined, 5])
 	})
 
 	it('gives each header its place among the headers, and each leaf its place in the count of its group', () => {

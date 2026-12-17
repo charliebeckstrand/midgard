@@ -103,7 +103,7 @@ describe('TableBody', () => {
 		// The table element carries the stripe selector; the static tbody
 		// stays bare.
 		expect(container.querySelector('table')?.className).toContain(
-			'[&>tbody>tr:nth-child(even)]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]',
+			'[&:not([data-stripe-marks])>tbody>tr:nth-child(even)]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]',
 		)
 
 		expect(bySlot(container, 'table-body')?.className).not.toContain('even:')
@@ -118,7 +118,7 @@ describe('TableBody', () => {
 		const table = container.querySelector('table')
 
 		expect(table?.className).toContain(
-			`[&>tbody>tr:nth-child(${striped})]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]`,
+			`[&:not([data-stripe-marks])>tbody>tr:nth-child(${striped})]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]`,
 		)
 
 		expect(table?.className).not.toContain(`nth-child(${other})`)
@@ -137,7 +137,7 @@ describe('TableBody', () => {
 		const table = container.querySelector('table')
 
 		expect(table?.className).toContain(
-			`[&>tbody>tr:nth-child(${striped})]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]`,
+			`[&:not([data-stripe-marks])>tbody>tr:nth-child(${striped})]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]`,
 		)
 
 		expect(table?.className).not.toContain(`nth-child(${other})]:hover`)
