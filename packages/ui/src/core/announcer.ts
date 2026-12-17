@@ -68,7 +68,7 @@ function region(assertive: boolean): HTMLElement {
  * No-op during SSR and for empty messages.
  *
  * @remarks
- * A message equal to the region text before the waiting write gets a trailing
+ * A message equal to the region text before the write that waits gets a trailing
  * no-break space (`U+00A0`), so that the repeat is a real change of text. The
  * write waits for a microtask, and of two messages before it runs, the region
  * shows the last. A read of the region text must allow for this suffix.
@@ -103,9 +103,9 @@ export function announce(message: string, { assertive = false }: AnnounceOptions
 
 	// A live region speaks only a real change of text. The clear and the set run in one task,
 	// so the region shows no empty state between them. Thus a repeat of the text that the
-	// region showed before the waiting write gets a trailing no-break space, which screen
+	// region showed before the write that waits gets a trailing no-break space, which screen
 	// readers do not speak. The repeat after that writes the plain text again. A second message
-	// before the microtask replaces the waiting text, and compares with the same shown text.
+	// before the microtask replaces the text that waits, and compares with the same shown text.
 	const pending = pendingWrites.get(node)
 
 	const shown = pending ? pending.shown : (node.textContent ?? '')
