@@ -31,7 +31,7 @@ Give each file, its diff, at most 5 edits, and an output path to one call of the
 When you cannot start that agent, copy the source to a folder outside the repository, remove each test file from the copy, and give the body of `seeder.md`, the copy, and the diffs to a general agent.
 Join the edits into one file, and give it to the `prover` agent (`prove` §4).
 The direct tests do not include the browser tests.
-Thus give the edits that survive, in a new file, to `prover` again, with the browser test files of their units (`--browser`).
+Thus give the edits that survive, in a new file, to `prover` again, with `--browser direct` (`prove` §4.4).
 
 1.5 Sort each edit that survives.
 An edit that changes nothing that a caller sees goes under `Not verified`, with the reason.

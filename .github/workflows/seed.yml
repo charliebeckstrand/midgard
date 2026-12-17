@@ -4,10 +4,11 @@ name: Seed
 # tests of those files against each bug, and writes one comment with each bug
 # that no test caught. The job is not a part of CI, so it cannot delay or stop
 # a merge. A bug that no test caught is a fact, not a verdict: the edit can
-# change nothing that a caller sees (`.claude/skills/prove/SKILL.md` §4.4).
+# change nothing that a caller sees (`.claude/skills/prove/SKILL.md` §4.5).
 #
 # The job has a limit: at most 3 files, at most 5 bugs for each file, and only
-# the direct tests. The `seeder` agent writes the bugs, and each run spends
+# the direct tests. A bug that the direct tests of the `test` script do not
+# catch runs again with the direct browser tests. The `seeder` agent writes the bugs, and each run spends
 # usage of the Claude plan that the token belongs to. Thus the job starts at
 # the two points of `claude-review.yml`, with the same rules for a bot and a
 # fork:
@@ -39,7 +40,7 @@ jobs:
         && startsWith(github.event.comment.body, '@claude seed')
         && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association))
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     # The concurrency is on the job, as in `claude-review.yml`: each comment of
     # a person starts a run, and a skipped job must not cancel a run in
     # progress.
@@ -213,15 +214,46 @@ jobs:
             echo "::endgroup::"
           done
 
+      # The direct tests above do not include a browser test, so a bug of
+      # focus, layout, or forced colors that only a browser test checks
+      # survives them. Each edit that survived runs again with the direct test
+      # files of its file that `test:browser` includes (`--browser direct`,
+      # `prove` §4.4). Only a survivor costs a browser run, as in `workflow`
+      # §1.4.
+      - id: survivors
+        if: steps.mutants.outputs.written
+        run: |
+          jq '[.hunks[] | select(.result == "survived") | {path, find, replace, bug}]' "$SEED/out/state.json" > "$SEED/survivors.json"
+          if [ "$(jq length "$SEED/survivors.json")" -gt 0 ]; then
+            echo "written=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.survivors.outputs.written
+        uses: ./.github/actions/playwright
+
+      - if: steps.survivors.outputs.written
+        run: |
+          for call in plan run; do
+            echo "::group::browser $call"
+            node .claude/skills/prove/scripts/prove.mjs --mutants "$SEED/survivors.json" --browser direct --out "$SEED/browser" || [ $? -eq 3 ]
+            echo "::endgroup::"
+          done
+
       # One comment for each pull request, which a later run updates. A run
       # writes a first comment only when an edit survived. An `assertion`
       # result is a caught edit. A `crash`, a `timeout`, a `flaky` result, and
-      # an edit that did not run have no result.
+      # an edit that did not run have no result. The result of the browser
+      # run replaces the result of an edit that survived. When the browser run
+      # gives no result, the edit stays a survivor of the direct tests.
       - id: report
         if: steps.mutants.outputs.written
         run: |
-          jq -r --arg sha "$SHA" --arg run "$RUN" '
-            .hunks as $all
+          again="$SEED/browser/state.json"
+          [ -f "$again" ] || again=/dev/null
+          jq -r --arg sha "$SHA" --arg run "$RUN" --slurpfile again "$again" '
+            def key: [.path, .find, .replace] | tojson;
+            (($again[0].hunks // []) | map(select(.result != null and .result != "n/a")) | INDEX(key)) as $browser
+            | (.hunks | map($browser[key] // .)) as $all
             | ($all | map(select(.result == "survived"))) as $survived
             | ($all | map(select(.result != "assertion" and .result != "survived")) | length) as $other
             | "<!-- seed -->",
@@ -232,7 +264,7 @@ jobs:
                 then "No test failed with these edits. `.claude/skills/workflow/ci.md` §3 gives the next step."
                 else "A test caught each edit that ran." end),
               "",
-              "<sub>[Run](\($run)) on \($sha[0:9]). The edits are in the code that this pull request changed.</sub>"
+              "<sub>[Run](\($run)) on \($sha[0:9]). The edits are in the code that this pull request changed. Each edit ran with the direct tests of its file, and each edit that survived them ran again with the direct browser tests of its file, if it has some.</sub>"
           ' "$SEED/out/state.json" > "$SEED/comment.md"
           sed -n 2p "$SEED/comment.md" >> "$GITHUB_STEP_SUMMARY"
           comment=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- seed -->"))) | .id' | tail -n 1)

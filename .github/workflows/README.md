@@ -135,6 +135,8 @@ The job orders the changed files by a hash of that commit and the path, and take
 The [`seeder`](../../.claude/agents/seeder.md) agent reads the diff of each file, with no test file in its checkout.
 It writes at most 5 bugs in the hunks that change logic.
 The mutant mode of the [`prove`](../../.claude/skills/prove/SKILL.md) script (§4) then runs the direct tests of each file against each bug.
+Each bug that survives them runs again with the direct browser tests of its file (`--browser direct`).
+Thus a browser test can catch a bug of focus or of layout.
 A run writes a first comment only when a bug survived, and a later run updates that comment.
 A bug that no test caught is a fact, not a verdict, so a merge does not require the job.
 

@@ -258,6 +258,61 @@ describe('the join of the Seed workflow', () => {
 	})
 })
 
+describe('the survivors of the Seed workflow', () => {
+	const hunk = (result: string, find: string) => ({
+		id: 'm1',
+		path: `${src}/a.ts`,
+		newStart: 1,
+		kind: 'mutant',
+		find,
+		replace: 'x',
+		bug: 'b',
+		result,
+		tests: [],
+		note: '',
+	})
+
+	function survivors(hunks: unknown[]) {
+		const seed = mkdtempSync(join(tmpdir(), 'seed-out-'))
+
+		mkdirSync(join(seed, 'out'))
+
+		writeFileSync(join(seed, 'out/state.json'), JSON.stringify({ hunks }))
+
+		const run = step('survivors', seed, { SEED: seed })
+
+		return { run, edits: JSON.parse(readFileSync(join(seed, 'survivors.json'), 'utf8')) }
+	}
+
+	it('gives the browser run each edit that survived, as an edit', () => {
+		const { run, edits } = survivors([
+			hunk('assertion', 'a'),
+			hunk('survived', 'b'),
+			hunk('n/a', 'c'),
+		])
+
+		expect(run.output).toBe('written=true\n')
+
+		expect(edits).toEqual([{ path: `${src}/a.ts`, find: 'b', replace: 'x', bug: 'b' }])
+	})
+
+	it('starts no browser run when no edit survived', () => {
+		const { run, edits } = survivors([hunk('assertion', 'a')])
+
+		expect(run.status).toBe(0)
+
+		expect(run.output).toBe('')
+
+		expect(edits).toEqual([])
+	})
+
+	it('runs the survivors with the direct browser tests', () => {
+		expect(workflow).toMatch(
+			/^ {12}node \.claude\/skills\/prove\/scripts\/prove\.mjs --mutants "\$SEED\/survivors\.json" --browser direct --out "\$SEED\/browser" /m,
+		)
+	})
+})
+
 describe('the report of the Seed workflow', () => {
 	const edit = (result: string | null, bug: string) => ({
 		path: `${src}/hooks/use-a.ts`,
@@ -277,9 +332,14 @@ describe('the report of the Seed workflow', () => {
 	/**
 	 * Runs the report on `hunks`, with a stub of `gh`. The stub answers the
 	 * list call with `comments`, through the `--jq` filter of the call. With
-	 * `null`, the list call fails, and the step must fail with it.
+	 * `null`, the list call fails, and the step must fail with it. `again` is
+	 * the hunks of the browser run, when it ran.
 	 */
-	function report(hunks: unknown[], comments: unknown[] | null = []) {
+	function report(
+		hunks: unknown[],
+		comments: unknown[] | null = [],
+		again: unknown[] | null = null,
+	) {
 		const seed = mkdtempSync(join(tmpdir(), 'seed-out-'))
 
 		mkdirSync(join(seed, 'out'))
@@ -287,6 +347,12 @@ describe('the report of the Seed workflow', () => {
 		mkdirSync(join(seed, 'bin'))
 
 		writeFileSync(join(seed, 'out/state.json'), JSON.stringify({ hunks }))
+
+		if (again) {
+			mkdirSync(join(seed, 'browser'))
+
+			writeFileSync(join(seed, 'browser/state.json'), JSON.stringify({ hunks: again }))
+		}
 
 		if (comments) writeFileSync(join(seed, 'comments.json'), JSON.stringify(comments))
 
@@ -359,6 +425,27 @@ describe('the report of the Seed workflow', () => {
 		expect(calls).toEqual([
 			expect.stringMatching(/^api --method PATCH repos\/o\/r\/issues\/comments\/41 /),
 		])
+	})
+
+	it('takes the result of the browser run for an edit that survived the direct tests', () => {
+		const caught = { ...edit('survived', 'caught by a browser test'), find: 'caught' }
+
+		const kept = { ...edit('survived', 'no browser test'), find: 'kept' }
+
+		const { comment } = report(
+			[edit('assertion', 'caught'), caught, kept],
+			[],
+			[
+				{ ...caught, result: 'assertion' },
+				{ ...kept, result: 'n/a' },
+			],
+		)
+
+		expect(comment).toContain('**Seeded bugs: 1 of 3 survived**')
+
+		expect(comment).not.toContain('caught by a browser test')
+
+		expect(comment).toContain('no browser test')
 	})
 
 	it('writes no comment when it cannot read the comments of the pull request', () => {
