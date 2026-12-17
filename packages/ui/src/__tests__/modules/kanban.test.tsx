@@ -17,6 +17,7 @@ import { ControlScope } from '../../primitives/control/context'
 import { intlEn } from '../../primitives/intl/intl-catalog'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import {
+	act,
 	allBySlot,
 	ariaTarget,
 	bySlot,
@@ -140,7 +141,7 @@ const getHandle = (root: HTMLElement, id: string) =>
 const liftedCard = (root: HTMLElement, id = 'a') => {
 	const handle = getHandle(root, id)
 
-	handle.focus()
+	act(() => handle.focus())
 
 	fireEvent.keyDown(handle, { key: ' ' })
 
@@ -670,7 +671,7 @@ describe('Kanban keyboard reorder', () => {
 	it('moves focus between cards with arrow keys when no card is lifted', () => {
 		const { container } = renderUI(<KeyboardBoard />)
 
-		getHandle(container, 'a').focus()
+		act(() => getHandle(container, 'a').focus())
 
 		fireEvent.keyDown(getHandle(container, 'a'), { key: 'ArrowDown' })
 
@@ -769,7 +770,7 @@ describe('Kanban keyboard reorder', () => {
 				</div>,
 			)
 
-			getHandle(container, 'a').focus()
+			act(() => getHandle(container, 'a').focus())
 
 			fireEvent.keyDown(getHandle(container, 'a'), { key: 'ArrowLeft' })
 
@@ -822,7 +823,7 @@ describe('Kanban keyboard reorder', () => {
 
 		const handle = getHandle(container, 'a')
 
-		handle.focus()
+		act(() => handle.focus())
 
 		fireEvent.keyDown(handle, { key: 'ArrowDown', shiftKey: true })
 

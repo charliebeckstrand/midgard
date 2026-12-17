@@ -1,0 +1,71 @@
+'use client'
+
+import type { RefObject } from 'react'
+import { useEffect, useState } from 'react'
+import { useLayer } from './use-layer'
+
+/**
+ * Whether the keyboard focus is in `scope`, until an Escape press. It holds the
+ * truncation reveal of a line that takes no focus, such as a title, open while
+ * the keyboard is on a control near the line. The focus must match
+ * `:focus-visible`, so a click that focuses a control in the scope shows no
+ * reveal. Escape puts the reveal away until the focus leaves the scope
+ * (WCAG 1.4.13), as it closes a `Tooltip`. An Escape that a control in the
+ * scope handles first, such as the cancel of a keyboard lift, does not.
+ *
+ * @param scope - The element whose controls hold the reveal.
+ * @param enabled - Whether the reveal has text to show. A reveal with none takes no Escape press.
+ * @param ignore - A selector of the controls whose focus does not count, such
+ * as a control that shows a tooltip of its own.
+ * @internal
+ */
+export function useKeyboardFocusWithin(
+	scope: RefObject<HTMLElement | null>,
+	enabled: boolean,
+	ignore?: string,
+): boolean {
+	const [focused, setFocused] = useState(false)
+
+	const [dismissed, setDismissed] = useState(false)
+
+	// Adjusted during render: the focus that the press dismissed has left the scope.
+	if (dismissed && !focused) setDismissed(false)
+
+	useLayer({
+		open: enabled && focused && !dismissed,
+		transient: true,
+		onEscape: () => setDismissed(true),
+	})
+
+	useEffect(() => {
+		const node = scope.current
+
+		if (!node) return
+
+		const focusIn = (event: FocusEvent) => {
+			const target = event.target
+
+			setFocused(
+				target instanceof Element &&
+					target.matches(':focus-visible') &&
+					!(ignore !== undefined && target.matches(ignore)),
+			)
+		}
+
+		const focusOut = (event: FocusEvent) => {
+			if (!node.contains(event.relatedTarget as Node | null)) setFocused(false)
+		}
+
+		node.addEventListener('focusin', focusIn)
+
+		node.addEventListener('focusout', focusOut)
+
+		return () => {
+			node.removeEventListener('focusin', focusIn)
+
+			node.removeEventListener('focusout', focusOut)
+		}
+	}, [scope, ignore])
+
+	return focused && !dismissed
+}

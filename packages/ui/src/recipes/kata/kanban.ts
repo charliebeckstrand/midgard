@@ -46,7 +46,9 @@ export const k = defineKata(
 				],
 				slots: {
 					header: [flex.row, dan.gap.scale.sm, size.md, text.default, 'font-semibold'],
-					title: ['flex-1', 'min-w-0 truncate'],
+					// The title is the trigger of its truncation reveal, so `block` restates its
+					// display box over the `inline-flex` of the tooltip trigger.
+					title: ['block flex-1', 'min-w-0 truncate'],
 					// A disabled board dims each body as one box, not each card in it. WebKit
 					// does not repaint a card in the scroll box of the body while the opacity
 					// of the card goes down from 1. Thus the card stays bright and then jumps.

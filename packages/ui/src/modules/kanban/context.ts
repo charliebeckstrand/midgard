@@ -1,7 +1,7 @@
 'use client'
 
 import type { DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core'
-import type { KeyboardEvent } from 'react'
+import type { KeyboardEvent, RefObject } from 'react'
 import { createContext } from '../../core/create-context'
 import type { KeyedStore } from '../../utilities/keyed-store'
 import type { KanbanOverlayEntry } from './types'
@@ -104,7 +104,7 @@ export const [KanbanDragStateContext, useKanbanDragState] = createContext<Kanban
 	{ within: 'Kanban' },
 )
 
-/** Per-column state shared with its cards and title: the title-slot registrar driving `aria-labelledby`, and the card keys of the column. */
+/** Per-column state shared with its cards and title: the title-slot registrar driving `aria-labelledby`, the column node, and the card keys of the column. */
 export type KanbanColumnContextValue = {
 	/** Title-slot registrar; the column emits `aria-labelledby` only while a title is mounted. */
 	registerTitle: () => () => void
@@ -114,6 +114,11 @@ export type KanbanColumnContextValue = {
 	 * with the same column keys do not share an id.
 	 */
 	titleId: string
+	/**
+	 * The node of the column. A hover or a focus in it arms the truncation
+	 * measure of the title, and a keyboard focus in it shows the reveal.
+	 */
+	columnRef: RefObject<HTMLElement | null>
 	/**
 	 * The card keys the board's `columns` entry holds for this column.
 	 *

@@ -4,7 +4,7 @@ import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps } from 'react'
-import { useCallback, useId, useMemo, useState } from 'react'
+import { useCallback, useId, useMemo, useRef, useState } from 'react'
 import { Card } from '../../components/card'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
@@ -78,8 +78,10 @@ export function KanbanColumn({
 
 	const { setNodeRef } = useDroppable({ id: columnId, disabled: !interactive })
 
-	// The droppable reads the node, so a consumer `ref` joins it.
-	const setColumn = useComposedRefs(setNodeRef, ref)
+	const columnRef = useRef<HTMLDivElement | null>(null)
+
+	// The droppable and the title read the node, so a consumer `ref` joins them.
+	const setColumn = useComposedRefs(setNodeRef, columnRef, ref)
 
 	const titleId = useId()
 
@@ -98,7 +100,7 @@ export function KanbanColumn({
 	const knownIds = process.env.NODE_ENV === 'production' ? NO_ITEMS : itemIds
 
 	const value = useMemo(
-		() => ({ registerTitle, titleId, itemIds: knownIds }),
+		() => ({ registerTitle, titleId, columnRef, itemIds: knownIds }),
 		[registerTitle, titleId, knownIds],
 	)
 
