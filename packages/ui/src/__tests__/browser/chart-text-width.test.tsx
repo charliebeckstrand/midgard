@@ -46,6 +46,9 @@ function Probe({
 	)
 }
 
+/** The text of the check of the table against the DOM. */
+const AGREEMENT = 'AVATAR Wave 0123456789 Toyo fiyj'
+
 const widths = (container: HTMLElement) =>
 	(getSlot(container, 'probe-widths').textContent ?? '').split(',').map(Number)
 
@@ -305,23 +308,53 @@ describe('useChartTextWidth (real browser)', () => {
 		for (const next of renders) expect(next).toEqual(table)
 	})
 
-	it('keeps no check from a time when a font loads', () => {
+	it('keeps a check from a font load for that load only', () => {
 		const style: ChartTextStyle = {
 			className: `loading-face ${TICK_TEXT_STYLE.className}`,
 			face: 'sm',
 		}
 
-		vi.spyOn(document.fonts, 'status', 'get').mockReturnValue('loading')
+		const status = vi.spyOn(document.fonts, 'status', 'get').mockReturnValue('loaded')
+
+		const ready = vi
+			.spyOn(document.fonts, 'ready', 'get')
+			.mockReturnValue(new Promise<FontFaceSet>(() => {}))
 
 		const probe = vi.spyOn(SVGTextContentElement.prototype, 'getComputedTextLength')
 
+		const checks = () =>
+			(probe.mock.contexts as SVGTextContentElement[]).filter(
+				(node) => node.textContent === AGREEMENT,
+			).length
+
+		renderUI(<Probe font="var(--font-sans)" style={style} />).unmount()
+
+		expect(checks()).toBe(1)
+
+		// A load that starts can change the length of the text, so a check from before it does not hold.
+		status.mockReturnValue('loading')
+
+		renderUI(<Probe font="var(--font-sans)" style={style} />).unmount()
+
+		expect(checks()).toBe(2)
+
+		// An instance that mounts in the same load takes the check of that load.
+		renderUI(<Probe font="var(--font-sans)" style={style} />).unmount()
+
+		expect(checks()).toBe(2)
+
+		// A new load checks again.
+		ready.mockReturnValue(new Promise<FontFaceSet>(() => {}))
+
+		renderUI(<Probe font="var(--font-sans)" style={style} />).unmount()
+
+		expect(checks()).toBe(3)
+
+		// So does the first instance after the load ends, with no instance mounted to hear the end.
+		status.mockReturnValue('loaded')
+
 		renderUI(<Probe font="var(--font-sans)" style={style} />)
 
-		const first = probe.mock.calls.length
-
-		renderUI(<Probe font="var(--font-sans)" style={style} />)
-
-		// The second instance checks for itself, because no check was kept.
-		expect(probe.mock.calls.length).toBeGreaterThan(first)
+		expect(checks()).toBe(4)
 	})
 })

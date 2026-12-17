@@ -25,11 +25,25 @@ const AGREEMENT_TEXT = 'AVATAR Wave 0123456789 Toyo fiyj'
 const AGREEMENT_TOLERANCE = 0.1
 
 /**
- * Whether the table of text widths agrees with the DOM, by the key of each
- * check ({@link agreementKey}), as the last check found. A font or a
- * stylesheet that loads clears it, so the next measure checks again.
+ * A check of the table against the DOM: whether they agree, and the font load
+ * that was in progress at the check (`document.fonts.ready`), or `null` when no
+ * font loaded.
  */
-const agreementByKey = new Map<string, boolean>()
+type Agreement = { agrees: boolean; load: Promise<FontFaceSet> | null }
+
+/**
+ * The last check of each key ({@link agreementKey}). A font or a stylesheet
+ * that loads clears it, so the next measure checks again.
+ */
+const agreementByKey = new Map<string, Agreement>()
+
+/**
+ * The font load in progress: `document.fonts.ready`, which is one promise for
+ * each load, or `null` when no font loads.
+ */
+function currentFontLoad(): Promise<FontFaceSet> | null {
+	return document.fonts?.status === 'loading' ? document.fonts.ready : null
+}
 
 /**
  * The inherited properties of a host that change the length of its text. SVG
@@ -70,7 +84,8 @@ function agreementKey(host: Element, className: string): string {
  * another root font size, or before the font loads. The table then does not
  * agree, and the chart measures in the DOM. One text checks each key
  * ({@link agreementKey}), and the result holds for each instance until a font
- * or a stylesheet loads. A check while a font loads is not kept. Returns
+ * or a stylesheet loads. A check while a font loads holds only until the load
+ * ends. Returns
  * `null` where the DOM has no SVG text layout,
  * and where the host has no layout, as in a hidden panel: such a check proves
  * nothing, so it is not kept.
@@ -82,7 +97,9 @@ function measureAgreement(host: Element, { className, face }: ChartTextStyle): b
 
 	const known = agreementByKey.get(key)
 
-	if (known !== undefined) return known
+	// A check from a font load holds only in that load, because the font that
+	// loads can change the length of the text.
+	if (known && known.load === currentFontLoad()) return known.agrees
 
 	const svg = document.createElementNS(SVG_NS, 'svg')
 
@@ -111,9 +128,10 @@ function measureAgreement(host: Element, { className, face }: ChartTextStyle): b
 	const agrees =
 		Math.abs(length - (textExtent(AGREEMENT_TEXT, face)?.advance ?? 0)) <= AGREEMENT_TOLERANCE
 
-	// A font that still loads draws the probe in a fallback face, so the check
-	// holds only for this measure. When the font loads, no instance can be left to hear it.
-	if (document.fonts?.status !== 'loading') agreementByKey.set(key, agrees)
+	// A font that still loads can draw the probe in a fallback face. The other
+	// instances that mount in the same load take this check, and the first
+	// measure after the load checks again.
+	agreementByKey.set(key, { agrees, load: currentFontLoad() })
 
 	return agrees
 }
