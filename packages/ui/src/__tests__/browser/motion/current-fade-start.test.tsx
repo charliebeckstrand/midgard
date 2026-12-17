@@ -44,15 +44,26 @@ describe('CurrentContents entrance start (real Motion)', () => {
 
 		const panel = () => document.querySelector('[data-testid="b"]')?.parentElement
 
+		// Motion renders an opacity of 0 on mount as 0.001, and animates the held
+		// panel from there to 0. Only an animation to 1 is the entrance.
+		const entrances = () =>
+			panel()
+				?.getAnimations()
+				.filter((animation) => {
+					const keyframes = (animation.effect as KeyframeEffect | null)?.getKeyframes() ?? []
+
+					return keyframes.at(-1)?.opacity === '1'
+				}).length
+
 		// Before the fix, Motion created the animation in the task of the switch,
 		// and timed it from that task. The render of the panel then counted as
 		// animation time, so the first frame showed the entrance partway.
 		const fadesAtFirstFrame = await new Promise<number | undefined>((resolve) =>
-			requestAnimationFrame(() => resolve(panel()?.getAnimations().length)),
+			requestAnimationFrame(() => resolve(entrances())),
 		)
 
 		expect(fadesAtFirstFrame).toBe(0)
 
-		await waitFor(() => expect(panel()?.getAnimations().length).toBeGreaterThan(0))
+		await waitFor(() => expect(entrances()).toBeGreaterThan(0))
 	})
 })

@@ -121,7 +121,7 @@
 		"fflate": "^0.8.3",
 		"lucide-react": "catalog:",
 		"marked": "^18.1.0",
-		"motion": "^14.0.0",
+		"motion": "^15.0.2",
 		"pdfjs-dist": "^6.4.299",
 		"prosemirror-commands": "^1.7.2",
 		"prosemirror-history": "^1.5.2",

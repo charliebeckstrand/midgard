@@ -1,7 +1,7 @@
 import { act } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { renderToString } from 'react-dom/server'
-import { vi } from 'vitest'
+import { controlIntersection } from './intersection-stub'
 
 /**
  * A controlled `IntersectionObserver` for the suites of a mount policy, and the
@@ -14,8 +14,9 @@ import { vi } from 'vitest'
 /** The controls of the observer that {@link installControlledObserver} installs. */
 export type ControlledObserver = {
 	/**
-	 * Reports each observed target as in or out of view. Each target stays
-	 * under observation, as it does during a scroll.
+	 * Reports each target under observation as in or out of view. Each target
+	 * stays under observation, as it does during a scroll, until its observer
+	 * stops the watch.
 	 */
 	report: (isIntersecting: boolean) => void
 	/** Reports each observed target as in view once, and then forgets it. */
@@ -25,61 +26,37 @@ export type ControlledObserver = {
 }
 
 /**
- * Stubs `IntersectionObserver`, so that nothing intersects until the test says
- * so.
+ * Takes control of the stub of `IntersectionObserver`, so that nothing
+ * intersects until the test says so.
  *
  * @remarks
- * The jsdom setup reports each target as in view when an observer watches it.
- * A suite that states the deferral of a mount policy replaces that stub with
- * this one. Call it in a case or in a `beforeEach`.
+ * By default the stub reports each target as in view when an observer watches
+ * it. A suite that states the deferral of a mount policy takes control of the
+ * stub with this function. Call it in a case or in a `beforeEach`.
  *
- * The setups put the previous observer back after each test
- * (`restore-test-state.ts`), so no caller restores it.
+ * The jsdom setup puts the default back after each test
+ * (`releaseIntersection` in `helpers/intersection-stub.ts`), so no caller
+ * restores it.
  *
  * @returns The controls of the observer.
  */
 export function installControlledObserver(): ControlledObserver {
-	const targets: { target: Element; callback: IntersectionObserverCallback }[] = []
+	const stub = controlIntersection()
 
-	let observed = 0
-
-	class Observer {
-		private readonly callback: IntersectionObserverCallback
-
-		constructor(callback: IntersectionObserverCallback) {
-			this.callback = callback
-		}
-
-		observe(target: Element) {
-			observed += 1
-
-			targets.push({ target, callback: this.callback })
-		}
-
-		unobserve() {}
-		disconnect() {}
-		takeRecords() {
-			return []
-		}
-	}
-
-	vi.stubGlobal('IntersectionObserver', Observer)
-
-	const send = (entries: typeof targets, isIntersecting: boolean) => {
+	const send = (isIntersecting: boolean, forget: boolean) => {
 		act(() => {
-			for (const { target, callback } of entries) {
-				callback(
-					[{ target, isIntersecting } as IntersectionObserverEntry],
-					{} as IntersectionObserver,
-				)
+			for (const watch of stub.watches()) {
+				if (forget) stub.forget(watch)
+
+				watch.observer.report(watch.target, isIntersecting)
 			}
 		})
 	}
 
 	return {
-		report: (isIntersecting) => send(targets, isIntersecting),
-		reveal: () => send(targets.splice(0), true),
-		observed: () => observed,
+		report: (isIntersecting) => send(isIntersecting, false),
+		reveal: () => send(true, true),
+		observed: stub.observed,
 	}
 }
 
