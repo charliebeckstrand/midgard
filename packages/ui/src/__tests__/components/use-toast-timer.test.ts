@@ -324,12 +324,14 @@ describe('useToastTimer', () => {
 
 		expect(start).not.toHaveBeenCalled()
 	})
-	it('pauses every countdown while the document is hidden', async ({ clock }) => {
+	it('pauses every countdown while the document is hidden', async ({ clock, signal }) => {
 		const { result, start, stop } = setup()
 
 		act(() => result.current.arm('a', 1000))
 
 		await clock.advance(300)
+
+		signal.throwIfAborted()
 
 		setHidden(true)
 
@@ -338,6 +340,8 @@ describe('useToastTimer', () => {
 		await clock.advance(5000)
 
 		expect(start).not.toHaveBeenCalled()
+
+		signal.throwIfAborted()
 
 		setHidden(false)
 
@@ -375,7 +379,7 @@ describe('useToastTimer', () => {
 		expect(start).toHaveBeenCalledExactlyOnceWith(['a'])
 	})
 
-	it('counts nothing down when the document is hidden at mount', async ({ clock }) => {
+	it('counts nothing down when the document is hidden at mount', async ({ clock, signal }) => {
 		vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
 
 		const { result, start } = setup()
@@ -385,6 +389,8 @@ describe('useToastTimer', () => {
 		await clock.advance(5000)
 
 		expect(start).not.toHaveBeenCalled()
+
+		signal.throwIfAborted()
 
 		setHidden(false)
 
