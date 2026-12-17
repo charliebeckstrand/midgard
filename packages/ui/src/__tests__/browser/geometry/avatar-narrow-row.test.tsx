@@ -30,6 +30,11 @@ describe('an avatar in a narrow flex row (real browser)', () => {
 				const { width, height } = avatar.getBoundingClientRect()
 
 				expect(width).toBe(height)
+
+				// A corner radius of half the side or more makes the square box a circle.
+				expect(
+					Number.parseFloat(getComputedStyle(avatar).borderTopLeftRadius),
+				).toBeGreaterThanOrEqual(width / 2)
 			}
 		},
 	)
