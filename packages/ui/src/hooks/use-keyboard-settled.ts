@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useMemo } from 'react'
+import { lastInput } from '../utilities/last-input'
 import type { AnimationFrame } from './use-animation-frame'
 import { useAnimationFrame } from './use-animation-frame'
 
@@ -68,11 +69,16 @@ export type KeyboardSettled = {
 	 * that waits for the keyboard after a close.
 	 */
 	cancel: () => void
+	/** Whether a callback waits for the keyboard. */
+	pending: () => boolean
 }
 
 /**
  * Defers a callback until the virtual keyboard has settled. Fires
- * immediately on desktop or when the keyboard is already visible.
+ * immediately on a device with no touch screen, after a mouse press or a key,
+ * or when the keyboard is already visible. A mouse or a key on a device with a
+ * touch screen brings up no keyboard, so it does not wait. A tap or a pen
+ * can bring one up.
  *
  * @remarks Polls `visualViewport` height per frame, firing after ~5 stable
  * frames once it starts moving and bailing after ~1s. The pending frame is
@@ -91,9 +97,17 @@ export function useKeyboardSettled(): KeyboardSettled {
 
 			const viewport = window.visualViewport
 
-			// No visual viewport API, not a touch device, or the keyboard is already
-			// visible: fire now.
-			if (!viewport || !('ontouchstart' in window) || viewport.height < window.innerHeight * 0.85) {
+			const input = lastInput()
+
+			// No visual viewport API, no touch screen, a mouse press or a key, or the
+			// keyboard is already visible: fire now.
+			if (
+				!viewport ||
+				!('ontouchstart' in window) ||
+				input === 'mouse' ||
+				input === 'keyboard' ||
+				viewport.height < window.innerHeight * 0.85
+			) {
 				callback()
 
 				return
@@ -104,5 +118,8 @@ export function useKeyboardSettled(): KeyboardSettled {
 		[frame],
 	)
 
-	return useMemo(() => ({ schedule, cancel: frame.clear }), [schedule, frame])
+	return useMemo(
+		() => ({ schedule, cancel: frame.clear, pending: frame.pending }),
+		[schedule, frame],
+	)
 }
