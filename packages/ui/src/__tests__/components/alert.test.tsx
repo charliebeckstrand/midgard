@@ -4,6 +4,7 @@ import type { AlertProps } from '../../components/alert'
 import { Alert } from '../../components/alert'
 import { Button } from '../../components/button'
 import { Dialog, DialogPanel } from '../../components/dialog'
+import { ControlSubmitLock } from '../../primitives/control/context'
 import {
 	bySlot,
 	expectAnnouncement,
@@ -291,6 +292,22 @@ describe('Alert', () => {
 			<Alert closable onOpenChange={onOpenChange}>
 				content
 			</Alert>,
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+		expect(onOpenChange).toHaveBeenCalledWith(false)
+	})
+
+	it('closes from its close button while a form submit locks the scope', () => {
+		const onOpenChange = vi.fn()
+
+		renderUI(
+			<ControlSubmitLock submitting>
+				<Alert closable onOpenChange={onOpenChange}>
+					content
+				</Alert>
+			</ControlSubmitLock>,
 		)
 
 		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
