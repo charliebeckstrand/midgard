@@ -208,6 +208,31 @@ describe('Grid editing on a phone', () => {
 		expect(screen.getByRole('dialog')).toBeInTheDocument()
 	})
 
+	it('focuses the refused field of a column whose id is a number', async () => {
+		const { user, onCommit, editRow1 } = renderPhoneGrid({}, [
+			{ ...(columns[0] as GridColumn<Row>), id: 1 },
+			{
+				...(columns[1] as GridColumn<Row>),
+				id: 2,
+				validate: (value) => (value == null ? 'Enter a count.' : null),
+			},
+		])
+
+		await editRow1()
+
+		const sheet = screen.getByRole('dialog')
+
+		const count = within(sheet).getByRole('spinbutton', { name: 'Count' })
+
+		await user.clear(count)
+
+		await user.click(within(sheet).getByRole('button', { name: 'Save' }))
+
+		expect(onCommit).not.toHaveBeenCalled()
+
+		expect(count).toHaveFocus()
+	})
+
 	// Save checks only the staged values, as Enter does in the table. A value
 	// of the row that the reader did not change does not block the save.
 	it('saves a changed field while validate refuses a field that did not change', async () => {
