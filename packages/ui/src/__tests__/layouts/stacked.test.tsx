@@ -118,12 +118,26 @@ describe('StackedLayout skip link', () => {
 		for (const modifier of ['ctrlKey', 'metaKey', 'altKey'] as const) {
 			const click = new MouseEvent('click', { bubbles: true, cancelable: true, [modifier]: true })
 
-			// The case stops the default, so the test page does not follow the link.
-			skipLink().addEventListener('click', (event) => event.preventDefault(), { once: true })
+			let prevented: boolean | undefined
+
+			// A bubble listener on the document runs after the root of React. It
+			// reads the default, then stops it, so the test page does not follow
+			// the link.
+			document.addEventListener(
+				'click',
+				(event) => {
+					prevented = event.defaultPrevented
+
+					event.preventDefault()
+				},
+				{ once: true },
+			)
 
 			act(() => {
 				skipLink().dispatchEvent(click)
 			})
+
+			expect(prevented).toBe(false)
 
 			expect(document.activeElement).not.toBe(screen.getByRole('main'))
 		}
