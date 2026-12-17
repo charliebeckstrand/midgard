@@ -5,6 +5,7 @@ import type { PdfViewerHighlight, PdfViewerPage, PdfViewerProps } from '../../co
 import { PdfViewer } from '../../components/pdf-viewer'
 import { usePdfViewerHighlightsContext } from '../../components/pdf-viewer/context'
 import {
+	documentCacheState,
 	ensureDocumentLoad,
 	resetDocumentCache,
 } from '../../components/pdf-viewer/pdf-viewer-document-cache'
@@ -899,7 +900,9 @@ describe('PdfViewer', () => {
 				)
 			})
 
-			await act(async () => opened.resolve())
+			// The load lands in steps, and so do the renders that it starts. The wait below
+			// holds each of them, so none lands outside it.
+			opened.resolve()
 
 			await waitFor(() =>
 				expect(
@@ -911,6 +914,14 @@ describe('PdfViewer', () => {
 					[0, 2],
 					[1, 1],
 				]),
+			)
+
+			// The rail asks for its thumbnails after the observer reports its tiles. The case
+			// ends when the queue has nothing left to render.
+			await waitFor(() =>
+				expect(documentCacheState().find((held) => held.src === '/order.pdf')?.rendering).toBe(
+					false,
+				),
 			)
 		})
 

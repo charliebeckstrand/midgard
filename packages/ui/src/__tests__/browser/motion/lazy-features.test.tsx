@@ -33,7 +33,8 @@ describe('m element before its features arrive (real Motion)', () => {
 
 		await nextPaint()
 
-		expect(getComputedStyle(element()).opacity).toBe('0')
+		// Motion renders an opacity of 0 on mount as 0.001, which nothing shows.
+		expect(getComputedStyle(element()).opacity).toBe('0.001')
 
 		bundle.resolve(domAnimation)
 

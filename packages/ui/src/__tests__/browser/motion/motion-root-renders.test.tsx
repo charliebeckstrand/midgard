@@ -62,7 +62,8 @@ describe('MotionRoot renders (real Motion)', () => {
 
 		await act(async () => rerender(tree(0.5)))
 
-		// The memo of the marks lets go, so each of them renders. The walk is live.
-		expect(motionRenders(container)).toBe(COUNT)
+		// The memo of the marks lets go. Motion compares the props of each
+		// element, so only the mark whose props change renders. The walk is live.
+		expect(motionRenders(container)).toBe(1)
 	})
 })

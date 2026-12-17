@@ -5,6 +5,7 @@ import { loadListDnd } from '../../components/list/use-list-dnd'
 import { tooltipBody } from '../../components/tooltip/tooltip-body-loader'
 import { DEFAULT_FOOTER_SELECTOR } from '../../core/panel/base'
 import { loadQueryBuilderDnd } from '../../modules/query/query-builder/use-query-builder-dnd'
+import { releaseIntersection } from '../helpers/intersection-stub'
 import { installSingletonResets } from '../helpers/reset-singletons'
 import { installResidueGuard } from '../helpers/residue'
 import { restoreClock, restoreDoubles } from '../helpers/restore-test-state'
@@ -118,7 +119,14 @@ afterEach(async () => {
 	// fails the case.
 	const errors: unknown[] = []
 
-	for (const step of [cleanup, cleanupRoots, completeAnimations, runLeftTimers, restoreClock]) {
+	for (const step of [
+		cleanup,
+		cleanupRoots,
+		completeAnimations,
+		runLeftTimers,
+		restoreClock,
+		releaseIntersection,
+	]) {
 		try {
 			step()
 		} catch (error) {

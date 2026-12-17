@@ -6,6 +6,7 @@ import type { RefObject } from 'react'
 import { useRef } from 'react'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { k } from '../../recipes/kata/lightbox'
+import { clamp } from '../../utilities/clamp'
 import type { LightboxBox, LightboxFrame } from './lightbox-utilities'
 import {
 	frameTransforms,
@@ -106,10 +107,32 @@ function stopRadius(slot: HTMLElement) {
 }
 
 /**
+ * The time of `tween`, the tween of the transform of `slot`, that the slot
+ * paints now, in seconds.
+ *
+ * Where it can, Motion runs the tween as a native animation. It then gives the
+ * time of the tween by the clock of its own frame. That clock comes later than
+ * the document timeline that the browser paints from. Thus the native
+ * animation of the slot gives the time. When Motion runs the tween on the main
+ * thread, the slot has no native animation, and the tween writes the transform
+ * of its own time.
+ */
+function paintedTime(slot: HTMLElement, tween: AnimationPlaybackControls): number {
+	const native = slot
+		.getAnimations()
+		.find((animation) => !(animation instanceof CSSTransition || animation instanceof CSSAnimation))
+
+	const time = native?.currentTime
+
+	return typeof time === 'number' ? time / 1000 : tween.time
+}
+
+/**
  * Writes the radius of `slot` in each frame of `tween`, the tween of its
  * transform. The browser does not tween a radius off the main thread. Thus the
- * radius reads the time of the tween, and each frame paints the radius of its
- * transform, also while a tween is held. The landing of the tween writes the
+ * radius reads the time that the transform paints (see {@link paintedTime}),
+ * and each frame paints the radius of its transform, also while a tween is
+ * held. A time before the start paints the first step. The landing of the tween writes the
  * last radius. A new flight of the slot, or `stopRadius`, stops the follower,
  * so a tween that stops before its end writes no radius after the stop. When
  * the radius does not change, nothing follows the tween.
@@ -128,7 +151,9 @@ function followRadius(
 	if (radiusAt(0) === radiusAt(1)) return
 
 	const write = () => {
-		slot.style.borderRadius = radiusAt(Math.min(tween.time / duration, 1))
+		const progress = paintedTime(slot, tween) / duration
+
+		slot.style.borderRadius = radiusAt(clamp(progress, 0, 1))
 	}
 
 	const stop = () => {
@@ -290,8 +315,8 @@ function shownPart(thumbnail: HTMLElement, box: LightboxBox): LightboxBox | unde
  * the photo only with `transform`. The browser moves the painted photo off the
  * main thread, and it does not paint the photo again in each frame. The radius
  * of the clip is the `border-radius` of the slot (see `slotRadius`). It follows
- * the time of the tween of the slot (see `followRadius`), so the two do not
- * drift apart. At rest, the slot and the photo have no transform and no radius.
+ * the time that the tween of the slot paints (see `followRadius`), so the two
+ * do not drift apart. At rest, the slot and the photo have no transform and no radius.
  *
  * Under reduced motion, or when the reader sees no part of the thumbnail, the
  * photo fades in and out at its place on the stage. A page names the edges
