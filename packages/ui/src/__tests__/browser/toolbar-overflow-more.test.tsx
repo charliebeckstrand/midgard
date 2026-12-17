@@ -332,4 +332,40 @@ describe('Toolbar with More (real browser)', () => {
 
 		expect(a1).toHaveFocus()
 	})
+
+	it('moves the focus to More when Back leaves the first page', async () => {
+		const { container } = renderUI(<Probe width={180} />)
+
+		const toolbar = getToolbar(container)
+
+		within(toolbar).getByRole('button', { name: 'a1' }).focus()
+
+		await userEvent.keyboard('{End}{Enter}')
+
+		await waitFor(() => expect(within(toolbar).getByRole('button', { name: 'c1' })).toHaveFocus())
+
+		await userEvent.keyboard('{Home}{Enter}')
+
+		await waitFor(() => expect(screen.queryByRole('button', { name: 'Back' })).toBeNull())
+
+		expect(getMore(container)).toHaveFocus()
+	})
+
+	it('leaves Escape to the page on the first page', async () => {
+		const keys: string[] = []
+
+		const listen = (event: KeyboardEvent) => keys.push(event.key)
+
+		document.addEventListener('keydown', listen)
+
+		renderUI(<Probe width={180} />)
+
+		screen.getByRole('button', { name: 'a1' }).focus()
+
+		await userEvent.keyboard('{Escape}')
+
+		document.removeEventListener('keydown', listen)
+
+		expect(keys).toEqual(['Escape'])
+	})
 })
