@@ -7,6 +7,8 @@ import { stateName, states } from './data.ts'
 // A `valueKey` in place of a `categoryKey` colors each state by a number. The
 // quantile binning puts the same count of states in each of the five bins, so the few large
 // states do not take the whole scale.
+// A touch reads no values from a map. `ChoroplethChart` draws the same map, and
+// the View data item of its long-press menu shows the values in a table.
 export default function QuantileBins() {
 	const { formatNumber } = useIntl()
 

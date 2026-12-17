@@ -14,7 +14,6 @@ export default function WithAction() {
 		const id = toast({
 			title: 'Message deleted',
 			description: 'The message is in the trash.',
-			duration: 10000,
 			actions: <Button onClick={undo}>Undo</Button>,
 		})
 	}

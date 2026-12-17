@@ -12,6 +12,7 @@ import DisabledOption from './disabled-option.tsx'
 import InAForm from './in-a-form.tsx'
 import ListboxPlayground from './playground.tsx'
 import ReadOnly from './read-only.tsx'
+import Virtualized from './virtualized.tsx'
 import WithDescriptions from './with-descriptions.tsx'
 import WithPrefix from './with-prefix.tsx'
 
@@ -26,6 +27,7 @@ export default function ListboxPage() {
 			/>
 			<Example of={WithPrefix} />
 			<Example of={WithDescriptions} />
+			<Example of={Virtualized} />
 			<ExampleControlled of={Controlled} />
 			<Example of={Disabled} />
 			<Example of={DisabledOption} />

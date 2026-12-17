@@ -1050,6 +1050,11 @@ const PLOT_CONTAINER = 'absolute inset-0 [container:map-plot/size]'
  * (or any provider) and fetch street-following paths through
  * {@link fetchOsrmRoute}: the plat itself never calls the network.
  *
+ * A touch shows no readout, and the data table is visually hidden. Thus a
+ * reader on a touch screen gets no values from the map. To show them the values,
+ * use `ChoroplethChart`. A long press on it opens a menu, and its View data
+ * shows the values in a table.
+ *
  * Without `width`, the frame is a query container at the full width of its
  * parent, so its content gives it no width. Give it a parent with a definite
  * width. In a parent that sizes to its content, the map gets only the width

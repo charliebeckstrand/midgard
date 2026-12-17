@@ -68,7 +68,11 @@ type ListboxBaseProps = {
 	 * @defaultValue 'bottom-start'
 	 */
 	placement?: FloatingPlacement
-	/** Content before the value, inside the control frame, such as an icon. */
+	/**
+	 * Content before the value, inside the control frame, such as an icon. The
+	 * prefix is not part of the name or the description of the field. To have a
+	 * screen reader speak a status in the prefix, pass its id in `aria-describedby`.
+	 */
 	prefix?: ReactNode
 	/** Content after the value, inside the control frame, before the chevron. */
 	suffix?: ReactNode
