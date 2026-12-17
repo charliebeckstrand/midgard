@@ -136,6 +136,20 @@ if (typeof Element.prototype.scrollTo !== 'function') {
 	Element.prototype.scrollTo = () => {}
 }
 
+// jsdom has no `getClientRects` or `getBoundingClientRect` on a `Range`.
+// `prosemirror-view` measures a text range when it scrolls to the selection,
+// for example after it restores the selection that a focus reset. The stubs
+// give the empty boxes that jsdom gives for an element, because jsdom lays
+// nothing out. A source check for Range geometry thus finds it in jsdom, and
+// reads a width of zero.
+if (typeof Range.prototype.getClientRects !== 'function') {
+	Range.prototype.getClientRects = () => document.createElement('span').getClientRects()
+}
+
+if (typeof Range.prototype.getBoundingClientRect !== 'function') {
+	Range.prototype.getBoundingClientRect = () => new DOMRect()
+}
+
 // The pointer capture of jsdom knows only the mouse, and its buttons are always
 // up. It throws for the id of each other pointer, and `hasPointerCapture` always
 // gives `false`. Thus a drag handler that captures a pen or a finger throws on

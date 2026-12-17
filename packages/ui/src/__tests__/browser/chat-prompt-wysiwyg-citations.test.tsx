@@ -72,6 +72,22 @@ describe('ChatPrompt wysiwyg citations (real browser)', () => {
 		await waitFor(() => expect(citations()).toEqual([{ ...CITATION, start: 17, end: 23 }]))
 	})
 
+	// A click puts the caret in the text. ProseMirror must not read a Home key
+	// just after that click as a reset of the browser.
+	it('moves a citation across an edit at a Home key just after a click gives the focus back', async () => {
+		renderUI(<Composer />)
+
+		const field = await editable()
+
+		field.blur()
+
+		await userEvent.click(field)
+
+		await userEvent.keyboard('{Home}Please ')
+
+		await waitFor(() => expect(citations()).toEqual([{ ...CITATION, start: 17, end: 23 }]))
+	})
+
 	it('dissolves a citation on an edit in it, and an undo brings it back', async () => {
 		renderUI(<Composer />)
 
