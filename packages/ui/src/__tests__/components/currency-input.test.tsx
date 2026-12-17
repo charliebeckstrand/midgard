@@ -80,10 +80,16 @@ describe('CurrencyInput', () => {
 		expect(screen.getByText('$')).toHaveAttribute('aria-disabled', 'true')
 	})
 
-	it('describes the input by no symbol when the caller replaces its slot', () => {
-		renderUI(<CurrencyInput aria-label="Amount" prefix="USD" />)
+	it('describes the input by the text of the caller when the caller replaces the slot', () => {
+		const { rerender } = renderUI(<CurrencyInput aria-label="Amount" prefix="USD" />)
 
-		expect(screen.getByRole('textbox', { name: 'Amount' })).not.toHaveAttribute('aria-describedby')
+		const input = screen.getByRole('textbox', { name: 'Amount' })
+
+		expect(input).toHaveAccessibleDescription('USD')
+
+		rerender(<CurrencyInput aria-label="Amount" prefix={null} />)
+
+		expect(input).not.toHaveAttribute('aria-describedby')
 	})
 
 	it('respects the currency prop', () => {

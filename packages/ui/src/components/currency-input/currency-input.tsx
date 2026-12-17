@@ -11,7 +11,6 @@ import type { CurrencyText } from '../../server/currency-text'
 import { isComposing } from '../../utilities/is-composing'
 import type { InputProps } from '../input'
 import { Input } from '../input'
-import { useInputAffixText } from '../input/use-input-affix-text'
 import {
 	formatEditing,
 	isMeaningful,
@@ -182,13 +181,10 @@ export function CurrencyInput({
 	const text = editingText ?? (amount === undefined ? '' : displayFormatter.format(amount))
 
 	// The symbol goes in the slot that the locale puts it in. A slot from the
-	// caller wins.
-	const affix = useInputAffixText(
-		symbol,
-		symbolIsPrefix ? prefix : suffix,
-		ariaDescribedBy,
-		props.disabled,
-	)
+	// caller wins, `null` included. Input describes the field with the text.
+	const symbolSlot = symbolIsPrefix ? prefix : suffix
+
+	const symbolAffix = symbolSlot === undefined ? symbol : symbolSlot
 
 	const joinedRef = useComposedRefs(resetRef, ref)
 
@@ -222,9 +218,9 @@ export function CurrencyInput({
 			data-slot="currency-input"
 			type="text"
 			inputMode="decimal"
-			prefix={symbolIsPrefix ? affix.node : prefix}
-			suffix={symbolIsPrefix ? suffix : affix.node}
-			aria-describedby={affix.describedBy}
+			prefix={symbolIsPrefix ? symbolAffix : prefix}
+			suffix={symbolIsPrefix ? suffix : symbolAffix}
+			aria-describedby={ariaDescribedBy}
 			className={cn('tabular-nums', className)}
 			name={name}
 			value={text}

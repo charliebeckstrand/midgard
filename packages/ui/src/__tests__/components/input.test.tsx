@@ -72,6 +72,55 @@ describe('Input', () => {
 	})
 })
 
+// Focus mode does not read the frame around the field, so plain text in an
+// affix describes the input.
+describe('Input affix text', () => {
+	it('describes the input by the text of each affix, in the order that they show', () => {
+		renderUI(
+			<>
+				<Input aria-label="Host" prefix="https://" suffix=".example.com" aria-describedby="hint" />
+				<p id="hint">Letters only</p>
+			</>,
+		)
+
+		expect(screen.getByRole('textbox', { name: 'Host' })).toHaveAccessibleDescription(
+			'https:// .example.com Letters only',
+		)
+	})
+
+	it('describes the input by a number affix', () => {
+		renderUI(<Input aria-label="Weight" suffix={0} />)
+
+		expect(screen.getByRole('textbox', { name: 'Weight' })).toHaveAccessibleDescription('0')
+	})
+
+	it('does not describe the input by an element or an empty affix', () => {
+		renderUI(<Input aria-label="Price" prefix={<b>$</b>} suffix="" />)
+
+		expect(screen.getByRole('textbox', { name: 'Price' })).not.toHaveAttribute('aria-describedby')
+	})
+
+	it('keeps the affix description beside the clear button', () => {
+		renderUI(<Input aria-label="Subdomain" clearable defaultValue="acme" suffix=".example.com" />)
+
+		expect(screen.getByRole('textbox', { name: 'Subdomain' })).toHaveAccessibleDescription(
+			'.example.com',
+		)
+	})
+
+	// WCAG 1.4.3 exempts the text of an inactive component, and axe reads the
+	// state from the text.
+	it('marks the affix text disabled for AT only while the input is disabled', () => {
+		const { rerender } = renderUI(<Input aria-label="Weight" suffix="kg" disabled />)
+
+		expect(screen.getByText('kg')).toHaveAttribute('aria-disabled', 'true')
+
+		rerender(<Input aria-label="Weight" suffix="kg" />)
+
+		expect(screen.getByText('kg')).not.toHaveAttribute('aria-disabled')
+	})
+})
+
 describe('Input name', () => {
 	it('merges aria-labelledby after the Field label', () => {
 		const { container } = renderUI(

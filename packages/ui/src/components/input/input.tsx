@@ -19,6 +19,7 @@ import { clearNativeInput } from './input-clear'
 import { InputClearButton } from './input-clear-button'
 import type { ClearableOptions } from './input-clearable'
 import { InputFrame } from './input-frame'
+import { useInputAffixText } from './use-input-affix-text'
 import { useInputControl } from './use-input-control'
 
 /** The defaults of `clearable`: the label comes from the intl catalog at render. */
@@ -66,9 +67,15 @@ export type InputProps = Omit<InputVariants, 'size' | 'variant'> & {
 	 * @defaultValue `'default'`, or the variant of the enclosing Control.
 	 */
 	variant?: ControlVariant
-	/** Content before the field, inside the control frame, such as an icon. */
+	/**
+	 * Content before the field, inside the control frame, such as an icon.
+	 * Plain text, such as `'https://'`, also describes the input.
+	 */
 	prefix?: ReactNode
-	/** Content after the field, inside the control frame, such as a unit. */
+	/**
+	 * Content after the field, inside the control frame, such as a unit. Plain
+	 * text, such as `'kg'`, also describes the input.
+	 */
 	suffix?: ReactNode
 	/**
 	 * Shows a clear button in the suffix while the input holds a value. The
@@ -110,7 +117,10 @@ export type InputProps = Omit<InputVariants, 'size' | 'variant'> & {
  * through stepped classes. An explicit `size` writes that scope on the frame.
  * Plain text in an affix has the text size of the input at each step.
  *
- * @remarks Follows the §7.3 value contract and the resolution order
+ * @remarks A string or a number in an affix describes the input through
+ * `aria-describedby`, because a screen reader in focus mode does not read the
+ * frame around the field. An element in an affix, such as an icon, does not.
+ * Follows the §7.3 value contract and the resolution order
  * (explicit prop > bound field > internal state) owned by {@link useInputValue}.
  * `defaultValue` reaches the element only while the input is uncontrolled, so
  * a bound input ignores it (§7.2).
@@ -156,6 +166,12 @@ export function Input({
 }: InputProps) {
 	const intl = useIntl()
 
+	// The suffix id comes after the prefix id, so AT reads the affixes in the
+	// order that they show.
+	const suffixText = useInputAffixText(suffix, ariaDescribedBy, disabled)
+
+	const prefixText = useInputAffixText(prefix, suffixText.describedBy, disabled)
+
 	const field = useInputControl({
 		id,
 		name,
@@ -171,7 +187,7 @@ export function Input({
 		onValueChange,
 		onBlur,
 		'aria-labelledby': ariaLabelledby,
-		'aria-describedby': ariaDescribedBy,
+		'aria-describedby': prefixText.describedBy,
 	})
 
 	const inputRef = useRef<HTMLInputElement>(null)
@@ -235,10 +251,10 @@ export function Input({
 		clearButton && hasContent(suffix) ? (
 			<>
 				{clearButton}
-				{suffix}
+				{suffixText.node}
 			</>
 		) : (
-			(clearButton ?? suffix)
+			(clearButton ?? suffixText.node)
 		)
 
 	const inputEl = (
@@ -256,6 +272,12 @@ export function Input({
 	)
 
 	return (
-		<InputFrame input={inputEl} prefix={prefix} suffix={frameSuffix} slots={slots} density={size} />
+		<InputFrame
+			input={inputEl}
+			prefix={prefixText.node}
+			suffix={frameSuffix}
+			slots={slots}
+			density={size}
+		/>
 	)
 }
