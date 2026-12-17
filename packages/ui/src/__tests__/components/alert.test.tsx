@@ -375,6 +375,82 @@ describe('Alert', () => {
 		expect(screen.getByRole('button', { name: 'Trigger' })).toHaveFocus()
 	})
 
+	it('moves focus to returnFocusTo when the owner unmounts the alert on close', async () => {
+		function Owner() {
+			const triggerRef = useRef<HTMLButtonElement>(null)
+
+			const [shown, setShown] = useState(true)
+
+			return (
+				<>
+					<button ref={triggerRef} type="button">
+						Trigger
+					</button>
+
+					{shown && (
+						<Alert closable returnFocusTo={triggerRef} onOpenChange={setShown}>
+							content
+						</Alert>
+					)}
+				</>
+			)
+		}
+
+		renderUI(<Owner />)
+
+		const dismiss = screen.getByRole('button', { name: 'Close' })
+
+		dismiss.focus()
+
+		fireEvent.click(dismiss)
+
+		expect(screen.queryByText('content')).not.toBeInTheDocument()
+
+		// The focus goes back in a microtask after the commit.
+		await Promise.resolve()
+
+		expect(screen.getByRole('button', { name: 'Trigger' })).toHaveFocus()
+	})
+
+	it('moves no focus when the owner closes the alert after it refused the press', async () => {
+		function Refusing() {
+			const [open, setOpen] = useState(true)
+
+			return (
+				<>
+					<Harness open={open} onOpenChange={() => {}} />
+
+					<button type="button" onClick={() => setOpen(false)}>
+						Hide
+					</button>
+				</>
+			)
+		}
+
+		renderUI(<Refusing />)
+
+		const dismiss = screen.getByRole('button', { name: 'Close' })
+
+		dismiss.focus()
+
+		fireEvent.click(dismiss)
+
+		expect(dismiss).toHaveFocus()
+
+		// The refused press ends with its task.
+		await Promise.resolve()
+
+		const hide = screen.getByRole('button', { name: 'Hide' })
+
+		hide.focus()
+
+		fireEvent.click(hide)
+
+		expect(screen.queryByText('content')).not.toBeInTheDocument()
+
+		expect(hide).toHaveFocus()
+	})
+
 	describe('status announcement', () => {
 		it('announces an info alert through the polite live region when it appears', async () => {
 			const { rerender } = renderUI(
