@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 import {
 	crossAxisDelta,
 	isActivationKey,
+	isPageKey,
 	nextIndexForKey,
+	pageIndexForKey,
+	pageRows,
 } from '../../utilities/keyboard-navigation'
 
 type Options = Parameters<typeof nextIndexForKey>[3]
@@ -47,6 +50,54 @@ describe('nextIndexForKey', () => {
 		['grid non-arrow key other than Home or End returns null', 'a', 0, 6, grid, null],
 	])('%s', (_, key, index, count, options, expected) => {
 		expect(nextIndexForKey(key, index, count, options)).toBe(expected)
+	})
+})
+
+describe('isPageKey', () => {
+	it('takes PageUp and PageDown, and nothing else', () => {
+		expect(isPageKey('PageUp')).toBe(true)
+
+		expect(isPageKey('PageDown')).toBe(true)
+
+		expect(isPageKey('Home')).toBe(false)
+
+		expect(isPageKey('ArrowDown')).toBe(false)
+	})
+})
+
+describe('pageRows', () => {
+	it.each<[string, number, number, number]>([
+		['keeps one row of the last page in view', 200, 20, 9],
+		['counts only the rows that fit in full', 210, 20, 9],
+		['moves at least one row', 30, 20, 1],
+		['moves at least one row when no row fits', 10, 20, 1],
+	])('%s', (_, viewport, rowHeight, expected) => {
+		expect(pageRows(viewport, rowHeight, 7)).toBe(expected)
+	})
+
+	it('gives the fallback when a height is 0', () => {
+		expect(pageRows(0, 20, 7)).toBe(7)
+
+		expect(pageRows(200, 0, 7)).toBe(7)
+	})
+})
+
+describe('pageIndexForKey', () => {
+	it.each<[string, string, number, number | null]>([
+		['PageDown moves one page forward', 'PageDown', 2, 5],
+		['PageUp moves one page back', 'PageUp', 6, 3],
+		['PageDown stops at the last item', 'PageDown', 8, 9],
+		['PageUp stops at the first item', 'PageUp', 1, 0],
+		['PageDown at the last item stays', 'PageDown', 9, 9],
+		['PageDown with no active item goes to the first item', 'PageDown', -1, 0],
+		['PageUp with no active item goes to the last item', 'PageUp', -1, 9],
+		['returns null for a different key', 'ArrowDown', 2, null],
+	])('%s', (_, key, index, expected) => {
+		expect(pageIndexForKey(key, index, 10, 3)).toBe(expected)
+	})
+
+	it('returns null for an empty list', () => {
+		expect(pageIndexForKey('PageDown', -1, 0, 3)).toBeNull()
 	})
 })
 

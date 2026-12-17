@@ -20,6 +20,10 @@ export const k = defineKata(
 		base: [
 			'inline-grid place-items-center align-middle overflow-hidden',
 			'*:col-start-1 *:row-start-1',
+			// The box keeps its step in a narrow flex row, such as a group. Without
+			// it, `overflow-hidden` lets a flex parent shrink the width, and the
+			// circle turns into an oval.
+			'shrink-0',
 			rounded.full,
 			// The avatar takes the step of its nearest density scope. An explicit
 			// `size` makes the avatar its own scope.

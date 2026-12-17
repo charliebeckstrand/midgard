@@ -14,7 +14,6 @@ import { useControlScope } from '../control/use-control-scope'
 import { ColorArea } from './color-area'
 import { ColorChannelInputs } from './color-channel-inputs'
 import { DEFAULT_SWATCHES } from './color-constants'
-import { ColorEyedropper } from './color-eyedropper'
 import { ColorHexInput } from './color-hex-input'
 import { ColorSlider } from './color-slider'
 import { ColorSwatches } from './color-swatches'
@@ -99,7 +98,7 @@ export type ColorPanelProps = ColorPanelNativeProps &
 /**
  * Inline color picker: a saturation/brightness field with hue and optional
  * alpha sliders, hex and RGB channel inputs, preset swatches, and an eyedropper.
- * The eyedropper is disabled where the platform has no `EyeDropper` API.
+ * The eyedropper shows only where the platform has the `EyeDropper` API.
  * Holds HSVA internally so drags stay lossless. It speaks a hex string (default) or an HSVA object
  * through `value`/`onValueChange` per `format`. It takes the step of the
  * nearest density scope, and an explicit `size` opens a scope on the panel.
@@ -267,8 +266,6 @@ export function ColorPanelView({
 					<div className="min-w-0 flex-1">
 						<ColorHexInput />
 					</div>
-
-					{!locked && <ColorEyedropper />}
 				</div>
 
 				<ColorChannelInputs />

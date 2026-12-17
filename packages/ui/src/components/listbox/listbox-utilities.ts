@@ -3,6 +3,7 @@ import { Fragment, createElement } from 'react'
 import type { IntlShape } from '../../primitives/intl/types'
 import { selectMessages } from '../../primitives/select/select-messages'
 import { capitalizeFirst } from '../../utilities/capitalize-first'
+import { hasBrowserModifier } from '../../utilities/modifier-keys'
 
 /**
  * The label of the trigger. With `capitalize`, each selected value that is a
@@ -58,4 +59,17 @@ function joinLabels(labels: ReactNode[]): ReactNode {
 		// The index keys each label, because a label has no identity of its own.
 		createElement(Fragment, { key: index }, index > 0 ? ', ' : null, label),
 	)
+}
+
+/**
+ * Whether a key on the closed trigger opens the menu at an edge: Home at the
+ * first option, End at the last (APG select-only combobox). A key with Ctrl,
+ * Cmd, or Alt is for the browser.
+ *
+ * @internal
+ */
+export function isEdgeKey(
+	event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey'>,
+): boolean {
+	return (event.key === 'Home' || event.key === 'End') && !hasBrowserModifier(event)
 }

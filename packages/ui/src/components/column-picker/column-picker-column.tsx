@@ -9,6 +9,7 @@ import type { IntlShape } from '../../primitives/intl/types'
 import { pitchLength, useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { OVERSCAN, WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { k } from '../../recipes/kata/column-picker'
+import { pageRows } from '../../utilities/keyboard-navigation'
 import { CHECK_SELECTOR, ROW_SELECTOR } from './column-picker-constants'
 import { ColumnPickerHeader } from './column-picker-header'
 import { ColumnPickerList } from './column-picker-list'
@@ -262,7 +263,7 @@ export function ColumnPickerColumn<T>({
 
 		if (!hit) return
 
-		const page = Math.max(1, Math.floor((listRef.current?.clientHeight ?? 0) / rowHeight) - 1)
+		const page = pageRows(listRef.current?.clientHeight ?? 0, rowHeight, 1)
 
 		// The next column sits after this one in the reading order, so the arrows mirror in a right-to-left layout.
 		const key = logicalArrowKey(event.key, event.currentTarget)
