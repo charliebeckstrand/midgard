@@ -13,8 +13,8 @@ import type { KpiProps } from './widgets.tsx'
 import { Kpi } from './widgets.tsx'
 
 const layout: DashboardLayoutItem[] = [
-	{ id: 'revenue', x: 0, y: 0, w: 12, h: 20 },
-	{ id: 'forecast', x: 12, y: 0, w: 12, h: 20 },
+	{ id: 'revenue', x: 0, y: 0, w: 8, h: 20 },
+	{ id: 'forecast', x: 8, y: 0, w: 8, h: 20 },
 ]
 
 // No widget claims the kind of this saved tile, such as a kind that a newer
@@ -27,7 +27,7 @@ const tiles: DashboardSpecTile[] = [
 const widgets: DashboardWidgetRegistry['widgets'] = {}
 
 // A widget that throws while `fail` holds. The tile then shows its error state
-// with a Retry button, and the rest of the board keeps working.
+// with a Retry button, and the other tiles stay as they are.
 function FailingKpi({ fail, ...props }: KpiProps & { fail: boolean }) {
 	if (fail) throw new Error('The revenue service did not answer.')
 
