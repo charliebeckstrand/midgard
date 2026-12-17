@@ -322,6 +322,25 @@ describe('Form async validation', () => {
 		expect(name).toHaveBeenCalledOnce()
 	})
 
+	it('runs a validator that waited on a refused submit only on a change of its own field', async () => {
+		const name = vi.fn(async () => undefined)
+
+		const { result } = renderFieldHooks({
+			validate: { name, email: (value) => (value ? undefined : 'Enter an email.') },
+			onSubmit: () => undefined,
+		})
+
+		await submit(document.body)
+
+		expect(result.current.email?.errors).toEqual(['Enter an email.'])
+
+		act(() => {
+			result.current.actions?.setValue('email', 'a')
+		})
+
+		expect(name).toHaveBeenCalledOnce()
+	})
+
 	it('runs no validator of a field with an external issue on a change of another field', () => {
 		const name = vi.fn(async () => undefined)
 
