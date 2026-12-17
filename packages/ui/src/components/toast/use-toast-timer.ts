@@ -1,13 +1,15 @@
 'use client'
 
-import { useCallback, useRef } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef } from 'react'
 import { useTimeout } from '../../hooks/use-timeout'
+import { subscribeDocumentEvent } from '../../utilities/document-listener'
 import type { ToastData } from './types'
 
 /**
  * Owns the auto-dismiss countdowns for {@link ToastProvider}. Each toast counts down its own
  * `duration`. One timer is armed to the earliest live deadline, and it pauses while pointer or
- * focus holds exist (WCAG 2.2.1).
+ * focus holds exist (WCAG 2.2.1). It also pauses while the document is hidden, so that no toast
+ * goes away before the reader comes back to the page.
  *
  * @param toasts - Reads the toast list of the provider.
  * @param start - Called with the ids whose time is up, oldest first. The staggered queue
@@ -17,7 +19,7 @@ import type { ToastData } from './types'
  *
  * @remarks
  * The pause is a source count, not a flag. Each hold (a toast's hover, a
- * toast's focus) pairs one `pause()` with one `resume()`, and the timer runs
+ * toast's focus, the hidden document) pairs one `pause()` with one `resume()`, and the timer runs
  * only at zero. A boolean can't survive a toast unmounting mid-hold. The
  * releasing `pointerleave`/`blur` never fires for a removed node, and a single
  * flag can't tell which holds remain. Each `ToastAlert` therefore releases its
@@ -149,6 +151,28 @@ export function useToastTimer(
 
 		schedule()
 	}, [settle, schedule])
+
+	// The hidden document is one more hold. An effect event, so that a new `pause`
+	// or `resume` does not subscribe again.
+	const hiddenHeldRef = useRef(false)
+
+	const syncHidden = useEffectEvent(() => {
+		if (document.hidden === hiddenHeldRef.current) return
+
+		hiddenHeldRef.current = document.hidden
+
+		if (document.hidden) pause()
+		else resume()
+	})
+
+	useEffect(() => {
+		// The document can be hidden before the provider mounts.
+		syncHidden()
+
+		// The hold stays through a cleanup. A re-run (Strict Mode, <Activity>) syncs
+		// it with the document again.
+		return subscribeDocumentEvent('visibilitychange', () => syncHidden())
+	}, [])
 
 	return { arm, pause, resume }
 }

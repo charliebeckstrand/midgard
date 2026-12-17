@@ -8,6 +8,15 @@ function makeToast(id: string): ToastData {
 	return { id, title: id, duration: 1000 }
 }
 
+/** Sets `document.hidden` and sends `visibilitychange`, as a tab switch does. */
+function setHidden(hidden: boolean) {
+	vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden)
+
+	act(() => {
+		document.dispatchEvent(new Event('visibilitychange'))
+	})
+}
+
 function setup(ids: string[] = ['a']) {
 	const start = vi.fn()
 
@@ -314,5 +323,89 @@ describe('useToastTimer', () => {
 		await clock.advance(2000)
 
 		expect(start).not.toHaveBeenCalled()
+	})
+	it('pauses every countdown while the document is hidden', async ({ clock }) => {
+		const { result, start, stop } = setup()
+
+		act(() => result.current.arm('a', 1000))
+
+		await clock.advance(300)
+
+		setHidden(true)
+
+		expect(stop).toHaveBeenCalledOnce()
+
+		await clock.advance(5000)
+
+		expect(start).not.toHaveBeenCalled()
+
+		setHidden(false)
+
+		// 700 ms remain.
+		await clock.advance(699)
+
+		expect(start).not.toHaveBeenCalled()
+
+		await clock.advance(1)
+
+		expect(start).toHaveBeenCalledExactlyOnceWith(['a'])
+	})
+
+	it('keeps the countdowns paused while a hold stays after the document shows', async ({
+		clock,
+	}) => {
+		const { result, start } = setup()
+
+		act(() => result.current.arm('a', 1000))
+
+		setHidden(true)
+
+		act(() => result.current.pause())
+
+		setHidden(false)
+
+		await clock.advance(5000)
+
+		expect(start).not.toHaveBeenCalled()
+
+		act(() => result.current.resume())
+
+		await clock.advance(1000)
+
+		expect(start).toHaveBeenCalledExactlyOnceWith(['a'])
+	})
+
+	it('counts nothing down when the document is hidden at mount', async ({ clock }) => {
+		vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+
+		const { result, start } = setup()
+
+		act(() => result.current.arm('a', 1000))
+
+		await clock.advance(5000)
+
+		expect(start).not.toHaveBeenCalled()
+
+		setHidden(false)
+
+		await clock.advance(1000)
+
+		expect(start).toHaveBeenCalledExactlyOnceWith(['a'])
+	})
+
+	it('releases the hidden hold once for a repeated event', async ({ clock }) => {
+		const { result, start } = setup()
+
+		act(() => result.current.arm('a', 1000))
+
+		setHidden(true)
+
+		setHidden(true)
+
+		setHidden(false)
+
+		await clock.advance(1000)
+
+		expect(start).toHaveBeenCalledExactlyOnceWith(['a'])
 	})
 })

@@ -42,7 +42,8 @@ export type ToastProviderProps = {
  * @remarks
  * Each toast counts down its own `duration`, and leaves with `'timeout'` when its own time is
  * up. A new toast does not change the time left on the others. A hover or focus on any toast
- * pauses all the countdowns (WCAG 2.2.1).
+ * pauses all the countdowns (WCAG 2.2.1). A hidden page pauses them too, so that a toast does
+ * not go away before the reader comes back.
  *
  * A `toast()` call with the `id` of a live toast replaces that toast in place, and its
  * countdown starts again. A repeated toast thus shows once, and a loading toast can turn
