@@ -1612,9 +1612,11 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	isRowLoading?: (row: T) => boolean
 
 	/**
-	 * Content shown in place of the body when `rows` is empty and `loading` is
+	 * Content shown in place of the body when no row shows and `loading` is
 	 * false.
-	 * @defaultValue A "No items" message, in the language of the reader.
+	 * @defaultValue A "No items" message, in the language of the reader. When a
+	 * search or a filter of the grid hides each row of `rows`, a "No results"
+	 * message.
 	 */
 	empty?: ReactNode
 

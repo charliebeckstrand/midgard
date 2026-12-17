@@ -103,7 +103,7 @@ function checkCell<T>(
 
 /**
  * The first of the staged `cells` of a row that {@link GridColumn.validate}
- * refuses: the label of its column and its error. It returns `null` when the
+ * refuses: the id and the label of its column, and its error. It returns `null` when the
  * checks of a save refuse no cell. A save that closes the cells drops a
  * refused cell (see {@link flushRow}), so a grid-owned save holds the session
  * open while this finds one. The row is the live row, else the snapshot of
@@ -113,7 +113,7 @@ export function findRefusal<T>(
 	source: GridEditSource<T>,
 	rowKey: string | number,
 	cells: Iterable<readonly [string | number, GridDraft]>,
-): { label: string; error: string } | null {
+): { columnId: string | number; label: string; error: string } | null {
 	const live = rowLookup(source)(rowKey)
 
 	for (const [columnId, draft] of cells) {
@@ -124,7 +124,7 @@ export function findRefusal<T>(
 		})
 
 		if (typeof check === 'object')
-			return { label: findColumnLabel(source.columns, columnId), error: check.error }
+			return { columnId, label: findColumnLabel(source.columns, columnId), error: check.error }
 	}
 
 	return null

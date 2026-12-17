@@ -149,6 +149,36 @@ describe('Grid per-column filters', () => {
 		expect(screen.getByText('Bob')).toBeInTheDocument()
 	})
 
+	it('says No results when a search hides each row, and No items when there are no rows', () => {
+		const { rerender } = renderUI(
+			<Grid columns={columns} rows={rows} getKey={getKey} search={{ defaultValue: 'zzz' }} />,
+		)
+
+		const table = screen.getByRole('table')
+
+		expect(table).toHaveTextContent('No results')
+
+		expect(table).not.toHaveTextContent('No items')
+
+		rerender(<Grid columns={columns} rows={[]} getKey={getKey} search={{ defaultValue: 'zzz' }} />)
+
+		expect(screen.getByRole('table')).toHaveTextContent('No items')
+	})
+
+	it('keeps the empty content of the caller when a search hides each row', () => {
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				search={{ defaultValue: 'zzz' }}
+				empty="No people match"
+			/>,
+		)
+
+		expect(screen.getByRole('table')).toHaveTextContent('No people match')
+	})
+
 	it('renders a filter button only for filterable columns', () => {
 		renderUI(<Grid columns={columns} rows={rows} getKey={getKey} />)
 
@@ -559,7 +589,7 @@ describe('Grid per-column filters', () => {
 		)
 
 		// No row matches, so the body is empty...
-		expect(screen.getByText('No items')).toBeInTheDocument()
+		expect(screen.getByText('No results')).toBeInTheDocument()
 
 		// ...but the source still has rows, so the header stays live: the filter
 		// button is reachable to clear the filter, and the column stays sortable.

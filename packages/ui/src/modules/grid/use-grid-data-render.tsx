@@ -770,6 +770,7 @@ export function useGridDataRender<T>(
 				onRowDoubleClick: handleRowDoubleClick,
 				onCellDoubleClick: cellDoubleClick,
 				empty,
+				sourceCount: rows.length,
 				error,
 				selection,
 				toggleRow: toggleShownRow,

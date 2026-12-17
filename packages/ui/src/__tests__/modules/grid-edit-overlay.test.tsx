@@ -153,7 +153,7 @@ describe('Grid editing on a phone', () => {
 		expect(fireEvent.mouseDown(cancel)).toBe(false)
 	})
 
-	it('blocks Save while a validate refuses a value, and shows why', async () => {
+	it('blocks Save while a validate refuses a value, shows why, and focuses the field', async () => {
 		const { user, onCommit, editRow1 } = renderPhoneGrid({}, [
 			{
 				...(columns[0] as GridColumn<Row>),
@@ -174,10 +174,12 @@ describe('Grid editing on a phone', () => {
 
 		expect(within(sheet).getByText('Enter a name.')).toBeInTheDocument()
 
+		expect(within(sheet).getByRole('textbox', { name: 'Name' })).toHaveFocus()
+
 		expect(screen.getByRole('dialog')).toBeInTheDocument()
 	})
 
-	it('blocks Save while a validate refuses a cleared number, and keeps the field', async () => {
+	it('blocks Save while a validate refuses a cleared number, and focuses its field', async () => {
 		const { user, onCommit, editRow1 } = renderPhoneGrid({}, [
 			columns[0] as GridColumn<Row>,
 			{
@@ -199,6 +201,9 @@ describe('Grid editing on a phone', () => {
 		expect(onCommit).not.toHaveBeenCalled()
 
 		expect(within(sheet).getByText('Enter a count.')).toBeInTheDocument()
+
+		// The second field is the refused one, so the focus skips the first.
+		expect(count).toHaveFocus()
 
 		expect(screen.getByRole('dialog')).toBeInTheDocument()
 	})

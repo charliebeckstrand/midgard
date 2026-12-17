@@ -5,6 +5,7 @@ import { memo, use, useCallback, useMemo } from 'react'
 import { Alert } from '../../components/alert'
 import { TableBody, TableEmpty } from '../../components/table'
 import { useIntl } from '../../primitives/intl/context'
+import { intlMessages } from '../../primitives/intl/intl-messages'
 import { MotionRoot } from '../../primitives/motion'
 import { GridReorderKitContext } from './context'
 import { hasErrorSlot } from './engine/grid-data/guards'
@@ -87,6 +88,13 @@ function GridBodyRows<T>({ source, ...shared }: GridBodyRowsProps<T>) {
 type GridBodyProps<T> = GridRowsProps<T> & {
 	loading: boolean
 	empty: ReactNode
+	/**
+	 * The count of the rows that the grid got, before a search or a filter.
+	 * When a search or a filter hides each of them, the default content of the
+	 * empty body says "No results", as the live region of the grid does, and
+	 * not "No items".
+	 */
+	sourceCount: number
 	/** Error-state node shown in place of the body; `true` for a default alert. Takes precedence over `empty`. */
 	error: ReactNode
 	/**
@@ -190,6 +198,7 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 		rows,
 		visibleColumns,
 		empty,
+		sourceCount,
 		error,
 		manualSegments,
 		manualGroup,
@@ -245,7 +254,19 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 	const manualShown = manualSegments !== null && manualSegments.length > 0
 
 	if (!manualShown && rows.length === 0) {
-		return <TableEmpty columns={visibleColumns.length}>{empty}</TableEmpty>
+		return (
+			<TableEmpty columns={visibleColumns.length}>
+				{empty === undefined && sourceCount > 0 ? (
+					<Alert
+						variant="soft"
+						title={intl.formatMessage(intlMessages.noResults)}
+						className="w-full"
+					/>
+				) : (
+					empty
+				)}
+			</TableEmpty>
+		)
 	}
 
 	const context: Omit<GridItemRowContext<T>, 'motions'> = {
