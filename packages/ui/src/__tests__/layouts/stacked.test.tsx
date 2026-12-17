@@ -112,6 +112,23 @@ describe('StackedLayout skip link', () => {
 		expect(window.location.hash).toBe(hash)
 	})
 
+	it('leaves a click with Ctrl, Meta, or Alt to the browser', () => {
+		page()
+
+		for (const modifier of ['ctrlKey', 'metaKey', 'altKey'] as const) {
+			const click = new MouseEvent('click', { bubbles: true, cancelable: true, [modifier]: true })
+
+			// The case stops the default, so the test page does not follow the link.
+			skipLink().addEventListener('click', (event) => event.preventDefault(), { once: true })
+
+			act(() => {
+				skipLink().dispatchEvent(click)
+			})
+
+			expect(document.activeElement).not.toBe(screen.getByRole('main'))
+		}
+	})
+
 	it('renders no link without a header', () => {
 		renderUI(<StackedLayout footer="Links">Page</StackedLayout>)
 

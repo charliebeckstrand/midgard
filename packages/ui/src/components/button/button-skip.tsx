@@ -7,6 +7,7 @@ import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useLandmark } from '../../primitives/landmark/context'
 import { k } from '../../recipes/kata/button-skip'
+import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { Icon } from '../icon'
 import { Kbd } from '../kbd'
 import { Button } from './button'
@@ -41,8 +42,11 @@ export function ButtonSkip({ targetId }: ButtonSkipProps) {
 	if (useLandmark() === 'main') return null
 
 	// The link moves the focus to its target itself. The hash would scroll only,
-	// and a router can read a change of the hash as a navigation.
+	// and a router can read a change of the hash as a navigation. A click with
+	// Ctrl, Meta, or Alt stays with the browser, such as a new tab.
 	const skip = (event: MouseEvent<HTMLElement>) => {
+		if (hasBrowserModifier(event)) return
+
 		event.preventDefault()
 
 		const target = event.currentTarget.ownerDocument.getElementById(targetId)
