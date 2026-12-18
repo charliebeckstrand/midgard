@@ -220,9 +220,8 @@ describe('usePanelResize', () => {
 
 		it('ends a touch that the browser abandons at its last touchend, so the next press resizes', () => {
 			// WebKit on iOS 27 sends no `pointerup` and no `pointercancel` for a touch
-			// that becomes a native gesture, such as the drag of the caret of a focused
-			// field near the grip. The touch events still come. `last-input.ts` watches
-			// for such touches from its load, and the setup of the suite loads it.
+			// that becomes a native gesture. An example is the drag of the caret of a
+			// focused field near the grip. The touch events still come.
 
 			const { result, panel } = renderAttached()
 

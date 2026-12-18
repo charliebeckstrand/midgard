@@ -17,11 +17,10 @@ function sendTouchEnd(type: 'touchend' | 'touchcancel', remaining = 0) {
 }
 
 /**
- * A touch pointer that the browser leaves with no `pointerup` and no
- * `pointercancel`, as WebKit on iOS 27 does when the touch becomes a native
- * gesture, gets a `pointercancel` at the last `touchend`. `last-input.ts`
- * calls `watchAbandonedTouches` when it loads, and the setup of the suite loads
- * it.
+ * WebKit on iOS 27 sends no `pointerup` and no `pointercancel` for a touch
+ * that becomes a native gesture. Such a touch pointer gets a `pointercancel`
+ * at the last `touchend`. `last-input.ts` attaches the listeners when it
+ * loads, and the setup of the suite loads it.
  */
 describe('abandoned touches', () => {
 	const target = document.createElement('div')

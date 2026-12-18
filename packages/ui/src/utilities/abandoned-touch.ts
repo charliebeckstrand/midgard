@@ -17,13 +17,13 @@ function recordEnd(event: PointerEvent) {
 /**
  * Cancels each touch pointer that is still down when no touch is on the
  * screen. A browser sends the pointer events of a touch before its touch
- * events, so the `pointerup` of a lift comes before its `touchend`. A pointer
- * that is still down at the last `touchend` thus has no end that will come.
+ * events. Thus the `pointerup` of a lift comes before its `touchend`. A
+ * pointer that is still down at the last `touchend` gets no end.
  *
- * The `pointercancel` goes to the target of the press, and bubbles, so each
+ * The `pointercancel` goes to the target of the press, and bubbles. Thus each
  * listener of the gesture ends it, as for a cancel of the browser. A target
- * that left the page cannot send an event to the window, so the window gets
- * the event of that pointer.
+ * that left the page cannot send an event to the window. The window then
+ * sends the event of that pointer.
  */
 function cancelAbandoned(event: TouchEvent) {
 	if (event.touches.length > 0 || down.size === 0) return
@@ -44,14 +44,16 @@ function cancelAbandoned(event: TouchEvent) {
 /**
  * Ends each touch pointer that the browser leaves with no `pointerup` and no
  * `pointercancel`. WebKit on iOS 27 stops the pointer events of a touch that
- * becomes a native gesture, such as the drag of the caret near a focused text
- * field. Each gesture that waits for the end of that pointer then stays in
- * flight, and ignores each later press. The touch events of the touch still
- * come, so the last `touchend` or `touchcancel` sends a `pointercancel` for
+ * becomes a native gesture. An example is the drag of the caret near a focused
+ * text field. Each gesture that waits for the end of that pointer then stays
+ * in flight, and ignores each later press. The touch events of the touch still
+ * come. Thus the last `touchend` or `touchcancel` sends a `pointercancel` for
  * each such pointer.
  *
- * The listeners attach once, in the capture phase, for the life of the page.
- * `last-input.ts` attaches them when its module loads.
+ * The listeners attach in the capture phase, for the life of the page.
+ * `primary-press.ts` attaches them when it loads, because each gesture module
+ * reads its press there. `last-input.ts` also attaches them, for the press
+ * record of the page. The window keeps one copy of each listener.
  *
  * Prior art: Flutter Web cancels the touch pointers that WebKit abandons in the
  * same way (flutter/flutter#189608).

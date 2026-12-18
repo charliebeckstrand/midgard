@@ -1,6 +1,7 @@
 import { afterEach } from 'vitest'
 import { __resetAnnouncer } from '../../core/announcer'
 import { __resetOverlayFingerLift } from '../../primitives/overlay/use-overlay-absorb'
+import { __resetAbandonedTouches } from '../../utilities/abandoned-touch'
 import { __resetTextSelectionHold } from '../../utilities/hold-text-selection'
 import { __resetLastInput } from '../../utilities/last-input'
 
@@ -48,6 +49,11 @@ export function installSingletonResets(): void {
 	// overlay that the next case opens then focuses its root and not its first
 	// field, and a tooltip of the next case does not open on focus.
 	afterEach(__resetLastInput)
+
+	// The page records each touch pointer that is down. A case that presses a
+	// touch and never lifts it leaves the pointer, and the next touchend of a
+	// later case cancels it.
+	afterEach(__resetAbandonedTouches)
 
 	// The PDF document cache holds each document that a case loads. A reset in
 	// the body of a case does not empty it: the unmount in `cleanup` withdraws the
