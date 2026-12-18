@@ -1,10 +1,13 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode } from 'react'
+import { useState } from 'react'
 import type { TableElementProps } from '../../components/table'
 import { Table } from '../../components/table'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
+import { useFocusKeep } from '../../primitives/focus/use-focus-keep'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/grid'
 import type { scale } from '../../recipes/kata/table'
@@ -131,6 +134,17 @@ export function GridDataTable<T>({
 }: GridDataTableProps<T>) {
 	const intl = useIntl()
 
+	const [tableElement, setTableElement] = useState<HTMLTableElement | null>(null)
+
+	const tableRef = useComposedRefs(table.props.ref, setTableElement)
+
+	// A focused part of the table can leave the DOM, such as the Retry button of
+	// the error slot when the retry loads, or a row action in a removed row. The
+	// focus then goes to the `<table>`, which has the name of the grid, and not
+	// to the page (WCAG 2.4.3). A cursor grid does the same with its own tab stop
+	// (`useGridTabStops`).
+	useFocusKeep(cursor.cursorEnabled ? null : tableElement)
+
 	// The new-row slot, in a body section of its own beside the data body (see
 	// `GridNewRow`). At the top it takes the first index after the header rows,
 	// and the data rows shift down one. At the bottom it takes the last index
@@ -171,7 +185,7 @@ export function GridDataTable<T>({
 				)}
 				tableProps={resolveTableProps({
 					intl,
-					tableProps: table.props,
+					tableProps: { ...table.props, ref: tableRef },
 					// The cursor's tab stop, active-cell pointer, and key/focus handlers.
 					navTableProps: cursor.navTableProps,
 					loading,

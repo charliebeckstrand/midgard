@@ -1,5 +1,5 @@
 import '../setup/grid-modules'
-import { useLayoutEffect } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { describe, expect, vi } from 'vitest'
 import { Button } from '../../components/button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/menu'
@@ -360,6 +360,34 @@ describe('Grid error state', () => {
 		expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load data")
 
 		expect(bySlot(document.body, 'icon')).not.toBeInTheDocument()
+	})
+
+	// The Retry button leaves the DOM when the retry loads. The focus stays in the
+	// grid on its `<table>`, and does not fall to the page (WCAG 2.4.3).
+	it('gives the focus to the table when a focused Retry leaves', async () => {
+		const user = setupUser()
+
+		function Retrying() {
+			const [failed, setFailed] = useState(true)
+
+			return (
+				<Grid
+					tableProps={{ 'aria-label': 'People' }}
+					columns={columns}
+					rows={failed ? [] : rows}
+					getKey={getKey}
+					error={failed && <Button onClick={() => setFailed(false)}>Retry</Button>}
+				/>
+			)
+		}
+
+		renderUI(<Retrying />)
+
+		await user.click(screen.getByRole('button', { name: 'Retry' }))
+
+		expect(await screen.findByText('Alice')).toBeInTheDocument()
+
+		await waitFor(() => expect(screen.getByRole('table', { name: 'People' })).toHaveFocus())
 	})
 
 	it('falls back to the rows when error is false', () => {

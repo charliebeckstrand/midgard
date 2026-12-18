@@ -259,12 +259,15 @@ export function resolveTableProps(args: {
 	const role = args.tableProps?.role ?? tableRole(args)
 
 	return {
+		// A table with no cursor is no tab stop, but the focus keep of the grid can
+		// focus it (see `GridDataTable`). The cursor makes the table its tab stop.
+		tabIndex: -1,
 		...args.tableProps,
 		...args.navTableProps,
 		...gridHandlers(args.tableProps, args.navTableProps),
-		// The navigable table drops its own focus outline (the active-cell ring is the
-		// indicator); merge it onto any caller className so it reaches the `<table>`.
-		...(args.navigable ? { className: cn(args.tableProps?.className, k.nav.table) } : {}),
+		// The ring of the table, which can hold the focus in each grid. Merge it onto
+		// any caller className so it reaches the `<table>`.
+		className: cn(args.tableProps?.className, k.nav.table),
 		...(args.loading ? { 'aria-busy': true } : {}),
 		...tableStyle(args.tableProps?.style, args.tableWidth, args.fit),
 		...(args.fit ? { 'data-grid-fit-layout': args.fit } : {}),
