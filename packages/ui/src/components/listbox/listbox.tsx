@@ -326,9 +326,9 @@ export function Listbox<T>({
 	// Plain text in an affix describes the trigger, as on an `Input`. The suffix
 	// id comes after the prefix id, so AT reads the affixes in the order that
 	// they show.
-	const suffixText = useControlAffixText(suffix, describedBy, disabled)
+	const suffixText = useControlAffixText(suffix, describedBy, resolvedDisabled)
 
-	const prefixText = useControlAffixText(prefix, suffixText.describedBy, disabled)
+	const prefixText = useControlAffixText(prefix, suffixText.describedBy, resolvedDisabled)
 
 	const scope = useControlScope(name, resolvedId)
 

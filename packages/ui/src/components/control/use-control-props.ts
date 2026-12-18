@@ -6,7 +6,6 @@ import { useControlDisabled, useControlLock } from '../../primitives/control/con
 import type { ValidationAttrs } from '../../utilities/validation-attrs'
 import { validationAttrs } from '../../utilities/validation-attrs'
 import { useControl } from './context'
-import { useControlTarget } from './use-control-target'
 
 /** Field-supplied input to {@link useControlProps}: the explicit form-field props a control passes for resolution against its `<Control>` / `<Field>` context. */
 export type ControlPropsOptions = {
@@ -31,16 +30,6 @@ export type ControlPropsOptions = {
 	labelable?: boolean
 	/** Consumer-supplied `aria-describedby`, merged ahead of the field's own ids. */
 	'aria-describedby'?: string
-	/**
-	 * The name of the form field that the control binds. The control registers
-	 * its id under the name with the nearest registry, such as a form, so a
-	 * `FormErrorSummary` links the field to the control.
-	 *
-	 * A control that makes its own id when no id resolves, such as `Input`,
-	 * omits the name here. It registers the id that it renders through
-	 * `useControlScope`, so a bare control also links.
-	 */
-	name?: string
 	/**
 	 * Form-bound invalid state (from `useInputValue` / `useFormValue` /
 	 * `useFormToggle`); OR's with an ambient `error` severity so an external form
@@ -185,8 +174,6 @@ export function useControlProps(input: ControlPropsOptions = {}): ControlPropsRe
 	useDevWarning(strayId, strayId ? strayIdWarning(explicitId, wrapperId) : '')
 
 	const id = explicitId ?? wrapperId
-
-	useControlTarget(input.name, id)
 
 	return {
 		id,

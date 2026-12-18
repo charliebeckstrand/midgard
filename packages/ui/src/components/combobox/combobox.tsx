@@ -475,9 +475,9 @@ export function Combobox<T>({
 	// id comes after the prefix id, so AT reads the affixes in the order that
 	// they show. The ids join the raw `aria-describedby`, which the `<Input>`
 	// beneath merges with the ids of the field.
-	const suffixText = useControlAffixText(suffix, ariaDescribedBy, disabled)
+	const suffixText = useControlAffixText(suffix, ariaDescribedBy, resolvedDisabled)
 
-	const prefixText = useControlAffixText(prefix, suffixText.describedBy, disabled)
+	const prefixText = useControlAffixText(prefix, suffixText.describedBy, resolvedDisabled)
 
 	const scope = useControlScope(name, resolvedId)
 

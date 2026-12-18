@@ -5,6 +5,7 @@ import { Fragment, createElement, useCallback, useState } from 'react'
 import { useIntl } from '../../primitives/intl/context'
 import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
+import { useControlTarget } from '../control/use-control-target'
 import { useControlTypedVerdict } from '../control/use-control-typed-verdict'
 import type { FileUploadHiddenInputProps } from './file-upload-hidden-input'
 import type { FileRejection } from './file-upload-utilities'
@@ -117,15 +118,16 @@ export function useFileUploadState(props: FileUploadBaseProps): FileUploadRender
 	const control = useControl()
 
 	// An explicit `disabled`, `readOnly`, or `required` wins over the Control,
-	// and a locked scope makes the field read-only too. The hidden input takes
-	// the id of the Control, so the name registers that id, and a
-	// FormErrorSummary links the field to it.
+	// and a locked scope makes the field read-only too.
 	const { disabled, readOnly, required } = useControlProps({
 		disabled: props.disabled,
 		readOnly: props.readOnly,
 		required: props.required,
-		name: props.name,
 	})
+
+	// The hidden input takes the id of the Control, so the name registers that
+	// id, and a FormErrorSummary links the field to it.
+	useControlTarget(props.name, control?.id)
 
 	// The files that the last pick or drop refused, until the next pick, drop,
 	// clear, or reset. The default text gives them back with their reasons.
