@@ -1625,7 +1625,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * there are no rows to render but the cause isn't "no items". Takes
 	 * precedence over `empty` and is hidden while `loading`. Pass a node (e.g. an
 	 * `Alert` with a retry control) to render it, or `true` for a default error
-	 * `Alert`. Omit (or `false`) to fall back to the `empty` slot.
+	 * `Alert`. Omit (or `false`) to fall back to the `empty` slot. When a focused
+	 * control of the slot leaves, as a retry control does when the retry loads,
+	 * the `<table>` takes the focus.
 	 */
 	error?: ReactNode
 
