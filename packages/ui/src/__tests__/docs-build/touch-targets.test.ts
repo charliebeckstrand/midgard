@@ -68,6 +68,7 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 			'/address-input',
 			'/column-picker',
 			'/copy-button',
+			'/currency-input',
 			'/hold-button',
 			'/modules/dashboard',
 			'/modules/query',
