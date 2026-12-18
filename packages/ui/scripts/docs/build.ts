@@ -282,31 +282,47 @@ export function fontsKey(fonts: ReadonlySet<string>): string {
 	return [...fonts].sort().join('+')
 }
 
+/** The brotli quality and the gzip level of each effort of compression. */
+const LEVELS = {
+	best: { br: 9, gzip: 9 },
+	fast: { br: 5, gzip: 6 },
+} as const satisfies Record<string, Record<Encoding, number>>
+
+/**
+ * An effort of compression: `best` for a body that many readers share, and
+ * `fast` for a body that one reader can make the server compress.
+ */
+export type Effort = keyof typeof LEVELS
+
 /**
  * The body of `file` in `encoding`, or as it is on the disk with no coding.
  * An HTML file has `marks` on its root element ({@link markRoot}). It also has
  * the font sources for a reader who has the font files of `fonts`. The server
- * keeps the compressed file for each set of marks and fonts, as a CDN does,
- * until the cache drops it ({@link bodyCache}). The key holds the time and the
- * size of the file, so a new build at the same path gets new bodies.
+ * compresses the body at the levels of `effort`. It keeps the compressed file
+ * for each set of marks and fonts, as a CDN does, until the cache drops it
+ * ({@link bodyCache}). The key holds the time and the size of the file, so a
+ * new build at the same path gets new bodies.
  */
 export async function readBody(
 	file: string,
 	encoding?: Encoding,
 	marks: RootMarks = NO_MARKS,
 	fonts: ReadonlySet<string> = NO_FONTS,
+	effort: Effort = 'best',
 ): Promise<Buffer> {
 	if (encoding === undefined) return readContent(file, marks, fonts)
 
 	const { mtimeMs, size } = await stat(file)
 
-	const key = `${encoding}:${file}:${mtimeMs}:${size}:${file.endsWith('.html') ? `${marksKey(marks)}:${fontsKey(fonts)}` : ''}`
+	const key = `${encoding}:${effort}:${file}:${mtimeMs}:${size}:${file.endsWith('.html') ? `${marksKey(marks)}:${fontsKey(fonts)}` : ''}`
+
+	const level = LEVELS[effort][encoding]
 
 	return bodies(key, () =>
 		readContent(file, marks, fonts).then((data) =>
 			encoding === 'br'
-				? brotli(data, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } })
-				: gzipAsync(data, { level: 9 }),
+				? brotli(data, { params: { [constants.BROTLI_PARAM_QUALITY]: level } })
+				: gzipAsync(data, { level }),
 		),
 	)
 }
