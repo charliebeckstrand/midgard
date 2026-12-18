@@ -41,7 +41,7 @@ const { __CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE: interna
  * @remarks
  * An awaited `act` keeps its queue for a task after its callback ends, and
  * flushes the queue in that task. An observer can start in an effect of the
- * flush. A new `act` in that gap removes the queue when it ends, so each
+ * flush. A new `act` in that gap removes the queue when it ends. Thus each
  * update after it is outside `act`, also an update that has no relation to
  * the observer. React has no public API that tells whether a scope is open,
  * so the stub reads the queue.
