@@ -183,8 +183,6 @@ export function CurrencyInput({
 
 	const signed = min < 0
 
-	const keepsSign = keepsMinusSign(min, amount)
-
 	// A new value that the buffer does not hold came from outside (a controlled
 	// parent, a form reset), so the buffer ends and the field shows that value.
 	// The field keeps focus. The check runs only when the value changes: a bound
@@ -222,6 +220,8 @@ export function CurrencyInput({
 
 		setEditingText(null)
 	}
+
+	const keepsSign = keepsMinusSign(min, text)
 
 	// `atEnd: 'jump'`: the formatter pads `.` to `0.`, so a restore at the end would
 	// put the next digit in the integer part (`.5` to `5.`). `text` is the text

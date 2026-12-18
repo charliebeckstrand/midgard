@@ -97,6 +97,24 @@ describe('CurrencyInput', () => {
 		expect(input.value).toBe('0.00')
 	})
 
+	it('keeps the sign from outside when the user deletes every digit', async () => {
+		const { input, user, onValueChange } = renderCurrency({ defaultValue: -25 })
+
+		await user.click(input)
+
+		await user.keyboard('{End}{Backspace>5/}')
+
+		expect(input.value).toBe('-')
+
+		await user.keyboard('3')
+
+		expect(input.value).toBe('-3')
+
+		await user.tab()
+
+		expect(onValueChange).toHaveBeenLastCalledWith(0)
+	})
+
 	it('takes a negative amount when min is below zero', async () => {
 		const { input, user, onValueChange } = renderCurrency({ min: -100 })
 

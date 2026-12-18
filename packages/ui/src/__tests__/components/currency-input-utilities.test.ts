@@ -89,13 +89,15 @@ describe('isMeaningful', () => {
 
 describe('keepsMinusSign', () => {
 	it.each([
-		['a min below zero', -1, undefined, true],
-		['a min of zero with no amount', 0, undefined, false],
-		['a min of zero with an amount of zero', 0, 0, false],
-		['a min of zero with a positive amount', 0, 5, false],
-		['a min of zero with a negative amount from outside', 0, -5, true],
-	] as const)('gives %s', (_name, min, amount, expected) => {
-		expect(keepsMinusSign(min, amount)).toBe(expected)
+		['a min below zero', -1, '', true],
+		['a min of zero with no text', 0, '', false],
+		['a min of zero with a text of zero', 0, '0.00', false],
+		['a min of zero with a positive text', 0, '5.00', false],
+		['a min of zero with a sign from outside', 0, '-5.00', true],
+		['a min of zero with a lone sign', 0, '-', true],
+		['a min of zero with the minus sign U+2212', 0, '\u22125,00', true],
+	] as const)('gives %s', (_name, min, prev, expected) => {
+		expect(keepsMinusSign(min, prev)).toBe(expected)
 	})
 })
 
