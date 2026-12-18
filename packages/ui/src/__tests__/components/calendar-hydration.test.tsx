@@ -107,21 +107,27 @@ describe('Calendar hydration when the browser writes other date text', () => {
 		</LocaleProvider>
 	)
 
-	it('puts the month and weekday labels in the server markup, and no accessible name', () => {
-		const server = serverMarkup(element)
+	it.each([
+		['the provider', element],
+		['the calendar', <Calendar key="prop" locale="en-US" value={new Date(2025, 5, 15)} />],
+	])(
+		'puts the month and weekday labels in the server markup with the locale of %s, and no accessible name',
+		(_, calendar) => {
+			const server = serverMarkup(calendar)
 
-		expect(server.querySelector('[data-slot="placeholder"]')).toBeNull()
+			expect(server.querySelector('[data-slot="placeholder"]')).toBeNull()
 
-		expect(server.querySelector('[data-slot="calendar-header"]')).toHaveTextContent('June 2025')
+			expect(server.querySelector('[data-slot="calendar-header"]')).toHaveTextContent('June 2025')
 
-		expect(server).toHaveTextContent(/Sun\s*Mon\s*Tue/)
+			expect(server).toHaveTextContent(/Sun\s*Mon\s*Tue/)
 
-		expect(server.querySelector('[role="listbox"]')?.getAttribute('aria-label')).toBe('')
+			expect(server.querySelector('[role="listbox"]')?.getAttribute('aria-label')).toBe('')
 
-		for (const day of server.querySelectorAll('[role="option"]')) {
-			expect(day).not.toHaveAttribute('aria-label')
-		}
-	})
+			for (const day of server.querySelectorAll('[role="option"]')) {
+				expect(day).not.toHaveAttribute('aria-label')
+			}
+		},
+	)
 
 	it('hydrates with no mismatch, keeps the labels of the server, then names the days in the browser', () => {
 		const container = attach(serverMarkup(element))

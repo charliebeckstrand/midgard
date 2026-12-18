@@ -93,6 +93,11 @@ describe('DatePicker hydration when the browser writes other date text', () => {
 			'6/15/2025',
 		],
 		[
+			'a range with no locale',
+			<DatePicker key="range" aria-label="Stay" range value={[START, END]} />,
+			'6/15/2025 – 6/20/2025',
+		],
+		[
 			'a custom span',
 			inEnglish(
 				<DatePicker key="span" aria-label="Visited" relative value={[{ from: START, to: END }]} />,
@@ -134,8 +139,8 @@ describe('DatePicker hydration when the browser writes other date text', () => {
 		},
 	)
 
-	it('writes a pinned format in the server markup, with no skeleton', () => {
-		const element = inEnglish(<DatePicker aria-label="Due" format="MM/DD/YYYY" value={START} />)
+	it('writes a pinned format in the server markup with no locale, with no skeleton', () => {
+		const element = <DatePicker aria-label="Due" format="MM/DD/YYYY" value={START} />
 
 		const container = attach(serverMarkup(element))
 

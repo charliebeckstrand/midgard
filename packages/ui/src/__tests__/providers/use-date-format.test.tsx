@@ -66,10 +66,11 @@ describe('DateTime', () => {
 		expect(html).toContain('data-slot="placeholder"')
 	})
 
-	it('keeps the zone of the format over the zone of the provider', () => {
+	it('keeps the format and the zone of the prop over those of the provider', () => {
+		// October 5 in Tokyo, and October 4 in UTC.
 		const element = (
-			<LocaleProvider locale="en-US" timeZone="Asia/Tokyo">
-				<DateTime value="2026-10-04T00:00:00Z" format={{ dateStyle: 'medium', timeZone: 'UTC' }} />
+			<LocaleProvider locale="en-US" timeZone="Asia/Tokyo" dateFormat={{ dateStyle: 'full' }}>
+				<DateTime value="2026-10-04T20:00:00Z" format={{ dateStyle: 'medium', timeZone: 'UTC' }} />
 			</LocaleProvider>
 		)
 
