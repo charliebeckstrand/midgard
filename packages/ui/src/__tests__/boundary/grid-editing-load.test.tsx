@@ -11,6 +11,12 @@ import { Grid } from '../../modules/grid'
 //
 // The mock gives the real module, counts each load of it, and holds the load
 // until the case releases it.
+//
+// The release starts the first load of the real module, and the `findByRole`
+// wait then holds its transform on a cold cache (CONVENTIONS §10.14). The case
+// times only the grid, so the file loads the real module at collection. The
+// mock still holds the import of the grid and counts it: `vi.importActual` goes
+// around the mock, and the factory gives the loaded module after the release.
 
 const loads = vi.hoisted(() => {
 	let release = () => {}
@@ -29,6 +35,8 @@ vi.mock('../../modules/grid/grid-data-editable', async (importOriginal) => {
 
 	return importOriginal()
 })
+
+await vi.importActual('../../modules/grid/grid-data-editable')
 
 type Row = { id: number; name: string }
 
