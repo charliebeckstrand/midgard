@@ -4,6 +4,7 @@ import {
 	escapeRegExp,
 	formatEditing,
 	isMeaningful,
+	keepsMinusSign,
 	parseEditing,
 	serverCurrencyText,
 } from '../../components/currency-input/currency-input-utilities'
@@ -83,6 +84,18 @@ describe('isMeaningful', () => {
 		['a group mark that a deletion leaves before two digits', ',', 1, '1,23', ',', '.', 2, '1,234'],
 	] as const)('does not count %s', (_name, char, index, text, group, decimal, max, prev) => {
 		expect(isMeaningful(char, index, text, group, decimal, max, prev)).toBe(false)
+	})
+})
+
+describe('keepsMinusSign', () => {
+	it.each([
+		['a min below zero', -1, undefined, true],
+		['a min of zero with no amount', 0, undefined, false],
+		['a min of zero with an amount of zero', 0, 0, false],
+		['a min of zero with a positive amount', 0, 5, false],
+		['a min of zero with a negative amount from outside', 0, -5, true],
+	] as const)('gives %s', (_name, min, amount, expected) => {
+		expect(keepsMinusSign(min, amount)).toBe(expected)
 	})
 })
 
