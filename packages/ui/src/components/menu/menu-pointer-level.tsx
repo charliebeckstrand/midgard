@@ -4,7 +4,7 @@ import type { PointerEvent, ReactNode } from 'react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { queryItems } from '../../hooks/a11y/use-a11y-roving'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
-import type { MenuOpenSub, MenuPointerValue } from './context'
+import type { MenuOpenSub, MenuPointerContextValue } from './context'
 import { MenuOpenSubContext, MenuPointerContext } from './context'
 import { MENUITEM_SELECTOR } from './use-menu-root'
 
@@ -81,7 +81,7 @@ export type MenuPointerLevelProps = {
 }
 
 /**
- * Owns one menu level's pointer cursor: the {@link MenuPointerValue} its rows
+ * Owns one menu level's pointer cursor: the {@link MenuPointerContextValue} its rows
  * report arrivals through, plus the {@link MenuOpenSub} naming the submenu those
  * arrivals have opened.
  *
@@ -90,7 +90,7 @@ export type MenuPointerLevelProps = {
  * focus ring. A keyboard rove picks up from the row the pointer left off on.
  * The cursor is real focus at each level. The pointer that leaves the rows
  * takes the cursor with it
- * ({@link MenuPointerValue.leave}), unless a submenu is open.
+ * ({@link MenuPointerContextValue.leave}), unless a submenu is open.
  *
  * Nothing here waits on a clock. The cursor lands on the row under the pointer
  * in the same frame, and the panels follow it there at once. A menu therefore

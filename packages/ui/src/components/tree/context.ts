@@ -15,7 +15,7 @@ type TreeContextValue = {
 
 export const [TreeContext, useTreeContext] = createContext<TreeContextValue>('Tree')
 
-type TreePositionValue = {
+type TreePositionContextValue = {
 	/** 1-based position among rendered siblings. */
 	posinset?: number
 	/** Number of rendered siblings at this level. */
@@ -27,7 +27,7 @@ type TreePositionValue = {
  * treeitem emits it as `aria-setsize`/`aria-posinset`. With collapsible
  * branches the DOM child count diverges from the logical set.
  */
-export const [TreePositionContext, useTreePosition] = createContext<TreePositionValue>(
+export const [TreePositionContext, useTreePosition] = createContext<TreePositionContextValue>(
 	'TreePosition',
 	{ default: {} },
 )

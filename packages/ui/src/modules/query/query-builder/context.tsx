@@ -15,7 +15,7 @@ import type { QueryMove } from './query-builder-move'
 export type FocusRegister = (key: string, el: HTMLElement | null) => void
 
 /** Field configuration shared down the tree: the field list, a name lookup, and the disabled flag. Stable across tree edits. @internal */
-export type QueryBuilderStateValue = {
+export type QueryBuilderStateContextValue = {
 	fields: QueryField[]
 	getField: (name: string) => QueryField | undefined
 	disabled: boolean
@@ -40,7 +40,7 @@ export type QueryBuilderActions = QueryTreeActions
 // edit does not render a consumer that reads only configuration.
 
 const [QueryBuilderStateContext, useQueryBuilderState] =
-	createContext<QueryBuilderStateValue>('QueryBuilderState')
+	createContext<QueryBuilderStateContextValue>('QueryBuilderState')
 
 const [QueryBuilderActionsContext, useQueryBuilderActions] =
 	createContext<QueryBuilderActions>('QueryBuilderActions')
@@ -112,7 +112,7 @@ export function QueryBuilderProvider({
 	move,
 	children,
 }: {
-	state: QueryBuilderStateValue
+	state: QueryBuilderStateContextValue
 	actions: QueryBuilderActions
 	register: FocusRegister
 	move: QueryMove

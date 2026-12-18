@@ -7,6 +7,10 @@ paths:
 
 8.1 kebab-case files and directories, PascalCase components and types, and `useCamelCase` hooks in `use-*.ts` (`useFilenamingConvention`).
 A type takes a contextual suffix (`<Component>Props`, `<Thing>Option`), and a hook type takes no `Use` prefix (`no-use-prefixed-type-name`).
+The value of `<Name>Context` is `<Name>ContextValue`, unless the type is a concept of its own, such as a store.
+The return of `useX` is `XResult`, or `X` when `X` ends in `State` or `Status`.
+The value that a read-only store gives to `useSyncExternalStore` is `<Owner>Snapshot`, from `getSnapshot` and `getServerSnapshot`.
+The one argument of an `onX` callback is the noun of its event, such as `GridCellClick`, and a second argument is `<Event>Detail`.
 
 8.2 Feature folders mirror their route segment, and helpers beside them take suffixes that say their intent: `<feature>-api.ts`, `types.ts`, `constants.ts`, `utilities.ts`.
 

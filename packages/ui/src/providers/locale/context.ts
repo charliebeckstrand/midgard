@@ -60,7 +60,7 @@ export const useLocale = locale[1]
  *
  * @internal
  */
-export type LocaleChoiceValue = {
+export type LocaleChoiceContextValue = {
 	/** The stored choice: `'system'`, or one of `locales`. */
 	choice: string
 	/** The locales that the reader can choose from. */
@@ -70,15 +70,13 @@ export type LocaleChoiceValue = {
 }
 
 /**
- * Reads the {@link LocaleChoiceValue} of the nearest `<LocaleProvider>` that
+ * Reads the {@link LocaleChoiceContextValue} of the nearest `<LocaleProvider>` that
  * has `locales`; returns `null` outside one.
  *
  * @internal
  */
-export const [LocaleChoiceContext, useLocaleChoice] = createContext<LocaleChoiceValue | null>(
-	'LocaleChoice',
-	{ default: null },
-)
+export const [LocaleChoiceContext, useLocaleChoice] =
+	createContext<LocaleChoiceContextValue | null>('LocaleChoice', { default: null })
 
 /**
  * A choice of the direction picker: `'system'` for the direction of the
@@ -94,7 +92,7 @@ export type DirectionChoice = 'system' | TextDirection
  *
  * @internal
  */
-export type DirectionChoiceValue = {
+export type DirectionChoiceContextValue = {
 	/** The choice. It is not stored, so a reload starts at `'system'`. */
 	choice: DirectionChoice
 	/** Sets a new choice. */
@@ -102,10 +100,10 @@ export type DirectionChoiceValue = {
 }
 
 /**
- * Reads the {@link DirectionChoiceValue} of the outermost `<LocaleProvider>`;
+ * Reads the {@link DirectionChoiceContextValue} of the outermost `<LocaleProvider>`;
  * returns `null` outside one.
  *
  * @internal
  */
 export const [DirectionChoiceContext, useDirectionChoice] =
-	createContext<DirectionChoiceValue | null>('DirectionChoice', { default: null })
+	createContext<DirectionChoiceContextValue | null>('DirectionChoice', { default: null })

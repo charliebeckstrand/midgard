@@ -179,13 +179,13 @@ export const [CurrentPathContext] = createContext<CurrentPathStore | undefined>(
  *
  * @internal
  */
-export type SharedCurrentValue = {
+export type SharedCurrentContextValue = {
 	/** The value of the last change, or `undefined` before the first change. */
 	value: string | null | undefined
 	setValue: (value: string | null) => void
 }
 
-/** Gives the {@link SharedCurrentValue} of a layout to each copy of its root. @internal */
+/** Gives the {@link SharedCurrentContextValue} of a layout to each copy of its root. @internal */
 export const [SharedCurrentContext, useSharedCurrent] = createContext<
-	SharedCurrentValue | undefined
+	SharedCurrentContextValue | undefined
 >('SharedCurrent', { default: undefined })

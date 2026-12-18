@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { useCallback, useMemo, useRef, useState } from 'react'
-import type { ListItemRevealValue, ListRevealLine } from './context'
+import type { ListItemRevealContextValue, ListRevealLine } from './context'
 
 /** The content of each line of a row that truncates. A line that fits is absent. @internal */
 export type CutLines = Partial<Record<ListRevealLine, ReactNode>>
@@ -16,7 +16,7 @@ export type CutLines = Partial<Record<ListRevealLine, ReactNode>>
  * each line that truncates.
  * @internal
  */
-export function useListItemRevealState(): [ListItemRevealValue, CutLines] {
+export function useListItemRevealState(): [ListItemRevealContextValue, CutLines] {
 	const armRef = useRef<HTMLElement>(null)
 
 	const [lines, setLines] = useState<CutLines>({})

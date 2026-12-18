@@ -122,7 +122,7 @@ export type ListRevealLine = 'label' | 'description'
  * {@link ListDescription} reports its content while it truncates, and the row
  * shows each reported line in its tooltip. @internal
  */
-export type ListItemRevealValue = {
+export type ListItemRevealContextValue = {
 	/** The `<li>`, the trigger of the tooltip. Its pointer or focus contact arms the measure of each line. */
 	armRef: RefObject<HTMLElement | null>
 	/** Reports the content of a line that truncates, or `null` when the line fits. It keeps its identity. */
@@ -133,7 +133,5 @@ export type ListItemRevealValue = {
  * The truncation reveal of the nearest `<ListItem>`, or `null` outside one. A
  * label or a description outside a row shows no reveal. @internal
  */
-export const [ListItemRevealContext, useListItemReveal] = createContext<ListItemRevealValue | null>(
-	'ListItemReveal',
-	{ default: null },
-)
+export const [ListItemRevealContext, useListItemReveal] =
+	createContext<ListItemRevealContextValue | null>('ListItemReveal', { default: null })

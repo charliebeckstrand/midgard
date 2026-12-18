@@ -27,7 +27,7 @@ type PopoverContextValue = {
 	getFloatingProps: (userProps?: object) => Record<string, unknown>
 }
 
-type PopoverPositionValue = {
+type PopoverPositionContextValue = {
 	floatingStyles: CSSProperties
 	/** Floating-ui root context; `PopoverContent`'s `modal` trap mounts on it. */
 	floatingContext: FloatingRootContext
@@ -41,7 +41,5 @@ export const [PopoverContext, usePopoverContext] = createContext<PopoverContextV
  * while the panel is open. Only the panel reads them, so the trigger stays out
  * of each `autoUpdate` tick.
  */
-export const [PopoverPositionContext, usePopoverPosition] = createContext<PopoverPositionValue>(
-	'PopoverPosition',
-	{ within: 'Popover' },
-)
+export const [PopoverPositionContext, usePopoverPosition] =
+	createContext<PopoverPositionContextValue>('PopoverPosition', { within: 'Popover' })

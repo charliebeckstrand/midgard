@@ -151,7 +151,7 @@ export function useVirtualItemSourceRegistry(
  *
  * @internal
  */
-export type OptionRowValue = { id: string; setSize: number; posInSet: number }
+export type OptionRowContextValue = { id: string; setSize: number; posInSet: number }
 
 /**
  * Gives the option in a row of `VirtualOptions` its id and set position. The
@@ -161,6 +161,6 @@ export type OptionRowValue = { id: string; setSize: number; posInSet: number }
  *
  * @internal
  */
-export const [OptionRowContext] = createContext<OptionRowValue | null>('OptionRow', {
+export const [OptionRowContext] = createContext<OptionRowContextValue | null>('OptionRow', {
 	default: null,
 })

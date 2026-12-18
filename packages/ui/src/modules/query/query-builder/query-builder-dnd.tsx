@@ -34,7 +34,7 @@ import { QueryBuilderSortableItem } from './query-builder-sortable-item'
 const slots = k()
 
 /** The state of the board that each list reads. */
-type QueryBuilderBoardValue = {
+type QueryBuilderBoardContextValue = {
 	/** The item ids of each list, by the id of the list. */
 	containerItemIds: Record<string, string[]>
 	/** Whether a pointer drag can start. */
@@ -42,7 +42,7 @@ type QueryBuilderBoardValue = {
 }
 
 const [QueryBuilderBoardContext, useQueryBuilderBoard] =
-	createContext<QueryBuilderBoardValue>('QueryBuilderBoard')
+	createContext<QueryBuilderBoardContextValue>('QueryBuilderBoard')
 
 /** The node of a pointer drag and the place that the preview shows it at. */
 type QueryPreview = { id: string; place: QueryPlace }

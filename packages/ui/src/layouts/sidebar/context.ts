@@ -7,7 +7,7 @@ import type { OffcanvasLayout } from '../../utilities/offcanvas-layout'
 import type { Responsive } from '../../utilities/responsive'
 
 /** The state of a `SidebarLayoutScope`, which the client parts of the layout read. @internal */
-export type SidebarLayoutScopeValue = {
+export type SidebarLayoutScopeContextValue = {
 	/** The layout at each breakpoint, with the `initial` value filled. */
 	layout: Responsive<OffcanvasLayout>
 	/** Whether the inline panel shows while the layout is inline. */
@@ -45,7 +45,7 @@ export const [SidebarLayoutContext] = createContext<Responsive<OffcanvasLayout> 
  * @internal
  */
 export const [SidebarLayoutScopeContext, useSidebarLayoutScope] =
-	createContext<SidebarLayoutScopeValue>('SidebarLayoutScope', {
+	createContext<SidebarLayoutScopeContextValue>('SidebarLayoutScope', {
 		error: 'A part of a SidebarLayout must be rendered inside a SidebarLayout',
 	})
 
