@@ -167,12 +167,6 @@ export function Input({
 }: InputProps) {
 	const intl = useIntl()
 
-	// The suffix id comes after the prefix id, so AT reads the affixes in the
-	// order that they show.
-	const suffixText = useControlAffixText(suffix, ariaDescribedBy, disabled)
-
-	const prefixText = useControlAffixText(prefix, suffixText.describedBy, disabled)
-
 	const field = useInputControl({
 		id,
 		name,
@@ -188,8 +182,18 @@ export function Input({
 		onValueChange,
 		onBlur,
 		'aria-labelledby': ariaLabelledby,
-		'aria-describedby': prefixText.describedBy,
+		'aria-describedby': ariaDescribedBy,
 	})
+
+	// The suffix id comes after the prefix id, so AT reads the affixes in the
+	// order that they show.
+	const suffixText = useControlAffixText(
+		suffix,
+		field.attrs['aria-describedby'],
+		field.attrs.disabled,
+	)
+
+	const prefixText = useControlAffixText(prefix, suffixText.describedBy, field.attrs.disabled)
 
 	const inputRef = useRef<HTMLInputElement>(null)
 
@@ -268,6 +272,7 @@ export function Input({
 			placeholder={clear && !placeholder ? ' ' : placeholder}
 			{...rest}
 			{...field.attrs}
+			aria-describedby={prefixText.describedBy}
 			className={cn(slots.field, className)}
 		/>
 	)

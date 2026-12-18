@@ -5,7 +5,6 @@ import { useId } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { useAriaIds } from '../../hooks/use-aria-ids'
 import { hasContent } from '../../utilities/children'
-import { useControlProps } from './use-control-props'
 
 /**
  * Plain text in one affix slot of a framed control, such as a unit, a domain,
@@ -18,13 +17,13 @@ import { useControlProps } from './use-control-props'
  * A disabled control dims its frame, the text included. The text then takes
  * `aria-disabled`, so AT reads it as part of an inactive control. WCAG 1.4.3
  * exempts that text from the contrast minimum, and axe reads the state from
- * it. The state resolves as the control resolves it, so a disabled `Control` or
- * `Fieldset` counts.
+ * it. The caller passes the state that it resolved for the control, so a
+ * disabled `Control` or `Fieldset` counts.
  *
  * @param affix - The content of the slot. A string or a number that
  * {@link hasContent} accepts is text.
  * @param describedBy - The `aria-describedby` of the caller.
- * @param disabled - The `disabled` prop of the control.
+ * @param disabled - The resolved disabled state of the control.
  * @returns The `node` for the slot, and the `describedBy` that adds the id of
  * the text while the slot holds text.
  * @internal
@@ -36,13 +35,11 @@ export function useControlAffixText(
 ) {
 	const id = useId()
 
-	const inactive = useControlProps({ disabled }).disabled
-
 	const text = (typeof affix === 'string' || typeof affix === 'number') && hasContent(affix)
 
 	return {
 		node: text ? (
-			<span id={id} aria-disabled={ariaAttr(inactive)}>
+			<span id={id} aria-disabled={ariaAttr(disabled)}>
 				{affix}
 			</span>
 		) : (
