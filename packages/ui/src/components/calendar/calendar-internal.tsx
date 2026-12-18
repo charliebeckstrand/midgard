@@ -326,8 +326,11 @@ export function CalendarInternal({
 		[resolvedDisabled, resolvedReadOnly, setValue, pressDay, setTouched],
 	)
 
-	// The labels of `Intl` wait for hydration (see above).
+	// A label of `Intl` shows from the first paint when the server knows the
+	// locale. Else it waits for hydration (see `Calendar`).
 	const hydrated = useHydrated()
+
+	const pending = !hydrated && (locale ?? ambient.locale) === undefined
 
 	const weekdays = useMemo(() => getWeekdayLabels(localeTag), [localeTag])
 
@@ -350,8 +353,9 @@ export function CalendarInternal({
 	// which stays the same when the markup shows it.
 	const shownLabel = shown ? monthLabel : ''
 
-	// Before hydration, the header shows the skeleton of the label, and the day
-	// listbox has no name.
+	// The engine of the browser can write another name than the server, and
+	// hydration does not correct an attribute. So the day listbox and each day
+	// take their names after hydration.
 	const gridLabel = hydrated ? shownLabel : ''
 
 	const shownDays = shown ? days : NO_DAYS
@@ -376,7 +380,7 @@ export function CalendarInternal({
 				month={month}
 				today={today}
 				monthLabel={shownLabel}
-				pending={!hydrated}
+				pending={pending}
 				monthLabels={monthLabels}
 				localeTag={localeTag}
 				disabled={resolvedDisabled}
@@ -401,7 +405,8 @@ export function CalendarInternal({
 				getDayProps={getDayProps}
 				onSelect={handleSelect}
 				monthLabel={gridLabel}
-				pending={!hydrated}
+				pending={pending}
+				named={hydrated}
 				localeTag={localeTag}
 				listboxId={field.listboxId}
 				labelledBy={field.labelledBy}

@@ -1,3 +1,5 @@
+import { act } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { DateTime } from '../../components/date-time'
 import { LocaleProvider } from '../../providers/locale'
@@ -36,7 +38,7 @@ describe('DateTime', () => {
 		expect(time).toHaveAttribute('datetime', '2026-10-04T17:00:00.000Z')
 	})
 
-	it('renders a skeleton on the server in the zone of the provider, then the date after hydration', () => {
+	it('shows the date in the zone of the provider from the server markup', () => {
 		const element = (
 			<LocaleProvider locale="en-US" timeZone="America/New_York">
 				<DateTime value={KICKOFF} format={KICKOFF_FORMAT} />
@@ -45,11 +47,23 @@ describe('DateTime', () => {
 
 		const { html, container, onRecoverableError } = hydrateServerRender(element)
 
-		expect(html).toContain('data-slot="placeholder"')
+		expect(html).not.toContain('data-slot="placeholder"')
+
+		expect(html).toMatch(/>Sun,? 1:00 PM</)
 
 		expect(onRecoverableError).not.toHaveBeenCalled()
 
 		expect(container.querySelector('time')).toHaveTextContent(/^Sun,? 1:00 PM$/)
+	})
+
+	it('renders a skeleton on the server with a zone but no locale, as the runtimes can differ', () => {
+		const html = renderToString(
+			<LocaleProvider timeZone="America/New_York">
+				<DateTime value={KICKOFF} format={KICKOFF_FORMAT} />
+			</LocaleProvider>,
+		)
+
+		expect(html).toContain('data-slot="placeholder"')
 	})
 
 	it('keeps the zone of the format over the zone of the provider', () => {
@@ -67,33 +81,46 @@ describe('DateTime', () => {
 	})
 
 	// The date data of the engine of a browser can give other text than the date
-	// data of the server, such as `at` between the day and the time. The server
-	// markup and the hydration render therefore hold no text of `Intl`. With such
-	// text, React rendered the tree again from the start.
+	// data of the server, such as `at` between the day and the time. With text
+	// of `Intl` in the hydration render that differs from the server markup,
+	// React rendered the tree again from the start.
 	it.each([
-		{ name: 'a set zone', format: { ...WHEN, timeZone: 'America/Chicago' } },
-		{ name: 'the zone of the reader', format: WHEN },
-	])('hydrates with $name when the browser writes other text than the server', ({ format }) => {
-		const element = (
-			<LocaleProvider locale="en-US">
-				<DateTime value={KICKOFF} format={format} />
-			</LocaleProvider>
-		)
+		{
+			name: 'a set zone',
+			format: { ...WHEN, timeZone: 'America/Chicago' },
+			text: /^Oct 4, 2026, 12:00\sPM$/,
+		},
+		{ name: 'the zone of the reader', format: WHEN, text: `2026-10-04 at 17:00:00.000Z` },
+	])(
+		'hydrates with $name when the browser writes other text than the server',
+		({ format, text }) => {
+			const element = (
+				<LocaleProvider locale="en-US">
+					<DateTime value={KICKOFF} format={format} />
+				</LocaleProvider>
+			)
 
-		const server = attach(serverMarkup(element))
+			const server = attach(serverMarkup(element))
 
-		const prototype: { format: unknown } = Intl.DateTimeFormat.prototype
+			const prototype: { format: unknown } = Intl.DateTimeFormat.prototype
 
-		vi.spyOn(prototype, 'format', 'get').mockReturnValue((date?: Date | number) =>
-			new Date(date ?? 0).toISOString().replace('T', ' at '),
-		)
+			vi.spyOn(prototype, 'format', 'get').mockReturnValue((date?: Date | number) =>
+				new Date(date ?? 0).toISOString().replace('T', ' at '),
+			)
 
-		const { onRecoverableError } = hydrate(server, element)
+			const { onRecoverableError, root } = hydrate(server, element)
 
-		expect(onRecoverableError).not.toHaveBeenCalled()
+			expect(onRecoverableError).not.toHaveBeenCalled()
 
-		expect(server.querySelector('time')).toHaveTextContent('2026-10-04 at 17:00:00.000Z')
-	})
+			// A set zone keeps the text of the server, and the zone of the reader
+			// shows the text of the browser.
+			expect(server.querySelector('time')).toHaveTextContent(text)
+
+			act(() => root.render(element))
+
+			expect(server.querySelector('time')).toHaveTextContent(text)
+		},
+	)
 
 	// The server wrote the text, so the server markup and the hydration render
 	// hold it, and the browser does not format it again.

@@ -13,8 +13,8 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 //
 // So the demos of the docs write no date text with `Intl` by hand, and no date
 // text with the date methods of FormatJS (`useIntl`), which use `Intl` too. The server writes it with
-// `formatDateText` in `ui/server`, and the browser with `DateTime` or
-// `useDateFormat`, which wait for hydration. The docs prerender each page in
+// `formatDateText` in `ui/server`. `DateTime` keeps the text of the server
+// through hydration, and `useDateFormat` waits for hydration. The docs prerender each page in
 // Node, so a demo that wrote date text there could differ from the text of the
 // hydration render in Safari.
 

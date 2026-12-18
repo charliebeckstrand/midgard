@@ -39,7 +39,7 @@ type DayCellProps = {
 	gridColumnStart?: number
 	/** Resolved BCP 47 tag; the day number and the accessible name of the day use the same locale as the visible grid. */
 	localeTag: string
-	/** Whether the cell has the accessible name of its day. The name waits for hydration, as the labels of `Calendar` do. */
+	/** Whether the cell has the accessible name of its day. The name is an attribute, so it waits for hydration (see `Calendar`). */
 	named: boolean
 	onSelect: (date: Date) => void
 	onMouseEnter?: () => void

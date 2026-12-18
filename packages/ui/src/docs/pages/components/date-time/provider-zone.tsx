@@ -4,8 +4,7 @@ import { LocaleProvider } from 'ui/providers/locale'
 /**
  * The provider sets the zone of each date in it. An app that shows the times
  * of one place, such as a league schedule, sets the zone of that place. The
- * prerendered page still shows a skeleton, because the browser writes the
- * text after hydration.
+ * docs set the locale, so the prerendered page shows the text.
  */
 export default function ProviderZone() {
 	return (

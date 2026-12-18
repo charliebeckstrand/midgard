@@ -220,14 +220,15 @@ export type CalendarProps = Omit<
  * renders on a server, set `locale` or a `LocaleProvider`, and build the seed
  * from local parts. Then the two sides agree. See `locale` and `value`.
  *
- * The text of the labels waits for hydration: the weekday row, the month label,
- * and the accessible name of each day. The text of `Intl` comes from the date
- * data of the JavaScript engine, and two engines can write different text for
- * one format, such as Node on the server and Safari in the browser. Text from
- * the server would then differ from the text of the hydration render, and
- * React would render the tree again from the start. So the server render and
- * the hydration render show a skeleton of each label, which has about the size
- * of the label, because it holds the label of the locale as text that does not
- * show (see `DateTime`). The day numbers do not wait.
+ * With `locale` or a `LocaleProvider` locale, the weekday row and the month
+ * label show from the first paint. The text of `Intl` comes from the date data
+ * of the JavaScript engine, and two engines can write different text for one
+ * format, such as Node on the server and Safari in the browser. The labels keep
+ * the text of the server through hydration, so React does not render the tree
+ * again. With no locale, the server render and the hydration render show a
+ * skeleton of each label, which holds the label of the runtime as text that does
+ * not show (see `DateTime`). The accessible name of each day is an attribute,
+ * which hydration does not correct, so it waits for hydration. The day numbers
+ * do not wait.
  */
 export const Calendar = CalendarInternal as (props: CalendarProps) => ReactNode

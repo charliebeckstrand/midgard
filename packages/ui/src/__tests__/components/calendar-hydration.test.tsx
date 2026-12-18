@@ -107,14 +107,14 @@ describe('Calendar hydration when the browser writes other date text', () => {
 		</LocaleProvider>
 	)
 
-	it('puts a skeleton of each label in the server markup', () => {
+	it('puts the month and weekday labels in the server markup, and no accessible name', () => {
 		const server = serverMarkup(element)
 
-		const header = server.querySelector('[data-slot="calendar-header"]')
+		expect(server.querySelector('[data-slot="placeholder"]')).toBeNull()
 
-		expect(header?.querySelector('[data-slot="placeholder"]')).toHaveTextContent('June 2025')
+		expect(server.querySelector('[data-slot="calendar-header"]')).toHaveTextContent('June 2025')
 
-		expect(server.querySelectorAll('[data-slot="placeholder"]')).toHaveLength(8)
+		expect(server).toHaveTextContent(/Sun\s*Mon\s*Tue/)
 
 		expect(server.querySelector('[role="listbox"]')?.getAttribute('aria-label')).toBe('')
 
@@ -123,7 +123,7 @@ describe('Calendar hydration when the browser writes other date text', () => {
 		}
 	})
 
-	it('hydrates with no mismatch, then shows the labels of the browser', () => {
+	it('hydrates with no mismatch, keeps the labels of the server, then names the days in the browser', () => {
 		const container = attach(serverMarkup(element))
 
 		writeOtherDateText()
@@ -134,11 +134,11 @@ describe('Calendar hydration when the browser writes other date text', () => {
 
 		expect(consoleError).not.toHaveBeenCalled()
 
-		expect(container.querySelector('[data-slot="placeholder"]')).toBeNull()
+		expect(container.querySelector('[data-slot="calendar-header"]')).toHaveTextContent('June 2025')
+
+		expect(container).not.toHaveTextContent(OTHER_DATE_MARK)
 
 		expect(screen.getByRole('listbox', { name: `June 2025${OTHER_DATE_MARK}` })).toBeInTheDocument()
-
-		expect(screen.getByText(`Sun${OTHER_DATE_MARK}`)).toBeInTheDocument()
 
 		expect(
 			screen.getByRole('option', { name: `Sunday, June 15, 2025${OTHER_DATE_MARK}` }),
@@ -146,23 +146,15 @@ describe('Calendar hydration when the browser writes other date text', () => {
 	})
 })
 
-describe('Calendar month skeleton in the locale of the calendar', () => {
-	it('holds the month and weekday labels of the locale, so they have the width of the labels', () => {
-		const server = serverMarkup(
-			<LocaleProvider locale="es-ES">
-				<Calendar value={new Date(2025, 5, 15)} />
-			</LocaleProvider>,
-		)
+describe('Calendar label skeletons with no locale', () => {
+	it('holds the month and weekday labels of the runtime, so they have the width of the labels', () => {
+		const server = serverMarkup(<Calendar value={new Date(2025, 5, 15)} />)
 
 		const header = server.querySelector('[data-slot="calendar-header"]')
 
-		expect(header?.querySelector('[data-slot="placeholder"]')).toHaveTextContent('junio de 2025')
+		expect(header?.querySelector('[data-slot="placeholder"]')).toHaveTextContent('June 2025')
 
-		// The weekday row starts on Monday in es-ES.
-		const weekday = server.querySelector(
-			'[data-slot="calendar-header"] ~ * [data-slot="placeholder"]',
-		)
-
-		expect(weekday).toHaveTextContent('lun')
+		// The month label and the seven weekday labels.
+		expect(server.querySelectorAll('[data-slot="placeholder"]')).toHaveLength(8)
 	})
 })

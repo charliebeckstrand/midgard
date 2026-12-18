@@ -22,8 +22,8 @@ import { handleClosedKey } from './use-date-picker-keyboard'
 
 /**
  * The trigger label of a range: empty with no range, and else the range in the
- * locale of the provider. Before hydration, the trigger shows the label in a
- * skeleton (`pending`).
+ * locale of the provider. With no locale, the trigger shows the label in a
+ * skeleton before hydration (`pending`).
  *
  * @internal
  */
@@ -192,10 +192,9 @@ export function useDatePickerRangeState({
 			: null,
 	)
 
-	// The text of the server in the locale of the picker shows from the first
-	// paint. Other text of `Intl`
-	// waits for hydration, as in `Calendar`. Until then the trigger shows a
-	// skeleton of the label.
+	// With a locale, the label shows from the first paint, as in `Calendar`. A
+	// text of the server needs the locale too. With no locale, the label waits
+	// for hydration, and the trigger shows a skeleton of it until then.
 	const hydrated = useHydrated()
 
 	const serverText = value ? serverLabel(dateText, value[0], value[1], ambient.locale) : undefined
@@ -207,7 +206,7 @@ export function useDatePickerRangeState({
 		hasValue: value != null,
 		onClear: handleClear,
 		displayValue: serverText ?? rangeLabel(value, ambient),
-		pending: value != null && serverText === undefined && !hydrated,
+		pending: value != null && !hydrated && ambient.locale === undefined,
 		open,
 		onOpenChange,
 		onTriggerKeyDown,
