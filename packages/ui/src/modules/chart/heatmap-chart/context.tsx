@@ -6,14 +6,15 @@ import { createContext } from '../../../core/create-context'
 import { useChartHoverStore } from '../engine/context'
 
 /** The class the range legend is probing, or `null` at rest: the cells outside it dim. @internal */
-type HeatmapFocus = {
+type HeatmapFocusContextValue = {
 	/** The probed bin index, or `null` when the legend is at rest. */
 	bin: number | null
 	/** Sets the probed bin, or clears it with `null`. */
 	set: (bin: number | null) => void
 }
 
-const [HeatmapFocusContext, useHeatmapFocus] = createContext<HeatmapFocus>('HeatmapFocus')
+const [HeatmapFocusContext, useHeatmapFocus] =
+	createContext<HeatmapFocusContextValue>('HeatmapFocus')
 
 export { useHeatmapFocus }
 
@@ -27,7 +28,7 @@ export { useHeatmapFocus }
 export function HeatmapFocusProvider({ children }: { children: ReactNode }) {
 	const [bin, setBin] = useState<number | null>(null)
 
-	const value = useMemo<HeatmapFocus>(() => ({ bin, set: setBin }), [bin])
+	const value = useMemo<HeatmapFocusContextValue>(() => ({ bin, set: setBin }), [bin])
 
 	return <HeatmapFocusContext value={value}>{children}</HeatmapFocusContext>
 }
