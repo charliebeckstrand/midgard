@@ -503,7 +503,7 @@ describe('Grid focus keep', () => {
 
 	const getKey = (row: Row) => row.id
 
-	/** A button that removes itself when pressed. */
+	/** A button. A click on it removes it from the DOM. */
 	function Dismiss() {
 		const [shown, setShown] = useState(true)
 
