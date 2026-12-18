@@ -61,8 +61,8 @@ const expire = () => window.location.assign('/login?expired=true')
  * code is the fallback, and the user picks it with a link.
  *
  * A switch between the two kinds of code clears the field and keeps the form
- * on the page, so that a dismissal of the error alert can return the focus to
- * the control that sent the code. When the user has an authenticator app, the
+ * on the page. Thus a dismissal of the error alert can return the focus to the
+ * control that sent the code. When the user has an authenticator app, the
  * switch also stays, with the label of the other kind, and keeps the focus.
  *
  * With `startPasskey`, the browser asks for the passkey at once. A browser
