@@ -28,9 +28,9 @@ export function useToastQueue(
 	// The id of the toast whose exit the queue waits for, else `null`.
 	const waitingRef = useRef<string | null>(null)
 
+	// Empties the queue. An exit that runs still ends before the next removal,
+	// so the queue keeps its wait for that exit.
 	const stop = useCallback(() => {
-		waitingRef.current = null
-
 		queueRef.current = []
 	}, [])
 

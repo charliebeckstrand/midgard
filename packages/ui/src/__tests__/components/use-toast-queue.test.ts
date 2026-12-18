@@ -127,7 +127,7 @@ describe('useToastQueue', () => {
 		expect(left()).toEqual([])
 	})
 
-	it('empties the queue and ends the wait on stop()', () => {
+	it('empties the queue on stop()', () => {
 		const { queue, left } = setup(['a', 'b'])
 
 		act(() => queue.current.start(['a', 'b']))
@@ -137,6 +137,23 @@ describe('useToastQueue', () => {
 		act(() => queue.current.exited('a'))
 
 		expect(left()).toEqual(['b'])
+	})
+
+	it('keeps the wait for a running exit through stop()', () => {
+		const { queue, left } = setup(['a', 'b'])
+
+		act(() => queue.current.start(['a', 'b']))
+
+		act(() => queue.current.stop())
+
+		// The exit of `a` still runs, so `b` waits for it.
+		act(() => queue.current.start(['b']))
+
+		expect(left()).toEqual(['b'])
+
+		act(() => queue.current.exited('a'))
+
+		expect(left()).toEqual([])
 	})
 
 	it('handles an empty toast list without crashing', () => {
