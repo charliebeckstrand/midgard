@@ -109,6 +109,33 @@ type GridDataTableProps<T> = {
 }
 
 /**
+ * Makes the `<table>` of a grid with no cursor focusable until the focus
+ * leaves it, and returns it, as the target of the focus keep. At rest, the
+ * table has no `tabindex`. Thus a click in a cell does not move the focus to
+ * the table, and Tab goes on from the place of the click.
+ *
+ * @remarks A switch of the window sends a blur too. The table then keeps its
+ * `tabindex`, so the focus comes back to it.
+ */
+function holdFocus(table: HTMLTableElement): HTMLTableElement {
+	if (table.hasAttribute('tabindex')) return table
+
+	table.tabIndex = -1
+
+	const release = () => {
+		if (!table.ownerDocument.hasFocus()) return
+
+		table.removeEventListener('blur', release)
+
+		if (table.getAttribute('tabindex') === '-1') table.removeAttribute('tabindex')
+	}
+
+	table.addEventListener('blur', release)
+
+	return table
+}
+
+/**
  * The table tree of {@link GridData}: the `<Table>`, its head, the new-row
  * slot, the body, and the grand-total row. It also sets the cursor store, the
  * editing contexts, the highlight query, and the scroll container around them.
@@ -138,12 +165,13 @@ export function GridDataTable<T>({
 
 	const tableRef = useComposedRefs(table.props.ref, setTableElement)
 
-	// A focused part of the table can leave the DOM, such as the Retry button of
-	// the error slot when the retry loads, or a row action in a removed row. The
-	// focus then goes to the `<table>`, which has the name of the grid, and not
-	// to the page (WCAG 2.4.3). A cursor grid does the same with its own tab stop
-	// (`useGridTabStops`).
-	useFocusKeep(cursor.cursorEnabled ? null : tableElement)
+	// A focused part of the table can leave the DOM. An example is the Retry
+	// button of the error slot when the retry loads. The focus then goes to the
+	// `<table>`, which has the name of the grid, and not to the page (WCAG 2.4.3).
+	// A cursor grid does the same with its own tab stop (`useGridTabStops`).
+	useFocusKeep(cursor.cursorEnabled ? null : tableElement, {
+		restore: () => (tableElement ? holdFocus(tableElement) : null),
+	})
 
 	// The new-row slot, in a body section of its own beside the data body (see
 	// `GridNewRow`). At the top it takes the first index after the header rows,

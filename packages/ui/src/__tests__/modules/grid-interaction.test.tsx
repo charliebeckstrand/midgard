@@ -7,7 +7,16 @@ import type { GridCellClickContext, GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { GRID_STATUS_DEBOUNCE_MS } from '../../modules/grid/engine/grid-constants'
 import { NO_HOVER_QUERY, PHONE_QUERY } from '../../utilities/media-query'
-import { bySlot, getSlot, renderUI, screen, setupUser, stubMatchMedia, waitFor } from '../helpers'
+import {
+	act,
+	bySlot,
+	getSlot,
+	renderUI,
+	screen,
+	setupUser,
+	stubMatchMedia,
+	waitFor,
+} from '../helpers'
 import { it } from '../helpers/fake-clock'
 
 describe('Grid row click', () => {
@@ -387,7 +396,41 @@ describe('Grid error state', () => {
 
 		expect(await screen.findByText('Alice')).toBeInTheDocument()
 
-		await waitFor(() => expect(screen.getByRole('table', { name: 'People' })).toHaveFocus())
+		const table = screen.getByRole('table', { name: 'People' })
+
+		await waitFor(() => expect(table).toHaveFocus())
+
+		// The table is focusable only while it holds the focus. At rest, a click in
+		// a cell does not focus it, so Tab goes on from the place of the click.
+		act(() => table.blur())
+
+		expect(table).not.toHaveAttribute('tabindex')
+	})
+
+	it('gives the table no tabindex at rest', () => {
+		renderUI(
+			<Grid
+				tableProps={{ 'aria-label': 'People' }}
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+			/>,
+		)
+
+		expect(screen.getByRole('table', { name: 'People' })).not.toHaveAttribute('tabindex')
+	})
+
+	it('gives the table no tabindex at rest', () => {
+		renderUI(
+			<Grid
+				tableProps={{ 'aria-label': 'People' }}
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+			/>,
+		)
+
+		expect(screen.getByRole('table', { name: 'People' })).not.toHaveAttribute('tabindex')
 	})
 
 	it('falls back to the rows when error is false', () => {
