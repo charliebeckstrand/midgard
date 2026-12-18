@@ -129,9 +129,8 @@ export function Message({
 	const field = useFormField(name)
 
 	// A form-bound message names the control of its field, so that a
-	// FormErrorSummary can move the focus to that control. A control that passes
-	// its name to useControlProps registers the same id, and the registry counts
-	// both.
+	// FormErrorSummary can move the focus to that control. The control can
+	// register the same id under its name, and the registry counts both.
 	useControlTarget(field ? name : undefined, control?.id)
 
 	// An unbound message takes the tone of its Field (FieldProps.severity). A
