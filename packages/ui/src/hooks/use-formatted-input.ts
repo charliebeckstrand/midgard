@@ -1,7 +1,7 @@
 'use client'
 
 import type { ChangeEvent, Ref } from 'react'
-import { countMeaningful, cursorForCount } from '../utilities/caret'
+import { countMeaningful, cursorForCount, cursorPastSeparators } from '../utilities/caret'
 import { toAsciiDigits } from '../utilities/to-ascii-digits'
 import { usePendingCaret } from './use-pending-caret'
 
@@ -47,6 +47,13 @@ export type FormattedInputOptions = {
 	ref?: Ref<HTMLInputElement>
 }
 
+/** True when the change comes from a forward delete, such as the Delete key. */
+function isForwardDelete(event: ChangeEvent<HTMLInputElement>) {
+	const native = event.nativeEvent as Partial<InputEvent>
+
+	return native.inputType === 'deleteContentForward'
+}
+
 const defaultMeaningful = (char: string) => /[A-Za-z0-9+]/.test(char)
 
 /**
@@ -84,7 +91,17 @@ export function useFormattedInput({
 
 		const formatted = format(raw)
 
-		setCaret(cursorForCount(formatted, meaningfulBefore, meaningful))
+		const cursorAfter = cursorForCount(formatted, meaningfulBefore, meaningful)
+
+		// A format puts back a separator that a forward delete removed, and the
+		// count keeps the caret before it. Then each next Delete removes the same
+		// separator again. So the caret goes past the separator, as a backspace
+		// after one moves the caret before it (WCAG 2.1.1).
+		setCaret(
+			isForwardDelete(event)
+				? cursorPastSeparators(formatted, cursorAfter, meaningful)
+				: cursorAfter,
+		)
 
 		return formatted
 	}
