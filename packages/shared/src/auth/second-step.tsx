@@ -60,9 +60,10 @@ const expire = () => window.location.assign('/login?expired=true')
  * The form shows the authenticator app first when the user has one. A recovery
  * code is the fallback, and the user picks it with a link.
  *
- * A switch between the two kinds of code clears the field and keeps each
- * control on the page. The focus stays on the switch, and a dismissal of the
- * error alert can return the focus to the control that sent the code.
+ * A switch between the two kinds of code clears the field and keeps the form
+ * on the page, so that a dismissal of the error alert can return the focus to
+ * the control that sent the code. When the user has an authenticator app, the
+ * switch also stays, with the label of the other kind, and keeps the focus.
  *
  * With `startPasskey`, the browser asks for the passkey at once. A browser
  * that refuses a passkey check without a click shows an error. The user then
@@ -91,8 +92,8 @@ export function SecondStep({
 
 	const codeForm = useRef<HTMLFormElement>(null)
 
-	// The form, its field, and the switch stay mounted, so that the focus and the
-	// return target of the error alert stay on the page.
+	// The form and its field stay mounted, so that the return target of the error
+	// alert stays on the page. A native reset clears the field and the errors.
 	function switchCode() {
 		codeForm.current?.reset()
 

@@ -103,6 +103,20 @@ describe('SecondStep code switch focus', () => {
 		expect(field().getAttribute('autocomplete')).toBe('off')
 	})
 
+	it('switches back to the authenticator code on the same switch', async () => {
+		await switchCode('Use a recovery code')
+
+		const control = await switchCode('Use your authenticator app')
+
+		expect(document.activeElement).toBe(control)
+
+		expect(control.textContent).toBe('Use a recovery code')
+
+		expect(field().getAttribute('autocomplete')).toBe('one-time-code')
+
+		expect(field().getAttribute('inputmode')).toBe('numeric')
+	})
+
 	it('returns the focus to the submit button after a switch while the error shows', async () => {
 		const submit = await sendCode('123456')
 
