@@ -5,7 +5,7 @@ import { createContext } from '../../core/create-context'
 import type { ScaleStep } from '../../core/density/scale'
 import type { scale } from '../../recipes/kata/menu'
 
-type MenuStateContextValue = {
+type MenuState = {
 	open: boolean
 	/** Id of the menu panel; the trigger's `aria-controls` points at it. */
 	menuId: string
@@ -32,7 +32,7 @@ type MenuStateContextValue = {
 	size?: ScaleStep<typeof scale>
 }
 
-type MenuActionsContextValue = {
+type MenuActions = {
 	setOpen: (open: boolean) => void
 	close: () => void
 	/**
@@ -66,11 +66,11 @@ type MenuActionsContextValue = {
 	openAt: (element: Element | null, clientX: number, clientY: number) => void
 }
 
-export const [MenuStateContext, useMenuState] = createContext<MenuStateContextValue>('MenuState', {
+export const [MenuStateContext, useMenuState] = createContext<MenuState>('MenuState', {
 	within: 'Menu',
 })
 
-const menuActions = createContext<MenuActionsContextValue>('MenuActions', { within: 'Menu' })
+const menuActions = createContext<MenuActions>('MenuActions', { within: 'Menu' })
 
 /** The open-state actions and refs of the enclosing {@link Menu}, which {@link useMenuActions} reads. */
 export const MenuActionsContext = menuActions[0]

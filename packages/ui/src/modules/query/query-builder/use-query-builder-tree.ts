@@ -6,12 +6,12 @@ import type { QueryGroup, QueryNode } from '../engine/types'
 import { useQueryFocus } from '../use-query-focus'
 import type { QueryTreeOptions } from '../use-query-tree'
 import { useQueryTree } from '../use-query-tree'
-import type { FocusRegister, QueryBuilderActionsContextValue } from './context'
+import type { FocusRegister, QueryBuilderActions } from './context'
 import { findFocusTarget, focusKeys, getFocusKey } from './query-builder-focus'
 
 type QueryBuilderTreeResult = {
 	root: QueryGroup
-	actions: QueryBuilderActionsContextValue
+	actions: QueryBuilderActions
 	register: FocusRegister
 }
 
@@ -68,7 +68,7 @@ export function useQueryBuilderTree(options: QueryTreeOptions): QueryBuilderTree
 
 	const addGroup = useStableEvent((groupId: string) => focusNew(actions.addGroup(groupId)))
 
-	const builderActions = useMemo<QueryBuilderActionsContextValue>(
+	const builderActions = useMemo<QueryBuilderActions>(
 		() => ({ ...actions, remove, addRule, addGroup }),
 		[actions, remove, addRule, addGroup],
 	)

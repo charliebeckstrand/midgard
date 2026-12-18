@@ -17,14 +17,14 @@ import type { MapZoom } from './use-map-zoom'
 
 /**
  * The live hover readout the tooltip anchors to: the pointed target and the
- * pointer's viewport coordinates. Split from the {@link MapHoverActionsContextValue} mover into
+ * pointer's viewport coordinates. Split from the {@link MapHoverActions} mover into
  * its own context so pointer movement (which churns this value every frame)
  * re-renders only the tooltip that reads it. The marks read the stable mover
  * instead, so they never repaint as the pointer travels.
  *
  * @internal
  */
-export type MapHoverStateContextValue = {
+export type MapHoverState = {
 	/** The hovered target, or `null` when the pointer is away. */
 	target: MapHoverTarget | null
 	/** The pointer's client (viewport) coordinates while hovering, `null` at rest. */
@@ -32,16 +32,16 @@ export type MapHoverStateContextValue = {
 }
 
 export const [MapHoverStateContext, useMapHoverState] =
-	createContext<MapHoverStateContextValue>('MapHoverState')
+	createContext<MapHoverState>('MapHoverState')
 
 /**
  * The stable functions of the hover provider, held apart from
- * {@link MapHoverStateContextValue}. Each keeps its identity, so a mark or a hook that
+ * {@link MapHoverState}. Each keeps its identity, so a mark or a hook that
  * reads them never renders again when the pointer moves.
  *
  * @internal
  */
-export type MapHoverActionsContextValue = {
+export type MapHoverActions = {
 	/** Moves the hover, or clears it with `null`s. */
 	set: (target: MapHoverTarget | null, point: MapPoint2D | null) => void
 	/**
@@ -64,13 +64,13 @@ export type MapHoverActionsContextValue = {
 }
 
 export const [MapHoverActionsContext, useMapHoverActions] =
-	createContext<MapHoverActionsContextValue>('MapHoverActions')
+	createContext<MapHoverActions>('MapHoverActions')
 
 /**
  * The mark the pointer sits on (a region or an overlay entry), taking the
  * emphasis, so everything else on the map recedes behind it. It is the map's
  * twin of the chart's pointed-mark emphasis. Derived from the hover target but
- * held apart from {@link MapHoverStateContextValue}. The hover provider pins the target's
+ * held apart from {@link MapHoverState}. The hover provider pins the target's
  * identity across a same-mark move, so the value changes only on a discrete
  * crossing, never as the pointer travels. A region whose category is unmatched
  * or toggled off never takes it, the same silence the tooltip keeps off data.

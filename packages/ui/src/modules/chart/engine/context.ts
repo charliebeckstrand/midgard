@@ -292,7 +292,7 @@ export type ChartEmphasis = {
 	activeReference: number | null
 	/**
 	 * What the pointer emphasizes in the plot, or `null`. The hit layer resolves
-	 * it ({@link ChartActionsContextValue.point}). Where it holds value rules alone, the
+	 * it ({@link ChartActions.point}). Where it holds value rules alone, the
 	 * tooltip of its first rule opens and reads each of its rules.
 	 */
 	pointed: ChartTarget | null
@@ -322,7 +322,7 @@ export const [ChartEmphasisContext, useChartEmphasis] =
  *
  * @internal
  */
-export type ChartActionsContextValue = {
+export type ChartActions = {
 	/**
 	 * Sets what the pointer emphasizes in the plot (`null` clears it). The hit
 	 * layer writes it from one hit test, so a crossing from target to target
@@ -344,8 +344,7 @@ export type ChartActionsContextValue = {
 	focusSeries: (index: number | null) => void
 }
 
-export const [ChartActionsContext, useChartActions] =
-	createContext<ChartActionsContextValue>('ChartActions')
+export const [ChartActionsContext, useChartActions] = createContext<ChartActions>('ChartActions')
 
 /**
  * The series emphasis that the frame resolves: the pointed series while the

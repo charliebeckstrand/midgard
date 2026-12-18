@@ -32,7 +32,7 @@ export const [DashboardStoreContext, useDashboardStoreContext] = createContext<D
  *
  * @internal
  */
-export type DashboardActionsContextValue = DashboardResizeHandlers &
+export type DashboardActions = DashboardResizeHandlers &
 	DashboardStepHandlers & {
 		/** Replaces the filter. */
 		setFilter: (filter: QueryGroup) => void
@@ -45,10 +45,12 @@ export type DashboardActionsContextValue = DashboardResizeHandlers &
 	}
 
 /** @internal */
-export const [DashboardActionsContext, useDashboardActions] =
-	createContext<DashboardActionsContextValue>('DashboardActions', {
+export const [DashboardActionsContext, useDashboardActions] = createContext<DashboardActions>(
+	'DashboardActions',
+	{
 		within: 'Dashboard',
-	})
+	},
+)
 
 /**
  * The id of the tile that encloses the reader, or `null` outside any tile. The

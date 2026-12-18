@@ -15,7 +15,7 @@ import type { QueryMove } from './query-builder-move'
 export type FocusRegister = (key: string, el: HTMLElement | null) => void
 
 /** Field configuration shared down the tree: the field list, a name lookup, and the disabled flag. Stable across tree edits. @internal */
-export type QueryBuilderStateContextValue = {
+export type QueryBuilderState = {
 	fields: QueryField[]
 	getField: (name: string) => QueryField | undefined
 	disabled: boolean
@@ -34,16 +34,16 @@ export type QueryBuilderStateContextValue = {
 }
 
 /** Tree-edit actions provided to rule/group consumers; referentially stable across edits. Aliases the headless {@link QueryTreeActions}. @internal */
-export type QueryBuilderActionsContextValue = QueryTreeActions
+export type QueryBuilderActions = QueryTreeActions
 
 // Config (state) and actions are stable across tree edits, so a sibling rule
 // edit does not render a consumer that reads only configuration.
 
 const [QueryBuilderStateContext, useQueryBuilderState] =
-	createContext<QueryBuilderStateContextValue>('QueryBuilderState')
+	createContext<QueryBuilderState>('QueryBuilderState')
 
 const [QueryBuilderActionsContext, useQueryBuilderActions] =
-	createContext<QueryBuilderActionsContextValue>('QueryBuilderActions')
+	createContext<QueryBuilderActions>('QueryBuilderActions')
 
 // Focus registry: rules/groups register their remove (and add) controls by key;
 // removal uses the registry to move focus to a surviving neighbor.
@@ -112,8 +112,8 @@ export function QueryBuilderProvider({
 	move,
 	children,
 }: {
-	state: QueryBuilderStateContextValue
-	actions: QueryBuilderActionsContextValue
+	state: QueryBuilderState
+	actions: QueryBuilderActions
 	register: FocusRegister
 	move: QueryMove
 	children: ReactNode

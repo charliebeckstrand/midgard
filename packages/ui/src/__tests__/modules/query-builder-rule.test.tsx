@@ -4,8 +4,8 @@ import { describeNode } from '../../modules/query/engine/query-announcements'
 import { findBuiltInOperator } from '../../modules/query/engine/query-operators'
 import type { QueryField, QueryRule } from '../../modules/query/engine/types'
 import type {
-	QueryBuilderActionsContextValue,
-	QueryBuilderStateContextValue,
+	QueryBuilderActions,
+	QueryBuilderState,
 } from '../../modules/query/query-builder/context'
 import { QueryBuilderProvider } from '../../modules/query/query-builder/context'
 import { createQueryMove } from '../../modules/query/query-builder/query-builder-move'
@@ -46,7 +46,7 @@ function makeRule(patch: Partial<QueryRule>): QueryRule {
 	}
 }
 
-function makeActions(): QueryBuilderActionsContextValue {
+function makeActions(): QueryBuilderActions {
 	return {
 		updateRule: vi.fn(),
 		updateCombinator: vi.fn(),
@@ -65,12 +65,12 @@ function renderRule(
 		state,
 		removable,
 	}: {
-		actions?: QueryBuilderActionsContextValue
-		state?: Partial<QueryBuilderStateContextValue>
+		actions?: QueryBuilderActions
+		state?: Partial<QueryBuilderState>
 		removable?: boolean
 	} = {},
 ) {
-	const stateValue: QueryBuilderStateContextValue = {
+	const stateValue: QueryBuilderState = {
 		fields,
 		getField: (name: string) => fields.find((f) => f.name === name),
 		disabled: false,

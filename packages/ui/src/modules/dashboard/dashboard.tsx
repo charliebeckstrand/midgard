@@ -26,7 +26,7 @@ import { k } from '../../recipes/kata/dashboard'
 import type { AccessibleName } from '../../types/accessible-name'
 import { flattenFragments, isElementOfType } from '../../utilities/children'
 import type { QueryGroup } from '../query/engine/types'
-import type { DashboardActionsContextValue } from './context'
+import type { DashboardActions } from './context'
 import {
 	DashboardActionsContext,
 	DashboardStoreContext,
@@ -556,7 +556,7 @@ export function Dashboard({
 		[resizeTo, stepTile, returnTile, readLocked],
 	)
 
-	const actions = useMemo<DashboardActionsContextValue>(
+	const actions = useMemo<DashboardActions>(
 		() => ({
 			startResize,
 			resizeTo: lockedSteps.resizeTo,

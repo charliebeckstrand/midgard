@@ -5,11 +5,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useHoverAcrossScroll } from '../../hooks/use-hover-across-scroll'
 import { samePoint } from '../../plot/coords'
 import { createValueStore } from '../../utilities/emitter'
-import type {
-	MapHoverActionsContextValue,
-	MapHoverStateContextValue,
-	MapPointedStore,
-} from './context'
+import type { MapHoverActions, MapHoverState, MapPointedStore } from './context'
 import { MapHoverActionsContext, MapHoverStateContext, MapPointedMarkContext } from './context'
 import { targetAt } from './engine/map-hover/anchor'
 import type { MapHoverTarget } from './engine/map-hover/target'
@@ -43,7 +39,7 @@ type MapHoverProviderProps = {
 }
 
 /** The readout at rest. @internal */
-const NO_HOVER: MapHoverStateContextValue = { target: null, point: null }
+const NO_HOVER: MapHoverState = { target: null, point: null }
 
 /** The pointed mark at rest: no mark and no emphasis. @internal */
 const NO_POINTED: ReturnType<MapPointedStore['get']> = { target: null, emphasis: null }
@@ -53,7 +49,7 @@ const NO_POINTED: ReturnType<MapPointedStore['get']> = { target: null, emphasis:
  *
  * - the stable mover through {@link MapHoverActionsContext}: the marks read it, so
  *   they never repaint as the pointer travels
- * - the live {@link MapHoverStateContextValue} through its own context, which only the
+ * - the live {@link MapHoverState} through its own context, which only the
  *   tooltip reads
  * - the pointed mark through {@link MapPointedMarkContext}, whose identity holds
  *   across a same-mark move so the marks reading it repaint only on discrete
@@ -76,7 +72,7 @@ export function MapHoverProvider({
 	subject,
 	children,
 }: MapHoverProviderProps) {
-	const [state, setState] = useState<MapHoverStateContextValue>(NO_HOVER)
+	const [state, setState] = useState<MapHoverState>(NO_HOVER)
 
 	// A new geography clears the readout in the render that brings it, so no
 	// mark, preload, or tooltip reads the old index against the new features.
@@ -89,13 +85,13 @@ export function MapHoverProvider({
 	}
 
 	// Whether a pinch or a wheel zoom holds the readout.
-	// See {@link MapHoverActionsContextValue.hold}.
+	// See {@link MapHoverActions.hold}.
 	const held = useRef(false)
 
-	// The target of the last write that `set` took. See {@link MapHoverActionsContextValue.get}.
+	// The target of the last write that `set` took. See {@link MapHoverActions.get}.
 	const hovered = useRef<MapHoverTarget | null>(null)
 
-	const set = useCallback<MapHoverActionsContextValue['set']>((target, point) => {
+	const set = useCallback<MapHoverActions['set']>((target, point) => {
 		if (held.current && target !== null) return
 
 		hovered.current = target
@@ -114,7 +110,7 @@ export function MapHoverProvider({
 		})
 	}, [])
 
-	const hold = useCallback<MapHoverActionsContextValue['hold']>(
+	const hold = useCallback<MapHoverActions['hold']>(
 		(on) => {
 			held.current = on
 
@@ -164,7 +160,7 @@ export function MapHoverProvider({
 	const get = useCallback(() => hovered.current, [])
 
 	// The functions keep their identity, so the value does too.
-	const actions = useMemo<MapHoverActionsContextValue>(() => ({ set, get, hold }), [set, get, hold])
+	const actions = useMemo<MapHoverActions>(() => ({ set, get, hold }), [set, get, hold])
 
 	const clear = useCallback(() => set(null, null), [set])
 
