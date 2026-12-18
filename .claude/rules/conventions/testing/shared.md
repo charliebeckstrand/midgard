@@ -81,5 +81,5 @@ Keep such an import only when a cold-cache measure shows that the case gets fast
 10.18 A test result does not depend on the machine.
 Tests run in UTC and `en-US`, and a jsdom case of `ui` fetches only a local URL.
 
-10.19 A setup file or a Vitest config imports as little of the source as it can (`grid-preload-boundary.test.ts`, `vitest-config-boundary.test.ts`).
+10.19 A setup file or a Vitest config imports as little of the source as it can (`preload-boundary.test.ts`, `vitest-config-boundary.test.ts`).
 A change to a file that it reaches runs or uncaches each file of the project again.

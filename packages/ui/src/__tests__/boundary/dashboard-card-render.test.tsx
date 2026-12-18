@@ -10,6 +10,7 @@ import {
 	stubCanvasWidth,
 } from '../helpers/dashboard-board'
 import { pointerSensorDetached } from '../helpers/dnd-kit'
+import '../setup/lazy-modules'
 
 /**
  * A pickup, a cancel, or a drop renders only the card of the tile that moves.

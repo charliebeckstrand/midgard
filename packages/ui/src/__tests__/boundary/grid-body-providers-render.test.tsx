@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { fireEvent, renderUI, screen } from '../helpers'
+import '../setup/lazy-modules'
 
 // The repository double of `@floating-ui/react` gives the providers of the
 // context menu a new value on each render, which the real module does not.

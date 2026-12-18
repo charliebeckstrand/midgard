@@ -7,6 +7,7 @@ import { MapPoint } from '../../modules/map/map-point'
 import { allBySlot, fireEvent } from '../helpers'
 import { FIXTURE_GEOJSON } from '../helpers/map-geography'
 import { renderNavigable } from '../helpers/map-navigable'
+import '../setup/lazy-modules'
 
 /**
  * A zoom notch renders each mark once.

@@ -3,6 +3,7 @@ import { HeatmapChart, PieChart } from '../../modules/chart'
 import { LineChart } from '../../modules/chart/line-chart'
 import { rangeKeys } from '../../utilities/range-keys'
 import { act, fireEvent, getSlot, renderUI } from '../helpers'
+import '../setup/lazy-modules'
 
 /**
  * The visually-hidden data table must not render again for a pointer move.

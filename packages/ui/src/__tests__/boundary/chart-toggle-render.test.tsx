@@ -3,6 +3,7 @@ import { cartesianDrawing } from '../../modules/chart/engine/chart-cartesian/dra
 import { LineChart } from '../../modules/chart/line-chart'
 import { act, fireEvent, getSlot, renderUI } from '../helpers'
 import { legendItem } from '../helpers/chart-legend'
+import '../setup/lazy-modules'
 
 /**
  * A legend toggle on a static chart does only the work that the toggle needs.

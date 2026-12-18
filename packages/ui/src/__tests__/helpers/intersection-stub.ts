@@ -1,4 +1,5 @@
 import { act } from '@testing-library/react'
+import * as React from 'react'
 
 /**
  * The `IntersectionObserver` of the jsdom suites. `setup/jsdom-stubs.ts`
@@ -12,12 +13,12 @@ import { act } from '@testing-library/react'
  * the environment cannot tell, show it. Thus by default the stub reports each
  * target as intersecting, once, when an observer watches it.
  *
- * The stub reports that entry in a microtask, in `act`, as a browser reports it
- * after the `observe` call returns. Motion shares one observer among the
- * elements of each root and each set of options. Its `useInView` keeps the
- * stop function that `observeIntersection` returns, and calls it in the
- * callback. A report in the `observe` call gets to the callback before that
- * function exists.
+ * The stub reports that entry in a microtask, in `act` ({@link reportInAct}),
+ * as a browser reports it after the `observe` call returns. Motion shares one
+ * observer among the elements of each root and each set of options. Its
+ * `useInView` keeps the stop function that `observeIntersection` returns, and
+ * calls it in the callback. A report in the `observe` call gets to the
+ * callback before that function exists.
  *
  * Motion keeps each shared observer for the life of its document, and the
  * document lives across the cases of a worker. Thus a case cannot install a new
@@ -26,6 +27,29 @@ import { act } from '@testing-library/react'
  * with {@link controlIntersection}, and {@link releaseIntersection} puts the
  * default back after each case.
  */
+
+/** The internals of React that hold the queue of the open `act` scope. */
+const { __CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE: internals } =
+	React as unknown as {
+		__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE: { actQueue: unknown[] | null }
+	}
+
+/**
+ * Runs `report` in the `act` scope that is open, or in a scope of its own when
+ * no scope is open.
+ *
+ * @remarks
+ * An awaited `act` keeps its queue for a task after its callback ends, and
+ * flushes the queue in that task. An observer can start in an effect of the
+ * flush. A new `act` in that gap removes the queue when it ends. Thus each
+ * update after it is outside `act`, also an update that has no relation to
+ * the observer. React has no public API that tells whether a scope is open,
+ * so the stub reads the queue.
+ */
+function reportInAct(report: () => void): void {
+	if (internals.actQueue === null) act(report)
+	else report()
+}
 
 type Watch = { target: Element; observer: StubIntersectionObserver }
 
@@ -60,7 +84,7 @@ export class StubIntersectionObserver implements IntersectionObserver {
 			return
 		}
 
-		queueMicrotask(() => act(() => this.report(target, true)))
+		queueMicrotask(() => reportInAct(() => this.report(target, true)))
 	}
 
 	unobserve(target: Element): void {

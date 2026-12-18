@@ -4,17 +4,9 @@ import type { ReactNode } from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useIdlePreload } from '../../hooks/use-idle-preload'
 import { useLazyModule } from '../../hooks/use-lazy-module'
-import { createLazyModule } from '../../utilities/lazy-module'
+import { confirmModule } from './confirm-loader'
 import type { ConfirmFunction, ConfirmOptions } from './context'
 import { ConfirmContext } from './context'
-
-/**
- * The module of the dialog. The host loads it in idle time after the
- * hydration. Thus the app does not load the dialog before it hydrates, and the
- * first question does not wait for it.
- * @internal
- */
-const confirmModule = createLazyModule(() => import('./confirm'))
 
 /** The callbacks of the promise of the open question. @internal */
 type Resolvers = { resolve: (confirmed: boolean) => void; reject: (error: unknown) => void }

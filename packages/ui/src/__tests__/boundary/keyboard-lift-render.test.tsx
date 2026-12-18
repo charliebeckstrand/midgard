@@ -12,6 +12,7 @@ import {
 } from '../../modules/kanban'
 import { useSortableItem } from '../../primitives/sortable/use-sortable-item'
 import { act, fireEvent, present, renderUI } from '../helpers'
+import '../setup/lazy-modules'
 
 /**
  * A keyboard lift renders only the item that lifts and the item that drops. A

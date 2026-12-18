@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
 import { renderUI } from '../helpers'
+import '../setup/lazy-modules'
 
 /**
  * The grow stagger of an animated bar run stays within a beat, however long the

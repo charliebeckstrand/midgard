@@ -5,6 +5,7 @@ import { JsonTreeBranchHeader } from '../../components/json-tree/json-tree-branc
 import { JsonTreeLeafRow } from '../../components/json-tree/json-tree-leaf-row'
 import type { JsonValue } from '../../components/json-tree/types'
 import { act, fireEvent, renderUI, screen } from '../helpers'
+import '../setup/lazy-modules'
 
 /**
  * A toggle in a JsonTree renders only the rows whose open state changed.

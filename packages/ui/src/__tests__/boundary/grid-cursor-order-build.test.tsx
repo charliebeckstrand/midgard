@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { renderUI } from '../helpers'
+import '../setup/lazy-modules'
 
 // Counts the builds of the cursor order.
 const builds = vi.hoisted(() => ({ order: 0 }))

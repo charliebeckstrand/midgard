@@ -3,6 +3,7 @@ import { MapPlat, MapPoints } from '../../modules/map'
 import { MapDot } from '../../modules/map/map-dot'
 import { allRegions, fireEvent, renderUI } from '../helpers'
 import { FIXTURE_GEOJSON, FIXTURE_ROWS } from '../helpers/map-geography'
+import '../setup/lazy-modules'
 
 /**
  * A plural mark must not redraw its dots for a hover that does not change what

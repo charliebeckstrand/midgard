@@ -12,6 +12,7 @@ import { LegendSwitch } from '../../plot/legend/legend-switch'
 import { usePlotSweep } from '../../plot/use-plot-sweep'
 import { rangeKeys } from '../../utilities/range-keys'
 import { act, renderUI } from '../helpers'
+import '../setup/lazy-modules'
 
 /**
  * A parent render with equal data and series must not render the hidden data

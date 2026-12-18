@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
+import '../setup/lazy-modules'
 
 // The editing layer of the grid is in a chunk of its own, and only an editable
 // grid loads it. In the `unit` project, each file that reaches the grid loads
@@ -11,6 +12,13 @@ import { Grid } from '../../modules/grid'
 //
 // The mock gives the real module, counts each load of it, and holds the load
 // until the case releases it.
+//
+// The release starts the first load of the real module, so on a cold cache
+// the `findByRole` wait includes its transform (CONVENTIONS §10.14). The case
+// times only the grid, so the file loads the real module at collection.
+// `vi.importActual` goes around the mock, so the mock still counts and holds
+// the import of the grid. After the release, the factory gives the loaded
+// module.
 
 const loads = vi.hoisted(() => {
 	let release = () => {}
@@ -29,6 +37,8 @@ vi.mock('../../modules/grid/grid-data-editable', async (importOriginal) => {
 
 	return importOriginal()
 })
+
+await vi.importActual('../../modules/grid/grid-data-editable')
 
 type Row = { id: number; name: string }
 

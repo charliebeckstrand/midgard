@@ -6,6 +6,7 @@ import { useGridPinnedOffsets } from '../../modules/grid/use-grid-pinned-offsets
 import { useGridTruncation } from '../../modules/grid/use-grid-truncation'
 import type { HeldPointer } from '../helpers'
 import { act, fireEvent, frames, holdPointer, renderUI, screen } from '../helpers'
+import '../setup/lazy-modules'
 
 vi.mock('../../modules/grid/use-grid-truncation', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('../../modules/grid/use-grid-truncation')>()

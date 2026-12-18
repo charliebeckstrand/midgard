@@ -4,6 +4,7 @@ import { LineChart } from '../../modules/chart/line-chart'
 import { ScatterChart } from '../../modules/chart/scatter-chart'
 import { act, allBySlot, bySlot, fireEvent, renderUI } from '../helpers'
 import { CHART_RECEDE } from '../helpers/recede'
+import '../setup/lazy-modules'
 
 /**
  * A hover renders only the animated marks whose emphasis changed.

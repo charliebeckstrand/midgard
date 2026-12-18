@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { cachedRegionCentroids } from '../../modules/map/engine/map-geometry/cache'
 import { fireEvent, getSlot, present, renderUI } from '../helpers'
 import { categoricalPlat } from '../helpers/map-plat'
+import '../setup/lazy-modules'
 
 /**
  * The keyboard cursor's stops must stay off the mount and the resize paths.
