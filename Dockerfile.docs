@@ -10,7 +10,7 @@
 
 # Keep the same version as `.node-version`.
 # `dockerfile-pin-boundary.test.ts` in shared checks it.
-ARG NODE_VERSION=26.15.1
+ARG NODE_VERSION=26
 
 FROM node:${NODE_VERSION}-alpine AS base
 # Keep the same version as the `packageManager` field of the root `package.json`.
