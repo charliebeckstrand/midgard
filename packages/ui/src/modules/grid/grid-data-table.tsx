@@ -1,13 +1,10 @@
 'use client'
 
-import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode } from 'react'
-import { useState } from 'react'
 import type { TableElementProps } from '../../components/table'
 import { Table } from '../../components/table'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
-import { useFocusKeep } from '../../primitives/focus/use-focus-keep'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/grid'
 import type { scale } from '../../recipes/kata/table'
@@ -109,33 +106,6 @@ type GridDataTableProps<T> = {
 }
 
 /**
- * Makes the `<table>` of a grid with no cursor focusable until the focus
- * leaves it, and returns it, as the target of the focus keep. At rest, the
- * table has no `tabindex`. Thus a click in a cell does not move the focus to
- * the table, and Tab goes on from the place of the click.
- *
- * @remarks A switch of the window sends a blur too. The table then keeps its
- * `tabindex`, so the focus comes back to it.
- */
-function holdFocus(table: HTMLTableElement): HTMLTableElement {
-	if (table.hasAttribute('tabindex')) return table
-
-	table.tabIndex = -1
-
-	const release = () => {
-		if (!table.ownerDocument.hasFocus()) return
-
-		table.removeEventListener('blur', release)
-
-		if (table.getAttribute('tabindex') === '-1') table.removeAttribute('tabindex')
-	}
-
-	table.addEventListener('blur', release)
-
-	return table
-}
-
-/**
  * The table tree of {@link GridData}: the `<Table>`, its head, the new-row
  * slot, the body, and the grand-total row. It also sets the cursor store, the
  * editing contexts, the highlight query, and the scroll container around them.
@@ -160,18 +130,6 @@ export function GridDataTable<T>({
 	highlightQuery,
 }: GridDataTableProps<T>) {
 	const intl = useIntl()
-
-	const [tableElement, setTableElement] = useState<HTMLTableElement | null>(null)
-
-	const tableRef = useComposedRefs(table.props.ref, setTableElement)
-
-	// A focused part of the table can leave the DOM. An example is the Retry
-	// button of the error slot when the retry loads. The focus then goes to the
-	// `<table>`, which has the name of the grid, and not to the page (WCAG 2.4.3).
-	// A cursor grid does the same with its own tab stop (`useGridTabStops`).
-	useFocusKeep(cursor.cursorEnabled ? null : tableElement, {
-		restore: () => (tableElement ? holdFocus(tableElement) : null),
-	})
 
 	// The new-row slot, in a body section of its own beside the data body (see
 	// `GridNewRow`). At the top it takes the first index after the header rows,
@@ -213,7 +171,7 @@ export function GridDataTable<T>({
 				)}
 				tableProps={resolveTableProps({
 					intl,
-					tableProps: { ...table.props, ref: tableRef },
+					tableProps: table.props,
 					// The cursor's tab stop, active-cell pointer, and key/focus handlers.
 					navTableProps: cursor.navTableProps,
 					loading,
