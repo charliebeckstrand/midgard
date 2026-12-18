@@ -66,10 +66,11 @@ export type CurrencyInputProps = Omit<
 	precision?: number
 	/**
 	 * The lowest amount. A commit on blur or `Enter` clamps to it. A `min` of
-	 * zero or more removes a typed minus sign, and a phone shows a decimal
-	 * keypad. A negative amount from outside keeps its sign until the commit.
-	 * A `min` below zero keeps the minus sign, and a phone shows its
-	 * text keyboard, because the decimal keypad has no minus key.
+	 * zero or more asks for a decimal keypad, and it removes a typed minus sign
+	 * from a text with no sign. The sign of a negative amount from outside stays
+	 * in the text until the commit. A `min` below zero keeps the minus sign,
+	 * and a phone shows its text keyboard, because the decimal keypad has no
+	 * minus key.
 	 * @defaultValue 0
 	 */
 	min?: number

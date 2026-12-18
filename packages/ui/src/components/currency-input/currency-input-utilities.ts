@@ -209,10 +209,10 @@ function withDecimalAt(text: string, index: number, decimal: string) {
 
 /**
  * Whether the text of a field keeps a minus sign. A field with a `min` below
- * zero keeps it. A field with a `min` of zero or more removes a typed sign, so
- * its text holds a sign only from an amount from outside, such as a
- * `defaultValue` of -25. That sign stays while the user edits, and the commit
- * then clamps the amount to `min`.
+ * zero keeps it. A field with a `min` of zero or more keeps a sign only while
+ * the text before the edit holds one. Such a sign comes from an amount from
+ * outside, such as a `defaultValue` of -25. A commit then clamps the amount to
+ * `min`.
  *
  * @param min - The `min` of the field.
  * @param prev - The text before the edit.
