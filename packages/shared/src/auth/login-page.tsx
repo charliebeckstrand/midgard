@@ -5,8 +5,8 @@ import { startAuthentication } from '@simplewebauthn/browser'
 import type { SignInProvider } from 'auth'
 import dynamic from 'next/dynamic'
 import { useRouter, useSearchParams } from 'next/navigation'
-import type { ReactNode } from 'react'
-import { Suspense } from 'react'
+import type { ReactNode, RefObject } from 'react'
+import { Suspense, useRef } from 'react'
 import { Button } from 'ui/button'
 import { Field, Label, Message } from 'ui/fieldset'
 import { Input } from 'ui/input'
@@ -75,8 +75,12 @@ function signInError(code: string): MessageDescriptor {
  * query, so it skips the nearest `Suspense` boundary and leaves that part to the
  * client. Keep this component in its own boundary, so that the rest of the form
  * stays in the prerendered HTML.
+ *
+ * The notice shows when the page loads, so no control started it. When the
+ * user dismisses an error, the focus moves to `returnFocusTo`, the first field
+ * of the form under the notice.
  */
-function QueryNotice() {
+function QueryNotice({ returnFocusTo }: { returnFocusTo: RefObject<HTMLElement | null> }) {
 	const intl = useIntl()
 
 	const params = useSearchParams()
@@ -84,11 +88,19 @@ function QueryNotice() {
 	const error = params.get('error')
 
 	if (error) {
-		return <ErrorAlert key={error}>{intl.formatMessage(signInError(error))}</ErrorAlert>
+		return (
+			<ErrorAlert key={error} returnFocusTo={returnFocusTo}>
+				{intl.formatMessage(signInError(error))}
+			</ErrorAlert>
+		)
 	}
 
 	if (params.get('expired') === 'true') {
-		return <ErrorAlert>{intl.formatMessage(authMessages.expired)}</ErrorAlert>
+		return (
+			<ErrorAlert returnFocusTo={returnFocusTo}>
+				{intl.formatMessage(authMessages.expired)}
+			</ErrorAlert>
+		)
 	}
 
 	if (params.get('reset') === 'true') {
@@ -203,6 +215,8 @@ export function LoginPage({
 
 	const [leaving, leave] = useLeaving()
 
+	const emailField = useRef<HTMLInputElement>(null)
+
 	const home = () => router.push('/')
 
 	// Runs `next` after a success, and gives the message of the gateway on a
@@ -294,12 +308,12 @@ export function LoginPage({
 					<FormError className="w-full" />
 
 					<Suspense>
-						<QueryNotice />
+						<QueryNotice returnFocusTo={emailField} />
 					</Suspense>
 
 					<Field>
 						<Label>{intl.formatMessage(authMessages.email)}</Label>
-						<Input type="email" name="email" autoComplete="email" />
+						<Input ref={emailField} type="email" name="email" autoComplete="email" />
 						<Message name="email" />
 					</Field>
 
