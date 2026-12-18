@@ -85,6 +85,28 @@ describe('CurrencyInput', () => {
 		expect(input.value).toBe('1,257.89')
 	})
 
+	// A Delete of the digit before a group separator leaves the separator, so the
+	// caret stays, and the next Backspace removes the digit before the caret.
+	it('keeps the caret before a group separator when a forward delete removes a digit', async () => {
+		const { input, user } = renderCurrency()
+
+		await user.type(input, '123456')
+
+		expect(input.value).toBe('123,456')
+
+		input.setSelectionRange(2, 2)
+
+		await user.keyboard('{Delete}')
+
+		expect(input.value).toBe('12,456')
+
+		expect(input.selectionStart).toBe(2)
+
+		await user.keyboard('{Backspace}')
+
+		expect(input.value).toBe('1,456')
+	})
+
 	it('keeps the caret in place when the format removes a minus sign at the start', async () => {
 		const { input, user } = renderCurrency()
 
