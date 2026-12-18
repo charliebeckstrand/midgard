@@ -7481,7 +7481,7 @@
 	},
 	"docs.prop.min": {
 		"defaultMessage": "Min",
-		"description": "The label of a field of a playground in the docs. The field sets the prop min of Slider."
+		"description": "The label of a field of a playground in the docs. The field sets the prop min of CurrencyInput, Slider."
 	},
 	"docs.prop.minChange": {
 		"defaultMessage": "Min change",

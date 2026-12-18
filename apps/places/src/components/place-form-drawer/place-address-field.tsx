@@ -40,8 +40,9 @@ function AddressInputField() {
 
 /**
  * The latitude and the longitude, in decimal degrees. A pick in the search
- * fills them. The keyboard of a touch screen shows the decimal keys, and the
- * reader types the minus sign of a south latitude or a west longitude.
+ * fills them. The reader types the minus sign of a south latitude or a west
+ * longitude. Thus the fields do not ask for the decimal keypad of a phone,
+ * because it has no minus key.
  */
 function CoordinateFields() {
 	return (
@@ -49,7 +50,7 @@ function CoordinateFields() {
 			<Field>
 				<Label>Latitude</Label>
 
-				<Input name="latitude" inputMode="decimal" autoComplete="off" placeholder="45.6789" />
+				<Input name="latitude" autoComplete="off" placeholder="45.6789" />
 
 				<Message name="latitude" />
 			</Field>
@@ -57,7 +58,7 @@ function CoordinateFields() {
 			<Field>
 				<Label>Longitude</Label>
 
-				<Input name="longitude" inputMode="decimal" autoComplete="off" placeholder="-123.4567" />
+				<Input name="longitude" autoComplete="off" placeholder="-123.4567" />
 
 				<Message name="longitude" />
 			</Field>
