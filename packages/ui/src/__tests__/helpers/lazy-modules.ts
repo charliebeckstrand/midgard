@@ -21,8 +21,8 @@ import { loadQueryBuilderDnd } from '../../modules/query/query-builder/use-query
  *   on the order.
  * - A `QueryBuilder` that reorders loads its pointer drag, and its tree mounts
  *   again when the drag arrives.
- * - A `UIProvider` mounts a `ToastHost` and a `ConfirmHost`, and each example
- *   frame of the docs mounts a `ToastHost`. Each host loads its module 1 s
+ * - A `UIProvider` mounts a `ToastHost` and a `ConfirmHost`, and each viewport
+ *   frame of a docs example mounts a `ToastHost`. Each host loads its module 1 s
  *   after the mount, and then renders again. A case that lives longer than 1 s,
  *   such as a docs page smoke case, thus starts the load, and the load can end
  *   between two `act` calls of the case. The host then renders outside `act`,
