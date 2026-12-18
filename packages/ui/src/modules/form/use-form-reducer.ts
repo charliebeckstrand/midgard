@@ -15,7 +15,6 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import type { FormActions, FormStateValue, FormStore } from '../../primitives/form/context'
 import type { FormFieldTargets } from '../../primitives/form/form-field-targets'
 import { hasFormIssues } from '../../primitives/form/form-issues'
-import { dirtyFields as deriveDirtyFields } from './engine/form-dirty'
 import { formReducer } from './engine/form-reducer'
 import { normalizeErrors } from './engine/form-validate'
 import type { FieldCheck, FormAction, FormState } from './engine/types'
@@ -91,6 +90,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			errors: {},
 			touched: {},
 			external: {},
+			dirty: {},
 			checks: {},
 			waits: {},
 			settledIssues: {},
@@ -119,7 +119,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	// consumer gives a new `onReset` on each render.
 	const reportReset = useStableEvent(() => onReset?.())
 
-	const { values, defaults, errors, touched: touchedFields, checks, formError } = state
+	const { values, dirty: dirtyFields, errors, touched: touchedFields, checks, formError } = state
 
 	useFormChecks(checks, dispatch)
 
@@ -140,9 +140,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		}
 	}, [settledIssues, targets])
 
-	const dirtyFields = useMemo(() => deriveDirtyFields(values, defaults), [values, defaults])
-
-	const dirty = useMemo(() => Object.values(dirtyFields).some(Boolean), [dirtyFields])
+	const dirty = useMemo(() => Object.keys(dirtyFields).length > 0, [dirtyFields])
 
 	// Derived from the live `errors` map, which includes server / external errors
 	// from `setErrors` or an `onSubmit` `{ fieldErrors }` return. The reducer

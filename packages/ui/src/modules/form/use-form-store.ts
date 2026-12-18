@@ -10,11 +10,11 @@ import { createFormStore } from './engine/form-store'
  *
  * The reducer stays the source of the state. A layout effect copies each
  * committed `formState` into the store before paint, and tells the
- * subscribers. A field whose part did not change does not render again, so a
- * keystroke in one field renders only that field.
+ * subscribers. The store tells a field only when its part changes, so a
+ * keystroke in one field reads and renders only that field.
  *
- * @returns A referentially stable `FormStore` (`subscribe` / `getState` /
- * `getServerState`) that `FormProvider` puts in context.
+ * @returns A referentially stable `FormStore` (`subscribe` / `subscribeField` /
+ * `getState` / `getServerState`) that `FormProvider` puts in context.
  * @internal
  */
 export function useFormStore(formState: FormStateValue): FormStore {

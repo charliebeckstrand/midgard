@@ -22,6 +22,7 @@ function initialState(): FormState<Values> {
 		errors: {},
 		touched: {},
 		external: {},
+		dirty: {},
 		checks: {},
 		waits: {},
 		settledIssues: {},
@@ -410,6 +411,58 @@ describe('formReducer', () => {
 			expect(next.values).toEqual({ name: 'Ada', age: 0 })
 		})
 
+		it('marks the field dirty while its value differs from its default', () => {
+			const write = (state: FormState<Values>, name: string) =>
+				formReducer(state, {
+					type: 'set-value',
+					name,
+					value: name === 'name' ? 'Ada' : 0,
+					validate: undefined,
+					validateOn: 'submit',
+				})
+
+			const dirty = write(initialState(), 'name')
+
+			expect(dirty.dirty).toEqual({ name: true })
+
+			expect(write(dirty, 'age').dirty).toBe(dirty.dirty)
+
+			const clean = formReducer(dirty, {
+				type: 'set-value',
+				name: 'name',
+				value: '',
+				validate: validators,
+				validateOn: 'change',
+			})
+
+			expect(clean.dirty).toEqual({})
+		})
+
+		it('compares a structured value with its default by content', () => {
+			type Tagged = { tags: string[]; when: Date }
+
+			const prior: FormState<Tagged> = {
+				...initialState(),
+				values: { tags: ['a'], when: new Date(0) },
+				defaults: { tags: ['a'], when: new Date(0) },
+			}
+
+			const set = (name: keyof Tagged, value: unknown) =>
+				formReducer(prior, {
+					type: 'set-value',
+					name,
+					value,
+					validate: undefined,
+					validateOn: 'submit',
+				})
+
+			expect(set('tags', ['a']).dirty).toBe(prior.dirty)
+
+			expect(set('when', new Date(0)).dirty).toBe(prior.dirty)
+
+			expect(set('tags', ['a', 'b']).dirty).toEqual({ tags: true })
+		})
+
 		it('does not validate when validateOn is "submit"', () => {
 			const prior: FormState<Values> = {
 				values: { name: '', age: 0 },
@@ -417,6 +470,7 @@ describe('formReducer', () => {
 				errors: { name: ['stale'] },
 				touched: {},
 				external: {},
+				dirty: {},
 				checks: {},
 				waits: {},
 				settledIssues: {},
@@ -480,6 +534,7 @@ describe('formReducer', () => {
 				errors: { confirm: ['mismatch'] },
 				touched: { password: true },
 				external: {},
+				dirty: {},
 				checks: {},
 				waits: {},
 				settledIssues: {},
@@ -505,6 +560,7 @@ describe('formReducer', () => {
 					errors: { name: ['taken'] },
 					touched: { name: true, age: true },
 					external: { name: true },
+					dirty: {},
 					checks: {},
 					waits: {},
 					settledIssues: {},
@@ -609,6 +665,7 @@ describe('formReducer', () => {
 				errors: {},
 				touched: { name: true },
 				external: {},
+				dirty: {},
 				checks: {},
 				waits: {},
 				settledIssues: {},
@@ -646,6 +703,7 @@ describe('formReducer', () => {
 				errors: { name: ['stale'] },
 				touched: {},
 				external: {},
+				dirty: {},
 				checks: {},
 				waits: {},
 				settledIssues: {},
@@ -671,6 +729,7 @@ describe('formReducer', () => {
 				errors: { name: ['server'] },
 				touched: { name: true },
 				external: { name: true },
+				dirty: {},
 				checks: {},
 				waits: {},
 				settledIssues: {},
@@ -698,6 +757,7 @@ describe('formReducer', () => {
 				errors: { age: ['prev'] },
 				touched: {},
 				external: {},
+				dirty: {},
 				checks: {},
 				waits: {},
 				settledIssues: {},
@@ -736,6 +796,7 @@ describe('formReducer', () => {
 				errors: { age: ['taken'] },
 				touched: { age: true },
 				external: { age: true },
+				dirty: {},
 				checks: {},
 				waits: {},
 				settledIssues: {},
@@ -788,6 +849,7 @@ describe('formReducer', () => {
 				errors: { name: ['oops'] },
 				touched: { name: true, age: true },
 				external: { name: true },
+				dirty: { name: true, age: true },
 				checks: {},
 				waits: {},
 				settledIssues: {},
@@ -805,6 +867,7 @@ describe('formReducer', () => {
 				errors: {},
 				touched: {},
 				external: {},
+				dirty: {},
 				checks: {},
 				waits: {},
 				settledIssues: {},
@@ -821,6 +884,7 @@ describe('formReducer', () => {
 				errors: { name: ['oops'] },
 				touched: { name: true },
 				external: {},
+				dirty: {},
 				checks: {},
 				waits: {},
 				settledIssues: {},
@@ -845,6 +909,7 @@ describe('formReducer', () => {
 				errors: { age: ['too young'] },
 				touched: { name: true },
 				external: { age: true },
+				dirty: { name: true, age: true },
 				checks: {},
 				waits: {},
 				settledIssues: {},
@@ -859,6 +924,8 @@ describe('formReducer', () => {
 			expect(next.values).toEqual({ name: 'Grace', age: 45 })
 
 			expect(next.defaults).toBe(next.values)
+
+			expect(next.dirty).toEqual({})
 
 			expect(next.errors).toBe(prior.errors)
 
@@ -876,6 +943,7 @@ describe('formReducer', () => {
 				errors: {},
 				touched: {},
 				external: {},
+				dirty: {},
 				checks: {},
 				waits: {},
 				settledIssues: {},
@@ -896,6 +964,7 @@ describe('formReducer', () => {
 				errors: { name: ['stale'] },
 				touched: {},
 				external: { name: true },
+				dirty: {},
 				checks: {},
 				waits: {},
 				settledIssues: {},
