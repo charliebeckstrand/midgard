@@ -89,11 +89,21 @@ describe('createFormStore', () => {
 
 		expect(email).toHaveBeenCalledOnce()
 
+		publish({
+			...store.getState(),
+			values: { name: 'Jo', email: '' },
+			validatingFields: { email: true },
+		})
+
+		expect(name).toHaveBeenCalledTimes(2)
+
+		expect(email).toHaveBeenCalledTimes(2)
+
 		publish({ ...store.getState(), submitting: true })
 
-		expect(name).toHaveBeenCalledOnce()
+		expect(name).toHaveBeenCalledTimes(2)
 
-		expect(email).toHaveBeenCalledOnce()
+		expect(email).toHaveBeenCalledTimes(2)
 	})
 
 	it('stops a field listener that unsubscribes', () => {

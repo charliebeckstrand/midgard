@@ -1849,6 +1849,23 @@ describe('useFormField', () => {
 		expect(result.current?.dirty).toBe(true)
 	})
 
+	it('follows the field that a new name binds', () => {
+		const wrapper = makeFormWrapper({ defaultValues: { name: 'Ada', email: '' } })
+
+		const { result, rerender } = renderHook(
+			({ name }) => ({ field: useFormField(name), actions: useFormActions() }),
+			{ wrapper, initialProps: { name: 'name' } },
+		)
+
+		rerender({ name: 'email' })
+
+		act(() => {
+			result.current.actions?.setValue('email', 'ada@example.com')
+		})
+
+		expect(result.current.field?.value).toBe('ada@example.com')
+	})
+
 	it('marks the field as touched via setTouched', () => {
 		const wrapper = makeFormWrapper({ defaultValues: { name: 'Ada' } })
 
