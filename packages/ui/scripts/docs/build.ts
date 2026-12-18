@@ -282,53 +282,43 @@ export function fontsKey(fonts: ReadonlySet<string>): string {
 	return [...fonts].sort().join('+')
 }
 
-/**
- * A key that names the variant of `file` for `marks` and `fonts`: empty for
- * the default body. Only an HTML file has variants.
- */
-function variantKey(file: string, marks: RootMarks, fonts: ReadonlySet<string>): string {
-	if (!file.endsWith('.html')) return ''
-
-	const key = `${marksKey(marks)}:${fontsKey(fonts)}`
-
-	return key === ':' ? '' : key
-}
-
-/**
- * The brotli quality and the gzip level of a body, by its kind. Each reader
- * with no cookies gets the default body, so the server compresses it once at
- * the best level. A reader can ask for a new variant with each new cookie, so
- * a variant takes a faster level. Thus a flood of new cookies costs the server
- * less time.
- */
+/** The brotli quality and the gzip level of each effort of compression. */
 const LEVELS = {
-	default: { br: 9, gzip: 9 },
-	variant: { br: 5, gzip: 6 },
+	best: { br: 9, gzip: 9 },
+	fast: { br: 5, gzip: 6 },
 } as const satisfies Record<string, Record<Encoding, number>>
+
+/**
+ * An effort of compression: `best` for a body that many readers share, and
+ * `fast` for a body that one reader can make the server compress.
+ */
+export type Effort = keyof typeof LEVELS
 
 /**
  * The body of `file` in `encoding`, or as it is on the disk with no coding.
  * An HTML file has `marks` on its root element ({@link markRoot}). It also has
  * the font sources for a reader who has the font files of `fonts`. The server
- * keeps the compressed file for each set of marks and fonts, as a CDN does,
- * until the cache drops it ({@link bodyCache}). The key holds the time and the
- * size of the file, so a new build at the same path gets new bodies.
+ * compresses the body at the levels of `effort`. It keeps the compressed file
+ * for each set of marks and fonts, as a CDN does, until the cache drops it
+ * ({@link bodyCache}). The key holds the time and the size of the file, so a
+ * new build at the same path gets new bodies.
  */
 export async function readBody(
 	file: string,
 	encoding?: Encoding,
 	marks: RootMarks = NO_MARKS,
 	fonts: ReadonlySet<string> = NO_FONTS,
+	effort: Effort = 'best',
 ): Promise<Buffer> {
 	if (encoding === undefined) return readContent(file, marks, fonts)
 
 	const { mtimeMs, size } = await stat(file)
 
-	const variant = variantKey(file, marks, fonts)
+	const key = `${encoding}:${effort}:${file}:${mtimeMs}:${size}:${file.endsWith('.html') ? `${marksKey(marks)}:${fontsKey(fonts)}` : ''}`
 
-	const level = LEVELS[variant ? 'variant' : 'default'][encoding]
+	const level = LEVELS[effort][encoding]
 
-	return bodies(`${encoding}:${file}:${mtimeMs}:${size}:${variant}`, () =>
+	return bodies(key, () =>
 		readContent(file, marks, fonts).then((data) =>
 			encoding === 'br'
 				? brotli(data, { params: { [constants.BROTLI_PARAM_QUALITY]: level } })

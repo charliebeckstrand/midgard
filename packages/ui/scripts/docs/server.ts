@@ -43,7 +43,8 @@
  * A text file, such as HTML, a script, or a stylesheet, goes compressed with
  * brotli, or with gzip for a client that takes no brotli ({@link pickEncoding}).
  * The server keeps the compressed file for each set of root marks and font
- * files in memory, to a limit ({@link bodyCache}).
+ * files in memory, to a limit ({@link bodyCache}). A page that the cookies of
+ * a request change takes a faster level of compression ({@link pageEffort}).
  * Each file that is found has an entity tag, so a client that has a current
  * copy gets 304 and no body ({@link isFresh}).
  *
@@ -64,6 +65,7 @@ import { sectionRootClasses } from '../../src/docs/app/section-marks.ts'
 import { shortcutRootClasses } from '../../src/docs/kit/shortcut-marks.ts'
 import type { RootMarks } from '../../src/server/root-marks.ts'
 import { rootMarks } from '../../src/server/root-marks.ts'
+import type { Effort } from './build.ts'
 import {
 	CLIENT_DIR,
 	NO_FONTS,
@@ -116,6 +118,24 @@ function docsMarks(headers: IncomingHttpHeaders): RootMarks {
 			...shortcutRootClasses(headers['user-agent'], headers['sec-ch-ua-platform']?.toString()),
 		],
 	}
+}
+
+/**
+ * The effort of the compression of a page for the headers of a request, with
+ * `marks` and the font files of `fonts`. A request with no cookies gets one
+ * body for each platform, which many readers share, so the server compresses
+ * it at the best level. The cookies of a request can ask for a new body, so a
+ * body that the cookies change takes a faster level. Thus a flood of new
+ * cookies costs the server less time.
+ */
+function pageEffort(
+	headers: IncomingHttpHeaders,
+	marks: RootMarks,
+	fonts: ReadonlySet<string>,
+): Effort {
+	const shared = marksKey(marks) === marksKey(docsMarks({ ...headers, cookie: undefined }))
+
+	return shared && fonts.size === 0 ? 'best' : 'fast'
 }
 
 /**
@@ -208,7 +228,9 @@ async function respond(
 
 	const encoding = pickEncoding(file, request.headers['accept-encoding'])
 
-	const body = await readBody(file, encoding, marks, fonts).catch(() => undefined)
+	const effort = html ? pageEffort(request.headers, marks, fonts) : 'best'
+
+	const body = await readBody(file, encoding, marks, fonts, effort).catch(() => undefined)
 
 	if (body === undefined) {
 		response.writeHead(500).end()

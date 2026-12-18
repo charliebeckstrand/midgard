@@ -5,7 +5,7 @@ import path from 'node:path'
 import { brotliCompressSync, brotliDecompressSync, constants, gzipSync } from 'node:zlib'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
-	NO_MARKS,
+	NO_FONTS,
 	bodyCache,
 	cacheHeaders,
 	isFallback,
@@ -15,6 +15,7 @@ import {
 import { entityTag, isFresh, securityHeaders, serveDocs } from '../../../scripts/docs/server.ts'
 import { markRoot, rootMarks } from '../../server/root-marks.ts'
 import { rootRedirect } from '../app/root-redirect.ts'
+import { serveFonts } from '../plugin/font-files.ts'
 import { findPages } from '../plugin/pages.ts'
 
 // The server of the docs compresses each text file of the build, as a CDN
@@ -22,6 +23,27 @@ import { findPages } from '../plugin/pages.ts'
 // and no page gets the not-found page with status 404. A client with a current
 // copy of a file gets 304 and no body. The root path has no page, so it gets
 // a redirect to the first page. Each response has the security headers.
+
+/** The hash of the font file of the basic face of {@link PAGE}. */
+const FONT_HASH = '0123456789abcdef'
+
+/**
+ * A page with a basic font face, and text with little repetition, so that
+ * each level of compression gives other bytes.
+ */
+const PAGE = `<html lang="en"><head><style>@font-face{font-family:Sans;src:url(data:font/woff2;base64,AAAA),url(/assets/embedded-font-${FONT_HASH}.woff2);font-display:swap}</style></head>${Array.from(
+	{ length: 500 },
+	(_, index) =>
+		`<p>${['Button', 'Badge', 'Card', 'Dialog', 'Menu'][index % 5]} ${(index * 7919) % 1000}</p>`,
+).join('')}`
+
+/**
+ * {@link PAGE} as the server gives it, with the root classes `classes` and the
+ * font files of `fonts`.
+ */
+function makeContent(classes: string[], fonts: ReadonlySet<string> = NO_FONTS): string {
+	return serveFonts(markRoot(PAGE, { classes }), fonts)
+}
 
 /** `text` in brotli at `quality`. */
 function brotliAt(text: string, quality: number): Buffer {
@@ -130,44 +152,30 @@ describe('readBody', () => {
 
 	afterAll(() => rm(root, { recursive: true, force: true }))
 
-	it('compresses the default body at the best level, and a variant at a faster level', async () => {
+	it('compresses a body at the levels of its effort', async () => {
 		const file = path.join(root, 'index.html')
 
-		const units = ['Button', 'Badge', 'Card', 'Dialog', 'Menu', 'Table', 'Tabs']
-
-		// Text with little repetition, so that each level gives other bytes.
-		const page = `<html lang="en">${Array.from(
-			{ length: 500 },
-			(_, index) => `<p>${units[(index * index) % units.length]} ${(index * 7919) % 1000}</p>`,
-		).join('')}`
-
-		await writeFile(file, page)
+		await writeFile(file, PAGE)
 
 		const dark = rootMarks('theme=dark')
 
-		const marked = markRoot(page, dark)
+		const plain = makeContent([])
 
-		expect(await readBody(file, 'br')).toEqual(brotliAt(page, 9))
+		const marked = makeContent(['dark'])
 
-		expect(await readBody(file, 'gzip')).toEqual(gzipSync(page, { level: 9 }))
+		expect(await readBody(file, 'br')).toEqual(brotliAt(plain, 9))
 
-		expect(await readBody(file, 'br', dark)).toEqual(brotliAt(marked, 5))
+		expect(await readBody(file, 'gzip')).toEqual(gzipSync(plain, { level: 9 }))
 
-		expect(await readBody(file, 'gzip', dark)).toEqual(gzipSync(marked, { level: 6 }))
+		expect(await readBody(file, 'br', dark, NO_FONTS, 'fast')).toEqual(brotliAt(marked, 5))
 
-		expect(await readBody(file, 'br', NO_MARKS, new Set(['f00d']))).toEqual(brotliAt(page, 5))
-
-		expect(String(await readBody(file, undefined, dark))).toBe(marked)
-	})
-
-	it('compresses a file that is not HTML at the best level for each reader', async () => {
-		const file = path.join(root, 'entry.js')
-
-		await writeFile(file, 'button();'.repeat(100))
-
-		expect(await readBody(file, 'br', rootMarks('theme=dark'))).toEqual(
-			brotliAt('button();'.repeat(100), 9),
+		expect(await readBody(file, 'gzip', dark, NO_FONTS, 'fast')).toEqual(
+			gzipSync(marked, { level: 6 }),
 		)
+
+		expect(await readBody(file, 'br', dark)).toEqual(brotliAt(marked, 9))
+
+		expect(String(await readBody(file))).toBe(plain)
 	})
 
 	it('keeps a compressed body until the file changes', async () => {
@@ -285,6 +293,78 @@ describe('the root element of a page', () => {
 			server.close()
 		}
 	})
+})
+
+describe('the compression of a page', () => {
+	let root = ''
+
+	beforeAll(async () => {
+		root = await mkdtemp(path.join(tmpdir(), 'docs-server-'))
+
+		await mkdir(path.join(root, 'button'))
+
+		await writeFile(path.join(root, 'button', 'index.html'), PAGE)
+
+		await writeFile(path.join(root, 'entry.js'), PAGE)
+	})
+
+	afterAll(() => rm(root, { recursive: true, force: true }))
+
+	const windows = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+
+	const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'
+
+	it.each([
+		{
+			name: 'a page with no cookies',
+			target: '/button',
+			userAgent: windows,
+			cookie: '',
+			content: makeContent(['docs-mod-control']),
+			quality: 9,
+		},
+		{
+			name: 'a page with a cookie that marks the root',
+			target: '/button',
+			userAgent: windows,
+			cookie: 'theme=dark',
+			content: makeContent(['dark', 'docs-mod-control']),
+			quality: 5,
+		},
+		{
+			name: 'a page with the cookie of a font file',
+			target: '/button',
+			userAgent: mac,
+			cookie: `docs-font-${FONT_HASH}=1`,
+			content: makeContent([], new Set([FONT_HASH])),
+			quality: 5,
+		},
+		{
+			name: 'a file that is not HTML',
+			target: '/entry.js',
+			userAgent: windows,
+			cookie: 'theme=dark',
+			content: PAGE,
+			quality: 9,
+		},
+	])(
+		'compresses $name at brotli quality $quality',
+		async ({ target, userAgent, cookie, content, quality }) => {
+			const { origin, server } = await serveDocs(0, 'localhost', root)
+
+			try {
+				const response = await fetch(`${origin}${target}`, {
+					headers: { 'accept-encoding': 'br', 'user-agent': userAgent, cookie },
+				})
+
+				expect(response.headers.get('content-length')).toBe(
+					String(brotliAt(content, quality).length),
+				)
+			} finally {
+				server.close()
+			}
+		},
+	)
 })
 
 describe('the preload of the critical stylesheet', () => {
