@@ -134,6 +134,34 @@ describe('MaskInput', () => {
 		expect(input.selectionStart).toBe(4)
 	})
 
+	it('moves the caret past a run of two separators that a forward delete enters', async () => {
+		const formatArea = (raw: string) => {
+			const d = raw.replace(/\D/g, '').slice(0, 6)
+
+			return d.length <= 3 ? d : `(${d.slice(0, 3)}) ${d.slice(3)}`
+		}
+
+		const { container } = renderUI(<MaskInput mask={formatArea} defaultValue="555123" />)
+
+		const input = getSlot<HTMLInputElement>(container, 'mask-input')
+
+		expect(input.value).toBe('(555) 123')
+
+		input.focus()
+
+		input.setSelectionRange(4, 4)
+
+		const user = setupUser()
+
+		await user.keyboard('{Delete}')
+
+		expect(input.selectionStart).toBe(6)
+
+		await user.keyboard('{Delete}')
+
+		expect(input.value).toBe('(555) 23')
+	})
+
 	it('counts a typed `+` by default', async () => {
 		const formatSigned = (raw: string) => {
 			const sign = raw.startsWith('+') ? '+' : ''

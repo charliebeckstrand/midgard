@@ -54,27 +54,6 @@ function isForwardDelete(event: ChangeEvent<HTMLInputElement>) {
 	return native.inputType === 'deleteContentForward'
 }
 
-/**
- * True when the format put a separator at the caret that the raw text does not
- * have there: the character after the caret is meaningful in `raw`, and a
- * separator in `formatted`. A delete of a digit before a separator leaves the
- * separator in `raw` too, so it gives false.
- */
-function hasSeparatorPutBack(
-	raw: string,
-	cursor: number,
-	formatted: string,
-	cursorAfter: number,
-	meaningful: NonNullable<FormattedInputOptions['meaningful']>,
-) {
-	if (cursorAfter >= formatted.length || cursor >= raw.length) return false
-
-	return (
-		meaningful(raw.charAt(cursor), cursor, raw) &&
-		!meaningful(formatted.charAt(cursorAfter), cursorAfter, formatted)
-	)
-}
-
 const defaultMeaningful = (char: string) => /[A-Za-z0-9+]/.test(char)
 
 /**
@@ -116,13 +95,17 @@ export function useFormattedInput({
 
 		// A format puts back a separator that a forward delete removed, and the
 		// count keeps the caret before it. Then each next Delete removes the same
-		// separator again. So the caret goes past the separator, as a backspace
-		// after one moves the caret before it (WCAG 2.1.1). A delete of a digit
-		// keeps the caret where it is.
-		const stepPast =
-			isForwardDelete(event) && hasSeparatorPutBack(raw, cursor, formatted, cursorAfter, meaningful)
+		// separator again. So the caret goes past the separators, as a backspace
+		// after one moves the caret before it (WCAG 2.1.1). The step runs only when
+		// the run of separators at the caret is longer after the format. A delete
+		// of a digit leaves the run as it was, and the caret stays.
+		const runEnd = cursorPastSeparators(formatted, cursorAfter, meaningful)
 
-		setCaret(stepPast ? cursorPastSeparators(formatted, cursorAfter, meaningful) : cursorAfter)
+		const rawRun = cursorPastSeparators(raw, cursor, meaningful) - cursor
+
+		const stepPast = isForwardDelete(event) && runEnd - cursorAfter > rawRun
+
+		setCaret(stepPast ? runEnd : cursorAfter)
 
 		return formatted
 	}
