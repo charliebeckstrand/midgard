@@ -127,4 +127,18 @@ describe('createFormStore', () => {
 
 		expect(other).toHaveBeenCalledOnce()
 	})
+
+	it('calls only the listeners that a field held when the publish started', () => {
+		const initial = makeState({ name: '' })
+
+		const { store, publish } = createFormStore(initial)
+
+		const late = vi.fn()
+
+		store.subscribeField('name', () => store.subscribeField('name', late))
+
+		publish({ ...initial, values: { name: 'Jane' } })
+
+		expect(late).not.toHaveBeenCalled()
+	})
 })
