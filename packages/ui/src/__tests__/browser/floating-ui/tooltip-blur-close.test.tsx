@@ -82,4 +82,33 @@ describe('a tooltip that focus opened, on the blur (real engine)', () => {
 
 		expect(hits(link)).toBe(true)
 	})
+
+	// A press on a control of an `interactive` panel moves the focus from the
+	// trigger into the panel. The panel must stay for the click of that press.
+	it('stays open when the focus goes from the trigger into an interactive panel', async () => {
+		renderUI(
+			<Tooltip interactive>
+				<TooltipTrigger>
+					<button type="button">Details</button>
+				</TooltipTrigger>
+				<TooltipContent>
+					<button type="button">Read more</button>
+				</TooltipContent>
+			</Tooltip>,
+		)
+
+		await userEvent.keyboard('{Tab}')
+
+		tooltipLoad.release()
+
+		const inside = await screen.findByRole('button', { name: 'Read more' })
+
+		inside.focus()
+
+		await new Promise<void>((resolve) => queueMicrotask(resolve))
+
+		expect(inside).toBeInTheDocument()
+
+		expect(inside).toHaveFocus()
+	})
 })
