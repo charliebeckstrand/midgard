@@ -2,9 +2,10 @@
 import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { brotliDecompressSync, gunzipSync } from 'node:zlib'
+import { brotliCompressSync, brotliDecompressSync, constants, gzipSync } from 'node:zlib'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
+	NO_MARKS,
 	bodyCache,
 	cacheHeaders,
 	isFallback,
@@ -12,7 +13,7 @@ import {
 	readBody,
 } from '../../../scripts/docs/build.ts'
 import { entityTag, isFresh, securityHeaders, serveDocs } from '../../../scripts/docs/server.ts'
-import { rootMarks } from '../../server/root-marks.ts'
+import { markRoot, rootMarks } from '../../server/root-marks.ts'
 import { rootRedirect } from '../app/root-redirect.ts'
 import { findPages } from '../plugin/pages.ts'
 
@@ -21,6 +22,11 @@ import { findPages } from '../plugin/pages.ts'
 // and no page gets the not-found page with status 404. A client with a current
 // copy of a file gets 304 and no body. The root path has no page, so it gets
 // a redirect to the first page. Each response has the security headers.
+
+/** `text` in brotli at `quality`. */
+function brotliAt(text: string, quality: number): Buffer {
+	return brotliCompressSync(text, { params: { [constants.BROTLI_PARAM_QUALITY]: quality } })
+}
 
 describe('pickEncoding', () => {
 	it('takes brotli, else gzip, for a text file', () => {
@@ -124,18 +130,44 @@ describe('readBody', () => {
 
 	afterAll(() => rm(root, { recursive: true, force: true }))
 
-	it('gives the file in each coding, and with no coding', async () => {
+	it('compresses the default body at the best level, and a variant at a faster level', async () => {
 		const file = path.join(root, 'index.html')
 
-		await writeFile(file, '<p>Button</p>'.repeat(100))
+		const units = ['Button', 'Badge', 'Card', 'Dialog', 'Menu', 'Table', 'Tabs']
 
-		expect(String(brotliDecompressSync(await readBody(file, 'br')))).toBe(
-			'<p>Button</p>'.repeat(100),
+		// Text with little repetition, so that each level gives other bytes.
+		const page = `<html lang="en">${Array.from(
+			{ length: 500 },
+			(_, index) => `<p>${units[(index * index) % units.length]} ${(index * 7919) % 1000}</p>`,
+		).join('')}`
+
+		await writeFile(file, page)
+
+		const dark = rootMarks('theme=dark')
+
+		const marked = markRoot(page, dark)
+
+		expect(await readBody(file, 'br')).toEqual(brotliAt(page, 9))
+
+		expect(await readBody(file, 'gzip')).toEqual(gzipSync(page, { level: 9 }))
+
+		expect(await readBody(file, 'br', dark)).toEqual(brotliAt(marked, 5))
+
+		expect(await readBody(file, 'gzip', dark)).toEqual(gzipSync(marked, { level: 6 }))
+
+		expect(await readBody(file, 'br', NO_MARKS, new Set(['f00d']))).toEqual(brotliAt(page, 5))
+
+		expect(String(await readBody(file, undefined, dark))).toBe(marked)
+	})
+
+	it('compresses a file that is not HTML at the best level for each reader', async () => {
+		const file = path.join(root, 'entry.js')
+
+		await writeFile(file, 'button();'.repeat(100))
+
+		expect(await readBody(file, 'br', rootMarks('theme=dark'))).toEqual(
+			brotliAt('button();'.repeat(100), 9),
 		)
-
-		expect(String(gunzipSync(await readBody(file, 'gzip')))).toBe('<p>Button</p>'.repeat(100))
-
-		expect(String(await readBody(file))).toBe('<p>Button</p>'.repeat(100))
 	})
 
 	it('keeps a compressed body until the file changes', async () => {

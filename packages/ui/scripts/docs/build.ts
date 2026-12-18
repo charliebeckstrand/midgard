@@ -283,6 +283,30 @@ export function fontsKey(fonts: ReadonlySet<string>): string {
 }
 
 /**
+ * A key that names the variant of `file` for `marks` and `fonts`: empty for
+ * the default body. Only an HTML file has variants.
+ */
+function variantKey(file: string, marks: RootMarks, fonts: ReadonlySet<string>): string {
+	if (!file.endsWith('.html')) return ''
+
+	const key = `${marksKey(marks)}:${fontsKey(fonts)}`
+
+	return key === ':' ? '' : key
+}
+
+/**
+ * The brotli quality and the gzip level of a body, by its kind. Each reader
+ * with no cookies gets the default body, so the server compresses it once at
+ * the best level. A reader can ask for a new variant with each new cookie, so
+ * a variant takes a faster level. Thus a flood of new cookies costs the server
+ * less time.
+ */
+const LEVELS = {
+	default: { br: 9, gzip: 9 },
+	variant: { br: 5, gzip: 6 },
+} as const satisfies Record<string, Record<Encoding, number>>
+
+/**
  * The body of `file` in `encoding`, or as it is on the disk with no coding.
  * An HTML file has `marks` on its root element ({@link markRoot}). It also has
  * the font sources for a reader who has the font files of `fonts`. The server
@@ -300,13 +324,15 @@ export async function readBody(
 
 	const { mtimeMs, size } = await stat(file)
 
-	const key = `${encoding}:${file}:${mtimeMs}:${size}:${file.endsWith('.html') ? `${marksKey(marks)}:${fontsKey(fonts)}` : ''}`
+	const variant = variantKey(file, marks, fonts)
 
-	return bodies(key, () =>
+	const level = LEVELS[variant ? 'variant' : 'default'][encoding]
+
+	return bodies(`${encoding}:${file}:${mtimeMs}:${size}:${variant}`, () =>
 		readContent(file, marks, fonts).then((data) =>
 			encoding === 'br'
-				? brotli(data, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } })
-				: gzipAsync(data, { level: 9 }),
+				? brotli(data, { params: { [constants.BROTLI_PARAM_QUALITY]: level } })
+				: gzipAsync(data, { level }),
 		),
 	)
 }
