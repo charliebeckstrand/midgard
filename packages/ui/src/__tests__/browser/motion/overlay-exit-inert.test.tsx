@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
 import { CommandPalette, CommandPaletteItem } from '../../../components/command-palette'
@@ -287,5 +287,91 @@ describe('Overlay exit guard (real Motion)', () => {
 		await gone()
 
 		expect(onRun).toHaveBeenCalledOnce()
+	})
+
+	// A button takes a Space press on the release of the key, so the hold stops
+	// the release of each key that it held. The first release comes from the
+	// press of the confirm button, which the hold did not see go down.
+	it('stops the release of a held key at the trigger', async () => {
+		renderUI(<DeleteApp onDelete={() => {}} />)
+
+		const releases: string[] = []
+
+		screen
+			.getByRole('button', { name: 'Delete' })
+			.addEventListener('keyup', (event) => releases.push(event.key))
+
+		const confirm = await openConfirm()
+
+		confirm.focus()
+
+		await pressInExit(() => userEvent.keyboard('{Enter}{Enter}'))
+
+		await gone()
+
+		expect(releases).toEqual(['Enter'])
+	})
+
+	it('holds the keys of the trigger only', async () => {
+		const onNext = vi.fn()
+
+		renderUI(
+			<>
+				<DeleteApp onDelete={() => {}} />
+				<Button onClick={onNext}>Next</Button>
+			</>,
+		)
+
+		const next = screen.getByRole('button', { name: 'Next' })
+
+		const confirm = await openConfirm()
+
+		await pressInExit(async () => {
+			confirm.focus()
+
+			await userEvent.keyboard('{Escape}')
+
+			act(() => next.focus())
+
+			await userEvent.keyboard('{Enter}')
+		})
+
+		await gone()
+
+		expect(onNext).toHaveBeenCalledOnce()
+	})
+
+	// With no element to take the focus back, the focus stays on `<body>`, and
+	// the keys of the page go on.
+	it('holds no key on the body', async () => {
+		const overlay = (open: boolean) => (
+			<Overlay open={open} onOpenChange={() => {}}>
+				<button type="button">inside</button>
+			</Overlay>
+		)
+
+		const { rerender } = renderUI(overlay(true))
+
+		await waitForOverlayRest(screen.getByText('inside'))
+
+		const keys: string[] = []
+
+		const onKey = (event: KeyboardEvent) => keys.push(event.key)
+
+		document.addEventListener('keydown', onKey)
+
+		onTestFinished(() => document.removeEventListener('keydown', onKey))
+
+		await pressInExit(async () => {
+			rerender(overlay(false))
+
+			expect(document.body).toHaveFocus()
+
+			await userEvent.keyboard('{Enter}')
+		})
+
+		await gone()
+
+		expect(keys).toEqual(['Enter'])
 	})
 })

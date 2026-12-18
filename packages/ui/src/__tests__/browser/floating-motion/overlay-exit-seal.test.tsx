@@ -4,7 +4,7 @@ import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
 import { Confirm } from '../../../components/confirm'
 import { Overlay } from '../../../primitives/overlay/overlay'
-import { fireEvent, noop, renderUI, screen, waitFor } from '../../helpers'
+import { act, fireEvent, noop, renderUI, screen, waitFor } from '../../helpers'
 
 /**
  * A modal overlay seals the page only while it is open. A closed overlay stays
@@ -72,6 +72,42 @@ function DeleteApp({ onOpen, onDelete }: { onOpen: () => void; onDelete: () => v
 					setOpen(false)
 				}}
 			/>
+		</>
+	)
+}
+
+/** A page button, an overlay, and a second overlay that mounts above the first. */
+function Stack({ lower, upper }: { lower: boolean; upper: boolean }) {
+	return (
+		<>
+			<button type="button">Page</button>
+			<Overlay open={lower} onOpenChange={noop}>
+				<button type="button">Lower</button>
+			</Overlay>
+			<Overlay open={upper} onOpenChange={noop}>
+				<button type="button">Upper</button>
+			</Overlay>
+		</>
+	)
+}
+
+/** An overlay in a container, under a tab strip whose press closes the overlay. */
+function ScopedApp() {
+	const [open, setOpen] = useState(false)
+
+	const [box, setBox] = useState<HTMLDivElement | null>(null)
+
+	return (
+		<>
+			<Button onClick={() => setOpen(false)}>Tab strip</Button>
+			<div ref={setBox} className="relative h-64 w-96">
+				<Button onClick={() => setOpen(true)}>Open</Button>
+				{box && (
+					<Overlay open={open} onOpenChange={setOpen} container={box}>
+						<Button>Inside</Button>
+					</Overlay>
+				)}
+			</div>
 		</>
 	)
 }
@@ -182,5 +218,61 @@ describe('Overlay exit seal (real engine, real Motion)', () => {
 		expect(onOpen).toHaveBeenCalledOnce()
 
 		expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus()
+	})
+
+	// An overlay above that is in its exit owns the focus no longer. The lower
+	// overlay thus gives the focus back at its own close, and not only at the
+	// unmount of the upper overlay.
+	it('gives the focus back at the close while an overlay above it exits', async () => {
+		const { rerender } = renderUI(<Stack lower={false} upper={false} />)
+
+		const page = screen.getByText('Page')
+
+		page.focus()
+
+		rerender(<Stack lower upper={false} />)
+
+		act(() => screen.getByText('Lower').focus())
+
+		rerender(<Stack lower upper />)
+
+		act(() => screen.getByText('Upper').focus())
+
+		rerender(<Stack lower upper={false} />)
+
+		rerender(<Stack lower={false} upper={false} />)
+
+		// Both overlays are in their exit.
+		expect(document.querySelectorAll('[data-slot="overlay"]')).toHaveLength(2)
+
+		expect(page).toHaveFocus()
+
+		await gone()
+
+		expect(page).toHaveFocus()
+	})
+
+	// The page outside a container stays in the tab order. A press there that
+	// closes the overlay keeps the focus on the pressed control.
+	it('keeps the focus that left a scoped overlay before its close', async () => {
+		renderUI(<ScopedApp />)
+
+		await userEvent.click(trigger())
+
+		await waitFor(() => expect(sealed(trigger())).toBe(true))
+
+		const strip = screen.getByRole('button', { name: 'Tab strip' })
+
+		strip.focus()
+
+		fireEvent.click(strip)
+
+		expect(root()).not.toBeNull()
+
+		expect(strip).toHaveFocus()
+
+		await gone()
+
+		expect(strip).toHaveFocus()
 	})
 })

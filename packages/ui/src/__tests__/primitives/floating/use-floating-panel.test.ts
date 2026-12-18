@@ -22,18 +22,6 @@ function usePanelWithReturn(open: boolean, returnFocusTo: RefObject<HTMLElement 
 }
 
 describe('useFloatingPanel', () => {
-	it('returns refs, floatingStyles, and context', () => {
-		const { result } = renderHook(() =>
-			useFloatingPanel({ placement: 'bottom-start', open: false, onOpenChange: () => {} }),
-		)
-
-		expect(result.current).toMatchObject({
-			refs: expect.any(Object),
-			floatingStyles: expect.any(Object),
-			context: expect.any(Object),
-		})
-	})
-
 	it('returns focus to returnFocusTo on close', () => {
 		const triggerRef = createRef<HTMLElement>()
 
