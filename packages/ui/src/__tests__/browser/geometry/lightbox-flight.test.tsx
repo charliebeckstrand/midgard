@@ -2,13 +2,17 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import type { LightboxPhoto } from '../../../components/lightbox'
 import { Lightbox, LightboxTrigger } from '../../../components/lightbox'
-import { frames, present, renderUI, screen } from '../../helpers'
+import { BreakpointFrame } from '../../../primitives/breakpoint/breakpoint-frame'
+import { frames, nonEmpty, present, renderUI, screen } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 
 /**
- * The first frame of the raise of a `Lightbox` photo, from a thumbnail that the
- * page hides in part. The photo paints only the part of the thumbnail that the
- * reader sees, so the hidden part does not show over a sticky bar for a frame.
+ * The first frame of the raise of a `Lightbox` photo. When the page hides a
+ * part of the thumbnail, the photo paints only the part that the reader sees,
+ * so the hidden part does not show over a sticky bar for a frame.
+ * An ancestor cuts the thumbnail only on each axis that it clips, and an
+ * ancestor above a fixed box does not cut it. The first frame sits on the
+ * thumbnail also when the viewer is not at the top of the viewport.
  *
  * Rides the real browser because jsdom lays nothing out.
  */
@@ -24,9 +28,6 @@ const photos: LightboxPhoto[] = [
 	},
 ]
 
-/** The top edge of the clip, in viewport px, in the first frame of the raise. */
-type FirstFrame = { top: number }
-
 /**
  * Reads the first frame of the raise when Motion starts the tween of the slot,
  * the first tween of the raise. At that time, no tween paints the slot, and
@@ -35,10 +36,10 @@ type FirstFrame = { top: number }
  * test reads the photo. A pause does not hold the raise, because Motion sets
  * the start time of each tween, and that starts the tween again.
  */
-function watchRaise(): FirstFrame[] {
+function watchRaise(): DOMRect[] {
 	const native = Element.prototype.animate
 
-	const frames: FirstFrame[] = []
+	const frames: DOMRect[] = []
 
 	vi.spyOn(Element.prototype, 'animate').mockImplementation(function (
 		this: Element,
@@ -53,7 +54,7 @@ function watchRaise(): FirstFrame[] {
 			keyframes &&
 			'transform' in keyframes
 		) {
-			frames.push({ top: this.getBoundingClientRect().top })
+			frames.push(this.getBoundingClientRect())
 		}
 
 		return native.apply(this, args)
@@ -62,7 +63,26 @@ function watchRaise(): FirstFrame[] {
 	return frames
 }
 
-describe('Lightbox flight from a hidden thumbnail (real browser)', () => {
+/**
+ * Clicks `trigger` at `position`, and gives the box of the clip in the first
+ * frame of the raise.
+ */
+async function raiseFrom(trigger: HTMLElement, position: { x: number; y: number }) {
+	const raise = watchRaise()
+
+	await userEvent.click(trigger, { position })
+
+	await expect.poll(() => raise.length).toBe(1)
+
+	const [first] = nonEmpty(raise, 'first frame of the raise')
+
+	return first
+}
+
+/** The thumbnail of the photo. */
+const thumbnail = () => screen.getByRole('button', { name: 'Teal field' })
+
+describe('Lightbox first frame of the raise (real browser)', () => {
 	beforeAll(() => page.viewport(390, 664))
 
 	it('starts at the part of the thumbnail below the scroll padding of its scroller', async ({
@@ -80,8 +100,6 @@ describe('Lightbox flight from a hidden thumbnail (real browser)', () => {
 
 		const box = present(container.firstElementChild, 'box') as HTMLElement
 
-		const trigger = screen.getByRole('button', { name: 'Teal field' })
-
 		// The thumbnail starts 20px under the bar that the padding names.
 		box.scrollTo(0, 180)
 
@@ -89,18 +107,106 @@ describe('Lightbox flight from a hidden thumbnail (real browser)', () => {
 
 		const top = box.getBoundingClientRect().top
 
-		expect(trigger.getBoundingClientRect().top).toBeNear(top + 20, HALF_PIXEL)
+		expect(thumbnail().getBoundingClientRect().top).toBeNear(top + 20, HALF_PIXEL)
 
 		signal.throwIfAborted()
 
-		const raise = watchRaise()
+		const first = await raiseFrom(thumbnail(), { x: 48, y: 80 })
 
-		await userEvent.click(trigger, { position: { x: 48, y: 80 } })
+		expect(first.top).toBeNear(top + 40, HALF_PIXEL)
+	})
 
-		await expect.poll(() => raise.length).toBe(1)
+	it('starts at the part of the thumbnail before the end scroll padding of its scroller', async () => {
+		const { container } = renderUI(
+			<div className="w-[200px] overflow-x-auto overflow-y-hidden scroll-pr-[40px]">
+				<div className="flex w-[400px]">
+					<div className="w-[120px] shrink-0" />
+					<Lightbox photos={photos}>
+						<LightboxTrigger index={0} className="size-24 shrink-0" />
+					</Lightbox>
+				</div>
+			</div>,
+		)
 
-		const [first] = raise
+		const box = present(container.firstElementChild, 'box').getBoundingClientRect()
 
-		expect(first?.top).toBeNear(top + 40, HALF_PIXEL)
+		const home = thumbnail().getBoundingClientRect()
+
+		// The thumbnail ends 56px past the bar that the padding names, at 160px.
+		const first = await raiseFrom(thumbnail(), { x: 10, y: 48 })
+
+		expect(first).toMatchBox(
+			{ left: home.left, top: home.top, right: box.left + 160, bottom: home.bottom },
+			{ tolerance: HALF_PIXEL },
+		)
+	})
+
+	it.for([
+		{ axis: 'x', clip: 'overflow-x-clip', cut: false },
+		{ axis: 'y', clip: 'overflow-y-clip', cut: true },
+	])(
+		'cuts the thumbnail only on the $axis axis of an ancestor that clips it',
+		async ({ clip, cut }) => {
+			const { container } = renderUI(
+				<div className={`h-[40px] ${clip}`}>
+					<Lightbox photos={photos}>
+						<LightboxTrigger index={0} className="size-24" />
+					</Lightbox>
+				</div>,
+			)
+
+			const box = present(container.firstElementChild, 'box').getBoundingClientRect()
+
+			const home = thumbnail().getBoundingClientRect()
+
+			// The thumbnail is 96px tall, and goes 56px past the bottom of the ancestor.
+			const first = await raiseFrom(thumbnail(), { x: 48, y: 20 })
+
+			expect(first).toMatchBox(
+				{
+					left: home.left,
+					top: home.top,
+					right: home.right,
+					bottom: cut ? box.bottom : home.bottom,
+				},
+				{ tolerance: HALF_PIXEL },
+			)
+		},
+	)
+
+	it('does not cut a thumbnail in a fixed box by an ancestor of that box', async () => {
+		renderUI(
+			<div className="h-[20px] overflow-hidden">
+				<div className="fixed top-[200px] left-[20px]">
+					<Lightbox photos={photos}>
+						<LightboxTrigger index={0} className="size-24" />
+					</Lightbox>
+				</div>
+			</div>,
+		)
+
+		const home = thumbnail().getBoundingClientRect()
+
+		const first = await raiseFrom(thumbnail(), { x: 48, y: 48 })
+
+		expect(first).toMatchBox(home, { tolerance: HALF_PIXEL })
+	})
+
+	it('starts at the thumbnail when the viewer is not at the top of the viewport', async () => {
+		renderUI(
+			<div className="pt-[120px]">
+				<BreakpointFrame viewport className="h-[400px] w-[300px]">
+					<Lightbox photos={photos}>
+						<LightboxTrigger index={0} className="size-24" />
+					</Lightbox>
+				</BreakpointFrame>
+			</div>,
+		)
+
+		const home = thumbnail().getBoundingClientRect()
+
+		const first = await raiseFrom(thumbnail(), { x: 48, y: 48 })
+
+		expect(first).toMatchBox(home, { tolerance: HALF_PIXEL })
 	})
 })
