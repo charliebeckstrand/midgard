@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { Alert } from 'ui/alert'
 
 type ErrorAlertProps = {
@@ -8,6 +8,11 @@ type ErrorAlertProps = {
 	children: ReactNode
 	/** Runs when the user dismisses the alert. */
 	onDismiss?: () => void
+	/**
+	 * The control that gets the focus when the user dismisses the alert. Without
+	 * it, the focus falls to the document body.
+	 */
+	returnFocusTo?: RefObject<HTMLElement | null>
 }
 
 /**
@@ -18,15 +23,18 @@ type ErrorAlertProps = {
  * @remarks
  * An error about one field stays in the `Message` of its field. Without
  * `onDismiss`, the alert only hides itself. With `onDismiss`, the page clears
- * its error state, so that the next error shows the alert again.
+ * its error state, so that the next error shows the alert again. A dismissal
+ * moves the focus to `returnFocusTo`, so that the user continues where they
+ * were (WCAG 2.4.3).
  */
-export function ErrorAlert({ children, onDismiss }: ErrorAlertProps) {
+export function ErrorAlert({ children, onDismiss, returnFocusTo }: ErrorAlertProps) {
 	return (
 		<Alert
 			severity="error"
 			variant="soft"
 			closable
 			onOpenChange={(open) => open || onDismiss?.()}
+			returnFocusTo={returnFocusTo}
 			className="w-full"
 		>
 			{children}

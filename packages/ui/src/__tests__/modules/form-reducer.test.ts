@@ -23,6 +23,8 @@ function initialState(): FormState<Values> {
 		touched: {},
 		external: {},
 		checks: {},
+		waits: {},
+		settledIssues: {},
 		formError: null,
 	}
 }
@@ -373,7 +375,7 @@ describe('formReducer', () => {
 
 		it.each<FormAction<Values>>([
 			{ type: 'reset' },
-			{ type: 'submit-validate', touched: {}, errors: {}, formError: null },
+			{ type: 'submit-validate', touched: {}, errors: {}, formError: null, waits: {} },
 		])('drops each check on $type', (action) => {
 			const prior: FormState<Values> = { ...initialState(), checks: { name: makeCheck() } }
 
@@ -382,6 +384,20 @@ describe('formReducer', () => {
 	})
 
 	describe('set-value', () => {
+		it('validates only the touched fields in the touched mode', () => {
+			const prior: FormState<Values> = { ...initialState(), touched: { age: true } }
+
+			const next = formReducer(prior, {
+				type: 'set-value',
+				name: 'name',
+				value: '',
+				validate: validators,
+				validateOn: 'touched',
+			})
+
+			expect(next.errors).toEqual({ age: ['too young'] })
+		})
+
 		it('updates the named field without touching others', () => {
 			const next = formReducer(initialState(), {
 				type: 'set-value',
@@ -402,6 +418,8 @@ describe('formReducer', () => {
 				touched: {},
 				external: {},
 				checks: {},
+				waits: {},
+				settledIssues: {},
 				formError: null,
 			}
 
@@ -463,6 +481,8 @@ describe('formReducer', () => {
 				touched: { password: true },
 				external: {},
 				checks: {},
+				waits: {},
+				settledIssues: {},
 				formError: null,
 			}
 
@@ -486,6 +506,8 @@ describe('formReducer', () => {
 					touched: { name: true, age: true },
 					external: { name: true },
 					checks: {},
+					waits: {},
+					settledIssues: {},
 					formError: null,
 				}
 			}
@@ -588,6 +610,8 @@ describe('formReducer', () => {
 				touched: { name: true },
 				external: {},
 				checks: {},
+				waits: {},
+				settledIssues: {},
 				formError: null,
 			}
 
@@ -623,6 +647,8 @@ describe('formReducer', () => {
 				touched: {},
 				external: {},
 				checks: {},
+				waits: {},
+				settledIssues: {},
 				formError: null,
 			}
 
@@ -646,6 +672,8 @@ describe('formReducer', () => {
 				touched: { name: true },
 				external: { name: true },
 				checks: {},
+				waits: {},
+				settledIssues: {},
 				formError: null,
 			}
 
@@ -671,6 +699,8 @@ describe('formReducer', () => {
 				touched: {},
 				external: {},
 				checks: {},
+				waits: {},
+				settledIssues: {},
 				formError: null,
 			}
 
@@ -707,6 +737,8 @@ describe('formReducer', () => {
 				touched: { age: true },
 				external: { age: true },
 				checks: {},
+				waits: {},
+				settledIssues: {},
 				formError: null,
 			}
 
@@ -757,6 +789,8 @@ describe('formReducer', () => {
 				touched: { name: true, age: true },
 				external: { name: true },
 				checks: {},
+				waits: {},
+				settledIssues: {},
 				formError: null,
 			}
 
@@ -772,6 +806,8 @@ describe('formReducer', () => {
 				touched: {},
 				external: {},
 				checks: {},
+				waits: {},
+				settledIssues: {},
 				formError: null,
 			})
 		})
@@ -786,6 +822,8 @@ describe('formReducer', () => {
 				touched: { name: true },
 				external: {},
 				checks: {},
+				waits: {},
+				settledIssues: {},
 				formError: null,
 			}
 
@@ -808,6 +846,8 @@ describe('formReducer', () => {
 				touched: { name: true },
 				external: { age: true },
 				checks: {},
+				waits: {},
+				settledIssues: {},
 				formError: null,
 			}
 
@@ -837,6 +877,8 @@ describe('formReducer', () => {
 				touched: {},
 				external: {},
 				checks: {},
+				waits: {},
+				settledIssues: {},
 				formError: null,
 			}
 
@@ -855,6 +897,8 @@ describe('formReducer', () => {
 				touched: {},
 				external: { name: true },
 				checks: {},
+				waits: {},
+				settledIssues: {},
 				formError: null,
 			}
 
@@ -863,6 +907,7 @@ describe('formReducer', () => {
 				formError: null,
 				errors: { age: ['too young'] },
 				touched: { name: true, age: true },
+				waits: {},
 			})
 
 			expect(next.values).toBe(prior.values)

@@ -193,8 +193,9 @@ export type ChartBaseProps<T> = AccessibleName & {
 	/**
 	 * A heading drawn above the plot: the chart's own title, distinct from the
 	 * accessible name the `role="img"` region carries for assistive tech. It sits
-	 * inside the aspect box, so the drawing fills the height it leaves, and
-	 * truncates to one line with a reveal tooltip. At the spark tier the header
+	 * inside the aspect box, so the drawing fills the height it leaves. A heatmap
+	 * keeps the ratio of its grid, so its header adds height above the grid. The
+	 * title truncates to one line with a reveal tooltip. At the spark tier the header
 	 * leaves the flow, and shows as a centered overlay on hover or focus. A
 	 * sparkline therefore stays pure marks until a reader asks what it is.
 	 * Escape removes the veil until the chart is neither hovered nor focused.
@@ -421,9 +422,9 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * page as before. Set `button: true` to also show a menu button where the
 	 * primary pointer is coarse. The button sits at the end of the chart header,
 	 * or in the header row of the box around the chart, such as a dashboard tile
-	 * (`primitives/header`). A chart that draws no inline header, such as
-	 * the heatmap, a chart with no title, or a spark chart, puts it in the top end
-	 * corner of the chart.
+	 * (`primitives/header`). A chart that draws no inline header, such as a
+	 * chart with no title or a spark chart, puts it in the top end corner of the
+	 * chart.
 	 *
 	 * Pass the options to add custom `items` (each a `{ label, icon, onAction }`).
 	 * Place them `'before'` or `'after'` the defaults, or show them in place of

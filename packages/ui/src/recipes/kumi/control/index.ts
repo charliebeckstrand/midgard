@@ -52,13 +52,14 @@ export const control = defineGroup({
 	 * a glass overlay. `bare` draws no chrome, no fill, and no focus ring, and
 	 * its field and affixes take no inset from the edge of the frame. Its
 	 * host draws the frame and the focus ring, as a grid cell does around its
-	 * editor.
+	 * editor. A framed surface pads the top of a TagInput whose tags wrap
+	 * (`dan.space.tags.wrap`), and `bare` does not.
 	 */
 	variant: {
-		default: [...chrome, ...surface.default],
-		outline: chrome,
-		soft: softChrome,
-		glass: [...chrome, ...surface.glass],
+		default: [...chrome, ...surface.default, dan.space.tags.wrap],
+		outline: [...chrome, dan.space.tags.wrap],
+		soft: [...softChrome, dan.space.tags.wrap],
+		glass: [...chrome, ...surface.glass, dan.space.tags.wrap],
 		bare: dan.gap.control,
 	},
 	slots: {
@@ -135,7 +136,8 @@ export const input = defineGroup({
 	 * fill the first cell, and the add button stays at the end of the first
 	 * row. The text input takes the full row below the tags. The box of the
 	 * add button aligns it with the first row of tags (`add` of the TagInput
-	 * kata).
+	 * kata). A framed `variant` adds a top padding, so the first row sits where
+	 * one row of tags sits when it does not wrap (`dan.space.tags.wrap`).
 	 */
 	affixed: {
 		true: [

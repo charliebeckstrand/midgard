@@ -193,10 +193,11 @@ type MapPlatBaseProps = AccessibleName &
 		 * an output of its own. On that stop, with the readout off, each arrow key
 		 * speaks the name of the stop alone.
 		 *
-		 * With the readout on, a region stop that reads nothing speaks its name
-		 * when the map has {@link onRegionClick}, because Enter picks that region.
-		 * An unmatched region raises no tooltip and takes no emphasis. Its table
-		 * row shows the gap mark as its value.
+		 * With the readout on, a stop that reads nothing speaks its name. Examples
+		 * are a region with no row, and a region whose category the legend holds
+		 * off. A silent step sounds like a dead key. An unmatched region raises no
+		 * tooltip and takes no emphasis. Its table row shows the gap mark as its
+		 * value.
 		 */
 		tooltip?: boolean
 		/**
@@ -614,9 +615,7 @@ export type MapPlatNoDataProps = MapPlatBaseProps & MapNoData
  * accessible name: the plot is `role="img"`.
  */
 export type MapPlatProps<T = never> =
-	| MapPlatCategoricalProps<T>
-	| MapPlatNumericProps<T>
-	| MapPlatNoDataProps
+	MapPlatCategoricalProps<T> | MapPlatNumericProps<T> | MapPlatNoDataProps
 
 /** What {@link declareOverlays} reads off the walk of the children of the plat. @internal */
 type MapDeclaredOverlays = {
@@ -1050,6 +1049,11 @@ const PLOT_CONTAINER = 'absolute inset-0 [container:map-plot/size]'
  * @remarks Consumers geocode addresses to coordinates through `AddressInput`
  * (or any provider) and fetch street-following paths through
  * {@link fetchOsrmRoute}: the plat itself never calls the network.
+ *
+ * A touch shows no readout, and the data table is visually hidden. Thus a
+ * reader on a touch screen gets no values from the map. To show them the values,
+ * use `ChoroplethChart`. A long press on it opens a menu, and its View data
+ * shows the values in a table.
  *
  * Without `width`, the frame is a query container at the full width of its
  * parent, so its content gives it no width. Give it a parent with a definite
@@ -1710,30 +1714,16 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		],
 	)
 
-	// Whether a region stop answers Enter, as the boolean the cursor's speech
-	// keys on rather than the churning handler behind it.
-	const picksRegions = regions.click !== undefined
-
-	// Without the readout the cursor still speaks the name of its stop, so a
-	// picker or a zooming map with `tooltip={false}` does not rove in silence.
-	// With it, a region that reads nothing (no row, or a category the legend
-	// holds off) still speaks its name where Enter picks it: the reader must hear
-	// what a pick would report. A disabled region reports no pick, so it stays
-	// silent like a region of a map that picks nothing.
+	// The cursor speaks the readout of its stop. Where the readout says nothing,
+	// it speaks the name of the stop. Examples are `tooltip={false}`, a region
+	// with no row, and a category that the legend holds off. A silent step sounds
+	// like a dead key, so the reader must hear where the cursor is. The tooltip
+	// keeps its own silence there.
 	const describeStop = useCallback(
-		(target: MapHoverTarget) => {
-			if (!readable) return nameMapTarget(target, tooltipProps)
-
-			const readout = describeMapTarget(target, tooltipProps)
-
-			return readout === null &&
-				target.kind === 'region' &&
-				picksRegions &&
-				regionDisabled?.[target.index] !== true
-				? nameMapTarget(target, tooltipProps)
-				: readout
-		},
-		[readable, picksRegions, regionDisabled, tooltipProps],
+		(target: MapHoverTarget) =>
+			(readable ? describeMapTarget(target, tooltipProps) : null) ??
+			nameMapTarget(target, tooltipProps),
+		[readable, tooltipProps],
 	)
 
 	const selectedIndices = useMemo(() => new Set(selected), [selected])

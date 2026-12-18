@@ -160,7 +160,9 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 		refocus: refocusCard,
 		endRefocus,
 		onBlur: onCardBlur,
-	} = useKeyboardLifted<C[]>(focusCard, enabled, orderKey, bracket)
+	} = useKeyboardLifted<C[]>(focusCard, enabled, orderKey, bracket, (cardId) =>
+		columns.some((column) => column.items.some((item) => getKey(item) === cardId)),
+	)
 
 	// A stable event, so that the key handler keeps one identity. With `columns`
 	// in its dependencies, the handler, and through it the board context, took a

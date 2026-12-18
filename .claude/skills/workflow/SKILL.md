@@ -31,7 +31,7 @@ Give each file, its diff, at most 5 edits, and an output path to one call of the
 When you cannot start that agent, copy the source to a folder outside the repository, remove each test file from the copy, and give the body of `seeder.md`, the copy, and the diffs to a general agent.
 Join the edits into one file, and give it to the `prover` agent (`prove` §4).
 The direct tests do not include the browser tests.
-Thus give the edits that survive, in a new file, to `prover` again, with the browser test files of their units (`--browser`).
+Thus give the edits that survive, in a new file, to `prover` again, with `--browser direct` (`prove` §4.4).
 
 1.5 Sort each edit that survives.
 An edit that changes nothing that a caller sees goes under `Not verified`, with the reason.
@@ -49,7 +49,7 @@ Update the related surface index in `packages/ui/docs` in the same commit ([CONV
 2.2 When you change behavior, search the Markdown, the TSDoc, and the comments for each name that the change touches.
 Names include an export, a prop, a key, a data attribute, a CSS variable, and a file name.
 Search for a key alone and with its owner, such as `toast` and `sou.toast`, because a comment often names a key alone.
-When the matches reach more than about ten files that you do not know, give the search to the [`scout`](../../agents/scout.md) agent (CLAUDE.md §3.4).
+When the matches reach more than about ten files that you do not know, give the search to the [`scout`](../../agents/scout.md) agent (CLAUDE.md §3.3).
 Correct each sentence that the change makes false.
 
 ## 3. Commit and gate

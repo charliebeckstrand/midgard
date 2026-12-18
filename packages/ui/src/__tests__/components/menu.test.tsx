@@ -19,6 +19,7 @@ import { MenuCappedContext } from '../../components/menu/context'
 import { MenuPointerLevel } from '../../components/menu/menu-pointer-level'
 import { MenuViewport } from '../../components/menu/menu-viewport'
 import { GlassProvider } from '../../providers/glass'
+import { dan, zu } from '../../recipes/kiso'
 import { NO_HOVER_QUERY, PHONE_QUERY } from '../../utilities/media-query'
 import {
 	act,
@@ -841,6 +842,38 @@ describe('MenuItem', () => {
 		expect(container.querySelectorAll('[data-slot="menu-item-check"]')).toHaveLength(1)
 	})
 
+	it('sizes and colors the check mark as the check of an option', () => {
+		const { container } = renderUI(
+			<Menu defaultOpen>
+				<MenuContent>
+					<MenuItem checked>On</MenuItem>
+				</MenuContent>
+			</Menu>,
+		)
+
+		const check = container.querySelector('[data-slot="menu-item-check"]')
+
+		// Lucide draws an icon with no size class at 24 px, larger than the glyphs
+		// of the row.
+		expect(check).toHaveClass(dan.size.check.box, ...zu.marker.green)
+	})
+
+	it('lets the `className` of the caller win over a base class of the row', () => {
+		renderUI(
+			<Menu defaultOpen>
+				<MenuContent>
+					<MenuItem className="w-auto">Item</MenuItem>
+				</MenuContent>
+			</Menu>,
+		)
+
+		const item = screen.getByRole('menuitem', { name: 'Item' })
+
+		expect(item).toHaveClass('w-auto')
+
+		expect(item).not.toHaveClass('w-full')
+	})
+
 	it('renders as a button by default with data-slot="menu-item"', () => {
 		const { container } = renderUI(
 			<Menu defaultOpen>
@@ -982,6 +1015,41 @@ describe('MenuItem', () => {
 		fireEvent.keyDown(screen.getByText('Item'), { key })
 
 		expect(calls).toEqual(['consumer', 'action'])
+	})
+
+	// jsdom measures no height, so a page moves the ten rows of the fallback.
+	const PAGED_LABELS = Array.from({ length: 15 }, (_, index) => `Item ${index}`)
+
+	it.each([
+		['dropdown', false],
+		['sheet', true],
+	])('moves focus one page on PageDown and PageUp in a %s', (_name, sheet) => {
+		if (sheet) stubMatchMedia((query) => query === NO_HOVER_QUERY || query === PHONE_QUERY)
+
+		renderUI(
+			<Menu placement="bottom-start" sheet={sheet} defaultOpen>
+				<MenuTrigger>
+					<button type="button">Open</button>
+				</MenuTrigger>
+				<MenuContent>
+					{PAGED_LABELS.map((label) => (
+						<MenuItem key={label}>{label}</MenuItem>
+					))}
+				</MenuContent>
+			</Menu>,
+		)
+
+		const items = screen.getAllByRole('menuitem')
+
+		act(() => items[0]?.focus())
+
+		expect(fireEvent.keyDown(items[0] as HTMLElement, { key: 'PageDown' })).toBe(false)
+
+		expect(items[10]).toHaveFocus()
+
+		fireEvent.keyDown(items[10] as HTMLElement, { key: 'PageUp' })
+
+		expect(items[0]).toHaveFocus()
 	})
 
 	it('ignores non-Enter/Space keys', () => {

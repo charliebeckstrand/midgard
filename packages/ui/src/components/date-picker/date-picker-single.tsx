@@ -36,6 +36,7 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 		format,
 		autoComplete,
 		clearable = false,
+		prefix,
 		className,
 		'aria-label': ariaLabel,
 		ref,
@@ -192,6 +193,7 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 						// ahead of its own Enter-to-commit, which a handled key skips.
 						onKeyDown={onTriggerKeyDown}
 						{...inputProps}
+						prefix={prefix}
 						suffix={
 							<DatePickerCalendarButton
 								open={open}
@@ -218,6 +220,7 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 				truncate={truncate}
 				aria-label={ariaLabel}
 				clearable={clearable}
+				prefix={prefix}
 				ref={setConsumerRef}
 				className={className}
 			/>

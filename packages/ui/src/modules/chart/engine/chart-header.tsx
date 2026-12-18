@@ -246,7 +246,7 @@ type ChartHeaderProps = {
 
 /**
  * The chart's header: a `title` and optional `subtitle`, each clipped to one line
- * with a reveal tooltip. Inline, it bands above the plot inside the aspect box so
+ * with a reveal tooltip. Inline, it bands above the plot. Inside an aspect box,
  * the drawing fills the height it leaves. As a `veil` it instead overlays the
  * plot centered on a faint surface. That surface is faded out until a pointer or
  * keyboard focus asks what the sparkline is. The `veil` is the spark tier, where

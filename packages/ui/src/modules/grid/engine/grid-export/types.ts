@@ -64,8 +64,7 @@ export type GridExportTypeOptions<T> = {
  * @typeParam T - Shape of a single row.
  */
 export type GridExportEntry<T> =
-	| GridExportType
-	| Partial<Record<GridExportType, GridExportTypeOptions<T>>>
+	GridExportType | Partial<Record<GridExportType, GridExportTypeOptions<T>>>
 
 /**
  * The object form of {@link GridDataProps.exportable}: the types to offer, plus

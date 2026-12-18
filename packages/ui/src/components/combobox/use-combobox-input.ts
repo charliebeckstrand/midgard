@@ -206,10 +206,9 @@ export function useComboboxInput<T>({
 		[clearOnEmpty, multiple, value, setEditing, setQuery, setOpen, setValue],
 	)
 
-	// On a touch device the open waits until the keyboard settles, up to about a second.
-	// A blur in that time does not cancel the wait, so the open runs only if the input
-	// still has focus. Without this check, the late open shows a menu that no later
-	// blur closes.
+	// After a tap, the open waits until the keyboard settles, up to about a second
+	// (`useKeyboardSettled`). The open runs only if the input still has focus, so a
+	// late open never shows a menu that no later blur closes.
 	const onFocus = useCallback(
 		(event: FocusEvent<HTMLInputElement>) => {
 			const input = event.currentTarget

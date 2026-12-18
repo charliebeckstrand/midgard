@@ -4,12 +4,7 @@ import type { ChartContextMenuOptions } from './chart-context-menu'
 
 /** The key of a default item of the chart menu. @internal */
 export type ChartMenuDefaultKey =
-	| 'fullscreen'
-	| 'view-data'
-	| 'copy-data'
-	| 'download-png'
-	| 'download-jpg'
-	| 'download-csv'
+	'fullscreen' | 'view-data' | 'copy-data' | 'download-png' | 'download-jpg' | 'download-csv'
 
 /**
  * The keys of the default items of the chart menu, in menu order. The chart

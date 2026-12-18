@@ -3,7 +3,7 @@
 import type { ClassValue } from 'clsx'
 import clsx from 'clsx'
 import { describe, expect, it } from 'vitest'
-import { colors } from '../../core/recipe'
+import { colors, extendedColors } from '../../core/recipe'
 import { k as checkbox } from '../../recipes/kata/checkbox'
 import { k as radio } from '../../recipes/kata/radio'
 import { k as switchKata } from '../../recipes/kata/switch'
@@ -83,6 +83,43 @@ describe('one graphic shade for each hue', () => {
 
 				// A fill with no dark class keeps its light shade in dark mode.
 				expect({ fill, light, dark: dark.length > 0 ? dark : light }).toEqual({ fill, ...slot })
+			}
+		},
+	)
+
+	it.each(extendedColors)(
+		'gives the checked %s fill of a check and a radio the shade of the slot',
+		(hue) => {
+			const slot = readShades(zu.palette.series[hue].bg, hue)
+
+			for (const classes of [checkbox({ color: hue }).base, radio({ color: hue }).base]) {
+				const fills = clsx(classes)
+					.split(' ')
+					.filter((name) => name.includes('[--check-bg:'))
+
+				const { light, dark } = readShades(fills, hue)
+
+				// A fill with no dark class keeps its light shade in dark mode.
+				expect({ light, dark: dark.length > 0 ? dark : light }).toEqual(slot)
+			}
+		},
+	)
+
+	// Each hue of the check group draws a white mark and a border in the 800 of its hue. A black mark
+	// can clear 3:1 on a fill too, so the contrast cases do not hold the mark color.
+	it.each([...colors, ...extendedColors].filter((hue) => hue !== 'zinc'))(
+		'gives the checked %s check and radio a white mark and the 800 border of the hue',
+		(hue) => {
+			for (const classes of [checkbox({ color: hue }).base, radio({ color: hue }).base]) {
+				const names = clsx(classes).split(' ')
+
+				expect(names.filter((name) => name.includes('[--check-mark:'))).toEqual([
+					'[--check-mark:var(--color-white)]',
+				])
+
+				expect(names.filter((name) => name.includes('[--check-border:'))).toEqual([
+					`[--check-border:var(--color-${hue}-800)]/90`,
+				])
 			}
 		},
 	)

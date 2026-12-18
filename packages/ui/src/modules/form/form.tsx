@@ -56,9 +56,10 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
 	 * A validator for each field. A validator can return a promise, such as a
 	 * check on the server. The field then shows `validating` until the result
 	 * lands, and keeps its last issues meanwhile. A later value of the field
-	 * drops the result of an earlier check. An entry `{ validate, debounce }`
-	 * runs its validator `debounce` milliseconds after the last change that
-	 * validates the field. Make the map from a schema with {@link schemaResolver}, and a submit
+	 * drops the result of an earlier check. A change of another field does not
+	 * run a validator that waits (see {@link ValidateOn}). An entry
+	 * `{ validate, debounce }` runs its validator `debounce` milliseconds after
+	 * the last change of the field. Make the map from a schema with {@link schemaResolver}, and a submit
 	 * gives the output of the schema to `onSubmit` and `onSettled`.
 	 */
 	validate?: (Validators<T> & { readonly [FORM_OUTPUT]?: never }) | SchemaValidators<T, O>
@@ -143,6 +144,10 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  * waits, the submit holds the lock, as while `onSubmit` runs. A validator that
  * rejects settles the submit as a failure. A reset, an unmount, or a hide by
  * `<Activity>` drops a submit that waits.
+ *
+ * A check that settles with a new first issue while its control has the
+ * focus announces that issue politely, so a reader in the field hears the
+ * result. A check that passes announces nothing.
  *
  * A refused submit moves the focus to the first invalid control, in the order
  * of the document. In a set of radios, the focus goes to the checked radio,

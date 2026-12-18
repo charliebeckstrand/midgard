@@ -5,10 +5,10 @@
  * `panel`, the `aside` and its `aside.card`, the `actions`, the parts of the floating sidebar
  * (`floating.peek`, `floating.sheet`, `floating.body`, `floating.buffer`), the
  * `content` and its `content.wrapper`, the `header` and its `header.actions`,
- * the `body`, the `footer`, and the `skip` link.
+ * the `body`, and the `footer`.
  */
 import { defineKata, mode } from '../../core/recipe'
-import { dan, kasane, narabi, omote, sen, sou } from '../kiso'
+import { dan, narabi, omote, sen, sou } from '../kiso'
 
 const { flex, offcanvas, overscroll } = narabi
 const { gap, space } = dan
@@ -153,20 +153,6 @@ const header = [flex.row, 'shrink-0', space.shell.header]
 // sits at the bottom of a short page. It scrolls with the page.
 const body = 'flex-1'
 
-// The skip link is first in the tab order. It is visually hidden until it has
-// the focus. Then it floats at the top center of the viewport, over the
-// navbar and the sticky header, on the surface of a popover, and it drops in when the
-// reader allows motion. The `not-focus` variant outranks `fixed`, so the link
-// is fixed only while it has the focus.
-const skip = [
-	'fixed inset-x-0 top-5 z-40 mx-auto w-fit',
-	'not-focus:sr-only',
-	kasane.rounded.full,
-	omote.popover,
-	'shadow-lg',
-	'focus:motion-safe:animate-drop-in',
-]
-
 // The classes of each part that changes with the layout, for the drawer and
 // the inline values, are the `layout` axis of the part. Each value of a table
 // writes the same properties on the same selectors (CONVENTIONS §5.9). A part
@@ -237,6 +223,5 @@ export const k = defineKata({
 		},
 		body,
 		footer: 'shrink-0',
-		skip,
 	},
 })

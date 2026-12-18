@@ -729,6 +729,37 @@ describe('Combobox active-descendant keyboard model', () => {
 		expect(active).toHaveAttribute('data-active')
 	})
 
+	// jsdom measures no height, so a page moves the ten rows of the fallback.
+	const PAGED_LABELS = Array.from({ length: 15 }, (_, index) => `Item ${index}`)
+
+	it('moves the highlight one page on PageDown and PageUp', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Combobox<string> placeholder="Search">
+				{PAGED_LABELS.map((label) => (
+					<ComboboxOption key={label} value={label}>
+						<ComboboxLabel>{label}</ComboboxLabel>
+					</ComboboxOption>
+				))}
+			</Combobox>,
+		)
+
+		const input = screen.getByRole('combobox')
+
+		await user.click(input)
+
+		await user.keyboard('{ArrowDown}{PageDown}')
+
+		const options = screen.getAllByRole('option')
+
+		expect(input).toHaveActiveDescendant(options[10])
+
+		await user.keyboard('{PageDown}{PageUp}')
+
+		expect(input).toHaveActiveDescendant(options[4])
+	})
+
 	it('re-anchors the highlight when options swap under an unchanged query', async () => {
 		const user = setupUser()
 
@@ -2270,5 +2301,56 @@ describe('ComboboxText and ComboboxDescription', () => {
 		expect(getSlot(markup, 'combobox-text')).toContainElement(
 			getSlot(markup, 'combobox-description'),
 		)
+	})
+})
+
+// Focus mode does not read the frame around the field, so plain text in an
+// affix describes the input, as on an Input.
+describe('Combobox affix text', () => {
+	it('describes the input by the text of each affix, in the order that they show', () => {
+		const { container } = renderUI(
+			<>
+				<Combobox aria-label="Host" prefix="https://" suffix=".example.com" aria-describedby="hint">
+					<div>Option</div>
+				</Combobox>
+				<p id="hint">Letters only</p>
+			</>,
+		)
+
+		expect(bySlot(container, 'combobox-input')).toHaveAccessibleDescription(
+			'https:// .example.com Letters only',
+		)
+	})
+
+	it('does not describe the input by an element affix', () => {
+		const { container } = renderUI(
+			<Combobox aria-label="Host" prefix={<b>https://</b>}>
+				<div>Option</div>
+			</Combobox>,
+		)
+
+		expect(bySlot(container, 'combobox-input')).not.toHaveAttribute('aria-describedby')
+	})
+
+	it('marks the affix text disabled for AT while the combobox is disabled', () => {
+		renderUI(
+			<Combobox aria-label="Host" prefix="https://" suffix=".example.com" disabled>
+				<div>Option</div>
+			</Combobox>,
+		)
+
+		expect(screen.getByText('https://')).toHaveAttribute('aria-disabled', 'true')
+
+		expect(screen.getByText('.example.com')).toHaveAttribute('aria-disabled', 'true')
+	})
+
+	it('keeps a number suffix in the accessibility tree', () => {
+		const { container } = renderUI(
+			<Combobox aria-label="Count" suffix={0}>
+				<div>Option</div>
+			</Combobox>,
+		)
+
+		expect(getSlot(container, 'suffix')).not.toHaveAttribute('aria-hidden')
 	})
 })

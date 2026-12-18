@@ -10,13 +10,7 @@
  * - `unknown`: each other failure.
  */
 export type PdfLoadReason =
-	| 'missing'
-	| 'denied'
-	| 'server'
-	| 'network'
-	| 'invalid'
-	| 'locked'
-	| 'unknown'
+	'missing' | 'denied' | 'server' | 'network' | 'invalid' | 'locked' | 'unknown'
 
 /**
  * The failure of the fetch of a `src`, with the HTTP status of the response, or `null` where

@@ -40,8 +40,8 @@ function mockLayout({ containerWidth, textWidth }: Dimensions) {
 
 	Element.prototype.getBoundingClientRect = () => rect(containerWidth)
 
-	// jsdom implements no Range geometry. The comparison feature-detects it, so
-	// the measurement path only runs once this stub supplies it.
+	// jsdom implements no Range geometry, and the setup stub gives an empty box.
+	// This stub gives the width of the text, so the measurement path compares it.
 	Range.prototype.getBoundingClientRect = () => rect(textWidth)
 
 	return () => {

@@ -38,6 +38,137 @@ describe('CurrencyInput', () => {
 		expect(input).toHaveAttribute('inputmode', 'decimal')
 	})
 
+	// The decimal keypad of a phone has no minus key.
+	it('asks for the decimal keypad only when the amount cannot go below zero', () => {
+		const { input, rerender } = renderCurrency({ min: 0 })
+
+		expect(input).toHaveAttribute('inputmode', 'decimal')
+
+		rerender(<CurrencyInput min={-100} />)
+
+		expect(input).not.toHaveAttribute('inputmode')
+	})
+
+	it('removes a typed minus sign when min is not given', async () => {
+		const { input, user, onValueChange } = renderCurrency()
+
+		await user.type(input, '-12')
+
+		expect(input.value).toBe('12')
+
+		expect(input.selectionStart).toBe(2)
+
+		await user.tab()
+
+		expect(onValueChange).toHaveBeenLastCalledWith(12)
+	})
+
+	it('keeps the caret in place when the format removes a minus sign at the start', async () => {
+		const { input, user } = renderCurrency()
+
+		await user.type(input, '123')
+
+		input.setSelectionRange(0, 0)
+
+		await user.keyboard('-')
+
+		expect(input.value).toBe('123')
+
+		expect(input.selectionStart).toBe(0)
+	})
+
+	it('keeps the sign of a negative amount from outside until the commit clamps it', async () => {
+		const { input, user, onValueChange } = renderCurrency({ defaultValue: -25 })
+
+		expect(input.value).toBe('-25.00')
+
+		await user.click(input)
+
+		await user.keyboard('{End}{Backspace}')
+
+		expect(input.value).toBe('-25.0')
+
+		expect(onValueChange).not.toHaveBeenCalled()
+
+		await user.tab()
+
+		expect(onValueChange).toHaveBeenLastCalledWith(0)
+
+		expect(input.value).toBe('0.00')
+	})
+
+	it('keeps the sign from outside when the user deletes every digit', async () => {
+		const { input, user, onValueChange } = renderCurrency({ defaultValue: -25 })
+
+		await user.click(input)
+
+		await user.keyboard('{End}{Backspace>5/}')
+
+		expect(input.value).toBe('-')
+
+		await user.keyboard('3')
+
+		expect(input.value).toBe('-3')
+
+		await user.tab()
+
+		expect(onValueChange).toHaveBeenLastCalledWith(0)
+	})
+
+	it('takes a negative amount when min is below zero', async () => {
+		const { input, user, onValueChange } = renderCurrency({ min: -100 })
+
+		await user.type(input, '-12')
+
+		await user.tab()
+
+		expect(onValueChange).toHaveBeenLastCalledWith(-12)
+	})
+
+	it('clamps the amount to min on commit', async () => {
+		const { input, user, onValueChange } = renderCurrency({ min: 10 })
+
+		await user.type(input, '5')
+
+		expect(onValueChange).toHaveBeenLastCalledWith(5)
+
+		await user.tab()
+
+		expect(onValueChange).toHaveBeenLastCalledWith(10)
+
+		expect(input.value).toBe('10.00')
+	})
+
+	it('clamps the amount to max on commit', async () => {
+		const { input, user, onValueChange } = renderCurrency({ max: 100 })
+
+		await user.type(input, '250')
+
+		expect(onValueChange).toHaveBeenLastCalledWith(250)
+
+		await user.tab()
+
+		expect(onValueChange).toHaveBeenLastCalledWith(100)
+
+		expect(input.value).toBe('100.00')
+	})
+
+	it('clamps the amount to max on Enter', async () => {
+		const { input, user, onValueChange } = renderCurrency({ max: 100 })
+
+		await user.type(input, '250{Enter}')
+
+		expect(onValueChange).toHaveBeenLastCalledWith(100)
+
+		expect(input.value).toBe('100.00')
+	})
+
+	it('does not write max to the text field', () => {
+		const { input } = renderCurrency({ max: 100 })
+
+		expect(input).not.toHaveAttribute('max')
+	})
+
 	it('renders the currency symbol as a prefix alongside the grouped value', () => {
 		const { container, input } = renderCurrency({ defaultValue: 1234.56 })
 
@@ -80,10 +211,16 @@ describe('CurrencyInput', () => {
 		expect(screen.getByText('$')).toHaveAttribute('aria-disabled', 'true')
 	})
 
-	it('describes the input by no symbol when the caller replaces its slot', () => {
-		renderUI(<CurrencyInput aria-label="Amount" prefix="USD" />)
+	it('describes the input by the text of the caller when the caller replaces the slot', () => {
+		const { rerender } = renderUI(<CurrencyInput aria-label="Amount" prefix="USD" />)
 
-		expect(screen.getByRole('textbox', { name: 'Amount' })).not.toHaveAttribute('aria-describedby')
+		const input = screen.getByRole('textbox', { name: 'Amount' })
+
+		expect(input).toHaveAccessibleDescription('USD')
+
+		rerender(<CurrencyInput aria-label="Amount" prefix={null} />)
+
+		expect(input).not.toHaveAttribute('aria-describedby')
 	})
 
 	it('respects the currency prop', () => {
@@ -118,6 +255,16 @@ describe('CurrencyInput', () => {
 		expect(input.value).toBe('1,234,567.89')
 	})
 
+	it('changes Arabic-Indic and fullwidth digits to ASCII digits', async () => {
+		const { input, user, onValueChange } = renderCurrency()
+
+		await user.type(input, '١٢٣４.٥')
+
+		expect(input.value).toBe('1,234.5')
+
+		expect(onValueChange).toHaveBeenLastCalledWith(1234.5)
+	})
+
 	it('keeps grouping when focusing a prefilled value', async () => {
 		const { input, user } = renderCurrency({ defaultValue: 1234.5 })
 
@@ -147,7 +294,7 @@ describe('CurrencyInput', () => {
 	})
 
 	it('keeps the caret in place when the format drops a minus sign after the start', async () => {
-		const { input, user } = renderCurrency()
+		const { input, user } = renderCurrency({ min: -1000 })
 
 		await user.type(input, '123')
 
@@ -167,7 +314,7 @@ describe('CurrencyInput', () => {
 	})
 
 	it('keeps the caret after a minus sign typed at the start', async () => {
-		const { input, user } = renderCurrency()
+		const { input, user } = renderCurrency({ min: -1000 })
 
 		await user.type(input, '123')
 

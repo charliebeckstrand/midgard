@@ -56,15 +56,19 @@ When a second component needs a behavior that one component holds, move it to a 
 | A React context | `createContext` in `core/create-context.ts` | `no-react-create-context` |
 | A focus that the library moves | `focusFromInput` | `no-bare-focus-call` |
 | Focus return from a closing panel | `useFocusPanelReturn` | `focus-panel-return-boundary.test.ts` |
+| Plain text in an affix slot that describes the control | `useControlAffixText` in `components/control/use-control-affix-text.tsx` | `control-affix-text-boundary.test.ts` |
+| The skip link of a layout (WCAG 2.4.1) | `ButtonSkip` in `components/button/button-skip.tsx` | `button-skip.test.tsx` |
 | A value inside a range | `clamp` | `no-hand-written-clamp` |
 | Text folded for search | `foldText` | `no-hand-written-fold` |
 | A style flush (§10.7) | `forceStyleFlush` | `no-unused-layout-read` |
 | A press with Ctrl, Meta, or Alt | `hasBrowserModifier` | `browser-modifier-boundary.test.ts` |
+| The rows that PageUp and PageDown move | `pageRows`, through the `paging` option of `useA11yRoving` | `page-rows-boundary.test.ts` |
 | Text in the language of the reader | `primitives/intl` (`defineMessages`, `useIntl`, `formatNumber`) | `no-formatjs-import-outside-intl`, `intl-*-boundary.test.ts` |
 | A primary press | `isPrimaryPress` | `primary-press-boundary.test.ts` |
 | A drag along one axis | `hannou.drag`, `useTouchAxis`, `createAxisGate` | `touch-axis-boundary.test.ts` |
 | The scroller of a long list in a scroll region | `findRegionScroller` in `primitives/virtual/context.ts` | `region-scroller-boundary.test.ts` |
 | Content in the clear hole of a chart (fit or hide) | `ChartHole` in `modules/chart/engine/chart-hole.tsx` | `chart-hole-boundary.test.ts` |
+| The keyboard reveal of a title that takes no focus | `useKeyboardFocusWithin` | `dashboard-title-truncate-tooltip.test.tsx`, `kanban-column-title-truncate-tooltip.test.tsx` |
 
 A focus that waits for an animation goes through `delayFocus` and the event that ends the animation, never a timer or a frame count.
 

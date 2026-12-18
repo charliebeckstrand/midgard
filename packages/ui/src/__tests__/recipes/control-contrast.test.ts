@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 
-import { colors } from '../../core/recipe'
+import { colors, extendedColors } from '../../core/recipe'
 import { k as checkbox } from '../../recipes/kata/checkbox'
 import { k as colorPanel } from '../../recipes/kata/color-panel'
 import { k as jsonTree } from '../../recipes/kata/json-tree'
@@ -92,8 +92,8 @@ const variable = vi.defineHelper((classes: string[], name: string) => {
 
 describe('checked mark contrast', () => {
 	// The mark is the one sign of a checked state, so it clears 3:1 on the fill (WCAG 1.4.11).
-	it.for(
-		colors.flatMap((color) => [
+	it.for([
+		...[...colors, ...extendedColors].flatMap((color) => [
 			{
 				control: 'check',
 				color,
@@ -108,15 +108,15 @@ describe('checked mark contrast', () => {
 				mark: 'check-mark',
 				fill: 'check-bg',
 			},
-			{
-				control: 'switch',
-				color,
-				classes: switchKata({ color }).base,
-				mark: 'switch',
-				fill: 'switch-bg',
-			},
 		]),
-	)('the $color $control mark clears 3:1 on its fill in each mode', ({ classes, mark, fill }) => {
+		...colors.map((color) => ({
+			control: 'switch',
+			color,
+			classes: switchKata({ color }).base,
+			mark: 'switch',
+			fill: 'switch-bg',
+		})),
+	])('the $color $control mark clears 3:1 on its fill in each mode', ({ classes, mark, fill }) => {
 		const names = classNames([classes])
 
 		const marks = variable(names, mark)
@@ -127,6 +127,25 @@ describe('checked mark contrast', () => {
 			const ground = tinted(fills[mode], SURFACE[mode])
 
 			expect(getContrast(marks[mode], ground)).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
+		}
+	})
+})
+
+describe('checked fill contrast', () => {
+	// The fill shows a checked control against the page (WCAG 1.4.11). These cases hold the hues of
+	// the `check` group. Each control sets its own zinc fill, so these cases do not hold zinc.
+	it.for(
+		[...colors, ...extendedColors]
+			.filter((color) => color !== 'zinc')
+			.flatMap((color) => [
+				{ control: 'check', color, classes: checkbox({ color }).base },
+				{ control: 'radio', color, classes: radio({ color }).base },
+			]),
+	)('the $color $control fill clears 3:1 against the page in each mode', ({ classes }) => {
+		const fills = variable(classNames([classes]), 'check-bg')
+
+		for (const mode of ['light', 'dark'] as const) {
+			expect(getContrast(fills[mode], SURFACE[mode])).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
 		}
 	})
 })

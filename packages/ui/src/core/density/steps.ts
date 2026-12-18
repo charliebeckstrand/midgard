@@ -4,7 +4,8 @@
  *
  * `sm`, `md`, and `lg` are the inner steps: a density level, and so the root
  * element and `DensityProvider`, takes one of them. `xs` and `xl` are the
- * outer steps. Only an explicit `size` or a control slot sets one of them.
+ * outer steps. Only an explicit `size`, a control slot, or an inner slot sets
+ * one of them.
  *
  * @internal
  */
@@ -74,6 +75,18 @@ export function stepDown<S extends DensityStep>(step: S): (typeof below)[S] {
  */
 export function slotStep(step: DensityStep) {
 	return stepDown(step)
+}
+
+/**
+ * The step of an inner slot in a scope at `step`: two steps below the host.
+ * Where no step is that far below, it is `xs`. A row of chips in a
+ * control slot is an inner slot. Thus the chips leave room in a frame of the
+ * height of the control.
+ *
+ * @internal
+ */
+export function innerSlotStep(step: DensityStep) {
+	return stepDown(stepDown(step))
 }
 
 /**

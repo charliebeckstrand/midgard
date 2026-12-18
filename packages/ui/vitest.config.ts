@@ -128,7 +128,7 @@ export const cachePlugins = [globCache, exportsCache]
 // Setup files for the jsdom projects (unit, docs, integration). The first one
 // also gives `expect` the ARIA and geometry matchers (`setup/aria.ts`,
 // `setup/geometry.ts`).
-const setupFiles = [
+const jsdomSetupFiles = [
 	'./src/__tests__/setup/index.ts',
 	'./src/__tests__/setup/console-guard.ts',
 	'./src/__tests__/setup/fetch-guard.ts',
@@ -137,9 +137,13 @@ const setupFiles = [
 	'./src/__tests__/setup/catalogs.ts',
 ]
 
+// The setup files of the `unit` and `docs` projects: the jsdom setup files, and
+// the load of the lazy modules (`setup/lazy-modules.ts`).
+const setupFiles = [...jsdomSetupFiles, './src/__tests__/setup/lazy-modules.ts']
+
 /**
- * The setup files of the `docs` project: the jsdom setup files, and the load of
- * the grid modules (`setup/grid-modules.ts`).
+ * The setup files of the `docs` project: the setup files of `unit`, and the load
+ * of the grid modules (`setup/grid-modules.ts`).
  *
  * @remarks
  * The `unit` project does not load the grid modules in its setup. Vitest runs
@@ -309,7 +313,9 @@ const projects = [
 		// jsdom run.
 		test: {
 			name: 'integration',
-			setupFiles,
+			// The load of the lazy modules is in a hook, after the mocks of each file
+			// (`setup/lazy-modules-hook.ts`).
+			setupFiles: [...jsdomSetupFiles, './src/__tests__/setup/lazy-modules-hook.ts'],
 			pool: 'forks',
 			include: ['src/__tests__/boundary/**/*.test.{ts,tsx}'],
 			exclude: [...configDefaults.exclude, '**/*-boundary.test.ts'],

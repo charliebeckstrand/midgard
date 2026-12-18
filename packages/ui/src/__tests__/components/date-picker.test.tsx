@@ -155,6 +155,44 @@ describe('DatePicker', () => {
 		expect(screen.getByRole('combobox', { name: 'Due date' })).toBeInTheDocument()
 	})
 
+	it.for<[string, DatePickerProps]>([
+		...pickers,
+		['relative', { relative: true }],
+		['clearable single', { clearable: true }],
+		['clearable range', { range: true, clearable: true }],
+		['clearable relative', { relative: true, clearable: true }],
+	])('renders its prefix before the %s trigger', ([, variant]) => {
+		const { container } = renderUI(<DatePicker {...variant} prefix={<span>Expired</span>} />)
+
+		const prefix = getSlot(container, 'prefix')
+
+		expect(prefix).toHaveTextContent('Expired')
+
+		expect(prefix.compareDocumentPosition(getSlot(container, 'datepicker-button'))).toBe(
+			Node.DOCUMENT_POSITION_FOLLOWING,
+		)
+	})
+
+	it('opens the calendar on a press on the prefix', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(<DatePicker prefix={<span>Expired</span>} />)
+
+		await user.click(getSlot(container, 'prefix'))
+
+		expect(screen.getByRole('combobox')).toBeExpanded()
+	})
+
+	it('stays closed on a press on the prefix while disabled', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(<DatePicker disabled prefix={<span>Expired</span>} />)
+
+		await user.click(getSlot(container, 'prefix'))
+
+		expect(screen.getByRole('combobox')).toBeCollapsed()
+	})
+
 	it('renders trigger button', () => {
 		const { container } = renderUI(<DatePicker />)
 
@@ -1089,6 +1127,18 @@ describe('DatePicker input', () => {
 		expect(container.querySelector('[data-slot=suffix]')).toContainElement(calendar)
 
 		expect(calendar).toBeCollapsed()
+	})
+
+	it('renders its prefix before the typed date', () => {
+		const { container } = renderUI(<DatePicker input prefix={<span>Expired</span>} />)
+
+		const prefix = getSlot(container, 'prefix')
+
+		expect(prefix).toHaveTextContent('Expired')
+
+		expect(prefix.compareDocumentPosition(getSlot(container, 'datepicker-input'))).toBe(
+			Node.DOCUMENT_POSITION_FOLLOWING,
+		)
 	})
 
 	it('renders the value through the format', () => {
@@ -2346,5 +2396,27 @@ describe('DatePicker glass marker', () => {
 		expect(content).toHaveAttribute('data-glass', '')
 
 		expect(content).toHaveClass('group/glass')
+	})
+})
+
+// Focus mode does not read the frame around the trigger, so plain text in the
+// prefix describes the trigger, as on an Input.
+describe('DatePicker affix text', () => {
+	it('describes the trigger by the text of the prefix', () => {
+		const { container } = renderUI(<DatePicker aria-label="Ship date" prefix="Due" />)
+
+		expect(getSlot(container, 'datepicker-button')).toHaveAccessibleDescription('Due')
+	})
+
+	it('describes the field of input mode by the text of the prefix', () => {
+		const { container } = renderUI(<DatePicker aria-label="Ship date" prefix="Due" input />)
+
+		expect(getSlot(container, 'datepicker-input')).toHaveAccessibleDescription('Due')
+	})
+
+	it('marks the prefix text disabled for AT while the picker is disabled', () => {
+		renderUI(<DatePicker aria-label="Ship date" prefix="Due" disabled />)
+
+		expect(screen.getByText('Due')).toHaveAttribute('aria-disabled', 'true')
 	})
 })

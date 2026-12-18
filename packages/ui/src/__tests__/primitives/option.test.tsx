@@ -5,6 +5,7 @@ import type { OptionSelectionContext } from '../../primitives/option/option'
 import { Option, createSelectOption } from '../../primitives/option/option'
 import { OptionDescription, OptionText } from '../../primitives/option/option-text'
 import { useOptionSelection } from '../../primitives/option/use-option-selection'
+import { zu } from '../../recipes/kiso'
 import { createKeyedStore } from '../../utilities/keyed-store'
 import { bySlot, fireEvent, noop, renderUI, screen } from '../helpers'
 
@@ -213,6 +214,16 @@ describe('Option', () => {
 		)
 
 		expect(bySlot(container, 'icon')).toHaveClass('density-size-[4,4.5,5,5.5,6]')
+	})
+
+	it('colors the default check icon with the green marker', () => {
+		const { container } = renderUI(
+			<Option selected={true} onSelect={() => {}}>
+				Option
+			</Option>,
+		)
+
+		expect(bySlot(container, 'icon')).toHaveClass(...zu.marker.green)
 	})
 })
 

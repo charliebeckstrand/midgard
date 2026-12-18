@@ -1,4 +1,5 @@
 import type { Orientation } from '../types/orientation'
+import { clamp } from './clamp'
 
 /**
  * Navigation mode for {@link nextIndexForKey}: 2D grid when `cols` is set, else
@@ -67,6 +68,56 @@ export function nextIndexForKey(
 	return config.cols === undefined
 		? nextIndexLinear(key, currentIndex, itemCount, config.orientation ?? 'vertical')
 		: nextIndexGrid(key, currentIndex, itemCount, config.cols)
+}
+
+/**
+ * Whether a key is PageUp or PageDown.
+ *
+ * @internal
+ */
+export function isPageKey(key: string): boolean {
+	return key === 'PageUp' || key === 'PageDown'
+}
+
+/**
+ * The rows that a PageUp or a PageDown moves: the rows that fit in the
+ * scrollport, less one row. The row that stays in view gives the reader the
+ * context of the move. A move is at least one row.
+ *
+ * @param viewport - The height of the scrollport, in px.
+ * @param rowHeight - The height of one row, in px.
+ * @param fallback - The rows to move when a height is 0. A list with no
+ * scroller, or a layout that is not measured, such as jsdom, has no height.
+ * @internal
+ */
+export function pageRows(viewport: number, rowHeight: number, fallback: number): number {
+	if (viewport <= 0 || rowHeight <= 0) return fallback
+
+	return Math.max(1, Math.floor(viewport / rowHeight) - 1)
+}
+
+/**
+ * The index that a PageUp or a PageDown moves to, or null for a different key.
+ * A page stops at the first and at the last item, and does not wrap. An index
+ * of -1 means that no item is active: PageDown then goes to the first item, and
+ * PageUp to the last, as the arrow keys do.
+ *
+ * @param page - The rows that one page moves ({@link pageRows}).
+ * @internal
+ */
+export function pageIndexForKey(
+	key: string,
+	currentIndex: number,
+	itemCount: number,
+	page: number,
+): number | null {
+	if (itemCount === 0 || !isPageKey(key)) return null
+
+	const down = key === 'PageDown'
+
+	if (currentIndex === -1) return down ? 0 : itemCount - 1
+
+	return clamp(currentIndex + (down ? page : -page), 0, itemCount - 1)
 }
 
 /** Wraps `index` into `[0, count)`. */

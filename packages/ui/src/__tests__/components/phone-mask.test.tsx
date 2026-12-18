@@ -44,6 +44,16 @@ describe('phoneMask', () => {
 		expect(input.value).toBe('555')
 	})
 
+	it('changes Arabic-Indic and fullwidth digits to ASCII digits', async () => {
+		const { container } = renderUI(<MaskInput mask={phoneMask()} />)
+
+		const input = getSlot<HTMLInputElement>(container, 'mask-input')
+
+		await setupUser().type(input, '٥٥٥１２３٤٥٦٧')
+
+		expect(input.value).toBe('(555) 123-4567')
+	})
+
 	it('preserves leading + for international country', async () => {
 		const { container } = renderUI(<MaskInput mask={phoneMask('international')} />)
 
@@ -78,7 +88,7 @@ describe('phoneMask', () => {
 
 	it.each<[string, ReturnType<typeof phoneMask>, string, number, string]>([
 		['a letter in the US mask', phoneMask(), '5551234567', 7, 'a'],
-		['a non-ASCII digit in the US mask', phoneMask(), '5551234567', 7, '\u0663'],
+		['a digit outside the Basic Multilingual Plane', phoneMask(), '5551234567', 7, '\u{1d7f7}'],
 		['a second + in the international mask', phoneMask('international'), '+14155551234', 3, '+'],
 		['a letter in the international mask', phoneMask('international'), '+14155551234', 3, 'a'],
 	])(

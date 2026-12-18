@@ -96,4 +96,23 @@ describe('VerifyEmailPage focus', () => {
 
 		expect(document.activeElement).toBe(host.querySelector('a[href="/"]'))
 	})
+
+	it('moves the focus back to the button when the user dismisses the error', async () => {
+		vi.mocked(bifrost.POST).mockResolvedValue({
+			response: new Response(null, { status: 400 }),
+			error: { message: 'Expired' },
+		} as never)
+
+		const button = await press()
+
+		const close = host.querySelector('[data-slot="alert-close"]') as HTMLButtonElement
+
+		close.focus()
+
+		await act(async () => close.click())
+
+		expect(host.querySelector('[role="alert"]')).toBeNull()
+
+		expect(document.activeElement).toBe(button)
+	})
 })

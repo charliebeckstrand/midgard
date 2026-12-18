@@ -1,12 +1,9 @@
 import { MapMarker, MapPlat } from 'ui/modules/map'
-import { useIntl } from 'ui/primitives/intl'
-import { miles, states } from '../data.ts'
+import { states } from '../data.ts'
 import { lineHaul } from '../routes.ts'
 import { useRoute } from '../use-route.ts'
 
 export default function Basic() {
-	const intl = useIntl()
-
 	const route = useRoute(lineHaul.start, lineHaul.end)
 
 	return (
@@ -23,7 +20,7 @@ export default function Basic() {
 					start={lineHaul.start}
 					end={lineHaul.end}
 					path={route.path}
-					detail={miles(route.distanceMeters, intl)}
+					detail={route.detail}
 				/>
 			)}
 		</MapPlat>

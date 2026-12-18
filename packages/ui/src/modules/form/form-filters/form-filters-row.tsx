@@ -29,12 +29,13 @@ export type FormFiltersRowProps = Omit<
 	 */
 	equal?: boolean
 	/**
-	 * Classes for the scrolling row itself, which only a `rail` has.
+	 * Classes for the row, in each layout.
 	 *
-	 * The bar's padding belongs here rather than on the root's `className`. Set
-	 * outside the scroll container, a padded band is dead to the wheel. The
-	 * reader aims at the strip above or below the controls, most of the bar's
-	 * own height, and nothing moves. Set here it scrolls with the fields.
+	 * In a `rail`, the row is the scroll container, so the bar's padding belongs
+	 * here rather than on the root's `className`. Set outside the scroll
+	 * container, a padded band is dead to the wheel. The reader aims at the
+	 * strip above or below the controls, most of the bar's own height, and
+	 * nothing moves. Set here it scrolls with the fields.
 	 */
 	className?: string
 }
@@ -83,7 +84,7 @@ export function FormFiltersRow({ equal, className, children, ref, ...props }: Fo
 			align={align}
 			full
 			flex="auto"
-			className={cn(k({ equal, rail }).row, rail && className)}
+			className={cn(k({ equal, rail }).row, className)}
 		>
 			{children}
 		</Flex>

@@ -48,6 +48,7 @@ For all hunks, leave out `--paths`.
 
 2.5 For a mutant run, the file of seeded edits in place of the base ref and the source paths, and the test files when the caller names them.
 Give them with `--mutants` and `--tests` (`prove` §4).
+When the caller asks for the direct browser tests, give `--browser direct` (`prove` §4.4).
 
 2.6 An output path outside the repository.
 When the caller gives none, make one with `mktemp -d`.

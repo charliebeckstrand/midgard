@@ -90,7 +90,7 @@ async function UserDetails({ params }: { params: Params }) {
 			<Section title="Details">
 				<DescriptionList>
 					<DescriptionTerm>ID</DescriptionTerm>
-					<DescriptionDetails className="font-mono break-all">{user.id}</DescriptionDetails>
+					<DescriptionDetails className="font-mono">{user.id}</DescriptionDetails>
 					<DescriptionTerm>Role</DescriptionTerm>
 					<DescriptionDetails>{user.roles.includes('admin') ? 'Admin' : 'User'}</DescriptionDetails>
 					<DescriptionTerm>Status</DescriptionTerm>

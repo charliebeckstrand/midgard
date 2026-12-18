@@ -37,9 +37,11 @@ export type GroupProps = GroupBaseProps & ComponentProps<'div'>
  * @remarks
  * The group takes no role by default. A group that joins an input to its addon
  * is one control to the reader, and an unnamed `role="group"` there is noise.
- * When the children are a set of related controls, such as the buttons of a
- * text format bar, pass `role="group"` and an `aria-label`. Pass
- * `role="toolbar"` when the set acts as a toolbar.
+ * When the children are a set of related controls, such as a Previous and a
+ * Next button, pass `role="group"` and an `aria-label`. Do not pass
+ * `role="toolbar"`: that role promises arrow keys between the controls and one
+ * Tab stop, and Group gives neither. For a toolbar, use `<Toolbar>`, which
+ * gives both, and `<ToolbarGroup>` for a set of related controls in it.
  *
  * @example
  *   <Group>

@@ -37,6 +37,9 @@ describe('HowToPlay', () => {
 		expect(isOpen(dialog, 'Vs CPU')).toBe(false)
 
 		expect(dialog.textContent).toContain('Each run draws 20 numbers between 1 and 1000')
+
+		// The game has no leaderboard, so the rules name only the stats.
+		expect(dialog.textContent).toContain('only your first run of a seed counts toward your stats.')
 	})
 
 	it('keeps one section open at a time', async () => {

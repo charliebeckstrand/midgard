@@ -27,6 +27,7 @@ import { k } from '../../recipes/kata/listbox'
 import type { SelectionValueProps } from '../../types/selection-value'
 import { resolveOption } from '../../utilities/resolve-option'
 import { useControl } from '../control/context'
+import { useControlAffixText } from '../control/use-control-affix-text'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { useControlSurface } from '../control/use-control-surface'
@@ -37,7 +38,7 @@ import { ListboxContext } from './context'
 import { ListboxButton } from './listbox-button'
 import { ListboxPanel } from './listbox-panel'
 import type { TruncateOptions } from './listbox-truncate'
-import { resolveLabel } from './listbox-utilities'
+import { isEdgeKey, resolveLabel } from './listbox-utilities'
 import { useListboxState } from './use-listbox-state'
 
 /** The defaults of `clearable`: the clear button keeps its own name. */
@@ -68,9 +69,17 @@ type ListboxBaseProps = {
 	 * @defaultValue 'bottom-start'
 	 */
 	placement?: FloatingPlacement
-	/** Content before the value, inside the control frame, such as an icon. */
+	/**
+	 * Content before the value, inside the control frame, such as an icon.
+	 * Plain text, such as `'Sort:'`, also describes the trigger. An element is
+	 * not part of the name or the description of the trigger. To have a screen
+	 * reader speak a status in it, pass its id in `aria-describedby`.
+	 */
 	prefix?: ReactNode
-	/** Content after the value, inside the control frame, before the chevron. */
+	/**
+	 * Content after the value, inside the control frame, in place of the
+	 * chevron and the clear button. Plain text also describes the trigger.
+	 */
 	suffix?: ReactNode
 	/** The density step. Omit it to take the step of the nearest density scope. A step makes the listbox a density scope. */
 	size?: ScaleStep<typeof scale>
@@ -210,7 +219,9 @@ export type ListboxProps<T> = ListboxBaseProps & {
  * field. The trigger and the panel take the step of the nearest density scope,
  * and an explicit `size` opens a scope on each. Enter, Space, ArrowDown, or
  * ArrowUp on the closed trigger opens the panel. A printable key opens it and
- * moves to the first option that matches. The trigger and the panel stamp
+ * moves to the first option that matches. Home and End open it and move to the
+ * first or the last option. In the open panel, PageUp and PageDown move one
+ * page of options. The trigger and the panel stamp
  * `data-open` while the panel is open, and the trigger stamps `data-disabled`
  * while it is disabled. The listbox puts no value in a native form, so a
  * native form reset does not change it. The reset of a `<Form>` sets a bound
@@ -311,6 +322,13 @@ export function Listbox<T>({
 	// In the accessible name, `aria-labelledby` wins over `aria-label`. The trigger
 	// and the panel use the same rule, so both take one name.
 	const resolvedLabel = labelledBy ? undefined : ariaLabel
+
+	// Plain text in an affix describes the trigger, as on an `Input`. The suffix
+	// id comes after the prefix id, so AT reads the affixes in the order that
+	// they show.
+	const suffixText = useControlAffixText(suffix, describedBy, disabled)
+
+	const prefixText = useControlAffixText(prefix, suffixText.describedBy, disabled)
 
 	const scope = useControlScope(name, resolvedId)
 
@@ -429,28 +447,31 @@ export function Listbox<T>({
 		onBlur?.(event)
 	}
 
-	// A printable key that opened the menu. The panel takes it after the open,
-	// through its own type-ahead.
-	const pendingTypeaheadRef = useRef<string | null>(null)
+	// A key that opened the menu and that the panel takes after the open: a
+	// printable key for its type-ahead, or Home or End for its roving.
+	const pendingKeyRef = useRef<string | null>(null)
 
 	// ArrowDown and ArrowUp open the closed menu (APG select-only combobox), as
 	// on Combobox. Enter and Space open it through the click of the button. A
 	// printable key opens it too, and the panel then moves to the first option
-	// that matches. The guard keeps a read-only listbox closed. An open menu holds
-	// the focus, so the key reaches the trigger only while the menu is closed.
-	// A key that the consumer's `onKeyDown` takes does not open the menu.
+	// that matches. Home and End open it, and the panel then moves to the first
+	// or the last option. The guard keeps a read-only listbox closed. An open
+	// menu holds the focus, so the key reaches the trigger only while the menu
+	// is closed. A key that the consumer's `onKeyDown` takes does not open the
+	// menu. A printable key, Home, or End with Ctrl, Cmd, or Alt is for the
+	// browser, and does not open it either.
 	const handleTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
 		onKeyDown?.(event)
 
 		if (open || locked || event.defaultPrevented) return
 
-		const typeahead = isTypeaheadKey(event)
+		const passed = isTypeaheadKey(event) || isEdgeKey(event)
 
-		if (!typeahead && event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+		if (!passed && event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
 
 		event.preventDefault()
 
-		if (typeahead) pendingTypeaheadRef.current = event.key
+		if (passed) pendingKeyRef.current = event.key
 
 		setOpenGuarded(true)
 	}
@@ -460,16 +481,16 @@ export function Listbox<T>({
 	const floatingElement = context.elements.floating
 
 	// The mount of the panel moves the focus into it. The key then goes to the
-	// focused element of the panel, so its type-ahead takes the key into the same
-	// buffer as the keys that follow. A close drops a key that the panel did not
-	// take.
+	// focused element of the panel. Thus its type-ahead takes a printable key into
+	// the same buffer as the keys that follow, and its roving takes Home or End.
+	// A close drops a key that the panel did not take.
 	useEffect(() => {
-		const key = pendingTypeaheadRef.current
+		const key = pendingKeyRef.current
 
 		if (key === null) return
 
 		if (!open) {
-			pendingTypeaheadRef.current = null
+			pendingKeyRef.current = null
 
 			return
 		}
@@ -478,7 +499,7 @@ export function Listbox<T>({
 
 		if (!floatingElement || !target || !floatingElement.contains(target)) return
 
-		pendingTypeaheadRef.current = null
+		pendingKeyRef.current = null
 
 		target.dispatchEvent(new globalThis.KeyboardEvent('keydown', { key, bubbles: true }))
 	}, [open, floatingElement])
@@ -561,8 +582,8 @@ export function Listbox<T>({
 						// fires, stranding focus on the trigger and killing keyboard navigation.
 						onMouseDown: open ? (event) => event.preventDefault() : undefined,
 					}}
-					prefix={prefix}
-					suffix={suffix || clearSuffix || <Icon icon={ChevronsUpDown} />}
+					prefix={prefixText.node}
+					suffix={suffixText.node || clearSuffix || <Icon icon={ChevronsUpDown} />}
 					suffixProps={
 						suffix || showClear || resolvedDisabled
 							? undefined
@@ -582,7 +603,7 @@ export function Listbox<T>({
 						controlsId={listboxId}
 						ariaLabel={resolvedLabel}
 						ariaLabelledby={labelledBy}
-						describedBy={describedBy}
+						describedBy={prefixText.describedBy}
 						disabled={resolvedDisabled}
 						readOnly={resolvedReadOnly}
 						required={resolvedRequired}

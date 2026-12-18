@@ -11,6 +11,7 @@ import HoldButtonDestructive from '../pages/components/hold-button/destructive.t
 import PaginationPlayground from '../pages/components/pagination/playground.tsx'
 import StepperWithContentPanels from '../pages/components/stepper/with-content-panels.tsx'
 import TextareaWithActions from '../pages/components/textarea/with-actions.tsx'
+import DashboardBuildAndSave from '../pages/modules/dashboard/build-and-save.tsx'
 import { markHosts } from '../pages/primitives/mark/components.tsx'
 
 // An example that removes, replaces, or disables the control that has the focus
@@ -178,5 +179,27 @@ describe('demo focus', () => {
 		press(screen.getByRole('button', { name: 'Send' }))
 
 		expect(document.activeElement).toBe(message)
+	})
+
+	it('keeps the focus on Reset when it puts the Dashboard board back', async () => {
+		// A saved board of another template, which the example loads after its mount.
+		// The setup clears the storage after each case.
+		localStorage.setItem(
+			'midgard-docs:dashboard-board:en',
+			JSON.stringify({ template: 'blank', spec: { tiles: [], layout: [] } }),
+		)
+
+		render(<DashboardBuildAndSave />)
+
+		const reset = screen.getByRole('button', { name: 'Reset' })
+
+		await waitFor(() => expect(reset).toBeEnabled())
+
+		press(reset)
+
+		// The board is the first template again. Reset stays, disabled, and keeps the focus.
+		await waitFor(() => expect(reset).toHaveAttribute('aria-disabled', 'true'))
+
+		expect(document.activeElement).toBe(reset)
 	})
 })

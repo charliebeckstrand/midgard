@@ -115,8 +115,9 @@ function MarkdownImpl<R extends MarkdownRange = MarkdownRange>({
  * Security: the source is walked token by token into elements this component
  * controls. Raw HTML in the source is dropped, never injected, so untrusted
  * Markdown cannot reach the DOM as markup. Link and image URLs are scheme-checked.
- * A link renders an `href` only for `http(s)`/`mailto`/`tel`, so a `javascript:`,
- * `data:`, or `vbscript:` link carries no `href` and cannot run script on click.
+ * A link renders only for `http(s)`/`mailto`/`tel` and a URL with no scheme.
+ * A link with another scheme, such as `javascript:`, `data:`, or `slack:`,
+ * renders its text with no link, so it cannot run script on click.
  * Images additionally allow `data:` URIs, which are inert as an image source.
  *
  * Entity references such as `&amp;` and `&#169;` decode to their characters in

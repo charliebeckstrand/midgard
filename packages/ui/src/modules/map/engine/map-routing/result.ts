@@ -33,8 +33,7 @@ export type MapRouteResult = {
  * @see {@link MapRouteFailure} for the reasons, and the retry each one allows.
  */
 export type MapRouteAnswer =
-	| { ok: true; route: MapRouteResult }
-	| { ok: false; failure: MapRouteFailure }
+	{ ok: true; route: MapRouteResult } | { ok: false; failure: MapRouteFailure }
 
 /**
  * The OSRM route payload, as a parsed body holds it. JSON has no `undefined`: a

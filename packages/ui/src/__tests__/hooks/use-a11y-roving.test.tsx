@@ -476,6 +476,289 @@ describe('useA11yRoving', () => {
 	})
 })
 
+describe('useA11yRoving: paging', () => {
+	/**
+	 * A container of `count` options that scrolls: a scrollport of `viewport` px
+	 * and rows of `rowHeight` px, so one page moves `viewport / rowHeight - 1`
+	 * rows.
+	 */
+	function makePagedContainer(count: number, viewport: number, rowHeight: number) {
+		const container = makeContainer(count)
+
+		container.style.overflowY = 'auto'
+
+		mockDomGeometry(container, { clientHeight: viewport })
+
+		for (const item of container.querySelectorAll('button')) {
+			mockDomGeometry(item, { offsetHeight: rowHeight })
+		}
+
+		return container
+	}
+
+	function focusItem(container: HTMLElement, index: number) {
+		;(container.querySelectorAll('button')[index] as HTMLButtonElement).focus()
+	}
+
+	function focusedIndex(container: HTMLElement) {
+		return Array.from(container.querySelectorAll('button')).indexOf(
+			document.activeElement as HTMLButtonElement,
+		)
+	}
+
+	it('moves the rows that fit in the scrollport, less one', () => {
+		const container = makePagedContainer(20, 100, 20)
+
+		focusItem(container, 0)
+
+		const result = renderRoving(container, { paging: true })
+
+		const event = makeKeyEvent('PageDown')
+
+		result.current(event)
+
+		expect(event.preventDefault).toHaveBeenCalled()
+
+		expect(focusedIndex(container)).toBe(4)
+
+		result.current(makeKeyEvent('PageDown'))
+
+		expect(focusedIndex(container)).toBe(8)
+
+		result.current(makeKeyEvent('PageUp'))
+
+		expect(focusedIndex(container)).toBe(4)
+	})
+
+	it('measures the scrollport of an ancestor', () => {
+		const scroller = attach(document.createElement('div'))
+
+		scroller.style.overflowY = 'auto'
+
+		mockDomGeometry(scroller, { clientHeight: 60 })
+
+		const container = makePagedContainer(10, 0, 20)
+
+		container.style.overflowY = ''
+
+		scroller.appendChild(container)
+
+		focusItem(container, 0)
+
+		const result = renderRoving(container, { paging: true })
+
+		result.current(makeKeyEvent('PageDown'))
+
+		expect(focusedIndex(container)).toBe(2)
+	})
+
+	// A Menu with a title scrolls its rows in a viewport under the title, so the
+	// panel is taller than the scrollport of the rows.
+	it('measures the scroller of the rows, not of the container', () => {
+		const container = attach(document.createElement('div'))
+
+		container.style.overflowY = 'auto'
+
+		mockDomGeometry(container, { clientHeight: 200 })
+
+		const viewport = makePagedContainer(20, 60, 20)
+
+		container.appendChild(viewport)
+
+		focusItem(viewport, 0)
+
+		const result = renderRoving(container, { paging: true })
+
+		result.current(makeKeyEvent('PageDown'))
+
+		expect(focusedIndex(viewport)).toBe(2)
+	})
+
+	it('measures the height of the current row', () => {
+		const container = makePagedContainer(20, 100, 20)
+
+		mockDomGeometry(container.querySelectorAll('button')[0] as HTMLElement, { offsetHeight: 50 })
+
+		focusItem(container, 1)
+
+		const result = renderRoving(container, { paging: true })
+
+		result.current(makeKeyEvent('PageDown'))
+
+		expect(focusedIndex(container)).toBe(5)
+	})
+
+	it('moves ten rows when nothing can be measured', () => {
+		const container = makeContainer(30)
+
+		focusItem(container, 0)
+
+		const result = renderRoving(container, { paging: true })
+
+		result.current(makeKeyEvent('PageDown'))
+
+		expect(focusedIndex(container)).toBe(10)
+	})
+
+	it('stops at the ends and does not wrap', () => {
+		const container = makePagedContainer(6, 100, 20)
+
+		focusItem(container, 3)
+
+		const result = renderRoving(container, { paging: true })
+
+		const down = makeKeyEvent('PageDown')
+
+		result.current(down)
+
+		expect(focusedIndex(container)).toBe(5)
+
+		result.current(down)
+
+		// The key stays with the list at its end, so the browser does not scroll it.
+		expect(down.preventDefault).toHaveBeenCalledTimes(2)
+
+		expect(focusedIndex(container)).toBe(5)
+
+		result.current(makeKeyEvent('PageUp'))
+
+		result.current(makeKeyEvent('PageUp'))
+
+		expect(focusedIndex(container)).toBe(0)
+	})
+
+	it('goes to the first item from an empty focus with focusOnEmpty', () => {
+		const container = makePagedContainer(20, 100, 20)
+
+		const result = renderRoving(container, { paging: true, focusOnEmpty: true })
+
+		result.current(makeKeyEvent('PageDown'))
+
+		expect(focusedIndex(container)).toBe(0)
+	})
+
+	it.each<[string, Partial<RovingOptions>]>([
+		['without paging', {}],
+		['on a horizontal axis', { paging: true, orientation: 'horizontal' }],
+		['in a grid of columns', { paging: true, cols: 4 }],
+	])('leaves the key to the browser %s', (_, options) => {
+		const container = makePagedContainer(20, 100, 20)
+
+		focusItem(container, 0)
+
+		const result = renderRoving(container, options)
+
+		const event = makeKeyEvent('PageDown')
+
+		result.current(event)
+
+		expect(event.preventDefault).not.toHaveBeenCalled()
+
+		expect(focusedIndex(container)).toBe(0)
+	})
+
+	// Ctrl+PageDown switches the tab of the browser.
+	it('leaves a page key with a browser modifier to the browser', () => {
+		const container = makePagedContainer(20, 100, 20)
+
+		focusItem(container, 0)
+
+		const result = renderRoving(container, { paging: true })
+
+		const event = makeKeyEvent('PageDown', { ctrlKey: true })
+
+		result.current(event)
+
+		expect(event.preventDefault).not.toHaveBeenCalled()
+
+		expect(focusedIndex(container)).toBe(0)
+	})
+
+	it('virtual mode: pages the highlight', () => {
+		const container = makePagedContainer(20, 100, 20)
+
+		const result = renderRoving(container, { mode: 'virtual', paging: true })
+
+		result.current(makeKeyEvent('PageDown'))
+
+		result.current(makeKeyEvent('PageDown'))
+
+		expect(container.querySelectorAll('button')[4]).toHaveAttribute('data-active')
+	})
+
+	describe('an indexed source', () => {
+		function setup(source: VirtualItemSource, activeIndex: number) {
+			const container = attach(document.createElement('div'))
+
+			const activeIndexRef = { current: activeIndex }
+
+			const result = renderRoving(container, {
+				mode: 'virtual',
+				paging: true,
+				itemSource: { current: source },
+				activeIndexRef,
+			})
+
+			return { result, activeIndexRef }
+		}
+
+		it('pages by index past the rendered window', () => {
+			const source = makeSource(100)
+
+			const { result, activeIndexRef } = setup(source, 5)
+
+			result.current(makeKeyEvent('PageDown'))
+
+			expect(activeIndexRef.current).toBe(15)
+
+			expect(source.scrollToIndex).toHaveBeenCalledWith(15, { align: 'auto' })
+		})
+
+		it('walks on past a disabled target', () => {
+			const disabled = new Set([10, 11])
+
+			const { result, activeIndexRef } = setup(
+				makeSource(100, { isDisabled: (index) => disabled.has(index) }),
+				0,
+			)
+
+			result.current(makeKeyEvent('PageDown'))
+
+			expect(activeIndexRef.current).toBe(12)
+		})
+
+		it('walks back from a disabled end', () => {
+			const disabled = new Set([97, 98, 99])
+
+			const { result, activeIndexRef } = setup(
+				makeSource(100, { isDisabled: (index) => disabled.has(index) }),
+				93,
+			)
+
+			result.current(makeKeyEvent('PageDown'))
+
+			expect(activeIndexRef.current).toBe(96)
+
+			result.current(makeKeyEvent('PageDown'))
+
+			expect(activeIndexRef.current).toBe(96)
+		})
+
+		it('walks back up from a disabled start', () => {
+			const disabled = new Set([0, 1])
+
+			const { result, activeIndexRef } = setup(
+				makeSource(100, { isDisabled: (index) => disabled.has(index) }),
+				5,
+			)
+
+			result.current(makeKeyEvent('PageUp'))
+
+			expect(activeIndexRef.current).toBe(2)
+		})
+	})
+})
+
 describe('useA11yRoving: nested containers', () => {
 	// A Segment in a Toolbar: the inner container moves the focus for a key on
 	// its item, so the outer container does not move it again.

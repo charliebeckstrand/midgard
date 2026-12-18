@@ -896,6 +896,22 @@ describe('FormFilters native props', () => {
 		expect(row).toBe(getSlot(container, 'form-filters-row'))
 	})
 
+	it.each(['rail', 'stack'] as const)('puts the row className on the row under a %s', (layout) => {
+		const { container } = renderUI(
+			<FormFilters aria-label="Filters" layout={layout}>
+				<FormFiltersBar>
+					<FormFiltersRow className="px-6">
+						<FormFiltersField name="q">
+							<Input aria-label="Query" />
+						</FormFiltersField>
+					</FormFiltersRow>
+				</FormFiltersBar>
+			</FormFilters>,
+		)
+
+		expect(getSlot(container, 'form-filters-row')).toHaveClass('px-6')
+	})
+
 	it('runs the consumer onClick of the fallback trigger before the clear', async () => {
 		const onValueChange = vi.fn()
 

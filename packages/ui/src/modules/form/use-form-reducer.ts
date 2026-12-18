@@ -1,7 +1,16 @@
 'use client'
 
 import type { SyntheticEvent } from 'react'
-import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useReducer,
+	useRef,
+	useState,
+} from 'react'
+import { announce } from '../../core/announcer'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { FormActions, FormSnapshot, FormStore } from '../../primitives/form/context'
 import type { FormFieldTargets } from '../../primitives/form/form-field-targets'
@@ -83,6 +92,8 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			touched: {},
 			external: {},
 			checks: {},
+			waits: {},
+			settledIssues: {},
 			formError: null,
 		}),
 	)
@@ -111,6 +122,23 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	const { values, defaults, errors, touched: touchedFields, checks, formError } = state
 
 	useFormChecks(checks, dispatch)
+
+	const { settledIssues } = state
+
+	// A check that settles while the reader is in its field changes the message
+	// and `aria-invalid` with no focus move, and the bound message is not a live
+	// region. Thus the form speaks the new issue of the focused field one time.
+	useEffect(() => {
+		const snapshot = targets?.getSnapshot()
+
+		for (const name in settledIssues) {
+			const id = snapshot?.[name]?.id
+
+			const control = id ? document.getElementById(id) : null
+
+			if (control?.contains(document.activeElement)) announce(settledIssues[name] as string)
+		}
+	}, [settledIssues, targets])
 
 	const dirtyFields = useMemo(() => deriveDirtyFields(values, defaults), [values, defaults])
 

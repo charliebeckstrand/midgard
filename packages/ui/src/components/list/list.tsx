@@ -84,8 +84,9 @@ type ListReorder<T> = {
 	/**
 	 * Fires when a pointer drag or a keyboard lift ends, with the key of the row.
 	 * A drop ends it, whether or not the order changed, and so does a cancel or
-	 * an unmount of the list. Each start has exactly one end. It fires after the
-	 * last `onReorder` of the drag or the lift.
+	 * an unmount of the list. A lift also ends when `items` no longer holds its
+	 * row, as when the app removes the row. Each start has exactly one end. It
+	 * fires after the last `onReorder` of the drag or the lift.
 	 */
 	onReorderEnd?: (key: string) => void
 }

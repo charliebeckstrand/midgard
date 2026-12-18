@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import type { ZipcodeMaskCountry } from '../../components/mask-input'
 import { MaskInput, zipcodeMask } from '../../components/mask-input'
 import { Form } from '../../modules/form'
 import { bySlot, getSlot, renderUI, screen, setupUser } from '../helpers'
@@ -25,6 +26,23 @@ describe('zipcodeMask', () => {
 
 		expect(container.querySelector('[data-testid="custom-prefix"]')).toBeInTheDocument()
 	})
+
+	it.each<[ZipcodeMaskCountry, string, string]>([
+		['US', '٩٠٢١٠١٢٣٤', '90210-1234'],
+		['CA', 'k١a０b١', 'K1A 0B1'],
+		['international', '١٠١١٥', '10115'],
+	])(
+		'changes Arabic-Indic and fullwidth digits to ASCII digits for %s',
+		async (country, typed, expected) => {
+			const { container } = renderUI(<MaskInput mask={zipcodeMask(country)} />)
+
+			const input = getSlot<HTMLInputElement>(container, 'mask-input')
+
+			await setupUser().type(input, typed)
+
+			expect(input.value).toBe(expected)
+		},
+	)
 
 	it('uses a country-appropriate default placeholder', () => {
 		const { container } = renderUI(<MaskInput mask={zipcodeMask('CA')} />)

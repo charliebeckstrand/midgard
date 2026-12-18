@@ -820,6 +820,13 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * odd rows instead. With {@link TableVariants.outline}, `true` shades odd
 	 * rows, to pair with the rules of the cells. `'odd'` and `'even'` keep their
 	 * parity.
+	 *
+	 * A row takes its parity from its place in the list that the body shows.
+	 * A group header and a group total count as rows. A detail panel and a
+	 * loading row do not count, and get no stripe. Thus a window, which renders
+	 * only some rows, gives each row the stripe that it has with no window. A
+	 * row that is not in the list gets no stripe: the grand total, the new-row
+	 * slot, the loading skeleton, and the infinite-scroll trailer.
 	 * @defaultValue false
 	 */
 	striped?: TableVariants['striped']
@@ -1605,9 +1612,11 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	isRowLoading?: (row: T) => boolean
 
 	/**
-	 * Content shown in place of the body when `rows` is empty and `loading` is
+	 * Content shown in place of the body when no row shows and `loading` is
 	 * false.
-	 * @defaultValue A "No items" message, in the language of the reader.
+	 * @defaultValue A "No items" message, in the language of the reader. A "No
+	 * results" message when a client search or filter hides each row of
+	 * `rows`. The same message when a `manual` search or filter is active.
 	 */
 	empty?: ReactNode
 
@@ -1616,7 +1625,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * there are no rows to render but the cause isn't "no items". Takes
 	 * precedence over `empty` and is hidden while `loading`. Pass a node (e.g. an
 	 * `Alert` with a retry control) to render it, or `true` for a default error
-	 * `Alert`. Omit (or `false`) to fall back to the `empty` slot.
+	 * `Alert`. Omit (or `false`) to fall back to the `empty` slot. When a focused
+	 * control of the slot leaves, as a retry control does when the retry loads,
+	 * the `<table>` takes the focus.
 	 */
 	error?: ReactNode
 

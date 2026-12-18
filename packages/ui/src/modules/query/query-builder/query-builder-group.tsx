@@ -24,7 +24,7 @@ import {
 } from './context'
 import { focusKeys } from './query-builder-focus'
 import { queryBuilderMessages } from './query-builder-messages'
-import { QueryBuilderRule } from './query-builder-rule'
+import { QueryBuilderRule, cancelKeyRepeat } from './query-builder-rule'
 import { QueryBuilderSortable } from './query-builder-sortable'
 
 /** The slots of the query builder. */
@@ -123,10 +123,9 @@ function QueryBuilderGroupImpl({
 	// group then holds a rule, and the query can't be emptied.
 	const childRemovable = !requireRule || group.children.length > 1
 
-	// The focus ladder degrades to a group's "add" affordance; that is now the
-	// menu trigger, the always-mounted control that replaced the bare "Add rule"
-	// button. Registering it keeps focus from dropping to <body> when a group's
-	// last rule is removed (WCAG 2.4.3).
+	// The focus ladder degrades to a group's "add" control: the Add menu trigger,
+	// or the Add rule button when groups are off. Registering it keeps focus from
+	// dropping to <body> when a group's last rule is removed (WCAG 2.4.3).
 	const addRuleRef = useFocusableRef(focusKeys.add(group.id))
 
 	const removeRef = useFocusableRef(focusKeys.node(group.id))
@@ -206,31 +205,44 @@ function QueryBuilderGroupImpl({
 			</div>
 
 			<Flex gap="sm" className={slots.actions}>
-				<Menu placement="bottom-start">
-					<MenuTrigger>
-						<Button
-							type="button"
-							ref={addRuleRef}
-							variant="bare"
-							suffix={<Icon icon={ChevronDown} />}
-							disabled={disabled}
-						>
-							{intl.formatMessage(queryBuilderMessages.add)}
-						</Button>
-					</MenuTrigger>
-					<MenuContent>
-						<MenuItem disabled={disabled} onAction={() => addRule(group.id)}>
-							<Icon icon={Plus} />
-							{intl.formatMessage(queryBuilderMessages.addRule)}
-						</MenuItem>
-						{allowGroups && (
+				{allowGroups ? (
+					<Menu placement="bottom-start">
+						<MenuTrigger>
+							<Button
+								type="button"
+								ref={addRuleRef}
+								variant="bare"
+								suffix={<Icon icon={ChevronDown} />}
+								disabled={disabled}
+							>
+								{intl.formatMessage(queryBuilderMessages.add)}
+							</Button>
+						</MenuTrigger>
+						<MenuContent>
+							<MenuItem disabled={disabled} onAction={() => addRule(group.id)}>
+								<Icon icon={Plus} />
+								{intl.formatMessage(queryBuilderMessages.addRule)}
+							</MenuItem>
 							<MenuItem disabled={disabled} onAction={() => addGroup(group.id)}>
 								<Icon icon={CopyPlus} />
 								{intl.formatMessage(queryBuilderMessages.addGroup)}
 							</MenuItem>
-						)}
-					</MenuContent>
-				</Menu>
+						</MenuContent>
+					</Menu>
+				) : (
+					// A menu with one item adds a step, so the button adds the rule.
+					<Button
+						type="button"
+						ref={addRuleRef}
+						variant="bare"
+						prefix={<Icon icon={Plus} />}
+						disabled={disabled}
+						onClick={() => addRule(group.id)}
+						onKeyDown={cancelKeyRepeat}
+					>
+						{intl.formatMessage(queryBuilderMessages.addRule)}
+					</Button>
+				)}
 				{!root && removable && (
 					<Flex justify="end">
 						<HoldButton

@@ -84,8 +84,10 @@ export type AlertProps = Omit<AlertVariants, 'color'> &
 		 * surfaced the alert.
 		 *
 		 * @remarks
-		 * Focus moves only when the alert closes. A controlled alert that stays
-		 * open after the press keeps focus on its close button.
+		 * Focus moves only when the press closes the alert, or when the owner
+		 * removes the alert in the same task as the press. A controlled alert that
+		 * stays open after the press keeps focus on its close button, and a later
+		 * close by the owner does not move the focus.
 		 */
 		returnFocusTo?: RefObject<HTMLElement | null>
 		/** The body of the alert, under the description. The alert wraps it in an `AlertBody`. */

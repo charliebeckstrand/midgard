@@ -15,6 +15,10 @@
 		"defaultMessage": "Breadcrumb",
 		"description": "The name of the navigation landmark that holds the trail of links from the top page to the current page."
 	},
+	"ui.buttonSkip.skipToContent": {
+		"defaultMessage": "Skip to content",
+		"description": "The link first in the tab order of a page that moves the focus past the navigation or the header to the main content."
+	},
 	"ui.calendar.nextDecade": {
 		"defaultMessage": "Next decade",
 		"description": "The name of the button that shows the ten years after in the year picker."
@@ -410,6 +414,10 @@
 	"ui.columnPicker.selectAll": {
 		"defaultMessage": "Select all",
 		"description": "The button that selects each enabled row that a column of a column picker shows."
+	},
+	"ui.columnPicker.trail": {
+		"defaultMessage": "Column path",
+		"description": "The accessible name of the breadcrumb trail of a narrow column picker. Each crumb is a column before the column on screen."
 	},
 	"ui.combobox.create": {
 		"defaultMessage": "Create “{name}”",
@@ -2061,7 +2069,7 @@
 	},
 	"ui.queryBuilder.addRule": {
 		"defaultMessage": "Add rule",
-		"description": "The menu item that adds a condition to a filter."
+		"description": "The menu item or button that adds a condition to a filter."
 	},
 	"ui.queryBuilder.combinator": {
 		"defaultMessage": "Combinator",
@@ -2434,10 +2442,6 @@
 	"ui.sidebarLayout.openNavigation": {
 		"defaultMessage": "Open navigation",
 		"description": "The name of the menu button that opens the navigation of a narrow page."
-	},
-	"ui.sidebarLayout.skipToContent": {
-		"defaultMessage": "Skip to content",
-		"description": "The link first in the tab order of a page that moves the focus past the navigation to the main content."
 	},
 	"ui.signaturePad.clear": {
 		"defaultMessage": "Clear signature",

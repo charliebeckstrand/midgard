@@ -30,6 +30,33 @@ describe('useMaskInput', () => {
 		expect(result.current.value).toBe('XYZ')
 	})
 
+	// The digits of each path become ASCII digits before the format, which keeps only ASCII digits.
+	it.each<[string, (format: (raw: string) => string) => string]>([
+		[
+			'the defaultValue',
+			(format) =>
+				renderHook(() => useMaskInput({ defaultValue: '٤٢', format })).result.current.value,
+		],
+		[
+			'a controlled value',
+			(format) => renderHook(() => useMaskInput({ value: '٤٢', format })).result.current.value,
+		],
+		[
+			'a set',
+			(format) => {
+				const { result } = renderHook(() => useMaskInput({ format }))
+
+				act(() => {
+					result.current.setValue('٤２')
+				})
+
+				return result.current.value
+			},
+		],
+	])('changes Arabic-Indic and fullwidth digits in %s to ASCII digits', (_name, read) => {
+		expect(read((raw) => raw.replace(/\D/g, ''))).toBe('42')
+	})
+
 	it('formats the event target value when onChange is called', () => {
 		const { result } = renderHook(() => useMaskInput({ defaultValue: '', format: upper }))
 

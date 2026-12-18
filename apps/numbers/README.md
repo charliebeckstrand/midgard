@@ -81,17 +81,16 @@ Another route adds its name, such as `Numbers › Vs CPU`, where Numbers leads t
 A narrow trail gives way from the left, as the trails of Places and Elections do.
 
 The menu has Standard (a new solo seed) and Vs CPU (a new seed against the CPU).
-Under a divider is Leaderboard.
-Under a second divider, the menu has Sign in.
+Under a divider, the menu has Sign in.
 For a signed-in reader, it has Verify email until the email is verified, then Stats and Sign out.
 The item of the route of the page is extra bold (`aria-current`): Vs CPU on a run against the CPU, and Standard else.
 
-The code of the Leaderboard dialog and the How to play dialog is not in the first code of a run page.
-It loads in idle time after the hydration, or sooner when the menu opens or on a pointer or a focus on the How to play button.
+The code of the How to play dialog is not in the first code of a run page.
+It loads in idle time after the hydration, or sooner on a pointer or a focus on the How to play button.
 A press before the load opens the dialog when the code arrives.
 
 A segment in the settings switches two tabs: "UI" has the appearance pickers of `ui`, and "Game" has the settings of the game (see below).
-Each segment of the app (in the settings, Stats, and Leaderboard) slides to the panel of the new tab.
+Each segment of the app (in the settings and Stats) slides to the panel of the new tab.
 A bar under the header holds the drawn number and, with Auto-draw off, Draw.
 A Reset button at the right of the bar, apart from it, starts the next run at each step.
 The bar keeps one height with Draw and without it.
@@ -208,40 +207,10 @@ A link to the other mode, Back, or Forward leaves the run, and the run does not 
 The item of the mode of the page in the menu is a Reset, so it counts the run as Reset does.
 `useGame` gives an ended run to its `onEnd` in the action, not in an effect, so a held route that shows again does not count its run a second time.
 A run counts only for a user with a verified email.
-Only the first run of each seed counts in each mode (Charlie, 2026-11-18): a seed always draws the same numbers in the same order, so a later run of it changes no stat and no board.
+Only the first run of each seed counts in each mode (Charlie, 2026-11-18): a seed always draws the same numbers in the same order, so a later run of it changes no stat.
 Mimir keeps the seeds of the counted runs from that day, so a seed played only before then counts once more.
 A reader with no session gets no Stats item in the menu.
 The menu reads the stats of a verified reader when it opens, so the dialog opens with them.
-
-## Leaderboard
-
-Leaderboard in the header menu opens a dialog with the boards of each day, for each reader.
-A tab for each board holds the board of one date, in the order of the menu: Standard for the solo runs, and Vs CPU for the runs that beat the CPU.
-The dialog opens on Standard.
-A vs CPU run that ties or loses, or that a Reset ends, counts in the stats but on no board (`beatCpu` of the result).
-A run counts on the board of the reader's date.
-A board shows the top 10 players by their best score on it, then the reader when they are below them, and the count of players.
-A better run on a new seed moves a player up.
-Equal scores share a rank.
-The boards open on today, and the arrows go to earlier days, but not past today.
-A switch of tab slides to the next board.
-Mimir keeps the boards (`/api/games/numbers/daily`, `src/api/leaderboard-api.ts`).
-
-The dialog keeps its height while a board loads.
-The menu reads the two boards of today when it opens, so the dialog opens with its rows.
-The dialog reads the two boards of each day that the arrows go to, so each tab has its rows.
-Until the rows of a new day arrive, the rows of the last day stay, dimmed.
-The answer holds the row of the reader, so the client keeps the boards of each reader apart.
-A sign-in keeps the cache of the page, and the boards then read again for the signed-in reader.
-
-Each player shows by the name of their account, or as "Anonymous" when the account has no name, as an account from GitHub or Google does.
-Mimir keeps the name that each run sends.
-A reader with no name sees a line that tells them how they show.
-A reader with no session sees the boards, and a line that asks them to sign in.
-A reader with no verified email sees the boards, and a line that asks for the verification, because only the runs of a verified user count.
-A Send link button under the line sends the link to verify the email, as Verify email in the menu does (`VerifyEmailNote`).
-The boards need no session, so the names on them are public.
-A run that counts makes its board read again.
 
 ## Deploy
 

@@ -9,7 +9,7 @@ import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { clamp } from '../../utilities/clamp'
 import { createEmitter } from '../../utilities/emitter'
 import { closestFloatingPortal } from '../../utilities/floating-portal-registry'
-import { isActivationKey } from '../../utilities/keyboard-navigation'
+import { isActivationKey, isPageKey, pageRows } from '../../utilities/keyboard-navigation'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { noopSubscribe } from '../../utilities/noop'
 import type { PressOwner } from '../../utilities/primary-press'
@@ -113,7 +113,7 @@ export type GridNavTableProps = {
 /**
  * The number of rows a PageUp/PageDown jumps: a viewport-page of rows. The count
  * is measured from the grid's scroll container height and a rendered row's
- * height, with one row of overlap kept for context. A tall grid therefore pages
+ * height, with one row of overlap kept for context ({@link pageRows}). A tall grid therefore pages
  * by what's visible rather than a fixed count. Returns {@link NAV_PAGE_STEP}
  * for any non-page key (no layout read). The same constant is the fallback when
  * there is no scroll container (a fully-visible grid) or the rows can't be
@@ -123,16 +123,14 @@ export type GridNavTableProps = {
  * @internal
  */
 function resolvePageStep(key: string, container: HTMLElement | null, table: HTMLElement): number {
-	if (key !== 'PageUp' && key !== 'PageDown') return NAV_PAGE_STEP
+	if (!isPageKey(key)) return NAV_PAGE_STEP
 
 	const viewport = container?.clientHeight ?? 0
 
 	const rowHeight =
 		table.querySelector<HTMLElement>(':scope > tbody > tr[data-grid-row]')?.offsetHeight ?? 0
 
-	if (viewport > 0 && rowHeight > 0) return Math.max(1, Math.floor(viewport / rowHeight) - 1)
-
-	return NAV_PAGE_STEP
+	return pageRows(viewport, rowHeight, NAV_PAGE_STEP)
 }
 
 /**

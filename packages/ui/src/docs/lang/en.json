@@ -1247,6 +1247,10 @@
 		"defaultMessage": "Late stops by day",
 		"description": "Text of a demo in the docs as aria-label, label, title, in modules/chat/citations/opens-a-chart-and-a-map.tsx, modules/chat/citations/selects-in-a-chart.tsx, modules/chat/citations/selects-in-a-map-and-a-chart.tsx and 2 more."
 	},
+	"docs.demo.0d7d12ac624c": {
+		"defaultMessage": "Grid",
+		"description": "Text of a demo in the docs, in components/menu/checkable-items.tsx."
+	},
 	"docs.demo.0d7e88302090": {
 		"defaultMessage": "Try ''aquarium'' or ''lighthouse''",
 		"description": "Text of a demo in the docs as placeholder, in components/address-input/business-search.tsx."
@@ -2255,6 +2259,10 @@
 		"defaultMessage": "No change",
 		"description": "Text of a demo in the docs as placeholder, in modules/grid/editing/bulk-edit.tsx."
 	},
+	"docs.demo.424a2551d356": {
+		"defaultMessage": "Expired",
+		"description": "Text of a demo in the docs as label, in components/date-picker/with-prefix.tsx."
+	},
 	"docs.demo.42ef6f7243e3": {
 		"defaultMessage": "Hero images",
 		"description": "Text of a demo in the docs, in components/breadcrumb/collapse.tsx."
@@ -2298,6 +2306,10 @@
 	"docs.demo.450acb7e2a00": {
 		"defaultMessage": "Can you help me plan the routes for Monday?",
 		"description": "Text of a demo in the docs as content, in modules/chat/transcript/transcript.tsx."
+	},
+	"docs.demo.451aa51a0fb5": {
+		"defaultMessage": "Toolbar",
+		"description": "Text of a demo in the docs, in components/menu/checkable-items.tsx."
 	},
 	"docs.demo.454989cfb56d": {
 		"defaultMessage": "Enter the same password again.",
@@ -2541,7 +2553,7 @@
 	},
 	"docs.demo.4f882faa2c05": {
 		"defaultMessage": "Monthly revenue",
-		"description": "Text of a demo in the docs as title, in modules/dashboard/build-and-save.tsx, modules/dashboard/playground.tsx, modules/dashboard/query.tsx."
+		"description": "Text of a demo in the docs as title, in modules/dashboard/build-and-save.tsx, modules/dashboard/playground.tsx, modules/dashboard/query.tsx and 1 more."
 	},
 	"docs.demo.4ff402d76821": {
 		"defaultMessage": "Todo",
@@ -2813,7 +2825,7 @@
 	},
 	"docs.demo.5e20d20e3978": {
 		"defaultMessage": "Assignee",
-		"description": "Text of a demo in the docs as label, in components/combobox/creatable.tsx, components/combobox/loading.tsx, primitives/polymorphic/in-a-server-component.tsx and 1 more."
+		"description": "Text of a demo in the docs as label, in components/combobox/creatable.tsx, components/combobox/loading.tsx, components/listbox/virtualized.tsx and 2 more."
 	},
 	"docs.demo.5e2b8e96503d": {
 		"defaultMessage": "Sign up",
@@ -3399,6 +3411,10 @@
 		"defaultMessage": "Last name",
 		"description": "Text of a demo in the docs as aria-label, placeholder, in components/group/with-inputs.tsx."
 	},
+	"docs.demo.7b5f0e8b3127": {
+		"defaultMessage": "Revenue dashboard",
+		"description": "Text of a demo in the docs as aria-label, in modules/dashboard/tile-errors.tsx."
+	},
 	"docs.demo.7c49d93fbd65": {
 		"defaultMessage": "LTL",
 		"description": "Text of a demo in the docs as label, in components/switch/three-positions.tsx."
@@ -3901,7 +3917,7 @@
 	},
 	"docs.demo.942087cc2d41": {
 		"defaultMessage": "Retry",
-		"description": "Text of a demo in the docs as label, in modules/chat/conversation/conversation.tsx, modules/chat/with-actions.tsx."
+		"description": "Text of a demo in the docs as label, in modules/chat/conversation/conversation.tsx, modules/chat/with-actions.tsx, modules/grid/state/error.tsx."
 	},
 	"docs.demo.946884c0bab5": {
 		"defaultMessage": "Select a brand color, or enter a hex value.",
@@ -4271,6 +4287,10 @@
 		"defaultMessage": "example.com",
 		"description": "Text of a demo in the docs, in components/link/external.tsx."
 	},
+	"docs.demo.a3ad89ce64d7": {
+		"defaultMessage": "Revenue forecast",
+		"description": "Text of a demo in the docs as title, in modules/dashboard/tile-errors.tsx."
+	},
 	"docs.demo.a3b50c476732": {
 		"defaultMessage": "State",
 		"description": "Text of a demo in the docs as aria-label, colorName, in modules/map/county/drill-into-counties.tsx, modules/map/point/clustering.tsx, modules/map/select-a-state.tsx."
@@ -4618,6 +4638,10 @@
 	"docs.demo.b29460df18de": {
 		"defaultMessage": "London, UK",
 		"description": "Text of a demo in the docs as description, in components/address-input/places.ts."
+	},
+	"docs.demo.b2eb0fa2b016": {
+		"defaultMessage": "Ruler",
+		"description": "Text of a demo in the docs, in components/menu/checkable-items.tsx."
 	},
 	"docs.demo.b3a60e61a523": {
 		"defaultMessage": "Tasks",
@@ -5115,6 +5139,10 @@
 		"defaultMessage": "Press and hold a bar",
 		"description": "Text of a demo in the docs as touchText, in modules/chart/context-menu-items.tsx."
 	},
+	"docs.demo.cb928d11f726": {
+		"defaultMessage": "Simulate a widget error",
+		"description": "Text of a demo in the docs as label, in modules/dashboard/index.tsx."
+	},
 	"docs.demo.cbaa4e13acf4": {
 		"defaultMessage": "Type in the field, and then select another step.",
 		"description": "Text of a demo in the docs, in primitives/mount-hold/mount-policy.tsx."
@@ -5501,7 +5529,7 @@
 	},
 	"docs.demo.dcc839a4015c": {
 		"defaultMessage": "View",
-		"description": "Text of a demo in the docs as aria-label, in components/menu/sections.tsx, components/segment/controlled.tsx, components/segment/disabled-item.tsx and 2 more."
+		"description": "Text of a demo in the docs as aria-label, in components/menu/checkable-items.tsx, components/menu/sections.tsx, components/segment/controlled.tsx and 3 more."
 	},
 	"docs.demo.dcd1d5223f73": {
 		"defaultMessage": "Name",
@@ -5626,6 +5654,10 @@
 	"docs.demo.e2e825d63dd9": {
 		"defaultMessage": "Thursday morning",
 		"description": "Text of a demo in the docs as label, in modules/chat/actions/book-a-pickup.tsx."
+	},
+	"docs.demo.e2f27d5ce4af": {
+		"defaultMessage": "The server did not answer.",
+		"description": "Text of a demo in the docs as description, in modules/grid/state/error.tsx."
 	},
 	"docs.demo.e353f7f080ca": {
 		"defaultMessage": "Sync again",
@@ -5989,7 +6021,7 @@
 	},
 	"docs.demo.f3fd878b7d5f": {
 		"defaultMessage": "Select a person",
-		"description": "Text of a demo in the docs as placeholder, in providers/glass/form-controls.tsx."
+		"description": "Text of a demo in the docs as placeholder, in components/listbox/virtualized.tsx, providers/glass/form-controls.tsx."
 	},
 	"docs.demo.f411a1fb6275": {
 		"defaultMessage": "Free",
@@ -6034,6 +6066,10 @@
 	"docs.demo.f63879fd691e": {
 		"defaultMessage": "Account created",
 		"description": "Text of a demo in the docs, in components/timeline/per-item-variant.tsx."
+	},
+	"docs.demo.f6725f3af08a": {
+		"defaultMessage": "Expires",
+		"description": "Text of a demo in the docs, in components/date-picker/with-prefix.tsx."
 	},
 	"docs.demo.f68715c3f86d": {
 		"defaultMessage": "Which day is the worst?",
@@ -7057,15 +7093,15 @@
 	},
 	"docs.prop.color.rose": {
 		"defaultMessage": "Rose",
-		"description": "An option of the Color field of a playground in the docs. It sets the prop color to 'rose' on Badge, Button, HoldButton, IconButton."
+		"description": "An option of the Color field of a playground in the docs. It sets the prop color to 'rose' on Badge, Button, Checkbox, HoldButton, IconButton, Radio."
 	},
 	"docs.prop.color.sky": {
 		"defaultMessage": "Sky",
-		"description": "An option of the Color field of a playground in the docs. It sets the prop color to 'sky' on Badge, Button, HoldButton, IconButton."
+		"description": "An option of the Color field of a playground in the docs. It sets the prop color to 'sky' on Badge, Button, Checkbox, HoldButton, IconButton, Radio."
 	},
 	"docs.prop.color.violet": {
 		"defaultMessage": "Violet",
-		"description": "An option of the Color field of a playground in the docs. It sets the prop color to 'violet' on Badge, Button, HoldButton, IconButton."
+		"description": "An option of the Color field of a playground in the docs. It sets the prop color to 'violet' on Badge, Button, Checkbox, HoldButton, IconButton, Radio."
 	},
 	"docs.prop.color.zinc": {
 		"defaultMessage": "Zinc",
@@ -7445,7 +7481,7 @@
 	},
 	"docs.prop.min": {
 		"defaultMessage": "Min",
-		"description": "The label of a field of a playground in the docs. The field sets the prop min of Slider."
+		"description": "The label of a field of a playground in the docs. The field sets the prop min of CurrencyInput, Slider."
 	},
 	"docs.prop.minChange": {
 		"defaultMessage": "Min change",
@@ -7827,6 +7863,14 @@
 		"defaultMessage": "Rows",
 		"description": "The label of a field of a playground in the docs. The field sets the prop rows of Textarea, Wysiwyg."
 	},
+	"docs.prop.search": {
+		"defaultMessage": "Search",
+		"description": "The label of a field of a playground in the docs. The field sets the prop search of ColumnPicker."
+	},
+	"docs.prop.selectAll": {
+		"defaultMessage": "Select all",
+		"description": "The label of a field of a playground in the docs. The field sets the prop selectAll of ColumnPicker."
+	},
 	"docs.prop.sender": {
 		"defaultMessage": "Sender",
 		"description": "The label of a field of a playground in the docs. The field sets the prop sender of ChatMessage."
@@ -8006,30 +8050,6 @@
 	"docs.prop.strokeWidth": {
 		"defaultMessage": "Stroke width",
 		"description": "The label of a field of a playground in the docs. The field sets the prop strokeWidth of ProgressGauge, SignaturePad, Sparkline."
-	},
-	"docs.prop.tagColor": {
-		"defaultMessage": "Tag color",
-		"description": "The label of a field of a playground in the docs. The field sets the prop tagColor of TagInput."
-	},
-	"docs.prop.tagColor.amber": {
-		"defaultMessage": "Amber",
-		"description": "An option of the Tag color field of a playground in the docs. It sets the prop tagColor to 'amber' on TagInput."
-	},
-	"docs.prop.tagColor.blue": {
-		"defaultMessage": "Blue",
-		"description": "An option of the Tag color field of a playground in the docs. It sets the prop tagColor to 'blue' on TagInput."
-	},
-	"docs.prop.tagColor.green": {
-		"defaultMessage": "Green",
-		"description": "An option of the Tag color field of a playground in the docs. It sets the prop tagColor to 'green' on TagInput."
-	},
-	"docs.prop.tagColor.red": {
-		"defaultMessage": "Red",
-		"description": "An option of the Tag color field of a playground in the docs. It sets the prop tagColor to 'red' on TagInput."
-	},
-	"docs.prop.tagColor.zinc": {
-		"defaultMessage": "Zinc",
-		"description": "An option of the Tag color field of a playground in the docs. It sets the prop tagColor to 'zinc' on TagInput."
 	},
 	"docs.prop.texture": {
 		"defaultMessage": "Texture",
@@ -8762,6 +8782,10 @@
 	"docs.title.center-content": {
 		"defaultMessage": "Center content",
 		"description": "The title of an example on a page of the docs. It comes from the file name center-content.tsx."
+	},
+	"docs.title.checkable-items": {
+		"defaultMessage": "Checkable items",
+		"description": "The title of an example on a page of the docs. It comes from the file name checkable-items.tsx."
 	},
 	"docs.title.checkboxes": {
 		"defaultMessage": "Checkboxes",
@@ -9966,6 +9990,10 @@
 	"docs.title.thumbnails": {
 		"defaultMessage": "Thumbnails",
 		"description": "The title of an example on a page of the docs. It comes from the file name thumbnails.tsx."
+	},
+	"docs.title.tile-errors": {
+		"defaultMessage": "Tile errors",
+		"description": "The title of an example on a page of the docs. It comes from the file name tile-errors.tsx."
 	},
 	"docs.title.time-axis": {
 		"defaultMessage": "Time axis",

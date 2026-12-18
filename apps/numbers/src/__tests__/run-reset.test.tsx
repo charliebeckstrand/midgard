@@ -20,8 +20,6 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('../api/stats-api', () => ({ readStats: vi.fn(), recordResult: vi.fn() }))
 
-vi.mock('../api/leaderboard-api', () => ({ readBoard: vi.fn() }))
-
 /** Renders the menu and the board of the seed `charlie` in one provider, as the page does. */
 function renderPage(vsCpu = false) {
 	writeCookie('numbers-auto-draw', 'on')

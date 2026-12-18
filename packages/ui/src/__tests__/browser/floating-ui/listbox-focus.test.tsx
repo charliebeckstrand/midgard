@@ -96,6 +96,47 @@ describe('Listbox focus (real browser)', () => {
 		expect(timers.mock.calls.filter(([, ms]) => ms === TYPEAHEAD_TIMEOUT_MS)).toHaveLength(2)
 	})
 
+	// APG select-only combobox: Home and End on the closed trigger open the list
+	// and move to the first or the last option, past the selected option.
+	it.each([
+		['{Home}', 'Apple'],
+		['{End}', 'Cherry'],
+	])('opens on %s and moves to the %s option', async (key, label) => {
+		renderUI(
+			<Listbox aria-label="pick" defaultValue="cantaloupe">
+				<ListboxOption value="apple">Apple</ListboxOption>
+				<ListboxOption value="cantaloupe">Cantaloupe</ListboxOption>
+				<ListboxOption value="cherry">Cherry</ListboxOption>
+			</Listbox>,
+		)
+
+		const trigger = screen.getByRole('combobox', { name: 'pick' })
+
+		trigger.focus()
+
+		await userEvent.keyboard(key)
+
+		await waitFor(() => expect(trigger).toBeExpanded())
+
+		await waitFor(() => expect(document.activeElement).toHaveTextContent(label))
+	})
+
+	it('leaves Ctrl+End on the closed trigger to the browser', async () => {
+		renderUI(
+			<Listbox aria-label="pick">
+				<ListboxOption value="apple">Apple</ListboxOption>
+			</Listbox>,
+		)
+
+		const trigger = screen.getByRole('combobox', { name: 'pick' })
+
+		trigger.focus()
+
+		await userEvent.keyboard('{Control>}{End}{/Control}')
+
+		expect(trigger).toBeCollapsed()
+	})
+
 	it('does not open on a printable key while read-only', async () => {
 		renderUI(
 			<Listbox aria-label="pick" readOnly>

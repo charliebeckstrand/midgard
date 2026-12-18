@@ -7,6 +7,7 @@ import { useMemo, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { keyMatcher, useKeyedStore } from '../../hooks/use-keyed-store'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
+import { useFocusKeep } from '../../primitives/focus/use-focus-keep'
 import type { BoardReorderDetail } from '../../primitives/sortable/sortable-board'
 import { useSortableContainers } from '../../primitives/sortable/use-sortable-containers'
 import { k } from '../../recipes/kata/kanban'
@@ -48,8 +49,9 @@ export type KanbanProps<T, C extends KanbanColumnBase<T>> = AccessibleName &
 		 * Fires when a pointer drag or a keyboard lift ends, with the key of the
 		 * card. A drop ends it, whether or not the card moved, and so does a
 		 * cancel or an unmount of the board. An unmount ends a drag as a cancel,
-		 * and a lift as a drop. Each start has exactly one end. It fires after the
-		 * last `onReorder` of the drag or the lift.
+		 * and a lift as a drop. A lift also ends when `columns` no longer holds
+		 * its card, as when the app removes the card. Each start has exactly one
+		 * end. It fires after the last `onReorder` of the drag or the lift.
 		 */
 		onReorderEnd?: (key: string) => void
 		/**
@@ -81,7 +83,8 @@ export type KanbanProps<T, C extends KanbanColumnBase<T>> = AccessibleName &
  * Client component. The board is a named `role="region"` (`<section>`), so the
  * type requires `aria-label` or `aria-labelledby`. While the columns
  * overflow the board, the board is also a tab stop. A consumer `ref` reaches
- * the `<section>` element.
+ * the `<section>` element. When a focused handle leaves the DOM, as when the
+ * app removes its card or the board turns disabled, the board takes the focus.
  *
  * **The board takes its data and its structure apart, and the keys join them.**
  * `columns` carries the ordering the board reorders, and the children carry
@@ -183,10 +186,18 @@ export function Kanban<T, C extends KanbanColumnBase<T>>({
 	const liftedStore = useKeyedStore(liftedCardId, keyMatcher)
 
 	// The board is a named region already. While its columns overflow, it is
-	// also a tab stop, so a keyboard user can scroll it.
-	const scrollRegionRef = useScrollRegion()
+	// also a tab stop, so a keyboard user can scroll it. Else it carries
+	// `tabindex="-1"`: the focus keep can focus it, and so can a press on it.
+	const scrollRegionRef = useScrollRegion({ focusable: true })
 
-	const boardRef = useComposedRefs(containerRef, scrollRegionRef, ref)
+	const [board, setBoard] = useState<HTMLElement | null>(null)
+
+	// A focused handle can leave the DOM: the app removes its card, or the board
+	// turns disabled and the handle turns into a picture. The focus then goes to
+	// the board, so it never falls to the page.
+	useFocusKeep(board)
+
+	const boardRef = useComposedRefs(containerRef, setBoard, scrollRegionRef, ref)
 
 	// Card-facing value: stays referentially stable through a pointer drag (which
 	// moves only activeId and columnItemIds), so cards don't re-render per drag move.

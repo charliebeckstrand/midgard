@@ -379,13 +379,7 @@ function forRow(intl: IntlShape, cells: string, row: string | undefined): string
  * them, and a cut cuts them. @internal
  */
 export type GridSaveOutcome =
-	| 'updated'
-	| 'undone'
-	| 'redone'
-	| 'pasted'
-	| 'filled'
-	| 'cleared'
-	| 'cut'
+	'updated' | 'undone' | 'redone' | 'pasted' | 'filled' | 'cleared' | 'cut'
 
 /** The outcome of a write of text into cells: a paste, a clear, or a cut. @internal */
 export type GridPasteOutcome = Extract<GridSaveOutcome, 'pasted' | 'cleared' | 'cut'>

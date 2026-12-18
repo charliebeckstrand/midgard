@@ -146,7 +146,13 @@ export function useKeyboardReorder<T>(options: KeyboardReorderOptions<T>) {
 		refocus,
 		endRefocus,
 		onBlur: onItemBlur,
-	} = useKeyboardLifted<readonly T[]>(options.focusItem, options.enabled, orderKey, options.bracket)
+	} = useKeyboardLifted<readonly T[]>(
+		options.focusItem,
+		options.enabled,
+		orderKey,
+		options.bracket,
+		(id) => options.items.some((item) => options.getKey(item) === id),
+	)
 
 	/**
 	 * Lifted: Escape puts the items back in the order of the lift start, as a pointer

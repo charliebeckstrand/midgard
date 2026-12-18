@@ -1,3 +1,5 @@
+import { watchAbandonedTouches } from './abandoned-touch'
+
 /**
  * The subset of a press that {@link isPrimaryPress} reads. A `MouseEvent` has no `isPrimary`, and
  * the browser sends the mouse events only for the primary pointer, so the field is optional.
@@ -67,3 +69,7 @@ export function createPressOwner(): PressOwner {
 		},
 	}
 }
+
+// A gesture that follows a press waits for the end of its pointer, which WebKit
+// can leave out. Most gesture modules read their press here.
+watchAbandonedTouches()

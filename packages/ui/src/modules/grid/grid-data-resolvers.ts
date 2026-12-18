@@ -262,13 +262,17 @@ export function resolveTableProps(args: {
 		...args.tableProps,
 		...args.navTableProps,
 		...gridHandlers(args.tableProps, args.navTableProps),
-		// The navigable table drops its own focus outline (the active-cell ring is the
-		// indicator); merge it onto any caller className so it reaches the `<table>`.
-		...(args.navigable ? { className: cn(args.tableProps?.className, k.nav.table) } : {}),
+		// The table of each grid can hold the focus (see `GridDataTable`), so it
+		// takes the ring of the table. Merge the ring onto any caller className so
+		// it reaches the `<table>`.
+		className: cn(args.tableProps?.className, k.nav.table),
 		...(args.loading ? { 'aria-busy': true } : {}),
 		...tableStyle(args.tableProps?.style, args.tableWidth, args.fit),
 		...(args.fit ? { 'data-grid-fit-layout': args.fit } : {}),
 		...(args.fit && args.held ? { 'data-grid-fit-held': '' } : {}),
+		// The body marks the stripe of each row (see `itemStripe`), so the
+		// `striped` table shades a row by its mark, not by its place in the `<tbody>`.
+		'data-stripe-marks': '',
 		...(role ? { role } : {}),
 		...(role === 'grid' || role === 'treegrid' ? compositeProps(args) : {}),
 		// Withheld over a loading/error/empty placeholder (a single spanning cell),

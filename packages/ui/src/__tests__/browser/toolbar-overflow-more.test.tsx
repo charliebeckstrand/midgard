@@ -290,4 +290,82 @@ describe('Toolbar with More (real browser)', () => {
 
 		expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
 	})
+
+	it('moves the focus to More when a resize takes the focused item off the row', async () => {
+		const { container, rerender } = renderUI(<Probe width={300} />)
+
+		const toolbar = getToolbar(container)
+
+		const c1 = within(toolbar).getByRole('button', { name: 'c1' })
+
+		c1.focus()
+
+		rerender(<Probe width={180} />)
+
+		await waitFor(() => expect(getMore(container)).toHaveFocus())
+
+		expect(c1.closest('[inert]')).not.toBeNull()
+
+		// The More button is the Tab stop of the toolbar.
+		expect(getMore(container).tabIndex).toBe(0)
+
+		// A resize that brings each item back to the row moves the focus from
+		// More to the last item.
+		rerender(<Probe width={300} />)
+
+		await waitFor(() => expect(within(toolbar).getByRole('button', { name: 'c2' })).toHaveFocus())
+
+		expect(container.querySelector('[data-slot="toolbar-more"]')).toHaveAttribute('inert')
+
+		// A resize that keeps the focused item on the row leaves the focus there.
+		const a1 = within(toolbar).getByRole('button', { name: 'a1' })
+
+		a1.focus()
+
+		rerender(<Probe width={140} />)
+
+		await waitFor(() =>
+			expect(within(toolbar).getByRole('group', { name: 'b', hidden: true })).toHaveAttribute(
+				'inert',
+			),
+		)
+
+		expect(a1).toHaveFocus()
+	})
+
+	it('moves the focus to More when Back leaves the first page', async () => {
+		const { container } = renderUI(<Probe width={180} />)
+
+		const toolbar = getToolbar(container)
+
+		within(toolbar).getByRole('button', { name: 'a1' }).focus()
+
+		await userEvent.keyboard('{End}{Enter}')
+
+		await waitFor(() => expect(within(toolbar).getByRole('button', { name: 'c1' })).toHaveFocus())
+
+		await userEvent.keyboard('{Home}{Enter}')
+
+		await waitFor(() => expect(screen.queryByRole('button', { name: 'Back' })).toBeNull())
+
+		expect(getMore(container)).toHaveFocus()
+	})
+
+	it('leaves Escape to the page on the first page', async () => {
+		const keys: string[] = []
+
+		const listen = (event: KeyboardEvent) => keys.push(event.key)
+
+		document.addEventListener('keydown', listen)
+
+		renderUI(<Probe width={180} />)
+
+		screen.getByRole('button', { name: 'a1' }).focus()
+
+		await userEvent.keyboard('{Escape}')
+
+		document.removeEventListener('keydown', listen)
+
+		expect(keys).toEqual(['Escape'])
+	})
 })

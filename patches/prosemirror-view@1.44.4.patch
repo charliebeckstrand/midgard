@@ -1,8 +1,8 @@
 diff --git a/dist/index.cjs b/dist/index.cjs
-index d01e986706fcf0f2440e484fa3ce32b08530a4d8..76ae901b3b034d11a625e4e5a3171cb63a87c32e 100644
+index 525a282f6f29eb16ed1e85f1e7e5c1fdfefb983d..ed4cad581eb20b015f5bfecea876608b360718fd 100644
 --- a/dist/index.cjs
 +++ b/dist/index.cjs
-@@ -3133,6 +3133,7 @@ function dispatchKey(view, event) {
+@@ -3219,6 +3219,7 @@ function dispatchKey(view, event) {
      return f(view, event);
    });
  }
@@ -10,7 +10,7 @@ index d01e986706fcf0f2440e484fa3ce32b08530a4d8..76ae901b3b034d11a625e4e5a3171cb6
  editHandlers.keydown = function (view, _event) {
    var event = _event;
    view.input.shiftKey = event.keyCode == 16 || event.shiftKey;
-@@ -3152,6 +3153,7 @@ editHandlers.keydown = function (view, _event) {
+@@ -3238,6 +3239,7 @@ editHandlers.keydown = function (view, _event) {
      return;
    }
    if (event.keyCode != 229) view.domObserver.forceFlush(true);
@@ -18,7 +18,7 @@ index d01e986706fcf0f2440e484fa3ce32b08530a4d8..76ae901b3b034d11a625e4e5a3171cb6
    if (dispatchKey(view, event) || captureKeyDown(view, event)) event.preventDefault();else setSelectionOrigin(view, "key");
  };
  editHandlers.keyup = function (view, event) {
-@@ -3875,10 +3877,11 @@ handlers.focus = function (view) {
+@@ -3987,10 +3989,11 @@ handlers.focus = function (view) {
      view.focused = true;
      view.domSel.read();
      if (!view.domSel.synced) {
@@ -33,10 +33,10 @@ index d01e986706fcf0f2440e484fa3ce32b08530a4d8..76ae901b3b034d11a625e4e5a3171cb6
      }
    }
 diff --git a/dist/index.js b/dist/index.js
-index 2d9187e8940bdd6f91fecd0b81bfad9f7bacc390..bc3db4bcc040443ca0ce01a58a863423a9de253a 100644
+index e591db2ab5ed9051ce2de8e015707f5f46507c90..18daf85bff153131763e81ecd61eb94e2ee9daa2 100644
 --- a/dist/index.js
 +++ b/dist/index.js
-@@ -3284,6 +3284,7 @@ function dispatchKey(view, event) {
+@@ -3353,6 +3353,7 @@ function dispatchKey(view, event) {
          event = keyEvent(event == "Backspace" ? 8 : 13, event);
      return view.someProp("handleKeyDown", f => f(view, event));
  }
@@ -44,7 +44,7 @@ index 2d9187e8940bdd6f91fecd0b81bfad9f7bacc390..bc3db4bcc040443ca0ce01a58a863423
  editHandlers.keydown = (view, _event) => {
      let event = _event;
      view.input.shiftKey = event.keyCode == 16 || event.shiftKey;
-@@ -3312,6 +3313,11 @@ editHandlers.keydown = (view, _event) => {
+@@ -3381,6 +3382,11 @@ editHandlers.keydown = (view, _event) => {
      }
      if (event.keyCode != 229)
          view.domObserver.forceFlush(true);
@@ -56,7 +56,7 @@ index 2d9187e8940bdd6f91fecd0b81bfad9f7bacc390..bc3db4bcc040443ca0ce01a58a863423
      if (dispatchKey(view, event) || captureKeyDown(view, event))
          event.preventDefault();
      else
-@@ -4101,10 +4107,10 @@ handlers.focus = view => {
+@@ -4188,10 +4194,10 @@ handlers.focus = view => {
          view.focused = true;
          view.domSel.read();
          if (!view.domSel.synced) {

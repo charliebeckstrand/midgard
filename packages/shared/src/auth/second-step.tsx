@@ -37,6 +37,16 @@ type SecondStepProps = {
 
 type CodeValues = { code: string }
 
+/** Attributes of the code field for a code from an authenticator app. */
+const totpInput = { inputMode: 'numeric', autoComplete: 'one-time-code' } as const
+
+/** Attributes of the code field for a recovery code. */
+const recoveryInput = {
+	autoComplete: 'off',
+	autoCapitalize: 'none',
+	spellCheck: false,
+} as const
+
 /** Opens the sign-in page with the notice that the session ended (`QueryNotice`). */
 const expire = () => window.location.assign('/login?expired=true')
 
@@ -49,6 +59,11 @@ const expire = () => window.location.assign('/login?expired=true')
  * @remarks
  * The form shows the authenticator app first when the user has one. A recovery
  * code is the fallback, and the user picks it with a link.
+ *
+ * A switch between the two kinds of code clears the field and keeps the form
+ * on the page. Thus a dismissal of the error alert can return the focus to the
+ * control that sent the code. When the user has an authenticator app, the
+ * switch also stays, with the label of the other kind, and keeps the focus.
  *
  * With `startPasskey`, the browser asks for the passkey at once. A browser
  * that refuses a passkey check without a click shows an error. The user then
@@ -74,6 +89,16 @@ export function SecondStep({
 	const [leaving, leave] = useLeaving()
 
 	const showCode = usingRecovery || hasTotp
+
+	const codeForm = useRef<HTMLFormElement>(null)
+
+	// The form and its field stay mounted, so that the return target of the error
+	// alert stays on the page. A native reset clears the field and the errors.
+	function switchCode() {
+		codeForm.current?.reset()
+
+		setUsingRecovery(!usingRecovery)
+	}
 
 	async function submit(proof: SecondFactorProof) {
 		try {
@@ -136,7 +161,7 @@ export function SecondStep({
 
 				{showCode && (
 					<Form<CodeValues>
-						key={usingRecovery ? 'recovery' : 'totp'}
+						ref={codeForm}
 						defaultValues={{ code: '' }}
 						validate={{ code: chain(required(intl)) }}
 						onSubmit={handleSubmit}
@@ -148,11 +173,7 @@ export function SecondStep({
 										usingRecovery ? authMessages.recoveryCode : authMessages.authenticatorCode,
 									)}
 								</Label>
-								{usingRecovery ? (
-									<Input name="code" autoComplete="off" autoCapitalize="none" spellCheck={false} />
-								) : (
-									<Input name="code" inputMode="numeric" autoComplete="one-time-code" />
-								)}
+								<Input name="code" {...(usingRecovery ? recoveryInput : totpInput)} />
 								<Message name="code" />
 							</Field>
 
@@ -174,27 +195,17 @@ export function SecondStep({
 					</Button>
 				)}
 
-				{hasRecovery && !usingRecovery && (
+				{hasRecovery && (hasTotp || !usingRecovery) && (
 					<Button
 						type="button"
 						variant="plain"
 						color="blue"
 						className="self-center"
-						onClick={() => setUsingRecovery(true)}
+						onClick={switchCode}
 					>
-						{intl.formatMessage(authMessages.useRecoveryCode)}
-					</Button>
-				)}
-
-				{usingRecovery && hasTotp && (
-					<Button
-						type="button"
-						variant="plain"
-						color="blue"
-						className="self-center"
-						onClick={() => setUsingRecovery(false)}
-					>
-						{intl.formatMessage(authMessages.useAuthenticator)}
+						{intl.formatMessage(
+							usingRecovery ? authMessages.useAuthenticator : authMessages.useRecoveryCode,
+						)}
 					</Button>
 				)}
 

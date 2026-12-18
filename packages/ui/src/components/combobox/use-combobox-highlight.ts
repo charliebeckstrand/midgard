@@ -222,6 +222,7 @@ export function useComboboxHighlight({
 	const handleKeyDown = useA11yRoving(optionsRef, {
 		mode: 'virtual',
 		itemSelector: OPTION_SELECTOR,
+		paging: true,
 		activeDescendantRef: inputRef,
 		manageAriaSelected: false,
 		itemSource: virtualSourceRef,

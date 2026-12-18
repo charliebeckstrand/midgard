@@ -17,6 +17,7 @@ import { ControlScope } from '../../primitives/control/context'
 import { intlEn } from '../../primitives/intl/intl-catalog'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import {
+	act,
 	allBySlot,
 	ariaTarget,
 	bySlot,
@@ -27,6 +28,7 @@ import {
 	renderUI,
 	screen,
 	setupUser,
+	waitFor,
 	within,
 } from '../helpers'
 import { axe } from '../helpers/axe'
@@ -86,10 +88,12 @@ function KeyboardBoard({
 	onReorder,
 	onReorderStart,
 	onReorderEnd,
+	disabled,
 }: {
 	onReorder?: (next: Column[], detail: KanbanReorderDetail) => void
 	onReorderStart?: (key: string) => void
 	onReorderEnd?: (key: string) => void
+	disabled?: boolean
 } = {}) {
 	const [cols, setCols] = useState(keyboardColumns)
 
@@ -105,6 +109,7 @@ function KeyboardBoard({
 			}}
 			onReorderStart={onReorderStart}
 			onReorderEnd={onReorderEnd}
+			disabled={disabled}
 		>
 			{cols.map((column) => (
 				<KanbanColumn key={column.id} value={column.id} aria-label={column.title}>
@@ -140,7 +145,7 @@ const getHandle = (root: HTMLElement, id: string) =>
 const liftedCard = (root: HTMLElement, id = 'a') => {
 	const handle = getHandle(root, id)
 
-	handle.focus()
+	act(() => handle.focus())
 
 	fireEvent.keyDown(handle, { key: ' ' })
 
@@ -670,7 +675,7 @@ describe('Kanban keyboard reorder', () => {
 	it('moves focus between cards with arrow keys when no card is lifted', () => {
 		const { container } = renderUI(<KeyboardBoard />)
 
-		getHandle(container, 'a').focus()
+		act(() => getHandle(container, 'a').focus())
 
 		fireEvent.keyDown(getHandle(container, 'a'), { key: 'ArrowDown' })
 
@@ -717,6 +722,61 @@ describe('Kanban keyboard reorder', () => {
 		unmount()
 
 		expect(log).toEqual(['start a', 'reorder a', 'end a'])
+	})
+
+	// The app owns `columns`, so it can drop a card while the keyboard lifts it.
+	it('ends the lift of a card that the app removes, and focuses the board', async () => {
+		const log: string[] = []
+
+		const Board = ({ cols, disabled }: { cols: Column[]; disabled?: boolean }) => (
+			<Kanban
+				columns={cols}
+				getKey={(item: Item) => item.id}
+				aria-label="Board"
+				onReorder={vi.fn()}
+				onReorderStart={(key) => log.push(`start ${key}`)}
+				onReorderEnd={(key) => log.push(`end ${key}`)}
+				disabled={disabled}
+			>
+				{cols.map((column) => (
+					<KanbanColumn key={column.id} value={column.id} aria-label={column.title}>
+						<KanbanColumnBody>
+							{column.items.map((item) => (
+								<KanbanCard key={item.id} value={item.id}>
+									<KanbanCardHandle />
+									{item.title}
+								</KanbanCard>
+							))}
+						</KanbanColumnBody>
+					</KanbanColumn>
+				))}
+			</Kanban>
+		)
+
+		const { container, rerender } = renderUI(<Board cols={keyboardColumns} />)
+
+		liftedCard(container)
+
+		const without = keyboardColumns.map((column) => ({
+			...column,
+			items: column.items.filter((item) => item.id !== 'a'),
+		}))
+
+		rerender(<Board cols={without} />)
+
+		expect(log).toEqual(['start a', 'end a'])
+
+		await waitFor(() => expect(document.activeElement).toBe(getSlot(container, 'kanban')))
+	})
+
+	it('focuses the board when it turns disabled under a focused handle', async () => {
+		const { container, rerender } = renderUI(<KeyboardBoard />)
+
+		act(() => getHandle(container, 'a').focus())
+
+		rerender(<KeyboardBoard disabled />)
+
+		await waitFor(() => expect(document.activeElement).toBe(getSlot(container, 'kanban')))
 	})
 
 	it('reorders within the column when a lifted card is moved down', () => {
@@ -769,7 +829,7 @@ describe('Kanban keyboard reorder', () => {
 				</div>,
 			)
 
-			getHandle(container, 'a').focus()
+			act(() => getHandle(container, 'a').focus())
 
 			fireEvent.keyDown(getHandle(container, 'a'), { key: 'ArrowLeft' })
 
@@ -822,7 +882,7 @@ describe('Kanban keyboard reorder', () => {
 
 		const handle = getHandle(container, 'a')
 
-		handle.focus()
+		act(() => handle.focus())
 
 		fireEvent.keyDown(handle, { key: 'ArrowDown', shiftKey: true })
 

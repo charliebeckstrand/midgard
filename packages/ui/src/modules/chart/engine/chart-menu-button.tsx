@@ -36,9 +36,8 @@ export type ChartMenuButtonProps = {
  * in the header row of a box.
  *
  * A chart that draws no inline header puts the buttons in the top end corner of
- * the chart instead: the heatmap, the choropleth, a chart with `heading` off, a
- * chart with no title or subtitle, and a spark chart, whose header is a veil
- * that shows no button. There they can cover a mark, but they reserve no height.
+ * the chart instead: the choropleth, a chart with no title or subtitle, and a
+ * spark chart, whose header is a veil that shows no button. There they can cover a mark, but they reserve no height.
  *
  * @internal
  */

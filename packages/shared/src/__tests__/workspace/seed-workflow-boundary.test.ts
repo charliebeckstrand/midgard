@@ -162,7 +162,7 @@ describe('the draw of the Seed workflow', () => {
 		)
 
 		expect(run.output).toContain(
-			`- File ${src}/hooks/use-a.ts, diff ${seed}/${a}.diff, at most 5 edits, output path ${seed}/${a}.json`,
+			`- File ${src}/hooks/use-a.ts, diff ${seed}/${a}.diff, at most 5 edits\n`,
 		)
 
 		expect(JSON.parse(run.output.match(/^paths=(.*)$/m)?.[1] ?? '[]')).toEqual(drawn)
@@ -208,23 +208,33 @@ describe('the join of the Seed workflow', () => {
 			writeFileSync(join(at, 'a.ts'), 'b\n'),
 		)
 
-		writeFileSync(
-			join(seed, '1.json'),
-			JSON.stringify([{ path: 'a.ts', find: 'b', replace: 'c', bug: 'x' }]),
-		)
+		const edits = [
+			{ path: 'a.ts', find: '\tif (a) {\n\t\treturn b', replace: 'c', bug: 'x' },
+			{ path: 'a.test.ts', find: 'b', replace: 'c', bug: 'y' },
+		]
 
-		writeFileSync(
-			join(seed, '2.json'),
-			JSON.stringify([{ path: 'a.test.ts', find: 'b', replace: 'c', bug: 'y' }]),
-		)
-
-		const run = step('mutants', root, { SEED: seed, PATHS: '["a.ts"]' })
+		const run = step('mutants', root, {
+			SEED: seed,
+			PATHS: '["a.ts"]',
+			EDITS: JSON.stringify({ edits }),
+		})
 
 		expect(run.output).toBe('written=true\n')
 
-		expect(JSON.parse(readFileSync(join(seed, 'mutants.json'), 'utf8'))).toEqual([
-			{ path: 'a.ts', find: 'b', replace: 'c', bug: 'x' },
-		])
+		expect(JSON.parse(readFileSync(join(seed, 'mutants.json'), 'utf8'))).toEqual([edits[0]])
+	})
+
+	// The seeder gives its edits only as the structured output of the action,
+	// which Claude Code encodes. A JSON file that the agent wrote itself can
+	// hold a raw tab in a string (run 49751123196).
+	it('reads the edits from the structured output of the seeder', () => {
+		expect(workflow).toMatch(/^ {6}- id: seeder\n/m)
+
+		expect(workflow).toMatch(/^ {10}EDITS: \$\{\{ steps\.seeder\.outputs\.structured_output \}\}$/m)
+
+		expect(workflow).toMatch(/^ {12}--json-schema '\{.*"edits".*\}'$/m)
+
+		expect(workflow).toMatch(/^ {12}--allowedTools "Read,StructuredOutput"$/m)
 	})
 
 	it('puts back each file that the test removal step removed', () => {
@@ -234,17 +244,82 @@ describe('the join of the Seed workflow', () => {
 
 		rmSync(join(root, 'a.test.ts'))
 
-		step('mutants', root, { SEED: seed, PATHS: '[]' })
+		step('mutants', root, { SEED: seed, PATHS: '[]', EDITS: '' })
 
 		expect(readFileSync(join(root, 'a.test.ts'), 'utf8')).toBe('a\n')
 	})
 
-	it('writes no file when the seeder wrote no edit', () => {
+	it('writes no file when the seeder gave no structured output', () => {
 		const { root, seed } = repository({ 'a.ts': 'a\n' }, (_, at) =>
 			writeFileSync(join(at, 'a.ts'), 'b\n'),
 		)
 
-		expect(step('mutants', root, { SEED: seed, PATHS: '[]' }).output).toBe('')
+		expect(step('mutants', root, { SEED: seed, PATHS: '[]', EDITS: '' }).output).toBe('')
+	})
+})
+
+describe('the survivors of the Seed workflow', () => {
+	const hunk = (result: string, find: string) => ({
+		id: 'm1',
+		path: `${src}/a.ts`,
+		newStart: 1,
+		kind: 'mutant',
+		find,
+		replace: 'x',
+		bug: 'b',
+		result,
+		tests: [],
+		note: '',
+	})
+
+	function survivors(hunks: unknown[]) {
+		const seed = mkdtempSync(join(tmpdir(), 'seed-out-'))
+
+		mkdirSync(join(seed, 'out'))
+
+		writeFileSync(join(seed, 'out/state.json'), JSON.stringify({ hunks }))
+
+		const run = step('survivors', seed, { SEED: seed })
+
+		return { run, edits: JSON.parse(readFileSync(join(seed, 'survivors.json'), 'utf8')) }
+	}
+
+	it('gives the browser run each edit that survived, as an edit', () => {
+		const { run, edits } = survivors([
+			hunk('assertion', 'a'),
+			hunk('survived', 'b'),
+			hunk('n/a', 'c'),
+		])
+
+		expect(run.output).toBe('written=true\n')
+
+		expect(edits).toEqual([{ path: `${src}/a.ts`, find: 'b', replace: 'x', bug: 'b' }])
+	})
+
+	it('starts no browser run when no edit survived', () => {
+		const { run, edits } = survivors([hunk('assertion', 'a')])
+
+		expect(run.status).toBe(0)
+
+		expect(run.output).toBe('')
+
+		expect(edits).toEqual([])
+	})
+
+	// A failed browser run must not skip the report, which then gives the
+	// result of the direct tests for each survivor.
+	it('runs the survivors with the direct browser tests, and reports when that run fails', () => {
+		expect(workflow).toMatch(
+			/^ {6}- id: playwright\n {8}if: steps\.survivors\.outputs\.written\n {8}continue-on-error: true\n/m,
+		)
+
+		expect(workflow).toMatch(
+			/^ {6}- if: steps\.playwright\.outcome == 'success'\n {8}continue-on-error: true\n/m,
+		)
+
+		expect(workflow).toMatch(
+			/^ {12}node \.claude\/skills\/prove\/scripts\/prove\.mjs --mutants "\$SEED\/survivors\.json" --browser direct --out "\$SEED\/browser" /m,
+		)
 	})
 })
 
@@ -267,9 +342,14 @@ describe('the report of the Seed workflow', () => {
 	/**
 	 * Runs the report on `hunks`, with a stub of `gh`. The stub answers the
 	 * list call with `comments`, through the `--jq` filter of the call. With
-	 * `null`, the list call fails, and the step must fail with it.
+	 * `null`, the list call fails, and the step must fail with it. `again` is
+	 * the hunks of the browser run, when it ran.
 	 */
-	function report(hunks: unknown[], comments: unknown[] | null = []) {
+	function report(
+		hunks: unknown[],
+		comments: unknown[] | null = [],
+		again: unknown[] | null = null,
+	) {
 		const seed = mkdtempSync(join(tmpdir(), 'seed-out-'))
 
 		mkdirSync(join(seed, 'out'))
@@ -277,6 +357,12 @@ describe('the report of the Seed workflow', () => {
 		mkdirSync(join(seed, 'bin'))
 
 		writeFileSync(join(seed, 'out/state.json'), JSON.stringify({ hunks }))
+
+		if (again) {
+			mkdirSync(join(seed, 'browser'))
+
+			writeFileSync(join(seed, 'browser/state.json'), JSON.stringify({ hunks: again }))
+		}
 
 		if (comments) writeFileSync(join(seed, 'comments.json'), JSON.stringify(comments))
 
@@ -349,6 +435,49 @@ describe('the report of the Seed workflow', () => {
 		expect(calls).toEqual([
 			expect.stringMatching(/^api --method PATCH repos\/o\/r\/issues\/comments\/41 /),
 		])
+	})
+
+	it('takes the result of the browser run for an edit that survived the direct tests', () => {
+		const caught = { ...edit('survived', 'caught by a browser test'), find: 'caught' }
+
+		const kept = { ...edit('survived', 'no browser result'), find: 'kept' }
+
+		const { comment } = report(
+			[edit('assertion', 'caught'), caught, kept],
+			[],
+			[
+				{ ...caught, result: 'assertion' },
+				{ ...kept, result: 'n/a' },
+			],
+		)
+
+		expect(comment).toContain('**Seeded bugs: 1 of 3 survived**')
+
+		expect(comment).not.toContain('caught by a browser test')
+
+		expect(comment).toContain('no browser result')
+
+		expect(comment).toContain(
+			'The browser run gave no result for 1 of these edits, so they keep the result of the direct tests.',
+		)
+	})
+
+	it('counts each survivor with no browser result, also when the browser run did not start', () => {
+		const { comment } = report([edit('survived', 'not caught'), edit('assertion', 'caught')])
+
+		expect(comment).toContain('The browser run gave no result for 1 of these edits')
+	})
+
+	it('gives no count when the browser run gave each survivor a result', () => {
+		const survivor = edit('survived', 'caught by a browser test')
+
+		const { comment } = report([survivor], [], [{ ...survivor, result: 'survived' }])
+
+		expect(comment).toContain(
+			'ran again with the direct browser tests of its file, if it has some.',
+		)
+
+		expect(comment).not.toContain('gave no result')
 	})
 
 	it('writes no comment when it cannot read the comments of the pull request', () => {

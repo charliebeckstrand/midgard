@@ -167,13 +167,16 @@ describe('the base rules of the density scopes', () => {
 	const [rules] = base as [CssInJs]
 
 	/** The weights that a scope at `step` sets: 1 for its step, and 0 for each other step. */
-	const getWeights = (step: DensityStep) =>
-		Object.fromEntries(
+	// A scope at a step is not below `xs`.
+	const getWeights = (step: DensityStep) => ({
+		...Object.fromEntries(
 			densitySteps.flatMap((other) => [
 				[`--ui-d${other}`, other === step ? '1' : '0'],
 				[`--ui-h${other}`, other === step ? '1' : '0'],
 			]),
-		)
+		),
+		'--ui-below-xs': '0',
+	})
 
 	it('writes one set of base rules', () => {
 		expect(base).toHaveLength(1)
@@ -202,11 +205,24 @@ describe('the base rules of the density scopes', () => {
 			'--ui-dmd': 'var(--ui-hlg)',
 			'--ui-dlg': 'var(--ui-hxl)',
 			'--ui-dxl': '0',
+			'--ui-below-xs': '0',
+		})
+	})
+
+	it('steps an inner slot two steps below the host weights, and sets no host weight', () => {
+		expect(rules["[data-density='inner']"]).toEqual({
+			'--ui-dxs': 'calc(var(--ui-hxs) + var(--ui-hsm) + var(--ui-hmd))',
+			'--ui-dsm': 'var(--ui-hlg)',
+			'--ui-dmd': 'var(--ui-hxl)',
+			'--ui-dlg': '0',
+			'--ui-dxl': '0',
+			// Two steps below an `xs` or an `sm` host is below `xs`.
+			'--ui-below-xs': 'calc(2 * var(--ui-hxs) + var(--ui-hsm))',
 		})
 	})
 
 	it('writes no other rule', () => {
-		expect(Object.keys(rules)).toHaveLength(densitySteps.length + 2)
+		expect(Object.keys(rules)).toHaveLength(densitySteps.length + 3)
 	})
 })
 
@@ -352,6 +368,7 @@ describe('density utilities', () => {
 		['a declaration', '--gap:1px'],
 		['a weight', '--ui-dmd'],
 		['a host weight', '--ui-hxs'],
+		['the flag below xs', '--ui-below-xs'],
 		['the spacing unit', '--spacing'],
 		['a property of Tailwind', '--tw-space-x-reverse'],
 	])('writes no CSS for density-set with %s', (_, modifier) => {

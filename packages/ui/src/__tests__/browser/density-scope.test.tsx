@@ -175,6 +175,50 @@ describe('the relative slot scope (real browser)', () => {
 })
 
 /**
+ * An inner slot writes `data-density="inner"`: two steps below its host, also inside the slot of
+ * that host. The row of chips of a TagInput is one.
+ */
+describe('the relative inner slot scope (real browser)', () => {
+	it('steps its contents two steps below an explicit scope', () => {
+		const { container } = renderUI(
+			<Card size="lg">
+				<span data-density="inner">
+					<Badge>x</Badge>
+				</span>
+			</Card>,
+		)
+
+		expect(badgeFont(container, 'x')).toBe(BADGE_FONT_PX.sm)
+	})
+
+	it('steps two below the host from inside the slot of the host', () => {
+		const { container } = renderUI(
+			<Card size="lg">
+				<span data-density="slot">
+					<span data-density="inner">
+						<Badge>x</Badge>
+					</span>
+				</span>
+			</Card>,
+		)
+
+		expect(badgeFont(container, 'x')).toBe(BADGE_FONT_PX.sm)
+	})
+
+	it('takes xs where no step is two below', () => {
+		holdRoot('sm')
+
+		const { container } = renderUI(
+			<span data-density="inner">
+				<Badge>x</Badge>
+			</span>,
+		)
+
+		expect(badgeFont(container, 'x')).toBe(12)
+	})
+})
+
+/**
  * A control has an `xl` step of its own. Its slot is a scope one step below it, so the slot of an
  * `xl` control takes `lg`, and the slot of an `lg` control takes `md`.
  */

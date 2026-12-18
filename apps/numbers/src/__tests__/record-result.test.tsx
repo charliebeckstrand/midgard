@@ -9,54 +9,32 @@ import { useRecordResult } from '../queries/stats-queries'
 
 vi.mock('../api/stats-api', () => ({ readStats: vi.fn(), recordResult: vi.fn() }))
 
-const TODAY = '20261116'
-
-/** Renders `useRecordResult` with its own query client, and spies on what it makes stale. */
-function renderRecorder() {
-	const client = new QueryClient()
-
-	const invalidate = vi.spyOn(client, 'invalidateQueries')
-
-	const wrapper = ({ children }: { children: ReactNode }) => (
-		<QueryClientProvider client={client}>{children}</QueryClientProvider>
-	)
-
-	return { invalidate, ...renderHook(() => useRecordResult(), { wrapper }) }
-}
-
 afterEach(() => {
 	vi.resetAllMocks()
 })
 
 describe('useRecordResult', () => {
-	it.each([
-		[{ seed: TODAY, mode: 'solo' }, 'solo'],
-		[{ seed: 'k3x9q2', mode: 'solo' }, 'solo'],
-		[{ seed: 'k3x9q2', mode: 'vsCpu', beatCpu: true }, 'vsCpu'],
-	] as const)('makes the board of the day of %j stale: %s', async (run, board) => {
-		vi.mocked(recordResult).mockResolvedValue({} as NumbersStats)
+	it('puts the stats of the answer into the cache, and makes no query stale', async () => {
+		const stats = { solo: { played: 1 } } as NumbersStats
 
-		const { result, invalidate } = renderRecorder()
+		vi.mocked(recordResult).mockResolvedValue(stats)
 
-		result.current.mutate({ ...run, score: 10, today: TODAY })
+		const client = new QueryClient()
 
-		await waitFor(() =>
-			expect(invalidate).toHaveBeenCalledWith({ queryKey: ['numbers-board', TODAY, board] }),
+		const invalidate = vi.spyOn(client, 'invalidateQueries')
+
+		const wrapper = ({ children }: { children: ReactNode }) => (
+			<QueryClientProvider client={client}>{children}</QueryClientProvider>
 		)
+
+		const { result } = renderHook(() => useRecordResult(), { wrapper })
+
+		result.current.mutate({ seed: 'k3x9q2', mode: 'solo', score: 10 })
+
+		await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+		expect(client.getQueryData(['numbers-stats'])).toBe(stats)
+
+		expect(invalidate).not.toHaveBeenCalled()
 	})
-
-	it.each([false, undefined])(
-		'makes no board stale for a vs CPU run with beatCpu %s',
-		async (beatCpu) => {
-			vi.mocked(recordResult).mockResolvedValue({} as NumbersStats)
-
-			const { result, invalidate } = renderRecorder()
-
-			result.current.mutate({ seed: 'k3x9q2', mode: 'vsCpu', beatCpu, score: 10, today: TODAY })
-
-			await waitFor(() => expect(result.current.isSuccess).toBe(true))
-
-			expect(invalidate).not.toHaveBeenCalled()
-		},
-	)
 })

@@ -22,6 +22,9 @@ export { circle, create, g, path, rect, text } from 'motion/react-m'
 // can then move focus to a row in it. The row unmounts at the end of the exit,
 // and focus falls to the body. `inert` stops focus, a pointer, and the Tab key,
 // and `useA11yRoving` skips each item under an `inert` ancestor.
+// Motion also makes the outermost element of an exiting child `inert`, but only
+// when it finds that element through a ref or an `m` element. The wrappers do
+// not depend on that search, and they also drop `data-open`.
 //
 // A Motion element reads the presence of the nearest `AnimatePresence` child
 // above it, so each `m` element in an exiting subtree is `inert`. Outside an

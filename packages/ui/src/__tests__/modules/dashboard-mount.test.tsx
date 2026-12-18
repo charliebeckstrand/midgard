@@ -275,36 +275,40 @@ describe('a saved selection before the tiles register', () => {
 
 /**
  * Whether an observer of `Observer` reports a target as in view when it starts
- * to watch it. The jsdom setup stub does, and the controlled observer does not.
+ * to watch it. The jsdom setup stub does, in a microtask, and the controlled
+ * observer does not.
  */
-function reportsOnObserve(Observer: typeof IntersectionObserver): boolean {
+async function reportsOnObserve(Observer: typeof IntersectionObserver): Promise<boolean> {
 	const seen: boolean[] = []
 
 	new Observer((entries) => {
 		for (const entry of entries) seen.push(entry.isIntersecting)
 	}).observe(document.createElement('div'))
 
+	await Promise.resolve()
+
 	return seen.includes(true)
 }
 
-// The unit project shares one window across the files of a worker. Vitest
-// unstubs a global only before the next test, so a stub that stays after its
-// case can leak into the next file.
+// The unit project shares one window across the files of a worker, and Motion
+// keeps its observers on that window. A control that stays after its case can
+// leak into the next file.
 describe('the controlled observer', { shuffle: false }, () => {
-	it('holds each target out of view while the case runs', () => {
-		expect(reportsOnObserve(window.IntersectionObserver)).toBe(false)
+	it('holds each target out of view while the case runs', async () => {
+		expect(await reportsOnObserve(window.IntersectionObserver)).toBe(false)
 	})
 
 	describe('when that case ends', () => {
-		let between: typeof IntersectionObserver
+		let between: boolean
 
-		// This hook runs before the next case starts, and so before Vitest unstubs a global.
-		beforeAll(() => {
-			between = window.IntersectionObserver
+		// This hook runs after the setup of the case before, and before the
+		// `beforeEach` of the next case takes control again.
+		beforeAll(async () => {
+			between = await reportsOnObserve(window.IntersectionObserver)
 		})
 
 		it('puts the jsdom observer back', () => {
-			expect(reportsOnObserve(between)).toBe(true)
+			expect(between).toBe(true)
 		})
 	})
 })

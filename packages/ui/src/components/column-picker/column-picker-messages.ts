@@ -11,6 +11,7 @@ type Values = {
 	empty: Record<never, never>
 	noMatches: Record<never, never>
 	prompt: Record<never, never>
+	trail: Record<never, never>
 }
 
 /**
@@ -68,5 +69,11 @@ export const columnPickerMessages: MessageSet<Values> = defineMessages<Values>({
 		defaultMessage: 'Select a row in the previous column.',
 		description:
 			'The text of a column before the user opens a row in the column before it. The open row gives the rows of this column.',
+	},
+	trail: {
+		id: 'ui.columnPicker.trail',
+		defaultMessage: 'Column path',
+		description:
+			'The accessible name of the breadcrumb trail of a narrow column picker. Each crumb is a column before the column on screen.',
 	},
 })

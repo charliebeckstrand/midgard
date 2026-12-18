@@ -1079,7 +1079,7 @@ export interface paths {
 		put?: never
 		/**
 		 * Count a finished run
-		 * @description Only the first run of each seed counts in each mode. A replay, a later run of a seed, changes no stat and no leaderboard, and the answer is the stats as they were. Each counted run also counts on the leaderboard of the reader's date: a solo run on `solo`, and a run that beat the CPU (`beatCpu`) on `vsCpu`. A vs CPU run that tied or lost counts on no board. A board keeps the best score of each player. Each counted run keeps the name of the account, which the leaderboards show.
+		 * @description Only the first run of each seed counts in each mode. A replay, a later run of a seed, changes no stat, and the answer is the stats as they were.
 		 */
 		post: {
 			parameters: {
@@ -1103,7 +1103,7 @@ export interface paths {
 						'application/json': components['schemas']['NumbersStats']
 					}
 				}
-				/** @description Invalid result or date */
+				/** @description Invalid result */
 				400: {
 					headers: {
 						[name: string]: unknown
@@ -1138,59 +1138,6 @@ export interface paths {
 		patch?: never
 		trace?: never
 	}
-	'/api/games/numbers/daily': {
-		parameters: {
-			query?: never
-			header?: never
-			path?: never
-			cookie?: never
-		}
-		/**
-		 * Get a leaderboard of a day
-		 * @description The best score of each player on the board `mode` of the day `date`: the top 10 by score, then the reader when they are below them. Equal scores share a rank and list in the order that the players got them. A date more than one day ahead of the server's date is refused. A reader with no session gets the top 10, with no entry of their own.
-		 */
-		get: {
-			parameters: {
-				query: {
-					/** @description The day of the board, as YYYYMMDD */
-					date: string
-					/** @description The board: `solo` for the solo runs, and `vsCpu` for the runs that beat the CPU */
-					mode: 'solo' | 'vsCpu'
-				}
-				header?: never
-				path?: never
-				cookie?: never
-			}
-			requestBody?: never
-			responses: {
-				/** @description The leaderboard */
-				200: {
-					headers: {
-						[name: string]: unknown
-					}
-					content: {
-						'application/json': components['schemas']['NumbersBoard']
-					}
-				}
-				/** @description Invalid date or mode */
-				400: {
-					headers: {
-						[name: string]: unknown
-					}
-					content: {
-						'application/json': components['schemas']['Error']
-					}
-				}
-			}
-		}
-		put?: never
-		post?: never
-		delete?: never
-		options?: never
-		head?: never
-		patch?: never
-		trace?: never
-	}
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -1203,14 +1150,14 @@ export interface components {
 			status: 'healthy' | 'degraded' | 'unhealthy'
 			version: string
 			uptime: number
-			services?: {
+			services: {
 				[key: string]: {
 					/**
 					 * @description Connection status
 					 * @enum {string}
 					 */
 					status: 'up' | 'down' | 'unknown'
-					latency?: number
+					latency: number
 				}
 			}
 		}
@@ -1242,6 +1189,7 @@ export interface components {
 		Visit: {
 			id: string
 			/**
+			 * Format: date
 			 * @description The day of the visit
 			 * @example 2026-09-27
 			 */
@@ -1284,11 +1232,13 @@ export interface components {
 			/** @description What the user calls the trip */
 			name: string
 			/**
+			 * Format: date
 			 * @description The first day of the trip
 			 * @example 2026-09-25
 			 */
 			startsOn: string
 			/**
+			 * Format: date
 			 * @description The last day of the trip, on or after `startsOn`
 			 * @example 2026-09-28
 			 */
@@ -1350,6 +1300,7 @@ export interface components {
 			/** @description The id of a stored visit, kept on a write. Mimir gives a new visit its id. */
 			id?: string
 			/**
+			 * Format: date
 			 * @description The day of the visit
 			 * @example 2026-09-27
 			 */
@@ -1386,11 +1337,13 @@ export interface components {
 			/** @description What the user calls the trip */
 			name: string
 			/**
+			 * Format: date
 			 * @description The first day of the trip
 			 * @example 2026-09-25
 			 */
 			startsOn: string
 			/**
+			 * Format: date
 			 * @description The last day of the trip, on or after `startsOn`
 			 * @example 2026-09-28
 			 */
@@ -1441,29 +1394,8 @@ export interface components {
 			 * @enum {string}
 			 */
 			mode: 'solo' | 'vsCpu'
-			/**
-			 * @description The reader's date, as YYYYMMDD
-			 * @example 20261116
-			 */
-			today: string
-			/** @description Whether a vs CPU run ended with more slots filled than the CPU. Only such a run counts on the vs CPU leaderboard. A solo run ignores it. */
+			/** @description Whether a vs CPU run ended with more slots filled than the CPU, for the share of wins. A solo run ignores it. */
 			beatCpu?: boolean
-		}
-		/** @description The best run of each player on one board of one day, by score */
-		NumbersBoard: {
-			/** @description The players on the board */
-			players: number
-			/** @description The top 10 by score, then the reader when they are below them */
-			entries: components['schemas']['NumbersBoardEntry'][]
-		}
-		NumbersBoardEntry: {
-			/** @description The place, shared by equal scores */
-			rank: number
-			/** @description The name of the account of the player, or null when it has none */
-			name: string | null
-			score: number
-			/** @description Whether the row is the reader */
-			you: boolean
 		}
 	}
 	responses: never

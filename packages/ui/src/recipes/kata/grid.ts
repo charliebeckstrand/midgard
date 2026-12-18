@@ -881,9 +881,11 @@ export const k = {
 		instant,
 	},
 	nav: {
-		// The `navigable` grid's `<table>` is the cursor's single tab stop. While a
-		// cell is active, the table shows no focus ring of its own, so the ring of
-		// the active cell is the one indicator. Escape removes the cursor, and focus
+		// The `<table>` of each grid can hold the focus. In a `navigable` grid, it is
+		// the cursor's single tab stop. In each other grid, the focus keep of the
+		// grid gives it the focus when a focused part leaves the DOM. While a cell
+		// is active, the table shows no focus ring of its own, so the ring of the
+		// active cell is the one indicator. Escape removes the cursor, and focus
 		// that comes back from a portal seats none. The table then has no
 		// `aria-activedescendant` and takes the inset ring, so the focus stays
 		// visible (WCAG 2.4.7). Forced colors remove the ring, so an inset outline

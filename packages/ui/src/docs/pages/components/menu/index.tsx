@@ -1,6 +1,7 @@
 import api from 'virtual:docs/api/components/menu'
 import { ApiTable, Example, ExampleControlled, ExamplePlayground } from '../../../kit/index.ts'
 import Capped from './capped.tsx'
+import CheckableItems from './checkable-items.tsx'
 import Controlled from './controlled.tsx'
 import DisabledItem from './disabled-item.tsx'
 import IconsAndShortcuts from './icons-and-shortcuts.tsx'
@@ -22,6 +23,7 @@ export default function MenuPage() {
 			<Example of={Submenus} />
 			<Example of={TitleAndDescription} />
 			<Example of={KeepOpen} />
+			<Example of={CheckableItems} />
 			<Example of={RightClick} />
 			<Example of={Capped} />
 			<ExampleControlled of={Controlled} />

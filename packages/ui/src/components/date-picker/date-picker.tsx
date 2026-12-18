@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactElement, Ref } from 'react'
+import type { ReactElement, ReactNode, Ref } from 'react'
 import type { ScaleStep } from '../../core/density/scale'
 import type { FloatingPlacement } from '../../primitives/floating/floating-middleware'
 import type { scale } from '../../recipes/kata/date-picker'
@@ -264,6 +264,14 @@ export type DatePickerBaseProps = {
 	 * @defaultValue false
 	 */
 	clearable?: boolean | ClearableOptions
+	/**
+	 * Content before the value, inside the control frame, such as an icon or a
+	 * status dot. In `input` mode, it comes before the typed date. Plain text,
+	 * such as `'Due'`, also describes the field. An element is not part of the
+	 * name or the description of the field. To have a screen reader speak a
+	 * status in it, pass its id in `aria-describedby`.
+	 */
+	prefix?: ReactNode
 	/**
 	 * Shows the action buttons of the calendar footer. `false` hides the footer.
 	 * An object toggles each button: each key defaults to `true`, and a key set

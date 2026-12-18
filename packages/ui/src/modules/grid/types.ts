@@ -215,7 +215,8 @@ export type GridColumn<T> = {
 	 * reject it, or `null` to accept it. The editor shows the message inline while
 	 * editing. In a grid-owned session, a save from the editor holds back while
 	 * the column refuses the value: the editor stays open, and the grid speaks
-	 * the message. A cell that closes with a refused value, as on a leave, drops
+	 * the message. Save of the edit overlay or of a row form moves the focus to
+	 * the field of the refused value instead. A cell that closes with a refused value, as on a leave, drops
 	 * and does not go to `onCommit`, and the grid announces that it did not
 	 * save.
 	 */
@@ -726,8 +727,7 @@ export type GridColumnMenuContext<T> = {
  * @typeParam T - Shape of a single row.
  */
 export type GridColumnMenu<T> =
-	| boolean
-	| ((context: GridColumnMenuContext<T>, defaults: GridMenuItem[]) => GridMenuItem[])
+	boolean | ((context: GridColumnMenuContext<T>, defaults: GridMenuItem[]) => GridMenuItem[])
 
 /**
  * Context for a {@link GridContextMenuOptions.cell} builder: the right-clicked row, its
@@ -766,8 +766,7 @@ export type GridCellMenuContext<T> = {
  * @typeParam T - Shape of a single row.
  */
 export type GridCellMenu<T> =
-	| boolean
-	| ((context: GridCellMenuContext<T>, defaults: GridMenuItem[]) => GridMenuItem[])
+	boolean | ((context: GridCellMenuContext<T>, defaults: GridMenuItem[]) => GridMenuItem[])
 
 /**
  * Right-click context menus for {@link GridProps.contextMenu}: a `column` menu on

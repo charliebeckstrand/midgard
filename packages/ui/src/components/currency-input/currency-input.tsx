@@ -8,13 +8,14 @@ import { useFormattedInput } from '../../hooks/use-formatted-input'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useLocale } from '../../providers/locale/context'
 import type { CurrencyText } from '../../server/currency-text'
+import { clamp } from '../../utilities/clamp'
 import { isComposing } from '../../utilities/is-composing'
 import type { InputProps } from '../input'
 import { Input } from '../input'
-import { useInputAffixText } from '../input/use-input-affix-text'
 import {
 	formatEditing,
 	isMeaningful,
+	keepsMinusSign,
 	parseEditing,
 	serverCurrencyText,
 } from './currency-input-utilities'
@@ -23,7 +24,7 @@ import { useCurrencyInputFormatting } from './use-currency-input-formatting'
 /** Props for {@link CurrencyInput}: {@link InputProps} with a numeric value, a number-valued change callback, and `currency`/`locale`/`precision` formatting controls. */
 export type CurrencyInputProps = Omit<
 	InputProps,
-	'type' | 'inputMode' | 'value' | 'defaultValue' | 'onChange' | 'onValueChange'
+	'type' | 'inputMode' | 'value' | 'defaultValue' | 'onChange' | 'onValueChange' | 'min' | 'max'
 > & {
 	/**
 	 * The value of a controlled field.
@@ -64,6 +65,18 @@ export type CurrencyInputProps = Omit<
 	currencyText?: CurrencyText
 	/** Override the number of fraction digits. When omitted, uses the currency's standard fraction digits. */
 	precision?: number
+	/**
+	 * The lowest amount. A commit on blur or `Enter` clamps to it. A `min` of
+	 * zero or more asks for a decimal keypad, and it removes a typed minus sign
+	 * from a text with no sign. The sign of a negative amount from outside stays
+	 * in the text until the commit. A `min` below zero keeps the minus sign,
+	 * and a phone shows its text keyboard, because the decimal keypad has no
+	 * minus key.
+	 * @defaultValue 0
+	 */
+	min?: number
+	/** The highest amount. A commit on blur or `Enter` clamps to it. Omit it for no upper limit. */
+	max?: number
 }
 
 /**
@@ -89,6 +102,8 @@ export type CurrencyInputProps = Omit<
  * default action of `Enter` stays, so it submits an enclosing form. Group and
  * decimal separators are pinned to the resolved locale via Intl and digits to
  * ASCII (`numberingSystem: 'latn'`), so native-digit locales are normalized.
+ * A typed decimal digit in the Basic Multilingual Plane, such as `٤` or `４`,
+ * becomes its ASCII digit.
  * See {@link useCurrencyInputFormatting} for the Intl caveats.
  *
  * A decimal keypad follows the region of the device, so it can offer only the
@@ -107,6 +122,10 @@ export type CurrencyInputProps = Omit<
  * Else it is a group mark, so "1,234" that the user types in an en-US field
  * gives 1234. The text keeps the typed mark, so a later digit can change it to
  * a group mark. After blur, the display writes the locale decimal.
+ *
+ * The field takes a negative amount only when `min` is below zero, because the
+ * decimal keypad has no minus key. The rule is the same as in
+ * {@link NumberInput}, but here `min` is 0 by default.
  * @see {@link Input}
  * @see {@link NumberInput}
  * @see {@link useCurrencyInputFormatting}
@@ -119,6 +138,8 @@ export function CurrencyInput({
 	locale,
 	currencyText,
 	precision,
+	min = 0,
+	max,
 	prefix,
 	suffix,
 	onBlur,
@@ -165,6 +186,8 @@ export function CurrencyInput({
 
 	const parse = (editing: string) => parseEditing(editing, group, decimal, maxFractionDigits)
 
+	const signed = min < 0
+
 	// A new value that the buffer does not hold came from outside (a controlled
 	// parent, a form reset), so the buffer ends and the field shows that value.
 	// The field keeps focus. The check runs only when the value changes: a bound
@@ -182,13 +205,10 @@ export function CurrencyInput({
 	const text = editingText ?? (amount === undefined ? '' : displayFormatter.format(amount))
 
 	// The symbol goes in the slot that the locale puts it in. A slot from the
-	// caller wins.
-	const affix = useInputAffixText(
-		symbol,
-		symbolIsPrefix ? prefix : suffix,
-		ariaDescribedBy,
-		props.disabled,
-	)
+	// caller wins, `null` included. Input describes the field with the text.
+	const symbolSlot = symbolIsPrefix ? prefix : suffix
+
+	const symbolAffix = symbolSlot === undefined ? symbol : symbolSlot
 
 	const joinedRef = useComposedRefs(resetRef, ref)
 
@@ -197,21 +217,27 @@ export function CurrencyInput({
 	const commitBuffer = () => {
 		if (editingText === null) return
 
-		const parsed = parse(editingText)
+		const typed = parse(editingText)
+
+		const parsed =
+			typed === undefined ? undefined : clamp(typed, min, max ?? Number.POSITIVE_INFINITY)
 
 		if (parsed !== amount) setAmount(parsed)
 
 		setEditingText(null)
 	}
 
+	const keepsSign = keepsMinusSign(min, text)
+
 	// `atEnd: 'jump'`: the formatter pads `.` to `0.`, so a restore at the end would
 	// put the next digit in the integer part (`.5` to `5.`). `text` is the text
 	// before the edit. The format compares the edit with it to find the other
 	// mark that the user typed.
 	const { ref: setRefs, reformat } = useFormattedInput({
-		format: (raw) => formatEditing(raw, resolvedLocale, decimal, maxFractionDigits, text),
+		format: (raw) =>
+			formatEditing(raw, resolvedLocale, decimal, maxFractionDigits, text, keepsSign),
 		meaningful: (char, index, edited) =>
-			isMeaningful(char, index, edited, group, decimal, maxFractionDigits, text),
+			isMeaningful(char, index, edited, group, decimal, maxFractionDigits, text, keepsSign),
 		atEnd: 'jump',
 		ref: joinedRef,
 	})
@@ -221,10 +247,12 @@ export function CurrencyInput({
 			ref={setRefs}
 			data-slot="currency-input"
 			type="text"
-			inputMode="decimal"
-			prefix={symbolIsPrefix ? affix.node : prefix}
-			suffix={symbolIsPrefix ? suffix : affix.node}
-			aria-describedby={affix.describedBy}
+			// The decimal keypad of a phone has no minus key, so only a field
+			// that cannot go below zero takes it.
+			inputMode={signed ? undefined : 'decimal'}
+			prefix={symbolIsPrefix ? symbolAffix : prefix}
+			suffix={symbolIsPrefix ? suffix : symbolAffix}
+			aria-describedby={ariaDescribedBy}
 			className={cn('tabular-nums', className)}
 			name={name}
 			value={text}

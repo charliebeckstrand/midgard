@@ -518,6 +518,65 @@ describe('Grid cursor over master-detail rows', () => {
 		expect(activeCell(grid)).toHaveTextContent('East')
 	})
 
+	it('keeps the cursor where it is on a press on the toggle of an expander', () => {
+		const grid = renderDetail()
+
+		act(() => grid.focus())
+
+		press(grid, 'ArrowRight')
+
+		const before = activeCell(grid)
+
+		expect(before).toHaveTextContent('West')
+
+		const toggle = screen.getByRole('button', { name: 'Details for row 2' })
+
+		// `false`: the press prevents its default, so the toggle takes no focus.
+		expect(fireEvent.mouseDown(toggle)).toBe(false)
+
+		expect(activeCell(grid)).toBe(before)
+
+		expect(grid).toHaveFocus()
+
+		// A press on the expander cell off its toggle seats the cursor there.
+		const cell = toggle.closest('td') as HTMLElement
+
+		fireEvent.mouseDown(cell)
+
+		expect(activeCell(grid)).toBe(cell)
+	})
+
+	it('gives the focus to the grid on a press on the toggle of a panel that holds it', () => {
+		const grid = renderDetail()
+
+		const edit = screen.getByRole('button', { name: 'Edit 1' })
+
+		act(() => edit.focus())
+
+		expect(activeCell(grid)?.closest('tr')).toHaveAttribute('data-detail-row', '1')
+
+		const toggle = screen.getByRole('button', { name: 'Details for row 1' })
+
+		const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+
+		expect(fireEvent.mouseDown(toggle)).toBe(false)
+
+		// The toggle is in view, so the focus does not scroll.
+		const onGrid = focus.mock.calls.filter((_, index) => focus.mock.contexts[index] === grid)
+
+		expect(onGrid).toEqual([[{ preventScroll: true }]])
+
+		focus.mockRestore()
+
+		fireEvent.click(toggle)
+
+		expect(toggle).toBeCollapsed()
+
+		expect(grid).toHaveFocus()
+
+		expect(activeCell(grid)).not.toBeNull()
+	})
+
 	it('leaves a press on a cell of a nested grid to that grid', () => {
 		renderUI(
 			<Grid

@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { PanelSide } from '../../hooks/use-panel-resize'
 import { panelAxis, usePanelResize } from '../../hooks/use-panel-resize'
 import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
@@ -216,6 +216,42 @@ describe('usePanelResize', () => {
 			press(result)
 
 			expect(document.documentElement.classList.contains('select-none')).toBe(true)
+		})
+
+		it('ends a touch that the browser abandons at its last touchend, so the next press resizes', () => {
+			// WebKit on iOS 27 sends no `pointerup` and no `pointercancel` for a touch
+			// that becomes a native gesture. An example is the drag of the caret of a
+			// focused field near the grip. The touch events still come.
+
+			const { result, panel } = renderAttached()
+
+			// The press comes from the page, so the window sees it.
+			document.body.append(panel)
+
+			onTestFinished(() => panel.remove())
+
+			act(() => {
+				panel.dispatchEvent(
+					new PointerEvent('pointerdown', { pointerId: 1, pointerType: 'touch', bubbles: true }),
+				)
+			})
+
+			press(result)
+
+			expect(result.current.resizing).toBe(true)
+
+			// The lift leaves no touch on the screen.
+			act(() => {
+				window.dispatchEvent(new TouchEvent('touchend'))
+			})
+
+			expect(result.current.resizing).toBe(false)
+
+			expect(result.current.size).toBeNull()
+
+			press(result)
+
+			expect(result.current.resizing).toBe(true)
 		})
 
 		it('puts back the state before the press when the browser cancels the pointer', () => {

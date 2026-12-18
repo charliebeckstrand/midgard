@@ -1,4 +1,5 @@
 import { lastInput } from '../../utilities/last-input'
+import { StubIntersectionObserver } from '../helpers/intersection-stub'
 import { makeMediaQueryList } from '../helpers/stub-match-media'
 
 /**
@@ -31,41 +32,10 @@ if (typeof window.ResizeObserver !== 'function') {
 	window.ResizeObserver = StubResizeObserver
 }
 
-// Reports every observed target as intersecting, once, on observe.
-//
-// jsdom lays nothing out, so it cannot answer whether an element is on screen.
-// A stub that stays silent answers "nothing is ever visible", which is the
-// wrong default: a viewport gate defers work that is otherwise correct, so a
-// silent observer hides content from every test that renders behind one. When
-// the environment cannot tell, show it. A suite that drives the intersection itself replaces this stub
-// through `installControlledObserver` in `helpers/controlled-intersection.ts`.
+// jsdom has no `IntersectionObserver`. The stub reports each target as in view,
+// and a case that drives the intersection itself takes control of it
+// (`helpers/intersection-stub.ts`).
 if (typeof window.IntersectionObserver !== 'function') {
-	class StubIntersectionObserver implements IntersectionObserver {
-		readonly root: Element | Document | null = null
-		readonly rootMargin: string = '0px'
-		readonly scrollMargin: string = '0px'
-		readonly thresholds: ReadonlyArray<number> = [0]
-
-		private readonly callback: IntersectionObserverCallback
-
-		constructor(callback: IntersectionObserverCallback) {
-			this.callback = callback
-		}
-
-		observe(target: Element): void {
-			this.callback(
-				[{ target, isIntersecting: true } as IntersectionObserverEntry],
-				this as IntersectionObserver,
-			)
-		}
-
-		unobserve(_target: Element): void {}
-		disconnect(): void {}
-		takeRecords(): IntersectionObserverEntry[] {
-			return []
-		}
-	}
-
 	window.IntersectionObserver = StubIntersectionObserver
 }
 
@@ -134,6 +104,20 @@ if (typeof Element.prototype.scrollIntoView !== 'function') {
 // scroller that it does not lay out.
 if (typeof Element.prototype.scrollTo !== 'function') {
 	Element.prototype.scrollTo = () => {}
+}
+
+// jsdom has no `getClientRects` or `getBoundingClientRect` on a `Range`.
+// `prosemirror-view` measures a text range when it scrolls to the selection,
+// for example after it restores the selection that a focus reset. The stubs
+// give the empty boxes that jsdom gives for an element, because jsdom lays
+// nothing out. A source check for Range geometry thus finds it in jsdom, and
+// reads a width of zero.
+if (typeof Range.prototype.getClientRects !== 'function') {
+	Range.prototype.getClientRects = () => document.createElement('span').getClientRects()
+}
+
+if (typeof Range.prototype.getBoundingClientRect !== 'function') {
+	Range.prototype.getBoundingClientRect = () => new DOMRect()
 }
 
 // The pointer capture of jsdom knows only the mouse, and its buttons are always

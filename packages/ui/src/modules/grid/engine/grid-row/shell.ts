@@ -1,4 +1,5 @@
 import type { MouseEvent as ReactMouseEvent, Ref } from 'react'
+import type { TableVariants } from '../../../../components/table'
 import { dataAttr } from '../../../../core/data-attr'
 import { k } from '../../../../recipes/kata/grid'
 import type { GridColumn } from '../../types'
@@ -172,8 +173,9 @@ export function itemAriaRowIndex(
 
 /**
  * The props that a body gives each row, spread onto its `<tr>`. They are the
- * measure ref, the row's index in the item list, and its `aria-rowindex`. The
- * measure ref and the index are absent outside a window.
+ * measure ref, the row's index in the item list, its `aria-rowindex`, and its
+ * stripe parity (see {@link itemStripe}). The measure ref and the index are
+ * absent outside a window.
  *
  * @internal
  */
@@ -181,6 +183,28 @@ export type GridWindowRowProps = {
 	ref?: Ref<HTMLTableRowElement>
 	'data-index'?: number
 	'aria-rowindex'?: number
+	'data-stripe'?: GridRowStripe
+}
+
+/**
+ * The parity of a row among the rows that the zebra stripes shade, as the
+ * `striped` value of the table names it. The first row is `odd`. @internal
+ */
+export type GridRowStripe = Exclude<TableVariants['striped'], boolean | undefined>
+
+/**
+ * The `data-stripe` mark of a row from the stripe of its item, or `undefined`
+ * for a row that the stripes do not shade. The table shades a row of a grid
+ * by this mark, and not by its place among the rows of the `<tbody>` (see
+ * `kata/table`). A body renders other rows too, such as the spacers of a
+ * window, and a window starts at any row.
+ *
+ * @internal
+ */
+export function itemStripe(stripe: number | undefined): GridRowStripe | undefined {
+	if (stripe === undefined) return undefined
+
+	return stripe % 2 === 0 ? 'odd' : 'even'
 }
 
 /**

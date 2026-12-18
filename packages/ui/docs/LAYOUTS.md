@@ -3,7 +3,7 @@
 > **Quick-glance index of `ui/layouts`.**
 > Page-level scaffolds: full-page frames and app shells for a route.
 > Each layout and each slot is static ([`../REFERENCE.md`](../REFERENCE.md) §2).
-> The state of `SidebarLayout` is in client parts that the frame renders.
+> The state of `SidebarLayout` and `StackedLayout` is in client parts that the frame renders.
 
 ```ts
 import { AuthLayout, SidebarLayout, StackedLayout } from 'ui/layouts'
@@ -26,6 +26,8 @@ Static frame for sign-in, registration, and other single-card pages.
 
 Static scaffold: a min-height-collapsing column with fixed-height ends around a flexing body.
 The page scrolls.
+With a `header`, a "Skip to content" link is first in the tab order, as in `SidebarLayout`.
+The link and the main landmark are client parts.
 
 | Export | Summary |
 |---|---|

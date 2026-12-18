@@ -17,6 +17,7 @@ import ReadOnly from './read-only.tsx'
 import RelativeRanges from './relative-ranges.tsx'
 import ServerText from './server-text.tsx'
 import TypedInput from './typed-input.tsx'
+import WithPrefix from './with-prefix.tsx'
 
 export default function DatePickerPage() {
 	return (
@@ -28,6 +29,7 @@ export default function DatePickerPage() {
 				values={{ clearable: [false, true] }}
 			/>
 			<Example of={TypedInput} />
+			<Example of={WithPrefix} />
 			<Example of={RelativeRanges} />
 			<Example of={MultipleRanges} />
 			<Example of={RangesAsText} />

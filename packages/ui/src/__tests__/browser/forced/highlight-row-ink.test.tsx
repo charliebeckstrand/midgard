@@ -25,7 +25,8 @@ import { eachAuthorScheme, systemColor } from '../helpers/forced-colors'
  * The icon and the description of a row under forced colors. A roved or focused row paints in the
  * `Highlight` pair, and a row at rest in `CanvasText` on `Canvas`. The icon and the description
  * must take the text color of their row: an icon in `CanvasText` or a description in a muted
- * author color on `Highlight` has too little contrast.
+ * author color on `Highlight` has too little contrast. The check of a checked menu row and of a
+ * selected option takes the text color of its row too, not its green marker color.
  */
 
 /** The text color of `row`, of its icon, and of its description. */
@@ -42,14 +43,14 @@ function inks(row: HTMLElement, descriptionSlot: string) {
 
 describe('row ink on Highlight under forced colors (real browser)', () => {
 	eachAuthorScheme(() => {
-		it('inks the icon and the description of a menu row in the color of the row', async () => {
+		it('inks the icon, the description, and the check of a menu row in the color of the row', async () => {
 			renderUI(
 				<Menu placement="bottom-start">
 					<MenuTrigger>
 						<Button>Share</Button>
 					</MenuTrigger>
 					<MenuContent>
-						<MenuItem>
+						<MenuItem checked>
 							<Icon icon={<Copy />} />
 							<MenuText>
 								<MenuLabel>Copy link</MenuLabel>
@@ -72,7 +73,7 @@ describe('row ink on Highlight under forced colors (real browser)', () => {
 			await userEvent.keyboard('{ArrowDown}')
 
 			const rows = await waitFor(() => {
-				const items = [...document.querySelectorAll<HTMLElement>('[role=menuitem]')]
+				const items = [...document.querySelectorAll<HTMLElement>('[role^=menuitem]')]
 
 				expect(items[0]).toBe(document.activeElement)
 
@@ -82,6 +83,16 @@ describe('row ink on Highlight under forced colors (real browser)', () => {
 			const focused = inks(present(rows[0], 'the focused row'), 'menu-description')
 
 			const rest = inks(present(rows[1], 'the row at rest'), 'menu-description')
+
+			const check = present(
+				rows[0]?.querySelector<HTMLElement>('[data-slot=menu-item-check]'),
+				'the check of the focused row',
+			)
+
+			expect(getComputedStyle(check)).toMatchObject({
+				color: systemColor('HighlightText'),
+				visibility: 'visible',
+			})
 
 			expect(focused).toEqual({
 				row: systemColor('HighlightText'),
@@ -98,9 +109,14 @@ describe('row ink on Highlight under forced colors (real browser)', () => {
 			await userEvent.keyboard('{Escape}')
 		})
 
-		it('inks the icon and the description of a focused option in the color of the row', () => {
+		it('inks the icon, the description, and the check of a focused option in the color of the row', () => {
 			renderUI(
-				<Listbox<string> open displayValue={(value) => value} placeholder="Select status">
+				<Listbox<string>
+					open
+					value="active"
+					displayValue={(value) => value}
+					placeholder="Select status"
+				>
 					<ListboxOption value="active">
 						<Icon icon={<Copy />} />
 						<ListboxLabel>Active</ListboxLabel>
@@ -131,6 +147,17 @@ describe('row ink on Highlight under forced colors (real browser)', () => {
 				row: systemColor('HighlightText'),
 				icon: systemColor('HighlightText'),
 				description: systemColor('HighlightText'),
+			})
+
+			// The check of the selected option is a child of the row, beside its content.
+			const check = present(
+				focused.querySelector<HTMLElement>(':scope > [data-slot=icon]'),
+				'the check of the focused option',
+			)
+
+			expect(getComputedStyle(check)).toMatchObject({
+				color: systemColor('HighlightText'),
+				visibility: 'visible',
 			})
 
 			expect(inks(resting, 'listbox-description')).toEqual({

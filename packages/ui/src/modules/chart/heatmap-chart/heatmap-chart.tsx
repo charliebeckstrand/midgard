@@ -90,9 +90,8 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 		onCellClick,
 		selectedCell,
 		className,
-		// The heatmap draws no heading. The title still names the context menu's
-		// fullscreen view and export files.
 		title,
+		subtitle,
 		contextMenu,
 		...name
 	} = props
@@ -203,7 +202,7 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 				textHostRef={rootRef}
 				frame={frame}
 				title={title}
-				heading={false}
+				subtitle={subtitle}
 				legend={
 					showLegend &&
 					domain && (

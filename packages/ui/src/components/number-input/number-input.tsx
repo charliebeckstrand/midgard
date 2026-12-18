@@ -103,7 +103,9 @@ export type NumberInputProps = Omit<
  * not fire `onValueChange`. The steppers turn off while the field is disabled
  * or read-only, from its own prop or from an enclosing Control or Field. An
  * uncontrolled number input goes back to `defaultValue` on a native form reset,
- * and `onValueChange` reports it.
+ * and `onValueChange` reports it. A `min` of zero or more sets
+ * `inputMode="decimal"`, so a phone shows a decimal keypad. Otherwise the
+ * phone shows the keyboard of `type="number"`, which has a minus key.
  * @see {@link Input}
  * @see {@link CurrencyInput}
  */
@@ -207,7 +209,9 @@ export function NumberInput({
 		<Input
 			ref={setRef}
 			type="number"
-			inputMode="decimal"
+			// The decimal keypad of a phone has no minus key, so only a field
+			// that cannot go below zero takes it.
+			inputMode={min !== undefined && min >= 0 ? 'decimal' : undefined}
 			data-slot="number-input"
 			name={name}
 			disabled={disabled}

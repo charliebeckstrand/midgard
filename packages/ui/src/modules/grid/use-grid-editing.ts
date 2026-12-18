@@ -662,9 +662,11 @@ export function useGridEditing<T>({
 	// Whether a save of the open cells of `rowKey` holds back, because
 	// `validate` refuses one of them. The sweep would drop that cell, so the
 	// session stays open with the editor and its message, as Save of the phone
-	// overlay does (WCAG 3.3.1). The press gets no visible response, so the
-	// error of the cell is spoken. A leave cannot hold focus in the editor, so
-	// it does not ask: the sweep speaks the cell that did not save.
+	// overlay does (WCAG 3.3.1). The overlay moves the focus to the refused
+	// field, which speaks its error. Here the press gets no visible response
+	// and the focus does not move, so the error of the cell is spoken. A leave
+	// cannot hold focus in the editor, so it does not ask: the sweep speaks the
+	// cell that did not save.
 	const holdsSave = useStableEvent((rowKey: string | number) => {
 		// A hidden column shows no editor and no message, so the reader cannot
 		// fix its cell. It does not hold the save: it drops as on a leave.

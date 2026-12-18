@@ -63,6 +63,8 @@ type DatePickerTriggerProps = {
 	 * empty/placeholder rendering and the `min-w-0 flex-1` layout.
 	 */
 	children?: ReactNode
+	/** Content before the value, inside the control frame. */
+	prefix?: ReactNode
 	/** Renders a clear button in place of the calendar icon while the state `hasValue`. */
 	clearable?: boolean | ClearableOptions
 	/** Accessible name for the trigger when no Field label wraps it; the placeholder is not a programmatic name. */
@@ -91,6 +93,7 @@ export function DatePickerTrigger({
 	'aria-label': ariaLabel,
 	truncate = true,
 	clearable = false,
+	prefix,
 	ref,
 	className,
 	children,
@@ -135,6 +138,7 @@ export function DatePickerTrigger({
 			buttonRef={buttonRef}
 			ref={ref}
 			className={className}
+			prefix={prefix}
 			suffix={
 				showClear ? (
 					<SelectionClearButton
