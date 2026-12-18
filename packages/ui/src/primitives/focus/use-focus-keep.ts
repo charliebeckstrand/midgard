@@ -119,6 +119,11 @@ function giveBack(root: Element, lost: Element): void {
  * the removal is done. This is the one wait of the keep, and a component does
  * not add its own.
  *
+ * A press outside `root` also cancels the keep. The reader then moves away
+ * from the root, and the blur of the press can remove the element in the same
+ * task, as when a Grid editor commits on a click outside the grid. The focus
+ * then stays where the press puts it.
+ *
  * A keep inside another keep owns each loss in its root. When the inner keep
  * has no target, the loss goes to the outer target. When the inner keep ends
  * while its root holds the focus, as when its root unmounts, the outer keep
@@ -205,6 +210,11 @@ export function useFocusKeep(
 			})
 		}
 
+		// A press outside the root. The blur that follows it is not a loss.
+		const leave = (event: PointerEvent) => {
+			if (!(event.target instanceof Node) || !root.contains(event.target)) lastRef.current = null
+		}
+
 		const active = doc.activeElement
 
 		// A new root gives back the focus that the old root lost.
@@ -222,12 +232,16 @@ export function useFocusKeep(
 
 		doc.addEventListener('focusout', forget)
 
+		doc.addEventListener('pointerdown', leave, true)
+
 		observer.observe(root, { childList: true, subtree: true })
 
 		return () => {
 			doc.removeEventListener('focusin', track)
 
 			doc.removeEventListener('focusout', forget)
+
+			doc.removeEventListener('pointerdown', leave, true)
 
 			observer.disconnect()
 
