@@ -19,8 +19,8 @@ export function createFormStore(initial: FormSnapshot): {
 	return {
 		store: {
 			subscribe,
-			getState: () => state,
-			getServerState: () => initial,
+			getSnapshot: () => state,
+			getServerSnapshot: () => initial,
 		},
 		publish: (next) => {
 			state = next

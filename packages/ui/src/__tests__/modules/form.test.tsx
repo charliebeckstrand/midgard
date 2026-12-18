@@ -1710,7 +1710,7 @@ describe('useFormReducer controlled sync', () => {
 
 		expect(listener).toHaveBeenCalledOnce()
 
-		expect(result.current.store.getState().values).toBe(next)
+		expect(result.current.store.getSnapshot().values).toBe(next)
 
 		unsubscribe()
 	})

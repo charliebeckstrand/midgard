@@ -59,8 +59,8 @@ export type FormActions = {
  */
 export type FormStore = {
 	subscribe: (listener: () => void) => () => void
-	getState: () => FormSnapshot
-	getServerState: () => FormSnapshot
+	getSnapshot: () => FormSnapshot
+	getServerSnapshot: () => FormSnapshot
 }
 
 const [FormStoreContext, useFormStoreContext] = createContext<FormStore | undefined>('FormStore', {
@@ -405,8 +405,8 @@ export function useFormSelector<S>(
 
 	return useSyncExternalStore(
 		store?.subscribe ?? noopSubscribe,
-		() => read(store?.getState()),
-		() => read(store?.getServerState()),
+		() => read(store?.getSnapshot()),
+		() => read(store?.getServerSnapshot()),
 	)
 }
 
@@ -426,8 +426,8 @@ export function useFormErrors(): FormSnapshot['errors'] {
 
 	return useSyncExternalStore(
 		store?.subscribe ?? noopSubscribe,
-		() => store?.getState().errors ?? NO_ERRORS,
-		() => store?.getServerState().errors ?? NO_ERRORS,
+		() => store?.getSnapshot().errors ?? NO_ERRORS,
+		() => store?.getServerSnapshot().errors ?? NO_ERRORS,
 	)
 }
 
@@ -442,8 +442,8 @@ export function useFormError(): string | null {
 
 	return useSyncExternalStore(
 		store?.subscribe ?? noopSubscribe,
-		() => store?.getState().formError ?? null,
-		() => store?.getServerState().formError ?? null,
+		() => store?.getSnapshot().formError ?? null,
+		() => store?.getServerSnapshot().formError ?? null,
 	)
 }
 

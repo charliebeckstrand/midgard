@@ -25,9 +25,9 @@ describe('createFormStore', () => {
 
 		const { store } = createFormStore(initial)
 
-		expect(store.getState()).toBe(initial)
+		expect(store.getSnapshot()).toBe(initial)
 
-		expect(store.getServerState()).toBe(initial)
+		expect(store.getServerSnapshot()).toBe(initial)
 	})
 
 	it('publishes a state to the subscribers, and keeps the server snapshot', () => {
@@ -45,9 +45,9 @@ describe('createFormStore', () => {
 
 		expect(listener).toHaveBeenCalledOnce()
 
-		expect(store.getState()).toBe(next)
+		expect(store.getSnapshot()).toBe(next)
 
-		expect(store.getServerState()).toBe(initial)
+		expect(store.getServerSnapshot()).toBe(initial)
 	})
 
 	it('stops a listener that unsubscribes', () => {

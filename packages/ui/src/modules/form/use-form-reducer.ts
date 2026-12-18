@@ -189,7 +189,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	// committed values from it.
 	const store = useFormStore(formState)
 
-	const getValue = useCallback((name: string) => store.getState().values[name], [store])
+	const getValue = useCallback((name: string) => store.getSnapshot().values[name], [store])
 
 	const setValue = useCallback(
 		(name: string, value: unknown) => {

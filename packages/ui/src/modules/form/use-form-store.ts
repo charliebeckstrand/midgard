@@ -13,8 +13,8 @@ import { createFormStore } from './engine/form-store'
  * subscribers. A field whose part did not change does not render again, so a
  * keystroke in one field renders only that field.
  *
- * @returns A referentially stable `FormStore` (`subscribe` / `getState` /
- * `getServerState`) that `FormProvider` puts in context.
+ * @returns A referentially stable `FormStore` (`subscribe` / `getSnapshot` /
+ * `getServerSnapshot`) that `FormProvider` puts in context.
  * @internal
  */
 export function useFormStore(formState: FormSnapshot): FormStore {

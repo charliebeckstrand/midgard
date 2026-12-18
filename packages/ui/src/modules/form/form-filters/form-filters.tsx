@@ -155,7 +155,7 @@ export function FormFilters<T extends FilterValue = FilterValue>({
 
 	const formActions: FormActions = useMemo(
 		() => ({
-			getValue: (name) => store.getState().values[name],
+			getValue: (name) => store.getSnapshot().values[name],
 			setValue,
 			setErrors: noop,
 			setFormError: noop,

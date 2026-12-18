@@ -180,7 +180,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			// Enter in a field can start a submit here. The first submit continues.
 			if (inFlightRef.current !== null) return
 
-			const submitValues = store.getState().values as T
+			const submitValues = store.getSnapshot().values as T
 
 			// Read before the handler runs: React clears `currentTarget` after the
 			// event, and a returned issue moves the focus after an `await`.
@@ -323,7 +323,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 						release()
 					})
 
-					focusInvalid(store.getState().errors)
+					focusInvalid(store.getSnapshot().errors)
 
 					return
 				}
