@@ -17,10 +17,9 @@ import { finiteOrUndefined } from '../../utilities/parse-numeric.ts'
 import type { Breakpoint } from '../../utilities/responsive.ts'
 import { BREAKPOINTS } from '../../utilities/responsive.ts'
 
-// The API data of the docs comes from the TypeScript 7 API, which is
-// `typescript/sync`. Its name says that a minor release can change
-// it, so the version of `typescript` is exact. In the docs, this file is the
-// one file that uses the API.
+// The API data of the docs comes from the JavaScript API of TypeScript 7,
+// through `typescript/sync`. In the docs, this file is the one file that uses
+// the API.
 
 /** A value of a prop whose type is a union of literals. */
 export type Literal = string | number | boolean
