@@ -112,6 +112,37 @@ describe('useFocusKeep', () => {
 		expect(document.activeElement).toBe(document.body)
 	})
 
+	// A surface in a portal, such as a menu, gives the focus back by itself. A
+	// portal with a `container` in the root does not make its loss a loss of
+	// the keep.
+	it('leaves a focus in a portal in the root to the portal', async () => {
+		function Portaled({ open }: { open: boolean }) {
+			const [root, setRoot] = useState<HTMLElement | null>(null)
+
+			useFocusKeep(root)
+
+			return (
+				<div ref={setRoot} tabIndex={-1} data-testid="root">
+					{open && (
+						<div data-slot="portal">
+							<button type="button">Item</button>
+						</div>
+					)}
+				</div>
+			)
+		}
+
+		const { rerender } = renderUI(<Portaled open />)
+
+		act(() => screen.getByRole('button', { name: 'Item' }).focus())
+
+		rerender(<Portaled open={false} />)
+
+		await settle()
+
+		expect(document.activeElement).toBe(document.body)
+	})
+
 	it('gives a loss in an inner keep to the target of the inner keep', async () => {
 		const { rerender } = renderUI(<Keeps shown={['a', 'b', 'c']} inner restoreInner />)
 

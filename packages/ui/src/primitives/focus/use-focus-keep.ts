@@ -47,6 +47,24 @@ export type FocusKeepOptions = {
 	returnsFocus?: boolean
 }
 
+/** The host of each portal (`PortalHost`). @internal */
+const PORTAL = '[data-slot="portal"]'
+
+/**
+ * Whether the keep at `root` holds `element`. A surface in a portal, such as a
+ * menu, gives the focus back by itself (`useFloatingFocusReturn`,
+ * `useFocusReturn`). Thus a keep does not hold an element of a portal in
+ * `root`, as of a portal with a `container` in `root`. A keep in the portal
+ * holds it.
+ */
+function holds(root: Element, element: Element): boolean {
+	if (!root.contains(element)) return false
+
+	const portal = element.closest(PORTAL)
+
+	return portal === null || !root.contains(portal)
+}
+
 /** The root of the nearest keep that holds `element`, which `root` holds. */
 function findOwner(element: Element, root: Element): Element {
 	return element.closest(`[${KEEP}]`) ?? root
@@ -109,6 +127,9 @@ function giveBack(root: Element, lost: Element): void {
  * keep. The root of each live keep has the `data-focus-keep` mark for these
  * rules.
  *
+ * A surface in a portal gives the focus back by itself. Thus a keep does not
+ * hold an element of a portal that renders in `root`.
+ *
  * When `root` changes to a new element, as when a list swaps its root, the
  * keep gives back a focus that the old root lost. It does this at the commit
  * of the new root.
@@ -163,7 +184,7 @@ export function useFocusKeep(
 
 			if (!(element instanceof Element)) return
 
-			lastRef.current = root.contains(element) ? { element, owner: findOwner(element, root) } : null
+			lastRef.current = holds(root, element) ? { element, owner: findOwner(element, root) } : null
 		}
 
 		const forget = (event: FocusEvent) => {
@@ -191,7 +212,7 @@ export function useFocusKeep(
 			lastRef.current = { ...lastRef.current, owner: root }
 
 			keep()
-		} else if (active && root.contains(active)) {
+		} else if (active && holds(root, active)) {
 			lastRef.current = { element: active, owner: findOwner(active, root) }
 		}
 
