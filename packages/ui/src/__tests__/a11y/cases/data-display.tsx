@@ -6,10 +6,20 @@ import {
 	AccordionTrigger,
 } from '../../../components/accordion'
 import { Avatar, AvatarGroup, AvatarSkeleton } from '../../../components/avatar'
-import { Badge, BadgeSkeleton } from '../../../components/badge'
+import {
+	Badge,
+	BadgeRemovable,
+	BadgeRemovableGroup,
+	BadgeSkeleton,
+} from '../../../components/badge'
 import type { CodeBlockProps } from '../../../components/code'
 import { Code, CodeBlock, primeCodeBlock } from '../../../components/code'
-import { Collapse, CollapsePanel, CollapseTrigger } from '../../../components/collapse'
+import {
+	Collapse,
+	CollapseIndicator,
+	CollapsePanel,
+	CollapseTrigger,
+} from '../../../components/collapse'
 import { DateTime } from '../../../components/date-time'
 import {
 	DescriptionDetails,
@@ -885,6 +895,31 @@ export const dataDisplayCases: readonly Case[] = [
 				controls: { trigger: 'collapse-trigger', panel: (root) => bySlot(root, 'collapse-panel') },
 			},
 		],
+	},
+	{
+		// The chevron of a trigger is decorative: the trigger name stays the text,
+		// and the state is `aria-expanded`.
+		name: 'collapse indicator',
+		element: (
+			<Collapse key="ci">
+				<CollapseTrigger>
+					Details
+					<CollapseIndicator />
+				</CollapseTrigger>
+				<CollapsePanel>The panel body content.</CollapsePanel>
+			</Collapse>
+		),
+	},
+	{
+		// A list of removable chips: each chip is a list item, and each remove
+		// button names its chip.
+		name: 'badge removable group',
+		element: (
+			<BadgeRemovableGroup key="brg" aria-label="Filters">
+				<BadgeRemovable role="listitem" label="Open" onRemove={noop} />
+				<BadgeRemovable role="listitem" label="Assigned to me" onRemove={noop} />
+			</BadgeRemovableGroup>
+		),
 	},
 	{
 		// Resizable split: each handle is a focusable role=separator with aria-valuenow.
