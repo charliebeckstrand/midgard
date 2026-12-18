@@ -48,7 +48,7 @@ type Options<T> = { default: T } | { error: string } | { within: string }
  *
  *   // Required with a custom error:
  *   export const [PanelStateContext, usePanelState] =
- *     createContext<PanelStateContextValue>('PanelState', {
+ *     createContext<PanelState>('PanelState', {
  *       error: 'A panel part must be rendered inside a Dialog, Sheet, or Drawer',
  *     })
  *

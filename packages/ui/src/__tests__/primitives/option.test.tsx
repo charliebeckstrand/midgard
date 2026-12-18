@@ -1,7 +1,7 @@
 import type { FC, ReactNode } from 'react'
 import { Profiler, createContext, createRef, use } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import type { OptionSelectionContext } from '../../primitives/option/option'
+import type { OptionSelection } from '../../primitives/option/option'
 import { Option, createSelectOption } from '../../primitives/option/option'
 import { OptionDescription, OptionText } from '../../primitives/option/option-text'
 import { useOptionSelection } from '../../primitives/option/use-option-selection'
@@ -227,7 +227,7 @@ describe('Option', () => {
 	})
 })
 
-const SelectionContext = createContext<OptionSelectionContext>({
+const SelectionContext = createContext<OptionSelection>({
 	selection: createKeyedStore(() => false),
 	multiple: false,
 	onSelect: noop,
