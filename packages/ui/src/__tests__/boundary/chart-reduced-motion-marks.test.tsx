@@ -8,6 +8,7 @@ import { PieChart } from '../../modules/chart/pie-chart'
 import { ScatterChart } from '../../modules/chart/scatter-chart'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import { renderUI, stubMatchMedia } from '../helpers'
+import '../setup/lazy-modules'
 
 /**
  * A reduced-motion reader gets the line, scatter, and pie marks at rest on

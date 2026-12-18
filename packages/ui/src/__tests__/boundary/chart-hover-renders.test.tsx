@@ -16,6 +16,7 @@ import { RangeArrow } from '../../plot/legend/range-legend'
 import { act, allBySlot, allRegions, bySlot, fireEvent, getSlot, renderUI } from '../helpers'
 import { FIXTURE_GEOJSON } from '../helpers/map-geography'
 import { CHART_RECEDE } from '../helpers/recede'
+import '../setup/lazy-modules'
 
 // Each count reads the renders of one part of a chart:
 //

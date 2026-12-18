@@ -6,6 +6,7 @@ import { TabList, Tabs } from '../../components/tabs'
 import { Tab } from '../../components/tabs/tab'
 import { UIProvider } from '../../providers/ui'
 import { act, fireEvent, renderUI, screen } from '../helpers'
+import '../setup/lazy-modules'
 
 /**
  * A change of the current value, or of the `pathname` of `UIProvider`, renders

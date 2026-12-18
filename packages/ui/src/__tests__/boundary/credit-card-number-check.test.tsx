@@ -2,6 +2,7 @@ import cardValidator from 'card-validator'
 import { describe, expect, it, vi } from 'vitest'
 import { CreditCardInput } from '../../components/credit-card-input'
 import { getSlot, renderUI, setupUser } from '../helpers'
+import '../setup/lazy-modules'
 
 /**
  * A keystroke in CreditCardInput runs the card-number check one time.

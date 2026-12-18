@@ -3,6 +3,7 @@ import { MapPlat } from '../../modules/map'
 import { MapPoint } from '../../modules/map/map-point'
 import { act, allBySlot, allRegions, fireEvent, renderUI } from '../helpers'
 import { FIXTURE_GEOJSON, FIXTURE_ROWS } from '../helpers/map-geography'
+import '../setup/lazy-modules'
 
 /**
  * A crossing renders only the singular marks whose dim changes.

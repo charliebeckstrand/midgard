@@ -3,6 +3,7 @@ import { Combobox, ComboboxOption } from '../../components/combobox'
 import { Listbox, ListboxOption } from '../../components/listbox'
 import { act, fireEvent, getSlot, renderUI, screen, setupUser } from '../helpers'
 import { clearOptionRenders, optionRenders } from '../helpers/option-renders'
+import '../setup/lazy-modules'
 
 /**
  * A multi-select toggle renders only the option that changes.

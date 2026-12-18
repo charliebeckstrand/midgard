@@ -6,6 +6,7 @@ import { PieChart } from '../../modules/chart/pie-chart'
 import { ScatterChart } from '../../modules/chart/scatter-chart'
 import { rangeKeys } from '../../utilities/range-keys'
 import { act, allBySlot, fireEvent, renderUI } from '../helpers'
+import '../setup/lazy-modules'
 
 /**
  * A legend hover does not run the chart body, and does not render the data table.

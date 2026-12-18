@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { Accordion, AccordionItem, AccordionPanel } from '../../components/accordion'
 import { AccordionTrigger } from '../../components/accordion/accordion-trigger'
 import { act, fireEvent, renderUI, screen } from '../helpers'
+import '../setup/lazy-modules'
 
 /**
  * A toggle renders only the accordion items that open or close.

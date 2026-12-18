@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { LegendSwitch } from '../../plot/legend/legend-switch'
 import { act, allBySlot, fireEvent, renderUI } from '../helpers'
 import { categoricalPlat } from '../helpers/map-plat'
+import '../setup/lazy-modules'
 
 /**
  * A legend toggle renders the one entry that it changes.

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { Nav, NavItem, NavList } from '../../components/nav'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { renderUI, screen } from '../helpers'
+import '../setup/lazy-modules'
 
 /**
  * A spy on the scroll of the nav item. The module mock reaches each file that

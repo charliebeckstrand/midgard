@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
+import '../setup/lazy-modules'
 
 // The editing layer of the grid is in a chunk of its own, and only an editable
 // grid loads it. In the `unit` project, each file that reaches the grid loads

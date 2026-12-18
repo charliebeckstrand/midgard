@@ -4,6 +4,7 @@ import { regionPaths } from '../../modules/map/engine/map-geometry/region'
 import { renderUI } from '../helpers'
 import { FIXTURE_GEOJSON } from '../helpers/map-geography'
 import { categoricalPlat } from '../helpers/map-plat'
+import '../setup/lazy-modules'
 
 /**
  * Every map builds the canonical region paths one time before its container is

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { AppearanceProvider, AppearanceSettings } from '../../providers/appearance'
 import { FailBoundary } from '../helpers/fail-boundary.tsx'
+import '../setup/lazy-modules'
 
 // The dialog of AppearanceSettings is in a chunk of its own. When the load that
 // a press asks for fails, the press gives the failure to the nearest error

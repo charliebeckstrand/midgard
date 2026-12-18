@@ -18,6 +18,7 @@ vi.mock('../../core/download-blob', () => ({
 import type { ChartExportOutcome } from '../../modules/chart'
 import { BarChart } from '../../modules/chart'
 import { bySlot, fireEvent, renderUI, screen, waitFor } from '../helpers'
+import '../setup/lazy-modules'
 
 type Row = { quarter: string; revenue: number }
 

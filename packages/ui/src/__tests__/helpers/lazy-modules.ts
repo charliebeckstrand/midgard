@@ -20,7 +20,7 @@ import { loadQueryBuilderDnd } from '../../modules/query/query-builder/use-query
  * - A `QueryBuilder` that reorders loads its pointer drag, and its tree mounts
  *   again when the drag arrives.
  *
- * `setup/lazy-modules.ts` and `setup/lazy-modules-hook.ts` call this function.
+ * `setup/lazy-modules.ts` calls this function.
  */
 export function loadLazyModules(): Promise<unknown> {
 	return Promise.all([tooltipBody.load(), loadListDnd(), loadQueryBuilderDnd()])

@@ -150,7 +150,7 @@ const setupFiles = [...jsdomSetupFiles, './src/__tests__/setup/lazy-modules.ts']
  * each test file of a project when the import graph of a setup file reaches a
  * changed file, and the grid modules reach about half of the source. Thus each
  * file of `unit` whose imports reach a grid loader imports
- * `setup/grid-modules.ts` itself (`grid-preload-boundary.test.ts`). The pages of
+ * `setup/grid-modules.ts` itself (`preload-boundary.test.ts`). The pages of
  * the docs load through an `import()`, which the static walk of that boundary
  * does not follow, so the `docs` project keeps the load in its setup.
  */
@@ -313,9 +313,9 @@ const projects = [
 		// jsdom run.
 		test: {
 			name: 'integration',
-			// The load of the lazy modules is in a hook, after the mocks of each file
-			// (`setup/lazy-modules-hook.ts`).
-			setupFiles: [...jsdomSetupFiles, './src/__tests__/setup/lazy-modules-hook.ts'],
+			// Each file that reaches a lazy module imports `setup/lazy-modules.ts`
+			// itself, after its mocks (`preload-boundary.test.ts`).
+			setupFiles: jsdomSetupFiles,
 			pool: 'forks',
 			include: ['src/__tests__/boundary/**/*.test.{ts,tsx}'],
 			exclude: [...configDefaults.exclude, '**/*-boundary.test.ts'],

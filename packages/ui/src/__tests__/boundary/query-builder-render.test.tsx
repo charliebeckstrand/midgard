@@ -3,6 +3,7 @@ import { Segment } from '../../components/segment'
 import type { QueryField, QueryGroup, QueryRule } from '../../modules/query'
 import { QueryBuilder } from '../../modules/query'
 import { renderUI } from '../helpers'
+import '../setup/lazy-modules'
 
 /**
  * An edit renders only the AND/OR separators that it changes.

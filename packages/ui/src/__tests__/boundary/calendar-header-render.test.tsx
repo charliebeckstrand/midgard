@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { CalendarPicker } from '../../components/calendar/calendar-picker'
 import { DatePicker } from '../../components/date-picker'
 import { act, fireEvent, getSlot, renderUI, screen, setupUser } from '../helpers'
+import '../setup/lazy-modules'
 
 /**
  * A move inside the day grid renders no part of the calendar header.
