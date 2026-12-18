@@ -61,6 +61,9 @@ export type WysiwygProps<R extends MarkdownRange = MarkdownRange> = {
 	 * @remarks A clear after a send, a value that refuses an edit, or another
 	 * value that is not the last edit replaces the doc. It starts a new undo history, so an undo does not bring
 	 * back text or ranges from before it.
+	 *
+	 * The value is untrusted Markdown, so render it only through `Markdown`
+	 * ({@link Wysiwyg} tells why).
 	 */
 	value?: string | null
 	/** Initial value, in Markdown, when uncontrolled and not form-bound. */
@@ -293,6 +296,14 @@ function drawable<R extends MarkdownRange>(
  * field. An edit then gives the one spelling of each construct: `**bold**`,
  * `*italic*`, `~~strike~~`, `-` bullets, and fenced code. A construct that the
  * field cannot show, such as a table, shows as its source and keeps it.
+ *
+ * The value is untrusted Markdown. It keeps raw HTML, such as a `<script>`
+ * tag, and the URL of each link, such as a `javascript:` URL. A paste can put
+ * each of them into the value, and a client can send any value to a server,
+ * so the field cannot make the value safe. Render the value only through
+ * `Markdown`, which drops raw HTML and renders a link only for a safe scheme.
+ * Do not put the value into `innerHTML`, or into a Markdown renderer that
+ * keeps HTML.
  *
  * The field submits nothing to a native `<form>`, as Rating does. Bind it to a
  * `Form` field by `name`, or read `value`. A native form reset sets an
