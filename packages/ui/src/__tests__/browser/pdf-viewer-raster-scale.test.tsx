@@ -41,7 +41,7 @@ function thumbnailWidth(container: HTMLElement) {
 
 /**
  * A render draws each CSS pixel as up to 2 device pixels. A denser screen gets the 2x raster,
- * and the browser scales it. A thumbnail is the width of the widest rail at that density, and
+ * and the browser scales it. A thumbnail is the width of the widest rail, less its padding, at that density, and
  * not the size of the page. A full raster holds no more than `MAX_RASTER_PIXELS`, so a large
  * page renders smaller than its slot.
  */
@@ -58,7 +58,7 @@ describe('pdf viewer raster scale (real browser)', () => {
 		expect(await thumbnailWidth(container)).toBe(PDF_VIEWER_THUMBNAIL_WIDTH * 2)
 	})
 
-	it('renders a thumbnail at the width of the widest rail, not the size of the page', async () => {
+	it('renders a thumbnail at the width of the widest rail less its padding, not of the page', async () => {
 		vi.stubGlobal('devicePixelRatio', 1)
 
 		const { container } = renderViewer(makeInvoicePdf(1))

@@ -1,9 +1,9 @@
 /**
  * Deterministic PDF documents for the PDF viewer benches, built in memory.
  *
- * Each page is an invoice, on US Letter unless the caller gives a size: a
- * header block, a table of 40 line items in Helvetica, and the rules between
- * them. That is the text density and the vector content of the carrier
+ * Each page is an invoice: a header block, a table of 40 line items in
+ * Helvetica, and the rules between them. The page is US Letter, unless the
+ * caller gives a size. That is the text density and the vector content of the carrier
  * invoice that the viewer serves, so pdf.js does real font and path work on
  * each page. The file needs no fixture on disk and no network.
  */

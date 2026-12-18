@@ -7,9 +7,9 @@ import { frames, nonEmpty, present, renderUI, screen } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 
 /**
- * The first frame of the raise of a `Lightbox` photo. When the page hides a
- * part of the thumbnail, the photo paints only the part that the reader sees,
- * so the hidden part does not show over a sticky bar for a frame.
+ * The first frame of the raise of a `Lightbox` photo. The photo paints only
+ * the part of the thumbnail that the reader sees. Thus a hidden part does not
+ * show over a sticky bar for a frame.
  * An ancestor cuts the thumbnail only on each axis that it clips, and an
  * ancestor above a fixed box does not cut it. The first frame sits on the
  * thumbnail also when the viewer is not at the top of the viewport.
