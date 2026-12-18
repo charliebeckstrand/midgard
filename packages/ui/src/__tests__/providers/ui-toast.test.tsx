@@ -72,6 +72,49 @@ describe('UIProvider toast', () => {
 		expect(viewports()[0]?.querySelectorAll('li')).toHaveLength(0)
 	})
 
+	it('loads its viewport at once on the first toast before the idle load', () => {
+		// The setup loads the viewport before each file, so the case stands in for
+		// a page that has not loaded it.
+		vi.spyOn(toastModule, 'read').mockReturnValue(null)
+
+		const load = vi.spyOn(toastModule, 'load')
+
+		const held: { toast?: ReturnType<typeof useToast>['toast'] } = {}
+
+		renderUI(
+			<UIProvider>
+				<Probe held={held} />
+			</UIProvider>,
+		)
+
+		expect(load).not.toHaveBeenCalled()
+
+		act(() => {
+			held.toast?.({ title: 'Saved' })
+		})
+
+		expect(load).toHaveBeenCalledOnce()
+	})
+
+	it('gives the position of its toast prop to the viewport', async () => {
+		renderUI(
+			<>
+				<UIProvider toast={{ position: 'top' }}>
+					<span />
+				</UIProvider>
+				<ToastProvider>
+					<Toast position="top" />
+				</ToastProvider>
+			</>,
+		)
+
+		await waitFor(() => expect(viewports()).toHaveLength(2))
+
+		const [host, direct] = [...viewports()]
+
+		expect(host?.className).toBe(direct?.className)
+	})
+
 	it('applies the max of its toast prop', async () => {
 		const held: { toast?: ReturnType<typeof useToast>['toast'] } = {}
 
