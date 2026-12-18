@@ -7,11 +7,11 @@ fi
 
 cd "${CLAUDE_PROJECT_DIR:-$(git -C "$(dirname "$0")" rev-parse --show-toplevel)}"
 
-# The container ships an older Node major than `.node-version`, and some tests
-# need the newer `Intl` API. Install the latest release of that major from
-# nodejs.org, check it against SHASUMS256, and link its binaries into
-# `~/.local/bin`, which comes before the system Node on PATH. A failed install
-# does not stop the hook, because the session can work on the system Node.
+# The container ships an older Node than `.node-version`, and some tests need
+# the newer `Intl` API. Install the release of `.node-version` from nodejs.org,
+# check it against SHASUMS256, and link its binaries into `~/.local/bin`,
+# which comes before the system Node on PATH. A failed install does not stop
+# the hook, because the session can work on the system Node.
 # The `||` caller turns off `set -e` in the function, so each step chains on `&&`.
 install_node() {
   local arch url tmp tar home status
@@ -20,7 +20,7 @@ install_node() {
     aarch64) arch=arm64 ;;
     *) arch=$(uname -m) ;;
   esac
-  url="https://nodejs.org/dist/latest-v$1.x"
+  url="https://nodejs.org/dist/v$1"
   tmp=$(mktemp -d)
   curl -fsSL -o "$tmp/SHASUMS256.txt" "$url/SHASUMS256.txt" &&
     tar=$(grep -o "node-v[0-9.]*-linux-$arch\.tar\.xz$" "$tmp/SHASUMS256.txt") &&
@@ -34,9 +34,9 @@ install_node() {
   rm -rf "$tmp"
   return "$status"
 }
-node_major=$(tr -d 'v \n' <.node-version)
-if [ "$(node --version | cut -d. -f1)" != "v$node_major" ]; then
-  install_node "$node_major" || echo "session-start: Node $node_major install failed" >&2
+node_version=$(tr -d 'v \n' <.node-version)
+if [ "$(node --version)" != "v$node_version" ]; then
+  install_node "$node_version" || echo "session-start: Node $node_version install failed" >&2
 fi
 export PATH="$HOME/.local/bin:$PATH"
 

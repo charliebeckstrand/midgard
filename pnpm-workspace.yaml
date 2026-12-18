@@ -94,6 +94,10 @@ minimumReleaseAge: 4320
 
 minimumReleaseAgeExclude:
   - hlidskjalf
+  # Node 26.15.1 repairs CVE-2026-143945, a critical defect in `JSON.parse`.
+  # The age applies to the Node of `.node-version` in CI too. Remove this entry
+  # when the release is 3 days old (2026-12-20).
+  - node@26.15.1
 
 # `useFloatingPortalNode` of `@floating-ui/react` builds its portal node in a layout effect.
 # The cleanup of that effect removes the node and clears the ref, so the next run builds a

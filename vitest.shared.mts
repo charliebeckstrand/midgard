@@ -84,7 +84,7 @@ export const budgets = {
 process.env.TZ = 'UTC'
 
 /**
- * The major version of Node that the repository pins in `.node-version`. CI
+ * The version of Node that the repository pins in `.node-version`. CI
  * and the setup script of the cloud environment read the same file. Each
  * Dockerfile pins the same version, and `dockerfile-pin-boundary.test.ts` checks it.
  *
