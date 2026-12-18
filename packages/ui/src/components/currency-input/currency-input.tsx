@@ -8,6 +8,7 @@ import { useFormattedInput } from '../../hooks/use-formatted-input'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useLocale } from '../../providers/locale/context'
 import type { CurrencyText } from '../../server/currency-text'
+import { clamp } from '../../utilities/clamp'
 import { isComposing } from '../../utilities/is-composing'
 import type { InputProps } from '../input'
 import { Input } from '../input'
@@ -23,7 +24,7 @@ import { useCurrencyInputFormatting } from './use-currency-input-formatting'
 /** Props for {@link CurrencyInput}: {@link InputProps} with a numeric value, a number-valued change callback, and `currency`/`locale`/`precision` formatting controls. */
 export type CurrencyInputProps = Omit<
 	InputProps,
-	'type' | 'inputMode' | 'value' | 'defaultValue' | 'onChange' | 'onValueChange' | 'min'
+	'type' | 'inputMode' | 'value' | 'defaultValue' | 'onChange' | 'onValueChange' | 'min' | 'max'
 > & {
 	/**
 	 * The value of a controlled field.
@@ -74,6 +75,8 @@ export type CurrencyInputProps = Omit<
 	 * @defaultValue 0
 	 */
 	min?: number
+	/** The highest amount. A commit on blur or `Enter` clamps to it. Omit it for no upper limit. */
+	max?: number
 }
 
 /**
@@ -136,6 +139,7 @@ export function CurrencyInput({
 	currencyText,
 	precision,
 	min = 0,
+	max,
 	prefix,
 	suffix,
 	onBlur,
@@ -215,7 +219,8 @@ export function CurrencyInput({
 
 		const typed = parse(editingText)
 
-		const parsed = typed === undefined ? undefined : Math.max(typed, min)
+		const parsed =
+			typed === undefined ? undefined : clamp(typed, min, max ?? Number.POSITIVE_INFINITY)
 
 		if (parsed !== amount) setAmount(parsed)
 
