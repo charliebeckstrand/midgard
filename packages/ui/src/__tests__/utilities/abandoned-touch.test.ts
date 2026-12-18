@@ -68,6 +68,17 @@ describe('abandoned touches', () => {
 		expect(onCancel).not.toHaveBeenCalled()
 	})
 
+	it('cancels nothing more for a touch that the browser canceled', () => {
+		sendPointer(target, 'pointerdown', 1)
+
+		sendPointer(target, 'pointercancel', 1)
+
+		sendTouchEnd('touchcancel')
+
+		// The one cancel is the cancel of the browser.
+		expect(onCancel).toHaveBeenCalledOnce()
+	})
+
 	it('waits while a touch is still on the screen', () => {
 		sendPointer(target, 'pointerdown', 1)
 
