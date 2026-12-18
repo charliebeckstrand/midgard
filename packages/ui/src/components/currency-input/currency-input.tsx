@@ -8,7 +8,6 @@ import { useFormattedInput } from '../../hooks/use-formatted-input'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useLocale } from '../../providers/locale/context'
 import type { CurrencyText } from '../../server/currency-text'
-import { clamp } from '../../utilities/clamp'
 import { isComposing } from '../../utilities/is-composing'
 import type { InputProps } from '../input'
 import { Input } from '../input'
@@ -213,7 +212,7 @@ export function CurrencyInput({
 
 		const typed = parse(editingText)
 
-		const parsed = typed === undefined ? undefined : clamp(typed, min, Number.POSITIVE_INFINITY)
+		const parsed = typed === undefined ? undefined : Math.max(typed, min)
 
 		if (parsed !== amount) setAmount(parsed)
 
