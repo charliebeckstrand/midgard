@@ -324,6 +324,14 @@ describe('the compression of a page', () => {
 			quality: 9,
 		},
 		{
+			name: 'a page with a cookie that changes nothing',
+			target: '/button',
+			userAgent: windows,
+			cookie: 'session=1',
+			content: makeContent(['docs-mod-control']),
+			quality: 9,
+		},
+		{
 			name: 'a page with a cookie that marks the root',
 			target: '/button',
 			userAgent: windows,
