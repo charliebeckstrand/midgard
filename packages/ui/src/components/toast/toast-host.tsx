@@ -3,19 +3,11 @@
 import type { ReactNode } from 'react'
 import { useIdlePreload } from '../../hooks/use-idle-preload'
 import { useLazyModule } from '../../hooks/use-lazy-module'
-import { createLazyModule } from '../../utilities/lazy-module'
 import { useToastViewport } from './context'
 import type { ToastProps } from './toast'
+import { toastModule } from './toast-loader'
 import type { ToastProviderProps } from './toast-provider'
 import { ToastProvider } from './toast-provider'
-
-/**
- * The module of the viewport. The host loads it in idle time after the
- * hydration. Thus the app does not load the viewport before it hydrates, and
- * the first toast does not wait for it.
- * @internal
- */
-const toastModule = createLazyModule(() => import('./toast'))
 
 /**
  * The toast setup that `UIProvider` takes in its `toast` prop: the

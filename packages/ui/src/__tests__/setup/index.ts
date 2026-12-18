@@ -115,9 +115,9 @@ afterEach(async () => {
 
 	if (errors.length > 0) throw errors[0]
 
-	// A case can start a load and not wait for it. An example is the idle
-	// preload of the toast viewport, which starts when the clock moves 1 s past
-	// a mount of `UIProvider`. The first load of a module transforms it, so the
+	// A case can start a load and not wait for it. An example is the idle load
+	// of the code module of a docs example, which starts after the frame of the
+	// example mounts. The first load of a module transforms it, so the
 	// load can end in a later case. Its readers then render outside `act` there.
 	// This wait keeps each load in the case that started it. The wait is in
 	// `act`, because a root that a case makes and unmounts itself can still be

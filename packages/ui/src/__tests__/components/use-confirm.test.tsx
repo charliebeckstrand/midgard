@@ -1,8 +1,9 @@
 import type { RefObject } from 'react'
 import { useRef, useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ConfirmFunction } from '../../components/confirm'
 import { useConfirm } from '../../components/confirm'
+import { confirmModule } from '../../components/confirm/confirm-loader'
 import { UIProvider } from '../../providers/ui'
 import { act, attach, deferred, fireEvent, renderUI, screen, waitFor } from '../helpers'
 
@@ -22,8 +23,8 @@ function setup(provider: { portalContainer?: HTMLElement } = {}) {
 		</UIProvider>,
 	)
 
-	// The provider loads the dialog on the first question, so the question waits
-	// for the dialog. The answer is in an object, so the await does not take it.
+	// The provider loads the dialog in idle time, or on the first question when
+	// that comes first, so the question waits for the dialog. The answer is in an object, so the await does not take it.
 	const ask = async (options: Parameters<ConfirmFunction>[0] = {}) => {
 		let answer: Promise<boolean> = Promise.resolve(false)
 
@@ -48,6 +49,27 @@ describe('useConfirm', () => {
 		}
 
 		expect(() => renderUI(<Probe />)).toThrow('useConfirm must be used within a UIProvider')
+	})
+
+	it('rejects the question when the dialog does not load', async () => {
+		// The setup loads the dialog before each file, so the case stands in for a
+		// page that has not loaded it, and for a load that fails, as when the
+		// network drops.
+		vi.spyOn(confirmModule, 'read').mockReturnValue(null)
+
+		vi.spyOn(confirmModule, 'load').mockRejectedValue(new Error('Network down'))
+
+		const { held } = setup()
+
+		let answer: Promise<boolean> = Promise.resolve(false)
+
+		act(() => {
+			answer = (held.confirm as ConfirmFunction)({ title: 'Delete the file?' })
+		})
+
+		await act(async () => {
+			await expect(answer).rejects.toThrow('Network down')
+		})
 	})
 
 	it('shows the question in the alertdialog of the provider', async () => {
