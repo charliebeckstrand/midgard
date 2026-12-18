@@ -1289,6 +1289,68 @@ describe('Toast: useToast behavior', () => {
 			expect(onNext).toHaveBeenCalledExactlyOnceWith('timeout')
 		})
 
+		it('names a dismissal once when the queue reaches the toast before its mark commits', async ({
+			clock,
+		}) => {
+			const onB = vi.fn()
+
+			const exits = new Map<string, () => void>()
+
+			const api = renderToasts({}, <HeldViewport exits={exits} />)
+
+			act(() => {
+				api.toast({ id: 'a', title: 'A', duration: 100 })
+				api.toast({ id: 'b', title: 'B', duration: 100, onDismiss: onB })
+			})
+
+			// `A` leaves, and `b` waits in the queue for the exit of `A`.
+			await clock.advance(100)
+
+			// The exit of `A` ends before the viewport commits the mark of `b`, so the
+			// queue removes a marked toast.
+			act(() => {
+				api.dismiss('b')
+
+				exits.get('a')?.()
+
+				exits.delete('a')
+			})
+
+			expect(onB).toHaveBeenCalledExactlyOnceWith('dismissed')
+		})
+
+		it('waits for the exit in each viewport that shows the toast', async ({ clock }) => {
+			const onB = vi.fn()
+
+			const first = new Map<string, () => void>()
+
+			const second = new Map<string, () => void>()
+
+			const api = renderToasts(
+				{},
+				<>
+					<HeldViewport exits={first} />
+					<HeldViewport exits={second} />
+				</>,
+			)
+
+			act(() => {
+				api.toast({ id: 'a', title: 'A', duration: 100 })
+				api.toast({ id: 'b', title: 'B', duration: 100, onDismiss: onB })
+			})
+
+			await clock.advance(100)
+
+			endExit(first, 'a')
+
+			// The second viewport still shows `A`, so `B` waits.
+			expect(onB).not.toHaveBeenCalled()
+
+			endExit(second, 'a')
+
+			expect(onB).toHaveBeenCalledExactlyOnceWith('timeout')
+		})
+
 		it('staggers the timeouts on the exit of each toast, however long it takes', async ({
 			clock,
 		}) => {
