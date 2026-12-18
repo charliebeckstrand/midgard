@@ -2,8 +2,9 @@ import { Field, Label } from '../../../components/fieldset'
 import { Input } from '../../../components/input'
 import type { PdfViewerPage } from '../../../components/pdf-viewer'
 import { PdfViewer } from '../../../components/pdf-viewer'
-import type { ChatCitation, ChatMessageData } from '../../../modules/chat'
+import type { ChatActivityEvent, ChatCitation, ChatMessageData } from '../../../modules/chat'
 import {
+	ChatActivity,
 	ChatCitationProvider,
 	ChatList,
 	ChatListItem,
@@ -16,6 +17,18 @@ import { Wysiwyg, WysiwygSkeleton, WysiwygToolbar } from '../../../modules/wysiw
 import { HeadlessProvider } from '../../../providers/headless'
 import { noop } from '../../helpers'
 import type { Case } from './types'
+
+/** Two phases of agent work: a step that passed, and a quote that waits for the reader. */
+const activityEvents: ChatActivityEvent[] = [
+	{ id: 'a1', actor: 'Builder', text: 'ran the tests', status: 'done', phase: 'Test' },
+	{
+		id: 'a2',
+		actor: 'Builder',
+		text: 'asked to deploy',
+		phase: 'Ship',
+		quote: { text: 'Deploy to production?', decision: 'pending' },
+	},
+]
 
 // Pre-rendered image pages: bypass the pdf.js (`src`) path; synchronous, no
 // canvas or worker.
@@ -239,6 +252,20 @@ export const specializedCases: readonly Case[] = [
 			<ChatMessage key="cm" sender="assistant" timestamp="11:10 AM">
 				How can I help you today?
 			</ChatMessage>
+		),
+	},
+	{
+		// A log of agent work: a section named by the log and its title, a list
+		// for each phase with a disclosure name, and the Approve and Decline
+		// buttons of a quote that waits for the reader.
+		name: 'chat activity',
+		element: (
+			<ChatActivity
+				key="ca"
+				title="Ship the pricing page"
+				events={activityEvents}
+				onDecide={noop}
+			/>
 		),
 	},
 	{
