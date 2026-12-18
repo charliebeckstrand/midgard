@@ -63,6 +63,20 @@ describe('CurrencyInput', () => {
 		expect(onValueChange).toHaveBeenLastCalledWith(12)
 	})
 
+	it('keeps the caret in place when the format removes a minus sign at the start', async () => {
+		const { input, user } = renderCurrency()
+
+		await user.type(input, '123')
+
+		input.setSelectionRange(0, 0)
+
+		await user.keyboard('-')
+
+		expect(input.value).toBe('123')
+
+		expect(input.selectionStart).toBe(0)
+	})
+
 	it('takes a negative amount when min is below zero', async () => {
 		const { input, user, onValueChange } = renderCurrency({ min: -100 })
 
