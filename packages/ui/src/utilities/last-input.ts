@@ -1,3 +1,5 @@
+import { watchAbandonedTouches } from './abandoned-touch'
+
 /** The last input on the page: the pointer type of a press, or `keyboard`. */
 let current: string | null = null
 
@@ -164,6 +166,9 @@ function watchInput() {
 	window.addEventListener('click', recordClick, options)
 
 	window.addEventListener('wheel', recordWheel, options)
+
+	// A touch that the browser leaves with no end would keep its press held.
+	watchAbandonedTouches()
 }
 
 watchInput()

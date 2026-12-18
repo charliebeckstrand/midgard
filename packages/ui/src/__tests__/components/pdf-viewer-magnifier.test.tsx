@@ -893,7 +893,7 @@ describe('usePdfViewerMagnifier under a held finger', () => {
 		act(() => hook.result.current.setReference(frame))
 
 		const touchend = () => {
-			const event = new Event('touchend', { cancelable: true })
+			const event = new TouchEvent('touchend', { cancelable: true })
 
 			frame.dispatchEvent(event)
 
@@ -925,7 +925,7 @@ describe('usePdfViewerMagnifier under a held finger', () => {
 
 		act(() => props().onPointerUp(finger(frame, 120, 300, { type: 'pointerup' })))
 
-		const event = new Event('touchend', { cancelable: true })
+		const event = new TouchEvent('touchend', { cancelable: true })
 
 		frame.dispatchEvent(event)
 
