@@ -241,13 +241,9 @@ describe('usePanelResize', () => {
 
 			expect(result.current.resizing).toBe(true)
 
+			// The lift leaves no touch on the screen.
 			act(() => {
-				const end = new TouchEvent('touchend')
-
-				// jsdom has no `Touch` constructor, so the list is a stand-in of its length.
-				Object.defineProperty(end, 'touches', { value: { length: 0 } })
-
-				window.dispatchEvent(end)
+				window.dispatchEvent(new TouchEvent('touchend'))
 			})
 
 			expect(result.current.resizing).toBe(false)
