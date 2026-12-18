@@ -1,6 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { countMeaningful, cursorForCount, isDecimalDigit } from '../../utilities/caret'
+import {
+	countMeaningful,
+	cursorForCount,
+	cursorPastSeparators,
+	isDecimalDigit,
+} from '../../utilities/caret'
 
 // Stand-in for a formatted-input predicate: digits, minus, and the decimal
 // separator count; grouping separators don't.
@@ -52,6 +57,20 @@ describe('cursorForCount', () => {
 
 	it('returns the string length when no character is meaningful', () => {
 		expect(cursorForCount(',,,', 1, keep)).toBe(3)
+	})
+})
+
+describe('cursorPastSeparators', () => {
+	it('gives the offset after the run of separators at the start offset', () => {
+		expect(cursorPastSeparators('(555) 123', 4, isDecimalDigit)).toBe(6)
+	})
+
+	it('stays at the start offset before a kept character', () => {
+		expect(cursorPastSeparators('(555) 123', 6, isDecimalDigit)).toBe(6)
+	})
+
+	it('reaches the end of the text past a trailing run', () => {
+		expect(cursorPastSeparators('123-', 3, isDecimalDigit)).toBe(4)
 	})
 })
 
