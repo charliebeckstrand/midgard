@@ -14,6 +14,7 @@ import { Input } from '../input'
 import {
 	formatEditing,
 	isMeaningful,
+	keepsMinusSign,
 	parseEditing,
 	serverCurrencyText,
 } from './currency-input-utilities'
@@ -66,7 +67,8 @@ export type CurrencyInputProps = Omit<
 	/**
 	 * The lowest amount. A commit on blur or `Enter` clamps to it. A `min` of
 	 * zero or more removes a typed minus sign, and a phone shows a decimal
-	 * keypad. A `min` below zero keeps the minus sign, and a phone shows its
+	 * keypad. A negative amount from outside keeps its sign until the commit.
+	 * A `min` below zero keeps the minus sign, and a phone shows its
 	 * text keyboard, because the decimal keypad has no minus key.
 	 * @defaultValue 0
 	 */
@@ -181,6 +183,8 @@ export function CurrencyInput({
 
 	const signed = min < 0
 
+	const keepsSign = keepsMinusSign(min, amount)
+
 	// A new value that the buffer does not hold came from outside (a controlled
 	// parent, a form reset), so the buffer ends and the field shows that value.
 	// The field keeps focus. The check runs only when the value changes: a bound
@@ -224,9 +228,10 @@ export function CurrencyInput({
 	// before the edit. The format compares the edit with it to find the other
 	// mark that the user typed.
 	const { ref: setRefs, reformat } = useFormattedInput({
-		format: (raw) => formatEditing(raw, resolvedLocale, decimal, maxFractionDigits, text, signed),
+		format: (raw) =>
+			formatEditing(raw, resolvedLocale, decimal, maxFractionDigits, text, keepsSign),
 		meaningful: (char, index, edited) =>
-			isMeaningful(char, index, edited, group, decimal, maxFractionDigits, text, signed),
+			isMeaningful(char, index, edited, group, decimal, maxFractionDigits, text, keepsSign),
 		atEnd: 'jump',
 		ref: joinedRef,
 	})

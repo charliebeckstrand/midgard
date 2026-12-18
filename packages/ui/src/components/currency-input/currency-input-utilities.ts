@@ -207,6 +207,19 @@ function withDecimalAt(text: string, index: number, decimal: string) {
 	return index < 0 ? text : text.slice(0, index) + decimal + text.slice(index + 1)
 }
 
+/**
+ * Whether the text of a field keeps a minus sign. A field with a `min` below
+ * zero keeps it. An amount from outside can be below zero in a field with a
+ * `min` of zero or more, and the text then keeps its sign while the user edits.
+ * The commit then clamps the amount to `min`.
+ *
+ * @param min - The `min` of the field.
+ * @param amount - The amount that the field holds.
+ */
+export function keepsMinusSign(min: number, amount: number | undefined) {
+	return min < 0 || (amount !== undefined && amount < 0)
+}
+
 // `formatEditing` keeps a sign only at the start of a signed field, so the
 // caret counts a sign only there. It keeps the other mark only where the typed
 // mark is the decimal, so the caret counts the other mark only there. `prev`

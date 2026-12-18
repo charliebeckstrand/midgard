@@ -77,6 +77,26 @@ describe('CurrencyInput', () => {
 		expect(input.selectionStart).toBe(0)
 	})
 
+	it('keeps the sign of a negative amount from outside until the commit clamps it', async () => {
+		const { input, user, onValueChange } = renderCurrency({ defaultValue: -25 })
+
+		expect(input.value).toBe('-25.00')
+
+		await user.click(input)
+
+		await user.keyboard('{End}{Backspace}')
+
+		expect(input.value).toBe('-25.0')
+
+		expect(onValueChange).not.toHaveBeenCalled()
+
+		await user.tab()
+
+		expect(onValueChange).toHaveBeenLastCalledWith(0)
+
+		expect(input.value).toBe('0.00')
+	})
+
 	it('takes a negative amount when min is below zero', async () => {
 		const { input, user, onValueChange } = renderCurrency({ min: -100 })
 
