@@ -14,7 +14,7 @@ import type { ToastData } from './types'
  * @param toasts - Reads the toast list of the provider.
  * @param start - Called with the ids whose time is up, oldest first. The staggered queue
  * removes them one at a time.
- * @param stop - Called on the first hold, so that the staggered queue stops too.
+ * @param stop - Called on the first hold, so that the staggered queue empties too.
  * @returns The timer controls: `arm`, `pause`, and `resume`.
  *
  * @remarks
