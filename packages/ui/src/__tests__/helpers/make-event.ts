@@ -17,10 +17,14 @@ function makeSyntheticEvent<E extends SyntheticEvent>(overrides: Partial<E> = {}
 	return partial as E
 }
 
+/** A change event from typed text, as a keystroke gives one. */
 export function makeChangeEvent<T extends Element = HTMLInputElement>(
 	overrides: Partial<ChangeEvent<T>> = {},
 ): ChangeEvent<T> {
-	return makeSyntheticEvent<ChangeEvent<T>>(overrides)
+	return makeSyntheticEvent<ChangeEvent<T>>({
+		nativeEvent: new InputEvent('input', { inputType: 'insertText' }),
+		...overrides,
+	})
 }
 
 export function makeFocusEvent<T extends Element = Element>(

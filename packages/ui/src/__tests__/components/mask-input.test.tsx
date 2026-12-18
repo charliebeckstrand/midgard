@@ -108,6 +108,60 @@ describe('MaskInput', () => {
 		expect(input.value).toBe('12')
 	})
 
+	// A forward delete before a separator steps over it, as a backspace after one
+	// does, so the next press removes the digit after it (WCAG 2.1.1).
+	it('moves the caret past a separator that a forward delete removes', async () => {
+		const { container } = renderUI(<MaskInput mask={formatGroups} defaultValue="123456" />)
+
+		const input = getSlot<HTMLInputElement>(container, 'mask-input')
+
+		input.focus()
+
+		input.setSelectionRange(3, 3)
+
+		const user = setupUser()
+
+		await user.keyboard('{Delete}')
+
+		expect(input.value).toBe('123-456')
+
+		expect(input.selectionStart).toBe(4)
+
+		await user.keyboard('{Delete}')
+
+		expect(input.value).toBe('123-56')
+
+		expect(input.selectionStart).toBe(4)
+	})
+
+	it('moves the caret past a run of two separators that a forward delete enters', async () => {
+		const formatArea = (raw: string) => {
+			const d = raw.replace(/\D/g, '').slice(0, 6)
+
+			return d.length <= 3 ? d : `(${d.slice(0, 3)}) ${d.slice(3)}`
+		}
+
+		const { container } = renderUI(<MaskInput mask={formatArea} defaultValue="555123" />)
+
+		const input = getSlot<HTMLInputElement>(container, 'mask-input')
+
+		expect(input.value).toBe('(555) 123')
+
+		input.focus()
+
+		input.setSelectionRange(4, 4)
+
+		const user = setupUser()
+
+		await user.keyboard('{Delete}')
+
+		expect(input.selectionStart).toBe(6)
+
+		await user.keyboard('{Delete}')
+
+		expect(input.value).toBe('(555) 23')
+	})
+
 	it('counts a typed `+` by default', async () => {
 		const formatSigned = (raw: string) => {
 			const sign = raw.startsWith('+') ? '+' : ''

@@ -1,7 +1,7 @@
 'use client'
 
 import type { ChangeEvent, Ref } from 'react'
-import { countMeaningful, cursorForCount } from '../utilities/caret'
+import { countMeaningful, cursorForCount, cursorPastSeparators } from '../utilities/caret'
 import { toAsciiDigits } from '../utilities/to-ascii-digits'
 import { usePendingCaret } from './use-pending-caret'
 
@@ -47,6 +47,13 @@ export type FormattedInputOptions = {
 	ref?: Ref<HTMLInputElement>
 }
 
+/** True when the change comes from a forward delete, such as the Delete key. */
+function isForwardDelete(event: ChangeEvent<HTMLInputElement>) {
+	const native = event.nativeEvent as Partial<InputEvent>
+
+	return native.inputType === 'deleteContentForward'
+}
+
 const defaultMeaningful = (char: string) => /[A-Za-z0-9+]/.test(char)
 
 /**
@@ -84,7 +91,23 @@ export function useFormattedInput({
 
 		const formatted = format(raw)
 
-		setCaret(cursorForCount(formatted, meaningfulBefore, meaningful))
+		const cursorAfter = cursorForCount(formatted, meaningfulBefore, meaningful)
+
+		// After a forward delete, the count can put the caret before a run of
+		// separators that the raw text does not have at the caret. This occurs when
+		// the Delete removed a separator that the format puts back, or a digit just
+		// after a run. Then the next Delete removes a separator again, and the key
+		// does nothing (WCAG 2.1.1). So when the run at the caret is longer than
+		// the run of the raw text there, the caret goes past the run. Before a run
+		// that the raw text keeps, such as a group separator after a deleted
+		// digit, the caret stays.
+		const runEnd = cursorPastSeparators(formatted, cursorAfter, meaningful)
+
+		const rawRun = cursorPastSeparators(raw, cursor, meaningful) - cursor
+
+		const stepPast = isForwardDelete(event) && runEnd - cursorAfter > rawRun
+
+		setCaret(stepPast ? runEnd : cursorAfter)
 
 		return formatted
 	}
