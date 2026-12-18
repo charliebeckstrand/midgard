@@ -28,11 +28,8 @@ function recordEnd(event: PointerEvent) {
 function cancelAbandoned(event: TouchEvent) {
 	if (event.touches.length > 0 || down.size === 0) return
 
-	const abandoned = [...down]
-
-	down.clear()
-
-	for (const [pointerId, target] of abandoned) {
+	// Each cancel removes its pointer from the map, so the loop reads a copy.
+	for (const [pointerId, target] of [...down]) {
 		const sender = target instanceof Node && !target.isConnected ? window : target
 
 		sender.dispatchEvent(
