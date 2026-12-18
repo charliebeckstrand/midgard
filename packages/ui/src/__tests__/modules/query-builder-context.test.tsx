@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { createRule } from '../../modules/query/engine/query-node'
 import type { QueryField } from '../../modules/query/engine/types'
-import type { QueryBuilderActions } from '../../modules/query/query-builder/context'
+import type { QueryBuilderActionsContextValue } from '../../modules/query/query-builder/context'
 import {
 	QueryBuilderProvider,
 	useQueryBuilderActions,
@@ -23,7 +23,7 @@ const stateValue = {
 	reorderable: false,
 }
 
-const actionsValue: QueryBuilderActions = {
+const actionsValue: QueryBuilderActionsContextValue = {
 	updateRule: () => {},
 	updateCombinator: () => {},
 	addRule: () => createRule(fields[0]),

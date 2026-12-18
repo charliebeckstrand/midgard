@@ -34,7 +34,7 @@ export type QueryBuilderStateContextValue = {
 }
 
 /** Tree-edit actions provided to rule/group consumers; referentially stable across edits. Aliases the headless {@link QueryTreeActions}. @internal */
-export type QueryBuilderActions = QueryTreeActions
+export type QueryBuilderActionsContextValue = QueryTreeActions
 
 // Config (state) and actions are stable across tree edits, so a sibling rule
 // edit does not render a consumer that reads only configuration.
@@ -43,7 +43,7 @@ const [QueryBuilderStateContext, useQueryBuilderState] =
 	createContext<QueryBuilderStateContextValue>('QueryBuilderState')
 
 const [QueryBuilderActionsContext, useQueryBuilderActions] =
-	createContext<QueryBuilderActions>('QueryBuilderActions')
+	createContext<QueryBuilderActionsContextValue>('QueryBuilderActions')
 
 // Focus registry: rules/groups register their remove (and add) controls by key;
 // removal uses the registry to move focus to a surviving neighbor.
@@ -113,7 +113,7 @@ export function QueryBuilderProvider({
 	children,
 }: {
 	state: QueryBuilderStateContextValue
-	actions: QueryBuilderActions
+	actions: QueryBuilderActionsContextValue
 	register: FocusRegister
 	move: QueryMove
 	children: ReactNode

@@ -4,7 +4,7 @@ import { describeNode } from '../../modules/query/engine/query-announcements'
 import { findBuiltInOperator } from '../../modules/query/engine/query-operators'
 import type { QueryField, QueryRule } from '../../modules/query/engine/types'
 import type {
-	QueryBuilderActions,
+	QueryBuilderActionsContextValue,
 	QueryBuilderStateContextValue,
 } from '../../modules/query/query-builder/context'
 import { QueryBuilderProvider } from '../../modules/query/query-builder/context'
@@ -46,7 +46,7 @@ function makeRule(patch: Partial<QueryRule>): QueryRule {
 	}
 }
 
-function makeActions(): QueryBuilderActions {
+function makeActions(): QueryBuilderActionsContextValue {
 	return {
 		updateRule: vi.fn(),
 		updateCombinator: vi.fn(),
@@ -65,7 +65,7 @@ function renderRule(
 		state,
 		removable,
 	}: {
-		actions?: QueryBuilderActions
+		actions?: QueryBuilderActionsContextValue
 		state?: Partial<QueryBuilderStateContextValue>
 		removable?: boolean
 	} = {},

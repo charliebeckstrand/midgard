@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { useMemo, useState } from 'react'
-import type { ChatEmbedScope } from './context'
+import type { ChatEmbedContextValue } from './context'
 import { ChatEmbedContext, useChatEmbeds } from './context'
 import type { ChatEmbedRegistry } from './types'
 
@@ -63,7 +63,7 @@ export function ChatEmbedProvider({
 
 	const reached = outer.reached ?? own
 
-	const value = useMemo<ChatEmbedScope>(
+	const value = useMemo<ChatEmbedContextValue>(
 		() => ({
 			renderers: { ...outer.renderers, ...renderers },
 			fallback: fallback ?? outer.fallback,

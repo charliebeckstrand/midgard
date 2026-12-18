@@ -32,7 +32,7 @@ export const [DashboardStoreContext, useDashboardStoreContext] = createContext<D
  *
  * @internal
  */
-export type DashboardActions = DashboardResizeHandlers &
+export type DashboardActionsContextValue = DashboardResizeHandlers &
 	DashboardStepHandlers & {
 		/** Replaces the filter. */
 		setFilter: (filter: QueryGroup) => void
@@ -45,10 +45,10 @@ export type DashboardActions = DashboardResizeHandlers &
 	}
 
 /** @internal */
-export const [DashboardActionsContext, useDashboardActions] = createContext<DashboardActions>(
-	'DashboardActions',
-	{ within: 'Dashboard' },
-)
+export const [DashboardActionsContext, useDashboardActions] =
+	createContext<DashboardActionsContextValue>('DashboardActions', {
+		within: 'Dashboard',
+	})
 
 /**
  * The id of the tile that encloses the reader, or `null` outside any tile. The
@@ -67,7 +67,7 @@ export const [DashboardTileContext, useDashboardTileId] = createContext<string |
  *
  * @internal
  */
-export type DashboardTileRankScope = {
+export type DashboardTileRankContextValue = {
 	/** The rank that a tile under the reader registers. */
 	rank: DashboardTileRank
 	/**
@@ -86,7 +86,7 @@ export type DashboardTileRankScope = {
  * @internal
  */
 export const [DashboardTileRankContext, useDashboardTileRankScope] =
-	createContext<DashboardTileRankScope>('DashboardTileRank')
+	createContext<DashboardTileRankContextValue>('DashboardTileRank')
 
 /**
  * The last group that a reader of a grouped scope took. All boards share the

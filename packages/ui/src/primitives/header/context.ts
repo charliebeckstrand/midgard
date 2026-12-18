@@ -12,17 +12,20 @@ import type { ValueStore } from '../../utilities/emitter'
  *
  * @internal
  */
-export type HeaderActionsScope = {
+export type HeaderActionsContextValue = {
 	slotted: boolean
 	store: ValueStore<unknown>
 }
 
 /**
- * Carries the {@link HeaderActionsScope} of the {@link HeaderActions} that
+ * Carries the {@link HeaderActionsContextValue} of the {@link HeaderActions} that
  * encloses the reader, or `null` outside one. A reader takes it with `use`.
  *
  * @internal
  */
-export const [HeaderActionsContext] = createContext<HeaderActionsScope | null>('HeaderActions', {
-	default: null,
-})
+export const [HeaderActionsContext] = createContext<HeaderActionsContextValue | null>(
+	'HeaderActions',
+	{
+		default: null,
+	},
+)

@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { DialogBody } from '../../components/dialog'
 import { useDevWarning } from '../../hooks/use-dev-warning'
 import { ChatPanel } from './chat-panel'
-import type { ChatCitationScope } from './context'
+import type { ChatCitationContextValue } from './context'
 import { ChatCitationContext, useChatCitations } from './context'
 import type { ChatCitation } from './engine/chat-content/types'
 import type { ChatCitationTargets } from './types'
@@ -199,7 +199,7 @@ export function ChatCitationProvider({
 
 	const shown = panel?.open ? panel.citation.id : null
 
-	const value = useMemo<ChatCitationScope>(
+	const value = useMemo<ChatCitationContextValue>(
 		() => ({
 			targets: { ...outer.targets, ...targets },
 			cited: selects ? cited : outer.cited,

@@ -32,7 +32,7 @@ import { ChartTable } from '../chart-table'
 import type { ChartTier } from '../chart-tier'
 import { ChartTooltip, describeReadout } from '../chart-tooltip'
 import type {
-	ChartActions,
+	ChartActionsContextValue,
 	ChartEmphasis,
 	ChartHoverState,
 	ChartSelectionKey,
@@ -859,7 +859,7 @@ export function ChartFrame({
 	}, [])
 
 	// The setters keep their identity, so the value does too.
-	const actions = useMemo<ChartActions>(
+	const actions = useMemo<ChartActionsContextValue>(
 		() => ({ point, pointReference: setPointerReference, focusSeries: setSeriesFocus }),
 		[point, setSeriesFocus],
 	)

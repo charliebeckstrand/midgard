@@ -71,7 +71,7 @@ export type CurrentAnimation = 'fade' | 'slide' | false
  *
  * @internal
  */
-export type CurrentContentsState = {
+export type CurrentContentsContextValue = {
 	/**
 	 * How the container animates a switch. An animating panel stays mounted
 	 * through its exit instead of unmounting at once.
@@ -105,13 +105,13 @@ export type CurrentContentsState = {
 export type CurrentDirection = 1 | -1
 
 /**
- * The {@link CurrentContentsState} of a still container. It is also the value
+ * The {@link CurrentContentsContextValue} of a still container. It is also the value
  * outside a container: no animation, and the `always` mount policy, so an
  * ungrouped panel is never unmounted.
  *
  * @internal
  */
-export const STILL_CURRENT_CONTENTS: CurrentContentsState = {
+export const STILL_CURRENT_CONTENTS: CurrentContentsContextValue = {
 	animation: false,
 	mount: 'always',
 	settled: undefined,
@@ -119,15 +119,13 @@ export const STILL_CURRENT_CONTENTS: CurrentContentsState = {
 }
 
 /**
- * Carries the {@link CurrentContentsState} from {@link CurrentContents} to its
+ * Carries the {@link CurrentContentsContextValue} from {@link CurrentContents} to its
  * {@link CurrentContent} children. {@link STILL_CURRENT_CONTENTS} outside a container.
  *
  * @internal
  */
-export const [CurrentContentsContext, useCurrentContents] = createContext<CurrentContentsState>(
-	'CurrentContents',
-	{ default: STILL_CURRENT_CONTENTS },
-)
+export const [CurrentContentsContext, useCurrentContents] =
+	createContext<CurrentContentsContextValue>('CurrentContents', { default: STILL_CURRENT_CONTENTS })
 
 /**
  * Whether the nearest enclosing {@link CurrentContent} is the active panel,
