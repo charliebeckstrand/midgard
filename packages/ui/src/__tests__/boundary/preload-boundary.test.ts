@@ -14,16 +14,18 @@ import { docblockEnvironment, srcDir, srcRelative } from '../helpers/walk-source
 // files: for an edit of each loader, `vitest list --changed` selects the same
 // files.
 //
-// - The `unit` project imports `setup/grid-modules.ts` in each file. Vitest runs
-//   each file of a project when the import graph of a setup file reaches a
-//   changed file, so the load in the setup made `test:changed` run each file of
-//   `unit` for an edit of about half of the source.
-// - The `integration` project imports `setup/lazy-modules.ts` in each file. A
-//   file of this project mocks modules of its own, and a setup file runs before
-//   the mocks of the file, so a load in a setup file binds the real module. A
-//   test file runs its `vi.mock` calls before its imports, so the import binds
-//   the doubles. The load is not in a hook, because a hook has the hook limit,
-//   and the cold load of the query builder passed it.
+// - In `unit`, each file that reaches a grid loader imports
+//   `setup/grid-modules.ts`. Vitest runs each file of a project when the import
+//   graph of a setup file reaches a changed file, so the load in the setup made
+//   `test:changed` run each file of `unit` for an edit of about half of the
+//   source.
+// - In `integration`, each file that reaches a loader of the lazy modules
+//   imports `setup/lazy-modules.ts`. A file of this project mocks modules of
+//   its own, and a setup file runs before the mocks of the file, so a load in a
+//   setup file binds the real module. A test file runs its `vi.mock` calls
+//   before its imports, so the import binds the doubles. The load is not in a
+//   hook, because a hook has the hook limit, and the cold load of the query
+//   builder passed it.
 
 const testsDir = join(srcDir, '__tests__')
 

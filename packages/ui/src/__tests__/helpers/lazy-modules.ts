@@ -3,7 +3,7 @@ import { tooltipBody } from '../../components/tooltip/tooltip-body-loader'
 import { loadQueryBuilderDnd } from '../../modules/query/query-builder/use-query-builder-dnd'
 
 /**
- * Loads the lazy modules that the jsdom setup loads before each file.
+ * Loads the lazy modules that a jsdom test file loads before its cases.
  *
  * @remarks
  * Each of these modules loads after its owner mounts, and the owner then
@@ -20,7 +20,8 @@ import { loadQueryBuilderDnd } from '../../modules/query/query-builder/use-query
  * - A `QueryBuilder` that reorders loads its pointer drag, and its tree mounts
  *   again when the drag arrives.
  *
- * `setup/lazy-modules.ts` calls this function.
+ * The `unit` and `docs` projects run `setup/lazy-modules.ts` as a setup file,
+ * and each `integration` file that reaches a loader imports it.
  */
 export function loadLazyModules(): Promise<unknown> {
 	return Promise.all([tooltipBody.load(), loadListDnd(), loadQueryBuilderDnd()])
