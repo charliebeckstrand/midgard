@@ -7,6 +7,7 @@ import { CalendarRangeInternal } from '../../components/calendar/calendar-range'
 import { sameDay } from '../../components/calendar/calendar-utilities'
 import { DatePicker } from '../../components/date-picker'
 import { act, fireEvent, getSlot, renderUI, screen, setupUser } from '../helpers'
+import '../setup/lazy-modules'
 
 /**
  * A select in the calendar renders only the day cells that change.

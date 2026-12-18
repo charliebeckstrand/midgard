@@ -3,6 +3,7 @@ import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import type { GridNavCell } from '../../modules/grid/grid-nav-cell'
 import { fireEvent, gridCells, renderUI, screen } from '../helpers'
+import '../setup/lazy-modules'
 
 // Counts the renders of each data cell's cursor flag, by `row:col`. The flag
 // holds `data-active` and `data-in-range`, so it renders when either changes.

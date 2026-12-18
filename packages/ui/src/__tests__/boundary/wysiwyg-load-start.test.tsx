@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Wysiwyg } from '../../modules/wysiwyg'
 import { fireEvent, renderUI, screen, waitFor } from '../helpers'
+import '../setup/lazy-modules'
 
 /**
  * The first focus of a Wysiwyg starts the load of its editor in the focus
@@ -36,7 +37,7 @@ vi.mock('../../utilities/lazy-module', async (importActual) => {
 			return {
 				...lazy,
 				load: () => {
-					load()
+					spies.load()
 
 					return (spies.override as Promise<M> | null) ?? lazy.load()
 				},

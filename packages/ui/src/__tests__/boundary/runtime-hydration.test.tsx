@@ -7,6 +7,7 @@ import { LocaleProvider } from '../../providers/locale'
 import { resolveLocale } from '../../utilities/resolve-locale'
 import { attach, screen } from '../helpers'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
+import '../setup/lazy-modules'
 
 /**
  * Server markup that the client hydrates in a different runtime. The server and

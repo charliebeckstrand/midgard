@@ -3,6 +3,7 @@ import { pieCalloutFit } from '../../modules/chart/engine/chart-geometry/pie'
 import { PieChart } from '../../modules/chart/pie-chart'
 import { SectorChartMarks } from '../../modules/chart/sector-chart/sector-chart-marks'
 import { act, allBySlot, fireEvent, renderUI } from '../helpers'
+import '../setup/lazy-modules'
 
 /**
  * A callout pie fits its disc to the frame once in a render, and each callout

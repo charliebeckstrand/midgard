@@ -12,6 +12,7 @@ import { LineChart } from '../../modules/chart/line-chart'
 import { COMPACT_WIDTH } from '../../plot/tier'
 import { act, fireEvent, getSlot, renderUI } from '../helpers'
 import { legendItem } from '../helpers/chart-legend'
+import '../setup/lazy-modules'
 
 /**
  * The body of a cartesian chart runs only the work that a change needs.

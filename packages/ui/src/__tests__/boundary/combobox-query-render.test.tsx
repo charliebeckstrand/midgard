@@ -9,6 +9,7 @@ import { CommandPalette, useCommandPaletteDeferredQuery } from '../../components
 import { CommandPaletteItem } from '../../components/command-palette/command-palette-item'
 import { act, renderUI, screen, setupUser } from '../helpers'
 import { clearOptionRenders, optionRenders } from '../helpers/option-renders'
+import '../setup/lazy-modules'
 
 /**
  * One keystroke renders one pass of the options that a consumer filters.
