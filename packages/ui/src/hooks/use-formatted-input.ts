@@ -93,12 +93,14 @@ export function useFormattedInput({
 
 		const cursorAfter = cursorForCount(formatted, meaningfulBefore, meaningful)
 
-		// A format puts back a separator that a forward delete removed, and the
-		// count keeps the caret before it. Then each next Delete removes the same
-		// separator again. So the caret goes past the separators, as a backspace
-		// after one moves the caret before it (WCAG 2.1.1). The step runs only when
-		// the run of separators at the caret is longer after the format. A delete
-		// of a digit leaves the run as it was, and the caret stays.
+		// After a forward delete, the count can put the caret before a run of
+		// separators that the raw text does not have at the caret. This occurs when
+		// the Delete removed a separator that the format puts back, or a digit just
+		// after a run. Then the next Delete removes a separator again, and the key
+		// does nothing (WCAG 2.1.1). So when the run at the caret is longer than
+		// the run of the raw text there, the caret goes past the run. Before a run
+		// that the raw text keeps, such as a group separator after a deleted
+		// digit, the caret stays.
 		const runEnd = cursorPastSeparators(formatted, cursorAfter, meaningful)
 
 		const rawRun = cursorPastSeparators(raw, cursor, meaningful) - cursor

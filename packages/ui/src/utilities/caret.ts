@@ -46,8 +46,9 @@ export function cursorForCount(
 
 /**
  * The offset after the run of separators at `from` in `text`: the characters
- * that `keep` does not count. A forward delete of a separator puts the caret
- * here, so that the next delete removes the character after the separator.
+ * that `keep` does not count. After a forward delete, the caret goes here
+ * when the format puts a run at the caret that the raw text does not have. Then
+ * the next delete removes the character after the run.
  */
 export function cursorPastSeparators(
 	text: string,

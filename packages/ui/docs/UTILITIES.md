@@ -99,7 +99,7 @@ The sequential-scale primitives the data-driven color charts share: the chorople
 |---|---|
 | `countMeaningful` | Counts characters in `s[0, end)` matching `keep`; anchors a caret across reformat insert/remove of separators. `keep` gets each character, its index, and `s`. |
 | `cursorForCount` | Inverse of `countMeaningful`: string offset past the target-th meaningful char, clamped to bounds. |
-| `cursorPastSeparators` | The offset after the run of characters that `keep` does not count, from a start offset. A forward delete of a separator puts the caret there. |
+| `cursorPastSeparators` | The offset after the run of characters that `keep` does not count, from a start offset. After a forward delete, the caret goes there when the format puts a run at the caret that the raw text does not have. |
 | `isDecimalDigit` | A `keep` predicate for a mask that keeps only digits: a decimal digit in the Basic Multilingual Plane. Import it from `utilities/caret`. |
 
 ## Layer stack
