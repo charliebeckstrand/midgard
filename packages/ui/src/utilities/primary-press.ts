@@ -71,5 +71,5 @@ export function createPressOwner(): PressOwner {
 }
 
 // A gesture that follows a press waits for the end of its pointer, which WebKit
-// can leave out. Each module of such a gesture reads its press here.
+// can leave out. Most gesture modules read their press here.
 watchAbandonedTouches()

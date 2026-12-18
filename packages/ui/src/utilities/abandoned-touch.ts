@@ -51,8 +51,8 @@ function cancelAbandoned(event: TouchEvent) {
  * each such pointer.
  *
  * The listeners attach in the capture phase, for the life of the page.
- * `primary-press.ts` attaches them when it loads, because each gesture module
- * reads its press there. `last-input.ts` also attaches them, for the press
+ * `primary-press.ts` attaches them when it loads, because most gesture modules
+ * read their press there. `last-input.ts` also attaches them, for the press
  * record of the page. The window keeps one copy of each listener.
  *
  * Prior art: Flutter Web cancels the touch pointers that WebKit abandons in the
