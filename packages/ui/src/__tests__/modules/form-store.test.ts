@@ -106,19 +106,25 @@ describe('createFormStore', () => {
 		expect(email).toHaveBeenCalledTimes(2)
 	})
 
-	it('stops a field listener that unsubscribes', () => {
+	it('stops a field listener that unsubscribes, and keeps the other listeners of the field', () => {
 		const initial = makeState({ name: '' })
 
 		const { store, publish } = createFormStore(initial)
 
 		const listener = vi.fn()
 
+		const other = vi.fn()
+
 		const unsubscribe = store.subscribeField('name', listener)
+
+		store.subscribeField('name', other)
 
 		unsubscribe()
 
 		publish({ ...initial, values: { name: 'Jane' } })
 
 		expect(listener).not.toHaveBeenCalled()
+
+		expect(other).toHaveBeenCalledOnce()
 	})
 })

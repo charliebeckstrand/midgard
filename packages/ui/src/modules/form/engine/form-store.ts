@@ -1,5 +1,4 @@
 import type { FormStateValue, FormStore } from '../../../primitives/form/context'
-import type { Emitter } from '../../../utilities/emitter'
 import { createEmitter } from '../../../utilities/emitter'
 import { getOrCompute } from '../../../utilities/get-or-compute'
 
@@ -24,13 +23,24 @@ export function createFormStore(initial: FormStateValue): {
 
 	const { subscribe, emit } = createEmitter()
 
-	const fieldEmitters = new Map<string, Emitter>()
+	// The listeners of each field. A field with no listener leaves the map, so a
+	// form whose field names change does not keep the old names.
+	const fieldListeners = new Map<string, Set<() => void>>()
 
 	return {
 		store: {
 			subscribe,
-			subscribeField: (name, listener) =>
-				getOrCompute(fieldEmitters, name, createEmitter).subscribe(listener),
+			subscribeField: (name, listener) => {
+				const listeners = getOrCompute(fieldListeners, name, () => new Set<() => void>())
+
+				listeners.add(listener)
+
+				return () => {
+					listeners.delete(listener)
+
+					if (listeners.size === 0) fieldListeners.delete(name)
+				}
+			},
 			getState: () => state,
 			getServerState: () => initial,
 		},
@@ -39,13 +49,15 @@ export function createFormStore(initial: FormStateValue): {
 
 			state = next
 
-			// A map that keeps its reference changes no entry, so only the new maps
-			// are read for each field.
+			// A map that keeps its reference changes no entry, so the publish compares
+			// the entries of the new maps only.
 			const changed = FIELD_MAPS.filter((key) => prev[key] !== next[key])
 
 			if (changed.length > 0) {
-				for (const [name, emitter] of fieldEmitters) {
-					if (changed.some((key) => prev[key][name] !== next[key][name])) emitter.emit()
+				for (const [name, listeners] of fieldListeners) {
+					if (!changed.some((key) => prev[key][name] !== next[key][name])) continue
+
+					for (const listener of [...listeners]) listener()
 				}
 			}
 
