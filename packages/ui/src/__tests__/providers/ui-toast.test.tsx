@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Toast, ToastProvider, useToast } from '../../components/toast'
+import { toastModule } from '../../components/toast/toast-loader'
 import { UIProvider } from '../../providers/ui'
 import { act, attach, renderUI, screen, waitFor } from '../helpers'
 
 // The provider loads its viewport in idle time, or on the first toast when that
-// comes first, so each check of the viewport waits for it.
+// comes first, so each check of the viewport waits for it. The setup loads the
+// viewport before each file (`helpers/lazy-modules.ts`).
 
 const viewports = () => document.querySelectorAll('[data-slot="toast-viewport"]')
 
@@ -52,16 +54,18 @@ describe('UIProvider toast', () => {
 		await waitFor(() => expect(target.querySelector('[data-slot="toast-viewport"]')).not.toBeNull())
 	})
 
-	it('mounts an empty viewport in idle time, before the first toast', async () => {
-		vi.stubGlobal('requestIdleCallback', (callback: () => void) => window.setTimeout(callback))
-
-		vi.stubGlobal('cancelIdleCallback', (handle: number) => window.clearTimeout(handle))
+	it('loads its viewport in idle time, and mounts it empty before the first toast', async () => {
+		// The setup loads the viewport before each file, as the idle load of a
+		// page does, so the case reads the start of that load.
+		const idle = vi.spyOn(toastModule, 'idle')
 
 		renderUI(
 			<UIProvider>
 				<span />
 			</UIProvider>,
 		)
+
+		expect(idle).toHaveBeenCalledOnce()
 
 		await waitFor(() => expect(viewports()).toHaveLength(1))
 
