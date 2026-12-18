@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import type { TooltipContextValue, TooltipTriggerValue } from './context'
+import type { TooltipContextValue, TooltipTriggerContextValue } from './context'
 
 /**
  * The trigger part of the value of a `<Tooltip>`, for
@@ -15,7 +15,7 @@ import type { TooltipContextValue, TooltipTriggerValue } from './context'
 export function useTooltipTriggerValue(
 	value: TooltipContextValue,
 	echo: boolean,
-): TooltipTriggerValue {
+): TooltipTriggerContextValue {
 	const { open, enabled, setReference, getReferenceProps, triggerId } = value
 
 	return useMemo(

@@ -54,13 +54,14 @@ const ROW_REORDER_AUTO_SCROLL = { threshold: { x: 0, y: 0.2 } }
 const NO_ITEMS: ComponentProps<typeof SortableContext>['items'] = []
 
 /** The items and the strategy of the row sortable, for {@link RowSortableScope}. @internal */
-type RowSortableValue = {
+type RowSortableContextValue = {
 	itemIds: ComponentProps<typeof SortableContext>['items']
 	strategy: ComponentProps<typeof SortableContext>['strategy']
 }
 
 /** The row sortable of the nearest {@link GridReorderRegion}. @internal */
-const [RowSortableContext, useRowSortable] = createContext<RowSortableValue>('GridRowSortable')
+const [RowSortableContext, useRowSortable] =
+	createContext<RowSortableContextValue>('GridRowSortable')
 
 /** Props for {@link GridReorderRegion}. @internal */
 export type GridReorderRegionProps<T> = {

@@ -7,7 +7,7 @@ import { cn } from '../../core/cn'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { MotionRoot } from '../motion'
 import type { Mount } from '../mount'
-import type { CurrentAnimation, CurrentContentsState, CurrentDirection } from './context'
+import type { CurrentAnimation, CurrentContentsContextValue, CurrentDirection } from './context'
 import { CurrentContentsContext, STILL_CURRENT_CONTENTS, useCurrent } from './context'
 import { useCurrentContentsMorph } from './use-current-contents-morph'
 
@@ -140,7 +140,7 @@ export function CurrentContents({
 		setDirection(follows === isRtl(element) ? -1 : 1)
 	}, [animate, value])
 
-	const state = useMemo<CurrentContentsState>(
+	const state = useMemo<CurrentContentsContextValue>(
 		() =>
 			animate === false
 				? { ...STILL_CURRENT_CONTENTS, mount }

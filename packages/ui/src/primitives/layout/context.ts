@@ -6,7 +6,7 @@ import type { Responsive } from '../../utilities/responsive'
 import type { LayoutBars } from './use-layout-bars'
 
 /** The state of a `LayoutOffcanvas`, which its parts read. @internal */
-export type LayoutOffcanvasState = {
+export type LayoutOffcanvasContextValue = {
 	/** Whether the drawer is open. It is false while the layout is inline. */
 	open: boolean
 	/** Opens or closes the drawer. */
@@ -25,10 +25,10 @@ export type LayoutOffcanvasState = {
  *
  * @internal
  */
-export const [LayoutOffcanvasContext, useLayoutOffcanvas] = createContext<LayoutOffcanvasState>(
-	'LayoutOffcanvas',
-	{ error: 'A part of a layout offcanvas must be rendered inside a LayoutOffcanvas' },
-)
+export const [LayoutOffcanvasContext, useLayoutOffcanvas] =
+	createContext<LayoutOffcanvasContextValue>('LayoutOffcanvas', {
+		error: 'A part of a layout offcanvas must be rendered inside a LayoutOffcanvas',
+	})
 
 /**
  * The ref of a sticky bar of the nearest `LayoutBarsScope`, or `null` outside

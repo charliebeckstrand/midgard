@@ -84,7 +84,8 @@ export function MapHoverProvider({
 		setState(NO_HOVER)
 	}
 
-	// Whether a pinch or a wheel zoom holds the readout. See {@link MapHoverActions.hold}.
+	// Whether a pinch or a wheel zoom holds the readout.
+	// See {@link MapHoverActions.hold}.
 	const held = useRef(false)
 
 	// The target of the last write that `set` took. See {@link MapHoverActions.get}.

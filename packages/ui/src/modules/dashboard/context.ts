@@ -47,7 +47,9 @@ export type DashboardActions = DashboardResizeHandlers &
 /** @internal */
 export const [DashboardActionsContext, useDashboardActions] = createContext<DashboardActions>(
 	'DashboardActions',
-	{ within: 'Dashboard' },
+	{
+		within: 'Dashboard',
+	},
 )
 
 /**
@@ -67,7 +69,7 @@ export const [DashboardTileContext, useDashboardTileId] = createContext<string |
  *
  * @internal
  */
-export type DashboardTileRankScope = {
+export type DashboardTileRankContextValue = {
 	/** The rank that a tile under the reader registers. */
 	rank: DashboardTileRank
 	/**
@@ -86,7 +88,7 @@ export type DashboardTileRankScope = {
  * @internal
  */
 export const [DashboardTileRankContext, useDashboardTileRankScope] =
-	createContext<DashboardTileRankScope>('DashboardTileRank')
+	createContext<DashboardTileRankContextValue>('DashboardTileRank')
 
 /**
  * The last group that a reader of a grouped scope took. All boards share the

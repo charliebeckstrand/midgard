@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { useMemo } from 'react'
 import { useControllable } from '../../hooks/use-controllable'
 import { keyMatcher, useKeyedStore } from '../../hooks/use-keyed-store'
-import type { CurrentContextValue, CurrentStore, SharedCurrentValue } from './context'
+import type { CurrentContextValue, CurrentStore, SharedCurrentContextValue } from './context'
 import { CurrentContext, CurrentStoreContext } from './context'
 
 /** Props for {@link CurrentRoot}: the controlled or uncontrolled current value of a root. @internal */
@@ -19,7 +19,7 @@ export type CurrentRootProps = {
 	 * The value that the copies of this root share, from
 	 * {@link SharedCurrentContext}. An uncontrolled root keeps its value there.
 	 */
-	shared?: SharedCurrentValue
+	shared?: SharedCurrentContextValue
 	children?: ReactNode
 }
 

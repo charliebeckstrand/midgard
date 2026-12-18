@@ -6,7 +6,7 @@ import type { TouchAxisStart } from '../../primitives/touch/use-touch-axis'
 import type { Orientation } from '../../types/orientation'
 import type { PanelConfig, ResizableDrag } from './types'
 
-type ResizableContextType = {
+type ResizableContextValue = {
 	orientation: Orientation
 	dragging: number | null
 	sizes: number[]
@@ -27,7 +27,7 @@ type ResizableContextType = {
  *
  * @internal
  */
-export const [ResizableContext, useOptionalResizable] = createContext<ResizableContextType | null>(
+export const [ResizableContext, useOptionalResizable] = createContext<ResizableContextValue | null>(
 	'Resizable',
 	{ default: null },
 )
@@ -38,7 +38,7 @@ export const [ResizableContext, useOptionalResizable] = createContext<ResizableC
  *
  * @internal
  */
-export function useResizable(): ResizableContextType {
+export function useResizable(): ResizableContextValue {
 	const context = useOptionalResizable()
 
 	if (!context) throw new Error('ResizableHandle must be used within <ResizableGroup>')
@@ -46,7 +46,7 @@ export function useResizable(): ResizableContextType {
 	return context
 }
 
-type ResizableIndexContextType = {
+type ResizableIndexContextValue = {
 	panelIndex?: number
 	handleIndex?: number
 }
@@ -57,7 +57,7 @@ type ResizableIndexContextType = {
  *
  * @internal
  */
-export const [ResizableIndexContext, useResizableIndex] = createContext<ResizableIndexContextType>(
+export const [ResizableIndexContext, useResizableIndex] = createContext<ResizableIndexContextValue>(
 	'ResizableIndex',
 	{ default: {} },
 )

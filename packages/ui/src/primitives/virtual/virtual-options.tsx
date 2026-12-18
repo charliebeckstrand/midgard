@@ -19,7 +19,7 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
 import { getScroller } from '../../utilities/get-scroller'
 import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margin'
-import type { OptionRowValue } from './context'
+import type { OptionRowContextValue } from './context'
 import { OptionRowContext, VirtualItemSourceContext, optionRowId } from './context'
 import { readRowIndex, useVirtualFocusKeep } from './use-virtual-focus-keep'
 import { useVirtualWindow } from './use-virtual-window'
@@ -61,7 +61,12 @@ const ESTIMATED_ROW_HEIGHT = 36
  * identity while they are the same, so a memoized option does not render again
  * when the window moves.
  */
-function OptionRow({ id, setSize, posInSet, children }: OptionRowValue & { children: ReactNode }) {
+function OptionRow({
+	id,
+	setSize,
+	posInSet,
+	children,
+}: OptionRowContextValue & { children: ReactNode }) {
 	const row = useMemo(() => ({ id, setSize, posInSet }), [id, setSize, posInSet])
 
 	return <OptionRowContext value={row}>{children}</OptionRowContext>

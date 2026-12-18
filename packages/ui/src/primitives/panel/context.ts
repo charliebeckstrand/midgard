@@ -2,7 +2,7 @@
 
 import { createContext } from '../../core/create-context'
 
-type PanelStateContextValue = {
+type PanelState = {
 	/** Whether the panel is open. */
 	open: boolean
 	/** Sets the open state. The trigger, the close parts, and the dismissal all call it. A close part calls it with `false`. */
@@ -19,10 +19,9 @@ type PanelStateContextValue = {
  *
  * @internal
  */
-export const [PanelStateContext, usePanelState] = createContext<PanelStateContextValue>(
-	'PanelState',
-	{ error: 'A panel part must be rendered inside a Dialog, Sheet, or Drawer' },
-)
+export const [PanelStateContext, usePanelState] = createContext<PanelState>('PanelState', {
+	error: 'A panel part must be rendered inside a Dialog, Sheet, or Drawer',
+})
 
 export type PanelA11yContextValue = {
 	titleId?: string

@@ -18,7 +18,7 @@ import type { Responsive } from '../../../utilities/responsive'
 import { adaptive } from '../../../utilities/responsive'
 import { createGroup } from '../engine/query-node'
 import type { QueryField, QueryGroup } from '../engine/types'
-import type { QueryBuilderStateValue } from './context'
+import type { QueryBuilderState } from './context'
 import { QueryBuilderProvider } from './context'
 import { QueryBuilderGroup } from './query-builder-group'
 import { createQueryMove } from './query-builder-move'
@@ -259,7 +259,7 @@ export function QueryBuilder({
 		[fields],
 	)
 
-	const state = useMemo<QueryBuilderStateValue>(
+	const state = useMemo<QueryBuilderState>(
 		() => ({
 			fields,
 			getField,

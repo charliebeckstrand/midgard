@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext } from '../../core/create-context'
-import type { OptionSelectionContext } from '../../primitives/option/option'
+import type { OptionSelection } from '../../primitives/option/option'
 
 /**
  * Selection state shared from the {@link Listbox} root to its options. The
@@ -9,9 +9,6 @@ import type { OptionSelectionContext } from '../../primitives/option/option'
  *
  * @internal
  */
-export const [ListboxContext, useListboxContext] = createContext<OptionSelectionContext>(
-	'Listbox',
-	{
-		error: 'ListboxOption must be used within <Listbox> or <Select>',
-	},
-)
+export const [ListboxContext, useListboxContext] = createContext<OptionSelection>('Listbox', {
+	error: 'ListboxOption must be used within <Listbox> or <Select>',
+})

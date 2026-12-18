@@ -74,7 +74,7 @@ export const [TooltipContext, useTooltipContext] = createContext<TooltipContextV
  * `<TooltipContent>` read. It holds no position, so a reposition of the panel
  * renders neither the trigger nor the element that the trigger clones.
  */
-export type TooltipTriggerValue = Pick<
+export type TooltipTriggerContextValue = Pick<
 	TooltipContextValue,
 	'open' | 'enabled' | 'setReference' | 'getReferenceProps' | 'triggerId'
 > & {
@@ -82,10 +82,8 @@ export type TooltipTriggerValue = Pick<
 	echo: boolean
 }
 
-export const [TooltipTriggerContext, useTooltipTriggerContext] = createContext<TooltipTriggerValue>(
-	'TooltipTrigger',
-	{ within: 'Tooltip' },
-)
+export const [TooltipTriggerContext, useTooltipTriggerContext] =
+	createContext<TooltipTriggerContextValue>('TooltipTrigger', { within: 'Tooltip' })
 
 /** The store of the nearest `<TooltipGroup>`, or `null` outside a group. */
 export const [TooltipGroupContext, useTooltipGroup] = createContext<TooltipGroupStore | null>(

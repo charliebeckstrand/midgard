@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext } from '../../core/create-context'
-import type { OptionSelectionContext } from '../../primitives/option/option'
+import type { OptionSelection } from '../../primitives/option/option'
 
 /**
  * Selection state shared from the {@link Combobox} root to its options. It
@@ -16,7 +16,6 @@ import type { OptionSelectionContext } from '../../primitives/option/option'
  *
  * @internal
  */
-export const [ComboboxContext, useComboboxContext] = createContext<OptionSelectionContext>(
-	'Combobox',
-	{ error: 'ComboboxOption must be used within <Combobox>' },
-)
+export const [ComboboxContext, useComboboxContext] = createContext<OptionSelection>('Combobox', {
+	error: 'ComboboxOption must be used within <Combobox>',
+})

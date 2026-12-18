@@ -315,7 +315,8 @@ export function useMapZoom({
 	// a primary press too.
 	const holder = useRef<string | null>(null)
 
-	// A pinch holds the readout until the gesture settles. See {@link MapHoverActions.hold}.
+	// A pinch holds the readout until the gesture settles.
+	// See {@link MapHoverActions.hold}.
 	const { hold: holdReadout } = useMapHoverActions()
 
 	// Whether a modifier map holds the touch sequence in flight. A sequence that

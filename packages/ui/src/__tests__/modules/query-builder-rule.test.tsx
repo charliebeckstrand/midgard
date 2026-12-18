@@ -5,7 +5,7 @@ import { findBuiltInOperator } from '../../modules/query/engine/query-operators'
 import type { QueryField, QueryRule } from '../../modules/query/engine/types'
 import type {
 	QueryBuilderActions,
-	QueryBuilderStateValue,
+	QueryBuilderState,
 } from '../../modules/query/query-builder/context'
 import { QueryBuilderProvider } from '../../modules/query/query-builder/context'
 import { createQueryMove } from '../../modules/query/query-builder/query-builder-move'
@@ -66,11 +66,11 @@ function renderRule(
 		removable,
 	}: {
 		actions?: QueryBuilderActions
-		state?: Partial<QueryBuilderStateValue>
+		state?: Partial<QueryBuilderState>
 		removable?: boolean
 	} = {},
 ) {
-	const stateValue: QueryBuilderStateValue = {
+	const stateValue: QueryBuilderState = {
 		fields,
 		getField: (name: string) => fields.find((f) => f.name === name),
 		disabled: false,

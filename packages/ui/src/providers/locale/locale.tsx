@@ -9,8 +9,8 @@ import type { IntlCatalogs } from '../../primitives/intl/types'
 import { writeChoice } from '../../utilities/stored-choice'
 import type {
 	DirectionChoice,
-	DirectionChoiceValue,
-	LocaleChoiceValue,
+	DirectionChoiceContextValue,
+	LocaleChoiceContextValue,
 	LocaleConfig,
 } from './context'
 import {
@@ -213,7 +213,7 @@ export function LocaleProvider({
 		[shown, resolvedCurrency, resolvedNumberFormat, resolvedDateFormat, resolvedTimeZone],
 	)
 
-	const choice = useMemo<LocaleChoiceValue | null>(
+	const choice = useMemo<LocaleChoiceContextValue | null>(
 		() =>
 			locales
 				? {
@@ -229,7 +229,7 @@ export function LocaleProvider({
 
 	const [direction, setDirection] = useState<DirectionChoice>('system')
 
-	const directionChoice = useMemo<DirectionChoiceValue>(
+	const directionChoice = useMemo<DirectionChoiceContextValue>(
 		() => ({ choice: direction, setChoice: setDirection }),
 		[direction],
 	)

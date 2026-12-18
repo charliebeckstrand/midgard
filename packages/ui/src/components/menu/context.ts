@@ -5,7 +5,7 @@ import { createContext } from '../../core/create-context'
 import type { ScaleStep } from '../../core/density/scale'
 import type { scale } from '../../recipes/kata/menu'
 
-type MenuStateValue = {
+type MenuState = {
 	open: boolean
 	/** Id of the menu panel; the trigger's `aria-controls` points at it. */
 	menuId: string
@@ -32,7 +32,7 @@ type MenuStateValue = {
 	size?: ScaleStep<typeof scale>
 }
 
-type MenuActionsValue = {
+type MenuActions = {
 	setOpen: (open: boolean) => void
 	close: () => void
 	/**
@@ -66,11 +66,11 @@ type MenuActionsValue = {
 	openAt: (element: Element | null, clientX: number, clientY: number) => void
 }
 
-export const [MenuStateContext, useMenuState] = createContext<MenuStateValue>('MenuState', {
+export const [MenuStateContext, useMenuState] = createContext<MenuState>('MenuState', {
 	within: 'Menu',
 })
 
-const menuActions = createContext<MenuActionsValue>('MenuActions', { within: 'Menu' })
+const menuActions = createContext<MenuActions>('MenuActions', { within: 'Menu' })
 
 /** The open-state actions and refs of the enclosing {@link Menu}, which {@link useMenuActions} reads. */
 export const MenuActionsContext = menuActions[0]
@@ -125,7 +125,7 @@ export const [MenuGlassContext, useMenuGlass] = createContext<boolean | undefine
  * currently open rides {@link MenuOpenSubContext} instead, read by the handful of
  * rows that are submenu parents.
  */
-export type MenuPointerValue = {
+export type MenuPointerContextValue = {
 	/**
 	 * The pointer settled on `row` at `point` (client coordinates), which takes
 	 * the roving cursor. `subKey` names it as a submenu's parent row, whose panel
@@ -166,9 +166,10 @@ export type MenuPointerValue = {
 	registerPanel: (subKey: string, node: HTMLElement | null) => void
 }
 
-export const [MenuPointerContext, useMenuPointer] = createContext<MenuPointerValue>('MenuPointer', {
-	within: 'Menu',
-})
+export const [MenuPointerContext, useMenuPointer] = createContext<MenuPointerContextValue>(
+	'MenuPointer',
+	{ within: 'Menu' },
+)
 
 /** The submenu open at one menu level. */
 export type MenuOpenSub = {

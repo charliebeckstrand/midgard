@@ -15,10 +15,14 @@ import type { MarkAxis, MarkScopeState } from './mark-travel'
  *
  * @internal
  */
-export type MarkScopeValue = { state: MarkScopeState; axis: MarkAxis; animate: boolean }
+export type MarkScopeContextValue = { state: MarkScopeState; axis: MarkAxis; animate: boolean }
 
 /** The scope of a mark outside each `MarkScope`: one scope for all of them. */
-const GLOBAL_SCOPE: MarkScopeValue = { state: { handoffs: [] }, axis: undefined, animate: true }
+const GLOBAL_SCOPE: MarkScopeContextValue = {
+	state: { handoffs: [] },
+	axis: undefined,
+	animate: true,
+}
 
 /**
  * The scope of the marks of one group of items. `MarkScope` gives it, and
@@ -26,7 +30,7 @@ const GLOBAL_SCOPE: MarkScopeValue = { state: { handoffs: [] }, axis: undefined,
  *
  * @internal
  */
-export const [MarkScopeContext, useMarkScope] = createContext<MarkScopeValue>('MarkScope', {
+export const [MarkScopeContext, useMarkScope] = createContext<MarkScopeContextValue>('MarkScope', {
 	default: GLOBAL_SCOPE,
 })
 

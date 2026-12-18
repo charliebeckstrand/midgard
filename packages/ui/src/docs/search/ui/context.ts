@@ -1,7 +1,7 @@
 import { createContext } from 'ui/core'
 
 /** The state of the search, which the button and the palette share. */
-export type SearchState = {
+export type SearchContextValue = {
 	open: boolean
 	/** Opens or closes the palette. A close clears the query. */
 	setOpen: (open: boolean) => void
@@ -20,4 +20,4 @@ export type SearchState = {
 }
 
 // The provider is `DocsSearch` in `search-provider.tsx`.
-export const [SearchContext, useSearch] = createContext<SearchState>('DocsSearch')
+export const [SearchContext, useSearch] = createContext<SearchContextValue>('DocsSearch')

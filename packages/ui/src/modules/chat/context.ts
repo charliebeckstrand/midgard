@@ -28,13 +28,13 @@ export const [ChatListContext, useInChatList] = createContext<boolean>('ChatList
  *
  * @internal
  */
-export type ChatEmbedScope = ChatEmbedRegistry & {
+export type ChatEmbedContextValue = ChatEmbedRegistry & {
 	/** Addresses of the embeds a reader has reached. Absent with no provider above. */
 	reached?: Set<string>
 }
 
 /** The registry with nothing in it: every embed falls back. @internal */
-const NO_EMBEDS: ChatEmbedScope = { renderers: {} }
+const NO_EMBEDS: ChatEmbedContextValue = { renderers: {} }
 
 /**
  * The embed renderers in scope, as {@link ChatEmbedProvider} supplied them.
@@ -47,7 +47,7 @@ const NO_EMBEDS: ChatEmbedScope = { renderers: {} }
  *
  * @internal
  */
-export const [ChatEmbedContext, useChatEmbeds] = createContext<ChatEmbedScope>(
+export const [ChatEmbedContext, useChatEmbeds] = createContext<ChatEmbedContextValue>(
 	'ChatEmbedProvider',
 	{ default: NO_EMBEDS },
 )
@@ -77,7 +77,7 @@ export const [ChatRowContext, useChatRowKey] = createContext<string | number | u
  *
  * @internal
  */
-export type ChatCitationScope = {
+export type ChatCitationContextValue = {
 	targets: ChatCitationTargets
 	cited: ChatCitation | null
 	isMarked?: (citation: ChatCitation) => boolean
@@ -90,7 +90,7 @@ export type ChatCitationScope = {
 }
 
 /** The scope with no target: each citation renders as prose. @internal */
-const NO_CITATIONS: ChatCitationScope = { targets: {}, cited: null }
+const NO_CITATIONS: ChatCitationContextValue = { targets: {}, cited: null }
 
 /**
  * The citations in scope. Optional context with an empty default, as the embed
@@ -99,7 +99,7 @@ const NO_CITATIONS: ChatCitationScope = { targets: {}, cited: null }
  *
  * @internal
  */
-export const [ChatCitationContext, useChatCitations] = createContext<ChatCitationScope>(
+export const [ChatCitationContext, useChatCitations] = createContext<ChatCitationContextValue>(
 	'ChatCitationProvider',
 	{ default: NO_CITATIONS },
 )

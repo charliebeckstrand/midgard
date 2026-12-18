@@ -18,7 +18,7 @@ function selectionReader(multiple: boolean) {
 }
 
 /**
- * The `selection` store of an {@link OptionSelectionContext}, for the selected
+ * The `selection` store of an {@link OptionSelection}, for the selected
  * value of the host (an array when `multiple`). The store keeps its identity.
  * A layout effect gives each new selection to the store, and only the options
  * whose state changes render again.

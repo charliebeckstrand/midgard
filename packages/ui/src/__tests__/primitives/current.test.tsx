@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import type { SharedCurrentValue } from '../../primitives/current/context'
+import type { SharedCurrentContextValue } from '../../primitives/current/context'
 import { CurrentContext, useCurrent, useCurrentPanelActive } from '../../primitives/current/context'
 import { CurrentContent } from '../../primitives/current/current-content'
 import { CurrentContents } from '../../primitives/current/current-contents'
@@ -57,7 +57,11 @@ function ItemProbe({ id, value }: { id: string; value: string }) {
 	)
 }
 
-function SharedLayout({ children }: { children: (shared: SharedCurrentValue) => ReactNode }) {
+function SharedLayout({
+	children,
+}: {
+	children: (shared: SharedCurrentContextValue) => ReactNode
+}) {
 	const [value, setValue] = useState<string | null | undefined>(undefined)
 
 	return children({ value, setValue })

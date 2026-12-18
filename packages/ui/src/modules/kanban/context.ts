@@ -9,7 +9,7 @@ import type { KanbanOverlayEntry } from './types'
 /**
  * Card-facing board state: interactivity, the keyboard-lift store, the overlay
  * setter, and card event handlers. Deliberately excludes the pointer-drag `activeId`
- * and per-column ordering; see {@link KanbanDragStateValue}. A pointer drag
+ * and per-column ordering; see {@link KanbanDragState}. A pointer drag
  * churns those every move, and must not re-render every card on the board.
  */
 export type KanbanContextValue = {
@@ -81,7 +81,7 @@ export type KanbanCardTarget = { direction: -1 | 1 } | { columnId: string }
 export const [KanbanContext, useKanbanContext] = createContext<KanbanContextValue>('Kanban')
 
 /** Column-facing pointer-drag state: the drop column and the per-column ordering, both of which change every drag-over move. */
-export type KanbanDragStateValue = {
+export type KanbanDragState = {
 	/**
 	 * The column that the dragged card moved into from another column, if any.
 	 * `null` while the card is in the column that the drag started in.
@@ -96,10 +96,10 @@ export type KanbanDragStateValue = {
  * per-move churn is confined to columns and never reaches cards. `<Kanban>`
  * gives it, and each column below the board reads it.
  *
- * @returns The enclosing {@link KanbanDragStateValue}.
+ * @returns The enclosing {@link KanbanDragState}.
  * @throws When no `<Kanban>` is mounted above the caller.
  */
-export const [KanbanDragStateContext, useKanbanDragState] = createContext<KanbanDragStateValue>(
+export const [KanbanDragStateContext, useKanbanDragState] = createContext<KanbanDragState>(
 	'KanbanDragState',
 	{ within: 'Kanban' },
 )

@@ -196,7 +196,7 @@ export type SelectOptionProps<TValue = unknown> = {
  *
  * @internal
  */
-export type OptionSelectionContext<TValue = unknown> = {
+export type OptionSelection<TValue = unknown> = {
 	selection: KeyedStore<TValue, boolean>
 	multiple?: boolean
 	onSelect: (value: TValue) => void
@@ -212,7 +212,7 @@ const [CapitalizeContext] = createContext('OptionCapitalize', { default: false }
 /**
  * Factory for select-like option components. Consumers supply the data-slot
  * prefix and a hook that reads the host's selection
- * {@link OptionSelectionContext}. The generated `Option` and `Label` call it.
+ * {@link OptionSelection}. The generated `Option` and `Label` call it.
  *
  * `Option` owns the selected-state check icon. The icon takes its size
  * from the nearest density scope.
@@ -229,7 +229,7 @@ const [CapitalizeContext] = createContext('OptionCapitalize', { default: false }
  */
 export function createSelectOption<
 	TValue = unknown,
-	TContext extends OptionSelectionContext<TValue> = OptionSelectionContext<TValue>,
+	TContext extends OptionSelection<TValue> = OptionSelection<TValue>,
 >(config: {
 	slotPrefix: string
 	/**
