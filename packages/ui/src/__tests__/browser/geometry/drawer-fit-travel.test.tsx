@@ -13,6 +13,8 @@ import { hasIntermediate, sampleTravel } from '../helpers/sample'
  * can only see the classes. The travel runs imperatively (`animate` from
  * `motion`, unmocked in this suite) against real layout, so these cases sample
  * the panel's border box across frames.
+ * `reduced-motion/drawer-fit-travel.test.tsx` holds the height for a reader
+ * who asks for reduced motion.
  */
 
 /** A `fit` drawer whose one content block swaps between two heights. */
