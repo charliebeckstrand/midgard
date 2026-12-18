@@ -88,10 +88,8 @@ export function ToastProvider({ children, duration = 5000, max = 5 }: ToastProvi
 			if (next.length === store.get().length) return
 
 			store.set(next)
-
-			if (next.length === 0) stop()
 		},
-		[store, stop],
+		[store],
 	)
 
 	const dismiss = useCallback(
