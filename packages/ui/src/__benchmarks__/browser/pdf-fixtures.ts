@@ -1,11 +1,11 @@
 /**
  * Deterministic PDF documents for the PDF viewer benches, built in memory.
  *
- * Each page is a US-Letter invoice: a header block, a table of 40 line items
- * in Helvetica, and the rules between them. That is the text density and the
- * vector content of the carrier invoice that the viewer serves, so pdf.js does
- * real font and path work on each page. The file needs no fixture on disk and
- * no network.
+ * Each page is an invoice: a header block, a table of 40 line items in
+ * Helvetica, and the rules between them. The page is US Letter, unless the
+ * caller gives a size. That is the text density and the vector content of the carrier
+ * invoice that the viewer serves, so pdf.js does real font and path work on
+ * each page. The file needs no fixture on disk and no network.
  */
 
 /** Makes one line of the content stream that writes `text` at (`x`, `y`) in points. */
@@ -54,9 +54,13 @@ function invoicePage(pageNumber: number, pageCount: number) {
 /**
  * Builds a PDF of `pageCount` invoice pages.
  *
+ * @param size - The size of each page in points. The invoice stays at the bottom-left corner.
  * @returns The bytes of the file, with a correct cross-reference table.
  */
-export function makeInvoicePdf(pageCount: number): Uint8Array {
+export function makeInvoicePdf(
+	pageCount: number,
+	size: { width: number; height: number } = { width: 612, height: 792 },
+): Uint8Array {
 	// Object 1 is the catalog, 2 the page tree, 3 the font. Each page takes two
 	// objects: the page, then its content stream.
 	const objects: string[] = []
@@ -76,7 +80,7 @@ export function makeInvoicePdf(pageCount: number): Uint8Array {
 		kids.push(`${pageId} 0 R`)
 
 		objects[pageId] =
-			`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] ` +
+			`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${size.width} ${size.height}] ` +
 			`/Resources << /Font << /F1 3 0 R >> >> /Contents ${contentId} 0 R >>`
 
 		objects[contentId] = `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`
