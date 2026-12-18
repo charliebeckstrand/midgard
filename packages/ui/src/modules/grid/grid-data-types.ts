@@ -759,7 +759,8 @@ export type GridFooterOptions = {
 	/**
 	 * Custom content rendered at the footer's trailing edge, receiving the live
 	 * {@link GridFooterStats}. Use for a summary line, a column aggregate, or a
-	 * footer action; return `null` to render nothing.
+	 * footer action; return `null` to render nothing. When a focused control of
+	 * the slot leaves, the `<table>` takes the focus.
 	 *
 	 * @remarks The slot can shrink past its content, so content that opts into
 	 * `truncate` clips to an ellipsis against the bar. Give a truncating label a
@@ -1063,7 +1064,8 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * job; under the panel's title it would read as being about the panel.
 	 *
 	 * The row renders for this alone, so a grid with no search and no tools still
-	 * gets one. The footer's own slot is {@link GridFooterOptions.content}.
+	 * gets one. The footer's own slot is {@link GridFooterOptions.content}. When
+	 * a focused control of the row leaves, the `<table>` takes the focus.
 	 */
 	toolbar?: ReactNode
 

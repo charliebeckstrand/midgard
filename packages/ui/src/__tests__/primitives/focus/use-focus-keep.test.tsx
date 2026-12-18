@@ -1,7 +1,7 @@
 import { act, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { useFocusKeep } from '../../../primitives/focus/use-focus-keep'
-import { renderUI, screen } from '../../helpers'
+import { fireEvent, renderUI, screen } from '../../helpers'
 
 /** A keep around a list of buttons, with an optional keep inside it that holds `b` and `c`. */
 function Keeps({
@@ -41,6 +41,23 @@ function Keeps({
 				</div>
 			) : (
 				buttons(['b', 'c'])
+			)}
+		</div>
+	)
+}
+
+/** A keep around a portal that holds a button. `keep` false turns the keep off. */
+function Portaled({ open, keep = true }: { open: boolean; keep?: boolean }) {
+	const [root, setRoot] = useState<HTMLElement | null>(null)
+
+	useFocusKeep(keep ? root : null)
+
+	return (
+		<div ref={setRoot} tabIndex={-1} data-testid="root">
+			{open && (
+				<div data-slot="portal">
+					<button type="button">Item</button>
+				</div>
 			)}
 		</div>
 	)
@@ -106,6 +123,59 @@ describe('useFocusKeep', () => {
 		rerender(tree(['a', 'b'], false))
 
 		rerender(tree(['a'], false))
+
+		await settle()
+
+		expect(document.activeElement).toBe(document.body)
+	})
+
+	// The blur of a press outside the root can remove the element in the same
+	// task, as when a Grid editor commits on a click outside the grid.
+	it('leaves the focus where a press outside the root puts it', async () => {
+		const tree = (shown: string[]) => (
+			<>
+				<Keeps shown={shown} inner={false} />
+				<p>Outside</p>
+			</>
+		)
+
+		const { rerender } = renderUI(tree(['a', 'b']))
+
+		act(() => screen.getByRole('button', { name: 'b' }).focus())
+
+		fireEvent.pointerDown(screen.getByText('Outside'))
+
+		rerender(tree(['a']))
+
+		await settle()
+
+		expect(document.activeElement).toBe(document.body)
+	})
+
+	// A surface in a portal, such as a menu, gives the focus back by itself. A
+	// portal with a `container` in the root does not make its loss a loss of
+	// the keep.
+	it('leaves a focus in a portal in the root to the portal', async () => {
+		const { rerender } = renderUI(<Portaled open />)
+
+		act(() => screen.getByRole('button', { name: 'Item' }).focus())
+
+		rerender(<Portaled open={false} />)
+
+		await settle()
+
+		expect(document.activeElement).toBe(document.body)
+	})
+
+	// The keep starts while the portal holds the focus.
+	it('leaves a focus that a portal in the root held at the start of the keep', async () => {
+		const { rerender } = renderUI(<Portaled open keep={false} />)
+
+		act(() => screen.getByRole('button', { name: 'Item' }).focus())
+
+		rerender(<Portaled open />)
+
+		rerender(<Portaled open={false} />)
 
 		await settle()
 

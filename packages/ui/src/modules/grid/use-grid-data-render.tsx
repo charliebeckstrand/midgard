@@ -44,6 +44,7 @@ import { useGridDataFrame } from './use-grid-data-frame'
 import type { GridDataSetup } from './use-grid-data-setup'
 import { useGridDataView } from './use-grid-data-view'
 import { useGridExport } from './use-grid-export'
+import { useGridFocusKeep } from './use-grid-focus-keep'
 import { useGridIndexWrite } from './use-grid-index'
 import { useGridMenuActions } from './use-grid-menu-actions'
 import { useGridRangeFigures } from './use-grid-range-figures'
@@ -205,7 +206,12 @@ export function useGridDataRender<T>(
 		manualGroupingActive,
 		indexRefs,
 		activation: { handleRowClick, handleCellClick, handleRowDoubleClick, handleCellDoubleClick },
+		cursorInput: { tableRef },
 	} = setup
+
+	// A focused part of the grid that leaves the DOM gives the focus to the
+	// `<table>`, and not to the page (WCAG 2.4.3).
+	const gridRef = useGridFocusKeep(wrapperRef, tableRef)
 
 	// The grid's commands on its `ref` (see `GridHandle`).
 	const { stepHistory } = cursor
@@ -819,7 +825,7 @@ export function useGridDataRender<T>(
 			<GridSettleContext value={settle}>
 				<GridUnselectableContext value={unselectable}>
 					<div
-						ref={wrapperRef}
+						ref={gridRef}
 						data-slot="grid"
 						// Flags an in-flight column drag-resize on the grid root. The resize
 						// cursor comes from the handle, which captures the pointer for the drag.

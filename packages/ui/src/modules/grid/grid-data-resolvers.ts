@@ -262,7 +262,7 @@ export function resolveTableProps(args: {
 		...args.tableProps,
 		...args.navTableProps,
 		...gridHandlers(args.tableProps, args.navTableProps),
-		// The table of each grid can hold the focus (see `GridDataTable`), so it
+		// The table of each grid can hold the focus (see `useGridFocusKeep`), so it
 		// takes the ring of the table. Merge the ring onto any caller className so
 		// it reaches the `<table>`.
 		className: cn(args.tableProps?.className, k.nav.table),

@@ -47,6 +47,24 @@ export type FocusKeepOptions = {
 	returnsFocus?: boolean
 }
 
+/** The host of each portal (`PortalHost`). @internal */
+const PORTAL = '[data-slot="portal"]'
+
+/**
+ * Whether the keep at `root` holds `element`. A surface in a portal, such as a
+ * menu, gives the focus back by itself (`useFloatingFocusReturn`,
+ * `useFocusReturn`). Thus a keep does not hold an element of a portal in
+ * `root`, as of a portal with a `container` in `root`. A keep in the portal
+ * holds it.
+ */
+function holds(root: Element, element: Element): boolean {
+	if (!root.contains(element)) return false
+
+	const portal = element.closest(PORTAL)
+
+	return portal === null || !root.contains(portal)
+}
+
 /** The root of the nearest keep that holds `element`, which `root` holds. */
 function findOwner(element: Element, root: Element): Element {
 	return element.closest(`[${KEEP}]`) ?? root
@@ -101,6 +119,11 @@ function giveBack(root: Element, lost: Element): void {
  * the removal is done. This is the one wait of the keep, and a component does
  * not add its own.
  *
+ * A press outside `root` also cancels the keep. The reader then moves away
+ * from the root, and the blur of the press can remove the element in the same
+ * task, as when a Grid editor commits on a click outside the grid. The focus
+ * then stays where the press puts it.
+ *
  * A keep inside another keep owns each loss in its root. When the inner keep
  * has no target, the loss goes to the outer target. When the inner keep ends
  * while its root holds the focus, as when its root unmounts, the outer keep
@@ -108,6 +131,9 @@ function giveBack(root: Element, lost: Element): void {
  * itself at its close (`returnsFocus`), so its keep gives nothing to the outer
  * keep. The root of each live keep has the `data-focus-keep` mark for these
  * rules.
+ *
+ * A surface in a portal gives the focus back by itself. Thus a keep does not
+ * hold an element of a portal that renders in `root`.
  *
  * When `root` changes to a new element, as when a list swaps its root, the
  * keep gives back a focus that the old root lost. It does this at the commit
@@ -163,7 +189,7 @@ export function useFocusKeep(
 
 			if (!(element instanceof Element)) return
 
-			lastRef.current = root.contains(element) ? { element, owner: findOwner(element, root) } : null
+			lastRef.current = holds(root, element) ? { element, owner: findOwner(element, root) } : null
 		}
 
 		const forget = (event: FocusEvent) => {
@@ -184,6 +210,11 @@ export function useFocusKeep(
 			})
 		}
 
+		// A press outside the root. The blur that follows it is not a loss.
+		const leave = (event: PointerEvent) => {
+			if (!(event.target instanceof Node) || !root.contains(event.target)) lastRef.current = null
+		}
+
 		const active = doc.activeElement
 
 		// A new root gives back the focus that the old root lost.
@@ -191,7 +222,7 @@ export function useFocusKeep(
 			lastRef.current = { ...lastRef.current, owner: root }
 
 			keep()
-		} else if (active && root.contains(active)) {
+		} else if (active && holds(root, active)) {
 			lastRef.current = { element: active, owner: findOwner(active, root) }
 		}
 
@@ -201,12 +232,16 @@ export function useFocusKeep(
 
 		doc.addEventListener('focusout', forget)
 
+		doc.addEventListener('pointerdown', leave, true)
+
 		observer.observe(root, { childList: true, subtree: true })
 
 		return () => {
 			doc.removeEventListener('focusin', track)
 
 			doc.removeEventListener('focusout', forget)
+
+			doc.removeEventListener('pointerdown', leave, true)
 
 			observer.disconnect()
 

@@ -494,6 +494,70 @@ describe('Grid error state', () => {
 	})
 })
 
+describe('Grid focus keep', () => {
+	type Row = { id: number; name: string }
+
+	const columns: GridColumn<Row>[] = [{ id: 'name', title: 'Name', cell: (row) => row.name }]
+
+	const rows: Row[] = [{ id: 1, name: 'Alice' }]
+
+	const getKey = (row: Row) => row.id
+
+	/** A button. A click on it removes it from the DOM. */
+	function Dismiss() {
+		const [shown, setShown] = useState(true)
+
+		return shown && <Button onClick={() => setShown(false)}>Dismiss</Button>
+	}
+
+	function ToolbarOnce({ navigable }: { navigable?: boolean }) {
+		return (
+			<Grid
+				tableProps={{ 'aria-label': 'People' }}
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				navigable={navigable}
+				toolbar={<Dismiss />}
+			/>
+		)
+	}
+
+	function FooterOnce() {
+		return (
+			<Grid
+				tableProps={{ 'aria-label': 'People' }}
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				footer={{ content: () => <Dismiss /> }}
+			/>
+		)
+	}
+
+	// The control leaves the DOM with the focus. The focus stays in the grid on
+	// its `<table>`, and does not fall to the page (WCAG 2.4.3).
+	// A cursor grid has the `grid` role on its `<table>`.
+	it.each([
+		['the toolbar', <ToolbarOnce key="toolbar" />, 'table'],
+		['the toolbar of a cursor grid', <ToolbarOnce key="cursor" navigable />, 'grid'],
+		['the footer', <FooterOnce key="footer" />, 'table'],
+	] as const)(
+		'gives the focus to the table when a focused control of %s leaves',
+		async (_, grid, role) => {
+			const user = setupUser()
+
+			renderUI(grid)
+
+			await user.click(screen.getByRole('button', { name: 'Dismiss' }))
+
+			expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument()
+
+			await waitFor(() => expect(screen.getByRole(role, { name: 'People' })).toHaveFocus())
+		},
+	)
+})
+
 describe('Grid pagination semantics', () => {
 	type Row = { id: number; name: string }
 
