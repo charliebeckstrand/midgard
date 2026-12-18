@@ -178,8 +178,15 @@ describe('useTruncation (real browser)', () => {
 		async ({ slack, result }) => {
 			const text = 'medium length'
 
-			// The box is border-box, so its width holds the padding.
-			await renderArmed(text, { width: textWidth(text) + 16 + slack, paddingInlineStart: 16 })
+			const width = textWidth(text)
+
+			// The width of the text depends on the fonts of the machine. The padding
+			// puts the end of the text at 0.9 of a pixel, so the integer widths round
+			// the same way on each machine. The box is border-box, so its width holds
+			// the padding.
+			const padding = 16 + ((1.9 - (width % 1)) % 1)
+
+			await renderArmed(text, { width: padding + width + slack, paddingInlineStart: padding })
 
 			const label = screen.getByTestId('label')
 
