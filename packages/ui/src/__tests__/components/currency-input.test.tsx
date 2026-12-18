@@ -139,6 +139,36 @@ describe('CurrencyInput', () => {
 		expect(input.value).toBe('10.00')
 	})
 
+	it('clamps the amount to max on commit', async () => {
+		const { input, user, onValueChange } = renderCurrency({ max: 100 })
+
+		await user.type(input, '250')
+
+		expect(onValueChange).toHaveBeenLastCalledWith(250)
+
+		await user.tab()
+
+		expect(onValueChange).toHaveBeenLastCalledWith(100)
+
+		expect(input.value).toBe('100.00')
+	})
+
+	it('clamps the amount to max on Enter', async () => {
+		const { input, user, onValueChange } = renderCurrency({ max: 100 })
+
+		await user.type(input, '250{Enter}')
+
+		expect(onValueChange).toHaveBeenLastCalledWith(100)
+
+		expect(input.value).toBe('100.00')
+	})
+
+	it('does not write max to the text field', () => {
+		const { input } = renderCurrency({ max: 100 })
+
+		expect(input).not.toHaveAttribute('max')
+	})
+
 	it('renders the currency symbol as a prefix alongside the grouped value', () => {
 		const { container, input } = renderCurrency({ defaultValue: 1234.56 })
 
