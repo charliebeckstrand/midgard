@@ -49,6 +49,7 @@ For `ui`, read [`packages/ui/REFERENCE.md`](packages/ui/REFERENCE.md): its §4 g
 For an app or another package, read its README.
 The sections of [CONVENTIONS.md](CONVENTIONS.md) are rule files in `.claude/rules/conventions/`, which load by file path (CONVENTIONS.md, "Sections").
 Do not read a section file that the task does not reach.
+Open each file with the Read tool before you change it, so that its rule files load.
 
 3.2 Get assent to the approach before you start a change of these kinds:
 
@@ -64,25 +65,21 @@ Give each proposal or explanation of a feature, a data model, or a change of arc
 Show the person its diagrams and each flaw that it finds.
 When a picture explains a flow, a structure, or a comparison better than text, use the [`diagram`](.claude/skills/diagram/SKILL.md) skill.
 
-3.3 [asgard `.claude/docs/midgard.md`](https://github.com/charliebeckstrand/asgard/blob/main/.claude/docs/midgard.md) is the one record of the contract between Midgard and asgard.
-Read it before you change a call to bifrost.
-When the contract changes, update that file in asgard.
-
 ### While you work
 
-3.4 When the answer needs more than about ten files that you do not know, delegate the research to the [`scout`](.claude/agents/scout.md) agent, one task each.
+3.3 When the answer needs more than about ten files that you do not know, delegate the research to the [`scout`](.claude/agents/scout.md) agent, one task each.
 Read a smaller set, or a set that you know, directly.
 `scout` reads neither this file nor your context.
 Give it the question, the form of the answer, the paths, and each rule that the task needs.
 A subagent does not commit, push, or run `pnpm check`, because two gates at once run out of memory.
 Get assent before you run more than three subagents at a time, unless a command that the person started sets its own limit.
 
-3.5 In a project with threads, give each independent item of a task its own thread.
+3.4 In a project with threads, give each independent item of a task its own thread.
 Each pull request of a plan is one item.
 Get assent to the list of items before you start the threads.
 Run at most five of these threads at a time, and queue the other items.
 
-3.6 When you change a file of the repository, follow the [`workflow`](.claude/skills/workflow/SKILL.md) skill.
+3.5 When you change a file of the repository, follow the [`workflow`](.claude/skills/workflow/SKILL.md) skill.
 It gives the tests, the docs, the gate, the browser check, the review, the pull request, and its CI.
 
 ## 4. Version Control and Deployment
