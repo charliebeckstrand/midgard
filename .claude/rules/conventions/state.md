@@ -18,3 +18,7 @@ The TSDoc of `auth/config` and `auth/proxy` gives the rewrites and the session g
 6.4 A client request to `/api/*` goes through TanStack Query, with the requests in `<feature>-api.ts` and the keys and hooks in `<feature>-queries.ts`.
 Seed a query from a server page with `seed` and `seededQuery` (`shared/queries`), not a plain `initialData`.
 A mutation writes its result into the cache with `setQueryData`.
+
+6.5 [asgard `.claude/docs/midgard.md`](https://github.com/charliebeckstrand/asgard/blob/main/.claude/docs/midgard.md) is the one record of the contract between Midgard and asgard.
+Read it before you change a call to bifrost.
+When the contract changes, update that file in asgard.

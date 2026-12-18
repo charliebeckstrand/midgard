@@ -5,7 +5,7 @@ This part of the [`audit`](SKILL.md) skill gives the hand-off of each step to a 
 ## 1. Sessions
 
 1.1 Give each step that the reader orders to its own session: one step, one session, one pull request.
-Each step is an item of [`CLAUDE.md`](../../../CLAUDE.md) §3.5: get the assent of the reader to the list of steps, and run at most five fix sessions at a time.
+Each step is an item of [`CLAUDE.md`](../../../CLAUDE.md) §3.4: get the assent of the reader to the list of steps, and run at most five fix sessions at a time.
 Never hand over a step whose gate question is open.
 
 1.2 Run in sequence two steps whose file sets share a file, in the merge order.

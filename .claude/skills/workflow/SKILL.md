@@ -49,7 +49,7 @@ Update the related surface index in `packages/ui/docs` in the same commit ([CONV
 2.2 When you change behavior, search the Markdown, the TSDoc, and the comments for each name that the change touches.
 Names include an export, a prop, a key, a data attribute, a CSS variable, and a file name.
 Search for a key alone and with its owner, such as `toast` and `sou.toast`, because a comment often names a key alone.
-When the matches reach more than about ten files that you do not know, give the search to the [`scout`](../../agents/scout.md) agent (CLAUDE.md §3.4).
+When the matches reach more than about ten files that you do not know, give the search to the [`scout`](../../agents/scout.md) agent (CLAUDE.md §3.3).
 Correct each sentence that the change makes false.
 
 ## 3. Commit and gate

@@ -15,7 +15,9 @@ Each file in the folder has the name of its reader, such as `ui.md`.
 The documentation folder also holds §13, the docs site, in `site.md`.
 The heading of each file gives the number of its section, such as `## 5. Styling`.
 Each clause keeps its number, so a citation such as `CONVENTIONS §10.3` names the clause in a file of §10.
-Claude Code loads a rule file when it reads or edits a file that matches the paths of the rule.
+Claude Code loads a rule file when the Read, Edit, or Write tool opens a file that matches the paths of the rule.
+`cat` or `head` on one such file also loads it.
+A search, or a change with `sed`, does not load a rule file.
 A file with no paths loads in each session.
 The `paths` list at the top of each file is the one record of the files that load it.
 A clause that applies to only some files of its section goes in a file of the section with narrower paths, such as `components/ui.md`.
