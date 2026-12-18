@@ -88,6 +88,9 @@ describe('usePanelFit (real browser)', () => {
 
 		rerender(<Probe dragged />)
 
+		// An observer that the drag leaves running takes its rest box first.
+		await frames()
+
 		content().style.height = '250px'
 
 		expect(await readPins()).toEqual(NO_PIN)
