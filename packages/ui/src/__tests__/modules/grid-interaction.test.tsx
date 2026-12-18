@@ -371,24 +371,23 @@ describe('Grid error state', () => {
 		expect(bySlot(document.body, 'icon')).not.toBeInTheDocument()
 	})
 
-	// The Retry button leaves the DOM when the retry loads. The focus stays in the
-	// grid on its `<table>`, and does not fall to the page (WCAG 2.4.3).
-	it('gives the focus to the table when a focused Retry leaves', async () => {
+	function Retrying() {
+		const [failed, setFailed] = useState(true)
+
+		return (
+			<Grid
+				tableProps={{ 'aria-label': 'People' }}
+				columns={columns}
+				rows={failed ? [] : rows}
+				getKey={getKey}
+				error={failed && <Button onClick={() => setFailed(false)}>Retry</Button>}
+			/>
+		)
+	}
+
+	/** Presses Retry, and returns the table once it holds the focus. */
+	async function retryToTable(): Promise<HTMLElement> {
 		const user = setupUser()
-
-		function Retrying() {
-			const [failed, setFailed] = useState(true)
-
-			return (
-				<Grid
-					tableProps={{ 'aria-label': 'People' }}
-					columns={columns}
-					rows={failed ? [] : rows}
-					getKey={getKey}
-					error={failed && <Button onClick={() => setFailed(false)}>Retry</Button>}
-				/>
-			)
-		}
 
 		renderUI(<Retrying />)
 
@@ -400,6 +399,14 @@ describe('Grid error state', () => {
 
 		await waitFor(() => expect(table).toHaveFocus())
 
+		return table
+	}
+
+	// The Retry button leaves the DOM when the retry loads. The focus stays in the
+	// grid on its `<table>`, and does not fall to the page (WCAG 2.4.3).
+	it('gives the focus to the table when a focused Retry leaves', async () => {
+		const table = await retryToTable()
+
 		// The table is focusable only while it holds the focus. At rest, a click in
 		// a cell does not focus it, so Tab goes on from the place of the click.
 		act(() => table.blur())
@@ -407,20 +414,23 @@ describe('Grid error state', () => {
 		expect(table).not.toHaveAttribute('tabindex')
 	})
 
-	it('gives the table no tabindex at rest', () => {
-		renderUI(
-			<Grid
-				tableProps={{ 'aria-label': 'People' }}
-				columns={columns}
-				rows={rows}
-				getKey={getKey}
-			/>,
-		)
+	// A switch of the window blurs the table. The table stays focusable, so the
+	// focus comes back to it.
+	it('keeps the table focusable through a blur from a switch of the window', async ({ signal }) => {
+		const table = await retryToTable()
 
-		expect(screen.getByRole('table', { name: 'People' })).not.toHaveAttribute('tabindex')
+		signal.throwIfAborted()
+
+		const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+
+		act(() => table.blur())
+
+		expect(table).toHaveAttribute('tabindex', '-1')
+
+		hasFocus.mockRestore()
 	})
 
-	it('gives the table no tabindex at rest', () => {
+	it('gives the table no tabindex at rest, and the ring of the table', () => {
 		renderUI(
 			<Grid
 				tableProps={{ 'aria-label': 'People' }}
@@ -430,7 +440,12 @@ describe('Grid error state', () => {
 			/>,
 		)
 
-		expect(screen.getByRole('table', { name: 'People' })).not.toHaveAttribute('tabindex')
+		const table = screen.getByRole('table', { name: 'People' })
+
+		expect(table).not.toHaveAttribute('tabindex')
+
+		// The keep can give the table the focus, so it shows the inset ring.
+		expect(table).toHaveClass('[&:not([aria-activedescendant])]:focus-visible:ring-2')
 	})
 
 	it('falls back to the rows when error is false', () => {
