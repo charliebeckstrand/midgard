@@ -207,10 +207,10 @@ function withDecimalAt(text: string, index: number, decimal: string) {
 	return index < 0 ? text : text.slice(0, index) + decimal + text.slice(index + 1)
 }
 
-// `formatEditing` keeps a sign only at the start, so the caret counts a sign
-// only at index 0. It keeps the other mark only where the typed mark is the
-// decimal, so the caret counts the other mark only there. `prev` is the
-// text before the edit.
+// `formatEditing` keeps a sign only at the start of a signed field, so the
+// caret counts a sign only there. It keeps the other mark only where the typed
+// mark is the decimal, so the caret counts the other mark only there. `prev`
+// is the text before the edit.
 export function isMeaningful(
 	char: string,
 	index: number,
@@ -219,8 +219,9 @@ export function isMeaningful(
 	decimal: string,
 	maxFractionDigits: number,
 	prev: string,
+	signed = true,
 ) {
-	if (char === '-' || char === MINUS_SIGN) return index === 0
+	if (char === '-' || char === MINUS_SIGN) return signed && index === 0
 
 	if ((char >= '0' && char <= '9') || char === decimal) return true
 
@@ -286,19 +287,21 @@ function groupIntegerPart(integerPart: string, hasFraction: boolean, locale: str
 }
 
 // `prev` is the text before the edit, which the field wrote. The format
-// compares `raw` with it to find the other mark that the user typed.
+// compares `raw` with it to find the other mark that the user typed. A field
+// that is not `signed` removes each sign.
 export function formatEditing(
 	raw: string,
 	locale: string | undefined,
 	decimal: string,
 	maxFractionDigits: number,
 	prev: string,
+	signed = true,
 ) {
 	// The display can hold the locale minus sign U+2212. It becomes "-" before
 	// the filter, which keeps only the ASCII sign.
-	const signed = raw.replace(MINUS_SIGNS, '-')
+	const ascii = raw.replace(MINUS_SIGNS, '-')
 
-	// The minus sign and "-" have the same length, so the index holds in `signed`.
+	// The minus sign and "-" have the same length, so the index holds in `ascii`.
 	const otherIndex = decimalIndexAfterEdit(
 		raw,
 		prev,
@@ -309,14 +312,14 @@ export function formatEditing(
 
 	// The text splits at the other mark when it is the decimal, and the result
 	// keeps the typed mark. A later digit can then make it a group mark.
-	const mark = otherIndex < 0 ? decimal : signed.charAt(otherIndex)
+	const mark = otherIndex < 0 ? decimal : ascii.charAt(otherIndex)
 
-	const withoutDisallowed = withDecimalAt(signed, otherIndex, decimal).replace(
+	const withoutDisallowed = withDecimalAt(ascii, otherIndex, decimal).replace(
 		disallowedRe(decimal),
 		'',
 	)
 
-	const negative = withoutDisallowed.startsWith('-')
+	const negative = signed && withoutDisallowed.startsWith('-')
 
 	const cleaned = collapseExtraDecimals(withoutDisallowed.replace(/-/g, ''), decimal)
 

@@ -8,6 +8,7 @@ import { useFormattedInput } from '../../hooks/use-formatted-input'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useLocale } from '../../providers/locale/context'
 import type { CurrencyText } from '../../server/currency-text'
+import { clamp } from '../../utilities/clamp'
 import { isComposing } from '../../utilities/is-composing'
 import type { InputProps } from '../input'
 import { Input } from '../input'
@@ -22,7 +23,7 @@ import { useCurrencyInputFormatting } from './use-currency-input-formatting'
 /** Props for {@link CurrencyInput}: {@link InputProps} with a numeric value, a number-valued change callback, and `currency`/`locale`/`precision` formatting controls. */
 export type CurrencyInputProps = Omit<
 	InputProps,
-	'type' | 'inputMode' | 'value' | 'defaultValue' | 'onChange' | 'onValueChange'
+	'type' | 'inputMode' | 'value' | 'defaultValue' | 'onChange' | 'onValueChange' | 'min'
 > & {
 	/**
 	 * The value of a controlled field.
@@ -63,6 +64,14 @@ export type CurrencyInputProps = Omit<
 	currencyText?: CurrencyText
 	/** Override the number of fraction digits. When omitted, uses the currency's standard fraction digits. */
 	precision?: number
+	/**
+	 * The lowest amount. A commit on blur or `Enter` clamps to it. A `min` of
+	 * zero or more removes a typed minus sign, and a phone shows a decimal
+	 * keypad. A `min` below zero keeps the minus sign, and a phone shows its
+	 * text keyboard, because the decimal keypad has no minus key.
+	 * @defaultValue 0
+	 */
+	min?: number
 }
 
 /**
@@ -108,6 +117,10 @@ export type CurrencyInputProps = Omit<
  * Else it is a group mark, so "1,234" that the user types in an en-US field
  * gives 1234. The text keeps the typed mark, so a later digit can change it to
  * a group mark. After blur, the display writes the locale decimal.
+ *
+ * The field takes a negative amount only when `min` is below zero, because the
+ * decimal keypad has no minus key. The rule is the same as in
+ * {@link NumberInput}, but here `min` is 0 by default.
  * @see {@link Input}
  * @see {@link NumberInput}
  * @see {@link useCurrencyInputFormatting}
@@ -120,6 +133,7 @@ export function CurrencyInput({
 	locale,
 	currencyText,
 	precision,
+	min = 0,
 	prefix,
 	suffix,
 	onBlur,
@@ -166,6 +180,8 @@ export function CurrencyInput({
 
 	const parse = (editing: string) => parseEditing(editing, group, decimal, maxFractionDigits)
 
+	const signed = min < 0
+
 	// A new value that the buffer does not hold came from outside (a controlled
 	// parent, a form reset), so the buffer ends and the field shows that value.
 	// The field keeps focus. The check runs only when the value changes: a bound
@@ -195,7 +211,9 @@ export function CurrencyInput({
 	const commitBuffer = () => {
 		if (editingText === null) return
 
-		const parsed = parse(editingText)
+		const typed = parse(editingText)
+
+		const parsed = typed === undefined ? undefined : clamp(typed, min, Number.POSITIVE_INFINITY)
 
 		if (parsed !== amount) setAmount(parsed)
 
@@ -207,9 +225,9 @@ export function CurrencyInput({
 	// before the edit. The format compares the edit with it to find the other
 	// mark that the user typed.
 	const { ref: setRefs, reformat } = useFormattedInput({
-		format: (raw) => formatEditing(raw, resolvedLocale, decimal, maxFractionDigits, text),
+		format: (raw) => formatEditing(raw, resolvedLocale, decimal, maxFractionDigits, text, signed),
 		meaningful: (char, index, edited) =>
-			isMeaningful(char, index, edited, group, decimal, maxFractionDigits, text),
+			isMeaningful(char, index, edited, group, decimal, maxFractionDigits, text, signed),
 		atEnd: 'jump',
 		ref: joinedRef,
 	})
@@ -219,7 +237,9 @@ export function CurrencyInput({
 			ref={setRefs}
 			data-slot="currency-input"
 			type="text"
-			inputMode="decimal"
+			// The decimal keypad of a phone has no minus key, so only a field
+			// that cannot go below zero takes it.
+			inputMode={signed ? undefined : 'decimal'}
 			prefix={symbolIsPrefix ? symbolAffix : prefix}
 			suffix={symbolIsPrefix ? suffix : symbolAffix}
 			aria-describedby={ariaDescribedBy}

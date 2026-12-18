@@ -29,6 +29,12 @@ describe('isMeaningful', () => {
 		expect(isMeaningful('-', 0, '-1', ',', '.', 2, '')).toBe(true)
 	})
 
+	it('does not count a minus sign in a field that is not signed', () => {
+		expect(isMeaningful('-', 0, '-1', ',', '.', 2, '', false)).toBe(false)
+
+		expect(isMeaningful('\u2212', 0, '\u22121', ',', '.', 2, '', false)).toBe(false)
+	})
+
 	it('treats the minus sign U+2212 at index 0 as meaningful, as formatEditing keeps it as "-"', () => {
 		expect(isMeaningful('\u2212', 0, '\u22121', '.', ',', 2, '')).toBe(true)
 	})
@@ -81,6 +87,14 @@ describe('isMeaningful', () => {
 })
 
 describe('formatEditing', () => {
+	it.each([
+		['-1234', '1,234'],
+		['\u22121234', '1,234'],
+		['1-2', '12'],
+	])('removes each sign of %s in a field that is not signed', (raw, expected) => {
+		expect(formatEditing(raw, 'en-US', '.', 2, '', false)).toBe(expected)
+	})
+
 	it.each([
 		[
 			'keeps every digit of an integer run past 2^53',
