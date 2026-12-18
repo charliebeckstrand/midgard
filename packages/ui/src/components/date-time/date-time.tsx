@@ -59,7 +59,7 @@ export type DateTimeProps = Omit<ComponentProps<'time'>, 'dateTime' | 'children'
  * // A server loader writes the text: formatDateText(user.created_at, { dateStyle: 'medium', timeZone: 'UTC' })
  * <DateTime value={createdText} />
  *
- * // A raw value in a set zone: the text from the first paint.
+ * // A raw value in a set zone, under a provider locale: the text from the first paint.
  * <DateTime value={race.polls_close} format={{ timeStyle: 'short', timeZone: 'America/Chicago' }} />
  *
  * // A raw value in the zone of the reader: a skeleton, then the text in the browser after hydration.

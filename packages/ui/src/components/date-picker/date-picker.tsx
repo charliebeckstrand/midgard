@@ -36,8 +36,8 @@ export type DatePickerSingleProps = {
 	/**
 	 * The text that a server wrote for the date, from `formatDateText` in
 	 * `ui/server`. The trigger shows it from the first paint while the value is
-	 * that date and the picker reads the locale of the text, and the browser
-	 * writes another label. Write the day in UTC, in the locale and the format of the
+	 * that date and the picker reads the locale of the text. Else the picker
+	 * writes its own label. Write the day in UTC, in the locale and the format of the
 	 * label, such as `formatDateText('2026-06-15', { dateStyle: 'medium', timeZone: 'UTC' })`.
 	 * The typed field of `input` shows its own text, so `input` does not read it.
 	 * A pinned `format` paints on the server with no text, and a text wins over it.
@@ -89,8 +89,8 @@ export type DatePickerRangeProps = {
 	/**
 	 * The text that a server wrote for the range, from `formatDateText` in
 	 * `ui/server` with the pair of days. The trigger shows it from the first paint
-	 * while the value is that range and the picker reads the locale of the text,
-	 * and the browser writes another label. Write the days in UTC, in the locale and the format of the
+	 * while the value is that range and the picker reads the locale of the text.
+	 * Else the picker writes its own label. Write the days in UTC, in the locale and the format of the
 	 * label, such as `formatDateText(['2026-06-15', '2026-06-20'], { dateStyle: 'medium', timeZone: 'UTC' })`.
 	 */
 	dateText?: DateText

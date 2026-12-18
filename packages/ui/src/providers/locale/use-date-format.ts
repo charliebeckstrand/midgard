@@ -20,8 +20,8 @@ import { useLocale } from './context'
  * format, such as Node on the server and Safari in the browser. Text from the
  * server would then differ from the text of the hydration render, and React
  * would render the tree again from the start. A page that must paint a date in
- * its first frame renders it with `DateTime` in a set zone, or formats it on
- * the server and passes the text.
+ * its first frame renders it with `DateTime` in a set zone under a provider
+ * locale, or formats it on the server and passes the text.
  *
  * @remarks On a page that renders on a server, set the `locale` of the
  * provider. With no locale, the server and the browser can use different
