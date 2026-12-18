@@ -46,6 +46,23 @@ function Keeps({
 	)
 }
 
+/** A keep around a portal that holds a button. `keep` false turns the keep off. */
+function Portaled({ open, keep = true }: { open: boolean; keep?: boolean }) {
+	const [root, setRoot] = useState<HTMLElement | null>(null)
+
+	useFocusKeep(keep ? root : null)
+
+	return (
+		<div ref={setRoot} tabIndex={-1} data-testid="root">
+			{open && (
+				<div data-slot="portal">
+					<button type="button">Item</button>
+				</div>
+			)}
+		</div>
+	)
+}
+
 /** Lets the mutation observers run. */
 const settle = () => act(async () => {})
 
@@ -139,25 +156,24 @@ describe('useFocusKeep', () => {
 	// portal with a `container` in the root does not make its loss a loss of
 	// the keep.
 	it('leaves a focus in a portal in the root to the portal', async () => {
-		function Portaled({ open }: { open: boolean }) {
-			const [root, setRoot] = useState<HTMLElement | null>(null)
-
-			useFocusKeep(root)
-
-			return (
-				<div ref={setRoot} tabIndex={-1} data-testid="root">
-					{open && (
-						<div data-slot="portal">
-							<button type="button">Item</button>
-						</div>
-					)}
-				</div>
-			)
-		}
-
 		const { rerender } = renderUI(<Portaled open />)
 
 		act(() => screen.getByRole('button', { name: 'Item' }).focus())
+
+		rerender(<Portaled open={false} />)
+
+		await settle()
+
+		expect(document.activeElement).toBe(document.body)
+	})
+
+	// The keep starts while the portal holds the focus.
+	it('leaves a focus that a portal in the root held at the start of the keep', async () => {
+		const { rerender } = renderUI(<Portaled open keep={false} />)
+
+		act(() => screen.getByRole('button', { name: 'Item' }).focus())
+
+		rerender(<Portaled open />)
 
 		rerender(<Portaled open={false} />)
 
