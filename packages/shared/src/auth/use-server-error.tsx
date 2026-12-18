@@ -14,8 +14,8 @@ import { ErrorAlert } from './error-alert'
  * @remarks
  * Two pages keep this hook. The email check has no form. The second step keeps
  * one alert for its passkey check and its code form, and the alert is outside
- * the form. The code form remounts when the user changes the type of code, and
- * the remount clears the error state of the form.
+ * the form. When the user changes the type of code, the code form resets, and
+ * the reset clears the error state of the form.
  *
  * @returns The alert to render, or `null` without an error, and the setter.
  * An empty message clears the error. When the user dismisses the alert, the
