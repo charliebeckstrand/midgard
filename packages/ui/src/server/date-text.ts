@@ -43,9 +43,9 @@ function isSpan(
  * server and Safari in the browser. If the browser writes the text again in
  * the hydration render, the text can differ from the HTML of the server, and
  * React then renders the tree again from the start. Thus a date that the first
- * paint must show is written one time, here, and the page passes the text, or
- * the unit keeps the text of the server through hydration, as `DateTime` does
- * in a set zone under a provider locale.
+ * paint must show is written one time, here, and the page passes the text. A
+ * `DateTime` in a set zone under a provider locale also shows its text in the
+ * first paint.
  *
  * @param value - The instant, or a span as a pair of instants. A span gets the
  * text of `formatRange`, which leaves out what the two instants share, such as
