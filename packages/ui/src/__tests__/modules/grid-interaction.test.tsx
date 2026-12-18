@@ -412,6 +412,16 @@ describe('Grid error state', () => {
 		act(() => table.blur())
 
 		expect(table).not.toHaveAttribute('tabindex')
+
+		// The release runs one time. A `tabindex` that another script sets later
+		// stays through a later blur.
+		table.tabIndex = -1
+
+		act(() => table.focus())
+
+		act(() => table.blur())
+
+		expect(table).toHaveAttribute('tabindex', '-1')
 	})
 
 	// A switch of the window blurs the table. The table stays focusable, so the
