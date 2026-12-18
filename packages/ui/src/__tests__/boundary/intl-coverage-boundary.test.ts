@@ -7,7 +7,7 @@ import type {
 	ObjectLiteralExpression,
 	SourceFile,
 	TypeNode,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import {
 	SyntaxKind,
 	isBinaryExpression,
@@ -28,9 +28,9 @@ import {
 	isPropertyAssignment,
 	isStringLiteral,
 	isTemplateExpression,
-} from 'typescript/unstable/ast'
-import type { Checker, Project, Type } from 'typescript/unstable/sync'
-import { TypeFlags, isUnionType } from 'typescript/unstable/sync'
+} from 'typescript/ast'
+import type { Checker, Project, Type } from 'typescript/sync'
+import { TypeFlags, isUnionType } from 'typescript/sync'
 import { afterAll, describe, expect, it } from 'vitest'
 import { TEXT_ATTRIBUTES, isTextName } from '../../../scripts/intl/catalog'
 import { startTypeScript } from '../../../scripts/source/ts-server'

@@ -1,10 +1,5 @@
 import { join } from 'node:path'
-import type {
-	JsxTagNameExpression,
-	Node,
-	TypeNode,
-	TypeReferenceNode,
-} from 'typescript/unstable/ast'
+import type { JsxTagNameExpression, Node, TypeNode, TypeReferenceNode } from 'typescript/ast'
 import {
 	SyntaxKind,
 	isArrowFunction,
@@ -26,14 +21,15 @@ import {
 	isPropertyAccessExpression,
 	isPropertySignatureDeclaration,
 	isReturnStatement,
+	isSignatureDeclaration,
 	isStringLiteral,
 	isTypeAliasDeclaration,
 	isTypeLiteralNode,
 	isTypeReferenceNode,
 	isVariableDeclaration,
-} from 'typescript/unstable/ast'
-import type { Project } from 'typescript/unstable/sync'
-import { SymbolFlags } from 'typescript/unstable/sync'
+} from 'typescript/ast'
+import type { Project } from 'typescript/sync'
+import { SymbolFlags } from 'typescript/sync'
 import { afterAll, describe, expect, it } from 'vitest'
 import { startTypeScript } from '../../../scripts/source/ts-server'
 import { isSourceFile, walkSource } from '../../../scripts/source/walk'
@@ -43,7 +39,6 @@ import {
 	publicBarrels,
 	resolvedSymbol,
 } from '../helpers/public-barrels'
-import { isFunctionLike } from '../helpers/ts-ast'
 import { shippedLayers, srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 
 // `ComponentProps<'tag'>` is the only native-prop base (CONVENTIONS §4.3). It
@@ -309,16 +304,13 @@ function componentFunction(project: Project, node: Node | undefined, depth = 0):
 
 		const declaration = symbol && resolvedSymbol(checker, symbol).valueDeclaration?.resolve(project)
 
-		const found =
-			declaration && declaration !== node
-				? componentFunction(project, declaration, depth + 1)
-				: undefined
+		const found = declaration ? componentFunction(project, declaration, depth + 1) : undefined
 
 		if (found) return found
 
 		const typed = checker.getTypeAtLocation(node)?.getSymbol()?.valueDeclaration?.resolve(project)
 
-		return typed && isFunctionLike(typed) ? typed : undefined
+		return typed && isSignatureDeclaration(typed) ? typed : undefined
 	}
 
 	return undefined
@@ -387,7 +379,7 @@ function returnedExpressions(fn: Node): Node[] {
 			return
 		}
 
-		if (isFunctionLike(node)) return
+		if (isSignatureDeclaration(node)) return
 
 		node.forEachChild(visit)
 	}

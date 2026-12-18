@@ -1,7 +1,8 @@
 import { join } from 'node:path'
-import type { SourceFile } from 'typescript/unstable/ast'
-import type { Project } from 'typescript/unstable/sync'
-import { API } from 'typescript/unstable/sync'
+import type { SourceFile } from 'typescript/ast'
+import { serverFS } from 'typescript/fs'
+import type { Project } from 'typescript/sync'
+import { API } from 'typescript/sync'
 
 // The parse and the checker of TypeScript 7 run in the TypeScript server, not
 // in the test process. A test therefore gets its source files from a project
@@ -73,7 +74,14 @@ export function startTypeScript(
 	const api = new API({
 		cwd: root,
 		fs: {
-			readFile: (file) => texts.get(file) ?? (withhold?.(file) ? '' : undefined),
+			readFile: (file) => texts.get(file) ?? (withhold?.(file) ? '' : serverFS.useOS),
+			fileExists: (file) => texts.has(file) || serverFS.useOS,
+			directoryExists: serverFS.useOS,
+			getAccessibleEntries: serverFS.useOS,
+			realpath: serverFS.useOS,
+			stat: serverFS.useOS,
+			writeFile: serverFS.useOS,
+			removeFile: serverFS.useOS,
 		},
 	})
 
@@ -86,7 +94,7 @@ export function startTypeScript(
 
 		texts.set(config, JSON.stringify({ extends: base, compilerOptions, files, include: [] }))
 
-		const project = api.updateSnapshot({ openProjects: [config] }).getProject(config)
+		const project = api.createSnapshot({ openProjects: [config] }).getConfiguredProject(config)
 
 		if (!project) throw new Error(`the TypeScript server did not open ${config}`)
 

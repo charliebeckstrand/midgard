@@ -1,4 +1,4 @@
-import type { Node, SourceFile, Statement } from 'typescript/unstable/ast'
+import type { Node, SourceFile, Statement } from 'typescript/ast'
 import {
 	isAwaitExpression,
 	isBlock,
@@ -13,7 +13,7 @@ import {
 	isParenthesizedExpression,
 	isPropertyAccessExpression,
 	isSourceFile,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 
 // The cadence rules of STE.md set the spacing and the shape of authored text.
 // Biome does not read Markdown, so these readers measure the parts of the

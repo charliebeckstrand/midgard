@@ -13,7 +13,7 @@ import type {
 	Statement,
 	VariableStatement,
 	WhileStatement,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import {
 	NodeFlags,
 	SyntaxKind,
@@ -50,17 +50,17 @@ import {
 	isOmittedExpression,
 	isParenthesizedExpression,
 	isPropertyAccessExpression,
+	isSignatureDeclaration,
 	isSourceFile as isSourceFileNode,
 	isStringLiteral,
 	isVariableDeclarationList,
 	isVariableStatement,
 	isWhileStatement,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import { afterAll, describe, expect, it } from 'vitest'
 import type { TypeScriptServer } from '../../../scripts/source/ts-server'
 import { startTypeScript } from '../../../scripts/source/ts-server'
 import { isSourceFile, stripSourceComments, walkSource } from '../../../scripts/source/walk'
-import { isFunctionLike } from '../helpers/ts-ast'
 import {
 	collectPatternViolations,
 	docsTestDir,
@@ -408,7 +408,7 @@ function declarationAround(node: Node, name: string): Node | undefined {
 			if (statement) return statement
 		}
 
-		if (isFunctionLike(up)) {
+		if (isSignatureDeclaration(up)) {
 			if (up.parameters.some((parameter) => bindsName(parameter.name, name))) return up
 
 			if (isFunctionExpression(up) && up.name?.text === name) return up

@@ -8,9 +8,11 @@ import type {
 	JSDocLinkCode,
 	JSDocLinkPlain,
 	Node,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import {
+	getJSDocCommentsAndTags,
 	isIdentifier,
+	isJSDoc,
 	isJSDocLink,
 	isJSDocLinkCode,
 	isJSDocLinkPlain,
@@ -19,13 +21,12 @@ import {
 	isMetaProperty,
 	isPropertyAccessExpression,
 	isQualifiedName,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import { afterAll, describe, expect, it } from 'vitest'
 import { extractComments } from '../../../scripts/source/prose'
 import type { TypeScriptServer } from '../../../scripts/source/ts-server'
 import { startTypeScript } from '../../../scripts/source/ts-server'
 import { isSourceFile } from '../../../scripts/source/walk'
-import { docComments } from '../helpers/ts-ast'
 import { srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 
 // A comment that names a file or a symbol states a fact about the tree, and the
@@ -317,7 +318,7 @@ function readDeclarationsAndLinks(server: TypeScriptServer): {
 
 			if (name) declared.add(name)
 
-			for (const doc of docComments(node)) {
+			for (const doc of getJSDocCommentsAndTags(node).filter(isJSDoc)) {
 				for (const part of commentParts(doc)) {
 					const name = isLink(part) ? linkName(part) : undefined
 

@@ -7,7 +7,7 @@ import type {
 	ParameterDeclaration,
 	SourceFile,
 	TypeNode,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import {
 	isAsExpression,
 	isIdentifier,
@@ -18,16 +18,16 @@ import {
 	isObjectBindingPattern,
 	isParenthesizedExpression,
 	isSatisfiesExpression,
+	isSignatureDeclaration,
 	isStringLiteral,
 	isTypeAliasDeclaration,
 	isTypeReferenceNode,
 	isVariableDeclaration,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import { afterAll, describe, expect, it } from 'vitest'
 import type { TypeScriptServer } from '../../../scripts/source/ts-server'
 import { startTypeScript } from '../../../scripts/source/ts-server'
 import { isSourceFile, walkSource } from '../../../scripts/source/walk'
-import { isFunctionLike } from '../helpers/ts-ast'
 import { docsSites, srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 
 // Spread-order boundary. CONVENTIONS.md §3.9 decides what a consumer may
@@ -167,11 +167,11 @@ function sitesIn(file: string, parsed: SourceFile): Site[] {
 	const propsParams: (ParameterDeclaration | undefined)[] = []
 
 	const visit = (node: Node): void => {
-		const takesRef = isFunctionLike(node) && destructuresRef(node.parameters[0])
+		const takesRef = isSignatureDeclaration(node) && destructuresRef(node.parameters[0])
 
 		if (takesRef) refTakers += 1
 
-		const scope = isFunctionLike(node)
+		const scope = isSignatureDeclaration(node)
 
 		if (scope) propsParams.push(node.parameters[0])
 

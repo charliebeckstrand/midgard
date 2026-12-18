@@ -35,15 +35,15 @@ catalog:
   tailwindcss: ^4.3.0
   topojson-client: ^3.1.0
   tsup: ^9.0.0
-  typescript: ^7.0.2
+  typescript: ^7.1.2
   us-atlas: ^3.0.1
   vitest: 5.1.2
   world-atlas: ^2.0.2
 
 # `auth` and `shared` generate their API types with `openapi-typescript`, which
-# reads the JavaScript API of TypeScript through its peer. TypeScript 7 has no
-# such API, so these two packages keep TypeScript 6. The apps and `ui` check
-# with TypeScript 7, and `next build` runs its CLI.
+# reads the JavaScript API of TypeScript 6 through its peer. The API of
+# TypeScript 7 has a different form, so these two packages keep TypeScript 6.
+# The apps and `ui` check with TypeScript 7, and `next build` runs its CLI.
 catalogs:
   typescript6:
     typescript: ^6.0.3

@@ -110,7 +110,7 @@
 			"enabled": false
 		},
 		{
-			"description": "The typescript6 catalog in pnpm-workspace.yaml holds TypeScript 6 for `auth` and `shared`, because `openapi-typescript` reads the JavaScript API of TypeScript, and TypeScript 7 has no such API. A major here removes the reason that the catalog exists. Remove this rule when `openapi-typescript` supports TypeScript 7.",
+			"description": "The typescript6 catalog in pnpm-workspace.yaml holds TypeScript 6 for `auth` and `shared`, because `openapi-typescript` reads the JavaScript API of TypeScript 6, and the API of TypeScript 7 has a different form. A major here removes the reason that the catalog exists. Remove this rule when `openapi-typescript` supports TypeScript 7.",
 			"matchDepTypes": ["pnpm.catalog.typescript6"],
 			"matchPackageNames": ["typescript"],
 			"allowedVersions": "<7"
