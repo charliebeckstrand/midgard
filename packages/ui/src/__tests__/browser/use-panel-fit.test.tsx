@@ -1,0 +1,184 @@
+import type { ReactNode, Ref } from 'react'
+import { useImperativeHandle } from 'react'
+import { describe, expect, it } from 'vitest'
+import { usePanelFit } from '../../hooks/use-panel-fit'
+import type { PanelCeiling } from '../../hooks/use-panel-resize'
+import type { MotionHeightHost } from '../../primitives/motion/context'
+import { frame, frames, renderUI, screen } from '../helpers'
+import { hasIntermediate, sampleTravel, sampleUntil } from './helpers/sample'
+
+/**
+ * Real-browser cases of {@link usePanelFit}: the observer, the travel, and the
+ * host of a content motion. The hook decides from layout and from frames, and
+ * jsdom has neither. `geometry/drawer-fit-travel.test.tsx` holds the travel of
+ * a fit Drawer, and `reduced-motion/drawer-fit-travel.test.tsx` holds the
+ * result for a reader who asks for reduced motion.
+ *
+ * A travel pins the panel with an inline height. A panel that adopts a height
+ * keeps no inline height. Thus each case reads `style.height` to tell the two
+ * apart.
+ */
+
+const CEILING: PanelCeiling = () => 10_000
+
+/** A linear travel that is long enough for a case to act during it. */
+const TRAVEL = { duration: 0.4, ease: 'linear' } as const
+
+type ProbeProps = {
+	enabled?: boolean
+	dragged?: boolean
+	/** Gets the host that the content of the panel tells of its motions. */
+	ref?: Ref<MotionHeightHost>
+	children?: ReactNode
+}
+
+function Probe({ enabled = true, dragged = false, ref, children }: ProbeProps) {
+	const fit = usePanelFit({ enabled, dragged, getCeiling: CEILING, transition: TRAVEL })
+
+	useImperativeHandle(ref, () => fit.host, [fit.host])
+
+	return (
+		<div ref={fit.ref} data-testid="panel" style={{ width: 400 }}>
+			{children ?? <div data-testid="content" style={{ height: 100 }} />}
+		</div>
+	)
+}
+
+const panel = () => screen.getByTestId('panel')
+
+const content = () => screen.getByTestId('content')
+
+/** Reads the inline height of the panel at the end of each of `count` frames. */
+async function readPins(count = 5): Promise<string[]> {
+	const pins: string[] = []
+
+	for (let index = 0; index < count; index++) {
+		await frame()
+
+		pins.push(panel().style.height)
+	}
+
+	return pins
+}
+
+const NO_PIN = ['', '', '', '', '']
+
+/** Renders the probe, and waits for the first delivery, which gives the rest box. */
+async function renderRested(props: ProbeProps = {}) {
+	const view = renderUI(<Probe {...props} />)
+
+	await frames()
+
+	return view
+}
+
+describe('usePanelFit (real browser)', () => {
+	it('adopts the height that comes with a wider panel, with no travel', async () => {
+		await renderRested({ children: <div style={{ aspectRatio: '4' }} /> })
+
+		panel().style.width = '800px'
+
+		expect(await readPins()).toEqual(NO_PIN)
+
+		expect(panel().getBoundingClientRect().height).toBe(200)
+	})
+
+	it('writes no height while a drag holds the panel', async () => {
+		const { rerender } = await renderRested()
+
+		rerender(<Probe dragged />)
+
+		// An observer that the drag leaves running takes its rest box first.
+		await frames()
+
+		content().style.height = '250px'
+
+		expect(await readPins()).toEqual(NO_PIN)
+	})
+
+	it('stops a travel when the fit stands down, and leaves no pin', async () => {
+		const { rerender } = await renderRested()
+
+		content().style.height = '300px'
+
+		await sampleUntil(
+			() => panel().style.height,
+			(pin) => pin !== '',
+		)
+
+		rerender(<Probe enabled={false} />)
+
+		expect(await readPins()).toEqual(NO_PIN)
+	})
+
+	describe('content that moves its own height', () => {
+		const host: { current: MotionHeightHost | null } = { current: null }
+
+		const move = () => {
+			if (!host.current) throw new Error('The probe gave no host.')
+
+			return host.current.move()
+		}
+
+		it('follows each frame of the motion, and takes the landed box as its rest', async () => {
+			await renderRested({ ref: host })
+
+			const end = move()
+
+			for (const height of [120, 140, 160]) {
+				content().style.height = `${height}px`
+
+				await frame()
+			}
+
+			// The motion lands in the task that writes its last height, before the
+			// observer delivers that height.
+			content().style.height = '180px'
+
+			end()
+
+			expect(await readPins()).toEqual(NO_PIN)
+		})
+
+		it('counts a second call of the end function as nothing', async () => {
+			await renderRested({ ref: host })
+
+			const end = move()
+
+			end()
+
+			end()
+
+			const endNext = move()
+
+			content().style.height = '200px'
+
+			expect(await readPins()).toEqual(NO_PIN)
+
+			endNext()
+		})
+
+		it('travels to the height that the content took during a travel', async () => {
+			await renderRested({ ref: host })
+
+			content().style.height = '200px'
+
+			await sampleUntil(
+				() => panel().style.height,
+				(pin) => pin !== '',
+			)
+
+			// The panel is pinned, so the observer sees no change of the content.
+			// The re-read on the arrival finds it.
+			const end = move()
+
+			content().style.height = '300px'
+
+			const samples = await sampleTravel(panel(), 200, 300)
+
+			end()
+
+			expect(hasIntermediate(samples, 200, 300)).toBe(true)
+		})
+	})
+})

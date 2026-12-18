@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react'
 import { useEffect, useRef, useState } from 'react'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { useTruncation } from '../../hooks/use-truncation'
-import { renderUI, screen, waitFor } from '../helpers'
+import { deferred, renderUI, screen, waitFor } from '../helpers'
 import { frames } from '../helpers/frames'
 
 /**
@@ -151,11 +151,140 @@ describe('useTruncation (real browser)', () => {
 		await waitFor(() => expect(verdict()).toBe('truncated'))
 	})
 
-	it('accounts for horizontal padding in the content box', async () => {
-		// 140px box less 90px of padding leaves a 50px content box. The string is
-		// wider than that, so the padding is what decides the answer.
-		await renderArmed('medium length', { width: 140, padding: '0 45px', boxSizing: 'border-box' })
+	/** The width of `text` in the font of the label, on one line, with no box around it. */
+	function textWidth(text: string): number {
+		const span = document.createElement('span')
+
+		span.style.font = single.font as string
+
+		span.style.whiteSpace = 'nowrap'
+
+		span.textContent = text
+
+		document.body.append(span)
+
+		const { width } = span.getBoundingClientRect()
+
+		span.remove()
+
+		return width
+	}
+
+	it.for([
+		{ slack: -0.2, result: 'truncated' },
+		{ slack: 0.2, result: 'fits' },
+	])(
+		'reads $result when the content box inside the padding is $slack px from the text',
+		async ({ slack, result }) => {
+			const text = 'medium length'
+
+			const width = textWidth(text)
+
+			// The width of the text depends on the fonts of the machine. The padding
+			// puts the end of the text at 0.9 of a pixel, so the integer widths round
+			// the same way on each machine. The box is border-box, so its width holds
+			// the padding.
+			const padding = 16 + ((1.9 - (width % 1)) % 1)
+
+			await renderArmed(text, { width: padding + width + slack, paddingInlineStart: padding })
+
+			const label = screen.getByTestId('label')
+
+			// The integer widths see no clip, so only the content box decides the answer.
+			expect(label.scrollWidth).toBe(label.clientWidth)
+
+			await waitFor(() => expect(verdict()).toBe(result))
+		},
+	)
+
+	it('measures again after each commit that changes the text', async () => {
+		const { rerender } = renderUI(<Probe text="short" style={{ width: 120 }} />)
+
+		await userEvent.hover(screen.getByTestId('label'))
+
+		await expect.poll(verdict).toBe('fits')
+
+		rerender(
+			<Probe text="a considerably longer label than the box can hold" style={{ width: 120 }} />,
+		)
 
 		await waitFor(() => expect(verdict()).toBe('truncated'))
+	})
+
+	it('measures again when the fonts finish loading', async () => {
+		const fontsLoaded = deferred<FontFaceSet>()
+
+		vi.spyOn(document.fonts, 'ready', 'get').mockReturnValue(fontsLoaded.promise)
+
+		await renderArmed('a label with several words', { width: 300 })
+
+		await expect.poll(verdict).toBe('fits')
+
+		// A wider spacing stands in for a web font that loads late: the text gets
+		// wider, and the box keeps its width, so no resize tells the hook.
+		screen.getByTestId('label').style.letterSpacing = '12px'
+
+		fontsLoaded.resolve(document.fonts)
+
+		await waitFor(() => expect(verdict()).toBe('truncated'))
+	})
+
+	it('observes the node that replaces the measured element after the arm', async () => {
+		function Reparent() {
+			const [ref, truncated] = useTruncation<HTMLDivElement>()
+
+			const [wrapped, setWrapped] = useState(false)
+
+			const label = (
+				<div ref={ref} data-testid="label" style={{ ...single, width: 700 }}>
+					a label with several words
+				</div>
+			)
+
+			return (
+				<div>
+					{wrapped ? <section>{label}</section> : label}
+					<button type="button" onClick={() => setWrapped(true)}>
+						Wrap
+					</button>
+					<span data-testid="result">{truncated ? 'truncated' : 'fits'}</span>
+				</div>
+			)
+		}
+
+		renderUI(<Reparent />)
+
+		const first = screen.getByTestId('label')
+
+		await userEvent.hover(first)
+
+		await userEvent.click(screen.getByRole('button', { name: 'Wrap' }))
+
+		const next = screen.getByTestId('label')
+
+		expect(next).not.toBe(first)
+
+		await expect.poll(verdict).toBe('fits')
+
+		// A resize with no render: only an observer of the new node can see it.
+		next.style.width = '60px'
+
+		await waitFor(() => expect(verdict()).toBe('truncated'))
+	})
+
+	it('stops observing the element when it unmounts', async () => {
+		const unobserve = vi.spyOn(ResizeObserver.prototype, 'unobserve')
+
+		const { unmount } = renderUI(<Probe text="a label" style={{ width: 300 }} />)
+
+		const label = screen.getByTestId('label')
+
+		await userEvent.hover(label)
+
+		await expect.poll(verdict).toBe('fits')
+
+		unmount()
+
+		expect(unobserve).toHaveBeenCalledWith(label)
 	})
 })
