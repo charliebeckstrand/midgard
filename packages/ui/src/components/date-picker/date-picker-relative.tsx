@@ -11,7 +11,7 @@ import { Badge } from '../badge'
 import { Button } from '../button'
 import { useControlPickerDialog } from '../control/use-control-picker-dialog'
 import { DateInputResetContext, useDateInputResetScope } from '../date-input/context'
-import { DateTimePending } from '../date-time/date-time-pending'
+import { DateTimeText } from '../date-time/date-time-text'
 import { Field, Label } from '../fieldset'
 import { Icon } from '../icon'
 import type { DatePickerBaseProps, DatePickerRelativeProps } from './date-picker'
@@ -94,7 +94,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 			<span data-density="slot" className={cn(k.relative.chips)}>
 				{state.chips.map((chip) => (
 					<Badge key={chip.key} className="shrink-0 whitespace-nowrap">
-						{chip.pending ? <DateTimePending>{chip.label}</DateTimePending> : chip.label}
+						{chip.pending ? <DateTimeText pending>{chip.label}</DateTimeText> : chip.label}
 					</Badge>
 				))}
 			</span>

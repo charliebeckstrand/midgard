@@ -9,11 +9,11 @@ import { PIXEL } from '../../helpers/geometry/tolerance'
 import { serverMarkup } from '../../helpers/hydrate'
 
 /**
- * The server markup of a Calendar, a DatePicker, and a DateTime holds a
- * skeleton of each date label of `Intl`, which waits for hydration. The
- * skeleton holds the label in the locale as text that does not show. Thus the
- * header, the weekday row, the trigger, and the time keep their boxes when the
- * labels replace the skeletons (CONVENTIONS §3.13).
+ * With no locale, the server markup of a Calendar and a DatePicker holds a
+ * skeleton of each date label of `Intl`, which waits for hydration. So does a
+ * DateTime with no zone. The skeleton holds the label as text that does not
+ * show. Thus the header, the weekday row, the trigger, and the time keep their
+ * boxes when the labels replace the skeletons (CONVENTIONS §3.13).
  */
 const START = new Date(2026, 5, 15)
 
@@ -28,17 +28,10 @@ const cases: { name: string; element: ReactElement; selectors: string[]; locale?
 		],
 	},
 	{
-		// The month label `junio de 2026` is wider than the English `June 2026`.
-		name: 'Calendar in es-ES',
-		element: <Calendar value={START} />,
-		selectors: ['[data-slot="calendar-header"] button[data-index="1"]'],
-		locale: 'es-ES',
-	},
-	{
+		// A DateTime with no zone waits for the zone of the reader, in the locale
+		// of the provider.
 		name: 'DateTime in es-ES',
-		element: (
-			<DateTime value="2026-06-15T12:00:00Z" format={{ dateStyle: 'full', timeZone: 'UTC' }} />
-		),
+		element: <DateTime value="2026-06-15T12:00:00Z" format={{ dateStyle: 'full' }} />,
 		selectors: ['time'],
 		locale: 'es-ES',
 	},
@@ -66,7 +59,7 @@ function boxes(container: HTMLElement, selectors: string[]) {
 describe('skeleton of a date label (real browser)', () => {
 	it.each(cases)(
 		'$name keeps the boxes of its labels in the server markup',
-		({ element, selectors, locale = 'en-US' }) => {
+		({ element, selectors, locale }) => {
 			const page = <LocaleProvider locale={locale}>{element}</LocaleProvider>
 
 			const server = attach(serverMarkup(page))
@@ -95,24 +88,18 @@ function textWidth(node: Element): number {
 	return range.getBoundingClientRect().width
 }
 
-describe('skeleton of a DatePicker label in another locale (real browser)', () => {
+describe('skeleton of a DatePicker label (real browser)', () => {
 	// The trigger fills its container, so its box does not show the width of the
-	// label. The skeleton bar must have the width of the text that replaces it:
-	// `15–20 jun 2026` is much shorter than the English `Jun 15 – 20, 2026`.
-	// The numeric default writes the same characters in both locales, so the
-	// provider sets a medium date.
+	// label. The skeleton bar must have the width of the text that replaces it.
 	it.each([
 		['a date', <DatePicker key="date" aria-label="Due" value={START} />],
 		[
 			'a range',
 			<DatePicker key="range" aria-label="Stay" range value={[START, new Date(2026, 5, 20)]} />,
 		],
-	])('gives the skeleton of %s the width of the label in es-ES', (_, element) => {
-		const page = (
-			<LocaleProvider locale="es-ES" dateFormat={{ dateStyle: 'medium' }}>
-				{element}
-			</LocaleProvider>
-		)
+	])('gives the skeleton of %s the width of the label', (_, element) => {
+		// A provider with no locale, so the label waits for the locale of the browser.
+		const page = <LocaleProvider dateFormat={{ dateStyle: 'medium' }}>{element}</LocaleProvider>
 
 		const server = attach(serverMarkup(page))
 

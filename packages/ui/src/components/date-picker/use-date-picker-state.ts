@@ -28,8 +28,8 @@ import { useDatePickerKeyboard } from './use-date-picker-keyboard'
 
 /**
  * The trigger label of a single date: empty with no date, and else the date in
- * the pinned `format`, or in the locale of the provider. Before hydration, the
- * trigger shows the label of the locale in a skeleton (`pending`).
+ * the pinned `format`, or in the locale of the provider. With no locale, the
+ * trigger shows the label in a skeleton before hydration (`pending`).
  *
  * @internal
  */
@@ -261,15 +261,15 @@ export function useDatePickerState({
 		onFooterActivate,
 	})
 
-	// The text of the server in the locale of the picker shows from the first
-	// paint. Other text of `Intl`
-	// waits for hydration, as in `Calendar`. Until then the trigger shows a
-	// skeleton of the label. A pinned `format` writes no `Intl` text.
+	// With a locale, the label shows from the first paint, as in `Calendar`. A
+	// text of the server needs the locale too. With no locale, the label of
+	// `Intl` waits for hydration, and the trigger shows a skeleton of it until
+	// then. A pinned `format` writes no `Intl` text.
 	const hydrated = useHydrated()
 
 	const serverText = value ? serverLabel(dateText, value, value, ambient.locale) : undefined
 
-	const pending = value != null && serverText === undefined && !format && !hydrated
+	const pending = value != null && !format && !hydrated && ambient.locale === undefined
 
 	return {
 		...field,

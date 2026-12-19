@@ -2,7 +2,7 @@
 
 import { useIntl } from '../../primitives/intl/context'
 import { Button } from '../button'
-import { DateTimePending } from '../date-time/date-time-pending'
+import { DateTimeText } from '../date-time/date-time-text'
 import { Popover, PopoverContent, PopoverTrigger } from '../popover'
 import { calendarMessages } from './calendar-messages'
 import { CalendarPickerGrid } from './calendar-picker-grid'
@@ -78,11 +78,7 @@ export function CalendarPicker({
 					data-index={triggerIndex}
 					disabled={disabled}
 				>
-					{pending && monthLabel !== '' ? (
-						<DateTimePending>{monthLabel}</DateTimePending>
-					) : (
-						monthLabel
-					)}
+					{monthLabel !== '' && <DateTimeText pending={pending}>{monthLabel}</DateTimeText>}
 				</Button>
 			</PopoverTrigger>
 			<PopoverContent modal aria-label={intl.formatMessage(calendarMessages.selectMonthYear)}>

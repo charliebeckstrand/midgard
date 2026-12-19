@@ -6,7 +6,7 @@ import { ariaAttr } from '../../core/aria-attr'
 import { MarkScope } from '../../primitives/mark'
 import { k } from '../../recipes/kata/calendar'
 import type { ValidationAttrs } from '../../utilities/validation-attrs'
-import { DateTimePending } from '../date-time/date-time-pending'
+import { DateTimeText } from '../date-time/date-time-text'
 import { CalendarDayCell } from './calendar-day-cell'
 import type { CalendarDayContextValue, CalendarDayProps } from './calendar-internal'
 import { dayOptionId, getDayState } from './calendar-utilities'
@@ -16,11 +16,10 @@ type CalendarGridProps = {
 	onGridKeyDown: KeyboardEventHandler<HTMLElement>
 	/** Short weekday labels, pre-ordered to the active locale's first day. */
 	weekdays: string[]
-	/**
-	 * Whether the labels wait for hydration. Then `weekdays` holds the text of
-	 * their skeletons, and each day has no accessible name of its own.
-	 */
+	/** Whether the weekday labels wait for hydration. Then `weekdays` holds the text of their skeletons. */
 	pending: boolean
+	/** Whether each day has its accessible name. The names wait for hydration. */
+	named: boolean
 	days: Date[]
 	firstDayColumn: number
 	today: Date | null
@@ -80,6 +79,7 @@ export const CalendarGrid = memo(function CalendarGrid({
 	onGridKeyDown,
 	weekdays,
 	pending,
+	named,
 	days,
 	firstDayColumn,
 	today,
@@ -106,7 +106,7 @@ export const CalendarGrid = memo(function CalendarGrid({
 		<div className={k().grid}>
 			{weekdays.map((day) => (
 				<div key={day} className={k().weekday} aria-hidden="true">
-					{pending ? <DateTimePending>{day}</DateTimePending> : day}
+					<DateTimeText pending={pending}>{day}</DateTimeText>
 				</div>
 			))}
 
@@ -147,7 +147,7 @@ export const CalendarGrid = memo(function CalendarGrid({
 								id={listboxId ? dayOptionId(listboxId, date) : undefined}
 								gridColumnStart={gridColumnStart}
 								localeTag={localeTag}
-								named={!pending}
+								named={named}
 								onSelect={onSelect}
 								onMouseEnter={dayProps?.onMouseEnter}
 								onMouseLeave={dayProps?.onMouseLeave}

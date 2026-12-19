@@ -15,7 +15,7 @@ import type { ControlPickerTriggerState } from '../control/control-picker-trigge
 import { ControlPickerTrigger } from '../control/control-picker-trigger'
 import { useControlSurface } from '../control/use-control-surface'
 import { dateInputMessages } from '../date-input/date-input-messages'
-import { DateTimePending } from '../date-time/date-time-pending'
+import { DateTimeText } from '../date-time/date-time-text'
 import { Icon } from '../icon'
 import { SelectionClearButton } from '../input/input-clear-button'
 import type { ClearableOptions } from '../input/input-clearable'
@@ -44,9 +44,8 @@ type DatePickerTriggerProps = {
 	/** Text label for the selected value; ignored when `children` is provided. */
 	displayValue?: string
 	/**
-	 * Whether the label waits for hydration. The text of `Intl` waits for
-	 * hydration, as in `Calendar`, so the trigger shows `displayValue` in a
-	 * skeleton until then.
+	 * Whether the label waits for hydration, as in `Calendar`. The trigger then
+	 * shows `displayValue` in a skeleton.
 	 */
 	pending?: boolean
 	placeholder: string
@@ -117,8 +116,7 @@ export function DatePickerTrigger({
 
 	const showClear = clear !== null && hasValue && !disabled && !readOnly
 
-	// A label that waits for hydration shows as pending.
-	const label = pending ? <DateTimePending>{displayValue}</DateTimePending> : displayValue
+	const label = <DateTimeText pending={pending}>{displayValue}</DateTimeText>
 
 	const valueNode = (
 		<span ref={valueRef} className={k({ truncate }).value}>
