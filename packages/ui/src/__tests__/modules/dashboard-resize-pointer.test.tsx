@@ -3,8 +3,8 @@ import type { Ref } from 'react'
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type {
-	DashboardGestureEndEvent,
-	DashboardGestureStartEvent,
+	DashboardGestureEnd,
+	DashboardGestureStart,
 	DashboardHandle,
 	DashboardLayoutItem,
 } from '../../modules/dashboard'
@@ -20,8 +20,8 @@ const LAYOUT: DashboardLayoutItem[] = [{ id: 'a', x: 0, y: 0, w: 8, h: 10 }]
 /** The spies of one board. */
 type Spies = {
 	onLayout: (next: DashboardLayoutItem[]) => void
-	onResizeStart: (event: DashboardGestureStartEvent) => void
-	onResizeEnd: (event: DashboardGestureEndEvent) => void
+	onResizeStart: (event: DashboardGestureStart) => void
+	onResizeEnd: (event: DashboardGestureEnd) => void
 }
 
 /** A controlled board with one free-form tile and no width floor. */

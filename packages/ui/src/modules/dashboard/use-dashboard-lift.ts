@@ -7,7 +7,7 @@ import type { DashboardCommit } from './dashboard-gesture'
 import type { DashboardCell, DashboardLayoutItem } from './engine/dashboard-layout'
 import { sameGeometry } from './engine/dashboard-layout'
 import type { DashboardStore } from './engine/dashboard-store'
-import type { DashboardGestureEndEvent, DashboardGestureStartEvent } from './types'
+import type { DashboardGestureEnd, DashboardGestureStart } from './types'
 
 /** Options for {@link useDashboardLift}. @internal */
 export type DashboardLiftOptions = {
@@ -16,9 +16,9 @@ export type DashboardLiftOptions = {
 	/** Commits the cells of a step, and returns what the commit leaves. */
 	commit: (cells: readonly DashboardCell[]) => DashboardCommit
 	/** Receives the start of each lift, as the start of a drag. */
-	onDragStart?: (event: DashboardGestureStartEvent) => void
+	onDragStart?: (event: DashboardGestureStart) => void
 	/** Receives the end of each lift, as the end of a drag. */
-	onDragEnd?: (event: DashboardGestureEndEvent) => void
+	onDragEnd?: (event: DashboardGestureEnd) => void
 }
 
 /** What {@link useDashboardLift} returns. @internal */
@@ -69,11 +69,9 @@ export function useDashboardLift({
 }: DashboardLiftOptions): DashboardLiftHandlers {
 	const liveRef = useRef<LiveLift | null>(null)
 
-	const reportDragStart = useStableEvent((event: DashboardGestureStartEvent) =>
-		onDragStart?.(event),
-	)
+	const reportDragStart = useStableEvent((event: DashboardGestureStart) => onDragStart?.(event))
 
-	const reportDragEnd = useStableEvent((event: DashboardGestureEndEvent) => onDragEnd?.(event))
+	const reportDragEnd = useStableEvent((event: DashboardGestureEnd) => onDragEnd?.(event))
 
 	const commitCells = useStableEvent(commit)
 

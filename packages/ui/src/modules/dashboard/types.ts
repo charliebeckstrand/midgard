@@ -78,7 +78,7 @@ export type DashboardHandle = {
 }
 
 /** The payload when a drag, a keyboard lift, or a resize starts. */
-export type DashboardGestureStartEvent = {
+export type DashboardGestureStart = {
 	/** The id of the tile that the gesture moves. */
 	id: string
 	/**
@@ -105,7 +105,7 @@ export type DashboardGestureStartEvent = {
  * and the board then throws the error again. An uncontrolled board keeps the new
  * layout. A controlled board keeps its `value`, so the end is canceled.
  */
-export type DashboardGestureEndEvent = {
+export type DashboardGestureEnd = {
 	/** The id of the tile that the gesture moved. */
 	id: string
 	/** Whether the gesture ended with no change. */

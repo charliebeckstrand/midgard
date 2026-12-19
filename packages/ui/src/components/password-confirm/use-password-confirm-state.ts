@@ -14,7 +14,7 @@ type PasswordConfirmStateOptions = {
 	onMatchChange?: (matched: boolean) => void
 }
 
-type PasswordConfirmStateResult = {
+type PasswordConfirmState = {
 	status: Status
 	setPassword: (value: string) => void
 	setConfirm: (value: string) => void
@@ -40,7 +40,7 @@ type PasswordConfirmStateResult = {
 export function usePasswordConfirmState({
 	disabled = false,
 	onMatchChange,
-}: PasswordConfirmStateOptions = {}): PasswordConfirmStateResult {
+}: PasswordConfirmStateOptions = {}): PasswordConfirmState {
 	const [password, setPassword] = useState('')
 
 	const [confirm, setConfirm] = useState('')

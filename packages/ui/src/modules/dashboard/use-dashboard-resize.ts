@@ -19,8 +19,8 @@ import {
 } from './engine/dashboard-resize'
 import type { DashboardStore } from './engine/dashboard-store'
 import type {
-	DashboardGestureEndEvent,
-	DashboardGestureStartEvent,
+	DashboardGestureEnd,
+	DashboardGestureStart,
 	DashboardResize,
 	DashboardResizeHandlers,
 } from './types'
@@ -34,9 +34,9 @@ export type DashboardResizeOptions = {
 	/** Commits the cells of a preview, and returns what the commit leaves. */
 	commit: (cells: readonly DashboardCell[]) => DashboardCommit
 	/** Receives the start of each pointer resize. */
-	onResizeStart?: (event: DashboardGestureStartEvent) => void
+	onResizeStart?: (event: DashboardGestureStart) => void
 	/** Receives the end of each pointer resize. */
-	onResizeEnd?: (event: DashboardGestureEndEvent) => void
+	onResizeEnd?: (event: DashboardGestureEnd) => void
 }
 
 /**
@@ -83,11 +83,9 @@ export function useDashboardResize({
 	// The handlers read the newest callbacks, and they keep their identity.
 	const commitCells = useStableEvent(commit)
 
-	const reportResizeStart = useStableEvent((event: DashboardGestureStartEvent) =>
-		onResizeStart?.(event),
-	)
+	const reportResizeStart = useStableEvent((event: DashboardGestureStart) => onResizeStart?.(event))
 
-	const reportResizeEnd = useStableEvent((event: DashboardGestureEndEvent) => onResizeEnd?.(event))
+	const reportResizeEnd = useStableEvent((event: DashboardGestureEnd) => onResizeEnd?.(event))
 
 	// The end of the live pointer resize. One resize runs at a time, so a palm that
 	// lands on a second splitter mid-resize starts nothing.
