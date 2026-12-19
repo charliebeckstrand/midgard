@@ -34,24 +34,3 @@ export function sameValues(a: unknown, b: unknown): boolean {
 
 	return false
 }
-
-/**
- * Gives the dirty flag of each field: `true` when the value of the field is not
- * equal to its default, by {@link sameValues}.
- *
- * @remarks The keys of `values` decide the fields, so a key that only the
- * defaults hold gets no flag.
- * @internal
- */
-export function dirtyFields(
-	values: Record<string, unknown>,
-	defaults: Record<string, unknown>,
-): Record<string, boolean> {
-	const flags: Record<string, boolean> = {}
-
-	for (const key in values) {
-		flags[key] = !sameValues(values[key], defaults[key])
-	}
-
-	return flags
-}

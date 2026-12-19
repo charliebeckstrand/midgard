@@ -63,4 +63,82 @@ describe('createFormStore', () => {
 
 		expect(listener).not.toHaveBeenCalled()
 	})
+
+	it('tells the listeners of a field only when an entry of that field changes', () => {
+		const initial = makeState({ name: '', email: '' })
+
+		const { store, publish } = createFormStore(initial)
+
+		const name = vi.fn()
+
+		const email = vi.fn()
+
+		store.subscribeField('name', name)
+
+		store.subscribeField('email', email)
+
+		publish({ ...initial, values: { name: 'Jane', email: '' } })
+
+		expect(name).toHaveBeenCalledOnce()
+
+		expect(email).not.toHaveBeenCalled()
+
+		publish({ ...store.getState(), errors: { email: ['Required'] } })
+
+		expect(name).toHaveBeenCalledOnce()
+
+		expect(email).toHaveBeenCalledOnce()
+
+		publish({
+			...store.getState(),
+			values: { name: 'Jo', email: '' },
+			validatingFields: { email: true },
+		})
+
+		expect(name).toHaveBeenCalledTimes(2)
+
+		expect(email).toHaveBeenCalledTimes(2)
+
+		publish({ ...store.getState(), submitting: true })
+
+		expect(name).toHaveBeenCalledTimes(2)
+
+		expect(email).toHaveBeenCalledTimes(2)
+	})
+
+	it('stops a field listener that unsubscribes, and keeps the other listeners of the field', () => {
+		const initial = makeState({ name: '' })
+
+		const { store, publish } = createFormStore(initial)
+
+		const listener = vi.fn()
+
+		const other = vi.fn()
+
+		const unsubscribe = store.subscribeField('name', listener)
+
+		store.subscribeField('name', other)
+
+		unsubscribe()
+
+		publish({ ...initial, values: { name: 'Jane' } })
+
+		expect(listener).not.toHaveBeenCalled()
+
+		expect(other).toHaveBeenCalledOnce()
+	})
+
+	it('calls only the listeners that a field held when the publish started', () => {
+		const initial = makeState({ name: '' })
+
+		const { store, publish } = createFormStore(initial)
+
+		const late = vi.fn()
+
+		store.subscribeField('name', () => store.subscribeField('name', late))
+
+		publish({ ...initial, values: { name: 'Jane' } })
+
+		expect(late).not.toHaveBeenCalled()
+	})
 })

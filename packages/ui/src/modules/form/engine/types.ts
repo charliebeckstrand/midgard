@@ -110,6 +110,8 @@ export type FormState<T> = {
 	errors: Errors
 	touched: Touched
 	external: Record<string, true>
+	/** The fields whose value differs from its default. */
+	dirty: Record<string, true>
 	/** The {@link FieldCheck} of each field whose validation waits. */
 	checks: Record<string, FieldCheck>
 	/**

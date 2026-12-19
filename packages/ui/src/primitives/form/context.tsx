@@ -14,6 +14,7 @@ export type FormStateValue = {
 	values: Record<string, unknown>
 	errors: Record<string, string[] | undefined>
 	touchedFields: Record<string, boolean>
+	/** The fields whose value differs from its default. A clean field has no entry. */
 	dirtyFields: Record<string, boolean>
 	/** The fields whose validation waits, such as a check on the server. */
 	validatingFields: Record<string, boolean>
@@ -59,6 +60,8 @@ export type FormActions = {
  */
 export type FormStore = {
 	subscribe: (listener: () => void) => () => void
+	/** Subscribes to the changes of one field slice only, so a change of another field does not call `listener`. */
+	subscribeField: (name: string, listener: () => void) => () => void
 	getState: () => FormStateValue
 	getServerState: () => FormStateValue
 }
@@ -251,7 +254,7 @@ export function useFormField(name: string | undefined): FormFieldState | undefin
 	const locked = useControlLock()
 
 	// An unchanged field keeps the reference of its last slice.
-	const slice = useFormSelector(
+	const slice = useFormSelection(
 		(state): FieldSlice | null =>
 			name
 				? {
@@ -263,6 +266,7 @@ export function useFormField(name: string | undefined): FormFieldState | undefin
 					}
 				: null,
 		sameFieldSlice,
+		name,
 	)
 
 	// A locked field refuses the write, so no control changes a locked field.
@@ -376,6 +380,19 @@ export function useFormSelector<S>(
 	select: (state: FormStateValue) => S,
 	equal: (prev: S, next: S) => boolean = sameShallow,
 ): S | undefined {
+	return useFormSelection(select, equal)
+}
+
+/**
+ * The body of {@link useFormSelector}. With `field`, it subscribes to the
+ * changes of that field slice only, so a change of another field does not
+ * read `select` again.
+ */
+function useFormSelection<S>(
+	select: (state: FormStateValue) => S,
+	equal: (prev: S, next: S) => boolean,
+	field?: string,
+): S | undefined {
 	const store = useFormStoreContext()
 
 	// The last input and its selection. The same state and the same `select`
@@ -403,8 +420,17 @@ export function useFormSelector<S>(
 		return selection
 	}
 
+	const subscribe = useCallback(
+		(listener: () => void) => {
+			if (!store) return noopSubscribe()
+
+			return field === undefined ? store.subscribe(listener) : store.subscribeField(field, listener)
+		},
+		[store, field],
+	)
+
 	return useSyncExternalStore(
-		store?.subscribe ?? noopSubscribe,
+		subscribe,
 		() => read(store?.getState()),
 		() => read(store?.getServerState()),
 	)

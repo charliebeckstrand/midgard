@@ -1,4 +1,5 @@
 import { hasFormIssues } from '../../../primitives/form/form-issues'
+import { sameValues } from './form-dirty'
 import type { ValidationRun } from './form-validate'
 import { isSharedValidator, runValidators } from './form-validate'
 import type { Errors, FieldCheck, FormAction, FormState, SettledCheck, Validators } from './types'
@@ -192,6 +193,26 @@ function dropExternal(external: Record<string, true>, name: string): Record<stri
 }
 
 /**
+ * Gives `dirty` after `name` takes `value`: the field joins it when the value
+ * differs from its default, and leaves it when the value is the default again.
+ * It gives the same reference when the field keeps its flag.
+ *
+ * @internal
+ */
+function nextDirty<T>(state: FormState<T>, name: string, value: unknown): Record<string, true> {
+	const dirty = !sameValues(value, state.defaults[name as keyof T])
+
+	if (Object.hasOwn(state.dirty, name) === dirty) return state.dirty
+
+	const next = { ...state.dirty }
+
+	if (dirty) next[name] = true
+	else delete next[name]
+
+	return next
+}
+
+/**
  * Applies the `set-value` action: writes the value, then validates the fields
  * that {@link changeValidationFields} gives. A field in `external` does not
  * run, except for the changed field, which leaves `external`.
@@ -206,8 +227,10 @@ function setFieldValue<T extends Record<string, unknown>>(
 
 	const external = dropExternal(state.external, action.name)
 
+	const dirty = nextDirty(state, action.name, action.value)
+
 	if (action.validateOn === 'submit') {
-		return { ...state, values: nextValues, external }
+		return { ...state, values: nextValues, external, dirty }
 	}
 
 	const fields = action.validate
@@ -230,6 +253,7 @@ function setFieldValue<T extends Record<string, unknown>>(
 		values: nextValues,
 		errors: Object.keys(errors).length > 0 ? { ...state.errors, ...errors } : state.errors,
 		external,
+		dirty,
 		checks: nextChecks(state.checks, run),
 		waits: nextWaits(state.waits, run),
 	}
@@ -336,6 +360,7 @@ export function formReducer<T extends Record<string, unknown>>(
 				...state,
 				values: action.values,
 				defaults: action.values,
+				dirty: {},
 				checks: keepSameValueChecks(state.checks, state.values, action.values),
 			}
 		case 'reset': {
@@ -347,6 +372,7 @@ export function formReducer<T extends Record<string, unknown>>(
 				errors: {},
 				touched: {},
 				external: {},
+				dirty: {},
 				checks: {},
 				waits: {},
 				settledIssues: {},
