@@ -28,7 +28,7 @@ type CopyStateOptions = {
 	onCopyError?: (error: unknown) => void
 }
 
-type CopyStateResult = {
+type CopyButtonState = {
 	/** True for `timeout` milliseconds after a copy succeeds. */
 	copied: boolean
 	/** True for `timeout` milliseconds after a clipboard write rejects. */
@@ -80,7 +80,7 @@ export function useCopyButtonState({
 	timeout = 2000,
 	onCopiedChange,
 	onCopyError,
-}: CopyStateOptions): CopyStateResult {
+}: CopyStateOptions): CopyButtonState {
 	const [status, setStatus] = useState<CopyStatus>('rest')
 
 	const intl = useIntl()

@@ -19,7 +19,7 @@ import type { MockInstance } from 'vitest'
 import { afterEach, describe, expect, onTestFinished, vi } from 'vitest'
 import { Dialog, DialogPanel } from '../../components/dialog'
 import type {
-	DashboardGestureEndEvent,
+	DashboardGestureEnd,
 	DashboardHandle,
 	DashboardLayoutItem,
 	DashboardProps,
@@ -785,7 +785,7 @@ describe('Dashboard', () => {
 
 		const saved: DashboardLayoutItem[][] = []
 
-		const ends: DashboardGestureEndEvent[] = []
+		const ends: DashboardGestureEnd[] = []
 
 		renderUI(
 			<Grid

@@ -27,8 +27,8 @@ export {
 } from './engine/dashboard-spec-parse'
 export type {
 	DashboardFilterOptions,
-	DashboardGestureEndEvent,
-	DashboardGestureStartEvent,
+	DashboardGestureEnd,
+	DashboardGestureStart,
 	DashboardHandle,
 	DashboardLayoutOptions,
 	DashboardSelectionOptions,

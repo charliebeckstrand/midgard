@@ -3,7 +3,7 @@
 import type { DashboardCell, DashboardLayoutItem } from './engine/dashboard-layout'
 import { inlineSign, sameGeometry } from './engine/dashboard-layout'
 import type { DashboardStore, DashboardView } from './engine/dashboard-store'
-import type { DashboardGestureEndEvent, DashboardGestureStartEvent } from './types'
+import type { DashboardGestureEnd, DashboardGestureStart } from './types'
 
 /**
  * What a commit leaves. The layout binding runs app code, so a commit catches
@@ -37,7 +37,7 @@ export type DashboardGestureEndCallbacks = {
 	/** Commits the cells of a preview, and returns what the commit leaves. */
 	commit: (cells: readonly DashboardCell[]) => DashboardCommit
 	/** Receives the end of the gesture. */
-	onEnd?: (event: DashboardGestureEndEvent) => void
+	onEnd?: (event: DashboardGestureEnd) => void
 }
 
 /**
@@ -86,7 +86,7 @@ export function startGesture(
 	kind: 'drag' | 'resize',
 	id: string,
 	{ snapshot, pitch, inline }: Pick<DashboardGestureMeasure, 'snapshot' | 'pitch' | 'inline'>,
-	onStart: (event: DashboardGestureStartEvent) => void,
+	onStart: (event: DashboardGestureStart) => void,
 ): void {
 	const { width, layout } = store.getState()
 

@@ -58,8 +58,8 @@ import type { DashboardStore } from './engine/dashboard-store'
 import { createDashboardStore } from './engine/dashboard-store'
 import type {
 	DashboardFilterOptions,
-	DashboardGestureEndEvent,
-	DashboardGestureStartEvent,
+	DashboardGestureEnd,
+	DashboardGestureStart,
 	DashboardHandle,
 	DashboardLayoutOptions,
 	DashboardSelectionOptions,
@@ -260,7 +260,7 @@ export type DashboardProps = AccessibleName &
 		 * `onDragEnd` to bracket the move. A step from the menu of a tile is not a
 		 * drag, and fires neither.
 		 */
-		onDragStart?: (event: DashboardGestureStartEvent) => void
+		onDragStart?: (event: DashboardGestureStart) => void
 		/**
 		 * Fires when a pointer drag or a keyboard lift of a tile ends, with
 		 * `canceled` when it changed nothing. A drop, a cancel, a blur, an edit
@@ -268,11 +268,11 @@ export type DashboardProps = AccessibleName &
 		 * before it starts. Each start has exactly one end. A lift commits each
 		 * step, so its end comes after the last `layout` change of the lift.
 		 */
-		onDragEnd?: (event: DashboardGestureEndEvent) => void
+		onDragEnd?: (event: DashboardGestureEnd) => void
 		/** Fires when a pointer resize starts. */
-		onResizeStart?: (event: DashboardGestureStartEvent) => void
+		onResizeStart?: (event: DashboardGestureStart) => void
 		/** Fires when a pointer resize ends, with `canceled` when it changed nothing. */
-		onResizeEnd?: (event: DashboardGestureEndEvent) => void
+		onResizeEnd?: (event: DashboardGestureEnd) => void
 		/** Fires when a tile boundary catches an error, for a log or a report. */
 		onTileError?: (id: string, error: unknown) => void
 		/**

@@ -27,7 +27,7 @@ import { dragPreview, stackPreview, travelOffset } from './engine/dashboard-drag
 import type { DashboardCell } from './engine/dashboard-layout'
 import { ROW_SUBDIVISION, readingOrder } from './engine/dashboard-layout'
 import type { DashboardStore } from './engine/dashboard-store'
-import type { DashboardGestureEndEvent, DashboardGestureStartEvent } from './types'
+import type { DashboardGestureEnd, DashboardGestureStart } from './types'
 
 /** Options for {@link useDashboardDrag}. @internal */
 export type DashboardDragOptions = {
@@ -38,9 +38,9 @@ export type DashboardDragOptions = {
 	/** Commits the cells of a preview, and returns what the commit leaves. */
 	commit: (cells: readonly DashboardCell[]) => DashboardCommit
 	/** Receives the start of each drag. */
-	onDragStart?: (event: DashboardGestureStartEvent) => void
+	onDragStart?: (event: DashboardGestureStart) => void
 	/** Receives the end of each drag. */
-	onDragEnd?: (event: DashboardGestureEndEvent) => void
+	onDragEnd?: (event: DashboardGestureEnd) => void
 	/** Ends a live keyboard lift. A pointer drag calls it before it starts. */
 	endLift: () => void
 }
@@ -275,11 +275,9 @@ export function useDashboardDrag({
 	// The handlers read the newest callbacks, and they keep their identity.
 	const commitCells = useStableEvent(commit)
 
-	const reportDragStart = useStableEvent((event: DashboardGestureStartEvent) =>
-		onDragStart?.(event),
-	)
+	const reportDragStart = useStableEvent((event: DashboardGestureStart) => onDragStart?.(event))
 
-	const reportDragEnd = useStableEvent((event: DashboardGestureEndEvent) => onDragEnd?.(event))
+	const reportDragEnd = useStableEvent((event: DashboardGestureEnd) => onDragEnd?.(event))
 
 	// The announcements read it after the end of the drag, so it stays until the next start.
 	const sensed = useRef<SensedDrag | null>(null)
