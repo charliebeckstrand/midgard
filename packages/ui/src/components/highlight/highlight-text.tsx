@@ -43,6 +43,9 @@ export function HighlightText({ text, ref, ...props }: HighlightTextProps) {
 
 	const lit = useKeyedValue(scope?.store ?? null, leaf, null)
 
+	// Inside a Highlight, a press on a word moves the media to it.
+	const pressable = scope ? k.word : undefined
+
 	return (
 		<span data-slot="highlight-text" {...props} ref={setRefs}>
 			{parts.map((part) => {
@@ -57,7 +60,7 @@ export function HighlightText({ text, ref, ...props }: HighlightTextProps) {
 						key={word.index}
 						data-slot="highlight-word"
 						data-active={dataAttr(active)}
-						className={cn(scope && k.word, active && k.lit) || undefined}
+						className={active ? cn(pressable, k.lit) : pressable}
 					>
 						{part.text}
 					</span>
