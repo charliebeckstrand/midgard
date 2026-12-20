@@ -97,6 +97,76 @@ describe('Highlight', () => {
 		expect(words[0]).not.toHaveAttribute('data-active')
 	})
 
+	it('keeps the reading order when a part mounts before the parts that it precedes', () => {
+		const media = createRef<HTMLAudioElement>()
+
+		const words: HighlightWord[] = [
+			{ text: 'one', start: 0, end: 1 },
+			{ text: 'two', start: 1, end: 2 },
+		]
+
+		const view = (first: boolean) => (
+			<>
+				<Highlight words={words} media={media}>
+					{first ? <HighlightText text="one" /> : null}
+					<HighlightText text="two" />
+				</Highlight>
+				<audio ref={media}>
+					<track kind="captions" />
+				</audio>
+			</>
+		)
+
+		const { container, rerender } = renderUI(view(false))
+
+		rerender(view(true))
+
+		audioAt(media.current as HTMLAudioElement, 0.5)
+
+		expect(lit(container)).toEqual(['one'])
+
+		audioAt(media.current as HTMLAudioElement, 1.5)
+
+		expect(lit(container)).toEqual(['two'])
+	})
+
+	it('pairs the words again when the text of a part changes', () => {
+		const media = createRef<HTMLAudioElement>()
+
+		const words: HighlightWord[] = [
+			{ text: 'red', start: 0, end: 1 },
+			{ text: 'fox', start: 1, end: 2 },
+		]
+
+		const view = (text: string) => (
+			<>
+				<Highlight words={words} media={media}>
+					<HighlightText text={text} />
+					<HighlightText text="fox" />
+				</Highlight>
+				<audio ref={media}>
+					<track kind="captions" />
+				</audio>
+			</>
+		)
+
+		const { container, rerender } = renderUI(view('a blue'))
+
+		audioAt(media.current as HTMLAudioElement, 0.5)
+
+		expect(lit(container)).toEqual([])
+
+		rerender(view('a red'))
+
+		audioAt(media.current as HTMLAudioElement, 0.6)
+
+		expect(lit(container)).toEqual(['red'])
+
+		audioAt(media.current as HTMLAudioElement, 1.5)
+
+		expect(lit(container)).toEqual(['fox'])
+	})
+
 	it('lights nothing in a pause between two words', () => {
 		const { container, audio } = renderReadAlong()
 

@@ -43,7 +43,7 @@ export function HighlightText({ text, ref, ...props }: HighlightTextProps) {
 	const lit = useKeyedValue(scope?.store ?? null, leaf, null)
 
 	return (
-		<span {...props} ref={setRefs} data-slot="highlight-text">
+		<span data-slot="highlight-text" {...props} ref={setRefs}>
 			{parts.map((part) => {
 				const { word } = part
 
