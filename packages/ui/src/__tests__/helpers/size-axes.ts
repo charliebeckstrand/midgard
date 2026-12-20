@@ -58,6 +58,7 @@ export const SIZE_AXES = {
 	Kbd: ['xs', 'sm', 'md', 'lg', 'xl'],
 	Listbox: ['xs', 'sm', 'md', 'lg', 'xl'],
 	LoadingDots: ['xs', 'sm', 'md', 'lg', 'xl'],
+	LoadingGrid: ['xs', 'sm', 'md', 'lg', 'xl'],
 	LoadingSpinner: ['xs', 'sm', 'md', 'lg', 'xl'],
 	MaskInput: ['xs', 'sm', 'md', 'lg', 'xl'],
 	Menu: ['xs', 'sm', 'md', 'lg', 'xl'],

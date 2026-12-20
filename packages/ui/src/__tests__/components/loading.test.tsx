@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { LoadingDots, LoadingSpinner } from '../../components/loading'
+import { LoadingDots, LoadingGrid, LoadingSpinner } from '../../components/loading'
 import { bySlot, renderUI, screen } from '../helpers'
 
 describe.each([
 	['LoadingDots', LoadingDots, 'loading-dots'],
+	['LoadingGrid', LoadingGrid, 'loading-grid'],
 	['LoadingSpinner', LoadingSpinner, 'loading-spinner'],
 ] as const)('%s', (_name, Loading, slot) => {
 	it(`renders an output with data-slot="${slot}" and a default sr-only label of "Loading"`, () => {
@@ -28,6 +29,38 @@ describe('LoadingDots', () => {
 		const dots = bySlot(container, 'loading-dots')
 
 		expect(dots?.querySelectorAll('[aria-hidden="true"]')).toHaveLength(3)
+	})
+})
+
+describe('LoadingGrid', () => {
+	it('renders nine aria-hidden cells', () => {
+		const { container } = renderUI(<LoadingGrid />)
+
+		const cells = bySlot(container, 'loading-grid')?.querySelectorAll('[data-slot="loading-cell"]')
+
+		expect(cells).toHaveLength(9)
+
+		for (const cell of cells ?? []) expect(cell).toHaveAttribute('aria-hidden', 'true')
+	})
+
+	it('delays each cell by its diagonal, so the wave crosses the grid from the start corner', () => {
+		const { container } = renderUI(<LoadingGrid />)
+
+		const delays = [...container.querySelectorAll('[data-slot="loading-cell"]')].map(
+			(cell) => cell.className.match(/animation-delay:(-?\d+ms)/)?.[1],
+		)
+
+		expect(delays).toEqual([
+			'-600ms',
+			'-450ms',
+			'-300ms',
+			'-450ms',
+			'-300ms',
+			'-150ms',
+			'-300ms',
+			'-150ms',
+			'0ms',
+		])
 	})
 })
 

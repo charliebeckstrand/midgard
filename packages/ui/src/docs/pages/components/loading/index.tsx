@@ -3,7 +3,7 @@ import { ApiTable, Example, ExamplePlayground, PageTabs } from '../../../kit/ind
 import InsideAButton from './inside-a-button.tsx'
 import LoadingPlayground from './playground.tsx'
 
-const TABS = ['Spinner', 'Dots']
+const TABS = ['Spinner', 'Dots', 'Grid']
 
 export default function LoadingPage() {
 	return (

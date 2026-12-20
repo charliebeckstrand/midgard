@@ -37,7 +37,7 @@ import { IconButton, IconButtonSkeleton } from '../../../components/icon-button'
 import { Input } from '../../../components/input'
 import { Kbd } from '../../../components/kbd'
 import { Listbox, ListboxLabel, ListboxOption } from '../../../components/listbox'
-import { LoadingDots, LoadingSpinner } from '../../../components/loading'
+import { LoadingDots, LoadingGrid, LoadingSpinner } from '../../../components/loading'
 import { MaskInput, phoneMask } from '../../../components/mask-input'
 import { Menu, MenuContent, MenuItem, MenuShortcut, MenuTrigger } from '../../../components/menu'
 import { NumberInput } from '../../../components/number-input'
@@ -269,6 +269,7 @@ const FIXTURES: { [N in SizedComponent]: (size: (typeof SIZE_AXES)[N][number]) =
 		</Listbox>
 	),
 	LoadingDots: (size) => <LoadingDots size={size} />,
+	LoadingGrid: (size) => <LoadingGrid size={size} />,
 	LoadingSpinner: (size) => <LoadingSpinner size={size} />,
 	MaskInput: (size) => <MaskInput size={size as never} aria-label="Code" mask={phoneMask()} />,
 	Menu: (size) => (

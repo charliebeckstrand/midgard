@@ -1,6 +1,6 @@
 import { Alert } from '../../../components/alert'
 import { Banner } from '../../../components/banner'
-import { LoadingDots, LoadingSpinner } from '../../../components/loading'
+import { LoadingDots, LoadingGrid, LoadingSpinner } from '../../../components/loading'
 import {
 	ProgressBar,
 	ProgressBarSkeleton,
@@ -13,6 +13,7 @@ import type { Case } from './types'
 export const feedbackCases: readonly Case[] = [
 	{ name: 'loading-spinner', element: <LoadingSpinner key="s" /> },
 	{ name: 'loading-dots', element: <LoadingDots key="ld" /> },
+	{ name: 'loading-grid', element: <LoadingGrid key="lg" /> },
 	{
 		// Determinate progressbar named via aria-label (no associated visible
 		// label in this canonical form).
