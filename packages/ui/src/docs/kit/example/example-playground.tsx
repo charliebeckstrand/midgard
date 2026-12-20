@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 import { Badge } from 'ui/badge'
 import { cn } from 'ui/core'
 import { useHydrated, useScrollRegion } from 'ui/hooks'
@@ -624,16 +624,22 @@ export function ExamplePlayground<P extends object>({
 	// The address holds the picks (`example-playground-search.ts`). The server
 	// renders the page with no address, so the hydration render gives each
 	// field its start, and the picks of the address show in the next render.
-	// The first pick of the reader then holds the picks in state, because a
-	// navigation of the router completes after the event. A text field thus
-	// shows each key at once, and keeps its caret.
+	// A navigation of the router completes after the event of a pick, so the
+	// pick also goes in state, for the entry of the history that it starts
+	// from. A text field thus shows each key at once, and keeps its caret. Each
+	// navigation gives a new entry, so the address then holds the picks again,
+	// also after Back or a link to this page.
 	const [search, setSearch] = useSearchParams()
+
+	const { key } = useLocation()
 
 	const hydrated = useHydrated()
 
-	const [local, setLocal] = useState<Values>()
+	const [local, setLocal] = useState<{ key: string; picked: Values }>()
 
-	const picked = local ?? (hydrated ? readPicks(fields, search) : {})
+	const fromAddress = hydrated ? readPicks(fields, search) : {}
+
+	const picked = local?.key === key ? local.picked : fromAddress
 
 	const values = resolveValues(fields, picked, start)
 
@@ -657,7 +663,7 @@ export function ExamplePlayground<P extends object>({
 						const handleValueChange = (value: Value | undefined) => {
 							const next = { ...picked, [field.name]: value }
 
-							setLocal(next)
+							setLocal({ key, picked: next })
 
 							const nextValues = resolveValues(fields, next, start)
 

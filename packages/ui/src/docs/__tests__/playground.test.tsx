@@ -733,7 +733,7 @@ describe('the address of a playground', () => {
 		expect(instanceProps()).toEqual({})
 	})
 
-	it('shows each change of a text field at once, though the navigation of a data router completes later, and replaces the entry', async () => {
+	it('shows each change of a text field at once, though the navigation of a data router completes later, replaces the entry, and follows a later navigation', async () => {
 		// A loader runs again for a change of the search, so the navigation waits for it.
 		const load = deferred<null>()
 
@@ -764,6 +764,14 @@ describe('the address of a playground', () => {
 
 		// A pick replaces the entry of the history, so Back leaves the page.
 		expect(router.state.historyAction).toBe('REPLACE')
+
+		// A link to the page with no search, such as its sidebar item, gives
+		// each field its start again.
+		await act(() => router.navigate('/'))
+
+		expect(label).toHaveValue('')
+
+		expect(instanceProps()).toEqual({})
 	})
 
 	it('hydrates each field at its start, and shows the picks of the address after hydration', () => {
