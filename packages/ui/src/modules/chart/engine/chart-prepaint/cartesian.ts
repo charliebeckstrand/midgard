@@ -387,9 +387,28 @@ export function plotTextParts(
  * @internal
  */
 function partsKey(parts: readonly ScenePart[]): string {
-	return JSON.stringify(parts, (key, value) =>
-		key === 'at' || key === 'base' || key === 'line' ? undefined : value,
-	)
+	return JSON.stringify(parts.map(keyFields))
+}
+
+/** The fields of a part that {@link partsKey} keys. @internal */
+function keyFields(part: ScenePart) {
+	switch (part.kind) {
+		case 'lines': {
+			const { at, base, ...fields } = part
+
+			return fields
+		}
+		case 'callout': {
+			const { at, line, ...fields } = part
+
+			return fields
+		}
+		default: {
+			const { at, ...fields } = part
+
+			return fields
+		}
+	}
 }
 
 /** The drawing of a cartesian chart at one size, and its marks, or `null` where they have no prepaint. @internal */
