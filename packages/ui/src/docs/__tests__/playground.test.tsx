@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactElement } from 'react'
-import { MemoryRouter, RouterProvider, createMemoryRouter, useLocation } from 'react-router'
+import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { attach } from '../../__tests__/helpers/attach.ts'
 import { deferred } from '../../__tests__/helpers/deferred.ts'
@@ -95,13 +95,26 @@ const meta: ExampleMeta = {
 
 Object.assign(ThingPlayground, meta)
 
-/** Renders `element` in a router, which holds the picks of a playground in its address. */
-function renderInRouter(element: ReactElement, initialEntries = ['/']) {
-	return render(element, {
-		wrapper: ({ children }) => (
-			<MemoryRouter initialEntries={initialEntries}>{children}</MemoryRouter>
-		),
-	})
+// The address of the window before each case.
+const { href: START_HREF } = window.location
+
+/** Gives the window its address back after the case, because a pick of a playground replaces it. */
+function restoreAddress() {
+	onTestFinished(() => window.history.replaceState(null, '', START_HREF))
+}
+
+/** Sets the address of the window to `path` for the case. */
+function visit(path: string) {
+	restoreAddress()
+
+	window.history.replaceState(window.history.state, '', path)
+}
+
+/** Renders `element` in a router, as a page of the docs renders a playground. */
+function renderInRouter(element: ReactElement) {
+	restoreAddress()
+
+	return render(element, { wrapper: MemoryRouter })
 }
 
 /** The props that the instance renders with. */
@@ -661,20 +674,10 @@ describe('a playground that gives a prop to a part', () => {
 })
 
 describe('the address of a playground', () => {
-	/** Shows the search of the address of the router. */
-	function SearchProbe() {
-		return <output data-testid="search">{useLocation().search}</output>
-	}
-
-	/** The search of the address, as `SearchProbe` shows it. */
-	function search(): string {
-		return screen.getByTestId('search').textContent ?? ''
-	}
-
 	it('opens the playground with the picks of the address', () => {
-		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} />, [
-			'/?max=50&disabled=true&orientation=horizontal',
-		])
+		visit('/?max=50&disabled=true&orientation=horizontal')
+
+		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} />)
 
 		expect(instanceProps()).toEqual({ max: 50, disabled: true, orientation: 'horizontal' })
 
@@ -684,68 +687,68 @@ describe('the address of a playground', () => {
 	})
 
 	it('gives a field its start for a parameter that is no value of the field', () => {
-		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} />, [
-			'/?max=many&disabled=yes&orientation=diagonal&page=2',
-		])
+		visit('/?max=many&disabled=yes&orientation=diagonal&page=2')
+
+		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} />)
 
 		expect(instanceProps()).toEqual({})
 	})
 
-	it('writes each pick to the address, keeps the other parameters, and removes a pick of the start', () => {
-		renderInRouter(
-			<>
-				<ExamplePlayground of={ThingPlayground} api={API} />
-				<SearchProbe />
-			</>,
-			['/?debug'],
-		)
+	it('writes each pick to the address, keeps the other parameters and the hash, and removes a pick of the start', () => {
+		visit('/?debug#playground')
+
+		// The router keeps the key of the entry in its state.
+		window.history.replaceState({ key: 'entry' }, '')
+
+		const { state, length } = window.history
+
+		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} />)
 
 		fireEvent.click(screen.getByRole('combobox', { name: 'Disabled' }))
 
 		fireEvent.click(screen.getByRole('option', { name: 'On' }))
 
-		expect(search()).toBe('?debug=&disabled=true')
+		expect(window.location.search).toBe('?debug=&disabled=true')
+
+		expect(window.location.hash).toBe('#playground')
 
 		fireEvent.change(screen.getByRole('spinbutton', { name: 'Max' }), { target: { value: '50' } })
 
-		expect(search()).toBe('?debug=&disabled=true&max=50')
+		expect(window.location.search).toBe('?debug=&disabled=true&max=50')
 
 		// The field of `max` starts at its default.
 		fireEvent.change(screen.getByRole('spinbutton', { name: 'Max' }), { target: { value: '100' } })
 
-		expect(search()).toBe('?debug=&disabled=true')
+		expect(window.location.search).toBe('?debug=&disabled=true')
 
 		expect(instanceProps()).toEqual({ disabled: true })
+
+		// A pick replaces the entry, so Back leaves the page. The entry keeps its
+		// state, so the router finds it after Back and Forward.
+		expect(window.history).toMatchObject({ state, length })
 	})
 
 	it('gives an emptied free field an empty parameter, so a link keeps the prop omitted', () => {
-		renderInRouter(
-			<>
-				<ExamplePlayground of={ThingPlayground} api={API} free={{ label: 'Thing' }} />
-				<SearchProbe />
-			</>,
-		)
+		visit('/')
+
+		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} free={{ label: 'Thing' }} />)
 
 		fireEvent.change(screen.getByRole('textbox', { name: 'Label' }), { target: { value: '' } })
 
-		expect(search()).toBe('?label=')
+		expect(window.location.search).toBe('?label=')
 
 		expect(instanceProps()).toEqual({})
 	})
 
-	it('shows each change of a text field at once, though the navigation of a data router completes later, replaces the entry, and follows a later navigation', async () => {
-		// A loader runs again for a change of the search, so the navigation waits for it.
-		const load = deferred<null>()
+	it('shows each key of a text field at once, and reads the address again after a navigation of the router', async () => {
+		visit('/')
 
 		const router = createMemoryRouter([
 			{
 				path: '/',
 				element: <ExamplePlayground of={ThingPlayground} api={API} free={{ label: '' }} />,
-				loader: ({ request }) => (new URL(request.url).search ? load.promise : null),
 			},
 		])
-
-		await waitFor(() => expect(router.state.initialized).toBe(true))
 
 		onTestFinished(() => router.dispose())
 
@@ -753,20 +756,21 @@ describe('the address of a playground', () => {
 
 		const label = screen.getByRole('textbox', { name: 'Label' })
 
-		// The change event and the render come before the navigation completes.
-		fireEvent.change(label, { target: { value: 'Plan' } })
+		fireEvent.change(label, { target: { value: 'P' } })
 
-		expect(label).toHaveValue('Plan')
+		fireEvent.change(label, { target: { value: 'Pl' } })
 
-		load.resolve(null)
+		expect(label).toHaveValue('Pl')
 
-		await waitFor(() => expect(router.state.location.search).toBe('?label=Plan'))
+		expect(window.location.search).toBe('?label=Pl')
 
-		// A pick replaces the entry of the history, so Back leaves the page.
-		expect(router.state.historyAction).toBe('REPLACE')
+		// A pick does not navigate, so the history keeps one entry for the page.
+		expect(router.state.historyAction).toBe('POP')
 
 		// A link to the page with no search, such as its sidebar item, gives
 		// each field its start again.
+		visit('/')
+
 		await act(() => router.navigate('/'))
 
 		expect(label).toHaveValue('')
@@ -782,9 +786,11 @@ describe('the address of a playground', () => {
 		// The build renders the page with no address.
 		const markup = serverMarkup(<MemoryRouter>{playground}</MemoryRouter>)
 
+		visit('/?max=50')
+
 		const { consoleError, onRecoverableError } = hydrate(
 			attach(markup),
-			<MemoryRouter initialEntries={['/?max=50']}>{playground}</MemoryRouter>,
+			<MemoryRouter>{playground}</MemoryRouter>,
 		)
 
 		expect(consoleError).not.toHaveBeenCalled()

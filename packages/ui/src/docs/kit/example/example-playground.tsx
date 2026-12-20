@@ -1,9 +1,9 @@
 import type { ComponentType, ReactNode } from 'react'
-import { useState } from 'react'
-import { useLocation, useSearchParams } from 'react-router'
+import { useSyncExternalStore } from 'react'
+import { useLocation } from 'react-router'
 import { Badge } from 'ui/badge'
 import { cn } from 'ui/core'
-import { useHydrated, useScrollRegion } from 'ui/hooks'
+import { useScrollRegion } from 'ui/hooks'
 import { Input } from 'ui/input'
 import { Listbox, ListboxDescription, ListboxLabel, ListboxOption, ListboxText } from 'ui/listbox'
 import { NumberInput } from 'ui/number-input'
@@ -29,7 +29,13 @@ import {
 	readPlaygroundProps,
 	withStep,
 } from './example-playground-fields.ts'
-import { buildSearch, readPicks } from './example-playground-search.ts'
+import {
+	readPicks,
+	readSearch,
+	readServerSearch,
+	replaceSearch,
+	subscribeSearch,
+} from './example-playground-search.ts'
 import { FieldLabel } from './use-demo-controls.tsx'
 
 /** The props of the instance, from {@link buildProps}. */
@@ -624,22 +630,15 @@ export function ExamplePlayground<P extends object>({
 	// The address holds the picks (`example-playground-search.ts`). The server
 	// renders the page with no address, so the hydration render gives each
 	// field its start, and the picks of the address show in the next render.
-	// A navigation of the router completes after the event of a pick, so the
-	// pick also goes in state, for the entry of the history that it starts
-	// from. A text field thus shows each key at once, and keeps its caret. Each
-	// navigation gives a new entry, so the address then holds the picks again,
-	// also after Back or a link to this page.
-	const [search, setSearch] = useSearchParams()
+	// A pick replaces the address with no navigation of the router, so the
+	// field shows each key at once. A navigation of the router, such as Back
+	// or a link to this page, renders the playground through `useLocation`, and
+	// the fields then read the new address.
+	useLocation()
 
-	const { key } = useLocation()
+	const search = useSyncExternalStore(subscribeSearch, readSearch, readServerSearch)
 
-	const hydrated = useHydrated()
-
-	const [local, setLocal] = useState<{ key: string; picked: Values }>()
-
-	const fromAddress = hydrated ? readPicks(fields, search) : {}
-
-	const picked = local?.key === key ? local.picked : fromAddress
+	const picked = readPicks(fields, new URLSearchParams(search))
 
 	const values = resolveValues(fields, picked, start)
 
@@ -657,18 +656,12 @@ export function ExamplePlayground<P extends object>({
 			actions={
 				<Rail label={intl.formatMessage(messages.props)}>
 					{fields.map((field) => {
-						// A pick replaces the entry of the history, so Back leaves the
-						// page. The new address has no hash, so the page keeps its scroll
-						// and its focus (`useNavigationScroll`).
-						const handleValueChange = (value: Value | undefined) => {
-							const next = { ...picked, [field.name]: value }
-
-							setLocal({ key, picked: next })
-
-							const nextValues = resolveValues(fields, next, start)
-
-							setSearch((prev) => buildSearch(prev, fields, nextValues, starts), { replace: true })
-						}
+						const handleValueChange = (value: Value | undefined) =>
+							replaceSearch(
+								fields,
+								resolveValues(fields, { ...picked, [field.name]: value }, start),
+								starts,
+							)
 
 						return field.kind === 'choice' ? (
 							<FieldPicker
