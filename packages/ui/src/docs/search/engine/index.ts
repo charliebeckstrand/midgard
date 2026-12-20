@@ -38,8 +38,7 @@ const FIELDS = Object.keys(FIELD_BOOST) as SearchField[]
 export function createSearchIndex<T extends Matchable>(entries: readonly T[]): SearchIndex<T> {
 	const index = new MiniSearch<{ id: number; entry: T }>({
 		fields: FIELDS,
-		extractField: ({ id, entry }, field) =>
-			field === 'id' ? id : (entry[field as SearchField] ?? undefined),
+		extractField: ({ id, entry }, field) => (field === 'id' ? id : entry[field as SearchField]),
 		stringifyField: (value) => (Array.isArray(value) ? value.join(' ') : String(value)),
 		tokenize: tokenizeText,
 		processTerm,

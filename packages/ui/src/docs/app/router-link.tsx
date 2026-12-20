@@ -96,13 +96,16 @@ export function RouterLink({
 	// The URL of the link in the browser, with the basename for a page.
 	const url = isPage ? `${basename.replace(/\/+$/, '')}${href}` : href
 
-	// A second hover or focus does not start the delay again.
+	// Only a page has code to load. A second hover or focus does not start the
+	// delay again.
 	const start = () => {
-		if (!timeout.pending()) timeout.set(() => setPrefetch(true), PREFETCH_DELAY)
+		if (isPage && !timeout.pending()) timeout.set(() => setPrefetch(true), PREFETCH_DELAY)
 	}
 
 	// A press comes just before a click, so it does not wait for the delay.
 	const press = () => {
+		if (!isPage) return
+
 		timeout.clear()
 
 		setPrefetch(true)
@@ -151,7 +154,7 @@ export function RouterLink({
 				onPointerDown={composeEventHandlers(onPointerDown, press)}
 				onPointerCancel={composeEventHandlers(onPointerCancel, cancel)}
 			/>
-			{isPage && prefetch && <PagePreload page={url} />}
+			{prefetch && <PagePreload page={url} />}
 		</>
 	)
 }

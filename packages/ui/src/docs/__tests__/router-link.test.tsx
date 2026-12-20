@@ -303,4 +303,27 @@ describe('RouterLink prefetch', () => {
 
 		expect(preloads()).toBe(0)
 	})
+
+	// Only a page has code to load, so a hash and another host start no delay.
+	it('starts no prefetch for a hash or another host', async ({ clock }) => {
+		renderStub()
+
+		const timers = vi.getTimerCount()
+
+		for (const name of ['Disabled', 'Example']) {
+			const link = screen.getByRole('link', { name })
+
+			fireEvent.pointerDown(link, { pointerType: 'touch' })
+
+			fireEvent.mouseEnter(link)
+
+			fireEvent.focus(link)
+		}
+
+		expect(vi.getTimerCount()).toBe(timers)
+
+		await clock.advance(100)
+
+		expect(preloads()).toBe(0)
+	})
 })

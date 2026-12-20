@@ -5,6 +5,7 @@ import type { ServerBuild } from 'react-router'
 import { createRequestHandler } from 'react-router'
 import { LOCALE_COOKIE } from 'ui/providers/locale'
 import { localeFile } from '../app/language.ts'
+import { FALLBACK } from './target.ts'
 
 // The prerender of React Router renders each page once, in the default
 // locale. This pass renders each page again in each other locale, from the
@@ -80,7 +81,7 @@ export async function prerenderLocales(
 			}
 
 			await writeFile(
-				path.join(clientDir, base, localeFile('__spa-fallback.html', locale)),
+				path.join(clientDir, base, localeFile(FALLBACK, locale)),
 				await render(handler, `${base}/`, locale, { [SPA_MODE]: 'yes' }),
 			)
 		}

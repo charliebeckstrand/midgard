@@ -1,5 +1,6 @@
 import type { DensityStep } from '../../../core/density/steps.ts'
 import { isDensityStep } from '../../../core/density/steps.ts'
+import { capitalizeFirst } from '../../../utilities/capitalize-first.ts'
 import type { BarrelApi, DefaultValue, Literal, Media, PropApi } from '../../plugin/api.ts'
 
 // The fields of a playground, from the API data of its component and of its parts. The
@@ -215,7 +216,7 @@ export function readPlaygroundProps(
 
 /** The name of the prop that sets the first state of the prop `name`: `open` gives `defaultOpen`. */
 function toDefaultName(name: string): string {
-	return `default${name.charAt(0).toUpperCase()}${name.slice(1)}`
+	return `default${capitalizeFirst(name)}`
 }
 
 /**

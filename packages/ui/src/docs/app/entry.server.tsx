@@ -4,11 +4,11 @@ import { ServerRouter } from 'react-router'
 import { DocumentLocale } from './context.ts'
 import { requestLocale } from './language.ts'
 
-// The build renders each page once, to a static file. `prerender` waits for
-// all content. An unlimited chunk size keeps each Suspense boundary in place,
-// so the first layout of the page in the browser is the whole page. The page
-// renders in the locale of the request (`language.ts`). The build renders
-// each page once for each locale.
+// The build renders each page once for each locale, to a static file.
+// `prerender` waits for all content. An unlimited chunk size keeps each
+// Suspense boundary in place, so the first layout of the page in the browser is
+// the whole page. The page renders in the locale of the request
+// (`language.ts`).
 export default async function handleRequest(
 	request: Request,
 	status: number,

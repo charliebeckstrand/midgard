@@ -54,9 +54,9 @@ export default defineConfig({
 	// would also take the lazy modules of Motion, and each page would load them
 	// before it hydrates. The small packages, such as tinykeys, and the Lucide
 	// icons also stay in the shell. The shell chunk also holds the
-	// component events of the Event log, which each page imports. Thus a page
-	// loads a few large chunks and not many small ones, and it makes fewer
-	// requests. A lazy module, such as the sheet of the Event log, then finds
+	// component events (`debug/component-events.ts`), which each page imports.
+	// Thus a page loads a few large chunks and not many small ones, and it makes
+	// fewer requests. A lazy module, such as the API entry, then finds
 	// the modules that it shares with the kit in the kit chunk, and the build
 	// splits no small chunk from them. The API entry stays out of the kit chunk,
 	// because it loads on demand. The code of each page stays in the chunks of

@@ -30,7 +30,7 @@ const LANG_QUERY = /\?lang=([a-z]{2,3})$/
 const SCRIPT = /\.[cm]?[jt]sx?$/
 
 /** The query that names the copy of a module in `language`. */
-export function toLangQuery(language: string): string {
+function toLangQuery(language: string): string {
 	return `?lang=${language}`
 }
 

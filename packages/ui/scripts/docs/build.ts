@@ -19,6 +19,7 @@ import {
 	fontHashes,
 	serveFonts,
 } from '../../src/docs/plugin/font-files.ts'
+import { FALLBACK } from '../../src/docs/plugin/target.ts'
 import type { RootMarks } from '../../src/server/root-marks.ts'
 import { markRoot, rootMarks } from '../../src/server/root-marks.ts'
 import { getOrCompute } from '../../src/utilities/get-or-compute.ts'
@@ -350,9 +351,6 @@ async function inLocale(file: string, locale: string): Promise<string> {
 export function targetPathname(target: string): string | undefined {
 	return target.startsWith('/') ? target.replace(/[?#].*/s, '') : undefined
 }
-
-/** The fallback document of the build: the not-found page, for a path with no file and no page. */
-const FALLBACK = '__spa-fallback.html'
 
 /** Whether `file` is the fallback document in a locale, such as `__spa-fallback.es.html`. */
 export function isFallback(file: string): boolean {

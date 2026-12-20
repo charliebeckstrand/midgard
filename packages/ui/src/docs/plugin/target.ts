@@ -53,8 +53,11 @@ export function docsTarget(env: NodeJS.ProcessEnv = process.env): DocsTarget {
 	}
 }
 
-/** The name of the fallback document of the build, as the server of the docs reads it. */
-const FALLBACK = '__spa-fallback.html'
+/**
+ * The name of the fallback document of the build, which React Router writes: the
+ * not-found page, for a path with no file and no page.
+ */
+export const FALLBACK = '__spa-fallback.html'
 
 /**
  * Moves each file that the build writes at the root of `clientDir` into the
