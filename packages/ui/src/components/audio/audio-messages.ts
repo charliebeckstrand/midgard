@@ -1,4 +1,12 @@
 import { defineMessages } from '../../primitives/intl/intl-messages'
+import type { MessageSet } from '../../primitives/intl/types'
+
+type AudioValues = {
+	player: Record<never, never>
+	play: Record<never, never>
+	seek: Record<never, never>
+	position: { time: string; duration: string }
+}
 
 /**
  * The messages of the audio player: the names of its group, its play button,
@@ -6,7 +14,7 @@ import { defineMessages } from '../../primitives/intl/intl-messages'
  *
  * @internal
  */
-export const audioMessages = defineMessages({
+export const audioMessages: MessageSet<AudioValues> = defineMessages<AudioValues>({
 	player: {
 		id: 'ui.audio.player',
 		defaultMessage: 'Audio player',

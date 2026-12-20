@@ -118,7 +118,7 @@ export function Audio({
 					})
 				}
 			/>
-			<span className={k.time}>
+			<span className={cn(k.time)}>
 				{clock(time)} / {clock(length)}
 			</span>
 		</fieldset>
