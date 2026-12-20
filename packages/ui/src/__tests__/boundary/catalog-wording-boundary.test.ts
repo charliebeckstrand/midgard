@@ -1,60 +1,33 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { wordBreaks } from '../../../scripts/intl/catalog'
+import { readCatalog, wordBreaks } from '../../../scripts/intl/catalog'
 import { srcDir } from '../helpers/walk-source'
 
 // Catalog wording boundary.
 //
 // For each idea, the visible text uses one word (CONVENTIONS §13.9). The text
-// that a control shows or speaks comes from the English catalogs: the catalog
-// of ui and the catalog of the docs. This test reads each catalog and fails on
-// a word from the "Not" column of the English table (`wordBreaks`). The docs
-// catalog also holds the names of the pages, of the props, and of the examples.
-// Those names come from the names in the code, which the table does not cover,
-// so the test skips their ids.
+// that a control shows or speaks comes from the English catalog of ui. This
+// test reads the catalog and fails on a word from the "Not" column of the
+// English table (`wordBreaks`). The docs have no source catalog file with no
+// translation, so `docs-intl-catalog-boundary.test.ts` checks the text of the
+// docs from the source.
 
-/** The English catalogs, by the name that a failure gives. */
-const CATALOGS = {
-	ui: join(srcDir, 'primitives', 'intl', 'lang', 'en.json'),
-	docs: join(srcDir, 'docs', 'lang', 'en.json'),
-}
-
-/** The ids whose text comes from a name in the code: a page, a prop, or the file of an example. */
-const NAME_IDS = /^docs\.(?:page|prop|title)\./
-
-/** The English text of each message of a catalog, by id. */
-function readMessages(file: string): Map<string, string> {
-	const catalog = JSON.parse(readFileSync(file, 'utf8')) as Record<
-		string,
-		string | { defaultMessage: string }
-	>
-
-	return new Map(
-		Object.entries(catalog).map(([id, entry]) => [
-			id,
-			typeof entry === 'string' ? entry : entry.defaultMessage,
-		]),
-	)
-}
+/** The English catalog of ui. */
+const CATALOG = join(srcDir, 'primitives', 'intl', 'lang', 'en.json')
 
 describe('catalog wording boundary', () => {
-	const catalogs = Object.entries(CATALOGS).map(
-		([name, file]) => [name, readMessages(file)] as const,
+	const messages = new Map(
+		Object.entries(readCatalog(CATALOG)).map(([id, { defaultMessage }]) => [id, defaultMessage]),
 	)
 
-	it('reads each catalog', () => {
+	it('reads the catalog', () => {
 		// A read that found no message would pass the case below with an empty list.
-		for (const [name, messages] of catalogs) {
-			expect(messages.size, `${name} catalog`).toBeGreaterThan(50)
-		}
+		expect(messages.size).toBeGreaterThan(50)
 	})
 
 	it('uses the word of the table for each idea', () => {
-		const violations = catalogs.flatMap(([name, messages]) =>
-			wordBreaks(name, new Map([...messages].filter(([id]) => !NAME_IDS.test(id)))),
-		)
+		const violations = wordBreaks('ui', messages)
 
 		expect(
 			violations,

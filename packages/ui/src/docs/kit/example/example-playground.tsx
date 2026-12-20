@@ -528,8 +528,8 @@ function FieldPicker({
  * `@media` tag shows only on the kind of device that the tag names, because
  * the prop has no effect on other devices.
  *
- * `pnpm intl` reads the fields of each `<ExamplePlayground>` from the source, for the
- * catalog entries of their labels and their options (`plugin/fields.ts`). So
+ * The extraction of the catalog of the docs reads the fields of each
+ * `<ExamplePlayground>` from the source, for the entries of their labels and their options (`plugin/fields.ts`). So
  * `omit`, `values`, and `free` each take a literal, or an exported constant of
  * a local module. `start` gives no label of its own, because each start is an
  * option of its field.

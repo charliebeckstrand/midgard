@@ -8,8 +8,8 @@
  * orderStatuses[order.status]
  * ```
  *
- * The function gives `words` as it is. `pnpm intl` reads each call and writes
- * a catalog entry for each word, with the id `docs.data.<domain>.<key>`, and
+ * The function gives `words` as it is. The catalog of the docs
+ * (`extractDocsCatalog`) has an entry for each word of each call, with the id `docs.data.<domain>.<key>`, and
  * the copy of the module in each language holds the translated words
  * (`plugin/demo-text.ts`). The id holds the domain, so the same English word
  * can have another translation in another domain, such as the gender of

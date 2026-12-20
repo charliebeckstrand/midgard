@@ -29,7 +29,8 @@ function trimSlash(path: string): string {
 
 /**
  * The tabs of a page, in the language of the reader. A page gives `tabs` from
- * its `TABS` constant, which `pnpm intl` reads for the names of the catalog.
+ * its `TABS` constant, which the extraction of the catalog of the docs reads
+ * for the names of the tabs.
  * The first tab is at the path of the page and shows
  * `children`. Each other tab is a route one part down the path, from the
  * folder of its slug, such as `sorting/index.tsx` for `/grid/sorting`. So a
