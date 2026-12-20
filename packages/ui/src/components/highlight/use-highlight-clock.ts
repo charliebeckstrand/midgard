@@ -6,8 +6,9 @@ import { useAnimationFrame } from '../../hooks/use-animation-frame'
 import { activeCue } from './highlight-words'
 import type { HighlightWord } from './types'
 
-// The events after which the time of a paused media can differ.
-const READ = ['pause', 'ended', 'seeked', 'timeupdate', 'loadedmetadata'] as const
+// The events after which the time of a paused media can differ. At its end, a
+// media is paused and fires `pause`, so `ended` adds nothing.
+const READ = ['pause', 'seeked', 'timeupdate', 'loadedmetadata'] as const
 
 // The events after which the media plays.
 const PLAY = ['play', 'playing'] as const
@@ -24,7 +25,7 @@ const PLAY = ['play', 'playing'] as const
  * @internal
  */
 export function useHighlightClock(
-	media: RefObject<HTMLMediaElement | null> | undefined,
+	media: RefObject<HTMLMediaElement | null>,
 	cues: readonly HighlightWord[],
 ): number {
 	const [active, setActive] = useState(-1)
@@ -32,7 +33,7 @@ export function useHighlightClock(
 	const frame = useAnimationFrame()
 
 	useEffect(() => {
-		const element = media?.current
+		const element = media.current
 
 		if (!element) return
 
@@ -46,7 +47,7 @@ export function useHighlightClock(
 		const tick = () => {
 			read()
 
-			if (!element.paused && !element.ended) frame.set(tick)
+			if (!element.paused) frame.set(tick)
 		}
 
 		const play = () => frame.set(tick)
