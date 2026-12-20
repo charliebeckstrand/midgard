@@ -176,6 +176,14 @@ describe('Audio', () => {
 		expect(audio.currentTime).toBeCloseTo(21.4)
 	})
 
+	it('makes one step of an audio shorter than half a second', () => {
+		const { audio, seek } = renderAudio()
+
+		media(audio, { duration: 0.3 }, 'loadedmetadata')
+
+		expect(Number(seek.step)).toBeCloseTo(0.3)
+	})
+
 	it('shows the hours of a long audio', () => {
 		const { audio } = renderAudio()
 
