@@ -207,7 +207,7 @@ export function Highlight({ words, media, children, ref, ...props }: HighlightPr
 
 	// A press on a word moves the media to the word. A second press on the same
 	// word inside the window of a double tap also plays the media, so a double
-	// click or a double tap starts the reading at the word. One listener on the
+	// click or a double tap plays the media from the word. One listener on the
 	// root serves each word. A single press that ends a selection of text moves
 	// nothing, so the reader can still select and copy the text. The browser
 	// selects the word of a double click.

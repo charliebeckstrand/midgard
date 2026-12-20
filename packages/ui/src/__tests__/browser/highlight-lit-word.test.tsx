@@ -67,7 +67,17 @@ describe('the lit word of a Highlight (real browser)', () => {
 
 		expect(words.map((word) => glyphs(word).toJSON())).toEqual(before)
 
-		expect(getComputedStyle(lit).backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
+		const style = getComputedStyle(lit)
+
+		expect(style.backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
+
+		// The fill stays on the glyphs, not on the padding of the hit area, and
+		// its corner stays round past the padding.
+		expect(style.backgroundClip).toBe('content-box')
+
+		expect(Number.parseFloat(style.borderTopLeftRadius)).toBeGreaterThan(
+			Number.parseFloat(style.paddingLeft),
+		)
 	})
 
 	it('takes a tap between two words and between two lines, and moves no glyph', () => {

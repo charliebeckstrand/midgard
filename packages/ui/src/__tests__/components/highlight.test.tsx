@@ -425,6 +425,26 @@ describe('Highlight', () => {
 		expect(play).toHaveBeenCalledOnce()
 	})
 
+	it('takes a third quick press as a single press', () => {
+		const { container, audio } = renderReadAlong()
+
+		const seeks = trackSeeks(audio)
+
+		const play = stubPlay(audio)
+
+		const target = word(container, 'tortoise')
+
+		pressAt(target, 1000)
+
+		pressAt(target, 1200)
+
+		pressAt(target, 1400)
+
+		expect(seeks).toEqual([2.5, 2.5, 2.5])
+
+		expect(play).toHaveBeenCalledOnce()
+	})
+
 	it('plays from a double click that selects its word', () => {
 		const { container, audio } = renderReadAlong()
 
