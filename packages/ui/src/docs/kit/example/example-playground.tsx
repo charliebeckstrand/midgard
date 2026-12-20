@@ -375,9 +375,10 @@ function buildProps(fields: readonly Field[], values: Values): Props {
  * placeholder shows the default. An empty field of a required prop gives the
  * instance its start, and its placeholder shows the start.
  *
- * `onValueChange` tells if the reader types: a change while the field has the
- * focus. A change with no focus, such as a click on a stepper of a number
- * field or the clamp of the field when it loses the focus, is not typing.
+ * `onValueChange` tells if the reader typed the change: a change while the
+ * field has the focus. A change with no focus, such as a click on a stepper of
+ * a number field or the clamp of the field when it loses the focus, is not
+ * typed.
  */
 function FreePicker({
 	field,
@@ -387,7 +388,7 @@ function FreePicker({
 }: {
 	field: FreeField
 	value: Value | undefined
-	onValueChange: (value: Value | undefined, typing: boolean) => void
+	onValueChange: (value: Value | undefined, typed: boolean) => void
 	onBlur: () => void
 }) {
 	const intl = useIntl()
@@ -399,8 +400,8 @@ function FreePicker({
 	const placeholder = shown === undefined ? undefined : String(shown)
 
 	// The steppers of a number field take no focus, and a number field clamps
-	// its value after its blur, so the focus of the field tells if a change is
-	// typing.
+	// its value after its blur, so the focus of the field tells if the reader
+	// typed a change.
 	const focused = useRef(false)
 
 	const handleFocus = () => {
@@ -688,12 +689,12 @@ export function ExamplePlayground<P extends object>({
 						// time, so a change that the reader types writes the address when
 						// the field loses the focus, not at each key. Each other change,
 						// such as a choice, writes it at once.
-						const handleValueChange = (value: Value | undefined, typing = false) => {
+						const handleValueChange = (value: Value | undefined, typed = false) => {
 							const next = { ...picked, [field.name]: value }
 
 							setLocal({ key, picked: next })
 
-							if (!typing) writePicks(next)
+							if (!typed) writePicks(next)
 						}
 
 						return field.kind === 'choice' ? (
