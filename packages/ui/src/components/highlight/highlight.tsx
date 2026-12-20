@@ -4,6 +4,7 @@ import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode, RefObject } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useKeyedStore } from '../../hooks/use-keyed-store'
+import { TOUCH_MULTI_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
 import type { HighlightContextValue, HighlightLeaf } from './context'
 import { HighlightContext } from './context'
 import type { HighlightRange } from './highlight-words'
@@ -44,15 +45,38 @@ const EMPTY: Layout = { offsets: new Map(), ranges: [], starts: [] }
 // A word of a part, which a press moves the media to.
 const WORD = '[data-slot="highlight-word"]'
 
+/** The last press on a word: the word and the time of the press. */
+type Press = { word: Element; at: number }
+
+/** Whether `next` is the second press of a double click or a double tap after `last`. */
+function isDoublePress(last: Press | null, next: Press): boolean {
+	return last?.word === next.word && next.at - last.at <= TOUCH_MULTI_TAP_WINDOW
+}
+
+/** Moves `media` to `time`. No time moves nothing. */
+function moveMedia(media: HTMLMediaElement, time: number | undefined) {
+	if (time !== undefined) media.currentTime = time
+}
+
+/** Moves `media` to `time` and plays it, for a double click or a double tap. */
+function playFrom(media: HTMLMediaElement, time: number | undefined) {
+	if (time === undefined) return
+
+	media.currentTime = time
+
+	if (media.paused) void media.play()
+}
+
+/** The word under `target`, or `null` for a press on no word. */
+function pressedWord(target: EventTarget | null): Element | null {
+	return target instanceof Element ? target.closest(WORD) : null
+}
+
 /**
- * The time of the word under `target`, which a press moves the media to, or
- * `undefined` for a press on no word with a time.
+ * The time of `word`, which a press moves the media to, or `undefined` for a
+ * word with no time.
  */
-function pressedTime(layout: Layout, target: EventTarget | null): number | undefined {
-	const word = target instanceof Element ? target.closest(WORD) : null
-
-	if (!word) return undefined
-
+function pressedTime(layout: Layout, word: Element): number | undefined {
 	for (const [leaf, offset] of layout.offsets) {
 		const node = leaf.node.current
 
@@ -136,8 +160,9 @@ const readLit =
  * Text that the audio does not speak, such as a caption, stays unlit. The fill of
  * the lit word is a background, so no glyph moves. The highlight is visual only: the
  * reader hears the word that it marks. A press on a word moves the media to
- * the start of the word, and a press does not play or pause it. A word
- * with no time moves the media to the word before it.
+ * the start of the word, and a single press does not play or pause it. A
+ * double click or a double tap on a word also plays the media from the word.
+ * A word with no time moves the media to the word before it.
  */
 export function Highlight({ words, media, children, ref, ...props }: HighlightProps) {
 	const root = useRef<HTMLDivElement>(null)
@@ -180,22 +205,38 @@ export function Highlight({ words, media, children, ref, ...props }: HighlightPr
 		setLayout(buildLayout(order, words))
 	}, [order, words])
 
-	// A press on a word moves the media to the word. One listener on the root
-	// serves each word. A press that ends a selection of text moves nothing, so
-	// the reader can still select and copy the text.
+	// A press on a word moves the media to the word. A second press on the same
+	// word inside the window of a double tap also plays the media, so a double
+	// click or a double tap starts the reading at the word. One listener on the
+	// root serves each word. A single press that ends a selection of text moves
+	// nothing, so the reader can still select and copy the text. The browser
+	// selects the word of a double click.
 	useEffect(() => {
 		const node = root.current
 
 		if (!node) return
 
+		let last: Press | null = null
+
 		const handleClick = (event: MouseEvent) => {
 			const element = media.current
 
-			if (!element || window.getSelection()?.isCollapsed === false) return
+			const word = pressedWord(event.target)
 
-			const time = pressedTime(layout, event.target)
+			if (!(element && word)) return
 
-			if (time !== undefined) element.currentTime = time
+			const press = { word, at: event.timeStamp }
+
+			const double = isDoublePress(last, press)
+
+			last = double ? null : press
+
+			if (!double && window.getSelection()?.isCollapsed === false) return
+
+			const time = pressedTime(layout, word)
+
+			if (double) playFrom(element, time)
+			else moveMedia(element, time)
 		}
 
 		node.addEventListener('click', handleClick)
