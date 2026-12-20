@@ -499,12 +499,54 @@ describe('Highlight', () => {
 		expect(lit(container)).toEqual(['hare'])
 	})
 
-	it('lights the first word after a seek to the start of a paused media', () => {
+	it('lights the first word after a press on it while the media is paused at its start', () => {
+		const { container, audio } = renderReadAlong()
+
+		trackSeeks(audio)
+
+		pressAt(word(container, 'The'), 1000)
+
+		act(() => {
+			audio.dispatchEvent(new Event('seeked'))
+		})
+
+		expect(lit(container)).toEqual(['The'])
+	})
+
+	it('lights no word after a seek to the start of a paused media', () => {
 		const { container, audio } = renderReadAlong()
 
 		audioAt(audio, 0)
 
-		expect(lit(container)).toEqual(['The'])
+		expect(lit(container)).toEqual([])
+	})
+
+	it('resets the read-along when the reader presses the lit word', () => {
+		const { container, audio } = renderReadAlong()
+
+		audioAt(audio, 2.7)
+
+		expect(lit(container)).toEqual(['tortoise'])
+
+		const seeks = trackSeeks(audio)
+
+		const pause = vi.fn()
+
+		audio.pause = pause
+
+		pressAt(word(container, 'tortoise'), 1000)
+
+		expect(pause).toHaveBeenCalledOnce()
+
+		expect(seeks).toEqual([0])
+
+		expect(lit(container)).toEqual([])
+
+		act(() => {
+			audio.dispatchEvent(new Event('seeked'))
+		})
+
+		expect(lit(container)).toEqual([])
 	})
 
 	it('splits the text the same on the server', () => {
