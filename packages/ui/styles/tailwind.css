@@ -68,6 +68,9 @@
  *
  * `animate-drop-in` brings a surface in from a little above its place, as it
  * fades in. The skip link of SidebarLayout takes it when it gets the focus.
+ *
+ * `animate-ripple` grows a ring of the `ripple` Loading from its center as it
+ * fades out.
  */
 @theme {
 	--animate-progress-sweep: progress-sweep 1.5s ease-in-out infinite;
@@ -77,6 +80,7 @@
 	--animate-drop-in: drop-in 150ms ease-out;
 	--animate-skeleton-aurora: skeleton-aurora 3.5s linear infinite;
 	--animate-focus-hue: focus-hue 3.5s linear infinite;
+	--animate-ripple: ripple 1.6s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
 
 	@keyframes progress-sweep {
 		from {
@@ -112,6 +116,17 @@
 	@keyframes focus-hue {
 		to {
 			--focus-hue: 360deg;
+		}
+	}
+
+	@keyframes ripple {
+		from {
+			opacity: 1;
+			transform: scale(0.1);
+		}
+		to {
+			opacity: 0;
+			transform: scale(1);
 		}
 	}
 

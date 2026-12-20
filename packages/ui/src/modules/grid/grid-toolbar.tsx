@@ -5,7 +5,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { useRef, useState } from 'react'
 import { Button } from '../../components/button'
 import { Icon } from '../../components/icon'
-import { LoadingSpinner } from '../../components/loading'
+import { Loading } from '../../components/loading'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from '../../components/menu'
 import { Toolbar } from '../../components/toolbar'
 import { Tooltip } from '../../components/tooltip'
@@ -137,7 +137,7 @@ function GridExportMenu({ exportActions, exportButton, exporting }: GridExportMe
 					<Button
 						type="button"
 						variant="plain"
-						prefix={exporting ? <LoadingSpinner /> : <Icon icon={Download} />}
+						prefix={exporting ? <Loading /> : <Icon icon={Download} />}
 						aria-disabled={ariaAttr(exporting)}
 						data-disabled={dataAttr(exporting)}
 					>

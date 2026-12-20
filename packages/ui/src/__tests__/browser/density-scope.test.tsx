@@ -12,7 +12,7 @@ import { Heading, HeadingSkeleton } from '../../components/heading'
 import { Icon } from '../../components/icon'
 import { Input } from '../../components/input'
 import { List, ListItem } from '../../components/list'
-import { LoadingDots, LoadingSpinner } from '../../components/loading'
+import { Loading } from '../../components/loading'
 import { NavItem } from '../../components/nav'
 import { Placeholder } from '../../components/placeholder'
 import { ProgressBar, ProgressGauge } from '../../components/progress'
@@ -438,7 +438,7 @@ describe('items and slots at the first paint (real browser)', () => {
 
 		const container = mountMarkup(
 			<SidebarItem icon={icon}>
-				<LoadingSpinner label="Loading" />
+				<Loading label="Loading" />
 				Home
 			</SidebarItem>,
 		)
@@ -463,7 +463,7 @@ describe('items and slots at the first paint (real browser)', () => {
 	] as const)('sizes a spinner in a %s sidebar item as its icon', (size, width) => {
 		const container = mountMarkup(
 			<SidebarItem size={size} icon={icon}>
-				<LoadingSpinner label="Loading" />
+				<Loading label="Loading" />
 				Home
 			</SidebarItem>,
 		)
@@ -657,17 +657,17 @@ describe('density scopes on static leaves (real browser)', () => {
 			'follows a compact provider',
 			() => (
 				<DensityProvider density="compact">
-					<LoadingDots />
+					<Loading variant="dots" />
 				</DensityProvider>
 			),
 			6,
 		],
-		['takes md outside a scope', () => <LoadingDots />, 8],
+		['takes md outside a scope', () => <Loading variant="dots" />, 8],
 		[
 			'follows a loose provider',
 			() => (
 				<DensityProvider density="loose">
-					<LoadingDots />
+					<Loading variant="dots" />
 				</DensityProvider>
 			),
 			10,
@@ -676,7 +676,7 @@ describe('density scopes on static leaves (real browser)', () => {
 			'gives an xl scope the xl dot',
 			() => (
 				<div data-density="xl">
-					<LoadingDots />
+					<Loading variant="dots" />
 				</div>
 			),
 			12,

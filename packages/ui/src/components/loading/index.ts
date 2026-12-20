@@ -1,14 +1,9 @@
 /**
- * Loading indicators for work of unknown length: a spinner, three dots, and a grid.
+ * Loading indicators for work of unknown length: one component with a spinner,
+ * dots, a grid, and a ripple.
  *
  * @packageDocumentation
  */
 
-export type {
-	LoadingDotsVariants,
-	LoadingGridVariants,
-	LoadingSpinnerVariants,
-} from '../../recipes/kata/loading'
-export { LoadingDots, type LoadingDotsProps } from './loading-dots'
-export { LoadingGrid, type LoadingGridProps } from './loading-grid'
-export { LoadingSpinner, type LoadingSpinnerProps } from './loading-spinner'
+export type { LoadingVariants } from '../../recipes/kata/loading'
+export { Loading, type LoadingProps } from './loading'

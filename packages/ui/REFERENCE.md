@@ -63,7 +63,7 @@ A host styles its descendants through recipe projections: data attributes and CS
   A fixed projection owns its slot; an explicit `size` on a slot icon or spinner does not override it.
   A control slot has no projection, because it is a density scope (see Density).
   Badge is a density host.
-  Icon and LoadingSpinner follow the same scope, so they take the step of the badge.
+  Icon and Loading follow the same scope, so they take the step of the badge.
   An explicit `size` on them wins.
   Badge projects `shaku.icon.slot.base` only for a bare icon element with no size of its own.
 - AvatarGroup projects descendant avatar and status-dot sizes.
@@ -114,7 +114,7 @@ The messages of ui ride the `locale` cascade: `LocaleProvider` gives the intl of
 An app or a package reads the same intl through `ui/primitives/intl`, and gives the translations of its own messages to `LocaleProvider` as `catalogs`.
 It extracts its catalog with `extractCatalog` from `ui/scripts/intl/catalog`.
 A static leaf reads no context.
-It renders `IntlMessage` for its text, as `LoadingSpinner` does.
+It renders `IntlMessage` for its text, as `Loading` does.
 For an icon, it renders `Glyph` from `primitives/glyph`, which is also a static leaf.
 Its client part reads the `icons` of `UIProvider`, as `BreadcrumbSeparator` shows.
 For a translated attribute, it renders a client part, as `Breadcrumb` does for the name of its `<nav>`.

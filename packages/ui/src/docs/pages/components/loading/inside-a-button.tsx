@@ -1,11 +1,12 @@
 import { Button } from 'ui/button'
+import { Loading } from 'ui/loading'
 
-const sizes = ['xs', 'sm', 'md', 'lg'] as const
+const variants = ['spinner', 'dots', 'grid', 'ripple'] as const
 
 export default function InsideAButton() {
-	return sizes.map((size) => (
-		<Button key={size} size={size} loading>
-			Loading
+	return variants.map((variant) => (
+		<Button key={variant} variant="soft" disabled aria-busy prefix={<Loading variant={variant} />}>
+			Saving
 		</Button>
 	))
 }

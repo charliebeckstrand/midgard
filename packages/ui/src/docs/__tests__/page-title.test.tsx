@@ -11,22 +11,22 @@ import { renderShell } from './helpers/render-shell.tsx'
 // (WCAG 2.4.2). A move to a new page announces the title of the new page,
 // because the focus stays on the link in the sidebar.
 
-function Loading() {
+function Progress() {
 	return (
-		<PageTabs tabs={['Spinner', 'Dots']}>
-			<p>Spinner tab</p>
+		<PageTabs tabs={['Bar', 'Gauge']}>
+			<p>Bar tab</p>
 		</PageTabs>
 	)
 }
 
-function renderLoading(path: string) {
+function renderProgress(path: string) {
 	return renderShell(path, {
 		children: [
 			{
-				id: '/loading',
-				path: 'loading',
-				Component: Loading,
-				children: [{ path: 'dots', Component: () => <p>Dots tab</p> }],
+				id: '/progress',
+				path: 'progress',
+				Component: Progress,
+				children: [{ path: 'gauge', Component: () => <p>Gauge tab</p> }],
 			},
 			{ id: '/button', path: 'button', Component: () => <p>Button page</p> },
 			{ path: '*', Component: Outlet },
@@ -49,17 +49,17 @@ function politeRegion(): Element | null {
 
 describe('docs page title', () => {
 	it('puts the name of the tab before the name of the page', () => {
-		renderLoading('/loading/dots')
+		renderProgress('/progress/gauge')
 
-		expect(screen.getByText('Dots tab')).toBeTruthy()
+		expect(screen.getByText('Gauge tab')).toBeTruthy()
 
-		expect(document.title).toBe('Dots · Loading · Docs')
+		expect(document.title).toBe('Gauge · Progress · Docs')
 	})
 
 	it('names the first tab at the path of the page', () => {
-		renderLoading('/loading')
+		renderProgress('/progress')
 
-		expect(document.title).toBe('Spinner · Loading · Docs')
+		expect(document.title).toBe('Bar · Progress · Docs')
 	})
 })
 
@@ -67,13 +67,13 @@ describe('docs page announcement', () => {
 	clockIt(
 		'announces the title of a new page, and not the first page or a new tab',
 		async ({ clock, signal }) => {
-			const router = renderLoading('/button')
+			const router = renderProgress('/button')
 
 			expect(await politeText(clock)).toBeFalsy()
 
-			await act(() => router.navigate('/loading'))
+			await act(() => router.navigate('/progress'))
 
-			expect(await politeText(clock)).toBe('Loading')
+			expect(await politeText(clock)).toBe('Progress')
 
 			signal.throwIfAborted()
 
@@ -81,7 +81,7 @@ describe('docs page announcement', () => {
 
 			if (region) region.textContent = ''
 
-			await act(() => router.navigate('/loading/dots'))
+			await act(() => router.navigate('/progress/gauge'))
 
 			expect(await politeText(clock)).toBeFalsy()
 		},

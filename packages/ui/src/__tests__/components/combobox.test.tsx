@@ -261,7 +261,7 @@ describe('Combobox', () => {
 
 		if (!suffix) throw new Error('suffix slot not found')
 
-		// Custom suffix content owns its semantics (e.g. a live LoadingSpinner);
+		// Custom suffix content owns its semantics (e.g. a live Loading);
 		// only the default chevron is hidden wholesale.
 		expect(suffix).not.toHaveAttribute('aria-hidden')
 

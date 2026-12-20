@@ -4,7 +4,7 @@ import { Avatar, AvatarSkeleton } from '../../../components/avatar'
 import { Badge } from '../../../components/badge'
 import { Button } from '../../../components/button'
 import { Kbd } from '../../../components/kbd'
-import { LoadingSpinner } from '../../../components/loading'
+import { Loading } from '../../../components/loading'
 import { Sidebar, SidebarItem, SidebarLabel } from '../../../components/sidebar'
 import type { DensityStep } from '../../../core/density'
 import { densitySteps } from '../../../core/density'
@@ -17,7 +17,7 @@ import { getSlot, renderUI } from '../../helpers'
  * `Kbd` and `Avatar` read no context, so each keeps its own md box unless the parent recipe
  * projects a size onto it. A Kbd in a Button suffix made an xs, sm, or md button taller. An
  * Avatar in a SidebarItem made that row 12px taller than a row with an icon, at each size. A
- * LoadingSpinner in a Badge or a SidebarItem kept its 20px box beside the icons of the row.
+ * A spinner Loading in a Badge or a SidebarItem kept its 20px box beside the icons of the row.
  *
  * Rides the real browser because the claim is a computed one: jsdom loads no stylesheet.
  */
@@ -92,7 +92,7 @@ describe('a static leaf in a sized parent (real browser)', () => {
 			'Badge',
 			(size) => (
 				<Badge size={size}>
-					<LoadingSpinner />
+					<Loading />
 					Syncing
 				</Badge>
 			),
@@ -102,7 +102,7 @@ describe('a static leaf in a sized parent (real browser)', () => {
 			(size) => (
 				<Sidebar>
 					<SidebarItem size={size}>
-						<LoadingSpinner />
+						<Loading />
 						<SidebarLabel>Syncing</SidebarLabel>
 					</SidebarItem>
 				</Sidebar>

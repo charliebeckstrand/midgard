@@ -10,7 +10,7 @@ import { Polymorphic } from '../../primitives/polymorphic'
 import { TouchTarget } from '../../primitives/touch'
 import type { ButtonVariants } from '../../recipes/kata/button'
 import { k } from '../../recipes/kata/button'
-import { LoadingSpinner } from '../loading'
+import { Loading } from '../loading'
 import { disabledProps, loadingProps, lockedProps } from './button-constants'
 import { ButtonHeadless } from './button-headless'
 import type { ButtonBaseProps } from './button-utilities'
@@ -60,7 +60,7 @@ export function ButtonElement({
 	const { held, focusProps } = useButtonHeldFocus(disabled && href === undefined, onFocus, onBlur)
 
 	// The spinner takes the place of the leading content while the button loads.
-	const leading = loading ? <LoadingSpinner /> : prefix
+	const leading = loading ? <Loading /> : prefix
 
 	if (headless) {
 		return (

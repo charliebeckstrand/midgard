@@ -52,7 +52,7 @@ export const k = defineKata(
 			//
 			// Each step is in a stepped `density-*` class: the badge takes the step of its
 			// nearest density scope, and an explicit `size` makes the badge its own
-			// scope. A LoadingSpinner follows the same scope, so it takes the step of
+			// scope. A Loading follows the same scope, so it takes the step of
 			// the badge with no projection. A bare icon element carries no size, so
 			// the badge projects one onto its icon slots.
 			dan.text.chip,
