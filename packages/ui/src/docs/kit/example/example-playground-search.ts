@@ -25,15 +25,15 @@ export function formatSearchValue(value: Value | undefined): string {
 function parseSearchValue(field: Field, text: string): Value | undefined | null {
 	if (text === '') return undefined
 
-	if (field.kind === 'text') return text
-
-	if (field.kind === 'number') {
-		const value = Number(text)
-
-		return Number.isFinite(value) ? value : null
+	if (field.kind === 'choice') {
+		return field.values.find((option) => formatSearchValue(option) === text) ?? null
 	}
 
-	return field.values.find((option) => formatSearchValue(option) === text) ?? null
+	if (field.kind === 'text') return text
+
+	const value = Number(text)
+
+	return Number.isFinite(value) ? value : null
 }
 
 /**
