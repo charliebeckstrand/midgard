@@ -1,4 +1,5 @@
 import { TEXT_METRICS } from '../fonts/text-metrics'
+import { getOrCompute } from './get-or-compute'
 
 /** A face of the sans family that the table of text widths holds. @internal */
 export type TextFace = keyof typeof TEXT_METRICS.faces
@@ -294,6 +295,12 @@ function pairCell({ firstClasses, secondClasses }: Table, first: number, second:
 	return (firstClasses[first] ?? 0) * TEXT_METRICS.secondClassCount + (secondClasses[second] ?? 0)
 }
 
+/** The most extents of one face that {@link textExtent} keeps. Past it, the face starts again. */
+const EXTENT_LIMIT = 4096
+
+/** The extents that {@link textExtent} found, by face and then by text. */
+const extents = new Map<TextFace, Map<string, TextExtent | null>>()
+
 /**
  * The extent of `text` in `face`, from the table of the font that
  * `pnpm fonts` writes. The extent is the extent of the text as the browser
@@ -307,10 +314,24 @@ function pairCell({ firstClasses, secondClasses }: Table, first: number, second:
  * makes one letter with the letter before it, as HarfBuzz composes them. For a
  * mark that makes no letter of the table, the function gives `null`. The
  * extent is for a root font size of 16 px, and for the white space of the text
- * as given: it does not collapse a run of spaces.
+ * as given: it does not collapse a run of spaces. The function keeps each
+ * extent that it finds, so a chart that measures the same label at each width
+ * of its step search shapes the label one time.
  * @internal
  */
-export function textExtent(text: string, face: TextFace): TextExtent | null {
+export function textExtent(text: string, face: TextFace): Readonly<TextExtent> | null {
+	const byText = getOrCompute(extents, face, () => new Map<string, TextExtent | null>())
+
+	return getOrCompute(byText, text, () => {
+		// A chart with live data can give a new label at each update.
+		if (byText.size >= EXTENT_LIMIT) byText.clear()
+
+		return shapedExtent(text, face)
+	})
+}
+
+/** The extent of `text` in `face`, shaped from the table ({@link textExtent}). */
+function shapedExtent(text: string, face: TextFace): TextExtent | null {
 	const table = getTable()
 
 	const glyphs = textGlyphs(table, text)

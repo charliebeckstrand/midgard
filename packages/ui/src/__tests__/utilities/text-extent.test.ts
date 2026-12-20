@@ -143,4 +143,27 @@ describe('textExtent', () => {
 	it('gives an empty extent for an empty text', () => {
 		expect(textExtent('', 'xs-medium')).toEqual({ advance: 0, width: 0 })
 	})
+
+	it('gives the extent that it found for a text again', () => {
+		expect(textExtent('Revenue', 'sm')).toBe(textExtent('Revenue', 'sm'))
+	})
+
+	it('keeps the extent of a text apart from the same text with a space at its end', () => {
+		const bare = textExtent('Q2', 'sm')?.advance ?? 0
+
+		expect(textExtent('Q2 ', 'sm')?.advance).toBeGreaterThan(bare)
+	})
+
+	it('shapes a text again after the extents of its face pass the limit', () => {
+		const first = textExtent('Q1', 'sm')
+
+		// More texts than the limit of one face.
+		for (let index = 0; index < 5000; index++) textExtent(`Row ${index}`, 'sm')
+
+		const again = textExtent('Q1', 'sm')
+
+		expect(again).not.toBe(first)
+
+		expect(again).toEqual(first)
+	})
 })

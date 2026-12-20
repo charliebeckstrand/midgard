@@ -263,10 +263,18 @@ function cellMark(
 	// A bar grows away from zero, so its data end is the edge that is not zero.
 	const [end, base] = range[1] > 0 ? [b, a] : [a, b]
 
+	// The path builds on its first read. The step search of the prepaint reads
+	// only the count of the cells, at each width that it tries.
+	let d: string | undefined
+
 	return {
 		...barSpanFields(orientation, end, base, c0, c0 + thickness),
 		cells: to - from,
-		d: cellRun(grid, from, to, c0, thickness, orientation),
+		get d() {
+			d ??= cellRun(grid, from, to, c0, thickness, orientation)
+
+			return d
+		},
 	}
 }
 
