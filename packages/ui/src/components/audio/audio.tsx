@@ -47,8 +47,8 @@ export type AudioProps = Omit<ComponentProps<'audio'>, 'controls' | 'aria-label'
  * gives the time and the length, such as "0:42 of 1:30". The times show hours
  * only when the length has them.
  *
- * The seek bar is read-only while the browser does not know the length, such
- * as before the metadata loads, after a new `src`, or for a live stream. It
+ * The seek bar is read-only while the browser does not know the length.
+ * Examples are an audio before its metadata loads, and a live stream. It
  * stays read-only and not disabled, so it keeps the focus when the `src`
  * changes. The length then shows as 0:00.
  */

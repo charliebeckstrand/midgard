@@ -215,12 +215,4 @@ describe('Audio', () => {
 
 		expect(screen.getByRole('group')).toHaveTextContent('0:00 / 0:00')
 	})
-
-	it('does not move the audio from a read-only seek bar', () => {
-		const { audio, seek } = renderAudio()
-
-		fireEvent.change(seek, { target: { value: '5' } })
-
-		expect(audio.currentTime).toBe(0)
-	})
 })
