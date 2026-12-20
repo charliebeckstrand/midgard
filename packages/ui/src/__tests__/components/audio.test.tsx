@@ -271,6 +271,22 @@ describe('Audio', () => {
 		expect(seek).toHaveValue('12.34')
 	})
 
+	it('reads no frame while the audio is paused', async () => {
+		const { audio, seek } = renderAudio()
+
+		media(audio, { duration: 90, paused: true }, 'loadedmetadata')
+
+		Object.defineProperty(audio, 'currentTime', {
+			value: 12.34,
+			configurable: true,
+			writable: true,
+		})
+
+		await act(() => frames())
+
+		expect(seek).toHaveValue('0')
+	})
+
 	it('shows the hours of a long audio', () => {
 		const { audio } = renderAudio()
 

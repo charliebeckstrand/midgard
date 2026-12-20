@@ -28,11 +28,6 @@ export type AudioState = {
 
 const INITIAL: AudioState = { paused: true, time: 0, duration: Number.NaN }
 
-/** Whether two states are the same. `NaN` equals `NaN`. */
-function sameState(a: AudioState, b: AudioState): boolean {
-	return a.paused === b.paused && Object.is(a.time, b.time) && Object.is(a.duration, b.duration)
-}
-
 /**
  * The state of the audio element in `media`, and `show`, which shows a new
  * time before the element reports it.
@@ -55,20 +50,10 @@ export function useAudioState(media: RefObject<HTMLAudioElement | null>) {
 
 		if (!element) return
 
-		const read = () => {
-			const next = {
-				paused: element.paused,
-				time: element.currentTime,
-				duration: element.duration,
-			}
-
-			setState((current) => (sameState(current, next) ? current : next))
-		}
-
 		// While the audio plays, the time moves each frame, so the hook reads it
 		// each frame. The thumb then moves smoothly.
 		const tick = () => {
-			read()
+			setState({ paused: element.paused, time: element.currentTime, duration: element.duration })
 
 			if (!element.paused) frame.set(tick)
 		}
