@@ -1,0 +1,322 @@
+import { createRef } from 'react'
+import { renderToString } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+import type { HighlightWord } from '../../components/highlight'
+import { Highlight, HighlightText } from '../../components/highlight'
+import { act, allBySlot, getSlot, renderUI } from '../helpers'
+
+const WORDS: HighlightWord[] = [
+	{ text: 'The', start: 0, end: 0.5 },
+	{ text: 'hare', start: 0.5, end: 1 },
+	{ text: 'ran.', start: 1, end: 1.5 },
+	{ text: 'The', start: 2, end: 2.5 },
+	{ text: 'tortoise', start: 2.5, end: 3 },
+	{ text: 'won', start: 3, end: 3.5 },
+]
+
+/** An audio element whose time a test sets, and then seeks to. */
+function audioAt(audio: HTMLAudioElement, time: number) {
+	Object.defineProperty(audio, 'currentTime', { value: time, configurable: true })
+
+	act(() => {
+		audio.dispatchEvent(new Event('seeked'))
+	})
+}
+
+function renderReadAlong() {
+	const media = createRef<HTMLAudioElement>()
+
+	const view = renderUI(
+		<>
+			<Highlight words={WORDS} media={media}>
+				<h2>
+					<HighlightText text="The hare ran." />
+				</h2>
+				<p>
+					<HighlightText text="Photo: a friend." />
+				</p>
+				<p>
+					<HighlightText text="The tortoise won!" />
+				</p>
+			</Highlight>
+			<audio ref={media}>
+				<track kind="captions" />
+			</audio>
+		</>,
+	)
+
+	return { ...view, audio: media.current as HTMLAudioElement }
+}
+
+const lit = (container: HTMLElement) =>
+	allBySlot(container, 'highlight-word')
+		.filter((word) => word.hasAttribute('data-active'))
+		.map((word) => word.textContent)
+
+describe('Highlight', () => {
+	it('renders the text unchanged, with each word in a span', () => {
+		const { container } = renderReadAlong()
+
+		expect(getSlot(container, 'highlight')).toHaveTextContent(
+			'The hare ran.Photo: a friend.The tortoise won!',
+		)
+
+		expect(allBySlot(container, 'highlight-word').map((word) => word.textContent)).toEqual([
+			'The',
+			'hare',
+			'ran',
+			'Photo',
+			'a',
+			'friend',
+			'The',
+			'tortoise',
+			'won',
+		])
+	})
+
+	it('lights the word that the media speaks, across the parts, past text that it does not speak', () => {
+		const { container, audio } = renderReadAlong()
+
+		expect(lit(container)).toEqual([])
+
+		audioAt(audio, 0.7)
+
+		expect(lit(container)).toEqual(['hare'])
+
+		audioAt(audio, 2.6)
+
+		expect(lit(container)).toEqual(['tortoise'])
+
+		// The second "The" lights in the third part, not in the first.
+		audioAt(audio, 2.1)
+
+		const words = allBySlot(container, 'highlight-word')
+
+		expect(words[6]).toHaveAttribute('data-active')
+
+		expect(words[0]).not.toHaveAttribute('data-active')
+	})
+
+	it('keeps the reading order when a part mounts before the parts that it precedes', () => {
+		const media = createRef<HTMLAudioElement>()
+
+		const words: HighlightWord[] = [
+			{ text: 'one', start: 0, end: 1 },
+			{ text: 'two', start: 1, end: 2 },
+		]
+
+		const view = (first: boolean) => (
+			<>
+				<Highlight words={words} media={media}>
+					{first ? <HighlightText text="one" /> : null}
+					<HighlightText text="two" />
+				</Highlight>
+				<audio ref={media}>
+					<track kind="captions" />
+				</audio>
+			</>
+		)
+
+		const { container, rerender } = renderUI(view(false))
+
+		rerender(view(true))
+
+		audioAt(media.current as HTMLAudioElement, 0.5)
+
+		expect(lit(container)).toEqual(['one'])
+
+		audioAt(media.current as HTMLAudioElement, 1.5)
+
+		expect(lit(container)).toEqual(['two'])
+	})
+
+	it('follows a keyed move of the parts', async () => {
+		const media = createRef<HTMLAudioElement>()
+
+		const words: HighlightWord[] = [
+			{ text: 'one', start: 0, end: 1 },
+			{ text: 'two', start: 1, end: 2 },
+		]
+
+		const parts = (texts: string[]) => texts.map((text) => <HighlightText key={text} text={text} />)
+
+		// The parent of the parts moves them. The Highlight and the parts do not render again.
+		function Parts({ texts }: { texts: string[] }) {
+			return <p>{parts(texts)}</p>
+		}
+
+		const view = (texts: string[]) => (
+			<>
+				<Highlight words={words} media={media}>
+					<Parts texts={texts} />
+				</Highlight>
+				<audio ref={media}>
+					<track kind="captions" />
+				</audio>
+			</>
+		)
+
+		const { container, rerender } = renderUI(view(['two', 'one']))
+
+		await act(async () => {
+			rerender(view(['one', 'two']))
+		})
+
+		audioAt(media.current as HTMLAudioElement, 0.5)
+
+		expect(lit(container)).toEqual(['one'])
+	})
+
+	it('pairs the words again when a part unmounts', () => {
+		const media = createRef<HTMLAudioElement>()
+
+		const words: HighlightWord[] = [{ text: 'fox', start: 0, end: 1 }]
+
+		const view = (first: boolean) => (
+			<>
+				<Highlight words={words} media={media}>
+					{first ? <HighlightText text="fox" /> : null}
+					<HighlightText text="fox" />
+				</Highlight>
+				<audio ref={media}>
+					<track kind="captions" />
+				</audio>
+			</>
+		)
+
+		const { container, rerender } = renderUI(view(true))
+
+		rerender(view(false))
+
+		audioAt(media.current as HTMLAudioElement, 0.5)
+
+		// The word pairs with the part that stays, not with the part that left.
+		expect(lit(container)).toEqual(['fox'])
+	})
+
+	it('pairs the words again when the text of a part changes', () => {
+		const media = createRef<HTMLAudioElement>()
+
+		const words: HighlightWord[] = [
+			{ text: 'red', start: 0, end: 1 },
+			{ text: 'fox', start: 1, end: 2 },
+		]
+
+		const view = (text: string) => (
+			<>
+				<Highlight words={words} media={media}>
+					<HighlightText text={text} />
+					<HighlightText text="fox" />
+				</Highlight>
+				<audio ref={media}>
+					<track kind="captions" />
+				</audio>
+			</>
+		)
+
+		const { container, rerender } = renderUI(view('a blue'))
+
+		audioAt(media.current as HTMLAudioElement, 0.5)
+
+		expect(lit(container)).toEqual([])
+
+		rerender(view('a red'))
+
+		audioAt(media.current as HTMLAudioElement, 0.6)
+
+		expect(lit(container)).toEqual(['red'])
+
+		audioAt(media.current as HTMLAudioElement, 1.5)
+
+		expect(lit(container)).toEqual(['fox'])
+	})
+
+	it('pairs the words again when the words of the audio change', () => {
+		const media = createRef<HTMLAudioElement>()
+
+		const view = (words: HighlightWord[]) => (
+			<>
+				<Highlight words={words} media={media}>
+					<HighlightText text="red fox" />
+				</Highlight>
+				<audio ref={media}>
+					<track kind="captions" />
+				</audio>
+			</>
+		)
+
+		const { container, rerender } = renderUI(view([{ text: 'red', start: 0, end: 1 }]))
+
+		rerender(view([{ text: 'fox', start: 2, end: 3 }]))
+
+		audioAt(media.current as HTMLAudioElement, 2.5)
+
+		expect(lit(container)).toEqual(['fox'])
+	})
+
+	it('follows a media that already plays when the Highlight mounts', async () => {
+		const media = createRef<HTMLAudioElement>()
+
+		const audio = document.createElement('audio')
+
+		Object.defineProperty(audio, 'paused', { value: false, configurable: true })
+
+		Object.defineProperty(audio, 'currentTime', { value: 0.2, configurable: true })
+
+		media.current = audio
+
+		const { container } = renderUI(
+			<Highlight words={WORDS} media={media}>
+				<HighlightText text="The hare ran." />
+			</Highlight>,
+		)
+
+		Object.defineProperty(audio, 'currentTime', { value: 0.7, configurable: true })
+
+		await act(() => new Promise((resolve) => requestAnimationFrame(resolve)))
+
+		expect(lit(container)).toEqual(['hare'])
+	})
+
+	it('lights nothing in a pause between two words', () => {
+		const { container, audio } = renderReadAlong()
+
+		audioAt(audio, 1.2)
+
+		audioAt(audio, 1.7)
+
+		expect(lit(container)).toEqual([])
+	})
+
+	it('lights the word on the frame after the time moves while the media plays', async () => {
+		const { container, audio } = renderReadAlong()
+
+		Object.defineProperty(audio, 'paused', { value: false, configurable: true })
+
+		act(() => {
+			audio.dispatchEvent(new Event('play'))
+		})
+
+		Object.defineProperty(audio, 'currentTime', { value: 3.2, configurable: true })
+
+		await act(() => new Promise((resolve) => requestAnimationFrame(resolve)))
+
+		expect(lit(container)).toEqual(['won'])
+	})
+
+	it('splits the text the same on the server', () => {
+		const html = renderToString(<HighlightText text="Hi, you." />)
+
+		expect(html).toBe(
+			'<span data-slot="highlight-text"><span data-slot="highlight-word">Hi</span>, <span data-slot="highlight-word">you</span>.</span>',
+		)
+	})
+
+	it('lights nothing outside a Highlight', () => {
+		const { container } = renderUI(<HighlightText text="Alone here" />)
+
+		expect(lit(container)).toEqual([])
+
+		expect(allBySlot(container, 'highlight-word')).toHaveLength(2)
+	})
+})

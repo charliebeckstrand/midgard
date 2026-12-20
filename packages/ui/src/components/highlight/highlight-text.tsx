@@ -1,0 +1,67 @@
+'use client'
+
+import { useComposedRefs } from 'motion/react'
+import type { ComponentProps } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
+import { cn } from '../../core/cn'
+import { dataAttr } from '../../core/data-attr'
+import { useKeyedValue } from '../../hooks/use-keyed-value'
+import { k } from '../../recipes/kata/highlight'
+import type { HighlightLeaf } from './context'
+import { useHighlight } from './context'
+import { splitWords, wordKeys } from './highlight-words'
+
+/** Props for {@link HighlightText}. */
+export type HighlightTextProps = Omit<ComponentProps<'span'>, 'children'> & {
+	/** The text. Each of its words can light. */
+	text: string
+}
+
+/**
+ * A run of text inside a {@link Highlight}, with each word in a span of its
+ * own, so that the word can light. Put it where the plain text goes, such as in
+ * a `Text` or a `Heading`.
+ *
+ * @remarks The spans are inline and add no space, so the text wraps and copies
+ * as the plain string does, and no glyph moves when a word lights. The spaces and the punctuation stay outside
+ * the spans. The lit word takes `data-active`. Outside a `Highlight`, no word
+ * lights.
+ */
+export function HighlightText({ text, ref, ...props }: HighlightTextProps) {
+	const scope = useHighlight()
+
+	const node = useRef<HTMLSpanElement>(null)
+
+	const setRefs = useComposedRefs(node, ref)
+
+	const parts = useMemo(() => splitWords(text), [text])
+
+	const leaf = useMemo<HighlightLeaf>(() => ({ keys: wordKeys(parts), node }), [parts])
+
+	useLayoutEffect(() => scope?.register(leaf), [scope, leaf])
+
+	const lit = useKeyedValue(scope?.store ?? null, leaf, null)
+
+	return (
+		<span data-slot="highlight-text" {...props} ref={setRefs}>
+			{parts.map((part) => {
+				const { word } = part
+
+				if (!word) return part.text
+
+				const active = lit !== null && word.index >= lit[0] && word.index <= lit[1]
+
+				return (
+					<span
+						key={word.index}
+						data-slot="highlight-word"
+						data-active={dataAttr(active)}
+						className={active ? cn(k.lit) : undefined}
+					>
+						{part.text}
+					</span>
+				)
+			})}
+		</span>
+	)
+}

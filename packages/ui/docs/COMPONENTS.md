@@ -72,7 +72,9 @@ Then each radio or checkbox needs only its `value`.
 
 ## Typography
 
-`heading` · `text` · `shiny-text` · `icon` · `markdown`
+`heading` · `text` · `shiny-text` · `highlight` · `icon` · `markdown`
+
+> `Highlight` lights each word of its `HighlightText` parts while an audio or a video speaks it, for a read-along.
 
 ## Feedback
 

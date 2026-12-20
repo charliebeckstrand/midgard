@@ -1,0 +1,37 @@
+'use client'
+
+import type { RefObject } from 'react'
+import { createContext } from '../../core/create-context'
+import type { KeyedStore } from '../../utilities/keyed-store'
+import type { HighlightRange } from './highlight-words'
+
+/**
+ * One {@link HighlightText} inside a {@link Highlight}: the keys of its words
+ * and its element, which gives its place in the reading order.
+ *
+ * @internal
+ */
+export type HighlightLeaf = {
+	readonly keys: readonly string[]
+	readonly node: RefObject<HTMLElement | null>
+}
+
+/**
+ * What a {@link Highlight} gives each {@link HighlightText} inside it.
+ *
+ * @internal
+ */
+export type HighlightContextValue = {
+	/** Adds a leaf to the reading order, and returns the function that removes it. */
+	register: (leaf: HighlightLeaf) => () => void
+	/** The lit words of each leaf, as indexes of its own words. */
+	store: KeyedStore<HighlightLeaf, HighlightRange | null>
+}
+
+const highlight = createContext<HighlightContextValue | null>('Highlight', { default: null })
+
+/** The context of the nearest {@link Highlight}, or `null` outside one. @internal */
+export const HighlightContext = highlight[0]
+
+/** Reads the nearest {@link Highlight}, or `null` outside one. @internal */
+export const useHighlight = highlight[1]

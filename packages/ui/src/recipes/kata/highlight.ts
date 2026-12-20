@@ -1,0 +1,20 @@
+import { kasane, sen } from '../kiso'
+
+const { rounded } = kasane
+const { forced } = sen
+
+// The lit word moves through the text as the audio plays, so its fill must
+// catch the eye. It is stronger than the wash of a search match. The lit word
+// sets its own ink, so it keeps AA whatever the tone of the text around it
+// (`highlight-contrast.test.ts`). The fill is a background with no box
+// metrics, so no glyph moves when the word lights. Forced colors remove the
+// fill, so the word paints the `Mark` pair.
+export const k = {
+	/** The lit word. */
+	lit: [
+		rounded.sm,
+		'bg-amber-300 text-zinc-950',
+		'dark:bg-amber-400 dark:text-zinc-950',
+		forced.highlight,
+	],
+} as const
