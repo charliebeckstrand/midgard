@@ -3,7 +3,7 @@ import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { HighlightWord } from '../../components/highlight'
 import { Highlight, HighlightText } from '../../components/highlight'
-import { act, allBySlot, getSlot, renderUI } from '../helpers'
+import { act, allBySlot, getSlot, renderUI, setupUser } from '../helpers'
 
 const WORDS: HighlightWord[] = [
 	{ text: 'The', start: 0, end: 0.5 },
@@ -47,6 +47,24 @@ function renderReadAlong() {
 
 	return { ...view, audio: media.current as HTMLAudioElement }
 }
+
+/** Records each time that the Highlight sets on `audio`. */
+function trackSeeks(audio: HTMLAudioElement): number[] {
+	const seeks: number[] = []
+
+	Object.defineProperty(audio, 'currentTime', {
+		configurable: true,
+		get: () => seeks.at(-1) ?? 0,
+		set: (time: number) => {
+			seeks.push(time)
+		},
+	})
+
+	return seeks
+}
+
+const word = (container: HTMLElement, text: string) =>
+	allBySlot(container, 'highlight-word').find((item) => item.textContent === text) as HTMLElement
 
 const lit = (container: HTMLElement) =>
 	allBySlot(container, 'highlight-word')
@@ -309,6 +327,88 @@ describe('Highlight', () => {
 		await act(() => new Promise((resolve) => requestAnimationFrame(resolve)))
 
 		expect(lit(container)).toEqual(['hare'])
+	})
+
+	it('moves the media to the word that the reader presses', async () => {
+		const user = setupUser()
+
+		const { container, audio } = renderReadAlong()
+
+		const seeks = trackSeeks(audio)
+
+		await user.click(word(container, 'tortoise'))
+
+		expect(seeks).toEqual([2.5])
+	})
+
+	it('shows a word inside a Highlight as a press target, lit or not, and a word outside as text', () => {
+		const { container, audio } = renderReadAlong()
+
+		expect(word(container, 'tortoise')).toHaveClass('cursor-pointer')
+
+		audioAt(audio, 2.7)
+
+		expect(word(container, 'tortoise')).toHaveAttribute('data-active')
+
+		expect(word(container, 'tortoise')).toHaveClass('cursor-pointer')
+
+		const alone = renderUI(<HighlightText text="Alone" />)
+
+		expect(getSlot(alone.container, 'highlight-word')).not.toHaveClass('cursor-pointer')
+	})
+
+	it('moves the media to the word before a pressed word with no time', async () => {
+		const user = setupUser()
+
+		const { container, audio } = renderReadAlong()
+
+		const seeks = trackSeeks(audio)
+
+		await user.click(word(container, 'friend'))
+
+		expect(seeks).toEqual([1])
+	})
+
+	it('moves nothing when a press ends a selection of the text', () => {
+		const { container, audio } = renderReadAlong()
+
+		const seeks = trackSeeks(audio)
+
+		const target = word(container, 'tortoise')
+
+		document.getSelection()?.selectAllChildren(target)
+
+		act(() => {
+			target.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+		})
+
+		expect(seeks).toEqual([])
+	})
+
+	it('lights the word at the time of a paused media past its start when it mounts', () => {
+		const media = createRef<HTMLAudioElement>()
+
+		const audio = document.createElement('audio')
+
+		Object.defineProperty(audio, 'currentTime', { value: 0.7, configurable: true })
+
+		media.current = audio
+
+		const { container } = renderUI(
+			<Highlight words={WORDS} media={media}>
+				<HighlightText text="The hare ran." />
+			</Highlight>,
+		)
+
+		expect(lit(container)).toEqual(['hare'])
+	})
+
+	it('lights the first word after a seek to the start of a paused media', () => {
+		const { container, audio } = renderReadAlong()
+
+		audioAt(audio, 0)
+
+		expect(lit(container)).toEqual(['The'])
 	})
 
 	it('splits the text the same on the server', () => {

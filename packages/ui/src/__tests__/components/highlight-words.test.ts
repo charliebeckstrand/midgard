@@ -5,6 +5,7 @@ import {
 	alignWords,
 	splitWords,
 	wordKeys,
+	wordStarts,
 } from '../../components/highlight/highlight-words'
 import type { HighlightWord } from '../../components/highlight/types'
 
@@ -114,5 +115,38 @@ describe('activeCue', () => {
 
 	it('gives -1 for no cues', () => {
 		expect(activeCue([], 1)).toBe(-1)
+	})
+})
+
+describe('wordStarts', () => {
+	it('gives each word the start of its first cue', () => {
+		const timed = cues('the', 'hare', 'ran')
+
+		expect(wordStarts(3, alignWords(toKeys('the hare ran'), timed), timed)).toEqual([0, 1, 2])
+	})
+
+	it('gives a word in no cue the time of the word before it', () => {
+		const timed = cues('run', 'race')
+
+		expect(wordStarts(3, alignWords(toKeys('run a race'), timed), timed)).toEqual([0, 0, 1])
+	})
+
+	it('gives the words before the first cue the time of the first word in a cue', () => {
+		const timed = cues('hare')
+
+		expect(wordStarts(3, alignWords(toKeys('photo: hare ran'), timed), timed)).toEqual([0, 0, 0])
+	})
+
+	it('gives a cue of two words to each of its words', () => {
+		const timed: HighlightWord[] = [
+			{ text: 'gonna', start: 0, end: 1 },
+			{ text: 'go going', start: 4, end: 5 },
+		]
+
+		expect(wordStarts(2, alignWords(toKeys('go going'), timed), timed)).toEqual([4, 4])
+	})
+
+	it('gives no time when no cue has a word', () => {
+		expect(wordStarts(2, [null], cues('x'))).toEqual([undefined, undefined])
 	})
 })

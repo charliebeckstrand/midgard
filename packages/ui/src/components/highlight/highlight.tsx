@@ -7,7 +7,7 @@ import { useKeyedStore } from '../../hooks/use-keyed-store'
 import type { HighlightContextValue, HighlightLeaf } from './context'
 import { HighlightContext } from './context'
 import type { HighlightRange } from './highlight-words'
-import { alignWords } from './highlight-words'
+import { alignWords, wordStarts } from './highlight-words'
 import type { HighlightWord } from './types'
 import { useHighlightClock } from './use-highlight-clock'
 
@@ -35,9 +35,36 @@ type Layout = {
 	offsets: ReadonlyMap<HighlightLeaf, number>
 	/** The range of each cue among the words of all leaves ({@link alignWords}). */
 	ranges: readonly (HighlightRange | null)[]
+	/** The time of each word among the words of all leaves ({@link wordStarts}). */
+	starts: readonly (number | undefined)[]
 }
 
-const EMPTY: Layout = { offsets: new Map(), ranges: [] }
+const EMPTY: Layout = { offsets: new Map(), ranges: [], starts: [] }
+
+// A word of a part, which a press moves the media to.
+const WORD = '[data-slot="highlight-word"]'
+
+/**
+ * The time of the word under `target`, which a press moves the media to, or
+ * `undefined` for a press on no word with a time.
+ */
+function pressedTime(layout: Layout, target: EventTarget | null): number | undefined {
+	const word = target instanceof Element ? target.closest(WORD) : null
+
+	if (!word) return undefined
+
+	for (const [leaf, offset] of layout.offsets) {
+		const node = leaf.node.current
+
+		if (!node?.contains(word)) continue
+
+		const index = Array.prototype.indexOf.call(node.querySelectorAll(WORD), word)
+
+		return layout.starts[offset + index]
+	}
+
+	return undefined
+}
 
 /** Sorts two leaves in the order of their elements in the document. */
 function byDocumentOrder(a: HighlightLeaf, b: HighlightLeaf): number {
@@ -65,7 +92,9 @@ function buildLayout(leaves: readonly HighlightLeaf[], cues: readonly HighlightW
 		keys.push(...leaf.keys)
 	}
 
-	return { offsets, ranges: alignWords(keys, cues) }
+	const ranges = alignWords(keys, cues)
+
+	return { offsets, ranges, starts: wordStarts(keys.length, ranges, cues) }
 }
 
 /** The lit range of each leaf that holds a word of `range`, as indexes of its own words. */
@@ -106,7 +135,9 @@ const readLit =
  * example is a common word, such as "the", with no copy near its neighbors.
  * Text that the audio does not speak, such as a caption, stays unlit. The fill of
  * the lit word is a background, so no glyph moves. The highlight is visual only: the
- * reader hears the word that it marks.
+ * reader hears the word that it marks. A press on a word moves the media to
+ * the start of the word, and a press does not play or pause it. A word
+ * with no time moves the media to the word before it.
  */
 export function Highlight({ words, media, children, ref, ...props }: HighlightProps) {
 	const root = useRef<HTMLDivElement>(null)
@@ -148,6 +179,29 @@ export function Highlight({ words, media, children, ref, ...props }: HighlightPr
 	useEffect(() => {
 		setLayout(buildLayout(order, words))
 	}, [order, words])
+
+	// A press on a word moves the media to the word. One listener on the root
+	// serves each word. A press that ends a selection of text moves nothing, so
+	// the reader can still select and copy the text.
+	useEffect(() => {
+		const node = root.current
+
+		if (!node) return
+
+		const handleClick = (event: MouseEvent) => {
+			const element = media.current
+
+			if (!element || window.getSelection()?.isCollapsed === false) return
+
+			const time = pressedTime(layout, event.target)
+
+			if (time !== undefined) element.currentTime = time
+		}
+
+		node.addEventListener('click', handleClick)
+
+		return () => node.removeEventListener('click', handleClick)
+	}, [layout, media])
 
 	const active = useHighlightClock(media, words)
 
