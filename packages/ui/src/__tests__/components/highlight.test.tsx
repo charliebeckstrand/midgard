@@ -231,6 +231,53 @@ describe('Highlight', () => {
 		expect(lit(container)).toEqual(['fox'])
 	})
 
+	it('pairs the words again when the words of the audio change', () => {
+		const media = createRef<HTMLAudioElement>()
+
+		const view = (words: HighlightWord[]) => (
+			<>
+				<Highlight words={words} media={media}>
+					<HighlightText text="red fox" />
+				</Highlight>
+				<audio ref={media}>
+					<track kind="captions" />
+				</audio>
+			</>
+		)
+
+		const { container, rerender } = renderUI(view([{ text: 'red', start: 0, end: 1 }]))
+
+		rerender(view([{ text: 'fox', start: 2, end: 3 }]))
+
+		audioAt(media.current as HTMLAudioElement, 2.5)
+
+		expect(lit(container)).toEqual(['fox'])
+	})
+
+	it('follows a media that already plays when the Highlight mounts', async () => {
+		const media = createRef<HTMLAudioElement>()
+
+		const audio = document.createElement('audio')
+
+		Object.defineProperty(audio, 'paused', { value: false, configurable: true })
+
+		Object.defineProperty(audio, 'currentTime', { value: 0.2, configurable: true })
+
+		media.current = audio
+
+		const { container } = renderUI(
+			<Highlight words={WORDS} media={media}>
+				<HighlightText text="The hare ran." />
+			</Highlight>,
+		)
+
+		Object.defineProperty(audio, 'currentTime', { value: 0.7, configurable: true })
+
+		await act(() => new Promise((resolve) => requestAnimationFrame(resolve)))
+
+		expect(lit(container)).toEqual(['hare'])
+	})
+
 	it('lights nothing in a pause between two words', () => {
 		const { container, audio } = renderReadAlong()
 

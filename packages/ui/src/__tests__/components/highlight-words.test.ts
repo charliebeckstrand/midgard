@@ -36,7 +36,12 @@ describe('splitWords', () => {
 	})
 
 	it('keeps an apostrophe or a hyphen between letters in the word', () => {
-		expect(toKeys("Don't co-op, l’été")).toEqual(['dont', 'coop', 'lete'])
+		expect(toKeys("Don't co-op, l’été, mother-in-law")).toEqual([
+			'dont',
+			'coop',
+			'lete',
+			'motherinlaw',
+		])
 	})
 })
 
