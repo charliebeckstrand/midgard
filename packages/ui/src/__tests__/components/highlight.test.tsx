@@ -521,6 +521,67 @@ describe('Highlight', () => {
 		expect(lit(container)).toEqual([])
 	})
 
+	it('plays from a lit word that a double press lit with its first press', () => {
+		const { container, audio } = renderReadAlong()
+
+		trackSeeks(audio)
+
+		const play = stubPlay(audio)
+
+		const pause = vi.fn()
+
+		audio.pause = pause
+
+		const target = word(container, 'tortoise')
+
+		pressAt(target, 1000)
+
+		act(() => {
+			audio.dispatchEvent(new Event('seeked'))
+		})
+
+		expect(target).toHaveAttribute('data-active')
+
+		pressAt(target, 1200)
+
+		expect(play).toHaveBeenCalledOnce()
+
+		expect(pause).not.toHaveBeenCalled()
+	})
+
+	it('lights no word for new words of the audio while the media is paused at its start', () => {
+		const media = createRef<HTMLAudioElement>()
+
+		const view = (words: HighlightWord[]) => (
+			<>
+				<Highlight words={words} media={media}>
+					<HighlightText text="The hare ran." />
+				</Highlight>
+				<audio ref={media}>
+					<track kind="captions" />
+				</audio>
+			</>
+		)
+
+		const { container, rerender } = renderUI(view(WORDS))
+
+		const audio = media.current as HTMLAudioElement
+
+		trackSeeks(audio)
+
+		pressAt(word(container, 'The'), 1000)
+
+		act(() => {
+			audio.dispatchEvent(new Event('seeked'))
+		})
+
+		expect(lit(container)).toEqual(['The'])
+
+		rerender(view([...WORDS]))
+
+		expect(lit(container)).toEqual([])
+	})
+
 	it('resets the read-along when the reader presses the lit word', () => {
 		const { container, audio } = renderReadAlong()
 

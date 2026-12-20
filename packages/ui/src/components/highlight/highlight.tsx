@@ -188,11 +188,11 @@ const readLit =
  * example is a common word, such as "the", with no copy near its neighbors.
  * Text that the audio does not speak, such as a caption, stays unlit. The fill of
  * the lit word is a background, so no glyph moves. The highlight is visual only: the
- * reader hears the word that it marks. A press on a word moves the media to
- * the start of the word, and a single press does not play or pause it. A
- * press on the lit word pauses the media, moves it to its start, and lights no
- * word. A double click or a double tap on a word plays the media from the word.
- * A word with no time moves the media to the word before it.
+ * reader hears the word that it marks. A single press on a word that is not
+ * lit moves the media to the start of the word, and it does not play or pause
+ * it. A single press on the lit word pauses the media, moves it to its start,
+ * and lights no word. A double click or a double tap on a word plays the media
+ * from the word. A word with no time moves the media to the word before it.
  */
 export function Highlight({ words, media, children, ref, ...props }: HighlightProps) {
 	const root = useRef<HTMLDivElement>(null)

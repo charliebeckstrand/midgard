@@ -46,13 +46,16 @@ export function useHighlightClock(
 
 	// Whether the read-along started. A paused media at its start has not begun
 	// to speak, so the first word does not light before the reader plays it or
-	// presses a word. The ref outlives a change of the cues.
+	// presses a word. The controls write the ref outside the effect.
 	const started = useRef(false)
 
 	useEffect(() => {
 		const element = media.current
 
 		if (!element) return
+
+		// New cues start from the media, as at the first read.
+		started.current = !element.paused || element.currentTime > 0
 
 		const read = () => {
 			if (!element.paused || element.currentTime > 0) started.current = true
