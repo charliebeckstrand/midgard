@@ -14,11 +14,10 @@ export const k = {
 	 * A word inside a `Highlight`, which a press moves the media to. Its padding
 	 * makes the hit area larger: on each side into the space between two words,
 	 * and above and below into the gap between two lines. A negative margin
-	 * takes the padding back, so no glyph moves. The padding above and below is
-	 * half the gap between two lines of body text, so the hit areas of two lines
-	 * meet and do not cover the glyphs of the other line.
+	 * takes the padding back, so no glyph moves. The padding is the same on each
+	 * side, so the lit fill keeps one round corner.
 	 */
-	word: 'cursor-pointer -mx-1 px-1 py-0.5',
+	word: 'cursor-pointer -mx-1 px-1 py-1',
 	/** The lit word. */
 	lit: [
 		// The fill stays on the glyphs, not on the padding of the hit area. The
