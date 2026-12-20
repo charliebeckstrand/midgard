@@ -3,6 +3,7 @@ import { reactRouter } from '@react-router/dev/vite'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import { serverAssetUrls, serverStylesheetUrl } from './plugin/asset-urls.ts'
+import { IMPORT_MAP_FILE } from './plugin/import-map.ts'
 import { reactDocs } from './plugin/index.ts'
 import { precompileMessages } from './plugin/messages.ts'
 import { shikiSet } from './plugin/shiki-set.ts'
@@ -64,6 +65,18 @@ export default defineConfig({
 		client: {
 			build: {
 				rolldownOptions: {
+					// Each chunk imports a chunk of the groups by a fixed key, and an import
+					// map in each page gives the file of each key (`plugin/import-map.ts`).
+					// Thus a change to the shell renames only the shell, and not each chunk
+					// that imports it. The other chunks keep their names in the imports, so
+					// the map stays small.
+					experimental: {
+						chunkImportMap: {
+							baseUrl: base,
+							fileName: IMPORT_MAP_FILE,
+							include: ['rolldown-runtime', 'framework', 'vendor', 'shell', 'kit'],
+						},
+					},
 					output: {
 						codeSplitting: {
 							groups: [

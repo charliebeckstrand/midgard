@@ -178,6 +178,47 @@ describe('the bundle of the docs app', () => {
 		}
 	})
 
+	// Each chunk imports a chunk of the groups by a fixed key, and the import map
+	// in the head of each page gives the file of each key (`plugin/import-map.ts`).
+	// The browser reads the map only before the first module loads, so the map
+	// comes before each link and each script.
+	it('maps each chunk of the groups in the head of each page, before the first link', () => {
+		const shell = fs.readFileSync(SHELL_PAGE, 'utf8')
+
+		const [, map = '{}'] = /<script type="importmap">(.*?)<\/script>/s.exec(shell) ?? []
+
+		const imports: Record<string, string> = JSON.parse(map).imports ?? {}
+
+		const files = Object.values(imports).map((url) => path.basename(url))
+
+		expect(files.map((file) => file.replace(/-[\w-]{8}\.js$/, '')).sort()).toEqual([
+			'framework',
+			'kit',
+			'rolldown-runtime',
+			'shell',
+			'vendor',
+		])
+
+		for (const file of files) expect(fs.existsSync(path.join(ASSETS_DIR, file))).toBe(true)
+
+		const pages = fs.globSync('**/*.html', { cwd: CLIENT_DIR })
+
+		const misplaced = pages.filter((page) => {
+			const html = fs.readFileSync(path.join(CLIENT_DIR, page), 'utf8')
+
+			const head = html.slice(html.indexOf('<head>'))
+
+			return (
+				!/^<head>(?:<meta[^>]*>|<title>[^<]*<\/title>)*<script type="importmap">/.test(head) ||
+				!html.includes(`<script type="importmap">${map}</script>`)
+			)
+		})
+
+		expect(misplaced, 'pages with no import map, another map, or a load before the map').toEqual([])
+
+		expect(fs.existsSync(path.join(CLIENT_DIR, 'importmap.json'))).toBe(false)
+	})
+
 	// The critical CSS of each page holds the bytes of the basic font faces,
 	// which most text uses (`scripts/fonts/build.ts`). The first paint thus has
 	// those faces, and no font file loads before it. Each face also has its
