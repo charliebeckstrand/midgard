@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect } from 'vitest'
 import { it } from '../../__tests__/helpers/fake-clock'
 import NewRow from '../pages/modules/grid/editing/new-row.tsx'
-import { renderInLocale } from './helpers/copy.tsx'
 
 // The mock server of the New row demo refuses an email that a person has. It
 // trims the new email before the check, so it must store each email trimmed.
@@ -35,7 +34,7 @@ function addPerson(container: HTMLElement, name: string, email: string) {
 
 describe('the New row demo', () => {
 	it('refuses an email that differs from a stored one only by a space', async ({ clock }) => {
-		const { container } = renderInLocale(<NewRow position="bottom" addControl="button" />, 'en')
+		const { container } = render(<NewRow position="bottom" addControl="button" />)
 
 		addPerson(container, 'Ann', 'ann@example.com ')
 

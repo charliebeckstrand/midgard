@@ -85,16 +85,14 @@ describe('pickEncoding', () => {
 describe('cacheHeaders', () => {
 	it('varies an HTML file with each header that marks its root', () => {
 		expect(cacheHeaders('client/button/index.html').vary).toBe(
-			'Cookie, Accept-Language, Sec-CH-UA-Platform, User-Agent, Accept-Encoding',
+			'Cookie, Sec-CH-UA-Platform, User-Agent, Accept-Encoding',
 		)
 	})
 })
 
 describe('isFallback', () => {
-	it('finds the fallback page in each locale, which the server sends with 404', () => {
+	it('finds the fallback page, which the server sends with 404', () => {
 		expect(isFallback('/client/__spa-fallback.html')).toBe(true)
-
-		expect(isFallback('/client/__spa-fallback.es.html')).toBe(true)
 
 		expect(isFallback('/client/button/index.html')).toBe(false)
 

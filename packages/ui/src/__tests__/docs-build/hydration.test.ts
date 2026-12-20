@@ -1,7 +1,6 @@
 import type { Page } from 'playwright'
 import { describe, expect, inject, it } from 'vitest'
 import { HYDRATED } from '../../../scripts/docs/probes'
-import { LOCALES } from '../../docs/app/language'
 import { launchChromium } from './helpers/chromium'
 
 // The build renders each page to HTML on the server, and the browser hydrates
@@ -56,11 +55,11 @@ const origin = inject('docsOrigin')
 const launch = launchChromium()
 
 /**
- * Opens a tab at the width of a phone, with the browser languages of `locale`.
- * The tab closes after the case, also after a timeout.
+ * Opens a tab at the width of a phone. The tab closes after the case, also
+ * after a timeout.
  */
-function openTab(locale = 'en-US'): Promise<Page> {
-	return launch({ viewport: { width: 390, height: 844 }, locale })
+function openTab(): Promise<Page> {
+	return launch({ viewport: { width: 390, height: 844 }, locale: 'en-US' })
 }
 
 /**
@@ -109,15 +108,6 @@ async function countLoads(tab: Page, url: string): Promise<() => number> {
 
 	return () => loads
 }
-
-/**
- * A script that keeps the text of the page as its HTML gives it, before the
- * page scripts run, in `data-text` of the root element. It is the source of an
- * init script, which runs in the page, not in the case.
- */
-const KEEP_HTML_TEXT = `document.addEventListener('DOMContentLoaded', () => {
-	document.documentElement.dataset.text = document.body.innerText
-})`
 
 /**
  * Loads `/button` with HTML that names a missing `chunk` for the first
@@ -198,40 +188,6 @@ describe('a prerendered page of the docs build', () => {
 		})
 
 		expect(await current.jsonValue()).toBe('3')
-	})
-})
-
-describe.each(LOCALES.slice(1))('a prerendered page of the docs build in %s', (locale) => {
-	it.each(PAGES)('%s hydrates in its locale, and keeps the text of its HTML', async (path) => {
-		const tab = await openTab(locale)
-
-		const errors = collectErrors(tab)
-
-		await tab.addInitScript({ content: KEEP_HTML_TEXT })
-
-		await openPage(tab, path)
-
-		await tab.waitForFunction(HYDRATED)
-
-		await tab.waitForLoadState('networkidle')
-
-		// `innerText`, not `textContent`: the lines of the rendered text are the
-		// unit of the comparison, so Biome's `useDomNodeTextContent` rule is off.
-		const { lang, before, after } = await tab.evaluate(() => ({
-			lang: document.documentElement.lang,
-			before: document.documentElement.dataset.text ?? '',
-			after: document.body.innerText,
-		}))
-
-		expect(lang).toBe(locale)
-
-		// Each line of the HTML stays after hydration. A page can add text, such
-		// as the row count of a grid, and the fallback document has no text.
-		const lines = new Set(after.split('\n'))
-
-		expect(before.split('\n').filter((line) => !lines.has(line))).toEqual([])
-
-		expect(errors).toEqual([])
 	})
 })
 

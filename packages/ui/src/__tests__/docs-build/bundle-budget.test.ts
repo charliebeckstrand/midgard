@@ -3,7 +3,6 @@ import path from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { CLIENT_DIR } from '../../../scripts/docs/build'
-import { LOCALES } from '../../docs/app/language'
 
 // A size budget for the bundle of the docs app. No other gate sees a bundle
 // regression. A stray eager import can pull the dependency of a lazy page into
@@ -101,7 +100,7 @@ function readBundle(): BundleReport {
 const BUDGETS = [
 	{
 		label: 'total gzip',
-		budgetKb: 5650 + 500 * (LOCALES.length - 1),
+		budgetKb: 5650,
 		of: (report: BundleReport) => report.totalGzip,
 	},
 	{ label: 'eager gzip', budgetKb: 293, of: (report: BundleReport) => report.eagerGzip },

@@ -1,6 +1,4 @@
-import { words } from '../../../data/words.ts'
-
-export const drafts = words('wysiwyg-draft', {
+export const drafts = {
 	notes:
 		'**Launch** is on *Friday*.\n\n- Freeze the build on Wednesday\n- Ship the `v2` flag\n\n> Ask the design team before the copy changes.',
 	summary: 'The new search ships with **filters** and *saved queries*.',
@@ -9,4 +7,4 @@ export const drafts = words('wysiwyg-draft', {
 		'## Search\n\nThe new search ships with **filters** and *saved queries*.\n\n### Next\n\n- Share a saved query with the team',
 	guide: 'Run `pnpm check` before each push.\n\n```sh\npnpm check\n```',
 	mention: 'Ask @Mia Chen to check the copy before **Friday**.',
-})
+}

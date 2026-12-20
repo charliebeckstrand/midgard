@@ -27,9 +27,8 @@ const messages = defineMessages({
  * Shows in place of a part of the docs that fails to render, with a button
  * that reloads the page. In the shell, the header holds the `h1` of the page,
  * so the error takes `level` 2. In place of the shell, it takes `level` 1.
- * There it is outside the locale provider of the shell, so its text is English.
- * The error has the language of its text, so a screen reader reads the English
- * error with an English voice in a page of another language.
+ * There it is outside the locale provider of the shell, and it takes the
+ * language of its text.
  */
 export function PageError({ level }: { level: HeadingLevel }) {
 	const { locale } = useIntl()

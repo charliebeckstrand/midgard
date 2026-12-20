@@ -69,10 +69,9 @@ describe('the import map of the docs build', () => {
 
 			await writeFile(path.join(dir, 'button', 'index.html'), '<html><head><link/></head></html>')
 
-			await writeFile(
-				path.join(dir, 'button', 'index.es.html'),
-				'<html><head><link/></head></html>',
-			)
+			await mkdir(path.join(dir, 'chip'))
+
+			await writeFile(path.join(dir, 'chip', 'index.html'), '<html><head><link/></head></html>')
 
 			await writeFile(
 				path.join(dir, IMPORT_MAP_FILE),
@@ -84,9 +83,9 @@ describe('the import map of the docs build', () => {
 
 		afterAll(() => rm(dir, { recursive: true, force: true }))
 
-		it('puts the map, without white space, in each page of each locale', async () => {
-			for (const page of ['index.html', 'index.es.html']) {
-				expect(await readFile(path.join(dir, 'button', page), 'utf8')).toBe(
+		it('puts the map, without white space, in each page', async () => {
+			for (const page of ['button', 'chip']) {
+				expect(await readFile(path.join(dir, page, 'index.html'), 'utf8')).toBe(
 					`<html><head>${SCRIPT}<link/></head></html>`,
 				)
 			}

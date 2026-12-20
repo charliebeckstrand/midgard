@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { ColumnPicker } from 'ui/column-picker'
-import { names } from '../../../kit/proper-names.ts'
 
 type Truck = { id: string }
 
-const trucks: Truck[] = names(
-	Array.from({ length: 2000 }, (_, index) => `TRK-${String(index + 1).padStart(4, '0')}`),
+const trucks: Truck[] = Array.from(
+	{ length: 2000 },
+	(_, index) => `TRK-${String(index + 1).padStart(4, '0')}`,
 ).map((id) => ({ id }))
 
 const levels = [{ label: 'Trucks' }]

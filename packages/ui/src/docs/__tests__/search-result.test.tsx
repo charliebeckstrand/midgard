@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { useIntl } from 'ui/primitives/intl'
 import { describe, expect, it } from 'vitest'
 import type { SearchEntry } from '../search/types.ts'
-import { localizeEntry } from '../search/ui/localize.ts'
+import { placeEntry } from '../search/ui/entry-place.ts'
 import { ResultLabel, ResultSubtitle } from '../search/ui/search-result.tsx'
 
 // Each row of the results shows the name of its entry. Below the name, a page
@@ -10,7 +10,7 @@ import { ResultLabel, ResultSubtitle } from '../search/ui/search-result.tsx'
 // "API reference".
 
 function Row({ entry }: { entry: SearchEntry }) {
-	const option = localizeEntry(useIntl(), entry)
+	const option = placeEntry(useIntl(), entry)
 
 	return (
 		<>

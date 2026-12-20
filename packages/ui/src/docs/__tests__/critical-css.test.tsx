@@ -88,9 +88,10 @@ describe('the critical CSS of a page', { timeout: 30_000 }, () => {
 
 		const fontFaces = '@font-face{font-family:Basic}'
 
-		await writePageCss({ clientDir, base: '/docs/', stylesheet, source, fontFaces, inline }, [
+		await writePageCss(
+			{ clientDir, base: '/docs/', stylesheet, source, fontFaces, inline },
 			'index.html',
-		])
+		)
 
 		const html = readFileSync(file, 'utf8')
 
@@ -133,7 +134,7 @@ describe('the critical CSS of a page', { timeout: 30_000 }, () => {
 				fontFaces: "@font-face{src:local('$&')}",
 				inline,
 			},
-			['index.html'],
+			'index.html',
 		)
 
 		const html = readFileSync(file, 'utf8')

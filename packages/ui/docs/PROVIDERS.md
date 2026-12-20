@@ -99,7 +99,7 @@ The catalogs of ui are in `src/primitives/intl/lang`, and `pnpm intl` writes the
 Each build of an app or of the docs precompiles each message and has no message parser (`scripts/intl/loader.ts`).
 So each `defaultMessage` is a string literal in an object literal.
 
-To add a language, add `<language>.json` to each catalog folder of `ui`: `src/primitives/intl/lang` and `src/docs/lang`.
+To add a language, add `<language>.json` to `src/primitives/intl/lang`.
 Then run `pnpm intl`.
 Each package that gives its own catalog adds the language to it too.
 

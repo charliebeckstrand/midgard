@@ -1,3 +1,1 @@
-import { words } from '../../../data/words.ts'
-
-export const files = words('file', { report: 'Quarterly report' })
+export const files = { report: 'Quarterly report' }

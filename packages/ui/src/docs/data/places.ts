@@ -1,10 +1,5 @@
-import { words } from './words.ts'
-
-/**
- * The cities of the demo data. A city is a word, because a language can have
- * its own name for it, such as "Nueva York" for New York.
- */
-export const cities = words('city', {
+/** The cities of the demo data, by key. */
+export const cities = {
 	anaheim: 'Anaheim',
 	arlington: 'Arlington',
 	atlanta: 'Atlanta',
@@ -38,4 +33,4 @@ export const cities = words('city', {
 	seattle: 'Seattle',
 	springfield: 'Springfield',
 	waco: 'Waco',
-})
+}

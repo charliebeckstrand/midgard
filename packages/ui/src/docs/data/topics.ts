@@ -1,7 +1,5 @@
-import { words } from './words.ts'
-
 /** The topics of the tags, the keywords, and the skills in the demos. */
-export const topics = words('topic', {
+export const topics = {
 	accessibility: 'Accessibility',
 	billing: 'Billing',
 	design: 'Design',
@@ -15,4 +13,4 @@ export const topics = words('topic', {
 	testing: 'Testing',
 	typography: 'Typography',
 	writing: 'Writing',
-})
+}

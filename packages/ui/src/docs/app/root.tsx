@@ -18,9 +18,7 @@ import { useIdle } from '../kit/use-idle.ts'
 import { SearchIconButton } from '../search/ui/search-button.tsx'
 import { DocsSearch, SearchPaletteHost } from '../search/ui/search-provider.tsx'
 import appCss from './app.css?url'
-import { catalogs } from './catalogs.ts'
-import { NavigateContext, PageOpenContext, useDocumentLocale } from './context.ts'
-import { LOCALES } from './language.ts'
+import { NavigateContext, PageOpenContext } from './context.ts'
 import { PageError } from './page-error.tsx'
 import { RouterLink } from './router-link.tsx'
 import { DocsSettings } from './settings.tsx'
@@ -31,15 +29,17 @@ import { useMatchedPage } from './use-matched-page.ts'
 import { useNavigationScroll } from './use-navigation-scroll.ts'
 import { usePageOpen } from './use-page-open.ts'
 
+/** The locale of the docs. The docs are in English only. */
+const LOCALE = 'en'
+
 /**
- * The document of each page. The root element has the
- * language of the locale that the page renders in. The docs server writes the
+ * The document of each page. The docs server writes the
  * stored settings of the reader on the root element of each page
  * (`scripts/docs/server.ts`), so its classes differ from the markup of React.
  */
 export function Layout({ children }: { children: ReactNode }) {
 	return (
-		<html lang={useDocumentLocale()} className="antialiased" suppressHydrationWarning>
+		<html lang={LOCALE} className="antialiased" suppressHydrationWarning>
 			<head>
 				<meta charSet="UTF-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -95,20 +95,11 @@ const notFoundMessage = defineMessage({
 		'The title and the heading of the page that shows for a path that has no page of the docs.',
 })
 
-// The locales that the reader can choose in the settings. With one locale, the
-// provider gets no `locales`, so the settings have no Language picker.
-const LOCALE_CHOICES = LOCALES.length > 1 ? LOCALES : undefined
-
 /**
  * The shell of the docs: the sidebar, the header with the name of the page, and the page.
  *
- * The shell renders in the locale of the HTML of the page
- * (`DocumentLocale` in `context.ts`), on the server and in the hydration render, so the
- * two renders agree. After hydration, the shell takes the locale that the
- * reader chooses in the settings. The server sends the HTML of that locale, so
- * the two are the same at the first paint. The provider holds the whole shell,
- * so the settings dialog reads the choice, and the shell shows its text in the
- * language of the choice.
+ * The shell gives each page a fixed locale, so the server render and the
+ * hydration render format each value the same way.
  */
 export default function App() {
 	const navigate = useNavigate()
@@ -118,7 +109,7 @@ export default function App() {
 	return (
 		<NavigateContext value={navigate}>
 			<PageOpenContext value={open}>
-				<LocaleProvider locale={useDocumentLocale()} locales={LOCALE_CHOICES} catalogs={catalogs}>
+				<LocaleProvider locale={LOCALE}>
 					<Shell />
 				</LocaleProvider>
 			</PageOpenContext>
@@ -145,13 +136,6 @@ function Shell() {
 	const path = page?.path ?? pathname
 
 	useNavigationScroll(path)
-
-	// The root element has the language of the HTML at the first paint
-	// (`Layout`). When the reader changes the language, it takes the new one,
-	// so a screen reader reads the page in the language of its text.
-	useEffect(() => {
-		document.documentElement.lang = intl.locale
-	}, [intl.locale])
 
 	// A move to a new page changes the title and the content, but the focus stays
 	// on the link in the sidebar, so nothing tells a screen reader that the page
