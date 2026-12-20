@@ -181,6 +181,11 @@ describe('cellBarMarks', () => {
 		expect(bar?.x).toBe(0)
 
 		expect(bar?.x1).toBe(40)
+
+		// The cells run along x, and each centers across the slot.
+		expect(bar?.d).toBe(
+			'M 4 42 H 16 A 2 2 0 0 1 18 44 V 56 A 2 2 0 0 1 16 58 H 4 A 2 2 0 0 1 2 56 V 44 A 2 2 0 0 1 4 42 Z M 24 42 H 36 A 2 2 0 0 1 38 44 V 56 A 2 2 0 0 1 36 58 H 24 A 2 2 0 0 1 22 56 V 44 A 2 2 0 0 1 24 42 Z',
+		)
 	})
 
 	it('draws only the slots in the domain, as a plain bar clamps to the plot', () => {
@@ -195,6 +200,8 @@ describe('cellBarMarks', () => {
 
 		expect(tall?.top).toBe(0)
 
+		expect(cellsIn(tall?.d)).toBe(5)
+
 		// A pinned floor of 50 keeps zero out of the domain. The slots stay on whole
 		// steps from zero, and a bar of 100 lights the slots from 50 to 100, inside the plot.
 		const pinned = cellGrid(scale([50, 200], [50, 100, 150, 200]), 24, 25)
@@ -208,6 +215,8 @@ describe('cellBarMarks', () => {
 		expect(bar?.bottom).toBe(300)
 
 		expect(bar?.top).toBe(200)
+
+		expect(cellsIn(bar?.d)).toBe(2)
 
 		expect(cellTrackMarks([pinned], 1, one)[0]?.cells).toBe(6)
 
