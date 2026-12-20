@@ -10,6 +10,8 @@ const { forced } = sen
 // metrics, so no glyph moves when the word lights. Forced colors remove the
 // fill, so the word paints the `Mark` pair.
 export const k = {
+	/** A word inside a `Highlight`, which a press moves the media to. */
+	word: 'cursor-pointer',
 	/** The lit word. */
 	lit: [
 		rounded.sm,

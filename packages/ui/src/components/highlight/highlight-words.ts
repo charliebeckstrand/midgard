@@ -186,6 +186,42 @@ function matchWords(text: readonly string[], cue: readonly string[]): number[] {
 }
 
 /**
+ * The time to which a press on each word of the text moves the media.
+ *
+ * @param count - The count of the words of the text.
+ * @param ranges - The range of each cue ({@link alignWords}).
+ * @param cues - The cues, in time order.
+ * @returns The time of each word, at the index of the word. A word in a cue
+ * takes the start of its first cue. A word in no cue takes the time of the
+ * word before it, or of the first word after it at the start of the text. The
+ * time is `undefined` when no cue has a word.
+ * @internal
+ */
+export function wordStarts(
+	count: number,
+	ranges: readonly (HighlightRange | null)[],
+	cues: readonly HighlightWord[],
+): (number | undefined)[] {
+	const starts: (number | undefined)[] = Array.from({ length: count })
+
+	ranges.forEach((range, index) => {
+		if (!range) return
+
+		for (let word = range[0]; word <= range[1]; word++) {
+			starts[word] ??= (cues[index] as HighlightWord).start
+		}
+	})
+
+	// A word in no cue takes the time of the word before it.
+	for (let word = 1; word < count; word++) starts[word] ??= starts[word - 1]
+
+	// The words before the first word in a cue take its time.
+	for (let word = count - 2; word >= 0; word--) starts[word] ??= starts[word + 1]
+
+	return starts
+}
+
+/**
  * The index of the cue that the media speaks at `time`.
  *
  * @param cues - The cues, in time order.
