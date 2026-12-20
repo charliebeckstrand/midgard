@@ -40,6 +40,10 @@ const PARSER_MARK = 'EXPECT_ARGUMENT_CLOSING_BRACE'
 // `animate()` of Motion plays.
 const TIMELINE_MARK = 'defaultTransition'
 
+// A string of each of two packages that the vendor chunk holds: the prefix of
+// an arbitrary class in `tailwind-merge`, and the error text of `@formatjs/intl`.
+const VENDOR_MARKS = ['arbitrary..', '[formatjs Error:']
+
 type BundleReport = {
 	/** The sum of the gzip sizes of the assets of the build. */
 	totalGzip: number
@@ -100,7 +104,7 @@ const BUDGETS = [
 		budgetKb: 5650 + 500 * (LOCALES.length - 1),
 		of: (report: BundleReport) => report.totalGzip,
 	},
-	{ label: 'eager gzip', budgetKb: 291, of: (report: BundleReport) => report.eagerGzip },
+	{ label: 'eager gzip', budgetKb: 293, of: (report: BundleReport) => report.eagerGzip },
 ]
 
 describe('the bundle of the docs app', () => {
@@ -149,6 +153,29 @@ describe('the bundle of the docs app', () => {
 		)
 
 		expect(chunks, 'eager chunks with the timeline of Motion (see `animateNumber`)').toEqual([])
+	})
+
+	// The packages of the shell that change only on an update go in a vendor
+	// chunk that each page preloads (`src/docs/vite.config.ts`). A change to the
+	// shell then does not rename the vendor chunk, so a reader keeps it in the
+	// cache after a deploy.
+	it('keeps the vendor packages of the shell in a chunk of their own', () => {
+		const eager = [...readEagerChunks()]
+
+		const read = (prefix: string) =>
+			eager
+				.filter((file) => file.startsWith(prefix))
+				.map((file) => fs.readFileSync(path.join(ASSETS_DIR, file), 'utf8'))
+
+		const [vendor = '', ...others] = read('vendor-')
+
+		expect(others).toEqual([])
+
+		for (const mark of VENDOR_MARKS) {
+			expect(vendor).toContain(mark)
+
+			for (const shell of read('shell-')) expect(shell).not.toContain(mark)
+		}
 	})
 
 	// The critical CSS of each page holds the bytes of the basic font faces,

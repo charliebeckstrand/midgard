@@ -46,7 +46,12 @@ export default defineConfig({
 	build: { target: 'esnext', emptyOutDir: true },
 	// The client build puts React and the router in one chunk, the shell with
 	// each module that it imports in one more chunk, and the kit with each
-	// module that it imports in a third. The shell chunk also holds the
+	// module that it imports in a third. The packages of the shell that change
+	// only on an update, other than Motion, go in a vendor chunk. A change to
+	// the shell thus does not rename the vendor chunk, and a reader keeps it in
+	// the cache after a deploy. Motion stays in the shell: the group would also
+	// take the lazy modules of Motion, and each page would load them before it
+	// hydrates. The shell chunk also holds the
 	// component events of the Event log, which each page imports. Thus a page
 	// loads a few large chunks and not many small ones, and it makes fewer
 	// requests. A lazy module, such as the sheet of the Event log, then finds
@@ -65,6 +70,11 @@ export default defineConfig({
 									name: 'framework',
 									test: /node_modules[\\/](?:react|react-dom|react-router)[\\/]/,
 									priority: 2,
+								},
+								{
+									name: 'vendor',
+									test: /node_modules[\\/](?:@floating-ui[\\/][^\\/]+|tailwind-merge|@formatjs[\\/][^\\/]+|intl-messageformat|tabbable)[\\/]/,
+									priority: 1.5,
 								},
 								{
 									name: 'shell',
