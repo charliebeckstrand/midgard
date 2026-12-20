@@ -18,7 +18,13 @@ import { useAudioState } from './use-audio-state'
  * Props for {@link Audio}: the attributes of an `<audio>` element except
  * `controls`, because the player draws its own controls.
  */
-export type AudioProps = Omit<ComponentProps<'audio'>, 'controls'>
+export type AudioProps = Omit<ComponentProps<'audio'>, 'controls' | 'aria-label'> & {
+	/**
+	 * The name of the group of the controls.
+	 * @defaultValue `'Audio player'`, in the language of the reader.
+	 */
+	'aria-label'?: string
+}
 
 /**
  * An audio player with a play button, a seek bar, and the time. The row fills

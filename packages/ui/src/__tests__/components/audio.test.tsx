@@ -1,5 +1,5 @@
 import { createRef } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Audio } from '../../components/audio'
 import { act, fireEvent, getSlot, renderUI, screen, setupUser } from '../helpers'
 
@@ -32,10 +32,6 @@ function renderAudio(props: Parameters<typeof Audio>[0] = {}) {
 		seek: screen.getByRole('slider', { name: 'Seek' }) as HTMLInputElement,
 	}
 }
-
-afterEach(() => {
-	vi.restoreAllMocks()
-})
 
 describe('Audio', () => {
 	it('draws a named group of controls around a hidden audio element that takes the ref and the media props', () => {
