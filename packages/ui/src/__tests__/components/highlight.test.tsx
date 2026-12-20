@@ -130,6 +130,33 @@ describe('Highlight', () => {
 		expect(lit(container)).toEqual(['two'])
 	})
 
+	it('pairs the words again when a part unmounts', () => {
+		const media = createRef<HTMLAudioElement>()
+
+		const words: HighlightWord[] = [{ text: 'fox', start: 0, end: 1 }]
+
+		const view = (first: boolean) => (
+			<>
+				<Highlight words={words} media={media}>
+					{first ? <HighlightText text="fox" /> : null}
+					<HighlightText text="fox" />
+				</Highlight>
+				<audio ref={media}>
+					<track kind="captions" />
+				</audio>
+			</>
+		)
+
+		const { container, rerender } = renderUI(view(true))
+
+		rerender(view(false))
+
+		audioAt(media.current as HTMLAudioElement, 0.5)
+
+		// The word pairs with the part that stays, not with the part that left.
+		expect(lit(container)).toEqual(['fox'])
+	})
+
 	it('pairs the words again when the text of a part changes', () => {
 		const media = createRef<HTMLAudioElement>()
 

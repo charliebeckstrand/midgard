@@ -19,9 +19,9 @@ export type HighlightProps = ComponentProps<'div'> & {
 	 */
 	words: readonly HighlightWord[]
 	/**
-	 * The audio or video element that speaks the words. Render the element in
-	 * the same commit as the `Highlight`, because the `Highlight` reads the ref
-	 * when it mounts and when `words` changes.
+	 * The audio or video element that speaks the words. The `Highlight` reads
+	 * the ref when it mounts and when `words` changes. Thus render the element
+	 * in the same commit as the `Highlight`.
 	 */
 	media: RefObject<HTMLMediaElement | null>
 	/** The content. Each {@link HighlightText} inside it, at any depth, takes part. */
@@ -93,11 +93,12 @@ const readLit =
  * it, such as one for a heading and one for each paragraph. One list of
  * `words` covers each part, in reading order.
  *
- * @remarks The words of the audio pair with the words of the text in order,
- * by the longest runs of words that the two share, with the case, the accents,
- * and the punctuation ignored. A word of the audio with no pair lights nothing,
- * such as a word that the text does not hold, or a common word, such as "the",
- * whose only copies are far from its neighbors. Text that the audio does not
+ * @remarks The words of the audio pair with the words of the text in order.
+ * The pairs come from the longest runs of words that the two share. The case,
+ * the accents, and the punctuation do not count. A word of the audio with no
+ * pair lights nothing. An example is a word that the text does not hold. Another
+ * example is a common word, such as "the", with no copy near its neighbors.
+ * Text that the audio does not
  * speak, such as a caption, stays unlit. The lit word changes only its
  * background, so the text does not move. The highlight is visual only: the
  * reader hears the word that it marks.
@@ -108,8 +109,8 @@ export function Highlight({ words, media, children, ...props }: HighlightProps) 
 	const [layout, setLayout] = useState(EMPTY)
 
 	// The reading order comes from the document, which only an effect can read.
-	// The pairing of a long text takes time, and no word lights before the media
-	// plays, so a passive effect does it after the paint.
+	// The pairs of a long text take time to find. Thus a passive effect finds
+	// them after the paint.
 	useEffect(() => {
 		setLayout(buildLayout(leaves, words))
 	}, [leaves, words])
