@@ -1,4 +1,3 @@
-import { createEmitter } from '../../../utilities/emitter.ts'
 import type { Field, Value, Values } from './example-playground-fields.ts'
 
 // The address of a page holds the value of each field of its playground that
@@ -81,32 +80,12 @@ function buildSearch(
 	return next
 }
 
-// Each replace of the search notifies the readers of the address.
-const searchChanges = createEmitter()
-
-/** Adds `listener`, which runs after each replace of the search, and returns the call that removes it. */
-export const subscribeSearch = searchChanges.subscribe
-
-/** The search of the address of the window, the client snapshot of {@link subscribeSearch}. */
-export function readSearch(): string {
-	return window.location.search
-}
-
-/**
- * The search of the server and of the hydration render: none, because the
- * build renders each page with no address.
- */
-export function readServerSearch(): string {
-	return ''
-}
-
 /**
  * Replaces the address of the entry of the history that shows with the
- * parameters of `values` ({@link buildSearch}), and notifies the readers. The
- * router does not navigate, so the event of a pick renders at once, and the
- * page keeps its scroll, its focus, and its hash. The state of the entry
- * stays, so the router finds the entry with its key after Back and Forward.
- * Back thus leaves the page.
+ * parameters of `values` ({@link buildSearch}). The router does not navigate,
+ * so the page keeps its scroll, its focus, and its hash. The state of the
+ * entry stays, so the router finds the entry with its key after Back and
+ * Forward. Back thus leaves the page.
  */
 export function replaceSearch(fields: readonly Field[], values: Values, starts: Values): void {
 	const url = new URL(window.location.href)
@@ -114,6 +93,4 @@ export function replaceSearch(fields: readonly Field[], values: Values, starts: 
 	url.search = buildSearch(url.searchParams, fields, values, starts).toString()
 
 	window.history.replaceState(window.history.state, '', url)
-
-	searchChanges.emit()
 }

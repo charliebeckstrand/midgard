@@ -1,9 +1,9 @@
 import type { ComponentType, ReactNode } from 'react'
-import { useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { useLocation } from 'react-router'
 import { Badge } from 'ui/badge'
 import { cn } from 'ui/core'
-import { useScrollRegion } from 'ui/hooks'
+import { useHydrated, useScrollRegion } from 'ui/hooks'
 import { Input } from 'ui/input'
 import { Listbox, ListboxDescription, ListboxLabel, ListboxOption, ListboxText } from 'ui/listbox'
 import { NumberInput } from 'ui/number-input'
@@ -29,13 +29,7 @@ import {
 	readPlaygroundProps,
 	withStep,
 } from './example-playground-fields.ts'
-import {
-	readPicks,
-	readSearch,
-	readServerSearch,
-	replaceSearch,
-	subscribeSearch,
-} from './example-playground-search.ts'
+import { readPicks, replaceSearch } from './example-playground-search.ts'
 import { FieldLabel } from './use-demo-controls.tsx'
 
 /** The props of the instance, from {@link buildProps}. */
@@ -385,10 +379,12 @@ function FreePicker({
 	field,
 	value,
 	onValueChange,
+	onBlur,
 }: {
 	field: FreeField
 	value: Value | undefined
 	onValueChange: (value: Value | undefined) => void
+	onBlur: () => void
 }) {
 	const intl = useIntl()
 
@@ -410,6 +406,7 @@ function FreePicker({
 				className={getMediaClass(field)}
 				value={typeof value === 'number' ? value : null}
 				onValueChange={(next) => onValueChange(next ?? undefined)}
+				onBlur={onBlur}
 			/>
 		)
 	}
@@ -424,6 +421,7 @@ function FreePicker({
 			onChange={(event) =>
 				onValueChange(event.target.value === '' ? undefined : event.target.value)
 			}
+			onBlur={onBlur}
 		/>
 	)
 }
@@ -630,19 +628,28 @@ export function ExamplePlayground<P extends object>({
 	// The address holds the picks (`example-playground-search.ts`). The server
 	// renders the page with no address, so the hydration render gives each
 	// field its start, and the picks of the address show in the next render.
-	// A pick replaces the address with no navigation of the router, so the
+	// A pick goes in state for the entry of the history that shows, so the
 	// field shows each key at once. A navigation of the router, such as Back
-	// or a link to this page, renders the playground through `useLocation`, and
-	// the fields then read the new address.
-	useLocation()
+	// or a link to this page, shows another entry, with a key of its own, so
+	// the fields then read the address of that entry. A pick replaces the
+	// address with no navigation, so the router keeps the old search of the
+	// entry, and the fields read the address of the window.
+	const { key } = useLocation()
 
-	const search = useSyncExternalStore(subscribeSearch, readSearch, readServerSearch)
+	const hydrated = useHydrated()
 
-	const picked = readPicks(fields, new URLSearchParams(search))
+	const [local, setLocal] = useState<{ key: string; picked: Values }>()
+
+	const fromAddress = hydrated ? readPicks(fields, new URLSearchParams(window.location.search)) : {}
+
+	const picked = local?.key === key ? local.picked : fromAddress
 
 	const values = resolveValues(fields, picked, start)
 
 	const starts = resolveValues(fields, {}, start)
+
+	const writePicks = (next: Values) =>
+		replaceSearch(fields, resolveValues(fields, next, start), starts)
 
 	const props = buildProps(fields, values)
 
@@ -656,12 +663,16 @@ export function ExamplePlayground<P extends object>({
 			actions={
 				<Rail label={intl.formatMessage(messages.props)}>
 					{fields.map((field) => {
-						const handleValueChange = (value: Value | undefined) =>
-							replaceSearch(
-								fields,
-								resolveValues(fields, { ...picked, [field.name]: value }, start),
-								starts,
-							)
+						// A browser limits the count of address changes in a short
+						// time, so a text or a number field writes the address when it
+						// loses the focus, not at each key. A choice writes it at once.
+						const handleValueChange = (value: Value | undefined) => {
+							const next = { ...picked, [field.name]: value }
+
+							setLocal({ key, picked: next })
+
+							if (field.kind === 'choice') writePicks(next)
+						}
 
 						return field.kind === 'choice' ? (
 							<FieldPicker
@@ -677,6 +688,7 @@ export function ExamplePlayground<P extends object>({
 								field={field}
 								value={values[field.name]}
 								onValueChange={handleValueChange}
+								onBlur={() => writePicks(picked)}
 							/>
 						)
 					})}

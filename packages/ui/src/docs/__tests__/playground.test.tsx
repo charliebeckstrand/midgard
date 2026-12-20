@@ -712,12 +712,23 @@ describe('the address of a playground', () => {
 
 		expect(window.location.hash).toBe('#playground')
 
-		fireEvent.change(screen.getByRole('spinbutton', { name: 'Max' }), { target: { value: '50' } })
+		const max = screen.getByRole('spinbutton', { name: 'Max' })
+
+		fireEvent.focus(max)
+
+		fireEvent.change(max, { target: { value: '50' } })
+
+		// A number field writes the address when it loses the focus.
+		expect(window.location.search).toBe('?debug=&disabled=true')
+
+		fireEvent.blur(max)
 
 		expect(window.location.search).toBe('?debug=&disabled=true&max=50')
 
 		// The field of `max` starts at its default.
-		fireEvent.change(screen.getByRole('spinbutton', { name: 'Max' }), { target: { value: '100' } })
+		fireEvent.change(max, { target: { value: '100' } })
+
+		fireEvent.blur(max)
 
 		expect(window.location.search).toBe('?debug=&disabled=true')
 
@@ -733,7 +744,11 @@ describe('the address of a playground', () => {
 
 		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} free={{ label: 'Thing' }} />)
 
-		fireEvent.change(screen.getByRole('textbox', { name: 'Label' }), { target: { value: '' } })
+		const label = screen.getByRole('textbox', { name: 'Label' })
+
+		fireEvent.change(label, { target: { value: '' } })
+
+		fireEvent.blur(label)
 
 		expect(window.location.search).toBe('?label=')
 
@@ -761,6 +776,12 @@ describe('the address of a playground', () => {
 		fireEvent.change(label, { target: { value: 'Pl' } })
 
 		expect(label).toHaveValue('Pl')
+
+		// A text field writes the address when it loses the focus, because a
+		// browser limits the count of address changes in a short time.
+		expect(window.location.search).toBe('')
+
+		fireEvent.blur(label)
 
 		expect(window.location.search).toBe('?label=Pl')
 
