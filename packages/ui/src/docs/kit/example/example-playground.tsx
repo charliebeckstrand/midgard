@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from 'react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { Badge } from 'ui/badge'
 import { cn } from 'ui/core'
@@ -374,6 +374,10 @@ function buildProps(fields: readonly Field[], values: Values): Props {
  * A text field or a number field. An empty field omits the prop, and its
  * placeholder shows the default. An empty field of a required prop gives the
  * instance its start, and its placeholder shows the start.
+ *
+ * `onValueChange` tells if the reader types: a change while the field has the
+ * focus. A change with no focus, such as a click on a stepper of a number
+ * field or the clamp of the field when it loses the focus, is not typing.
  */
 function FreePicker({
 	field,
@@ -383,7 +387,7 @@ function FreePicker({
 }: {
 	field: FreeField
 	value: Value | undefined
-	onValueChange: (value: Value | undefined) => void
+	onValueChange: (value: Value | undefined, typing: boolean) => void
 	onBlur: () => void
 }) {
 	const intl = useIntl()
@@ -393,6 +397,21 @@ function FreePicker({
 	const shown = field.default ?? getEmptyValue(field)
 
 	const placeholder = shown === undefined ? undefined : String(shown)
+
+	// The steppers of a number field take no focus, and a number field clamps
+	// its value after its blur, so the focus of the field tells if a change is
+	// typing.
+	const focused = useRef(false)
+
+	const handleFocus = () => {
+		focused.current = true
+	}
+
+	const handleBlur = () => {
+		focused.current = false
+
+		onBlur()
+	}
 
 	if (field.kind === 'number') {
 		return (
@@ -405,8 +424,9 @@ function FreePicker({
 				step={field.step}
 				className={getMediaClass(field)}
 				value={typeof value === 'number' ? value : null}
-				onValueChange={(next) => onValueChange(next ?? undefined)}
-				onBlur={onBlur}
+				onValueChange={(next) => onValueChange(next ?? undefined, focused.current)}
+				onFocus={handleFocus}
+				onBlur={handleBlur}
 			/>
 		)
 	}
@@ -419,9 +439,10 @@ function FreePicker({
 			className={cn('w-56 shrink-0', getMediaClass(field))}
 			value={typeof value === 'string' ? value : ''}
 			onChange={(event) =>
-				onValueChange(event.target.value === '' ? undefined : event.target.value)
+				onValueChange(event.target.value === '' ? undefined : event.target.value, focused.current)
 			}
-			onBlur={onBlur}
+			onFocus={handleFocus}
+			onBlur={handleBlur}
 		/>
 	)
 }
@@ -664,14 +685,15 @@ export function ExamplePlayground<P extends object>({
 				<Rail label={intl.formatMessage(messages.props)}>
 					{fields.map((field) => {
 						// A browser limits the count of address changes in a short
-						// time, so a text or a number field writes the address when it
-						// loses the focus, not at each key. A choice writes it at once.
-						const handleValueChange = (value: Value | undefined) => {
+						// time, so a change that the reader types writes the address when
+						// the field loses the focus, not at each key. Each other change,
+						// such as a choice, writes it at once.
+						const handleValueChange = (value: Value | undefined, typing = false) => {
 							const next = { ...picked, [field.name]: value }
 
 							setLocal({ key, picked: next })
 
-							if (field.kind === 'choice') writePicks(next)
+							if (!typing) writePicks(next)
 						}
 
 						return field.kind === 'choice' ? (

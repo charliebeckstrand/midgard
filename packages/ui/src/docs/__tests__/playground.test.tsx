@@ -755,6 +755,38 @@ describe('the address of a playground', () => {
 		expect(instanceProps()).toEqual({})
 	})
 
+	it('writes the address at once for a stepper of a number field, which takes no focus', () => {
+		visit('/')
+
+		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} />)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Increase' }))
+
+		expect(window.location.search).toBe('?max=101')
+
+		expect(instanceProps()).toEqual({ max: 101 })
+	})
+
+	it('writes the clamped value of a number field when it loses the focus', () => {
+		visit('/')
+
+		renderInRouter(
+			<ExamplePlayground of={ThingPlayground} api={API} ranges={{ max: { min: 0, max: 200 } }} />,
+		)
+
+		const max = screen.getByRole('spinbutton', { name: 'Max' })
+
+		fireEvent.focus(max)
+
+		fireEvent.change(max, { target: { value: '500' } })
+
+		fireEvent.blur(max)
+
+		expect(max).toHaveProperty('value', '200')
+
+		expect(window.location.search).toBe('?max=200')
+	})
+
 	it('shows each key of a text field at once, and reads the address again after a navigation of the router', async () => {
 		visit('/')
 
@@ -770,6 +802,8 @@ describe('the address of a playground', () => {
 		render(<RouterProvider router={router} />)
 
 		const label = screen.getByRole('textbox', { name: 'Label' })
+
+		fireEvent.focus(label)
 
 		fireEvent.change(label, { target: { value: 'P' } })
 
