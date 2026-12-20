@@ -14,7 +14,7 @@ ARG NODE_VERSION=26
 FROM node:${NODE_VERSION}-alpine AS base
 # Keep the same version as the `packageManager` field of the root `package.json`.
 # `dockerfile-pin-boundary.test.ts` in shared checks it.
-RUN npm install --global pnpm@12.26.0
+RUN npm install --global pnpm@12.30.0
 WORKDIR /app
 
 FROM base AS prune
@@ -22,7 +22,7 @@ ARG APP
 COPY . .
 # Keep the same version as the turbo that `pnpm-lock.yaml` installs for the
 # root package. `dockerfile-pin-boundary.test.ts` in shared checks it.
-RUN pnpm dlx turbo@2.11.13 prune ${APP} --docker
+RUN pnpm dlx turbo@2.11.17 prune ${APP} --docker
 
 FROM base AS build
 ARG APP
