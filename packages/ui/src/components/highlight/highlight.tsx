@@ -1,7 +1,8 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode, RefObject } from 'react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useKeyedStore } from '../../hooks/use-keyed-store'
 import type { HighlightContextValue, HighlightLeaf } from './context'
 import { HighlightContext } from './context'
@@ -47,13 +48,18 @@ function byDocumentOrder(a: HighlightLeaf, b: HighlightLeaf): number {
 	return a.node.current.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
 }
 
-/** The {@link Layout} of `leaves` for `cues`. */
+/** Whether two lists hold the same leaves in the same order. */
+function sameOrder(a: readonly HighlightLeaf[], b: readonly HighlightLeaf[]): boolean {
+	return a.length === b.length && a.every((leaf, index) => leaf === b[index])
+}
+
+/** The {@link Layout} of `leaves`, in reading order, for `cues`. */
 function buildLayout(leaves: readonly HighlightLeaf[], cues: readonly HighlightWord[]): Layout {
 	const offsets = new Map<HighlightLeaf, number>()
 
 	const keys: string[] = []
 
-	for (const leaf of leaves.toSorted(byDocumentOrder)) {
+	for (const leaf of leaves) {
 		offsets.set(leaf, keys.length)
 
 		keys.push(...leaf.keys)
@@ -98,22 +104,50 @@ const readLit =
  * the accents, and the punctuation do not count. A word of the audio with no
  * pair lights nothing. An example is a word that the text does not hold. Another
  * example is a common word, such as "the", with no copy near its neighbors.
- * Text that the audio does not
- * speak, such as a caption, stays unlit. The lit word changes only its
- * background, so the text does not move. The highlight is visual only: the
+ * Text that the audio does not speak, such as a caption, stays unlit. The lit
+ * word changes only its background, so the text does not move. The highlight is visual only: the
  * reader hears the word that it marks.
  */
-export function Highlight({ words, media, children, ...props }: HighlightProps) {
+export function Highlight({ words, media, children, ref, ...props }: HighlightProps) {
+	const root = useRef<HTMLDivElement>(null)
+
+	const setRefs = useComposedRefs(root, ref)
+
 	const [leaves, setLeaves] = useState<readonly HighlightLeaf[]>([])
+
+	// The leaves in reading order.
+	const [order, setOrder] = useState<readonly HighlightLeaf[]>([])
 
 	const [layout, setLayout] = useState(EMPTY)
 
 	// The reading order comes from the document, which only an effect can read.
+	// A keyed move of a part renders no part again, so the order also follows
+	// each move of a node inside the root.
+	useEffect(() => {
+		const sort = () => {
+			const next = leaves.toSorted(byDocumentOrder)
+
+			setOrder((current) => (sameOrder(current, next) ? current : next))
+		}
+
+		sort()
+
+		const node = root.current
+
+		if (!node) return
+
+		const observer = new MutationObserver(sort)
+
+		observer.observe(node, { childList: true, subtree: true })
+
+		return () => observer.disconnect()
+	}, [leaves])
+
 	// The pairs of a long text take time to find. Thus a passive effect finds
 	// them after the paint.
 	useEffect(() => {
-		setLayout(buildLayout(leaves, words))
-	}, [leaves, words])
+		setLayout(buildLayout(order, words))
+	}, [order, words])
 
 	const active = useHighlightClock(media, words)
 
@@ -135,7 +169,7 @@ export function Highlight({ words, media, children, ...props }: HighlightProps) 
 
 	return (
 		<HighlightContext value={value}>
-			<div data-slot="highlight" {...props}>
+			<div data-slot="highlight" {...props} ref={setRefs}>
 				{children}
 			</div>
 		</HighlightContext>

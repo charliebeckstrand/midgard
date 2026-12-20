@@ -130,6 +130,43 @@ describe('Highlight', () => {
 		expect(lit(container)).toEqual(['two'])
 	})
 
+	it('follows a keyed move of the parts', async () => {
+		const media = createRef<HTMLAudioElement>()
+
+		const words: HighlightWord[] = [
+			{ text: 'one', start: 0, end: 1 },
+			{ text: 'two', start: 1, end: 2 },
+		]
+
+		const parts = (texts: string[]) => texts.map((text) => <HighlightText key={text} text={text} />)
+
+		// The parent of the parts moves them. The Highlight and the parts do not render again.
+		function Parts({ texts }: { texts: string[] }) {
+			return <p>{parts(texts)}</p>
+		}
+
+		const view = (texts: string[]) => (
+			<>
+				<Highlight words={words} media={media}>
+					<Parts texts={texts} />
+				</Highlight>
+				<audio ref={media}>
+					<track kind="captions" />
+				</audio>
+			</>
+		)
+
+		const { container, rerender } = renderUI(view(['two', 'one']))
+
+		await act(async () => {
+			rerender(view(['one', 'two']))
+		})
+
+		audioAt(media.current as HTMLAudioElement, 0.5)
+
+		expect(lit(container)).toEqual(['one'])
+	})
+
 	it('pairs the words again when a part unmounts', () => {
 		const media = createRef<HTMLAudioElement>()
 
