@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { Audio } from '../../components/audio'
 import {
 	act,
-	createEvent,
 	fireEvent,
 	frames,
 	getSlot,
+	holdPointer,
 	renderUI,
 	screen,
 	setupUser,
@@ -197,88 +197,60 @@ describe('Audio', () => {
 		expect(Number(seek.step)).toBeCloseTo(0.004)
 	})
 
-	it('moves the audio by one second for each arrow key, in the reading order', async () => {
-		const user = setupUser()
-
+	it('moves the audio at least one second for a change with no pointer, such as a key or a screen reader', () => {
 		const { audio, seek } = renderAudio()
 
 		media(audio, { duration: 90, currentTime: 42 }, 'loadedmetadata')
 
-		seek.focus()
-
-		await user.keyboard('{ArrowRight}')
-
-		expect(audio.currentTime).toBe(43)
-
-		await user.keyboard('{ArrowUp}')
-
-		expect(audio.currentTime).toBe(44)
-
-		await user.keyboard('{ArrowDown}{ArrowLeft}{ArrowLeft}')
-
-		expect(audio.currentTime).toBe(41)
-
-		expect(seek).toHaveAttribute('aria-valuetext', '0:41 of 1:30')
-	})
-
-	it('swaps the horizontal arrows in a right-to-left layout', async () => {
-		const user = setupUser()
-
-		const ref = createRef<HTMLAudioElement>()
-
-		renderUI(
-			<div dir="rtl" style={{ direction: 'rtl' }}>
-				<Audio ref={ref} src="/story.m4a" />
-			</div>,
-		)
-
-		const audio = ref.current as HTMLAudioElement
-
-		media(audio, { duration: 90, currentTime: 42 }, 'loadedmetadata')
-
-		screen.getByRole('slider', { name: 'Seek' }).focus()
-
-		await user.keyboard('{ArrowLeft}')
+		// An arrow key, or the step of a screen reader, moves one point of the grid.
+		fireEvent.change(seek, { target: { value: '42.01' } })
 
 		expect(audio.currentTime).toBe(43)
 
-		await user.keyboard('{ArrowRight}')
+		fireEvent.change(seek, { target: { value: '42.99' } })
 
 		expect(audio.currentTime).toBe(42)
+
+		expect(seek).toHaveAttribute('aria-valuetext', '0:42 of 1:30')
+
+		// Page Up moves a tenth of the length, which is more.
+		fireEvent.change(seek, { target: { value: '51' } })
+
+		expect(audio.currentTime).toBe(51)
 	})
 
-	it('leaves an arrow key with a browser modifier to the browser', () => {
-		const { audio, seek } = renderAudio()
-
-		media(audio, { duration: 90, currentTime: 42 }, 'loadedmetadata')
-
-		const event = createEvent.keyDown(seek, { key: 'ArrowLeft', altKey: true })
-
-		fireEvent(seek, event)
-
-		expect(event.defaultPrevented).toBe(false)
-
-		expect(audio.currentTime).toBe(42)
-	})
-
-	it('keeps the arrow keys inside the audio', async () => {
-		const user = setupUser()
-
+	it('keeps a step with no pointer inside the audio', () => {
 		const { audio, seek } = renderAudio()
 
 		media(audio, { duration: 90, currentTime: 0.4 }, 'loadedmetadata')
 
-		seek.focus()
-
-		await user.keyboard('{ArrowLeft}')
+		fireEvent.change(seek, { target: { value: '0' } })
 
 		expect(audio.currentTime).toBe(0)
 
 		media(audio, { currentTime: 89.6 }, 'timeupdate')
 
-		await user.keyboard('{ArrowRight}')
+		fireEvent.change(seek, { target: { value: '90' } })
 
 		expect(audio.currentTime).toBe(90)
+	})
+
+	it('moves the audio by less than a second while a pointer holds the thumb', () => {
+		const { container, audio, seek } = renderAudio()
+
+		media(audio, { duration: 90 }, 'loadedmetadata')
+
+		const mouse = holdPointer(getSlot(container, 'slider-control'), { clientX: 0, clientY: 0 })
+
+		fireEvent.change(seek, { target: { value: '0.37' } })
+
+		expect(audio.currentTime).toBeCloseTo(0.37)
+
+		mouse.release()
+
+		fireEvent.change(seek, { target: { value: '0.5' } })
+
+		expect(audio.currentTime).toBeCloseTo(1.37)
 	})
 
 	it('reads the time each frame while the audio plays', async () => {

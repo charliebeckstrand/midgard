@@ -2,14 +2,12 @@
 
 import { Pause, Play } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
-import type { ComponentProps, KeyboardEvent } from 'react'
+import type { ComponentProps } from 'react'
 import { useRef } from 'react'
 import { cn } from '../../core/cn'
-import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/audio'
 import { clamp } from '../../utilities/clamp'
-import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { noop } from '../../utilities/noop'
 import { IconButton } from '../icon-button'
 import { Slider } from '../slider'
@@ -17,21 +15,13 @@ import { formatClock } from './audio-clock'
 import { audioMessages } from './audio-messages'
 import { useAudioState } from './use-audio-state'
 
-// The time, in seconds, that an arrow key moves the audio.
+// The least time, in seconds, that a change of the seek bar with no pointer
+// moves the audio. Examples are an arrow key and the step of a screen reader.
 const KEY_STEP = 1
 
 // The number of points of the grid of the seek bar for each second. A pointer
 // lands on these points, so a fine grid lets a press start at any word.
 const POINTS_PER_SECOND = 100
-
-// The direction of each arrow key in the reading order, after the mirror of a
-// right-to-left layout.
-const ARROWS: Readonly<Record<string, number>> = {
-	ArrowRight: 1,
-	ArrowUp: 1,
-	ArrowLeft: -1,
-	ArrowDown: -1,
-}
 
 /**
  * Props for {@link Audio}: the attributes of an `<audio>` element except
@@ -61,9 +51,9 @@ export type AudioProps = Omit<ComponentProps<'audio'>, 'controls' | 'aria-label'
  * browser refuses leaves the audio paused, so the button stays up.
  *
  * The seek bar is a `Slider` named "Seek", so the arrow keys, Page Up, Page
- * Down, Home, and End move the audio. An arrow key moves it by one second. A
- * pointer moves it to the hundredth of a second, so a press can start at any
- * word. The grid of the seek bar divides the length of the audio, so End
+ * Down, Home, and End move the audio. A pointer moves it to the hundredth of a
+ * second, so a press can start at any word. An arrow key, or the step of a
+ * screen reader, moves it by one second. The grid of the seek bar divides the length of the audio, so End
  * reaches the end. Its value text
  * gives the time and the length, such as "0:42 of 1:30". The times show hours
  * only when the length has them.
@@ -106,18 +96,19 @@ export function Audio({
 		show(value)
 	}
 
-	// The grid of the seek bar is fine, so an arrow key of the native input moves
-	// the audio by a hundredth of a second. Thus the arrow keys move the audio by
-	// `KEY_STEP` here. Page Up, Page Down, Home, and End stay native.
-	const stepByKey = (event: KeyboardEvent<HTMLInputElement>) => {
-		const direction = ARROWS[logicalArrowKey(event.key, event.currentTarget)]
+	// Whether a pointer holds the thumb of the seek bar.
+	const dragging = useRef(false)
 
-		// A chord such as Alt+ArrowLeft is for the browser.
-		if (direction === undefined || !known || hasBrowserModifier(event)) return
+	// A pointer moves the audio to the point of the grid that it presses. The
+	// grid is a hundredth of a second, so a change with no pointer, such as an
+	// arrow key or the step of a screen reader, moves at least `KEY_STEP` in its
+	// direction. Page Up, Page Down, Home, and End move more, so they keep their
+	// value, and the clamp keeps Home and End at the edges.
+	const change = (value: number) => {
+		const delta = value - time
 
-		event.preventDefault()
-
-		seek(clamp(time + direction * KEY_STEP, 0, length))
+		if (dragging.current || Math.abs(delta) >= KEY_STEP) seek(value)
+		else seek(clamp(time + Math.sign(delta) * KEY_STEP, 0, length))
 	}
 
 	return (
@@ -153,8 +144,13 @@ export function Audio({
 				max={length}
 				step={known ? length / Math.max(1, Math.round(length * POINTS_PER_SECOND)) : 1}
 				value={time}
-				onValueChange={seek}
-				onKeyDown={stepByKey}
+				onValueChange={change}
+				onDragStart={() => {
+					dragging.current = true
+				}}
+				onDragEnd={() => {
+					dragging.current = false
+				}}
 				readOnly={!known}
 				getValueText={(value) =>
 					intl.formatMessage(audioMessages.position, {
