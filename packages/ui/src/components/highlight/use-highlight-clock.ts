@@ -1,0 +1,71 @@
+'use client'
+
+import type { RefObject } from 'react'
+import { useEffect, useState } from 'react'
+import { useAnimationFrame } from '../../hooks/use-animation-frame'
+import { activeCue } from './highlight-words'
+import type { HighlightWord } from './types'
+
+// The events after which the time of a paused media can differ.
+const READ = ['pause', 'ended', 'seeked', 'timeupdate', 'loadedmetadata'] as const
+
+// The events after which the media plays.
+const PLAY = ['play', 'playing'] as const
+
+/**
+ * The index of the cue that `media` speaks now ({@link activeCue}).
+ *
+ * @remarks `timeupdate` fires only a few times each second, which is slower
+ * than words. Thus, while the media plays, the hook reads the time once each
+ * frame. While the media is paused, it reads the time after each event that can
+ * move it, such as a seek. No word lights while the media is paused at its
+ * start. The element must be in the ref when the effect
+ * runs, so render the media element in the same commit as the caller.
+ * @internal
+ */
+export function useHighlightClock(
+	media: RefObject<HTMLMediaElement | null> | undefined,
+	cues: readonly HighlightWord[],
+): number {
+	const [active, setActive] = useState(-1)
+
+	const frame = useAnimationFrame()
+
+	useEffect(() => {
+		const element = media?.current
+
+		if (!element) return
+
+		// A paused media at its start has not begun to speak, so the first word
+		// does not light before the reader presses play.
+		const read = () =>
+			setActive(
+				element.paused && element.currentTime === 0 ? -1 : activeCue(cues, element.currentTime),
+			)
+
+		const tick = () => {
+			read()
+
+			if (!element.paused && !element.ended) frame.set(tick)
+		}
+
+		const play = () => frame.set(tick)
+
+		for (const type of READ) element.addEventListener(type, read)
+
+		for (const type of PLAY) element.addEventListener(type, play)
+
+		if (element.paused) read()
+		else play()
+
+		return () => {
+			for (const type of READ) element.removeEventListener(type, read)
+
+			for (const type of PLAY) element.removeEventListener(type, play)
+
+			frame.clear()
+		}
+	}, [media, cues, frame])
+
+	return active
+}
