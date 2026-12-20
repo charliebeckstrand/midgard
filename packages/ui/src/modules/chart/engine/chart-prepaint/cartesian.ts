@@ -390,7 +390,7 @@ function partsKey(parts: readonly ScenePart[]): string {
 	return JSON.stringify(parts.map(keyFields))
 }
 
-/** The fields of a part that {@link partsKey} keys. @internal */
+/** The fields of a part that {@link partsKey} puts in the key. @internal */
 function keyFields(part: ScenePart) {
 	switch (part.kind) {
 		case 'lines': {
