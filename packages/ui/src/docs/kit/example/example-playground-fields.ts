@@ -31,6 +31,11 @@ export type FreeField = {
 	default?: string | number
 	/** The value that the field starts at. A field with none starts empty. */
 	start?: string | number
+	/**
+	 * The prop is required, so the instance needs a value at each render. An
+	 * empty field gives the instance its start.
+	 */
+	required?: true
 	/** The lowest value of a number field, from the `@minimum` tag of the prop. */
 	min?: number
 	/** The highest value of a number field, from the `@maximum` tag of the prop. */
@@ -128,7 +133,7 @@ function getRange({ minimum, maximum }: PropApi): Pick<FreeField, 'min' | 'max'>
  * value that `free` gives.
  */
 function buildFreeField(prop: PropApi, free: Free): FreeField | undefined {
-	const { name, type, defaultValue } = prop
+	const { name, type, defaultValue, required } = prop
 
 	const range = getRange(prop)
 
@@ -151,6 +156,7 @@ function buildFreeField(prop: PropApi, free: Free): FreeField | undefined {
 			name,
 			...(fallback !== undefined && { default: fallback }),
 			...(start !== undefined && { start }),
+			...(required && { required }),
 			...range,
 		})
 	}

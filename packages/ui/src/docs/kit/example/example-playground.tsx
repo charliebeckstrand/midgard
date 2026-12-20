@@ -347,13 +347,23 @@ export function printCode({ code, spread, parts = {} }: ExampleCode, props: Prop
 }
 
 /**
+ * The value of a field that is empty: the start of a free field of a required
+ * prop, else no value.
+ */
+function getEmptyValue(field: Field): Value | undefined {
+	return field.kind !== 'choice' && field.required ? field.start : undefined
+}
+
+/**
  * The props of the instance: each value that is not the default, so the
  * instance renders the code that "Show code" shows.
  */
 function buildProps(fields: readonly Field[], values: Values): Props {
 	return Object.fromEntries(
-		fields.flatMap(({ name, default: fallback }) => {
-			const value = values[name]
+		fields.flatMap((field) => {
+			const { name, default: fallback } = field
+
+			const value = values[name] ?? getEmptyValue(field)
 
 			return value === undefined || value === fallback ? [] : [[name, value] as const]
 		}),
@@ -362,7 +372,8 @@ function buildProps(fields: readonly Field[], values: Values): Props {
 
 /**
  * A text field or a number field. An empty field omits the prop, and its
- * placeholder shows the default.
+ * placeholder shows the default. An empty field of a required prop gives the
+ * instance its start, and its placeholder shows the start.
  */
 function FreePicker({
 	field,
@@ -377,7 +388,9 @@ function FreePicker({
 
 	const label = propLabel(intl, field.name)
 
-	const placeholder = field.default === undefined ? undefined : String(field.default)
+	const shown = field.default ?? getEmptyValue(field)
+
+	const placeholder = shown === undefined ? undefined : String(shown)
 
 	if (field.kind === 'number') {
 		return (

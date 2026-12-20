@@ -271,6 +271,29 @@ describe('ExamplePlayground', () => {
 		expect(instanceProps()).toEqual({})
 	})
 
+	it('gives a required prop the start of its empty field, and shows the start as the placeholder', () => {
+		const api: BarrelApi = {
+			Thing: {
+				...API.Thing,
+				props: API.Thing.props.map((prop) =>
+					prop.name === 'page' ? { ...prop, required: true as const } : prop,
+				),
+			},
+		}
+
+		render(<ExamplePlayground of={ThingPlayground} api={api} free={{ page: 2 }} />)
+
+		const page = screen.getByRole('spinbutton', { name: 'Page' })
+
+		fireEvent.change(page, { target: { value: '' } })
+
+		expect(page).toHaveProperty('value', '')
+
+		expect(page.getAttribute('placeholder')).toBe('2')
+
+		expect(instanceProps()).toEqual({ page: 2 })
+	})
+
 	it('gives a responsive prop its default for each breakpoint as the first option, Adaptive', () => {
 		render(<ExamplePlayground of={ThingPlayground} api={API} />)
 
