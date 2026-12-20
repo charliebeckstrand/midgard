@@ -21,7 +21,9 @@ function glyphs(word: HTMLElement): DOMRect {
 
 /**
  * The lit word paints a fill past its glyphs on each side, and no glyph moves.
- * Rides the real browser because the claim is layout: jsdom lays out nothing.
+ * The fill paints under the text of the part, so it does not hide a quote next
+ * to the word. Rides the real browser because the claims are layout and the
+ * computed style of a pseudo-element: jsdom lays out nothing.
  */
 describe('the lit word of a Highlight (real browser)', () => {
 	it('reaches past its glyphs and moves no glyph', () => {
@@ -31,7 +33,7 @@ describe('the lit word of a Highlight (real browser)', () => {
 			<>
 				<Highlight words={WORDS} media={media} className="w-60 text-base">
 					<p>
-						<HighlightText text="Slow and steady wins the race, slow and steady." />
+						<HighlightText text="Slow “and” steady wins the race, slow and steady." />
 					</p>
 				</Highlight>
 				<audio ref={media}>
@@ -58,12 +60,17 @@ describe('the lit word of a Highlight (real browser)', () => {
 
 		expect(words.map((word) => glyphs(word).toJSON())).toEqual(before)
 
-		const fill = lit.getBoundingClientRect()
+		const fill = getComputedStyle(lit, '::before')
 
-		const text = glyphs(lit)
+		// The fill reaches past each side of the box of the word, which holds only its glyphs.
+		expect(Number.parseFloat(fill.left)).toBeLessThan(0)
 
-		expect(fill.left).toBeLessThan(text.left)
+		expect(Number.parseFloat(fill.right)).toBeLessThan(0)
 
-		expect(fill.right).toBeGreaterThan(text.right)
+		// The fill paints in the negative layer of the part, under each glyph of
+		// the part, such as the quotes around the word.
+		expect(fill.zIndex).toBe('-10')
+
+		expect(getComputedStyle(lit.parentElement as HTMLElement).isolation).toBe('isolate')
 	})
 })

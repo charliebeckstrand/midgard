@@ -104,8 +104,8 @@ const readLit =
  * the accents, and the punctuation do not count. A word of the audio with no
  * pair lights nothing. An example is a word that the text does not hold. Another
  * example is a common word, such as "the", with no copy near its neighbors.
- * Text that the audio does not speak, such as a caption, stays unlit. The lit
- * word changes only its background, so the text does not move. The highlight is visual only: the
+ * Text that the audio does not speak, such as a caption, stays unlit. The fill of
+ * the lit word paints behind the text, so no glyph moves. The highlight is visual only: the
  * reader hears the word that it marks.
  */
 export function Highlight({ words, media, children, ref, ...props }: HighlightProps) {

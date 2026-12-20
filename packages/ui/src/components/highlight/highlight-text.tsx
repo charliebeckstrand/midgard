@@ -22,12 +22,12 @@ export type HighlightTextProps = Omit<ComponentProps<'span'>, 'children'> & {
  * own, so that the word can light. Put it where the plain text goes, such as in
  * a `Text` or a `Heading`.
  *
- * @remarks The spans are inline and add no space, so the text looks, wraps, and
- * copies as the plain string does. The spaces and the punctuation stay outside
+ * @remarks The spans are inline and add no space, so the text wraps and copies
+ * as the plain string does, and no glyph moves when a word lights. The spaces and the punctuation stay outside
  * the spans. The lit word takes `data-active`. Outside a `Highlight`, no word
  * lights.
  */
-export function HighlightText({ text, ref, ...props }: HighlightTextProps) {
+export function HighlightText({ text, ref, className, ...props }: HighlightTextProps) {
 	const scope = useHighlight()
 
 	const node = useRef<HTMLSpanElement>(null)
@@ -43,7 +43,7 @@ export function HighlightText({ text, ref, ...props }: HighlightTextProps) {
 	const lit = useKeyedValue(scope?.store ?? null, leaf, null)
 
 	return (
-		<span data-slot="highlight-text" {...props} ref={setRefs}>
+		<span data-slot="highlight-text" {...props} ref={setRefs} className={cn(k.text, className)}>
 			{parts.map((part) => {
 				const { word } = part
 
@@ -56,7 +56,7 @@ export function HighlightText({ text, ref, ...props }: HighlightTextProps) {
 						key={word.index}
 						data-slot="highlight-word"
 						data-active={dataAttr(active)}
-						className={cn(k.word, active && k.lit)}
+						className={active ? cn(k.lit) : undefined}
 					>
 						{part.text}
 					</span>
