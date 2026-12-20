@@ -308,7 +308,7 @@ describe('Highlight', () => {
 		const html = renderToString(<HighlightText text="Hi, you." />)
 
 		expect(html).toBe(
-			'<span data-slot="highlight-text" class="isolate"><span data-slot="highlight-word">Hi</span>, <span data-slot="highlight-word">you</span>.</span>',
+			'<span data-slot="highlight-text"><span data-slot="highlight-word">Hi</span>, <span data-slot="highlight-word">you</span>.</span>',
 		)
 	})
 

@@ -12,7 +12,9 @@ import { SURFACE, getContrast, tinted } from '../helpers/contrast'
  * fill on white cannot clear 3:1, so in light mode the hue marks the word.
  */
 describe('Highlight lit word', () => {
-	const classes = classNames([highlight.lit]).flatMap((className) => className.split(' '))
+	const classes = classNames([highlight.lit, highlight.fill]).flatMap((className) =>
+		className.split(' '),
+	)
 
 	/** The one class of the lit word that matches `pattern`, less its `dark:` prefix. */
 	const only = (pattern: RegExp): string => {

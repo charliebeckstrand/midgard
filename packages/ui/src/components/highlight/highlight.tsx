@@ -3,7 +3,9 @@
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode, RefObject } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { cn } from '../../core/cn'
 import { useKeyedStore } from '../../hooks/use-keyed-store'
+import { k } from '../../recipes/kata/highlight'
 import type { HighlightContextValue, HighlightLeaf } from './context'
 import { HighlightContext } from './context'
 import type { HighlightRange } from './highlight-words'
@@ -105,10 +107,12 @@ const readLit =
  * pair lights nothing. An example is a word that the text does not hold. Another
  * example is a common word, such as "the", with no copy near its neighbors.
  * Text that the audio does not speak, such as a caption, stays unlit. The fill of
- * the lit word paints behind the text, so no glyph moves. The highlight is visual only: the
+ * the lit word paints behind the text, so no glyph moves. A background between
+ * the Highlight and its text covers the fill, so put a background outside the
+ * Highlight or on it. The highlight is visual only: the
  * reader hears the word that it marks.
  */
-export function Highlight({ words, media, children, ref, ...props }: HighlightProps) {
+export function Highlight({ words, media, children, ref, className, ...props }: HighlightProps) {
 	const root = useRef<HTMLDivElement>(null)
 
 	const setRefs = useComposedRefs(root, ref)
@@ -169,7 +173,7 @@ export function Highlight({ words, media, children, ref, ...props }: HighlightPr
 
 	return (
 		<HighlightContext value={value}>
-			<div data-slot="highlight" {...props} ref={setRefs}>
+			<div data-slot="highlight" {...props} ref={setRefs} className={cn(k.root, className)}>
 				{children}
 			</div>
 		</HighlightContext>

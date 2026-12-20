@@ -11,6 +11,15 @@ import type { HighlightLeaf } from './context'
 import { useHighlight } from './context'
 import { splitWords, wordKeys } from './highlight-words'
 
+// A run of a word up to and with a hyphen, where a line can break, or the
+// last run of the word.
+const RUN = /[^-]*-|[^-]+/g
+
+/** The runs of `word` ({@link RUN}), each with its place in the word. */
+function splitRuns(word: string): { text: string; at: number }[] {
+	return [...word.matchAll(RUN)].map((match) => ({ text: match[0], at: match.index }))
+}
+
 /** Props for {@link HighlightText}. */
 export type HighlightTextProps = Omit<ComponentProps<'span'>, 'children'> & {
 	/** The text. Each of its words can light. */
@@ -27,7 +36,7 @@ export type HighlightTextProps = Omit<ComponentProps<'span'>, 'children'> & {
  * the spans. The lit word takes `data-active`. Outside a `Highlight`, no word
  * lights.
  */
-export function HighlightText({ text, ref, className, ...props }: HighlightTextProps) {
+export function HighlightText({ text, ref, ...props }: HighlightTextProps) {
 	const scope = useHighlight()
 
 	const node = useRef<HTMLSpanElement>(null)
@@ -43,7 +52,7 @@ export function HighlightText({ text, ref, className, ...props }: HighlightTextP
 	const lit = useKeyedValue(scope?.store ?? null, leaf, null)
 
 	return (
-		<span data-slot="highlight-text" {...props} ref={setRefs} className={cn(k.text, className)}>
+		<span data-slot="highlight-text" {...props} ref={setRefs}>
 			{parts.map((part) => {
 				const { word } = part
 
@@ -51,14 +60,22 @@ export function HighlightText({ text, ref, className, ...props }: HighlightTextP
 
 				const active = lit !== null && word.index >= lit[0] && word.index <= lit[1]
 
+				const runs = splitRuns(part.text)
+
 				return (
 					<span
 						key={word.index}
 						data-slot="highlight-word"
 						data-active={dataAttr(active)}
-						className={active ? cn(k.lit) : undefined}
+						className={active ? cn(k.lit, runs.length === 1 && k.fill) : undefined}
 					>
-						{part.text}
+						{runs.length === 1
+							? part.text
+							: runs.map((run) => (
+									<span key={run.at} className={active ? cn(k.fill) : undefined}>
+										{run.text}
+									</span>
+								))}
 					</span>
 				)
 			})}
