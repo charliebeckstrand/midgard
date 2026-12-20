@@ -112,7 +112,7 @@
 		"@floating-ui/react": "0.27.20",
 		"@formatjs/intl": "^6.1.3",
 		"@internationalized/date": "^3.10.0",
-		"@tanstack/virtual-core": "3.19.17",
+		"@tanstack/virtual-core": "3.22.0",
 		"@types/d3-geo": "catalog:",
 		"@types/topojson-client": "catalog:",
 		"card-validator": "^10.0.4",
