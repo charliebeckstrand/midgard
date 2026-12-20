@@ -6,8 +6,8 @@ import { dayNames as day } from '../../../../data/calendar.ts'
 import { states } from '../../map/data.ts'
 import { lateByDay, lateStops } from '../late-stops.ts'
 
-// Each phrase that a citation covers is a text of its own, so a translation
-// keeps the phrase whole, and the offsets come from the translated reply.
+// Each phrase that a citation covers is a text of its own, so the offsets
+// come from the reply.
 const phrase = { label: 'Twelve stops are late', detail: 'most of them on Tuesday' }
 
 const reply = { text: `${phrase.label} this week, and ${phrase.detail}.` }

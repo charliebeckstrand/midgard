@@ -64,9 +64,8 @@ const usStates: Readonly<Record<string, string>> = {
 }
 
 /**
- * The name of a state in the language of the page. A map or a chart takes it as
- * its `regionLabel`, so the readout names the state in that language. The
- * name of the atlas is the fallback.
+ * The name of a state. A map or a chart takes it as its `regionLabel`, so the
+ * readout names the state. The name of the atlas is the fallback.
  */
 export function stateLabel(state: MapFeature): string {
 	return usStates[String(state.id)] ?? String(state.properties?.name)

@@ -29,10 +29,10 @@ export function stateName(state: MapFeature): string {
 	return String(state.properties?.name)
 }
 
-/** The name of each state in the language of the page, by the name of the atlas. */
+/** The name of each state, by the name of the atlas. */
 const labels = new Map(states.features.map((state) => [stateName(state), stateLabel(state)]))
 
-/** The name of a state in the language of the page, from the name of the atlas. */
+/** The name of a state, from the name of the atlas. */
 export function labelOfState(name: string): string {
 	return labels.get(name) ?? name
 }
