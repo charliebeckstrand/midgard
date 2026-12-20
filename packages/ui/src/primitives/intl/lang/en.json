@@ -3,6 +3,22 @@
 		"defaultMessage": "Enter an address",
 		"description": "The placeholder of a field that searches for an address or a place. It is also the name of the field when no label names it."
 	},
+	"ui.audio.play": {
+		"defaultMessage": "Play",
+		"description": "The name of a toggle button that plays the audio while it is pressed."
+	},
+	"ui.audio.player": {
+		"defaultMessage": "Audio player",
+		"description": "The name of the group of controls that plays an audio."
+	},
+	"ui.audio.position": {
+		"defaultMessage": "{time} of {duration}",
+		"description": "The value text of the seek slider. The time and the length of the audio are clock times, such as 0:42 and 1:30."
+	},
+	"ui.audio.seek": {
+		"defaultMessage": "Seek",
+		"description": "The name of a slider that moves the audio to a time."
+	},
 	"ui.avatarGroup.more": {
 		"defaultMessage": "{count, number} more",
 		"description": "The name of the last avatar of a row of avatars, which stands for the avatars that the row does not show. The count is the number of those avatars."
