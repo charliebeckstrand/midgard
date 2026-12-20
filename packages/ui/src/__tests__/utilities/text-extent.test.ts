@@ -148,6 +148,12 @@ describe('textExtent', () => {
 		expect(textExtent('Revenue', 'sm')).toBe(textExtent('Revenue', 'sm'))
 	})
 
+	it('keeps the extent of a text apart from the same text with a space at its end', () => {
+		const bare = textExtent('Q2', 'sm')?.advance ?? 0
+
+		expect(textExtent('Q2 ', 'sm')?.advance).toBeGreaterThan(bare)
+	})
+
 	it('shapes a text again after the extents of its face pass the limit', () => {
 		const first = textExtent('Q1', 'sm')
 
