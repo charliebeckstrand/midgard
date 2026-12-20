@@ -178,8 +178,8 @@ describe('the bundle of the docs app', () => {
 		}
 	})
 
-	// Each chunk imports a chunk of the groups by a fixed key, and the import map
-	// in the head of each page gives the file of each key (`plugin/import-map.ts`).
+	// Each chunk imports a chunk of the groups by a fixed key. The import map in
+	// the head of each page gives the file of each key (`plugin/import-map.ts`).
 	// The browser reads the map only before the first module loads, so the map
 	// comes before each link and each script.
 	it('maps each chunk of the groups in the head of each page, before the first link', () => {

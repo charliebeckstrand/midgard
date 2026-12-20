@@ -14,9 +14,8 @@ import { docsSites, srcDir, srcRelative } from '../helpers/walk-source'
 //
 //   1. No shipped file renders a `<script>` element with inline source. A
 //      `<script>` with a `src` attribute holds no inline source, so the rule
-//      lets it through. An import map (`type="importmap"`) runs no code: it is
-//      data that tells the browser the file of a module, so the rule lets it
-//      through too.
+//      lets it through. An import map (`type="importmap"`) runs no code. It
+//      tells the browser the file of a module, so the rule lets it through.
 //
 //   2. No shipped file builds a script with `createElement('script')`. A
 //      script that the DOM API adds runs too.

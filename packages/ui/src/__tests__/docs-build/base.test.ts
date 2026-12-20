@@ -87,6 +87,28 @@ describe('the docs build with a base', () => {
 		expect([...new Set(outside)]).toEqual([])
 	})
 
+	// A chunk imports a chunk of the groups by its key, which has the base. A
+	// key with no base would not match, and the page would not hydrate.
+	it('gives each key and each file of the import map the base', () => {
+		const html = readFileSync(path.join(baseDir, 'button', 'index.html'), 'utf8')
+
+		const [, map = '{}'] = /<script type="importmap">(.*?)<\/script>/s.exec(html) ?? []
+
+		const urls = Object.entries(JSON.parse(map).imports ?? {}).flat()
+
+		expect(urls.length).toBeGreaterThan(0)
+
+		expect(urls.filter((url) => !String(url).startsWith(`${BASE}assets/`))).toEqual([])
+
+		const keys = Object.keys(JSON.parse(map).imports ?? {}).map((key) => path.basename(key))
+
+		const [shell = ''] = globSync('assets/shell-*.js', { cwd: baseDir })
+
+		const imported = readFileSync(path.join(baseDir, shell), 'utf8')
+
+		expect(keys.some((key) => imported.includes(`./${key}`))).toBe(true)
+	})
+
 	it('links each page with the base', () => {
 		const html = readFileSync(path.join(baseDir, 'button', 'index.html'), 'utf8')
 

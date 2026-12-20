@@ -2,16 +2,16 @@ import { globSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 // A chunk that imports another chunk holds the name of that chunk, and the
-// name holds the hash of its content. A change to one chunk thus renamed each
-// chunk that imports it, and each chunk above that, so a deploy renamed many
-// chunks whose code did not change. A reader then loaded each of them again.
+// name holds the hash of its content. Thus a change to one chunk renamed each
+// chunk above it. After a deploy, a reader loaded many chunks again, also
+// chunks whose code did not change.
 //
-// The client build gives each shared chunk of the groups a fixed key in place
-// of its name (`chunkImportMap` in `vite.config.ts`), and writes an import map
+// The client build gives each chunk of the groups a fixed key in place of its
+// name (`chunkImportMap` in `vite.config.ts`). It also writes an import map
 // from each key to the file. The map goes in the head of each page, before the
-// first link and the first script, because the browser reads an import map
-// only before it loads the first module. A change to a shared chunk then
-// changes only its own name, and the map.
+// first link and the first script. The browser reads an import map only
+// before it loads the first module. A change to a chunk of the groups then
+// changes only its own name and the map.
 
 /** The file of the import map that the client build writes (`chunkImportMap` in `vite.config.ts`). */
 export const IMPORT_MAP_FILE = 'importmap.json'
@@ -21,16 +21,17 @@ const FIRST_LOAD = /<(?:link|script)\b/
 
 /**
  * The HTML of a page with the import map `map`, as a script before the first
- * link or script of its head. A page with no head stays the same.
+ * link or script of its head. A head with no link and no script gets the map
+ * at its start. A page with no head stays the same.
  */
 export function withImportMap(html: string, map: string): string {
-	const head = html.indexOf('<head>')
+	const start = html.indexOf('<head>') + '<head>'.length
 
-	if (head === -1) return html
+	const end = html.indexOf('</head>', start)
 
-	const start = head + '<head>'.length
+	if (start < '<head>'.length || end === -1) return html
 
-	const first = FIRST_LOAD.exec(html.slice(start))
+	const first = FIRST_LOAD.exec(html.slice(start, end))
 
 	const at = first === null ? start : start + first.index
 

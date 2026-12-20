@@ -65,11 +65,11 @@ export default defineConfig({
 		client: {
 			build: {
 				rolldownOptions: {
-					// Each chunk imports a chunk of the groups by a fixed key, and an import
-					// map in each page gives the file of each key (`plugin/import-map.ts`).
-					// Thus a change to the shell renames only the shell, and not each chunk
-					// that imports it. The other chunks keep their names in the imports, so
-					// the map stays small.
+					// Each chunk imports a chunk of the groups by a fixed key. An import map
+					// in each page gives the file of each key (`plugin/import-map.ts`). Thus
+					// a change to the shell renames only the shell, and not each chunk that
+					// imports it. The other chunks keep their names in the imports, so the
+					// map stays small.
 					experimental: {
 						chunkImportMap: {
 							baseUrl: base,

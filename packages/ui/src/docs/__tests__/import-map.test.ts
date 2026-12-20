@@ -6,9 +6,9 @@ import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { IMPORT_MAP_FILE, withImportMap, writeImportMap } from '../plugin/import-map.ts'
 
-// The client build writes an import map from the key of each shared chunk to
-// its file. The build puts the map in the head of each page, before the first
-// link and the first script, because the browser reads an import map only
+// The client build writes an import map from the key of each chunk of the
+// groups to its file. The build puts the map in the head of each page, before
+// the first link and the first script. The browser reads an import map only
 // before it loads the first module.
 
 /** The import map in the test. */
@@ -40,6 +40,15 @@ describe('the import map of the docs build', () => {
 		expect(withImportMap('<html><head><title>T</title></head></html>', MAP)).toBe(
 			`<html><head>${SCRIPT}<title>T</title></head></html>`,
 		)
+	})
+
+	it('stays in the head when only the body has a script', () => {
+		expect(
+			withImportMap(
+				'<html><head><title>T</title></head><body><script>s()</script></body></html>',
+				MAP,
+			),
+		).toBe(`<html><head>${SCRIPT}<title>T</title></head><body><script>s()</script></body></html>`)
 	})
 
 	it('leaves a page with no head as it is', () => {
