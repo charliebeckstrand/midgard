@@ -82,7 +82,10 @@ Then each radio or checkbox needs only its `value`.
 
 ## Domain & specialized
 
-`pdf-viewer`
+`audio` · `pdf-viewer`
+
+> `Audio` plays an audio with a play button, a seek bar, and the time.
+> Its ref is the `<audio>` element, so the `media` of a `Highlight` can take it.
 
 ## Loading skeletons
 

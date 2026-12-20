@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { Button } from 'ui/button'
+import { useRef } from 'react'
+import { Audio } from 'ui/audio'
 import { Heading } from 'ui/heading'
 import type { HighlightProps } from 'ui/highlight'
 import { Highlight, HighlightText } from 'ui/highlight'
@@ -10,8 +10,6 @@ import { words } from './words.ts'
 
 export default function HighlightPlayground(props: HighlightProps) {
 	const media = useRef<HTMLAudioElement>(null)
-
-	const [playing, setPlaying] = useState(false)
 
 	return (
 		<Stack gap="md">
@@ -28,29 +26,9 @@ export default function HighlightPlayground(props: HighlightProps) {
 					</Text>
 				</Stack>
 			</Highlight>
-			<div>
-				<Button
-					onClick={() => {
-						const audio = media.current
-
-						if (!audio) return
-
-						if (audio.paused) void audio.play()
-						else audio.pause()
-					}}
-				>
-					{playing ? 'Pause' : 'Play'}
-				</Button>
-			</div>
-			<audio
-				ref={media}
-				src={story}
-				preload="metadata"
-				onPlay={() => setPlaying(true)}
-				onPause={() => setPlaying(false)}
-			>
+			<Audio ref={media} src={story} preload="metadata">
 				<track kind="captions" />
-			</audio>
+			</Audio>
 		</Stack>
 	)
 }
