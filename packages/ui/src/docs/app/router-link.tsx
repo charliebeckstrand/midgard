@@ -154,7 +154,7 @@ export function RouterLink({
 				onPointerDown={composeEventHandlers(onPointerDown, press)}
 				onPointerCancel={composeEventHandlers(onPointerCancel, cancel)}
 			/>
-			{prefetch && <PagePreload page={url} />}
+			{isPage && prefetch && <PagePreload page={url} />}
 		</>
 	)
 }
