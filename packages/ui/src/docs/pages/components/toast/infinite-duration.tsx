@@ -1,7 +1,7 @@
 import { Button } from 'ui/button'
 import { useToast } from 'ui/toast'
 
-export default function Persist() {
+export default function InfiniteDuration() {
 	const { toast } = useToast()
 
 	return (

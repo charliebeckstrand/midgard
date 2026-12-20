@@ -20,7 +20,8 @@ A validation message is an instruction: "Enter a name.", not "A name is required
 Name an example file for the feature that it shows: a state (`read-only`), an added part (`with-icon`), or a placement (`in-a-form`).
 
 13.6 A demo that shows a value writes `Value:` and the value, or `Empty`.
-A demo that shows the last event writes `Last result:` and the event, or `None`.
+A demo that shows the last event writes `Last` and the name of the event, such as `Last result:` or `Last command:`.
+Then it writes the event, or `None`.
 
 13.7 The data of a demo holds a date as a `Date` and an amount as a number.
 The demo formats both at render, after hydration (§3.13).

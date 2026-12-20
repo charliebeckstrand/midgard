@@ -6,7 +6,7 @@ import OdometerPlayground from './playground.tsx'
 export default function OdometerPage() {
 	return (
 		<>
-			<ExamplePlayground of={OdometerPlayground} api={api} />
+			<ExamplePlayground of={OdometerPlayground} api={api} free={{ value: 1284 }} />
 			<Example of={Currency} />
 			<ApiTable api={api} />
 		</>
