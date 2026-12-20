@@ -19,9 +19,10 @@ export const k = {
 	/** The lit word. */
 	lit: ['text-zinc-950', forced.highlight],
 	/**
-	 * The fill of the lit word, on each line of the word. A hyphen can break a
-	 * word, and one `::before` spans each line of its box, so each run of the
-	 * word up to a hyphen takes its own fill.
+	 * The fill of the lit word. One `::before` spans each line of its box, so
+	 * each run of a word up to a hyphen, where a line can break, takes its own
+	 * fill. A word that breaks with no hyphen, as `overflow-wrap` breaks a word
+	 * wider than its line, keeps one fill over both lines.
 	 */
 	fill: [
 		'relative',
