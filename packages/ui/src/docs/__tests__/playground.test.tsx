@@ -274,10 +274,9 @@ describe('ExamplePlayground', () => {
 	it('gives a required prop the start of its empty field, and shows the start as the placeholder', () => {
 		const api: BarrelApi = {
 			Thing: {
-				...API.Thing,
-				props: API.Thing.props.map((prop) =>
-					prop.name === 'page' ? { ...prop, required: true as const } : prop,
-				),
+				name: 'Thing',
+				props: [{ name: 'page', type: 'number', required: true }],
+				events: [],
 			},
 		}
 
