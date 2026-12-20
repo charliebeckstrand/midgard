@@ -17,7 +17,7 @@ import { ColumnPickerList } from './column-picker-list'
 import { columnPickerMessages as messages } from './column-picker-messages'
 import { ColumnPickerRow } from './column-picker-row'
 import { columnTitle, nextRowIndex } from './column-picker-utilities'
-import type { ColumnPickerCountInfo, ColumnPickerLevel, ColumnPickerShared } from './types'
+import type { ColumnPickerLevel, ColumnPickerShared } from './types'
 import { useColumnPickerFocus } from './use-column-picker-focus'
 import { useColumnPickerInitialScroll } from './use-column-picker-initial-scroll'
 
@@ -84,23 +84,8 @@ type ColumnMessageInput = {
 	intl: IntlShape
 }
 
-/** The text beside the heading: the level's `count`, else the number of rows, of the rows that the search finds too while it is set. */
-function columnCount<T>(
-	config: ColumnPickerLevel<T>,
-	info: ColumnPickerCountInfo<T>,
-	intl: IntlShape,
-): ReactNode {
-	if (config.count) return config.count(info)
-
-	const { visible, total, query } = info
-
-	return query
-		? intl.formatMessage(messages.filteredCount, { visible, total })
-		: intl.formatMessage(messages.count, { total })
-}
-
 /**
- * One column of a {@link ColumnPicker}: header (heading, count, search, Select
+ * One column of a {@link ColumnPicker}: header (heading, search, Select
  * all / Deselect all), the level's slot, and the checkable rows, with
  * skeleton, empty, no-match and prompt states. Past 100 rows, the column
  * renders only the rows in its window.
@@ -320,10 +305,6 @@ export function ColumnPickerColumn<T>({
 
 	const total = items?.length ?? 0
 
-	const countInfo = { parent, total, visible: visible.length, query: trimmed }
-
-	const count = awaitingParent || loading ? null : columnCount(config, countInfo, intl)
-
 	const headingId = `${id}-heading`
 
 	const listId = `${id}-list`
@@ -380,7 +361,6 @@ export function ColumnPickerColumn<T>({
 				headingId={headingId}
 				titleLevel={shared.titleLevel}
 				title={columnTitle(config, parent, getLabel)}
-				count={count}
 				trail={trail}
 				query={query}
 				onQueryChange={search}

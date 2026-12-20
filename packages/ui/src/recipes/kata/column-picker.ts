@@ -2,7 +2,7 @@
  * Column picker kata: object-literal surface for `<ColumnPicker>` (cascading
  * Miller columns of checkable rows) and `<ColumnPickerLayout>`, the grid that
  * sets the picker beside a summary panel. It has no variant axis. `column` nests the
- * per-column slots (header, title row, toolbar, list, empty state, skeleton
+ * per-column slots (header, actions, list, empty state, skeleton
  * row) and `row` nests the checkable row's parts. The viewed row holds a `Mark` and is marked with
  * `data-current`, a row whose checkbox is unavailable with `data-disabled`.
  */
@@ -63,16 +63,13 @@ export const k = {
 		 * actions under it are not in reach of one finger.
 		 */
 		header: [flex.col, 'gap-2 pointer-coarse:gap-3 p-2.5', ...rule, headerWash],
-		/** The heading and the count. In the narrow layout, it is the `<nav>` of the trail. */
-		titleRow: ['flex items-baseline justify-between gap-2'],
 		/** The trail of the narrow layout: the crumbs take the size of the heading. */
-		trail: ['min-w-0', size.sm],
+		trail: size.sm,
 		/** A crumb of a column before the one on screen. A press shows that column again. */
 		crumb: ['relative', rounded.sm, text.muted, fg.hover, focus.ring, ...cursor],
 		/** The item of the heading. It can be narrower than its text, so a long heading truncates. */
 		current: 'min-w-0',
 		title: ['min-w-0 truncate', size.sm, 'font-semibold', text.default],
-		count: ['shrink-0', size.xs, text.muted],
 		actions: [flex.row, 'flex-wrap gap-0.5 *:whitespace-nowrap'],
 		/** The consumer's per-level slot, between the toolbar and the list. */
 		slot: ['px-2.5 py-2'],

@@ -6,8 +6,6 @@ type Values = {
 	deselectAll: Record<never, never>
 	search: { label: string }
 	searchPlaceholder: Record<never, never>
-	count: { total: number }
-	filteredCount: { visible: number; total: number }
 	empty: Record<never, never>
 	noMatches: Record<never, never>
 	prompt: Record<never, never>
@@ -15,8 +13,8 @@ type Values = {
 }
 
 /**
- * The messages of a column picker: the bulk actions, the search, the count,
- * and the text that a column shows in place of its rows.
+ * The messages of a column picker: the bulk actions, the search, and the
+ * text that a column shows in place of its rows.
  *
  * @internal
  */
@@ -42,17 +40,6 @@ export const columnPickerMessages: MessageSet<Values> = defineMessages<Values>({
 		id: 'ui.columnPicker.searchPlaceholder',
 		defaultMessage: 'Search',
 		description: 'The placeholder of the search box of a column of a column picker.',
-	},
-	count: {
-		id: 'ui.columnPicker.count',
-		defaultMessage: '{total, number}',
-		description: 'The number of rows of a column, beside its heading, when there is no search.',
-	},
-	filteredCount: {
-		id: 'ui.columnPicker.filteredCount',
-		defaultMessage: '{visible, number} of {total, number}',
-		description:
-			'The number of rows that the search of a column finds, and the number of rows of the column, beside its heading.',
 	},
 	empty: {
 		id: 'ui.columnPicker.empty',

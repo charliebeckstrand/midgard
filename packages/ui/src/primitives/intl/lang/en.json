@@ -379,10 +379,6 @@
 		"defaultMessage": "Swatches",
 		"description": "The name of the group of preset colors."
 	},
-	"ui.columnPicker.count": {
-		"defaultMessage": "{total, number}",
-		"description": "The number of rows of a column, beside its heading, when there is no search."
-	},
 	"ui.columnPicker.deselectAll": {
 		"defaultMessage": "Deselect all",
 		"description": "The button that clears the selection of each enabled row that a column of a column picker shows."
@@ -390,10 +386,6 @@
 	"ui.columnPicker.empty": {
 		"defaultMessage": "No items",
 		"description": "The text of a column that has no rows."
-	},
-	"ui.columnPicker.filteredCount": {
-		"defaultMessage": "{visible, number} of {total, number}",
-		"description": "The number of rows that the search of a column finds, and the number of rows of the column, beside its heading."
 	},
 	"ui.columnPicker.noMatches": {
 		"defaultMessage": "No results",

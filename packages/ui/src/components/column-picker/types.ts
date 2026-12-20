@@ -6,22 +6,6 @@ import type { HeadingLevel } from '../heading'
 export type ColumnPickerCheckState = 'checked' | 'unchecked' | 'indeterminate'
 
 /**
- * What a column's {@link ColumnPickerLevel.count} renderer receives.
- *
- * @typeParam T - Node type.
- */
-export type ColumnPickerCountInfo<T> = {
-	/** The viewed node whose children fill this column; `undefined` for the first column. */
-	parent: T | undefined
-	/** Every row in the column. */
-	total: number
-	/** Rows left after the column's search. */
-	visible: number
-	/** The column's search text, trimmed. */
-	query: string
-}
-
-/**
  * One column of a {@link ColumnPicker}: the configuration for a single tree level.
  *
  * @typeParam T - Node type.
@@ -35,8 +19,6 @@ export type ColumnPickerLevel<T> = {
 	label: string
 	/** The heading of the column. Defaults to the label of the open parent, or to {@link label} in the first column. */
 	title?: (parent: T | undefined) => ReactNode
-	/** The text beside the heading. Defaults to the number of rows, or to "3 of 12" while a search is set. */
-	count?: (info: ColumnPickerCountInfo<T>) => ReactNode
 	/** The placeholder of the search box. @defaultValue `"Search"` */
 	searchPlaceholder?: string
 	/**
