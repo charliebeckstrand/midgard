@@ -65,6 +65,14 @@ describe('the critical CSS of a page', { timeout: 30_000 }, () => {
 		expect(css).not.toContain('.sm\\:grid-cols-3{')
 	})
 
+	it('removes the `:is()` that the `*:` variant puts at the start of a selector', async () => {
+		const css = await compilePage(source, base, inline, ['*:hidden'])
+
+		expect(css).toContain('.\\*\\:hidden>*{')
+
+		expect(css).not.toContain(':is(.\\*\\:hidden')
+	})
+
 	// A `<style>` of 100 KB in the head used most of the first slice of the
 	// parser, so Chrome painted the sidebar before the main content.
 	it('writes the rules of the page to a stylesheet, which the head links and the server preloads', async () => {
