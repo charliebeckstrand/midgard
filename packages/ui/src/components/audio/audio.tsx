@@ -102,8 +102,8 @@ export function Audio({
 	// A pointer moves the audio to the point of the grid that it presses. The
 	// grid is a hundredth of a second, so a change with no pointer, such as an
 	// arrow key or the step of a screen reader, moves at least `KEY_STEP` in its
-	// direction. Page Up, Page Down, Home, and End move more, so they keep their
-	// value, and the clamp keeps Home and End at the edges.
+	// direction. A change of 1 s or more keeps its value, such as Page Up on a
+	// long audio, and the clamp keeps Home and End at the edges.
 	const change = (value: number) => {
 		const delta = value - time
 
