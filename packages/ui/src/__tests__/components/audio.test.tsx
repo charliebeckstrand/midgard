@@ -28,20 +28,28 @@ function renderAudio(props: Parameters<typeof Audio>[0] = {}) {
 	return {
 		...view,
 		audio,
-		play: screen.getByRole('button', { name: 'Play' }),
-		seek: screen.getByRole('slider', { name: 'Seek' }) as HTMLInputElement,
+		play: screen.getByRole('button', { name: 'Play', hidden: true }),
+		seek: screen.getByRole('slider', { name: 'Seek', hidden: true }) as HTMLInputElement,
 	}
 }
 
 describe('Audio', () => {
 	it('draws a named group of controls around a hidden audio element that takes the ref and the media props', () => {
-		const { container, audio, play, seek } = renderAudio({ className: 'mt-4', preload: 'metadata' })
+		const { container, audio, play, seek } = renderAudio({
+			className: 'mt-4',
+			style: { color: 'red' },
+			preload: 'metadata',
+		})
 
 		const group = screen.getByRole('group', { name: 'Audio player' })
 
 		expect(getSlot(container, 'audio')).toBe(group)
 
 		expect(group).toHaveClass('mt-4')
+
+		expect(group).toHaveStyle({ color: 'rgb(255, 0, 0)' })
+
+		expect(audio).not.toHaveAttribute('style')
 
 		expect(audio.parentElement).toBe(group)
 
@@ -54,9 +62,17 @@ describe('Audio', () => {
 		expect(play).toBeUnpressed()
 
 		// The length is not known yet.
-		expect(seek).toBeDisabled()
+		expect(seek).toHaveAttribute('aria-readonly', 'true')
 
 		expect(group).toHaveTextContent('0:00 / 0:00')
+	})
+
+	it('hides the group, not the audio element, with hidden', () => {
+		const { container, audio } = renderAudio({ hidden: true })
+
+		expect(getSlot(container, 'audio')).toHaveAttribute('hidden')
+
+		expect(audio).not.toHaveAttribute('hidden')
 	})
 
 	it('takes the name of the group from aria-label', () => {
@@ -70,7 +86,7 @@ describe('Audio', () => {
 
 		const { seek } = renderAudio()
 
-		expect(seek).toBeEnabled()
+		expect(seek).not.toHaveAttribute('aria-readonly')
 
 		expect(seek).toHaveAttribute('max', '90')
 
@@ -166,5 +182,45 @@ describe('Audio', () => {
 		media(audio, { duration: 3725, currentTime: 65 }, 'loadedmetadata')
 
 		expect(screen.getByRole('group')).toHaveTextContent('0:01:05 / 1:02:05')
+	})
+
+	it('follows a length that changes, such as a stream that learns its end', () => {
+		const { audio } = renderAudio()
+
+		media(audio, { duration: 60 }, 'loadedmetadata')
+
+		media(audio, { duration: 90 }, 'durationchange')
+
+		expect(screen.getByRole('group')).toHaveTextContent('0:00 / 1:30')
+	})
+
+	it('keeps the focus on the seek bar when a new source empties the audio', async () => {
+		const user = setupUser()
+
+		const { audio, seek } = renderAudio()
+
+		media(audio, { duration: 90 }, 'loadedmetadata')
+
+		await user.tab()
+
+		await user.tab()
+
+		expect(seek).toHaveFocus()
+
+		media(audio, { duration: Number.NaN, currentTime: 0 }, 'emptied')
+
+		expect(seek).toHaveFocus()
+
+		expect(seek).toHaveAttribute('aria-readonly', 'true')
+
+		expect(screen.getByRole('group')).toHaveTextContent('0:00 / 0:00')
+	})
+
+	it('does not move the audio from a read-only seek bar', () => {
+		const { audio, seek } = renderAudio()
+
+		fireEvent.change(seek, { target: { value: '5' } })
+
+		expect(audio.currentTime).toBe(0)
 	})
 })

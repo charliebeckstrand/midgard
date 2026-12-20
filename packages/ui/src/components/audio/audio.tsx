@@ -36,14 +36,21 @@ export type AudioProps = Omit<ComponentProps<'audio'>, 'controls' | 'aria-label'
  * events, and a `<track>` child, go on the `<audio>` element. Thus a part that
  * reads the element, such as the `media` of a `Highlight`, takes the same ref.
  *
- * The group is a `<fieldset>` with no legend. It has the name "Audio player", or the `aria-label` of the caller.
- * The play button is a toggle with the fixed name "Play", and it is pressed
- * while the audio plays. A play that the browser refuses leaves the audio
- * paused, so the button stays up. The seek bar is a `Slider` named "Seek",
- * so the arrow keys, Page Up, Page Down, Home, and End move the audio. Its
- * steps are about one second long, and they divide the length of the audio, so
- * End reaches the end. Its value text gives the time and the length, such as
- * "0:42 of 1:30". The times show hours only when the length has them. The seek bar is disabled until the browser knows the length.
+ * The group is a `<fieldset>` with no legend. It has the name "Audio player",
+ * or the `aria-label` of the caller. The play button is a toggle with the
+ * fixed name "Play", and it is pressed while the audio plays. A play that the
+ * browser refuses leaves the audio paused, so the button stays up.
+ *
+ * The seek bar is a `Slider` named "Seek", so the arrow keys, Page Up, Page
+ * Down, Home, and End move the audio. Its steps are about one second long, and
+ * they divide the length of the audio, so End reaches the end. Its value text
+ * gives the time and the length, such as "0:42 of 1:30". The times show hours
+ * only when the length has them.
+ *
+ * The seek bar is read-only while the browser does not know the length, such
+ * as before the metadata loads, after a new `src`, or for a live stream. It
+ * stays read-only and not disabled, so it keeps the focus when the `src`
+ * changes. The length then shows as 0:00.
  */
 export function Audio({
 	className,
@@ -110,7 +117,7 @@ export function Audio({
 
 					show(value)
 				}}
-				disabled={!known}
+				readOnly={!known}
 				getValueText={(value) =>
 					intl.formatMessage(audioMessages.position, {
 						time: clock(value),
