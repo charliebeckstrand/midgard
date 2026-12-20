@@ -157,6 +157,7 @@ describe('textExtent', () => {
 		const again = textExtent('Q1', 'sm')
 
 		expect(again).not.toBe(first)
+
 		expect(again).toEqual(first)
 	})
 })
