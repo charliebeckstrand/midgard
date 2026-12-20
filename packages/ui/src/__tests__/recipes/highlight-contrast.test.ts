@@ -24,7 +24,7 @@ describe('Highlight lit word', () => {
 	}
 
 	const fill = {
-		light: tinted(only(/^bg-/), SURFACE.light),
+		light: tinted(only(/^bg-(?!clip-)/), SURFACE.light),
 		dark: tinted(only(/^dark:bg-/), SURFACE.dark),
 	}
 
