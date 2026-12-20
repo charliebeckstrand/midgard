@@ -64,6 +64,22 @@ const getRows = (column: Element | undefined) =>
 const checkbox = (name: string) => screen.getByRole('checkbox', { name })
 
 describe('ColumnPicker', () => {
+	it('heads a column with its title and no row count', async () => {
+		const user = setupUser()
+
+		const { container } = renderPicker()
+
+		const header = () => bySlot(columns(container)[0] as HTMLElement, 'column-picker-header')
+
+		expect(header()?.firstElementChild).toBe(screen.getByRole('heading', { name: 'Companies' }))
+
+		expect(header()).not.toHaveTextContent(/\d/)
+
+		await user.type(screen.getByRole('searchbox', { name: 'Search Companies' }), 'blue')
+
+		expect(header()).not.toHaveTextContent(/\d/)
+	})
+
 	it('renders a named group with one column per level, prompting the columns with no parent opened', () => {
 		const { container } = renderPicker()
 
@@ -293,7 +309,7 @@ describe('ColumnPicker', () => {
 		expect(onPathChange).toHaveBeenLastCalledWith([])
 	})
 
-	it("filters a column's rows by its search and counts the matches", async () => {
+	it("filters a column's rows by its search", async () => {
 		const user = setupUser()
 
 		const { container } = renderPicker()
@@ -303,8 +319,6 @@ describe('ColumnPicker', () => {
 		const first = columns(container)[0]
 
 		expect(getRows(first).map((row) => row.textContent)).toEqual(['Bluepeak Packaging'])
-
-		expect(bySlot(first as HTMLElement, 'column-picker-count')).toHaveTextContent('1 of 3')
 	})
 
 	it('shows a no-match message when the search matches nothing', async () => {

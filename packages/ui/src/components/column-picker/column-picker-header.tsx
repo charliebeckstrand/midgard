@@ -33,7 +33,6 @@ type ColumnPickerHeaderProps = {
 	headingId: string
 	titleLevel: HeadingLevel
 	title: ReactNode
-	count: ReactNode
 	/** Narrow layout only: a crumb for each column before this one. */
 	trail?: readonly ColumnPickerCrumb[]
 	query: string
@@ -62,8 +61,8 @@ type ColumnPickerHeaderProps = {
 }
 
 /**
- * A {@link ColumnPicker} column's header strip: the heading and count, the
- * column's search, and Select all / Deselect all. In the narrow layout, the
+ * A {@link ColumnPicker} column's header strip: the heading, the column's
+ * search, and Select all / Deselect all. In the narrow layout, the
  * heading is the last crumb of a trail, and a press on an earlier crumb shows
  * its column again.
  *
@@ -73,7 +72,6 @@ export function ColumnPickerHeader({
 	headingId,
 	titleLevel,
 	title,
-	count,
 	trail,
 	query,
 	onQueryChange,
@@ -108,19 +106,10 @@ export function ColumnPickerHeader({
 		</HeadingTag>
 	)
 
-	const countText = count != null && (
-		<span data-slot="column-picker-count" className={cn(k.column.count)}>
-			{count}
-		</span>
-	)
-
 	return (
 		<div ref={ref} data-slot="column-picker-header" className={cn(k.column.header)}>
 			{crumbs ? (
-				<Breadcrumb
-					aria-label={intl.formatMessage(messages.trail)}
-					className={cn(k.column.titleRow)}
-				>
+				<Breadcrumb aria-label={intl.formatMessage(messages.trail)}>
 					<BreadcrumbList className={cn(k.column.trail)}>
 						{trail.map((crumb) => (
 							<Fragment key={crumb.level}>
@@ -139,13 +128,9 @@ export function ColumnPickerHeader({
 						))}
 						<BreadcrumbItem className={cn(k.column.current)}>{heading}</BreadcrumbItem>
 					</BreadcrumbList>
-					{countText}
 				</Breadcrumb>
 			) : (
-				<div className={cn(k.column.titleRow)}>
-					{heading}
-					{countText}
-				</div>
+				heading
 			)}
 			{search && (
 				<SearchInput

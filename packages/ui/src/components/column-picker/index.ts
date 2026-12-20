@@ -5,7 +5,6 @@ export type {
 	CascadeSelection,
 	CascadeSelectionOptions,
 	ColumnPickerCheckState,
-	ColumnPickerCountInfo,
 	ColumnPickerLevel,
 	ColumnPickerProps,
 } from './types'

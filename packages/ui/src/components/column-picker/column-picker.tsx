@@ -25,7 +25,7 @@ const EMPTY_PATH: readonly string[] = []
  * column lists the children of the row opened in the column before it.
  * A press on the label of a row opens it; its checkbox selects it.
  *
- * Every column has a heading and count, its own search, Select all / Deselect
+ * Every column has a heading, its own search, Select all / Deselect
  * all over its filtered rows, an optional per-level slot above its list, and
  * skeleton, empty and no-match states. Set `search` or `selectAll` to `false`
  * to remove the search or the two buttons from each column. A column past 100 rows renders only the
