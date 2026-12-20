@@ -567,22 +567,6 @@ async function readCode(
 	}
 }
 
-/**
- * The files in `files` that are examples. A module with no default export,
- * such as the data that examples share, is not one.
- */
-export async function examplesIn(parse: Parser, files: readonly string[]): Promise<string[]> {
-	const examples = await Promise.all(
-		files.map(async (file) => {
-			const source = await readFile(file, 'utf8')
-
-			return [file, readExample(parse(source, { lang: 'tsx' }), source, file)] as const
-		}),
-	)
-
-	return examples.flatMap(([file, example]) => (example ? [file] : []))
-}
-
 /** The {@link EXAMPLE} modules of `folder`. */
 export async function exampleFiles(folder: string): Promise<string[]> {
 	const entries = await readdir(folder, { withFileTypes: true })

@@ -383,8 +383,6 @@ function FreePicker({
 	value: Value | undefined
 	onValueChange: (value: Value | undefined) => void
 }) {
-	const intl = useIntl()
-
 	const label = humanize(field.name)
 
 	const shown = field.default ?? getEmptyValue(field)
