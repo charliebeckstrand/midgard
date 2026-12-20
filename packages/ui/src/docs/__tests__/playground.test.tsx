@@ -687,7 +687,7 @@ describe('the address of a playground', () => {
 	})
 
 	it('gives a field its start for a parameter that is no value of the field', () => {
-		visit('/?max=many&disabled=yes&orientation=diagonal&page=2')
+		visit('/?max=Infinity&disabled=yes&orientation=diagonal&page=2')
 
 		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} />)
 
