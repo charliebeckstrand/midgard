@@ -121,6 +121,11 @@
 			"allowedVersions": "<8"
 		},
 		{
+			"description": "jsdom 31.3.0 moved its generated bindings from `lib/generated/idl/utils.js` to `lib/generated/idl/webidl2js-internals.js`. The jsdom environment of Vitest 5.1.2 reads the bytes of a Blob through `implForWrapper` of the old file, so `URL.createObjectURL` throws \"Vitest cannot read the bytes of a jsdom Blob\", and the Places photo tests fail. The catalog range of jsdom in pnpm-workspace.yaml is a tilde range for the same reason. Remove this rule, and set the catalog range back to a caret range, when a release of Vitest reads the new file.",
+			"matchPackageNames": ["jsdom"],
+			"allowedVersions": "<31.3.0"
+		},
+		{
 			"description": "hlidskjalf is first-party, so the supply-chain cooldown buys nothing.",
 			"matchPackageNames": ["hlidskjalf"],
 			"minimumReleaseAge": null
