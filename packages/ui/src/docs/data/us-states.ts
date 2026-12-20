@@ -1,11 +1,10 @@
 import type { MapFeature } from 'ui/modules/map'
-import { words } from './words.ts'
 
 /**
  * The name of each state and territory of `us-atlas`, by its FIPS code. The
  * atlas gives the code as the `id` of a feature, and its names are in English.
  */
-const usStates: Readonly<Record<string, string>> = words('us-state', {
+const usStates: Readonly<Record<string, string>> = {
 	'01': 'Alabama',
 	'02': 'Alaska',
 	'04': 'Arizona',
@@ -62,12 +61,11 @@ const usStates: Readonly<Record<string, string>> = words('us-state', {
 	'69': 'Commonwealth of the Northern Mariana Islands',
 	'72': 'Puerto Rico',
 	'78': 'United States Virgin Islands',
-})
+}
 
 /**
- * The name of a state in the language of the page. A map or a chart takes it as
- * its `regionLabel`, so the readout names the state in that language. The
- * name of the atlas is the fallback.
+ * The name of a state. A map or a chart takes it as its `regionLabel`, so the
+ * readout names the state. The name of the atlas is the fallback.
  */
 export function stateLabel(state: MapFeature): string {
 	return usStates[String(state.id)] ?? String(state.properties?.name)

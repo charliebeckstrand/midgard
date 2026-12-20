@@ -15,13 +15,9 @@ import { Sidebar } from 'ui/sidebar'
 import { describe, expect, it, vi } from 'vitest'
 import { CI } from '../../../../vitest.base.ts'
 import { getOrCompute } from '../../../utilities/get-or-compute.ts'
-import { catalogs } from '../../app/catalogs.ts'
-import { LOCALES } from '../../app/language.ts'
 import type { Page } from '../../plugin/pages.ts'
 import { findPages } from '../../plugin/pages.ts'
-import { loadCopy } from './copy.tsx'
 import { restoreRootAfterCase } from './restore-root.ts'
-import { findSameText, readTexts, recordIntl } from './same-text.ts'
 
 // The smoke test of each page of the docs. Several test files run it, and each
 // file gives it one part of the pages (`smokeParts`). A file runs on one
@@ -40,23 +36,6 @@ import { findSameText, readTexts, recordIntl } from './same-text.ts'
 // `page-coverage-boundary.test.ts` asks whether a page exists, and this test asks
 // whether the page works.
 //
-// The test renders each page in each language that the docs translate, with
-// the catalogs of the docs. With no translation, it renders each page in
-// English for this walk. It renders the copy of each page module and each
-// tab module in the language, with each demo text in the language
-// (`plugin/copies.ts`). A name from the code that shows as text, such as the
-// title of an example or the label of a field of a playground, writes an error
-// when the catalog has no message for it (`kit/names.ts`). So a page fails
-// when `pnpm intl` misses a name that the page shows.
-//
-// When the docs have a translation, the test then renders each page in
-// English and opens each tab. A text that a translated page shows as the
-// English page does fails the test, unless it comes from a recorded source,
-// such as a name or the output of a formatter (`same-text.ts`). So a page
-// fails when a translation misses a text of a demo, of its data, or of ui.
-// With no translation, the walk is already in English, so the test renders
-// each page one time.
-//
 // The rules (`AXE_RULES`) are the structural ones that a page breaks most.
 // They find a button with no name, and a role that lacks its required
 // children. They also find two landmarks with the same name, a form control
@@ -71,36 +50,17 @@ import { findSameText, readTexts, recordIntl } from './same-text.ts'
 // The pages import the virtual modules of the docs plugin, so the `docs`
 // project loads the plugin (`vitest.docs.config.ts`).
 
-/** The English module of each page and each tab, keyed by module path. */
-const englishModules = import.meta.glob<ComponentType>(
+/** The module of each page and each tab, keyed by module path. */
+const modules = import.meta.glob<ComponentType>(
 	['../../pages/*/*/index.tsx', '../../pages/*/*/*/index.tsx'],
 	{ import: 'default' },
 )
 
 /** Each page module and each tab module, as its module path, in name order. */
-export const pageModules: readonly string[] = Object.keys(englishModules).toSorted()
+export const pageModules: readonly string[] = Object.keys(modules).toSorted()
 
-/** The locale of each language that the docs translate: each locale but English. */
-const TRANSLATED = LOCALES.slice(1)
-
-/** The locale of the render that each translated text is compared with. */
-const ENGLISH = 'en-US'
-
-/**
- * The locales of the walk that runs the rules: each translated locale, else
- * English when the docs have no translation. Thus the rules run on each page.
- */
-const CHECKED: readonly string[] = TRANSLATED.length > 0 ? TRANSLATED : [ENGLISH]
-
-/**
- * The copy of each page module and each tab module in `locale`, keyed by
- * module path ({@link loadCopy}).
- */
-function translatedModules(locale: string): Modules {
-	return Object.fromEntries(
-		pageModules.map((path) => [path, async () => (await loadCopy(path, locale)).default]),
-	)
-}
+/** The locale of each render. */
+const LOCALE = 'en-US'
 
 /**
  * The module path of the page or the tab in `folder`. The folder is relative
@@ -168,13 +128,13 @@ function RouterLink({ href, ...props }: LinkProps) {
 }
 
 /** Adds each path that the router shows to `visited`. */
-function VisitedPaths({ visited, at }: { visited: Set<string>; at?: { path: string } }) {
+function VisitedPaths({ visited, at }: { visited: Set<string>; at: { path: string } }) {
 	const { pathname } = useLocation()
 
 	useEffect(() => {
 		visited.add(pathname)
 
-		if (at) at.path = pathname
+		at.path = pathname
 	}, [visited, at, pathname])
 
 	return null
@@ -321,16 +281,11 @@ type Walk = {
 	visited: ReadonlySet<string>
 	/** Each example that a path shows only after a tab of the path opens, as `path#id` ({@link exampleIds}). */
 	hidden: readonly string[]
-	/** Each text that a translated page shows as the English page does (`same-text.ts`), as `locale: text`. */
-	same: readonly string[]
 }
 
-/** The modules of a language, keyed by module path. */
-type Modules = Readonly<Record<string, () => Promise<ComponentType>>>
-
-/** Loads the module of the page or the tab in `folder`, from `from`. */
-async function load(from: Modules, folder: string): Promise<ComponentType> {
-	const loader = from[toPath(folder)]
+/** Loads the module of the page or the tab in `folder`. */
+async function load(folder: string): Promise<ComponentType> {
+	const loader = modules[toPath(folder)]
 
 	if (!loader) throw new Error(`docs: no module at ${toPath(folder)}`)
 
@@ -340,18 +295,16 @@ async function load(from: Modules, folder: string): Promise<ComponentType> {
 /** The module of a page and the module of each of its tabs, by tab. */
 type Loaded = readonly [ComponentType, readonly (readonly [string, ComponentType])[]]
 
-/** Loads the module of a page and of each of its tabs, from `from`. */
-function loadPage(page: Page, from: Modules): Promise<Loaded> {
+/** Loads the module of a page and of each of its tabs. */
+function loadPage(page: Page): Promise<Loaded> {
 	return Promise.all([
-		load(from, page.folder),
-		Promise.all(
-			page.tabs.map(async (tab) => [tab, await load(from, `${page.folder}/${tab}`)] as const),
-		),
+		load(page.folder),
+		Promise.all(page.tabs.map(async (tab) => [tab, await load(`${page.folder}/${tab}`)] as const)),
 	])
 }
 
 /**
- * Renders a page at its path in `locale`, with a child route for each tab, as
+ * Renders a page at its path, with a child route for each tab, as
  * the routes of the docs app give it. The providers and the `SidebarLayout`
  * are those of the shell of the docs app, and the `h1` of the page is the
  * heading of the header of the shell. The heading shows the name of a
@@ -363,14 +316,13 @@ function loadPage(page: Page, from: Modules): Promise<Loaded> {
  */
 function renderPage(
 	page: Page,
-	locale: string,
 	[Page, tabs]: Loaded,
 	visited: Set<string>,
-	at?: { path: string },
+	at: { path: string },
 ): Element {
 	return render(
 		<MemoryRouter initialEntries={[page.path]}>
-			<LocaleProvider locale={locale} catalogs={catalogs}>
+			<LocaleProvider locale={LOCALE}>
 				<UIProvider link={RouterLink}>
 					<AppearanceProvider>
 						<VisitedPaths visited={visited} at={at} />
@@ -393,78 +345,9 @@ function renderPage(
 	).container
 }
 
-/** What the walk of a page in one checked locale ({@link CHECKED}) found. */
-type CheckedWalk = Pick<Walk, 'violations' | 'duplicates' | 'bare'> & {
-	/** Each text of the page in the locale. */
-	texts: ReadonlySet<string>
-	/** The output of the formatters in the render. */
-	formatted: ReadonlySet<string>
-}
-
 /**
- * Renders a page in the checked `locale` and opens each tab. In each state, it
- * reads the ids, finds the examples, runs axe, and reads the text. With
- * `examples`, it also records the id of each example in each state.
- */
-async function walkChecked(
-	page: Page,
-	locale: string,
-	visited: Set<string>,
-	examples?: Examples,
-): Promise<CheckedWalk> {
-	const modules = locale === ENGLISH ? englishModules : translatedModules(locale)
-
-	const loaded = await loadPage(page, modules)
-
-	const texts = new Set<string>()
-
-	const formatted = new Set<string>()
-
-	const violations = new Set<string>()
-
-	const duplicates = new Set<string>()
-
-	let bare = 0
-
-	const stopRecording = recordIntl(formatted)
-
-	try {
-		const container = renderPage(page, locale, loaded, visited, examples?.at)
-
-		await visitTabs(container, async () => {
-			for (const id of duplicateIds()) duplicates.add(id)
-
-			// The frame of an example and of a playground (`kit/example/example.tsx`).
-			if (!document.body.querySelector('[data-slot="example"]')) bare++
-
-			// A page is live. Its timers and effects update it while axe runs, so the
-			// run goes inside `act`.
-			const results = await act(() => axeCore.run(document.body, AXE_OPTIONS))
-
-			for (const { id, nodes } of results.violations) {
-				for (const node of nodes) violations.add(`${locale}: ${id}: ${node.target.join(' ')}`)
-			}
-
-			readTexts(document.body, locale, texts)
-
-			examples?.read()
-		})
-	} finally {
-		stopRecording()
-	}
-
-	cleanup()
-
-	return { texts, formatted, violations: [...violations], duplicates: [...duplicates], bare }
-}
-
-/**
- * Renders a page in each checked locale and opens each tab
- * ({@link walkChecked}). The English render records the examples of each
- * path. When the docs have a translation, the checked walk is not in English,
- * so the walk then renders the page in English, opens each tab, and reads the
- * text. Thus it finds the text that is the same in a translation and in
- * English.
+ * Renders a page and opens each tab. In each state, it reads the ids, finds
+ * the examples, runs axe, and records the id of each example.
  */
 async function walk(page: Page): Promise<Walk> {
 	restoreRootAfterCase()
@@ -475,52 +358,40 @@ async function walk(page: Page): Promise<Walk> {
 
 	const examples = createExamples()
 
-	const checked: (readonly [string, CheckedWalk])[] = []
+	const violations = new Set<string>()
 
-	// One English render records the examples: the checked walk, or the walk
-	// after it when the docs have a translation.
-	const translated = TRANSLATED.length > 0
+	const duplicates = new Set<string>()
 
-	for (const locale of CHECKED) {
-		checked.push([
-			locale,
-			await walkChecked(page, locale, visited, translated ? undefined : examples),
-		])
-	}
+	let bare = 0
 
-	const english = new Set<string>()
+	const container = renderPage(page, await loadPage(page), visited, examples.at)
 
-	if (translated) {
-		// As in the checked walk, the read goes inside `act`, so the updates of
-		// the live page land in it.
-		await visitTabs(
-			renderPage(page, ENGLISH, await loadPage(page, englishModules), new Set(), examples.at),
-			async () => {
-				await act(async () => readTexts(document.body, 'en', english))
+	await visitTabs(container, async () => {
+		for (const id of duplicateIds()) duplicates.add(id)
 
-				examples.read()
-			},
-		)
+		// The frame of an example and of a playground (`kit/example/example.tsx`).
+		if (!document.body.querySelector('[data-slot="example"]')) bare++
 
-		// The English read is quick, so a timer of the page can still be due. The
-		// unmount comes first, so the timer updates no page outside of `act`.
-		cleanup()
-	}
+		// A page is live. Its timers and effects update it while axe runs, so the
+		// run goes inside `act`.
+		const results = await act(() => axeCore.run(document.body, AXE_OPTIONS))
 
-	const walks = checked.map(([, each]) => each)
+		for (const { id, nodes } of results.violations) {
+			for (const node of nodes) violations.add(`${id}: ${node.target.join(' ')}`)
+		}
+
+		examples.read()
+	})
+
+	cleanup()
 
 	return {
 		logged: [...logged],
-		violations: walks.flatMap(({ violations }) => violations),
-		duplicates: [...new Set(walks.flatMap(({ duplicates }) => duplicates))],
-		bare: walks.reduce((sum, { bare }) => sum + bare, 0),
+		violations: [...violations],
+		duplicates: [...duplicates],
+		bare,
 		visited,
 		hidden: examples.hidden(),
-		same: checked
-			.filter(([locale]) => locale !== ENGLISH)
-			.flatMap(([locale, { texts, formatted }]) =>
-				findSameText(locale, texts, english, formatted).map((text) => `${locale}: ${text}`),
-			),
 	}
 }
 
@@ -534,7 +405,7 @@ export function describePageSmoke(part: readonly Page[]): void {
 			// suite. The limit scales on CI by the factor of the suite `testTimeout`.
 			{ timeout: CI ? 180_000 : 60_000 },
 			async (_path, page) => {
-				const { logged, violations, duplicates, bare, visited, hidden, same } = await walk(page)
+				const { logged, violations, duplicates, bare, visited, hidden } = await walk(page)
 
 				expect(logged).toEqual([])
 
@@ -551,8 +422,6 @@ export function describePageSmoke(part: readonly Page[]): void {
 				expect(closed, 'the walk did not open these tabs of the page').toEqual([])
 
 				expect(hidden, 'examples that show only after a tab of the route opens').toEqual([])
-
-				expect(same, 'text that a translated page shows in English').toEqual([])
 			},
 		)
 	})

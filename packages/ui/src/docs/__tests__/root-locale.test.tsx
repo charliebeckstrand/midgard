@@ -31,7 +31,7 @@ describe('docs app shell', () => {
 		expect(screen.getByTestId('locale').textContent).toBe('en')
 	})
 
-	it('has no language picker in the settings while the docs have one locale', async () => {
+	it('has no language picker in the settings', async () => {
 		renderProbe()
 
 		// The navbar and the header both hold the actions. The first button opens the dialog.

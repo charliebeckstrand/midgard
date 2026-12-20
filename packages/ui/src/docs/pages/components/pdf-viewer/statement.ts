@@ -1,5 +1,4 @@
 import type { PdfViewerHighlight, PdfViewerHighlightRect, PdfViewerPage } from 'ui/pdf-viewer'
-import { words } from '../../../data/words.ts'
 
 /** The size of a stand-in page in pixels: US Letter at 96 dpi. */
 const PAGE = { width: 816, height: 1056 }
@@ -38,7 +37,7 @@ function paint({ x, y, width, height }: Ink, fill: string) {
 }
 
 /** The name of each page, which a screen reader reads for the image of the page. */
-const sheets = words('statement-page', { first: 'Page 1', second: 'Page 2' })
+const sheets = { first: 'Page 1', second: 'Page 2' }
 
 function page(id: string, label: string): PdfViewerPage {
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PAGE.width}" height="${PAGE.height}">

@@ -54,8 +54,8 @@ import { docsSites, srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 //      a selectordinal. The checker reads the type argument of each
 //      `defineMessage` and `defineMessages` call for the type of each value.
 //
-// The docs site is out of scope. Its demo text goes into the docs catalog by
-// the same names of text (`docs/plugin/demo-text.ts`), not through messages.
+// The docs site is out of scope. It is in English only, and its demos hold
+// plain literals.
 
 /** A file that may name no locale, because it finds the default locale. */
 const LOCALE_SOURCE = 'utilities/resolve-locale.ts'

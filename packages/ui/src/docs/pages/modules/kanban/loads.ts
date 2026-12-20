@@ -1,13 +1,11 @@
-import { names } from '../../../kit/proper-names.ts'
-
 /** The customers of the loads. */
-const customers = names({
+const customers = {
 	acme: 'Acme Freight',
 	northwind: 'Northwind',
 	globex: 'Globex',
 	initech: 'Initech',
 	umbrella: 'Umbrella',
-})
+}
 
 /** A load on the board. The weight is in pounds. */
 export type Load = { id: string; code: string; customer: string; weight: number }
@@ -42,6 +40,3 @@ export const columns: Column[] = [
 		items: [],
 	},
 ]
-
-// The code of a load is the same in each language.
-names(columns.flatMap(({ items }) => items.map(({ code }) => code)))

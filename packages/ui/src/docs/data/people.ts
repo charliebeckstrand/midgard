@@ -1,20 +1,18 @@
 import type { AvatarProps } from 'ui/avatar'
-import { names } from '../kit/proper-names.ts'
 import { cities } from './places.ts'
 import { createRandom } from './random.ts'
-import { words } from './words.ts'
 
 // The people of the demos (CONVENTIONS.md §13.8). Each named person has one
 // profile, so a person is the same in each demo. A generated person after
 // them is "Person" and a number.
 
 /** The role of a person in the company. */
-export const roles = words('role', {
+export const roles = {
 	developer: 'Developer',
 	designer: 'Designer',
 	manager: 'Manager',
 	analyst: 'Analyst',
-})
+}
 
 export type Role = keyof typeof roles
 
@@ -24,32 +22,29 @@ export function isRole(value: unknown): value is Role {
 }
 
 /** The department of a person. */
-export const departments = words('department', {
+export const departments = {
 	engineering: 'Engineering',
 	product: 'Product',
 	operations: 'Operations',
 	finance: 'Finance',
-})
+}
 
 export type Department = keyof typeof departments
 
 /** The team of a person. */
-export const teams = words('team', {
+export const teams = {
 	platform: 'Platform',
 	designSystems: 'Design systems',
 	leadership: 'Leadership',
 	analytics: 'Analytics',
-})
+}
 
 export type Team = keyof typeof teams
 
 /** The status of the account of a person. */
-export const personStatuses = words('person-status', { active: 'Active', inactive: 'Inactive' })
+export const personStatuses = { active: 'Active', inactive: 'Inactive' }
 
 export type PersonStatus = keyof typeof personStatuses
-
-/** The word of a generated person, before its number. */
-const generated = words('person', { name: 'Person' })
 
 type AvatarColor = NonNullable<AvatarProps['color']>
 
@@ -219,9 +214,6 @@ export const profiles: readonly Person[] = [
 	},
 ]
 
-// The name, the initials, and the email of a person are the same in each language.
-names(profiles.flatMap(({ name, initials, email }) => [name, initials, email]))
-
 /** The cities of the generated people. */
 const CITIES = [
 	cities.sanFrancisco,
@@ -248,15 +240,12 @@ export function person(id: number): Person {
 
 	const random = createRandom(id)
 
-	// The email of a person is the same in each language.
-	const [email = ''] = names([`person${id}@example.com`])
-
 	return {
 		id,
-		name: `${generated.name} ${id}`,
+		name: `Person ${id}`,
 		initials: `P${id}`,
 		color: random.pick(COLORS),
-		email,
+		email: `person${id}@example.com`,
 		role: random.pick(Object.keys(roles) as Role[]),
 		department: random.pick(Object.keys(departments) as Department[]),
 		team: random.pick(Object.keys(teams) as Team[]),

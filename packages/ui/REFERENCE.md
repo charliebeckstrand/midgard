@@ -199,7 +199,7 @@ The root commands, such as the build of each package and `pnpm check`, are in th
 | Compare the computed style of two docs builds | `pnpm docs:parity` |
 | Screenshots of pages of the docs app, and a pixel compare of two sets, for the browser check of a UI change ([`inspect`](../../.claude/skills/inspect/SKILL.md) skill). `docs-port-boundary.test.ts` holds the port of `docs:shoot` equal to the port of `dev` and `docs:preview` | `pnpm docs:shoot` / `pnpm docs:compare` |
 | The font files and `src/fonts/fonts.css`, after a change to a source font in `fonts/` or to `scripts/fonts/build.ts`. `fonts-boundary.test.ts` fails when they do not agree | `pnpm fonts` |
-| The English catalog of ui, after a change to a message, and the English catalog of the docs app when the docs have a translation. `intl-catalog-boundary.test.ts` fails when the catalog of ui is stale, and `docs-intl-catalog-boundary.test.ts` when the catalog of the docs is stale | `pnpm intl` |
+| The English catalog of ui, after a change to a message. `intl-catalog-boundary.test.ts` fails when the catalog is stale | `pnpm intl` |
 | The comments of the source that break the sentence cap ([STE.md](../../STE.md) rule 6) | `pnpm ste:report` |
 
 To debug a page of the docs, open it with `?debug`.

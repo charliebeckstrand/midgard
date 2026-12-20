@@ -3,7 +3,6 @@ import type { MapCategory, MapFeature, MapFeatureCollection } from 'ui/modules/m
 import type { IntlShape } from 'ui/primitives/intl'
 import statesAtlas from 'us-atlas/states-10m.json'
 import { stateLabel } from '../../../data/us-states.ts'
-import { words } from '../../../data/words.ts'
 
 type Topology = Parameters<typeof feature>[0]
 
@@ -30,10 +29,10 @@ export function stateName(state: MapFeature): string {
 	return String(state.properties?.name)
 }
 
-/** The name of each state in the language of the page, by the name of the atlas. */
+/** The name of each state, by the name of the atlas. */
 const labels = new Map(states.features.map((state) => [stateName(state), stateLabel(state)]))
 
-/** The name of a state in the language of the page, from the name of the atlas. */
+/** The name of a state, from the name of the atlas. */
 export function labelOfState(name: string): string {
 	return labels.get(name) ?? name
 }
@@ -54,12 +53,12 @@ export function stateFrame(name: string | null): MapFeatureCollection {
  * The US time zones, from west to east. A row holds the word, because the map
  * compares the zone of a row with the value of a category.
  */
-const zones = words('time-zone', {
+const zones = {
 	pacific: 'Pacific',
 	mountain: 'Mountain',
 	central: 'Central',
 	eastern: 'Eastern',
-})
+}
 
 /** One row for each state, keyed by the name of the state. */
 export type StateZone = { state: string; zone: string }
@@ -128,12 +127,12 @@ export const zoneCategories: MapCategory[] = [
 ]
 
 /** The words of the states that two zones split, and of most of Arizona. */
-const splits = words('time-zone', {
+const splits = {
 	pacificMountain: 'Pacific and Mountain',
 	mountainCentral: 'Mountain and Central',
 	centralEastern: 'Central and Eastern',
 	mountainNoDst: 'Mountain, mostly no daylight saving',
-})
+}
 
 /** The states that two zones split, and Arizona, by the name of the state. */
 const splitZone: Record<string, string> = {

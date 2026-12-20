@@ -41,9 +41,8 @@ const WORDS: Readonly<Record<string, string>> = {
 
 /**
  * Tells if a value is a word that {@link humanize} reads, such as the value
- * `bottom-start` of a prop, which gets a translated option. A number and a
- * value with no word, such as `16/9` or `MM/DD/YYYY`, read as written in each
- * language.
+ * `bottom-start` of a prop. A number and a value with no word, such as `16/9`
+ * or `MM/DD/YYYY`, read as written.
  */
 export function isWord(value: unknown): value is string {
 	return typeof value === 'string' && /[a-z]/.test(value) && /^[A-Za-z0-9_-]+$/.test(value)

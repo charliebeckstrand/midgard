@@ -4,7 +4,6 @@ import LocalePlayground from './playground.tsx'
 import type { LocalePreset } from './switch-locales.tsx'
 import SwitchLocales from './switch-locales.tsx'
 
-// A locale tag is code, so it is the same in each language.
 const us: LocalePreset = { locale: 'en-US', currency: 'USD' }
 
 const presets = (

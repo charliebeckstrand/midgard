@@ -16,8 +16,8 @@ import { omote } from '../../../recipes/kiso/index.ts'
 import { SIZE_CLASSES } from '../../../utilities/responsive.ts'
 import type { BarrelApi, Literal, Media } from '../../plugin/api.ts'
 import type { ExampleCode } from '../../plugin/examples.ts'
-import { isWord } from '../humanize.ts'
-import { formatLiteral, propLabel, valueLabel } from '../names.ts'
+import { humanize, isWord } from '../humanize.ts'
+import { formatLiteral, formatValue } from '../names.ts'
 import type { FrameOptions } from './example.tsx'
 import { ExampleFrame, getMeta } from './example.tsx'
 import type { ChoiceField, Field, FreeField, Value } from './example-playground-fields.ts'
@@ -166,17 +166,16 @@ function formatSizeClass(intl: IntlShape, bp: string): string {
 }
 
 /**
- * The rule of a value for each breakpoint of the field of `prop`, in the
- * language of `intl`. It names the size class from which each value holds,
- * such as "Vertical, Horizontal from medium".
+ * The rule of a value for each breakpoint of a field. It names the size class
+ * from which each value holds, such as "Vertical, Horizontal from medium".
  */
-function formatRule(intl: IntlShape, prop: string, value: Exclude<Value, Literal>): string {
+function formatRule(intl: IntlShape, value: Exclude<Value, Literal>): string {
 	return Object.entries(value)
 		.map(([bp, entry]) =>
 			bp === 'initial'
-				? formatLabel(intl, prop, entry)
+				? formatLabel(intl, entry)
 				: intl.formatMessage(fromSizeClassMessage, {
-						value: formatLabel(intl, prop, entry),
+						value: formatLabel(intl, entry),
 						sizeClass: formatSizeClass(intl, bp),
 					}),
 		)
@@ -184,18 +183,18 @@ function formatRule(intl: IntlShape, prop: string, value: Exclude<Value, Literal
 }
 
 /**
- * The label of a value of the field of `prop`, in the language of `intl`. A
- * value for each breakpoint is "Adaptive", and its option describes the rule
- * ({@link formatRule}), so the field stays as short as a field of one value. A
- * word value has a catalog entry of its own (`names.ts`), and a value with no
- * word, such as `16/9`, reads as written.
+ * The label of a value of a field. A value for each breakpoint is "Adaptive",
+ * and its option describes the rule ({@link formatRule}), so the field stays
+ * as short as a field of one value. A word value reads as words
+ * ({@link formatValue}), and a value with no word, such as `16/9`, reads as
+ * written.
  */
-function formatLabel(intl: IntlShape, prop: string, value: Value): string {
+function formatLabel(intl: IntlShape, value: Value): string {
 	if (typeof value === 'object') return intl.formatMessage(messages.adaptive)
 
 	if (typeof value === 'boolean') return intl.formatMessage(value ? messages.on : messages.off)
 
-	return isWord(value) ? valueLabel(intl, prop, value) : String(value)
+	return isWord(value) ? formatValue(value) : String(value)
 }
 
 /**
@@ -384,9 +383,7 @@ function FreePicker({
 	value: Value | undefined
 	onValueChange: (value: Value | undefined) => void
 }) {
-	const intl = useIntl()
-
-	const label = propLabel(intl, field.name)
+	const label = humanize(field.name)
 
 	const shown = field.default ?? getEmptyValue(field)
 
@@ -436,7 +433,7 @@ function FieldPicker({
 }) {
 	const intl = useIntl()
 
-	const name = propLabel(intl, field.name)
+	const name = humanize(field.name)
 
 	// The option of the omitted prop has a "Default" badge. When the omitted
 	// prop is no value, such as an Alert with no severity, that option is
@@ -457,9 +454,9 @@ function FieldPicker({
 			: []),
 		...field.values.map((option) => ({
 			key: JSON.stringify(option),
-			label: formatLabel(intl, field.name, option),
+			label: formatLabel(intl, option),
 			// The option of a value for each breakpoint describes its rule under the label.
-			description: typeof option === 'object' ? formatRule(intl, field.name, option) : undefined,
+			description: typeof option === 'object' ? formatRule(intl, option) : undefined,
 			fallback: option === field.default,
 			// A value with no word, such as `16/9`, shows as written, so it is code.
 			code: typeof option === 'string' && !isWord(option),
@@ -540,12 +537,6 @@ function FieldPicker({
  * shows its value on the part. The field of a prop with a
  * `@media` tag shows only on the kind of device that the tag names, because
  * the prop has no effect on other devices.
- *
- * The extraction of the catalog of the docs reads the fields of each
- * `<ExamplePlayground>` from the source, for the entries of their labels and their options (`plugin/fields.ts`). So
- * `omit`, `values`, and `free` each take a literal, or an exported constant of
- * a local module. `start` gives no label of its own, because each start is an
- * option of its field.
  *
  * @example
  * import api from 'virtual:docs/api/components/button'

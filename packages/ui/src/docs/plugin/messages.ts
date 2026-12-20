@@ -5,8 +5,8 @@ import { compileDescriptors, compileTranslation } from '../../../scripts/intl/lo
 // The entry of ui that gives the parser of FormatJS without its parser.
 const NO_PARSER = path.resolve(import.meta.dirname, '../../primitives/intl/intl-no-parser.ts')
 
-// A TypeScript module, and a translation in a `lang` folder. The plugin tests
-// the path of a module with no query, such as the `?lang=es` of a module copy.
+// A TypeScript module, and a translation of ui in a `lang` folder. The plugin
+// tests the path of a module with no query.
 const SOURCE = /\.tsx?$/
 
 const TRANSLATION = /\/lang\/[a-z]{2,3}\.json$/
