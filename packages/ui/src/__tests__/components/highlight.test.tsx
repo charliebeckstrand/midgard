@@ -302,6 +302,13 @@ describe('Highlight', () => {
 		await act(() => new Promise((resolve) => requestAnimationFrame(resolve)))
 
 		expect(lit(container)).toEqual(['won'])
+
+		// The next frame reads the time again, with no event in between.
+		Object.defineProperty(audio, 'currentTime', { value: 0.7, configurable: true })
+
+		await act(() => new Promise((resolve) => requestAnimationFrame(resolve)))
+
+		expect(lit(container)).toEqual(['hare'])
 	})
 
 	it('splits the text the same on the server', () => {
