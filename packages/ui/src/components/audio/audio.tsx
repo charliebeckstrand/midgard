@@ -53,7 +53,7 @@ export function Audio({
 
 	const setRef = useComposedRefs(media, ref)
 
-	const { paused, time, duration, seek } = useAudioState(media)
+	const { paused, time, duration, show } = useAudioState(media)
 
 	const known = Number.isFinite(duration) && duration > 0
 
@@ -95,7 +95,15 @@ export function Audio({
 				max={length}
 				step={known ? length / Math.max(1, Math.round(length)) : 1}
 				value={time}
-				onValueChange={seek}
+				onValueChange={(value) => {
+					const element = media.current
+
+					if (!element) return
+
+					element.currentTime = value
+
+					show(value)
+				}}
 				disabled={!known}
 				getValueText={(value) =>
 					intl.formatMessage(audioMessages.position, {

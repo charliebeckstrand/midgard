@@ -33,14 +33,13 @@ function sameState(a: AudioState, b: AudioState): boolean {
 }
 
 /**
- * The state of the audio element in `media`, and `seek`, which moves the audio
- * to a time.
+ * The state of the audio element in `media`, and `show`, which shows a new
+ * time before the element reports it.
  *
  * @remarks The hook reads the element when the effect runs, so an audio that
  * loaded before then shows its length. After that, it reads the element after
  * each event that can change the state. `timeupdate` fires a few times each
- * second, which is enough for a seek bar. `seek` shows the new time at once,
- * before the element seeks. The element must be in the ref when the effect
+ * second, which is enough for a seek bar. The element must be in the ref when the effect
  * runs, so render it in the same commit as the caller.
  * @internal
  */
@@ -71,15 +70,9 @@ export function useAudioState(media: RefObject<HTMLAudioElement | null>) {
 		}
 	}, [media])
 
-	const seek = (time: number) => {
-		const element = media.current
+	// A seek shows its time at once, before the element fires `seeked`. Thus a
+	// drag of the seek bar does not snap back for a frame.
+	const show = (time: number) => setState((current) => ({ ...current, time }))
 
-		if (!element) return
-
-		element.currentTime = time
-
-		setState((current) => ({ ...current, time }))
-	}
-
-	return { ...state, seek }
+	return { ...state, show }
 }
