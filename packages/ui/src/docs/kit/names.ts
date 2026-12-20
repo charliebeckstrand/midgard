@@ -7,8 +7,8 @@ import { humanize } from './humanize.ts'
 // The docs show some names from the source as text: the title of an example
 // from its file name, the name of a tab from the `TABS` of its page, and the
 // label and the options of a field of a playground from the name and the
-// values of its prop. Such a name has no descriptor in the source. `pnpm intl`
-// writes one catalog entry for each name (`plugin/titles.ts` and
+// values of its prop. Such a name has no descriptor in the source. The catalog
+// of the docs (`extractDocsCatalog`) has one entry for each name (`plugin/titles.ts` and
 // `plugin/fields.ts`), with the English text as the default. Each function
 // here gives the entry in the language of the reader.
 

@@ -15,8 +15,8 @@ import { getOrCompute } from '../../utilities/get-or-compute.ts'
 import type { Parser } from './examples.ts'
 
 // The text of the demos: the literals in `pages/` and in `data/` that a reader
-// sees. `pnpm intl` writes a catalog entry for each text, and the plugin
-// builds a copy of each module of `pages/` and of `data/` for each
+// sees. The catalog of the docs (`extractDocsCatalog`) has an entry for each
+// text, and the plugin builds a copy of each module of `pages/` and of `data/` for each
 // translation, with each text in the language of the copy (`copies.ts`). The
 // demo code thus stays plain, and "Show code" shows the text in the language
 // of the reader.
@@ -290,7 +290,7 @@ const MESSAGE_NAMES: ReadonlySet<string> = new Set(['error', 'summarize', 'formE
  */
 const MESSAGE_MAPS: ReadonlySet<string> = new Set(['fieldErrors', 'validate'])
 
-/** The functions that define message descriptors, which `pnpm intl` reads by their ids. */
+/** The functions that define message descriptors, which the extraction of the catalog reads by their ids. */
 const DESCRIPTOR_CALLS: ReadonlySet<string> = new Set(['defineMessage', 'defineMessages'])
 
 /** Tells if the value of an attribute or a property named `name` is demo text. */
@@ -409,8 +409,8 @@ function findWordsName(program: ESTree.Program, file: string): string | undefine
 
 /**
  * The words of a call of `words`. It throws when the call does not give a
- * literal domain and an object of literal words, because `pnpm intl` reads
- * them from the source.
+ * literal domain and an object of literal words, because the extraction of
+ * the catalog reads them from the source.
  */
 function findWords(node: ESTree.CallExpression, file: string, finder: Finder): void {
 	const [domain, words] = node.arguments

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { tabEntries } from '../plugin/titles.ts'
 
 // The names of the tabs come from the `TABS` constant of each page with tabs,
-// so `pnpm intl` writes one catalog entry for each tab.
+// so the catalog of the docs (`extractDocsCatalog`) has one entry for each tab.
 
 const DOCS = path.resolve(import.meta.dirname, '..')
 

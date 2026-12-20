@@ -37,9 +37,9 @@ import type { ApiExtractor } from '../../docs/plugin/api.ts'
 //   2. Each id starts with `docs.`, so no message of the docs replaces a
 //      message of ui.
 //   3. For each idea, the English text uses one word (CONVENTIONS §13.9), as
-//      `catalog-wording-boundary.test.ts` checks for ui. The test skips the
-//      ids whose text comes from a name in the code, such as the name of a
-//      page, a prop, or the file of an example, which the table does not cover.
+//      `catalog-wording-boundary.test.ts` checks for ui. The table does not
+//      cover a name from the code, such as the name of a page, a prop, or the
+//      file of an example. Thus the test skips the ids of these names.
 //   4. Each translation of the docs is in a language that ui has a catalog
 //      for, so the controls of ui show the same language. The reader can
 //      choose each of these languages (`src/docs/app/language.ts`).

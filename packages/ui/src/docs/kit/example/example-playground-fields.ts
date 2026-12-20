@@ -3,8 +3,8 @@ import { isDensityStep } from '../../../core/density/steps.ts'
 import type { BarrelApi, DefaultValue, Literal, Media, PropApi } from '../../plugin/api.ts'
 
 // The fields of a playground, from the API data of its component and of its parts. The
-// playground renders them (`example-playground.tsx`), and `pnpm intl` reads them for
-// the catalog entries of their labels and their options (`plugin/fields.ts`).
+// playground renders them (`example-playground.tsx`), and the extraction of the
+// catalog of the docs reads them for the entries of their labels and their options (`plugin/fields.ts`).
 
 /**
  * The value of a field: a literal, or a value for each breakpoint, which only
