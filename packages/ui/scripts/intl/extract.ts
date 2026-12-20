@@ -12,9 +12,13 @@
  * translation with the catalog. The test `docs-intl-catalog-boundary.test.ts`
  * does the same for the docs. The extraction and the checks are in
  * `catalog.ts`, which the other packages also use.
+ *
+ * The docs app has a source catalog only when `src/docs/lang` holds a
+ * translation, because only the translators read it. With no translation, the
+ * script removes the file. The English text of the docs comes from the source.
  */
 
-import { writeFile } from 'node:fs/promises'
+import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseAst } from 'vite'
@@ -24,7 +28,13 @@ import type { Extract } from '../../src/docs/plugin/fields.ts'
 import { fieldEntries } from '../../src/docs/plugin/fields.ts'
 import { pageEntries, tabEntries, titleEntries } from '../../src/docs/plugin/titles.ts'
 import type { CatalogEntry, CatalogSource } from './catalog.ts'
-import { TRANSLATIONS_MODULE, catalogText, extractCatalog, translationsText } from './catalog.ts'
+import {
+	TRANSLATIONS_MODULE,
+	catalogText,
+	extractCatalog,
+	readLanguages,
+	translationsText,
+} from './catalog.ts'
 
 const SRC_DIR = fileURLToPath(new URL('../../src', import.meta.url))
 
@@ -49,7 +59,7 @@ const DOCS_DIR = join(SRC_DIR, 'docs')
 /** The directory of the catalog of the docs app and of its translations. */
 export const DOCS_LANG_DIR = join(DOCS_DIR, 'lang')
 
-/** The source catalog of the docs app, in English. */
+/** The source catalog of the docs app, in English. It is there only when the docs have a translation. */
 export const DOCS_SOURCE_CATALOG = join(DOCS_LANG_DIR, 'en.json')
 
 /**
@@ -106,11 +116,13 @@ export async function extractDocsCatalog(extract?: Extract): Promise<Record<stri
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-	const [ui, docs] = await Promise.all([extractCatalog(CATALOG_SOURCE), extractDocsCatalog()])
+	await writeFile(SOURCE_CATALOG, catalogText(await extractCatalog(CATALOG_SOURCE)))
 
-	await writeFile(SOURCE_CATALOG, catalogText(ui))
-
-	await writeFile(DOCS_SOURCE_CATALOG, catalogText(docs))
+	if (readLanguages(DOCS_LANG_DIR).length > 0) {
+		await writeFile(DOCS_SOURCE_CATALOG, catalogText(await extractDocsCatalog()))
+	} else {
+		await rm(DOCS_SOURCE_CATALOG, { force: true })
+	}
 
 	for (const langDir of [LANG_DIR, DOCS_LANG_DIR]) {
 		await writeFile(join(langDir, TRANSLATIONS_MODULE), translationsText(langDir))

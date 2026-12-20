@@ -53,7 +53,8 @@ The table covers visible text, the catalogs of `ui` and `shared`, and the prose 
 The props of one idea use one wording in each component, and the kit text uses the same words.
 
 13.11 The text of a demo shows in the language of the reader, so a demo holds plain literals, not messages.
-Run `pnpm intl` when you add or change a demo text, and take a word of the demo data from `words`.
+Take a word of the demo data from `words`.
+The docs have a source catalog, `src/docs/lang/en.json`, only when they have a translation; then run `pnpm intl` when you add or change a demo text.
 `demo-text-boundary.test.ts` and `docs-intl-catalog-boundary.test.ts` hold the rules, and their headers give the places of a text.
 
 13.12 In a demo, the body text under a title is `<Text tone="muted">`.
