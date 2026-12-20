@@ -12,7 +12,7 @@ import { sectionLabel } from '../../app/app-messages.ts'
 import type { Matchable, SearchIndex } from '../engine/index.ts'
 import { createSearchIndex, toPathQueries } from '../engine/index.ts'
 import { useSearch } from './context.ts'
-import { findSection, localizeEntry } from './localize.ts'
+import { findSection, placeEntry } from './entry-place.ts'
 import { ResultIcon, ResultLabel } from './search-result.tsx'
 
 // The help of the not-found page: the pages that the path most likely names,
@@ -156,7 +156,7 @@ export function PageSuggestions({ path }: { path: string }) {
 	const introId = useId()
 
 	const shown = useMemo(
-		() => new Map(PLACES.map((entry) => [entry.href, localizeEntry<Matchable>(intl, entry)])),
+		() => new Map(PLACES.map((entry) => [entry.href, placeEntry<Matchable>(intl, entry)])),
 		[intl],
 	)
 

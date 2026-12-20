@@ -1,16 +1,14 @@
 import { cities } from '../../../data/places.ts'
-import { words } from '../../../data/words.ts'
-import { names } from '../../../kit/proper-names.ts'
 
 /** A region, a city, or a depot of the fleet. A region holds cities, and a city holds depots. */
 export type Place = { id: string; label: string; children?: Place[] }
 
-const regions = words('fleet-region', {
+const regions = {
 	west: 'West',
 	central: 'Central',
 	south: 'South',
 	east: 'East',
-})
+}
 
 const citiesByRegion: Readonly<Record<keyof typeof regions, readonly (keyof typeof cities)[]>> = {
 	west: ['seattle', 'portland', 'sacramento', 'sanFrancisco', 'fresno', 'losAngeles', 'sanDiego'],
@@ -23,7 +21,7 @@ let next = 101
 
 /** The depots of a city: one to three, each named by its code, such as "DEP-101". */
 function buildDepots(index: number): Place[] {
-	const codes = names(Array.from({ length: 1 + (index % 3) }, () => `DEP-${next++}`))
+	const codes = Array.from({ length: 1 + (index % 3) }, () => `DEP-${next++}`)
 
 	return codes.map((code) => ({ id: code, label: code }))
 }

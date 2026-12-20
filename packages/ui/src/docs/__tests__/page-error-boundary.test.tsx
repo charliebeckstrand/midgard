@@ -19,8 +19,8 @@ function Healthy() {
 }
 
 describe('docs page error boundary', () => {
-	// The error of the shell is outside the locale provider, so its text is
-	// English in a page of each language.
+	// The error of the shell is outside the locale provider, and it takes the
+	// language of its text.
 	it('marks the English error of the shell with lang en', () => {
 		render(<RootErrorBoundary />)
 

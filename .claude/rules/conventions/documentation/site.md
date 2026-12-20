@@ -27,7 +27,7 @@ Then it writes the event, or `None`.
 The demo formats both at render, after hydration (§3.13).
 
 13.8 Demo data comes from the domain modules in `src/docs/data`, so each page shows the same people, orders, and places.
-Names, brands, and places are fictional, and each proper noun or code is marked with `names`.
+Names, brands, and places are fictional.
 Write text that the domain can hold, not filler, and give a grid demo that selects rows a `rowLabel` (`grid-row-label-boundary.test.ts`).
 An `aria-label` names the content, not the demo, and a demo gives at most one short instruction, with `PointerHint` or `ShortcutHint` where they apply.
 
@@ -50,13 +50,11 @@ The table covers visible text, the catalogs of `ui` and `shared`, and the prose 
 | The opening of an event prop in TSDoc | Fires when | Called when, Runs when, Invoked when |
 | The opening of a boolean prop in TSDoc | A verb in the third person that says what `true` does, such as "Shows" | Whether, Show |
 
-13.10 The API reference shows the TSDoc of `ui`, which stays English in each language, with `lang="en"`.
+13.10 The API reference shows the TSDoc of `ui`, with `lang="en"`.
 The props of one idea use one wording in each component, and the kit text uses the same words.
 
-13.11 The text of a demo shows in the language of the reader, so a demo holds plain literals, not messages.
-Take a word of the demo data from `words`.
-The docs have a source catalog, `src/docs/lang/en.json`, only when they have a translation; then run `pnpm intl` when you add or change a demo text.
-`demo-text-boundary.test.ts` and `docs-intl-catalog-boundary.test.ts` hold the rules, and their headers give the places of a text.
+13.11 The docs are in English only, so a demo holds plain literals, not messages.
+The shell and the kit hold their text in messages, and `catalog-wording-boundary.test.ts` checks the words of §13.9 in them.
 
 13.12 In a demo, the body text under a title is `<Text tone="muted">`.
 

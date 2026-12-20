@@ -16,8 +16,8 @@ const counted: ChatToolPart = {
 	summary: 'Seven days, north and south routes',
 }
 
-// The phrase that the citation covers is a text of its own, so a translation
-// keeps the phrase whole, and the offsets come from the translated reply.
+// The phrase that the citation covers is a text of its own, so the offsets
+// come from the reply.
 const phrase = { label: '**4** to **14**' }
 
 const reply = {

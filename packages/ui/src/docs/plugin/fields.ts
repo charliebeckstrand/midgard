@@ -2,19 +2,10 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { ESTree } from 'vite'
 import { Visitor } from 'vite'
-import type { CatalogEntry } from '../../../scripts/intl/catalog.ts'
-import { getOrCompute } from '../../utilities/get-or-compute.ts'
-import type { Field, Free } from '../kit/example/example-playground-fields.ts'
-import { buildFields, readPlaygroundProps } from '../kit/example/example-playground-fields.ts'
-import { humanize, isWord } from '../kit/humanize.ts'
-import { formatValue, toPropId } from '../kit/names.ts'
-import type { BarrelApi, Literal, PropApi } from './api.ts'
+import type { Free } from '../kit/example/example-playground-fields.ts'
+import type { Literal } from './api.ts'
 import type { Parser } from './examples.ts'
 import { readExample } from './examples.ts'
-import { findRouteFiles } from './pages.ts'
-
-/** Reads the API data of the barrel `src/<barrel>`, as an `ApiExtractor` does. */
-export type Extract = (barrel: string) => Promise<BarrelApi>
 
 /** The start of the id of a virtual module of API data, such as `virtual:docs/api/components/button`. */
 const API_MODULE = 'virtual:docs/api/'
@@ -233,103 +224,5 @@ export async function readPlaygrounds(parse: Parser, file: string): Promise<Play
 				free: free as Free,
 			}
 		}),
-	)
-}
-
-/** A field that a page shows, and the component that the field sets. */
-type Shown = { field: Field; component: string }
-
-/**
- * Each field that an `<ExamplePlayground>` of a page or a tab shows, from the same
- * builder that the playground renders with (`kit/example/example-playground-fields.ts`).
- */
-async function findFields(docs: string, parse: Parser, extract: Extract): Promise<Shown[]> {
-	const files = findRouteFiles(docs)
-
-	const uses = (await Promise.all(files.map((file) => readPlaygrounds(parse, file)))).flat()
-
-	const apis = new Map<string, Promise<BarrelApi>>()
-
-	const shown: Shown[] = []
-
-	// One barrel at a time, because the extraction waits on one TypeScript server.
-	for (const use of uses) {
-		const api = await getOrCompute(apis, use.barrel, extract)
-
-		let props: PropApi[]
-
-		try {
-			props = readPlaygroundProps(api, use.component, use.parts)
-		} catch (error) {
-			throw new Error(`docs: the playground ${use.file} of ${use.barrel} has no props`, {
-				cause: error,
-			})
-		}
-
-		// The step only sets the default of a density field, which is no label.
-		for (const field of buildFields(props, use.omit, use.values, use.free, 'md')) {
-			const part = Object.hasOwn(use.parts, field.name) ? use.parts[field.name] : undefined
-
-			shown.push({ field, component: part ?? use.component })
-		}
-	}
-
-	return shown
-}
-
-/** The values of a field that get an option entry: each word, also in a value for each breakpoint. */
-function wordValues(field: Field): string[] {
-	if (field.kind !== 'choice') return []
-
-	return field.values
-		.flatMap((value) => (typeof value === 'object' ? Object.values(value) : [value]))
-		.filter(isWord)
-}
-
-/**
- * The catalog entries of the fields of the playgrounds: the label of each
- * field, from the name of its prop, and each option of a field that is a
- * word, from its value. The entries come from the fields that each
- * `<ExamplePlayground>` renders, so a field has an entry only when a page shows it. A
- * label and an option have no descriptor in the source.
- */
-export async function fieldEntries(
-	docs: string,
-	parse: Parser,
-	extract: Extract,
-): Promise<Record<string, CatalogEntry>> {
-	// The English text of each entry, and the components that show it, by message id.
-	const entries = new Map<string, { text: string; note: string; components: Set<string> }>()
-
-	const add = (id: string, text: string, note: string, component: string) =>
-		getOrCompute(entries, id, () => ({ text, note, components: new Set<string>() })).components.add(
-			component,
-		)
-
-	for (const { field, component } of await findFields(docs, parse, extract)) {
-		const { name } = field
-
-		add(
-			toPropId(name),
-			humanize(name),
-			`The label of a field of a playground in the docs. The field sets the prop ${name} of`,
-			component,
-		)
-
-		for (const value of wordValues(field)) {
-			add(
-				toPropId(name, value),
-				formatValue(value),
-				`An option of the ${humanize(name)} field of a playground in the docs. It sets the prop ${name} to '${value}' on`,
-				component,
-			)
-		}
-	}
-
-	return Object.fromEntries(
-		[...entries].map(([id, { text, note, components }]) => [
-			id,
-			{ defaultMessage: text, description: `${note} ${[...components].toSorted().join(', ')}.` },
-		]),
 	)
 }

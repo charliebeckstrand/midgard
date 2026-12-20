@@ -175,24 +175,19 @@ function pageCssName(css: string): string {
 }
 
 /**
- * Writes the critical CSS of `pages`, and links it from the head of each HTML
- * file. Each page is a path of an HTML file relative to `clientDir`, and the
- * pages are the copies of one page in each locale ({@link writeCriticalCss}).
- * Each worker of {@link writeCriticalCss} runs this function (`styles-worker.ts`).
+ * Writes the critical CSS of `page`, and links it from the head of its HTML
+ * file. The page is the path of an HTML file relative to `clientDir`. Each
+ * worker of {@link writeCriticalCss} runs this function (`styles-worker.ts`).
  */
 export async function writePageCss(
 	{ clientDir, base, stylesheet, source, fontFaces, inline }: CriticalCssData,
-	pages: readonly string[],
+	page: string,
 ): Promise<void> {
-	const files = pages.map((page) => {
-		const file = path.join(clientDir, page)
+	const file = path.join(clientDir, page)
 
-		return { file, html: readFileSync(file, 'utf8') }
-	})
+	const html = readFileSync(file, 'utf8')
 
-	const classes = files.flatMap(({ html }) => scanClasses(html))
-
-	const compiled = await compilePage(source, path.dirname(stylesheet), inline, classes)
+	const compiled = await compilePage(source, path.dirname(stylesheet), inline, scanClasses(html))
 
 	const css = compiled.replace(FONT_FACE, '')
 
@@ -202,30 +197,11 @@ export async function writePageCss(
 
 	const style = `<style data-precedence="default" data-href="critical">${fontFaces}</style><link rel="stylesheet" href="${base}assets/${name}" data-precedence="default">`
 
-	for (const { file, html } of files) {
-		// A function gives the text as it is: a string reads `$&` and `$'` as patterns.
-		writeFileSync(
-			file,
-			html.replace('</head>', () => `${style}</head>`),
-		)
-	}
-}
-
-/**
- * The HTML files in `clientDir` in groups: each page with its copies in the
- * other locales, as `copies` gives them.
- */
-function pageGroups(clientDir: string, copies: (page: string) => string[]): string[][] {
-	const files = new Set(globSync('**/*.html', { cwd: clientDir }))
-
-	const groups = [...files].map((file): [string, ...string[]] => [
+	// A function gives the text as it is: a string reads `$&` and `$'` as patterns.
+	writeFileSync(
 		file,
-		...copies(file).filter((copy) => files.has(copy)),
-	])
-
-	const grouped = new Set(groups.flatMap(([, ...others]) => others))
-
-	return groups.filter(([file]) => !grouped.has(file))
+		html.replace('</head>', () => `${style}</head>`),
+	)
 }
 
 /**
@@ -248,8 +224,7 @@ function pageGroups(clientDir: string, copies: (page: string) => string[]): stri
  * blocks the first paint until it loads. Its name has the hash of its content,
  * so it stays in the cache of the browser, and the docs server sends a
  * preload of it in the headers of the page (`scripts/docs/build.ts`). The
- * copies of a page in each locale, and each page with the same rules, use one
- * file.
+ * pages with the same rules use one file.
  *
  * The `<style>` and the link take the `default` precedence of React, so React
  * puts the full stylesheet after them, and a rule of the full stylesheet wins
@@ -270,17 +245,11 @@ function pageGroups(clientDir: string, copies: (page: string) => string[]): stri
  * A pool with one thread for each core writes the pages
  * (`styles-worker.ts`). On the main thread, the step was the longest part of
  * the build.
- *
- * `copies` gives the paths of the copies of a page in the other locales. The
- * copies of a page show the same structure, so they get one compile, for the
- * classes of all the copies. A copy gets a rule only when the classes of
- * another copy need it.
  */
 export async function writeCriticalCss(
 	clientDir: string,
 	base: string,
 	stylesheet: string,
-	copies: (page: string) => string[],
 ): Promise<void> {
 	const built = builtStylesheet(clientDir, stylesheet)
 
@@ -292,7 +261,7 @@ export async function writeCriticalCss(
 
 	const threads = availableParallelism()
 
-	const pool = new Piscina<readonly string[], void>({
+	const pool = new Piscina<string, void>({
 		filename: new URL('./styles-worker.ts', import.meta.url).href,
 		name: 'run',
 		workerData: {
@@ -308,7 +277,7 @@ export async function writeCriticalCss(
 	})
 
 	try {
-		await Promise.all(pageGroups(clientDir, copies).map((pages) => pool.run(pages)))
+		await Promise.all(globSync('**/*.html', { cwd: clientDir }).map((page) => pool.run(page)))
 	} finally {
 		await pool.destroy()
 	}

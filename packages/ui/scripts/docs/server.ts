@@ -12,12 +12,6 @@
  * `vite preview` does not do this: it gives the HTML of the root path for
  * `/stepper`.
  *
- * The build has the HTML of each page in each locale (`src/docs/app/language.ts`).
- * An HTML file goes in the locale of the request: the locale cookie, else the
- * `Accept-Language` header. With a translation of the docs, `/stepper` thus
- * gets `stepper/index.<language>.html` for a reader of that language, at the
- * same path.
- *
  * An HTML file also takes the stored settings of the reader on its root
  * element: the theme, the density, the motion, and the sidebar of the
  * appearance, the closed sections of the sidebar of the docs, and the choice
@@ -59,7 +53,6 @@ import type { IncomingHttpHeaders, IncomingMessage, Server, ServerResponse } fro
 import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import { railRootClasses } from '../../src/docs/app/index-rail/mode.ts'
-import { requestLocale } from '../../src/docs/app/language.ts'
 import { rootRedirect } from '../../src/docs/app/root-redirect.ts'
 import { sectionRootClasses } from '../../src/docs/app/section-marks.ts'
 import { shortcutRootClasses } from '../../src/docs/kit/shortcut-marks.ts'
@@ -183,12 +176,7 @@ async function respond(
 		return
 	}
 
-	const locale = requestLocale({
-		cookie: request.headers.cookie,
-		acceptLanguage: request.headers['accept-language'],
-	})
-
-	const file = await resolveFile(root, request.url ?? '/', locale)
+	const file = await resolveFile(root, request.url ?? '/')
 
 	if (file === undefined) {
 		response.writeHead(400).end()

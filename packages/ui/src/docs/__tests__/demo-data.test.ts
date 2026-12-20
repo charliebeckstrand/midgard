@@ -4,8 +4,8 @@ import { orders } from '../data/commerce.ts'
 import { people, person, profiles } from '../data/people.ts'
 import { createRandom } from '../data/random.ts'
 
-// The demo data is the same in each language, in the prerender, and in the
-// hydration, so a demo shows the same rows in each of them.
+// The demo data is the same in the prerender and in the hydration, so a demo
+// shows the same rows in each of them.
 
 describe('createRandom', () => {
 	it('gives the same values for the same seed', () => {

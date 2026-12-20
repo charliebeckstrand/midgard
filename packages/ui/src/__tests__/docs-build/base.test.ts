@@ -4,7 +4,6 @@ import { rm } from 'node:fs/promises'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { LOCALES, localeFile } from '../../docs/app/language.ts'
 import { docsTarget } from '../../docs/plugin/target.ts'
 
 // The docs build can be for a path of a site other than the root, such as
@@ -56,16 +55,12 @@ describe('the docs build with a base', () => {
 		expect(readdirSync(target.clientDir)).toEqual(['docs'])
 	})
 
-	it('writes each page in each locale', () => {
-		for (const locale of LOCALES) {
-			expect(existsSync(path.join(baseDir, 'button', localeFile('index.html', locale)))).toBe(true)
-		}
+	it('writes each page', () => {
+		expect(existsSync(path.join(baseDir, 'button', 'index.html'))).toBe(true)
 	})
 
-	it('writes the fallback document in each locale', () => {
-		for (const locale of LOCALES) {
-			expect(existsSync(path.join(baseDir, localeFile('__spa-fallback.html', locale)))).toBe(true)
-		}
+	it('writes the fallback document', () => {
+		expect(existsSync(path.join(baseDir, '__spa-fallback.html'))).toBe(true)
 	})
 
 	it('puts the chunks in the assets folder of the base', () => {

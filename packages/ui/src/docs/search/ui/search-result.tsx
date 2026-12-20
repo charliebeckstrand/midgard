@@ -15,7 +15,7 @@ import { IconTile, SectionIcon } from '../../app/section-icon.tsx'
 import type { Matchable } from '../engine/index.ts'
 import type { SearchKind } from '../types.ts'
 import { useSearch } from './context.ts'
-import { findSection } from './localize.ts'
+import { findSection } from './entry-place.ts'
 
 // One row of the results of the search: a tinted icon of the kind of the
 // entry, its label, and one short line below it.

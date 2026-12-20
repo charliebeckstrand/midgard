@@ -8,7 +8,7 @@ import { Tab, TabContent, TabContents, TabList, Tabs } from 'ui/tabs'
 import { useShellOpen } from '../app/context.ts'
 import { PagePreload } from '../app/page-preload.tsx'
 import { keepDebug } from '../debug/debug.ts'
-import { tabName, toSlug } from './names.ts'
+import { toSlug } from './names.ts'
 import { PageTitle } from './page-title.tsx'
 
 const sectionsMessage = defineMessage({
@@ -28,9 +28,7 @@ function trimSlash(path: string): string {
 }
 
 /**
- * The tabs of a page, in the language of the reader. A page gives `tabs` from
- * its `TABS` constant, which the extraction of the catalog of the docs reads
- * for the names of the tabs.
+ * The tabs of a page. A page gives `tabs` from its `TABS` constant.
  * The first tab is at the path of the page and shows
  * `children`. Each other tab is a route one part down the path, from the
  * folder of its slug, such as `sorting/index.tsx` for `/grid/sorting`. So a
@@ -93,14 +91,14 @@ export function PageTabs({ tabs, children }: { tabs: readonly string[]; children
 				)
 			}}
 		>
-			<PageTitle page={link?.name ?? page} tab={tabName(intl, current, currentName)} />
+			<PageTitle page={link?.name ?? page} tab={currentName} />
 			<TabList aria-label={intl.formatMessage(sectionsMessage)}>
 				{tabs.map((tab) => {
 					const slug = toSlug(tab)
 
 					return (
 						<Tab key={tab} value={slug} onPreload={setIntent}>
-							{tabName(intl, slug, tab)}
+							{tab}
 						</Tab>
 					)
 				})}

@@ -2,8 +2,6 @@ import { StrictMode, startTransition } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { HydratedRouter } from 'react-router/dom'
 import { startDebug } from '../debug/debug.ts'
-import { DocumentLocale } from './context.ts'
-import { readDocumentLocale } from './language.ts'
 import { endStaleBuildWatch, watchFailedLoads, watchStaleBuild } from './stale-build.tsx'
 
 // A deploy replaces the hashed file names under an open tab, so the load of a
@@ -25,16 +23,11 @@ watchFailedLoads()
 // hydration, so they see the script calls of the hydration (`debug/debug.ts`).
 await startDebug()
 
-// The page hydrates in the locale that the HTML rendered in.
-const locale = readDocumentLocale()
-
 startTransition(() => {
 	hydrateRoot(
 		document,
 		<StrictMode>
-			<DocumentLocale value={locale}>
-				<HydratedRouter />
-			</DocumentLocale>
+			<HydratedRouter />
 		</StrictMode>,
 	)
 })

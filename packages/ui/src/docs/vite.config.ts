@@ -19,7 +19,7 @@ export default defineConfig({
 	root: import.meta.dirname,
 	base,
 	plugins: [
-		reactDocs({ clientDir }),
+		reactDocs(),
 		precompileMessages(),
 		serverAssetUrls(),
 		serverStylesheetUrl(path.join(import.meta.dirname, 'app', 'app.css'), clientDir),

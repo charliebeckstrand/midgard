@@ -1,11 +1,10 @@
 import { monthNames } from '../../../data/calendar.ts'
-import { names } from '../../../kit/proper-names.ts'
 
 /** The lanes, from airport code to airport code. */
-const lanes = names({ laxDfw: 'LAX → DFW', ordAtl: 'ORD → ATL', seaJfk: 'SEA → JFK' })
+const lanes = { laxDfw: 'LAX → DFW', ordAtl: 'ORD → ATL', seaJfk: 'SEA → JFK' }
 
 /** The carriers. */
-const carriers = names({ acme: 'Acme', bolt: 'Bolt', crest: 'Crest' })
+const carriers = { acme: 'Acme', bolt: 'Bolt', crest: 'Crest' }
 
 export type LoadRow = {
 	lane: string

@@ -1,42 +1,40 @@
-import { names } from '../kit/proper-names.ts'
 import { profiles } from './people.ts'
-import { words } from './words.ts'
 
 // The store of the demos (CONVENTIONS.md §13.8): its orders, invoices,
 // regions, products, and the countries of its customers.
 
 /** The status of an order. */
-export const orderStatuses = words('order-status', {
+export const orderStatuses = {
 	pending: 'Pending',
 	processing: 'Processing',
 	completed: 'Completed',
-})
+}
 
 export type OrderStatus = keyof typeof orderStatuses
 
 /** The status of an invoice. */
-export const invoiceStatuses = words('invoice-status', { paid: 'Paid', due: 'Due' })
+export const invoiceStatuses = { paid: 'Paid', due: 'Due' }
 
 export type InvoiceStatus = keyof typeof invoiceStatuses
 
 /** The sales regions of the store. A chart or a group reads the word, so the data holds it. */
-export const regions = words('region', {
+export const regions = {
 	north: 'North',
 	south: 'South',
 	east: 'East',
 	west: 'West',
-})
+}
 
 /** The products of the store, in palette order, so a filter never moves the color of a product. */
-export const products = words('product', { tea: 'Tea', coffee: 'Coffee', cocoa: 'Cocoa' })
+export const products = { tea: 'Tea', coffee: 'Coffee', cocoa: 'Cocoa' }
 
 /** The countries of the customers of the store. */
-export const countries = words('country', {
+export const countries = {
 	norway: 'Norway',
 	japan: 'Japan',
 	brazil: 'Brazil',
 	canada: 'Canada',
-})
+}
 
 export type Order = {
 	/** The reference of the order, such as `ORD-7291`. */
@@ -68,6 +66,3 @@ export const orders: readonly Order[] = profiles.slice(0, 6).map((person, index)
 	status: ORDER_STATUSES[index] ?? 'pending',
 	amount: ORDER_AMOUNTS[index] ?? 0,
 }))
-
-// The reference of an order is a code, which is the same in each language.
-names(orders.map(({ id }) => id))

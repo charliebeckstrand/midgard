@@ -61,9 +61,6 @@ export type ExampleMeta = {
 	code: () => Promise<ExampleCode>
 }
 
-/** The source of a module in the language of a copy (`copies.ts`). */
-export type Translate = (code: string, file: string) => string
-
 /** Parses TSX, as the `parse` of a plugin context does. */
 export type Parser = (code: string, options: { lang: 'ts' | 'tsx' }) => ESTree.Program
 
@@ -474,16 +471,13 @@ export function readExample(
  * The code that adds the {@link ExampleMeta} of an example module to its
  * default export. `program` is the parse of `code`. The code goes at the end
  * of the module and moves no other code, so the transform keeps the source
- * map as it is. It gives no code for a module that is not an example. The
- * `query` of a copy in a language, such as `?lang=es`, goes on the id of the
- * code module, so "Show code" shows the copy.
+ * map as it is. It gives no code for a module that is not an example.
  */
 export function attachMeta(
 	program: ESTree.Program,
 	code: string,
 	file: string,
 	pages: string,
-	query = '',
 ): string | undefined {
 	const example = readExample(program, code, file)
 
@@ -501,7 +495,7 @@ export function attachMeta(
 					`parts: ${JSON.stringify(Object.fromEntries(Object.entries(spread.parts).map(([part, { component }]) => [part, component])))}`,
 				]
 			: []),
-		`code: () => import(${JSON.stringify(toCodeId(pages, file) + query)}).then((module) => module.default[${JSON.stringify(toCodeKey(file))}])`,
+		`code: () => import(${JSON.stringify(toCodeId(pages, file))}).then((module) => module.default[${JSON.stringify(toCodeKey(file))}])`,
 	]
 
 	return `\nObject.assign(${name}, { ${meta.join(', ')} })\n`
@@ -537,9 +531,8 @@ async function readCode(
 	parse: Parser,
 	highlight: Highlight,
 	file: string,
-	translate: Translate,
 ): Promise<ExampleCode | undefined> {
-	const source = translate(await readFile(file, 'utf8'), file)
+	const source = await readFile(file, 'utf8')
 
 	const example = readExample(parse(source, { lang: 'tsx' }), source, file)
 
@@ -603,17 +596,15 @@ export async function exampleFiles(folder: string): Promise<string[]> {
 
 /**
  * Loads the code module of a folder: the code of each example in `files`, by
- * {@link toCodeKey}, highlighted with `highlight`. `translate` gives the source
- * of the copy in a language.
+ * {@link toCodeKey}, highlighted with `highlight`.
  */
 export async function loadCodes(
 	parse: Parser,
 	highlight: Highlight,
 	files: readonly string[],
-	translate: Translate = (code) => code,
 ): Promise<Record<string, ExampleCode>> {
 	const codes = await Promise.all(
-		files.map(async (file) => [file, await readCode(parse, highlight, file, translate)] as const),
+		files.map(async (file) => [file, await readCode(parse, highlight, file)] as const),
 	)
 
 	return Object.fromEntries(

@@ -1,16 +1,14 @@
 import path from 'node:path'
-import { exactRegex, prefixRegex } from '@rolldown/pluginutils'
+import { prefixRegex } from '@rolldown/pluginutils'
 import { Piscina } from 'piscina'
 import type {
 	DevEnvironment,
 	ESTree,
-	Environment,
 	EnvironmentModuleGraph,
 	EnvironmentModuleNode,
 	Plugin,
 	ViteDevServer,
 } from 'vite'
-import { TRANSLATIONS_MODULE } from '../../../scripts/intl/catalog.ts'
 import type { ShikiHighlight } from '../../components/code/code-shiki-highlighter.ts'
 import { getOrCompute } from '../../utilities/get-or-compute.ts'
 import { rootRedirect } from '../app/root-redirect.ts'
@@ -18,11 +16,7 @@ import { collectEntries } from '../search/build/index.ts'
 import type { SearchEntry } from '../search/types.ts'
 import type { BarrelApi } from './api.ts'
 import { TASKS_AHEAD, createApiWorker } from './api.ts'
-import { readClientManifest } from './asset-urls.ts'
 import { labelPage } from './component-events.ts'
-import type { Preloads } from './copies.ts'
-import { appCatalog, createCopies, manifestPreloads, readLangId } from './copies.ts'
-import { demoFolders } from './demo-text.ts'
 import type { ExampleCode, Highlight, Parser } from './examples.ts'
 import {
 	CODE,
@@ -50,9 +44,6 @@ const SKELETONS = `${VIRTUAL}skeletons`
 
 /** The ms with no edit, after an edit, before the search loads again (`staleSearch`). */
 const SEARCH_RELOAD_DELAY = 2000
-
-// The module of `localize`, which a page or a tab module imports (`copies.ts`).
-const LOCALIZE = path.resolve(import.meta.dirname, '..', 'kit', 'localize.tsx')
 
 /** The resolved id of a virtual module. */
 function virtualId(name: string): string {
@@ -90,16 +81,8 @@ function data(value: unknown): string {
  * It transforms each module of `pages/`. It adds the title and the code module
  * to the default export of each example ({@link attachMeta}), and it sends
  * each value that the JSX gives to a component through the component events
- * (`debug/component-events.ts`, {@link labelPage}). It gives the copy of each
- * module in each language that has a catalog, such as
- * `button/index.tsx?lang=es`, with each demo text in that language
- * ({@link createCopies}). Each page and each tab module shows
- * the copy in the language of the reader. The catalog
- * that the app imports has no demo text. In dev, an edit to a source file of
- * `ui` updates the API data of the open pages with no reload.
- *
- * The server build reads the manifest of the client build in `clientDir`, so
- * the HTML of a page in a translated language preloads the chunks of its copy.
+ * (`debug/component-events.ts`, {@link labelPage}). In dev, an edit to a
+ * source file of `ui` updates the API data of the open pages with no reload.
  *
  * In dev, a page or a tab that is added, removed or renamed in `pages/`
  * changes the routes. React Router reads the routes only when the server
@@ -107,7 +90,7 @@ function data(value: unknown): string {
  * again. An edit to an `index.tsx` that changes only the name of a page
  * updates `virtual:docs/pages`.
  */
-export function reactDocs({ clientDir }: { clientDir?: string } = {}): Plugin {
+export function reactDocs(): Plugin {
 	const docs = path.resolve(import.meta.dirname, '..')
 
 	const ui = path.resolve(docs, '..', '..')
@@ -146,27 +129,6 @@ export function reactDocs({ clientDir }: { clientDir?: string } = {}): Plugin {
 	// The code of the examples of each folder. The client build and the server
 	// build import the same examples, so each highlight runs once for both.
 	const codes = new Map<string, Promise<Record<string, ExampleCode>>>()
-
-	// The copy of each module of `pages/` in each language that has a catalog.
-	const copies = createCopies(docs, LOCALIZE)
-
-	// The URLs of the chunks of each copy, which the server build preloads.
-	let serverPreloads: Preloads | undefined
-
-	/** The preloads of the copies in `environment`. Only the server build renders HTML. */
-	function readPreloads({ config }: Environment): Preloads | undefined {
-		if (!clientDir || config.consumer !== 'server' || config.command !== 'build') return undefined
-
-		serverPreloads ??= manifestPreloads(
-			() => readClientManifest(clientDir),
-			config.root,
-			config.base,
-		)
-
-		return serverPreloads
-	}
-
-	const lang = path.join(docs, 'lang')
 
 	// The entries of the search. They read each page and the API data of each
 	// barrel that a page shows, so an edit to either makes them stale.
@@ -221,29 +183,9 @@ export function reactDocs({ clientDir }: { clientDir?: string } = {}): Plugin {
 	): EnvironmentModuleNode[] | null {
 		if (file.endsWith('/index.tsx')) return staleLinks(environment, server)
 
-		forgetCode(file)
+		codes.delete(toCodeId(pages, file))
 
 		return staleExample(environment.moduleGraph, pages, file, modules)
-	}
-
-	/** Forgets the code of the folder of the example `file`, in each language. */
-	function forgetCode(file: string): void {
-		const code = toCodeId(pages, file)
-
-		for (const name of codes.keys()) {
-			if (readLangId(name).file === code) codes.delete(name)
-		}
-	}
-
-	/** The copies in each language, which an edit to a translation makes stale. */
-	function staleTranslations(graph: EnvironmentModuleGraph): EnvironmentModuleNode[] {
-		copies.forget()
-
-		codes.clear()
-
-		return [...graph.idToModuleMap.values()].filter(
-			(module) => readLangId(module.id ?? '').language !== undefined,
-		)
 	}
 
 	/**
@@ -314,58 +256,24 @@ export function reactDocs({ clientDir }: { clientDir?: string } = {}): Plugin {
 				if (name.startsWith(CODE)) {
 					const parse: Parser = this.parse.bind(this)
 
-					// The code module of a copy, such as `virtual:docs/code/button?lang=es`,
-					// gives the code of the copy.
-					const { file: folder, language } = readLangId(name.slice(CODE.length))
-
-					const files = await exampleFiles(path.join(pages, folder))
+					const files = await exampleFiles(path.join(pages, name.slice(CODE.length)))
 
 					for (const file of files) this.addWatchFile(file)
 
-					const translate = copies.translate(parse, language)
-
-					return data(
-						await getOrCompute(codes, name, () => loadCodes(parse, highlight, files, translate)),
-					)
+					return data(await getOrCompute(codes, name, () => loadCodes(parse, highlight, files)))
 				}
 
 				return null
 			},
 		},
 		transform: {
-			filter: {
-				id: {
-					include: [
-						...demoFolders(docs).map((folder) => prefixRegex(`${folder}/`)),
-						prefixRegex(`${lang}/`),
-					],
-					// The folder of the catalogs also holds the module that imports them.
-					exclude: exactRegex(path.join(lang, TRANSLATIONS_MODULE)),
-				},
-			},
-			async handler(code, id) {
-				if (id.startsWith(`${lang}/`)) return { code: appCatalog(code), map: null }
+			filter: { id: prefixRegex(`${pages}/`) },
+			handler(code, id) {
+				if (!id.endsWith('.tsx')) return null
 
-				const { file, language } = readLangId(id)
+				const result = labelExample(this.parse(code, { lang: 'tsx' }), code, id, pages)
 
-				if (!/\.tsx?$/.test(file) || (!language && !file.endsWith('.tsx'))) return null
-
-				const syntax = file.endsWith('.tsx') ? 'tsx' : 'ts'
-
-				const parse = (source: string) => this.parse(source, { lang: syntax })
-
-				const preloads = readPreloads(this.environment)
-
-				const { source, query } = copies.source(parse, code, file, language, preloads)
-
-				// A module of the demo data is not an example, and it labels no event.
-				const result = file.startsWith(`${pages}/`)
-					? labelExample(parse(source), source, file, pages, query)
-					: undefined
-
-				if (result === undefined) return source === code ? null : { code: source, map: null }
-
-				return { code: result, map: null }
+				return result === undefined ? null : { code: result, map: null }
 			},
 		},
 		configureServer(server) {
@@ -386,9 +294,7 @@ export function reactDocs({ clientDir }: { clientDir?: string } = {}): Plugin {
 
 			let stale: EnvironmentModuleNode[] = []
 
-			if (file.startsWith(`${lang}${path.sep}`)) {
-				stale = staleTranslations(graph)
-			} else if (file.startsWith(pages)) {
+			if (file.startsWith(pages)) {
 				const next = stalePage(file, this.environment, server, modules)
 
 				if (next === null) return []
@@ -440,29 +346,23 @@ function staleExample(
 
 	const code = toCodeId(pages, file)
 
-	// The code module of the folder, and its copy in each language.
-	const codes = [...graph.idToModuleMap.values()].filter(
-		(module) => readLangId(module.id ?? '').file === virtualId(code),
-	)
+	const module = graph.getModuleById(virtualId(code))
 
-	return [...codes, ...modules.flatMap((module) => [...module.importers])]
+	return [...(module ? [module] : []), ...modules.flatMap((module) => [...module.importers])]
 }
 
 /**
  * The code of a module of `pages/` with the meta of an example
  * ({@link attachMeta}) and the event labels of its JSX ({@link labelPage}), or
- * `undefined` when it needs neither. A data module has no JSX.
+ * `undefined` when it needs neither.
  */
 function labelExample(
 	program: ESTree.Program,
 	code: string,
 	file: string,
 	pages: string,
-	query: string,
 ): string | undefined {
-	if (!file.endsWith('.tsx')) return undefined
-
-	const meta = EXAMPLE.test(file) ? attachMeta(program, code, file, pages, query) : undefined
+	const meta = EXAMPLE.test(file) ? attachMeta(program, code, file, pages) : undefined
 
 	const labeled = labelPage(program, code, toPageFile(pages, file))
 

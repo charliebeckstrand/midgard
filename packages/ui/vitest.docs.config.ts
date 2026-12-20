@@ -37,7 +37,7 @@ export default defineConfig({
 	test: {
 		...projectDefaults,
 		name: 'docs',
-		setupFiles: [...docsSetupFiles, './src/docs/__tests__/setup/catalogs.ts'],
+		setupFiles: docsSetupFiles,
 		pool: 'threads',
 		// As in the `unit` project. `test-isolation-boundary.test.ts` reads this line.
 		isolate: false,

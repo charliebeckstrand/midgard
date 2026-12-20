@@ -21,13 +21,6 @@ const apiReferenceMessage = defineMessage({
 		'The heading of the part of a page that lists each component with its props and its events.',
 })
 
-const englishNoteMessage = defineMessage({
-	id: 'docs.api.englishNote',
-	defaultMessage: 'This reference comes from the source code and is in English.',
-	description:
-		'The note under the heading of the API reference on a page in a language other than English. The descriptions of the components and of the props come from the comments of the source code, and they stay in English.',
-})
-
 // The entry renders TSDoc as Markdown, so it carries `marked`. It is a chunk
 // of its own, so it does not delay the first paint. It loads in idle time
 // after the mount, or before that when the reader points at the list. Each
@@ -106,12 +99,6 @@ export function ApiTable({ api }: { api: BarrelApi }) {
 			]
 		})
 
-	const intl = useIntl()
-
-	// A page in another language tells the reader that the TSDoc is English.
-	// The default locale is English for an English locale only (`catalogIntl`).
-	const translated = intl.locale !== intl.defaultLocale
-
 	// The anchor to scroll to when its row mounts and when its entry has opened.
 	const pending = useRef<PendingAnchor | null>(null)
 
@@ -152,11 +139,6 @@ export function ApiTable({ api }: { api: BarrelApi }) {
 					<IntlMessage message={apiReferenceMessage} />
 				</HashAnchor>
 			</Heading>
-			{translated && (
-				<Text tone="muted">
-					<IntlMessage message={englishNoteMessage} />
-				</Text>
-			)}
 			<PendingAnchorContext value={pending}>
 				<Accordion
 					variant="outline"

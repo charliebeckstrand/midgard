@@ -1,14 +1,12 @@
-import { words } from './words.ts'
-
 // The tasks of the demos (CONVENTIONS.md §13.8): the work of a small product
 // team, with a status, a due day, an estimate, and a budget.
 
 /** The status of a task. */
-export const taskStatuses = words('task-status', {
+export const taskStatuses = {
 	todo: 'To do',
 	inProgress: 'In progress',
 	done: 'Done',
-})
+}
 
 export type TaskStatus = keyof typeof taskStatuses
 

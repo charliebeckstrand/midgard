@@ -8,8 +8,8 @@ export type Random = {
 
 /**
  * A source of random values from `seed`, with the mulberry32 generator. The
- * same seed gives the same values in each language, in the prerender, and in
- * the hydration, so a demo shows the same rows in each of them.
+ * same seed gives the same values in the prerender and in the hydration, so a
+ * demo shows the same rows in each of them.
  */
 export function createRandom(seed: number): Random {
 	let state = seed >>> 0

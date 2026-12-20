@@ -12,7 +12,6 @@ import type { AddressInfo, Server } from 'node:net'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { brotliCompress, constants, gzip } from 'node:zlib'
-import { localeFile } from '../../src/docs/app/language.ts'
 import {
 	cachedFonts,
 	fontFileCookie,
@@ -67,8 +66,8 @@ const ASSETS = `${path.sep}assets${path.sep}`
 
 /**
  * The cache headers of `file`. A hashed file does not change, so a cache keeps
- * it for a year. An HTML file changes with each deploy, and with the cookies,
- * the locale, and the platform of the request. Thus a cache asks the server
+ * it for a year. An HTML file changes with each deploy, and with the cookies
+ * and the platform of the request. Thus a cache asks the server
  * each time. A file that the server compresses also changes with the codings
  * that the request takes.
  */
@@ -81,7 +80,7 @@ export function cacheHeaders(file: string): Record<string, string> {
 	else if (file.includes(ASSETS)) control = 'public, max-age=31536000, immutable'
 
 	const vary = [
-		...(html ? ['Cookie', 'Accept-Language', 'Sec-CH-UA-Platform', 'User-Agent'] : []),
+		...(html ? ['Cookie', 'Sec-CH-UA-Platform', 'User-Agent'] : []),
 		...(COMPRESSED.has(path.extname(file)) ? ['Accept-Encoding'] : []),
 	]
 
@@ -332,13 +331,6 @@ async function isFile(file: string): Promise<boolean> {
 	return (await stat(file).catch(() => null))?.isFile() ?? false
 }
 
-/** The HTML file of `file` in `locale`, if the build has one, else `file`. */
-async function inLocale(file: string, locale: string): Promise<string> {
-	const localized = localeFile(file, locale)
-
-	return localized !== file && (await isFile(localized)) ? localized : file
-}
-
 /**
  * The path of a request-target, such as `/button` for `/button?tab=code`, or
  * `undefined` for a target that does not start with `/`, such as `*` or
@@ -352,22 +344,17 @@ export function targetPathname(target: string): string | undefined {
 	return target.startsWith('/') ? target.replace(/[?#].*/s, '') : undefined
 }
 
-/** Whether `file` is the fallback document in a locale, such as `__spa-fallback.es.html`. */
+/** Whether `file` is the fallback document. */
 export function isFallback(file: string): boolean {
-	return /^__spa-fallback(?:\.[\w-]+)?\.html$/.test(path.basename(file))
+	return path.basename(file) === FALLBACK
 }
 
 /**
  * The file that a request-target gets, or `undefined` for a target that has no
  * path (`targetPathname`) or whose path does not decode, such as `/%E0%A4%A`.
- * The server answers such a target with 400. An HTML page goes in `locale`
- * when the build has the page in that locale.
+ * The server answers such a target with 400.
  */
-export async function resolveFile(
-	root: string,
-	target: string,
-	locale = 'en',
-): Promise<string | undefined> {
+export async function resolveFile(root: string, target: string): Promise<string | undefined> {
 	const pathname = targetPathname(target)
 
 	if (pathname === undefined) return undefined
@@ -389,10 +376,10 @@ export async function resolveFile(
 
 		const index = path.join(file, 'index.html')
 
-		if (await isFile(index)) return inLocale(index, locale)
+		if (await isFile(index)) return index
 	}
 
-	return inLocale(path.join(root, FALLBACK), locale)
+	return path.join(root, FALLBACK)
 }
 
 /** Starts `server` on `port` of `host`, and gives its port. Port 0 gives a free port. */

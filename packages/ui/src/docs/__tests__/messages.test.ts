@@ -22,8 +22,8 @@ const MODULE = [
 ].join('\n')
 
 describe('precompileMessages', () => {
-	it('precompiles each descriptor of a module, also of a module copy', () => {
-		for (const id of ['/docs/kit/names.ts', '/docs/pages/button/with-icon.tsx?lang=es']) {
+	it('precompiles each descriptor of a module, also of a module id with a query', () => {
+		for (const id of ['/docs/kit/names.ts', '/docs/pages/button/with-icon.tsx?import']) {
 			const output = transform(MODULE, id)
 
 			expect(output).toContain(`defaultMessage: ${JSON.stringify(parse('Close {name}'))}`)
@@ -33,9 +33,9 @@ describe('precompileMessages', () => {
 	})
 
 	it('precompiles each message of a translation', () => {
-		const output = transform('{"docs.close":"Cerrar {name}"}', '/docs/lang/es.json')
+		const output = transform('{"ui.close":"Cerrar {name}"}', '/primitives/intl/lang/es.json')
 
-		expect(JSON.parse(output ?? '')).toEqual({ 'docs.close': parse('Cerrar {name}') })
+		expect(JSON.parse(output ?? '')).toEqual({ 'ui.close': parse('Cerrar {name}') })
 	})
 
 	it('leaves a module with no message and a JSON file that is not a translation', () => {

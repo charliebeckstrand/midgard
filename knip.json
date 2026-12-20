@@ -25,7 +25,6 @@
 				"src/docs/vite.config.ts",
 				"src/docs/app/**/*.{ts,tsx}",
 				"src/docs/pages/**/index.tsx",
-				"src/docs/kit/localize.tsx",
 				"src/core/density/variants.ts",
 				"src/core/direction/variants.ts",
 				"src/core/density/utilities.ts",
