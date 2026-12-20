@@ -6,6 +6,7 @@ import { compile, optimize } from '@tailwindcss/node'
 import { Scanner } from '@tailwindcss/oxide'
 import { Piscina } from 'piscina'
 import { noop } from '../../utilities/noop.ts'
+import { unwrapSelectors } from './selectors.ts'
 
 // A `@font-face` rule of a minified stylesheet. The rule holds no nested block.
 const FONT_FACE = /@font-face\{[^}]*\}/g
@@ -127,9 +128,10 @@ export function inlineClasses(stylesheet: string): string[] {
 }
 
 /**
- * Compiles `source` for a page whose HTML holds `classes`, and minifies the
- * result. `base` is the folder of `source`, and `inline` holds the classes of
- * its `@source inline(...)` rules ({@link inlineClasses}).
+ * Compiles `source` for a page whose HTML holds `classes`, minifies the
+ * result, and removes the `:is()` that starts a selector where it can
+ * ({@link unwrapSelectors}). `base` is the folder of `source`, and `inline`
+ * holds the classes of its `@source inline(...)` rules ({@link inlineClasses}).
  *
  * Tailwind builds each class of `@source inline(...)` in each compile. The
  * HTML holds each class that the page uses, so the compile leaves out the
@@ -150,7 +152,7 @@ export async function compilePage(
 	// A compiler keeps each class that it builds, so each page gets its own.
 	const compiler = await compile(input, { base, onDependency: noop })
 
-	return optimize(compiler.build(classes), { minify: true }).code
+	return unwrapSelectors(optimize(compiler.build(classes), { minify: true }).code)
 }
 
 /** What each worker of {@link writeCriticalCss} needs for each page. */
@@ -260,6 +262,11 @@ function pageGroups(clientDir: string, copies: (page: string) => string[]): stri
  * but the CSS of a page needs only those in its HTML. With the others, the
  * CSS of the Button page was 497 KB, and without them it was 176 KB.
  *
+ * The variants of Tailwind put a `:is()` at the start of some selectors. The
+ * critical CSS and the full stylesheet do not keep it ({@link unwrapSelectors}).
+ * Thus the browser can skip such a rule when the class and the ancestors of
+ * the rule do not match an element, and each page calculates its style faster.
+ *
  * A pool with one thread for each core writes the pages
  * (`styles-worker.ts`). On the main thread, the step was the longest part of
  * the build.
@@ -308,6 +315,7 @@ export async function writeCriticalCss(
 
 	// The critical CSS of each page holds the `@font-face` rules. Its `<style>`
 	// stays in the head, so the full stylesheet needs no copy of them. The basic
-	// faces are `data:` URLs, and gzip cannot make their bytes smaller.
-	writeFileSync(built, builtCss.replace(FONT_FACE, ''))
+	// faces are `data:` URLs, and gzip cannot make their bytes smaller. The full
+	// stylesheet gets the selectors of the critical CSS (`compilePage`).
+	writeFileSync(built, unwrapSelectors(builtCss.replace(FONT_FACE, '')))
 }
