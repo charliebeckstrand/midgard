@@ -1,7 +1,4 @@
-/**
- * The cities of the demo data. A city is a word, because a language can have
- * its own name for it, such as "Nueva York" for New York.
- */
+/** The cities of the demo data, by key. */
 export const cities = {
 	anaheim: 'Anaheim',
 	arlington: 'Arlington',

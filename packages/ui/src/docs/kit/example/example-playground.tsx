@@ -538,12 +538,6 @@ function FieldPicker({
  * `@media` tag shows only on the kind of device that the tag names, because
  * the prop has no effect on other devices.
  *
- * The check of the states of each page reads the fields of each
- * `<ExamplePlayground>` from the source (`plugin/fields.ts`,
- * `state-presence-boundary.test.ts`). So `omit`, `values`, and `free` each
- * take a literal, or an exported constant of a local module. `start` gives no label of its own, because each start is an
- * option of its field.
- *
  * @example
  * import api from 'virtual:docs/api/components/button'
  * import ButtonPlayground from './playground.tsx'

@@ -7,7 +7,7 @@ import ProfileCard from './profile-card.tsx'
 import { SkeletonTone } from './skeleton-tone.tsx'
 import SkeletonVariants from './skeleton-variants.tsx'
 
-// A component name is code, so it is the same in each language.
+// A component name is code, so its option shows as code.
 const variants = skeletons.map(({ name }) => ({ value: name, label: name, code: true }))
 
 export default function SkeletonPage() {
