@@ -1,8 +1,9 @@
 import type { ComponentType, ReactNode } from 'react'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { Badge } from 'ui/badge'
 import { cn } from 'ui/core'
-import { useScrollRegion } from 'ui/hooks'
+import { useHydrated, useScrollRegion } from 'ui/hooks'
 import { Input } from 'ui/input'
 import { Listbox, ListboxDescription, ListboxLabel, ListboxOption, ListboxText } from 'ui/listbox'
 import { NumberInput } from 'ui/number-input'
@@ -20,7 +21,7 @@ import { isWord } from '../humanize.ts'
 import { formatLiteral, propLabel, valueLabel } from '../names.ts'
 import type { FrameOptions } from './example.tsx'
 import { ExampleFrame, getMeta } from './example.tsx'
-import type { ChoiceField, Field, FreeField, Value } from './example-playground-fields.ts'
+import type { ChoiceField, Field, FreeField, Value, Values } from './example-playground-fields.ts'
 import {
 	buildFields,
 	getGridValues,
@@ -28,9 +29,8 @@ import {
 	readPlaygroundProps,
 	withStep,
 } from './example-playground-fields.ts'
+import { buildSearch, readPicks } from './example-playground-search.ts'
 import { FieldLabel } from './use-demo-controls.tsx'
-
-type Values = { readonly [prop: string]: Value | undefined }
 
 /** The props of the instance, from {@link buildProps}. */
 type Props = { readonly [prop: string]: Value }
@@ -533,7 +533,9 @@ function FieldPicker({
  * `ranges` gives a number field a `min`, a `max`, or a `step` that suits the
  * page, such as a step of 100 for a delay in milliseconds.
  * The fields drive this one instance. "Show code" shows the file with the values
- * that are not the defaults as attributes.
+ * that are not the defaults as attributes. The address of the page holds each
+ * value that the reader changes, as `?variant=outline`, so a link to that
+ * address opens the playground in the same state.
  * A playground can take a prop of a part out of its props and give it to the
  * part, as `{ animate, ...props }` gives `<TabContents animate={animate}>`.
  * The field of that prop comes from the API data of the part, and "Show code"
@@ -619,9 +621,23 @@ export function ExamplePlayground<P extends object>({
 
 	assertStart(fields, start)
 
-	const [picked, setPicked] = useState<Values>({})
+	// The address holds the picks (`example-playground-search.ts`). The server
+	// renders the page with no address, so the hydration render gives each
+	// field its start, and the picks of the address show in the next render.
+	// The first pick of the reader then holds the picks in state, because a
+	// navigation of the router completes after the event. A text field thus
+	// shows each key at once, and keeps its caret.
+	const [search, setSearch] = useSearchParams()
+
+	const hydrated = useHydrated()
+
+	const [local, setLocal] = useState<Values>()
+
+	const picked = local ?? (hydrated ? readPicks(fields, search) : {})
 
 	const values = resolveValues(fields, picked, start)
+
+	const starts = resolveValues(fields, {}, start)
 
 	const props = buildProps(fields, values)
 
@@ -635,8 +651,21 @@ export function ExamplePlayground<P extends object>({
 			actions={
 				<Rail label={intl.formatMessage(messages.props)}>
 					{fields.map((field) => {
-						const handleValueChange = (value: Value | undefined) =>
-							setPicked((prev) => ({ ...prev, [field.name]: value }))
+						// A pick replaces the entry of the history, so Back leaves the
+						// page, and it keeps the scroll. The new address has no hash, so
+						// the page does not scroll to an anchor or move the focus to it.
+						const handleValueChange = (value: Value | undefined) => {
+							const next = { ...picked, [field.name]: value }
+
+							setLocal(next)
+
+							const nextValues = resolveValues(fields, next, start)
+
+							setSearch((prev) => buildSearch(prev, fields, nextValues, starts), {
+								replace: true,
+								preventScrollReset: true,
+							})
+						}
 
 						return field.kind === 'choice' ? (
 							<FieldPicker
