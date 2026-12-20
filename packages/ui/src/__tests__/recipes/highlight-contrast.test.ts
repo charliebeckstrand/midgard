@@ -12,9 +12,7 @@ import { SURFACE, getContrast, tinted } from '../helpers/contrast'
  * fill on white cannot clear 3:1, so in light mode the hue marks the word.
  */
 describe('Highlight lit word', () => {
-	const classes = classNames([highlight.lit, highlight.fill]).flatMap((className) =>
-		className.split(' '),
-	)
+	const classes = classNames([highlight.lit]).flatMap((className) => className.split(' '))
 
 	/** The one class of the lit word that matches `pattern`, less its `dark:` prefix. */
 	const only = (pattern: RegExp): string => {
@@ -22,19 +20,18 @@ describe('Highlight lit word', () => {
 
 		expect(found).toHaveLength(1)
 
-		return (found[0] as string).replace(/^dark:/, '').replace(/^before:/, '')
+		return (found[0] as string).replace(/^dark:/, '')
 	}
 
 	const fill = {
-		light: tinted(only(/^before:bg-/), SURFACE.light),
-		dark: tinted(only(/^dark:before:bg-/), SURFACE.dark),
+		light: tinted(only(/^bg-/), SURFACE.light),
+		dark: tinted(only(/^dark:bg-/), SURFACE.dark),
 	}
 
-	// The word sets one ink for both modes.
-	const ink = only(/^(dark:)?text-[a-z]+-\d+$/)
+	const ink = { light: only(/^text-[a-z]+-\d+$/), dark: only(/^dark:text-[a-z]+-\d+$/) }
 
 	it.each(['light', 'dark'] as const)('the ink of the word clears AA on the fill in %s', (mode) => {
-		expect(getContrast(ink, fill[mode])).toBeGreaterThanOrEqual(WCAG_AA_TEXT)
+		expect(getContrast(ink[mode], fill[mode])).toBeGreaterThanOrEqual(WCAG_AA_TEXT)
 	})
 
 	it('the dark fill clears 3:1 against the page', () => {
