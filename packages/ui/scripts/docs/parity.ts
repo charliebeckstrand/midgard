@@ -46,6 +46,7 @@ import { parseArgs } from 'node:util'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { rootDensityClasses } from '../../src/core/density/steps.ts'
+import { FALLBACK } from '../../src/docs/plugin/target.ts'
 import { DENSITY, THEME } from '../../src/providers/appearance/appearance-storage.ts'
 import type { DensityLevel } from '../../src/providers/density/context.ts'
 import { levelToStep } from '../../src/providers/density/context.ts'
@@ -332,7 +333,7 @@ async function dumpConfig(
 async function dumpBuild(root: string, options: DumpOptions): Promise<Dump> {
 	const directory = path.resolve(root)
 
-	if (!existsSync(path.join(directory, '__spa-fallback.html'))) {
+	if (!existsSync(path.join(directory, FALLBACK))) {
 		throw new Error(`docs:parity: no docs build is at ${directory}.`)
 	}
 

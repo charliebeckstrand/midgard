@@ -41,6 +41,8 @@ import { useRailGesture } from './use-rail-gesture.ts'
 // The parts of the rail:
 //
 // - `model.ts`: the sections, the letters, the keys, and the mark under a point.
+// - `mode.ts`: the choices of the rail, their parts, and the rules that hide parts.
+// - `use-rail-mode.ts`: the stored choice of the reader.
 // - `body.ts`: the element of the body that a jump brings to the top.
 // - `use-rail-gesture.ts`: the press, the hold, the slide, and the hover.
 // - `rail-section.tsx`: the marks of one section, and the collapse of its letters.

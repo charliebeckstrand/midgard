@@ -89,10 +89,11 @@ function data(value: unknown): string {
  *
  * It transforms each module of `pages/`. It adds the title and the code module
  * to the default export of each example ({@link attachMeta}), and it sends
- * each value that the JSX gives to a component through the Event log
- * ({@link labelPage}). It gives the copy of each module in each language that
- * has a catalog, such as `button/index.tsx?lang=es`, with each demo text in
- * that language ({@link createCopies}). Each page and each tab module shows
+ * each value that the JSX gives to a component through the component events
+ * (`debug/component-events.ts`, {@link labelPage}). It gives the copy of each
+ * module in each language that has a catalog, such as
+ * `button/index.tsx?lang=es`, with each demo text in that language
+ * ({@link createCopies}). Each page and each tab module shows
  * the copy in the language of the reader. The catalog
  * that the app imports has no demo text. In dev, an edit to a source file of
  * `ui` updates the API data of the open pages with no reload.

@@ -20,7 +20,7 @@ export function logsEachLoad(file: string): boolean {
 export type Action = ComponentCall & { id: number }
 
 /** The most calls that the Actions of one example keep. The oldest goes first. */
-export const ACTION_LIMIT = 20
+const ACTION_LIMIT = 20
 
 const NONE: readonly Action[] = []
 

@@ -44,7 +44,7 @@ type Range = Pick<FreeField, 'min' | 'max' | 'step'>
 type Ranges = { readonly [prop: string]: Range | undefined }
 
 // The key of the option of a field whose omitted state is no value. The key of
-// a value is its JSON, which never is a bare word.
+// a value is its JSON, and no JSON is the word `unset`.
 const UNSET = 'unset'
 
 const messages = defineMessages({

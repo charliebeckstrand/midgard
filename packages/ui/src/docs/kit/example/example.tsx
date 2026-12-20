@@ -34,6 +34,7 @@ import type { Remount } from './example-remount.tsx'
 import { RemountButton } from './example-remount.tsx'
 import type { ControlledBy } from './use-demo-controls.tsx'
 import { useDemoControls } from './use-demo-controls.tsx'
+import type { RemountState } from './use-remount.ts'
 import { useRemount } from './use-remount.ts'
 
 const messages = defineMessages({
@@ -578,7 +579,7 @@ function FrameHeader({
 }: {
 	controls: ReactNode
 	remount: Remount | undefined
-	remounter: ReturnType<typeof useRemount>
+	remounter: RemountState
 }) {
 	const button = remount !== undefined && remounter.shown
 

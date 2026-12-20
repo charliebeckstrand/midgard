@@ -25,16 +25,19 @@ const SECTION_ICON: Readonly<Record<string, LucideIcon>> = {
 /** The tint of an icon of a section: the color of the glyph, and the wash of its tile. */
 export type SectionTint = { ink: string; wash: string }
 
+/** The tint of the components, which a section with no tint also has. */
+const COMPONENTS_TINT: SectionTint = {
+	ink: 'text-blue-600 dark:text-blue-300',
+	wash: 'bg-blue-500/12 dark:bg-blue-400/15',
+}
+
 /**
  * The tint of the icon of each section, by its folder, in the light theme and
  * the dark theme. Each section has its own color. The search gives a tab and an
  * API reference other colors.
  */
 const SECTION_TINT: Readonly<Record<string, SectionTint>> = {
-	components: {
-		ink: 'text-blue-600 dark:text-blue-300',
-		wash: 'bg-blue-500/12 dark:bg-blue-400/15',
-	},
+	components: COMPONENTS_TINT,
 	modules: {
 		ink: 'text-emerald-600 dark:text-emerald-300',
 		wash: 'bg-emerald-500/12 dark:bg-emerald-400/15',
@@ -62,7 +65,7 @@ export const sectionIcon = (section: string): LucideIcon => SECTION_ICON[section
 
 /** The tint of a section, by its folder. A section with no tint has the tint of the components. */
 export const sectionTint = (section: string): SectionTint =>
-	SECTION_TINT[section] ?? SECTION_TINT.components ?? { ink: '', wash: '' }
+	SECTION_TINT[section] ?? COMPONENTS_TINT
 
 /** A tinted tile that holds an icon. The icon has no text, so the tile is hidden from a screen reader. */
 export function IconTile({ icon, tint }: { icon: LucideIcon; tint: string }) {
