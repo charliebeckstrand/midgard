@@ -1,7 +1,16 @@
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Audio } from '../../components/audio'
-import { act, fireEvent, getSlot, renderUI, screen, setupUser } from '../helpers'
+import {
+	act,
+	createEvent,
+	fireEvent,
+	frames,
+	getSlot,
+	renderUI,
+	screen,
+	setupUser,
+} from '../helpers'
 
 /** Sets the state of `audio` that jsdom does not keep, and fires `type` as the browser does. */
 function media(
@@ -164,24 +173,130 @@ describe('Audio', () => {
 		expect(seek).toHaveAttribute('aria-valuetext', '0:30 of 1:30')
 	})
 
-	it('divides the length into steps of about one second, so the last step is the end', () => {
+	it('moves the audio to a fine point of a press, and the last point is the end', () => {
 		const { audio, seek } = renderAudio()
 
 		media(audio, { duration: 21.4 }, 'loadedmetadata')
 
-		expect(Number(seek.step)).toBeCloseTo(21.4 / 21)
+		expect(Number(seek.step)).toBeCloseTo(0.01)
+
+		fireEvent.change(seek, { target: { value: '7.37' } })
+
+		expect(audio.currentTime).toBeCloseTo(7.37)
 
 		fireEvent.change(seek, { target: { value: '21.4' } })
 
 		expect(audio.currentTime).toBeCloseTo(21.4)
 	})
 
-	it('makes one step of an audio shorter than half a second', () => {
+	it('makes one point of an audio shorter than a point', () => {
 		const { audio, seek } = renderAudio()
 
-		media(audio, { duration: 0.3 }, 'loadedmetadata')
+		media(audio, { duration: 0.004 }, 'loadedmetadata')
 
-		expect(Number(seek.step)).toBeCloseTo(0.3)
+		expect(Number(seek.step)).toBeCloseTo(0.004)
+	})
+
+	it('moves the audio by one second for each arrow key, in the reading order', async () => {
+		const user = setupUser()
+
+		const { audio, seek } = renderAudio()
+
+		media(audio, { duration: 90, currentTime: 42 }, 'loadedmetadata')
+
+		seek.focus()
+
+		await user.keyboard('{ArrowRight}')
+
+		expect(audio.currentTime).toBe(43)
+
+		await user.keyboard('{ArrowUp}')
+
+		expect(audio.currentTime).toBe(44)
+
+		await user.keyboard('{ArrowDown}{ArrowLeft}{ArrowLeft}')
+
+		expect(audio.currentTime).toBe(41)
+
+		expect(seek).toHaveAttribute('aria-valuetext', '0:41 of 1:30')
+	})
+
+	it('swaps the horizontal arrows in a right-to-left layout', async () => {
+		const user = setupUser()
+
+		const ref = createRef<HTMLAudioElement>()
+
+		renderUI(
+			<div dir="rtl" style={{ direction: 'rtl' }}>
+				<Audio ref={ref} src="/story.m4a" />
+			</div>,
+		)
+
+		const audio = ref.current as HTMLAudioElement
+
+		media(audio, { duration: 90, currentTime: 42 }, 'loadedmetadata')
+
+		screen.getByRole('slider', { name: 'Seek' }).focus()
+
+		await user.keyboard('{ArrowLeft}')
+
+		expect(audio.currentTime).toBe(43)
+
+		await user.keyboard('{ArrowRight}')
+
+		expect(audio.currentTime).toBe(42)
+	})
+
+	it('leaves an arrow key with a browser modifier to the browser', () => {
+		const { audio, seek } = renderAudio()
+
+		media(audio, { duration: 90, currentTime: 42 }, 'loadedmetadata')
+
+		const event = createEvent.keyDown(seek, { key: 'ArrowLeft', altKey: true })
+
+		fireEvent(seek, event)
+
+		expect(event.defaultPrevented).toBe(false)
+
+		expect(audio.currentTime).toBe(42)
+	})
+
+	it('keeps the arrow keys inside the audio', async () => {
+		const user = setupUser()
+
+		const { audio, seek } = renderAudio()
+
+		media(audio, { duration: 90, currentTime: 0.4 }, 'loadedmetadata')
+
+		seek.focus()
+
+		await user.keyboard('{ArrowLeft}')
+
+		expect(audio.currentTime).toBe(0)
+
+		media(audio, { currentTime: 89.6 }, 'timeupdate')
+
+		await user.keyboard('{ArrowRight}')
+
+		expect(audio.currentTime).toBe(90)
+	})
+
+	it('reads the time each frame while the audio plays', async () => {
+		const { audio, seek } = renderAudio()
+
+		media(audio, { duration: 90 }, 'loadedmetadata')
+
+		media(audio, { paused: false }, 'play')
+
+		Object.defineProperty(audio, 'currentTime', {
+			value: 12.34,
+			configurable: true,
+			writable: true,
+		})
+
+		await act(() => frames())
+
+		expect(seek).toHaveValue('12.34')
 	})
 
 	it('shows the hours of a long audio', () => {

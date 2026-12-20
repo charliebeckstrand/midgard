@@ -2,6 +2,7 @@
 
 import type { RefObject } from 'react'
 import { useEffect, useState } from 'react'
+import { useAnimationFrame } from '../../hooks/use-animation-frame'
 
 // The events after which the play state, the time, or the length can differ.
 // At its end, a media is paused and fires `pause`, so `ended` adds nothing.
@@ -38,13 +39,16 @@ function sameState(a: AudioState, b: AudioState): boolean {
  *
  * @remarks The hook reads the element when the effect runs, so an audio that
  * loaded before then shows its length. After that, it reads the element after
- * each event that can change the state. `timeupdate` fires a few times each
- * second, which is enough for a seek bar. The element must be in the ref when the effect
+ * each event that can change the state. `timeupdate` fires only a few times
+ * each second, so while the audio plays, the hook also reads the element once
+ * each frame. The element must be in the ref when the effect
  * runs, so render it in the same commit as the caller.
  * @internal
  */
 export function useAudioState(media: RefObject<HTMLAudioElement | null>) {
 	const [state, setState] = useState(INITIAL)
+
+	const frame = useAnimationFrame()
 
 	useEffect(() => {
 		const element = media.current
@@ -61,14 +65,24 @@ export function useAudioState(media: RefObject<HTMLAudioElement | null>) {
 			setState((current) => (sameState(current, next) ? current : next))
 		}
 
-		read()
+		// While the audio plays, the time moves each frame, so the hook reads it
+		// each frame. The thumb then moves smoothly.
+		const tick = () => {
+			read()
 
-		for (const type of EVENTS) element.addEventListener(type, read)
+			if (!element.paused) frame.set(tick)
+		}
+
+		tick()
+
+		for (const type of EVENTS) element.addEventListener(type, tick)
 
 		return () => {
-			for (const type of EVENTS) element.removeEventListener(type, read)
+			frame.clear()
+
+			for (const type of EVENTS) element.removeEventListener(type, tick)
 		}
-	}, [media])
+	}, [media, frame])
 
 	// A seek shows its time at once, before the element fires `seeked`. Thus a
 	// drag of the seek bar does not snap back for a frame.
