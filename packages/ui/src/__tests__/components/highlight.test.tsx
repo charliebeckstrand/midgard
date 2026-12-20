@@ -379,6 +379,24 @@ describe('Highlight', () => {
 		expect(seeks).toEqual([])
 	})
 
+	it('lights the word at the time of a paused media past its start when it mounts', () => {
+		const media = createRef<HTMLAudioElement>()
+
+		const audio = document.createElement('audio')
+
+		Object.defineProperty(audio, 'currentTime', { value: 0.7, configurable: true })
+
+		media.current = audio
+
+		const { container } = renderUI(
+			<Highlight words={WORDS} media={media}>
+				<HighlightText text="The hare ran." />
+			</Highlight>,
+		)
+
+		expect(lit(container)).toEqual(['hare'])
+	})
+
 	it('lights the first word after a seek to the start of a paused media', () => {
 		const { container, audio } = renderReadAlong()
 
