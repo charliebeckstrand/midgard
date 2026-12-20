@@ -18,17 +18,14 @@ export function readDebugFlag(search: string): boolean {
 /**
  * The target of a navigation in the docs, with `?debug` added while the
  * current address holds the flag. Thus a link keeps the flag, and a reload of
- * the next page starts the tools again. A hash alone keeps the search of the
- * address, so it stays on this page with the flag. A target that has the flag
- * stays as it is.
+ * the next page starts the tools again. A target that has the flag stays as it
+ * is.
  *
  * @param to - A path of the docs, such as `/tabs#controlled`, or a relative path.
  * @param search - The search of the current address.
  */
 export function keepDebug(to: string, search: string): string {
 	if (!readDebugFlag(search)) return to
-
-	if (to.startsWith('#')) return `${search}${to}`
 
 	const hashAt = to.indexOf('#')
 

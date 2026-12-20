@@ -138,9 +138,13 @@ export function RouterLink({
 
 					const current = href.startsWith('#') ? hash : pathname + search + addressHash
 
-					// A page keeps `?debug` while the address holds it (`debug/debug.ts`).
+					// A hash alone keeps the search of the address, as a link of the
+					// browser does, so the playground of the page keeps its picks. A
+					// page keeps `?debug` while the address holds it (`debug/debug.ts`).
+					const to = href.startsWith('#') ? search + href : keepDebug(href, search)
+
 					const go = () =>
-						navigate(keepDebug(href, search), {
+						navigate(to, {
 							replace: current === (href.startsWith('#') ? url : keepDebug(url, search)),
 						})
 

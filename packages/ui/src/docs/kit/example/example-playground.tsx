@@ -652,8 +652,8 @@ export function ExamplePlayground<P extends object>({
 				<Rail label={intl.formatMessage(messages.props)}>
 					{fields.map((field) => {
 						// A pick replaces the entry of the history, so Back leaves the
-						// page, and it keeps the scroll. The new address has no hash, so
-						// the page does not scroll to an anchor or move the focus to it.
+						// page. The new address has no hash, so the page keeps its scroll
+						// and its focus (`useNavigationScroll`).
 						const handleValueChange = (value: Value | undefined) => {
 							const next = { ...picked, [field.name]: value }
 
@@ -661,10 +661,7 @@ export function ExamplePlayground<P extends object>({
 
 							const nextValues = resolveValues(fields, next, start)
 
-							setSearch((prev) => buildSearch(prev, fields, nextValues, starts), {
-								replace: true,
-								preventScrollReset: true,
-							})
+							setSearch((prev) => buildSearch(prev, fields, nextValues, starts), { replace: true })
 						}
 
 						return field.kind === 'choice' ? (

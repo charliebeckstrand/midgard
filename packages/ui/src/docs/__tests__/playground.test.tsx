@@ -733,7 +733,7 @@ describe('the address of a playground', () => {
 		expect(instanceProps()).toEqual({})
 	})
 
-	it('shows each change of a text field at once, though the navigation of a data router completes later', async () => {
+	it('shows each change of a text field at once, though the navigation of a data router completes later, and replaces the entry', async () => {
 		// A loader runs again for a change of the search, so the navigation waits for it.
 		const load = deferred<null>()
 
@@ -761,6 +761,9 @@ describe('the address of a playground', () => {
 		load.resolve(null)
 
 		await waitFor(() => expect(router.state.location.search).toBe('?label=Plan'))
+
+		// A pick replaces the entry of the history, so Back leaves the page.
+		expect(router.state.historyAction).toBe('REPLACE')
 	})
 
 	it('hydrates each field at its start, and shows the picks of the address after hydration', () => {
