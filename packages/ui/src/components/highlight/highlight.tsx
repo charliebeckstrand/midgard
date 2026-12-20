@@ -115,25 +115,19 @@ export function Highlight({ words, media, children, ref, ...props }: HighlightPr
 
 	const [leaves, setLeaves] = useState<readonly HighlightLeaf[]>([])
 
+	// The leaves in reading order.
+	const [order, setOrder] = useState<readonly HighlightLeaf[]>([])
+
 	const [layout, setLayout] = useState(EMPTY)
 
 	// The reading order comes from the document, which only an effect can read.
 	// A keyed move of a part renders no part again, so the order also follows
-	// each move of a node inside the root. The pairs of a long text take time to
-	// find, so a passive effect finds them after the paint, and only when the
-	// order or the words change.
+	// each move of a node inside the root.
 	useEffect(() => {
-		// No order yet, so the first sort always builds the layout.
-		let order: readonly HighlightLeaf[] | undefined
-
 		const sort = () => {
 			const next = leaves.toSorted(byDocumentOrder)
 
-			if (order && sameOrder(order, next)) return
-
-			order = next
-
-			setLayout(buildLayout(next, words))
+			setOrder((current) => (sameOrder(current, next) ? current : next))
 		}
 
 		sort()
@@ -147,7 +141,13 @@ export function Highlight({ words, media, children, ref, ...props }: HighlightPr
 		observer.observe(node, { childList: true, subtree: true })
 
 		return () => observer.disconnect()
-	}, [leaves, words])
+	}, [leaves])
+
+	// The pairs of a long text take time to find. Thus a passive effect finds
+	// them after the paint.
+	useEffect(() => {
+		setLayout(buildLayout(order, words))
+	}, [order, words])
 
 	const active = useHighlightClock(media, words)
 
