@@ -42,14 +42,8 @@ describe('keepDebug', () => {
 		expect(keepDebug('sorting?page=2', '?debug')).toBe('sorting?page=2&debug')
 	})
 
-	it('keeps the search of the address for a hash alone', () => {
-		expect(keepDebug('#controlled', '?debug=true')).toBe('?debug=true#controlled')
-	})
-
 	it('leaves a target with no flag in the address, and a target with the flag', () => {
 		expect(keepDebug('/tabs', '')).toBe('/tabs')
-
-		expect(keepDebug('#controlled', '')).toBe('#controlled')
 
 		expect(keepDebug('/tabs?debug', '?debug')).toBe('/tabs?debug')
 	})

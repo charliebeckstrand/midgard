@@ -145,6 +145,41 @@ describe('RouterLink', () => {
 		expect(router.state.historyAction).toBe('PUSH')
 	})
 
+	it('replaces the entry for a click on the element that the address names', () => {
+		const { href } = window.location
+
+		window.history.replaceState(null, '', '/button#disabled')
+
+		onTestFinished(() => window.history.replaceState(null, '', href))
+
+		const router = renderShell('/button#disabled')
+
+		expect(click('Disabled')).toBe(true)
+
+		expect(router.state.historyAction).toBe('REPLACE')
+	})
+
+	it.each(['?debug', '?variant=outline&size=lg'])(
+		'keeps the search %s for an element of the current page',
+		(search) => {
+			const { href } = window.location
+
+			window.history.replaceState(null, '', `/button${search}`)
+
+			onTestFinished(() => window.history.replaceState(null, '', href))
+
+			const router = renderShell(`/button${search}`)
+
+			expect(click('Disabled')).toBe(true)
+
+			expect(router.state.location).toMatchObject({
+				pathname: '/button',
+				search,
+				hash: '#disabled',
+			})
+		},
+	)
+
 	it('leaves a modified click, another target, and another host to the browser', () => {
 		const router = renderShell('/button')
 

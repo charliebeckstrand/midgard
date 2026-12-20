@@ -12,6 +12,9 @@ import type { BarrelApi, DefaultValue, Literal, Media, PropApi } from '../../plu
  */
 export type Value = DefaultValue
 
+/** A value for each field, by the name of its prop. An omitted value leaves the prop unset. */
+export type Values = { readonly [prop: string]: Value | undefined }
+
 /** A field that picks one value of a union of literals. */
 export type ChoiceField = {
 	kind: 'choice'

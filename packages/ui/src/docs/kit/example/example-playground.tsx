@@ -1,8 +1,9 @@
 import type { ComponentType, ReactNode } from 'react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useLocation } from 'react-router'
 import { Badge } from 'ui/badge'
 import { cn } from 'ui/core'
-import { useScrollRegion } from 'ui/hooks'
+import { useHydrated, useScrollRegion } from 'ui/hooks'
 import { Input } from 'ui/input'
 import { Listbox, ListboxDescription, ListboxLabel, ListboxOption, ListboxText } from 'ui/listbox'
 import { NumberInput } from 'ui/number-input'
@@ -20,7 +21,7 @@ import { humanize, isWord } from '../humanize.ts'
 import { formatLiteral, formatValue } from '../names.ts'
 import type { FrameOptions } from './example.tsx'
 import { ExampleFrame, getMeta } from './example.tsx'
-import type { ChoiceField, Field, FreeField, Value } from './example-playground-fields.ts'
+import type { ChoiceField, Field, FreeField, Value, Values } from './example-playground-fields.ts'
 import {
 	buildFields,
 	getGridValues,
@@ -28,9 +29,8 @@ import {
 	readPlaygroundProps,
 	withStep,
 } from './example-playground-fields.ts'
+import { readPicks, replaceSearch } from './example-playground-search.ts'
 import { FieldLabel } from './use-demo-controls.tsx'
-
-type Values = { readonly [prop: string]: Value | undefined }
 
 /** The props of the instance, from {@link buildProps}. */
 type Props = { readonly [prop: string]: Value }
@@ -373,21 +373,43 @@ function buildProps(fields: readonly Field[], values: Values): Props {
  * A text field or a number field. An empty field omits the prop, and its
  * placeholder shows the default. An empty field of a required prop gives the
  * instance its start, and its placeholder shows the start.
+ *
+ * `onValueChange` tells if the reader typed the change: a change while the
+ * field has the focus. A change with no focus, such as a click on a stepper of
+ * a number field or the clamp of the field when it loses the focus, is not
+ * typed.
  */
 function FreePicker({
 	field,
 	value,
 	onValueChange,
+	onBlur,
 }: {
 	field: FreeField
 	value: Value | undefined
-	onValueChange: (value: Value | undefined) => void
+	onValueChange: (value: Value | undefined, typed: boolean) => void
+	onBlur: () => void
 }) {
 	const label = humanize(field.name)
 
 	const shown = field.default ?? getEmptyValue(field)
 
 	const placeholder = shown === undefined ? undefined : String(shown)
+
+	// The steppers of a number field take no focus, and a number field clamps
+	// its value after its blur, so the focus of the field tells if the reader
+	// typed a change.
+	const focused = useRef(false)
+
+	const handleFocus = () => {
+		focused.current = true
+	}
+
+	const handleBlur = () => {
+		focused.current = false
+
+		onBlur()
+	}
 
 	if (field.kind === 'number') {
 		return (
@@ -400,7 +422,9 @@ function FreePicker({
 				step={field.step}
 				className={getMediaClass(field)}
 				value={typeof value === 'number' ? value : null}
-				onValueChange={(next) => onValueChange(next ?? undefined)}
+				onValueChange={(next) => onValueChange(next ?? undefined, focused.current)}
+				onFocus={handleFocus}
+				onBlur={handleBlur}
 			/>
 		)
 	}
@@ -413,8 +437,10 @@ function FreePicker({
 			className={cn('w-56 shrink-0', getMediaClass(field))}
 			value={typeof value === 'string' ? value : ''}
 			onChange={(event) =>
-				onValueChange(event.target.value === '' ? undefined : event.target.value)
+				onValueChange(event.target.value === '' ? undefined : event.target.value, focused.current)
 			}
+			onFocus={handleFocus}
+			onBlur={handleBlur}
 		/>
 	)
 }
@@ -530,7 +556,9 @@ function FieldPicker({
  * `ranges` gives a number field a `min`, a `max`, or a `step` that suits the
  * page, such as a step of 100 for a delay in milliseconds.
  * The fields drive this one instance. "Show code" shows the file with the values
- * that are not the defaults as attributes.
+ * that are not the defaults as attributes. The address of the page holds each
+ * value that the reader changes, as `?variant=outline`, so a link to that
+ * address opens the playground in the same state.
  * A playground can take a prop of a part out of its props and give it to the
  * part, as `{ animate, ...props }` gives `<TabContents animate={animate}>`.
  * The field of that prop comes from the API data of the part, and "Show code"
@@ -610,9 +638,31 @@ export function ExamplePlayground<P extends object>({
 
 	assertStart(fields, start)
 
-	const [picked, setPicked] = useState<Values>({})
+	// The address holds the picks (`example-playground-search.ts`). The server
+	// renders the page with no address, so the hydration render gives each
+	// field its start, and the picks of the address show in the next render.
+	// A pick goes in state for the entry of the history that shows, so the
+	// field shows each key at once. A navigation of the router, such as Back
+	// or a link to this page, shows another entry, with a key of its own, so
+	// the fields then read the address of that entry. A pick replaces the
+	// address with no navigation, so the router keeps the old search of the
+	// entry, and the fields read the address of the window.
+	const { key } = useLocation()
+
+	const hydrated = useHydrated()
+
+	const [local, setLocal] = useState<{ key: string; picked: Values }>()
+
+	const fromAddress = hydrated ? readPicks(fields, new URLSearchParams(window.location.search)) : {}
+
+	const picked = local?.key === key ? local.picked : fromAddress
 
 	const values = resolveValues(fields, picked, start)
+
+	const starts = resolveValues(fields, {}, start)
+
+	const writePicks = (next: Values) =>
+		replaceSearch(fields, resolveValues(fields, next, start), starts)
 
 	const props = buildProps(fields, values)
 
@@ -626,8 +676,17 @@ export function ExamplePlayground<P extends object>({
 			actions={
 				<Rail label={intl.formatMessage(messages.props)}>
 					{fields.map((field) => {
-						const handleValueChange = (value: Value | undefined) =>
-							setPicked((prev) => ({ ...prev, [field.name]: value }))
+						// A browser limits the count of address changes in a short
+						// time, so a change that the reader types writes the address when
+						// the field loses the focus, not at each key. Each other change,
+						// such as a choice, writes it at once.
+						const handleValueChange = (value: Value | undefined, typed = false) => {
+							const next = { ...picked, [field.name]: value }
+
+							setLocal({ key, picked: next })
+
+							if (!typed) writePicks(next)
+						}
 
 						return field.kind === 'choice' ? (
 							<FieldPicker
@@ -643,6 +702,7 @@ export function ExamplePlayground<P extends object>({
 								field={field}
 								value={values[field.name]}
 								onValueChange={handleValueChange}
+								onBlur={() => writePicks(picked)}
 							/>
 						)
 					})}
