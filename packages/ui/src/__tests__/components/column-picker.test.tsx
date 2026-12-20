@@ -2,7 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ColumnPickerCheckState, ColumnPickerProps } from '../../components/column-picker'
 import { ColumnPicker, ColumnPickerLayout } from '../../components/column-picker'
 import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
-import { act, allBySlot, bySlot, fireEvent, renderUI, screen, setupUser, within } from '../helpers'
+import {
+	act,
+	allBySlot,
+	bySlot,
+	fireEvent,
+	getSlot,
+	renderUI,
+	screen,
+	setupUser,
+	within,
+} from '../helpers'
 
 type Node = { id: string; label: string; children?: Node[] }
 
@@ -69,9 +79,9 @@ describe('ColumnPicker', () => {
 
 		const { container } = renderPicker()
 
-		const header = () => bySlot(columns(container)[0] as HTMLElement, 'column-picker-header')
+		const header = () => getSlot(columns(container)[0] as HTMLElement, 'column-picker-header')
 
-		expect(header()?.firstElementChild).toBe(screen.getByRole('heading', { name: 'Companies' }))
+		expect(header().firstElementChild).toBe(screen.getByRole('heading', { name: 'Companies' }))
 
 		expect(header()).not.toHaveTextContent(/\d/)
 
