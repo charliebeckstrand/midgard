@@ -42,7 +42,7 @@ const TIMELINE_MARK = 'defaultTransition'
 
 // A string of each of two packages that the vendor chunk holds: the prefix of
 // an arbitrary class in `tailwind-merge`, and the error text of `@formatjs/intl`.
-const VENDOR_MARKS = ['arbitrary..', '[formatjs Error:']
+const VENDOR_MARKS = ['arbitrary..', '[@formatjs/intl Error']
 
 type BundleReport = {
 	/** The sum of the gzip sizes of the assets of the build. */
@@ -155,8 +155,8 @@ describe('the bundle of the docs app', () => {
 		expect(chunks, 'eager chunks with the timeline of Motion (see `animateNumber`)').toEqual([])
 	})
 
-	// The packages of the shell that change only on an update go in a vendor
-	// chunk that each page preloads (`src/docs/vite.config.ts`). A change to the
+	// The packages of the vendor group (`src/docs/vite.config.ts`) go in a
+	// vendor chunk that each page preloads. A change to the
 	// shell then does not rename the vendor chunk, so a reader keeps it in the
 	// cache after a deploy.
 	it('keeps the vendor packages of the shell in a chunk of their own', () => {
