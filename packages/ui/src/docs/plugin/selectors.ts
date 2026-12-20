@@ -4,66 +4,83 @@ import postcss from 'postcss'
 // removed (`styles-worker.ts`), so it uses only the TypeScript syntax that
 // Node can remove.
 
+// The quotes of a string in a selector.
+const QUOTES = new Set(['"', "'"])
+
+// The change of depth at each parenthesis and bracket.
+const DEPTH_STEP: Readonly<Record<string, number>> = { '(': 1, '[': 1, ')': -1, ']': -1 }
+
 /**
- * Returns the index of the parenthesis that closes the parenthesis at `open`
- * in `selector`, or -1. An escaped character, such as `\(` in a class name,
- * does not count.
+ * Gives each character of `selector` from `start` to `visit`, with the depth
+ * of the parentheses and brackets around it, until `visit` returns `true`.
+ * Returns the index of that character, or -1. An escaped character and the
+ * text of a quoted string do not go to `visit`, so a `(` in a class name or
+ * in an attribute value does not count.
  */
-function findClose(selector: string, open: number): number {
+function findChar(
+	selector: string,
+	start: number,
+	visit: (char: string, depth: number) => boolean,
+): number {
 	let depth = 0
 
-	for (let index = open; index < selector.length; index++) {
-		const char = selector[index]
+	let quote = ''
 
-		if (char === '\\') index++
-		else if (char === '(') depth++
-		else if (char === ')' && --depth === 0) return index
+	for (let index = start; index < selector.length; index++) {
+		const char = selector[index] ?? ''
+
+		if (char === '\\') {
+			index++
+
+			continue
+		}
+
+		if (quote) {
+			if (char === quote) quote = ''
+
+			continue
+		}
+
+		if (QUOTES.has(char)) {
+			quote = char
+
+			continue
+		}
+
+		depth += DEPTH_STEP[char] ?? 0
+
+		if (visit(char, depth)) return index
 	}
 
 	return -1
 }
 
-/**
- * Tells if `selector` holds `chars` outside each parenthesis. An escaped
- * character does not count.
- */
+/** Tells if `selector` holds a character that `chars` matches outside each parenthesis and bracket. */
 function hasTopLevel(selector: string, chars: RegExp): boolean {
-	let depth = 0
-
-	for (let index = 0; index < selector.length; index++) {
-		const char = selector[index] ?? ''
-
-		if (char === '\\') index++
-		else if (char === '(') depth++
-		else if (char === ')') depth--
-		else if (depth === 0 && chars.test(char)) return true
-	}
-
-	return false
+	return findChar(selector, 0, (char, depth) => depth === 0 && chars.test(char)) >= 0
 }
 
 /**
  * Removes the `:is()` at the start of `selector` when it holds one complex
- * selector, such as `:is(.a > *):hover` to `.a > *:hover`. It repeats while a
+ * selector, such as `:is(.a > *):hover` to `.a > :hover`. It repeats while a
  * new `:is()` comes to the start.
  *
  * The variants of Tailwind, such as `*:`, `**:`, and `group-*`, make these
- * selectors. In `:is()`, the class and each ancestor of the selector are
- * hidden from the fast paths of the browser, so the browser tests the rule on
- * each element when it calculates the style. The two forms match the same
- * elements and have the same specificity, because the specificity of `:is()`
- * is the specificity of its one argument.
+ * selectors. The fast paths of the browser cannot see the class and the
+ * ancestors in `:is()`. Thus the browser tests the rule on each element when
+ * it calculates the style. The two forms match the same elements. They have
+ * the same specificity, because `:is()` takes the specificity of its argument.
  *
- * A `:is()` after a combinator, or after a compound, stays: `.b :is(.a *)`
- * also matches an element whose `.b` ancestor is in `.a`, and `.b .a *` does
- * not. A `:is()` with a list stays, and a `:is()` with no combinator gives no
- * gain.
+ * A `:is()` after a combinator or after a compound stays. `.b :is(.a *)` also
+ * matches an element whose `.b` ancestor is in `.a`, but `.b .a *` does not.
+ * A `:is()` with a list stays. A `:is()` with no combinator gives no gain.
  */
 export function unwrapSelector(selector: string): string {
 	let result = selector
 
 	while (result.startsWith(':is(')) {
-		const close = findClose(result, 3)
+		// The parenthesis that closes the `:is(` at the start.
+		const close = findChar(result, 3, (char, depth) => char === ')' && depth === 0)
 
 		if (close < 0) break
 
@@ -85,12 +102,12 @@ export function unwrapSelector(selector: string): string {
  * Applies {@link unwrapSelector} to each selector of `css`, and returns the
  * stylesheet.
  *
- * A selector list is not forgiving: when the browser does not know one
+ * A selector list is not forgiving. When the browser does not know one
  * selector, it drops the rule. In `:is()`, the browser dropped only that
  * selector. Thus a rule whose selectors change becomes one rule for each
  * selector, and an unknown selector drops only its own rule. The rules are
- * next to each other and have the same declarations, so the cascade does not
- * change.
+ * next to each other and have the same declarations. Thus the cascade does
+ * not change.
  */
 export function unwrapSelectors(css: string): string {
 	const root = postcss.parse(css)

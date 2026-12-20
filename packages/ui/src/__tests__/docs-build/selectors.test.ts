@@ -5,10 +5,10 @@ import { expect, it } from 'vitest'
 import { CLIENT_DIR } from '../../../scripts/docs/build'
 import { unwrapSelector } from '../../docs/plugin/selectors'
 
-// The build removes the `:is()` that the variants of Tailwind put at the start
-// of a selector, in the full stylesheet and in the critical CSS of each page
-// (`writeCriticalCss`). A selector that keeps such an `:is()` makes the
-// browser test its rule on each element.
+// The variants of Tailwind put a `:is()` at the start of some selectors. The
+// build removes it from the full stylesheet and from the critical CSS of each
+// page (`writeCriticalCss`). When a selector keeps such an `:is()`, the
+// browser tests its rule on each element.
 
 /** The directory of the hashed chunks and assets of the build. */
 const ASSETS_DIR = path.join(CLIENT_DIR, 'assets')

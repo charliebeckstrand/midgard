@@ -15,6 +15,9 @@ describe('unwrapSelector', () => {
 		[':is(:is(:where(.group)[open] .a)>*)', ':where(.group)[open] .a>*'],
 		[':is(.dark\\:a:where(.dark, .dark *)>*)', '.dark\\:a:where(.dark, .dark *)>*'],
 		[':is(.a .b\\*):hover', '.a .b\\*:hover'],
+		// A quoted parenthesis or comma is part of the attribute value.
+		[':is(.a [title=")"] *)', '.a [title=")"] *'],
+		[":is(.a [title='x, y'] *)", ".a [title='x, y'] *"],
 	])('unwraps %s', (selector, unwrapped) => {
 		expect(unwrapSelector(selector)).toBe(unwrapped)
 	})

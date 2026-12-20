@@ -262,10 +262,10 @@ function pageGroups(clientDir: string, copies: (page: string) => string[]): stri
  * but the CSS of a page needs only those in its HTML. With the others, the
  * CSS of the Button page was 497 KB, and without them it was 176 KB.
  *
- * The critical CSS and the full stylesheet lose the `:is()` that the
- * variants of Tailwind put at the start of a selector ({@link unwrapSelectors}).
- * The browser can then skip each such rule on an element that its class
- * and its ancestors do not match, so each page calculates its style faster.
+ * The variants of Tailwind put a `:is()` at the start of some selectors. The
+ * critical CSS and the full stylesheet do not keep it ({@link unwrapSelectors}).
+ * Thus the browser can skip such a rule when the class and the ancestors of
+ * the rule do not match an element, and each page calculates its style faster.
  *
  * A pool with one thread for each core writes the pages
  * (`styles-worker.ts`). On the main thread, the step was the longest part of
