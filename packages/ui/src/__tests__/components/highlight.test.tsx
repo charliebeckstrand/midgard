@@ -341,8 +341,14 @@ describe('Highlight', () => {
 		expect(seeks).toEqual([2.5])
 	})
 
-	it('shows a word inside a Highlight as a press target, and a word outside as text', () => {
-		const { container } = renderReadAlong()
+	it('shows a word inside a Highlight as a press target, lit or not, and a word outside as text', () => {
+		const { container, audio } = renderReadAlong()
+
+		expect(word(container, 'tortoise')).toHaveClass('cursor-pointer')
+
+		audioAt(audio, 2.7)
+
+		expect(word(container, 'tortoise')).toHaveAttribute('data-active')
 
 		expect(word(container, 'tortoise')).toHaveClass('cursor-pointer')
 

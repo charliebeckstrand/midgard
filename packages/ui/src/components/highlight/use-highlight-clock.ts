@@ -64,21 +64,22 @@ export function useHighlightClock(
 			frame.set(tick)
 		}
 
-		for (const type of READ) element.addEventListener(type, read)
+		// One signal removes each listener.
+		const listeners = new AbortController()
 
-		for (const type of PLAY) element.addEventListener(type, play)
+		const { signal } = listeners
 
-		element.addEventListener('seeked', seek)
+		for (const type of READ) element.addEventListener(type, read, { signal })
+
+		for (const type of PLAY) element.addEventListener(type, play, { signal })
+
+		element.addEventListener('seeked', seek, { signal })
 
 		if (element.paused) read()
 		else play()
 
 		return () => {
-			for (const type of READ) element.removeEventListener(type, read)
-
-			for (const type of PLAY) element.removeEventListener(type, play)
-
-			element.removeEventListener('seeked', seek)
+			listeners.abort()
 
 			frame.clear()
 		}
