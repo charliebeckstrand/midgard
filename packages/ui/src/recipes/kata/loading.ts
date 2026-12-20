@@ -47,8 +47,8 @@ const mark = ['bg-current', css.pulse, forced.shape]
 /** A loading dot. The diameter is a stepped `density-*` class. */
 const dot = { base: ['shrink-0 rounded-full', dan.size.dot, mark] }
 
-/** A cell of the loading grid. */
-const cell = { base: ['rounded-[1px]', mark] }
+/** A cell of the loading grid. The radius is a quarter of the side, so it grows with the cell. */
+const cell = { base: ['rounded-[25%]', mark] }
 
 /** A ring of the ripple: an SVG circle that grows from its center. */
 const ring = { base: ['origin-center [transform-box:fill-box] motion-safe:animate-ripple'] }

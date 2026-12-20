@@ -15,8 +15,8 @@ export type LoadingProps = LoadingVariants & {
 } & Omit<ComponentProps<'output'>, 'color'>
 
 // Negative delays seat each mark at a different point in its cycle, so a wave
-// moves from the first mark from first paint. A mark at index `n` of a wave
-// takes `WAVE[n]`.
+// moves from the first mark from first paint. The cells of the grid take the
+// five delays, and the three dots take the last three.
 const WAVE = [
 	'motion-safe:[animation-delay:-600ms]',
 	'motion-safe:[animation-delay:-450ms]',
@@ -92,13 +92,17 @@ export function Loading({
 	className,
 	...props
 }: LoadingProps) {
+	const slot = `loading-${variant}`
+
 	return (
 		<output
+			data-slot={slot}
 			data-density={size}
 			className={cn(k({ variant, color }).base, className)}
 			{...props}
-			// The sidebar sizes the spinner by its anchor, so it comes after the spread.
-			data-slot={`loading-${variant}`}
+			// The sidebar sizes a spinner by its anchor, so the anchor of a spinner
+			// comes after the spread (CONVENTIONS §3.9).
+			{...(variant === 'spinner' ? { 'data-slot': slot } : {})}
 		>
 			{GLYPHS[variant]}
 			<span className="sr-only">{label ?? <IntlMessage message={intlMessages.loading} />}</span>

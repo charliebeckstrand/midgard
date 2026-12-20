@@ -44,7 +44,7 @@
 /*
  * The endless loops of ui. Each runs in CSS, so no script runs in each
  * frame. A component puts the class behind `motion-safe:`, so the loop stops
- * under reduced motion, as `animate-spin` of LoadingSpinner does.
+ * under reduced motion, as `animate-spin` of a spinner Loading does.
  *
  * `animate-progress-sweep` moves the indeterminate fill of ProgressBar from
  * before the start of the track to past its end. The fill is a third of the

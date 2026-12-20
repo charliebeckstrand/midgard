@@ -18,11 +18,13 @@ describe.each(VARIANTS)('Loading variant="%s"', (variant) => {
 
 		expect(screen.getByText('Saving')).toBeInTheDocument()
 	})
+})
 
-	it('keeps its anchor when a consumer passes another data-slot, as the sidebar reads it', () => {
+describe.each(['dots', 'grid', 'ripple'] as const)('Loading variant="%s"', (variant) => {
+	it('takes the data-slot of a consumer', () => {
 		const { container } = renderUI(<Loading variant={variant} data-slot="custom" />)
 
-		expect(bySlot(container, `loading-${variant}`)).toBeInTheDocument()
+		expect(bySlot(container, 'custom')?.tagName).toBe('OUTPUT')
 	})
 })
 
@@ -46,6 +48,12 @@ describe('Loading variant="spinner"', () => {
 
 		// Rests as a static glyph under prefers-reduced-motion rather than spinning.
 		expect(bySlot(container, 'loading-spinner')?.className).toContain('motion-safe:animate-spin')
+	})
+
+	it('keeps its anchor when a consumer passes another data-slot, as the sidebar reads it', () => {
+		const { container } = renderUI(<Loading data-slot="custom" />)
+
+		expect(bySlot(container, 'loading-spinner')).toBeInTheDocument()
 	})
 })
 

@@ -8,7 +8,7 @@ import { getSlot, renderUI } from '../../helpers'
 /**
  * A loading indicator in a Button affix takes the size of the Button.
  *
- * Each variant of `Loading` is static and read no context. When a consumer passes one
+ * Each variant of `Loading` is static and reads no context. When a consumer passes one
  * as `prefix` or `suffix`, the indicator keeps its own `md` default unless the button recipe
  * projects a size onto it. The spinner must match the `shaku.icon` row of the Button size, and
  * the dots must match the dots `size` step of the same key. The grid and the
