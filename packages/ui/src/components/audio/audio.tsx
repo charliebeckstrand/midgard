@@ -7,12 +7,21 @@ import { useRef } from 'react'
 import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/audio'
+import { clamp } from '../../utilities/clamp'
 import { noop } from '../../utilities/noop'
 import { IconButton } from '../icon-button'
 import { Slider } from '../slider'
 import { formatClock } from './audio-clock'
 import { audioMessages } from './audio-messages'
 import { useAudioState } from './use-audio-state'
+
+// The least time, in seconds, that a change of the seek bar with no pointer
+// moves the audio. Examples are an arrow key and the step of a screen reader.
+const KEY_STEP = 1
+
+// The number of points of the grid of the seek bar for each second. A pointer
+// lands on these points, so a fine grid lets a press start at any word.
+const POINTS_PER_SECOND = 100
 
 /**
  * Props for {@link Audio}: the attributes of an `<audio>` element except
@@ -42,8 +51,10 @@ export type AudioProps = Omit<ComponentProps<'audio'>, 'controls' | 'aria-label'
  * browser refuses leaves the audio paused, so the button stays up.
  *
  * The seek bar is a `Slider` named "Seek", so the arrow keys, Page Up, Page
- * Down, Home, and End move the audio. Its steps are about one second long, and
- * they divide the length of the audio, so End reaches the end. Its value text
+ * Down, Home, and End move the audio. A pointer moves it to the hundredth of a
+ * second, so a press can start at any word. An arrow key, or the step of a
+ * screen reader, moves it by one second. The grid of the seek bar divides the length of the audio, so End
+ * reaches the end. Its value text
  * gives the time and the length, such as "0:42 of 1:30". The times show hours
  * only when the length has them.
  *
@@ -74,6 +85,31 @@ export function Audio({
 
 	// The time takes the hours when the length has them, so the two line up.
 	const clock = (seconds: number) => formatClock(intl, seconds, length >= 3600)
+
+	const seek = (value: number) => {
+		const element = media.current
+
+		if (!element) return
+
+		element.currentTime = value
+
+		show(value)
+	}
+
+	// Whether a pointer holds the thumb of the seek bar.
+	const dragging = useRef(false)
+
+	// A pointer moves the audio to the point of the grid that it presses. The
+	// grid is a hundredth of a second, so a change with no pointer, such as an
+	// arrow key or the step of a screen reader, moves at least `KEY_STEP` in its
+	// direction. A change of 1 s or more keeps its value, such as Page Up on a
+	// long audio, and the clamp keeps Home and End at the edges.
+	const change = (value: number) => {
+		const delta = value - time
+
+		if (dragging.current || Math.abs(delta) >= KEY_STEP) seek(value)
+		else seek(clamp(time + Math.sign(delta) * KEY_STEP, 0, length))
+	}
 
 	return (
 		<fieldset
@@ -106,16 +142,14 @@ export function Audio({
 				className={k.seek}
 				min={0}
 				max={length}
-				step={known ? length / Math.max(1, Math.round(length)) : 1}
+				step={known ? length / Math.max(1, Math.round(length * POINTS_PER_SECOND)) : 1}
 				value={time}
-				onValueChange={(value) => {
-					const element = media.current
-
-					if (!element) return
-
-					element.currentTime = value
-
-					show(value)
+				onValueChange={change}
+				onDragStart={() => {
+					dragging.current = true
+				}}
+				onDragEnd={() => {
+					dragging.current = false
 				}}
 				readOnly={!known}
 				getValueText={(value) =>

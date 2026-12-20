@@ -1,7 +1,16 @@
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Audio } from '../../components/audio'
-import { act, fireEvent, getSlot, renderUI, screen, setupUser } from '../helpers'
+import {
+	act,
+	fireEvent,
+	frames,
+	getSlot,
+	holdPointer,
+	renderUI,
+	screen,
+	setupUser,
+} from '../helpers'
 
 /** Sets the state of `audio` that jsdom does not keep, and fires `type` as the browser does. */
 function media(
@@ -164,24 +173,118 @@ describe('Audio', () => {
 		expect(seek).toHaveAttribute('aria-valuetext', '0:30 of 1:30')
 	})
 
-	it('divides the length into steps of about one second, so the last step is the end', () => {
+	it('moves the audio to a fine point of a press, and the last point is the end', () => {
 		const { audio, seek } = renderAudio()
 
 		media(audio, { duration: 21.4 }, 'loadedmetadata')
 
-		expect(Number(seek.step)).toBeCloseTo(21.4 / 21)
+		expect(Number(seek.step)).toBeCloseTo(0.01)
+
+		fireEvent.change(seek, { target: { value: '7.37' } })
+
+		expect(audio.currentTime).toBeCloseTo(7.37)
 
 		fireEvent.change(seek, { target: { value: '21.4' } })
 
 		expect(audio.currentTime).toBeCloseTo(21.4)
 	})
 
-	it('makes one step of an audio shorter than half a second', () => {
+	it('makes one point of an audio shorter than a point', () => {
 		const { audio, seek } = renderAudio()
 
-		media(audio, { duration: 0.3 }, 'loadedmetadata')
+		media(audio, { duration: 0.004 }, 'loadedmetadata')
 
-		expect(Number(seek.step)).toBeCloseTo(0.3)
+		expect(Number(seek.step)).toBeCloseTo(0.004)
+	})
+
+	it('moves the audio at least one second for a change with no pointer, such as a key or a screen reader', () => {
+		const { audio, seek } = renderAudio()
+
+		media(audio, { duration: 90, currentTime: 42 }, 'loadedmetadata')
+
+		// An arrow key, or the step of a screen reader, moves one point of the grid.
+		fireEvent.change(seek, { target: { value: '42.01' } })
+
+		expect(audio.currentTime).toBe(43)
+
+		fireEvent.change(seek, { target: { value: '42.99' } })
+
+		expect(audio.currentTime).toBe(42)
+
+		expect(seek).toHaveAttribute('aria-valuetext', '0:42 of 1:30')
+
+		// Page Up moves a tenth of the length, which is more.
+		fireEvent.change(seek, { target: { value: '51' } })
+
+		expect(audio.currentTime).toBe(51)
+	})
+
+	it('keeps a step with no pointer inside the audio', () => {
+		const { audio, seek } = renderAudio()
+
+		media(audio, { duration: 90, currentTime: 0.4 }, 'loadedmetadata')
+
+		fireEvent.change(seek, { target: { value: '0' } })
+
+		expect(audio.currentTime).toBe(0)
+
+		media(audio, { currentTime: 89.6 }, 'timeupdate')
+
+		fireEvent.change(seek, { target: { value: '90' } })
+
+		expect(audio.currentTime).toBe(90)
+	})
+
+	it('moves the audio by less than a second while a pointer holds the thumb', () => {
+		const { container, audio, seek } = renderAudio()
+
+		media(audio, { duration: 90 }, 'loadedmetadata')
+
+		const mouse = holdPointer(getSlot(container, 'slider-control'), { clientX: 0, clientY: 0 })
+
+		fireEvent.change(seek, { target: { value: '0.37' } })
+
+		expect(audio.currentTime).toBeCloseTo(0.37)
+
+		mouse.release()
+
+		fireEvent.change(seek, { target: { value: '0.5' } })
+
+		expect(audio.currentTime).toBeCloseTo(1.37)
+	})
+
+	it('reads the time each frame while the audio plays', async () => {
+		const { audio, seek } = renderAudio()
+
+		media(audio, { duration: 90 }, 'loadedmetadata')
+
+		media(audio, { paused: false }, 'play')
+
+		Object.defineProperty(audio, 'currentTime', {
+			value: 12.34,
+			configurable: true,
+			writable: true,
+		})
+
+		await act(() => frames())
+
+		expect(seek).toHaveValue('12.34')
+	})
+
+	it('reads no frame while the audio is paused', async () => {
+		const { audio, seek } = renderAudio()
+
+		media(audio, { duration: 90, paused: true }, 'loadedmetadata')
+
+		Object.defineProperty(audio, 'currentTime', {
+			value: 12.34,
+			configurable: true,
+			writable: true,
+		})
+
+		await act(() => frames())
+
+		expect(seek).toHaveValue('0')
 	})
 
 	it('shows the hours of a long audio', () => {
