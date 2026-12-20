@@ -55,6 +55,10 @@ describe('the import map of the docs build', () => {
 		expect(withImportMap('<html><body></body></html>', MAP)).toBe('<html><body></body></html>')
 	})
 
+	it('leaves a page whose head does not close as it is', () => {
+		expect(withImportMap('<html><head><link/>', MAP)).toBe('<html><head><link/>')
+	})
+
 	describe('in a build folder', () => {
 		let dir = ''
 

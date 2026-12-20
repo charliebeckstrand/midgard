@@ -16,24 +16,28 @@ import path from 'node:path'
 /** The file of the import map that the client build writes (`chunkImportMap` in `vite.config.ts`). */
 export const IMPORT_MAP_FILE = 'importmap.json'
 
+/** The head of a page, with its content in the first group. */
+const HEAD = /<head>([\s\S]*?)<\/head>/
+
 /** The first element of the head that loads a resource: a link or a script. */
 const FIRST_LOAD = /<(?:link|script)\b/
 
 /**
  * The HTML of a page with the import map `map`, as a script before the first
  * link or script of its head. A head with no link and no script gets the map
- * at its start. A page with no head stays the same.
+ * at its start. A page with no head, or with a head that does not close,
+ * stays the same.
  */
 export function withImportMap(html: string, map: string): string {
-	const start = html.indexOf('<head>') + '<head>'.length
+	const head = HEAD.exec(html)
 
-	const end = html.indexOf('</head>', start)
+	if (head === null) return html
 
-	if (start < '<head>'.length || end === -1) return html
+	const start = head.index + '<head>'.length
 
-	const first = FIRST_LOAD.exec(html.slice(start, end))
+	const first = FIRST_LOAD.exec(head[1] ?? '')
 
-	const at = first === null ? start : start + first.index
+	const at = start + (first?.index ?? 0)
 
 	return `${html.slice(0, at)}<script type="importmap">${map}</script>${html.slice(at)}`
 }
