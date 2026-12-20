@@ -10,6 +10,7 @@ import { HighlightContext } from './context'
 import type { HighlightRange } from './highlight-words'
 import { alignWords, wordStarts } from './highlight-words'
 import type { HighlightWord } from './types'
+import type { HighlightClock } from './use-highlight-clock'
 import { useHighlightClock } from './use-highlight-clock'
 
 /** Props for {@link Highlight}. */
@@ -65,6 +66,34 @@ function playFrom(media: HTMLMediaElement, time: number | undefined) {
 	media.currentTime = time
 
 	if (media.paused) void media.play()
+}
+
+/**
+ * Answers a press on `word`. A double press plays the media from the word. A
+ * single press on the lit word pauses the media, moves it to its start, and
+ * lights no word. A single press on another word moves the media to the word.
+ */
+function pressWord(
+	media: HTMLMediaElement,
+	clock: Pick<HighlightClock, 'start' | 'stop'>,
+	word: Element,
+	time: number | undefined,
+	double: boolean,
+) {
+	if (!double && word.hasAttribute('data-active')) {
+		clock.stop()
+
+		media.pause()
+
+		media.currentTime = 0
+
+		return
+	}
+
+	clock.start()
+
+	if (double) playFrom(media, time)
+	else moveMedia(media, time)
 }
 
 /** The word under `target`, or `null` for a press on no word. */
@@ -159,10 +188,11 @@ const readLit =
  * example is a common word, such as "the", with no copy near its neighbors.
  * Text that the audio does not speak, such as a caption, stays unlit. The fill of
  * the lit word is a background, so no glyph moves. The highlight is visual only: the
- * reader hears the word that it marks. A press on a word moves the media to
- * the start of the word, and a single press does not play or pause it. A
- * double click or a double tap on a word also plays the media from the word.
- * A word with no time moves the media to the word before it.
+ * reader hears the word that it marks. A single press on a word that is not
+ * lit moves the media to the start of the word, and it does not play or pause
+ * it. A single press on the lit word pauses the media, moves it to its start,
+ * and lights no word. A double click or a double tap on a word plays the media
+ * from the word. A word with no time moves the media to the word before it.
  */
 export function Highlight({ words, media, children, ref, ...props }: HighlightProps) {
 	const root = useRef<HTMLDivElement>(null)
@@ -205,12 +235,15 @@ export function Highlight({ words, media, children, ref, ...props }: HighlightPr
 		setLayout(buildLayout(order, words))
 	}, [order, words])
 
-	// A press on a word moves the media to the word. A second press on the same
-	// word inside the window of a double tap also plays the media, so a double
-	// click or a double tap plays the media from the word. One listener on the
-	// root serves each word. A single press that ends a selection of text moves
-	// nothing, so the reader can still select and copy the text. The browser
-	// selects the word of a double click.
+	const { active, start, stop } = useHighlightClock(media, words)
+
+	// A press on a word moves the media to the word, and a press on the lit word
+	// resets the read-along. A second press on the same word inside the window
+	// of a double tap also plays the media, so a double click or a double tap
+	// plays the media from the word. One listener on the root serves each word.
+	// A single press that ends a selection of text moves nothing, so the reader
+	// can still select and copy the text. The browser selects the word of a
+	// double click.
 	useEffect(() => {
 		const node = root.current
 
@@ -233,18 +266,13 @@ export function Highlight({ words, media, children, ref, ...props }: HighlightPr
 
 			if (!double && window.getSelection()?.isCollapsed === false) return
 
-			const time = pressedTime(layout, word)
-
-			if (double) playFrom(element, time)
-			else moveMedia(element, time)
+			pressWord(element, { start, stop }, word, pressedTime(layout, word), double)
 		}
 
 		node.addEventListener('click', handleClick)
 
 		return () => node.removeEventListener('click', handleClick)
-	}, [layout, media])
-
-	const active = useHighlightClock(media, words)
+	}, [layout, media, start, stop])
 
 	const lit = useMemo(() => litLeaves(layout.offsets, layout.ranges[active]), [layout, active])
 

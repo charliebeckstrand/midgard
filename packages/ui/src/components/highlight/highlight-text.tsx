@@ -25,8 +25,9 @@ export type HighlightTextProps = Omit<ComponentProps<'span'>, 'children'> & {
  * @remarks The spans are inline and add no space, so the text wraps and copies
  * as the plain string does, and no glyph moves when a word lights. The spaces
  * and the punctuation stay outside the spans. The lit word takes `data-active`.
- * Inside a `Highlight`, a press on a word moves the media to it. Outside a
- * `Highlight`, no word lights, and a press does nothing.
+ * Inside a `Highlight`, a press on a word moves the media to it, and a press on
+ * the lit word resets the read-along. Outside a `Highlight`, no word lights,
+ * and a press does nothing.
  */
 export function HighlightText({ text, ref, ...props }: HighlightTextProps) {
 	const scope = useHighlight()
@@ -43,7 +44,7 @@ export function HighlightText({ text, ref, ...props }: HighlightTextProps) {
 
 	const lit = useKeyedValue(scope?.store ?? null, leaf, null)
 
-	// Inside a Highlight, a press on a word moves the media to it.
+	// Inside a Highlight, a word takes a press ({@link Highlight}).
 	const pressable = scope ? cn(k.word) : undefined
 
 	return (
