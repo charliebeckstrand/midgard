@@ -63,7 +63,7 @@ const item = defineKata(
 				// repeats the row padding. Thus the Button class merges away.
 				dan.space.sidebar.item.label,
 				// The item wraps its `icon` in Icon. The row sizes the icon and a
-				// LoadingSpinner child at the glyph size of its step. An Avatar child sizes itself in a row: its own
+				// spinner Loading child at the glyph size of its step. An Avatar child sizes itself in a row: its own
 				// recipe selects the inner button of the row. See `kata/avatar.ts`.
 				dan.size.icon.spinner,
 				// The row that is current at its mount is the initial scroll target of

@@ -16,7 +16,7 @@ import type { InputProps } from '../input'
 import { Input } from '../input'
 import { clearNativeInput } from '../input/input-clear'
 import type { ClearableOptions } from '../input/input-clearable'
-import { LoadingSpinner } from '../loading'
+import { Loading } from '../loading'
 
 const messages = defineMessages({
 	clear: {
@@ -74,7 +74,7 @@ const SEARCH_PREFIX = <Icon icon={Search} />
 
 /**
  * A search field with a search icon at the start. It is an {@link Input} of the
- * search type. Shows a {@link LoadingSpinner} while `loading` and a clear
+ * search type. Shows a {@link Loading} while `loading` and a clear
  * button once non-empty, binding to an enclosing `<Form>` field by `name`.
  *
  * @remarks
@@ -176,7 +176,7 @@ export function SearchInput({
 			suffix={
 				loading ? (
 					<>
-						<LoadingSpinner />
+						<Loading />
 						{extraSuffix}
 					</>
 				) : (

@@ -37,7 +37,7 @@ import { IconButton, IconButtonSkeleton } from '../../../components/icon-button'
 import { Input } from '../../../components/input'
 import { Kbd } from '../../../components/kbd'
 import { Listbox, ListboxLabel, ListboxOption } from '../../../components/listbox'
-import { LoadingDots, LoadingSpinner } from '../../../components/loading'
+import { Loading } from '../../../components/loading'
 import { MaskInput, phoneMask } from '../../../components/mask-input'
 import { Menu, MenuContent, MenuItem, MenuShortcut, MenuTrigger } from '../../../components/menu'
 import { NumberInput } from '../../../components/number-input'
@@ -268,8 +268,14 @@ const FIXTURES: { [N in SizedComponent]: (size: (typeof SIZE_AXES)[N][number]) =
 			{options(ListboxOption, ListboxLabel)}
 		</Listbox>
 	),
-	LoadingDots: (size) => <LoadingDots size={size} />,
-	LoadingSpinner: (size) => <LoadingSpinner size={size} />,
+	Loading: (size) => (
+		<>
+			<Loading size={size} />
+			<Loading variant="dots" size={size} />
+			<Loading variant="grid" size={size} />
+			<Loading variant="ripple" size={size} />
+		</>
+	),
 	MaskInput: (size) => <MaskInput size={size as never} aria-label="Code" mask={phoneMask()} />,
 	Menu: (size) => (
 		<Menu size={size} open onOpenChange={() => {}}>

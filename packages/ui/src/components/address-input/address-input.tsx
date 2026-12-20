@@ -14,7 +14,7 @@ import { useControlFallbackLabel } from '../control/use-control-fallback-label'
 import { useControlProps } from '../control/use-control-props'
 import { Icon } from '../icon'
 import type { ClearableOptions } from '../input/input-clearable'
-import { LoadingSpinner } from '../loading'
+import { Loading } from '../loading'
 import { photonProvider } from './address-input-photon'
 import type { AddressProvider, AddressSuggestion } from './types'
 import { useAddressInputSuggestions } from './use-address-input-suggestions'
@@ -123,7 +123,7 @@ export type AddressInputProps = Omit<
  * reader types. Built on `<Combobox>`: debounces the query by `debounce`,
  * fetches once the query reaches `minQueryLength`, and renders each
  * {@link AddressSuggestion} as a labeled option with optional description. The
- * suffix tracks selection state. It shows a `<LoadingSpinner>` while fetching,
+ * suffix tracks selection state. It shows a `<Loading>` while fetching,
  * and a `<MapPin>` when empty or disabled. Otherwise it cedes the slot to the
  * Combobox clear button. The whole field shows the busy state while a fetch is
  * in flight: it pulses, or it dims for a reader who asked for less motion. The
@@ -208,7 +208,7 @@ export function AddressInput({
 
 	const pin = showPin ? <Icon icon={MapPin} /> : undefined
 
-	const suffix = loading ? <LoadingSpinner /> : pin
+	const suffix = loading ? <Loading /> : pin
 
 	return (
 		<Combobox<AddressSuggestion>

@@ -42,7 +42,7 @@
  * Each slot writes `data-density="slot"`. The CSS reads it as a scope one
  * step below the scope above it (`slotStep` in `core/density`): sm → xs,
  * md → sm, lg → md, xl → lg. No step is below `xs`, so xs → xs. An `<Icon>`,
- * a `<LoadingSpinner>`, or a `<Badge>` in the slot takes that step through its
+ * a `<Loading>`, or a `<Badge>` in the slot takes that step through its
  * stepped classes, and so does a `<Button>`.
  * So the slot projects no size. An explicit `size` on a slot child wins, as it
  * does elsewhere.

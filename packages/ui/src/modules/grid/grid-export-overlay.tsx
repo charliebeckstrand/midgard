@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useEffectEvent } from 'react'
-import { LoadingSpinner } from '../../components/loading'
+import { Loading } from '../../components/loading'
 import { announce } from '../../core/announcer'
 import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/context'
@@ -52,7 +52,7 @@ export function GridExportOverlay({ active }: { active: boolean }) {
 	return (
 		<div data-slot="grid-export-overlay" className={cn(k.exporting.scrim)}>
 			<div className={cn(k.exporting.label)}>
-				<LoadingSpinner size="sm" aria-hidden="true" />
+				<Loading size="sm" aria-hidden="true" />
 
 				<span>{label}</span>
 			</div>

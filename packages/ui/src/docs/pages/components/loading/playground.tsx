@@ -1,6 +1,6 @@
-import type { LoadingSpinnerProps } from 'ui/loading'
-import { LoadingSpinner } from 'ui/loading'
+import type { LoadingProps } from 'ui/loading'
+import { Loading } from 'ui/loading'
 
-export default function LoadingPlayground(props: LoadingSpinnerProps) {
-	return <LoadingSpinner {...props} />
+export default function LoadingPlayground(props: LoadingProps) {
+	return <Loading {...props} />
 }

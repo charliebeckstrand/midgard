@@ -737,7 +737,7 @@ export function Combobox<T>({
 							// Mouse-only toggle affordance; the input carries combobox
 							// semantics. Only the default chevron is decorative enough to
 							// hide from assistive tech: custom suffix content (e.g. a live
-							// LoadingSpinner) owns its own semantics. Interactive suffix
+							// Loading) owns its own semantics. Interactive suffix
 							// content (the clear button) stops propagation to opt out.
 							'aria-hidden': ariaAttr(!(suffixText.node || showClear)),
 							onMouseDown: onSuffixMouseDown,

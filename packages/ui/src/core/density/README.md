@@ -21,7 +21,7 @@ Each scope under the root wins over the root, because it sets its own weights.
 
 The `DensityProvider` wrapper writes a nested scope.
 A static host with an explicit `size` opens one through the `density` prop of PolymorphicStatic or Box.
-A leaf with no children (Icon, LoadingSpinner) writes the attribute alone.
+A leaf with no children (Icon, Loading) writes the attribute alone.
 
 ## Stepped utilities
 
@@ -94,7 +94,7 @@ The Input and select affixes, the Textarea action row, the SidebarItem and NavIt
 The CSS gives the slot the step below the scope above it, with no step in JS.
 The slot is its own nearest scope, so a stepped class on the slot element gives the value for a host one step above.
 The slot opens no context, so a panel that a slot opens, such as a tooltip, takes the step of the host.
-A Badge, an Icon, a LoadingSpinner, or a Button in the slot therefore steps down with no `size`.
+A Badge, an Icon, a Loading, or a Button in the slot therefore steps down with no `size`.
 The affix compensation constants of `kumi/control/affix` assume the stepped-down chip.
 
 An inner slot writes `data-density="inner"`.

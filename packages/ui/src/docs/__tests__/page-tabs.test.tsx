@@ -12,17 +12,17 @@ import { renderShell } from './helpers/render-shell.tsx'
 // basename of the docs build.
 
 /** The module of the route of the second tab. */
-const DOTS_MODULE = '/page-tabs-dots.js'
+const GAUGE_MODULE = '/page-tabs-gauge.js'
 
 /** A manifest that names only the route of the second tab. */
 const manifest: UNSAFE_AssetsManifest = {
 	entry: { imports: [], module: '' },
 	routes: {
-		dots: {
-			id: 'dots',
-			parentId: '/loading',
-			path: 'dots',
-			module: DOTS_MODULE,
+		gauge: {
+			id: 'gauge',
+			parentId: '/progress',
+			path: 'gauge',
+			module: GAUGE_MODULE,
 			hasAction: false,
 			hasLoader: false,
 			hasClientAction: false,
@@ -39,9 +39,9 @@ const manifest: UNSAFE_AssetsManifest = {
 	version: '',
 }
 
-/** Renders the tabs of the Loading page under the basename `/docs/`, with `open` as the open of the shell. */
+/** Renders the tabs of the Progress page under the basename `/docs/`, with `open` as the open of the shell. */
 function renderTabs(open: (page: string, go: () => void) => void) {
-	function Loading() {
+	function Progress() {
 		return (
 			<UNSAFE_FrameworkContext
 				value={{
@@ -54,22 +54,22 @@ function renderTabs(open: (page: string, go: () => void) => void) {
 				}}
 			>
 				<PageOpenContext value={open}>
-					<PageTabs tabs={['Spinner', 'Dots']}>
-						<p>Spinner tab</p>
+					<PageTabs tabs={['Bar', 'Gauge']}>
+						<p>Bar tab</p>
 					</PageTabs>
 				</PageOpenContext>
 			</UNSAFE_FrameworkContext>
 		)
 	}
 
-	return renderShell('/docs/loading', {
+	return renderShell('/docs/progress', {
 		basename: '/docs/',
 		children: [
 			{
-				id: '/loading',
-				path: 'loading',
-				Component: Loading,
-				children: [{ id: 'dots', path: 'dots', Component: () => <p>Dots tab</p> }],
+				id: '/progress',
+				path: 'progress',
+				Component: Progress,
+				children: [{ id: 'gauge', path: 'gauge', Component: () => <p>Gauge tab</p> }],
 			},
 		],
 	})
@@ -81,24 +81,24 @@ describe('PageTabs', () => {
 
 		const router = renderTabs(open)
 
-		fireEvent.click(screen.getByRole('tab', { name: 'Dots' }))
+		fireEvent.click(screen.getByRole('tab', { name: 'Gauge' }))
 
-		expect(open).toHaveBeenCalledExactlyOnceWith('/docs/loading/dots', expect.any(Function))
+		expect(open).toHaveBeenCalledExactlyOnceWith('/docs/progress/gauge', expect.any(Function))
 
 		await act(async () => open.mock.calls[0]?.[1]())
 
-		expect(router.state.location.pathname).toBe('/docs/loading/dots')
+		expect(router.state.location.pathname).toBe('/docs/progress/gauge')
 	})
 
 	it('preloads the code of a tab that the reader points at', () => {
 		renderTabs((_page, go) => go())
 
-		expect(document.querySelector(`link[rel="modulepreload"][href="${DOTS_MODULE}"]`)).toBeNull()
+		expect(document.querySelector(`link[rel="modulepreload"][href="${GAUGE_MODULE}"]`)).toBeNull()
 
-		fireEvent.pointerEnter(screen.getByRole('tab', { name: 'Dots' }))
+		fireEvent.pointerEnter(screen.getByRole('tab', { name: 'Gauge' }))
 
 		expect(
-			document.querySelector(`link[rel="modulepreload"][href="${DOTS_MODULE}"]`),
+			document.querySelector(`link[rel="modulepreload"][href="${GAUGE_MODULE}"]`),
 		).not.toBeNull()
 	})
 })

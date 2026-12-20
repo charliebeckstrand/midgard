@@ -20,7 +20,7 @@ export type ButtonProps = TooltipProp & ButtonBaseProps & PolymorphicProps<'butt
  * A button that starts an action. It renders a `<button>`, or the link that the
  * app registers when `href` is set. Without `size`, it takes the step of the nearest density
  * scope through stepped classes, and reads no density context. An explicit `size` makes
- * the button its own scope. It swaps in a `<LoadingSpinner>` while `loading`.
+ * the button its own scope. It swaps in a `<Loading>` while `loading`.
  * It degrades to headless output under a HeadlessProvider. An icon-only
  * control is an `IconButton`. Compose `<ButtonSkeleton>` in loading trees. A
  * button with no `variant` or `color` takes the one of the surface around it,

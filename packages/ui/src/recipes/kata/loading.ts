@@ -10,66 +10,74 @@ const { forced } = sen
 const { css } = ugoki
 
 /**
- * Indicator color, shared by both loading surfaces. Resolves to a `text-*`
- * class; dots (`bg-current`) and the spinner SVG (`currentColor`) both inherit
- * it. Each color uses the `zu.marker` shade, which clears non-text 3:1 on the
- * page. `current` inherits the surrounding text color.
+ * Indicator color. Resolves to a `text-*` class; dots and grid cells
+ * (`bg-current`) and the strokes of the spinner and the ripple
+ * (`currentColor`) inherit it. Each color uses the `zu.marker` shade, which
+ * clears non-text 3:1 on the page. `current` inherits the surrounding text
+ * color.
  */
 const color = { current: 'text-current', ...marker }
 
 /**
- * A single ellipsis dot. The pulse animation is `motion-safe:`-gated, resting
- * as a steady dot under `prefers-reduced-motion` (WCAG 2.3.3). The diameter is
- * a stepped `density-*` class, so the dot takes the step of its nearest
- * density scope, as the spinner does. The dot is only its background, which
- * forced colors remove, so it takes the `shape` of `sen.forced`.
+ * The box of each variant. Each box except `dots` takes the icon ramp, so the
+ * indicator and an icon at one step have one size. Each size step is a
+ * `density-*` class, so the indicator takes the step of its nearest density
+ * scope.
+ *
+ * - `spinner`: a rotating SVG arc, for general work.
+ * - `dots`: three dots that pulse in turn, for a wait or a reply that types.
+ * - `grid`: a 3 by 3 grid of cells that pulse in a diagonal wave, for work
+ *   that builds or processes. The gap is an eighth of the side, so each cell
+ *   is a quarter of the side.
+ * - `ripple`: two rings that spread out and fade, for a search.
  */
-const dot = {
-	base: ['shrink-0 rounded-full bg-current', css.pulse, dan.size.dot, forced.shape],
+const variant = {
+	spinner: ['inline-block motion-safe:animate-spin', dan.size.icon.base],
+	dots: [flex.inline, dan.gap.dots],
+	grid: ['inline-grid grid-cols-3 grid-rows-3 gap-[12.5%]', dan.size.icon.base],
+	ripple: ['inline-block', dan.size.icon.base],
 }
 
 /**
- * Rotating SVG indicator: indeterminate spinner. The spin is
- * `motion-safe:`-gated, resting as a static glyph under
- * `prefers-reduced-motion` (WCAG 2.3.3). Each size step is a `density-*`
- * class, so the spinner takes the step of its nearest density scope. The
- * spinner takes the icon ramp, so a spinner and an icon at one step have one
- * size.
+ * Each mark that pulses, a dot or a grid cell, is only its background, which
+ * forced colors remove, so it takes the `shape` of `sen.forced`.
  */
-const spinner = {
-	base: ['inline-block shrink-0 motion-safe:animate-spin', dan.size.icon.base],
-	color,
-}
+const mark = ['bg-current', css.pulse, forced.shape]
 
+/** A loading dot. The diameter is a stepped `density-*` class. */
+const dot = { base: ['shrink-0 rounded-full', dan.size.dot, mark] }
+
+/** A cell of the loading grid. The radius is a quarter of the side, so it grows with the cell. */
+const cell = { base: ['rounded-[25%]', mark] }
+
+/** A ring of the ripple: an SVG circle that grows from its center. */
+const ring = { base: ['origin-center [transform-box:fill-box] motion-safe:animate-ripple'] }
+
+/**
+ * Each animation is `motion-safe:`-gated (WCAG 2.3.3). Under
+ * `prefers-reduced-motion`, the spinner rests as a static arc, each dot and
+ * each cell rests steady, and the rings rest as one full ring.
+ */
 export const k = defineKata({
-	// The gap between the dots takes the step of the nearest density scope.
-	base: [flex.inline, 'shrink-0', dan.gap.dots],
+	base: 'shrink-0',
+	variant,
 	color,
-	slots: { dot, spinner },
-	defaults: { color: 'current' },
+	slots: { cell, dot, ring },
+	defaults: { variant: 'spinner', color: 'current' },
 })
 
 /**
- * The size scales. `dots` is the scale of {@link LoadingDots}: the steps of the
- * dot and the gap. `spinner` is the scale of {@link LoadingSpinner}: the steps
- * of the icon ramp.
+ * The size scale of {@link Loading}: the steps of the icon ramp, and of the dot
+ * and the gap of `dots`.
  */
-export const scale = {
-	dots: defineScale(dan.size.dot, dan.gap.dots),
-	spinner: defineScale(dan.size.icon.base),
-} as const
+export const scale = defineScale(dan.size.icon.base, dan.size.dot, dan.gap.dots)
 
-/** Recipe variant props for {@link LoadingDots}: its `color` axis and the `size` step, for consumers composing custom slots. */
-export type LoadingDotsVariants = Omit<VariantProps<typeof k>, 'color'> & {
-	/** The color of the dots. `current` takes the color of the text around them. @defaultValue 'current' */
+/** Recipe variant props for {@link Loading}: its `variant` and `color` axes and the `size` step, for consumers composing custom slots. */
+export type LoadingVariants = {
+	/** The shape of the indicator. @defaultValue 'spinner' */
+	variant?: VariantProps<typeof k>['variant']
+	/** The color of the indicator. `current` takes the color of the text around it. @defaultValue 'current' */
 	color?: VariantProps<typeof k>['color']
 	/** The density step. Omit it to take the step of the nearest density scope. */
-	size?: ScaleStep<typeof scale.dots>
-}
-/** Recipe variant props for {@link LoadingSpinner}: its `color` axis and the `size` step, for consumers composing custom slots. */
-export type LoadingSpinnerVariants = {
-	/** The color of the spinner. `current` takes the color of the text around it. @defaultValue 'current' */
-	color?: VariantProps<typeof k>['color']
-	/** The density step. Omit it to take the step of the nearest density scope. */
-	size?: ScaleStep<typeof scale.spinner>
+	size?: ScaleStep<typeof scale>
 }

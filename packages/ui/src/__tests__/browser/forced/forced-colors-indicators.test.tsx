@@ -11,7 +11,7 @@ import { HoldButton } from '../../../components/hold-button'
 import { Input } from '../../../components/input'
 import { JsonTree } from '../../../components/json-tree'
 import { List, ListItem } from '../../../components/list'
-import { LoadingDots } from '../../../components/loading'
+import { Loading } from '../../../components/loading'
 import { NavItem, NavList } from '../../../components/nav'
 import { PasswordStrength } from '../../../components/password-strength'
 import { ProgressBar, ProgressGauge } from '../../../components/progress'
@@ -822,9 +822,10 @@ const paintsMark = (container: Element) => paints(container, 'Highlight')
 
 /**
  * A search match of a JsonTree, the filled segments of a password-strength
- * meter, and the dots of LoadingDots show their state only with a background.
+ * meter, and the dots and the grid cells of Loading show their
+ * state only with a background.
  * Forced colors remove it, so a filled segment paints the `Highlight` of a
- * `mark`, and a dot paints the `CanvasText` of a shape. A match is a wash
+ * `mark`, and a dot or a cell paints the `CanvasText` of a shape. A match is a wash
  * behind text, so it paints the `Mark` of a `highlight`, which keeps the
  * contrast of the text on it.
  */
@@ -839,12 +840,21 @@ describe('state marks under forced colors (real browser)', () => {
 			expect(paints(none.container, 'Mark')).toBe(false)
 		})
 
-		it('LoadingDots: each dot paints CanvasText', () => {
-			const { container } = renderUI(<LoadingDots />)
+		it('Loading dots: each dot paints CanvasText', () => {
+			const { container } = renderUI(<Loading variant="dots" />)
 			const dots = container.querySelectorAll<HTMLElement>('[data-slot=loading-dot]')
 			expect(dots.length).toBeGreaterThan(0)
 			for (const dot of dots) {
 				expect(getComputedStyle(dot).backgroundColor).toBe(systemColor('CanvasText'))
+			}
+		})
+
+		it('Loading grid: each cell paints CanvasText', () => {
+			const { container } = renderUI(<Loading variant="grid" />)
+			const cells = container.querySelectorAll<HTMLElement>('[data-slot=loading-cell]')
+			expect(cells).toHaveLength(9)
+			for (const cell of cells) {
+				expect(getComputedStyle(cell).backgroundColor).toBe(systemColor('CanvasText'))
 			}
 		})
 

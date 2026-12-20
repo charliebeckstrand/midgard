@@ -5,7 +5,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { memo, useId } from 'react'
 import type { ContextMenuOptions } from '../../components/context-menu/types'
 import { IconButton } from '../../components/icon-button'
-import { LoadingDots } from '../../components/loading'
+import { Loading } from '../../components/loading'
 import { Markdown } from '../../components/markdown'
 import { StatusDot } from '../../components/status'
 import { cn } from '../../core/cn'
@@ -315,7 +315,7 @@ export type ChatMessageProps = ChatMessageVariants &
  * the default tone on the assistant bubble, and muted on the system bubble.
  * That holds in light and dark mode.
  *
- * A `streaming` reply shows {@link LoadingDots} after its content, and the
+ * A `streaming` reply shows a `dots` {@link Loading} after its content, and the
  * bubble takes the progress cursor. A reply with no content yet shows only the
  * dots, and not an empty bubble. The dots stay after the last block while the
  * reply streams, and go when the stream ends. The content does not pulse or
@@ -469,7 +469,9 @@ export const ChatMessage = memo(function ChatMessage({
 				<IntlMessage message={AUTHOR[resolvedSender]} />:{' '}
 			</span>
 			{pending && empty ? null : content}
-			{pending && <LoadingDots aria-hidden="true" className={empty ? undefined : slots.part} />}
+			{pending && (
+				<Loading variant="dots" aria-hidden="true" className={empty ? undefined : slots.part} />
+			)}
 			{failed && (
 				// A div and not a p: the tooltip of the retry button renders in place,
 				// and a div in a p is not valid HTML.
