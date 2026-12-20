@@ -14,7 +14,8 @@ import { docsSites, srcDir, srcRelative } from '../helpers/walk-source'
 //
 //   1. No shipped file renders a `<script>` element with inline source. A
 //      `<script>` with a `src` attribute holds no inline source, so the rule
-//      lets it through.
+//      lets it through. An import map (`type="importmap"`) runs no code. It
+//      tells the browser the file of a module, so the rule lets it through.
 //
 //   2. No shipped file builds a script with `createElement('script')`. A
 //      script that the DOM API adds runs too.
@@ -27,8 +28,8 @@ import { docsSites, srcDir, srcRelative } from '../helpers/walk-source'
 /** The one file of the docs site that renders an inline script: the recovery of a stale build. */
 const DOCS_RECOVERY = 'docs/app/stale-build.tsx'
 
-/** A `<script>` element with no `src` attribute. */
-const INLINE_SCRIPT_ELEMENT = /<script\b(?![^>]*\bsrc=)[^>]*>/
+/** A `<script>` element with no `src` attribute that is not an import map. */
+const INLINE_SCRIPT_ELEMENT = /<script\b(?![^>]*\b(?:src=|type="importmap"))[^>]*>/
 
 /** A script that `document.createElement` or `React.createElement` builds. */
 const CREATED_SCRIPT = /\bcreateElement\(\s*['"`]script['"`]/
