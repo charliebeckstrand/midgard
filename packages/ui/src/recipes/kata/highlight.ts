@@ -10,11 +10,20 @@ const { forced } = sen
 // metrics, so no glyph moves when the word lights. Forced colors remove the
 // fill, so the word paints the `Mark` pair.
 export const k = {
-	/** A word inside a `Highlight`, which a press moves the media to. */
-	word: 'cursor-pointer',
+	/**
+	 * A word inside a `Highlight`, which a press moves the media to. Its padding
+	 * makes the hit area larger: on each side into the space between two words,
+	 * and above and below into the gap between two lines. A negative margin
+	 * takes the padding back, so no glyph moves. The padding is the same on each
+	 * side, so the lit fill keeps one round corner.
+	 */
+	word: 'cursor-pointer -mx-1 px-1 py-1',
 	/** The lit word. */
 	lit: [
-		rounded.sm,
+		// The fill stays on the glyphs, not on the padding of the hit area. The
+		// corner of the fill is the corner of the box less the padding.
+		'bg-clip-content',
+		rounded.lg,
 		'bg-amber-300 text-zinc-950',
 		'dark:bg-amber-400 dark:text-zinc-950',
 		forced.highlight,

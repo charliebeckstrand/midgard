@@ -1,6 +1,6 @@
 import { createRef } from 'react'
 import { renderToString } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { HighlightWord } from '../../components/highlight'
 import { Highlight, HighlightText } from '../../components/highlight'
 import { act, allBySlot, getSlot, renderUI, setupUser } from '../helpers'
@@ -65,6 +65,28 @@ function trackSeeks(audio: HTMLAudioElement): number[] {
 
 const word = (container: HTMLElement, text: string) =>
 	allBySlot(container, 'highlight-word').find((item) => item.textContent === text) as HTMLElement
+
+/** A paused `audio` whose `play` a test reads. */
+function stubPlay(audio: HTMLAudioElement) {
+	Object.defineProperty(audio, 'paused', { value: true, configurable: true })
+
+	const play = vi.fn(() => Promise.resolve())
+
+	audio.play = play
+
+	return play
+}
+
+/** Presses `target` at the time `at`, in ms. */
+function pressAt(target: HTMLElement, at: number) {
+	const event = new MouseEvent('click', { bubbles: true })
+
+	Object.defineProperty(event, 'timeStamp', { value: at })
+
+	act(() => {
+		target.dispatchEvent(event)
+	})
+}
 
 const lit = (container: HTMLElement) =>
 	allBySlot(container, 'highlight-word')
@@ -383,6 +405,80 @@ describe('Highlight', () => {
 		})
 
 		expect(seeks).toEqual([])
+	})
+
+	it('plays the media from a word that the reader presses twice inside a double tap', () => {
+		const { container, audio } = renderReadAlong()
+
+		const seeks = trackSeeks(audio)
+
+		const play = stubPlay(audio)
+
+		pressAt(word(container, 'tortoise'), 1000)
+
+		expect(play).not.toHaveBeenCalled()
+
+		pressAt(word(container, 'tortoise'), 1400)
+
+		expect(seeks).toEqual([2.5, 2.5])
+
+		expect(play).toHaveBeenCalledOnce()
+	})
+
+	it('takes a third quick press as a single press', () => {
+		const { container, audio } = renderReadAlong()
+
+		const seeks = trackSeeks(audio)
+
+		const play = stubPlay(audio)
+
+		const target = word(container, 'tortoise')
+
+		pressAt(target, 1000)
+
+		pressAt(target, 1200)
+
+		pressAt(target, 1400)
+
+		expect(seeks).toEqual([2.5, 2.5, 2.5])
+
+		expect(play).toHaveBeenCalledOnce()
+	})
+
+	it('plays from a double click that selects its word', () => {
+		const { container, audio } = renderReadAlong()
+
+		const seeks = trackSeeks(audio)
+
+		const play = stubPlay(audio)
+
+		const target = word(container, 'tortoise')
+
+		pressAt(target, 1000)
+
+		document.getSelection()?.selectAllChildren(target)
+
+		pressAt(target, 1200)
+
+		expect(seeks).toEqual([2.5, 2.5])
+
+		expect(play).toHaveBeenCalledOnce()
+	})
+
+	it('plays nothing for two presses farther apart than a double tap, or on two words', () => {
+		const { container, audio } = renderReadAlong()
+
+		const play = stubPlay(audio)
+
+		trackSeeks(audio)
+
+		pressAt(word(container, 'tortoise'), 1000)
+
+		pressAt(word(container, 'tortoise'), 1401)
+
+		pressAt(word(container, 'won'), 1500)
+
+		expect(play).not.toHaveBeenCalled()
 	})
 
 	it('lights the word at the time of a paused media past its start when it mounts', () => {

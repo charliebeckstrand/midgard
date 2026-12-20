@@ -67,6 +67,77 @@ describe('the lit word of a Highlight (real browser)', () => {
 
 		expect(words.map((word) => glyphs(word).toJSON())).toEqual(before)
 
-		expect(getComputedStyle(lit).backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
+		const style = getComputedStyle(lit)
+
+		expect(style.backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
+
+		// The fill stays on the glyphs, not on the padding of the hit area, and
+		// its corner stays round past the padding.
+		expect(style.backgroundClip).toBe('content-box')
+
+		expect(Number.parseFloat(style.borderTopLeftRadius)).toBeGreaterThan(
+			Number.parseFloat(style.paddingLeft),
+		)
+	})
+
+	it('takes a tap between two words and between two lines, and moves no glyph', () => {
+		const text = 'The hare once laughed at a tortoise for its short feet and slow pace.'
+
+		const { words } = renderLit(
+			[{ text: 'the', start: 0, end: 1 }],
+			5,
+			<p className="w-40 leading-normal">
+				<HighlightText text={text} />
+			</p>,
+		)
+
+		const plain = renderUI(
+			<p className="w-40 text-base leading-normal">
+				<HighlightText text={text} />
+			</p>,
+		)
+
+		const offsets = (spans: HTMLElement[]) => {
+			const first = glyphs(spans[0] as HTMLElement)
+
+			return spans.map((span) => {
+				const box = glyphs(span)
+
+				return [box.left - first.left, box.top - first.top]
+			})
+		}
+
+		expect(offsets(words)).toEqual(offsets(allBySlot(plain.container, 'highlight-word')))
+
+		const hit = (x: number, y: number) =>
+			document.elementFromPoint(x, y)?.closest('[data-slot="highlight-word"]') ?? null
+
+		let spaces = 0
+
+		let lines = 0
+
+		for (const [index, word] of words.entries()) {
+			const next = words[index + 1]
+
+			if (!next) break
+
+			const a = glyphs(word)
+
+			const b = glyphs(next)
+
+			if (Math.abs(a.top - b.top) < 1) {
+				spaces++
+
+				expect(hit((a.right + b.left) / 2, (a.top + a.bottom) / 2)).not.toBeNull()
+			} else {
+				lines++
+
+				expect(hit(b.left + 2, (a.bottom + b.top) / 2)).not.toBeNull()
+			}
+		}
+
+		expect(spaces).toBeGreaterThan(0)
+
+		expect(lines).toBeGreaterThan(0)
 	})
 })
