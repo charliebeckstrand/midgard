@@ -341,6 +341,16 @@ describe('Highlight', () => {
 		expect(seeks).toEqual([2.5])
 	})
 
+	it('shows a word inside a Highlight as a press target, and a word outside as text', () => {
+		const { container } = renderReadAlong()
+
+		expect(word(container, 'tortoise')).toHaveClass('cursor-pointer')
+
+		const alone = renderUI(<HighlightText text="Alone" />)
+
+		expect(getSlot(alone.container, 'highlight-word')).not.toHaveClass('cursor-pointer')
+	})
+
 	it('moves the media to the word before a pressed word with no time', async () => {
 		const user = setupUser()
 

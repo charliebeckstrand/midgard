@@ -136,7 +136,7 @@ const readLit =
  * Text that the audio does not speak, such as a caption, stays unlit. The fill of
  * the lit word is a background, so no glyph moves. The highlight is visual only: the
  * reader hears the word that it marks. A press on a word moves the media to
- * the start of the word, and the media keeps playing or stays paused. A word
+ * the start of the word, and a press does not play or pause it. A word
  * with no time moves the media to the word before it.
  */
 export function Highlight({ words, media, children, ref, ...props }: HighlightProps) {
@@ -191,9 +191,7 @@ export function Highlight({ words, media, children, ref, ...props }: HighlightPr
 		const handleClick = (event: MouseEvent) => {
 			const element = media.current
 
-			if (!element || event.defaultPrevented) return
-
-			if (window.getSelection()?.isCollapsed === false) return
+			if (!element || window.getSelection()?.isCollapsed === false) return
 
 			const time = pressedTime(layout, event.target)
 
