@@ -10,7 +10,7 @@ import { EditHelp, applyChanges, initialPeople, personColumns } from './people.t
 // The cell that the session edits, by its column and the person of its row. A sort
 // moves the rows, so the place of a row does not name it.
 function CellStatus({ cell, people }: { cell: GridCellRef | null; people: Person[] }) {
-	if (!cell) return 'Empty'
+	if (!cell) return 'Value: Empty'
 
 	const column =
 		personColumns.find((candidate) => candidate.id === cell.columnId)?.title ?? cell.columnId
