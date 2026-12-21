@@ -10,6 +10,11 @@ export type PercentOdometerProps = {
 	value: number
 	/** The digits after the decimal point. */
 	digits: number
+	/**
+	 * How the last digit rounds, as in `Intl.NumberFormat`. The percent
+	 * reporting gives `trunc`, so that a count short of 100 never shows `100%`.
+	 */
+	roundingMode?: Intl.NumberFormatOptions['roundingMode']
 	className?: string
 }
 
@@ -18,13 +23,13 @@ export type PercentOdometerProps = {
  * share changes, the number rolls to the new share. Under reduced motion, it
  * goes to the new share with no roll.
  */
-export function PercentOdometer({ value, digits, className }: PercentOdometerProps) {
+export function PercentOdometer({ value, digits, roundingMode, className }: PercentOdometerProps) {
 	const intl = useIntl()
 
 	return (
 		<Odometer
 			value={value}
-			formatValue={(next) => percentText(intl.formatNumber, next, digits)}
+			formatValue={(next) => percentText(intl.formatNumber, next, digits, roundingMode)}
 			className={className}
 		/>
 	)

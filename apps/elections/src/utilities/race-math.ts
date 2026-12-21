@@ -141,16 +141,22 @@ export function initials(name: string): string {
  */
 export const SHARE_DIGITS = 2
 
-/** A share from 0 to 100 as text in the locale of the app (`en`), such as `59.0%`. */
+/**
+ * A share from 0 to 100 as text in the locale of the app (`en`), such as
+ * `59.0%`. The `roundingMode` of `Intl.NumberFormat` sets how the last digit
+ * rounds; the default is `halfExpand`.
+ */
 export function percentText(
 	format: IntlShape['formatNumber'],
 	value: number,
 	digits: number,
+	roundingMode?: Intl.NumberFormatOptions['roundingMode'],
 ): string {
 	return format(value / 100, {
 		style: 'percent',
 		minimumFractionDigits: digits,
 		maximumFractionDigits: digits,
+		roundingMode,
 	})
 }
 
