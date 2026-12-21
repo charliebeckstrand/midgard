@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { LightboxPhoto } from '../../components/lightbox'
 import { Lightbox, LightboxTrigger } from '../../components/lightbox'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import {
+	act,
 	createEvent,
 	fireEvent,
 	getSlot,
@@ -1449,13 +1450,31 @@ describe('Lightbox', () => {
 			)
 		})
 
-		it('leaves a named placeholder for a thumbnail that failed before hydration', () => {
+		/** Hydrates one photo whose image completed with no width, and whose decode gives `decoded`. */
+		async function hydrateComplete(decoded: () => Promise<void>) {
 			// The browser has no event left for React, only the state of the image.
 			vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+
+			// jsdom has no `decode`.
+			const decode = vi.fn(decoded)
+
+			HTMLImageElement.prototype.decode = decode
+
+			onTestFinished(() => {
+				Reflect.deleteProperty(HTMLImageElement.prototype, 'decode')
+			})
 
 			const { onRecoverableError } = hydrateServerRender(<Gallery photos={photos.slice(0, 1)} />)
 
 			expect(onRecoverableError).not.toHaveBeenCalled()
+
+			await act(async () => {})
+
+			expect(decode).toHaveBeenCalled()
+		}
+
+		it('leaves a named placeholder for a thumbnail that failed before hydration', async () => {
+			await hydrateComplete(() => Promise.reject(new DOMException('', 'EncodingError')))
 
 			expect(screen.queryByRole('button', { name: 'Harbor at dawn' })).toBeNull()
 
@@ -1463,6 +1482,12 @@ describe('Lightbox', () => {
 				'data-slot',
 				'placeholder',
 			)
+		})
+
+		it('keeps the button of a photo whose thumbnail loaded before hydration with no size of its own', async () => {
+			await hydrateComplete(() => Promise.resolve())
+
+			expect(screen.getByRole('button', { name: 'Harbor at dawn' })).toBeEnabled()
 		})
 
 		it('leaves a named placeholder for a photo with no size whose thumbnail loads with none', () => {

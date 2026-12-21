@@ -112,11 +112,13 @@ export function LightboxTrigger({
 					if (!image) return
 
 					// An image that loaded or failed before hydration fires no event for
-					// React. A complete image with no natural width failed.
+					// React. A width of 0 is not proof of a failure, because an SVG can have no
+					// size of its own. The browser rejects the decode of an image that failed.
 					if (image.complete) {
 						const { naturalWidth: width, naturalHeight: height } = image
 
-						record(source, width > 0 ? { width, height } : 'failed')
+						if (width > 0) record(source, { width, height })
+						else image.decode().catch(() => record(source, 'failed'))
 					}
 
 					return register(index, image)
