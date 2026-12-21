@@ -186,6 +186,9 @@ export class AudioPlayback extends EventTarget {
 
 	/** Stops the audio, stops the load, and closes the audio context. */
 	dispose(): void {
+		// The pause reads the time while the buffer still caps it at the end.
+		this.pause()
+
 		this.#load?.abort()
 
 		this.#load = null
@@ -193,8 +196,6 @@ export class AudioPlayback extends EventTarget {
 		this.#buffer = null
 
 		this.#ready = Promise.resolve(null)
-
-		this.pause()
 
 		this.#context?.close().catch(noop)
 
