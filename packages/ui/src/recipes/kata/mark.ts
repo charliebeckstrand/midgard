@@ -46,7 +46,9 @@ export const k = defineKata(
 		 * the units of the Web Animations API (ms). The mark that leaves fades
 		 * its color out at its item, and the new mark fades its color in at its
 		 * item, so no mark moves. The curve is symmetric, so a fade out at a time
-		 * shows as much color as a fade in at the rest of the duration.
+		 * shows as much color as a fade in at the rest of the duration. In a scope
+		 * with `flow`, the new mark shows at once, and only the mark that leaves
+		 * fades.
 		 */
 		dissolve: { duration: duration[150] * 1000, easing: 'ease-in-out' },
 		/**

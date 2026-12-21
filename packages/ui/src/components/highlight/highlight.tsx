@@ -309,9 +309,9 @@ const readLit =
  * to word along a line. On the next line, the new word lights at once, and the
  * mark that left fades. A word that breaks across lines takes a mark on each
  * line, and the next mark shows at once. The mark follows the reduced motion of
- * the platform and the Mark motion setting of `AppearanceProvider`: it then does
- * not travel, and each word lights at once, also a brief one. The highlight is
- * visual only: the reader hears the word that it marks. A single press on a word that is not
+ * the platform and the Mark motion setting of `AppearanceProvider`. When either
+ * reduces the motion, the mark does not travel, and each word lights at once,
+ * also a brief one. The highlight is visual only: the reader hears the word that it marks. A single press on a word that is not
  * lit moves the media to the start of the word, and it does not play or pause
  * it. A single press on the lit word pauses the media, moves it to its start,
  * and lights no word. A double click or a double tap on a word plays the media

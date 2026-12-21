@@ -70,7 +70,8 @@ export type TravelSpring = { type: 'spring'; stiffness: number; damping: number 
 /**
  * How a mark moves to the next active item: `'default'` travels with a
  * stretch, `'reduced'` dissolves with no move (`k.dissolve`), and `'none'`
- * paints the mark at its item with no motion.
+ * paints the mark at its item with no motion. In a flow of text, `'default'`
+ * does not stretch, and `'reduced'` shows the new mark at once.
  *
  * @internal
  */
@@ -169,11 +170,10 @@ function travelSpan(from: Span, to: Span, progress: number, extra: number, longe
 /**
  * The box and the corners of one travel at `progress`, from 0 at `route.from`
  * to 1 at `route.to`. Along each axis that the box moves on, it stretches by at
- * most `k.pace.stretch` times the longer of the two boxes at rest, or by
- * `k.flow.stretch` times in a flow of text. The
- * stretch is also at most half of the distance on that axis, so the edge that
- * leads does not go past the end. The stretch is largest at the middle of the
- * travel and is gone at its end.
+ * most `k.pace.stretch` times the longer of the two boxes at rest. In a flow of
+ * text, the limit is `k.flow.stretch`. The stretch is also at most half of the
+ * distance on that axis, so the edge that leads does not go past the end. The
+ * stretch is largest at the middle of the travel and is gone at its end.
  *
  * @internal
  */
@@ -222,9 +222,9 @@ export function travelFrame(route: TravelRoute, progress: number): TravelFrame {
 /**
  * Runs the spring of one travel from `route.from` to `route.to`, and gives
  * each frame (`travelFrame`) to `paint`. The position, the size, the stretch,
- * and the corners all move on the one spring `k.travel`, or `k.flow.travel` in a
- * flow of text, so the box arrives in one motion, at its size at rest. A far travel slows the spring
- * (`paced`).
+ * and the corners all move on one spring, so the box arrives in one motion, at
+ * its size at rest. The spring is `k.travel`, or `k.flow.travel` in a flow of
+ * text. A far travel slows the spring (`paced`).
  *
  * The first frame paints before the function returns. `onRest` runs once,
  * when the spring stops. The spring plays at `speed`, a share of its normal
