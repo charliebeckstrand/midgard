@@ -282,19 +282,10 @@ export class AudioPlayback extends EventTarget {
 /**
  * The context time of the sample that the speaker plays now.
  *
- * @remarks `getOutputTimestamp` gives the context time at the speaker at a
- * `performance` time, so the time after that adds to it. It is not after the
- * time that the context renders. Where the timestamp has no value, the time
- * is the time of the context less its output latency.
+ * @remarks The time is the `contextTime` of `getOutputTimestamp`, and it is not
+ * after the time that the context renders. The playback does not add the time
+ * since its `performanceTime`, because WebKit gives that time on another clock.
  */
 function heardTime(context: AudioContext): number {
-	const stamp = context.getOutputTimestamp()
-
-	if (stamp.contextTime !== undefined && stamp.performanceTime) {
-		const now = stamp.contextTime + (performance.now() - stamp.performanceTime) / 1000
-
-		return Math.min(now, context.currentTime)
-	}
-
-	return context.currentTime - (context.outputLatency || context.baseLatency || 0)
+	return Math.min(context.getOutputTimestamp().contextTime ?? 0, context.currentTime)
 }
