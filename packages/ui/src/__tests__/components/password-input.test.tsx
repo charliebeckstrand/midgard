@@ -47,6 +47,22 @@ describe('PasswordInput', () => {
 		expect(toggle).toHaveAccessibleName('Show password')
 	})
 
+	it('turns off the text corrections of the revealed value, and the caller can set them', () => {
+		const { container, rerender } = renderUI(<PasswordInput visible />)
+
+		const input = getSlot(container, 'password-input')
+
+		expect(input).toHaveAttribute('autocapitalize', 'none')
+
+		expect(input).toHaveAttribute('autocorrect', 'off')
+
+		expect(input).toHaveAttribute('spellcheck', 'false')
+
+		rerender(<PasswordInput visible spellCheck />)
+
+		expect(input).toHaveAttribute('spellcheck', 'true')
+	})
+
 	it('keeps the tooltip text equal to the fixed name in both states', async () => {
 		renderUI(<PasswordInput />)
 

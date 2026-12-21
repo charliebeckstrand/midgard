@@ -1,5 +1,5 @@
 import { clamp } from '../../../utilities/clamp'
-import type { ThumbIndex } from './types'
+import type { OverlapMode, ThumbIndex } from './types'
 
 /**
  * Snaps `raw` to the nearest multiple of `step`, offset by `min`, and then
@@ -30,6 +30,30 @@ export function boundRange(range: [number, number], min: number, max: number): [
 	const hi = clamp(range[1], min, max)
 
 	return lo <= hi ? [lo, hi] : [hi, lo]
+}
+
+/**
+ * Puts thumb `index` of an ordered `range` at `value`. When the thumb passes
+ * the other one, `swap` puts the pair in order, and `clamp` pins the thumb to
+ * the other one.
+ *
+ * @internal
+ */
+export function moveThumb(
+	range: [number, number],
+	index: ThumbIndex,
+	value: number,
+	overlap: OverlapMode,
+): [number, number] {
+	const [lo, hi] = index === 0 ? [value, range[1]] : [range[0], value]
+
+	if (lo <= hi) return [lo, hi]
+
+	if (overlap === 'swap') return [hi, lo]
+
+	const other = index === 0 ? hi : lo
+
+	return [other, other]
 }
 
 /**

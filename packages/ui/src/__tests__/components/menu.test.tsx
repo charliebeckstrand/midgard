@@ -1477,6 +1477,22 @@ describe('MenuSub', () => {
 		expect(row).toHaveFocus()
 	})
 
+	it('keeps focus on the row of an open submenu on a repeat Enter or Space', () => {
+		renderUI(staticSubmenu())
+
+		const row = screen.getByRole('menuitem', { name: /More/ })
+
+		fireEvent.mouseDown(row)
+
+		fireEvent.click(row, { detail: 1 })
+
+		for (const key of ['Enter', ' ']) {
+			expect(fireEvent.keyDown(row, { key, repeat: true })).toBe(false)
+
+			expect(row).toHaveFocus()
+		}
+	})
+
 	it('keeps a submenu that hover opened open on a click, with focus on the row', () => {
 		renderUI(staticSubmenu())
 
@@ -2119,6 +2135,24 @@ describe('Menu on a phone', () => {
 		await user.keyboard('{ArrowLeft}')
 
 		expect(screen.queryByRole('group')).not.toBeInTheDocument()
+
+		expect(row).toHaveFocus()
+	})
+
+	it('hides the rows of a submenu on the arrow back from its row', async () => {
+		const { user } = renderPhoneSubmenu()
+
+		await user.click(screen.getByRole('button', { name: 'Add tile' }))
+
+		const row = screen.getByRole('menuitem', { name: 'Charts' })
+
+		await user.click(row)
+
+		row.focus()
+
+		await user.keyboard('{ArrowLeft}')
+
+		expect(row).toBeCollapsed()
 
 		expect(row).toHaveFocus()
 	})

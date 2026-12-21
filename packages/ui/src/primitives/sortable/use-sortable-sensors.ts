@@ -13,10 +13,12 @@ import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useMemo } from 'react'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
+import { isHeldActivation } from '../../utilities/keyboard-navigation'
 import { claimEscape } from '../../utilities/layer-stack'
 import { REDUCED_MOTION_QUERY, matchesMediaQuery } from '../../utilities/media-query'
 import { isPrimaryPress } from '../../utilities/primary-press'
 import { useReducedMotionSetting } from '../motion/context'
+import { cancelHeldKeys } from './sortable-held-keys'
 
 /**
  * Changes the props of a sensor so that the sensor claims Escape while its
@@ -33,9 +35,11 @@ import { useReducedMotionSetting } from '../motion/context'
  * drag, the sensor still listens, and its next Escape or drop releases the
  * layer.
  *
+ * @param hold - Runs at the start of the drag. The end of the drag calls the
+ * release that it returns.
  * @internal
  */
-function layered<T extends SensorProps<unknown>>(props: T): T {
+function layered<T extends SensorProps<unknown>>(props: T, hold?: () => () => void): T {
 	let release: (() => void) | undefined
 
 	const settle = (then: () => void) => () => {
@@ -49,7 +53,11 @@ function layered<T extends SensorProps<unknown>>(props: T): T {
 	return {
 		...props,
 		onStart: (coordinates) => {
-			release = claimEscape()
+			const releases = [claimEscape(), hold?.()]
+
+			release = () => {
+				for (const end of releases) end?.()
+			}
 
 			props.onStart(coordinates)
 		},
@@ -112,15 +120,39 @@ type LayeredKeyboardOptions = KeyboardSensorOptions & { reducedMotion: boolean }
  * platform preference for reduced motion. A keyboard move scrolls the item
  * into view at once when the reader asks for reduced motion.
  *
+ * One press lifts or drops once. The sensor starts no drag on a repeat of a held
+ * key, and a repeat does not end its drag ({@link cancelHeldKeys}).
+ *
  * @internal
  */
 class LayeredKeyboardSensor extends KeyboardSensor {
+	static activators: typeof KeyboardSensor.activators = KeyboardSensor.activators.map(
+		({ eventName, handler }) => ({
+			eventName,
+			handler: (event, options, context) => {
+				if (!isHeldActivation(event)) return handler(event, options, context)
+
+				// A key from a control inside the activator belongs to that control.
+				if (event.target === event.currentTarget) event.preventDefault()
+
+				return false
+			},
+		}),
+	)
+
 	constructor(props: KeyboardSensorProps) {
 		const { reducedMotion, ...options } = props.options as LayeredKeyboardOptions
 
 		const still = reducedMotion || matchesMediaQuery(REDUCED_MOTION_QUERY)
 
-		super(layered({ ...props, options: { ...options, scrollBehavior: still ? 'auto' : 'smooth' } }))
+		const { target } = props.event
+
+		super(
+			layered(
+				{ ...props, options: { ...options, scrollBehavior: still ? 'auto' : 'smooth' } },
+				target ? () => cancelHeldKeys(target) : undefined,
+			),
+		)
 	}
 }
 

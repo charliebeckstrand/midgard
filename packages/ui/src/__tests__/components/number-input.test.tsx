@@ -88,6 +88,16 @@ describe('NumberInput', () => {
 		await expectAnnouncement(/^0,5$/)
 	})
 
+	it('announces each decimal of a small step', async () => {
+		renderUI(<NumberInput defaultValue={1} step={0.0001} />)
+
+		const user = setupUser()
+
+		await user.click(screen.getByLabelText('Increase'))
+
+		await expectAnnouncement('1.0001')
+	})
+
 	it('keeps focus on the input when a stepper is pressed', async () => {
 		const onBlur = vi.fn()
 

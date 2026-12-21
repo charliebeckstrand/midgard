@@ -279,7 +279,8 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 
 					setFormError(message)
 
-					helperFormError = message !== null
+					// An empty message clears the issue, as it does in the store.
+					helperFormError = message !== null && message !== ''
 				},
 				reset: (nextDefaults) => {
 					if (tokenRef.current !== token) supersede()

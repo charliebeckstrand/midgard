@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { ResizableGroup, ResizableHandle, ResizablePanel } from '../../components/resizable'
-import { act, allBySlot, bySlot, fireEvent, getSlot, renderUI, screen } from '../helpers'
+import { act, allBySlot, bySlot, fireEvent, getSlot, present, renderUI, screen } from '../helpers'
 
 type PanelProps = Omit<ComponentProps<typeof ResizablePanel>, 'children'>
 
@@ -25,6 +25,16 @@ function renderPair({
 			<ResizablePanel {...b}>B</ResizablePanel>
 		</ResizableGroup>,
 	)
+}
+
+/** Gives the panels an equal share of `width` px. jsdom lays nothing out. */
+function measurePanels(container: HTMLElement, width: number) {
+	const panels = allBySlot(container, 'resizable-panel')
+
+	for (const panel of panels) {
+		panel.getBoundingClientRect = () =>
+			DOMRect.fromRect({ width: width / panels.length, height: 20 })
+	}
 }
 
 describe('Resizable', () => {
@@ -131,6 +141,90 @@ describe('Resizable', () => {
 		expect(handle).toHaveAttribute('aria-valuemin', '20')
 
 		expect(handle).toHaveAttribute('aria-valuemax', '80')
+	})
+})
+
+describe('Resizable: anchors', () => {
+	it('takes the slot that a consumer gives a handle', () => {
+		renderUI(
+			<ResizableGroup>
+				<ResizablePanel>A</ResizablePanel>
+				<ResizableHandle data-slot="divider" />
+				<ResizablePanel>B</ResizablePanel>
+			</ResizableGroup>,
+		)
+
+		expect(screen.getByRole('separator')).toHaveAttribute('data-slot', 'divider')
+	})
+
+	it('keeps the slot that the group measures when a consumer gives another', () => {
+		const { container } = renderUI(
+			<ResizableGroup>
+				<ResizablePanel data-slot="sidebar">A</ResizablePanel>
+				<ResizableHandle />
+				<ResizablePanel>B</ResizablePanel>
+			</ResizableGroup>,
+		)
+
+		expect(allBySlot(container, 'resizable-panel')).toHaveLength(2)
+	})
+})
+
+describe('Resizable: Fragments', () => {
+	it('reads a panel and a handle in a Fragment as direct children', () => {
+		const tail = (
+			<>
+				<ResizableHandle aria-label="Resize B" />
+				<ResizablePanel defaultSize={20} minSize={10}>
+					C
+				</ResizablePanel>
+			</>
+		)
+
+		const { container } = renderUI(
+			<ResizableGroup>
+				<ResizablePanel defaultSize={40}>A</ResizablePanel>
+				<ResizableHandle aria-label="Resize A" />
+				<ResizablePanel defaultSize={40}>B</ResizablePanel>
+				{tail}
+			</ResizableGroup>,
+		)
+
+		const [, second, third] = allBySlot(container, 'resizable-panel')
+
+		const handle = screen.getByRole('separator', { name: 'Resize B' })
+
+		expect(handle).toControl(present(second, 'panel B'))
+
+		expect(handle).toHaveAttribute('aria-valuemax', '50')
+
+		expect(third).toHaveStyle({ flex: '20 0 0px' })
+	})
+
+	it('keeps the content of a panel when a Fragment of panels leaves', () => {
+		function Group({ open }: { open: boolean }) {
+			return (
+				<ResizableGroup>
+					{open && (
+						<>
+							<ResizablePanel>A</ResizablePanel>
+							<ResizableHandle />
+						</>
+					)}
+					<ResizablePanel>
+						<input aria-label="Name" />
+					</ResizablePanel>
+				</ResizableGroup>
+			)
+		}
+
+		const { rerender } = renderUI(<Group open />)
+
+		const input = screen.getByRole('textbox', { name: 'Name' })
+
+		rerender(<Group open={false} />)
+
+		expect(screen.getByRole('textbox', { name: 'Name' })).toBe(input)
 	})
 })
 
@@ -332,9 +426,7 @@ describe('Resizable: double-click', () => {
 			b: { defaultSize: 50 },
 		})
 
-		const group = getSlot(container, 'resizable-group')
-
-		group.getBoundingClientRect = () => DOMRect.fromRect({ width: 200, height: 20 })
+		measurePanels(container, 200)
 
 		const handle = getSlot(container, 'resizable-handle')
 
@@ -360,9 +452,7 @@ describe('Resizable: double-click', () => {
 			b: { defaultSize: 50 },
 		})
 
-		const group = getSlot(container, 'resizable-group')
-
-		group.getBoundingClientRect = () => DOMRect.fromRect({ width: 200, height: 20 })
+		measurePanels(container, 200)
 
 		const handle = getSlot(container, 'resizable-handle')
 
@@ -425,9 +515,7 @@ describe('Resizable: double-click', () => {
 			b: { defaultSize: 50 },
 		})
 
-		const group = getSlot(container, 'resizable-group')
-
-		group.getBoundingClientRect = () => DOMRect.fromRect({ width: 200, height: 20 })
+		measurePanels(container, 200)
 
 		const handle = getSlot(container, 'resizable-handle')
 
@@ -460,9 +548,7 @@ describe('Resizable: drag', () => {
 	it('sets data-dragging on the handle during pointer drag', () => {
 		const { container } = renderPair({ a: { defaultSize: 50 }, b: { defaultSize: 50 } })
 
-		const group = getSlot(container, 'resizable-group')
-
-		group.getBoundingClientRect = () => DOMRect.fromRect({ width: 200, height: 20 })
+		measurePanels(container, 200)
 
 		const handle = getSlot(container, 'resizable-handle')
 
@@ -494,9 +580,7 @@ describe('Resizable: drag', () => {
 
 		const { container, rerender } = renderUI(<Group withFirst />)
 
-		const group = getSlot(container, 'resizable-group')
-
-		group.getBoundingClientRect = () => DOMRect.fromRect({ width: 300, height: 20 })
+		measurePanels(container, 300)
 
 		const handle = screen.getByRole('separator', { name: 'Resize C' })
 
@@ -533,9 +617,7 @@ describe('Resizable: drag', () => {
 			b: { defaultSize: 50 },
 		})
 
-		const group = getSlot(container, 'resizable-group')
-
-		group.getBoundingClientRect = () => DOMRect.fromRect({ width: 200, height: 20 })
+		measurePanels(container, 200)
 
 		const handle = getSlot(container, 'resizable-handle')
 
@@ -582,11 +664,9 @@ describe('Resizable: drag', () => {
 			b: { defaultSize: 50 },
 		})
 
-		// The box the case above gives the group. With no box, every press fails
+		// The panels take the width that the other cases give. With no width, every press fails
 		// the size guard, and the button filter decides nothing.
-		const group = getSlot(container, 'resizable-group')
-
-		group.getBoundingClientRect = () => DOMRect.fromRect({ width: 200, height: 20 })
+		measurePanels(container, 200)
 
 		const handle = getSlot(container, 'resizable-handle')
 
@@ -608,9 +688,7 @@ describe('Resizable: drag', () => {
 			b: { defaultSize: 50 },
 		})
 
-		const group = getSlot(container, 'resizable-group')
-
-		group.getBoundingClientRect = () => DOMRect.fromRect({ width: 200, height: 20 })
+		measurePanels(container, 200)
 
 		const handle = getSlot(container, 'resizable-handle')
 

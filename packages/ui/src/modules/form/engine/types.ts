@@ -211,11 +211,11 @@ export type FormHelpers<T> = {
 	setErrors: (errors: Partial<Record<keyof T, string | string[]>>) => void
 	/**
 	 * Sets the issue of the whole form, such as "Invalid credentials", or
-	 * clears it with `null`. The next submit and a reset clear it too.
+	 * clears it with `null` or `''`. The next submit and a reset clear it too.
 	 *
 	 * @remarks
 	 * An issue that a call sets fails the attempt, as a `{ formError }` return
-	 * does, so `onSettled` does not fire. A later call with `null`, or `reset`,
+	 * does, so `onSettled` does not fire. A later clear, or `reset`,
 	 * in the same attempt takes the issue back. A call from the handler of an attempt that a newer submit or an outside
 	 * reset superseded writes nothing.
 	 */
