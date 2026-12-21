@@ -177,7 +177,11 @@ function returnCells(
 		return cell.id === id ? { ...cell, x, y } : cell
 	})
 
-	if (cells.every((cell) => fits(cells, cell, columns))) return cells
+	const returned = cells.filter((cell) => cell.id === id || !outside.has(cell.id))
+
+	// Only a change from outside can clash with the start. An overlap that the
+	// saved layout had at the start goes back as it was.
+	if (cells.every((cell) => !outside.has(cell.id) || fits(returned, cell, columns))) return cells
 
 	const fit = nearestFit(canonical, id, x, y, columns)
 

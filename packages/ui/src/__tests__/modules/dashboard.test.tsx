@@ -977,6 +977,8 @@ describe('Dashboard', () => {
 						<DashboardTile id="b" title="Traffic" minWidth={minWidth} />
 
 						<DashboardTile id="c" title="Orders" minWidth={minWidth} />
+
+						{initial.length > 3 && <DashboardTile id="d" title="Costs" />}
 					</Dashboard>
 				)
 			}
@@ -1071,6 +1073,62 @@ describe('Dashboard', () => {
 			for (const key of [' ', 'ArrowRight', 'ArrowLeft', 'Escape']) fireEvent.keyDown(grip, { key })
 
 			expect(onLayout).toHaveBeenCalledTimes(3)
+
+			expect(onLayout.mock.lastCall?.[0]).toEqual(GRID)
+		})
+
+		it('puts back an overlap that the saved layout had', () => {
+			const overlap = [
+				...GRID.slice(0, 2),
+				{ id: 'c', x: 0, y: 20, w: 8, h: 10 },
+				{ id: 'd', x: 4, y: 25, w: 8, h: 10 },
+			]
+
+			const { board, press } = renderLive(overlap)
+
+			press(' ')
+
+			press('ArrowRight')
+
+			press('Escape')
+
+			expect(board.layout).toEqual(overlap)
+		})
+
+		it('commits the start when the app takes an early step late', () => {
+			const onLayout = vi.fn()
+
+			const app: { take?: (next: DashboardLayoutItem[]) => void } = {}
+
+			function Late() {
+				const [value, setValue] = useState(GRID)
+
+				app.take = setValue
+
+				return (
+					<Dashboard aria-label="Sales" editing layout={{ value, onValueChange: onLayout }}>
+						<DashboardTile id="a" title="Revenue" />
+
+						<DashboardTile id="b" title="Traffic" />
+
+						<DashboardTile id="c" title="Orders" />
+					</Dashboard>
+				)
+			}
+
+			renderUI(<Late />)
+
+			const grip = screen.getByRole('button', { name: 'Move Revenue' })
+
+			act(() => grip.focus())
+
+			for (const key of [' ', 'ArrowRight', 'ArrowDown']) fireEvent.keyDown(grip, { key })
+
+			expect(onLayout).toHaveBeenCalledTimes(2)
+
+			act(() => app.take?.(onLayout.mock.calls[0]?.[0]))
+
+			fireEvent.keyDown(grip, { key: 'Escape' })
 
 			expect(onLayout.mock.lastCall?.[0]).toEqual(GRID)
 		})

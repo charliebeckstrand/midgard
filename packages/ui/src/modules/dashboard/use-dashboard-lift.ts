@@ -5,7 +5,7 @@ import type { KeyboardLiftBracket } from '../../hooks/use-keyboard-lifted'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { DashboardCommit } from './dashboard-gesture'
 import type { DashboardCell, DashboardLayoutItem } from './engine/dashboard-layout'
-import { sameCell, sameGeometry } from './engine/dashboard-layout'
+import { sameGeometry } from './engine/dashboard-layout'
 import type { DashboardStore } from './engine/dashboard-store'
 import type { DashboardGestureEnd, DashboardGestureStart } from './types'
 
@@ -49,12 +49,20 @@ type LiveLift = {
 	 * commit in a later render, so while it holds this value, `layout` is newer.
 	 */
 	stored: readonly DashboardLayoutItem[]
-	/** The cells after the last step that the layout took. */
-	cells: readonly DashboardCell[]
+	/**
+	 * The key of each cell at the start and after each step ({@link cellKey}). An
+	 * app can take a step late, so the board can hold the result of any step.
+	 */
+	known: Set<string>
 	/** The ids of the tiles that changed from outside before the last step. */
 	outside: ReadonlySet<string>
 	/** Whether the last step that the layout took was a return, or put the cells back to the snapshot. */
 	canceled: boolean
+}
+
+/** One string for the id, the geometry, and the static flag of a cell. */
+function cellKey({ id, x, y, w, h, static: fixed = false }: DashboardCell): string {
+	return JSON.stringify([id, x, y, w, h, fixed])
 }
 
 /**
@@ -116,7 +124,7 @@ export function useDashboardLift({
 			liveRef.current = {
 				id,
 				snapshot,
-				cells: snapshot,
+				known: new Set(snapshot.map(cellKey)),
 				outside: new Set(),
 				layout,
 				stored: layout,
@@ -128,22 +136,12 @@ export function useDashboardLift({
 		[store, end, reportDragStart],
 	)
 
-	// While the store holds the layout from before the last step, it has not taken
-	// the step yet, so the cells of now tell nothing.
 	const readOutside = useCallback((): ReadonlySet<string> => {
 		const live = liveRef.current
 
 		if (live === null) return new Set()
 
-		if (store.getState().layout === live.stored) return live.outside
-
-		const known = new Map(live.cells.map((cell) => [cell.id, cell]))
-
-		const changed = store.getView().canonical.filter((cell) => {
-			const last = known.get(cell.id)
-
-			return last === undefined || !sameCell(cell, last)
-		})
+		const changed = store.getView().canonical.filter((cell) => !live.known.has(cellKey(cell)))
 
 		return new Set([...live.outside, ...changed.map((cell) => cell.id)])
 	}, [store])
@@ -161,7 +159,7 @@ export function useDashboardLift({
 			if (live !== null && result.kept) {
 				live.outside = outside
 
-				live.cells = cells
+				for (const cell of cells) live.known.add(cellKey(cell))
 
 				live.layout = result.layout
 

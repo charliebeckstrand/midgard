@@ -220,9 +220,9 @@ export type DashboardStepHandlers = {
 	stepTile: (id: string, step: DashboardTileStep) => boolean
 	/**
 	 * Commits `origin`, the saved cells from the start of a keyboard lift of the
-	 * tile `id`, and tells the live region where the tile returned. When the board
-	 * changed from outside during the lift, only the tile goes back, and the
-	 * change stays. It returns whether the board kept the return. It does nothing
+	 * tile `id`, and tells the live region where the tile returned. A tile that
+	 * changed from outside during the lift keeps its cell. When the start does not
+	 * fit with these cells, only the tile `id` moves. It returns whether the board kept the return. It does nothing
 	 * while a gesture owns the board.
 	 */
 	returnTile: (id: string, origin: readonly DashboardCell[]) => boolean
