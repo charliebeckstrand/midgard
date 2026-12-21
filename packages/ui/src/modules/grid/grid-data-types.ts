@@ -58,12 +58,16 @@ import type {
  * next scroll instead of dead-locking. While the loaded rows do not yet fill
  * the viewport, the grid auto-fetches to fill it, bounded by the viewport's
  * geometry. The scroll region is never taller than the screen (see
- * {@link GridDataProps.maxHeight}), so the fill always ends. Replacing the row
- * set with a shorter one (a sort/filter/search swap) scrolls back to the top and resets
- * the firing state.
+ * {@link GridDataProps.maxHeight}), so the fill always ends. A failed fill does
+ * not fire again on its own. It fires again when you clear
+ * {@link GridInfiniteScrollOptions.error}. Another row set (a sort/filter/search
+ * swap) resets the firing state, and a shorter one also scrolls back to the top.
+ * A client search or filter that hides loaded rows can leave the viewport
+ * unfilled. The fill then loads more until the rows that match fill it.
  *
- * Seed the first page as `rows`. An empty `rows` shows the `empty` slot rather
- * than auto-fetching; use {@link GridProps.loading} for the initial load. The
+ * Seed the first page as `rows`. An empty `rows` shows the `empty` slot, or the
+ * `error` of a failed first load, rather than auto-fetching. Use
+ * {@link GridProps.loading} for the initial load. The
  * grid grows the set from there as the scroll advances.
  */
 export type GridInfiniteScrollOptions = {
@@ -124,7 +128,8 @@ export type GridInfiniteScrollOptions = {
 	 * load-more fetch fails, leaving the already-loaded rows in place. `true`
 	 * shows the default "load failed" message. Takes precedence over the loading
 	 * indicator and `endMessage`; unset shows no error row. Clear it (and re-arm
-	 * `hasMore`) when a retry succeeds.
+	 * `hasMore`) to retry. The loaded rows that do not fill the viewport then
+	 * load more at once, and the other rows load more at the next scroll.
 	 */
 	error?: ReactNode
 	/**

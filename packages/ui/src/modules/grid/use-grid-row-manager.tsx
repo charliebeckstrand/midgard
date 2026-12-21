@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PaletteColor } from '../../core/recipe/colors'
 import { useControllableBinding } from '../../hooks/use-controllable'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { returnFocus, returnPath } from '../../primitives/focus/focus-return'
 import { useIntl } from '../../primitives/intl/context'
 import { groupValueLabel } from './engine/grid-column/label'
 import { arrayBinding } from './engine/grid-group/resolve'
@@ -200,11 +200,14 @@ export function useGridRowManagerRegion<T>({
 
 	// The control that takes focus back when the dialog closes: the toggle of the
 	// header whose menu opened it. The menu item that opened the dialog is gone
-	// by then.
-	const returnRef = useRef<HTMLElement | null>(null)
+	// by then. The header is gone too when a move takes it out of the window, so
+	// the focus then goes into the nearest ancestor that is still in the page.
+	const returnRef = useRef<{ toggle: HTMLElement; path: Element[] } | null>(null)
 
 	const openFrom = useStableEvent((header: HTMLElement) => {
-		returnRef.current = header.querySelector<HTMLElement>('button')
+		const toggle = header.querySelector<HTMLElement>('button')
+
+		returnRef.current = toggle && { toggle, path: returnPath(toggle) }
 
 		setOpen(true)
 	})
@@ -216,7 +219,7 @@ export function useGridRowManagerRegion<T>({
 
 		returnRef.current = null
 
-		if (target.isConnected) focusFromInput(target)
+		returnFocus(target.toggle, target.path)
 	}, [open])
 
 	// Reached only through the group-header menu, so it needs the context menu live.

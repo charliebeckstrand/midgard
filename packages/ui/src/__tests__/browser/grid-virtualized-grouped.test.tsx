@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import {
@@ -109,6 +110,26 @@ describe('grid virtualized grouped body (real browser)', () => {
 
 		return { spacers, rows, total: spacers + rows }
 	}
+
+	it('keeps focus in the grid when Manage rows moves its group out of the window', async () => {
+		const { body, scroll } = await renderGrid({ rows: manyGroups, expanded: false })
+
+		await userEvent.click(screen.getByText(/^Team 00/), { button: 'right' })
+
+		await userEvent.click(screen.getByRole('menuitem', { name: 'Manage rows' }))
+
+		await userEvent.click(await screen.findByRole('button', { name: 'Move Team 00' }))
+
+		await userEvent.click(await screen.findByRole('menuitem', { name: 'Move to bottom' }))
+
+		await waitFor(() => expect(body.querySelector('tr')?.textContent).toMatch(/^Team 01/))
+
+		await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+		expect(scroll).toContainElement(document.activeElement as HTMLElement)
+	})
 
 	it('holds the view still on a scroll up, matches the full height, and keeps the head stuck', async () => {
 		const reference = await renderGrid({ windowed: false })
@@ -537,5 +558,35 @@ describe('grid virtualized server grouping (real browser)', () => {
 		screen.getByRole('button', { name: /^Group 4/, expanded: false }).click()
 
 		await waitFor(() => expect(body.querySelector('tr[data-group-placeholder]')).not.toBeNull())
+	})
+
+	it('opens a group of more rows than one call can take as arguments', async () => {
+		type Entry = { id: number; name: string }
+
+		const columns: GridColumn<Entry>[] = [
+			{ id: 'name', title: 'Name', cell: (row) => row.name, value: (row) => row.name },
+		]
+
+		// The spread of 200,000 keys into one call passes the stack of the page.
+		const entries: Entry[] = Array.from({ length: 200_001 }, (_, id) => ({ id, name: 'Alpha' }))
+
+		const groupRow = (row: Entry) =>
+			row.id === 0 ? { key: 'Alpha', value: 'Alpha', count: 200_000 } : null
+
+		const ui = (expanded: Set<string>) => (
+			<Grid<Entry>
+				columns={columns}
+				rows={entries}
+				getKey={(row) => row.id}
+				groupBy={{ manual: true, value: 'name', expanded, groupRow }}
+				maxHeight="300px"
+			/>
+		)
+
+		const { container, rerender } = renderUI(ui(new Set()))
+
+		rerender(ui(new Set(['Alpha'])))
+
+		await waitFor(() => expect(container.querySelector('tr[data-grid-row]')).not.toBeNull())
 	})
 })

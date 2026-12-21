@@ -84,7 +84,9 @@ export function rowName(
 	rowLabel: string | undefined,
 	rowKey: string | number,
 ): string {
-	return rowLabel ?? intl.formatMessage(gridMessages.rowName, { key: String(rowKey) })
+	// `||`, not `??`: a blank label falls back to the key rather than leaving a
+	// dangling "Select ".
+	return rowLabel || intl.formatMessage(gridMessages.rowName, { key: String(rowKey) })
 }
 
 /**

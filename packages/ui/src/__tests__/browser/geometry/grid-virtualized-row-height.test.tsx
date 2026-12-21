@@ -1,9 +1,10 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { ScaleStep } from '../../../core/density'
-import type { GridColumn } from '../../../modules/grid'
+import type { GridColumn, GridProps } from '../../../modules/grid'
 import { Grid } from '../../../modules/grid'
 import type { scale } from '../../../recipes/kata/table'
-import { present, renderUI, screen, waitFor, windowBody } from '../../helpers'
+import { frames, present, renderUI, screen, waitFor, windowBody } from '../../helpers'
+import { PIXEL } from '../../helpers/geometry/tolerance'
 
 /**
  * The row estimate of a windowed grid, in a real browser. The grid measures its first row, so the spacers hold the true
@@ -100,5 +101,132 @@ describe('grid virtualized row height (real browser)', () => {
 		await waitFor(() => expect(rowHeight(body)).toBeGreaterThan(0))
 
 		expect(scroll.scrollTop).toBeGreaterThan(2000)
+	})
+
+	describe('with rows taller than one line', () => {
+		/** The height in pixels of the content of the tall column. */
+		const TALL = 60
+
+		const tall: GridColumn<Row> = {
+			id: 'tall',
+			title: 'Tall',
+			cell: (row) => <div style={{ height: TALL }}>{row.id}</div>,
+		}
+
+		const both = [...columns, tall]
+
+		/** Renders a windowed grid after hydration, so it mounts with placeholder rows. */
+		const ui = (props: Partial<GridProps<Row>> = {}) => (
+			<div style={{ width: '320px' }}>
+				<Grid maxHeight="240px" columns={both} rows={rows} getKey={(row) => row.id} {...props} />
+			</div>
+		)
+
+		/** Waits until the spacers hold each row at the height of a rendered row. */
+		const expectTrueHeight = vi.defineHelper(async (body: HTMLElement) => {
+			await waitFor(() => {
+				const height = rowHeight(body)
+
+				expect(height).toBeGreaterThan(TALL)
+
+				expect(body.offsetHeight).toBe(rows.length * height)
+			})
+		})
+
+		it('sizes the window from a data row, not from a placeholder row', async () => {
+			const view = renderUI(ui())
+
+			await expectTrueHeight(windowBody(view.container))
+		})
+
+		it('sizes the window from a data row after the grid loads', async () => {
+			const view = renderUI(ui({ loading: true }))
+
+			await waitFor(() =>
+				expect(view.container.querySelector('tr[data-grid-placeholder]')).not.toBeNull(),
+			)
+
+			await frames()
+
+			view.rerender(ui())
+
+			await expectTrueHeight(windowBody(view.container))
+		})
+
+		it('sizes the window again when a column of taller cells shows', async () => {
+			const view = renderUI(ui({ columnManager: { hidden: new Set(['tall']) } }))
+
+			const body = windowBody(view.container)
+
+			await waitFor(() => expect(body.querySelector('tr[data-grid-row]')).not.toBeNull())
+
+			expect(rowHeight(body)).toBeLessThan(TALL)
+
+			view.rerender(ui({ columnManager: { hidden: new Set() } }))
+
+			await expectTrueHeight(body)
+		})
+
+		it('comes to rest at each scroll offset across a row boundary', async () => {
+			const view = renderUI(ui())
+
+			const body = windowBody(view.container)
+
+			await waitFor(() => expect(body.querySelector('tr[data-grid-row]')).not.toBeNull())
+
+			await frames()
+
+			const scroll = present(body.closest<HTMLElement>('[data-slot="grid-scroll"]'), 'the scroller')
+
+			const start = rowHeight(body) * 40
+
+			// A stop just past a boundary flipped the window between two ranges in
+			// each frame, with no input: the swap of a row for a spacer moved the
+			// content, and the native scroll anchor moved the offset back.
+			for (let offset = start - 2; offset <= start + rowHeight(body); offset += 4) {
+				scroll.scrollTop = offset
+
+				await frames(3)
+
+				let changes = 0
+
+				const observer = new MutationObserver((records) => {
+					changes += records.length
+				})
+
+				observer.observe(body, { childList: true })
+
+				await frames(4)
+
+				observer.disconnect()
+
+				expect(changes, `the row swaps at rest at ${offset}px`).toBe(0)
+
+				expect(scroll.scrollTop).toBe(offset)
+			}
+		})
+	})
+
+	it('holds the fraction of a row height', async () => {
+		const root = document.documentElement
+
+		root.style.fontSize = '15px'
+
+		onTestFinished(() => {
+			root.style.removeProperty('font-size')
+		})
+
+		const { body } = await windowAt('md')
+
+		const row = present(body.querySelector('tr[data-grid-row]'), 'a row')
+
+		const height = row.getBoundingClientRect().height
+
+		// The case needs a row that does not end on a whole pixel.
+		expect(Number.isInteger(height)).toBe(false)
+
+		await waitFor(() =>
+			expect(body.getBoundingClientRect().height).toBeNear(rows.length * height, PIXEL),
+		)
 	})
 })

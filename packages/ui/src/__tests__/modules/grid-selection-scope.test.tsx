@@ -85,4 +85,20 @@ describe('Grid selection scope', () => {
 			'3 rows selected, 2 not shown',
 		)
 	})
+
+	it('names a row with a blank label by its key', () => {
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				rowLabel={(row) => (row.id === 1 ? '' : row.name)}
+				selection={{ defaultValue: new Set<number>() }}
+			/>,
+		)
+
+		expect(screen.getByRole('checkbox', { name: 'Select row 1' })).toBeInTheDocument()
+
+		expect(screen.getByRole('checkbox', { name: 'Select Row 2' })).toBeInTheDocument()
+	})
 })

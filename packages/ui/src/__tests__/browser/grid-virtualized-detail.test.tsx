@@ -366,6 +366,42 @@ describe('grid virtualized master-detail body (real browser)', () => {
 			Number(row.getAttribute('aria-rowindex')) + 1,
 		)
 	})
+
+	it('gives no row the key of a different row when one update closes a panel and filters', async () => {
+		const view = renderUI(<Harness />)
+
+		const body = windowBody(view.container)
+
+		await waitFor(() => expect(screen.getByText('Row 3')).toBeInTheDocument())
+
+		control.set(new Set([3]))
+
+		await waitFor(() => expect(screen.getByText('Detail Row 3')).toBeInTheDocument())
+
+		// The commit that reads the window still shows the old rows, so each row
+		// that stays in the document must keep its key through that commit.
+		const changed: Node[] = []
+
+		const observer = new MutationObserver((records) => {
+			changed.push(...records.map((record) => record.target))
+		})
+
+		observer.observe(body, {
+			subtree: true,
+			attributes: true,
+			attributeFilter: ['data-grid-row'],
+		})
+
+		control.set(new Set())
+
+		control.setRows(rows.filter((row) => row.id % 2 === 1))
+
+		await waitFor(() => expect(screen.queryByText('Row 2')).toBeNull())
+
+		expect(changed).toHaveLength(0)
+
+		observer.disconnect()
+	})
 })
 
 /**

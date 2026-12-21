@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { resolveAriaRowCount, resolveInfiniteScroll } from '../../modules/grid/grid-data-resolvers'
-import { resolveLoadMore } from '../../modules/grid/use-grid-infinite-scroll'
+import { resolveLoadMore, rowsReplaced } from '../../modules/grid/use-grid-infinite-scroll'
 import { OVERSCAN } from '../../primitives/virtual/virtual-policy'
 
 describe('resolveLoadMore: overflowing (scroll-driven) regime', () => {
@@ -11,6 +11,7 @@ describe('resolveLoadMore: overflowing (scroll-driven) regime', () => {
 	const base = {
 		lastRenderedIndex: 45,
 		count: 50,
+		loadedCount: 50,
 		hasMore: true,
 		loadingMore: false,
 		threshold: 5,
@@ -59,6 +60,7 @@ describe('resolveLoadMore: overflowing (scroll-driven) regime', () => {
 			resolveLoadMore({
 				...base,
 				count: 75,
+				loadedCount: 75,
 				lastRenderedIndex: 72,
 				threshold: 30,
 				requestedCount: 50,
@@ -68,9 +70,15 @@ describe('resolveLoadMore: overflowing (scroll-driven) regime', () => {
 	})
 
 	it('fires again for the grown extent once the user scrolls', () => {
-		expect(resolveLoadMore({ ...base, count: 75, lastRenderedIndex: 72, requestedCount: 50 })).toBe(
-			'fire',
-		)
+		expect(
+			resolveLoadMore({
+				...base,
+				count: 75,
+				loadedCount: 75,
+				lastRenderedIndex: 72,
+				requestedCount: 50,
+			}),
+		).toBe('fire')
 	})
 
 	it('retries a failed fetch on the next scroll instead of dead-locking the latch', () => {
@@ -86,6 +94,7 @@ describe('resolveLoadMore: viewport-fill regime', () => {
 	const fill = {
 		lastRenderedIndex: 9,
 		count: 10,
+		loadedCount: 10,
 		hasMore: true,
 		loadingMore: false,
 		threshold: 10,
@@ -104,15 +113,82 @@ describe('resolveLoadMore: viewport-fill regime', () => {
 		expect(resolveLoadMore({ ...fill, requestedCount: 10 })).toBe('hold')
 
 		// The batch landed (10 → 20), still under-filled: fill again.
-		expect(resolveLoadMore({ ...fill, count: 20, lastRenderedIndex: 19, requestedCount: 10 })).toBe(
-			'fire',
-		)
+		expect(
+			resolveLoadMore({
+				...fill,
+				count: 20,
+				loadedCount: 20,
+				lastRenderedIndex: 19,
+				requestedCount: 10,
+			}),
+		).toBe('fire')
 	})
 
 	it('holds a zero-height viewport rather than fetching blind', () => {
 		// A hidden or not-yet-laid-out grid is no evidence either way: no fetch, no
 		// verdict; the fill resumes when a real measurement arrives.
 		expect(resolveLoadMore({ ...fill, clientHeight: 0 })).toBe('hold')
+	})
+})
+
+describe('resolveLoadMore: under a client search or filter', () => {
+	// 50 loaded rows, of which a search shows 2.
+	const narrowed = {
+		lastRenderedIndex: 1,
+		count: 2,
+		loadedCount: 50,
+		hasMore: true,
+		loadingMore: false,
+		threshold: 10,
+		requestedCount: -1,
+		armed: false,
+		overflowing: false,
+		clientHeight: 600,
+	}
+
+	it('fills again after a batch with no row that matches', () => {
+		// The latch counts the loaded rows, which grew, and not the rows that show.
+		expect(resolveLoadMore({ ...narrowed, loadedCount: 100, requestedCount: 50 })).toBe('fire')
+
+		expect(resolveLoadMore({ ...narrowed, requestedCount: 50 })).toBe('hold')
+	})
+
+	it('fills a view that shows none of the loaded rows', () => {
+		expect(resolveLoadMore({ ...narrowed, lastRenderedIndex: -1, count: 0 })).toBe('fire')
+	})
+
+	it('holds a set with no loaded row', () => {
+		expect(resolveLoadMore({ ...narrowed, lastRenderedIndex: -1, count: 0, loadedCount: 0 })).toBe(
+			'hold',
+		)
+	})
+})
+
+describe('rowsReplaced', () => {
+	/** A view of `keys` over `loadedCount` loaded rows, by default each row that shows. */
+	const view = (keys: number[], loadedCount = keys.length) => ({ keys, loadedCount })
+
+	const prev = view([1, 2, 3, 4, 5])
+
+	it.each([
+		['an append', view([1, 2, 3, 4, 5, 6])],
+		['an insert at the top', view([9, 1, 2, 3, 4, 5])],
+		['a removal of the first row', view([2, 3, 4, 5])],
+		['a removal in the middle', view([1, 2, 4, 5])],
+		['a removal of the last row', view([1, 2, 3, 4])],
+		['a new order of the same rows', view([5, 4, 3, 2, 1])],
+	])('keeps the set after %s', (_, next) => {
+		expect(rowsReplaced(prev, next)).toBe(false)
+	})
+
+	it.each([
+		['a shorter first page', view([7, 8])],
+		['a first page of the same count', view([6, 7, 8, 9, 10])],
+		['a shorter set that starts with the same row', view([1, 7])],
+		['no row', view([])],
+		['a filter over the same loaded rows', view([3, 5], 5)],
+	])('reads a replacement in %s', (_, next) => {
+		expect(rowsReplaced(prev, next)).toBe(true)
 	})
 })
 

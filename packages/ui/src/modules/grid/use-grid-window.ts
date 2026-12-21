@@ -3,8 +3,11 @@
 import type { VirtualItem } from '@tanstack/virtual-core'
 import type { RefObject } from 'react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { createKeyFinder } from '../../primitives/virtual/use-virtual-focus-keep'
+import { useVirtualTabReveal } from '../../primitives/virtual/use-virtual-tab-reveal'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { whenLanded } from '../../utilities/transition-landed'
+import { useGridNavContext } from './context'
 import type { GridItemList, GridItemMotion, GridItemPhase } from './engine/grid-items/items'
 import type { ResolvedInfiniteScroll } from './grid-data-resolvers'
 import { useGridFitRenderedRows } from './use-grid-fit-rendered-rows'
@@ -226,38 +229,25 @@ export function useGridWindow<I extends WindowItem>(
 	// Each new item list gives a new key getter and a new estimate. The
 	// virtualizer then rebuilds the row positions, which a new list needs. A
 	// window that does not measure keys each row by its index.
-	const getItemKey = useCallback(
-		(index: number): string | number => (measured ? (at(index)?.key ?? index) : index),
-		[measured, at],
-	)
-
 	const estimate = useCallback(
 		(index: number) => at(index)?.size ?? estimateSize,
 		[at, estimateSize],
 	)
 
-	// A flat body names its rows by index, so it needs no map of its keys.
-	const indexByKey = useMemo(() => {
-		if (!measured) return null
+	// The key of a row that holds the focus stays with the row when the list
+	// changes around it, in a flat body too. The finder builds the index of the
+	// keys at its first call, so a flat body that holds no focus builds none.
+	const getItemKey = useCallback((index: number) => at(index)?.key ?? index, [at])
 
-		const map = new Map<string, number>()
-
-		for (let index = 0; index < count; index++) {
-			const item = at(index)
-
-			if (item) map.set(item.key, index)
-		}
-
-		return map
-	}, [measured, count, at])
+	const findKey = useMemo(() => createKeyFinder(count, getItemKey), [count, getItemKey])
 
 	const findIndex = useCallback(
 		(key: string | number) => {
 			if (typeof key === 'number') return key < count ? key : -1
 
-			return indexByKey?.get(key) ?? -1
+			return findKey(key)
 		},
-		[count, indexByKey],
+		[count, findKey],
 	)
 
 	const keep = useGridWindowKeep(bodyRef, { getItemKey, findIndex })
@@ -273,6 +263,11 @@ export function useGridWindow<I extends WindowItem>(
 		keepFirst: firstWindow,
 		pitch,
 	})
+
+	// A Tab from a kept row first brings the row into view, so the focus goes to
+	// the next row. The controls of a cursor grid are not tab stops
+	// (`useGridTabStops`): a Tab there moves the cursor or leaves the grid.
+	useVirtualTabReveal(bodyRef, virtualWindow.reveal, !useGridNavContext().enabled)
 
 	// The autosizer fits the columns again once the window's rows render.
 	useGridFitRenderedRows(virtualWindow.virtualItems.length, fitRenderedRows)

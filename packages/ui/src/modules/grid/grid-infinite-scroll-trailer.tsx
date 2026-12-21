@@ -1,7 +1,7 @@
 'use client'
 
-import type { ReactElement } from 'react'
-import { TableCell } from '../../components/table'
+import type { ReactElement, RefObject } from 'react'
+import { TableBody, TableCell } from '../../components/table'
 import { Text } from '../../components/text'
 import { useIntl } from '../../primitives/intl/context'
 import { hasContent } from '../../utilities/children'
@@ -11,6 +11,7 @@ import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import type { ResolvedInfiniteScroll } from './grid-data-resolvers'
 import { GridSkeletonCells } from './grid-skeleton-cells'
 import type { GridColumn } from './types'
+import { useGridInfiniteScroll } from './use-grid-infinite-scroll'
 
 /** The state that the infinite-scroll trailer shows, or `null` for none. @internal */
 type GridTrailerState = 'error' | 'loading' | 'end' | null
@@ -49,6 +50,16 @@ export function trailerCounted(infiniteScroll: ResolvedInfiniteScroll | null): b
 	return state === 'error' || state === 'end'
 }
 
+/** Props for {@link GridInfiniteScrollTrailer}. @internal */
+type GridInfiniteScrollTrailerProps<T> = {
+	infiniteScroll: ResolvedInfiniteScroll
+	columns: GridColumn<T>[]
+	/** Frozen-column controls, so the pending row's skeleton cells stick like the loaded rows'. `null` when none. */
+	pinning: GridColumnPinning | null
+	/** The `aria-rowindex` after the last loaded row. A message row takes it while the row count holds the row. */
+	ariaRowIndex: number
+}
+
 /**
  * The single trailing row below the loaded rows for the infinite-scroll terminal
  * states, resolved in precedence order:
@@ -72,14 +83,7 @@ export function GridInfiniteScrollTrailer<T>({
 	columns,
 	pinning,
 	ariaRowIndex,
-}: {
-	infiniteScroll: ResolvedInfiniteScroll
-	columns: GridColumn<T>[]
-	/** Frozen-column controls, so the pending row's skeleton cells stick like the loaded rows'. `null` when none. */
-	pinning: GridColumnPinning | null
-	/** The `aria-rowindex` after the last loaded row. A message row takes it while the row count holds the row. */
-	ariaRowIndex: number
-}): ReactElement | null {
+}: GridInfiniteScrollTrailerProps<T>): ReactElement | null {
 	const intl = useIntl()
 
 	const { error, endMessage, loadingIndicator } = infiniteScroll
@@ -106,7 +110,7 @@ export function GridInfiniteScrollTrailer<T>({
 		return (
 			// biome-ignore lint/a11y/noAriaHiddenOnFocusable: a non-focusable pending-state filler row that must not be exposed as a data row
 			<tr data-slot="grid-loading-more" aria-hidden="true">
-				{loadingIndicator ? (
+				{hasContent(loadingIndicator) ? (
 					<td colSpan={colSpan}>{loadingIndicator}</td>
 				) : (
 					<GridSkeletonCells columns={columns} pinning={pinning} />
@@ -126,4 +130,44 @@ export function GridInfiniteScrollTrailer<T>({
 	}
 
 	return null
+}
+
+/** The row keys of a view with no row. @internal */
+const NO_KEYS: readonly (string | number)[] = []
+
+/**
+ * The part of an infinite-scroll body that stays while the body shows no row.
+ * A client search or filter can hide each loaded row, and a later batch can
+ * hold a match, so the viewport fill goes on. The trailer shows a failed load
+ * and a batch in flight. The empty slot already tells of a set with no row, so
+ * the end message stays out.
+ *
+ * @internal
+ */
+export function GridInfiniteScrollEmpty<T>({
+	loadedCount,
+	scrollRef,
+	infiniteScroll,
+	...trailer
+}: GridInfiniteScrollTrailerProps<T> & {
+	/** The count of the loaded rows, which a client search or filter hides. */
+	loadedCount: number
+	scrollRef: RefObject<HTMLDivElement | null>
+}) {
+	useGridInfiniteScroll({
+		lastRenderedIndex: -1,
+		rowKeys: NO_KEYS,
+		loadedCount,
+		infiniteScroll,
+		scrollRef,
+	})
+
+	return (
+		<TableBody>
+			<GridInfiniteScrollTrailer<T>
+				{...trailer}
+				infiniteScroll={{ ...infiniteScroll, endMessage: undefined }}
+			/>
+		</TableBody>
+	)
 }
