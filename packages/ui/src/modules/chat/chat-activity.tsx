@@ -433,6 +433,10 @@ const END_ICON = { done: Check, failed: X } as const
  * the line is not the trigger: a small button at its end is. The panel is
  * under the line, above the quote.
  *
+ * A row with no detail is the same `Collapse`, with no trigger and no panel.
+ * A detail that comes later thus keeps the line and the quote mounted, and
+ * the focus in them.
+ *
  * @internal
  */
 function ChatActivityItem({
@@ -509,27 +513,22 @@ function ChatActivityItem({
 					</ChatActivityLaneView>
 				))}
 			</span>
-			{event.detail === undefined ? (
-				<div className={slots.body}>
-					{line}
-					{quote}
-				</div>
-			) : (
-				<Collapse
-					open={detailOpen}
-					onOpenChange={onDetailOpenChange}
-					mount="lazy"
-					className={slots.body}
-				>
-					{line}
+			<Collapse
+				open={detailOpen}
+				onOpenChange={onDetailOpenChange}
+				mount="lazy"
+				className={slots.body}
+			>
+				{line}
+				{event.detail !== undefined && (
 					<CollapsePanel>
 						<div data-slot="chat-activity-detail" className={slots.detail}>
 							<Markdown headingOffset={MESSAGE_HEADING_OFFSET}>{event.detail}</Markdown>
 						</div>
 					</CollapsePanel>
-					{quote}
-				</Collapse>
-			)}
+				)}
+				{quote}
+			</Collapse>
 			{(event.timestamp !== undefined || event.duration !== undefined) && (
 				<span className={slots.timestamp}>
 					{event.timestamp}

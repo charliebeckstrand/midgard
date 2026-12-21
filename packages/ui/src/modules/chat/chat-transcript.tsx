@@ -245,7 +245,8 @@ const ChatTranscriptRow = memo(function ChatTranscriptRow({
  * transcript short of its end takes it back there. That includes a correction
  * of the window as rows measure, a row that grows, and a viewport that gets
  * shorter. The reader's own message pins the transcript, wherever the reader
- * had scrolled, because the reader sent it.
+ * had scrolled, because the reader sent it. The turns that a branch switch
+ * shows are not new, so a switch does not move a reader who scrolled up.
  *
  * The scroll goes through the window, not through `scrollTop`. The total height
  * moves as rows measure, so a scroll written against `scrollHeight` drifts.
@@ -463,27 +464,30 @@ export function ChatTranscript({
 	// Whether the transcript opened at its end (below).
 	const opened = useRef(false)
 
-	// The newest row as the last commit held it. A row appended at the end
-	// changes the newest key, and a row inserted above it does not.
-	const newestKey = count > 0 ? getItemKey(count - 1) : undefined
+	// The newest message as the last commit held it, by its id, or by its index
+	// when it has no id. The key of its row does not name it, because a switch
+	// to another branch keeps that key.
+	const newestId = last?.id || count - 1
 
-	const newest = useRef({ count, key: newestKey })
+	const newest = useRef(newestId)
 
 	// The pin follows each new row. The rules decide whether it glides.
 	useLayoutEffect(() => {
 		const before = newest.current
 
-		newest.current = { count, key: newestKey }
+		newest.current = newestId
 
-		if (!opened.current || count <= before.count || newestKey === before.key) return
+		if (!opened.current || newestId === before) return
+
+		// A new row comes after the old newest message. A switch to another branch
+		// takes that message off the path, so the rows that it shows are not new.
+		const at = messages.findLastIndex((message, index) => (message.id || index) === before)
+
+		if (at === -1) return
 
 		// One commit can hold the reader's message and the reply that opened
 		// after it, so every row after the old newest counts, not just the last.
-		let start = count
-
-		while (start > 0 && getItemKey(start - 1) !== before.key) start--
-
-		pin.arrive(messages.slice(start).some((message) => message.sender === 'user'))
+		pin.arrive(messages.slice(at + 1).some((message) => message.sender === 'user'))
 	})
 
 	// The transcript opens once it has rows, with no glide, also when its history

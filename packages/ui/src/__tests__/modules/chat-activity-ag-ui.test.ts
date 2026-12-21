@@ -218,6 +218,33 @@ describe('readAgUiActivity', () => {
 		})
 	})
 
+	it('takes the open question off a quote that a new run leaves with no answer, and keeps an answer', () => {
+		const asked = fold([
+			start('c1', 'deploy'),
+			{
+				type: 'RUN_FINISHED',
+				outcome: {
+					type: 'interrupt',
+					interrupts: [
+						{ id: 'i1', reason: 'tool_approval', message: 'Deploy now?', toolCallId: 'c1' },
+						{ id: 'i2', reason: 'confirm' },
+					],
+				},
+			},
+		])
+
+		const next = readAgUiActivity(decideAgUiActivity(asked, 'i2', 'approved'), {
+			type: 'RUN_STARTED',
+			threadId: 't',
+			runId: 'run-2',
+		})
+
+		expect(next.events.map((event) => event.quote)).toEqual([
+			{ text: 'Deploy now?' },
+			{ text: 'confirm', decision: 'approved' },
+		])
+	})
+
 	it('names the subagent of an interrupt after the subagent ends', () => {
 		const log = fold([
 			{ type: 'SUBAGENT_STARTED', subagentRunId: 'r1', name: 'Tester' },

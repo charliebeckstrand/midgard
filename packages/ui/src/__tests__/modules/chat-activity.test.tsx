@@ -819,6 +819,27 @@ describe('a quote that waits for the reader', () => {
 		expect(screen.getByText('You approved').closest('p')).toHaveFocus()
 	})
 
+	it('keeps the focus on the record when the result of the step comes as its detail', async () => {
+		const user = setupUser()
+
+		const { rerender } = renderUI(<ChatActivity events={[asks('pending')]} onDecide={() => {}} />)
+
+		await user.click(screen.getByRole('button', { name: 'Approve' }))
+
+		rerender(<ChatActivity events={[asks('approved')]} onDecide={() => {}} />)
+
+		rerender(
+			<ChatActivity
+				events={[{ ...asks('approved'), status: 'done', detail: 'Merged.' }]}
+				onDecide={() => {}}
+			/>,
+		)
+
+		expect(screen.getByRole('button', { name: 'Details' })).toBeInTheDocument()
+
+		expect(screen.getByText('You approved').closest('p')).toHaveFocus()
+	})
+
 	it('leaves the focus where the reader moved it before the owner writes the answer', async () => {
 		const user = setupUser()
 
