@@ -199,8 +199,10 @@ export class HighlightSpeech extends EventTarget {
 	}
 
 	/**
-	 * Speaks the text from the spoken word, or from the start. Call it from the
-	 * event of a user gesture, because a browser speaks only after one.
+	 * Speaks the text from the word at which the speech stopped: the last word
+	 * that the engine reported, else the word of the last seek or speak, else the
+	 * start. Call it from the event of a user gesture, because a browser speaks
+	 * only after one.
 	 */
 	play(): void {
 		if (!this.#paused) return
@@ -220,7 +222,10 @@ export class HighlightSpeech extends EventTarget {
 		this.#speak(synthesis, this.#from)
 	}
 
-	/** Stops the speech at the spoken word, so that a play speaks from it. */
+	/**
+	 * Stops the speech at its word: the last word that the engine reported, else
+	 * the word from which it started to speak. A play speaks from that word.
+	 */
 	pause(): void {
 		if (this.#paused) return
 
