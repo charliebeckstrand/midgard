@@ -157,6 +157,13 @@ describe('Audio', () => {
 		expect(audio.sources).toHaveLength(1)
 
 		await act(() => start)
+
+		act(() => playback.pause())
+
+		await act(() => playback.play())
+
+		// The next play keeps the context of the first.
+		expect(audio.made).toBe(1)
 	})
 
 	it('holds the time at its start until the sound reaches the speaker', async () => {

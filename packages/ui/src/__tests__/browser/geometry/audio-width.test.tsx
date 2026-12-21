@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Audio } from '../../../components/audio'
-import { renderUI, screen } from '../../helpers'
+import { present, renderUI, screen } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 
 // The least width of the seek bar, in rem (`min-w-32`).
@@ -26,5 +26,37 @@ describe('audio width (real browser)', () => {
 		expect(seek.getBoundingClientRect().width).toBeGreaterThanOrEqual(
 			SEEK_MIN_REM * rem - HALF_PIXEL,
 		)
+	})
+	it('gives the seek bar the room between the button and the time', () => {
+		renderUI(
+			<div style={{ width: '600px' }}>
+				<Audio />
+			</div>,
+		)
+
+		const row = screen.getByRole('group', { name: 'Audio player' })
+
+		const seek = present(
+			screen.getByRole('slider', { name: 'Seek' }).closest('[data-slot="slider"]'),
+			'seek bar',
+		)
+
+		const play = screen.getByRole('button', { name: 'Play' })
+
+		const time = present(row.lastElementChild, 'time')
+
+		const gap = Number.parseFloat(getComputedStyle(row).columnGap)
+
+		// The seek bar starts and ends one gap from its neighbors, so it takes each
+		// pixel that is left.
+		expect(
+			time.getBoundingClientRect().left - seek.getBoundingClientRect().right,
+		).toBeLessThanOrEqual(gap + HALF_PIXEL)
+
+		expect(
+			seek.getBoundingClientRect().left - play.getBoundingClientRect().right,
+		).toBeLessThanOrEqual(gap + HALF_PIXEL)
+
+		expect(seek.getBoundingClientRect().width).toBeGreaterThan(400)
 	})
 })
