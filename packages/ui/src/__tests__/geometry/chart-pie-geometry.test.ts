@@ -84,6 +84,23 @@ describe('pieCentroidRadius', () => {
 describe('pieSlices', () => {
 	const FRAME = { cx: 100, cy: 100, radius: 80 }
 
+	it('draws a slice that sweeps almost the whole circle', () => {
+		const slices = [
+			...pieSlices([5_000_000, 1], FRAME),
+			...pieSlices([5_000_000, 1], { ...FRAME, innerRadius: 48 }),
+		].filter((slice) => slice.index === 0)
+
+		expect(slices).toHaveLength(2)
+
+		// Each ring of the slice reaches the foot of its circle, across from the
+		// boundary at the top.
+		expect(slices[0]?.d).toContain('100 180')
+
+		expect(slices[1]?.d).toContain('100 180')
+
+		expect(slices[1]?.d).toContain('100 148')
+	})
+
 	it('rounds every path coordinate as the other mark builders do', () => {
 		const paths = [
 			...pieSlices([3, 5, 7], { ...FRAME, pad: 4 }),
