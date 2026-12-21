@@ -6,6 +6,7 @@ import { useIdScope } from '../../hooks/use-id-scope'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { isComposing } from '../../utilities/is-composing'
+import { isWindowBlur } from '../../utilities/is-window-blur'
 import { ControlContext, useControl } from '../control/context'
 import { CopyButton } from '../copy-button'
 import { Label } from '../fieldset'
@@ -24,7 +25,7 @@ const SHORT_HEX = /^#?[0-9a-f]{3,4}$/i
  * panel's color. The eyedropper comes before the copy button, so the copy
  * button keeps its place when the eyedropper shows after hydration.
  * A 6 or 8 digit hex commits as the reader types it. A 3 or 4 digit shorthand
- * commits on blur and on Enter.
+ * commits on blur and on Enter, but not on a blur of the window.
  *
  * @remarks The hex input and its label are sub-parts, not the field control.
  * They opt out of an enclosing `<Control>` / `<Field>`, so they do not take
@@ -72,9 +73,9 @@ export function ColorHexInput() {
 	}
 
 	const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
-		commitShorthand(event.target.value)
+		if (!isWindowBlur(event)) commitShorthand(event.target.value)
 
-		draft.onBlur()
+		draft.onBlur(event)
 	}
 
 	// The default of Enter stays, so Enter submits an enclosing form.
