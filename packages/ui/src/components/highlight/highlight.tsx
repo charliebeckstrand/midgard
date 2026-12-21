@@ -99,11 +99,14 @@ function mediaTarget(
 ): PressTarget {
 	return {
 		reset: () => {
-			clock.stop()
-
 			media.pause()
 
 			media.currentTime = 0
+
+			// The stop comes after the pause and the seek. Some media fire their
+			// events at once, such as the playback of an `Audio`. A read at a time
+			// past the start then starts the read-along again.
+			clock.stop()
 		},
 		move: (index) => {
 			clock.start()

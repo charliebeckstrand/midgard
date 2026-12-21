@@ -83,3 +83,5 @@ Tests run in UTC and `en-US`, and a jsdom case of `ui` fetches only a local URL.
 
 10.19 A setup file or a Vitest config imports as little of the source as it can (`preload-boundary.test.ts`, `vitest-config-boundary.test.ts`).
 A change to a file that it reaches runs or uncaches each file of the project again.
+Thus a test file of `integration` that reaches a loader of `helpers/lazy-modules.ts` imports `setup/lazy-modules.ts` itself.
+The import comes after its other imports, so that the load binds the doubles of its `vi.mock` calls.

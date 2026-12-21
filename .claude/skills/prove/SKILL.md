@@ -92,6 +92,7 @@ The script prints the table, at most 40 lines, and writes `<out>/hunks.tsv` with
 
 4.1 The mutant mode measures what the tests of a unit miss.
 The [`seeder`](../../agents/seeder.md) agent writes the bugs from the source of the unit, and a hook stops it from reading a test.
+It has no tool that reads a file past the hook (`seeder-blind-boundary.test.ts`).
 An author who read the tests writes bugs that the tests catch, so do not write the bugs yourself after you read the tests.
 
 4.2 The file of `--mutants` is a JSON array of edits, each with `path`, `find`, `replace`, and `bug`.

@@ -1,5 +1,6 @@
 import { clamp } from '../../utilities/clamp'
 import { noop } from '../../utilities/noop'
+import { claimSound, releaseSound } from '../../utilities/sounding-playback'
 
 // The sample rate of the decoded audio. A context of another rate resamples it
 // when it plays. 48 kHz is the rate of the output of most phones.
@@ -26,6 +27,9 @@ type AudioSessionNavigator = Navigator & { audioSession?: { type: string } }
  * new `src`, `loadedmetadata` and `durationchange` when the audio is decoded,
  * `play` at once on `play()`, `playing` when the first sample is audible,
  * `pause`, `seeked`, `ended`, and `error`.
+ *
+ * One playback of `ui` sounds at a time: a play pauses the `Audio` or the
+ * `HighlightSpeech` that plays, and that one stays paused after this one ends.
  */
 export class AudioPlayback extends EventTarget {
 	#context: AudioContext | null = null
@@ -161,6 +165,8 @@ export class AudioPlayback extends EventTarget {
 		this.#paused = false
 
 		this.#startAt = undefined
+
+		claimSound(this)
 
 		this.#fire('play')
 
@@ -352,6 +358,8 @@ export class AudioPlayback extends EventTarget {
 		cancelAnimationFrame(this.#frame)
 
 		this.#paused = true
+
+		releaseSound(this)
 
 		this.#fire('pause')
 	}
