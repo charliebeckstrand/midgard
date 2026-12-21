@@ -16,7 +16,7 @@ import { registerKeyboardLayer } from './overlay-keyboard-layers'
  * page goes to it.
  * @param active - Whether the box is fixed to the viewport and on screen.
  * @param hold - Whether the box holds its fit as the keyboard goes down, until
- * the overlay closes.
+ * the overlay closes or the screen turns.
  * @internal
  */
 export function useOverlayKeyboard(

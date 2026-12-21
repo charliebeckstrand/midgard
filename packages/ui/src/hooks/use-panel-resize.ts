@@ -211,7 +211,8 @@ export type PanelResize = {
 	moved: boolean
 	/**
 	 * The committed size, at most the ceiling of the screen now, or `null` while the
-	 * panel sits at its variant's.
+	 * panel sits at its variant's. A press gives the size that the panel has, also
+	 * past the ceiling.
 	 */
 	size: number | null
 	/**
@@ -352,13 +353,15 @@ export function usePanelResize({
 
 	const [ceiling, setCeiling] = useState(Number.POSITIVE_INFINITY)
 
-	const size = chosen === null ? null : Math.min(chosen, ceiling)
-
 	// The input that set the size last: a pointer while its gesture is in flight,
 	// or an arrow key until the next press. A release or a close clears it.
 	const [gesture, setGesture] = useState<'pointer' | 'key' | null>(null)
 
 	const dragging = gesture === 'pointer'
+
+	// A press takes the size that the panel has, also past the ceiling, so the
+	// press moves nothing.
+	const size = chosen === null || dragging ? chosen : Math.min(chosen, ceiling)
 
 	const [moved, setMoved] = useState(false)
 

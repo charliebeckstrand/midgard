@@ -92,6 +92,15 @@ describe('usePanelResize', () => {
 			expect(getFloor).not.toHaveBeenCalled()
 		})
 
+		// A box can state a height past the ceiling, such as one of a short window.
+		it('keeps the size of a panel over its ceiling on a press', () => {
+			const { result } = renderAttached('bottom', undefined, 200)
+
+			press(result)
+
+			expect(result.current.size).toBe(300)
+		})
+
 		it('ignores a press before the panel mounts', () => {
 			const { result, getFloor } = renderResize()
 

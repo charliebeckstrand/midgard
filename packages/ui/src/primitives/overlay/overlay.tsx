@@ -57,8 +57,9 @@ export type OverlayProps = {
 	 * How the box of an overlay fixed to the viewport follows the on-screen
 	 * keyboard of a field in it. `follow` fits the box to the keyboard as it
 	 * goes up and down, so a panel docked to an edge stays on that edge. `hold`
-	 * fits the box as the keyboard goes up, and keeps that box until the overlay
-	 * closes, so a floating panel does not move as the keyboard goes down. Only
+	 * fits the box as the keyboard goes up, so a floating panel does not move as
+	 * the keyboard goes down. The box stays until the overlay closes or the screen
+	 * turns. Only
 	 * the overlay of the focused field follows the keyboard. An overlay under it
 	 * keeps its box, and it does not move when iOS pans the page.
 	 * @defaultValue 'follow'
