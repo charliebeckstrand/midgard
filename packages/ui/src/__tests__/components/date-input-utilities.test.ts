@@ -88,12 +88,21 @@ describe('editDateText', () => {
 		['types a digit over the month and the day', 'MM/DD/YYYY', '12/25/2026', '0|/2026', '0|//2026'],
 		['deletes the end after an emptied month', 'MM/DD/YYYY', '/25/2026', '/2|', '/2|'],
 		[
-			'masks a paste that adds a separator',
+			'drops the day of a paste over the month',
 			'MM/DD/YYYY',
 			'12/25/2026',
 			'1/5|/25/2026',
-			'01/05/|2520',
+			'01|/25/2026',
 		],
+		[
+			'fills the month and the day from a paste over both',
+			'MM/DD/YYYY',
+			'12/25/2026',
+			'0105|/2026',
+			'01/05|/2026',
+		],
+		['reads the separator of a paste', 'MM/DD/YYYY', '12/25/2026', '1-5|/2026', '01/05|/2026'],
+		['steps before the first of two trailing separators', 'MM/DD/YYYY', '12//', '12|/', '12|//'],
 	] as const)('%s', ([, format, held, edited, result]) => {
 		const cursor = edited.indexOf('|')
 
@@ -119,6 +128,35 @@ describe('editDateText', () => {
 				)
 
 				expect([text, caret]).toEqual([kept, start])
+			}
+		}
+	})
+
+	it('changes no segment that a paste over a range does not replace', () => {
+		const held = '12/25/2026'
+
+		const parts = held.split('/')
+
+		const segmentAt = (offset: number) => held.slice(0, offset).split('/').length - 1
+
+		for (const pasted of ['3', '/', '1/5', '0105', '1-5', '1/', '25/2', '01/05/2027', 'a']) {
+			for (let start = 0; start < held.length; start++) {
+				for (let end = start; end < held.length; end++) {
+					const raw = held.slice(0, start) + pasted + held.slice(end)
+
+					const { text } = editDateText(
+						{ held, raw, cursor: start + pasted.length, forward: false },
+						'MM/DD/YYYY',
+					)
+
+					const kept = (index: number) => index < segmentAt(start) || index > segmentAt(end)
+
+					const outside = (all: string[]) => all.filter((_, index) => kept(index))
+
+					expect(text.split('/')).toHaveLength(3)
+
+					expect(outside(text.split('/')), raw).toEqual(outside(parts))
+				}
 			}
 		}
 	})

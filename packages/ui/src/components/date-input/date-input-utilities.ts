@@ -282,7 +282,8 @@ type DateTextEdit = {
  * the caret. A short or an empty segment stays open there, and a full one drops
  * the digits past its length. Thus an edit of the month changes no digit of the
  * day or the year. A separator typed after a digit of a segment steps to the next
- * segment. A paste that adds separators masks the full text again.
+ * segment. A paste fills the segments that it replaces, from the first, and drops
+ * the rest.
  *
  * @see {@link padDateText} for the close of a short segment.
  * @internal
@@ -295,7 +296,7 @@ export function editDateText(
 
 	// The mask adds a deleted trailing separator again. So a backward delete takes
 	// the digit before it too, and a forward delete steps past it.
-	if (held.endsWith(separator) && raw === held.slice(0, -1)) {
+	if (cursor === raw.length && raw + separator === held) {
 		return forward
 			? { text: held, caret: held.length }
 			: { text: raw.slice(0, -1), caret: raw.length - 1 }
@@ -309,15 +310,19 @@ export function editDateText(
 			.map((piece, index) => piece.replace(/\D/g, '').slice(0, segments[index]?.length))
 			.join(separator)
 
-	if (cursor >= raw.length) {
+	// Masks the text up to the caret, from the segment that the edit starts in.
+	const maskEnd = (text: string) => {
 		let head = held
 
-		while (!raw.startsWith(head)) head = head.slice(0, -1)
+		while (!text.startsWith(head)) head = head.slice(0, -1)
 
-		// The segments that the edit leaves as they are.
 		head = head.slice(0, head.lastIndexOf(separator) + 1)
 
-		const text = head + maskDateText(raw.slice(head.length), format, separators(head))
+		return head + maskDateText(text.slice(head.length), format, separators(head))
+	}
+
+	if (cursor >= raw.length) {
+		const text = maskEnd(raw)
 
 		return { text, caret: text.length }
 	}
@@ -329,15 +334,23 @@ export function editDateText(
 	// One separator more than the text can hold is a step, not text.
 	const steps = typed.endsWith(separator) && separators(raw) > separators(held)
 
-	const before = steps ? typed.slice(0, -1) : typed
+	let before = steps ? typed.slice(0, -1) : typed
 
-	const missing = separators(held) - separators(before + after)
+	// The text after the caret keeps its segments, so the text before it has the
+	// segments up to this one.
+	const last = separators(held) - separators(after)
 
-	if (missing < 0) {
-		return { text: maskDateText(raw, format), caret: maskDateText(typed, format).length }
+	// A paste over several segments fills them from the first, and the rest drops.
+	const deleted = separators(before) < last && held.startsWith(before)
+
+	if (separators(before) !== last && !deleted) {
+		before = maskEnd(before)
+			.split(separator)
+			.slice(0, last + 1)
+			.join(separator)
 	}
 
-	const text = fit(before + separator.repeat(missing) + after)
+	const text = fit(before + separator.repeat(last - separators(before)) + after)
 
 	const caret = fit(before).length
 
