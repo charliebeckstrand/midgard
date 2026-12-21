@@ -54,6 +54,53 @@ describe('useKeyboardFocusWithin', () => {
 		expect(held('second')).toBe('true')
 	})
 
+	it('stays away after Escape while the focus passes a control that does not count', async () => {
+		function Tile() {
+			const ref = useRef<HTMLElement | null>(null)
+
+			const held = useKeyboardFocusWithin(ref, true, '[data-own-tooltip]')
+
+			return (
+				<>
+					<section ref={ref} aria-label="tile" data-held={held}>
+						<button type="button">Move</button>
+						<button type="button" data-own-tooltip="">
+							Expand
+						</button>
+						<button type="button">Remove</button>
+					</section>
+					<button type="button">Outside</button>
+				</>
+			)
+		}
+
+		const user = setupUser()
+
+		renderUI(<Tile />)
+
+		await user.tab()
+
+		expect(held('tile')).toBe('true')
+
+		await user.keyboard('{Escape}')
+
+		expect(held('tile')).toBe('false')
+
+		await user.tab()
+
+		await user.tab()
+
+		expect(screen.getByRole('button', { name: 'Remove' })).toHaveFocus()
+
+		expect(held('tile')).toBe('false')
+
+		await user.tab()
+
+		await user.tab({ shift: true })
+
+		expect(held('tile')).toBe('true')
+	})
+
 	it('lets go when a removal moves the focus to another scope with no blur', async () => {
 		const user = setupUser()
 
