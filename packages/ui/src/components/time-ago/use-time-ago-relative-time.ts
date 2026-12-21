@@ -80,11 +80,13 @@ type RelativeTimeResult = {
  *
  * @returns The parsed date, a validity flag, a pending flag, and the formatted relative text.
  * @remarks
- * Client-only clock. `now` is `null` until a post-mount effect establishes it.
+ * Client-only clock. `clock` is `null` until a post-mount effect establishes it.
  * The first render on both server and client therefore emits `serverText`, or
  * an empty `text` without one, so hydration matches. Picks the display unit
  * by the rounded magnitude, caches one `Intl.RelativeTimeFormat` per locale,
  * and clamps an explicit `interval` with {@link resolveRefreshInterval}.
+ * A `value` of another instant sets the clock before React commits it, so its
+ * first text does not read the clock of the tick before.
  * @internal
  */
 export function useTimeAgoRelativeTime({
@@ -96,13 +98,32 @@ export function useTimeAgoRelativeTime({
 }: RelativeTimeOptions): RelativeTimeResult {
 	// Client-only clock: null until mount. The first render (server and client)
 	// writes no relative text of its own, so hydration matches.
-	const [now, setNow] = useState<Date | null>(null)
+	const [clock, setClock] = useState<Date | null>(null)
 
 	const then = useMemo(() => (value instanceof Date ? value : new Date(value)), [value])
 
-	const valid = !Number.isNaN(then.getTime())
+	const instant = then.getTime()
 
-	const diffMs = valid && now ? then.getTime() - now.getTime() : 0
+	const valid = !Number.isNaN(instant)
+
+	const [prevInstant, setPrevInstant] = useState(instant)
+
+	// `Object.is`, because an invalid date gives `NaN`, which does not equal itself.
+	const changed = !Object.is(instant, prevInstant)
+
+	// An updater reads the time. The React Compiler keeps the result of a
+	// `new Date()` in the render, so each later change gets the first time.
+	if (changed) {
+		setPrevInstant(instant)
+
+		setClock(() => new Date())
+	}
+
+	// React renders again with the new clock before it commits, so this render
+	// gives no age from the old one to `formatValue`.
+	const now = changed ? null : clock
+
+	const diffMs = valid && now ? instant - now.getTime() : 0
 
 	const absMs = Math.abs(diffMs)
 
@@ -114,9 +135,9 @@ export function useTimeAgoRelativeTime({
 		// Establishes the clock after mount, then refreshes on the computed cadence
 		// through a shared per-cadence ticker (one timer for every same-cadence
 		// TimeAgo on the page, paused while the tab is hidden).
-		setNow(new Date())
+		setClock(new Date())
 
-		return subscribeTick(intervalMs, () => setNow(new Date()))
+		return subscribeTick(intervalMs, () => setClock(new Date()))
 	}, [intervalMs, valid])
 
 	if (!valid) return { then, valid, pending: false, text: '' }
