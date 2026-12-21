@@ -94,6 +94,14 @@ describe('Audio', () => {
 		expect(getSlot(container, 'audio')).toHaveAttribute('hidden')
 	})
 
+	it('disables each control with disabled', async () => {
+		const { play, seek } = await renderAudio({ disabled: true })
+
+		expect(play).toBeDisabled()
+
+		expect(seek).toBeDisabled()
+	})
+
 	it('takes the name of the group from aria-label', async () => {
 		await renderAudio({ 'aria-label': 'The story' })
 

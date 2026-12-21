@@ -34,7 +34,7 @@ function moveTo(playback: AudioPlayback, time: number) {
  */
 export type AudioProps = Omit<
 	ComponentProps<'fieldset'>,
-	'children' | 'disabled' | 'form' | 'name' | 'ref' | 'aria-label'
+	'children' | 'form' | 'name' | 'ref' | 'aria-label'
 > & {
 	/** The address of the audio. A `src` from another origin needs CORS. */
 	src?: string
@@ -60,7 +60,8 @@ export type AudioProps = Omit<
  * each other prop goes on the group of the controls.
  *
  * The group is a `<fieldset>` with no legend. It has the name "Audio player",
- * or the `aria-label` of the caller. The play button is a toggle with the
+ * or the `aria-label` of the caller. `disabled` disables each control of the
+ * group, as on each `<fieldset>`. The play button is a toggle with the
  * fixed name "Play", and it is pressed while the audio plays. A play that
  * cannot start, such as for an audio that did not load, leaves the audio
  * paused, so the button comes up.
