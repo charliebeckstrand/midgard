@@ -21,6 +21,7 @@ describe('wysiwyg schema', () => {
 	it.each([
 		['a block', '| a |\n| --- |\n| b |'],
 		['an inline construct', 'an ![image](https://example.com/a.png) inline'],
+		['an inline construct in a link', 'a [![CI](/b.svg)](/ci) **![a](/b) c**'],
 	])('keeps the source of %s that the schema does not hold across the DOM', (_, markdown) => {
 		expect(throughDOM(markdown)).toBe(markdown)
 	})
@@ -42,6 +43,33 @@ describe('wysiwyg schema', () => {
 		host.innerHTML = '<ul><li><p>a</p></li><li><p>b</p></li></ul>'
 
 		expect(serializeMarkdown(DOMParser.fromSchema(schema).parse(host))).toBe('- a\n- b')
+	})
+
+	it.each([
+		['0', 0],
+		['999999999', 999_999_999],
+		['1000000000', 1],
+		['-1', 1],
+		['', 1],
+		['a', 1],
+		['2.5', 2],
+	])(
+		'reads the start %j of a list as the browser does, when a marker can hold it',
+		(start, first) => {
+			const host = document.createElement('div')
+
+			host.innerHTML = `<ol start="${start}"><li><p>a</p></li></ol>`
+
+			expect(serializeMarkdown(DOMParser.fromSchema(schema).parse(host))).toBe(`${first}. a`)
+		},
+	)
+
+	it('starts a list at 1 when a marker cannot hold the number of its last item', () => {
+		const host = document.createElement('div')
+
+		host.innerHTML = '<ol start="999999999"><li><p>a</p></li><li><p>b</p></li></ol>'
+
+		expect(serializeMarkdown(DOMParser.fromSchema(schema).parse(host))).toBe('1. a\n2. b')
 	})
 
 	it('reads a Google Docs paste as its own bold, not as bold in whole', () => {
