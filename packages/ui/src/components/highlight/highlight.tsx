@@ -102,9 +102,9 @@ function mediaTarget(
 
 			media.currentTime = 0
 
-			// The stop comes after the pause and the seek. A media can fire their
-			// events at once, such as the playback of an `Audio`, and a read at a
-			// time past the start starts the read-along again.
+			// The stop comes after the pause and the seek. Some media fire their
+			// events at once, such as the playback of an `Audio`. A read at a time
+			// past the start then starts the read-along again.
 			clock.stop()
 		},
 		move: (index) => {
