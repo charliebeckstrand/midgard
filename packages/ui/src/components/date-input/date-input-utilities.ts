@@ -20,7 +20,7 @@ type DatePart = 'month' | 'day' | 'year'
 type Segment = {
 	part: DatePart
 	length: number
-	/** Highest value the segment can hold; a digit that would exceed it pads the segment and carries over. */
+	/** Highest value the segment can hold; at the end of the text, a digit that would exceed it pads the segment and carries over. */
 	cap?: number
 }
 
@@ -281,9 +281,9 @@ type DateTextEdit = {
  * Before the end, each separator keeps its place. A short or an empty segment
  * stays open there, and a full one drops the digits past its length. Thus an
  * edit of the month changes no digit of the day or the year. A delete of one
- * separator moves only the caret, and a separator typed before a separator
- * steps past it. An edit that removes a separator with other text, or that
- * adds one, masks the full text again.
+ * separator moves only the caret, and a separator typed after a digit of a
+ * segment steps to the next segment. An edit that removes or adds a separator
+ * with other text, such as a cut or a paste, masks the full text again.
  *
  * @see {@link padDateText} for the close of a short segment.
  * @internal
@@ -320,12 +320,18 @@ export function editDateText(
 		return { text: held, caret: forward ? cursor + 1 : cursor }
 	}
 
-	const stepsPast =
-		separators(raw) > separators(held) && before.endsWith(separator) && after.startsWith(separator)
+	const typed = cursor - 1
 
-	const kept = stepsPast ? before + after.slice(1) : raw
+	if (before.endsWith(separator) && held === raw.slice(0, typed) + after) {
+		const next = held.indexOf(separator, typed)
 
-	if (separators(kept) !== separators(held)) {
+		// At the start of a segment, the separator of the segment before is there.
+		const steps = next !== -1 && typed > 0 && held[typed - 1] !== separator
+
+		return { text: held, caret: steps ? next + 1 : typed }
+	}
+
+	if (separators(raw) !== separators(held)) {
 		return { text: maskDateText(raw, format), caret: maskDateText(before, format).length }
 	}
 
@@ -335,7 +341,7 @@ export function editDateText(
 			.map((piece, index) => piece.replace(/\D/g, '').slice(0, segments[index]?.length))
 			.join(separator)
 
-	return { text: fit(kept), caret: fit(before).length }
+	return { text: fit(raw), caret: fit(before).length }
 }
 
 /**
