@@ -310,7 +310,8 @@ export function resolveQuantileBins(
 
 	// The painted buckets are the edges the data actually produced: `min`, each
 	// threshold, `max`. A flat domain (no thresholds) is one bin, otherwise at
-	// most the requested count, so a color never maps onto a bucket the data can't fill.
+	// most the requested count. A color thus never maps onto a bucket the data
+	// can't fill.
 	const edges = [min, ...thresholds, max]
 
 	return {
