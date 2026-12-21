@@ -1,75 +1,60 @@
 'use client'
 
-import type { RefObject } from 'react'
 import { useEffect, useState } from 'react'
 import { useAnimationFrame } from '../../hooks/use-animation-frame'
+import type { AudioPlayback } from './audio-playback'
 
 // The events after which the play state, the time, or the length can differ.
-// At its end, a media is paused and fires `pause`, so `ended` adds nothing.
-const EVENTS = [
-	'play',
-	'pause',
-	'timeupdate',
-	'durationchange',
-	'loadedmetadata',
-	'seeked',
-	'emptied',
-] as const
+// At its end, the playback is paused and fires `pause`, so `ended` adds nothing.
+const EVENTS = ['play', 'pause', 'durationchange', 'loadedmetadata', 'seeked', 'emptied'] as const
 
-/** The state of an audio element that the player shows. @internal */
+/** The state of the playback that the player shows. @internal */
 export type AudioState = {
 	/** Whether the audio is paused. */
 	paused: boolean
 	/** The time of the audio, in seconds. */
 	time: number
-	/** The length of the audio in seconds, or `NaN` before the browser knows it. */
+	/** The length of the audio in seconds, or `NaN` before it is decoded. */
 	duration: number
 }
 
 const INITIAL: AudioState = { paused: true, time: 0, duration: Number.NaN }
 
 /**
- * The state of the audio element in `media`, and `show`, which shows a new
- * time before the element reports it.
+ * The state of `playback`, and `show`, which shows a new time before the
+ * playback reports it.
  *
- * @remarks The hook reads the element when the effect runs, so an audio that
- * loaded before then shows its length. After that, it reads the element after
- * each event that can change the state. `timeupdate` fires only a few times
- * each second, so while the audio plays, the hook also reads the element once
- * each frame. The element must be in the ref when the effect
- * runs, so render it in the same commit as the caller.
+ * @remarks The hook reads the playback when the effect runs, and after each
+ * event that can change the state. While the audio plays, the time moves each
+ * frame, so the hook also reads the playback once each frame.
  * @internal
  */
-export function useAudioState(media: RefObject<HTMLAudioElement | null>) {
+export function useAudioState(playback: AudioPlayback) {
 	const [state, setState] = useState(INITIAL)
 
 	const frame = useAnimationFrame()
 
 	useEffect(() => {
-		const element = media.current
-
-		if (!element) return
-
-		// While the audio plays, the time moves each frame, so the hook reads it
-		// each frame. The thumb then moves smoothly.
+		// While the audio plays, the hook reads the time each frame, so the thumb
+		// moves smoothly.
 		const tick = () => {
-			setState({ paused: element.paused, time: element.currentTime, duration: element.duration })
+			setState({ paused: playback.paused, time: playback.currentTime, duration: playback.duration })
 
-			if (!element.paused) frame.set(tick)
+			if (!playback.paused) frame.set(tick)
 		}
 
 		tick()
 
-		for (const type of EVENTS) element.addEventListener(type, tick)
+		for (const type of EVENTS) playback.addEventListener(type, tick)
 
 		return () => {
 			frame.clear()
 
-			for (const type of EVENTS) element.removeEventListener(type, tick)
+			for (const type of EVENTS) playback.removeEventListener(type, tick)
 		}
-	}, [media, frame])
+	}, [playback, frame])
 
-	// A seek shows its time at once, before the element fires `seeked`. Thus a
+	// A seek shows its time at once, before the playback fires `seeked`. Thus a
 	// drag of the seek bar does not snap back for a frame.
 	const show = (time: number) => setState((current) => ({ ...current, time }))
 

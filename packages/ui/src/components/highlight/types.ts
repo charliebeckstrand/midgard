@@ -11,3 +11,19 @@ export type HighlightWord = {
 	/** The time, in seconds from the start of the media, at which the word ends. */
 	end: number
 }
+
+/**
+ * The media that a {@link Highlight} follows: an `<audio>` or `<video>`
+ * element, or the playback of an `Audio`. It reads the time and the play
+ * state, moves the time, plays, pauses, and listens to the media events.
+ */
+export type HighlightMedia = EventTarget & {
+	/** The time of the media, in seconds. A set moves the media. */
+	currentTime: number
+	/** Whether the media is paused. */
+	readonly paused: boolean
+	/** Plays the media. */
+	play(): Promise<void>
+	/** Pauses the media. */
+	pause(): void
+}

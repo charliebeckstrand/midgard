@@ -5,11 +5,12 @@ import type { ComponentProps, ReactNode, RefObject } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useKeyedStore } from '../../hooks/use-keyed-store'
 import { TOUCH_MULTI_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
+import { noop } from '../../utilities/noop'
 import type { HighlightContextValue, HighlightLeaf } from './context'
 import { HighlightContext } from './context'
 import type { HighlightRange } from './highlight-words'
 import { alignWords, wordStarts } from './highlight-words'
-import type { HighlightWord } from './types'
+import type { HighlightMedia, HighlightWord } from './types'
 import type { HighlightClock } from './use-highlight-clock'
 import { useHighlightClock } from './use-highlight-clock'
 
@@ -22,11 +23,12 @@ export type HighlightProps = ComponentProps<'div'> & {
 	 */
 	words: readonly HighlightWord[]
 	/**
-	 * The audio or video element that speaks the words. The `Highlight` reads
-	 * the ref when it mounts and when `words` changes. Thus render the element
-	 * in the same commit as the `Highlight`.
+	 * The media that speaks the words: an audio or video element, or the
+	 * playback of an `Audio`. The `Highlight` reads the ref when it mounts and
+	 * when `words` changes. Thus render the media in the same commit as the
+	 * `Highlight`.
 	 */
-	media: RefObject<HTMLMediaElement | null>
+	media: RefObject<HighlightMedia | null>
 	/** The content. Each {@link HighlightText} inside it, at any depth, takes part. */
 	children: ReactNode
 }
@@ -55,17 +57,19 @@ function isDoublePress(last: Press | null, next: Press): boolean {
 }
 
 /** Moves `media` to `time`. No time moves nothing. */
-function moveMedia(media: HTMLMediaElement, time: number | undefined) {
+function moveMedia(media: HighlightMedia, time: number | undefined) {
 	if (time !== undefined) media.currentTime = time
 }
 
 /** Moves `media` to `time` and plays it, for a double click or a double tap. */
-function playFrom(media: HTMLMediaElement, time: number | undefined) {
+function playFrom(media: HighlightMedia, time: number | undefined) {
 	if (time === undefined) return
 
 	media.currentTime = time
 
-	if (media.paused) void media.play()
+	// A play that cannot start leaves the media paused, so a refusal needs no
+	// handling here.
+	if (media.paused) media.play().catch(noop)
 }
 
 /**
@@ -74,7 +78,7 @@ function playFrom(media: HTMLMediaElement, time: number | undefined) {
  * lights no word. A single press on another word moves the media to the word.
  */
 function pressWord(
-	media: HTMLMediaElement,
+	media: HighlightMedia,
 	clock: Pick<HighlightClock, 'start' | 'stop'>,
 	word: Element,
 	time: number | undefined,

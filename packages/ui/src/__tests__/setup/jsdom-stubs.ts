@@ -39,6 +39,36 @@ if (typeof window.IntersectionObserver !== 'function') {
 	window.IntersectionObserver = StubIntersectionObserver
 }
 
+// jsdom has no Web Audio, which the playback of an `Audio` uses. The stub
+// decodes nothing, so a page with an `Audio` renders its player before the
+// load. A case that plays the audio stubs Web Audio itself
+// (`helpers/stub-web-audio.ts`).
+if (typeof window.AudioContext !== 'function') {
+	class PendingAudioContext extends EventTarget {
+		readonly currentTime = 0
+
+		readonly state = 'suspended'
+
+		resume(): Promise<void> {
+			return Promise.resolve()
+		}
+
+		close(): Promise<void> {
+			return Promise.resolve()
+		}
+
+		decodeAudioData(): Promise<AudioBuffer> {
+			return new Promise(() => {})
+		}
+	}
+
+	Object.defineProperty(window, 'AudioContext', {
+		writable: true,
+		configurable: true,
+		value: PendingAudioContext,
+	})
+}
+
 // Node 25 puts `localStorage` and `sessionStorage` on `globalThis` before the
 // jsdom environment fills it. jsdom does not replace a key that is already
 // there, so its store never lands. Without a `--localstorage-file` path, Node's

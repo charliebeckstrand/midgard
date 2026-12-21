@@ -425,6 +425,27 @@ describe('Highlight', () => {
 		expect(play).toHaveBeenCalledOnce()
 	})
 
+	it('handles a play of a double press that the media refuses', () => {
+		const { container, audio } = renderReadAlong()
+
+		stubPlay(audio)
+
+		const refusal = Promise.reject(new DOMException('No gesture', 'NotAllowedError'))
+
+		// The test keeps the rejection handled, so only the spy reads the catch.
+		refusal.then(undefined, () => {})
+
+		const caught = vi.spyOn(refusal, 'catch')
+
+		audio.play = () => refusal
+
+		pressAt(word(container, 'tortoise'), 1000)
+
+		pressAt(word(container, 'tortoise'), 1400)
+
+		expect(caught).toHaveBeenCalledOnce()
+	})
+
 	it('takes a third quick press as a single press', () => {
 		const { container, audio } = renderReadAlong()
 

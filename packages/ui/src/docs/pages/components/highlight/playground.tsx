@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import type { AudioPlayback } from 'ui/audio'
 import { Audio } from 'ui/audio'
 import { Heading } from 'ui/heading'
 import type { HighlightProps } from 'ui/highlight'
@@ -9,7 +10,7 @@ import story from './the-hare-and-the-tortoise.m4a?url'
 import { words } from './words.ts'
 
 export default function HighlightPlayground(props: HighlightProps) {
-	const media = useRef<HTMLAudioElement>(null)
+	const media = useRef<AudioPlayback>(null)
 
 	return (
 		<Stack gap="md">
@@ -26,9 +27,7 @@ export default function HighlightPlayground(props: HighlightProps) {
 					</Text>
 				</Stack>
 			</Highlight>
-			<Audio ref={media} src={story} preload="metadata">
-				<track kind="captions" />
-			</Audio>
+			<Audio ref={media} src={story} />
 		</Stack>
 	)
 }

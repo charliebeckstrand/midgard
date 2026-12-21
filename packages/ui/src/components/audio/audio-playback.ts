@@ -1,0 +1,312 @@
+import { clamp } from '../../utilities/clamp'
+import { noop } from '../../utilities/noop'
+
+// The audio session of Safari 17 and later. The DOM types do not have it yet.
+type AudioSessionNavigator = Navigator & { audioSession?: { type: string } }
+
+/**
+ * The playback of an `Audio`, which its ref gives. It plays the decoded audio
+ * through Web Audio, and it has the part of `HTMLMediaElement` that a reader
+ * of the time uses: `currentTime`, `duration`, `paused`, `play()`, `pause()`,
+ * and the media events. Thus a `Highlight` takes it as its `media`.
+ *
+ * @remarks `currentTime` is the time of the sound that the reader hears now.
+ * Web Audio gives the context time of the sample at the speaker
+ * (`getOutputTimestamp`), and the playback knows the context time at which
+ * its source started. Thus, after `play()`, the time stays at its start
+ * until the first sample is audible. A media element starts its time before
+ * the sound in some browsers, such as Safari on iOS.
+ *
+ * The playback fetches and decodes all of the audio before it plays, so a
+ * `src` from another origin needs CORS. It fires `emptied` when it loads a
+ * new `src`, `loadedmetadata` and `durationchange` when the audio is decoded,
+ * `play` at once on `play()`, `playing` when the first sample is audible,
+ * `pause`, `seeked`, `ended`, and `error`.
+ */
+export class AudioPlayback extends EventTarget {
+	#context: AudioContext | null = null
+
+	#buffer: AudioBuffer | null = null
+
+	// The decoded audio of the last `load`, or `null` when it did not decode.
+	#ready: Promise<AudioBuffer | null> = Promise.resolve(null)
+
+	#load: AbortController | null = null
+
+	#source: AudioBufferSourceNode | null = null
+
+	// The time of the audio at which the source starts, or the time of a pause.
+	#offset = 0
+
+	// The context time at which the source starts. It has no value while no
+	// source plays, such as while a play waits for the audio.
+	#startAt: number | undefined
+
+	#paused = true
+
+	// Each play takes a new number, and a pause takes another. A play that a
+	// pause ends while it waits for the audio thus does not start a source.
+	#run = 0
+
+	#frame = 0
+
+	/** Whether the audio is paused. */
+	get paused(): boolean {
+		return this.#paused
+	}
+
+	/** The length of the audio in seconds, or `NaN` before it is decoded. */
+	get duration(): number {
+		return this.#buffer?.duration ?? Number.NaN
+	}
+
+	/** The time, in seconds, of the sound that the reader hears now. */
+	get currentTime(): number {
+		const context = this.#context
+
+		if (this.#paused || this.#startAt === undefined || !context) return this.#offset
+
+		const heard = Math.max(0, heardTime(context) - this.#startAt)
+
+		return Math.min(this.#offset + heard, this.#buffer?.duration ?? Number.POSITIVE_INFINITY)
+	}
+
+	/** Moves the audio to `time`. While the audio plays, it plays on from there. */
+	set currentTime(time: number) {
+		const end = this.#buffer?.duration ?? Number.POSITIVE_INFINITY
+
+		this.#offset = clamp(time, 0, end)
+
+		const buffer = this.#buffer
+
+		// A play that waits for the audio starts from the new time.
+		if (this.#source && buffer) {
+			this.#stopSource()
+
+			this.#start(buffer)
+		}
+
+		this.#fire('seeked')
+	}
+
+	/** Fetches and decodes the audio at `src`. It stops the audio before. */
+	load(src: string): void {
+		this.dispose()
+
+		const controller = new AbortController()
+
+		this.#load = controller
+
+		const context = this.#ensureContext()
+
+		this.#ready = fetch(src, { signal: controller.signal })
+			.then((response) => {
+				if (!response.ok) throw new Error(`Failed to fetch audio (${response.status})`)
+
+				return response.arrayBuffer()
+			})
+			.then((data) => context.decodeAudioData(data))
+			.then((buffer) => {
+				if (controller.signal.aborted) return null
+
+				this.#buffer = buffer
+
+				this.#fire('loadedmetadata')
+
+				this.#fire('durationchange')
+
+				return buffer
+			})
+			.catch(() => {
+				if (!controller.signal.aborted) this.#fire('error')
+
+				return null
+			})
+	}
+
+	/**
+	 * Plays the audio from its time. Call it from the event of a user gesture,
+	 * because a browser starts audio only after one. The promise rejects when
+	 * the audio cannot play, such as when it did not decode.
+	 */
+	async play(): Promise<void> {
+		if (!this.#paused) return
+
+		const run = ++this.#run
+
+		this.#paused = false
+
+		this.#startAt = undefined
+
+		this.#fire('play')
+
+		// On iOS, the silent switch mutes the default audio session.
+		const session = (navigator as AudioSessionNavigator).audioSession
+
+		if (session) session.type = 'playback'
+
+		const context = this.#ensureContext()
+
+		// The resume must start inside the gesture, so it starts before the wait.
+		const [buffer, resumed] = await Promise.all([
+			this.#ready,
+			context.resume().then(
+				() => true,
+				() => false,
+			),
+		])
+
+		if (run !== this.#run) return
+
+		// A browser can refuse the resume, such as for a play with no gesture.
+		if (!buffer || !resumed) {
+			this.#halt()
+
+			throw new DOMException('The audio cannot play.', 'NotAllowedError')
+		}
+
+		// A play at the end starts again from the start, as a media element does.
+		if (this.#offset >= buffer.duration) this.#offset = 0
+
+		this.#start(buffer)
+	}
+
+	/** Pauses the audio at the time that the reader hears. */
+	pause(): void {
+		if (this.#paused) return
+
+		this.#offset = this.currentTime
+
+		this.#halt()
+	}
+
+	/**
+	 * Stops the audio, stops the load, and closes the audio context. It fires
+	 * `pause` at the heard time, and then `emptied`.
+	 */
+	dispose(): void {
+		// The pause reads the time while the buffer still caps it at the end.
+		this.pause()
+
+		this.#load?.abort()
+
+		this.#load = null
+
+		this.#buffer = null
+
+		this.#ready = Promise.resolve(null)
+
+		this.#context?.close().catch(noop)
+
+		this.#context = null
+
+		// The audio is gone, so the time and the length are too.
+		this.#offset = 0
+
+		this.#fire('emptied')
+	}
+
+	#ensureContext(): AudioContext {
+		if (this.#context) return this.#context
+
+		const context = new AudioContext()
+
+		// The system can stop the context while the audio plays, such as for a
+		// call on iOS or a page in the background. The playback then pauses at
+		// the heard time, as a media element does.
+		context.addEventListener('statechange', () => {
+			if (context === this.#context && this.#source && context.state !== 'running') this.pause()
+		})
+
+		this.#context = context
+
+		return context
+	}
+
+	// Starts a source at the time of the audio, now.
+	#start(buffer: AudioBuffer) {
+		const context = this.#ensureContext()
+
+		const source = context.createBufferSource()
+
+		source.buffer = buffer
+
+		source.connect(context.destination)
+
+		source.onended = () => {
+			if (this.#source !== source) return
+
+			this.#offset = buffer.duration
+
+			this.#halt()
+
+			this.#fire('ended')
+		}
+
+		this.#startAt = context.currentTime
+
+		source.start(this.#startAt, this.#offset)
+
+		this.#source = source
+
+		this.#watch(this.#run, this.#offset)
+	}
+
+	// Fires `playing` on the first frame at which the sound passes `from`.
+	#watch(run: number, from: number) {
+		cancelAnimationFrame(this.#frame)
+
+		const tick = () => {
+			if (run !== this.#run || this.#paused) return
+
+			if (this.currentTime > from) this.#fire('playing')
+			else this.#frame = requestAnimationFrame(tick)
+		}
+
+		this.#frame = requestAnimationFrame(tick)
+	}
+
+	// Stops the source and the play that waits, and fires `pause`.
+	#halt() {
+		this.#run++
+
+		this.#stopSource()
+
+		cancelAnimationFrame(this.#frame)
+
+		this.#paused = true
+
+		this.#fire('pause')
+	}
+
+	#stopSource() {
+		const source = this.#source
+
+		this.#source = null
+
+		this.#startAt = undefined
+
+		if (!source) return
+
+		source.onended = null
+
+		source.stop()
+
+		source.disconnect()
+	}
+
+	#fire(type: string) {
+		this.dispatchEvent(new Event(type))
+	}
+}
+
+/**
+ * The context time of the sample that the speaker plays now.
+ *
+ * @remarks The time is the `contextTime` of `getOutputTimestamp`, and it is not
+ * after the time that the context renders. The playback does not add the time
+ * since its `performanceTime`, because WebKit gives that time on another clock.
+ */
+function heardTime(context: AudioContext): number {
+	return Math.min(context.getOutputTimestamp().contextTime ?? 0, context.currentTime)
+}
