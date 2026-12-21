@@ -55,7 +55,11 @@ describe('grid cursor on each row under forced colors (real browser)', () => {
 		)
 
 		it('draws no outline on a cell that a press seats the cursor on', async () => {
-			const { container } = renderUI(present(navigable[0], 'a navigable grid case').element)
+			const element = navigable[0]?.element
+
+			if (!element) throw new Error('no navigable grid case')
+
+			const { container } = renderUI(element)
 
 			const cell = present(container.querySelector<HTMLElement>('tbody td'), 'a body cell')
 

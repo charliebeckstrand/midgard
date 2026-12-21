@@ -182,6 +182,9 @@ function useNullableState<T>(): [
 	return [state, set, held]
 }
 
+/** The keys that only modify another key or a press, such as the Shift of a Shift+click. */
+const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Meta', 'Alt', 'AltGraph', 'CapsLock'])
+
 /**
  * Whether the last input on the page is a key, or no input came yet. A
  * press of a pointer is the other input.
@@ -1414,7 +1417,7 @@ export function useGridNavigation({
 			// such as the Shift of a Shift+click, and a chord of the browser, such
 			// as Cmd+Tab, show no ring, as `:focus-visible` does not. A chord that
 			// moves the cursor shows the ring through the move.
-			if (!event.getModifierState(event.key) && !hasBrowserModifier(event)) {
+			if (!MODIFIER_KEYS.has(event.key) && !hasBrowserModifier(event)) {
 				activeCursor.show(true)
 			}
 
