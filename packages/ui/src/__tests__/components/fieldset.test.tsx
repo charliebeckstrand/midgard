@@ -3,7 +3,7 @@ import type { ReactElement } from 'react'
 import { createPortal } from 'react-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
-import { Combobox } from '../../components/combobox'
+import { Combobox, ComboboxOption } from '../../components/combobox'
 import { DatePicker } from '../../components/date-picker'
 import { Description, Field, Fieldset, Label, Legend, Message } from '../../components/fieldset'
 import { Input } from '../../components/input'
@@ -163,7 +163,9 @@ describe('Fieldset', () => {
 	it('leaves the aria-readonly marks of the app when the read-only state ends', () => {
 		const tree = (readOnly: boolean) => (
 			<Fieldset readOnly={readOnly}>
-				<Combobox aria-label="Fruit" displayValue={(value: string) => value} />
+				<Combobox aria-label="Fruit" displayValue={(value: string) => value}>
+					<ComboboxOption value="apple">Apple</ComboboxOption>
+				</Combobox>
 				<input aria-label="Marked" aria-readonly="true" />
 			</Fieldset>
 		)

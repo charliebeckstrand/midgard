@@ -6,7 +6,7 @@ import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
 import { Checkbox, CheckboxField } from '../../components/checkbox'
-import { Combobox } from '../../components/combobox'
+import { Combobox, ComboboxOption } from '../../components/combobox'
 import { CommandPalette } from '../../components/command-palette'
 import { Confirm } from '../../components/confirm'
 import { CopyButton } from '../../components/copy-button'
@@ -2479,7 +2479,9 @@ describe('Form native lock: read-only state', () => {
 
 		const { container } = renderUI(
 			<Form defaultValues={{}} onSubmit={() => pending.promise}>
-				<Combobox aria-label="Fruit" displayValue={(value: string) => value} />
+				<Combobox aria-label="Fruit" displayValue={(value: string) => value}>
+					<ComboboxOption value="apple">Apple</ComboboxOption>
+				</Combobox>
 			</Form>,
 		)
 
