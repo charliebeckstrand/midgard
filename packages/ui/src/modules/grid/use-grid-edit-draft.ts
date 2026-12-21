@@ -8,6 +8,7 @@ import type { EditorKind, GridDraftKey } from './engine/grid-edit/utilities'
 import {
 	COMMIT_REFUSED,
 	NEW_ROW_KEY,
+	draftKind,
 	fieldValue,
 	inferEditorKind,
 } from './engine/grid-edit/utilities'
@@ -58,10 +59,7 @@ export function useGridEditDraft<T>({
 } & Pick<GridEditingSession, 'stageDraft' | 'unstageDraft' | 'readDraft'>): {
 	/** The value that the editor shows: the draft, else the value of the row. */
 	draft: unknown
-	/**
-	 * The editor to infer. A draft that holds a value decides it, so a new value
-	 * of the row does not replace the editor while the user types.
-	 */
+	/** The editor to infer. It stays the same while the cell has a draft (see {@link draftKind}). */
 	kind: EditorKind
 	/** Whether a commit of the cell is in flight. The store then takes no write to the cell. */
 	pending: boolean
@@ -91,6 +89,12 @@ export function useGridEditDraft<T>({
 	const refusal = useSyncExternalStore(
 		subscribe,
 		() => readDraft(rowKey, column.id)?.error,
+		() => undefined,
+	)
+
+	const drafted = useSyncExternalStore(
+		subscribe,
+		() => draftKind(readDraft(rowKey, column.id), column),
 		() => undefined,
 	)
 
@@ -132,7 +136,7 @@ export function useGridEditDraft<T>({
 
 	return {
 		draft,
-		kind: draft == null ? (kind ?? inferEditorKind(seed)) : inferEditorKind(draft),
+		kind: drafted ?? kind ?? inferEditorKind(seed),
 		pending: status === 'pending',
 		refused: entry === undefined ? refused : undefined,
 		update,

@@ -256,12 +256,15 @@ type GridDraftStatus = 'staged' | 'pending'
  * another server page.
  *
  * `error` is the message of a commit that the consumer refused. The next edit
- * clears it. `reopened` marks a refused cell that the refusal holds open
- * beside a cell-scoped session. The cell then shows its editor, and the
- * commit sweep leaves the draft until the session holds the cell. @internal
+ * clears it. `first` is the first value of the draft that is not `null` or
+ * `undefined`, which decides the editor (see {@link draftKind}). `reopened`
+ * marks a refused cell that the refusal holds open beside a cell-scoped
+ * session. The cell then shows its editor, and the commit sweep leaves the
+ * draft until the session holds the cell. @internal
  */
 export type GridDraft = {
 	value: unknown
+	first: unknown
 	status: GridDraftStatus
 	row: unknown
 	error: string | undefined
@@ -336,7 +339,24 @@ export type GridDraftStore = {
  * and no reopen mark. @internal
  */
 export function newDraft(value: unknown, row: unknown): GridDraft {
-	return { value, status: 'staged', row, error: undefined, reopened: false }
+	return { value, first: value, status: 'staged', row, error: undefined, reopened: false }
+}
+
+/**
+ * The kind of the editor of a cell that has a draft. The first value that the
+ * draft held decides it, else the value in the row that the draft was staged
+ * against. It does not change while the draft lives. Thus a cleared field and a
+ * new value of the row keep the editor that the user types in. It is
+ * `undefined` with no draft, or with no value to read. @internal
+ */
+export function draftKind(
+	draft: GridDraft | undefined,
+	column: { field?: PropertyKey },
+): EditorKind | undefined {
+	const value =
+		draft?.first ?? fieldValue(draft?.row as Record<PropertyKey, unknown> | undefined, column)
+
+	return value == null ? undefined : inferEditorKind(value)
 }
 
 /** The records of a {@link GridDraftStore}, keyed by row and then by column. @internal */
@@ -371,6 +391,8 @@ function writeDraft(
 		if (!draft.reopened && !accepts(cell.rowKey, cell.columnId)) return
 
 		draft.value = write.value
+
+		draft.first ??= write.value
 
 		draft.error = undefined
 

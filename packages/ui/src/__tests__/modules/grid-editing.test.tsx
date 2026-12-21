@@ -3,13 +3,20 @@ import type { ReactNode } from 'react'
 import { Activity, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Input } from '../../components/input'
-import type { GridCellRef, GridColumn, GridEditableOptions, GridProps } from '../../modules/grid'
+import type {
+	GridCellRef,
+	GridCellRefusal,
+	GridColumn,
+	GridEditableOptions,
+	GridProps,
+} from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import {
 	act,
 	allBySlot,
 	attach,
 	bySlot,
+	deferred,
 	expectAnnouncement,
 	fireEvent,
 	flushAnnouncer,
@@ -3407,6 +3414,102 @@ describe('Grid editor and the draft of its cell', () => {
 		expect(input).toHaveFocus()
 
 		expect(input).toHaveValue('ten')
+	})
+
+	/** Fills the number of the first row into the empty cell below it, and refuses the fill. */
+	async function refuseFill() {
+		const commit = deferred<GridCellRefusal[]>()
+
+		const onCommit = vi.fn().mockReturnValueOnce(commit.promise)
+
+		const [first, second] = sessionRows as [SessionRow, SessionRow]
+
+		const view = renderUI(
+			rowGrid(
+				{ scope: 'cell', onCommit },
+				{
+					range: true,
+					rows: [first, { ...second, count: null } as unknown as SessionRow],
+				},
+			),
+		)
+
+		const cell = (rowIndex: number) =>
+			present(
+				view.container.querySelectorAll<HTMLElement>('td[data-grid-col="count"]')[rowIndex],
+				'a count cell',
+			)
+
+		fireEvent.mouseDown(cell(0))
+
+		fireEvent.mouseUp(cell(0))
+
+		fireEvent.mouseDown(cell(1), { shiftKey: true })
+
+		fireEvent.mouseUp(cell(1))
+
+		fireEvent.keyDown(view.getByRole('grid'), { key: 'd', ctrlKey: true })
+
+		await act(async () => commit.resolve([{ rowKey: 2, columnId: 'count', error: 'Taken.' }]))
+
+		return { ...view, onCommit }
+	}
+
+	it('keeps the number editor of a refused fill as the user clears it', async () => {
+		const user = setupUser()
+
+		const { container, onCommit } = await refuseFill()
+
+		const input = getSlot<HTMLInputElement>(container, 'grid-edit-number-input')
+
+		await user.clear(input)
+
+		expect(bySlot(container, 'grid-edit-number-input')).toBe(input)
+
+		expect(input).toHaveFocus()
+
+		await user.type(input, '6{F2}')
+
+		expect(onCommit).toHaveBeenLastCalledWith([{ rowKey: 2, columnId: 'count', value: 6 }])
+	})
+
+	it('takes a digit that is typed over a refused fill as a number', async () => {
+		const { container, getByRole, onCommit } = await refuseFill()
+
+		fireEvent.keyDown(getByRole('grid'), { key: '7' })
+
+		const input = getSlot<HTMLInputElement>(container, 'grid-edit-number-input')
+
+		expect(input).toHaveValue(7)
+
+		fireEvent.keyDown(input, { key: 'F2' })
+
+		expect(onCommit).toHaveBeenLastCalledWith([{ rowKey: 2, columnId: 'count', value: 7 }])
+	})
+
+	it('keeps the number editor that the user cleared as the row loses its value', async () => {
+		const user = setupUser()
+
+		const [first] = sessionRows as [SessionRow]
+
+		const withCount = (count: unknown) => ({
+			rows: [{ ...first, count } as SessionRow],
+			columns: sessionColumns.filter((column) => column.id === 'count'),
+		})
+
+		const editable = { defaultRows: new Set([1]), onCommit: vi.fn() }
+
+		const view = renderUI(rowGrid(editable, withCount(4)))
+
+		const input = getSlot<HTMLInputElement>(view.container, 'grid-edit-number-input')
+
+		await user.clear(input)
+
+		view.rerender(rowGrid(editable, withCount(null)))
+
+		expect(bySlot(view.container, 'grid-edit-number-input')).toBe(input)
+
+		expect(input).toHaveFocus()
 	})
 
 	it('marks the search match in a cell whose commit is in flight', async () => {

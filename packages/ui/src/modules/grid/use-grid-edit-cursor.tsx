@@ -11,6 +11,7 @@ import type { GridPasteCell } from './engine/grid-edit/commit'
 import type { EditorKind, GridKeyPress } from './engine/grid-edit/utilities'
 import {
 	cellRefAt,
+	draftKind,
 	fieldValue,
 	inferEditorKind,
 	isColumnEditable,
@@ -355,13 +356,24 @@ export function useGridEditCursor<T>({
 			if (!opensBare) {
 				const row = rowsRef.current[active.row]
 
-				// The new-row slot holds no value, so it names the editor of its cell.
+				const rowKey = rowKeysRef.current[active.row]
+
+				const { readDraft } = editing.session
+
+				// The seed must fit the editor that opens, so a refused draft decides
+				// before the row. The new-row slot names the editor of its cell.
 				seed = typedSeed(
 					press,
 					column,
 					slot
 						? editing.newRow.editorKind
-						: (col) => (row == null ? null : inferEditorKind(fieldValue(row, col))),
+						: (col) => {
+								if (row == null || rowKey === undefined) return null
+
+								return (
+									draftKind(readDraft(rowKey, col.id), col) ?? inferEditorKind(fieldValue(row, col))
+								)
+							},
 				)
 			}
 

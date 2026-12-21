@@ -30,8 +30,8 @@ import type { GridColumn } from './types'
 import { useGridEditDraft } from './use-grid-edit-draft'
 
 /**
- * What the overlay edits: the cell that a cell-scoped session holds, or the
- * first open row with `columnId` `null`. @internal
+ * What the overlay edits: the cell that a cell-scoped session holds, or a whole
+ * open row with `columnId` `null`. @internal
  */
 type OverlayTarget = { rowKey: string | number; columnId: string | number | null }
 
@@ -41,15 +41,16 @@ const NO_VALUES = {}
 /**
  * Reads the target of the overlay from the store. An expanded row comes first,
  * and shows whole. The overlay of a form shows nothing else. On a phone, the
- * cell that a session holds comes next. Then the first open row that `hasRow`
- * finds in the grid shows whole. With none in the grid, the first open row is
- * the target, so an overlay that shows it stays while its rows load again. The
- * snapshot is the store's own cell, or a row key, so a read with no change is
- * the same value. @internal
+ * cell that a session holds comes next. Then `held`, the row that the open
+ * overlay shows, stays while it is open, also while it is out of the grid. The
+ * last choice is the first open row that `hasRow` finds in the grid. An open key
+ * with no row is no target. The snapshot is the store's own cell, or a row key,
+ * so a read with no change is the same value. @internal
  */
 function readTarget(
 	store: GridEditingSession['activeEditStore'],
 	shows: 'open' | 'expanded',
+	held: string | number | null,
 	hasRow: (rowKey: string | number) => boolean,
 ): GridActiveEdit | string | number | null {
 	const expanded = store.expanded()
@@ -62,9 +63,9 @@ function readTarget(
 
 	if (cell !== null && store.rows().has(cell.rowKey)) return cell
 
-	const open = [...store.rows()]
+	if (held !== null && store.rows().has(held)) return held
 
-	return open.find(hasRow) ?? open[0] ?? null
+	return [...store.rows()].find(hasRow) ?? null
 }
 
 /** The target that a snapshot of {@link readTarget} names. @internal */
@@ -192,9 +193,13 @@ export function GridEditOverlay<T>({
 
 	const findRow = rowLookup(source)
 
+	// The row of the target while the overlay has one. It clears as the session
+	// lets the row go, so the next target is the first open row again.
+	const [held, setHeld] = useState<string | number | null>(null)
+
 	const snapshot = useSyncExternalStore(
 		store.subscribe,
-		() => readTarget(store, shows, (rowKey) => findRow(rowKey) !== undefined),
+		() => readTarget(store, shows, held, (rowKey) => findRow(rowKey) !== undefined),
 		() => null,
 	)
 
@@ -205,6 +210,10 @@ export function GridEditOverlay<T>({
 	const [shown, setShown] = useState<OverlayTarget | null>(target)
 
 	if (target !== null && !sameTarget(target, shown)) setShown(target)
+
+	const targetKey = target?.rowKey ?? null
+
+	if (targetKey !== held) setHeld(targetKey)
 
 	// Whether a save waits for its commit.
 	const [busy, setBusy] = useState(false)

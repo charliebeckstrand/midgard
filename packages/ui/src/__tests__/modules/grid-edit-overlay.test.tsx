@@ -591,6 +591,74 @@ describe('Grid editing on a phone, with the rows of the grid', () => {
 
 		expect(name).toHaveValue('Alicex')
 	})
+
+	it('keeps the row that it shows when only another open row stays in the grid', async () => {
+		const view = renderOverlayGrid({ defaultRows: new Set([1, 2]) })
+
+		const name = view.field('Name')
+
+		await view.user.type(name, 'x')
+
+		view.rerender({ rows: rows.slice(1) })
+
+		expect(screen.getByRole('dialog', { name: 'Edit row 1' })).toBeInTheDocument()
+
+		expect(view.field('Name')).toBe(name)
+
+		expect(name).toHaveValue('Alicex')
+
+		expect(name).toHaveFocus()
+
+		// The next open row shows when the first one closes.
+		await view.user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+		expect(screen.getByRole('dialog', { name: 'Edit row 2' })).toBeInTheDocument()
+	})
+
+	it('shows the first open row as it opens again on the row that it showed before', async () => {
+		let setOpen: (next: Set<string | number>) => void = () => {}
+
+		function Harness() {
+			const [open, set] = useState<Set<string | number>>(new Set([1]))
+
+			setOpen = set
+
+			return (
+				<Grid
+					columns={columns}
+					rows={rows}
+					getKey={(row) => row.id}
+					editable={{ session: 'managed', rows: open, onRowsChange: set, onCommit: vi.fn() }}
+				/>
+			)
+		}
+
+		stubMatchMedia((query) => query === NO_HOVER_QUERY || query === PHONE_QUERY)
+
+		renderUI(<Harness />)
+
+		act(() => setOpen(new Set()))
+
+		act(() => setOpen(new Set([2, 1])))
+
+		expect(screen.getByRole('dialog', { name: 'Edit row 2' })).toBeInTheDocument()
+	})
+
+	it('puts the cursor on the edited cell after a save while an open key has no row', async () => {
+		const onActiveCellChange = vi.fn()
+
+		const view = renderOverlayGrid({ defaultRows: new Set([99]) }, { onActiveCellChange })
+
+		fireEvent.doubleClick(screen.getByRole('gridcell', { name: 'Bob' }))
+
+		await view.save()
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+		expect(onActiveCellChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({ rowKey: 2, columnId: 'name' }),
+		)
+	})
 })
 
 describe('Grid editing on a phone, as a save settles', () => {
