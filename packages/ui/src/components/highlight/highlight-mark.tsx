@@ -51,7 +51,8 @@ function measureLines(word: Element): readonly Line[] {
 /**
  * The mark of the lit word. A word that breaks across lines, such as a word
  * with a hyphen, takes one mark for each of its lines, because one box cannot
- * follow the two.
+ * follow the two. With `cue`, it is the cue of the word under the mouse: a muted
+ * copy of the mark in the same boxes, which does not travel.
  *
  * @internal
  */
@@ -59,7 +60,8 @@ export function HighlightMark({
 	variant,
 	color,
 	root,
-}: Pick<HighlightContextValue, 'variant' | 'color' | 'root'>) {
+	cue = false,
+}: Pick<HighlightContextValue, 'variant' | 'color' | 'root'> & { cue?: boolean }) {
 	const node = useRef<HTMLSpanElement>(null)
 
 	const [lines, setLines] = useState<readonly Line[] | null>(null)
@@ -89,9 +91,11 @@ export function HighlightMark({
 
 	const look = k({ variant, color })
 
-	const className = cn(look.mark)
+	const Box = cue ? 'span' : Mark
 
-	if (lines === ONE_LINE) return <Mark ref={node} className={className} />
+	const className = cn(cue ? look.cue : look.mark)
+
+	if (lines === ONE_LINE) return <Box ref={node} className={className} />
 
 	return lines.map((line, index) => (
 		<span
@@ -100,7 +104,7 @@ export function HighlightMark({
 			className={cn(look.line)}
 			style={line}
 		>
-			<Mark className={className} />
+			<Box className={className} />
 		</span>
 	))
 }

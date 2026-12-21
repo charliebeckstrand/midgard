@@ -4,6 +4,17 @@ import { kasane, sen } from '../kiso'
 const { rounded, travel } = kasane
 const { forced } = sen
 
+// The shape of the mark and of its hover cue. The outline takes the padding of
+// the word on the sides.
+const shape = {
+	outline: ['inset-y-1', rounded.lg, 'outline-1 -outline-offset-1'],
+	underline: ['inset-x-1 top-auto bottom-0.5 h-[0.12em]', rounded.full],
+}
+
+// The aurora turns its hue through the spectrum, as the ring of the `aurora`
+// Focus setting does. Under reduced motion the hue holds still.
+const turn = { blue: '', violet: '', emerald: '', aurora: 'motion-safe:animate-focus-hue' }
+
 // The lit word holds a `Mark`, which travels from word to word as the audio
 // plays. The mark is under the text of its word and of each word that it
 // crosses. The punctuation is not in a word, so the light fill of the outline can
@@ -32,7 +43,10 @@ export const k = defineKata({
 	lit: { true: ['bg-clip-content', forced.highlight], false: 'z-1' },
 	variant: { outline: '', underline: '' },
 	// The underline keeps the ink of the text.
-	compound: [{ lit: true, variant: 'outline', class: 'text-zinc-950 dark:text-white' }],
+	compound: [
+		{ lit: true, variant: 'outline', class: 'text-zinc-950 dark:text-white' },
+		{ lit: false, variant: 'outline', class: 'hover:text-zinc-950 dark:hover:text-white' },
+	],
 	slots: {
 		/** The part of the text that holds the words. */
 		text: travel.group,
@@ -40,16 +54,8 @@ export const k = defineKata({
 		line: 'pointer-events-none absolute',
 		mark: {
 			base: '-z-1 forced-colors:hidden',
-			/** The shape of the mark. The outline takes the padding of the word on the sides. */
-			variant: {
-				outline: ['inset-y-1', rounded.lg, 'outline-1 -outline-offset-1'],
-				underline: ['inset-x-1 top-auto bottom-0.5 h-[0.12em]', rounded.full],
-			},
-			/**
-			 * The aurora turns its hue through the spectrum, as the ring of the
-			 * `aurora` Focus setting does. Under reduced motion the hue holds still.
-			 */
-			color: { blue: '', violet: '', emerald: '', aurora: 'motion-safe:animate-focus-hue' },
+			variant: shape,
+			color: turn,
 			compound: [
 				{
 					variant: 'outline',
@@ -84,6 +90,57 @@ export const k = defineKata({
 					color: 'aurora',
 					class:
 						'bg-[oklch(0.48_0.18_var(--focus-hue))] dark:bg-[oklch(0.7_0.16_var(--focus-hue))]',
+				},
+			],
+		},
+		/**
+		 * The hover cue: the mark at half its alpha, in the box of the mark, so a press
+		 * fills it in (`highlight-contrast.test.ts` holds each color to the half). The
+		 * alpha is in each color, not in an `opacity`: Chromium paints a part of the
+		 * light outline fill yellow under an `opacity`.
+		 */
+		cue: {
+			base: 'pointer-events-none absolute inset-0 -z-1 forced-colors:hidden',
+			variant: shape,
+			color: turn,
+			compound: [
+				{
+					variant: 'outline',
+					color: 'blue',
+					class: 'bg-blue-500/8 outline-blue-500/25 dark:bg-blue-500/15 dark:outline-blue-500/30',
+				},
+				{
+					variant: 'outline',
+					color: 'violet',
+					class:
+						'bg-violet-500/8 outline-violet-500/25 dark:bg-violet-500/15 dark:outline-violet-500/30',
+				},
+				{
+					variant: 'outline',
+					color: 'emerald',
+					class:
+						'bg-emerald-500/8 outline-emerald-500/25 dark:bg-emerald-500/15 dark:outline-emerald-500/30',
+				},
+				{
+					variant: 'outline',
+					color: 'aurora',
+					class: [
+						'bg-[oklch(0.62_0.2_var(--focus-hue)/0.08)] outline-[oklch(0.62_0.2_var(--focus-hue)/0.25)]',
+						'dark:bg-[oklch(0.62_0.2_var(--focus-hue)/0.15)] dark:outline-[oklch(0.62_0.2_var(--focus-hue)/0.3)]',
+					],
+				},
+				{ variant: 'underline', color: 'blue', class: 'bg-blue-600/50 dark:bg-blue-400/50' },
+				{ variant: 'underline', color: 'violet', class: 'bg-violet-600/50 dark:bg-violet-400/50' },
+				{
+					variant: 'underline',
+					color: 'emerald',
+					class: 'bg-emerald-700/50 dark:bg-emerald-400/50',
+				},
+				{
+					variant: 'underline',
+					color: 'aurora',
+					class:
+						'bg-[oklch(0.48_0.18_var(--focus-hue)/0.5)] dark:bg-[oklch(0.7_0.16_var(--focus-hue)/0.5)]',
 				},
 			],
 		},
