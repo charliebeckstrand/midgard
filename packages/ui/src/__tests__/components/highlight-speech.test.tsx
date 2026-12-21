@@ -187,6 +187,16 @@ describe('HighlightSpeech', () => {
 		expect(lit(container)).toEqual(['hare'])
 	})
 
+	it('lights the word of a boundary with no length inside it', () => {
+		const { container, speech } = renderSpeech()
+
+		act(() => speech.play())
+
+		boundary(0, 6)
+
+		expect(lit(container)).toEqual(['hare'])
+	})
+
 	it('cancels on a pause, and speaks from the lit word on the next play', () => {
 		const { container, speech } = renderSpeech()
 

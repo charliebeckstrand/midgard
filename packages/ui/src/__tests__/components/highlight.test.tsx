@@ -634,6 +634,45 @@ describe('Highlight', () => {
 		expect(lit(container)).toEqual([])
 	})
 
+	it('resets the read-along of an Audio, whose pause and seek fire at once, when the reader presses the lit word', async () => {
+		const sound = stubWebAudio(4)
+
+		const media = createRef<AudioPlayback>()
+
+		const { container } = renderUI(
+			<>
+				<Highlight words={WORDS} media={media}>
+					<HighlightText text="The hare ran. The tortoise won!" />
+				</Highlight>
+				<Audio ref={media} src="/story.m4a" />
+			</>,
+		)
+
+		const playback = media.current as AudioPlayback
+
+		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)))
+
+		await act(() => playback.play())
+
+		sound.setTime(2.7)
+
+		act(() => {
+			playback.dispatchEvent(new Event('seeked'))
+		})
+
+		expect(lit(container)).toEqual(['tortoise'])
+
+		pressAt(word(container, 'tortoise'), 1000)
+
+		expect(playback.paused).toBe(true)
+
+		expect(playback.currentTime).toBe(0)
+
+		// The first word starts at 0, so a read-along that the press did not
+		// stop lights it.
+		expect(lit(container)).toEqual([])
+	})
+
 	it('lights no word after the Audio loads a new src', async () => {
 		stubWebAudio(4)
 
