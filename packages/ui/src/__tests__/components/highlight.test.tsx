@@ -683,6 +683,67 @@ describe('Highlight', () => {
 		expect(lit(container)).toEqual([])
 	})
 
+	it('lights no word after the Audio loads a new src', async () => {
+		stubWebAudio(4)
+
+		const media = createRef<AudioPlayback>()
+
+		const view = (src: string) => (
+			<>
+				<Highlight words={WORDS} media={media}>
+					<HighlightText text="The hare ran. The tortoise won!" />
+				</Highlight>
+				<Audio ref={media} src={src} />
+			</>
+		)
+
+		const { container, rerender } = renderUI(view('/one.m4a'))
+
+		const playback = media.current as AudioPlayback
+
+		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)))
+
+		act(() => {
+			playback.currentTime = 2.7
+		})
+
+		expect(lit(container)).toEqual(['tortoise'])
+
+		rerender(view('/two.m4a'))
+
+		expect(lit(container)).toEqual([])
+
+		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)))
+
+		expect(playback.duration).toBe(4)
+
+		expect(lit(container)).toEqual([])
+	})
+
+	it('lights no word after a media element empties for a new source', () => {
+		const { container, audio } = renderReadAlong()
+
+		audioAt(audio, 2.7)
+
+		expect(lit(container)).toEqual(['tortoise'])
+
+		Object.defineProperty(audio, 'currentTime', { value: 0, configurable: true })
+
+		act(() => {
+			audio.dispatchEvent(new Event('emptied'))
+		})
+
+		expect(lit(container)).toEqual([])
+
+		// The first word starts at 0, so a read-along that the new source did
+		// not stop lights it.
+		act(() => {
+			audio.dispatchEvent(new Event('loadedmetadata'))
+		})
+
+		expect(lit(container)).toEqual([])
+	})
+
 	it('splits the text the same on the server', () => {
 		const html = renderToString(<HighlightText text="Hi, you." />)
 

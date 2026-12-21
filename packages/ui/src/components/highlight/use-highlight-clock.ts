@@ -31,7 +31,8 @@ export type HighlightClock = {
  * frame. While the media is paused, it reads the time after each event that can
  * move it, such as a seek. The read-along starts when the media plays, when it
  * is past its start, or at {@link HighlightClock.start}. No word lights before
- * it starts, or after {@link HighlightClock.stop}. The element must be in the
+ * it starts, or after {@link HighlightClock.stop}. A new source of the media
+ * (`emptied`) stops it. The element must be in the
  * ref when the effect runs, so render the media element in the same commit as
  * the caller.
  * @internal
@@ -71,6 +72,14 @@ export function useHighlightClock(
 
 		const play = () => frame.set(tick)
 
+		// A new source is at its start and speaks nothing yet, as at the first
+		// read.
+		const empty = () => {
+			started.current = false
+
+			read()
+		}
+
 		// One signal removes each listener.
 		const listeners = new AbortController()
 
@@ -79,6 +88,8 @@ export function useHighlightClock(
 		for (const type of READ) element.addEventListener(type, read, { signal })
 
 		for (const type of PLAY) element.addEventListener(type, play, { signal })
+
+		element.addEventListener('emptied', empty, { signal })
 
 		if (element.paused) read()
 		else play()
