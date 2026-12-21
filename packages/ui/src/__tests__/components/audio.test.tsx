@@ -321,6 +321,22 @@ describe('Audio', () => {
 		expect(playback.currentTime).toBe(2)
 	})
 
+	it('pauses at the heard time when the system stops the audio', async () => {
+		const { audio, playback, play } = await renderAudio()
+
+		await act(() => playback.play())
+
+		audio.setTime(3)
+
+		act(() => audio.setState('interrupted'))
+
+		expect(play).toBeUnpressed()
+
+		expect(playback.currentTime).toBe(3)
+
+		expect(audio.sources[0]?.stopped).toBe(true)
+	})
+
 	it('starts a new source from a seek while the audio plays', async () => {
 		const { audio, playback } = await renderAudio()
 

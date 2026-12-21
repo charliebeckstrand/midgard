@@ -29,6 +29,8 @@ export type StubWebAudio = {
 	refuseResume(): void
 	/** Makes each later fetch answer with `status`, which is not OK. */
 	failFetch(status: number): void
+	/** Sets the state of the last context, and fires `statechange`, as the system does. */
+	setState(state: AudioContextState): void
 }
 
 /**
@@ -49,6 +51,8 @@ export function stubWebAudio(duration: number): StubWebAudio {
 
 	let status = 200
 
+	let last: StubAudioContext | undefined
+
 	const control = {
 		sources: [] as StubAudioSource[],
 		closed: 0,
@@ -67,9 +71,24 @@ export function stubWebAudio(duration: number): StubWebAudio {
 		failFetch(next: number) {
 			status = next
 		},
+		setState(state: AudioContextState) {
+			if (!last) return
+
+			last.state = state
+
+			last.dispatchEvent(new Event('statechange'))
+		},
 	}
 
-	class StubAudioContext {
+	class StubAudioContext extends EventTarget {
+		state: AudioContextState = 'running'
+
+		constructor() {
+			super()
+
+			last = this
+		}
+
 		destination = {}
 
 		baseLatency = 0

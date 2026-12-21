@@ -207,9 +207,20 @@ export class AudioPlayback extends EventTarget {
 	}
 
 	#ensureContext(): AudioContext {
-		this.#context ??= new AudioContext()
+		if (this.#context) return this.#context
 
-		return this.#context
+		const context = new AudioContext()
+
+		// The system can stop the context while the audio plays, such as for a
+		// call on iOS or a page in the background. The playback then pauses at
+		// the heard time, as a media element does.
+		context.addEventListener('statechange', () => {
+			if (context === this.#context && this.#source && context.state !== 'running') this.pause()
+		})
+
+		this.#context = context
+
+		return context
 	}
 
 	// Starts a source at the time of the audio, now.
