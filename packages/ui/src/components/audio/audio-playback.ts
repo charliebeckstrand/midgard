@@ -152,16 +152,21 @@ export class AudioPlayback extends EventTarget {
 		const context = this.#ensureContext()
 
 		// The resume must start inside the gesture, so it starts before the wait.
-		const resumed = context.resume().catch(noop)
-
-		const [buffer] = await Promise.all([this.#ready, resumed])
+		const [buffer, resumed] = await Promise.all([
+			this.#ready,
+			context.resume().then(
+				() => true,
+				() => false,
+			),
+		])
 
 		if (run !== this.#run) return
 
-		if (!buffer) {
+		// A browser can refuse the resume, such as for a play with no gesture.
+		if (!buffer || !resumed) {
 			this.#halt()
 
-			throw new DOMException('The audio cannot play.', 'NotSupportedError')
+			throw new DOMException('The audio cannot play.', 'NotAllowedError')
 		}
 
 		// A play at the end starts again from the start, as a media element does.
@@ -189,7 +194,7 @@ export class AudioPlayback extends EventTarget {
 
 		this.#ready = Promise.resolve(null)
 
-		if (!this.#paused) this.#halt()
+		this.pause()
 
 		this.#context?.close().catch(noop)
 

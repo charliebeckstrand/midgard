@@ -5,6 +5,7 @@ import type { ComponentProps, ReactNode, RefObject } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useKeyedStore } from '../../hooks/use-keyed-store'
 import { TOUCH_MULTI_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
+import { noop } from '../../utilities/noop'
 import type { HighlightContextValue, HighlightLeaf } from './context'
 import { HighlightContext } from './context'
 import type { HighlightRange } from './highlight-words'
@@ -66,7 +67,9 @@ function playFrom(media: HighlightMedia, time: number | undefined) {
 
 	media.currentTime = time
 
-	if (media.paused) void media.play()
+	// A play that cannot start leaves the media paused, so a refusal needs no
+	// handling here.
+	if (media.paused) media.play().catch(noop)
 }
 
 /**

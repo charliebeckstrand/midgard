@@ -25,13 +25,18 @@ export type StubWebAudio = {
 	setLatency(latency: number): void
 	/** Makes each later decode fail. */
 	failDecode(): void
+	/** Makes each later resume fail, as a browser does for a play with no gesture. */
+	refuseResume(): void
+	/** Makes each later fetch answer with `status`, which is not OK. */
+	failFetch(status: number): void
 }
 
 /**
  * Stubs `fetch` and `AudioContext`, which jsdom does not have, for the
  * playback of an `Audio`. Each decode gives an audio of `duration` seconds.
  * The output timestamp gives the context time less the latency, so the heard
- * time stays behind the context time by the latency.
+ * time stays behind the context time by the latency. A negative latency gives
+ * an output time past the context time.
  */
 export function stubWebAudio(duration: number): StubWebAudio {
 	let time = 0
@@ -39,6 +44,10 @@ export function stubWebAudio(duration: number): StubWebAudio {
 	let latency = 0
 
 	let decodes = true
+
+	let resumes = true
+
+	let status = 200
 
 	const control = {
 		sources: [] as StubAudioSource[],
@@ -51,6 +60,12 @@ export function stubWebAudio(duration: number): StubWebAudio {
 		},
 		failDecode() {
 			decodes = false
+		},
+		refuseResume() {
+			resumes = false
+		},
+		failFetch(next: number) {
+			status = next
 		},
 	}
 
@@ -70,7 +85,9 @@ export function stubWebAudio(duration: number): StubWebAudio {
 		}
 
 		resume() {
-			return Promise.resolve()
+			return resumes
+				? Promise.resolve()
+				: Promise.reject(new DOMException('No gesture', 'NotAllowedError'))
 		}
 
 		close() {
@@ -110,7 +127,11 @@ export function stubWebAudio(duration: number): StubWebAudio {
 	vi.stubGlobal(
 		'fetch',
 		vi.fn(() =>
-			Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) }),
+			Promise.resolve({
+				ok: status >= 200 && status < 300,
+				status,
+				arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)),
+			}),
 		),
 	)
 

@@ -252,6 +252,75 @@ describe('Audio', () => {
 		expect(audio.sources).toHaveLength(0)
 	})
 
+	it('leaves the toggle up and rejects the play when the browser refuses to resume the audio', async () => {
+		const { audio, playback, play } = await renderAudio()
+
+		audio.refuseResume()
+
+		let start = Promise.resolve()
+
+		act(() => {
+			start = playback.play()
+		})
+
+		await act(() => expect(start).rejects.toThrow('The audio cannot play.'))
+
+		expect(play).toBeUnpressed()
+
+		expect(audio.sources).toHaveLength(0)
+	})
+
+	it('fires error when the server does not give the audio', async () => {
+		const audio = stubWebAudio(90)
+
+		audio.failFetch(404)
+
+		const ref = createRef<AudioPlayback>()
+
+		const error = vi.fn()
+
+		renderUI(<Audio ref={ref} src="/story.m4a" />)
+
+		ref.current?.addEventListener('error', error)
+
+		await settle()
+
+		expect(error).toHaveBeenCalledOnce()
+
+		expect(screen.getByRole('slider', { name: 'Seek' })).toHaveAttribute('aria-readonly', 'true')
+	})
+
+	it('plays in the playback audio session, so the silent switch of iOS does not mute it', async () => {
+		const session = { type: 'auto' }
+
+		vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { audioSession: session }))
+
+		const { playback } = await renderAudio()
+
+		await act(() => playback.play())
+
+		expect(session.type).toBe('playback')
+	})
+
+	it('never reads a time past the sample that the context renders, or past the end', async () => {
+		const { audio, playback } = await renderAudio({}, 2)
+
+		await act(() => playback.play())
+
+		// An output time past the render time is not a time that the speaker plays.
+		audio.setLatency(-0.5)
+
+		audio.setTime(1)
+
+		expect(playback.currentTime).toBe(1)
+
+		audio.setLatency(0)
+
+		audio.setTime(3)
+
+		expect(playback.currentTime).toBe(2)
+	})
+
 	it('starts a new source from a seek while the audio plays', async () => {
 		const { audio, playback } = await renderAudio()
 
@@ -422,6 +491,24 @@ describe('Audio', () => {
 		expect(fetch).toHaveBeenLastCalledWith('/other.m4a', expect.anything())
 
 		expect(screen.getByRole('group')).toHaveTextContent('0:00 / 1:30')
+	})
+
+	it('pauses at the heard time when a new source stops the audio', async () => {
+		const { audio, playback, rerender } = await renderAudio()
+
+		await act(() => playback.play())
+
+		audio.setTime(4)
+
+		const times: number[] = []
+
+		playback.addEventListener('pause', () => times.push(playback.currentTime))
+
+		rerender(<Audio src="/other.m4a" />)
+
+		expect(times).toEqual([4])
+
+		await settle()
 	})
 
 	it('stops the audio and closes its context when it unmounts', async () => {
