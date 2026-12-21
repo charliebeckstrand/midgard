@@ -152,6 +152,8 @@ describe('matchesAccept', () => {
 		['Photo.PNG', 'image/png', ' , ', true],
 		['Photo.PNG', 'image/png', 'image/*', true],
 		['Photo.PNG', 'image/png', 'IMAGE/PNG', true],
+		['Photo.PNG', 'image/png', '*/*', true],
+		['notes', '', '*/*', true],
 		['Photo.PNG', 'image/png', '.pdf, .png', true],
 		['Photo.PNG', 'image/png', 'video/*,application/pdf,.jpg', false],
 		['photo.png.exe', 'application/x-msdownload', '.png', false],

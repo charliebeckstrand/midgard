@@ -416,6 +416,16 @@ describe('AddressInput', () => {
 		expect(screen.getByRole('button', { name: 'Clear selection' })).toBeInTheDocument()
 	})
 
+	it('keeps the pin while the bound field holds null', () => {
+		const { container } = renderUI(
+			<Form defaultValues={{ address: null }}>
+				<AddressInput name="address" />
+			</Form>,
+		)
+
+		expect(bySlot(container, 'suffix')?.querySelector('svg.lucide-map-pin')).toBeInTheDocument()
+	})
+
 	it('names the clear button with the label option', () => {
 		renderUI(<AddressInput value={selected} clearable={{ label: 'Clear address' }} />)
 

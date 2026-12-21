@@ -40,7 +40,8 @@ type KeyboardOptions = {
  * key with Ctrl, Meta, or Alt is for the browser, such as its settings, so it
  * commits nothing, removes nothing, and keeps its default.
  * Backspace removes only when the draft is empty and at least one tag exists, so
- * it never competes with ordinary text deletion.
+ * it never competes with ordinary text deletion. A held Backspace that clears
+ * the draft stops there, and each tag takes its own press.
  *
  * @internal
  */
@@ -56,7 +57,7 @@ export function useTagInputKeyboard({ inputValue, commit, removeTag, tagCount }:
 			commit(inputValue)
 		}
 
-		if (event.key === 'Backspace' && inputValue === '' && tagCount > 0) {
+		if (event.key === 'Backspace' && !event.repeat && inputValue === '' && tagCount > 0) {
 			removeTag(tagCount - 1)
 		}
 	}

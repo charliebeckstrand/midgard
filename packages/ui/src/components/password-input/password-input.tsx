@@ -107,6 +107,11 @@ export function PasswordInput({
 
 	return (
 		<Input
+			// The shown password is a text field, so a phone would capitalize or
+			// correct it, and a browser can send its text to a spell check.
+			autoCapitalize="none"
+			autoCorrect="off"
+			spellCheck={false}
 			{...props}
 			// The events read the slot to mask the value while it shows as text, so
 			// it comes after the spread (CONVENTIONS.md §3.9).

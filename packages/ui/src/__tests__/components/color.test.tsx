@@ -526,6 +526,30 @@ describe('ColorPanel', () => {
 		expect(warn).not.toHaveBeenCalled()
 	})
 
+	it('commits a shorthand hex on Enter, before a form submits', async () => {
+		const onValueChange = vi.fn()
+
+		const { container } = renderUI(
+			<ColorPanel defaultValue="#3b82f6" onValueChange={onValueChange} />,
+		)
+
+		const hex = getSlot<HTMLInputElement>(container, 'color-hex-input')
+
+		const user = setupUser()
+
+		await user.clear(hex)
+
+		await user.type(hex, 'abc')
+
+		expect(onValueChange).not.toHaveBeenCalled()
+
+		await user.keyboard('{Enter}')
+
+		expect(onValueChange.mock.calls).toEqual([['#aabbcc']])
+
+		expect(hex).toHaveValue('aabbcc')
+	})
+
 	it('commits a shorthand hex only on blur, not while the digits are typed', () => {
 		const onValueChange = vi.fn()
 
