@@ -416,6 +416,22 @@ describe('AddressInput', () => {
 		expect(screen.getByRole('button', { name: 'Clear selection' })).toBeInTheDocument()
 	})
 
+	it('keeps the pin for a null value', () => {
+		const { container } = renderUI(<AddressInput value={null} />)
+
+		expect(bySlot(container, 'suffix')?.querySelector('svg.lucide-map-pin')).toBeInTheDocument()
+	})
+
+	it('reads the bound field over a defaultValue', () => {
+		const { container } = renderUI(
+			<Form defaultValues={{ address: null }}>
+				<AddressInput name="address" defaultValue={{ id: '1', label: '10 Main St' }} />
+			</Form>,
+		)
+
+		expect(bySlot(container, 'suffix')?.querySelector('svg.lucide-map-pin')).toBeInTheDocument()
+	})
+
 	it('keeps the pin while the bound field holds null', () => {
 		const { container } = renderUI(
 			<Form defaultValues={{ address: null }}>
