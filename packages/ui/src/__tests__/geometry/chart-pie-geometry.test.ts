@@ -101,6 +101,15 @@ describe('pieSlices', () => {
 		expect(slices[1]?.d).toContain('100 148')
 	})
 
+	it('runs an arc of more than a half turn through its middle, each half the short way', () => {
+		const slice = pieSlices([1, 3], { ...FRAME, innerRadius: 48 })[1]
+
+		// The slice runs from 90 to 360 degrees, so its middle is at 225.
+		expect(slice?.d).toContain('A 80 80 0 0 1 43.431 156.569 A 80 80 0 0 1 100 20')
+
+		expect(slice?.d).toContain('A 48 48 0 0 0 66.059 133.941 A 48 48 0 0 0 148 100')
+	})
+
 	it('rounds every path coordinate as the other mark builders do', () => {
 		const paths = [
 			...pieSlices([3, 5, 7], { ...FRAME, pad: 4 }),

@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
 import { PieChart } from '../../modules/chart/pie-chart'
 import { bySlot, fireEvent, getSlot, renderUI } from '../helpers'
+import { it } from '../helpers/fake-clock'
 import { CHART_RECEDE } from '../helpers/recede'
+import { stubElementFromPoint } from '../helpers/stub-element-from-point'
 
 /**
  * The pointer and the keyboard write one hover. A pointer can rest on the plot
@@ -25,7 +27,10 @@ const NEXT = [
 const ON_Q2 = { clientX: 280, clientY: 100 }
 
 /** A bar chart, 400 px wide. */
-function bars(data = DATA, props: { tooltip?: { trigger: 'click' } } = {}) {
+function bars(
+	data = DATA,
+	props: { tooltip?: { trigger: 'click' }; crosshair?: { snap: true } } = {},
+) {
 	return (
 		<BarChart
 			aria-label="Revenue by quarter"
@@ -90,6 +95,18 @@ describe('a pointer at rest under a readout of the keyboard', () => {
 		expect(readout(container)).toContain('44')
 	})
 
+	it('reads the resting pointer again in new data after the keyboard lets go', () => {
+		const { container, rerender } = handOver()
+
+		fireEvent.blur(getSlot(container, 'chart-plot'))
+
+		expect(readout(container)).toBeUndefined()
+
+		rerender(bars(NEXT))
+
+		expect(readout(container)).toContain('Q2')
+	})
+
 	it('takes the readout back when the pointer moves', () => {
 		const { container, hit } = handOver()
 
@@ -102,7 +119,9 @@ describe('a pointer at rest under a readout of the keyboard', () => {
 		expect(readout(container)).toBeUndefined()
 	})
 
-	it('keeps the readout of a pie when the page scrolls and the pointer leaves', () => {
+	it('keeps the readout of a pie when the page scrolls and the pointer leaves', async ({
+		clock,
+	}) => {
 		const { container } = renderUI(
 			<PieChart
 				aria-label="Revenue by quarter"
@@ -114,7 +133,11 @@ describe('a pointer at rest under a readout of the keyboard', () => {
 
 		const slice = container.querySelectorAll('[data-slot="chart-slice"]')[1] as Element
 
+		stubElementFromPoint(slice)
+
 		fireEvent.pointerEnter(slice, ON_Q2)
+
+		fireEvent.pointerMove(slice, ON_Q2)
 
 		expect(readout(container)).toContain('Q2')
 
@@ -126,7 +149,16 @@ describe('a pointer at rest under a readout of the keyboard', () => {
 
 		expect(readout(container)).toContain('Q1')
 
+		const lit = getSlot(container, 'chart-slices').innerHTML
+
+		expect(lit).toContain(CHART_RECEDE)
+
 		fireEvent.scroll(window)
+
+		expect(getSlot(container, 'chart-slices').innerHTML).toBe(lit)
+
+		// The page settles, with the slice of Q2 under the pointer.
+		await clock.advance(1000)
 
 		expect(readout(container)).toContain('Q1')
 
@@ -161,5 +193,45 @@ describe('a pointer at rest under the click trigger', () => {
 		)
 
 		expect(dimmed()).toBe(false)
+	})
+
+	it('keeps the pinned readout in new data', () => {
+		const pinned = (data: typeof DATA) => bars(data, { tooltip: { trigger: 'click' } })
+
+		const { container, rerender } = renderUI(pinned(DATA))
+
+		const hit = getSlot(container, 'chart-hit')
+
+		hit.getBoundingClientRect = () => new DOMRect(0, 0, 400, 225)
+
+		fireEvent.click(hit, ON_Q2)
+
+		// The pointer then rests in the bar of Q1.
+		fireEvent.pointerMove(hit, { clientX: 100, clientY: 150 })
+
+		rerender(pinned(NEXT))
+
+		expect(readout(container)).toContain('Q2')
+	})
+
+	it('lets go of its mark when the plot moves from under it', () => {
+		const snapping = (data: typeof DATA) =>
+			bars(data, { tooltip: { trigger: 'click' }, crosshair: { snap: true } })
+
+		const { container, rerender } = renderUI(snapping(DATA))
+
+		const hit = getSlot(container, 'chart-hit')
+
+		hit.getBoundingClientRect = () => new DOMRect(0, 0, 400, 225)
+
+		fireEvent.pointerMove(hit, ON_Q2)
+
+		expect(container.innerHTML).toContain(CHART_RECEDE)
+
+		hit.getBoundingClientRect = () => new DOMRect(1000, 0, 400, 225)
+
+		rerender(snapping(NEXT))
+
+		expect(container.innerHTML).not.toContain(CHART_RECEDE)
 	})
 })

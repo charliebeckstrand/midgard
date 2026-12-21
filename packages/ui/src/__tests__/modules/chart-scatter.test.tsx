@@ -839,14 +839,17 @@ describe('BubbleChart', () => {
 		expect(onPointClick).toHaveBeenCalledWith({ series: 0, datum: 2 }, CLICK)
 	})
 
-	it('reads the disc under the pointer, not the point of the nearest column', () => {
+	it.each([
+		['a middle column', [{ distance: 0, dwell: 0, weight: 1 }]],
+		['the first column', []],
+	])('reads the disc of %s under the pointer, not the point of the nearest column', (_, before) => {
 		// The wide disc at 50 reaches over the column of the small disc at 52.
 		const { container } = renderUI(
 			<BubbleChart
 				aria-label="Dwell against distance"
 				width={480}
 				data={[
-					{ distance: 0, dwell: 0, weight: 1 },
+					...before,
 					{ distance: 50, dwell: 50, weight: 100 },
 					{ distance: 52, dwell: 90, weight: 1 },
 					{ distance: 100, dwell: 100, weight: 1 },

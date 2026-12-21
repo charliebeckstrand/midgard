@@ -145,6 +145,64 @@ describe('legend toggle layout hold', () => {
 		expect(seriesPaths(container)).toEqual(settledPaths())
 	})
 
+	it('holds no place in a scatter chart for a series hidden while the chart has no width', () => {
+		const chart = (width: number, hidden: readonly string[]) => (
+			<ScatterChart
+				aria-label="Sales against reach"
+				data={DATA}
+				series={[
+					{ xKey: 'south', yKey: 'west', yName: 'West' },
+					{ xKey: 'south', yKey: 'north', yName: 'North' },
+				]}
+				width={width}
+				animate
+				hiddenItems={new Set(hidden)}
+			/>
+		)
+
+		const discs = (container: HTMLElement) =>
+			allBySlot(container, 'chart-scatter-point').map((disc) => disc.getAttribute('cy'))
+
+		const { container, rerender } = renderUI(chart(0, []))
+
+		rerender(chart(0, ['south:north']))
+
+		rerender(chart(400, ['south:north']))
+
+		expect(discs(container)).toHaveLength(DATA.length)
+
+		// A chart that mounts with the series off holds nothing.
+		expect(discs(container)).toEqual(discs(renderUI(chart(400, ['south:north'])).container))
+	})
+
+	it('ends the hold of a hidden rule when the list of rules changes', () => {
+		const chart = (first: ChartReferenceLine) => (
+			<BarChart
+				aria-label="Sales by quarter"
+				data={DATA}
+				series={[...SERIES]}
+				width={400}
+				legend
+				animate
+				references={[first, { value: 900, label: 'Target' }]}
+			/>
+		)
+
+		const { container, rerender } = renderUI(chart({ value: 30, label: 'Floor' }))
+
+		const axis = () => getSlot(container, 'chart-axis-y').textContent
+
+		const held = axis()
+
+		fireEvent.click(allBySlot(container, 'chart-legend-reference')[1] as Element)
+
+		expect(axis()).toBe(held)
+
+		rerender(chart({ value: 31, label: 'Base' }))
+
+		expect(axis()).not.toBe(held)
+	})
+
 	it('keeps a hidden rule out of the domain when an earlier rule leaves', () => {
 		const chart = (references: ChartReferenceLine[]) => (
 			<BarChart

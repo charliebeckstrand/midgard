@@ -10,6 +10,7 @@ import {
 	ChartHeaderActions,
 	ChoroplethChart,
 	HeatmapChart,
+	LineChart,
 	PieChart,
 } from '../../modules/chart'
 import { readoutToCsv } from '../../modules/chart/engine/chart-export'
@@ -432,6 +433,26 @@ describe('Chart context menu', () => {
 			expect(items).toHaveBeenLastCalledWith({ index: null, label: null })
 		})
 
+		it('targets the column under its own point on a chart that snaps', () => {
+			const items = drillItems()
+
+			const { container } = renderUI(
+				<LineChart
+					aria-label="Revenue by quarter"
+					data={data}
+					series={[...series]}
+					width={400}
+					crosshair={{ snap: true }}
+					contextMenu={{ items }}
+				/>,
+			)
+
+			// The bare plot above the low point of Q1.
+			fireEvent.contextMenu(getSlot(container, 'chart-hit'), { clientX: 60, clientY: 1 })
+
+			expect(items).toHaveBeenLastCalledWith({ index: 0, label: 'Q1' })
+		})
+
 		it('targets the slice under its own point', () => {
 			const items = drillItems()
 
@@ -445,9 +466,15 @@ describe('Chart context menu', () => {
 				/>,
 			)
 
-			fireEvent.contextMenu(container.querySelectorAll('[data-slot="chart-slice"]')[1] as Element)
+			const slices = container.querySelectorAll('[data-slot="chart-slice"]')
+
+			fireEvent.contextMenu(slices[1] as Element)
 
 			expect(items).toHaveBeenLastCalledWith({ index: 1, label: 'Q2' })
+
+			fireEvent.contextMenu(slices[0] as Element)
+
+			expect(items).toHaveBeenLastCalledWith({ index: 0, label: 'Q1' })
 		})
 
 		it('labels the target as the band axis writes its category', () => {

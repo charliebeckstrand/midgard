@@ -440,11 +440,36 @@ describe('HeatmapChart', () => {
 
 		expect(track).toHaveAttribute('aria-valuenow', track.getAttribute('aria-valuemax'))
 
+		// The center of the last class, and then the end of the bar.
+		fireEvent.keyDown(track, { key: 'ArrowDown' })
+
+		fireEvent.keyDown(track, { key: 'ArrowUp' })
+
+		expect(track).not.toHaveAttribute('aria-valuenow', track.getAttribute('aria-valuemax'))
+
+		fireEvent.keyDown(track, { key: 'ArrowUp' })
+
+		expect(track).toHaveAttribute('aria-valuenow', track.getAttribute('aria-valuemax'))
+
 		fireEvent.keyDown(track, { key: 'Home' })
 
 		fireEvent.keyDown(track, { key: 'ArrowDown' })
 
 		expect(track).toHaveAttribute('aria-valuenow', track.getAttribute('aria-valuemin'))
+	})
+
+	it('reads the key over a pointer that rests on the range track', () => {
+		const { container } = renderUI(
+			<HeatmapChart aria-label="Commits" data={ROWS} series={SERIES} width={400} />,
+		)
+
+		const track = getSlot(container, 'heatmap-range-track')
+
+		fireEvent.pointerMove(track, { clientY: 10 })
+
+		fireEvent.keyDown(track, { key: 'End' })
+
+		expect(track).toHaveAttribute('aria-valuenow', track.getAttribute('aria-valuemax'))
 	})
 
 	it('moves a held probe to its class in new data', () => {
@@ -462,6 +487,11 @@ describe('HeatmapChart', () => {
 		const track = getSlot(container, 'heatmap-range-track')
 
 		fireEvent.keyDown(track, { key: 'End' })
+
+		// A smaller scale holds the reading at its end.
+		rerender(chart(0.5))
+
+		expect(track).toHaveAttribute('aria-valuenow', track.getAttribute('aria-valuemax'))
 
 		// The held value is the max of the old data. It is in the lowest class of
 		// the new data, as the min is.
