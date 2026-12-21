@@ -789,6 +789,9 @@ describe('Menu keepFocus', () => {
 		// A press on a row does not take the focus from the field.
 		expect(fireEvent.mouseDown(row)).toBe(false)
 
+		// Nor does a press on the panel, which can take the focus by itself.
+		expect(fireEvent.mouseDown(screen.getByRole('menu'))).toBe(false)
+
 		fireEvent.click(row, { detail: 1 })
 
 		await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())

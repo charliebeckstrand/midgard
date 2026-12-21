@@ -209,26 +209,71 @@ function readChild(read: BlockRead, parent: Node, child: Node): void {
 	readChildren(read, child)
 }
 
-/** The DOM selection in `root` as points of its text blocks ({@link WysiwygEarlyPoint}). @internal */
+/** The point of the text block of `blocks` that holds `node`, or `null`. @internal */
+function pointInBlock(
+	blocks: readonly Element[],
+	node: Node,
+	offset: number,
+): WysiwygEarlyPoint | null {
+	const content = (node instanceof Element ? node : node.parentElement)?.closest(TEXT_BLOCK)
+
+	const block = content ? blocks.indexOf(content) : -1
+
+	const at = content && block >= 0 ? readBlock(content, [{ node, offset }]).offsets[0] : null
+
+	return at == null ? null : { block, offset: at }
+}
+
+/**
+ * The start of the first block of `blocks` that `range` holds, or with `end`,
+ * the end of the last one. `null` when it holds none.
+ *
+ * @internal
+ */
+function edgePoint(
+	blocks: readonly Element[],
+	range: Range,
+	end: boolean,
+): WysiwygEarlyPoint | null {
+	const held = (each: Element) => range.intersectsNode(each)
+
+	const block = end ? blocks.findLastIndex(held) : blocks.findIndex(held)
+
+	const content = blocks[block]
+
+	if (!content) return null
+
+	return { block, offset: end ? readBlock(content).text.length : 0 }
+}
+
+/**
+ * The DOM selection in `root` as points of its text blocks
+ * ({@link WysiwygEarlyPoint}). Some browsers, such as Firefox, put the ends of
+ * a selection of the whole field on `root`, out of each text block. Such an
+ * end moves to the edge of the text blocks that the selection holds.
+ *
+ * @internal
+ */
 export function readSelection(root: Element, blocks = textBlocks(root)): WysiwygEarlySelection {
 	const selection = root.ownerDocument.getSelection()
 
-	const point = (node: Node | null | undefined, offset: number): WysiwygEarlyPoint | null => {
-		if (!node || !root.contains(node)) return null
+	if (!selection || selection.rangeCount === 0) return { anchor: null, head: null }
 
-		const content = (node instanceof Element ? node : node.parentElement)?.closest(TEXT_BLOCK)
+	const range = selection.getRangeAt(0)
 
-		const block = content ? blocks.indexOf(content) : -1
+	const point = (node: Node, offset: number, end: boolean) =>
+		root.contains(node)
+			? (pointInBlock(blocks, node, offset) ?? edgePoint(blocks, range, end))
+			: null
 
-		const at = content && block >= 0 ? readBlock(content, [{ node, offset }]).offsets[0] : null
+	const start = point(range.startContainer, range.startOffset, false)
 
-		return at == null ? null : { block, offset: at }
-	}
+	const end = point(range.endContainer, range.endOffset, true)
 
-	return {
-		anchor: point(selection?.anchorNode, selection?.anchorOffset ?? 0),
-		head: point(selection?.focusNode, selection?.focusOffset ?? 0),
-	}
+	const forward =
+		selection.anchorNode === range.startContainer && selection.anchorOffset === range.startOffset
+
+	return forward ? { anchor: start, head: end } : { anchor: end, head: start }
 }
 
 /** The text of each text block of `root`, and the selection in it. @internal */

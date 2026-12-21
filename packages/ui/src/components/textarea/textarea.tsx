@@ -83,7 +83,7 @@ export type TextareaProps = Omit<TextareaVariants, 'size' | 'variant'> & {
  * enhanced tier, CONVENTIONS §11.3). With `actions`, the frame stacks the field
  * above a right-justified actions row.
  * The actions row is a {@link ControlActions}: a press on a button in the
- * row, or on the empty part of the row, does not move the focus. Thus a press
+ * row, or between the controls, does not move the focus. Thus a press
  * does not show the focus ring of the frame, and it does not take the focus
  * from the field.
  * With a drag axis in `resize`, a touch device gets a grip of its own on the edge that the

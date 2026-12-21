@@ -7,6 +7,7 @@ import type { EditorView } from 'prosemirror-view'
 import type { WysiwygEarlyField, WysiwygEarlyItem } from '../wysiwyg-early-input'
 import { wysiwygCommands } from './wysiwyg-commands'
 import { LEAF } from './wysiwyg-dom'
+import { schema } from './wysiwyg-schema'
 
 /** The text of the content of a text block, where each character is one position of the doc. @internal */
 function blockText(node: Node): string {
@@ -378,6 +379,19 @@ export function adoptEarlyInput(view: EditorView, field: WysiwygEarlyField): voi
 /** The graphemes of a text. The bounds of a grapheme do not change with the locale, so the root locale serves each reader. */
 const GRAPHEMES = new Intl.Segmenter('und', { granularity: 'grapheme' })
 
+/**
+ * The word or the line before and after a caret. A newline ends a line, and
+ * {@link LEAF}, an inline atom, ends a word. At its edge, the newline or the
+ * atom is the unit.
+ */
+const UNITS = {
+	word: {
+		before: /(?:[^\s\uFFFC]+\s*|\s+|\uFFFC)$/u,
+		after: /^(?:\s*[^\s\uFFFC]+|\s+|\uFFFC)/u,
+	},
+	line: { before: /(?:[^\n]+|\n)$/u, after: /^(?:[^\n]+|\n)/u },
+}
+
 /** The size of the grapheme, the word, or the line before (or after, with `forward`) `at` in `text`. @internal */
 function unitSize(
 	text: string,
@@ -387,10 +401,8 @@ function unitSize(
 ): number {
 	const side = forward ? text.slice(at) : text.slice(0, at)
 
-	if (unit === 'line') return side.length
-
-	if (unit === 'word')
-		return (forward ? /^(\s*\S+|\s+)/u : /(\S+\s*|\s+)$/u).exec(side)?.[0].length ?? 0
+	if (unit !== 'character')
+		return UNITS[unit][forward ? 'after' : 'before'].exec(side)?.[0].length ?? 0
 
 	const graphemes = [...GRAPHEMES.segment(side)]
 
@@ -455,7 +467,12 @@ export function replayEarlyInput(view: EditorView, item: WysiwygEarlyItem): void
 
 			const { $from, from } = view.state.selection
 
-			const size = unitSize(blockText($from.parent), $from.parentOffset, item.forward, item.unit)
+			// A line break is a newline here, as in a code block, so it ends a line.
+			const text = $from.parent.textBetween(0, $from.parent.content.size, undefined, (leaf) =>
+				leaf.type === schema.nodes.hard_break ? '\n' : LEAF,
+			)
+
+			const size = unitSize(text, $from.parentOffset, item.forward, item.unit)
 
 			if (size === 0) return
 

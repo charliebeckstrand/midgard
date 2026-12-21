@@ -69,7 +69,7 @@ export const k = defineKata(
 					// The first and the last block sit flush with the padding. The items of a
 					// tight list hold their text with no paragraph space, as Markdown draws them.
 					'[&>:first-child]:mt-0 [&>:last-child]:mb-0',
-					'[&_[data-tight]>li>p]:my-0',
+					'[&_:is(ul,ol):not([data-loose])>li>p]:my-0',
 					// A `max-height` class caps the growth, and the field then scrolls.
 					'overflow-y-auto',
 					// The strut of the minimum height.

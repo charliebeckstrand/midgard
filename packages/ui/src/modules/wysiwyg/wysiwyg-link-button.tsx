@@ -28,10 +28,13 @@ import { wysiwygActions, wysiwygMessages } from './wysiwyg-actions'
  * each other URL with no scheme, such as `example.com`, gets `https://`. A
  * URL with a scheme, such as `http:`, and a relative URL that starts with
  * `/`, `#`, `?`, or `.`, stay as they are. A scheme has no period here, so a
- * host with a port, such as `example.com:8080`, is a web address.
+ * host with a port, such as `example.com:8080`, is a web address. One to five
+ * digits up to the end of the host are a port too, as in `localhost:3000`,
+ * except after `tel:`.
  */
 function withScheme(href: string): string {
-	if (href === '' || /^(?:[a-z][a-z\d+-]*:|[/#?.])/i.test(href)) return href
+	if (href === '' || /^(?:tel:|[a-z][a-z\d+-]*:(?!\d{1,5}(?:[/?#]|$))|[/#?.])/i.test(href))
+		return href
 
 	return /^[^\s/@]+@[^\s/@]+$/.test(href) ? `mailto:${href}` : `https://${href}`
 }
@@ -66,6 +69,7 @@ export function WysiwygLinkButton() {
 	const {
 		fieldId,
 		whenReady,
+		canRun,
 		registerLink,
 		linkDraft,
 		setLink,
@@ -95,8 +99,11 @@ export function WysiwygLinkButton() {
 	// gives the focus back to the element that had it as the dialog opened.
 	const returnFocus = useRef<HTMLElement | null>(null)
 
-	// The dialog opens on the editor, so the draft holds the selection.
+	// The dialog opens on the editor, so the draft holds the selection. A press
+	// before the load can come where no link can go, and then opens no dialog.
 	const show = useStableEvent(() => {
+		if (!canRun('link')) return
+
 		setDraft(linkDraft())
 
 		fromField.current = fieldFocused()

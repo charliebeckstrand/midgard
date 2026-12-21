@@ -743,6 +743,29 @@ describe('Wysiwyg (real browser)', () => {
 		expect(layout(editor)).toEqual(before)
 	})
 
+	// Markdown draws the text of a tight item with no paragraph.
+	it('gives no paragraph space to the items of a tight list, and gives it to a loose list', async () => {
+		renderUI(<Wysiwyg aria-label="Notes" defaultValue={'- a\n- b\n\n1. c\n\n   d'} />)
+
+		const margins = (field: HTMLElement) =>
+			[...field.querySelectorAll('li > p')].map((item) => {
+				const { marginTop, marginBottom } = getComputedStyle(item)
+
+				return [item.textContent, marginTop, marginBottom]
+			})
+
+		const expected = [
+			['a', '0px', '0px'],
+			['b', '0px', '0px'],
+			['c', '12px', '12px'],
+			['d', '12px', '12px'],
+		]
+
+		expect(margins(screen.getByRole('textbox'))).toEqual(expected)
+
+		expect(margins(await editable())).toEqual(expected)
+	})
+
 	it('grows with its content up to the max height, and then scrolls', async () => {
 		renderUI(<Notes />)
 
