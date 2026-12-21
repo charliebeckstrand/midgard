@@ -241,7 +241,8 @@ export type PdfViewerMagnifierSize = NonNullable<PdfViewerVariants['diameter']>
  * be a strobe. Once open it tracks with no delay at all.
  *
  * A finger holds for 300ms at the least, also at `'none'`. A finger that lands to scroll
- * must not open a lens first.
+ * must not open a lens first. After a scroll, the page rests for 120ms at the least before the
+ * loupe comes back, also at `'none'`.
  */
 export type PdfViewerMagnifierDelay = 'none' | 'default'
 
