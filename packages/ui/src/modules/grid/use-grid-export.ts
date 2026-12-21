@@ -80,12 +80,15 @@ export function useGridExport<T>(args: {
 		return sourceRows ? exportRowsContext(sourceRows, columns) : { columns, rows: rows() }
 	})
 
+	const isPageRtl = useStableEvent(() => isRtl(wrapperRef.current))
+
 	const actions = useMemo(
 		() =>
-			resolveExportActions(intl, exportable, getContext, () => isRtl(wrapperRef.current)).map(
-				(action) => ({ ...action, run: trackPending(action.run, setPendingCount) }),
-			),
-		[intl, exportable, getContext, wrapperRef],
+			resolveExportActions(intl, exportable, getContext, isPageRtl).map((action) => ({
+				...action,
+				run: trackPending(action.run, setPendingCount),
+			})),
+		[intl, exportable, getContext, isPageRtl],
 	)
 
 	const surfaces = resolveExportSurfaces(exportable)
