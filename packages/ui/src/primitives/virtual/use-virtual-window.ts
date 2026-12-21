@@ -218,21 +218,17 @@ function measureLive(
 
 /**
  * Set while the virtualizer applies a row measurement. A change that a
- * measurement causes renders plainly, not in a `flushSync`. A row ref measures
- * inside the commit of React, where `flushSync` cannot flush and warns. A
- * `ResizeObserver` callback measures inside the observation loop of the
- * browser. A render there mounts and unmounts rows, so the set of observed
- * elements changes in the loop. The browser then fires "ResizeObserver loop
- * completed with undelivered notifications" on `window`.
+ * row ref causes renders plainly, not in a `flushSync`, because a row ref
+ * measures inside the commit of React, where `flushSync` cannot flush and warns.
+ * The plain render lands in that commit, before the paint.
  *
- * The plain render is safe because the rows are in the flow of the scroller.
- * The browser lays out the new size of a rendered row before the measurement,
- * and the scroll adjustment writes the scroll offset at once. The spacers do not
- * change, because they hold only the rows that are not rendered. The paint thus
- * shows the rendered rows at the correct place. Only the window moves later. A
- * plain render from a commit lands in that commit. After a `ResizeObserver`
- * callback, the `scroll` event of the adjustment renders the window in the next
- * frame. The overscan rows fill the edges until then.
+ * The flag does not cover a `ResizeObserver` callback. The library measures each
+ * entry of the callback first, and it notifies one time after them, when the
+ * flag is off. A callback that moved the scroll offset thus renders in a
+ * `flushSync`, and the rows and the offset land in one paint. That render mounts
+ * and unmounts rows inside the observation loop of the browser. The library
+ * observes a row that mounts there from the next frame on, so the browser does
+ * not report a loop with undelivered notifications.
  *
  * @internal
  */
@@ -454,23 +450,24 @@ function holdStartAnchor(
 
 /**
  * The state of the virtualizer that a render reads, less `isScrolling`: the
- * visible range and the version of the measured sizes. @internal
+ * visible range, the version of the measured sizes, and the total size. While
+ * the virtualizer holds a scroll correction (see {@link ScrollCorrection}), the
+ * rows and the total size include the held move. The end of the hold changes
+ * them, and it changes neither the range nor a measured size. @internal
  */
-type WindowState = { start: number | null; end: number | null; sizes: number }
+type WindowState = { start: number | null; end: number | null; sizes: number; total: number }
 
 /**
- * The fields of the virtualizer that {@link windowState} reads, and that a new
- * estimate writes. The size version is private in virtual-core 3.19. @internal
+ * The fields of the virtualizer that {@link windowFields} reads, and that a new
+ * estimate writes. The size version is private in virtual-core. @internal
  */
 type WindowFields = { itemSizeCacheVersion: number }
 
 /**
  * The visible range and the size version of the virtualizer, as its fields
- * hold them now. It reads the fields and computes nothing. A computation of
- * the positions between two `resizeItem` calls of one `ResizeObserver` batch
- * changes the positions that the second call reads. @internal
+ * hold them now. @internal
  */
-function windowState(instance: Virtualizer<HTMLElement, Element>): WindowState {
+function windowFields(instance: Virtualizer<HTMLElement, Element>): Omit<WindowState, 'total'> {
 	return {
 		start: instance.range?.startIndex ?? null,
 		end: instance.range?.endIndex ?? null,
@@ -478,9 +475,21 @@ function windowState(instance: Virtualizer<HTMLElement, Element>): WindowState {
 	}
 }
 
-/** Whether two window states render the same window. @internal */
-function sameState(a: WindowState, b: WindowState): boolean {
-	return a.start === b.start && a.end === b.end && a.sizes === b.sizes
+/**
+ * Whether the virtualizer still gives the window of `state`. It reads the
+ * fields first, and the total size only when they are the same. A row that
+ * measures changes the size version, so no item position is computed between two
+ * `resizeItem` calls of one commit. @internal
+ */
+function holdsState(instance: Virtualizer<HTMLElement, Element>, state: WindowState): boolean {
+	const { start, end, sizes } = windowFields(instance)
+
+	return (
+		state.start === start &&
+		state.end === end &&
+		state.sizes === sizes &&
+		state.total === instance.getTotalSize()
+	)
 }
 
 /**
@@ -492,7 +501,7 @@ function sameState(a: WindowState, b: WindowState): boolean {
  * full view then moved the scroller, because the old height put the row below
  * the bottom edge.
  *
- * It reads `clientHeight`, as the rect observer of virtual-core 3.19 does. That
+ * It reads `clientHeight`, as the rect observer of virtual-core does. That
  * is the height inside the borders and the horizontal scrollbar, which a
  * transform does not change. A difference of one pixel or less can come from a rounded
  * value, so the height then stays. @internal
@@ -578,8 +587,8 @@ type WindowVirtualizerOptions = Omit<
  * caller reads `isScrolling` from a render. `measureOnAttach` reads it live
  * from the virtualizer.
  *
- * A change renders when the visible range or a measured size differs from the
- * last commit. The rendered items, their positions, and the total size follow
+ * A change renders when the visible range, a measured size, or the total size
+ * differs from the last commit. The rendered items, their positions, and the total size follow
  * from those and from the options, which change only in a render. A change
  * that the virtualizer marks as synchronous renders in a `flushSync`, as in
  * the library. A change from a row measurement renders plainly (see
@@ -647,12 +656,17 @@ function useWindowVirtualizer(
 		onChange: (instance, sync) => {
 			const prev = shown.current
 
-			if (prev && sameState(prev, windowState(instance))) return
+			if (prev && holdsState(instance, prev)) return
 
 			if (sync && !measuring) flushSync(rerender)
 			else rerender()
 		},
 	}
+
+	// Whether a row has measured to a size that is not its estimate. The size
+	// cache does not tell it, because the library also caches a size that is the
+	// estimate.
+	const offEstimate = useRef(false)
 
 	const [instance] = useState(() => {
 		const virtualizer = new Virtualizer<HTMLElement, Element>(resolved)
@@ -662,6 +676,8 @@ function useWindowVirtualizer(
 		const resizeItem = virtualizer.resizeItem
 
 		virtualizer.resizeItem = (index, size) => {
+			if (size !== virtualizer.options.estimateSize(index)) offEstimate.current = true
+
 			measuring = true
 
 			try {
@@ -672,7 +688,7 @@ function useWindowVirtualizer(
 		}
 
 		// A correction goes to the nearest offset that the scroller can reach, as a
-		// write of `scrollTop` does. Virtual-core 3.19 holds a correction while a
+		// write of `scrollTop` does. Virtual-core holds a correction while a
 		// touch on iOS controls the scroller, and it renders the rows shifted by
 		// the held move. It does not clamp that move. A tap that opened a row of a
 		// list that does not scroll thus held an offset past the end, and the
@@ -709,7 +725,10 @@ function useWindowVirtualizer(
 
 	instance.setOptions(resolved)
 
-	if (laidOut !== resolved.estimateSize && instance.itemSizeCache.size === 0) {
+	if (laidOut !== resolved.estimateSize && !offEstimate.current) {
+		// Each cached size is the old estimate.
+		instance.itemSizeCache.clear()
+
 		;(instance as unknown as WindowFields).itemSizeCacheVersion++
 	}
 
@@ -756,7 +775,7 @@ function useWindowVirtualizer(
 
 	// The state that this render read. A virtualizer change that keeps it renders
 	// nothing. It reads the range after `getVirtualItems` computes it.
-	const rendered = windowState(instance)
+	const rendered = { ...windowFields(instance), total: totalSize }
 
 	useLayoutEffect(() => {
 		shown.current = rendered
@@ -766,11 +785,6 @@ function useWindowVirtualizer(
 		}
 	})
 
-	// Whether a row has measured to a size that is not its estimate. A new
-	// estimate moves the size version and caches no size, so it is not a
-	// measurement.
-	const measured = instance.itemSizeCache.size > 0
-
 	return {
 		virtualizer: instance,
 		scrollToIndex,
@@ -779,7 +793,7 @@ function useWindowVirtualizer(
 		virtualItems,
 		totalSize,
 		rendered,
-		measured,
+		measured: offEstimate.current,
 	}
 }
 
@@ -916,7 +930,7 @@ export function pitchLength(rows: number, pitch: string): number | string {
  * it, the virtualizer reads a write of `scrollTop` only from the next `scroll`
  * event. A render before that event would paint the window at the old offset.
  * A second list change in that gap would anchor against a stale offset.
- * The anchor step of virtual-core 3.19 acts only with `anchorTo: 'end'`. A
+ * The anchor step of virtual-core acts only with `anchorTo: 'end'`. A
  * scroller that does not scroll takes no change, and the render after a move
  * holds no anchor, so a move never starts another.
  *
@@ -1078,7 +1092,7 @@ export function useVirtualWindow({
 		keepFirst,
 	)
 
-	// The start anchor. virtual-core 3.19 holds only the end edge. The measured
+	// The start anchor. virtual-core holds only the end edge. The measured
 	// path holds the start edge in a layout effect below.
 	const startAnchor = getItemKey != null && anchorTo !== 'end'
 
