@@ -481,8 +481,6 @@ export type CartesianChart = CartesianDrawing & {
 	callouts: CalloutInput[]
 	/** Writes a raw category as the band axis does, for the reference list. */
 	formatCategory: (category: string) => string
-	/** The category axis's divider style, driving the dividers' dash; `undefined` draws none. */
-	categorySeparator?: 'solid' | 'dashed'
 	/** Formats a value with its axis's formatter: the readout, labels, and reference rules share it. */
 	formatAxisValue: (value: number, axis: ChartValueAxisId) => string
 	/**
