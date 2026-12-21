@@ -42,4 +42,14 @@ describe('Highlight playground', () => {
 		// Each word of the text, short words such as "a" too, takes a press.
 		expect(parts.map((word) => word.textContent)).toEqual(words.map((word) => word.text))
 	})
+
+	it('times the words with no gap and no overlap, so one word stays lit through each pause', () => {
+		for (const [index, word] of words.entries()) {
+			expect(word.end).toBeGreaterThan(word.start)
+
+			const next = words[index + 1]
+
+			if (next) expect(word.end).toBe(next.start)
+		}
+	})
 })
