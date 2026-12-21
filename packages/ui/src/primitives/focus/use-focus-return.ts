@@ -90,17 +90,29 @@ function holdKeys(element: HTMLElement): () => void {
 }
 
 /**
+ * Whether `target` is in a floating surface that is hidden, such as a Popover
+ * under the overlay that opened from it. The surface shows again when the
+ * overlay unmounts (`isCoveredByOverlay`).
+ */
+function inHiddenSurface(target: Element | null): boolean {
+	const surface = target?.closest('[data-slot="floating-surface"]')
+
+	return surface != null && getComputedStyle(surface).visibility === 'hidden'
+}
+
+/**
  * Gives the focus back to `target` for `entry`, which closed. An overlay that
  * mounted after it and is open owns the focus, so the focus stays. The element
  * that gets the focus takes no activation key until the overlay unmounts or
- * opens again ({@link holdKeys}).
+ * opens again ({@link holdKeys}). A target in a hidden floating surface gets
+ * the focus at the unmount ({@link giveBack}).
  */
 function giveBackAtClose(entry: Entry, target: Element | null): void {
 	if ([...entries].some((other) => other.order > entry.order && other.open)) return
 
 	const doc = (target ?? entry.path[0])?.ownerDocument
 
-	if (!doc || !focusDropped(doc)) return
+	if (!doc || !focusDropped(doc) || inHiddenSurface(target)) return
 
 	returnFocus(target, entry.path, { preventScroll: true })
 
@@ -148,7 +160,7 @@ function giveBack(entry: Entry, target: Element | null): void {
  * focus itself, in an effect after the commit of the close. React runs the
  * cleanup of each effect of that commit before the effect, so the page is not
  * sealed at that time. The focus thus does not stay on `<body>` for the exit
- * (WCAG 2.4.3). React runs the effect in the task of the commit, so no frame
+ * (WCAG 2.4.3), unless a Popover that is still hidden holds the target. React runs the effect in the task of the commit, so no frame
  * shows the focus on `<body>`. A close from a key or a press commits in a sync
  * lane. At a close from other code, such as the end of a request, the focus
  * manager sets state in a layout effect. That sync update makes React run the
@@ -161,6 +173,9 @@ function giveBack(entry: Entry, target: Element | null): void {
  *
  * When the target is gone, the focus goes into the nearest ancestor of the
  * old focus that is still in the page.
+ *
+ * A Popover under the overlay stays hidden until the overlay unmounts. A target
+ * in it gets the focus at the unmount, because a hidden element takes no focus.
  *
  * After a press of a pointer, the focus comes back without a focus ring. After
  * a key press, the ring shows.
