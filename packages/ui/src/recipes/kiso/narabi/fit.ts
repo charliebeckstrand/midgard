@@ -19,8 +19,8 @@ export const fit = {
 	column: [flex.col, 'min-h-0'],
 	/**
 	 * The scroll region. It scrolls on the block axis only. `overflow-y-auto`
-	 * alone makes the inline axis `auto` too, and the hit area of a host on the
-	 * inline edge (`TouchTarget`) goes past the edge on a coarse pointer. The
+	 * alone makes the inline axis `auto` too. On a coarse pointer, the hit area
+	 * of a host on the inline edge (`TouchTarget`) goes past the edge. The
 	 * reader could then pan the region sideways by those few pixels. Content
 	 * that is wider than the region has a scroller of its own (`omote.rail`).
 	 */

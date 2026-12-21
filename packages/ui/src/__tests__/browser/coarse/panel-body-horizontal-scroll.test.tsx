@@ -7,11 +7,11 @@ import { frames, getSlot, renderUI } from '../../helpers'
 /**
  * The body of a panel never scrolls on the horizontal axis.
  *
- * On a phone, the body of the Edit visit drawer of Places scrolled a few pixels
- * to the side. The 44px hit area of the small Browse files button at the end of
- * a full-width field went past the edge of the body, and the vertical scroller
- * of the body also scrolled that overflow. The scroll region of a panel
- * (`narabi.fit.scroll`) now clips the horizontal axis.
+ * On a phone, the body of a form drawer scrolled a few pixels to the side.
+ * The 44px hit area of the small Browse files button went past the edge of the
+ * body. The body scrolled on the vertical axis, and it also scrolled that
+ * overflow. The scroll region of a panel (`narabi.fit.scroll`) now clips the
+ * horizontal axis.
  *
  * The page has a touch screen, so each hit area takes the 44px floor. Rides the
  * real browser because jsdom loads no stylesheet and lays nothing out.
