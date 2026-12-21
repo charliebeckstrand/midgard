@@ -291,7 +291,10 @@ describe('Grid range fill', () => {
 			fireEvent.mouseMove(window, { buttons: 1 })
 		}
 
-		it('fills nothing after a row joins above the source', () => {
+		it.each([
+			['the pointer moves again', true],
+			['the drag ends with no move', false],
+		])('fills nothing after a row joins above the source and %s', (_, moves) => {
 			const view = renderFillGrid()
 
 			view.select([0, 1], [0, 1])
@@ -300,7 +303,7 @@ describe('Grid range fill', () => {
 
 			view.refresh((prev) => [dave, ...prev])
 
-			fireEvent.mouseMove(window, { buttons: 1 })
+			if (moves) fireEvent.mouseMove(window, { buttons: 1 })
 
 			fireEvent.mouseUp(window)
 
