@@ -385,6 +385,23 @@ describe('CurrencyInput', () => {
 		expect(input.value).toBe('750.50')
 	})
 
+	it('keeps a half-typed amount when the window loses the focus', async () => {
+		const { input, user } = renderCurrency()
+
+		await user.click(input)
+
+		await user.type(input, '750.')
+
+		// The window blurs the input, which stays the active element.
+		fireEvent.blur(input)
+
+		expect(input.value).toBe('750.')
+
+		await user.tab()
+
+		expect(input.value).toBe('750.00')
+	})
+
 	it('reads a leading decimal as a fraction, not an integer', async () => {
 		const { input, user, onValueChange } = renderCurrency()
 

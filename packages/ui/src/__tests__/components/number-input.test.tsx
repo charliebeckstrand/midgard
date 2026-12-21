@@ -273,6 +273,29 @@ describe('NumberInput', () => {
 		expect(onChange).toHaveBeenLastCalledWith(10)
 	})
 
+	it('keeps a half-typed value when the window loses the focus', async () => {
+		const onChange = vi.fn()
+
+		renderUI(<NumberInput min={10} onValueChange={onChange} />)
+
+		const user = setupUser()
+
+		const input = screen.getByRole('spinbutton')
+
+		await user.type(input, '1')
+
+		// The window blurs the input, which stays the active element.
+		fireEvent.blur(input)
+
+		expect(onChange).toHaveBeenLastCalledWith(1)
+
+		await user.keyboard('5')
+
+		await user.tab()
+
+		expect(onChange).toHaveBeenLastCalledWith(15)
+	})
+
 	it('keeps a typed fraction on blur when round is false', async () => {
 		const onChange = vi.fn()
 

@@ -17,6 +17,7 @@ import type { IntlShape } from '../../primitives/intl/types'
 import type { Color } from '../../recipes'
 import { k } from '../../recipes/kata/tag-input'
 import { Flex } from '../../structure/flex'
+import { isWindowBlur } from '../../utilities/is-window-blur'
 import { keyByOccurrence } from '../../utilities/key-by-occurrence'
 import { BadgeRemovableInternal } from '../badge/badge-removable'
 import { useControlFallbackLabel } from '../control/use-control-fallback-label'
@@ -403,9 +404,7 @@ export function TagInput({
 
 			if (event.relatedTarget === addRef.current) return
 
-			// The window lost the focus, such as in a change of the browser tab. The
-			// input keeps its place as the active element, so the draft stays too.
-			if (event.target === document.activeElement) return
+			if (isWindowBlur(event)) return
 
 			commit(inputValue)
 		},
@@ -418,8 +417,7 @@ export function TagInput({
 		(event: FocusEvent<HTMLButtonElement>) => {
 			if (event.relatedTarget === inputRef.current) return
 
-			// A blur of the window keeps the draft, as in `handleBlur`.
-			if (event.target === document.activeElement) return
+			if (isWindowBlur(event)) return
 
 			commit(inputValue)
 		},

@@ -170,7 +170,9 @@ describe('TagInput', () => {
 
 		const input = getInput(container)
 
-		await setupUser().type(input, 'dra')
+		const user = setupUser()
+
+		await user.type(input, 'dra')
 
 		// A change of the browser tab blurs the input, and it stays the active element.
 		fireEvent.blur(input)
@@ -182,7 +184,7 @@ describe('TagInput', () => {
 		expect(onValueChange).not.toHaveBeenCalled()
 
 		// The Add button holds the focus for the same draft.
-		await setupUser().tab()
+		await user.tab()
 
 		const add = screen.getByRole('button', { name: /add/i })
 
