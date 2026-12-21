@@ -8,7 +8,11 @@ export type HighlightWord = {
 	text: string
 	/** The time, in seconds from the start of the media, at which the word starts. */
 	start: number
-	/** The time, in seconds from the start of the media, at which the word ends. */
+	/**
+	 * The time, in seconds from the start of the media, at which the word ends.
+	 * In a pause before the next word, the word stays lit. After the end of the
+	 * last word, no word is lit.
+	 */
 	end: number
 }
 

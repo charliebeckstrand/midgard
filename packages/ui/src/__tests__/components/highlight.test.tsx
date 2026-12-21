@@ -318,12 +318,22 @@ describe('Highlight', () => {
 		expect(lit(container)).toEqual(['hare'])
 	})
 
-	it('lights nothing in a pause between two words', () => {
+	it('keeps the word before a pause lit through the pause', () => {
 		const { container, audio } = renderReadAlong()
 
 		audioAt(audio, 1.2)
 
 		audioAt(audio, 1.7)
+
+		expect(lit(container)).toEqual(['ran'])
+	})
+
+	it('lights nothing after the end of the last word', () => {
+		const { container, audio } = renderReadAlong()
+
+		audioAt(audio, 3.2)
+
+		audioAt(audio, 3.7)
 
 		expect(lit(container)).toEqual([])
 	})

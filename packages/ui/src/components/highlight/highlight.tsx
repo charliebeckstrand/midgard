@@ -258,7 +258,8 @@ const readLit =
  * the accents, and the punctuation do not count. A word of the audio with no
  * pair lights nothing. An example is a word that the text does not hold. Another
  * example is a common word, such as "the", with no copy near its neighbors.
- * Text that the audio does not speak, such as a caption, stays unlit. The fill of
+ * Text that the audio does not speak, such as a caption, stays unlit. In a pause
+ * between two words, the word before the pause stays lit. The fill of
  * the lit word is a background, so no glyph moves. The highlight is visual only: the
  * reader hears the word that it marks. A single press on a word that is not
  * lit moves the media to the start of the word, and it does not play or pause

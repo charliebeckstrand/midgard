@@ -109,8 +109,12 @@ describe('activeCue', () => {
 		expect([1, 1.9, 2, 3.5].map((time) => activeCue(timed, time))).toEqual([0, 0, 1, 2])
 	})
 
-	it('gives -1 before the first cue, between two cues, and after the last', () => {
-		expect([0, 2.7, 4, 9].map((time) => activeCue(timed, time))).toEqual([-1, -1, -1, -1])
+	it('gives the cue before a pause between two cues', () => {
+		expect([2.5, 2.7, 2.99].map((time) => activeCue(timed, time))).toEqual([1, 1, 1])
+	})
+
+	it('gives -1 before the first cue and after the end of the last', () => {
+		expect([0, 0.99, 4, 9].map((time) => activeCue(timed, time))).toEqual([-1, -1, -1, -1])
 	})
 
 	it('gives -1 for no cues', () => {
