@@ -4,9 +4,9 @@ import type { RefObject } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { listenToDragPastTop } from './chat-drag-past-top'
 import type { ChatPinEvent } from './engine/chat-pin'
 import { INITIAL_PIN, transitionPin } from './engine/chat-pin'
-import { listenToDragPastTop } from './listen-to-drag-past-top'
 
 /**
  * How near the end, in pixels, the scroller counts as at its end. It is the
