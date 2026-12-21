@@ -88,7 +88,8 @@ function classifyEntries(
  * the container follows it and starts no morph on top of it. The host passes
  * each such move on to the enclosing host. The exception is a content motion
  * that starts in the morph of a switch. The container then travels on to the
- * height of the content each time a morph lands, so it does not jump.
+ * height of the content when the morph lands, and again when the content
+ * lands, so it does not jump.
  *
  * @returns The host to provide to the content of the container.
  * @internal
@@ -231,8 +232,8 @@ export function useCurrentContentsMorph(
 
 		// A content motion lands after the frame that writes its last height, and
 		// before the observer delivers that frame. The container takes the arrived
-		// height as its rest, so the delivery finds no change to morph. A tween in
-		// flight reads the height itself when it lands.
+		// height as its rest, so the delivery finds no change to morph. With a tween
+		// in flight, that delivery replaces the tween with one to the last height.
 		onRest.current = () => {
 			if (tween) return
 
@@ -256,7 +257,8 @@ export function useCurrentContentsMorph(
 				prevHeight = element.getBoundingClientRect().height
 			} else if (discrete && moves.current === 0) morph(tallest(boxes))
 			// The content moves its own height on each frame, so the box at `auto`
-			// already follows it. A tween in flight reads the change when it lands.
+			// already follows it. If a tween in flight lands before the content does, it
+			// reads the change then.
 			else if (discrete && tween) moved = true
 			else if (discrete) prevHeight = tallest(boxes)
 		})

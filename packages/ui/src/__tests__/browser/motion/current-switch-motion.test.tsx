@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { userEvent } from 'vitest/browser'
 import { Tab, TabContent, TabContents, TabList, Tabs } from '../../../components/tabs'
 import { renderUI, screen, waitFor } from '../../helpers'
 import { sampleMotionFrames } from '../helpers/motion-frame'
@@ -182,7 +181,8 @@ describe('CurrentContents switch (real Motion)', () => {
 
 	/** Clicks a tab, and waits until the outgoing panel is a part of the way out. */
 	async function leaveFor(tab: string, outgoing: string) {
-		await userEvent.click(screen.getByRole('tab', { name: tab }))
+		// A click in the page: a round trip of the driver can take longer than the exit.
+		screen.getByRole<HTMLElement>('tab', { name: tab }).click()
 
 		await sampleUntil(
 			() => Math.abs(offset(outgoing) ?? 0),
