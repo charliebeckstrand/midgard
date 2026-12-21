@@ -57,7 +57,8 @@ export type AudioProps = Omit<
  * @remarks The player plays the audio through Web Audio ({@link AudioPlayback}),
  * so its time is the time of the sound that the reader hears. It fetches and
  * decodes all of the audio when `src` changes. The ref takes the playback, and
- * each other prop goes on the group of the controls.
+ * each other prop goes on the group of the controls. A play pauses each other
+ * `Audio` and `HighlightSpeech` of the page, so one sounds at a time.
  *
  * The group is a `<fieldset>` with no legend. It has the name "Audio player",
  * or the `aria-label` of the caller. `disabled` disables each control of the

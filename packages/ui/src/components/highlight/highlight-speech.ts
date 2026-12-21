@@ -1,3 +1,4 @@
+import { claimSound, releaseSound } from '../../utilities/sounding-playback'
 import type { HighlightRange } from './highlight-words'
 
 /** Options for a {@link HighlightSpeech}. */
@@ -142,7 +143,8 @@ function findPart(
  * pause of the browser acts on each speech of the page. A voice that reports no
  * word speaks with no lit word. The speech fires `play`, `pause`, `ended` after
  * the last part, `error` when the engine fails, and `word` when the spoken words
- * change.
+ * change. One playback of `ui` sounds at a time: a play pauses the `Audio` or
+ * the speech that plays, and that one stays paused after this one ends.
  */
 export class HighlightSpeech extends EventTarget {
 	/** The language of the text, which picks the voice. */
@@ -231,6 +233,8 @@ export class HighlightSpeech extends EventTarget {
 		}
 
 		this.#paused = false
+
+		claimSound(this)
 
 		this.#fire('play')
 
@@ -425,6 +429,8 @@ export class HighlightSpeech extends EventTarget {
 		if (cancel) readSynthesis()?.cancel()
 
 		this.#paused = true
+
+		releaseSound(this)
 
 		this.#fire('pause')
 	}
