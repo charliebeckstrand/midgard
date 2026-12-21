@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
+import { __resetLastInput } from '../../utilities/last-input'
 import { present, renderUI, screen, waitFor, within } from '../helpers'
 
 type Row = { id: number; name: string }
@@ -160,6 +161,22 @@ describe('grid cursor ring (real browser)', () => {
 		await userEvent.click(within(header).getByRole('separator'))
 
 		await waitFor(() => expect(ringed(header)).toBe(false))
+	})
+
+	it('rings the cursor that a focus from a script seats before any input', async () => {
+		__resetLastInput()
+
+		const { container } = renderUI(
+			<Grid columns={columns} rows={rows} getKey={(row) => row.id} navigable />,
+		)
+
+		present(container.querySelector('table'), 'the table').focus()
+
+		const cell = screen.getByRole('gridcell', { name: 'Alice' })
+
+		await waitFor(() => expect(cell).toHaveAttribute('data-active'))
+
+		expect(ringed(cell)).toBe(true)
 	})
 
 	it('puts no ring on a header cell when a press sorts its column', async () => {
