@@ -42,7 +42,7 @@ export function usePdfViewerPageRotation(page: number, documentKey?: unknown): P
 	// Per-page rotations belong to one document; clear them when the document
 	// changes. Reset in render (not an effect) so a document swap's first paint
 	// doesn't briefly reuse the previous document's rotation for the same page
-	// index. The page-size reset works the same way.
+	// index.
 	const [prevDocumentKey, setPrevDocumentKey] = useState(documentKey)
 
 	if (prevDocumentKey !== documentKey) {

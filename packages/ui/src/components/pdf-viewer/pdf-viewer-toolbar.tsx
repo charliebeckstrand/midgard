@@ -78,8 +78,9 @@ export function PdfViewerToolbar({
 	const controlsDisabled = total === 0
 
 	// A load that failed has no document, so no toggle shows a state. The choice of the reader
-	// stays, and a retry that opens the document shows it again.
-	const failed = !!error
+	// stays, and a retry that opens the document shows it again. An error beside the pages is a
+	// render that failed after the open, and the toggles keep their state.
+	const failed = !!error && total === 0
 
 	// A document with no page has no controls to offer. The bar keeps its place while the
 	// document opens, so the page does not shift when the document lands, and after a load
@@ -99,7 +100,7 @@ export function PdfViewerToolbar({
 						pages={pages}
 						page={targetPage}
 						goToPage={goToPage}
-						failed={!!error}
+						failed={failed}
 					/>
 				</div>
 

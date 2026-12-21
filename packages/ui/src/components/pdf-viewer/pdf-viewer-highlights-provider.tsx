@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { PdfViewerHighlightsContext } from './context'
+import { PdfViewerHighlightsAnnouncer } from './pdf-viewer-highlights'
 import type { PdfViewerHighlightsOptions } from './use-pdf-viewer-highlights'
 import { usePdfViewerHighlights } from './use-pdf-viewer-highlights'
 
@@ -16,7 +17,7 @@ type PdfViewerHighlightsProviderProps = PdfViewerHighlightsOptions & { children:
  * its context, not `PdfViewer`, and therefore not the toolbar or the thumbnail rail. The
  * `children` element it receives keeps its identity across an activation, so React skips
  * the viewport subtree too; only the layer, a context consumer, re-renders. An uncontrolled
- * activation renders the gate and the layer and nothing else.
+ * activation renders the gate, the layer, and the announcer, and nothing else.
  *
  * That holds for selection the viewer owns. A consumer whose `onActiveHighlightIdChange`
  * stores the id above `&lt;PdfViewer&gt;` re-renders the whole viewer from its own state change,
@@ -29,5 +30,10 @@ export function PdfViewerHighlightsProvider({
 }: PdfViewerHighlightsProviderProps) {
 	const highlights = usePdfViewerHighlights(options)
 
-	return <PdfViewerHighlightsContext value={highlights}>{children}</PdfViewerHighlightsContext>
+	return (
+		<PdfViewerHighlightsContext value={highlights}>
+			{options.activePage && <PdfViewerHighlightsAnnouncer />}
+			{children}
+		</PdfViewerHighlightsContext>
+	)
 }

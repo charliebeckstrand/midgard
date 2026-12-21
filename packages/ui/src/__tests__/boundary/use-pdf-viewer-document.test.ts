@@ -1,7 +1,7 @@
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { createElement, useEffect } from 'react'
 import { renderToString } from 'react-dom/server'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 const getDocumentMock = vi.fn()
 
@@ -38,6 +38,7 @@ import {
 	usePdfViewerDocumentFocus,
 } from '../../components/pdf-viewer/use-pdf-viewer-document'
 import { intlEn } from '../../primitives/intl/intl-catalog'
+import { deferred } from '../helpers/deferred'
 import { tick } from '../helpers/frames'
 import { seedDocument } from '../helpers/pdf-document'
 
@@ -250,10 +251,9 @@ function makeDocument(numPages: number, labels: string[] | null) {
 		numPages,
 		getPage: () => Promise.resolve(page),
 		getPageLabels: () => Promise.resolve(labels),
-		loadingTask: { destroy: () => Promise.resolve() },
 	}
 
-	return { promise: Promise.resolve(doc) }
+	return { promise: Promise.resolve(doc), destroy: () => Promise.resolve() }
 }
 
 /**
@@ -369,15 +369,13 @@ describe('usePdfViewerDocument · base raster', () => {
 			cleanup: () => {},
 		}
 
-		const loadingTask = { destroy: () => Promise.resolve() }
-
 		getDocumentMock.mockReturnValue({
 			promise: Promise.resolve({
 				numPages: 1,
 				getPage: async () => page,
 				getPageLabels: async () => null,
-				loadingTask,
 			}),
+			destroy: () => Promise.resolve(),
 		})
 
 		vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(2)
@@ -459,14 +457,16 @@ describe('usePdfViewerDocument · worker port', () => {
 describe('usePdfViewerDocument · first worker', () => {
 	/** A `Worker` stand-in, with the workers that each case constructs. */
 	function stubWorker() {
-		const started: { terminate: () => void; terminated: boolean }[] = []
+		const started: (EventTarget & { terminated: boolean })[] = []
 
 		vi.stubGlobal(
 			'Worker',
-			class {
+			class extends EventTarget {
 				terminated = false
 
 				constructor() {
+					super()
+
 					started.push(this)
 				}
 
@@ -479,8 +479,8 @@ describe('usePdfViewerDocument · first worker', () => {
 		return started
 	}
 
-	/** Opens `src` on a fresh copy of the hook, and gives the worker of each `getDocument`. */
-	async function openFresh(src: string, onFetch: () => void) {
+	/** Imports a fresh copy of the hook and of its cache. */
+	async function importFresh() {
 		vi.resetModules()
 
 		const { usePdfViewerDocument: useFresh } = await import(
@@ -490,6 +490,13 @@ describe('usePdfViewerDocument · first worker', () => {
 		const { resetDocumentCache: resetFresh } = await import(
 			'../../components/pdf-viewer/pdf-viewer-document-cache'
 		)
+
+		return { useFresh, resetFresh }
+	}
+
+	/** Opens `src` on a fresh copy of the hook, and gives the worker of each `getDocument`. */
+	async function openFresh(src: string, onFetch: () => void) {
+		const { useFresh, resetFresh } = await importFresh()
 
 		vi.stubGlobal(
 			'fetch',
@@ -560,5 +567,206 @@ describe('usePdfViewerDocument · first worker', () => {
 		expect(started).toHaveLength(1)
 
 		expect(started[0]?.terminated).toBe(true)
+	})
+
+	/*
+	 * A script that does not load gives an `error` event on the worker. pdf.js does not listen
+	 * for it on a port that it receives, so its load never settles.
+	 */
+	it('fails the load when the worker fails, and starts a new worker on the retry', async ({
+		signal,
+	}) => {
+		globalWorkerOptions.workerSrc = ''
+
+		const started = stubWorker()
+
+		const { useFresh, resetFresh } = await importFresh()
+
+		onTestFinished(resetFresh)
+
+		signal.throwIfAborted()
+
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response(new Uint8Array([37, 80, 68, 70]))),
+		)
+
+		getDocumentMock.mockReturnValueOnce({
+			promise: new Promise(() => {}),
+			destroy: () => Promise.resolve(),
+		})
+
+		const { result, rerender } = renderHook(({ src }) => useFresh(src), {
+			initialProps: { src: '/first.pdf' },
+		})
+
+		await waitFor(() => expect(getDocumentMock).toHaveBeenCalledOnce())
+
+		started[0]?.dispatchEvent(new Event('error'))
+
+		await waitFor(() => expect(result.current.error).not.toBeNull())
+
+		expect(result.current.loading).toBe(false)
+
+		getDocumentMock.mockImplementation(() => makeDocument(1, null))
+
+		act(() => result.current.retry())
+
+		await waitFor(() => expect(result.current.pages).toHaveLength(1))
+
+		expect(started).toHaveLength(2)
+
+		expect(getDocumentMock.mock.lastCall?.[0].worker).toEqual({ port: started[1] })
+
+		// A late error of the old worker does not touch the new one.
+		started[0]?.dispatchEvent(new Event('error'))
+
+		rerender({ src: '/second.pdf' })
+
+		await waitFor(() => expect(getDocumentMock).toHaveBeenCalledTimes(3))
+
+		expect(started).toHaveLength(2)
+	})
+
+	it('opens with another worker when the first one fails before pdf.js loads', async () => {
+		globalWorkerOptions.workerSrc = ''
+
+		const started = stubWorker()
+
+		const [worker] = await openFresh('/first.pdf', () => {
+			started[0]?.dispatchEvent(new Event('error'))
+		})
+
+		expect(started).toHaveLength(2)
+
+		expect(worker).toEqual({ port: started[1] })
+	})
+
+	it('keeps the shared worker for the next open', async ({ signal }) => {
+		globalWorkerOptions.workerSrc = ''
+
+		const started = stubWorker()
+
+		const { useFresh, resetFresh } = await importFresh()
+
+		onTestFinished(resetFresh)
+
+		signal.throwIfAborted()
+
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response(new Uint8Array([37, 80, 68, 70]))),
+		)
+
+		getDocumentMock.mockImplementation(() => makeDocument(1, null))
+
+		const { result, rerender } = renderHook(({ src }) => useFresh(src), {
+			initialProps: { src: '/first.pdf' },
+		})
+
+		await waitFor(() => expect(result.current.pages).toHaveLength(1))
+
+		// A caller that sets its own worker late does not end the worker of an open document.
+		globalWorkerOptions.workerSrc = 'mock-worker'
+
+		rerender({ src: '/second.pdf' })
+
+		await waitFor(() => expect(getDocumentMock).toHaveBeenCalledTimes(2))
+
+		expect(started).toHaveLength(1)
+
+		expect(started[0]?.terminated).toBe(false)
+	})
+})
+
+describe('usePdfViewerDocument · loading task', () => {
+	// The shared worker keeps the bytes of the file until the loading task is destroyed.
+	it('destroys the loading task of a document that pdf.js refuses', async () => {
+		const destroy = vi.fn(() => Promise.resolve())
+
+		getDocumentMock.mockReturnValue({
+			promise: Promise.reject(new Error('No password given')),
+			destroy,
+		})
+
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(new Uint8Array([37, 80]))))
+
+		const { result } = renderHook(() => usePdfViewerDocument('/locked.pdf'))
+
+		await waitFor(() => expect(result.current.error?.message).toBe('No password given'))
+
+		expect(destroy).toHaveBeenCalledOnce()
+	})
+
+	it('keeps the loading task of an open document until the document leaves the cache', async ({
+		signal,
+	}) => {
+		const destroy = vi.fn(() => Promise.resolve())
+
+		getDocumentMock.mockReturnValue({ ...makeDocument(1, null), destroy })
+
+		await openLabels('/open.pdf', 1)
+
+		await tick()
+
+		expect(destroy).not.toHaveBeenCalled()
+
+		signal.throwIfAborted()
+
+		resetDocumentCache()
+
+		expect(destroy).toHaveBeenCalledOnce()
+	})
+})
+
+describe('usePdfViewerDocumentFocus', () => {
+	/** Serves `src` with five pages, and gives a renderer whose renders end only on a cancel. */
+	function serveHeld(src: string) {
+		const cancel = vi.fn()
+
+		const render = vi.fn((_index: number) => {
+			const job = deferred<null>()
+
+			return {
+				promise: job.promise,
+				cancel: () => {
+					cancel()
+
+					job.reject(new Error('canceled'))
+				},
+			}
+		})
+
+		ensureDocumentLoad(src, async (report) => {
+			report.open([1, 2, 3, 4, 5].map((id) => ({ id, src: '' })))
+
+			report.serve(render)
+		})
+
+		return { render, cancel }
+	}
+
+	it('keeps the render of the page that the reader turns to', () => {
+		const { render, cancel } = serveHeld('/turn.pdf')
+
+		const { rerender } = renderHook(({ page }) => usePdfViewerDocumentFocus('/turn.pdf', page), {
+			initialProps: { page: 1 },
+		})
+
+		rerender({ page: 2 })
+
+		expect(cancel).not.toHaveBeenCalled()
+
+		expect(render).toHaveBeenCalledExactlyOnceWith(0, 'full', 1)
+	})
+
+	it('cancels the render when the viewer leaves the document', () => {
+		const { cancel } = serveHeld('/leave.pdf')
+
+		const { unmount } = renderHook(() => usePdfViewerDocumentFocus('/leave.pdf', 1))
+
+		unmount()
+
+		expect(cancel).toHaveBeenCalledOnce()
 	})
 })

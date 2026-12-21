@@ -9,6 +9,7 @@ import {
 	ensureDocumentLoad,
 	focusPage,
 	getDocumentSnapshot,
+	removeFocus,
 	resetDocumentCache,
 	showThumbnails,
 	sizePage,
@@ -831,9 +832,11 @@ describe('pdf viewer document cache · render queue', () => {
 	it('stops starting renders when the last viewer leaves', async () => {
 		const pages = await served('/a.pdf', 5)
 
-		const leave = focusPage('/a.pdf', {}, 0)
+		const viewer = {}
 
-		leave()
+		focusPage('/a.pdf', viewer, 0)
+
+		removeFocus('/a.pdf', viewer)
 
 		await pages.land()
 
@@ -914,11 +917,13 @@ describe('pdf viewer document cache · bitmaps', () => {
 	it('drops the bitmaps of the least recently used document first, over the budget', async () => {
 		const older = await served('/older.pdf', 5)
 
-		const leave = focusPage('/older.pdf', {}, 0)
+		const viewer = {}
+
+		focusPage('/older.pdf', viewer, 0)
 
 		const kept = [await older.landBitmap(2048), await older.landBitmap(2048)]
 
-		leave()
+		removeFocus('/older.pdf', viewer)
 
 		const newer = await served('/newer.pdf', 5)
 
@@ -952,6 +957,9 @@ describe('pdf viewer document cache · bitmaps', () => {
 })
 
 // Each slot here is 800 by 1000 pixels.
+/** A render of the hand-driven renderer. */
+type SharpJob = ReturnType<typeof renderer>['jobs'][number]
+
 describe('pdf viewer document cache · sharp rasters', () => {
 	it('renders the shown page again at a larger scale when it shows wider, before its neighbors', async () => {
 		const pages = await served('/a.pdf', 5)
@@ -1019,29 +1027,38 @@ describe('pdf viewer document cache · sharp rasters', () => {
 		expect(pages.asked()).toEqual(['0:full', '0:full@2'])
 	})
 
-	it('keeps the raster of the slot when a sharp render cannot render, and does not ask again', async () => {
-		const pages = await served('/a.pdf', 1)
+	it.each([
+		{ end: 'gives no raster', finish: (job?: SharpJob) => job?.finish(null) },
+		// `createImageBitmap` rejects where the device has no memory for a large bitmap.
+		{ end: 'rejects', finish: (job?: SharpJob) => job?.fail(new Error('no memory')) },
+	])(
+		'keeps the raster of the slot when a sharp render $end, and does not ask again',
+		async ({ finish }) => {
+			const pages = await served('/a.pdf', 1)
 
-		const viewer = {}
+			const viewer = {}
 
-		focusPage('/a.pdf', viewer, 0)
+			focusPage('/a.pdf', viewer, 0)
 
-		sizePage('/a.pdf', viewer, 1600)
+			sizePage('/a.pdf', viewer, 1600)
 
-		const base = await pages.landBitmap(800)
+			const base = await pages.landBitmap(800)
 
-		pages.jobs.at(-1)?.finish(null)
+			finish(pages.jobs.at(-1))
 
-		await flush()
+			await flush()
 
-		sizePage('/a.pdf', viewer, 1601)
+			sizePage('/a.pdf', viewer, 1601)
 
-		await flush()
+			await flush()
 
-		expect(pages.asked()).toEqual(['0:full', '0:full@2'])
+			expect(pages.asked()).toEqual(['0:full', '0:full@2'])
 
-		expect(getDocumentSnapshot('/a.pdf').pages[0]?.bitmap).toBe(base)
-	})
+			expect(getDocumentSnapshot('/a.pdf').pages[0]?.bitmap).toBe(base)
+
+			expect(getDocumentSnapshot('/a.pdf').error).toBeNull()
+		},
+	)
 
 	it('asks for no sharp raster once the viewer removes its width', async () => {
 		const pages = await served('/a.pdf', 1)

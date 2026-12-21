@@ -1,5 +1,5 @@
 import { renderToString } from 'react-dom/server'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Dialog, DialogBody, DialogPanel } from '../../components/dialog'
 import type { PdfViewerHighlight, PdfViewerPage, PdfViewerProps } from '../../components/pdf-viewer'
 import { PdfViewer } from '../../components/pdf-viewer'
@@ -8,6 +8,7 @@ import {
 	documentCacheState,
 	ensureDocumentLoad,
 	resetDocumentCache,
+	subscribeDocument,
 } from '../../components/pdf-viewer/pdf-viewer-document-cache'
 import { PdfViewerHighlightsProvider } from '../../components/pdf-viewer/pdf-viewer-highlights-provider'
 import { PdfFetchError } from '../../components/pdf-viewer/pdf-viewer-load-error'
@@ -489,6 +490,80 @@ describe('PdfViewer', () => {
 			expect(toggle).toBeUnpressed()
 
 			expect(toggle).toHaveAttribute('data-variant', 'plain')
+		})
+
+		/** Opens `src` with three pages, the first with its raster. Then a later render fails. */
+		async function openThenFail(src: string) {
+			ensureDocumentLoad(src, (report) => {
+				report.open(
+					[1, 2, 3].map((id) => ({ id, src: '', label: `Page ${id}`, width: 918, height: 1188 })),
+				)
+
+				report.page({ id: 1, src: 'page-1.png', label: 'Page 1', width: 918, height: 1188 }, 0)
+
+				return Promise.reject(new Error('bad page'))
+			})
+
+			await act(async () => {})
+
+			// A document that failed with pages loads again unless a viewer holds it.
+			onTestFinished(subscribeDocument(src, () => {}))
+		}
+
+		// The document is open and the page on screen keeps its regions and its lens.
+		it.each([
+			{ control: 'highlight overlay', name: 'Highlights' },
+			{ control: 'magnifier', name: 'Magnifier' },
+			{ control: 'fit to width', name: 'Fit to width' },
+		])(
+			'keeps the state of the $control toggle when a render fails after the open',
+			async ({ name }) => {
+				await openThenFail('/opened.pdf')
+
+				renderUI(
+					<PdfViewer
+						src="/opened.pdf"
+						fit="width"
+						fitToWidth
+						magnifier
+						highlights={highlights}
+						onActiveHighlightIdChange={noop}
+					/>,
+				)
+
+				const toggle = screen.getByRole('button', { name })
+
+				expect(toggle).toBePressed()
+
+				fireEvent.click(toggle)
+
+				expect(toggle).toBeUnpressed()
+			},
+		)
+
+		// The queue stops at the failure, so no thumbnail is on the way.
+		it('stops the pulse of the thumbnail skeletons when a render fails after the open', async () => {
+			const rendering = deferred()
+
+			ensureDocumentLoad('/opened.pdf', (report) => {
+				report.open([1, 2].map((id) => ({ id, src: '', width: 918, height: 1188 })))
+
+				return rendering.promise
+			})
+
+			const { container } = renderUI(<PdfViewer src="/opened.pdf" />)
+
+			const skeletons = () => allBySlot(container, 'pdf-viewer-thumbnail-skeleton')
+
+			await waitFor(() => expect(skeletons()[0]).toHaveClass('motion-safe:animate-pulse'))
+
+			await act(async () => rendering.reject(new Error('bad page')))
+
+			expect(skeletons()).toHaveLength(2)
+
+			for (const skeleton of skeletons()) {
+				expect(skeleton).not.toHaveClass('motion-safe:animate-pulse')
+			}
 		})
 
 		// In `'config'` mode the toolbar shows the button of the settings, whose fill reports the lens.
@@ -1147,6 +1222,29 @@ describe('PdfViewer', () => {
 		// Without the per-page reset, the viewport would keep the previous page's
 		// 800/600 ratio until the new image fires its own load event.
 		expect(viewport.style.aspectRatio).toBe('612 / 792')
+	})
+
+	// The `<img>` keeps its `src`, so it fires no new `load` event.
+	it('keeps the page on screen when a new set of pages keeps its image', () => {
+		const { container, rerender } = renderUI(<PdfViewer pages={pages.slice(0, 1)} />)
+
+		const viewport = getSlot(container, 'pdf-viewer-pane')
+
+		const img = present<HTMLImageElement>(viewport.querySelector('img'), 'img')
+
+		Object.defineProperty(img, 'naturalWidth', { value: 800, configurable: true })
+
+		Object.defineProperty(img, 'naturalHeight', { value: 600, configurable: true })
+
+		fireEvent.load(img)
+
+		rerender(<PdfViewer pages={pages} />)
+
+		expect(viewport.querySelector('img')).toBe(img)
+
+		expect(img.style.visibility).toBe('visible')
+
+		expect(viewport.style.aspectRatio).toBe('800 / 600')
 	})
 
 	it('keeps the rotation when the parent renders the same pages as a new array', async () => {
@@ -1896,6 +1994,64 @@ describe('PdfViewer highlights', () => {
 		fireEvent.keyDown(region, { key: 'Escape' })
 
 		await expectAnnouncement('Highlighted region cleared')
+	})
+
+	// The page of the region shows its loading placeholder, and the layer mounts with the raster.
+	it('announces a region on a page that has not rendered yet', async () => {
+		ensureDocumentLoad('/cold-page.pdf', (report) => {
+			report.open([1, 2].map((id) => ({ id, src: '', width: 918, height: 1188 })))
+
+			report.page({ id: 1, src: 'page-1.png', width: 918, height: 1188 }, 0)
+
+			return Promise.resolve()
+		})
+
+		await act(async () => {})
+
+		const viewer = (activeHighlightId: string | null) => (
+			<PdfViewer
+				src="/cold-page.pdf"
+				highlights={highlights}
+				activeHighlightId={activeHighlightId}
+				onActiveHighlightIdChange={noop}
+			/>
+		)
+
+		const { container, rerender } = renderUI(viewer(null))
+
+		rerender(viewer('pro'))
+
+		expect(bySlot(container, 'pdf-viewer-page-image')).toBeNull()
+
+		await expectAnnouncement('Highlighted region: PRO number')
+	})
+
+	// The open is not a change of the selection, as with `pages`.
+	it('announces no region that was selected before the document opened', async () => {
+		const opened = deferred()
+
+		ensureDocumentLoad('/selected.pdf', async (report) => {
+			await opened.promise
+
+			report.open([{ id: 1, src: '', width: 918, height: 1188 }])
+		})
+
+		const { container } = renderUI(
+			<PdfViewer
+				src="/selected.pdf"
+				highlights={highlights}
+				activeHighlightId="total"
+				onActiveHighlightIdChange={noop}
+			/>,
+		)
+
+		await act(async () => opened.resolve())
+
+		expect(bySlot(container, 'pdf-viewer-page-total')).toHaveTextContent('1')
+
+		await flushAnnouncer()
+
+		expect(liveRegion()?.textContent ?? '').not.toContain('Highlighted region')
 	})
 
 	/** A layer that becomes interactive has cleared nothing. */
