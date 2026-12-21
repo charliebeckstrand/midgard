@@ -248,9 +248,9 @@ export function describeReturn(
 	intl: IntlShape,
 	names: BoardNames,
 	itemId: string,
-	slot: BoardSlot | null,
+	slot: BoardSlot,
 ): string {
-	return sortableReturnedText(intl, names.item(itemId), slot && namedSlot(names, slot))
+	return sortableReturnedText(intl, names.item(itemId), namedSlot(names, slot))
 }
 
 /**

@@ -92,9 +92,16 @@ export function boardAnnouncements<T>(
 		onDragCancel: ({ active }) => {
 			const itemId = id(active.id)
 
-			const move = returnMove(board(), indexBoard(startContainers(), getKey), itemId)
+			const now = board()
 
-			return describeReturn(intl, names, itemId, move?.slot ?? null)
+			const move = returnMove(now, indexBoard(startContainers(), getKey), itemId)
+
+			if (move) return describeReturn(intl, names, itemId, move.slot)
+
+			// The container of the drag start is gone, so the item stays where it is.
+			const slot = currentSlot(now, itemId)
+
+			return sortableDroppedText(intl, names.item(itemId), slot && namedSlot(names, slot))
 		},
 	}
 }

@@ -948,18 +948,30 @@ describe('Dashboard', () => {
 	describe('Escape on a lift', () => {
 		/** Renders a board, and gives the call that changes tile c from outside. */
 		function renderLive(initial = GRID, minWidth = 0) {
-			const board: { change?: () => void; layout: DashboardLayoutItem[] } = { layout: initial }
+			const board: {
+				change?: (next?: object, id?: string) => void
+				layout: DashboardLayoutItem[]
+			} = {
+				layout: initial,
+			}
+
+			const onDragEnd = vi.fn()
 
 			function Live() {
 				const [value, setValue] = useState(initial)
 
 				board.layout = value
 
-				board.change = () =>
-					setValue((prev) => prev.map((item) => (item.id === 'c' ? { ...item, h: 12 } : item)))
+				board.change = (next = { h: 12 }, id = 'c') =>
+					setValue((prev) => prev.map((item) => (item.id === id ? { ...item, ...next } : item)))
 
 				return (
-					<Dashboard aria-label="Sales" editing layout={{ value, onValueChange: setValue }}>
+					<Dashboard
+						aria-label="Sales"
+						editing
+						layout={{ value, onValueChange: setValue }}
+						onDragEnd={onDragEnd}
+					>
 						<DashboardTile id="a" title="Revenue" minWidth={minWidth} />
 
 						<DashboardTile id="b" title="Traffic" minWidth={minWidth} />
@@ -977,7 +989,7 @@ describe('Dashboard', () => {
 
 			const press = (key: string) => fireEvent.keyDown(grip, { key })
 
-			return { board, press }
+			return { board, press, onDragEnd }
 		}
 
 		const CHANGED = GRID.map((item) => (item.id === 'c' ? { ...item, h: 12 } : item))
@@ -986,7 +998,7 @@ describe('Dashboard', () => {
 			['after the last step', ['ArrowRight'], []],
 			['before the last step', ['ArrowRight'], ['ArrowRight']],
 		])('puts the tile back and keeps a change %s', (_name, first, then) => {
-			const { board, press } = renderLive()
+			const { board, press, onDragEnd } = renderLive()
 
 			press(' ')
 
@@ -1002,7 +1014,85 @@ describe('Dashboard', () => {
 
 			expect(board.layout.find((item) => item.id === 'a')).toEqual(GRID[0])
 
+			expect(board.layout.find((item) => item.id === 'b')).toEqual(GRID[1])
+
 			expect(board.layout.find((item) => item.id === 'c')).toEqual(CHANGED[2])
+
+			expect(onDragEnd).toHaveBeenCalledExactlyOnceWith({
+				id: 'a',
+				canceled: true,
+				layout: board.layout,
+			})
+		})
+
+		it('puts the tile back with a span that the app gave it during the lift', () => {
+			const { board, press } = renderLive()
+
+			press(' ')
+
+			press('ArrowRight')
+
+			act(() => board.change?.({ h: 9 }, 'a'))
+
+			press('Escape')
+
+			expect(board.layout.find((item) => item.id === 'a')).toEqual({ ...GRID[0], h: 9 })
+		})
+
+		it('commits the start when the app took the first step and not the last one', () => {
+			const onLayout = vi.fn()
+
+			function Slow() {
+				const [value, setValue] = useState(GRID)
+
+				const take = (next: DashboardLayoutItem[]) => {
+					onLayout(next)
+
+					if (onLayout.mock.calls.length === 1) setValue(next)
+				}
+
+				return (
+					<Dashboard aria-label="Sales" editing layout={{ value, onValueChange: take }}>
+						<DashboardTile id="a" title="Revenue" />
+
+						<DashboardTile id="b" title="Traffic" />
+
+						<DashboardTile id="c" title="Orders" />
+					</Dashboard>
+				)
+			}
+
+			renderUI(<Slow />)
+
+			const grip = screen.getByRole('button', { name: 'Move Revenue' })
+
+			act(() => grip.focus())
+
+			for (const key of [' ', 'ArrowRight', 'ArrowLeft', 'Escape']) fireEvent.keyDown(grip, { key })
+
+			expect(onLayout).toHaveBeenCalledTimes(3)
+
+			expect(onLayout.mock.lastCall?.[0]).toEqual(GRID)
+		})
+
+		it('keeps a tile that moved from outside into the start cell', () => {
+			// The row of Revenue is free, so each step moves it one column.
+			const clear = GRID.map((item) => (item.id === 'b' ? { ...item, y: 20 } : item))
+
+			const { board, press } = renderLive(clear)
+
+			press(' ')
+
+			for (let step = 0; step < 12; step++) press('ArrowRight')
+
+			act(() => board.change?.({ x: 0, y: 0 }))
+
+			press('Escape')
+
+			expect(board.layout.find((item) => item.id === 'c')).toMatchObject({ x: 0, y: 0 })
+
+			// The free cell that is the nearest to the start.
+			expect(board.layout.find((item) => item.id === 'a')).toMatchObject({ x: 0, y: 10 })
 		})
 
 		// A minimum width wider than the canvas puts the board in the re-pack.

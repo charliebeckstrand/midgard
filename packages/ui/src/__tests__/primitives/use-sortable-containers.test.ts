@@ -482,6 +482,42 @@ describe('useSortableContainers: cancel', () => {
 		expect(back[0]?.items.map((item) => item.id)).toEqual([...before, 'new'])
 	})
 
+	it.each([
+		['the item', (moved: Column[]) => moved.map((column) => ({ ...column, items: [] }))],
+		['its first container', (moved: Column[]) => moved.filter((column) => column.id !== 'todo')],
+	])('reports no return on a cancel when %s is gone', (_name, remove) => {
+		const onReorder = vi.fn()
+
+		const { result, rerender } = renderHook(
+			({ current }: { current: Column[] }) =>
+				useSortableContainers<Card, Column>({
+					containers: current,
+					getKey: (item) => item.id,
+					onReorder,
+					names,
+				}),
+			{ initialProps: { current: baseColumns } },
+		)
+
+		act(() => {
+			drag(result.current).start('a')
+		})
+
+		act(() => {
+			drag(result.current).over('a', 'doing')
+		})
+
+		rerender({ current: remove(onReorder.mock.lastCall?.[0] as Column[]) })
+
+		act(() => {
+			drag(result.current).cancel('a')
+		})
+
+		expect(onReorder).toHaveBeenCalledOnce()
+
+		expect(result.current.activeId).toBeNull()
+	})
+
 	it('reports nothing on a cancel with no cross-container move', () => {
 		const onReorder = vi.fn()
 
@@ -632,6 +668,14 @@ describe('boardAnnouncements', () => {
 
 		expect(announce(moved).onDragCancel({ active: at('a'), over: null })).toBe(
 			'Returned A to position 1 of 3 in Todo.',
+		)
+	})
+
+	it('drops the item in place on a cancel when its first container is gone', () => {
+		const moved = [{ id: 'done', items: [{ id: 'd' }, { id: 'a' }] }]
+
+		expect(announce(moved).onDragCancel({ active: at('a'), over: null })).toBe(
+			'Dropped A, position 2 of 2 in Done.',
 		)
 	})
 })

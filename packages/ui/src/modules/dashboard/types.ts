@@ -84,9 +84,10 @@ export type DashboardGestureStart = {
 	/**
 	 * The saved layout at the start. The cancel of a pointer gesture commits
 	 * nothing, so a change from outside during the gesture stays. Escape in a
-	 * keyboard lift commits the layout from the start of the lift. When the
-	 * layout changed from outside during the lift, Escape moves only the tile
-	 * back, as near to its start as it fits, and the outside change stays.
+	 * keyboard lift commits the layout from the start of the lift, but a tile that
+	 * changed from outside during the lift keeps its cell. When these cells do not
+	 * fit together, only the tile of the lift moves, to the free cell that is the
+	 * nearest to its start.
 	 */
 	layout: readonly DashboardLayoutItem[]
 }
@@ -100,8 +101,8 @@ export type DashboardGestureStart = {
  * ends as canceled and commits nothing. The outside change stays on the board.
  * A keyboard lift commits each step at once, so it has no drop to cancel. Its
  * end gives the saved layout at that time. It is canceled when no step moved
- * the tile, or when the last step, such as Escape, put the cells back to the
- * start of the lift.
+ * the tile, when Escape put the tile back, or when the last step put the cells
+ * back to the start of the lift.
  *
  * When the `onValueChange` of the layout throws, the gesture still ends once,
  * and the board then throws the error again. An uncontrolled board keeps the new

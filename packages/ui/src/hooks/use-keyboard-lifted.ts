@@ -17,6 +17,18 @@ export type KeyboardLiftBracket = {
 }
 
 /**
+ * Runs `task`, and then `end`, also when the consumer code in `task` throws. It
+ * is not in the hook, because the React Compiler skips a hook with a `finally`.
+ */
+function runBefore<R>(task: () => R, end: () => void): R {
+	try {
+		return task()
+	} finally {
+		end()
+	}
+}
+
+/**
  * Lifted-item state for keyboard reordering. Space toggles an item's "lifted"
  * id; blur drops it. `refocus` gives the focus back to the item in the commit
  * that moves it. React sends no blur while it commits, so the move keeps the
@@ -176,14 +188,13 @@ export function useKeyboardLifted<O>(
 		(id: string, describe: () => string, putBack: (origin: O) => boolean) => {
 			const origin = originRef.current
 
-			let returned = false
-
-			// The consumer runs in `putBack`, and the lift ends after its report.
-			try {
-				returned = origin?.moved === true && putBack(origin.value)
-			} finally {
-				setLiftedId(null)
-			}
+			// The lift ends after the report of the return.
+			const returned =
+				origin?.moved === true &&
+				runBefore(
+					() => putBack(origin.value),
+					() => setLiftedId(null),
+				)
 
 			if (returned) refocus(id)
 			else drop(describe)

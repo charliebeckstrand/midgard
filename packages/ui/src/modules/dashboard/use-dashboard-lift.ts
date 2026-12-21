@@ -5,7 +5,7 @@ import type { KeyboardLiftBracket } from '../../hooks/use-keyboard-lifted'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { DashboardCommit } from './dashboard-gesture'
 import type { DashboardCell, DashboardLayoutItem } from './engine/dashboard-layout'
-import { sameGeometry } from './engine/dashboard-layout'
+import { sameCell, sameGeometry } from './engine/dashboard-layout'
 import type { DashboardStore } from './engine/dashboard-store'
 import type { DashboardGestureEnd, DashboardGestureStart } from './types'
 
@@ -27,10 +27,13 @@ export type DashboardLiftHandlers = {
 	lift: KeyboardLiftBracket
 	/** Ends the live lift. It does nothing when no lift is live. */
 	endLift: () => void
-	/** Whether the board changed from outside since the start of the live lift. */
-	readChanged: () => boolean
-	/** The commit of a step. A step of a live lift records its result in the lift. */
-	commitStep: (cells: readonly DashboardCell[]) => DashboardCommit
+	/** The ids of the tiles that changed from outside since the start of the live lift. */
+	readOutside: () => ReadonlySet<string>
+	/**
+	 * The commit of a step. A step of a live lift records its result in the lift.
+	 * `returns` is true for the step of Escape, which cancels the lift.
+	 */
+	commitStep: (cells: readonly DashboardCell[], returns?: boolean) => DashboardCommit
 }
 
 /** The live keyboard lift. */
@@ -48,9 +51,9 @@ type LiveLift = {
 	stored: readonly DashboardLayoutItem[]
 	/** The cells after the last step that the layout took. */
 	cells: readonly DashboardCell[]
-	/** Whether the board changed from outside before the last step. */
-	changed: boolean
-	/** Whether the last step that the layout took put the cells back to the snapshot. */
+	/** The ids of the tiles that changed from outside before the last step. */
+	outside: ReadonlySet<string>
+	/** Whether the last step that the layout took was a return, or put the cells back to the snapshot. */
 	canceled: boolean
 }
 
@@ -58,8 +61,8 @@ type LiveLift = {
  * Reports the keyboard lift of a tile as a drag: `onDragStart` when the lift
  * starts, and `onDragEnd` when it ends. Each step of a lift commits at once, so
  * the end comes after the last `layout` change of the lift, and gives the saved
- * layout at that time. The end is `canceled` when the cells are those of the
- * start, for example after Escape.
+ * layout at that time. The end is `canceled` after Escape puts the tile back, and
+ * when the cells are those of the start.
  *
  * The board keeps one live lift. A new lift ends the live lift first, and a
  * pointer drag calls `endLift` before it starts, so each start has one end. An
@@ -114,7 +117,7 @@ export function useDashboardLift({
 				id,
 				snapshot,
 				cells: snapshot,
-				changed: false,
+				outside: new Set(),
 				layout,
 				stored: layout,
 				canceled: true,
@@ -127,29 +130,36 @@ export function useDashboardLift({
 
 	// While the store holds the layout from before the last step, it has not taken
 	// the step yet, so the cells of now tell nothing.
-	const readChanged = useCallback(() => {
+	const readOutside = useCallback((): ReadonlySet<string> => {
 		const live = liveRef.current
 
-		if (live === null || live.changed) return live !== null
+		if (live === null) return new Set()
 
-		return (
-			store.getState().layout !== live.stored &&
-			!sameGeometry(store.getView().canonical, live.cells)
-		)
+		if (store.getState().layout === live.stored) return live.outside
+
+		const known = new Map(live.cells.map((cell) => [cell.id, cell]))
+
+		const changed = store.getView().canonical.filter((cell) => {
+			const last = known.get(cell.id)
+
+			return last === undefined || !sameCell(cell, last)
+		})
+
+		return new Set([...live.outside, ...changed.map((cell) => cell.id)])
 	}, [store])
 
 	// The store takes the saved layout in a later commit, so the lift records the
 	// result of each step.
 	const commitStep = useCallback(
-		(cells: readonly DashboardCell[]) => {
-			const changed = readChanged()
+		(cells: readonly DashboardCell[], returns = false) => {
+			const outside = readOutside()
 
 			const result = commitCells(cells)
 
 			const live = liveRef.current
 
 			if (live !== null && result.kept) {
-				live.changed = changed
+				live.outside = outside
 
 				live.cells = cells
 
@@ -157,15 +167,15 @@ export function useDashboardLift({
 
 				live.stored = store.getState().layout
 
-				live.canceled = sameGeometry(cells, live.snapshot)
+				live.canceled = returns || sameGeometry(cells, live.snapshot)
 			}
 
 			return result
 		},
-		[store, commitCells, readChanged],
+		[store, commitCells, readOutside],
 	)
 
 	const lift = useMemo(() => ({ onStart: start, onEnd: end }), [start, end])
 
-	return { lift, endLift: end, readChanged, commitStep }
+	return { lift, endLift: end, readOutside, commitStep }
 }
