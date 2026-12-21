@@ -411,6 +411,20 @@ describe('Lightbox', () => {
 		expect(centerPhoto()).toHaveAttribute('width', '800')
 	})
 
+	it('reads the size of a photo with none from a thumbnail that loaded before hydration', () => {
+		vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+
+		vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(800)
+
+		vi.spyOn(HTMLImageElement.prototype, 'naturalHeight', 'get').mockReturnValue(600)
+
+		hydrateServerRender(<Gallery photos={[{ src: '/d.jpg', alt: 'Night market' }]} />)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Night market' }))
+
+		expect(centerPhoto()).toHaveAttribute('width', '800')
+	})
+
 	it('keeps the photo in the center when a thumbnail before it does not load', () => {
 		renderUI(<Gallery defaultIndex={1} />)
 
@@ -1450,8 +1464,11 @@ describe('Lightbox', () => {
 			)
 		})
 
-		/** Hydrates one photo whose image completed with no width, and whose decode gives `decoded`. */
-		async function hydrateComplete(decoded: () => Promise<void>) {
+		/**
+		 * Hydrates `photo`, whose image completed with no width, and whose decode
+		 * gives `decoded`.
+		 */
+		async function hydrateComplete(decoded: () => Promise<void>, photo?: LightboxPhoto) {
 			// The browser has no event left for React, only the state of the image.
 			vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
 
@@ -1464,7 +1481,9 @@ describe('Lightbox', () => {
 				Reflect.deleteProperty(HTMLImageElement.prototype, 'decode')
 			})
 
-			const { onRecoverableError } = hydrateServerRender(<Gallery photos={photos.slice(0, 1)} />)
+			const { onRecoverableError } = hydrateServerRender(
+				<Gallery photos={photo ? [photo] : photos.slice(0, 1)} />,
+			)
 
 			expect(onRecoverableError).not.toHaveBeenCalled()
 
@@ -1488,6 +1507,14 @@ describe('Lightbox', () => {
 			await hydrateComplete(() => Promise.resolve())
 
 			expect(screen.getByRole('button', { name: 'Harbor at dawn' })).toBeEnabled()
+		})
+
+		it('leaves a named placeholder for a photo with no size whose thumbnail loaded with none before hydration', async () => {
+			await hydrateComplete(() => Promise.resolve(), { src: '/d.svg', alt: 'Night market' })
+
+			expect(screen.queryByRole('button', { name: 'Night market' })).toBeNull()
+
+			expect(screen.getByRole('img', { name: 'Night market' })).toBeInTheDocument()
 		})
 
 		it('leaves a named placeholder for a photo with no size whose thumbnail loads with none', () => {

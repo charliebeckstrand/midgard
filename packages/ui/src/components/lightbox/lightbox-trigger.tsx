@@ -117,8 +117,10 @@ export function LightboxTrigger({
 					if (image.complete) {
 						const { naturalWidth: width, naturalHeight: height } = image
 
-						if (width > 0) record(source, { width, height })
-						else image.decode().catch(() => record(source, 'failed'))
+						const load = () => record(source, { width, height })
+
+						if (width > 0) load()
+						else image.decode().then(load, () => record(source, 'failed'))
 					}
 
 					return register(index, image)

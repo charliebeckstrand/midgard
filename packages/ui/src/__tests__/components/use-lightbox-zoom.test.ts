@@ -164,8 +164,13 @@ describe('useLightboxZoom', () => {
 
 			resize(600, 400, 300)
 
-			zoom.release()
+			zoom.pan(300, 0)
 		})
+
+		// The pan goes 60px past the new limit, because it gets heavier there.
+		expect(photo.style.transform).toBe('translate(-40px, -150px) scale(2)')
+
+		act(() => zoom.release())
 
 		expect(photo.style.transform).toBe('translate(-100px, -150px) scale(2)')
 	})
