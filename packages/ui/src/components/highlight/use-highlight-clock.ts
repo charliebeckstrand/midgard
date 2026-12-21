@@ -4,7 +4,7 @@ import type { RefObject } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useAnimationFrame } from '../../hooks/use-animation-frame'
 import { activeCue } from './highlight-words'
-import type { HighlightWord } from './types'
+import type { HighlightMedia, HighlightWord } from './types'
 
 // The events after which the time of a paused media can differ. At its end, a
 // media is paused and fires `pause`, so `ended` adds nothing.
@@ -37,7 +37,7 @@ export type HighlightClock = {
  * @internal
  */
 export function useHighlightClock(
-	media: RefObject<HTMLMediaElement | null>,
+	media: RefObject<HighlightMedia | null>,
 	cues: readonly HighlightWord[],
 ): HighlightClock {
 	const [active, setActive] = useState(-1)

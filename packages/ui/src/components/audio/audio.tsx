@@ -1,9 +1,8 @@
 'use client'
 
 import { Pause, Play } from 'lucide-react'
-import { useComposedRefs } from 'motion/react'
-import type { ComponentProps } from 'react'
-import { useRef } from 'react'
+import type { ComponentProps, Ref } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/audio'
@@ -13,6 +12,7 @@ import { IconButton } from '../icon-button'
 import { Slider } from '../slider'
 import { formatClock } from './audio-clock'
 import { audioMessages } from './audio-messages'
+import { AudioPlayback } from './audio-playback'
 import { useAudioState } from './use-audio-state'
 
 // The least time, in seconds, that a change of the seek bar with no pointer
@@ -24,60 +24,70 @@ const KEY_STEP = 1
 const POINTS_PER_SECOND = 100
 
 /**
- * Props for {@link Audio}: the attributes of an `<audio>` element except
- * `controls`, because the player draws its own controls.
+ * Props for {@link Audio}: the attributes of the `<fieldset>` that groups the
+ * controls, and the `src` of the audio.
  */
-export type AudioProps = Omit<ComponentProps<'audio'>, 'controls' | 'aria-label'> & {
+export type AudioProps = Omit<
+	ComponentProps<'fieldset'>,
+	'children' | 'disabled' | 'form' | 'name' | 'ref' | 'aria-label'
+> & {
+	/** The address of the audio. A `src` from another origin needs CORS. */
+	src?: string
 	/**
 	 * The name of the group of the controls.
 	 * @defaultValue `'Audio player'`, in the language of the reader.
 	 */
 	'aria-label'?: string
+	/**
+	 * Takes the {@link AudioPlayback} of the player. A part that reads the time
+	 * of the audio, such as the `media` of a `Highlight`, takes the same ref.
+	 */
+	ref?: Ref<AudioPlayback>
 }
 
 /**
  * An audio player with a play button, a seek bar, and the time. The row fills
  * its container.
  *
- * @remarks The player draws its controls around a hidden `<audio>` element.
- * `className`, `style`, `hidden`, and `aria-label` go on the group of the
- * controls. The ref and each other prop, such as `src`, `preload`, the media
- * events, and a `<track>` child, go on the `<audio>` element. Thus a part that
- * reads the element, such as the `media` of a `Highlight`, takes the same ref.
+ * @remarks The player plays the audio through Web Audio ({@link AudioPlayback}),
+ * so its time is the time of the sound that the reader hears. It fetches and
+ * decodes all of the audio when `src` changes. The ref takes the playback, and
+ * each other prop goes on the group of the controls.
  *
  * The group is a `<fieldset>` with no legend. It has the name "Audio player",
  * or the `aria-label` of the caller. The play button is a toggle with the
- * fixed name "Play", and it is pressed while the audio plays. A play that the
- * browser refuses leaves the audio paused, so the button stays up.
+ * fixed name "Play", and it is pressed while the audio plays. A play that
+ * cannot start, such as for an audio that did not load, leaves the audio
+ * paused, so the button comes up.
  *
  * The seek bar is a `Slider` named "Seek", so the arrow keys, Page Up, Page
  * Down, Home, and End move the audio. A pointer moves it to the hundredth of a
  * second, so a press can start at any word. An arrow key, or the step of a
- * screen reader, moves it by one second. The grid of the seek bar divides the length of the audio, so End
- * reaches the end. Its value text
- * gives the time and the length, such as "0:42 of 1:30". The times show hours
- * only when the length has them.
+ * screen reader, moves it by one second. The grid of the seek bar divides the
+ * length of the audio, so End reaches the end. Its value text gives the time
+ * and the length, such as "0:42 of 1:30". The times show hours only when the
+ * length has them.
  *
- * The seek bar is read-only while the browser does not know the length.
- * Examples are an audio before its metadata loads, and a live stream. It
- * stays read-only and not disabled, so it keeps the focus when the `src`
- * changes. The length then shows as 0:00.
+ * The seek bar is read-only until the audio is decoded. It stays read-only and
+ * not disabled, so it keeps the focus when the `src` changes. The length then
+ * shows as 0:00.
  */
-export function Audio({
-	className,
-	style,
-	hidden,
-	'aria-label': ariaLabel,
-	ref,
-	...props
-}: AudioProps) {
+export function Audio({ src, className, 'aria-label': ariaLabel, ref, ...props }: AudioProps) {
 	const intl = useIntl()
 
-	const media = useRef<HTMLAudioElement>(null)
+	const [playback] = useState(() => new AudioPlayback())
 
-	const setRef = useComposedRefs(media, ref)
+	useImperativeHandle(ref, () => playback, [playback])
 
-	const { paused, time, duration, show } = useAudioState(media)
+	// A new `src` stops the audio and loads the new one. The unmount stops the
+	// audio and closes its context.
+	useEffect(() => {
+		if (src) playback.load(src)
+
+		return () => playback.dispose()
+	}, [playback, src])
+
+	const { paused, time, duration, show } = useAudioState(playback)
 
 	const known = Number.isFinite(duration) && duration > 0
 
@@ -87,11 +97,7 @@ export function Audio({
 	const clock = (seconds: number) => formatClock(intl, seconds, length >= 3600)
 
 	const seek = (value: number) => {
-		const element = media.current
-
-		if (!element) return
-
-		element.currentTime = value
+		playback.currentTime = value
 
 		show(value)
 	}
@@ -113,28 +119,21 @@ export function Audio({
 
 	return (
 		<fieldset
+			{...props}
 			aria-label={ariaLabel ?? intl.formatMessage(audioMessages.player)}
-			hidden={hidden}
-			style={style}
 			className={cn(k.base, className)}
 			data-slot="audio"
 		>
-			{/* With no `controls`, the browser does not render the element. */}
-			<audio {...props} ref={setRef} />
 			<IconButton
 				aria-label={intl.formatMessage(audioMessages.play)}
 				icon={Play}
 				pressedIcon={Pause}
 				pressed={!paused}
 				onPressedChange={(play) => {
-					const element = media.current
-
-					if (!element) return
-
-					// The button follows the events of the element, so a refused play
-					// needs no handling here.
-					if (play) element.play().catch(noop)
-					else element.pause()
+					// The button follows the events of the playback, so a play that
+					// cannot start needs no handling here.
+					if (play) playback.play().catch(noop)
+					else playback.pause()
 				}}
 			/>
 			<Slider

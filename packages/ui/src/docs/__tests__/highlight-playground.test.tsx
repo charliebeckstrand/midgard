@@ -1,27 +1,33 @@
-import { act, render, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { HighlightProps } from 'ui/highlight'
 import { describe, expect, it } from 'vitest'
+import { stubWebAudio } from '../../__tests__/helpers/stub-web-audio.ts'
 import HighlightPlayground from '../pages/components/highlight/playground.tsx'
+import { words } from '../pages/components/highlight/words.ts'
 
 // The Highlight playground plays its story through the Audio player. The
-// Highlight reads the same audio element, so a seek of the player lights the
-// word that the audio speaks at that time.
+// Highlight takes the same playback, so a press on a word moves the player,
+// and the word lights.
 describe('Highlight playground', () => {
-	it('lights the word of the time of its player', async () => {
+	it('moves its player to a pressed word, and lights the word', async () => {
+		stubWebAudio(words.at(-1)?.end ?? 1)
+
 		const { container } = render(<HighlightPlayground {...({} as HighlightProps)} />)
 
-		const audio = container.querySelector('audio') as HTMLAudioElement
+		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)))
 
-		Object.defineProperty(audio, 'currentTime', { value: 0.3, configurable: true })
+		const hare = [...container.querySelectorAll('[data-slot="highlight-word"]')].find(
+			(word) => word.textContent === 'hare',
+		) as HTMLElement
 
-		await waitFor(() => {
-			act(() => {
-				audio.dispatchEvent(new Event('seeked'))
-			})
+		fireEvent.click(hare)
 
-			expect(
-				container.querySelector('[data-slot="highlight-word"][data-active]'),
-			).toHaveTextContent('hare')
-		})
+		expect(container.querySelector('[data-slot="highlight-word"][data-active]')).toBe(hare)
+
+		const start = words.find((word) => word.text.toLowerCase() === 'hare')?.start
+
+		expect(
+			Number((screen.getByRole('slider', { name: 'Seek' }) as HTMLInputElement).value),
+		).toBeCloseTo(start ?? Number.NaN, 1)
 	})
 })
