@@ -321,6 +321,172 @@ describe('Audio', () => {
 		expect(playback.currentTime).toBe(2)
 	})
 
+	it('moves the time on between two steps of the output time, so a short word lights', async ({
+		signal,
+	}) => {
+		const { audio, playback } = await renderAudio()
+
+		signal.throwIfAborted()
+
+		const now = vi.spyOn(performance, 'now').mockReturnValue(1000)
+
+		await act(() => playback.play())
+
+		audio.setTime(1)
+
+		audio.holdOutput()
+
+		expect(playback.currentTime).toBeCloseTo(1)
+
+		// The speaker gets its next buffer later, but the sound goes on.
+		now.mockReturnValue(1080)
+
+		audio.setTime(1.2)
+
+		expect(playback.currentTime).toBeCloseTo(1.08)
+
+		// The time never passes the sample that the context renders.
+		now.mockReturnValue(1500)
+
+		expect(playback.currentTime).toBeCloseTo(1.2)
+	})
+
+	it('reads the output step again after a seek, so a step from before it does not lead the sound', async ({
+		signal,
+	}) => {
+		const { audio, playback } = await renderAudio()
+
+		signal.throwIfAborted()
+
+		const now = vi.spyOn(performance, 'now').mockReturnValue(1000)
+
+		audio.setLatency(0.3)
+
+		await act(() => playback.play())
+
+		audio.setTime(10)
+
+		expect(playback.currentTime).toBeCloseTo(9.7)
+
+		audio.holdOutput()
+
+		now.mockReturnValue(5000)
+
+		moveTo(playback, 40)
+
+		// The first sample from 40 s is not at the speaker yet.
+		audio.setTime(10.1)
+
+		expect(playback.currentTime).toBe(40)
+	})
+
+	it('never moves the time back while the audio plays', async ({ signal }) => {
+		const { audio, playback } = await renderAudio()
+
+		signal.throwIfAborted()
+
+		const now = vi.spyOn(performance, 'now').mockReturnValue(1000)
+
+		await act(() => playback.play())
+
+		audio.setTime(1)
+
+		audio.holdOutput()
+
+		expect(playback.currentTime).toBeCloseTo(1)
+
+		now.mockReturnValue(1050)
+
+		audio.setTime(2)
+
+		expect(playback.currentTime).toBeCloseTo(1.05)
+
+		// The next step of the output is behind the estimate.
+		audio.holdOutput(false)
+
+		audio.setLatency(0.98)
+
+		expect(playback.currentTime).toBeCloseTo(1.05)
+	})
+
+	it('pauses the audio while a pointer drags the thumb, and plays on from the new time', async () => {
+		const { container, audio, playback, play, seek } = await renderAudio()
+
+		await act(() => playback.play())
+
+		const mouse = holdPointer(getSlot(container, 'slider-control'), { clientX: 0, clientY: 0 })
+
+		expect(playback.paused).toBe(true)
+
+		expect(play).toBeUnpressed()
+
+		fireEvent.change(seek, { target: { value: '30' } })
+
+		expect(audio.sources).toHaveLength(1)
+
+		await act(async () => mouse.release())
+
+		await settle()
+
+		expect(playback.paused).toBe(false)
+
+		expect(audio.sources[1]?.started?.offset).toBe(30)
+	})
+
+	it('ends the audio after a drag to the end, and does not play it again from the start', async () => {
+		const { container, audio, playback, seek } = await renderAudio()
+
+		await act(() => playback.play())
+
+		const mouse = holdPointer(getSlot(container, 'slider-control'), { clientX: 0, clientY: 0 })
+
+		fireEvent.change(seek, { target: { value: '90' } })
+
+		await act(async () => mouse.release())
+
+		await settle()
+
+		expect(playback.paused).toBe(true)
+
+		expect(playback.currentTime).toBe(90)
+
+		expect(audio.sources).toHaveLength(1)
+	})
+
+	it('starts the heard time again from the new offset at each play', async () => {
+		const { audio, playback } = await renderAudio()
+
+		await act(() => playback.play())
+
+		audio.setTime(5)
+
+		act(() => playback.pause())
+
+		await act(() => playback.play())
+
+		expect(playback.currentTime).toBeCloseTo(5)
+
+		audio.setTime(6)
+
+		expect(playback.currentTime).toBeCloseTo(6)
+	})
+
+	it('keeps a paused audio paused after a drag', async () => {
+		const { container, playback, seek } = await renderAudio()
+
+		const mouse = holdPointer(getSlot(container, 'slider-control'), { clientX: 0, clientY: 0 })
+
+		fireEvent.change(seek, { target: { value: '30' } })
+
+		await act(async () => mouse.release())
+
+		await settle()
+
+		expect(playback.paused).toBe(true)
+
+		expect(playback.currentTime).toBe(30)
+	})
+
 	it('pauses at the heard time when the system stops the audio', async () => {
 		const { audio, playback, play } = await renderAudio()
 

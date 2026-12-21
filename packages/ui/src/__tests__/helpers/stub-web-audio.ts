@@ -29,6 +29,11 @@ export type StubWebAudio = {
 	refuseResume(): void
 	/** Makes each later fetch answer with `status`, which is not OK. */
 	failFetch(status: number): void
+	/**
+	 * Holds the output time at its value now, as between two buffers that go to
+	 * the speaker, or lets it follow the context time again with `false`.
+	 */
+	holdOutput(hold?: boolean): void
 	/** Sets the state of the last context, and fires `statechange`, as the system does. */
 	setState(state: AudioContextState): void
 }
@@ -53,6 +58,10 @@ export function stubWebAudio(duration: number): StubWebAudio {
 
 	let last: StubAudioContext | undefined
 
+	let held: number | undefined
+
+	const output = () => held ?? Math.max(0, time - latency)
+
 	const control = {
 		sources: [] as StubAudioSource[],
 		closed: 0,
@@ -70,6 +79,9 @@ export function stubWebAudio(duration: number): StubWebAudio {
 		},
 		failFetch(next: number) {
 			status = next
+		},
+		holdOutput(hold = true) {
+			held = hold ? output() : undefined
 		},
 		setState(state: AudioContextState) {
 			if (!last) return
@@ -100,7 +112,7 @@ export function stubWebAudio(duration: number): StubWebAudio {
 		}
 
 		getOutputTimestamp() {
-			return { contextTime: Math.max(0, time - latency), performanceTime: performance.now() }
+			return { contextTime: output(), performanceTime: performance.now() }
 		}
 
 		resume() {

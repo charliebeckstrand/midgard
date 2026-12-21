@@ -69,9 +69,10 @@ export type AudioProps = Omit<
  * The seek bar is a `Slider` named "Seek", so the arrow keys, Page Up, Page
  * Down, Home, and End move the audio. A pointer moves it to the hundredth of a
  * second, so a press can start at any word. An arrow key, or the step of a
- * screen reader, moves it by one second. The grid of the seek bar divides the
- * length of the audio, so End reaches the end. Its value text gives the time
- * and the length, such as "0:42 of 1:30". The times show hours only when the
+ * screen reader, moves it by one second. While a pointer drags the thumb, the
+ * audio is paused, and it plays on from the new time after the drag if it
+ * played before. The grid of the seek bar divides the length of the audio, so
+ * End reaches the end. Its value text gives the time and the length, such as "0:42 of 1:30". The times show hours only when the
  * length has them.
  *
  * The seek bar is read-only until the audio is decoded. It stays read-only and
@@ -110,6 +111,9 @@ export function Audio({ src, className, 'aria-label': ariaLabel, ref, ...props }
 
 	// Whether a pointer holds the thumb of the seek bar.
 	const dragging = useRef(false)
+
+	// Whether the audio played when the drag started, so it plays after the drag.
+	const resume = useRef(false)
 
 	// A pointer moves the audio to the point of the grid that it presses. The
 	// grid is a hundredth of a second, so a change with no pointer, such as an
@@ -152,9 +156,23 @@ export function Audio({ src, className, 'aria-label': ariaLabel, ref, ...props }
 				onValueChange={change}
 				onDragStart={() => {
 					dragging.current = true
+
+					// The audio stays silent while the reader drags, and plays on
+					// from the new time after the drag.
+					resume.current = !playback.paused
+
+					playback.pause()
 				}}
 				onDragEnd={() => {
 					dragging.current = false
+
+					// A drag to the end leaves the audio paused at its end, so it does not play
+					// again from the start.
+					if (resume.current && playback.currentTime < playback.duration) {
+						playback.play().catch(noop)
+					}
+
+					resume.current = false
 				}}
 				readOnly={!known}
 				getValueText={(value) =>

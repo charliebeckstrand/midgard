@@ -44,6 +44,13 @@ export class AudioPlayback extends EventTarget {
 
 	#paused = true
 
+	// The heard time since the source started, which only goes forward.
+	#elapsed = 0
+
+	// The last output time of the context, and the `performance` time at which
+	// the playback first read it.
+	#output = { time: Number.NaN, at: 0 }
+
 	// Each play takes a new number, and a pause takes another. A play that a
 	// pause ends while it waits for the audio thus does not start a source.
 	#run = 0
@@ -66,9 +73,14 @@ export class AudioPlayback extends EventTarget {
 
 		if (this.#paused || this.#startAt === undefined || !context) return this.#offset
 
-		const heard = Math.max(0, heardTime(context) - this.#startAt)
+		// The time does not go back while the source plays, so a word that lit
+		// stays lit until the time passes it.
+		this.#elapsed = Math.max(this.#elapsed, this.#heardTime(context) - this.#startAt)
 
-		return Math.min(this.#offset + heard, this.#buffer?.duration ?? Number.POSITIVE_INFINITY)
+		return Math.min(
+			this.#offset + this.#elapsed,
+			this.#buffer?.duration ?? Number.POSITIVE_INFINITY,
+		)
 	}
 
 	/** Moves the audio to `time`. While the audio plays, it plays on from there. */
@@ -206,6 +218,26 @@ export class AudioPlayback extends EventTarget {
 		this.#fire('emptied')
 	}
 
+	/**
+	 * The context time of the sample that the speaker plays now.
+	 *
+	 * @remarks The `contextTime` of `getOutputTimestamp` moves in steps, one for
+	 * each buffer that goes to the speaker. A step can be longer than a short
+	 * word, so the time between two steps moves on with the `performance` time
+	 * since the playback read the last step. It does not use the
+	 * `performanceTime` of the timestamp, because WebKit gives that time on
+	 * another clock. The time is not after the time that the context renders.
+	 */
+	#heardTime(context: AudioContext): number {
+		const time = context.getOutputTimestamp().contextTime ?? 0
+
+		const now = performance.now()
+
+		if (time !== this.#output.time) this.#output = { time, at: now }
+
+		return Math.min(time + (now - this.#output.at) / 1000, context.currentTime)
+	}
+
 	#ensureContext(): AudioContext {
 		if (this.#context) return this.#context
 
@@ -244,6 +276,10 @@ export class AudioPlayback extends EventTarget {
 		}
 
 		this.#startAt = context.currentTime
+
+		this.#elapsed = 0
+
+		this.#output = { time: Number.NaN, at: 0 }
 
 		source.start(this.#startAt, this.#offset)
 
@@ -298,15 +334,4 @@ export class AudioPlayback extends EventTarget {
 	#fire(type: string) {
 		this.dispatchEvent(new Event(type))
 	}
-}
-
-/**
- * The context time of the sample that the speaker plays now.
- *
- * @remarks The time is the `contextTime` of `getOutputTimestamp`, and it is not
- * after the time that the context renders. The playback does not add the time
- * since its `performanceTime`, because WebKit gives that time on another clock.
- */
-function heardTime(context: AudioContext): number {
-	return Math.min(context.getOutputTimestamp().contextTime ?? 0, context.currentTime)
 }
