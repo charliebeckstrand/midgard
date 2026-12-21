@@ -583,9 +583,13 @@ describe('KanbanCard', () => {
 
 		expect(card).toHaveAttribute('data-lifted')
 
+		expect(handle).toBePressed()
+
 		fireEvent.blur(handle)
 
 		expect(card).not.toHaveAttribute('data-lifted')
+
+		expect(handle).not.toHaveAttribute('aria-pressed')
 	})
 })
 
@@ -793,6 +797,21 @@ describe('Kanban keyboard reorder', () => {
 		expect(onReorder).toHaveBeenCalledTimes(1)
 
 		expect(itemIds(onReorder.mock.calls[0]?.[0], 'todo')).toEqual(['b', 'a', 'c'])
+	})
+
+	it.each([
+		['the first slot with Home', 'c', 'Home', ['c', 'a', 'b']],
+		['the last slot with End', 'a', 'End', ['b', 'c', 'a']],
+	])('moves a lifted card to %s', (_name, id, key, expected) => {
+		const onReorder = vi.fn()
+
+		const { container } = renderUI(<KeyboardBoard onReorder={onReorder} />)
+
+		fireEvent.keyDown(liftedCard(container, id), { key })
+
+		expect(onReorder).toHaveBeenCalledTimes(1)
+
+		expect(itemIds(onReorder.mock.calls[0]?.[0], 'todo')).toEqual(expected)
 	})
 
 	it('moves a lifted card into the next column with ArrowRight', () => {

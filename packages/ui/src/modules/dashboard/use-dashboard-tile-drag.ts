@@ -3,7 +3,6 @@
 import { useDraggable } from '@dnd-kit/core'
 import type { KeyboardEvent, RefObject } from 'react'
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
-import { ariaAttr } from '../../core/aria-attr'
 import { useKeyboardLifted } from '../../hooks/use-keyboard-lifted'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useControlLock } from '../../primitives/control/context'
@@ -284,17 +283,15 @@ export function useDashboardTileDrag(
 		return transform === null ? null : { x: transform.x - by.x, y: transform.y - by.y }
 	}, [dragging, stacked, moved, cell, transform, travel, pitch, inline])
 
-	// dnd-kit presses the grip for each of its drags, so the pressed state
-	// follows the gesture and the lift.
 	const grip = useMemo(
 		() => ({
-			attributes: { ...attributes, 'aria-pressed': ariaAttr(dragging || lifted) },
+			attributes,
 			listeners,
 			setActivatorNodeRef,
 			onKeyDown,
 			onBlur,
 		}),
-		[attributes, dragging, lifted, listeners, setActivatorNodeRef, onKeyDown, onBlur],
+		[attributes, listeners, setActivatorNodeRef, onKeyDown, onBlur],
 	)
 
 	return { dragging: dragging || lifted, lifted, carried, setNodeRef, node, grip }

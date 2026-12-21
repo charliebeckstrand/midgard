@@ -3,6 +3,7 @@
 import type { DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core'
 import { GripVertical } from 'lucide-react'
 import type { ComponentProps } from 'react'
+import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
@@ -24,7 +25,10 @@ export type SortableGripBindings = {
 	attributes?: DraggableAttributes
 	/** The pointer and keyboard listeners of the sortable. */
 	listeners: DraggableSyntheticListeners
-	/** Whether the item is held now, which closes the grab hand. */
+	/**
+	 * Whether a pointer or a keyboard lift holds the item now. It presses the grip
+	 * and closes the grab hand.
+	 */
 	dragging: boolean
 }
 
@@ -51,7 +55,9 @@ export type SortableGripProps = Omit<ComponentProps<'button'>, 'ref' | 'type'> &
  * The `role="button"` of dnd-kit is redundant on a native `<button>`, so the
  * grip drops it. The attributes and the listeners of the sortable come after
  * the consumer props. Thus a stray prop cannot remove the tab stop or the
- * pressed state. `data-dragging` closes the grab hand while the item is held.
+ * pressed state. While the item is held, `aria-pressed` tells AT and
+ * `data-dragging` closes the grab hand. dnd-kit presses the grip for its own
+ * drags only, so the grip sets the state for a keyboard lift too.
  *
  * In a locked scope, such as a read-only `QueryBuilder` or a `Form` while a
  * submit runs, the grip drops its listeners, so neither a pointer nor a key
@@ -84,6 +90,7 @@ export function SortableGrip({
 			ref={setActivatorNodeRef}
 			{...gripAttributes}
 			{...(locked ? lockedProps : listeners)}
+			aria-pressed={ariaAttr(dragging)}
 			type="button"
 			data-dragging={dataAttr(dragging)}
 			className={cn(className)}

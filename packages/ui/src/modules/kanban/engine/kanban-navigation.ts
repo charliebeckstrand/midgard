@@ -1,8 +1,8 @@
 /**
  * The keyboard model of a Kanban. A card that is not lifted moves the focus:
  * the arrows go to a neighbor card, and Home and End go to the ends of the
- * column. A lifted card moves itself: Up and Down step in the column, and Left
- * and Right step across the board. The keys are logical, so the caller swaps
+ * column. A lifted card moves itself: Up and Down step in the column, Home and
+ * End go to the ends of the column, and Left and Right step across the board. The keys are logical, so the caller swaps
  * Left and Right in a right-to-left layout first.
  */
 
@@ -12,8 +12,11 @@ import type { SortableBoard, SortableContainer } from '../../../primitives/sorta
 export type KanbanNavigationKey =
 	'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight' | 'Home' | 'End'
 
-/** The step of a lifted card: in its column, or across the board, and the direction. */
-export type KanbanStep = { across: boolean; direction: -1 | 1 }
+/**
+ * The step of a lifted card: one slot in its column, to the end of its column, or
+ * one column across the board, and the direction.
+ */
+export type KanbanStep = { to: 'slot' | 'end' | 'column'; direction: -1 | 1 }
 
 const NAVIGATION_KEYS: ReadonlySet<string> = new Set<KanbanNavigationKey>([
 	'ArrowUp',
@@ -24,12 +27,14 @@ const NAVIGATION_KEYS: ReadonlySet<string> = new Set<KanbanNavigationKey>([
 	'End',
 ])
 
-/** Arrow → the step of a lifted card. */
+/** Key → the step of a lifted card. */
 const liftedSteps: Readonly<Record<string, KanbanStep>> = {
-	ArrowUp: { across: false, direction: -1 },
-	ArrowDown: { across: false, direction: 1 },
-	ArrowLeft: { across: true, direction: -1 },
-	ArrowRight: { across: true, direction: 1 },
+	ArrowUp: { to: 'slot', direction: -1 },
+	ArrowDown: { to: 'slot', direction: 1 },
+	Home: { to: 'end', direction: -1 },
+	End: { to: 'end', direction: 1 },
+	ArrowLeft: { to: 'column', direction: -1 },
+	ArrowRight: { to: 'column', direction: 1 },
 }
 
 /** Whether `key` moves the focus between cards. */
