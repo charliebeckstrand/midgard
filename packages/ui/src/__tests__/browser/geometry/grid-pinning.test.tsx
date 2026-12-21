@@ -509,6 +509,9 @@ describe('grid range tint of a frozen cell (real browser)', () => {
 		{ id: 'role', title: 'Role', cell: (row) => row.role },
 	]
 
+	/** One step of a color byte: the rounding of the two mixes. */
+	const CHANNEL_STEP = 1
+
 	/** The bytes that a clear pixel shows after each of the colors paints on it, in order. */
 	function paint(...colors: string[]): number[] {
 		const context = document.createElement('canvas').getContext('2d')
@@ -559,9 +562,8 @@ describe('grid range tint of a frozen cell (real browser)', () => {
 
 		const center = paint(fill, getComputedStyle(cell('role')).backgroundColor)
 
-		// One step of a byte is the rounding of the two mixes.
 		for (const [index, channel] of center.entries()) {
-			expect(Math.abs((pinned[index] ?? 0) - channel)).toBeLessThanOrEqual(1)
+			expect(pinned[index] ?? 0).toBeNear(channel, CHANNEL_STEP)
 		}
 	})
 })
