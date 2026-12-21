@@ -312,6 +312,16 @@ describe('rewindFeatures', () => {
 		expect(getRings(fixed)).toEqual([])
 	})
 
+	it('keeps the ring order of GeoJSON where the plane settles the first ring', () => {
+		// The second ring is larger, but only a first ring that the plane cannot
+		// settle, such as a pinhole, gives up its place.
+		const larger = CW_EXTERIOR.map(([lng, lat]) => [(lng as number) * 2, (lat as number) * 2])
+
+		const [fixed] = rewindFeatures([polygonFeature('K', [CW_EXTERIOR, larger])])
+
+		expect(getRings(fixed)[0]).toEqual(CW_EXTERIOR)
+	})
+
 	it('puts the exterior first where a small hole comes before it', () => {
 		// Both rings are wound correctly, so only the order changes.
 		const hole = [
@@ -359,6 +369,24 @@ describe('rewindFeatures', () => {
 		const [fixed] = rewindFeatures([feature])
 
 		expect(getRings(fixed)[0]).toEqual(lune)
+	})
+
+	it('measures a ring that spans exactly 180 degrees on the sphere', () => {
+		// The edge between opposite meridians passes over the pole, so the vertex at
+		// 50 degrees is south of it. The plane puts that vertex north of the edge, and
+		// reads the winding backwards.
+		const overPole = [
+			[-90, 10],
+			[90, 10],
+			[0, 50],
+			[-90, 10],
+		]
+
+		const [fixed] = rewindFeatures([polygonFeature('N', [overPole])])
+
+		expect(getRings(fixed)[0]).toEqual(overPole)
+
+		expect(firstRingArea(fixed as MapFeature)).toBeLessThan(HALF_SPHERE)
 	})
 
 	it('keeps a sliver whose planar area is zero but whose spherical area is not', () => {
