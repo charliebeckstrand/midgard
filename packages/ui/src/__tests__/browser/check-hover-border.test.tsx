@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { Checkbox, CheckboxField } from '../../components/checkbox'
 import { Label } from '../../components/fieldset'
 import { Radio, RadioField } from '../../components/radio'
@@ -120,6 +121,31 @@ describe('the border of a check control under the pointer (real browser)', () =>
 				present(bySlot(container, 'control'), 'check box'),
 				'borderTopColor',
 			)
+
+			expect(after).toBe(before)
+		})
+
+		// A scroll region clips the focus outline, so the focus paints the border there.
+		it('an unchecked Checkbox in a scroll region keeps its focus border on a hover of the label', async () => {
+			if (dark) holdRootClass('dark')
+
+			const { container } = renderUI(
+				<div data-scroll-region>{fields['an unchecked Checkbox']()}</div>,
+			)
+
+			const box = present(bySlot(container, 'control'), 'check box')
+
+			const resting = getComputedStyle(box).borderTopColor
+
+			await userEvent.keyboard('{Tab}')
+
+			const { before, after } = await acrossHover(
+				box,
+				'borderTopColor',
+				present(bySlot(container, 'label'), 'label'),
+			)
+
+			expect(before).not.toBe(resting)
 
 			expect(after).toBe(before)
 		})

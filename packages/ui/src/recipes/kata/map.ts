@@ -252,7 +252,8 @@ export const k = {
 			ring: [
 				'invisible',
 				'in-[[data-slot=map-plot]:focus-visible]:visible',
-				...mode('stroke-blue-600', 'dark:stroke-blue-500'),
+				...mode('stroke-focus-600', 'dark:stroke-focus-500'),
+				'focus-hue',
 				'forced-colors:stroke-[Highlight]',
 			],
 		},
