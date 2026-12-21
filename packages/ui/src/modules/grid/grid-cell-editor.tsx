@@ -30,12 +30,7 @@ import type { GridEditingSession, GridSettleControls as SettleControls } from '.
 import { useGridCellEditing } from './context'
 import { columnLabel } from './engine/grid-column/label'
 import type { EditorKind, GridDraftKey } from './engine/grid-edit/utilities'
-import {
-	EDITOR_FOCUSABLE,
-	NEW_ROW_KEY,
-	inferEditorKind,
-	isBlankDraft,
-} from './engine/grid-edit/utilities'
+import { EDITOR_FOCUSABLE, NEW_ROW_KEY, isBlankDraft } from './engine/grid-edit/utilities'
 import { gridMessages } from './engine/grid-messages'
 import { spokenRowNumber } from './engine/grid-row/shell'
 import { GridEditInputs } from './grid-edit-inputs'
@@ -205,8 +200,8 @@ function GridSettleControls({
 }
 
 /**
- * A cell's in-place editor while its row is in edit mode. It owns its live
- * display value, and mirrors each change into the session's staged drafts
+ * A cell's in-place editor while its row is in edit mode. It shows the draft of
+ * its cell, and writes each change into the session's staged drafts
  * (see {@link useGridEditDraft}). The session owns the draft, so an unmount
  * neither commits nor drops it. The grid stays unrendered as the user types.
  * Renders the column's {@link GridColumn.editCell} slot, or the editor inferred
@@ -250,10 +245,17 @@ export function GridCellEditor<T>({
 
 	const newRow = dataKey === null
 
-	const { seed, draft, refused, update, cancel } = useGridEditDraft({
+	const {
+		draft,
+		kind: editorKind,
+		refused,
+		update,
+		cancel,
+	} = useGridEditDraft({
 		rowKey,
 		row,
 		column,
+		kind,
 		readEntry: () => (dataKey === null ? undefined : entrySeed(dataKey, column.id)),
 		stageDraft,
 		unstageDraft,
@@ -427,7 +429,7 @@ export function GridCellEditor<T>({
 			onSettle={(outcome) => dataKey !== null && endSession(dataKey, outcome)}
 		>
 			<GridEditInputs
-				kind={kind ?? inferEditorKind(seed)}
+				kind={editorKind}
 				editCell={column.editCell}
 				row={row}
 				draft={draft}
