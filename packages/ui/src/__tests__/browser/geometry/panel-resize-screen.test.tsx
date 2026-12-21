@@ -16,7 +16,11 @@ import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 describe('a resized panel in a box that changes (real browser)', () => {
 	type Side = 'start' | 'end'
 
-	function Boxed({ sheet }: { sheet?: Side }) {
+	type Size = { width: number; height: number }
+
+	// The box has its size before the panel mounts. The panel measures at its mount, and a
+	// later size gets to the range of the grip only after the next layout.
+	function Boxed({ size, sheet }: { size: Size; sheet?: Side }) {
 		const [box, setBox] = useState<HTMLDivElement | null>(null)
 
 		const panel = sheet ? (
@@ -35,15 +39,15 @@ describe('a resized panel in a box that changes (real browser)', () => {
 		)
 
 		return (
-			<div ref={setBox} data-testid="box" style={{ position: 'fixed', top: 0, left: 0 }}>
+			<div ref={setBox} data-testid="box" style={{ position: 'fixed', top: 0, left: 0, ...size }}>
 				{box && panel}
 			</div>
 		)
 	}
 
 	/** Renders the panel in a box of the given size, and gives the call that resizes the box. */
-	async function renderBoxed(size: { width: number; height: number }, sheet?: Side) {
-		const { getByTestId } = renderUI(<Boxed sheet={sheet} />)
+	async function renderBoxed(size: Size, sheet?: Side) {
+		const { getByTestId } = renderUI(<Boxed size={size} sheet={sheet} />)
 
 		const box = getByTestId('box')
 
@@ -52,8 +56,6 @@ describe('a resized panel in a box that changes (real browser)', () => {
 
 			box.style.height = `${height}px`
 		}
-
-		turn(size.width, size.height)
 
 		const slot = sheet ? 'sheet' : 'drawer'
 
