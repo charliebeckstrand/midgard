@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import type { HighlightProps, HighlightWord } from '../../components/highlight'
 import { Highlight, HighlightText } from '../../components/highlight'
+import { k as highlight } from '../../recipes/kata/highlight'
 import { act, allBySlot, getSlot, renderUI, waitFor } from '../helpers'
 
 /** The box of the glyphs of `word`, with no padding of its box and with no mark. */
@@ -191,7 +192,7 @@ describe('the lit word of a Highlight (real browser)', () => {
 				[{ text: 'and', start: 0, end: 1 }],
 				// Past the last word, so no mark travels to the word.
 				2,
-				<p>
+				<p className="text-zinc-500">
 					<HighlightText text="slow and steady" />
 				</p>,
 				variant,
@@ -212,6 +213,14 @@ describe('the lit word of a Highlight (real browser)', () => {
 			await userEvent.hover(and)
 
 			const cue = place()
+
+			// The cue is not a Mark, so it does not travel.
+			expect(allBySlot(and, 'mark')).toHaveLength(0)
+
+			// Only the outline sets the ink of the word.
+			expect(getComputedStyle(and).color === getComputedStyle(slow).color).toBe(
+				variant === 'underline',
+			)
 
 			expect(words.map((word) => glyphs(word).toJSON())).toEqual(before)
 
@@ -251,6 +260,14 @@ describe('the lit word of a Highlight (real browser)', () => {
 		const tops = [...word.children].map((line) => line.getBoundingClientRect().top)
 
 		expect(tops).toEqual(lines.map(({ top }) => top))
+
+		expect(allBySlot(word, 'mark')).toHaveLength(0)
+
+		const cue = highlight().cue
+
+		expect([...word.children].map((line) => line.firstElementChild?.className)).toEqual(
+			lines.map(() => cue),
+		)
 	})
 
 	it('shows no cue for a finger, or on a word outside a Highlight', async () => {
