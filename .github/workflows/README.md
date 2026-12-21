@@ -46,13 +46,20 @@ The `docs` job runs `test:docs-build` on the docs build, in shards.
 It fails when a prerendered page of the docs app reports a hydration error (`hydration.test.ts`).
 It also fails when a page whose HTML names a removed chunk does not reload one time and hydrate.
 It fails when a page of a replaced build does not reload one time, at the start or on a return to the tab.
+It fails when a module file that fails to load one time is not fetched again, before and after hydration.
+It fails when a page does not show the state of its query after hydration, such as the third page of `/pagination?page=3`.
 It fails when a build for a base path other than the root puts a file or a link outside that base (`base.test.ts`).
+It also fails when a key or a file of the import map does not start with that base.
 It fails when the bundle goes over its budget, or when a chunk holds the message parser of FormatJS (`bundle-budget.test.ts`).
 It also fails when the critical CSS does not hold the basic font faces.
 It also fails when a page loads a font file before the first paint.
 It also fails when the `<style>` of a page holds more than the font faces.
 The rules of the page go in a linked stylesheet.
 It also fails when the code that each page loads brings in the timeline of Motion before hydration.
+It also fails when the vendor packages of the shell are not in a chunk of their own.
+It also fails when the import map in the head of a page does not map each chunk of the groups.
+The map must come before the first link.
+It fails when a stylesheet of the build keeps a selector that starts with a `:is()` that the build can unwrap (`selectors.test.ts`).
 It fails on a WCAG 2.2 A or AA violation that axe finds in the light or the dark theme (`accessibility.test.ts`).
 It fails on a link to no page or to no element id (`links.test.ts`).
 It fails when the first paint of a page, before hydration, does not show the current sidebar item (`first-paint.test.ts`).
@@ -132,6 +139,7 @@ It starts when a pull request opens, and when a comment of a collaborator starts
 The rules of the `Claude review` workflow for a fork, a bot, and a push apply (`review-bot-boundary.test.ts`).
 The head commit is the seed of the draw.
 The job orders the changed files by a hash of that commit and the path, and takes the first 3.
+`seed-workflow-boundary.test.ts` runs the shell of the draw, the join, the survivors, and the report as `seed.yml` holds it.
 The [`seeder`](../../.claude/agents/seeder.md) agent reads the diff of each file, with no test file in its checkout.
 It writes at most 5 bugs in the hunks that change logic.
 The mutant mode of the [`prove`](../../.claude/skills/prove/SKILL.md) script (§4) then runs the direct tests of each file against each bug.
