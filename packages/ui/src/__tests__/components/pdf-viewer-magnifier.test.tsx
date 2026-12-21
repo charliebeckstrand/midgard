@@ -510,6 +510,36 @@ describe('usePdfViewerMagnifier over a pan', () => {
 		expect(result.current.open).toBe(true)
 	})
 
+	/** The layer of the lens gets the press before React commits the close of the pan. */
+	it('keeps the lens closed on an Escape that comes with the first scroll of a pan', async ({
+		clock,
+	}) => {
+		const { result, move, scroll } = setup()
+
+		const frame = frameAt(() => 0)
+
+		act(() => {
+			move(pointerOn(frame, 120, 300))
+
+			scroll()
+		})
+
+		await clock.advance(300)
+
+		expect(result.current.open).toBe(true)
+
+		// One act holds both events, so no render comes between them.
+		act(() => {
+			scroll()
+
+			fireEvent.keyDown(document.body, { key: 'Escape' })
+		})
+
+		await clock.advance(300)
+
+		expect(result.current.open).toBe(false)
+	})
+
 	/** The `'none'` step is a zero dwell, which ends between two scroll events of one pan. */
 	it('waits for the page to come to rest under the no-dwell step', async ({ clock }) => {
 		const { result, move, scroll } = setup({ ...settings, delay: 0 })
@@ -1027,6 +1057,28 @@ describe('usePdfViewerMagnifier under a held finger', () => {
 		props().onClickCapture(click)
 
 		expect(click.stopPropagation).toHaveBeenCalledOnce()
+	})
+
+	/** The browser fires no click for a canceled pointer, so the next click is a press. */
+	it('leaves the next click alone when the browser cancels a pen that left', async ({ clock }) => {
+		const { frame, props } = setup()
+
+		const pen = (type: string) =>
+			finger(frame, 120, 300, { pointerType: 'pen', pointerId: 2, type })
+
+		act(() => props().onPointerDown(pen('pointerdown')))
+
+		await clock.advance(300)
+
+		act(() => props().onPointerLeave(pen('pointerleave')))
+
+		act(() => props().onPointerCancel(pen('pointercancel')))
+
+		const click = { preventDefault: vi.fn(), stopPropagation: vi.fn() }
+
+		props().onClickCapture(click)
+
+		expect(click.preventDefault).not.toHaveBeenCalled()
 	})
 
 	it('opens nothing for a pen that leaves the page before the dwell', async ({ clock }) => {
