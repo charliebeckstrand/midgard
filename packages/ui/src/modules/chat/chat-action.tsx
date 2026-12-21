@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useId, useMemo, useState } from 'react'
+import { Fragment, useId, useMemo, useState } from 'react'
 import { Alert } from '../../components/alert'
 import { Button } from '../../components/button'
 import { Checkbox, CheckboxField } from '../../components/checkbox'
@@ -116,15 +116,18 @@ function ChatActionFieldControl({ field }: { field: ChatActionField }) {
 /**
  * The fields of a `form` ask in its panel, with Cancel and Submit. A required
  * field refuses a submit while it is empty, and a required checkbox while it
- * is clear.
+ * is clear. While the message takes no answer, Submit is locked, and the
+ * fields and Cancel stay live.
  *
  * @internal
  */
 function ChatActionForm({
 	fields,
+	locked,
 	onSubmit,
 }: {
 	fields: ChatActionField[]
+	locked: boolean
 	onSubmit: (result: ChatActionResult) => void
 }) {
 	const intl = useIntl()
@@ -154,7 +157,9 @@ function ChatActionForm({
 						{intl.formatMessage(intlMessages.cancel)}
 					</Button>
 				</DialogClose>
-				<FormSubmit>{intl.formatMessage(messages.submit)}</FormSubmit>
+				<ControlScope locked={locked}>
+					<FormSubmit>{intl.formatMessage(messages.submit)}</FormSubmit>
+				</ControlScope>
 			</DialogFooter>
 		</Form>
 	)
@@ -168,14 +173,14 @@ function ChatActionReview({ part }: { part: ChatActionPart }) {
 		<DialogBody>
 			<DescriptionList>
 				{actionReview(part).map((row) => (
-					<div key={row.label} className="contents">
+					<Fragment key={row.label}>
 						<DescriptionTerm>{row.label}</DescriptionTerm>
 						<DescriptionDetails>
 							{typeof row.value === 'boolean'
 								? intl.formatMessage(row.value ? messages.yes : messages.no)
 								: row.value}
 						</DescriptionDetails>
-					</div>
+					</Fragment>
 				))}
 			</DescriptionList>
 		</DialogBody>
@@ -287,9 +292,10 @@ export function ChatAction({ part, className }: ChatActionProps) {
 	const { askRef, answered, answerRef } = useChatAnswerFocus()
 
 	const respond = (result: ChatActionResult) => {
-		setPanel((prev) => (prev === null ? prev : { ...prev, open: false }))
-
+		// With no answer to give, the panel stays open with what the reader typed.
 		if (answer === undefined) return
+
+		setPanel((prev) => (prev === null ? prev : { ...prev, open: false }))
 
 		answered()
 
@@ -299,7 +305,8 @@ export function ChatAction({ part, className }: ChatActionProps) {
 	const { input, result } = part
 
 	// The lock covers the block in the message, and not the panel. A locked
-	// block opens only the review, which changes nothing, so the panel stays live.
+	// block opens only the review, which changes nothing. A form that was open
+	// before the lock keeps its fields live, and locks only its Submit.
 	return (
 		<>
 			<ControlScope locked={answer === undefined}>
@@ -346,7 +353,13 @@ export function ChatAction({ part, className }: ChatActionProps) {
 					{panel.show === 'review' ? (
 						<ChatActionReview part={part} />
 					) : (
-						input.kind === 'form' && <ChatActionForm fields={input.fields} onSubmit={respond} />
+						input.kind === 'form' && (
+							<ChatActionForm
+								fields={input.fields}
+								locked={answer === undefined}
+								onSubmit={respond}
+							/>
+						)
 					)}
 				</ChatPanel>
 			)}

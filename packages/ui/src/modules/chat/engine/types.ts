@@ -27,7 +27,8 @@ export type ChatMessageData = {
 	/**
 	 * Marks an assistant reply whose send failed. The bubble keeps what the
 	 * reply landed and says that the reply failed. `useChatSend` sets it when the
-	 * transport throws, and `retry` replaces the reply.
+	 * transport throws, and `retry` replaces the reply. A retry sends again the
+	 * message or the action that the reply answers.
 	 */
 	failed?: boolean
 	/**

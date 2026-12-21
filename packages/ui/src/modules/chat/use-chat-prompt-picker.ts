@@ -1,6 +1,7 @@
 'use client'
 
-import type { RefObject } from 'react'
+import { useComposedRefs } from 'motion/react'
+import type { RefCallback, RefObject } from 'react'
 import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 import { announce } from '../../core/announcer'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
@@ -81,6 +82,8 @@ export type PickerDraft = {
 	citations: readonly ChatCitation[]
 	/** The offset of the collapsed selection. */
 	caret: number
+	/** Whether `value` starts the draft of the composer, so that a `start` trigger counts in it. */
+	leading: boolean
 }
 
 /**
@@ -111,6 +114,7 @@ const NO_DRAFT: Omit<PickerDraft, 'caret'> & { caret: null } = {
 	value: '',
 	citations: [],
 	caret: null,
+	leading: true,
 }
 
 /**
@@ -149,14 +153,14 @@ export function useChatPromptPicker({ sources, field }: ChatPromptPickerOptions)
 
 	const { draft, elementRef } = field
 
-	const { value, citations, caret } = draft ?? NO_DRAFT
+	const { value, citations } = draft ?? NO_DRAFT
 
 	// The trigger and the draft at a dismissal.
 	const [dismissed, setDismissed] = useState<Dismissal | null>(null)
 
 	const { anchor, setAnchor, recordKey } = useDissolvedAnchor(draft)
 
-	const { match, anchored } = findTrigger(value, caret, sources, citations, anchor)
+	const { match, anchored } = findTrigger(draft ?? NO_DRAFT, sources, anchor)
 
 	// An anchor holds while the caret is in its query. With no anchored trigger, it goes.
 	if (anchor !== null && !anchored) setAnchor(null)
@@ -228,6 +232,12 @@ export function useChatPromptPicker({ sources, field }: ChatPromptPickerOptions)
 
 	const listRef = useRef<HTMLDivElement>(null)
 
+	// The list as state. Its portal attaches it a commit after the open, so the
+	// effect that seeds the highlight keys on it.
+	const [listNode, setListNode] = useState<HTMLDivElement | null>(null)
+
+	const attachList: RefCallback<HTMLDivElement> = useComposedRefs(listRef, setListNode)
+
 	const activeIndexRef = useRef(-1)
 
 	const rove = useA11yRoving(listRef, {
@@ -257,8 +267,8 @@ export function useChatPromptPicker({ sources, field }: ChatPromptPickerOptions)
 	// change of the status.
 	useA11yAnnouncements(statusText)
 
-	// The top match takes the highlight each time the items change, so Enter
-	// chooses what the reader sees first.
+	// The top match takes the highlight each time the items change or the list
+	// mounts, so Enter chooses what the reader sees first.
 	useLayoutEffect(() => {
 		if (!open) {
 			clearVirtualActive(elementRef)
@@ -268,8 +278,8 @@ export function useChatPromptPicker({ sources, field }: ChatPromptPickerOptions)
 
 		if (items.length === 0) return
 
-		seedVirtualTopMatch(listRef.current, PICKER_OPTION, null, activeIndexRef, elementRef)
-	}, [open, items, elementRef])
+		seedVirtualTopMatch(listNode, PICKER_OPTION, null, activeIndexRef, elementRef)
+	}, [open, items, listNode, elementRef])
 
 	const choose = useStableEvent((item: ChatPromptItem) => {
 		const source = match && sources?.[match.index]
@@ -331,7 +341,7 @@ export function useChatPromptPicker({ sources, field }: ChatPromptPickerOptions)
 	return {
 		open,
 		listId,
-		listRef,
+		listRef: attachList,
 		source,
 		items,
 		status,
@@ -399,19 +409,20 @@ function pickerStatusText(
  * @internal
  */
 function findTrigger(
-	value: string,
-	caret: number | null,
+	{ value, citations, caret, leading }: PickerDraft | typeof NO_DRAFT,
 	sources: readonly ChatPromptSource[] | undefined,
-	citations: readonly ChatCitation[],
 	anchor: TriggerAnchor | null,
 ): { match: TriggerMatch | null; anchored: boolean } {
 	if (!sources || sources.length === 0 || caret === null) return { match: null, anchored: false }
 
-	const anchored = anchor === null ? null : activeTrigger(value, caret, sources, citations, anchor)
+	const at = (from?: TriggerAnchor) =>
+		activeTrigger(value, caret, sources, citations, from, leading)
+
+	const anchored = anchor === null ? null : at(anchor)
 
 	if (anchored) return { match: anchored, anchored: true }
 
-	return { match: activeTrigger(value, caret, sources, citations), anchored: false }
+	return { match: at(), anchored: false }
 }
 
 /**

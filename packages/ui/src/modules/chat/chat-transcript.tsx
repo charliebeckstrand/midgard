@@ -385,7 +385,7 @@ export function ChatTranscript({
 	})
 
 	// Only the last message can retry, because `retry` of `useChatSend` asks
-	// again for the reply to the last message of the reader. The button does not
+	// again for the last reply. The button does not
 	// show while a reply streams, because `useChatSend` ignores a retry then.
 	const last = messages[count - 1]
 

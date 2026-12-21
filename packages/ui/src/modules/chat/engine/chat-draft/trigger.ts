@@ -87,6 +87,8 @@ function queryStart(value: string, caret: number, anchor: TriggerAnchor | undefi
  * @internal
  * @param caret - The offset of a collapsed selection.
  * @param anchor - The offset of a trigger that the query starts at, in place of the word that holds the caret.
+ * @param leading - Whether `value` starts the draft. A block of a formatted
+ * field that has text before it does not, so no `start` rule counts in it.
  */
 export function activeTrigger(
 	value: string,
@@ -94,6 +96,7 @@ export function activeTrigger(
 	rules: readonly TriggerRule[],
 	citations: readonly ChatCitation[] = [],
 	anchor?: TriggerAnchor,
+	leading = true,
 ): TriggerMatch | null {
 	const start = queryStart(value, caret, anchor)
 
@@ -101,12 +104,12 @@ export function activeTrigger(
 
 	if (citations.some((citation) => citation.start < caret && citation.end > start)) return null
 
-	const leading = value.length - value.trimStart().length
+	const first = leading ? value.length - value.trimStart().length : -1
 
 	for (const [index, rule] of rules.entries()) {
 		if (!value.startsWith(rule.trigger, start)) continue
 
-		if (rule.at === 'start' && start !== leading) continue
+		if (rule.at === 'start' && start !== first) continue
 
 		return { index, start, query: value.slice(start + rule.trigger.length, caret) }
 	}

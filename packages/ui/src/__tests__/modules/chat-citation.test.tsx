@@ -602,6 +602,30 @@ describe('ChatCitationProvider trigger', () => {
 		expect(onPreviewChange.mock.calls.map(([c]) => c?.id ?? null)).toEqual(['late', null])
 	})
 
+	it('keeps the preview when a finger or an unmount takes another citation', async () => {
+		const onPreviewChange = vi.fn()
+
+		const user = setupUser()
+
+		const tree = (citations: ChatCitation[]) => (
+			<Cited citations={citations} onPreviewChange={onPreviewChange} trigger="hover" />
+		)
+
+		const { rerender } = renderUI(tree([late, tuesday]))
+
+		await user.hover(screen.getByRole('button', { name: 'Twelve stops are late' }))
+
+		act(() => {
+			screen
+				.getByRole('button', { name: 'on Tuesday' })
+				.dispatchEvent(new PointerEvent('pointerout', { pointerType: 'touch', bubbles: true }))
+		})
+
+		rerender(tree([late]))
+
+		expect(onPreviewChange).toHaveBeenCalledExactlyOnceWith(late)
+	})
+
 	it('sends nothing when a citation with no preview unmounts', () => {
 		const onPreviewChange = vi.fn()
 
@@ -626,6 +650,52 @@ describe('ChatCitationProvider trigger', () => {
 		rerender(tree(false))
 
 		expect(onPreviewChange).not.toHaveBeenCalled()
+	})
+
+	it('gives the preview back to the focused citation when the pointer leaves another one', async () => {
+		const { user, previews, anchor } = setup('hover')
+
+		await user.tab()
+
+		await user.hover(anchor('on Tuesday'))
+
+		await user.unhover(anchor('on Tuesday'))
+
+		expect(previews()).toEqual(['late', 'tue', 'late'])
+
+		await user.tab()
+
+		// The focus goes from one citation to the next.
+		expect(previews().at(-1)).toBe('tue')
+	})
+
+	it('previews the next focused citation while the pointer stays on the last one', async () => {
+		const { user, previews, anchor } = setup('hover')
+
+		await user.tab()
+
+		await user.hover(anchor('Twelve stops are late'))
+
+		await user.tab()
+
+		expect(previews()).toEqual(['late', 'tue'])
+	})
+
+	it('previews the citation that takes the focus over the one under the pointer', async () => {
+		const { user, previews, anchor } = setup('hover')
+
+		await user.hover(anchor('on Tuesday'))
+
+		await user.tab()
+
+		expect(previews()).toEqual(['tue', 'late'])
+
+		await user.keyboard('{Escape}')
+
+		// Escape takes both citations, so the leave of the pointer shows none.
+		await user.unhover(anchor('on Tuesday'))
+
+		expect(previews()).toEqual(['tue', 'late', null])
 	})
 
 	it('ends the preview and clears a hover and click citation on Escape', async () => {
