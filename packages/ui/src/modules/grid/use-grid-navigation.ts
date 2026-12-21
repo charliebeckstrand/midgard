@@ -110,6 +110,7 @@ export type GridNavTableProps = {
 	onFocus: (event: FocusEvent<HTMLTableElement>) => void
 	onBlur: (event: FocusEvent<HTMLTableElement>) => void
 	onPointerDown: () => void
+	onPointerDownCapture: () => void
 }
 
 /**
@@ -1252,12 +1253,14 @@ export function useGridNavigation({
 	// a press on the header chrome seeds no cursor and scrolls nothing.
 	const pressedRef = useRef(false)
 
-	// A press hides the ring of the cursor (see `createActiveCursor`).
 	const onPointerDown = useCallback(() => {
 		pressedRef.current = true
+	}, [])
 
-		activeCursor.show(false)
-	}, [activeCursor])
+	// A press hides the ring of the cursor (see `createActiveCursor`). It
+	// listens in the capture phase, so a part that stops the press, such as the
+	// resize handle of a column, still hides it.
+	const onPointerDownCapture = useCallback(() => activeCursor.show(false), [activeCursor])
 
 	// The cursor follows focus into a control of one of the grid's cells, so it
 	// is always on the cell that holds focus. Escape from the control then gives
@@ -1438,6 +1441,7 @@ export function useGridNavigation({
 				onFocus,
 				onBlur,
 				onPointerDown,
+				onPointerDownCapture,
 			}
 		: undefined
 

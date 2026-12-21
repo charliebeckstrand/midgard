@@ -146,6 +146,22 @@ describe('grid cursor ring (real browser)', () => {
 		expect(ringed(header)).toBe(false)
 	})
 
+	it('hides the ring at a press on the resize handle of a column, which stops the press', async () => {
+		renderUI(<Grid columns={columns} rows={rows} getKey={(row) => row.id} navigable resizable />)
+
+		await userEvent.click(screen.getByRole('gridcell', { name: 'Alice' }))
+
+		await userEvent.keyboard('{ArrowUp}')
+
+		const header = screen.getByRole('columnheader', { name: /Name/ })
+
+		await waitFor(() => expect(ringed(header)).toBe(true))
+
+		await userEvent.click(within(header).getByRole('separator'))
+
+		await waitFor(() => expect(ringed(header)).toBe(false))
+	})
+
 	it('puts no ring on a header cell when a press sorts its column', async () => {
 		renderUI(<Grid columns={sortColumns} rows={rows} getKey={(row) => row.id} navigable />)
 
