@@ -10,6 +10,7 @@ import { k } from '../../recipes/kata/nav'
 import { hasContent } from '../../utilities/children'
 import { Button } from '../button'
 import { Icon } from '../icon'
+import { useNavBar } from './context'
 import type { NavItemProps } from './use-nav-item'
 import { useNavItem } from './use-nav-item'
 
@@ -75,7 +76,15 @@ export function NavItem({
 		ariaCurrent,
 		indicator: { ref: indicatorRef, tapHandlers },
 		handleClick,
-	} = useNavItem({ current, value, href: props.href, match, closeOnClick, onClick })
+	} = useNavItem({
+		current,
+		value,
+		href: props.href,
+		match,
+		closeOnClick,
+		onClick,
+		inRow: useNavBar() !== undefined,
+	})
 
 	// Affixes render as siblings of the inner button, not nested inside it; a
 	// slot can host its own interactive element. With an affix present the row

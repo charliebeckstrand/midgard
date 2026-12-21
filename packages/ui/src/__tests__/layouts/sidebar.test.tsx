@@ -706,7 +706,7 @@ describe('SidebarLayout offcanvas mode', () => {
 		const layout = (navbar: string) => (
 			<SidebarLayout
 				sidebar={
-					<a href="/" data-current="">
+					<a href="/" aria-current="page">
 						Home
 					</a>
 				}
@@ -724,7 +724,7 @@ describe('SidebarLayout offcanvas mode', () => {
 
 		rerender(layout('Three'))
 
-		const current = lookup.mock.calls.filter(([selector]) => selector === '[data-current]')
+		const current = lookup.mock.calls.filter(([selector]) => selector === '[aria-current]')
 
 		expect(current).toHaveLength(1)
 	})
@@ -769,6 +769,28 @@ describe('SidebarLayout shortcut', () => {
 
 		expect(screen.getByRole('main')).toHaveFocus()
 	})
+
+	it.each([
+		{ part: 'the inline panel', slot: 'sidebar-panel' },
+		{ part: 'the aside', slot: 'sidebar-aside' },
+	])(
+		'moves the focus from $part to the main landmark when the layout becomes the drawer',
+		({ slot }) => {
+			const narrow = stubViewport(BREAKPOINT_WIDTHS.xl)
+
+			const { container } = renderUI(
+				<SidebarLayout sidebar={<a href="/item">item</a>} aside={<a href="/note">note</a>}>
+					body
+				</SidebarLayout>,
+			)
+
+			present(getSlot(container, slot).querySelector('a'), 'the link of the part').focus()
+
+			act(() => narrow(BREAKPOINT_WIDTHS.md))
+
+			expect(screen.getByRole('main')).toHaveFocus()
+		},
+	)
 
 	it('leaves a focus outside the inline panel where it is when the sidebar goes offcanvas', () => {
 		renderUI(
