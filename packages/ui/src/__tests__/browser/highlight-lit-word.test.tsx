@@ -2,26 +2,31 @@ import type { ReactNode } from 'react'
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import type { HighlightWord } from '../../components/highlight'
+import type { HighlightProps, HighlightWord } from '../../components/highlight'
 import { Highlight, HighlightText } from '../../components/highlight'
-import { act, allBySlot, renderUI } from '../helpers'
+import { act, allBySlot, getSlot, renderUI } from '../helpers'
 
-/** The box of the glyphs of `node`, with no padding of its box. */
-function glyphs(node: Node): DOMRect {
+/** The box of the glyphs of `word`, with no padding of its box and with no mark. */
+function glyphs(word: Node): DOMRect {
 	const range = document.createRange()
 
-	range.selectNodeContents(node)
+	range.selectNodeContents(word.lastChild as Node)
 
 	return range.getBoundingClientRect()
 }
 
 /** Renders `content` in a Highlight of `words`, and lights the word at `time`. */
-function renderLit(words: HighlightWord[], time: number, content: ReactNode) {
+function renderLit(
+	words: HighlightWord[],
+	time: number,
+	content: ReactNode,
+	variant?: HighlightProps['variant'],
+) {
 	const media = createRef<HTMLAudioElement>()
 
 	const view = renderUI(
 		<>
-			<Highlight words={words} media={media} className="text-base">
+			<Highlight words={words} media={media} variant={variant} className="text-base">
 				{content}
 			</Highlight>
 			<audio ref={media}>
@@ -46,39 +51,72 @@ function renderLit(words: HighlightWord[], time: number, content: ReactNode) {
 }
 
 /**
- * The lit word paints its fill, and no glyph moves. Rides the real browser
+ * The lit word holds its mark under its text, and no glyph moves. Rides the real browser
  * because the claim is layout: jsdom lays out nothing.
  */
 describe('the lit word of a Highlight (real browser)', () => {
-	it('moves no glyph when it lights', () => {
-		const { words, before } = renderLit(
-			[
-				{ text: 'slow', start: 0, end: 1 },
-				{ text: 'and', start: 1, end: 2 },
-			],
-			1.5,
-			<p className="w-60">
-				Slow “<HighlightText text="and" />” steady.
-			</p>,
-		)
+	it.each(['outline', 'underline'] as const)(
+		'moves no glyph when it lights with the %s',
+		(variant) => {
+			const { words, before } = renderLit(
+				[
+					{ text: 'slow', start: 0, end: 1 },
+					{ text: 'and', start: 1, end: 2 },
+				],
+				1.5,
+				<p className="w-60">
+					Slow “<HighlightText text="and" />” steady.
+				</p>,
+				variant,
+			)
 
-		const lit = words[0] as HTMLElement
+			const lit = words[0] as HTMLElement
 
-		expect(lit).toHaveAttribute('data-active')
+			expect(lit).toHaveAttribute('data-active')
 
-		expect(words.map((word) => glyphs(word).toJSON())).toEqual(before)
+			expect(words.map((word) => glyphs(word).toJSON())).toEqual(before)
 
-		const style = getComputedStyle(lit)
+			const mark = getSlot(lit, 'mark')
 
-		expect(style.backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
+			expect(getComputedStyle(mark).backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
 
-		// The fill stays on the glyphs, not on the padding of the hit area, and
-		// its corner stays round past the padding.
-		expect(style.backgroundClip).toBe('content-box')
+			// The mark paints under the text of its word.
+			expect(getComputedStyle(mark).zIndex).toBe('-1')
 
-		expect(Number.parseFloat(style.borderTopLeftRadius)).toBeGreaterThan(
-			Number.parseFloat(style.paddingLeft),
-		)
+			expect(getComputedStyle(lit).isolation).toBe('isolate')
+		},
+	)
+
+	it('puts the outline around the word, and the bar of the underline below it', () => {
+		const words = [{ text: 'and', start: 0, end: 1 }]
+
+		const content = <HighlightText text="and" />
+
+		const outlined = renderLit(words, 0.5, content).words[0] as HTMLElement
+
+		const text = glyphs(outlined)
+
+		const outline = getSlot(outlined, 'mark').getBoundingClientRect()
+
+		expect(outline.left).toBeLessThan(text.left)
+
+		expect(outline.right).toBeGreaterThan(text.right)
+
+		expect(outline.top).toBeCloseTo(text.top, 0)
+
+		expect(outline.bottom).toBeCloseTo(text.bottom, 0)
+
+		const underlined = renderLit(words, 0.5, content, 'underline').words[0] as HTMLElement
+
+		const base = glyphs(underlined)
+
+		const bar = getSlot(underlined, 'mark').getBoundingClientRect()
+
+		expect(bar.width).toBeCloseTo(base.width, 0)
+
+		expect(bar.top).toBeGreaterThan(base.top + base.height / 2)
+
+		expect(bar.height).toBeLessThan(base.height / 4)
 	})
 
 	it('takes a tap between two words and between two lines, and moves no glyph', () => {

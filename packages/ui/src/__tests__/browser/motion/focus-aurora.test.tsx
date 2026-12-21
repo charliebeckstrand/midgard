@@ -120,6 +120,24 @@ describe('the aurora focus ring (real Motion)', () => {
 		expect(hueTurn(second)?.startTime).toBe(0)
 	})
 
+	it('follows a change to the aurora setting after the listeners start', async () => {
+		renderUI(
+			<UIProvider>
+				<Button>Save</Button>
+			</UIProvider>,
+		)
+
+		document.documentElement.classList.add(ROOT_FOCUS_AURORA_CLASS)
+
+		await nextPaint()
+
+		await userEvent.keyboard('{Tab}')
+
+		await expect
+			.poll(() => hueTurn(screen.getByRole('button', { name: 'Save' }))?.startTime)
+			.toBe(0)
+	})
+
 	it('turns a ring that no focus moves in the phase of the document', async () => {
 		document.documentElement.classList.add(ROOT_FOCUS_AURORA_CLASS)
 
