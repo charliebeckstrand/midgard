@@ -319,10 +319,11 @@ export function Highlight({ words, media, speech, children, ref, ...props }: Hig
 	// of a double tap also plays the media, so a double click or a double tap
 	// plays the media from the word. One listener on the root serves each word.
 	// A single press that ends a selection of text moves nothing, so the reader
-	// can still select and copy the text. The second press of a double click
-	// plays the word, so it does not also select the word: a selection would
-	// cover the lit fill while the media plays. A drag and a triple click still
-	// select.
+	// can still select and copy the text. The press of a word that plays it
+	// does not also select the word, because a selection covers the lit fill.
+	// Thus its mousedown prevents the default. The time of a press is the time
+	// of its mousedown, so the mousedown and the click find the same double
+	// press. A drag and a triple click still select.
 	useEffect(() => {
 		const node = root.current
 
@@ -330,14 +331,31 @@ export function Highlight({ words, media, speech, children, ref, ...props }: Hig
 
 		let last: Press | null = null
 
+		// The time of the mousedown of the press that the next click ends.
+		let down: number | null = null
+
+		const handleMouseDown = (event: MouseEvent) => {
+			down = event.timeStamp
+
+			const word = pressedWord(event.target)
+
+			// Only a click with a source sets the last press, so a word that does not
+			// play keeps the selection.
+			if (word && isDoublePress(last, { word, at: down })) event.preventDefault()
+		}
+
 		const handleClick = (event: MouseEvent) => {
+			const at = down ?? event.timeStamp
+
+			down = null
+
 			const target = pressTarget(speech, media, { start, stop }, layout.starts)
 
 			const word = pressedWord(event.target)
 
 			if (!(target && word)) return
 
-			const press = { word, at: event.timeStamp }
+			const press = { word, at }
 
 			const double = isDoublePress(last, press)
 
@@ -346,12 +364,6 @@ export function Highlight({ words, media, speech, children, ref, ...props }: Hig
 			if (!double && window.getSelection()?.isCollapsed === false) return
 
 			pressWord(target, word, pressedIndex(layout, word), double)
-		}
-
-		const handleMouseDown = (event: MouseEvent) => {
-			if (event.detail !== 2 || !pressedWord(event.target)) return
-
-			if (pressTarget(speech, media, { start, stop }, layout.starts)) event.preventDefault()
 		}
 
 		// One signal removes each listener.

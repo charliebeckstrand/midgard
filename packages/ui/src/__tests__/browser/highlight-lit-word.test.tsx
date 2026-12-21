@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 import { createRef } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import type { HighlightWord } from '../../components/highlight'
 import { Highlight, HighlightText } from '../../components/highlight'
-import { act, allBySlot, getSlot, renderUI } from '../helpers'
+import { TOUCH_MULTI_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
+import { act, allBySlot, renderUI } from '../helpers'
 
 /** The box of the glyphs of `node`, with no padding of its box. */
 function glyphs(node: Node): DOMRect {
@@ -143,35 +144,132 @@ describe('the lit word of a Highlight (real browser)', () => {
 	})
 
 	it('selects no word on the double click that plays it', async () => {
-		const media = createRef<HTMLAudioElement>()
-
-		const view = renderUI(
-			<>
-				<Highlight words={[{ text: 'slow', start: 0, end: 1 }]} media={media}>
-					<p>
-						<HighlightText text="slow and steady" />
-					</p>
-				</Highlight>
-				<audio ref={media}>
-					<track kind="captions" />
-				</audio>
-				{/* Outside a Highlight, a double click selects the word, as on plain text. */}
-				<p data-testid="plain">
-					<HighlightText text="slow and steady" />
-				</p>
-			</>,
-		)
-
-		const plain = allBySlot(view.getByTestId('plain'), 'highlight-word')
-
-		const words = allBySlot(getSlot(view.container, 'highlight'), 'highlight-word')
-
-		await userEvent.dblClick(plain[1] as HTMLElement)
-
-		expect(String(window.getSelection())).toBe('and')
+		const { media, words } = renderPressable()
 
 		await userEvent.dblClick(words[1] as HTMLElement)
 
 		expect(window.getSelection()?.isCollapsed).toBe(true)
+
+		expect(media.currentTime).toBe(1)
+
+		expect(media.play).toHaveBeenCalledOnce()
+	})
+
+	it('keeps the selection of a triple click', async () => {
+		const { words } = renderPressable()
+
+		await userEvent.tripleClick(words[1] as HTMLElement)
+
+		expect(String(window.getSelection())).toContain('slow and steady')
+	})
+
+	it('keeps the selection of a double click on a word that does not play', async () => {
+		const { view } = renderPressable({ media: null })
+
+		await userEvent.dblClick(allBySlot(view.container, 'highlight-word')[1] as HTMLElement)
+
+		expect(String(window.getSelection())).toBe('and')
+
+		await userEvent.dblClick(view.getByText('caption'))
+
+		expect(String(window.getSelection())).toBe('caption')
+	})
+
+	it('takes the second press of a slow double click as a single press', async () => {
+		const { media, words } = renderPressable()
+
+		const word = words[1] as HTMLElement
+
+		const press = (detail: number) => {
+			const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true, detail })
+
+			word.dispatchEvent(down)
+
+			word.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }))
+
+			return down.defaultPrevented
+		}
+
+		expect(press(1)).toBe(false)
+
+		// Past the window of a double press, as with a slow system double click.
+		await new Promise((resolve) => setTimeout(resolve, TOUCH_MULTI_TAP_WINDOW + 50))
+
+		expect(press(2)).toBe(false)
+
+		expect(media.play).not.toHaveBeenCalled()
+	})
+
+	it('times a press by its mousedown, so a long second press still plays', async () => {
+		const { media, words } = renderPressable()
+
+		const word = words[1] as HTMLElement
+
+		const fire = (type: string, detail: number) => {
+			const event = new MouseEvent(type, { bubbles: true, cancelable: true, detail })
+
+			word.dispatchEvent(event)
+
+			return event.defaultPrevented
+		}
+
+		const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time))
+
+		fire('mousedown', 1)
+
+		fire('click', 1)
+
+		await wait(TOUCH_MULTI_TAP_WINDOW / 2)
+
+		// The second mousedown is inside the window, and its click is past it.
+		expect(fire('mousedown', 2)).toBe(true)
+
+		await wait(TOUCH_MULTI_TAP_WINDOW / 2 + 100)
+
+		fire('click', 2)
+
+		expect(media.play).toHaveBeenCalledOnce()
 	})
 })
+
+/** The fake media of a pressable Highlight: its time, and a spy for play. */
+function makeMedia() {
+	return Object.assign(new EventTarget(), {
+		currentTime: 0,
+		paused: true,
+		play: vi.fn(() => Promise.resolve()),
+		pause: vi.fn(),
+	})
+}
+
+/**
+ * Renders "slow and steady" and a caption in a Highlight whose cue lights
+ * "and" at 1 second, with a fake media, or with no media for `media: null`.
+ */
+function renderPressable({
+	media = makeMedia(),
+}: {
+	media?: ReturnType<typeof makeMedia> | null
+} = {}) {
+	const ref = { current: media }
+
+	const view = renderUI(
+		<Highlight
+			words={[
+				{ text: 'slow', start: 0, end: 1 },
+				{ text: 'and', start: 1, end: 2 },
+			]}
+			media={ref}
+		>
+			<p>
+				<HighlightText text="slow and steady" /> <span>caption</span>
+			</p>
+		</Highlight>,
+	)
+
+	return {
+		view,
+		media: media as ReturnType<typeof makeMedia>,
+		words: allBySlot(view.container, 'highlight-word'),
+	}
+}
