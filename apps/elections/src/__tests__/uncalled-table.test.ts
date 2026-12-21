@@ -3,7 +3,11 @@ import { render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { UncalledTable } from '../components/uncalled-table'
-import { ELECTIONS } from '../elections/registry'
+import { UncalledGrid } from '../components/uncalled-table/uncalled-grid'
+import { ELECTIONS, findContest } from '../elections/registry'
+import { readNationalRace } from '../server/civic-race'
+import { readEntries } from '../utilities/results'
+import senate from './fixtures/senate.json'
 
 vi.mock('next/navigation', () => ({
 	usePathname: () => '/2026/us/midterms',
@@ -21,5 +25,28 @@ describe('UncalledTable', () => {
 		expect(screen.queryByRole('button', { name: /Every race not called/ })).toBeNull()
 
 		expect(container.childElementCount).toBe(0)
+	})
+
+	it('never rounds a count that is not full up to 100% reporting', () => {
+		const contest = election && findContest(election, 'senate')
+
+		if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
+
+		const [race] = readEntries(contest, readNationalRace(87528, senate))
+
+		if (race === undefined) throw new Error('The fixture has no race.')
+
+		const { container } = render(
+			h(UncalledGrid, {
+				entries: [{ ...race, called: false, reporting: 99.9 }],
+				sort: [],
+				onSortChange: () => {},
+				onPick: () => {},
+			}),
+		)
+
+		expect(container).toHaveTextContent('99%')
+
+		expect(container).not.toHaveTextContent('100%')
 	})
 })

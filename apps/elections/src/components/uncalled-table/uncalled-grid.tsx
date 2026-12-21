@@ -15,7 +15,7 @@ function ReportingCell({ reporting }: { reporting: number }) {
 		<Flex as="span" gap="sm">
 			<ProgressBar aria-label="Reporting" value={reporting} size="xs" className="w-16 shrink-0" />
 
-			<PercentOdometer value={reporting} digits={0} />
+			<PercentOdometer value={reporting} digits={0} roundingMode="trunc" />
 		</Flex>
 	)
 }

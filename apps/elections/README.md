@@ -147,6 +147,7 @@ The status of the count shows only in the footer.
 A page with no results has no footer.
 
 A call is a solid green dot before the percent reporting.
+The percent reporting rounds down, so a count that is not full never shows 100%.
 A race that is not called has an amber dot that pulses.
 Green is for a call, so no party takes it.
 A winner has a green circle check after the name.
