@@ -76,8 +76,8 @@ type KanbanLiftedActions<C> = {
 const moves = { slot: stepInColumn, end: stepToColumnEnd, column: stepAcrossColumns }
 
 /**
- * Lifted: Enter drops the card, Escape cancels the lift, an arrow steps it in
- * the column or across the board, and Home and End move it to an end of the
+ * Lifted: Enter drops the card, Escape cancels the lift, and an arrow steps it
+ * in the column or across the board. Home and End move it to the ends of the
  * column.
  *
  * @internal

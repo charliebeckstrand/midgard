@@ -1,8 +1,8 @@
 /**
  * The keyboard model of a Kanban. A card that is not lifted moves the focus:
  * the arrows go to a neighbor card, and Home and End go to the ends of the
- * column. A lifted card moves itself: Up and Down step in the column, Home and
- * End go to the ends of the column, and Left and Right step across the board. The keys are logical, so the caller swaps
+ * column. A lifted card moves itself: Up and Down step in the column, and Left
+ * and Right step across the board. Home and End take it to the ends of the column. The keys are logical, so the caller swaps
  * Left and Right in a right-to-left layout first.
  */
 
@@ -13,8 +13,8 @@ export type KanbanNavigationKey =
 	'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight' | 'Home' | 'End'
 
 /**
- * The step of a lifted card: one slot in its column, to the end of its column, or
- * one column across the board, and the direction.
+ * The step of a lifted card, and its direction. It goes one slot in the column,
+ * to an end of the column, or one column across the board.
  */
 export type KanbanStep = { to: 'slot' | 'end' | 'column'; direction: -1 | 1 }
 

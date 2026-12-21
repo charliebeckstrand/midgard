@@ -1,7 +1,7 @@
 /**
  * The keyboard moves of a Kanban card. Each move reads a board, and gives the
  * next columns and the slot that the card lands in, as the moves of a pointer
- * drag in `primitives/sortable` do. The keyboard has three steps: one slot in the
+ * drag in `primitives/sortable` do. A keyboard step goes one slot in the
  * column, to an end of the column, or one column across the board. The "Move to" menu moves a card to
  * the end of a column.
  */
