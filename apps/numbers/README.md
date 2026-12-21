@@ -192,6 +192,7 @@ The contract with the gateway is in [asgard `.claude/docs/midgard.md`](https://g
 
 Stats in the header menu, above Sign out, opens a dialog with the stats of a signed-in reader, one tab for each mode (Standard and Vs CPU): the runs played, the best and the average score, and a bar chart of the runs on each score from 1 to 20.
 The first number always has an empty slot, so no run scores 0.
+The dialog opens on the tab of the mode of the page, so a run against the CPU opens it on Vs CPU.
 A switch of tab slides to the next mode.
 Mimir, in asgard, keeps the stats (`/api/games/numbers/*`, `src/api/stats-api.ts`).
 A reader with no verified email gets a line that asks for the verification, with a Send link button (`VerifyEmailNote`).

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { User } from 'auth'
 import { UIProvider } from 'ui/providers/ui'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ModeStats, NumbersStats } from '../api/stats-api'
+import type { Mode, ModeStats, NumbersStats } from '../api/stats-api'
 import { StatsDialog } from '../components/stats-dialog/stats-dialog'
 
 const { useStats } = vi.hoisted(() => ({
@@ -25,14 +25,15 @@ const modeStats = (played: number, winRate: number | null): ModeStats => ({
 /** The tile with the label `label`, or null. */
 const tile = (label: string) => screen.queryByText(label)?.parentElement ?? null
 
-/** Renders the open dialog for a user, verified by default. */
-function renderDialog(verified = true) {
+/** Renders the open dialog for a user, verified by default, on a page of `mode`. */
+function renderDialog(verified = true, mode: Mode = 'solo') {
 	return render(
 		<UIProvider>
 			<StatsDialog
 				open
 				onOpenChange={() => {}}
 				user={{ id: 'user-1', is_verified: verified } as User}
+				mode={mode}
 			/>
 		</UIProvider>,
 	)
@@ -72,6 +73,20 @@ describe('StatsDialog', () => {
 		fireEvent.click(screen.getByRole('tab', { name: 'Vs CPU' }))
 
 		expect((await screen.findByText('Win %')).parentElement?.textContent).toContain('44%')
+	})
+
+	it.each([
+		['solo', 'Standard'],
+		['vsCpu', 'Vs CPU'],
+	] as const)('opens on the tab of the mode of the page (%s)', (mode, name) => {
+		useStats.mockReturnValue({
+			data: { solo: modeStats(4, null), vsCpu: modeStats(9, 4 / 9) },
+			isError: false,
+		})
+
+		renderDialog(true, mode)
+
+		expect(screen.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true')
 	})
 
 	it('shows a dash for Win % before the first run with an outcome', async () => {

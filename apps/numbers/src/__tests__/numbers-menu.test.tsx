@@ -110,26 +110,34 @@ describe('NumbersMenu', () => {
 		await waitFor(() => expect(readStats).toHaveBeenCalledTimes(1))
 	})
 
-	it('opens Stats, whose code loads in idle time after the mount, for a signed-in reader', async () => {
-		// The idle load runs at once here.
-		vi.stubGlobal('requestIdleCallback', (call: () => void) => {
-			call()
+	it.each([
+		['solo', 'Standard'],
+		['vsCpu', 'Vs CPU'],
+	] as const)(
+		'opens Stats, whose code loads in idle time after the mount, on the tab of the route (%s)',
+		async (route, tab) => {
+			// The idle load runs at once here.
+			vi.stubGlobal('requestIdleCallback', (call: () => void) => {
+				call()
 
-			return 0
-		})
+				return 0
+			})
 
-		const mode = { played: 1, wins: 0, best: 5, average: 5, scores: [], winRate: null }
+			const mode = { played: 1, wins: 0, best: 5, average: 5, scores: [], winRate: null }
 
-		vi.mocked(readStats).mockResolvedValue({ solo: mode, vsCpu: mode })
+			vi.mocked(readStats).mockResolvedValue({ solo: mode, vsCpu: mode })
 
-		renderMenu(makeUser(true))
+			renderMenu(makeUser(true), route)
 
-		fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
+			fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
 
-		fireEvent.click(await screen.findByRole('menuitem', { name: 'Stats' }))
+			fireEvent.click(await screen.findByRole('menuitem', { name: 'Stats' }))
 
-		expect(await screen.findByRole('dialog', { name: 'Stats' })).toBeInTheDocument()
-	})
+			expect(await screen.findByRole('dialog', { name: 'Stats' })).toBeInTheDocument()
+
+			expect(screen.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true')
+		},
+	)
 
 	it.each([
 		['with no verified email', makeUser(false)],
