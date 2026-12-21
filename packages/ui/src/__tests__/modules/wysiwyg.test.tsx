@@ -1067,7 +1067,7 @@ describe('WysiwygToolbar', () => {
 		await waitFor(() => expect(field.querySelector('a')).toHaveAttribute('href', href))
 	})
 
-	it('keeps the scheme of a URL with more digits than a port has', async () => {
+	it('keeps the scheme of a URL with only digits after it', async () => {
 		const onValueChange = vi.fn()
 
 		renderUI(
@@ -1083,13 +1083,13 @@ describe('WysiwygToolbar', () => {
 		const dialog = await screen.findByRole('dialog', { name: 'Link' })
 
 		fireEvent.change(within(dialog).getByRole('textbox', { name: 'URL' }), {
-			target: { value: 'sms:5551234' },
+			target: { value: 'sms:12345' },
 		})
 
 		fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
 
 		await waitFor(() =>
-			expect(onValueChange).toHaveBeenLastCalledWith(expect.stringContaining('](sms:5551234)'), []),
+			expect(onValueChange).toHaveBeenLastCalledWith(expect.stringContaining('](sms:12345)'), []),
 		)
 	})
 

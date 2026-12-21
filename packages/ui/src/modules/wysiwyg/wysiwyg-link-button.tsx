@@ -28,13 +28,11 @@ import { wysiwygActions, wysiwygMessages } from './wysiwyg-actions'
  * each other URL with no scheme, such as `example.com`, gets `https://`. A
  * URL with a scheme, such as `http:`, and a relative URL that starts with
  * `/`, `#`, `?`, or `.`, stay as they are. A scheme has no period here, so a
- * host with a port, such as `example.com:8080`, is a web address. One to five
- * digits up to the end of the host are a port too, as in `localhost:3000`,
- * except after `tel:`.
+ * host with a port, such as `example.com:8080`, is a web address. So is
+ * `localhost:3000`, because `localhost` is a host and not a scheme.
  */
 function withScheme(href: string): string {
-	if (href === '' || /^(?:tel:|[a-z][a-z\d+-]*:(?!\d{1,5}(?:[/?#]|$))|[/#?.])/i.test(href))
-		return href
+	if (href === '' || /^(?:(?!localhost:)[a-z][a-z\d+-]*:|[/#?.])/i.test(href)) return href
 
 	return /^[^\s/@]+@[^\s/@]+$/.test(href) ? `mailto:${href}` : `https://${href}`
 }
