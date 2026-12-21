@@ -22,8 +22,6 @@ export type SidebarLayoutScopeContextValue = {
 	mainId: string
 	/** The main landmark, the target of the skip link. */
 	mainRef: RefObject<HTMLElement | null>
-	/** The inline panel of the sidebar. */
-	panelRef: RefObject<HTMLDivElement | null>
 }
 
 /**

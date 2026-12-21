@@ -2,8 +2,8 @@
 
 import { Menu } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
-import type { ComponentProps, PointerEvent, ReactNode } from 'react'
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import type { ComponentProps, PointerEvent, ReactNode, RefObject } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { KeybindingFilter } from 'tinykeys'
 import { defaultKeybindingsHandlerIgnore } from 'tinykeys'
 import { ButtonSkip } from '../../components/button/button-skip'
@@ -28,7 +28,7 @@ import { Portal } from '../../primitives/portal/portal'
 import { SIDEBAR } from '../../providers/appearance/appearance-storage'
 import { k } from '../../recipes/kata/sidebar-layout'
 import { scrollWithin } from '../../utilities/scroll-within'
-import { readChoice, subscribeChoices, writeChoice } from '../../utilities/stored-choice'
+import { readChoice, writeChoice } from '../../utilities/stored-choice'
 import { SidebarLayoutContext, SidebarLayoutScopeContext, useSidebarLayoutScope } from './context'
 
 const messages = defineMessages({
@@ -53,13 +53,17 @@ const messages = defineMessages({
 const IGNORE_TAKEN_OR_FIELD: KeybindingFilter = (event) =>
 	event.defaultPrevented || defaultKeybindingsHandlerIgnore(event)
 
+// The current item of the navigation. A Tab, a Segment item, and a tab panel in the
+// sidebar have `data-current` too, and each has a role.
+const CURRENT_ITEM = '[data-current]:not([role="tab"], [role="radio"], [role="tabpanel"])'
+
 // Brings the current item into view when the drawer mounts its panel. A
 // function at module scope keeps one identity, so a render of the layout does
 // not detach and attach the ref, and scroll again.
 function scrollToCurrent(node: HTMLDivElement | null) {
 	if (!node) return
 
-	const current = node.querySelector<HTMLElement>('[data-current]')
+	const current = node.querySelector<HTMLElement>(CURRENT_ITEM)
 
 	if (current) scrollWithin(current, { block: 'center' })
 }
@@ -79,8 +83,7 @@ export type SidebarLayoutScopeProps = ComponentProps<'div'>
  * The client scope of `SidebarLayout`, and its root `<div>`. It holds the
  * state that the client parts of the layout share: the sidebar mode, the
  * floating sheet, the value that the copies of the sidebar share, and the
- * main landmark. It also binds ⌘B, and moves the focus out of the panel when
- * the panel hides. It reads the placement from the nearest `LayoutOffcanvas`.
+ * main landmark. It also binds ⌘B. It reads the placement from the nearest `LayoutOffcanvas`.
  *
  * @internal
  */
@@ -115,26 +118,6 @@ export function SidebarLayoutScope(props: SidebarLayoutScopeProps) {
 
 	const mainRef = useRef<HTMLElement>(null)
 
-	const panelRef = useRef<HTMLDivElement>(null)
-
-	// A change to offcanvas hides the inline panel. If the panel holds the focus,
-	// as after ⌘B on a sidebar item, the browser drops the focus to `<body>` at the
-	// next render, and the next Tab starts at the top of the page (WCAG 2.4.3).
-	// The change of the choice and this listener are in the same task, before that
-	// render, so the focus is still in the panel here. It goes to the main
-	// landmark, as a skip does.
-	useEffect(
-		() =>
-			subscribeChoices(() => {
-				if (readChoice(SIDEBAR) !== 'offcanvas') return
-
-				if (!panelRef.current?.contains(document.activeElement)) return
-
-				if (mainRef.current) focusSkipTarget(mainRef.current)
-			}),
-		[],
-	)
-
 	// The copies of `sidebar` share the value of an uncontrolled Sidebar.
 	const [currentValue, setCurrentValue] = useState<string | null | undefined>(undefined)
 
@@ -151,7 +134,6 @@ export function SidebarLayoutScope(props: SidebarLayoutScopeProps) {
 			shared,
 			mainId,
 			mainRef,
-			panelRef,
 		}),
 		[layout, locked, floatingOpen, shared, mainId],
 	)
@@ -252,6 +234,45 @@ export function SidebarLayoutSkipLink() {
 }
 
 /**
+ * Moves the focus to the main landmark when `column` hides with the focus in
+ * it, as after ⌘B on a sidebar item, or when a tablet turns and the layout
+ * becomes the drawer. Without the move, the focus falls to `<body>`, and the
+ * next Tab starts at the top of the page (WCAG 2.4.3).
+ *
+ * @remarks After ⌘B, the layout effect runs before the browser drops the focus.
+ * At a breakpoint, CSS hides the column in the layout of the resize, so a
+ * browser can blur the control before React reads the new layout. That blur
+ * comes from a column that does not show, and it names no next element.
+ *
+ * @internal
+ */
+function useFocusToMain(column: RefObject<HTMLElement | null>, shown: boolean): void {
+	const { mainRef } = useSidebarLayoutScope()
+
+	useLayoutEffect(() => {
+		if (shown || !column.current?.contains(document.activeElement)) return
+
+		if (mainRef.current) focusSkipTarget(mainRef.current)
+	}, [column, mainRef, shown])
+
+	useEffect(() => {
+		const node = column.current
+
+		if (!node) return
+
+		const onFocusOut = (event: FocusEvent) => {
+			if (event.relatedTarget !== null || node.checkVisibility()) return
+
+			if (mainRef.current) focusSkipTarget(mainRef.current)
+		}
+
+		node.addEventListener('focusout', onFocusOut)
+
+		return () => node.removeEventListener('focusout', onFocusOut)
+	}, [column, mainRef])
+}
+
+/**
  * The inline panel of the sidebar, which holds a copy of the sidebar. It shows
  * in the inline layout while the sidebar is locked. Else CSS hides it, and the
  * drawer or the floating sheet can hold a second copy of the sidebar. The
@@ -265,9 +286,15 @@ export function SidebarLayoutSkipLink() {
 export function SidebarLayoutPanel({ children }: SidebarLayoutCopyProps) {
 	const { inline } = useLayoutOffcanvas()
 
-	const { layout, locked, panelRef, shared } = useSidebarLayoutScope()
+	const { layout, locked, shared } = useSidebarLayoutScope()
 
-	const hold = useMountHold(inline && locked, 'always')
+	const shown = inline && locked
+
+	const hold = useMountHold(shown, 'always')
+
+	const panelRef = useRef<HTMLDivElement>(null)
+
+	useFocusToMain(panelRef, shown)
 
 	return (
 		<div ref={panelRef} data-slot="sidebar-panel" className={k({ layout }).panel}>
@@ -355,7 +382,11 @@ export function SidebarLayoutAsideColumn({
 }: SidebarLayoutAsideColumnProps) {
 	const scrollRegionRef = useScrollRegion()
 
-	const composedRef = useComposedRefs<HTMLDivElement>(scrollRegionRef, ref)
+	const columnRef = useRef<HTMLDivElement>(null)
+
+	const composedRef = useComposedRefs<HTMLDivElement>(scrollRegionRef, columnRef, ref)
+
+	useFocusToMain(columnRef, useLayoutOffcanvas().inline)
 
 	return (
 		<div {...props} ref={composedRef}>

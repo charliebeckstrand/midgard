@@ -45,7 +45,8 @@ export type NavBarProps = NavBarVariants &
  * they overflow, the edge with more items behind it fades. The item that is
  * current at the mount is the initial scroll target of the row
  * (`scroll-initial-target`): where the browser supports it, the first layout
- * puts the item in view, so the server markup and the hydrated page agree.
+ * puts the item in view, so the server markup and the hydrated page agree. An
+ * item that becomes current later scrolls into view.
  *
  * @remarks
  * A `NavItem` always sits inside a `NavList`, which opens a nearer scope of its
