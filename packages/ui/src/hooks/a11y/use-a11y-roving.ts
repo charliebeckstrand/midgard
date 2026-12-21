@@ -130,7 +130,7 @@ function liveItems(container: HTMLElement, items: HTMLElement[]): HTMLElement[] 
 }
 
 /**
- * The selector of the row that has the active marker of virtual mode. The
+ * The selector of the option that has the active marker of virtual mode. The
  * `role` leaves out a pressed button in a row, which also has `data-active`.
  */
 const ACTIVE_ROW = '[role="option"][data-active]'
@@ -159,9 +159,9 @@ export function setVirtualActive(
 		container,
 	}: { ariaSelected?: boolean; container?: HTMLElement | null } = {},
 ): void {
-	const prev = container
-		? container.querySelector<HTMLElement>(ACTIVE_ROW)
-		: items.find((el) => el.dataset.active !== undefined)
+	const prev =
+		items.find((el) => el.dataset.active !== undefined) ??
+		container?.querySelector<HTMLElement>(ACTIVE_ROW)
 
 	const next = index >= 0 ? items[index] : undefined
 

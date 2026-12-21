@@ -71,7 +71,7 @@ export function highlightSelection(
 
 	const selectedIndex = multiple ? -1 : items.findIndex((item) => item.matches('[data-selected]'))
 
-	setVirtualActive(items, selectedIndex, inputRef, { ariaSelected: false, container: node })
+	setVirtualActive(items, selectedIndex, inputRef, { ariaSelected: false })
 }
 
 /**
