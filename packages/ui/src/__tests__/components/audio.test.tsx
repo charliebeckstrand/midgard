@@ -166,6 +166,22 @@ describe('Audio', () => {
 		expect(audio.made).toBe(1)
 	})
 
+	it('suspends its audio context at a pause, so other audio on the page is not affected', async () => {
+		const { audio, playback } = await renderAudio()
+
+		await act(() => playback.play())
+
+		expect(audio.suspended).toBe(0)
+
+		act(() => playback.pause())
+
+		// On iOS, a running context holds the audio output of the page, and
+		// speech synthesis interrupts it or is interrupted by it.
+		expect(audio.suspended).toBe(1)
+
+		expect(audio.closed).toBe(0)
+	})
+
 	it('holds the time at its start until the sound reaches the speaker', async () => {
 		const { audio, playback } = await renderAudio()
 
@@ -559,6 +575,21 @@ describe('Audio', () => {
 		expect(playback.paused).toBe(true)
 
 		expect(playback.currentTime).toBe(30)
+	})
+
+	it('plays on after a pause and a play at once, before the suspend of the pause ends', async () => {
+		const { playback } = await renderAudio()
+
+		await act(() => playback.play())
+
+		// A short press on the seek bar pauses and plays in one task.
+		await act(async () => {
+			playback.pause()
+
+			await playback.play()
+		})
+
+		expect(playback.paused).toBe(false)
 	})
 
 	it('pauses at the heard time when the system stops the audio', async () => {

@@ -61,6 +61,11 @@ export class AudioPlayback extends EventTarget {
 
 	#frame = 0
 
+	// The number of resumes of the context that the playback waits for. While
+	// one waits, a state that is not `running` comes from a suspend of a pause
+	// before, not from the system.
+	#resuming = 0
+
 	/** Whether the audio is paused. */
 	get paused(): boolean {
 		return this.#paused
@@ -164,10 +169,17 @@ export class AudioPlayback extends EventTarget {
 		// can do at once is in the gesture, before the first wait.
 		const context = this.#ensureContext()
 
-		const resumed = context.resume().then(
-			() => true,
-			() => false,
-		)
+		this.#resuming++
+
+		const resumed = context
+			.resume()
+			.then(
+				() => true,
+				() => false,
+			)
+			.finally(() => {
+				this.#resuming--
+			})
 
 		const buffer = this.#buffer ?? (await this.#ready)
 
@@ -263,7 +275,13 @@ export class AudioPlayback extends EventTarget {
 		// call on iOS or a page in the background. The playback then pauses at
 		// the heard time, as a media element does.
 		context.addEventListener('statechange', () => {
-			if (context === this.#context && this.#source && context.state !== 'running') this.pause()
+			if (
+				context === this.#context &&
+				this.#source &&
+				this.#resuming === 0 &&
+				context.state !== 'running'
+			)
+				this.pause()
 		})
 
 		this.#context = context
@@ -318,11 +336,18 @@ export class AudioPlayback extends EventTarget {
 		this.#frame = requestAnimationFrame(tick)
 	}
 
-	// Stops the source and the play that waits, and fires `pause`.
+	// Stops the source and the play that waits, suspends the context, and
+	// fires `pause`.
 	#halt() {
 		this.#run++
 
 		this.#stopSource()
+
+		// On iOS, a running context holds the audio output of the page, also
+		// while it plays nothing. Other audio, such as speech synthesis, then
+		// interrupts it or is interrupted by it. A suspended context holds no
+		// output, and the next play resumes it.
+		this.#context?.suspend().catch(noop)
 
 		cancelAnimationFrame(this.#frame)
 
