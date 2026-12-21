@@ -160,22 +160,25 @@ function giveBack(entry: Entry, target: Element | null): void {
  * focus itself, in an effect after the commit of the close. React runs the
  * cleanup of each effect of that commit before the effect, so the page is not
  * sealed at that time. The focus thus does not stay on `<body>` for the exit
- * (WCAG 2.4.3), unless a Popover that is still hidden holds the target. React runs the effect in the task of the commit, so no frame
+ * (WCAG 2.4.3). React runs the effect in the task of the commit, so no frame
  * shows the focus on `<body>`. A close from a key or a press commits in a sync
  * lane. At a close from other code, such as the end of a request, the focus
  * manager sets state in a layout effect. That sync update makes React run the
  * passive effects first, in the same task
  * (`overlay-code-close-focus.test.tsx`).
  *
+ * A target in a Popover under the overlay is the exception. The Popover stays
+ * hidden until the overlay unmounts, and a hidden element takes no focus. The
+ * focus thus stays on `<body>` for the exit, and the target gets it at the
+ * unmount.
+ *
  * The element that gets the focus at the close takes no Enter, and no Space
- * unless it takes text, until the overlay unmounts or opens again. A fast second Enter on a button of the panel
- * thus does not press the trigger and open the overlay again.
+ * unless it takes text, until the overlay unmounts or opens again. A fast
+ * second Enter on a button of the panel thus does not press the trigger and
+ * open the overlay again.
  *
  * When the target is gone, the focus goes into the nearest ancestor of the
  * old focus that is still in the page.
- *
- * A Popover under the overlay stays hidden until the overlay unmounts. A target
- * in it gets the focus at the unmount, because a hidden element takes no focus.
  *
  * After a press of a pointer, the focus comes back without a focus ring. After
  * a key press, the ring shows.
