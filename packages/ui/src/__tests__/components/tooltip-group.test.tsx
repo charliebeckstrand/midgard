@@ -75,6 +75,51 @@ describe('createTooltipGroup', () => {
 		expect(group.warm()).toBe(true)
 	})
 
+	it('stays warm while a held tooltip stays open through the handover', () => {
+		const group = createTooltipGroup(() => 300)
+
+		const closeHeld = group.open(vi.fn())
+
+		group.open(vi.fn())()
+
+		vi.advanceTimersByTime(1000)
+
+		expect(group.warm()).toBe(true)
+
+		closeHeld()
+
+		vi.advanceTimersByTime(300)
+
+		expect(group.warm()).toBe(false)
+	})
+
+	it('hands over from each open tooltip', () => {
+		const group = createTooltipGroup(() => 300)
+
+		const held = vi.fn()
+
+		group.open(held)
+
+		group.open(vi.fn())
+
+		group.open(vi.fn())
+
+		// One call from each tooltip that opened after it.
+		expect(held).toHaveBeenCalledTimes(2)
+	})
+
+	it('stays warm when the open tooltip closes in its handover', () => {
+		const group = createTooltipGroup(() => 300)
+
+		const close = group.open(() => close())
+
+		group.open(vi.fn())
+
+		vi.advanceTimersByTime(1000)
+
+		expect(group.warm()).toBe(true)
+	})
+
 	it('turns cold at once on dispose, in the grace period or with a tooltip open', () => {
 		const group = createTooltipGroup(() => 300)
 

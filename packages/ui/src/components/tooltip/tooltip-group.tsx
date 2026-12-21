@@ -21,11 +21,11 @@ export type TooltipGroupStore = {
 	/** Calls `onChange` each time that {@link TooltipGroupStore.warm} changes. */
 	subscribe: (onChange: () => void) => () => void
 	/**
-	 * Tells the group that a tooltip opened. The group calls `handover` of the
-	 * tooltip that was open before, which closes it at once.
+	 * Tells the group that a tooltip opened. The group calls `handover` of each
+	 * tooltip that was open before, which closes it at once unless it is held.
 	 *
 	 * @returns A function that tells the group that the tooltip closed. The
-	 * grace period then starts.
+	 * grace period starts when no tooltip of the group is open.
 	 */
 	open: (handover: () => void) => () => void
 	/**
@@ -43,7 +43,9 @@ export type TooltipGroupStore = {
  * @internal
  */
 export function createTooltipGroup(readTimeout: () => number): TooltipGroupStore {
-	let current: (() => void) | null = null
+	// The handover of each open tooltip. A held tooltip stays open through the
+	// handover, so more than one can be open.
+	const opened = new Set<() => void>()
 
 	let warm = false
 
@@ -65,20 +67,18 @@ export function createTooltipGroup(readTimeout: () => number): TooltipGroupStore
 		open: (handover) => {
 			clearTimeout(timer)
 
-			const previous = current
+			const previous = [...opened]
 
-			current = handover
+			// Before the handovers, so the close of a tooltip before finds this one
+			// open and starts no grace period.
+			opened.add(handover)
 
-			// The handover closes the tooltip before, and its close finds that it is
-			// no longer the current tooltip. Thus that close starts no grace period.
-			previous?.()
+			for (const close of previous) close()
 
 			setWarm(true)
 
 			return () => {
-				if (current !== handover) return
-
-				current = null
+				if (!opened.delete(handover) || opened.size > 0) return
 
 				timer = setTimeout(() => setWarm(false), readTimeout())
 			}
@@ -86,7 +86,7 @@ export function createTooltipGroup(readTimeout: () => number): TooltipGroupStore
 		dispose: () => {
 			clearTimeout(timer)
 
-			current = null
+			opened.clear()
 
 			setWarm(false)
 		},
