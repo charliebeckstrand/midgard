@@ -111,9 +111,12 @@ export function LightboxTrigger({
 				ref={(image) => {
 					if (!image) return
 
-					// An image that loaded before hydration fires no `load` event for React.
-					if (image.complete && image.naturalWidth > 0) {
-						record(source, { width: image.naturalWidth, height: image.naturalHeight })
+					// An image that loaded or failed before hydration fires no event for
+					// React. A complete image with no natural width failed.
+					if (image.complete) {
+						const { naturalWidth: width, naturalHeight: height } = image
+
+						record(source, width > 0 ? { width, height } : 'failed')
 					}
 
 					return register(index, image)

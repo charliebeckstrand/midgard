@@ -11,7 +11,8 @@ import { pause } from './helpers/wall-clock'
  * The life of a press on the stage of a `Lightbox`. A press ends when its pointer has no button
  * down, when the stage loses the capture of its pointer, and on a cancel for its own pointer. A
  * step first ends the live press, and the restore of a swipe to close that did not close. A
- * swipe on the step pill moves the track as a swipe on the stage does.
+ * swipe to close that the owner refuses puts the photo back at rest. A swipe on the step pill
+ * moves the track as a swipe on the stage does.
  *
  * Rides the real browser because the track reads the real layout, Motion runs real tweens, and
  * the first case needs a release that the browser sends to a control, not to the stage.
@@ -68,17 +69,22 @@ async function settle() {
 	await frames()
 }
 
-/** Opens the viewer at the first photo, and waits for the photo to land. */
-const open = vi.defineHelper(async () => {
+/**
+ * Opens the viewer at the first photo, and waits for the photo to land. With an
+ * `index`, the owner holds the viewer open at that photo.
+ */
+const open = vi.defineHelper(async ({ index: held }: { index?: number } = {}) => {
 	renderUI(
-		<Lightbox photos={photos}>
+		<Lightbox photos={photos} index={held}>
 			{photos.map((photo, index) => (
 				<LightboxTrigger key={photo.alt} index={index} className="size-16" />
 			))}
 		</Lightbox>,
 	)
 
-	await userEvent.click(screen.getByRole('button', { name: 'Teal field' }))
+	if (held === undefined) {
+		await userEvent.click(screen.getByRole('button', { name: 'Teal field' }))
+	}
 
 	await expect.poll(() => document.querySelector('[data-slot="lightbox-stage"]')).not.toBeNull()
 
@@ -358,6 +364,24 @@ describe('Lightbox press lifecycle (real browser)', () => {
 		await settle()
 
 		expectSteppedAtRest()
+	})
+
+	it('puts the photo back when the owner keeps the viewer open after a swipe to close', async () => {
+		await open({ index: 0 })
+
+		fire('pointerdown', 0, 0, 0)
+
+		fire('pointermove', 0, 200, 500)
+
+		fire('pointerup', 0, 200, 1000)
+
+		await settle()
+
+		expect(photosOffRest()).toEqual([])
+
+		expect(stage()).not.toHaveAttribute('data-raised')
+
+		expect(controlsOpacity()).toBe(1)
 	})
 
 	it('steps during the restore of a swipe to close that did not close', async () => {

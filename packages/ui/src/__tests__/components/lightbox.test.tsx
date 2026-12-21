@@ -14,6 +14,7 @@ import {
 	stubMatchMedia,
 	waitFor,
 } from '../helpers'
+import { hydrateServerRender } from '../helpers/hydrate'
 
 const photos: LightboxPhoto[] = [
 	{ src: '/a.jpg', alt: 'Harbor at dawn', width: 1500, height: 1000 },
@@ -166,7 +167,7 @@ describe('Lightbox', () => {
 
 		expect(previous).not.toHaveAttribute('aria-disabled')
 
-		expect(previous).not.toHaveClass('invisible')
+		expect(previous).not.toHaveClass('not-focus:invisible')
 	})
 
 	it('takes the thumbnail off the photo when the photo loads', async () => {
@@ -328,6 +329,25 @@ describe('Lightbox', () => {
 		await user.click(close)
 
 		expect(screen.queryByRole('dialog')).toBeNull()
+	})
+
+	it('keeps each click in the viewer from the element that holds the Lightbox', () => {
+		const onClick = vi.fn()
+
+		renderUI(
+			// biome-ignore lint/a11y: a card that takes a click, as a consumer can write it
+			<div onClick={onClick}>
+				<Gallery defaultIndex={0} closable />
+			</div>,
+		)
+
+		fireEvent.click(present(centerPhoto(), 'photo'))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Next photo' }))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+		expect(onClick).not.toHaveBeenCalled()
 	})
 
 	it('closes on Escape', async () => {
@@ -624,9 +644,11 @@ describe('Lightbox', () => {
 
 		expect(previous).toHaveAttribute('aria-disabled', 'true')
 
-		expect(previous).toHaveClass('invisible')
+		expect(previous).toHaveClass('not-focus:invisible')
 
-		expect(screen.getByRole('button', { name: 'Next photo' })).not.toHaveClass('invisible')
+		expect(screen.getByRole('button', { name: 'Next photo' })).not.toHaveClass(
+			'not-focus:invisible',
+		)
 	})
 
 	it('moves each control to the next photo as the slide starts', () => {
@@ -653,7 +675,7 @@ describe('Lightbox', () => {
 
 		expect(previous).not.toHaveAttribute('aria-disabled')
 
-		expect(previous).not.toHaveClass('invisible')
+		expect(previous).not.toHaveClass('not-focus:invisible')
 	})
 
 	it('holds the step buttons and the count in one pill', () => {
@@ -723,6 +745,10 @@ describe('Lightbox', () => {
 			fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowLeft' })
 
 			expect(centerPhoto()).toHaveAttribute('alt', 'Snow on a ridge')
+
+			await user.click(screen.getByRole('button', { name: 'Previous photo' }))
+
+			expect(centerPhoto()).toHaveAttribute('alt', 'Harbor at dawn')
 		})
 
 		it('steps in the reading order of a right-to-left stage', () => {
@@ -758,6 +784,32 @@ describe('Lightbox', () => {
 			expect(stage).not.toHaveAttribute('data-raised')
 
 			expect(screen.getByRole('dialog')).toBeInTheDocument()
+		})
+
+		it('puts the photo back when the owner keeps the viewer open after a swipe to close', () => {
+			const onIndexChange = vi.fn()
+
+			renderUI(<Gallery index={1} onIndexChange={onIndexChange} />)
+
+			const stage = getSlot(document.body, 'lightbox-stage')
+
+			mockDomGeometry(present(stage.firstElementChild, 'track'), { clientHeight: 800 })
+
+			press(stage, 'pointerDown', 100, 100, 0)
+
+			press(stage, 'pointerMove', 100, 400, 1000)
+
+			press(stage, 'pointerUp', 100, 400, 2000)
+
+			expect(onIndexChange).toHaveBeenLastCalledWith(null)
+
+			expect(stage).not.toHaveAttribute('data-raised')
+
+			expect(centerPhoto()?.style.transform).toBe('none')
+
+			expect(getSlot(document.body, 'lightbox-controls').parentElement).toHaveStyle({
+				opacity: '1',
+			})
 		})
 
 		it('moves the only photo with a swipe to the side, and not the track', () => {
@@ -1392,6 +1444,22 @@ describe('Lightbox', () => {
 			)
 
 			expect(screen.getByRole('img', { name: 'Snow on a ridge' })).toHaveAttribute(
+				'data-slot',
+				'placeholder',
+			)
+		})
+
+		it('leaves a named placeholder for a thumbnail that failed before hydration', () => {
+			// The browser has no event left for React, only the state of the image.
+			vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+
+			const { onRecoverableError } = hydrateServerRender(<Gallery photos={photos.slice(0, 1)} />)
+
+			expect(onRecoverableError).not.toHaveBeenCalled()
+
+			expect(screen.queryByRole('button', { name: 'Harbor at dawn' })).toBeNull()
+
+			expect(screen.getByRole('img', { name: 'Harbor at dawn' })).toHaveAttribute(
 				'data-slot',
 				'placeholder',
 			)

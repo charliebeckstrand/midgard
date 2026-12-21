@@ -259,9 +259,12 @@ export const k = defineKata(
 				base: 'rounded-full',
 				/**
 				 * A step button at the first or the last photo. It keeps its place, so the
-				 * count stays in the center, and it does not show.
+				 * count stays in the center, and it does not show. The browser takes the
+				 * focus off a hidden button at once, so the button hides only when it does
+				 * not have the focus. The viewer moves that focus to the other step button
+				 * before the paint (see `LightboxStage`).
 				 */
-				ended: { true: 'invisible', false: '' },
+				ended: { true: 'not-focus:invisible', false: '' },
 			},
 			count: 'min-w-16 text-center text-sm tabular-nums',
 		},

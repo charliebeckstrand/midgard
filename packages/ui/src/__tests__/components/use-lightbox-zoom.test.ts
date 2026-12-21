@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { useLightboxZoom } from '../../components/lightbox/use-lightbox-zoom'
 import { attach, stubMatchMedia } from '../helpers'
+import { stubResizeObserver } from '../helpers/stub-resize-observer'
 
 /**
  * A 400 × 300 stage whose center slot holds a photo of the same size, and the
@@ -29,9 +30,11 @@ function setup() {
 	track.getBoundingClientRect = () => DOMRect.fromRect({ width: 400, height: 300 })
 
 	Object.defineProperties(photo, {
-		offsetWidth: { value: 400 },
-		offsetHeight: { value: 300 },
+		offsetWidth: { value: 400, configurable: true },
+		offsetHeight: { value: 300, configurable: true },
 	})
+
+	const observers = stubResizeObserver()
 
 	const { result } = renderHook(() => useLightboxZoom({ current: track }))
 
@@ -42,7 +45,23 @@ function setup() {
 		return match ? Number(match[1]) : null
 	}
 
-	return { zoom: result.current, photo, scale }
+	/**
+	 * Gives the stage a new width, and centers the photo in it at `width` ×
+	 * `height`, as a resize does.
+	 */
+	const resize = (stageWidth: number, width: number, height: number) => {
+		track.getBoundingClientRect = () => DOMRect.fromRect({ width: stageWidth, height: 300 })
+
+		Object.defineProperties(photo, {
+			offsetLeft: { value: (stageWidth - width) / 2, configurable: true },
+			offsetWidth: { value: width, configurable: true },
+			offsetHeight: { value: height, configurable: true },
+		})
+
+		for (const observer of observers) observer.callback([], observer as never)
+	}
+
+	return { zoom: result.current, photo, scale, resize }
 }
 
 const at = (x: number, y = 150) => ({ x, y })
@@ -114,6 +133,49 @@ describe('useLightboxZoom', () => {
 		})
 
 		expect(photo.style.transform).toBe('none')
+	})
+
+	it('keeps a zoomed photo over the stage when the stage changes size', () => {
+		const { zoom, photo, resize } = setup()
+
+		act(() => {
+			zoom.zoomBy(2)
+
+			zoom.move(200, 0)
+		})
+
+		expect(photo.style.transform).toBe('translate(0px, -150px) scale(2)')
+
+		// The photo at rest starts 100px from the edge, so its left edge must move back to 0.
+		act(() => resize(600, 400, 300))
+
+		expect(photo.style.transform).toBe('translate(-100px, -150px) scale(2)')
+	})
+
+	it('goes on with a pan from the layout after a resize', () => {
+		const { zoom, photo, resize } = setup()
+
+		act(() => {
+			zoom.zoomBy(2)
+
+			zoom.hold()
+
+			zoom.pan(200, 0)
+
+			resize(600, 400, 300)
+
+			zoom.release()
+		})
+
+		expect(photo.style.transform).toBe('translate(-100px, -150px) scale(2)')
+	})
+
+	it('leaves a photo at rest alone when the stage changes size', () => {
+		const { photo, resize } = setup()
+
+		act(() => resize(600, 400, 300))
+
+		expect(photo.style.transform).toBe('')
 	})
 
 	it.each([

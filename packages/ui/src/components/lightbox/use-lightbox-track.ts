@@ -293,8 +293,9 @@ function paint(track: HTMLElement, travel: number) {
  * than along the line, or any press on the only photo, moves the photo with the
  * finger instead, and the scrim and the controls fade as it travels. At the
  * lift, it closes the viewer when it traveled far enough or fast enough (see
- * `dismisses`), and the photo goes back to rest otherwise. A click that ends a
- * swipe is not a tap.
+ * `dismisses`), and the photo goes back to rest otherwise. It also goes back
+ * when the owner of a controlled viewer keeps the viewer open. A click that
+ * ends a swipe is not a tap.
  *
  * A press on a zoomed photo pans it, and a second finger makes a pinch (see
  * `useLightboxZoom`). Two taps on the photo zoom it in or out. A step takes a
@@ -820,7 +821,13 @@ export function useLightboxTrack(
 			const speed = releaseSpeed(current.samples, event.timeStamp)
 
 			if (dismisses(traveled, speed, track.clientHeight)) {
-				onDismiss()
+				// The close halts the track, which drops the press. When the owner keeps
+				// the viewer open, the press stays, and the photo goes back to rest.
+				press.current = current
+
+				flushSync(onDismiss)
+
+				abandon()
 			} else {
 				restore(current)
 			}
