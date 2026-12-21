@@ -904,25 +904,27 @@ export const k = {
 			'forced-colors:[&:not([aria-activedescendant])]:focus-visible:outline-[Highlight]',
 		],
 		// Active-cell cursor ring for a `navigable` read-only grid, driven by the
-		// `data-active` the cell marker toggles onto the owning cell of the cursor.
-		// Inset so the scroll container can't clip it. It takes the color of
+		// `data-shown` the cell marker toggles onto the owning cell of the cursor.
+		// The cell carries it while the cursor shows its ring: after a key, and
+		// not after a press, as `:focus-visible` does. A press seats the cursor
+		// with no ring. Inset so the scroll container can't clip it. It takes the color of
 		// `focus.ring` (focus-600 on light, focus-500 on dark), so the active cell and the
 		// focus ring of a header or a control read as one indicator. While a
 		// control in the cell shows its own focus ring (`:focus-visible`), that
 		// ring marks the place, so the cell shows none: one ring at a time. A
 		// mouse press that focuses a control, such as a button, shows no ring on
-		// the control, so the cell keeps its ring. An open editor draws no ring of
+		// the control or on the cell, until a key. An open editor draws no ring of
 		// its own, and the cell rings it instead (`k.edit.cell`).
 		cell: [
-			'data-active:not-has-[:focus-visible]:ring-2',
-			'data-active:ring-inset',
-			'data-active:not-has-[:focus-visible]:ring-focus-600 dark:data-active:not-has-[:focus-visible]:ring-focus-500',
-			'data-active:not-has-[:focus-visible]:focus-hue',
+			'data-shown:not-has-[:focus-visible]:ring-2',
+			'data-shown:ring-inset',
+			'data-shown:not-has-[:focus-visible]:ring-focus-600 dark:data-shown:not-has-[:focus-visible]:ring-focus-500',
+			'data-shown:not-has-[:focus-visible]:focus-hue',
 			// Forced colors remove the ring, which is a box-shadow. This inset outline
 			// replaces it there, as in `focus.inset`.
-			'forced-colors:data-active:not-has-[:focus-visible]:outline-solid',
-			'forced-colors:data-active:not-has-[:focus-visible]:outline-2',
-			'forced-colors:data-active:-outline-offset-2 forced-colors:data-active:outline-[Highlight]',
+			'forced-colors:data-shown:not-has-[:focus-visible]:outline-solid',
+			'forced-colors:data-shown:not-has-[:focus-visible]:outline-2',
+			'forced-colors:data-shown:-outline-offset-2 forced-colors:data-shown:outline-[Highlight]',
 			// A cell of the cursor's range (`range`) takes a tint and a hairline
 			// outline. The outline, not the tint, holds the 3:1 contrast of the state
 			// (WCAG 1.4.11). It is an outline, so it does not stack with the ring.
@@ -966,16 +968,16 @@ export const k = {
 	edit: {
 		// The rings of an editable data cell while it holds an open editor
 		// (`host`). The cursor's ring (`k.nav.cell`) marks the active cell. An open
-		// cell that has neither the cursor nor focus takes a hairline, so the
+		// cell that has neither the ring of the cursor nor focus takes a hairline, so the
 		// cells of an open row read as fields. The cell with focus takes the ring
 		// of the cursor. A refused value rings the cell red, focused or not. The
 		// selectors exclude each other, so no ring stacks on another.
 		cell: [
 			'has-[[data-slot=grid-edit-host]]:ring-inset',
-			'has-[[data-slot=grid-edit-host]:not([data-invalid])]:not-data-active:not-has-[:focus-visible]:ring-1',
+			'has-[[data-slot=grid-edit-host]:not([data-invalid])]:not-data-shown:not-has-[:focus-visible]:ring-1',
 			...mode(
-				'has-[[data-slot=grid-edit-host]:not([data-invalid])]:not-data-active:not-has-[:focus-visible]:ring-zinc-500',
-				'dark:has-[[data-slot=grid-edit-host]:not([data-invalid])]:not-data-active:not-has-[:focus-visible]:ring-zinc-500',
+				'has-[[data-slot=grid-edit-host]:not([data-invalid])]:not-data-shown:not-has-[:focus-visible]:ring-zinc-500',
+				'dark:has-[[data-slot=grid-edit-host]:not([data-invalid])]:not-data-shown:not-has-[:focus-visible]:ring-zinc-500',
 			),
 			'has-[[data-slot=grid-edit-host]:not([data-invalid])]:has-[:focus-visible]:ring-2',
 			'has-[[data-slot=grid-edit-host]:not([data-invalid])]:has-[:focus-visible]:ring-focus-600',

@@ -124,4 +124,32 @@ describe('grid bare editor (real browser)', () => {
 		// A closed row draws no ring.
 		expect(getComputedStyle(gridCell(container, 'email', 1)).boxShadow).toBe('none')
 	})
+
+	it('draws the hairline, not the ring of the cursor, on an open cell that a press seats the cursor on', async () => {
+		const { container } = renderUI(
+			<Grid
+				columns={columns}
+				rows={rows}
+				getKey={(row) => row.id}
+				editable={{ rows: new Set([1]), onCommit: () => {} }}
+			/>,
+		)
+
+		const active = gridCell(container, 'active')
+
+		const control = await waitFor(() =>
+			present(
+				active.querySelector<HTMLElement>('button, [role=checkbox], [role=switch]'),
+				'the editor of the Active cell',
+			),
+		)
+
+		await userEvent.click(control)
+
+		await waitFor(() => expect(active).toHaveAttribute('data-active'))
+
+		expect(control.matches(':focus-visible')).toBe(false)
+
+		expect(getComputedStyle(active).boxShadow).toMatch(/0px 0px 0px 1px inset/)
+	})
 })

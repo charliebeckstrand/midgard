@@ -31,6 +31,7 @@ describe('useGridWindow (real browser)', () => {
 		seatStop: () => {},
 		cellId: () => '',
 		seatHeader: () => {},
+		isShown: () => false,
 		claimReveal: () => false,
 		publish: () => {},
 	}

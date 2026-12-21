@@ -20,7 +20,9 @@ import type { GridTouchEntry } from './use-grid-touch-entry'
  * cell's `cellProps` are non-reactive, so the memoized row holds across cursor
  * moves. The styling
  * therefore rides this imperative attribute instead. A cell in the range of
- * the cursor carries `data-in-range` in the same way. The active cell also
+ * the cursor carries `data-in-range` in the same way, and the active cell
+ * carries `data-shown` while the cursor shows its ring (see
+ * {@link GridNavStore.isShown}). The active cell also
  * scrolls into view, clear of the grid's sticky header and pinned columns.
  * Renders a hidden locator span, not a wrapper,
  * so cell layout is untouched. While the grid can fill, the active cell also
@@ -60,6 +62,13 @@ export function GridNavCell({
 		() => false,
 	)
 
+	// The active cell paints the ring of the cursor only while the cursor shows it.
+	const shown = useSyncExternalStore(
+		store.subscribe,
+		useCallback(() => active && store.isShown(), [store, active]),
+		() => false,
+	)
+
 	// A one-stop row holds no cell of a range.
 	const inRange = useSyncExternalStore(
 		store.subscribe,
@@ -95,6 +104,18 @@ export function GridNavCell({
 			cell.removeAttribute('data-in-range')
 		}
 	}, [inRange])
+
+	useLayoutEffect(() => {
+		const cell = ref.current?.closest<HTMLElement>(GRID_CELL)
+
+		if (!cell) return
+
+		cell.toggleAttribute('data-shown', shown)
+
+		return () => {
+			cell.removeAttribute('data-shown')
+		}
+	}, [shown])
 
 	useLayoutEffect(() => {
 		const cell = ref.current?.closest<HTMLElement>(GRID_CELL)
