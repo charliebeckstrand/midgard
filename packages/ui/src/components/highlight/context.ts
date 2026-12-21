@@ -2,7 +2,7 @@
 
 import type { RefObject } from 'react'
 import { createContext } from '../../core/create-context'
-import type { VariantProps } from '../../core/recipe'
+import type { VariantProps } from '../../core/recipe/engine/types'
 import type { k } from '../../recipes/kata/highlight'
 import type { KeyedStore } from '../../utilities/keyed-store'
 import type { HighlightRange } from './highlight-words'
