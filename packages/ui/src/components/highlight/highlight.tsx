@@ -264,10 +264,10 @@ const readLit =
  * lit moves the media to the start of the word, and it does not play or pause
  * it. A single press on the lit word pauses the media, moves it to its start,
  * and lights no word. A double click or a double tap on a word plays the media
- * from the word. A word with no time moves the media to the word before it.
- * A press acts on a `speech` in the same way, by the word in place of its
- * time. With a `speech`, the lit words are the words that the speech engine
- * reports, so no pair is found.
+ * from the word, and does not select it. A word with no time moves the media
+ * to the word before it. A press acts on a `speech` in the same way, by the
+ * word in place of its time. With a `speech`, the lit words are the words that
+ * the speech engine reports, so no pair is found.
  */
 export function Highlight({ words, media, speech, children, ref, ...props }: HighlightProps) {
 	const root = useRef<HTMLDivElement>(null)
@@ -319,8 +319,10 @@ export function Highlight({ words, media, speech, children, ref, ...props }: Hig
 	// of a double tap also plays the media, so a double click or a double tap
 	// plays the media from the word. One listener on the root serves each word.
 	// A single press that ends a selection of text moves nothing, so the reader
-	// can still select and copy the text. The browser selects the word of a
-	// double click.
+	// can still select and copy the text. The second press of a double click
+	// plays the word, so it does not also select the word: a selection would
+	// cover the lit fill while the media plays. A drag and a triple click still
+	// select.
 	useEffect(() => {
 		const node = root.current
 
@@ -346,9 +348,22 @@ export function Highlight({ words, media, speech, children, ref, ...props }: Hig
 			pressWord(target, word, pressedIndex(layout, word), double)
 		}
 
-		node.addEventListener('click', handleClick)
+		const handleMouseDown = (event: MouseEvent) => {
+			if (event.detail !== 2 || !pressedWord(event.target)) return
 
-		return () => node.removeEventListener('click', handleClick)
+			if (pressTarget(speech, media, { start, stop }, layout.starts)) event.preventDefault()
+		}
+
+		// One signal removes each listener.
+		const listeners = new AbortController()
+
+		const { signal } = listeners
+
+		node.addEventListener('click', handleClick, { signal })
+
+		node.addEventListener('mousedown', handleMouseDown, { signal })
+
+		return () => listeners.abort()
 	}, [layout, media, speech, start, stop])
 
 	const range = spoken ?? layout.ranges[active]

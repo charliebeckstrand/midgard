@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import { createRef } from 'react'
 import { describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import type { HighlightWord } from '../../components/highlight'
 import { Highlight, HighlightText } from '../../components/highlight'
-import { act, allBySlot, renderUI } from '../helpers'
+import { act, allBySlot, getSlot, renderUI } from '../helpers'
 
 /** The box of the glyphs of `node`, with no padding of its box. */
 function glyphs(node: Node): DOMRect {
@@ -139,5 +140,38 @@ describe('the lit word of a Highlight (real browser)', () => {
 		expect(spaces).toBeGreaterThan(0)
 
 		expect(lines).toBeGreaterThan(0)
+	})
+
+	it('selects no word on the double click that plays it', async () => {
+		const media = createRef<HTMLAudioElement>()
+
+		const view = renderUI(
+			<>
+				<Highlight words={[{ text: 'slow', start: 0, end: 1 }]} media={media}>
+					<p>
+						<HighlightText text="slow and steady" />
+					</p>
+				</Highlight>
+				<audio ref={media}>
+					<track kind="captions" />
+				</audio>
+				{/* Outside a Highlight, a double click selects the word, as on plain text. */}
+				<p data-testid="plain">
+					<HighlightText text="slow and steady" />
+				</p>
+			</>,
+		)
+
+		const plain = allBySlot(view.getByTestId('plain'), 'highlight-word')
+
+		const words = allBySlot(getSlot(view.container, 'highlight'), 'highlight-word')
+
+		await userEvent.dblClick(plain[1] as HTMLElement)
+
+		expect(String(window.getSelection())).toBe('and')
+
+		await userEvent.dblClick(words[1] as HTMLElement)
+
+		expect(window.getSelection()?.isCollapsed).toBe(true)
 	})
 })
