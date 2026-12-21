@@ -6,7 +6,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useKeyedStore } from '../../hooks/use-keyed-store'
 import { TOUCH_MULTI_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
 import { noop } from '../../utilities/noop'
-import { isPrimaryPress } from '../../utilities/primary-press'
 import type { HighlightContextValue, HighlightLeaf } from './context'
 import { HighlightContext } from './context'
 import type { HighlightSpeech } from './highlight-speech'
@@ -332,12 +331,11 @@ export function Highlight({ words, media, speech, children, ref, ...props }: Hig
 
 		let last: Press | null = null
 
-		// The time of the mousedown of the press that the next click ends.
+		// The time of the last mousedown of the main button inside the root.
 		let down: number | null = null
 
 		const handleMouseDown = (event: MouseEvent) => {
-			// Only a primary press ends in a click, which clears the time again.
-			if (!isPrimaryPress(event)) return
+			if (event.button !== 0) return
 
 			down = event.timeStamp
 
@@ -349,9 +347,11 @@ export function Highlight({ words, media, speech, children, ref, ...props }: Hig
 		}
 
 		const handleClick = (event: MouseEvent) => {
-			const at = down ?? event.timeStamp
-
-			down = null
+			// A click of a mouse or of a tap has a detail of 1 or more. It gets to the
+			// root only when its mousedown was inside the root too. A click from
+			// assistive technology or a script has a detail of 0 and no mousedown, so
+			// it takes its own time.
+			const at = event.detail > 0 && down !== null ? down : event.timeStamp
 
 			const target = pressTarget(speech, media, { start, stop }, layout.starts)
 

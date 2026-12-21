@@ -209,7 +209,7 @@ describe('the lit word of a Highlight (real browser)', () => {
 		expect(media.play).toHaveBeenCalledOnce()
 	})
 
-	it('times a click with no mousedown by the click itself', () => {
+	it('times a click from assistive technology by the click itself', () => {
 		const { media, words } = renderPressable()
 
 		const fire = pressEvents(words[1] as HTMLElement)
@@ -218,8 +218,9 @@ describe('the lit word of a Highlight (real browser)', () => {
 
 		fire('click', 1, 50)
 
-		// A click from assistive technology, past the window, has no mousedown.
-		fire('click', 1, TOUCH_MULTI_TAP_WINDOW + 100)
+		// A click from assistive technology, past the window, has no mousedown
+		// and a detail of 0.
+		fire('click', 0, TOUCH_MULTI_TAP_WINDOW + 100)
 
 		expect(media.play).not.toHaveBeenCalled()
 	})
@@ -244,6 +245,32 @@ describe('the lit word of a Highlight (real browser)', () => {
 		expect(menu.defaultPrevented).toBe(false)
 
 		expect(media.play).not.toHaveBeenCalled()
+	})
+
+	it('plays and selects nothing on a double click with Ctrl', () => {
+		const { media, words } = renderPressable()
+
+		const word = words[1] as HTMLElement
+
+		const fire = (type: 'mousedown' | 'click', detail: number, at: number) => {
+			const event = new MouseEvent(type, { bubbles: true, cancelable: true, detail, ctrlKey: true })
+
+			Object.defineProperty(event, 'timeStamp', { value: at })
+
+			word.dispatchEvent(event)
+
+			return event.defaultPrevented
+		}
+
+		fire('mousedown', 1, 0)
+
+		fire('click', 1, 50)
+
+		expect(fire('mousedown', 2, 100)).toBe(true)
+
+		fire('click', 2, 150)
+
+		expect(media.play).toHaveBeenCalledOnce()
 	})
 })
 
