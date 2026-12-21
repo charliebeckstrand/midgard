@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Toast, ToastProvider, useToast } from '../../../components/toast'
 import type { ToastContextValue } from '../../../components/toast/context'
-import { act, present, renderUI, screen, waitFor } from '../../helpers'
+import { act, fireEvent, present, renderUI, screen, waitFor } from '../../helpers'
 
 /**
  * Toasts that leave, with real exits (real Motion). The jsdom Motion mock ends
@@ -62,6 +62,32 @@ describe('toasts in their exit (real browser)', () => {
 			expect(screen.getByText('Page')).toHaveFocus()
 		},
 	)
+
+	it('moves the focus past a toast in its exit on F8', async () => {
+		const api = renderToasts()
+
+		act(() => {
+			api.toast({ id: 'a', title: 'Alpha', duration: Infinity })
+
+			api.toast({ id: 'b', title: 'Beta', duration: Infinity })
+		})
+
+		await waitFor(() => expect(closeButtons()).toHaveLength(2))
+
+		const item = (title: string) => present(screen.getByText(title).closest('li'), title)
+
+		const leaving = item('Beta')
+
+		act(() => api.dismiss('b'))
+
+		await waitFor(() => expect(leaving).toHaveAttribute('inert'), { interval: 5 })
+
+		fireEvent.keyDown(document.body, { key: 'F8' })
+
+		expect(leaving).toBeInTheDocument()
+
+		expect(item('Alpha')).toContainElement(document.activeElement as HTMLElement)
+	})
 
 	it('shows a toast that takes the id of a toast in its exit at its own height', async () => {
 		const api = renderToasts()

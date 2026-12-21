@@ -1627,6 +1627,25 @@ describe('Toast: useToast behavior', () => {
 			expect(first).toContainElement(document.activeElement as HTMLElement)
 		})
 
+		it('moves focus to the next toast in the list before the previous one', () => {
+			const api = renderToasts()
+
+			act(() => {
+				for (const title of ['Oldest', 'Middle', 'Newest']) api.toast({ title, duration: Infinity })
+			})
+
+			const item = (title: string) => screen.getByText(title).closest('li') as HTMLElement
+
+			const close = within(item('Middle')).getByRole('button', { name: 'Close' })
+
+			act(() => close.focus())
+
+			fireEvent.click(close)
+
+			// The newest toast is first in the list.
+			expect(item('Oldest')).toContainElement(document.activeElement as HTMLElement)
+		})
+
 		it('moves focus out when an action in the focused toast calls dismiss', () => {
 			const api = renderToasts(
 				{},
@@ -1787,6 +1806,38 @@ describe('Toast: useToast behavior', () => {
 			await clock.advance(100)
 
 			expect(screen.queryByText('Saved')).not.toBeInTheDocument()
+
+			expect(save).toHaveFocus()
+		})
+
+		it('returns focus to the page control after the focus moved between toasts', () => {
+			const api = renderToasts(
+				{},
+				<>
+					<button type="button">Save</button>
+					<Toast />
+				</>,
+			)
+
+			const save = screen.getByRole('button', { name: 'Save' })
+
+			act(() => save.focus())
+
+			act(() => {
+				api.toast({ title: 'First', duration: Infinity })
+
+				api.toast({ title: 'Second', duration: Infinity })
+			})
+
+			for (const button of screen.getAllByRole('button', { name: 'Close' })) {
+				act(() => button.focus())
+			}
+
+			fireEvent.click(document.activeElement as HTMLElement)
+
+			fireEvent.click(document.activeElement as HTMLElement)
+
+			expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
 
 			expect(save).toHaveFocus()
 		})
