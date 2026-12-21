@@ -86,7 +86,9 @@ function classifyEntries(
  * The container is a height motion host too. Content that moves its own height,
  * such as a Collapse that opens in the panel, already moves on each frame, so
  * the container follows it and starts no morph on top of it. The host passes
- * each such move on to the enclosing host.
+ * each such move on to the enclosing host. The exception is a content motion
+ * that starts in the morph of a switch. The container then travels on to the
+ * height of the content each time a morph lands, so it does not jump.
  *
  * @returns The host to provide to the content of the container.
  * @internal

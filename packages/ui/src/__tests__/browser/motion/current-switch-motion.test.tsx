@@ -218,6 +218,30 @@ describe('CurrentContents switch (real Motion)', () => {
 		expect(Math.min(...offsets)).toBeGreaterThan(-width + 1)
 	})
 
+	it('goes on with the exit of a panel that comes back for less than one frame', async () => {
+		renderTabs('slide')
+
+		await waitFor(() => expect(getPanel('a')).not.toBeNull())
+
+		await leaveFor('B', 'a')
+
+		const tabs = ['A', 'B'].map((name) => screen.getByRole<HTMLElement>('tab', { name }))
+
+		// React commits each click in a microtask, and no frame runs between the
+		// two. The entrance of A thus does not start.
+		for (const tab of tabs) {
+			tab.click()
+
+			await Promise.resolve()
+
+			expect(tab).toHaveAttribute('aria-selected', 'true')
+		}
+
+		expect(offset('a')).toBeLessThan(0)
+
+		await waitFor(() => expect(getPanel('a')).toBeNull())
+	})
+
 	it('keeps the side of a panel that slides out when a later switch goes the other way', async () => {
 		renderTabs('slide')
 
