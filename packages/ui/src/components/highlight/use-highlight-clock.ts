@@ -72,8 +72,8 @@ export function useHighlightClock(
 
 		const play = () => frame.set(tick)
 
-		// A new source starts at its start and has not begun to speak, as at the
-		// first read.
+		// A new source is at its start and speaks nothing yet, as at the first
+		// read.
 		const empty = () => {
 			started.current = false
 
