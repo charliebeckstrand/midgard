@@ -510,9 +510,6 @@ export function createDraftStore(
 /** The kinds of focusable content of an editor, in preference order. */
 const EDITOR_CONTROLS = ['input', 'select', 'textarea', 'button', '[tabindex]']
 
-/** Selector for the focusable content of an editor (see {@link findEditorControl}). @internal */
-export const EDITOR_FOCUSABLE = EDITOR_CONTROLS.join(', ')
-
 /**
  * Selector for the part of a cell that holds its editor. The display content
  * of a data cell is beside it, inert and out of sight. @internal
@@ -520,16 +517,18 @@ export const EDITOR_FOCUSABLE = EDITOR_CONTROLS.join(', ')
 const EDIT_SLOT = '[data-slot="grid-edit-slot"]'
 
 /**
- * The control that takes the focus of the editor in `host`, a cell or a part
- * of it, or `null` for none. It is the first control of the first kind that
+ * The control that takes the focus of the editor in `host`, or `null` for none.
+ * The host is a cell, or a field of the edit overlay, which has no edit slot. It is the first control of the first kind that
  * the editor holds: an input wins over a button that comes before it. A
  * control that cannot take focus is not one, such as a disabled or a hidden
  * input. Nor is a control in the display content beside the editor.
  * @internal
  */
 export function findEditorControl(host: Element | null): HTMLElement | null {
+	const slot = host?.querySelector(EDIT_SLOT) ?? host
+
 	const controls = Array.from(
-		host?.querySelector(EDIT_SLOT)?.querySelectorAll<HTMLElement>(EDITOR_FOCUSABLE) ?? [],
+		slot?.querySelectorAll<HTMLElement>(EDITOR_CONTROLS.join(', ')) ?? [],
 	).filter(isControl)
 
 	for (const kind of EDITOR_CONTROLS) {
