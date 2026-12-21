@@ -249,6 +249,21 @@ export function Overlay({
 	// An overlay that opens in the content counts as a part of this one.
 	const getNode = useCallback(() => containerRef.current, [])
 
+	// The element that had the focus as the overlay opened. The portal mounts the
+	// panel a commit after the open, so this effect reads the focus before a
+	// field with `autoFocus` in the panel takes it.
+	const openerRef = useRef<Element | null>(null)
+
+	useLayoutEffect(() => {
+		if (open) openerRef.current = document.activeElement
+	}, [open])
+
+	const getOpener = useCallback(() => {
+		const active = document.activeElement
+
+		return containerRef.current?.contains(active) ? openerRef.current : active
+	}, [])
+
 	// Whether the overlay is on screen: open, or closed and in its exit. The
 	// scroll lock holds until the exit completes. A release during the exit
 	// changes the overflow of the body, so the browser lays out and paints the
@@ -459,6 +474,7 @@ export function Overlay({
 					context={context}
 					floating={floating}
 					returnFocusTo={returnFocusTo}
+					getOpener={getOpener}
 				>
 					{panel}
 				</OverlayFocus>
@@ -559,6 +575,7 @@ function OverlayFocus({
 	context,
 	floating,
 	returnFocusTo,
+	getOpener,
 	children,
 }: {
 	/** The box that the overlay covers, or none for the viewport. */
@@ -569,6 +586,8 @@ function OverlayFocus({
 	/** The panel of the overlay, the floating element of `context`. */
 	floating: HTMLElement | null
 	returnFocusTo: RefObject<HTMLElement | null> | undefined
+	/** Gives the element that had the focus as the overlay opened. */
+	getOpener: () => Element | null
 	children: ReactElement
 }) {
 	// An overlay fixed to the viewport seals the whole page. The focus guards
@@ -596,7 +615,7 @@ function OverlayFocus({
 
 	useFocusKeep(present ? floating : null, { returnsFocus: true })
 
-	useFocusReturn(returnFocusTo)
+	useFocusReturn(returnFocusTo, getOpener)
 
 	return (
 		<FocusManager

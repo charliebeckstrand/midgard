@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { containsThroughPortals } from '../../utilities/floating-portal-registry'
 import { focusDropped } from './focus-dropped'
 import { focusFromInput } from './focus-from-input'
 
@@ -122,7 +123,9 @@ function giveBack(root: Element, lost: Element): void {
  * A press outside `root` also cancels the keep. The reader then moves away
  * from the root, and the blur of the press can remove the element in the same
  * task, as when a Grid editor commits on a click outside the grid. The focus
- * then stays where the press puts it.
+ * then stays where the press puts it. A press in a surface that opened from
+ * `root` does not cancel it. A press on an option of a Combobox leaves the
+ * focus in the field, and the pick can remove the field.
  *
  * A keep inside another keep owns each loss in its root. When the inner keep
  * has no target, the loss goes to the outer target. When the inner keep ends
@@ -210,9 +213,12 @@ export function useFocusKeep(
 			})
 		}
 
-		// A press outside the root. The blur that follows it is not a loss.
-		const leave = (event: PointerEvent) => {
-			if (!(event.target instanceof Node) || !root.contains(event.target)) lastRef.current = null
+		// A press outside the root, and outside each surface that opened from it.
+		// The blur that follows it is not a loss.
+		const leave = ({ target: pressed }: PointerEvent) => {
+			if (!(pressed instanceof Element) || !containsThroughPortals(root, pressed)) {
+				lastRef.current = null
+			}
 		}
 
 		const active = doc.activeElement
