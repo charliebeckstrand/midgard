@@ -321,8 +321,12 @@ describe('Audio', () => {
 		expect(playback.currentTime).toBe(2)
 	})
 
-	it('moves the time on between two steps of the output time, so a short word lights', async () => {
+	it('moves the time on between two steps of the output time, so a short word lights', async ({
+		signal,
+	}) => {
 		const { audio, playback } = await renderAudio()
+
+		signal.throwIfAborted()
 
 		const now = vi.spyOn(performance, 'now').mockReturnValue(1000)
 
@@ -347,8 +351,10 @@ describe('Audio', () => {
 		expect(playback.currentTime).toBeCloseTo(1.2)
 	})
 
-	it('never moves the time back while the audio plays', async () => {
+	it('never moves the time back while the audio plays', async ({ signal }) => {
 		const { audio, playback } = await renderAudio()
+
+		signal.throwIfAborted()
 
 		const now = vi.spyOn(performance, 'now').mockReturnValue(1000)
 
