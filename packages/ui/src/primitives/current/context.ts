@@ -88,12 +88,26 @@ export type CurrentContentsContextValue = {
 	 * nothing. `undefined` outside an animating container.
 	 */
 	settled: RefObject<boolean> | undefined
+	/** The last panel switch, which a `slide` reads for its sides. */
+	lastSwitch: CurrentSwitch
+}
+
+/**
+ * One panel switch of a `CurrentContents`.
+ *
+ * @internal
+ */
+export type CurrentSwitch = {
 	/**
-	 * The direction of the last panel switch. The incoming panel slides in from
-	 * that side, and the outgoing panel slides out to the other side. `1`
-	 * outside an animating container.
+	 * The direction of the switch. The incoming panel slides in from that side,
+	 * and the outgoing panel slides out to the other side.
 	 */
 	direction: CurrentDirection
+	/**
+	 * The value of the outgoing panel, or `undefined` before the first switch. A
+	 * later switch thus does not turn a panel that still slides out.
+	 */
+	from: string | null | undefined
 }
 
 /**
@@ -103,6 +117,9 @@ export type CurrentContentsContextValue = {
  * @internal
  */
 export type CurrentDirection = 1 | -1
+
+/** The {@link CurrentSwitch} of a container that did not switch yet. @internal */
+export const NO_SWITCH: CurrentSwitch = { direction: 1, from: undefined }
 
 /**
  * The {@link CurrentContentsContextValue} of a still container. It is also the value
@@ -115,7 +132,7 @@ export const STILL_CURRENT_CONTENTS: CurrentContentsContextValue = {
 	animation: false,
 	mount: 'always',
 	settled: undefined,
-	direction: 1,
+	lastSwitch: NO_SWITCH,
 }
 
 /**

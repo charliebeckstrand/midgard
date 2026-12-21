@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { Tab, TabContent, TabContents, TabList, Tabs } from '../../../components/tabs'
-import { renderUI, waitFor } from '../../helpers'
+import { renderUI, screen, waitFor } from '../../helpers'
 import { sampleMotionFrames } from '../helpers/motion-frame'
 import { sampleUntil } from '../helpers/sample'
 import { budget } from '../helpers/wall-clock'
@@ -26,6 +27,7 @@ describe('CurrentContents switch (real Motion)', () => {
 				<TabList aria-label="Sections">
 					<Tab value="a">A</Tab>
 					<Tab value="b">B</Tab>
+					<Tab value="c">C</Tab>
 				</TabList>
 				<TabContents animate={animate}>
 					<TabContent value="a">
@@ -33,6 +35,9 @@ describe('CurrentContents switch (real Motion)', () => {
 					</TabContent>
 					<TabContent value="b">
 						<div data-testid="b">B</div>
+					</TabContent>
+					<TabContent value="c">
+						<div data-testid="c">C</div>
 					</TabContent>
 				</TabContents>
 			</Tabs>,
@@ -162,6 +167,84 @@ describe('CurrentContents switch (real Motion)', () => {
 
 		// At rest the panel takes no transform, so it is no containing block.
 		await waitFor(() => expect(getComputedStyle(getPanel('a') as Element).transform).toBe('none'))
+	})
+
+	/** The inline offset of a panel from the box, or `null` when the panel is not in the page. */
+	const offset = (testId: string) => {
+		const box = document.querySelector('[data-slot="tab-contents"]')
+
+		const panel = getPanel(testId)
+
+		return box && panel
+			? panel.getBoundingClientRect().left - box.getBoundingClientRect().left
+			: null
+	}
+
+	/** Clicks a tab, and waits until the outgoing panel is a part of the way out. */
+	async function leaveFor(tab: string, outgoing: string) {
+		await userEvent.click(screen.getByRole('tab', { name: tab }))
+
+		await sampleUntil(
+			() => Math.abs(offset(outgoing) ?? 0),
+			(distance) => distance > 20,
+			{ deadline: budget(5000) },
+		)
+	}
+
+	it('turns a panel back from the place it got to when a switch reverses', async () => {
+		renderTabs('slide')
+
+		await waitFor(() => expect(getPanel('a')).not.toBeNull())
+
+		const width = document.querySelector('[data-slot="tab-contents"]')?.clientWidth ?? 0
+
+		await leaveFor('B', 'a')
+
+		const offsets: number[] = []
+
+		screen.getByRole<HTMLElement>('tab', { name: 'A' }).click()
+
+		await sampleUntil(
+			() => {
+				offsets.push(offset('a') ?? Number.NaN)
+
+				return getPanel('b')
+			},
+			(outgoing) => outgoing === null,
+			{ deadline: budget(5000) },
+		)
+
+		// The panel did not jump to its waiting place beside the box.
+		expect(Math.min(...offsets)).toBeGreaterThan(-width + 1)
+	})
+
+	it('keeps the side of a panel that slides out when a later switch goes the other way', async () => {
+		renderTabs('slide')
+
+		await waitFor(() => expect(getPanel('a')).not.toBeNull())
+
+		await switchTo(1, 'b', 'a')
+
+		await leaveFor('C', 'b')
+
+		const offsets: number[] = []
+
+		screen.getByRole<HTMLElement>('tab', { name: 'A' }).click()
+
+		await sampleUntil(
+			() => {
+				const at = offset('b')
+
+				if (at !== null) offsets.push(at)
+
+				return at
+			},
+			(at) => at === null,
+			{ deadline: budget(5000) },
+		)
+
+		// Panel B left toward the leading side, and did not cross the box.
+		expect(Math.max(...offsets)).toBeLessThan(0)
 	})
 
 	it('settles the incoming panel without a jump to its rest and back', async () => {

@@ -783,6 +783,27 @@ describe('TabList tabbable floor', () => {
 
 		expect(stops).toEqual([b])
 	})
+
+	it('shows no panel after a controlled owner clears its value to undefined', () => {
+		function ClearedTabs({ value }: { value: string | undefined }) {
+			return (
+				<Tabs value={value} onValueChange={() => {}}>
+					<TabContents animate={false} mount="active">
+						<TabContent value="a">Panel A</TabContent>
+						<TabContent value="b">Panel B</TabContent>
+					</TabContents>
+				</Tabs>
+			)
+		}
+
+		const { rerender } = renderUI(<ClearedTabs value="a" />)
+
+		expect(screen.getByText('Panel A')).toBeInTheDocument()
+
+		rerender(<ClearedTabs value={undefined} />)
+
+		expect(screen.queryByText(/^Panel/)).toBeNull()
+	})
 })
 
 describe('TabList variants', () => {

@@ -2,12 +2,13 @@
 
 import type { AnimationPlaybackControls } from 'motion'
 import type { RefObject } from 'react'
-import { useEffect } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { travelHeight } from '../../hooks/travel-height'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { k } from '../../recipes/kata/current'
 import type { BorderBox } from '../../utilities/measure-box'
 import { measureBox } from '../../utilities/measure-box'
+import type { MotionHeightHost } from '../motion/context'
 import { useMotionHeightHost } from '../motion/context'
 import type { CurrentAnimation } from './context'
 
@@ -82,17 +83,54 @@ function classifyEntries(
  * move ends when the morph lands, or when a width-coupled change or the end of
  * the hook stops it.
  *
+ * The container is a height motion host too. Content that moves its own height,
+ * such as a Collapse that opens in the panel, already moves on each frame, so
+ * the container follows it and starts no morph on top of it. The host passes
+ * each such move on to the enclosing host.
+ *
+ * @returns The host to provide to the content of the container.
  * @internal
  */
 export function useCurrentContentsMorph(
 	ref: RefObject<HTMLElement | null>,
 	animation: CurrentAnimation,
-) {
+): MotionHeightHost {
 	// The tween of `travelHeight` runs outside any MotionConfig; read the OS
 	// preference directly and leave the height to layout under reduced motion.
 	const readReducedMotion = usePrefersReducedMotionReader()
 
 	const host = useMotionHeightHost()
+
+	// The number of content motions that run now, and what the container does
+	// when the last one lands.
+	const moves = useRef(0)
+
+	const onRest = useRef<(() => void) | null>(null)
+
+	const contentHost = useMemo<MotionHeightHost>(
+		() => ({
+			move: () => {
+				moves.current += 1
+
+				const endOuter = host?.move()
+
+				let ended = false
+
+				return () => {
+					if (ended) return
+
+					ended = true
+
+					moves.current -= 1
+
+					if (moves.current === 0) onRest.current?.()
+
+					endOuter?.()
+				}
+			},
+		}),
+		[host],
+	)
 
 	useEffect(() => {
 		const element = ref.current
@@ -117,6 +155,10 @@ export function useCurrentContentsMorph(
 
 		let tween: AnimationPlaybackControls | null = null
 
+		// Whether a content motion changed the content height during the tween in
+		// flight.
+		let moved = false
+
 		// Ends the move that the host holds for the tween in flight, if any.
 		let endMove: (() => void) | null = null
 
@@ -133,6 +175,8 @@ export function useCurrentContentsMorph(
 			tween?.stop()
 
 			tween = null
+
+			moved = false
 
 			element.style.height = ''
 
@@ -166,7 +210,33 @@ export function useCurrentContentsMorph(
 				tween = null
 
 				land()
+
+				if (!moved) return
+
+				// The box travels on from the height it arrived at to the height that a
+				// content motion gave the content during the tween.
+				moved = false
+
+				measure()
+
+				morph(tallest(boxes))
 			})
+		}
+
+		const measure = () => {
+			for (const child of boxes.keys()) boxes.set(child, measureBox(child))
+		}
+
+		// A content motion lands after the frame that writes its last height, and
+		// before the observer delivers that frame. The container takes the arrived
+		// height as its rest, so the delivery finds no change to morph. A tween in
+		// flight reads the height itself when it lands.
+		onRest.current = () => {
+			if (tween) return
+
+			measure()
+
+			prevHeight = tallest(boxes)
 		}
 
 		const resizeObserver = new ResizeObserver((entries) => {
@@ -175,14 +245,18 @@ export function useCurrentContentsMorph(
 			// A height-only change at constant width is content moving on its own:
 			// morph to it. Anything width-coupled is the container reflowing; `auto`
 			// already tracks it, so an in-flight morph stops steering instead.
-			if (discrete && !reflow) morph(tallest(boxes))
-			else if (reflow) {
-				// Record the reflowed height so a following discrete morph animates
-				// from it, and stop steering any in-flight morph.
-				prevHeight = element.getBoundingClientRect().height
-
+			if (reflow) {
+				// Stop steering any in-flight morph, then record the reflowed height so
+				// a following discrete morph animates from it. The box holds the pin of
+				// the morph until it settles.
 				settle()
-			}
+
+				prevHeight = element.getBoundingClientRect().height
+			} else if (discrete && moves.current === 0) morph(tallest(boxes))
+			// The content moves its own height on each frame, so the box at `auto`
+			// already follows it. A tween in flight reads the change when it lands.
+			else if (discrete && tween) moved = true
+			else if (discrete) prevHeight = tallest(boxes)
 		})
 
 		// Whether the first scan has run. The first scan takes the baseline and
@@ -238,6 +312,8 @@ export function useCurrentContentsMorph(
 		})
 
 		return () => {
+			onRest.current = null
+
 			settle()
 
 			resizeObserver.disconnect()
@@ -247,4 +323,6 @@ export function useCurrentContentsMorph(
 			currentObserver.disconnect()
 		}
 	}, [ref, animation, readReducedMotion, host])
+
+	return contentHost
 }
