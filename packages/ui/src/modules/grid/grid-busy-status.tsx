@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { GRID_STATUS_DEBOUNCE_MS } from './engine/grid-constants'
@@ -22,7 +22,7 @@ type GridStatus = 'loading' | 'failed' | { count: number; scope: GridFooterScope
  * (the default is an error `Alert`). A failed infinite-scroll load says so at
  * once, because the trailing row that shows its error is not a live region. The
  * region then says the latest event: a new count replaces the failure, and each
- * later failure is said again.
+ * later failure is said again. A failure also drops a count that still waits.
  *
  * @internal
  */
@@ -39,6 +39,9 @@ function useStatusMessage(
 	// the locale of the reader.
 	const [said, setSaid] = useState<GridStatus | null>(null)
 
+	// The timer of the count that is not yet said.
+	const countTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
 	useEffect(() => {
 		if (errorShown) {
 			setSaid(null)
@@ -52,13 +55,20 @@ function useStatusMessage(
 			return
 		}
 
-		const id = setTimeout(() => setSaid({ count: rowCount, scope }), GRID_STATUS_DEBOUNCE_MS)
+		countTimerRef.current = setTimeout(
+			() => setSaid({ count: rowCount, scope }),
+			GRID_STATUS_DEBOUNCE_MS,
+		)
 
-		return () => clearTimeout(id)
+		return () => clearTimeout(countTimerRef.current)
 	}, [errorShown, loading, rowCount, scope])
 
 	useEffect(() => {
 		if (!failed || loading) return
+
+		// A count that still waits is older than the failure. This effect comes
+		// after the effect of the count, so it also drops a count of the same render.
+		clearTimeout(countTimerRef.current)
 
 		setSaid('failed')
 

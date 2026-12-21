@@ -128,6 +128,43 @@ describe('Grid announcements', () => {
 		expect(liveRegion()?.textContent ?? '').toBe('')
 	})
 
+	it('announces a select-all on a second page, whose message is the same', async ({ clock }) => {
+		const many: Row[] = Array.from({ length: 12 }, (_, i) => ({ name: `Name ${i + 1}`, age: i }))
+
+		renderUI(
+			<Grid
+				columns={[{ id: 'select', selectable: true }, ...columns]}
+				rows={many}
+				getKey={(row) => row.name}
+				pagination={{ defaultValue: { pageIndex: 0, pageSize: 5 } }}
+			/>,
+		)
+
+		const selectAll = () =>
+			clock.user.click(screen.getByRole('checkbox', { name: 'Select all rows on this page' }))
+
+		await selectAll()
+
+		await clock.advance(FIRST_WRITE_MS)
+
+		const first = liveRegion()?.textContent
+
+		expect(first).toBe('All rows on this page selected')
+
+		await clock.user.click(screen.getByRole('button', { name: 'Next page' }))
+
+		await clock.advance(FIRST_WRITE_MS)
+
+		expect(liveRegion()?.textContent).toBe(first)
+
+		await selectAll()
+
+		await clock.advance(FIRST_WRITE_MS)
+
+		// The announcer adds a no-break space to a repeat, so the region changes.
+		expect(liveRegion()?.textContent).toBe(`${first}\u00A0`)
+	})
+
 	it('stays silent on selection changes when no column is selectable', async () => {
 		const user = setupUser()
 

@@ -1,6 +1,7 @@
 'use client'
 
-import { useLayoutEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { announce } from '../../core/announcer'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
 import { useIntl } from '../../primitives/intl/context'
 import { sameMembers } from '../../utilities/same-elements'
@@ -161,21 +162,24 @@ export function useGridDataView<T>({
 	})
 
 	// Narrate sort and selection changes to assistive tech without moving focus
-	// (WCAG 4.1.3). Both dedupe and skip their initial value; selection stays
-	// silent unless the grid has a selection column.
+	// (WCAG 4.1.3). Both skip their initial value; selection stays silent unless
+	// the grid has a selection column.
 	useA11yAnnouncements(describeSort(intl, sort, columns))
 
 	// A page turn or a search changes whether each shown row is selected, and not
-	// the selection, so the message holds until the selection has other members.
+	// the selection, so only a selection with other members speaks. A select-all on
+	// each of two pages gives one text two times, and each of them speaks.
 	const selectionMessage = describeSelection(intl, selection.size, allSelected, paginated)
 
-	const [narrated, setNarrated] = useState({ selection, message: selectionMessage })
+	const narratedRef = useRef(selection)
 
-	if (!sameMembers(narrated.selection, selection)) {
-		setNarrated({ selection, message: selectionMessage })
-	}
+	useEffect(() => {
+		if (sameMembers(narratedRef.current, selection)) return
 
-	useA11yAnnouncements(narrated.message, { enabled: hasSelectionColumn })
+		narratedRef.current = selection
+
+		if (hasSelectionColumn) announce(selectionMessage)
+	}, [selection, selectionMessage, hasSelectionColumn])
 
 	return {
 		rowIndexMap,

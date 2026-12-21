@@ -781,6 +781,49 @@ describe('Grid busy live region', () => {
 		expect(busy()).toHaveTextContent('3 rows')
 	})
 
+	// The count timer of an earlier change must not speak over the later failure.
+	it('keeps the failure of a load that fails before the count settles', async ({ clock }) => {
+		const busy = () => bySlot(document.body, 'grid-busy-status')
+
+		const grid = (shown: Row[], props: { loading?: boolean; error?: string } = {}) => (
+			<Grid
+				columns={columns}
+				rows={shown}
+				getKey={getKey}
+				maxHeight="200px"
+				loading={props.loading}
+				infiniteScroll={{ onLoadMore: () => {}, error: props.error }}
+			/>
+		)
+
+		const view = renderUI(grid([], { loading: true }))
+
+		// The load ends and fails in one render.
+		view.rerender(grid([], { error: 'The rows did not load.' }))
+
+		await clock.advance(GRID_STATUS_DEBOUNCE_MS)
+
+		expect(busy()).toHaveTextContent("Couldn't load data")
+
+		view.rerender(grid(rows))
+
+		// The count of the new rows still waits when the next load fails.
+		view.rerender(grid(rows, { error: 'The next rows did not load.' }))
+
+		await clock.advance(GRID_STATUS_DEBOUNCE_MS)
+
+		expect(busy()).toHaveTextContent("Couldn't load data")
+
+		// A count that comes after the failure replaces it.
+		view.rerender(
+			grid([...rows, { id: 3, name: 'Carol' }], { error: 'The next rows did not load.' }),
+		)
+
+		await clock.advance(GRID_STATUS_DEBOUNCE_MS)
+
+		expect(busy()).toHaveTextContent('3 rows')
+	})
+
 	// A live region speaks a change of its text, not the text it mounts with. A
 	// grid that mounts while it loads must therefore commit the region empty, and
 	// fill it in a later commit.

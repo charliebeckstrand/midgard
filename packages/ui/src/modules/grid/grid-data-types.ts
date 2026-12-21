@@ -1457,9 +1457,10 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 
 	/**
 	 * Truncates overflowing cell content to a single line with an ellipsis. A
-	 * truncated cell shows a tooltip with the full content on hover or focus. A
-	 * column supersedes or disables that tooltip via {@link GridColumn.cellTooltip}.
-	 * Set `false` to let cells wrap instead.
+	 * truncated cell shows a tooltip with the full content on hover. Keyboard focus
+	 * opens it only in a cell that a pointer went over before. A column supersedes or
+	 * disables that tooltip via {@link GridColumn.cellTooltip}. Set `false` to let
+	 * cells wrap instead.
 	 * @defaultValue true
 	 */
 	truncate?: boolean

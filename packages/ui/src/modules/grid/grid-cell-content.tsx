@@ -26,13 +26,14 @@ type GridCellContentProps = {
 
 /**
  * Renders a data cell's content on one line, truncated to an ellipsis when it
- * overflows the column width. A truncated cell gains a hover/focus
+ * overflows the column width. A pointer over a truncated cell mounts a
  * {@link Tooltip} carrying the full content (or a column's `cellTooltip` node in
- * its place), while `none` suppresses it.
+ * its place), while `none` suppresses it. Focus in the cell mounts no tooltip,
+ * but it opens one that a pointer mounted.
  *
- * @remarks The tooltip machinery mounts on first pointer/focus contact with a
- * cell that measures truncated, not with the cell. The reveal it drives cannot
- * open before contact, or without a clip. The full floating stack also costs
+ * @remarks The tooltip machinery mounts on pointer contact with a cell that
+ * measures truncated, not with the cell. The reveal it drives cannot open before
+ * contact, or without a clip. The full floating stack also costs
  * real render time per cell. At a few hundred visible cells it was the largest
  * single term in the grid's mount and scroll cost. The wrap reparents the span
  * at that mount. The `useTruncation` callback ref re-binds its overflow observer
@@ -68,13 +69,13 @@ export function GridCellContent({ content, tooltip, columnId }: GridCellContentP
 	// An open editor therefore freezes the wrap as it is. The focus of the
 	// editor is the first contact of a cell that the keyboard entered, and the
 	// editor can measure clipped: a narrow column clips it, and the fill handle
-	// sits past the box of the span. The wrap follows the measure again when the
-	// editor closes.
+	// sits past the box of the span.
 	//
-	// A focused link or button of the content freezes the wrap too, because the
-	// reparent would take the focus from it. The freeze stays when the focus leaves,
-	// and the next pointer contact ends it. A wrap between two focus stops would
-	// move the focus, and only a pointer opens the reveal of an unwrapped cell.
+	// Each focus in the content, that of the editor too, also freezes the wrap,
+	// because the reparent would take the focus from it. The freeze stays when the
+	// editor closes or the focus leaves, and the next pointer contact ends it. A
+	// wrap between two focus stops would move the focus, and only a pointer opens
+	// the reveal of an unwrapped cell.
 	const [held, setHeld] = useState(false)
 
 	const releaseHold = (event: PointerEvent<HTMLSpanElement>) => {
