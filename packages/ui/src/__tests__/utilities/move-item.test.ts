@@ -31,6 +31,7 @@ describe('findReturnIndex', () => {
 			'c',
 			1,
 		],
+		['after the nearest of two neighbors', ['a', 'b', 'c'], ['a', 'b', 'c'], 'c', 2],
 		['last when no neighbor is left', ['a', 'b'], ['new', 'b'], 'b', 1],
 	])('gives %s', (_name, origin, now, key, expected) => {
 		expect(findReturnIndex(origin, now, key)).toBe(expected)

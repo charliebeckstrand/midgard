@@ -20,7 +20,7 @@ export function moveItem<T>(items: readonly T[], from: number, to: number): T[] 
  * in `origin` that `now` still holds, or else before its nearest neighbor after
  * it. With no neighbor left, it goes last.
  *
- * @param origin - The keys at the start of the move.
+ * @param origin - The keys at the start of the move, with `key`.
  * @param now - The keys now, with the item or without it.
  */
 export function findReturnIndex(
@@ -32,7 +32,7 @@ export function findReturnIndex(
 
 	const at = origin.indexOf(key)
 
-	const before = origin.slice(0, Math.max(at, 0)).findLast((other) => rest.includes(other))
+	const before = origin.slice(0, at).findLast((other) => rest.includes(other))
 
 	if (before !== undefined) return rest.indexOf(before) + 1
 

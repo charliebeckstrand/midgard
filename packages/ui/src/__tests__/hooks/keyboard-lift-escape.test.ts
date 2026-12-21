@@ -122,9 +122,13 @@ function setupBoard() {
 	return { result, press, onReorder, log }
 }
 
-/** The text of the last announcement. */
+/** The text of the last announcement, which each step of a lift makes assertive. */
 function lastAnnouncement() {
-	return vi.mocked(announcer.announce).mock.calls.at(-1)?.[0]
+	const [text, options] = vi.mocked(announcer.announce).mock.calls.at(-1) ?? []
+
+	expect(options).toEqual({ assertive: true })
+
+	return text
 }
 
 describe('Escape on a keyboard lift', () => {
