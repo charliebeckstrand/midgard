@@ -351,6 +351,35 @@ describe('Audio', () => {
 		expect(playback.currentTime).toBeCloseTo(1.2)
 	})
 
+	it('reads the output step again after a seek, so a step from before it does not lead the sound', async ({
+		signal,
+	}) => {
+		const { audio, playback } = await renderAudio()
+
+		signal.throwIfAborted()
+
+		const now = vi.spyOn(performance, 'now').mockReturnValue(1000)
+
+		audio.setLatency(0.3)
+
+		await act(() => playback.play())
+
+		audio.setTime(10)
+
+		expect(playback.currentTime).toBeCloseTo(9.7)
+
+		audio.holdOutput()
+
+		now.mockReturnValue(5000)
+
+		moveTo(playback, 40)
+
+		// The first sample from 40 s is not at the speaker yet.
+		audio.setTime(10.1)
+
+		expect(playback.currentTime).toBe(40)
+	})
+
 	it('never moves the time back while the audio plays', async ({ signal }) => {
 		const { audio, playback } = await renderAudio()
 
