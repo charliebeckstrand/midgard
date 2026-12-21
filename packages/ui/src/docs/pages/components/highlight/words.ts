@@ -1,8 +1,9 @@
 import type { HighlightWord } from 'ui/highlight'
 
 // The words of the audio and their times, from the word events of the speech
-// engine that read the story. The engine gives no word for some short words,
-// such as "a", so those words of the text stay unlit.
+// engine that read the story. The engine gave no word for two short words, the
+// "a" of "at a tortoise" and of "for a nap". A forced alignment of the audio
+// with pocketsphinx gave their times, and the end of the word before each.
 export const words: readonly HighlightWord[] = [
 	{ text: 'The', start: 0.0, end: 0.13 },
 	{ text: 'hare', start: 0.13, end: 0.62 },
@@ -13,7 +14,8 @@ export const words: readonly HighlightWord[] = [
 	{ text: 'hare', start: 2.0, end: 2.49 },
 	{ text: 'once', start: 2.49, end: 2.85 },
 	{ text: 'laughed', start: 2.85, end: 3.2 },
-	{ text: 'at', start: 3.2, end: 3.37 },
+	{ text: 'at', start: 3.2, end: 3.31 },
+	{ text: 'a', start: 3.31, end: 3.37 },
 	{ text: 'tortoise', start: 3.37, end: 3.85 },
 	{ text: 'for', start: 3.85, end: 4.08 },
 	{ text: 'its', start: 4.08, end: 4.34 },
@@ -44,7 +46,8 @@ export const words: readonly HighlightWord[] = [
 	{ text: 'soon', start: 13.03, end: 13.37 },
 	{ text: 'lay', start: 13.37, end: 13.58 },
 	{ text: 'down', start: 13.58, end: 13.86 },
-	{ text: 'for', start: 13.86, end: 14.12 },
+	{ text: 'for', start: 13.86, end: 14.07 },
+	{ text: 'a', start: 14.07, end: 14.12 },
 	{ text: 'nap', start: 14.12, end: 15.01 },
 	{ text: 'The', start: 15.01, end: 15.14 },
 	{ text: 'tortoise', start: 15.14, end: 15.62 },

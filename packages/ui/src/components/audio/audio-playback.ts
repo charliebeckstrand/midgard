@@ -1,6 +1,10 @@
 import { clamp } from '../../utilities/clamp'
 import { noop } from '../../utilities/noop'
 
+// The sample rate of the decoded audio. A context of another rate resamples it
+// when it plays. 48 kHz is the rate of the output of most phones.
+const DECODE_RATE = 48_000
+
 // The audio session of Safari 17 and later. The DOM types do not have it yet.
 type AudioSessionNavigator = Navigator & { audioSession?: { type: string } }
 
@@ -109,7 +113,10 @@ export class AudioPlayback extends EventTarget {
 
 		this.#load = controller
 
-		const context = this.#ensureContext()
+		// An offline context decodes the audio, so the load makes no audio
+		// output. iOS lets only a context that a gesture makes play sound
+		// ({@link AudioPlayback.play}).
+		const decoder = new OfflineAudioContext(1, 1, DECODE_RATE)
 
 		this.#ready = fetch(src, { signal: controller.signal })
 			.then((response) => {
@@ -117,7 +124,7 @@ export class AudioPlayback extends EventTarget {
 
 				return response.arrayBuffer()
 			})
-			.then((data) => context.decodeAudioData(data))
+			.then((data) => decoder.decodeAudioData(data))
 			.then((buffer) => {
 				if (controller.signal.aborted) return null
 
@@ -152,35 +159,37 @@ export class AudioPlayback extends EventTarget {
 
 		this.#fire('play')
 
-		// On iOS, the silent switch mutes the default audio session.
-		const session = (navigator as AudioSessionNavigator).audioSession
-
-		if (session) session.type = 'playback'
-
+		// iOS plays Web Audio only from a context that a gesture makes and
+		// resumes, and a source that the gesture starts. Thus each step that it
+		// can do at once is in the gesture, before the first wait.
 		const context = this.#ensureContext()
 
-		// The resume must start inside the gesture, so it starts before the wait.
-		const [buffer, resumed] = await Promise.all([
-			this.#ready,
-			context.resume().then(
-				() => true,
-				() => false,
-			),
-		])
+		const resumed = context.resume().then(
+			() => true,
+			() => false,
+		)
+
+		const buffer = this.#buffer ?? (await this.#ready)
 
 		if (run !== this.#run) return
 
-		// A browser can refuse the resume, such as for a play with no gesture.
-		if (!buffer || !resumed) {
+		if (!buffer) {
 			this.#halt()
 
-			throw new DOMException('The audio cannot play.', 'NotAllowedError')
+			throw new DOMException('The audio cannot play.', 'NotSupportedError')
 		}
 
 		// A play at the end starts again from the start, as a media element does.
 		if (this.#offset >= buffer.duration) this.#offset = 0
 
 		this.#start(buffer)
+
+		// A browser can refuse the resume, such as for a play with no gesture.
+		if (!(await resumed) && run === this.#run) {
+			this.#halt()
+
+			throw new DOMException('The audio cannot play.', 'NotAllowedError')
+		}
 	}
 
 	/** Pauses the audio at the time that the reader hears. */
@@ -240,6 +249,13 @@ export class AudioPlayback extends EventTarget {
 
 	#ensureContext(): AudioContext {
 		if (this.#context) return this.#context
+
+		// On iOS, the silent switch mutes the default audio session. The type is
+		// set before the context exists, because a change of the type while a
+		// context exists interrupts that context.
+		const session = (navigator as AudioSessionNavigator).audioSession
+
+		if (session) session.type = 'playback'
 
 		const context = new AudioContext()
 

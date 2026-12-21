@@ -138,6 +138,34 @@ describe('Audio', () => {
 		expect(playback.currentTime).toBeCloseTo(2)
 	})
 
+	it('makes no audio context before the first play, and starts the source inside the play of the gesture', async () => {
+		const { audio, playback } = await renderAudio()
+
+		expect(audio.made).toBe(0)
+
+		expect(audio.sources).toHaveLength(0)
+
+		let start = Promise.resolve()
+
+		act(() => {
+			start = playback.play()
+		})
+
+		// iOS plays only a source that the gesture starts, before any wait.
+		expect(audio.made).toBe(1)
+
+		expect(audio.sources).toHaveLength(1)
+
+		await act(() => start)
+
+		act(() => playback.pause())
+
+		await act(() => playback.play())
+
+		// The next play keeps the context of the first.
+		expect(audio.made).toBe(1)
+	})
+
 	it('holds the time at its start until the sound reaches the speaker', async () => {
 		const { audio, playback } = await renderAudio()
 
@@ -252,6 +280,30 @@ describe('Audio', () => {
 		expect(audio.sources).toHaveLength(0)
 	})
 
+	it('rejects a play of an audio that did not decode, as a media element with no source does', async () => {
+		const audio = stubWebAudio(90)
+
+		audio.failDecode()
+
+		const ref = createRef<AudioPlayback>()
+
+		renderUI(<Audio ref={ref} src="/story.m4a" />)
+
+		await settle()
+
+		const playback = ref.current as AudioPlayback
+
+		let start = Promise.resolve()
+
+		act(() => {
+			start = playback.play()
+		})
+
+		await act(() => expect(start).rejects.toHaveProperty('name', 'NotSupportedError'))
+
+		expect(playback.paused).toBe(true)
+	})
+
 	it('leaves the toggle up and rejects the play when the browser refuses to resume the audio', async () => {
 		const { audio, playback, play } = await renderAudio()
 
@@ -263,11 +315,11 @@ describe('Audio', () => {
 			start = playback.play()
 		})
 
-		await act(() => expect(start).rejects.toThrow('The audio cannot play.'))
+		await act(() => expect(start).rejects.toHaveProperty('name', 'NotAllowedError'))
 
 		expect(play).toBeUnpressed()
 
-		expect(audio.sources).toHaveLength(0)
+		expect(audio.sources[0]?.stopped).toBe(true)
 	})
 
 	it('fires error when the server does not give the audio', async () => {
@@ -290,16 +342,38 @@ describe('Audio', () => {
 		expect(screen.getByRole('slider', { name: 'Seek' })).toHaveAttribute('aria-readonly', 'true')
 	})
 
-	it('plays in the playback audio session, so the silent switch of iOS does not mute it', async () => {
+	it('sets the playback audio session before it makes the context, so the silent switch of iOS does not mute it', async () => {
 		const session = { type: 'auto' }
 
 		vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { audioSession: session }))
 
-		const { playback } = await renderAudio()
+		stubWebAudio(90)
 
-		await act(() => playback.play())
+		const types: string[] = []
 
-		expect(session.type).toBe('playback')
+		const Stub = AudioContext
+
+		// A change of the type after the context exists interrupts the context on iOS.
+		vi.stubGlobal(
+			'AudioContext',
+			class extends Stub {
+				constructor() {
+					super()
+
+					types.push(session.type)
+				}
+			},
+		)
+
+		const ref = createRef<AudioPlayback>()
+
+		renderUI(<Audio ref={ref} src="/story.m4a" />)
+
+		await settle()
+
+		await act(() => ref.current?.play())
+
+		expect(types).toEqual(['playback'])
 	})
 
 	it('never reads a time past the sample that the context renders, or past the end', async () => {

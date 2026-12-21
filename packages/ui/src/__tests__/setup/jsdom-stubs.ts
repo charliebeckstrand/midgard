@@ -39,8 +39,8 @@ if (typeof window.IntersectionObserver !== 'function') {
 	window.IntersectionObserver = StubIntersectionObserver
 }
 
-// jsdom has no Web Audio, which the playback of an `Audio` uses. The stub
-// decodes nothing, so a page with an `Audio` renders its player before the
+// jsdom has no Web Audio, which the playback of an `Audio` uses. The stubs
+// decode nothing, so a page with an `Audio` renders its player before the
 // load. A case that plays the audio stubs Web Audio itself
 // (`helpers/stub-web-audio.ts`).
 if (typeof window.AudioContext !== 'function') {
@@ -56,7 +56,9 @@ if (typeof window.AudioContext !== 'function') {
 		close(): Promise<void> {
 			return Promise.resolve()
 		}
+	}
 
+	class PendingOfflineAudioContext {
 		decodeAudioData(): Promise<AudioBuffer> {
 			return new Promise(() => {})
 		}
@@ -66,6 +68,12 @@ if (typeof window.AudioContext !== 'function') {
 		writable: true,
 		configurable: true,
 		value: PendingAudioContext,
+	})
+
+	Object.defineProperty(window, 'OfflineAudioContext', {
+		writable: true,
+		configurable: true,
+		value: PendingOfflineAudioContext,
 	})
 }
 
