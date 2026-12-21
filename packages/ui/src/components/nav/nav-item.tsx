@@ -10,6 +10,7 @@ import { k } from '../../recipes/kata/nav'
 import { hasContent } from '../../utilities/children'
 import { Button } from '../button'
 import { Icon } from '../icon'
+import { useNavBar } from './context'
 import type { NavItemProps } from './use-nav-item'
 import { useNavItem } from './use-nav-item'
 
@@ -43,7 +44,7 @@ export type NavMenuItemProps = OmitEach<NavItemProps, 'value'> & {
  * the item does not change the selection or close the offcanvas. In a
  * {@link NavBar}, the item that is current at the mount is the initial scroll
  * target of the row (`scroll-initial-target`), so the first layout puts it in
- * view.
+ * view. An item that becomes current later scrolls into view.
  *
  * The height, the text, and the icon take the step of the nearest density
  * scope. At `md` the item is `p-2` with `text-base` and a `size-5` icon. Each
@@ -75,7 +76,15 @@ export function NavItem({
 		ariaCurrent,
 		indicator: { ref: indicatorRef, tapHandlers },
 		handleClick,
-	} = useNavItem({ current, value, href: props.href, match, closeOnClick, onClick })
+	} = useNavItem({
+		current,
+		value,
+		href: props.href,
+		match,
+		closeOnClick,
+		onClick,
+		inRow: useNavBar() !== undefined,
+	})
 
 	// Affixes render as siblings of the inner button, not nested inside it; a
 	// slot can host its own interactive element. With an affix present the row

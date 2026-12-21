@@ -3,11 +3,10 @@ import { ResizableGroup, ResizableHandle, ResizablePanel } from '../../component
 import { fireEvent, renderUI } from '../helpers'
 
 /**
- * A pointer drag on a group handle subtracts the widths of the handles of that
- * group from the draggable size. Before, it also subtracted the handles of a
- * group nested in a panel. A nested vertical group in a horizontal group then
- * gave a handle as wide as its panel, so the outer handle moved about twice as
- * far as the pointer.
+ * A pointer drag on a group handle measures the panels of that group, and not
+ * the panels of a group nested in one of them. A nested panel would add its
+ * width to the draggable size, so the outer handle would move less than the
+ * pointer.
  *
  * Rides the real browser because the sizes come from layout, which jsdom does
  * not have.

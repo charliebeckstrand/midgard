@@ -66,6 +66,8 @@ type NavItemOptions = {
 	match?: CurrentPathMatch
 	closeOnClick?: boolean
 	onClick?: NavItemProps['onClick']
+	/** Whether the item is in a row that scrolls on the inline axis, such as a `NavBar`. */
+	inRow?: boolean
 }
 
 /**
@@ -74,7 +76,8 @@ type NavItemOptions = {
  * path binding via `href`. It marks the item that is current at its mount as
  * the initial scroll target (`scroll-initial-target`), and the kata of the
  * scroller puts that item in view at the first layout. No script scrolls at the
- * mount. An item that becomes current later scrolls into view on the block axis.
+ * mount. An item that becomes current later scrolls into view on the block axis,
+ * and in a row (`inRow`) also on the inline axis.
  * It composes the click handler from the user `onClick`, the selection change, and
  * the offcanvas close. A `preventDefault()` in the user `onClick` cancels the
  * offcanvas close, and does not cancel the selection change (CONVENTIONS §3.9).
@@ -98,6 +101,7 @@ export function useNavItem({
 	match,
 	closeOnClick = true,
 	onClick,
+	inRow = false,
 }: NavItemOptions) {
 	const ref = useRef<HTMLSpanElement>(null)
 
@@ -135,8 +139,8 @@ export function useNavItem({
 
 		scrolledRef.current = true
 
-		scrollWithin(ref.current, { block: 'nearest' })
-	}, [isCurrent])
+		scrollWithin(ref.current, { block: 'nearest', inline: inRow ? 'nearest' : undefined })
+	}, [isCurrent, inRow])
 
 	// The selection is the activation of the item, so a consumer
 	// `preventDefault()` does not cancel it. `useOffcanvasClose` owns the rule of

@@ -127,6 +127,57 @@ describe('MapPoint', () => {
 		expect(bySlot(container, 'tooltip-content')).toBeNull()
 	})
 
+	it('lets the map go when the legend puts the pointed mark away', () => {
+		const plat = (hiddenItems: ReadonlySet<string>) => (
+			<MapPlat
+				aria-label="Test map"
+				geography={FIXTURE_GEOJSON}
+				width={400}
+				hiddenItems={hiddenItems}
+				onHiddenItemsChange={() => {}}
+			>
+				<MapPoint id="depot" label="Depot" at={[15, 5]} />
+
+				<MapPoint id="yard" label="Yard" at={[25, 5]} />
+			</MapPlat>
+		)
+
+		const { container, rerender } = renderUI(plat(new Set()))
+
+		fireEvent.pointerEnter(allBySlot(container, 'map-point-hit')[0] as Element, {
+			clientX: 200,
+			clientY: 30,
+		})
+
+		expect(bySlot(container, 'tooltip-content')).not.toBeNull()
+
+		rerender(plat(new Set(['depot'])))
+
+		expect(allBySlot(container, 'map-point')).toHaveLength(1)
+
+		expect(bySlot(container, 'tooltip-content')).toBeNull()
+
+		expect(bySlot(container, 'map-point')?.parentElement).not.toHaveClass(MAP_RECEDE)
+	})
+
+	it('lets the map go when the pointed mark moves to a position with no image', () => {
+		// Mercator puts the south pole at infinity.
+		const plat = (at: [number, number]) => overlayPlat(<MapPoint label="Depot" at={at} />)
+
+		const { container, rerender } = renderUI(plat([15, 5]))
+
+		fireEvent.pointerEnter(bySlot(container, 'map-point-hit') as Element, {
+			clientX: 200,
+			clientY: 30,
+		})
+
+		expect(bySlot(container, 'tooltip-content')).not.toBeNull()
+
+		rerender(plat([0, -90]))
+
+		expect(bySlot(container, 'tooltip-content')).toBeNull()
+	})
+
 	it('keeps the hover when a pointed mark registers again under a new label', () => {
 		const plat = (label: string) => overlayPlat(<MapPoint id="depot" label={label} at={[15, 5]} />)
 

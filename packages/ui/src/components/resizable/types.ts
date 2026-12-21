@@ -7,7 +7,7 @@ import type { AxisPoint } from '../../primitives/touch/touch-axis-intent'
  * @internal
  */
 export type PanelConfig = {
-	/** The panel element's React key, as `Children.toArray` gives it. It names the panel in the set. */
+	/** The panel element's React key, as `flattenFragments` gives it. It names the panel in the set. */
 	key: string
 	defaultSize: number
 	minSize: number

@@ -204,9 +204,15 @@ function giveBack(entry: Entry, target: Element | null): void {
  * getter that finds an element that the commit mounts, thus gives the target.
  *
  * @param returnFocusTo - The element to focus at the close, if any.
+ * @param getOpener - Gives the element that had the focus as the overlay opened.
+ * The hook calls it when the overlay mounts. A field with `autoFocus` has the
+ * focus already at that time.
  * @internal
  */
-export function useFocusReturn(returnFocusTo: RefObject<HTMLElement | null> | undefined): void {
+export function useFocusReturn(
+	returnFocusTo: RefObject<HTMLElement | null> | undefined,
+	getOpener: () => Element | null,
+): void {
 	// The target after the commit that closes or unmounts the overlay. A
 	// `returnFocusTo` that the commit sets counts, and so does an element that
 	// mounts in that commit.
@@ -219,7 +225,7 @@ export function useFocusReturn(returnFocusTo: RefObject<HTMLElement | null> | un
 	useLayoutEffect(() => {
 		// The layout effects of a child run before the effects of its parent. The
 		// initial focus of the overlay thus has not moved the focus yet.
-		const entry = mount(document.activeElement)
+		const entry = mount(getOpener())
 
 		entryRef.current = entry
 
@@ -233,7 +239,7 @@ export function useFocusReturn(returnFocusTo: RefObject<HTMLElement | null> | un
 			// commit add its entry.
 			queueMicrotask(() => giveBack(entry, targetFor(entry)))
 		}
-	}, [])
+	}, [getOpener])
 
 	// A passive effect, so the focus manager has cleared the marks of the page
 	// (an effect cleanup of the same commit), and each overlay that mounts in

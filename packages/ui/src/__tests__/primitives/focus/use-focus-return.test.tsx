@@ -6,7 +6,7 @@ import { act, renderUI, screen } from '../../helpers'
 
 /** A stand-in for a modal overlay: it gives the focus back at its unmount. */
 function Layer({ returnFocusTo }: { returnFocusTo: RefObject<HTMLElement | null> }) {
-	useFocusReturn(returnFocusTo)
+	useFocusReturn(returnFocusTo, () => document.activeElement)
 
 	return <button type="button">Inside</button>
 }

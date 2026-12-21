@@ -454,6 +454,23 @@ describe('requestSignal', () => {
 	)
 })
 
+describe('the range of a timeout', () => {
+	// Node holds a longer delay as 1 ms, and a fraction throws.
+	it('sets no limit past the longest delay that a timer holds', () => {
+		expect(requestSignal(undefined, 2 ** 31).timeout).toBeUndefined()
+
+		expect(requestSignal(undefined, 2 ** 31 - 1).timeout).toBeInstanceOf(AbortSignal)
+	})
+
+	it('takes a timeout of zero', () => {
+		expect(requestSignal(undefined, 0).timeout).toBeInstanceOf(AbortSignal)
+	})
+
+	it('takes a fraction of a millisecond', () => {
+		expect(requestSignal(undefined, 1500.5).timeout).toBeInstanceOf(AbortSignal)
+	})
+})
+
 describe('thrownFailure', () => {
 	// The thrown value is the caller's own reason, which can be anything, so only
 	// the signal says which of the two ended the request.

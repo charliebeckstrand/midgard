@@ -76,7 +76,8 @@ export type TabListProps = AccessibleName &
 /**
  * `role="tablist"` container for `<Tab>` children, or a `role="radiogroup"` in a
  * group that picks a value (see {@link Tabs}). Manages roving focus along
- * the resolved `orientation`, and scopes the `<Mark>` of the
+ * the resolved `orientation`, and with each of the four arrow keys in a radio
+ * group. Scopes the `<Mark>` of the
  * current tab. The mark travels only along that orientation. A MutationObserver keeps at least
  * one tab tabbable as a floor; the single Tab stop itself comes from each
  * `<Tab>`'s roving `tabIndex`. The list of each variant sits in an overflow
@@ -111,12 +112,15 @@ export function TabList({
 	// Roving reads `ref`, so a consumer `ref` joins it, with the tabbable floor.
 	const setList = useComposedRefs(ref, consumerRef, observeTabbableFloor)
 
+	const choice = tabsContext?.choice ?? false
+
+	// The items of a radio group take the arrow keys of the two axes, as native
+	// radios do. A grid of one column steps one item for each of the four keys.
 	const rove = useA11yRoving(ref, {
 		itemSelector: TAB_SELECTOR,
 		orientation,
+		cols: choice ? 1 : undefined,
 	})
-
-	const choice = tabsContext?.choice ?? false
 
 	// In a choice group, the item that an arrow key focuses is also selected, as
 	// a native radio is. The click goes through the handler of the item, so a

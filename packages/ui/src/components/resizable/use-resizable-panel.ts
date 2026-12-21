@@ -15,7 +15,7 @@ type DragState = {
 	handleIndex: number
 	startPos: number
 	startSizes: number[]
-	/** The panel set at the start. A cancel puts back the start sizes only in the same set. */
+	/** The panel set at the start. The start sizes agree only with this set. */
 	panelSet: string
 	availableSize: number
 	/** Whether the group lays out right to left. A horizontal drag then mirrors. */
@@ -24,21 +24,17 @@ type DragState = {
 	orientation: Orientation
 }
 
-// The draggable size of a group is its length less the widths of its handles.
-// Only the group's own handles count: a nested group's handles sit inside a
-// panel, whose size already holds them, and on the cross axis they would add a
-// wrong width.
+// The draggable size of a group is the length that its panels share. The handles,
+// and a gap, a padding, or a border of the group, are not in it. Only the group's
+// own panels count: the panels of a nested group sit inside a panel, whose size
+// already holds them.
 function measureDragRoom(group: HTMLElement, orientation: Orientation): number {
-	const rect = group.getBoundingClientRect()
+	let room = 0
 
-	let room = orientation === 'horizontal' ? rect.width : rect.height
+	for (const panel of group.querySelectorAll(':scope > [data-slot="resizable-panel"]')) {
+		const box = panel.getBoundingClientRect()
 
-	for (const handle of group.querySelectorAll<HTMLElement>(
-		':scope > [data-slot="resizable-handle"]',
-	)) {
-		const box = handle.getBoundingClientRect()
-
-		room -= orientation === 'horizontal' ? box.width : box.height
+		room += orientation === 'horizontal' ? box.width : box.height
 	}
 
 	return room
@@ -375,6 +371,10 @@ export function useResizablePanel({
 		// A coordinate on a new axis does not agree with a start and a length on the
 		// old one, so the drag keeps its last sizes until its release.
 		if (dragRef.current !== drag || drag.orientation !== orientation) return
+
+		// The start sizes and the handle index are of the old panel set, so the drag
+		// moves nothing in a new one.
+		if (drag.panelSet !== panelSet) return
 
 		const pos = drag.orientation === 'horizontal' ? point.x : point.y
 

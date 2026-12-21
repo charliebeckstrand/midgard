@@ -2,8 +2,9 @@
 
 import { fc, test } from '@fast-check/vitest'
 import type { GeoProjection } from 'd3-geo'
-import { geoAlbersUsa, geoArea, geoProjection } from 'd3-geo'
+import { geoAlbersUsa, geoArea, geoOrthographic, geoProjection } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
+import countries50 from 'world-atlas/countries-50m.json'
 import { GEOFENCE_CIRCLE_STEPS } from '../../modules/map/engine/map-constants'
 import {
 	SQUARE_DOT_CORNER,
@@ -234,6 +235,108 @@ describe('rewindFeatures', () => {
 		expect(polygons[1]?.[0]).toEqual(shifted)
 	})
 
+	it('rewinds each polygon that a GeometryCollection holds', () => {
+		const feature: MapFeature = {
+			type: 'Feature',
+			id: 'G',
+			geometry: {
+				type: 'GeometryCollection',
+				geometries: [
+					{ type: 'Point', coordinates: [5, 5] },
+					{ type: 'Polygon', coordinates: [[...CW_EXTERIOR].reverse()] },
+				],
+			},
+		}
+
+		expect(rewindFeatures([feature])[0]?.geometry).toEqual({
+			type: 'GeometryCollection',
+			geometries: [
+				{ type: 'Point', coordinates: [5, 5] },
+				{ type: 'Polygon', coordinates: [CW_EXTERIOR] },
+			],
+		})
+	})
+
+	it('returns a correct GeometryCollection as it arrived', () => {
+		const features: MapFeature[] = [
+			{
+				type: 'Feature',
+				id: 'G',
+				geometry: {
+					type: 'GeometryCollection',
+					geometries: [{ type: 'Polygon', coordinates: [CW_EXTERIOR] }],
+				},
+			},
+		]
+
+		expect(rewindFeatures(features)).toBe(features)
+	})
+
+	it('keeps a region the size of a city block', () => {
+		const block = CW_EXTERIOR.map(([lng, lat]) => [
+			-87.63 + (lng as number) / 10_000,
+			41.88 + (lat as number) / 10_000,
+		])
+
+		const [fixed] = rewindFeatures([polygonFeature('B', [[...block].reverse()])])
+
+		expect(getRings(fixed)).toEqual([block])
+	})
+
+	it('keeps the mainland of Antarctica, whose first ring is a pinhole at the pole', () => {
+		const [antarctica] = rewindFeatures(
+			geographyFeatures(countries50 as never, 'countries').filter(
+				(feature) => feature.properties?.name === 'Antarctica',
+			),
+		)
+
+		const area = geoArea(antarctica as never)
+
+		// The continent and its ice shelves cover about 0.34 sr of the globe.
+		expect(area).toBeGreaterThan(0.25)
+
+		expect(area).toBeLessThan(0.5)
+	})
+
+	it('drops a box around the whole globe, and does not fill its hole', () => {
+		const globe = [
+			[-180, -85],
+			[-180, 85],
+			[180, 85],
+			[180, -85],
+			[-180, -85],
+		]
+
+		const [fixed] = rewindFeatures([polygonFeature('W', [globe, CW_EXTERIOR])])
+
+		expect(getRings(fixed)).toEqual([])
+	})
+
+	it('keeps the ring order of GeoJSON where the plane settles the first ring', () => {
+		// The second ring is larger, but only a first ring that the plane cannot
+		// settle, such as a pinhole, gives up its place.
+		const larger = CW_EXTERIOR.map(([lng, lat]) => [(lng as number) * 2, (lat as number) * 2])
+
+		const [fixed] = rewindFeatures([polygonFeature('K', [CW_EXTERIOR, larger])])
+
+		expect(getRings(fixed)[0]).toEqual(CW_EXTERIOR)
+	})
+
+	it('puts the exterior first where a small hole comes before it', () => {
+		// Both rings are wound correctly, so only the order changes.
+		const hole = [
+			[5, 5],
+			[5.0005, 5],
+			[5.0005, 5.0005],
+			[5, 5.0005],
+			[5, 5],
+		]
+
+		const [fixed] = rewindFeatures([polygonFeature('O', [hole, CW_EXTERIOR])])
+
+		expect(getRings(fixed)).toEqual([CW_EXTERIOR, hole])
+	})
+
 	it('leaves non-polygonal geometry alone', () => {
 		const point: MapFeature = {
 			type: 'Feature',
@@ -268,9 +371,27 @@ describe('rewindFeatures', () => {
 		expect(getRings(fixed)[0]).toEqual(lune)
 	})
 
+	it('measures a ring that spans exactly 180 degrees on the sphere', () => {
+		// The edge between opposite meridians passes over the pole, so the vertex at
+		// 50 degrees is south of it. The plane puts that vertex north of the edge, and
+		// reads the winding backwards.
+		const overPole = [
+			[-90, 10],
+			[90, 10],
+			[0, 50],
+			[-90, 10],
+		]
+
+		const [fixed] = rewindFeatures([polygonFeature('N', [overPole])])
+
+		expect(getRings(fixed)[0]).toEqual(overPole)
+
+		expect(firstRingArea(fixed as MapFeature)).toBeLessThan(HALF_SPHERE)
+	})
+
 	it('keeps a sliver whose planar area is zero but whose spherical area is not', () => {
 		// Collinear along a parallel, so the shoelace cancels to exactly 0 while
-		// the sphere measures ~4.6e-6 sr: thousands of times the degenerate
+		// the sphere measures ~4.6e-6 sr: far above the degenerate
 		// epsilon, and d3 draws it. The drop decision therefore stays on the
 		// spherical measure whatever the plane reports.
 		const alongParallel = [
@@ -412,6 +533,23 @@ describe('projectPoint', () => {
 		const projection = fitProjection('albers-usa', [], 300, 100)
 
 		expect(projectPoint(projection, [-0.13, 51.5])).toBeNull()
+	})
+
+	it.for<{ name: string; at: [number, number] }>([
+		{ name: 'a longitude that is not a number', at: [Number.NaN, 5] },
+		{ name: 'a latitude that is not a number', at: [5, Number.NaN] },
+		{ name: 'the south pole, which mercator puts at infinity', at: [0, -90] },
+	])('is null for $name', ({ at }) => {
+		expect(projectPoint(FITTED, at)).toBeNull()
+	})
+
+	it('is null on the far side of a globe', () => {
+		// The globe faces the meridian of 100 degrees west.
+		const globe = geoOrthographic().rotate([100, 0])
+
+		expect(projectPoint(globe, [-30, 60])).not.toBeNull()
+
+		expect(projectPoint(globe, [60, -30])).toBeNull()
 	})
 })
 
