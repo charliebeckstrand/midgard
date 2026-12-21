@@ -72,6 +72,25 @@ export function wordKeys(parts: readonly HighlightPart[]): string[] {
 }
 
 /**
+ * The start and the end of each word of `parts` in their text, in order.
+ *
+ * @internal
+ */
+export function wordSpans(parts: readonly HighlightPart[]): HighlightRange[] {
+	const spans: HighlightRange[] = []
+
+	let at = 0
+
+	for (const part of parts) {
+		if (part.word) spans.push([at, at + part.text.length])
+
+		at += part.text.length
+	}
+
+	return spans
+}
+
+/**
  * The words of the text that each cue speaks.
  *
  * @param keys - The key of each word of the text, in reading order.

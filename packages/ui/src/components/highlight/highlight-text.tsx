@@ -9,7 +9,7 @@ import { useKeyedValue } from '../../hooks/use-keyed-value'
 import { k } from '../../recipes/kata/highlight'
 import type { HighlightLeaf } from './context'
 import { useHighlight } from './context'
-import { splitWords, wordKeys } from './highlight-words'
+import { splitWords, wordKeys, wordSpans } from './highlight-words'
 
 /** Props for {@link HighlightText}. */
 export type HighlightTextProps = Omit<ComponentProps<'span'>, 'children'> & {
@@ -25,8 +25,8 @@ export type HighlightTextProps = Omit<ComponentProps<'span'>, 'children'> & {
  * @remarks The spans are inline and add no space, so the text wraps and copies
  * as the plain string does, and no glyph moves when a word lights. The spaces
  * and the punctuation stay outside the spans. The lit word takes `data-active`.
- * Inside a `Highlight`, a press on a word moves the media to it, and a press on
- * the lit word resets the read-along. Outside a `Highlight`, no word lights,
+ * Inside a `Highlight`, a press on a word moves the media or the speech to it,
+ * and a press on the lit word resets the read-along. Outside a `Highlight`, no word lights,
  * and a press does nothing.
  */
 export function HighlightText({ text, ref, ...props }: HighlightTextProps) {
@@ -38,7 +38,10 @@ export function HighlightText({ text, ref, ...props }: HighlightTextProps) {
 
 	const parts = useMemo(() => splitWords(text), [text])
 
-	const leaf = useMemo<HighlightLeaf>(() => ({ keys: wordKeys(parts), node }), [parts])
+	const leaf = useMemo<HighlightLeaf>(
+		() => ({ text, keys: wordKeys(parts), spans: wordSpans(parts), node }),
+		[text, parts],
+	)
 
 	useLayoutEffect(() => scope?.register(leaf), [scope, leaf])
 

@@ -75,6 +75,7 @@ Then each radio or checkbox needs only its `value`.
 `heading` · `text` · `shiny-text` · `highlight` · `icon` · `markdown`
 
 > `Highlight` lights each word of its `HighlightText` parts while an audio or a video speaks it, for a read-along.
+> With a `HighlightSpeech`, the speech of the browser reads the parts, and each word that the engine reports lights.
 
 ## Feedback
 
