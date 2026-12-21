@@ -311,6 +311,37 @@ describe('CommandPalette active descendant', () => {
 		expect(input).toHaveActiveDescendant(options[0])
 	})
 
+	it('takes the highlight off a row that became disabled when it moves on', async () => {
+		const palette = (disabled: boolean) => (
+			<CommandPalette open onOpenChange={() => {}}>
+				<CommandPaletteItem>Alpha</CommandPaletteItem>
+				<CommandPaletteItem disabled={disabled}>Beta</CommandPaletteItem>
+			</CommandPalette>
+		)
+
+		const { rerender } = renderUI(palette(false))
+
+		await inputFocused()
+
+		const user = setupUser()
+
+		await user.keyboard('{ArrowDown}{ArrowDown}')
+
+		const [alpha, beta] = screen.getAllByRole('option')
+
+		expect(beta).toHaveAttribute('data-active')
+
+		rerender(palette(true))
+
+		await user.keyboard('{ArrowDown}')
+
+		expect(alpha).toHaveAttribute('aria-selected', 'true')
+
+		expect(beta).not.toHaveAttribute('data-active')
+
+		expect(beta).toHaveAttribute('aria-selected', 'false')
+	})
+
 	// jsdom measures no height, so a page moves the ten rows of the fallback.
 	const PAGED_LABELS = Array.from({ length: 15 }, (_, index) => `Item ${index}`)
 
