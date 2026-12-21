@@ -505,7 +505,12 @@ export function Dashboard({
 		if (width !== store.getState().width) store.setState({ width })
 	})
 
-	const { lift, endLift, commitStep } = useDashboardLift({ store, commit, onDragStart, onDragEnd })
+	const { lift, endLift, readChanged, commitStep } = useDashboardLift({
+		store,
+		commit,
+		onDragStart,
+		onDragEnd,
+	})
 
 	const { context: dndContextProps, cancelDrag } = useDashboardDrag({
 		store,
@@ -528,6 +533,7 @@ export function Dashboard({
 		store,
 		canvasRef,
 		commit: commitStep,
+		readChanged,
 	})
 
 	useDashboardHandle({ ref, store, commit })
@@ -549,9 +555,7 @@ export function Dashboard({
 				if (!readLocked()) resizeTo(...args)
 			},
 			stepTile: (...args: Parameters<typeof stepTile>) => !readLocked() && stepTile(...args),
-			returnTile: (...args: Parameters<typeof returnTile>) => {
-				if (!readLocked()) returnTile(...args)
-			},
+			returnTile: (...args: Parameters<typeof returnTile>) => !readLocked() && returnTile(...args),
 		}),
 		[resizeTo, stepTile, returnTile, readLocked],
 	)

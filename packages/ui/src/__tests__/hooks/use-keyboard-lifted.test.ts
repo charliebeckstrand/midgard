@@ -67,6 +67,33 @@ describe('useKeyboardLifted', () => {
 		expect(focus.mock.calls).toEqual([['b']])
 	})
 
+	// The consumer runs in the return, so its error must not leave the item lifted.
+	it('ends the lift when the return of a cancel throws', () => {
+		vi.spyOn(announcer, 'announce').mockImplementation(() => {})
+
+		const { result } = renderHook(() => useKeyboardLifted<string>(vi.fn(), true, 1))
+
+		act(() => {
+			result.current.toggleLift('a', () => 'A', 'origin')
+
+			result.current.markMoved()
+		})
+
+		act(() => {
+			expect(() =>
+				result.current.cancel(
+					'a',
+					() => 'A',
+					() => {
+						throw new Error('refused')
+					},
+				),
+			).toThrow('refused')
+		})
+
+		expect(result.current.liftedId).toBeNull()
+	})
+
 	// The removed item leaves with the focus, and React sends no blur in a commit.
 	it('ends the lift when the next order holds no lifted item', () => {
 		const onEnd = vi.fn()

@@ -27,6 +27,8 @@ export type DashboardLiftHandlers = {
 	lift: KeyboardLiftBracket
 	/** Ends the live lift. It does nothing when no lift is live. */
 	endLift: () => void
+	/** Whether the board changed from outside since the start of the live lift. */
+	readChanged: () => boolean
 	/** The commit of a step. A step of a live lift records its result in the lift. */
 	commitStep: (cells: readonly DashboardCell[]) => DashboardCommit
 }
@@ -44,6 +46,10 @@ type LiveLift = {
 	 * commit in a later render, so while it holds this value, `layout` is newer.
 	 */
 	stored: readonly DashboardLayoutItem[]
+	/** The cells after the last step that the layout took. */
+	cells: readonly DashboardCell[]
+	/** Whether the board changed from outside before the last step. */
+	changed: boolean
 	/** Whether the last step that the layout took put the cells back to the snapshot. */
 	canceled: boolean
 }
@@ -102,9 +108,13 @@ export function useDashboardLift({
 
 			const { layout } = store.getState()
 
+			const snapshot = [...store.getView().canonical]
+
 			liveRef.current = {
 				id,
-				snapshot: [...store.getView().canonical],
+				snapshot,
+				cells: snapshot,
+				changed: false,
 				layout,
 				stored: layout,
 				canceled: true,
@@ -115,15 +125,34 @@ export function useDashboardLift({
 		[store, end, reportDragStart],
 	)
 
+	// While the store holds the layout from before the last step, it has not taken
+	// the step yet, so the cells of now tell nothing.
+	const readChanged = useCallback(() => {
+		const live = liveRef.current
+
+		if (live === null || live.changed) return live !== null
+
+		return (
+			store.getState().layout !== live.stored &&
+			!sameGeometry(store.getView().canonical, live.cells)
+		)
+	}, [store])
+
 	// The store takes the saved layout in a later commit, so the lift records the
 	// result of each step.
 	const commitStep = useCallback(
 		(cells: readonly DashboardCell[]) => {
+			const changed = readChanged()
+
 			const result = commitCells(cells)
 
 			const live = liveRef.current
 
 			if (live !== null && result.kept) {
+				live.changed = changed
+
+				live.cells = cells
+
 				live.layout = result.layout
 
 				live.stored = store.getState().layout
@@ -133,10 +162,10 @@ export function useDashboardLift({
 
 			return result
 		},
-		[store, commitCells],
+		[store, commitCells, readChanged],
 	)
 
 	const lift = useMemo(() => ({ onStart: start, onEnd: end }), [start, end])
 
-	return { lift, endLift: end, commitStep }
+	return { lift, endLift: end, readChanged, commitStep }
 }

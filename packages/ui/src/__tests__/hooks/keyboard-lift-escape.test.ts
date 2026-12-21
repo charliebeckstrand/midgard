@@ -62,7 +62,7 @@ function setupList() {
 			enabled: true,
 		})
 
-		return { ...keyboard, items }
+		return { ...keyboard, items, setItems }
 	})
 
 	const press = (id: string, key: string, repeat = false) => {
@@ -108,7 +108,7 @@ function setupBoard() {
 			enabled: true,
 		})
 
-		return { ...keyboard, columns }
+		return { ...keyboard, columns, setColumns }
 	})
 
 	const press = (id: string, key: string, repeat = false) => {
@@ -222,6 +222,66 @@ describe('Escape on a keyboard lift', () => {
 		expect(result.current.liftedCardId).toBeNull()
 
 		expect(lastAnnouncement()).toMatch(/^Returned .*to position 1 of 2/)
+	})
+
+	// The app can change the items during a lift, as live data does. Escape puts back
+	// only the lifted item.
+	it('keeps a list item that arrives during the lift', () => {
+		const { result, press, onReorder } = setupList()
+
+		press('a', ' ')
+
+		press('a', 'ArrowDown')
+
+		act(() => result.current.setItems((items) => [{ id: 'new' }, ...items]))
+
+		press('a', 'Escape')
+
+		expect(onReorder).toHaveBeenLastCalledWith(['new', 'a', 'b', 'c'], { key: 'a', from: 2, to: 1 })
+
+		expect(lastAnnouncement()).toMatch(/^Returned .*to position 2 of 4\.$/)
+	})
+
+	it('keeps the cards that come and go during the lift', () => {
+		const { result, press } = setupBoard()
+
+		press('a1', ' ')
+
+		press('a1', 'ArrowRight')
+
+		act(() =>
+			result.current.setColumns([
+				{ id: 'a', items: [{ id: 'a2' }, { id: 'new' }] },
+				{ id: 'b', items: [{ id: 'a1' }] },
+			]),
+		)
+
+		press('a1', 'Escape')
+
+		expect(result.current.columns.map((column) => column.items.map((item) => item.id))).toEqual([
+			['a1', 'a2', 'new'],
+			[],
+		])
+
+		expect(lastAnnouncement()).toMatch(/^Returned .*to position 1 of 3/)
+	})
+
+	it('drops a card whose first column left during the lift', () => {
+		const { result, press, onReorder } = setupBoard()
+
+		press('a1', ' ')
+
+		press('a1', 'ArrowRight')
+
+		act(() => result.current.setColumns((columns) => columns.slice(1)))
+
+		press('a1', 'Escape')
+
+		expect(onReorder).toHaveBeenCalledOnce()
+
+		expect(result.current.liftedCardId).toBeNull()
+
+		expect(lastAnnouncement()).toMatch(/^Dropped /)
 	})
 
 	it('keeps the Kanban moves on Enter', () => {

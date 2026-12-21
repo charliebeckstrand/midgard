@@ -21,7 +21,7 @@ import {
 	describeMove,
 	describeReturn,
 	indexBoard,
-	returnDetail,
+	returnMove,
 } from '../../primitives/sortable/sortable-board'
 import { isHeldActivation } from '../../utilities/keyboard-navigation'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
@@ -108,8 +108,8 @@ function carryCard<T, C extends SortableContainer<T>>(
  * Keyboard reordering and an accessible drag alternative for the {@link Kanban}
  * board (APG grabbed-element pattern). Space lifts a card or drops it, and a
  * live region announces each step. Each step commits through `onReorder`.
- * Enter keeps the moves, and Escape reports the columns of the lift start and the move of the card back there. While a card is lifted, the arrow keys move
- * it in its column and across columns. While no card is lifted, the arrow keys,
+ * Enter keeps the moves, and Escape reports the move of the card back to its place
+ * at the lift start. While a card is lifted, the arrow keys move it in its column and across columns. While no card is lifted, the arrow keys,
  * Home, and End move the focus between cards. Emits the next columns
  * through `onReorder`. Returns the lifted-card state and the card
  * `keydown`/`blur` handlers. The handlers keep their identity: `onCardKeyDown`
@@ -157,7 +157,7 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 		toggleLift,
 		drop,
 		markMoved,
-		takeOrigin,
+		cancel: cancelLift,
 		refocus: refocusCard,
 		endRefocus,
 		onBlur: onCardBlur,
@@ -213,31 +213,20 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 
 		carryCard(board, cardId, key, event, {
 			drop: () => drop(describe),
-			// Escape puts the board back as it was at the lift, as a pointer cancel
+			// Escape puts the card back at its place at the lift, as a pointer cancel
 			// does. A lift with no move only drops.
-			cancel: () => {
-				const origin = takeOrigin()
+			cancel: () =>
+				cancelLift(cardId, describe, (origin) => {
+					const move = returnMove(board, indexBoard(origin, getKey), cardId)
 
-				const originBoard = origin && indexBoard(origin, getKey)
+					if (!move || !onReorder) return false
 
-				const detail = originBoard && returnDetail(board, originBoard, cardId)
+					onReorder(move.containers, move.detail)
 
-				if (origin === null || originBoard === null || detail === null || !onReorder) {
-					drop(describe)
+					announce(describeReturn(intl, names, cardId, move.slot), { assertive: true })
 
-					return
-				}
-
-				onReorder(origin, detail)
-
-				setLiftedCardId(null)
-
-				const slot = currentSlot(originBoard, cardId)
-
-				announce(describeReturn(intl, names, cardId, slot), { assertive: true })
-
-				refocusCard(cardId)
-			},
+					return true
+				}),
 			commit:
 				onReorder &&
 				((move) => {

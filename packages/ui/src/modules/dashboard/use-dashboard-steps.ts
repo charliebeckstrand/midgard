@@ -6,6 +6,7 @@ import { announce } from '../../core/announcer'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
+import { findReturnIndex } from '../../utilities/move-item'
 import type { DashboardCommit } from './dashboard-gesture'
 import { measureGesture } from './dashboard-gesture'
 import {
@@ -16,7 +17,7 @@ import {
 	describeStackMove,
 } from './engine/dashboard-announcements'
 import type { DashboardStep } from './engine/dashboard-drag'
-import { stackPreview, stepPreview } from './engine/dashboard-drag'
+import { dragPreview, stackPreview, stepPreview } from './engine/dashboard-drag'
 import type { DashboardCell } from './engine/dashboard-layout'
 import { readingOrder } from './engine/dashboard-layout'
 import { stepSpan } from './engine/dashboard-resize'
@@ -55,6 +56,8 @@ export type DashboardStepsOptions = {
 	canvasRef: RefObject<HTMLElement | null>
 	/** Commits the cells of a step, and returns what the commit leaves. */
 	commit: (cells: readonly DashboardCell[]) => DashboardCommit
+	/** Whether the board changed from outside since the start of the live lift. */
+	readChanged: () => boolean
 }
 
 /** The move of one step in grid units. The left and right moves follow the screen. */
@@ -142,6 +145,29 @@ function planMove(
 }
 
 /**
+ * The cells that take only the tile `id` back to its place in `origin`, over the
+ * cells of now, or `null` when the tile is gone or does not move. The tile goes
+ * back as a drag to that place does ({@link dragPreview}), and in the re-pack as
+ * a drag to its place in reading order does ({@link stackPreview}).
+ */
+function returnCells(
+	store: DashboardStore,
+	id: string,
+	origin: readonly DashboardCell[],
+	{ x, y }: DashboardCell,
+): readonly DashboardCell[] | null {
+	const { canonical, projected } = store.getView()
+
+	const { columns } = store.getState()
+
+	if (!projected) return dragPreview(canonical, id, x, y, columns)?.cells ?? null
+
+	const index = findReturnIndex(readingOrder(origin), readingOrder(canonical), id)
+
+	return stackPreview(canonical, id, index, columns)
+}
+
+/**
  * The steps of the menu of a tile: a single-pointer path to each move and each
  * resize that a drag gives (WCAG 2.2 SC 2.5.7, and the Equivalent exception of
  * SC 2.5.8 for the thin splitters). Each step reads the board when it runs, and
@@ -161,6 +187,7 @@ export function useDashboardSteps({
 	store,
 	canvasRef,
 	commit,
+	readChanged,
 }: DashboardStepsOptions): DashboardStepHandlers {
 	const intl = useIntl()
 
@@ -203,16 +230,23 @@ export function useDashboardSteps({
 
 	const returnTile = useCallback(
 		(id: string, origin: readonly DashboardCell[]) => {
-			const cell = origin.find((item) => item.id === id)
+			const start = origin.find((item) => item.id === id)
 
-			if (store.getState().gesture !== null || cell === undefined) return
+			if (store.getState().gesture !== null || start === undefined) return false
+
+			// With no outside change, the tiles that a step moved go back too.
+			const cells = readChanged() ? returnCells(store, id, origin, start) : origin
+
+			const cell = cells?.find((item) => item.id === id)
+
+			if (!cells || cell === undefined) return false
 
 			const label = store.getState().demands.get(id)?.label ?? id
 
 			// The re-pack names the place in reading order, and the saved layout names the cell.
 			const say = store.getView().projected
 				? () => {
-						const order = readingOrder(origin)
+						const order = readingOrder(cells)
 
 						return describeStackCancel(intl, label, {
 							position: order.indexOf(id) + 1,
@@ -221,13 +255,15 @@ export function useDashboardSteps({
 					}
 				: () => describeDragCancel(intl, label, cell, store.getState().columns)
 
-			const { kept, failure } = commitCells(origin)
+			const { kept, failure } = commitCells(cells)
 
 			if (kept) announce(say(), { assertive: true })
 
 			if (failure !== undefined) throw failure.error
+
+			return kept
 		},
-		[store, intl, commitCells],
+		[store, intl, commitCells, readChanged],
 	)
 
 	return { tileSteps, stepTile, returnTile }

@@ -945,6 +945,130 @@ describe('Dashboard', () => {
 		expect(onLayout).toHaveBeenCalledExactlyOnceWith(moved)
 	})
 
+	describe('Escape on a lift', () => {
+		/** Renders a board, and gives the call that changes tile c from outside. */
+		function renderLive(initial = GRID, minWidth = 0) {
+			const board: { change?: () => void; layout: DashboardLayoutItem[] } = { layout: initial }
+
+			function Live() {
+				const [value, setValue] = useState(initial)
+
+				board.layout = value
+
+				board.change = () =>
+					setValue((prev) => prev.map((item) => (item.id === 'c' ? { ...item, h: 12 } : item)))
+
+				return (
+					<Dashboard aria-label="Sales" editing layout={{ value, onValueChange: setValue }}>
+						<DashboardTile id="a" title="Revenue" minWidth={minWidth} />
+
+						<DashboardTile id="b" title="Traffic" minWidth={minWidth} />
+
+						<DashboardTile id="c" title="Orders" minWidth={minWidth} />
+					</Dashboard>
+				)
+			}
+
+			renderUI(<Live />)
+
+			const grip = screen.getByRole('button', { name: 'Move Revenue' })
+
+			act(() => grip.focus())
+
+			const press = (key: string) => fireEvent.keyDown(grip, { key })
+
+			return { board, press }
+		}
+
+		const CHANGED = GRID.map((item) => (item.id === 'c' ? { ...item, h: 12 } : item))
+
+		it.each([
+			['after the last step', ['ArrowRight'], []],
+			['before the last step', ['ArrowRight'], ['ArrowRight']],
+		])('puts the tile back and keeps a change %s', (_name, first, then) => {
+			const { board, press } = renderLive()
+
+			press(' ')
+
+			for (const key of first) press(key)
+
+			expect(board.layout).not.toEqual(GRID)
+
+			act(() => board.change?.())
+
+			for (const key of then) press(key)
+
+			press('Escape')
+
+			expect(board.layout.find((item) => item.id === 'a')).toEqual(GRID[0])
+
+			expect(board.layout.find((item) => item.id === 'c')).toEqual(CHANGED[2])
+		})
+
+		// A minimum width wider than the canvas puts the board in the re-pack.
+		it('puts the tile back in reading order in the re-pack', () => {
+			// Traffic has a span of its own, so a drag to its cell does not change places with it.
+			const wide = GRID.map((item) => (item.id === 'b' ? { ...item, w: 12 } : item))
+
+			const { board, press } = renderLive(wide, 2000)
+
+			press(' ')
+
+			press('ArrowDown')
+
+			act(() => board.change?.())
+
+			press('Escape')
+
+			const order = board.layout.toSorted((a, b) => a.y - b.y || a.x - b.x).map((item) => item.id)
+
+			expect(order).toEqual(['a', 'b', 'c'])
+
+			expect(board.layout.find((item) => item.id === 'c')?.h).toBe(12)
+		})
+
+		it('puts back each tile that a step moved when nothing changed from outside', () => {
+			// The step in the re-pack closes the gap over Orders.
+			const gapped = GRID.map((item) => (item.id === 'c' ? { ...item, y: 30 } : item))
+
+			const { board, press } = renderLive(gapped, 2000)
+
+			press(' ')
+
+			press('ArrowDown')
+
+			expect(board.layout.find((item) => item.id === 'c')?.y).not.toBe(30)
+
+			press('Escape')
+
+			expect(board.layout).toEqual(gapped)
+		})
+
+		it('commits the start when the app has not taken the last step yet', () => {
+			const onLayout = vi.fn()
+
+			renderUI(
+				<Dashboard aria-label="Sales" editing layout={{ value: GRID, onValueChange: onLayout }}>
+					<DashboardTile id="a" title="Revenue" />
+
+					<DashboardTile id="b" title="Traffic" />
+
+					<DashboardTile id="c" title="Orders" />
+				</Dashboard>,
+			)
+
+			const grip = screen.getByRole('button', { name: 'Move Revenue' })
+
+			act(() => grip.focus())
+
+			for (const key of [' ', 'ArrowRight', 'Escape']) fireEvent.keyDown(grip, { key })
+
+			expect(onLayout).toHaveBeenCalledTimes(2)
+
+			expect(onLayout.mock.lastCall?.[0]).toEqual(GRID)
+		})
+	})
+
 	it('scrolls the grip of a lifted tile into view after a step', async () => {
 		const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
 

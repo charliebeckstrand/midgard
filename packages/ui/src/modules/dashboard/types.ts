@@ -84,7 +84,9 @@ export type DashboardGestureStart = {
 	/**
 	 * The saved layout at the start. The cancel of a pointer gesture commits
 	 * nothing, so a change from outside during the gesture stays. Escape in a
-	 * keyboard lift commits the layout from the start of the lift.
+	 * keyboard lift commits the layout from the start of the lift. When the
+	 * layout changed from outside during the lift, Escape moves only the tile
+	 * back, as near to its start as it fits, and the outside change stays.
 	 */
 	layout: readonly DashboardLayoutItem[]
 }
@@ -217,10 +219,12 @@ export type DashboardStepHandlers = {
 	stepTile: (id: string, step: DashboardTileStep) => boolean
 	/**
 	 * Commits `origin`, the saved cells from the start of a keyboard lift of the
-	 * tile `id`, and tells the live region where the tile returned. It does
-	 * nothing while a gesture owns the board.
+	 * tile `id`, and tells the live region where the tile returned. When the board
+	 * changed from outside during the lift, only the tile goes back, and the
+	 * change stays. It returns whether the board kept the return. It does nothing
+	 * while a gesture owns the board.
 	 */
-	returnTile: (id: string, origin: readonly DashboardCell[]) => void
+	returnTile: (id: string, origin: readonly DashboardCell[]) => boolean
 }
 
 /**

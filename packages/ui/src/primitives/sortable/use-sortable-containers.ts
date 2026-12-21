@@ -25,7 +25,7 @@ import {
 	indexBoard,
 	namedSlot,
 	overSlot,
-	returnDetail,
+	returnMove,
 	reuseContainerIds,
 	targetContainerIndex,
 } from './sortable-board'
@@ -92,9 +92,9 @@ export function boardAnnouncements<T>(
 		onDragCancel: ({ active }) => {
 			const itemId = id(active.id)
 
-			const slot = currentSlot(indexBoard(startContainers(), getKey), itemId)
+			const move = returnMove(board(), indexBoard(startContainers(), getKey), itemId)
 
-			return describeReturn(intl, names, itemId, slot)
+			return describeReturn(intl, names, itemId, move?.slot ?? null)
 		},
 	}
 }
@@ -158,8 +158,9 @@ export type SortableContainersOptions<T, C extends SortableContainer<T>> = {
  * drag-over. The drop then commits the slot that the preview shows, which is
  * the slot of the item under the pointer, in the same way as a drop in the
  * same container. A drop at the slot where the item came into the container
- * reports nothing more. A cancel after a cross-container move reports the
- * containers from the drag start, so the item goes back.
+ * reports nothing more. A cancel after a cross-container move reports the move
+ * of the item back to its place at the drag start. Each other change to the
+ * containers since then stays.
  *
  * After a cross-container move, the hook ignores an over in the container
  * that the item left. It does this until the frame after the moved containers
@@ -226,8 +227,8 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 
 	const dropContainerId = holderId === originContainerId ? null : holderId
 
-	// The containers at the drag start. A cancel reports them again after a
-	// cross-container move. `null` when no move occurred.
+	// The containers at the drag start. A cancel after a cross-container move
+	// reads the place of the item there. `null` when no move occurred.
 	const originContainers = useRef<C[] | null>(null)
 
 	const startContainers = useRef<C[]>(containers)
@@ -354,17 +355,17 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 		if (ended?.item != null) onDragEnd?.(ended.item)
 	})
 
-	// A cancel reports the containers from the drag start after a
-	// cross-container move, so the item goes back. It reads the item of the live
+	// A cancel after a cross-container move reports the move of the item back to
+	// its place at the drag start. It reads the item of the live
 	// drag, so the unmount can call it with no event.
 	const handleDragCancel = useStableEvent((_event?: DragCancelEvent) => {
 		const { origin, ended } = endDrag()
 
 		if (ended === null) return
 
-		const detail = origin && returnDetail(board, indexBoard(origin, getKey), ended.id)
+		const move = origin && returnMove(board, indexBoard(origin, getKey), ended.id)
 
-		if (origin && detail) onReorder?.(origin, detail)
+		if (move) onReorder?.(move.containers, move.detail)
 
 		if (ended.item !== null) onDragEnd?.(ended.item)
 	})
