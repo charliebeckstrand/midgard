@@ -14,7 +14,7 @@ import type { ToastData } from './types'
  * @param store - The toast list of the provider.
  * @param shown - Whether a viewport shows the toast with the id.
  * @param onRemove - Called with each toast the queue takes out of the list, after the
- * removal. The queue does not name the reason; the provider reads one from the toast.
+ * removal. The queue does not name the reason; the provider does.
  * @returns The queue controls: `start`, `stop`, `unqueue`, and `exited`.
  * @internal
  */
@@ -36,20 +36,21 @@ export function useToastQueue(
 
 	// Removes queued toasts from the head until it removes one that a viewport
 	// shows, and then waits for its exit. Skips an id that left by another route
-	// after it was queued.
+	// after it was queued, and a toast that `dismiss` marked, which leaves when its
+	// mark commits.
 	const advance = useCallback(() => {
 		waitingRef.current = null
 
 		while (queueRef.current.length > 0) {
 			const id = queueRef.current.shift() as string
 
-			const removed = store.get().find((toast) => toast.id === id)
+			const removed = store.get().find((toast) => toast.id === id && !toast.dismissed)
 
 			if (!removed) continue
 
 			if (shown(id)) waitingRef.current = id
 
-			store.set(store.get().filter((toast) => toast.id !== id))
+			store.set(store.get().filter((toast) => toast !== removed))
 
 			onRemove(removed)
 

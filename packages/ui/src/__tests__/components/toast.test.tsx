@@ -1500,7 +1500,7 @@ describe('Toast: useToast behavior', () => {
 			await clock.advance(100)
 
 			// The exit of `A` ends before the viewport commits the mark of `b`, so the
-			// queue removes a marked toast.
+			// queue reaches a marked toast.
 			act(() => {
 				api.dismiss('b')
 
@@ -1510,6 +1510,32 @@ describe('Toast: useToast behavior', () => {
 			})
 
 			expect(onB).toHaveBeenCalledExactlyOnceWith('dismissed')
+		})
+
+		it('dismisses the new toast, and not the marked one, when they share an id', () => {
+			const onFirst = vi.fn()
+
+			const onSecond = vi.fn()
+
+			const api = renderToasts()
+
+			act(() => {
+				api.toast({ id: 'a', title: 'First', onDismiss: onFirst })
+			})
+
+			act(() => {
+				api.dismiss('a')
+
+				api.toast({ id: 'a', title: 'Second', onDismiss: onSecond })
+
+				api.dismiss('a')
+			})
+
+			expect(onFirst).toHaveBeenCalledExactlyOnceWith('dismissed')
+
+			expect(onSecond).toHaveBeenCalledExactlyOnceWith('dismissed')
+
+			expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
 		})
 
 		it('waits for the exit in each viewport that shows the toast', async ({ clock }) => {
@@ -1636,6 +1662,48 @@ describe('Toast: useToast behavior', () => {
 
 			expect(trigger).toHaveFocus()
 		})
+
+		it.each(['after dismiss()', 'in onDismiss'] as const)(
+			'moves focus to a toast that takes the id of a focused toast %s',
+			(route) => {
+				const api = renderToasts()
+
+				const next = () => {
+					api.toast({ id: 'copy', title: 'Copied again', duration: Infinity })
+				}
+
+				const undo = () => {
+					api.dismiss('copy')
+
+					if (route === 'after dismiss()') next()
+				}
+
+				act(() => {
+					api.toast({
+						id: 'copy',
+						title: 'Copied',
+						actions: (
+							<button type="button" onClick={undo}>
+								Undo
+							</button>
+						),
+						onDismiss: route === 'in onDismiss' ? next : undefined,
+					})
+				})
+
+				const button = screen.getByRole('button', { name: 'Undo' })
+
+				act(() => button.focus())
+
+				fireEvent.click(button)
+
+				expect(screen.queryByText('Copied')).not.toBeInTheDocument()
+
+				const item = screen.getByText('Copied again').closest('li')
+
+				expect(item).toContainElement(document.activeElement as HTMLElement)
+			},
+		)
 
 		it('holds the countdown of a toast that gets focus in the commit that mounts it', async ({
 			clock,
