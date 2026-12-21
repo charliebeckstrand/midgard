@@ -348,6 +348,25 @@ describe('DateInput', () => {
 		expect(onValueChange).toHaveBeenLastCalledWith(new Date(2026, 0, 25))
 	})
 
+	it('pads a refused entry when it closes, and reads it invalid', async () => {
+		const { input, user } = renderDateInput({
+			defaultValue: new Date(2026, 11, 25),
+			min: new Date(2026, 5, 1),
+		})
+
+		await user.click(input)
+
+		input.setSelectionRange(2, 2)
+
+		await user.keyboard('{Backspace}')
+
+		await user.tab()
+
+		expect(input).toHaveValue('01/25/2026')
+
+		expect(input).toHaveAttribute('aria-invalid', 'true')
+	})
+
 	it('marks a complete impossible date invalid without emitting it', async () => {
 		const onChange = vi.fn()
 

@@ -311,7 +311,7 @@ export function DateInput({
 			const parsed = commit(closed)
 
 			// A parsed entry shows the canonical text of its value; a refused one
-			// keeps its text and reads invalid.
+			// shows its padded text and reads invalid.
 			setEditingText(parsed || closed === '' ? null : closed)
 
 			// The close ends the entry, so a partial one is refused here where a

@@ -282,8 +282,8 @@ type DateTextEdit = {
  * the caret. A short or an empty segment stays open there, and a full one drops
  * the digits past its length. Thus an edit of the month changes no digit of the
  * day or the year. A separator typed after a digit of a segment steps to the next
- * segment. A paste fills the segments that it replaces, from the first, and drops
- * the rest.
+ * segment. A paste there fills the segments that it replaces, from the first, and
+ * drops the rest.
  *
  * @see {@link padDateText} for the close of a short segment.
  * @internal
