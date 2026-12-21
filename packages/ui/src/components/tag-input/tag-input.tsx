@@ -239,7 +239,8 @@ export type TagInputProps = Omit<
  * At the cap the input is read-only rather than disabled,
  * so the tags stay removable and the control isn't grayed. A blur to the Add
  * button keeps the draft, so the Tab key can reach the button. The draft
- * commits when the focus leaves the button for a different element. Announces
+ * commits when the focus leaves the button for a different element. A blur of
+ * the window, such as a change of the browser tab, keeps the draft too. Announces
  * each add/remove/duplicate/limit outcome to the live region and returns focus
  * to the input after a removal (WCAG 4.1.3, 2.4.3).
  *
@@ -402,6 +403,10 @@ export function TagInput({
 
 			if (event.relatedTarget === addRef.current) return
 
+			// The window lost the focus, such as in a change of the browser tab. The
+			// input keeps its place as the active element, so the draft stays too.
+			if (event.target === document.activeElement) return
+
 			commit(inputValue)
 		},
 		[commit, inputValue, onBlur, setTouched],
@@ -412,6 +417,9 @@ export function TagInput({
 	const handleAddBlur = useCallback(
 		(event: FocusEvent<HTMLButtonElement>) => {
 			if (event.relatedTarget === inputRef.current) return
+
+			// A blur of the window keeps the draft, as in `handleBlur`.
+			if (event.target === document.activeElement) return
 
 			commit(inputValue)
 		},

@@ -163,6 +163,36 @@ describe('TagInput', () => {
 		expect(onChange).toHaveBeenCalledWith([tag])
 	})
 
+	it('keeps the draft when the window loses the focus', async () => {
+		const onValueChange = vi.fn()
+
+		const { container } = renderUI(<TagInput onValueChange={onValueChange} />)
+
+		const input = getInput(container)
+
+		await setupUser().type(input, 'dra')
+
+		// A change of the browser tab blurs the input, and it stays the active element.
+		fireEvent.blur(input)
+
+		expect(input).toHaveFocus()
+
+		expect(input).toHaveValue('dra')
+
+		expect(onValueChange).not.toHaveBeenCalled()
+
+		// The Add button holds the focus for the same draft.
+		await setupUser().tab()
+
+		const add = screen.getByRole('button', { name: /add/i })
+
+		expect(add).toHaveFocus()
+
+		fireEvent.blur(add)
+
+		expect(onValueChange).not.toHaveBeenCalled()
+	})
+
 	it('adds a tag on blur', async () => {
 		const onChange = vi.fn()
 
