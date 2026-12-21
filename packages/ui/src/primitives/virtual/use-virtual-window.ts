@@ -189,9 +189,9 @@ function viewTop(instance: Virtualizer<HTMLElement, Element>): number {
  * scroll correction is a move that keeps the content in view still when the
  * content above it changes. It writes the offset, and it records the write, so that the
  * `scroll` handler reads the next event as the result of this write. It adds
- * the move to `scrollOffset` at once. While a touch on iOS controls the
- * scroller, or the scroller bounces past an edge, it holds the move. It
- * renders the rows shifted by the move, and it writes the move when it can.
+ * the move to `scrollOffset` at once. While a touch on iOS or a wheel in Safari
+ * controls the scroller, or the scroller bounces past an edge, it holds the
+ * move. It renders the rows shifted by the move, and it writes the move when it can.
  * @internal
  */
 type ScrollCorrection = {
@@ -710,8 +710,8 @@ function useWindowVirtualizer(
 		}
 
 		// A correction goes to the nearest offset that the scroller can reach, as a
-		// write of `scrollTop` does. Virtual-core holds a correction while a
-		// touch on iOS controls the scroller, and it renders the rows shifted by
+		// write of `scrollTop` does. Virtual-core holds a correction while a touch on
+		// iOS or a wheel in Safari controls the scroller, and it renders the rows shifted by
 		// the held move. It does not clamp that move. A tap that opened a row of a
 		// list that does not scroll thus held an offset past the end, and the
 		// offset stayed after the touch. A tap that closed the row then rendered

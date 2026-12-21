@@ -193,4 +193,27 @@ describe('useVirtualWindow pitch on the measured path (real browser)', () => {
 
 		expect(rowTop()).toBeCloseTo(before, 0)
 	})
+
+	// CSS ignores a negative height, and the spacer then keeps its old one.
+	it('gives no negative spacer for a held move larger than the rows above the window', async () => {
+		holdSafari()
+
+		const { scroller, top, rerender } = await renderScrolled()
+
+		scroller.scrollTop = 40
+
+		await waitFor(() => expect(scroller.querySelector('[data-key="0"]')).not.toBeNull())
+
+		await settledValue(() => scroller.scrollTop)
+
+		scroller.dispatchEvent(new WheelEvent('wheel', { deltaY: -1, bubbles: true }))
+
+		rerender(<List row={40} before={3} />)
+
+		await frames(2)
+
+		expect(scroller.scrollTop).toBe(40)
+
+		expect(top.dataset.height).toBe('0')
+	})
 })
