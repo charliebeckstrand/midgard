@@ -119,8 +119,8 @@ describe('DescriptionList density', () => {
 		})
 	})
 
-	// A list that is horizontal at the base and vertical from `sm` gives the
-	// details of each pair the gap under their term, not the padding of a pair.
+	// A list can be horizontal at the base and vertical from `sm`. There, the
+	// details of each pair take the gap under their term, not the pair padding.
 	it('pads the details of each pair alike in a list that turns vertical at `sm`', () => {
 		const dl = getSlot(
 			renderUI(
