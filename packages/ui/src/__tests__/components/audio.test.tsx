@@ -321,6 +321,99 @@ describe('Audio', () => {
 		expect(playback.currentTime).toBe(2)
 	})
 
+	it('moves the time on between two steps of the output time, so a short word lights', async () => {
+		const { audio, playback } = await renderAudio()
+
+		const now = vi.spyOn(performance, 'now').mockReturnValue(1000)
+
+		await act(() => playback.play())
+
+		audio.setTime(1)
+
+		audio.holdOutput()
+
+		expect(playback.currentTime).toBeCloseTo(1)
+
+		// The speaker gets its next buffer later, but the sound goes on.
+		now.mockReturnValue(1080)
+
+		audio.setTime(1.2)
+
+		expect(playback.currentTime).toBeCloseTo(1.08)
+
+		// The time never passes the sample that the context renders.
+		now.mockReturnValue(1500)
+
+		expect(playback.currentTime).toBeCloseTo(1.2)
+	})
+
+	it('never moves the time back while the audio plays', async () => {
+		const { audio, playback } = await renderAudio()
+
+		const now = vi.spyOn(performance, 'now').mockReturnValue(1000)
+
+		await act(() => playback.play())
+
+		audio.setTime(1)
+
+		audio.holdOutput()
+
+		expect(playback.currentTime).toBeCloseTo(1)
+
+		now.mockReturnValue(1050)
+
+		audio.setTime(2)
+
+		expect(playback.currentTime).toBeCloseTo(1.05)
+
+		// The next step of the output is behind the estimate.
+		audio.holdOutput(false)
+
+		audio.setLatency(0.98)
+
+		expect(playback.currentTime).toBeCloseTo(1.05)
+	})
+
+	it('pauses the audio while a pointer drags the thumb, and plays on from the new time', async () => {
+		const { container, audio, playback, play, seek } = await renderAudio()
+
+		await act(() => playback.play())
+
+		const mouse = holdPointer(getSlot(container, 'slider-control'), { clientX: 0, clientY: 0 })
+
+		expect(playback.paused).toBe(true)
+
+		expect(play).toBeUnpressed()
+
+		fireEvent.change(seek, { target: { value: '30' } })
+
+		expect(audio.sources).toHaveLength(1)
+
+		await act(async () => mouse.release())
+
+		await settle()
+
+		expect(playback.paused).toBe(false)
+
+		expect(audio.sources[1]?.started?.offset).toBe(30)
+	})
+
+	it('keeps a paused audio paused after a drag', async () => {
+		const { container, playback, seek } = await renderAudio()
+
+		const mouse = holdPointer(getSlot(container, 'slider-control'), { clientX: 0, clientY: 0 })
+
+		fireEvent.change(seek, { target: { value: '30' } })
+
+		await act(async () => mouse.release())
+
+		await settle()
+
+		expect(playback.paused).toBe(true)
+
+		expect(playback.currentTime).toBe(30)
+	})
+
 	it('pauses at the heard time when the system stops the audio', async () => {
 		const { audio, playback, play } = await renderAudio()
 
