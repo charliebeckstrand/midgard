@@ -19,7 +19,7 @@ function renderReadAlong(
 		<>
 			<Highlight words={words} media={media} className="text-base" {...props}>
 				<p style={{ width }}>
-					<HighlightText text={text} />
+					<HighlightText text={text} className="font-medium" />
 				</p>
 			</Highlight>
 			<audio ref={media}>

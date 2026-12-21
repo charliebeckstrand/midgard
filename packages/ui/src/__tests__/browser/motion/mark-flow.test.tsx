@@ -83,4 +83,38 @@ describe('Mark in a flow scope (real Motion)', () => {
 
 		expect(transforms.every((transform) => transform === '')).toBe(true)
 	})
+
+	it.each([
+		{
+			name: 'travels to a larger word on the same line',
+			row: 'items-center',
+			large: 'h-12',
+			fades: 0,
+		},
+		{
+			name: 'dissolves to a taller word on another line',
+			row: 'items-start',
+			large: 'h-15',
+			fades: 1,
+		},
+	])('$name', async ({ row, large, fades }) => {
+		const Sized = ({ current }: { current: 'a' | 'b' }) => (
+			<MarkScope flow>
+				<div data-testid="row" className={`flex gap-8 ${row}`}>
+					<span className="relative h-5 w-20">{current === 'a' && <Mark />}</span>
+					<span className={`relative w-20 ${large}`}>{current === 'b' && <Mark />}</span>
+				</div>
+			</MarkScope>
+		)
+
+		const { rerender } = renderUI(<Sized current="a" />)
+
+		await nextPaint()
+
+		rerender(<Sized current="b" />)
+
+		expect(screen.getByTestId('row').querySelectorAll('[data-slot="mark-fade"]')).toHaveLength(
+			fades,
+		)
+	})
 })

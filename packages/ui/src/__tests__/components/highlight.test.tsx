@@ -55,20 +55,26 @@ function renderReadAlong() {
 function renderLook(look: Pick<HighlightProps, 'variant' | 'color'>) {
 	const media = createRef<HTMLAudioElement>()
 
-	const { container } = renderUI(
+	const read = (next: typeof look) => (
 		<>
-			<Highlight words={WORDS} media={media} {...look}>
+			<Highlight words={WORDS} media={media} {...next}>
 				<HighlightText text="The hare ran." />
 			</Highlight>
 			<audio ref={media}>
 				<track kind="captions" />
 			</audio>
-		</>,
+		</>
 	)
+
+	const { container, rerender } = renderUI(read(look))
 
 	audioAt(media.current as HTMLAudioElement, 0.7)
 
-	return { container, lit: word(container, 'hare') }
+	return {
+		container,
+		lit: word(container, 'hare'),
+		change: (next: typeof look) => rerender(read(next)),
+	}
 }
 
 /** Records each time that the Highlight sets on `audio`. */
@@ -871,6 +877,14 @@ describe('Highlight mark', () => {
 		expect(getSlot(lit, 'mark')).toHaveClass('outline-1', 'outline-blue-500/50')
 
 		expect(lit).toHaveClass('text-zinc-950')
+	})
+
+	it('changes the mark of the lit word with the variant and the color', () => {
+		const { lit, change } = renderLook({})
+
+		change({ variant: 'underline', color: 'violet' })
+
+		expect(getSlot(lit, 'mark')).toHaveClass('bg-violet-600')
 	})
 
 	it('draws a bar in the given color for the underline, and keeps the ink of the text', () => {
