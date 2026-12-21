@@ -85,6 +85,32 @@ describe('Grid page reset on a search', () => {
 
 	const page = () => screen.getByRole('button', { current: 'page' })
 
+	it('returns the page to the first page for a search under client grouping, which shows no pages', async ({
+		clock,
+	}) => {
+		const { user } = clock
+
+		renderUI(
+			<Grid
+				columns={[{ ...(columns[0] as GridColumn<Row>), groupable: true }]}
+				rows={rows}
+				getKey={getKey}
+				groupBy={{ defaultValue: 'name', groupButton: true }}
+				search={{}}
+				pagination={paged}
+			/>,
+		)
+
+		// Each row matches, so the third page still exists after the search.
+		await user.type(screen.getByRole('searchbox'), 'Row')
+
+		await clock.advance(GRID_SEARCH_DEBOUNCE_MS)
+
+		await user.click(screen.getByRole('button', { name: 'Ungroup' }))
+
+		expect(page()).toHaveTextContent('1')
+	})
+
 	it('keeps the page for a search that marks its matches and removes no row', async ({ clock }) => {
 		renderUI(
 			<Grid
