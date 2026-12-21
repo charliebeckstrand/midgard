@@ -58,12 +58,13 @@ import type {
  * next scroll instead of dead-locking. While the rows that show do not fill the
  * viewport, the grid loads one batch after another, with no scroll. With no
  * client search or filter, the fill stops after a few batches, because each
- * batch adds rows and the scroll region is never taller than the screen (see
+ * batch adds rows. The scroll region is never taller than the screen (see
  * {@link GridDataProps.maxHeight}). A failed fill does
  * not fire again on its own. It fires again when you clear
- * {@link GridInfiniteScrollOptions.error}. Another row set (a server sort,
- * filter, or search, or a client filter or search that hides rows) resets the
- * firing state, and a shorter one also scrolls back to the top. The grid knows
+ * {@link GridInfiniteScrollOptions.error}. Another row set resets the firing
+ * state, and a shorter one also scrolls back to the top. Such a set comes from a
+ * server sort, filter, or search, or from a client filter or search that hides
+ * rows. The grid knows
  * another server set by the row keys: rows are gone, and less than half of the
  * old rows stay in their old order. Thus a removed row keeps the scroll
  * position, and so does a server filter that keeps half of the rows or more.

@@ -197,7 +197,8 @@ function initialLoadMoreState(rows: LoadedRows): LoadMoreState {
 }
 
 /**
- * Handles a row-set replacement (see {@link rowsReplaced}). The latch and the
+ * Handles a loaded set that shrinks, which releases the fill latch, and a
+ * row-set replacement (see {@link rowsReplaced}). The latch and the
  * arm belong to the old set, so it clears both, and the next fetch needs fresh
  * overflow-plus-scroll evidence. In a shorter set the old scroll position is
  * meaningless, so it also scrolls back to the top. Otherwise a position deep in
@@ -216,6 +217,10 @@ function resetOnReplacement(
 	const prev = state.rows
 
 	state.rows = rows
+
+	// A latch of the larger set can name the count of the smaller one, as after a
+	// return to the first page. The fill would then hold for good.
+	if (rows.loadedCount < prev.loadedCount) state.requestedCount = -1
 
 	if (!rowsReplaced(prev, rows)) return
 

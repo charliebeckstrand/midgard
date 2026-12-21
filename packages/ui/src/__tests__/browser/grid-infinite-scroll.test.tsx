@@ -516,6 +516,25 @@ describe('grid infinite scroll (real browser)', () => {
 		await waitFor(() => expect(onLoadMore).toHaveBeenCalledTimes(2))
 	})
 
+	it('fills again after a reset to a first page that keeps half of the rows', async () => {
+		const onLoadMore = vi.fn()
+
+		const { container, rerender } = renderUI(ui(allRows.slice(0, 2), { onLoadMore }))
+
+		await waitFor(() => expect(onLoadMore).toHaveBeenCalledTimes(1))
+
+		// The next page overflows the viewport, so the fill stops.
+		rerender(ui(allRows.slice(0, 4), { onLoadMore }))
+
+		const scroll = getSlot(container, 'grid-scroll')
+
+		await waitFor(() => expect(scroll.scrollHeight).toBeGreaterThan(scroll.clientHeight))
+
+		rerender(ui(allRows.slice(0, 2), { onLoadMore }))
+
+		await waitFor(() => expect(onLoadMore).toHaveBeenCalledTimes(2))
+	})
+
 	it('retries a failed fill when the consumer clears the error', async () => {
 		const onLoadMore = vi.fn()
 
