@@ -17,8 +17,8 @@ function samePlainObjects(a: Record<string, unknown>, b: Record<string, unknown>
 }
 
 /**
- * Whether two values that a user edits are the same, such as the value of a
- * form field or of a grid cell and the value that it had. It compares by
+ * Whether two values that a user edits are the same. An example is the value of
+ * a form field or of a grid cell, and the value that it had. It compares by
  * reference first. It then compares a `Date`, a plain array, and a plain
  * object by structure. A `File`, a `Map`, a `Set`, and a class instance match
  * by reference only.

@@ -34,8 +34,8 @@ export type GridHistoryEntry = readonly GridHistoryCell[]
  * The entry of one user action while its async batches are in flight. `cells`
  * holds the cells saved so far, and `refused` the cells that a refused undo or
  * redo puts back. `open` counts the batches that have not settled. `epoch` is
- * the count of the history switches when the action was sent, so a settle after
- * a switch reaches no history of a later switch. @internal
+ * the count of the history switches when the action was sent. A settle after a
+ * switch thus reaches no history of a later switch. @internal
  */
 export type GridPendingEntry = {
 	cells: GridHistoryCell[]

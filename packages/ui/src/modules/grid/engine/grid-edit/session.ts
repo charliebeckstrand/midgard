@@ -190,9 +190,9 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 
 	hold(sessionRow)
 
-	// The row that the session holds when it holds none that is open: the row of
-	// its cell, which the consumer opened again, else the last row that it opened
-	// itself and that is still open.
+	// The row that the session holds when it holds none that is open. The row of
+	// its cell, which the consumer opened again, comes first. The last row that
+	// the session opened itself, and that is still open, comes next.
 	const openRow = (cell: GridActiveEdit | null): SessionRow | null => {
 		const rowKey = cell ? cell.rowKey : [...acquired].at(-1)
 
