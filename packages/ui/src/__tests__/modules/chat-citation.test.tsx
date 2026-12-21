@@ -626,6 +626,31 @@ describe('ChatCitationProvider trigger', () => {
 		expect(onPreviewChange).toHaveBeenCalledExactlyOnceWith(late)
 	})
 
+	it('previews the next citation after the piece under the pointer unmounts with no leave', () => {
+		const onPreviewChange = vi.fn()
+
+		const tree = (citation: ChatCitation) => (
+			<Cited citations={[late, citation]} onPreviewChange={onPreviewChange} trigger="hover" />
+		)
+
+		const { container, rerender } = renderUI(tree(tuesday))
+
+		const [piece] = allBySlot(container, 'chat-citation-piece')
+
+		if (!piece) throw new Error('no piece')
+
+		act(() => move(document.body, piece))
+
+		// The citation now ends before the bold, so its bold piece unmounts.
+		rerender(tree(cite('tue', 'most of them on')))
+
+		expect(piece.isConnected).toBe(false)
+
+		act(() => move(document.body, screen.getByRole('button', { name: 'Twelve stops are late' })))
+
+		expect(onPreviewChange).toHaveBeenLastCalledWith(late)
+	})
+
 	it('sends nothing when a citation with no preview unmounts', () => {
 		const onPreviewChange = vi.fn()
 
