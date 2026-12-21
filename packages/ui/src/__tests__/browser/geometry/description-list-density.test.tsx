@@ -15,7 +15,7 @@ import { getSlot, present, renderUI } from '../../helpers'
  * size at each step (V49). A `separated` pair pads each side of its 1px
  * divider, and a `plain` pair after the first pads only its top. No list pads
  * its outer edges. Before, a `separated` list padded the top of its first pair
- * and the bottom of its last pair, which added to the gap of its parent.
+ * and the bottom of its last pair. This padding added to the gap of its parent.
  * `skeleton-parity.test.tsx` holds the skeleton to the list at each step.
  */
 
@@ -117,5 +117,27 @@ describe('DescriptionList density', () => {
 			top: Array(count).fill('0px'),
 			bottom: Array(count).fill('0px'),
 		})
+	})
+
+	// A list that is horizontal at the base and vertical from `sm` gives the
+	// details of each pair the gap under their term, not the padding of a pair.
+	it('pads the details of each pair alike in a list that turns vertical at `sm`', () => {
+		const dl = getSlot(
+			renderUI(
+				<DescriptionList orientation={{ initial: 'horizontal', sm: 'vertical' }}>
+					<DescriptionTerm>Name</DescriptionTerm>
+					<DescriptionDetails>Wade Cooper</DescriptionDetails>
+					<DescriptionTerm>Email</DescriptionTerm>
+					<DescriptionDetails>wade@example.com</DescriptionDetails>
+				</DescriptionList>,
+			).container,
+			'dl',
+		)
+
+		const details = [...dl.querySelectorAll('dd')].map((cell) => getComputedStyle(cell).paddingTop)
+
+		expect(details).toEqual([details[0], details[0]])
+
+		expect(details[0]).not.toBe('0px')
 	})
 })

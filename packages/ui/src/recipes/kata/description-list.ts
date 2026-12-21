@@ -26,11 +26,10 @@ const { border } = sen
  *
  * `variant` sets two custom properties that the orientations read: the block
  * padding of a pair (`--ui-pair-y`) and the width of the divider
- * (`--ui-pair-rule`). A `separated` list pads each side of each divider, and
- * not the top of the first pair or the bottom of the last pair, so the gap of
- * the parent is the only space above and below the list. A `plain` list has
- * no divider, and each term after the first has `pt-4` above it at `md`. The
- * cells take their divider color from the list.
+ * (`--ui-pair-rule`). A `separated` list pads only each side of each
+ * divider. Thus the gap of the parent is the only space above and below the
+ * list. A `plain` list has no divider, and each term after the first has
+ * `pt-4` above it at `md`. The cells take their divider color from the list.
  *
  * The text and the block padding take the step of the nearest density scope.
  * Under its term, the details have `pt-1` at `md`. Only the last details of a
