@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Mark, MarkScope } from '../../../primitives/mark'
 import { renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
+import { readFade } from '../helpers/mark-fade'
 import { sampleMotionFrames } from '../helpers/motion-frame'
 
 /** Two words of a text, with the mark on the current one. `wrap` puts B on a second line. */
@@ -63,7 +64,12 @@ describe('Mark in a flow scope (real Motion)', () => {
 			() => screen.getByTestId('b'),
 		)
 
-		expect(transforms.some((transform) => transform.startsWith('translate('))).toBe(true)
+		const travels = transforms.filter((transform) => transform.startsWith('translate('))
+
+		expect(travels.length).toBeGreaterThan(0)
+
+		// The two words have one size, and the mark does not stretch between them.
+		for (const transform of travels) expect(transform).toMatch(/scale\(1(?:, 1)?\)$/)
 	})
 
 	it('dissolves, and does not travel, to a word on another line', async () => {
@@ -77,6 +83,9 @@ describe('Mark in a flow scope (real Motion)', () => {
 
 				// The copy of the mark that left paints its fade out at its word.
 				expect(screen.getByTestId('a').querySelector('[data-slot="mark-fade"]')).not.toBeNull()
+
+				// The new mark shows at once, so a brief word also lights.
+				expect(readFade().mark?.getAnimations()).toEqual([])
 			},
 			() => screen.getByTestId('b'),
 		)

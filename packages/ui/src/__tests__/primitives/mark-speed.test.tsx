@@ -4,6 +4,7 @@ import { Segment, SegmentControl, SegmentItem } from '../../components/segment'
 import { MarkSpeedContext } from '../../primitives/mark/context'
 import type { Box, TravelRoute } from '../../primitives/mark/mark-springs'
 import { runTravel } from '../../primitives/mark/mark-springs'
+import { k } from '../../recipes/kata/mark'
 import { fireEvent, renderUI, screen } from '../helpers'
 
 /** A travel of a row of 160 by 40 px down by 120 px. */
@@ -43,6 +44,23 @@ describe('runTravel speed', () => {
 
 	it('plays the spring at the speed that it gets', () => {
 		expect(travelSpeed(0.25)).toBe(0.25)
+	})
+})
+
+describe('runTravel spring', () => {
+	it.each([
+		{ flow: false, spring: k.travel },
+		{ flow: true, spring: k.flow.travel },
+	])('moves on the spring of its scope with flow $flow', ({ flow, spring }) => {
+		runTravel(
+			{ ...ROUTE, flow },
+			() => {},
+			() => {},
+		)
+
+		expect(vi.mocked(animateValue).mock.lastCall?.[0]).toMatchObject({
+			stiffness: spring.stiffness,
+		})
 	})
 })
 

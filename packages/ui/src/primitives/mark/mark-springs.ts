@@ -139,6 +139,8 @@ export type TravelRoute = {
 	rest: { width: number; height: number }
 	corners: MarkCorners
 	toCorners: MarkCorners
+	/** Whether the mark follows a flow of text, so that it takes the travel of `k.flow`. */
+	flow?: boolean
 }
 
 /** One frame of a travel: the box and its corners, on the screen. @internal */
@@ -167,7 +169,8 @@ function travelSpan(from: Span, to: Span, progress: number, extra: number, longe
 /**
  * The box and the corners of one travel at `progress`, from 0 at `route.from`
  * to 1 at `route.to`. Along each axis that the box moves on, it stretches by at
- * most `k.pace.stretch` times the longer of the two boxes at rest. The
+ * most `k.pace.stretch` times the longer of the two boxes at rest, or by
+ * `k.flow.stretch` times in a flow of text. The
  * stretch is also at most half of the distance on that axis, so the edge that
  * leads does not go past the end. The stretch is largest at the middle of the
  * travel and is gone at its end.
@@ -175,18 +178,20 @@ function travelSpan(from: Span, to: Span, progress: number, extra: number, longe
  * @internal
  */
 export function travelFrame(route: TravelRoute, progress: number): TravelFrame {
-	const { from, to, rest, corners, toCorners } = route
+	const { from, to, rest, corners, toCorners, flow } = route
+
+	const { stretch } = flow ? k.flow : k.pace
 
 	const axis = (fromSpan: Span, toSpan: Span, restSize: number): Span => {
 		const base = Math.max(restSize, toSpan.size)
 
 		const distance = Math.abs(toSpan.start + toSpan.size / 2 - fromSpan.start - fromSpan.size / 2)
 
-		const extra = Math.min((k.pace.stretch - 1) * base, distance / 2)
+		const extra = Math.min((stretch - 1) * base, distance / 2)
 
 		// A travel that starts mid-travel starts from a stretched box. It does not
 		// stretch more, and its first frame does not jump.
-		const longest = Math.max(fromSpan.size, k.pace.stretch * base)
+		const longest = Math.max(fromSpan.size, stretch * base)
 
 		return travelSpan(fromSpan, toSpan, progress, extra, longest)
 	}
@@ -217,8 +222,8 @@ export function travelFrame(route: TravelRoute, progress: number): TravelFrame {
 /**
  * Runs the spring of one travel from `route.from` to `route.to`, and gives
  * each frame (`travelFrame`) to `paint`. The position, the size, the stretch,
- * and the corners all move on the one spring `k.travel`, so the box
- * arrives in one motion, at its size at rest. A far travel slows the spring
+ * and the corners all move on the one spring `k.travel`, or `k.flow.travel` in a
+ * flow of text, so the box arrives in one motion, at its size at rest. A far travel slows the spring
  * (`paced`).
  *
  * The first frame paints before the function returns. `onRest` runs once,
@@ -234,7 +239,7 @@ export function runTravel(
 	onRest: () => void,
 	speed = 1,
 ): () => void {
-	const { from, to } = route
+	const { from, to, flow } = route
 
 	const reach: TravelReach = {
 		center: Math.max(
@@ -255,7 +260,7 @@ export function runTravel(
 	paint(travelFrame(route, 0))
 
 	const control = animateNumber(0, 1, {
-		...paced(k.travel, reach),
+		...paced(flow ? k.flow.travel : k.travel, reach),
 		restDelta,
 		onUpdate: (progress) => paint(travelFrame(route, progress)),
 		onComplete: onRest,

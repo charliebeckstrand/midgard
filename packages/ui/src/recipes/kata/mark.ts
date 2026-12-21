@@ -59,5 +59,11 @@ export const k = defineKata(
 		 * item between the two.
 		 */
 		pace: { near: 160, slowest: 2, stretch: 1.1 },
+		/**
+		 * The travel in a scope with `flow`, in place of `travel` and of the
+		 * `stretch` of `pace`. The mark follows text that does not wait for it, so
+		 * the spring is faster, has no give, and does not stretch the mark.
+		 */
+		flow: { travel: spring.follow, stretch: 1 },
 	},
 )
