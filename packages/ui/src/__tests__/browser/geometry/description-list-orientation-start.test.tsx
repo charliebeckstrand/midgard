@@ -10,8 +10,8 @@ import { getSlot, present, renderUI } from '../../helpers'
 /**
  * A DescriptionList starts its first term at one offset from its top edge in
  * each orientation. Two lists side by side then start their first rows at one
- * height. A `plain` list starts the first term at its top edge, and a
- * `separated` list pads the top of each pair.
+ * height. Each variant starts the first term at its top edge, because a
+ * `separated` list pads only each side of each divider.
  */
 function firstRowOffset(orientation: 'horizontal' | 'vertical') {
 	const { container } = renderUI(
