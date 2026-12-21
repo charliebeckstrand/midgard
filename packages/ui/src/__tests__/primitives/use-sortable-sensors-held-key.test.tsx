@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { renderUI } from '../helpers'
 import { SortableHarness, lift } from '../helpers/sortable-harness'
 
@@ -96,5 +96,32 @@ describe('useSortableSensors with a chord', () => {
 		await press(grip, 'Space', ' ')
 
 		expect(onDragEnd).toHaveBeenCalledOnce()
+	})
+	it('gives the chords of the grip back to the document after a drop', async () => {
+		renderUI(<SortableHarness ids={['a', 'b']} />)
+
+		const grip = screen.getByRole('button', { name: 'a' })
+
+		const onKeyDown = vi.fn()
+
+		document.addEventListener('keydown', onKeyDown)
+
+		onTestFinished(() => document.removeEventListener('keydown', onKeyDown))
+
+		await lift(grip)
+
+		onKeyDown.mockClear()
+
+		fireEvent.keyDown(grip, { code: 'Enter', key: 'Enter', ctrlKey: true })
+
+		expect(onKeyDown).not.toHaveBeenCalled()
+
+		await press(grip, 'Space', ' ')
+
+		onKeyDown.mockClear()
+
+		fireEvent.keyDown(grip, { code: 'Enter', key: 'Enter', ctrlKey: true })
+
+		expect(onKeyDown).toHaveBeenCalledOnce()
 	})
 })
