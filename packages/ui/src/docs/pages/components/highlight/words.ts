@@ -3,7 +3,7 @@ import type { HighlightWord } from 'ui/highlight'
 // The words of the audio and their times. Kokoro (Apache 2.0) read the story
 // with its "af_heart" voice, one sentence at a time. A forced alignment of each
 // sentence with pocketsphinx gave the start of each word. Each word ends where
-// the next word starts, so a word stays lit through the pause after it.
+// the next word starts.
 export const words: readonly HighlightWord[] = [
 	{ text: 'The', start: 0.0, end: 0.14 },
 	{ text: 'hare', start: 0.14, end: 0.54 },

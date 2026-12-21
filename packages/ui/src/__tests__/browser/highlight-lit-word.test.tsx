@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { createRef } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import type { HighlightWord } from '../../components/highlight'
 import { Highlight, HighlightText } from '../../components/highlight'
 import { act, allBySlot, renderUI } from '../helpers'
@@ -140,4 +141,78 @@ describe('the lit word of a Highlight (real browser)', () => {
 
 		expect(lines).toBeGreaterThan(0)
 	})
+
+	it('selects no word on the double click that plays it', async () => {
+		const { media, words } = renderPressable()
+
+		await userEvent.dblClick(words[1] as HTMLElement)
+
+		expect(window.getSelection()?.isCollapsed).toBe(true)
+
+		expect(media.currentTime).toBe(1)
+
+		expect(media.play).toHaveBeenCalledOnce()
+	})
+
+	it('keeps the selection of a triple click', async () => {
+		const { words } = renderPressable()
+
+		await userEvent.tripleClick(words[1] as HTMLElement)
+
+		expect(String(window.getSelection())).toContain('slow and steady')
+	})
+
+	it('keeps the selection of a double click on a word that does not play', async () => {
+		const { view } = renderPressable({ media: null })
+
+		await userEvent.dblClick(allBySlot(view.container, 'highlight-word')[1] as HTMLElement)
+
+		expect(String(window.getSelection())).toBe('and')
+
+		await userEvent.dblClick(view.getByText('caption'))
+
+		expect(String(window.getSelection())).toBe('caption')
+	})
 })
+
+/** The fake media of a pressable Highlight: its time, and a spy for play. */
+function makeMedia() {
+	return Object.assign(new EventTarget(), {
+		currentTime: 0,
+		paused: true,
+		play: vi.fn(() => Promise.resolve()),
+		pause: vi.fn(),
+	})
+}
+
+/**
+ * Renders "slow and steady" and a caption in a Highlight. Its cue lights "and"
+ * at 1 second. The media is fake, or absent for `media: null`.
+ */
+function renderPressable({
+	media = makeMedia(),
+}: {
+	media?: ReturnType<typeof makeMedia> | null
+} = {}) {
+	const ref = { current: media }
+
+	const view = renderUI(
+		<Highlight
+			words={[
+				{ text: 'slow', start: 0, end: 1 },
+				{ text: 'and', start: 1, end: 2 },
+			]}
+			media={ref}
+		>
+			<p>
+				<HighlightText text="slow and steady" /> <span>caption</span>
+			</p>
+		</Highlight>,
+	)
+
+	return {
+		view,
+		media: media as ReturnType<typeof makeMedia>,
+		words: allBySlot(view.container, 'highlight-word'),
+	}
+}

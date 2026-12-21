@@ -244,8 +244,11 @@ export function wordStarts(
  * The index of the cue that the media speaks at `time`.
  *
  * @param cues - The cues, in time order.
- * @returns The index, or -1 before the first cue, after the last, and in a
- * pause between two cues.
+ * @returns The index, or -1 before the first cue and after the end of the last.
+ * In a pause between two cues, it gives the cue before the pause.
+ * @remarks A transcript ends each word before the next word starts, so the
+ * time is often in a pause, such as at a comma. The word before the pause
+ * stays lit, so the lit word moves from word to word with no blink.
  * @internal
  */
 export function activeCue(cues: readonly HighlightWord[], time: number): number {
@@ -268,5 +271,7 @@ export function activeCue(cues: readonly HighlightWord[], time: number): number 
 		}
 	}
 
-	return found !== -1 && time < (cues[found] as HighlightWord).end ? found : -1
+	const last = cues.at(-1)
+
+	return last && time >= last.end ? -1 : found
 }
