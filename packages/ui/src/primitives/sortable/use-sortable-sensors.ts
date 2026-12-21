@@ -18,7 +18,7 @@ import { claimEscape } from '../../utilities/layer-stack'
 import { REDUCED_MOTION_QUERY, matchesMediaQuery } from '../../utilities/media-query'
 import { isPrimaryPress } from '../../utilities/primary-press'
 import { useReducedMotionSetting } from '../motion/context'
-import { cancelHeldKeys } from './cancel-held-keys'
+import { cancelHeldKeys } from './sortable-held-keys'
 
 /**
  * Changes the props of a sensor so that the sensor claims Escape while its

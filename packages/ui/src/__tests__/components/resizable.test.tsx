@@ -144,7 +144,19 @@ describe('Resizable', () => {
 	})
 })
 
-describe('Resizable: panel anchor', () => {
+describe('Resizable: anchors', () => {
+	it('takes the slot that a consumer gives a handle', () => {
+		renderUI(
+			<ResizableGroup>
+				<ResizablePanel>A</ResizablePanel>
+				<ResizableHandle data-slot="divider" />
+				<ResizablePanel>B</ResizablePanel>
+			</ResizableGroup>,
+		)
+
+		expect(screen.getByRole('separator')).toHaveAttribute('data-slot', 'divider')
+	})
+
 	it('keeps the slot that the group measures when a consumer gives another', () => {
 		const { container } = renderUI(
 			<ResizableGroup>
