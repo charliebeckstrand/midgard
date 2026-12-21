@@ -25,6 +25,7 @@ import {
 	present,
 	renderUI,
 	setupUser,
+	waitFor,
 } from '../helpers'
 import type { SessionRow } from '../helpers/grid-session'
 import { editorsIn, sessionColumns, sessionRows } from '../helpers/grid-session'
@@ -602,6 +603,58 @@ describe('Grid new row', () => {
 			expect(view.onRowAdd).toHaveBeenCalledExactlyOnceWith({ count: 3 })
 		})
 
+		// The name is required only while the count is over 5.
+		const dependent: GridColumn<SessionRow>[] = [
+			{
+				...(sessionColumns[0] as GridColumn<SessionRow>),
+				required: true,
+				validate: (value, row) => (!value && row.count > 5 ? 'Enter a name' : null),
+			},
+			sessionColumns[1] as GridColumn<SessionRow>,
+		]
+
+		it('drops the error of the empty cell when a later add refuses another cell', async () => {
+			const onRowAdd = vi.fn(async () => [{ rowKey: '', columnId: 'count', error: 'Too few' }])
+
+			const view = renderNewRow({ onRowAdd }, {}, dependent)
+
+			view.type('count', '9')
+
+			view.press('count', 'Enter')
+
+			expect(view.slotCell('name')).toHaveTextContent('Enter a name')
+
+			view.type('count', '3')
+
+			await act(async () => {
+				view.press('count', 'Enter')
+			})
+
+			expect(view.slotCell('count')).toHaveTextContent('Too few')
+
+			expect(view.slotCell('name')).not.toHaveTextContent('Enter a name')
+		})
+
+		it('drops the error of the empty cell when a later add adds nothing', () => {
+			const view = renderNewRow({}, {}, dependent)
+
+			view.type('count', '9')
+
+			view.press('count', 'Enter')
+
+			view.type('count', '')
+
+			act(() => view.slotEditor('count').focus())
+
+			view.press('count', 'Enter')
+
+			expect(view.onRowAdd).not.toHaveBeenCalled()
+
+			expect(view.slotCell('name')).not.toHaveTextContent('Enter a name')
+
+			expect(view.slotEditor('count')).toHaveFocus()
+		})
+
 		it('gives validate no empty cell of a column that is not required', () => {
 			const validate = vi.fn(() => 'Refused')
 
@@ -1147,6 +1200,25 @@ describe('Grid new row', () => {
 			view.press('name', 'Enter')
 
 			expect(view.onRowAdd).toHaveBeenCalledExactlyOnceWith({ name: 'Carol' })
+		})
+
+		it('hides the error while the panel of the editor is open', async () => {
+			const view = renderNewRow({}, {}, [
+				...sessionColumns,
+				{
+					...doneColumn,
+					required: true,
+					validate: (value) => (value === undefined ? 'Pick one' : null),
+				},
+			])
+
+			fireEvent.click(view.getByRole('button', { name: 'Add row' }))
+
+			expect(view.getByRole('alert')).toHaveTextContent('Pick one')
+
+			fireEvent.click(trigger(view))
+
+			await waitFor(() => expect(view.queryByRole('alert')).toBeNull())
 		})
 
 		it('adds false for a pick of No', () => {

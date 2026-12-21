@@ -15,6 +15,7 @@ import {
 	bySlot,
 	deferred,
 	fireEvent,
+	getSlot,
 	present,
 	renderUI,
 	screen,
@@ -24,11 +25,11 @@ import {
 	within,
 } from '../helpers'
 
-type Row = { id: number; name: string; count: number }
+type Row = { id: number; name: string; count: number; done: boolean }
 
 const rows: Row[] = [
-	{ id: 1, name: 'Alice', count: 2 },
-	{ id: 2, name: 'Bob', count: 5 },
+	{ id: 1, name: 'Alice', count: 2, done: false },
+	{ id: 2, name: 'Bob', count: 5, done: true },
 ]
 
 const columns: GridColumn<Row>[] = [
@@ -508,5 +509,22 @@ describe('Grid editing on a phone, with a save that the consumer declines', () =
 		await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Save/ }))
 
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+	})
+})
+
+describe('Grid yes/no field on a phone', () => {
+	it('names the trigger with the label of its field', async () => {
+		const { editRow1 } = renderPhoneGrid({}, [
+			...columns,
+			{ id: 'done', title: 'Done', field: 'done', cell: () => '' },
+		])
+
+		await editRow1()
+
+		const sheet = screen.getByRole('dialog')
+
+		const trigger = getSlot(sheet, 'listbox-button')
+
+		expect(within(sheet).getByText<HTMLLabelElement>('Done').control).toBe(trigger)
 	})
 })
