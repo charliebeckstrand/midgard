@@ -157,32 +157,29 @@ describe('Audio', () => {
 		expect(audio.sources).toHaveLength(1)
 
 		await act(() => start)
+
+		act(() => playback.pause())
+
+		await act(() => playback.play())
+
+		// The next play keeps the context of the first.
+		expect(audio.made).toBe(1)
 	})
 
-	it('closes its audio context at a pause, and makes a new one at the next play', async () => {
+	it('suspends its audio context at a pause, so other audio on the page is not affected', async () => {
 		const { audio, playback } = await renderAudio()
 
 		await act(() => playback.play())
 
+		expect(audio.suspended).toBe(0)
+
 		act(() => playback.pause())
 
-		// An open context holds the audio output of the page on iOS, so other
-		// audio, such as speech synthesis, cannot interrupt it while it waits.
-		expect(audio.closed).toBe(1)
+		// On iOS, a running context holds the audio output of the page, and
+		// speech synthesis interrupts it or is interrupted by it.
+		expect(audio.suspended).toBe(1)
 
-		let start = Promise.resolve()
-
-		act(() => {
-			start = playback.play()
-		})
-
-		expect(audio.made).toBe(2)
-
-		expect(audio.sources).toHaveLength(2)
-
-		await act(() => start)
-
-		expect(playback.paused).toBe(false)
+		expect(audio.closed).toBe(0)
 	})
 
 	it('holds the time at its start until the sound reaches the speaker', async () => {

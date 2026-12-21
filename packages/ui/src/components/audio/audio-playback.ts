@@ -202,8 +202,8 @@ export class AudioPlayback extends EventTarget {
 	}
 
 	/**
-	 * Stops the audio and stops the load. It fires `pause` at the heard time,
-	 * and then `emptied`.
+	 * Stops the audio, stops the load, and closes the audio context. It fires
+	 * `pause` at the heard time, and then `emptied`.
 	 */
 	dispose(): void {
 		// The pause reads the time while the buffer still caps it at the end.
@@ -216,6 +216,10 @@ export class AudioPlayback extends EventTarget {
 		this.#buffer = null
 
 		this.#ready = Promise.resolve(null)
+
+		this.#context?.close().catch(noop)
+
+		this.#context = null
 
 		// The audio is gone, so the time and the length are too.
 		this.#offset = 0
@@ -314,20 +318,18 @@ export class AudioPlayback extends EventTarget {
 		this.#frame = requestAnimationFrame(tick)
 	}
 
-	// Stops the source and the play that waits, closes the context, and fires
-	// `pause`.
+	// Stops the source and the play that waits, suspends the context, and
+	// fires `pause`.
 	#halt() {
 		this.#run++
 
 		this.#stopSource()
 
-		// The playback holds a context only while it plays. On iOS, an open
-		// context holds the audio output of the page, so other audio, such as
-		// speech synthesis, can interrupt it or be interrupted by it. Each play
-		// makes a new context in its gesture.
-		this.#context?.close().catch(noop)
-
-		this.#context = null
+		// On iOS, a running context holds the audio output of the page, also
+		// while it plays nothing. Other audio, such as speech synthesis, then
+		// interrupts it or is interrupted by it. A suspended context holds no
+		// output, and the next play resumes it.
+		this.#context?.suspend().catch(noop)
 
 		cancelAnimationFrame(this.#frame)
 

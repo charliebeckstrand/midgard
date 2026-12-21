@@ -21,6 +21,8 @@ export type StubWebAudio = {
 	readonly made: number
 	/** The number of contexts that the playback closed. */
 	readonly closed: number
+	/** The number of times that the playback suspended a context. */
+	readonly suspended: number
 	/** Sets the context time, in seconds. */
 	setTime(time: number): void
 	/** Sets the time, in seconds, that the sound takes to reach the speaker. */
@@ -68,6 +70,7 @@ export function stubWebAudio(duration: number): StubWebAudio {
 		sources: [] as StubAudioSource[],
 		made: 0,
 		closed: 0,
+		suspended: 0,
 		setTime(next: number) {
 			time = next
 		},
@@ -124,6 +127,12 @@ export function stubWebAudio(duration: number): StubWebAudio {
 			return resumes
 				? Promise.resolve()
 				: Promise.reject(new DOMException('No gesture', 'NotAllowedError'))
+		}
+
+		suspend() {
+			control.suspended++
+
+			return Promise.resolve()
 		}
 
 		close() {
