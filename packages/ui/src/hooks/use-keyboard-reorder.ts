@@ -11,6 +11,7 @@ import {
 } from '../primitives/sortable/sortable-messages'
 import type { ReorderDetail } from '../types/reorder-detail'
 import { clamp } from '../utilities/clamp'
+import { isHeldActivation } from '../utilities/keyboard-navigation'
 import { hasBrowserModifier } from '../utilities/modifier-keys'
 import { moveItem } from '../utilities/move-item'
 import type { KeyboardLiftBracket } from './use-keyboard-lifted'
@@ -188,6 +189,13 @@ export function useKeyboardReorder<T>(options: KeyboardReorderOptions<T>) {
 
 		// A modified key is a browser or OS gesture, never a move.
 		if (hasBrowserModifier(event) || event.shiftKey) return
+
+		// One press lifts or drops once, so the repeats of a held key do nothing.
+		if (isHeldActivation(event)) {
+			event.preventDefault()
+
+			return
+		}
 
 		const { items, getKey, onReorder, focusItem, itemName, stepFor } = options
 

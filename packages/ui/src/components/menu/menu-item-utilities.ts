@@ -1,6 +1,6 @@
 import type { KeyboardEvent, MouseEvent } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
-import { isActivationKey } from '../../utilities/keyboard-navigation'
+import { isHeldActivation } from '../../utilities/keyboard-navigation'
 
 /**
  * Composed click activation for a menu item: runs the consumer's `onClick`
@@ -53,17 +53,6 @@ export function handleMenuItemKeyDown<E extends HTMLElement>(
 		},
 		{ checkForDefaultPrevented: false },
 	)(event)
-}
-
-/**
- * Whether `event` is an auto-repeat of Enter or Space. A key that opens a menu
- * or a submenu moves the focus to its first row, and the repeats of the held
- * key then come to that row. A row does not take them as a choice.
- *
- * @internal
- */
-export function isHeldActivation(event: KeyboardEvent): boolean {
-	return event.repeat && isActivationKey(event.key)
 }
 
 /**

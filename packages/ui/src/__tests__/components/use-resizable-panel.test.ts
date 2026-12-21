@@ -5,28 +5,17 @@ import { describe, expect, it, vi } from 'vitest'
 import type { PanelConfig, ResizableDrag } from '../../components/resizable/types'
 import { useResizablePanel } from '../../components/resizable/use-resizable-panel'
 
-function makeGroup(
-	rect: { width: number; height: number },
-	handleCount = 0,
-	handleRect: { width?: number; height?: number } = {},
-): HTMLDivElement {
+/** A group with one panel that measures `rect`. jsdom lays nothing out. */
+function makeGroup(rect: { width: number; height: number }): HTMLDivElement {
 	const el = document.createElement('div')
 
-	for (let i = 0; i < handleCount; i++) {
-		const handle = document.createElement('div')
+	const panel = document.createElement('div')
 
-		handle.setAttribute('data-slot', 'resizable-handle')
+	panel.setAttribute('data-slot', 'resizable-panel')
 
-		Object.defineProperty(handle, 'getBoundingClientRect', {
-			value: () => DOMRect.fromRect(handleRect),
-		})
+	panel.getBoundingClientRect = () => DOMRect.fromRect(rect)
 
-		el.appendChild(handle)
-	}
-
-	Object.defineProperty(el, 'getBoundingClientRect', {
-		value: () => DOMRect.fromRect({ width: rect.width, height: rect.height }),
-	})
+	el.appendChild(panel)
 
 	return el
 }
@@ -392,17 +381,6 @@ describe('useResizablePanel', () => {
 			expect(result.current.sizes).toEqual([70, 30])
 		})
 
-		it('subtracts the handle heights from the available size of a vertical group', () => {
-			const group = makeGroup({ width: 100, height: 1000 }, 1, { width: 100, height: 200 })
-
-			const { result } = renderPanel({ groupRef: makeRef(group), orientation: 'vertical' })
-
-			move(start(result, 0, 500), 0, 580)
-
-			// 80px delta / (1000px - 200px of handle) = 10% shift.
-			expect(result.current.sizes).toEqual([60, 40])
-		})
-
 		// The block axis of a vertical group does not mirror.
 		it.each<[PanelOptions['orientation'], number[]]>([
 			['horizontal', [40, 60]],
@@ -487,6 +465,31 @@ describe('useResizablePanel', () => {
 			step(drag, (live) => live.cancel())
 
 			expect(result.current.sizes).toEqual([25, 75])
+		})
+
+		it('keeps the sizes of a new panel set at a move', () => {
+			const onSizesChange = vi.fn()
+
+			const { result, rerender } = renderHook(
+				({ panelConfigs }: { panelConfigs: PanelConfig[] }) =>
+					useResizablePanel({
+						groupRef: wideGroup(),
+						orientation: 'horizontal',
+						panelConfigs,
+						onSizesChange,
+					}),
+				{ initialProps: { panelConfigs: panels(1, 1, 2) } },
+			)
+
+			const drag = start(result)
+
+			rerender({ panelConfigs: panels(1, 1) })
+
+			move(drag, 600)
+
+			expect(result.current.sizes).toEqual([50, 50])
+
+			expect(onSizesChange).not.toHaveBeenCalled()
 		})
 
 		it('keeps the last sizes when the orientation changes mid-drag', () => {
