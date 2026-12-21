@@ -138,6 +138,27 @@ describe('Audio', () => {
 		expect(playback.currentTime).toBeCloseTo(2)
 	})
 
+	it('makes no audio context before the first play, and starts the source inside the play of the gesture', async () => {
+		const { audio, playback } = await renderAudio()
+
+		expect(audio.made).toBe(0)
+
+		expect(audio.sources).toHaveLength(0)
+
+		let start = Promise.resolve()
+
+		act(() => {
+			start = playback.play()
+		})
+
+		// iOS plays only a source that the gesture starts, before any wait.
+		expect(audio.made).toBe(1)
+
+		expect(audio.sources).toHaveLength(1)
+
+		await act(() => start)
+	})
+
 	it('holds the time at its start until the sound reaches the speaker', async () => {
 		const { audio, playback } = await renderAudio()
 
@@ -267,7 +288,7 @@ describe('Audio', () => {
 
 		expect(play).toBeUnpressed()
 
-		expect(audio.sources).toHaveLength(0)
+		expect(audio.sources[0]?.stopped).toBe(true)
 	})
 
 	it('fires error when the server does not give the audio', async () => {
@@ -313,13 +334,15 @@ describe('Audio', () => {
 			},
 		)
 
-		renderUI(<Audio src="/story.m4a" />)
+		const ref = createRef<AudioPlayback>()
+
+		renderUI(<Audio ref={ref} src="/story.m4a" />)
 
 		await settle()
 
-		expect(types.at(-1)).toBe('playback')
+		await act(() => ref.current?.play())
 
-		expect(types).not.toContain('auto')
+		expect(types).toEqual(['playback'])
 	})
 
 	it('never reads a time past the sample that the context renders, or past the end', async () => {

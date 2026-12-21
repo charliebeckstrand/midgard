@@ -17,6 +17,8 @@ export type StubAudioSource = {
 export type StubWebAudio = {
 	/** The sources that the playback started, in order. */
 	readonly sources: StubAudioSource[]
+	/** The number of contexts that the playback made. */
+	readonly made: number
 	/** The number of contexts that the playback closed. */
 	readonly closed: number
 	/** Sets the context time, in seconds. */
@@ -39,7 +41,7 @@ export type StubWebAudio = {
 }
 
 /**
- * Stubs `fetch` and `AudioContext`, which jsdom does not have, for the
+ * Stubs `fetch`, `AudioContext`, and `OfflineAudioContext`, which jsdom does not have, for the
  * playback of an `Audio`. Each decode gives an audio of `duration` seconds.
  * The output timestamp gives the context time less the latency, so the heard
  * time stays behind the context time by the latency. A negative latency gives
@@ -64,6 +66,7 @@ export function stubWebAudio(duration: number): StubWebAudio {
 
 	const control = {
 		sources: [] as StubAudioSource[],
+		made: 0,
 		closed: 0,
 		setTime(next: number) {
 			time = next
@@ -99,6 +102,8 @@ export function stubWebAudio(duration: number): StubWebAudio {
 			super()
 
 			last = this
+
+			control.made++
 		}
 
 		destination = {}
@@ -127,10 +132,6 @@ export function stubWebAudio(duration: number): StubWebAudio {
 			return Promise.resolve()
 		}
 
-		decodeAudioData() {
-			return decodes ? Promise.resolve({ duration }) : Promise.reject(new Error('Bad audio'))
-		}
-
 		createBufferSource(): StubAudioSource {
 			const source: StubAudioSource = {
 				buffer: null,
@@ -153,7 +154,15 @@ export function stubWebAudio(duration: number): StubWebAudio {
 		}
 	}
 
+	class StubOfflineAudioContext {
+		decodeAudioData() {
+			return decodes ? Promise.resolve({ duration }) : Promise.reject(new Error('Bad audio'))
+		}
+	}
+
 	vi.stubGlobal('AudioContext', StubAudioContext)
+
+	vi.stubGlobal('OfflineAudioContext', StubOfflineAudioContext)
 
 	vi.stubGlobal(
 		'fetch',
