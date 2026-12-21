@@ -35,8 +35,8 @@ function sheetCell(reference: string, value: unknown): string {
 
 /**
  * The underscore that can start an OOXML escape, such as `_x0041_`. The
- * underscore at the end of the escape is not part of the match, because it can
- * start the next one, or come from the escape of a forbidden character.
+ * underscore at the end of the escape is not part of the match. It can start the
+ * next escape, or come from the escape of a forbidden character.
  */
 const OOXML_ESCAPE_START = /_(?=x[0-9A-Fa-f]{4})/g
 

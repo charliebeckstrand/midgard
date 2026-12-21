@@ -29,8 +29,8 @@ type FillDrag = {
  * range from the source along one axis, the axis of the larger travel (see
  * {@link handleFill}). The release fills the new cells from the source.
  *
- * A change that moves a cell of the grid, such as a sort or a row that joins
- * above the last one, ends the drag with no fill, as it ends the range.
+ * A change that moves a cell of the grid ends the drag with no fill, as it ends
+ * the range. Such a change is a sort, or a row that joins above the last one.
  *
  * @param readLayout - The row keys and the data column ids that the grid shows now.
  * @param readSource - The source block at the press, or `null` for none.

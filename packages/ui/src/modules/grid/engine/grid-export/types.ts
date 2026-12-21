@@ -128,9 +128,9 @@ export type GridExportable<T> = boolean | GridExportEntry<T>[] | GridExportOptio
  *
  * `run` returns nothing for a synchronous export. It returns the in-flight
  * promise when the rows come from an async {@link GridExportOptions.rows}
- * round-trip, and always for the built-in Excel export, which writes the
- * workbook over many tasks. The promise settles once the export has fired (or its fetch failed), so a
- * caller can reflect the pending state.
+ * round-trip. The built-in Excel export always returns it, because it writes
+ * the workbook over many tasks. The promise settles once the export has fired
+ * (or its fetch failed), so a caller can reflect the pending state.
  *
  * Inside a grid it already is reflected. The grid counts its own in-flight
  * exports around every action, whichever surface ran it, and shows an

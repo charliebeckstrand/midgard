@@ -65,6 +65,10 @@ export function useGridRangeDrag({
 		// fill handle reached none, so a click on the handle fills nothing.
 		let reached = false
 
+		// Whether the pointer is still on the pressed fill handle.
+		const onPressedHandle = () =>
+			!reached && document.elementFromPoint(point.x, point.y)?.closest(FILL_HANDLE) != null
+
 		// Hands on the data cell of this grid at a point, if one is there.
 		const extendAt = (x: number, y: number) => {
 			const hit = document.elementFromPoint(x, y)
@@ -93,9 +97,7 @@ export function useGridRangeDrag({
 		// the drag reaches the cells at its edge while the pointer is past it. A
 		// sticky header or new-row slot lies over an edge, so the point clamps
 		// past it, onto the data rows under it.
-		const tick = () => {
-			frame = 0
-
+		const scrollAtEdge = () => {
 			// With no scroll region, the container of the table scrolls, and only
 			// the columns: it is as high as the table.
 			const region = scrollContainerRef.current ?? grid.parentElement
@@ -128,6 +130,15 @@ export function useGridRangeDrag({
 			)
 
 			frame = requestAnimationFrame(tick)
+		}
+
+		// The clamp of the scroll can move the point off the pressed handle, onto a
+		// cell that the pointer did not reach. Thus a pointer that is still on the
+		// handle scrolls nothing.
+		const tick = () => {
+			frame = 0
+
+			if (!onPressedHandle()) scrollAtEdge()
 		}
 
 		const move = (next: globalThis.MouseEvent) => {

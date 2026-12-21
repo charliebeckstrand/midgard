@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import type { GridColumn } from '../../../modules/grid'
+import type { GridColumn, GridContextMenuOptions } from '../../../modules/grid'
 import { Grid } from '../../../modules/grid'
 import { renderUI, screen, waitFor } from '../../helpers'
 
@@ -23,34 +23,36 @@ describe('grid context menu focus return (real browser)', () => {
 	}))
 
 	/** Seats the cursor on the first cell, and opens the menu of the second cell with a real right-click. */
-	const openMenu = vi.defineHelper(async () => {
-		renderUI(
-			<div style={{ paddingInlineEnd: 400, paddingBottom: 300 }}>
-				<button type="button">Outside</button>
-				<Grid
-					columns={columns}
-					rows={rows}
-					getKey={(row) => row.id}
-					navigable
-					contextMenu={{ cell: true }}
-				/>
-			</div>,
-		)
+	const openMenu = vi.defineHelper(
+		async (contextMenu: GridContextMenuOptions<Row> = { cell: true }) => {
+			renderUI(
+				<div style={{ paddingInlineEnd: 400, paddingBottom: 300 }}>
+					<button type="button">Outside</button>
+					<Grid
+						columns={columns}
+						rows={rows}
+						getKey={(row) => row.id}
+						navigable
+						contextMenu={contextMenu}
+					/>
+				</div>,
+			)
 
-		await userEvent.click(screen.getByText('Person 1'))
+			await userEvent.click(screen.getByText('Person 1'))
 
-		const grid = screen.getByRole('grid')
+			const grid = screen.getByRole('grid')
 
-		expect(document.activeElement).toBe(grid)
+			expect(document.activeElement).toBe(grid)
 
-		await userEvent.click(screen.getByText('Person 2'), { button: 'right' })
+			await userEvent.click(screen.getByText('Person 2'), { button: 'right' })
 
-		const menu = await screen.findByRole('menu')
+			const menu = await screen.findByRole('menu')
 
-		await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true))
+			await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true))
 
-		return grid
-	})
+			return grid
+		},
+	)
 
 	it('returns the focus to the grid after Escape', async () => {
 		const grid = await openMenu()
@@ -70,6 +72,20 @@ describe('grid context menu focus return (real browser)', () => {
 		await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
 
 		expect(document.activeElement).toBe(grid)
+	})
+
+	it('leaves the focus on a control that an item moves it to', async () => {
+		const outside = () => screen.getByRole('button', { name: 'Outside', hidden: true })
+
+		await openMenu({
+			cell: () => [{ key: 'move', label: 'Go outside', onAction: () => outside().focus() }],
+		})
+
+		await userEvent.click(screen.getByRole('menuitem', { name: 'Go outside' }))
+
+		await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+
+		expect(document.activeElement).toBe(outside())
 	})
 
 	it('leaves the focus on a control that the press outside the menu takes', async () => {

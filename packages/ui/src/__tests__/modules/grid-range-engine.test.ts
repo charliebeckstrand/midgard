@@ -389,12 +389,25 @@ describe('coercePaste', () => {
 		expect(coercePaste(copied.toISOString(), current)).toEqual({ value: copied })
 
 		expect(coercePaste('2026-11-30', current)).toEqual({ value: new Date(2026, 10, 30) })
+
+		// A leap day, and a year of more than four digits.
+		expect(coercePaste('2028-02-29T10:00', current)).toEqual({ value: new Date(2028, 1, 29, 10) })
+
+		expect(coercePaste('+012026-02-28T00:00:00.000Z', current)).toEqual({
+			value: new Date(Date.UTC(12_026, 1, 28)),
+		})
 	})
 
 	it('refuses a text that does not fit', () => {
 		expect(coercePaste('soon', new Date(2026, 0, 1))).toBeNull()
 
 		expect(coercePaste('2026-02-30', new Date(2026, 0, 1))).toBeNull()
+
+		expect(coercePaste('2026-02-30T10:00', new Date(2026, 0, 1))).toBeNull()
+
+		expect(coercePaste('2026-11-31T00:00:00.000Z', null, new Date(2026, 0, 1))).toBeNull()
+
+		expect(coercePaste('+012026-02-30T00:00:00.000Z', new Date(2026, 0, 1))).toBeNull()
 
 		expect(coercePaste('{"id":2}', { id: 1 })).toBeNull()
 

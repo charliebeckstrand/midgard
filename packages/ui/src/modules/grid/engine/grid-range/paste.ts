@@ -145,16 +145,23 @@ function readNumber(text: string): number | null {
 	return parseNumeric(EXPONENT_NUMBER.test(text) ? Number(text) : text)
 }
 
-/** The start of an ISO date with a time, as a copy writes a `Date`. */
-const ISO_INSTANT = /^(?:\d{4}|[+-]\d{6})-\d{2}-\d{2}T/
+/** An ISO date with a time, as a copy writes a `Date`: its date, and its day of the month. */
+const ISO_INSTANT = /^((?:\d{4}|[+-]\d{6})-\d{2}-(\d{2}))T/
 
 /** The `Date` of an ISO date, with or without a time, or `null` for any other text. */
 function readDate(text: string): Date | null {
-	if (!ISO_INSTANT.test(text)) return readIsoDay(text)
+	const match = ISO_INSTANT.exec(text)
 
-	const date = new Date(text)
+	if (!match) return readIsoDay(text)
 
-	return Number.isNaN(date.getTime()) ? null : date
+	const [, date = '', dayOfMonth = ''] = match
+
+	// V8 reads a day past the end of its month as a day of the next month.
+	if (new Date(date).getUTCDate() !== Number(dayOfMonth)) return null
+
+	const instant = new Date(text)
+
+	return Number.isNaN(instant.getTime()) ? null : instant
 }
 
 /** The value of a text in the kind of `like`, a value that is no text, or `null` when it does not fit. */

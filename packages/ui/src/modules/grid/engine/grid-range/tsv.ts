@@ -43,9 +43,8 @@ export function tsvField(value: string): string {
 
 /**
  * The TSV text of a block of cells: one line for each row, with the fields of
- * a row joined by tabs. An empty last line gets a line break of its own, as a
- * spreadsheet ends each line, because {@link parseTsv} drops one line break at
- * the end. @internal
+ * a row joined by tabs. An empty last line gets a line break of its own, as in a
+ * spreadsheet, because {@link parseTsv} drops one line break at the end. @internal
  */
 export function toTsv(block: readonly (readonly string[])[]): string {
 	const lines = block.map((row) => row.map(tsvField).join('\t'))

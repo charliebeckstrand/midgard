@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import type { GridColumn, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
-import { getSlot, present, renderUI, screen, waitFor } from '../helpers'
+import { frames, getSlot, present, renderUI, screen, waitFor } from '../helpers'
 
 /** The selector of the fill handle. */
 const HANDLE = '[data-slot="grid-fill-handle"]'
@@ -459,7 +459,7 @@ describe('grid fill handle (real browser)', () => {
 		name: `Name ${index + 1}`,
 	}))
 
-	const renderGrid = () => {
+	const renderGrid = (props: Partial<GridProps<Row>> = {}) => {
 		const onCommit = vi.fn()
 
 		renderUI(
@@ -469,6 +469,7 @@ describe('grid fill handle (real browser)', () => {
 				getKey={(row) => row.id}
 				range
 				editable={{ session: 'managed', onCommit }}
+				{...props}
 			/>,
 		)
 
@@ -562,6 +563,42 @@ describe('grid fill handle (real browser)', () => {
 		await userEvent.hover(present(document.querySelector<HTMLElement>(HANDLE), HANDLE), {
 			position: { x: 6, y: 7 },
 		})
+
+		await commands.releasePointer()
+
+		expect(onCommit).not.toHaveBeenCalled()
+	})
+
+	// The hit area of the handle hangs over the next row. In the last column it is
+	// also in the band where a drag scrolls the region, with a height cap or not.
+	it.each([
+		{ grid: 'a grid with no height cap', maxHeight: undefined },
+		{ grid: 'a grid with a height cap', maxHeight: '400px' },
+	])('fills nothing from a click below the last column of $grid', async ({ maxHeight }) => {
+		const onCommit = renderGrid({ maxHeight })
+
+		onTestFinished(() => commands.releasePointer())
+
+		await userEvent.click(cell(1, 'name'))
+
+		const handle = present(document.querySelector<HTMLElement>(HANDLE), HANDLE)
+
+		const box = handle.getBoundingClientRect()
+
+		const point = { x: box.left + 4, y: box.bottom + 5 }
+
+		await commands.pressPointer(HANDLE, { x: 0.5, y: (box.height + 5) / box.height })
+
+		// The point is in the box of the second row and on the handle.
+		expect(point.y).toBeGreaterThan(cell(2, 'name').getBoundingClientRect().top)
+
+		expect(document.elementFromPoint(point.x, point.y)).toBe(handle)
+
+		window.dispatchEvent(
+			new MouseEvent('mousemove', { buttons: 1, clientX: point.x + 1, clientY: point.y }),
+		)
+
+		await frames()
 
 		await commands.releasePointer()
 
