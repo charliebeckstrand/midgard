@@ -222,7 +222,7 @@ export function travelFrame(route: TravelRoute, progress: number): TravelFrame {
 /**
  * Runs the spring of one travel from `route.from` to `route.to`, and gives
  * each frame (`travelFrame`) to `paint`. The position, the size, the stretch,
- * and the corners all move on one spring, so the box arrives in one motion, at
+ * and the corners all move on one spring. Thus the box arrives in one motion, at
  * its size at rest. The spring is `k.travel`, or `k.flow.travel` in a flow of
  * text. A far travel slows the spring (`paced`).
  *
