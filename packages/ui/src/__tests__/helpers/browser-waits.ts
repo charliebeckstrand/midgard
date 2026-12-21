@@ -7,7 +7,7 @@ import type {
 	FunctionExpression,
 	Node,
 	SourceFile,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import {
 	SyntaxKind,
 	isArrayLiteralExpression,
@@ -26,7 +26,7 @@ import {
 	isPropertyAssignment,
 	isVariableDeclaration,
 	isVariableStatement,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import { uiRoot } from './walk-source'
 
 // The scan of `browser-wait-boundary.test.ts`. It reads the parse of one

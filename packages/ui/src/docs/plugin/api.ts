@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { Piscina } from 'piscina'
-import type { Node, TypeReferenceNode, __String } from 'typescript/unstable/ast'
+import type { Node, TypeReferenceNode, __String } from 'typescript/ast'
 import type {
 	Checker,
 	NodeHandle,
@@ -8,7 +8,7 @@ import type {
 	Signature,
 	Symbol as TsSymbol,
 	Type,
-} from 'typescript/unstable/sync'
+} from 'typescript/sync'
 import { densitySteps, isDensityStep } from '../../core/density/steps.ts'
 import type { DensityLevel } from '../../providers/density/context.ts'
 import { levelToStep } from '../../providers/density/context.ts'
@@ -17,9 +17,8 @@ import type { Breakpoint } from '../../utilities/responsive.ts'
 import { BREAKPOINTS } from '../../utilities/responsive.ts'
 
 // The API data of the docs comes from the TypeScript 7 API, which is
-// `typescript/unstable/sync`. Its name says that a minor release can change
-// it, so the version of `typescript` is exact. In the docs, this file is the
-// one file that uses the API.
+// `typescript/sync`. A minor release of TypeScript can change this API, as 7.1
+// did. In the docs, this file is the one file that uses the API.
 
 /** A value of a prop whose type is a union of literals. */
 export type Literal = string | number | boolean
@@ -194,9 +193,9 @@ const LINK = /\{@link\s+([^\s|}]+)\s*\|?\s*([^}]*)\}/g
 
 const CHANGES = { create: 'created', update: 'changed', delete: 'deleted' } as const
 
-type Ts = typeof import('typescript/unstable/sync')
+type Ts = typeof import('typescript/sync')
 
-type Ast = typeof import('typescript/unstable/ast')
+type Ast = typeof import('typescript/ast')
 
 /**
  * Creates the extractor for the `ui` package at `root`. It reads the barrel
@@ -208,31 +207,32 @@ export function createApiExtractor(root: string): ApiExtractor {
 
 	let server: Promise<{ ts: Ts; ast: Ast; api: InstanceType<Ts['API']> }> | undefined
 
-	let snapshot: ReturnType<InstanceType<Ts['API']>['updateSnapshot']> | undefined
+	let snapshot: ReturnType<InstanceType<Ts['API']>['createSnapshot']> | undefined
 
 	// The files that changed after the snapshot.
 	let changes: Record<(typeof CHANGES)[keyof typeof CHANGES], string[]> | undefined
 
 	return {
 		async extract(barrel) {
-			server ??= Promise.all([
-				import('typescript/unstable/sync'),
-				import('typescript/unstable/ast'),
-			]).then(([ts, ast]) => ({ ts, ast, api: new ts.API({ cwd: root }) }))
+			server ??= Promise.all([import('typescript/sync'), import('typescript/ast')]).then(
+				([ts, ast]) => ({ ts, ast, api: new ts.API({ cwd: root }) }),
+			)
 
 			const { ts, ast, api } = await server
 
 			if (!snapshot || changes) {
 				const prev = snapshot
 
-				snapshot = api.updateSnapshot(prev ? { fileChanges: changes } : { openProjects: [config] })
+				snapshot = prev
+					? prev.update({ fileNotifications: changes, ensurePrograms: true })
+					: api.createSnapshot({ openProjects: [config] })
 
 				prev?.dispose()
 
 				changes = undefined
 			}
 
-			const project = snapshot.getProject(config)
+			const project = snapshot.getConfiguredProject(config)
 
 			if (!project) throw new Error(`docs: TypeScript did not open ${config}`)
 

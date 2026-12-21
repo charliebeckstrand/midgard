@@ -1,4 +1,5 @@
 export {
+	type GatewayClient,
 	GatewayError,
 	type Paths,
 	type Schema,

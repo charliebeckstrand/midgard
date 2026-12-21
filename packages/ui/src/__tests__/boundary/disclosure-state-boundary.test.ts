@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Project } from 'typescript/unstable/sync'
+import type { Project } from 'typescript/sync'
 import { afterAll, describe, expect, it } from 'vitest'
 import { startTypeScript } from '../../../scripts/source/ts-server'
 import { openPublicProject, publicBarrels, resolvedSymbol } from '../helpers/public-barrels'

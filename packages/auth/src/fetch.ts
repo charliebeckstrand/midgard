@@ -1,5 +1,6 @@
 import { cookies, headers } from 'next/headers'
 import { unstable_rethrow } from 'next/navigation'
+import type { Client } from 'openapi-fetch'
 import createClient from 'openapi-fetch'
 import { BIFROST_URL, appSigningKey } from './env'
 import type { components, paths } from './openapi'
@@ -16,6 +17,15 @@ export type Paths = paths
 
 /** A named schema of the gateway, such as `Schema<'Passkey'>`. */
 export type Schema<Name extends keyof components['schemas']> = components['schemas'][Name]
+
+/**
+ * A typed client of the gateway for the paths type `P`, which {@link createGatewayClient} makes.
+ *
+ * @remarks
+ * An app names its client with this type, because an app does not depend on
+ * `openapi-fetch`.
+ */
+export type GatewayClient<P extends {}> = Client<P>
 
 // The path of `BIFROST_URL`, such as `/gateway`, or empty. The gateway serves the
 // path after it, so the signature leaves it out.
@@ -46,7 +56,7 @@ const gatewayPath = new URL(BIFROST_URL).pathname.replace(/\/$/, '')
  * A call such as `client.GET('/auth/session')` resolves to `{ data, error, response }`.
  * `data` is set when the status is OK, and `error` holds the body of any other status.
  */
-export function createGatewayClient<P extends {}>() {
+export function createGatewayClient<P extends {}>(): GatewayClient<P> {
 	return createClient<P>({
 		baseUrl: BIFROST_URL,
 		async fetch(request) {

@@ -8,7 +8,7 @@ import type {
 	JSDocLinkCode,
 	JSDocLinkPlain,
 	Node,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import {
 	isIdentifier,
 	isJSDocLink,
@@ -19,7 +19,7 @@ import {
 	isMetaProperty,
 	isPropertyAccessExpression,
 	isQualifiedName,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import { afterAll, describe, expect, it } from 'vitest'
 import { extractComments } from '../../../scripts/source/prose'
 import type { TypeScriptServer } from '../../../scripts/source/ts-server'

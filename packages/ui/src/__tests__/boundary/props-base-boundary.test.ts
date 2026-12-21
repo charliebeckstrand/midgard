@@ -1,10 +1,5 @@
 import { join } from 'node:path'
-import type {
-	JsxTagNameExpression,
-	Node,
-	TypeNode,
-	TypeReferenceNode,
-} from 'typescript/unstable/ast'
+import type { JsxTagNameExpression, Node, TypeNode, TypeReferenceNode } from 'typescript/ast'
 import {
 	SyntaxKind,
 	isArrowFunction,
@@ -31,9 +26,9 @@ import {
 	isTypeLiteralNode,
 	isTypeReferenceNode,
 	isVariableDeclaration,
-} from 'typescript/unstable/ast'
-import type { Project } from 'typescript/unstable/sync'
-import { SymbolFlags } from 'typescript/unstable/sync'
+} from 'typescript/ast'
+import type { Project } from 'typescript/sync'
+import { SymbolFlags } from 'typescript/sync'
 import { afterAll, describe, expect, it } from 'vitest'
 import { startTypeScript } from '../../../scripts/source/ts-server'
 import { isSourceFile, walkSource } from '../../../scripts/source/walk'
@@ -309,10 +304,7 @@ function componentFunction(project: Project, node: Node | undefined, depth = 0):
 
 		const declaration = symbol && resolvedSymbol(checker, symbol).valueDeclaration?.resolve(project)
 
-		const found =
-			declaration && declaration !== node
-				? componentFunction(project, declaration, depth + 1)
-				: undefined
+		const found = componentFunction(project, declaration, depth + 1)
 
 		if (found) return found
 

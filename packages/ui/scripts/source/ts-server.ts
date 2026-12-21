@@ -1,7 +1,8 @@
 import { join } from 'node:path'
-import type { SourceFile } from 'typescript/unstable/ast'
-import type { Project } from 'typescript/unstable/sync'
-import { API } from 'typescript/unstable/sync'
+import type { SourceFile } from 'typescript/ast'
+import { serverFS } from 'typescript/fs'
+import type { Project } from 'typescript/sync'
+import { API } from 'typescript/sync'
 
 // The parse and the checker of TypeScript 7 run in the TypeScript server, not
 // in the test process. A test therefore gets its source files from a project
@@ -10,7 +11,7 @@ import { API } from 'typescript/unstable/sync'
 //
 // The server reads a project from a tsconfig file. This helper writes no file
 // to disk. The text of each config, and each source that a test gives as
-// text, go to the server through the `fs` callback of the API.
+// text, go to the server through the `fs` callbacks of the API.
 
 /**
  * The compiler options of a project that only parses: no library, no import
@@ -73,7 +74,14 @@ export function startTypeScript(
 	const api = new API({
 		cwd: root,
 		fs: {
-			readFile: (file) => texts.get(file) ?? (withhold?.(file) ? '' : undefined),
+			directoryExists: serverFS.useOS,
+			fileExists: (file) => texts.has(file) || serverFS.useOS,
+			getAccessibleEntries: serverFS.useOS,
+			readFile: (file) => texts.get(file) ?? (withhold?.(file) ? '' : serverFS.useOS),
+			realpath: serverFS.useOS,
+			stat: serverFS.fakeStat,
+			writeFile: serverFS.useOS,
+			removeFile: serverFS.useOS,
 		},
 	})
 
@@ -86,7 +94,7 @@ export function startTypeScript(
 
 		texts.set(config, JSON.stringify({ extends: base, compilerOptions, files, include: [] }))
 
-		const project = api.updateSnapshot({ openProjects: [config] }).getProject(config)
+		const project = api.createSnapshot({ openProjects: [config] }).getConfiguredProject(config)
 
 		if (!project) throw new Error(`the TypeScript server did not open ${config}`)
 
