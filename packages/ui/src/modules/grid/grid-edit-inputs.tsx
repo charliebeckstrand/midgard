@@ -1,13 +1,14 @@
 'use client'
 
 import type { KeyboardEvent } from 'react'
-import { Control } from '../../components/control'
 import { Input } from '../../components/input'
 import { Listbox, ListboxLabel, ListboxOption } from '../../components/listbox'
 import { NumberInput } from '../../components/number-input'
 import { ariaAttr } from '../../core/aria-attr'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/grid'
+import { isComposing } from '../../utilities/is-composing'
+import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import type { EditorKind } from './engine/grid-edit/utilities'
 import { gridMessages } from './engine/grid-messages'
 import type { GridEditCell } from './grid-editing-types'
@@ -66,7 +67,9 @@ export type GridEditInputProps = {
  * handles its keys once on the grid `<table>`'s key surface (see
  * `useGridEditing`'s `sessionKeys`). Every editor therefore inherits them: these
  * inferred inputs, the listbox, and an `editCell` slot. The keys bubble past the
- * editor here. Staging is live, so there is no per-cell commit key.
+ * editor here. Staging is live, so there is no per-cell commit key. Escape that
+ * an input method composes belongs to the method, and Escape with Ctrl, Cmd, or
+ * Alt is a shortcut, so neither reverts the cell.
  *
  * @internal
  */
@@ -74,6 +77,8 @@ const editorKeys =
 	({ cancel, managed }: Pick<GridEditInputProps, 'cancel' | 'managed'>) =>
 	(event: KeyboardEvent<HTMLElement>) => {
 		if (event.key !== 'Escape' || managed) return
+
+		if (isComposing(event) || hasBrowserModifier(event)) return
 
 		event.preventDefault()
 
@@ -188,37 +193,35 @@ function GridBooleanEditInput({
 
 	const value = blank ? null : picked
 
-	// The Listbox props take no `invalid`, so a Control marks the trigger invalid.
 	return (
-		<Control severity={error != null ? 'error' : undefined}>
-			<Listbox<string>
-				data-slot="grid-edit-boolean-input"
-				aria-label={ariaLabel}
-				aria-required={ariaAttr(required)}
-				aria-describedby={error != null ? errorId : undefined}
-				className={k.edit.input}
-				value={value}
-				defaultOpen={entered}
-				onValueChange={(next) => {
-					if (next !== null) onValueChange(next === 'true')
-				}}
-				onOpenChange={(open) => {
-					if (!open) commit(undefined)
-				}}
-				onKeyDown={editorKeys({ cancel, managed })}
-				displayValue={(option) => {
-					const label = BOOLEAN_OPTIONS.find((candidate) => candidate.value === option)?.label
+		<Listbox<string>
+			data-slot="grid-edit-boolean-input"
+			aria-label={ariaLabel}
+			required={required}
+			invalid={error != null || undefined}
+			aria-describedby={error != null ? errorId : undefined}
+			className={k.edit.input}
+			value={value}
+			defaultOpen={entered}
+			onValueChange={(next) => {
+				if (next !== null) onValueChange(next === 'true')
+			}}
+			onOpenChange={(open) => {
+				if (!open) commit(undefined)
+			}}
+			onKeyDown={editorKeys({ cancel, managed })}
+			displayValue={(option) => {
+				const label = BOOLEAN_OPTIONS.find((candidate) => candidate.value === option)?.label
 
-					return label ? intl.formatMessage(label) : ''
-				}}
-			>
-				{BOOLEAN_OPTIONS.map((option) => (
-					<ListboxOption key={option.value} value={option.value}>
-						<ListboxLabel>{intl.formatMessage(option.label)}</ListboxLabel>
-					</ListboxOption>
-				))}
-			</Listbox>
-		</Control>
+				return label ? intl.formatMessage(label) : ''
+			}}
+		>
+			{BOOLEAN_OPTIONS.map((option) => (
+				<ListboxOption key={option.value} value={option.value}>
+					<ListboxLabel>{intl.formatMessage(option.label)}</ListboxLabel>
+				</ListboxOption>
+			))}
+		</Listbox>
 	)
 }
 

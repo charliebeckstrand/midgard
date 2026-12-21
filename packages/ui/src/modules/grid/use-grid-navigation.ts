@@ -1143,7 +1143,7 @@ export function useGridNavigation({
 
 			if (cellKey && base.row !== HEADER_ROW_INDEX) {
 				activateOrSelectRow(event, { row: toDataRow(base.row), col: base.col })
-			} else if (event.key === 'Escape' && readActive()) {
+			} else if (event.key === 'Escape' && !event.defaultPrevented && readActive()) {
 				event.preventDefault()
 
 				// The first Escape ends the range, and the next one clears the cursor.

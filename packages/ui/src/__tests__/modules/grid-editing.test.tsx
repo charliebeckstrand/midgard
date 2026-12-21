@@ -18,6 +18,7 @@ import {
 	present,
 	renderUI,
 	setupUser,
+	waitFor,
 } from '../helpers'
 import type { SessionRow } from '../helpers/grid-session'
 import { editorsIn, renderSessionGrid, sessionColumns, sessionRows } from '../helpers/grid-session'
@@ -114,6 +115,46 @@ describe('Grid per-row editing', () => {
 		expect(bySlot(container, 'grid-edit-input')).toHaveAttribute('aria-required', 'true')
 
 		expect(bySlot(container, 'grid-edit-number-input')).not.toHaveAttribute('aria-required')
+	})
+
+	it('marks the trigger of a required yes/no editor aria-required', () => {
+		const { container, editRow1 } = renderGrid([
+			{ id: 'done', title: 'Done', field: 'done', cell: () => '', required: true },
+		])
+
+		editRow1()
+
+		expect(getSlot(container, 'listbox-button')).toHaveAttribute('aria-required', 'true')
+	})
+
+	it('scrolls a new error into view while the message stays', async () => {
+		const { container, editRow1 } = renderGrid([
+			{
+				id: 'name',
+				title: 'Name',
+				field: 'name',
+				cell: (row) => row.name,
+				validate: (value) => (value === 'Alice' ? null : `Refused ${value}`),
+			},
+		])
+
+		editRow1()
+
+		const scrolled: (string | null)[] = []
+
+		vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+			if (this.getAttribute('role') === 'alert') scrolled.push(this.textContent)
+		})
+
+		const input = getSlot<HTMLInputElement>(container, 'grid-edit-input')
+
+		fireEvent.change(input, { target: { value: 'a' } })
+
+		await waitFor(() => expect(scrolled).toEqual(['Refused a']))
+
+		fireEvent.change(input, { target: { value: 'b' } })
+
+		await waitFor(() => expect(scrolled).toEqual(['Refused a', 'Refused b']))
 	})
 
 	it('saves a row (removing it from the set) as one batch of its changed cells', () => {
@@ -3092,6 +3133,14 @@ describe('Grid-owned session beside a grid nested in a detail row', () => {
 
 		expect(view.getByRole('textbox', { name: 'Edit Name, row 4' })).toHaveValue('Bobby')
 	})
+
+	it('keeps the session open on Escape in a cell of the nested grid', () => {
+		const view = renderNested()
+
+		fireEvent.keyDown(view.getByRole('textbox', { name: 'Note Second' }), { key: 'Escape' })
+
+		expect(view.getByRole('textbox', { name: 'Edit Name, row 4' })).toHaveValue('Bobby')
+	})
 })
 
 describe('Grid-owned session keys in a grouped grid', () => {
@@ -3298,5 +3347,254 @@ describe('Grid row actions edit', () => {
 		expect(editorsIn(view.container).length).toBeGreaterThan(0)
 
 		expect(document.activeElement).toBe(view.getByRole('button', { name: 'Open Bob' }))
+	})
+})
+
+/**
+ * The display content of the cell stays under the editor, inert and out of
+ * sight. A control in it is not a control of the editor.
+ */
+describe('Grid editor beside a control in the display content', () => {
+	const linkColumns: GridColumn<SessionRow>[] = [
+		{ id: 'count', title: 'Count', field: 'count', cell: (row) => String(row.count) },
+		{
+			id: 'name',
+			title: 'Name',
+			field: 'name',
+			cell: (row) => <a href={`#${row.id}`}>{row.name}</a>,
+		},
+	]
+
+	it('focuses the editor on entry, not the control under it', () => {
+		const { container, cell } = renderSessionGrid({
+			cols: [
+				{
+					id: 'name',
+					title: 'Name',
+					field: 'name',
+					cell: (row) => <button type="button">{row.name}</button>,
+				},
+			],
+		})
+
+		fireEvent.doubleClick(cell('name'))
+
+		expect(bySlot(container, 'grid-edit-input')).toHaveFocus()
+	})
+
+	it('focuses an editor that is already open on Enter', () => {
+		const { container, cell, getByRole } = renderSessionGrid({ cols: linkColumns })
+
+		fireEvent.doubleClick(cell('name'))
+
+		const grid = getByRole('grid')
+
+		act(() => grid.focus())
+
+		fireEvent.keyDown(grid, { key: 'Enter' })
+
+		expect(bySlot(container, 'grid-edit-input')).toHaveFocus()
+	})
+
+	it('moves to the previous cell on Shift+Tab under cell scope', () => {
+		const { container, cell } = renderSessionGrid({
+			editable: { scope: 'cell' },
+			cols: linkColumns,
+		})
+
+		fireEvent.doubleClick(cell('name'))
+
+		const input = getSlot<HTMLInputElement>(container, 'grid-edit-input')
+
+		act(() => input.focus())
+
+		expect(fireEvent.keyDown(input, { key: 'Tab', shiftKey: true })).toBe(false)
+
+		expect(bySlot(container, 'grid-edit-number-input')).toHaveFocus()
+	})
+})
+
+describe('Grid focus in an editCell slot', () => {
+	const slotColumn = (editCell: GridColumn<SessionRow>['editCell']): GridColumn<SessionRow>[] => [
+		{ id: 'name', title: 'Name', field: 'name', cell: (row) => row.name, editCell },
+		{ id: 'count', title: 'Count', field: 'count', cell: (row) => String(row.count) },
+	]
+
+	it('prefers an input to a button that comes before it, and passes over one that takes no focus', () => {
+		const { container, cell } = renderSessionGrid({
+			cols: slotColumn(() => (
+				<span>
+					<button type="button">clear</button>
+					<input type="hidden" />
+					<input disabled />
+					<input data-slot="slot-input" />
+				</span>
+			)),
+		})
+
+		fireEvent.doubleClick(cell('name'))
+
+		expect(bySlot(container, 'slot-input')).toHaveFocus()
+	})
+
+	it('reads the radios of one set as one control on Tab', () => {
+		const { container, cell } = renderSessionGrid({
+			editable: { scope: 'cell' },
+			cols: slotColumn(() => (
+				<span>
+					<input type="radio" name="pick" data-slot="slot-radio" aria-label="First" />
+					<input type="radio" name="pick" aria-label="Second" />
+				</span>
+			)),
+		})
+
+		fireEvent.doubleClick(cell('name'))
+
+		expect(fireEvent.keyDown(getSlot(container, 'slot-radio'), { key: 'Tab' })).toBe(false)
+
+		expect(bySlot(container, 'grid-edit-number-input')).toHaveFocus()
+	})
+})
+
+describe('Grid Escape in an edit session', () => {
+	const actionColumns: GridColumn<SessionRow>[] = [
+		...sessionColumns,
+		{ id: 'actions', actions: (row) => <button type="button">{`act-${row.id}`}</button> },
+	]
+
+	it.each(['ctrlKey', 'metaKey', 'altKey'])('keeps the session for a press with %s', (modifier) => {
+		const { container, cell } = renderSessionGrid()
+
+		fireEvent.doubleClick(cell('name'))
+
+		const input = getSlot<HTMLInputElement>(container, 'grid-edit-input')
+
+		fireEvent.change(input, { target: { value: 'Alicia' } })
+
+		fireEvent.keyDown(input, { key: 'Escape', [modifier]: true })
+
+		expect(bySlot(container, 'grid-edit-input')).toHaveValue('Alicia')
+	})
+
+	it('abandons the session from a control in a row that does not edit', () => {
+		const { container, cell, getByRole, onCommit } = renderSessionGrid({ cols: actionColumns })
+
+		fireEvent.doubleClick(cell('name'))
+
+		fireEvent.change(getSlot(container, 'grid-edit-input'), { target: { value: 'Alicia' } })
+
+		const action = getByRole('button', { name: 'act-2' })
+
+		act(() => action.focus())
+
+		fireEvent.keyDown(action, { key: 'Escape' })
+
+		expect(editorsIn(container)).toHaveLength(0)
+
+		expect(onCommit).not.toHaveBeenCalled()
+	})
+
+	it('leaves the cursor on the cell as it abandons the session from the tab stop', () => {
+		const { container, cell, getByRole } = renderSessionGrid()
+
+		fireEvent.doubleClick(cell('name'))
+
+		const grid = getByRole('grid')
+
+		act(() => grid.focus())
+
+		fireEvent.keyDown(grid, { key: 'Escape' })
+
+		expect(editorsIn(container)).toHaveLength(0)
+
+		expect(cell('name')).toHaveAttribute('data-active')
+	})
+
+	it.each([
+		['that an input method composes', { isComposing: true }],
+		['with Alt', { altKey: true }],
+	])('keeps the draft of a consumer-owned session for a press %s', (_, extra) => {
+		const { container } = renderSessionGrid({
+			editable: { session: 'manual', rows: new Set([1]) },
+		})
+
+		const input = getSlot<HTMLInputElement>(container, 'grid-edit-input')
+
+		fireEvent.change(input, { target: { value: 'Alicia' } })
+
+		fireEvent.keyDown(input, { key: 'Escape', ...extra })
+
+		expect(input).toHaveValue('Alicia')
+	})
+})
+
+describe('Grid focus return to a control outside the grid', () => {
+	/** A grid whose row 1 opens from a button outside it. */
+	function renderOutside(disables: boolean) {
+		function Harness() {
+			const [rows, setRows] = useState<Set<string | number>>(new Set())
+
+			return (
+				<>
+					<button
+						type="button"
+						disabled={disables && rows.size > 0}
+						onClick={() => setRows(new Set([1]))}
+					>
+						<span>open</span>
+					</button>
+					<Grid
+						columns={sessionColumns}
+						rows={sessionRows}
+						getKey={(row) => row.id}
+						editable={{ session: 'managed', rows, onRowsChange: setRows, onCommit: () => {} }}
+					/>
+				</>
+			)
+		}
+
+		const view = renderUI(<Harness />)
+
+		const button = view.getByRole('button', { name: 'open' })
+
+		const input = () => getSlot<HTMLInputElement>(view.container, 'grid-edit-input')
+
+		return { ...view, button, input }
+	}
+
+	it('gives the tab stop for a button that is disabled as the session ends', () => {
+		const view = renderOutside(true)
+
+		act(() => view.button.focus())
+
+		fireEvent.pointerDown(view.button)
+
+		fireEvent.click(view.button)
+
+		act(() => view.input().focus())
+
+		// The consumer keeps the button disabled until the exit renders.
+		fireEvent.keyDown(view.input(), { key: 'F2' })
+
+		expect(editorsIn(view.container)).toHaveLength(0)
+
+		expect(view.getByRole('grid')).toHaveFocus()
+	})
+
+	// Safari does not focus a button that a tap presses, so no focus names it.
+	it('gives the button for a press on the content of the button', () => {
+		const view = renderOutside(false)
+
+		const content = view.getByText('open')
+
+		fireEvent.pointerDown(content)
+
+		fireEvent.click(content)
+
+		act(() => view.input().focus())
+
+		fireEvent.keyDown(view.input(), { key: 'Escape' })
+
+		expect(view.button).toHaveFocus()
 	})
 })

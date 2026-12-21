@@ -4,6 +4,7 @@
  */
 
 import { focusFromInput } from '../../../../primitives/focus/focus-from-input'
+import { FOCUSABLE_SELECTOR } from '../../../../utilities/tabbable'
 import { ownerUnit } from '../grid-cell-controls'
 import type { EditableColumn, GridActiveEdit } from './utilities'
 import { inGrid, isColumnEditable } from './utilities'
@@ -97,21 +98,40 @@ export function columnInUse(
 /**
  * The place of a press or a focus on `target`, read for `table`. Content in a
  * cell, such as a pencil, gives that cell, because the content can be gone when
- * the row closes. The tab stop gives the table, and an element outside the grid
- * gives itself. @internal
+ * the row closes. The tab stop gives the table. An element outside the grid
+ * gives itself when it has the focus. Else it gives the control that holds it,
+ * because a press lands on the content of a button, such as its icon, and Safari
+ * focuses no button that a tap presses. @internal
  */
 export function interactionPlace(table: HTMLElement, target: Element): Element {
-	if (target === table || !table.contains(target)) return target
+	if (target === table) return target
+
+	if (!table.contains(target)) {
+		const focused = target === target.ownerDocument.activeElement
+
+		return focused ? target : (target.closest(FOCUSABLE_SELECTOR) ?? target)
+	}
 
 	return ownerUnit(target, table, 'td') ?? table
 }
 
 /**
  * Moves focus to `target` with `flag` set (see {@link withFlag}). The page
- * does not scroll. @internal
+ * does not scroll. A `target` that takes no focus, such as a button that is
+ * disabled while the row edits, leaves the focus in the grid. The tab stop
+ * `grid` then takes it, so it does not fall to the page as the editor
+ * unmounts. @internal
  */
-export function returnFlagged(flag: { current: boolean }, target: HTMLElement): void {
-	withFlag(flag, () => focusFromInput(target, { preventScroll: true }))
+export function returnFlagged(
+	flag: { current: boolean },
+	target: HTMLElement,
+	grid: HTMLElement | null,
+): void {
+	withFlag(flag, () => {
+		focusFromInput(target, { preventScroll: true })
+
+		if (document.activeElement !== target) restoreFocus(grid)
+	})
 }
 
 /**

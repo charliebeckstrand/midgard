@@ -62,8 +62,13 @@ export function ownerCell(element: Element, table: Element): HTMLElement | null 
 	return ownerUnit(element, table, GRID_CELL)
 }
 
-/** Whether an element can take focus from the keyboard, or could before the grid took it out of the tab order. */
-function isControl(element: HTMLElement): boolean {
+/**
+ * Whether an element can take focus from the keyboard, or could before the grid
+ * took it out of the tab order.
+ *
+ * @internal
+ */
+export function isControl(element: HTMLElement): boolean {
 	if (!pinned.has(element) && element.tabIndex < 0) return false
 
 	if (element instanceof HTMLInputElement && element.type === 'hidden') return false
