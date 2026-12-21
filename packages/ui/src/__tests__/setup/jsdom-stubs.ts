@@ -44,8 +44,10 @@ if (typeof window.IntersectionObserver !== 'function') {
 // load. A case that plays the audio stubs Web Audio itself
 // (`helpers/stub-web-audio.ts`).
 if (typeof window.AudioContext !== 'function') {
-	class PendingAudioContext {
+	class PendingAudioContext extends EventTarget {
 		readonly currentTime = 0
+
+		readonly state = 'suspended'
 
 		resume(): Promise<void> {
 			return Promise.resolve()
