@@ -20,15 +20,22 @@ import type { PinColumn } from './grid-context-menu-utilities'
 import type { GridColumn } from './types'
 import { useGridTruncation } from './use-grid-truncation'
 
-/** Up/down arrow for the active sort column, or `null` when unsorted. @internal */
-function sortDirectionIcon(direction: GridSortState['direction'] | undefined): ReactElement | null {
-	const className = cn(k.sort.icon)
+/**
+ * The sort arrow of a sortable column: up or down on a sorted column. An
+ * unsorted column holds a hidden arrow (`k.sort.icon.idle`), so the header
+ * floor that the autosizer reads includes the arrow before the column sorts.
+ *
+ * @internal
+ */
+function sortDirectionIcon(direction: GridSortState['direction'] | undefined): ReactElement {
+	if (direction === 'desc') return <Icon icon={ArrowDown} className={cn(k.sort.icon.base)} />
 
-	if (direction === 'asc') return <Icon icon={ArrowUp} className={className} />
-
-	if (direction === 'desc') return <Icon icon={ArrowDown} className={className} />
-
-	return null
+	return (
+		<Icon
+			icon={ArrowUp}
+			className={cn(k.sort.icon.base, direction === undefined && k.sort.icon.idle)}
+		/>
+	)
 }
 
 /**
