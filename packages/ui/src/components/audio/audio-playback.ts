@@ -152,11 +152,6 @@ export class AudioPlayback extends EventTarget {
 
 		this.#fire('play')
 
-		// On iOS, the silent switch mutes the default audio session.
-		const session = (navigator as AudioSessionNavigator).audioSession
-
-		if (session) session.type = 'playback'
-
 		const context = this.#ensureContext()
 
 		// The resume must start inside the gesture, so it starts before the wait.
@@ -240,6 +235,13 @@ export class AudioPlayback extends EventTarget {
 
 	#ensureContext(): AudioContext {
 		if (this.#context) return this.#context
+
+		// On iOS, the silent switch mutes the default audio session. The type is
+		// set before the context exists, because a change of the type while a
+		// context exists interrupts that context.
+		const session = (navigator as AudioSessionNavigator).audioSession
+
+		if (session) session.type = 'playback'
 
 		const context = new AudioContext()
 

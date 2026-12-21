@@ -5,12 +5,15 @@ const { flex } = narabi
 
 // The row fills its container, and the seek bar takes the room between the
 // button and the time. The row is a fieldset, whose minimum width is the width
-// of its content in the browser, so `min-w-0` lets it shrink. Each part takes the step of its nearest density scope.
+// of its content in the browser, so `min-w-0` lets it shrink. The seek bar
+// keeps a minimum width, so a container that takes the width of its content,
+// such as a docs frame, does not collapse it. Each part takes the step of its
+// nearest density scope.
 export const k = {
 	/** The row of the controls. */
 	base: ['w-full min-w-0', flex.row, dan.gap.scale.sm],
 	/** The seek bar. */
-	seek: 'min-w-0 flex-1',
+	seek: 'min-w-32 flex-1',
 	/** The time and the length of the audio. */
 	time: [...text.muted, dan.text.small, 'tabular-nums whitespace-nowrap'],
 } as const

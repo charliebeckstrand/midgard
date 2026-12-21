@@ -290,16 +290,36 @@ describe('Audio', () => {
 		expect(screen.getByRole('slider', { name: 'Seek' })).toHaveAttribute('aria-readonly', 'true')
 	})
 
-	it('plays in the playback audio session, so the silent switch of iOS does not mute it', async () => {
+	it('sets the playback audio session before it makes the context, so the silent switch of iOS does not mute it', async () => {
 		const session = { type: 'auto' }
 
 		vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { audioSession: session }))
 
-		const { playback } = await renderAudio()
+		stubWebAudio(90)
 
-		await act(() => playback.play())
+		const types: string[] = []
 
-		expect(session.type).toBe('playback')
+		const Stub = AudioContext
+
+		// A change of the type after the context exists interrupts the context on iOS.
+		vi.stubGlobal(
+			'AudioContext',
+			class extends Stub {
+				constructor() {
+					super()
+
+					types.push(session.type)
+				}
+			},
+		)
+
+		renderUI(<Audio src="/story.m4a" />)
+
+		await settle()
+
+		expect(types.at(-1)).toBe('playback')
+
+		expect(types).not.toContain('auto')
 	})
 
 	it('never reads a time past the sample that the context renders, or past the end', async () => {
