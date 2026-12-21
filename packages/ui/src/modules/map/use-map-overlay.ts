@@ -221,6 +221,12 @@ type MapOverlayConfig = Omit<MapOverlayProps, 'onContextMenu'> &
 		 * {@link getStop}.
 		 */
 		getIndex?: (stop: number) => number | undefined
+		/**
+		 * Whether a stop has an image, where some stops of the mark draw and others
+		 * do not. Absent on a singular mark, whose one stop draws with {@link drawn}.
+		 * Hold its identity until the stops change.
+		 */
+		drawsStop?: (stop: number) => boolean
 	}
 
 /**
@@ -379,6 +385,7 @@ export function useMapOverlay({
 	stopRows,
 	getStop,
 	getIndex,
+	drawsStop,
 }: MapOverlayConfig): MapOverlay {
 	const generated = useId()
 
@@ -626,14 +633,17 @@ export function useMapOverlay({
 	}, [get, set, id, shown])
 
 	// A plural mark can also lose the one dot under the pointer while the rest of
-	// it stays. The target then names a stop that the mark does not hold.
+	// it stays, because the dot left the set or moved where the projection has no
+	// image. The target then names a stop that the mark does not draw.
 	useEffect(() => {
 		const target = get()
 
 		if (target?.kind !== 'entry' || target.id !== id) return
 
-		if (resolveStop(target.reported ?? target.stop) === null) set(null, null)
-	}, [get, set, id, resolveStop])
+		const stop = resolveStop(target.reported ?? target.stop)
+
+		if (stop === null || drawsStop?.(stop) === false) set(null, null)
+	}, [get, set, id, resolveStop, drawsStop])
 
 	const track = useCallback(
 		(event: PointerEvent<SVGElement>) => {

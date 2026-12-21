@@ -298,6 +298,20 @@ describe('rewindFeatures', () => {
 		expect(area).toBeLessThan(0.5)
 	})
 
+	it('drops a box around the whole globe, and does not fill its hole', () => {
+		const globe = [
+			[-180, -85],
+			[-180, 85],
+			[180, 85],
+			[180, -85],
+			[-180, -85],
+		]
+
+		const [fixed] = rewindFeatures([polygonFeature('W', [globe, CW_EXTERIOR])])
+
+		expect(getRings(fixed)).toEqual([])
+	})
+
 	it('puts the exterior first where a small hole comes before it', () => {
 		// Both rings are wound correctly, so only the order changes.
 		const hole = [

@@ -74,6 +74,35 @@ describe('MapPoints', () => {
 		expect(bySlot(container, 'map-point')?.parentElement).not.toHaveClass(MAP_RECEDE)
 	})
 
+	it('lets the map go when the pointed dot moves to a position with no image', () => {
+		// Mercator puts the south pole at infinity. The other dot still draws.
+		const plat = (at: [number, number]) =>
+			overlayPlat(
+				<MapPoints
+					label="Fleet"
+					points={[
+						{ at, label: 'Truck' },
+						{ at: SITE, label: 'Site' },
+					]}
+				/>,
+			)
+
+		const { container, rerender } = renderUI(plat(DEPOT))
+
+		fireEvent.pointerEnter(allBySlot(container, 'map-points-hit')[0] as Element, {
+			clientX: 60,
+			clientY: 30,
+		})
+
+		expect(bySlot(container, 'tooltip-content')?.textContent).toContain('Truck')
+
+		rerender(plat([0, -90]))
+
+		expect(allBySlot(container, 'map-points-dot')).toHaveLength(1)
+
+		expect(bySlot(container, 'tooltip-content')).toBeNull()
+	})
+
 	it('lets the map go when the pointed set empties', () => {
 		const plat = (points: MapPointDatum[]) =>
 			overlayPlat(<MapPoints label="Fleet" points={points} />)

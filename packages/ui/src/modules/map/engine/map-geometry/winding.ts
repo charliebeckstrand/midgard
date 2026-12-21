@@ -90,9 +90,8 @@ const DEGENERATE_SAFETY_FACTOR = 100
  *
  * A clockwise ring in lon/lat order encloses the small side. That is measured
  * rather than derived. Across every ring of `counties-10m`, `states-10m`, and
- * `world-atlas`'s `countries-110m` that clears both guards, 4,103 negative
- * shoelaces are small and 15 positive ones are large. There are no exceptions
- * either way.
+ * `world-atlas`'s `countries-110m` that clears both guards, each negative
+ * shoelace is small and each positive one is large.
  *
  * The one shape this misreads is a ring that crosses itself. There the shoelace
  * cancels lobe against lobe, and can report the wrong side. A hand-built example
@@ -229,7 +228,8 @@ function misWound(side: 'small' | 'large', exterior: boolean): boolean {
  * them, unless a later ring encloses more ground. A hole is inside its exterior,
  * so it cannot enclose more. The Antarctica of `world-atlas`'s `countries-50m`
  * is such a polygon. Its first ring is a pinhole at the pole, and its coastline
- * is the second.
+ * is the second. A first ring of no area stays the exterior: a box around the
+ * whole globe with a region as its hole must not fill the hole.
  *
  * Only a first ring that {@link planarSide} cannot settle pays for the measure of
  * each ring. A ring around a pole is always one of these.
@@ -246,6 +246,9 @@ function exteriorIndex(rings: Ring[]): number {
 
 		return Math.min(area, SPHERE - area)
 	})
+
+	// A first ring of no area is a degenerate exterior, and its polygon goes whole.
+	if ((enclosed[0] ?? 0) < DEGENERATE_AREA_EPSILON) return 0
 
 	return enclosed.indexOf(Math.max(...enclosed))
 }
@@ -351,8 +354,7 @@ function rewindGeometry(geometry: GeoJSON.Geometry): GeoJSON.Geometry {
  *
  * The drop is not inert, which is why a TopoJSON atlas is not a case this pass
  * can be skipped for. Quantization collapses a sliver to a ring of no area, and
- * a decoded atlas arrives carrying them. `counties-10m` yields 15 polygons and 7
- * holes to drop, and `states-10m` and `countries-110m` a polygon each.
+ * a decoded atlas arrives carrying them, as exteriors and as holes.
  *
  * Almost all of those sit inside a multipolygon that keeps its other parts, so
  * the visible effect is small. One `counties-10m` feature is left with nothing

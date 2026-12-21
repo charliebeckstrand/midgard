@@ -925,7 +925,7 @@ export function MapPoints({
 	const hydrated = useHydrated()
 
 	const [prepainted, setPrepainted] = useState(
-		!hydrated && prepaint !== null && positions.length > 0,
+		!hydrated && prepaint !== null && prepaint.groups.length > 0,
 	)
 
 	const pass = useSyncExternalStore(clusters.subscribe, clusters.grouping, clusters.grouping)
@@ -1055,6 +1055,9 @@ export function MapPoints({
 	// to the dot that takes the old index. Held on the grouping, as `getStop` is.
 	const getIndex = useMemo(() => (stop: number) => groups[stop]?.members[0], [groups])
 
+	// A dot that the projection drops keeps its group, so a stop can hold no image.
+	const drawsStop = useCallback((stop: number) => groups[stop]?.at != null, [groups])
+
 	// The caller counts in points; everything inside this mark counts in drawn
 	// groups. A summary hands back the first stop it holds, so a pick names a row
 	// the caller owns rather than a grouping it never asked for, and the whole
@@ -1139,6 +1142,7 @@ export function MapPoints({
 		// made against.
 		getStop,
 		getIndex,
+		drawsStop,
 		onStopClick: report(onClick),
 		onContextMenu: report(onContextMenu),
 	})
