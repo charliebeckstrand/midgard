@@ -712,18 +712,23 @@ export function settleDrafts(args: {
  *
  * @remarks Under server-side pagination a row on another page is absent from
  * the source rows too, and the grid cannot tell it from a deleted row. A held
- * draft there drops as well, because its editor cannot mount. @internal
+ * draft there drops as well, because its editor cannot mount. The phone overlay
+ * keeps an open row that left the source rows, and shows its fields. When
+ * `keepsOpen` is set, a held draft of an open row thus stays. @internal
  */
 export function dropStrandedHolds<T>(args: {
 	drafts: GridDraftStore
 	before: ReadonlySet<string | number>
 	after: ReadonlySet<string | number>
 	gridClosed: ReadonlySet<string | number>
+	/** Whether the grid shows an open row that is not in the source rows. */
+	keepsOpen: boolean
 	getRow: (rowKey: string | number) => T | undefined
 }): number {
-	const { before, after, gridClosed, getRow } = args
+	const { before, after, gridClosed, keepsOpen, getRow } = args
 
-	const gone = (rowKey: string | number) => getRow(rowKey) === undefined
+	const gone = (rowKey: string | number) =>
+		getRow(rowKey) === undefined && !(keepsOpen && after.has(rowKey))
 
 	const closed = (rowKey: string | number) =>
 		before.has(rowKey) && !after.has(rowKey) && !gridClosed.has(rowKey)

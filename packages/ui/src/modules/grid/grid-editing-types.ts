@@ -531,7 +531,8 @@ export type GridEditableOptions = {
 	 * the same event that reports it, or the grid reads it as a decline. You
 	 * close the row of a held cell under `scope: 'cell'`. You delete the row of
 	 * a held cell; the next session transition drops it. Under server-side
-	 * pagination a held cell on another page drops too.
+	 * pagination a held cell on another page drops too. The phone overlay keeps
+	 * an edit of its open row, also when the row left the grid.
 	 *
 	 * @remarks A synchronous return keeps the synchronous behavior: the cells
 	 * commit, and the grid announces them, in the same pass. A promise that

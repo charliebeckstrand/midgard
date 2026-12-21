@@ -384,6 +384,7 @@ export function useGridEditSweep<T>({
 			before: session.swept().rows,
 			after: editableRows,
 			gridClosed: session.closed(),
+			keepsOpen: reopensRow,
 			getRow,
 		})
 
@@ -422,6 +423,7 @@ export function useGridEditSweep<T>({
 		drafts,
 		editableRows,
 		activeEdit,
+		reopensRow,
 		editSourceRef,
 		session,
 		recordEntry,

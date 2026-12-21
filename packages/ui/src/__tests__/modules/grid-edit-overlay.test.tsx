@@ -576,34 +576,42 @@ describe('Grid editing on a phone, with the rows of the grid', () => {
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 	})
 
-	it('shows the refusal of a save that settles after the row leaves the grid', async () => {
-		const commit = deferred<GridCellRefusal[]>()
+	it.each([
+		['a row under row scope', 'row', true],
+		['a row under cell scope', 'cell', true],
+		['one cell', 'cell', false],
+	] as const)(
+		'shows the refusal of a save that settles after the row leaves the grid: %s',
+		async (_, scope, whole) => {
+			const commit = deferred<GridCellRefusal[]>()
 
-		const view = renderOverlayGrid({
-			defaultRows: new Set([1]),
-			onCommit: () => commit.promise,
-		})
+			const view = renderOverlayGrid({
+				scope,
+				defaultRows: new Set(whole ? [1] : []),
+				onCommit: () => commit.promise,
+			})
 
-		await view.user.type(view.field('Name'), 'x')
+			if (!whole) fireEvent.doubleClick(screen.getByRole('gridcell', { name: 'Alice' }))
 
-		await view.save()
+			await view.user.type(view.field('Name'), 'x')
 
-		view.rerender({ rows: rows.slice(1) })
+			await view.save()
 
-		await act(async () =>
-			commit.resolve([{ rowKey: 1, columnId: 'name', error: 'Enter a different name.' }]),
-		)
+			view.rerender({ rows: rows.slice(1) })
 
-		await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled())
+			await act(async () =>
+				commit.resolve([{ rowKey: 1, columnId: 'name', error: 'Enter a different name.' }]),
+			)
 
-		expect(
-			within(screen.getByRole('dialog', { name: 'Edit row 1' })).getByText(
-				'Enter a different name.',
-			),
-		).toBeInTheDocument()
+			await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled())
 
-		expect(view.field('Name')).toHaveValue('Alicex')
-	})
+			expect(
+				within(screen.getByRole('dialog')).getByText('Enter a different name.'),
+			).toBeInTheDocument()
+
+			expect(view.field('Name')).toHaveValue('Alicex')
+		},
+	)
 
 	it('keeps the typed values while the open row is out of the grid', async () => {
 		const view = renderOverlayGrid({ defaultRows: new Set([1]) })
