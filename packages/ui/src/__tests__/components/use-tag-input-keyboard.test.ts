@@ -61,6 +61,14 @@ describe('useTagInputKeyboard', () => {
 		expect(removeTag).toHaveBeenCalledWith(2)
 	})
 
+	it('a held Backspace removes no tag', () => {
+		const { press, removeTag } = setup('', 3)
+
+		press(makeKeyEvent<HTMLInputElement>('Backspace', { repeat: true }))
+
+		expect(removeTag).not.toHaveBeenCalled()
+	})
+
 	it.each([
 		['no tags exist', '', 0],
 		['input has content', 'text', 3],

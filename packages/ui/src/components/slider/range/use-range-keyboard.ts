@@ -63,7 +63,7 @@ export function useRangeKeyboard(options: {
 	max: number
 	step: number
 	current: [number, number]
-	setRange: (fn: (prev: [number, number] | undefined) => [number, number]) => void
+	setRange: (fn: (prev: [number, number] | undefined) => [number, number] | undefined) => void
 	overlap: OverlapMode
 	thumbRefs: ThumbButtonRefs
 }) {

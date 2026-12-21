@@ -162,7 +162,8 @@ export function NumberInput({
 
 		// The steppers are tabIndex -1 and mutate silently for AT virtual-cursor
 		// users; mirror the new value through the announcer (WCAG 4.1.3).
-		announce(intl.formatNumber(next))
+		// The default of 3 decimals would round the value of a smaller step.
+		announce(intl.formatNumber(next, { maximumFractionDigits: 20 }))
 	}
 
 	const atMin = min !== undefined && current !== undefined && current <= min
