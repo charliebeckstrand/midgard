@@ -74,40 +74,27 @@ function findVoice(
 }
 
 /**
- * The words of `parts` inside the characters `from` to `to` of part `part`, as
- * indexes among the words of all parts, or `null` for no word.
+ * The words of `spans` inside the characters `from` to `to`, as indexes of the
+ * words of the part, or `null` for no word.
  *
- * @remarks A boundary can fall in the space before a word, so a span with no
- * word gives the first word after it in the part.
+ * @remarks A boundary can fall in the space before a word, and a boundary can
+ * have no length. Thus a span that no word overlaps gives the first word that
+ * starts at or after it in the part.
  */
 function spokenWords(
-	parts: readonly HighlightSpeechPart[],
-	part: number,
+	spans: readonly HighlightRange[],
 	from: number,
 	to: number,
 ): HighlightRange | null {
-	let offset = 0
+	const spoken = ([start, end]: HighlightRange) => end > from && start < to
 
-	for (let index = 0; index < part; index++)
-		offset += (parts[index] as HighlightSpeechPart).spans.length
+	const first = spans.findIndex(spoken)
 
-	const spans = (parts[part] as HighlightSpeechPart).spans
+	if (first !== -1) return [first, spans.findLastIndex(spoken)]
 
-	let first = -1
+	const next = spans.findIndex(([start]) => start >= from)
 
-	let last = -1
-
-	spans.forEach(([start, end], index) => {
-		if (end <= from || (start >= to && start > from)) return
-
-		if (first === -1) first = index
-
-		last = index
-	})
-
-	if (first === -1) first = last = spans.findIndex(([start]) => start >= from)
-
-	return first === -1 ? null : [offset + first, offset + last]
+	return next === -1 ? null : [next, next]
 }
 
 /** The part of the word at `index` among the words of all parts, and its index in the part. */
@@ -352,8 +339,15 @@ export class HighlightSpeech extends EventTarget {
 		// voice that reports no word speaks.
 		if (this.#reporting !== key) this.#setSpoken(null)
 
+		// The index of the first word of the part among the words of all parts.
+		let base = index - word
+
 		for (let part = first; part < parts.length; part++) {
 			const { text, spans } = parts[part] as HighlightSpeechPart
+
+			const at = base
+
+			base += spans.length
 
 			// The first part speaks from the word, so each index of its boundaries
 			// counts from the start of the word.
@@ -374,9 +368,9 @@ export class HighlightSpeech extends EventTarget {
 
 				const from = offset + event.charIndex
 
-				const spoken = spokenWords(parts, part, from, from + (event.charLength || 0))
+				const spoken = spokenWords(spans, from, from + (event.charLength || 0))
 
-				if (spoken) this.#setSpoken(spoken)
+				if (spoken) this.#setSpoken([at + spoken[0], at + spoken[1]])
 			})
 
 			utterance.addEventListener('error', (event) => {
@@ -393,13 +387,7 @@ export class HighlightSpeech extends EventTarget {
 
 			if (part === parts.length - 1) {
 				utterance.addEventListener('end', () => {
-					if (run !== this.#run) return
-
-					this.#halt(false)
-
-					this.#rewind()
-
-					this.#fire('ended')
+					if (run === this.#run) this.#end()
 				})
 			}
 
@@ -409,13 +397,16 @@ export class HighlightSpeech extends EventTarget {
 		}
 
 		// No part to speak ends the speech at once.
-		if (first >= parts.length) {
-			this.#halt(false)
+		if (first >= parts.length) this.#end()
+	}
 
-			this.#rewind()
+	// Ends the speech: it stops the run, moves to the start, and fires `ended`.
+	#end() {
+		this.#halt(false)
 
-			this.#fire('ended')
-		}
+		this.#rewind()
+
+		this.#fire('ended')
 	}
 
 	// Stops the run, cancels the queue when `cancel`, and fires `pause`.
