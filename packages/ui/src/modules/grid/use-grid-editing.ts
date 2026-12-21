@@ -489,8 +489,8 @@ export function useGridEditing<T>({
 
 	const enterEdit = useCallback(
 		(rowKey: string | number, columnId: string | number, seed?: string | number) => {
-			// An entry edits in place, so a row that a declined expand left marked
-			// does not show its form.
+			// An entry edits in place, so no row stays in the form. A row that closed
+			// keeps its mark for a refused save, and that mark goes too.
 			session.setExpanded(null)
 
 			const active = session.cell()

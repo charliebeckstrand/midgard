@@ -318,6 +318,8 @@ export function useGridEditSweep<T>({
 
 				awaitingReopenRef.current.set(rowKey, request)
 
+				session.markOpened(rowKey)
+
 				setEditableRows((prev) => new Set(prev ?? EMPTY_SET).add(rowKey))
 
 				setReopenRequest(request)

@@ -1,5 +1,5 @@
 import '../setup/grid-modules'
-import { createRef, useState } from 'react'
+import { Activity, createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type {
 	GridCellRefusal,
@@ -306,7 +306,13 @@ describe('Grid undo and redo (history)', () => {
 			)
 		}
 
-		const view = renderUI(<Harness />)
+		const ui = (mode: 'visible' | 'hidden') => (
+			<Activity mode={mode}>
+				<Harness />
+			</Activity>
+		)
+
+		const view = renderUI(ui('visible'))
 
 		const count = () =>
 			present(
@@ -320,6 +326,7 @@ describe('Grid undo and redo (history)', () => {
 			states,
 			onCommit,
 			count,
+			show: (mode: 'visible' | 'hidden') => view.rerender(ui(mode)),
 			saveCount: (value: string) => saveCount(view.container, value),
 			undo: () => fireEvent.keyDown(view.getByRole('grid'), { key: 'z', ctrlKey: true }),
 		}
@@ -391,6 +398,40 @@ describe('Grid undo and redo (history)', () => {
 
 		// The cell still holds the saved value, so the undo can run again, and
 		// no redo names a step that undid nothing.
+		expect(view.states.at(-1)).toEqual({ canUndo: true, canRedo: false })
+	})
+
+	// A show of a hidden Activity runs each effect again, with no change of
+	// `history`.
+	it('records an async save that settles after a hidden Activity shows the grid again', async () => {
+		const view = renderLaterGrid({ later: true })
+
+		view.saveCount('9')
+
+		view.show('hidden')
+
+		view.show('visible')
+
+		await act(async () => view.state.resolve())
+
+		expect(view.states).toEqual([{ canUndo: true, canRedo: false }])
+	})
+
+	it('puts back an async undo that a hidden Activity refuses when the grid shows again', async () => {
+		const view = renderLaterGrid()
+
+		view.saveCount('9')
+
+		view.state.later = true
+
+		view.undo()
+
+		view.show('hidden')
+
+		await act(async () => view.state.refuse([{ rowKey: 1, columnId: 'count', error: 'No' }]))
+
+		view.show('visible')
+
 		expect(view.states.at(-1)).toEqual({ canUndo: true, canRedo: false })
 	})
 

@@ -669,6 +669,33 @@ describe('Grid commitOn', () => {
 		expect(view.onCommit).toHaveBeenCalledExactlyOnceWith(alicia)
 	})
 
+	it("commits a refused row that the grid opened again when focus leaves the grid under 'leaveGrid'", async () => {
+		const flight = deferred<GridCellRefusal[] | undefined>()
+
+		const onCommit = vi.fn().mockReturnValueOnce(flight.promise)
+
+		const view = renderCommitOn({ scope: 'row', commitOn: 'leaveGrid', onCommit })
+
+		fireEvent.keyDown(editName(view), { key: 'F2' })
+
+		await act(async () => flight.resolve([{ rowKey: 1, columnId: 'name', error: 'Taken' }]))
+
+		fireEvent.change(getSlot<HTMLInputElement>(view.container, 'grid-edit-input'), {
+			target: { value: 'Alina' },
+		})
+
+		fireEvent.doubleClick(view.cell('name', 1))
+
+		moveFocus(view.button('outside'))
+
+		expect(onCommit.mock.calls).toEqual([
+			[alicia],
+			[[{ rowKey: 1, columnId: 'name', value: 'Alina' }]],
+		])
+
+		expect(editorsIn(view.container)).toHaveLength(0)
+	})
+
 	it("keeps a row that the consumer opened when focus leaves another row under 'leaveGrid'", () => {
 		const view = renderCommitOn({
 			scope: 'row',

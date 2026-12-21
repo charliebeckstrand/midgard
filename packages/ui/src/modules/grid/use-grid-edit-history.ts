@@ -67,6 +67,10 @@ export function useGridEditHistory(
 
 	const epochRef = useRef(0)
 
+	// The flag that the last switch left. A hidden Activity runs the effect below
+	// again as it shows the grid, and that is not a switch.
+	const switchedRef = useRef(on)
+
 	// A change that flips nothing stays silent.
 	const report = useReportedChangeEvent(EMPTY_STATE, onChange, sameState)
 
@@ -93,6 +97,10 @@ export function useGridEditHistory(
 	})
 
 	useEffect(() => {
+		if (switchedRef.current === on) return
+
+		switchedRef.current = on
+
 		epochRef.current += 1
 
 		if (!on) set(EMPTY_HISTORY)

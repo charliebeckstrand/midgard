@@ -446,13 +446,14 @@ export type GridEditableOptions = {
 	 * development. That is a cell of an unknown row, or of a `readOnly` or
 	 * display-only column. It opens when it becomes editable, as when its row
 	 * arrives after a load. A cell that the session holds already stays held when
-	 * its row leaves the data or its column locks, so that a page change keeps the
-	 * edit. The cell also reads as `null` while its row is out of `rows`. A cell whose row a controlled `rows` declines to open is the
-	 * exception. The session then stays on the cell that it held, and your cell
-	 * waits until its row opens. Focus moves into the new editor only when focus
-	 * is already in the grid (WCAG 3.2.1). Focus in a grid nested in a detail row
-	 * is not in this grid. Apply a move in the same event that
-	 * reports it. A later value reads as a set from outside.
+	 * its row leaves the data or its column locks. A page change thus keeps the
+	 * edit. The cell also reads as `null` while its row is out of `rows`. A cell
+	 * whose row a controlled `rows` declines to open is the exception. The session
+	 * then stays on the cell that it held, and your cell waits until its row
+	 * opens. Focus moves into the new editor only when focus is already in the
+	 * grid (WCAG 3.2.1). Focus in a grid nested in a detail row is not in this
+	 * grid. Apply a move in the same event that reports it. A later value reads as
+	 * a set from outside.
 	 */
 	cell?: GridCellRef | null
 	/**

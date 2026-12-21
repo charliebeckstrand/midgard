@@ -79,9 +79,10 @@ export function recordWrite<B>(
 }
 
 /**
- * Adds the cells of one settled batch to its pending entry: the accepted cells
- * of a save, or the refused cells of an undo or a redo. It returns whether the
- * batch was the last one in flight, so the entry goes to the history as one.
+ * Adds the cells of one settled batch to its pending entry. A save adds its
+ * accepted cells, and an undo or a redo adds its refused cells. It returns
+ * whether the batch was the last one in flight, so the entry goes to the
+ * history as one.
  * @internal
  */
 export function settlePendingEntry(

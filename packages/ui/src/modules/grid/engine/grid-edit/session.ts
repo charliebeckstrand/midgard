@@ -99,6 +99,8 @@ export type GridEditSession = GridActiveEditStore & {
 	holdRow: (row: SessionRow | null) => void
 	/** Lets go of the held row when it is `rowKey`. */
 	releaseRow: (rowKey: string | number) => void
+	/** Records a row that the grid opens and that the session does not hold, such as a refused row. */
+	markOpened: (rowKey: string | number) => void
 	/** The open rows that the session opened. Row scope can open more than one. */
 	acquiredRows: () => ReadonlySet<string | number>
 
@@ -351,6 +353,9 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 		holdRow: hold,
 		releaseRow: (rowKey) => {
 			if (heldRow?.rowKey === rowKey) heldRow = null
+		},
+		markOpened: (rowKey) => {
+			acquired.add(rowKey)
 		},
 		acquiredRows: () => acquired,
 
