@@ -8,7 +8,7 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { clamp } from '../../utilities/clamp'
 import { createEmitter } from '../../utilities/emitter'
-import { closestFloatingPortal } from '../../utilities/floating-portal-registry'
+import { isComposing } from '../../utilities/is-composing'
 import { isActivationKey, isPageKey, pageRows } from '../../utilities/keyboard-navigation'
 import { lastInput } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
@@ -20,11 +20,12 @@ import {
 	SORT_CONTROL,
 	focusFirstControl,
 	focusOwnCell,
+	inSurfaceOver,
 	ownerCell,
 } from './engine/grid-cell-controls'
 import { NAV_PAGE_STEP } from './engine/grid-constants'
 import type { CursorLayout } from './engine/grid-cursor/follow'
-import { followCell, layoutMoved, reseat } from './engine/grid-cursor/follow'
+import { followCell, followInto, layoutMoved, reseat } from './engine/grid-cursor/follow'
 import {
 	MOVEMENT_KEYS,
 	browserOwnsKey,
@@ -52,6 +53,7 @@ import {
 	chromeRow,
 	clampCoord,
 	clampRow,
+	extendRow,
 	sameCoord,
 	seedCoord,
 } from './engine/grid-cursor/position'
@@ -139,10 +141,13 @@ function resolvePageStep(key: string, container: HTMLElement | null, table: HTML
 /**
  * Gives focus back to the grid on an Escape from a control in one of its
  * cells, a detail panel included. The cursor stays on that cell. An Escape
- * that the control took stays with it. @internal
+ * that the control took stays with it. So does an Escape that an input method
+ * composes, or one with Ctrl, Meta, or Alt. @internal
  */
 function escapeFromCell(event: KeyboardEvent<HTMLTableElement>): void {
 	if (event.key !== 'Escape' || event.defaultPrevented) return
+
+	if (isComposing(event) || hasBrowserModifier(event)) return
 
 	if (!(event.target instanceof Element) || !ownerCell(event.target, event.currentTarget)) return
 
@@ -224,6 +229,9 @@ function createActiveCursor() {
 
 	let revealed = 0
 
+	// The cell of the last move that needs no scroll, until the store takes it.
+	let settled: Coord | null = null
+
 	const changes = createEmitter()
 
 	return {
@@ -234,6 +242,10 @@ function createActiveCursor() {
 				changed++
 
 				shown = keyInput()
+
+				if (next && sameCoord(settled, next)) revealed = changed
+
+				settled = null
 			}
 
 			active = next
@@ -250,6 +262,10 @@ function createActiveCursor() {
 			shown = next
 
 			changes.emit()
+		},
+		/** Names the cell of the next change that needs no scroll, or `null` for none. */
+		settle: (next: Coord | null) => {
+			settled = next
 		},
 		claimReveal: (): boolean => {
 			if (revealed === changed) return false
@@ -475,6 +491,21 @@ export function useGridNavigation({
 	// seated in, so a new order can find the same row again.
 	const activeKeyRef = useRef<SeatedRow | null>(null)
 
+	// The row keys and the data column ids that the cursor last saw.
+	const layoutRef = useRef<CursorLayout | null>(null)
+
+	// The cell that the cursor last sat on, with the layout of that moment. An
+	// entry with no cursor seats it there again (APG grid). `ordered` tells
+	// whether `coord` is a place in a published order, and `rowKey` is the key
+	// of its data row.
+	const leftRef = useRef<{
+		coord: Coord
+		layout: CursorLayout
+		seated: SeatedRow | null
+		ordered: boolean
+		rowKey: unknown
+	} | null>(null)
+
 	const count = useCallback(() => orderRef.current?.length ?? rowsRef.current.length, [rowsRef])
 
 	/** The bounds of the cursor at call time. */
@@ -574,20 +605,21 @@ export function useGridNavigation({
 	// the cursor came from, so a later step onto a data row lands in it again.
 	// A move that extends the range keeps its anchor, and any other move ends
 	// the range. With the range off, no move extends. A move that extends the
-	// range does not enter the header row, which holds no cell of a range. A
-	// move to a cell that the reader points at (`shown`) needs no scroll of the
-	// window. A scroll there would fight the scroll of a drag at an edge.
+	// range does not enter the header row or the new-row slot, which hold no
+	// cell of a range. A move to a cell that the reader points at (`shown`)
+	// scrolls nothing. A scroll there would fight the scroll of a drag at an
+	// edge, or move a pressed control from under the pointer.
 	const moveToCursor = useCallback(
 		(coord: Coord, extend = false, shown = false) => {
 			const { count: rows, slot, colCount } = bounds()
 
-			const row = clampRow(coord.row, rows, slot)
-
-			if (row === null || colCount === 0) return
-
 			const extending = extend && range
 
-			if (extending && row === HEADER_ROW_INDEX) return
+			const row = extending
+				? extendRow(coord.row, readActive()?.row, rows, slot)
+				: clampRow(coord.row, rows, slot)
+
+			if (row === null || colCount === 0) return
 
 			if (extending) holdAnchor()
 			else setAnchor(null)
@@ -603,11 +635,23 @@ export function useGridNavigation({
 				scrollRowIntoViewRef.current?.(row, orderRef.current?.[row]?.key)
 			}
 
+			activeCursor.settle(shown ? { row, col } : null)
+
 			// A move that stays put, such as a held arrow at an edge, keeps the coord,
 			// so it commits no render.
 			setActive((prev) => (sameCoord(prev, { row, col }) ? prev : { row, col }))
 		},
-		[bounds, scrollRowIntoViewRef, holdAnchor, range, setActive, setAnchor, rangeCols],
+		[
+			bounds,
+			readActive,
+			scrollRowIntoViewRef,
+			holdAnchor,
+			range,
+			activeCursor,
+			setActive,
+			setAnchor,
+			rangeCols,
+		],
 	)
 
 	// The public move takes a data row index, as every caller outside this hook
@@ -829,17 +873,32 @@ export function useGridNavigation({
 	// Records the key of each row the cursor seats on, against the order it was
 	// seated in. A later order looks the row up by that key. A new order counts
 	// too: a reseat that clamps to the same place keeps the coord, but the row
-	// at that place is another one.
+	// at that place is another one. The next entry reads the cell from `leftRef`.
 	useLayoutEffect(() => {
-		activeKeyRef.current = seatedRow(view.order, active)
-	}, [active, view.order])
+		const seated = seatedRow(view.order, active)
+
+		activeKeyRef.current = seated
+
+		const layout = layoutRef.current
+
+		if (!active || !layout) return
+
+		leftRef.current = {
+			coord: active,
+			layout,
+			seated,
+			ordered: view.order !== null,
+			rowKey: layout.rows[dataRowIn(view, active.row)],
+		}
+	}, [active, view])
 
 	// The store's actions. A stop row seats the cursor from an event, and a body
-	// publishes its order from a layout effect, never during render.
+	// publishes its order from a layout effect, never during render. The event is
+	// a press on the row or a focus in it, so the move scrolls nothing.
 	const seatStop = useStableEvent((key: string) => {
 		const row = orderRef.current?.findIndex((entry) => entry.key === key) ?? -1
 
-		if (row !== -1) moveToCursor({ row, col: readActive()?.col ?? 0 })
+		if (row !== -1) moveToCursor({ row, col: readActive()?.col ?? 0 }, false, true)
 	})
 
 	// A press on a header cell seats the cursor there. The header is always in
@@ -908,52 +967,34 @@ export function useGridNavigation({
 		publish,
 	}))
 
-	// The row keys and the data column ids that the cursor last saw.
-	const layoutRef = useRef<CursorLayout | null>(null)
-
-	// The cell that the cursor left when it last unseated, and the layout of
-	// that moment. The next entry seats the cursor there again (APG grid).
-	const leftRef = useRef<{
-		coord: Coord
-		layout: CursorLayout | null
-		seated: SeatedRow | null
-	} | null>(null)
-
-	// Unseats the cursor, and keeps the cell that it leaves, with the key of its
-	// row in a published order.
-	const unseat = useCallback(() => {
-		const from = readActive()
-
-		if (from) {
-			leftRef.current = { coord: from, layout: layoutRef.current, seated: activeKeyRef.current }
-		}
-
-		setActive(null)
-	}, [readActive, setActive])
-
 	// The cell that the cursor left, followed into the layout of now and clamped
 	// to its bounds, as `reconcile` follows a seated cursor. In a published
 	// order, its row is found again by key, as `publish` reseats a seated
-	// cursor (see `reseat`). It is `null` while the cursor is seated, when it
-	// has not unseated, and when the grid has no cell now.
+	// cursor (see `reseat`). When the body started or stopped an order since,
+	// the place of the row counts other rows now, so the data row is found by
+	// its key alone. It is `null` while the cursor is seated, when it has not
+	// been seated, when that data row is gone, and when the grid has no cell now.
 	const resumeCoord = useCallback((): Coord | null => {
 		const left = leftRef.current
 
-		if (!left || readActive()) return null
-
 		const now = layoutRef.current
+
+		if (!left || !now || readActive()) return null
 
 		const order = orderRef.current
 
-		const followed =
-			left.layout && now && layoutMoved(left.layout, now)
-				? followCell(left.coord, left.layout, now, order === null)
-				: left.coord
+		const followed = followCell(left.coord, left.layout, now, order === null)
+
+		if (left.ordered !== (order !== null) && !chromeRow(followed.row)) {
+			const row = toCursorRow(now.rows.indexOf(left.rowKey))
+
+			return row === -1 ? null : clampCoord({ row, col: followed.col }, followed, bounds())
+		}
 
 		const coord = order === null ? followed : (reseat(followed, order, left.seated) ?? followed)
 
 		return clampCoord(coord, coord, bounds())
-	}, [readActive, bounds])
+	}, [readActive, toCursorRow, bounds])
 
 	// Follows the active cell into a new layout of the grid, and clamps it to the
 	// new bounds. A sort, a filter, a page, or a column change can move the cell.
@@ -998,8 +1039,8 @@ export function useGridNavigation({
 				if (prev === null) return null
 
 				// A `publish` in this commit can queue a reseat first. The reseat
-				// found its row, so the cursor only clamps here.
-				const base = prev === from && followed ? followed : prev
+				// found its row, so the cursor takes only its new column here.
+				const base = followInto(prev, from, followed)
 
 				// A published order holds its own bounds; `rowKeys` counts data rows.
 				const rows = orderRef.current ? orderRef.current.length : rowKeys.length
@@ -1117,16 +1158,17 @@ export function useGridNavigation({
 
 	// A header that drags by its whole cell tells the reader to press Space to
 	// pick it up. Its drag keys listen on the cell, so Space moves focus there,
-	// and the next Space lifts the column. Returns whether it took the key.
+	// and the next Space lifts the column. On each other header, Space does
+	// nothing, and it does not scroll the page. Returns whether it took the key.
 	const onHeaderSpace = useCallback(
 		(event: KeyboardEvent<HTMLTableElement>, active: Coord): boolean => {
 			if (event.key !== ' ' || active.row !== HEADER_ROW_INDEX) return false
 
-			const took = focusOwnCell(document.getElementById(cellId(HEADER_ROW_INDEX, active.col)))
+			event.preventDefault()
 
-			if (took) event.preventDefault()
+			focusOwnCell(document.getElementById(cellId(HEADER_ROW_INDEX, active.col)))
 
-			return took
+			return true
 		},
 		[cellId],
 	)
@@ -1139,16 +1181,14 @@ export function useGridNavigation({
 		(event: KeyboardEvent<HTMLTableElement>, base: Coord) => {
 			if (onEntryKey(event, base) || onHeaderSpace(event, base)) return
 
-			const cellKey = isActivationKey(event.key)
-
-			if (cellKey && base.row !== HEADER_ROW_INDEX) {
+			if (isActivationKey(event.key) && base.row !== HEADER_ROW_INDEX) {
 				activateOrSelectRow(event, { row: toDataRow(base.row), col: base.col })
 			} else if (event.key === 'Escape' && readActive()) {
 				event.preventDefault()
 
 				// The first Escape ends the range, and the next one clears the cursor.
 				if (activeCursor.getAnchor()) setAnchor(null)
-				else unseat()
+				else setActive(null)
 			}
 		},
 		[
@@ -1158,7 +1198,7 @@ export function useGridNavigation({
 			toDataRow,
 			readActive,
 			activeCursor,
-			unseat,
+			setActive,
 			setAnchor,
 		],
 	)
@@ -1206,7 +1246,7 @@ export function useGridNavigation({
 			const order = bounds()
 
 			// A browser shortcut keeps its key: history on Alt or Cmd with an arrow, a
-			// tab switch on Ctrl with a page key.
+			// tab switch on Ctrl with a page key, a chord with Enter.
 			if (browserOwnsKey(event)) return
 
 			// A grid with no cell takes no key. The cursor seeds at the first cell when
@@ -1250,7 +1290,9 @@ export function useGridNavigation({
 
 	// Set by a pointer press in the table, and read by the focus that the press
 	// gives. A press seats the cursor where it lands (see `seat`), so the focus of
-	// a press on the header chrome seeds no cursor and scrolls nothing.
+	// a press on the header chrome seeds no cursor and scrolls nothing. A press
+	// that gives no focus, such as a scroll with a finger, leaves the flag set, so
+	// a focus after a later key does not read it.
 	const pressedRef = useRef(false)
 
 	const onPointerDown = useCallback(() => {
@@ -1292,7 +1334,7 @@ export function useGridNavigation({
 
 	const onFocus = useCallback(
 		(event: FocusEvent<HTMLTableElement>) => {
-			const pressed = pressedRef.current
+			const pressed = pressedRef.current && !keyInput()
 
 			pressedRef.current = false
 
@@ -1313,7 +1355,7 @@ export function useGridNavigation({
 			// Focus returning from a transient floating overlay (e.g. a context menu
 			// portaled after the table) is not a Tab-into the grid; leave the cursor
 			// unseated rather than seeding the last cell behind the dismissed menu.
-			if (closestFloatingPortal(from)) return
+			if (inSurfaceOver(from, event.currentTarget)) return
 
 			// An entry from either side lands on the cell that the cursor left, else on
 			// the first cell. A Shift+Tab entry thus does not scroll a windowed grid to
@@ -1337,21 +1379,19 @@ export function useGridNavigation({
 			// drop it only when focus leaves the table entirely.
 			if (next instanceof Node && event.currentTarget.contains(next)) return
 
-			// Keep it seated, too, while focus is in a floating overlay opened from the
-			// grid (e.g. its context menu), so the active cell is restored on close.
+			// Keep it seated, too, while focus is in a floating surface over the grid
+			// (e.g. its context menu), so the active cell is restored on close.
 			// This mirrors the `onFocus` portal guard that declines to re-seed on
-			// return.
-			if (closestFloatingPortal(next)) return
+			// return. `useGridTabStops` drops it when focus goes on to the page.
+			if (inSurfaceOver(next, event.currentTarget)) return
 
 			// Keep it seated, too, while the whole window loses focus (a switch of the
 			// window or the tab), so the reader comes back to the same cell.
 			if (next === null && !document.hasFocus()) return
 
-			unseat()
-
-			setAnchor(null)
+			clear()
 		},
-		[unseat, setAnchor],
+		[clear],
 	)
 
 	// The grid writes the row map during its render, after this hook. Under a

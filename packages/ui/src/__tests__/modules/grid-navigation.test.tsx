@@ -3,7 +3,7 @@ import { Profiler } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { GridCellClickContext, GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
-import { fireEvent, renderUI, screen } from '../helpers'
+import { act, fireEvent, renderUI, screen, setupUser } from '../helpers'
 
 type Row = { id: number; name: string; role: string }
 
@@ -1061,5 +1061,180 @@ describe('Grid flat cursor follows its cell', () => {
 		view.rerender(ui({ editable: true, sort: 'age' }))
 
 		expect(grid.getAttribute('aria-activedescendant')).toBe(editorCell()?.id)
+	})
+})
+
+describe('Grid cursor and a key with a modifier', () => {
+	it.each(['ctrlKey', 'metaKey', 'altKey'])('leaves Enter with %s to the browser', (modifier) => {
+		const onRowClick = vi.fn()
+
+		renderUI(
+			<Grid columns={columns} rows={rows} getKey={getKey} navigable onRowClick={onRowClick} />,
+		)
+
+		const grid = screen.getByRole('grid')
+
+		act(() => grid.focus())
+
+		expect(fireEvent.keyDown(grid, { key: 'Enter', [modifier]: true })).toBe(true)
+
+		expect(onRowClick).not.toHaveBeenCalled()
+	})
+
+	it('leaves Space with Alt or Meta to the browser, and takes Ctrl+Space', () => {
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<Grid
+				columns={[{ id: 'select', selectable: true }, ...columns]}
+				rows={rows}
+				getKey={getKey}
+				navigable
+				selection={{ onValueChange }}
+			/>,
+		)
+
+		const grid = screen.getByRole('grid')
+
+		act(() => grid.focus())
+
+		expect(fireEvent.keyDown(grid, { key: ' ', altKey: true })).toBe(true)
+
+		expect(fireEvent.keyDown(grid, { key: ' ', metaKey: true })).toBe(true)
+
+		expect(onValueChange).not.toHaveBeenCalled()
+
+		expect(fireEvent.keyDown(grid, { key: ' ', ctrlKey: true })).toBe(false)
+
+		expect(onValueChange).toHaveBeenCalledOnce()
+	})
+
+	it('prevents the scroll of Space on a header cell that does not drag', () => {
+		renderUI(<Grid columns={columns} rows={rows} getKey={getKey} navigable />)
+
+		const grid = screen.getByRole('grid')
+
+		act(() => grid.focus())
+
+		fireEvent.keyDown(grid, { key: 'ArrowUp' })
+
+		expect(grid).toHaveActiveDescendant(screen.getAllByRole('columnheader')[0])
+
+		expect(fireEvent.keyDown(grid, { key: ' ' })).toBe(false)
+	})
+
+	it.each([
+		['that an input method composes', { isComposing: true }],
+		['with Ctrl', { ctrlKey: true }],
+		['with Meta', { metaKey: true }],
+		['with Alt', { altKey: true }],
+	])('keeps focus in a control of a cell on an Escape %s', (_, extra) => {
+		renderUI(
+			<Grid
+				columns={[
+					{ id: 'name', title: 'Name', cell: (row: Row) => <input aria-label={row.name} /> },
+				]}
+				rows={rows}
+				getKey={getKey}
+				navigable
+			/>,
+		)
+
+		const input = screen.getByRole('textbox', { name: 'Alice' })
+
+		act(() => input.focus())
+
+		expect(fireEvent.keyDown(input, { key: 'Escape', ...extra })).toBe(true)
+
+		expect(input).toHaveFocus()
+	})
+})
+
+describe('Grid cursor as focus enters and leaves', () => {
+	it('seeds the cursor on a Tab after a touch that gave no focus', async () => {
+		const user = setupUser()
+
+		renderUI(<Grid columns={columns} rows={rows} getKey={getKey} navigable />)
+
+		const grid = screen.getByRole('grid')
+
+		// The browser takes the touch for a scroll, so no focus follows it.
+		fireEvent.pointerDown(screen.getByText('Bob'), { pointerType: 'touch' })
+
+		fireEvent.pointerCancel(screen.getByText('Bob'), { pointerType: 'touch' })
+
+		await user.tab()
+
+		expect(grid).toHaveFocus()
+
+		expect(grid).toHaveActiveDescendant(screen.getAllByRole('gridcell')[NAME])
+	})
+
+	it('clears the cursor when focus goes through a floating surface to the page', () => {
+		const onActiveCellChange = vi.fn()
+
+		renderUI(
+			<>
+				<Grid
+					columns={columns}
+					rows={rows}
+					getKey={getKey}
+					navigable
+					onActiveCellChange={onActiveCellChange}
+				/>
+				<div data-floating-ui-portal="">
+					<button type="button">In surface</button>
+				</div>
+				<button type="button">On page</button>
+			</>,
+		)
+
+		const grid = screen.getByRole('grid')
+
+		act(() => grid.focus())
+
+		act(() => screen.getByRole('button', { name: 'In surface' }).focus())
+
+		expect(grid).toHaveActiveDescendant(screen.getAllByRole('gridcell')[NAME])
+
+		act(() => screen.getByRole('button', { name: 'On page' }).focus())
+
+		expect(grid).not.toHaveAttribute('aria-activedescendant')
+
+		expect(onActiveCellChange).toHaveBeenLastCalledWith(null)
+	})
+})
+
+describe('Grid onActiveCellChange on a cell with no data', () => {
+	it('reports null one time when the cursor moves to the actions column', () => {
+		const onActiveCellChange = vi.fn()
+
+		renderUI(
+			<Grid
+				columns={[...columns, { id: 'actions', actions: () => <button type="button">Act</button> }]}
+				rows={rows}
+				getKey={getKey}
+				navigable
+				onActiveCellChange={onActiveCellChange}
+			/>,
+		)
+
+		const grid = screen.getByRole('grid')
+
+		fireEvent.mouseDown(screen.getByText('Admin'))
+
+		onActiveCellChange.mockClear()
+
+		fireEvent.keyDown(grid, { key: 'ArrowRight' })
+
+		fireEvent.keyDown(grid, { key: 'ArrowDown' })
+
+		expect(onActiveCellChange).toHaveBeenCalledExactlyOnceWith(null)
+
+		fireEvent.keyDown(grid, { key: 'ArrowLeft' })
+
+		expect(onActiveCellChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({ rowKey: 2, columnId: 'role' }),
+		)
 	})
 })

@@ -172,7 +172,9 @@ export type GridNavStore = {
 	 * Whether the active cell has a change of the cursor to scroll into view.
 	 * The first call after each change returns `true`, and each later call
 	 * `false`. A row that a scroll brings back into a window mounts its active
-	 * cell again, and that cell does not move the scroll a second time.
+	 * cell again, and that cell does not move the scroll a second time. A move to
+	 * a cell that the reader points at, such as the panel of a pressed control,
+	 * gives no change to scroll to.
 	 */
 	claimReveal: () => boolean
 	/**

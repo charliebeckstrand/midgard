@@ -1,4 +1,5 @@
 import { focusFromInput } from '../../../primitives/focus/focus-from-input'
+import { closestFloatingPortal } from '../../../utilities/floating-portal-registry'
 import { FOCUSABLE_SELECTOR } from '../../../utilities/tabbable'
 
 /**
@@ -53,6 +54,24 @@ export function ownerUnit(
 }
 
 /**
+ * The part of `table` that `unit` selects and that holds `element`, past the
+ * parts of a grid nested in it. Unlike {@link ownerUnit}, an element of a
+ * nested grid gives the part of `table` that holds that grid, such as the cell
+ * of a detail panel.
+ *
+ * @internal
+ */
+export function enclosingUnit(element: Element, table: Element, unit: string): HTMLElement | null {
+	let owner = element.closest<HTMLElement>(unit)
+
+	while (owner && owner.closest('table') !== table) {
+		owner = owner.parentElement?.closest<HTMLElement>(unit) ?? null
+	}
+
+	return owner
+}
+
+/**
  * The cell of `table`'s cursor that holds `element`, or `null` (see
  * {@link ownerUnit}).
  *
@@ -60,6 +79,20 @@ export function ownerUnit(
  */
 export function ownerCell(element: Element, table: Element): HTMLElement | null {
 	return ownerUnit(element, table, GRID_CELL)
+}
+
+/**
+ * Whether focus on `target` is in a floating surface over the grid of `table`,
+ * such as its context menu or a Dialog. The surface that holds the grid itself
+ * is not one. A Dialog does not tell what opened it, so each other surface
+ * counts.
+ *
+ * @internal
+ */
+export function inSurfaceOver(target: EventTarget | null, table: Element): boolean {
+	const portal = closestFloatingPortal(target)
+
+	return portal !== null && !portal.contains(table)
 }
 
 /** Whether an element can take focus from the keyboard, or could before the grid took it out of the tab order. */
@@ -199,7 +232,9 @@ function isFieldRow(row: Element): boolean {
 
 /**
  * The part of `table` that focus on `target` opens to Tab: the cell of the
- * cursor that holds it (see {@link pinControls}), or the whole row
+ * cursor that holds it (see {@link pinControls}), or the whole row. For a
+ * target in a nested grid, the cell is the one that holds that grid, so its
+ * other controls stay open to Tab. The part is the row
  * when that row is a row of fields. The new-row slot is one, and so is a row
  * with an open editor. Tab then moves through the controls of the row in
  * order, as through a form: its editors, then its actions, such as save and
@@ -208,7 +243,7 @@ function isFieldRow(row: Element): boolean {
  * @internal
  */
 export function entryScope(target: Element, table: HTMLTableElement): Element | null {
-	const part = ownerCell(target, table)
+	const part = enclosingUnit(target, table, GRID_CELL)
 
 	const row = part?.closest('tr')
 

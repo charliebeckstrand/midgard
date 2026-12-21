@@ -116,7 +116,7 @@ export function resolveCellContext<T>(
  * `onRowClick` defers to it rather than double-firing. @internal
  */
 const INTERACTIVE_CELL_CONTENT =
-	'a,button,input,select,textarea,label,[role="button"],[role="menuitem"],[role="checkbox"],[contenteditable="true"]'
+	'a,button,input,select,textarea,label,summary,[role="button"],[role="checkbox"],[role="link"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="option"],[role="radio"],[role="switch"],[role="tab"],[contenteditable]:not([contenteditable="false"])'
 
 /** Whether the event originated inside interactive cell content. @internal */
 export function fromInteractiveContent(target: EventTarget | null): boolean {
