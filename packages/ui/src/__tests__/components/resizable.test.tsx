@@ -652,7 +652,7 @@ describe('Resizable: drag', () => {
 			b: { defaultSize: 50 },
 		})
 
-		// The box the case above gives the group. With no box, every press fails
+		// The panels take the width that the other cases give. With no width, every press fails
 		// the size guard, and the button filter decides nothing.
 		measurePanels(container, 200)
 

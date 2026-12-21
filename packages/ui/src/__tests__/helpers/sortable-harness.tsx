@@ -26,19 +26,21 @@ export function SortableItem({ id }: { id: string }) {
  * `useSortableSensors`.
  *
  * @param ids - The ids of the rows, in order.
- * @param onDragCancel - Goes to the `DndContext`.
+ * @param events - The drag callbacks, which go to the `DndContext`.
  */
 export function SortableHarness({
 	ids,
-	onDragCancel,
+	...events
 }: {
 	ids: string[]
+	onDragStart?: () => void
+	onDragEnd?: () => void
 	onDragCancel?: () => void
 }) {
 	const sensors = useSortableSensors()
 
 	return (
-		<DndContext sensors={sensors} onDragCancel={onDragCancel}>
+		<DndContext sensors={sensors} {...events}>
 			<SortableContext items={ids}>
 				{ids.map((id) => (
 					<SortableItem key={id} id={id} />

@@ -305,7 +305,7 @@ describe('The bracket of a keyboard lift', () => {
 	it.each([
 		['a list item', 'a', setupList],
 		['a Kanban card', 'a1', setupBoard],
-	])('keeps the lift of %s while Space stays down', (_name, id, setup) => {
+	])('ignores the repeats of a held key on %s', (_name, id, setup) => {
 		const { press, log } = setup()
 
 		press(id, ' ')
@@ -317,9 +317,14 @@ describe('The bracket of a keyboard lift', () => {
 		// A repeat that keeps its default scrolls the page.
 		expect(press(id, ' ', true).defaultPrevented).toBe(true)
 
-		expect(log).toEqual([`start ${id}`])
+		press(id, 'Enter')
 
-		expect(announcer.announce).toHaveBeenCalledOnce()
+		// A repeat that keeps its default clicks the item.
+		expect(press(id, 'Enter', true).defaultPrevented).toBe(true)
+
+		expect(log).toEqual([`start ${id}`, `end ${id}`])
+
+		expect(announcer.announce).toHaveBeenCalledTimes(2)
 	})
 
 	it('reports the columns of each move of a Kanban card, and ends after the return', () => {

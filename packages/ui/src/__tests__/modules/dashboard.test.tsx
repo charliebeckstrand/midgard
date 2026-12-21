@@ -648,6 +648,10 @@ describe('Dashboard', () => {
 		expect(onDragStart).toHaveBeenCalledOnce()
 
 		expect(onDragEnd).not.toHaveBeenCalled()
+
+		fireEvent.keyDown(grip, { code: 'Enter', key: 'Enter' })
+
+		expect(fireEvent.keyDown(grip, { code: 'Enter', key: 'Enter', repeat: true })).toBe(false)
 	})
 
 	it('gives the grip the violet focus ring of a lift while the keyboard carries the tile', async () => {
