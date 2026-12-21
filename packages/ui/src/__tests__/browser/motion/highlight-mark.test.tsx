@@ -134,6 +134,61 @@ describe('the mark of a Highlight (real Motion)', () => {
 		expect(hueTurn(getSlot(alpha, 'mark-fade'))?.startTime).toBe(0)
 	})
 
+	it('turns the outline with the hue of the aurora while the mark travels', async () => {
+		const { container, light, words } = renderReadAlong('alpha bravo', {
+			width: '20rem',
+			color: 'aurora',
+		})
+
+		const bravo = words[1] as HTMLElement
+
+		light(0)
+
+		await nextPaint()
+
+		const colors: string[][] = []
+
+		await sampleMotionFrames(
+			() => {
+				const box = container.querySelector<HTMLElement>('[data-slot="mark-outline"]')
+
+				if (box !== null) {
+					colors.push([
+						getComputedStyle(box).borderTopColor,
+						getComputedStyle(getSlot(bravo, 'mark')).outlineColor,
+					])
+				}
+
+				return colors
+			},
+			(read) => read.length > 2,
+			{ during: async () => light(1) },
+		)
+
+		for (const [box, mark] of colors) expect(box).toBe(mark)
+	})
+
+	it('travels to the first line of a word that breaks', async () => {
+		const { light, words } = renderReadAlong('a mother-in-law', { width: '6rem' })
+
+		const word = words[1] as HTMLElement
+
+		light(0)
+
+		await nextPaint()
+
+		light(1)
+
+		expect(allBySlot(word, 'mark').length).toBeGreaterThan(1)
+
+		expect(allBySlot(word, 'mark').map((mark) => 'traveling' in mark.dataset)).toEqual([
+			true,
+			...allBySlot(word, 'mark')
+				.slice(1)
+				.map(() => false),
+		])
+	})
+
 	it.each(['ltr', 'rtl'] as const)('marks each line of a word that breaks in %s', (dir) => {
 		const { container, light, words } = renderReadAlong('a mother-in-law', { width: '4rem', dir })
 
@@ -164,6 +219,34 @@ describe('the mark of a Highlight (real Motion)', () => {
 				new DOMRect(left - before, top, width + start + end, height),
 			)
 		}
+	})
+
+	it('fades no mark out when a narrower text breaks the lit word', async () => {
+		const { container, light } = renderReadAlong('a mother-in-law', { width: '20rem' })
+
+		light(1)
+
+		await nextPaint()
+
+		const fades: number[] = []
+
+		await sampleMotionFrames(
+			() => {
+				const marks = container.querySelectorAll('[data-slot="mark"]').length
+
+				if (marks > 1) fades.push(container.querySelectorAll('[data-slot="mark-fade"]').length)
+
+				return fades
+			},
+			(read) => read.length > 1,
+			{
+				during: async () => {
+					present(container.querySelector('p'), 'the paragraph').style.width = '6rem'
+				},
+			},
+		)
+
+		expect(fades.every((count) => count === 0)).toBe(true)
 	})
 
 	it('takes one mark again when a wider text puts the word on one line', async () => {

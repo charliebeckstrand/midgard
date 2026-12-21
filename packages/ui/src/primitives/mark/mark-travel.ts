@@ -202,6 +202,10 @@ export function arriveMark(
 
 	if (!(flow || travelsOnInput(marker, handoff, scope))) return undefined
 
+	// A mark that takes the place of a mark in the same item paints at once, such
+	// as when a new width breaks a word across two lines.
+	if (flow && handoff.marker !== marker && handoff.item.contains(marker)) return undefined
+
 	const start = departure(handoff)
 
 	if (start === null) return undefined

@@ -62,7 +62,7 @@ export function HighlightMark({
 }: Pick<HighlightContextValue, 'variant' | 'color' | 'root'>) {
 	const node = useRef<HTMLSpanElement>(null)
 
-	const [lines, setLines] = useState(ONE_LINE)
+	const [lines, setLines] = useState<readonly Line[] | null>(null)
 
 	const measure = () => {
 		const word = node.current?.closest(WORD)
@@ -70,7 +70,8 @@ export function HighlightMark({
 		if (word) setLines(measureLines(word))
 	}
 
-	// The lines are known before the first paint of the lit word.
+	// The mark mounts only when the lines are known, before the first paint of the
+	// lit word. Thus it never travels to a box that spans the lines of the word.
 	useLayoutEffect(measure, [])
 
 	// A new width of the text can break the word, or put it on one line again.
@@ -83,6 +84,8 @@ export function HighlightMark({
 
 		if (word) alignHue(word)
 	})
+
+	if (lines === null) return <span ref={node} hidden />
 
 	const look = k({ variant, color })
 

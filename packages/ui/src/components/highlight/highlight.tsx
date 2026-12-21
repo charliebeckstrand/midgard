@@ -307,7 +307,7 @@ const readLit =
  * plays, a lit word that is not fully in view scrolls into view. The lit word
  * holds a `Mark` under its text, so no glyph moves. The mark travels from word
  * to word along a line, and dissolves to the next line. A word that breaks
- * across lines takes a mark on each line. The mark follows the reduced motion
+ * across lines takes a mark on each line, and the next mark shows at once. The mark follows the reduced motion
  * of the platform and the Mark motion setting of `AppearanceProvider`. The
  * highlight is visual only: the
  * reader hears the word that it marks. A single press on a word that is not

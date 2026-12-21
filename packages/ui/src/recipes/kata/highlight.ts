@@ -6,7 +6,8 @@ const { forced } = sen
 
 // The lit word holds a `Mark`, which travels from word to word as the audio
 // plays. The mark is under the text of its word and of each word that it
-// crosses, so it never covers a glyph. It has no box metrics, so no glyph moves
+// crosses. The punctuation is not in a word, so the light fill of the outline can
+// paint over a period next to the lit word. It has no box metrics, so no glyph moves
 // when a word lights. Each color keeps text AA for the ink of the word on the
 // mark, and the bar of the underline clears 3:1 against the page
 // (`highlight-contrast.test.ts`). The fill is the 500 step with alpha in each
