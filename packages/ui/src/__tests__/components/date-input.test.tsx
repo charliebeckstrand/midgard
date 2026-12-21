@@ -325,6 +325,32 @@ describe('DateInput', () => {
 		expect(onValueChange).toHaveBeenLastCalledWith(new Date(2026, 10, 25))
 	})
 
+	it('steps past the separator on Delete, and deletes no digit', async () => {
+		const { input, user } = renderDateInput({ defaultValue: new Date(2026, 11, 25) })
+
+		await user.click(input)
+
+		input.setSelectionRange(2, 2)
+
+		await user.keyboard('{Delete}')
+
+		expect(input).toHaveValue('12/25/2026')
+
+		expect(input.selectionStart).toBe(3)
+	})
+
+	it('shows the value again when an entry closes empty and the parent keeps the value', async () => {
+		const { input, user } = renderDateInput({ value: new Date(2026, 11, 25) })
+
+		await user.clear(input)
+
+		expect(input).toHaveValue('')
+
+		await user.tab()
+
+		expect(input).toHaveValue('12/25/2026')
+	})
+
 	it('pads a month left with one digit when the entry closes', async () => {
 		const onValueChange = vi.fn()
 
