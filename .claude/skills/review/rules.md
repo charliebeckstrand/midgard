@@ -54,9 +54,12 @@ It names each check that the author did not do only under `Not verified` in that
 Each sentence of the description, the `## Review` section included, is true of the final diff.
 When a sentence says that a check ran, that check ran on the code of the final diff.
 
-The section has the five parts of the table, in this order.
+The section has the parts of the table, in this order.
+Fixed, Decided, and Not verified are necessary parts.
+Rejected and Look again are optional parts.
 Each part is one list item that starts with its label and a colon.
-A part with no item holds the word "None".
+A necessary part with no item holds the word "None".
+An optional part with no item is not in the section, and its absence tells that it has no item.
 A part with one item, or with "None", keeps it on the same line.
 A part with two or more items puts each item on its own line, in a nested list:
 
@@ -68,7 +71,6 @@ A part with two or more items puts each item on its own line, in a nested list:
   - <finding> in `<file>`. Reach: <places searched>.
 - Rejected: <finding>, because <reason>.
 - Decided: <choice>, not <option not taken>, because <reason>.
-- Look again: None
 - Not verified: <check>, because <reason>.
 ```
 
@@ -97,7 +99,7 @@ It does not restate, grade, or agree with an item of the section.
 When a finding concerns an item, the finding cites the item.
 These are findings:
 
-- a missing part of a section that exists;
+- a missing necessary part of a section that exists;
 - an item that is not true;
 - an item that leaves out a field of the table of §3.1, such as a Fixed item with no reach;
 - a choice of the diff that the task left open and that no Decided item lists;
@@ -106,6 +108,7 @@ These are findings:
 These are not findings:
 
 - a missing section (§3.2);
+- a missing optional part (§3.1);
 - the layout of the section, such as its labels, its list form, and its order;
 - an item that the part does not need, such as a Not verified check that CI also does.
 
