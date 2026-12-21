@@ -186,5 +186,24 @@ describe('the border of a check control under the pointer (real browser)', () =>
 
 			expect(after).not.toBe(before)
 		})
+
+		it.each<Field>(['an unchecked Checkbox', 'an unchecked Radio'])(
+			'%s has the same border on a hover of the box and of the label',
+			async (field) => {
+				if (dark) holdRootClass('dark')
+
+				const { container } = renderUI(fields[field]())
+
+				const box = present(bySlot(container, 'control'), 'check box')
+
+				const label = present(bySlot(container, 'label'), 'label')
+
+				const { after: onBox } = await acrossHover(box, 'borderTopColor')
+
+				const { after: onLabel } = await acrossHover(box, 'borderTopColor', label)
+
+				expect(onLabel).toBe(onBox)
+			},
+		)
 	})
 })
