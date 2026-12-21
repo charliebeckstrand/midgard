@@ -1,5 +1,6 @@
 import type { PaletteColor } from '../../../../core/recipe/colors'
 import { moveItem } from '../../../../utilities/move-item'
+import { sameElements } from '../../../../utilities/same-elements'
 import type { GridColumnGroup } from '../../grid-group-types'
 import { groupByColumn } from '../grid-group/compute'
 import { applyColumnReorder } from '../grid-reorder-compute'
@@ -289,6 +290,12 @@ function mergeHeldMembers(
  * cross-zone membership change and a within-zone reorder, so the split commit
  * stays consistent.
  *
+ * A store that the map does not change keeps its identity: a group whose zone
+ * is the same, the list of groups when each group is the same, and the order
+ * when the pool keeps the relative order of its columns. A column that enters
+ * the pool always writes the order, because the order that the owner holds can
+ * put the column at another place than the grouped `order` does.
+ *
  * @internal
  */
 export function zoneMapToStores(
@@ -307,18 +314,27 @@ export function zoneMapToStores(
 	// column) keeps its slot in the group, as the "Move to" path keeps it.
 	const isOrderable = (id: string | number) => byString.has(String(id))
 
-	const nextGroups = groups.map((group) => ({
-		...group,
-		columns: mergeHeldMembers(
-			group.columns,
-			(map[String(group.id)] ?? []).map(realId),
-			isOrderable,
-		),
-	}))
+	const zoneById = new Map(
+		buildManagerZones(groups, orderableIds).map((zone) => [zone.id, zone.columnIds]),
+	)
+
+	const settledGroups = groups.map((group) => {
+		const members = (map[String(group.id)] ?? []).map(realId)
+
+		if (sameElements(members, zoneById.get(group.id))) return group
+
+		return { ...group, columns: mergeHeldMembers(group.columns, members, isOrderable) }
+	})
+
+	const nextGroups = sameElements(settledGroups, groups) ? groups : settledGroups
 
 	const ungroupedIds = (map[UNGROUPED] ?? []).map(realId)
 
 	const ungroupedSet = new Set(ungroupedIds)
+
+	const kept = zoneById.get(UNGROUPED)?.filter((id) => ungroupedSet.has(id))
+
+	if (sameElements(kept, ungroupedIds)) return { groups: nextGroups, order }
 
 	const nextOrder = applyColumnReorder(order, ungroupedIds, (id) => ungroupedSet.has(id))
 

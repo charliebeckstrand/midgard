@@ -13,11 +13,17 @@ import { useControllable, useControllableBinding } from '../../hooks/use-control
 import { useControlledLatch } from '../../hooks/use-controlled-latch'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useLocale } from '../../providers/locale/context'
+import { clamp } from '../../utilities/clamp'
 import { sameFieldElements, sameFields } from '../../utilities/same-elements'
 import type { GridSortState } from './context'
 import { isDataColumn } from './engine/grid-column/data'
 import { columnLayout } from './engine/grid-column/layout'
-import { clampSizingToFloors, columnSize, columnWidths } from './engine/grid-column/width'
+import {
+	clampSizingToFloors,
+	columnSize,
+	columnWidths,
+	resizeBounds,
+} from './engine/grid-column/width'
 import { compileColumnFilters } from './engine/grid-filter/filter'
 import { applyRowKeyOrder } from './engine/grid-group/row-manager'
 import type { GridGroup, GridLeaf, GroupExpansion } from './engine/grid-group/tree'
@@ -274,6 +280,7 @@ function useResizeView<T>(args: {
 	sizer: Pick<GridColumnResizeActions, 'autoSizeColumn' | 'autoSizeAll' | 'resetWidths'> & {
 		takeControl: () => void
 		syncWidths: () => void
+		lowerFloor: (id: string, width: number) => void
 		endDrag: (travel: number) => void
 	}
 }): { resize: GridColumnResize | null; settle: GridSettleStore } {
@@ -293,6 +300,14 @@ function useResizeView<T>(args: {
 	// columns at the press: the columns can change while the drag runs.
 	const endDrag = useStableEvent(args.sizer.endDrag)
 
+	// Lets a drag or a nudge start from a width under the floor of its column, and
+	// not jump to the floor (see `useGridColumnSizing`).
+	const allowWidth = useStableEvent((id: string) => {
+		const width = widths.get(id)
+
+		if (width !== undefined) args.sizer.lowerFloor(id, width)
+	})
+
 	// Starts a drag from the widths of the newest commit. A stable event reads the
 	// props of that commit, so it reads the widths that `syncWidths` copies.
 	const startDrag = useStableEvent((id: string, at: number, rtl: boolean) => {
@@ -310,7 +325,12 @@ function useResizeView<T>(args: {
 		// The widths that the consumer holds at the press. A cancel gives them back.
 		const held = preference.read()
 
-		const setWidth = (width: number) => writeSizing((prev) => ({ ...prev, [id]: width }))
+		allowWidth(id)
+
+		const limit = resizeBounds(columnSize(col), columnFloors.get(id))
+
+		const setWidth = (width: number) =>
+			writeSizing((prev) => ({ ...prev, [id]: clamp(width, limit.min, limit.max) }))
 
 		return startColumnDrag({
 			column: id,
@@ -360,6 +380,8 @@ function useResizeView<T>(args: {
 
 				if (!size) return
 
+				allowWidth(key)
+
 				writeSizing((prev) => ({
 					...prev,
 					[key]: nudgedWidth(size, prev[key], delta, columnFloors.get(key)),
@@ -373,6 +395,7 @@ function useResizeView<T>(args: {
 		}),
 		[
 			startDrag,
+			allowWidth,
 			visibleColumnSize,
 			writeSizing,
 			columnFloors,
@@ -827,6 +850,7 @@ export function useGridTable<T>({
 		resetWidths,
 		takeControl,
 		syncWidths,
+		lowerFloor,
 		endDrag,
 		fitRenderedRows,
 		firstWindow,
@@ -884,6 +908,7 @@ export function useGridTable<T>({
 			resetWidths,
 			takeControl,
 			syncWidths,
+			lowerFloor,
 			endDrag,
 		},
 	})

@@ -4,7 +4,7 @@ import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { loadGridReorderKit } from '../../modules/grid/grid-region'
 import { ControlScope } from '../../primitives/control/context'
-import { act, renderUI, screen } from '../helpers'
+import { act, renderUI, screen, waitFor } from '../helpers'
 import { drag } from './helpers/drag'
 
 // The grid loads its drag and drop module as it mounts. The load before the
@@ -152,5 +152,49 @@ describe('grid row reorder: a drag commits the new order (real browser)', () => 
 
 		// The lock changes no render: each row keeps its grip.
 		expect(screen.getAllByRole('button', { name: /^Reorder / })).toHaveLength(initial.length)
+	})
+
+	it('ends the drag in the row list when the row reorder goes in the drag', async () => {
+		let stop: () => void = () => {}
+
+		function Harness() {
+			const [active, setActive] = useState(true)
+
+			stop = () => setActive(false)
+
+			return (
+				<Grid
+					columns={columns}
+					rows={initial}
+					getKey={(row) => row.id}
+					rowLabel={(row) => row.name}
+					// With the row reorder gone, the column reorder is the mode of the grid.
+					columnReorder
+					rowReorder={active ? { onReorder: () => {} } : undefined}
+				/>
+			)
+		}
+
+		renderUI(<Harness />)
+
+		const grip = screen.getByRole('button', { name: 'Reorder Alice' })
+
+		const from = grip.getBoundingClientRect()
+
+		const x = from.x + 5
+
+		const held = await drag(grip, { x, y: from.y + 5 }, [
+			{ x, y: from.y + 12 },
+			{ x, y: from.y + 20 },
+		])
+
+		expect(document.querySelector('[data-drag-cursor]')).not.toBeNull()
+
+		await act(async () => stop())
+
+		await held.release()
+
+		// The drag is over, so the page gives its cursor back.
+		await waitFor(() => expect(document.querySelector('[data-drag-cursor]')).toBeNull())
 	})
 })

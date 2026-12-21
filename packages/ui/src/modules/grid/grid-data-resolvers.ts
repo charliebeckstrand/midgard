@@ -265,7 +265,7 @@ export function resolveTableProps(args: {
 		// The table of each grid can hold the focus (see `useGridFocusKeep`), so it
 		// takes the ring of the table. Merge the ring onto any caller className so
 		// it reaches the `<table>`.
-		className: cn(args.tableProps?.className, k.nav.table),
+		className: cn(args.tableProps?.className, k.nav.table, k.fit.scope),
 		...(args.loading ? { 'aria-busy': true } : {}),
 		...tableStyle(args.tableProps?.style, args.tableWidth, args.fit),
 		...(args.fit ? { 'data-grid-fit-layout': args.fit } : {}),

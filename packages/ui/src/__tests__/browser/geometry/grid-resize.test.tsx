@@ -1,7 +1,7 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { GridColumn } from '../../../modules/grid'
 import { Grid } from '../../../modules/grid'
-import { getSlot, present, renderUI, waitFor } from '../../helpers'
+import { fireEvent, getSlot, present, renderUI, waitFor } from '../../helpers'
 import { getCenter } from '../../helpers/geometry/box'
 import { HALF_PIXEL, PIXEL } from '../../helpers/geometry/tolerance'
 import { afterBox } from '../helpers/after-box'
@@ -373,5 +373,113 @@ describe('grid column maxWidth in the automatic layout (real browser)', () => {
 		)
 
 		expect(header(container).getBoundingClientRect().width).toBeNear(shown - DRAG, HALF_PIXEL)
+	})
+
+	it('keeps a column with a title wider than its maxWidth at its maxWidth', async () => {
+		const { container } = renderUI(
+			<div style={{ width: '600px' }}>
+				<Grid
+					resizable
+					columns={columns.map((column) =>
+						column.id === 'name'
+							? { ...column, title: 'A title that is wider than the maxWidth of its column' }
+							: column,
+					)}
+					rows={rows.map((row) => ({ ...row, name: 'a' }))}
+					getKey={(row) => row.id}
+				/>
+			</div>,
+		)
+
+		const table = present(container.querySelector('table'), 'table')
+
+		await waitFor(() => expect(table).toHaveAttribute('data-grid-fit-held'))
+
+		// The title asks for the whole maxWidth, and gets no more.
+		expect(header(container).getBoundingClientRect().width).toBeNear(MAX, HALF_PIXEL)
+	})
+
+	it('gives a short title its width in a column with a maxWidth and empty cells', async () => {
+		const { container } = renderUI(
+			<div style={{ width: '600px' }}>
+				<Grid
+					resizable
+					columns={columns}
+					rows={rows.map((row) => ({ ...row, name: '' }))}
+					getKey={(row) => row.id}
+				/>
+			</div>,
+		)
+
+		const table = present(container.querySelector('table'), 'table')
+
+		await waitFor(() => expect(table).toHaveAttribute('data-grid-fit-held'))
+
+		const title = present(header(container).querySelector('[data-grid-content]'), 'title')
+
+		expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth)
+	})
+})
+
+describe('a saved column width under the floor of its title (real browser)', () => {
+	type Row = { id: number; name: string; note: string }
+
+	const SAVED = 60
+
+	const columns: GridColumn<Row>[] = [
+		{ id: 'name', title: 'Reconciliation', cell: (row) => row.name },
+		{ id: 'note', title: 'Note', cell: (row) => row.note },
+	]
+
+	const rows: Row[] = [{ id: 1, name: 'a', note: 'n' }]
+
+	async function setup() {
+		const onValueChange = vi.fn()
+
+		const { container } = renderUI(
+			<div style={{ width: '600px' }}>
+				<Grid
+					resizable
+					columns={columns}
+					rows={rows}
+					getKey={(row) => row.id}
+					columnSizing={{ defaultValue: { name: SAVED }, onValueChange }}
+				/>
+			</div>,
+		)
+
+		const separator = resizeHandle(container, 'Reconciliation')
+
+		await waitFor(() => expect(separator).toHaveAttribute('aria-valuenow', String(SAVED)))
+
+		await settledRect(separator)
+
+		return { separator, onValueChange }
+	}
+
+	it('keeps the value of the separator in its range', async () => {
+		const { separator } = await setup()
+
+		expect(Number(separator.getAttribute('aria-valuemin'))).toBeLessThanOrEqual(SAVED)
+	})
+
+	it('does not widen the column on ArrowLeft', async () => {
+		const { separator } = await setup()
+
+		fireEvent.keyDown(separator, { key: 'ArrowLeft' })
+
+		await settledRect(separator)
+
+		expect(Number(separator.getAttribute('aria-valuenow'))).toBeLessThanOrEqual(SAVED)
+	})
+
+	it('does not widen the column on a drag of 1 px to the start', async () => {
+		const { separator, onValueChange } = await setup()
+
+		dragResize(separator, -1)
+
+		await waitFor(() => expect(onValueChange).toHaveBeenCalled())
+
+		expect(onValueChange.mock.lastCall?.[0].name).toBeLessThanOrEqual(SAVED)
 	})
 })

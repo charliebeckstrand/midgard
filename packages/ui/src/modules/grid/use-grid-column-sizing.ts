@@ -119,6 +119,13 @@ type GridColumnSizingResult = {
 	 */
 	syncWidths: () => void
 	/**
+	 * Lowers the floor of a column to `width` when the width is under it. A held
+	 * width can be under a floor that a later pass measured, such as a saved
+	 * width. A drag start and a keyboard nudge call it with the width of the
+	 * column, so a change that narrows the column does not raise it to the floor.
+	 */
+	lowerFloor: (id: string, width: number) => void
+	/**
 	 * Ends a drag-resize, from the travel (px) of its last move. A drag that moved
 	 * takes control.
 	 */
@@ -427,11 +434,25 @@ export function useGridColumnSizing<T>({
 		commit({ sizing, replace: false, persist: 'none' })
 	}, [containerRef, columns, columnFloors, publishFloors, commit])
 
+	const lowerFloor = useCallback(
+		(id: string, width: number) => {
+			if (width >= (columnFloors.get(id) ?? 0)) return
+
+			columnFloors.set(id, width)
+
+			publishFloors()
+		},
+		[columnFloors, publishFloors],
+	)
+
 	// Copies the layout in this task, before a command reads the sizing state. One
 	// identity for the mount, so the resize actions keep theirs.
 	const syncWidths = useStableEvent(() => {
 		if (layoutAuto) flushSync(copyLayout)
 	})
+
+	// The pass that a drag held back, or `null` (see `refit`).
+	const missedRef = useRef<{ replace: boolean } | null>(null)
 
 	/**
 	 * One pass. In `auto` mode it reads the least widths (see
@@ -458,8 +479,13 @@ export function useGridColumnSizing<T>({
 			// the pass in the frame that shows the grid.
 			if (!env) return
 
-			// A drag-resize owns the widths while it's in flight; don't fight it.
-			if (hasDrag()) return
+			// A drag-resize owns the widths while it's in flight; don't fight it. The
+			// pass runs when the drag ends (see the effect below).
+			if (hasDrag()) {
+				missedRef.current = { replace: replace || missedRef.current?.replace === true }
+
+				return
+			}
 
 			if (auto) {
 				sizer.observe(env, replace)
@@ -686,6 +712,18 @@ export function useGridColumnSizing<T>({
 		setFirstWindow(false)
 	}, [firstWindow, refitLatest])
 
+	// The pass that a drag held back. The commit that ends the drag also lays out
+	// the mode that follows it, so the pass reads that layout.
+	useLayoutEffect(() => {
+		const missed = missedRef.current
+
+		if (resizing !== null || missed === null) return
+
+		missedRef.current = null
+
+		refitLatest(true, missed.replace)
+	}, [resizing, refitLatest])
+
 	// Copies each width that the browser lays out into the sizing state (see
 	// `copyLayout`). A copy is not visual, so it commits in its own frame. A grid
 	// that had no layout at its pass (a collapsed panel, a hidden tab) gets its pass
@@ -721,6 +759,7 @@ export function useGridColumnSizing<T>({
 		resetWidths,
 		takeControl,
 		syncWidths,
+		lowerFloor,
 		endDrag,
 		fitRenderedRows,
 		firstWindow,

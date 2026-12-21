@@ -962,3 +962,55 @@ describe('grid column auto-sizing at device pixel ratio 2 (real browser)', () =>
 		})
 	}
 })
+
+describe('grid in a detail panel of a grid (real browser)', () => {
+	type Row = { id: number; name: string; note: string }
+
+	const VALUE = 'A value that is much wider than its title'
+
+	const rows: Row[] = [{ id: 1, name: VALUE, note: 'n' }]
+
+	const inner: GridColumn<Row>[] = [
+		{ id: 'inner', title: 'In', cell: (row) => row.name },
+		{ id: 'rest', title: 'A title that is wider than each other title', cell: (row) => row.note },
+	]
+
+	const outer: GridColumn<Row>[] = [
+		{ id: 'expand', expander: true },
+		{ id: 'outer', title: 'Out', cell: () => 'x' },
+	]
+
+	it('fits the values of an inner grid that the browser sizes', async () => {
+		const { container } = renderUI(
+			<div style={{ width: '760px' }}>
+				<Grid
+					resizable
+					columns={outer}
+					rows={rows}
+					getKey={(row) => row.id}
+					expandable={{
+						defaultValue: new Set([1]),
+						render: () => (
+							<Grid resizable={false} columns={inner} rows={rows} getKey={(row) => row.id} />
+						),
+					}}
+				/>
+			</div>,
+		)
+
+		const table = present(container.querySelector('table'), 'outer table')
+
+		await waitFor(() => expect(table).toHaveAttribute('data-grid-fit-held'))
+
+		await frames()
+
+		const leaf = present(
+			[...container.querySelectorAll('[data-grid-content]')].find(
+				(node) => node.textContent === VALUE,
+			),
+			'inner value',
+		)
+
+		expect(leaf.scrollWidth).toBeLessThanOrEqual(leaf.clientWidth)
+	})
+})

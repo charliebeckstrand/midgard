@@ -195,4 +195,22 @@ describe('grid automatic layout', () => {
 
 		expect(document.querySelector('table')).toHaveAttribute('data-grid-fit-layout', 'fill')
 	})
+
+	// A sticky offset past the place of a column moves it over its neighbor, so
+	// the server counts no width that it does not know.
+	it('counts only the kept widths in the sticky offsets of a grid that it never sizes', () => {
+		const pinned: GridColumn<Row>[] = [
+			{ id: 'name', title: 'Name', cell: (row) => row.name, pinned: 'left' },
+			{ id: 'role', title: 'Role', cell: (row) => row.role, pinned: 'left' },
+			{ id: 'team', title: 'Team', cell: () => 'Core' },
+		]
+
+		const doc = serverMarkup(
+			<Grid columns={pinned} rows={rows} getKey={getKey} resizable={false} />,
+		)
+
+		expect(doc.querySelector<HTMLElement>('th[data-grid-col="role"]')?.style.insetInlineStart).toBe(
+			'0px',
+		)
+	})
 })

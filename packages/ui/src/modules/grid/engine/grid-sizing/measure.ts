@@ -603,13 +603,28 @@ export type ColumnMeasurement = {
 	 * The widest body leaf (px, border box of its cell) of each scanned column, as
 	 * the automatic table layout reads it: not rounded, and inside the `max-width`
 	 * of the leaf. It is not more than the `maxWidth` of the column, because that
-	 * width caps the border box of the cell, chrome included. A scanned column
-	 * that rendered no leaf has no entry. These are the least widths of the
-	 * automatic layout (see `createColumnSizer`).
+	 * width caps the border box of the cell, chrome included. The entry of a
+	 * column with a `maxWidth` also includes its header, because the title of such
+	 * a column does not widen it (see `k.fit.capped`). Another scanned column that
+	 * rendered no leaf has no entry. These are the least widths of the automatic
+	 * layout (see `createColumnSizer`).
 	 */
 	leaves: Map<string, number>
 	/** The rendered width (px, border box) of the header cell of each scanned column. */
 	rendered: Map<string, number>
+}
+
+/**
+ * The entry of a column in {@link ColumnMeasurement.leaves}, or 0 for none. The
+ * leaf asks for its `maxWidth` at most (see `k.fit.cap`), and its cell adds the
+ * chrome. The column stays in its `maxWidth`, so the leaf gets that width less
+ * the chrome. The header of such a column asks for no width (see
+ * `k.fit.capped`), so the entry holds the header too.
+ *
+ * @internal
+ */
+function leastWidth(leaf: number, header: number, max: number | undefined): number {
+	return max === undefined ? leaf : clamp(leaf, Math.min(header, max), max)
 }
 
 /**
@@ -692,10 +707,9 @@ export function measureColumns<T>({
 	for (const [id, { widest: width, least }] of scans) {
 		widest.set(id, Math.max(width, titles.get(id) ?? 0))
 
-		// The leaf asks for its `maxWidth` at most (see `k.fit.cap`), and its cell adds
-		// the chrome. The column stays in its `maxWidth`, so the leaf gets that width
-		// less the chrome.
-		if (least > 0) leaves.set(id, Math.min(least, maxes.get(id) ?? least))
+		const need = leastWidth(least, titles.get(id) ?? 0, maxes.get(id))
+
+		if (need > 0) leaves.set(id, need)
 
 		const th = headers.get(id)
 

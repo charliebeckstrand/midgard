@@ -44,7 +44,10 @@ export type GridColumnResize = {
 	canResize: (id: string | number) => boolean
 	/** The column mid drag-resize, or `null` when no pointer drag is in flight. */
 	resizing: string | null
-	/** Resize bounds for the column, for the separator's `aria-valuemin`/`max`. */
+	/**
+	 * Resize bounds for the column, for the separator's `aria-valuemin`/`max`. The
+	 * width of the column is always in them.
+	 */
 	bounds: (id: string | number) => { min: number; max: number }
 	/**
 	 * Starts a drag-resize of the column from a press at `at` (client px), and gives
@@ -89,7 +92,10 @@ export type GridColumnResizeActions = Pick<
 export type GridColumnDrag = {
 	/** Sets the width of the column for the pointer at `clientX`, at most once in each frame. */
 	move: (clientX: number) => void
-	/** Writes the width of the last move, and ends the drag. */
+	/**
+	 * Writes the width of the last move, and ends the drag. With no travel at the
+	 * end, it cancels the drag.
+	 */
 	end: () => void
 	/**
 	 * Ends the drag with no travel. When a move wrote a width, it restores the
@@ -143,7 +149,11 @@ export function buildColumnResize<T>(args: {
 		bounds: (id) => {
 			const col = byId.get(String(id))
 
-			return resizeBounds(col && columnSize(col), floors.get(String(id)))
+			const { min, max } = resizeBounds(col && columnSize(col), floors.get(String(id)))
+
+			// A held width can sit under a floor that the grid measured after it, and
+			// it keeps its place there. The separator then starts its range at it.
+			return { min: Math.min(min, widths.get(String(id)) ?? min), max }
 		},
 		...args.actions,
 		actions: args.actions,
@@ -197,7 +207,8 @@ export function draggedWidth(start: number, travel: number): number {
  *
  * The moves of a pointer can come faster than the frames. A move therefore
  * keeps the newest point, and one frame writes it, so the grid renders once in
- * each frame. The end writes the newest point at once. A cancel drops the
+ * each frame. The end writes the newest point at once. An end at the point of
+ * the press has no travel, so it is a cancel. A cancel drops the
  * point that waits, gives the width of the start to `restore` when a move wrote
  * a width, and gives a travel of 0 to `onEnd`, as a press that did not move
  * does. A cancel before a write thus writes nothing.
@@ -231,6 +242,8 @@ export function startColumnDrag(args: {
 	// Whether a move wrote a width, which a cancel then writes back.
 	let wrote = false
 
+	const readTravel = () => (pending === null ? travel : (pending - at) * sign)
+
 	const write = () => {
 		frame = null
 
@@ -238,11 +251,25 @@ export function startColumnDrag(args: {
 
 		wrote = true
 
-		travel = (pending - at) * sign
+		travel = readTravel()
 
 		pending = null
 
 		setWidth(draggedWidth(start, travel))
+	}
+
+	const cancel = () => {
+		if (frame !== null) cancelAnimationFrame(frame)
+
+		frame = null
+
+		pending = null
+
+		if (wrote) restore(start)
+
+		setResizing(null)
+
+		onEnd(0)
 	}
 
 	return {
@@ -252,6 +279,12 @@ export function startColumnDrag(args: {
 			frame ??= requestAnimationFrame(write)
 		},
 		end: () => {
+			if (readTravel() === 0) {
+				cancel()
+
+				return
+			}
+
 			if (frame !== null) cancelAnimationFrame(frame)
 
 			write()
@@ -260,18 +293,6 @@ export function startColumnDrag(args: {
 
 			onEnd(travel)
 		},
-		cancel: () => {
-			if (frame !== null) cancelAnimationFrame(frame)
-
-			frame = null
-
-			pending = null
-
-			if (wrote) restore(start)
-
-			setResizing(null)
-
-			onEnd(0)
-		},
+		cancel,
 	}
 }

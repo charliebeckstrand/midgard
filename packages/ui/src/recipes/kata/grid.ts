@@ -729,6 +729,14 @@ export const k = {
 		// On a data header: a column that takes no spare width. That is a frozen
 		// column, or a column with a `maxWidth`.
 		tight: 'in-data-grid-fit-layout:w-px',
+		// On a data header with a `maxWidth`: the title and its controls ask for the
+		// `maxWidth` at most (`--grid-cap`). While the grid holds the least widths,
+		// they ask for none: the least width of the column includes them, inside the
+		// `maxWidth` with the padding of the cell.
+		capped: [
+			'in-data-grid-fit-layout:**:data-grid-header:max-w-(--grid-cap)',
+			'**:data-grid-header:[contain:var(--grid-held)]',
+		],
 		// A column that keeps its width (a `width` seed): its `<col>` holds the
 		// width, and its content does not widen it.
 		kept: {
@@ -743,11 +751,16 @@ export const k = {
 		// default that the `<table>` writes (`FIT_TABLE_STYLE`). The span still
 		// fills a wider column.
 		cap: ['in-data-grid-fit-layout:max-w-(--grid-cap)', 'in-data-grid-fit-layout:min-w-full'],
+		// On the `<table>` of each grid: the containment of the content while the
+		// `<table>` carries `data-grid-fit-held`, else none. Each grid writes it, so
+		// the cells of a grid in a detail panel read their own table, and not the
+		// table of the outer grid.
+		scope: ['[--grid-held:none]', 'data-grid-fit-held:[--grid-held:inline-size]'],
 		// On the content span of a body cell, while the `<table>` carries
 		// `data-grid-fit-held`: the content does not widen its column. The least
 		// width of the header holds the content that the grid measured, so a later
 		// row truncates until the next pass reads it.
-		held: 'in-data-grid-fit-held:contain-inline-size',
+		held: '[contain:var(--grid-held)]',
 		// On the control box of the Add cell while an add is in flight: the wider
 		// pending label does not widen the column, which keeps its measured width.
 		pending: 'in-data-grid-fit-layout:contain-inline-size',
@@ -1042,7 +1055,7 @@ export const k = {
 			'justify-center-safe',
 			'min-w-0',
 			'in-data-grid-fit-layout:min-w-max',
-			'in-data-grid-fit-held:contain-inline-size',
+			'[contain:var(--grid-held)]',
 			'[&_input]:field-sizing-content',
 			'[&_textarea]:field-sizing-fixed [&_textarea]:max-h-lh [&_textarea]:overflow-hidden',
 		],

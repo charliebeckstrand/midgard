@@ -127,6 +127,9 @@ describe('Grid manual (server-side) row grouping', () => {
 		// but flips to a plain "Ungroup"; pressing it ungroups.
 		expect(screen.queryByRole('button', { name: 'Group by “Region”' })).not.toBeInTheDocument()
 
+		// The button of the active group keeps its held-down wash.
+		expect(screen.getByRole('button', { name: 'Ungroup' })).toHaveAttribute('data-active')
+
 		await user.click(screen.getByRole('button', { name: 'Ungroup' }))
 
 		expect(onValueChange).toHaveBeenCalledWith(null)

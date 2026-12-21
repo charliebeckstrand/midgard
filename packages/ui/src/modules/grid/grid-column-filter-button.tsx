@@ -122,6 +122,23 @@ function focusHeader(header: HTMLElement | null) {
 	focusFromInput(header)
 }
 
+/**
+ * Whether the focus needs a place after Apply or Clear swaps the trigger. The
+ * owner of a controlled filter can refuse the swap and make it later, after the
+ * reader moved to another control. That control keeps the focus.
+ *
+ * @param pressed - The control in the sheet or in the menu that was pressed.
+ * @param header - The header cell of the trigger.
+ * @internal
+ */
+function lacksFocus(pressed: Element | null, header: HTMLElement | null): boolean {
+	const focused = document.activeElement
+
+	if (focused === null || focused === document.body || focused === pressed) return true
+
+	return header?.contains(focused) === true
+}
+
 /** Props for {@link GridColumnFilterButton}. @internal */
 type GridColumnFilterButtonProps = {
 	column: FilterColumn
@@ -189,23 +206,21 @@ export function GridColumnFilterButton({ column, filter, query }: GridColumnFilt
 		setOpen(true)
 	}
 
-	// Close the sheet and, if it was opened from the right-click menu (the `'menu'`
-	// affordance), consume that request so it doesn't immediately reopen.
-	function closeSheet() {
-		setOpen(false)
-
-		if (filter.openColumn === column.id) filter.requestOpen(null)
-	}
-
 	function handleOpenChange(next: boolean) {
 		if (next) openSheet()
-		else closeSheet()
+		else setOpen(false)
 	}
 
 	// The `'menu'` affordance opens this column's sheet from the context menu (there
 	// is no resting header funnel to click). The effect runs only on a fresh
-	// request for this column, so a query change can't clobber an edit in flight.
-	const onOpenRequest = useEffectEvent(openSheet)
+	// request for this column, so a query change can't clobber an edit in flight. The
+	// open consumes the request. A button that unmounts with its sheet open, as when
+	// the rows go for a refetch, thus does not open the sheet as it mounts again.
+	const onOpenRequest = useEffectEvent(() => {
+		openSheet()
+
+		filter.requestOpen(null)
+	})
 
 	useEffect(() => {
 		if (filter.openColumn === column.id) onOpenRequest()
@@ -221,7 +236,7 @@ export function GridColumnFilterButton({ column, filter, query }: GridColumnFilt
 
 		filter.setQuery(column.id, draft)
 
-		closeSheet()
+		setOpen(false)
 	}
 
 	// Clear the applied filter outright: the one-press path to undo a filter,
@@ -262,16 +277,23 @@ export function GridColumnFilterButton({ column, filter, query }: GridColumnFilt
 	// The header cell of the trigger, read while the trigger is mounted.
 	const headerRef = useRef<HTMLElement | null>(null)
 
+	// The control in the sheet or in the menu that Apply or Clear pressed.
+	const pressedRef = useRef<Element | null>(null)
+
 	function settleTo(next: boolean) {
 		refocusRef.current = next
 
 		headerRef.current = triggerRef.current?.closest('th') ?? null
+
+		pressedRef.current = document.activeElement
 	}
 
 	useLayoutEffect(() => {
 		if (refocusRef.current !== active) return
 
 		refocusRef.current = null
+
+		if (!lacksFocus(pressedRef.current, headerRef.current)) return
 
 		if (triggerRef.current) focusFromInput(triggerRef.current)
 		else focusHeader(headerRef.current)
@@ -281,7 +303,9 @@ export function GridColumnFilterButton({ column, filter, query }: GridColumnFilt
 	// before the trigger leaves the document, so focus moves before it falls.
 	useLayoutEffect(
 		() => () => {
-			if (refocusRef.current === false) focusHeader(headerRef.current)
+			if (refocusRef.current !== false) return
+
+			if (lacksFocus(pressedRef.current, headerRef.current)) focusHeader(headerRef.current)
 		},
 		[],
 	)

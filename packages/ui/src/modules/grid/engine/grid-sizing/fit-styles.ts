@@ -47,8 +47,9 @@ const NO_FIT: FitCellChrome = { className: undefined, style: undefined }
  *   and at least its `least` width, the content that the grid holds (see
  *   `createColumnSizer`).
  * - A frozen column, and a column with a `maxWidth`, take no spare width.
- * - A column with a `maxWidth` is at most that wide. Its floor stops there, so
- *   the border box of the column, cell chrome included, is in the `maxWidth`.
+ * - A column with a `maxWidth` is at most that wide. Its floor stops there, and
+ *   its title widens it no more than that (`k.fit.capped`), so the border box of
+ *   the column, cell chrome included, is in the `maxWidth`.
  *
  * A non-data column holds its declared width, or takes the width of its content
  * through its own `w-px` class.
@@ -68,15 +69,24 @@ export function fitHeaderProps<T>(col: GridColumn<T>, least: number | undefined)
 
 	const floor = wanted == null || col.maxWidth == null ? wanted : Math.min(wanted, col.maxWidth)
 
+	const capped = col.maxWidth != null
+
+	const style = { ...(floor == null ? null : floorStyle(floor)), ...capStyle(col.maxWidth) }
+
 	return {
-		className: cn(k.fit.floor, (isFrozen(col) || col.maxWidth != null) && k.fit.tight),
-		style: floor == null ? undefined : floorStyle(floor),
+		className: cn(k.fit.floor, (isFrozen(col) || capped) && k.fit.tight, capped && k.fit.capped),
+		style: Object.keys(style).length === 0 ? undefined : style,
 	}
 }
 
 /** The custom property of `k.fit.floor`: the least width (px) of a column. @internal */
 function floorStyle(width: number): CSSProperties {
 	return { '--grid-min': `${width}px` } as CSSProperties
+}
+
+/** The custom property of `k.fit.cap` and `k.fit.capped`: the most width (px) that the content asks for. @internal */
+function capStyle(maxWidth: number | undefined): CSSProperties {
+	return maxWidth == null ? {} : ({ '--grid-cap': `${maxWidth}px` } as CSSProperties)
 }
 
 /**
@@ -93,5 +103,5 @@ export function fitCellProps<T>(col: GridColumn<T>): FitCellChrome {
 
 	if (col.maxWidth == null) return NO_FIT
 
-	return { className: undefined, style: { '--grid-cap': `${col.maxWidth}px` } as CSSProperties }
+	return { className: undefined, style: capStyle(col.maxWidth) }
 }
