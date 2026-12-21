@@ -77,15 +77,16 @@ function findVoice(
  * The words of `spans` inside the characters `from` to `to`, as indexes of the
  * words of the part, or `null` for no word.
  *
- * @remarks A boundary can fall in the space before a word, so a span with no
- * word gives the first word after it in the part.
+ * @remarks A boundary can fall in the space before a word, and a boundary can
+ * have no length. Thus a span that no word overlaps gives the first word that
+ * starts at or after it in the part.
  */
 function spokenWords(
 	spans: readonly HighlightRange[],
 	from: number,
 	to: number,
 ): HighlightRange | null {
-	const spoken = ([start, end]: HighlightRange) => end > from && (start < to || start <= from)
+	const spoken = ([start, end]: HighlightRange) => end > from && start < to
 
 	const first = spans.findIndex(spoken)
 
