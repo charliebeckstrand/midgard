@@ -1,9 +1,10 @@
 import '../setup/grid-modules'
+import { useState } from 'react'
 import { describe, expect, vi } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { GRID_SEARCH_DEBOUNCE_MS } from '../../modules/grid/engine/grid-constants'
-import { renderUI, screen } from '../helpers'
+import { act, fireEvent, renderUI, screen } from '../helpers'
 import { it } from '../helpers/fake-clock'
 
 describe('Grid search', () => {
@@ -172,6 +173,46 @@ describe('Grid search', () => {
 		rerender(search('alic'))
 
 		rerender(search('al'))
+
+		expect(field.value).toBe('al')
+	})
+
+	it('shows a query of the owner that the field sent and cleared before it settled', async ({
+		clock,
+	}) => {
+		let setQuery: (next: string) => void = () => {}
+
+		function Owner() {
+			const [value, setValue] = useState('')
+
+			setQuery = setValue
+
+			return (
+				<Grid
+					columns={columns}
+					rows={rows}
+					getKey={getKey}
+					search={{ value, onValueChange: setValue }}
+				/>
+			)
+		}
+
+		renderUI(<Owner />)
+
+		const field = screen.getByRole<HTMLInputElement>('searchbox')
+
+		await clock.user.type(field, 'al')
+
+		// Both queries go in one batch, so the owner never holds the first one.
+		act(() => {
+			fireEvent.keyDown(field, { key: 'Enter' })
+
+			fireEvent.change(field, { target: { value: '' } })
+		})
+
+		expect(field.value).toBe('')
+
+		act(() => setQuery('al'))
 
 		expect(field.value).toBe('al')
 	})

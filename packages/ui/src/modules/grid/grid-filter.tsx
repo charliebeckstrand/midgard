@@ -1,7 +1,7 @@
 'use client'
 
 import type { KeyboardEvent } from 'react'
-import { startTransition, useState } from 'react'
+import { useState, useTransition } from 'react'
 import { SearchInput } from '../../components/search-input'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useTimeout } from '../../hooks/use-timeout'
@@ -52,6 +52,8 @@ export function GridFilter({ filter }: GridFilterProps) {
 
 	const [resets, setResets] = useState(0)
 
+	const [settling, startTransition] = useTransition()
+
 	if (received !== filter.value) {
 		setReceived(filter.value)
 
@@ -65,6 +67,10 @@ export function GridFilter({ filter }: GridFilterProps) {
 
 			setResets((count) => count + 1)
 		}
+	} else if (!settling && sent.length > 0 && filter.value === sent.at(-1)) {
+		// The owner settled the last query and skipped the queries before it, which
+		// thus bring no echo. The same text is then a value of the owner.
+		setSent([])
 	}
 
 	const debounce = useTimeout()
