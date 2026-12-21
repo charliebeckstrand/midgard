@@ -46,6 +46,10 @@ describe('toColumnFacets', () => {
 		])
 	})
 
+	it('drops a value that holds only white space, which a rule reads as blank', () => {
+		expect(toColumnFacets([' ', '\t', 'a', null, '']).values).toEqual(['a'])
+	})
+
 	it('gives one value for texts that differ only in case or accents, in the first spelling', () => {
 		// The `in` operator of a select filter folds the text, so `cafe` selects
 		// the rows of `Café` too, and a second option would select the same rows.

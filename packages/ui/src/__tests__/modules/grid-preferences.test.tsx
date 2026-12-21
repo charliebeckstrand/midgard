@@ -263,6 +263,30 @@ describe('Grid preferences', () => {
 		expect(screen.queryByText('Auto-size all columns?')).not.toBeInTheDocument()
 	})
 
+	it('runs "Auto-size all columns" unprompted after a reset gave the saved widths back', () => {
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				preferences={{ columnSizing: { name: 240 } }}
+			/>,
+		)
+
+		openAutoSize()
+
+		fireEvent.click(screen.getByRole('menuitem', { name: 'Reset column widths' }))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Reset widths' }))
+
+		openAutoSize()
+
+		fireEvent.click(screen.getByRole('menuitem', { name: 'Auto-size all columns' }))
+
+		// The dialog can animate out, so the check reads the copy of this action.
+		expect(screen.queryByText('Auto-size all columns?')).not.toBeInTheDocument()
+	})
+
 	it('ignores an empty order so the declaration order stands', () => {
 		renderUI(<Grid columns={columns} rows={rows} getKey={getKey} preferences={{ order: [] }} />)
 

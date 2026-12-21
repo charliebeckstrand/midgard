@@ -27,9 +27,9 @@ export type GridProps<T> = Omit<GridDataProps<T>, 'pagination' | 'windowed'> & {
 	 * navigation.
 	 *
 	 * Omit it to render every row with no footer. The exception is a grid with
-	 * `maxHeight="fill"` and no `infiniteScroll`. That grid shows pages of 10
-	 * rows. Pass `false` to keep all the rows in the scroll region of the box
-	 * (see `maxHeight` for the window of a long grid).
+	 * `maxHeight="fill"`, no `infiniteScroll`, and no `rowReorder`. That grid
+	 * shows pages of 10 rows. Pass `false` to keep all the rows in the scroll
+	 * region of the box (see `maxHeight` for the window of a long grid).
 	 *
 	 * A grid with `maxHeight="fill"` that shows pages, and no window of rows,
 	 * stamps `data-content-height`, so a box that can grow takes the height of a
@@ -108,8 +108,9 @@ function GridImpl<T>({ pagination, infiniteScroll, maxHeight, ...props }: GridPr
 	const cap = maxHeight ?? (infiniteScroll ? 'fill' : undefined)
 
 	// A grid that fills its box shows pages by default, so a box that can grow
-	// holds them. Infinite scroll replaces the pages.
-	const fillPages = cap === 'fill' && infiniteScroll === undefined
+	// holds them. Infinite scroll replaces the pages. A row drag passes each row,
+	// and pages turn it off, so a grid with row reorder keeps all its rows.
+	const fillPages = cap === 'fill' && infiniteScroll === undefined && props.rowReorder === undefined
 
 	const resolved = useMemo(
 		() => resolveOption(pagination ?? fillPages, DEFAULT_PAGINATION) ?? undefined,

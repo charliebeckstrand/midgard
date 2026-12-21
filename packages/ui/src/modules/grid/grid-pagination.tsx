@@ -35,8 +35,10 @@ type GridPaginationProps = {
 /**
  * The footer's row-range status: the 1-based slice shown on this page against
  * the known total (`1–10 of 47`), or `No rows` for an empty set. A bare page
- * marker stands in otherwise (`Page 3 of 5`, or `Page 3` for an unbounded server
- * feed whose total is unknown).
+ * marker stands in otherwise: `Page 3 of 5`, or `Page 3` for an unbounded server
+ * feed whose total is unknown. It also stands in for a page with no rows of a
+ * set that has rows, such as a server page that loads. A page past the last one
+ * takes no count.
  *
  * @internal
  */
@@ -58,10 +60,10 @@ function pageStatus(
 ): string {
 	if (rowCount === 0) return intl.formatMessage(gridMessages.noRows)
 
-	if (rowCount != null)
+	if (rowCount != null && to > 0)
 		return intl.formatMessage(gridMessages.rangeOf, { from, to, total: rowCount })
 
-	if (pageCount > 0) {
+	if (pageNumber <= pageCount) {
 		return intl.formatMessage(gridMessages.pageOf, { page: pageNumber, total: pageCount })
 	}
 
@@ -110,8 +112,9 @@ export function GridPagination({ pagination, label, labelledBy }: GridPagination
 	const showPicker = pageSizeOptions != null && pageSizeOptions.length > 0
 
 	// Hide the navigation for a single known page (or none); keep it for multiple
-	// pages or an unbounded server feed (`pageCount` of -1).
-	const showNav = pageCount !== 0 && pageCount !== 1
+	// pages or an unbounded server feed (`pageCount` of -1). A server set can shrink
+	// to one page under a later page, and Previous is then the way back.
+	const showNav = pageCount !== 0 && (pageCount !== 1 || canPrevious)
 
 	const status = pageStatus(intl, { from, to, rowCount, pageNumber, pageCount })
 

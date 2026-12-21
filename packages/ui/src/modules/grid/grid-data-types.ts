@@ -253,7 +253,7 @@ export type GridGroupByOptions<T = unknown> = {
 	value?: string | number | null
 	/** Initial grouped column id when uncontrolled. @defaultValue null */
 	defaultValue?: string | number | null
-	/** Fires when a {@link GridGroupByOptions.groupButton} press or a controlled write changes the grouping, with the next grouped column id (or `null` when grouping is cleared). */
+	/** Fires when a {@link GridGroupByOptions.groupButton} press or the "Group by" item of the header menu changes the grouping, with the next grouped column id (or `null` when grouping is cleared). */
 	onValueChange?: (columnId: string | number | null) => void
 	/**
 	 * Initial expanded state of the groups when uncontrolled: expanded (rows

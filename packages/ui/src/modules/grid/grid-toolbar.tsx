@@ -16,6 +16,7 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/grid'
+import { hasContent } from '../../utilities/children'
 import { getTabbableElements } from '../../utilities/tabbable'
 import type { GridExportAction } from './engine/grid-export/types'
 import { gridMessages } from './engine/grid-messages'
@@ -247,7 +248,9 @@ export function GridToolbar({
 
 	const hasActiveFilters = columnFilters?.active ?? false
 
-	const showTopRow = Boolean(filter) || hasActiveFilters || showTools || Boolean(content)
+	const showContent = hasContent(content)
+
+	const showTopRow = Boolean(filter) || hasActiveFilters || showTools || showContent
 
 	if (!showTopRow && !showBatch) return null
 
@@ -278,14 +281,14 @@ export function GridToolbar({
 					{/* The consumer's own, across from the search and ahead of the tools.
 					    It is the grid's row to lay out. A filter the consumer adds belongs
 					    beside the one the grid renders, rather than under it. */}
-					{content ? <div className={cn(k.toolbar.content)}>{content}</div> : null}
+					{showContent && <div className={cn(k.toolbar.content)}>{content}</div>}
 
 					{showTools && (
 						<Toolbar
 							aria-label={intl.formatMessage(gridMessages.tableTools)}
 							// The content ahead already takes the free space. A second auto
 							// margin would split it and open a gap between the two.
-							className={cn(!content && k.toolbar.actions)}
+							className={cn(!showContent && k.toolbar.actions)}
 						>
 							{showColumnManager && (
 								<GridToolTooltip button={columnManagerButton}>

@@ -172,4 +172,22 @@ describe('Grid row reorder', () => {
 		// The handle column still renders, but every grip is inert without the binding.
 		for (const handle of grips()) expect(handle).toBeDisabled()
 	})
+
+	it.each([
+		['a highlight search, which filters no row', filterableColumns, 'highlight'],
+		['a client search with no filterable column', columns, 'filter'],
+	] as const)('keeps the grips live under %s, beside manual column filters', (_, cols, mode) => {
+		renderUI(
+			<Grid
+				columns={[...cols]}
+				rows={rows.filter((row) => row.name !== 'Bob')}
+				getKey={getKey}
+				rowReorder={{ onReorder: () => {} }}
+				search={{ mode, value: 'a' }}
+				columnFilters={{ manual: true }}
+			/>,
+		)
+
+		expect(grips()[0]).toBeEnabled()
+	})
 })

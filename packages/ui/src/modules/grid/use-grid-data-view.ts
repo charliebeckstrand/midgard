@@ -1,8 +1,9 @@
 'use client'
 
-import { useLayoutEffect, useMemo } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
 import { useIntl } from '../../primitives/intl/context'
+import { sameMembers } from '../../utilities/same-elements'
 import type { GridSortState } from './context'
 import { describeSelection, describeSort } from './engine/grid-announcements'
 import type { GridNewRowPosition } from './engine/grid-cursor/position'
@@ -164,9 +165,17 @@ export function useGridDataView<T>({
 	// silent unless the grid has a selection column.
 	useA11yAnnouncements(describeSort(intl, sort, columns))
 
-	useA11yAnnouncements(describeSelection(intl, selection.size, allSelected, paginated), {
-		enabled: hasSelectionColumn,
-	})
+	// A page turn or a search changes whether each shown row is selected, and not
+	// the selection, so the message holds until the selection has other members.
+	const selectionMessage = describeSelection(intl, selection.size, allSelected, paginated)
+
+	const [narrated, setNarrated] = useState({ selection, message: selectionMessage })
+
+	if (!sameMembers(narrated.selection, selection)) {
+		setNarrated({ selection, message: selectionMessage })
+	}
+
+	useA11yAnnouncements(narrated.message, { enabled: hasSelectionColumn })
 
 	return {
 		rowIndexMap,

@@ -87,4 +87,66 @@ describe('highlightMatches', () => {
 			expect(marks.every((mark) => mark !== '')).toBe(true)
 		},
 	)
+
+	it('keeps the elements of the content mounted as a query comes and goes', () => {
+		const content = (
+			<div>
+				<b>Ada</b>
+				<input defaultValue="" />
+				{['x', 'y'].map((key) => (
+					<i key={key}>{key}</i>
+				))}
+			</div>
+		)
+
+		const { container, rerender } = renderUI(<div>{highlightMatches(content, '')}</div>)
+
+		const mounted = [...container.querySelectorAll('b, input, i')]
+
+		rerender(<div>{highlightMatches(content, 'ada')}</div>)
+
+		expect(container.querySelector('mark')).toHaveTextContent('Ada')
+
+		expect([...container.querySelectorAll('b, input, i')]).toEqual(mounted)
+
+		expect(container.querySelector('input')).toBe(mounted[1])
+
+		expect(container.querySelectorAll('i')[1]).toBe(mounted[3])
+
+		rerender(<div>{highlightMatches(content, '')}</div>)
+
+		expect(container.querySelector('input')).toBe(mounted[1])
+	})
+
+	it.each([
+		[
+			'an SVG drawing',
+			<svg key="svg" aria-hidden="true">
+				<text>42</text>
+			</svg>,
+		],
+		[
+			'an option of a native select',
+			<select key="select" aria-label="Count">
+				<option>42</option>
+			</select>,
+		],
+	])('leaves the text of %s as it is', (_, node) => {
+		const { container } = renderUI(
+			<div>
+				{highlightMatches(
+					<span>
+						{node}
+						42
+					</span>,
+					'42',
+				)}
+			</div>,
+		)
+
+		// Only the text beside the element takes a mark.
+		expect(container.querySelectorAll('mark')).toHaveLength(1)
+
+		expect(container.querySelector('svg mark, select mark')).toBeNull()
+	})
 })

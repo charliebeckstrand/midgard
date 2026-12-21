@@ -80,4 +80,81 @@ describe('Grid page reset on a search', () => {
 
 		expect(onValueChange).not.toHaveBeenCalled()
 	})
+
+	const paged = { defaultValue: { pageIndex: 2, pageSize: 5 } }
+
+	const page = () => screen.getByRole('button', { current: 'page' })
+
+	it('keeps the page for a search that marks its matches and removes no row', async ({ clock }) => {
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				search={{ mode: 'highlight' }}
+				pagination={paged}
+			/>,
+		)
+
+		await clock.user.type(screen.getByRole('searchbox'), 'Row')
+
+		await clock.advance(GRID_SEARCH_DEBOUNCE_MS)
+
+		expect(document.querySelectorAll('mark')).toHaveLength(5)
+
+		expect(page()).toHaveTextContent('3')
+	})
+
+	it('starts again at the first page for a server search that also marks its matches', async ({
+		clock,
+	}) => {
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={rows.slice(10, 15)}
+				getKey={getKey}
+				search={{ mode: 'highlight', manual: true }}
+				pagination={{ ...paged, rowCount: 25, onValueChange }}
+			/>,
+		)
+
+		await clock.user.type(screen.getByRole('searchbox'), 'Row')
+
+		await clock.advance(GRID_SEARCH_DEBOUNCE_MS)
+
+		expect(onValueChange).toHaveBeenLastCalledWith({ pageIndex: 0, pageSize: 5 })
+	})
+
+	it('keeps the page on Enter in a search field whose query did not change', async ({ clock }) => {
+		renderUI(<Grid columns={columns} rows={rows} getKey={getKey} search={{}} pagination={paged} />)
+
+		await clock.user.type(screen.getByRole('searchbox'), '{Enter}')
+
+		expect(page()).toHaveTextContent('3')
+	})
+
+	it('resets the page for a search that runs while the rows are grouped', async ({ clock }) => {
+		renderUI(
+			<Grid
+				columns={[{ ...(columns[0] as GridColumn<Row>), groupable: true }]}
+				rows={rows}
+				getKey={getKey}
+				search={{}}
+				groupBy={{ groupButton: true }}
+				pagination={paged}
+			/>,
+		)
+
+		await clock.user.click(screen.getByRole('button', { name: 'Group by “Name”' }))
+
+		await clock.user.type(screen.getByRole('searchbox'), 'Row')
+
+		await clock.advance(GRID_SEARCH_DEBOUNCE_MS)
+
+		await clock.user.click(screen.getByRole('button', { name: 'Ungroup' }))
+
+		expect(page()).toHaveTextContent('1')
+	})
 })

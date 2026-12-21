@@ -606,6 +606,49 @@ describe('Grid per-column filters', () => {
 		expect(screen.getByRole('button', { name: 'Sort by Name' })).toBeInTheDocument()
 	})
 
+	it('drops the filter button of an empty grid when the column holds only a blank rule', () => {
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={[]}
+				getKey={getKey}
+				columnFilters={{ defaultValue: [{ id: 'name', value: blankRule() }] }}
+			/>,
+		)
+
+		expect(screen.queryByRole('button', { name: /Filter/ })).not.toBeInTheDocument()
+	})
+
+	it('says No items when a client search has no rows, and only the unused columnFilters is manual', () => {
+		renderUI(
+			<Grid
+				columns={columns.map((column) => ({ ...column, filterable: false }))}
+				rows={[]}
+				getKey={getKey}
+				search={{ defaultValue: 'zzz' }}
+				columnFilters={{ manual: true }}
+			/>,
+		)
+
+		expect(screen.getByRole('table')).toHaveTextContent('No items')
+	})
+
+	it('does not warn when a highlight search, which filters no row, meets manual column filters', () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				search={{ mode: 'highlight' }}
+				columnFilters={{ manual: true }}
+			/>,
+		)
+
+		expect(warn).not.toHaveBeenCalled()
+	})
+
 	it('applies a controlled column query client-side', () => {
 		renderUI(
 			<Grid

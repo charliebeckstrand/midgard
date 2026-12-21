@@ -1,10 +1,14 @@
 import '../setup/grid-modules'
 import { useState } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, vi } from 'vitest'
 import type { GridColumn, GridGroupHeaderRow } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
-import { MANUAL_GROUP_PLACEHOLDER_ROWS } from '../../modules/grid/engine/grid-constants'
+import {
+	GRID_STATUS_DEBOUNCE_MS,
+	MANUAL_GROUP_PLACEHOLDER_ROWS,
+} from '../../modules/grid/engine/grid-constants'
 import { bySlot, fireEvent, renderUI, screen, setupUser } from '../helpers'
+import { it } from '../helpers/fake-clock'
 
 /** The placeholder skeleton rows the grid draws under a loading manual group. */
 function placeholderRows() {
@@ -532,5 +536,69 @@ describe('Grid manual (server-side) row grouping', () => {
 
 		// A group header is no leaf, so it has no panel.
 		expect(container.querySelector('[data-detail-row="g:west"]')).toBeNull()
+	})
+
+	it('counts the group headers in the range of a server page', () => {
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={[westHeader, ...westChildren]}
+				getKey={getKey}
+				pagination={{ value: { pageIndex: 1, pageSize: 5 }, rowCount: 12 }}
+				groupBy={{ manual: true, value: 'region', groupRow, expanded: new Set(['west']) }}
+			/>,
+		)
+
+		expect(screen.getByText('6–9 of 12')).toBeInTheDocument()
+	})
+
+	it('gives the row and column counts while every group is closed with no loaded child', () => {
+		renderUI(
+			<Grid
+				navigable
+				columns={columns}
+				rows={[westHeader, eastHeader]}
+				getKey={getKey}
+				groupBy={{ manual: true, value: 'region', groupRow }}
+			/>,
+		)
+
+		const table = screen.getByRole('treegrid')
+
+		// The header row and the two group headers.
+		expect(table).toHaveAttribute('aria-rowcount', '3')
+
+		expect(table).toHaveAttribute('aria-colcount', '3')
+	})
+
+	it('announces the shown group headers, and not an empty result', async ({ clock }) => {
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={[westHeader, eastHeader]}
+				getKey={getKey}
+				groupBy={{ manual: true, value: 'region', groupRow }}
+			/>,
+		)
+
+		await clock.advance(GRID_STATUS_DEBOUNCE_MS)
+
+		expect(bySlot(document.body, 'grid-busy-status')).toHaveTextContent(/^2 rows$/)
+	})
+
+	it('says No results when the server search empties the rows', async ({ clock }) => {
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={[]}
+				getKey={getKey}
+				search={{ value: 'zzz' }}
+				groupBy={{ manual: true, value: 'region', groupRow }}
+			/>,
+		)
+
+		await clock.advance(GRID_STATUS_DEBOUNCE_MS)
+
+		expect(screen.getByRole('table')).toHaveTextContent('No results')
 	})
 })

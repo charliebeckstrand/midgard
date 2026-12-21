@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import type { PointerEvent, ReactNode } from 'react'
 import { useMemo, useState } from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'
 import { cn } from '../../core/cn'
@@ -70,16 +70,38 @@ export function GridCellContent({ content, tooltip, columnId }: GridCellContentP
 	// editor can measure clipped: a narrow column clips it, and the fill handle
 	// sits past the box of the span. The wrap follows the measure again when the
 	// editor closes.
+	//
+	// A focused link or button of the content freezes the wrap too, because the
+	// reparent would take the focus from it. The freeze stays when the focus leaves,
+	// and the next pointer contact ends it. A wrap between two focus stops would
+	// move the focus, and only a pointer opens the reveal of an unwrapped cell.
+	const [held, setHeld] = useState(false)
+
+	const releaseHold = (event: PointerEvent<HTMLSpanElement>) => {
+		const el = event.currentTarget
+
+		// The events of a menu that the content portals out come here too.
+		if (!el.contains(event.target as Node)) return
+
+		setHeld(el.contains(el.ownerDocument.activeElement))
+	}
+
 	const [wrapped, setWrapped] = useState(reveal)
 
-	if (!editing && wrapped !== reveal) setWrapped(reveal)
+	if (!editing && !held && wrapped !== reveal) setWrapped(reveal)
 
 	const span = (
 		// `data-grid-content` marks the truncating leaf so the column autosizer can
 		// read its intrinsic content width (`scrollWidth`/`Range`), unclipped by the
 		// column it's measuring.
 		// An open editor lets the span overflow (see `k.cell.editing`).
-		<span ref={ref} data-grid-content className={editing ? EDITING_CLASS : TRUNCATE_CLASS}>
+		<span
+			ref={ref}
+			data-grid-content
+			className={editing ? EDITING_CLASS : TRUNCATE_CLASS}
+			onFocusCapture={() => setHeld(true)}
+			onPointerOverCapture={releaseHold}
+		>
 			<GridCellEditingContext value={editingContext}>{content}</GridCellEditingContext>
 		</span>
 	)
@@ -87,7 +109,10 @@ export function GridCellContent({ content, tooltip, columnId }: GridCellContentP
 	if (!wrapped) return span
 
 	return (
-		<GridCellReveal node={tooltip.kind === 'custom' ? tooltip.node : content} editing={editing}>
+		<GridCellReveal
+			node={tooltip.kind === 'custom' ? tooltip.node : content}
+			suspended={editing || !reveal}
+		>
 			{span}
 		</GridCellReveal>
 	)
@@ -101,12 +126,12 @@ export function GridCellContent({ content, tooltip, columnId }: GridCellContentP
  */
 function GridCellReveal({
 	node,
-	editing,
+	suspended,
 	children,
 }: {
 	node: ReactNode
-	/** Whether the cell holds an open editor, which the reveal must not show again. */
-	editing: boolean
+	/** Whether the reveal stays closed: the cell holds an open editor, or a frozen wrap whose content now fits. */
+	suspended: boolean
 	children: ReactNode
 }) {
 	const resizing = useGridResizing()
@@ -116,7 +141,7 @@ function GridCellReveal({
 		// drag reflows the column, and the overflow tooltip would otherwise flash
 		// open over the content the resize is reshaping. An open editor holds it
 		// closed too: the reveal shows the content of the cell, not a second editor.
-		<Tooltip disabled={resizing || editing}>
+		<Tooltip disabled={resizing || suspended}>
 			<TooltipTrigger>{children}</TooltipTrigger>
 
 			<TooltipContent className={TOOLTIP_CLASS}>{node}</TooltipContent>
@@ -147,9 +172,12 @@ export function cellBody<T>(
 	rowIndex: number,
 	truncate: boolean,
 ): ReactNode {
-	const content = searchedContent(col, cellContentAt(col, row, rowIndex))
+	const raw = cellContentAt(col, row, rowIndex)
 
-	if (!truncate || !hasContent(content)) return content
+	const content = searchedContent(col, raw)
+
+	// The marked content is an element, also when the content shows nothing.
+	if (!truncate || !hasContent(raw)) return content
 
 	return (
 		<GridCellContent

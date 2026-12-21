@@ -38,9 +38,9 @@ type GridDataTableProps<T> = {
 	/** The explicit density of the table, or `undefined` to follow the nearest scope. */
 	density: ScaleStep<typeof scale> | undefined
 	loading: boolean
-	/** Whether the error slot replaces the rows. Loading takes precedence over it. */
-	showingError: boolean
-	/** Whether the body has rows to show. */
+	/** Whether the body shows its empty state or its error in place of rows (see `bodyEmpty`). */
+	showsMessage: boolean
+	/** Whether the grid holds data rows to select. */
 	hasRows: boolean
 	/** The cursor store, its `<table>` props, the wrapper for the editing contexts, and the new-row slot. */
 	cursor: Pick<
@@ -117,7 +117,7 @@ export function GridDataTable<T>({
 	pinning,
 	density,
 	loading,
-	showingError,
+	showsMessage,
 	hasRows,
 	cursor,
 	table,
@@ -131,6 +131,9 @@ export function GridDataTable<T>({
 }: GridDataTableProps<T>) {
 	const intl = useIntl()
 
+	// The headers of a manual grouping are rows of the body, also with no data row.
+	const bodyHasRows = !loading && !showsMessage
+
 	// The new-row slot, in a body section of its own beside the data body (see
 	// `GridNewRow`). At the top it takes the first index after the header rows,
 	// and the data rows shift down one. At the bottom it takes the last index
@@ -141,7 +144,7 @@ export function GridDataTable<T>({
 		ariaRowIndex: resolveNewRowIndex({
 			position: newRow.place,
 			gridSemantics: semantics.enabled,
-			hasRows,
+			hasRows: bodyHasRows,
 			groupRowOffset: semantics.groupRowOffset,
 			ariaRowCount: semantics.ariaRowCount,
 			grandTotal: grandTotal.active,
@@ -182,7 +185,7 @@ export function GridDataTable<T>({
 					ariaRowCount: semantics.ariaRowCount,
 					colCount: columns.length,
 					multiSelectable: table.multiSelectable,
-					bodyHasRows: hasRows && !loading && !showingError,
+					bodyHasRows,
 					tableWidth: table.width,
 					fit: table.fit,
 					held: table.held,

@@ -48,6 +48,7 @@ import {
 	hashKeys,
 	resolveClientView,
 	resolveTransformModes,
+	searchNarrows,
 } from './engine/grid-table/state'
 import type {
 	GridColumn,
@@ -101,6 +102,12 @@ type GridTableParams<T> = {
 	 */
 	manualGroupRow?: ((row: T) => boolean) | null
 	pagination?: GridPaginationOptions
+	/**
+	 * Whether the grid shows pages now. Client grouping stands the pages down and
+	 * keeps the binding, so the page and its size live through the grouping.
+	 * @defaultValue true when `pagination` is set
+	 */
+	paginated?: boolean
 	resizable?: boolean
 	/** Size the columns to their content rather than to the container. @see {@link GridDataProps.width} */
 	fitContent?: boolean
@@ -482,9 +489,11 @@ function useFilterView<T>(args: {
  * widths on to the binding, `clear` reports no widths, and `read` gives the
  * consumer's state under a controlled binding, else the last report.
  *
+ * @param controlled - Whether the binding is controlled. It stays so after its
+ *   first value, and a cleared value then reads as no widths.
  * @internal
  */
-function useSizingPreference(config: GridColumnSizingOptions | undefined) {
+function useSizingPreference(config: GridColumnSizingOptions | undefined, controlled: boolean) {
 	const preferredRef = useRef<GridColumnSizingState>(
 		config?.value ?? config?.defaultValue ?? EMPTY_SIZING,
 	)
@@ -497,7 +506,10 @@ function useSizingPreference(config: GridColumnSizingOptions | undefined) {
 
 	const clear = useStableEvent(() => report({}))
 
-	const read = useStableEvent((): GridColumnSizingState => config?.value ?? preferredRef.current)
+	const read = useStableEvent(
+		(): GridColumnSizingState =>
+			controlled ? (config?.value ?? EMPTY_SIZING) : preferredRef.current,
+	)
 
 	return { report, clear, read }
 }
@@ -540,6 +552,7 @@ export function useGridTable<T>({
 	onExpandedChange,
 	manualGroupRow = null,
 	pagination: paginationConfig,
+	paginated = paginationConfig != null,
 	resizable = false,
 	fitContent = false,
 	stableColumnWidths = false,
@@ -551,8 +564,6 @@ export function useGridTable<T>({
 	density,
 	grandTotal = false,
 }: GridTableParams<T>): GridTableResult<T> {
-	const paginated = paginationConfig != null
-
 	// Server mode is implied once a total is supplied; otherwise the grid slices.
 	const manual = isManualPagination(paginationConfig)
 
@@ -574,24 +585,28 @@ export function useGridTable<T>({
 	)
 
 	// A new search or filter gives a new set of rows, so an uncontrolled page
-	// starts again at the first page. The reset runs in the event that changes
-	// the filter, so it costs no render of its own. A controlled page stays with
-	// the consumer.
+	// starts again at the first page, also while a grouping stands the pages down.
+	// The reset runs in the event that changes the filter, so it costs no render
+	// of its own. A controlled page stays with the consumer.
 	const pageControlled = useControlledLatch(paginationConfig?.value)
 
+	const paginationConfigured = paginationConfig != null
+
 	const resetPage = useCallback(() => {
-		if (!paginated || pageControlled) return
+		if (!paginationConfigured || pageControlled) return
 
 		setPaginationState((prev) => (prev.pageIndex !== 0 ? { ...prev, pageIndex: 0 } : prev))
-	}, [paginated, pageControlled, setPaginationState])
+	}, [paginationConfigured, pageControlled, setPaginationState])
 
 	// Held true by the autosizer around its own writes (see `useGridColumnSizing`),
 	// so the content fit updates the sizing state without surfacing through
 	// the consumer's `onValueChange`: that binding reflects user/consumer intent
-	// (a drag, a keyboard nudge, a controlled write), not the internal auto-fit.
+	// (a drag, a keyboard nudge, an Auto-size action), not the internal auto-fit.
 	const autoSizingRef = useRef(false)
 
-	const sizingPreference = useSizingPreference(columnSizingConfig)
+	const sizingControlled = useControlledLatch(columnSizingConfig?.value)
+
+	const sizingPreference = useSizingPreference(columnSizingConfig, sizingControlled)
 
 	const [columnSizingState, setColumnSizingState] = useControllable<GridColumnSizingState>({
 		value: columnSizingConfig?.value,
@@ -602,8 +617,6 @@ export function useGridTable<T>({
 			sizingPreference.report(next ?? {})
 		},
 	})
-
-	const sizingControlled = useControlledLatch(columnSizingConfig?.value)
 
 	// The widths of the content-sized columns, which the autosizer writes here and not
 	// to `columnSizing`: they are no preference. Laid over the sizing state, so the
@@ -653,13 +666,23 @@ export function useGridTable<T>({
 		'',
 	)
 
+	// A search that only marks its matches keeps the set of rows, and so the page.
+	const searchChangesRows = searchNarrows(globalFilterConfig, manualGroupRow != null)
+
 	const setGlobalFilter = useCallback(
 		(value: string) => {
-			setGlobalFilterState(value)
+			let changed = false
 
-			resetPage()
+			// The binding runs the updater at once, so `changed` is set on return.
+			setGlobalFilterState((prev) => {
+				changed = value !== prev
+
+				return value
+			})
+
+			if (changed && searchChangesRows) resetPage()
 		},
-		[setGlobalFilterState, resetPage],
+		[setGlobalFilterState, searchChangesRows, resetPage],
 	)
 
 	const hasColumnFilters = columns.some((col) => col.filterable && col.value)
@@ -672,13 +695,17 @@ export function useGridTable<T>({
 
 	const writeColumnFilters = useCallback(
 		(update: (prev: GridColumnFilterState[]) => GridColumnFilterState[]) => {
+			let changed = false
+
 			setColumnFiltersState((prev) => {
 				const next = update(prev)
 
-				return sameFieldElements(next, prev) ? prev : next
+				changed = !sameFieldElements(next, prev)
+
+				return changed ? next : prev
 			})
 
-			resetPage()
+			if (changed) resetPage()
 		},
 		[setColumnFiltersState, resetPage],
 	)
@@ -697,9 +724,10 @@ export function useGridTable<T>({
 	// The grid filters the global search and the column filters in one client
 	// pass, so the filter mode is table-wide. It cannot be client for one surface
 	// and server for the other. Warn (dev) when both are configured but their
-	// `manual` flags disagree.
+	// `manual` flags disagree. A search that only marks its matches filters no row,
+	// so it has no mode to disagree with.
 	useFilterModeMismatchWarning({
-		globalConfigured,
+		globalFilters: searchChangesRows,
 		hasColumnFilters,
 		globalManual: globalFilterConfig?.manual,
 		columnManual: columnFiltersConfig?.manual,
@@ -803,16 +831,18 @@ export function useGridTable<T>({
 
 	// Built on each render, so the totals follow the client filters. A new value
 	// each render is correct, and the footer is cheap.
-	const pagination = paginationConfig
-		? buildPaginationView({
-				write: writePagination,
-				pagination: shownPagination,
-				manual,
-				config: paginationConfig,
-				rows: clientView?.total ?? rows.length,
-				pageRowCount: renderRows.length,
-			})
-		: null
+	const pagination =
+		paginated && paginationConfig
+			? buildPaginationView({
+					write: writePagination,
+					pagination: shownPagination,
+					manual,
+					config: paginationConfig,
+					rows: clientView?.total ?? rows.length,
+					// The backend of a manual grouping pages the sequence with its headers.
+					pageRowCount: (manualRows ?? renderRows).length,
+				})
+			: null
 
 	// The fingerprint reads every key, so it runs once for each new set of keys and not
 	// on each render.

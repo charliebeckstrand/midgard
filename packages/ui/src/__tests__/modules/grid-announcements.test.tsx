@@ -91,6 +91,43 @@ describe('Grid announcements', () => {
 		await expectAnnouncement('All rows on this page selected')
 	})
 
+	it('stays silent when a page turn or a search changes the rows and not the selection', async ({
+		clock,
+	}) => {
+		const selectColumns: GridColumn<Row>[] = [
+			{ id: 'select', selectable: true },
+			{ ...(columns[0] as GridColumn<Row>), value: (row) => row.name },
+		]
+
+		const many: Row[] = Array.from({ length: 12 }, (_, i) => ({ name: `Name ${i + 1}`, age: i }))
+
+		// A new set for each render, as a consumer that derives it gives.
+		const grid = (query: string) => (
+			<Grid
+				columns={selectColumns}
+				rows={many}
+				getKey={(row) => row.name}
+				selection={{ value: new Set(['Name 1', 'Name 2', 'Name 3', 'Name 4', 'Name 5']) }}
+				search={{ value: query }}
+				pagination={{ defaultValue: { pageIndex: 0, pageSize: 5 } }}
+			/>
+		)
+
+		const view = renderUI(grid(''))
+
+		await clock.user.click(screen.getByRole('button', { name: 'Next page' }))
+
+		await clock.advance(FIRST_WRITE_MS)
+
+		expect(liveRegion()?.textContent ?? '').toBe('')
+
+		view.rerender(grid('Name 4'))
+
+		await clock.advance(FIRST_WRITE_MS)
+
+		expect(liveRegion()?.textContent ?? '').toBe('')
+	})
+
 	it('stays silent on selection changes when no column is selectable', async () => {
 		const user = setupUser()
 

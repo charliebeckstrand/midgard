@@ -629,6 +629,28 @@ describe('Grid', () => {
 			expect(screen.queryByRole('menuitem', { name: 'Manage columns' })).not.toBeInTheDocument()
 		})
 
+		it('opens the dialog from an item of a menu builder when its context-menu surface is off', async () => {
+			renderUI(
+				<Grid
+					columns={columns}
+					rows={rows}
+					getKey={getKey}
+					columnManager={{ toolbar: true, contextMenu: false }}
+					contextMenu={{
+						column: (context) => [
+							{ key: 'layout', label: 'Edit layout', onAction: context.chooseColumns },
+						],
+					}}
+				/>,
+			)
+
+			fireEvent.contextMenu(screen.getAllByRole('columnheader')[0] as HTMLElement)
+
+			fireEvent.click(screen.getByRole('menuitem', { name: 'Edit layout' }))
+
+			expect(await screen.findByRole('dialog', { name: 'Manage columns' })).toBeInTheDocument()
+		})
+
 		it('mounts the dialog for a bound open state with both surfaces off', () => {
 			renderUI(
 				<Grid

@@ -5,6 +5,10 @@ import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { GRID_STATUS_DEBOUNCE_MS } from './engine/grid-constants'
 import { gridMessages } from './engine/grid-messages'
+import type { GridFooterScope } from './grid-data-resolvers'
+
+/** What the region says: a load, its failure, or a row count and what it counts. */
+type GridStatus = 'loading' | 'failed' | { count: number; scope: GridFooterScope }
 
 /**
  * The polite live-region message for the grid: `Loading` while loading, then
@@ -12,18 +16,20 @@ import { gridMessages } from './engine/grid-messages'
  * row-count summary. Assistive tech hears the load start, its result, and later
  * result-count changes from filtering, search, or paging. A count of one page
  * of a server set whose total the grid does not know says so (`'25 rows on this
- * page'`). While the grid shows its `error` in place of the body, the region
- * is empty: a row count would contradict the error, and the error slot speaks
- * for itself (the default is an error `Alert`). A failed infinite-scroll load
- * says so at once, because the trailing row that shows its error is not a live
- * region.
+ * page'`), and so does a count of the rows that infinite scroll has loaded.
+ * While the grid shows its `error` in place of the body, the region is empty: a
+ * row count would contradict the error, and the error slot speaks for itself
+ * (the default is an error `Alert`). A failed infinite-scroll load says so at
+ * once, because the trailing row that shows its error is not a live region. The
+ * region then says the latest event: a new count replaces the failure, and each
+ * later failure is said again.
  *
  * @internal
  */
 function useStatusMessage(
 	loading: boolean,
 	rowCount: number,
-	pageScoped: boolean,
+	scope: GridFooterScope,
 	errorShown: boolean,
 	failed: boolean,
 ): string {
@@ -31,31 +37,50 @@ function useStatusMessage(
 
 	// The state holds what the region says, not its text, so the text follows
 	// the locale of the reader.
-	const [said, setSaid] = useState<'loading' | number | null>(null)
+	const [said, setSaid] = useState<GridStatus | null>(null)
 
 	useEffect(() => {
+		if (errorShown) {
+			setSaid(null)
+
+			return
+		}
+
 		if (loading) {
 			setSaid('loading')
 
 			return
 		}
 
-		const id = setTimeout(() => setSaid(rowCount), GRID_STATUS_DEBOUNCE_MS)
+		const id = setTimeout(() => setSaid({ count: rowCount, scope }), GRID_STATUS_DEBOUNCE_MS)
 
 		return () => clearTimeout(id)
-	}, [loading, rowCount])
+	}, [errorShown, loading, rowCount, scope])
 
-	if (errorShown) return ''
+	useEffect(() => {
+		if (!failed || loading) return
 
-	if (failed && !loading) return intl.formatMessage(gridMessages.loadFailed)
+		setSaid('failed')
 
-	if (said === null) return ''
+		return () => setSaid(null)
+	}, [failed, loading])
+
+	if (errorShown || said === null) return ''
+
+	if (said === 'failed') return intl.formatMessage(gridMessages.loadFailed)
 
 	if (said === 'loading') return intl.formatMessage(intlMessages.loading)
 
-	return intl.formatMessage(pageScoped ? gridMessages.rowsResultOnPage : gridMessages.rowsResult, {
-		count: said,
-	})
+	const { count } = said
+
+	if (said.scope === 'loaded' && count > 0) {
+		return intl.formatMessage(gridMessages.rowsLoaded, { rows: count })
+	}
+
+	return intl.formatMessage(
+		said.scope === 'page' ? gridMessages.rowsResultOnPage : gridMessages.rowsResult,
+		{ count },
+	)
 }
 
 /**
@@ -75,20 +100,20 @@ function useStatusMessage(
 export function GridBusyStatus({
 	loading,
 	rowCount,
-	pageScoped,
+	scope,
 	errorShown,
 	failed,
 }: {
 	loading: boolean
 	rowCount: number
-	/** Says that `rowCount` counts one page, because the grid does not know the server total. */
-	pageScoped: boolean
+	/** What `rowCount` counts (see `resolveStatusScope`). */
+	scope: GridFooterScope
 	/** Says that the grid shows its `error` in place of the body. */
 	errorShown: boolean
 	/** Says that an infinite-scroll load failed: the binding holds an `error`. */
 	failed: boolean
 }) {
-	const message = useStatusMessage(loading, rowCount, pageScoped, errorShown, failed)
+	const message = useStatusMessage(loading, rowCount, scope, errorShown, failed)
 
 	return (
 		<span role="status" data-slot="grid-busy-status" className="sr-only">
