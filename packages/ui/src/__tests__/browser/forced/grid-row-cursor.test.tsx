@@ -53,5 +53,17 @@ describe('grid cursor on each row under forced colors (real browser)', () => {
 				expect(unmarked).toEqual([])
 			},
 		)
+
+		it('draws no outline on a cell that a press seats the cursor on', async () => {
+			const { container } = renderUI(present(navigable[0], 'a navigable grid case').element)
+
+			const cell = present(container.querySelector<HTMLElement>('tbody td'), 'a body cell')
+
+			await userEvent.click(cell)
+
+			await waitFor(() => expect(cell).toHaveAttribute('data-active'))
+
+			expect(getComputedStyle(cell).outlineStyle).toBe('none')
+		})
 	})
 })

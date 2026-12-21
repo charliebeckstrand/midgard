@@ -1410,10 +1410,11 @@ export function useGridNavigation({
 	// tab stop alone.
 	const onTableKeyDown = useCallback(
 		(event: KeyboardEvent<HTMLTableElement>) => {
-			// A key in the table shows the ring of the cursor. A key in a portal
-			// that the grid renders, such as the editor sheet of a phone, reaches
-			// the table through the React tree, but it is not in the table.
-			if (event.target instanceof Node && event.currentTarget.contains(event.target)) {
+			// A key in the table shows the ring of the cursor. A modifier alone,
+			// such as the Shift of a Shift+click, and a chord of the browser, such
+			// as Cmd+Tab, show no ring, as `:focus-visible` does not. A chord that
+			// moves the cursor shows the ring through the move.
+			if (!event.getModifierState(event.key) && !hasBrowserModifier(event)) {
 				activeCursor.show(true)
 			}
 

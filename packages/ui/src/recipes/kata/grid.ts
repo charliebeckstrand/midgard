@@ -913,7 +913,7 @@ export const k = {
 		// control in the cell shows its own focus ring (`:focus-visible`), that
 		// ring marks the place, so the cell shows none: one ring at a time. A
 		// mouse press that focuses a control, such as a button, shows no ring on
-		// the control, so the cell keeps its ring. An open editor draws no ring of
+		// the control or on the cell, until a key. An open editor draws no ring of
 		// its own, and the cell rings it instead (`k.edit.cell`).
 		cell: [
 			'data-shown:not-has-[:focus-visible]:ring-2',

@@ -97,6 +97,20 @@ describe('grid cursor ring (real browser)', () => {
 		await waitFor(() => expect(ringed(cell)).toBe(true))
 	})
 
+	it('rings the cursor at no modifier alone and at no chord of the browser', async () => {
+		renderUI(<Grid columns={columns} rows={rows} getKey={(row) => row.id} navigable />)
+
+		const cell = screen.getByRole('gridcell', { name: 'Alice' })
+
+		await userEvent.click(cell)
+
+		await waitFor(() => expect(cell).toHaveAttribute('data-active'))
+
+		await userEvent.keyboard('{Shift}{Meta}{Control>}f{/Control}')
+
+		expect(ringed(cell)).toBe(false)
+	})
+
 	it('puts no ring on a header cell when a press sorts its column', async () => {
 		renderUI(<Grid columns={sortColumns} rows={rows} getKey={(row) => row.id} navigable />)
 
