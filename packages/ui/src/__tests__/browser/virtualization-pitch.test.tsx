@@ -1,7 +1,8 @@
-import { useCallback, useRef } from 'react'
-import { describe, expect, it } from 'vitest'
+import { _resetIOSDetectionForTests } from '@tanstack/virtual-core'
+import { useCallback, useMemo, useRef } from 'react'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
-import { getSlot, renderUI, waitFor } from '../helpers'
+import { frames, getSlot, present, renderUI, waitFor } from '../helpers'
 import { settledValue } from './helpers/sample'
 
 /**
@@ -12,15 +13,31 @@ import { settledValue } from './helpers/sample'
 describe('useVirtualWindow pitch on the measured path (real browser)', () => {
 	const COUNT = 100
 
-	function List({ row, tall }: { row: number; tall?: number }) {
+	/** An estimate over `data`, as a caller makes for its rows. */
+	const estimates = (row: number, _data: string | undefined) => () => row
+
+	type ListProps = {
+		/** The height of a row, and the pitch. */
+		row: number
+		/** The index of a row with two times the height. */
+		tall?: number
+		/** The count of rows that the list has before the row with the key 0. */
+		before?: number
+		/** A new value makes a new estimate function with the same sizes. */
+		data?: string
+	}
+
+	function List({ row, tall, before = 0, data }: ListProps) {
 		const scrollRef = useRef<HTMLDivElement>(null)
 
-		const getItemKey = useCallback((index: number) => index, [])
+		const getItemKey = useCallback((index: number) => index - before, [before])
+
+		const estimateSize = useMemo(() => estimates(row, data), [row, data])
 
 		const { virtualItems, topSpacer, bottomSpacer, measureRef } = useVirtualWindow({
-			count: COUNT,
+			count: COUNT + before,
 			getScrollElement: () => scrollRef.current,
-			estimateSize: row,
+			estimateSize,
 			overscan: 2,
 			getItemKey,
 			pitch: `${row}px`,
@@ -38,6 +55,7 @@ describe('useVirtualWindow pitch on the measured path (real browser)', () => {
 						key={item.key}
 						ref={measureRef}
 						data-index={item.index}
+						data-key={item.key}
 						style={{ height: item.index === tall ? row * 2 : row }}
 					/>
 				))}
@@ -78,5 +96,58 @@ describe('useVirtualWindow pitch on the measured path (real browser)', () => {
 		const { top } = await renderScrolled(1)
 
 		await waitFor(() => expect(top.dataset.height).toMatch(/^\d+$/))
+	})
+
+	// The text of a row that starts above the view and grows must not move.
+	it('holds the scroll offset when a row that spans the top grows with a new estimate function', async () => {
+		const { scroller, rerender } = await renderScrolled()
+
+		scroller.scrollTop = 1010
+
+		await settledValue(() => scroller.scrollTop)
+
+		rerender(<List row={40} data="next" tall={25} />)
+
+		await waitFor(() => expect(scroller.scrollHeight).toBe((COUNT + 1) * 40))
+
+		await frames(2)
+
+		expect(scroller.scrollTop).toBe(1010)
+	})
+
+	it('keeps the rows in view still for an insert while a wheel in Safari holds the scroller', async () => {
+		vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+			'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15',
+		)
+
+		_resetIOSDetectionForTests()
+
+		onTestFinished(_resetIOSDetectionForTests)
+
+		const { scroller, top, rerender } = await renderScrolled()
+
+		const rowTop = () =>
+			present(
+				scroller.querySelector('[data-key="25"]'),
+				'the first row in view',
+			).getBoundingClientRect().top
+
+		const before = rowTop()
+
+		scroller.dispatchEvent(new WheelEvent('wheel', { deltaY: -1, bubbles: true }))
+
+		rerender(<List row={40} before={3} />)
+
+		await frames(2)
+
+		expect(scroller.scrollTop).toBe(1000)
+
+		expect(rowTop()).toBeCloseTo(before, 0)
+
+		await waitFor(() => expect(scroller.scrollTop).toBe(1120))
+
+		await waitFor(() => expect(top.dataset.height).toMatch(/^calc/))
+
+		expect(rowTop()).toBeCloseTo(before, 0)
 	})
 })

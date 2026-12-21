@@ -140,7 +140,7 @@ export type VirtualWindowPitch = {
 	 * `calc(var(--row) + var(--gap))`, or `undefined` for pixel spacers. Each row
 	 * must have this height in CSS while the caller gives it. On the measured
 	 * path, the spacers also go back to pixels when a row measures to a size that
-	 * is not its estimate. The uniform path does not measure, so a caller whose
+	 * is not its estimate, and while the virtualizer holds a scroll correction. The uniform path does not measure, so a caller whose
 	 * rows can be taller gives the pitch only until it knows the row height.
 	 * Until then each spacer is a CSS length: its rows times this pitch. A server
 	 * render thus paints the scroll height that the rows give after hydration.
@@ -571,6 +571,24 @@ function firstRange(
 	}
 }
 
+/**
+ * Whether two estimates give a different size to one of the first `count` rows.
+ * A caller whose rows change makes a new estimate function, and that function
+ * mostly gives the same sizes. The cached sizes then stay, because
+ * {@link adjustAboveViewport} reads them. @internal
+ */
+function estimatesDiffer(
+	a: (index: number) => number,
+	b: (index: number) => number,
+	count: number,
+): boolean {
+	if (a === b) return false
+
+	for (let index = 0; index < count; index++) if (a(index) !== b(index)) return true
+
+	return false
+}
+
 /** The options that {@link useWindowVirtualizer} passes through. @internal */
 type WindowVirtualizerOptions = Omit<
 	VirtualizerOptions<HTMLElement, Element>,
@@ -588,11 +606,10 @@ type WindowVirtualizerOptions = Omit<
  * from the virtualizer.
  *
  * A change renders when the visible range, a measured size, or the total size
- * differs from the last commit. The rendered items, their positions, and the total size follow
+ * differs from the last commit. The rendered items and their positions follow
  * from those and from the options, which change only in a render. A change
  * that the virtualizer marks as synchronous renders in a `flushSync`, as in
- * the library. A change from a row measurement renders plainly (see
- * {@link measuring}).
+ * the library, except a change from a row ref (see {@link measuring}).
  *
  * The React Compiler does not compile this hook, by intent. It is the one
  * place that reads the live virtualizer during render. It returns the window
@@ -611,8 +628,9 @@ type WindowVirtualizerOptions = Omit<
  * @param adjustAbove - Whether a row above the viewport that changes size
  * moves the scroll offset, in each direction. The measured path sets it.
  * @returns The virtualizer, the force-render dispatch, and the window of this
- * render: its items, the total size, its window state, and whether a row has
- * measured to a size that is not its estimate.
+ * render: its items, the total size, its window state, whether the virtualizer
+ * holds a scroll correction, and whether a row has measured to a size that is
+ * not its estimate.
  * @internal
  */
 function useWindowVirtualizer(
@@ -721,11 +739,14 @@ function useWindowVirtualizer(
 	// each row holds its estimate, a new estimate thus lays out each row again in
 	// this render. After a row measures to another size, the estimate is only
 	// the guess for a row that has not measured.
-	const laidOut = instance.options.estimateSize
+	const { estimateSize: laidOut, count: laidOutCount } = instance.options
 
 	instance.setOptions(resolved)
 
-	if (laidOut !== resolved.estimateSize && !offEstimate.current) {
+	if (
+		!offEstimate.current &&
+		estimatesDiffer(laidOut, resolved.estimateSize, Math.min(laidOutCount, resolved.count))
+	) {
 		// Each cached size is the old estimate.
 		instance.itemSizeCache.clear()
 
@@ -773,6 +794,12 @@ function useWindowVirtualizer(
 
 	const totalSize = instance.getTotalSize()
 
+	const first = virtualItems[0]
+
+	// While the virtualizer holds a scroll correction, each item is off its
+	// position in the layout by the held move.
+	const held = first !== undefined && instance.measurementsCache[first.index]?.start !== first.start
+
 	// The state that this render read. A virtualizer change that keeps it renders
 	// nothing. It reads the range after `getVirtualItems` computes it.
 	const rendered = { ...windowFields(instance), total: totalSize }
@@ -793,6 +820,7 @@ function useWindowVirtualizer(
 		virtualItems,
 		totalSize,
 		rendered,
+		held,
 		measured: offEstimate.current,
 	}
 }
@@ -1071,6 +1099,7 @@ export function useVirtualWindow({
 		virtualItems,
 		totalSize,
 		rendered,
+		held,
 		measured,
 	} = useWindowVirtualizer(
 		{
@@ -1127,7 +1156,8 @@ export function useVirtualWindow({
 
 	// While each row holds its estimate, the rows have the height that CSS gives
 	// them, so a pitched spacer is a CSS length that the server paints the same.
-	const pitched = pitch !== undefined && !measured
+	// A held scroll correction shifts the rows by pixels, so the spacers take it.
+	const pitched = pitch !== undefined && !measured && !held
 
 	const topSpacer = pitched
 		? pitchLength(virtualItems[0]?.index ?? 0, pitch)
