@@ -68,4 +68,33 @@ describe('useSortableSensors with a chord', () => {
 			expect(onDragStart).not.toHaveBeenCalled()
 		},
 	)
+
+	it.each([
+		// Option+Space types a no-break space on macOS.
+		{ code: 'Space', key: '\u00a0' },
+		{ code: 'Enter', key: 'Enter' },
+		{ code: 'ArrowDown', key: 'ArrowDown' },
+	])('keeps the default of Alt+$code on a lifted grip, and does not drop', async (key) => {
+		const onDragEnd = vi.fn()
+
+		renderUI(<SortableHarness ids={['a', 'b']} onDragEnd={onDragEnd} />)
+
+		const grip = screen.getByRole('button', { name: 'a' })
+
+		await lift(grip)
+
+		let proceeded = false
+
+		await act(async () => {
+			proceeded = fireEvent.keyDown(grip, { ...key, altKey: true })
+		})
+
+		expect(proceeded).toBe(true)
+
+		expect(onDragEnd).not.toHaveBeenCalled()
+
+		await press(grip, 'Space', ' ')
+
+		expect(onDragEnd).toHaveBeenCalledOnce()
+	})
 })

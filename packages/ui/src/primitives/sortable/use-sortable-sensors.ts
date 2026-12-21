@@ -19,7 +19,7 @@ import { REDUCED_MOTION_QUERY, matchesMediaQuery } from '../../utilities/media-q
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { isPrimaryPress } from '../../utilities/primary-press'
 import { useReducedMotionSetting } from '../motion/context'
-import { cancelHeldKeys } from './sortable-held-keys'
+import { guardDragKeys } from './sortable-drag-keys'
 
 /**
  * Changes the props of a sensor so that the sensor claims Escape while its
@@ -122,8 +122,8 @@ type LayeredKeyboardOptions = KeyboardSensorOptions & { reducedMotion: boolean }
  * into view at once when the reader asks for reduced motion.
  *
  * One press lifts or drops once. The sensor starts no drag on a repeat of a held
- * key, and a repeat does not end its drag ({@link cancelHeldKeys}). A chord with
- * Ctrl, Meta, or Alt goes to the browser, as in the keyboard lift of a `List`.
+ * key, and a repeat does not end its drag. A chord with Ctrl, Meta, or Alt goes
+ * to the browser, before the lift and during it ({@link guardDragKeys}).
  *
  * @internal
  */
@@ -154,7 +154,7 @@ class LayeredKeyboardSensor extends KeyboardSensor {
 		super(
 			layered(
 				{ ...props, options: { ...options, scrollBehavior: still ? 'auto' : 'smooth' } },
-				target ? () => cancelHeldKeys(target) : undefined,
+				target ? () => guardDragKeys(target) : undefined,
 			),
 		)
 	}
