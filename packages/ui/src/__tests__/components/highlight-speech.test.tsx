@@ -210,6 +210,71 @@ describe('HighlightSpeech', () => {
 		expect(lit(container)).toEqual(['tortoise'])
 	})
 
+	it('keeps the lit word lit across a pause and a play, with no blink', () => {
+		const { container, speech } = renderSpeech()
+
+		const lights: string[][] = []
+
+		act(() => speech.play())
+
+		boundary(0, 4, 4)
+
+		act(() => speech.pause())
+
+		speech.addEventListener('word', () => lights.push(lit(container)))
+
+		act(() => speech.play())
+
+		expect(lit(container)).toEqual(['hare'])
+
+		boundary(0, 0, 4)
+
+		expect(lit(container)).toEqual(['hare'])
+
+		expect(lights).toEqual([])
+	})
+
+	it('lights no word on a play with a voice that has reported no word yet', () => {
+		synthesis.voices = [makeVoice('Samantha', 'en-US', true), makeVoice('Daniel', 'en-GB', true)]
+
+		const { container, speech } = renderSpeech()
+
+		act(() => speech.play())
+
+		boundary(0, 4, 4)
+
+		act(() => speech.pause())
+
+		speech.voice = 'Daniel'
+
+		act(() => speech.play())
+
+		expect(lit(container)).toEqual([])
+	})
+
+	it('tells two voices of one name apart by their URI', () => {
+		synthesis.voices = [
+			{ ...makeVoice('Alex', 'en-US', true), voiceURI: 'alex-us' },
+			{ ...makeVoice('Alex', 'en-GB', true), voiceURI: 'alex-gb' },
+		]
+
+		const { container, speech } = renderSpeech(new HighlightSpeech({ lang: 'en-US' }))
+
+		act(() => speech.play())
+
+		boundary(0, 4, 4)
+
+		act(() => speech.pause())
+
+		speech.lang = 'en-GB'
+
+		act(() => speech.play())
+
+		expect(synthesis.queue[0]?.voice?.voiceURI).toBe('alex-gb')
+
+		expect(lit(container)).toEqual([])
+	})
+
 	it('speaks from the same word after a pause before the first boundary of a speak', () => {
 		const { container, speech } = renderSpeech()
 

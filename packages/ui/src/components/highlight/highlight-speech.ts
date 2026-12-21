@@ -163,6 +163,10 @@ export class HighlightSpeech extends EventTarget {
 	// speak, when no word is lit yet.
 	#from = 0
 
+	// The voice that last reported a word, by its URI (empty for the voice that
+	// the browser picks), or `null` before the first report.
+	#reporting: string | null = null
+
 	#paused = true
 
 	// Each speech takes a new number, and a pause or a stop takes another. Thus
@@ -191,8 +195,10 @@ export class HighlightSpeech extends EventTarget {
 
 	/**
 	 * The words that the speech speaks now, or at which it is paused, as the index
-	 * of the first and of the last among the words of all parts. `null` before the
-	 * engine reports the first word of a speak, and after the speech ends or stops.
+	 * of the first and of the last among the words of all parts. A speak keeps the
+	 * word from which it starts when its voice has reported a word before.
+	 * Otherwise the words are `null` until the engine reports the first word. They
+	 * are also `null` after the speech ends or stops.
 	 */
 	get spoken(): readonly [first: number, last: number] | null {
 		return this.#spoken
@@ -318,11 +324,6 @@ export class HighlightSpeech extends EventTarget {
 
 		this.#from = index
 
-		// The next boundary lights the word that the reader hears. A voice that
-		// reports no word thus lights none, and a word that a press lit does not
-		// stay lit while other words speak.
-		this.#setSpoken(null)
-
 		const parts = this.#parts
 
 		const [first, word] = findPart(parts, index)
@@ -330,6 +331,15 @@ export class HighlightSpeech extends EventTarget {
 		const lang = this.lang ?? (document.documentElement.lang || navigator.language)
 
 		const voice = findVoice(this.#voices, lang, this.voice)
+
+		const key = voice?.voiceURI ?? ''
+
+		// The lit word is the word from which the speech starts, and the first
+		// boundary lights it again. Thus it stays lit across a pause and a play,
+		// with no blink. A voice that reported no word yet lights none until its
+		// first boundary. Thus a word that a press lit does not stay lit while a
+		// voice that reports no word speaks.
+		if (this.#reporting !== key) this.#setSpoken(null)
 
 		for (let part = first; part < parts.length; part++) {
 			const { text, spans } = parts[part] as HighlightSpeechPart
@@ -348,6 +358,8 @@ export class HighlightSpeech extends EventTarget {
 
 			utterance.addEventListener('boundary', (event) => {
 				if (run !== this.#run || event.name !== 'word') return
+
+				this.#reporting = key
 
 				const from = offset + event.charIndex
 
