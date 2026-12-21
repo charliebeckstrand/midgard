@@ -104,10 +104,10 @@ describe('editDateText', () => {
 		['reads the separator of a paste', 'MM/DD/YYYY', '12/25/2026', '1-5|/2026', '01/05|/2026'],
 		['steps before the first of two trailing separators', 'MM/DD/YYYY', '12//', '12|/', '12|//'],
 	] as const)('%s', ([, format, held, edited, result]) => {
-		const cursor = edited.indexOf('|')
+		const [before = '', after = ''] = edited.split('|')
 
 		const { text, caret } = editDateText(
-			{ held, raw: edited.replace('|', ''), cursor, forward: false },
+			{ held, raw: before + after, cursor: before.length, forward: false },
 			format,
 		)
 
