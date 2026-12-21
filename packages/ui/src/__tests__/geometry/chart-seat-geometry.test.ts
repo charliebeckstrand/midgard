@@ -112,6 +112,12 @@ describe('seatLayout', () => {
 		}
 	})
 
+	it('keeps two seats on one arc apart by their straight distance', () => {
+		const { seats, dot } = seatLayout(2, 1)
+
+		expect(overlaps(seats, dot)).toEqual([])
+	})
+
 	it('puts a lone seat at the top, and draws nothing for no seats', () => {
 		const lone = seatLayout(1, 3)
 
