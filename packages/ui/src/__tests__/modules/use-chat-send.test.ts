@@ -1052,35 +1052,48 @@ describe('useChatSend', () => {
 		])
 	})
 
-	it('keeps the send when setMessages gives its message a new id before the first chunk', async () => {
-		const gate = deferred()
+	it.each<[string, ChatCitation[]]>([
+		['its message', []],
+		[
+			'its cited message',
+			[{ id: 'c1', start: 0, end: 2, quote: 'hi', target: 'freight', selector: null }],
+		],
+	])(
+		'keeps the send when setMessages copies %s with a new id before the first chunk',
+		async (_, citations) => {
+			const gate = deferred()
 
-		const { result } = renderHook(() =>
-			useChatSend({
-				transport: async (...args) => {
-					await gate.promise
+			const { result } = renderHook(() =>
+				useChatSend({
+					transport: async (...args) => {
+						await gate.promise
 
-					return makeStream('Hello')(...args)
-				},
-			}),
-		)
+						return makeStream('Hello')(...args)
+					},
+				}),
+			)
 
-		let sending!: Promise<void>
+			let sending!: Promise<void>
 
-		act(() => {
-			sending = result.current.send('hi')
-		})
+			act(() => {
+				sending = result.current.send('hi', citations)
+			})
 
-		act(() => {
-			result.current.setMessages((prev) => prev.map((message) => ({ ...message, id: 'server-1' })))
-		})
+			act(() => {
+				result.current.setMessages((prev) =>
+					structuredClone(prev).map((message) => ({ ...message, id: 'server-1' })),
+				)
+			})
 
-		gate.resolve()
+			gate.resolve()
 
-		await act(() => sending)
+			await act(() => sending)
 
-		expect(result.current.messages.map(({ content }) => content)).toEqual(['hi', 'Hello'])
-	})
+			expect(result.current.messages).toHaveLength(2)
+
+			expect(result.current.messages[1]?.content).toBe('Hello')
+		},
+	)
 
 	it('stop no-ops when nothing is in flight', () => {
 		const { result } = renderHook(() => useChatSend({ transport: makeStream('x') }))
@@ -1538,7 +1551,9 @@ describe('useChatSend submitAction', () => {
 
 		act(() => {
 			result.current.setMessages((prev) =>
-				prev.map((message) => (message.id === 'r1' ? { ...message, id: 'server-1' } : message)),
+				structuredClone(prev).map((message) =>
+					message.id === 'r1' ? { ...message, id: 'server-1' } : message,
+				),
 			)
 		})
 

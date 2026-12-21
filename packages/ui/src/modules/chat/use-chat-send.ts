@@ -16,7 +16,7 @@ import {
 } from './engine/chat-branch/tree'
 import type { ChatBranch } from './engine/chat-branch/types'
 import { toChatParts } from './engine/chat-content/normalize'
-import { chatPartsText } from './engine/chat-content/text'
+import { chatContentText, chatPartsText } from './engine/chat-content/text'
 import type {
 	ChatActionPart,
 	ChatActionResult,
@@ -299,19 +299,21 @@ type Send = {
 
 /**
  * Whether a message is the user message that `id` names. A list from
- * `setMessages` can give the message a new id, such as the id from a store, so
- * the same content also names it.
+ * `setMessages` can hold a copy of the message with a new id, such as the copy
+ * from a store, so the same text also names it.
  *
  * @internal
  */
 function isQuestion(id: string, content: ChatMessageData['content']) {
+	const text = chatContentText(content)
+
 	return (message: ChatMessageData) =>
-		message.id === id || (message.sender === 'user' && message.content === content)
+		message.id === id || (message.sender === 'user' && chatContentText(message.content) === text)
 }
 
 /**
  * Whether a message is the one that `messageId` names, or holds the action that
- * `result` answered. As for {@link isQuestion}, its id can be new.
+ * `part` names, with a result. As for {@link isQuestion}, its id can be new.
  *
  * @internal
  */
@@ -319,7 +321,9 @@ function isAnswered({ messageId, part }: NonNullable<ChatTransportMessage['actio
 	return ({ id, content }: ChatMessageData) =>
 		id === messageId ||
 		(typeof content === 'object' &&
-			content.some((each) => each.kind === 'action' && each.result === part.result))
+			content.some(
+				(each) => each.kind === 'action' && each.id === part.id && each.result !== undefined,
+			))
 }
 
 /** Whether the transcript still holds the message that `send` answers, or its reply. @internal */
@@ -620,7 +624,9 @@ export function useChatSend({
 			const answers = isAnswered(action)
 
 			// `setMessages` can give the message of the action a new id.
-			const messageId = messages.find(answers)?.id ?? action.messageId
+			const messageId = messages.some((message) => message.id === action.messageId)
+				? action.messageId
+				: (messages.findLast(answers)?.id ?? action.messageId)
 
 			setTree((prev) => branchReply(prev, id))
 
