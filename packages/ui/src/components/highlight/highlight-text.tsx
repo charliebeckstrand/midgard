@@ -1,13 +1,13 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import type { ComponentProps, PointerEvent } from 'react'
+import type { ComponentProps } from 'react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useKeyedValue } from '../../hooks/use-keyed-value'
 import { k } from '../../recipes/kata/highlight'
-import type { HighlightLeaf } from './context'
+import type { HighlightContextValue, HighlightLeaf } from './context'
 import { useHighlight } from './context'
 import { HighlightMark } from './highlight-mark'
 import { splitWords, wordKeys, wordSpans } from './highlight-words'
@@ -16,6 +16,46 @@ import { splitWords, wordKeys, wordSpans } from './highlight-words'
 export type HighlightTextProps = Omit<ComponentProps<'span'>, 'children'> & {
 	/** The text. Each of its words can light. */
 	text: string
+}
+
+type HighlightWordSpanProps = {
+	text: string
+	/** The Highlight that the word is in. A word outside a Highlight takes no press, so it shows no mark and no cue. */
+	scope: HighlightContextValue | null
+	/** Whether the audio speaks the word. */
+	active: boolean
+}
+
+/**
+ * The span of one word. The word holds its own hover, so the hover goes with the
+ * word when the text changes under the pointer: a removed element gets no
+ * `pointerleave`.
+ */
+function HighlightWordSpan({ text, scope, active }: HighlightWordSpanProps) {
+	const [hovered, setHovered] = useState(false)
+
+	return (
+		<span
+			data-slot="highlight-word"
+			data-active={dataAttr(active)}
+			className={scope ? k({ variant: scope.variant, lit: active, hovered }).base : undefined}
+			onPointerEnter={(event) => {
+				// A finger has no hover.
+				if (event.pointerType !== 'touch') setHovered(true)
+			}}
+			onPointerLeave={() => setHovered(false)}
+		>
+			{scope && (active || hovered) && (
+				<HighlightMark
+					variant={scope.variant}
+					color={scope.color}
+					root={scope.root}
+					cue={!active}
+				/>
+			)}
+			{text}
+		</span>
+	)
 }
 
 /**
@@ -28,9 +68,9 @@ export type HighlightTextProps = Omit<ComponentProps<'span'>, 'children'> & {
  * and the punctuation stay outside the spans. The lit word takes `data-active`,
  * and holds the `Mark` of the `Highlight` under its text.
  * Inside a `Highlight`, a press on a word moves the media or the speech to it,
- * and a press on the lit word resets the read-along. A word under the mouse that
- * is not lit shows a muted copy of the mark. Outside a `Highlight`, no word
- * lights, and a press does nothing.
+ * and a press on the lit word resets the read-along. A word under a
+ * mouse or a pen that is not lit shows a muted copy of the mark. Outside a
+ * `Highlight`, no word lights, and a press does nothing.
  */
 export function HighlightText({ text, className, ref, ...props }: HighlightTextProps) {
 	const scope = useHighlight()
@@ -50,25 +90,12 @@ export function HighlightText({ text, className, ref, ...props }: HighlightTextP
 
 	const lit = useKeyedValue(scope?.store ?? null, leaf, null)
 
-	// The index of the word under the mouse, or -1. A finger has no hover, so it
-	// shows no cue.
-	const [hovered, setHovered] = useState(-1)
-
-	const enter = (event: PointerEvent, index: number) => {
-		if (event.pointerType === 'mouse') setHovered(index)
-	}
-
-	// Inside a Highlight, a word takes a press ({@link Highlight}).
-	const idle = scope ? k({ variant: scope.variant }) : undefined
-
-	const lighted = scope ? k({ variant: scope.variant, lit: true }) : undefined
-
 	return (
 		<span
 			data-slot="highlight-text"
 			{...props}
 			ref={setRefs}
-			className={cn(idle?.text, className) || undefined}
+			className={cn(scope && k().text, className) || undefined}
 		>
 			{parts.map((part) => {
 				const { word } = part
@@ -77,27 +104,7 @@ export function HighlightText({ text, className, ref, ...props }: HighlightTextP
 
 				const active = lit !== null && word.index >= lit[0] && word.index <= lit[1]
 
-				return (
-					<span
-						key={word.index}
-						data-slot="highlight-word"
-						data-active={dataAttr(active)}
-						className={active ? lighted?.base : idle?.base}
-						onPointerEnter={(event) => enter(event, word.index)}
-						onPointerLeave={() => setHovered(-1)}
-					>
-						{/* A word outside a Highlight takes no press, so it shows no mark and no cue. */}
-						{scope && (active || word.index === hovered) && (
-							<HighlightMark
-								variant={scope.variant}
-								color={scope.color}
-								root={scope.root}
-								cue={!active}
-							/>
-						)}
-						{part.text}
-					</span>
-				)
+				return <HighlightWordSpan key={word.index} text={part.text} scope={scope} active={active} />
 			})}
 		</span>
 	)

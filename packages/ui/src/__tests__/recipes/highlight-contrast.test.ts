@@ -79,7 +79,7 @@ describe('Highlight outline', () => {
 	})
 })
 
-describe('Highlight word under a mouse', () => {
+describe('Highlight word under the pointer', () => {
 	/** `className` with half of the alpha of its color. A color with no alpha has all of it. */
 	const mute = (className: string): string => {
 		const alpha = /(\/)([\d.]+)(\)?\]?)$/
@@ -108,11 +108,11 @@ describe('Highlight word under a mouse', () => {
 	})
 
 	it('sets the ink of the lit word with the outline', () => {
-		const classes = highlight({ lit: false, variant: 'outline' }).base.split(' ')
+		const classes = highlight({ hovered: true, variant: 'outline' }).base.split(' ')
 
-		expect(classes).toContain(`hover:${ink.light}`)
+		expect(classes).toContain(ink.light)
 
-		expect(classes).toContain(`dark:hover:${ink.dark}`)
+		expect(classes).toContain(`dark:${ink.dark}`)
 	})
 })
 

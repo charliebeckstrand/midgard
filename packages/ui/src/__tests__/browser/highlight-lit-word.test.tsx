@@ -269,7 +269,14 @@ describe('the lit word of a Highlight (real browser)', () => {
 
 		expect(words[0]?.firstElementChild).toBeNull()
 
+		// The ink of the outline comes with the cue, so a finger does not set it.
+		expect(words[0]?.className).toBe(words[2]?.className)
+
 		expect(getSlot(plain.container, 'highlight-word').firstElementChild).toBeNull()
+
+		enter(words[2] as HTMLElement, 'pen')
+
+		expect(words[2]?.childElementCount).toBe(1)
 
 		// The same event of a mouse shows the cue.
 		enter(words[1] as HTMLElement, 'mouse')
@@ -283,6 +290,30 @@ describe('the lit word of a Highlight (real browser)', () => {
 		})
 
 		expect(words[1]?.firstElementChild).toBeNull()
+	})
+
+	it('shows no cue on a word that returns after the text removed it under the pointer', () => {
+		const read = (text: string) => (
+			<Highlight words={[]} media={{ current: null }}>
+				<HighlightText text={text} />
+			</Highlight>
+		)
+
+		const { container, rerender } = renderUI(read('slow and steady'))
+
+		act(() => {
+			allBySlot(container, 'highlight-word')[2]?.dispatchEvent(
+				new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }),
+			)
+		})
+
+		expect(allBySlot(container, 'highlight-word')[2]?.childElementCount).toBe(1)
+
+		rerender(read('slow'))
+
+		rerender(read('slow and steady'))
+
+		expect(allBySlot(container, 'highlight-word')[2]?.childElementCount).toBe(0)
 	})
 
 	it('keeps the hue of an aurora cue in phase with the mark', async () => {

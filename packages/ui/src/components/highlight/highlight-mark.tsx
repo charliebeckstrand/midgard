@@ -51,7 +51,7 @@ function measureLines(word: Element): readonly Line[] {
 /**
  * The mark of the lit word. A word that breaks across lines, such as a word
  * with a hyphen, takes one mark for each of its lines, because one box cannot
- * follow the two. With `cue`, it is the cue of the word under the mouse: a muted
+ * follow the two. With `cue`, it is the cue of the word under the pointer: a muted
  * copy of the mark in the same boxes, which does not travel.
  *
  * @internal

@@ -11,6 +11,9 @@ const shape = {
 	underline: ['inset-x-1 top-auto bottom-0.5 h-[0.12em]', rounded.full],
 }
 
+// The ink of a word on the fill of the outline, or of its hover cue.
+const ink = 'text-zinc-950 dark:text-white'
+
 // The aurora turns its hue through the spectrum, as the ring of the `aurora`
 // Focus setting does. Under reduced motion the hue holds still.
 const turn = { blue: '', violet: '', emerald: '', aurora: 'motion-safe:animate-focus-hue' }
@@ -41,16 +44,18 @@ export const k = defineKata({
 	 * area.
 	 */
 	lit: { true: ['bg-clip-content', forced.highlight], false: 'z-1' },
+	/** Whether a mouse or a pen is over the word, so that a word that is not lit shows the cue. */
+	hovered: { true: '', false: '' },
 	variant: { outline: '', underline: '' },
 	// The underline keeps the ink of the text.
 	compound: [
-		{ lit: true, variant: 'outline', class: 'text-zinc-950 dark:text-white' },
-		{ lit: false, variant: 'outline', class: 'hover:text-zinc-950 dark:hover:text-white' },
+		{ lit: true, variant: 'outline', class: ink },
+		{ hovered: true, variant: 'outline', class: ink },
 	],
 	slots: {
 		/** The part of the text that holds the words. */
 		text: travel.group,
-		/** The box of one line of a lit word that breaks across lines. The mark of the line fills it. */
+		/** The box of one line of a word that breaks across lines. The mark or the cue of the line fills it. */
 		line: 'pointer-events-none absolute',
 		mark: {
 			base: '-z-1 forced-colors:hidden',
@@ -94,10 +99,10 @@ export const k = defineKata({
 			],
 		},
 		/**
-		 * The hover cue: the mark at half its alpha, in the box of the mark, so a press
-		 * fills it in (`highlight-contrast.test.ts` holds each color to the half). The
-		 * alpha is in each color, not in an `opacity`: Chromium paints a part of the
-		 * light outline fill yellow under an `opacity`.
+		 * The hover cue: the mark at half its alpha, in the box of the mark, so the
+		 * mark covers it exactly. `highlight-contrast.test.ts` holds each color to the
+		 * half. The alpha is in each color, not in an `opacity`: Chromium paints a
+		 * part of the light outline fill yellow under an `opacity`.
 		 */
 		cue: {
 			base: 'pointer-events-none absolute inset-0 -z-1 forced-colors:hidden',
@@ -145,5 +150,5 @@ export const k = defineKata({
 			],
 		},
 	},
-	defaults: { lit: false, variant: 'outline', color: 'blue' },
+	defaults: { lit: false, hovered: false, variant: 'outline', color: 'blue' },
 })
