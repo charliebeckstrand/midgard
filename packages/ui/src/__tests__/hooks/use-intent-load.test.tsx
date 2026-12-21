@@ -119,6 +119,26 @@ describe('useIntentLoad', () => {
 		expect(screen.getByText('loaded')).toBeInTheDocument()
 	})
 
+	// An unhandled rejection fails the run.
+	it('ignores a failed preload, and loads again on the request', async () => {
+		stubIdle()
+
+		const load = vi
+			.fn<() => Promise<string>>()
+			.mockRejectedValueOnce(new Error('the chunk did not load'))
+			.mockResolvedValue('loaded')
+
+		renderUI(<Probe load={load} seen={vi.fn()} />)
+
+		await act(async () => fireEvent.focus(screen.getByRole('button')))
+
+		await act(async () => fireEvent.click(screen.getByRole('button')))
+
+		expect(load).toHaveBeenCalledTimes(2)
+
+		expect(screen.getByText('open loaded')).toBeInTheDocument()
+	})
+
 	it('gives a value that one mount requested to each mount of the loader', async () => {
 		stubIdle()
 
