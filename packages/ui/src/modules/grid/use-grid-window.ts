@@ -226,9 +226,8 @@ export function useGridWindow<I extends WindowItem>(
 
 	const { count, at } = list
 
-	// Each new item list gives a new key getter and a new estimate. The
-	// virtualizer then rebuilds the row positions, which a new list needs. A
-	// window that does not measure keys each row by its index.
+	// Each new item list gives a new estimate. The virtualizer then rebuilds the
+	// row positions, which a new list needs.
 	const estimate = useCallback(
 		(index: number) => at(index)?.size ?? estimateSize,
 		[at, estimateSize],

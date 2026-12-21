@@ -197,6 +197,10 @@ describe('rowsReplaced', () => {
 	])('reads a replacement in %s', (_, next) => {
 		expect(rowsReplaced(prev, next)).toBe(true)
 	})
+
+	it('keeps the set after a removal of exactly half of the rows', () => {
+		expect(rowsReplaced(view([1, 2, 3, 4]), view([1, 2]))).toBe(false)
+	})
 })
 
 describe('resolveInfiniteScroll', () => {
