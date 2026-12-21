@@ -7,6 +7,7 @@ import { Form } from '../../modules/form'
 import { ControlScope } from '../../primitives/control/context'
 import { LocaleProvider } from '../../providers/locale'
 import { act, expectAnnouncement, fireEvent, frame, renderUI, screen, setupUser } from '../helpers'
+import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
 
 describe('NumberInput', () => {
 	it('renders an input with type number alongside decrease and increase buttons', () => {
@@ -294,6 +295,25 @@ describe('NumberInput', () => {
 		await user.tab()
 
 		expect(onChange).toHaveBeenLastCalledWith(15)
+	})
+
+	it('marks an empty field touched on a blur', async () => {
+		renderUI(
+			<Form defaultValues={{ qty: undefined }}>
+				<NumberInput name="qty" />
+				<FieldProbe name="qty" />
+			</Form>,
+		)
+
+		const user = setupUser()
+
+		await user.click(screen.getByRole('spinbutton'))
+
+		expect(getFieldProbe('qty')).toHaveAttribute('data-touched', 'false')
+
+		await user.tab()
+
+		expect(getFieldProbe('qty')).toHaveAttribute('data-touched', 'true')
 	})
 
 	it('keeps a typed fraction on blur when round is false', async () => {

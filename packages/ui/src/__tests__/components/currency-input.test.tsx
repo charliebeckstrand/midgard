@@ -636,6 +636,36 @@ describe('CurrencyInput', () => {
 		expect(document.activeElement).toBe(input)
 	})
 
+	it('keeps the buffer on an Enter that confirms an input-method candidate', async () => {
+		renderUI(<CurrencyInput aria-label="Price" />)
+
+		const input = screen.getByLabelText('Price')
+
+		await setupUser().type(input, '1234.5')
+
+		fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 })
+
+		fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+
+		expect(input).toHaveValue('1,234.5')
+	})
+
+	it('emits nothing on a blur that leaves the amount as it is', async () => {
+		const onValueChange = vi.fn()
+
+		renderUI(<CurrencyInput aria-label="Price" onValueChange={onValueChange} />)
+
+		const user = setupUser()
+
+		await user.type(screen.getByLabelText('Price'), '5')
+
+		expect(onValueChange).toHaveBeenCalledTimes(1)
+
+		await user.tab()
+
+		expect(onValueChange).toHaveBeenCalledTimes(1)
+	})
+
 	it('does not blur the input when the consumer prevents default on Enter', async () => {
 		const onKeyDown = vi.fn((event: React.KeyboardEvent<HTMLInputElement>) => {
 			if (event.key === 'Enter') event.preventDefault()
