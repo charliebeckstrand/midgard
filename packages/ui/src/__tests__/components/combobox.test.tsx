@@ -2432,9 +2432,10 @@ describe('Combobox and the focus of the window', () => {
 
 		fireEvent.blur(input)
 
-		act(() => screen.getByRole('button', { name: 'Other' }).focus())
-
-		act(() => input.focus())
+		// A window with no focus fires no event for a move of the focus, so the input
+		// gets no blur when the page focuses the button. The next event is the focus
+		// that goes from the button to the input.
+		fireEvent.focus(input, { relatedTarget: screen.getByRole('button', { name: 'Other' }) })
 
 		await waitFor(() => expect(input).toBeExpanded())
 	})
