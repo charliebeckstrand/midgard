@@ -158,6 +158,11 @@ export class HighlightSpeech extends EventTarget {
 
 	#spoken: HighlightRange | null = null
 
+	// The word from which a play speaks: the word of the last boundary, seek, or
+	// speak. It differs from the spoken words before the first boundary of a
+	// speak, when no word is lit yet.
+	#from = 0
+
 	#paused = true
 
 	// Each speech takes a new number, and a pause or a stop takes another. Thus
@@ -187,7 +192,7 @@ export class HighlightSpeech extends EventTarget {
 	/**
 	 * The words that the speech speaks now, or at which it is paused, as the index
 	 * of the first and of the last among the words of all parts. `null` before the
-	 * speech starts, and after it ends or stops.
+	 * engine reports the first word of a speak, and after the speech ends or stops.
 	 */
 	get spoken(): readonly [first: number, last: number] | null {
 		return this.#spoken
@@ -212,7 +217,7 @@ export class HighlightSpeech extends EventTarget {
 
 		this.#fire('play')
 
-		this.#speak(synthesis, this.#spoken?.[0] ?? 0)
+		this.#speak(synthesis, this.#from)
 	}
 
 	/** Stops the speech at the spoken word, so that a play speaks from it. */
@@ -226,7 +231,7 @@ export class HighlightSpeech extends EventTarget {
 	stop(): void {
 		this.pause()
 
-		this.#setSpoken(null)
+		this.#rewind()
 	}
 
 	/**
@@ -306,6 +311,8 @@ export class HighlightSpeech extends EventTarget {
 
 		this.#listen()
 
+		this.#from = index
+
 		// The next boundary lights the word that the reader hears. A voice that
 		// reports no word thus lights none, and a word that a press lit does not
 		// stay lit while other words speak.
@@ -362,7 +369,7 @@ export class HighlightSpeech extends EventTarget {
 
 					this.#halt(false)
 
-					this.#setSpoken(null)
+					this.#rewind()
 
 					this.#fire('ended')
 				})
@@ -375,7 +382,7 @@ export class HighlightSpeech extends EventTarget {
 		if (first >= parts.length) {
 			this.#halt(false)
 
-			this.#setSpoken(null)
+			this.#rewind()
 
 			this.#fire('ended')
 		}
@@ -392,7 +399,16 @@ export class HighlightSpeech extends EventTarget {
 		this.#fire('pause')
 	}
 
+	// Moves the speech to the start, with no spoken word.
+	#rewind() {
+		this.#from = 0
+
+		this.#setSpoken(null)
+	}
+
 	#setSpoken(spoken: HighlightRange | null) {
+		if (spoken) this.#from = spoken[0]
+
 		if (sameRange(this.#spoken, spoken)) return
 
 		this.#spoken = spoken

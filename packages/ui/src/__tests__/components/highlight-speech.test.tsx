@@ -194,6 +194,36 @@ describe('HighlightSpeech', () => {
 		expect(lit(container)).toEqual(['tortoise'])
 	})
 
+	it('speaks from the same word after a pause before the first boundary of a speak', () => {
+		const { container, speech } = renderSpeech()
+
+		pressAt(word(container, 'tortoise'), 1000)
+
+		act(() => speech.play())
+
+		act(() => speech.pause())
+
+		act(() => speech.play())
+
+		expect(texts()).toEqual(['tortoise won!'])
+	})
+
+	it('speaks from the same word after another speech cancels the queue before the first boundary', () => {
+		const { container, speech } = renderSpeech()
+
+		pressAt(word(container, 'tortoise'), 1000)
+
+		act(() => speech.play())
+
+		act(() => {
+			synthesis.queue[0]?.dispatchEvent(makeError('interrupted'))
+		})
+
+		act(() => speech.play())
+
+		expect(texts()).toEqual(['tortoise won!'])
+	})
+
 	it('pauses at the start and lights nothing at the end of the last part', () => {
 		const { container, speech } = renderSpeech()
 
