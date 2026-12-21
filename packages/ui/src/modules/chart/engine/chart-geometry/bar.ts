@@ -7,6 +7,7 @@
  */
 
 import { coord } from '../../../../plot/coords'
+import { clamp } from '../../../../utilities/clamp'
 import {
 	BAR_END_RADIUS,
 	BAR_LABEL_HEIGHT,
@@ -201,7 +202,9 @@ export function barBoxes(
  * The slots of a grouped band: the thickness of each bar, and the band-axis
  * start of the bar of one series in one category. The bars of a category sit
  * side by side, apart by {@link MARK_GAP}, and center as a group in the band.
- * Each bar caps at {@link BAR_MAX_WIDTH}, unless `thick` lifts the cap.
+ * Each bar caps at {@link BAR_MAX_WIDTH}, unless `thick` lifts the cap. A bar is
+ * at least 1 px thick. Where the band is too narrow for such bars and their
+ * gaps, the bars move closer together, so the group stays in its own band.
  *
  * @internal
  */
@@ -216,12 +219,15 @@ export function groupSlots(
 
 	const thickness = Math.max(1, thick ? slot : Math.min(BAR_MAX_WIDTH, slot))
 
-	const group = count * thickness + (count - 1) * MARK_GAP
+	// The distance from the start of one bar to the start of the next.
+	const pitch =
+		count > 1 ? clamp((band.width - thickness) / (count - 1), 0, thickness + MARK_GAP) : 0
+
+	const group = thickness + (count - 1) * pitch
 
 	return {
 		thickness,
-		start: (index, seriesIndex) =>
-			band.at(index) + (band.width - group) / 2 + seriesIndex * (thickness + MARK_GAP),
+		start: (index, seriesIndex) => band.at(index) + (band.width - group) / 2 + seriesIndex * pitch,
 	}
 }
 
