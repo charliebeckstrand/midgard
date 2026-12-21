@@ -237,10 +237,22 @@ describe('Grid editing on a phone', () => {
 		expect(within(sheet).getByRole('textbox', { name: 'Slot name' })).toHaveFocus()
 	})
 
+	it('focuses the entered field of a row, not the first field', async () => {
+		const { container, user } = renderPhoneGrid({ session: 'managed' })
+
+		await user.dblClick(present(container.querySelector('td[data-grid-col="count"]'), 'count cell'))
+
+		const sheet = await screen.findByRole('dialog')
+
+		expect(within(sheet).getByRole('textbox', { name: 'Name' })).toBeInTheDocument()
+
+		expect(within(sheet).getByRole('spinbutton', { name: 'Count' })).toHaveFocus()
+	})
+
 	it('focuses the input of the refused field, not a button that comes before it', async () => {
 		const { user, editRow1 } = renderPhoneGrid({}, [
-			{ ...buttonFirst, validate: (value) => (value === '' ? 'Enter a name.' : null) },
 			columns[1] as GridColumn<Row>,
+			{ ...buttonFirst, validate: (value) => (value === '' ? 'Enter a name.' : null) },
 		])
 
 		await editRow1()
