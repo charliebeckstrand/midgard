@@ -331,12 +331,10 @@ export function Highlight({ words, media, speech, children, ref, ...props }: Hig
 
 		let last: Press | null = null
 
-		// The time of the last mousedown of the main button inside the root.
+		// The time of the last mousedown inside the root.
 		let down: number | null = null
 
 		const handleMouseDown = (event: MouseEvent) => {
-			if (event.button !== 0) return
-
 			down = event.timeStamp
 
 			const word = pressedWord(event.target)

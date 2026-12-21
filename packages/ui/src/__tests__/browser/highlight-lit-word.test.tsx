@@ -225,28 +225,6 @@ describe('the lit word of a Highlight (real browser)', () => {
 		expect(media.play).not.toHaveBeenCalled()
 	})
 
-	it('takes no secondary press as the second press of a double press', () => {
-		const { media, words } = renderPressable()
-
-		const word = words[1] as HTMLElement
-
-		const fire = pressEvents(word)
-
-		fire('mousedown', 1, 0)
-
-		fire('click', 1, 50)
-
-		const menu = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 2 })
-
-		Object.defineProperty(menu, 'timeStamp', { value: 100 })
-
-		word.dispatchEvent(menu)
-
-		expect(menu.defaultPrevented).toBe(false)
-
-		expect(media.play).not.toHaveBeenCalled()
-	})
-
 	it('plays and selects nothing on a double click with Ctrl', () => {
 		const { media, words } = renderPressable()
 
