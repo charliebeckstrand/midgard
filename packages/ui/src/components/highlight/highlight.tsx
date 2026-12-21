@@ -343,11 +343,10 @@ export function Highlight({ words, media, speech, children, ref, ...props }: Hig
 	// of a double tap also plays the media, so a double click or a double tap
 	// plays the media from the word. One listener on the root serves each word.
 	// A single press that ends a selection of text moves nothing, so the reader
-	// can still select and copy the text. The press of a word that plays it
-	// does not also select the word, because a selection covers the lit fill.
-	// Thus its mousedown prevents the default. The time of a press is the time
-	// of its mousedown, so the mousedown and the click find the same double
-	// press. A drag and a triple click still select.
+	// can still select and copy the text. The browser selects the word of a
+	// double click, and that selection would cover the lit fill while the media
+	// plays. Thus the press that plays the word clears the selection. A drag, a
+	// double click that drags, and a triple click still select.
 	useEffect(() => {
 		const node = root.current
 
@@ -355,53 +354,30 @@ export function Highlight({ words, media, speech, children, ref, ...props }: Hig
 
 		let last: Press | null = null
 
-		// The time of the last mousedown inside the root.
-		let down: number | null = null
-
-		const handleMouseDown = (event: MouseEvent) => {
-			down = event.timeStamp
-
-			const word = pressedWord(event.target)
-
-			// Only a click with a source sets the last press, so a word that does not
-			// play keeps the selection.
-			if (word && isDoublePress(last, { word, at: down })) event.preventDefault()
-		}
-
 		const handleClick = (event: MouseEvent) => {
-			// A click of a mouse or of a tap has a detail of 1 or more. It gets to the
-			// root only when its mousedown was inside the root too. A click from
-			// assistive technology or a script has a detail of 0 and no mousedown, so
-			// it takes its own time.
-			const at = event.detail > 0 && down !== null ? down : event.timeStamp
-
 			const target = pressTarget(speech, media, { start, stop }, layout.starts)
 
 			const word = pressedWord(event.target)
 
 			if (!(target && word)) return
 
-			const press = { word, at }
+			const press = { word, at: event.timeStamp }
 
 			const double = isDoublePress(last, press)
 
 			last = double ? null : press
 
-			if (!double && window.getSelection()?.isCollapsed === false) return
+			const selection = window.getSelection()
+
+			if (double) selection?.removeAllRanges()
+			else if (selection?.isCollapsed === false) return
 
 			pressWord(target, word, pressedIndex(layout, word), double)
 		}
 
-		// One signal removes each listener.
-		const listeners = new AbortController()
+		node.addEventListener('click', handleClick)
 
-		const { signal } = listeners
-
-		node.addEventListener('click', handleClick, { signal })
-
-		node.addEventListener('mousedown', handleMouseDown, { signal })
-
-		return () => listeners.abort()
+		return () => node.removeEventListener('click', handleClick)
 	}, [layout, media, speech, start, stop])
 
 	const range = spoken ?? layout.ranges[active]

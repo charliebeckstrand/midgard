@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import type { HighlightWord } from '../../components/highlight'
 import { Highlight, HighlightText } from '../../components/highlight'
-import { TOUCH_MULTI_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
 import { act, allBySlot, renderUI } from '../helpers'
 
 /** The box of the glyphs of `node`, with no padding of its box. */
@@ -174,99 +173,7 @@ describe('the lit word of a Highlight (real browser)', () => {
 
 		expect(String(window.getSelection())).toBe('caption')
 	})
-
-	it('takes the second press of a slow double click as a single press', () => {
-		const { media, words } = renderPressable()
-
-		const fire = pressEvents(words[1] as HTMLElement)
-
-		fire('mousedown', 1, 0)
-
-		fire('click', 1, 100)
-
-		// Past the window of a double press, as with a slow system double click.
-		expect(fire('mousedown', 2, TOUCH_MULTI_TAP_WINDOW + 50)).toBe(false)
-
-		fire('click', 2, TOUCH_MULTI_TAP_WINDOW + 150)
-
-		expect(media.play).not.toHaveBeenCalled()
-	})
-
-	it('times a press by its mousedown, so a long second press still plays', () => {
-		const { media, words } = renderPressable()
-
-		const fire = pressEvents(words[1] as HTMLElement)
-
-		fire('mousedown', 1, 0)
-
-		fire('click', 1, 50)
-
-		// The second mousedown is inside the window, and its click is past it.
-		expect(fire('mousedown', 2, TOUCH_MULTI_TAP_WINDOW / 2)).toBe(true)
-
-		fire('click', 2, TOUCH_MULTI_TAP_WINDOW + 100)
-
-		expect(media.play).toHaveBeenCalledOnce()
-	})
-
-	it('times a click from assistive technology by the click itself', () => {
-		const { media, words } = renderPressable()
-
-		const fire = pressEvents(words[1] as HTMLElement)
-
-		fire('mousedown', 1, 0)
-
-		fire('click', 1, 50)
-
-		// A click from assistive technology, past the window, has no mousedown
-		// and a detail of 0.
-		fire('click', 0, TOUCH_MULTI_TAP_WINDOW + 100)
-
-		expect(media.play).not.toHaveBeenCalled()
-	})
-
-	it('plays and selects nothing on a double click with Ctrl', () => {
-		const { media, words } = renderPressable()
-
-		const word = words[1] as HTMLElement
-
-		const fire = (type: 'mousedown' | 'click', detail: number, at: number) => {
-			const event = new MouseEvent(type, { bubbles: true, cancelable: true, detail, ctrlKey: true })
-
-			Object.defineProperty(event, 'timeStamp', { value: at })
-
-			word.dispatchEvent(event)
-
-			return event.defaultPrevented
-		}
-
-		fire('mousedown', 1, 0)
-
-		fire('click', 1, 50)
-
-		expect(fire('mousedown', 2, 100)).toBe(true)
-
-		fire('click', 2, 150)
-
-		expect(media.play).toHaveBeenCalledOnce()
-	})
 })
-
-/**
- * Fires a mouse event of a press on `word` at the time that the test gives.
- * Thus a case about the window of a double press waits for no real time.
- */
-function pressEvents(word: HTMLElement) {
-	return (type: 'mousedown' | 'click', detail: number, at: number) => {
-		const event = new MouseEvent(type, { bubbles: true, cancelable: true, detail })
-
-		Object.defineProperty(event, 'timeStamp', { value: at })
-
-		word.dispatchEvent(event)
-
-		return event.defaultPrevented
-	}
-}
 
 /** The fake media of a pressable Highlight: its time, and a spy for play. */
 function makeMedia() {
