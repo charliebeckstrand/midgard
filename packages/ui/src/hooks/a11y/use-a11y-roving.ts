@@ -130,6 +130,12 @@ function liveItems(container: HTMLElement, items: HTMLElement[]): HTMLElement[] 
 }
 
 /**
+ * The selector of the row that has the active marker of virtual mode. The
+ * `role` leaves out a pressed button in a row, which also has `data-active`.
+ */
+const ACTIVE_ROW = '[role="option"][data-active]'
+
+/**
  * Move the virtual-mode active marker to `items[index]`: shifts `data-active`
  * and, when `activeDescendantRef` is given, points `aria-activedescendant` on
  * the owner at the active item. By default it also mirrors `aria-selected`
@@ -154,7 +160,7 @@ export function setVirtualActive(
 	}: { ariaSelected?: boolean; container?: HTMLElement | null } = {},
 ): void {
 	const prev = container
-		? container.querySelector<HTMLElement>('[data-active]')
+		? container.querySelector<HTMLElement>(ACTIVE_ROW)
 		: items.find((el) => el.dataset.active !== undefined)
 
 	const next = index >= 0 ? items[index] : undefined
@@ -239,7 +245,7 @@ function applyVirtualActiveDom(
 ): boolean {
 	const mirrorsSelected = ariaSelected && activeDescendantRef !== undefined
 
-	const prev = container?.querySelector<HTMLElement>('[data-active]')
+	const prev = container?.querySelector<HTMLElement>(ACTIVE_ROW)
 
 	if (prev && prev.id !== id) {
 		prev.removeAttribute('data-active')
@@ -531,8 +537,8 @@ export function isVirtualTopMatchSeated(
  * after an insert, a removal, or a sort. Under a `source`, the row exists while
  * the source mints its id, and `activeIndexRef` takes the index that the row has
  * now. A row out of the window is not in the DOM. Without a `source`, the row
- * exists while it is in `container`. A row that mounts again, as when a list
- * starts or stops its windowing, takes the marker again.
+ * exists while it is in `container`. A row that mounts again with the same id
+ * takes the marker again.
  *
  * @returns False when the row is gone, so that a seed must take the highlight.
  * No highlight is not a row that went.

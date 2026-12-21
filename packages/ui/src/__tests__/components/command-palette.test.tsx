@@ -342,6 +342,85 @@ describe('CommandPalette active descendant', () => {
 		expect(beta).toHaveAttribute('aria-selected', 'false')
 	})
 
+	it('takes the highlight off a row that became disabled when the query changes', async () => {
+		const palette = (disabled: boolean) => (
+			<CommandPalette open onOpenChange={() => {}}>
+				<CommandPaletteItem>Alpha</CommandPaletteItem>
+				<CommandPaletteItem disabled={disabled}>Beta</CommandPaletteItem>
+			</CommandPalette>
+		)
+
+		const { rerender } = renderUI(palette(false))
+
+		await inputFocused()
+
+		const user = setupUser()
+
+		await user.keyboard('{ArrowDown}{ArrowDown}')
+
+		rerender(palette(true))
+
+		await user.keyboard('a')
+
+		const [alpha, beta] = screen.getAllByRole('option')
+
+		await waitFor(() => expect(alpha).toHaveAttribute('data-active'))
+
+		expect(beta).not.toHaveAttribute('data-active')
+	})
+
+	it('keeps the highlight on a row that mounts again with the same id', async () => {
+		const palette = (generation: number) => (
+			<CommandPalette open onOpenChange={() => {}}>
+				<CommandPaletteItem id="alpha">Alpha</CommandPaletteItem>
+				<CommandPaletteItem key={generation} id="beta">
+					Beta
+				</CommandPaletteItem>
+			</CommandPalette>
+		)
+
+		const { rerender } = renderUI(palette(1))
+
+		await inputFocused()
+
+		const user = setupUser()
+
+		await user.keyboard('{ArrowDown}{ArrowDown}')
+
+		const before = screen.getByRole('option', { name: 'Beta' })
+
+		rerender(palette(2))
+
+		const after = screen.getByRole('option', { name: 'Beta' })
+
+		expect(after).not.toBe(before)
+
+		await waitFor(() => expect(after).toHaveAttribute('data-active'))
+	})
+
+	it('leaves the mark of a pressed button in a row when the highlight moves', async () => {
+		renderUI(
+			<CommandPalette open onOpenChange={() => {}}>
+				<CommandPaletteItem>
+					Alpha <span data-testid="pressed" data-active="" />
+				</CommandPaletteItem>
+				<CommandPaletteItem>Beta</CommandPaletteItem>
+			</CommandPalette>,
+		)
+
+		await inputFocused()
+
+		const user = setupUser()
+
+		await user.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}')
+
+		const [, beta] = screen.getAllByRole('option')
+
+		expect(beta).not.toHaveAttribute('data-active')
+
+		expect(screen.getByTestId('pressed')).toHaveAttribute('data-active')
+	})
+
 	// jsdom measures no height, so a page moves the ten rows of the fallback.
 	const PAGED_LABELS = Array.from({ length: 15 }, (_, index) => `Item ${index}`)
 
