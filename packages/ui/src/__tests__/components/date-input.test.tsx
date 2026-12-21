@@ -437,6 +437,25 @@ describe('DateInput', () => {
 		expect(input).toHaveAttribute('aria-invalid', 'true')
 	})
 
+	it('keeps a partial entry open when the window loses the focus', async () => {
+		const onValidityChange = vi.fn()
+
+		const { input, user } = renderDateInput({ onValidityChange })
+
+		await user.type(input, '12/0')
+
+		// The window blurs the input, which stays the active element.
+		fireEvent.blur(input)
+
+		expect(input).not.toHaveAttribute('aria-invalid')
+
+		expect(onValidityChange).toHaveBeenLastCalledWith({ isValid: false, isPotentiallyValid: true })
+
+		await user.tab()
+
+		expect(input).toHaveAttribute('aria-invalid', 'true')
+	})
+
 	it('runs the caller onBlur first, and still refuses a partial entry it prevents', async () => {
 		// CONVENTIONS.md §3.9: the caller's handler runs first, and its
 		// preventDefault() cannot skip the commit that closes the entry.

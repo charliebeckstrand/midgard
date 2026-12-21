@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useIntl } from '../../primitives/intl/context'
 import { formatIntlDatePattern } from '../../primitives/intl/intl-date-pattern'
+import { isWindowBlur } from '../../utilities/is-window-blur'
 import type { FieldValidity } from '../control/types'
 import { useControlTypedVerdict } from '../control/use-control-typed-verdict'
 import type { InputProps } from '../input'
@@ -99,7 +100,8 @@ export type CreditCardInputExpiryProps = Omit<
  * the slash and handling backspace across it. Emits the month-range + not-in-past
  * verdict through `onValidityChange`. Marks itself invalid, and renders the
  * `invalidMessage`, when a complete entry can't be valid (a bad month or a past
- * date). It does the same when blur leaves a partial entry behind. A value from
+ * date). It does the same when blur leaves a partial entry behind, but not on a
+ * blur of the window, such as a change of the browser tab. A value from
  * outside, such as a form reset, clears that mark. Sets `autoComplete="cc-exp"`
  * and defaults an "Expiration date" aria-label, in the language of the reader,
  * yielding to a Field `<Label>` or a native `<label>`.
@@ -205,7 +207,9 @@ export function CreditCardInputExpiry({
 				// whatever the caller does (CONVENTIONS.md §3.9).
 				onBlur={composeEventHandlers(
 					onFieldBlur,
-					() => {
+					(event) => {
+						if (isWindowBlur(event)) return
+
 						// A partial or impossible entry left on blur reads invalid; an empty
 						// field doesn't (that's a required-field concern, not a format one).
 						verdict.setInvalid(maskedValue !== '' && !validateCardExpiry(maskedValue).isValid)
