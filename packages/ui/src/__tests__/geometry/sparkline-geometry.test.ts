@@ -146,6 +146,21 @@ describe('sparklineGeometry', () => {
 		expect(sparklineGeometry([0, 0, 0], { ...box }).baseline).toBe(38)
 	})
 
+	it('draws no amount for an all-zero series', () => {
+		const geometry = sparklineGeometry([0, 0, 0], { ...box, minBarHeight: 1 })
+
+		// Each bar is the sliver, and the line and its fill lie on the zero line.
+		for (const bar of geometry.bars) expect(bar).toMatchObject({ y: 37, height: 1 })
+
+		for (const point of geometry.points) expect(point.y).toBe(geometry.baseline)
+	})
+
+	it('maps a series that differs only by float noise to the vertical middle', () => {
+		const geometry = sparklineGeometry([0.3, 0.1 + 0.2, 0.3], { ...box })
+
+		for (const point of geometry.points) expect(point.y).toBe(20)
+	})
+
 	it('keeps each bar 1 unit wide when its slot leaves less room after the gap', () => {
 		const geometry = sparklineGeometry(
 			Array.from({ length: 50 }, (_, index) => index),
