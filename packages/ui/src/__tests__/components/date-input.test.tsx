@@ -296,6 +296,58 @@ describe('DateInput', () => {
 		expect(input.value).toBe('1')
 	})
 
+	it('changes only the month when the reader edits the month of a full date', async () => {
+		const onValueChange = vi.fn()
+
+		const { input, user } = renderDateInput({
+			defaultValue: new Date(2026, 11, 25),
+			onValueChange,
+		})
+
+		await user.click(input)
+
+		input.setSelectionRange(2, 2)
+
+		await user.keyboard('{Backspace}')
+
+		expect(input).toHaveValue('1/25/2026')
+
+		expect(input.selectionStart).toBe(1)
+
+		expect(onValueChange).toHaveBeenLastCalledWith(null)
+
+		await user.keyboard('1')
+
+		expect(input).toHaveValue('11/25/2026')
+
+		expect(input.selectionStart).toBe(2)
+
+		expect(onValueChange).toHaveBeenLastCalledWith(new Date(2026, 10, 25))
+	})
+
+	it('pads a month left with one digit when the entry closes', async () => {
+		const onValueChange = vi.fn()
+
+		const { input, user } = renderDateInput({
+			defaultValue: new Date(2026, 11, 25),
+			onValueChange,
+		})
+
+		await user.click(input)
+
+		input.setSelectionRange(2, 2)
+
+		await user.keyboard('{Backspace}')
+
+		await user.tab()
+
+		expect(input).toHaveValue('01/25/2026')
+
+		expect(input).not.toHaveAttribute('aria-invalid', 'true')
+
+		expect(onValueChange).toHaveBeenLastCalledWith(new Date(2026, 0, 25))
+	})
+
 	it('marks a complete impossible date invalid without emitting it', async () => {
 		const onChange = vi.fn()
 
