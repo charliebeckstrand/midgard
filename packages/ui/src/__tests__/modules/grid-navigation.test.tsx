@@ -1081,6 +1081,28 @@ describe('Grid cursor and a key with a modifier', () => {
 		expect(onRowClick).not.toHaveBeenCalled()
 	})
 
+	it.each(['ctrlKey', 'metaKey', 'altKey'])('leaves Escape with %s to the browser', (modifier) => {
+		renderUI(<Grid columns={columns} rows={rows} getKey={getKey} navigable range />)
+
+		const grid = screen.getByRole('grid')
+
+		act(() => grid.focus())
+
+		fireEvent.keyDown(grid, { key: 'ArrowDown', shiftKey: true })
+
+		const cursor = grid.getAttribute('aria-activedescendant')
+
+		const marked = grid.querySelectorAll('[data-in-range]').length
+
+		expect(marked).toBeGreaterThan(1)
+
+		expect(fireEvent.keyDown(grid, { key: 'Escape', [modifier]: true })).toBe(true)
+
+		expect(grid.querySelectorAll('[data-in-range]')).toHaveLength(marked)
+
+		expect(grid).toHaveAttribute('aria-activedescendant', cursor)
+	})
+
 	it('leaves Space with Alt or Meta to the browser, and takes Ctrl+Space', () => {
 		const onValueChange = vi.fn()
 

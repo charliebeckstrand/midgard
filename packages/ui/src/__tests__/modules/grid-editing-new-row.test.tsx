@@ -981,6 +981,27 @@ describe('Grid new row', () => {
 		expect(view.onRowAdd).not.toHaveBeenCalled()
 	})
 
+	it.each([
+		['with Ctrl', { ctrlKey: true }],
+		['with Meta', { metaKey: true }],
+		['with Alt', { altKey: true }],
+		['that an input method composes', { isComposing: true }],
+	])('leaves an Escape %s to the editor', (_, extra) => {
+		const view = renderNewRow()
+
+		view.type('name', 'Carol')
+
+		const editor = view.slotEditor('name')
+
+		act(() => editor.focus())
+
+		expect(fireEvent.keyDown(editor, { key: 'Escape', ...extra })).toBe(true)
+
+		expect(editor).toHaveFocus()
+
+		expect(view.slotEditor('name').value).toBe('Carol')
+	})
+
 	it('leaves a data session open on Escape in the row', () => {
 		const view = renderNewRow({ scope: 'cell' })
 

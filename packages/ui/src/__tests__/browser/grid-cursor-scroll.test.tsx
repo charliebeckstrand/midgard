@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import type { GridColumn, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
@@ -109,6 +109,84 @@ describe('grid cursor scroll for a large cell (real browser)', () => {
 		expect(grid.querySelector('tr[data-detail-row] [data-active]')).not.toBeNull()
 
 		expect(scroll.scrollTop).toBe(top)
+	})
+
+	// A scroll between the press and the release moves the control from under the
+	// pointer, and the button then gets no click.
+	it.each([
+		['a data cell', {}, 'c'],
+		['a data cell of a grid with a range', { range: true }, 'c'],
+		['an actions cell', {}, 'actions'],
+	] as const)('clicks a button in %s that the edge of the region cuts', async (_, props, id) => {
+		const onClick = vi.fn()
+
+		const action = (row: Row) => (
+			<div style={{ height: 120 }}>
+				<button type="button" onClick={onClick}>{`Open ${row.id}`}</button>
+			</div>
+		)
+
+		const { scroll } = renderGrid({
+			columns:
+				id === 'actions'
+					? [...data.slice(0, 2), { id: 'actions', actions: action }]
+					: data.slice(0, 3).map((col) => (col.id === id ? { ...col, cell: action } : col)),
+			...props,
+		})
+
+		await frames()
+
+		const button = screen.getByRole('button', { name: 'Open 6' })
+
+		const edge = scroll.getBoundingClientRect().top + scroll.clientTop + scroll.clientHeight
+
+		// The whole button is in view, and the rest of its cell is not.
+		scroll.scrollTop += button.getBoundingClientRect().bottom - edge + 2
+
+		await frames()
+
+		const top = scroll.scrollTop
+
+		await userEvent.click(button)
+
+		expect(onClick).toHaveBeenCalledOnce()
+
+		expect(button.closest('td')).toHaveAttribute('data-active')
+
+		expect(scroll.scrollTop).toBe(top)
+	})
+
+	it('holds the scroll for a press on a control in a wide cell of the new-row slot', async () => {
+		const { scroll } = renderGrid({
+			columns: data.map((col) =>
+				col.id === 'b'
+					? {
+							...col,
+							width: 700,
+							editCell: () => (
+								<div style={{ paddingLeft: 200 }}>
+									<button type="button">Pick</button>
+								</div>
+							),
+						}
+					: col,
+			),
+			editable: { session: 'managed', newRow: 'top', onRowAdd: () => {}, onCommit: () => {} },
+		})
+
+		await frames()
+
+		const button = screen.getByRole('button', { name: 'Pick' })
+
+		const left = scroll.scrollLeft
+
+		fireEvent.mouseDown(button)
+
+		await frames()
+
+		expect(button.closest('td')).toHaveAttribute('data-active')
+
+		expect(scroll.scrollLeft).toBe(left)
 	})
 
 	it.each([

@@ -141,7 +141,7 @@ export function useGridNewRow<T>({
 	cellId: (row: number, col: number) => string
 	moveTo: (coord: Coord) => void
 	/** The cursor's guarded seat on a column of the slot, for a press on a cell of the slot. */
-	seatNewRow: (col: number) => void
+	seatNewRow: (col: number, control: boolean) => void
 }): GridNewRowApi {
 	const intl = useIntl()
 

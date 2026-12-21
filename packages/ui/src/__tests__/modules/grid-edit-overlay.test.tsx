@@ -209,6 +209,55 @@ describe('Grid editing on a phone', () => {
 		expect(screen.getByRole('dialog')).toBeInTheDocument()
 	})
 
+	/** The name column, with an editor that renders a button before its input. */
+	const buttonFirst: GridColumn<Row> = {
+		...(columns[0] as GridColumn<Row>),
+		editCell: ({ value, onValueChange }) => (
+			<span>
+				<button type="button">Clear</button>
+				<input
+					aria-label="Slot name"
+					value={String(value ?? '')}
+					onChange={(event) => onValueChange(event.target.value)}
+				/>
+			</span>
+		),
+	}
+
+	it('focuses the input of the entered field, not a button that comes before it', async () => {
+		const { container, user } = renderPhoneGrid({ session: 'managed', scope: 'cell' }, [
+			buttonFirst,
+			columns[1] as GridColumn<Row>,
+		])
+
+		await user.dblClick(present(container.querySelector('td[data-grid-col="name"]'), 'name cell'))
+
+		const sheet = await screen.findByRole('dialog')
+
+		expect(within(sheet).getByRole('textbox', { name: 'Slot name' })).toHaveFocus()
+	})
+
+	it('focuses the input of the refused field, not a button that comes before it', async () => {
+		const { user, editRow1 } = renderPhoneGrid({}, [
+			{ ...buttonFirst, validate: (value) => (value === '' ? 'Enter a name.' : null) },
+			columns[1] as GridColumn<Row>,
+		])
+
+		await editRow1()
+
+		const sheet = screen.getByRole('dialog')
+
+		const name = within(sheet).getByRole('textbox', { name: 'Slot name' })
+
+		await user.clear(name)
+
+		await user.click(within(sheet).getByRole('button', { name: 'Save' }))
+
+		expect(within(sheet).getByText('Enter a name.')).toBeInTheDocument()
+
+		expect(name).toHaveFocus()
+	})
+
 	it('focuses the refused field of a column whose id is a number', async () => {
 		const { user, onCommit, editRow1 } = renderPhoneGrid({}, [
 			{ ...(columns[0] as GridColumn<Row>), id: 1 },

@@ -66,17 +66,18 @@ export const MOVEMENT_KEYS = new Set([
 ])
 
 /**
- * Whether the browser keeps a movement or an activation key: Alt with any of
- * them (history), and Ctrl or Cmd with an arrow, a page key, Enter, or Space
- * (history, a tab switch). Two chords stay the grid's. Ctrl or Cmd with Home
- * and End jumps to its first or last cell, and Ctrl with Space toggles the row.
+ * Whether the browser keeps a movement key, an activation key, or Escape. It
+ * keeps each of them with Alt (history). With Ctrl or Cmd, it keeps an arrow, a
+ * page key, Enter, Space, and Escape (history, a tab switch). Two chords stay
+ * the grid's. Ctrl or Cmd with Home and End jumps to its first or last cell,
+ * and Ctrl with Space toggles the row.
  *
  * @internal
  */
 export function browserOwnsKey(event: KeyboardEvent): boolean {
 	const { key } = event
 
-	if (!MOVEMENT_KEYS.has(key) && !isActivationKey(key)) return false
+	if (!MOVEMENT_KEYS.has(key) && !isActivationKey(key) && key !== 'Escape') return false
 
 	if (!hasBrowserModifier(event)) return false
 

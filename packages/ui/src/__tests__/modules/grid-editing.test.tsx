@@ -3462,19 +3462,63 @@ describe('Grid Escape in an edit session', () => {
 		{ id: 'actions', actions: (row) => <button type="button">{`act-${row.id}`}</button> },
 	]
 
-	it.each(['ctrlKey', 'metaKey', 'altKey'])('keeps the session for a press with %s', (modifier) => {
-		const { container, cell } = renderSessionGrid()
+	const foreignPresses = [
+		['with Ctrl', { ctrlKey: true }],
+		['with Meta', { metaKey: true }],
+		['with Alt', { altKey: true }],
+		['that an input method composes', { isComposing: true }],
+	] as const
 
-		fireEvent.doubleClick(cell('name'))
+	const sessions = [
+		['a managed session', { session: 'managed' }],
+		["a managed session under 'leaveEditor'", { session: 'managed', commitOn: 'leaveEditor' }],
+		[
+			"a cell of a managed session under 'leaveEditor'",
+			{ session: 'managed', scope: 'cell', commitOn: 'leaveEditor' },
+		],
+		['a consumer-owned session', { session: 'manual', defaultRows: new Set([1]) }],
+	] as const satisfies readonly (readonly [string, Partial<GridEditableOptions>])[]
 
-		const input = getSlot<HTMLInputElement>(container, 'grid-edit-input')
+	describe.each(sessions)('in %s', (_, editable) => {
+		it.each(foreignPresses)('leaves a press %s to the editor', (__, extra) => {
+			const { container, cell, onCommit } = renderSessionGrid({ editable })
 
-		fireEvent.change(input, { target: { value: 'Alicia' } })
+			if (editable.session === 'managed') fireEvent.doubleClick(cell('name'))
 
-		fireEvent.keyDown(input, { key: 'Escape', [modifier]: true })
+			const input = getSlot<HTMLInputElement>(container, 'grid-edit-input')
 
-		expect(bySlot(container, 'grid-edit-input')).toHaveValue('Alicia')
+			act(() => input.focus())
+
+			fireEvent.change(input, { target: { value: 'Alicia' } })
+
+			expect(fireEvent.keyDown(input, { key: 'Escape', ...extra })).toBe(true)
+
+			expect(input).toHaveFocus()
+
+			expect(bySlot(container, 'grid-edit-input')).toHaveValue('Alicia')
+
+			expect(onCommit).not.toHaveBeenCalled()
+		})
 	})
+
+	it.each([['ctrlKey'], ['metaKey'], ['altKey']])(
+		'leaves a press with %s on the tab stop to the browser',
+		(modifier) => {
+			const { container, cell, getByRole } = renderSessionGrid()
+
+			fireEvent.doubleClick(cell('name'))
+
+			const grid = getByRole('grid')
+
+			act(() => grid.focus())
+
+			expect(fireEvent.keyDown(grid, { key: 'Escape', [modifier]: true })).toBe(true)
+
+			expect(editorsIn(container)).toHaveLength(2)
+
+			expect(cell('name')).toHaveAttribute('data-active')
+		},
+	)
 
 	it('abandons the session from a control in a row that does not edit', () => {
 		const { container, cell, getByRole, onCommit } = renderSessionGrid({ cols: actionColumns })
@@ -3508,23 +3552,6 @@ describe('Grid Escape in an edit session', () => {
 		expect(editorsIn(container)).toHaveLength(0)
 
 		expect(cell('name')).toHaveAttribute('data-active')
-	})
-
-	it.each([
-		['that an input method composes', { isComposing: true }],
-		['with Alt', { altKey: true }],
-	])('keeps the draft of a consumer-owned session for a press %s', (_, extra) => {
-		const { container } = renderSessionGrid({
-			editable: { session: 'manual', rows: new Set([1]) },
-		})
-
-		const input = getSlot<HTMLInputElement>(container, 'grid-edit-input')
-
-		fireEvent.change(input, { target: { value: 'Alicia' } })
-
-		fireEvent.keyDown(input, { key: 'Escape', ...extra })
-
-		expect(input).toHaveValue('Alicia')
 	})
 })
 

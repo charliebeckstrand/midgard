@@ -431,9 +431,9 @@ export type GridNewRowSession = {
 	 * Seats the keyboard cursor on a column of the slot, for a press on a cell
 	 * of the slot. It has the guard of a press on a data cell: a press while a
 	 * drag holds the pointer does not seat the cursor. It does not move the
-	 * focus.
+	 * focus. A press on a control of the cell (`control`) scrolls nothing.
 	 */
-	seat: (col: number) => void
+	seat: (col: number, control: boolean) => void
 }
 
 /** The new-row slot, or `null` when the grid shows none. @internal */

@@ -518,10 +518,11 @@ const EDIT_SLOT = '[data-slot="grid-edit-slot"]'
 
 /**
  * The control that takes the focus of the editor in `host`, or `null` for none.
- * The host is a cell, or a field of the edit overlay, which has no edit slot. It is the first control of the first kind that
- * the editor holds: an input wins over a button that comes before it. A
- * control that cannot take focus is not one, such as a disabled or a hidden
- * input. Nor is a control in the display content beside the editor.
+ * The control is the first one of the first kind that the editor holds: an
+ * input wins over a button that comes before it. A control that cannot take
+ * focus is not one, such as a disabled or a hidden input. Nor is a control in
+ * the display content beside the editor. The host is a cell, the host of the
+ * editor in it, or a field of the edit overlay. Only a cell has an edit slot.
  * @internal
  */
 export function findEditorControl(host: Element | null): HTMLElement | null {

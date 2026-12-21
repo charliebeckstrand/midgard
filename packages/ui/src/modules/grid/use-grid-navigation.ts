@@ -374,7 +374,11 @@ export function useGridNavigation({
 	active: Coord | null
 	store: GridNavStore
 	cellId: (row: number, col: number) => string
-	moveTo: (coord: Coord) => void
+	/**
+	 * Moves the cursor to a data row and a column. The cell scrolls into view,
+	 * unless it is `shown`: the reader points at it, as at a pressed control.
+	 */
+	moveTo: (coord: Coord, shown?: boolean) => void
 	/** Unseats the cursor and ends the cell range, as the second Escape does. */
 	clear: () => void
 	/** The data row a number of rows away, over the data rows that the cursor shows. */
@@ -392,7 +396,7 @@ export function useGridNavigation({
 	 * Seats the cursor on a pressed data cell. With the range on, Shift extends
 	 * the range to the cell, and a press without it can start a drag. A press
 	 * on focusable content in the cell, such as an editor, only seats the
-	 * cursor, and keeps its default.
+	 * cursor, and keeps its default. That press scrolls nothing.
 	 */
 	seat: (coord: Coord, event: MouseEvent<HTMLElement>) => void
 	/**
@@ -657,12 +661,12 @@ export function useGridNavigation({
 	// The public move takes a data row index, as every caller outside this hook
 	// speaks it. A data row that a published order does not show is not moved to.
 	const moveTo = useCallback(
-		(coord: Coord) => {
+		(coord: Coord, shown = false) => {
 			const row = toCursorRow(coord.row)
 
 			if (row === -1) return
 
-			moveToCursor({ row, col: coord.col })
+			moveToCursor({ row, col: coord.col }, false, shown)
 		},
 		[toCursorRow, moveToCursor],
 	)
@@ -767,7 +771,8 @@ export function useGridNavigation({
 
 	// Shows the range between two data cells, the first as its anchor and the
 	// second as the cursor, as the drag of the fill handle grows it. The pointer
-	// is on the second cell, so the cell is in the window.
+	// is on the second cell, so the cell is in the window. The cursor scrolls
+	// nothing, as in the drag of a range (see `moveToCursor`).
 	const showRange = useCallback(
 		(from: Coord, to: Coord) => {
 			const anchorRow = toCursorRow(from.row)
@@ -782,9 +787,11 @@ export function useGridNavigation({
 
 			setAnchor((held) => (sameCoord(held, corner) ? held : corner))
 
+			activeCursor.settle(cursor)
+
 			setActive((prev) => (sameCoord(prev, cursor) ? prev : cursor))
 		},
-		[toCursorRow, range, setActive, setAnchor],
+		[toCursorRow, range, activeCursor, setActive, setAnchor],
 	)
 
 	// Makes the range between two data cells, as `selectAll` does. The move that
@@ -830,8 +837,13 @@ export function useGridNavigation({
 		(coord: Coord, event: MouseEvent<HTMLElement>) => {
 			if (press.held()) return
 
+			// Focusable content, such as an editor or a button, owns its press. The
+			// press focuses it, places the caret, and clicks it. Thus the press only
+			// seats the cursor, starts no range, and moves no control by a scroll.
+			const control = fromInteractiveContent(event.target)
+
 			if (!range) {
-				moveTo(coord)
+				moveTo(coord, control)
 
 				return
 			}
@@ -840,11 +852,8 @@ export function useGridNavigation({
 			// menu, keeps a range that holds the cell, so the menu can act on it.
 			if (!isPrimaryPress(event) && inRangeAt(coord.row, coord.col)) return
 
-			// Focusable content, such as an editor, owns its press: the press
-			// focuses it, and places the caret. Thus the press only seats the
-			// cursor, and starts no range.
-			if (fromInteractiveContent(event.target)) {
-				moveTo(coord)
+			if (control) {
+				moveTo(coord, true)
 
 				return
 			}
@@ -972,8 +981,9 @@ export function useGridNavigation({
 	// order, its row is found again by key, as `publish` reseats a seated
 	// cursor (see `reseat`). When the body started or stopped an order since,
 	// the place of the row counts other rows now, so the data row is found by
-	// its key alone. It is `null` while the cursor is seated, when it has not
-	// been seated, when that data row is gone, and when the grid has no cell now.
+	// its key alone. It is `null` while the cursor is seated, and when it has
+	// not been seated. It is also `null` when that data row is gone or not
+	// shown, and when the grid has no cell now.
 	const resumeCoord = useCallback((): Coord | null => {
 		const left = leftRef.current
 
@@ -1246,7 +1256,7 @@ export function useGridNavigation({
 			const order = bounds()
 
 			// A browser shortcut keeps its key: history on Alt or Cmd with an arrow, a
-			// tab switch on Ctrl with a page key, a chord with Enter.
+			// tab switch on Ctrl with a page key, a chord with Enter or Escape.
 			if (browserOwnsKey(event)) return
 
 			// A grid with no cell takes no key. The cursor seeds at the first cell when
@@ -1291,8 +1301,8 @@ export function useGridNavigation({
 	// Set by a pointer press in the table, and read by the focus that the press
 	// gives. A press seats the cursor where it lands (see `seat`), so the focus of
 	// a press on the header chrome seeds no cursor and scrolls nothing. A press
-	// that gives no focus, such as a scroll with a finger, leaves the flag set, so
-	// a focus after a later key does not read it.
+	// that gives no focus, such as a scroll with a finger, leaves the flag set.
+	// Thus a focus after a later key does not read it.
 	const pressedRef = useRef(false)
 
 	const onPointerDown = useCallback(() => {
