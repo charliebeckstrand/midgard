@@ -138,14 +138,18 @@ describe('announce', () => {
 
 	// The setup resets the announcer after each case, but the frame of a new region stays. In a
 	// later case with a fake clock, a timer from that frame would be on the clock of that case.
-	it('starts no timer in the frame that follows a reset', async ({ clock }) => {
+	it('starts a timer only for the new region in the frame that follows a reset', async ({
+		clock,
+	}) => {
 		announce('Saved')
 
 		__resetAnnouncer()
 
+		announce('Copied')
+
 		await clock.nextFrame()
 
-		expect(vi.getTimerCount()).toBe(0)
+		expect(vi.getTimerCount()).toBe(1)
 	})
 
 	it('ignores an empty message', async () => {
