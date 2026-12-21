@@ -403,6 +403,13 @@ describe('Audio', () => {
 		expect(playback.currentTime).toBeCloseTo(21.4)
 	})
 
+	it('rounds the count of the points, so the grid stays nearest a hundredth of a second', async () => {
+		const { seek } = await renderAudio({}, 21.406)
+
+		// 2141 points of 0.009998 s, not 2140 points of 0.010003 s.
+		expect(Number(seek.step)).toBeCloseTo(21.406 / 2141, 8)
+	})
+
 	it('makes one point of an audio shorter than a point', async () => {
 		const { seek } = await renderAudio({}, 0.004)
 
@@ -481,6 +488,12 @@ describe('Audio', () => {
 		moveTo(playback, 65)
 
 		expect(screen.getByRole('group')).toHaveTextContent('0:01:05 / 1:02:05')
+	})
+
+	it('shows the hours of an audio exactly one hour long', async () => {
+		await renderAudio({}, 3600)
+
+		expect(screen.getByRole('group')).toHaveTextContent('0:00:00 / 1:00:00')
 	})
 
 	it('keeps the focus on the seek bar when a new source empties the audio', async () => {
