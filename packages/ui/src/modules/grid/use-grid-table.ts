@@ -254,9 +254,9 @@ function useResizeView<T>(args: {
 	resizable: boolean
 	visibleColumns: GridColumn<T>[]
 	widths: ReadonlyMap<string, number>
-	/** The published floors, for the bounds. */
+	/** The published floors, for the bounds of the separator. */
 	floors: ReadonlyMap<string, number>
-	/** The live floors, for a nudge. */
+	/** The live floors, for a nudge and for the clamp of a drag. */
 	columnFloors: ReadonlyMap<string, number>
 	resizing: string | null
 	/** Writes the column that a drag resizes (see `useColumnDrag`). */

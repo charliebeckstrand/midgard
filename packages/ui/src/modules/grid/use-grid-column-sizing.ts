@@ -59,10 +59,10 @@ type GridColumnSizingParams<T> = {
 	resizing: string | null
 	/**
 	 * Per-column hard floor (px). Each measurement merges into it, and the sizing
-	 * clamp and a keyboard nudge read it. A manual resize therefore honors the
+	 * clamp, a keyboard nudge, and the clamp of a drag read it. A manual resize therefore honors the
 	 * minimum that the fit honors, and a single-word header never truncates. A
-	 * stable map that the caller owns. The drag bounds read the copy that the hook
-	 * returns as {@link GridColumnSizingResult.floors}.
+	 * stable map that the caller owns. The bounds of the separator read the copy that
+	 * the hook returns as {@link GridColumnSizingResult.floors}.
 	 */
 	columnFloors: Map<string, number>
 	/**
@@ -157,7 +157,7 @@ type GridColumnSizingResult = {
 	least: ReadonlyMap<string, number>
 	/**
 	 * The measured floors as a value: a copy of `columnFloors` that changes
-	 * identity when a measurement moves a floor. The drag bounds render from it.
+	 * identity when a measurement moves a floor. The bounds of the separator render from it.
 	 */
 	floors: ReadonlyMap<string, number>
 }

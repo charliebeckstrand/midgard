@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import type { GridColumn } from '../../modules/grid'
+import type { GridColumn, GridColumnGroup } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { loadGridReorderKit } from '../../modules/grid/grid-region'
-import { fireEvent, renderUI, screen, waitFor } from '../helpers'
+import { fireEvent, frames, renderUI, screen, waitFor } from '../helpers'
 import { gridCell, gridHeader } from '../helpers/grid-cells'
 
 // The grid loads its drag and drop module as it mounts. The load before the
@@ -72,5 +72,75 @@ describe('grid column reorder: keyboard lift indicator (real browser)', () => {
 
 		// Drop the drag so the held column doesn't outlive the test.
 		fireEvent.keyDown(grip, { code: 'Escape' })
+	})
+
+	describe('with column groups', () => {
+		const ids = ['name', 'role', 'team', 'site', 'city']
+
+		const grouped: GridColumn<Row>[] = ids.map((id) => ({
+			id,
+			title: id,
+			cell: (row) => row.a,
+			width: '120px',
+		}))
+
+		const groups: GridColumnGroup[] = [
+			{ id: 'one', title: 'One', columns: ['name', 'role'] },
+			{ id: 'two', title: 'Two', columns: ['team', 'site'] },
+		]
+
+		it.each([
+			// The whole group of the column moves past the other group.
+			['role', 'ArrowRight', 'team', 4],
+			// An ungrouped column stays after the groups.
+			['city', 'ArrowLeft', 'site', 5],
+		])(
+			'announces the place that the groups settle for %s on %s',
+			async (id, key, over, position) => {
+				renderUI(
+					<Grid
+						columns={grouped}
+						rows={rows}
+						getKey={(row) => row.id}
+						columnReorder
+						columnGroups={groups}
+					/>,
+				)
+
+				const region = () => document.querySelector('[id^="DndLiveRegion"]')?.textContent ?? ''
+
+				const grip = screen.getByRole('button', { name: `Reorder ${id}` })
+
+				grip.focus()
+
+				fireEvent.keyDown(grip, { code: 'Space' })
+
+				await waitFor(() => expect(gridHeader(document, id)).toHaveAttribute('data-dragging'))
+
+				// The sensor takes the arrow keys one task after the lift.
+				await frames()
+
+				fireEvent.keyDown(grip, { code: key })
+
+				// The lift also announces a place, the start, so the step must land first.
+				await waitFor(() =>
+					expect(getComputedStyle(gridHeader(document, over)).transform).not.toBe(
+						'matrix(1, 0, 0, 1, 0, 0)',
+					),
+				)
+
+				await expect.poll(region).toBe(`${id} column moved to position ${position} of 5.`)
+
+				fireEvent.keyDown(grip, { code: 'Space' })
+
+				await expect.poll(region).toBe(`Dropped ${id} column, position ${position} of 5.`)
+
+				const shown = [...document.querySelectorAll('th[data-grid-col]')].map((th) =>
+					th.getAttribute('data-grid-col'),
+				)
+
+				expect(shown.indexOf(id) + 1).toBe(position)
+			},
+		)
 	})
 })

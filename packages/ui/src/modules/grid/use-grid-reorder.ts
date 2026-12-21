@@ -51,8 +51,8 @@ type GridReorderOptions<T> = {
  * The column menu moves the same columns with no drag (WCAG 2.5.7). Its
  * `moves` commit through the same `reorderColumns` that a drop calls, and
  * announce the new place with the same name that a drag step reads. Column
- * groups can settle a move at another place, so the menu offers and announces
- * the settled order. A move from the menu is not a drag, so it fires no
+ * groups can settle a move at another place, so the menu offers the settled
+ * order, and the menu and the drag both announce it. A move from the menu is not a drag, so it fires no
  * `onReorderStart` or `onReorderEnd`.
  *
  * @returns `canReorder` (render gate), the `sortable` options of
@@ -120,6 +120,7 @@ export function useGridReorder<T>({
 		items: draggableColumns,
 		getKey: columnDragId,
 		onReorder: canReorder ? handleReorder : undefined,
+		settle,
 		orientation: 'horizontal',
 		onDragStart: onReorderStart ? handleDragStart : undefined,
 		onDragEnd: onReorderEnd ? handleDragEnd : undefined,

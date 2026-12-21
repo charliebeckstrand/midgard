@@ -197,4 +197,43 @@ describe('grid row reorder: a drag commits the new order (real browser)', () => 
 		// The drag is over, so the page gives its cursor back.
 		await waitFor(() => expect(document.querySelector('[data-drag-cursor]')).toBeNull())
 	})
+
+	it('ends the drag in the column list when the row reorder comes in the drag', async () => {
+		const wide: GridColumn<Row>[] = [
+			...columns,
+			{ id: 'copy', title: 'Copy', cell: (row) => row.name, width: '160px' },
+		]
+
+		const view = (active: boolean) => (
+			<Grid
+				columns={wide}
+				rows={initial}
+				getKey={(row) => row.id}
+				columnReorder
+				rowReorder={active ? { onReorder: () => {} } : undefined}
+			/>
+		)
+
+		const { rerender } = renderUI(view(false))
+
+		const grip = screen.getByRole('button', { name: 'Reorder Name' })
+
+		const from = grip.getBoundingClientRect()
+
+		const y = from.y + 5
+
+		const held = await drag(grip, { x: from.x + 5, y }, [
+			{ x: from.x + 12, y },
+			{ x: from.x + 20, y },
+		])
+
+		expect(document.querySelector('[data-drag-cursor]')).not.toBeNull()
+
+		rerender(view(true))
+
+		await held.release()
+
+		// The drag is over, so the page gives its cursor back.
+		await waitFor(() => expect(document.querySelector('[data-drag-cursor]')).toBeNull())
+	})
 })

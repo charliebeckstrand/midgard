@@ -10,8 +10,8 @@ import { fitKeptWidth } from './sizer'
 
 /**
  * The automatic-layout chrome of a cell: the classes of `k.fit`, and the custom
- * properties that they read. The classes act only while the `<table>` carries
- * `data-grid-fit-layout` (see `useGridColumnSizing`), so a cell carries them in
+ * properties that they read. The classes act only while the `<table>` of the grid
+ * carries `data-grid-fit-layout` (see `k.fit`), so a cell carries them in
  * each layout.
  *
  * @internal

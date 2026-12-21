@@ -399,6 +399,47 @@ describe('grid column maxWidth in the automatic layout (real browser)', () => {
 		expect(header(container).getBoundingClientRect().width).toBeNear(MAX, HALF_PIXEL)
 	})
 
+	it('fills a header cell that is wider than its maxWidth, so the filter button is at its end', async () => {
+		// Each column stops at its maxWidth, so no column asks for the spare width,
+		// and the browser spreads it over all of them.
+		const { container } = renderUI(
+			<div style={{ width: '900px' }}>
+				<Grid
+					resizable
+					columns={columns.map((column) => ({
+						...column,
+						maxWidth: MAX,
+						filterable: true,
+						value: (row: Row) => row.note,
+					}))}
+					rows={rows}
+					getKey={(row) => row.id}
+				/>
+			</div>,
+		)
+
+		const table = present(container.querySelector('table'), 'table')
+
+		await waitFor(() => expect(table).toHaveAttribute('data-grid-fit-held'))
+
+		const cell = header(container)
+
+		expect(cell.getBoundingClientRect().width).toBeGreaterThan(MAX)
+
+		const row = present(cell.querySelector('[data-grid-header]'), 'header row')
+
+		const { paddingLeft, paddingRight, borderLeftWidth, borderRightWidth } = getComputedStyle(cell)
+
+		const chrome = [paddingLeft, paddingRight, borderLeftWidth, borderRightWidth]
+			.map(Number.parseFloat)
+			.reduce((sum, edge) => sum + edge, 0)
+
+		expect(row.getBoundingClientRect().width).toBeNear(
+			cell.getBoundingClientRect().width - chrome,
+			HALF_PIXEL,
+		)
+	})
+
 	it('gives a short title its width in a column with a maxWidth and empty cells', async () => {
 		const { container } = renderUI(
 			<div style={{ width: '600px' }}>
