@@ -273,6 +273,30 @@ describe('Audio', () => {
 		expect(audio.sources).toHaveLength(0)
 	})
 
+	it('rejects a play of an audio that did not decode, as a media element with no source does', async () => {
+		const audio = stubWebAudio(90)
+
+		audio.failDecode()
+
+		const ref = createRef<AudioPlayback>()
+
+		renderUI(<Audio ref={ref} src="/story.m4a" />)
+
+		await settle()
+
+		const playback = ref.current as AudioPlayback
+
+		let start = Promise.resolve()
+
+		act(() => {
+			start = playback.play()
+		})
+
+		await act(() => expect(start).rejects.toHaveProperty('name', 'NotSupportedError'))
+
+		expect(playback.paused).toBe(true)
+	})
+
 	it('leaves the toggle up and rejects the play when the browser refuses to resume the audio', async () => {
 		const { audio, playback, play } = await renderAudio()
 
@@ -284,7 +308,7 @@ describe('Audio', () => {
 			start = playback.play()
 		})
 
-		await act(() => expect(start).rejects.toThrow('The audio cannot play.'))
+		await act(() => expect(start).rejects.toHaveProperty('name', 'NotAllowedError'))
 
 		expect(play).toBeUnpressed()
 
