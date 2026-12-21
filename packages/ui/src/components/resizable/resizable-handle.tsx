@@ -130,6 +130,7 @@ export function ResizableHandle({
 
 	return (
 		<Splitter
+			data-slot="resizable-handle"
 			{...props}
 			ref={setRef}
 			label={ariaLabel ?? intl.formatMessage(messages.label)}
@@ -141,8 +142,6 @@ export function ResizableHandle({
 			max={range.max}
 			// The primary pane is the panel before the handle, whose size the value gives.
 			controls={handleIndex < panelConfigs.length ? panelId(handleIndex) : undefined}
-			// The group finds its handles by this anchor, so a consumer cannot replace it.
-			data-slot="resizable-handle"
 			data-dragging={dataAttr(isDragging)}
 			onPointerDown={composeEventHandlers(onPointerDown, press.onPointerDown, alwaysResize)}
 			onPointerMove={composeEventHandlers(onPointerMove, press.onPointerMove, alwaysResize)}

@@ -1,11 +1,9 @@
-import { ROOT_FOCUS_AURORA_CLASS } from '../../core/focus/root'
-
 /**
- * Puts each turn of the hue of a ring on `element` or in it in phase with the
- * document. With the `aurora` Focus setting, the `focus-hue` utility turns the
- * hue of each ring (`core/focus/base.ts`). Each turn starts when its ring
- * shows, so two rings, or one ring before and after a move of the focus,
- * would have two hues. A turn that starts at the start of the document
+ * Puts each turn of the hue on `element` or in it in phase with the document.
+ * With the `aurora` Focus setting, the `focus-hue` utility turns the hue of each
+ * ring (`core/focus/base.ts`), and a `Mark` can turn its hue with any setting.
+ * Each turn starts when its ring or its mark shows, so two rings, or one ring
+ * before and after a move of the focus, would have two hues. A turn that starts at the start of the document
  * timeline has the phase of each other turn, so the hue does not jump. In
  * jsdom, which has no `getAnimations`, the call does nothing.
  *
@@ -14,8 +12,6 @@ import { ROOT_FOCUS_AURORA_CLASS } from '../../core/focus/root'
  * @internal
  */
 export function alignHue(element: Element): void {
-	if (!element.ownerDocument.documentElement.classList.contains(ROOT_FOCUS_AURORA_CLASS)) return
-
 	for (const animation of element.getAnimations?.({ subtree: true }) ?? []) {
 		if (
 			'animationName' in animation &&

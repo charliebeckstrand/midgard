@@ -2,6 +2,7 @@ import { useLayoutEffect, useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
+import { Combobox, ComboboxOption } from '../../../components/combobox'
 import { Dialog, DialogPanel } from '../../../components/dialog'
 import { Drawer, DrawerPanel } from '../../../components/drawer'
 import { JsonTree } from '../../../components/json-tree'
@@ -34,6 +35,54 @@ function Steps() {
 					<Button type="button">Other</Button>
 				</DrawerPanel>
 			</Drawer>
+		</>
+	)
+}
+
+/** A Dialog whose field unmounts when the reader picks one of its options. */
+function PickStep() {
+	const [open, setOpen] = useState(false)
+
+	const [fruit, setFruit] = useState<string | undefined>()
+
+	return (
+		<>
+			<Button type="button" onClick={() => setOpen(true)}>
+				Open
+			</Button>
+			<Dialog open={open} onOpenChange={setOpen}>
+				<DialogPanel aria-label="Order" footer={false}>
+					{fruit ? (
+						<p>Picked {fruit}</p>
+					) : (
+						<Combobox<string>
+							aria-label="Fruit"
+							displayValue={(value) => value}
+							onValueChange={(value) => setFruit(value as string)}
+						>
+							<ComboboxOption value="kiwi">Kiwi</ComboboxOption>
+						</Combobox>
+					)}
+				</DialogPanel>
+			</Dialog>
+		</>
+	)
+}
+
+/** A Dialog whose field takes the focus as it mounts. */
+function AutoFocusDialog() {
+	const [open, setOpen] = useState(false)
+
+	return (
+		<>
+			<Button type="button" onClick={() => setOpen(true)}>
+				Rename
+			</Button>
+			<Dialog open={open} onOpenChange={setOpen}>
+				<DialogPanel aria-label="Rename" footer={false}>
+					<input aria-label="Name" autoFocus />
+				</DialogPanel>
+			</Dialog>
 		</>
 	)
 }
@@ -144,6 +193,36 @@ async function gone(name: string) {
  * real focus manager is necessary: the jsdom mock moves no focus.
  */
 describe('overlay keeps the focus (real focus manager)', () => {
+	it('keeps the focus in the panel when a pick with the pointer unmounts the field', async () => {
+		renderUI(<PickStep />)
+
+		await userEvent.click(screen.getByRole('button', { name: 'Open' }))
+
+		await userEvent.click(await screen.findByRole('combobox', { name: 'Fruit' }))
+
+		await userEvent.click(await screen.findByRole('option', { name: 'Kiwi' }))
+
+		await waitFor(() => expect(screen.getByText('Picked kiwi')).toBeInTheDocument())
+
+		await waitFor(() =>
+			expect(screen.getByRole('dialog', { name: 'Order' }).contains(document.activeElement)).toBe(
+				true,
+			),
+		)
+	})
+
+	it('gives the focus back to the trigger of a panel whose field has autoFocus', async () => {
+		renderUI(<AutoFocusDialog />)
+
+		await userEvent.click(screen.getByRole('button', { name: 'Rename' }))
+
+		await waitFor(() => expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus())
+
+		await userEvent.keyboard('{Escape}')
+
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Rename' })).toHaveFocus())
+	})
+
 	it('moves the focus into the panel when the focused element unmounts', async () => {
 		renderUI(<Steps />)
 

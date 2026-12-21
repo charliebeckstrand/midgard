@@ -1,10 +1,11 @@
 'use client'
 
 import { Copy } from 'lucide-react'
-import type { ChangeEvent, FocusEvent } from 'react'
+import type { ChangeEvent, FocusEvent, KeyboardEvent } from 'react'
 import { useIdScope } from '../../hooks/use-id-scope'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
+import { isComposing } from '../../utilities/is-composing'
 import { ControlContext, useControl } from '../control/context'
 import { CopyButton } from '../copy-button'
 import { Label } from '../fieldset'
@@ -23,7 +24,7 @@ const SHORT_HEX = /^#?[0-9a-f]{3,4}$/i
  * panel's color. The eyedropper comes before the copy button, so the copy
  * button keeps its place when the eyedropper shows after hydration.
  * A 6 or 8 digit hex commits as the reader types it. A 3 or 4 digit shorthand
- * commits on blur.
+ * commits on blur and on Enter.
  *
  * @remarks The hex input and its label are sub-parts, not the field control.
  * They opt out of an enclosing `<Control>` / `<Field>`, so they do not take
@@ -48,7 +49,8 @@ export function ColorHexInput() {
 	const draft = draftProps('hex')
 
 	// A 3 or 4 digit draft is also the start of a 6 or 8 digit hex, so only a
-	// full hex commits while the reader types. A shorthand commits on blur.
+	// full hex commits while the reader types. A shorthand commits on blur
+	// and on Enter.
 	const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
 		const raw = event.target.value
 
@@ -61,14 +63,27 @@ export function ColorHexInput() {
 		if (parsed) setHsva(parsed)
 	}
 
-	const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
-		const raw = event.target.value
-
+	const commitShorthand = (raw: string) => {
 		const parsed = SHORT_HEX.test(raw.trim()) ? hexToHsva(raw) : null
 
 		if (parsed) setHsva(parsed)
 
+		return parsed
+	}
+
+	const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
+		commitShorthand(event.target.value)
+
 		draft.onBlur()
+	}
+
+	// The default of Enter stays, so Enter submits an enclosing form.
+	const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+		if (event.key !== 'Enter' || isComposing(event)) return
+
+		const parsed = commitShorthand(event.currentTarget.value)
+
+		if (parsed) setDraft('hex', hsvaToHex(parsed, alpha).slice(1))
 	}
 
 	return (
@@ -85,6 +100,7 @@ export function ColorHexInput() {
 					id={id}
 					onChange={handleChange}
 					onBlur={handleBlur}
+					onKeyDown={handleKeyDown}
 					disabled={disabled}
 					readOnly={readOnly}
 					variant={control?.variant}

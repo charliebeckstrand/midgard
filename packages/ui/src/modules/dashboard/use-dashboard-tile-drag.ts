@@ -10,6 +10,7 @@ import { useControlLock } from '../../primitives/control/context'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
+import { isHeldActivation } from '../../utilities/keyboard-navigation'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { useDashboardActions, useDashboardStoreContext } from './context'
 import type { DashboardDragTravel, DashboardOffset } from './engine/dashboard-drag'
@@ -135,6 +136,13 @@ function useTileLift(
 
 		// A chord is for the browser.
 		if (hasBrowserModifier(event) || event.shiftKey) return
+
+		// One press lifts or drops once, so the repeats of a held key do nothing.
+		if (isHeldActivation(event)) {
+			event.preventDefault()
+
+			return
+		}
 
 		const action = liftAction(event.key, readLifted() === id)
 

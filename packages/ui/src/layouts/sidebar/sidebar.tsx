@@ -109,10 +109,11 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
  * The selection is a class on the root element, which the server writes from a
  * cookie, so the first paint shows the correct sidebar. ⌘B
  * (Ctrl+B on other platforms) toggles the setting. A held chord toggles it one
- * time, and a press in a form field does not toggle it. When the setting
- * changes to `offcanvas` while the focus is in the panel, the focus moves to
- * the main landmark, as a skip does, so the next Tab does not start at the top
- * of the page.
+ * time, and a press in a form field does not toggle it. When the panel or the
+ * aside hides with the focus in it, the focus moves to the main landmark, as a
+ * skip does, so the next Tab does not start at the top of the page. They hide
+ * when the setting changes to `offcanvas`, for the panel, and when the layout
+ * becomes the drawer.
  *
  * @remarks The layout is at least as tall as the viewport, and the page
  * scrolls at each width: the layout has no box that scrolls. The scroll

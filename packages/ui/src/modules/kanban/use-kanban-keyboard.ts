@@ -23,6 +23,7 @@ import {
 	indexBoard,
 	returnDetail,
 } from '../../primitives/sortable/sortable-board'
+import { isHeldActivation } from '../../utilities/keyboard-navigation'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { querySlot } from '../../utilities/query-slot'
 import type { KanbanCardMoves, KanbanCardTarget } from './context'
@@ -174,6 +175,13 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 		endRefocus()
 
 		if (hasBrowserModifier(event) || event.shiftKey) return
+
+		// One press lifts or drops once, so the repeats of a held key do nothing.
+		if (isHeldActivation(event)) {
+			event.preventDefault()
+
+			return
+		}
 
 		const board = indexBoard(columns, getKey)
 

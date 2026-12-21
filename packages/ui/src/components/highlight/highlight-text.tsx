@@ -9,6 +9,7 @@ import { useKeyedValue } from '../../hooks/use-keyed-value'
 import { k } from '../../recipes/kata/highlight'
 import type { HighlightLeaf } from './context'
 import { useHighlight } from './context'
+import { HighlightMark } from './highlight-mark'
 import { splitWords, wordKeys, wordSpans } from './highlight-words'
 
 /** Props for {@link HighlightText}. */
@@ -24,12 +25,13 @@ export type HighlightTextProps = Omit<ComponentProps<'span'>, 'children'> & {
  *
  * @remarks The spans are inline and add no space, so the text wraps and copies
  * as the plain string does, and no glyph moves when a word lights. The spaces
- * and the punctuation stay outside the spans. The lit word takes `data-active`.
+ * and the punctuation stay outside the spans. The lit word takes `data-active`,
+ * and holds the `Mark` of the `Highlight` under its text.
  * Inside a `Highlight`, a press on a word moves the media or the speech to it,
  * and a press on the lit word resets the read-along. Outside a `Highlight`, no word lights,
  * and a press does nothing.
  */
-export function HighlightText({ text, ref, ...props }: HighlightTextProps) {
+export function HighlightText({ text, className, ref, ...props }: HighlightTextProps) {
 	const scope = useHighlight()
 
 	const node = useRef<HTMLSpanElement>(null)
@@ -48,10 +50,17 @@ export function HighlightText({ text, ref, ...props }: HighlightTextProps) {
 	const lit = useKeyedValue(scope?.store ?? null, leaf, null)
 
 	// Inside a Highlight, a word takes a press ({@link Highlight}).
-	const pressable = scope ? cn(k.word) : undefined
+	const idle = scope ? k() : undefined
+
+	const lighted = scope ? k({ variant: scope.variant, lit: true }) : undefined
 
 	return (
-		<span data-slot="highlight-text" {...props} ref={setRefs}>
+		<span
+			data-slot="highlight-text"
+			{...props}
+			ref={setRefs}
+			className={cn(idle?.text, className) || undefined}
+		>
 			{parts.map((part) => {
 				const { word } = part
 
@@ -64,8 +73,12 @@ export function HighlightText({ text, ref, ...props }: HighlightTextProps) {
 						key={word.index}
 						data-slot="highlight-word"
 						data-active={dataAttr(active)}
-						className={active ? cn(pressable, k.lit) : pressable}
+						className={active ? lighted?.base : idle?.base}
 					>
+						{/* Only a word inside a Highlight lights, so a lit word has a scope. */}
+						{active && scope && (
+							<HighlightMark variant={scope.variant} color={scope.color} root={scope.root} />
+						)}
 						{part.text}
 					</span>
 				)

@@ -1,5 +1,6 @@
 import { k } from '../../recipes/kata/mark'
 import { clamp } from '../../utilities/clamp'
+import { alignHue } from '../focus/focus-hue'
 
 /** The slot of the copy of a mark that fades out, so that a query of the marks of a host does not find it. */
 const COPY_SLOT = 'mark-fade'
@@ -113,6 +114,10 @@ function fadeOutCopy({ marker, item, next, shown }: DissolveStart): void {
 	animation.currentTime = k.dissolve.duration - shown
 
 	animation.onfinish = () => removeCopy(item, copy)
+
+	// The copy mounts its own turn of the hue, which goes on from the hue of the
+	// mark that left (`alignHue`).
+	alignHue(copy)
 
 	fades.set(copy, { animation, out: true })
 

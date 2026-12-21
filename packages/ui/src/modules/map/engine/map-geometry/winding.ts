@@ -7,7 +7,7 @@
  * - The degenerate rings every source carries, which no winding saves.
  *
  * The two jobs do not read one measure. {@link planarSide} settles the winding
- * of 99.25% of rings on the plane, and never measures the sphere. The drop
+ * of almost every ring on the plane, and never measures the sphere. The drop
  * stays on the exact spherical measure, whatever the plane reports. What
  * couples them is {@link DEGENERATE_SAFETY_FACTOR}: a ring the plane cannot
  * tell from degenerate goes to the measure that can.
@@ -18,6 +18,7 @@
  */
 
 import { geoArea } from 'd3-geo'
+import { sameElements } from '../../../../utilities/same-elements'
 import type { MapFeature } from '../types'
 
 /** A GeoJSON linear ring: a closed loop of `[lon, lat]` positions. @internal */
@@ -32,14 +33,14 @@ export const SPHERE = 4 * Math.PI
 /**
  * Area below which a ring is junk under either winding. A collinear, zero-area
  * ring measures ~0 one way and ~{@link SPHERE} the other, so
- * `min(area, SPHERE − area)` collapses toward zero. It sits well above the
- * floating residue such a ring leaves (~1e-13), and well below the smallest
- * genuine region. A 1 km² sliver spans ~2.5e-8 sr. It therefore parts degenerate
- * rings from tiny real ones.
+ * `min(area, SPHERE − area)` collapses toward zero. It sits above the floating
+ * residue such a ring leaves (~1e-13), and well below the smallest genuine
+ * region: about 40 m² on the ground, where a city block spans ~2e-10 sr. It
+ * therefore parts degenerate rings from tiny real ones.
  *
  * @internal
  */
-const DEGENERATE_AREA_EPSILON = 1e-9
+const DEGENERATE_AREA_EPSILON = 1e-12
 
 /** A single ring's spherical area, measured as its own polygon. @internal */
 export function ringArea(ring: Ring): number {
@@ -59,10 +60,9 @@ const STERADIANS_PER_SQUARE_DEGREE = RADIANS_PER_DEGREE ** 2
  * ring near the epsilon therefore needs the exact measure, and this band is
  * where "near" ends.
  *
- * A hundred rather than a thousand. The fallback stays free at this width: 0.71%
- * of `counties-10m` rings, 0.33% of `states-10m`, 1.75% of `countries-110m`. A
- * thousand swallows 5.41% and 38.69%, and the pass stops being faster than the
- * one it replaces.
+ * At this width the exact measure stays free: less than 2% of the rings of each
+ * atlas the module draws need it. Each wider band sends more rings there, and
+ * the pass loses the speed that the plane gives it.
  *
  * @internal
  */
@@ -76,8 +76,8 @@ const DEGENERATE_SAFETY_FACTOR = 100
  * `geoArea` walks every vertex through five transcendentals, and it is the whole
  * of this pass. But almost every ring on a real atlas is a small simple loop
  * inside a narrow band of longitude. For those the planar shoelace decides the
- * same question by arithmetic. It settles 99.25% of `counties-10m`, and the
- * pass comes out an order of magnitude cheaper.
+ * same question by arithmetic. It settles almost all of `counties-10m`, and
+ * the pass comes out an order of magnitude cheaper.
  *
  * The equivalence holds inside a lune narrower than 180°. Such a lune encloses
  * no pole, the plate carrée map of it is an orientation-preserving
@@ -90,9 +90,8 @@ const DEGENERATE_SAFETY_FACTOR = 100
  *
  * A clockwise ring in lon/lat order encloses the small side. That is measured
  * rather than derived. Across every ring of `counties-10m`, `states-10m`, and
- * `world-atlas`'s `countries-110m` that clears both guards, 4,103 negative
- * shoelaces are small and 15 positive ones are large. There are no exceptions
- * either way.
+ * `world-atlas`'s `countries-110m` that clears both guards, each negative
+ * shoelace is small and each positive one is large.
  *
  * The one shape this misreads is a ring that crosses itself. There the shoelace
  * cancels lobe against lobe, and can report the wrong side. A hand-built example
@@ -184,7 +183,7 @@ function planarSide(ring: Ring): 'small' | 'large' | null {
  * measuring the sphere. The drop stays on {@link ringArea} whatever it says,
  * because a planar zero is not a spherical one. A sliver collinear along a
  * parallel measures exactly 0 on the plane and 4.6e-6 sr on the sphere. That is
- * four thousand times the epsilon, and d3 draws it.
+ * far above the epsilon, and d3 draws it.
  *
  * @internal
  */
@@ -225,14 +224,47 @@ function misWound(side: 'small' | 'large', exterior: boolean): boolean {
 }
 
 /**
+ * The index of a polygon's exterior ring: the first ring, as GeoJSON orders
+ * them, unless a later ring encloses more ground. A hole is inside its exterior,
+ * so it cannot enclose more. The Antarctica of `world-atlas`'s `countries-50m`
+ * is such a polygon. Its first ring is a pinhole at the pole, and its coastline
+ * is the second. A first ring of no area stays the exterior: a box around the
+ * whole globe with a region as its hole must not fill the hole.
+ *
+ * Only a first ring that {@link planarSide} cannot settle pays for the measure of
+ * each ring. A ring around a pole is always one of these.
+ *
+ * @internal
+ */
+function exteriorIndex(rings: Ring[]): number {
+	const [first] = rings
+
+	if (first === undefined || rings.length === 1 || planarSide(first) !== null) return 0
+
+	const enclosed = rings.map((ring) => {
+		const area = ringArea(ring)
+
+		return Math.min(area, SPHERE - area)
+	})
+
+	// A first ring of no area is a degenerate exterior, and its polygon goes whole.
+	if ((enclosed[0] ?? 0) < DEGENERATE_AREA_EPSILON) return 0
+
+	return enclosed.indexOf(Math.max(...enclosed))
+}
+
+/**
  * Rewinds a polygon's rings (exterior first, holes after), dropping degenerate
- * ones. `null` when the exterior itself is degenerate (no drawable outline); the
- * same array when nothing changed; a fresh array of rings otherwise.
+ * ones. {@link exteriorIndex} finds the exterior. `null` when the exterior
+ * itself is degenerate (no drawable outline); the same array when nothing
+ * changed; a fresh array of rings otherwise.
  *
  * @internal
  */
 function rewindPolygon(rings: Ring[]): Ring[] | null {
-	const [exteriorRing, ...holeRings] = rings
+	const at = exteriorIndex(rings)
+
+	const exteriorRing = rings[at]
 
 	if (exteriorRing === undefined) return rings
 
@@ -242,9 +274,11 @@ function rewindPolygon(rings: Ring[]): Ring[] | null {
 
 	const out: Ring[] = [exterior]
 
-	let changed = exterior !== exteriorRing
+	let changed = at !== 0 || exterior !== exteriorRing
 
-	for (const holeRing of holeRings) {
+	for (const [index, holeRing] of rings.entries()) {
+		if (index === at) continue
+
 		const hole = rewindRing(holeRing, false)
 
 		if (hole === null || hole !== holeRing) changed = true
@@ -257,21 +291,36 @@ function rewindPolygon(rings: Ring[]): Ring[] | null {
 
 /** Rewinds one feature's rings, returning it unchanged when nothing was rewound. @internal */
 function rewindFeature(feature: MapFeature): MapFeature {
-	const geometry = feature.geometry
+	// The sphere has no ring to wind.
+	if (feature.geometry === null || feature.geometry.type === 'Sphere') return feature
 
-	if (geometry === null) return feature
+	const geometry = rewindGeometry(feature.geometry)
 
+	return geometry === feature.geometry ? feature : { ...feature, geometry }
+}
+
+/**
+ * Rewinds the rings of one geometry, and of each geometry that a collection
+ * holds. Returns the same geometry when nothing was rewound.
+ *
+ * @internal
+ */
+function rewindGeometry(geometry: GeoJSON.Geometry): GeoJSON.Geometry {
 	if (geometry.type === 'Polygon') {
 		const rings = rewindPolygon(geometry.coordinates)
 
-		if (rings === geometry.coordinates) return feature
-
-		return { ...feature, geometry: { ...geometry, coordinates: rings ?? [] } }
+		return rings === geometry.coordinates ? geometry : { ...geometry, coordinates: rings ?? [] }
 	}
 
-	// Every other kind (a point, a line, a sphere, a collection) winds nothing,
-	// so it passes through as it arrived.
-	if (geometry.type !== 'MultiPolygon') return feature
+	if (geometry.type === 'GeometryCollection') {
+		const geometries = geometry.geometries.map(rewindGeometry)
+
+		return sameElements(geometries, geometry.geometries) ? geometry : { ...geometry, geometries }
+	}
+
+	// Every other kind (a point, a line) winds nothing, so it passes through as it
+	// arrived.
+	if (geometry.type !== 'MultiPolygon') return geometry
 
 	const polygons: Ring[][] = []
 
@@ -285,16 +334,17 @@ function rewindFeature(feature: MapFeature): MapFeature {
 		if (rewound !== null) polygons.push(rewound)
 	}
 
-	return changed ? { ...feature, geometry: { ...geometry, coordinates: polygons } } : feature
+	return changed ? { ...geometry, coordinates: polygons } : geometry
 }
 
 /**
  * Returns the features with every Polygon / MultiPolygon ring wound to d3-geo's
- * spherical convention. An exterior ring enclosing more than half the sphere is
- * reversed, and each hole is set to the opposite winding. A backwards exterior
- * reads to d3 as the region's complement, flooding the frame (and, under
- * `albers-usa`, its inset clips). Collinear zero-area rings, junk under either
- * winding, are dropped; a polygon whose exterior is one is dropped whole.
+ * spherical convention, also inside a GeometryCollection. An exterior ring
+ * enclosing more than half the sphere is reversed, and each hole is set to the
+ * opposite winding. A backwards exterior reads to d3 as the region's complement,
+ * flooding the frame (and, under `albers-usa`, its inset clips). Collinear
+ * zero-area rings, junk under either winding, are dropped; a polygon whose
+ * exterior is one is dropped whole.
  *
  * The rewind guards the raw-GeoJSON path, where RFC 7946's counter-clockwise
  * exteriors are wound opposite d3's convention and would otherwise break
@@ -304,8 +354,7 @@ function rewindFeature(feature: MapFeature): MapFeature {
  *
  * The drop is not inert, which is why a TopoJSON atlas is not a case this pass
  * can be skipped for. Quantization collapses a sliver to a ring of no area, and
- * a decoded atlas arrives carrying them. `counties-10m` yields 15 polygons and 7
- * holes to drop, and `states-10m` and `countries-110m` a polygon each.
+ * a decoded atlas arrives carrying them, as exteriors and as holes.
  *
  * Almost all of those sit inside a multipolygon that keeps its other parts, so
  * the visible effect is small. One `counties-10m` feature is left with nothing

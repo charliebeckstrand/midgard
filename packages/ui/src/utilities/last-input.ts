@@ -64,8 +64,9 @@ function recordPress(event: PointerEvent) {
 	repeat = false
 }
 
-function recordRelease() {
-	held = false
+/** The end of a different pointer, such as a second finger, does not end the press. */
+function recordRelease(event: PointerEvent) {
+	if (event.pointerId === pressPointer) held = false
 }
 
 function recordCapture(event: PointerEvent) {

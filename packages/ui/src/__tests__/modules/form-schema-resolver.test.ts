@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { FormSchema } from '../../modules/form/engine/form-schema-resolver'
 import { schemaResolver } from '../../modules/form/engine/form-schema-resolver'
 import { runFormOutput, runFormRule, runValidators } from '../../modules/form/engine/form-validate'
+import { deferred } from '../helpers/deferred'
 
 type Values = { name: string; age: number; passwordConfirm: string }
 
@@ -249,6 +250,55 @@ describe('schemaResolver', () => {
 		await expect(runFormOutput(validators, values)).resolves.toEqual({ ...values, age: 1 })
 
 		// One validation for each values object, shared by the fields, the rule, and the output.
+		expect(validate).toHaveBeenCalledTimes(2)
+	})
+
+	it('validates the same values again after an async validation rejects', async () => {
+		const validate = vi
+			.fn<(value: unknown) => Promise<unknown>>()
+			.mockRejectedValueOnce(new Error('offline'))
+			.mockResolvedValue({ issues: [{ path: ['name'], message: 'taken' }] })
+
+		const validators = schemaResolver(
+			{ '~standard': { version: 1, vendor: 'test', validate } },
+			defaults,
+		)
+
+		await expect(validators.name?.('', defaults)).rejects.toThrow('offline')
+
+		await expect(validators.name?.('', defaults)).resolves.toEqual(['taken'])
+
+		// A validation that resolves stays shared.
+		await validators.age?.(0, defaults)
+
+		expect(validate).toHaveBeenCalledTimes(2)
+	})
+
+	it('keeps the validation of newer values when an older one rejects', async () => {
+		const older = deferred<unknown>()
+
+		const validate = vi
+			.fn<(value: unknown) => Promise<unknown>>()
+			.mockReturnValueOnce(older.promise)
+			.mockResolvedValue({ issues: [{ path: ['name'], message: 'taken' }] })
+
+		const validators = schemaResolver(
+			{ '~standard': { version: 1, vendor: 'test', validate } },
+			defaults,
+		)
+
+		const first = validators.name?.('', defaults)
+
+		const newer = { ...defaults, name: 'Ada' }
+
+		await validators.name?.('Ada', newer)
+
+		older.reject(new Error('offline'))
+
+		await expect(first).rejects.toThrow('offline')
+
+		await expect(validators.name?.('Ada', newer)).resolves.toEqual(['taken'])
+
 		expect(validate).toHaveBeenCalledTimes(2)
 	})
 

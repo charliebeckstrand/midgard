@@ -20,8 +20,8 @@ const ink = focus.copied
 /**
  * The outline of a mark, on a box that follows the mark while it travels
  * (`holdOutline`). The mark moves with a scale, which would scale its outline,
- * so the box paints the outline with no scale. The travel gives the style, the
- * width, and the color of the outline at its start, and the box and the
+ * so the box paints the outline with no scale. The travel gives the style and
+ * the width of the outline at its start, and the color, the box, and the
  * corners in each frame. Under forced colors, the color is the system color of
  * the outline, so the box keeps it as it is.
  */
