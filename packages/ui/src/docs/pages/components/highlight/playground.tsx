@@ -9,7 +9,9 @@ import { Text } from 'ui/text'
 import story from './the-hare-and-the-tortoise.m4a?url'
 import { words } from './words.ts'
 
-export default function HighlightPlayground(props: HighlightProps) {
+export default function HighlightPlayground(
+	props: Omit<HighlightProps, 'words' | 'media' | 'speech'>,
+) {
 	const media = useRef<AudioPlayback>(null)
 
 	return (

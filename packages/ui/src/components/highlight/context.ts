@@ -6,13 +6,17 @@ import type { KeyedStore } from '../../utilities/keyed-store'
 import type { HighlightRange } from './highlight-words'
 
 /**
- * One {@link HighlightText} inside a {@link Highlight}: the keys of its words
- * and its element, which gives its place in the reading order.
+ * One {@link HighlightText} inside a {@link Highlight}: its text, the keys and
+ * the places of its words, and its element, which gives its place in the
+ * reading order.
  *
  * @internal
  */
 export type HighlightLeaf = {
+	readonly text: string
 	readonly keys: readonly string[]
+	/** The start and the end of each word in the text, which a speech reads. */
+	readonly spans: readonly HighlightRange[]
 	readonly node: RefObject<HTMLElement | null>
 }
 
