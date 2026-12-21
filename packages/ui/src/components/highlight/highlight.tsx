@@ -5,10 +5,17 @@ import type { ComponentProps, ReactNode, RefObject } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useKeyedStore } from '../../hooks/use-keyed-store'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
+import { MarkScope } from '../../primitives/mark'
 import { TOUCH_MULTI_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
 import { noop } from '../../utilities/noop'
-import type { HighlightContextValue, HighlightLeaf } from './context'
+import type {
+	HighlightColor,
+	HighlightContextValue,
+	HighlightLeaf,
+	HighlightVariant,
+} from './context'
 import { HighlightContext } from './context'
+import { WORD } from './highlight-mark'
 import type { HighlightSpeech } from './highlight-speech'
 import type { HighlightRange } from './highlight-words'
 import { alignWords, wordStarts } from './highlight-words'
@@ -51,6 +58,21 @@ export type HighlightProps = ComponentProps<'div'> &
 	HighlightSource & {
 		/** The content. Each {@link HighlightText} inside it, at any depth, takes part. */
 		children: ReactNode
+		/**
+		 * The shape of the mark of the lit word: a light fill with a thin outline,
+		 * or a bar under the word. The outline also gives the lit word the full ink
+		 * of the text. The underline keeps the ink of the text.
+		 *
+		 * @defaultValue 'outline'
+		 */
+		variant?: HighlightVariant
+		/**
+		 * The color of the mark. `'aurora'` turns the hue through the spectrum, as
+		 * the ring of the `aurora` Focus setting does.
+		 *
+		 * @defaultValue 'blue'
+		 */
+		color?: HighlightColor
 	}
 
 /** The words of each leaf in the reading order, and the words of each cue. */
@@ -69,9 +91,6 @@ const EMPTY: Layout = { offsets: new Map(), ranges: [], starts: [] }
 const NO_MEDIA: RefObject<HighlightMedia | null> = { current: null }
 
 const NO_WORDS: readonly HighlightWord[] = []
-
-// A word of a part, which a press moves the media to.
-const WORD = '[data-slot="highlight-word"]'
 
 /** The last press on a word: the word and the time of the press. */
 type Press = { word: Element; at: number }
@@ -285,8 +304,12 @@ const readLit =
  * example is a common word, such as "the", with no copy near its neighbors.
  * Text that the audio does not speak, such as a caption, stays unlit. In a pause
  * between two words, the word before the pause stays lit. While the source
- * plays, a lit word that is not fully in view scrolls into view. The fill of
- * the lit word is a background, so no glyph moves. The highlight is visual only: the
+ * plays, a lit word that is not fully in view scrolls into view. The lit word
+ * holds a `Mark` under its text, so no glyph moves. The mark travels from word
+ * to word along a line, and dissolves to the next line. A word that breaks
+ * across lines takes a mark on each line. The mark follows the reduced motion
+ * of the platform and the Mark motion setting of `AppearanceProvider`. The
+ * highlight is visual only: the
  * reader hears the word that it marks. A single press on a word that is not
  * lit moves the media to the start of the word, and it does not play or pause
  * it. A single press on the lit word pauses the media, moves it to its start,
@@ -296,7 +319,16 @@ const readLit =
  * word in place of its time. With a `speech`, the lit words are the words that
  * the speech engine reports, so no pair is found.
  */
-export function Highlight({ words, media, speech, children, ref, ...props }: HighlightProps) {
+export function Highlight({
+	words,
+	media,
+	speech,
+	variant = 'outline',
+	color = 'blue',
+	children,
+	ref,
+	...props
+}: HighlightProps) {
 	const root = useRef<HTMLDivElement>(null)
 
 	const setRefs = useComposedRefs(root, ref)
@@ -421,14 +453,17 @@ export function Highlight({ words, media, speech, children, ref, ...props }: Hig
 				return () => setLeaves((list) => list.filter((item) => item !== leaf))
 			},
 			store,
+			root,
+			variant,
+			color,
 		}),
-		[store],
+		[store, variant, color],
 	)
 
 	return (
 		<HighlightContext value={value}>
 			<div data-slot="highlight" {...props} ref={setRefs}>
-				{children}
+				<MarkScope flow>{children}</MarkScope>
 			</div>
 		</HighlightContext>
 	)

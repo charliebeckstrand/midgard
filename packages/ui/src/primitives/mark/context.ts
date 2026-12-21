@@ -11,17 +11,25 @@ import type { MarkAxis, MarkScopeState } from './mark-travel'
 
 /**
  * The travel scope that a `MarkScope` opens: the state of its handoffs, the
- * axis of the travel, and whether its marks move.
+ * axis of the travel, whether its marks move, and whether they follow a flow
+ * of text.
  *
  * @internal
  */
-export type MarkScopeContextValue = { state: MarkScopeState; axis: MarkAxis; animate: boolean }
+export type MarkScopeContextValue = {
+	state: MarkScopeState
+	axis: MarkAxis
+	animate: boolean
+	/** Whether the marks follow a flow of text (`MarkScope` `flow`). */
+	flow: boolean
+}
 
 /** The scope of a mark outside each `MarkScope`: one scope for all of them. */
 const GLOBAL_SCOPE: MarkScopeContextValue = {
 	state: { handoffs: [] },
 	axis: undefined,
 	animate: true,
+	flow: false,
 }
 
 /**
