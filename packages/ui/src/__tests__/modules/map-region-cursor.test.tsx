@@ -66,6 +66,11 @@ describe('MapPlat region cursor outline', () => {
 
 		const ring = bySlot(container, 'map-region-cursor')?.querySelector('path:last-child')
 
-		expect(ring).toHaveClass('stroke-focus-600', 'dark:stroke-focus-500', 'focus-hue')
+		// The hue animates, so it runs only while the ring shows.
+		expect(ring).toHaveClass(
+			'stroke-focus-600',
+			'dark:stroke-focus-500',
+			'in-[[data-slot=map-plot]:focus-visible]:focus-hue',
+		)
 	})
 })

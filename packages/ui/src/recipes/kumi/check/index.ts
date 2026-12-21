@@ -63,14 +63,15 @@ export const rest = mode(
  * does not change it. A Checkbox sets `aria-readonly`, and a Radio sets
  * `data-readonly`. The hover border also skips a control that has
  * `aria-disabled`: a control that must stay focusable while it is unavailable
- * sets only that attribute. It also skips a control that has the keyboard
- * focus, so the focus border in a scroll region keeps its color.
+ * sets only that attribute. The hover of the label also skips a control that
+ * has the keyboard focus, because its rule outranks the focus border of a
+ * scroll region.
  */
 const surface = [
 	...rest,
 	...mode(
-		'not-has-[:disabled,[aria-disabled=true],:checked,[data-indeterminate],[aria-readonly=true],[data-readonly],:focus-visible]:hover:border-zinc-950/70 not-has-[:disabled,[aria-disabled=true],:checked,[data-indeterminate],[aria-readonly=true],[data-readonly],:focus-visible]:group-has-[[data-slot=label]:hover]/field:border-zinc-950/70',
-		'dark:not-has-[:disabled,[aria-disabled=true],:checked,[data-indeterminate],[aria-readonly=true],[data-readonly],:focus-visible]:hover:border-white/50 dark:not-has-[:disabled,[aria-disabled=true],:checked,[data-indeterminate],[aria-readonly=true],[data-readonly],:focus-visible]:group-has-[[data-slot=label]:hover]/field:border-white/50',
+		'not-has-[:disabled,[aria-disabled=true],:checked,[data-indeterminate],[aria-readonly=true],[data-readonly]]:hover:border-zinc-950/70 not-has-[:disabled,[aria-disabled=true],:checked,[data-indeterminate],[aria-readonly=true],[data-readonly],:focus-visible]:group-has-[[data-slot=label]:hover]/field:border-zinc-950/70',
+		'dark:not-has-[:disabled,[aria-disabled=true],:checked,[data-indeterminate],[aria-readonly=true],[data-readonly]]:hover:border-white/50 dark:not-has-[:disabled,[aria-disabled=true],:checked,[data-indeterminate],[aria-readonly=true],[data-readonly],:focus-visible]:group-has-[[data-slot=label]:hover]/field:border-white/50',
 	),
 	disabled.host,
 	...validation,
