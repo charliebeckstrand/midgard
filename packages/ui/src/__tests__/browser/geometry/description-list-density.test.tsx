@@ -140,4 +140,31 @@ describe('DescriptionList density', () => {
 
 		expect(details[0]).not.toBe('0px')
 	})
+	// The details of a later horizontal pair take the pair padding. A vertical
+	// term pads no bottom, and only a new term draws a divider.
+	it.each(variants)('pads each cell of a later %s pair in each orientation', (variant) => {
+		const cells = (orientation: 'horizontal' | 'vertical') => {
+			const dl = getSlot(renderUI(list(variant, orientation)).container, 'dl')
+
+			return {
+				terms: [...dl.querySelectorAll('dt')].map((cell) => getComputedStyle(cell)),
+				details: [...dl.querySelectorAll('dd')].map((cell) => getComputedStyle(cell)),
+			}
+		}
+
+		const horizontal = cells('horizontal')
+
+		const vertical = cells('vertical')
+
+		expect({
+			horizontal: horizontal.details[1]?.paddingTop,
+			verticalTerm: vertical.terms[0]?.paddingBottom,
+			verticalRule: vertical.details[1]?.borderTopWidth,
+		}).toEqual({
+			// A separated term pads its top with the pair padding, and a plain pair has none.
+			horizontal: variant === 'separated' ? horizontal.terms[1]?.paddingTop : '0px',
+			verticalTerm: '0px',
+			verticalRule: '0px',
+		})
+	})
 })
