@@ -16,6 +16,7 @@ import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { isHeldActivation } from '../../utilities/keyboard-navigation'
 import { claimEscape } from '../../utilities/layer-stack'
 import { REDUCED_MOTION_QUERY, matchesMediaQuery } from '../../utilities/media-query'
+import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { isPrimaryPress } from '../../utilities/primary-press'
 import { useReducedMotionSetting } from '../motion/context'
 import { cancelHeldKeys } from './sortable-held-keys'
@@ -121,7 +122,8 @@ type LayeredKeyboardOptions = KeyboardSensorOptions & { reducedMotion: boolean }
  * into view at once when the reader asks for reduced motion.
  *
  * One press lifts or drops once. The sensor starts no drag on a repeat of a held
- * key, and a repeat does not end its drag ({@link cancelHeldKeys}).
+ * key, and a repeat does not end its drag ({@link cancelHeldKeys}). A chord with
+ * Ctrl, Meta, or Alt goes to the browser, as in the keyboard lift of a `List`.
  *
  * @internal
  */
@@ -130,6 +132,8 @@ class LayeredKeyboardSensor extends KeyboardSensor {
 		({ eventName, handler }) => ({
 			eventName,
 			handler: (event, options, context) => {
+				if (hasBrowserModifier(event)) return false
+
 				if (!isHeldActivation(event)) return handler(event, options, context)
 
 				// A key from a control inside the activator belongs to that control.

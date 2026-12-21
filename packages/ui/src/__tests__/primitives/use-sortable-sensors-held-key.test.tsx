@@ -44,3 +44,28 @@ describe('useSortableSensors with a held key', () => {
 		expect(onDragStart).toHaveBeenCalledOnce()
 	})
 })
+
+describe('useSortableSensors with a chord', () => {
+	it.each([{ ctrlKey: true }, { metaKey: true }, { altKey: true }])(
+		'lifts nothing and keeps the default for Space with %o',
+		async (modifier) => {
+			const onDragStart = vi.fn()
+
+			renderUI(<SortableHarness ids={['a', 'b']} onDragStart={onDragStart} />)
+
+			let proceeded = false
+
+			await act(async () => {
+				proceeded = fireEvent.keyDown(screen.getByRole('button', { name: 'a' }), {
+					code: 'Space',
+					key: ' ',
+					...modifier,
+				})
+			})
+
+			expect(proceeded).toBe(true)
+
+			expect(onDragStart).not.toHaveBeenCalled()
+		},
+	)
+})

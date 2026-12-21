@@ -96,6 +96,42 @@ describe('Option', () => {
 		expect(fireEvent.keyDown(option, { key: ' ' })).toBe(false)
 	})
 
+	// The key that opens a list moves the focus to an option, and its repeats follow.
+	it.each(['Enter', ' '])(
+		'stops the default action of a repeat of %j, and does not select',
+		(key) => {
+			const onSelect = vi.fn()
+
+			renderUI(
+				<Option selected={false} onSelect={onSelect}>
+					Option
+				</Option>,
+			)
+
+			expect(fireEvent.keyDown(screen.getByRole('option'), { key, repeat: true })).toBe(false)
+
+			expect(onSelect).not.toHaveBeenCalled()
+		},
+	)
+
+	it.each([
+		{ key: 'Enter', ctrlKey: true },
+		{ key: 'Enter', metaKey: true },
+		{ key: ' ', altKey: true },
+	])('leaves the chord $key with a modifier to the browser', (chord) => {
+		const onSelect = vi.fn()
+
+		renderUI(
+			<Option selected={false} onSelect={onSelect}>
+				Option
+			</Option>,
+		)
+
+		expect(fireEvent.keyDown(screen.getByRole('option'), chord)).toBe(true)
+
+		expect(onSelect).not.toHaveBeenCalled()
+	})
+
 	it('commits an unselected option on Tab only with commitOnTab', () => {
 		const onSelect = vi.fn()
 
