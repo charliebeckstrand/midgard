@@ -2026,8 +2026,9 @@ describe('PdfViewer highlights', () => {
 		await expectAnnouncement('Highlighted region: PRO number')
 	})
 
-	// The open is not a change of the selection, as with `pages`.
-	it('announces no region that was selected before the document opened', async () => {
+	// The open is not a change of the selection, as with `pages`. A region on a later page speaks
+	// when the viewer turns to it.
+	it('announces no region of the first page that was selected before the document opened', async () => {
 		const opened = deferred()
 
 		ensureDocumentLoad('/selected.pdf', async (report) => {

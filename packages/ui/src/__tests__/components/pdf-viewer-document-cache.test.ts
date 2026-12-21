@@ -956,10 +956,10 @@ describe('pdf viewer document cache · bitmaps', () => {
 	})
 })
 
-// Each slot here is 800 by 1000 pixels.
 /** A render of the hand-driven renderer. */
 type SharpJob = ReturnType<typeof renderer>['jobs'][number]
 
+// Each slot here is 800 by 1000 pixels.
 describe('pdf viewer document cache · sharp rasters', () => {
 	it('renders the shown page again at a larger scale when it shows wider, before its neighbors', async () => {
 		const pages = await served('/a.pdf', 5)
