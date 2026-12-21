@@ -191,6 +191,27 @@ describe('CurrentContents switch (real Motion)', () => {
 		)
 	}
 
+	it('slides the first panel in from the trailing side when no panel showed before', async () => {
+		const tabs = (value: string | null) => (
+			<Tabs value={value}>
+				<TabContents animate="slide">
+					<TabContent value="a">
+						<div data-testid="a">A</div>
+					</TabContent>
+				</TabContents>
+			</Tabs>
+		)
+
+		const { rerender } = renderUI(tabs(null))
+
+		expect(getPanel('a')).toBeNull()
+
+		rerender(tabs('a'))
+
+		// The commit puts the panel at its waiting place, and no frame ran yet.
+		expect(offset('a')).toBeGreaterThan(0)
+	})
+
 	it('turns a panel back from the place it got to when a switch reverses', async () => {
 		renderTabs('slide')
 
