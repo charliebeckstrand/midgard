@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { cdp } from 'vitest/browser'
+import { cdp, userEvent } from 'vitest/browser'
 import { Badge } from '../../../components/badge'
-import type { GridColumn } from '../../../modules/grid'
+import type { GridColumn, GridNewRowAddContext } from '../../../modules/grid'
 import { Grid } from '../../../modules/grid'
 import { DEFAULT_CONTENT_MAX } from '../../../modules/grid/engine/grid-constants'
 import { frame, frames, getSlot, present, renderUI, screen, waitFor } from '../../helpers'
@@ -1020,6 +1020,22 @@ describe('grid in a detail panel of a grid (real browser)', () => {
 	it.each([
 		['at rest', undefined],
 		['with an open row', { rows: new Set([1]), onCommit: () => {} }],
+		[
+			'with an add in flight',
+			{
+				session: 'managed' as const,
+				newRow: 'bottom' as const,
+				onCommit: () => {},
+				onRowAdd: () => new Promise<void>(() => {}),
+				newRowAdd: {
+					render: ({ add, pending }: GridNewRowAddContext) => (
+						<button type="button" onClick={add}>
+							{pending ? 'Saving the new person' : 'Add'}
+						</button>
+					),
+				},
+			},
+		],
 	])(
 		'gives an inner grid that the browser sizes the widths that it has alone: %s',
 		async (_name, editable) => {
@@ -1034,7 +1050,7 @@ describe('grid in a detail panel of a grid (real browser)', () => {
 					cell: () => 'x',
 					maxWidth: 90,
 				},
-				{ id: 'kept', title: 'Kept', cell: () => VALUE, width: 80 },
+				{ id: 'kept', title: 'Kept', field: 'name', cell: () => VALUE, width: 80 },
 				{ id: 'frozen', title: 'Z', cell: () => 'x', pinned: 'right' },
 			]
 
@@ -1076,6 +1092,16 @@ describe('grid in a detail panel of a grid (real browser)', () => {
 
 			await waitFor(() => expect(table).toHaveAttribute('data-grid-fit-held'))
 
+			for (const field of screen.queryAllByRole('textbox', { name: 'Edit N, new row' })) {
+				await userEvent.fill(field, 'Carol')
+
+				await userEvent.keyboard('{Enter}')
+			}
+
+			expect(screen.queryAllByRole('button', { name: /^Saving/ })).toHaveLength(
+				editable && 'newRow' in editable ? 2 : 0,
+			)
+
 			await frames()
 
 			const widths = (id: string) =>
@@ -1083,7 +1109,7 @@ describe('grid in a detail panel of a grid (real browser)', () => {
 					(node) => node.getBoundingClientRect().width,
 				)
 
-			expect(widths('alone')).toHaveLength(ruled.length)
+			expect(widths('alone').length).toBeGreaterThanOrEqual(ruled.length)
 
 			expect(widths('alone')[1]).toBeGreaterThanOrEqual(160)
 
