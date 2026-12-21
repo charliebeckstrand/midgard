@@ -38,8 +38,8 @@ const { border } = sen
  * each density step.
  *
  * Each of the details of a horizontal term takes a row of its own in the
- * second column. The term shares the row of the first one, so the bottom
- * padding of a term with more than one goes, because it makes a gap between them.
+ * second column. The term shares the row of the first one. Its bottom padding
+ * makes a gap between the details, so a term with more than one has none.
  */
 const base = [
 	'grid',

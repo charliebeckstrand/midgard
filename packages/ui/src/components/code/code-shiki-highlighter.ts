@@ -139,8 +139,8 @@ export async function loadShikiPair(lang: string, theme: string): Promise<void> 
  * @remarks
  * A warm-up request (`loadShiki`) runs this. A highlight request does not: its
  * own code builds the RegExps that it needs, and a sample first only delays it.
- * A sample has no time limit, because Shiki stops a line at the limit and then
- * does not build the RegExps of the rest of the line.
+ * A sample has no time limit. Shiki stops a line at the limit, and the RegExps
+ * of the rest of the line are then not built.
  *
  * @internal
  */
