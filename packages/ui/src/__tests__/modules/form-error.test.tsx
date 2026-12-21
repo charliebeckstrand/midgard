@@ -88,6 +88,21 @@ describe('FormError', () => {
 		expect(getSlot(container, 'form-error')).toHaveTextContent('The server is down')
 	})
 
+	it('settles the submit when helpers.setFormError clears the issue with an empty message', async () => {
+		const onSettled = vi.fn()
+
+		const { container } = renderLogin({
+			onSubmit: (_values, helpers) => helpers.setFormError(''),
+			onSettled,
+		})
+
+		await submit(container)
+
+		expect(bySlot(container, 'form-error')).toBeNull()
+
+		expect(onSettled).toHaveBeenCalledWith({ ok: true, values: defaults })
+	})
+
 	it('clears the issue on the next submit and on a reset, and shows no close button', async () => {
 		let answer: string | undefined = 'Invalid credentials'
 

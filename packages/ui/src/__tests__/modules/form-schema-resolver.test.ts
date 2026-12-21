@@ -252,6 +252,27 @@ describe('schemaResolver', () => {
 		expect(validate).toHaveBeenCalledTimes(2)
 	})
 
+	it('validates the same values again after an async validation rejects', async () => {
+		const validate = vi
+			.fn<(value: unknown) => Promise<unknown>>()
+			.mockRejectedValueOnce(new Error('offline'))
+			.mockResolvedValue({ issues: [{ path: ['name'], message: 'taken' }] })
+
+		const validators = schemaResolver(
+			{ '~standard': { version: 1, vendor: 'test', validate } },
+			defaults,
+		)
+
+		await expect(validators.name?.('', defaults)).rejects.toThrow('offline')
+
+		await expect(validators.name?.('', defaults)).resolves.toEqual(['taken'])
+
+		// A result that settles stays shared.
+		await validators.age?.(0, defaults)
+
+		expect(validate).toHaveBeenCalledTimes(2)
+	})
+
 	it('gives each async validation the output of its own values', async () => {
 		const validators = schemaResolver(
 			{

@@ -149,7 +149,8 @@ function bucketIssues(
  * A schema that validates asynchronously, such as a schema with an async
  * refinement, gives each field validator, the rule, and the output a promise
  * of the one validation. `Form` waits for it, as for each validator that
- * returns a promise.
+ * returns a promise. The resolver keeps no rejected promise, so a retry with
+ * the same values validates again.
  *
  * The store keeps the values of the fields, so a field never shows the
  * output, such as a trimmed string, while the reader types.
@@ -178,6 +179,14 @@ export function schemaResolver<T extends Record<string, unknown>, S extends Form
 
 		cachedValues = values
 		cachedResult = parsed
+
+		// A rejected validation, such as a request that fails, is no result. The
+		// next submit of the same values validates again.
+		if (isThenable(parsed)) {
+			parsed.then(undefined, () => {
+				if (cachedResult === parsed) cachedResult = undefined
+			})
+		}
 
 		return parsed
 	}
