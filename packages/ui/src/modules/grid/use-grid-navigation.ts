@@ -396,7 +396,8 @@ export function useGridNavigation({
 	 * Seats the cursor on a pressed data cell. With the range on, Shift extends
 	 * the range to the cell, and a press without it can start a drag. A press
 	 * on focusable content in the cell, such as an editor, only seats the
-	 * cursor, and keeps its default. That press scrolls nothing.
+	 * cursor, and keeps its default. The seat then does not scroll. The focus of
+	 * the press can scroll a control that the edge of the region cuts.
 	 */
 	seat: (coord: Coord, event: MouseEvent<HTMLElement>) => void
 	/**
