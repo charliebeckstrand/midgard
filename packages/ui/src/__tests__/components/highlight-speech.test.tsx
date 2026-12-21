@@ -159,6 +159,22 @@ describe('HighlightSpeech', () => {
 		expect(lit(container)).toEqual(['9', '30'])
 	})
 
+	it('moves no lit word at a sentence boundary', () => {
+		const { container, speech } = renderSpeech()
+
+		act(() => speech.play())
+
+		boundary(0, 4, 4)
+
+		act(() => {
+			synthesis.queue[0]?.dispatchEvent(
+				Object.assign(new Event('boundary'), { name: 'sentence', charIndex: 0, charLength: 0 }),
+			)
+		})
+
+		expect(lit(container)).toEqual(['hare'])
+	})
+
 	it('lights the first word after a boundary with no length in a space', () => {
 		const { container, speech } = renderSpeech()
 
@@ -627,6 +643,26 @@ describe('Highlight with a speech', () => {
 		expect(next.spoken).toEqual([2, 2])
 
 		expect(first.spoken).toBeNull()
+	})
+
+	it('lights the spoken word of a speech that the Highlight takes', () => {
+		const shared = new HighlightSpeech({ lang: 'en' })
+
+		const tree = (speech: HighlightSpeech) => (
+			<Highlight speech={speech}>
+				<HighlightText text="The hare ran." />
+			</Highlight>
+		)
+
+		const other = renderUI(tree(shared))
+
+		pressAt(word(other.container, 'ran'), 1000)
+
+		const { container, rerender } = renderUI(tree(new HighlightSpeech({ lang: 'en' })))
+
+		rerender(tree(shared))
+
+		expect(lit(container)).toEqual(['ran'])
 	})
 
 	it('stops at the start when the reader presses the lit word', () => {

@@ -351,7 +351,7 @@ export function Highlight({ words, media, speech, children, ref, ...props }: Hig
 		return () => node.removeEventListener('click', handleClick)
 	}, [layout, media, speech, start, stop])
 
-	const range = speech ? spoken : layout.ranges[active]
+	const range = spoken ?? layout.ranges[active]
 
 	const lit = useMemo(() => litLeaves(layout.offsets, range), [layout, range])
 

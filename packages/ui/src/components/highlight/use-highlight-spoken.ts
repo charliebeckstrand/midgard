@@ -26,11 +26,7 @@ export function useHighlightSpoken(
 	}, [speech, order])
 
 	useEffect(() => {
-		if (!speech) {
-			setSpoken(null)
-
-			return
-		}
+		if (!speech) return
 
 		const read = () => setSpoken(speech.spoken)
 
@@ -45,5 +41,5 @@ export function useHighlightSpoken(
 		}
 	}, [speech])
 
-	return spoken
+	return speech ? spoken : null
 }
