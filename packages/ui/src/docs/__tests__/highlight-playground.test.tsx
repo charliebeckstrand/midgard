@@ -30,4 +30,16 @@ describe('Highlight playground', () => {
 			Number((screen.getByRole('slider', { name: 'Seek' }) as HTMLInputElement).value),
 		).toBeCloseTo(start ?? Number.NaN, 1)
 	})
+	it('gives a time to each word of the story, so each word lights', async () => {
+		stubWebAudio(words.at(-1)?.end ?? 1)
+
+		const { container } = render(<HighlightPlayground {...({} as HighlightProps)} />)
+
+		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)))
+
+		const parts = [...container.querySelectorAll('[data-slot="highlight-word"]')]
+
+		// Each word of the text, short words such as "a" too, takes a press.
+		expect(parts.map((word) => word.textContent)).toEqual(words.map((word) => word.text))
+	})
 })
