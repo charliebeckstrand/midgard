@@ -31,7 +31,8 @@ import {
  * Most closes go through `fireEvent`, which commits in the same task, so the
  * checks run inside the exit. A `userEvent` call is a round trip to the browser
  * process, and under load it can take more time than the exit. Thus the case that
- * closes with `userEvent` holds the exit ({@link holdExit}).
+ * closes with `userEvent` and then checks inside the exit holds the exit
+ * ({@link holdExit}).
  */
 const row = (name: string) => screen.getByRole('menuitem', { name })
 
