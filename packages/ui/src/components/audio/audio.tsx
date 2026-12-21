@@ -23,6 +23,11 @@ const KEY_STEP = 1
 // lands on these points, so a fine grid lets a press start at any word.
 const POINTS_PER_SECOND = 100
 
+/** Moves `playback` to `time`. */
+function moveTo(playback: AudioPlayback, time: number) {
+	playback.currentTime = time
+}
+
 /**
  * Props for {@link Audio}: the attributes of the `<fieldset>` that groups the
  * controls, and the `src` of the audio.
@@ -97,7 +102,7 @@ export function Audio({ src, className, 'aria-label': ariaLabel, ref, ...props }
 	const clock = (seconds: number) => formatClock(intl, seconds, length >= 3600)
 
 	const seek = (value: number) => {
-		playback.currentTime = value
+		moveTo(playback, value)
 
 		show(value)
 	}
