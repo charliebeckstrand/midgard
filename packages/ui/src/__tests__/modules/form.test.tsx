@@ -6,6 +6,7 @@ import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
 import { Checkbox, CheckboxField } from '../../components/checkbox'
+import { Combobox } from '../../components/combobox'
 import { CommandPalette } from '../../components/command-palette'
 import { Confirm } from '../../components/confirm'
 import { CopyButton } from '../../components/copy-button'
@@ -2470,6 +2471,29 @@ describe('Form native lock: read-only state', () => {
 		expect(field('Notes')).not.toHaveAttribute('aria-readonly')
 
 		expect(field('Code')).toHaveAttribute('aria-readonly', 'false')
+	})
+
+	// A bound Combobox sets its own mark in a locked scope, and React removes it.
+	it('leaves no aria-readonly on a Combobox after the submit ends', async () => {
+		const pending = deferred<void>()
+
+		const { container } = renderUI(
+			<Form defaultValues={{}} onSubmit={() => pending.promise}>
+				<Combobox aria-label="Fruit" displayValue={(value: string) => value} />
+			</Form>,
+		)
+
+		const input = screen.getByRole('combobox')
+
+		await submit(container)
+
+		expect(input).toHaveAttribute('aria-readonly', 'true')
+
+		await act(async () => {
+			pending.resolve()
+		})
+
+		expect(input).not.toHaveAttribute('aria-readonly', 'true')
 	})
 })
 

@@ -165,7 +165,9 @@ function writeState(field: NativeField, state: NativeFieldState): void {
  *
  * Each text field also takes `aria-readonly="true"` while the scope is locked,
  * so a screen reader tells why an edit does nothing, as for a bound control.
- * The lock puts back the earlier value of the attribute when it ends.
+ * When the lock ends, it puts back the earlier value of each attribute that it
+ * wrote. It does not write to a field that has the mark already, such as the
+ * input of a bound Combobox.
  *
  * @param rootRef - The element of the scope, or `undefined` for a scope that
  * renders no element. The hook then does nothing.

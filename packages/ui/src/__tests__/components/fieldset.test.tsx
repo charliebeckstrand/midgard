@@ -160,6 +160,25 @@ describe('Fieldset', () => {
 		expect(screen.getByRole('button', { name: 'Edit' })).not.toHaveAttribute('aria-disabled')
 	})
 
+	it('leaves the aria-readonly marks of the app when the read-only state ends', () => {
+		const tree = (readOnly: boolean) => (
+			<Fieldset readOnly={readOnly}>
+				<Combobox aria-label="Fruit" displayValue={(value: string) => value} />
+				<input aria-label="Marked" aria-readonly="true" />
+			</Fieldset>
+		)
+
+		const { rerender } = renderUI(tree(true))
+
+		expect(screen.getByRole('combobox')).toHaveAttribute('aria-readonly', 'true')
+
+		rerender(tree(false))
+
+		expect(screen.getByRole('combobox')).not.toHaveAttribute('aria-readonly', 'true')
+
+		expect(screen.getByRole('textbox', { name: 'Marked' })).toHaveAttribute('aria-readonly', 'true')
+	})
+
 	it('keeps a nested Fieldset locked inside a read-only Fieldset', () => {
 		renderUI(
 			<Fieldset readOnly>
