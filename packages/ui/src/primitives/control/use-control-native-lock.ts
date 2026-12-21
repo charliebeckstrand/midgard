@@ -203,15 +203,23 @@ export function useControlNativeLock(
 
 		const states = new WeakMap<NativeField, NativeFieldState>()
 
-		// The earlier `aria-readonly` of each text field, or `null` when it had none.
+		// The earlier `aria-readonly` of each text field that the lock marks, or
+		// `null` when it had none.
 		const readOnlyMarks = new Map<HTMLElement, string | null>()
 
 		const track = (field: NativeField) => {
 			states.set(field, readState(field))
 
-			if (!isTextField(field) || readOnlyMarks.has(field)) return
+			if (!isTextField(field)) return
 
-			readOnlyMarks.set(field, field.getAttribute('aria-readonly'))
+			const previous = field.getAttribute('aria-readonly')
+
+			// A field that has the mark already keeps its own, such as the input of a
+			// bound Combobox. React removes that mark when the scope unlocks, so the
+			// lock must not write it back.
+			if (previous === 'true') return
+
+			readOnlyMarks.set(field, previous)
 
 			field.setAttribute('aria-readonly', 'true')
 		}

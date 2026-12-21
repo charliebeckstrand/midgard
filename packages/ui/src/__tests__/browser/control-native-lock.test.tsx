@@ -1,9 +1,17 @@
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
+import { Combobox, ComboboxOption } from '../../components/combobox'
 import { Fieldset } from '../../components/fieldset'
 import { Form, FormFilters, FormSubmit } from '../../modules/form'
 import { deferred, getSlot, renderUI } from '../helpers'
+
+/** A bound Combobox: its input carries its own `aria-readonly` in a locked scope. */
+const fruit = (
+	<Combobox aria-label="Fruit" displayValue={(value: string) => value}>
+		<ComboboxOption value="apple">Apple</ComboboxOption>
+	</Combobox>
+)
 
 /**
  * A submit locks the native fields of its form, which read no lock scope. The
@@ -188,6 +196,38 @@ describe('Form native lock (real browser)', () => {
 		expect(onSelectChange).toHaveBeenCalledOnce()
 	})
 
+	it('leaves no read-only mark on a Combobox after the submit ends', async () => {
+		const pending = deferred()
+
+		const { container } = renderUI(
+			<Form defaultValues={{}} onSubmit={() => pending.promise}>
+				{fruit}
+				<input aria-label="Text" />
+				<FormSubmit>Save</FormSubmit>
+			</Form>,
+		)
+
+		const button = getSlot<HTMLButtonElement>(container, 'form-submit')
+
+		const input = container.querySelector('[role="combobox"]')
+
+		const text = container.querySelector('[aria-label="Text"]')
+
+		await startSubmit(button)
+
+		expect(input).toHaveAttribute('aria-readonly', 'true')
+
+		expect(text).toHaveAttribute('aria-readonly', 'true')
+
+		pending.resolve()
+
+		await expect.poll(() => button.getAttribute('aria-busy')).toBeNull()
+
+		expect(input).not.toHaveAttribute('aria-readonly', 'true')
+
+		expect(text).not.toHaveAttribute('aria-readonly')
+	})
+
 	it('leaves a bare field of a filter bar inside the form live', async () => {
 		const pending = deferred()
 
@@ -285,6 +325,32 @@ describe('Fieldset native lock (real browser)', () => {
 		await userEvent.keyboard('there')
 
 		expect(notes.value).toBe('Hi')
+	})
+
+	it('leaves the marks of the app when the read-only state ends', () => {
+		const tree = (readOnly: boolean) => (
+			<Fieldset readOnly={readOnly}>
+				{fruit}
+				<input aria-label="Own" aria-readonly="true" />
+				<input aria-label="Off" aria-readonly="false" />
+			</Fieldset>
+		)
+
+		const { container, rerender } = renderUI(tree(true))
+
+		const input = container.querySelector('[role="combobox"]')
+
+		expect(input).toHaveAttribute('aria-readonly', 'true')
+
+		expect(field(container, 'Off')).toHaveAttribute('aria-readonly', 'true')
+
+		rerender(tree(false))
+
+		expect(input).not.toHaveAttribute('aria-readonly', 'true')
+
+		expect(field(container, 'Own')).toHaveAttribute('aria-readonly', 'true')
+
+		expect(field(container, 'Off')).toHaveAttribute('aria-readonly', 'false')
 	})
 
 	it('locks a bare field that mounts while the scope is locked', async () => {
