@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
 import { Menu, MenuContent, MenuItem, MenuSub, MenuTrigger } from '../../../components/menu'
@@ -100,6 +100,68 @@ describe('an outside press with a submenu open (real browser)', () => {
 		expect(row()).toBeVisible()
 	})
 
+	it('closes each submenu that does not hold the press', async () => {
+		const onMoreOpenChange = vi.fn()
+
+		renderUI(
+			<Menu defaultOpen>
+				<MenuContent aria-label="Actions">
+					<MenuItem>Edit</MenuItem>
+					<MenuSub label="More" onOpenChange={onMoreOpenChange}>
+						<MenuItem>Middle</MenuItem>
+						<MenuSub label="Deeper">
+							<MenuSub label="Lowest">
+								<MenuItem>Nested</MenuItem>
+							</MenuSub>
+						</MenuSub>
+					</MenuSub>
+				</MenuContent>
+			</Menu>,
+		)
+
+		const deeper = () => screen.getByRole('menuitem', { name: /Deeper/ })
+
+		const lowest = () => screen.getByRole('menuitem', { name: /Lowest/ })
+
+		const openAll = async () => {
+			await userEvent.hover(row())
+
+			await waitFor(() => expect(deeper()).toBeVisible())
+
+			await userEvent.hover(deeper())
+
+			await waitFor(() => expect(lowest()).toBeVisible())
+
+			await userEvent.hover(lowest())
+
+			await waitFor(() => expect(nested()).toBeVisible())
+		}
+
+		await openAll()
+
+		// A press in the panel of `More` closes `Deeper` and `Lowest` only.
+		press(screen.getByRole('menu', { name: 'More' }))
+
+		await waitFor(() => expect(nested()).toBeNull())
+
+		expect(row()).toBeExpanded()
+
+		await openAll()
+
+		// The row of `More` is a part of `More`, so a press on it does the same.
+		press(row())
+
+		await waitFor(() => expect(nested()).toBeNull())
+
+		expect(onMoreOpenChange.mock.calls).toEqual([[true]])
+
+		await openAll()
+
+		press(screen.getByRole('menu', { name: 'Actions' }))
+
+		await waitFor(() => expect(row()).toBeCollapsed())
+	})
+
 	it('closes a dropdown with a submenu open on a click on its trigger', async () => {
 		renderUI(
 			<Menu placement="bottom-start">
@@ -133,4 +195,28 @@ describe('an outside press with a submenu open (real browser)', () => {
 
 		expect(screen.queryByRole('menu')).toBeNull()
 	})
+})
+
+// The panel of a submenu is not in the DOM of its menu, so it must hold the
+// press itself. The jsdom suite renders the panel inline.
+it('cancels a press on a row in a submenu of a `keepFocus` menu (real browser)', async () => {
+	renderUI(
+		<Menu placement="bottom-start" keepFocus>
+			<MenuTrigger>
+				<Button>Open</Button>
+			</MenuTrigger>
+			<MenuContent aria-label="Actions">
+				<MenuSub label="More">
+					<MenuItem>Nested</MenuItem>
+				</MenuSub>
+			</MenuContent>
+		</Menu>,
+	)
+
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }), { detail: 1 })
+
+	fireEvent.click(await screen.findByRole('menuitem', { name: /More/ }), { detail: 1 })
+
+	// A cancelled `mousedown` moves no focus.
+	expect(fireEvent.mouseDown(await screen.findByRole('menuitem', { name: 'Nested' }))).toBe(false)
 })

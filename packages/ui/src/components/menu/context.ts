@@ -171,6 +171,27 @@ export const [MenuPointerContext, useMenuPointer] = createContext<MenuPointerCon
 	{ within: 'Menu' },
 )
 
+/** The closes that one {@link MenuSub} gives the rows and the submenus in its panel. */
+export type MenuSubLevel = {
+	/**
+	 * Closes the submenu, and each submenu above it, for a press on `target`. A
+	 * submenu whose parent row or panel holds `target` stays open, and so do the
+	 * submenus above it.
+	 */
+	dismiss: (target: Element) => void
+	/**
+	 * Closes the submenu, and each submenu above it, after a pick in a static
+	 * menu. A focus in the panel goes to the parent row.
+	 */
+	leave: () => void
+}
+
+/** The {@link MenuSub} whose panel holds a row, or `null` in the root panel of the menu. */
+export const [MenuSubLevelContext, useMenuSubLevel] = createContext<MenuSubLevel | null>(
+	'MenuSubLevel',
+	{ default: null },
+)
+
 /** The submenu open at one menu level. */
 export type MenuOpenSub = {
 	/** Key of the open submenu, or `null` when none is. */
