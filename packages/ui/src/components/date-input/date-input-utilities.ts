@@ -278,12 +278,11 @@ type DateTextEdit = {
  * Applies one edit to the masked text, and gives the text and its caret.
  *
  * At the end of the text, the mask takes the segment that the edit is in.
- * Before the end, each separator keeps its place. A short or an empty segment
- * stays open there, and a full one drops the digits past its length. Thus an
- * edit of the month changes no digit of the day or the year. A delete of one
- * separator moves only the caret, and a separator typed after a digit of a
- * segment steps to the next segment. An edit that removes or adds a separator
- * with other text, such as a cut or a paste, masks the full text again.
+ * Before the end, each separator keeps its place, and a removed one goes back at
+ * the caret. A short or an empty segment stays open there, and a full one drops
+ * the digits past its length. Thus an edit of the month changes no digit of the
+ * day or the year. A separator typed after a digit of a segment steps to the next
+ * segment. A paste that adds separators masks the full text again.
  *
  * @see {@link padDateText} for the close of a short segment.
  * @internal
@@ -294,46 +293,15 @@ export function editDateText(
 ): { text: string; caret: number } {
 	const { separator, segments } = layouts[format]
 
-	// The mask adds a deleted trailing separator again and holds the caret there,
-	// so the delete takes the digit before it too.
+	// The mask adds a deleted trailing separator again. So a backward delete takes
+	// the digit before it too, and a forward delete steps past it.
 	if (held.endsWith(separator) && raw === held.slice(0, -1)) {
-		return { text: raw.slice(0, -1), caret: raw.length - 1 }
+		return forward
+			? { text: held, caret: held.length }
+			: { text: raw.slice(0, -1), caret: raw.length - 1 }
 	}
 
 	const separators = (text: string) => text.split(separator).length - 1
-
-	if (cursor >= raw.length) {
-		const head = held.slice(0, held.lastIndexOf(separator) + 1)
-
-		const text = raw.startsWith(head)
-			? head + maskDateText(raw.slice(head.length), format, separators(head))
-			: maskDateText(raw, format)
-
-		return { text, caret: text.length }
-	}
-
-	const before = raw.slice(0, cursor)
-
-	const after = raw.slice(cursor)
-
-	if (held === before + separator + after) {
-		return { text: held, caret: forward ? cursor + 1 : cursor }
-	}
-
-	const typed = cursor - 1
-
-	if (before.endsWith(separator) && held === raw.slice(0, typed) + after) {
-		const next = held.indexOf(separator, typed)
-
-		// At the start of a segment, the separator of the segment before is there.
-		const steps = next !== -1 && typed > 0 && held[typed - 1] !== separator
-
-		return { text: held, caret: steps ? next + 1 : typed }
-	}
-
-	if (separators(raw) !== separators(held)) {
-		return { text: maskDateText(raw, format), caret: maskDateText(before, format).length }
-	}
 
 	const fit = (text: string) =>
 		text
@@ -341,7 +309,46 @@ export function editDateText(
 			.map((piece, index) => piece.replace(/\D/g, '').slice(0, segments[index]?.length))
 			.join(separator)
 
-	return { text: fit(raw), caret: fit(before).length }
+	if (cursor >= raw.length) {
+		let head = held
+
+		while (!raw.startsWith(head)) head = head.slice(0, -1)
+
+		// The segments that the edit leaves as they are.
+		head = head.slice(0, head.lastIndexOf(separator) + 1)
+
+		const text = head + maskDateText(raw.slice(head.length), format, separators(head))
+
+		return { text, caret: text.length }
+	}
+
+	const after = raw.slice(cursor)
+
+	const typed = raw.slice(0, cursor)
+
+	// One separator more than the text can hold is a step, not text.
+	const steps = typed.endsWith(separator) && separators(raw) > separators(held)
+
+	const before = steps ? typed.slice(0, -1) : typed
+
+	const missing = separators(held) - separators(before + after)
+
+	if (missing < 0) {
+		return { text: maskDateText(raw, format), caret: maskDateText(typed, format).length }
+	}
+
+	const text = fit(before + separator.repeat(missing) + after)
+
+	const caret = fit(before).length
+
+	// At the start of a segment, the separator of the segment before is there.
+	const past = steps && before !== '' && !before.endsWith(separator)
+
+	if (past || (forward && text === held)) {
+		return { text, caret: text.indexOf(separator, caret) + 1 || caret }
+	}
+
+	return { text, caret }
 }
 
 /**

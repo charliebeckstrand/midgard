@@ -83,12 +83,16 @@ describe('editDateText', () => {
 		['deletes at the end after an open month', 'MM/DD/YYYY', '1/25/2026', '1/25/202|', '1/25/202|'],
 		['deletes a digit with a trailing separator', 'MM/DD/YYYY', '1/25/', '1/25|', '1/2|'],
 		['masks a paste over the full text', 'MM/DD/YYYY', '12/25/2026', '1/5/2027|', '01/05/2027|'],
+		['deletes the month with its separator', 'MM/DD/YYYY', '12/25/2026', '|25/2026', '|/25/2026'],
+		['types a separator over the month', 'MM/DD/YYYY', '12/25/2026', '/|/25/2026', '|/25/2026'],
+		['types a digit over the month and the day', 'MM/DD/YYYY', '12/25/2026', '0|/2026', '0|//2026'],
+		['deletes the end after an emptied month', 'MM/DD/YYYY', '/25/2026', '/2|', '/2|'],
 		[
-			'masks the text after a cut across a separator',
+			'masks a paste that adds a separator',
 			'MM/DD/YYYY',
 			'12/25/2026',
-			'12|5/2026',
-			'12/|05/2026',
+			'1/5|/25/2026',
+			'01/05/|2520',
 		],
 	] as const)('%s', ([, format, held, edited, result]) => {
 		const cursor = edited.indexOf('|')
@@ -99,6 +103,30 @@ describe('editDateText', () => {
 		)
 
 		expect(`${text.slice(0, caret)}|${text.slice(caret)}`).toBe(result)
+	})
+
+	it('leaves each digit in its segment for a delete of each range before the end', () => {
+		const held = '12/25/2026'
+
+		for (let start = 0; start < held.length; start++) {
+			for (let end = start + 1; end < held.length; end++) {
+				// The digits that stay, each in the place of its segment.
+				const kept = held.replace(/\d/g, (digit, at) => (at >= start && at < end ? '' : digit))
+
+				const { text, caret } = editDateText(
+					{ held, raw: held.slice(0, start) + held.slice(end), cursor: start, forward: false },
+					'MM/DD/YYYY',
+				)
+
+				expect([text, caret]).toEqual([kept, start])
+			}
+		}
+	})
+
+	it('steps past a trailing separator that a forward delete removes', () => {
+		expect(
+			editDateText({ held: '12/', raw: '12', cursor: 2, forward: true }, 'MM/DD/YYYY'),
+		).toEqual({ text: '12/', caret: 3 })
 	})
 
 	it('steps past a separator that a forward delete removes', () => {
