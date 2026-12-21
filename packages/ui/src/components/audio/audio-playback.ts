@@ -279,6 +279,8 @@ export class AudioPlayback extends EventTarget {
 
 		this.#elapsed = 0
 
+		this.#output = { time: Number.NaN, at: 0 }
+
 		source.start(this.#startAt, this.#offset)
 
 		this.#source = source

@@ -166,7 +166,10 @@ export function Audio({ src, className, 'aria-label': ariaLabel, ref, ...props }
 				onDragEnd={() => {
 					dragging.current = false
 
-					if (resume.current) playback.play().catch(noop)
+					// A drag to the end ends the audio, so it does not play again from the start.
+					if (resume.current && playback.currentTime < playback.duration) {
+						playback.play().catch(noop)
+					}
 
 					resume.current = false
 				}}

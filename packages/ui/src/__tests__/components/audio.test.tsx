@@ -404,6 +404,44 @@ describe('Audio', () => {
 		expect(audio.sources[1]?.started?.offset).toBe(30)
 	})
 
+	it('ends the audio after a drag to the end, and does not play it again from the start', async () => {
+		const { container, audio, playback, seek } = await renderAudio()
+
+		await act(() => playback.play())
+
+		const mouse = holdPointer(getSlot(container, 'slider-control'), { clientX: 0, clientY: 0 })
+
+		fireEvent.change(seek, { target: { value: '90' } })
+
+		await act(async () => mouse.release())
+
+		await settle()
+
+		expect(playback.paused).toBe(true)
+
+		expect(playback.currentTime).toBe(90)
+
+		expect(audio.sources).toHaveLength(1)
+	})
+
+	it('starts the heard time again from the new offset at each play', async () => {
+		const { audio, playback } = await renderAudio()
+
+		await act(() => playback.play())
+
+		audio.setTime(5)
+
+		act(() => playback.pause())
+
+		await act(() => playback.play())
+
+		expect(playback.currentTime).toBeCloseTo(5)
+
+		audio.setTime(6)
+
+		expect(playback.currentTime).toBeCloseTo(6)
+	})
+
 	it('keeps a paused audio paused after a drag', async () => {
 		const { container, playback, seek } = await renderAudio()
 
