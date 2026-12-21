@@ -8,7 +8,7 @@ import type { OverlapMode, ThumbIndex } from './types'
  * snaps a raw thumb value to `step`, clamps it into `[min, max]`, writes it to
  * thumb `index`, and resolves a crossing. `swap` re-sorts the pair, and `clamp`
  * (default) pins the moved thumb to its neighbor. A step that moves no thumb,
- * such as an arrow key at a bound, writes nothing.
+ * such as an arrow key at a bound, keeps the last value.
  *
  * @remarks `snapValue` gives the value, so the pointer hook predicts the same
  * value that this setter writes.
@@ -18,7 +18,7 @@ export function useRangeUpdate(options: {
 	min: number
 	max: number
 	step: number
-	setRange: (fn: (prev: [number, number] | undefined) => [number, number]) => void
+	setRange: (fn: (prev: [number, number] | undefined) => [number, number] | undefined) => void
 	overlap?: OverlapMode
 }) {
 	const { min, max, step, setRange, overlap = 'clamp' } = options
@@ -34,8 +34,8 @@ export function useRangeUpdate(options: {
 
 				const next = moveThumb(range, index, snapped, overlap)
 
-				// The same pair keeps its identity, so the setter reports no change.
-				return prev && sameElements(prev, next) ? prev : next
+				// The last value keeps its identity, so the setter reports no change.
+				return sameElements(range, next) ? prev : next
 			})
 		},
 		[min, max, step, setRange, overlap],

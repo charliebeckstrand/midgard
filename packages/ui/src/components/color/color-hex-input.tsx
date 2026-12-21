@@ -1,7 +1,7 @@
 'use client'
 
 import { Copy } from 'lucide-react'
-import type { ChangeEvent, KeyboardEvent } from 'react'
+import type { ChangeEvent, FocusEvent, KeyboardEvent } from 'react'
 import { useIdScope } from '../../hooks/use-id-scope'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
@@ -63,17 +63,27 @@ export function ColorHexInput() {
 		if (parsed) setHsva(parsed)
 	}
 
-	const closeDraft = (raw: string) => {
+	const commitShorthand = (raw: string) => {
 		const parsed = SHORT_HEX.test(raw.trim()) ? hexToHsva(raw) : null
 
 		if (parsed) setHsva(parsed)
 
+		return parsed
+	}
+
+	const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
+		commitShorthand(event.target.value)
+
 		draft.onBlur()
 	}
 
-	// Enter closes the draft as a blur does, and it can still submit a form.
+	// The default of Enter stays, so Enter submits an enclosing form.
 	const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-		if (event.key === 'Enter' && !isComposing(event)) closeDraft(event.currentTarget.value)
+		if (event.key !== 'Enter' || isComposing(event)) return
+
+		const parsed = commitShorthand(event.currentTarget.value)
+
+		if (parsed) setDraft('hex', hsvaToHex(parsed, alpha).slice(1))
 	}
 
 	return (
@@ -89,7 +99,7 @@ export function ColorHexInput() {
 					{...draft}
 					id={id}
 					onChange={handleChange}
-					onBlur={(event) => closeDraft(event.target.value)}
+					onBlur={handleBlur}
 					onKeyDown={handleKeyDown}
 					disabled={disabled}
 					readOnly={readOnly}

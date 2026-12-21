@@ -460,6 +460,22 @@ describe('RangeSlider', () => {
 		expect(onValueChange.mock.calls).toEqual([[[1, 40]]])
 	})
 
+	it('reports no change for a key at a bound that the value is past', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		const { container } = renderUI(
+			<RangeSlider defaultValue={[-5, 40]} onValueChange={onValueChange} />,
+		)
+
+		allBySlot(container, 'slider-range-thumb')[0]?.focus()
+
+		await user.keyboard('{ArrowLeft}')
+
+		expect(onValueChange).not.toHaveBeenCalled()
+	})
+
 	it('puts the field id on the start thumb, so the Field Label targets a labelable element', () => {
 		const { container, getByText } = renderUI(
 			<Field>
