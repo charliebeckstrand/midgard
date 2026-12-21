@@ -552,7 +552,7 @@ export function useGridTable<T>({
 	onExpandedChange,
 	manualGroupRow = null,
 	pagination: paginationConfig,
-	paginated = paginationConfig != null,
+	paginated: pagesShown,
 	resizable = false,
 	fitContent = false,
 	stableColumnWidths = false,
@@ -564,6 +564,10 @@ export function useGridTable<T>({
 	density,
 	grandTotal = false,
 }: GridTableParams<T>): GridTableResult<T> {
+	const paginationConfigured = paginationConfig != null
+
+	const paginated = pagesShown ?? paginationConfigured
+
 	// Server mode is implied once a total is supplied; otherwise the grid slices.
 	const manual = isManualPagination(paginationConfig)
 
@@ -589,8 +593,6 @@ export function useGridTable<T>({
 	// The reset runs in the event that changes the filter, so it costs no render
 	// of its own. A controlled page stays with the consumer.
 	const pageControlled = useControlledLatch(paginationConfig?.value)
-
-	const paginationConfigured = paginationConfig != null
 
 	const resetPage = useCallback(() => {
 		if (!paginationConfigured || pageControlled) return
