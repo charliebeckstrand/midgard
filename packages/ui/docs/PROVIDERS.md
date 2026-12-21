@@ -99,7 +99,7 @@ The catalogs of ui are in `src/primitives/intl/lang`, and `pnpm intl` writes the
 Each build of an app or of the docs precompiles each message and has no message parser (`scripts/intl/loader.ts`).
 So each `defaultMessage` is a string literal in an object literal.
 
-`intl-precompile-boundary.test.ts` of ui and of `shared` runs the loader on each module that a build bundles.
+`intl-precompile-boundary.test.ts` runs the loader on each module that a build of ui bundles.
 
 `intl-coverage-boundary.test.ts` holds three rules.
 Each text of ui that a person sees or hears comes from a message, each format takes the locale, and a message formats its numbers.
