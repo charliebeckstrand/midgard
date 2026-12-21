@@ -1,5 +1,6 @@
 'use client'
 
+import type { RefObject } from 'react'
 import { useEffect, useMemo, useRef } from 'react'
 import { useReportedChangeEvent } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
@@ -28,6 +29,8 @@ import type { GridHistoryState } from './grid-editing-types'
 export type GridEditHistory = {
 	/** Whether {@link GridEditableOptions.history} turns the history on. */
 	on: boolean
+	/** The count of the switches of the history, on or off. An async save keeps the count it was sent at. */
+	epochRef: RefObject<number>
 	/** Records one saved entry. It does nothing while the history is off. */
 	record: (entry: GridHistoryEntry) => void
 	/** Takes one step, and keeps the history that the step leaves. */
@@ -62,6 +65,8 @@ export function useGridEditHistory(
 
 	const ref = useRef<GridHistory>(EMPTY_HISTORY)
 
+	const epochRef = useRef(0)
+
 	// A change that flips nothing stays silent.
 	const report = useReportedChangeEvent(EMPTY_STATE, onChange, sameState)
 
@@ -88,8 +93,10 @@ export function useGridEditHistory(
 	})
 
 	useEffect(() => {
+		epochRef.current += 1
+
 		if (!on) set(EMPTY_HISTORY)
 	}, [on, set])
 
-	return useMemo(() => ({ on, record, take, restore }), [on, record, take, restore])
+	return useMemo(() => ({ on, epochRef, record, take, restore }), [on, record, take, restore])
 }

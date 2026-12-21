@@ -10,6 +10,7 @@ import type {
 import { Grid } from '../../modules/grid'
 import {
 	act,
+	allBySlot,
 	applyChanges,
 	attach,
 	expectAnnouncement,
@@ -391,6 +392,117 @@ describe('Grid undo and redo (history)', () => {
 		// The cell still holds the saved value, so the undo can run again, and
 		// no redo names a step that undid nothing.
 		expect(view.states.at(-1)).toEqual({ canUndo: true, canRedo: false })
+	})
+
+	it('puts a refused undo of many rows back as one step', async () => {
+		const flights: { reject: (reason: unknown) => void }[] = []
+
+		const onCommit = vi.fn()
+
+		let later = false
+
+		function Harness() {
+			const [rows, setRows] = useState(sessionRows)
+
+			return (
+				<Grid
+					columns={sessionColumns}
+					rows={rows}
+					getKey={(row) => row.id}
+					range
+					editable={{
+						session: 'managed',
+						scope: 'cell',
+						history: true,
+						onCommit: (changes) => {
+							onCommit(changes)
+
+							if (!later) {
+								setRows((prev) => applyChanges(prev, changes))
+
+								return undefined
+							}
+
+							return new Promise<void>((_, reject) => flights.push({ reject }))
+						},
+					}}
+				/>
+			)
+		}
+
+		const view = renderUI(<Harness />)
+
+		const grid = view.getByRole('grid')
+
+		act(() => grid.focus())
+
+		fireEvent.paste(document.body, { clipboardData: { getData: () => 'Ann\nBen' } })
+
+		expect(onCommit).toHaveBeenCalledTimes(2)
+
+		later = true
+
+		fireEvent.keyDown(grid, { key: 'z', ctrlKey: true })
+
+		expect(flights).toHaveLength(2)
+
+		await act(async () => flights[0]?.reject(new Error('No')))
+
+		await act(async () => flights[1]?.reject(new Error('No')))
+
+		// Escape in each refused cell drops its draft, so the step can run again.
+		for (const input of allBySlot(view.container, 'grid-edit-input')) {
+			act(() => input.focus())
+
+			fireEvent.keyDown(input, { key: 'Escape' })
+		}
+
+		onCommit.mockClear()
+
+		fireEvent.keyDown(grid, { key: 'z', ctrlKey: true })
+
+		expect(onCommit.mock.calls).toEqual([
+			[[{ rowKey: 1, columnId: 'name', value: 'Alice' }]],
+			[[{ rowKey: 2, columnId: 'name', value: 'Bob' }]],
+		])
+	})
+
+	it('records no save from before the history turned off and on again', async () => {
+		const states: GridHistoryState[] = []
+
+		let resolve: () => void = () => {}
+
+		function Harness({ history }: { history: boolean }) {
+			return (
+				<Grid
+					columns={sessionColumns}
+					rows={sessionRows}
+					getKey={(row) => row.id}
+					editable={{
+						session: 'managed',
+						scope: 'cell',
+						history,
+						onHistoryChange: (state) => states.push(state),
+						onCommit: () =>
+							new Promise<void>((done) => {
+								resolve = done
+							}),
+					}}
+				/>
+			)
+		}
+
+		const view = renderUI(<Harness history />)
+
+		saveCount(view.container, '9')
+
+		view.rerender(<Harness history={false} />)
+
+		view.rerender(<Harness history />)
+
+		await act(async () => resolve())
+
+		expect(states).toEqual([])
 	})
 
 	it('does nothing without the flag', () => {

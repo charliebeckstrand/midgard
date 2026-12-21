@@ -628,6 +628,65 @@ describe('Grid commitOn', () => {
 		expect(outside).toHaveFocus()
 	})
 
+	it("commits each row that the grid opened when focus leaves the grid under 'leaveGrid'", () => {
+		const view = renderCommitOn({ scope: 'row', commitOn: 'leaveGrid' })
+
+		editName(view)
+
+		fireEvent.doubleClick(view.cell('name', 1))
+
+		const second = present(
+			view.cell('name', 1).querySelector<HTMLInputElement>('input'),
+			'the editor of the second row',
+		)
+
+		fireEvent.change(second, { target: { value: 'Robert' } })
+
+		moveFocus(view.button('outside'))
+
+		expect(view.onCommit.mock.calls).toEqual([
+			[alicia],
+			[[{ rowKey: 2, columnId: 'name', value: 'Robert' }]],
+		])
+
+		expect(editorsIn(view.container)).toHaveLength(0)
+	})
+
+	it("commits a row that stays open after another row saved, when focus leaves the grid under 'leaveGrid'", () => {
+		const view = renderCommitOn({ scope: 'row', commitOn: 'leaveGrid' })
+
+		editName(view)
+
+		fireEvent.doubleClick(view.cell('name', 1))
+
+		// F2 saves row 2, and puts focus on the tab stop.
+		fireEvent.keyDown(present(view.cell('name', 1).querySelector('input'), 'the editor'), {
+			key: 'F2',
+		})
+
+		moveFocus(view.button('outside'))
+
+		expect(view.onCommit).toHaveBeenCalledExactlyOnceWith(alicia)
+	})
+
+	it("keeps a row that the consumer opened when focus leaves another row under 'leaveGrid'", () => {
+		const view = renderCommitOn({
+			scope: 'row',
+			commitOn: 'leaveGrid',
+			defaultRows: new Set([2]),
+		})
+
+		editName(view)
+
+		moveFocus(view.button('outside'))
+
+		expect(view.onCommit).toHaveBeenCalledExactlyOnceWith(alicia)
+
+		expect(view.cell('name').querySelector('input')).toBeNull()
+
+		expect(view.cell('name', 1).querySelector('input')).not.toBeNull()
+	})
+
 	it('warns once and stays inert outside a grid-owned session', () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
@@ -1773,6 +1832,115 @@ describe('Grid async commit', () => {
 		expect(view.onRowsChange).toHaveBeenLastCalledWith(new Set())
 
 		expect(editorAt(view, view.cell('name')).value).toBe('Alicia')
+	})
+
+	it('drops a held cell when the consumer closes a row that it once kept open', async () => {
+		const view = renderAsyncGrid({ scope: 'cell' }, { controlRows: true })
+
+		// The move to row 2 closes row 1, and the consumer declines it.
+		view.declineWhen((next) => next.has(2))
+
+		fireEvent.doubleClick(view.cell('name'))
+
+		fireEvent.doubleClick(view.cell('name', 1))
+
+		editAndCommit(view, 'name', 'Alicia', 'Tab')
+
+		await view.flights[0]?.reject(new Error('Server down'))
+
+		expect(editorAt(view, view.cell('name')).value).toBe('Alicia')
+
+		view.setOpenRows(new Set())
+
+		expect(editorsIn(view.container)).toHaveLength(0)
+
+		await expectAnnouncement('1 change discarded')
+	})
+
+	it('speaks a dropped edit and the save of the same sweep in one message', async () => {
+		let later = true
+
+		const flights: { reject: (reason: unknown) => void }[] = []
+
+		let removeFirst = () => {}
+
+		function Harness() {
+			const [rows, setRows] = useState(sessionRows)
+
+			removeFirst = () => setRows((prev) => prev.filter((row) => row.id !== 1))
+
+			return (
+				<Grid
+					columns={sessionColumns}
+					rows={rows}
+					getKey={(row) => row.id}
+					editable={{
+						session: 'managed',
+						scope: 'cell',
+						onCommit: () => {
+							if (!later) return undefined
+
+							return new Promise<void>((_, reject) => flights.push({ reject }))
+						},
+					}}
+				/>
+			)
+		}
+
+		const view = renderUI(<Harness />)
+
+		const cell = () =>
+			present(view.container.querySelector<HTMLElement>('td[data-grid-col="name"]'), 'a name cell')
+
+		fireEvent.doubleClick(cell())
+
+		fireEvent.change(getSlot<HTMLInputElement>(view.container, 'grid-edit-input'), {
+			target: { value: 'Alicia' },
+		})
+
+		// Enter moves the session to row 2.
+		fireEvent.keyDown(getSlot(view.container, 'grid-edit-input'), { key: 'Enter' })
+
+		await act(async () => flights[0]?.reject(new Error('Server down')))
+
+		act(() => removeFirst())
+
+		later = false
+
+		const input = getSlot<HTMLInputElement>(cell(), 'grid-edit-input')
+
+		fireEvent.change(input, { target: { value: 'Robert' } })
+
+		fireEvent.keyDown(input, { key: 'F2' })
+
+		await expectAnnouncement('Name updated for row 2, 1 change discarded')
+	})
+
+	it("opens a row on its first cell that is not pending from the row's edit control", async () => {
+		const view = renderAsyncGrid(
+			{},
+			{
+				columns: [
+					...sessionColumns,
+					{
+						id: 'actions',
+						actions: (row, { edit }) => (
+							<button type="button" onClick={edit}>{`edit-${row.id}`}</button>
+						),
+					},
+				],
+			},
+		)
+
+		editAndCommit(view, 'name', 'Alicia')
+
+		expect(view.cell('name')).toHaveAttribute('aria-busy', 'true')
+
+		fireEvent.click(view.getByRole('button', { name: 'edit-1' }))
+
+		expect(editorAt(view, view.cell('count'))).toHaveFocus()
+
+		await view.flights[0]?.accept()
 	})
 
 	it('frees a held cell whose row the consumer deletes, at the next sweep', async () => {

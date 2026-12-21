@@ -37,6 +37,12 @@ export type GridEditSession = GridActiveEditStore & {
 	 * Commits the cell, the rows, and whether the new-row slot shows, after a
 	 * render. It notifies the cells when the cell names another cell than they
 	 * last heard, or the rows have other keys.
+	 *
+	 * The rows of this commit are the answer to the writes before it. A row that
+	 * is still open was not closed, so its grid-close mark goes. A row that an
+	 * expand named and that is not open was declined, so it does not expand. When
+	 * the held row left the rows, the session holds another row that it opened,
+	 * or none.
 	 */
 	commit: (state: {
 		cell: GridActiveEdit | null
@@ -77,6 +83,11 @@ export type GridEditSession = GridActiveEditStore & {
 	widen: () => void
 	/** Marks the open request as a key move that blurs the editor as the move lands. */
 	blurOnSettle: () => void
+	/**
+	 * Runs `work` once the last cell move of the grid lands. With no open request
+	 * the move landed at event time, so it runs now. A declined request drops it.
+	 */
+	onLand: (work: () => void) => void
 	/** Whether a request waits for the binding. */
 	asking: () => boolean
 	/** Gives the open request and clears it, for the binding's settle. */
@@ -88,6 +99,8 @@ export type GridEditSession = GridActiveEditStore & {
 	holdRow: (row: SessionRow | null) => void
 	/** Lets go of the held row when it is `rowKey`. */
 	releaseRow: (rowKey: string | number) => void
+	/** The open rows that the session opened. Row scope can open more than one. */
+	acquiredRows: () => ReadonlySet<string | number>
 
 	/** Marks that a transition opens a row this commit, so the intent drop waits one render. */
 	awaitRow: (waits: boolean) => void
@@ -103,7 +116,8 @@ export type GridEditSession = GridActiveEditStore & {
 	/**
 	 * Records the open state of a sweep. A grid close is spent once its row
 	 * leaves the set. A close that has not landed yet, as under a controlled
-	 * `cell`, stays for a later sweep.
+	 * `cell`, stays for a later sweep. A close that the consumer declines goes at
+	 * the commit that declines it.
 	 */
 	sweep: (state: SweptState) => void
 
@@ -155,11 +169,33 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 
 	let expanded: string | number | null = null
 
+	// Set from the expand of a row until the next commit answers it.
+	let expandWaits = false
+
 	let newRowOpen = false
 
 	let request: CellRequest | null = null
 
 	let heldRow = sessionRow
+
+	const acquired = new Set<string | number>()
+
+	const hold = (row: SessionRow | null) => {
+		heldRow = row
+
+		if (row?.acquired) acquired.add(row.rowKey)
+	}
+
+	hold(sessionRow)
+
+	// The row that the session holds when it holds none that is open: the row of
+	// its cell, which the consumer opened again, else the last row that it opened
+	// itself and that is still open.
+	const openRow = (cell: GridActiveEdit | null): SessionRow | null => {
+		const rowKey = cell ? cell.rowKey : [...acquired].at(-1)
+
+		return rowKey === undefined ? null : { rowKey, acquired: acquired.has(rowKey) }
+	}
 
 	let awaiting = false
 
@@ -189,6 +225,29 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 		emit()
 	}
 
+	// Reads the committed rows as the answer to the opens and the closes before
+	// them.
+	const answerHolds = (open: ReadonlySet<string | number>, cell: GridActiveEdit | null) => {
+		for (const rowKey of acquired) if (!open.has(rowKey)) acquired.delete(rowKey)
+
+		for (const rowKey of gridClosed) if (open.has(rowKey)) gridClosed.delete(rowKey)
+
+		if (!heldRow || !open.has(heldRow.rowKey)) heldRow = openRow(cell)
+	}
+
+	// Reads the committed rows as the answer to an expand, and returns whether
+	// the consumer declined it. A row that closes later keeps its mark, because a
+	// refused save opens the form again.
+	const answerExpand = (open: ReadonlySet<string | number>): boolean => {
+		const declined = expandWaits && expanded !== null && !open.has(expanded)
+
+		expandWaits = false
+
+		if (declined) expanded = null
+
+		return declined
+	}
+
 	const cell = () => (request ? request.to : held)
 
 	return {
@@ -209,12 +268,16 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 
 			heldRows = state.rows
 
+			answerHolds(state.rows, state.cell)
+
+			const declined = answerExpand(state.rows)
+
 			// A controlled `rows` built again with the same keys renders nothing.
 			const same = sameMembers(toldRows, state.rows)
 
 			toldRows = state.rows
 
-			if (!same) emit()
+			if (!same || declined) emit()
 
 			tell(state.cell)
 		},
@@ -228,6 +291,8 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 			emit()
 		},
 		setExpanded: (next) => {
+			expandWaits = next !== null
+
 			if (next === expanded) return
 
 			expanded = next
@@ -248,6 +313,7 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 				discard: null,
 				blur: false,
 				widen: false,
+				land: null,
 			}
 
 			// An exit returns focus, as `endSession` does at event time uncontrolled.
@@ -268,6 +334,10 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 		blurOnSettle: () => {
 			if (request) request.blur = true
 		},
+		onLand: (work) => {
+			if (request) request.land = work
+			else work()
+		},
 		asking: () => request !== null,
 		takeRequest: () => {
 			const taken = request
@@ -278,12 +348,11 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 		},
 
 		sessionRow: () => heldRow,
-		holdRow: (row) => {
-			heldRow = row
-		},
+		holdRow: hold,
 		releaseRow: (rowKey) => {
 			if (heldRow?.rowKey === rowKey) heldRow = null
 		},
+		acquiredRows: () => acquired,
 
 		awaitRow: (waits) => {
 			awaiting = waits

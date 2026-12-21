@@ -93,6 +93,25 @@ describe('takeHistory', () => {
 		expect(result).toEqual({ status: 'stale', history: EMPTY_HISTORY })
 	})
 
+	it('undoes a cell that a refetch gives an equal date or an equal list', () => {
+		const due = {
+			rowKey: 1,
+			columnId: 'due',
+			before: new Date(2026, 0, 1),
+			after: new Date(2026, 0, 2),
+		}
+
+		const tags = { rowKey: 1, columnId: 'tags', before: ['a'], after: ['a', 'b'] }
+
+		const result = takeHistory(
+			recordHistory(EMPTY_HISTORY, [due, tags]),
+			'undo',
+			readFrom({ due: new Date(2026, 0, 2), tags: ['a', 'b'] }),
+		)
+
+		expect(result.status === 'applied' && result.cells).toEqual([due, tags])
+	})
+
 	it('keeps an entry with a drafted cell, and writes nothing', () => {
 		const history = recordHistory(EMPTY_HISTORY, [name, count])
 
