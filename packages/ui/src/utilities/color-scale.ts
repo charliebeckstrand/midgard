@@ -181,7 +181,7 @@ function quantileAt(sorted: number[], p: number): number {
 }
 
 /**
- * The `count - 1` interior cut points splitting `values` into `count`
+ * The interior cut points, at most `count - 1`, splitting `values` into `count`
  * equal-count (quantile) buckets: the value at each `i / count` quantile of the
  * sorted finite values. Empty when there is nothing to split (no finite values,
  * a flat domain, or `count < 2`), so the caller paints a single bin.
@@ -190,7 +190,8 @@ function quantileAt(sorted: number[], p: number): number {
  * share can fill more than one bucket, and its edges then repeat. Such a value
  * keeps one bucket: the repeated edge moves up to the next greater value, so
  * that value starts the next bucket. An edge that then does not pass the edge
- * before it drops, and `values` has fewer than `count` buckets.
+ * before it drops, as does an edge that leaves no value in the bucket below it.
+ * `values` then has fewer than `count` buckets.
  *
  * @internal
  */
@@ -215,23 +216,38 @@ function sortedThresholds(sorted: number[], count: number): number[] {
 
 	let floor = first
 
+	// The place of the first value of the bucket that the next edge closes.
+	let start = 0
+
 	for (let cut = 1; cut < count; cut++) {
 		const quantile = quantileAt(sorted, cut / count)
 
-		const edge = quantile > floor ? quantile : valueAbove(sorted, quantile)
+		const edge =
+			quantile > floor ? quantile : sorted[firstIndex(sorted, (value) => value > quantile)]
 
 		if (edge === undefined || edge <= floor) continue
+
+		const next = firstIndex(sorted, (value) => value >= edge)
+
+		if (next === start) continue
 
 		thresholds.push(edge)
 
 		floor = edge
+
+		start = next
 	}
 
 	return thresholds
 }
 
-/** The least member of the ascending `sorted` that is greater than `value`. @internal */
-function valueAbove(sorted: number[], value: number): number | undefined {
+/**
+ * The first place in the ascending `sorted` whose value passes `test`, or its
+ * length with none. Each value after one that passes must pass too.
+ *
+ * @internal
+ */
+function firstIndex(sorted: number[], test: (value: number) => boolean): number {
 	let low = 0
 
 	let high = sorted.length
@@ -239,11 +255,11 @@ function valueAbove(sorted: number[], value: number): number | undefined {
 	while (low < high) {
 		const middle = (low + high) >> 1
 
-		if ((sorted[middle] as number) > value) high = middle
+		if (test(sorted[middle] as number)) high = middle
 		else low = middle + 1
 	}
 
-	return sorted[low]
+	return low
 }
 
 /**
@@ -293,8 +309,8 @@ export function resolveQuantileBins(
 	const thresholds = sortedThresholds(sorted, Math.max(1, bins ?? colorRange.length))
 
 	// The painted buckets are the edges the data actually produced: `min`, each
-	// threshold, `max`. A flat domain (no thresholds) is one bin, otherwise the
-	// requested count, so a color never maps onto a bucket the data can't fill.
+	// threshold, `max`. A flat domain (no thresholds) is one bin, otherwise at
+	// most the requested count, so a color never maps onto a bucket the data can't fill.
 	const edges = [min, ...thresholds, max]
 
 	return {

@@ -56,6 +56,7 @@ export type ChoroplethChartSeries<T> = {
 	colorName?: string
 	/**
 	 * Bin count for the scale and its legend.
+	 * Quantile bins can be fewer, where regions share a value or are few.
 	 * @defaultValue one bin per `colorRange` stop.
 	 */
 	bins?: number

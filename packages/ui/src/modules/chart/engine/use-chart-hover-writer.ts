@@ -22,7 +22,7 @@ export type ChartHoverWriter = {
 /**
  * The writer of a pointer layer to the shared hover of a chart. The keyboard
  * writes the same hover. A pointer can rest on the plot while the keyboard moves
- * the readout, so a scroll, new data, or an unmount must not touch a readout
+ * the readout. A scroll, new data, or an unmount must then not touch a readout
  * that the pointer does not hold. The last written point tells the two apart. A
  * pointer event takes the hover back with {@link ChartHoverWriter.write}.
  *

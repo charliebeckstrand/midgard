@@ -163,6 +163,12 @@ describe('quantileThresholds', () => {
 		expect(quantileThresholds([0, 0, 0, 0, 0, 0, 0, 1, 2, 3], 4)).toEqual([1])
 	})
 
+	it('drops an edge that leaves no value in the bucket below it', () => {
+		expect(quantileThresholds([0, 0, 1, 1, 1, 1], 4)).toEqual([0.25])
+
+		expect(quantileThresholds([0, 10], 5)).toEqual([2])
+	})
+
 	it('ignores non-finite values when ranking', () => {
 		expect(quantileThresholds([0, Number.NaN, 10], 2)).toEqual([5])
 	})
