@@ -62,8 +62,9 @@ function isInside(word: Element, scroller: Element): boolean {
 }
 
 /**
- * The lit word of a playing Highlight scrolls back into view. Rides the real
- * browser because the claim is scroll and intersection: jsdom lays out nothing.
+ * While the media of a Highlight plays, its lit word scrolls back into view.
+ * Rides the real browser because the claim is scroll and intersection: jsdom
+ * lays out nothing.
  */
 describe('the lit word of a Highlight that plays (real browser)', () => {
 	it('scrolls a lit word out of view into its scroller', async () => {

@@ -2,8 +2,8 @@ import { createRef } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import type { HighlightWord } from '../../components/highlight'
-import { Highlight, HighlightText } from '../../components/highlight'
-import { act, allBySlot, getSlot, renderUI, setupUser } from '../helpers'
+import { Highlight, HighlightSpeech, HighlightText } from '../../components/highlight'
+import { act, allBySlot, getSlot, renderUI, setupUser, stubMatchMedia } from '../helpers'
 
 const WORDS: HighlightWord[] = [
 	{ text: 'The', start: 0, end: 0.5 },
@@ -655,5 +655,64 @@ describe('Highlight', () => {
 		expect(lit(container)).toEqual([])
 
 		expect(allBySlot(container, 'highlight-word')).toHaveLength(2)
+	})
+})
+
+describe('Highlight follow scroll', () => {
+	/** Renders the read-along with a playing audio, and spies on the scroll of each word. */
+	function renderPlaying() {
+		const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+
+		const view = renderReadAlong()
+
+		Object.defineProperty(view.audio, 'paused', { value: false, configurable: true })
+
+		return { ...view, scroll }
+	}
+
+	it('scrolls the lit word with a smooth scroll while the media plays', async () => {
+		const { audio, scroll } = renderPlaying()
+
+		audioAt(audio, 0.7)
+
+		await act(() => Promise.resolve())
+
+		expect(scroll).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' })
+	})
+
+	it('scrolls with no animation when the reader asks for reduced motion', async () => {
+		stubMatchMedia((query) => query.includes('reduce'))
+
+		const { audio, scroll } = renderPlaying()
+
+		audioAt(audio, 0.7)
+
+		await act(() => Promise.resolve())
+
+		expect(scroll).toHaveBeenCalledWith({ block: 'nearest', behavior: 'auto' })
+	})
+
+	it('scrolls the lit word while a speech plays', async () => {
+		const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+
+		const speech = new HighlightSpeech()
+
+		Object.defineProperty(speech, 'paused', { get: () => false })
+
+		Object.defineProperty(speech, 'spoken', { get: () => [1, 1] })
+
+		renderUI(
+			<Highlight speech={speech}>
+				<HighlightText text="The hare ran." />
+			</Highlight>,
+		)
+
+		act(() => {
+			speech.dispatchEvent(new Event('word'))
+		})
+
+		await act(() => Promise.resolve())
+
+		expect(scroll.mock.contexts.at(-1)).toHaveTextContent('hare')
 	})
 })

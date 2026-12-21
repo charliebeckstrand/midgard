@@ -411,9 +411,9 @@ export function Highlight({ words, media, speech, children, ref, ...props }: Hig
 	const reducedMotion = usePrefersReducedMotionReader()
 
 	// While the source plays, a lit word that is not fully in view scrolls in by
-	// the shortest distance, so the reader does not lose the place in a long
-	// text. A word in view moves nothing, and a paused source scrolls nothing,
-	// so the reader can scroll away from a pause or a press.
+	// the shortest distance. Thus the reader keeps the place in a long text. A
+	// word in view moves nothing. A paused source scrolls nothing, so the reader
+	// can scroll away from a pause or a press.
 	useEffect(() => {
 		const word = firstLitWord(lit)
 
