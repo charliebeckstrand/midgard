@@ -79,9 +79,10 @@ export function useToastQueue(
 		[advance],
 	)
 
-	// Takes `id` out of the queue, for a toast that a new call replaced: its time
-	// is no longer up. A new toast under the id of a toast that leaves keeps its
-	// node, so that exit does not end, and the queue goes on.
+	// Takes `id` out of the queue, because its time is no longer up. A new call
+	// replaced the toast, or a click started its countdown again. A new toast can
+	// take the id of a toast that leaves, and the id then stays shown past that
+	// exit. Thus the queue does not wait for the exit, and goes on.
 	const unqueue = useCallback(
 		(id: string) => {
 			queueRef.current = queueRef.current.filter((queued) => queued !== id)
