@@ -85,6 +85,41 @@ function sameTarget(a: OverlayTarget | null, b: OverlayTarget | null): boolean {
 }
 
 /**
+ * The target of the overlay, and the target that it shows. `shown` stays while a
+ * save settles and while the overlay slides out, after the session let it go.
+ * @internal
+ */
+function useOverlayTarget<T>(
+	store: GridEditingSession['activeEditStore'],
+	shows: 'open' | 'expanded',
+	findRow: (rowKey: string | number) => T | undefined,
+	busy: boolean,
+): { target: OverlayTarget | null; shown: OverlayTarget | null } {
+	// The row of the target while the overlay has one. It clears as the session
+	// lets the row go, so the next target is the first open row again. While a
+	// save settles it stays, because a refusal opens the row again.
+	const [held, setHeld] = useState<string | number | null>(null)
+
+	const snapshot = useSyncExternalStore(
+		store.subscribe,
+		() => readTarget(store, shows, held, (rowKey) => findRow(rowKey) !== undefined),
+		() => null,
+	)
+
+	const target = toTarget(snapshot)
+
+	const [shown, setShown] = useState<OverlayTarget | null>(target)
+
+	if (target !== null && !sameTarget(target, shown)) setShown(target)
+
+	const targetKey = target?.rowKey ?? null
+
+	if (targetKey !== held && !(busy && targetKey === null)) setHeld(targetKey)
+
+	return { target, shown }
+}
+
+/**
  * The row that the overlay shows, or `undefined` before the grid has it. A row
  * can leave the grid while the overlay is open, as in a refetch. The overlay
  * then shows the last row that the grid gave for the key. @internal
@@ -193,30 +228,10 @@ export function GridEditOverlay<T>({
 
 	const findRow = rowLookup(source)
 
-	// The row of the target while the overlay has one. It clears as the session
-	// lets the row go, so the next target is the first open row again.
-	const [held, setHeld] = useState<string | number | null>(null)
-
-	const snapshot = useSyncExternalStore(
-		store.subscribe,
-		() => readTarget(store, shows, held, (rowKey) => findRow(rowKey) !== undefined),
-		() => null,
-	)
-
-	const target = toTarget(snapshot)
-
-	// The target that the overlay shows. It stays while a save settles and while
-	// the overlay slides out, after the session let it go.
-	const [shown, setShown] = useState<OverlayTarget | null>(target)
-
-	if (target !== null && !sameTarget(target, shown)) setShown(target)
-
-	const targetKey = target?.rowKey ?? null
-
-	if (targetKey !== held) setHeld(targetKey)
-
 	// Whether a save waits for its commit.
 	const [busy, setBusy] = useState(false)
+
+	const { target, shown } = useOverlayTarget(store, shows, findRow, busy)
 
 	// Whether the overlay has finished opening. The panel reports it once per
 	// arrival through its `onOpenComplete`.

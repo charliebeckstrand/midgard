@@ -576,6 +576,35 @@ describe('Grid editing on a phone, with the rows of the grid', () => {
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 	})
 
+	it('shows the refusal of a save that settles after the row leaves the grid', async () => {
+		const commit = deferred<GridCellRefusal[]>()
+
+		const view = renderOverlayGrid({
+			defaultRows: new Set([1]),
+			onCommit: () => commit.promise,
+		})
+
+		await view.user.type(view.field('Name'), 'x')
+
+		await view.save()
+
+		view.rerender({ rows: rows.slice(1) })
+
+		await act(async () =>
+			commit.resolve([{ rowKey: 1, columnId: 'name', error: 'Enter a different name.' }]),
+		)
+
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled())
+
+		expect(
+			within(screen.getByRole('dialog', { name: 'Edit row 1' })).getByText(
+				'Enter a different name.',
+			),
+		).toBeInTheDocument()
+
+		expect(view.field('Name')).toHaveValue('Alicex')
+	})
+
 	it('keeps the typed values while the open row is out of the grid', async () => {
 		const view = renderOverlayGrid({ defaultRows: new Set([1]) })
 
