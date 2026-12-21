@@ -1318,6 +1318,11 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 *
 	 * A `grid` or a `treegrid` that cannot edit carries `aria-readonly`.
 	 *
+	 * The cursor shows its ring as the browser shows `:focus-visible`: a key in
+	 * the grid shows it, and a press of a pointer hides it. A click or a tap on a
+	 * cell, or on the sort control of a header, seats the cursor with no ring.
+	 * The next key moves the cursor from that cell and shows the ring.
+	 *
 	 * Off by default, so a static table keeps the browser/screen-reader's native
 	 * table navigation; opt in for a spreadsheet-style read-only grid.
 	 * @defaultValue false

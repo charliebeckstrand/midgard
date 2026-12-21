@@ -163,6 +163,12 @@ export type GridNavStore = {
 	/** Seats the cursor on the header cell of a column, by its cursor column index, as a press on it does. */
 	seatHeader: (col: number) => void
 	/**
+	 * Whether the cursor shows its ring. A key in the grid shows it, and a
+	 * press of a pointer hides it, as the browser shows `:focus-visible`. A
+	 * press still seats the cursor, so the next key moves from the pressed cell.
+	 */
+	isShown: () => boolean
+	/**
 	 * Whether the active cell has a change of the cursor to scroll into view.
 	 * The first call after each change returns `true`, and each later call
 	 * `false`. A row that a scroll brings back into a window mounts its active

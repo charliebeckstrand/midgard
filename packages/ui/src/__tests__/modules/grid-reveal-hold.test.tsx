@@ -106,6 +106,7 @@ it('mounts an entering group total closed, and opens it after a flush', () => {
 		seatStop: () => {},
 		cellId: () => '',
 		seatHeader: () => {},
+		isShown: () => false,
 		claimReveal: () => false,
 		publish: () => {},
 	}

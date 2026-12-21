@@ -10,6 +10,7 @@ import { clamp } from '../../utilities/clamp'
 import { createEmitter } from '../../utilities/emitter'
 import { closestFloatingPortal } from '../../utilities/floating-portal-registry'
 import { isActivationKey, isPageKey, pageRows } from '../../utilities/keyboard-navigation'
+import { lastInput } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { noopSubscribe } from '../../utilities/noop'
 import type { PressOwner } from '../../utilities/primary-press'
@@ -90,6 +91,7 @@ const INERT_STORE: GridNavStore = {
 	seatStop: () => {},
 	cellId: () => '',
 	seatHeader: () => {},
+	isShown: () => false,
 	claimReveal: () => false,
 	publish: () => {},
 }
@@ -181,13 +183,32 @@ function useNullableState<T>(): [
 }
 
 /**
+ * Whether the last input on the page is a key, or no input came yet. A
+ * press of a pointer is the other input.
+ */
+function keyInput(): boolean {
+	const input = lastInput()
+
+	return input === null || input === 'keyboard'
+}
+
+/**
  * The active cell of the cursor as an external store. The cells subscribe to
  * it, each to its own flag, and the event handlers read it. The hook writes it
  * in a layout effect, so every reader after a commit sees the value of that
- * commit. @internal
+ * commit.
+ *
+ * The store also holds whether the cursor shows its ring, as the browser
+ * holds `:focus-visible`. A change of the active cell shows the ring after a
+ * key, and hides it after a press of a pointer. A key on the tab stop of the
+ * grid shows the ring, and a press in the grid hides it. Thus a press, such as
+ * a tap on a cell or a click on the sort control of a header, seats the cursor
+ * with no ring. @internal
  */
 function createActiveCursor() {
 	let active: Coord | null = null
+
+	let shown = false
 
 	// The anchor of the cell range, a place in the cursor's order, or `null`
 	// for no range.
@@ -205,11 +226,24 @@ function createActiveCursor() {
 		get: (): Coord | null => active,
 		getAnchor: (): Coord | null => anchor,
 		set: (next: Coord | null, nextAnchor: Coord | null) => {
-			if (next?.row !== active?.row || next?.col !== active?.col) changed++
+			if (next?.row !== active?.row || next?.col !== active?.col) {
+				changed++
+
+				shown = keyInput()
+			}
 
 			active = next
 
 			anchor = nextAnchor
+
+			changes.emit()
+		},
+		isShown: (): boolean => shown,
+		/** Shows the ring of the cursor, or hides it. */
+		show: (next: boolean) => {
+			if (next === shown) return
+
+			shown = next
 
 			changes.emit()
 		},
@@ -865,6 +899,7 @@ export function useGridNavigation({
 		seatStop,
 		cellId,
 		seatHeader,
+		isShown: activeCursor.isShown,
 		claimReveal: activeCursor.claimReveal,
 		publish,
 	}))
@@ -1214,9 +1249,12 @@ export function useGridNavigation({
 	// a press on the header chrome seeds no cursor and scrolls nothing.
 	const pressedRef = useRef(false)
 
+	// A press hides the ring of the cursor (see `createActiveCursor`).
 	const onPointerDown = useCallback(() => {
 		pressedRef.current = true
-	}, [])
+
+		activeCursor.show(false)
+	}, [activeCursor])
 
 	// The cursor follows focus into a control of one of the grid's cells, so it
 	// is always on the cell that holds focus. Escape from the control then gives
@@ -1372,13 +1410,20 @@ export function useGridNavigation({
 	// tab stop alone.
 	const onTableKeyDown = useCallback(
 		(event: KeyboardEvent<HTMLTableElement>) => {
+			// A key in the table shows the ring of the cursor. A key in a portal
+			// that the grid renders, such as the editor sheet of a phone, reaches
+			// the table through the React tree, but it is not in the table.
+			if (event.target instanceof Node && event.currentTarget.contains(event.target)) {
+				activeCursor.show(true)
+			}
+
 			if (event.target === event.currentTarget) {
 				if (onSelectAllKey(event) || onSelectColumnKey(event)) return
 			}
 
 			onKeyDown(event)
 		},
-		[onSelectAllKey, onSelectColumnKey, onKeyDown],
+		[onSelectAllKey, onSelectColumnKey, onKeyDown, activeCursor],
 	)
 
 	const navTableProps: GridNavTableProps | undefined = enabled

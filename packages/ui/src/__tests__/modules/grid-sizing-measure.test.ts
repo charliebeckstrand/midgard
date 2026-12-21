@@ -151,6 +151,7 @@ describe('measureColumns', () => {
 			seatStop: () => {},
 			cellId: () => '',
 			seatHeader: () => {},
+			isShown: () => false,
 			claimReveal: () => false,
 			publish: () => {},
 		}
