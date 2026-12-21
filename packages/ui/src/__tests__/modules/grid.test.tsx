@@ -262,12 +262,12 @@ describe('Grid', () => {
 
 			const sortButton = screen.getByRole('button', { name: 'Sort by Name' })
 
-			expect(sortButton.querySelector(icon)).toBeInTheDocument()
+			expect(sortButton.querySelector(icon)).not.toHaveClass('invisible')
 
-			// The non-active column has no icon.
+			// The non-active column holds a hidden arrow, so its header floor includes the arrow.
 			const ageButton = screen.getByRole('button', { name: 'Sort by Age' })
 
-			expect(ageButton.querySelector('svg')).toBeNull()
+			expect(ageButton.querySelector('svg')).toHaveClass('invisible')
 		})
 
 		it('falls back to the column id in the aria-label when title is not a string', () => {

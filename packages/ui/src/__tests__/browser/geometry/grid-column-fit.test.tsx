@@ -105,7 +105,7 @@ describe('grid column auto-sizing (real browser)', () => {
 			[
 				{ id: 'a', title: 'A', cell: (row) => row.tiny },
 				{ id: 'wide', title: 'Wide', cell: (row) => row.big },
-				{ id: 'b', title: 'B', cell: (row) => row.tiny },
+				{ id: 'b', title: 'A', cell: (row) => row.tiny },
 			],
 			rows,
 		)
@@ -117,7 +117,8 @@ describe('grid column auto-sizing (real browser)', () => {
 			header('a').getBoundingClientRect().width,
 		)
 
-		// …which settle equal to each other (up to the single leftover rounding pixel).
+		// …which settle equal to each other (up to the single leftover rounding pixel). The
+		// two have the same title, because the spare width goes in proportion to the content.
 		expect(header('a').getBoundingClientRect().width).toBeNear(
 			header('b').getBoundingClientRect().width,
 			PIXEL,
@@ -352,6 +353,49 @@ describe('grid column auto-sizing (real browser)', () => {
 
 		// …while its neighbor holds the width it had instead of re-fitting.
 		expect(header('role').getBoundingClientRect().width).toBeGreaterThan(250)
+	})
+
+	it('keeps the title of a sortable column whole when it sorts after "Auto-size this column"', async () => {
+		const { container } = renderUI(
+			<div style={{ width: '600px' }}>
+				<Grid
+					columns={[
+						{ id: 'name', title: 'Leader', cell: (row) => row.tiny, value: (row) => row.tiny },
+						{ id: 'role', title: 'Role', cell: (row) => row.tiny, value: (row) => row.tiny },
+					]}
+					rows={tinyRows}
+					getKey={getKey}
+					sort={{ defaultValue: [] }}
+				/>
+			</div>,
+		)
+
+		const header = present(container.querySelector<HTMLElement>('th[data-grid-col="name"]'), 'th')
+
+		const title = present(header.querySelector<HTMLElement>('[data-grid-content]'), 'title')
+
+		await waitFor(() => expect(header.getBoundingClientRect().width).toBeGreaterThan(250))
+
+		// The column takes the width of its header, which is narrower than its share.
+		menuAction(container, 'name', 'Auto-size this column')
+
+		await waitFor(() => expect(header.getBoundingClientRect().width).toBeLessThan(150))
+
+		const width = header.getBoundingClientRect().width
+
+		present(header.querySelector<HTMLElement>('[data-grid-sort]'), 'sort button').click()
+
+		await waitFor(() => {
+			const arrow = present(header.querySelector<SVGElement>('[data-grid-sort] svg'), 'arrow')
+
+			expect(getComputedStyle(arrow).visibility).toBe('visible')
+		})
+
+		// The floor held the arrow before the sort, so the arrow shows with no truncation
+		// of the title, and the column keeps its width.
+		expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth)
+
+		expect(header.getBoundingClientRect().width).toBeNear(width, HALF_PIXEL)
 	})
 
 	it('"Auto-size this column" re-fits a width-seeded column to its content', async () => {

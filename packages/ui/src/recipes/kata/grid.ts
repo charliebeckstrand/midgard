@@ -453,9 +453,14 @@ export const k = {
 			'[[data-dragging]_&]:hover:not-disabled:not-data-disabled:text-zinc-500',
 			'dark:[[data-dragging]_&]:hover:not-disabled:not-data-disabled:text-zinc-400',
 		],
-		// The sort arrow, which shows only on the column of the active sort. It keeps
-		// its size while the title beside it truncates.
-		icon: [text.default, 'shrink-0'],
+		// The sort arrow. It keeps its size while the title beside it truncates.
+		icon: {
+			base: [text.default, 'shrink-0'],
+			// The arrow of a column that is not sorted. It is hidden, but it keeps its
+			// box. Thus the header floor of a sortable column holds the title and the
+			// arrow, and a sort does not truncate the title.
+			idle: 'invisible',
+		},
 		// Priority number beside the arrow under a multi-column sort: small, muted,
 		// tabular (so digits hold their box), and non-shrinking next to the title.
 		// The digit is the `::after` content, from `data-priority`. The name of the
