@@ -15,7 +15,7 @@ import { useGridRangeDrag } from './use-grid-range-drag'
 
 /**
  * The drag of the fill handle in progress: its source block, the layout of the
- * press, which the indexes of the block count in, and the fill so far.
+ * press, and the fill so far. The indexes of the block count in that layout.
  */
 type FillDrag = {
 	source: GridFillRect
