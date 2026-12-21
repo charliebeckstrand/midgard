@@ -26,14 +26,17 @@ const { border } = sen
  *
  * `variant` sets two custom properties that the orientations read: the block
  * padding of a pair (`--ui-pair-y`) and the width of the divider
- * (`--ui-pair-rule`). A `separated` list pads each pair on each side of its
- * divider. A `plain` list has no divider, and each term after the first has
- * `pt-4` above it at `md`. The cells take their divider color from the list.
+ * (`--ui-pair-rule`). A `separated` list pads each side of each divider, and
+ * not the top of the first pair or the bottom of the last pair, so the gap of
+ * the parent is the only space above and below the list. A `plain` list has
+ * no divider, and each term after the first has `pt-4` above it at `md`. The
+ * cells take their divider color from the list.
  *
  * The text and the block padding take the step of the nearest density scope.
  * Under its term, the details have `pt-1` at `md`. Only the last details of a
- * term pad their bottom, so the details of one term stay together. The `pe-6`
- * gutter of a horizontal term keeps one size at each density step.
+ * term pad their bottom, and only when a term follows, so the details of one
+ * term stay together. The `pe-6` gutter of a horizontal term keeps one size at
+ * each density step.
  */
 const base = [
 	'grid',
@@ -41,7 +44,7 @@ const base = [
 	'[&>dt]:col-start-1',
 	'[&>[data-slot=dl-term]]:grid [&>[data-slot=dl-term]]:grid-rows-subgrid',
 	'[&>[data-slot=dl-details]]:grid [&>[data-slot=dl-details]]:grid-rows-subgrid',
-	'[&>dd:not(:has(+dd))]:pb-(--ui-pair-y)',
+	'[&>dd:has(+dt)]:pb-(--ui-pair-y) [&>dt:last-of-type]:pb-0',
 	'[&>dd+dt]:border-t-(length:--ui-pair-rule)',
 	'[&>dt]:[border-color:inherit] [&>dd]:[border-color:inherit]',
 	dan.space.detail.top,
@@ -53,7 +56,7 @@ export const k = defineKata(
 		variant: {
 			separated: [
 				dan.space.pair.y,
-				'[&>dt]:pt-(--ui-pair-y) [--ui-pair-rule:1px]',
+				'[&>dd+dt]:pt-(--ui-pair-y) [--ui-pair-rule:1px]',
 				...border.color.default,
 			],
 			plain: ['[--ui-pair-y:0px] [--ui-pair-rule:0px]', dan.space.term.top],
@@ -66,12 +69,14 @@ export const k = defineKata(
 			orientation: {
 				horizontal: [
 					'grid-cols-[fit-content(min(50%,--spacing(48)))_minmax(0,1fr)]',
-					'[&>dt]:pe-6 [&>dt]:pb-(--ui-pair-y) [&>dt+dd]:pt-(--ui-pair-y)',
+					'[&>dt]:pe-6 [&>dt]:pb-(--ui-pair-y)',
+					'[&>dt+dd]:pt-0 [&>dd+dt+dd]:pt-(--ui-pair-y)',
 					'[&>dd+dt+dd]:border-t-(length:--ui-pair-rule)',
 				].join(' '),
 				vertical: [
 					'grid-cols-1',
-					'[&>dt]:pe-0 [&>dt]:pb-0 [&>dt+dd]:pt-(--ui-details-top)',
+					'[&>dt]:pe-0 [&>dt]:pb-0',
+					'[&>dt+dd]:pt-(--ui-details-top) [&>dd+dt+dd]:pt-(--ui-details-top)',
 					'[&>dd+dt+dd]:border-t-0',
 				].join(' '),
 			},

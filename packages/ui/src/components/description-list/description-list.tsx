@@ -51,7 +51,8 @@ export type DescriptionListProps = DescriptionListVariants & ComponentProps<'dl'
  * density scope. At `md` the text is `text-sm`, and the details have `pt-1`
  * under their term. A `separated` pair has `py-3` on each side of its divider,
  * and a `plain` pair after the first has `pt-4` above it. The padding is the
- * same in each orientation.
+ * same in each orientation. The list pads no outer edge, so the gap of its
+ * parent is the only space above and below it.
  *
  * @remarks
  * Static leaf with no client boundary: renders in React Server Components. CSS

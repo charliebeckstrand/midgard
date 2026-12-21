@@ -318,7 +318,8 @@
 @source inline('{sm,md,lg,xl,2xl}:grid-cols-[fit-content(min(50%,--spacing(48)))_minmax(0,1fr)]');
 @source inline('{sm,md,lg,xl,2xl}:[&>dt]:pe-{0,6}');
 @source inline('{sm,md,lg,xl,2xl}:[&>dt]:pb-{0,(--ui-pair-y)}');
-@source inline('{sm,md,lg,xl,2xl}:[&>dt+dd]:pt-{(--ui-pair-y),(--ui-details-top)}');
+@source inline('{sm,md,lg,xl,2xl}:[&>dt+dd]:pt-{0,(--ui-details-top)}');
+@source inline('{sm,md,lg,xl,2xl}:[&>dd+dt+dd]:pt-{(--ui-pair-y),(--ui-details-top)}');
 @source inline('{sm,md,lg,xl,2xl}:[&>dd+dt+dd]:border-t-{0,(length:--ui-pair-rule)}');
 /* Stepper `orientation`: the row and the custom properties that it projects onto its parts (`flex-row` and `flex-col` are lines above). */
 @source inline('{sm,md,lg,xl,2xl}:{ps-0,pe-4,pe-0,py-4,py-0}');

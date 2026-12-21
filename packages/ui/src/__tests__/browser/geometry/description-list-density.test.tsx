@@ -13,7 +13,9 @@ import { getSlot, present, renderUI } from '../../helpers'
  * The text, the cell padding, and the row pitch of a DescriptionList take the
  * step of the nearest density scope, in each `variant`. Before, they kept one
  * size at each step (V49). A `separated` pair pads each side of its 1px
- * divider, and a `plain` pair after the first pads only its top.
+ * divider, and a `plain` pair after the first pads only its top. No list pads
+ * its outer edges. Before, a `separated` list padded the top of its first pair
+ * and the bottom of its last pair, which added to the gap of its parent.
  * `skeleton-parity.test.tsx` holds the skeleton to the list at each step.
  */
 
@@ -88,4 +90,32 @@ describe('DescriptionList density', () => {
 			expect(measure(variant, density)).toEqual(EXPECTED[variant][density])
 		},
 	)
+
+	// The gap of the parent is the only space above and below a list, so a list
+	// in a stack has the same space as its siblings.
+	it.each(
+		variants.flatMap((variant) =>
+			(['horizontal', 'vertical'] as const).map((orientation) => [variant, orientation] as const),
+		),
+	)('pads no outer edge of a %s %s list', (variant, orientation) => {
+		const dl = getSlot(renderUI(list(variant, orientation)).container, 'dl')
+
+		const box = dl.getBoundingClientRect()
+
+		const cells = [...dl.children]
+
+		// The cells on the top and the bottom edge: a row of two cells in a
+		// horizontal list, and one cell in a vertical list.
+		const padding = (edge: 'top' | 'bottom') =>
+			cells
+				.filter((cell) => cell.getBoundingClientRect()[edge] === box[edge])
+				.map((cell) => getComputedStyle(cell).getPropertyValue(`padding-${edge}`))
+
+		const count = orientation === 'horizontal' ? 2 : 1
+
+		expect({ top: padding('top'), bottom: padding('bottom') }).toEqual({
+			top: Array(count).fill('0px'),
+			bottom: Array(count).fill('0px'),
+		})
+	})
 })
