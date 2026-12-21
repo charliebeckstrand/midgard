@@ -252,6 +252,29 @@ describe('HighlightSpeech', () => {
 		expect(lit(container)).toEqual([])
 	})
 
+	it('tells two voices of one name apart by their URI', () => {
+		synthesis.voices = [
+			{ ...makeVoice('Alex', 'en-US', true), voiceURI: 'alex-us' },
+			{ ...makeVoice('Alex', 'en-GB', true), voiceURI: 'alex-gb' },
+		]
+
+		const { container, speech } = renderSpeech(new HighlightSpeech({ lang: 'en-US' }))
+
+		act(() => speech.play())
+
+		boundary(0, 4, 4)
+
+		act(() => speech.pause())
+
+		speech.lang = 'en-GB'
+
+		act(() => speech.play())
+
+		expect(synthesis.queue[0]?.voice?.voiceURI).toBe('alex-gb')
+
+		expect(lit(container)).toEqual([])
+	})
+
 	it('speaks from the same word after a pause before the first boundary of a speak', () => {
 		const { container, speech } = renderSpeech()
 
