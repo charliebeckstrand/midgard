@@ -4,6 +4,7 @@ import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode, RefObject } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useKeyedStore } from '../../hooks/use-keyed-store'
+import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { TOUCH_MULTI_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
 import { noop } from '../../utilities/noop'
 import type { HighlightContextValue, HighlightLeaf } from './context'
@@ -241,6 +242,27 @@ function pressTarget(
 	return element ? mediaTarget(element, clock, starts) : null
 }
 
+/** Whether the source of a {@link Highlight} plays now. */
+function isPlaying(
+	speech: HighlightSpeech | undefined,
+	media: RefObject<HighlightMedia | null> | undefined,
+): boolean {
+	if (speech) return !speech.paused
+
+	return media?.current?.paused === false
+}
+
+/** The element of the first lit word in reading order, or `null` for no lit word. */
+function firstLitWord(lit: ReadonlyMap<HighlightLeaf, HighlightRange>): Element | null {
+	const [entry] = lit
+
+	if (!entry) return null
+
+	const [leaf, [first]] = entry
+
+	return leaf.node.current?.querySelectorAll(WORD)[first] ?? null
+}
+
 const readLit =
 	(lit: ReadonlyMap<HighlightLeaf, HighlightRange>) =>
 	(leaf: HighlightLeaf): HighlightRange | null =>
@@ -259,7 +281,8 @@ const readLit =
  * pair lights nothing. An example is a word that the text does not hold. Another
  * example is a common word, such as "the", with no copy near its neighbors.
  * Text that the audio does not speak, such as a caption, stays unlit. In a pause
- * between two words, the word before the pause stays lit. The fill of
+ * between two words, the word before the pause stays lit. While the source
+ * plays, a lit word that is not fully in view scrolls into view. The fill of
  * the lit word is a background, so no glyph moves. The highlight is visual only: the
  * reader hears the word that it marks. A single press on a word that is not
  * lit moves the media to the start of the word, and it does not play or pause
@@ -384,6 +407,30 @@ export function Highlight({ words, media, speech, children, ref, ...props }: Hig
 	const range = spoken ?? layout.ranges[active]
 
 	const lit = useMemo(() => litLeaves(layout.offsets, range), [layout, range])
+
+	const reducedMotion = usePrefersReducedMotionReader()
+
+	// While the source plays, a lit word that is not fully in view scrolls in by
+	// the shortest distance, so the reader does not lose the place in a long
+	// text. A word in view moves nothing, and a paused source scrolls nothing,
+	// so the reader can scroll away from a pause or a press.
+	useEffect(() => {
+		const word = firstLitWord(lit)
+
+		if (!(word && isPlaying(speech, media))) return
+
+		const observer = new IntersectionObserver(([entry]) => {
+			observer.disconnect()
+
+			if (!entry || entry.intersectionRatio >= 1 || !isPlaying(speech, media)) return
+
+			word.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' })
+		})
+
+		observer.observe(word)
+
+		return () => observer.disconnect()
+	}, [lit, media, speech, reducedMotion])
 
 	const store = useKeyedStore(lit, readLit)
 
