@@ -659,7 +659,7 @@ describe('Highlight', () => {
 })
 
 describe('Highlight follow scroll', () => {
-	/** Renders the read-along with a playing audio, and spies on the scroll of each word. */
+	/** Renders the read-along with an audio that plays, and spies on the scroll of each word. */
 	function renderPlaying() {
 		const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
 
@@ -690,6 +690,28 @@ describe('Highlight follow scroll', () => {
 		await act(() => Promise.resolve())
 
 		expect(scroll).toHaveBeenCalledWith({ block: 'nearest', behavior: 'auto' })
+	})
+
+	it('scrolls nothing while a speech is paused', async () => {
+		const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+
+		const speech = new HighlightSpeech()
+
+		Object.defineProperty(speech, 'spoken', { get: () => [1, 1] })
+
+		renderUI(
+			<Highlight speech={speech}>
+				<HighlightText text="The hare ran." />
+			</Highlight>,
+		)
+
+		act(() => {
+			speech.dispatchEvent(new Event('word'))
+		})
+
+		await act(() => Promise.resolve())
+
+		expect(scroll).not.toHaveBeenCalled()
 	})
 
 	it('scrolls the lit word while a speech plays', async () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { HighlightMedia, HighlightWord } from '../../components/highlight'
 import { Highlight, HighlightText } from '../../components/highlight'
 import { act, allBySlot, frames, getSlot, renderUI, waitFor } from '../helpers'
@@ -13,7 +13,7 @@ const WORDS: HighlightWord[] = TEXT.split(' ').map((text, index) => ({
 }))
 
 /** A media whose time and play state a test sets. */
-function makeMedia(paused: boolean): HighlightMedia {
+function makeMedia(paused: boolean): HighlightMedia & { paused: boolean } {
 	return Object.assign(new EventTarget(), {
 		currentTime: 0,
 		paused,
@@ -49,7 +49,7 @@ function renderAt(time: number, { paused }: { paused: boolean }) {
 
 	const words = allBySlot(getSlot(view.container, 'highlight'), 'highlight-word')
 
-	return { scroller, words, seek }
+	return { scroller, words, seek, media }
 }
 
 /** Whether `word` is wholly inside the box of `scroller`. */
@@ -85,9 +85,29 @@ describe('the lit word of a Highlight that plays (real browser)', () => {
 
 		expect(last).toBeGreaterThan(0)
 
+		const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+
 		seek(last + 0.5)
 
 		expect(words[last]).toHaveAttribute('data-active')
+
+		await frames(4)
+
+		expect(scroll).not.toHaveBeenCalled()
+
+		await frames(4)
+
+		expect(scroller.scrollTop).toBe(0)
+	})
+
+	it('scrolls nothing when the media pauses before the check of the word', async () => {
+		const { scroller, words, seek, media } = renderAt(0.5, { paused: false })
+
+		seek(30.5)
+
+		media.paused = true
+
+		expect(words[30]).toHaveAttribute('data-active')
 
 		await frames(4)
 
