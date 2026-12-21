@@ -85,7 +85,8 @@ Then each radio or checkbox needs only its `value`.
 `audio` · `pdf-viewer`
 
 > `Audio` plays an audio with a play button, a seek bar, and the time.
-> It plays through Web Audio, so its time is the time that the reader hears. Its ref is the `AudioPlayback`, which the `media` of a `Highlight` can take.
+> It plays through Web Audio, so its time is the time that the reader hears.
+> Its ref is the `AudioPlayback`, which the `media` of a `Highlight` can take.
 
 ## Loading skeletons
 
