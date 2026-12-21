@@ -60,8 +60,8 @@ export function HighlightMark({
 	variant,
 	color,
 	root,
-	cue = false,
-}: Pick<HighlightContextValue, 'variant' | 'color' | 'root'> & { cue?: boolean }) {
+	cue,
+}: Pick<HighlightContextValue, 'variant' | 'color' | 'root'> & { cue: boolean }) {
 	const node = useRef<HTMLSpanElement>(null)
 
 	const [lines, setLines] = useState<readonly Line[] | null>(null)

@@ -150,5 +150,5 @@ export const k = defineKata({
 			],
 		},
 	},
-	defaults: { lit: false, hovered: false, variant: 'outline', color: 'blue' },
+	defaults: { lit: false, variant: 'outline', color: 'blue' },
 })
