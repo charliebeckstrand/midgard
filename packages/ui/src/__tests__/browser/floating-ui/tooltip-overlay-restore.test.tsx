@@ -240,6 +240,28 @@ describe('a tooltip that a surface hid (real browser)', () => {
 		await screen.findByRole('tooltip')
 	})
 
+	it('keeps the open delay of a hover that starts while a surface is open', async () => {
+		renderUI(
+			<Tooltip delay={5000}>
+				<TooltipTrigger>
+					<Button>Search</Button>
+				</TooltipTrigger>
+				<TooltipContent>Search the document</TooltipContent>
+			</Tooltip>,
+		)
+
+		const close = openSurface()
+
+		await userEvent.hover(screen.getByRole('button', { name: 'Search' }))
+
+		// The surface hid no tooltip, so its close opens none.
+		act(() => close())
+
+		await frames(4)
+
+		expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+	})
+
 	it('keeps a tooltip that Escape dismissed closed when a surface closes', async () => {
 		renderUI(
 			<Tooltip delay={0}>

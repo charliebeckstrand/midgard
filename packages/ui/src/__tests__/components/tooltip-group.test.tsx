@@ -98,14 +98,18 @@ describe('createTooltipGroup', () => {
 
 		const held = vi.fn()
 
+		const second = vi.fn()
+
 		group.open(held)
 
-		group.open(vi.fn())
+		group.open(second)
 
 		group.open(vi.fn())
 
 		// One call from each tooltip that opened after it.
 		expect(held).toHaveBeenCalledTimes(2)
+
+		expect(second).toHaveBeenCalledOnce()
 	})
 
 	it('stays warm when the open tooltip closes in its handover', () => {
