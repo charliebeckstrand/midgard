@@ -111,6 +111,41 @@ describe('grid cursor ring (real browser)', () => {
 		expect(ringed(cell)).toBe(false)
 	})
 
+	// The filter sheet renders in the header cell, so its focused field holds
+	// the ring of the focus, and the cell shows none.
+	it('puts no ring on a header cell while the reader types in its filter sheet', async () => {
+		const filterColumns: GridColumn<Row>[] = [
+			{
+				id: 'name',
+				title: 'Name',
+				cell: (row) => row.name,
+				value: (row) => row.name,
+				filterable: true,
+			},
+		]
+
+		renderUI(<Grid columns={filterColumns} rows={rows} getKey={(row) => row.id} navigable />)
+
+		const header = screen.getByRole('columnheader', { name: /Name/ })
+
+		await userEvent.click(within(header).getByRole('button', { name: 'Filter Name' }))
+
+		await waitFor(() => expect(header).toHaveAttribute('data-active'))
+
+		const field = await waitFor(() =>
+			present(
+				document.querySelector<HTMLElement>('[role=dialog] input:not([type=checkbox])'),
+				'the filter field',
+			),
+		)
+
+		expect(header.contains(field)).toBe(true)
+
+		await userEvent.type(field, 'al')
+
+		expect(ringed(header)).toBe(false)
+	})
+
 	it('puts no ring on a header cell when a press sorts its column', async () => {
 		renderUI(<Grid columns={sortColumns} rows={rows} getKey={(row) => row.id} navigable />)
 
