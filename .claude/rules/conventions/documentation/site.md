@@ -71,6 +71,8 @@ A component page shows no Skeleton and no Glass example.
 `demo-order-boundary.test.ts` and `state-presence-boundary.test.ts` hold the rules.
 
 13.15 An example shows one case of one feature, at fixed props, with no control whose only job is to drive the demo.
+It shows one instance at the default size and variant, not a row of each size or each variant.
+A prop that the Playground covers gets no example of its own; a prop that no Playground reaches keeps its example.
 A value that the reader must drive goes in the `controls` of `Example`, and the frame gives Reset and Replay (`demo-remount-boundary.test.ts`).
 
 13.16 A chart in a chat demo that keeps its aspect ratio is in a `ResizablePanel` (`chat-chart-frame-boundary.test.ts`).
