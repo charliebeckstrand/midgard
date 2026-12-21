@@ -14,6 +14,7 @@ import {
 	MenuSub,
 	MenuText,
 	MenuTrigger,
+	useMenuActions,
 } from '../../components/menu'
 import { MenuCappedContext } from '../../components/menu/context'
 import { MenuPointerLevel } from '../../components/menu/menu-pointer-level'
@@ -1968,6 +1969,47 @@ describe('Menu context-menu mode', () => {
 		fireEvent.contextMenu(getSlot(container, 'menu'), { clientX: 50, clientY: 80 })
 
 		expect(screen.getByRole('menu', { name: 'Row actions' })).toBeInTheDocument()
+	})
+
+	// A surface inside the menu, such as the grid, opens it through `openAt` and
+	// not through the handlers of the wrapper, so the menu itself refuses it.
+	it('reports no open from openAt while the menu is disabled', () => {
+		const onOpenChange = vi.fn()
+
+		function Opener() {
+			const { openAt } = useMenuActions()
+
+			return (
+				<button type="button" onClick={(event) => openAt(event.currentTarget, 0, 0)}>
+					Open
+				</button>
+			)
+		}
+
+		const menu = (disabled: boolean) => (
+			<Menu disabled={disabled} onOpenChange={onOpenChange}>
+				<Opener />
+				<MenuContent>
+					<MenuItem>Item</MenuItem>
+				</MenuContent>
+			</Menu>
+		)
+
+		const { rerender } = renderUI(menu(true))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+
+		expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+
+		rerender(menu(false))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+
+		expect(onOpenChange.mock.calls).toEqual([[true]])
+
+		expect(screen.getByRole('menu')).toBeInTheDocument()
 	})
 
 	it('does not open from a contextmenu event when placement is provided (dropdown mode)', () => {
