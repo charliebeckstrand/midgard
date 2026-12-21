@@ -453,6 +453,32 @@ describe('Chart context menu', () => {
 			expect(items).toHaveBeenLastCalledWith({ index: 0, label: 'Q1' })
 		})
 
+		it('targets no column on a value rule of a chart that snaps', () => {
+			const items = drillItems()
+
+			const { container } = renderUI(
+				<LineChart
+					aria-label="Revenue by quarter"
+					data={data}
+					series={[...series]}
+					width={400}
+					crosshair={{ snap: true }}
+					references={[{ value: 30 }]}
+					contextMenu={{ items }}
+				/>,
+			)
+
+			// The rule is far above the low point of Q1.
+			const rule = getSlot(container, 'chart-reference-line').querySelector('line')
+
+			fireEvent.contextMenu(getSlot(container, 'chart-hit'), {
+				clientX: 60,
+				clientY: Number(rule?.getAttribute('y1')),
+			})
+
+			expect(items).toHaveBeenLastCalledWith({ index: null, label: null })
+		})
+
 		it('targets the slice under its own point', () => {
 			const items = drillItems()
 
