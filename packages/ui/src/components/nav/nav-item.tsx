@@ -44,7 +44,7 @@ export type NavMenuItemProps = OmitEach<NavItemProps, 'value'> & {
  * the item does not change the selection or close the offcanvas. In a
  * {@link NavBar}, the item that is current at the mount is the initial scroll
  * target of the row (`scroll-initial-target`), so the first layout puts it in
- * view.
+ * view. An item that becomes current later scrolls into view.
  *
  * The height, the text, and the icon take the step of the nearest density
  * scope. At `md` the item is `p-2` with `text-base` and a `size-5` icon. Each

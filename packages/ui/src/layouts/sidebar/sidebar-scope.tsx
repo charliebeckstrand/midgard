@@ -53,15 +53,17 @@ const messages = defineMessages({
 const IGNORE_TAKEN_OR_FIELD: KeybindingFilter = (event) =>
 	event.defaultPrevented || defaultKeybindingsHandlerIgnore(event)
 
+// The current item of the navigation. A Tab, a Segment item, and a tab panel in the
+// sidebar have `data-current` too, and each has a role.
+const CURRENT_ITEM = '[data-current]:not([role="tab"], [role="radio"], [role="tabpanel"])'
+
 // Brings the current item into view when the drawer mounts its panel. A
 // function at module scope keeps one identity, so a render of the layout does
 // not detach and attach the ref, and scroll again.
 function scrollToCurrent(node: HTMLDivElement | null) {
 	if (!node) return
 
-	// A Tab in the sidebar has `data-current` too, so the query reads the mark that
-	// only a navigation item has.
-	const current = node.querySelector<HTMLElement>('[aria-current]')
+	const current = node.querySelector<HTMLElement>(CURRENT_ITEM)
 
 	if (current) scrollWithin(current, { block: 'center' })
 }

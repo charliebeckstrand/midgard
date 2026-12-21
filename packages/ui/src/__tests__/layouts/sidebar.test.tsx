@@ -706,9 +706,14 @@ describe('SidebarLayout offcanvas mode', () => {
 		const layout = (navbar: string) => (
 			<SidebarLayout
 				sidebar={
-					<a href="/" aria-current="page">
-						Home
-					</a>
+					<>
+						<button type="button" role="tab" data-current="">
+							Files
+						</button>
+						<a href="/" data-current="">
+							Home
+						</a>
+					</>
 				}
 				navbar={navbar}
 			>
@@ -724,9 +729,12 @@ describe('SidebarLayout offcanvas mode', () => {
 
 		rerender(layout('Three'))
 
-		const current = lookup.mock.calls.filter(([selector]) => selector === '[aria-current]')
+		const found = lookup.mock.results.flatMap(({ value }, index) =>
+			lookup.mock.calls[index]?.[0].startsWith('[data-current]') ? [value] : [],
+		)
 
-		expect(current).toHaveLength(1)
+		// One lookup, which passes over the current tab.
+		expect(found.map((element) => element?.textContent)).toEqual(['Home'])
 	})
 })
 
