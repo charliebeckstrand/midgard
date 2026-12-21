@@ -10,6 +10,7 @@ import type { PlotRect } from './chart-orientation'
 import type { ChartTooltipTrigger } from './chart-tooltip'
 import type { ChartMarkRef, ChartTarget } from './context'
 import { markTarget, targetMark, useChartActions, useChartHoverStore } from './context'
+import { useChartHoverWriter } from './use-chart-hover-writer'
 
 /** The handlers {@link useChartPointer} spreads onto the hit layer's rect. @internal */
 export type ChartPointerHandlers = {
@@ -22,6 +23,7 @@ export type ChartPointerHandlers = {
 	onPointerCancel?: () => void
 	onTouchEnd?: (event: TouchEvent<SVGRectElement>) => void
 	onClick?: (event: MouseEvent<SVGRectElement>) => void
+	onContextMenu?: (event: MouseEvent<SVGRectElement>) => void
 }
 
 /**
@@ -41,6 +43,11 @@ export function toFrame(plot: PlotRect, box: DOMRect, clientX: number, clientY: 
 		x: plot.x + (box.width > 0 ? (dx / box.width) * plot.width : dx),
 		y: plot.y + (box.height > 0 ? (dy / box.height) * plot.height : dy),
 	}
+}
+
+/** Whether a viewport point is outside `box`. @internal */
+function isOutside(box: DOMRect, clientX: number, clientY: number): boolean {
+	return clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom
 }
 
 /** The mark under a frame point, fed the held mark and the resolved category. @internal */
@@ -89,6 +96,13 @@ export type ChartPointerOptions = {
 	 * emphasis to the stop the tooltip anchors in that column.
 	 */
 	markAt: ChartTargetAt
+	/**
+	 * The hover index of a mark, for a chart where a mark under the pointer can
+	 * belong to another index than the one `resolveIndex` gives. A wide bubble
+	 * reaches over the columns beside its own. The mark then names the index, so
+	 * the readout reads the mark that the emphasis lights. Memoize it.
+	 */
+	markIndex?: (mark: ChartMarkRef) => number | null
 	/** @defaultValue 'hover' */
 	trigger?: ChartTooltipTrigger
 	/** Whether the readout snaps, so it reads off the marks too. @defaultValue false */
@@ -110,7 +124,8 @@ export type ChartPointerOptions = {
  * index is the category `resolveIndex` returns for the frame point. That is a
  * band for the cartesian charts, or the nearest unique-x column for a scatter.
  * Entry resolves the same way as movement. Leaving the layer clears both, and
- * so does an unmount under the pointer. The chart's `markAt` hit test rides along, gating the
+ * so does an unmount under the pointer. A readout that the keyboard took stays
+ * ({@link useChartHoverWriter}). The chart's `markAt` hit test rides along, gating the
  * tooltip to the marks while the index keeps the crosshair tracking everywhere.
  *
  * A scroll slides the plot under a stationary pointer without firing a pointer
@@ -150,6 +165,7 @@ export function useChartPointer({
 	plot,
 	resolveIndex,
 	markAt,
+	markIndex,
 	trigger = 'hover',
 	snaps = false,
 	onIndexClick,
@@ -159,11 +175,11 @@ export function useChartPointer({
 	// shown index only in a click, so a pointer move does not render it.
 	const hoverStore = useChartHoverStore()
 
-	const set = hoverStore.set
+	const { write, isTaken, release } = useChartHoverWriter()
 
-	// The setter alone, which keeps its identity: a crossing from mark to mark
+	// The setters alone, which keep their identity: a crossing from mark to mark
 	// renders the marks, not this hit layer.
-	const { point: setPointed } = useChartActions()
+	const { point: setPointed, targetMenu } = useChartActions()
 
 	const ref = useRef<SVGRectElement>(null)
 
@@ -190,17 +206,21 @@ export function useChartPointer({
 
 			const { x, y } = toFrame(plot, box, clientX, clientY)
 
-			const index = resolveIndex(x, y)
+			const column = resolveIndex(x, y)
 
-			const target = markAt(x, y, held.current, index)
+			const target = markAt(x, y, held.current, column)
+
+			const mark = targetMark(target)
+
+			const index = (mark && markIndex?.(mark)) ?? column
 
 			const onData = target?.data === true
 
 			const onRules = target !== null && !onData
 
-			return { box, x, y, index, target, mark: targetMark(target), onRules, onData }
+			return { box, x, y, index, target, mark, onRules, onData }
 		},
-		[plot, resolveIndex, markAt],
+		[plot, resolveIndex, markAt, markIndex],
 	)
 
 	// Every write to the pointed target goes through here, so the held ref never
@@ -214,18 +234,12 @@ export function useChartPointer({
 		[setPointed],
 	)
 
-	// Whether the pointer is currently over the hit layer. The shared hover is also
-	// written by the keyboard, so the scroll rescue reads this to tell a
-	// pointer-owned readout (which it must hide and re-resolve) from a
-	// keyboard-owned one, which a scroll must leave alone.
+	// Whether the pointer is currently over the hit layer.
 	const pointerInside = useRef(false)
 
 	// The last viewport point the pointer tracked. A data change or a resize under
 	// a resting pointer re-resolves from it, where no pointer event fires.
 	const lastPointer = useRef<{ x: number; y: number } | null>(null)
-
-	// Whether a click of the pointer pinned the shown readout.
-	const pinned = useRef(false)
 
 	// The layer can unmount under the pointer: the data goes empty, the tier
 	// drops to spark, or nothing reads the pointer any more. No pointer event
@@ -233,30 +247,34 @@ export function useChartPointer({
 	// keyboard holds stays.
 	useEffect(
 		() => () => {
-			if (pointerInside.current || pinned.current) set(null, null)
+			release()
 
 			point(null)
 		},
-		[set, point],
+		[release, point],
 	)
 
 	// Resolve hover from a viewport point against the hit element's live box, so
 	// a live pointer move and a post-scroll settle share one hit path. A live move
 	// only fires within the box; a settle can land off it after the plot slid out
-	// from under the pointer, so `guard` clears rather than snapping to an edge band.
+	// from under the pointer, so `settled` clears rather than snapping to an edge
+	// band. A settle also leaves a readout that the keyboard took.
 	const track = useCallback(
-		(clientX: number, clientY: number, guard: boolean) => {
+		(clientX: number, clientY: number, settled: boolean) => {
+			if (settled && isTaken()) {
+				point(null)
+
+				return
+			}
+
 			const hit = hitAt(clientX, clientY)
 
 			if (hit === null) return
 
 			const { box, x, y, index } = hit
 
-			if (
-				guard &&
-				(clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom)
-			) {
-				set(null, null)
+			if (settled && isOutside(box, clientX, clientY)) {
+				write(null, null)
 
 				point(null)
 
@@ -264,22 +282,13 @@ export function useChartPointer({
 			}
 
 			// On value rules alone, the category readout and the crosshair stand down.
-			if (hit.onRules) set(null, null)
-			else set(index, { x, y }, hit.onData)
+			if (hit.onRules) write(null, null)
+			else write(index, { x, y }, hit.onData)
 
 			point(hit.target)
 		},
-		[hitAt, set, point],
+		[hitAt, isTaken, write, point],
 	)
-
-	// A new hit path (the data, the plot, or the marks changed) re-resolves a
-	// resting pointer. Otherwise the readout and the pointed mark keep an index the
-	// new data does not have. A pinned click readout has no pointer to re-read.
-	useEffect(() => {
-		const at = lastPointer.current
-
-		if (pointerInside.current && at !== null) track(at.x, at.y, true)
-	}, [track])
 
 	// A click pins the band under it; clicking the shown band again clears it, so
 	// the same gesture toggles the readout. No guard: a click always lands inside.
@@ -298,16 +307,14 @@ export function useChartPointer({
 			// Toggle the shown category off; and a click that would read nothing (off
 			// the marks on a chart that doesn't snap) dismisses rather than pinning a
 			// hidden one, so the next click of a real mark still opens it.
-			pinned.current = !(index === hoverStore.get().index || !(snaps || onData))
-
-			if (pinned.current) set(index, { x, y }, onData)
-			else set(null, null)
+			if (index === hoverStore.get().index || !(snaps || onData)) write(null, null)
+			else write(index, { x, y }, onData)
 
 			if (index !== null) onIndexClick?.(index, press)
 
 			if (mark !== null) onMarkClick?.(mark, press)
 		},
-		[hitAt, snaps, hoverStore, set, onIndexClick, onMarkClick],
+		[hitAt, snaps, hoverStore, write, onIndexClick, onMarkClick],
 	)
 
 	// The hover trigger's activation click: resolve the band under the click and
@@ -335,19 +342,36 @@ export function useChartPointer({
 	// gives that attribute the pointer cursor. The write goes straight to the node, so
 	// tracking the marks never re-renders the plot. A snapping chart reads a click
 	// anywhere, so a static class carries its cursor and this leaves it be.
+	// A band click reads anywhere, as a snap does, so the class keeps the cursor.
+	const readsAnywhere = snaps || onIndexClick !== undefined
+
 	const pointCursor = useCallback(
-		(clientX: number, clientY: number) => {
+		(clientX: number, clientY: number, settled: boolean) => {
 			const hit = hitAt(clientX, clientY)
 
 			if (hit === null) return
 
-			point(hit.target)
+			const inside = !settled || !isOutside(hit.box, clientX, clientY)
 
-			// A band click reads anywhere, as a snap does, so the class keeps the cursor.
-			if (!snaps && !onIndexClick) ref.current?.toggleAttribute('data-hit', hit.onData)
+			point(inside ? hit.target : null)
+
+			if (!readsAnywhere) ref.current?.toggleAttribute('data-hit', inside && hit.onData)
 		},
-		[hitAt, snaps, onIndexClick, point],
+		[hitAt, readsAnywhere, point],
 	)
+
+	// A new hit path (the data, the plot, or the marks changed) re-resolves a
+	// resting pointer. Otherwise the readout and the pointed mark keep an index the
+	// new data does not have. A pinned click readout has no pointer to re-read, so
+	// there only the pointed mark resolves again.
+	useEffect(() => {
+		const at = lastPointer.current
+
+		if (!pointerInside.current || at === null) return
+
+		if (trigger === 'click') pointCursor(at.x, at.y, true)
+		else track(at.x, at.y, true)
+	}, [trigger, track, pointCursor])
 
 	// The scroll rescue only re-resolves while the pointer is engaged; a
 	// keyboard-owned readout has no pointer to re-read and must survive the scroll.
@@ -363,12 +387,12 @@ export function useChartPointer({
 	)
 
 	const clear = useCallback(() => {
-		if (pointerInside.current) {
-			set(null, null)
+		if (!pointerInside.current) return
 
-			point(null)
-		}
-	}, [set, point])
+		release()
+
+		point(null)
+	}, [release, point])
 
 	// The scroll rescue is a hover affordance. A pinned click readout keeps its
 	// document position and scrolls with the plot, so the rescue stands down
@@ -378,9 +402,26 @@ export function useChartPointer({
 	// A touch activates from its tap, and a mouse or a pen from its click.
 	const touch = useTouchTap((x, y, count) => activate(x, y, tapPress(count)))
 
+	// The pointer is over the hit layer, at the point of `event`.
+	const rest = (event: PointerEvent<SVGRectElement>) => {
+		pointerInside.current = true
+
+		lastPointer.current = { x: event.clientX, y: event.clientY }
+	}
+
+	// The menu targets the index under its own point, where a readout would show. A
+	// touch hold opens the menu too, and it leaves no hover to read. It comes after
+	// the capture of the frame, which drops the target of the last menu.
+	const onContextMenu = (event: MouseEvent<SVGRectElement>) => {
+		const hit = hitAt(event.clientX, event.clientY)
+
+		if (hit !== null && !hit.onRules && (hit.onData || snaps)) targetMenu(hit.index)
+	}
+
 	if (trigger === 'click') {
 		return {
 			ref,
+			onContextMenu,
 			// A touch reads nothing from the chart. A tap only activates, and its
 			// click is canceled, so it does not pin the readout.
 			onPointerDown: touch.onPointerDown,
@@ -395,9 +436,15 @@ export function useChartPointer({
 			onPointerMove: (event) => {
 				touch.onPointerMove(event)
 
-				if (event.pointerType !== 'touch') pointCursor(event.clientX, event.clientY)
+				if (event.pointerType === 'touch') return
+
+				rest(event)
+
+				pointCursor(event.clientX, event.clientY, false)
 			},
 			onPointerLeave: () => {
+				pointerInside.current = false
+
 				ref.current?.removeAttribute('data-hit')
 
 				point(null)
@@ -410,15 +457,14 @@ export function useChartPointer({
 	const follow = (event: PointerEvent<SVGRectElement>) => {
 		if (event.pointerType === 'touch') return
 
-		pointerInside.current = true
-
-		lastPointer.current = { x: event.clientX, y: event.clientY }
+		rest(event)
 
 		track(event.clientX, event.clientY, false)
 	}
 
 	return {
 		ref,
+		onContextMenu,
 		// Activation only: the tracked readout stays hover-owned. A touch
 		// activates from its tap, and its click is canceled.
 		...(onIndexClick || onMarkClick
@@ -443,7 +489,7 @@ export function useChartPointer({
 
 			pointerInside.current = false
 
-			set(null, null)
+			release()
 
 			point(null)
 		},

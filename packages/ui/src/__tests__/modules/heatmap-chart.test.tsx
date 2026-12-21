@@ -1107,7 +1107,7 @@ describe('HeatmapChart context menu', () => {
 		// The bottom-left cell, Tue at hour 9: row 1 and column 0 of two columns.
 		fireEvent.pointerMove(hit, { clientX: 130, clientY: 200 })
 
-		fireEvent.contextMenu(hit)
+		fireEvent.contextMenu(hit, { clientX: 130, clientY: 200 })
 
 		expect(items).toHaveBeenLastCalledWith({ index: 2, label: '9, Tue' })
 	})

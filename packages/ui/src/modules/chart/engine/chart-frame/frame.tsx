@@ -423,14 +423,14 @@ function useSeriesEmphasis(
 }
 
 /**
- * The index a right-click targets. It is the hovered category while the
- * pointer is on a mark. A chart that snaps reads the whole column, so there it
- * is the hovered category anywhere. Off every mark it is `null`, so a per-mark
- * menu item does not show on bare plot.
+ * The index that the context menu of a key press targets: the category of the
+ * shown readout, which is that of the keyboard cursor. It is `null` with no
+ * readout, so a per-mark menu item does not show. A menu that a pointer opens
+ * takes its target from the mark under it ({@link ChartActions.targetMenu}).
  *
  * @internal
  */
-function menuTarget(hover: ChartHoverState, snaps: boolean): number | null {
+function keyMenuTarget(hover: ChartHoverState, snaps: boolean): number | null {
 	return hover.onData || snaps ? hover.index : null
 }
 
@@ -860,7 +860,12 @@ export function ChartFrame({
 
 	// The setters keep their identity, so the value does too.
 	const actions = useMemo<ChartActions>(
-		() => ({ point, pointReference: setPointerReference, focusSeries: setSeriesFocus }),
+		() => ({
+			point,
+			pointReference: setPointerReference,
+			focusSeries: setSeriesFocus,
+			targetMenu: setMenuIndex,
+		}),
 		[point, setSeriesFocus],
 	)
 
@@ -1084,7 +1089,13 @@ export function ChartFrame({
 			data-content-height={dataAttr(capped)}
 			// Capture phase, so the snapshot lands before the menu's own handler opens it: the menu then
 			// renders from a target that stays put however the pointer travels while it is open.
-			onContextMenuCapture={() => setMenuIndex(menuTarget(hoverStore.get(), snap != null))}
+			// A menu key fires the event at the focused plot region itself. Any other event starts
+			// with no target, and the mark under its point then sets one.
+			onContextMenuCapture={(event) =>
+				setMenuIndex(
+					event.target === ref.current ? keyMenuTarget(hoverStore.get(), snap != null) : null,
+				)
+			}
 			// A held touch selects no text on the page, a chart with no context menu included.
 			// The hold of the context menu itself starts on the menu surface around the root.
 			onPointerDown={holdTextSelection}

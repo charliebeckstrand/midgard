@@ -839,6 +839,48 @@ describe('BubbleChart', () => {
 		expect(onPointClick).toHaveBeenCalledWith({ series: 0, datum: 2 }, CLICK)
 	})
 
+	it('reads the disc under the pointer, not the point of the nearest column', () => {
+		// The wide disc at 50 reaches over the column of the small disc at 52.
+		const { container } = renderUI(
+			<BubbleChart
+				aria-label="Dwell against distance"
+				width={480}
+				data={[
+					{ distance: 0, dwell: 0, weight: 1 },
+					{ distance: 50, dwell: 50, weight: 100 },
+					{ distance: 52, dwell: 90, weight: 1 },
+					{ distance: 100, dwell: 100, weight: 1 },
+				]}
+				series={[{ xKey: 'distance', yKey: 'dwell', sizeKey: 'weight', yName: 'Dwell' }]}
+			/>,
+		)
+
+		const wide = present(
+			points(container).toSorted(
+				(a, b) => Number(b.getAttribute('r')) - Number(a.getAttribute('r')),
+			)[0],
+			'the wide disc',
+		)
+
+		const hit = getSlot(container, 'chart-hit')
+
+		// On the right half of the wide disc, past the center of the small one. A box
+		// with no size maps a client point by its offset from the plot.
+		fireEvent.pointerMove(hit, {
+			clientX:
+				Number(wide.getAttribute('cx')) +
+				Number(wide.getAttribute('r')) * 0.8 -
+				Number(hit.getAttribute('x')),
+			clientY: Number(wide.getAttribute('cy')) - Number(hit.getAttribute('y')),
+		})
+
+		const text = getSlot(container, 'tooltip-content').textContent
+
+		expect(text).toContain('50')
+
+		expect(text).not.toContain('52')
+	})
+
 	it('keeps a prop that the scatter does not take off the plot region', () => {
 		// `BubbleChart` hands every prop to the scatter, and the scatter takes no
 		// `texture`. The frame picks the accessible name alone for its plot region.
