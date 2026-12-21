@@ -1,5 +1,5 @@
-import { describe, expect } from 'vitest'
-import { announce } from '../../core/announcer'
+import { describe, expect, vi } from 'vitest'
+import { __resetAnnouncer, announce } from '../../core/announcer'
 import { flushAnnouncer, liveRegion } from '../helpers'
 import { it } from '../helpers/fake-clock'
 
@@ -134,6 +134,18 @@ describe('announce', () => {
 		await flushMicrotasks()
 
 		expect(liveRegion('polite')?.textContent).toBe('two')
+	})
+
+	// The setup resets the announcer after each case, but the frame of a new region stays. In a
+	// later case with a fake clock, a timer from that frame would be on the clock of that case.
+	it('starts no timer in the frame that follows a reset', async ({ clock }) => {
+		announce('Saved')
+
+		__resetAnnouncer()
+
+		await clock.nextFrame()
+
+		expect(vi.getTimerCount()).toBe(0)
 	})
 
 	it('ignores an empty message', async () => {
