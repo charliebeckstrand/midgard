@@ -125,10 +125,10 @@ export function useGridRowManager({ config, naturalGroups }: GridRowManagerOptio
 		[setOverlay, overlay, overlayByKey],
 	)
 
-	const recolor = useCallback(
-		(key: string | number, color: PaletteColor | undefined) =>
-			commitFrom(managerGroups, { key, color }),
-		[commitFrom, managerGroups],
+	// The group menu can stay open while the groups change, so the recolor reads
+	// the groups of the time that it runs.
+	const recolor = useStableEvent((key: string | number, color: PaletteColor | undefined) =>
+		commitFrom(managerGroups, { key, color }),
 	)
 
 	const reorderGroups = useCallback(

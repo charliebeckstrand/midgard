@@ -440,6 +440,7 @@ export function useGridDataRender<T>(
 		exportable,
 		columns: visibleColumns,
 		rows: exportedRows,
+		wrapperRef,
 	})
 
 	// The direction of the grid, read from its wrapper. The dialogs portal out of

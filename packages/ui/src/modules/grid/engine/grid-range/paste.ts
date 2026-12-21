@@ -2,6 +2,7 @@ import { reduceNumbers } from '../../../../utilities/aggregate'
 import { parseNumeric } from '../../../../utilities/parse-numeric'
 import { inferEditorKind } from '../grid-edit/utilities'
 import type { GridRowStep } from './range'
+import { readIsoDay } from './series'
 
 /**
  * One cell that a paste writes: a data row index, a data column index, and the
@@ -136,35 +137,69 @@ const BOOLEAN_TEXT = new Map([
 	['0', false],
 ])
 
+/** A number in the exponent form, as a copy writes a very small or a very large number. */
+const EXPONENT_NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)e[+-]?\d+$/i
+
+/** The number of a text, as sort and filter read it, or in the exponent form. */
+function readNumber(text: string): number | null {
+	return parseNumeric(EXPONENT_NUMBER.test(text) ? Number(text) : text)
+}
+
+/** The start of an ISO date with a time, as a copy writes a `Date`. */
+const ISO_INSTANT = /^(?:\d{4}|[+-]\d{6})-\d{2}-\d{2}T/
+
+/** The `Date` of an ISO date, with or without a time, or `null` for any other text. */
+function readDate(text: string): Date | null {
+	if (!ISO_INSTANT.test(text)) return readIsoDay(text)
+
+	const date = new Date(text)
+
+	return Number.isNaN(date.getTime()) ? null : date
+}
+
+/** The value of a text in the kind of `like`, a value that is no text, or `null` when it does not fit. */
+function readAs(text: string, like: unknown): unknown {
+	if (typeof like === 'number') return readNumber(text)
+
+	if (typeof like === 'boolean') return BOOLEAN_TEXT.get(text.toLowerCase()) ?? null
+
+	return like instanceof Date ? readDate(text) : null
+}
+
 /**
  * The value of a pasted text in a cell whose value is `current`, or `null`
- * when the text does not fit the kind of that value. A number cell reads a
- * number as sort and filter read it. A yes/no cell reads `true`, `false`,
- * `yes`, `no`, `1`, or `0`, in any case. A text cell takes the text as it is.
+ * when the text does not fit the kind of that value. An empty cell (`null` or
+ * `undefined`) reads its kind from `sample`, a value of its column.
+ *
+ * A number cell reads a number as sort and filter read it, or in the exponent
+ * form of a copy. A yes/no cell reads `true`, `false`, `yes`, `no`, `1`, or
+ * `0`, in any case. A cell that holds a `Date` reads an ISO date: a copy with
+ * its time, or `YYYY-MM-DD` as local midnight. A text cell takes the text as
+ * it is. No text fits a cell that holds another object.
+ *
  * An empty text clears each cell that does not hold a string, such as a
  * number, a yes/no, or a date cell, as its editor does when it is empty. It
  * writes `undefined`, not `''`, so the clear does not make the cell a text
  * cell. An empty text keeps an empty cell (`null` or `undefined`) as it is.
  * @internal
  */
-export function coercePaste(text: string, current: unknown): { value: unknown } | null {
+export function coercePaste(
+	text: string,
+	current: unknown,
+	sample?: unknown,
+): { value: unknown } | null {
 	const trimmed = text.trim()
 
 	if (trimmed === '' && typeof current !== 'string') {
 		return { value: current == null ? current : undefined }
 	}
 
-	const kind = inferEditorKind(current)
+	const like = current ?? sample
 
-	if (kind === 'text') return { value: text }
+	// The text editor also edits an object, but an object is no text.
+	if (inferEditorKind(like) === 'text' && !(like instanceof Object)) return { value: text }
 
-	if (kind === 'number') {
-		const value = parseNumeric(trimmed)
+	const value = readAs(trimmed, like)
 
-		return value === null ? null : { value }
-	}
-
-	const value = BOOLEAN_TEXT.get(trimmed.toLowerCase())
-
-	return value === undefined ? null : { value }
+	return value === null ? null : { value }
 }

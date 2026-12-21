@@ -33,20 +33,24 @@ function sheetCell(reference: string, value: unknown): string {
 	return `<c r="${reference}" t="inlineStr"><is><t xml:space="preserve">${escapeSheetText(text)}</t></is></c>`
 }
 
-/** Text that reads as an OOXML escape, such as `_x0041_`. */
-const OOXML_ESCAPE = /_x([0-9A-Fa-f]{4})_/g
+/**
+ * The underscore that can start an OOXML escape, such as `_x0041_`. The
+ * underscore at the end of the escape is not part of the match, because it can
+ * start the next one, or come from the escape of a forbidden character.
+ */
+const OOXML_ESCAPE_START = /_(?=x[0-9A-Fa-f]{4})/g
 
 /**
  * Escapes cell text for a worksheet. A code point that XML forbids (see
  * `isForbidden`) makes the sheet invalid XML, so it becomes the OOXML escape
- * `_xHHHH_`, which Excel reads back as the character. Text that already reads
+ * `_xHHHH_`, which Excel reads back as the character. Text that already starts
  * as such an escape keeps its underscore as `_x005F_`, so Excel does not
  * decode it.
  *
  * @internal
  */
 function escapeSheetText(text: string): string {
-	return escapeXml(encodeForbidden(text.replace(OOXML_ESCAPE, '_x005F_x$1_')))
+	return escapeXml(encodeForbidden(text.replace(OOXML_ESCAPE_START, '_x005F_')))
 }
 
 function isHighSurrogate(code: number): boolean {

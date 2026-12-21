@@ -9,7 +9,7 @@ import { GRID_CELL, GRID_CELL_PROPS } from './engine/grid-cell-controls'
 import { GRID_ROLE } from './engine/grid-constants'
 import type { Coord } from './engine/grid-cursor/position'
 import { fromInteractiveContent } from './engine/grid-row/cell'
-import { clearStickyChrome, obscuringInsets, setScrollMargin } from './engine/grid-sticky-insets'
+import { revealCell } from './engine/grid-sticky-insets'
 import type { GridColumn } from './types'
 import type { GridTouchEntry } from './use-grid-touch-entry'
 
@@ -130,19 +130,7 @@ export function GridNavCell({
 		if (active && store.claimReveal()) {
 			// Hold the cell clear of the grid's sticky header and pinned columns as it
 			// scrolls into view, so the focus indicator is never obscured (WCAG 2.4.11).
-			const insets = obscuringInsets(cell)
-
-			setScrollMargin(cell, 'scrollMarginTop', insets.top)
-
-			setScrollMargin(cell, 'scrollMarginBottom', insets.bottom)
-
-			setScrollMargin(cell, 'scrollMarginLeft', insets.left)
-
-			setScrollMargin(cell, 'scrollMarginRight', insets.right)
-
-			cell.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-
-			clearStickyChrome(cell, insets)
+			revealCell(cell)
 		}
 
 		return () => {

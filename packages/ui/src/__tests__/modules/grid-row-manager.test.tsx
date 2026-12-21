@@ -120,6 +120,39 @@ describe('Grid row manager', () => {
 		expect(screen.queryByRole('menuitem', { name: 'Manage rows' })).not.toBeInTheDocument()
 	})
 
+	it('clears the color in the groups of the time that the item runs', () => {
+		const onValueChange = vi.fn()
+
+		const grid = (value: GridRowGroup[]) => (
+			<Grid
+				columns={columns}
+				rows={people}
+				getKey={getKey}
+				groupBy={{ value: 'role', rowGroups: { value, onValueChange } }}
+			/>
+		)
+
+		const { rerender } = renderUI(grid([{ key: 'Developer', color: 'red' }]))
+
+		rightClickDeveloperHeader()
+
+		rerender(
+			grid([
+				{ key: 'Manager', color: 'blue' },
+				{ key: 'Developer', color: 'red' },
+				{ key: 'Designer' },
+			]),
+		)
+
+		fireEvent.click(screen.getByRole('menuitem', { name: 'Clear color' }))
+
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith([
+			{ key: 'Manager', color: 'blue' },
+			{ key: 'Developer' },
+			{ key: 'Designer' },
+		])
+	})
+
 	it('collapses every group from the group menu', async () => {
 		const user = setupUser()
 

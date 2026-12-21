@@ -4,6 +4,9 @@ import type { GridColumn, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { getSlot, present, renderUI, screen, waitFor } from '../helpers'
 
+/** The selector of the fill handle. */
+const HANDLE = '[data-slot="grid-fill-handle"]'
+
 /** The selector of the cell of a column in the row with a key. */
 const cellSelector = (key: number, column: string) =>
 	`tr[data-grid-row="${key}"] td[data-grid-col="${column}"]`
@@ -144,6 +147,47 @@ describe('grid range pointer and clipboard (real browser)', () => {
 		region.scrollTop = 0
 
 		await waitFor(() => expect(cell(1, 'name')).toHaveAttribute('data-in-range'))
+	})
+
+	it('scrolls the columns while the drag is past the end edge of a grid with no height cap', async () => {
+		await renderGrid({
+			maxHeight: undefined,
+			rows: rows.slice(0, 5),
+			columns: Array.from({ length: 12 }, (_, index) => ({
+				id: `c${index}`,
+				title: `Column ${index}`,
+				width: 120,
+				cell: (row) => (index === 0 ? row.name : String(index)),
+			})),
+		})
+
+		const scroller = present(
+			screen.getByRole('grid').parentElement,
+			'the scroll container of the table',
+		)
+
+		onTestFinished(() => commands.releasePointer())
+
+		await commands.pressPointer(cellSelector(2, 'c0'))
+
+		const edge = scroller.getBoundingClientRect().right
+
+		await userEvent.hover(cell(2, 'c0'))
+
+		const point = cell(2, 'c0').getBoundingClientRect()
+
+		window.dispatchEvent(
+			new MouseEvent('mousemove', { buttons: 1, clientX: edge + 10, clientY: point.top + 10 }),
+		)
+
+		await waitFor(() => expect(scroller.scrollLeft).toBeGreaterThan(300))
+
+		await commands.releasePointer()
+
+		// The range grew with the columns, and it stays in the pressed row.
+		expect(marked()).toBeGreaterThan(3)
+
+		expect(document.querySelectorAll('tr:has(td[data-in-range])')).toHaveLength(1)
 	})
 
 	it('grows the range past a sticky new-row slot at the bottom edge', async () => {
@@ -440,7 +484,7 @@ describe('grid fill handle (real browser)', () => {
 
 		await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}')
 
-		await commands.pressPointer('[data-slot="grid-fill-handle"]')
+		await commands.pressPointer(HANDLE)
 
 		await userEvent.hover(cell(4, 'count'))
 
@@ -461,13 +505,83 @@ describe('grid fill handle (real browser)', () => {
 
 		await userEvent.click(cell(2, 'count'))
 
-		await commands.pressPointer('[data-slot="grid-fill-handle"]')
+		await commands.pressPointer(HANDLE)
 
 		await userEvent.hover(cell(2, 'name'))
 
 		await commands.releasePointer()
 
 		expect(onCommit).toHaveBeenCalledExactlyOnceWith([{ rowKey: 2, columnId: 'name', value: 2 }])
+	})
+
+	// The handle overlaps the start of the next cell, so a release there hits the
+	// handle and not the cell.
+	it('fills a cell that the drag ends in under the handle', async () => {
+		const onCommit = renderGrid()
+
+		onTestFinished(() => commands.releasePointer())
+
+		await userEvent.click(cell(1, 'count'))
+
+		await commands.pressPointer(HANDLE)
+
+		await userEvent.hover(cell(2, 'count'))
+
+		await waitFor(() => expect(document.querySelectorAll('td[data-in-range]')).toHaveLength(2))
+
+		const handle = present(document.querySelector<HTMLElement>(HANDLE), HANDLE)
+
+		const box = cell(3, 'count').getBoundingClientRect()
+
+		const point = { x: box.right - 5, y: box.top + 3 }
+
+		// The point is in the third cell and under the handle of the second cell.
+		expect(document.elementFromPoint(point.x, point.y)).toBe(handle)
+
+		window.dispatchEvent(
+			new MouseEvent('mousemove', { buttons: 1, clientX: point.x, clientY: point.y }),
+		)
+
+		await commands.releasePointer()
+
+		expect(onCommit.mock.calls.flat()).toEqual([
+			[{ rowKey: 2, columnId: 'count', value: 1 }],
+			[{ rowKey: 3, columnId: 'count', value: 1 }],
+		])
+	})
+
+	it('fills nothing when the press of the handle ends on the handle', async () => {
+		const onCommit = renderGrid()
+
+		onTestFinished(() => commands.releasePointer())
+
+		await userEvent.click(cell(1, 'count'))
+
+		await commands.pressPointer(HANDLE)
+
+		await userEvent.hover(present(document.querySelector<HTMLElement>(HANDLE), HANDLE), {
+			position: { x: 6, y: 7 },
+		})
+
+		await commands.releasePointer()
+
+		expect(onCommit).not.toHaveBeenCalled()
+	})
+
+	it('opens the menu of the range from a right-click on the handle', async () => {
+		const onCommit = renderGrid()
+
+		await userEvent.click(cell(1, 'count'))
+
+		await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}')
+
+		await userEvent.click(present(document.querySelector<HTMLElement>(HANDLE), HANDLE), {
+			button: 'right',
+		})
+
+		await userEvent.click(await screen.findByRole('menuitem', { name: 'Fill down' }))
+
+		expect(onCommit).toHaveBeenCalledExactlyOnceWith([{ rowKey: 2, columnId: 'count', value: 1 }])
 	})
 
 	// The Add column of the new-row slot holds no data, so the drag stops at the
@@ -489,7 +603,7 @@ describe('grid fill handle (real browser)', () => {
 
 		await userEvent.click(cell(2, 'name'))
 
-		await commands.pressPointer('[data-slot="grid-fill-handle"]')
+		await commands.pressPointer(HANDLE)
 
 		// The Add column is the last column of the row.
 		const add = present(
@@ -558,7 +672,7 @@ describe('grid fill handle over text and date series (real browser)', () => {
 
 		await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}')
 
-		await commands.pressPointer('[data-slot="grid-fill-handle"]')
+		await commands.pressPointer(HANDLE)
 
 		await userEvent.hover(cell(4, column))
 
@@ -630,7 +744,7 @@ describe('grid fill handle over a closed group (real browser)', () => {
 
 		await userEvent.click(cell(1, 'name'))
 
-		await commands.pressPointer('[data-slot="grid-fill-handle"]')
+		await commands.pressPointer(HANDLE)
 
 		await userEvent.hover(cell(3, 'name'))
 

@@ -151,6 +151,10 @@ describe('parseTsv', () => {
 		expect(parseTsv('')).toEqual([])
 	})
 
+	it('reads a line break alone as one empty field', () => {
+		expect(parseTsv('\n')).toEqual([['']])
+	})
+
 	it('reads a quoted field with a tab, a line break, and a doubled quote', () => {
 		expect(parseTsv('"a\tb"\t"two\nlines"\n"say ""hi"""')).toEqual([
 			['a\tb', 'two\nlines'],
@@ -165,6 +169,20 @@ describe('parseTsv', () => {
 		]
 
 		expect(parseTsv(toTsv(block)).map((row) => row.map(unguardField))).toEqual(block)
+	})
+
+	it.each([
+		{ name: 'an empty last row', block: [['x'], ['']] },
+		{ name: 'one empty cell', block: [['']] },
+		{
+			name: 'a last row of two empty cells',
+			block: [
+				['x', 'y'],
+				['', ''],
+			],
+		},
+	])('reads back $name', ({ block }) => {
+		expect(parseTsv(toTsv(block))).toEqual(block)
 	})
 
 	it('reads back an apostrophe that the user typed before a formula lead', () => {
@@ -343,7 +361,43 @@ describe('coercePaste', () => {
 		expect(coercePaste(' ', null)).toEqual({ value: null })
 	})
 
+	it('reads the text of an empty cell as the kind of the sample', () => {
+		expect(coercePaste('42', undefined, 3)).toEqual({ value: 42 })
+
+		expect(coercePaste('yes', null, false)).toEqual({ value: true })
+
+		expect(coercePaste('many', undefined, 3)).toBeNull()
+
+		expect(coercePaste('', null, 3)).toEqual({ value: null })
+	})
+
+	it('reads a number in the exponent form', () => {
+		expect(coercePaste(String(1e-7), 3)).toEqual({ value: 1e-7 })
+
+		expect(coercePaste(String(1e21), 3)).toEqual({ value: 1e21 })
+
+		expect(coercePaste('1.50E+05', 3)).toEqual({ value: 150_000 })
+
+		expect(coercePaste('1e999', 3)).toBeNull()
+	})
+
+	it('reads an ISO date as a `Date` in a date cell', () => {
+		const current = new Date(2026, 0, 1)
+
+		const copied = new Date(2026, 10, 30, 9, 15)
+
+		expect(coercePaste(copied.toISOString(), current)).toEqual({ value: copied })
+
+		expect(coercePaste('2026-11-30', current)).toEqual({ value: new Date(2026, 10, 30) })
+	})
+
 	it('refuses a text that does not fit', () => {
+		expect(coercePaste('soon', new Date(2026, 0, 1))).toBeNull()
+
+		expect(coercePaste('2026-02-30', new Date(2026, 0, 1))).toBeNull()
+
+		expect(coercePaste('{"id":2}', { id: 1 })).toBeNull()
+
 		expect(coercePaste('many', 3)).toBeNull()
 
 		expect(coercePaste('maybe', true)).toBeNull()

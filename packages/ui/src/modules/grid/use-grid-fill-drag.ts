@@ -5,15 +5,21 @@ import { useRef } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { PressOwner } from '../../utilities/primary-press'
 import { isPrimaryPress } from '../../utilities/primary-press'
+import type { CursorLayout } from './engine/grid-cursor/follow'
+import { layoutKept } from './engine/grid-cursor/follow'
 import type { Coord } from './engine/grid-cursor/position'
 import type { GridFillDirection, GridFillRect } from './engine/grid-range/fill'
 import { filledCorners, handleFill } from './engine/grid-range/fill'
 import type { GridRowDistance, GridRowStep } from './engine/grid-range/range'
 import { useGridRangeDrag } from './use-grid-range-drag'
 
-/** The drag of the fill handle in progress: its source block and the fill so far. */
+/**
+ * The drag of the fill handle in progress: its source block, the layout of the
+ * press, which the indexes of the block count in, and the fill so far.
+ */
 type FillDrag = {
 	source: GridFillRect
+	layout: CursorLayout
 	fill: { direction: GridFillDirection; count: number } | null
 }
 
@@ -23,6 +29,10 @@ type FillDrag = {
  * range from the source along one axis, the axis of the larger travel (see
  * {@link handleFill}). The release fills the new cells from the source.
  *
+ * A change that moves a cell of the grid, such as a sort or a row that joins
+ * above the last one, ends the drag with no fill, as it ends the range.
+ *
+ * @param readLayout - The row keys and the data column ids that the grid shows now.
  * @param readSource - The source block at the press, or `null` for none.
  * @param showRange - Shows the range between two data cells.
  * @param rangeCols - The count of the columns that a range can hold. The drag
@@ -40,6 +50,7 @@ type FillDrag = {
  * @internal
  */
 export function useGridFillDrag({
+	readLayout,
 	readSource,
 	showRange,
 	rangeCols,
@@ -50,6 +61,7 @@ export function useGridFillDrag({
 	scrollContainerRef,
 	press,
 }: {
+	readLayout: () => CursorLayout
 	readSource: () => GridFillRect | null
 	showRange: (from: Coord, to: Coord) => void
 	rangeCols: () => number
@@ -62,8 +74,18 @@ export function useGridFillDrag({
 }): (event: MouseEvent<HTMLElement>, grid: HTMLElement | null) => void {
 	const dragRef = useRef<FillDrag | null>(null)
 
-	const grow = useStableEvent((coord: Coord) => {
+	// The drag in progress, or `null` when none runs. It ends here when a cell
+	// moved since the press, because its indexes then name other cells.
+	const currentDrag = () => {
 		const drag = dragRef.current
+
+		if (drag && !layoutKept(drag.layout, readLayout())) dragRef.current = null
+
+		return dragRef.current
+	}
+
+	const grow = useStableEvent((coord: Coord) => {
+		const drag = currentDrag()
 
 		if (!drag) return
 
@@ -77,7 +99,7 @@ export function useGridFillDrag({
 	})
 
 	const release = useStableEvent(() => {
-		const drag = dragRef.current
+		const drag = currentDrag()
 
 		dragRef.current = null
 
@@ -93,17 +115,19 @@ export function useGridFillDrag({
 	})
 
 	return useStableEvent((event: MouseEvent<HTMLElement>, grid: HTMLElement | null) => {
+		// The handle takes no focus, so a press on it, a right-click also, leaves
+		// the focus in the grid. The range then stays.
+		event.preventDefault()
+
 		const source = isPrimaryPress(event) && !press.held() ? readSource() : null
 
 		if (!source) return
 
 		// The press is the handle's, not the cell's, so the cell does not seat
 		// the cursor or start a range.
-		event.preventDefault()
-
 		event.stopPropagation()
 
-		dragRef.current = { source, fill: null }
+		dragRef.current = { source, layout: readLayout(), fill: null }
 
 		start(event, grid)
 	})

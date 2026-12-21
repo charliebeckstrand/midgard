@@ -1,6 +1,9 @@
 'use client'
 
+import type { RefObject } from 'react'
 import { useMemo, useState } from 'react'
+import { isRtl } from '../../hooks/a11y/logical-arrow'
+import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
 import {
 	exportRowsContext,
@@ -41,9 +44,8 @@ export type GridExportSurfaceActions = {
  * per configured type, via {@link resolveExportActions}, split by the surfaces
  * the prop opens (see {@link resolveExportSurfaces}). A grid can therefore carry
  * the "Export" dropdown, the menu items, or both. Each action's context builds
- * lazily at run time. It therefore always reflects the grid's current state,
- * rather than the state at the last render that changed `exportable`, `columns`,
- * or `rows`.
+ * at run time, from the newest props. It therefore always reflects the grid's
+ * current state, also when an open menu holds the action from an older render.
  *
  * Without the `rows` of a {@link GridExportOptions}, the rows come from the
  * `rows` argument, which reads the view of the grid when the export runs
@@ -61,8 +63,10 @@ export function useGridExport<T>(args: {
 	columns: GridColumn<T>[]
 	/** Reads the rows to export when an export runs. */
 	rows: () => T[]
+	/** The wrapper of the grid, whose direction a printed page takes. */
+	wrapperRef: RefObject<HTMLElement | null>
 }): GridExportSurfaceActions {
-	const { exportable, columns, rows } = args
+	const { exportable, columns, rows, wrapperRef } = args
 
 	// Counted, not flagged: two exports fired from different surfaces must both
 	// settle before the grid stops reading as busy.
@@ -70,13 +74,19 @@ export function useGridExport<T>(args: {
 
 	const intl = useIntl()
 
-	const actions = useMemo(() => {
+	const getContext = useStableEvent(() => {
 		const sourceRows = resolveExportRows(exportable)
 
-		return resolveExportActions(intl, exportable, () =>
-			sourceRows ? exportRowsContext(sourceRows, columns) : { columns, rows: rows() },
-		).map((action) => ({ ...action, run: trackPending(action.run, setPendingCount) }))
-	}, [intl, exportable, columns, rows])
+		return sourceRows ? exportRowsContext(sourceRows, columns) : { columns, rows: rows() }
+	})
+
+	const actions = useMemo(
+		() =>
+			resolveExportActions(intl, exportable, getContext, () => isRtl(wrapperRef.current)).map(
+				(action) => ({ ...action, run: trackPending(action.run, setPendingCount) }),
+			),
+		[intl, exportable, getContext, wrapperRef],
+	)
 
 	const surfaces = resolveExportSurfaces(exportable)
 

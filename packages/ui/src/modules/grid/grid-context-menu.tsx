@@ -9,6 +9,7 @@ import { announce } from '../../core/announcer'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useTimeout } from '../../hooks/use-timeout'
+import { focusDropped } from '../../primitives/focus/focus-dropped'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
 import { copyRichText } from '../../utilities/export-output'
@@ -182,8 +183,8 @@ export function GridContextMenu<T>({
 		setGeneration((prev) => prev + 1)
 	}, [])
 
-	// The grid or row to restore focus to when a keyboard-opened menu closes; set only on
-	// the keyboard path, so a pointer-opened menu leaves focus where the user left it.
+	// The element of the grid that held the focus as the menu opened. It takes
+	// the focus back when the menu closes.
 	const returnFocus = useRef<HTMLElement | null>(null)
 
 	const columnById = useMemo(
@@ -413,13 +414,20 @@ export function GridContextMenu<T>({
 		[enabled, columnGroupMenu],
 	)
 
-	// Restore focus to the grid when a keyboard-opened menu closes, so the
-	// cursor (kept seated by the grid's blur guard) picks up where it left off.
+	// Restore focus to the grid when the menu closes, so the cursor (kept seated
+	// by the grid's blur guard) picks up where it left off. The menu gives back
+	// only the focus that it holds, or that its close dropped. Focus that an item
+	// moved to another element stays there. A press outside the menu closes it
+	// before the browser moves the focus, so the pressed control still takes the focus.
 	const handleOpenChange = useCallback((next: boolean) => {
-		if (!next && returnFocus.current) {
-			focusFromInput(returnFocus.current)
+		if (next) return
 
-			returnFocus.current = null
+		const target = returnFocus.current
+
+		returnFocus.current = null
+
+		if (focusDropped() || document.activeElement?.closest('[role="menu"]')) {
+			focusFromInput(target, { preventScroll: true })
 		}
 	}, [])
 
@@ -448,8 +456,9 @@ export function GridContextMenu<T>({
  * `contents` wrapper keeps it out of layout. A right-click resolves the cell or
  * header under the pointer and opens the menu there. The keyboard context-menu
  * (Shift+F10 / the ContextMenu key) fires on the focused grid rather than a
- * cell. It is retargeted to the active cursor cell (WCAG 2.1.1), recording the
- * grid to restore focus to on close. Stops propagation either way so the menu opens once.
+ * cell. It is retargeted to the active cursor cell (WCAG 2.1.1). Each open records
+ * the element of the grid that holds the focus, to restore the focus to on close.
+ * Stops propagation either way so the menu opens once.
  *
  * @internal
  */
@@ -503,6 +512,13 @@ function GridContextMenuSurface({
 				if (!menu || menu.items.length === 0) return
 
 				event.preventDefault()
+
+				// The menu takes the focus as it opens, so the holder is read here.
+				const focused = document.activeElement
+
+				if (focused instanceof HTMLElement && event.currentTarget.contains(focused)) {
+					returnFocus.current = focused
+				}
 
 				setItems(menu)
 

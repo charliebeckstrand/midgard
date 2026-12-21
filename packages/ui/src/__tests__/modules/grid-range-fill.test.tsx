@@ -1,4 +1,5 @@
 import '../setup/grid-modules'
+import type { Dispatch, SetStateAction } from 'react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { GridColumn, GridEditableOptions } from '../../modules/grid'
@@ -8,10 +9,12 @@ import {
 	applyChanges,
 	expectAnnouncement,
 	fireEvent,
+	getSlot,
 	gridCells,
 	renderUI,
 	screen,
 } from '../helpers'
+import { stubElementFromPoint } from '../helpers/stub-element-from-point'
 
 type Row = { id: number; name: string; count: number; code: string }
 
@@ -34,8 +37,12 @@ const columns: GridColumn<Row>[] = [
 function renderFillGrid(props: { editable?: Partial<GridEditableOptions>; async?: boolean } = {}) {
 	const onCommit = vi.fn()
 
+	let setRows: Dispatch<SetStateAction<Row[]>> = () => {}
+
 	function Harness() {
 		const [shown, setShown] = useState(rows)
+
+		setRows = setShown
 
 		return (
 			<Grid
@@ -82,8 +89,13 @@ function renderFillGrid(props: { editable?: Partial<GridEditableOptions>; async?
 		fireEvent.mouseUp(cell(...to))
 	}
 
-	return { ...view, grid, cell, texts, select, onCommit }
+	/** Replaces the rows, as a refresh of the data does. */
+	const refresh = (next: (rows: Row[]) => Row[]) => act(() => setRows(next))
+
+	return { ...view, grid, cell, texts, select, refresh, onCommit }
 }
+
+const dave: Row = { id: 4, name: 'Dave', count: 4, code: 'D' }
 
 describe('Grid range fill', () => {
 	it('fills down from the top row with Ctrl+D, as one save', async () => {
@@ -250,6 +262,66 @@ describe('Grid range fill', () => {
 		fireEvent.contextMenu(view.cell(1, 1), { ctrlKey: true })
 
 		expect(screen.getByRole('menuitem', { name: 'Fill down' })).toBeInTheDocument()
+	})
+
+	it('fills the range that the menu opened on after a row joins above it', () => {
+		const view = renderFillGrid()
+
+		view.select([0, 1], [2, 1])
+
+		fireEvent.contextMenu(view.cell(1, 1))
+
+		view.refresh((prev) => [dave, ...prev])
+
+		fireEvent.click(screen.getByRole('menuitem', { name: 'Fill down' }))
+
+		expect(view.onCommit.mock.calls.flatMap(([changes]) => changes)).toEqual([
+			{ rowKey: 2, columnId: 'count', value: 1 },
+			{ rowKey: 3, columnId: 'count', value: 1 },
+		])
+	})
+
+	describe('with a drag of the handle', () => {
+		/** Presses the handle of the active cell, and drags it to a cell. */
+		const drag = (view: ReturnType<typeof renderFillGrid>, to: [number, number]) => {
+			fireEvent.mouseDown(getSlot(document, 'grid-fill-handle'))
+
+			stubElementFromPoint(view.cell(...to))
+
+			fireEvent.mouseMove(window, { buttons: 1 })
+		}
+
+		it('fills nothing after a row joins above the source', () => {
+			const view = renderFillGrid()
+
+			view.select([0, 1], [0, 1])
+
+			drag(view, [2, 1])
+
+			view.refresh((prev) => [dave, ...prev])
+
+			fireEvent.mouseMove(window, { buttons: 1 })
+
+			fireEvent.mouseUp(window)
+
+			expect(view.onCommit).not.toHaveBeenCalled()
+		})
+
+		it('fills the rows after a row joins at the end', () => {
+			const view = renderFillGrid()
+
+			view.select([0, 1], [0, 1])
+
+			drag(view, [1, 1])
+
+			view.refresh((prev) => [...prev, dave])
+
+			fireEvent.mouseUp(window)
+
+			expect(view.onCommit).toHaveBeenCalledExactlyOnceWith([
+				{ rowKey: 2, columnId: 'count', value: 1 },
+			])
+		})
 	})
 
 	it('offers no fill item for a range of one cell', () => {

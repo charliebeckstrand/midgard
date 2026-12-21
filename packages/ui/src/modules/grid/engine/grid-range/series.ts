@@ -61,17 +61,29 @@ function readDay(value: unknown, iso: boolean): CalendarDay | null {
 	return valid ? parsed : null
 }
 
-/** A day of the calendar as the type of its source: a local `Date`, or a `YYYY-MM-DD` string. */
-function writeDay({ year, month, day, time }: CalendarDay, iso: boolean): unknown {
-	if (!iso) {
-		const [hour = 0, minute = 0, second = 0, millisecond = 0] = time
+/** A day of the calendar as a local `Date`, at its time of day. */
+function writeDate({ year, month, day, time }: CalendarDay): Date {
+	const [hour = 0, minute = 0, second = 0, millisecond = 0] = time
 
-		return localWallDate({ year, month: month + 1, day, hour, minute, second, millisecond })
-	}
+	return localWallDate({ year, month: month + 1, day, hour, minute, second, millisecond })
+}
+
+/** A day of the calendar as the type of its source: a local `Date`, or a `YYYY-MM-DD` string. */
+function writeDay(source: CalendarDay, iso: boolean): unknown {
+	if (!iso) return writeDate(source)
+
+	const { year, month, day } = source
 
 	const pad = (value: number, width: number) => String(value).padStart(width, '0')
 
 	return `${pad(year, 4)}-${pad(month + 1, 2)}-${pad(day, 2)}`
+}
+
+/** The local midnight of a valid `YYYY-MM-DD` text, or `null` for any other text. @internal */
+export function readIsoDay(text: string): Date | null {
+	const day = readDay(text, true)
+
+	return day && writeDate(day)
 }
 
 /** The constant gap of a list of numbers, or `null` when the gaps differ. */

@@ -315,6 +315,29 @@ describe('Grid column groups', () => {
 		expect(rule?.className).toContain('bg-zinc-950/10')
 	})
 
+	it('clears the color in the groups of the time that the item runs', () => {
+		const onValueChange = vi.fn()
+
+		const grid = (value: GridColumnGroup[]) => (
+			<Grid columns={columns} rows={rows} getKey={getKey} columnGroups={{ value, onValueChange }} />
+		)
+
+		const { container, rerender } = renderUI(grid(colored))
+
+		fireEvent.contextMenu(bandCell(container) as HTMLTableCellElement)
+
+		const contact: GridColumnGroup = { id: 'contact', title: 'Contact', columns: ['email'] }
+
+		rerender(grid([...colored, contact]))
+
+		fireEvent.click(screen.getByRole('menuitem', { name: 'Clear color' }))
+
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith([
+			{ ...colored[0], color: undefined },
+			contact,
+		])
+	})
+
 	it('omits Clear color for a colorless band', () => {
 		const { container } = renderUI(
 			<Grid columns={columns} rows={rows} getKey={getKey} columnGroups={groups} />,

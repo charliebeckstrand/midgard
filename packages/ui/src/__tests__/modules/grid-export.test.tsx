@@ -17,6 +17,7 @@ import {
 	waitFor,
 	within,
 } from '../helpers'
+import { captureAppended } from '../helpers/capture-appended'
 import { captureDownload } from '../helpers/capture-download'
 
 describe('rowsToCsv', () => {
@@ -431,6 +432,31 @@ describe('Grid export', () => {
 		expect(download.filename()).toBe('grid.csv')
 	})
 
+	it('exports the rows and the columns of the time that the item runs', async () => {
+		const download = captureDownload()
+
+		const { rerender } = renderUI(
+			<Grid exportable={['csv']} columns={columns} rows={rows} getKey={getKey} />,
+		)
+
+		rightClickHeader('Name')
+
+		rerender(
+			<Grid
+				exportable={['csv']}
+				columns={columns.slice(0, 1)}
+				rows={[...rows, { id: 3, name: 'Carol', role: 'Manager' }]}
+				getKey={getKey}
+			/>,
+		)
+
+		fireEvent.click(screen.getByRole('menuitem', { name: 'Export to CSV' }))
+
+		const text = await download.blob().text()
+
+		expect(text.trim().split(/\r?\n/)).toEqual(['Name', 'Alice', 'Bob', 'Carol'])
+	})
+
 	it('loads the Excel serializer, then downloads the workbook', async () => {
 		const download = captureDownload()
 
@@ -480,6 +506,27 @@ describe('Grid export', () => {
 		await waitFor(() => expect(download.click).toHaveBeenCalledTimes(2))
 
 		expect(download.filename(1)).toBe('top-lanes.xlsx')
+	})
+
+	it('prints a right-to-left grid from right to left', () => {
+		renderUI(
+			<div style={{ direction: 'rtl' }}>
+				<Grid exportable={['print']} columns={columns} rows={rows} getKey={getKey} />
+			</div>,
+		)
+
+		rightClickHeader('Name')
+
+		const iframe = captureAppended(
+			() => fireEvent.click(screen.getByRole('menuitem', { name: 'Print' })),
+			'iframe',
+		)
+
+		const page = new DOMParser().parseFromString(iframe.srcdoc, 'text/html')
+
+		expect(page.documentElement.dir).toBe('rtl')
+
+		expect(iframe.srcdoc).toContain('text-align: start')
 	})
 
 	it('lets an onExport override write its own file over a filename', () => {

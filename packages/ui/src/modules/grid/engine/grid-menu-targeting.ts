@@ -3,6 +3,7 @@ import { isRtl } from '../../../hooks/a11y/logical-arrow'
 import type { GridMenuItem } from '../types'
 import { GRID_CELL } from './grid-cell-controls'
 import { GRID_ROLE } from './grid-constants'
+import { revealCell } from './grid-sticky-insets'
 
 /**
  * The menu that a right-click resolves to: its items, and the accessible name of
@@ -175,6 +176,11 @@ function openBelow(
 	if (!menu || menu.items.length === 0) return
 
 	returnFocus.current = focused
+
+	// A scroll can take the active cell out of view, and floating-ui hides a menu
+	// whose anchor is off the clip. The cell comes back into view first, as it
+	// does for a move of the cursor.
+	revealCell(cell)
 
 	const rect = cell.getBoundingClientRect()
 

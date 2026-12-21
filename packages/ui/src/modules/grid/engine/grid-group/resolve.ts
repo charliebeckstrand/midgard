@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { ControllableBinding } from '../../../../hooks/use-controllable'
+import type { ControllableBinding, SetBoundValue } from '../../../../hooks/use-controllable'
 import type { GridGroupHeaderRow } from '../../grid-data-types'
 import type { GridColumnGroup, GridGroupSpan } from '../../grid-group-types'
 import type { GridColumn, GridPaginationOptions } from '../../types'
@@ -57,7 +57,7 @@ export type GridGroupResult = {
 	hasGroups: boolean
 	/** Resolved groups (controllable), the source of truth the manager mutates. */
 	groups: GridColumnGroup[]
-	setGroups: (next: GridColumnGroup[]) => void
+	setGroups: (next: SetBoundValue<GridColumnGroup[]>) => void
 	/** Groups for the manager's editor, or `undefined` when grouping is off: pre-gated so callers pass it straight through. */
 	editorGroups: GridColumnGroup[] | undefined
 	/** Commit sink for the manager's editor, paired with {@link GridGroupResult.editorGroups}. */

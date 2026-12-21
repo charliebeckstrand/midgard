@@ -7,11 +7,13 @@ import type { GridExportContext, GridExportType } from './types'
 /**
  * A built-in exporter. It takes the rows to export and the
  * {@link GridExportTypeOptions.filename} of its entry. An exporter that
- * downloads no file ignores the name.
+ * downloads no file ignores the name. `rtl` is whether the grid lays out right
+ * to left, which only a printed page shows.
  */
 type BuiltinExporter = <T>(
 	context: GridExportContext<T>,
 	filename: string | undefined,
+	rtl: boolean,
 ) => void | Promise<void>
 
 /** The default `exportable` set for the boolean shorthand (`exportable={true}`). @internal */
@@ -68,5 +70,5 @@ export const BUILTIN_EXPORTERS: Record<'csv' | 'excel' | 'print', BuiltinExporte
 	csv: (context, filename = 'grid.csv') =>
 		downloadCsv(filename, rowsToCsv(context.columns, context.rows)),
 	excel: exportExcel,
-	print: (context) => printRows(context.columns, context.rows),
+	print: (context, _filename, rtl) => printRows(context.columns, context.rows, rtl),
 }

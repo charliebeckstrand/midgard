@@ -939,6 +939,10 @@ export const k = {
 			'data-in-range:-outline-offset-1',
 			'data-in-range:outline-blue-600',
 			...mode('data-in-range:bg-blue-50', 'dark:data-in-range:bg-blue-950/50'),
+			// The tint replaces the fill of a frozen cell, which must stay opaque (see
+			// `pinned.cell`). So a frozen cell mixes the dark tint with that fill, to the
+			// color that the tint shows over it. The light tint is opaque with no mix.
+			'dark:data-grid-pin:data-in-range:bg-[color-mix(in_srgb,var(--color-blue-950)_50%,var(--surface-fill,var(--color-zinc-950)))]',
 		],
 		// These keys style the fill handle overlay on the active cell.
 		fill: {

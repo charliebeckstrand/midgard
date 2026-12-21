@@ -10,11 +10,15 @@ import type { Coord } from './engine/grid-cursor/position'
 import { RANGE_EDGE, edgeScrollStep } from './engine/grid-range/range'
 import { stickyEdgeInsets } from './engine/grid-sticky-insets'
 
+/** The fill handle, which lies over the cells of the grid. @internal */
+const FILL_HANDLE = '[data-slot="grid-fill-handle"]'
+
 /**
  * The drag of a pointer across the data cells of a grid. A press starts it,
  * and each move of the pointer with the primary button down hands `onCell` the
  * data cell under the pointer. Near an edge of the scroll region, the region
- * scrolls, so a windowed body mounts the rows past the edge. The release ends
+ * scrolls, so a windowed body mounts the rows past the edge. A grid with no
+ * scroll region scrolls its columns in the container of its table. The release ends
  * the drag and calls `onEnd`. A drag of a cell range and a drag of the fill
  * handle both run on it.
  *
@@ -57,15 +61,32 @@ export function useGridRangeDrag({
 
 		let frame = 0
 
+		// Whether the pointer reached a cell. A pointer that is still on the pressed
+		// fill handle reached none, so a click on the handle fills nothing.
+		let reached = false
+
 		// Hands on the data cell of this grid at a point, if one is there.
 		const extendAt = (x: number, y: number) => {
-			const cell = document.elementFromPoint(x, y)?.closest<HTMLElement>('[role="gridcell"]')
+			const hit = document.elementFromPoint(x, y)
+
+			// The fill handle follows the range, so it can lie over the start of the
+			// next cell. The drag reads the cell under it.
+			const target =
+				reached && hit?.closest(FILL_HANDLE)
+					? document.elementsFromPoint(x, y).find((element) => !element.closest(FILL_HANDLE))
+					: hit
+
+			const cell = target?.closest<HTMLElement>('[role="gridcell"]')
 
 			if (!cell || cell.closest(GRID_ROLE) !== grid) return
 
 			const coord = parseCellCoord(cell.id)
 
-			if (coord) onCell(coord)
+			if (!coord) return
+
+			reached = true
+
+			onCell(coord)
 		}
 
 		// One frame of the scroll at an edge. The point clamps into the region, so
@@ -75,13 +96,19 @@ export function useGridRangeDrag({
 		const tick = () => {
 			frame = 0
 
-			const region = scrollContainerRef.current
+			// With no scroll region, the container of the table scrolls, and only
+			// the columns: it is as high as the table.
+			const region = scrollContainerRef.current ?? grid.parentElement
 
 			if (!region) return
 
+			const rows = region === scrollContainerRef.current
+
 			const rect = region.getBoundingClientRect()
 
-			const step = edgeScrollStep(point, rect)
+			const edge = edgeScrollStep(point, rect)
+
+			const step = rows ? edge : { x: edge.x, y: 0 }
 
 			if (step.x === 0 && step.y === 0) return
 
@@ -91,11 +118,13 @@ export function useGridRangeDrag({
 
 			extendAt(
 				clamp(point.x, rect.left + RANGE_EDGE, rect.right - RANGE_EDGE),
-				clamp(
-					point.y,
-					rect.top + Math.max(RANGE_EDGE, chrome.top + 1),
-					rect.bottom - Math.max(RANGE_EDGE, chrome.bottom + 1),
-				),
+				rows
+					? clamp(
+							point.y,
+							rect.top + Math.max(RANGE_EDGE, chrome.top + 1),
+							rect.bottom - Math.max(RANGE_EDGE, chrome.bottom + 1),
+						)
+					: point.y,
 			)
 
 			frame = requestAnimationFrame(tick)
