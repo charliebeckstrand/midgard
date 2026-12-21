@@ -148,7 +148,8 @@ type GridDetailRowProps<T> = {
  * carries a panel out of that rest over the transition, and not in a snap.
  *
  * A close with the focus in the panel gives the focus back (see
- * {@link returnTarget}). The table of the grid does not scroll itself when a
+ * {@link returnTarget}). When a window removes this row in the commit of the
+ * close, the focus keep of the grid gives it back (`useGridFocusKeep`). The table of the grid does not scroll itself when a
  * scroll region holds it, but a table in the panel does.
  *
  * @internal

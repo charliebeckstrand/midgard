@@ -460,6 +460,30 @@ describe('grid infinite scroll (real browser)', () => {
 		expect(scroll.scrollTop).toBeGreaterThan(2900)
 	})
 
+	it.each([
+		['a server sort', allRows.slice(100).reverse()],
+		['a server filter', allRows.filter((row) => row.id % 10 === 0)],
+	])('scrolls to the top and holds fire when %s keeps the old last row', async (_, next) => {
+		const onLoadMore = vi.fn()
+
+		const { container, rerender } = renderUI(ui(allRows, { onLoadMore, hasMore: false }))
+
+		const scroll = await mounted(container)
+
+		// The reader scrolls to the end of the full set, which sets the arm.
+		toEnd(scroll)
+
+		await waitFor(() => expect(screen.queryByText('Name 200')).not.toBeNull())
+
+		rerender(ui(next, { onLoadMore, hasMore: true }))
+
+		await waitFor(() => expect(scroll.scrollTop).toBe(0))
+
+		await pause(100)
+
+		expect(onLoadMore).not.toHaveBeenCalled()
+	})
+
 	it('scrolls to the top when a client search narrows the rows', async () => {
 		const binding = { onLoadMore: vi.fn(), hasMore: false }
 

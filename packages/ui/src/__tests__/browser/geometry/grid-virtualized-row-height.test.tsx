@@ -167,6 +167,29 @@ describe('grid virtualized row height (real browser)', () => {
 			await expectTrueHeight(body)
 		})
 
+		it('sizes the window again when the rows start to wrap', async () => {
+			const wrapping: GridColumn<Row>[] = [
+				{
+					id: 'name',
+					title: 'Name',
+					width: 120,
+					cell: (row) => `${row.name} ${'word '.repeat(30)}`,
+				},
+			]
+
+			const view = renderUI(ui({ columns: wrapping, truncate: true }))
+
+			const body = windowBody(view.container)
+
+			await waitFor(() => expect(body.querySelector('tr[data-grid-row]')).not.toBeNull())
+
+			expect(rowHeight(body)).toBeLessThan(TALL)
+
+			view.rerender(ui({ columns: wrapping, truncate: false }))
+
+			await expectTrueHeight(body)
+		})
+
 		it('comes to rest at each scroll offset across a row boundary', async () => {
 			const view = renderUI(ui())
 
@@ -183,10 +206,10 @@ describe('grid virtualized row height (real browser)', () => {
 			// A stop just past a boundary flipped the window between two ranges in
 			// each frame, with no input: the swap of a row for a spacer moved the
 			// content, and the native scroll anchor moved the offset back.
-			for (let offset = start - 2; offset <= start + rowHeight(body); offset += 4) {
+			for (let offset = start - 2; offset <= start + rowHeight(body); offset += 1) {
 				scroll.scrollTop = offset
 
-				await frames(3)
+				await frames()
 
 				let changes = 0
 
@@ -196,7 +219,7 @@ describe('grid virtualized row height (real browser)', () => {
 
 				observer.observe(body, { childList: true })
 
-				await frames(4)
+				await frames()
 
 				observer.disconnect()
 

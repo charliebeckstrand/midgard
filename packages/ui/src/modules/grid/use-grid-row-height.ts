@@ -5,15 +5,15 @@ import { useCallback, useState } from 'react'
 import type { DensityStep } from '../../core/density/steps'
 import { useStableValue } from '../../hooks/use-stable-value'
 import { sameElements } from '../../utilities/same-elements'
+import { whenLanded } from '../../utilities/transition-landed'
+import { REVEAL_PROPERTY } from './use-grid-reveal-hold'
 
 /**
  * The data rows, which give the height. Only the rows of the grid's own body
- * match, and not the rows of a table in a detail panel.
+ * match, and not the rows of a table in a detail panel. A row that closes with
+ * its group is hidden from assistive tech, and it does not match.
  */
-const DATA_ROW = ':scope > tbody > tr[data-grid-row]'
-
-/** The placeholder rows of the loading skeleton, which give a height until a data row mounts. */
-const PLACEHOLDER_ROW = ':scope > tbody > tr[data-grid-placeholder]'
+const DATA_ROW = ':scope > tbody > tr[data-grid-row]:not([aria-hidden="true"])'
 
 /** What sets the height of a row, from the props of the grid. @internal */
 type GridRowLayout = {
@@ -40,16 +40,21 @@ type GridRowLayout = {
  * first window. The ref reads a row when the table attaches, which is in the
  * commit, before the first client paint.
  *
- * On a client mount and while the grid loads, that commit holds only
- * placeholder rows. The height of a placeholder row is provisional, because a
- * data row with taller content, such as a badge, has a different height. A
- * window whose rows do not have the height of its estimate does not come to
- * rest: a swap of a row for a spacer moves the content, the scroll anchor of
- * the browser corrects the offset, and the correction swaps the row back.
- * A `ResizeObserver` on the table thus waits for the first data row that has a
- * height, and then stops. A row in a `display: none` panel has none. The
- * observer does not stay on, because a row of a grouped or a detail body
- * changes height while its reveal plays, and that height is not the row height.
+ * Only a data row at rest gives the height. A window whose rows do not have the
+ * height of its estimate does not come to rest: a swap of a row for a spacer
+ * moves the content, the scroll anchor of the browser corrects the offset, and
+ * the correction swaps the row back. Two rows thus give no height:
+ *
+ * - A placeholder row of the loading skeleton. A data row with taller content,
+ *   such as a badge, has a different height.
+ * - A leaf whose reveal plays, as when the first group of a closed grid opens.
+ *   Its height runs from 0 to the row height, so the hook reads again when the
+ *   reveal lands.
+ *
+ * On a client mount, while the grid loads, and while each group is closed, no
+ * data row is there. A `ResizeObserver` on the table thus waits for the first
+ * data row that has a height at rest, and then stops. A row in a
+ * `display: none` panel has none.
  *
  * The height keeps its fraction, as under a root font size that is not 16px.
  * Each row outside the window repeats the error of a rounded height. The height
@@ -79,37 +84,47 @@ export function useGridRowHeight(
 		(table: HTMLTableElement | null) => {
 			if (!enabled || !table) return
 
-			/** Sets the height of the first row, and returns whether a data row gave it. */
+			let cancel = () => {}
+
+			const observer = new ResizeObserver(() => read())
+
+			/** Reads the first data row, at once or when its reveal lands. */
 			const read = () => {
-				const dataRow = table.querySelector(DATA_ROW)
+				cancel()
 
-				const row = dataRow ?? table.querySelector(PLACEHOLDER_ROW)
+				const row = table.querySelector(DATA_ROW)
 
-				const height = row ? Number.parseFloat(getComputedStyle(row).height) : 0
+				if (!row) return
 
-				if (!(height > 0)) return false
+				let waited = false
 
-				setMeasured((prev) => {
-					const current = prev?.layout === layout
+				// A wait ends in a new read, because a close can replace the reveal.
+				cancel = whenLanded(row, REVEAL_PROPERTY, () => {
+					if (waited) return read()
 
-					// A placeholder row does not replace the height of a data row.
-					if (current && (!dataRow || prev.height === height)) return prev
+					const height = Number.parseFloat(getComputedStyle(row).height)
 
-					return { layout, height }
+					if (!(height > 0)) return
+
+					setMeasured((prev) =>
+						prev?.layout === layout && prev.height === height ? prev : { layout, height },
+					)
+
+					observer.disconnect()
 				})
 
-				return dataRow !== null
+				waited = true
 			}
-
-			if (read()) return
-
-			const observer = new ResizeObserver(() => {
-				if (read()) observer.disconnect()
-			})
 
 			observer.observe(table)
 
-			return () => observer.disconnect()
+			read()
+
+			return () => {
+				cancel()
+
+				observer.disconnect()
+			}
 		},
 		[enabled, layout],
 	)

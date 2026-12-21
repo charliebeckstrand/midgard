@@ -177,6 +177,9 @@ describe('rowsReplaced', () => {
 		['a removal in the middle', view([1, 2, 4, 5])],
 		['a removal of the last row', view([1, 2, 3, 4])],
 		['a new order of the same rows', view([5, 4, 3, 2, 1])],
+		['a removal and an append', view([1, 3, 4, 5, 6])],
+		['a removal of the last two rows', view([1, 2, 3])],
+		['a removal of a row while a different row moves', view([5, 1, 2, 3])],
 	])('keeps the set after %s', (_, next) => {
 		expect(rowsReplaced(prev, next)).toBe(false)
 	})
@@ -186,6 +189,10 @@ describe('rowsReplaced', () => {
 		['a first page of the same count', view([6, 7, 8, 9, 10])],
 		['a shorter set that starts with the same row', view([1, 7])],
 		['no row', view([])],
+		['a reversed first page that holds the old last row', view([5, 4, 3])],
+		['a first page of new rows around the old last row', view([7, 5, 8, 9, 6])],
+		['a first page that holds the old last row at its old index', view([7, 8, 9, 6, 5])],
+		['a filter that keeps less than half of the rows', view([2, 5])],
 		['a filter over the same loaded rows', view([3, 5], 5)],
 	])('reads a replacement in %s', (_, next) => {
 		expect(rowsReplaced(prev, next)).toBe(true)

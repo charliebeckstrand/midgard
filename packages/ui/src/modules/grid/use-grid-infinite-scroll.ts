@@ -15,8 +15,7 @@ export type LoadMoreDecision =
 /**
  * Resolves whether the virtualized scroll can call `onLoadMore`, upholding the
  * infinite-scroll firing invariant. That invariant: *`onLoadMore` never fires
- * more than once per user scroll interaction, except for a bounded initial
- * viewport-fill.* The pure seam {@link useGridInfiniteScroll} and its tests
+ * more than once per user scroll interaction, except for a viewport-fill.* The pure seam {@link useGridInfiniteScroll} and its tests
  * share takes plain indices and scroll-box measurements, and returns the
  * decision with no virtualizer or effect.
  *
@@ -32,15 +31,17 @@ export type LoadMoreDecision =
  * - **Viewport-fill** (not overflowing: the loaded rows don't fill the
  *   viewport yet): fire once per loaded extent (the `requestedCount` latch)
  *   with no scroll needed. A short first page then grows until the window
- *   overflows. Bounded by geometry: the window never grows past the screen
- *   (`k.wrapper.window`), so it can only take `height / rowHeight` rows
- *   before it overflows. A zero-height viewport holds (a hidden or
+ *   overflows. With no client search or filter, each batch adds rows to the
+ *   view. The window never grows past the screen (`k.wrapper.window`), so it
+ *   then takes at most `height / rowHeight` rows before it overflows. A zero-height viewport holds (a hidden or
  *   not-yet-laid-out grid isn't evidence either way).
  *
  * A client search or filter can hide loaded rows, so the two regimes read two
  * counts. The distance to the end counts the rows that show, and the latch
  * counts the loaded rows. A batch with no row that matches thus releases the
- * latch, and the fill goes on. A view with no row is under-filled too.
+ * latch, and the fill goes on. A view with no row is under-filled too. Under a
+ * client search or filter, only the matches or the end of the set stop the
+ * fill, so a search with no match loads each batch until `hasMore` is false.
  *
  * @param args.lastRenderedIndex - Index of the last row in the window, or `-1` when none render.
  * @param args.count - Rows that the body shows (the virtualized count).
@@ -104,30 +105,55 @@ type LoadedRows = { keys: readonly (string | number)[]; loadedCount: number }
 
 /**
  * Whether `next` is another row set than `prev`, and not the same set after an
- * append, an insert, or a removal.
+ * append, an insert, a removal, or a new order of the same rows.
  *
  * - The rows that show shrink over the same loaded rows: a client search or
  *   filter narrows the view.
- * - The old last row is gone. An infinite set that starts again holds its first
- *   page, so its tail is gone. An append and a removal of a different row keep
- *   the tail. A removal at the tail leaves each other row at its index, so it is
- *   not a replacement.
+ * - Rows of the old set are gone, and less than half of the old rows stay in
+ *   their old order. A new first page, as of a server sort or filter, can hold
+ *   some of the old rows, the last one too. A removal keeps each other row in
+ *   its place among the rows that stay.
+ *
+ * A row stays in order when it was after the old row that is now before it. The
+ * first old row that stays is in order.
+ *
+ * @remarks The keys do not tell the cause of a change, so the half is a limit:
+ *
+ * - A removal of more than half of the rows in one update reads as another set.
+ * - A server filter that keeps half of the rows or more reads as a removal, so
+ *   the reader keeps the scroll position.
  *
  * @internal
  */
 export function rowsReplaced(prev: LoadedRows, next: LoadedRows): boolean {
-	const { keys } = next
+	if (prev.keys === next.keys || prev.keys.length === 0) return false
 
-	const last = prev.keys.at(-1)
+	if (next.keys.length < prev.keys.length && next.loadedCount === prev.loadedCount) return true
 
-	if (prev.keys === keys || last === undefined) return false
+	// An append builds no index of the old keys.
+	if (prev.keys.every((key, index) => key === next.keys[index])) return false
 
-	if (keys.length < prev.keys.length && next.loadedCount === prev.loadedCount) return true
+	const oldIndex = new Map(prev.keys.map((key, index) => [key, index]))
 
-	// The first test covers an append with no walk over the keys.
-	if (keys[prev.keys.length - 1] === last || keys.includes(last)) return false
+	let kept = 0
 
-	return keys.length === 0 || keys.some((key, index) => key !== prev.keys[index])
+	let ordered = 0
+
+	let before = -1
+
+	for (const key of next.keys) {
+		const index = oldIndex.get(key)
+
+		if (index === undefined) continue
+
+		kept++
+
+		if (index > before) ordered++
+
+		before = index
+	}
+
+	return kept < prev.keys.length && ordered * 2 < prev.keys.length
 }
 
 /**
@@ -348,8 +374,8 @@ type GridInfiniteScrollParams = {
  * event on the container arms the next fire, and firing consumes the arm. The
  * arm edge runs one evaluation in the next frame, so a short scroll after a
  * failed fetch retries when the window does not move (see `armOnScroll`). A
- * geometry-bounded viewport-fill also fires while the loaded rows don't yet
- * overflow the container. Another row set (see {@link rowsReplaced}) resets the
+ * viewport-fill also fires while the rows that show don't yet overflow the
+ * container. Another row set (see {@link rowsReplaced}) resets the
  * latch and arm, and a shorter one also scrolls back to the top. Such a swap
  * comes from a sort, filter, or search under `keepPreviousData`. A scroll
  * position deep in the old set then can't cascade fetches against the new one.

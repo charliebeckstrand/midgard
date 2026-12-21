@@ -50,20 +50,29 @@ import type {
  * - The reached end (`hasMore` false) shows the muted `endMessage`.
  *
  * Firing upholds one invariant: *`onLoadMore` never fires more than once per
- * user scroll interaction, except for a bounded initial viewport-fill.* A
+ * user scroll interaction, except to fill the viewport.* A
  * post-fill fetch needs two things: the scroll container must overflow, and a
  * scroll event must arrive since the last fire. An append that lands still
  * within `threshold` of the new end therefore waits for the next scroll rather
  * than chain-fetching. A *failed* fetch (the count never grew) re-arms on the
- * next scroll instead of dead-locking. While the loaded rows do not yet fill
- * the viewport, the grid auto-fetches to fill it, bounded by the viewport's
- * geometry. The scroll region is never taller than the screen (see
- * {@link GridDataProps.maxHeight}), so the fill always ends. A failed fill does
+ * next scroll instead of dead-locking. While the rows that show do not fill the
+ * viewport, the grid loads one batch after another, with no scroll. With no
+ * client search or filter, the fill stops after a few batches, because each
+ * batch adds rows and the scroll region is never taller than the screen (see
+ * {@link GridDataProps.maxHeight}). A failed fill does
  * not fire again on its own. It fires again when you clear
- * {@link GridInfiniteScrollOptions.error}. Another row set (a sort/filter/search
- * swap) resets the firing state, and a shorter one also scrolls back to the top.
- * A client search or filter that hides loaded rows can leave the viewport
- * unfilled. The fill then loads more until the rows that match fill it.
+ * {@link GridInfiniteScrollOptions.error}. Another row set (a server sort,
+ * filter, or search, or a client filter or search that hides rows) resets the
+ * firing state, and a shorter one also scrolls back to the top. The grid knows
+ * another server set by the row keys: rows are gone, and less than half of the
+ * old rows stay in their old order. Thus a removed row keeps the scroll
+ * position, and so does a server filter that keeps half of the rows or more.
+ *
+ * A client search or filter reads only the loaded rows. When its matches do not
+ * fill the viewport, the grid loads batch after batch until they fill it or
+ * `hasMore` is `false`. A search with few or no matches thus loads the whole
+ * set, with no scroll. For a large server set, search and filter on the server
+ * (`manual`), or set `hasMore` to `false` while a client search is active.
  *
  * Seed the first page as `rows`. An empty `rows` shows the `empty` slot, or the
  * `error` of a failed first load, rather than auto-fetching. Use
@@ -74,8 +83,8 @@ export type GridInfiniteScrollOptions = {
 	/**
 	 * Fires when the scroll reaches within {@link GridInfiniteScrollOptions.threshold}
 	 * rows of the loaded end and more rows remain. It fires at most once per
-	 * scroll interaction, plus the bounded viewport-fill; see the binding
-	 * remarks. Append the next rows to your `rows`: a local slice, or a server
+	 * scroll interaction, plus the fetches that fill the viewport; see the
+	 * binding remarks. Append the next rows to your `rows`: a local slice, or a server
 	 * fetch.
 	 */
 	onLoadMore: () => void
@@ -1651,7 +1660,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * column groups the rows.
 	 *
 	 * @see {@link GridInfiniteScrollOptions} for the binding, including the firing
-	 * invariant (once per scroll interaction, bounded viewport-fill) and
+	 * invariant (once per scroll interaction, except to fill the viewport) and
 	 * `rowCount`.
 	 */
 	infiniteScroll?: GridInfiniteScrollOptions

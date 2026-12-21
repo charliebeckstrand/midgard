@@ -111,6 +111,36 @@ describe('grid virtualized grouped body (real browser)', () => {
 		return { spacers, rows, total: spacers + rows }
 	}
 
+	/** The keys of the leaves whose reveal starts when the group of `label` opens. */
+	async function openGroup(body: HTMLElement, label: RegExp) {
+		const runs = watchReveals(body, (row) => row?.getAttribute('data-grid-row') ?? '')
+
+		await userEvent.click(screen.getByRole('button', { name: label, expanded: false }))
+
+		await waitFor(() => expect(runs.length).toBeGreaterThan(0))
+
+		await waitFor(() => expect(body.getAnimations({ subtree: true })).toEqual([]))
+
+		return new Set(runs)
+	}
+
+	// The first leaf that the window mounts is in the middle of its reveal. Its
+	// height there is not the row height, and the bound of the next open reads it.
+	it('animates only the rows of one viewport after a first open from closed groups', async () => {
+		const { body } = await renderGrid({ expanded: false })
+
+		await openGroup(body, /^Alpha/)
+
+		await userEvent.click(screen.getByRole('button', { name: /^Alpha/, expanded: true }))
+
+		await waitFor(() => expect(body.querySelector('tr[data-grid-row]')).toBeNull())
+
+		const entered = await openGroup(body, /^Bravo/)
+
+		// The view is 400px, and a row of one line is 36px or more.
+		expect(entered.size).toBeLessThanOrEqual(Math.ceil(400 / 36))
+	})
+
 	it('keeps focus in the grid when Manage rows moves its group out of the window', async () => {
 		const { body, scroll } = await renderGrid({ rows: manyGroups, expanded: false })
 
