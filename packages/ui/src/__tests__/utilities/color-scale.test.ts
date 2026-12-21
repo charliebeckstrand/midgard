@@ -27,6 +27,14 @@ describe('sampleRange', () => {
 		expect(sampleRange(['#000000', '#ffffff'], 0.5)).toBe('rgb(128 128 128)')
 	})
 
+	it('leaves the mix of a stop that only the browser can read to the browser', () => {
+		expect(sampleRange(['var(--low)', 'navy'], 0.25)).toBe(
+			'color-mix(in srgb, navy 25%, var(--low))',
+		)
+
+		expect(sampleRange(['var(--low)', 'navy'], 1)).toBe('navy')
+	})
+
 	it('clamps out-of-range t and passes a single stop through', () => {
 		expect(sampleRange(['#0000ff', '#ff0000'], -1)).toBe('#0000ff')
 
@@ -142,6 +150,17 @@ describe('quantileThresholds', () => {
 		expect(quantileThresholds([1, 2, 3], 1)).toEqual([])
 
 		expect(quantileThresholds([], 5)).toEqual([])
+	})
+
+	it('gives a value that fills more than one bucket a bucket of its own', () => {
+		// Zero fills three buckets of four: it keeps one, and 3 starts the next.
+		expect(quantileThresholds([0, 0, 0, 0, 0, 0, 0, 3], 4)).toEqual([3])
+
+		expect(quantileThresholds([1, 2, 2, 2, 2, 2, 2, 3], 4)).toEqual([2, 3])
+	})
+
+	it('drops an edge that the edge moved before it passes', () => {
+		expect(quantileThresholds([0, 0, 0, 0, 0, 0, 0, 1, 2, 3], 4)).toEqual([1])
 	})
 
 	it('ignores non-finite values when ranking', () => {
