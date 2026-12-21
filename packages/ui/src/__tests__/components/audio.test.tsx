@@ -577,6 +577,21 @@ describe('Audio', () => {
 		expect(playback.currentTime).toBe(30)
 	})
 
+	it('plays on after a pause and a play at once, before the suspend of the pause ends', async () => {
+		const { playback } = await renderAudio()
+
+		await act(() => playback.play())
+
+		// A short press on the seek bar pauses and plays in one task.
+		await act(async () => {
+			playback.pause()
+
+			await playback.play()
+		})
+
+		expect(playback.paused).toBe(false)
+	})
+
 	it('pauses at the heard time when the system stops the audio', async () => {
 		const { audio, playback, play } = await renderAudio()
 

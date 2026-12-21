@@ -124,15 +124,27 @@ export function stubWebAudio(duration: number): StubWebAudio {
 		}
 
 		resume() {
-			return resumes
-				? Promise.resolve()
-				: Promise.reject(new DOMException('No gesture', 'NotAllowedError'))
+			if (!resumes) return Promise.reject(new DOMException('No gesture', 'NotAllowedError'))
+
+			return this.#change('running')
 		}
 
 		suspend() {
 			control.suspended++
 
-			return Promise.resolve()
+			return this.#change('suspended')
+		}
+
+		// A browser changes the state after the call, and then fires
+		// `statechange`.
+		#change(state: AudioContextState) {
+			return Promise.resolve().then(() => {
+				if (this.state === state) return
+
+				this.state = state
+
+				this.dispatchEvent(new Event('statechange'))
+			})
 		}
 
 		close() {
