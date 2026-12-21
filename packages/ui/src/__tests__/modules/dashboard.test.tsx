@@ -627,6 +627,16 @@ describe('Dashboard', () => {
 		expect(bySlot(container, 'dashboard-placeholder')).toBeNull()
 	})
 
+	it('lifts no tile on Shift+Space', () => {
+		renderUI(<SalesBoard editing />)
+
+		const grip = screen.getByRole('button', { name: 'Move Revenue' })
+
+		expect(fireEvent.keyDown(grip, { code: 'Space', key: ' ', shiftKey: true })).toBe(true)
+
+		expect(grip).not.toHaveAttribute('data-dragging')
+	})
+
 	it('keeps the lift of a tile while Space stays down', () => {
 		const onDragStart = vi.fn()
 
