@@ -250,8 +250,9 @@ export function Overlay({
 	const getNode = useCallback(() => containerRef.current, [])
 
 	// The element that had the focus as the overlay opened. The portal mounts the
-	// panel a commit after the open, so this effect reads the focus before a
-	// field with `autoFocus` in the panel takes it.
+	// panel in a later commit. Thus the effect reads the focus before a field with
+	// `autoFocus` in the panel takes it. The hydration render of an overlay that
+	// the server painted open is the exception: its panel mounts in place.
 	const openerRef = useRef<Element | null>(null)
 
 	useLayoutEffect(() => {
