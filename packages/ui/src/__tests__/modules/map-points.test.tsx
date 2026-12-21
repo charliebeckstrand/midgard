@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { MapPointDatum } from '../../modules/map'
 import { MapPlat, MapPoint, MapPoints } from '../../modules/map'
 import { LocaleProvider } from '../../providers/locale'
 import { allBySlot, bySlot, fireEvent, getSlot, renderUI } from '../helpers'
@@ -8,6 +9,7 @@ import { renderNavigable } from '../helpers/map-navigable'
 import { overlayPlat } from '../helpers/map-plat'
 import { CLICK, KEY } from '../helpers/press'
 import { MAP_RECEDE } from '../helpers/recede'
+import { stubRunningTransitions } from '../helpers/running-transitions'
 
 /** The fixture spans lon 0–30, lat 0–10, so these project inside the frame. */
 const DEPOT: [number, number] = [5, 5]
@@ -45,6 +47,68 @@ describe('MapPoints', () => {
 		expect(allBySlot(container, 'map-legend-item')).toHaveLength(1)
 
 		expect(bySlot(container, 'map-legend-item')?.textContent).toContain('Stops')
+	})
+
+	it('lets the map go when the dot under the pointer leaves the set', () => {
+		const plat = (points: MapPointDatum[]) =>
+			overlayPlat(
+				<>
+					<MapPoints label="Fleet" detail="10 stops" points={points} cluster={false} />
+
+					<MapPoint label="Site" at={[28, 8]} />
+				</>,
+			)
+
+		const { container, rerender } = renderUI(plat(STOPS))
+
+		const hits = allBySlot(container, 'map-points-hit')
+
+		fireEvent.pointerEnter(hits[1] as Element, { clientX: 200, clientY: 30 })
+
+		expect(bySlot(container, 'tooltip-content')?.textContent).toContain('Yard')
+
+		rerender(plat(STOPS.slice(0, 1)))
+
+		expect(bySlot(container, 'tooltip-content')).toBeNull()
+
+		expect(bySlot(container, 'map-point')?.parentElement).not.toHaveClass(MAP_RECEDE)
+	})
+
+	it('lets the map go when the pointed set empties', () => {
+		const plat = (points: MapPointDatum[]) =>
+			overlayPlat(<MapPoints label="Fleet" points={points} />)
+
+		const { container, rerender } = renderUI(plat(STOPS))
+
+		fireEvent.pointerEnter(allBySlot(container, 'map-points-hit')[0] as Element, {
+			clientX: 60,
+			clientY: 30,
+		})
+
+		expect(bySlot(container, 'tooltip-content')).not.toBeNull()
+
+		rerender(plat([]))
+
+		expect(bySlot(container, 'tooltip-content')).toBeNull()
+	})
+
+	it('opens the entry of the set when its first dot projects', () => {
+		// Mercator puts the south pole at infinity, so the first point has no image.
+		const plat = (at: [number, number]) => (
+			<MapPlat aria-label="Test map" geography={FIXTURE_GEOJSON} width={400} animate>
+				<MapPoints label="Fleet" points={[{ at }]} />
+			</MapPlat>
+		)
+
+		const { container, rerender } = renderUI(plat([0, -90]))
+
+		expect(bySlot(container, 'map-points')).toBeNull()
+
+		stubRunningTransitions('scale')
+
+		rerender(plat(DEPOT))
+
+		expect(bySlot(container, 'map-points')?.parentElement).toHaveAttribute('data-entry')
 	})
 
 	it('registers once where a MapPoint each would register per dot', () => {

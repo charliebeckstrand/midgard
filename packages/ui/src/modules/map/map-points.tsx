@@ -948,10 +948,13 @@ export function MapPoints({
 
 	// Whether the set has drawn a dot. A one-way flag, so the entry window opens
 	// when the set first draws, and a set that empties and fills again later
-	// draws at once in the same group.
-	const [drew, setDrew] = useState(groups.length > 0)
+	// draws at once in the same group. A group that the projection drops draws no
+	// dot.
+	const draws = groups.some((group) => group.at !== null)
 
-	if (!drew && groups.length > 0) setDrew(true)
+	const [drew, setDrew] = useState(draws)
+
+	if (!drew && draws) setDrew(true)
 
 	// Each drawn group's radius, read by the dots, their targets, and the halo: a
 	// shared summary's is the radius of every dot that it holds.
@@ -1126,6 +1129,7 @@ export function MapPoints({
 		kind: 'point',
 		swatch: POINT_SWATCH[shape],
 		stops,
+		drawn: draws,
 		dots,
 		cluster: gap === null ? undefined : input,
 		stopRows: rows,

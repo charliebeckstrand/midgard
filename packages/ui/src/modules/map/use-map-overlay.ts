@@ -165,6 +165,12 @@ type MapOverlayConfig = Omit<MapOverlayProps, 'onContextMenu'> &
 		 */
 		stops: () => (MapStopPlace | null)[]
 		/**
+		 * Whether the mark has a shape to draw: `false` while its geometry is empty,
+		 * or while the projection drops all of it. The legend toggle is not a part
+		 * of it, because the hook reads that itself.
+		 */
+		drawn: boolean
+		/**
 		 * The dots the mark draws, for the plat's dot pool (see
 		 * {@link MapOverlayEntry.dotsAt}): each where it stands, with the radius it
 		 * paints at. Passed by the dot-drawing marks alone. A point passes its one
@@ -366,6 +372,7 @@ export function useMapOverlay({
 	kind,
 	swatch,
 	stops,
+	drawn,
 	dots,
 	cluster,
 	spare: ownSpare,
@@ -600,19 +607,33 @@ export function useMapOverlay({
 		],
 	)
 
-	// A mark that unmounts under the pointer fires no leave, and the keyboard
+	// A mark that leaves the map under the pointer fires no leave, and the keyboard
 	// cursor cannot re-anchor on a stop that left the list. So the mark clears a
-	// hover target that names it. Otherwise the target names nothing, and the
-	// rest of the map stays dimmed behind it. Keyed on the id alone: a mark that
-	// registers again after a prop change keeps its hover.
-	useEffect(
-		() => () => {
+	// hover target that names it when it unmounts, when the legend puts it away,
+	// and when its geometry goes. Otherwise the target names nothing, and the rest
+	// of the map stays dimmed behind it. Not keyed on the registration: a mark
+	// that registers again after a prop change keeps its hover.
+	const shown = drawn && !hidden.has(groupId)
+
+	useEffect(() => {
+		if (!shown) return
+
+		return () => {
 			const target = get()
 
 			if (target?.kind === 'entry' && target.id === id) set(null, null)
-		},
-		[get, set, id],
-	)
+		}
+	}, [get, set, id, shown])
+
+	// A plural mark can also lose the one dot under the pointer while the rest of
+	// it stays. The target then names a stop that the mark does not hold.
+	useEffect(() => {
+		const target = get()
+
+		if (target?.kind !== 'entry' || target.id !== id) return
+
+		if (resolveStop(target.reported ?? target.stop) === null) set(null, null)
+	}, [get, set, id, resolveStop])
 
 	const track = useCallback(
 		(event: PointerEvent<SVGElement>) => {
