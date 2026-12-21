@@ -12,7 +12,7 @@ import { useIntl } from '../../../primitives/intl/context'
 import { k } from '../../../recipes/kata/query-builder'
 import { Flex } from '../../../structure/flex'
 import type { Orientation } from '../../../types/orientation'
-import { isActivationKey } from '../../../utilities/keyboard-navigation'
+import { isHeldActivation } from '../../../utilities/keyboard-navigation'
 import { mapResponsive } from '../../../utilities/responsive'
 import { describeNode } from '../engine/query-announcements'
 import { blankValue, createRule } from '../engine/query-node'
@@ -44,7 +44,7 @@ function toDirection(orientation: Orientation) {
  * cause. @internal
  */
 export function cancelKeyRepeat(event: KeyboardEvent<HTMLButtonElement>) {
-	if (event.repeat && isActivationKey(event.key)) event.preventDefault()
+	if (isHeldActivation(event)) event.preventDefault()
 }
 
 /** Props for {@link QueryBuilderRule}: the rule node to render. @internal */

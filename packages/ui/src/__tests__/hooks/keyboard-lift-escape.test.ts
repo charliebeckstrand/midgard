@@ -65,8 +65,12 @@ function setupList() {
 		return { ...keyboard, items }
 	})
 
-	const press = (id: string, key: string) => {
-		act(() => result.current.onItemKeyDown(id, makeKeyEvent(key)))
+	const press = (id: string, key: string, repeat = false) => {
+		const event = makeKeyEvent(key, { repeat })
+
+		act(() => result.current.onItemKeyDown(id, event))
+
+		return event
 	}
 
 	return { result, press, onReorder, log }
@@ -107,8 +111,12 @@ function setupBoard() {
 		return { ...keyboard, columns }
 	})
 
-	const press = (id: string, key: string) => {
-		act(() => result.current.onCardKeyDown(id, makeKeyEvent(key)))
+	const press = (id: string, key: string, repeat = false) => {
+		const event = makeKeyEvent(key, { repeat })
+
+		act(() => result.current.onCardKeyDown(id, event))
+
+		return event
 	}
 
 	return { result, press, onReorder, log }
@@ -291,6 +299,27 @@ describe('The bracket of a keyboard lift', () => {
 		press('b', ' ')
 
 		expect(log).toEqual(['start a', 'end a', 'start b'])
+	})
+
+	// A held key repeats, and each repeat of Space would drop or lift the item again.
+	it.each([
+		['a list item', 'a', setupList],
+		['a Kanban card', 'a1', setupBoard],
+	])('keeps the lift of %s while Space stays down', (_name, id, setup) => {
+		const { press, log } = setup()
+
+		press(id, ' ')
+
+		press(id, ' ', true)
+
+		press(id, ' ', true)
+
+		// A repeat that keeps its default scrolls the page.
+		expect(press(id, ' ', true).defaultPrevented).toBe(true)
+
+		expect(log).toEqual([`start ${id}`])
+
+		expect(announcer.announce).toHaveBeenCalledOnce()
 	})
 
 	it('reports the columns of each move of a Kanban card, and ends after the return', () => {

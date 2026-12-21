@@ -20,6 +20,7 @@ import { useResolvedGlass } from '../../primitives/glass/context'
 import { PopoverPanel } from '../../primitives/popover/popover-panel'
 import { k } from '../../recipes/kata/menu'
 import { containsThroughPortals } from '../../utilities/floating-portal-registry'
+import { isHeldActivation } from '../../utilities/keyboard-navigation'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { Icon } from '../icon'
 import {
@@ -29,7 +30,6 @@ import {
 	useMenuPointer,
 	useMenuState,
 } from './context'
-import { isHeldActivation } from './menu-item-utilities'
 import { MenuPointerLevel } from './menu-pointer-level'
 import { MenuViewport } from './menu-viewport'
 import { snapMenuHeight } from './menu-viewport-utilities'
