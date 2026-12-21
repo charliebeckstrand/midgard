@@ -145,10 +145,17 @@ type MapTreeBuild = {
  * larger of the two gaps. The marks overlap at each scale above this one, and
  * at no scale up to it.
  *
+ * The scale is held to single precision. A shift or a scale of the frame rounds
+ * the last digits of each coordinate, so two pairs at one distance would
+ * otherwise part there, and the frame would decide which merges first. The
+ * lower index decides instead ({@link earlier}).
+ *
  * @internal
  */
 function pairScale(a: MapBuildNode, b: MapBuildNode): number {
-	return Math.sqrt(squared(a.at, b.at)) / (a.radius + b.radius + Math.max(a.gap, b.gap))
+	return Math.fround(
+		Math.sqrt(squared(a.at, b.at)) / (a.radius + b.radius + Math.max(a.gap, b.gap)),
+	)
 }
 
 /** Whether a pair at `scale` with `index` comes before the pair at `best` with `held`. @internal */
@@ -259,7 +266,7 @@ function widestReach(state: MapTreeBuild, from: MapBuildNode): number {
  * @internal
  */
 function quadScale(quad: MapQuad, from: MapBuildNode, reach: number): number {
-	return Math.sqrt(quadDistance(quad, from.at)) / reach
+	return Math.fround(Math.sqrt(quadDistance(quad, from.at)) / reach)
 }
 
 /**
@@ -610,8 +617,12 @@ export function clusterTree(
  * @internal
  */
 export function cutTree(tree: MapClusterTree, unitsPerPixel: number): MapPointCluster[] {
+	// Each scale of the tree is at single precision ({@link pairScale}), so marks
+	// that only touch at this scale stay apart on each frame.
+	const scale = Math.fround(unitsPerPixel)
+
 	return tree.nodes
-		.filter((node) => node.from < unitsPerPixel && unitsPerPixel <= node.to)
+		.filter((node) => node.from < scale && scale <= node.to)
 		.sort((a, b) => (a.members[0] ?? 0) - (b.members[0] ?? 0))
 		.map(({ members, at }) => ({ members, at }))
 }

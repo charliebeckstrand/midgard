@@ -1,9 +1,11 @@
 // @vitest-environment node
+import { geoMercator } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
 import { clusterPoints } from '../../modules/map/engine/map-cluster/group'
 import { groupSets } from '../../modules/map/engine/map-cluster/sets'
 import { clusterTree, cutTree } from '../../modules/map/engine/map-cluster/tree'
 import { POINT_CLUSTER_GAP } from '../../modules/map/engine/map-constants'
+import { projectPoint } from '../../modules/map/engine/map-geometry/mark'
 import type { LngLat, MapPoint2D } from '../../modules/map/engine/types'
 import { englishRadius, flatProjector } from '../helpers/map-flat'
 
@@ -125,6 +127,61 @@ describe('clusterTree', () => {
 				expect(members(cutTree(tree, FRAME / width))).toEqual(measured(positions, width))
 			}
 		}
+	})
+
+	it('gives dots at one spacing the same groups wherever the frame puts them', () => {
+		// Each neighbor pair ties, and the lower index breaks the tie. A shift or a
+		// scale of the frame rounds the last digits of each distance.
+		const row = Array.from({ length: 5 }, (_, index): LngLat => [index * 13, 0])
+
+		const groupAt = (shift: number, scale: number) =>
+			members(
+				clusterPoints(
+					row,
+					(at) => ({ x: (at[0] + shift) * scale, y: 0 }),
+					POINT_CLUSTER_GAP,
+					englishRadius,
+					scale,
+				),
+			)
+
+		const atRest = groupAt(0, 1)
+
+		for (const shift of [0.1, 0.7, 37.25]) expect(groupAt(shift, 1)).toEqual(atRest)
+
+		for (const scale of [0.1, 0.3, 1.1]) expect(groupAt(0, scale)).toEqual(atRest)
+	})
+
+	it.for([
+		{ name: 'dots that only touch', side: 2, step: 14, shift: 26.78, scale: 0.16 },
+		{ name: 'a grid that splits over boxes', side: 6, step: 9, shift: 7, scale: 1.9 },
+	])('gives $name the same groups on a frame of another origin and scale', (grid) => {
+		const { side, step, shift, scale } = grid
+
+		const positions = Array.from(
+			{ length: side * side },
+			(_, index): LngLat => [(index % side) * step, Math.floor(index / side) * step],
+		)
+
+		const moved = (at: LngLat) => ({ x: (at[0] + shift) * scale, y: (at[1] + shift) * scale })
+
+		expect(
+			members(clusterPoints(positions, moved, POINT_CLUSTER_GAP, englishRadius, scale)),
+		).toEqual(members(clusterPoints(positions, flatProjector, POINT_CLUSTER_GAP, englishRadius, 1)))
+	})
+
+	it('groups the other dots where the projection drops one with no place', () => {
+		const positions: LngLat[] = [
+			[Number.NaN, Number.NaN],
+			[5, 5],
+			[5.1, 5],
+		]
+
+		const project = (at: LngLat) => projectPoint(geoMercator(), at)
+
+		const groups = clusterPoints(positions, project, POINT_CLUSTER_GAP, englishRadius, 1)
+
+		expect(members(groups)).toContainEqual([1, 2])
 	})
 
 	it('only splits groups as the frame widens', () => {

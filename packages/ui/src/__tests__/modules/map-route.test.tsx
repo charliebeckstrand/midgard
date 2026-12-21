@@ -13,6 +13,20 @@ const STOPS: LngLat[] = [
 ]
 
 describe('MapRoute', () => {
+	it('lets the map go when the pointed route loses its stops', () => {
+		const plat = (stops: LngLat[]) => overlayPlat(<MapRoute label="M6" stops={stops} />)
+
+		const { container, rerender } = renderUI(plat(STOPS))
+
+		fireEvent.pointerEnter(getSlot(container, 'map-route-hit'), { clientX: 200, clientY: 30 })
+
+		expect(bySlot(container, 'tooltip-content')?.textContent).toContain('M6')
+
+		rerender(plat([]))
+
+		expect(bySlot(container, 'tooltip-content')).toBeNull()
+	})
+
 	it('draws the polyline with a wide invisible hit stroke', () => {
 		const { container } = renderUI(overlayPlat(<MapRoute label="M6" stops={STOPS} />))
 

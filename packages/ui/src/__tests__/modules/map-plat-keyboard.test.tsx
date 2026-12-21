@@ -824,6 +824,30 @@ describe('MapPlat keyboard over marks that draw nothing', () => {
 		expect(readout(container)).toBe('Leg')
 	})
 
+	it('stops on the pins of a marker whose path has no image', () => {
+		// The path is in lat/lon order, so no vertex of it projects. The pins draw.
+		const { container, plot } = renderNavigable(
+			<MapPlat aria-label="Test map" geography={kansas} projection="albers-usa" width={400}>
+				<MapMarker
+					id="leg"
+					label="Leg"
+					start={[-100, 38]}
+					end={[-96, 39]}
+					path={[
+						[38, -100],
+						[39, -96],
+					]}
+				/>
+			</MapPlat>,
+		)
+
+		expect(bySlot(container, 'map-marker-path')).toBeNull()
+
+		fireEvent.keyDown(plot, { key: 'End' })
+
+		expect(readout(container)).toBe('Leg')
+	})
+
 	it('stops nowhere on a marker that draws no pin and no leg', () => {
 		// Under albers-usa the pins in Europe have no image, and only the middle
 		// vertex of the path projects. One vertex draws no leg, so the marker draws

@@ -89,10 +89,23 @@ export function MapPoint({ at, shape = 'circle', ...shared }: MapPointProps) {
 		[lng, lat, reach],
 	)
 
+	// The projector, read here rather than off the registration below: the mark
+	// registers whether it draws, so the position resolves before the
+	// registration does. The canonical frame while the box is not measured, so the
+	// dot draws at its size in pixels.
+	const { project, unmeasured } = useMapPlat()
+
+	/*
+	 * Keyed on the ordinates rather than on `at`, and memoized rather than called inline, because
+	 * `projectPoint` hands back a fresh `{ x, y }` per call. An unmemoized position is therefore a
+	 * new identity every render, and the `ground` memo below, whose first dep it is, would never hold.
+	 * `LngLat` is a tuple, so an inline `at={[15, 5]}` is a fresh array every render too.
+	 */
+	const position = useMemo(() => project([lng, lat]), [project, lng, lat])
+
 	const {
 		slot,
 		hidden,
-		project,
 		spare,
 		unitsPerPixel,
 		animate,
@@ -107,21 +120,11 @@ export function MapPoint({ at, shape = 'circle', ...shared }: MapPointProps) {
 		kind: 'point',
 		swatch: POINT_SWATCH[shape],
 		stops,
+		drawn: position !== null,
 		dots,
 	})
 
 	const clipId = `${useId()}-hit`
-
-	// The canonical frame while the box is not measured, so the dot draws at its size in pixels.
-	const { unmeasured } = useMapPlat()
-
-	/*
-	 * Keyed on the ordinates rather than on `at`, and memoized rather than called inline, because
-	 * `projectPoint` hands back a fresh `{ x, y }` per call. An unmemoized position is therefore a
-	 * new identity every render, and the `ground` memo below, whose first dep it is, would never hold.
-	 * `LngLat` is a tuple, so an inline `at={[15, 5]}` is a fresh array every render too.
-	 */
-	const position = useMemo(() => project([lng, lat]), [project, lng, lat])
 
 	/*
 	 * The ground this dot keeps, once every other mark's dots are accounted for. `null` (no neighbor

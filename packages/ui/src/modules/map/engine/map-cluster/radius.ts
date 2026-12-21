@@ -32,8 +32,7 @@ export type MapClusterRadius = (count: number) => number
  * The label width depends on the locale, so the radius does too.
  *
  * The radius never falls as the count rises: the grades ascend, and a formatted
- * count never gets shorter as it gets larger. The merge pass bounds its search
- * by the radius of the whole set on that property.
+ * count never gets shorter as it gets larger.
  *
  * @param count - How many dots the group holds.
  * @param format - Writes the count label, as `MapDotCount` draws it.

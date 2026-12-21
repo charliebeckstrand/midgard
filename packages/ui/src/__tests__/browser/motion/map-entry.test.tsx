@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
+import type { MapPointDatum } from '../../../modules/map'
 import { MapGeofence, MapMarker, MapPlat, MapPoints, MapRoute } from '../../../modules/map'
 import { act, frames, getSlot, present, renderUI, waitFor } from '../../helpers'
 import { attach } from '../../helpers/attach'
@@ -223,14 +224,18 @@ describe('map entry window (real browser)', () => {
 		expect(entries(container, 'scale')).toEqual([])
 	})
 
-	it('pops the dots of a set that the server painted empty, when they fill', async () => {
-		const plat = (points: typeof POINTS) => (
+	it.for([
+		{ name: 'no points', first: [] },
+		// Mercator puts the south pole at infinity.
+		{ name: 'a point with no image', first: [{ at: [0, -90] as [number, number] }] },
+	])('pops the dots of a set that the server painted empty from $name', async ({ first }) => {
+		const plat = (points: MapPointDatum[]) => (
 			<MapPlat aria-label="Fleet" geography={FIXTURE_GEOJSON} animate>
 				<MapPoints label="Stops" color="blue" points={points} />
 			</MapPlat>
 		)
 
-		const { container, root } = hydrateServerRender(plat([]))
+		const { container, root } = hydrateServerRender(plat(first))
 
 		await frames()
 

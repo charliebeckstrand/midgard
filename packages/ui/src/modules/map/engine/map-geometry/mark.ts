@@ -35,6 +35,7 @@
 import type { GeoPermissibleObjects, GeoProjection } from 'd3-geo'
 import { geoCentroid } from 'd3-geo'
 import { round } from '../../../../plot/coords'
+import { noop } from '../../../../utilities/noop'
 import type {
 	LngLat,
 	MapFeature,
@@ -106,14 +107,56 @@ export function featureRings(shape: MapFeature): MapPolygons {
 
 /**
  * Projects one lon/lat to frame coordinates, or `null` where the projection
- * has no image for it: the US composite drops points outside its insets.
+ * has no image for it:
+ *
+ * - The US composite drops points outside its insets.
+ * - A position with a coordinate that is not finite, such as a failed geocode,
+ *   has no place. Mercator puts the south pole at infinity.
+ * - A projection with a clip angle, such as `geoOrthographic`, shows one side of
+ *   the globe ({@link clipsAway}).
  *
  * @internal
  */
 export function projectPoint(projection: GeoProjection, position: LngLat): MapPoint2D | null {
 	const projected = projection(position)
 
-	return projected === null ? null : { x: projected[0], y: projected[1] }
+	if (projected === null) return null
+
+	const [x, y] = projected
+
+	if (!Number.isFinite(x) || !Number.isFinite(y)) return null
+
+	return clipsAway(projection, position) ? null : { x, y }
+}
+
+/**
+ * Whether the clip angle of a projection hides a position. A call of a `d3-geo`
+ * projection runs no clip, so a position on the far side of the globe gets the
+ * image of the near side. The stream of the projection runs the clip, as
+ * `geoPath` does for the regions. Only a projection with a clip angle pays for
+ * the stream.
+ *
+ * @internal
+ */
+function clipsAway(projection: GeoProjection, position: LngLat): boolean {
+	// The composite projections have no `clipAngle`, though the type names it.
+	if (!projection.clipAngle?.()) return false
+
+	let clipped = true
+
+	projection
+		.stream({
+			point: () => {
+				clipped = false
+			},
+			lineStart: noop,
+			lineEnd: noop,
+			polygonStart: noop,
+			polygonEnd: noop,
+		})
+		.point(position[0], position[1])
+
+	return clipped
 }
 
 /**
