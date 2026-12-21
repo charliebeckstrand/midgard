@@ -41,7 +41,7 @@ export type LoadMoreDecision =
  * counts the loaded rows. A batch with no row that matches thus releases the
  * latch, and the fill goes on. A view with no row is under-filled too. Under a
  * client search or filter, only the matches or the end of the set stop the
- * fill, so a search with no match loads each batch until `hasMore` is false.
+ * fill. A search with no match thus loads each batch until `hasMore` is false.
  *
  * @param args.lastRenderedIndex - Index of the last row in the window, or `-1` when none render.
  * @param args.count - Rows that the body shows (the virtualized count).

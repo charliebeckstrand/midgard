@@ -41,9 +41,9 @@ type GridRowLayout = {
  * commit, before the first client paint.
  *
  * Only a data row at rest gives the height. A window whose rows do not have the
- * height of its estimate does not come to rest: a swap of a row for a spacer
- * moves the content, the scroll anchor of the browser corrects the offset, and
- * the correction swaps the row back. Two rows thus give no height:
+ * height of its estimate does not come to rest. A swap of a row for a spacer
+ * moves the content, and the scroll anchor of the browser corrects the offset.
+ * The correction then swaps the row back. Two rows thus give no height:
  *
  * - A placeholder row of the loading skeleton. A data row with taller content,
  *   such as a badge, has a different height.

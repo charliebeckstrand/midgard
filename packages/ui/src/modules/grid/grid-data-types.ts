@@ -64,10 +64,10 @@ import type {
  * {@link GridInfiniteScrollOptions.error}. Another row set resets the firing
  * state, and a shorter one also scrolls back to the top. Such a set comes from a
  * server sort, filter, or search, or from a client filter or search that hides
- * rows. The grid knows
- * another server set by the row keys: rows are gone, and less than half of the
- * old rows stay in their old order. Thus a removed row keeps the scroll
- * position, and so does a server filter that keeps half of the rows or more.
+ * rows. The grid knows another server set by the row keys. Rows are gone, and
+ * less than half of the old rows stay in their old order. Thus a removed row
+ * keeps the scroll position, and so does a server filter that keeps half of the
+ * rows or more.
  *
  * A client search or filter reads only the loaded rows. When its matches do not
  * fill the viewport, the grid loads batch after batch until they fill it or
