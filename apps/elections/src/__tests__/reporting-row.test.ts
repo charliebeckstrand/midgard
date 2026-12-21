@@ -11,6 +11,12 @@ describe('ReportingRow', () => {
 		expect(container.textContent).toContain('99.9%')
 	})
 
+	it('truncates an exact tenth to itself', () => {
+		const { container } = render(h(ReportingRow, { reporting: 53.3, called: false }))
+
+		expect(container.textContent).toContain('53.3%')
+	})
+
 	it('shows 100% when the count is full', () => {
 		const { container } = render(h(ReportingRow, { reporting: 100, called: true }))
 

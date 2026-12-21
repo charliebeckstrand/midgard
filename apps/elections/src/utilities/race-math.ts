@@ -144,7 +144,9 @@ export const SHARE_DIGITS = 2
 /**
  * A share from 0 to 100 as text in the locale of the app (`en`), such as
  * `59.0%`. The `roundingMode` of `Intl.NumberFormat` sets how the last digit
- * rounds; the default is `halfExpand`.
+ * rounds; the default is `halfExpand`. The unit `percent` formats the share
+ * itself: a division by 100 adds a binary error, such as `53.3 / 100`, which
+ * is `0.5329999999999999` and truncates to `53.2%`.
  */
 export function percentText(
 	format: IntlShape['formatNumber'],
@@ -152,8 +154,9 @@ export function percentText(
 	digits: number,
 	roundingMode?: Intl.NumberFormatOptions['roundingMode'],
 ): string {
-	return format(value / 100, {
-		style: 'percent',
+	return format(value, {
+		style: 'unit',
+		unit: 'percent',
 		minimumFractionDigits: digits,
 		maximumFractionDigits: digits,
 		roundingMode,
