@@ -175,62 +175,56 @@ describe('the lit word of a Highlight (real browser)', () => {
 		expect(String(window.getSelection())).toBe('caption')
 	})
 
-	it('takes the second press of a slow double click as a single press', async () => {
+	it('takes the second press of a slow double click as a single press', () => {
 		const { media, words } = renderPressable()
 
-		const word = words[1] as HTMLElement
+		const fire = pressEvents(words[1] as HTMLElement)
 
-		const press = (detail: number) => {
-			const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true, detail })
+		fire('mousedown', 1, 0)
 
-			word.dispatchEvent(down)
-
-			word.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }))
-
-			return down.defaultPrevented
-		}
-
-		expect(press(1)).toBe(false)
+		fire('click', 1, 100)
 
 		// Past the window of a double press, as with a slow system double click.
-		await new Promise((resolve) => setTimeout(resolve, TOUCH_MULTI_TAP_WINDOW + 50))
+		expect(fire('mousedown', 2, TOUCH_MULTI_TAP_WINDOW + 50)).toBe(false)
 
-		expect(press(2)).toBe(false)
+		fire('click', 2, TOUCH_MULTI_TAP_WINDOW + 150)
 
 		expect(media.play).not.toHaveBeenCalled()
 	})
 
-	it('times a press by its mousedown, so a long second press still plays', async () => {
+	it('times a press by its mousedown, so a long second press still plays', () => {
 		const { media, words } = renderPressable()
 
-		const word = words[1] as HTMLElement
+		const fire = pressEvents(words[1] as HTMLElement)
 
-		const fire = (type: string, detail: number) => {
-			const event = new MouseEvent(type, { bubbles: true, cancelable: true, detail })
+		fire('mousedown', 1, 0)
 
-			word.dispatchEvent(event)
-
-			return event.defaultPrevented
-		}
-
-		const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time))
-
-		fire('mousedown', 1)
-
-		fire('click', 1)
-
-		await wait(TOUCH_MULTI_TAP_WINDOW / 2)
+		fire('click', 1, 50)
 
 		// The second mousedown is inside the window, and its click is past it.
-		expect(fire('mousedown', 2)).toBe(true)
+		expect(fire('mousedown', 2, TOUCH_MULTI_TAP_WINDOW / 2)).toBe(true)
 
-		await wait(TOUCH_MULTI_TAP_WINDOW / 2 + 100)
-
-		fire('click', 2)
+		fire('click', 2, TOUCH_MULTI_TAP_WINDOW + 100)
 
 		expect(media.play).toHaveBeenCalledOnce()
 	})
 })
+
+/**
+ * Fires mouse events of a press on `word`, each at a time that the test gives,
+ * so a case about the window of a double press waits for no real time.
+ */
+function pressEvents(word: HTMLElement) {
+	return (type: 'mousedown' | 'click', detail: number, at: number) => {
+		const event = new MouseEvent(type, { bubbles: true, cancelable: true, detail })
+
+		Object.defineProperty(event, 'timeStamp', { value: at })
+
+		word.dispatchEvent(event)
+
+		return event.defaultPrevented
+	}
+}
 
 /** The fake media of a pressable Highlight: its time, and a spy for play. */
 function makeMedia() {
