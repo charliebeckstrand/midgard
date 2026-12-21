@@ -39,7 +39,8 @@ export type NumbersMenuProps = {
  * divider are the items of the account: a reader with no session gets Sign in,
  * and a
  * signed-in reader gets Verify email (until the email is verified), Stats,
- * which opens the stats of the reader, and Sign out.
+ * which opens the stats of the reader on the tab of the route of the page,
+ * and Sign out.
  *
  * A plain click on Standard or Vs CPU goes to the address of a new seed at
  * once, with no redirect (`useNewRunClick`). The item of the mode of the page
@@ -122,7 +123,12 @@ export function NumbersMenu({ user, route }: NumbersMenuProps) {
 			</Menu>
 
 			{user && statsDialog && (
-				<statsDialog.StatsDialog open={statsOpen} onOpenChange={setStatsOpen} user={user} />
+				<statsDialog.StatsDialog
+					open={statsOpen}
+					onOpenChange={setStatsOpen}
+					user={user}
+					mode={route}
+				/>
 			)}
 		</>
 	)

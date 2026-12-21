@@ -21,6 +21,8 @@ export type StatsDialogProps = {
 	onOpenChange: (open: boolean) => void
 	/** The signed-in user. The menu shows Stats only to a signed-in reader. */
 	user: User
+	/** The mode of the page, whose tab the dialog shows when it opens. */
+	mode: Mode
 }
 
 /** One tile: its label, and its value, or none while the stats load. */
@@ -73,14 +75,17 @@ function ModeTiles({ mode, stats }: { mode: Mode; stats: ModeStats | undefined }
 	)
 }
 
-/** The stats of a signed-in reader with a verified email, by mode. */
-function SignedInStats() {
+/**
+ * The stats of a signed-in reader with a verified email, by mode. The tab of
+ * `mode` shows first.
+ */
+function SignedInStats({ mode }: { mode: Mode }) {
 	const { data, isError } = useStats(true)
 
 	if (isError) return <Text>The stats could not be loaded. Try again later.</Text>
 
 	return (
-		<Segment activation="manual" defaultValue="solo">
+		<Segment activation="manual" defaultValue={mode}>
 			<Stack gap="lg">
 				<SegmentControl aria-label="Mode">
 					<SegmentItem value="solo">{ROUTE_LABELS.solo}</SegmentItem>
@@ -102,12 +107,12 @@ function SignedInStats() {
 }
 
 /** What the dialog shows: the stats, or why the reader has none. */
-function StatsContent({ user }: { user: User }) {
+function StatsContent({ user, mode }: { user: User; mode: Mode }) {
 	if (!user.is_verified) {
 		return <VerifyEmailNote>Verify your email to keep the stats of your runs.</VerifyEmailNote>
 	}
 
-	return <SignedInStats />
+	return <SignedInStats mode={mode} />
 }
 
 /**
@@ -115,8 +120,11 @@ function StatsContent({ user }: { user: User }) {
  * reader with no verified email gets a line that asks for the verification,
  * with a button that sends the link, and the dialog sends no request for the
  * stats.
+ *
+ * The dialog opens on the tab of the mode of the page, such as Vs CPU on a run
+ * against the CPU.
  */
-export function StatsDialog({ open, onOpenChange, user }: StatsDialogProps) {
+export function StatsDialog({ open, onOpenChange, user, mode }: StatsDialogProps) {
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogPanel width="sm">
@@ -125,7 +133,7 @@ export function StatsDialog({ open, onOpenChange, user }: StatsDialogProps) {
 				</DialogHeader>
 
 				<DialogBody>
-					<StatsContent user={user} />
+					<StatsContent user={user} mode={mode} />
 				</DialogBody>
 			</DialogPanel>
 		</Dialog>
