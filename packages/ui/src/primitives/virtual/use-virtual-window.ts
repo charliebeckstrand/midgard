@@ -140,7 +140,8 @@ export type VirtualWindowPitch = {
 	 * `calc(var(--row) + var(--gap))`, or `undefined` for pixel spacers. Each row
 	 * must have this height in CSS while the caller gives it. On the measured
 	 * path, the spacers also go back to pixels when a row measures to a size that
-	 * is not its estimate, and while the virtualizer holds a scroll correction. The uniform path does not measure, so a caller whose
+	 * is not its estimate. They also do so while the virtualizer holds a scroll
+	 * correction. The uniform path does not measure, so a caller whose
 	 * rows can be taller gives the pitch only until it knows the row height.
 	 * Until then each spacer is a CSS length: its rows times this pitch. A server
 	 * render thus paints the scroll height that the rows give after hydration.
@@ -405,6 +406,8 @@ function holdStartAnchor(
 
 	const element = virtualizer.scrollElement
 
+	const correction = virtualizer as unknown as ScrollCorrection
+
 	const measurements = freshMeasurements(virtualizer)
 
 	// A recorded row that left the list misses both fast paths. The first miss
@@ -427,16 +430,17 @@ function holdStartAnchor(
 
 		if (element) {
 			// The commit is in the layout, so the height of the scroller is the new
-			// height. A scroller that cannot move to the target goes to the nearest
+			// height. The bound includes a held move, as the offset does. A scroller
+			// that cannot move to the target goes to the nearest
 			// offset that it can reach. A scroller that does not scroll thus takes
 			// no change. The virtualizer gets no `scroll` event for a write that
 			// does not move the scroller, so it must not get such a move.
-			const max = Math.max(0, element.scrollHeight - element.clientHeight)
+			const max = Math.max(0, correction.getMaxScrollOffset())
 
 			const delta = clamp(start - row.offset, 0, max) - (virtualizer.scrollOffset ?? 0)
 
 			if (Math.abs(delta) >= 1) {
-				;(virtualizer as unknown as ScrollCorrection).applyScrollAdjustment(delta)
+				correction.applyScrollAdjustment(delta)
 			}
 		}
 
@@ -628,9 +632,9 @@ type WindowVirtualizerOptions = Omit<
  * @param adjustAbove - Whether a row above the viewport that changes size
  * moves the scroll offset, in each direction. The measured path sets it.
  * @returns The virtualizer, the force-render dispatch, and the window of this
- * render: its items, the total size, its window state, whether the virtualizer
- * holds a scroll correction, and whether a row has measured to a size that is
- * not its estimate.
+ * render: its items, the total size, and its window state. It also tells whether
+ * the virtualizer holds a scroll correction, and whether a row has measured to
+ * a size that is not its estimate.
  * @internal
  */
 function useWindowVirtualizer(
@@ -1159,9 +1163,11 @@ export function useVirtualWindow({
 	// A held scroll correction shifts the rows by pixels, so the spacers take it.
 	const pitched = pitch !== undefined && !measured && !held
 
+	// A held move can be larger than the rows above the window, and a spacer has
+	// no negative height.
 	const topSpacer = pitched
 		? pitchLength(virtualItems[0]?.index ?? 0, pitch)
-		: (virtualItems[0]?.start ?? margin) - margin
+		: Math.max(0, (virtualItems[0]?.start ?? margin) - margin)
 
 	// An empty window has no row to measure from, so the bottom spacer holds the
 	// full height. A scroller that only `maxHeight` bounds then grows to its cap.
