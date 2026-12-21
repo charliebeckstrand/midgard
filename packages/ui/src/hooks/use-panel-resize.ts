@@ -209,7 +209,10 @@ export type PanelResize = {
 	 * moves past {@link TOUCH_TAP_THRESHOLD} only.
 	 */
 	moved: boolean
-	/** The committed size, or `null` while the panel sits at its variant's. */
+	/**
+	 * The committed size, at most the ceiling of the screen now, or `null` while the
+	 * panel sits at its variant's.
+	 */
 	size: number | null
 	/**
 	 * Whether the committed size stands at the ceiling. A panel that meets the
@@ -342,9 +345,14 @@ export function usePanelResize({
 
 	const stop = useRef<AbortController | null>(null)
 
-	const [size, setSize] = useState<number | null>(null)
+	// The size that the reader set. A screen that shrinks lowers the ceiling, and
+	// the panel then stands at the ceiling. The size stays, so the panel gets it
+	// back when the screen grows again, such as when a phone turns twice.
+	const [chosen, setChosen] = useState<number | null>(null)
 
-	const [atCeiling, setAtCeiling] = useState(false)
+	const [ceiling, setCeiling] = useState(Number.POSITIVE_INFINITY)
+
+	const size = chosen === null ? null : Math.min(chosen, ceiling)
 
 	// The input that set the size last: a pointer while its gesture is in flight,
 	// or an arrow key until the next press. A release or a close clears it.
@@ -381,9 +389,7 @@ export function usePanelResize({
 	function reset() {
 		end()
 
-		setSize(null)
-
-		setAtCeiling(false)
+		setChosen(null)
 	}
 
 	// A closed panel forgets its size: it reopens at the size its variant states,
@@ -414,7 +420,11 @@ export function usePanelResize({
 
 		const viewport = dockExtent(panel, axis)
 
-		const next = toShare(measured, getFloor(panel, measured), getCeiling(panel, viewport), viewport)
+		const highest = getCeiling(panel, viewport)
+
+		const next = toShare(measured, getFloor(panel, measured), highest, viewport)
+
+		setCeiling(highest)
 
 		// The observer reports each box change, and most leave the share as it was.
 		setShare((prev) =>
@@ -488,9 +498,9 @@ export function usePanelResize({
 
 	/** Takes a settled size into state and reports the share it covers. */
 	function commit(next: number, grab: Grab) {
-		setSize(next)
+		setChosen(next)
 
-		setAtCeiling(next >= grab.ceiling)
+		setCeiling(grab.ceiling)
 
 		setShare(toShare(next, grab.floor, grab.ceiling, grab.viewport))
 	}
@@ -521,19 +531,21 @@ export function usePanelResize({
 	 * at its variant's size then stops following its variant, as when the screen
 	 * resizes.
 	 *
-	 * The press changes no other state, so only the size goes back. It goes back
-	 * as it was, with no clamp to the bounds of this press.
+	 * The press changes no other state, so only the size goes back. The state takes
+	 * the size as it was. The panel takes it up to the ceiling, as the render does.
 	 */
 	function restore(grab: Grab) {
 		const before = grab.before ?? null
+
+		const drawn = before === null ? grab.size : Math.min(before, grab.ceiling)
 
 		// The drag wrote its sizes to the panel, and the render of the press wrote
 		// the size of the press. The panel goes back to the size that the next
 		// render diffs from. With no size before the press, that is the size of the
 		// press, and the render then takes it off or writes the size of the owner.
-		panel?.style.setProperty(axis, `${before ?? grab.size}px`)
+		panel?.style.setProperty(axis, `${drawn}px`)
 
-		setSize(before)
+		setChosen(before)
 	}
 
 	function release(event: globalThis.PointerEvent) {
@@ -599,7 +611,7 @@ export function usePanelResize({
 			slop: event.pointerType === 'touch' ? TOUCH_TAP_THRESHOLD : 0,
 			at: getCoordinate(event),
 			size: measured,
-			before: size,
+			before: chosen,
 			floor: getFloor(panel, measured),
 			ceiling: getCeiling(panel, viewport),
 			viewport,
@@ -621,7 +633,7 @@ export function usePanelResize({
 		//
 		// Stating it here puts the width and the cleared cap in the same render, so
 		// there is never a frame that has one without the other.
-		setSize(measured)
+		setChosen(measured)
 
 		setGesture('pointer')
 
@@ -702,7 +714,7 @@ export function usePanelResize({
 		resizing: gesture !== null,
 		moved,
 		size,
-		atCeiling,
+		atCeiling: size !== null && size >= ceiling,
 		reset,
 		ref: setPanel,
 	}
