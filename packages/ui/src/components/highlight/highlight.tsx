@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useKeyedStore } from '../../hooks/use-keyed-store'
 import { TOUCH_MULTI_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
 import { noop } from '../../utilities/noop'
+import { isPrimaryPress } from '../../utilities/primary-press'
 import type { HighlightContextValue, HighlightLeaf } from './context'
 import { HighlightContext } from './context'
 import type { HighlightSpeech } from './highlight-speech'
@@ -335,6 +336,9 @@ export function Highlight({ words, media, speech, children, ref, ...props }: Hig
 		let down: number | null = null
 
 		const handleMouseDown = (event: MouseEvent) => {
+			// Only a primary press ends in a click, which clears the time again.
+			if (!isPrimaryPress(event)) return
+
 			down = event.timeStamp
 
 			const word = pressedWord(event.target)

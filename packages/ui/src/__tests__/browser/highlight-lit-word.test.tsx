@@ -208,11 +208,48 @@ describe('the lit word of a Highlight (real browser)', () => {
 
 		expect(media.play).toHaveBeenCalledOnce()
 	})
+
+	it('times a click with no mousedown by the click itself', () => {
+		const { media, words } = renderPressable()
+
+		const fire = pressEvents(words[1] as HTMLElement)
+
+		fire('mousedown', 1, 0)
+
+		fire('click', 1, 50)
+
+		// A click from assistive technology, past the window, has no mousedown.
+		fire('click', 1, TOUCH_MULTI_TAP_WINDOW + 100)
+
+		expect(media.play).not.toHaveBeenCalled()
+	})
+
+	it('takes no secondary press as the second press of a double press', () => {
+		const { media, words } = renderPressable()
+
+		const word = words[1] as HTMLElement
+
+		const fire = pressEvents(word)
+
+		fire('mousedown', 1, 0)
+
+		fire('click', 1, 50)
+
+		const menu = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 2 })
+
+		Object.defineProperty(menu, 'timeStamp', { value: 100 })
+
+		word.dispatchEvent(menu)
+
+		expect(menu.defaultPrevented).toBe(false)
+
+		expect(media.play).not.toHaveBeenCalled()
+	})
 })
 
 /**
- * Fires mouse events of a press on `word`, each at a time that the test gives,
- * so a case about the window of a double press waits for no real time.
+ * Fires a mouse event of a press on `word` at the time that the test gives.
+ * Thus a case about the window of a double press waits for no real time.
  */
 function pressEvents(word: HTMLElement) {
 	return (type: 'mousedown' | 'click', detail: number, at: number) => {
@@ -237,8 +274,8 @@ function makeMedia() {
 }
 
 /**
- * Renders "slow and steady" and a caption in a Highlight whose cue lights
- * "and" at 1 second, with a fake media, or with no media for `media: null`.
+ * Renders "slow and steady" and a caption in a Highlight. Its cue lights "and"
+ * at 1 second. The media is fake, or absent for `media: null`.
  */
 function renderPressable({
 	media = makeMedia(),
