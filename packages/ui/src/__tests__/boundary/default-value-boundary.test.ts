@@ -9,7 +9,7 @@ import type {
 	FunctionDeclaration,
 	FunctionExpression,
 	ObjectLiteralExpression,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import {
 	NodeFlags,
 	SyntaxKind,
@@ -42,9 +42,9 @@ import {
 	isVariableDeclaration,
 	isVariableDeclarationList,
 	isVariableStatement,
-} from 'typescript/unstable/ast'
-import type { Checker, Project, Symbol as TsSymbol, Type } from 'typescript/unstable/sync'
-import { SymbolFlags } from 'typescript/unstable/sync'
+} from 'typescript/ast'
+import type { Checker, Project, Symbol as TsSymbol, Type } from 'typescript/sync'
+import { SymbolFlags } from 'typescript/sync'
 import { describe, expect, it } from 'vitest'
 import { startTypeScript } from '../../../scripts/source/ts-server'
 import type { ResolvedConfig } from '../../core/recipe/engine/types'
@@ -458,7 +458,7 @@ function publicComponents(
 			const declaration =
 				symbol && resolvedSymbol(checker, symbol).valueDeclaration?.resolve(project)
 
-			return declaration === node ? undefined : unwrap(declaration, depth + 1)
+			return unwrap(declaration, depth + 1)
 		}
 
 		return undefined

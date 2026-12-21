@@ -1,6 +1,10 @@
 // @vitest-environment node
-import { describe, expect } from 'vitest'
+import { join } from 'node:path'
+import { API } from 'typescript/sync'
+import { describe, expect, onTestFinished, vi } from 'vitest'
+import { uiRoot } from '../../__tests__/helpers/walk-source.ts'
 import type { ApiExtractor, BarrelApi } from '../plugin/api.ts'
+import { createApiExtractor } from '../plugin/api.ts'
 import { it } from './helpers/extractor.ts'
 
 // The API data that the docs plugin makes for some components whose props
@@ -201,5 +205,52 @@ describe('API extractor', { timeout: 60_000 }, () => {
 		expect(findProp(api, 'Table', 'hover')).toMatchObject({ media: 'hover' })
 
 		expect(findProp(api, 'Table', 'striped')).not.toHaveProperty('media')
+	})
+
+	it('updates the snapshot one time with each file that a refresh names', async () => {
+		// The extractor makes its own API. The spy on `createSnapshot` gives that API
+		// as its `this`. The types give the getter as a method, so the spy names it
+		// as a value.
+		const create = vi.spyOn(API.prototype as { createSnapshot: unknown }, 'createSnapshot', 'get')
+
+		const extractor = createApiExtractor(uiRoot)
+
+		onTestFinished(() => extractor.close())
+
+		const file = join(uiRoot, 'src/components/badge/badge.tsx')
+
+		await extractor.extract('components/badge')
+
+		// `updateSnapshot` is private in the types. Its first read keeps the method
+		// on the API, so the spy then wraps that method.
+		const api = create.mock.contexts[0] as unknown as {
+			updateSnapshot: (base: { isDisposed(): boolean }, params: unknown) => unknown
+		}
+
+		void api.updateSnapshot
+
+		const update = vi.spyOn(api, 'updateSnapshot')
+
+		// Each environment of Vite gives the same change.
+		extractor.refresh({ file, type: 'update' })
+
+		extractor.refresh({ file, type: 'update' })
+
+		await extractor.extract('components/badge')
+
+		await extractor.extract('components/badge')
+
+		expect(update.mock.calls).toEqual([
+			[
+				expect.anything(),
+				{
+					fileNotifications: { created: [], changed: [file], deleted: [] },
+					ensurePrograms: true,
+				},
+			],
+		])
+
+		// The extractor disposes the snapshot that the update replaces.
+		expect(update.mock.calls[0]?.[0].isDisposed()).toBe(true)
 	})
 })

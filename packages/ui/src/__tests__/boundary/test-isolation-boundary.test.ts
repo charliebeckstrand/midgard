@@ -13,7 +13,7 @@ import type {
 	Statement,
 	VariableStatement,
 	WhileStatement,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import {
 	NodeFlags,
 	SyntaxKind,
@@ -55,7 +55,7 @@ import {
 	isVariableDeclarationList,
 	isVariableStatement,
 	isWhileStatement,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import { afterAll, describe, expect, it } from 'vitest'
 import type { TypeScriptServer } from '../../../scripts/source/ts-server'
 import { startTypeScript } from '../../../scripts/source/ts-server'

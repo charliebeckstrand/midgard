@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Statement } from 'typescript/unstable/ast'
+import type { Statement } from 'typescript/ast'
 import {
 	SyntaxKind,
 	isClassDeclaration,
@@ -9,7 +9,7 @@ import {
 	isFunctionDeclaration,
 	isNamedExports,
 	isVariableStatement,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import { afterAll, describe, expect, it } from 'vitest'
 import type { TypeScriptServer } from '../../../scripts/source/ts-server'
 import { startTypeScript } from '../../../scripts/source/ts-server'

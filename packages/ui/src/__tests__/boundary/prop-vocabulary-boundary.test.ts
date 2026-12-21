@@ -1,8 +1,8 @@
 // @vitest-environment node
-import type { Node } from 'typescript/unstable/ast'
-import { isPropertySignatureDeclaration } from 'typescript/unstable/ast'
-import type { Project, Symbol as TsSymbol, Type } from 'typescript/unstable/sync'
-import { SignatureKind, SymbolFlags } from 'typescript/unstable/sync'
+import type { Node } from 'typescript/ast'
+import { isPropertySignatureDeclaration } from 'typescript/ast'
+import type { Project, Symbol as TsSymbol, Type } from 'typescript/sync'
+import { SignatureKind, SymbolFlags } from 'typescript/sync'
 import { afterAll, describe, expect, it } from 'vitest'
 import { startTypeScript } from '../../../scripts/source/ts-server'
 import {

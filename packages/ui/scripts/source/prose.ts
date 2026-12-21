@@ -1,4 +1,4 @@
-import type { CommentKind, Expression, Node, SourceFile } from 'typescript/unstable/ast'
+import type { CommentKind, Expression, Node, SourceFile } from 'typescript/ast'
 import {
 	SyntaxKind,
 	createScanner,
@@ -13,7 +13,7 @@ import {
 	isStringLiteral,
 	isTemplateExpression,
 	isToken,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 
 /**
  * The readers of the controlled-language scan. They report the rule 3, rule 6,

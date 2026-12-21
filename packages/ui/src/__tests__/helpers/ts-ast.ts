@@ -1,4 +1,4 @@
-import type { JSDoc, Node, SignatureDeclaration } from 'typescript/unstable/ast'
+import type { JSDoc, Node, SignatureDeclaration } from 'typescript/ast'
 import {
 	SyntaxKind,
 	isAssignmentOperator,
@@ -11,7 +11,7 @@ import {
 	isParenthesizedExpression,
 	isSignatureDeclaration,
 	isVariableStatement,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 
 // The AST helpers of TypeScript 6 that the boundary scans read and that
 // TypeScript 7 does not export under the same name.

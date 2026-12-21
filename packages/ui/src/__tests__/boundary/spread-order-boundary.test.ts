@@ -7,7 +7,7 @@ import type {
 	ParameterDeclaration,
 	SourceFile,
 	TypeNode,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import {
 	isAsExpression,
 	isIdentifier,
@@ -22,7 +22,7 @@ import {
 	isTypeAliasDeclaration,
 	isTypeReferenceNode,
 	isVariableDeclaration,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import { afterAll, describe, expect, it } from 'vitest'
 import type { TypeScriptServer } from '../../../scripts/source/ts-server'
 import { startTypeScript } from '../../../scripts/source/ts-server'
