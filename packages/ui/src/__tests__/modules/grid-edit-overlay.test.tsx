@@ -629,6 +629,16 @@ describe('Grid editing on a phone, with the rows of the grid', () => {
 		expect(name).toHaveValue('Alicex')
 	})
 
+	it('keeps the newest row of the grid after the open row leaves', () => {
+		const view = renderOverlayGrid({ defaultRows: new Set([1]) })
+
+		view.rerender({ rows: rows.map((row) => (row.id === 1 ? { ...row, name: 'Alicia' } : row)) })
+
+		view.rerender({ rows: rows.slice(1) })
+
+		expect(view.field('Name')).toHaveValue('Alicia')
+	})
+
 	it('keeps the row that it shows when only another open row stays in the grid', async () => {
 		const view = renderOverlayGrid({ defaultRows: new Set([1, 2]) })
 
