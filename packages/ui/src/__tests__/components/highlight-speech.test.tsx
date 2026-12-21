@@ -1,8 +1,12 @@
 import { setFlagsFromString } from 'node:v8'
 import { runInNewContext } from 'node:vm'
+import { createRef } from 'react'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import type { AudioPlayback } from '../../components/audio'
+import { Audio } from '../../components/audio'
 import { Highlight, HighlightSpeech, HighlightText } from '../../components/highlight'
 import { act, allBySlot, renderUI } from '../helpers'
+import { stubWebAudio } from '../helpers/stub-web-audio'
 
 /** An utterance that the fake engine holds: its text, its voice, and its listeners. */
 class FakeUtterance extends EventTarget {
@@ -102,6 +106,19 @@ function renderSpeech(speech = new HighlightSpeech({ lang: 'en' })) {
 	return { ...view, speech }
 }
 
+/** The playback of an `Audio` on the page, with its audio decoded. */
+async function renderPlayback() {
+	stubWebAudio(4)
+
+	const media = createRef<AudioPlayback>()
+
+	renderUI(<Audio ref={media} src="/story.m4a" />)
+
+	await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)))
+
+	return media.current as AudioPlayback
+}
+
 const lit = (container: HTMLElement) =>
 	allBySlot(container, 'highlight-word')
 		.filter((word) => word.hasAttribute('data-active'))
@@ -132,6 +149,52 @@ describe('HighlightSpeech', () => {
 		expect(texts()).toEqual(['The hare ran.', 'At 9:30 the tortoise won!'])
 
 		expect(speech.paused).toBe(false)
+	})
+
+	it('pauses, with its queue canceled, when an Audio of the page plays', async () => {
+		const playback = await renderPlayback()
+
+		const { speech } = renderSpeech()
+
+		act(() => speech.play())
+
+		await act(() => playback.play())
+
+		expect(speech.paused).toBe(true)
+
+		expect(synthesis.queue).toEqual([])
+
+		expect(playback.paused).toBe(false)
+	})
+
+	it('pauses an Audio of the page that plays when it plays', async () => {
+		const playback = await renderPlayback()
+
+		const { speech } = renderSpeech()
+
+		await act(() => playback.play())
+
+		act(() => speech.play())
+
+		expect(playback.paused).toBe(true)
+
+		expect(speech.paused).toBe(false)
+
+		expect(texts()).toEqual(['The hare ran.', 'At 9:30 the tortoise won!'])
+	})
+
+	it('pauses another speech that plays when it plays', () => {
+		const { speech: first } = renderSpeech()
+
+		const { speech: second } = renderSpeech()
+
+		act(() => first.play())
+
+		act(() => second.play())
+
+		expect(first.paused).toBe(true)
+
+		expect(second.paused).toBe(false)
 	})
 
 	it('lights the word at each boundary, across the parts', () => {

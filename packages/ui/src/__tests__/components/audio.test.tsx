@@ -138,6 +138,36 @@ describe('Audio', () => {
 		expect(playback.currentTime).toBeCloseTo(2)
 	})
 
+	it('pauses another Audio of the page that plays when it plays', async () => {
+		stubWebAudio(90)
+
+		const first = createRef<AudioPlayback>()
+
+		const second = createRef<AudioPlayback>()
+
+		renderUI(
+			<>
+				<Audio ref={first} src="/one.m4a" />
+				<Audio ref={second} src="/two.m4a" />
+			</>,
+		)
+
+		await settle()
+
+		await act(() => (first.current as AudioPlayback).play())
+
+		await act(() => (second.current as AudioPlayback).play())
+
+		expect(first.current?.paused).toBe(true)
+
+		expect(second.current?.paused).toBe(false)
+
+		// The paused audio stays paused when the other pauses.
+		act(() => second.current?.pause())
+
+		expect(first.current?.paused).toBe(true)
+	})
+
 	it('makes no audio context before the first play, and starts the source inside the play of the gesture', async () => {
 		const { audio, playback } = await renderAudio()
 
