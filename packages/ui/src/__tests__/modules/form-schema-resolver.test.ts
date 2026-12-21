@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { FormSchema } from '../../modules/form/engine/form-schema-resolver'
 import { schemaResolver } from '../../modules/form/engine/form-schema-resolver'
 import { runFormOutput, runFormRule, runValidators } from '../../modules/form/engine/form-validate'
+import { deferred } from '../helpers/deferred'
 
 type Values = { name: string; age: number; passwordConfirm: string }
 
@@ -267,8 +268,36 @@ describe('schemaResolver', () => {
 
 		await expect(validators.name?.('', defaults)).resolves.toEqual(['taken'])
 
-		// A result that settles stays shared.
+		// A validation that resolves stays shared.
 		await validators.age?.(0, defaults)
+
+		expect(validate).toHaveBeenCalledTimes(2)
+	})
+
+	it('keeps the validation of newer values when an older one rejects', async () => {
+		const older = deferred<unknown>()
+
+		const validate = vi
+			.fn<(value: unknown) => Promise<unknown>>()
+			.mockReturnValueOnce(older.promise)
+			.mockResolvedValue({ issues: [{ path: ['name'], message: 'taken' }] })
+
+		const validators = schemaResolver(
+			{ '~standard': { version: 1, vendor: 'test', validate } },
+			defaults,
+		)
+
+		const first = validators.name?.('', defaults)
+
+		const newer = { ...defaults, name: 'Ada' }
+
+		await validators.name?.('Ada', newer)
+
+		older.reject(new Error('offline'))
+
+		await expect(first).rejects.toThrow('offline')
+
+		await expect(validators.name?.('Ada', newer)).resolves.toEqual(['taken'])
 
 		expect(validate).toHaveBeenCalledTimes(2)
 	})
