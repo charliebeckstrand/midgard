@@ -1,10 +1,11 @@
 import { act, fireEvent } from '@testing-library/react'
 import { describe, expect, vi } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
+import type { ChartReferenceLine } from '../../modules/chart/engine/chart-reference'
 import { LineChart } from '../../modules/chart/line-chart'
 import { ScatterChart } from '../../modules/chart/scatter-chart'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
-import { allBySlot, renderUI, stubMatchMedia } from '../helpers'
+import { allBySlot, getSlot, renderUI, stubMatchMedia } from '../helpers'
 import { it } from '../helpers/fake-clock'
 import { landPresenceExits } from '../mocks/motion-react'
 
@@ -119,6 +120,61 @@ describe('legend toggle layout hold', () => {
 
 		// West drops onto North, as a static chart lays it out.
 		expect(seriesPaths(container)).toEqual(settledPaths())
+	})
+
+	it('holds no place for a series hidden while the chart has no width', () => {
+		const chart = (width: number, hiddenItems: ReadonlySet<string>) => (
+			<BarChart
+				aria-label="Sales by quarter"
+				data={DATA}
+				series={[...SERIES]}
+				width={width}
+				stacked
+				animate
+				hiddenItems={hiddenItems}
+			/>
+		)
+
+		const { container, rerender } = renderUI(chart(0, new Set()))
+
+		// No bar draws at this width, so no exit plays that can land.
+		rerender(chart(0, new Set(['south'])))
+
+		rerender(chart(400, new Set(['south'])))
+
+		expect(seriesPaths(container)).toEqual(settledPaths())
+	})
+
+	it('keeps a hidden rule out of the domain when an earlier rule leaves', () => {
+		const chart = (references: ChartReferenceLine[]) => (
+			<BarChart
+				aria-label="Sales by quarter"
+				data={DATA}
+				series={[...SERIES]}
+				width={400}
+				legend
+				animate
+				references={references}
+			/>
+		)
+
+		const floor = { value: 30, label: 'Floor' }
+
+		const target = { value: 900, label: 'Target' }
+
+		const { container, rerender } = renderUI(chart([floor, target]))
+
+		fireEvent.click(allBySlot(container, 'chart-legend-reference')[1] as Element)
+
+		landExits()
+
+		const axis = () => getSlot(container, 'chart-axis-y').textContent
+
+		const settled = axis()
+
+		rerender(chart([target]))
+
+		expect(axis()).toBe(settled)
 	})
 
 	it('reports the hidden set at once', () => {

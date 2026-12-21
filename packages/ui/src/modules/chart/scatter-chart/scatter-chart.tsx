@@ -39,7 +39,7 @@ import type { ChartMarkRef, ChartSelectionKey } from '../engine/context'
 import type { ChartBaseProps, ScatterChartSeries } from '../engine/types'
 import { useChartFrameSizing } from '../engine/use-chart-frame-sizing'
 import { cartesianFocus } from '../engine/use-chart-keyboard'
-import { useLandedHidden } from '../engine/use-chart-landed-hidden'
+import { playsExit, useLandedHidden } from '../engine/use-chart-landed-hidden'
 import { markTargetAt } from '../engine/use-chart-pointer'
 import { NO_TEXTURE } from '../engine/use-chart-texture'
 import { useChartToggle } from '../engine/use-chart-toggle'
@@ -360,7 +360,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 	// A hidden series keeps its place in the scales while its discs pop out. The
 	// legend and the emphasis read `hidden` at once. The discs change in place,
 	// with no generation.
-	const { landed, land } = useLandedHidden(hidden, animate)
+	const { landed, land } = useLandedHidden(hidden, playsExit(animate, frame.width))
 
 	const visible = useMemo(() => metas.filter((meta) => !landed.has(meta.index)), [metas, landed])
 
