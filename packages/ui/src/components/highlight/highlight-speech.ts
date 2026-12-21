@@ -169,14 +169,23 @@ export class HighlightSpeech extends EventTarget {
 
 	#paused = true
 
-	// Each speech takes a new number, and a pause or a stop takes another. Thus
-	// an event of an utterance that a cancel ended does nothing.
-	#run = 0
-
 	#voices: readonly SpeechSynthesisVoice[] = []
 
 	// Stops the listener of the voices, or `null` while none listens.
 	#listening: AbortController | null = null
+
+	/**
+	 * The utterances of the run. Each speak takes a new list, and a pause or a
+	 * stop takes an empty one. Thus an event of an utterance that a cancel ended
+	 * does nothing. The list also holds each utterance that waits in the queue of
+	 * the engine. WebKit keeps only the utterance that it speaks now, so with no
+	 * reference from the page, the garbage collector can take the script object
+	 * of a later part. WebKit then speaks that part with no boundary and no end
+	 * (WebKit 241678), so the lit word stays and the speech does not end.
+	 *
+	 * @fallback bug WebKit drops the listeners of a queued utterance that the page does not hold until enhanced
+	 */
+	#run: SpeechSynthesisUtterance[] = []
 
 	constructor({ lang, voice, rate = 1 }: HighlightSpeechOptions = {}) {
 		super()
@@ -316,7 +325,9 @@ export class HighlightSpeech extends EventTarget {
 
 	// Cancels the queue, and speaks each part from the word at `index`.
 	#speak(synthesis: SpeechSynthesis, index: number) {
-		const run = ++this.#run
+		const run: SpeechSynthesisUtterance[] = []
+
+		this.#run = run
 
 		synthesis.cancel()
 
@@ -392,6 +403,8 @@ export class HighlightSpeech extends EventTarget {
 				})
 			}
 
+			run.push(utterance)
+
 			synthesis.speak(utterance)
 		}
 
@@ -407,7 +420,7 @@ export class HighlightSpeech extends EventTarget {
 
 	// Stops the run, cancels the queue when `cancel`, and fires `pause`.
 	#halt(cancel = true) {
-		this.#run++
+		this.#run = []
 
 		if (cancel) readSynthesis()?.cancel()
 

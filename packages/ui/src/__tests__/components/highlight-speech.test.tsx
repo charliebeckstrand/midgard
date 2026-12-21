@@ -1,3 +1,5 @@
+import { setFlagsFromString } from 'node:v8'
+import { runInNewContext } from 'node:vm'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Highlight, HighlightSpeech, HighlightText } from '../../components/highlight'
 import { act, allBySlot, renderUI } from '../helpers'
@@ -559,6 +561,30 @@ describe('HighlightSpeech', () => {
 		expect(speech.paused).toBe(false)
 
 		expect(texts()).toEqual(['The hare ran.'])
+	})
+
+	it('holds each queued utterance, so a garbage collection keeps its listeners', async () => {
+		setFlagsFromString('--expose_gc')
+
+		const collect = runInNewContext('gc') as () => void
+
+		// WebKit holds a queued utterance only weakly, so the page must hold it.
+		const held: WeakRef<FakeUtterance>[] = []
+
+		synthesis.speak = (utterance) => {
+			held.push(new WeakRef(utterance))
+		}
+
+		const { speech } = renderSpeech()
+
+		act(() => speech.play())
+
+		// A weak reference keeps its target until the end of the current task.
+		await new Promise((resolve) => setTimeout(resolve, 0))
+
+		collect()
+
+		expect(held.map((ref) => ref.deref() !== undefined)).toEqual([true, true])
 	})
 
 	it('stops the speech, and its listener of the voices, when the Highlight unmounts', () => {
