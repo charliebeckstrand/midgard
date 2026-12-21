@@ -498,7 +498,8 @@ describe('Audio', () => {
 
 		await act(() => playback.play())
 
-		audio.setTime(4)
+		// The context renders past the end before the source fires `ended`.
+		audio.setTime(95)
 
 		const times: number[] = []
 
@@ -506,9 +507,21 @@ describe('Audio', () => {
 
 		rerender(<Audio src="/other.m4a" />)
 
-		expect(times).toEqual([4])
+		expect(times).toEqual([90])
 
 		await settle()
+	})
+
+	it('empties the player when the src goes', async () => {
+		const { playback, seek, rerender } = await renderAudio()
+
+		await act(() => playback.play())
+
+		rerender(<Audio />)
+
+		expect(seek).toHaveAttribute('aria-readonly', 'true')
+
+		expect(screen.getByRole('group')).toHaveTextContent('0:00 / 0:00')
 	})
 
 	it('stops the audio and closes its context when it unmounts', async () => {

@@ -93,10 +93,6 @@ export class AudioPlayback extends EventTarget {
 	load(src: string): void {
 		this.dispose()
 
-		this.#offset = 0
-
-		this.#fire('emptied')
-
 		const controller = new AbortController()
 
 		this.#load = controller
@@ -184,7 +180,10 @@ export class AudioPlayback extends EventTarget {
 		this.#halt()
 	}
 
-	/** Stops the audio, stops the load, and closes the audio context. */
+	/**
+	 * Stops the audio, stops the load, and closes the audio context. It fires
+	 * `pause` at the heard time, and then `emptied`.
+	 */
 	dispose(): void {
 		// The pause reads the time while the buffer still caps it at the end.
 		this.pause()
@@ -200,6 +199,11 @@ export class AudioPlayback extends EventTarget {
 		this.#context?.close().catch(noop)
 
 		this.#context = null
+
+		// The audio is gone, so the time and the length are too.
+		this.#offset = 0
+
+		this.#fire('emptied')
 	}
 
 	#ensureContext(): AudioContext {
