@@ -195,8 +195,10 @@ export class HighlightSpeech extends EventTarget {
 
 	/**
 	 * The words that the speech speaks now, or at which it is paused, as the index
-	 * of the first and of the last among the words of all parts. `null` before the
-	 * engine reports the first word of a speak, and after the speech ends or stops.
+	 * of the first and of the last among the words of all parts. A speak keeps the
+	 * word from which it starts when its voice has reported a word before.
+	 * Otherwise the words are `null` until the engine reports the first word. They
+	 * are also `null` after the speech ends or stops.
 	 */
 	get spoken(): readonly [first: number, last: number] | null {
 		return this.#spoken
@@ -335,7 +337,7 @@ export class HighlightSpeech extends EventTarget {
 		// The lit word is the word from which the speech starts, and the first
 		// boundary lights it again. Thus it stays lit across a pause and a play,
 		// with no blink. A voice that reported no word yet lights none until its
-		// first boundary, so a word that a press lit does not stay lit while a
+		// first boundary. Thus a word that a press lit does not stay lit while a
 		// voice that reports no word speaks.
 		if (this.#reporting !== key) this.#setSpoken(null)
 
