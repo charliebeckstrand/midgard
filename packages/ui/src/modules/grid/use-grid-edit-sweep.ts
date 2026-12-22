@@ -11,6 +11,7 @@ import type { InFlightBatch, SavedCells } from './engine/grid-edit/commit'
 import {
 	dropStrandedHolds,
 	flushClosedCells,
+	readLeftCells,
 	rowLookup,
 	settleDrafts,
 } from './engine/grid-edit/commit'
@@ -51,6 +52,7 @@ export function useGridEditSweep<T>({
 	reopensRow,
 	editableRows,
 	activeEdit,
+	leaves,
 	drafts,
 	session,
 	editSourceRef,
@@ -69,6 +71,8 @@ export function useGridEditSweep<T>({
 	editableRows: Set<string | number>
 	/** The cell that a cell-scoped session edits in this render. */
 	activeEdit: GridActiveEdit | null
+	/** The count of the cells that ended while their row stays open (see `GridEditSession.leaveCell`). */
+	leaves: number
 	drafts: GridDraftStore
 	/**
 	 * The edit session. The sweep reads the open state at event time and the
@@ -407,12 +411,15 @@ export function useGridEditSweep<T>({
 			noticeRef.current.dropped += dropped
 		}
 
+		const left = readLeftCells(session.takeLeft(leaves), session.swept().cell, activeEdit)
+
 		session.sweep({ rows: editableRows, cell: activeEdit })
 
 		const { saved, inFlight } = flushClosedCells({
 			drafts,
 			editableRows,
 			activeEdit,
+			left,
 			source,
 			getRow,
 			onCommit: hasCommit ? sendCommit : undefined,
@@ -420,6 +427,9 @@ export function useGridEditSweep<T>({
 		})
 
 		noticeRef.current.saved = saved
+
+		// The editor of such a cell stays, and its draft is gone.
+		if (left.length > 0) session.notify()
 
 		// One sweep is one user action, so its cells are one entry. With an async
 		// batch, the entry records when the last batch settles.
@@ -430,6 +440,7 @@ export function useGridEditSweep<T>({
 		drafts,
 		editableRows,
 		activeEdit,
+		leaves,
 		reopensRow,
 		editSourceRef,
 		session,

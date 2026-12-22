@@ -120,6 +120,29 @@ describe('Grid row form (expand)', () => {
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 	})
 
+	it('commits the held cell and keeps its row, which the consumer opened, as another row expands', async () => {
+		const onRowsChange = vi.fn()
+
+		const { onCommit, expand, table } = renderGrid({
+			scope: 'cell',
+			defaultRows: new Set([1]),
+			defaultCell: { rowKey: 1, columnId: 'name' },
+			onRowsChange,
+		})
+
+		fireEvent.change(present(bySlot(table, 'grid-edit-input'), 'the editor'), {
+			target: { value: 'Ann' },
+		})
+
+		await expand(2)
+
+		expect(onCommit).toHaveBeenCalledExactlyOnceWith([
+			expect.objectContaining({ rowKey: 1, columnId: 'name', value: 'Ann' }),
+		])
+
+		expect(onRowsChange).toHaveBeenLastCalledWith(new Set([1, 2]))
+	})
+
 	it('drops each changed field on Cancel, under cell scope too', async () => {
 		const { user, onCommit, expand, table } = renderGrid({ scope: 'cell' })
 

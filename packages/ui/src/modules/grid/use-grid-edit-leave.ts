@@ -36,7 +36,12 @@ export function useGridEditLeave({
 	session: GridEditSession
 	/** The session that an element of the grid names (see `useGridEditKeys`). */
 	sessionTarget: (target: Element) => GridSessionTarget | null
-	exitSession: (rowKey: string | number, outcome: 'save' | 'discard', reseatFocus: boolean) => void
+	exitSession: (
+		rowKey: string | number,
+		outcome: 'save' | 'discard',
+		reseatFocus: boolean,
+		columnId?: string | number,
+	) => void
 }) {
 	// The row a focus move out of `from` would commit: the editing row that
 	// `from` sits in, else the row the grid-owned session holds. A move from a
@@ -65,7 +70,10 @@ export function useGridEditLeave({
 		(rowKey: string | number) => {
 			const rows = commitOn === 'leaveGrid' ? [...session.acquiredRows()] : []
 
-			for (const row of new Set([...rows, rowKey])) exitSession(row, 'save', false)
+			const held = session.cell()
+
+			for (const row of new Set([...rows, rowKey]))
+				exitSession(row, 'save', false, held?.rowKey === row ? held.columnId : undefined)
 		},
 		[commitOn, session, exitSession],
 	)

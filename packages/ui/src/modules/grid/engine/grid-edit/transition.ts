@@ -98,9 +98,10 @@ export type CrossRowEntry = {
  * consumer to apply it. `endRows` holds the rows that an exit on the way
  * closes, and `discard` the cell whose draft an Escape drops. `blur` marks a
  * key move that reseats focus before the cell it leaves commits, as the
- * uncontrolled path does at event time. `widen` marks a `null` that widens
- * the held cell to its row for the form, so the row stays open. `land` holds
- * the work that waits for the move, such as the open of that form. @internal
+ * uncontrolled path does at event time. `widen` marks a move that widens the
+ * held cell to its row, so the row stays open: for the form, or because the
+ * consumer opened the row. `land` holds the work that waits for the move, such
+ * as the open of that form. @internal
  */
 export type CellRequest = {
 	to: GridActiveEdit | null
@@ -210,6 +211,8 @@ export type TransitionPlan = {
 	asked: boolean
 	/** The rows the transition closes, as a save does. */
 	endRows: Set<string | number>
+	/** Whether the held cell widens to its row, which stays open. */
+	widens: boolean
 	/** The acquired row the session leaves. */
 	leaving: string | number | null
 	/** The session row after the transition. */
@@ -245,7 +248,7 @@ export function planTransition<T>(args: {
 
 	const endRows = new Set(applied?.endRows)
 
-	const widens = applied?.widen
+	const widens = applied?.widen === true
 
 	if (next === null && !widens && from.cell !== null && rows.has(from.cell.rowKey))
 		endRows.add(from.cell.rowKey)
@@ -263,6 +266,7 @@ export function planTransition<T>(args: {
 		next,
 		asked: applied !== null,
 		endRows,
+		widens,
 		leaving,
 		sessionRow: move?.row ?? held,
 		opens,
@@ -309,8 +313,8 @@ function applyRowsPlan(
  * The settled cell after a {@link TransitionPlan} acts on `raw`. `held` is the
  * cell that the session held before. A value whose row is not open yet waits
  * for it. The session keeps its held cell until that row opens, so a declined
- * rows write changes nothing. An exit on the way still closes its row, so the
- * session does not keep a cell that the exit closed. @internal
+ * rows write changes nothing. An exit on the way still ends its cell, so the
+ * session does not keep a cell that the exit ended. @internal
  */
 export function settleOn(
 	plan: TransitionPlan,
@@ -321,7 +325,7 @@ export function settleOn(
 
 	return {
 		raw,
-		cell: held && plan.endRows.has(held.rowKey) ? null : held,
+		cell: held && (plan.widens || plan.endRows.has(held.rowKey)) ? null : held,
 		wait: { cell: plan.next, sessionRow: plan.sessionRow },
 	}
 }

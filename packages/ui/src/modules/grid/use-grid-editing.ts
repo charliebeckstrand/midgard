@@ -418,6 +418,7 @@ export function useGridEditing<T>({
 		reseat,
 		focusTarget,
 		returnFocus,
+		returnToCell,
 		settleFocus,
 		focusOpenEditor,
 	} = useGridEditFocus({
@@ -459,12 +460,12 @@ export function useGridEditing<T>({
 
 	// Asks a controlled binding for a move: it reports the cell, and the session
 	// records what the move needs once the consumer applies it. `exit` names the
-	// row that an exit on the way closes. The counter forces the render that
-	// settles it.
+	// row of an exit on the way, and whether the exit closes that row. The counter
+	// forces the render that settles it.
 	const requestCell = useCallback(
 		(
 			next: GridActiveEdit | null,
-			exit?: { rowKey: string | number; discard: boolean; reseat: boolean },
+			exit?: { rowKey: string | number; closes: boolean; discard: boolean; reseat: boolean },
 		) => {
 			session.ask(next, exit)
 
@@ -614,27 +615,78 @@ export function useGridEditing<T>({
 		[drafts, session, unstageDraft],
 	)
 
+	// Whether the row stays open as a session on one of its cells ends. Under
+	// cell scope the session ends the cell alone, and takes away only a row that
+	// it opened itself. The consumer closes a row that the consumer opened.
+	const keepsRow = useCallback(
+		(rowKey: string | number) => cellScoped && !session.acquiredRows().has(rowKey),
+		[cellScoped, session],
+	)
+
+	const [leaves, setLeaves] = useState(0)
+
+	// Ends the session on one cell of a row that stays open (see `keepsRow`). A
+	// save marks the cell for the sweep, because the cell is open again with its
+	// row. A controlled binding that holds the cell gets the request first.
+	const exitCell = useCallback(
+		(cell: GridActiveEdit, outcome: 'save' | 'discard', reseatFocus: boolean) => {
+			const settle = () => {
+				if (outcome === 'discard') unstageDraft(cell.rowKey, cell.columnId)
+				else setLeaves(session.leaveCell(cell))
+
+				session.notify()
+			}
+
+			const held = pointsAt(session.cell(), cell)
+
+			if (held && controlled) {
+				requestCell(null, {
+					rowKey: cell.rowKey,
+					closes: false,
+					discard: outcome === 'discard',
+					reseat: reseatFocus,
+				})
+
+				session.onLand(settle)
+
+				return
+			}
+
+			// Focus moves first, so a value that the editor stages on blur is in the
+			// draft (see `exitRow`).
+			if (reseatFocus) returnToCell(cell)
+
+			settle()
+
+			if (held) writeActiveCell(null)
+		},
+		[session, controlled, requestCell, unstageDraft, returnToCell, writeActiveCell],
+	)
+
 	/**
-	 * Ends a grid-owned session on `rowKey`. It reseats focus on the grid's tab
-	 * stop and drops the row from the set. The flush sweep then commits the
-	 * editors that closed with it. `'discard'` drops the session's staged values
-	 * ahead of the sweep, so it finds nothing left to emit. Under a controlled
-	 * `cell`, an exit from the held cell waits for the consumer to apply
-	 * `null`; the transition effect then does all of this. A commit on leave
+	 * Ends a grid-owned session on `rowKey` and closes the row. It reseats focus
+	 * on the grid's tab stop and drops the row from the set. The flush sweep then
+	 * commits the editors that closed with it. `'discard'` drops the session's
+	 * staged values ahead of the sweep, so it finds nothing left to emit. Under a
+	 * controlled `cell`, an exit from the held cell waits for the consumer to
+	 * apply `null`; the transition effect then does all of this. A commit on leave
 	 * passes `reseatFocus: false`, because focus already went where the user
 	 * sent it.
 	 */
-	const exitSession = useCallback(
+	const exitRow = useCallback(
 		(rowKey: string | number, outcome: 'save' | 'discard', reseatFocus: boolean) => {
-			if (!session.openRows().has(rowKey)) return
-
 			// The active cell only concerns this call when it sits on this row.
 			const active = session.cell()
 
 			const cell = active?.rowKey === rowKey ? active : null
 
 			if (cell && controlled) {
-				requestCell(null, { rowKey, discard: outcome === 'discard', reseat: reseatFocus })
+				requestCell(null, {
+					rowKey,
+					closes: true,
+					discard: outcome === 'discard',
+					reseat: reseatFocus,
+				})
 
 				return
 			}
@@ -675,22 +727,47 @@ export function useGridEditing<T>({
 		],
 	)
 
+	// Ends a grid-owned session on `rowKey`. An exit from a cell gives its
+	// `columnId`, and ends that cell alone when the row stays open (see
+	// `keepsRow`). Any other exit closes the row.
+	const exitSession = useCallback(
+		(
+			rowKey: string | number,
+			outcome: 'save' | 'discard',
+			reseatFocus: boolean,
+			columnId?: string | number,
+		) => {
+			if (!session.openRows().has(rowKey)) return
+
+			if (columnId !== undefined && keepsRow(rowKey))
+				exitCell({ rowKey, columnId }, outcome, reseatFocus)
+			else exitRow(rowKey, outcome, reseatFocus)
+		},
+		[session, keepsRow, exitCell, exitRow],
+	)
+
 	// Whether a save of the open cells of `rowKey` holds back, because
-	// `validate` refuses one of them. The sweep would drop that cell, so the
-	// session stays open with the editor and its message, as Save of the phone
-	// overlay does (WCAG 3.3.1). The overlay moves the focus to the refused
+	// `validate` refuses one of them. A save from a cell of a row that stays open
+	// closes that cell alone, so only that cell can hold it. The sweep would drop
+	// a refused cell, so the session stays open with the editor and its message,
+	// as Save of the phone overlay does (WCAG 3.3.1). The overlay moves the focus to the refused
 	// field, which speaks its error. Here the press gets no visible response
 	// and the focus does not move, so the error of the cell is spoken. A leave
 	// cannot hold focus in the editor, so it does not ask: the sweep speaks the
 	// cell that did not save.
-	const holdsSave = useStableEvent((rowKey: string | number) => {
+	const holdsSave = useStableEvent((rowKey: string | number, columnId?: string | number) => {
+		const only = columnId !== undefined && keepsRow(rowKey) ? columnId : undefined
+
 		// A hidden column shows no editor and no message, so the reader cannot
 		// fix its cell. It does not hold the save: it drops as on a leave.
 		const shown = new Set(cursorColumnsRef.current.map((column) => String(column.id)))
 
 		const open = [...(drafts.readRow(rowKey) ?? [])].filter(
-			([columnId, draft]) =>
-				draft.status === 'staged' && shown.has(String(columnId)) && isOpen(rowKey, columnId),
+			([id, draft]) =>
+				draft.status === 'staged' &&
+				shown.has(String(id)) &&
+				isOpen(rowKey, id) &&
+				(only === undefined || id === only),
 		)
 
 		const refusal = findRefusal(editSourceRef.current, rowKey, open)
@@ -704,10 +781,10 @@ export function useGridEditing<T>({
 	// `commit`. Each reseats focus on the tab stop. A save holds back while
 	// `validate` refuses a cell that it closes (see `holdsSave`).
 	const endSession = useCallback(
-		(rowKey: string | number, outcome: 'save' | 'discard') => {
-			if (outcome === 'save' && holdsSave(rowKey)) return
+		(rowKey: string | number, outcome: 'save' | 'discard', columnId?: string | number) => {
+			if (outcome === 'save' && holdsSave(rowKey, columnId)) return
 
-			exitSession(rowKey, outcome, true)
+			exitSession(rowKey, outcome, true, columnId)
 		},
 		[exitSession, holdsSave],
 	)
@@ -719,6 +796,7 @@ export function useGridEditing<T>({
 		reopensRow: !cellScoped || overlay !== null,
 		editableRows,
 		activeEdit,
+		leaves,
 		drafts,
 		session,
 		editSourceRef,
@@ -780,6 +858,7 @@ export function useGridEditing<T>({
 		enterEdit,
 		endSession,
 		holdsSave,
+		keepsRow,
 		newRowKeys: newRow.keys,
 	})
 
@@ -849,7 +928,7 @@ export function useGridEditing<T>({
 			if (active === null) return
 
 			if (active.rowKey !== rowKey) {
-				exitSession(active.rowKey, 'save', false)
+				exitSession(active.rowKey, 'save', false, active.columnId)
 
 				return
 			}

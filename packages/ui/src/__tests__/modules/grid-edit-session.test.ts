@@ -106,7 +106,7 @@ describe('createEditSession', () => {
 
 		session.commit({ cell: at(1), rows: new Set([1]), newRowOpen: false })
 
-		session.ask(null, { rowKey: 1, discard: true, reseat: true })
+		session.ask(null, { rowKey: 1, closes: true, discard: true, reseat: true })
 
 		session.ask(at(2))
 

@@ -24,6 +24,8 @@ import {
 	isCellEditing,
 	isColumnEditable,
 	newDraft,
+	pointsAt,
+	sameCell,
 } from './utilities'
 
 /** A row's staged drafts, keyed by column id. @internal */
@@ -427,6 +429,20 @@ function dispatchBatch<T>(
 }
 
 /**
+ * The cells that a sweep commits although they read as open again with their
+ * row. `ended` holds the cells that an exit ended while the row stays open. A
+ * move of the session to another cell also ends the cell that it leaves. A move
+ * to no cell does not, because it can widen the cell to its row. @internal
+ */
+export function readLeftCells(
+	ended: readonly GridActiveEdit[],
+	before: GridActiveEdit | null,
+	after: GridActiveEdit | null,
+): readonly GridActiveEdit[] {
+	return before && after && !sameCell(before, after) ? [...ended, before] : ended
+}
+
+/**
  * Commits every staged cell that the session closed, one `onCommit` batch per
  * row. It hands the cells `validate` refused to `onReject`, and returns the
  * cells saved and refused across them as {@link SavedCells}, for the commit
@@ -456,6 +472,8 @@ export function flushClosedCells<T>(args: {
 	drafts: GridDraftStore
 	editableRows: Set<string | number>
 	activeEdit: GridActiveEdit | null
+	/** The cells that ended while their row stays open, so they read as open again. */
+	left?: readonly GridActiveEdit[]
 	source: GridEditSource<T>
 	getRow: (rowKey: string | number) => T | undefined
 	onCommit: CommitSink | undefined
@@ -468,12 +486,13 @@ export function flushClosedCells<T>(args: {
 	const closed = args.drafts.take(
 		(rowKey, columnId) =>
 			rowKey !== NEW_ROW_KEY &&
-			!isCellEditing({
-				rowKey,
-				columnId,
-				editableRows: args.editableRows,
-				activeEdit: args.activeEdit,
-			}),
+			(args.left?.some((cell) => pointsAt(cell, { rowKey, columnId })) ||
+				!isCellEditing({
+					rowKey,
+					columnId,
+					editableRows: args.editableRows,
+					activeEdit: args.activeEdit,
+				})),
 	)
 
 	for (const [rowKey, rowDrafts] of closed) {

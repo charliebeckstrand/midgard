@@ -302,6 +302,9 @@ export type GridEditableOptions = {
 	 * - F2 commits and leaves the cursor on the cell.
 	 * - Escape abandons the session's staged edits.
 	 *
+	 * Under `scope: 'cell'`, these keys end only the edited cell in a row that
+	 * you opened. That row stays open until you close it.
+	 *
 	 * Beside the keys, a move to another cell and the settle pair commit. Under
 	 * `scope: 'cell'`, a pick in a choice editor (a listbox or a date picker)
 	 * also commits the cell, as F2 does. By default nothing else does. {@link GridEditableOptions.commitOn} also
@@ -471,8 +474,9 @@ export type GridEditableOptions = {
 	 * uncontrolled mode. A move along one row reports only the cell. A move into
 	 * a row that is not open reports the cell first, and then
 	 * {@link GridEditableOptions.onRowsChange} opens the row. An exit reports
-	 * `null` first, and then `onRowsChange` closes the row. Enter is an exit and
-	 * an entry, so it reports `null` and then the cell below.
+	 * `null` first, and then `onRowsChange` closes the row. In a row that you
+	 * opened, an exit reports only `null`, because that row stays open. Enter is
+	 * an exit and an entry, so it reports `null` and then the cell below.
 	 *
 	 * @remarks The grid does not report a change that comes from you. A cell that
 	 * you set, and a cell that reads as `null` because your `rows` closed its
