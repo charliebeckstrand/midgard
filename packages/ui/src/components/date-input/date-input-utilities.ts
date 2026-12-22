@@ -230,8 +230,8 @@ function joinMaskedSegments(state: MaskState, separator: string, segmentCount: n
  * zero-pads it and starts the next (`13` → `01/3`). An unseparated run like
  * `152026` lands as `01/05/2026`. A typed separator zero-pads and closes a
  * short month or day (`1/` → `01/`), and a completed segment appends the
- * canonical separator for the next. A full ISO date, from a paste or an
- * autofill, goes in by part and not by position (`2026-01-05` → `01/05/2026`).
+ * canonical separator for the next. A full ISO date that starts at the first
+ * segment goes in by part and not by position (`2026-01-05` → `01/05/2026`).
  *
  * @param from - The index of the segment that the text starts in.
  * @internal
