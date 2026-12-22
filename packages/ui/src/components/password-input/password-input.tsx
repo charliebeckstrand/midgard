@@ -2,6 +2,7 @@
 
 import { Eye, EyeOff } from 'lucide-react'
 import { useControllableFlag } from '../../hooks/use-controllable'
+import { keepFocusOnPress } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useControlProps } from '../control/use-control-props'
@@ -71,6 +72,8 @@ function VisibilityToggle({ visible, onToggle, label, disabled }: ToggleProps) {
 			animate={false}
 			pressed={visible}
 			onPressedChange={onToggle}
+			// A press keeps the focus in the field, so the entry goes on.
+			onMouseDown={keepFocusOnPress}
 			// A locked scope, such as a submitting form, locks the reveal with the field.
 			lockable
 			disabled={disabled}
@@ -80,7 +83,7 @@ function VisibilityToggle({ visible, onToggle, label, disabled }: ToggleProps) {
 
 /**
  * A password field with a button that shows or hides the password. A tooltip
- * labels the button. Suppress the button via `toggle={false}`. The field turns
+ * labels the button. A press on it keeps the focus in the field. Suppress the button via `toggle={false}`. The field turns
  * off `autoCapitalize`, `autoCorrect`, and `spellCheck`, which act on the shown
  * password. A prop of the caller wins.
  */

@@ -6,7 +6,16 @@ import {
 	PasswordConfirmRepeat,
 } from '../../components/password-confirm'
 import { Form } from '../../modules/form'
-import { act, ariaTargets, fireEvent, frame, renderUI, screen, setupUser } from '../helpers'
+import {
+	act,
+	ariaTargets,
+	fireEvent,
+	frame,
+	present,
+	renderUI,
+	screen,
+	setupUser,
+} from '../helpers'
 
 /** The password input and the confirm input, in document order. */
 function passwordInputs() {
@@ -200,6 +209,28 @@ describe('PasswordConfirm partial confirmation', () => {
 
 		// The reader comes back to finish the entry, so the grace period starts again.
 		await user.type(confirm, 'c')
+
+		expect(screen.queryByText('Passwords do not match')).not.toBeInTheDocument()
+	})
+
+	it('gives no warning when the reader shows a short confirmation to check it', async () => {
+		renderPair({ warning: 'Passwords do not match' })
+
+		const user = setupUser()
+
+		const { password, confirm } = passwordInputs()
+
+		await user.type(password, 'abcd')
+
+		await user.type(confirm, 'ab')
+
+		const [, reveal] = screen.getAllByRole('button', { name: 'Show password' })
+
+		await user.click(present(reveal))
+
+		expect(confirm).toHaveAttribute('type', 'text')
+
+		expect(confirm).toHaveFocus()
 
 		expect(screen.queryByText('Passwords do not match')).not.toBeInTheDocument()
 	})
