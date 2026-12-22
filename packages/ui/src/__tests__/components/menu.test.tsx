@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode, Ref } from 'react'
-import { Fragment } from 'react'
+import { Fragment, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
 import {
@@ -14,6 +14,7 @@ import {
 	MenuSub,
 	MenuText,
 	MenuTrigger,
+	useMenuActions,
 } from '../../components/menu'
 import { MenuCappedContext } from '../../components/menu/context'
 import { MenuPointerLevel } from '../../components/menu/menu-pointer-level'
@@ -283,6 +284,14 @@ describe('MenuTrigger', () => {
 		expect(trigger).toBeExpanded()
 	})
 
+	it('leaves a browser chord such as Meta+ArrowDown to the page', () => {
+		const trigger = closedMenu()
+
+		expect(fireEvent.keyDown(trigger, { key: 'ArrowDown', metaKey: true })).toBe(true)
+
+		expect(trigger).toBeCollapsed()
+	})
+
 	it('keeps the menu closed on an ArrowDown that a consumer cancels', () => {
 		renderUI(
 			<Menu placement="bottom-start">
@@ -299,6 +308,62 @@ describe('MenuTrigger', () => {
 })
 
 describe('MenuContent', () => {
+	// The name of an element does not follow a second `aria-labelledby`.
+	it('takes the name of a trigger that has an aria-labelledby of its own', () => {
+		renderUI(
+			<Menu placement="bottom-start" defaultOpen>
+				<MenuTrigger>
+					<button type="button" aria-labelledby="move-name">
+						<span id="move-name" hidden>
+							Move Alpha
+						</span>
+					</button>
+				</MenuTrigger>
+				<MenuContent>
+					<MenuItem>Up</MenuItem>
+				</MenuContent>
+			</Menu>,
+		)
+
+		expect(screen.getByRole('menu')).toHaveAccessibleName('Move Alpha')
+	})
+
+	it('takes the focus of a row that its own action removes, so the keys go on', async () => {
+		function Rows() {
+			const [rows, setRows] = useState(['Alpha', 'Beta'])
+
+			return (
+				<Menu defaultOpen>
+					<MenuContent aria-label="Rows">
+						{rows.map((name) => (
+							<MenuItem
+								key={name}
+								closeOnAction={false}
+								onAction={() => setRows((prev) => prev.filter((row) => row !== name))}
+							>
+								{name}
+							</MenuItem>
+						))}
+					</MenuContent>
+				</Menu>
+			)
+		}
+
+		renderUI(<Rows />)
+
+		const user = setupUser()
+
+		act(() => screen.getByRole('menuitem', { name: 'Alpha' }).focus())
+
+		await user.keyboard('{Enter}')
+
+		await waitFor(() => expect(screen.getByRole('menu')).toHaveFocus())
+
+		await user.keyboard('{ArrowDown}')
+
+		expect(screen.getByRole('menuitem', { name: 'Beta' })).toHaveFocus()
+	})
+
 	it('names a static menu via the forwarded aria-label', () => {
 		const { container } = renderUI(
 			<Menu defaultOpen>
@@ -818,6 +883,40 @@ describe('Menu keepFocus', () => {
 		fireEvent.click(trigger, { detail: 0 })
 
 		await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus())
+	})
+
+	it('leaves the focus where it is on a press of a submenu row, and of a row in it', () => {
+		renderUI(
+			<>
+				<input aria-label="Field" />
+				<Menu placement="bottom-start" keepFocus sheet={false}>
+					<MenuTrigger>
+						<button type="button">Open</button>
+					</MenuTrigger>
+					<MenuContent>
+						<MenuSub label="More">
+							<MenuItem>Nested</MenuItem>
+						</MenuSub>
+					</MenuContent>
+				</Menu>
+			</>,
+		)
+
+		const field = screen.getByRole('textbox', { name: 'Field' })
+
+		field.focus()
+
+		fireEvent.click(screen.getByRole('button', { name: 'Open' }), { detail: 1 })
+
+		const row = screen.getByRole('menuitem', { name: /More/ })
+
+		fireEvent.click(row, { detail: 1 })
+
+		expect(row).toBeExpanded()
+
+		expect(field).toHaveFocus()
+
+		expect(fireEvent.mouseDown(screen.getByRole('menuitem', { name: 'Nested' }))).toBe(false)
 	})
 })
 
@@ -1365,6 +1464,148 @@ describe('MenuSub', () => {
 		expect(row).toHaveFocus()
 	})
 
+	// A hover or a click leaves the focus on the parent row, so the back arrow
+	// comes to the row and not to the panel.
+	it('closes one submenu on ArrowLeft from the parent row that a click opened', () => {
+		renderUI(
+			<Menu defaultOpen>
+				<MenuContent>
+					<MenuSub label="More">
+						<MenuSub label="Deeper">
+							<MenuItem>Nested</MenuItem>
+						</MenuSub>
+					</MenuSub>
+				</MenuContent>
+			</Menu>,
+		)
+
+		const more = screen.getByRole('menuitem', { name: /More/ })
+
+		fireEvent.click(more, { detail: 1 })
+
+		const deeper = screen.getByRole('menuitem', { name: /Deeper/ })
+
+		fireEvent.click(deeper, { detail: 1 })
+
+		fireEvent.keyDown(deeper, { key: 'ArrowLeft' })
+
+		expect(deeper).toBeCollapsed()
+
+		expect(more).toBeExpanded()
+
+		act(() => more.focus())
+
+		fireEvent.keyDown(more, { key: 'ArrowLeft' })
+
+		expect(more).toBeCollapsed()
+
+		expect(more).toHaveFocus()
+	})
+
+	it.each<['panel' | 'sheet', boolean]>([
+		['panel', false],
+		['sheet', true],
+	])(
+		'closes a submenu in a %s when its row turns disabled, and keeps it closed',
+		(_form, phone) => {
+			if (phone) stubMatchMedia((query) => query === NO_HOVER_QUERY || query === PHONE_QUERY)
+
+			const menu = (disabled: boolean) => (
+				<Menu placement="bottom-start" defaultOpen>
+					<MenuTrigger>
+						<button type="button">Open</button>
+					</MenuTrigger>
+					<MenuContent>
+						<MenuSub label="More" disabled={disabled}>
+							<MenuItem>Nested</MenuItem>
+						</MenuSub>
+					</MenuContent>
+				</Menu>
+			)
+
+			const { rerender } = renderUI(menu(false))
+
+			const row = screen.getByRole('menuitem', { name: /More/ })
+
+			fireEvent.click(row, { detail: 1 })
+
+			expect(row).toBeExpanded()
+
+			act(() => screen.getByRole('menuitem', { name: 'Nested' }).focus())
+
+			rerender(menu(true))
+
+			expect(row).toBeCollapsed()
+
+			// The keys go on from the row, not from `<body>`.
+			expect(row).toHaveFocus()
+
+			rerender(menu(false))
+
+			expect(row).toBeCollapsed()
+		},
+	)
+
+	it('closes each submenu around the row on a pick in a static menu', () => {
+		renderUI(
+			<Menu defaultOpen>
+				<MenuContent>
+					<MenuSub label="More">
+						<MenuSub label="Deeper">
+							<MenuItem>Nested</MenuItem>
+						</MenuSub>
+					</MenuSub>
+				</MenuContent>
+			</Menu>,
+		)
+
+		const more = screen.getByRole('menuitem', { name: /More/ })
+
+		fireEvent.click(more)
+
+		fireEvent.click(screen.getByRole('menuitem', { name: /Deeper/ }))
+
+		fireEvent.click(screen.getByRole('menuitem', { name: 'Nested' }))
+
+		expect(more).toBeCollapsed()
+
+		expect(more).toHaveFocus()
+	})
+
+	it('closes only the submenu on a pick in a static menu, and opens it again', () => {
+		const onOpenChange = vi.fn()
+
+		renderUI(
+			<Menu defaultOpen onOpenChange={onOpenChange}>
+				<MenuContent>
+					<MenuSub label="More">
+						<MenuItem>Nested</MenuItem>
+					</MenuSub>
+				</MenuContent>
+			</Menu>,
+		)
+
+		const row = screen.getByRole('menuitem', { name: /More/ })
+
+		fireEvent.click(row)
+
+		const nested = screen.getByRole('menuitem', { name: 'Nested' })
+
+		expect(nested).toHaveFocus()
+
+		fireEvent.click(nested)
+
+		expect(row).toBeCollapsed()
+
+		expect(row).toHaveFocus()
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+
+		fireEvent.click(row)
+
+		expect(row).toBeExpanded()
+	})
+
 	// A key that opens the menu moves the focus to the first row. When that row
 	// is a submenu row, the repeats of a held key come to it.
 	it('does not open a submenu on a repeat Enter or Space on its row', () => {
@@ -1475,6 +1716,22 @@ describe('MenuSub', () => {
 		expect(row).toBeExpanded()
 
 		expect(row).toHaveFocus()
+	})
+
+	it('keeps focus on the row of an open submenu on a repeat Enter or Space', () => {
+		renderUI(staticSubmenu())
+
+		const row = screen.getByRole('menuitem', { name: /More/ })
+
+		fireEvent.mouseDown(row)
+
+		fireEvent.click(row, { detail: 1 })
+
+		for (const key of ['Enter', ' ']) {
+			expect(fireEvent.keyDown(row, { key, repeat: true })).toBe(false)
+
+			expect(row).toHaveFocus()
+		}
 	})
 
 	it('keeps a submenu that hover opened open on a click, with focus on the row', () => {
@@ -1728,6 +1985,47 @@ describe('Menu context-menu mode', () => {
 		fireEvent.contextMenu(getSlot(container, 'menu'), { clientX: 50, clientY: 80 })
 
 		expect(screen.getByRole('menu', { name: 'Row actions' })).toBeInTheDocument()
+	})
+
+	// A surface inside the menu, such as the grid, opens it through `openAt` and
+	// not through the handlers of the wrapper, so the menu itself refuses it.
+	it('reports no open from openAt while the menu is disabled', () => {
+		const onOpenChange = vi.fn()
+
+		function Opener() {
+			const { openAt } = useMenuActions()
+
+			return (
+				<button type="button" onClick={(event) => openAt(event.currentTarget, 0, 0)}>
+					Open
+				</button>
+			)
+		}
+
+		const menu = (disabled: boolean) => (
+			<Menu disabled={disabled} onOpenChange={onOpenChange}>
+				<Opener />
+				<MenuContent>
+					<MenuItem>Item</MenuItem>
+				</MenuContent>
+			</Menu>
+		)
+
+		const { rerender } = renderUI(menu(true))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+
+		expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+
+		rerender(menu(false))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+
+		expect(onOpenChange.mock.calls).toEqual([[true]])
+
+		expect(screen.getByRole('menu')).toBeInTheDocument()
 	})
 
 	it('does not open from a contextmenu event when placement is provided (dropdown mode)', () => {
@@ -2119,6 +2417,24 @@ describe('Menu on a phone', () => {
 		await user.keyboard('{ArrowLeft}')
 
 		expect(screen.queryByRole('group')).not.toBeInTheDocument()
+
+		expect(row).toHaveFocus()
+	})
+
+	it('hides the rows of a submenu on the arrow back from its row', async () => {
+		const { user } = renderPhoneSubmenu()
+
+		await user.click(screen.getByRole('button', { name: 'Add tile' }))
+
+		const row = screen.getByRole('menuitem', { name: 'Charts' })
+
+		await user.click(row)
+
+		row.focus()
+
+		await user.keyboard('{ArrowLeft}')
+
+		expect(row).toBeCollapsed()
 
 		expect(row).toHaveFocus()
 	})

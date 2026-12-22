@@ -160,7 +160,7 @@ export function GridNavCell({
  * attributes the caller layers on (the editable projection adds `aria-readonly`).
  * A column's own `onMouseDown` runs first, and its `preventDefault()` does not
  * stop the seat, because the cursor is a roving model (CONVENTIONS.md §3.9).
- * With `touch`, the cell also gives its press, lift, and touch end to the
+ * With `touch`, the cell also gives its press and its lift to the
  * touch entry of the editing layer (see {@link touchEntryProps}). Such a cell
  * opens on a double click, so its second press selects no text.
  *
@@ -256,7 +256,7 @@ export function focusGridOnPress(event: MouseEvent<HTMLTableCellElement>): boole
  * The touch handlers of one editable cell, merged over the handlers of the
  * column's `cellProps`. The column's handler runs first. Its `preventDefault()`
  * on the press or the lift stops the open, because a tap that opens a cell is
- * side behavior. A move, a cancel, and a touch end keep the state of the
+ * side behavior. A move and a cancel keep the state of the
  * gesture true, so they run whatever the column does (CONVENTIONS.md §3.9).
  *
  * A press on focusable content in the cell, such as an open editor, or in a
@@ -283,9 +283,6 @@ function touchEntryProps(
 		}),
 		onPointerUp: composeEventHandlers(columnProps?.onPointerUp, touch.onPointerUp),
 		onPointerCancel: composeEventHandlers(columnProps?.onPointerCancel, touch.onPointerCancel, {
-			checkForDefaultPrevented: false,
-		}),
-		onTouchEnd: composeEventHandlers(columnProps?.onTouchEnd, touch.onTouchEnd, {
 			checkForDefaultPrevented: false,
 		}),
 	}

@@ -78,6 +78,8 @@ export type DrawingRules = {
 	 * `separator`.
 	 */
 	categoryGridPositions: number[]
+	/** The line style of the category dividers, or `undefined` for no dividers. */
+	categorySeparator: 'solid' | 'dashed' | undefined
 	/**
 	 * Where the category axis rules: the zero of the value scale for a `'zero'`
 	 * rule on a domain that holds zero, else `undefined`, for the plot floor.
@@ -224,6 +226,7 @@ function drawingRules(
 		drawn: drawnSeries(source.plotted, layout),
 		gridPositions: buildGrid(source.axes, layout, grid),
 		categoryGridPositions: buildCategoryGrid(source.axes, layout, source.input.count, grid),
+		categorySeparator: source.axes.x?.separator,
 		categoryBaseline: source.zeroRule ? layout.baseline : undefined,
 	}
 }

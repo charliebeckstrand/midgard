@@ -2,6 +2,8 @@
 
 import type { RefObject } from 'react'
 import { createContext } from '../../core/create-context'
+import type { VariantProps } from '../../core/recipe/engine/types'
+import type { k } from '../../recipes/kata/highlight'
 import type { KeyedStore } from '../../utilities/keyed-store'
 import type { HighlightRange } from './highlight-words'
 
@@ -20,6 +22,12 @@ export type HighlightLeaf = {
 	readonly node: RefObject<HTMLElement | null>
 }
 
+/** The shape of the mark of the lit word. */
+export type HighlightVariant = NonNullable<VariantProps<typeof k>['variant']>
+
+/** The color of the mark of the lit word. */
+export type HighlightColor = NonNullable<VariantProps<typeof k>['color']>
+
 /**
  * What a {@link Highlight} gives each {@link HighlightText} inside it.
  *
@@ -30,6 +38,12 @@ export type HighlightContextValue = {
 	register: (leaf: HighlightLeaf) => () => void
 	/** The lit words of each leaf, as indexes of its own words. */
 	store: KeyedStore<HighlightLeaf, HighlightRange | null>
+	/** The root of the `Highlight`, whose size changes when its text wraps again. */
+	root: RefObject<HTMLElement | null>
+	/** The shape of the mark of the lit word. */
+	variant: HighlightVariant
+	/** The color of the mark of the lit word. */
+	color: HighlightColor
 }
 
 const highlight = createContext<HighlightContextValue | null>('Highlight', { default: null })

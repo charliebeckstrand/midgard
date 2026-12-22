@@ -116,16 +116,22 @@ export function MenuContent({
 	} = useMenuActions()
 	const glass = useResolvedGlass(glassProp) === 'glass'
 
-	const [triggerId, setTriggerId] = useState<string>()
+	const [triggerLabel, setTriggerLabel] = useState<string>()
 
 	const titleId = useId()
 
 	const descriptionId = useId()
 
 	// The trigger of a dropdown names the menu. Its id can come from a cloned
-	// child, so read it from the DOM node on open, not in render.
+	// child, so read it from the DOM node on open, not in render. A name does
+	// not go through two `aria-labelledby` references, so a trigger with one of
+	// its own gives that reference to the menu.
 	useLayoutEffect(() => {
-		if (open && isDropdown) setTriggerId(triggerRef.current?.id || undefined)
+		if (!open || !isDropdown) return
+
+		const trigger = triggerRef.current
+
+		setTriggerLabel(trigger?.getAttribute('aria-labelledby') || trigger?.id || undefined)
 	}, [open, isDropdown, triggerRef])
 
 	// A name from the consumer replaces the name from the title, and the title
@@ -154,7 +160,7 @@ export function MenuContent({
 	let labelledby = ariaLabelledby
 
 	if (!named && titled) labelledby = titleId
-	else if (!named && isDropdown) labelledby = triggerId
+	else if (!named && isDropdown) labelledby = triggerLabel
 
 	const header = titled ? (
 		<div data-slot="menu-header" className={panel.header.base}>

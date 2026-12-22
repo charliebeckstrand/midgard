@@ -29,8 +29,9 @@ export type PopoverContentProps = Omit<
 	 * panel stays, such as the focus of a field with `autoFocus`. `true` focuses
 	 * the panel. A function gives the element in the panel that takes the focus,
 	 * such as a search field, and the panel takes it when the function gives
-	 * `null`.
-	 * @defaultValue false
+	 * `null`. A `modal` panel takes the focus by default, because its trap holds
+	 * only a focus that is in it.
+	 * @defaultValue modal
 	 */
 	initialFocus?: boolean | ((panel: HTMLElement) => HTMLElement | null)
 	/**
@@ -76,8 +77,8 @@ export type PopoverContentProps = Omit<
  */
 export function PopoverContent({
 	className,
-	initialFocus = false,
 	modal = false,
+	initialFocus = modal,
 	size,
 	glass: glassProp,
 	'aria-label': ariaLabel,

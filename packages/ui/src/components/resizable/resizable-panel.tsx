@@ -63,8 +63,9 @@ export function ResizablePanel(props: ResizablePanelProps) {
 
 	return (
 		<div
-			data-slot="resizable-panel"
 			{...rest}
+			// The group measures its panels by this anchor, so a consumer cannot replace it.
+			data-slot="resizable-panel"
 			id={group && panelIndex !== undefined ? group.panelId(panelIndex) : rest.id}
 			className={cn(k().panel, className)}
 			style={{ ...style, flex: `${size} 0 0px` }}

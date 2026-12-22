@@ -12,6 +12,7 @@ A helper of `ui` that `ui/core` does not export lives here ([`CORE.md`](CORE.md)
 | Export | Summary |
 |---|---|
 | `clamp` | Constrains `value` to the inclusive range `[lo, hi]`. |
+| `isFlatSpan` | Whether the span from `low` to `high` is zero, or inside the float noise of the two values. |
 | `pct` | Maps `value` to its percentage position within `[min, max]`; `0` when the range is empty. |
 | `parseAspectRatio` | Parses a chart or map `aspectRatio` to its numeric `width / height`, or `null` for a free-form frame. |
 | `digitsOnly` | Returns `value` with every non-digit character removed. |
@@ -70,6 +71,7 @@ Import them from `utilities/responsive`, unless a row names another file.
 | `relativeLuminance` | WCAG relative luminance of a color, in `[0, 1]`. |
 | `readableInk` | The first candidate ink that clears a contrast floor on a background, `4.5` by default. Put the preferred ink first. |
 | `parseColor` | Resolves a CSS color (`#rgb` / `#rrggbb`, `rgb(…)`, `oklch(…)`, `white` / `black`) or an `Srgb` triple to gamma-encoded `Srgb`. |
+| `readColor` | Reads the color strings of `parseColor`, and gives `null` for a form that only a browser resolves, such as `hsl(…)` or `var(…)`. |
 | `WCAG_AA_TEXT` | The WCAG 1.4.3 AA contrast floor for normal-size text: `4.5`. `readableInk` defaults to it. |
 | `WCAG_NON_TEXT` | The WCAG 1.4.11 contrast floor for a non-text component or graphical object: `3`. |
 | `Srgb` *(type)* | An sRGB color as three gamma-encoded `[0, 1]` channels. |
@@ -81,11 +83,11 @@ The sequential-scale primitives the data-driven color charts share: the chorople
 
 | Export | Summary |
 |---|---|
-| `sampleRange` | The color a fraction `t` (`0`–`1`) of the way along an ordered stop list, exact stops verbatim and between-stops mixed in sRGB. |
+| `sampleRange` | The color a fraction `t` (`0`–`1`) of the way along an ordered stop list, exact stops verbatim and between-stops mixed in sRGB. A stop that `readColor` cannot read gives a `color-mix(…)`. |
 | `resolveColorBins` | Quantizes a `[min, max]` domain into equal-interval `ColorBin`s sampled from a color range, the last bin pinned to the max. |
 | `binIndex` | The equal-interval bin a value falls in: top edge clamped into the last bin, flat domain to bin `0`, non-finite to `null`. |
 | `resolveQuantileBins` | Splits values into equal-count (quantile) `ColorBin`s by rank (the skew-aware counterpart to `resolveColorBins`), with the thresholds rows assign by. |
-| `quantileThresholds` | The `count - 1` interior cut points splitting values into equal-count quantile buckets; empty for a flat domain (a single bin). |
+| `quantileThresholds` | The interior cut points splitting values into equal-count quantile buckets, at most `count - 1`: a value that fills more than one bucket keeps one. Empty for a flat domain (a single bin). |
 | `quantileBinIndex` | The quantile bin a value falls in: the count of thresholds it meets or exceeds; non-finite to `null`, bin `0` with no thresholds. |
 | `valueExtent` | The `[min, max]` of the finite values, an explicit override, or `null` when nothing spans a domain. |
 | `resolveBinScale` | Resolves one color scale: the painted `ColorBin`s and the `assign` rule its marks read, from one resolution per `Binning` (`'linear'` or `'quantile'`). |
@@ -246,10 +248,12 @@ They tell whether a press landed in a surface that opened from inside a containe
 | `nextIndexForKey` | Next roving index for a key press (1D or 2D grid), or `null` if unhandled; wraps at both ends. |
 | `isArrowKey` | Whether a key is one of the four arrow keys, whatever the direction of the layout. |
 | `isActivationKey` | Whether a key is Enter or Space, the keys that activate a button, an option, or the item under a cursor. |
+| `isHeldActivation` | Whether a key event is an auto-repeat of Enter or Space, so an element acts one time for each press. |
 | `crossAxisDelta` | Cross-axis arrow delta for an orientation: the pair the main axis doesn't use. |
 | `wrap` | Wraps an index into `[0, count)`, so a step past either end lands at the other. |
 | `NavigationConfig` *(type)* | Navigation mode for `nextIndexForKey`: 2D grid when `cols` set, else single-axis along `orientation`. |
 | `isComposing` | Whether an input method composes a key press. It accepts a React or a DOM keyboard event. |
+| `isWindowBlur` | Whether a blur comes from the window, such as a change of the browser tab, and not from a move of the focus. |
 | `isApplePlatform` | Whether a platform is Apple, where the `$mod` key of a shortcut is Command. Elsewhere it is Control. The default is the platform of the reader, and a server can give the `User-Agent` header. It is the test that tinykeys and ProseMirror use. Import it from `utilities/apple-platform`. |
 
 ## Collections & data

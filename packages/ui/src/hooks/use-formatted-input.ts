@@ -34,8 +34,8 @@ export type FormattedInputOptions = {
 	 * What a keystroke at the end of the text does with the caret.
 	 *
 	 * A padding formatter breaks the `meaningful` contract. CurrencyInput pads
-	 * `.` to `0.`, and DateInput pads `1/` to `01/`. Each pad inserts a
-	 * meaningful character, and the restore then pins the caret one place short.
+	 * `.` to `0.`. The pad inserts a meaningful character, and the restore then
+	 * pins the caret one place short.
 	 * With `'jump'`, a keystroke at the end queues no restore, and the value swap
 	 * puts the caret at the end. Masks must keep `'restore'`, because a caret
 	 * before trailing separators is what makes backspace work.
@@ -47,8 +47,8 @@ export type FormattedInputOptions = {
 	ref?: Ref<HTMLInputElement>
 }
 
-/** True when the change comes from a forward delete, such as the Delete key. */
-function isForwardDelete(event: ChangeEvent<HTMLInputElement>) {
+/** True when the change comes from a forward delete, such as the Delete key. @internal */
+export function isForwardDelete(event: ChangeEvent<HTMLInputElement>) {
 	const native = event.nativeEvent as Partial<InputEvent>
 
 	return native.inputType === 'deleteContentForward'
@@ -58,7 +58,7 @@ const defaultMeaningful = (char: string) => /[A-Za-z0-9+]/.test(char)
 
 /**
  * Caret-preserving reformat engine for formatted text inputs: the stateless
- * core under `useMaskInput`, `CurrencyInput` and `DateInput`. `reformat` changes
+ * core under `useMaskInput` and `CurrencyInput`. `reformat` changes
  * the digits of a change event's text to ASCII, applies `format`, and queues a
  * caret restore, via the returned `ref`.
  * That restore keeps the cursor on the typed character when formatting inserts

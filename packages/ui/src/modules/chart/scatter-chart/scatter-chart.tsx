@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useHydrated } from '../../../hooks/use-hydrated'
 import { useStableValue } from '../../../hooks/use-stable-value'
 import { resolveLegend } from '../../../plot/legend/schema'
@@ -39,7 +39,7 @@ import type { ChartMarkRef, ChartSelectionKey } from '../engine/context'
 import type { ChartBaseProps, ScatterChartSeries } from '../engine/types'
 import { useChartFrameSizing } from '../engine/use-chart-frame-sizing'
 import { cartesianFocus } from '../engine/use-chart-keyboard'
-import { useLandedHidden } from '../engine/use-chart-landed-hidden'
+import { playsExit, useLandedHidden } from '../engine/use-chart-landed-hidden'
 import { markTargetAt } from '../engine/use-chart-pointer'
 import { NO_TEXTURE } from '../engine/use-chart-texture'
 import { useChartToggle } from '../engine/use-chart-toggle'
@@ -203,11 +203,24 @@ function ScatterHitLayer(props: {
 	indices: number[]
 	/** Per column, the snap stops with the point behind each: the snapped isolation's targets. */
 	stops: ScatterSnapStop[][]
+	/** The column of a drawn point, which the readout of a disc reads. */
+	columnAt: (mark: ChartMarkRef) => number | null
 	trigger: ChartTooltipTrigger
 	/** The consumer's point-click report; its presence alone makes the plot interactive. */
 	onPointClick?: (at: { series: number; datum: number }, press: ChartPress) => void
 }) {
-	const { plot, tooltip, crosshair, centers, marks, indices, stops, trigger, onPointClick } = props
+	const {
+		plot,
+		tooltip,
+		crosshair,
+		centers,
+		marks,
+		indices,
+		stops,
+		columnAt,
+		trigger,
+		onPointClick,
+	} = props
 
 	if (centers.length === 0 || !(tooltip || crosshair !== null || onPointClick)) return null
 
@@ -231,6 +244,7 @@ function ScatterHitLayer(props: {
 
 				return hit && { series: indices[hit.series] ?? hit.series, datum: hit.datum }
 			})}
+			markIndex={columnAt}
 			trigger={trigger}
 			snaps={snapping}
 			// The hit test above names a disc, so each mark that it reports has a datum.
@@ -360,7 +374,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 	// A hidden series keeps its place in the scales while its discs pop out. The
 	// legend and the emphasis read `hidden` at once. The discs change in place,
 	// with no generation.
-	const { landed, land } = useLandedHidden(hidden, animate)
+	const { landed, land } = useLandedHidden(hidden, playsExit(animate, frame.width))
 
 	const visible = useMemo(() => metas.filter((meta) => !landed.has(meta.index)), [metas, landed])
 
@@ -427,6 +441,19 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 					)
 				: [],
 		[visible, uniqueXs, xScale, yScale],
+	)
+
+	// A wide disc reaches over the columns beside its own, so the column nearest
+	// the pointer can hold another point than the disc under it.
+	const columnAt = useCallback(
+		(mark: ChartMarkRef) => {
+			const point = mark.datum === null ? undefined : metas[mark.series]?.drawn[mark.datum]
+
+			const column = point === undefined ? -1 : uniqueXs.indexOf(point.x)
+
+			return column < 0 ? null : column
+		},
+		[metas, uniqueXs],
 	)
 
 	const snapColumns = useMemo(() => scatterSnapColumns(snapStops), [snapStops])
@@ -595,6 +622,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 				marks={allMarks}
 				indices={indices}
 				stops={snapStops}
+				columnAt={columnAt}
 				trigger={trigger}
 				onPointClick={reportPoint}
 			/>

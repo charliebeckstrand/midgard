@@ -10,6 +10,7 @@ import { useLocale } from '../../providers/locale/context'
 import type { CurrencyText } from '../../server/currency-text'
 import { clamp } from '../../utilities/clamp'
 import { isComposing } from '../../utilities/is-composing'
+import { isWindowBlur } from '../../utilities/is-window-blur'
 import type { InputProps } from '../input'
 import { Input } from '../input'
 import {
@@ -98,6 +99,7 @@ export type CurrencyInputProps = Omit<
  * A `currencyText` from `formatCurrencyText` in `ui/server` gives the symbol
  * and its slot from the first paint, so a browser with other currency data
  * does not change the affix at hydration.
+ * A blur of the window, such as a change of the browser tab, keeps the buffer.
  * `Enter` commits the buffer as blur does, and the field keeps focus. The
  * default action of `Enter` stays, so it submits an enclosing form. Group and
  * decimal separators are pinned to the resolved locale via Intl and digits to
@@ -266,8 +268,8 @@ export function CurrencyInput({
 			// (CONVENTIONS.md §3.9).
 			onBlur={composeEventHandlers(
 				onBlur,
-				() => {
-					commitBuffer()
+				(event) => {
+					if (!isWindowBlur(event)) commitBuffer()
 
 					setTouched()
 				},

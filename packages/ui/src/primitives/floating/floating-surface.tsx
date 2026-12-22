@@ -15,6 +15,7 @@ import { FocusManager } from '../focus/focus-manager'
 import { PortalSurfaceContext } from '../portal/context'
 import type { PortalProps } from '../portal/portal'
 import { Portal } from '../portal/portal'
+import { usePortalNestedOpen } from '../portal/use-portal-nested-open'
 
 /**
  * The focus options of a {@link FloatingSurface}.
@@ -113,12 +114,13 @@ export type FloatingSurfaceProps = {
  *
  * An overlay that opens in the content of the surface is a part of the
  * surface. A press in it is not outside the surface, so a Dialog that opens
- * from a Popover does not close the Popover, and the Dialog stays.
+ * from a Popover does not close the Popover, and the Dialog stays. A surface
+ * in the content of another surface closes with that surface.
  *
  * @internal
  */
 export function FloatingSurface({
-	open,
+	open: openProp,
 	setFloating,
 	reference,
 	floatingStyles,
@@ -134,6 +136,8 @@ export function FloatingSurface({
 	ref,
 	...rest
 }: FloatingSurfaceProps) {
+	const open = usePortalNestedOpen(openProp)
+
 	const wrapperRef = useRef<HTMLDivElement | null>(null)
 
 	// State too, not only a ref: the wrapper attaches inside the portal a commit

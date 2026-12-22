@@ -13,7 +13,9 @@ import { fromInteractiveContent, resolveCellContext } from './cell'
  * cell content defers to that content. Otherwise the cell-level handler fires
  * first, when the event landed on a data cell, then the row-level one. That
  * matches the DOM's inside-out event order. `undefined` when the row carries
- * neither, so an inert row attaches no handler.
+ * neither, so an inert row attaches no handler. A click in a portal that a cell
+ * renders, such as an open popover, reaches the row through the React tree. It
+ * is not a click on the row, so the handler does nothing.
  *
  * @internal
  */
@@ -29,6 +31,8 @@ function rowPointerHandler<T>(args: {
 	if (!onRow && !onCell) return undefined
 
 	return (event) => {
+		if (!(event.target instanceof Node && event.currentTarget.contains(event.target))) return
+
 		if (fromInteractiveContent(event.target)) return
 
 		if (onCell) {

@@ -36,6 +36,10 @@ const { border } = sen
  * term pad their bottom, and only when a term follows, so the details of one
  * term stay together. The `pe-6` gutter of a horizontal term keeps one size at
  * each density step.
+ *
+ * Each of the details of a horizontal term takes a row of its own in the
+ * second column. The term shares the row of the first one. Its bottom padding
+ * makes a gap between the details, so a term with more than one has none.
  */
 const base = [
 	'grid',
@@ -43,7 +47,7 @@ const base = [
 	'[&>dt]:col-start-1',
 	'[&>[data-slot=dl-term]]:grid [&>[data-slot=dl-term]]:grid-rows-subgrid',
 	'[&>[data-slot=dl-details]]:grid [&>[data-slot=dl-details]]:grid-rows-subgrid',
-	'[&>dd:has(+dt)]:pb-(--ui-pair-y) [&>dt:last-of-type]:pb-0',
+	'[&>dd:has(+dt)]:pb-(--ui-pair-y) [&>dt:last-of-type]:pb-0 [&>dt:has(+dd+dd)]:pb-0',
 	'[&>dd+dt]:border-t-(length:--ui-pair-rule)',
 	'[&>dt]:[border-color:inherit] [&>dd]:[border-color:inherit]',
 	dan.space.detail.top,
@@ -68,12 +72,14 @@ export const k = defineKata(
 			orientation: {
 				horizontal: [
 					'grid-cols-[fit-content(min(50%,--spacing(48)))_minmax(0,1fr)]',
+					'[&>dd]:col-start-2',
 					'[&>dt]:pe-6 [&>dt]:pb-(--ui-pair-y)',
 					'[&>dt+dd]:pt-0 [&>dd+dt+dd]:pt-(--ui-pair-y)',
 					'[&>dd+dt+dd]:border-t-(length:--ui-pair-rule)',
 				].join(' '),
 				vertical: [
 					'grid-cols-1',
+					'[&>dd]:col-start-1',
 					'[&>dt]:pe-0 [&>dt]:pb-0',
 					'[&>dt+dd]:pt-(--ui-details-top) [&>dd+dt+dd]:pt-(--ui-details-top)',
 					'[&>dd+dt+dd]:border-t-0',

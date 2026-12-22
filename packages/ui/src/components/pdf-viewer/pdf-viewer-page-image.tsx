@@ -1,6 +1,6 @@
 'use client'
 
-import type { CSSProperties, SyntheticEvent } from 'react'
+import type { CSSProperties } from 'react'
 import { useCallback } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import type { PdfViewerSlot } from './types'
@@ -12,7 +12,11 @@ type PdfViewerPageImageProps = {
 	alt: string
 	className?: string
 	style?: CSSProperties
-	onLoad?: (event: SyntheticEvent<HTMLImageElement>) => void
+	/**
+	 * Receives the `<img>` when it has its natural size: on its load, and at the mount where it
+	 * loaded before. A bitmap page does not call it, because its slot carries its size.
+	 */
+	onMeasure?: (image: HTMLImageElement) => void
 }
 
 /**
@@ -28,20 +32,29 @@ export function PdfViewerPageImage({
 	alt,
 	className,
 	style,
-	onLoad,
+	onMeasure,
 }: PdfViewerPageImageProps) {
+	// An image that loaded before hydration fires no `load` event for React.
+	const measureLoaded = useCallback(
+		(image: HTMLImageElement | null) => {
+			if (image?.complete && image.naturalWidth > 0) onMeasure?.(image)
+		},
+		[onMeasure],
+	)
+
 	if (page.bitmap) {
 		return <PdfViewerBitmap bitmap={page.bitmap} alt={alt} className={className} style={style} />
 	}
 
 	return (
 		<img
+			ref={measureLoaded}
 			data-slot="pdf-viewer-page-image"
 			src={page.src}
 			alt={alt}
 			className={className}
 			style={style}
-			onLoad={onLoad}
+			onLoad={(event) => onMeasure?.(event.currentTarget)}
 		/>
 	)
 }
@@ -53,6 +66,10 @@ export function PdfViewerPageImage({
  * @remarks The draw is in the ref callback of the canvas, so the page is on the canvas in the
  * frame that mounts it. The callback changes with `bitmap`, so React runs the cleanup and then
  * draws the new bitmap. The cleanup frees the backing store, and does not wait for the collector.
+ *
+ * A viewer in a hidden `Activity` does not hold its document, so the cache can close the bitmap.
+ * The reveal then attaches the canvas with the closed bitmap, before the viewer reads the cache
+ * again. A closed bitmap has a width of 0 and `drawImage` throws on it, so the canvas stays empty.
  * @internal
  */
 function PdfViewerBitmap({
@@ -71,7 +88,7 @@ function PdfViewerBitmap({
 			canvas.width = bitmap.width
 			canvas.height = bitmap.height
 
-			canvas.getContext('2d')?.drawImage(bitmap, 0, 0)
+			if (bitmap.width > 0) canvas.getContext('2d')?.drawImage(bitmap, 0, 0)
 
 			return () => {
 				canvas.width = 0

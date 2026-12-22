@@ -10,6 +10,7 @@ import {
 	FIRST_WRITE_MS,
 	act,
 	applyChanges,
+	attach,
 	fireEvent,
 	getSlot,
 	gridCells,
@@ -702,6 +703,100 @@ describe('Grid paste past the last row', () => {
 		expect(onRowAdd).toHaveBeenLastCalledWith({ name: 'Xia' })
 
 		expect(onRowAdd).toHaveBeenCalledTimes(2)
+	})
+
+	it('keeps the focus in a data cell that the user opens while an add is in flight', async () => {
+		const settles: (() => void)[] = []
+
+		const onRowAdd = vi.fn(() => new Promise<void>((resolve) => settles.push(resolve)))
+
+		const view = renderPasteGrid({ editable: { newRow: 'bottom', onRowAdd } })
+
+		fireEvent.mouseDown(at(2, 'name'))
+
+		await act(async () => view.paste('Zoe\nYan\nXia'))
+
+		fireEvent.doubleClick(at(0, 'name'))
+
+		const editor = present(at(0, 'name').querySelector('input'), 'the name editor of Alice')
+
+		expect(editor).toHaveFocus()
+
+		await act(async () => settles[0]?.())
+
+		expect(onRowAdd).toHaveBeenCalledTimes(2)
+
+		expect(editor).toHaveFocus()
+	})
+
+	it('leaves the focus outside the grid when a later line is refused', async () => {
+		const settles: (() => void)[] = []
+
+		const onRowAdd = vi.fn(() => new Promise<void>((resolve) => settles.push(resolve)))
+
+		const view = renderPasteGrid({
+			columns: [
+				{
+					...(columns[0] as GridColumn<Row>),
+					validate: (value) => (value === 'Xia' ? 'Name taken' : null),
+				},
+			],
+			editable: { newRow: 'bottom', onRowAdd },
+		})
+
+		fireEvent.mouseDown(at(2, 'name'))
+
+		await act(async () => view.paste('Zoe\nYan\nXia'))
+
+		const outside = attach(document.createElement('input'))
+
+		act(() => outside.focus())
+
+		await act(async () => settles[0]?.())
+
+		expect(slotValue('name')).toBe('Xia')
+
+		expect(outside).toHaveFocus()
+	})
+
+	it('adds no line over a value in a hidden column of the slot', async () => {
+		const onRowAdd = vi.fn()
+
+		const editable = { session: 'managed', scope: 'cell', newRow: 'bottom', onRowAdd } as const
+
+		const grid = (hidden: string[]) => (
+			<Grid
+				columns={columns}
+				rows={rows}
+				getKey={(row) => row.id}
+				columnManager={{ hidden: new Set(hidden) }}
+				range
+				editable={{ ...editable, onCommit: () => {} }}
+			/>
+		)
+
+		const view = renderUI(grid([]))
+
+		const editor = present(
+			document.querySelector<HTMLInputElement>('td[data-grid-new-col="count"] input'),
+			'the count editor of the slot',
+		)
+
+		fireEvent.change(editor, { target: { value: '7' } })
+
+		view.rerender(grid(['count']))
+
+		fireEvent.mouseDown(at(2, 'name'))
+
+		await act(async () => {
+			fireEvent.paste(document.body, { clipboardData: { getData: () => 'Zoe\nYan' } })
+		})
+
+		expect(onRowAdd).not.toHaveBeenCalled()
+
+		view.rerender(grid([]))
+
+		expect(slotValue('count')).toBe('7')
 	})
 
 	it('stops at a refused line, and keeps it in the slot with its error', async ({ clock }) => {

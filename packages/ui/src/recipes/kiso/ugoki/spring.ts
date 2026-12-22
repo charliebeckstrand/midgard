@@ -9,6 +9,8 @@
 export const spring = {
 	/** Fluid glide: the travel of a `Mark`, and a `layoutId` morph. */
 	slide: { type: 'spring', stiffness: 300, damping: 30 },
+	/** Close follow with no give: a `Mark` that keeps up with a flow of text, such as a read-along. */
+	follow: { type: 'spring', stiffness: 900, damping: 60 },
 	/** Soft settle onto a value: the progress bar and gauge sweeping to their fill. */
 	settle: { type: 'spring', stiffness: 100, damping: 20 },
 	/** Stack reflow: neighbors re-packing after a toast dismissal. */

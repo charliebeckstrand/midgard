@@ -83,6 +83,10 @@ export function announce(message: string, { assertive = false }: AnnounceOptions
 	if (created) {
 		// A timer that a frame callback starts runs after that frame paints.
 		requestAnimationFrame(() => {
+			// A reset before the frame dropped the text. Without this check, the frame would put
+			// its timer on the clock of the next test case.
+			if (!firstWrites.has(node)) return
+
 			setTimeout(() => {
 				const text = firstWrites.get(node)
 

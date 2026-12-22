@@ -257,10 +257,10 @@ export function useGridEditCursor<T>({
 	// A press on a cell of the new-row slot seats the cursor there, with the
 	// guard of a press on a data cell. While a drag holds the press owner, a
 	// press, such as the tap of a palm, does not seat the cursor.
-	const seatNewRow = useStableEvent((col: number) => {
+	const seatNewRow = useStableEvent((col: number, control: boolean) => {
 		if (nav.press.held()) return
 
-		nav.moveTo({ row: NEW_ROW_INDEX, col })
+		nav.moveTo({ row: NEW_ROW_INDEX, col }, control)
 	})
 
 	// The cursor's cell at event time, which the form of a row opens on.

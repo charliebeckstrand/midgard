@@ -168,7 +168,7 @@ export function useGridCursorNav<T>({
 	})
 
 	// The controls in the cells leave the tab order, so the grid is one tab stop.
-	useGridTabStops(tableRef, enabled)
+	useGridTabStops(tableRef, enabled, nav.clear)
 
 	const { readRange, toCursorRow, rangeAnchor } = nav
 
@@ -293,7 +293,8 @@ export function useGridCursorNav<T>({
 	 * follow moves the coordinate of a cell that a sort or a column change moves,
 	 * and that cell is not a new cell. When the row or the column of the cell is
 	 * gone, the follow gives a new coordinate object, so the cell in its place
-	 * reports. No `enabled` gate, because `useGridNavigation` already
+	 * reports. A place with no data cell, such as an actions cell or the new-row
+	 * slot, names none, and it reports `null` one time. No `enabled` gate, because `useGridNavigation` already
 	 * returns a null cursor while it is off.
 	 */
 	useReportedChange(nav.active, (coord) => {
@@ -303,8 +304,12 @@ export function useGridCursorNav<T>({
 		// the two cannot name a cell differently.
 		if (!onActiveCellChange) return
 
-		// The new-row slot is not a data cell, so the cursor on it names none.
-		if (!coord || coord.row === NEW_ROW_INDEX) {
+		const cell =
+			coord && resolveCellAt({ rowsRef, rowKeysRef, cursorColumnsRef }, coord.row, coord.col)
+
+		if (!cell) {
+			if (reportedCellRef.current === null) return
+
 			reportedCellRef.current = null
 
 			onActiveCellChange(null)
@@ -312,9 +317,7 @@ export function useGridCursorNav<T>({
 			return
 		}
 
-		const cell = resolveCellAt({ rowsRef, rowKeysRef, cursorColumnsRef }, coord.row, coord.col)
-
-		if (!cell || pointsAt(reportedCellRef.current, cell)) return
+		if (pointsAt(reportedCellRef.current, cell)) return
 
 		reportedCellRef.current = { rowKey: cell.rowKey, columnId: cell.columnId }
 

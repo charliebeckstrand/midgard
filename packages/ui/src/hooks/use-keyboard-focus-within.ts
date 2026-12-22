@@ -5,6 +5,12 @@ import { useEffect, useState } from 'react'
 import { useLayer } from './use-layer'
 
 /**
+ * Where the focus is: out of the scope, in it on a control that does not count,
+ * or in it on a control that holds the reveal.
+ */
+type ScopeFocus = 'outside' | 'ignored' | 'holds'
+
+/**
  * Whether the keyboard focus is in `scope`, until an Escape press. It holds
  * open the truncation reveal of a line that takes no focus, such as a title.
  * The keyboard is then on a control near the line. The focus must match
@@ -24,15 +30,15 @@ export function useKeyboardFocusWithin(
 	enabled: boolean,
 	ignore?: string,
 ): boolean {
-	const [focused, setFocused] = useState(false)
+	const [focus, setFocus] = useState<ScopeFocus>('outside')
 
 	const [dismissed, setDismissed] = useState(false)
 
 	// Adjusted during render: the focus that the press dismissed has left the scope.
-	if (dismissed && !focused) setDismissed(false)
+	if (dismissed && focus === 'outside') setDismissed(false)
 
 	useLayer({
-		open: enabled && focused && !dismissed,
+		open: enabled && focus === 'holds' && !dismissed,
 		transient: true,
 		onEscape: () => setDismissed(true),
 	})
@@ -50,16 +56,20 @@ export function useKeyboardFocusWithin(
 		const focusIn = (event: FocusEvent) => {
 			const target = event.target
 
-			setFocused(
-				target instanceof Element &&
-					node.contains(target) &&
-					target.matches(':focus-visible') &&
-					!(ignore !== undefined && target.matches(ignore)),
-			)
+			if (!(target instanceof Element) || !node.contains(target)) {
+				setFocus('outside')
+
+				return
+			}
+
+			const holds =
+				target.matches(':focus-visible') && !(ignore !== undefined && target.matches(ignore))
+
+			setFocus(holds ? 'holds' : 'ignored')
 		}
 
 		const focusOut = (event: FocusEvent) => {
-			if (!node.contains(event.relatedTarget as Node | null)) setFocused(false)
+			if (!node.contains(event.relatedTarget as Node | null)) setFocus('outside')
 		}
 
 		const owner = node.ownerDocument
@@ -75,6 +85,8 @@ export function useKeyboardFocusWithin(
 		}
 	}, [scope, ignore])
 
+	const inScope = focus !== 'outside'
+
 	// Firefox and WebKit also send no event when they remove the focused element
 	// and focus nothing else. Examples are a removed card, and a control that a
 	// disabled state renders as another element. While the focus is in the
@@ -82,16 +94,16 @@ export function useKeyboardFocusWithin(
 	useEffect(() => {
 		const node = scope.current
 
-		if (!focused || !node) return
+		if (!inScope || !node) return
 
 		const observer = new MutationObserver(() => {
-			if (!node.contains(node.ownerDocument.activeElement)) setFocused(false)
+			if (!node.contains(node.ownerDocument.activeElement)) setFocus('outside')
 		})
 
 		observer.observe(node, { childList: true, subtree: true })
 
 		return () => observer.disconnect()
-	}, [scope, focused])
+	}, [scope, inScope])
 
-	return focused && !dismissed
+	return focus === 'holds' && !dismissed
 }

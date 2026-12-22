@@ -6,9 +6,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { MotionRoot } from '../motion'
+import { MotionHeightContext } from '../motion/context'
 import type { Mount } from '../mount'
-import type { CurrentAnimation, CurrentContentsContextValue, CurrentDirection } from './context'
-import { CurrentContentsContext, STILL_CURRENT_CONTENTS, useCurrent } from './context'
+import type { CurrentAnimation, CurrentContentsContextValue, CurrentSwitch } from './context'
+import { CurrentContentsContext, NO_SWITCH, STILL_CURRENT_CONTENTS, useCurrent } from './context'
 import { useCurrentContentsMorph } from './use-current-contents-morph'
 
 /** Props for {@link CurrentContents}: the `slotPrefix` stamp, the switch `animate` style, and the inactive-panel `mount` policy, over `<div>` attributes. @internal */
@@ -93,7 +94,7 @@ export function CurrentContents({
 	// than replaces it.
 	const setContainer = useComposedRefs(containerRef, ref)
 
-	useCurrentContentsMorph(containerRef, animate)
+	const heightHost = useCurrentContentsMorph(containerRef, animate)
 
 	// Post-mount latch for entrance choreography: panels in this first commit
 	// read false and skip their entrance; panels mounting on a later value
@@ -106,16 +107,16 @@ export function CurrentContents({
 
 	const value = useCurrent()?.value
 
-	const [direction, setDirection] = useState<CurrentDirection>(1)
+	const [lastSwitch, setLastSwitch] = useState<CurrentSwitch>(NO_SWITCH)
 
-	// The panel shown after the last switch. It is the outgoing panel of the next
-	// switch.
-	const shownRef = useRef<Element | null>(null)
+	// The panel shown after the last switch, and its value. It is the outgoing
+	// panel of the next switch.
+	const shownRef = useRef<{ panel: Element; value: string | null } | null>(null)
 
 	// The switch direction comes from the document order of the two panels. The
 	// incoming panel can mount in this commit, so the order is read after the
 	// commit and before the paint. The outgoing panel stays in the DOM for its
-	// slide. A changed direction renders again before the paint, so the panels
+	// slide. The new switch renders again before the paint, so the panels
 	// start their slides from the correct side.
 	useLayoutEffect(() => {
 		const element = containerRef.current
@@ -128,24 +129,24 @@ export function CurrentContents({
 
 		const outgoing = shownRef.current
 
-		shownRef.current = incoming
+		shownRef.current = incoming && { panel: incoming, value }
 
-		if (!incoming || !outgoing?.isConnected || incoming === outgoing) return
+		if (!incoming || !outgoing?.panel.isConnected || incoming === outgoing.panel) return
 
 		const follows = Boolean(
-			outgoing.compareDocumentPosition(incoming) & Node.DOCUMENT_POSITION_FOLLOWING,
+			outgoing.panel.compareDocumentPosition(incoming) & Node.DOCUMENT_POSITION_FOLLOWING,
 		)
 
 		// In a right-to-left layout the following panel lies to the left.
-		setDirection(follows === isRtl(element) ? -1 : 1)
+		setLastSwitch({ direction: follows === isRtl(element) ? -1 : 1, from: outgoing.value })
 	}, [animate, value])
 
 	const state = useMemo<CurrentContentsContextValue>(
 		() =>
 			animate === false
 				? { ...STILL_CURRENT_CONTENTS, mount }
-				: { animation: animate, mount, settled: settledRef, direction },
-		[animate, mount, direction],
+				: { animation: animate, mount, settled: settledRef, lastSwitch },
+		[animate, mount, lastSwitch],
 	)
 
 	if (animate === false) {
@@ -177,7 +178,7 @@ export function CurrentContents({
 					className={cn('relative overflow-hidden contain-inline-size', className)}
 					{...props}
 				>
-					{children}
+					<MotionHeightContext value={heightHost}>{children}</MotionHeightContext>
 				</div>
 			</MotionRoot>
 		</CurrentContentsContext>

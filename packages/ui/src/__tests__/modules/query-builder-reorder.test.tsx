@@ -3,7 +3,15 @@ import { describe, expect, it, vi } from 'vitest'
 import type { QueryField, QueryGroup } from '../../modules/query'
 import { QueryBuilder, createGroup } from '../../modules/query'
 import { ControlScope } from '../../primitives/control/context'
-import { allBySlot, expectAnnouncement, renderUI, screen, setupUser } from '../helpers'
+import {
+	act,
+	allBySlot,
+	expectAnnouncement,
+	fireEvent,
+	renderUI,
+	screen,
+	setupUser,
+} from '../helpers'
 
 const fields: QueryField[] = [{ name: 'title', label: 'Title', type: 'text' }]
 
@@ -40,6 +48,22 @@ describe('QueryBuilder reorder', () => {
 		expect(allBySlot(container, 'query-rule')[0]).toBe(first)
 
 		expect(allBySlot(container, 'query-reorder-handle')).toHaveLength(0)
+	})
+
+	it('presses the grip of a node that the keyboard lifts, until the drop', () => {
+		renderUI(<QueryBuilder fields={fields} value={tree(['r1', 'r2'])} reorder />)
+
+		const grip = screen.getByRole('button', { name: 'Reorder Title contains r1' })
+
+		act(() => grip.focus())
+
+		fireEvent.keyDown(grip, { key: ' ' })
+
+		expect(grip).toBePressed()
+
+		fireEvent.keyDown(grip, { key: ' ' })
+
+		expect(grip).not.toHaveAttribute('aria-pressed')
 	})
 
 	// A nested group's sole node can leave the group, so it shows a grip. The

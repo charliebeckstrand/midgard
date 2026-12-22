@@ -3,6 +3,7 @@ import { createEmitter } from './emitter'
 import { closestFloatingPortal, isOutsidePress, portalReference } from './floating-portal-registry'
 import { isComposing } from './is-composing'
 import { callEach } from './listener-registry'
+import { hasBrowserModifier } from './modifier-keys'
 
 /**
  * Stack of the open surfaces and the live gestures, in open order. One
@@ -232,10 +233,13 @@ function topLayer(): Layer | undefined {
  *
  * A press that a consumer already handled (`preventDefault`) goes to no layer.
  * Neither does an Escape that is part of an IME composition, because the IME
- * uses that key to cancel the composition.
+ * uses that key to cancel the composition. An Escape with Ctrl, Meta, or Alt
+ * belongs to the browser, so it also goes to no layer.
  */
 function onKeyDown(event: KeyboardEvent): void {
-	if (event.key !== 'Escape' || event.defaultPrevented || isComposing(event)) return
+	if (event.key !== 'Escape' || hasBrowserModifier(event)) return
+
+	if (event.defaultPrevented || isComposing(event)) return
 
 	// A copy of the stack: a layer that a handler opens or closes changes the
 	// next press, not this one.

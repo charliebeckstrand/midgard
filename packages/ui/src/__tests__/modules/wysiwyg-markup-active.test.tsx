@@ -184,6 +184,10 @@ describe('the state of the toolbar before the editor loads', () => {
 		'```\ncode\n```',
 		'### Three',
 		'`v2` flag',
+		'---\n\n**b**',
+		'| a |\n| --- |\n\n## Two',
+		'---\n\n```\ncode\n```',
+		'> ---\n\n- b',
 		'',
 	])('reads the state at the start of the doc of %j for the server render', (source) => {
 		const doc = parseMarkdown(source)
@@ -195,6 +199,20 @@ describe('the state of the toolbar before the editor loads', () => {
 		)
 
 		expect(read).toEqual(state)
+
+		renderUI(<Wysiwyg aria-label="Notes" defaultValue={source} />)
+
+		expect(markupState(screen.getByRole('textbox', { name: 'Notes' }))).toEqual(state)
+	})
+
+	it('reads a caret in the text after an atom at the start of the doc', () => {
+		renderUI(<Wysiwyg aria-label="Notes" defaultValue={'---\n\n**b**'} />)
+
+		const root = screen.getByRole('textbox', { name: 'Notes' })
+
+		document.getSelection()?.collapse(textPoints(root)[0]?.node ?? null, 1)
+
+		expect(markupActive(root, 'bold')).toBe(true)
 	})
 
 	it('presses the buttons that the editor presses in the server render', () => {

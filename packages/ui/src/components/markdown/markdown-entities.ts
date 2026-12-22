@@ -5,47 +5,49 @@
  * typography and symbols that prose uses. A name outside the set stays as
  * text, as an unknown name does in CommonMark.
  */
-const NAMED: Record<string, string> = {
-	amp: '&',
-	lt: '<',
-	gt: '>',
-	quot: '"',
-	apos: "'",
-	nbsp: ' ',
-	copy: '©',
-	reg: '®',
-	trade: '™',
-	hellip: '…',
-	mdash: '—',
-	ndash: '–',
-	lsquo: '‘',
-	rsquo: '’',
-	ldquo: '“',
-	rdquo: '”',
-	laquo: '«',
-	raquo: '»',
-	middot: '·',
-	bull: '•',
-	deg: '°',
-	times: '×',
-	divide: '÷',
-	plusmn: '±',
-	ne: '≠',
-	le: '≤',
-	ge: '≥',
-	infin: '∞',
-	larr: '←',
-	rarr: '→',
-	uarr: '↑',
-	darr: '↓',
-	harr: '↔',
-	euro: '€',
-	pound: '£',
-	yen: '¥',
-	cent: '¢',
-	sect: '§',
-	para: '¶',
-}
+const NAMED = new Map(
+	Object.entries({
+		amp: '&',
+		lt: '<',
+		gt: '>',
+		quot: '"',
+		apos: "'",
+		nbsp: ' ',
+		copy: '©',
+		reg: '®',
+		trade: '™',
+		hellip: '…',
+		mdash: '—',
+		ndash: '–',
+		lsquo: '‘',
+		rsquo: '’',
+		ldquo: '“',
+		rdquo: '”',
+		laquo: '«',
+		raquo: '»',
+		middot: '·',
+		bull: '•',
+		deg: '°',
+		times: '×',
+		divide: '÷',
+		plusmn: '±',
+		ne: '≠',
+		le: '≤',
+		ge: '≥',
+		infin: '∞',
+		larr: '←',
+		rarr: '→',
+		uarr: '↑',
+		darr: '↓',
+		harr: '↔',
+		euro: '€',
+		pound: '£',
+		yen: '¥',
+		cent: '¢',
+		sect: '§',
+		para: '¶',
+	}),
+)
 
 /** A reference that a semicolon ends: decimal, hexadecimal, or named. */
 export const REFERENCE = /&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|([a-zA-Z][a-zA-Z0-9]{1,31}));/g
@@ -76,6 +78,6 @@ export function decodeEntities(text: string): string {
 
 		if (hex !== undefined) return fromCodePoint(Number.parseInt(hex, 16))
 
-		return NAMED[name] ?? reference
+		return NAMED.get(name) ?? reference
 	})
 }

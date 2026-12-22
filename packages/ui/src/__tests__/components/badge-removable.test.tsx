@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { BadgeRemovable } from '../../components/badge'
+import { ControlScope } from '../../primitives/control/context'
 import { act, fireEvent, renderUI, screen } from '../helpers'
 
 describe('BadgeRemovable', () => {
@@ -29,4 +30,34 @@ describe('BadgeRemovable', () => {
 
 		expect(onRemove).not.toHaveBeenCalled()
 	})
+
+	it.each(['Delete', 'Backspace'])('ignores %s in a locked scope', (key) => {
+		const onRemove = vi.fn()
+
+		renderUI(
+			<ControlScope locked>
+				<BadgeRemovable label="react" onRemove={onRemove} />
+			</ControlScope>,
+		)
+
+		fireEvent.keyDown(screen.getByRole('button', { name: 'Remove react' }), { key })
+
+		expect(onRemove).not.toHaveBeenCalled()
+	})
+
+	it.each(['ctrlKey', 'metaKey', 'altKey'])(
+		'leaves a removal key with %s to the browser',
+		(mod) => {
+			const onRemove = vi.fn()
+
+			renderUI(<BadgeRemovable label="react" onRemove={onRemove} />)
+
+			const button = screen.getByRole('button', { name: 'Remove react' })
+
+			// `fireEvent` gives false when a handler cancels the default action.
+			expect(fireEvent.keyDown(button, { key: 'Delete', [mod]: true })).toBe(true)
+
+			expect(onRemove).not.toHaveBeenCalled()
+		},
+	)
 })

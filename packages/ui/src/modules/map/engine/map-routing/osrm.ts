@@ -41,8 +41,8 @@ export type FetchOsrmRouteOptions = {
 	 * Abort the request after this many milliseconds, combined with `signal`. A
 	 * timed-out request fails as `'timeout'`, apart from the `'aborted'` a
 	 * caller's own signal ends it with, whatever reason that signal carries.
-	 * Omitted, or a value that is not a finite count of zero or more, only
-	 * `signal` bounds it.
+	 * Omitted, or a value that is not a count from zero to the longest that a
+	 * timer holds (about 24 days), only `signal` bounds it.
 	 */
 	timeout?: number
 	signal?: AbortSignal

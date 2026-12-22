@@ -1,6 +1,6 @@
 'use client'
 
-import type { RefObject, SyntheticEvent } from 'react'
+import type { RefObject } from 'react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useOffcanvas } from '../../hooks/use-offcanvas'
 import { useStableEvent } from '../../hooks/use-stable-event'
@@ -102,7 +102,7 @@ function samePages(prev: PdfViewerPage[] | undefined, next: PdfViewerPage[] | un
 }
 
 /**
- * The identity of the viewer's document, for the hooks that reset per document.
+ * The identity of the viewer's document, for the rotations that reset per document.
  *
  * Consumer `pages` keep their previous reference while {@link samePages} holds. An inline
  * array literal therefore keeps one identity across parent renders. With no `pages`, the
@@ -262,7 +262,8 @@ export type PdfViewerResult = {
 	 * page does not paint in the box of the reserved size.
 	 */
 	visible: boolean
-	onImageLoad: (event: SyntheticEvent<HTMLImageElement>) => void
+	/** Records the natural size of the page's `<img>`. See {@link usePdfViewerPageSize}. */
+	measureImage: (image: HTMLImageElement) => void
 	/** The viewer's root element, once mounted. State, not a ref: the thumbnail Sheet portals into it, so a render reads it. */
 	root: HTMLElement | null
 	/** The callback ref that mounts {@link root}. */
@@ -644,12 +645,12 @@ export function usePdfViewer({
 
 	// The document's own identity, not the resolved `pages`: the cache republishes
 	// that array once per rasterized page. A key on it reset the reader's rotations on
-	// each page of a streaming load. Both reset hooks take this one key.
+	// each page of a streaming load.
 	const documentKey = useDocumentKey(pagesProp, src)
 
 	const { rotation, transposed, rotate } = usePdfViewerPageRotation(safePage, documentKey)
 
-	const { pageSize, onImageLoad } = usePdfViewerPageSize(activePage, safePage, documentKey)
+	const { pageSize, measureImage } = usePdfViewerPageSize(activePage)
 
 	// The aspect ratio sets the viewport height. The reserved size gives it before the page
 	// size is known. Unset when there is no content to display.
@@ -743,7 +744,7 @@ export function usePdfViewer({
 			highlightsVisible,
 			setHighlightsVisible,
 			visible,
-			onImageLoad,
+			measureImage,
 			root,
 			setRoot,
 			viewportRef,
@@ -792,7 +793,7 @@ export function usePdfViewer({
 			setHighlightsVisible,
 			setMagnifierOn,
 			visible,
-			onImageLoad,
+			measureImage,
 			root,
 			magnifierAsked,
 			magnifierMode,

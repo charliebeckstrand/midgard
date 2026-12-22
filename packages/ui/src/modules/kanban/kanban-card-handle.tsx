@@ -116,7 +116,7 @@ export function KanbanCardHandle({
 			{...props}
 			// The card and the keyboard select the handle by this slot, so it comes after the spread.
 			data-slot="kanban-card-handle"
-			sortable={{ setActivatorNodeRef, attributes, listeners, dragging }}
+			sortable={{ setActivatorNodeRef, attributes, listeners, dragging: dragging || lifted }}
 			id={handleId}
 			// An explicit name replaces "Drag" and the name of the card item.
 			label={ariaLabel}

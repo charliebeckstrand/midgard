@@ -62,6 +62,7 @@ When a second component needs a behavior that one component holds, move it to a 
 | Text folded for search | `foldText` | `no-hand-written-fold` |
 | A style flush (§10.7) | `forceStyleFlush` | `no-unused-layout-read` |
 | A press with Ctrl, Meta, or Alt | `hasBrowserModifier` | `browser-modifier-boundary.test.ts` |
+| The auto-repeat of a held Enter or Space | `isHeldActivation` | `keyboard-lift-escape.test.ts`, `use-sortable-sensors-held-key.test.tsx` |
 | The rows that PageUp and PageDown move | `pageRows`, through the `paging` option of `useA11yRoving` | `page-rows-boundary.test.ts` |
 | Text in the language of the reader | `primitives/intl` (`defineMessages`, `useIntl`, `formatNumber`) | `no-formatjs-import-outside-intl`, `intl-*-boundary.test.ts` |
 | A primary press | `isPrimaryPress` | `primary-press-boundary.test.ts` |
@@ -69,6 +70,7 @@ When a second component needs a behavior that one component holds, move it to a 
 | The scroller of a long list in a scroll region | `findRegionScroller` in `primitives/virtual/context.ts` | `region-scroller-boundary.test.ts` |
 | Content in the clear hole of a chart (fit or hide) | `ChartHole` in `modules/chart/engine/chart-hole.tsx` | `chart-hole-boundary.test.ts` |
 | The keyboard reveal of a title that takes no focus | `useKeyboardFocusWithin` | `dashboard-title-truncate-tooltip.test.tsx`, `kanban-column-title-truncate-tooltip.test.tsx` |
+| A half-typed entry on a blur of the window | `isWindowBlur` in `utilities/is-window-blur.ts` | `is-window-blur.test.tsx` |
 | One sound at a time (a play pauses the other) | `claimSound` in `utilities/sounding-playback.ts` | `audio.test.tsx`, `highlight-speech.test.tsx` |
 
 A focus that waits for an animation goes through `delayFocus` and the event that ends the animation, never a timer or a frame count.

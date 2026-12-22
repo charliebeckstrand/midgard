@@ -1,3 +1,4 @@
+import { enclosingUnit } from './grid-cell-controls'
 import { NEW_ROW_ADD_COLUMN_ID } from './grid-new-row-column'
 
 /**
@@ -159,12 +160,28 @@ function slotInsets(cell: HTMLElement): { top: number; bottom: number } {
  * @internal
  */
 function clearsSides(cell: HTMLElement): boolean {
-	// A row spans each column, so a side correction would only scroll it to its start.
+	// A row spans each column, and so does the one cell of a detail panel or of a
+	// group header with no aggregate. No pinned column covers such a box, and a
+	// side correction would only scroll it to its start.
 	if (!(cell instanceof HTMLTableCellElement)) return false
+
+	if (cell.colSpan > 1 && cell.parentElement?.childElementCount === 1) return false
 
 	const style = getComputedStyle(cell)
 
 	return !(style.position === 'sticky' && (style.left !== 'auto' || style.right !== 'auto'))
+}
+
+/**
+ * The scroll along one axis that brings a box from `start` to `end` into the
+ * clear area from `from` to `to`. The start edge wins for a box that is longer
+ * than the area.
+ * @internal
+ */
+function clearShift(start: number, end: number, from: number, to: number): number {
+	if (start < from) return start - from
+
+	return end > to ? Math.min(end - to, start - from) : 0
 }
 
 /**
@@ -208,10 +225,7 @@ export function clearStickyChrome(
 
 	const rect = target.getBoundingClientRect()
 
-	// The top edge wins for a cell taller than the clear area.
-	if (rect.top < edgeTop) scroller.scrollTop -= edgeTop - rect.top
-	else if (rect.bottom > edgeBottom)
-		scroller.scrollTop += Math.min(rect.bottom - edgeBottom, rect.top - edgeTop)
+	scroller.scrollTop += clearShift(rect.top, rect.bottom, edgeTop, edgeBottom)
 
 	if (!clearsSides(cell)) return
 
@@ -219,10 +233,11 @@ export function clearStickyChrome(
 
 	const edgeRight = box.left + scroller.clientLeft + scroller.clientWidth - insets.right
 
-	// The left edge wins for a cell wider than the clear area.
-	if (rect.left < edgeLeft) scroller.scrollLeft -= edgeLeft - rect.left
-	else if (rect.right > edgeRight)
-		scroller.scrollLeft += Math.min(rect.right - edgeRight, rect.left - edgeLeft)
+	// The content of a cell in a right-to-left grid starts at its right edge.
+	scroller.scrollLeft +=
+		getComputedStyle(cell).direction === 'rtl'
+			? -clearShift(-rect.right, -rect.left, -edgeRight, -edgeLeft)
+			: clearShift(rect.left, rect.right, edgeLeft, edgeRight)
 }
 
 /**
@@ -246,11 +261,7 @@ export function clearFocusTarget(table: HTMLTableElement, target: Element): void
 
 	// The cell of this table that holds the target, past the cells of a nested
 	// grid.
-	let cell = target.closest<HTMLElement>('td, th')
-
-	while (cell && cell.closest('table') !== table) {
-		cell = cell.parentElement?.closest<HTMLElement>('td, th') ?? null
-	}
+	const cell = enclosingUnit(target, table, 'td, th')
 
 	const anchor = cell ?? target.closest<HTMLElement>('tr')
 

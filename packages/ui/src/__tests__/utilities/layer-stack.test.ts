@@ -178,6 +178,20 @@ describe('layer stack', () => {
 
 		expect(escapes).toEqual([])
 	})
+
+	it.each<[string, KeyboardEventInit]>([
+		['Ctrl', { ctrlKey: true }],
+		['Meta', { metaKey: true }],
+		['Alt', { altKey: true }],
+	])('leaves an Escape with %s to the browser', (_, init) => {
+		open('dialog')
+
+		open('tooltip', { transient: true })
+
+		press(init)
+
+		expect(escapes).toEqual([])
+	})
 })
 
 describe('claimEscape', () => {

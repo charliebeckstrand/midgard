@@ -1,6 +1,6 @@
 'use client'
 
-import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
+import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { preload } from 'react-dom'
 import { clamp } from '../../utilities/clamp'
@@ -18,6 +18,7 @@ import {
 	ensureDocumentLoad,
 	focusPage,
 	getDocumentSnapshot,
+	removeFocus,
 	showThumbnails,
 	sizePage,
 	subscribeDocument,
@@ -47,8 +48,15 @@ function loadPdfjs() {
 	return import('pdfjs-dist/legacy/build/pdf.mjs')
 }
 
+/** A worker that the viewer started. @internal */
+type StartedWorker = {
+	port: Worker
+	/** Rejects when the worker fails, such as a script that does not load. */
+	failed: Promise<never>
+}
+
 /**
- * The one worker every load shares, or `null` where this environment has none.
+ * The one worker every load shares, or `null` before the first open and after a worker that failed.
  *
  * @remarks Held here, and handed to `getDocument` as `worker`. pdf.js destroys a worker only
  * when the load created it. On a port, `loadingTask.destroy()` marks the worker of the port
@@ -57,47 +65,62 @@ function loadPdfjs() {
  * another still opens, which two viewers on different scans do. After the round trip, the
  * destroy tears down the worker that the other loads of the port use. pdf.js never destroys
  * a worker that the caller gives.
- * @internal
- */
-let sharedWorker: import('pdfjs-dist').PDFWorker | null = null
-
-/**
- * The worker that the first open starts before pdf.js loads, until a load takes it.
  *
- * @remarks The worker script is the largest file that an open loads. It started only after
- * pdf.js had loaded and run, so the two downloads came one after the other. On a phone with a
- * slow CPU, that wait was about half a second of each first open.
+ * The first open starts it before pdf.js loads. The worker script is the largest file that an
+ * open loads. When it started only after pdf.js had loaded and run, the two downloads came one
+ * after the other. On a phone with a slow CPU, that wait was about half a second of each first
+ * open.
  * @internal
  */
-let pendingPort: Worker | null = null
+let sharedWorker: StartedWorker | null = null
 
 /** True once pdf.js has loaded, after which the options of the caller are known at once. @internal */
 let pdfjsLoaded = false
 
 /**
- * Starts the worker of pdf.js.
+ * Starts the worker of pdf.js as the {@link sharedWorker}.
  *
- * @remarks `new Worker(new URL(…, import.meta.url))` rather than a bundler-specific import.
+ * @remarks A script that does not load gives an `error` event, not a throw. pdf.js listens for
+ * that event only on a worker that it starts itself. On a port that it receives, a load posts to
+ * the dead worker and never settles. So a worker that fails rejects the loads that wait on it,
+ * and stops being the shared one. The next load then starts a new worker.
+ *
+ * `new Worker(new URL(…, import.meta.url))` rather than a bundler-specific import.
  * Both Vite and webpack recognize that exact form and emit the worker as an asset, which a
  * `?url` query does not. Webpack resolves an `import()` specifier statically whether or not
  * the call is reachable. A Vite-only query therefore breaks the build of any app that merely
  * renders this component.
  * @internal
  */
-function startWorker(): Worker {
-	return new Worker(new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url), {
+function startWorker(): StartedWorker {
+	const port = new Worker(new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url), {
 		type: 'module',
 	})
+
+	const failed = new Promise<never>((_, reject) => {
+		port.addEventListener('error', () => {
+			if (sharedWorker?.port === port) sharedWorker = null
+
+			reject(new Error('The worker of pdf.js failed.'))
+		})
+	})
+
+	// The worker can fail while no load waits on it.
+	failed.catch(noop)
+
+	sharedWorker = { port, failed }
+
+	return sharedWorker
 }
 
 /**
  * Resolves the worker to hand `getDocument`, creating it on first use.
  *
- * @returns The shared worker, or `null` when this environment cannot run one.
- * In that case, `getDocument` is left to pdf.js's own resolution. In practice
- * that is Node and jsdom, where pdf.js pre-sets `workerSrc` itself; a browser
- * always has `Worker`.
- * @remarks The first open starts the worker before pdf.js loads ({@link pendingPort}), so the
+ * @returns The worker, and the failure of a worker that the viewer started. No worker when this
+ * environment cannot run one. In that case, `getDocument` is left to pdf.js's own resolution. In
+ * practice that is Node and jsdom, where pdf.js pre-sets `workerSrc` itself; a browser always has
+ * `Worker`.
+ * @remarks The first open starts the worker before pdf.js loads ({@link sharedWorker}), so the
  * two files download at the same time.
  *
  * A caller that has set `workerPort` or `workerSrc` itself keeps that choice. Only the options
@@ -105,53 +128,55 @@ function startWorker(): Worker {
  * later open starts one. A `workerPort` goes to `getDocument` as the worker of that port, for
  * the reason at {@link sharedWorker}. `PDFWorker.create` gives the worker that pdf.js keeps for
  * the port. A `workerSrc` gives each load a worker of its own, which shares nothing, so this
- * returns `null`.
+ * returns no worker.
  * @internal
  */
-async function resolveWorker(): Promise<import('pdfjs-dist').PDFWorker | null> {
+async function resolveWorker(): Promise<{
+	worker?: import('pdfjs-dist').PDFWorker
+	failed?: Promise<never>
+}> {
 	// The repo's spelling for an absent global, and narrower than a try/catch, which would
 	// also swallow a CSP `worker-src` refusal and silently downgrade every consumer to
 	// main-thread rasterization.
 	const canStart = typeof Worker !== 'undefined'
 
-	if (!pdfjsLoaded && !pendingPort && canStart) {
+	if (!pdfjsLoaded && !sharedWorker && canStart) {
 		// The early start can throw where the options of the caller would have stopped it, such
 		// as a worker URL on another origin. The start is then left to the code below, which
 		// reads the options first, as it did before the early start.
 		try {
-			pendingPort = startWorker()
-		} catch {
-			pendingPort = null
-		}
+			startWorker()
+		} catch {}
 	}
 
 	const pdfjs = await loadPdfjs()
+
+	// Only the early start is unused. A later open can find a worker that an open document uses.
+	const early = pdfjsLoaded ? null : sharedWorker
 
 	pdfjsLoaded = true
 
 	const { workerPort, workerSrc } = pdfjs.GlobalWorkerOptions
 
 	if (workerPort || workerSrc) {
-		pendingPort?.terminate()
+		if (early) {
+			early.port.terminate()
 
-		pendingPort = null
+			sharedWorker = null
+		}
 
-		return workerPort ? pdfjs.PDFWorker.create({ port: workerPort }) : null
+		return workerPort ? { worker: pdfjs.PDFWorker.create({ port: workerPort }) } : {}
 	}
 
-	if (sharedWorker) return sharedWorker
+	if (!canStart) return {}
 
-	if (!canStart) return null
+	const { port, failed } = sharedWorker ?? startWorker()
 
 	// `PDFWorker.create`, not `new PDFWorker`: the generated types declare the constructor's
 	// `port` as `null | undefined` while the static's `PDFWorkerParameters.port` is correctly
 	// `Worker | undefined`. Same object either way: `create` returns the instance cached
 	// against this port.
-	sharedWorker = pdfjs.PDFWorker.create({ port: pendingPort ?? startWorker() })
-
-	pendingPort = null
-
-	return sharedWorker
+	return { worker: pdfjs.PDFWorker.create({ port }), failed }
 }
 
 /** State returned by {@link usePdfViewerDocument}: the rasterized pages, a download/print URL, and load progress. @internal */
@@ -327,18 +352,19 @@ export function pageText(items: readonly object[]): string {
  *
  * A load that opens keeps its pdf.js document open, and hands the cache the release. The
  * document then lives as long as its cache entry, so a render needs no new parse. A load that
- * throws destroys the document itself, because a failed entry holds nothing to render.
+ * throws destroys its loading task itself, because a failed entry holds nothing to render. That
+ * includes a document that pdf.js refuses: until the destroy, the worker keeps its bytes.
  * @internal
  */
 async function rasterizeDocument(src: string, report: PdfLoadReport): Promise<void> {
-	let opened: PDFDocumentProxy | null = null
+	let owned: PDFDocumentLoadingTask | null = null
 
 	try {
 		// Independent: the worker chunk and the document itself. Serializing them costs a
 		// round trip on the first open of a session.
 		// A fetch that gets no response rejects. The viewer tells that apart from a response
 		// with an error status.
-		const [worker, response] = await Promise.all([
+		const [{ worker, failed }, response] = await Promise.all([
 			resolveWorker(),
 			fetch(src).catch((reason: unknown) => {
 				throw new PdfFetchError(null, { cause: reason })
@@ -354,22 +380,28 @@ async function rasterizeDocument(src: string, report: PdfLoadReport): Promise<vo
 		report.documentUrl(URL.createObjectURL(new Blob([buffer], { type: 'application/pdf' })))
 
 		// The `Blob` above holds a copy of the bytes, so pdf.js can take this buffer.
-		const doc = await pdfjs.getDocument({
+		const task = pdfjs.getDocument({
 			data: buffer,
-			worker: worker ?? undefined,
+			worker,
 			BinaryDataFactory: PdfBinaryData,
-		}).promise
+		})
 
-		opened = doc
+		owned = task
+
+		// `failed` lives as long as the worker, and it holds the result of each race. So the
+		// race gives no document.
+		if (failed) await Promise.race([task.promise.then(noop), failed])
+
+		const doc = await task.promise
 
 		const scale = pixelDensity(1.5)
 
 		const parsed = await openSlots(doc, scale, report)
 
-		report.retain(() => doc.loadingTask.destroy())
+		report.retain(() => task.destroy())
 
 		// The entry owns the document from here, and the `finally` must not destroy it.
-		opened = null
+		owned = null
 
 		report.read(async (index) => {
 			const page = parsed[index]
@@ -391,7 +423,7 @@ async function rasterizeDocument(src: string, report: PdfLoadReport): Promise<vo
 	} finally {
 		// Destroy through the loading task: pdf.js 6 removed `PDFDocumentProxy.destroy`,
 		// which was an alias for this. It aborts the network requests and the worker.
-		opened?.loadingTask.destroy()
+		owned?.destroy()
 	}
 }
 
@@ -482,6 +514,10 @@ export function usePdfViewerDocumentFocus(
 	const [token] = useState(() => ({}))
 
 	useEffect(() => focusPage(src, token, Math.max(page - 1, 0)), [src, token, page])
+
+	// Not the cleanup of the effect above: a page turn would then cancel the render of the page
+	// that the reader turns to.
+	useEffect(() => () => removeFocus(src, token), [src, token])
 
 	return useMemo(
 		() =>

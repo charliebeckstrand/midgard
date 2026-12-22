@@ -1,13 +1,13 @@
 import { animateValue } from 'motion'
-import type { Ref } from 'react'
-import { createRef } from 'react'
+import type { ReactNode, Ref } from 'react'
+import { createRef, use } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CurrentContext } from '../../primitives/current/context'
 import { CurrentContent } from '../../primitives/current/current-content'
 import { CurrentContents } from '../../primitives/current/current-contents'
 import { MotionHeightContext } from '../../primitives/motion/context'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
-import { act, getSlot, renderUI } from '../helpers'
+import { act, fireEvent, getSlot, renderUI, screen } from '../helpers'
 import { stubMatchMedia } from '../helpers/stub-match-media'
 import type { ResizeObserverStub } from '../helpers/stub-resize-observer'
 import { stubResizeObserver } from '../helpers/stub-resize-observer'
@@ -44,12 +44,12 @@ describe('CurrentContents morph pin arithmetic', () => {
 		observers = stubResizeObserver()
 	})
 
-	function tree(value: string | null, ref?: Ref<HTMLDivElement>) {
+	function tree(value: string | null, ref?: Ref<HTMLDivElement>, content: ReactNode = 'Panel A') {
 		return (
 			<CurrentContext value={{ value, onValueChange: undefined }}>
 				<CurrentContents slotPrefix="test" animate="fade" mount="always" ref={ref}>
 					<CurrentContent slotPrefix="test" value="a">
-						Panel A
+						{content}
 					</CurrentContent>
 					<CurrentContent slotPrefix="test" value="b">
 						Panel B
@@ -268,5 +268,57 @@ describe('CurrentContents morph pin arithmetic', () => {
 		fire({ inline: 640, block: 320 })
 
 		expect(end).toHaveBeenCalledTimes(2)
+	})
+
+	// An accordion that opens in the panel moves the height of the content on each
+	// frame. A morph in flight keeps its course, and the box then travels on.
+	it('travels on to a content height that a motion changed during the morph', () => {
+		let end: (() => void) | undefined
+
+		function Content() {
+			const host = use(MotionHeightContext)
+
+			return (
+				<button
+					type="button"
+					onClick={() => {
+						end = host?.move()
+					}}
+				>
+					Move
+				</button>
+			)
+		}
+
+		const { container } = renderUI(tree('a', undefined, <Content />))
+
+		const contents = getSlot(container, 'test-contents')
+
+		mockRect(contents, { width: 600, height: 300 })
+
+		fire({ inline: 600, block: 300 })
+
+		vi.mocked(animateValue).mockClear()
+
+		fire({ inline: 600, block: 420 })
+
+		fireEvent.click(screen.getByRole('button', { name: 'Move' }))
+
+		fire({ inline: 600, block: 500 })
+
+		expect(animateValue).toHaveBeenCalledTimes(1)
+
+		// The morph lands at its own target while the content still moves.
+		mockRect(contents, { width: 600, height: 420 })
+
+		mockRect(getSlot(container, 'test-content'), { width: 600, height: 520 })
+
+		act(() => vi.mocked(animateValue).mock.lastCall?.[0]?.onComplete?.())
+
+		expect(animateValue).toHaveBeenCalledTimes(2)
+
+		expect(contents.style.height).toBe('420px')
+
+		end?.()
 	})
 })

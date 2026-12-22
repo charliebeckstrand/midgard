@@ -28,18 +28,20 @@ function openSurface(): () => void {
  * the real floating engine, which the jsdom suites mock.
  */
 
-function Harness({ delay = 0, nested = false }: { delay?: number; nested?: boolean }) {
+type HarnessProps = { delay?: number; nested?: boolean; initialFocus?: boolean; disabled?: boolean }
+
+function Harness({ delay = 0, nested = false, initialFocus, disabled }: HarnessProps) {
 	return (
 		<Popover placement="bottom">
 			<Tooltip delay={delay}>
 				<TooltipTrigger>
 					<PopoverTrigger>
-						<Button>Search</Button>
+						<Button disabled={disabled}>Search</Button>
 					</PopoverTrigger>
 				</TooltipTrigger>
 				<TooltipContent>Search the document</TooltipContent>
 			</Tooltip>
-			<PopoverContent aria-label="Search">
+			<PopoverContent aria-label="Search" initialFocus={initialFocus}>
 				<input aria-label="Query" />
 				{nested && (
 					<Listbox aria-label="Scope">
@@ -51,8 +53,8 @@ function Harness({ delay = 0, nested = false }: { delay?: number; nested?: boole
 	)
 }
 
-async function hoverAndOpen(nested = false) {
-	renderUI(<Harness nested={nested} />)
+async function hoverAndOpen(props?: HarnessProps) {
+	const { rerender } = renderUI(<Harness {...props} />)
 
 	const trigger = screen.getByRole('button', { name: 'Search' })
 
@@ -66,7 +68,7 @@ async function hoverAndOpen(nested = false) {
 
 	await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument())
 
-	return trigger
+	return { trigger, rerender }
 }
 
 describe('a tooltip that a surface hid (real browser)', () => {
@@ -81,7 +83,7 @@ describe('a tooltip that a surface hid (real browser)', () => {
 	})
 
 	it('stays closed while the outer surface is open after a nested surface closes', async () => {
-		await hoverAndOpen(true)
+		await hoverAndOpen({ nested: true })
 
 		// The keyboard opens the Listbox, so the mouse stays on the trigger.
 		const scope = screen.getByRole('combobox', { name: 'Scope' })
@@ -108,30 +110,37 @@ describe('a tooltip that a surface hid (real browser)', () => {
 		await screen.findByRole('tooltip')
 	})
 
-	it('opens again when a click on the trigger closes the surface', async () => {
-		const trigger = await hoverAndOpen()
+	// A surface that takes the focus blurs the trigger while the tooltip is hidden.
+	it.each([
+		['leaves the focus on the trigger', false],
+		['takes the focus', true],
+	])(
+		'opens again when a click on the trigger closes a surface that %s',
+		async (_, initialFocus) => {
+			const { trigger } = await hoverAndOpen({ initialFocus })
 
-		// A click with no move of the mouse. The click of the test driver moves
-		// the mouse to the trigger first, and the move alone shows the tooltip.
-		trigger.click()
+			// A click with no move of the mouse. The click of the test driver moves
+			// the mouse to the trigger first, and the move alone shows the tooltip.
+			trigger.click()
 
-		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+			await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-		await screen.findByRole('tooltip')
+			await screen.findByRole('tooltip')
 
-		// A second open and close under the same hover hides and restores it again.
-		trigger.click()
+			// A second open and close under the same hover hides and restores it again.
+			trigger.click()
 
-		await screen.findByRole('dialog')
+			await screen.findByRole('dialog')
 
-		await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument())
+			await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument())
 
-		trigger.click()
+			trigger.click()
 
-		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+			await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-		await screen.findByRole('tooltip')
-	})
+			await screen.findByRole('tooltip')
+		},
+	)
 
 	it('stays closed when the mouse left the trigger', async () => {
 		await hoverAndOpen()
@@ -147,8 +156,50 @@ describe('a tooltip that a surface hid (real browser)', () => {
 		expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
 	})
 
+	it('stays closed when Escape closes it with the surface that it opened over', async () => {
+		const { trigger } = await hoverAndOpen()
+
+		await userEvent.hover(screen.getByRole('textbox', { name: 'Query' }))
+
+		await userEvent.hover(trigger)
+
+		await screen.findByRole('tooltip')
+
+		await userEvent.keyboard('{Escape}')
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+		await frames(4)
+
+		expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+	})
+
+	it('stays closed after Escape when it opened over the surface as its trigger turned enabled', async () => {
+		// A Button that holds the focus takes no native `disabled`, so the surface
+		// takes the focus.
+		const { rerender } = await hoverAndOpen({ initialFocus: true })
+
+		rerender(<Harness initialFocus disabled />)
+
+		// The tooltip observes the `disabled` attribute, and the observer reports
+		// after the task.
+		await frames(2)
+
+		rerender(<Harness initialFocus />)
+
+		await screen.findByRole('tooltip')
+
+		await userEvent.keyboard('{Escape}')
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+		await frames(4)
+
+		expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+	})
+
 	it('stays closed when a touch press was the last pointer on the trigger', async () => {
-		const trigger = await hoverAndOpen()
+		const { trigger } = await hoverAndOpen()
 
 		// A tap on the trigger after the mouse hover: the touch press is the last
 		// pointer on it, and a touch browser keeps `:hover` on a tapped node.
@@ -187,6 +238,28 @@ describe('a tooltip that a surface hid (real browser)', () => {
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
 		await screen.findByRole('tooltip')
+	})
+
+	it('keeps the open delay of a hover that starts while a surface is open', async () => {
+		renderUI(
+			<Tooltip delay={5000}>
+				<TooltipTrigger>
+					<Button>Search</Button>
+				</TooltipTrigger>
+				<TooltipContent>Search the document</TooltipContent>
+			</Tooltip>,
+		)
+
+		const close = openSurface()
+
+		await userEvent.hover(screen.getByRole('button', { name: 'Search' }))
+
+		// The surface hid no tooltip, so its close opens none.
+		act(() => close())
+
+		await frames(4)
+
+		expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
 	})
 
 	it('keeps a tooltip that Escape dismissed closed when a surface closes', async () => {

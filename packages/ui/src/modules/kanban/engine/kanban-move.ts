@@ -1,8 +1,8 @@
 /**
  * The keyboard moves of a Kanban card. Each move reads a board, and gives the
  * next columns and the slot that the card lands in, as the moves of a pointer
- * drag in `primitives/sortable` do. The keyboard has two steps: one slot in the
- * column, or one column across the board. The "Move to" menu moves a card to
+ * drag in `primitives/sortable` do. A keyboard step goes one slot in the
+ * column, to an end of the column, or one column across the board. The "Move to" menu moves a card to
  * the end of a column.
  */
 
@@ -33,6 +33,30 @@ export function stepInColumn<T, C extends SortableContainer<T>>(
 	const itemIndex = from.itemIndex + direction
 
 	if (itemIndex < 0 || itemIndex >= column.items.length) return null
+
+	return boardMove(board, from, { containerIndex: from.containerIndex, itemIndex })
+}
+
+/**
+ * The keyboard step to an end of the column: the card `cardId` moves to the
+ * first slot (`direction` `-1`) or the last slot (`1`).
+ *
+ * @returns `null` when the card is at that end.
+ */
+export function stepToColumnEnd<T, C extends SortableContainer<T>>(
+	board: SortableBoard<T, C>,
+	cardId: string,
+	direction: -1 | 1,
+): BoardMove<C> | null {
+	const from = board.places.get(cardId)
+
+	const column = from && board.containers[from.containerIndex]
+
+	if (!from || !column) return null
+
+	const itemIndex = direction === -1 ? 0 : column.items.length - 1
+
+	if (itemIndex === from.itemIndex) return null
 
 	return boardMove(board, from, { containerIndex: from.containerIndex, itemIndex })
 }

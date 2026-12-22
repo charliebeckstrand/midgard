@@ -2,6 +2,7 @@ import { getOrCompute } from '../../../../utilities/get-or-compute'
 import { isComposing } from '../../../../utilities/is-composing'
 import { getTabbableElements } from '../../../../utilities/tabbable'
 import type { GridCellRef } from '../../grid-editing-types'
+import { isControl } from '../grid-cell-controls'
 import { GRID_ROLE } from '../grid-constants'
 
 /** The primitive-typed inline editor the grid mounts when a column supplies no `editCell` slot. @internal */
@@ -521,8 +522,39 @@ export function createDraftStore(
 	}
 }
 
-/** Focusable editor content inside an editing cell, in preference order. @internal */
-export const EDITOR_FOCUSABLE = 'input, select, textarea, button, [tabindex]'
+/** The kinds of focusable content of an editor, in preference order. */
+const EDITOR_CONTROLS = ['input', 'select', 'textarea', 'button', '[tabindex]']
+
+/**
+ * Selector for the part of a cell that holds its editor. The display content
+ * of a data cell is beside it, inert and out of sight. @internal
+ */
+const EDIT_SLOT = '[data-slot="grid-edit-slot"]'
+
+/**
+ * The control that takes the focus of the editor in `host`, or `null` for none.
+ * The control is the first one of the first kind that the editor holds: an
+ * input wins over a button that comes before it. A control that cannot take
+ * focus is not one, such as a disabled or a hidden input. Nor is a control in
+ * the display content beside the editor. The host is a cell, the host of the
+ * editor in it, or a field of the edit overlay. Only a cell has an edit slot.
+ * @internal
+ */
+export function findEditorControl(host: Element | null): HTMLElement | null {
+	const slot = host?.querySelector(EDIT_SLOT) ?? host
+
+	const controls = Array.from(
+		slot?.querySelectorAll<HTMLElement>(EDITOR_CONTROLS.join(', ')) ?? [],
+	).filter(isControl)
+
+	for (const kind of EDITOR_CONTROLS) {
+		const control = controls.find((element) => element.matches(kind))
+
+		if (control) return control
+	}
+
+	return null
+}
 
 /**
  * The elements whose own Enter does something native: a button or link
@@ -543,26 +575,39 @@ export function inGrid(node: Element | null, grid: HTMLElement | null): boolean 
 	return grid !== null && node?.closest(GRID_ROLE) === grid
 }
 
+/** Whether `element` is another radio of the set of `target`, which is one Tab stop. */
+function sharesRadioSet(element: HTMLElement, target: Element): boolean {
+	return (
+		element !== target &&
+		element instanceof HTMLInputElement &&
+		target instanceof HTMLInputElement &&
+		element.type === 'radio' &&
+		target.type === 'radio' &&
+		target.name !== '' &&
+		element.name === target.name &&
+		element.form === target.form
+	)
+}
+
 /**
  * Whether Tab from `target` stays inside its editing cell. That is so when
- * the cell has a tabbable element after the one that holds `target`, or one
+ * the editor has a tabbable element after the one that holds `target`, or one
  * before it for Shift+Tab. The browser then moves focus there. Only Tab from
  * the last element, or Shift+Tab from the first, leaves the cell. A single
- * control therefore always leaves it (WCAG 2.1.1).
+ * control therefore always leaves it (WCAG 2.1.1). So does a set of radios,
+ * because Tab from one of them skips the others.
  *
- * @remarks The open panel of a listbox puts focus guards in the cell, beside
- * its portal. They are not controls of the editor. A Tab in the panel closes
- * it and acts from the trigger (see `pressOrigin`), so the guards must not
- * keep that Tab in the cell.
+ * @remarks The display content beside the editor is inert, so the browser
+ * skips its controls and they do not count. The open panel of a listbox puts
+ * focus guards in the cell, beside its portal. They are not controls of the
+ * editor. A Tab in the panel closes it and acts from the trigger (see
+ * `pressOrigin`), so the guards must not keep that Tab in the cell.
  * @internal
  */
 export function tabStaysInCell(target: Element, backward: boolean): boolean {
-	const cell = target.closest('td[data-grid-col]')
-
-	if (!cell) return false
-
-	const tabbables = getTabbableElements(cell).filter(
-		(element) => !element.hasAttribute('data-floating-ui-focus-guard'),
+	const tabbables = getTabbableElements(target.closest(EDIT_SLOT)).filter(
+		(element) =>
+			!element.hasAttribute('data-floating-ui-focus-guard') && !sharesRadioSet(element, target),
 	)
 
 	const index = tabbables.findIndex((el) => el.contains(target))

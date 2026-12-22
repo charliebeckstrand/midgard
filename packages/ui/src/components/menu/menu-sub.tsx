@@ -4,7 +4,7 @@ import type { OpenChangeReason } from '@floating-ui/react'
 import { useInteractions } from '@floating-ui/react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import type { FocusEvent, KeyboardEvent, MouseEvent, ReactElement, ReactNode } from 'react'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
@@ -16,20 +16,23 @@ import { FloatingSurface } from '../../primitives/floating/floating-surface'
 import { useFloatingDeferredReference } from '../../primitives/floating/use-floating-deferred-reference'
 import { useFloatingDisclosure } from '../../primitives/floating/use-floating-disclosure'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { keepFocusOnPress } from '../../primitives/focus/focus-press'
 import { useResolvedGlass } from '../../primitives/glass/context'
 import { PopoverPanel } from '../../primitives/popover/popover-panel'
 import { k } from '../../recipes/kata/menu'
 import { containsThroughPortals } from '../../utilities/floating-portal-registry'
+import { isHeldActivation } from '../../utilities/keyboard-navigation'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { Icon } from '../icon'
 import {
+	MenuSubLevelContext,
 	useMenuActions,
 	useMenuGlass,
 	useMenuOpenSub,
 	useMenuPointer,
 	useMenuState,
+	useMenuSubLevel,
 } from './context'
-import { isHeldActivation } from './menu-item-utilities'
 import { MenuPointerLevel } from './menu-pointer-level'
 import { MenuViewport } from './menu-viewport'
 import { snapMenuHeight } from './menu-viewport-utilities'
@@ -64,6 +67,17 @@ export function opensSubmenu(event: KeyboardEvent, row: Element): boolean {
 	return !hasBrowserModifier(event) && logicalArrowKey(event.key, row) === 'ArrowRight'
 }
 
+/**
+ * Whether `event` steps back out of an open submenu: ArrowLeft, or ArrowRight
+ * in a right-to-left menu (WAI-ARIA APG menu pattern). A browser chord such as
+ * Alt+ArrowLeft (Back) does not.
+ *
+ * @internal
+ */
+function stepsBack(event: KeyboardEvent, element: Element): boolean {
+	return !hasBrowserModifier(event) && logicalArrowKey(event.key, element) === 'ArrowLeft'
+}
+
 /** Props for {@link MenuSub}. */
 export type MenuSubProps = {
 	/** The parent row's label. */
@@ -95,7 +109,8 @@ export type MenuSubProps = {
  * menu). Closes on `Escape` or ArrowLeft (ArrowRight in a
  * right-to-left menu), a press in the menu outside the submenu, or the cursor
  * settling on another row. A press outside the whole menu closes the menu.
- * Selecting a row inside closes the whole menu, as any {@link MenuItem} does. A click only opens the submenu, as in a native menu, so a
+ * Selecting a row inside closes the whole menu, as any {@link MenuItem} does. In
+ * a static menu, it closes the submenus only. A click only opens the submenu, as in a native menu, so a
  * click on the row of an open submenu changes nothing.
  *
  * @remarks **An open submenu owns the arrows.** However it was opened, the
@@ -163,6 +178,18 @@ function MenuSubSheet({
 	useReportedChange(open, onOpenChange)
 
 	const triggerRef = useRef<HTMLButtonElement>(null)
+
+	const groupRef = useRef<HTMLFieldSetElement>(null)
+
+	// A row that turns disabled hides its rows. The focus in them goes to the
+	// parent row first, because the rows unmount at the close.
+	useLayoutEffect(() => {
+		if (!disabled || !open) return
+
+		if (groupRef.current?.contains(document.activeElement)) focusFromInput(triggerRef.current)
+
+		setOpen(false)
+	}, [disabled, open])
 
 	const triggerId = useId()
 
@@ -249,6 +276,7 @@ function MenuSubSheet({
 			{open ? (
 				<fieldset
 					id={groupId}
+					ref={groupRef}
 					aria-labelledby={triggerId}
 					data-slot="menu-sub-group"
 					data-open={dataAttr(open)}
@@ -291,26 +319,33 @@ function MenuSubFloating({
 	// takes no input during the exit of the root.
 	const { open: rootOpen, menuId, isDropdown } = useMenuState()
 
-	const { close, triggerRef: menuTriggerRef } = useMenuActions()
+	const { close, keepFocus, triggerRef: menuTriggerRef } = useMenuActions()
+
+	const above = useMenuSubLevel()
 
 	// A submenu is a part of its menu. An outside press in the menu, or on the
 	// trigger of a dropdown, closes the submenu. A context menu has no trigger,
 	// so a press on the element that it opened from closes the menu. Its
 	// `triggerRef` holds the focus target of a key open, which is not a trigger. A press outside the
 	// whole menu closes the menu, as a native menu does. The layer stack gives the
-	// press to the top layer only, so the submenu closes the menu itself. Escape
+	// press to the top layer only. Thus the submenu closes the menu itself, and
+	// each submenu above it that does not hold the press (`MenuSubLevel`). Escape
 	// still closes one level.
 	const dismiss = (event: Event | undefined, reason: OpenChangeReason | undefined) => {
+		closeSubmenu(subKey)
+
 		const target = event?.target
 
-		const inMenu =
-			target instanceof Element &&
-			[document.getElementById(menuId), isDropdown ? menuTriggerRef.current : null].some(
-				(part) => part !== null && containsThroughPortals(part, target),
-			)
+		if (reason !== 'outside-press' || !(target instanceof Element)) return
 
-		if (reason === 'outside-press' && !inMenu) close()
-		else closeSubmenu(subKey)
+		above?.dismiss(target)
+
+		const inMenu = [
+			document.getElementById(menuId),
+			isDropdown ? menuTriggerRef.current : null,
+		].some((part) => part !== null && containsThroughPortals(part, target))
+
+		if (!inMenu) close()
 	}
 
 	const { key: openKey, from } = useMenuOpenSub()
@@ -425,6 +460,47 @@ function MenuSubFloating({
 		if (triggerRef.current) moveCursor(triggerRef.current)
 	}, [closeSubmenu, moveCursor, subKey])
 
+	/**
+	 * Closes the submenu. A focus in the panel goes to the parent row, because
+	 * the close would drop it. A focus in another place stays.
+	 */
+	const retire = useCallback(() => {
+		const active = document.activeElement
+
+		if (panelRef.current && active && containsThroughPortals(panelRef.current, active)) collapse()
+		else closeSubmenu(subKey)
+	}, [closeSubmenu, collapse, subKey])
+
+	// A row that turns disabled closes its submenu. A layout effect, so the focus
+	// goes to the row before the surface closes and blurs what it holds.
+	useLayoutEffect(() => {
+		if (disabled && open) retire()
+	}, [disabled, open, retire])
+
+	const level = useMemo(
+		() => ({
+			dismiss: (target: Element) => {
+				// The parent row and the panel are one unit: a press on the row of an
+				// open submenu changes nothing.
+				const held = [triggerRef.current, panelRef.current].some(
+					(part) => part !== null && containsThroughPortals(part, target),
+				)
+
+				if (held) return
+
+				closeSubmenu(subKey)
+
+				above?.dismiss(target)
+			},
+			leave: () => {
+				retire()
+
+				above?.leave()
+			},
+		}),
+		[above, closeSubmenu, retire, subKey],
+	)
+
 	// The trigger handlers reach the trigger ref, so each is a
 	// stable event and not a closure that render passes to a function.
 	const handleTriggerKeyDown = useStableEvent((event: KeyboardEvent<HTMLButtonElement>) => {
@@ -446,10 +522,10 @@ function MenuSubFloating({
 			return
 		}
 
-		// `Escape` collapses an open submenu from its parent row, and is consumed
-		// so the enclosing menu (which closes on any `Escape` reaching its panel)
-		// survives to take the next press.
-		if (event.key === 'Escape' && open) {
+		// `Escape` or the back arrow collapses an open submenu from its parent row,
+		// and is consumed so the enclosing menu or submenu (which closes on such a
+		// key that reaches its panel) survives to take the next press.
+		if (open && (event.key === 'Escape' || stepsBack(event, event.currentTarget))) {
 			event.preventDefault()
 
 			event.stopPropagation()
@@ -484,15 +560,11 @@ function MenuSubFloating({
 			// why `Escape` is closed out below rather than left to that layer.
 			event.stopPropagation()
 
-			// A chord such as Alt+ArrowLeft is the browser's Back, not a step out.
 			if (hasBrowserModifier(event)) return
 
-			// ArrowLeft steps back out of a submenu (WAI-ARIA APG menu pattern), and
-			// ArrowRight does in a right-to-left menu. A nested submenu consumes its
-			// own press first, so this closes one level only.
-			const back = logicalArrowKey(event.key, event.currentTarget) === 'ArrowLeft'
-
-			if (event.key !== 'Escape' && !back) return
+			// A nested submenu consumes its own press first, so this closes one level
+			// only.
+			if (event.key !== 'Escape' && !stepsBack(event, event.currentTarget)) return
 
 			event.preventDefault()
 
@@ -523,7 +595,7 @@ function MenuSubFloating({
 	// focused row. A screen reader press, also a TalkBack double tap, has no
 	// pointer behind it too (`isVirtualClick`), as for the root menu. It goes into the panel as the
 	// keys do here. A pointer click opens the submenu and keeps the cursor on
-	// this row.
+	// this row, or with `keepFocus` leaves the focus where it is.
 	const handleClick = useStableEvent((event: MouseEvent<HTMLButtonElement>) => {
 		if (disabled) return
 
@@ -533,7 +605,7 @@ function MenuSubFloating({
 			return
 		}
 
-		moveCursor(event.currentTarget)
+		if (!keepFocus) moveCursor(event.currentTarget)
 
 		openSubmenu(subKey)
 	})
@@ -616,8 +688,13 @@ function MenuSubFloating({
 						// menu. {@link MenuContent} does the same for its floating panel.
 						className={cn(panel.floating, panel.base)}
 						onKeyDown={handlePanelKeyDown}
+						// The press on a row bubbles to the menu panel in React, but this
+						// panel is not in the DOM of that one.
+						onMouseDown={keepFocus ? keepFocusOnPress : undefined}
 					>
-						<MenuViewport>{children}</MenuViewport>
+						<MenuSubLevelContext value={level}>
+							<MenuViewport>{children}</MenuViewport>
+						</MenuSubLevelContext>
 					</PopoverPanel>
 				</FloatingSurface>
 			</MenuPointerLevel>

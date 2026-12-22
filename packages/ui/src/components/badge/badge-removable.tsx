@@ -5,11 +5,13 @@ import type { AriaRole, KeyboardEvent, MouseEventHandler, ReactNode, Ref } from 
 import { memo, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { useTruncation } from '../../hooks/use-truncation'
+import { useControlLock } from '../../primitives/control/context'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import type { BadgeVariants } from '../../recipes/kata/badge'
 import { k } from '../../recipes/kata/badge'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
+import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { IconButton } from '../icon-button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../tooltip'
 import { Badge } from './badge'
@@ -92,8 +94,11 @@ function BadgeRemovableImpl<V = undefined>({
 }: BadgeRemovableInternalProps<V>) {
 	const intl = useIntl()
 
+	const locked = useControlLock()
+
 	const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-		const removes = event.key === 'Delete' || event.key === 'Backspace'
+		const removes =
+			(event.key === 'Delete' || event.key === 'Backspace') && !hasBrowserModifier(event)
 
 		// A repeat of Enter fires a native click, and a repeat of Space arms one.
 		// The removal can move focus here while the key is still down, so each
@@ -104,8 +109,9 @@ function BadgeRemovableImpl<V = undefined>({
 			return
 		}
 
-		// A disabled button can hold the focus, so a removal key does nothing then.
-		if (!removes || disabled) return
+		// A disabled or locked button can hold the focus, so a removal key does
+		// nothing then.
+		if (!removes || disabled || locked) return
 
 		event.preventDefault()
 
@@ -178,6 +184,8 @@ export const BadgeRemovableInternal = memo(BadgeRemovableImpl) as typeof BadgeRe
  * The remove button is the one Tab stop of the chip. It removes the chip on a
  * click, Enter, Space, Delete, or Backspace. Delete and Backspace prevent the
  * default action of the key, so the key does nothing more after the removal.
+ * With Ctrl, Meta, or Alt, the two keys go to the browser. In a locked scope,
+ * such as a `Form` while a submit runs, the button removes nothing.
  * The button cancels an auto-repeat of each of these keys. So a key held down
  * removes one chip, also when the removal moves focus to the remove button of
  * the next chip.

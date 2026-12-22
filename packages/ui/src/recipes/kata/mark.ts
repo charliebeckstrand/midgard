@@ -20,8 +20,8 @@ const ink = focus.copied
 /**
  * The outline of a mark, on a box that follows the mark while it travels
  * (`holdOutline`). The mark moves with a scale, which would scale its outline,
- * so the box paints the outline with no scale. The travel gives the style, the
- * width, and the color of the outline at its start, and the box and the
+ * so the box paints the outline with no scale. The travel gives the style and
+ * the width of the outline at its start, and the color, the box, and the
  * corners in each frame. Under forced colors, the color is the system color of
  * the outline, so the box keeps it as it is.
  */
@@ -46,7 +46,9 @@ export const k = defineKata(
 		 * the units of the Web Animations API (ms). The mark that leaves fades
 		 * its color out at its item, and the new mark fades its color in at its
 		 * item, so no mark moves. The curve is symmetric, so a fade out at a time
-		 * shows as much color as a fade in at the rest of the duration.
+		 * shows as much color as a fade in at the rest of the duration. In a scope
+		 * with `flow`, the new mark shows at once, and only the mark that leaves
+		 * fades.
 		 */
 		dissolve: { duration: duration[150] * 1000, easing: 'ease-in-out' },
 		/**
@@ -59,5 +61,11 @@ export const k = defineKata(
 		 * item between the two.
 		 */
 		pace: { near: 160, slowest: 2, stretch: 1.1 },
+		/**
+		 * The travel in a scope with `flow`, in place of `travel` and of the
+		 * `stretch` of `pace`. The mark follows text that does not wait for it, so
+		 * the spring is faster, has no give, and does not stretch the mark.
+		 */
+		flow: { travel: spring.follow, stretch: 1 },
 	},
 )

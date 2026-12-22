@@ -17,6 +17,7 @@ import type { IntlShape } from '../../primitives/intl/types'
 import type { Color } from '../../recipes'
 import { k } from '../../recipes/kata/tag-input'
 import { Flex } from '../../structure/flex'
+import { isWindowBlur } from '../../utilities/is-window-blur'
 import { keyByOccurrence } from '../../utilities/key-by-occurrence'
 import { BadgeRemovableInternal } from '../badge/badge-removable'
 import { useControlFallbackLabel } from '../control/use-control-fallback-label'
@@ -239,7 +240,8 @@ export type TagInputProps = Omit<
  * At the cap the input is read-only rather than disabled,
  * so the tags stay removable and the control isn't grayed. A blur to the Add
  * button keeps the draft, so the Tab key can reach the button. The draft
- * commits when the focus leaves the button for a different element. Announces
+ * commits when the focus leaves the button for a different element. A blur of
+ * the window, such as a change of the browser tab, keeps the draft too. Announces
  * each add/remove/duplicate/limit outcome to the live region and returns focus
  * to the input after a removal (WCAG 4.1.3, 2.4.3).
  *
@@ -402,6 +404,8 @@ export function TagInput({
 
 			if (event.relatedTarget === addRef.current) return
 
+			if (isWindowBlur(event)) return
+
 			commit(inputValue)
 		},
 		[commit, inputValue, onBlur, setTouched],
@@ -412,6 +416,8 @@ export function TagInput({
 	const handleAddBlur = useCallback(
 		(event: FocusEvent<HTMLButtonElement>) => {
 			if (event.relatedTarget === inputRef.current) return
+
+			if (isWindowBlur(event)) return
 
 			commit(inputValue)
 		},

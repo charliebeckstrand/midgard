@@ -4,7 +4,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { dataAttr } from '../core/data-attr'
 import type { SplitterGrowth } from '../primitives/splitter/splitter'
-import type { AxisGate } from '../primitives/touch/touch-axis-intent'
+import type { AxisGate, AxisIntent } from '../primitives/touch/touch-axis-intent'
 import { claimPressEnd, createAxisGate } from '../primitives/touch/touch-axis-intent'
 import { TOUCH_TAP_THRESHOLD } from '../primitives/touch/use-touch-tap'
 import { clamp } from '../utilities/clamp'
@@ -156,6 +156,15 @@ type Grab = {
 	slop: number
 	/** The intent of the press, for a handle that keeps a pan (see {@link PanelResizeOptions.pans}). */
 	gate?: AxisGate
+}
+
+/**
+ * What the pointer of `grab` means now. A press that is still a tap moves
+ * nothing, and a press that pans the page is not a resize. Without a gate, each
+ * press resizes.
+ */
+function readIntent(grab: Grab, event: globalThis.PointerEvent): AxisIntent {
+	return grab.gate?.read({ x: event.clientX, y: event.clientY }) ?? 'drag'
 }
 
 /** Whether the pointer at `at` is still inside the slop of the press of `grab`. */
@@ -535,7 +544,9 @@ export function usePanelResize({
 		const at = getCoordinate(event)
 
 		// A press that left the slop is a drag, also when it ends back inside it.
-		if (!grab.moved && still(grab, at)) restore(grab)
+		const pressed = !grab.moved && still(grab, at)
+
+		if (pressed || readIntent(grab, event) !== 'drag') restore(grab)
 		else commit(draw(grab, at), grab)
 	}
 
@@ -552,9 +563,7 @@ export function usePanelResize({
 
 		if (grab === null) return
 
-		// A press that is still a tap moves nothing, and a press that pans the page
-		// is not a resize.
-		const intent = grab.gate?.read({ x: event.clientX, y: event.clientY }) ?? 'drag'
+		const intent = readIntent(grab, event)
 
 		if (intent === 'pan') cancel(event)
 

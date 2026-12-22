@@ -22,7 +22,8 @@ export function serializeMarkdown(doc: Node): string {
  * that block: the code of a code block, so a line that the reader copies
  * pastes as the field shows it, such as into a terminal, and the inline
  * Markdown of each other block, so a word of a heading or a list item does not
- * paste as a heading or an item. Each other slice is its Markdown, so a paste
+ * paste as a heading or an item. A selected inline atom, such as an image, is
+ * the inline Markdown of the atom. Each other slice is its Markdown, so a paste
  * into a field keeps its formatting.
  *
  * @internal
@@ -39,6 +40,10 @@ export function clipboardText(slice: Slice): string {
 		if (only.isTextblock) return only.type.spec.code ? only.textContent : inline(only, undefined)
 
 		content = only.content
+	}
+
+	if (content.firstChild?.isInline) {
+		return inline(schema.nodes.paragraph.create(null, content), undefined)
 	}
 
 	const doc = schema.topNodeType.createAndFill(null, slice.content)

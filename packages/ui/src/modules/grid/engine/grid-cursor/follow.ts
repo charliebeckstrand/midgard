@@ -10,7 +10,9 @@ import { chromeRow } from './position'
  * to its nearest ancestor row in the order, so the panel of a leaf in a group
  * that closed gives way to the group header. Else the place clamps into the
  * order. A body that stops
- * publishing clears the cursor, because its places mean nothing now. @internal
+ * publishing clears the cursor, because its places mean nothing now. It returns
+ * `prev` when its row keeps its place, and a new coord when another row takes
+ * that place. @internal
  */
 export function reseat(
 	prev: Coord | null,
@@ -32,11 +34,13 @@ export function reseat(
 		row = find(ancestor)
 	}
 
+	if (row === prev.row) return prev
+
 	if (row === -1 && order.length > 0) row = clamp(prev.row, 0, order.length - 1)
 
 	if (row === -1) return null
 
-	return row === prev.row ? prev : { row, col: prev.col }
+	return { row, col: prev.col }
 }
 
 /**
@@ -103,4 +107,21 @@ export function followCell(
 	if (row === from.row && col === from.col) return from
 
 	return { row: row ?? from.row, col: col ?? from.col }
+}
+
+/**
+ * Joins the follow of the cursor (see {@link followCell}) with a move that is
+ * already in the queue. `from` is the cell that the follow read, and
+ * `followed` is its result. A `prev` that is not `from` has its row from that
+ * move, such as a {@link reseat}. It then takes the column of the follow, when
+ * the move kept the column. @internal
+ */
+export function followInto(prev: Coord, from: Coord | null, followed: Coord | null): Coord {
+	if (!from || !followed) return prev
+
+	if (prev === from) return followed
+
+	if (prev.col !== from.col || followed.col === from.col) return prev
+
+	return { row: prev.row, col: followed.col }
 }

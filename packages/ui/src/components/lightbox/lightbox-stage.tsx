@@ -399,17 +399,17 @@ export function LightboxStage({
 
 	const nextRef = useRef<HTMLButtonElement>(null)
 
-	// A step to the first or the last photo disables the button that the reader
-	// pressed, and a disabled button drops the focus. The focus thus goes to the
-	// other step button first, so the keyboard keeps its place in the viewer.
-	const stepBy = (step: -1 | 1) => {
-		const to = at + step
+	// The step button at the first or the last photo hides when it does not have
+	// the focus. Its focus goes to the other step button, so the keyboard keeps
+	// its place in the viewer. The effect runs after the commit that shows the
+	// other button, and it covers each way to an end: a button, a key, a swipe,
+	// and a controlled index.
+	useLayoutEffect(() => {
+		const focused = document.activeElement
 
-		if (to === 0) focusFromInput(nextRef.current)
-		else if (to === count - 1) focusFromInput(previousRef.current)
-
-		track.step(step)
-	}
+		if (at === 0 && focused === previousRef.current) focusFromInput(nextRef.current)
+		else if (at === count - 1 && focused === nextRef.current) focusFromInput(previousRef.current)
+	}, [at, count])
 
 	const rowRef = useRef<HTMLDivElement>(null)
 
@@ -461,6 +461,10 @@ export function LightboxStage({
 			aria-label={labels.viewer}
 			tabIndex={-1}
 			onKeyDown={handleKeyDown}
+			// React carries a click in the portal up the component tree. The viewer
+			// stops its own clicks, as each panel does, so a card or a row that holds
+			// the `Lightbox` does not take them.
+			onClick={(event) => event.stopPropagation()}
 			className="absolute inset-0 outline-hidden"
 		>
 			{blur && (
@@ -599,7 +603,7 @@ export function LightboxStage({
 										icon={ChevronLeft}
 										mirror
 										disabled={at === 0}
-										onClick={() => stepBy(-1)}
+										onClick={() => track.step(-1)}
 									/>
 									<span aria-hidden="true" className={slots.count}>
 										{intl.formatNumber(at + 1)} / {intl.formatNumber(count)}
@@ -614,7 +618,7 @@ export function LightboxStage({
 										icon={ChevronRight}
 										mirror
 										disabled={at === count - 1}
-										onClick={() => stepBy(1)}
+										onClick={() => track.step(1)}
 									/>
 								</div>
 							)}
