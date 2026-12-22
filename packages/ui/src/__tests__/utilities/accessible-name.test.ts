@@ -20,9 +20,9 @@ describe('accessibleName', () => {
 	it.each([
 		['prefers aria-label over text content', '<button aria-label="Close">x</button>', 'Close'],
 		[
-			'prefers aria-label over aria-labelledby',
+			'prefers aria-labelledby over aria-label',
 			'<span id="lbl">Labeled</span><button aria-label="Direct" aria-labelledby="lbl">x</button>',
-			'Direct',
+			'Labeled',
 		],
 		[
 			'falls back to the trimmed aria-labelledby target text',
@@ -70,6 +70,32 @@ describe('accessibleName', () => {
 			'Fallback',
 		],
 		['returns an empty string when nothing provides a name', '<button></button>', ''],
+		[
+			'falls back to aria-label when no aria-labelledby id resolves',
+			'<button aria-label="Direct" aria-labelledby="absent">x</button>',
+			'Direct',
+		],
+		[
+			'reads the aria-label of an icon in it',
+			'<button><svg role="img" aria-label="Delete"></svg></button>',
+			'Delete',
+		],
+		['reads the alt of an image in it', '<button><img alt="Ada"> Profile</button>', 'Ada Profile'],
+		[
+			'leaves out an image with an empty alt, and a hidden label',
+			'<button><img alt=""><i aria-hidden="true" aria-label="Icon"></i>Save</button>',
+			'Save',
+		],
+		[
+			'puts a space at each edge of a label, and reads no text under it',
+			'<button>Go<i aria-label="to">x</i>top</button>',
+			'Go to top',
+		],
+		[
+			'reads the aria-label of an aria-labelledby target',
+			'<span id="lbl" aria-label="Named">text</span><button aria-labelledby="lbl">x</button>',
+			'Named',
+		],
 		[
 			'puts a space between the blocks of its own text',
 			'<button><div>LD-1001</div><div>Acme Freight</div></button>',
@@ -139,6 +165,7 @@ describe('spokenText', () => {
 			'A<p hidden>B</p><p aria-hidden="true">C</p><p style="display: none">D</p><p>E</p>',
 			'A E',
 		],
+		['reads no aria-label and no alt', 'Saved<i aria-label="Close"></i><img alt="Photo">', 'Saved'],
 		['collapses each run of white space to one space', '<p>  Two\n\twords  </p>', 'Two words'],
 	])('%s', (_name, html, expected) => {
 		expect(spokenText(mount(html))).toBe(expected)

@@ -2,56 +2,12 @@
 
 import { useCallback, useSyncExternalStore } from 'react'
 import { useIdlePreload } from '../../hooks/use-idle-preload'
+import { accessibleName } from '../../utilities/accessible-name'
 import { noop } from '../../utilities/noop'
 import { useTooltipContext } from './context'
 import { tooltipBody } from './tooltip-body-loader'
 import type { TooltipContentProps } from './tooltip-content'
 import { TooltipContent } from './tooltip-content'
-
-/**
- * The text of a node for its accessible name: the `aria-label` of an element,
- * the `alt` of an image, or the text of its children. A node that `aria-hidden` or `hidden` hides
- * gives no text, unless `aria-labelledby` names it (`referenced`). A label is
- * a word of its own, so spaces go around it.
- */
-function readText(node: Node, referenced = false): string {
-	if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ''
-
-	if (!(node instanceof Element)) return ''
-
-	if (!referenced && (node.getAttribute('aria-hidden') === 'true' || node.hasAttribute('hidden'))) {
-		return ''
-	}
-
-	const label = node.getAttribute('aria-label')
-
-	if (label) return ` ${label} `
-
-	if (node instanceof HTMLImageElement) return ` ${node.alt} `
-
-	return [...node.childNodes].map((child) => readText(child)).join('')
-}
-
-/**
- * The accessible name of a trigger: the text of the elements that
- * `aria-labelledby` names, the `aria-label`, or the text of its children, in
- * that order. It is the subset of the accessible name computation that a
- * trigger of the library uses.
- */
-function readName(node: Element): string {
-	const ids = node.getAttribute('aria-labelledby')
-
-	const named = ids
-		?.split(/\s+/)
-		.map((id) => node.ownerDocument.getElementById(id))
-		.filter((element) => element !== null)
-
-	const text = named?.length
-		? named.map((element) => readText(element, true)).join(' ')
-		: readText(node)
-
-	return text.replace(/\s+/g, ' ').trim()
-}
 
 /** The attributes that can change the accessible name of a trigger. */
 const NAME_ATTRIBUTES = ['aria-label', 'aria-labelledby', 'aria-hidden', 'hidden', 'alt']
@@ -97,7 +53,7 @@ function useTriggerName(): string {
 
 	return useSyncExternalStore(
 		subscribe,
-		() => (trigger instanceof Element ? readName(trigger) : ''),
+		() => (trigger instanceof Element ? accessibleName(trigger) : ''),
 		() => '',
 	)
 }
