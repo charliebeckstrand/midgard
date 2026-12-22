@@ -81,6 +81,9 @@ function expectSelectedInView() {
 
 	expect(option.bottom).toBeLessThanOrEqual(scroller.bottom + 0.5)
 
+	// The option sits at the bottom edge, the nearest one from the top of the list.
+	expect(scroller.bottom - option.bottom).toBeLessThan(option.height)
+
 	// The rows around it render, so the window followed the scroll.
 	expect(optionByKey(String(SELECTED - 1))).not.toBeNull()
 }
@@ -129,6 +132,25 @@ describe('A long option list opens at its selection (real browser)', () => {
 			expect(input).not.toHaveAttribute('aria-activedescendant')
 		},
 	)
+
+	it('keeps the selected option in the document when a scroll moves it out', async () => {
+		renderUI(<LongCombobox height={36} />)
+
+		await userEvent.click(screen.getByRole('combobox'))
+
+		await waitFor(expectSelectedInView)
+
+		const option = optionByKey(String(SELECTED))
+
+		present(getScroller(getSlot(document, 'virtual-options').parentElement), 'scroller').scrollTop =
+			0
+
+		await waitFor(() => expect(optionByKey('0')).not.toBeNull())
+
+		await waitFor(() => expect(optionByKey(String(SELECTED - 1))).toBeNull())
+
+		expect(optionByKey(String(SELECTED))).toBe(option)
+	})
 
 	it('puts the highlight of a Combobox on the selection at an arrow-key open', async () => {
 		renderUI(<LongCombobox height={36} />)

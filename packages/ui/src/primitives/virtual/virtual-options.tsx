@@ -196,8 +196,9 @@ export function VirtualOptions<T>({
 	// `overflow-y-auto` + `max-h-*` styling on the floating panel that *wraps*
 	// the `role="listbox"` element, not on that element itself.
 	//
-	// While the window is empty, the spacers hold the height of the rows, so an ancestor that only a `max-height` bounds grows to its cap and
-	// the first window resolves. `CommandPalette`'s `DialogBody` is such an
+	// While the window is empty, the spacers hold the height of the rows, so an
+	// ancestor that only a `max-height` bounds grows to its cap and the first
+	// window resolves. `CommandPalette`'s `DialogBody` is such an
 	// ancestor: the cap of the panel bounds it.
 	const getScrollElement = useCallback(() => {
 		const cached = scrollElementRef.current

@@ -118,6 +118,7 @@ describe('VirtualOptions', () => {
 	it.each([
 		['passes over a disabled selected option', [3, 120], 'Item 120'],
 		['renders a disabled selected option when no other is selected', [3], 'Item 3'],
+		['renders the first item when it is the selected one', [0], 'Item 0'],
 	])('%s before it measures', (_name, selected, expected) => {
 		renderUI(
 			<div role="listbox">

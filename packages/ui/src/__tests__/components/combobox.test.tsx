@@ -2071,6 +2071,9 @@ describe('Combobox with a registered source', () => {
 		await user.keyboard('{Escape}{ArrowDown}')
 
 		await waitFor(() => expect(input).toHaveAttribute('aria-activedescendant', 'row-0'))
+
+		// The options own `aria-selected`, so the highlight does not write it.
+		expect(screen.getByRole('option', { name: 'Row 0' })).toHaveAttribute('aria-selected', 'false')
 	})
 
 	it('seeds the top match when a registration drops the row of a moved highlight', async () => {
