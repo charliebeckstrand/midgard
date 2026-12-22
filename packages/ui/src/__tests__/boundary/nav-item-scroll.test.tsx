@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Nav, NavItem, NavList } from '../../components/nav'
 import { ChatList, ChatListItem } from '../../modules/chat'
 import { scrollWithin } from '../../utilities/scroll-within'
@@ -36,8 +36,6 @@ const chatRows = (current: string) => (
 		))}
 	</ChatList>
 )
-
-beforeEach(() => vi.mocked(scrollWithin).mockClear())
 
 describe('the scroll of a nav item', () => {
 	it('scrolls an item into view when it becomes current, and not at its mount', () => {
