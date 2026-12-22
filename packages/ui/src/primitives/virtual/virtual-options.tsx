@@ -213,8 +213,8 @@ export function VirtualOptions<T>({
 	const getItemKey = useCallback((index: number) => ids[index] ?? '', [ids])
 
 	// The virtualizer places each row by the padding of the panel and any content
-	// above the list, so a step that aligns an option to the bottom edge does not
-	// leave the option that far below the edge.
+	// above the list. A step that aligns an option to the bottom edge thus does
+	// not leave the option that far below the edge.
 	const scrollMargin = useVirtualScrollMargin(containerRef, getScrollElement)
 
 	const findIndex = useMemo(() => createKeyFinder(ids.length, getItemKey), [ids, getItemKey])

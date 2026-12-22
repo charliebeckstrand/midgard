@@ -89,8 +89,8 @@ function createFocusStore(): FocusStore {
 
 /**
  * Returns the `findIndex` of a list of `count` items. It builds the index of
- * each key at its first call, so a list that holds no focus builds none. Where
- * a key repeats, it gives the first index.
+ * each key at its first call, so a list with no focused item and no active item
+ * builds none. Where a key repeats, it gives the first index.
  *
  * @internal
  */
