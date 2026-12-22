@@ -210,6 +210,14 @@ describe('the code of a playground with edits', () => {
 		)
 	})
 
+	it('keeps the white space of the attribute that it changes', () => {
+		const source = readSource('<Thing\n\t\tsize="lg" label="A" />')
+
+		expect(printCode(source, { Thing: { size: 'sm' } })).toContain(
+			'<Thing\n\t\tsize="sm" label="A" />',
+		)
+	})
+
 	it('edits each element at its own place', () => {
 		const source = readSource('<Thing><Part label="A" /></Thing>')
 
@@ -255,12 +263,12 @@ describe('the meta of an example', () => {
 	})
 
 	it('gives a playground its component and the values in its source', () => {
-		const playground = readSource('<Thing max={2} />')
+		const playground = readSource('<Thing max={2} size={getSize()} />')
 
 		const file = path.join(pages, 'thing', 'playground.tsx')
 
 		expect(
 			attachMeta({ name: 'ThingPlayground', playground }, parse(playground.code), file, pages),
-		).toContain('playground: {"component":"Thing","values":{"Thing":{"max":2}}}')
+		).toContain('playground: {"component":"Thing","values":{"Thing":{"max":2,"size":null}}}')
 	})
 })

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ComponentType, ReactElement } from 'react'
 import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router'
 import { parseAst } from 'vite'
@@ -183,6 +183,12 @@ describe('ExamplePlayground', () => {
 		fireEvent.click(screen.getByRole('option', { name: 'On' }))
 
 		expect(instanceProps()).toEqual({ defaultOpen: true })
+
+		cleanup()
+
+		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} add={['defaultCount']} />)
+
+		expect(screen.getByRole('spinbutton', { name: 'Default count' })).toHaveValue(3)
 	})
 
 	it('gives no field to a prop with a start state, as `open` with `defaultOpen`', () => {
@@ -234,6 +240,14 @@ describe('ExamplePlayground', () => {
 		expect(max.getAttribute('max')).toBe('1000')
 
 		expect(max.getAttribute('step')).toBe('10')
+
+		cleanup()
+
+		renderInRouter(
+			<ExamplePlayground of={ThingPlayground} api={api} ranges={{ max: { max: 500 } }} />,
+		)
+
+		expect(screen.getByRole('spinbutton', { name: 'Max' }).getAttribute('max')).toBe('500')
 	})
 
 	it('throws for a range of a prop with no number field', () => {
@@ -325,6 +339,20 @@ describe('ExamplePlayground', () => {
 		expect(instanceProps()).toEqual({ label: 'Box' })
 
 		fireEvent.change(label, { target: { value: '' } })
+
+		expect(instanceProps()).toEqual({})
+	})
+
+	it('gives an empty field with no default no placeholder', () => {
+		const Playground = createPlayground('<Thing page={2} />')
+
+		renderInRouter(<ExamplePlayground of={Playground} api={API} add={['page']} />)
+
+		const page = screen.getByRole('spinbutton', { name: 'Page' })
+
+		fireEvent.change(page, { target: { value: '' } })
+
+		expect(page.getAttribute('placeholder')).toBeNull()
 
 		expect(instanceProps()).toEqual({})
 	})
@@ -473,6 +501,25 @@ describe('ExamplePlayground', () => {
 		expect(instanceProps()).toEqual({ disabled: true })
 
 		await waitFor(() => expect(panel.textContent).toContain('return <Thing disabled />'))
+	})
+
+	it('gives the default of the scope only to a prop whose values are all density steps', () => {
+		const api: BarrelApi = {
+			Thing: {
+				name: 'Thing',
+				props: [
+					{ name: 'gap', type: 'Gap', values: ['none', 'sm', 'md'] },
+					{ name: 'size', type: 'DensityStep', values: ['sm', 'md', 'lg'] },
+				],
+				events: [],
+			},
+		}
+
+		renderInRouter(<ExamplePlayground of={ThingPlayground} api={api} />)
+
+		expect(screen.getByRole('combobox', { name: 'Gap' })).toHaveTextContent('None')
+
+		expect(screen.getByRole('combobox', { name: 'Size' })).toHaveTextContent('Medium')
 	})
 
 	it('sets the parameter of a playground that reads the value by name', async () => {
