@@ -37,7 +37,7 @@ export type GridWindowOptions = {
 	 * scroll height that those rows give after hydration.
 	 */
 	pitch: string | undefined
-	/** Whether the rows of a flat body differ in height, so its window measures each row. */
+	/** Whether a row of a flat body differed from the estimate, so its window measures each row. */
 	mixed: boolean
 	overscan: number
 	/**
@@ -181,10 +181,9 @@ export function gridWindowView(
  * @remarks A `measured` window caches each measured height against the item
  * key. Before a row measures, a closing row guesses the height that it had in
  * view, so its new key moves no row. Every other row guesses `estimateSize`. A
- * window that does not measure, the window of a flat body whose rows share one
- * height, assumes `estimateSize` for each row, and it keys each row by its
- * index. The scroll
- * margin and the paddings come from {@link useGridWindowOffsets}, and the
+ * window that does not measure assumes `estimateSize` for each row, and it keys
+ * each row by its index. This is the window of a flat body while no row differs
+ * from the estimate. The scroll margin and the paddings come from {@link useGridWindowOffsets}, and the
  * columns fit again through {@link useGridFitRenderedRows}.
  *
  * An insert or a removal above the first row in view does not move that row.

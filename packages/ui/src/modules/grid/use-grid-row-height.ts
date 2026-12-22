@@ -55,8 +55,8 @@ function hasOtherHeight(table: HTMLTableElement, height: number): boolean {
  * @param layout - What sets the height of a row. A change measures again.
  * @param flat - Whether the body is flat, so its window assumes one row height.
  * @returns `rowHeight`, the height in pixels, or `null` until a row measures.
- * `mixed` is whether the rows of a flat body differ in height. `measureRef`
- * goes on the grid's `<table>`.
+ * `mixed` is whether a row of a flat body differed from `rowHeight`.
+ * `measureRef` goes on the grid's `<table>`.
  * @remarks The stepped classes of the table set the height of a row of one
  * line, so no number in code copies them. While `rowHeight` is `null`, the
  * window assumes `FIRST_ROW_ESTIMATE`, which sets only the count of rows in the
@@ -89,7 +89,8 @@ function hasOtherHeight(table: HTMLTableElement, height: number): boolean {
  * position and each row keeps its node. The measured bodies measure each row
  * themselves, so for them the estimate is only a first guess.
  *
- * The window of a flat body measures no row while its rows share one height.
+ * The window of a flat body measures no row while each row has the
+ * height of the estimate.
  * The row keys of a long list cost time on each change of the list. The
  * observer thus stays on the table of a flat body. The table changes its height
  * when a row of another height renders, and the hook then compares the rendered
