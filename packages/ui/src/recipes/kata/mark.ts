@@ -23,9 +23,15 @@ const ink = focus.copied
  * so the box paints the outline with no scale. The travel gives the style and
  * the width of the outline at its start, and the color, the box, and the
  * corners in each frame. Under forced colors, the color is the system color of
- * the outline, so the box keeps it as it is.
+ * the outline, so the box keeps it as it is. A visible block in a text ends the
+ * selection of a triple click there. Thus the box is invisible, and its
+ * `::before` paints the border at the same place.
  */
-const outline = 'pointer-events-none absolute forced-color-adjust-none'
+const outline = [
+	'pointer-events-none invisible absolute forced-color-adjust-none',
+	'before:visible before:absolute before:-inset-(--mark-outline-width)',
+	'before:rounded-[inherit] before:[border:inherit]',
+]
 
 export const k = defineKata(
 	{

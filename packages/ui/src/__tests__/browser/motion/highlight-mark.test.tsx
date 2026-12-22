@@ -5,6 +5,7 @@ import { Highlight, HighlightText } from '../../../components/highlight'
 import { act, allBySlot, getSlot, present, renderUI } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
 import { sampleMotionFrames } from '../helpers/motion-frame'
+import { readParagraph } from '../helpers/selection'
 
 /** Renders `text` in a read-along of its words, one each second, with a function that lights the word at `index`. */
 function renderReadAlong(
@@ -114,6 +115,39 @@ describe('the mark of a Highlight (real Motion)', () => {
 
 		// The words stack inside their text, and not over the page.
 		expect(getComputedStyle(present(bravo.parentElement, 'the text')).isolation).toBe('isolate')
+	})
+
+	it('selects the whole paragraph while the mark travels', async () => {
+		const { container, light, words } = renderReadAlong('alpha bravo charlie', { width: '20rem' })
+
+		light(0)
+
+		await nextPaint()
+
+		light(1)
+
+		// The travel starts in the commit, so its outline is here before the next frame.
+		const outline = getSlot(container, 'mark-outline')
+
+		// The `::before` of the outline paints its border, at the same place.
+		const { visibility, width, height, left, top, border, borderRadius } = getComputedStyle(
+			outline,
+			'::before',
+		)
+
+		const box = getComputedStyle(outline)
+
+		expect({ visibility, width, height, border, borderRadius }).toEqual({
+			visibility: 'visible',
+			width: box.width,
+			height: box.height,
+			border: box.border,
+			borderRadius: box.borderRadius,
+		})
+
+		expect([left, top]).toEqual([`-${box.borderLeftWidth}`, `-${box.borderTopWidth}`])
+
+		expect(words.map(readParagraph)).toEqual(words.map(() => 'alpha bravo charlie'))
 	})
 
 	it('goes on with the hue of the aurora from word to word', async () => {
