@@ -750,34 +750,38 @@ export function useGridEditing<T>({
 
 	// Whether a save of the open cells of `rowKey` holds back, because
 	// `validate` refuses one of them. With a `columnId`, the save ends that cell
-	// alone when the row stays open, so only that cell can hold it. The sweep
-	// would drop a refused cell, so the session stays open with the editor and its message,
-	// as Save of the phone overlay does (WCAG 3.3.1). The overlay moves the focus to the refused
-	// field, which speaks its error. Here the press gets no visible response
-	// and the focus does not move, so the error of the cell is spoken. A leave
-	// cannot hold focus in the editor, so it does not ask: the sweep speaks the
-	// cell that did not save.
-	const holdsSave = useStableEvent((rowKey: string | number, columnId?: string | number) => {
-		const only = columnId !== undefined && keepsRow(rowKey) ? columnId : undefined
+	// alone when the row stays open, so only that cell can hold it. The cell of
+	// `entersId` stays open, so it cannot hold the save. The sweep would drop a
+	// refused cell, so the session stays open with the editor and its message, as
+	// Save of the phone overlay does (WCAG 3.3.1). The overlay moves the focus to
+	// the refused field, which speaks its error. Here the press gets no visible
+	// response and the focus does not move, so the error of the cell is spoken. A
+	// leave cannot hold focus in the editor, so it does not ask: the sweep speaks
+	// the cell that did not save.
+	const holdsSave = useStableEvent(
+		(rowKey: string | number, columnId?: string | number, entersId?: string | number) => {
+			const only = columnId !== undefined && keepsRow(rowKey) ? columnId : undefined
 
-		// A hidden column shows no editor and no message, so the reader cannot
-		// fix its cell. It does not hold the save: it drops as on a leave.
-		const shown = new Set(cursorColumnsRef.current.map((column) => String(column.id)))
+			// A hidden column shows no editor and no message, so the reader cannot
+			// fix its cell. It does not hold the save: it drops as on a leave.
+			const shown = new Set(cursorColumnsRef.current.map((column) => String(column.id)))
 
-		const open = [...(drafts.readRow(rowKey) ?? [])].filter(
-			([id, draft]) =>
-				draft.status === 'staged' &&
-				shown.has(String(id)) &&
-				isOpen(rowKey, id) &&
-				(only === undefined || id === only),
-		)
+			const open = [...(drafts.readRow(rowKey) ?? [])].filter(
+				([id, draft]) =>
+					draft.status === 'staged' &&
+					shown.has(String(id)) &&
+					isOpen(rowKey, id) &&
+					id !== entersId &&
+					(only === undefined || id === only),
+			)
 
-		const refusal = findRefusal(editSourceRef.current, rowKey, open)
+			const refusal = findRefusal(editSourceRef.current, rowKey, open)
 
-		if (refusal) announce(describeHeld(intl, refusal.label, refusal.error), { assertive: true })
+			if (refusal) announce(describeHeld(intl, refusal.label, refusal.error), { assertive: true })
 
-		return refusal !== null
-	})
+			return refusal !== null
+		},
+	)
 
 	// The session's own exit, from its keys, its settle controls, and a slot's
 	// `commit`. Each reseats focus on the tab stop. A save holds back while

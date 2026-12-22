@@ -81,9 +81,14 @@ export function useGridEditKeys<T>({
 	/**
 	 * Whether a save of the open cells of the row holds back, because
 	 * `validate` refuses one of them. With a `columnId`, the save is an exit from
-	 * that cell. It speaks the error when it holds.
+	 * that cell. The cell of `entersId` stays open, so it cannot hold the save.
+	 * It speaks the error when it holds.
 	 */
-	holdsSave: (rowKey: string | number, columnId?: string | number) => boolean
+	holdsSave: (
+		rowKey: string | number,
+		columnId?: string | number,
+		entersId?: string | number,
+	) => boolean
 	/** Whether the row stays open as a session on one of its cells ends. */
 	keepsRow: (rowKey: string | number) => boolean
 	/** The keys of the new-row slot, which return `true` for a press from the slot. */
@@ -189,8 +194,8 @@ export function useGridEditKeys<T>({
 				return
 			}
 
-			// The next cell narrows the row, which closes each other open cell too.
-			if (holdsSave(rowKey)) return
+			// The move narrows the row to the next cell, which closes each other cell.
+			if (holdsSave(rowKey, undefined, target.id)) return
 
 			// Blur the editor while it is still mounted, so a value it stages on blur
 			// reaches the draft before the sweep commits the cell. A controlled

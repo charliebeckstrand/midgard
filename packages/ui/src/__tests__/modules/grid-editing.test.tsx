@@ -1861,6 +1861,34 @@ describe("Grid cell-scoped editing (scope: 'cell')", () => {
 			const view = renderKept(
 				{},
 				{
+					cols: [
+						...sessionColumns.map((column) =>
+							column.id === 'name' ? { ...column, validate: () => 'Enter a name.' } : column,
+						),
+						{ id: 'done', title: 'Done', field: 'done', cell: (row) => (row.done ? 'Yes' : 'No') },
+					],
+				},
+			)
+
+			fireEvent.change(view.input('name'), { target: { value: 'x' } })
+
+			fireEvent.change(view.input('count'), { target: { value: '9' } })
+
+			fireEvent.keyDown(view.input('count'), { key: 'Tab' })
+
+			expect(view.onCommit).not.toHaveBeenCalled()
+
+			expect(view.input('name')).toHaveValue('x')
+		})
+
+		it.each([
+			['uncontrolled', false],
+			['controlled', true],
+		])('goes back to a refused cell on Shift+Tab, with an %s cell', (_, controlled) => {
+			const view = renderKept(
+				{},
+				{
+					controlled,
 					cols: sessionColumns.map((column) =>
 						column.id === 'name' ? { ...column, validate: () => 'Enter a name.' } : column,
 					),
@@ -1869,9 +1897,17 @@ describe("Grid cell-scoped editing (scope: 'cell')", () => {
 
 			fireEvent.change(view.input('name'), { target: { value: 'x' } })
 
+			fireEvent.change(view.input('count'), { target: { value: '9' } })
+
+			act(() => view.input('count').focus())
+
 			fireEvent.keyDown(view.input('count'), { key: 'Tab', shiftKey: true })
 
-			expect(editorsIn(view.container)).toHaveLength(2)
+			expect(view.onCommit).toHaveBeenCalledExactlyOnceWith([
+				expect.objectContaining({ rowKey: 1, columnId: 'count' }),
+			])
+
+			expect(view.input('name')).toHaveFocus()
 
 			expect(view.input('name')).toHaveValue('x')
 		})
