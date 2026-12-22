@@ -27,6 +27,24 @@ describe('audio width (real browser)', () => {
 			SEEK_MIN_REM * rem - HALF_PIXEL,
 		)
 	})
+
+	it('keeps the message of a failed load on one line where the row has the room', async () => {
+		renderUI(
+			<div style={{ width: '400px' }}>
+				<Audio src="/missing.m4a" />
+			</div>,
+		)
+
+		const message = await screen.findByRole('alert')
+
+		const range = document.createRange()
+
+		range.selectNodeContents(message)
+
+		// One box for each line of the text.
+		expect(range.getClientRects()).toHaveLength(1)
+	})
+
 	it('gives the seek bar the room between the button and the time', () => {
 		renderUI(
 			<div style={{ width: '600px' }}>
