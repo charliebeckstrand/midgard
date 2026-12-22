@@ -80,6 +80,28 @@ describe('layout offcanvas focus (real browser)', () => {
 		await waitFor(() => expect(screen.getByRole('textbox', { name: 'Region' })).toHaveFocus())
 	})
 
+	// At a breakpoint, CSS hides the button before React reads the new layout. The
+	// style stands in for that CSS, and the filters are still in a hidden Activity.
+	it('gives the focus to the filters when the browser blurs the button before the commit', async () => {
+		const { rerender } = renderUI(dashboard('drawer'))
+
+		const button = screen.getByRole('button', { name: 'Filters' })
+
+		button.focus()
+
+		await frames()
+
+		const region = button.parentElement as HTMLElement
+
+		region.style.display = 'none'
+
+		await waitFor(() => expect(button).not.toHaveFocus())
+
+		rerender(dashboard('inline'))
+
+		await waitFor(() => expect(screen.getByRole('textbox', { name: 'Region' })).toHaveFocus())
+	})
+
 	it.each([
 		['menu button', 'drawer', 'inline', 'Open navigation'],
 		['header actions', 'inline', 'drawer', 'Save'],

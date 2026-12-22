@@ -1,7 +1,7 @@
 'use client'
 
 import type { RefObject } from 'react'
-import { useEffect, useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { returnFocus, returnPath } from './focus-return'
 
@@ -18,7 +18,10 @@ import { returnFocus, returnPath } from './focus-return'
  * When React hides the region, the layout effect runs before the browser drops
  * the focus. At a breakpoint, CSS hides the region in the layout of the resize,
  * so a browser can blur the control before React reads the new layout. That blur
- * comes from a region that does not show, and it names no next element.
+ * comes from a region that does not show, and it names no next element. The
+ * element that must get the focus can still be in a hidden `Activity` then.
+ * Thus the move runs again when React hides the region, if the focus is still
+ * where the blur put it.
  *
  * @param region - The element that hides. It stays in the document.
  * @param shown - Whether the region shows now.
@@ -31,13 +34,24 @@ export function useFocusHide(
 	shown: boolean,
 	move?: () => void,
 ): void {
+	// The element that got the focus at a blur that came before the commit.
+	const earlyRef = useRef<Element | null>(null)
+
 	const leave = useStableEvent(() => {
 		if (move) move()
 		else returnFocus(null, returnPath(region.current), { preventScroll: true })
 	})
 
 	useLayoutEffect(() => {
-		if (!shown && region.current?.contains(document.activeElement)) leave()
+		const early = earlyRef.current
+
+		earlyRef.current = null
+
+		if (shown) return
+
+		const active = document.activeElement
+
+		if (region.current?.contains(active) || (early && early === active)) leave()
 	}, [region, shown, leave])
 
 	useEffect(() => {
@@ -46,7 +60,11 @@ export function useFocusHide(
 		if (!node) return
 
 		const onFocusOut = (event: FocusEvent) => {
-			if (event.relatedTarget === null && !node.checkVisibility()) leave()
+			if (event.relatedTarget !== null || node.checkVisibility()) return
+
+			leave()
+
+			earlyRef.current = document.activeElement
 		}
 
 		node.addEventListener('focusout', onFocusOut)
