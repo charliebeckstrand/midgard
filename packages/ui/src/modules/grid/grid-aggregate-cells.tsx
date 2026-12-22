@@ -91,8 +91,11 @@ export function GridLabelAggregate<T>({
 	if (column?.aggregate === undefined) return null
 
 	return (
-		<span data-slot="grid-label-aggregate" className={cn(k.aggregate.cell, k.aggregate.lead)}>
-			{renderAggregate(column, rows, locale, headerRow)}
-		</span>
+		<>
+			{/* The space keeps the label and the figure apart in the text of the cell. */}{' '}
+			<span data-slot="grid-label-aggregate" className={cn(k.aggregate.cell, k.aggregate.lead)}>
+				{renderAggregate(column, rows, locale, headerRow)}
+			</span>
+		</>
 	)
 }

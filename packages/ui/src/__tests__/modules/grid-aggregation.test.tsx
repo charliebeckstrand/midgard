@@ -406,16 +406,16 @@ describe('Grid aggregation rendering', () => {
 
 		const label = (row: Element | null | undefined) => row?.firstElementChild?.textContent
 
-		expect(label(container.querySelector('[data-total-row="grand"]'))).toBe('Total100')
+		expect(label(container.querySelector('[data-total-row="grand"]'))).toBe('Total 100')
 
-		expect(label(container.querySelector('[data-total-row="group"]'))).toBe('Total40')
+		expect(label(container.querySelector('[data-total-row="group"]'))).toBe('Total 40')
 
 		// An open group shows the figure on its total row, and a closed one on its header.
 		expect(label(rowByText('West (2)'))).toBe('West (2)')
 
 		await user.click(screen.getByRole('button', { name: /West/ }))
 
-		expect(label(rowByText('West (2)'))).toBe('West (2)40')
+		expect(label(rowByText('West (2)'))).toBe('West (2) 40')
 	})
 
 	it('recomputes the grand total when the rows change', () => {

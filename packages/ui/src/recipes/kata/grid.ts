@@ -641,7 +641,7 @@ export const k = {
 		// over the muted color of a header.
 		label: [text.default, 'font-medium'],
 		// The figure of the first column, after the label that takes its cell.
-		lead: [text.default, 'ms-2'],
+		lead: [text.default, 'ms-1'],
 	},
 	detail: {
 		// The master-detail chevron in an expander cell (`hannou.turn`). The class
