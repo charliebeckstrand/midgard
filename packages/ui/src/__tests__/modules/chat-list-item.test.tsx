@@ -1,8 +1,9 @@
-import { describe, expect, it, vi } from 'vitest'
+import { MotionGlobalConfig } from 'motion'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { ChatListItem } from '../../modules/chat'
 import { OffcanvasContext } from '../../primitives/offcanvas'
 import { UIProvider } from '../../providers/ui'
-import { bySlot, fireEvent, renderUI, screen, setupUser } from '../helpers'
+import { bySlot, fireEvent, getSlot, renderUI, screen, setupUser, waitFor } from '../helpers'
 
 describe('ChatListItem', () => {
 	it('renders the title and preview', () => {
@@ -179,6 +180,68 @@ describe('ChatListItem', () => {
 		const inactive = renderUI(<ChatListItem title="Inactive" onSelect={vi.fn()} />)
 
 		expect(bySlot(inactive.container, 'mark')).not.toBeInTheDocument()
+	})
+
+	it.each(['pointerUp', 'pointerLeave'] as const)(
+		'dips the mark on a press until %s, and calls the handlers of the consumer',
+		async (release) => {
+			MotionGlobalConfig.skipAnimations = true
+
+			onTestFinished(() => {
+				MotionGlobalConfig.skipAnimations = false
+			})
+
+			const onPointerDown = vi.fn()
+
+			// A handler that prevents the default does not keep the dip on the mark.
+			const onRelease = vi.fn((event: { preventDefault: () => void }) => event.preventDefault())
+
+			const { container } = renderUI(
+				<ChatListItem
+					title="Active"
+					current
+					onSelect={() => {}}
+					onPointerDown={onPointerDown}
+					onPointerUp={onRelease}
+					onPointerLeave={onRelease}
+				/>,
+			)
+
+			const row = getSlot(container, 'chat-list-item')
+
+			const mark = getSlot(container, 'mark')
+
+			fireEvent.pointerDown(row)
+
+			await waitFor(() => expect(mark.style.scale).toBe('0.99'))
+
+			expect(onPointerDown).toHaveBeenCalledOnce()
+
+			fireEvent[release](row)
+
+			await waitFor(() => expect(mark.style.scale).toBe(''))
+
+			expect(onRelease).toHaveBeenCalledOnce()
+		},
+	)
+
+	it('does not dip the mark when the consumer prevents the default of the press', async () => {
+		MotionGlobalConfig.skipAnimations = true
+
+		onTestFinished(() => {
+			MotionGlobalConfig.skipAnimations = false
+		})
+
+		const { container } = renderUI(
+			<ChatListItem title="Active" current onPointerDown={(event) => event.preventDefault()} />,
+		)
+
+		fireEvent.pointerDown(getSlot(container, 'chat-list-item'))
+
+		// A dip writes its scale in a later frame.
+		await new Promise((resolve) => setTimeout(resolve, 100))
+
+		expect(getSlot(container, 'mark').style.scale).toBe('')
 	})
 
 	it('re-draws the focus ring on the mark of the current row', () => {
