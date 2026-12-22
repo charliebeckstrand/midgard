@@ -116,13 +116,13 @@ describe('readPagePicks', () => {
 describe('withRenderedBody', () => {
 	const built = PAGE.replace('start', '<i class="p-1 m-1"></i>')
 
-	const render = (body: string) =>
+	const makeRendered = (body: string) =>
 		`<html><head><title>x</title><link rel="stylesheet" href="/app.css"/></head><body>${body}</body></html>`
 
 	it('keeps the head of the build when the critical CSS has each class of the picks', () => {
 		const body = '<i class="m-1"></i>$& pick'
 
-		expect(withRenderedBody(built, render(body))).toBe(
+		expect(withRenderedBody(built, makeRendered(body))).toBe(
 			`<html lang="en"><head><link rel="stylesheet" href="/critical.css"></head><body>${body}</body></html>`,
 		)
 	})
@@ -130,7 +130,7 @@ describe('withRenderedBody', () => {
 	it('adds the stylesheet of the render at the end of the head for a new class', () => {
 		const body = '<i class="m-1 m-2"></i>'
 
-		expect(withRenderedBody(built, render(body))).toBe(
+		expect(withRenderedBody(built, makeRendered(body))).toBe(
 			`<html lang="en"><head><link rel="stylesheet" href="/critical.css"><link rel="stylesheet" href="/app.css"/></head><body>${body}</body></html>`,
 		)
 	})

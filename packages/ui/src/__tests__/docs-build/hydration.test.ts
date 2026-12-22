@@ -194,6 +194,35 @@ describe('a prerendered page of the docs build', () => {
 	})
 })
 
+describe('a page with picks that bring no new class', () => {
+	// The server links no full stylesheet, and React holds a commit until each
+	// new stylesheet in it is ready. A hydration that renders the link thus
+	// waits for the sheet, which never comes here.
+	it('hydrates before the full stylesheet loads', async () => {
+		const path = '/button?variant=outline'
+
+		// The server sends the page of the build while its worker starts.
+		await expect.poll(async () => (await fetch(`${origin}${path}`)).text()).toContain('docs-picks')
+
+		const tab = await openTab()
+
+		await tab.route(/\/assets\/app-[\w-]+\.css$/, () => {})
+
+		await openPage(tab, path)
+
+		const field = tab.getByRole('combobox', { name: 'Variant' })
+
+		// Only the hydrated page opens the field, and a click before that has no effect.
+		await expect
+			.poll(async () => {
+				if ((await field.getAttribute('aria-expanded')) !== 'true') await field.click()
+
+				return field.getAttribute('aria-expanded')
+			})
+			.toBe('true')
+	})
+})
+
 describe('a page whose HTML names a chunk that is not in the build', () => {
 	it.each(STALE_CHUNKS)('reloads one time and hydrates, for a missing %s chunk', async (chunk) => {
 		expect(await loadStale(chunk, 1, 10_000)).toEqual({ hydrated: true, loads: 2 })
