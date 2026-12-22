@@ -129,7 +129,7 @@ export const k = defineKata({
 						// The dragged row's overlay clone: an opaque, rounded, shadowed surface so it
 						// reads as lifted above the dialog while it tracks the pointer. The source row
 						// is transparent, so under forced colors the clone draws the mark of a lift.
-						overlay: [bg.surface, rounded.md, 'shadow-lg', ...focus.lifted.mark],
+						overlay: [bg.surface, rounded.md, 'shadow-lg', ...forced.lift.inset.held],
 						// Drag grip: a grab-cursor handle, muted at rest, tinting on hover/focus.
 						grip: [flex.inline, 'shrink-0', focus.ring, ...grab.grip],
 					},

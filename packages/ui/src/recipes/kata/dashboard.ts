@@ -94,7 +94,7 @@ const card = {
 		true: ['select-none', 'outline-dashed', ...mode('outline-zinc-300', 'dark:outline-zinc-700')],
 		false: '',
 	},
-	dragging: { true: ['shadow-xl', ...sen.focus.lifted.mark], false: '' },
+	dragging: { true: ['shadow-xl', ...forced.lift.inset.held], false: '' },
 }
 
 /**

@@ -7,10 +7,11 @@
  * composer.
  */
 import { defineKata, mode } from '../../core/recipe'
-import { dan, iro } from '../kiso'
+import { dan, iro, sen } from '../kiso'
 import { list } from '../kumi/control'
 
 const { text } = iro
+const { forced } = sen
 
 export const k = defineKata({
 	extends: list,
@@ -39,10 +40,7 @@ export const k = defineKata({
 					'dark:data-drag-over:**:data-[slot=control-frame]:has-[>[data-slot=chat-prompt],>[data-slot=wysiwyg]]:bg-white/10',
 				],
 			),
-			'forced-colors:data-drag-over:**:data-[slot=control-frame]:has-[>[data-slot=chat-prompt],>[data-slot=wysiwyg]]:outline-solid',
-			'forced-colors:data-drag-over:**:data-[slot=control-frame]:has-[>[data-slot=chat-prompt],>[data-slot=wysiwyg]]:outline-2',
-			'forced-colors:data-drag-over:**:data-[slot=control-frame]:has-[>[data-slot=chat-prompt],>[data-slot=wysiwyg]]:-outline-offset-2',
-			'forced-colors:data-drag-over:**:data-[slot=control-frame]:has-[>[data-slot=chat-prompt],>[data-slot=wysiwyg]]:outline-[Highlight]',
+			...forced.drop.composer,
 		],
 	},
 })
