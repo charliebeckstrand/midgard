@@ -205,7 +205,7 @@ function resolveVirtualItemId(source: VirtualItemSource, index: number): string 
 
 /**
  * The id of the row that has the virtual highlight, or undefined when there is
- * none. `aria-activedescendant` of the owner is the one record of the highlight.
+ * none. Under a source, `aria-activedescendant` of the owner is the one record of it.
  * An index names a different row after an insert, a removal, or a sort, and a
  * row out of the window has no `data-active` marker in the DOM.
  *
