@@ -229,9 +229,9 @@ export function buildGrid(
 
 /**
  * The band-axis divider positions (one per boundary between adjacent rows, none
- * at the ends) when the category axis sets a `separator`. Gated by the same tier
- * grid switch as the value grid, so the dividers stand down together with the
- * rest of the chrome at spark. Empty otherwise.
+ * at the ends) when the category axis sets a `separator`. Gated by the same `grid`
+ * switch as the value grid, so the dividers stand down together with the
+ * rest of the chrome. Empty otherwise.
  *
  * @internal
  */
