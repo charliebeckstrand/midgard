@@ -72,6 +72,16 @@ describe('useVirtualHighlight', () => {
 		expect(input).toHaveActiveDescendant(rows[0])
 	})
 
+	it('seeds no highlight on an open with a query of only white space', () => {
+		const { input, rerender } = setup(['a'], { query: '  ' })
+
+		expect(input).not.toHaveAttribute('aria-activedescendant')
+
+		rerender({ query: ' ' })
+
+		expect(input).toHaveAttribute('aria-activedescendant', 'a')
+	})
+
 	// A panel keeps its rows for the exit. An open in that exit has the same rows,
 	// and a marker that stayed would make the first arrow key start from it.
 	it('starts from the first row when the panel opens again in its exit', () => {

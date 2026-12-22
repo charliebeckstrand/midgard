@@ -38,7 +38,7 @@ export type VirtualHighlightOptions = {
 	manageAriaSelected?: boolean
 	/** The id prefix of the options, for an owner that reads a key back from an id. */
 	idPrefix?: string
-	/** Puts the highlight on the selection, at an open that {@link VirtualHighlight.anchorOnOpen} announced. */
+	/** Puts the highlight on the selection, at an open that `anchorOnOpen` announced. */
 	onAnchor?: (list: HTMLElement, source: VirtualItemSource | null) => void
 	/**
 	 * Runs after each step that can move or clear the highlight: an open, a
@@ -50,13 +50,14 @@ export type VirtualHighlightOptions = {
 
 /**
  * The highlight of a list whose focus stays on an input, as in `Combobox` and
- * `CommandPalette`. The hook is the one writer of the highlight, and the id in
- * `aria-activedescendant` of the input is the one record of it:
+ * `CommandPalette`. The hook is the one writer of the highlight. Under a windowed
+ * list, the id in `aria-activedescendant` of the input is the one record of it,
+ * because its row can be out of the DOM:
  *
- * - An open on an empty query has no highlight. The first arrow key picks the
- *   first option.
- * - A change of the query seeds the highlight on the top match. An open on a
- *   query does too.
+ * - An open with no query has no highlight. The first arrow key picks the first
+ *   option. A query of only white space is no query.
+ * - An open on a query seeds the highlight on the top match, and so does each
+ *   change of the query while the panel is open.
  * - A key moves it.
  * - A change of the options under an unchanged query moves it as its origin
  *   tells ({@link followVirtualHighlight}).
@@ -82,9 +83,9 @@ export function useVirtualHighlight({
 }: VirtualHighlightOptions) {
 	const originRef = useRef<HighlightOrigin>('empty')
 
-	// The query that the highlight of the open panel follows. A closed panel
-	// holds the empty query, so a panel that opens on a query seeds.
-	const followedQueryRef = useRef('')
+	// The query that the highlight of the open panel follows, or `null` before the
+	// list of an open attaches.
+	const followedQueryRef = useRef<string | null>(null)
 
 	// Set when the next open must start on the selection. The seed effect reads
 	// it when the list attaches.
@@ -146,7 +147,7 @@ export function useVirtualHighlight({
 
 			originRef.current = 'empty'
 
-			followedQueryRef.current = ''
+			followedQueryRef.current = null
 
 			anchorsRef.current = false
 
@@ -162,7 +163,9 @@ export function useVirtualHighlight({
 
 		anchorsRef.current = false
 
-		const changed = followedQueryRef.current !== query
+		const followed = followedQueryRef.current
+
+		const changed = followed === null ? query.trim() !== '' : followed !== query
 
 		followedQueryRef.current = query
 

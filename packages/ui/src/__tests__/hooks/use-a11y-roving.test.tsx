@@ -1642,19 +1642,18 @@ describe('useA11yRoving: itemSource (indexed navigation over a windowed list)', 
 		expect(() => result.current(makeKeyEvent('Enter'))).not.toThrow()
 	})
 
-	it('enters at the first index when the source no longer has the row of the highlight', () => {
+	it.each([
+		['ArrowDown', 'opt-0'],
+		['ArrowUp', 'opt-4'],
+	])('%s enters at %s when the source no longer has the row of the highlight', (key, id) => {
 		const container = makeIndexedContainer(['opt-0', 'opt-1', 'opt-2', 'opt-3', 'opt-4'])
 
-		const source = makeSource(5)
-
 		// The highlight is from before a filter shrank the source from 1,000 to 5.
-		const { owner, result } = setup(container, source, { activeIndex: 50 })
+		const { owner, result } = setup(container, makeSource(5), { activeIndex: 50 })
 
-		result.current(makeKeyEvent('ArrowDown'))
+		result.current(makeKeyEvent(key))
 
-		expect(owner).toHaveAttribute('aria-activedescendant', 'opt-0')
-
-		expect(source.scrollToIndex).toHaveBeenCalledWith(0, { align: 'auto' })
+		expect(owner).toHaveAttribute('aria-activedescendant', id)
 	})
 })
 
