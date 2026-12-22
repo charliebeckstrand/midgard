@@ -47,14 +47,14 @@ export function toCitationMode(trigger: ChatCitationTrigger): ChatCitationMode {
 /** The input that holds a preview. */
 type PreviewSource = 'pointer' | 'focus'
 
-/** The previewed citation, and the inputs that still hold the preview. */
-type Preview = { citation: ChatCitation; sources: Set<PreviewSource> }
-
 /** The calls that the pieces of a citation make. @internal */
 export type ChatCitationActions = {
-	/** Starts a preview of `citation`, or adds a source to its preview. */
+	/** Previews `citation` for a source, in place of the citation that the source held. */
 	preview: (citation: ChatCitation, source: PreviewSource) => void
-	/** Removes a source from the preview of `citation`. The preview ends with its last source. */
+	/**
+	 * Takes `citation` from a source. The citation that the other source holds
+	 * then shows. The preview ends when no source holds one.
+	 */
 	unpreview: (citation: ChatCitation, source: PreviewSource) => void
 	/** Ends the preview of the citation `id`, as Escape or an unmount does. */
 	dismiss: (id: string) => void
@@ -105,9 +105,10 @@ export function clickCanHover(event: MouseEvent<HTMLElement>): boolean {
  * through `onCitedChange`. A hover or a keyboard focus sends a preview through
  * `onPreviewChange`, and never changes `cited`.
  *
- * A preview ends only when its last source ends, so a pointer that leaves a
- * citation with the keyboard focus on it keeps the preview. The hook keeps the
- * preview in a ref, because two pointer events can come before a render.
+ * The pointer and the keyboard focus each hold one citation, and the later one
+ * shows. So a pointer that leaves a citation gives the preview back to the
+ * citation that has the keyboard focus. The hook keeps both in a ref, because
+ * two pointer events can come before a render.
  *
  * Escape clears both, as the Clear control of a view clears `cited`. The focus
  * stays on the citation.
@@ -120,48 +121,51 @@ export function useChatCitationTrigger(
 	onCitedChange: (citation: ChatCitation | null) => void,
 	onPreviewChange: ((citation: ChatCitation | null) => void) | undefined,
 ): ChatCitationActions {
-	const previewRef = useRef<Preview | null>(null)
+	// The citation that each source holds, in the order that they came. The last
+	// one shows.
+	const heldRef = useRef(new Map<PreviewSource, ChatCitation>())
 
-	const end = useStableEvent(() => {
-		previewRef.current = null
+	const shownRef = useRef<ChatCitation | null>(null)
 
-		onPreviewChange?.(null)
+	// Reports the citation that shows after a change of `heldRef`.
+	const report = useStableEvent(() => {
+		const next = [...heldRef.current.values()].at(-1) ?? null
+
+		if (next?.id === shownRef.current?.id) return
+
+		shownRef.current = next
+
+		onPreviewChange?.(next)
 	})
 
 	const preview = useStableEvent((citation: ChatCitation, source: PreviewSource) => {
 		if (trigger === 'click') return
 
-		const open = previewRef.current
+		heldRef.current.set(source, citation)
 
-		if (open?.citation.id === citation.id) {
-			open.sources.add(source)
-
-			return
-		}
-
-		previewRef.current = { citation, sources: new Set([source]) }
-
-		onPreviewChange?.(citation)
+		report()
 	})
 
 	const unpreview = useStableEvent((citation: ChatCitation, source: PreviewSource) => {
-		const open = previewRef.current
+		if (heldRef.current.get(source)?.id === citation.id) heldRef.current.delete(source)
 
-		if (open?.citation.id !== citation.id) return
-
-		open.sources.delete(source)
-
-		if (open.sources.size === 0) end()
+		report()
 	})
 
 	const dismiss = useStableEvent((id: string) => {
-		if (previewRef.current?.citation.id === id) end()
+		for (const [source, held] of heldRef.current) {
+			if (held.id === id) heldRef.current.delete(source)
+		}
+
+		report()
 	})
 
 	const clear = useStableEvent((): boolean => {
-		const previewing = previewRef.current !== null
+		const previewing = shownRef.current !== null
 
-		if (previewing) end()
+		heldRef.current.clear()
+
+		report()
 
 		if (cited !== null) onCitedChange(null)
 

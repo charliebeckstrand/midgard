@@ -564,7 +564,12 @@ describe('Wysiwyg', () => {
 		act(() => field.focus())
 
 		await waitFor(() =>
-			expect(onSelectionChange).toHaveBeenLastCalledWith({ text: 'Ask @Sa', caret: 0, ranges: [] }),
+			expect(onSelectionChange).toHaveBeenLastCalledWith({
+				text: 'Ask @Sa',
+				caret: 0,
+				leading: true,
+				ranges: [],
+			}),
 		)
 
 		act(() => screen.getByRole('button', { name: 'Out' }).focus())
@@ -597,7 +602,12 @@ describe('Wysiwyg', () => {
 		)
 
 		await waitFor(() =>
-			expect(onSelectionChange).toHaveBeenLastCalledWith({ text: 'Ask', caret: 0, ranges: [] }),
+			expect(onSelectionChange).toHaveBeenLastCalledWith({
+				text: 'Ask',
+				caret: 0,
+				leading: true,
+				ranges: [],
+			}),
 		)
 	})
 

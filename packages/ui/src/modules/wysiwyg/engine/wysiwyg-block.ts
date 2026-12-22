@@ -11,6 +11,18 @@ function leafText(leaf: { type: unknown }): string {
 }
 
 /**
+ * Whether the block of the caret starts the Markdown of the document. An empty
+ * block writes nothing, so an empty paragraph can come before it.
+ *
+ * @internal
+ */
+function startsDoc({ doc, selection: { $from } }: EditorState): boolean {
+	if ($from.depth !== 1 || $from.parent.type !== schema.nodes.paragraph) return false
+
+	return doc.textBetween(0, $from.before(), undefined, leafText) === ''
+}
+
+/**
  * The text block that holds a collapsed caret, as plain text. Each leaf is one
  * character, so an offset of the text is an offset of the block. A code block
  * holds no range, so it gives `null`, as a selection that is not collapsed does.
@@ -44,6 +56,7 @@ export function caretBlock(state: EditorState): WysiwygBlock | null {
 	return {
 		text: block.textBetween(0, block.content.size, undefined, leafText),
 		caret: $from.parentOffset,
+		leading: startsDoc(state),
 		ranges,
 	}
 }

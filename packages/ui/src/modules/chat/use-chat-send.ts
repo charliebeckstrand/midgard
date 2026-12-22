@@ -16,7 +16,7 @@ import {
 } from './engine/chat-branch/tree'
 import type { ChatBranch } from './engine/chat-branch/types'
 import { toChatParts } from './engine/chat-content/normalize'
-import { chatPartsText } from './engine/chat-content/text'
+import { chatContentText, chatPartsText } from './engine/chat-content/text'
 import type {
 	ChatActionPart,
 	ChatActionResult,
@@ -29,11 +29,11 @@ import {
 	applyReplyChunk,
 	branchEditedMessage,
 	branchLastReply,
+	branchReply,
 	dropEmptyReply,
 	duplicateMessageIds,
 	failReply,
 	failReplyTools,
-	findLastUserMessage,
 	findOpenAction,
 	findUserMessage,
 	openReply,
@@ -141,7 +141,8 @@ export type ChatTransportMessage = {
 	parts: ChatPart[]
 	/**
 	 * The action that the reader submitted, with its `result`, and the id of
-	 * the message that holds it. Present only for {@link ChatSend.submitAction}.
+	 * the message that holds it. Present only for {@link ChatSend.submitAction},
+	 * and for a {@link ChatSend.retry} of its reply.
 	 * The reply can revise that message through a {@link ChatRevision}. Under
 	 * AG-UI, the `id` of the part is the id of the tool call, and
 	 * `toAgUiToolMessage` gives `result` to the next run as the tool message.
@@ -171,7 +172,8 @@ export type ChatSendOptions = {
 	/** Streams the assistant reply for a sent message. See {@link ChatTransport}. */
 	transport: ChatTransport
 	/**
-	 * Fires when a send completes without error, with the trimmed content.
+	 * Fires when a send completes without error, with the trimmed content. The
+	 * send is over at that time, so the callback can start the next one.
 	 *
 	 * @remarks
 	 * This reports the completed send, not the submit gesture. The gesture is
@@ -218,10 +220,12 @@ export type ChatSend = {
 	send: (content: string, citations?: readonly ChatCitation[]) => Promise<void>
 	/**
 	 * Regenerates the reply to the last user message, as a new branch beside the
-	 * old reply. The old reply, also a failed one, and each turn after it stay
-	 * in {@link ChatSend.branches}. No-ops with no user message in the
-	 * transcript, or while a send is already in flight. It keeps one identity
-	 * for the mount. Do not call it during render.
+	 * old reply. When a reply to a {@link ChatSend.submitAction} came later, it
+	 * sends that action again, with its result, and regenerates that reply. The
+	 * old reply, also a failed one, and each turn after it stay in
+	 * {@link ChatSend.branches}. No-ops with nothing to send again, or while a
+	 * send is already in flight. It keeps one identity for the mount. Do not
+	 * call it during render.
 	 *
 	 * @remarks
 	 * The old reply hides until the new reply opens. A stop or a failure before
@@ -259,9 +263,10 @@ export type ChatSend = {
 	/**
 	 * Aborts the in-flight send, retry, or edit, via the {@link ChatTransport}'s
 	 * `signal`. No-ops when nothing is in flight. The send ends at once, also
-	 * when the transport does not read the signal. Whatever the reply already
-	 * landed stays, and a step still running becomes `failed`. A reply that has
-	 * no chunk yet goes. `onError` and `onSent` do not fire.
+	 * when the transport does not read the signal, so the next line can start
+	 * another send. Whatever the reply already landed stays, and a step still
+	 * running becomes `failed`. A reply that has no chunk yet goes. `onError`
+	 * and `onSent` do not fire.
 	 */
 	stop: () => void
 	/**
@@ -269,23 +274,75 @@ export type ChatSend = {
 	 *
 	 * @remarks
 	 * The list replaces the transcript, so the branches that do not show go. A
-	 * message with no id takes a client id, as a seed message does.
+	 * message with no id takes a client id, as a seed message does. A list that
+	 * holds neither the message that the send in flight answers nor its reply
+	 * stops that send, as {@link ChatSend.stop} does.
 	 */
 	setMessages: Dispatch<SetStateAction<ChatMessageData[]>>
 }
 
-/** The steps of one reply stream that {@link streamReply} calls. @internal */
+/**
+ * One send in flight. The hook holds at most one. A send that ended writes
+ * nothing, because {@link streamReply} calls no step after the abort.
+ *
+ * @internal
+ */
+type Send = {
+	controller: AbortController
+	/** Whether a message is the one that the send answers: a user message, or the message of an action. */
+	answers: (message: ChatMessageData) => boolean
+	/** The id of the reply, minted before the stream so that a failure can name it. */
+	replyId: string
+	/** The ids of the messages that the stream writes: the reply, and each message that it revises. */
+	written: Set<string>
+}
+
+/**
+ * Whether a message is the user message that `id` names. A list from
+ * `setMessages` can hold a copy of the message with a new id, such as the copy
+ * from a store, so the same text also names it.
+ *
+ * @internal
+ */
+function isQuestion(id: string, content: ChatMessageData['content']) {
+	const text = chatContentText(content)
+
+	return (message: ChatMessageData) =>
+		message.id === id || (message.sender === 'user' && chatContentText(message.content) === text)
+}
+
+/**
+ * Whether a message is the one that `messageId` names, or holds the action that
+ * `part` names, with a result. As for {@link isQuestion}, its id can be new.
+ *
+ * @internal
+ */
+function isAnswered({ messageId, part }: NonNullable<ChatTransportMessage['action']>) {
+	return ({ id, content }: ChatMessageData) =>
+		id === messageId ||
+		(typeof content === 'object' &&
+			content.some(
+				(each) => each.kind === 'action' && each.id === part.id && each.result !== undefined,
+			))
+}
+
+/** Whether the transcript still holds the message that `send` answers, or its reply. @internal */
+function holdsSend(messages: ChatMessageData[], send: Send): boolean {
+	return messages.some((message) => message.id === send.replyId || send.answers(message))
+}
+
+/** The steps of one reply stream that {@link streamReply} calls. A stop calls none of them. @internal */
 type ReplySteps = {
 	/** Opens the empty reply bubble, after the transport gives its stream. */
 	open: () => void
 	/** Folds one chunk into the reply. */
 	fold: (chunk: ChatReplyChunk) => void
-	/** Reports a stream that ended without a stop. */
-	sent: () => void
-	/** Reports a failure that is not a stop. */
+	/** Reports a failure. */
 	fail: (error: unknown) => void
-	/** Runs on every exit: the last chunk, a stop, or a throw. */
+	/** Ends the send, after the last chunk or a failure. */
 	settle: () => void
+	/** Reports a stream that gave its last chunk, after `settle`. */
+	sent: () => void
 }
 
 /** What {@link untilStopped} gives when the stop comes first. @internal */
@@ -343,7 +400,8 @@ async function streamReply(
 
 		const stream = await untilStopped(Promise.resolve(transport(text, signal, message)), stopped)
 
-		if (stream === STOPPED) return
+		// The stream can win the race although the stop came before this line.
+		if (stream === STOPPED || signal.aborted) return
 
 		steps.open()
 
@@ -364,16 +422,19 @@ async function streamReply(
 
 			steps.fold(next.value)
 		}
-
-		steps.sent()
 	} catch (error) {
 		// A stop-induced rejection isn't a failure: no failed reply, no onError.
 		if (signal.aborted) return
 
 		steps.fail(error)
+
+		return
 	} finally {
-		steps.settle()
+		if (!signal.aborted) steps.settle()
 	}
+
+	// Outside the `try`, so a throw of the consumer does not fail a good reply.
+	steps.sent()
 }
 
 /**
@@ -384,8 +445,8 @@ async function streamReply(
  * bubble, then folds each chunk the {@link ChatTransport} yields into that
  * bubble. A string replaces its running prose, and a part list merges into its
  * blocks by id. {@link ChatSend.retry} and {@link ChatSend.edit} share that
- * same streaming path, re-pointed at the last user message's content, or an
- * edited one. Each adds a branch and keeps the old one, so the hook holds the
+ * same streaming path, re-pointed at the last message that the reader sent, or
+ * at an edited one. Each adds a branch and keeps the old one, so the hook holds the
  * transcript as a tree. `messages` is the shown path, and
  * {@link ChatSend.showBranch} changes it.
  *
@@ -426,70 +487,107 @@ export function useChatSend({
 
 	useDuplicateSeedIdWarning(defaultMessages)
 
-	const [streaming, setStreaming] = useState(false)
+	// The id of the reply in flight. It commits with the message that the send
+	// adds, so a check of `messages` knows which send the list belongs to.
+	const [replying, setReplying] = useState<string | null>(null)
 
-	// The in-flight send's controller, so `stop` can reach it; null between sends.
-	const controllerRef = useRef<AbortController | null>(null)
+	// The send in flight, so `stop` can reach it; null between sends.
+	const sendRef = useRef<Send | null>(null)
+
+	// The action that each reply to a `submitAction` answers, by the id of the
+	// reply, so `retry` can send it again. The transcript does not name it.
+	const actionsRef = useRef(new Map<string, NonNullable<ChatTransportMessage['action']>>())
+
+	// Every exit of a send lands here: the last chunk, a stop, or a throw. So no
+	// `tool` block outlives the stream that opened it. A step still marked
+	// running would otherwise draw a spinner that nothing stops. A reply that is
+	// still empty goes too, so a stop before the first chunk leaves no empty
+	// bubble. A failed reply stays, because it says that the send failed. A retry
+	// with no reply then shows the reply it hid.
+	const settle = useCallback(({ replyId, written }: Send) => {
+		sendRef.current = null
+
+		setReplying(null)
+
+		setTree((prev) => {
+			const path = [...written].reduce((messages, id) => failReplyTools(messages, id), prev.path)
+
+			return showNewestBranch(withPath(prev, dropEmptyReply(path, replyId)))
+		})
+	}, [])
+
+	// The stop settles the send itself, and does not wait for the stream. So a
+	// send in the same handler starts, and joins after the reply that stopped.
+	const stop = useCallback(() => {
+		const send = sendRef.current
+
+		if (!send) return
+
+		send.controller.abort()
+
+		settle(send)
+	}, [settle])
+
+	// A reply that outlives the chat has no reader, so the unmount stops it.
+	useEffect(() => stop, [stop])
+
+	// A list that `setMessages` gave can drop what the send answers. The reply
+	// then has no place, so the send stops. The list is known only at the commit.
+	useEffect(() => {
+		const send = sendRef.current
+
+		if (send?.replyId === replying && !holdsSend(messages, send)) stop()
+	}, [messages, replying, stop])
 
 	// Streams a reply to `message` onto whatever history send, retry, edit, or
 	// submitAction already committed via setTree: the one path all four share.
 	const runTransport = useCallback(
-		async (message: ChatTransportMessage) => {
-			const text = chatPartsText(message.parts)
-
-			setStreaming(true)
-
-			const controller = new AbortController()
-
-			controllerRef.current = controller
-
-			// Minted before the stream, so a failure can name this send's own bubble.
+		async (message: ChatTransportMessage, answers: Send['answers']) => {
 			const replyId = randomId()
 
-			await streamReply(transport, message, controller.signal, {
-				open: () => setPath((prev) => openReply(prev, replyId)),
-				fold: (chunk) => setPath((prev) => applyReplyChunk(prev, replyId, chunk)),
-				// An action submit sends no message of the reader, so it reports none.
-				sent: message.action ? noop : () => onSent?.(text),
+			const send: Send = {
+				controller: new AbortController(),
+				answers,
+				replyId,
+				written: new Set([replyId]),
+			}
+
+			sendRef.current = send
+
+			if (message.action) actionsRef.current.set(replyId, message.action)
+
+			setReplying(replyId)
+
+			// A chunk can land after `setMessages` and before the commit that stops
+			// the send, so each step also reads the list that it changes.
+			const write = (rule: (path: ChatMessageData[]) => ChatMessageData[]) =>
+				setPath((prev) => (holdsSend(prev, send) ? rule(prev) : prev))
+
+			await streamReply(transport, message, send.controller.signal, {
+				open: () => write((prev) => openReply(prev, replyId)),
+				fold: (chunk) => {
+					if (typeof chunk === 'object' && 'revise' in chunk) send.written.add(chunk.revise)
+
+					write((prev) => applyReplyChunk(prev, replyId, chunk))
+				},
 				fail: (error) => {
-					setPath((prev) => failReply(prev, replyId))
+					write((prev) => failReply(prev, replyId))
 
 					onError?.(error)
 				},
-				settle: () => {
-					// Every exit lands here: the last chunk, a stop, or a throw. So no
-					// `tool` block outlives the stream that opened it. A step still marked
-					// running would otherwise draw a spinner that nothing stops. A reply
-					// that is still empty goes too, so a stop before the first chunk
-					// leaves no empty bubble. A failed reply stays, because it says that
-					// the send failed. A retry with no reply then shows the reply it hid.
-					setTree((prev) =>
-						showNewestBranch(
-							withPath(prev, dropEmptyReply(failReplyTools(prev.path, replyId), replyId)),
-						),
-					)
-
-					controllerRef.current = null
-
-					setStreaming(false)
-				},
+				settle: () => settle(send),
+				// An action submit sends no message of the reader, so it reports none.
+				sent: message.action ? noop : () => onSent?.(chatPartsText(message.parts)),
 			})
 		},
-		[transport, onSent, onError, setPath],
+		[transport, onSent, onError, setPath, settle],
 	)
-
-	const stop = useCallback(() => {
-		controllerRef.current?.abort()
-	}, [])
-
-	// A reply that outlives the chat has no reader, so the unmount stops it.
-	useEffect(() => () => controllerRef.current?.abort(), [])
 
 	const send = useCallback(
 		async (content: string, citations: readonly ChatCitation[] = []) => {
-			// The controller and not the `streaming` state: two calls in one tick
+			// The ref and not the `streaming` state: two calls in one tick
 			// both read the state of the last render.
-			if (controllerRef.current) return
+			if (sendRef.current) return
 
 			const text = draftContent(content)
 
@@ -502,7 +600,7 @@ export function useChatSend({
 
 			setPath((prev) => appendUserMessage(prev, userId, message))
 
-			await runTransport({ parts: toChatParts(message) })
+			await runTransport({ parts: toChatParts(message) }, isQuestion(userId, message))
 		},
 		[runTransport, setPath],
 	)
@@ -510,21 +608,42 @@ export function useChatSend({
 	// Both read the messages of the last commit, but keep one identity, so a row
 	// action that lists them does not change on each streamed chunk.
 	const retry = useStableEvent(async () => {
-		if (controllerRef.current) return
+		if (sendRef.current) return
 
-		const lastUser = findLastUserMessage(messages)
+		const last = messages.findLast(
+			({ id = '', sender }) => sender === 'user' || actionsRef.current.has(id),
+		)
 
-		if (!lastUser) return
+		if (!last?.id) return
+
+		const { id } = last
+
+		const action = actionsRef.current.get(id)
+
+		if (action) {
+			const answers = isAnswered(action)
+
+			// `setMessages` can give the message of the action a new id.
+			const messageId = messages.some((message) => message.id === action.messageId)
+				? action.messageId
+				: (messages.findLast(answers)?.id ?? action.messageId)
+
+			setTree((prev) => branchReply(prev, id))
+
+			await runTransport({ parts: [], action: { ...action, messageId } }, answers)
+
+			return
+		}
 
 		setTree(branchLastReply)
 
 		// The content and not its text, so the citations of the question go again.
-		await runTransport({ parts: toChatParts(lastUser.content) })
+		await runTransport({ parts: toChatParts(last.content) }, isQuestion(id, last.content))
 	})
 
 	const edit = useStableEvent(
 		async (id: string, content: string, citations: readonly ChatCitation[] = []) => {
-			if (controllerRef.current) return
+			if (sendRef.current) return
 
 			const text = draftContent(content)
 
@@ -539,13 +658,13 @@ export function useChatSend({
 
 			setTree((prev) => branchEditedMessage(prev, id, branchId, message))
 
-			await runTransport({ parts: toChatParts(message) })
+			await runTransport({ parts: toChatParts(message) }, isQuestion(branchId, message))
 		},
 	)
 
 	const submitAction = useStableEvent(
 		async (messageId: string, partId: string, result: ChatActionResult) => {
-			if (controllerRef.current) return
+			if (sendRef.current) return
 
 			const action = findOpenAction(messages, messageId, partId)
 
@@ -553,13 +672,15 @@ export function useChatSend({
 
 			setPath((prev) => resolveAction(prev, messageId, partId, result))
 
-			await runTransport({ parts: [], action: { messageId, part: { ...action, result } } })
+			const answered = { messageId, part: { ...action, result } }
+
+			await runTransport({ parts: [], action: answered }, isAnswered(answered))
 		},
 	)
 
 	// A switch while a reply streams would take that reply off the shown path.
 	const showBranch = useCallback((id: string) => {
-		if (controllerRef.current) return
+		if (sendRef.current) return
 
 		setTree((prev) => showChatBranch(prev, id))
 	}, [])
@@ -581,7 +702,7 @@ export function useChatSend({
 	return {
 		messages,
 		branches,
-		streaming,
+		streaming: replying !== null,
 		send,
 		retry,
 		edit,

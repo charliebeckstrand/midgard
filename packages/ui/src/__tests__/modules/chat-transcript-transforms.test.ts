@@ -7,11 +7,11 @@ import {
 	applyReplyChunk,
 	branchEditedMessage,
 	branchLastReply,
+	branchReply,
 	dropEmptyReply,
 	duplicateMessageIds,
 	failReply,
 	failReplyTools,
-	findLastUserMessage,
 	findOpenAction,
 	findUserMessage,
 	openReply,
@@ -246,23 +246,6 @@ describe('dropEmptyReply', () => {
 	})
 })
 
-describe('findLastUserMessage', () => {
-	it('reads the last user message, past a later reply', () => {
-		const messages = [
-			user('u1', 'hi'),
-			assistant('r1', 'first'),
-			user('u2', 'again'),
-			assistant('r2', 'x'),
-		]
-
-		expect(findLastUserMessage(messages)).toEqual(user('u2', 'again'))
-	})
-
-	it('is undefined when the transcript holds no user message', () => {
-		expect(findLastUserMessage([assistant('r1', 'unprompted')])).toBeUndefined()
-	})
-})
-
 describe('branchLastReply', () => {
 	it('hides the reply to the last user message as a branch', () => {
 		const tree = branchLastReply(toChatTree([user('u1', 'hi'), assistant('r1', 'first')]))
@@ -305,6 +288,27 @@ describe('branchLastReply', () => {
 		const tree = toChatTree([assistant('r1', 'unprompted')])
 
 		expect(branchLastReply(tree)).toBe(tree)
+	})
+})
+
+describe('branchReply', () => {
+	it('hides the reply that the id names, and each turn after it', () => {
+		const tree = branchReply(
+			toChatTree([user('u1', 'hi'), assistant('r1', 'ask'), assistant('r2', ''), user('u2', 'x')]),
+			'r2',
+		)
+
+		expect(tree.path).toEqual([user('u1', 'hi'), assistant('r1', 'ask')])
+
+		expect(tree.forks).toEqual({
+			r1: { before: [[assistant('r2', ''), user('u2', 'x')]], after: [] },
+		})
+	})
+
+	it('changes nothing for an id that names no message', () => {
+		const tree = toChatTree([assistant('r1', 'ask')])
+
+		expect(branchReply(tree, 'gone')).toBe(tree)
 	})
 })
 

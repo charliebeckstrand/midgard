@@ -10,7 +10,12 @@ import type { WysiwygEditor } from './wysiwyg-editor'
 function sameBlock(a: WysiwygBlock | null, b: WysiwygBlock | null): boolean {
 	if (a === null || b === null) return a === b
 
-	return a.text === b.text && a.caret === b.caret && sameFieldElements(a.ranges, b.ranges)
+	return (
+		a.text === b.text &&
+		a.caret === b.caret &&
+		a.leading === b.leading &&
+		sameFieldElements(a.ranges, b.ranges)
+	)
 }
 
 /**

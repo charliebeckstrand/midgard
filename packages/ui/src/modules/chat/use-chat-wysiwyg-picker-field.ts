@@ -28,6 +28,7 @@ function blockDraft(block: WysiwygBlock, citations: readonly ChatCitation[]): Pi
 	return {
 		value: block.text,
 		caret: block.caret,
+		leading: block.leading,
 		citations: block.ranges.flatMap(({ id, start, end }) => {
 			const citation = byId.get(id)
 
