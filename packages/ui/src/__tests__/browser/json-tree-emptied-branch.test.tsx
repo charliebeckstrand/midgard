@@ -13,27 +13,38 @@ import { makeLongJson } from '../helpers/json-tree'
 
 const SHORT = { tags: ['engineer'], tagline: 'Hi' }
 
-const tree = (data: Record<string, JsonValue>, value: string) => (
-	<JsonTree data={data} defaultExpandDepth={2} maxHeight="240px" search={{ value, filter: true }} />
+const tree = (data: Record<string, JsonValue>, value: string, depth: number) => (
+	<JsonTree
+		data={data}
+		defaultExpandDepth={depth}
+		maxHeight="240px"
+		search={{ value, filter: true }}
+	/>
 )
 
 describe('JsonTree: a branch that the filter empties', () => {
 	it.each([
 		{ name: 'the tree', data: SHORT },
 		{ name: 'the window', data: makeLongJson(SHORT) },
-	])('stays closed in $name, and opens again when the search clears', async ({ data }) => {
-		const { rerender } = renderUI(tree(data, 'tag'))
+	])('stays closed in $name, and a press on it records nothing', async ({ data }) => {
+		const { rerender } = renderUI(tree(data, 'tag', 2))
 
-		const tags = await screen.findByRole('treeitem', { name: /"tags"/ })
+		const findTags = () => screen.findByRole('treeitem', { name: /"tags"/ })
 
-		expect(tags).toBeCollapsed()
+		expect(await findTags()).toBeCollapsed()
 
-		await userEvent.click(tags)
+		await userEvent.click(await findTags())
 
-		expect(tags).toBeCollapsed()
+		expect(await findTags()).toBeCollapsed()
 
-		rerender(tree(data, ''))
+		// The search clears, and the depth default decides again. A recorded press
+		// would hold the branch open at a depth of 1.
+		rerender(tree(data, '', 1))
 
-		expect(await screen.findByText('"engineer"')).toBeInTheDocument()
+		expect(await findTags()).toBeCollapsed()
+
+		rerender(tree(data, '', 2))
+
+		expect(await findTags()).toBeExpanded()
 	})
 })
