@@ -113,7 +113,9 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
  * aside hides with the focus in it, the focus moves to the main landmark, as a
  * skip does, so the next Tab does not start at the top of the page. They hide
  * when the setting changes to `offcanvas`, for the panel, and when the layout
- * becomes the drawer.
+ * becomes the drawer. When the layout becomes inline with the drawer open, the
+ * focus moves from the drawer to the panel, or to the content while the sidebar
+ * is offcanvas.
  *
  * @remarks The layout is at least as tall as the viewport, and the page
  * scrolls at each width: the layout has no box that scrolls. The scroll

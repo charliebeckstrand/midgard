@@ -3,7 +3,7 @@
 import { Menu } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, PointerEvent, ReactNode, RefObject } from 'react'
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { KeybindingFilter } from 'tinykeys'
 import { defaultKeybindingsHandlerIgnore } from 'tinykeys'
 import { ButtonSkip } from '../../components/button/button-skip'
@@ -15,6 +15,7 @@ import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { useStoredChoice } from '../../hooks/use-stored-choice'
 import { SharedCurrentContext } from '../../primitives/current/context'
 import { focusSkipTarget } from '../../primitives/focus/focus-skip-target'
+import { useFocusHide } from '../../primitives/focus/use-focus-hide'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useLandmark } from '../../primitives/landmark/context'
@@ -118,6 +119,8 @@ export function SidebarLayoutScope(props: SidebarLayoutScopeProps) {
 
 	const mainRef = useRef<HTMLElement>(null)
 
+	const panelRef = useRef<HTMLDivElement>(null)
+
 	// The copies of `sidebar` share the value of an uncontrolled Sidebar.
 	const [currentValue, setCurrentValue] = useState<string | null | undefined>(undefined)
 
@@ -134,6 +137,7 @@ export function SidebarLayoutScope(props: SidebarLayoutScopeProps) {
 			shared,
 			mainId,
 			mainRef,
+			panelRef,
 		}),
 		[layout, locked, floatingOpen, shared, mainId],
 	)
@@ -236,40 +240,17 @@ export function SidebarLayoutSkipLink() {
 /**
  * Moves the focus to the main landmark when `column` hides with the focus in
  * it, as after ⌘B on a sidebar item, or when a tablet turns and the layout
- * becomes the drawer. Without the move, the focus falls to `<body>`, and the
- * next Tab starts at the top of the page (WCAG 2.4.3).
- *
- * @remarks After ⌘B, the layout effect runs before the browser drops the focus.
- * At a breakpoint, CSS hides the column in the layout of the resize, so a
- * browser can blur the control before React reads the new layout. That blur
- * comes from a column that does not show, and it names no next element.
+ * becomes the drawer ({@link useFocusHide}). The nearest element around the
+ * column is the skip link, so the focus goes where that link goes.
  *
  * @internal
  */
 function useFocusToMain(column: RefObject<HTMLElement | null>, shown: boolean): void {
 	const { mainRef } = useSidebarLayoutScope()
 
-	useLayoutEffect(() => {
-		if (shown || !column.current?.contains(document.activeElement)) return
-
+	useFocusHide(column, shown, () => {
 		if (mainRef.current) focusSkipTarget(mainRef.current)
-	}, [column, mainRef, shown])
-
-	useEffect(() => {
-		const node = column.current
-
-		if (!node) return
-
-		const onFocusOut = (event: FocusEvent) => {
-			if (event.relatedTarget !== null || node.checkVisibility()) return
-
-			if (mainRef.current) focusSkipTarget(mainRef.current)
-		}
-
-		node.addEventListener('focusout', onFocusOut)
-
-		return () => node.removeEventListener('focusout', onFocusOut)
-	}, [column, mainRef])
+	})
 }
 
 /**
@@ -286,13 +267,11 @@ function useFocusToMain(column: RefObject<HTMLElement | null>, shown: boolean): 
 export function SidebarLayoutPanel({ children }: SidebarLayoutCopyProps) {
 	const { inline } = useLayoutOffcanvas()
 
-	const { layout, locked, shared } = useSidebarLayoutScope()
+	const { layout, locked, shared, panelRef } = useSidebarLayoutScope()
 
 	const shown = inline && locked
 
 	const hold = useMountHold(shown, 'always')
-
-	const panelRef = useRef<HTMLDivElement>(null)
 
 	useFocusToMain(panelRef, shown)
 
@@ -310,19 +289,34 @@ export function SidebarLayoutPanel({ children }: SidebarLayoutCopyProps) {
  * item and the close of `SidebarHeader` close the drawer, so it has no Close
  * row. It brings the current item into view when it opens.
  *
+ * When the layout becomes inline, the drawer closes and its menu button hides.
+ * The focus then goes to the inline panel, or to the content while the sidebar
+ * is offcanvas.
+ *
  * @internal
  */
 export function SidebarLayoutDrawerPanel({ children }: SidebarLayoutCopyProps) {
-	const { close } = useLayoutOffcanvas()
+	const { close, inline } = useLayoutOffcanvas()
 
-	const { shared } = useSidebarLayoutScope()
+	const { shared, locked, mainRef, panelRef } = useSidebarLayoutScope()
+
+	// `null` keeps the default target, the menu button.
+	const returnRef = useRef<HTMLElement | null>(null)
+
+	useLayoutEffect(() => {
+		returnRef.current = inline ? (locked ? panelRef : mainRef).current : null
+	}, [inline, locked, mainRef, panelRef])
 
 	const intl = useIntl()
 
 	const offcanvas = useMemo(() => ({ close }), [close])
 
 	return (
-		<DrawerPanel footer={false} aria-label={intl.formatMessage(messages.navigation)}>
+		<DrawerPanel
+			footer={false}
+			returnFocusTo={returnRef}
+			aria-label={intl.formatMessage(messages.navigation)}
+		>
 			<OffcanvasContext value={offcanvas}>
 				<div ref={scrollToCurrent} className="contents">
 					<SharedCurrentContext value={shared}>{children}</SharedCurrentContext>
