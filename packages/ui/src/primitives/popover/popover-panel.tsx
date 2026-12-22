@@ -2,7 +2,7 @@
 
 import { useComposedRefs, useIsPresent } from 'motion/react'
 import type { AriaRole, ComponentProps, ReactNode } from 'react'
-import { useEffect, useEffectEvent, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
@@ -12,6 +12,7 @@ import { k } from '../../recipes/kata/popover'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { Density } from '../density/context'
 import { focusArrival } from '../focus/focus-arrival'
+import { useFocusKeep } from '../focus/use-focus-keep'
 import { MotionRoot } from '../motion'
 import * as m from '../motion/motion-elements'
 import { VirtualItemSourceContext, useVirtualItemSourceRegistry } from '../virtual/context'
@@ -134,7 +135,8 @@ export type PopoverPanelProps = Omit<
  * (`focusArrival`), as the `initialFocus` of `FloatingSurface` does: a focus
  * that is already in the panel stays. Autofocus runs at the mount and again when a
  * panel that opens during its exit becomes present, so that reopen takes the
- * focus too. A `VirtualOptions` inside registers its item source here, so the
+ * focus too. While the panel is present, it takes the focus of a row that
+ * leaves the DOM with the focus. A `VirtualOptions` inside registers its item source here, so the
  * keys reach options outside the rendered window.
  *
  * @remarks Defaults to `role="listbox"`; override `role` for menus and the
@@ -165,7 +167,9 @@ export function PopoverPanel({
 	const panelRef = useRef<HTMLDivElement>(null)
 
 	// The autofocus and the roving read the node, so a consumer `ref` joins it.
-	const setPanel = useComposedRefs(panelRef, ref)
+	const [node, setNode] = useState<HTMLDivElement | null>(null)
+
+	const setPanel = useComposedRefs(panelRef, setNode, ref)
 
 	// A `VirtualOptions` inside `children` registers its item source here. With
 	// none, the roving queries the DOM.
@@ -192,6 +196,11 @@ export function PopoverPanel({
 	const present = useIsPresent()
 
 	const arrives = autoFocus && present
+
+	// A row that has the focus can leave the open panel, as when its action
+	// removes it. The panel then takes the focus, so the keys go on. A floating
+	// panel gives the focus back by itself at its close.
+	useFocusKeep(present ? node : null, { returnsFocus: open !== undefined })
 
 	// An effect event: the target can be a new function on each render, and only
 	// a change of `arrives` moves the focus.
