@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import type { LightboxPhoto } from '../../components/lightbox'
 import { Lightbox, LightboxTrigger } from '../../components/lightbox'
+import { SWIPE_EDGE_RESISTANCE } from '../../components/lightbox/lightbox-utilities'
 import { frames, getSlot, present, renderUI, screen } from '../helpers'
 import { press } from './helpers/drag'
 import { holdTweens, waitForNoTween } from './helpers/motion-frame'
@@ -296,6 +297,41 @@ describe('Lightbox press lifecycle (real browser)', () => {
 		fire('pointerup', 0, 60, 1000)
 
 		for (const tween of slide) tween.play()
+	})
+
+	it('holds the photo when a press catches the slide back from the edge of the first photo', async () => {
+		await open()
+
+		const painted = () => new DOMMatrix(getComputedStyle(track()).transform).m41
+
+		fire('pointerdown', 0, 0, 0)
+
+		fire('pointermove', 200, 0, 500)
+
+		// No photo is before the first one, so the track moves less than the finger, and the lift
+		// slides it back. The slide holds near its start.
+		await holdTweens(() => document.getAnimations(), 0.1, {
+			during: async () => fire('pointerup', 200, 0, 1000),
+		})
+
+		fire('pointerdown', 0, 0, 1500)
+
+		const caught = painted()
+
+		expect(caught).toBeGreaterThan(20)
+
+		fire('pointermove', 10, 0, 2000)
+
+		expect(painted()).toBeCloseTo(caught + 10 * SWIPE_EDGE_RESISTANCE, 1)
+
+		// The finger takes the track back through its rest, toward the photo after it.
+		fire('pointermove', -300, 0, 2500)
+
+		expect(painted()).toBeCloseTo(caught / SWIPE_EDGE_RESISTANCE - 300, 1)
+
+		fire('pointerup', -300, 0, 3000)
+
+		await settle()
 	})
 
 	it('does not click a step button that a swipe starts and ends on', async () => {

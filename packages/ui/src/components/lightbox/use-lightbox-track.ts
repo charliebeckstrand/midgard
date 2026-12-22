@@ -745,13 +745,18 @@ export function useLightboxTrack(
 			return
 		}
 
-		const moved = current.base + dx
+		// The share of the travel of the finger that the track paints at `travel`. A
+		// swipe to the right shows the photo on the left, which is the photo before
+		// in a left-to-right line.
+		const share = (travel: number) =>
+			canStep(travel > 0 !== current.rtl ? -1 : 1) ? 1 : SWIPE_EDGE_RESISTANCE
 
-		// A swipe to the right shows the photo on the left, which is the photo
-		// before in a left-to-right line.
-		const toward = moved > 0 !== current.rtl ? -1 : 1
+		// `base` is the travel that the track painted. The finger moves on from the
+		// travel that paints it, so a press that catches a slide back past the first
+		// or the last photo does not move the photo.
+		const moved = current.base / share(current.base) + dx
 
-		travel.current = canStep(toward) ? moved : moved * SWIPE_EDGE_RESISTANCE
+		travel.current = moved * share(moved)
 
 		paint(track, travel.current)
 	}
