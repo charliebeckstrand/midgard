@@ -13,7 +13,7 @@ export type PasswordConfirmRole = 'password' | 'confirm'
  * While the user is still typing the confirmation the result stays `'idle'`, so
  * a not-yet-finished entry isn't flagged as a mismatch. That is the case where
  * `lastEdited === 'confirm'` and it is shorter than the password. `lastEdited`
- * is `null` before either edit.
+ * is `null` before either edit, and after the focus leaves the confirmation.
  * @internal
  */
 export function deriveStatus(
