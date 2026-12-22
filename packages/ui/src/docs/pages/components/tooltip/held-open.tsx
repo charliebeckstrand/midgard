@@ -1,35 +1,33 @@
+import { Info } from 'lucide-react'
 import { useState } from 'react'
-import { Button } from 'ui/button'
-import { useHasHover, useTimeout } from 'ui/hooks'
+import { Field, Label } from 'ui/fieldset'
+import { IconButton } from 'ui/icon-button'
+import { Input } from 'ui/input'
+import { Flex } from 'ui/structure/flex'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'ui/tooltip'
 
 export default function HeldOpen() {
-	const [copied, setCopied] = useState(false)
+	const [editing, setEditing] = useState(false)
 
-	const timeout = useTimeout()
-
-	// A touch screen gives no hover, so the demo opens on a tap there.
-	const trigger = useHasHover() ? 'hover' : 'click'
-
+	// The focus of the input holds the tooltip of the button open. After that,
+	// hover and focus of the button control it again.
 	return (
-		<Tooltip open={copied} trigger={trigger}>
-			<TooltipTrigger>
-				<Button
-					variant="outline"
-					onClick={() => {
-						navigator.clipboard.writeText('SUMMER-2026').then(() => {
-							setCopied(true)
-
-							// The `open` prop holds the tooltip open for 1.5 seconds after the first copy. Then
-							// hover and focus control it again.
-							if (!timeout.pending()) timeout.set(() => setCopied(false), 1500)
-						})
-					}}
-				>
-					Copy invite code
-				</Button>
-			</TooltipTrigger>
-			<TooltipContent>{copied ? 'Copied' : 'Copy the code to the clipboard.'}</TooltipContent>
-		</Tooltip>
+		<Field>
+			<Label>Workspace name</Label>
+			<Flex gap="sm" align="center">
+				<Input
+					name="workspace"
+					autoComplete="off"
+					onFocus={() => setEditing(true)}
+					onBlur={() => setEditing(false)}
+				/>
+				<Tooltip open={editing}>
+					<TooltipTrigger>
+						<IconButton icon={<Info />} aria-label="Name rules" variant="plain" />
+					</TooltipTrigger>
+					<TooltipContent>Use 3 to 20 letters.</TooltipContent>
+				</Tooltip>
+			</Flex>
+		</Field>
 	)
 }

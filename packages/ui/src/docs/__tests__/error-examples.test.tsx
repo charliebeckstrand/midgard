@@ -1,7 +1,14 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import {
+	fireEvent,
+	render,
+	screen,
+	waitForElementToBeRemoved,
+	within,
+} from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import TileErrors from '../pages/modules/dashboard/tile-errors.tsx'
 import GridErrorState from '../pages/modules/grid/state/error.tsx'
+import GridLoadError from '../pages/modules/grid/virtualization/load-error.tsx'
 
 // The examples that show an error state. Each state renders, so the page smoke
 // test and a browser check read it, and the way out of it works.
@@ -58,5 +65,24 @@ describe('the Error state example of Grid', () => {
 		expect(await screen.findByText('Wade Cooper', {}, { timeout: 3000 })).toBeInTheDocument()
 
 		expect(screen.queryByText("Couldn't load people")).toBeNull()
+	})
+})
+
+describe('the Load error example of Grid', () => {
+	it('keeps the loaded rows, and Retry loads the next page', async () => {
+		// The grid fills a viewport that has a height. jsdom gives each box none.
+		vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(320)
+
+		render(<GridLoadError />)
+
+		const retry = await screen.findByRole('button', { name: 'Retry' }, { timeout: 3000 })
+
+		expect(screen.getByText('Wade Cooper')).toBeInTheDocument()
+
+		fireEvent.click(retry)
+
+		await waitForElementToBeRemoved(retry, { timeout: 3000 })
+
+		expect(screen.getByText('Tom Cook')).toBeInTheDocument()
 	})
 })
