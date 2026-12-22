@@ -31,11 +31,10 @@ describe('the font files of the basic faces', () => {
 
 		await mkdir(path.join(dir, 'button'))
 
-		await writeFile(path.join(dir, 'button', 'index.html'), makePage(FACE))
-
-		await writeFile(path.join(dir, 'about.html'), '<html><head></head></html>')
-
-		writeFontFiles(dir, '/docs/')
+		await writeFile(
+			path.join(dir, 'button', 'index.html'),
+			makePage(writeFontFiles(FACE, dir, '/docs/')),
+		)
 	})
 
 	afterAll(() => rm(dir, { recursive: true, force: true }))
@@ -60,8 +59,6 @@ describe('the font files of the basic faces', () => {
 		expect(await readFile(path.join(dir, url.replace('/docs/', '')))).toEqual(
 			Buffer.from(BYTES, 'base64'),
 		)
-
-		expect(await readFile(path.join(dir, 'about.html'), 'utf8')).toBe('<html><head></head></html>')
 	})
 
 	it('keeps the bytes for a reader with no file, and prefetches the file', async () => {
