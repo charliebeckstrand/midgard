@@ -6,14 +6,17 @@ import { sameElements } from '../../utilities/same-elements'
  *
  * @param known - Each value that the group held, in order.
  * @param held - The values that the group holds now.
- * @returns `known` while it holds `held` in the same order. Otherwise a value
- * from outside came in, so `held` comes first, and the other known values follow.
+ * @returns A list that has `held` in its own order. A new value goes last. When
+ * `held` has the known values in another order, a value from outside came in, so
+ * `held` comes first and the other known values follow.
  * @internal
  */
 export function mergeOrder<T>(known: readonly T[], held: readonly T[]): readonly T[] {
-	const kept = known.filter((entry) => held.includes(entry))
+	const merged = [...known, ...held.filter((entry) => !known.includes(entry))]
 
-	if (sameElements(kept, held)) return known
+	const kept = merged.filter((entry) => held.includes(entry))
+
+	if (sameElements(kept, held)) return merged
 
 	return [...held, ...known.filter((entry) => !held.includes(entry))]
 }

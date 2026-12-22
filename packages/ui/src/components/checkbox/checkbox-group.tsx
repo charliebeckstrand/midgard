@@ -1,7 +1,7 @@
 'use client'
 
 import type { ComponentProps } from 'react'
-import { useCallback, useMemo, useRef } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { ToggleGroup } from '../../primitives/toggle/toggle-group'
@@ -129,16 +129,20 @@ export function CheckboxGroup<T extends string | number = string>({
 	// again its place back.
 	const order = useRef<readonly T[]>([])
 
+	useLayoutEffect(() => {
+		order.current = mergeOrder(order.current, current ?? [])
+	}, [current])
+
 	const toggle = useCallback(
 		(item: unknown, checked: boolean) => {
 			setValue((previous = []) => {
+				if (!checked) return previous.filter((entry) => !Object.is(entry, item))
+
 				const known = mergeOrder(order.current, previous)
 
-				order.current = !checked || known.includes(item as T) ? known : [...known, item as T]
+				const all = known.includes(item as T) ? known : [...known, item as T]
 
-				return order.current.filter((entry) =>
-					Object.is(entry, item) ? checked : previous.includes(entry),
-				)
+				return all.filter((entry) => Object.is(entry, item) || previous.includes(entry))
 			})
 
 			setTouched()

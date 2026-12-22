@@ -1,10 +1,11 @@
 import type { ReactElement } from 'react'
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { Button } from '../../components/button'
 import { Checkbox, CheckboxField, CheckboxGroup } from '../../components/checkbox'
 import { Control } from '../../components/control'
 import { Description, Field, Label, Message } from '../../components/fieldset'
-import { Form } from '../../modules/form'
+import { Form, useFormActions } from '../../modules/form'
 import {
 	act,
 	bySlot,
@@ -223,6 +224,32 @@ describe('CheckboxGroup value', () => {
 		expect(probe).toHaveTextContent('olives,cheese')
 
 		expect(probe).toHaveAttribute('data-dirty', 'false')
+	})
+
+	it('keeps the default order through a write from outside', async () => {
+		const user = setupUser()
+
+		function Clear() {
+			const actions = useFormActions()
+
+			return <Button onClick={() => actions?.setValue('toppings', [])}>Clear</Button>
+		}
+
+		renderUI(
+			<Form defaultValues={{ toppings: ['olives', 'cheese'] }}>
+				<Toppings name="toppings" />
+				<FieldProbe name="toppings" />
+				<Clear />
+			</Form>,
+		)
+
+		await user.click(screen.getByRole('button', { name: 'Clear' }))
+
+		await user.click(screen.getByRole('checkbox', { name: 'Cheese' }))
+
+		await user.click(screen.getByRole('checkbox', { name: 'Olives' }))
+
+		expect(getFieldProbe('toppings')).toHaveAttribute('data-dirty', 'false')
 	})
 
 	it('takes the order of a value from outside', async () => {
