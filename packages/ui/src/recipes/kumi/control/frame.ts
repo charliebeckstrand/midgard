@@ -34,10 +34,9 @@ export const chrome = [...layers, ...frameRadius]
 
 /**
  * The chrome of a `soft` frame: the soft stack and the radius. A soft frame has
- * no inset fill, so it hides its `::before`. Each `before:` class, such as the
- * radius of the fill or a join of a Group, gives the box a `::before` with no
- * position. Shown, that box would take a cell of the grid of a wrapped
- * TagInput.
+ * no inset fill, so it hides its `::before`. The `before:` class of the radius
+ * of the fill gives the box a `::before` with no position. Shown, that box would
+ * take a cell of the grid of a wrapped TagInput.
  */
 export const softChrome = [...softLayers, ...frameRadius, 'before:hidden']
 

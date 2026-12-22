@@ -2,7 +2,7 @@ import { ChevronDown } from 'lucide-react'
 import { Button } from 'ui/button'
 import { DatePicker } from 'ui/date-picker'
 import { Group } from 'ui/group'
-import { Icon } from 'ui/icon'
+import { IconButton } from 'ui/icon-button'
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from 'ui/menu'
 import { Stack } from 'ui/structure/stack'
@@ -14,9 +14,7 @@ export default function WithMenuAndPickers() {
 				<Button variant="outline">Save</Button>
 				<Menu placement="bottom-end">
 					<MenuTrigger>
-						<Button variant="outline" aria-label="More save options">
-							<Icon icon={<ChevronDown />} />
-						</Button>
+						<IconButton variant="outline" aria-label="More save options" icon={<ChevronDown />} />
 					</MenuTrigger>
 					<MenuContent>
 						<MenuItem>

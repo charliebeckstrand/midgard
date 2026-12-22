@@ -165,6 +165,7 @@ describe('Group joins (real browser)', () => {
 
 		expect(corners(bottom as HTMLElement)).toEqual([flat, flat, flat, round])
 	})
+
 	// The root of each one is a `contents` wrapper, which has no box of its own.
 	const wrapped: Record<string, [slot: string, child: ReactElement]> = {
 		Menu: [
