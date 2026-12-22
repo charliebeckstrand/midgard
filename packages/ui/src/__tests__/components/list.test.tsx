@@ -11,6 +11,7 @@ import { Portal } from '../../primitives/portal/portal'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { DensityProvider } from '../../providers/density'
+import { sen } from '../../recipes/kiso'
 import {
 	allBySlot,
 	ariaTarget,
@@ -1377,6 +1378,12 @@ describe('the move menu of ListHandle', () => {
 		expect(handle).toHaveAttribute('aria-hidden', 'true')
 
 		expect(handle).toHaveAttribute('data-disabled')
+	})
+
+	it('shows the focus ring of the library on the handle', () => {
+		const { container } = renderUI(<SortableList onReorder={vi.fn()} />)
+
+		expect(getSlot(row(container, 'a'), 'list-handle')).toHaveClass(...sen.focus.inset)
 	})
 
 	it('opens no menu in a locked scope, and keeps the tab stop', async () => {

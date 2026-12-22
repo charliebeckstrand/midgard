@@ -9,7 +9,7 @@ import { frames, present, renderUI, screen } from '../../helpers'
  * 44 px. The rows have no gap, so a hit area stops at the edge of its row.
  */
 describe('group editor hit areas on a touch screen (real browser)', () => {
-	it('keeps the hit areas of the move buttons of two adjacent rows apart', async () => {
+	it('keeps the hit areas of the grips of two adjacent rows apart', async () => {
 		renderUI(
 			<GridGroupManager
 				groups={[{ id: 'one', title: 'One', columns: ['first', 'last'] }]}

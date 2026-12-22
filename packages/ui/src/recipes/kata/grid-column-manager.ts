@@ -12,10 +12,9 @@ export const k = defineKata({
 		// row's drag grip sits (`px-3 -ms-3 -me-3`), so the checkboxes line up across
 		// the prepended, scrolling, and appended groups.
 		lead: [flex.inline, 'flex-none', 'justify-center', 'px-3', '-ms-3', '-me-3'],
-		// The pin control and the move control of a row: flush icon buttons, so the
-		// glyphs line up with the row. Two controls side by side, or in adjacent rows,
-		// are closer than the touch floor. The hit area (`TouchTarget`) thus stays on
-		// the box of the button.
+		// The pin control of a row: a flush icon button, so the glyph lines up with
+		// the row. Two controls in adjacent rows are closer than the touch floor. The
+		// hit area (`TouchTarget`) thus stays on the box of the button.
 		pin: 'touch-gap-0',
 		// Static, non-interactive glyph: the lock on a locked row (an immutable
 		// freeze), or the pin indicator on a frozen
