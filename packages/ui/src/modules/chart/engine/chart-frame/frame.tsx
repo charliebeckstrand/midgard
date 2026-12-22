@@ -57,7 +57,7 @@ import { ChartEntryContext, useChartEntry } from '../use-chart-entry'
 import type { ChartFrameBox } from '../use-chart-frame-sizing'
 import type { ChartCursorPoint, ChartFocusTargets } from '../use-chart-keyboard'
 import { useChartKeyboard } from '../use-chart-keyboard'
-import { useChartMenuReadsMark } from '../use-chart-menu-shown'
+import { useChartMenuReadsMark } from '../use-chart-menu'
 
 /** The stable no-op the keyboard takes when its stops name no single series. @internal */
 function ignoreActiveSeries(_series: number | null): void {}

@@ -24,7 +24,7 @@ import { chartMenuDefaultKeys, chartMenuEntries } from './chart-menu-entries'
 import { chartMenuName, chartMessages } from './chart-messages'
 import { ChartFullscreenContext } from './context'
 import type { ChartReadoutSource } from './types'
-import { resolveChartContextMenu, useChartMenuShown } from './use-chart-menu-shown'
+import { resolveChartContextMenu, useChartMenuShown } from './use-chart-menu'
 
 /**
  * The mark the pointer was over when the right-click landed. A menu item can act on that mark,
