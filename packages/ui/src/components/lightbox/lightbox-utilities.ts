@@ -579,7 +579,8 @@ export function zoomView(
  * The view that a pan of `dx` and `dy` from `view` paints. Past the limits of
  * {@link constrainView}, the photo follows the finger at
  * {@link SWIPE_EDGE_RESISTANCE} of its travel, as the track does past the
- * first or the last photo.
+ * first or the last photo. A `view` that a hold caught past the limits is such
+ * a paint, so the pan goes on from the travel that gives it.
  *
  * @internal
  */
@@ -590,13 +591,18 @@ export function panView(
 	photo: LightboxBox,
 	stage: Size,
 ): LightboxView {
-	const moved = { ...view, x: view.x + dx, y: view.y + dy }
+	// Scales the part of `at` that is past the limits.
+	const scalePast = (at: LightboxView, factor: number): LightboxView => {
+		const held = constrainView(at, photo, stage)
 
-	const held = constrainView(moved, photo, stage)
-
-	return {
-		scale: held.scale,
-		x: held.x + (moved.x - held.x) * SWIPE_EDGE_RESISTANCE,
-		y: held.y + (moved.y - held.y) * SWIPE_EDGE_RESISTANCE,
+		return {
+			scale: held.scale,
+			x: held.x + (at.x - held.x) * factor,
+			y: held.y + (at.y - held.y) * factor,
+		}
 	}
+
+	const from = scalePast(view, 1 / SWIPE_EDGE_RESISTANCE)
+
+	return scalePast({ ...from, x: from.x + dx, y: from.y + dy }, SWIPE_EDGE_RESISTANCE)
 }
