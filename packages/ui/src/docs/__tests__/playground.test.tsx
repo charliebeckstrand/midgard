@@ -513,8 +513,6 @@ describe('ExamplePlayground', () => {
 		).toThrow('the prop max has a start but no choice field')
 	})
 
-	// A value with no word, such as `16/9`, is code. On a right-to-left page
-	// with no `dir`, it shows as `9/16`.
 	it('keeps a code word in lowercase, in the field and in its options', () => {
 		const api: BarrelApi = {
 			Thing: {
@@ -543,6 +541,8 @@ describe('ExamplePlayground', () => {
 		expect(screen.getByRole('option', { name: /^alertdialog/ })).toBeInTheDocument()
 	})
 
+	// A value with no word, such as `16/9`, is code. On a right-to-left page
+	// with no `dir`, it shows as `9/16`.
 	it('keeps a value with no word left to right, in the field and in its options', () => {
 		const api: BarrelApi = {
 			Thing: {
