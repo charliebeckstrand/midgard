@@ -19,7 +19,7 @@ Node runs each script with its own type stripping, with no other runner.
 Node adds no extension to a specifier and loads no index of a folder.
 Thus each relative import that a script reaches at run time names its `.ts` file in full, and a script reaches no `.tsx` file.
 The walk also reaches files in `src`, such as `server/root-marks.ts`.
-`node-scripts-boundary.test.ts` holds the rule.
+`node-scripts-boundary.test.ts` holds the rule, also for each Tailwind plugin that `ui/tailwind.css` loads.
 
 ---
 

@@ -14,6 +14,11 @@ import { uiRoot } from '../helpers/walk-source'
 // runtime imports from each entry and reads each specifier. The walk reaches
 // files in `src`, such as `server/root-marks.ts`, so those files answer to the
 // same rule. A type-only import is erased, so it needs no extension.
+//
+// Tailwind also loads each `@plugin` of `ui/tailwind.css` with the `import()` of
+// Node. When that import fails, Tailwind loads Babel to compile the plugin. The
+// CSS stays correct, but each build and each dev server starts later. So the
+// walk starts from each plugin too.
 
 /** The entry of each script that Node runs, such as `scripts/docs/server.ts`. */
 function nodeEntries(): string[] {
@@ -28,7 +33,18 @@ function nodeEntries(): string[] {
 	return [...new Set(entries)].sort().map((entry) => join(uiRoot, entry))
 }
 
-/** One reason for each way that a file of a script graph breaks the rule. */
+/** The file of each Tailwind plugin that `ui/tailwind.css` loads, such as `src/core/touch/gap.ts`. */
+function pluginEntries(): string[] {
+	const folder = join(uiRoot, 'styles')
+
+	const stylesheet = readFileSync(join(folder, 'tailwind.css'), 'utf8')
+
+	return [...stylesheet.matchAll(/^@plugin\s+'([^']+)'/gm)].map((match) =>
+		join(folder, match[1] as string),
+	)
+}
+
+/** One reason for each way that a file that Node loads breaks the rule. */
 function nodeBreaches(file: string): string[] {
 	const reasons: string[] = []
 
@@ -46,12 +62,16 @@ function nodeBreaches(file: string): string[] {
 }
 
 describe('node scripts boundary', () => {
-	const entries = nodeEntries()
+	const scripts = nodeEntries()
 
-	const graph = [...runtimeFiles(entries)].sort()
+	const plugins = pluginEntries()
 
-	it('reads the entry of each script that Node runs', () => {
-		expect(entries.length).toBeGreaterThan(0)
+	const graph = [...runtimeFiles([...scripts, ...plugins])].sort()
+
+	it('reads the entry of each script that Node runs, and each Tailwind plugin', () => {
+		expect(scripts.length).toBeGreaterThan(0)
+
+		expect(plugins.length).toBeGreaterThan(0)
 	})
 
 	it('reaches no .tsx file and no relative import without an extension', () => {
