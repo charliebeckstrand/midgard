@@ -695,6 +695,14 @@ describe('the address of a playground', () => {
 		expect(instanceProps()).toEqual({})
 	})
 
+	it('gives a choice field with a default its start for an empty parameter', () => {
+		visit('/?disabled')
+
+		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} />)
+
+		expect(screen.getByRole('combobox', { name: 'Disabled' })).toHaveTextContent('Off')
+	})
+
 	it('writes each pick to the address, keeps the other parameters and the hash, and removes a pick of the start', () => {
 		visit('/?debug#playground')
 
@@ -882,6 +890,14 @@ describe('the address of a playground', () => {
 		expect(onRecoverableError).not.toHaveBeenCalled()
 
 		expect(instanceProps()).toEqual({ max: 50 })
+	})
+
+	it('shows no row for a playground with no field', () => {
+		const api: BarrelApi = { Thing: { name: 'Thing', props: [], events: [] } }
+
+		const { container } = renderInRouter(<ExamplePlayground of={ThingPlayground} api={api} />)
+
+		expect(container.querySelector(`[${FIELDS_ATTRIBUTE}]`)).toBeNull()
 	})
 
 	it('names its fields in the markup, so the docs server knows its picks', () => {

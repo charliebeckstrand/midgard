@@ -5,7 +5,6 @@ import { Badge } from 'ui/badge'
 import { cn } from 'ui/core'
 import { useScrollRegion } from 'ui/hooks'
 import { Input } from 'ui/input'
-import { Listbox, ListboxDescription, ListboxLabel, ListboxOption, ListboxText } from 'ui/listbox'
 import { NumberInput } from 'ui/number-input'
 import { useDensityStep } from 'ui/primitives/density'
 import type { IntlShape, MessageDescriptor } from 'ui/primitives/intl'
@@ -23,6 +22,8 @@ import { FIELDS_ATTRIBUTE } from '../picks-marks.ts'
 import { useRenderedSearch } from '../use-rendered-search.ts'
 import type { FrameOptions } from './example.tsx'
 import { ExampleFrame, getMeta } from './example.tsx'
+import type { PickerOption } from './example-picker.tsx'
+import { ExamplePicker, FieldLabel } from './example-picker.tsx'
 import type { ChoiceField, Field, FreeField, Value, Values } from './example-playground-fields.ts'
 import {
 	buildFields,
@@ -32,7 +33,6 @@ import {
 	withStep,
 } from './example-playground-fields.ts'
 import { readPicks, replaceSearch } from './example-playground-search.ts'
-import { FieldLabel } from './use-demo-controls.tsx'
 
 /** The props of the instance, from {@link buildProps}. */
 type Props = { readonly [prop: string]: Value }
@@ -121,6 +121,7 @@ const SIZE_CLASS_NAMES: Readonly<Record<string, MessageDescriptor>> = defineMess
  * hide controls from a desktop reader. A wrapped row does not overflow, so it
  * is not a tab stop. The row names its `fields` for the docs server, which
  * renders the picks of an address only for these names (`picks-marks.ts`).
+ * A playground with no field has no row.
  */
 function Rail({
 	label,
@@ -132,6 +133,9 @@ function Rail({
 	children: ReactNode
 }) {
 	const regionRef = useScrollRegion({ label })
+
+	// An empty row still has the gap of the column under the title.
+	if (fields.length === 0) return null
 
 	return (
 		<Flex
@@ -280,13 +284,22 @@ function applyRanges(fields: readonly Field[], ranges: Ranges): readonly Field[]
 	})
 }
 
-/** Tells if `value` is a value of `field`. An omitted value is, unless the field is required. */
+/** Tells if a choice field has the option "None", which omits the prop. */
+function isUnsettable(field: ChoiceField): boolean {
+	return field.default === undefined && !field.required
+}
+
+/**
+ * Tells if `value` is a value of `field`. An omitted value is one for a free
+ * field, and for a choice field that has the option "None": the field of an
+ * optional prop with no default.
+ */
 function accepts(field: Field, value: Value | undefined): boolean {
 	if (field.kind !== 'choice') {
 		return value === undefined || typeof value === (field.kind === 'number' ? 'number' : 'string')
 	}
 
-	if (value === undefined) return !field.required
+	if (value === undefined) return isUnsettable(field)
 
 	const key = JSON.stringify(value)
 
@@ -476,77 +489,37 @@ function FieldPicker({
 	// The option of the omitted prop has a "Default" badge. When the omitted
 	// prop is no value, such as an Alert with no severity, that option is
 	// "None". A required prop cannot be omitted.
-	const unset = field.default === undefined && !field.required
+	const unset = isUnsettable(field)
 
-	const options = [
-		...(unset
-			? [
-					{
-						key: UNSET,
-						label: intl.formatMessage(messages.none),
-						description: undefined,
-						fallback: true,
-						code: false,
-					},
-				]
-			: []),
+	const badge = (
+		<Badge size={stepDown(step)} variant="soft" color="blue">
+			{intl.formatMessage(messages.default)}
+		</Badge>
+	)
+
+	const options: PickerOption[] = [
+		...(unset ? [{ key: UNSET, label: intl.formatMessage(messages.none), suffix: badge }] : []),
 		...field.values.map((option) => ({
 			key: JSON.stringify(option),
 			label: formatLabel(intl, option),
-			// The option of a value for each breakpoint describes its rule under the label.
-			description: typeof option === 'object' ? formatRule(intl, option) : undefined,
-			fallback: option === field.default,
 			// A value with no word, such as `16/9`, shows as written, so it is code.
 			code: typeof option === 'string' && !isWord(option),
+			// The option of a value for each breakpoint describes its rule under the label.
+			description: typeof option === 'object' ? formatRule(intl, option) : undefined,
+			suffix: option === field.default && badge,
 		})),
 	]
 
-	// A code value is left-to-right text, as in ui `Code`.
-	const show = (option: (typeof options)[number]) =>
-		option.code ? (
-			<span translate="no" dir="ltr">
-				{option.label}
-			</span>
-		) : (
-			option.label
-		)
-
 	return (
-		<Listbox<string>
-			aria-label={name}
+		<ExamplePicker
+			label={name}
+			options={options}
 			value={value === undefined ? UNSET : JSON.stringify(value)}
-			displayValue={(key) => {
-				const option = options.find((candidate) => candidate.key === key)
-
-				return option ? show(option) : key
-			}}
-			prefix={<FieldLabel label={name} />}
-			placement="bottom-auto"
 			className={getMediaClass(field)}
-			onValueChange={(key) => {
-				if (key) onValueChange(field.values.find((option) => JSON.stringify(option) === key))
-			}}
-		>
-			{options.map((option) => (
-				<ListboxOption key={option.key} value={option.key}>
-					<Flex gap="sm" align={option.description === undefined ? undefined : 'start'}>
-						{option.description === undefined ? (
-							<ListboxLabel>{show(option)}</ListboxLabel>
-						) : (
-							<ListboxText>
-								<ListboxLabel>{show(option)}</ListboxLabel>
-								<ListboxDescription>{option.description}</ListboxDescription>
-							</ListboxText>
-						)}
-						{option.fallback && (
-							<Badge size={stepDown(step)} variant="soft" color="blue">
-								{intl.formatMessage(messages.default)}
-							</Badge>
-						)}
-					</Flex>
-				</ListboxOption>
-			))}
-		</Listbox>
+			onValueChange={(key) =>
+				onValueChange(field.values.find((option) => JSON.stringify(option) === key))
+			}
+		/>
 	)
 }
 
