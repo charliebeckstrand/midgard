@@ -312,7 +312,7 @@ describe('NumberInput', () => {
 			<Form
 				defaultValues={{ qty: 1 }}
 				validateOn="touched"
-				validate={({ qty }) => (qty > 1 ? { qty: 'Too many' } : {})}
+				validate={{ qty: (qty) => (qty > 1 ? 'Too many' : undefined) }}
 			>
 				<NumberInput name="qty" />
 				<FieldProbe name="qty" />
