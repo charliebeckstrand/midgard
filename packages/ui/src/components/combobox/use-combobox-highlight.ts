@@ -8,7 +8,6 @@ import {
 	resolveVirtualItemIndex,
 	setVirtualActive,
 	setVirtualActiveIndexed,
-	virtualTopMatchIndex,
 } from '../../hooks/a11y/use-a11y-roving'
 import { useVirtualHighlight } from '../../hooks/a11y/use-virtual-highlight'
 import { OPTION_SELECTOR } from './combobox-constants'
@@ -19,12 +18,9 @@ import { OPTION_SELECTOR } from './combobox-constants'
  * empty, and so does an arrow-key open with nothing selected. Single mode
  * only: `multiple` carries no single selection.
  *
- * A registered `source` with no selected option in the document seats the first
- * option that `isDisabled` does not mark (`virtualTopMatchIndex`). A windowed
- * list always holds the selected option that `isSelected` names. Without the
- * prop, it holds a selected option only in view. The key is an explicit move, so
- * this does not seed the top match (`seedVirtualTopMatch`), which clears the
- * highlight on a device with no hover.
+ * A registered `source` follows the same rule, so the length of a list does not
+ * change its open. A windowed list always holds the selected option that
+ * `isSelected` names. Without the prop, it holds a selected option only in view.
  *
  * @internal
  */
@@ -41,13 +37,7 @@ export function highlightSelection(
 	if (source) {
 		const index = resolveVirtualItemIndex(source, items[selectedIndex]?.id)
 
-		setVirtualActiveIndexed(
-			node,
-			source,
-			index === -1 ? virtualTopMatchIndex(source) : index,
-			inputRef,
-			{ ariaSelected: false },
-		)
+		setVirtualActiveIndexed(node, source, index, inputRef, { ariaSelected: false })
 
 		return
 	}
