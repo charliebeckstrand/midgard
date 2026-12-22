@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import type { HighlightProps, HighlightWord } from '../../components/highlight'
 import { Highlight, HighlightText } from '../../components/highlight'
-import { act, allBySlot, getSlot, renderUI } from '../helpers'
+import { k as highlight } from '../../recipes/kata/highlight'
+import { act, allBySlot, getSlot, renderUI, waitFor } from '../helpers'
 
 /** The box of the glyphs of `word`, with no padding of its box and with no mark. */
 function glyphs(word: Node): DOMRect {
@@ -41,13 +42,17 @@ function renderLit(
 
 	const audio = media.current as HTMLAudioElement
 
-	Object.defineProperty(audio, 'currentTime', { value: time, configurable: true })
+	const seek = (to: number) => {
+		Object.defineProperty(audio, 'currentTime', { value: to, configurable: true })
 
-	act(() => {
-		audio.dispatchEvent(new Event('seeked'))
-	})
+		act(() => {
+			audio.dispatchEvent(new Event('seeked'))
+		})
+	}
 
-	return { ...view, words: spans, before }
+	seek(time)
+
+	return { ...view, words: spans, before, seek }
 }
 
 /**
@@ -180,6 +185,167 @@ describe('the lit word of a Highlight (real browser)', () => {
 		expect(lines).toBeGreaterThan(0)
 	})
 
+	it.each(['outline', 'underline'] as const)(
+		'shows the cue of the %s in the box that the mark takes',
+		async (variant) => {
+			const { words, before, seek } = renderLit(
+				[{ text: 'and', start: 0, end: 1 }],
+				// Past the last word, so no mark travels to the word.
+				2,
+				<p className="text-zinc-500">
+					<HighlightText text="slow and steady" />
+				</p>,
+				variant,
+			)
+
+			const [slow, and] = words as [HTMLElement, HTMLElement]
+
+			const place = () => {
+				const { left, top, width, height, borderRadius, backgroundColor } = getComputedStyle(
+					and.firstElementChild as Element,
+				)
+
+				return { box: { left, top, width, height, borderRadius }, backgroundColor }
+			}
+
+			expect(and.firstElementChild).toBeNull()
+
+			await userEvent.hover(and)
+
+			const cue = place()
+
+			// The cue is not a Mark, so it does not travel.
+			expect(allBySlot(and, 'mark')).toHaveLength(0)
+
+			// Only the outline sets the ink of the word.
+			expect(getComputedStyle(and).color === getComputedStyle(slow).color).toBe(
+				variant === 'underline',
+			)
+
+			expect(words.map((word) => glyphs(word).toJSON())).toEqual(before)
+
+			seek(0.5)
+
+			const mark = place()
+
+			expect(and.childElementCount).toBe(1)
+
+			expect(mark.box).toEqual(cue.box)
+
+			expect(mark.backgroundColor).not.toBe(cue.backgroundColor)
+
+			await userEvent.hover(slow)
+
+			expect(slow.childElementCount).toBe(1)
+		},
+	)
+
+	it('shows a cue on each line of a word that breaks', async () => {
+		const { words } = renderLit(
+			[{ text: 'none', start: 0, end: 1 }],
+			2,
+			<p className="w-16">
+				<HighlightText text="slow-co-operative" />
+			</p>,
+		)
+
+		const word = words[0] as HTMLElement
+
+		const lines = [...word.getClientRects()]
+
+		expect(lines.length).toBeGreaterThan(1)
+
+		await userEvent.hover(word, { position: { x: 8, y: 8 } })
+
+		const tops = [...word.children].map((line) => line.getBoundingClientRect().top)
+
+		expect(tops).toEqual(lines.map(({ top }) => top))
+
+		expect(allBySlot(word, 'mark')).toHaveLength(0)
+
+		const cue = highlight().cue
+
+		expect([...word.children].map((line) => line.firstElementChild?.className)).toEqual(
+			lines.map(() => cue),
+		)
+	})
+
+	it('shows no cue for a finger, or on a word outside a Highlight', async () => {
+		const { words } = renderPressable()
+
+		const plain = renderUI(<HighlightText text="slow" />)
+
+		const enter = (word: HTMLElement, pointerType: string) =>
+			act(() => {
+				word.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType }))
+			})
+
+		enter(words[0] as HTMLElement, 'touch')
+
+		enter(allBySlot(plain.container, 'highlight-word')[0] as HTMLElement, 'mouse')
+
+		expect(words[0]?.firstElementChild).toBeNull()
+
+		// The ink of the outline comes with the cue, so a finger does not set it.
+		expect(words[0]?.className).toBe(words[2]?.className)
+
+		expect(getSlot(plain.container, 'highlight-word').firstElementChild).toBeNull()
+
+		enter(words[2] as HTMLElement, 'pen')
+
+		expect(words[2]?.childElementCount).toBe(1)
+
+		// The same event of a mouse shows the cue.
+		enter(words[1] as HTMLElement, 'mouse')
+
+		expect(words[1]?.firstElementChild).not.toBeNull()
+
+		act(() => {
+			words[1]?.dispatchEvent(
+				new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse' }),
+			)
+		})
+
+		expect(words[1]?.firstElementChild).toBeNull()
+	})
+
+	it('shows no cue on a word that returns after the text removed it under the pointer', () => {
+		const read = (text: string) => (
+			<Highlight words={[]} media={{ current: null }}>
+				<HighlightText text={text} />
+			</Highlight>
+		)
+
+		const { container, rerender } = renderUI(read('slow and steady'))
+
+		act(() => {
+			allBySlot(container, 'highlight-word')[2]?.dispatchEvent(
+				new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }),
+			)
+		})
+
+		expect(allBySlot(container, 'highlight-word')[2]?.childElementCount).toBe(1)
+
+		rerender(read('slow'))
+
+		rerender(read('slow and steady'))
+
+		expect(allBySlot(container, 'highlight-word')[2]?.childElementCount).toBe(0)
+	})
+
+	it('keeps the hue of an aurora cue in phase with the mark', async () => {
+		const { words } = renderPressable({ color: 'aurora' })
+
+		const word = words[1] as HTMLElement
+
+		await userEvent.hover(word)
+
+		const turns = () =>
+			word.getAnimations({ subtree: true }).map((animation) => animation.startTime)
+
+		await waitFor(() => expect(turns()).toEqual([0]))
+	})
+
 	it('selects no word on the double click that plays it', async () => {
 		const { media, words } = renderPressable()
 
@@ -229,8 +395,10 @@ function makeMedia() {
  */
 function renderPressable({
 	media = makeMedia(),
+	color,
 }: {
 	media?: ReturnType<typeof makeMedia> | null
+	color?: HighlightProps['color']
 } = {}) {
 	const ref = { current: media }
 
@@ -241,6 +409,7 @@ function renderPressable({
 				{ text: 'and', start: 1, end: 2 },
 			]}
 			media={ref}
+			color={color}
 		>
 			<p>
 				<HighlightText text="slow and steady" /> <span>caption</span>

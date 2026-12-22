@@ -79,6 +79,43 @@ describe('Highlight outline', () => {
 	})
 })
 
+describe('Highlight word under the pointer', () => {
+	/** `className` with half of the alpha of its color. A color with no alpha has all of it. */
+	const mute = (className: string): string => {
+		const alpha = /(\/)([\d.]+)(\)?\]?)$/
+
+		if (!/(?:^|:)(?:bg|outline)-(?:\[|[a-z]+-\d)/.test(className)) return className
+
+		if (alpha.test(className)) {
+			return className.replace(
+				alpha,
+				(_, slash, value, end) => `${slash}${Number(value) / 2}${end}`,
+			)
+		}
+
+		return className.endsWith(')]') ? className.replace(/\)\]$/, '/0.5)]') : `${className}/50`
+	}
+
+	describe.each(['outline', 'underline'] as const)('%s', (variant) => {
+		it.each([...solid, 'aurora'] as const)('shows the mark in %s at half its alpha', (color) => {
+			const { mark, cue } = highlight({ variant, color })
+
+			// The `Mark` component gives these classes to the mark.
+			const place = ['pointer-events-none', 'absolute', 'inset-0']
+
+			expect(cue.split(' ').toSorted()).toEqual([...place, ...mark.split(' ').map(mute)].toSorted())
+		})
+	})
+
+	it('sets the ink of the lit word with the outline', () => {
+		const classes = highlight({ hovered: true, variant: 'outline' }).base.split(' ')
+
+		expect(classes).toContain(ink.light)
+
+		expect(classes).toContain(`dark:${ink.dark}`)
+	})
+})
+
 describe('Highlight underline', () => {
 	describe.each(solid)('%s', (color) => {
 		const classes = highlight({ variant: 'underline', color }).mark
