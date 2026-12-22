@@ -65,8 +65,10 @@ export type MapSkeletonProps = {
 	 * The skeleton cannot count the entries of the map that comes, so it does not
 	 * follow the default of the `legend` of the plat.
 	 *
-	 * With a legend, `className` goes on the frame, as on the plat. A height class
-	 * there is the height of the plot and the legend together.
+	 * With a legend, `className` goes on the frame, as on the plat. With a top or a
+	 * bottom legend, a height class there is the height of the plot and the legend
+	 * together. A side legend gives the plot a ratio, so a height class does not
+	 * match a plat with a fixed `height`.
 	 * @defaultValue false
 	 */
 	legend?: boolean | MapLegendPlacement
@@ -98,7 +100,8 @@ export function MapSkeleton({
 	// would share the number and duplicate the policy over it.
 	// No height of its own: a fixed-height plat is mirrored with `aspectRatio={false}`
 	// and a height class, which is the same statement made once rather than a
-	// second prop saying it again. With a legend, that height holds the legend too.
+	// second prop saying it again. With a top or a bottom legend, that height holds
+	// the legend too. A fixed-height plat with a side legend has no mirror here.
 	const sizing = mapFrameSizing(
 		undefined,
 		aspectRatio ?? 'auto',
