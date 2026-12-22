@@ -21,6 +21,7 @@ import { TimeAgo } from '../../components/time-ago'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'
 import { resolveTooltip } from '../../components/tooltip/tooltip-prop'
 import { renderUI, screen, setupUser, waitFor } from '../helpers'
+import { attach } from '../helpers/attach'
 
 describe('resolveTooltip', () => {
 	it('gives no tooltip for a value with no content', () => {
@@ -345,6 +346,16 @@ describe('Button tooltip', () => {
 		screen.getByTestId('draft').style.display = 'block'
 
 		await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent(/^Save draft$/))
+
+		attach(document.createElement('style')).textContent = '.not-shown { display: none }'
+
+		screen.getByTestId('draft').removeAttribute('style')
+
+		await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent(/^Save draft$/))
+
+		screen.getByTestId('draft').classList.add('not-shown')
+
+		await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent(/^Save$/))
 	})
 
 	it('shows no panel for `true` on a trigger with no name', async () => {

@@ -6,7 +6,7 @@ import { querySlot } from '../../utilities/query-slot'
 /**
  * The name of a part of the board: the name that `el` gives itself, else its
  * text. A card and a header also hold controls, such as a handle or a menu
- * button, and the `aria-label` of a control is not a part of the name.
+ * button. The `aria-label` of a control is not a part of the name.
  */
 const partName = (el: Element | null | undefined) =>
 	el ? (ownAccessibleName(el) ?? spokenText(el)) : ''

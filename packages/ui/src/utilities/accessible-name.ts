@@ -1,7 +1,7 @@
 /**
  * Best-effort accessible name of a DOM element: the names of its
  * `aria-labelledby` targets, else its `aria-label`, else the name from its
- * content. For imperative reads, e.g. naming a card/column when announcing a
+ * content. For imperative reads, e.g. naming a list item when announcing a
  * keyboard drag; not a substitute for the full accessible-name algorithm.
  *
  * @remarks `aria-labelledby` can hold a list of IDs. The names of the targets
