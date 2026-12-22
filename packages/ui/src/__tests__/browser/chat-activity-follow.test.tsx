@@ -220,6 +220,33 @@ describe.each([
 		expect(fromEnd(region)).toBeGreaterThan(1)
 	})
 
+	/** The glide moves with the size of the log, and a log that unmounts loses its size. */
+	it('leaves the region to the content that takes the place of the log during the glide', async () => {
+		const { container, rerender } = renderUI(frame(makeEvents(count)))
+
+		const region = getRegion(container)
+
+		await scrollToEnd(region)
+
+		rerender(frame(makeEvents(count + 1)))
+
+		await frames()
+
+		// Taller than each log, so its end is past the end that the glide went to.
+		rerender(
+			<DrawerBody style={{ height: 300, width: 360 }}>
+				<p style={{ height: 200 }}>The plan of the run.</p>
+				<div style={{ height: 40000 }} />
+			</DrawerBody>,
+		)
+
+		expect(getRegion(container)).toBe(region)
+
+		await frames(60)
+
+		expect(fromEnd(region)).toBeGreaterThan(1000)
+	})
+
 	it('stops when the reader scrolls toward the start, and follows again at the end', async () => {
 		const { container, rerender } = renderUI(frame(makeEvents(count)))
 
