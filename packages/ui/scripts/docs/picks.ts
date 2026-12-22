@@ -116,7 +116,7 @@ export async function readPicksBody(
 	const page = path.relative(root, path.dirname(file)).split(path.sep).join('/')
 
 	return bodies(key, async () => {
-		const rendered = await renderer.render(`/${page}${picks}`)
+		const rendered = await renderer.renderPage(`/${page}${picks}`)
 
 		// The cache does not keep a body that fails, so the next request tries again.
 		if (rendered === undefined) throw new Error(`docs: no render of /${page}${picks}`)

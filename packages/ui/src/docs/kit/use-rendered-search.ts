@@ -1,6 +1,5 @@
-import { useSyncExternalStore } from 'react'
 import { useLocation } from 'react-router'
-import { noopSubscribe } from '../../utilities/noop.ts'
+import { useHydrated } from 'ui/hooks'
 import { PICKS_CLASS } from './picks-marks.ts'
 
 /** Tells if the markup of the page has the picks of its address. A server renders the address that it gets. */
@@ -18,9 +17,9 @@ function hasPicks(): boolean {
 export function useRenderedSearch(): string {
 	const { search } = useLocation()
 
-	return useSyncExternalStore(
-		noopSubscribe,
-		() => window.location.search,
-		() => (hasPicks() ? search : ''),
-	)
+	const hydrated = useHydrated()
+
+	if (hydrated) return window.location.search
+
+	return hasPicks() ? search : ''
 }

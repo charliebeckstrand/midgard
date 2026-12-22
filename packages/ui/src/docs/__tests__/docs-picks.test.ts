@@ -20,7 +20,7 @@ const PAGE =
  * makes the render fail in a given way.
  */
 const BUNDLE = `
-const render = async (request) => {
+const handle = async (request) => {
 	const { pathname, search, searchParams } = new URL(request.url)
 	const label = searchParams.get('label')
 	if (label === 'slow') while (true) {}
@@ -30,7 +30,7 @@ const render = async (request) => {
 	return new Response('<html><head><link rel="stylesheet" href="/app.css"/></head><body>' + text + '</body></html>')
 }
 const route = { id: 'root', path: '/button', module: { default: () => null } }
-export const entry = { module: { default: render } }
+export const entry = { module: { default: handle } }
 export const routes = { root: route }
 export const assets = { entry: {}, routes: {}, url: '', version: '' }
 export const basename = '/'
@@ -45,30 +45,27 @@ export const ssr = false
 
 let folder = ''
 
-let root = ''
+/** The client directory of the build. */
+const root = () => path.join(folder, 'client')
 
-let bundle = ''
+/** The server bundle of the build. */
+const bundle = () => path.join(folder, 'server', 'index.js')
 
-let file = ''
+/** The page of the build. */
+const file = () => path.join(root(), 'button', 'index.html')
 
 beforeAll(async () => {
 	folder = await mkdtemp(path.join(tmpdir(), 'docs-picks-'))
 
-	root = path.join(folder, 'client')
+	await mkdir(path.dirname(file()), { recursive: true })
 
-	bundle = path.join(folder, 'server', 'index.js')
-
-	file = path.join(root, 'button', 'index.html')
-
-	await mkdir(path.dirname(file), { recursive: true })
-
-	await mkdir(path.dirname(bundle))
+	await mkdir(path.dirname(bundle()))
 
 	await writeFile(path.join(folder, 'package.json'), '{"type":"module"}')
 
-	await writeFile(file, PAGE)
+	await writeFile(file(), PAGE)
 
-	await writeFile(bundle, BUNDLE)
+	await writeFile(bundle(), BUNDLE)
 })
 
 afterAll(() => rm(folder, { recursive: true, force: true }))
@@ -85,7 +82,7 @@ describe('readPagePicks', () => {
 		['/button?count=10001', ''],
 		['/button?variant=outline&count=-1e9', ''],
 	])('reads the picks of %s as "%s"', async (target, picks) => {
-		expect(await readPagePicks(file, target)).toBe(picks)
+		expect(await readPagePicks(file(), target)).toBe(picks)
 	})
 })
 
@@ -104,30 +101,30 @@ describe('createPageRenderer', () => {
 	it.each(['slow', 'end', 'error', 'large'])(
 		'gives no page for a render that is "%s", and renders the next page',
 		async (label) => {
-			const renderer = createPageRenderer(bundle)
+			const renderer = createPageRenderer(bundle())
 
 			onTestFinished(() => renderer.close())
 
-			const page = () => renderer.render('/button?size=lg')
+			const page = () => renderer.renderPage('/button?size=lg')
 
 			// A worker that still starts gives no page, so each poll waits for its start.
 			await expect.poll(page).toContain('/button?size=lg')
 
-			expect(await renderer.render(`/button?label=${label}`)).toBeUndefined()
+			expect(await renderer.renderPage(`/button?label=${label}`)).toBeUndefined()
 
 			await expect.poll(page).toContain('/button?size=lg')
 		},
 	)
 
 	it('gives no page past its limit of pages', async () => {
-		const renderer = createPageRenderer(bundle, { pages: 2 })
+		const renderer = createPageRenderer(bundle(), { pages: 2 })
 
 		onTestFinished(() => renderer.close())
 
-		await expect.poll(() => renderer.render('/button')).toBeDefined()
+		await expect.poll(() => renderer.renderPage('/button')).toBeDefined()
 
 		const pages = await Promise.all(
-			['sm', 'md', 'lg'].map((size) => renderer.render(`/button?size=${size}`)),
+			['sm', 'md', 'lg'].map((size) => renderer.renderPage(`/button?size=${size}`)),
 		)
 
 		expect(pages).toEqual([
@@ -141,7 +138,7 @@ describe('createPageRenderer', () => {
 describe('a page with picks', () => {
 	/** Serves the build, and gives a function that reads a target with `headers`. */
 	async function serve() {
-		const { origin, server } = await serveDocs(0, 'localhost', root)
+		const { origin, server } = await serveDocs(0, 'localhost', root())
 
 		onTestFinished(() => {
 			server.close()

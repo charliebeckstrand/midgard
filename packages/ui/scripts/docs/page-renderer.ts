@@ -9,7 +9,7 @@ export type PageRenderer = {
 	 * The HTML of the page at `target`, a path with its search, or `undefined`
 	 * when the renderer cannot give it in time.
 	 */
-	render: (target: string) => Promise<string | undefined>
+	renderPage: (target: string) => Promise<string | undefined>
 	/** Stops the worker process. */
 	close: () => void
 }
@@ -106,7 +106,7 @@ export function createPageRenderer(
 	}
 
 	return {
-		render: (target) => {
+		renderPage: (target) => {
 			if (count >= pages) return Promise.resolve(undefined)
 
 			count++
