@@ -1,6 +1,7 @@
 import type { FormStateValue } from '../../../primitives/form/context'
 import { defineMessage } from '../../../primitives/intl/intl-messages'
 import type { IntlShape } from '../../../primitives/intl/types'
+import { sameValues } from '../../../utilities/same-values'
 
 /** The announcement of the active count of a filter bar, such as "2 filters active". */
 const activeFiltersMessage = defineMessage<{ count: number }>({
@@ -68,8 +69,8 @@ export function countActiveFilters(record: Record<string, unknown>): number {
  *
  * @remarks
  * A slot that is not set in both records is the same slot. A set value matches
- * by identity. An array or a `Date` with the same items as the default is thus
- * a change when it is a different object.
+ * as a field of a `Form` matches its default ({@link sameValues}). So a list
+ * that gets its default items back has nothing to clear.
  *
  * @internal
  */
@@ -80,7 +81,7 @@ export function hasFiltersToClear(
 	const set = (value: unknown) => (isFilterActive(value) ? value : undefined)
 
 	for (const name of new Set([...Object.keys(record), ...Object.keys(target)])) {
-		if (!Object.is(set(record[name]), set(target[name]))) return true
+		if (!sameValues(set(record[name]), set(target[name]))) return true
 	}
 
 	return false

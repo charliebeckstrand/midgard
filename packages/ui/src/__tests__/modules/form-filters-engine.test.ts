@@ -120,6 +120,16 @@ describe('hasFiltersToClear', () => {
 		expect(hasFiltersToClear({ status: 'all', tags }, { status: 'all', tags, q: '' })).toBe(false)
 	})
 
+	it('reads a list and a date that hold their default again as nothing to clear', () => {
+		expect(hasFiltersToClear({ tags: ['a', 'b'] }, { tags: ['a', 'b'] })).toBe(false)
+
+		expect(hasFiltersToClear({ from: new Date(0) }, { from: new Date(0) })).toBe(false)
+
+		expect(hasFiltersToClear({ tags: ['a'] }, { tags: ['a', 'b'] })).toBe(true)
+
+		expect(hasFiltersToClear({ from: new Date(1) }, { from: new Date(0) })).toBe(true)
+	})
+
 	it('reads a change from the default as something to clear', () => {
 		expect(hasFiltersToClear({ status: 'active' }, { status: 'all' })).toBe(true)
 
