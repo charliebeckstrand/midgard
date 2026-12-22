@@ -20,8 +20,8 @@ describe('the index of the docs search', () => {
 
 		const { rerender } = render(<Palette open />)
 
-		// Another file of the worker can open the palette first in the same
-		// language, and thus make the index before this test.
+		// Another file of the worker can open the palette first, and thus make the
+		// index before this test.
 		const first = addAll.mock.calls.length
 
 		expect(first).toBeLessThanOrEqual(1)

@@ -12,10 +12,9 @@ import { defineMessages, useIntl } from 'ui/primitives/intl'
 import { hasBrowserModifier } from '../../../utilities/modifier-keys.ts'
 import { sectionLabel } from '../../app/app-messages.ts'
 import { IconTile, SectionIcon } from '../../app/section-icon.tsx'
-import type { Matchable } from '../engine/index.ts'
-import type { SearchKind } from '../types.ts'
+import type { SearchEntry, SearchKind } from '../types.ts'
 import { useSearch } from './context.ts'
-import { findSection } from './entry-place.ts'
+import { findSection } from './find-section.ts'
 
 // One row of the results of the search: a tinted icon of the kind of the
 // entry, its label, and one short line below it.
@@ -55,7 +54,7 @@ const KIND_ICON: Readonly<Record<Exclude<SearchKind, 'page'>, LucideIcon>> = {
 }
 
 /** The tinted icon of the kind of an entry, or of the section of a page. */
-export function ResultIcon({ option }: { option: Matchable }) {
+export function ResultIcon({ option }: { option: SearchEntry }) {
 	if (option.kind === 'page') return <SectionIcon section={findSection(option.href)} />
 
 	return <IconTile icon={KIND_ICON[option.kind]} tint={KIND_TINT[option.kind]} />
@@ -65,8 +64,8 @@ export function ResultIcon({ option }: { option: Matchable }) {
  * The label of an entry. A tab names its page first, as in "Grid › Sorting",
  * so the line below the label of a tab can be the section.
  */
-export function ResultLabel({ option }: { option: Matchable }) {
-	return <bdi>{option.kind === 'tab' ? (option.place ?? option.label) : option.label}</bdi>
+export function ResultLabel({ option }: { option: SearchEntry }) {
+	return <bdi>{option.kind === 'tab' ? `${option.context} › ${option.label}` : option.label}</bdi>
 }
 
 /**
@@ -74,7 +73,7 @@ export function ResultLabel({ option }: { option: Matchable }) {
  * component, and the section for each other entry. A screen reader reads the
  * kind of a page or a tab before its section, because the icon has no text.
  */
-export function ResultSubtitle({ option }: { option: Matchable }) {
+export function ResultSubtitle({ option }: { option: SearchEntry }) {
 	const intl = useIntl()
 
 	if (option.kind === 'component') return intl.formatMessage(KIND_LABELS.component)
@@ -88,7 +87,7 @@ export function ResultSubtitle({ option }: { option: Matchable }) {
 }
 
 /** A result of the search, with the key of its option. */
-export type SearchOption = Matchable & { id: string }
+export type SearchOption = SearchEntry & { id: string }
 
 /** One row of the results: it goes to the entry on a pick. */
 export function SearchResult({ option }: { option: SearchOption }) {

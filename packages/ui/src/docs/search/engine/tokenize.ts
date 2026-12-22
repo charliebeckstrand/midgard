@@ -34,6 +34,21 @@ export function processTerm(term: string): string {
 	return foldText(term)
 }
 
+/**
+ * Each word that `term` can be the plural of: `button` for `buttons`, `box`
+ * for `boxes`, and `query` for `queries`. A form that is no word, such as
+ * `boxe`, is no term of the index, so it finds nothing.
+ */
+export function toSingulars(term: string): string[] {
+	if (!/[^s]s$/.test(term)) return []
+
+	return [
+		term.slice(0, -1),
+		...(/(?:s|x|z|ch|sh)es$/.test(term) ? [term.slice(0, -2)] : []),
+		...(term.endsWith('ies') ? [`${term.slice(0, -3)}y`] : []),
+	]
+}
+
 /** The words of `text`, folded and joined with one space: `<Button />` gives `button`. */
 export function normalize(text: string): string {
 	return tokenizeQuery(text).map(processTerm).join(' ')
