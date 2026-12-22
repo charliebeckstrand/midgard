@@ -17,8 +17,9 @@ import { ChatListContext } from './context'
 export type ChatListProps = ComponentProps<'ul'> & {
 	/**
 	 * Whether the mark of the current row moves: it travels to the next
-	 * current row. Set `false` to paint it at its row with no motion. Under
-	 * reduced motion, it fades to the next item and does not travel.
+	 * current row, and dips on a press. Set `false` to paint it at its row with
+	 * no motion. Under reduced motion, it fades to the next item and does not
+	 * travel.
 	 *
 	 * @defaultValue true
 	 */
