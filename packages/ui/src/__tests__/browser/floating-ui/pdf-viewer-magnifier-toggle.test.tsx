@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
+import { PdfViewer } from '../../../components/pdf-viewer'
 import type { ResolvedMagnifier } from '../../../components/pdf-viewer/use-pdf-viewer-magnifier'
 import { usePdfViewerMagnifier } from '../../../components/pdf-viewer/use-pdf-viewer-magnifier'
-import { renderUI, screen, waitFor } from '../../helpers'
+import { SCROLL_SETTLE_MS } from '../../../hooks/use-hover-across-scroll'
+import { bySlot, fireEvent, getSlot, present, renderUI, screen, waitFor } from '../../helpers'
+import { whitePage } from '../helpers/pdf-viewer'
 import { settledRect } from '../helpers/sample'
 import { pause } from '../helpers/wall-clock'
 
@@ -106,7 +109,7 @@ describe('PdfViewer magnifier over a toggle of the loupe (real browser)', () => 
 
 		document.dispatchEvent(new Event('scroll'))
 
-		await pause(SETTINGS.delay)
+		await pause(SCROLL_SETTLE_MS)
 
 		expect(screen.queryByTestId('lens')).toBeNull()
 	})
@@ -135,4 +138,72 @@ describe('PdfViewer magnifier on Escape (real browser)', () => {
 
 		await waitFor(() => screen.getByTestId('lens'))
 	})
+})
+
+describe('PdfViewer magnifier over a pan with no delay (real browser)', () => {
+	it('stays closed while the pointer moves in the pan, and comes back at rest', async () => {
+		renderUI(<Loupe />)
+
+		await dwell()
+
+		const page = screen.getByTestId('page')
+
+		document.dispatchEvent(new Event('scroll'))
+
+		await waitFor(() => expect(screen.queryByTestId('lens')).toBeNull())
+
+		document.dispatchEvent(new Event('scroll'))
+
+		fireEvent.mouseMove(page, { clientX: 200, clientY: 220 })
+
+		expect(screen.queryByTestId('lens')).toBeNull()
+
+		await waitFor(() => screen.getByTestId('lens'))
+	})
+})
+
+/*
+ * A keyboard press resizes the page under a pointer that does not move. The stage of the lens
+ * must take the new box of the page, or it stretches its copy of the page.
+ */
+describe('PdfViewer magnifier over a resize of the page (real browser)', () => {
+	it.each(['Rotate', 'Zoom in'])(
+		'keeps the lens on the box of the page after %s from the keyboard',
+		async (name) => {
+			const { container } = renderUI(
+				<div style={{ width: 520, height: 620 }}>
+					<PdfViewer
+						pages={[{ id: 'a', src: whitePage(), width: 612, height: 792 }]}
+						magnifier={{ delay: 'none' }}
+					/>
+				</div>,
+			)
+
+			const frame = getSlot(container, 'pdf-viewer-page-frame')
+
+			await userEvent.hover(frame)
+
+			const lens = await waitFor(() =>
+				present(bySlot(document.body, 'pdf-viewer-magnifier'), 'the lens'),
+			)
+
+			const stage = present(lens.firstElementChild as HTMLElement | null, 'the stage of the lens')
+
+			const before = frame.offsetHeight
+
+			// A scroll of the document also locates the lens again, so the focus must not scroll.
+			screen.getByRole('button', { name }).focus({ preventScroll: true })
+
+			await userEvent.keyboard('{Enter}')
+
+			await waitFor(() => expect(frame.offsetHeight).not.toBe(before))
+
+			await waitFor(() =>
+				expect([stage.offsetWidth, stage.offsetHeight]).toEqual([
+					frame.offsetWidth,
+					frame.offsetHeight,
+				]),
+			)
+		},
+	)
 })
