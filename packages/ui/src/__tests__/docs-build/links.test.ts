@@ -74,4 +74,16 @@ describe('the links of the docs build', () => {
 
 		expect([...new Set(broken)]).toEqual([])
 	})
+
+	it('links an icon of the build from each page', () => {
+		const icons = [...markup.values()].map(
+			(html) => /<link rel="icon"[^>]*?\shref="([^"]*)"/.exec(html)?.[1],
+		)
+
+		const [icon = ''] = icons
+
+		expect(new Set(icons).size).toBe(1)
+
+		expect(fs.existsSync(path.join(CLIENT_DIR, icon)) && icon.endsWith('.svg')).toBe(true)
+	})
 })

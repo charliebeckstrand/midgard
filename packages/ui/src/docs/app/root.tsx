@@ -20,6 +20,7 @@ import { SearchIconButton } from '../search/ui/search-button.tsx'
 import { DocsSearch, SearchPaletteHost } from '../search/ui/search-provider.tsx'
 import appCss from './app.css?url'
 import { NavigateContext, PageOpenContext } from './context.ts'
+import icon from './icon.svg?no-inline'
 import { PageError } from './page-error.tsx'
 import { RouterLink } from './router-link.tsx'
 import { DocsSettings } from './settings.tsx'
@@ -44,6 +45,7 @@ export function Layout({ children }: { children: ReactNode }) {
 			<head>
 				<meta charSet="UTF-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+				<link rel="icon" type="image/svg+xml" href={icon} />
 				<StaleBuildScript />
 				<Meta />
 				<Links />
