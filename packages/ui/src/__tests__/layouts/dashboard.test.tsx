@@ -44,9 +44,9 @@ describe('DashboardLayout', () => {
 			</DashboardLayout>,
 		)
 
-		const rail = screen.getByText('filter content').parentElement
+		const rail = screen.getByText('filter content').parentElement?.parentElement
 
-		expect(rail).toHaveClass('hidden', 'sm:flex')
+		expect(rail).toHaveClass('hidden', 'sm:block')
 
 		expect(container.querySelector('[data-slot="filters"]')?.parentElement).toHaveClass(
 			'flex-col',

@@ -1,11 +1,12 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useOffcanvas } from '../../hooks/use-offcanvas'
 import type { OffcanvasLayout } from '../../utilities/offcanvas-layout'
 import { OFFCANVAS_LAYOUT } from '../../utilities/offcanvas-layout'
 import type { Responsive } from '../../utilities/responsive'
+import { useFocusHide } from '../focus/use-focus-hide'
 import { MountHold } from '../mount'
 import { useMountHold } from '../mount/use-mount'
 import { PanelRoot } from '../panel/panel-root'
@@ -100,5 +101,43 @@ export function LayoutOffcanvasHold({ name, children }: LayoutOffcanvasHoldProps
 		<MountHold hold={hold} name={name}>
 			{children}
 		</MountHold>
+	)
+}
+
+/** Props for {@link LayoutOffcanvasRegion}. @internal */
+export type LayoutOffcanvasRegionProps = {
+	/** The layout that shows the region. */
+	layout: OffcanvasLayout
+	/** The classes that show the region in that layout only. */
+	className?: string
+	/** Moves the focus when the region hides. The default is the one of {@link useFocusHide}. */
+	moveFocus?: () => void
+	/** The content of the region. */
+	children: ReactNode
+}
+
+/**
+ * A region that shows in one layout of the nearest {@link LayoutOffcanvas}, and
+ * that the classes hide in the other. When the layout hides it with the focus
+ * in it, the focus moves out of it ({@link useFocusHide}).
+ *
+ * @internal
+ */
+export function LayoutOffcanvasRegion({
+	layout,
+	className,
+	moveFocus,
+	children,
+}: LayoutOffcanvasRegionProps) {
+	const { inline } = useLayoutOffcanvas()
+
+	const regionRef = useRef<HTMLDivElement>(null)
+
+	useFocusHide(regionRef, inline === (layout === 'inline'), moveFocus)
+
+	return (
+		<div ref={regionRef} className={className}>
+			{children}
+		</div>
 	)
 }

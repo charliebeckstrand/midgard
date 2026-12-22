@@ -11,9 +11,9 @@ import {
 	LayoutOffcanvas,
 	LayoutOffcanvasDrawer,
 	LayoutOffcanvasHold,
+	LayoutOffcanvasRegion,
 } from '../../primitives/layout/layout-offcanvas'
 import { k } from '../../recipes/kata/offcanvas'
-import { Box } from '../../structure/box'
 import { Flex } from '../../structure/flex'
 import { Stack } from '../../structure/stack'
 import { hasContent } from '../../utilities/children'
@@ -84,6 +84,9 @@ export type DashboardLayoutProps = ComponentProps<'div'> & {
  * effects. The server reads the layout at the widest breakpoint. When that
  * layout is inline, the server markup holds the inline copy. In the drawer
  * layout, the CSS hides the copy until the render after hydration hides it.
+ * When the viewport moves the filters with the focus in them, the focus goes
+ * from the rail to the "Filters" button, or from the drawer or the button to
+ * the rail.
  *
  * The rail and the main column sit in a row in the inline layout, where the
  * rail shows. In the drawer layout the rail is hidden and the column is the
@@ -124,18 +127,20 @@ export function DashboardLayout({
 								data-slot="filters"
 								className="shrink-0"
 							>
-								<LayoutOffcanvasHold name="dashboard-layout-filters">
-									<Stack className={slots.inline.flex}>{filters}</Stack>
-								</LayoutOffcanvasHold>
+								<LayoutOffcanvasRegion layout="inline" className={slots.inline.block}>
+									<LayoutOffcanvasHold name="dashboard-layout-filters">
+										<Stack>{filters}</Stack>
+									</LayoutOffcanvasHold>
+								</LayoutOffcanvasRegion>
 
-								<Box className={slots.drawer.block}>
+								<LayoutOffcanvasRegion layout="drawer" className={slots.drawer.block}>
 									<DrawerTrigger>
 										<Button type="button" variant="outline">
 											<Icon icon={SlidersHorizontal} />
 											<IntlMessage message={intlMessages.filters} />
 										</Button>
 									</DrawerTrigger>
-								</Box>
+								</LayoutOffcanvasRegion>
 							</Landmark>
 
 							{/* Filter drawer */}
