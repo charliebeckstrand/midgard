@@ -6,11 +6,12 @@ type AudioValues = {
 	play: Record<never, never>
 	seek: Record<never, never>
 	position: { time: string; duration: string }
+	loadFailed: Record<never, never>
 }
 
 /**
  * The messages of the audio player: the names of its group, its play button,
- * and its seek bar, and the value text of the seek bar.
+ * and its seek bar, the value text of the seek bar, and the failure of a load.
  *
  * @internal
  */
@@ -35,5 +36,10 @@ export const audioMessages: MessageSet<AudioValues> = defineMessages<AudioValues
 		defaultMessage: '{time} of {duration}',
 		description:
 			'The value text of the seek slider. The time and the length of the audio are clock times, such as 0:42 and 1:30.',
+	},
+	loadFailed: {
+		id: 'ui.audio.loadFailed',
+		defaultMessage: "Couldn't load this audio",
+		description: 'The message in the place of the time when the audio file did not load.',
 	},
 })

@@ -12,8 +12,13 @@ const { flex } = narabi
 export const k = {
 	/** The row of the controls. */
 	base: ['w-full min-w-0', flex.row, dan.gap.scale.sm],
-	/** The seek bar. */
-	seek: 'min-w-32',
+	/**
+	 * The seek bar. It shrinks to its minimum width before the message of a failed
+	 * load wraps.
+	 */
+	seek: 'min-w-32 shrink-[9999]',
 	/** The time and the length of the audio. */
 	time: [...text.muted, dan.text.small, 'tabular-nums whitespace-nowrap'],
+	/** The message of a load that failed, in the place of the time. */
+	failed: [...text.muted, dan.text.small],
 } as const

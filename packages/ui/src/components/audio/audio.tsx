@@ -79,6 +79,9 @@ export type AudioProps = Omit<
  * The seek bar is read-only until the audio is decoded. It stays read-only and
  * not disabled, so it keeps the focus when the `src` changes. The length then
  * shows as 0:00.
+ *
+ * When the audio does not load, the message "Couldn't load this audio" takes the
+ * place of the time, and a screen reader speaks it. It goes when `src` changes.
  */
 export function Audio({ src, className, 'aria-label': ariaLabel, ref, ...props }: AudioProps) {
 	const intl = useIntl()
@@ -95,7 +98,7 @@ export function Audio({ src, className, 'aria-label': ariaLabel, ref, ...props }
 		return () => playback.dispose()
 	}, [playback, src])
 
-	const { paused, time, duration, show } = useAudioState(playback)
+	const { paused, time, duration, failed, show } = useAudioState(playback)
 
 	const known = Number.isFinite(duration) && duration > 0
 
@@ -183,9 +186,16 @@ export function Audio({ src, className, 'aria-label': ariaLabel, ref, ...props }
 					})
 				}
 			/>
-			<span className={cn(k.time)}>
-				{clock(time)} / {clock(length)}
-			</span>
+			{failed ? (
+				// A screen reader speaks the alert when it mounts.
+				<span role="alert" className={cn(k.failed)}>
+					{intl.formatMessage(audioMessages.loadFailed)}
+				</span>
+			) : (
+				<span className={cn(k.time)}>
+					{clock(time)} / {clock(length)}
+				</span>
+			)}
 		</fieldset>
 	)
 }
