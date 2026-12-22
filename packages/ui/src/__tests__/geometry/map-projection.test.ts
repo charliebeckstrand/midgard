@@ -255,6 +255,29 @@ describe('measuredMapFit', () => {
 	})
 })
 
+describe('canonicalFit · one instance for two maps', () => {
+	it('puts its own fit back on the instance after another fit', () => {
+		const at: LngLat = [5, 5]
+
+		const instance = geoMercator()
+
+		const first = canonicalFit(instance, FEATURES)
+
+		const before = first?.projection(at)
+
+		const second = canonicalFit(instance, FEATURES.slice(0, 1))
+
+		expect(second?.projection(at)).not.toEqual(before)
+
+		expect(first?.projection(at)).toEqual(before)
+
+		// Two geographies of one size differ in the translate alone.
+		instance.translate([0, 0])
+
+		expect(first?.projection(at)).toEqual(before)
+	})
+})
+
 describe('canonicalFit · the reserved aspect', () => {
 	it('measures the projected width / height ratio', () => {
 		const aspect = MAP_CANONICAL_WIDTH / (canonicalFit('mercator', FEATURES)?.height ?? Number.NaN)

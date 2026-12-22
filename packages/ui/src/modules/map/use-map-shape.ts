@@ -186,17 +186,16 @@ export function useMapShape({
 
 		const frame = measuredMapFit(canonical, frameWidth, frameHeight)
 
-		const fitted = canonical?.projection ?? null
-
 		const canonicalWidth = canonical ? MAP_CANONICAL_WIDTH : 0
 
 		return {
 			viewWidth: frame ? frameWidth : canonicalWidth,
 			viewHeight: frame ? frameHeight : (canonical?.height ?? 0),
-			fit: fitted,
 			frame,
 			project: (position: LngLat) => {
-				const at = fitted === null ? null : projectPoint(fitted, position)
+				// Read from the fit on each call, because a passed instance can serve two
+				// maps (`holdFit`).
+				const at = canonical === null ? null : projectPoint(canonical.projection, position)
 
 				return at === null || frame === null ? at : applyTransform(at, frame)
 			},
@@ -212,17 +211,17 @@ export function useMapShape({
 	// holds the canonical stage across instances and mounts.
 	const chrome = useMemo(
 		() =>
-			view.fit === null
+			statics.canonical === null
 				? EMPTY_CHROME
 				: cachedChromePaths(
-						view.fit,
+						statics.canonical.projection,
 						projection,
 						graticule,
 						sphere,
 						{ width: view.viewWidth, height: view.viewHeight },
 						view.frame,
 					),
-		[view, projection, graticule, sphere],
+		[statics, view, projection, graticule, sphere],
 	)
 
 	const { viewWidth, viewHeight, frame, project, regionRoom } = view
