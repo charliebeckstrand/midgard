@@ -24,7 +24,8 @@ export type GroupProps = GroupBaseProps & ComponentProps<'div'>
  * buttons. It carries the `tsunagi` join classes (`recipes/kata/group`). They
  * drop the inner radii and overlap adjacent borders by 1 px, keyed on the DOM
  * position of each child. A child that renders nothing takes no position, and
- * the children of a Fragment join as siblings. The root stamps
+ * the children of a Fragment join as siblings. A Menu, a Popover, and a picker
+ * such as Listbox join by their trigger. The root stamps
  * `data-orientation`, the axis marker every oriented container carries. A
  * vertical group stretches each child to the width of the group, so the outer
  * edges line up. Static leaf: renders in React Server Components.
