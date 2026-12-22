@@ -12,8 +12,10 @@ import { defineMessage, defineMessages, useIntl } from 'ui/primitives/intl'
 import { Flex } from 'ui/structure/flex'
 import type { DensityStep } from '../../../core/density/steps.ts'
 import { stepDown } from '../../../core/density/steps.ts'
+import { focusFromInput } from '../../../primitives/focus/focus-from-input.ts'
 import { omote } from '../../../recipes/kiso/index.ts'
 import { SIZE_CLASSES } from '../../../utilities/responsive.ts'
+import { getTabbableElements } from '../../../utilities/tabbable.ts'
 import type { BarrelApi, Literal, Media } from '../../plugin/api.ts'
 import type { ExampleCode } from '../../plugin/examples.ts'
 import { humanize, isWord } from '../humanize.ts'
@@ -32,7 +34,8 @@ import {
 	readPlaygroundProps,
 	withStep,
 } from './example-playground-fields.ts'
-import { readPicks, replaceSearch } from './example-playground-search.ts'
+import { hasChanges, readPicks, replaceSearch } from './example-playground-search.ts'
+import { RemountButton } from './example-remount.tsx'
 
 /** The props of the instance, from {@link buildProps}. */
 type Props = { readonly [prop: string]: Value }
@@ -543,7 +546,8 @@ function FieldPicker({
  * The fields drive this one instance. "Show code" shows the file with the values
  * that are not the defaults as attributes. The address of the page holds each
  * value that the reader changes, as `?variant=outline`, so a link to that
- * address opens the playground in the same state.
+ * address opens the playground in the same state. While a field is not at its
+ * start, the line of the title has a Reset, which puts each field back.
  * A playground can take a prop of a part out of its props and give it to the
  * part, as `{ animate, ...props }` gives `<TabContents animate={animate}>`.
  * The field of that prop comes from the API data of the part, and "Show code"
@@ -648,6 +652,16 @@ export function ExamplePlayground<P extends object>({
 	const writePicks = (next: Values) =>
 		replaceSearch(fields, resolveValues(fields, next, start), starts)
 
+	// Reset leaves with the last pick, so it gives its focus to the link of the
+	// title before it. A text field would open the keyboard of a phone.
+	const reset = () => {
+		setLocal({ key, picked: {} })
+
+		writePicks({})
+
+		focusFromInput(getTabbableElements(document.getElementById(meta.id))[0])
+	}
+
 	const props = buildProps(fields, values)
 
 	const intl = useIntl()
@@ -657,6 +671,9 @@ export function ExamplePlayground<P extends object>({
 			meta={meta}
 			print={(code) => printCode(code, props)}
 			{...options}
+			titleSuffix={
+				hasChanges(fields, values, starts) && <RemountButton kind="reset" onRemount={reset} />
+			}
 			actions={
 				<Rail label={intl.formatMessage(messages.props)} fields={fields}>
 					{fields.map((field) => {

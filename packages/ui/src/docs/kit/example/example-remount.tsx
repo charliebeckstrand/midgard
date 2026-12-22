@@ -28,8 +28,8 @@ const messages = defineMessages({
 })
 
 /**
- * The button of the frame that mounts the instance again: a bare button with the
- * label of `kind`. Reset is red, and Replay has the default color. It is outside
+ * The button of the frame that mounts the instance again, and the Reset of the
+ * fields of a playground: a bare button with the label of `kind`. Reset is red, and Replay has the default color. It is outside
  * the instance, so it keeps the focus when the instance mounts again.
  */
 export function RemountButton({
@@ -38,7 +38,7 @@ export function RemountButton({
 	onRemount,
 }: {
 	kind: Remount
-	ref: RefObject<HTMLButtonElement | null>
+	ref?: RefObject<HTMLButtonElement | null>
 	onRemount: () => void
 }) {
 	const intl = useIntl()

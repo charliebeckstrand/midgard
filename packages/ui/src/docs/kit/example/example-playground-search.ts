@@ -56,6 +56,16 @@ export function readPicks(fields: readonly Field[], search: URLSearchParams): Va
 	)
 }
 
+/** Tells if the address needs a parameter for the field `name`, because its value is not its start. */
+function isChanged(name: string, values: Values, starts: Values): boolean {
+	return formatSearchValue(values[name]) !== formatSearchValue(starts[name])
+}
+
+/** Tells if a field of `fields` has a value that is not its start, so the address holds a pick. */
+export function hasChanges(fields: readonly Field[], values: Values, starts: Values): boolean {
+	return fields.some(({ name }) => isChanged(name, values, starts))
+}
+
 /**
  * The parameters of `search`, with a parameter for each field of `fields`
  * whose value is not its start. A field at its start has no parameter. A
@@ -72,10 +82,8 @@ function buildSearch(
 	const next = new URLSearchParams(search)
 
 	for (const { name } of fields) {
-		const text = formatSearchValue(values[name])
-
-		if (text === formatSearchValue(starts[name])) next.delete(name)
-		else next.set(name, text)
+		if (isChanged(name, values, starts)) next.set(name, formatSearchValue(values[name]))
+		else next.delete(name)
 	}
 
 	return next

@@ -43,9 +43,8 @@ export type FreeField = {
 	/** The highest value of a number field, from the `@maximum` tag of the prop. */
 	max?: number
 	/**
-	 * The step of a number field. No tag gives it. It is the largest step of 1,
-	 * 0.5, 0.1, 0.05, and so on, whose grid holds each value of the field
-	 * ({@link getGridStep}). The `ranges` of a playground can replace it.
+	 * The step of a number field. No tag gives it. It comes from the values of
+	 * the field ({@link getGridStep}). The `ranges` of a playground can replace it.
 	 */
 	step?: number
 	/** See {@link ChoiceField.media}. */
@@ -97,11 +96,24 @@ export function isOnGrid(values: readonly number[], step: number): boolean {
 }
 
 /**
- * The largest step of 1, 0.5, 0.1, 0.05, and so on, whose grid holds each of
- * `values`. A whole default gets a step of 1, and a default of 1.5 gets 0.5,
- * so the steppers can go back to the default.
+ * The most that one step moves a number field, as a part of the value that it
+ * starts at. Thus a duration of 1000 steps by 100, and a count of 5 by 1.
  */
-function getGridStep(values: readonly number[]): number {
+const MAX_STEP_PART = 1 / 5
+
+/**
+ * The step of a number field that starts at `start`: the largest of 100, 50,
+ * 10, 5, 1, 0.5, 0.1, and so on, whose grid holds each of `values`. A step
+ * larger than 1 is at most {@link MAX_STEP_PART} of `start`. A default of 1.5
+ * gets 0.5, so the steppers can go back to the default.
+ */
+function getGridStep(values: readonly number[], start: number): number {
+	const whole = [100, 50, 10, 5].find(
+		(step) => step <= Math.abs(start) * MAX_STEP_PART && isOnGrid(values, step),
+	)
+
+	if (whole !== undefined) return whole
+
 	const decimals = Math.max(0, ...values.map(countDecimals))
 
 	for (let place = 0; place < decimals; place++) {
@@ -174,7 +186,9 @@ function buildFreeField(prop: PropApi, free: Free): FreeField | undefined {
 
 /** A number field with the step of its grid ({@link getGridStep}). A text field takes no step. */
 export function withStep(field: FreeField): FreeField {
-	return field.kind === 'number' ? { ...field, step: getGridStep(getGridValues(field)) } : field
+	if (field.kind !== 'number') return field
+
+	return { ...field, step: getGridStep(getGridValues(field), Number(field.start ?? 0)) }
 }
 
 /**

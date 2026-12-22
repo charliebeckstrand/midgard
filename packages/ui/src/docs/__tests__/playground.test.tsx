@@ -256,10 +256,19 @@ describe('ExamplePlayground', () => {
 		expect(instanceProps()).toEqual({})
 	})
 
-	it('steps a number field with a whole default by 1', () => {
-		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} />)
+	it.for([
+		[1000, '100'],
+		[250, '50'],
+		[60, '10'],
+		[-60, '10'],
+		[25, '5'],
+		[5, '1'],
+		[0, '1'],
+		[1284, '1'],
+	] as const)('steps a number field that starts at %i by %s', ([page, step]) => {
+		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} free={{ page }} />)
 
-		expect(screen.getByRole('spinbutton', { name: 'Max' }).getAttribute('step')).toBe('1')
+		expect(screen.getByRole('spinbutton', { name: 'Page' }).getAttribute('step')).toBe(step)
 	})
 
 	it('steps a number field on the grid of the start that `free` gives', () => {
@@ -799,9 +808,9 @@ describe('the address of a playground', () => {
 
 		fireEvent.click(screen.getByRole('button', { name: 'Increase' }))
 
-		expect(window.location.search).toBe('?max=101')
+		expect(window.location.search).toBe('?max=110')
 
-		expect(instanceProps()).toEqual({ max: 101 })
+		expect(instanceProps()).toEqual({ max: 110 })
 	})
 
 	it('writes the clamped value of a number field when it loses the focus', () => {
@@ -918,6 +927,32 @@ describe('the address of a playground', () => {
 		expect(onRecoverableError).not.toHaveBeenCalled()
 
 		expect(instanceProps()).toEqual({ max: 50 })
+	})
+
+	it('shows Reset while a field has a pick, and Reset puts each field and the address back', () => {
+		visit('/?debug&max=50&disabled=true#playground')
+
+		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} />)
+
+		const reset = screen.getByRole('button', { name: 'Reset' })
+
+		reset.focus()
+
+		fireEvent.click(reset)
+
+		expect(instanceProps()).toEqual({})
+
+		expect(window.location.search).toBe('?debug=')
+
+		expect(window.location.hash).toBe('#playground')
+
+		expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull()
+
+		expect(screen.getByRole('link', { name: 'Playground' })).toHaveFocus()
+
+		fireEvent.click(screen.getByRole('button', { name: 'Increase' }))
+
+		expect(screen.getByRole('button', { name: 'Reset' })).toBeInTheDocument()
 	})
 
 	it('shows no row for a playground with no field', () => {
