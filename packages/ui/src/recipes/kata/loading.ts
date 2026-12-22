@@ -64,17 +64,18 @@ const ring = { base: ['origin-center [transform-box:fill-box] motion-safe:animat
 /**
  * Each animation is `motion-safe:`-gated (WCAG 2.3.3). Under
  * `prefers-reduced-motion`, the spinner rests as a static arc, each dot and
- * each cell rests steady, the rings rest as one full ring, and the hue of
+ * each cell rests steady, and the rings rest as one full ring. The hue of
  * `aurora` holds still.
  */
 export const k = defineKata({
 	base: 'shrink-0',
 	variant,
 	color,
-	// The spin and the turn of the hue run on one element, and one `animate-*`
-	// class sets the whole `animation`, so one class runs the two. It replaces the
+	// The spin and the turn of the hue run on one element. One `animate-*` class
+	// sets the whole `animation`, so one class runs the two. It replaces the
 	// class of each axis, because `twMerge` knows `animate-spin` and an
-	// `animate-[...]` value, but not a name of ui, such as `animate-focus-hue`.
+	// `animate-[...]` value. It does not know a name of ui, such as
+	// `animate-focus-hue`, so `color` also uses an `animate-[...]` value.
 	compound: [
 		{
 			variant: 'spinner',
