@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { SettledCell } from '../../modules/grid/engine/grid-edit/transition'
 import {
 	askedExitRow,
@@ -166,12 +166,16 @@ describe('crossRowEntry', () => {
 	})
 })
 
+/** The exits of a session whose row closes with it. */
+const closes = { keepsRow: () => false, endCell: () => {} }
+
 describe('planTransition', () => {
 	const base = {
 		from: { raw: at(1), cell: at(1) } as SettledCell,
 		request: null,
 		rows: new Set<string | number>([1]),
 		sessionRow: { rowKey: 1, acquired: true },
+		...closes,
 		source,
 	}
 
@@ -196,6 +200,18 @@ describe('planTransition', () => {
 		expect(plan).toMatchObject({ next: null, endRows: new Set([1]), sessionRow: null })
 
 		expect(rowsAfter(new Set([1]), plan)).toEqual([new Set()])
+	})
+
+	it('ends the cell alone on null in a row that stays open', () => {
+		const endCell = vi.fn()
+
+		const plan = planTransition({ ...base, keepsRow: () => true, endCell, raw: null })
+
+		expect(plan).toMatchObject({ endRows: new Set(), writesRows: false })
+
+		plan.land?.()
+
+		expect(endCell).toHaveBeenCalledExactlyOnceWith(at(1), 'save')
 	})
 
 	it('keeps the held row open on a null that the grid asked for as a widen', () => {
@@ -273,6 +289,7 @@ describe('settleOn', () => {
 			request: null,
 			rows: new Set([1, 2]),
 			sessionRow: null,
+			...closes,
 			source,
 		})
 
@@ -286,6 +303,7 @@ describe('settleOn', () => {
 			request: null,
 			rows: new Set([1]),
 			sessionRow: { rowKey: 1, acquired: false },
+			...closes,
 			source,
 		})
 
@@ -305,6 +323,7 @@ describe('writeRowsPlan', () => {
 			request: null,
 			rows: new Set([1]),
 			sessionRow: { rowKey: 1, acquired: true },
+			...closes,
 			source,
 		})
 

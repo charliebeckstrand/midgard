@@ -25,7 +25,7 @@ export function useGridEditLeave({
 	reseatingRef,
 	session,
 	sessionTarget,
-	exitSession,
+	leaveRow,
 }: {
 	commitOn: CommitOn
 	/** Whether the session holds one cell, not the whole row. */
@@ -36,18 +36,14 @@ export function useGridEditLeave({
 	session: GridEditSession
 	/** The session that an element of the grid names (see `useGridEditKeys`). */
 	sessionTarget: (target: Element) => GridSessionTarget | null
-	exitSession: (
-		rowKey: string | number,
-		outcome: 'save' | 'discard',
-		reseatFocus: boolean,
-		columnId?: string | number,
-	) => void
+	/** Commits a row that focus leaves. */
+	leaveRow: (rowKey: string | number) => void
 }) {
 	// The row a focus move out of `from` would commit: the editing row that
 	// `from` sits in, else the row the grid-owned session holds. A move from a
 	// row that is not editing, or from a surface outside the table's DOM, names
 	// the held row.
-	const leaveRow = useCallback(
+	const findRow = useCallback(
 		(from: Element, grid: HTMLElement): string | number | null => {
 			const hit = grid.contains(from) ? sessionTarget(from) : null
 
@@ -70,12 +66,9 @@ export function useGridEditLeave({
 		(rowKey: string | number) => {
 			const rows = commitOn === 'leaveGrid' ? [...session.acquiredRows()] : []
 
-			const held = session.cell()
-
-			for (const row of new Set([...rows, rowKey]))
-				exitSession(row, 'save', false, held?.rowKey === row ? held.columnId : undefined)
+			for (const row of new Set([...rows, rowKey])) leaveRow(row)
 		},
-		[commitOn, session, exitSession],
+		[commitOn, session, leaveRow],
 	)
 
 	// Settles a pending leave once its focus event has run. A surface that the
@@ -114,7 +107,7 @@ export function useGridEditLeave({
 
 			const grid = event.currentTarget
 
-			const rowKey = leaveRow(from, grid)
+			const rowKey = findRow(from, grid)
 
 			if (rowKey === null) return
 
@@ -143,7 +136,7 @@ export function useGridEditLeave({
 
 			document.addEventListener('focusin', () => settleLeave(pending), { once: true })
 		},
-		[commitOn, cellScoped, reseatingRef, leaveRow, sessionTarget, commitLeave, settleLeave],
+		[commitOn, cellScoped, reseatingRef, findRow, sessionTarget, commitLeave, settleLeave],
 	)
 
 	// Marks a pending leave as owned when its focus event reaches the table

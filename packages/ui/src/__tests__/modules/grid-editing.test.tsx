@@ -1942,6 +1942,80 @@ describe("Grid cell-scoped editing (scope: 'cell')", () => {
 			expect(view.input(refused)).toHaveValue(refused === 'count' ? 5 : '5')
 		})
 
+		it.each([
+			['null', null],
+			['a cell that is not editable', { rowKey: 1, columnId: 'gone' }],
+		])('commits the held cell and keeps the row open when the consumer sets %s', (_, next) => {
+			vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+			let setCell: (cell: GridCellRef | null) => void = () => {}
+
+			const onCommit = vi.fn()
+
+			const onRowsChange = vi.fn()
+
+			function Harness() {
+				const [cell, set] = useState<GridCellRef | null>({ rowKey: 1, columnId: 'name' })
+
+				setCell = set
+
+				return (
+					<Grid
+						columns={sessionColumns}
+						rows={sessionRows}
+						getKey={(row) => row.id}
+						editable={{
+							session: 'managed',
+							scope: 'cell',
+							rows: new Set([1]),
+							onRowsChange,
+							cell,
+							onCellChange: set,
+							onCommit,
+						}}
+					/>
+				)
+			}
+
+			const view = renderUI(<Harness />)
+
+			fireEvent.change(getSlot(view.container, 'grid-edit-input'), { target: { value: 'Alicia' } })
+
+			act(() => setCell(next))
+
+			expect(onCommit).toHaveBeenCalledExactlyOnceWith([
+				{ rowKey: 1, columnId: 'name', value: 'Alicia' },
+			])
+
+			expect(editorsIn(view.container)).toHaveLength(2)
+
+			expect(onRowsChange).not.toHaveBeenCalled()
+		})
+
+		it.each(['leaveGrid', 'leaveEditor'] as const)(
+			'commits each draft of the row and keeps it open when focus leaves with no held cell, under %s',
+			(commitOn) => {
+				const view = renderKept({ commitOn })
+
+				fireEvent.change(view.input('name'), { target: { value: 'Alicia' } })
+
+				fireEvent.change(view.input('count'), { target: { value: '9' } })
+
+				act(() => view.input('count').focus())
+
+				act(() => view.input('count').blur())
+
+				expect(view.onCommit).toHaveBeenCalledExactlyOnceWith([
+					{ rowKey: 1, columnId: 'name', value: 'Alicia' },
+					{ rowKey: 1, columnId: 'count', value: 9 },
+				])
+
+				expect(editorsIn(view.container)).toHaveLength(2)
+
+				expect(view.onRowsChange).not.toHaveBeenCalled()
+			},
+		)
+
 		it.each(['F2', 'Escape'])('keeps the row open when focus leaves the grid after %s', (key) => {
 			const view = renderKept({ commitOn: 'leaveGrid' })
 
