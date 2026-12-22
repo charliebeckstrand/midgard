@@ -55,6 +55,7 @@ import {
 } from './sector-chart-frame'
 import {
 	SectorChartMarks,
+	SectorHitLayer,
 	SectorSegmentLabels,
 	segmentLabelItems,
 	sliceLayout,
@@ -446,8 +447,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 				selected={selectedSlices}
 				fills={sliceFills}
 				textureActive={tex.active}
-				trigger={trigger}
-				onIndexClick={activateSlice}
+				clickable={trigger === 'click' || activateSlice !== undefined}
 			/>
 
 			{labelItems.length > 0 && (
@@ -544,9 +544,15 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 		>
 			{tex.defs}
 
-			<ChartMarksLayer animate={animate} dataKey={seriesDataKey([values])}>
-				{marks}
-			</ChartMarksLayer>
+			<SectorHitLayer
+				trigger={trigger}
+				onIndexClick={activateSlice}
+				pins={() => ({ keys: sliceLabels, points: focusPoints })}
+			>
+				<ChartMarksLayer animate={animate} dataKey={seriesDataKey([values])}>
+					{marks}
+				</ChartMarksLayer>
+			</SectorHitLayer>
 		</ChartFrame>
 	)
 }

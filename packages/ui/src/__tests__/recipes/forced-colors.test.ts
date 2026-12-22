@@ -117,8 +117,8 @@ describe('edges and state marks under forced colors', () => {
 		)
 	})
 
-	// The fill and the outline color of the drop target go, so only its outline
-	// width tells it from the other columns.
+	// The fill of the drop target goes, so its heavier outline tells it from the
+	// other columns.
 	it('draws the Kanban drop target heavier than another column', () => {
 		expect(classNames([kanban().column.base])).toContain('forced-colors:data-over:outline-2')
 	})

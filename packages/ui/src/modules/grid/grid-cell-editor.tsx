@@ -387,7 +387,7 @@ export function GridCellEditor<T>({
 	const commit = (next: unknown) => {
 		if (next !== undefined) update(next)
 
-		if (holds && dataKey !== null) commitPick(() => endSession(dataKey, 'save'))
+		if (holds && dataKey !== null) commitPick(() => endSession(dataKey, 'save', column.id))
 	}
 
 	// Names the cell for every control in it, so the editor and the settle pair
@@ -424,7 +424,7 @@ export function GridCellEditor<T>({
 			errorId={errorId}
 			label={label}
 			settle={settle}
-			onSettle={(outcome) => dataKey !== null && endSession(dataKey, outcome)}
+			onSettle={(outcome) => dataKey !== null && endSession(dataKey, outcome, column.id)}
 		>
 			<GridEditInputs
 				kind={editorKind}

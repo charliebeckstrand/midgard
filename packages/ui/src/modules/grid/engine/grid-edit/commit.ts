@@ -24,6 +24,8 @@ import {
 	isCellEditing,
 	isColumnEditable,
 	newDraft,
+	pointsAt,
+	sameCell,
 } from './utilities'
 
 /** A row's staged drafts, keyed by column id. @internal */
@@ -427,24 +429,40 @@ function dispatchBatch<T>(
 }
 
 /**
+ * The cells that a sweep commits although they read as open again with their
+ * row. `ended` holds the cells that an exit ended while the row stays open. A
+ * move of the session to another cell also ends the cell that it leaves. A move
+ * to no cell does not, because it can widen the cell to its row. @internal
+ */
+export function readLeftCells(
+	ended: readonly GridActiveEdit[],
+	before: GridActiveEdit | null,
+	after: GridActiveEdit | null,
+): readonly GridActiveEdit[] {
+	return before && after && !sameCell(before, after) ? [...ended, before] : ended
+}
+
+/**
  * Commits every staged cell that the session closed, one `onCommit` batch per
  * row. It hands the cells `validate` refused to `onReject`, and returns the
  * cells saved and refused across them as {@link SavedCells}, for the commit
  * announcement.
  * A row with no sink to reach counts nothing, so the announcement never speaks
  * a commit that did not happen. Each closed draft leaves the store. A draft of
- * a cell that is still open stays staged. A batch whose sink returns a promise
- * is not saved yet, so it is not counted. It returns in `inFlight`, with the
- * drafts of its changed cells.
+ * a cell that is still open stays staged, unless `left` names its cell. A batch
+ * whose sink returns a promise is not saved yet, so it is not counted. It
+ * returns in `inFlight`, with the drafts of its changed cells.
  *
- * @remarks One rule covers every way a session ends, because each is the same
- * event seen from the cell. A consumer's save and a grid-owned exit close a whole
- * row's cells; a cell-scoped session moving on closes exactly one. Reading the
- * open state, rather than diffing against the last render, is what lets the two
- * share a path. It is also why a cell-scoped batch usually carries one change
- * with no arithmetic saying so: one cell was open, so one closes. A session that
- * narrowed an already-open row is the exception, and it needs no special case
- * either. The cells it closed commit together, per row, like any other.
+ * @remarks The open state answers most ways that a session closes a cell. A
+ * consumer's save and a grid-owned exit close the cells of a whole row, and a
+ * move of a cell session out of a row that it opened closes one cell. A session
+ * that narrows an open row closes the other cells of that row, and they commit
+ * together, per row.
+ *
+ * The open state cannot show a cell that ends while its row stays open, because
+ * that cell reads as open again. `left` names it: {@link readLeftCells} takes
+ * the cells that an exit ended, and compares the cell of the last sweep with the
+ * current one to find the cell that a move left.
  *
  * The open state is the session's, not the render's. An editor that unmounts
  * for virtualization, a page change, or a hidden column leaves its cell open,
@@ -456,6 +474,8 @@ export function flushClosedCells<T>(args: {
 	drafts: GridDraftStore
 	editableRows: Set<string | number>
 	activeEdit: GridActiveEdit | null
+	/** The cells that ended while their row stays open, so they read as open again. */
+	left?: readonly GridActiveEdit[]
 	source: GridEditSource<T>
 	getRow: (rowKey: string | number) => T | undefined
 	onCommit: CommitSink | undefined
@@ -468,12 +488,13 @@ export function flushClosedCells<T>(args: {
 	const closed = args.drafts.take(
 		(rowKey, columnId) =>
 			rowKey !== NEW_ROW_KEY &&
-			!isCellEditing({
-				rowKey,
-				columnId,
-				editableRows: args.editableRows,
-				activeEdit: args.activeEdit,
-			}),
+			(args.left?.some((cell) => pointsAt(cell, { rowKey, columnId })) ||
+				!isCellEditing({
+					rowKey,
+					columnId,
+					editableRows: args.editableRows,
+					activeEdit: args.activeEdit,
+				})),
 	)
 
 	for (const [rowKey, rowDrafts] of closed) {

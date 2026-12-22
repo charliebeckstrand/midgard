@@ -37,6 +37,27 @@ describe('usePasswordConfirmState', () => {
 		expect(result.current.status).toBe('warning')
 	})
 
+	it('does not report a match again after a time as disabled', () => {
+		const onMatchChange = vi.fn()
+
+		const { result, rerender } = renderHook(
+			({ disabled }) => usePasswordConfirmState({ disabled, onMatchChange }),
+			{ initialProps: { disabled: false } },
+		)
+
+		act(() => {
+			result.current.setPassword('hunter2')
+
+			result.current.setConfirm('hunter2')
+		})
+
+		rerender({ disabled: true })
+
+		rerender({ disabled: false })
+
+		expect(onMatchChange.mock.calls).toEqual([[true]])
+	})
+
 	it('suppresses the warning while disabled is true', () => {
 		const { result } = renderHook(() => usePasswordConfirmState({ disabled: true }))
 

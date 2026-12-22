@@ -25,11 +25,13 @@ export const bg = {
 	 * ancestor sets it, else 90% in light mode and 75% in dark mode. A glass
 	 * surface sets it to `100%` for the popovers inside it (`glass.ts`). When the
 	 * reader asks for less transparency (`prefers-reduced-transparency`), the
-	 * popover sets it to `100%` too, and paints the same color opaque.
+	 * popover sets it to `100%` too, and paints the same color opaque. It does the
+	 * same under forced colors, which keep the alpha of an authored fill.
 	 */
 	popover: [
 		...mode('bg-white/(--popover-alpha,90%)', 'dark:bg-zinc-800/(--popover-alpha,75%)'),
 		'[@media(prefers-reduced-transparency:reduce)]:[--popover-alpha:100%]',
+		'forced-colors:[--popover-alpha:100%]',
 	],
 	tint: mode('bg-zinc-950/5', 'dark:bg-white/10'),
 	skeleton: {

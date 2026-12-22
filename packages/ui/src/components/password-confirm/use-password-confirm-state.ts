@@ -26,8 +26,8 @@ type PasswordConfirmState = {
  *
  * @returns The derived `status`, and the setters `setPassword`, `setConfirm`,
  * and `setLastEdited`. The value setters record a value from any source. Only
- * a user edit calls `setLastEdited`, so a reset or a seeded value does not
- * start the grace period.
+ * a user edit calls `setLastEdited` with a role, so a reset or a seeded value
+ * does not start the grace period. `null` ends it.
  * @remarks
  * `onMatchChange(matched)` fires from an effect on transitions only, so a
  * match→match repeat won't re-fire. The effect calls it through

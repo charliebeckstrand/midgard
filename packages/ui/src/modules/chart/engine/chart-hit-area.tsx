@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 import { cn } from '../../../core/cn'
 import type { ChartPress } from '../../../plot/press'
 import { k } from '../../../recipes/kata/chart'
@@ -12,9 +12,9 @@ import { nearestBandIndex } from './chart-scale'
 import { nearestStopIndex } from './chart-snap'
 import type { ChartTooltipTrigger } from './chart-tooltip'
 import type { ChartMarkRef } from './context'
-import { useChartTier } from './context'
-import type { ChartTargetAt } from './use-chart-pointer'
-import { useChartPointer } from './use-chart-pointer'
+import { targetMark, useChartTier } from './context'
+import type { ChartHitTest, ChartPins, ChartTargetAt } from './use-chart-pointer'
+import { isOutside, toFrame, useChartPointer } from './use-chart-pointer'
 
 /**
  * How the hit layer resolves the hover index: the band under the pointer on a
@@ -71,7 +71,12 @@ export type ChartHitAreaProps = ChartHitIndex & {
 	 * {@link markTargetAt}.
 	 */
 	markAt: ChartTargetAt
-	/** The hover index of a mark that reaches past its own column ({@link useChartPointer}). Memoize it. */
+	/**
+	 * The hover index of a mark, for a chart where a mark under the pointer can
+	 * belong to another index than the one the point resolves to. A wide bubble
+	 * reaches over the columns beside its own. The mark then names the index, so
+	 * the readout reads the mark that the emphasis lights. Memoize it.
+	 */
 	markIndex?: (mark: ChartMarkRef) => number | null
 	/**
 	 * How the tooltip opens: tracked on `'hover'`, pinned by a click on `'click'`,
@@ -95,6 +100,8 @@ export type ChartHitAreaProps = ChartHitIndex & {
 	onIndexClick?: (index: number, press: ChartPress) => void
 	/** Reports a click on a mark, through the same hit test the isolation uses: a scatter point. */
 	onMarkClick?: (mark: ChartMarkRef, press: ChartPress) => void
+	/** The data points that a click can pin ({@link ChartPins}). */
+	pins: () => ChartPins
 }
 
 /**
@@ -134,7 +141,10 @@ function ChartHitRect({
 	snaps = false,
 	onIndexClick,
 	onMarkClick,
+	pins,
 }: ChartHitAreaProps) {
+	const ref = useRef<SVGRectElement>(null)
+
 	// The band runs across x when vertical, down y when horizontal, so the index
 	// reads whichever coordinate the orientation puts the band on.
 	const axisIndex = useCallback(
@@ -149,15 +159,37 @@ function ChartHitRect({
 	// A chart's own resolver wins, picked here and not on each move.
 	const resolveIndex = resolve ?? axisIndex
 
-	const { ref, ...handlers } = useChartPointer({
-		plot,
-		resolveIndex,
-		markAt,
-		markIndex,
+	// The point maps through the live box of the rect, so it stays correct however
+	// the frame scrolls, transforms, or scales. An event only fires within the box.
+	// The category index goes to `markAt`, so a snapping chart can hand the
+	// emphasis to the stop the tooltip anchors in the column of that category.
+	const hitTest = useCallback<ChartHitTest>(
+		(clientX, clientY, node, held) => {
+			const box = ref.current?.getBoundingClientRect()
+
+			if (box === undefined || (node === null && isOutside(box, clientX, clientY))) return null
+
+			const point = toFrame(plot, box, clientX, clientY)
+
+			const column = resolveIndex(point.x, point.y)
+
+			const target = markAt(point.x, point.y, held, column)
+
+			const mark = targetMark(target)
+
+			return { point, index: (mark && markIndex?.(mark)) ?? column, target }
+		},
+		[plot, resolveIndex, markAt, markIndex],
+	)
+
+	const handlers = useChartPointer({
+		ref,
+		hitTest,
 		trigger,
 		snaps,
 		onIndexClick,
 		onMarkClick,
+		pins,
 	})
 
 	const clickable = (trigger === 'click' && snaps) || onIndexClick || onMarkClick

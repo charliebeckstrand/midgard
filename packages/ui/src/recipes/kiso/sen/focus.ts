@@ -47,17 +47,16 @@
  *                 focus on its input
  *   - `lifted`    z-shift + shadow for a picked-up element, plus the violet
  *                 accent that reads against the panel backdrop. Split into
- *                 `raise`, its forced-colors `mark`, and one entry per
- *                 indicator shape, because the host that lifts is not
- *                 always the host that takes focus. A reorderable List row
- *                 raises the `<li>` but seats the Tab stop on its content
- *                 area when that content is activatable.
+ *                 `raise` and one entry per indicator shape, because
+ *                 the host that lifts is not always the host that takes
+ *                 focus. A reorderable List row raises the `<li>` but seats
+ *                 the Tab stop on its content area when that content is
+ *                 activatable.
  *                 Tailwind extracts whole class names, so the accent cannot be
  *                 interpolated into a shape. Stating both here is what keeps
  *                 one edit enough to change it everywhere. Forced colors
  *                 remove the shadow and force the accent, so under forced
- *                 colors a lift draws a 4 px outline, twice the width of a
- *                 focus outline.
+ *                 colors a lift draws the outline of `forced.lift`.
  *
  * Focus is the `focus-600` color on light and `focus-500` on dark. A part
  * that paints its own focus, such as the resize grip (`grip.ts`) and the thumb
@@ -83,18 +82,6 @@ const inner = [
 	'focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2',
 	...mode('focus-visible:outline-focus-600', 'dark:focus-visible:outline-focus-500'),
 	'focus-visible:focus-hue',
-]
-
-/**
- * The forced-colors mark of a lift: a 4 px `Highlight` outline inside the box.
- * Forced colors remove the shadow of the raise and force the violet accent to
- * the focus color, so without the mark a lifted host looks the same as a
- * focused host. The outline is twice the width of a focus outline. It stays
- * inside the box, so a list that clips its rows does not cut it.
- */
-const liftMark = [
-	'forced-colors:outline-solid forced-colors:outline-4',
-	'forced-colors:-outline-offset-4 forced-colors:outline-[Highlight]',
 ]
 
 export const focus = {
@@ -250,17 +237,12 @@ export const focus = {
 	},
 	lifted: {
 		/** The raise itself, for whichever box is picked up. */
-		raise: ['z-10', 'shadow-md', ...liftMark],
-		/**
-		 * The forced-colors mark of a lift alone, for a lifted box that keeps a raise
-		 * of its own, such as the card of a Dashboard tile.
-		 */
-		mark: liftMark,
+		raise: ['z-10', 'shadow-md', ...forced.lift.inset.held],
 		/**
 		 * Violet accent for a lifted host whose indicator is an inset ring. When the
 		 * raised box holds the focus itself, its focus fallback (`forced.ring.inset`)
-		 * is behind the `focus-visible` gate, so it overrides the mark. Thus the
-		 * accent also gives that fallback the width and the offset of the mark.
+		 * is behind the `focus-visible` gate, so it overrides `forced.lift`. Thus the
+		 * accent also gives that fallback the width and the offset of the lift.
 		 */
 		ring: [
 			...mode('focus-visible:ring-violet-600', 'dark:focus-visible:ring-violet-500'),

@@ -279,9 +279,15 @@ export type GridEditingSession = {
 	 * alone, because the cells it visited before that one already committed.
 	 * A save is removing the row from the set, which is also the consumer's own
 	 * save. A discard has no consumer-driven equivalent, and is what
-	 * {@link GridRowActionsContext.discard} hands them.
+	 * {@link GridRowActionsContext.discard} hands them. An exit from a cell gives
+	 * its `columnId`. Under cell scope, in a row that the session did not open,
+	 * such an exit ends that cell alone, and the row stays open.
 	 */
-	endSession: (rowKey: string | number, outcome: 'save' | 'discard') => void
+	endSession: (
+		rowKey: string | number,
+		outcome: 'save' | 'discard',
+		columnId?: string | number,
+	) => void
 	/**
 	 * Opens a row from a control in it, such as a pencil, and puts focus in its
 	 * first editor. Focus returns to the control as the session on the row

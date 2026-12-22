@@ -6,7 +6,16 @@ import {
 	PasswordConfirmRepeat,
 } from '../../components/password-confirm'
 import { Form } from '../../modules/form'
-import { act, ariaTargets, fireEvent, frame, renderUI, screen } from '../helpers'
+import {
+	act,
+	ariaTargets,
+	fireEvent,
+	frame,
+	present,
+	renderUI,
+	screen,
+	setupUser,
+} from '../helpers'
 
 /** The password input and the confirm input, in document order. */
 function passwordInputs() {
@@ -166,6 +175,129 @@ describe('PasswordConfirm warning rendering', () => {
 		expect(onMatchChange).toHaveBeenLastCalledWith(false)
 
 		expect(onMatchChange).toHaveBeenCalledTimes(2)
+	})
+})
+
+describe('PasswordConfirm partial confirmation', () => {
+	it('warns about a short confirmation when the focus leaves the field', async () => {
+		const onMatchChange = vi.fn()
+
+		renderPair({ warning: 'Passwords do not match', onMatchChange })
+
+		const user = setupUser()
+
+		const { password, confirm } = passwordInputs()
+
+		await user.type(password, 'abcd')
+
+		await user.type(confirm, 'ab')
+
+		// The window blurs the input, which stays the active element.
+		fireEvent.blur(confirm)
+
+		expect(confirm).not.toHaveAttribute('aria-invalid')
+
+		expect(onMatchChange).not.toHaveBeenCalled()
+
+		await user.tab()
+
+		expect(screen.getByText('Passwords do not match')).toBeInTheDocument()
+
+		expect(confirm).toHaveAttribute('aria-invalid', 'true')
+
+		expect(onMatchChange.mock.calls).toEqual([[false]])
+
+		// The reader comes back to finish the entry, so the grace period starts again.
+		await user.type(confirm, 'c')
+
+		expect(screen.queryByText('Passwords do not match')).not.toBeInTheDocument()
+	})
+
+	it('gives no warning when the reader shows a short confirmation to check it', async () => {
+		renderPair({ warning: 'Passwords do not match' })
+
+		const user = setupUser()
+
+		const { password, confirm } = passwordInputs()
+
+		await user.type(password, 'abcd')
+
+		await user.type(confirm, 'ab')
+
+		const [, reveal] = screen.getAllByRole('button', { name: 'Show password' })
+
+		await user.click(present(reveal, 'reveal button'))
+
+		expect(confirm).toHaveAttribute('type', 'text')
+
+		expect(confirm).toHaveFocus()
+
+		expect(screen.queryByText('Passwords do not match')).not.toBeInTheDocument()
+	})
+
+	it('warns when the caller prevents the default of the blur', async () => {
+		renderPair({ warning: 'Passwords do not match' }, { onBlur: (event) => event.preventDefault() })
+
+		const user = setupUser()
+
+		const { password, confirm } = passwordInputs()
+
+		await user.type(password, 'abcd')
+
+		await user.type(confirm, 'ab')
+
+		await user.tab()
+
+		expect(screen.getByText('Passwords do not match')).toBeInTheDocument()
+	})
+
+	it('gives no warning when the focus leaves an empty confirmation', async () => {
+		renderPair({ warning: 'Passwords do not match' })
+
+		const user = setupUser()
+
+		const { password, confirm } = passwordInputs()
+
+		await user.type(password, 'abcd')
+
+		await user.click(confirm)
+
+		await user.tab()
+
+		expect(screen.queryByText('Passwords do not match')).not.toBeInTheDocument()
+	})
+})
+
+describe('PasswordConfirm form error', () => {
+	it('gives the place of the warning to an error of the confirm field', async () => {
+		renderUI(
+			<Form
+				defaultValues={{ password: 'abc', confirm: '' }}
+				validate={{ confirm: () => 'Use a longer password' }}
+			>
+				<PasswordConfirm warning="Passwords do not match">
+					<PasswordConfirmNew name="password" />
+					<PasswordConfirmRepeat name="confirm" />
+				</PasswordConfirm>
+			</Form>,
+		)
+
+		const user = setupUser()
+
+		const { confirm } = passwordInputs()
+
+		await user.type(confirm, 'abd')
+
+		expect(confirm).toHaveAttribute('data-warning')
+
+		// The blur validates the field, so its error replaces the warning.
+		await user.tab()
+
+		expect(confirm).toHaveAttribute('aria-invalid', 'true')
+
+		expect(confirm).not.toHaveAttribute('data-warning')
+
+		expect(screen.queryByText('Passwords do not match')).not.toBeInTheDocument()
 	})
 })
 

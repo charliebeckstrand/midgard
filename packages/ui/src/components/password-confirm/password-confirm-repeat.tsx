@@ -1,8 +1,10 @@
 'use client'
 
 import type { ChangeEvent } from 'react'
+import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { useAriaIds } from '../../hooks/use-aria-ids'
+import { isWindowBlur } from '../../utilities/is-window-blur'
 import type { PasswordInputProps } from '../password-input'
 import { PasswordInput } from '../password-input'
 import { usePasswordConfirm } from './context'
@@ -25,7 +27,9 @@ export type PasswordConfirmRepeatProps = Omit<PasswordInputProps, 'onChange' | '
  *
  * @remarks
  * The coordinator compares the value that the field shows, as
- * {@link PasswordConfirmNew} does. Marks itself `invalid` and wires
+ * {@link PasswordConfirmNew} does. While the reader types, a confirmation
+ * shorter than the password is not a mismatch. It becomes one when the focus
+ * leaves the field, but not on a blur of the window. Marks itself `invalid` and wires
  * `aria-describedby` to the coordinator's warning while the fields disagree. A
  * field that already carries a form error, or an explicit `invalid` from the
  * caller, takes precedence. On unmount it clears the coordinator so a removed
@@ -38,12 +42,13 @@ export type PasswordConfirmRepeatProps = Omit<PasswordInputProps, 'onChange' | '
  */
 export function PasswordConfirmRepeat({
 	onChange,
+	onBlur,
 	invalid,
 	ref,
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: PasswordConfirmRepeatProps) {
-	const { status, confirmHasFormError, warningId } = usePasswordConfirm()
+	const { status, setEdited, confirmHasFormError, warningId } = usePasswordConfirm()
 
 	const { ref: fieldRef, onChange: handleChange } = usePasswordConfirmField('confirm', {
 		...props,
@@ -67,6 +72,15 @@ export function PasswordConfirmRepeat({
 			{...props}
 			ref={fieldRef}
 			onChange={handleChange}
+			// The end of the grace period runs whatever the caller does
+			// (CONVENTIONS.md §3.9).
+			onBlur={composeEventHandlers(
+				onBlur,
+				(event) => {
+					if (!isWindowBlur(event)) setEdited(null)
+				},
+				{ checkForDefaultPrevented: false },
+			)}
 		/>
 	)
 }

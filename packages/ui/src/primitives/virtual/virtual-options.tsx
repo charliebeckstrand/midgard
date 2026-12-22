@@ -2,7 +2,17 @@
 
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode, RefObject } from 'react'
-import { Fragment, use, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import {
+	Fragment,
+	use,
+	useCallback,
+	useEffect,
+	useId,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from 'react'
 import { dataAttr } from '../../core/data-attr'
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { useStableEvent } from '../../hooks/use-stable-event'
@@ -34,6 +44,11 @@ export type VirtualOptionsProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
 	isDisabled?: (item: T) => boolean
 	/** The text of an item for type-ahead, read off the item instead of a row that is not mounted. */
 	getTextValue?: (item: T) => string
+	/**
+	 * Whether an item is selected. The first selected item that is not disabled
+	 * stays mounted in a windowed list, so an open scrolls to it and starts on it.
+	 */
+	isSelected?: (item: T) => boolean
 	/** Render function for each item. */
 	children: (item: T, index: number) => ReactNode
 }
@@ -136,7 +151,9 @@ function useActiveOptionId(
  * active (`data-active`) stay mounted when a scroll moves them out of view. A
  * wheel scroll thus does not drop the focus of a `Listbox` to the page, and
  * `aria-activedescendant` of a `Combobox` keeps naming an option in the
- * document. Each kept option renders at its true position.
+ * document. The first option that `isSelected` marks and `isDisabled` does not
+ * stays mounted too, from the first commit. The list thus opens on the selection
+ * as a short list does. Each kept option renders at its true position.
  *
  * While it windows, it registers a keyboard-navigable item source with the
  * nearest roving owner (`Listbox`, `Combobox`, `CommandPalette`). The arrow
@@ -152,6 +169,7 @@ export function VirtualOptions<T>({
 	getKey,
 	isDisabled,
 	getTextValue,
+	isSelected,
 	children,
 	ref,
 	...props
@@ -178,9 +196,9 @@ export function VirtualOptions<T>({
 	// `overflow-y-auto` + `max-h-*` styling on the floating panel that *wraps*
 	// the `role="listbox"` element, not on that element itself.
 	//
-	// While the window is empty, the bottom spacer holds the height of every
-	// row, so an ancestor that only a `max-height` bounds grows to its cap and
-	// the first window resolves. `CommandPalette`'s `DialogBody` is such an
+	// While the window is empty, the spacers hold the height of the rows. An
+	// ancestor that only a `max-height` bounds thus grows to its cap, and the first
+	// window resolves. `CommandPalette`'s `DialogBody` is such an
 	// ancestor: the cap of the panel bounds it.
 	const getScrollElement = useCallback(() => {
 		const cached = scrollElementRef.current
@@ -233,6 +251,18 @@ export function VirtualOptions<T>({
 
 	const windowed = count > WINDOW_ABOVE
 
+	// The first selected option stays mounted too, so an owner that opens on the
+	// selection finds the option in the document, as in a short list. The
+	// focus and the highlight of an owner pass over a disabled option, so an
+	// enabled one comes first.
+	const selectedIndex = useMemo(() => {
+		if (!windowed || !isSelected) return -1
+
+		const enabled = items.findIndex((item) => isSelected(item) && !isDisabled?.(item))
+
+		return enabled === -1 ? items.findIndex((item) => isSelected(item)) : enabled
+	}, [windowed, items, isSelected, isDisabled])
+
 	// Up to the threshold, the window holds no item, and the list renders each one.
 	const { virtualItems, topSpacer, bottomSpacer, gaps, scrollToIndex, measureRef } =
 		useVirtualWindow({
@@ -242,15 +272,35 @@ export function VirtualOptions<T>({
 			overscan: OVERSCAN,
 			scrollMargin,
 			getItemKey,
-			keep: focusKeep,
+			keep: [...focusKeep, selectedIndex],
 		})
+
+	// The window is empty until the scroller measures, one commit after the mount.
+	// An owner scrolls to the selection and focuses it in the mount commit, so
+	// that commit renders the selected option alone, at its estimated position.
+	const alone = virtualItems.length === 0 && selectedIndex >= 0
 
 	// The rows to render. Both tiers render them in the same keyed wrappers, so an
 	// option keeps its node, and its focus, when the count crosses the threshold.
-	const rows = useMemo(
-		() => (windowed ? virtualItems : ids.map((key, index) => ({ key, index }))),
-		[windowed, virtualItems, ids],
-	)
+	const rows = useMemo(() => {
+		if (!windowed) return ids.map((key, index) => ({ key, index }))
+
+		return alone ? [{ key: ids[selectedIndex] ?? '', index: selectedIndex }] : virtualItems
+	}, [windowed, alone, selectedIndex, virtualItems, ids])
+
+	// The estimate can place the option past an edge, as with the taller rows of a
+	// touch screen. The virtualizer corrects its own scroll as the rows measure,
+	// and it does not correct the scroll of an owner. The layout effect of the list
+	// runs before the ref and the effects of the owner. The list thus scrolls
+	// first, and the scroll of the owner moves nothing. From the top of the list, `'end'`
+	// is the nearest edge.
+	useLayoutEffect(() => {
+		if (alone) scrollToIndex(selectedIndex, { align: 'end' })
+	}, [alone, selectedIndex, scrollToIndex])
+
+	const above = alone ? selectedIndex * ESTIMATED_ROW_HEIGHT : topSpacer
+
+	const below = alone ? (count - selectedIndex - 1) * ESTIMATED_ROW_HEIGHT : bottomSpacer
 
 	// The source runs these in events and effects, never in render, so each keeps
 	// one identity, and an inline callback of a consumer does not build a new
@@ -309,8 +359,8 @@ export function VirtualOptions<T>({
 			data-slot="virtual-options"
 			data-empty={dataAttr(count === 0)}
 		>
-			{topSpacer > 0 && (
-				<div role="presentation" data-slot="virtual-options-spacer" style={{ height: topSpacer }} />
+			{above > 0 && (
+				<div role="presentation" data-slot="virtual-options-spacer" style={{ height: above }} />
 			)}
 			{rows.map((row, at) => {
 				// A kept option out of view sits at its true position: a spacer holds
@@ -335,12 +385,8 @@ export function VirtualOptions<T>({
 					</Fragment>
 				)
 			})}
-			{bottomSpacer > 0 && (
-				<div
-					role="presentation"
-					data-slot="virtual-options-spacer"
-					style={{ height: bottomSpacer }}
-				/>
+			{below > 0 && (
+				<div role="presentation" data-slot="virtual-options-spacer" style={{ height: below }} />
 			)}
 		</div>
 	)
