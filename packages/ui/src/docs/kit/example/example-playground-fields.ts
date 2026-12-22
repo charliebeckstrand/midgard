@@ -96,7 +96,8 @@ function isOnGrid(values: readonly number[], step: number): boolean {
 }
 
 /**
- * The most that one step moves a number field, as a part of its start. Thus a duration of 1000 steps by 100, and a count of 5 by 1.
+ * The most that a step larger than 1 moves a number field, as a part of its
+ * start. Thus a duration of 1000 steps by 100.
  */
 const MAX_STEP_PART = 1 / 5
 

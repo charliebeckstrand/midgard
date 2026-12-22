@@ -274,8 +274,8 @@ function isUnsettable(field: ChoiceField): boolean {
 
 /**
  * Tells if `value` is a value of `field`. An omitted value is one for a free
- * field, and for a choice field that has the option "None": the field of an
- * optional prop with no default.
+ * field, and for a choice field that has the option "None"
+ * ({@link isUnsettable}).
  */
 function accepts(field: Field, value: Value | undefined): boolean {
 	if (field.kind !== 'choice') {
@@ -631,8 +631,8 @@ export function ExamplePlayground<P extends object>({
 
 	// Reset leaves with the last pick, so it gives its focus to the link of the
 	// title before it. A text field would open the keyboard of a phone.
-	// The focus moves first: a tap on an iPhone leaves the focus in a field that
-	// the reader typed in, and the blur of that field writes its pick.
+	// A tap on an iPhone leaves the focus in a field that the reader typed in,
+	// and the blur of that field writes its pick. So the focus moves first.
 	const reset = () => {
 		focusFromInput(getTabbableElements(document.getElementById(meta.id))[0])
 
