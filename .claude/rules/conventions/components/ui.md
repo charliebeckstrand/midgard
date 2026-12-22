@@ -63,6 +63,7 @@ When a second component needs a behavior that one component holds, move it to a 
 | A style flush (§10.7) | `forceStyleFlush` | `no-unused-layout-read` |
 | A press with Ctrl, Meta, or Alt | `hasBrowserModifier` | `browser-modifier-boundary.test.ts` |
 | The auto-repeat of a held Enter or Space | `isHeldActivation` | `keyboard-lift-escape.test.ts`, `use-sortable-sensors-held-key.test.tsx` |
+| The highlight of a list whose focus stays on an input | `useVirtualHighlight` in `hooks/a11y/use-virtual-highlight.ts` | `use-virtual-highlight.test.tsx` |
 | The rows that PageUp and PageDown move | `pageRows`, through the `paging` option of `useA11yRoving` | `page-rows-boundary.test.ts` |
 | Text in the language of the reader | `primitives/intl` (`defineMessages`, `useIntl`, `formatNumber`) | `no-formatjs-import-outside-intl`, `intl-*-boundary.test.ts` |
 | A primary press | `isPrimaryPress` | `primary-press-boundary.test.ts` |

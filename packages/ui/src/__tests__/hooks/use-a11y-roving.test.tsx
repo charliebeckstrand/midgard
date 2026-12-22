@@ -1,5 +1,4 @@
 import { renderHook, waitFor } from '@testing-library/react'
-import type { RefObject } from 'react'
 import { useRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
@@ -159,6 +158,15 @@ function makeSource(
 		scrollToIndex: vi.fn(),
 		...overrides,
 	}
+}
+
+/** An owner input whose highlight is at `index` of a source, or nowhere for -1. */
+function makeOwner(source: VirtualItemSource, index = -1): { current: HTMLInputElement } {
+	const owner = attach(document.createElement('input'))
+
+	if (index >= 0) owner.setAttribute('aria-activedescendant', source.getKey(index))
+
+	return { current: owner }
 }
 
 /**
@@ -690,26 +698,26 @@ describe('useA11yRoving: paging', () => {
 		function setup(source: VirtualItemSource, activeIndex: number) {
 			const container = attach(document.createElement('div'))
 
-			const activeIndexRef = { current: activeIndex }
+			const ownerRef = makeOwner(source, activeIndex)
 
 			const result = renderRoving(container, {
 				mode: 'virtual',
 				paging: true,
 				itemSource: { current: source },
-				activeIndexRef,
+				activeDescendantRef: ownerRef,
 			})
 
-			return { result, activeIndexRef }
+			return { result, owner: ownerRef.current }
 		}
 
 		it('pages by index past the rendered window', () => {
 			const source = makeSource(100)
 
-			const { result, activeIndexRef } = setup(source, 5)
+			const { result, owner } = setup(source, 5)
 
 			result.current(makeKeyEvent('PageDown'))
 
-			expect(activeIndexRef.current).toBe(15)
+			expect(owner).toHaveAttribute('aria-activedescendant', 'opt-15')
 
 			expect(source.scrollToIndex).toHaveBeenCalledWith(15, { align: 'auto' })
 		})
@@ -717,44 +725,44 @@ describe('useA11yRoving: paging', () => {
 		it('walks on past a disabled target', () => {
 			const disabled = new Set([10, 11])
 
-			const { result, activeIndexRef } = setup(
+			const { result, owner } = setup(
 				makeSource(100, { isDisabled: (index) => disabled.has(index) }),
 				0,
 			)
 
 			result.current(makeKeyEvent('PageDown'))
 
-			expect(activeIndexRef.current).toBe(12)
+			expect(owner).toHaveAttribute('aria-activedescendant', 'opt-12')
 		})
 
 		it('walks back from a disabled end', () => {
 			const disabled = new Set([97, 98, 99])
 
-			const { result, activeIndexRef } = setup(
+			const { result, owner } = setup(
 				makeSource(100, { isDisabled: (index) => disabled.has(index) }),
 				93,
 			)
 
 			result.current(makeKeyEvent('PageDown'))
 
-			expect(activeIndexRef.current).toBe(96)
+			expect(owner).toHaveAttribute('aria-activedescendant', 'opt-96')
 
 			result.current(makeKeyEvent('PageDown'))
 
-			expect(activeIndexRef.current).toBe(96)
+			expect(owner).toHaveAttribute('aria-activedescendant', 'opt-96')
 		})
 
 		it('walks back up from a disabled start', () => {
 			const disabled = new Set([0, 1])
 
-			const { result, activeIndexRef } = setup(
+			const { result, owner } = setup(
 				makeSource(100, { isDisabled: (index) => disabled.has(index) }),
 				5,
 			)
 
 			result.current(makeKeyEvent('PageUp'))
 
-			expect(activeIndexRef.current).toBe(2)
+			expect(owner).toHaveAttribute('aria-activedescendant', 'opt-2')
 		})
 	})
 })
@@ -1160,10 +1168,12 @@ describe('useA11yRoving: inert items', () => {
 
 		options[1]?.addEventListener('click', clickSpy)
 
+		const source = makeSource(3, {}, 'exit-opt')
+
 		renderRoving(container, {
 			mode: 'virtual',
-			itemSource: { current: makeSource(3, {}, 'exit-opt') },
-			activeIndexRef: { current: 1 },
+			itemSource: { current: source },
+			activeDescendantRef: makeOwner(source, 1),
 		}).current(makeKeyEvent('Enter'))
 
 		expect(clickSpy).not.toHaveBeenCalled()
@@ -1212,10 +1222,12 @@ describe('useA11yRoving: inert items', () => {
 
 		options[1]?.addEventListener('click', clickSpy)
 
+		const source = makeSource(2, {}, 'inert-opt')
+
 		renderRoving(container, {
 			mode: 'virtual',
-			itemSource: { current: makeSource(2, {}, 'inert-opt') },
-			activeIndexRef: { current: 1 },
+			itemSource: { current: source },
+			activeDescendantRef: makeOwner(source, 1),
 		}).current(makeKeyEvent('Enter'))
 
 		expect(clickSpy).not.toHaveBeenCalled()
@@ -1455,23 +1467,18 @@ describe('useA11yRoving: itemSource (indexed navigation over a windowed list)', 
 	function setup(
 		container: HTMLElement,
 		source: VirtualItemSource,
-		options: {
-			activeIndex?: number
-			activeDescendantRef?: RefObject<HTMLElement | null>
-			typeahead?: boolean
-		} = {},
+		options: { activeIndex?: number; typeahead?: boolean } = {},
 	) {
-		const activeIndexRef = { current: options.activeIndex ?? -1 }
+		const ownerRef = makeOwner(source, options.activeIndex)
 
 		const result = renderRoving(container, {
 			mode: 'virtual',
 			itemSource: { current: source },
-			activeIndexRef,
-			activeDescendantRef: options.activeDescendantRef,
+			activeDescendantRef: ownerRef,
 			typeahead: options.typeahead,
 		})
 
-		return { result, activeIndexRef }
+		return { result, owner: ownerRef.current }
 	}
 
 	it('ArrowDown past the rendered window: scrolls the target index and applies the highlight once it mounts', async () => {
@@ -1481,26 +1488,17 @@ describe('useA11yRoving: itemSource (indexed navigation over a windowed list)', 
 
 		container.querySelector('#opt-2')?.setAttribute('data-active', '')
 
-		const controller = document.createElement('input')
-
-		attach(controller)
-
 		const source = makeSource(10_000)
 
-		const { result, activeIndexRef } = setup(container, source, {
-			activeIndex: 2,
-			activeDescendantRef: { current: controller },
-		})
+		const { result, owner } = setup(container, source, { activeIndex: 2 })
 
 		result.current(makeKeyEvent('ArrowDown'))
 
 		expect(source.scrollToIndex).toHaveBeenCalledWith(3, { align: 'auto' })
 
-		expect(activeIndexRef.current).toBe(3)
-
 		// aria-activedescendant points at the predicted id immediately, even
 		// before the row mounts.
-		expect(controller.getAttribute('aria-activedescendant')).toBe('opt-3')
+		expect(owner).toHaveAttribute('aria-activedescendant', 'opt-3')
 
 		// The old active row is cleared immediately; the new one isn't mounted
 		// yet, so nothing carries `data-active` for a moment.
@@ -1516,26 +1514,6 @@ describe('useA11yRoving: itemSource (indexed navigation over a windowed list)', 
 		})
 	})
 
-	it('leaves ARIA untouched when no activeDescendantRef is given', () => {
-		const container = makeIndexedContainer(['opt-0', 'opt-1'])
-
-		const prev = container.querySelector('#opt-0')
-
-		prev?.setAttribute('data-active', '')
-
-		const { result } = setup(container, makeSource(2), { activeIndex: 0 })
-
-		result.current(makeKeyEvent('ArrowDown'))
-
-		const next = container.querySelector('#opt-1')
-
-		expect(next).toHaveAttribute('data-active')
-
-		expect(prev).not.toHaveAttribute('aria-selected')
-
-		expect(next).not.toHaveAttribute('aria-selected')
-	})
-
 	// Neither key touches the DOM window: the target index comes from the source.
 	it.each<[string, string[], number, number]>([
 		['Home', ['opt-500', 'opt-501'], 500, 0],
@@ -1545,13 +1523,13 @@ describe('useA11yRoving: itemSource (indexed navigation over a windowed list)', 
 
 		const source = makeSource(10_000)
 
-		const { activeIndexRef, result } = setup(container, source, { activeIndex: from })
+		const { owner, result } = setup(container, source, { activeIndex: from })
 
 		result.current(makeKeyEvent(key))
 
 		expect(source.scrollToIndex).toHaveBeenCalledWith(to, { align: 'auto' })
 
-		expect(activeIndexRef.current).toBe(to)
+		expect(owner).toHaveAttribute('aria-activedescendant', `opt-${to}`)
 	})
 
 	it('type-ahead matches an offscreen item by its data text value, not the DOM', () => {
@@ -1563,7 +1541,7 @@ describe('useA11yRoving: itemSource (indexed navigation over a windowed list)', 
 			getTextValue: (index) => labels[index] as string,
 		})
 
-		const { activeIndexRef, result } = setup(container, source, {
+		const { owner, result } = setup(container, source, {
 			activeIndex: -1,
 			typeahead: true,
 		})
@@ -1572,7 +1550,7 @@ describe('useA11yRoving: itemSource (indexed navigation over a windowed list)', 
 
 		// Matches "Cherry" (index 2), not "Cantaloupe" (index 4): first match
 		// from the start.
-		expect(activeIndexRef.current).toBe(2)
+		expect(owner).toHaveAttribute('aria-activedescendant', 'opt-2')
 
 		expect(source.scrollToIndex).toHaveBeenCalledWith(2, { align: 'auto' })
 	})
@@ -1582,7 +1560,7 @@ describe('useA11yRoving: itemSource (indexed navigation over a windowed list)', 
 
 		const source = makeSource(100)
 
-		const { activeIndexRef, result } = setup(container, source, {
+		const { owner, result } = setup(container, source, {
 			activeIndex: -1,
 			typeahead: true,
 		})
@@ -1593,7 +1571,7 @@ describe('useA11yRoving: itemSource (indexed navigation over a windowed list)', 
 
 		expect(event.preventDefault).not.toHaveBeenCalled()
 
-		expect(activeIndexRef.current).toBe(-1)
+		expect(owner).not.toHaveAttribute('aria-activedescendant')
 	})
 
 	it('skips disabled indices on ArrowDown, wrapping past them', () => {
@@ -1601,11 +1579,11 @@ describe('useA11yRoving: itemSource (indexed navigation over a windowed list)', 
 
 		const source = makeSource(4, { isDisabled: (index) => index === 1 || index === 2 })
 
-		const { activeIndexRef, result } = setup(container, source, { activeIndex: 0 })
+		const { owner, result } = setup(container, source, { activeIndex: 0 })
 
 		result.current(makeKeyEvent('ArrowDown'))
 
-		expect(activeIndexRef.current).toBe(3)
+		expect(owner).toHaveAttribute('aria-activedescendant', 'opt-3')
 
 		expect(source.scrollToIndex).toHaveBeenCalledWith(3, { align: 'auto' })
 	})
@@ -1615,11 +1593,11 @@ describe('useA11yRoving: itemSource (indexed navigation over a windowed list)', 
 
 		const source = makeSource(3, { isDisabled: (index) => index === 0 })
 
-		const { activeIndexRef, result } = setup(container, source, { activeIndex: -1 })
+		const { owner, result } = setup(container, source, { activeIndex: -1 })
 
 		result.current(makeKeyEvent('Home'))
 
-		expect(activeIndexRef.current).toBe(1)
+		expect(owner).toHaveAttribute('aria-activedescendant', 'opt-1')
 	})
 
 	it('does not move when every index is disabled', () => {
@@ -1627,7 +1605,7 @@ describe('useA11yRoving: itemSource (indexed navigation over a windowed list)', 
 
 		const source = makeSource(3, { isDisabled: () => true })
 
-		const { activeIndexRef, result } = setup(container, source, { activeIndex: -1 })
+		const { owner, result } = setup(container, source, { activeIndex: -1 })
 
 		const event = makeKeyEvent('ArrowDown')
 
@@ -1635,7 +1613,7 @@ describe('useA11yRoving: itemSource (indexed navigation over a windowed list)', 
 
 		expect(event.preventDefault).not.toHaveBeenCalled()
 
-		expect(activeIndexRef.current).toBe(-1)
+		expect(owner).not.toHaveAttribute('aria-activedescendant')
 	})
 
 	it('Enter clicks the mounted active row', () => {
@@ -1664,18 +1642,17 @@ describe('useA11yRoving: itemSource (indexed navigation over a windowed list)', 
 		expect(() => result.current(makeKeyEvent('Enter'))).not.toThrow()
 	})
 
-	it('clamps a stale activeIndexRef when the source shrinks (e.g. a filter narrows the list)', () => {
+	it('enters at the first index when the source no longer has the row of the highlight', () => {
 		const container = makeIndexedContainer(['opt-0', 'opt-1', 'opt-2', 'opt-3', 'opt-4'])
 
 		const source = makeSource(5)
 
-		// Stale index from before a filter shrank the source from 1,000 to 5.
-		const { activeIndexRef, result } = setup(container, source, { activeIndex: 50 })
+		// The highlight is from before a filter shrank the source from 1,000 to 5.
+		const { owner, result } = setup(container, source, { activeIndex: 50 })
 
 		result.current(makeKeyEvent('ArrowDown'))
 
-		// Clamped to the last valid index (4), then wraps forward to 0.
-		expect(activeIndexRef.current).toBe(0)
+		expect(owner).toHaveAttribute('aria-activedescendant', 'opt-0')
 
 		expect(source.scrollToIndex).toHaveBeenCalledWith(0, { align: 'auto' })
 	})
@@ -1821,7 +1798,7 @@ describe('useA11yRoving: itemSource in focus mode', () => {
 })
 
 describe('setVirtualActiveIndexed', () => {
-	it('records the index, scrolls it into view, and applies the highlight when the row is mounted', () => {
+	it('scrolls the row into view, and applies the highlight when the row is mounted', () => {
 		const container = attach(document.createElement('div'))
 
 		const row = mountOption(container, 'opt-2')
@@ -1832,11 +1809,7 @@ describe('setVirtualActiveIndexed', () => {
 
 		const source = makeSource(5)
 
-		const activeIndexRef = { current: -1 }
-
-		setVirtualActiveIndexed(container, source, 2, activeIndexRef, { current: owner })
-
-		expect(activeIndexRef.current).toBe(2)
+		setVirtualActiveIndexed(container, source, 2, { current: owner })
 
 		expect(source.scrollToIndex).toHaveBeenCalledWith(2, { align: 'auto' })
 
@@ -1856,9 +1829,7 @@ describe('setVirtualActiveIndexed', () => {
 
 		const source = makeSource(5)
 
-		const activeIndexRef = { current: -1 }
-
-		setVirtualActiveIndexed(container, source, 4, activeIndexRef, { current: owner })
+		setVirtualActiveIndexed(container, source, 4, { current: owner })
 
 		expect(owner.getAttribute('aria-activedescendant')).toBe('opt-4')
 
@@ -1867,7 +1838,7 @@ describe('setVirtualActiveIndexed', () => {
 })
 
 describe('clearVirtualActiveIndexed', () => {
-	it('resets the active index and drops aria-activedescendant', () => {
+	it('drops aria-activedescendant and the marker of the row', () => {
 		const container = attach(document.createElement('div'))
 
 		const row = mountOption(container, 'opt-0')
@@ -1880,11 +1851,7 @@ describe('clearVirtualActiveIndexed', () => {
 
 		attach(owner)
 
-		const activeIndexRef = { current: 0 }
-
-		clearVirtualActiveIndexed(container, activeIndexRef, { current: owner })
-
-		expect(activeIndexRef.current).toBe(-1)
+		clearVirtualActiveIndexed(container, { current: owner })
 
 		expect(owner).not.toHaveAttribute('aria-activedescendant')
 
@@ -1914,9 +1881,7 @@ describe('seedVirtualTopMatch', () => {
 	])('seeds the top match through the $branch branch', ({ source }) => {
 		const { container, owner } = mountOptions()
 
-		const activeIndexRef = { current: -1 }
-
-		seedVirtualTopMatch(container, '[role="option"]', source, activeIndexRef, { current: owner })
+		seedVirtualTopMatch(container, '[role="option"]', source, { current: owner })
 
 		expect(owner.getAttribute('aria-activedescendant')).toBe('opt-0')
 
@@ -1935,15 +1900,11 @@ describe('seedVirtualTopMatch', () => {
 
 		owner.setAttribute('aria-activedescendant', 'opt-1')
 
-		const activeIndexRef = { current: 1 }
-
-		seedVirtualTopMatch(container, '[role="option"]', source, activeIndexRef, { current: owner })
+		seedVirtualTopMatch(container, '[role="option"]', source, { current: owner })
 
 		expect(owner).not.toHaveAttribute('aria-activedescendant')
 
 		expect(container.querySelector('[data-active]')).toBeNull()
-
-		if (source) expect(activeIndexRef.current).toBe(-1)
 	})
 
 	// The DOM branch gets this from its selector, which leaves out a disabled
@@ -1951,19 +1912,15 @@ describe('seedVirtualTopMatch', () => {
 	it('seeds the first index of a source that isDisabled does not mark', () => {
 		const { container, owner } = mountOptions()
 
-		const activeIndexRef = { current: -1 }
-
 		const disabledTop: VirtualItemSource = {
 			...source,
 			isDisabled: (index) => index === 0,
 			scrollToIndex: vi.fn(),
 		}
 
-		seedVirtualTopMatch(container, '[role="option"]', disabledTop, activeIndexRef, {
+		seedVirtualTopMatch(container, '[role="option"]', disabledTop, {
 			current: owner,
 		})
-
-		expect(activeIndexRef.current).toBe(1)
 
 		expect(owner.getAttribute('aria-activedescendant')).toBe('opt-1')
 
@@ -1977,17 +1934,12 @@ describe('seedVirtualTopMatch', () => {
 
 		owner.setAttribute('aria-activedescendant', 'opt-1')
 
-		const activeIndexRef = { current: 1 }
-
 		seedVirtualTopMatch(
 			container,
 			'[role="option"]',
 			{ ...source, isDisabled: () => true },
-			activeIndexRef,
 			{ current: owner },
 		)
-
-		expect(activeIndexRef.current).toBe(-1)
 
 		expect(owner).not.toHaveAttribute('aria-activedescendant')
 	})
@@ -2014,7 +1966,7 @@ describe('seedVirtualTopMatch', () => {
 
 		if (top) top.getBoundingClientRect = box(-200, 20)
 
-		seedVirtualTopMatch(container, '[role="option"]', null, { current: -1 }, { current: owner })
+		seedVirtualTopMatch(container, '[role="option"]', null, { current: owner })
 
 		expect(owner.getAttribute('aria-activedescendant')).toBe('opt-0')
 
@@ -2042,29 +1994,23 @@ describe('isVirtualTopMatchSeated', () => {
 	])('holds after a seed through the $branch branch', ({ source }) => {
 		const { container, owner } = mountOptions(['opt-0', 'opt-1'])
 
-		const activeIndexRef = { current: -1 }
-
 		const ownerRef = { current: owner }
 
-		seedVirtualTopMatch(container, '[role="option"]', source, activeIndexRef, ownerRef)
+		seedVirtualTopMatch(container, '[role="option"]', source, ownerRef)
 
-		expect(
-			isVirtualTopMatchSeated(container, '[role="option"]', source, activeIndexRef, ownerRef),
-		).toBe(true)
+		expect(isVirtualTopMatchSeated(container, '[role="option"]', source, ownerRef)).toBe(true)
 	})
 
 	it('fails when a source puts a new item at the top', () => {
 		const { container, owner } = mountOptions([])
 
-		const activeIndexRef = { current: -1 }
-
 		const ownerRef = { current: owner }
 
-		seedVirtualTopMatch(container, '', makeKeyedSource(['old', 'next']), activeIndexRef, ownerRef)
+		seedVirtualTopMatch(container, '', makeKeyedSource(['old', 'next']), ownerRef)
 
 		const next = makeKeyedSource(['new', 'old', 'next'])
 
-		expect(isVirtualTopMatchSeated(container, '', next, activeIndexRef, ownerRef)).toBe(false)
+		expect(isVirtualTopMatchSeated(container, '', next, ownerRef)).toBe(false)
 	})
 
 	// A consumer that keys a row again mounts a new node with the same id. The
@@ -2074,15 +2020,9 @@ describe('isVirtualTopMatchSeated', () => {
 
 		owner.setAttribute('aria-activedescendant', 'opt-0')
 
-		expect(
-			isVirtualTopMatchSeated(
-				container,
-				'[role="option"]',
-				null,
-				{ current: -1 },
-				{ current: owner },
-			),
-		).toBe(false)
+		expect(isVirtualTopMatchSeated(container, '[role="option"]', null, { current: owner })).toBe(
+			false,
+		)
 	})
 
 	it('holds for a clear highlight on a device with no hover', () => {
@@ -2090,15 +2030,9 @@ describe('isVirtualTopMatchSeated', () => {
 
 		const { container, owner } = mountOptions(['opt-0'])
 
-		expect(
-			isVirtualTopMatchSeated(
-				container,
-				'[role="option"]',
-				null,
-				{ current: -1 },
-				{ current: owner },
-			),
-		).toBe(true)
+		expect(isVirtualTopMatchSeated(container, '[role="option"]', null, { current: owner })).toBe(
+			true,
+		)
 	})
 })
 
@@ -2120,9 +2054,7 @@ describe('setVirtualActiveIndexed: mount-catch-up watcher', () => {
 
 		const source = makeSource(5, {}, 'watch-opt')
 
-		const activeIndexRef = { current: -1 }
-
-		setVirtualActiveIndexed(container, source, 3, activeIndexRef, { current: owner })
+		setVirtualActiveIndexed(container, source, 3, { current: owner })
 
 		// Not mounted yet: the highlight only points aria-activedescendant.
 		expect(container.querySelector('[data-active]')).toBeNull()
@@ -2139,16 +2071,16 @@ describe('setVirtualActiveIndexed: mount-catch-up watcher', () => {
 
 		const source = makeSource(5, {}, 'stale-opt')
 
-		const activeIndexRef = { current: -1 }
-
 		// First move to index 3 (not mounted yet, arms a watcher for it), then
 		// immediately move to index 1 before it mounts.
-		setVirtualActiveIndexed(container, source, 3, activeIndexRef)
+		const ownerRef = makeOwner(source)
 
-		setVirtualActiveIndexed(container, source, 1, activeIndexRef)
+		setVirtualActiveIndexed(container, source, 3, ownerRef)
+
+		setVirtualActiveIndexed(container, source, 1, ownerRef)
 
 		// The stale index-3 row now appears (e.g. a wide overscan window); its
-		// watcher must not mark it active: activeIndexRef has moved on.
+		// watcher must not mark it active: the highlight has moved on.
 		const staleRow = mountOption(container, 'stale-opt-3')
 
 		const freshRow = mountOption(container, 'stale-opt-1')

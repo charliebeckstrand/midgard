@@ -238,8 +238,6 @@ export function useChatPromptPicker({ sources, field }: ChatPromptPickerOptions)
 
 	const attachList: RefCallback<HTMLDivElement> = useComposedRefs(listRef, setListNode)
 
-	const activeIndexRef = useRef(-1)
-
 	const rove = useA11yRoving(listRef, {
 		mode: 'virtual',
 		itemSelector: PICKER_OPTION,
@@ -278,7 +276,7 @@ export function useChatPromptPicker({ sources, field }: ChatPromptPickerOptions)
 
 		if (items.length === 0) return
 
-		seedVirtualTopMatch(listNode, PICKER_OPTION, null, activeIndexRef, elementRef)
+		seedVirtualTopMatch(listNode, PICKER_OPTION, null, elementRef)
 	}, [open, items, listNode, elementRef])
 
 	const choose = useStableEvent((item: ChatPromptItem) => {

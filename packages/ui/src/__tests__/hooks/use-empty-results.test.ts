@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { useEmptyResults } from '../../hooks/use-empty-results'
 import { attach } from '../helpers'
 
@@ -18,13 +18,11 @@ function makeList(count: number): HTMLElement {
 	return list
 }
 
-/** Renders the hook. `rerender` takes the next list and onChange. */
-function renderEmpty(list: HTMLElement | null, onChange?: () => void) {
-	return renderHook(
-		({ list, onChange }: { list: HTMLElement | null; onChange?: () => void }) =>
-			useEmptyResults(list, onChange),
-		{ initialProps: { list, onChange } },
-	)
+/** Renders the hook. `rerender` takes the next list. */
+function renderEmpty(list: HTMLElement | null) {
+	return renderHook(({ list }: { list: HTMLElement | null }) => useEmptyResults(list), {
+		initialProps: { list },
+	})
 }
 
 /** Lets the mutation observer report, inside `act`. */
@@ -44,7 +42,7 @@ describe('useEmptyResults', () => {
 	it('gives false when the list detaches', () => {
 		const { result, rerender } = renderEmpty(makeList(0))
 
-		rerender({ list: null, onChange: undefined })
+		rerender({ list: null })
 
 		expect(result.current).toBe(false)
 	})
@@ -67,39 +65,5 @@ describe('useEmptyResults', () => {
 		await settle()
 
 		expect(result.current).toBe(true)
-	})
-
-	it('calls onChange after each change of the list, also one that leaves results', async () => {
-		const list = makeList(1)
-
-		const onChange = vi.fn()
-
-		renderEmpty(list, onChange)
-
-		list.append(makeList(1).firstElementChild as Element)
-
-		await settle()
-
-		expect(onChange).toHaveBeenCalledOnce()
-	})
-
-	it('calls the newest onChange', async () => {
-		const list = makeList(1)
-
-		const first = vi.fn()
-
-		const next = vi.fn()
-
-		const { rerender } = renderEmpty(list, first)
-
-		rerender({ list, onChange: next })
-
-		list.replaceChildren()
-
-		await settle()
-
-		expect(first).not.toHaveBeenCalled()
-
-		expect(next).toHaveBeenCalledOnce()
 	})
 })
