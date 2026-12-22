@@ -84,8 +84,9 @@ export const k = defineKata(
 				slots: {
 					// Each child of the card other than its handle, in one column.
 					content: [flex.col, 'flex-1', 'min-w-0', dan.gap.scale.xs],
-					// The clone of a dragged card in the drag overlay.
-					active: 'z-10 shadow-lg opacity-95',
+					// The clone of a dragged card in the drag overlay. Forced colors remove
+					// the shadow, so there the clone draws the outline of `forced.lift`.
+					active: ['z-10 shadow-lg opacity-95', ...forced.lift.inset.held],
 					handle: {
 						// The only drag surface of an interactive card, and its keyboard stop.
 						base: [
