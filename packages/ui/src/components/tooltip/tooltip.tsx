@@ -124,7 +124,8 @@ export type TooltipProps = TooltipBaseProps & {
  * suppressed while the trigger is `:disabled` (own attribute, ancestor
  * `<fieldset disabled>`, or a disabled descendant) and dismisses on the shared
  * overlay-close signal. When the surface that sent the signal closes, a hover
- * tooltip opens again if a mouse or pen is still on the trigger. The panel takes `role="tooltip"`, and `<TooltipTrigger>`
+ * tooltip opens again if a mouse or pen is still on the trigger. It stays
+ * closed after an Escape that closed it with that surface. The panel takes `role="tooltip"`, and `<TooltipTrigger>`
  * puts `aria-describedby` on the trigger, unless `echo` is set. An `interactive` panel that holds a
  * tabbable control is a non-modal `role="dialog"` that the trigger names. The
  * trigger then carries `aria-haspopup="dialog"`, `aria-expanded`, and

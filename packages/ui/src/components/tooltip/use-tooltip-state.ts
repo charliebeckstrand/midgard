@@ -1,6 +1,6 @@
 'use client'
 
-import type { ElementProps, FloatingRootContext } from '@floating-ui/react'
+import type { ElementProps, FloatingRootContext, OpenChangeReason } from '@floating-ui/react'
 import { safePolygon, useClick, useFocus, useHover, useInteractions } from '@floating-ui/react'
 import { contains } from '@floating-ui/react/utils'
 import type { FocusEvent as ReactFocusEvent } from 'react'
@@ -176,9 +176,9 @@ export function useTooltipState({
 
 	// The intent on the trigger. `pointer` is the `pointerType` of the last
 	// pointer event, from before the load too. `hover` is a mouse or pen hover on
-	// the trigger that no close ended after it started. The hover then has the
-	// tooltip open, or its open is pending. A close such as Escape ends the
-	// hover, though the pointer stays.
+	// the trigger. An Escape that closes the tooltip ends the hover, though the
+	// pointer stays, because the reader dismissed the tooltip. Another close does
+	// not, such as the blur of the trigger when a surface takes the focus.
 	const intentRef = useRef<LiveIntent>({ hover: null, pointer: null, disabled: false })
 
 	// The nearest `<TooltipGroup>`. While a tooltip of the group is open, or for
@@ -336,8 +336,8 @@ export function useTooltipState({
 	}, [domReference])
 
 	useEffect(() => {
-		const end = ({ open: next }: { open: boolean }) => {
-			if (!next) intentRef.current.hover = null
+		const end = ({ reason }: { reason?: OpenChangeReason }) => {
+			if (reason === 'escape-key') intentRef.current.hover = null
 		}
 
 		context.events.on('openchange', end)
@@ -369,8 +369,13 @@ export function useTooltipState({
 	// open it. A touch browser keeps `:hover` on a tapped node, so the last
 	// pointer type decides, as above.
 	const reopenUnderHover = useStableEvent(() => {
+		const { hover, pointer } = intentRef.current
+
+		// A tooltip that opened over the surface, and that the reader dismissed
+		// there, holds no hover.
 		if (
-			reopensOnEnable({ enabled, trigger }, intentRef.current.pointer) &&
+			hover !== null &&
+			reopensOnEnable({ enabled, trigger }, pointer) &&
 			domReference?.matches(':hover')
 		)
 			setOpen(true)
@@ -380,20 +385,13 @@ export function useTooltipState({
 	// The `openchange` event then stops a pending hover open of `useHover` and of
 	// the intent replay, so a click in the open delay does not show the tooltip
 	// over the surface. `useHover` also ignores a pointer move on the trigger
-	// until the pointer enters it again. The surface hides the hover, and does
-	// not end it, so a second surface hides and restores the tooltip again. Only
-	// a tooltip that a hover had open or pending opens again, so a tooltip that
-	// the reader dismissed stays closed.
+	// until the pointer enters it again. This close does not end the hover, so a
+	// second surface hides and restores the tooltip again. Only a tooltip with a
+	// hover opens again, so a tooltip that the reader dismissed stays closed.
 	const hideForSurface = useStableEvent(() => {
-		const intent = intentRef.current
-
-		const { hover } = intent
-
 		context.onOpenChange(false)
 
-		intent.hover = hover
-
-		return hover ? reopenUnderHover : undefined
+		return intentRef.current.hover ? reopenUnderHover : undefined
 	})
 
 	// The floating root of the tooltip owns the listener. An interactive tooltip
