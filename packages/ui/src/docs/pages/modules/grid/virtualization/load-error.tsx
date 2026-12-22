@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Grid } from 'ui/modules/grid'
 import type { Person } from '../data.tsx'
-import { columns, manyPeople } from '../data.tsx'
+import { manyPeople, serverColumns } from '../data.tsx'
 
 // The mock server answers a request for the next page after a short time, or it
 // fails.
@@ -49,7 +49,7 @@ export default function LoadError() {
 	return (
 		<Grid
 			tableProps={{ 'aria-label': 'People' }}
-			columns={columns}
+			columns={serverColumns}
 			rows={rows}
 			getKey={(row) => row.id}
 			infiniteScroll={{
