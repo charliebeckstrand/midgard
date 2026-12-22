@@ -81,7 +81,7 @@ describe('GridColumnManager', () => {
 		expect(texts.indexOf('Role')).toBeLessThan(texts.indexOf('Email'))
 	})
 
-	it('follows a stored order and a hidden set that hold a number id as text', () => {
+	it('follows a stored order and a hidden set that hold a number id as text, and lists each column one time', () => {
 		renderUI(
 			<GridColumnManager
 				columns={[
@@ -89,7 +89,7 @@ describe('GridColumnManager', () => {
 					{ id: 2, title: 'Two' },
 					{ id: 3, title: 'Three' },
 				]}
-				order={['3', '1', '2']}
+				order={['3', '1', '2', 1, 2, 3]}
 				hidden={new Set(['1'])}
 			/>,
 		)
