@@ -20,33 +20,18 @@ import {
 	pieCalloutFit,
 	pieCallouts,
 	pieSlices,
+	sliceShares,
 } from '../engine/chart-geometry/pie'
-import type { ChartTextStyle, TextWidth } from '../engine/chart-text-width'
+import type { TextWidth } from '../engine/chart-text-width'
+import { CALLOUT_TEXT_STYLE } from '../engine/chart-text-width'
 import { useChartSeriesEmphasis } from '../engine/context'
 import { handOffExit, useChartMarkEntry } from '../engine/use-chart-entry'
 import type { ChartTextWidth } from '../engine/use-chart-text-width'
-import { sliceShares } from './sector-chart-frame'
 import { LABEL_EXIT, labelFade, sliceGroupClass } from './sector-chart-marks'
 import { useSliceReflowed } from './use-sector-chart-slice-reflowed'
 
 /** A placed callout with its resolved label text. @internal */
 export type CalloutLabel = PieCallout & { text: string }
-
-/**
- * The classes of a callout label. The measurement of its width sets the same
- * classes. `whitespace-pre` keeps the space before a share, so that the share
- * measures with it.
- *
- * @internal
- */
-export const CALLOUT_TEXT_CLASS = cn('font-medium whitespace-pre', k.tick)
-
-/** The look of a callout label, which the measure of its width reads. @internal */
-export const CALLOUT_TEXT_STYLE: ChartTextStyle = {
-	className: CALLOUT_TEXT_CLASS,
-	face: 'sm-medium',
-	keepsSpaces: true,
-}
 
 /** What a callout's text reads: the slice name plus its percent share. @internal */
 export type CalloutText = {
@@ -367,7 +352,7 @@ export function SectorChartCallouts({
 							y={item.y}
 							textAnchor={item.anchor}
 							dominantBaseline="central"
-							className={CALLOUT_TEXT_CLASS}
+							className={CALLOUT_TEXT_STYLE.className}
 						>
 							{item.text}
 						</text>

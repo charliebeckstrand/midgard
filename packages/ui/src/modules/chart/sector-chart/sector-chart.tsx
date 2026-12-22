@@ -16,14 +16,16 @@ import { sameElements } from '../../../utilities/same-elements'
 import { MARK_GAP } from '../engine/chart-constants'
 import { ChartFrame } from '../engine/chart-frame/frame'
 import { chartAspectRatio } from '../engine/chart-frame/sizing'
-import { CALLOUT_CHAR_WIDTH } from '../engine/chart-geometry/pie'
+import { CALLOUT_CHAR_WIDTH, sliceShares } from '../engine/chart-geometry/pie'
 import { ChartHole } from '../engine/chart-hole'
 import { stackedLegendRows } from '../engine/chart-legend/fit-rules'
+import { sliceLegendItems } from '../engine/chart-legend/items'
 import { ChartLegend } from '../engine/chart-legend/legend'
 import { ChartMarksLayer } from '../engine/chart-marks/layer'
 import { seriesDataKey } from '../engine/chart-motion'
 import { usePrepaint } from '../engine/chart-prepaint/use-prepaint'
 import { selectedIndices, seriesValues } from '../engine/chart-series'
+import { CALLOUT_TEXT_STYLE } from '../engine/chart-text-width'
 import { resolveTooltip } from '../engine/chart-tooltip'
 import { useChartFullscreen } from '../engine/context'
 import type { ChartBaseProps, PieChartSeries } from '../engine/types'
@@ -33,7 +35,6 @@ import { useChartTexture } from '../engine/use-chart-texture'
 import { useChartToggle } from '../engine/use-chart-toggle'
 import {
 	CALLOUT_FRAME,
-	CALLOUT_TEXT_STYLE,
 	SectorChartCallouts,
 	calloutNameRoom,
 	calloutParts,
@@ -48,11 +49,9 @@ import {
 	sameSelection,
 	sectorDetailRoom,
 	sectorFrameSizing,
-	sectorLegendItems,
 	sectorReadout,
 	sideLegendRatio,
 	sliceActivation,
-	sliceShares,
 } from './sector-chart-frame'
 import {
 	SectorChartMarks,
@@ -396,7 +395,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 	)
 
 	const legendItems = hasLegend
-		? sectorLegendItems(sliceLabels, paints, shares, aside, percent)
+		? sliceLegendItems(sliceLabels, paints, shares, aside, percent)
 		: null
 
 	// Each share of a side panel holds the width of the widest share it can

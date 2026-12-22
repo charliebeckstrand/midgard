@@ -11,7 +11,6 @@ import type { ResolvedLegend } from '../../../plot/legend/schema'
 import { legendVisible } from '../../../plot/legend/schema'
 import { compactTickFormat, readoutFormat, tickFormat } from '../../../utilities/format-number'
 import type { ChartValueAxis, ScatterChartAxesOptions } from '../engine/chart-axes/schema'
-import { toLegendItem } from '../engine/chart-cartesian/series'
 import {
 	AXIS_TITLE_BAND,
 	AXIS_TITLE_GAP,
@@ -42,6 +41,7 @@ import {
 	tickLabelWidth,
 	valueAxisRange,
 } from '../engine/chart-layout'
+import { toLegendItem } from '../engine/chart-legend/items'
 import type { ChartLegendItem } from '../engine/chart-legend/legend'
 import type { PlotRect } from '../engine/chart-orientation'
 import { tickGap, valueScale } from '../engine/chart-scale'

@@ -16,6 +16,7 @@ import { sameFieldElements } from '../../../utilities/same-elements'
 import { MARK_GAP } from '../engine/chart-constants'
 import { ChartFrame } from '../engine/chart-frame/frame'
 import { chartAspectRatio, chartFrameSizing } from '../engine/chart-frame/sizing'
+import { sliceShares } from '../engine/chart-geometry/pie'
 import {
 	majorityMark,
 	nearestSeat,
@@ -29,6 +30,7 @@ import {
 import { ChartHitArea, readsPointer } from '../engine/chart-hit-area'
 import { ChartHole } from '../engine/chart-hole'
 import { stackedLegendRows } from '../engine/chart-legend/fit-rules'
+import { sliceLegendItems } from '../engine/chart-legend/items'
 import { ChartLegend } from '../engine/chart-legend/legend'
 import { usePrepaint } from '../engine/chart-prepaint/use-prepaint'
 import { readoutCell, readoutRow } from '../engine/chart-series'
@@ -39,7 +41,6 @@ import type { ChartBaseProps, ChartReadout } from '../engine/types'
 import { useChartFrameSizing } from '../engine/use-chart-frame-sizing'
 import { useChartMenuReadsMark } from '../engine/use-chart-menu'
 import { markTargetAt } from '../engine/use-chart-pointer'
-import { sectorLegendItems, sliceShares } from '../sector-chart/sector-chart-frame'
 import { SeatChartMajority } from './seat-chart-majority'
 import { SeatChartMarks } from './seat-chart-marks'
 import { SeatChartPrepaint } from './seat-chart-prepaint'
@@ -314,7 +315,7 @@ export function SeatChart(props: SeatChartProps) {
 	// A hollow group draws rings, so its legend key is a frame, not a fill. A
 	// seat is a disc, which keeps its hue under forced colors, so its key does too.
 	const legendItems = hasLegend
-		? sectorLegendItems(labels, paints, shares, aside, percent).map((item) => ({
+		? sliceLegendItems(labels, paints, shares, aside, percent).map((item) => ({
 				...item,
 				hollow: stableGroups[item.index]?.hollow === true,
 				inked: true,

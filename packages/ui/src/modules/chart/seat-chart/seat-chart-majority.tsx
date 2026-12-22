@@ -3,7 +3,7 @@ import { cn } from '../../../core/cn'
 import { coord } from '../../../plot/coords'
 import { k } from '../../../recipes/kata/chart'
 import type { MajorityLabel, MajorityMark, SeatFit } from '../engine/chart-geometry/seat'
-import { CALLOUT_TEXT_CLASS } from '../sector-chart/sector-chart-callouts'
+import { CALLOUT_TEXT_STYLE } from '../engine/chart-text-width'
 
 /** Props for {@link SeatChartMajority}. @internal */
 type SeatChartMajorityProps = {
@@ -72,7 +72,7 @@ export function SeatChartMajorityLabel({ text, ...place }: SeatChartMajorityLabe
 			{...place}
 			textAnchor="middle"
 			dominantBaseline="central"
-			className={CALLOUT_TEXT_CLASS}
+			className={CALLOUT_TEXT_STYLE.className}
 		>
 			{text}
 		</text>

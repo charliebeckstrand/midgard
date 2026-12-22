@@ -2,11 +2,10 @@ import type { PlotPaint } from '../../../plot/color/paint'
 import type { ChartItemClick, ChartPress } from '../../../plot/press'
 import type { FrameSizing, FrameStep } from '../../../plot/use-plot-frame'
 import { sameMembers } from '../../../utilities/same-elements'
-import { toLegendItem } from '../engine/chart-cartesian/series'
 import { MARK_GAP } from '../engine/chart-constants'
 import type { ChartAspectRatio } from '../engine/chart-frame/sizing'
 import { chartFrameSizing } from '../engine/chart-frame/sizing'
-import type { ChartLegendItem } from '../engine/chart-legend/legend'
+import { sliceShares } from '../engine/chart-geometry/pie'
 import { readoutCell, readoutRow } from '../engine/chart-series'
 import type { ChartReadout } from '../engine/types'
 import type { ChartSectorLabelOptions } from './sector-chart'
@@ -138,25 +137,6 @@ export function sameSelection(
 }
 
 /**
- * Each row's `0..1` share of the positive whole, indexed like `values`, or
- * `null` for a row that takes no slice (a missing, non-finite, non-positive, or
- * toggled-off value). The callouts, the legend panel, and the readout all read it, so they
- * agree on each percent.
- *
- * @internal
- */
-export function sliceShares(values: (number | null)[]): (number | null)[] {
-	const total = values.reduce<number>((sum, value) => sum + (sliced(value) ? value : 0), 0)
-
-	return values.map((value) => (sliced(value) && total > 0 ? value / total : null))
-}
-
-/** Whether a value takes a slice: a finite value above zero, as `pieSlices` reads it. */
-function sliced(value: number | null): value is number {
-	return value !== null && Number.isFinite(value) && value > 0
-}
-
-/**
  * The values behind the slices for the tooltip and table. A slice's cell
  * trails its value with its share, for example `30 (50%)`, so the share reads
  * with no segment label or callout. A row with no slice reads its value alone.
@@ -209,24 +189,4 @@ export function sectorDetailRoom(
 	const byShape = new Map([...texts, percent(1)].map((text) => [text.replace(/\d/g, '0'), text]))
 
 	return [...byShape.values()]
-}
-
-/**
- * The legend entries, one per row of data. A side panel's entries also carry
- * the slice's live share, re-shared over the surviving whole as slices toggle.
- * The share reads as an em-dash while a slice is off or takes no slice.
- *
- * @internal
- */
-export function sectorLegendItems(
-	labels: string[],
-	paints: PlotPaint[],
-	shares: (number | null)[],
-	panel: boolean,
-	percent: (share: number) => string,
-): ChartLegendItem[] {
-	return paints.map((paint, index) => ({
-		...toLegendItem({ index, label: labels[index] ?? '', paint, swatch: 'rect' }),
-		detail: panel ? readoutCell(shares[index], percent) : undefined,
-	}))
 }
