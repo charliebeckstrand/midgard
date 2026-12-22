@@ -1381,8 +1381,8 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * - Delete and Backspace on the grid clear the range, or the active cell with
 	 *   no range, under `editable.session: 'managed'`. Ctrl/Cmd+X copies as
 	 *   Ctrl/Cmd+C does, and then clears. A clear is a paste of empty text: a
-	 *   text cell takes `''`, and a number cell or a yes/no cell takes
-	 *   `undefined`, unless {@link GridColumn.parse} reads the text.
+	 *   text cell takes `''`, and a number cell, a yes/no cell, or a `Date` cell
+	 *   takes `undefined`, unless {@link GridColumn.parse} reads the text.
 	 * - Ctrl/Cmd+D fills the range down from its top rows, and Ctrl/Cmd+R fills
 	 *   it right from its first columns, under `editable.session: 'managed'`.
 	 *   The cell menu of {@link GridDataProps.contextMenu} gives these fills as

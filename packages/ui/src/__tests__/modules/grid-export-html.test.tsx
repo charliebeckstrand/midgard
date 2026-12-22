@@ -90,7 +90,15 @@ describe('rowsToXlsxInSteps, the workbook', () => {
 			{ id: 'label', title: 'Label', cell: (row) => row.label, value: (row) => row.label },
 		]
 
-		const labels = ['a\u0001b', '_x0041_', 'lone \uD800 half', 'pair \u{1F600}', 'tab\tkept']
+		const labels = [
+			'a\u0001b',
+			'_x0041_x0042_',
+			'_x0041\u0001',
+			'_x0041_',
+			'lone \uD800 half',
+			'pair \u{1F600}',
+			'tab\tkept',
+		]
 
 		const sheet = sheetXml(
 			await rowsToXlsxInSteps(
@@ -107,6 +115,11 @@ describe('rowsToXlsxInSteps, the workbook', () => {
 
 		// Text that reads as an escape keeps its underscore, so Excel shows it as typed.
 		expect(sheet).toContain('<t xml:space="preserve">_x005F_x0041_</t>')
+
+		// Two escapes can share one underscore, and an escape of the writer can end one.
+		expect(sheet).toContain('<t xml:space="preserve">_x005F_x0041_x005F_x0042_</t>')
+
+		expect(sheet).toContain('<t xml:space="preserve">_x005F_x0041_x0001_</t>')
 
 		expect(sheet).toContain('<t xml:space="preserve">lone _xD800_ half</t>')
 
@@ -234,7 +247,7 @@ describe('downloadExcel', () => {
 
 describe('rowsToPrintHtml', async () => {
 	it('wraps the HTML table in a printable document', () => {
-		const html = rowsToPrintHtml(columns, rows)
+		const html = rowsToPrintHtml(columns, rows, false)
 
 		expect(html).toContain('<!doctype html>')
 
@@ -244,9 +257,9 @@ describe('rowsToPrintHtml', async () => {
 
 describe('printRows', () => {
 	it('appends a hidden iframe carrying the printable document as srcdoc', () => {
-		const iframe = captureAppended(() => printRows(columns, rows), 'iframe')
+		const iframe = captureAppended(() => printRows(columns, rows, false), 'iframe')
 
-		expect(iframe.srcdoc).toBe(rowsToPrintHtml(columns, rows))
+		expect(iframe.srcdoc).toBe(rowsToPrintHtml(columns, rows, false))
 	})
 
 	// The frame lifecycle itself is `printInHiddenFrame`'s, and `print-frame.test.ts`
@@ -257,7 +270,7 @@ describe('printRows', () => {
 	it('wires no new-tab fallback, but the frame is still reclaimed', () => {
 		const open = vi.spyOn(window, 'open').mockImplementation(() => null)
 
-		const iframe = captureAppended(() => printRows(columns, rows), 'iframe')
+		const iframe = captureAppended(() => printRows(columns, rows, false), 'iframe')
 
 		iframe.dispatchEvent(new Event('error'))
 

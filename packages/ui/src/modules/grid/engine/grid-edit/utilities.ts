@@ -45,6 +45,21 @@ export function sampleValue<T>(rows: readonly T[], field: keyof T | undefined): 
 }
 
 /**
+ * Finds the {@link sampleValue} of a field, and scans the rows one time for
+ * each field. Make one lookup for each paste, so a paste into many empty cells
+ * does not scan the rows for each cell. @internal
+ */
+export function sampleLookup<T>(rows: readonly T[]): (field: keyof T) => unknown {
+	const samples = new Map<keyof T, unknown>()
+
+	return (field) => {
+		if (!samples.has(field)) samples.set(field, sampleValue(rows, field))
+
+		return samples.get(field)
+	}
+}
+
+/**
  * A column as the edit checks read it: its lock, and the two ways it binds an
  * editor. @internal
  */

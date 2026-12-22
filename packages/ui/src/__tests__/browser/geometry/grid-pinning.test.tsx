@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import type { GridColumn } from '../../../modules/grid'
 import { Grid } from '../../../modules/grid'
 import { frames, present, renderUI, waitFor } from '../../helpers'
@@ -492,5 +493,77 @@ describe('grid frozen offsets follow a width change in its frame (real browser)'
 		)
 
 		expect(errors).toEqual([])
+	})
+})
+
+/**
+ * The range tint of a frozen cell in dark mode (real paint). The dark tint is
+ * translucent over a cell that scrolls. A frozen cell with a translucent fill
+ * lets the text of the columns that scroll under it show through.
+ */
+describe('grid range tint of a frozen cell (real browser)', () => {
+	type Row = { id: number; name: string; role: string }
+
+	const columns: GridColumn<Row>[] = [
+		{ id: 'name', title: 'Name', cell: (row) => row.name, pinned: 'left' },
+		{ id: 'role', title: 'Role', cell: (row) => row.role },
+	]
+
+	/** One step of a color byte: the rounding of the two mixes. */
+	const CHANNEL_STEP = 1
+
+	/** The bytes that a clear pixel shows after each of the colors paints on it, in order. */
+	function paint(...colors: string[]): number[] {
+		const context = document.createElement('canvas').getContext('2d')
+
+		if (!context) throw new Error('no 2d context')
+
+		for (const color of colors) {
+			context.fillStyle = color
+
+			context.fillRect(0, 0, 1, 1)
+		}
+
+		return [...context.getImageData(0, 0, 1, 1).data]
+	}
+
+	it('is opaque, with the look of the tint of a cell that scrolls', async () => {
+		document.documentElement.classList.add('dark')
+
+		onTestFinished(() => document.documentElement.classList.remove('dark'))
+
+		const { container } = renderUI(
+			<Grid
+				navigable
+				range
+				columns={columns}
+				rows={[
+					{ id: 1, name: 'Ada', role: 'Admin' },
+					{ id: 2, name: 'Bo', role: 'User' },
+				]}
+				getKey={(row) => row.id}
+			/>,
+		)
+
+		const cell = (id: string) =>
+			present(container.querySelector<HTMLElement>(`td[data-grid-col="${id}"]`), id)
+
+		const fill = getComputedStyle(cell('name')).backgroundColor
+
+		await userEvent.click(cell('name'))
+
+		await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}')
+
+		await waitFor(() => expect(cell('role')).toHaveAttribute('data-in-range'))
+
+		const pinned = paint(getComputedStyle(cell('name')).backgroundColor)
+
+		expect(pinned[3]).toBe(255)
+
+		const center = paint(fill, getComputedStyle(cell('role')).backgroundColor)
+
+		for (const [index, channel] of center.entries()) {
+			expect(pinned[index] ?? 0).toBeNear(channel, CHANNEL_STEP)
+		}
 	})
 })

@@ -74,6 +74,18 @@ export function layoutMoved(seen: CursorLayout, next: CursorLayout): boolean {
 }
 
 /**
+ * Whether each cell of a layout keeps its place in the layout after it. A row
+ * or a column that joins after the last one, as the next rows of an infinite
+ * scroll do, moves no cell. @internal
+ */
+export function layoutKept(seen: CursorLayout, next: CursorLayout): boolean {
+	const kept = (before: readonly unknown[], after: readonly unknown[]) =>
+		before === after || before.every((key, index) => Object.is(after[index], key))
+
+	return kept(seen.rows, next.rows) && kept(seen.cols, next.cols)
+}
+
+/**
  * Finds the cursor's cell again in a new layout: its column by the column id,
  * and its row by the row key when `byRow` is set. A body that publishes an
  * order finds its row in the cursor's `publish` (see {@link reseat}), so it does not set

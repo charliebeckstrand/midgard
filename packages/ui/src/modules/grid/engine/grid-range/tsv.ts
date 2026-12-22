@@ -43,10 +43,13 @@ export function tsvField(value: string): string {
 
 /**
  * The TSV text of a block of cells: one line for each row, with the fields of
- * a row joined by tabs. @internal
+ * a row joined by tabs. An empty last line gets a line break of its own, as in a
+ * spreadsheet, because {@link parseTsv} drops one line break at the end. @internal
  */
 export function toTsv(block: readonly (readonly string[])[]): string {
-	return block.map((row) => row.map(tsvField).join('\t')).join('\n')
+	const lines = block.map((row) => row.map(tsvField).join('\t'))
+
+	return lines.at(-1) === '' ? `${lines.join('\n')}\n` : lines.join('\n')
 }
 
 /**
@@ -116,13 +119,14 @@ function readField(text: string, at: number): [string, number] {
  * The rows of fields of a TSV text, as a spreadsheet writes it to the
  * clipboard. A tab ends a field, and a line break (`\n`, `\r\n`, or `\r`) ends
  * a row. A field in double quotes can hold a tab, a line break, or a doubled
- * quote. One line break at the end is dropped, and an empty text gives no
+ * quote. One line break at the end is dropped, so a line break alone is one
+ * empty field, as a spreadsheet copies an empty cell. An empty text gives no
  * rows. @internal
  */
 export function parseTsv(text: string): string[][] {
-	const body = text.replace(TRAILING_BREAK, '')
+	if (text === '') return []
 
-	if (body === '') return []
+	const body = text.replace(TRAILING_BREAK, '')
 
 	const rows: string[][] = []
 

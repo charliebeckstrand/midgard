@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { useCallback } from 'react'
+import type { SetBoundValue } from '../../hooks/use-controllable'
 import { useIntl } from '../../primitives/intl/context'
 import { columnLabel } from './engine/grid-column/label'
 import type { GridMenuResolution } from './engine/grid-menu-targeting'
@@ -15,13 +16,14 @@ import type { GridColumnGroup } from './grid-group-types'
  * `null` when grouping is off or the group offers no action. The menu takes
  * the name "<group> group menu". Backs the badge
  * menu's Clear color / Manage columns items; clearing commits the recolored
- * groups through the binding {@link useGridGroup} owns.
+ * groups through the binding {@link useGridGroup} owns. It recolors the groups
+ * of the time that the item runs, because they can change while the menu is open.
  *
  * @internal
  */
 export function useGridColumnGroupMenu(args: {
 	groups: GridColumnGroup[]
-	setGroups: (groups: GridColumnGroup[]) => void
+	setGroups: (groups: SetBoundValue<GridColumnGroup[]>) => void
 	/** Whether column groups are configured: off leaves the band inert. */
 	enabled: boolean
 	/** Opens the column-manager dialog, or `null` when none is reachable. */
@@ -44,7 +46,7 @@ export function useGridColumnGroupMenu(args: {
 			const items = columnGroupMenuItems({
 				intl,
 				group,
-				onClearColor: () => setGroups(patchGroupIn(groups, group.id, { color: undefined })),
+				onClearColor: () => setGroups((prev) => patchGroupIn(prev, group.id, { color: undefined })),
 				chooseColumns,
 				manageLabel,
 			})

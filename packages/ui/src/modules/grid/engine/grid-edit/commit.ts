@@ -544,13 +544,15 @@ export function writeTarget<T>(
  * The change that a paste makes to one cell, or `null` when the paste skips
  * the cell (see {@link writeTarget}). The text loses the one guard apostrophe
  * that a copy adds (see {@link unguardField}). The column's
- * {@link GridColumn.parse} reads it, else {@link coercePaste}. A text that
+ * {@link GridColumn.parse} reads it, else {@link coercePaste}, which reads the
+ * kind of an empty cell from the sample of its field (see `sampleLookup`). A text that
  * does not fit its cell gives a change with the text as its value, and
  * `fits` is `false`. @internal
  */
 export function pasteChange<T>(
 	source: GridEditSource<T>,
 	getRow: (rowKey: string | number) => T | undefined,
+	getSample: (field: keyof T) => unknown,
 	cell: GridPasteCell,
 ): { change: GridCellChange; fits: boolean } | null {
 	const target = writeTarget(source, getRow, cell)
@@ -561,7 +563,9 @@ export function pasteChange<T>(
 
 	const text = unguardField(cell.text)
 
-	const read = col.parse ? { value: col.parse(text, row) } : coercePaste(text, row[field])
+	const read = col.parse
+		? { value: col.parse(text, row) }
+		: coercePaste(text, row[field], getSample(field))
 
 	const { rowKey, columnId } = cell
 

@@ -90,39 +90,43 @@ async function addLine(
 	return submitRow(true)
 }
 
+/** What became of the lines of a paste, which its message counts. */
+type PasteRowsOutcome = Parameters<typeof describePasteRows>[1]
+
 /**
- * Adds the lines of a paste one at a time through {@link addLine}, and gives
- * the outcome of the paste. Each line waits for the add of the line before it.
- * The adds stop at the first line that the slot refuses or that finds the slot
- * busy.
+ * Adds the lines of a paste one at a time through {@link addLine}. Each line
+ * waits for the add of the line before it. The adds stop at the first line
+ * that the slot refuses or that finds the slot busy, or whose add throws.
+ *
+ * `outcome` starts with each line in `rest`. Each line that ends moves out of
+ * it, so the counts hold also when an add throws.
  */
 async function addLines<T>(
 	lines: readonly GridPasteLine[],
 	sourceRef: RefObject<GridEditSource<T>>,
 	stageRow: GridNewRowApi['stageRow'],
 	submitRow: GridNewRowApi['submitRow'],
-): Promise<Parameters<typeof describePasteRows>[1]> {
-	let added = 0
-
-	let skipped = 0
-
-	for (const [index, line] of lines.entries()) {
+	outcome: PasteRowsOutcome,
+): Promise<void> {
+	for (const line of lines) {
 		const read = readLine(sourceRef.current, line)
 
-		skipped += read.skipped
+		outcome.skipped += read.skipped
 
 		const result = await addLine(read.entries, stageRow, submitRow)
 
-		if (result === 'added') added++
+		if (result === 'busy') return
 
-		if (result === 'refused' || result === 'busy') {
-			const refused = result === 'refused' ? 1 : 0
+		outcome.rest--
 
-			return { added, refused, rest: lines.length - index - refused, skipped, held: false }
+		if (result === 'added') outcome.added++
+
+		if (result === 'refused') {
+			outcome.refused++
+
+			return
 		}
 	}
-
-	return { added, refused: 0, rest: 0, skipped, held: false }
 }
 
 /**
@@ -135,7 +139,8 @@ async function addLines<T>(
  * with its errors and focus, so the user can fix it and add it. A slot that
  * holds an entry of the user, or an add in flight, takes no line, so the
  * paste stops at the last row. One message speaks for the whole paste, after
- * the message of the cells that it wrote into the data rows. The rows that a
+ * the message of the cells that it wrote into the data rows. It also speaks
+ * when an add or a {@link GridColumn.parse} throws, before the paste rejects. The rows that a
  * paste adds are not in the history, as no add of the slot is.
  *
  * `undefined` when the grid shows no new-row slot, so the paste stops at the
@@ -156,11 +161,15 @@ export function useGridPasteRows<T>({
 	const intl = useIntl()
 
 	const paste = useStableEvent(async (lines: readonly GridPasteLine[], lead: string | null) => {
-		const outcome = holdsEntry()
-			? { added: 0, refused: 0, rest: lines.length, skipped: 0, held: true }
-			: await addLines(lines, editSourceRef, stageRow, submitRow)
+		const held = holdsEntry()
 
-		announce(describePasteRows(intl, outcome, lead))
+		const outcome = { added: 0, refused: 0, rest: lines.length, skipped: 0, held }
+
+		const adds = held
+			? Promise.resolve()
+			: addLines(lines, editSourceRef, stageRow, submitRow, outcome)
+
+		await adds.finally(() => announce(describePasteRows(intl, outcome, lead)))
 	})
 
 	return useMemo(() => (position === null ? undefined : paste), [position, paste])

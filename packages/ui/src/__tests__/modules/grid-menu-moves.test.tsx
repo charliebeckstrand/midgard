@@ -95,6 +95,32 @@ describe('Grid menu moves and width steps', () => {
 			await expectAnnouncement('Team column moved to position 1 of 3.', 'assertive')
 		})
 
+		it('moves the column in the columns of the time that the item runs', () => {
+			const onValueChange = vi.fn()
+
+			const grid = (shown: GridColumn<Row>[]) => (
+				<Grid
+					columnReorder
+					columns={shown}
+					rows={rows}
+					getKey={getKey}
+					columnOrder={{ onValueChange }}
+				/>
+			)
+
+			const { rerender } = renderUI(grid(columns.slice(0, 2)))
+
+			rightClick('columnheader', 'Name')
+
+			fireEvent.click(item('Move'))
+
+			rerender(grid(columns))
+
+			fireEvent.click(item('Move right'))
+
+			expect(onValueChange).toHaveBeenLastCalledWith(['role', 'name', 'team'])
+		})
+
 		describe('with column groups', () => {
 			const grouped = [
 				...columns,
@@ -318,6 +344,32 @@ describe('Grid menu moves and width steps', () => {
 				key: 3,
 				from: 2,
 				to: 1,
+			})
+		})
+
+		it('moves the row in the rows of the time that the item runs', () => {
+			const onReorder = vi.fn()
+
+			const grid = (shown: Row[]) => (
+				<Grid columns={rowColumns} rows={shown} getKey={getKey} rowReorder={{ onReorder }} />
+			)
+
+			const { rerender } = renderUI(grid(rows))
+
+			rightClick('cell', 'Alice')
+
+			const alice = { ...rows[0], role: 'Lead' } as Row
+
+			const dave: Row = { id: 4, name: 'Dave', role: 'Tester', team: 'Core' }
+
+			rerender(grid([dave, alice, rows[1] as Row]))
+
+			fireEvent.click(item('Move down'))
+
+			expect(onReorder).toHaveBeenCalledExactlyOnceWith([dave, rows[1], alice], {
+				key: 1,
+				from: 1,
+				to: 2,
 			})
 		})
 

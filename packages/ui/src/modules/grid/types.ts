@@ -228,10 +228,14 @@ export type GridColumn<T> = {
 	 * field and the row of the cell.
 	 *
 	 * Without it, the grid reads the text as the kind of the cell's current
-	 * value. A number cell reads a number as sort reads it. A yes/no cell reads
-	 * `true`, `false`, `yes`, `no`, `1`, or `0`. A text cell takes the text. An
-	 * empty text clears a number cell or a yes/no cell. A text that does not
-	 * fit goes to {@link GridEditableOptions.onReject}.
+	 * value. An empty cell takes the kind of the first value of its column. A
+	 * number cell reads a number as sort reads it, or in the exponent form
+	 * (`1e-7`). A yes/no cell reads `true`, `false`, `yes`, `no`, `1`, or `0`. A
+	 * `Date` cell reads an ISO date: `2026-11-30` as local midnight, or a date
+	 * with a time, as a copy writes it. A text cell takes the text. An empty text
+	 * clears a cell that holds no text. A text that does not fit goes to
+	 * {@link GridEditableOptions.onReject}, as each text for a cell that holds
+	 * another object does.
 	 *
 	 * The value then goes through {@link GridColumn.validate}, as an edited
 	 * value does. In a line that a paste adds as a new row, `row` holds the

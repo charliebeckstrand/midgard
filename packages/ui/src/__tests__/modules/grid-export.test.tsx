@@ -1,10 +1,10 @@
 import '../setup/grid-modules'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import { Grid, useGridExportActions } from '../../modules/grid'
 import { rowsToCsv } from '../../modules/grid/engine/grid-export/csv'
 import { resolveExportActions } from '../../modules/grid/engine/grid-export/resolve'
-import type { GridExportRows } from '../../modules/grid/engine/grid-export/types'
+import type { GridExportRows, GridExportable } from '../../modules/grid/engine/grid-export/types'
 import { intlEn } from '../../primitives/intl/intl-catalog'
 import { downloadCsv } from '../../utilities/export-output'
 import {
@@ -17,6 +17,7 @@ import {
 	waitFor,
 	within,
 } from '../helpers'
+import { captureAppended } from '../helpers/capture-appended'
 import { captureDownload } from '../helpers/capture-download'
 
 describe('rowsToCsv', () => {
@@ -431,6 +432,31 @@ describe('Grid export', () => {
 		expect(download.filename()).toBe('grid.csv')
 	})
 
+	it('exports the rows and the columns of the time that the item runs', async () => {
+		const download = captureDownload()
+
+		const { rerender } = renderUI(
+			<Grid exportable={['csv']} columns={columns} rows={rows} getKey={getKey} />,
+		)
+
+		rightClickHeader('Name')
+
+		rerender(
+			<Grid
+				exportable={['csv']}
+				columns={columns.slice(0, 1)}
+				rows={[...rows, { id: 3, name: 'Carol', role: 'Manager' }]}
+				getKey={getKey}
+			/>,
+		)
+
+		fireEvent.click(screen.getByRole('menuitem', { name: 'Export to CSV' }))
+
+		const text = await download.blob().text()
+
+		expect(text.trim().split(/\r?\n/)).toEqual(['Name', 'Alice', 'Bob', 'Carol'])
+	})
+
 	it('loads the Excel serializer, then downloads the workbook', async () => {
 		const download = captureDownload()
 
@@ -480,6 +506,27 @@ describe('Grid export', () => {
 		await waitFor(() => expect(download.click).toHaveBeenCalledTimes(2))
 
 		expect(download.filename(1)).toBe('top-lanes.xlsx')
+	})
+
+	it('prints a right-to-left grid from right to left', () => {
+		renderUI(
+			<div style={{ direction: 'rtl' }}>
+				<Grid exportable={['print']} columns={columns} rows={rows} getKey={getKey} />
+			</div>,
+		)
+
+		rightClickHeader('Name')
+
+		const iframe = captureAppended(
+			() => fireEvent.click(screen.getByRole('menuitem', { name: 'Print' })),
+			'iframe',
+		)
+
+		const page = new DOMParser().parseFromString(iframe.srcdoc, 'text/html')
+
+		expect(page.documentElement.dir).toBe('rtl')
+
+		expect(iframe.srcdoc).toContain('text-align: start')
 	})
 
 	it('lets an onExport override write its own file over a filename', () => {
@@ -1176,13 +1223,14 @@ describe('useGridExportActions', () => {
 	 */
 	function Probe(props: {
 		rows: GridExportRows<Row>
-		onExport: (context: { rows: Row[] }) => void
+		onExport?: (context: { rows: Row[] }) => void
 		columns?: GridColumn<Row>[]
+		exportable?: GridExportable<Row>
 	}) {
 		const { actions, pending } = useGridExportActions<Row>({
 			columns: props.columns ?? columns,
 			rows: props.rows,
-			exportable: [{ csv: { onExport: props.onExport } }],
+			exportable: props.exportable ?? [{ csv: { onExport: props.onExport } }],
 		})
 
 		return (
@@ -1207,6 +1255,27 @@ describe('useGridExportActions', () => {
 
 		// The caller's rows reach the exporter through the same context the grid builds.
 		expect(onExport).toHaveBeenCalledWith(expect.objectContaining({ rows, columns }))
+	})
+
+	it('prints in the direction of the page, because it has no grid', () => {
+		const root = document.documentElement
+
+		root.style.direction = 'rtl'
+
+		onTestFinished(() => {
+			root.style.removeProperty('direction')
+		})
+
+		renderUI(<Probe rows={() => rows} exportable={['print']} />)
+
+		const iframe = captureAppended(
+			() => fireEvent.click(screen.getByRole('button', { name: 'Print' })),
+			'iframe',
+		)
+
+		const page = new DOMParser().parseFromString(iframe.srcdoc, 'text/html')
+
+		expect(page.documentElement.dir).toBe('rtl')
 	})
 
 	it('stays settled through a synchronous export, because there is nothing to wait on', () => {

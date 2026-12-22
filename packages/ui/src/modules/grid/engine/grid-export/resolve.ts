@@ -1,3 +1,4 @@
+import { isRtl } from '../../../../hooks/a11y/logical-arrow'
 import type { IntlShape } from '../../../../primitives/intl/types'
 import type { GridColumn } from '../../types'
 import { isDataColumn } from '../grid-column/data'
@@ -92,6 +93,7 @@ function isBuiltinType(type: GridExportType): type is keyof typeof BUILTIN_EXPOR
 function getExporter<T>(
 	type: GridExportType,
 	config: GridExportTypeOptions<T> | undefined,
+	rtl: () => boolean,
 ): ((context: GridExportContext<T>) => void | Promise<void>) | undefined {
 	if (config?.onExport) return config.onExport
 
@@ -99,7 +101,7 @@ function getExporter<T>(
 
 	const builtin = BUILTIN_EXPORTERS[type]
 
-	return (context) => builtin(context, config?.filename)
+	return (context) => builtin(context, config?.filename, rtl())
 }
 
 /**
@@ -114,8 +116,9 @@ function buildAction<T>(
 	type: GridExportType,
 	config: GridExportTypeOptions<T> | undefined,
 	getContext: () => GridExportContext<T> | Promise<GridExportContext<T>>,
+	rtl: () => boolean,
 ): GridExportAction | null {
-	const exporter = getExporter(type, config)
+	const exporter = getExporter(type, config, rtl)
 
 	if (!exporter) {
 		if (process.env.NODE_ENV !== 'production') {
@@ -168,15 +171,16 @@ function resolveEntry<T>(
 	intl: IntlShape,
 	entry: GridExportEntry<T>,
 	getContext: () => GridExportContext<T> | Promise<GridExportContext<T>>,
+	rtl: () => boolean,
 ): GridExportAction[] {
 	if (typeof entry === 'string') {
-		const action = buildAction(intl, entry, undefined, getContext)
+		const action = buildAction(intl, entry, undefined, getContext, rtl)
 
 		return action ? [action] : []
 	}
 
 	return (Object.keys(entry) as GridExportType[]).flatMap((type) => {
-		const action = buildAction(intl, type, entry[type], getContext)
+		const action = buildAction(intl, type, entry[type], getContext, rtl)
 
 		return action ? [action] : []
 	})
@@ -257,12 +261,15 @@ export function trackPending(
  * @param exportable - The grid's `exportable` prop.
  * @param getContext - Builds the {@link GridExportContext} lazily, so it only
  * runs when an action actually fires.
+ * @param rtl - Reads whether the grid lays out right to left, when an action
+ * runs. An export with no grid takes the direction of the page.
  * @internal
  */
 export function resolveExportActions<T>(
 	intl: IntlShape,
 	exportable: GridExportable<T> | undefined,
 	getContext: () => GridExportContext<T> | Promise<GridExportContext<T>>,
+	rtl: () => boolean = () => isRtl(document.documentElement),
 ): GridExportAction[] {
 	const getDataContext = () => {
 		const context = getContext()
@@ -271,7 +278,7 @@ export function resolveExportActions<T>(
 	}
 
 	const actions = resolveEntries(exportable).flatMap((entry) =>
-		resolveEntry(intl, entry, getDataContext),
+		resolveEntry(intl, entry, getDataContext, rtl),
 	)
 
 	return oneForEachType(actions)
