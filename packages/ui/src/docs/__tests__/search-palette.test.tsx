@@ -1,9 +1,10 @@
-import { act, render } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import MiniSearch from 'minisearch'
 import type { UNSAFE_AssetsManifest } from 'react-router'
 import { RouterProvider, UNSAFE_FrameworkContext, createMemoryRouter } from 'react-router'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { it as clockIt } from '../../__tests__/helpers/fake-clock'
+import { stubIdle } from '../../__tests__/helpers/stub-idle.ts'
 import { PREFETCH_SETTLE, SearchPalette } from '../search/ui/search-palette.tsx'
 import { DocsSearch } from '../search/ui/search-provider.tsx'
 
@@ -15,10 +16,19 @@ function Palette({ open }: { open: boolean }) {
 }
 
 describe('the index of the docs search', () => {
-	it('is made at most one time, and not again for the next opens', async () => {
+	it('comes in idle time after the open, at most one time', async () => {
+		const { request, run } = stubIdle()
+
 		const addAll = vi.spyOn(MiniSearch.prototype, 'addAll')
 
 		const { rerender } = render(<Palette open />)
+
+		// An empty query has no results, so the open does not wait for the index.
+		expect(addAll).not.toHaveBeenCalled()
+
+		expect(request).toHaveBeenCalledOnce()
+
+		act(run)
 
 		// Another file of the worker can open the palette first, and thus make the
 		// index before this test.
@@ -28,9 +38,28 @@ describe('the index of the docs search', () => {
 
 		for (const open of [false, true, false, true]) {
 			await act(async () => rerender(<Palette open={open} />))
+
+			act(run)
 		}
 
 		expect(addAll).toHaveBeenCalledTimes(first)
+	})
+})
+
+describe('the results of the docs search', () => {
+	it('come for an open with a query, and not only those that the palette preloads', async () => {
+		stubIdle()
+
+		// The palette moves its virtual highlight to the first result after the render.
+		await act(async () =>
+			render(
+				<DocsSearch>
+					<SearchPalette open onOpenChange={() => {}} query="button" onQueryChange={() => {}} />
+				</DocsSearch>,
+			),
+		)
+
+		expect(screen.getAllByRole('option').length).toBeGreaterThan(3)
 	})
 })
 

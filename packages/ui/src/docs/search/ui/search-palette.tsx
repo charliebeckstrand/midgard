@@ -10,6 +10,7 @@ import { useTimeout } from 'ui/hooks'
 import { defineMessage, useIntl } from 'ui/primitives/intl'
 import { PagePreload } from '../../app/page-preload.tsx'
 import { componentOfHash, toApiId } from '../../kit/anchors.ts'
+import { useIdle } from '../../kit/use-idle.ts'
 import type { SearchIndex } from '../engine/index.ts'
 import { createSearchIndex, findMember } from '../engine/index.ts'
 import type { SearchOption } from './search-result.tsx'
@@ -91,8 +92,9 @@ function toMemberLink(option: SearchOption, query: string): SearchOption {
 }
 
 /**
- * The index of the entries. The first open makes it. The dialog removes the
- * results on a close, so the module keeps the index for the next open.
+ * The index of the entries. The first open or the first query makes it. The
+ * dialog removes the results on a close, so the module keeps the index for the
+ * next open.
  */
 let index: SearchIndex<SearchOption> | undefined
 
@@ -105,13 +107,17 @@ function getIndex(): SearchIndex<SearchOption> {
 function Results() {
 	const query = useCommandPaletteDeferredQuery()
 
-	const matches = useMemo(
-		() =>
-			getIndex()
-				.search(query)
-				.map((option) => toMemberLink(option, query)),
-		[query],
-	)
+	// An empty query has no results, so the open does not wait for the index. The
+	// index comes in idle time. A query that comes first makes it at once.
+	useIdle(getIndex)
+
+	const matches = useMemo(() => {
+		if (query === '') return []
+
+		const found = getIndex().search(query)
+
+		return found.map((option) => toMemberLink(option, query))
+	}, [query])
 
 	return (
 		<>
