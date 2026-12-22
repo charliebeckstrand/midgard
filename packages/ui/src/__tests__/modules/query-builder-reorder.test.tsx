@@ -332,6 +332,19 @@ describe('QueryBuilder Escape of a keyboard lift', () => {
 		)
 	})
 
+	it('moves nothing when an earlier lift made a step and this one made none', () => {
+		const { commits, change } = renderShared(tree(['r1', 'r2', 'r3']))
+
+		for (const key of [' ', 'ArrowDown', ' ', ' ']) press('r1', key)
+
+		change((root) => ({ ...root, children: root.children.toSpliced(1, 0, rule('new')) }))
+
+		press('r1', 'Escape')
+
+		// The one commit is the step of the first lift.
+		expect(commits.map(ids)).toEqual([['r2', 'r1', 'r3']])
+	})
+
 	it('puts a node back at the place of the newest lift', () => {
 		const { commits } = renderShared(tree(['r1', 'r2', 'r3']))
 

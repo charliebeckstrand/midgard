@@ -203,7 +203,8 @@ export function QueryBuilderSortable({
 	 * start, in this group or in another one, as a pointer cancel does. The place
 	 * is beside its neighbors at the lift start (`findReturnIndex`), because the
 	 * group can change during the lift. It gives `false` when no step moved the
-	 * node, or when the node is at that place, so the lift only drops.
+	 * node, or when the node is at that place. `useKeyboardReorder` then ends the
+	 * lift.
 	 */
 	const putBack = (id: string): boolean => {
 		const origin = shared.getOrigin(id)
