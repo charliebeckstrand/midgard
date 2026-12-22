@@ -60,6 +60,27 @@ describe('settings of an admin', () => {
 		expect(await within(dialog).findByText('Variant', { selector: 'label' })).toBeInTheDocument()
 	})
 
+	it('keeps the "Sidebar" tab in the sheet that "Open navigation" opens', async () => {
+		stubWideViewport()
+
+		renderChrome()
+
+		fireEvent.keyDown(window, { key: 'b', code: 'KeyB', ctrlKey: true })
+
+		// jsdom applies no CSS, so the menu button of the drawer layout shows too.
+		const region = await screen.findByRole('region', { name: 'Navigation' })
+
+		fireEvent.click(within(region).getByRole('button', { name: 'Open navigation' }))
+
+		const sheet = await screen.findByRole('dialog', { name: 'Navigation' })
+
+		fireEvent.click(within(sheet).getByRole('button', { name: 'Settings' }))
+
+		const dialog = await screen.findByRole('dialog', { name: 'Settings' })
+
+		expect(within(dialog).getByRole('tab', { name: 'Sidebar' })).toBeInTheDocument()
+	})
+
 	it('has no "Sidebar" tab in the drawer', async () => {
 		renderChrome()
 

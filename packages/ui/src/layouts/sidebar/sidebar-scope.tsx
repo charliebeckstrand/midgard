@@ -210,7 +210,7 @@ export function SidebarLayoutFloating({ children }: SidebarLayoutCopyProps) {
 	}, [setFloatingOpen])
 
 	const offcanvas = useMemo(
-		() => (modal ? { close: () => setFloatingOpen(false) } : null),
+		() => (modal ? { close: () => setFloatingOpen(false), inline: true } : null),
 		[modal, setFloatingOpen],
 	)
 

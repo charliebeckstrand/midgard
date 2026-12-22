@@ -3,7 +3,13 @@
 import { createContext } from '../../core/create-context'
 
 type OffcanvasContextValue = {
+	/** Closes the offcanvas. */
 	close: () => void
+	/**
+	 * Whether the offcanvas is over an inline layout, as the modal sheet of a
+	 * `SidebarLayout` is. In the drawer it is not set.
+	 */
+	inline?: boolean
 }
 
 /**
@@ -17,7 +23,8 @@ type OffcanvasContextValue = {
  * separate. The inline sidebar and the floating sheet that a pointer opens read
  * `null` here, and that tells them that no offcanvas surrounds them. The
  * floating sheet that the "Open navigation" button opens is modal, and it gives
- * a handle, as the drawer does.
+ * a handle, as the drawer does. Its handle has `inline`, so a part that shows a
+ * setting of the inline layout can tell the sheet from the drawer.
  */
 export const OffcanvasContext = createContext<OffcanvasContextValue | null>('Offcanvas', {
 	default: null,
