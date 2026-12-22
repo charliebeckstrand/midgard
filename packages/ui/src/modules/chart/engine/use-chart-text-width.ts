@@ -180,8 +180,8 @@ type Measure = {
  * the chart renders, whatever font the page sets. A text wider than
  * `maxWidth` is cut to fit with an {@link ELLIPSIS}. The probe is out of flow
  * and invisible, and it is removed before the function returns. Returns `null`
- * where the DOM has no SVG text layout, and where the host has no layout, as in
- * a hidden panel: each text there measures zero.
+ * where the DOM has no SVG text layout. A host with no layout, as in a hidden
+ * panel, gives `null` too, because each text there measures zero.
  *
  * @internal
  */
@@ -418,7 +418,7 @@ export function useChartTextWidth(
 	})
 
 	// A new object for each new state, so that the effect below runs again after a
-	// font or a stylesheet clears a measure that no render has shown.
+	// font or a stylesheet clears a state that held no measure yet.
 	const held = useMemo(
 		() => measureFor(measured, className, maxWidth),
 		[measured, className, maxWidth],
@@ -439,10 +439,13 @@ export function useChartTextWidth(
 
 		const measure = () => measureHeld(host, key.split('\u0000'), style, held)
 
+		// The clear of a font or a stylesheet wins over a measure from before it.
+		const commit = (next: Measured) => setMeasured((prev) => (prev === measured ? next : prev))
+
 		const next = measure()
 
 		if (next !== null) {
-			if (next !== held) setMeasured(next)
+			if (next !== held) commit(next)
 
 			return
 		}
@@ -452,9 +455,9 @@ export function useChartTextWidth(
 		return observeResizeBeforePaint(host, () => {
 			const shown = measure()
 
-			return shown === null || shown === held ? undefined : () => setMeasured(shown)
+			return shown === null || shown === held ? undefined : () => commit(shown)
 		})
-	}, [key, style, held])
+	}, [key, style, held, measured])
 
 	// A web font or a stylesheet that loads later changes the widths, so the
 	// instance measures again, and checks the table again. A page can load the

@@ -54,6 +54,35 @@ const AGREEMENT = 'AVATAR Wave 0123456789 Toyo fiyj'
 const widths = (container: HTMLElement) =>
 	(getSlot(container, 'probe-widths').textContent ?? '').split(',').map(Number)
 
+/** The host of the probe text. */
+const getHost = (container: HTMLElement) =>
+	present(getSlot(container, 'probe-widths').parentElement, 'host')
+
+/**
+ * Makes a resize observer now. `read` observes a hidden host with it, and gives
+ * the result of `read` in the delivery that first finds the host shown.
+ */
+function onShow() {
+	let deliver = () => {}
+
+	const observer = new ResizeObserver(() => deliver())
+
+	return {
+		read: <T,>(host: Element, read: () => T) =>
+			new Promise<T>((resolve) => {
+				deliver = () => {
+					if (host.getBoundingClientRect().width === 0) return
+
+					observer.disconnect()
+
+					resolve(read())
+				}
+
+				observer.observe(host)
+			}),
+	}
+}
+
 /**
  * The browser rounds each advance, so the length of a text in the DOM differs
  * from the table by a few hundredths of a pixel.
@@ -331,9 +360,12 @@ describe('useChartTextWidth (real browser)', () => {
 		// A hidden host gives no measure, and a zero is not a width.
 		for (const width of widths(container)) expect(width).toBeGreaterThan(0)
 
+		// An observer made after the one of the hook reads the DOM that the frame paints.
+		const painted = onShow().read(getHost(container), () => widths(container))
+
 		rerender(<Probe font={font} style={style} texts={texts} />)
 
-		await waitFor(() => expect(widths(container)).toEqual(measured))
+		expect(await painted).toEqual(measured)
 	})
 
 	it('measures again after a font that loads as the host shows', async () => {
@@ -344,26 +376,16 @@ describe('useChartTextWidth (real browser)', () => {
 
 		const texts = ['東京 🚚', '大阪 🚢']
 
+		// Observers run in the order of their making, so this load ends before the hook measures.
+		const showing = onShow()
+
 		const { container, rerender } = renderUI(
 			<Probe font="var(--font-sans)" style={style} texts={texts} hidden />,
 		)
 
-		// The load ends in the frame of the measure, before React renders its result.
-		const host = present(getSlot(container, 'probe-widths').parentElement, 'host')
-
-		const loaded = new Promise<void>((resolve) => {
-			const observer = new ResizeObserver(() => {
-				if (host.getBoundingClientRect().width === 0) return
-
-				document.fonts.dispatchEvent(new Event('loadingdone'))
-
-				observer.disconnect()
-
-				resolve()
-			})
-
-			observer.observe(host)
-		})
+		const loaded = showing.read(getHost(container), () =>
+			document.fonts.dispatchEvent(new Event('loadingdone')),
+		)
 
 		rerender(<Probe font="var(--font-sans)" style={style} texts={texts} />)
 
@@ -371,6 +393,37 @@ describe('useChartTextWidth (real browser)', () => {
 
 		// The estimate is 1 px for each character.
 		await waitFor(() => expect(widths(container)[0]).toBeGreaterThan(20))
+	})
+
+	it('drops the widths of the font before a load that ends as the host shows', async () => {
+		const style: ChartTextStyle = {
+			className: `stale-face ${TICK_TEXT_STYLE.className}`,
+			face: 'sm',
+		}
+
+		const [first, second] = TEXTS
+
+		const showing = onShow()
+
+		const { container, rerender } = renderUI(<Probe style={style} texts={[first]} />)
+
+		const [monospace] = widths(container)
+
+		// The new label waits for a measure, so the hook watches the hidden host.
+		rerender(<Probe style={style} texts={[first, second]} hidden />)
+
+		const loaded = showing.read(getHost(container), () =>
+			document.fonts.dispatchEvent(new Event('loadingdone')),
+		)
+
+		// The wider letters stand for the loaded font: the table does not agree with them.
+		rerender(<Probe letterSpacing="0.2em" style={style} texts={[first, second]} />)
+
+		await loaded
+
+		await waitFor(() => expect(widths(container)[1]).toBeGreaterThan(second.length * 2))
+
+		expect(widths(container)[0]).toBeGreaterThan(monospace ?? 0)
 	})
 
 	it('keeps a check from a font load for that load only', () => {

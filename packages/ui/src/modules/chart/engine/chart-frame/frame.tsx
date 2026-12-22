@@ -287,8 +287,8 @@ export function plotName(label: PlotName): PlotName {
 }
 
 /**
- * Whether the keyboard cursor has an answer: the tooltip shows what it reads,
- * Enter and Space fire a click, or the context menu reads the mark under it. A
+ * Whether something answers the keyboard cursor: the tooltip, a click that Enter
+ * and Space fire, or a context menu that reads the mark under it. A
  * sparkline reads no mark, so its cursor has none.
  */
 function keyboardAnswers(

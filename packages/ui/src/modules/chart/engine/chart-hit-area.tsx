@@ -223,8 +223,8 @@ type ChartPointerReaders = {
 }
 
 /**
- * Whether something reads the mark under the pointer, so that a chart mounts its
- * hit area: a tooltip, a crosshair, a click callback, or a context menu.
+ * Whether something reads the mark under the pointer: a tooltip, a crosshair, a
+ * click callback, or a context menu. A chart then mounts its hit area.
  *
  * @internal
  */
