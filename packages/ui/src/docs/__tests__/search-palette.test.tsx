@@ -13,7 +13,7 @@ import { DocsSearch } from '../search/ui/search-provider.tsx'
 // entries stays in the module, so a new open does not make it again.
 
 // Another file of the worker can make the index of a locale first. Thus each case
-// takes a locale that no other test uses, and with it an intl of its own.
+// takes a locale in which no other test opens the palette.
 function Palette({ open, query = '', locale }: { open: boolean; query?: string; locale: string }) {
 	return (
 		<LocaleProvider locale={locale}>

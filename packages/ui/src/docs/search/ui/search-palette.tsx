@@ -117,7 +117,7 @@ function Results() {
 	const intl = useIntl()
 
 	// An empty query has no results, so the open does not wait for the index. The
-	// index comes in idle time, before the first key.
+	// index comes in idle time. A query that comes first makes it at once.
 	useIdle(useCallback(() => readIndex(intl), [intl]))
 
 	const matches = useMemo(() => {
