@@ -387,8 +387,9 @@ export function useGridEditSweep<T>({
 
 	// Commit the cells that the session closed in the render just past. The
 	// drafts belong to the session, and this is where they land in the sink. The
-	// open state answers it on its own, so no copy of the last render is kept to
-	// diff against.
+	// open state answers most of it. A cell that ends while its row stays open
+	// reads as open again, so an exit names it, and the cell of the last sweep
+	// shows the one that a move left.
 	useEffect(() => {
 		const source = editSourceRef.current
 

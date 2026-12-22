@@ -453,16 +453,16 @@ export function readLeftCells(
  * whose sink returns a promise is not saved yet, so it is not counted. It
  * returns in `inFlight`, with the drafts of its changed cells.
  *
- * @remarks One rule covers every way a session closes a cell, because each is the
- * same event seen from the cell. The one exception is a cell that ends while its
- * row stays open: it reads as open again, so `left` names it.
- * A consumer's save and a grid-owned exit close a whole row's cells; a
- * cell-scoped session moving on closes exactly one. Reading the open state,
- * rather than diffing against the last render, is what lets the two share a
- * path. It is also why a cell-scoped batch usually carries one change
- * with no arithmetic saying so: one cell was open, so one closes. A session that
- * narrowed an already-open row is the exception, and it needs no special case
- * either. The cells it closed commit together, per row, like any other.
+ * @remarks The open state answers most ways that a session closes a cell. A
+ * consumer's save and a grid-owned exit close the cells of a whole row, and a
+ * move of a cell session out of a row that it opened closes one cell. A session
+ * that narrows an open row closes the other cells of that row, and they commit
+ * together, per row.
+ *
+ * The open state cannot show a cell that ends while its row stays open, because
+ * that cell reads as open again. `left` names it: {@link readLeftCells} takes
+ * the cells that an exit ended, and compares the cell of the last sweep with the
+ * current one to find the cell that a move left.
  *
  * The open state is the session's, not the render's. An editor that unmounts
  * for virtualization, a page change, or a hidden column leaves its cell open,
