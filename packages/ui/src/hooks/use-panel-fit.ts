@@ -21,6 +21,26 @@ import { usePrefersReducedMotionReader } from './use-prefers-reduced-motion'
  */
 const SUBPIXEL = 1
 
+/**
+ * The value of `data-full` that the fit writes. A panel with a fixed height
+ * renders the attribute with no value. The fit thus takes off only its own mark
+ * when it stands down, and not the mark that the same commit rendered.
+ */
+const FIT_FULL = 'fit'
+
+/**
+ * Writes or removes the mark of the fit. A mark that a fixed height rendered
+ * stays as it is: the observer can deliver after the commit that ends the fit
+ * and before the effect that stops it.
+ */
+function markFull(panel: HTMLElement, full: boolean) {
+	if (full) {
+		if (!panel.hasAttribute('data-full')) panel.setAttribute('data-full', FIT_FULL)
+	} else if (panel.getAttribute('data-full') === FIT_FULL) {
+		panel.removeAttribute('data-full')
+	}
+}
+
 /** What {@link usePanelFit} needs. @internal */
 export type PanelFitOptions = {
 	/**
@@ -197,10 +217,7 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 
 			rested = next
 
-			panel.toggleAttribute(
-				'data-full',
-				next.block >= getCeiling(panel, dockExtent(panel, 'height')) - SUBPIXEL,
-			)
+			markFull(panel, next.block >= getCeiling(panel, dockExtent(panel, 'height')) - SUBPIXEL)
 
 			if (Math.abs(from - next.block) < SUBPIXEL || readReducedMotion()) return
 
@@ -239,6 +256,8 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 			observer.disconnect()
 
 			onRest.current = null
+
+			markFull(panel, false)
 		}
 	}, [panel, enabled, dragged, getCeiling, transition, readReducedMotion])
 

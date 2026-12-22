@@ -18,8 +18,8 @@ export type LayoutBarProps = ComponentProps<'header'> & {
 
 /**
  * A bar of a static layout that can stick to the top of its scroller: a
- * `<header>`, or a region. It joins the sticky bars of the nearest
- * {@link LayoutBarsScope}, so the scroller keeps a scroll into view clear of
+ * `<header>`, or a region. In a {@link LayoutBarsScope}, it joins the sticky
+ * bars of the page, so the scroller keeps a scroll into view clear of
  * the bar while it sticks. CSS decides whether it sticks. Outside a scope, it
  * is a plain element.
  *

@@ -3,7 +3,7 @@
 import { createContext } from '../../core/create-context'
 import type { OffcanvasLayout } from '../../utilities/offcanvas-layout'
 import type { Responsive } from '../../utilities/responsive'
-import type { LayoutBars } from './use-layout-bars'
+import type { LayoutBars } from './layout-bars'
 
 /** The state of a `LayoutOffcanvas`, which its parts read. @internal */
 export type LayoutOffcanvasContextValue = {
@@ -31,8 +31,8 @@ export const [LayoutOffcanvasContext, useLayoutOffcanvas] =
 	})
 
 /**
- * The ref of a sticky bar of the nearest `LayoutBarsScope`, or `null` outside
- * one. A `LayoutBar` joins the bars of the scope with it.
+ * The ref of a sticky bar in a `LayoutBarsScope`, or `null` outside one. A
+ * `LayoutBar` joins the sticky bars of the page with it.
  *
  * @internal
  */

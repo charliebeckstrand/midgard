@@ -30,7 +30,9 @@ export type PortalProps = {
 	open: boolean
 	/**
 	 * Explicit portal container; falls back to the ambient `<UIProvider>` node,
-	 * then floating-ui's own root. @see {@link usePortalContainer}
+	 * then floating-ui's own root. A container that comes after the open mounts
+	 * the surface again in it, so a value that the reader typed does not stay.
+	 * @see {@link usePortalContainer}
 	 */
 	container?: PortalContainer
 	/**
@@ -225,6 +227,21 @@ export function Portal({
 		if (host) completeStoppedExit()
 	}, [host])
 
+	// `FloatingPortal` reads its root only as it makes its node, so a container
+	// that mounts after the open does not get the surface. A new key then mounts
+	// the portal again, in the container. The effect waits for the host, because a
+	// `FloatingPortal` that unmounts before it renders its node leaves the node in
+	// the page.
+	const [portalKey, setPortalKey] = useState(0)
+
+	useLayoutEffect(() => {
+		if (!host || !root) return
+
+		const portal = closestFloatingPortal(host)
+
+		if (portal && portal.parentNode !== root) setPortalKey((key) => key + 1)
+	}, [host, root])
+
 	useLayoutEffect(() => {
 		if (!host || !hydrated || !getReference) return
 
@@ -256,5 +273,9 @@ export function Portal({
 	// In place until hydration. The move remounts the surface, which is still at rest.
 	if (!hydrated) return surface
 
-	return <FloatingPortal root={root ?? undefined}>{surface}</FloatingPortal>
+	return (
+		<FloatingPortal key={portalKey} root={root ?? undefined}>
+			{surface}
+		</FloatingPortal>
+	)
 }

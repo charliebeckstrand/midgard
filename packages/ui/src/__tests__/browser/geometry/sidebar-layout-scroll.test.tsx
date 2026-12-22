@@ -355,6 +355,8 @@ describe('sidebar layout scroll padding from lg up (real browser)', () => {
 
 		expect(pagePadding()).toBe('')
 
+		expect(getSlot(document.body, 'header')).not.toHaveAttribute('data-sticky-bar')
+
 		rerender(<Layout stickyHeader />)
 
 		await frames()
@@ -363,9 +365,44 @@ describe('sidebar layout scroll padding from lg up (real browser)', () => {
 
 		expect(Number.parseFloat(pagePadding())).toBeNear(barCover(header), HALF_PIXEL)
 
+		expect(header).toHaveAttribute('data-sticky-bar')
+
 		rerender(<Layout stickyHeader={false} />)
 
 		await frames()
+
+		expect(pagePadding()).toBe('')
+	})
+
+	it('keeps the cover of the tallest header of two layouts, and the other when one unmounts', async () => {
+		const layout = (name: string, header: ReactNode) => (
+			<SidebarLayout key={name} stickyHeader sidebar={<nav>Links</nav>} header={header}>
+				<div className="h-[1500px]">Content</div>
+			</SidebarLayout>
+		)
+
+		const tall = layout('tall', <div className="h-24">Tall</div>)
+
+		const short = layout('short', 'Short')
+
+		const { rerender } = renderUI(<>{[tall, short]}</>)
+
+		await frames()
+
+		const cover = (text: string) =>
+			barCover(present(screen.getByText(text).closest<HTMLElement>('[data-slot="header"]'), text))
+
+		expect(cover('Tall')).toBeGreaterThan(cover('Short'))
+
+		expect(Number.parseFloat(pagePadding())).toBeNear(cover('Tall'), HALF_PIXEL)
+
+		rerender(<>{[short]}</>)
+
+		await frames()
+
+		expect(Number.parseFloat(pagePadding())).toBeNear(cover('Short'), HALF_PIXEL)
+
+		rerender(null)
 
 		expect(pagePadding()).toBe('')
 	})

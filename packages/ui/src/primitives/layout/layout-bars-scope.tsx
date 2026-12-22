@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { useLayoutEffect, useRef } from 'react'
 import { LayoutBarsContext } from './context'
-import { useLayoutBars } from './use-layout-bars'
+import { layoutBars } from './layout-bars'
 
 /** Props for {@link LayoutBarsScope}. @internal */
 export type LayoutBarsScopeProps = {
@@ -18,12 +18,12 @@ export type LayoutBarsScopeProps = {
 
 /**
  * The scope of the sticky bars of a layout. It is a client part of a static
- * layout, and it renders no element. Each {@link LayoutBar} in it joins its
- * bars.
+ * layout, and it renders no element. Each {@link LayoutBar} in it joins the
+ * sticky bars of the page.
  *
  * @remarks
  * The top `scroll-padding` of the scroller of the bars is the height that the
- * bars which stick cover ({@link useLayoutBars}). The scroller is the page, or
+ * bars which stick cover ({@link layoutBars}). The scroller is the page, or
  * the nearest box around the layout that scrolls, such as the frame of a demo.
  * A scroll into view, a jump to an anchor, and the flight of a `Lightbox` photo
  * then keep clear of the bars.
@@ -31,8 +31,6 @@ export type LayoutBarsScopeProps = {
  * @internal
  */
 export function LayoutBarsScope({ stickyBars = false, children }: LayoutBarsScopeProps) {
-	const { bar, measure } = useLayoutBars()
-
 	// The mount needs no measure, as the bars measure as they attach.
 	const measuredStickyRef = useRef(stickyBars)
 
@@ -41,8 +39,8 @@ export function LayoutBarsScope({ stickyBars = false, children }: LayoutBarsScop
 
 		measuredStickyRef.current = stickyBars
 
-		measure()
-	}, [measure, stickyBars])
+		layoutBars.measure()
+	}, [stickyBars])
 
-	return <LayoutBarsContext value={bar}>{children}</LayoutBarsContext>
+	return <LayoutBarsContext value={layoutBars.bar}>{children}</LayoutBarsContext>
 }
