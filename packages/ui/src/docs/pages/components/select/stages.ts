@@ -1,6 +1,1 @@
-export const stageWords = {
-	draft: 'Draft',
-	awaiting: 'Awaiting approval from finance',
-	approved: 'Approved',
-	ordered: 'Ordered',
-}
+export const stages = ['Draft', 'Awaiting approval from finance', 'Approved', 'Ordered']

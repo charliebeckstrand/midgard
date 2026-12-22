@@ -2,12 +2,10 @@ import { useState } from 'react'
 import { Checkbox, CheckboxField, CheckboxGroup } from 'ui/checkbox'
 import { Label } from 'ui/fieldset'
 import { Text } from 'ui/text'
-import { channelWords } from './channels.ts'
-
-const channels = Object.values(channelWords)
+import { channels } from './channels.ts'
 
 export default function SelectAll() {
-	const [selected, setSelected] = useState([channelWords.email])
+	const [selected, setSelected] = useState(['Email'])
 
 	return (
 		<>

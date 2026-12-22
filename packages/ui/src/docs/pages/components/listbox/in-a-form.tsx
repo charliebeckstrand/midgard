@@ -3,9 +3,7 @@ import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
 import { Form, FormSubmit } from 'ui/modules/form'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
-import { tagWords } from './tags.ts'
-
-const tags = Object.values(tagWords)
+import { tags } from './tags.ts'
 
 type Issue = { tag: string | null }
 

@@ -36,9 +36,7 @@ function paint({ x, y, width, height }: Ink, fill: string) {
 	return `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${fill}" />`
 }
 
-/** The name of each page, which a screen reader reads for the image of the page. */
-const sheets = { first: 'Page 1', second: 'Page 2' }
-
+/** A page of the statement. A screen reader reads `label` for the image of the page. */
 function page(id: string, label: string): PdfViewerPage {
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PAGE.width}" height="${PAGE.height}">
 		<rect width="${PAGE.width}" height="${PAGE.height}" fill="#ffffff" />
@@ -59,7 +57,7 @@ function page(id: string, label: string): PdfViewerPage {
 	}
 }
 
-export const pages = [page('page-1', sheets.first), page('page-2', sheets.second)]
+export const pages = [page('page-1', 'Page 1'), page('page-2', 'Page 2')]
 
 export const regions: PdfViewerHighlight[] = [
 	{ id: 'title', page: 1, rect: fraction(TITLE), label: 'Invoice number' },

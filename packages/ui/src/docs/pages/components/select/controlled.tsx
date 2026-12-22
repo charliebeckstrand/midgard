@@ -1,11 +1,9 @@
 import { useState } from 'react'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
-import { stageWords } from './stages.ts'
-
-const stages = Object.values(stageWords)
+import { stages } from './stages.ts'
 
 export default function Controlled() {
-	const [value, setValue] = useState<string | null>(stageWords.awaiting)
+	const [value, setValue] = useState<string | null>('Awaiting approval from finance')
 
 	return (
 		<Select

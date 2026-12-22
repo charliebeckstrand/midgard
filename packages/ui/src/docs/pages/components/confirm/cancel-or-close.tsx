@@ -3,20 +3,17 @@ import { Button } from 'ui/button'
 import { Confirm } from 'ui/confirm'
 import { Text } from 'ui/text'
 import { PointerHint } from '../../../kit/pointer-hint.tsx'
-import { dialogResults } from './results.ts'
-
-type Result = keyof typeof dialogResults
 
 export default function CancelOrClose() {
 	const [open, setOpen] = useState(false)
 
-	const [result, setResult] = useState<Result>('none')
+	const [result, setResult] = useState('None')
 
 	return (
 		<>
 			<Button
 				onClick={() => {
-					setResult('none')
+					setResult('None')
 					setOpen(true)
 				}}
 			>
@@ -27,11 +24,11 @@ export default function CancelOrClose() {
 				onOpenChange={(next) => {
 					setOpen(next)
 					// The Cancel button also closes the dialog. Keep its result.
-					if (!next) setResult((prev) => (prev === 'canceled' ? prev : 'closed'))
+					if (!next) setResult((prev) => (prev === 'Canceled' ? prev : 'Closed'))
 				}}
-				onCancel={() => setResult('canceled')}
+				onCancel={() => setResult('Canceled')}
 				onConfirm={() => {
-					setResult('confirmed')
+					setResult('Confirmed')
 					setOpen(false)
 				}}
 				title="Archive the project?"
@@ -43,7 +40,7 @@ export default function CancelOrClose() {
 				}
 				confirm={{ label: 'Archive' }}
 			/>
-			<Text>Last result: {dialogResults[result]}</Text>
+			<Text>Last result: {result}</Text>
 		</>
 	)
 }

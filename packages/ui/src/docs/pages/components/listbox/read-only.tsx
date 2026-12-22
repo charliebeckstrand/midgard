@@ -1,11 +1,9 @@
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
-import { tagWords } from './tags.ts'
-
-const tags = Object.values(tagWords)
+import { tags } from './tags.ts'
 
 export default function ReadOnly() {
 	return (
-		<Listbox aria-label="Tags" readOnly defaultValue={tagWords.bug} displayValue={(tag) => tag}>
+		<Listbox aria-label="Tag" readOnly defaultValue="Bug" displayValue={(tag) => tag}>
 			{tags.map((tag) => (
 				<ListboxOption key={tag} value={tag}>
 					<ListboxLabel>{tag}</ListboxLabel>

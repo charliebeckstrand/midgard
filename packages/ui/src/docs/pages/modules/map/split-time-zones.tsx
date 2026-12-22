@@ -1,5 +1,4 @@
 import { MapPlat } from 'ui/modules/map'
-import { stateLabel } from '../../../data/us-states.ts'
 import { splitTimezones, splitZoneCategories, stateName, states } from './data.ts'
 
 export default function SplitTimeZones() {
@@ -14,7 +13,6 @@ export default function SplitTimeZones() {
 			colorName="Time zone"
 			categories={splitZoneCategories}
 			regionId={stateName}
-			regionLabel={stateLabel}
 			legend="right"
 		/>
 	)

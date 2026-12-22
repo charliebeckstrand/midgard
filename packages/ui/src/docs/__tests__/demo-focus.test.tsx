@@ -185,7 +185,7 @@ describe('demo focus', () => {
 		// A saved board of another template, which the example loads after its mount.
 		// The setup clears the storage after each case.
 		localStorage.setItem(
-			'midgard-docs:dashboard-board:en',
+			'midgard-docs:dashboard-board',
 			JSON.stringify({ template: 'blank', spec: { tiles: [], layout: [] } }),
 		)
 

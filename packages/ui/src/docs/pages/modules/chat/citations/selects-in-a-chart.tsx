@@ -8,19 +8,17 @@ import { dayNames as day } from '../../../../data/calendar.ts'
 import { lateByDay } from '../late-stops.ts'
 import { Pane } from './pane.tsx'
 
-const phrase = { label: 'most of them on Tuesday' }
+const QUOTE = 'most of them on Tuesday'
 
-const reply = { text: `Twelve stops are late this week, and ${phrase.label}.` }
-
-const { text } = reply
+const TEXT = `Twelve stops are late this week, and ${QUOTE}.`
 
 // The producer of a reply knows where the phrase is in its own text, so it
 // gives the offsets and the quote. A citation draws only while the quote matches.
 const citation: ChatCitation = {
 	id: 'c1',
-	start: text.indexOf(phrase.label),
-	end: text.indexOf(phrase.label) + phrase.label.length,
-	quote: phrase.label,
+	start: TEXT.indexOf(QUOTE),
+	end: TEXT.indexOf(QUOTE) + QUOTE.length,
+	quote: QUOTE,
 	target: 'late-by-day',
 	selector: { categories: [day.tue] },
 }
@@ -30,7 +28,7 @@ const messages: ChatMessageData[] = [
 	{
 		id: '2',
 		sender: 'assistant',
-		content: [{ kind: 'text', id: 't1', text, citations: [citation] }],
+		content: [{ kind: 'text', id: 't1', text: TEXT, citations: [citation] }],
 	},
 ]
 
