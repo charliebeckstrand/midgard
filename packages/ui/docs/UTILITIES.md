@@ -12,6 +12,7 @@ A helper of `ui` that `ui/core` does not export lives here ([`CORE.md`](CORE.md)
 | Export | Summary |
 |---|---|
 | `clamp` | Constrains `value` to the inclusive range `[lo, hi]`. |
+| `bisect` | The first whole number in `(low, high]` that passes a test, where each number after it passes too; `high` when no earlier one passes. |
 | `isFlatSpan` | Whether the span from `low` to `high` is zero, or inside the float noise of the two values. |
 | `pct` | Maps `value` to its percentage position within `[min, max]`; `0` when the range is empty. |
 | `parseAspectRatio` | Parses a chart or map `aspectRatio` to its numeric `width / height`, or `null` for a free-form frame. |
