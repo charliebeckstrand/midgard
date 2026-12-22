@@ -185,9 +185,22 @@ const READ_PLAYGROUND = `(() => {
 	}
 })()`
 
+/** The link of the full stylesheet (`app.css`) in the HTML of a page. */
+const FULL_STYLESHEET = /<link rel="stylesheet" href="\/assets\/app-[^"]+\.css"/
+
 // The docs server renders a page with the picks of its address, and links the
 // full stylesheet, which has the classes of each pick.
 describe('a playground with picks in its address', () => {
+	it('is the one page whose HTML links the full stylesheet', async ({ expect }) => {
+		const read = async (path: string) => (await fetch(`${origin}${path}`)).text()
+
+		// The server sends the page of the build while its worker starts.
+		await expect.poll(() => read('/badge?color=red')).toMatch(FULL_STYLESHEET)
+
+		// The full sheet would delay the first paint of a page with no picks.
+		expect(await read('/badge')).not.toMatch(FULL_STYLESHEET)
+	})
+
 	it('paints the picks before hydration', async (context) => {
 		const { expect } = context
 
