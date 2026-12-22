@@ -6,7 +6,7 @@ export default function Controlled() {
 	const [value, setValue] = useState<string | null>(null)
 
 	return (
-		<Listbox aria-label="Tags" value={value} onValueChange={setValue} displayValue={(tag) => tag}>
+		<Listbox aria-label="Tag" value={value} onValueChange={setValue} displayValue={(tag) => tag}>
 			{tags.map((tag) => (
 				<ListboxOption key={tag} value={tag}>
 					<ListboxLabel>{tag}</ListboxLabel>

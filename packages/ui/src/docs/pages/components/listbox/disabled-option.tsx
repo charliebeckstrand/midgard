@@ -3,7 +3,7 @@ import { tags } from './tags.ts'
 
 export default function DisabledOption() {
 	return (
-		<Listbox aria-label="Tags" displayValue={(tag: string) => tag}>
+		<Listbox aria-label="Tag" displayValue={(tag: string) => tag}>
 			{tags.map((tag) => (
 				<ListboxOption
 					key={tag}
