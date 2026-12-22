@@ -120,28 +120,57 @@ describe('Grid row form (expand)', () => {
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 	})
 
-	it('commits the held cell and keeps its row, which the consumer opened, as another row expands', async () => {
-		const onRowsChange = vi.fn()
+	it.each([
+		['uncontrolled', false],
+		['controlled', true],
+	])(
+		'commits the held cell of a row that the consumer opened as another row expands, with an %s cell',
+		async (_, controlled) => {
+			const user = setupUser()
 
-		const { onCommit, expand, table } = renderGrid({
-			scope: 'cell',
-			defaultRows: new Set([1]),
-			defaultCell: { rowKey: 1, columnId: 'name' },
-			onRowsChange,
-		})
+			const onCommit = vi.fn()
 
-		fireEvent.change(present(bySlot(table, 'grid-edit-input'), 'the editor'), {
-			target: { value: 'Ann' },
-		})
+			const onRowsChange = vi.fn()
 
-		await expand(2)
+			const first = { rowKey: 1, columnId: 'name' }
 
-		expect(onCommit).toHaveBeenCalledExactlyOnceWith([
-			expect.objectContaining({ rowKey: 1, columnId: 'name', value: 'Ann' }),
-		])
+			function Harness() {
+				const [cell, setCell] = useState<GridCellRef | null>(first)
 
-		expect(onRowsChange).toHaveBeenLastCalledWith(new Set([1, 2]))
-	})
+				return (
+					<Grid
+						columns={columns}
+						rows={rows}
+						getKey={(row) => row.id}
+						editable={{
+							session: 'managed',
+							scope: 'cell',
+							defaultRows: new Set([1]),
+							onRowsChange,
+							onCommit,
+							...(controlled ? { cell, onCellChange: setCell } : { defaultCell: first }),
+						}}
+					/>
+				)
+			}
+
+			const { container } = renderUI(<Harness />)
+
+			fireEvent.change(present(bySlot(container, 'grid-edit-input'), 'the editor'), {
+				target: { value: 'Ann' },
+			})
+
+			await user.click(screen.getByRole('button', { name: 'expand-2' }))
+
+			expect(form()).toBeInTheDocument()
+
+			expect(onCommit).toHaveBeenCalledExactlyOnceWith([
+				expect.objectContaining({ rowKey: 1, columnId: 'name', value: 'Ann' }),
+			])
+
+			expect(onRowsChange).toHaveBeenLastCalledWith(new Set([1, 2]))
+		},
+	)
 
 	it('drops each changed field on Cancel, under cell scope too', async () => {
 		const { user, onCommit, expand, table } = renderGrid({ scope: 'cell' })

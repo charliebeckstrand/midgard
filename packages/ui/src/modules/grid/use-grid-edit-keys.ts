@@ -79,10 +79,11 @@ export function useGridEditKeys<T>({
 		columnId?: string | number,
 	) => void
 	/**
-	 * Whether a save from the cell holds back, because `validate` refuses a cell
-	 * that the save closes. It speaks the error when it holds.
+	 * Whether a save of the open cells of the row holds back, because
+	 * `validate` refuses one of them. With a `columnId`, the save is an exit from
+	 * that cell. It speaks the error when it holds.
 	 */
-	holdsSave: (rowKey: string | number, columnId: string | number) => boolean
+	holdsSave: (rowKey: string | number, columnId?: string | number) => boolean
 	/** Whether the row stays open as a session on one of its cells ends. */
 	keepsRow: (rowKey: string | number) => boolean
 	/** The keys of the new-row slot, which return `true` for a press from the slot. */
@@ -220,7 +221,10 @@ export function useGridEditKeys<T>({
 	// row under row scope. So a refusal holds every move.
 	const runMove = useCallback(
 		(move: SessionMove, rowKey: string | number, columnId: string | number) => {
-			if (holdsSave(rowKey, columnId)) return
+			const exits = move === 'down' || move === 'here'
+
+			// A move along the row narrows it, which closes each other open cell too.
+			if (holdsSave(rowKey, exits ? columnId : undefined)) return
 
 			if (move === 'down') commitDown(rowKey, columnId)
 			else if (move === 'here') commitHere(rowKey, columnId)

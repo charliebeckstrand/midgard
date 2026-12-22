@@ -179,12 +179,12 @@ function formKind(
  * consumer-driven by default) and the staged drafts of cells in those rows. A
  * row in the set renders all its editable cells as editors at once. Each edit
  * stages into the {@link GridDraftStore} of the session, with no grid render
- * for each keystroke. A row leaves the
- * set on the consumer's save action, or on a grid-owned session exit under
- * `session: 'managed'` (Enter in an editor saves, Escape abandons). Its
- * drafts then flush as a single {@link GridCellChange} batch through `onCommit`,
- * dropping unchanged and invalid cells. Inert without a `config`, so a
- * read-only grid pays nothing.
+ * for each keystroke. A row leaves the set on the consumer's save action, or on
+ * a grid-owned session exit under `session: 'managed'` (Enter in an editor
+ * saves, Escape abandons). Under cell scope, a row that the consumer opened
+ * stays in the set on such an exit. As a row leaves, its drafts flush as a
+ * single {@link GridCellChange} batch through `onCommit`, dropping unchanged and
+ * invalid cells. Inert without a `config`, so a read-only grid pays nothing.
  *
  * A grid-owned session under `scope: 'cell'` narrows to one cell. The row still
  * enters the set, but only the active cell mounts an editor. Entering another
@@ -634,6 +634,8 @@ export function useGridEditing<T>({
 				if (outcome === 'discard') unstageDraft(cell.rowKey, cell.columnId)
 				else setLeaves(session.leaveCell(cell))
 
+				session.releaseRow(cell.rowKey)
+
 				session.notify()
 			}
 
@@ -747,9 +749,9 @@ export function useGridEditing<T>({
 	)
 
 	// Whether a save of the open cells of `rowKey` holds back, because
-	// `validate` refuses one of them. A save from a cell of a row that stays open
-	// closes that cell alone, so only that cell can hold it. The sweep would drop
-	// a refused cell, so the session stays open with the editor and its message,
+	// `validate` refuses one of them. With a `columnId`, the save ends that cell
+	// alone when the row stays open, so only that cell can hold it. The sweep
+	// would drop a refused cell, so the session stays open with the editor and its message,
 	// as Save of the phone overlay does (WCAG 3.3.1). The overlay moves the focus to the refused
 	// field, which speaks its error. Here the press gets no visible response
 	// and the focus does not move, so the error of the cell is spoken. A leave

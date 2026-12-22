@@ -86,7 +86,8 @@ export type GridEditSession = GridActiveEditStore & {
 	blurOnSettle: () => void
 	/**
 	 * Runs `work` once the last cell move of the grid lands. With no open request
-	 * the move landed at event time, so it runs now. A declined request drops it.
+	 * the move landed at event time, so it runs now. Work that waits already runs
+	 * first. A declined request drops all of it.
 	 */
 	onLand: (work: () => void) => void
 	/** Whether a request waits for the binding. */
@@ -351,8 +352,19 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 			if (request) request.blur = true
 		},
 		onLand: (work) => {
-			if (request) request.land = work
-			else work()
+			if (!request) {
+				work()
+
+				return
+			}
+
+			const before = request.land
+
+			request.land = () => {
+				before?.()
+
+				work()
+			}
 		},
 		asking: () => request !== null,
 		takeRequest: () => {

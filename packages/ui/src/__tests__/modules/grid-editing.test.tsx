@@ -1857,6 +1857,41 @@ describe("Grid cell-scoped editing (scope: 'cell')", () => {
 			expect(view.input('name')).toHaveValue('x')
 		})
 
+		it('holds a Tab for an error of another cell, which the move would close', () => {
+			const view = renderKept(
+				{},
+				{
+					cols: sessionColumns.map((column) =>
+						column.id === 'name' ? { ...column, validate: () => 'Enter a name.' } : column,
+					),
+				},
+			)
+
+			fireEvent.change(view.input('name'), { target: { value: 'x' } })
+
+			fireEvent.keyDown(view.input('count'), { key: 'Tab', shiftKey: true })
+
+			expect(editorsIn(view.container)).toHaveLength(2)
+
+			expect(view.input('name')).toHaveValue('x')
+		})
+
+		it.each(['F2', 'Escape'])('keeps the row open when focus leaves the grid after %s', (key) => {
+			const view = renderKept({ commitOn: 'leaveGrid' })
+
+			fireEvent.doubleClick(view.cell('name'))
+
+			fireEvent.keyDown(view.input('name'), { key })
+
+			const grid = view.getByRole('grid')
+
+			expect(grid).toHaveFocus()
+
+			act(() => grid.blur())
+
+			expect(view.onRowsChange).not.toHaveBeenCalled()
+		})
+
 		it('keeps the row open when focus leaves the held cell', () => {
 			const view = renderKept({ commitOn: 'leaveGrid' })
 
