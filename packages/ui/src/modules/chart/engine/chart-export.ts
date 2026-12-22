@@ -17,6 +17,7 @@ import {
 	paintsNothing,
 	readGround,
 } from '../../../core/rasterize-element'
+import { READOUT_GAP } from '../../../plot/constants'
 import { clamp } from '../../../utilities/clamp'
 import { csvField } from '../../../utilities/export-output'
 import type { ChartReadout } from './types'
@@ -349,11 +350,17 @@ export async function rasterizeImage(
 	return drawClone(clone, box, type, type === 'image/jpeg' ? ground : null)
 }
 
+/** One value of the CSV: its display string, or nothing for a gap ({@link READOUT_GAP}). @internal */
+function csvCell(value: string | undefined): string {
+	return value === undefined || value === READOUT_GAP ? '' : value
+}
+
 /**
  * Builds a CSV from a chart's readout: a leading corner cell (the readout's
  * `corner`, else empty), then one column per series, and one row per category. It is the same category × series
  * grid that the visually-hidden data table renders, so the export mirrors what
- * assistive tech reads. Values are the chart's formatted display strings.
+ * assistive tech reads. Values are the chart's formatted display strings, and a
+ * gap is an empty field, which a spreadsheet reads as no value.
  *
  * @param readout - The values behind the marks.
  * @returns The CSV text, CRLF-delimited.
@@ -363,7 +370,7 @@ export function readoutToCsv(readout: ChartReadout): string {
 
 	const body = readout.categories.map((category, index) => [
 		category,
-		...readout.rows.map((row) => row.values[index] ?? ''),
+		...readout.rows.map((row) => csvCell(row.values[index])),
 	])
 
 	return [header, ...body]
