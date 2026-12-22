@@ -138,6 +138,24 @@ describe('chart textures', () => {
 		},
 	)
 
+	it('draws a different texture for each slot in the order', () => {
+		const { container } = renderUI(
+			<svg aria-hidden="true">
+				{k.order.map((slot) => (
+					<ChartTextureTile key={slot} id={slot} slot={slot} />
+				))}
+			</svg>,
+		)
+
+		// The motif and the turn, without the hue: a series reads by its texture alone
+		// where the color is gone.
+		const textures = [...container.querySelectorAll('pattern')].map(
+			(tile) => `${tile.getAttribute('patternTransform')} ${tile.lastElementChild?.outerHTML}`,
+		)
+
+		expect(new Set(textures).size).toBe(k.order.length)
+	})
+
 	it('centers the axis-aligned lines in their legend swatches', () => {
 		// Four series map to slots blue, orange, violet, green (k.order): the two
 		// diagonals, then the vertical- and horizontal-line textures, the slots
