@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Listbox, ListboxOption } from '../../components/listbox'
+import { Listbox, ListboxDescription, ListboxLabel, ListboxOption } from '../../components/listbox'
 import {
 	Menu,
 	MenuContent,
@@ -108,6 +108,47 @@ describe('a Space in a typed name', () => {
 		expect(pick).toHaveBeenCalledExactlyOnceWith('Alpha')
 	})
 
+	it('picks the row when only its suffix comes after the typed label', async () => {
+		const pick = vi.fn()
+
+		renderUI(
+			<Tree aria-label="Files">
+				<TreeItem label="Alpha" onAction={() => pick('Alpha')} />
+				<TreeItem label="Reports" suffix="3 files" onAction={() => pick('Reports')} />
+			</Tree>,
+		)
+
+		// The name of the row has a space after the label.
+		expect(screen.getByRole('treeitem', { name: 'Reports 3 files' })).toBeInTheDocument()
+
+		act(() => screen.getByRole('treeitem', { name: 'Alpha' }).focus())
+
+		await setupUser().keyboard('reports ')
+
+		expect(pick).toHaveBeenCalledExactlyOnceWith('Reports')
+	})
+
+	it('picks the option when only its description comes after the typed label', async () => {
+		const pick = vi.fn()
+
+		renderUI(
+			<Listbox<string> open aria-label="Plan" onValueChange={pick}>
+				<ListboxOption value="free">
+					<ListboxLabel>Free</ListboxLabel>
+				</ListboxOption>
+				<ListboxOption value="team">
+					<ListboxLabel>Team</ListboxLabel> <ListboxDescription>For groups</ListboxDescription>
+				</ListboxOption>
+			</Listbox>,
+		)
+
+		act(() => screen.getByRole('option', { name: 'Free' }).focus())
+
+		await setupUser().keyboard('team ')
+
+		expect(pick).toHaveBeenCalledExactlyOnceWith('team')
+	})
+
 	/** A menu whose first label is also the start of a name with a shortcut after it. */
 	const shortcutMenu = (pick: Pick) => (
 		<Menu defaultOpen sheet placement="bottom-start">
@@ -116,8 +157,7 @@ describe('a Space in a typed name', () => {
 			</MenuTrigger>
 			<MenuContent>
 				<MenuItem onAction={() => pick('Cut')}>
-					<MenuLabel>Cut</MenuLabel>
-					<MenuShortcut>⌘X</MenuShortcut>
+					<MenuLabel>Cut</MenuLabel> <MenuShortcut>⌘X</MenuShortcut>
 				</MenuItem>
 				<MenuItem onAction={() => pick('Copy all')}>
 					<MenuLabel>Copy all</MenuLabel>

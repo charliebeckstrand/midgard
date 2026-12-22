@@ -1413,8 +1413,9 @@ export type RovingOptions = Omit<NavigationConfig, 'orientation'> & {
 	 * Jump to the item whose label starts with recently typed characters
 	 * (WAI-ARIA type-ahead). Off by default; enable for menus and listboxes,
 	 * not for text inputs that own their own typing. Reads the accessible
-	 * name of each item (`accessibleName`). A Space that goes on with the name of
+	 * name of each item (`accessibleName`). A Space that goes on with the label of
 	 * an item belongs to the typed text, and does not activate the item with the focus.
+	 * The shortcut, the description, or the suffix after a label does not count.
 	 * @defaultValue false
 	 */
 	typeahead?: boolean
