@@ -327,6 +327,8 @@ export type ComboboxProps<T> = ComboboxBaseProps<T> & SelectionValueProps<T>
  * A select with a text field that filters its options as the reader types. The
  * options show in a floating panel. Supports single or `multiple` selection,
  * controlled or uncontrolled `value`, and `clearable`/`nullable` affordances.
+ * In a `multiple` selection, a value that is selected again goes back to its
+ * place, and a new value goes last.
  * Resolves `autoComplete`, `disabled`, `readOnly`, and `required` against an
  * enclosing `<Control>`, takes the step of the nearest density scope (an
  * explicit `size` opens a scope on the trigger and the panel), and registers

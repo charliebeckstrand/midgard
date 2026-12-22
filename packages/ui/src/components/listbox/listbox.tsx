@@ -214,7 +214,9 @@ export type ListboxProps<T> = ListboxBaseProps & {
 /**
  * A dropdown whose options can hold a value of any type, as `<ListboxOption>`
  * children. It takes single or `multiple` selection, controlled or
- * uncontrolled, with an optional clear control and a portaled panel. Binds to
+ * uncontrolled, with an optional clear control and a portaled panel. In a
+ * `multiple` selection, a value that is selected again goes back to its place,
+ * and a new value goes last. Binds to
  * an enclosing Form field by `name`; an explicit `value` wins over the bound
  * field. The trigger and the panel take the step of the nearest density scope,
  * and an explicit `size` opens a scope on each. Enter, Space, ArrowDown, or

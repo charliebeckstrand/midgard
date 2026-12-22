@@ -502,6 +502,30 @@ describe('Listbox in a Form', () => {
 		expect(screen.getByText('PRO')).toBeInTheDocument()
 	})
 
+	it('gives a value that is selected again its place, so the form is clean', () => {
+		renderUI(
+			<Form defaultValues={{ fruit: ['pear', 'apple'] }}>
+				<Listbox multiple open name="fruit" aria-label="Fruit">
+					<ListboxOption value="apple">Apple</ListboxOption>
+					<ListboxOption value="pear">Pear</ListboxOption>
+				</Listbox>
+				<FieldProbe name="fruit" />
+			</Form>,
+		)
+
+		const pear = screen.getByRole('option', { name: 'Pear' })
+
+		fireEvent.click(pear)
+
+		expect(getFieldProbe('fruit')).toHaveAttribute('data-dirty', 'true')
+
+		fireEvent.click(pear)
+
+		expect(getFieldProbe('fruit')).toHaveTextContent('pear,apple')
+
+		expect(getFieldProbe('fruit')).toHaveAttribute('data-dirty', 'false')
+	})
+
 	it('writes back through the bound field', () => {
 		renderUI(
 			<Form defaultValues={{ plan: 'pro' as string | undefined }}>
