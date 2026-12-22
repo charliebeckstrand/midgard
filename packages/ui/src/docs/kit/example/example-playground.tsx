@@ -650,8 +650,15 @@ export function ExamplePlayground<P extends object>({
 			meta={meta}
 			print={(code) => printCode(code, props)}
 			{...options}
+			// The critical CSS of a page holds the classes of its HTML with no picks.
+			// Reset is thus in that HTML, hidden. Without it, the first paint of each
+			// address with picks waits for the full stylesheet (`scripts/docs/picks.ts`).
 			titleSuffix={
-				hasChanges(fields, values, starts) && <RemountButton kind="reset" onRemount={reset} />
+				<RemountButton
+					kind="reset"
+					hidden={!hasChanges(fields, values, starts)}
+					onRemount={reset}
+				/>
 			}
 			actions={
 				<Rail label={intl.formatMessage(messages.props)} fields={fields}>
