@@ -3,6 +3,7 @@
 import type { DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core'
 import type { KeyboardEvent, RefObject } from 'react'
 import { createContext } from '../../core/create-context'
+import type { ReorderMove } from '../../hooks/use-keyboard-reorder'
 import type { KeyedStore } from '../../utilities/keyed-store'
 import type { KanbanOverlayEntry } from './types'
 
@@ -55,10 +56,8 @@ export type KanbanCardMoves = {
 	 * card, and its items are not part of the name.
 	 */
 	cardName: string
-	/** Whether the card can move one slot up in its column. */
-	up: boolean
-	/** Whether the card can move one slot down in its column. */
-	down: boolean
+	/** The moves in the column that change the place of the card, in menu order. */
+	places: ReorderMove[]
 	/**
 	 * Each other column, in the order of the board, with its accessible name and
 	 * its 1-based position on the board. The name is `''` for a column with no
@@ -67,8 +66,8 @@ export type KanbanCardMoves = {
 	columns: { id: string; name: string; position: number }[]
 }
 
-/** The target of a move from the "Move to" menu: one slot in the column, or the end of another column. @internal */
-export type KanbanCardTarget = { direction: -1 | 1 } | { columnId: string }
+/** The target of a move from the "Move to" menu: a place in the column, or the end of another column. @internal */
+export type KanbanCardTarget = { place: ReorderMove } | { columnId: string }
 
 /**
  * The board context of the cards. `<Kanban>` gives it, and each card below the
