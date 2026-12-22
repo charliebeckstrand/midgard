@@ -30,13 +30,18 @@ type ResolvedCategories = {
 	dates: boolean
 }
 
-/** The locale and the zone of the date labels, from `<LocaleProvider>`. @internal */
+/**
+ * The locale and the zone of the date labels, from `<LocaleProvider>`. The room
+ * that the labels take before the hydration has its own locale and year.
+ *
+ * @internal
+ */
 type CategoryDates = {
 	/** BCP 47 tag; `undefined` falls back to the runtime locale, as outside a provider. */
 	locale: string | undefined
 	/** IANA zone that the dates read in; `undefined` falls back to the runtime zone. */
 	timeZone: string | undefined
-	/** The year that a plain date reads without; see {@link dateCategoryFormat}. */
+	/** `null` leaves the year out of each plain date; see {@link dateCategoryFormat}. */
 	referenceYear?: null
 }
 
@@ -55,13 +60,15 @@ type CategoryDates = {
  *
  * The date data of the server and of the browser can write different text for
  * one format, so a date label waits for hydration (CONVENTIONS §3.10). Until
- * then `dates` is `null`, and each label of a date axis is blank. The raw key
+ * then the labels that a reader sees take `null` for `dates`, and each label of
+ * a date axis is blank. Only the room of a plain date reads a date text before
+ * the hydration, and no reader sees that text. The raw key
  * is no fallback: `String` writes a `Date` in the runtime zone, which can
  * differ too. An explicit `formatCategory` belongs to the caller and applies at
  * once.
  *
- * @param dates - The locale and the zone of the date labels, or `null` while
- * they wait for hydration.
+ * @param dates - The locale and the zone of the date labels, or `null` for
+ * blank labels while they wait for hydration.
  * @param times - The instant of each row on a time axis, which the readout
  * reads its time fields from. Absent off a time axis.
  * @internal

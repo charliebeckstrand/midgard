@@ -221,10 +221,6 @@ describe('chart server markup across a zone difference', () => {
 
 			vi.useFakeTimers({ now: Date.UTC(2026, 11, 20), toFake: ['Date'] })
 
-			onTestFinished(() => {
-				vi.useRealTimers()
-			})
-
 			const { onRecoverableError, consoleError } = hydrateAcrossRuntimes(element, () => {
 				vi.setSystemTime(Date.UTC(2027, 0, 5))
 			})
