@@ -284,6 +284,25 @@ describe('ChoroplethChart context menu', () => {
 		expect(items).toHaveBeenLastCalledWith({ index: null, series: null, label: null })
 	})
 
+	it('targets the last place of a row that is in the data two times', () => {
+		const items = vi.fn(() => [])
+
+		const row = { region: 'A', pop: 50 }
+
+		const { container } = renderUI(
+			chart({ data: [row, { region: 'B', pop: 0 }, row], contextMenu: { items } }),
+		)
+
+		const [alpha] = allRegions(container)
+
+		if (!alpha) throw new Error('no region path')
+
+		fireEvent.contextMenu(alpha)
+
+		// The map joins a region to its last row.
+		expect(items).toHaveBeenLastCalledWith({ index: 2, series: null, label: 'A' })
+	})
+
 	it('targets the row of the region under the keyboard cursor', () => {
 		const items = vi.fn(() => [])
 
