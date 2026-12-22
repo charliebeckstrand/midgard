@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { Button } from 'ui/button'
-import type { ConfirmProps } from 'ui/confirm'
 import { Confirm } from 'ui/confirm'
 
-export default function ConfirmPlayground(props: ConfirmProps) {
+export default function ConfirmPlayground() {
 	const [open, setOpen] = useState(false)
 
 	return (
@@ -12,7 +11,6 @@ export default function ConfirmPlayground(props: ConfirmProps) {
 				Discard changes
 			</Button>
 			<Confirm
-				{...props}
 				open={open}
 				onOpenChange={setOpen}
 				onConfirm={() => setOpen(false)}

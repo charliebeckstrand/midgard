@@ -1,11 +1,10 @@
 import { Label } from 'ui/fieldset'
-import type { SwitchProps } from 'ui/switch'
 import { Switch, SwitchField } from 'ui/switch'
 
-export default function SwitchPlayground(props: SwitchProps) {
+export default function SwitchPlayground() {
 	return (
 		<SwitchField>
-			<Switch defaultChecked {...props} />
+			<Switch defaultChecked />
 			<Label>Email notifications</Label>
 		</SwitchField>
 	)

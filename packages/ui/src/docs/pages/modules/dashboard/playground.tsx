@@ -20,9 +20,9 @@ const layout: DashboardLayoutItem[] = [
 	{ id: 'mix', x: 12, y: 20, w: 12 },
 ]
 
-export default function DashboardPlayground(props: DashboardProps) {
+export default function DashboardPlayground({ editing = false }: Pick<DashboardProps, 'editing'>) {
 	return (
-		<Dashboard {...props} aria-label="Sales dashboard" layout={{ defaultValue: layout }}>
+		<Dashboard aria-label="Sales dashboard" editing={editing} layout={{ defaultValue: layout }}>
 			<DashboardTile
 				id="revenue"
 				expandable
@@ -56,7 +56,7 @@ export default function DashboardPlayground(props: DashboardProps) {
 				id="regions"
 				expandable
 				title="Revenue by region"
-				hint={props.editing ? undefined : <FilterHint mark="bar" />}
+				hint={editing ? undefined : <FilterHint mark="bar" />}
 				ratio={16 / 9}
 				widgetActions={<RevenueBarsActions by="region" />}
 			>
@@ -66,7 +66,7 @@ export default function DashboardPlayground(props: DashboardProps) {
 				id="mix"
 				expandable
 				title="Product mix"
-				hint={props.editing ? undefined : <FilterHint mark="slice" />}
+				hint={editing ? undefined : <FilterHint mark="slice" />}
 				ratio={16 / 9}
 				widgetActions={<ProductMixActions />}
 			>

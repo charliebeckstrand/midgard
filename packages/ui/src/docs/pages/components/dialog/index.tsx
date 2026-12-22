@@ -15,7 +15,7 @@ import WithForm from './with-form.tsx'
 export default function DialogPage() {
 	return (
 		<FrameDefaults viewport>
-			<ExamplePlayground of={DialogPlayground} api={api} />
+			<ExamplePlayground of={DialogPlayground} api={api} component="DialogPanel" />
 			<Example of={WithForm} />
 			<Example of={LongContent} />
 			<Example of={AutoWidth} />

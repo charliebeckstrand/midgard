@@ -1,5 +1,4 @@
 import { Button } from 'ui/button'
-import type { SheetPanelProps } from 'ui/sheet'
 import {
 	Sheet,
 	SheetBody,
@@ -18,13 +17,13 @@ const activity = [
 	'Ravi Shah shared the project with the design team.',
 ]
 
-export default function SheetPlayground(props: SheetPanelProps) {
+export default function SheetPlayground() {
 	return (
 		<Sheet>
 			<SheetTrigger>
 				<Button variant="outline">Show activity</Button>
 			</SheetTrigger>
-			<SheetPanel {...props}>
+			<SheetPanel>
 				<SheetHeader>
 					<SheetTitle>Activity</SheetTitle>
 					<SheetDescription>The last changes in this project</SheetDescription>

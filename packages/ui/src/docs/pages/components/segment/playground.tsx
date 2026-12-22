@@ -1,9 +1,8 @@
-import type { SegmentProps } from 'ui/segment'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 
-export default function SegmentPlayground(props: SegmentProps) {
+export default function SegmentPlayground() {
 	return (
-		<Segment defaultValue="list" {...props}>
+		<Segment defaultValue="list">
 			<SegmentControl aria-label="View">
 				<SegmentItem value="list">List</SegmentItem>
 				<SegmentItem value="board">Board</SegmentItem>

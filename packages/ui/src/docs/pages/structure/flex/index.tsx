@@ -11,12 +11,7 @@ import Wrap from './wrap.tsx'
 export default function FlexPage() {
 	return (
 		<>
-			<ExamplePlayground
-				of={FlexPlayground}
-				api={api}
-				omit={['as', 'wrap']}
-				start={{ gap: 'sm' }}
-			/>
+			<ExamplePlayground of={FlexPlayground} api={api} omit={['as', 'wrap']} />
 			<Example of={Wrap} />
 			<Example of={Row} />
 			<Example of={AlignAndJustify} />

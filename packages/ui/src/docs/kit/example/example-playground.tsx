@@ -17,9 +17,8 @@ import { omote } from '../../../recipes/kiso/index.ts'
 import { SIZE_CLASSES } from '../../../utilities/responsive.ts'
 import { getTabbableElements } from '../../../utilities/tabbable.ts'
 import type { BarrelApi, Literal, Media } from '../../plugin/api.ts'
-import type { ExampleCode } from '../../plugin/examples.ts'
 import { humanize, isWord } from '../humanize.ts'
-import { formatLiteral, formatValue } from '../names.ts'
+import { PARAMS, formatValue } from '../names.ts'
 import { FIELDS_ATTRIBUTE } from '../picks-marks.ts'
 import { useRenderedSearch } from '../use-rendered-search.ts'
 import type { FrameOptions } from './example.tsx'
@@ -27,21 +26,19 @@ import { Frame, getMeta } from './example.tsx'
 import { ExampleIsland } from './example-island.tsx'
 import type { PickerOption } from './example-picker.tsx'
 import { ExamplePicker, FieldLabel } from './example-picker.tsx'
-import type { ChoiceField, Field, FreeField, Value, Values } from './example-playground-fields.ts'
-import { buildFields, readPlaygroundProps, withStep } from './example-playground-fields.ts'
+import { printCode } from './example-playground-code.ts'
+import type {
+	ChoiceField,
+	Edits,
+	Field,
+	FieldOptions,
+	FreeField,
+	Value,
+	Values,
+} from './example-playground-fields.ts'
+import { buildFields, isUnsettable, resolveValues, toEdits } from './example-playground-fields.ts'
 import { hasChanges, readPicks, replaceSearch } from './example-playground-search.ts'
 import { RemountButton } from './example-remount.tsx'
-
-/** The props of the instance, from {@link buildProps}. */
-type Props = { readonly [prop: string]: Value }
-
-/** The value that each choice field starts at, from the `start` prop of {@link ExamplePlayground}. */
-type Start = { readonly [prop: string]: Literal | undefined }
-
-/** The `min` and the `max` of a number field, from the `ranges` prop of {@link ExamplePlayground}. */
-type Range = Pick<FreeField, 'min' | 'max'>
-
-type Ranges = { readonly [prop: string]: Range | undefined }
 
 // The key of the option of a field whose omitted state is no value. The key of
 // a value is its JSON, and no JSON is the word `unset`.
@@ -212,173 +209,6 @@ function formatLabel(intl: IntlShape, value: Value): string {
 }
 
 /**
- * The first value of a field: the value that `start` gives it, else its
- * default, or the first value of a required prop with no default. Any other
- * field starts unset, as the component does when the omitted prop is no value.
- * A free field starts at its start.
- */
-function getStart(field: Field, start: Start): Value | undefined {
-	if (field.kind !== 'choice') return field.start
-
-	if (Object.hasOwn(start, field.name)) return start[field.name]
-
-	return field.default ?? (field.required ? field.values[0] : undefined)
-}
-
-/**
- * Throws unless each prop of `start` has a choice field among `fields`, and its
- * start is a value of that field. A start that no field takes would leave the
- * instance at its default, the opposite of what the page asks for.
- */
-function assertStart(fields: readonly Field[], start: Start): void {
-	for (const [name, value] of Object.entries(start)) {
-		const field = fields.find((candidate) => candidate.name === name)
-
-		if (field?.kind !== 'choice') {
-			throw new Error(`docs: the prop ${name} has a start but no choice field`)
-		}
-
-		if (!accepts(field, value)) {
-			throw new Error(`docs: the start of the prop ${name} is not a value of its field`)
-		}
-	}
-}
-
-/**
- * The fields, with the range that `ranges` gives each number field. Each value
- * of a range replaces the value from the tag of the prop, and the step comes
- * from the grid of the new values. Throws for a range of a prop with no number
- * field, because no field would take the range.
- */
-function applyRanges(fields: readonly Field[], ranges: Ranges): readonly Field[] {
-	for (const name of Object.keys(ranges)) {
-		const field = fields.find((candidate) => candidate.name === name)
-
-		if (field?.kind !== 'number') {
-			throw new Error(`docs: the prop ${name} has a range but no number field`)
-		}
-	}
-
-	return fields.map((field) => {
-		const range = ranges[field.name]
-
-		if (field.kind !== 'number' || !range) return field
-
-		return withStep({ ...field, ...range })
-	})
-}
-
-/** Tells if a choice field has the option "None", which omits the prop. */
-function isUnsettable(field: ChoiceField): boolean {
-	return field.default === undefined && !field.required
-}
-
-/**
- * Tells if `value` is a value of `field`. An omitted value is one for a free
- * field, and for a choice field that has the option "None"
- * ({@link isUnsettable}).
- */
-function accepts(field: Field, value: Value | undefined): boolean {
-	if (field.kind !== 'choice') {
-		return value === undefined || typeof value === (field.kind === 'number' ? 'number' : 'string')
-	}
-
-	if (value === undefined) return isUnsettable(field)
-
-	const key = JSON.stringify(value)
-
-	return field.values.some((option) => JSON.stringify(option) === key)
-}
-
-/**
- * The value of each field: the value that the reader picked, when it is a
- * value of the field, else the start of the field.
- */
-function resolveValues(fields: readonly Field[], picked: Values, start: Start): Values {
-	return Object.fromEntries(
-		fields.map((field) => [
-			field.name,
-			Object.hasOwn(picked, field.name) && accepts(field, picked[field.name])
-				? picked[field.name]
-				: getStart(field, start),
-		]),
-	)
-}
-
-/**
- * A prop as a JSX attribute. A string with a quote or an ampersand in it goes
- * in braces, and so does a value for each breakpoint. JSX reads a character
- * reference, such as `&amp;`, in a quoted string, so the code would not give
- * the string of the instance.
- */
-function attribute(name: string, value: Value): string {
-	if (typeof value === 'object') {
-		const entries = Object.entries(value).map(
-			([bp, entry]) => `${/^\d/.test(bp) ? `'${bp}'` : bp}: ${formatLiteral(entry)}`,
-		)
-
-		return `${name}={{ ${entries.join(', ')} }}`
-	}
-
-	if (value === true) return name
-
-	if (typeof value !== 'string') return `${name}={${value}}`
-
-	return /["&]/.test(value) ? `${name}={${JSON.stringify(value)}}` : `${name}="${value}"`
-}
-
-/**
- * The code of a playground: its file, with an attribute for each of `props`
- * in the place of the spread, or in the place of the attribute of its part.
- */
-export function printCode({ code, spread, parts = {} }: ExampleCode, props: Props) {
-	if (!spread) return code
-
-	const entries = Object.entries(props)
-
-	const toSlot = (name: string) => (Object.hasOwn(parts, name) ? parts[name] : spread)
-
-	// The last place goes first, so an insert does not move a place before it.
-	// Of two places at one index, the later place in the source goes first, so
-	// the code keeps the order of the source.
-	const slots = [spread, ...Object.values(parts)].toSorted(
-		(a, b) => b.index - a.index || b.order - a.order,
-	)
-
-	return slots.reduce((printed, slot) => {
-		const attributes = entries
-			.filter(([name]) => toSlot(name) === slot)
-			.map(([name, value]) => slot.separator + attribute(name, value))
-
-		return printed.slice(0, slot.index) + attributes.join('') + printed.slice(slot.index)
-	}, code)
-}
-
-/**
- * The value of a field that is empty: the start of a free field of a required
- * prop, else no value.
- */
-function getEmptyValue(field: Field): Value | undefined {
-	return field.kind !== 'choice' && field.required ? field.start : undefined
-}
-
-/**
- * The props of the instance: each value that is not the default, so the
- * instance renders the code that "Show code" shows.
- */
-function buildProps(fields: readonly Field[], values: Values): Props {
-	return Object.fromEntries(
-		fields.flatMap((field) => {
-			const { name, default: fallback } = field
-
-			const value = values[name] ?? getEmptyValue(field)
-
-			return value === undefined || value === fallback ? [] : [[name, value] as const]
-		}),
-	)
-}
-
-/**
  * A text field or a number field. An empty field omits the prop, and its
  * placeholder shows the default. An empty field of a required prop gives the
  * instance its start, and its placeholder shows the start.
@@ -401,7 +231,8 @@ function FreePicker({
 }) {
 	const label = humanize(field.name)
 
-	const shown = field.default ?? getEmptyValue(field)
+	// An empty field of a required prop keeps the value of the source.
+	const shown = field.default ?? (field.required ? field.start : undefined)
 
 	const placeholder = shown === undefined ? undefined : String(shown)
 
@@ -507,46 +338,13 @@ function FieldPicker({
 	)
 }
 
-type PlaygroundProps<P extends object> = FrameOptions & {
-	/**
-	 * The default export of the playground module. It types its props as the
-	 * props of its component and of the prop of each part, and the fields give
-	 * them from the API data.
-	 */
-	of: ComponentType<P>
-	/** The API data of the barrel of the component. */
-	api: BarrelApi
-	/** The props that get no field. */
-	omit?: readonly (keyof P & string)[]
-	/**
-	 * The values of the field of a prop, in order, in the place of the values
-	 * from the API data. A prop whose type is not a union of literals, such as
-	 * a preset or a number, gets a field from them.
-	 */
-	values?: { readonly [K in keyof P & string]?: readonly Literal[] }
-	/**
-	 * The props that get a text field or a number field, by their type: a
-	 * string, a number, or a node, which takes text. Use it for a prop that a
-	 * reader changes to see the result, such as a title or a `value`. Each
-	 * field starts at the value here, and an empty string starts it empty. Give
-	 * the start here and not in the playground file, so "Show code" shows it.
-	 */
-	free?: { readonly [K in keyof P & string]?: string | number }
-	/**
-	 * The value that the choice field of a prop starts at, in the place of its
-	 * default. Each start is a value of the field. Give the start here and not
-	 * in the playground file, so the field shows the state of the instance, and
-	 * "Show code" shows the start as an attribute.
-	 */
-	start?: { readonly [K in keyof P & string]?: Literal }
-	/**
-	 * The `min` and the `max` of the number field of a prop. Each value here
-	 * replaces the value from the `@minimum` or the `@maximum` tag of the prop.
-	 * Use it for a range that is not a limit of the component, such as a minimum
-	 * that leaves a value to an example.
-	 */
-	ranges?: { readonly [K in keyof P & string]?: Range }
-}
+type PlaygroundProps = FrameOptions &
+	FieldOptions & {
+		/** The default export of the playground module. */
+		of: ComponentType
+		/** The API data of the barrel of the component. */
+		api: BarrelApi
+	}
 
 /**
  * The playground of a page: the default export of its `playground.tsx`, with
@@ -556,25 +354,23 @@ type PlaygroundProps<P extends object> = FrameOptions & {
  * first option of the field. That option reads "Adaptive", and describes the
  * rule under its label.
  * A number prop with a number as its default, such as `max`, gets a number
- * field, and `free` names more props that get a text or a number field.
+ * field, and `add` names more props that get a text or a number field.
  * A prop with a `default` partner, such as `open` with `defaultOpen`, is a
  * controlled state and gets no field, because a field would hold the instance
  * at the value of the field. The playground file gives the first state with
  * the partner, such as a `defaultValue`.
- * `start` gives a choice field a first value that is not its default, so the
- * instance can open in a state that shows the prop, such as a Flex with a gap.
- * `ranges` gives a number field a `min` or a `max` that suits the page.
- * The fields drive this one instance. "Show code" shows the file with the values
- * that are not the defaults as attributes. The address of the page holds each
+ * The field of a prop with a `@media` tag shows only on the kind of device that
+ * the tag names, because the prop has no effect on other devices.
+ *
+ * The playground file is a plain example, and "Show code" shows it. A literal in
+ * the file is the start of its field: `<Heading level={2}>` starts the field at
+ * 2. A playground that reads a value in more than one place takes it as a
+ * parameter, such as `{ ratio = '1/1' }`, and the field sets the parameter.
+ * The fields drive this one instance. A value that is not the start changes the
+ * attribute in the instance and in the code. The address of the page holds each
  * value that the reader changes, as `?variant=outline`, so a link to that
  * address opens the playground in the same state. While a field is not at its
  * start, the line of the title has a Reset, which puts each field back.
- * A playground can take a prop of a part out of its props and give it to the
- * part, as `{ animate, ...props }` gives `<TabContents animate={animate}>`.
- * The field of that prop comes from the API data of the part, and "Show code"
- * shows its value on the part. The field of a prop with a
- * `@media` tag shows only on the kind of device that the tag names, because
- * the prop has no effect on other devices.
  *
  * @example
  * import api from 'virtual:docs/api/components/button'
@@ -582,7 +378,7 @@ type PlaygroundProps<P extends object> = FrameOptions & {
  *
  * <ExamplePlayground of={ButtonPlayground} api={api} />
  */
-export function ExamplePlayground<P extends object>(props: PlaygroundProps<P>) {
+export function ExamplePlayground(props: PlaygroundProps) {
 	return (
 		<ExampleIsland>
 			<Playground {...props} />
@@ -590,30 +386,38 @@ export function ExamplePlayground<P extends object>(props: PlaygroundProps<P>) {
 	)
 }
 
-function Playground<P extends object>({
+/**
+ * A playground with `edits` in the props of its elements. The docs plugin gives
+ * the playground a parameter for the edits (`plugin/playground-source.ts`).
+ */
+export function PlaygroundInstance({ of, edits }: { of: ComponentType; edits: Edits }) {
+	const Instance = of as ComponentType<Values & { __edits: Edits }>
+
+	return <Instance {...edits[PARAMS]} __edits={edits} />
+}
+
+function Playground({
 	of,
 	api,
-	omit = [],
-	values: given = {},
-	free = {},
-	start = {},
-	ranges = {},
+	component,
+	omit,
+	values: given,
+	add,
+	ranges,
 	...options
-}: PlaygroundProps<P>) {
+}: PlaygroundProps) {
 	const meta = getMeta(of)
 
-	// The fields give each prop from the API data of the component or of a
-	// part, so the values are props of the playground.
-	const Instance = of as ComponentType<Props>
+	if (!meta.playground) throw new Error(`docs: ${meta.files[0]} is not a playground`)
 
 	const step = useDensityStep()
 
-	const fields = applyRanges(
-		buildFields(readPlaygroundProps(api, meta.component, meta.parts), omit, given, free, step),
-		ranges,
+	const fields = buildFields(
+		api,
+		meta.playground,
+		{ component, omit, values: given, add, ranges },
+		step,
 	)
-
-	assertStart(fields, start)
 
 	// The address holds the picks (`example-playground-search.ts`). The docs
 	// server renders them, so the first paint shows them. On a host that serves
@@ -633,12 +437,11 @@ function Playground<P extends object>({
 
 	const picked = local?.key === key ? local.picked : readPicks(fields, new URLSearchParams(search))
 
-	const values = resolveValues(fields, picked, start)
+	const values = resolveValues(fields, picked)
 
-	const starts = resolveValues(fields, {}, start)
+	const starts = resolveValues(fields, {})
 
-	const writePicks = (next: Values) =>
-		replaceSearch(fields, resolveValues(fields, next, start), starts)
+	const writePicks = (next: Values) => replaceSearch(fields, resolveValues(fields, next), starts)
 
 	// Reset leaves with the last pick, so it gives its focus to the link of the
 	// title before it. A text field would open the keyboard of a phone.
@@ -652,14 +455,14 @@ function Playground<P extends object>({
 		writePicks({})
 	}
 
-	const props = buildProps(fields, values)
+	const edits = toEdits(fields, values)
 
 	const intl = useIntl()
 
 	return (
 		<Frame
 			meta={meta}
-			print={(code) => printCode(code, props)}
+			print={(code) => printCode(code, edits)}
 			{...options}
 			// The critical CSS of a page holds the classes of its HTML with no picks.
 			// Reset is thus in that HTML, hidden. Without it, the first paint of each
@@ -707,7 +510,7 @@ function Playground<P extends object>({
 				</Rail>
 			}
 		>
-			<Instance {...props} />
+			<PlaygroundInstance of={of} edits={edits} />
 		</Frame>
 	)
 }

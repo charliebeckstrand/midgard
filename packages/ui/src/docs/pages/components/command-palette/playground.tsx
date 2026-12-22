@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Button } from 'ui/button'
-import type { CommandPaletteProps } from 'ui/command-palette'
 import {
 	CommandPalette,
 	CommandPaletteGroup,
@@ -39,13 +38,13 @@ function MatchingCommands() {
 	})
 }
 
-export default function CommandPalettePlayground(props: CommandPaletteProps) {
+export default function CommandPalettePlayground() {
 	const [open, setOpen] = useState(false)
 
 	return (
 		<>
 			<Button onClick={() => setOpen(true)}>Open command palette</Button>
-			<CommandPalette {...props} open={open} onOpenChange={setOpen} triggerShortcut={false}>
+			<CommandPalette open={open} onOpenChange={setOpen} triggerShortcut={false}>
 				<MatchingCommands />
 			</CommandPalette>
 		</>

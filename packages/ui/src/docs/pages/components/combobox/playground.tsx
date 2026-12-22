@@ -1,4 +1,3 @@
-import type { ComboboxProps } from 'ui/combobox'
 import { Combobox, ComboboxLabel, ComboboxOption, useComboboxDeferredQuery } from 'ui/combobox'
 import { foldText } from 'ui/core'
 import { topicOptions } from './topics.ts'
@@ -15,13 +14,12 @@ function MatchingTopics() {
 		))
 }
 
-export default function ComboboxPlayground(props: ComboboxProps<string>) {
+export default function ComboboxPlayground() {
 	return (
-		<Combobox
+		<Combobox<string>
 			aria-label="Topic"
 			placeholder="Search topics"
 			displayValue={(topic) => topic}
-			{...props}
 		>
 			<MatchingTopics />
 		</Combobox>

@@ -19,7 +19,7 @@ export default function SignaturePadPage() {
 			<ExamplePlayground
 				of={SignaturePadPlayground}
 				api={api}
-				free={{ placeholder: '' }}
+				add={['placeholder']}
 				values={{ clearable: [false, true] }}
 			/>
 			<Example of={PreviewAndDownload} />

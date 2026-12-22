@@ -1,5 +1,4 @@
 import { Button } from 'ui/button'
-import type { DialogPanelProps } from 'ui/dialog'
 import {
 	Dialog,
 	DialogBody,
@@ -11,13 +10,13 @@ import {
 } from 'ui/dialog'
 import { Text } from 'ui/text'
 
-export default function DialogPlayground(props: DialogPanelProps) {
+export default function DialogPlayground() {
 	return (
 		<Dialog>
 			<DialogTrigger>
 				<Button variant="outline">What's new</Button>
 			</DialogTrigger>
-			<DialogPanel {...props}>
+			<DialogPanel>
 				<DialogHeader>
 					<DialogTitle>What's new in version 2.4</DialogTitle>
 					<DialogDescription>Released on March 3</DialogDescription>

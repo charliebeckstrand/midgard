@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import type { ReactElement } from 'react'
+import type { ComponentType, ReactElement } from 'react'
 import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router'
+import { parseAst } from 'vite'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { attach } from '../../__tests__/helpers/attach.ts'
 import { installControlledObserver } from '../../__tests__/helpers/controlled-intersection.ts'
@@ -11,40 +12,20 @@ import { stubIdle } from '../../__tests__/helpers/stub-idle.ts'
 import { highlight } from '../../__tests__/mocks/shiki.ts'
 import { writeRootDensity } from '../../core/density/steps.ts'
 import { ExamplePlayground } from '../kit/example/example-playground.tsx'
+import type { Edits, Values } from '../kit/example/example-playground-fields.ts'
 import { ExampleState } from '../kit/example/example-state.tsx'
 import { FIELDS_ATTRIBUTE, PICKS_CLASS } from '../kit/picks-marks.ts'
+import AspectRatioPage from '../pages/components/aspect-ratio/index.tsx'
+import HeadingPage from '../pages/components/heading/index.tsx'
 import type { BarrelApi } from '../plugin/api.ts'
-import type { ExampleCode, ExampleMeta } from '../plugin/examples.ts'
+import type { ExampleMeta } from '../plugin/examples.ts'
+import { readExample } from '../plugin/examples.ts'
 
 // The fields of a playground. A prop whose type is a union of literals gets a
 // list, a number prop whose default is a number gets a number field, and a
-// prop that `free` names gets a text or a number field. A responsive prop gets
+// prop that `add` names gets a text or a number field. A responsive prop gets
 // a list of its values, and its default for each breakpoint is the first option.
-
-type ThingProps = {
-	animate?: boolean
-	label?: string
-	max?: number
-	defaultCount?: number
-	defaultOpen?: boolean
-	disabled?: boolean
-	open?: boolean
-	page?: number
-	orientation?: 'horizontal' | 'vertical' | { initial?: string; sm?: string }
-}
-
-// The source of the playground with no `{...props}`, and the place of the spread.
-const SOURCE = 'return <Thing />'
-
-const CODE: ExampleCode = {
-	code: SOURCE,
-	highlight: {
-		html: `<pre class="shiki"><code>${SOURCE}</code></pre>`,
-		bg: '#0d1117',
-		type: 'dark',
-	},
-	spread: { index: SOURCE.indexOf(' />'), separator: ' ', order: 0 },
-}
+// The value in the source of the playground is the start of its field.
 
 const API: BarrelApi = {
 	Thing: {
@@ -82,20 +63,60 @@ const API: BarrelApi = {
 	},
 }
 
-/** The playground module, as the docs plugin gives it: the component and its meta. */
-function ThingPlayground(props: ThingProps) {
-	return <output data-testid="instance">{JSON.stringify(props)}</output>
+/**
+ * The default export of a playground that returns `jsx` and takes `params`, as
+ * the docs plugin gives it. The instance shows the props of the `Thing` and of
+ * the `Part` of its source, with the edits of the fields.
+ */
+function createPlayground(jsx: string, params = ''): ComponentType {
+	const code = `import { Part, Thing } from 'ui/thing'
+
+export default function ThingPlayground(${params}) {
+	return ${jsx}
+}
+`
+
+	const file = '/pages/thing/playground.tsx'
+
+	const playground = readExample(parseAst(code, { lang: 'tsx' }), code, file)?.playground
+
+	if (!playground) throw new Error('the source is not a playground')
+
+	const { component, values, slots } = playground
+
+	const meta: ExampleMeta = {
+		title: 'Playground',
+		id: 'playground',
+		files: ['playground.tsx'],
+		playground: { component, values },
+		code: () =>
+			Promise.resolve({
+				code,
+				slots,
+				highlight: {
+					html: `<pre class="shiki"><code>${jsx}</code></pre>`,
+					bg: '#0d1117',
+					type: 'dark',
+				},
+			}),
+	}
+
+	function ThingPlayground({ __edits, ...parameters }: Values & { __edits: Edits }) {
+		const props = {
+			...values.Thing,
+			...__edits.Thing,
+			...values.Part,
+			...__edits.Part,
+			...parameters,
+		}
+
+		return <output data-testid="instance">{JSON.stringify(props)}</output>
+	}
+
+	return Object.assign(ThingPlayground as ComponentType, meta)
 }
 
-const meta: ExampleMeta = {
-	title: 'Playground',
-	id: 'playground',
-	files: ['playground.tsx'],
-	component: 'Thing',
-	code: () => Promise.resolve(CODE),
-}
-
-Object.assign(ThingPlayground, meta)
+const ThingPlayground = createPlayground('<Thing />')
 
 // The address of the window before each case.
 const { href: START_HREF } = window.location
@@ -120,7 +141,7 @@ function renderInRouter(element: ReactElement) {
 }
 
 /** The props that the instance renders with. */
-function instanceProps(): ThingProps {
+function instanceProps(): Values {
 	return JSON.parse(screen.getByTestId('instance').textContent ?? '{}')
 }
 
@@ -146,7 +167,7 @@ describe('ExamplePlayground', () => {
 		expect(instanceProps()).toEqual({ max: 50 })
 	})
 
-	it('gives a start state a field only when `values` or `free` names it', () => {
+	it('gives a start state a field only when `values` or `add` names it', () => {
 		const { unmount } = renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} />)
 
 		expect(screen.queryByRole('combobox', { name: 'Default open' })).toBeNull()
@@ -172,10 +193,10 @@ describe('ExamplePlayground', () => {
 		expect(screen.getByRole('combobox', { name: 'Disabled' })).toBeDefined()
 	})
 
-	it('gives a field to each prop that `free` names, at the value that it gives', () => {
-		renderInRouter(
-			<ExamplePlayground of={ThingPlayground} api={API} free={{ label: 'Say "hi"', page: 2 }} />,
-		)
+	it('gives a field to each prop that `add` names, at the value in the source', () => {
+		const Playground = createPlayground('<Thing label=\'Say "hi"\' page={2} />')
+
+		renderInRouter(<ExamplePlayground of={Playground} api={API} add={['label', 'page']} />)
 
 		expect(screen.getByRole('textbox', { name: 'Label' })).toHaveProperty('value', 'Say "hi"')
 
@@ -267,13 +288,17 @@ describe('ExamplePlayground', () => {
 		[0, '1'],
 		[1284, '1'],
 	] as const)('steps a number field that starts at %i by %s', ([page, step]) => {
-		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} free={{ page }} />)
+		const Playground = createPlayground(`<Thing page={${page}} />`)
+
+		renderInRouter(<ExamplePlayground of={Playground} api={API} add={['page']} />)
 
 		expect(screen.getByRole('spinbutton', { name: 'Page' }).getAttribute('step')).toBe(step)
 	})
 
-	it('steps a number field on the grid of the start that `free` gives', () => {
-		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} free={{ page: 2.5 }} />)
+	it('steps a number field on the grid of the value in the source', () => {
+		const Playground = createPlayground('<Thing page={2.5} />')
+
+		renderInRouter(<ExamplePlayground of={Playground} api={API} add={['page']} />)
 
 		expect(screen.getByRole('spinbutton', { name: 'Page' }).getAttribute('step')).toBe('0.5')
 	})
@@ -287,11 +312,11 @@ describe('ExamplePlayground', () => {
 	})
 
 	it('omits the prop of an empty field, and shows its default as the placeholder', () => {
-		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} free={{ label: '' }} />)
+		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} add={['label']} />)
 
 		const label = screen.getByRole('textbox', { name: 'Label' })
 
-		expect(label).toHaveProperty('value', '')
+		expect(label).toHaveProperty('value', 'Thing')
 
 		expect(label.getAttribute('placeholder')).toBe('Thing')
 
@@ -304,7 +329,7 @@ describe('ExamplePlayground', () => {
 		expect(instanceProps()).toEqual({})
 	})
 
-	it('gives a required prop the start of its empty field, and shows the start as the placeholder', () => {
+	it('keeps the value in the source for an empty field of a required prop, and shows it as the placeholder', () => {
 		const api: BarrelApi = {
 			Thing: {
 				name: 'Thing',
@@ -313,7 +338,9 @@ describe('ExamplePlayground', () => {
 			},
 		}
 
-		renderInRouter(<ExamplePlayground of={ThingPlayground} api={api} free={{ page: 2 }} />)
+		const Playground = createPlayground('<Thing page={2} />')
+
+		renderInRouter(<ExamplePlayground of={Playground} api={api} add={['page']} />)
 
 		const page = screen.getByRole('spinbutton', { name: 'Page' })
 
@@ -353,11 +380,11 @@ describe('ExamplePlayground', () => {
 	})
 
 	it.for([
-		{ required: undefined, start: 'None', options: ['None', 'Off', 'On'] },
-		{ required: true, start: 'Off', options: ['Off', 'On'] },
+		{ required: undefined, jsx: '<Thing />', start: 'None', options: ['None', 'Off', 'On'] },
+		{ required: true, jsx: '<Thing disabled />', start: 'On', options: ['Off', 'On'] },
 	] as const)(
 		'starts a choice field with no default at $start when required is $required',
-		({ required, start, options }) => {
+		({ required, jsx, start, options }) => {
 			const api: BarrelApi = {
 				Thing: {
 					name: 'Thing',
@@ -373,7 +400,7 @@ describe('ExamplePlayground', () => {
 				},
 			}
 
-			renderInRouter(<ExamplePlayground of={ThingPlayground} api={api} />)
+			renderInRouter(<ExamplePlayground of={createPlayground(jsx)} api={api} />)
 
 			const field = screen.getByRole('combobox', { name: 'Disabled' })
 
@@ -389,10 +416,16 @@ describe('ExamplePlayground', () => {
 		},
 	)
 
-	it('shows each value that is not the default as an attribute in the code', async () => {
+	it('shows each value that is not the start as an attribute in the code', async () => {
+		const Playground = createPlayground('<Thing label="A" />')
+
 		const { container } = renderInRouter(
-			<ExamplePlayground of={ThingPlayground} api={API} free={{ label: 'Say "hi"' }} />,
+			<ExamplePlayground of={Playground} api={API} add={['label']} />,
 		)
+
+		fireEvent.change(screen.getByRole('textbox', { name: 'Label' }), {
+			target: { value: 'Say "hi"' },
+		})
 
 		fireEvent.change(screen.getByRole('spinbutton', { name: 'Max' }), {
 			target: { value: '50' },
@@ -407,46 +440,83 @@ describe('ExamplePlayground', () => {
 		)
 	})
 
-	it('puts a string with an ampersand in braces, as JSX reads a character reference in quotes', async () => {
-		const { container } = renderInRouter(
-			<ExamplePlayground of={ThingPlayground} api={API} free={{ label: 'A &amp; B' }} />,
-		)
+	it('starts a choice field at the value in the source, and removes the attribute for the default', async () => {
+		const Playground = createPlayground('<Thing orientation="horizontal" disabled />')
 
-		fireEvent.click(screen.getByRole('button', { name: 'Show code' }))
-
-		const panel = await waitFor(() => getSlot(container, 'collapse-panel'))
-
-		await waitFor(() => expect(panel.textContent).toContain('return <Thing label={"A &amp; B"} />'))
-	})
-
-	it('starts a choice field at the value that `start` gives, and shows it once in the code', async () => {
-		const { container } = renderInRouter(
-			<ExamplePlayground of={ThingPlayground} api={API} start={{ orientation: 'horizontal' }} />,
-		)
+		const { container } = renderInRouter(<ExamplePlayground of={Playground} api={API} />)
 
 		const orientation = screen.getByRole('combobox', { name: 'Orientation' })
 
 		expect(orientation.textContent).toBe('Horizontal')
 
-		expect(instanceProps()).toEqual({ orientation: 'horizontal' })
+		expect(instanceProps()).toEqual({ orientation: 'horizontal', disabled: true })
 
 		fireEvent.click(screen.getByRole('button', { name: 'Show code' }))
 
 		const panel = await waitFor(() => getSlot(container, 'collapse-panel'))
 
-		await waitFor(() =>
-			expect(panel.textContent).toContain('return <Thing orientation="horizontal" />'),
-		)
-
 		fireEvent.click(orientation)
 
 		fireEvent.click(screen.getByRole('option', { name: 'Vertical' }))
 
-		expect(instanceProps()).toEqual({ orientation: 'vertical' })
+		expect(instanceProps()).toEqual({ orientation: 'vertical', disabled: true })
 
 		await waitFor(() =>
-			expect(panel.textContent).toContain('return <Thing orientation="vertical" />'),
+			expect(panel.textContent).toContain('return <Thing orientation="vertical" disabled />'),
 		)
+
+		fireEvent.click(orientation)
+
+		fireEvent.click(screen.getByRole('option', { name: /^Adaptive/ }))
+
+		// The instance renders the default, because it gets no prop.
+		expect(instanceProps()).toEqual({ disabled: true })
+
+		await waitFor(() => expect(panel.textContent).toContain('return <Thing disabled />'))
+	})
+
+	it('sets the parameter of a playground that reads the value by name', async () => {
+		const Playground = createPlayground(
+			'<Thing max={max}>{max}</Thing>',
+			'{ max = 60 }: { max?: number }',
+		)
+
+		const { container } = renderInRouter(<ExamplePlayground of={Playground} api={API} />)
+
+		const max = screen.getByRole('spinbutton', { name: 'Max' })
+
+		expect(max).toHaveProperty('value', '60')
+
+		fireEvent.click(screen.getByRole('button', { name: 'Show code' }))
+
+		const panel = await waitFor(() => getSlot(container, 'collapse-panel'))
+
+		// A parameter takes the default of the prop too, because the source has a default of its own.
+		fireEvent.change(max, { target: { value: '100' } })
+
+		expect(instanceProps()).toMatchObject({ max: 100 })
+
+		await waitFor(() =>
+			expect(panel.textContent).toContain('ThingPlayground({ max = 100 }: { max?: number })'),
+		)
+	})
+
+	it('gives the fields the props of the component that the page names', () => {
+		const part = { name: 'size', type: 'number', default: '1', defaultValue: 1 }
+
+		const api: BarrelApi = { ...API, Part: { name: 'Part', props: [part], events: [] } }
+
+		renderInRouter(
+			<ExamplePlayground
+				of={createPlayground('<Thing><Part /></Thing>')}
+				api={api}
+				component="Part"
+			/>,
+		)
+
+		expect(screen.queryByRole('spinbutton', { name: 'Max' })).toBeNull()
+
+		expect(screen.getByRole('spinbutton', { name: 'Size' })).toHaveValue(1)
 	})
 
 	// The build highlights the file of the playground. The code that "Show code"
@@ -461,16 +531,22 @@ describe('ExamplePlayground', () => {
 
 		highlight.mockImplementationOnce(() => first.promise)
 
+		const Playground = createPlayground('<Thing />')
+
 		const { container } = renderInRouter(
-			<ExamplePlayground of={ThingPlayground} api={API} free={{ label: 'Highlight first' }} />,
+			<ExamplePlayground of={Playground} api={API} add={['label']} />,
 		)
+
+		fireEvent.change(screen.getByRole('textbox', { name: 'Label' }), {
+			target: { value: 'Highlight first' },
+		})
 
 		fireEvent.click(screen.getByRole('button', { name: 'Show code' }))
 
 		// The code module is loaded, and the highlight is in flight.
 		await waitFor(() =>
 			expect(highlight).toHaveBeenCalledWith(
-				'return <Thing label="Highlight first" />',
+				expect.stringContaining('return <Thing label="Highlight first" />'),
 				'tsx',
 				expect.any(String),
 			),
@@ -494,7 +570,7 @@ describe('ExamplePlayground', () => {
 
 		await waitFor(() =>
 			expect(highlight).toHaveBeenCalledWith(
-				'return <Thing label="Highlight first" max={7} />',
+				expect.stringContaining('return <Thing label="Highlight first" max={7} />'),
 				'tsx',
 				expect.any(String),
 			),
@@ -527,29 +603,41 @@ describe('ExamplePlayground', () => {
 		third.resolve('<pre class="shiki"><code>third</code></pre>')
 	})
 
-	it('throws for a start that is not a value of its field', () => {
-		expect(() =>
-			renderInRouter(
-				<ExamplePlayground of={ThingPlayground} api={API} start={{ orientation: 'diagonal' }} />,
-			),
-		).toThrow('the start of the prop orientation is not a value of its field')
-	})
+	it.for([
+		[
+			'a value that its field does not have',
+			'<Thing orientation="diagonal" />',
+			{},
+			'gives the prop orientation no value of its field',
+		],
+		['a computed value', '<Thing max={getMax()} />', {}, 'computes the prop max'],
+		[
+			'no element of the component of the page',
+			'<Part />',
+			{ component: 'Thing' },
+			'has no element Thing',
+		],
+		['no prop that `omit` names', '<Thing />', { omit: ['gone'] }, 'has no prop gone'],
+		['no prop that `values` names', '<Thing />', { values: { gone: [1] } }, 'has no prop gone'],
+		['no prop that `add` names', '<Thing />', { add: ['gone'] }, 'has no prop gone'],
+		[
+			'a prop that `add` names and that takes no text',
+			'<Thing />',
+			{ add: ['load'] },
+			'the prop load is a () => void',
+		],
+	] as const)('throws for a playground with %s', ([, jsx, options, message]) => {
+		const api: BarrelApi = {
+			Thing: {
+				name: 'Thing',
+				props: [...(API.Thing?.props ?? []), { name: 'load', type: '() => void' }],
+				events: [],
+			},
+		}
 
-	it('throws for a start of a prop with no choice field', () => {
 		expect(() =>
-			renderInRouter(
-				<ExamplePlayground
-					of={ThingPlayground}
-					api={API}
-					omit={['orientation']}
-					start={{ orientation: 'horizontal' }}
-				/>,
-			),
-		).toThrow('the prop orientation has a start but no choice field')
-
-		expect(() =>
-			renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} start={{ max: 50 }} />),
-		).toThrow('the prop max has a start but no choice field')
+			renderInRouter(<ExamplePlayground of={createPlayground(jsx)} api={api} {...options} />),
+		).toThrow(message)
 	})
 
 	it('keeps a code word in lowercase, in the field and in its options', () => {
@@ -654,15 +742,7 @@ describe('ExamplePlayground', () => {
 })
 
 describe('a playground that gives a prop to a part', () => {
-	// The source with no spread and no attribute of the part: `return <Thing><Part /></Thing>`.
-	const source = 'return <Thing><Part /></Thing>'
-
-	const code: ExampleCode = {
-		code: source,
-		highlight: { html: `<pre class="shiki"><code>${source}</code></pre>`, bg: '', type: 'dark' },
-		spread: { index: source.indexOf('>'), separator: ' ', order: 0 },
-		parts: { animate: { index: source.indexOf(' />'), separator: ' ', order: 1 } },
-	}
+	const PartPlayground = createPlayground('<Thing><Part /></Thing>')
 
 	const api: BarrelApi = {
 		...API,
@@ -681,18 +761,10 @@ describe('a playground that gives a prop to a part', () => {
 		},
 	}
 
-	function PartPlayground(props: ThingProps) {
-		return <output data-testid="instance">{JSON.stringify(props)}</output>
-	}
-
-	Object.assign(PartPlayground, {
-		...meta,
-		parts: { animate: 'Part' },
-		code: () => Promise.resolve(code),
-	})
-
 	it('gives the prop a field from the API data of the part, and shows it on the part', async () => {
-		const { container } = renderInRouter(<ExamplePlayground of={PartPlayground} api={api} />)
+		const { container } = renderInRouter(
+			<ExamplePlayground of={PartPlayground} api={api} add={['Part.animate']} />,
+		)
 
 		const field = screen.getByRole('combobox', { name: 'Animate' })
 
@@ -717,27 +789,45 @@ describe('a playground that gives a prop to a part', () => {
 		)
 	})
 
-	it('throws for a prop of a part that has the name of a prop of the component', () => {
-		const clash: BarrelApi = {
-			...api,
-			Part: { name: 'Part', props: [API.Thing?.props[2] ?? { name: 'disabled' }], events: [] },
-		}
+	it.for([
+		['Thing.max', 'the prop max of Thing has the name of another field'],
+		['Part.gone', 'the component Part has no prop gone'],
+		['Gone.max', 'the barrel exports no component Gone'],
+	] as const)('throws for the added prop %s', ([path, message]) => {
+		expect(() =>
+			renderInRouter(<ExamplePlayground of={PartPlayground} api={api} add={[path]} />),
+		).toThrow(message)
+	})
+})
 
-		Object.assign(PartPlayground, { parts: { disabled: 'Part' } })
+// The docs plugin transforms the playground files of the pages, so these cases
+// show that a field reaches the live copy.
+describe('the playground of a page', () => {
+	/** Picks the option `option` of the field `name`. */
+	function pick(name: string, option: string) {
+		fireEvent.click(screen.getByRole('combobox', { name }))
 
-		try {
-			expect(() => renderInRouter(<ExamplePlayground of={PartPlayground} api={clash} />)).toThrow(
-				'docs: the prop disabled of Part cannot get a field of its own',
-			)
-		} finally {
-			Object.assign(PartPlayground, { parts: { animate: 'Part' } })
-		}
+		fireEvent.click(screen.getByRole('option', { name: option }))
+	}
+
+	it('starts at the value in its file, and takes the value of a field', () => {
+		renderInRouter(<HeadingPage />)
+
+		const name = 'Account settings'
+
+		expect(screen.getByRole('heading', { name, level: 2 })).toBeInTheDocument()
+
+		pick('Level', '3')
+
+		expect(screen.getByRole('heading', { name, level: 3 })).toBeInTheDocument()
 	})
 
-	it('throws for a part with no such prop', () => {
-		expect(() => renderInRouter(<ExamplePlayground of={PartPlayground} api={API} />)).toThrow(
-			'docs: the barrel exports no component Part with the prop animate',
-		)
+	it('takes the value of a field that its file reads as a parameter', () => {
+		renderInRouter(<AspectRatioPage />)
+
+		pick('Ratio', '4/3')
+
+		expect(screen.getByText('4/3', { selector: 'code' })).toBeInTheDocument()
 	})
 })
 
@@ -818,7 +908,7 @@ describe('the address of a playground', () => {
 	it('gives an emptied free field an empty parameter, so a link keeps the prop omitted', () => {
 		visit('/')
 
-		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} free={{ label: 'Thing' }} />)
+		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} add={['label']} />)
 
 		const label = screen.getByRole('textbox', { name: 'Label' })
 
@@ -869,7 +959,7 @@ describe('the address of a playground', () => {
 		const router = createMemoryRouter([
 			{
 				path: '/',
-				element: <ExamplePlayground of={ThingPlayground} api={API} free={{ label: '' }} />,
+				element: <ExamplePlayground of={ThingPlayground} api={API} add={['label']} />,
 			},
 		])
 
@@ -904,7 +994,7 @@ describe('the address of a playground', () => {
 
 		await act(() => router.navigate('/'))
 
-		expect(label).toHaveValue('')
+		expect(label).toHaveValue('Thing')
 
 		expect(instanceProps()).toEqual({})
 	})
@@ -1044,6 +1134,14 @@ describe('ExampleState', () => {
 		expect(screen.queryByRole('combobox')).toBeNull()
 	})
 
+	it('sets the prop of the state on the component that the page names', () => {
+		const Playground = createPlayground('<Thing><Part /></Thing>')
+
+		renderInRouter(<ExampleState of={Playground} component="Part" state="readOnly" />)
+
+		expect(instanceProps()).toEqual({ readOnly: true })
+	})
+
 	it('gives an animated state a Replay that mounts the instance again', () => {
 		renderInRouter(<ExampleState of={ThingPlayground} state="animate" />)
 
@@ -1079,10 +1177,15 @@ describe('ExampleState', () => {
 			return null
 		}
 
-		Object.assign(Other, { ...meta, id: 'other', component: undefined })
+		Object.assign(Other, {
+			title: 'Other',
+			id: 'other',
+			files: ['other.tsx'],
+			code: () => Promise.reject(new Error('unused')),
+		} satisfies ExampleMeta)
 
-		expect(() => renderInRouter(<ExampleState of={Other} state={'disabled' as never} />)).toThrow(
-			'ExampleState shows a playground',
+		expect(() => renderInRouter(<ExampleState of={Other} state="disabled" />)).toThrow(
+			'ExampleState shows a playground, not other.tsx',
 		)
 	})
 

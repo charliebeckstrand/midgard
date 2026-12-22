@@ -1,5 +1,5 @@
 import { Copy, Download, Maximize2, Pencil, Share2 } from 'lucide-react'
-import type { ContextMenuItem, ContextMenuProps } from 'ui/context-menu'
+import type { ContextMenuItem } from 'ui/context-menu'
 import { ContextMenu } from 'ui/context-menu'
 import { Text } from 'ui/text'
 import { PointerHint } from '../../../kit/pointer-hint.tsx'
@@ -17,9 +17,9 @@ const items: ContextMenuItem[] = [
 	{ key: 'share', label: 'Share', icon: <Share2 /> },
 ]
 
-export default function ContextMenuPlayground(props: ContextMenuProps) {
+export default function ContextMenuPlayground() {
 	return (
-		<ContextMenu aria-label="Image actions" defaults={defaults} items={items} {...props}>
+		<ContextMenu aria-label="Image actions" defaults={defaults} items={items}>
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is a form part, and the box holds no field. */}
 			<div
 				role="group"

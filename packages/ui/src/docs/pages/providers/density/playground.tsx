@@ -12,7 +12,6 @@ import {
 	FormFiltersRow,
 } from 'ui/modules/form'
 import { useIntl } from 'ui/primitives/intl'
-import type { DensityProviderProps } from 'ui/providers/density'
 import { DensityProvider } from 'ui/providers/density'
 import { SearchInput } from 'ui/search-input'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
@@ -100,7 +99,7 @@ const sidebar = (
 	</Sidebar>
 )
 
-export default function DensityPlayground(props: DensityProviderProps) {
+export default function DensityPlayground() {
 	const intl = useIntl()
 
 	const [filters, setFilters] = useState<OrderFilters>({ id: undefined, status: undefined })
@@ -112,7 +111,7 @@ export default function DensityPlayground(props: DensityProviderProps) {
 	)
 
 	return (
-		<DensityProvider {...props}>
+		<DensityProvider>
 			<SidebarLayout sidebar={sidebar} header={<Heading level={2}>Orders</Heading>}>
 				<Stack gap="md">
 					<OrdersFilters value={filters} onValueChange={setFilters} />

@@ -3,6 +3,6 @@ import { StatusDot } from 'ui/status'
 import { serverStatuses } from './server-statuses.ts'
 
 // The label names the status, because color alone does not tell it.
-export default function StatusPlayground(props: StatusDotProps) {
-	return <StatusDot label={serverStatuses[props.status ?? 'inactive']} {...props} />
+export default function StatusPlayground({ status = 'inactive' }: Pick<StatusDotProps, 'status'>) {
+	return <StatusDot label={serverStatuses[status]} status={status} />
 }

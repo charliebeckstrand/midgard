@@ -1,6 +1,5 @@
 import { Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
-import type { FormFiltersProps } from 'ui/modules/form'
 import {
 	FormFilters,
 	FormFiltersBar,
@@ -18,9 +17,9 @@ const statuses = [
 const getLabel = (value: string) =>
 	statuses.find((status) => status.value === value)?.label ?? value
 
-export default function FiltersPlayground(props: FormFiltersProps) {
+export default function FiltersPlayground() {
 	return (
-		<FormFilters aria-label="Filters" defaultValue={{ status: 'active' }} {...props}>
+		<FormFilters aria-label="Filters" defaultValue={{ status: 'active' }}>
 			<FormFiltersBar>
 				<FormFiltersRow>
 					<FormFiltersField name="search">

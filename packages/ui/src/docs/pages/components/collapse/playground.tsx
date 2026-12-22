@@ -1,10 +1,9 @@
-import type { CollapseProps } from 'ui/collapse'
 import { Collapse, CollapseIndicator, CollapsePanel, CollapseTrigger } from 'ui/collapse'
 import { Text } from 'ui/text'
 
-export default function CollapsePlayground(props: CollapseProps) {
+export default function CollapsePlayground() {
 	return (
-		<Collapse {...props}>
+		<Collapse>
 			<CollapseTrigger>
 				Show details
 				<CollapseIndicator />

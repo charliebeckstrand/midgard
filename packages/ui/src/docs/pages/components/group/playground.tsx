@@ -1,10 +1,9 @@
 import { Button } from 'ui/button'
-import type { GroupProps } from 'ui/group'
 import { Group } from 'ui/group'
 
-export default function GroupPlayground(props: GroupProps) {
+export default function GroupPlayground() {
 	return (
-		<Group {...props}>
+		<Group>
 			<Button variant="outline">Cut</Button>
 			<Button variant="outline">Copy</Button>
 			<Button variant="outline">Paste</Button>

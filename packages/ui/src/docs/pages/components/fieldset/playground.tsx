@@ -1,12 +1,11 @@
-import type { FieldsetProps } from 'ui/fieldset'
 import { Description, Field, Fieldset, Label, Legend } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import { Stack } from 'ui/structure/stack'
 import { Textarea } from 'ui/textarea'
 
-export default function FieldsetPlayground(props: FieldsetProps) {
+export default function FieldsetPlayground() {
 	return (
-		<Fieldset {...props}>
+		<Fieldset>
 			<Legend>Profile</Legend>
 			<Stack gap="lg">
 				<Field autoComplete="name">

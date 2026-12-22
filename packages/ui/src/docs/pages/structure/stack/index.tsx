@@ -7,12 +7,7 @@ import Wrap from './wrap.tsx'
 export default function StackPage() {
 	return (
 		<>
-			<ExamplePlayground
-				of={StackPlayground}
-				api={api}
-				omit={['as', 'wrap']}
-				start={{ gap: 'sm' }}
-			/>
+			<ExamplePlayground of={StackPlayground} api={api} omit={['as', 'wrap']} />
 			<Example of={Wrap} />
 			<Example of={Column} />
 			<ApiTable api={api} />

@@ -1,7 +1,6 @@
 import { Aperture, ChartBar, House, Inbox, Users } from 'lucide-react'
 import { Heading } from 'ui/heading'
 import { Icon } from 'ui/icon'
-import type { SidebarProps } from 'ui/sidebar'
 import {
 	Sidebar,
 	SidebarBody,
@@ -32,10 +31,10 @@ function Brand() {
 	)
 }
 
-export default function SidebarPlayground(props: SidebarProps) {
+export default function SidebarPlayground() {
 	return (
 		<div className="h-108 overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800">
-			<Sidebar aria-label="Acme Inc." {...props}>
+			<Sidebar aria-label="Acme Inc.">
 				<SidebarHeader>
 					<Brand />
 				</SidebarHeader>

@@ -2,21 +2,18 @@ import { useRef } from 'react'
 import type { AudioPlayback } from 'ui/audio'
 import { Audio } from 'ui/audio'
 import { Heading } from 'ui/heading'
-import type { HighlightProps } from 'ui/highlight'
 import { Highlight, HighlightText } from 'ui/highlight'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import story from './the-hare-and-the-tortoise.m4a?url'
 import { words } from './words.ts'
 
-export default function HighlightPlayground(
-	props: Omit<HighlightProps, 'words' | 'media' | 'speech'>,
-) {
+export default function HighlightPlayground() {
 	const media = useRef<AudioPlayback>(null)
 
 	return (
 		<Stack gap="md">
-			<Highlight {...props} words={words} media={media}>
+			<Highlight words={words} media={media}>
 				<Stack gap="sm">
 					<Heading level={3}>
 						<HighlightText text="The hare and the tortoise" />

@@ -12,6 +12,12 @@ import { humanize } from './humanize.ts'
 export const PLAYGROUND = 'playground'
 
 /**
+ * The key of the parameters of a playground, next to the tags of its elements
+ * (`plugin/playground-source.ts`). It is no tag.
+ */
+export const PARAMS = ''
+
+/**
  * The id of the heading of each state that `ExampleState` shows, by the prop
  * that sets the state. The id is the file name that a written example of the
  * state has (CONVENTIONS.md §13.14), so the title, the anchor, and the order

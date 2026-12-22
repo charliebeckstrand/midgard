@@ -7,7 +7,7 @@ import Spanning from './spanning.tsx'
 export default function ColumnsPage() {
 	return (
 		<>
-			<ExamplePlayground of={ColumnsPlayground} api={api} start={{ columns: 3 }} />
+			<ExamplePlayground of={ColumnsPlayground} api={api} />
 			<Example of={Responsive} />
 			<Example of={Spanning} />
 			<ApiTable api={api} />

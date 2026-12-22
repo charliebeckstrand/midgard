@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { ESTree } from 'vite'
-import { Visitor, parseAst } from 'vite'
+import { parseAst } from 'vite'
 import { describe, expect } from 'vitest'
 import { it } from '../../docs/__tests__/helpers/extractor.ts'
+import { STATE_IDS } from '../../docs/kit/names.ts'
 import type { ComponentApi } from '../../docs/plugin/api.ts'
 import { readPlaygrounds } from '../../docs/plugin/fields.ts'
 import { findRouteFiles } from '../../docs/plugin/pages.ts'
@@ -60,28 +60,6 @@ function readProps(component: ComponentApi): ReadonlySet<string> {
 /** The states that `ExampleState` shows with the start value of the playground. */
 const VALUE_STATES = new Set(['disabled', 'read-only'])
 
-/** Whether the playground module `code` gives the element of its `{...props}` a `defaultValue`. */
-function setsDefaultValue(code: string): boolean {
-	let found = false
-
-	new Visitor({
-		JSXOpeningElement({ attributes }: ESTree.JSXOpeningElement) {
-			const spreads = attributes.some((attribute) => attribute.type === 'JSXSpreadAttribute')
-
-			const sets = attributes.some(
-				(attribute) =>
-					attribute.type === 'JSXAttribute' &&
-					attribute.name.type === 'JSXIdentifier' &&
-					attribute.name.name === 'defaultValue',
-			)
-
-			if (spreads && sets) found = true
-		},
-	}).visit(parse(code))
-
-	return found
-}
-
 describe('state presence', () => {
 	it('shows each state that the component of a playground takes', { timeout: 300_000 }, async ({
 		extractor,
@@ -105,6 +83,39 @@ describe('state presence', () => {
 		}
 
 		expect(missing).toEqual([])
+	})
+
+	// The type of `ExampleState` takes each state, because a playground is a
+	// component with no props. A state that the component does not take would show
+	// a frame with no change.
+	it('shows in an ExampleState only a prop that the component takes', {
+		timeout: 300_000,
+	}, async ({ extractor }) => {
+		const unknown: string[] = []
+
+		for (const file of findRouteFiles(docs)) {
+			const states = readExamples(await readFile(file, 'utf8')).flatMap(({ frame, name }) =>
+				frame === 'ExampleState' ? [name] : [],
+			)
+
+			if (states.length === 0) continue
+
+			for (const { barrel, component } of await readPlaygrounds(parse, file)) {
+				const api = (await extractor.extract(barrel))[component]
+
+				const props = api ? readProps(api) : new Set<string>()
+
+				const taken = Object.entries(STATE_IDS).flatMap(([prop, name]) =>
+					props.has(prop) ? [name] : [],
+				)
+
+				for (const name of states) {
+					if (!taken.some((state) => state === name)) unknown.push(`${srcRelative(file)}: ${name}`)
+				}
+			}
+		}
+
+		expect(unknown).toEqual([])
 	})
 
 	// The playground of a field starts at a value, so that its Disabled and
@@ -133,9 +144,7 @@ describe('state presence', () => {
 
 				if (!names.has('value') || !names.has('defaultValue')) continue
 
-				if (!setsDefaultValue(await readFile(playground.file, 'utf8'))) {
-					empty.push(srcRelative(playground.file))
-				}
+				if (!playground.given.includes('defaultValue')) empty.push(srcRelative(playground.file))
 			}
 		}
 

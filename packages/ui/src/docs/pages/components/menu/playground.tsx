@@ -1,12 +1,11 @@
 import { ChevronDown } from 'lucide-react'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
-import type { MenuProps } from 'ui/menu'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from 'ui/menu'
 
-export default function MenuPlayground(props: MenuProps) {
+export default function MenuPlayground() {
 	return (
-		<Menu placement="bottom-start" {...props}>
+		<Menu placement="bottom-start">
 			<MenuTrigger>
 				<Button variant="outline" suffix={<Icon icon={<ChevronDown />} />}>
 					Options

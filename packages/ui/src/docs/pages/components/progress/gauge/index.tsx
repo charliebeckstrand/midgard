@@ -6,7 +6,7 @@ import Steps from './steps.tsx'
 export default function GaugeTab() {
 	return (
 		<>
-			<ExamplePlayground of={ProgressGaugePlayground} api={api} free={{ value: 60 }} />
+			<ExamplePlayground of={ProgressGaugePlayground} api={api} add={['value']} />
 			<Example of={Steps} />
 		</>
 	)

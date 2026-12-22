@@ -16,13 +16,13 @@ import ColorPlayground from './playground.tsx'
 export default function ColorPage() {
 	return (
 		<FrameDefaults box="column">
-			<ExamplePlayground of={ColorPlayground} api={api} omit={['format']} />
+			<ExamplePlayground of={ColorPlayground} api={api} component="ColorPicker" omit={['format']} />
 			<Example of={InlinePanel} />
 			<Example of={CustomSwatches} />
 			<Example of={ObjectValue} />
 			<ExampleControlled of={Controlled} />
-			<ExampleState of={ColorPlayground} state="disabled" />
-			<ExampleState of={ColorPlayground} state="readOnly" />
+			<ExampleState of={ColorPlayground} component="ColorPicker" state="disabled" />
+			<ExampleState of={ColorPlayground} component="ColorPicker" state="readOnly" />
 			<ApiTable api={api} />
 		</FrameDefaults>
 	)

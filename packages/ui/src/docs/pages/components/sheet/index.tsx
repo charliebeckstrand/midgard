@@ -14,7 +14,7 @@ import WithForm from './with-form.tsx'
 export default function SheetPage() {
 	return (
 		<FrameDefaults viewport>
-			<ExamplePlayground of={SheetPlayground} api={api} />
+			<ExamplePlayground of={SheetPlayground} api={api} component="SheetPanel" />
 			<Example of={WithForm} />
 			<Example of={InAContainer} />
 			<ExampleControlled of={Controlled} />
