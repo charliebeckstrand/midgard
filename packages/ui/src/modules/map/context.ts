@@ -8,7 +8,7 @@ import type { ValueStore } from '../../utilities/emitter'
 import type { Size } from '../../utilities/size'
 import type { MapDotPool } from './engine/map-cluster/pool'
 import type { MapClusterStore } from './engine/map-cluster/sets'
-import type { MapHoverTarget, MapOverlayTarget } from './engine/map-hover/target'
+import type { MapHoverTarget, MapOverlayTarget, MapPointed } from './engine/map-hover/target'
 import type { MapStopMoves } from './engine/map-keyboard/stops'
 import type { MapOverlayEntry } from './engine/map-overlay/entry'
 import type { MapSpareStore } from './engine/map-overlay/spare'
@@ -82,12 +82,7 @@ export const [MapHoverActionsContext, useMapHoverActions] =
  *
  * @internal
  */
-export type MapPointedStore = ValueStore<{
-	/** The pointed mark, or `null` when the pointer sits on no mark. */
-	target: MapHoverTarget | null
-	/** The legend id under emphasis, or `null`. It rides the same store, so a mark reads one answer from both. */
-	emphasis: string | null
-}>
+export type MapPointedStore = ValueStore<MapPointed>
 
 export const [MapPointedMarkContext, useMapPointedStore] =
 	createContext<MapPointedStore>('MapPointedMark')
@@ -99,12 +94,10 @@ export const [MapPointedMarkContext, useMapPointedStore] =
  *
  * @internal
  */
-export function useMapPointed<T>(
-	select: (pointed: MapHoverTarget | null, emphasis: string | null) => T,
-): T {
+export function useMapPointed<T>(select: (pointed: MapPointed) => T): T {
 	const store = useMapPointedStore()
 
-	const read = () => select(store.get().target, store.get().emphasis)
+	const read = () => select(store.get())
 
 	return useSyncExternalStore(store.subscribe, read, read)
 }

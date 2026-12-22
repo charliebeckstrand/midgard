@@ -168,6 +168,70 @@ describe('two point sets on one place', () => {
 		expect(allBySlot(container, 'map-points')[1]?.getAttribute('class')).toContain(MAP_RECEDE)
 	})
 
+	it('light every set of the shared summary while the pointer is on it', () => {
+		const depots = [...DEPOTS, { at: [15, 5] as [number, number], label: 'Yard' }]
+
+		const { container } = renderUI(
+			overlayPlat(
+				<>
+					<MapPoints id="stops" label="Stops" points={STOPS} />
+
+					<MapPoints id="depots" label="Depots" points={depots} />
+
+					<MapPoints id="sites" label="Sites" points={[{ at: [20, 5] }]} />
+				</>,
+			),
+		)
+
+		const receded = () =>
+			allBySlot(container, 'map-points').map((set) => set.classList.contains(MAP_RECEDE))
+
+		// The far stop is a dot of the stops alone.
+		fireEvent.pointerEnter(
+			bySlot(allBySlot(container, 'map-points')[0] as HTMLElement, 'map-points-hit') as Element,
+			{ clientX: 10, clientY: 10 },
+		)
+
+		expect(receded()).toEqual([false, true, true])
+
+		// The summary is a stop of the stops too, and it holds a depot.
+		fireEvent.pointerEnter(
+			bySlot(getSlot(container, 'map-points-shared'), 'map-points-hit') as Element,
+			{ clientX: 10, clientY: 10 },
+		)
+
+		expect(receded()).toEqual([false, false, true])
+	})
+
+	it('lights a set that joins the shared summary under the pointer', () => {
+		const sets = (site: [number, number]) =>
+			overlayPlat(
+				<>
+					<MapPoints id="stops" label="Stops" points={STOPS} />
+
+					<MapPoints id="depots" label="Depots" points={DEPOTS} />
+
+					<MapPoints id="sites" label="Sites" points={[{ at: site }]} />
+				</>,
+			)
+
+		const { container, rerender } = renderUI(sets([20, 5]))
+
+		const receded = () =>
+			allBySlot(container, 'map-points').map((set) => set.classList.contains(MAP_RECEDE))
+
+		fireEvent.pointerEnter(
+			bySlot(getSlot(container, 'map-points-shared'), 'map-points-hit') as Element,
+			{ clientX: 10, clientY: 10 },
+		)
+
+		expect(receded()).toEqual([false, false, true])
+
+		rerender(sets(DEPOTS[0]?.at as [number, number]))
+
+		expect(receded()).toEqual([false, false, false])
+	})
+
 	it.each([
 		['the set that draws it', 'stops'],
 		['the set that does not draw it', 'depots'],

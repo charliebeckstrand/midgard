@@ -5,10 +5,11 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useHoverAcrossScroll } from '../../hooks/use-hover-across-scroll'
 import { samePoint } from '../../plot/coords'
 import { createValueStore } from '../../utilities/emitter'
-import type { MapHoverActions, MapHoverState, MapPointedStore } from './context'
+import { sameElements } from '../../utilities/same-elements'
+import type { MapHoverActions, MapHoverState } from './context'
 import { MapHoverActionsContext, MapHoverStateContext, MapPointedMarkContext } from './context'
 import { targetAt } from './engine/map-hover/anchor'
-import type { MapHoverTarget } from './engine/map-hover/target'
+import type { MapHoverTarget, MapOverlayTarget, MapPointed } from './engine/map-hover/target'
 import { sameMark, sameTarget } from './engine/map-hover/target'
 import { useMapRegionPreload } from './use-map-region-preload'
 
@@ -24,6 +25,12 @@ type MapHoverProviderProps = {
 	plotRef: RefObject<HTMLDivElement | null>
 	/** Whether a region's category is matched and shown: the pointed-emphasis gate, the same silence the tooltip keeps off data. */
 	regionActive: (index: number) => boolean
+	/**
+	 * The ids of the marks that an overlay target names: its own, or each set of a
+	 * shared summary. The marks light by it. Hold its identity until the ledger
+	 * changes.
+	 */
+	targetMarks: (target: MapOverlayTarget) => readonly string[]
 	/** The legend id under emphasis. It rides the pointed-mark store, so a legend hover renders only the marks it dims or lights. */
 	emphasis: string | null
 	/** Warms the region the pointer settles on; `undefined` on a plat that asked for no warming. */
@@ -42,7 +49,7 @@ type MapHoverProviderProps = {
 const NO_HOVER: MapHoverState = { target: null, point: null }
 
 /** The pointed mark at rest: no mark and no emphasis. @internal */
-const NO_POINTED: ReturnType<MapPointedStore['get']> = { target: null, emphasis: null }
+const NO_POINTED: MapPointed = { target: null, marks: [], emphasis: null }
 
 /**
  * Owns the pointer readout and hands it down split three ways:
@@ -67,6 +74,7 @@ export function MapHoverProvider({
 	regionsTracked,
 	plotRef,
 	regionActive,
+	targetMarks,
 	emphasis,
 	preloadRegion,
 	subject,
@@ -137,7 +145,11 @@ export function MapHoverProvider({
 	// store keeps one identity, so the context holds and a crossing renders only
 	// the marks whose answer changed.
 	const [pointedStore] = useState(() =>
-		createValueStore(NO_POINTED, (a, b) => a.target === b.target && a.emphasis === b.emphasis),
+		createValueStore(
+			NO_POINTED,
+			(a, b) =>
+				a.target === b.target && a.emphasis === b.emphasis && sameElements(a.marks, b.marks),
+		),
 	)
 
 	// The write pins the mark, the way the chart frame pins its own pointed mark:
@@ -148,8 +160,14 @@ export function MapHoverProvider({
 	useLayoutEffect(() => {
 		const held = pointedStore.get().target
 
-		pointedStore.set({ target: sameMark(held, pointed) ? held : pointed, emphasis })
-	}, [pointedStore, pointed, emphasis])
+		pointedStore.set({
+			target: sameMark(held, pointed) ? held : pointed,
+			// Read from the live target, not from the held one: a set can hold a dot of
+			// its own and a shared summary, and the two name different marks.
+			marks: pointed?.kind === 'entry' ? targetMarks(pointed) : NO_POINTED.marks,
+			emphasis,
+		})
+	}, [pointedStore, pointed, targetMarks, emphasis])
 
 	// The committed target, for a reader that runs after a clear that `set`
 	// did not make: the clear of a new geography above.

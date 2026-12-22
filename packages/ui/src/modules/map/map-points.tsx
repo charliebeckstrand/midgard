@@ -36,7 +36,7 @@ import {
 	POINT_SWATCH,
 } from './engine/map-constants'
 import { dotReach } from './engine/map-geometry/mark'
-import type { MapHoverTarget } from './engine/map-hover/target'
+import type { MapPointed } from './engine/map-hover/target'
 import { mapMarkDimmed } from './engine/map-hover/target'
 import type { MapEntryDot, MapStopRow } from './engine/map-overlay/entry'
 import { stopName } from './engine/map-overlay/readout'
@@ -461,14 +461,8 @@ function MapPointsPrepaint({
 }
 
 /** Whether every set of a shared summary reads dimmed, so the summary dims. @internal */
-function sharedDimmed(
-	summary: MapSharedCluster,
-	pointed: MapHoverTarget | null,
-	emphasis: string | null,
-): boolean {
-	return summary.parts.every((part) =>
-		mapMarkDimmed(pointed, { kind: 'entry', id: part.id, stop: 0 }, emphasis, part.legend),
-	)
+function sharedDimmed(summary: MapSharedCluster, pointed: MapPointed): boolean {
+	return summary.parts.every((part) => mapMarkDimmed(pointed, part.id, part.legend))
 }
 
 /** Props for {@link MapPointsShared}. @internal */
@@ -530,9 +524,7 @@ function MapPointsShared({
 }: MapPointsBaseProps) {
 	const { colors, report, recede } = useMapPlat()
 
-	const dimmed = useMapPointed(
-		(pointed, emphasis) => recede && sharedDimmed(summary, pointed, emphasis),
-	)
+	const dimmed = useMapPointed((pointed) => recede && sharedDimmed(summary, pointed))
 
 	const arcs = summary.parts.map((part) => {
 		const color = colors.get(part.id)

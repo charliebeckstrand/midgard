@@ -1,12 +1,14 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Placeholder } from '../../components/placeholder'
 import { cn } from '../../core/cn'
+import { legendAside } from '../../plot/legend/schema'
 import { k } from '../../recipes/kata/map'
-import { MAP_FIT_INSET } from './engine/map-constants'
+import { DEFAULT_MAP_ASPECT, MAP_FIT_INSET } from './engine/map-constants'
 import type { MapOutline } from './engine/map-outline'
 import { mapOutline } from './engine/map-outline'
 import { mapFrameSizing, projectionFallbackAspect } from './engine/map-projection/aspect'
-import type { MapAspectRatio, MapProjection } from './engine/types'
+import type { MapAspectRatio, MapLegendPlacement, MapProjection } from './engine/types'
+import { mapFrameLayout, sideBand } from './map-layout'
 
 /** Props for {@link MapSkeleton}. */
 export type MapSkeletonProps = {
@@ -52,6 +54,24 @@ export type MapSkeletonProps = {
 	 * @defaultValue `false`, or `true` for `'albers-usa'`, whose subject is fixed.
 	 */
 	outline?: boolean
+	/**
+	 * Reserves the legend that the {@link MapPlat} shows, at its placement.
+	 * `true` is the `'bottom'` row of a categorical map. A numeric map shows its
+	 * legend at the `'right'` by default, so pass `'right'` for it. A top or a
+	 * bottom legend reserves one row of entries, and the map grows by each row
+	 * that wraps. A side legend reserves the column of the panel. The range bar
+	 * takes its size from its labels, so its box is not reserved.
+	 *
+	 * The skeleton cannot count the entries of the map that comes, so it does not
+	 * follow the default of the `legend` of the plat.
+	 *
+	 * With a legend, `className` goes on the frame, as on the plat. With a top or a
+	 * bottom legend, a height class there is the height of the plot and the legend
+	 * together. A side legend gives the plot a ratio, so a height class does not
+	 * match a plat with a fixed `height`.
+	 * @defaultValue false
+	 */
+	legend?: boolean | MapLegendPlacement
 	className?: string
 }
 
@@ -61,10 +81,17 @@ export type MapSkeletonProps = {
  * loaded map in causes no layout shift. Use it where a plat loads, such as in a
  * Suspense fallback while geography data fetches. Pass the plat's own
  * `aspectRatio` when it fixes one, and its `projection` otherwise, so the two
- * reserve the same box. Where the projection has an outline and `outline` is on,
- * the skeleton draws that outline in place of the rectangle.
+ * reserve the same box. Pass `legend` where the plat shows a legend, because the
+ * legend adds to the box of the plot. Where the projection has an outline and
+ * `outline` is on, the skeleton draws that outline in place of the rectangle.
  */
-export function MapSkeleton({ aspectRatio, projection, outline, className }: MapSkeletonProps) {
+export function MapSkeleton({
+	aspectRatio,
+	projection,
+	outline,
+	legend = false,
+	className,
+}: MapSkeletonProps) {
 	// The plat's own policy, not a copy of it: `mapFrameSizing` is the function
 	// `use-map-shape` resolves the frame through, so the order (an explicit
 	// aspect, then what the projection knows before its atlas lands, then the
@@ -73,7 +100,8 @@ export function MapSkeleton({ aspectRatio, projection, outline, className }: Map
 	// would share the number and duplicate the policy over it.
 	// No height of its own: a fixed-height plat is mirrored with `aspectRatio={false}`
 	// and a height class, which is the same statement made once rather than a
-	// second prop saying it again.
+	// second prop saying it again. With a top or a bottom legend, that height holds
+	// the legend too. A fixed-height plat with a side legend has no mirror here.
 	const sizing = mapFrameSizing(
 		undefined,
 		aspectRatio ?? 'auto',
@@ -84,20 +112,74 @@ export function MapSkeleton({ aspectRatio, projection, outline, className }: Map
 	// default that reads another parameter.
 	const shape = (outline ?? projection === 'albers-usa') ? mapOutline(projection) : null
 
-	// An aspect frame is the placeholder itself: full width, and an inline
-	// `aspect-ratio` for the height. One element holds the box, so the skeleton
-	// has one `data-slot`.
-	const isAspect = sizing.mode === 'aspect'
+	// The plot is one element: full width, and an inline `aspect-ratio` for the
+	// height. With no legend, that element is the whole skeleton.
+	//
+	// Beside a side legend, a plot that fills has no height to take, because the
+	// band has the height of its content. The plat gives that plot the ratio of its
+	// geography (`plotStyle`), and before an atlas loads, that is this fallback.
+	const fallback =
+		legend === 'left' || legend === 'right'
+			? (projectionFallbackAspect(projection) ?? DEFAULT_MAP_ASPECT)
+			: undefined
 
-	const style = isAspect ? { aspectRatio: sizing.ratio } : undefined
+	const ratio = sizing.mode === 'aspect' ? sizing.ratio : fallback
 
-	return shape === null ? (
-		<Placeholder
-			className={cn(...(isAspect ? k.skeleton.aspect : k.skeleton.base), className)}
-			style={style}
-		/>
-	) : (
-		<MapSkeletonOutline outline={shape} aspect={isAspect} style={style} className={className} />
+	const isAspect = ratio !== undefined
+
+	const style = isAspect ? { aspectRatio: ratio } : undefined
+
+	// Beside a legend, the plot can become smaller than its content, as the plot of
+	// the map can.
+	const plotClass = legend === false ? className : 'min-h-0 min-w-0'
+
+	const plot =
+		shape === null ? (
+			<Placeholder
+				className={cn(...(isAspect ? k.skeleton.aspect : k.skeleton.base), plotClass)}
+				style={style}
+			/>
+		) : (
+			<MapSkeletonOutline outline={shape} aspect={isAspect} style={style} className={plotClass} />
+		)
+
+	if (legend === false) return plot
+
+	return (
+		<MapSkeletonFrame
+			placement={legend === true ? 'bottom' : legend}
+			fill={sizing.mode === 'fill'}
+			className={className}
+		>
+			{plot}
+		</MapSkeletonFrame>
+	)
+}
+
+/** The frame of a skeleton with a legend: the layout of the map frame around the plot. */
+function MapSkeletonFrame({
+	placement,
+	fill,
+	className,
+	children,
+}: {
+	placement: MapLegendPlacement
+	fill: boolean
+	className: string | undefined
+	children: ReactNode
+}) {
+	const row = <Placeholder data-density="sm" className={cn(k.skeleton.legend)} />
+
+	return (
+		<div aria-hidden="true" className={cn(mapFrameLayout(fill), 'w-full', className)}>
+			<div className={legendAside(placement) ? sideBand(placement, 'panel') : 'contents'}>
+				{placement === 'top' && row}
+
+				{children}
+
+				{placement !== 'top' && row}
+			</div>
+		</div>
 	)
 }
 

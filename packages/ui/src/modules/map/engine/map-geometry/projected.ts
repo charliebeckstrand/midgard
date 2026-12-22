@@ -56,6 +56,7 @@ import type { GeoContext, GeoProjection } from 'd3-geo'
 import { geoPath } from 'd3-geo'
 import { MAP_CANONICAL_WIDTH, REGION_PATH_DIGITS, REGION_PATH_ROUNDING } from '../map-constants'
 import type { MapCanonicalFit } from '../map-projection/fit'
+import { holdFit } from '../map-projection/fit'
 import { PROBE_SCALE, fitWidthFromProbeBounds, resolveProjection } from '../map-projection/resolve'
 import type { LngLat, MapFeature, MapProjection } from '../types'
 import { drawsArea, featureRings } from './mark'
@@ -425,7 +426,7 @@ export function probeCanonicalFit(
 
 	return {
 		atlas,
-		canonical: { projection, height },
+		canonical: holdFit(projection, height),
 	}
 }
 

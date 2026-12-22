@@ -371,7 +371,7 @@ export const MapRegions = memo(function MapRegions({
 
 	// A plat that does not recede reads no pointed mark here, so a crossing
 	// renders nothing in this layer.
-	const pointed = useMapPointed((mark) => (recede ? mark : null))
+	const pointed = useMapPointed(({ target }) => (recede ? target : null))
 
 	// The color reveal. The regions take their colors on the first render, so a
 	// map that the server painted shows its final frame. A layer that the client

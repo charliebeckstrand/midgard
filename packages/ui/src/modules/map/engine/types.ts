@@ -237,7 +237,9 @@ export type MapNamedProjection = 'mercator' | 'albers-usa' | 'equal-earth' | 'id
  * the drawn geography one time, and a frame transform carries its output onto
  * the measured frame at each size. A passed instance keeps that fit. Thus a
  * point that the consumer projects through the instance lands in the units of
- * the canonical frame.
+ * the canonical frame. Two maps can take one instance, and each draws at its own
+ * fit. The instance then holds the fit of the map that read it last, so give
+ * each map its own instance where you project through it.
  */
 export type MapProjection = MapNamedProjection | GeoProjection
 

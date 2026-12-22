@@ -25,8 +25,8 @@ function RangeHoverArrow({
 	domain: [number, number]
 	aside: LegendBandBreakpoint | undefined
 }) {
-	const value = useMapPointed((pointed) =>
-		pointed !== null && pointed.kind === 'region' ? regionNumbers[pointed.index] : null,
+	const value = useMapPointed(({ target }) =>
+		target?.kind === 'region' ? regionNumbers[target.index] : null,
 	)
 
 	if (value == null) return null

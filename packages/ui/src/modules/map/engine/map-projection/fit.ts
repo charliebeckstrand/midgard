@@ -21,10 +21,43 @@ import { collection, fitProjectionWidth, resolveProjection } from './resolve'
  * @internal
  */
 export type MapCanonicalFit = {
-	/** The fitted projection, ready to draw the neutral geography. */
-	projection: GeoProjection
+	/**
+	 * The fitted projection, ready to draw the neutral geography. Read it from the
+	 * fit each time, and do not hold it: the read puts the fit back on an instance
+	 * that another map fitted ({@link holdFit}).
+	 */
+	readonly projection: GeoProjection
 	/** Frame height in projected units, from the fitted geography's bounds. */
 	height: number
+}
+
+/**
+ * The canonical fit of a projection that is fitted now. Two maps can take the
+ * same d3 instance, which the module cannot copy, and the fit of one replaces
+ * the scale and the translate of the other. The fit therefore holds the two, and
+ * each read of `projection` puts them back where they changed.
+ *
+ * @param projection - The projection, at its canonical fit.
+ * @param height - The height of the frame that the fit fills.
+ * @internal
+ */
+export function holdFit(projection: GeoProjection, height: number): MapCanonicalFit {
+	const scale = projection.scale()
+
+	const [x, y] = projection.translate()
+
+	return {
+		get projection() {
+			const [atX, atY] = projection.translate()
+
+			if (projection.scale() !== scale || atX !== x || atY !== y) {
+				projection.scale(scale).translate([x, y])
+			}
+
+			return projection
+		},
+		height,
+	}
 }
 
 /**
@@ -46,7 +79,7 @@ export function canonicalFit(spec: MapProjection, features: MapFeature[]): MapCa
 
 	if (height === null) return null
 
-	return { projection, height }
+	return holdFit(projection, height)
 }
 
 /**

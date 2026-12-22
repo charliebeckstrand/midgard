@@ -58,6 +58,62 @@ function dots(container: HTMLElement): number[][] {
 }
 
 describe('MapPlat with a passed projection', () => {
+	it('draws each of two maps at its own fit when they share one instance', () => {
+		// One map frames the three squares, and the other frames the first square alone.
+		const first = { ...FIXTURE_GEOJSON, features: FIXTURE_GEOJSON.features.slice(0, 1) }
+
+		const pair = (projection: () => MapProjection) => (
+			<>
+				<div data-testid="wide">
+					<MapPlat
+						aria-label="Wide"
+						geography={FIXTURE_GEOJSON}
+						projection={projection()}
+						width={400}
+						graticule
+					>
+						<MapPoints id="stops" label="Stops" points={STOPS} />
+					</MapPlat>
+				</div>
+
+				<div data-testid="narrow">
+					<MapPlat
+						aria-label="Narrow"
+						geography={first}
+						projection={projection()}
+						width={400}
+						graticule
+					>
+						<MapPoints id="stops" label="Stops" points={STOPS.slice(0, 1)} />
+					</MapPlat>
+				</div>
+			</>
+		)
+
+		const shared = geoMercator()
+
+		const drawn = renderUI(pair(() => shared))
+
+		const expected = renderUI(pair(() => 'mercator'))
+
+		const read = (view: typeof drawn, id: string) => {
+			const map = view.container.querySelector<HTMLElement>(`[data-testid="${id}"]`)
+
+			if (map === null) throw new Error(`no map ${id}`)
+
+			return {
+				dots: dots(map),
+				paths: [...map.querySelectorAll('path')]
+					.filter((path) => !path.dataset.slot?.startsWith('map-points'))
+					.map((path) => path.getAttribute('d')),
+			}
+		}
+
+		expect(read(drawn, 'wide')).toEqual(read(expected, 'wide'))
+
+		expect(read(drawn, 'narrow')).toEqual(read(expected, 'narrow'))
+	})
+
 	it('draws its dots where a named projection draws them, before and after each measurement', () => {
 		const passed = renderUI(plat(geoMercator()))
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { MapSkeleton } from '../../modules/map'
 import { ALBERS_USA_ASPECT, MAP_FIT_INSET } from '../../modules/map/engine/map-constants'
 import { MAP_OUTLINE_DATA } from '../../modules/map/engine/map-outline-data'
-import { bySlot, renderUI } from '../helpers'
+import { allBySlot, bySlot, renderUI } from '../helpers'
 
 describe('MapSkeleton', () => {
 	it('reserves the map frame at the plat fallback ratio, on one element', () => {
@@ -92,5 +92,39 @@ describe('MapSkeleton', () => {
 		const none = renderUI(<MapSkeleton outline />)
 
 		expect(none.container.querySelector('svg[data-slot=placeholder]')).toBeNull()
+	})
+
+	it('puts the legend row before the plot at the top, and after it elsewhere', () => {
+		const ratios = (legend: true | 'top' | 'bottom' | 'left' | 'right') =>
+			allBySlot(
+				renderUI(<MapSkeleton aspectRatio="4/3" legend={legend} />).container,
+				'placeholder',
+			).map((block) => block.style.aspectRatio !== '')
+
+		expect(ratios('top')).toEqual([false, true])
+
+		expect(ratios(true)).toEqual([true, false])
+
+		expect(ratios('right')).toEqual([true, false])
+	})
+
+	it('gives the class to the frame, and hides the frame, where it reserves a legend', () => {
+		const { container } = renderUI(<MapSkeleton className="mt-4" legend />)
+
+		const frame = container.querySelector('.mt-4')
+
+		expect(allBySlot(frame as HTMLElement, 'placeholder')).toHaveLength(2)
+
+		expect(frame).toHaveAttribute('aria-hidden', 'true')
+	})
+
+	it('draws the outline beside a legend', () => {
+		const { container } = renderUI(<MapSkeleton projection="albers-usa" legend />)
+
+		const [plot, legend] = allBySlot(container, 'placeholder')
+
+		expect(plot?.tagName).toBe('svg')
+
+		expect(legend?.tagName).toBe('DIV')
 	})
 })

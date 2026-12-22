@@ -523,5 +523,7 @@ export const k = {
 			/** The outline skeleton in an aspect frame: full width, with the height from the ratio. */
 			aspect: [...kokkaku.map.outline.aspect, omote.bg.skeleton.fill, ugoki.css.pulse],
 		},
+		/** The row of the legend, or the entry of a side panel. */
+		legend: kokkaku.map.legend,
 	},
 } as const

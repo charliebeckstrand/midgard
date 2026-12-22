@@ -11,9 +11,11 @@ import { PlotBox } from '../../plot/plot-box'
 import { k } from '../../recipes/kata/map'
 import { noop } from '../../utilities/noop'
 import { useMapZoomView } from './context'
+import type { MapOverlayTarget } from './engine/map-hover/target'
 import type { MapLegendRail } from './engine/map-legend/plan'
 import type { MapLegendPlacement, MapZoomControlsPlacement } from './engine/types'
 import { MapHoverProvider } from './map-hover-provider'
+import { mapFrameLayout, sideBand } from './map-layout'
 import { MapZoomControls } from './map-zoom-controls'
 import { MapZoomOverview } from './map-zoom-overview'
 import { MapZoomProvider } from './map-zoom-provider'
@@ -50,6 +52,8 @@ type MapFrameProps = Omit<ComponentProps<'div'>, 'ref' | 'children'> & {
 	regionsTracked: boolean
 	/** Whether a region's category is matched and shown; the hover provider's pointed-emphasis gate. */
 	regionActive: (index: number) => boolean
+	/** The ids of the marks that an overlay target names; the hover provider lights them. */
+	targetMarks: (target: MapOverlayTarget) => readonly string[]
 	/** The legend id under emphasis; the hover provider hands it to the marks. */
 	emphasis: string | null
 	/** Warms the region the pointer settles on; the hover provider holds the dwell. */
@@ -77,6 +81,7 @@ export function MapFrame({
 	hover,
 	regionsTracked,
 	regionActive,
+	targetMarks,
 	emphasis,
 	preloadRegion,
 	table,
@@ -98,20 +103,7 @@ export function MapFrame({
 			data-slot="map"
 			{...props}
 			ref={containerRef}
-			// A query container, so a side legend lays out against the map's own width
-			// and not the viewport's: a map in a narrow column stacks its legend on a
-			// wide screen too. The floor (`min-w-48`, the rail's own width) stops a
-			// squeezed container from shrinking the map to a speck.
-			// A free-form fill frame grabs its container's height (`h-full`) so the
-			// plot region has a real height to grow into; every other mode reserves
-			// height from the plot's own width and needs none.
-			className={cn(
-				'@container flex min-w-48 flex-col',
-				k.frame,
-				width === undefined && 'w-full',
-				fill && 'h-full',
-				className,
-			)}
+			className={cn(mapFrameLayout(fill), width === undefined && 'w-full', className)}
 			style={width === undefined ? style : { ...style, width }}
 		>
 			<MapHoverProvider
@@ -119,6 +111,7 @@ export function MapFrame({
 				regionsTracked={regionsTracked}
 				plotRef={plotRef}
 				regionActive={regionActive}
+				targetMarks={targetMarks}
 				emphasis={emphasis}
 				preloadRegion={preloadRegion}
 				subject={zoom.subject}
@@ -158,25 +151,6 @@ export function MapFrame({
 
 			<MapDeferredTable table={table} />
 		</div>
-	)
-}
-
-/**
- * The classes of the band of the plot and a side legend: the grid of
- * {@link k.legend.rail}. With no legend at the side, the plot has the one
- * column.
- *
- * @internal
- */
-function sideBand(placement: MapLegendPlacement, rail: MapLegendRail | null): string {
-	if (rail === null) return cn('grid grid-cols-1', k.frame)
-
-	return cn(
-		k.legend.rail.band,
-		'@lg:items-center',
-		k.frame,
-		k.legend.rail[rail],
-		k.legend.rail[placement === 'left' ? 'left' : 'right'],
 	)
 }
 
