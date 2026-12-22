@@ -846,7 +846,7 @@ describe('the address of a playground', () => {
 
 		const { consoleError, onRecoverableError } = hydrate(
 			attach(markup),
-			<MemoryRouter>{playground}</MemoryRouter>,
+			<MemoryRouter initialEntries={['/?max=50']}>{playground}</MemoryRouter>,
 		)
 
 		expect(consoleError).not.toHaveBeenCalled()

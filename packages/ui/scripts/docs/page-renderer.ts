@@ -15,9 +15,8 @@ export type PageRenderer = {
 }
 
 /**
- * The longest time that a request waits for its page, in milliseconds. The
- * time holds the pages before it and the start of a worker. One render also
- * takes no more than this time.
+ * The longest time that a request waits for the pages before it, for the start
+ * of a worker, and for its render, each in milliseconds.
  */
 const MAX_TIME = 1000
 
@@ -50,10 +49,10 @@ async function within<T>(wait: Promise<T>, time: number): Promise<T | undefined>
  * of their own, the worker, and the server continues to answer. A worker
  * thread is not sufficient: when it has no more memory, it can end the process
  * of the server. The worker renders one page at a time. A render that takes too
- * long or too much memory ends the worker, and a new one starts. A page past
- * {@link MAX_PAGES} does not wait, and no page waits more than {@link MAX_TIME}.
- * In each of these cases, the renderer
- * gives `undefined`, and the server sends the page of the build.
+ * long or too much memory ends the worker, and the next page starts a new one.
+ * A page past {@link MAX_PAGES} does not wait, and a page that waits past
+ * {@link MAX_TIME} does not render. In each of these cases, the renderer gives
+ * `undefined`, and the server sends the page of the build.
  */
 export function createPageRenderer(bundle: string): PageRenderer {
 	const start = () => {
@@ -83,7 +82,6 @@ export function createPageRenderer(bundle: string): PageRenderer {
 	let closed = false
 
 	const run = async (target: string, end: number): Promise<string | undefined> => {
-		// The request of a page past its time already has its answer.
 		if (closed || performance.now() >= end) return undefined
 
 		current ??= start()
@@ -102,7 +100,7 @@ export function createPageRenderer(bundle: string): PageRenderer {
 
 		worker.kill('SIGKILL')
 
-		current = closed ? undefined : start()
+		current = undefined
 
 		return undefined
 	}
@@ -119,7 +117,7 @@ export function createPageRenderer(bundle: string): PageRenderer {
 
 			last = page.catch(noop)
 
-			return within(page, MAX_TIME)
+			return page
 		},
 		close: () => {
 			closed = true
