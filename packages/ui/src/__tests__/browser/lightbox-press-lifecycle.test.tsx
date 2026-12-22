@@ -339,6 +339,36 @@ describe('Lightbox press lifecycle (real browser)', () => {
 		expect(center()).toHaveAttribute('alt', 'Teal field')
 	})
 
+	it('holds the photo when a drag from a step button catches the slide back from the edge', async () => {
+		await open()
+
+		const painted = () => new DOMMatrix(getComputedStyle(track()).transform).m41
+
+		fire('pointerdown', 0, 0, 0)
+
+		fire('pointermove', 200, 0, 500)
+
+		await holdTweens(() => document.getAnimations(), 0.1, {
+			during: async () => fire('pointerup', 200, 0, 1000),
+		})
+
+		const next = screen.getByRole('button', { name: 'Next photo' })
+
+		const caught = painted()
+
+		expect(caught).toBeGreaterThan(20)
+
+		fire('pointerdown', 0, 0, 1500, { target: next })
+
+		fire('pointermove', 20, 0, 2000, { target: next })
+
+		expect(painted()).toBeCloseTo(caught + 20 * SWIPE_EDGE_RESISTANCE, 1)
+
+		fire('pointerup', 20, 0, 2500, { target: next })
+
+		await settle()
+	})
+
 	it('holds the photo when a drag from a step button catches the slide from the first photo', async () => {
 		await open()
 
