@@ -11,6 +11,7 @@ import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { k } from '../../recipes/kata/number-input'
 import { clamp } from '../../utilities/clamp'
+import { isWindowBlur } from '../../utilities/is-window-blur'
 import { useControlProps } from '../control/use-control-props'
 import { IconButton } from '../icon-button'
 import type { InputProps } from '../input'
@@ -99,8 +100,9 @@ export type NumberInputProps = Omit<
  * mid-entry. The stepper buttons are `tabIndex={-1}` and mutate silently, so
  * each step mirrors the new value through the live-region announcer (WCAG 4.1.3).
  * Clamp/round-on-blur and the form's touched tracking compose with (rather than
- * replace) the consumer's `onBlur`. A blur that leaves the value as it is does
- * not fire `onValueChange`. The steppers turn off while the field is disabled
+ * replace) the consumer's `onBlur`. A blur of the window, such as a change of
+ * the browser tab, keeps a half-typed value. A blur that leaves the value as it
+ * is does not fire `onValueChange`. The steppers turn off while the field is disabled
  * or read-only, from its own prop or from an enclosing Control or Field. An
  * uncontrolled number input goes back to `defaultValue` on a native form reset,
  * and `onValueChange` reports it. A `min` of zero or more sets
@@ -162,7 +164,8 @@ export function NumberInput({
 
 		// The steppers are tabIndex -1 and mutate silently for AT virtual-cursor
 		// users; mirror the new value through the announcer (WCAG 4.1.3).
-		announce(intl.formatNumber(next))
+		// The default of 3 decimals would round the value of a smaller step.
+		announce(intl.formatNumber(next, { maximumFractionDigits: 20 }))
 	}
 
 	const atMin = min !== undefined && current !== undefined && current <= min
@@ -192,10 +195,10 @@ export function NumberInput({
 	// whatever it does (CONVENTIONS.md §3.9).
 	const handleBlur = composeEventHandlers(
 		onBlur,
-		() => {
+		(event) => {
 			setTouched()
 
-			if (current === undefined) return
+			if (current === undefined || isWindowBlur(event)) return
 
 			// A blur that leaves the value as it is emits nothing.
 			const next = clampValue(roundOnBlur ? round(current) : current)

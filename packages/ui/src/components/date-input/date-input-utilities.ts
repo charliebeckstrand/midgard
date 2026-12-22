@@ -20,7 +20,7 @@ type DatePart = 'month' | 'day' | 'year'
 type Segment = {
 	part: DatePart
 	length: number
-	/** Highest value the segment can hold; a digit that would exceed it pads the segment and carries over. */
+	/** Highest value the segment can hold; at the end of the text, a digit that would exceed it pads the segment and carries over. */
 	cap?: number
 }
 
@@ -32,11 +32,6 @@ const layouts: Record<DateInputFormat, { separator: string; segments: Segment[] 
 	'MM/DD/YYYY': { separator: '/', segments: [monthSegment, daySegment, yearSegment] },
 	'DD/MM/YYYY': { separator: '/', segments: [daySegment, monthSegment, yearSegment] },
 	'YYYY-MM-DD': { separator: '-', segments: [yearSegment, monthSegment, daySegment] },
-}
-
-/** Segment separator for a format (`/` or `-`). @internal */
-export function dateInputSeparator(format: DateInputFormat): string {
-	return layouts[format].separator
 }
 
 /**
@@ -234,10 +229,13 @@ function joinMaskedSegments(state: MaskState, separator: string, segmentCount: n
  * short month or day (`1/` → `01/`), and a completed segment appends the
  * canonical separator for the next.
  *
+ * @param from - The index of the segment that the text starts in.
  * @internal
  */
-export function maskDateText(raw: string, format: DateInputFormat): string {
-	const { separator, segments } = layouts[format]
+export function maskDateText(raw: string, format: DateInputFormat, from = 0): string {
+	const { separator, segments: all } = layouts[format]
+
+	const segments = all.slice(from)
 
 	const state: MaskState = { done: [], current: '' }
 
@@ -262,6 +260,128 @@ export function maskDateText(raw: string, format: DateInputFormat): string {
 	}
 
 	return joinMaskedSegments(state, separator, segments.length)
+}
+
+/** One edit of the masked text. @internal */
+type DateTextEdit = {
+	/** The text before the edit. */
+	held: string
+	/** The text after the edit, with ASCII digits. */
+	raw: string
+	/** The caret offset in `raw`. */
+	cursor: number
+	/** Whether a forward delete, such as the Delete key, made the edit. */
+	forward: boolean
+}
+
+/**
+ * Applies one edit to the masked text, and gives the text and its caret.
+ *
+ * At the end of the text, the mask takes the segment that the edit is in.
+ * Before the end, each separator keeps its place, and a removed one goes back at
+ * the caret. A short or an empty segment stays open there, and a full one drops
+ * the digits past its length. Thus an edit of the month changes no digit of the
+ * day or the year. A separator typed after a digit of a segment steps to the next
+ * segment. A paste there fills the segments that it replaces, from the first, and
+ * drops the rest.
+ *
+ * @see {@link padDateText} for the close of a short segment.
+ * @internal
+ */
+export function editDateText(
+	{ held, raw, cursor, forward }: DateTextEdit,
+	format: DateInputFormat,
+): { text: string; caret: number } {
+	const { separator, segments } = layouts[format]
+
+	// The mask adds a deleted trailing separator again. So a backward delete takes
+	// the digit before it too, and a forward delete steps past it.
+	if (cursor === raw.length && raw + separator === held) {
+		return forward
+			? { text: held, caret: held.length }
+			: { text: raw.slice(0, -1), caret: raw.length - 1 }
+	}
+
+	const separators = (text: string) => text.split(separator).length - 1
+
+	const fit = (text: string) =>
+		text
+			.split(separator)
+			.map((piece, index) => piece.replace(/\D/g, '').slice(0, segments[index]?.length))
+			.join(separator)
+
+	// Masks the text up to the caret, from the segment that the edit starts in.
+	const maskEnd = (text: string) => {
+		let head = held
+
+		while (!text.startsWith(head)) head = head.slice(0, -1)
+
+		head = head.slice(0, head.lastIndexOf(separator) + 1)
+
+		return head + maskDateText(text.slice(head.length), format, separators(head))
+	}
+
+	if (cursor >= raw.length) {
+		const text = maskEnd(raw)
+
+		return { text, caret: text.length }
+	}
+
+	const after = raw.slice(cursor)
+
+	const typed = raw.slice(0, cursor)
+
+	// One separator more than the text can hold is a step, not text.
+	const steps = typed.endsWith(separator) && separators(raw) > separators(held)
+
+	let before = steps ? typed.slice(0, -1) : typed
+
+	// The text after the caret keeps its segments, so the text before it has the
+	// segments up to this one.
+	const last = separators(held) - separators(after)
+
+	// A paste over several segments fills them from the first, and the rest drops.
+	const deleted = separators(before) < last && held.startsWith(before)
+
+	if (separators(before) !== last && !deleted) {
+		before = maskEnd(before)
+			.split(separator)
+			.slice(0, last + 1)
+			.join(separator)
+	}
+
+	const text = fit(before + separator.repeat(last - separators(before)) + after)
+
+	const caret = fit(before).length
+
+	// At the start of a segment, the separator of the segment before is there.
+	const past = steps && before !== '' && !before.endsWith(separator)
+
+	if (past || (forward && text === held)) {
+		return { text, caret: text.indexOf(separator, caret) + 1 || caret }
+	}
+
+	return { text, caret }
+}
+
+/**
+ * Zero-pads a one-digit month and day of a text that has each segment, as the
+ * close of the entry does. Other text stays the same.
+ *
+ * @internal
+ */
+export function padDateText(text: string, format: DateInputFormat): string {
+	const { separator, segments } = layouts[format]
+
+	const pieces = text.split(separator)
+
+	if (pieces.length !== segments.length) return text
+
+	return pieces
+		.map((piece, index) =>
+			segments[index]?.part !== 'year' && /^[1-9]$/.test(piece) ? `0${piece}` : piece,
+		)
+		.join(separator)
 }
 
 /** Formats a Date as the canonical zero-padded text for the format. @internal */

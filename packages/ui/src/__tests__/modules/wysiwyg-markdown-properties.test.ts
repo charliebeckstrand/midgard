@@ -1,9 +1,13 @@
 // @vitest-environment node
 import { fc, test } from '@fast-check/vitest'
 import type { Mark, Node } from 'prosemirror-model'
+import { Transform } from 'prosemirror-transform'
 import { describe, expect } from 'vitest'
 import { parseMarkdown } from '../../modules/wysiwyg/engine/wysiwyg-markdown/parse'
-import { serializeMarkdown } from '../../modules/wysiwyg/engine/wysiwyg-markdown/serialize'
+import {
+	serializeMarkdown,
+	serializeMarkdownRanges,
+} from '../../modules/wysiwyg/engine/wysiwyg-markdown/serialize'
 import { schema } from '../../modules/wysiwyg/engine/wysiwyg-schema'
 
 const { nodes, marks } = schema
@@ -93,10 +97,22 @@ function textNode(content: string, set: readonly Mark[]): Node {
 }
 
 /**
- * An inline node. A `raw_inline` atom is an image: the reader starts an HTML
- * block in a list item at a line that starts with a tag, so a tag does not
- * read back after a line break there.
+ * The source of a `raw_inline` atom: an image, one with a line break in it, and
+ * a tag of each kind that can start an HTML block.
  */
+const atomSource = fc.constantFrom(
+	'![a](https://x.io/a.png)',
+	'![a\nb](https://x.io/a.png)',
+	'<b>',
+	'<div>',
+	'</div>',
+	'<!-- a -->',
+)
+
+/** The marks of an atom. The reader reads an atom in a code span as text, so it has no code mark. */
+const atomMarks = markSet.map((set) => set.filter((mark) => mark.type !== marks.code))
+
+/** An inline node. */
 const inlineNode = (breaks: boolean): fc.Arbitrary<Node> =>
 	fc.oneof(
 		{ weight: 8, arbitrary: fc.tuple(text(), markSet).map(([t, m]) => textNode(t, m)) },
@@ -106,7 +122,9 @@ const inlineNode = (breaks: boolean): fc.Arbitrary<Node> =>
 		},
 		{
 			weight: 1,
-			arbitrary: fc.constant(nodes.raw_inline.create({ source: '![a](https://x.io/a.png)' })),
+			arbitrary: fc
+				.tuple(atomSource, atomMarks)
+				.map(([source, m]) => nodes.raw_inline.create({ source }, null, m)),
 		},
 	)
 
@@ -155,7 +173,7 @@ const heading = fc
  */
 const codeBlock = fc
 	.tuple(
-		fc.constantFrom('', 'ts', 'c++'),
+		fc.constantFrom('', 'ts', 'c++', 'js `a`', '~`', '`'),
 		fc
 			.array(fc.constantFrom('a', ' ', '`', '\n', '~', '#'), { minLength: 1, maxLength: 8 })
 			.map((each) => each.join('')),
@@ -218,6 +236,7 @@ const markKey = (set: readonly Mark[]) =>
  * - White space has no mark but `code`, because a delimiter goes inside it.
  * - White space at the start of a line goes.
  * - White space and line breaks at the end of the block go.
+ * - A line break in the source of an atom in a heading is a space.
  */
 function inlineForm(textblock: Node): string {
 	const chars: string[] = []
@@ -230,7 +249,11 @@ function inlineForm(textblock: Node): string {
 		}
 
 		if (child.type === nodes.raw_inline) {
-			chars.push(`${child.attrs.source}{${markKey(child.marks)}}`)
+			const { source } = child.attrs
+
+			const written = textblock.type === nodes.heading ? source.replace(/\n/g, ' ') : source
+
+			chars.push(`${written}{${markKey(child.marks)}}`)
 
 			return
 		}
@@ -304,5 +327,21 @@ describe('wysiwyg markdown properties', () => {
 		const once = serializeMarkdown(value)
 
 		expect(serializeMarkdown(parseMarkdown(once))).toBe(once)
+	})
+
+	test.prop([doc, fc.array(fc.tuple(fc.nat(), fc.nat()), { minLength: 1, maxLength: 3 })], {
+		numRuns: 1000,
+	})('writes a doc with ranges as it writes the doc with none', (value, spans) => {
+		const { doc: ranged } = spans.reduce((tr, [a, b], index) => {
+			const [from = 0, to = 0] = [a, b]
+				.map((at) => at % (value.content.size + 1))
+				.sort((x, y) => x - y)
+
+			return tr.addMark(from, to, marks.range.create({ id: String(index) }))
+		}, new Transform(value))
+
+		expect(serializeMarkdownRanges(ranged).markdown).toBe(serializeMarkdown(value))
+
+		expect(serializeMarkdown(ranged)).toBe(serializeMarkdown(value))
 	})
 })

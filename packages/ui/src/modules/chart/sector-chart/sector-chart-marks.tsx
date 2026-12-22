@@ -29,6 +29,7 @@ import type { ChartTooltipTrigger } from '../engine/chart-tooltip'
 import { useChartActions, useChartHoverStore, useChartSeriesEmphasis } from '../engine/context'
 import type { ChartMarkEntry } from '../engine/use-chart-entry'
 import { handOffExit, mountsAtRest, useChartMarkEntry } from '../engine/use-chart-entry'
+import { useChartHoverWriter } from '../engine/use-chart-hover-writer'
 import { toFrame } from '../engine/use-chart-pointer'
 import { useSliceReflowed } from './use-sector-chart-slice-reflowed'
 
@@ -432,13 +433,13 @@ export function SectorChartMarks({
 	// index only in a click, so a pointer move does not render them.
 	const hoverStore = useChartHoverStore()
 
-	const set = hoverStore.set
+	const { write, isTaken, release } = useChartHoverWriter()
 
 	// The frame's series emphasis, the same channel the legend hover drives. A
 	// hovered slice isolates itself and recedes the rest, as its legend chip does.
 	const emphasis = useChartSeriesEmphasis()
 
-	const { focusSeries: setSeriesFocus } = useChartActions()
+	const { focusSeries: setSeriesFocus, targetMenu } = useChartActions()
 
 	const sweepId = useId()
 
@@ -461,8 +462,7 @@ export function SectorChartMarks({
 
 	const clickable = click || onIndexClick !== undefined
 
-	// Whether the pointer is over the slices, so the scroll rescue re-reads only a
-	// hover that the pointer owns.
+	// Whether the pointer is over the slices.
 	const inside = useRef(false)
 
 	// The slice groups, so the scroll rescue can name the slice under the pointer.
@@ -481,18 +481,18 @@ export function SectorChartMarks({
 	// The rescue hides the readout and the isolation while the page moves. When
 	// the page settles, it reads the slice under the pointer off the DOM, as the
 	// map does. A pinned readout keeps its place, so the rescue runs under the
-	// hover trigger only.
+	// hover trigger only. A readout that the keyboard took stays.
 	useHoverAcrossScroll(
 		!click,
 		() => {
-			if (!inside.current) return
+			if (!inside.current || isTaken()) return
 
-			set(null, null)
+			release()
 
 			setSeriesFocus(null)
 		},
 		(clientX, clientY) => {
-			if (!inside.current) return
+			if (!inside.current || isTaken()) return
 
 			const slice = sliceAt(wedges.current, slices, document.elementFromPoint(clientX, clientY))
 
@@ -500,7 +500,7 @@ export function SectorChartMarks({
 
 			if (slice === null || !svg) return
 
-			set(slice.index, drawingPoint(svg, clientX, clientY))
+			write(slice.index, drawingPoint(svg, clientX, clientY))
 
 			setSeriesFocus(slice.index)
 		},
@@ -517,9 +517,11 @@ export function SectorChartMarks({
 
 				inside.current = false
 
+				if (!click && isTaken()) return
+
 				setSeriesFocus(null)
 
-				if (!click) set(null, null)
+				if (!click) release()
 			}}
 		>
 			{animate && (
@@ -561,7 +563,7 @@ export function SectorChartMarks({
 
 						if (!svg) return
 
-						set(slice.index, drawingPoint(svg, event.clientX, event.clientY))
+						write(slice.index, drawingPoint(svg, event.clientX, event.clientY))
 					}
 
 					const activate = (event: MouseEvent<SVGPathElement>) =>
@@ -570,6 +572,9 @@ export function SectorChartMarks({
 					// A mouse or a pen that points a slice isolates it either way the tooltip
 					// opens; the hover trigger also tracks the readout onto it.
 					const emphasize = () => setSeriesFocus(slice.index)
+
+					// A right-click or a touch hold on a slice targets the menu at it.
+					const onContextMenu = () => targetMenu(slice.index)
 
 					// The slice that a touch press lands on, which its tap reports.
 					const press = (event: PointerEvent<SVGPathElement>) => {
@@ -580,6 +585,7 @@ export function SectorChartMarks({
 
 					const handlers = click
 						? {
+								onContextMenu,
 								onPointerDown: press,
 								onPointerUp: touch.onPointerUp,
 								onPointerCancel: touch.onPointerCancel,
@@ -590,7 +596,7 @@ export function SectorChartMarks({
 								onClick: (event: MouseEvent<SVGPathElement>) => {
 									if (touch.fromTouch(event)) return
 
-									if (hoverStore.get().index === slice.index) set(null, null)
+									if (hoverStore.get().index === slice.index) write(null, null)
 									else at(event)
 
 									activate(event)
@@ -600,6 +606,7 @@ export function SectorChartMarks({
 								},
 							}
 						: {
+								onContextMenu,
 								...(onIndexClick && {
 									onPointerDown: press,
 									onPointerUp: touch.onPointerUp,
@@ -614,7 +621,7 @@ export function SectorChartMarks({
 
 									inside.current = true
 
-									set(slice.index, slice.centroid)
+									write(slice.index, slice.centroid)
 
 									emphasize()
 								},

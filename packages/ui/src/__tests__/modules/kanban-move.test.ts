@@ -4,6 +4,7 @@ import {
 	moveToColumn,
 	stepAcrossColumns,
 	stepInColumn,
+	stepToColumnEnd,
 } from '../../modules/kanban/engine/kanban-move'
 import type { BoardMove } from '../../primitives/sortable/sortable-board'
 import { indexBoard } from '../../primitives/sortable/sortable-board'
@@ -37,6 +38,24 @@ describe('stepInColumn', () => {
 		expect(stepInColumn(board, 'a', -1)).toBeNull()
 
 		expect(stepInColumn(board, 'c', 1)).toBeNull()
+	})
+})
+
+describe('stepToColumnEnd', () => {
+	it('moves the card to the first or the last slot', () => {
+		expect(keys(stepToColumnEnd(board, 'c', -1))).toEqual([['c', 'a', 'b'], ['d'], []])
+
+		const move = stepToColumnEnd(board, 'a', 1)
+
+		expect(keys(move)).toEqual([['b', 'c', 'a'], ['d'], []])
+
+		expect(move?.slot).toEqual({ containerId: 'todo', position: 3, total: 3 })
+	})
+
+	it('gives null when the card is at that end', () => {
+		expect(stepToColumnEnd(board, 'a', -1)).toBeNull()
+
+		expect(stepToColumnEnd(board, 'c', 1)).toBeNull()
 	})
 })
 

@@ -188,9 +188,10 @@ export function AddressInput({
 
 	// The same order as the cascade of the Combobox (`useFormValue`): an explicit
 	// `value` wins over the field, and the field wins over the mirror.
-	const fromField = bound === undefined ? picked : (bound.value as AddressSuggestion | undefined)
+	const held = bound === undefined ? picked : (bound.value as AddressSuggestion | null | undefined)
 
-	const selected = value === undefined ? fromField : (value ?? undefined)
+	// A `null` value is empty, in the prop and in the field.
+	const selected = (value === undefined ? held : value) ?? undefined
 
 	const fallbackLabel = useControlFallbackLabel(placeholder)
 

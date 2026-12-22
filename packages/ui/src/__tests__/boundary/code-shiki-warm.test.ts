@@ -45,6 +45,9 @@ describe('warmShikiPair', () => {
 		expect(tokenize).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('function greet'), {
 			lang: 'ts',
 			theme: 'github-dark-default',
+			// Shiki stops a line after 500 ms by default, and a stopped sample
+			// leaves RegExps for the first real line to build.
+			tokenizeTimeLimit: 0,
 		})
 
 		await warmShikiPair('typescript', 'github-dark-default')

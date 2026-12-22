@@ -367,6 +367,24 @@ describe('unmeasured chart server markup', () => {
 	})
 
 	it.for([
+		{ separator: 'solid', dashed: false },
+		{ separator: 'dashed', dashed: true },
+	] as const)('paints the $separator dividers of the category axis', ({ separator, dashed }) => {
+		const markup = renderToString(
+			<BarChart
+				aria-label="Revenue"
+				data={DATA}
+				series={[...TWO_SERIES]}
+				axes={{ x: { separator } }}
+			/>,
+		)
+
+		const prepaint = markup.slice(markup.indexOf('data-slot="chart-prepaint"'))
+
+		expect(prepaint.includes('stroke-dasharray="3 3"')).toBe(dashed)
+	})
+
+	it.for([
 		{ count: MAX_PREPAINT_DISCS, prepaints: 1 },
 		{ count: MAX_PREPAINT_DISCS + 1, prepaints: 0 },
 	])('paints $prepaints scatter prepaint for $count discs', ({ count, prepaints }) => {

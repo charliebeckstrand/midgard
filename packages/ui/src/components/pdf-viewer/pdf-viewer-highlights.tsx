@@ -58,19 +58,15 @@ function within(element: HTMLElement | null, x: number, y: number) {
 }
 
 /**
- * Gates the overlay and announces the selection.
+ * Announces the selection, and renders nothing.
  *
- * @remarks The layer is a separate component below, not an early return inside one,
- * because its effects have to run against a mounted container. The roving tab-stop owner
- * observes the region set. On first paint, before the viewport has been measured, there
- * is nothing to observe. A component that mounts only once there is something to
- * draw gets a populated ref the first time its effects run.
+ * @remarks {@link PdfViewerHighlightsProvider} mounts it while the document has a page, not only
+ * while the page has its raster. So the selection of a region on a page that has not rendered
+ * yet speaks when the viewer turns to that page.
  * @internal
  */
-export function PdfViewerHighlights() {
-	const { visible } = usePdfViewerContext()
-
-	const { regions, interactive, activeLabel, selected } = usePdfViewerHighlightsContext()
+export function PdfViewerHighlightsAnnouncer() {
+	const { interactive, activeLabel, selected } = usePdfViewerHighlightsContext()
 
 	const intl = useIntl()
 
@@ -95,6 +91,24 @@ export function PdfViewerHighlights() {
 
 		return selected ? null : intl.formatMessage(pdfViewerMessages.highlightCleared)
 	}
+
+	return null
+}
+
+/**
+ * Gates the overlay.
+ *
+ * @remarks The layer is a separate component below, not an early return inside one,
+ * because its effects have to run against a mounted container. The roving tab-stop owner
+ * observes the region set. On first paint, before the viewport has been measured, there
+ * is nothing to observe. A component that mounts only once there is something to
+ * draw gets a populated ref the first time its effects run.
+ * @internal
+ */
+export function PdfViewerHighlights() {
+	const { visible } = usePdfViewerContext()
+
+	const { regions } = usePdfViewerHighlightsContext()
 
 	if (!visible || regions.length === 0) return null
 

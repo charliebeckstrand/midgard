@@ -8,7 +8,13 @@ import {
 	closestFloatingPortal,
 	referenceOpenedWithin,
 } from '../../utilities/floating-portal-registry'
-import { GRID_CELL_ATTR, entryScope, pinControls, unpinControls } from './engine/grid-cell-controls'
+import {
+	GRID_CELL_ATTR,
+	entryScope,
+	inSurfaceOver,
+	pinControls,
+	unpinControls,
+} from './engine/grid-cell-controls'
 
 /**
  * The part of `table` that focus on `target` opens to Tab (see
@@ -56,7 +62,9 @@ function changedElements(records: MutationRecord[]): Set<Element> {
  * leave the tab order (see {@link pinControls}), so Tab and Shift+Tab leave
  * the grid in one press. The tab stop is the `<table>`. The cursor reaches
  * each cell, and Enter or F2 moves focus to the controls of the active cell
- * (see `useGridNavigation`). `enabled` false turns the walk off.
+ * (see `useGridNavigation`). `enabled` false turns the walk off. The band of
+ * the column groups is the exception. The cursor does not reach it, so the
+ * collapse button of each group stays in the tab order.
  *
  * The part that holds focus keeps its controls in the tab order, so Tab moves
  * through them, and from the last one out of the grid. Focus in a floating
@@ -70,11 +78,16 @@ function changedElements(records: MutationRecord[]): Set<Element> {
  * a control swaps for another, or a control leaves `disabled`. It visits only
  * the elements that changed.
  *
+ * @param onLeave - Runs when focus goes from the grid to an element outside it,
+ *   and from a floating surface over the grid to the page. The surface sends the
+ *   `<table>` no blur, so the cursor learns of that second move here. Keep its
+ *   identity stable.
  * @internal
  */
 export function useGridTabStops(
 	tableRef: RefObject<HTMLTableElement | null>,
 	enabled: boolean,
+	onLeave: () => void,
 ): void {
 	useEffect(() => {
 		const table = tableRef.current
@@ -90,6 +103,10 @@ export function useGridTabStops(
 		// focus stays in the grid or in a floating surface of the grid. `null`
 		// once focus leaves the grid.
 		let focused: Element | null = null
+
+		// Whether focus is in the grid, or in a floating surface that it went to
+		// from the grid (see `inSurfaceOver`).
+		let held = false
 
 		// The walk visits each of `roots` that is in the document, and each element
 		// that a pending record names: a commit can change the rows and move focus
@@ -151,6 +168,13 @@ export function useGridTabStops(
 			if (target instanceof Element && table.contains(target)) focused = target
 			else if (scopeFor(target, table) !== undefined) focused = null
 
+			if (target instanceof Node && table.contains(target)) held = true
+			else if (held && !inSurfaceOver(target, table)) {
+				held = false
+
+				onLeave()
+			}
+
 			follow(target)
 		}
 
@@ -170,6 +194,8 @@ export function useGridTabStops(
 
 				focused = null
 
+				held = false
+
 				follow(null)
 			})
 		}
@@ -187,6 +213,8 @@ export function useGridTabStops(
 
 		if (document.activeElement && table.contains(document.activeElement)) {
 			focused = document.activeElement
+
+			held = true
 		}
 
 		follow(document.activeElement)
@@ -202,5 +230,5 @@ export function useGridTabStops(
 
 			unpinControls(table)
 		}
-	}, [tableRef, enabled])
+	}, [tableRef, enabled, onLeave])
 }

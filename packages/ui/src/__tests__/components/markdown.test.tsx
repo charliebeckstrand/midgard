@@ -293,6 +293,12 @@ describe('Markdown', () => {
 		expect(bySlot(container, 'markdown')?.textContent).toBe('a\uFFFDb &Aacute; &amp')
 	})
 
+	it('keeps a name of `Object.prototype` as text', () => {
+		const { container } = renderUI(<Markdown>{'a &constructor; b &toString;'}</Markdown>)
+
+		expect(bySlot(container, 'markdown')?.textContent).toBe('a &constructor; b &toString;')
+	})
+
 	it('decodes each entity reference once', () => {
 		const { container } = renderUI(<Markdown>{'- [x] &#38;amp; &#38;#169;'}</Markdown>)
 

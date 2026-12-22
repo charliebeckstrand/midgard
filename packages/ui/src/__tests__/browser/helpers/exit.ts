@@ -42,6 +42,40 @@ export const expectExiting = vi.defineHelper(
 	},
 )
 
+/**
+ * Holds each tween that starts on `panel`, and gives a function that lets the
+ * held tweens go on. Call it on an open panel, before the close.
+ *
+ * Motion starts an exit in the commit that closes the panel, and the exit runs
+ * on wall-clock time. Under load, the next frame, or the end of a `userEvent`
+ * call, can come after the exit, and the panel is then gone. Thus a case that
+ * awaits between the close and a check in the exit holds the exit. A hold from a
+ * frame, such as `holdTweens`, can also come after the exit.
+ *
+ * @param panel - The element that animates.
+ */
+export function holdExit(panel: HTMLElement): () => void {
+	const held: Animation[] = []
+
+	const animate = vi.spyOn(panel, 'animate').mockImplementation((...args) => {
+		const tween = Element.prototype.animate.apply(panel, args)
+
+		held.push(tween)
+
+		// Motion can set the start time after this call, which plays a paused
+		// tween. A microtask pauses it after Motion, and before a frame.
+		queueMicrotask(() => tween.pause())
+
+		return tween
+	})
+
+	return () => {
+		animate.mockRestore()
+
+		for (const tween of held) tween.play()
+	}
+}
+
 /** Waits until the exit of `element` ends and the element leaves the document. */
 export const gone = (element: HTMLElement) => waitFor(() => expect(element).not.toBeInTheDocument())
 

@@ -240,7 +240,7 @@ export function useGridEditing<T>({
 	/** The cursor's clamped move, which the commit-and-move keys ride. */
 	moveTo: (coord: Coord) => void
 	/** The cursor's guarded seat on a column of the new-row slot, for a press on a cell of the slot. */
-	seatNewRow: (col: number) => void
+	seatNewRow: (col: number, control: boolean) => void
 	/** The data row a number of rows away, over the rows that the cursor shows. */
 	rowStep: GridRowStep
 	/** The active cell of the cursor, in data row indexes, or `null` for none. Read at event time. */

@@ -62,6 +62,9 @@ const TERM_SEPARATOR = /[\s,;]+/
 /** The space around a hyphen, removed so `606 - 610` reads as one range and not three terms. @internal */
 const RANGE_SPACING = /\s*-\s*/g
 
+/** The space after a `!`, removed so `! 60605` subtracts and does not add. @internal */
+const EXCEPTION_SPACING = /!\s+/g
+
 /**
  * One rule of a territory: a whole code, a leading prefix, or an inclusive span.
  * A prefix is the ZIP3 form a broker states a region by, and holds one to four
@@ -99,14 +102,19 @@ export type MapZipSelection = string | readonly string[]
 /**
  * The terms of a stated territory, in the order that the caller wrote them. A
  * list joins first, so the two forms of a selection split by one rule. Space
- * around a hyphen closes up before the split, so `606 - 610` is one term.
+ * around a hyphen closes up before the split, so `606 - 610` is one term. Space
+ * after a `!` closes up too, so `! 60605` is one term.
  *
  * @internal
  */
 function zipTerms(selection: MapZipSelection): string[] {
 	const text = typeof selection === 'string' ? selection : selection.join(',')
 
-	return text.replace(RANGE_SPACING, '-').split(TERM_SEPARATOR).filter(Boolean)
+	return text
+		.replace(RANGE_SPACING, '-')
+		.replace(EXCEPTION_SPACING, '!')
+		.split(TERM_SEPARATOR)
+		.filter(Boolean)
 }
 
 /**
@@ -184,7 +192,8 @@ function readRule(term: string): MapZipRule | null {
  * result rather than adding it.
  *
  * Space around a hyphen closes up first, so `60601 - 60640` reads as the one
- * range it looks like. A term that names no rule lands in `invalid` and is
+ * range it looks like. Space after a `!` closes up too, so `! 60605` subtracts.
+ * A term that names no rule lands in `invalid` and is
  * otherwise ignored, so one typo never voids the rest of a pasted territory.
  *
  * @param selection - The terms, as one string or a list of them.

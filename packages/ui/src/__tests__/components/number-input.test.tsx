@@ -7,6 +7,7 @@ import { Form } from '../../modules/form'
 import { ControlScope } from '../../primitives/control/context'
 import { LocaleProvider } from '../../providers/locale'
 import { act, expectAnnouncement, fireEvent, frame, renderUI, screen, setupUser } from '../helpers'
+import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
 
 describe('NumberInput', () => {
 	it('renders an input with type number alongside decrease and increase buttons', () => {
@@ -85,6 +86,16 @@ describe('NumberInput', () => {
 		await user.click(screen.getByLabelText('Decrease'))
 
 		await expectAnnouncement(/^0,5$/)
+	})
+
+	it('announces each decimal of a small step', async () => {
+		renderUI(<NumberInput defaultValue={1} step={0.0001} />)
+
+		const user = setupUser()
+
+		await user.click(screen.getByLabelText('Increase'))
+
+		await expectAnnouncement('1.0001')
 	})
 
 	it('keeps focus on the input when a stepper is pressed', async () => {
@@ -271,6 +282,48 @@ describe('NumberInput', () => {
 		await user.tab()
 
 		expect(onChange).toHaveBeenLastCalledWith(10)
+	})
+
+	it('keeps a half-typed value when the window loses the focus', async () => {
+		const onChange = vi.fn()
+
+		renderUI(<NumberInput min={10} onValueChange={onChange} />)
+
+		const user = setupUser()
+
+		const input = screen.getByRole('spinbutton')
+
+		await user.type(input, '1')
+
+		// The window blurs the input, which stays the active element.
+		fireEvent.blur(input)
+
+		expect(onChange).toHaveBeenLastCalledWith(1)
+
+		await user.keyboard('5')
+
+		await user.tab()
+
+		expect(onChange).toHaveBeenLastCalledWith(15)
+	})
+
+	it('marks an empty field touched on a blur', async () => {
+		renderUI(
+			<Form defaultValues={{ qty: undefined }}>
+				<NumberInput name="qty" />
+				<FieldProbe name="qty" />
+			</Form>,
+		)
+
+		const user = setupUser()
+
+		await user.click(screen.getByRole('spinbutton'))
+
+		expect(getFieldProbe('qty')).toHaveAttribute('data-touched', 'false')
+
+		await user.tab()
+
+		expect(getFieldProbe('qty')).toHaveAttribute('data-touched', 'true')
 	})
 
 	it('keeps a typed fraction on blur when round is false', async () => {

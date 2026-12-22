@@ -13,6 +13,7 @@ import type { CSSProperties, DOMAttributes, KeyboardEvent, PointerEvent, ReactNo
 import { useEffect, useRef, useState } from 'react'
 import { Text } from '../../components/text'
 import { cn } from '../../core/cn'
+import { useReportedChange } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
 import type { AxisGate, AxisIntent } from '../../primitives/touch/touch-axis-intent'
@@ -257,6 +258,7 @@ type RangeKeyContext = {
  *
  * - Up / Right step a class toward the max.
  * - Down / Left step a class toward the min.
+ * - Past the last class, a step reads the end of the bar.
  * - Home / End jump to the ends.
  *
  * At rest the slider sits at the min, its `aria-valuenow`. An arrow from rest
@@ -269,12 +271,6 @@ type RangeKeyContext = {
 function rangeKeyValue(key: string, probe: number | null, context: RangeKeyContext): number | null {
 	const { min, max, bins, getBin, getEdges } = context
 
-	const center = (bin: number) => {
-		const [low, high] = getEdges(clamp(bin, 0, bins - 1))
-
-		return (low + high) / 2
-	}
-
 	if (key === 'Home') return min
 
 	if (key === 'End') return max
@@ -285,19 +281,15 @@ function rangeKeyValue(key: string, probe: number | null, context: RangeKeyConte
 
 	if (probe === null) return min
 
-	const current = getBin(probe)
+	const bin = getBin(probe) + (up ? 1 : -1)
 
-	const direction = up ? 1 : -1
+	if (bin < 0) return min
 
-	// Tied thresholds leave a class with no width, whose center reads back into
-	// a neighbor. A step walks on until it reaches a class it can land in.
-	for (let bin = current + direction; bin >= 0 && bin < bins; bin += direction) {
-		const value = center(bin)
+	if (bin >= bins) return max
 
-		if (getBin(value) !== current) return value
-	}
+	const [low, high] = getEdges(bin)
 
-	return center(current)
+	return (low + high) / 2
 }
 
 /** Props for {@link RangeScaleLabels}. @internal */
@@ -527,9 +519,18 @@ export function RangeLegend({
 
 	const layout = LAYOUT[aside ?? 'flat']
 
-	// The value under the cursor / caret, in domain units; null at rest. The
-	// pointer sets it continuously, the keyboard to a class center.
-	const [probe, setProbe] = useState<number | null>(null)
+	// The value under the pointer and the value of the keyboard, in domain units,
+	// each null at rest. The pointer reads continuously, and the keyboard reads a
+	// class center. The two stay apart, so a pointer that passes over the bar and
+	// leaves gives the reading back to the keyboard.
+	const [pointed, setPointed] = useState<number | null>(null)
+
+	const [keyed, setKeyed] = useState<number | null>(null)
+
+	const read = pointed ?? keyed
+
+	// New data can move the domain under a held value.
+	const probe = read === null ? null : clamp(read, min, max)
 
 	const span = max - min
 
@@ -554,20 +555,15 @@ export function RangeLegend({
 		return high > low ? `${format(low)}–${format(high)}` : format(low)
 	}
 
-	// Read a value: mark it and emphasize the class it falls in (the host is
-	// quantized, so its filter is per-class even while the readout stays precise).
-	const readValue = (value: number) => {
-		const next = clamp(value, min, max)
-
-		setProbe(next)
-
-		onProbe?.(getBin(next))
-	}
+	// The host is quantized, so its filter is per-class even while the readout
+	// stays precise. The class comes from the committed scale, so new data under a
+	// held value also reports.
+	useReportedChange(probe === null ? null : getBin(probe), onProbe)
 
 	const clear = () => {
-		setProbe(null)
+		setPointed(null)
 
-		onProbe?.(null)
+		setKeyed(null)
 	}
 
 	// A bar that unmounts mid-probe gets no pointerleave or blur, so the host
@@ -590,7 +586,7 @@ export function RangeLegend({
 				? (event.clientX - rect.left) / rect.width
 				: 1 - (event.clientY - rect.top) / rect.height
 
-		readValue(min + fraction * span)
+		setPointed(min + fraction * span)
 	}
 
 	// The finger or the pen that presses the bar. While it holds the press, the
@@ -599,14 +595,6 @@ export function RangeLegend({
 
 	// The one-axis gate of the press of the owner (`createAxisGate`), and its last intent.
 	const pressRef = useRef<{ gate: AxisGate; intent: AxisIntent } | null>(null)
-
-	// A pointer that leaves the bar clears the reading, unless the keyboard owns it.
-	// A keyboard user owns the probe while the track shows its ring; a pointer
-	// passing off the bar must not wipe their marker, emphasis, and
-	// aria-valuenow. A real blur still clears it (onBlur).
-	const clearPointer = (bar: HTMLElement) => {
-		if (!bar.matches(':focus-visible')) clear()
-	}
 
 	// Whether a move reads the bar. A move of a mouse reads at once, and so does
 	// the hover of a pen. A press of a finger or a pen reads on only once its
@@ -623,7 +611,7 @@ export function RangeLegend({
 		if (press.intent === 'press') {
 			press.intent = press.gate.read({ x: event.clientX, y: event.clientY })
 
-			if (press.intent === 'pan') clearPointer(event.currentTarget)
+			if (press.intent === 'pan') setPointed(null)
 		}
 
 		return press.intent === 'drag'
@@ -653,7 +641,9 @@ export function RangeLegend({
 
 		if (value === null) return
 
-		readValue(value)
+		setPointed(null)
+
+		setKeyed(value)
 
 		event.preventDefault()
 	}
@@ -718,10 +708,10 @@ export function RangeLegend({
 
 						endPress(event)
 
-						clearPointer(event.currentTarget)
+						setPointed(null)
 					}}
 					onFocus={(event) => {
-						if (event.currentTarget.matches(':focus-visible')) readValue(probe ?? min)
+						if (event.currentTarget.matches(':focus-visible')) setKeyed(probe ?? min)
 					}}
 					onBlur={clear}
 					onKeyDown={onKeyDown}

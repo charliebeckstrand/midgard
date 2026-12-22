@@ -23,10 +23,16 @@ import {
 	indexBoard,
 	returnDetail,
 } from '../../primitives/sortable/sortable-board'
+import { isHeldActivation } from '../../utilities/keyboard-navigation'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { querySlot } from '../../utilities/query-slot'
 import type { KanbanCardMoves, KanbanCardTarget } from './context'
-import { moveToColumn, stepAcrossColumns, stepInColumn } from './engine/kanban-move'
+import {
+	moveToColumn,
+	stepAcrossColumns,
+	stepInColumn,
+	stepToColumnEnd,
+} from './engine/kanban-move'
 import { isNavigationKey, liftedStep, neighborCard } from './engine/kanban-navigation'
 import { kanbanNames } from './kanban-names'
 
@@ -66,9 +72,13 @@ type KanbanLiftedActions<C> = {
 	commit: ((move: BoardMove<C>) => void) | undefined
 }
 
+/** The move of each step of a lifted card. */
+const moves = { slot: stepInColumn, end: stepToColumnEnd, column: stepAcrossColumns }
+
 /**
  * Lifted: Enter drops the card, Escape cancels the lift, and an arrow steps it
- * in the column or across the board.
+ * in the column or across the board. Home and End move it to the ends of the
+ * column.
  *
  * @internal
  */
@@ -96,9 +106,7 @@ function carryCard<T, C extends SortableContainer<T>>(
 
 	if (!commit) return
 
-	const move = step.across
-		? stepAcrossColumns(board, cardId, step.direction)
-		: stepInColumn(board, cardId, step.direction)
+	const move = moves[step.to](board, cardId, step.direction)
 
 	if (move) commit(move)
 }
@@ -110,7 +118,8 @@ function carryCard<T, C extends SortableContainer<T>>(
  * Enter keeps the moves, and Escape reports the columns of the lift start and the move of the card back there. While a card is lifted, the arrow keys move
  * it in its column and across columns. While no card is lifted, the arrow keys,
  * Home, and End move the focus between cards. Emits the next columns
- * through `onReorder`. Returns the lifted-card state and the card
+ * through `onReorder`. Home and End move a lifted card to the ends of its column.
+ * Returns the lifted-card state and the card
  * `keydown`/`blur` handlers. The handlers keep their identity: `onCardKeyDown`
  * reads the lift and the columns of the last commit through a ref.
  */
@@ -174,6 +183,13 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 		endRefocus()
 
 		if (hasBrowserModifier(event) || event.shiftKey) return
+
+		// One press lifts or drops once, so the repeats of a held key do nothing.
+		if (isHeldActivation(event)) {
+			event.preventDefault()
+
+			return
+		}
 
 		const board = indexBoard(columns, getKey)
 

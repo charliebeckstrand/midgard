@@ -925,7 +925,7 @@ export function MapPoints({
 	const hydrated = useHydrated()
 
 	const [prepainted, setPrepainted] = useState(
-		!hydrated && prepaint !== null && positions.length > 0,
+		!hydrated && prepaint !== null && prepaint.groups.length > 0,
 	)
 
 	const pass = useSyncExternalStore(clusters.subscribe, clusters.grouping, clusters.grouping)
@@ -948,10 +948,13 @@ export function MapPoints({
 
 	// Whether the set has drawn a dot. A one-way flag, so the entry window opens
 	// when the set first draws, and a set that empties and fills again later
-	// draws at once in the same group.
-	const [drew, setDrew] = useState(groups.length > 0)
+	// draws at once in the same group. A group that the projection drops draws no
+	// dot.
+	const draws = groups.some((group) => group.at !== null)
 
-	if (!drew && groups.length > 0) setDrew(true)
+	const [drew, setDrew] = useState(draws)
+
+	if (!drew && draws) setDrew(true)
 
 	// Each drawn group's radius, read by the dots, their targets, and the halo: a
 	// shared summary's is the radius of every dot that it holds.
@@ -1052,6 +1055,9 @@ export function MapPoints({
 	// to the dot that takes the old index. Held on the grouping, as `getStop` is.
 	const getIndex = useMemo(() => (stop: number) => groups[stop]?.members[0], [groups])
 
+	// A dot that the projection drops keeps its group, so a stop can hold no image.
+	const drawsStop = useCallback((stop: number) => groups[stop]?.at != null, [groups])
+
 	// The caller counts in points; everything inside this mark counts in drawn
 	// groups. A summary hands back the first stop it holds, so a pick names a row
 	// the caller owns rather than a grouping it never asked for, and the whole
@@ -1126,6 +1132,7 @@ export function MapPoints({
 		kind: 'point',
 		swatch: POINT_SWATCH[shape],
 		stops,
+		drawn: draws,
 		dots,
 		cluster: gap === null ? undefined : input,
 		stopRows: rows,
@@ -1135,6 +1142,7 @@ export function MapPoints({
 		// made against.
 		getStop,
 		getIndex,
+		drawsStop,
 		onStopClick: report(onClick),
 		onContextMenu: report(onContextMenu),
 	})

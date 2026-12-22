@@ -83,11 +83,11 @@ export function highlightSelection(
  * - A seeded highlight follows the top match. The first row that mounts after
  *   a filter change that found no row takes it. A new top match that mounts
  *   above it also takes it.
- * - A moved highlight stays while its row exists. Without a source, the row
- *   exists while it is in the DOM. Under a registered `source`, a row
- *   out of the window is not in the DOM, and `setVirtualActiveIndexed` watches
- *   for it to mount. There the row exists while `activeIndexRef` is below the
- *   live `count` of the source. When the row goes, the top match takes a seed.
+ * - A moved highlight stays on its row while the row exists, also when the row
+ *   moves to a different index. Without a source, the row exists while it is in
+ *   the DOM. Under a registered `source`, a row out of the window is not in the
+ *   DOM, and the row exists while the source has its id. When the row goes, the
+ *   top match takes a seed.
  *
  * @internal
  */

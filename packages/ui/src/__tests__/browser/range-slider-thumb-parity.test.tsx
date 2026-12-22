@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Control } from '../../components/control'
-import { RangeSlider } from '../../components/slider'
-import { allBySlot, present, renderUI } from '../helpers'
+import { RangeSlider, Slider } from '../../components/slider'
+import { allBySlot, getSlot, present, renderUI } from '../helpers'
 import { holdRootClass } from './helpers/root-state'
 
 /**
@@ -65,6 +65,38 @@ describe('the RangeSlider thumb ring against the Slider thumb ring (real browser
 			await userEvent.keyboard('{ArrowRight}')
 
 			expect(ring(thumb)).toEqual([probe('blue'), '4'])
+		})
+
+		// Before, the 2px of the invalid ring came later in the CSS than the 4px of the focus ring,
+		// so an invalid thumb showed no focus.
+		it('widens the red ring of an invalid thumb to 4px on focus', async () => {
+			if (dark) holdRootClass('dark')
+
+			const { thumb, probe } = renderThumb(true)
+
+			await userEvent.keyboard('{Tab}')
+
+			expect(document.activeElement).toBe(thumb)
+
+			expect(ring(thumb)).toEqual([probe('red'), '4'])
+		})
+
+		it('widens the ring of an invalid Slider thumb to 4px on focus', async () => {
+			if (dark) holdRootClass('dark')
+
+			const { container } = renderUI(
+				<Control severity="error">
+					<Slider defaultValue={20} />
+				</Control>,
+			)
+
+			const thumb = getSlot(container, 'slider-thumb')
+
+			expect(ring(thumb)?.[1]).toBe('2')
+
+			await userEvent.keyboard('{Tab}')
+
+			expect(ring(thumb)?.[1]).toBe('4')
 		})
 	})
 })

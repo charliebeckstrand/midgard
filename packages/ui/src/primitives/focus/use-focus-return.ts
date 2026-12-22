@@ -2,7 +2,7 @@
 
 import { useIsPresent } from 'motion/react'
 import type { RefObject } from 'react'
-import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useInsertionEffect, useLayoutEffect, useRef } from 'react'
 import { focusDropped } from './focus-dropped'
 import { takesText } from './focus-keyboard'
 import { returnFocus, returnPath } from './focus-return'
@@ -90,17 +90,29 @@ function holdKeys(element: HTMLElement): () => void {
 }
 
 /**
+ * Whether `target` is in a floating surface that is hidden, such as a Popover
+ * under the overlay that opened from it. The surface shows again when the
+ * overlay unmounts (`isCoveredByOverlay`).
+ */
+function inHiddenSurface(target: Element | null): boolean {
+	const surface = target?.closest('[data-slot="floating-surface"]')
+
+	return surface != null && getComputedStyle(surface).visibility === 'hidden'
+}
+
+/**
  * Gives the focus back to `target` for `entry`, which closed. An overlay that
  * mounted after it and is open owns the focus, so the focus stays. The element
  * that gets the focus takes no activation key until the overlay unmounts or
- * opens again ({@link holdKeys}).
+ * opens again ({@link holdKeys}). A target in a hidden floating surface gets
+ * the focus at the unmount ({@link giveBack}).
  */
 function giveBackAtClose(entry: Entry, target: Element | null): void {
 	if ([...entries].some((other) => other.order > entry.order && other.open)) return
 
 	const doc = (target ?? entry.path[0])?.ownerDocument
 
-	if (!doc || !focusDropped(doc)) return
+	if (!doc || !focusDropped(doc) || inHiddenSurface(target)) return
 
 	returnFocus(target, entry.path, { preventScroll: true })
 
@@ -155,9 +167,15 @@ function giveBack(entry: Entry, target: Element | null): void {
  * passive effects first, in the same task
  * (`overlay-code-close-focus.test.tsx`).
  *
+ * A target in a Popover under the overlay is the exception. The Popover stays
+ * hidden until the overlay unmounts, and a hidden element takes no focus. The
+ * focus thus stays on `<body>` for the exit, and the target gets it at the
+ * unmount.
+ *
  * The element that gets the focus at the close takes no Enter, and no Space
- * unless it takes text, until the overlay unmounts or opens again. A fast second Enter on a button of the panel
- * thus does not press the trigger and open the overlay again.
+ * unless it takes text, until the overlay unmounts or opens again. A fast
+ * second Enter on a button of the panel thus does not press the trigger and
+ * open the overlay again.
  *
  * When the target is gone, the focus goes into the nearest ancestor of the
  * old focus that is still in the page.
@@ -198,10 +216,19 @@ export function useFocusReturn(returnFocusTo: RefObject<HTMLElement | null> | un
 
 	const entryRef = useRef<Entry | null>(null)
 
+	// The element that had the focus as the overlay opened. React runs an
+	// insertion effect before each layout effect of the commit, and it focuses a
+	// field with `autoFocus` with the layout effects. The panel mounts in a later
+	// commit than the open, so a menu that closed at the open, such as the menu of
+	// the row that opened the overlay, has given the focus to its trigger already.
+	const openerRef = useRef<Element | null>(null)
+
+	useInsertionEffect(() => {
+		openerRef.current = document.activeElement
+	}, [])
+
 	useLayoutEffect(() => {
-		// The layout effects of a child run before the effects of its parent. The
-		// initial focus of the overlay thus has not moved the focus yet.
-		const entry = mount(document.activeElement)
+		const entry = mount(openerRef.current)
 
 		entryRef.current = entry
 

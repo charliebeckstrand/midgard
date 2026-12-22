@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { useMemo } from 'react'
 import { useControllable } from '../../hooks/use-controllable'
+import { useControlledLatch } from '../../hooks/use-controlled-latch'
 import { keyMatcher, useKeyedStore } from '../../hooks/use-keyed-store'
 import type { CurrentContextValue, CurrentStore, SharedCurrentContextValue } from './context'
 import { CurrentContext, CurrentStoreContext } from './context'
@@ -77,7 +78,7 @@ export function CurrentRoot({
 
 /**
  * Holds the controlled or uncontrolled value of {@link CurrentRoot}. A
- * controlled `null` stays `null`.
+ * controlled root with no value holds `null`.
  */
 function useCurrentState(props: {
 	value?: string | null
@@ -90,9 +91,12 @@ function useCurrentState(props: {
 		onValueChange: props.onValueChange,
 	})
 
-	// `useControllable` folds `null` into `undefined`. Carry the controlled
-	// `null` past it, so "none active" does not read as an unvalued context.
-	const contextValue = props.value === null ? null : value
+	const controlled = useControlledLatch(props.value)
+
+	// `useControllable` folds `null` into `undefined`, and an owner can clear its
+	// state to `undefined`. A controlled root with no value has none active, so
+	// it does not read as an unvalued context.
+	const contextValue = controlled ? (value ?? null) : value
 
 	return useMemo<CurrentContextValue>(
 		() => ({ value: contextValue, onValueChange: setValue }),

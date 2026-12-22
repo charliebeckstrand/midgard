@@ -60,6 +60,20 @@ describe('lastInputEvent', () => {
 		expect(lastInputEvent()).toEqual({ event: press, held: false, repeat: false })
 	})
 
+	it('holds a press while a different pointer comes up', () => {
+		const press = new PointerEvent('pointerdown', { bubbles: true, pointerId: 2 })
+
+		document.body.dispatchEvent(press)
+
+		document.body.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }))
+
+		expect(lastInputEvent().held).toBe(true)
+
+		document.body.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: 2 }))
+
+		expect(lastInputEvent().held).toBe(false)
+	})
+
 	it('keeps the press as the input of its click, and records a click with no press', () => {
 		const press = new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })
 

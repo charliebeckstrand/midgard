@@ -143,6 +143,16 @@ function travelsOnInput(marker: HTMLElement, handoff: MarkHandoff, scope: MarkSc
 	return group !== null && takeInput(scope, group)
 }
 
+/**
+ * Whether two boxes sit on one line of text: the vertical distance of their
+ * centers is less than half the height of the shorter box.
+ */
+function sameLine(a: Box, b: Box): boolean {
+	const distance = Math.abs(a.top + a.height / 2 - (b.top + b.height / 2))
+
+	return distance < Math.min(a.height, b.height) / 2
+}
+
 /** `from`, with the axis that the travel does not use set to `to`. */
 function lockAxis(from: Box, to: Box, axis: MarkAxis): Box {
 	if (axis === 'x') return { ...from, top: to.top, height: to.height }
@@ -162,7 +172,9 @@ function lockAxis(from: Box, to: Box, axis: MarkAxis): Box {
  * the mark paints at its item with no travel. With `'reduced'`, it does not
  * travel: the mark that left dissolves into it (`dissolveMark`).
  * {@link useMarkMotionReader} gives the motion. The travel plays at `speed`
- * (`MarkSpeedContext`).
+ * (`MarkSpeedContext`). In a scope with `flow`, the mark travels with no input
+ * of the reader, and only along a line: a move to another line dissolves. The
+ * mark that arrives by a dissolve in a flow shows all of its color at once.
  *
  * @returns A function that stops the travel and puts the mark at rest, or
  * `undefined` when the mark does not travel.
@@ -171,7 +183,7 @@ function lockAxis(from: Box, to: Box, axis: MarkAxis): Box {
 export function arriveMark(
 	marker: HTMLElement,
 	scope: MarkScopeState,
-	axis: MarkAxis,
+	{ axis, flow }: { axis: MarkAxis; flow: boolean },
 	motion: MarkMotion,
 	speed: number,
 ): (() => void) | undefined {
@@ -189,23 +201,29 @@ export function arriveMark(
 
 	if (handoff === undefined || motion === 'none') return undefined
 
-	if (!travelsOnInput(marker, handoff, scope)) return undefined
+	if (!(flow || travelsOnInput(marker, handoff, scope))) return undefined
+
+	// A mark that takes the place of a mark in the same item paints at once, such
+	// as when a new width breaks a word across two lines.
+	if (flow && handoff.marker !== marker && handoff.item.contains(marker)) return undefined
 
 	const start = departure(handoff)
 
 	if (start === null) return undefined
 
-	if (motion === 'reduced') return dissolveMark(marker, handoff, scope.ink)
+	if (motion === 'reduced') return dissolveMark(marker, handoff, scope.ink, flow)
 
 	const to = marker.getBoundingClientRect()
 
 	if (isEmpty(to)) return undefined
 
+	if (flow && !sameLine(start, to)) return dissolveMark(marker, handoff, scope.ink, flow)
+
 	const from = lockAxis(start, to, axis)
 
 	if (sameBox(from, to)) return undefined
 
-	return travelMark(marker, { from, to, ink: scope.ink }, handoff, speed)
+	return travelMark(marker, { from, to, ink: scope.ink, flow }, handoff, speed)
 }
 
 /** The `border-radius` of `corners` in px on the screen, inside a box scaled by `sx` and `sy`. */
@@ -233,7 +251,7 @@ function scaledRadius(corners: MarkCorners, sx: number, sy: number): string {
  */
 function travelMark(
 	marker: HTMLElement,
-	{ from, to, ink }: { from: Box; to: Box; ink: string | undefined },
+	{ from, to, ink, flow }: { from: Box; to: Box; ink: string | undefined; flow: boolean },
 	handoff: MarkHandoff,
 	speed: number,
 ): () => void {
@@ -302,6 +320,7 @@ function travelMark(
 			rest: handoff.rest,
 			corners: handoff.corners,
 			toCorners,
+			flow,
 		},
 		paint,
 		rest,

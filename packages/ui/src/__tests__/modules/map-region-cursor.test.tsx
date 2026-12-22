@@ -57,4 +57,20 @@ describe('MapPlat region cursor outline', () => {
 			expect(path).toHaveClass('invisible', 'in-[[data-slot=map-plot]:focus-visible]:visible')
 		}
 	})
+
+	// The ring was blue, so it did not follow the Focus setting of the reader (`core/focus`).
+	it('paints the ring in the focus color', () => {
+		const { container, plot } = renderNavigable(categoricalPlat())
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+		const ring = bySlot(container, 'map-region-cursor')?.querySelector('path:last-child')
+
+		// The hue animates, so it runs only while the ring shows.
+		expect(ring).toHaveClass(
+			'stroke-focus-600',
+			'dark:stroke-focus-500',
+			'in-[[data-slot=map-plot]:focus-visible]:focus-hue',
+		)
+	})
 })

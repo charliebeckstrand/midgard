@@ -67,6 +67,27 @@ describe('prepareCapture crop without the legend', () => {
 	})
 })
 
+describe('prepareCapture buttons', () => {
+	it.for([{ includeLegend: true }, { includeLegend: false }])(
+		'leaves the buttons of the chart out with includeLegend $includeLegend',
+		({ includeLegend }) => {
+			const root = chart({ width: 100, height: 50 })
+
+			root.insertAdjacentHTML(
+				'beforeend',
+				'<div data-slot="chart-actions"><button>View data</button></div>' +
+					'<div data-slot="chart-menu-button"><button>More</button></div>',
+			)
+
+			const { clone } = prepareCapture(root, includeLegend)
+
+			expect(clone.querySelector('button')).toBeNull()
+
+			expect(root.querySelectorAll('button')).toHaveLength(2)
+		},
+	)
+})
+
 describe('prepareCapture root margin', () => {
 	it('drops the margin of the root, so the clone starts at the origin of the box', () => {
 		const root = chart()

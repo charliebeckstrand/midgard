@@ -1,8 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import {
+	editDateText,
 	formatDateValue,
 	maskDateText,
+	padDateText,
 	parseDateText,
 } from '../../components/date-input/date-input-utilities'
 
@@ -33,6 +35,163 @@ describe('maskDateText', () => {
 		['masks a fully separator-typed date', 'YYYY-MM-DD', '2026-1-5', '2026-01-05'],
 	] as const)('%s (%s)', ([, format, typed, masked]) => {
 		expect(maskDateText(typed, format)).toBe(masked)
+	})
+})
+
+describe('editDateText', () => {
+	// `|` is the caret, before and after the edit.
+	it.for([
+		['keeps a short month open', 'MM/DD/YYYY', '12/25/2026', '1|/25/2026', '1|/25/2026'],
+		['fills an open month', 'MM/DD/YYYY', '1/25/2026', '11|/25/2026', '11|/25/2026'],
+		['keeps an emptied month open', 'MM/DD/YYYY', '1/25/2026', '|/25/2026', '|/25/2026'],
+		['keeps a short day open', 'DD/MM/YYYY', '25/12/2026', '25/1|/2026', '25/1|/2026'],
+		['keeps a short leading year open', 'YYYY-MM-DD', '2026-12-25', '202|-12-25', '202|-12-25'],
+		[
+			'writes over the next digit of a full month',
+			'MM/DD/YYYY',
+			'12/25/2026',
+			'10|2/25/2026',
+			'10|/25/2026',
+		],
+		['takes no digit past a full month', 'MM/DD/YYYY', '12/25/2026', '123|/25/2026', '12|/25/2026'],
+		['drops a letter', 'MM/DD/YYYY', '12/25/2026', '1a|2/25/2026', '1|2/25/2026'],
+		['steps before a deleted separator', 'MM/DD/YYYY', '1/25/2026', '1|25/2026', '1|/25/2026'],
+		['steps past a typed separator', 'MM/DD/YYYY', '1/25/2026', '1/|/25/2026', '1/|25/2026'],
+		[
+			'steps past the month from inside it',
+			'MM/DD/YYYY',
+			'12/25/2026',
+			'1/|2/25/2026',
+			'12/|25/2026',
+		],
+		[
+			'ignores a separator at the start of a segment',
+			'MM/DD/YYYY',
+			'12/25/2026',
+			'12//|25/2026',
+			'12/|25/2026',
+		],
+		[
+			'ignores a separator inside the last segment',
+			'MM/DD/YYYY',
+			'12/25/2026',
+			'12/25/20/|26',
+			'12/25/20|26',
+		],
+		['types the end after an open month', 'MM/DD/YYYY', '/25/202', '/25/2026|', '/25/2026|'],
+		['masks the last segment after an open month', 'MM/DD/YYYY', '1/2', '1/25|', '1/25/|'],
+		['deletes at the end after an open month', 'MM/DD/YYYY', '1/25/2026', '1/25/202|', '1/25/202|'],
+		['deletes a digit with a trailing separator', 'MM/DD/YYYY', '1/25/', '1/25|', '1/2|'],
+		['masks a paste over the full text', 'MM/DD/YYYY', '12/25/2026', '1/5/2027|', '01/05/2027|'],
+		['deletes the month with its separator', 'MM/DD/YYYY', '12/25/2026', '|25/2026', '|/25/2026'],
+		['types a separator over the month', 'MM/DD/YYYY', '12/25/2026', '/|/25/2026', '|/25/2026'],
+		['types a digit over the month and the day', 'MM/DD/YYYY', '12/25/2026', '0|/2026', '0|//2026'],
+		['deletes the end after an emptied month', 'MM/DD/YYYY', '/25/2026', '/2|', '/2|'],
+		[
+			'drops the day of a paste over the month',
+			'MM/DD/YYYY',
+			'12/25/2026',
+			'1/5|/25/2026',
+			'01|/25/2026',
+		],
+		[
+			'fills the month and the day from a paste over both',
+			'MM/DD/YYYY',
+			'12/25/2026',
+			'0105|/2026',
+			'01/05|/2026',
+		],
+		['reads the separator of a paste', 'MM/DD/YYYY', '12/25/2026', '1-5|/2026', '01/05|/2026'],
+		[
+			'keeps the caret in the segment after an empty one',
+			'MM/DD/YYYY',
+			'/25/2026',
+			'/|5/2026',
+			'/|5/2026',
+		],
+		['steps before the first of two trailing separators', 'MM/DD/YYYY', '12//', '12|/', '12|//'],
+	] as const)('%s', ([, format, held, edited, result]) => {
+		const [before = '', after = ''] = edited.split('|')
+
+		const { text, caret } = editDateText(
+			{ held, raw: before + after, cursor: before.length, forward: false },
+			format,
+		)
+
+		expect(`${text.slice(0, caret)}|${text.slice(caret)}`).toBe(result)
+	})
+
+	it('leaves each digit in its segment for a delete of each range before the end', () => {
+		const held = '12/25/2026'
+
+		for (let start = 0; start < held.length; start++) {
+			for (let end = start + 1; end < held.length; end++) {
+				// The digits that stay, each in the place of its segment.
+				const kept = held.replace(/\d/g, (digit, at) => (at >= start && at < end ? '' : digit))
+
+				const { text, caret } = editDateText(
+					{ held, raw: held.slice(0, start) + held.slice(end), cursor: start, forward: false },
+					'MM/DD/YYYY',
+				)
+
+				expect([text, caret]).toEqual([kept, start])
+			}
+		}
+	})
+
+	it('changes no segment that a paste over a range does not replace', () => {
+		const held = '12/25/2026'
+
+		const parts = held.split('/')
+
+		const segmentAt = (offset: number) => held.slice(0, offset).split('/').length - 1
+
+		for (const pasted of ['3', '/', '1/5', '0105', '1-5', '1/', '25/2', '01/05/2027', 'a']) {
+			for (let start = 0; start < held.length; start++) {
+				for (let end = start; end < held.length; end++) {
+					const raw = held.slice(0, start) + pasted + held.slice(end)
+
+					const { text } = editDateText(
+						{ held, raw, cursor: start + pasted.length, forward: false },
+						'MM/DD/YYYY',
+					)
+
+					const kept = (index: number) => index < segmentAt(start) || index > segmentAt(end)
+
+					const outside = (all: string[]) => all.filter((_, index) => kept(index))
+
+					expect(text.split('/')).toHaveLength(3)
+
+					expect(outside(text.split('/')), raw).toEqual(outside(parts))
+				}
+			}
+		}
+	})
+
+	it('steps past a trailing separator that a forward delete removes', () => {
+		expect(
+			editDateText({ held: '12/', raw: '12', cursor: 2, forward: true }, 'MM/DD/YYYY'),
+		).toEqual({ text: '12/', caret: 3 })
+	})
+
+	it('steps past a separator that a forward delete removes', () => {
+		expect(
+			editDateText(
+				{ held: '12/25/2026', raw: '1225/2026', cursor: 2, forward: true },
+				'MM/DD/YYYY',
+			),
+		).toEqual({ text: '12/25/2026', caret: 3 })
+	})
+})
+
+describe('padDateText', () => {
+	it.for([
+		['pads a short month and day', '1/5/2026', '01/05/2026'],
+		['keeps a zero-only segment', '0/5/2026', '0/05/2026'],
+		['keeps an empty segment', '/25/2026', '/25/2026'],
+		['keeps a text with a segment missing', '06/1', '06/1'],
+	] as const)('%s', ([, text, padded]) => {
+		expect(padDateText(text, 'MM/DD/YYYY')).toBe(padded)
 	})
 })
 

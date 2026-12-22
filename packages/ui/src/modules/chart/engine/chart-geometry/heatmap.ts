@@ -243,7 +243,10 @@ function labeledPlane(
 
 	const showY = showsLabels(labeled, 'y')
 
-	const { x: xTitle, y: yTitle } = shownTitles(titles, fit, labeled)
+	const { x: columnTitle, y: yTitle } = shownTitles(titles, fit, labeled)
+
+	// A grid with no columns has no labels for the title to name.
+	const xTitle = grid.columns.length > 0 ? columnTitle : undefined
 
 	const xBandHeight = showX ? X_AXIS_HEIGHT + (xTitle ? AXIS_TITLE_BAND : 0) : 0
 

@@ -71,6 +71,8 @@ export type ChartHitAreaProps = ChartHitIndex & {
 	 * {@link markTargetAt}.
 	 */
 	markAt: ChartTargetAt
+	/** The hover index of a mark that reaches past its own column ({@link useChartPointer}). Memoize it. */
+	markIndex?: (mark: ChartMarkRef) => number | null
 	/**
 	 * How the tooltip opens: tracked on `'hover'`, pinned by a click on `'click'`,
 	 * which also points the cursor at the marks a click can read.
@@ -127,6 +129,7 @@ function ChartHitRect({
 	centers,
 	resolve,
 	markAt,
+	markIndex,
 	trigger = 'hover',
 	snaps = false,
 	onIndexClick,
@@ -150,6 +153,7 @@ function ChartHitRect({
 		plot,
 		resolveIndex,
 		markAt,
+		markIndex,
 		trigger,
 		snaps,
 		onIndexClick,

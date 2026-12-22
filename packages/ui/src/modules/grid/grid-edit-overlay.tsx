@@ -20,7 +20,7 @@ import type { GridEditingSession } from './context'
 import { columnLabel } from './engine/grid-column/label'
 import { findRefusal, rowLookup } from './engine/grid-edit/commit'
 import type { GridActiveEdit } from './engine/grid-edit/utilities'
-import { EDITOR_FOCUSABLE, isColumnEditable } from './engine/grid-edit/utilities'
+import { findEditorControl, isColumnEditable } from './engine/grid-edit/utilities'
 import { gridMessages } from './engine/grid-messages'
 import { rowName } from './engine/grid-row/cell'
 import type { GridEditSource } from './grid-data-types'
@@ -341,7 +341,7 @@ export function GridEditOverlay<T>({
 
 		if (!(host instanceof HTMLElement)) return
 
-		focusFromInput(host.querySelector<HTMLElement>(EDITOR_FOCUSABLE), { preventScroll: true })
+		focusFromInput(findEditorControl(host), { preventScroll: true })
 
 		scrollWithin(host)
 	}
@@ -525,7 +525,7 @@ function GridEditOverlayField<T>({
 
 		if (!claimFocus(rowKey, column.id) || stays) return
 
-		const editor = hostRef.current?.querySelector<HTMLElement>(EDITOR_FOCUSABLE)
+		const editor = findEditorControl(hostRef.current)
 
 		if (!editor) return
 

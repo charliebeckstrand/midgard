@@ -71,6 +71,12 @@ export type ToastData = {
 	 */
 	revision?: number
 	/**
+	 * The number of the item that shows the toast, which is its React key. A toast
+	 * with the id of one that plays its exit gets an item of its own. The provider
+	 * sets it.
+	 */
+	item?: number
+	/**
 	 * Fires once when this toast leaves the queue, with the reason it left.
 	 *
 	 * `toast()` hands back an id and nothing else, so the caller who raised a toast cannot
@@ -88,7 +94,7 @@ export type ToastData = {
  * provider derives, and without `dismissed`, which the provider owns. `dismissed` marks a
  * toast as leaving, and doubles as the latch that keeps `onDismiss` to one report.
  */
-export type ToastInput = Omit<ToastData, 'id' | 'duration' | 'dismissed' | 'revision'> & {
+export type ToastInput = Omit<ToastData, 'id' | 'duration' | 'dismissed' | 'revision' | 'item'> & {
 	/**
 	 * The time in milliseconds that the toast stays before it leaves with `timeout`.
 	 * `Infinity` keeps the toast until the reader closes it, `dismiss(id)` removes

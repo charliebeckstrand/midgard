@@ -11,7 +11,7 @@ import { inertLinkProps } from '../../primitives/link/link-inert'
 import type { PolymorphicProps } from '../../primitives/polymorphic'
 import { Polymorphic } from '../../primitives/polymorphic'
 import { k } from '../../recipes/kata/menu'
-import { useMenuActions } from './context'
+import { useMenuActions, useMenuSubLevel } from './context'
 import {
 	handleMenuItemClick,
 	handleMenuItemKeyDown,
@@ -43,8 +43,9 @@ type MenuItemBaseProps = {
 	 */
 	checked?: boolean
 	/**
-	 * Closes the menu after `onAction`. Set `false` for a row that toggles
-	 * state the reader keeps adjusting.
+	 * Closes the menu after `onAction`. A static menu never closes, so there it
+	 * closes only the submenus around the row. Set `false` for a row that
+	 * toggles state the reader keeps adjusting.
 	 * @defaultValue true
 	 */
 	closeOnAction?: boolean
@@ -65,7 +66,9 @@ export type MenuItemProps = MenuItemBaseProps & PolymorphicProps<'button', keyof
  * A link row leaves Enter to the native anchor, and Space clicks the anchor.
  */
 export function MenuItem(props: MenuItemProps) {
-	const { close } = useMenuActions()
+	const { close, static: isStatic } = useMenuActions()
+
+	const submenu = useMenuSubLevel()
 
 	const { disabled, className, children, onAction, closeOnAction = true, checked } = props
 
@@ -78,7 +81,12 @@ export function MenuItem(props: MenuItemProps) {
 
 		onAction?.()
 
-		if (closeOnAction) close()
+		if (!closeOnAction) return
+
+		// A static menu never closes, so a pick closes only the submenus around
+		// the row.
+		if (isStatic) submenu?.leave()
+		else close()
 	}
 
 	// The pointer moves the same cursor the arrows do, so the menu carries one

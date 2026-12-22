@@ -98,6 +98,28 @@ function arc(radius: number, large: 0 | 1, sweep: 0 | 1, end: { x: number; y: nu
 	return `A ${r} ${r} 0 ${large} ${sweep} ${pathPoint(end)}`
 }
 
+/**
+ * The arc of an edge that a gap narrows, to `end` on `radius` around the center.
+ * An arc of more than a half turn passes through its middle, at `mid` degrees,
+ * as two arcs. The ends of a slice that sweeps almost the whole circle can round
+ * to one point, and one arc to its own start draws nothing.
+ *
+ * @internal
+ */
+function edgeArc(
+	cx: number,
+	cy: number,
+	radius: number,
+	mid: number,
+	large: 0 | 1,
+	sweep: 0 | 1,
+	end: { x: number; y: number },
+): string {
+	if (large === 0) return arc(radius, 0, sweep, end)
+
+	return `${arc(radius, 0, sweep, at(cx, cy, radius, mid))} ${arc(radius, 0, sweep, end)}`
+}
+
 /** The full ring (or disc) a single non-zero value degenerates to. @internal */
 function fullCircle(cx: number, cy: number, radius: number, inner: number): string {
 	const top = at(cx, cy, radius, 0)
@@ -162,7 +184,7 @@ function donutBack(
 
 	const in0 = edgePoint(cx, cy, start, along, half)
 
-	return `L ${pathPoint(in1)} ${arc(inner, spanLarge(end - start, half, inner), 0, in0)}`
+	return `L ${pathPoint(in1)} ${edgeArc(cx, cy, inner, (start + end) / 2, spanLarge(end - start, half, inner), 0, in0)}`
 }
 
 /**
@@ -214,7 +236,7 @@ function slicePath(
 
 	const outer1 = edgePoint(cx, cy, end, outerAlong, -half)
 
-	const outer = `M ${pathPoint(outer0)} ${arc(radius, spanLarge(end - start, half, radius), 1, outer1)}`
+	const outer = `M ${pathPoint(outer0)} ${edgeArc(cx, cy, radius, (start + end) / 2, spanLarge(end - start, half, radius), 1, outer1)}`
 
 	const back =
 		inner > half ? donutBack(cx, cy, inner, start, end, half) : pieBack(cx, cy, start, end, half)

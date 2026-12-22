@@ -17,6 +17,16 @@ export type LandedHidden = {
 	land: (series: Iterable<number>) => void
 }
 
+/**
+ * Whether a hidden mark plays its exit: on an animated chart that has a width.
+ * A frame with no width draws no marks, so no exit can land there.
+ *
+ * @internal
+ */
+export function playsExit(animate: boolean | undefined, width: number): boolean {
+	return Boolean(animate) && width > 0
+}
+
 /** The held set when no exit plays. */
 const NONE: ReadonlySet<number> = new Set()
 
@@ -40,7 +50,7 @@ const NONE: ReadonlySet<number> = new Set()
  * reduced-motion preference, plays no exit, so it never holds.
  *
  * @param hidden - The series toggled off, from {@link useChartToggle}.
- * @param animate - The `animate` prop of the chart.
+ * @param animate - Whether a hidden mark plays its exit ({@link playsExit}).
  * @param generation - The generation of the marks that play the exits (see
  * `ChartGeneration`), or `undefined` for marks that change in place.
  * @internal

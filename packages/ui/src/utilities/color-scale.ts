@@ -9,18 +9,20 @@
  * data-driven scale the consumer owns (mirrors AG Charts / ECharts / Vega). An
  * exact stop passes through verbatim, so any CSS color works when a sample
  * lands on one (bins = stops). Interpolation between stops goes through
- * {@link parseColor}, so `#rgb`, `rgb(…)`, `oklch(…)`, and the `white` / `black`
- * keywords all mix.
+ * {@link readColor}, so `#rgb`, `rgb(…)`, `oklch(…)`, and the `white` / `black`
+ * keywords all mix here. The browser mixes any other CSS color, such as a named
+ * color, `hsl(…)`, or `var(…)`.
  */
 
 import { clamp } from './clamp'
 
-import { parseColor } from './contrast'
+import { readColor } from './contrast'
 
 /**
  * The color `t` (0–1) of the way along the ordered `stops`, interpolated in
  * sRGB. An exact stop is returned verbatim; a sample between two stops mixes
- * their channels and returns an `rgb(…)` string.
+ * their channels and returns an `rgb(…)` string. Where {@link readColor} cannot
+ * read a stop, it returns a `color-mix(…)` of the two stops instead.
  *
  * @remarks Out-of-range `t` clamps to `[0, 1]`; a single stop passes through
  * for any `t`.
@@ -45,8 +47,15 @@ export function sampleRange(stops: string[], t: number): string {
 
 	if (frac === 1) return hi
 
-	const [r1, g1, b1] = parseColor(lo)
-	const [r2, g2, b2] = parseColor(hi)
+	const from = readColor(lo)
+
+	const to = readColor(hi)
+
+	if (!from || !to) return `color-mix(in srgb, ${hi} ${Math.round(frac * 100)}%, ${lo})`
+
+	const [r1, g1, b1] = from
+
+	const [r2, g2, b2] = to
 
 	const mix = (a: number, b: number): number => Math.round((a + (b - a) * frac) * 255)
 
@@ -172,13 +181,17 @@ function quantileAt(sorted: number[], p: number): number {
 }
 
 /**
- * The `count - 1` interior cut points splitting `values` into `count`
+ * The interior cut points, at most `count - 1`, splitting `values` into `count`
  * equal-count (quantile) buckets: the value at each `i / count` quantile of the
  * sorted finite values. Empty when there is nothing to split (no finite values,
- * a flat domain, or `count < 2`), so the caller paints a single bin. Ties leave
- * repeated edges, the standard quantile-scale behavior. A heavily duplicated
- * value can therefore leave some buckets zero-width, rather than forcing an
- * even split that identical values can't honor.
+ * a flat domain, or `count < 2`), so the caller paints a single bin.
+ *
+ * The edges ascend, and each bucket holds a value. A value that many entries
+ * share can fill more than one bucket, and its edges then repeat. Such a value
+ * keeps one bucket: the repeated edge moves up to the next greater value, so
+ * that value starts the next bucket. An edge that then does not pass the edge
+ * before it drops, as does an edge that leaves no value in the bucket below it.
+ * `values` then has fewer than `count` buckets.
  *
  * @internal
  */
@@ -199,7 +212,54 @@ function sortedThresholds(sorted: number[], count: number): number[] {
 
 	if (count < 2 || first === undefined || first === last) return []
 
-	return Array.from({ length: count - 1 }, (_, i) => quantileAt(sorted, (i + 1) / count))
+	const thresholds: number[] = []
+
+	let floor = first
+
+	// The place of the first value of the bucket that the next edge closes.
+	let start = 0
+
+	for (let cut = 1; cut < count; cut++) {
+		const quantile = quantileAt(sorted, cut / count)
+
+		const edge =
+			quantile > floor ? quantile : sorted[firstIndex(sorted, (value) => value > quantile)]
+
+		if (edge === undefined || edge <= floor) continue
+
+		const next = firstIndex(sorted, (value) => value >= edge)
+
+		if (next === start) continue
+
+		thresholds.push(edge)
+
+		floor = edge
+
+		start = next
+	}
+
+	return thresholds
+}
+
+/**
+ * The first place in the ascending `sorted` whose value passes `test`, or its
+ * length with none. Each value after one that passes must pass too.
+ *
+ * @internal
+ */
+function firstIndex(sorted: number[], test: (value: number) => boolean): number {
+	let low = 0
+
+	let high = sorted.length
+
+	while (low < high) {
+		const middle = (low + high) >> 1
+
+		if (test(sorted[middle] as number)) high = middle
+		else low = middle + 1
+	}
+
+	return low
 }
 
 /**
@@ -249,8 +309,9 @@ export function resolveQuantileBins(
 	const thresholds = sortedThresholds(sorted, Math.max(1, bins ?? colorRange.length))
 
 	// The painted buckets are the edges the data actually produced: `min`, each
-	// threshold, `max`. A flat domain (no thresholds) is one bin, otherwise the
-	// requested count, so a color never maps onto a bucket the data can't fill.
+	// threshold, `max`. A flat domain (no thresholds) is one bin, otherwise at
+	// most the requested count. A color thus never maps onto a bucket the data
+	// can't fill.
 	const edges = [min, ...thresholds, max]
 
 	return {

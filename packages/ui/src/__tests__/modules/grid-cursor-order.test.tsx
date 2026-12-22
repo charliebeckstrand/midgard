@@ -1,7 +1,7 @@
 import '../setup/grid-modules'
 import { useLayoutEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import type { GridColumn } from '../../modules/grid'
+import type { GridColumn, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { act, fireEvent, renderUI, screen, within } from '../helpers'
 
@@ -623,5 +623,107 @@ describe('Grid cursor over master-detail rows', () => {
 		expect(grid).toHaveFocus()
 
 		expect(activeCell(grid)?.closest('tr')).toHaveAttribute('data-detail-row', '1')
+	})
+})
+
+describe('Grid cursor over a change of the body', () => {
+	const flatUi = (props: Partial<GridProps<Sale>> = {}) => (
+		<>
+			<Grid columns={columns} rows={sales} getKey={getKey} navigable {...props} />
+			<button type="button">Outside</button>
+		</>
+	)
+
+	const grouped = { groupBy: { value: 'region' } } as const
+
+	const readGrid = () => screen.getByText('Region').closest('table') as HTMLElement
+
+	const seatOn = (text: string) =>
+		fireEvent.mouseDown(screen.getByText(text).closest('td') as HTMLElement)
+
+	const leave = () => act(() => screen.getByRole('button', { name: 'Outside' }).focus())
+
+	it.each([
+		['a grouped grid that becomes flat', grouped, {}],
+		['a flat grid that becomes grouped', {}, grouped],
+	])('comes back to the data row that it left in %s', (_, before, after) => {
+		const view = renderUI(flatUi(before))
+
+		seatOn('30 units')
+
+		leave()
+
+		view.rerender(flatUi(after))
+
+		act(() => readGrid().focus())
+
+		expect(activeCell(readGrid())).toHaveTextContent('30 units')
+	})
+
+	it('comes back to the first cell when it left a group header and the grid becomes flat', () => {
+		const view = renderUI(flatUi(grouped))
+
+		const header = readGrid().querySelectorAll('tr[data-group-row]')[1]?.querySelector('td')
+
+		fireEvent.mouseDown(header as HTMLElement)
+
+		leave()
+
+		view.rerender(flatUi())
+
+		act(() => readGrid().focus())
+
+		expect(activeCell(readGrid())).toBe(screen.getAllByRole('gridcell')[0])
+	})
+
+	it('comes back to its last cell, not to the cell of an earlier visit, after a load', () => {
+		const view = renderUI(flatUi(grouped))
+
+		seatOn('10 units')
+
+		leave()
+
+		act(() => readGrid().focus())
+
+		seatOn('20 units')
+
+		view.rerender(flatUi({ ...grouped, loading: true }))
+
+		view.rerender(flatUi(grouped))
+
+		press(readGrid(), 'ArrowDown')
+
+		expect(activeCell(readGrid())).toHaveTextContent('20 units')
+	})
+
+	it('follows its column when a new order moves its row in the same change', () => {
+		const ui = (order: string[], rows: Sale[]) =>
+			flatUi({ expandable: { render: () => 'Detail' }, columnOrder: { value: order }, rows })
+
+		const view = renderUI(ui(['region', 'units'], sales))
+
+		seatOn('10 units')
+
+		view.rerender(ui(['units', 'region'], [...sales].reverse()))
+
+		expect(activeCell(readGrid())).toHaveTextContent('10 units')
+	})
+
+	it('reports the row that takes the place of a removed row in a master-detail grid', () => {
+		const onActiveCellChange = vi.fn()
+
+		const props = { expandable: { render: () => 'Detail' }, onActiveCellChange }
+
+		const view = renderUI(flatUi(props))
+
+		seatOn('10 units')
+
+		view.rerender(flatUi({ ...props, rows: sales.slice(1) }))
+
+		expect(activeCell(readGrid())).toHaveTextContent('30 units')
+
+		expect(onActiveCellChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({ rowKey: 2, columnId: 'units' }),
+		)
 	})
 })

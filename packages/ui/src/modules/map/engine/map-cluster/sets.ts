@@ -64,8 +64,8 @@ export type MapSharedCluster = {
 	/** How many dots the summary holds, over all its parts. */
 	count: number
 	/**
-	 * Where the keyboard cursor stands on the summary, in lon/lat: the center of
-	 * all its dots.
+	 * Where the keyboard cursor stands on the summary, in lon/lat: the position of
+	 * the dot nearest the center of all its dots (`clusterAnchor`).
 	 */
 	anchor: () => LngLat
 }

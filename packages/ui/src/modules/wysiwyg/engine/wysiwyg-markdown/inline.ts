@@ -1,4 +1,6 @@
-import type { Mark, MarkType, Node } from 'prosemirror-model'
+import type { MarkType, Node } from 'prosemirror-model'
+import { Mark } from 'prosemirror-model'
+import { lex } from '../../../../components/markdown/markdown-lex'
 import { schema } from '../wysiwyg-schema'
 import type { WysiwygDocMark } from './doc'
 import { markdownDoc } from './doc'
@@ -29,12 +31,26 @@ export function longestRun(text: string, char: string): number {
 	return longest
 }
 
-/** An inline node with the marks that the walk has not yet written. @internal */
-type Item = { node: Node; marks: readonly Mark[] }
+/**
+ * A run of text nodes side by side that differ only in their range. A range
+ * writes no delimiter, so the reader reads them as one text.
+ *
+ * @internal
+ */
+type TextRun = { text: string }
+
+/**
+ * An inline node with the marks that the walk has not yet written, and its
+ * offset in its run of text.
+ *
+ * @internal
+ */
+type Item = { node: Node; marks: readonly Mark[]; textRun: TextRun; at: number }
 
 /**
  * The state of the walk over a textblock. `start` tells whether the next text
- * starts a line, where a block marker would count. `link` tells whether the
+ * starts a line, where a block marker would count: the first line of the block,
+ * or a line after a break. `link` tells whether the
  * walk is in the text of a link. `links` counts the links that the walk
  * wrote. `urls` holds each bare URL with its offset in the output and the
  * index of its link, and `angle` when it must take angle brackets.
@@ -47,13 +63,14 @@ type Item = { node: Node; marks: readonly Mark[] }
  * outer span holds with more, or `''`. `family` is the delimiter of the
  * strong or em span that the walk writes next (see {@link families}).
  * `leading` tells whether the walk is in a span that has written only white
- * space and line breaks. `depth` counts the runs that hold the walk, so the
- * run of the whole textblock is at depth 1.
+ * space and line breaks. `escaped` holds the written form of each character of
+ * the {@link TextRun} that the walk is in. `depth` counts the runs that hold
+ * the walk, so the run of the whole textblock is at depth 1.
  *
  * @internal
  */
 type Line = {
-	start: boolean
+	start: 'block' | 'break' | false
 	link: boolean
 	ranges: RangeMarks | undefined
 	links: number
@@ -63,6 +80,7 @@ type Line = {
 	outer: string
 	family: Family
 	leading: boolean
+	escaped: readonly string[]
 	depth: number
 }
 
@@ -87,10 +105,19 @@ export function inline(textblock: Node, ranges: RangeMarks | undefined): string 
 		if (!(isBlank(node) && children.at(-1)?.type === schema.nodes.hard_break)) children.push(node)
 	})
 
-	const items: Item[] = children.map((node, index) => ({
-		node,
-		marks: node.type === schema.nodes.hard_break ? breakMarks(children, index) : node.marks,
-	}))
+	let textRun: TextRun = { text: '' }
+
+	const items: Item[] = children.map((node, index) => {
+		if (!sharesTextRun(children[index - 1], node)) textRun = { text: '' }
+
+		const at = textRun.text.length
+
+		textRun.text += node.text ?? ''
+
+		const marks = node.type === schema.nodes.hard_break ? breakMarks(children, index) : node.marks
+
+		return { node, marks, textRun, at }
+	})
 
 	for (;;) {
 		let last = items.length - 1
@@ -103,7 +130,7 @@ export function inline(textblock: Node, ranges: RangeMarks | undefined): string 
 	}
 
 	const line: Line = {
-		start: true,
+		start: 'block',
 		link: false,
 		ranges,
 		links: 0,
@@ -113,6 +140,7 @@ export function inline(textblock: Node, ranges: RangeMarks | undefined): string 
 		outer: '',
 		family: '*',
 		leading: false,
+		escaped: [],
 		depth: 0,
 	}
 
@@ -133,13 +161,24 @@ export function inline(textblock: Node, ranges: RangeMarks | undefined): string 
 	return out
 }
 
+/** Whether two nodes side by side are text of one {@link TextRun}. @internal */
+function sharesTextRun(before: Node | undefined, node: Node): boolean {
+	const { range } = schema.marks
+
+	return (
+		before?.isText === true &&
+		node.isText &&
+		Mark.sameSet(range.removeFromSet(before.marks), range.removeFromSet(node.marks))
+	)
+}
+
 /**
  * The written text without the edge marks of the ranges, which go before the
  * Markdown is read.
  *
  * @internal
  */
-function plain(text: string, ranges: RangeMarks | undefined): string {
+export function plain(text: string, ranges: RangeMarks | undefined): string {
 	return ranges ? text.replaceAll(ranges.open, '').replaceAll(ranges.close, '') : text
 }
 
@@ -436,7 +475,7 @@ function write(
 
 	const mark = item.marks[0]
 
-	if (!mark) return { out, written: leaf(item.node, line), end: index + 1 }
+	if (!mark) return { out, written: leaf(item, line), end: index + 1 }
 
 	const end = spanEnd(items, index, mark)
 
@@ -626,30 +665,53 @@ function lastBang(out: string, ranges: RangeMarks | undefined): number {
 	return out[at] === '!' ? at : -1
 }
 
+/**
+ * A space as a reference. Before an HTML tag at the start of a line, it keeps
+ * the line in the paragraph. A message does not show white space there.
+ *
+ * @internal
+ */
+export const KEPT_SPACE = '&#32;'
+
+/**
+ * Whether the reader starts an HTML block at a line of a paragraph that starts
+ * with `source`, such as `<div>`. The text after the tag would then be its source.
+ *
+ * @internal
+ */
+function interrupts(source: string): boolean {
+	return source.startsWith('<') && lex(`_\n${source}`)[1]?.type === 'html'
+}
+
 /** @internal */
-function leaf(node: Node, line: Line): string {
+function leaf({ node, textRun, at }: Item, line: Line): string {
 	if (node.type === schema.nodes.hard_break) {
-		line.start = true
+		line.start = 'break'
 
 		return '\\\n'
 	}
 
 	if (node.type === schema.nodes.raw_inline) {
+		const { source } = node.attrs
+
+		const kept = line.start === 'break' && !line.leading && interrupts(source)
+
 		line.start = false
 
 		line.leading = false
 
-		return node.attrs.source
+		return kept ? KEPT_SPACE + source : source
 	}
 
 	// The white space and the line breaks at the start of a span go before its
 	// opening delimiter. White space after a break then goes, but the text
 	// after it is after the delimiter, so a block marker in it does not count.
-	const value = node.text ?? ''
+	if (at === 0)
+		line.escaped = escapeText(textRun.text, line.start !== false && !line.leading, line.link)
 
-	const source = line.start && line.leading ? value.replace(/^\s+/, '') : value
+	const written = line.escaped.slice(at, at + node.nodeSize).join('')
 
-	const text = escapeText(source, line.start && !line.leading, line.link)
+	const text = line.start && line.leading ? written.replace(/^\s+/, '') : written
 
 	if (text !== '') line.start = false
 

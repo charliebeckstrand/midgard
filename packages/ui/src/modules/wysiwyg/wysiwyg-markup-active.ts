@@ -32,14 +32,15 @@ const MARK_OF_TAG: ReadonlyMap<string, string> = new Map(
 type Leaf = { text: string | null; start: number; end: number; marks: ReadonlySet<string> }
 
 /**
- * A text block of the doc, as the active tests read it: its heading level (`0`
- * for a paragraph, `null` for a code block), the nearest list around it, a
- * quote around it, and its leaves.
+ * A block of the doc with no block in it, as the active tests read it: its
+ * heading level, the nearest list around it, a quote around it, and its leaves.
+ * The level is `0` for a paragraph, `null` for a code block, and `undefined` for
+ * an atom, such as a rule or a `raw` block, which has no leaves.
  *
  * @internal
  */
 type Block = {
-	level: number | null
+	level: number | null | undefined
 	list: 'ul' | 'ol' | null
 	quote: boolean
 	leaves: readonly Leaf[]
@@ -245,19 +246,38 @@ function elementMarks(node: Node, content: Element): ReadonlySet<string> {
 	return marks
 }
 
-/** The text blocks of the markup of `root`. @internal */
-function markupBlocks(root: Element): Block[] {
-	return textBlocks(root).map((content) => ({
-		level: elementLevel(content),
+/** The elements of a block atom in the markup. @internal */
+const ATOM = 'hr, pre[data-raw]'
+
+/** The {@link Block} of the content element of a text block, or of a block atom, in the markup. @internal */
+function markupBlock(root: Element, content: Element): Block {
+	const isAtom = content.matches(ATOM)
+
+	const leaves = isAtom ? [] : readBlock(content).leaves
+
+	return {
+		level: isAtom ? undefined : elementLevel(content),
 		list: (around(root, content, 'ul, ol')?.localName as 'ul' | 'ol' | undefined) ?? null,
 		quote: around(root, content, 'blockquote') !== null,
-		leaves: readBlock(content).leaves.map(({ node, text, start, end }) => ({
+		leaves: leaves.map(({ node, text, start, end }) => ({
 			text,
 			start,
 			end,
 			marks: elementMarks(node, content),
 		})),
-	}))
+	}
+}
+
+/**
+ * The elements where the editor puts its selection when it loads: the first
+ * block atom alone when it is before each text block, or the text blocks.
+ *
+ * @internal
+ */
+function startBlocks(root: Element): Element[] {
+	const first = root.querySelector('p, h1, h2, h3, h4, h5, h6, pre, hr')
+
+	return first?.matches(ATOM) ? [first] : textBlocks(root)
 }
 
 /** The leaves of a text block of a doc. @internal */
@@ -278,19 +298,21 @@ function docLeaves(textblock: WysiwygDocNode): Leaf[] {
 /** The list of each list node type. @internal */
 const DOC_LISTS: Readonly<Record<string, 'ul' | 'ol'>> = { bullet_list: 'ul', ordered_list: 'ol' }
 
-/** The heading level of a text block of a doc. @internal */
-function docLevel(textblock: WysiwygDocNode): number | null {
-	if (textblock.type === 'paragraph') return 0
+/** The level of a {@link Block} of a doc. @internal */
+function docLevel(node: WysiwygDocNode): Block['level'] {
+	if (node.type === 'paragraph') return 0
 
-	return textblock.type === 'heading' ? Number(textblock.attrs?.level) : null
+	if (node.type === 'code_block') return null
+
+	return node.type === 'heading' ? Number(node.attrs?.level) : undefined
 }
 
-/** The text blocks of a doc, in their order. @internal */
+/** The text blocks and the block atoms of a doc, in their order. @internal */
 function docBlocks(
 	node: WysiwygDocNode,
 	around: Pick<Block, 'list' | 'quote'> = { list: null, quote: false },
 ): Block[] {
-	if (textblockTypes.has(node.type)) {
+	if (textblockTypes.has(node.type) || !node.content) {
 		return [{ ...around, level: docLevel(node), leaves: docLeaves(node) }]
 	}
 
@@ -306,15 +328,23 @@ function docBlocks(
  * Whether an action is on at the selection of the markup of a field before
  * the editor loads, as the editor gives it when it loads. The toolbar thus
  * shows the state of the editor from the first paint. When the selection is
- * not in the markup, it is a caret at the start of the doc, as the editor puts
- * it.
+ * not in the markup, it is at the start of the doc, as the editor puts it: a
+ * caret in the first text block, or the block atom before it.
  *
  * @remarks It imports no ProseMirror, so the engine stays out of the bundle of
  * the first paint.
  * @internal
  */
 export function markupActive(root: Element, action: WysiwygAction): boolean {
-	return isActive(markupBlocks(root), readSelection(root), action)
+	const selection = readSelection(root)
+
+	const contents = selection.anchor && selection.head ? textBlocks(root) : startBlocks(root)
+
+	return isActive(
+		contents.map((content) => markupBlock(root, content)),
+		selection,
+		action,
+	)
 }
 
 /**

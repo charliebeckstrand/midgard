@@ -12,7 +12,6 @@ import type {
 	Shift,
 } from '../../../core/rasterize-element'
 import {
-	KEEP_ALL,
 	drawClone,
 	freezeStyleTree,
 	paintsNothing,
@@ -28,6 +27,9 @@ export type ChartImageType = RasterImageType
 /** The chart's legend containers, pruned from the clone when an image export drops the legend. @internal */
 const LEGEND_SELECTOR =
 	'[data-slot="chart-legend"],[data-slot="heatmap-legend-box"],[data-slot="map-legend-box"]'
+
+/** The buttons that a chart draws on itself. An image is not live, so no export keeps them. @internal */
+const CONTROL_SELECTOR = '[data-slot="chart-actions"],[data-slot="chart-menu-button"]'
 
 /** The plot regions. The first SVG in each is the drawing that an export without the legend keeps. @internal */
 const PLOT_SELECTOR = '[data-slot="chart-plot"],[data-slot="map-plot"]'
@@ -150,15 +152,21 @@ function closeBand(box: Element, shifts: Map<Element, Shift>): void {
 	}
 }
 
-/** Plans an export without the legend: the legend boxes to prune, and the moves that close their bands. @internal */
-function planWithoutLegend(root: HTMLElement): CapturePlan {
-	const pruned = legendBoxes(root)
+/**
+ * Plans an export: the boxes to prune, and the moves that close their bands. It
+ * prunes the buttons of the chart, whose place stays empty. Without the legend,
+ * it also prunes each legend box and closes the band that the box leaves.
+ *
+ * @internal
+ */
+function planCapture(root: HTMLElement, includeLegend: boolean): CapturePlan {
+	const legends = includeLegend ? [] : legendBoxes(root)
 
 	const shifts = new Map<Element, Shift>()
 
-	for (const box of pruned) closeBand(box, shifts)
+	for (const box of legends) closeBand(box, shifts)
 
-	return { pruned, shifts }
+	return { pruned: new Set([...legends, ...root.querySelectorAll(CONTROL_SELECTOR)]), shifts }
 }
 
 /** Tells whether `element` is in a pruned box of `plan`, below `root`. @internal */
@@ -277,7 +285,8 @@ function drawnBox(root: HTMLElement, plan: CapturePlan, full: CaptureBox): Captu
  * Prepares the capture of a chart for an image export. It is the synchronous
  * half of {@link rasterizeImage}. It reads the live chart and writes nothing
  * to it. It clones the root and freezes the computed style of each node onto the
- * clone. It drops each node that paints nothing, such as the hidden data table.
+ * clone. It drops each node that paints nothing, such as the hidden data table,
+ * and the buttons of the chart.
  * The clone of the root has no margin, so it fills the box from its origin.
  *
  * Without the legend, it prunes each legend box from the clone and closes the
@@ -298,7 +307,7 @@ export function prepareCapture(root: HTMLElement, includeLegend: boolean): Chart
 		height: Math.max(1, Math.round(rect.height)),
 	}
 
-	const plan = includeLegend ? KEEP_ALL : planWithoutLegend(root)
+	const plan = planCapture(root, includeLegend)
 
 	const box = includeLegend ? full : (drawnBox(root, plan, full) ?? full)
 

@@ -9,6 +9,27 @@ const START: LngLat = [2, 2]
 const END: LngLat = [28, 8]
 
 describe('MapMarker', () => {
+	it('lets the map go when the pointed marker loses both pins', () => {
+		// Mercator puts the south pole at infinity, so a pin there has no image.
+		const plat = (start: [number, number], end: [number, number]) =>
+			overlayPlat(<MapMarker label="Run" start={start} end={end} />)
+
+		const { container, rerender } = renderUI(plat([5, 5], [25, 5]))
+
+		fireEvent.pointerEnter(bySlot(container, 'map-marker-hit') as Element, {
+			clientX: 200,
+			clientY: 30,
+		})
+
+		expect(bySlot(container, 'tooltip-content')?.textContent).toContain('Run')
+
+		rerender(plat([0, -90], [0, -90]))
+
+		expect(bySlot(container, 'map-marker')).toBeNull()
+
+		expect(bySlot(container, 'tooltip-content')).toBeNull()
+	})
+
 	it('draws solid origin and destination pins and the connector between them', () => {
 		const { container } = renderUI(overlayPlat(<MapMarker label="A → C" start={START} end={END} />))
 

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { hasContent } from '../../utilities/children'
 import { createValueStore } from '../../utilities/emitter'
+import { callEach } from '../../utilities/listener-registry'
 import { randomId } from '../../utilities/random-id'
 import type { ToastContextValue, ToastViewportContextValue } from './context'
 import { ToastContext, ToastViewportContext } from './context'
@@ -27,6 +28,15 @@ export type ToastProviderProps = {
 	 * @defaultValue 5
 	 */
 	max?: number
+}
+
+/**
+ * Calls the `onDismiss` of `toast`. A consumer that throws does not stop the
+ * countdowns or the exits of the other toasts (`callEach`).
+ * @internal
+ */
+function reportDismiss({ onDismiss }: ToastData, reason: ToastDismissReason) {
+	if (onDismiss) callEach([onDismiss], reason)
 }
 
 /**
@@ -66,13 +76,16 @@ export function ToastProvider({ children, duration = 5000, max = 5 }: ToastProvi
 	/*
 	 * `dismissed` is the latch. It is written once, in `dismiss` below, at the moment a
 	 * toast starts leaving, and it rides the toast rather than a parallel register.
-	 * The second `dismiss` of a departure, and the queue removing a toast that
-	 * `dismiss` already marked, both find it set and stay quiet.
+	 * A marked toast can share its id with a new toast until its mark commits, so
+	 * each search by id takes the live toast only.
 	 */
-	const handleRemove = useCallback((toast: ToastData) => {
-		// The queue is the timeout exit; the other three routes report from `dismiss`.
-		if (!toast.dismissed) toast.onDismiss?.('timeout')
-	}, [])
+	const findLive = useCallback(
+		(id: string) => store.get().find((item) => item.id === id && !item.dismissed),
+		[store],
+	)
+
+	// The queue is the timeout exit; the other three routes report from `dismiss`.
+	const handleRemove = useCallback((toast: ToastData) => reportDismiss(toast, 'timeout'), [])
 
 	const { start, stop, unqueue, exited } = useToastQueue(store, shown, handleRemove)
 
@@ -94,25 +107,23 @@ export function ToastProvider({ children, duration = 5000, max = 5 }: ToastProvi
 
 	const dismiss = useCallback(
 		(id: string, reason: ToastDismissReason = 'dismissed') => {
-			const toast = store.get().find((item) => item.id === id)
+			const toast = findLive(id)
 
-			if (!toast) return
+			if (!toast) return remove(id)
 
-			if (toast.dismissed) return remove(id)
-
-			store.set(store.get().map((item) => (item.id === id ? { ...item, dismissed: true } : item)))
+			store.set(store.get().map((item) => (item === toast ? { ...item, dismissed: true } : item)))
 
 			// After the mark, so a consumer that dismisses from inside its own handler
 			// re-finds a marked toast and takes the removal branch instead of reporting
 			// a second time.
-			toast.onDismiss?.(reason)
+			reportDismiss(toast, reason)
 
 			// A viewport that shows the toast commits the mark first, so the toast
 			// leaves with the exit of a dismissal (`marked`). With no such viewport,
 			// the toast goes at once.
 			if (!shown(id)) remove(id)
 		},
-		[store, shown, remove],
+		[store, findLive, shown, remove],
 	)
 
 	// A viewport shows the toast `id`, until the returned call. When the last
@@ -143,6 +154,9 @@ export function ToastProvider({ children, duration = 5000, max = 5 }: ToastProvi
 		[remove, exited],
 	)
 
+	// The number of the last item that a toast got.
+	const itemRef = useRef(0)
+
 	const toast = useCallback(
 		(data: ToastInput) => {
 			const id = data.id ?? randomId()
@@ -160,25 +174,33 @@ export function ToastProvider({ children, duration = 5000, max = 5 }: ToastProvi
 			// the place of an earlier toast whose time was up under the same id.
 			unqueue(id)
 
-			const live = store.get().find((item) => item.id === id && !item.dismissed)
+			const live = findLive(id)
 
 			if (live) {
 				// A call with the id of a live toast replaces that toast in place, so the
 				// toast keeps its place and its key. Its countdown starts again. The node
 				// stays, so a screen reader does not speak the new text by itself. The
 				// revision tells the toast to speak it.
-				const replaced: ToastData = { ...next, revision: (live.revision ?? 0) + 1 }
+				const replaced: ToastData = {
+					...next,
+					item: live.item,
+					revision: (live.revision ?? 0) + 1,
+				}
 
-				store.set(store.get().map((item) => (item.id === id ? replaced : item)))
+				store.set(store.get().map((item) => (item === live ? replaced : item)))
 
 				arm(id, next.duration)
 
 				return id
 			}
 
-			// A toast that leaves under the same id has reported its exit. The new toast
-			// takes its place at once, so two entries never share a key.
-			store.set([...store.get().filter((item) => item.id !== id), next])
+			// The new toast gets an item of its own, so it shows at its own height and
+			// speaks its text. A toast that leaves under the same id stays in the list
+			// until its item commits the mark, because the mark moves the focus out of
+			// that item (`ToastAlert`).
+			itemRef.current += 1
+
+			store.set([...store.get(), { ...next, item: itemRef.current }])
 
 			if (max > 0) {
 				const active = store.get().filter((item) => !item.dismissed)
@@ -192,18 +214,21 @@ export function ToastProvider({ children, duration = 5000, max = 5 }: ToastProvi
 
 			return id
 		},
-		[store, max, duration, arm, dismiss, unqueue],
+		[store, findLive, max, duration, arm, dismiss, unqueue],
 	)
 
 	const resetToast = useCallback(
 		(id: string) => {
-			const target = store.get().find((item) => item.id === id)
+			const target = findLive(id)
 
-			if (!target || target.dismissed) return
+			if (!target) return
+
+			// The time of the toast can be up while it waits in the exit queue.
+			unqueue(id)
 
 			arm(id, target.duration)
 		},
-		[store, arm],
+		[findLive, arm, unqueue],
 	)
 
 	// A closure of its own, with one parameter. A caller that passes `dismiss` by reference,

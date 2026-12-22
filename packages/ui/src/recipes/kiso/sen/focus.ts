@@ -263,10 +263,10 @@ export const focus = {
 		 * accent also gives that fallback the width and the offset of the mark.
 		 */
 		ring: [
-			'focus-visible:ring-violet-600',
+			...mode('focus-visible:ring-violet-600', 'dark:focus-visible:ring-violet-500'),
 			'forced-colors:focus-visible:outline-4 forced-colors:focus-visible:-outline-offset-4',
 		],
 		/** Violet accent for a lifted host whose indicator is an outset outline. */
-		outline: ['focus-visible:outline-violet-600'],
+		outline: mode('focus-visible:outline-violet-600', 'dark:focus-visible:outline-violet-500'),
 	},
 } as const

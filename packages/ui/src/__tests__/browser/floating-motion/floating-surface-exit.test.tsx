@@ -9,7 +9,14 @@ import { ReducedMotionContext } from '../../../primitives/motion/context'
 import { createFixedStore } from '../../../utilities/emitter'
 import { fireEvent, renderUI, screen, waitFor } from '../../helpers'
 import { getCenter } from '../../helpers/geometry/box'
-import { EXIT_MOTION_CASES, expectExiting, focusedElement, gone, hits } from '../helpers/exit'
+import {
+	EXIT_MOTION_CASES,
+	expectExiting,
+	focusedElement,
+	gone,
+	hits,
+	holdExit,
+} from '../helpers/exit'
 
 /**
  * A closed floating surface stays on screen for its exit, and `AnimatePresence`
@@ -23,7 +30,9 @@ import { EXIT_MOTION_CASES, expectExiting, focusedElement, gone, hits } from '..
  *
  * Most closes go through `fireEvent`, which commits in the same task, so the
  * checks run inside the exit. A `userEvent` call is a round trip to the browser
- * process, and under load it can take more time than the exit.
+ * process, and under load it can take more time than the exit. Thus the case that
+ * closes with `userEvent` and then checks inside the exit holds the exit
+ * ({@link holdExit}).
  */
 const row = (name: string) => screen.getByRole('menuitem', { name })
 
@@ -233,6 +242,8 @@ describe('a dropdown menu in its exit (real engine, real Motion)', () => {
 
 		expect(row('Edit')).toHaveFocus()
 
+		const release = holdExit(panel)
+
 		await userEvent.keyboard('{Enter}')
 
 		expect(onEdit).toHaveBeenCalledOnce()
@@ -242,6 +253,8 @@ describe('a dropdown menu in its exit (real engine, real Motion)', () => {
 		expect(trigger).toHaveFocus()
 
 		expect(hits(row('Duplicate'))).toBe(false)
+
+		release()
 
 		await gone(panel)
 

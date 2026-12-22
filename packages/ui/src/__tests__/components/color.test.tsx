@@ -526,7 +526,69 @@ describe('ColorPanel', () => {
 		expect(warn).not.toHaveBeenCalled()
 	})
 
-	it('commits a shorthand hex only on blur, not while the digits are typed', () => {
+	it('commits a shorthand hex on Enter, before a form submits', async () => {
+		const onValueChange = vi.fn()
+
+		const { container } = renderUI(
+			<ColorPanel defaultValue="#3b82f6" onValueChange={onValueChange} />,
+		)
+
+		const hex = getSlot<HTMLInputElement>(container, 'color-hex-input')
+
+		const user = setupUser()
+
+		await user.clear(hex)
+
+		await user.type(hex, 'abc')
+
+		expect(onValueChange).not.toHaveBeenCalled()
+
+		await user.keyboard('{Enter}')
+
+		expect(onValueChange.mock.calls).toEqual([['#aabbcc']])
+
+		expect(hex).toHaveValue('aabbcc')
+
+		// An incomplete hex commits nothing and stays for the reader to finish.
+		await user.clear(hex)
+
+		await user.type(hex, '12345{Enter}')
+
+		expect(hex).toHaveValue('12345')
+
+		expect(onValueChange).toHaveBeenCalledOnce()
+	})
+
+	it('keeps a hex draft when the window loses the focus and gets it back', async () => {
+		const onValueChange = vi.fn()
+
+		const { container } = renderUI(
+			<ColorPanel defaultValue="#3b82f6" onValueChange={onValueChange} />,
+		)
+
+		const hex = getSlot<HTMLInputElement>(container, 'color-hex-input')
+
+		const user = setupUser()
+
+		await user.clear(hex)
+
+		await user.type(hex, 'abc')
+
+		// The window blurs the input, which stays the active element.
+		fireEvent.blur(hex)
+
+		fireEvent.focus(hex)
+
+		expect(onValueChange).not.toHaveBeenCalled()
+
+		expect(hex).toHaveValue('abc')
+
+		await user.tab()
+
+		expect(onValueChange.mock.calls).toEqual([['#aabbcc']])
+	})
+
+	it('commits a shorthand hex when the entry closes, not while the digits are typed', () => {
 		const onValueChange = vi.fn()
 
 		const { container } = renderUI(
@@ -560,8 +622,8 @@ describe('ColorPanel', () => {
 	})
 
 	// A space around a shorthand does not make it a full hex, so it still
-	// waits for the blur.
-	it('commits a shorthand with a space around it only on blur', () => {
+	// waits for the close of the entry.
+	it('commits a shorthand with a space around it when the entry closes', () => {
 		const onValueChange = vi.fn()
 
 		const { container } = renderUI(

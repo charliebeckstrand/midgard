@@ -87,6 +87,7 @@ export function MapRoute({ stops, path, ...shared }: MapRouteProps) {
 			kind: 'route',
 			swatch: OVERLAY_SWATCH.route,
 			stops: anchor,
+			drawn,
 		})
 
 	if (hidden || !drawn) return null

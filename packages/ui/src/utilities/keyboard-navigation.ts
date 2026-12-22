@@ -34,6 +34,18 @@ export function isActivationKey(key: string): boolean {
 	return key === 'Enter' || key === ' '
 }
 
+/**
+ * Whether `event` is an auto-repeat of Enter or Space. A held key repeats, and
+ * a key that moves the focus sends its repeats to the element that takes it. An
+ * element that toggles, chooses, or removes on these keys acts once for each
+ * press, so it cancels the repeats and does nothing.
+ *
+ * @internal
+ */
+export function isHeldActivation(event: { key: string; repeat: boolean }): boolean {
+	return event.repeat && isActivationKey(event.key)
+}
+
 /** Cross-axis arrow delta for an orientation: the pair the main axis doesn't use. @internal */
 export function crossAxisDelta(key: string, orientation: Orientation): number | null {
 	return orientation === 'vertical'

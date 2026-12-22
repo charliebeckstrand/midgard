@@ -31,55 +31,75 @@ export function keepReferences(text: string): string {
 }
 
 /**
- * Plain text with each character that would read as Markdown escaped. At the
- * start of a line, a block marker, such as `#`, `>`, `-`, or `1.`, is escaped
- * too. So is a run of `-` or `=`, because after a line break it can underline
- * the line before it as a heading, or make a rule. A `|`, and a `:` or a run
- * of `-` before a `:` or a `|`, take an escape too. After a line break, each
- * can start the delimiter row of a table.
- *
- * Whitespace at the start of a line goes. A message does not show it, and no
- * escape keeps it: before a marker, it lets the marker count, and four spaces
- * or a tab make a code block.
+ * The characters that take an escape in each text. Each rule of this file ends
+ * its match at the character that takes the escape.
  *
  * @internal
  */
-export function escapeText(text: string, lineStart: boolean, link: boolean): string {
-	let out = text
-		.replace(/\n/g, ' ')
-		.replace(/[\\`*[\]~]/g, '\\$&')
-		// A `<` can open HTML or an autolink, such as an email address that a
-		// code span ends, and the text after it can be in the next node.
-		.replace(/</g, '\\<')
-		.replace(/&(?=#?\w+;)/g, '\\&')
-		// An underscore inside a word does not open emphasis, so only one at the
-		// edge of a word needs the escape.
-		.replace(/_/g, (match, at: number, all: string) =>
-			isWordChar(all[at - 1]) && isWordChar(all[at + 1]) ? match : '\\_',
-		)
+const SYNTAX = [
+	// A `<` can open HTML or an autolink, such as an email address that a
+	// code span ends, and the text after it can be in the next node.
+	/[\\`*[\]~<]/g,
+	/&(?=#?\w+;)/g,
+	// An underscore inside a word does not open emphasis, so only one at the
+	// edge of a word needs the escape.
+	/(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu,
+]
 
-	// The reader can read `\[a\](b)` in the text of a link as a link in it, and
-	// then the outer link is text. Out of a link, the reader links a bare URL,
-	// a `www.` address, and an email address, so each takes an escape where it
-	// starts. In the text of a link, the reader links none of them.
-	out = link
-		? out.replace(/[()]/g, '\\$&')
-		: out
-				.replace(/:(?=\/\/)/g, '\\:')
-				.replace(/www\./g, 'www\\.')
-				.replace(/@(?=[\w-]+(?:\.[\w-]*[A-Za-z0-9])+)/g, '\\@')
+/**
+ * Out of a link, the reader links a bare URL, a `www.` address, and an email
+ * address, so each takes an escape where it starts. In the text of a link, the
+ * reader links none of them.
+ *
+ * @internal
+ */
+const ADDRESSES = [/:(?=\/\/)/g, /www\./g, /@(?=[\w-]+(?:\.[\w-]*[A-Za-z0-9])+)/g]
 
-	if (lineStart) {
-		out = out
-			.replace(/^[ \t]+/, '')
-			.replace(/^>|^\||^:(?=-)|^(#{1,6}|\+|=+)(?=\s|$)|^-+(?=[\s:|]|$)/, '\\$&')
-			.replace(/^(\d{1,9})([.)])(?=\s|$)/, '$1\\$2')
+/**
+ * The reader can read `\[a\](b)` in the text of a link as a link in it, and
+ * then the outer link is text.
+ *
+ * @internal
+ */
+const LINK_SYNTAX = [/[()]/g]
+
+/** The block markers at the start of a line. @internal */
+const MARKERS = [
+	/^[ \t]*(?:[>|]|:(?=-)|#(?=#{0,5}(?:\s|$))|\+(?=\s|$)|=(?==*(?:\s|$))|-(?=-*(?:[\s:|]|$)))/g,
+	/^[ \t]*\d{1,9}[.)](?=\s|$)/g,
+]
+
+/**
+ * Plain text with each character that would read as Markdown escaped, as the
+ * written form of each of its characters. At the start of a line, a block
+ * marker, such as `#`, `>`, `-`, or `1.`, is escaped too. So is a run of `-` or
+ * `=`, because after a line break it can underline the line before it as a
+ * heading, or make a rule. A `|`, and a `:` or a run of `-` before a `:` or a
+ * `|`, take an escape too. After a line break, each can start the delimiter row
+ * of a table.
+ *
+ * Whitespace at the start of a line goes, so its written form is empty. A
+ * message does not show it, and no escape keeps it: before a marker, it lets
+ * the marker count, and four spaces or a tab make a code block.
+ *
+ * @internal
+ */
+export function escapeText(text: string, lineStart: boolean, link: boolean): string[] {
+	const source = text.replace(/\n/g, ' ')
+
+	const out = source.split('')
+
+	const rules = [...SYNTAX, ...(link ? LINK_SYNTAX : ADDRESSES), ...(lineStart ? MARKERS : [])]
+
+	for (const rule of rules) {
+		for (const match of source.matchAll(rule)) {
+			const at = match.index + match[0].length - 1
+
+			out[at] = `\\${source[at]}`
+		}
 	}
 
-	return out
-}
+	if (lineStart) out.fill('', 0, source.search(/[^ \t]|$/))
 
-/** @internal */
-function isWordChar(char: string | undefined): boolean {
-	return char !== undefined && /[\p{L}\p{N}]/u.test(char)
+	return out
 }

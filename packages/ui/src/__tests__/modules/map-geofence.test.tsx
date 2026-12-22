@@ -21,6 +21,31 @@ const ZONE: LngLat[] = [
 ]
 
 describe('MapGeofence', () => {
+	it('lets the map go when the pointed zone loses its area', () => {
+		const plat = (area: LngLat[][][]) =>
+			overlayPlat(
+				<>
+					<MapGeofence label="Covered" area={area} />
+
+					<MapPoint label="Yard" at={[25, 5]} />
+				</>,
+			)
+
+		const { container, rerender } = renderUI(plat([[ZONE]]))
+
+		fireEvent.pointerEnter(getSlot(container, 'map-geofence-hit'), { clientX: 100, clientY: 30 })
+
+		expect(bySlot(container, 'tooltip-content')?.textContent).toContain('Covered')
+
+		rerender(plat([]))
+
+		expect(bySlot(container, 'map-geofence')).toBeNull()
+
+		expect(bySlot(container, 'tooltip-content')).toBeNull()
+
+		expect(bySlot(container, 'map-point')?.parentElement).not.toHaveClass(MAP_RECEDE)
+	})
+
 	it('draws a closed wash under a boundary, with an invisible hit stroke on the edge', () => {
 		const { container } = renderUI(overlayPlat(<MapGeofence label="Zone A" boundary={ZONE} />))
 

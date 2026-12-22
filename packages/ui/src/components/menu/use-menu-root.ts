@@ -201,7 +201,9 @@ export function useMenuRoot({
 			// a slot on the shared Escape stack, report a close that changes nothing,
 			// and swallow the press meant for an enclosing Dialog.
 			dismissable: !isStatic,
-			gate: (next) => !next || !suppressed,
+			// The gate refuses each other close of a static menu. Its submenus open
+			// only while the menu is open.
+			gate: (next) => (next ? !suppressed : !isStatic),
 		})
 
 	// A context menu that turns off while open closes before the paint. Thus it

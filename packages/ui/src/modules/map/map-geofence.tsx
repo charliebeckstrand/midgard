@@ -200,6 +200,7 @@ export function MapGeofence({ at, radius, boundary, area, ...shared }: MapGeofen
 			kind: 'geofence',
 			swatch: OVERLAY_SWATCH.geofence,
 			stops: anchor,
+			drawn,
 			spare,
 		})
 

@@ -129,9 +129,10 @@ export function find(walk: RangeWalk, text: string, from: number): number {
 /**
  * The source span of a token, found from the cursor, or `undefined` when the
  * source does not hold it. A token in a list item or a blockquote holds
- * text with no indentation and no `>` marker, so a token of more than one line
- * is found by its first line and its last line. Trailing line breaks hold no
- * text, and the search ignores them.
+ * text with no indentation and no `>` marker, so the search finds each line
+ * after the line before it. It skips a line that the source does not hold,
+ * such as a line whose tab `marked` changed to spaces. Trailing line breaks hold
+ * no text, and the search ignores them.
  *
  * @internal
  */
@@ -140,25 +141,21 @@ export function locate(walk: RangeWalk, raw: string): [number, number] | undefin
 
 	if (text === '') return undefined
 
-	const lineEnd = text.indexOf('\n')
+	const [first = '', ...rest] = text.split('\n')
 
-	if (lineEnd === -1) {
-		const at = find(walk, text, walk.cursor)
+	const start = find(walk, first, walk.cursor)
 
-		return at === -1 ? undefined : [at, at + text.length]
+	if (start === -1) return undefined
+
+	let end = start + first.length
+
+	for (const line of rest) {
+		const at = find(walk, line, end)
+
+		if (at !== -1) end = at + line.length
 	}
 
-	const first = text.slice(0, lineEnd)
-
-	const last = text.slice(text.lastIndexOf('\n') + 1)
-
-	const at = find(walk, first, walk.cursor)
-
-	if (at === -1) return undefined
-
-	const lastAt = find(walk, last, at + first.length)
-
-	return [at, lastAt === -1 ? at + first.length : lastAt + last.length]
+	return [start, end]
 }
 
 /**

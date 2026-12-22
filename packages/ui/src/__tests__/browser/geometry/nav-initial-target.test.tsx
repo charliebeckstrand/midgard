@@ -14,15 +14,17 @@ const items = (current: string) =>
 		</NavItem>
 	))
 
-/** A bar in a box of 300 px, with `current` as the current item at the mount. */
-const bar = (current: string) =>
-	renderUI(
-		<div style={{ width: 300 }}>
-			<NavBar>
-				<NavList>{items(current)}</NavList>
-			</NavBar>
-		</div>,
-	)
+/** A bar in a box of 300 px, with `current` as the current item. */
+const barItems = (current: string) => (
+	<div style={{ width: 300 }}>
+		<NavBar>
+			<NavList>{items(current)}</NavList>
+		</NavBar>
+	</div>
+)
+
+/** Renders a bar with `current` as the current item at the mount. */
+const bar = (current: string) => renderUI(barItems(current))
 
 /**
  * The item that is current at the mount is the initial scroll target of the
@@ -51,6 +53,20 @@ describe('the initial scroll target of NavItem (real browser)', () => {
 		const { container } = bar('Section 2')
 
 		expect(getSlot(container, 'nav-bar-rail').scrollLeft).toBe(0)
+	})
+
+	it('scrolls the bar to an item that becomes current later', () => {
+		const { container, rerender } = bar('Section 1')
+
+		rerender(barItems('Section 25'))
+
+		const box = getSlot(container, 'nav-bar-rail').getBoundingClientRect()
+
+		const rect = screen.getByRole('button', { name: 'Section 25' }).getBoundingClientRect()
+
+		expect(rect.left).toBeGreaterThanOrEqual(box.left)
+
+		expect(rect.right).toBeLessThanOrEqual(box.right + HALF_PIXEL)
 	})
 
 	it('does not scroll a box that holds a nav outside a bar', () => {

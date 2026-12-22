@@ -56,18 +56,24 @@ describe('the keys of the board', () => {
 	})
 
 	it('steps a lifted card in the column on Up and Down', () => {
-		expect(liftedStep('ArrowUp')).toEqual({ across: false, direction: -1 })
+		expect(liftedStep('ArrowUp')).toEqual({ to: 'slot', direction: -1 })
 
-		expect(liftedStep('ArrowDown')).toEqual({ across: false, direction: 1 })
+		expect(liftedStep('ArrowDown')).toEqual({ to: 'slot', direction: 1 })
 	})
 
 	it('steps a lifted card across the board on Left and Right', () => {
-		expect(liftedStep('ArrowLeft')).toEqual({ across: true, direction: -1 })
+		expect(liftedStep('ArrowLeft')).toEqual({ to: 'column', direction: -1 })
 
-		expect(liftedStep('ArrowRight')).toEqual({ across: true, direction: 1 })
+		expect(liftedStep('ArrowRight')).toEqual({ to: 'column', direction: 1 })
 	})
 
-	it('gives no step for Home, End, or another key', () => {
-		expect([liftedStep('Home'), liftedStep('End'), liftedStep('a')]).toEqual([null, null, null])
+	it('steps a lifted card to an end of the column on Home and End', () => {
+		expect(liftedStep('Home')).toEqual({ to: 'end', direction: -1 })
+
+		expect(liftedStep('End')).toEqual({ to: 'end', direction: 1 })
+	})
+
+	it('gives no step for another key', () => {
+		expect(liftedStep('a')).toBeNull()
 	})
 })

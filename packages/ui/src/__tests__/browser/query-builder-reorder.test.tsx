@@ -4,6 +4,7 @@ import { page, userEvent } from 'vitest/browser'
 import type { QueryField, QueryGroup, QueryRule } from '../../modules/query'
 import { QueryBuilder, createGroup } from '../../modules/query'
 import { expectAnnouncement, fireEvent, renderUI, screen, waitFor } from '../helpers'
+import { holdRootClass } from './helpers/root-state'
 
 /**
  * The keyboard reorder of the query builder: each child of a group lifts from
@@ -89,7 +90,12 @@ describe('QueryBuilder reorder (real browser)', () => {
 
 	// Kanban, Dashboard, and List turn the focus indicator violet while lifted.
 	// The query grip kept the blue focus ring.
-	it('shows the lift accent on the focused grip', async () => {
+	it.each([
+		['light', 'outline-violet-600'],
+		['dark', 'outline-violet-500'],
+	])('shows the lift accent on the focused grip in %s mode', async (mode, accentClass) => {
+		if (mode === 'dark') holdRootClass('dark')
+
 		renderUI(<Harness onValueChange={() => {}} />)
 
 		const grip = screen.getByRole('button', { name: 'Reorder Name contains a' })
@@ -108,7 +114,7 @@ describe('QueryBuilder reorder (real browser)', () => {
 		// The accent is the color of a probe with the lift outline class.
 		const probe = document.createElement('div')
 
-		probe.className = 'outline-violet-600'
+		probe.className = accentClass
 
 		document.body.append(probe)
 

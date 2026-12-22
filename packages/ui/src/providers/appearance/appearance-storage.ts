@@ -52,8 +52,8 @@ export const MOTION: StoredChoice<MotionMode> = {
 }
 
 /**
- * The Mark motion choice. With no stored choice, each mark travels with a
- * stretch.
+ * The Mark motion choice. With no stored choice, the mode is `'default'`
+ * ({@link MarkMotionMode}).
  *
  * @internal
  */

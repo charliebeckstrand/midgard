@@ -7,6 +7,7 @@
 
 import { reduceNumbers } from '../../utilities/aggregate'
 import { clamp } from '../../utilities/clamp'
+import { isFlatSpan } from '../../utilities/flat-span'
 
 /** A resolved point in the sparkline's coordinate box. @internal */
 type SparklinePoint = { x: number; y: number }
@@ -66,7 +67,8 @@ export type SparklineGeometryOptions = {
  * the domain and when drawing the marks. The line bridges across a dropped sample
  * and its bar is omitted. That beats emitting an invalid path or a vertex clamped
  * to an edge. A flat series (or one point) maps to the vertical middle rather than
- * dividing by a zero span. A series wholly below a pinned `min`, or above a
+ * dividing by a zero span, and a flat series of zeros maps to its zero line. A
+ * series wholly below a pinned `min`, or above a
  * pinned `max`, clamps to the edge on its side. A single point draws as a
  * horizontal line across the box, so it stays visible, and its `last` point
  * sits at the end of that line.
@@ -111,16 +113,20 @@ export function sparklineGeometry(
 
 	const high = max ?? Math.max(reduceNumbers(finite, 'max'), min ?? Number.NEGATIVE_INFINITY)
 
-	const span = high - low
+	const flat = isFlatSpan(low, high)
 
-	// A flat domain has no span to divide by. A value on it goes to the middle,
-	// and a value past it clamps to the edge on its side.
+	// A value on a flat domain goes to the middle. A flat zero goes to the zero
+	// line, which is the bottom edge, so a series of zeros draws no amount.
+	const level = low === 0 ? 0 : 0.5
+
+	// A flat domain has no span to divide by. A value past it clamps to the edge
+	// on its side.
 	const norm = (value: number) => {
-		if (span !== 0) return clamp((value - low) / span, 0, 1)
+		if (!flat) return clamp((value - low) / (high - low), 0, 1)
 
 		if (value < low) return 0
 
-		return value > high ? 1 : 0.5
+		return value > high ? 1 : level
 	}
 
 	// Zero, clamped into the domain. The edge tests come first, so a flat

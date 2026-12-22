@@ -209,7 +209,12 @@ describe('useTooltipIntent gates', () => {
 		expect(result.current.takeIntent().hover !== null).toBe(recorded)
 	})
 
-	it('keeps the focus intent for an Escape that ends a composition', () => {
+	it.each<[string, KeyboardEventInit]>([
+		['ends a composition', { isComposing: true }],
+		['holds Ctrl', { ctrlKey: true }],
+		['holds Meta', { metaKey: true }],
+		['holds Alt', { altKey: true }],
+	])('keeps the focus intent for an Escape that %s', (_, init) => {
 		const node = keyboardTrigger()
 
 		const { result } = renderHook(() => useTooltipIntent({ enabled: true, trigger: 'hover' }))
@@ -218,9 +223,7 @@ describe('useTooltipIntent gates', () => {
 
 		focus(node)
 
-		node.dispatchEvent(
-			new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, isComposing: true }),
-		)
+		node.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, ...init }))
 
 		expect(result.current.takeIntent().focus).not.toBeNull()
 	})

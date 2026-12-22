@@ -26,11 +26,21 @@ export type RequestSignal = {
 }
 
 /**
+ * The longest delay that a platform timer holds: a signed 32-bit count of
+ * milliseconds, about 24 days.
+ *
+ * @internal
+ */
+const MAX_TIMEOUT_MS = 2 ** 31 - 1
+
+/**
  * The signal to hand `fetch`: the caller's, a fresh timeout, or both combined
  * through `AbortSignal.any`. `AbortSignal.timeout` throws on a value that is not
- * a finite count of zero or more. Thus a timeout signal is built only for such a
- * `timeoutMs`, and any other value sets no limit. A fired timeout rejects the
- * fetch, which {@link routeFetch} reads back as its own failure kind.
+ * a finite count of zero or more, and Node throws on a fraction. A timer past
+ * {@link MAX_TIMEOUT_MS} fires at once. Thus a timeout signal is built only for a
+ * `timeoutMs` in that range, rounded up, and any other value sets no limit. A
+ * fired timeout rejects the fetch, which {@link routeFetch} reads back as its own
+ * failure kind.
  *
  * @internal
  */
@@ -38,11 +48,11 @@ export function requestSignal(
 	signal: AbortSignal | undefined,
 	timeoutMs: number | undefined,
 ): RequestSignal {
-	if (timeoutMs === undefined || !Number.isFinite(timeoutMs) || timeoutMs < 0) {
+	if (timeoutMs === undefined || !(timeoutMs >= 0 && timeoutMs <= MAX_TIMEOUT_MS)) {
 		return { signal, timeout: undefined }
 	}
 
-	const timeout = AbortSignal.timeout(timeoutMs)
+	const timeout = AbortSignal.timeout(Math.ceil(timeoutMs))
 
 	return { signal: signal === undefined ? timeout : AbortSignal.any([signal, timeout]), timeout }
 }

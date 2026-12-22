@@ -118,7 +118,7 @@ describe('the focus rules of an edit session', () => {
 			throw new Error('focus failed')
 		})
 
-		expect(() => returnFlagged(flag, target)).toThrow('focus failed')
+		expect(() => returnFlagged(flag, target, table)).toThrow('focus failed')
 
 		expect(flag.current).toBe(false)
 	})
@@ -193,6 +193,14 @@ describe('the key rules of an edit session', () => {
 		expect(
 			claimedBySurface(keyOn(table, at(host, '[data-floating-ui-portal] button'), 'Escape')),
 		).toBe(true)
+	})
+
+	it('gives no press of a grid in an overlay to the overlay', () => {
+		const host = mount(`<div data-floating-ui-portal aria-expanded="true">${GRID}</div>`)
+
+		const table = at<HTMLTableElement>(host, 'table')
+
+		expect(claimedBySurface(keyOn(table, at(host, 'input'), 'Escape'))).toBe(false)
 	})
 
 	it('reads no row or cell of a grid nested in this one', () => {

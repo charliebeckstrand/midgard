@@ -189,6 +189,38 @@ describe('Mark under reduced motion (real browser)', () => {
 		expect(fillAlpha(copy)).toBeCloseTo(shown.county, 2)
 	})
 
+	it('shows all of the mark at once on each brief word of a flow of text', async () => {
+		const Words = ({ current }: { current: number }) => (
+			<p>
+				<MarkScope flow>
+					{[0, 1, 2].map((index) => (
+						<span key={index} className="relative me-4 inline-block w-20">
+							{current === index && <Mark />}
+							{index}
+						</span>
+					))}
+				</MarkScope>
+			</p>
+		)
+
+		const { rerender } = renderUI(<Words current={0} />)
+
+		await nextPaint()
+
+		const rest = restFill()
+
+		// Each word is lit for one frame, less than the time of a fade, and the last goes back to a fade out.
+		for (const current of [1, 2, 1]) {
+			rerender(<Words current={current} />)
+
+			expect(restFill()).toBe(rest)
+
+			expect(readFade().copy).not.toBeNull()
+
+			await nextPaint()
+		}
+	})
+
 	it("paints at the new item at once with the Mark motion setting 'none'", async () => {
 		renderUI(<TwoItems motion="none" />)
 

@@ -1,8 +1,9 @@
 import type { Node } from 'prosemirror-model'
+import { lex } from '../../../../components/markdown/markdown-lex'
 import { getOrCompute } from '../../../../utilities/get-or-compute'
 import { schema } from '../wysiwyg-schema'
 import type { RangeMarks } from './inline'
-import { inline, longestRun } from './inline'
+import { KEPT_SPACE, inline, longestRun, plain } from './inline'
 
 /**
  * The Markdown of each block without the edge marks of ranges, by its node. A
@@ -136,15 +137,18 @@ function isList(node: Node): boolean {
 function block(node: Node, marker: string | undefined, ranges: RangeMarks | undefined): string {
 	switch (node.type.name) {
 		case 'paragraph':
-			return inline(node, ranges)
+			return paragraph(node, ranges)
 		case 'heading': {
 			// A run of `#` at the end, after a space, would close the heading. The
-			// edge marks of a range can sit on either side of the run.
-			const edge = ranges ? `[${ranges.open}${ranges.close}]*` : ''
+			// edge marks of a range can sit in the run and on either side of it.
+			const edges = ranges ? ranges.open + ranges.close : ''
 
+			// A heading is one line, and the source of an inline atom can hold a
+			// newline, which reads as white space there.
 			const text = inline(node, ranges)
 				.trimEnd()
-				.replace(new RegExp(`(^|\\s)(${edge})(#+)(?=${edge}$)`), '$1$2\\$3')
+				.replace(/\n/g, ' ')
+				.replace(new RegExp(`(^|\\s)([${edges}]*)(#[#${edges}]*)$`), '$1$2\\$3')
 
 			return text === '' ? '' : `${'#'.repeat(node.attrs.level)} ${text}`
 		}
@@ -173,6 +177,19 @@ function block(node: Node, marker: string | undefined, ranges: RangeMarks | unde
 		default:
 			return ''
 	}
+}
+
+/**
+ * The Markdown of a paragraph. When the reader would start an HTML block at its
+ * first line, a {@link KEPT_SPACE} keeps the line in the paragraph. The text
+ * after a tag such as `<div>` would else be its source.
+ *
+ * @internal
+ */
+function paragraph(node: Node, ranges: RangeMarks | undefined): string {
+	const text = inline(node, ranges)
+
+	return lex(plain(text, ranges))[0]?.type === 'html' ? KEPT_SPACE + text : text
 }
 
 /**
@@ -310,13 +327,17 @@ function lastBlock(node: Node): Node {
 }
 
 /**
- * A fenced code block. The fence is longer than each run of backticks in the
- * code, so the code cannot close it.
+ * A fenced code block. The fence is longer than each run of its character in
+ * the code, so the code cannot close it. An info string with a backtick takes
+ * a fence of `~`, because a backtick fence cannot have one. A space keeps a `~`
+ * at the start of that info string out of the fence.
  *
  * @internal
  */
 function fenced(code: string, lang: string): string {
-	const fence = '`'.repeat(Math.max(3, longestRun(code, '`') + 1))
+	const [char, info] = lang.includes('`') ? ['~', ` ${lang}`] : ['`', lang]
 
-	return `${fence}${lang}\n${code}\n${fence}`
+	const fence = char.repeat(Math.max(3, longestRun(code, char) + 1))
+
+	return `${fence}${info}\n${code}\n${fence}`
 }

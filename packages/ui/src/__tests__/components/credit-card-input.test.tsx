@@ -277,6 +277,19 @@ describe('CreditCardInputExpiry', () => {
 		expect(input).toHaveAttribute('aria-invalid', 'true')
 	})
 
+	it('does not mark a partial entry invalid when the window loses the focus', async () => {
+		const { input, user } = await typeExpiry('12')
+
+		// The window blurs the input, which stays the active element.
+		fireEvent.blur(input)
+
+		expect(input).not.toHaveAttribute('aria-invalid')
+
+		await user.tab()
+
+		expect(input).toHaveAttribute('aria-invalid', 'true')
+	})
+
 	it('does not mark an untouched-but-blurred empty field invalid', async () => {
 		const { container } = renderUI(<CreditCardInputExpiry />)
 

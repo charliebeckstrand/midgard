@@ -217,8 +217,8 @@ export function rideRing(
  * (`sen.forced.outline`), has one.
  *
  * The outline of the mark hides while the box shows. The box takes the
- * style, the width, the color, and the stacking of the outline, and the
- * shape of the outline around the mark in each frame. When the mark rests,
+ * style, the width, and the stacking of the outline, and the
+ * shape and the color of the outline around the mark in each frame. When the mark rests,
  * the box goes away and the outline shows again, at the same place.
  *
  * Call it after the mark gets `data-traveling`, so the box takes the stacking
@@ -237,6 +237,10 @@ export function holdOutline(
 ): MarkRing | undefined {
 	if (marker.parentElement === null) return undefined
 
+	// A mark whose hue turns, such as an aurora mark, gives the hue of the
+	// document from the first frame (`alignHue`).
+	alignHue(marker)
+
 	const style = getComputedStyle(marker)
 
 	const width = Number.parseFloat(style.outlineWidth)
@@ -253,18 +257,21 @@ export function holdOutline(
 
 	box.style.borderStyle = style.outlineStyle
 
-	box.style.borderColor = style.outlineColor
-
 	box.style.zIndex = style.zIndex
 
-	const paint = followFrame(marker, box, to, outlineShape(marker, to, toCorners))
+	const follow = followFrame(marker, box, to, outlineShape(marker, to, toCorners))
 
 	const outline = marker.style.outlineStyle
 
 	marker.style.outlineStyle = 'none'
 
 	return {
-		paint,
+		paint(frame) {
+			// The color can turn while the mark travels, so each frame reads it.
+			box.style.borderColor = style.outlineColor
+
+			follow(frame)
+		},
 		rest() {
 			box.remove()
 

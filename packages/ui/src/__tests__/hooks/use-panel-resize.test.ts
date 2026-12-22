@@ -731,5 +731,34 @@ describe('usePanelResize', () => {
 
 			expect(result.current.size).toBe(350)
 		})
+
+		it('puts back the size when a pen lifts from a press that did not drag', () => {
+			const { result } = renderHook(() =>
+				usePanelResize({
+					side: 'bottom',
+					open: true,
+					getFloor: () => 0,
+					getCeiling: () => 10_000,
+					pans: true,
+				}),
+			)
+
+			act(() => result.current.ref(makePanel()))
+
+			act(() => {
+				result.current.handleProps.onPointerDown(
+					makePointerEvent({ pointerType: 'pen', clientX: 400, clientY: 400 }),
+				)
+			})
+
+			// A pen moves a px or two while it taps.
+			act(() => move(400, 398))
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 398, 100))
+			})
+
+			expect(result.current.size).toBeNull()
+		})
 	})
 })

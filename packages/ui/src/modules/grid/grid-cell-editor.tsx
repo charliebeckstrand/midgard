@@ -30,7 +30,7 @@ import type { GridEditingSession, GridSettleControls as SettleControls } from '.
 import { useGridCellEditing } from './context'
 import { columnLabel } from './engine/grid-column/label'
 import type { EditorKind, GridDraftKey } from './engine/grid-edit/utilities'
-import { EDITOR_FOCUSABLE, NEW_ROW_KEY, isBlankDraft } from './engine/grid-edit/utilities'
+import { NEW_ROW_KEY, findEditorControl, isBlankDraft } from './engine/grid-edit/utilities'
 import { gridMessages } from './engine/grid-messages'
 import { spokenRowNumber } from './engine/grid-row/shell'
 import { GridEditInputs } from './grid-edit-inputs'
@@ -106,8 +106,8 @@ const [GridEditPlacedContext, useGridEditPlaced] = createContext<boolean>('GridE
  *
  * @remarks The message floats below the cell, or above it when the viewport has
  * no space below. A message that is taller than either space can still go past
- * the edge of the viewport. It stays while the error stays, so the scroll runs
- * once for each error. `nearest` does nothing when the message fits, so the
+ * the edge of the viewport. Its key is the error, so the scroll runs once for
+ * each error. `nearest` does nothing when the message fits, so the
  * view does not move (WCAG 1.4.10).
  *
  * The column mounts with the message where the cell shows no settle controls,
@@ -365,13 +365,11 @@ export function GridCellEditor<T>({
 
 		if (!claimed) return
 
-		const editor = hostRef.current?.querySelector<HTMLElement>(EDITOR_FOCUSABLE)
-
 		// The focus scrolls the field into view only where it is out of view.
 		// Do not use `preventScroll`: on iOS it also stops the scroll that
 		// keeps the field above the on-screen keyboard. The focus handler of the
 		// table then clears the field of the sticky chrome (`clearFocusTarget`).
-		focusFromInput(editor)
+		focusFromInput(findEditorControl(hostRef.current))
 	})
 
 	// Whether a cell-scoped session holds this cell. The session shows settle
@@ -566,16 +564,20 @@ function GridEditHost({
 	// A grown editor anchors the part below it to its slot, else to its cell.
 	const belowAnchor = grown ? slot : cell
 
-	const message = error && <GridEditMessage id={errorId}>{error}</GridEditMessage>
+	const message = error && (
+		<GridEditMessage key={error} id={errorId}>
+			{error}
+		</GridEditMessage>
+	)
 
 	if (newRow) {
 		return (
 			<span ref={ref} {...keys} className={cn(k.edit.host, error && k.edit.error.ring)}>
-				<span data-slot="grid-edit-slot" className={cn(k.edit.slot)}>
+				<span ref={slotRef} data-slot="grid-edit-slot" className={cn(k.edit.slot)}>
 					{children}
 				</span>
 
-				{message && <GridEditBelow anchor={cell}>{message}</GridEditBelow>}
+				{message && <GridEditBelow anchor={expanded ? null : cell}>{message}</GridEditBelow>}
 			</span>
 		)
 	}
