@@ -60,6 +60,24 @@ describe('columnName', () => {
 		expect(columnName(container, 'todo')).toBe('Todo')
 	})
 
+	it('gives an empty name for a column whose title has no text', () => {
+		const container = board(
+			'aria-labelledby="blank-title"',
+			`<div data-slot="kanban-column-header"><h3 id="blank-title"></h3>Add</div>${cards}`,
+		)
+
+		expect(columnName(container, 'todo')).toBe('')
+	})
+
+	it('leaves out the header of a column of a board inside the column', () => {
+		const container = board(
+			'',
+			'<fieldset data-slot="kanban-column" data-column-id="inner"><div data-slot="kanban-column-header">Inner</div></fieldset>',
+		)
+
+		expect(columnName(container, 'todo')).toBe('')
+	})
+
 	it('gives an empty name for a column with no name and no header', () => {
 		expect(columnName(board('', cards), 'todo')).toBe('')
 	})

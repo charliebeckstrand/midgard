@@ -983,6 +983,25 @@ describe('useA11yRoving: manageTabIndex', () => {
 		expect(tabIndices(container)).toEqual([-1, 0, -1, -1])
 	})
 
+	it('follows a stop that the widget moves to another item while focus is outside', async () => {
+		const container = makeButtons(3)
+
+		renderRoving(container, { itemSelector: '[data-slot="item"]', manageTabIndex: true })
+
+		const items = Array.from(container.querySelectorAll('button'))
+
+		expect(tabIndices(container)).toEqual([0, -1, -1])
+
+		items[0]?.setAttribute('tabindex', '-1')
+
+		items[2]?.setAttribute('tabindex', '0')
+
+		// Let the observer run before the assertion.
+		await Promise.resolve()
+
+		expect(tabIndices(container)).toEqual([-1, -1, 0])
+	})
+
 	describe('aria-current moves', () => {
 		const options = {
 			itemSelector: '[data-slot="item"]',
