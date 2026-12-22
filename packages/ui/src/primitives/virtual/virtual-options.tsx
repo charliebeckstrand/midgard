@@ -151,9 +151,9 @@ function useActiveOptionId(
  * active (`data-active`) stay mounted when a scroll moves them out of view. A
  * wheel scroll thus does not drop the focus of a `Listbox` to the page, and
  * `aria-activedescendant` of a `Combobox` keeps naming an option in the
- * document. The first option that `isSelected` marks stays mounted too, from the
- * first commit, so the list opens on the selection as a short list does. Each
- * kept option renders at its true position.
+ * document. The first option that `isSelected` marks and `isDisabled` does not
+ * stays mounted too, from the first commit. The list thus opens on the selection
+ * as a short list does. Each kept option renders at its true position.
  *
  * While it windows, it registers a keyboard-navigable item source with the
  * nearest roving owner (`Listbox`, `Combobox`, `CommandPalette`). The arrow
@@ -196,8 +196,8 @@ export function VirtualOptions<T>({
 	// `overflow-y-auto` + `max-h-*` styling on the floating panel that *wraps*
 	// the `role="listbox"` element, not on that element itself.
 	//
-	// While the window is empty, the spacers hold the height of the rows, so an
-	// ancestor that only a `max-height` bounds grows to its cap and the first
+	// While the window is empty, the spacers hold the height of the rows. An
+	// ancestor that only a `max-height` bounds thus grows to its cap, and the first
 	// window resolves. `CommandPalette`'s `DialogBody` is such an
 	// ancestor: the cap of the panel bounds it.
 	const getScrollElement = useCallback(() => {
@@ -283,8 +283,9 @@ export function VirtualOptions<T>({
 	const windowed = count > WINDOW_ABOVE
 
 	// The first selected option stays mounted too, so an owner that opens on the
-	// selection finds the option in the document, as in a short list. The owner
-	// passes over a disabled option, so an enabled one comes first.
+	// selection finds the option in the document, as in a short list. The
+	// focus and the highlight of an owner pass over a disabled option, so an
+	// enabled one comes first.
 	const selectedIndex = useMemo(() => {
 		if (!windowed || !isSelected) return -1
 
