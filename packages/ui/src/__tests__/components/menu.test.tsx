@@ -1056,6 +1056,31 @@ describe('MenuItem', () => {
 		expect(onKeyDown).not.toHaveBeenCalled()
 	})
 
+	it.each(['Enter', ' '])('runs onClick, then onAction, one time each on %j', (key) => {
+		const calls: string[] = []
+
+		renderUI(
+			<Menu defaultOpen>
+				<MenuContent>
+					<MenuItem onClick={() => calls.push('click')} onAction={() => calls.push('action')}>
+						Item
+					</MenuItem>
+				</MenuContent>
+			</Menu>,
+		)
+
+		const item = screen.getByText('Item')
+
+		// A held key repeats, and a repeat selects nothing.
+		fireEvent.keyDown(item, { key, repeat: true })
+
+		expect(calls).toEqual([])
+
+		fireEvent.keyDown(item, { key })
+
+		expect(calls).toEqual(['click', 'action'])
+	})
+
 	it('sets data-disabled when disabled', () => {
 		const { container } = renderUI(
 			<Menu defaultOpen>
