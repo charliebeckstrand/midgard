@@ -489,6 +489,43 @@ describe('Lightbox', () => {
 		expect(screen.getByText('2 / 2')).toBeInTheDocument()
 	})
 
+	it('shows the photo in the center after a photo leaves during the slide to it and comes back', async () => {
+		const { rerender } = renderUI(<Gallery index={1} />)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Next photo' }))
+
+		rerender(<Gallery index={1} photos={photos.slice(0, 2)} />)
+
+		const track = present(centerPhoto()?.closest('[data-offset]')?.parentElement, 'track')
+
+		await waitFor(() => expect(track.style.transform).toBe('none'))
+
+		rerender(<Gallery index={1} />)
+
+		expect(screen.getByText('2 / 3')).toBeInTheDocument()
+	})
+
+	it('stays open when a key stops a slide whose photo did not load', () => {
+		const onIndexChange = vi.fn()
+
+		renderUI(<Gallery defaultIndex={1} onIndexChange={onIndexChange} />)
+
+		const poppies = present(
+			screen.getByRole('button', { name: 'Field of poppies' }).querySelector('img'),
+			'thumbnail',
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Next photo' }))
+
+		fireEvent.error(poppies)
+
+		fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowRight' })
+
+		expect(centerPhoto()).toHaveAttribute('alt', 'Snow on a ridge')
+
+		expect(onIndexChange).not.toHaveBeenCalled()
+	})
+
 	it('stays open on the photo in the center when the photo of a slide does not load', async () => {
 		const onIndexChange = vi.fn()
 

@@ -381,8 +381,15 @@ export function useLightboxTrack(
 	const land = useStableEvent(({ to }: Slide) => {
 		const place = photos.findIndex((photo) => photo.index === to)
 
-		if (place === -1) rest(trackRef.current)
-		else landAt(place)
+		if (place !== -1) {
+			landAt(place)
+
+			return
+		}
+
+		setAim(null)
+
+		rest(trackRef.current)
 	})
 
 	const slide = (track: HTMLElement, step: -1 | 0 | 1) => {

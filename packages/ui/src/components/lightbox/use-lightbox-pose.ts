@@ -113,8 +113,8 @@ function paintedOpacity(element: HTMLElement): number {
 /**
  * Owns the pose of the photo in the center of a lightbox: its place, its scale,
  * its clip, and its opacity. The raise from the thumbnail, the return to it, the
- * zoom, and the swipe to close all move the photo here, and nothing else
- * writes a style on the photo or on its slot.
+ * zoom, and the swipe to close all move the photo here, and nothing else writes
+ * a transform, a radius, or an opacity on the photo or on its slot.
  *
  * One move runs at a time. A move that starts ends the move that runs, which
  * leaves no style behind. When the new move goes on from the place that the
@@ -279,9 +279,9 @@ export function useLightboxPose(
 		photo.style.transform = transform
 	}
 
-	// Poses the photo at `next`. A view at rest has no transform.
+	// Poses the photo at `next`. A photo at a scale of 1 does not pan, so it is at rest.
 	const poseView = (parts: LightboxParts, next: LightboxView) => {
-		const resting = next.scale === 1 && next.x === 0 && next.y === 0
+		const resting = next.scale === 1
 
 		view.current = resting ? REST_VIEW : next
 

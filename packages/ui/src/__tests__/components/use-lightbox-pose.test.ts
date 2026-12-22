@@ -183,6 +183,18 @@ describe('useLightboxPose', () => {
 		expect(photo.style.transform).toBe('')
 	})
 
+	it('keeps a photo at a scale of 1 in place under a pan', () => {
+		const { pose, photo } = setup()
+
+		act(() => {
+			pose.hold()
+
+			pose.pan(50, 0)
+		})
+
+		expect(photo.style.transform).toBe('none')
+	})
+
 	it('takes the zoom off at a rest, and a later pan moves nothing', () => {
 		const { pose, photo } = setup()
 

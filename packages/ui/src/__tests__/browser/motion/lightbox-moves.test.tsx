@@ -5,6 +5,7 @@ import { Lightbox, LightboxTrigger } from '../../../components/lightbox'
 import { act, frame, getSlot, present, renderUI, screen } from '../../helpers'
 import { Gallery, centerAlt, fieldPhotos, liveCount, viewerTweens } from '../helpers/lightbox'
 import { holdTweens, waitForNoTween } from '../helpers/motion-frame'
+import { pause } from '../helpers/wall-clock'
 
 /**
  * A move of a `Lightbox` photo that starts while another one runs. The new move
@@ -49,8 +50,12 @@ async function letGo(tweens: readonly Animation[]) {
 	await frame()
 }
 
-/** Moves a finger on the stage, at `dy` px down from its center. */
-function touch(type: 'pointerdown' | 'pointermove' | 'pointerup', dy: number) {
+/** Sends an event of a finger on the stage, at `dx` and `dy` px from its center. */
+function touch(
+	type: 'pointerdown' | 'pointermove' | 'pointerup',
+	dy: number,
+	{ pointerId = 1, dx = 0 }: { pointerId?: number; dx?: number } = {},
+) {
 	const stage = getSlot(document, 'lightbox-stage')
 
 	const box = stage.getBoundingClientRect()
@@ -59,11 +64,11 @@ function touch(type: 'pointerdown' | 'pointermove' | 'pointerup', dy: number) {
 		new PointerEvent(type, {
 			bubbles: true,
 			cancelable: true,
-			pointerId: 1,
+			pointerId,
 			pointerType: 'touch',
-			isPrimary: true,
+			isPrimary: pointerId === 1,
 			buttons: type === 'pointerup' ? 0 : 1,
-			clientX: box.left + box.width / 2,
+			clientX: box.left + box.width / 2 + dx,
 			clientY: box.top + box.height / 2 + dy,
 		}),
 	)
@@ -124,6 +129,11 @@ describe('Lightbox moves that meet (real browser)', () => {
 		expect(liveCount()).toBe(`${to + 1} of 5`)
 
 		expect(onIndexChange).not.toHaveBeenCalled()
+
+		// The slide that ended leaves no aim, so the controls show the photo in the center.
+		act(() => show(0))
+
+		expect(liveCount()).toBe('1 of 5')
 	})
 
 	it('zooms a photo from where it paints during the raise, with no clip', async () => {
@@ -145,7 +155,149 @@ describe('Lightbox moves that meet (real browser)', () => {
 
 		expect(getComputedStyle(slot()).transform).toBe('none')
 
+		expect(slot().style.borderRadius).toBe('')
+
 		expect(getComputedStyle(image()).transform).toMatch(/^matrix\(1\.5,/)
+	})
+
+	it('ends a zoom that runs when the stage changes size', async () => {
+		renderUI(<Gallery photos={photos} />)
+
+		await letGo(await startRaise())
+
+		await holdTweens(() => image().getAnimations(), 0.5, { during: async () => key('+') })
+
+		getSlot(document, 'lightbox').style.width = '300px'
+
+		await expect.poll(() => image().getAnimations()).toEqual([])
+
+		expect(getComputedStyle(image()).transform).toMatch(/^matrix\(1\.5,/)
+	})
+
+	it('counts the photo in the center after a close and a reopen at the start of a slide', async () => {
+		renderUI(<Gallery photos={photos} />)
+
+		await letGo(await startRaise())
+
+		const back = await holdTweens(() => slot().getAnimations({ subtree: true }), 0.5, {
+			during: async () => {
+				key('ArrowRight')
+
+				key('Escape')
+			},
+		})
+
+		present(
+			document.querySelector<HTMLElement>(`button:has(img[alt="${photos[0]?.alt}"])`),
+			'thumbnail',
+		).click()
+
+		await letGo(back)
+
+		expect(centerAlt()).toBe(photos[0]?.alt)
+
+		expect(liveCount()).toBe('1 of 5')
+	})
+
+	it('fades out from the opacity that a close during the fade in paints', async () => {
+		renderUI(<Gallery photos={photos} reduced />)
+
+		await startRaise()
+
+		const painted = Number(getComputedStyle(image()).opacity)
+
+		expect(painted).toBeLessThan(1)
+
+		act(() => {
+			key('Escape')
+		})
+
+		expect(Number(getComputedStyle(image()).opacity)).toBeCloseTo(painted, 2)
+	})
+
+	it('keeps the zoom that starts in the frame in which the raise lands', async () => {
+		renderUI(<Gallery photos={photos} />)
+
+		const raise = await startRaise()
+
+		await frame()
+
+		const landing = frame()
+
+		for (const tween of raise) tween.finish()
+
+		await landing
+
+		key('+')
+
+		await waitForNoTween(viewerTweens)
+
+		expect(getComputedStyle(slot()).transform).toBe('none')
+
+		expect(getComputedStyle(image()).transform).toMatch(/^matrix\(1\.5,/)
+	})
+
+	it('takes the clip of the raise off a photo that a pinch holds during the raise', async () => {
+		renderUI(<Gallery photos={photos} />)
+
+		const raise = await startRaise()
+
+		vi.spyOn(getSlot(document, 'lightbox-stage'), 'setPointerCapture').mockImplementation(() => {})
+
+		touch('pointerdown', 0, { dx: -20 })
+
+		touch('pointerdown', 0, { pointerId: 2, dx: 20 })
+
+		touch('pointermove', 0, { pointerId: 2, dx: 60 })
+
+		const pinched = getComputedStyle(image()).transform
+
+		expect(getComputedStyle(slot()).transform).toBe('none')
+
+		await letGo(raise)
+
+		expect(getComputedStyle(image()).transform).toBe(pinched)
+
+		touch('pointerup', 0, { pointerId: 2, dx: 60 })
+
+		touch('pointerup', 0, { dx: -20 })
+	})
+
+	it('lets the restore of a swipe to close go on through a step', async () => {
+		renderUI(<Gallery photos={photos} />)
+
+		await letGo(await startRaise())
+
+		vi.spyOn(getSlot(document, 'lightbox-stage'), 'setPointerCapture').mockImplementation(() => {})
+
+		const swiped = image()
+
+		const restore = await holdTweens(() => swiped.getAnimations(), 0.5, {
+			during: async () => {
+				touch('pointerdown', 0)
+
+				touch('pointermove', 40)
+
+				// The finger is still before the lift, so the swipe does not close.
+				await pause(60)
+
+				touch('pointerup', 40)
+			},
+		})
+
+		const painted = getComputedStyle(swiped).transform
+
+		expect(painted).not.toBe('none')
+
+		key('ArrowRight')
+
+		expect(getComputedStyle(swiped).transform).toBe(painted)
+
+		await letGo(restore)
+
+		expect(centerAlt()).toBe(photos[1]?.alt)
+
+		expect(getComputedStyle(swiped).transform).toBe('none')
 	})
 
 	it('keeps the photo under a finger that swipes to close it during the raise', async () => {
