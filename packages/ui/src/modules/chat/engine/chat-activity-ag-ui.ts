@@ -306,14 +306,17 @@ const endSubagent =
 
 /**
  * A run starts with no step, no subagent, and no interrupt of its own. A
- * resumed run has the answers to the interrupts of the last run, so they no
- * longer wait. A call with no result, such as a call to a tool of the client,
- * runs on.
+ * resumed run has the answers to the interrupts of the last run. A run that
+ * starts with no answer drops the interrupts, so their quotes no longer ask.
+ * A call with no result, such as a call to a tool of the client, runs on.
  *
  * @internal
  */
 const startRun: Reader = (log) => ({
 	...log,
+	events: withEvents(log, new Set(Object.keys(log.interrupts)), (event) =>
+		event.quote?.decision === 'pending' ? { ...event, quote: { text: event.quote.text } } : event,
+	),
 	steps: [],
 	subagents: {},
 	interrupts: {},
@@ -433,7 +436,8 @@ const READERS: ReadonlyMap<string, Reader> = new Map([
  *   An interrupt with a `toolCallId` asks on the line of the call. Each other
  *   interrupt adds a line under its own id. Answer it with
  *   {@link decideAgUiActivity}, and give the answers to the next run with
- *   {@link toAgUiResume}.
+ *   {@link toAgUiResume}. A quote with no answer when the next run starts
+ *   keeps its text and no longer waits.
  * - A cancel and a `RUN_ERROR` fail each line that runs.
  *
  * The fold reads no other event. Text messages belong to the transcript,

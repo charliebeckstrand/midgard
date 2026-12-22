@@ -433,6 +433,10 @@ const END_ICON = { done: Check, failed: X } as const
  * the line is not the trigger: a small button at its end is. The panel is
  * under the line, above the quote.
  *
+ * A row with no detail is the same `Collapse`, with no trigger and no panel.
+ * A detail that comes later thus keeps the line and the quote mounted, and
+ * the focus in them.
+ *
  * @internal
  */
 function ChatActivityItem({
@@ -475,17 +479,10 @@ function ChatActivityItem({
 	)
 
 	const quote = event.quote !== undefined && (
-		<>
-			<div data-slot="chat-activity-quote" className={slots.quote}>
-				<Markdown headingOffset={MESSAGE_HEADING_OFFSET}>{event.quote.text}</Markdown>
-			</div>
-			{event.quote.decision !== undefined && (
-				<ChatActivityAnswer
-					decision={event.quote.decision}
-					onDecide={onDecide && ((decision) => onDecide(event.id, decision))}
-				/>
-			)}
-		</>
+		<ChatActivityQuote
+			quote={event.quote}
+			onDecide={onDecide && ((decision) => onDecide(event.id, decision))}
+		/>
 	)
 
 	return (
@@ -509,27 +506,22 @@ function ChatActivityItem({
 					</ChatActivityLaneView>
 				))}
 			</span>
-			{event.detail === undefined ? (
-				<div className={slots.body}>
-					{line}
-					{quote}
-				</div>
-			) : (
-				<Collapse
-					open={detailOpen}
-					onOpenChange={onDetailOpenChange}
-					mount="lazy"
-					className={slots.body}
-				>
-					{line}
+			<Collapse
+				open={detailOpen}
+				onOpenChange={onDetailOpenChange}
+				mount="lazy"
+				className={slots.body}
+			>
+				{line}
+				{event.detail !== undefined && (
 					<CollapsePanel>
 						<div data-slot="chat-activity-detail" className={slots.detail}>
 							<Markdown headingOffset={MESSAGE_HEADING_OFFSET}>{event.detail}</Markdown>
 						</div>
 					</CollapsePanel>
-					{quote}
-				</Collapse>
-			)}
+				)}
+				{quote}
+			</Collapse>
 			{(event.timestamp !== undefined || event.duration !== undefined) && (
 				<span className={slots.timestamp}>
 					{event.timestamp}
@@ -547,26 +539,27 @@ function ChatActivityItem({
 	)
 }
 
-/** Props for {@link ChatActivityAnswer}. @internal */
-type ChatActivityAnswerProps = {
-	decision: ChatActivityDecision
+/** Props for {@link ChatActivityQuote}. @internal */
+type ChatActivityQuoteProps = {
+	quote: NonNullable<ChatActivityEvent['quote']>
 	onDecide: ((decision: Exclude<ChatActivityDecision, 'pending'>) => void) | undefined
 }
 
 /**
- * The answer of the reader to a quote: Approve and Decline while the agent
- * waits, then the record of the answer.
+ * The quote of an event, and the answer of the reader to it: Approve and
+ * Decline while the agent waits, then the record of the answer.
  *
  * @remarks
  * The owner writes the answer on the event, so the record replaces the
  * buttons in a later render. The record takes the focus from a button, as
  * the alert of an answered ask takes it in a message
- * ({@link useChatAnswerFocus}). With no `onDecide`, the buttons draw in a
- * locked scope, read-only.
+ * ({@link useChatAnswerFocus}). A quote that stops its ask with no answer has
+ * no record, so the quote takes the focus. With no `onDecide`, the buttons
+ * draw in a locked scope, read-only.
  *
  * @internal
  */
-function ChatActivityAnswer({ decision, onDecide }: ChatActivityAnswerProps) {
+function ChatActivityQuote({ quote: { text, decision }, onDecide }: ChatActivityQuoteProps) {
 	const intl = useIntl()
 
 	const slots = k()
@@ -579,26 +572,37 @@ function ChatActivityAnswer({ decision, onDecide }: ChatActivityAnswerProps) {
 		onDecide?.(next)
 	}
 
-	if (decision === 'pending') {
-		return (
-			<ControlScope locked={onDecide === undefined}>
-				<div ref={askRef} data-slot="chat-activity-ask" className={slots.ask}>
-					<Button size="sm" onClick={() => answer('approved')}>
-						{intl.formatMessage(messages.approve)}
-					</Button>
-					<Button size="sm" variant="plain" onClick={() => answer('declined')}>
-						{intl.formatMessage(messages.decline)}
-					</Button>
-				</div>
-			</ControlScope>
-		)
-	}
+	const plain = decision === undefined
 
 	return (
-		<p ref={answerRef} tabIndex={-1} className={slots.decision}>
-			<Icon icon={decision === 'approved' ? Check : X} size={14} />
-			{intl.formatMessage(messages[decision])}
-		</p>
+		<>
+			<div
+				ref={plain ? answerRef : undefined}
+				tabIndex={plain ? -1 : undefined}
+				data-slot="chat-activity-quote"
+				className={slots.quote}
+			>
+				<Markdown headingOffset={MESSAGE_HEADING_OFFSET}>{text}</Markdown>
+			</div>
+			{decision === 'pending' && (
+				<ControlScope locked={onDecide === undefined}>
+					<div ref={askRef} data-slot="chat-activity-ask" className={slots.ask}>
+						<Button size="sm" onClick={() => answer('approved')}>
+							{intl.formatMessage(messages.approve)}
+						</Button>
+						<Button size="sm" variant="plain" onClick={() => answer('declined')}>
+							{intl.formatMessage(messages.decline)}
+						</Button>
+					</div>
+				</ControlScope>
+			)}
+			{decision !== undefined && decision !== 'pending' && (
+				<p ref={answerRef} tabIndex={-1} className={slots.decision}>
+					<Icon icon={decision === 'approved' ? Check : X} size={14} />
+					{intl.formatMessage(messages[decision])}
+				</p>
+			)}
+		</>
 	)
 }
 

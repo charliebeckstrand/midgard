@@ -819,6 +819,27 @@ describe('a quote that waits for the reader', () => {
 		expect(screen.getByText('You approved').closest('p')).toHaveFocus()
 	})
 
+	it('keeps the focus on the record when the result of the step comes as its detail', async () => {
+		const user = setupUser()
+
+		const { rerender } = renderUI(<ChatActivity events={[asks('pending')]} onDecide={() => {}} />)
+
+		await user.click(screen.getByRole('button', { name: 'Approve' }))
+
+		rerender(<ChatActivity events={[asks('approved')]} onDecide={() => {}} />)
+
+		rerender(
+			<ChatActivity
+				events={[{ ...asks('approved'), status: 'done', detail: 'Merged.' }]}
+				onDecide={() => {}}
+			/>,
+		)
+
+		expect(screen.getByRole('button', { name: 'Details' })).toBeInTheDocument()
+
+		expect(screen.getByText('You approved').closest('p')).toHaveFocus()
+	})
+
 	it('leaves the focus where the reader moved it before the owner writes the answer', async () => {
 		const user = setupUser()
 
@@ -841,6 +862,53 @@ describe('a quote that waits for the reader', () => {
 		)
 
 		expect(screen.getByRole('textbox', { name: 'Prompt' })).toHaveFocus()
+	})
+
+	it.each([
+		['the quote', 'when a new run drops the ask', undefined],
+		['the record', 'when the owner writes an answer from elsewhere', 'declined'],
+	] as const)('moves the focus of a button to %s %s', (_, __, decision) => {
+		const { container, rerender } = renderUI(
+			<ChatActivity events={[asks('pending')]} onDecide={() => {}} />,
+		)
+
+		screen.getByRole('button', { name: 'Approve' }).focus()
+
+		const next = makeEvent({
+			id: 'merge',
+			text: 'asks to merge',
+			quote: { text: 'Merge now?', decision },
+		})
+
+		rerender(<ChatActivity events={[next]} onDecide={() => {}} />)
+
+		expect(
+			decision === undefined
+				? bySlot(container, 'chat-activity-quote')
+				: screen.getByText('You declined').closest('p'),
+		).toHaveFocus()
+	})
+
+	it('leaves the focus of the reader when a new run drops the ask', async () => {
+		const user = setupUser()
+
+		const { container, rerender } = renderUI(
+			<ChatActivity events={[asks('pending')]} onDecide={() => {}} />,
+		)
+
+		screen.getByRole('button', { name: 'Approve' }).focus()
+
+		// A press on empty space takes the focus out of the ask.
+		await user.click(document.body)
+
+		rerender(
+			<ChatActivity
+				events={[makeEvent({ id: 'merge', text: 'asks to merge', quote: { text: 'Merge now?' } })]}
+				onDecide={() => {}}
+			/>,
+		)
+
+		expect(bySlot(container, 'chat-activity-quote')).not.toHaveFocus()
 	})
 
 	it('gives a decline to onDecide', async () => {
