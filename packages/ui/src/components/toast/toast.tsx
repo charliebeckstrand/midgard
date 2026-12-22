@@ -207,7 +207,7 @@ export function Toast({ position = TOAST_POSITION }: ToastProps) {
 						<AnimatePresence>
 							{toasts.map((toast, index) => (
 								<ToastAlert
-									key={toast.id}
+									key={toast.item}
 									toast={toast}
 									edge={isTop ? 'top' : 'bottom'}
 									zIndex={toasts.length - index}
@@ -248,9 +248,11 @@ function returnFocus(returnTo: HTMLElement | null) {
 
 	if (!item) return
 
-	// The items in list order, less the ones that already leave.
+	// The items in list order, less the ones that already leave. An item is
+	// `inert` in its exit, and `data-leaving` from the commit before it, so toasts
+	// that close together never give the focus to each other.
 	const items = Array.from(item.parentElement?.children ?? []).filter(
-		(sibling) => sibling === item || !sibling.hasAttribute('inert'),
+		(sibling) => sibling === item || !sibling.matches('[inert], [data-leaving]'),
 	)
 
 	const index = items.indexOf(item)
