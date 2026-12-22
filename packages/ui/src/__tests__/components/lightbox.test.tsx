@@ -520,6 +520,25 @@ describe('Lightbox', () => {
 		await waitFor(() => expect(centerPhoto()).toHaveAttribute('alt', 'Field of poppies'))
 	})
 
+	it('lands on the photo after when a key stops a slide whose photo did not load', () => {
+		const onIndexChange = vi.fn()
+
+		renderUI(<Gallery defaultIndex={0} onIndexChange={onIndexChange} />)
+
+		const ridge = present(
+			screen.getByRole('button', { name: 'Snow on a ridge' }).querySelector('img'),
+			'thumbnail',
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Next photo' }))
+
+		fireEvent.error(ridge)
+
+		fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowRight' })
+
+		expect(onIndexChange).toHaveBeenCalledExactlyOnceWith(2)
+	})
+
 	it('stays open when a key stops a slide whose photo did not load', () => {
 		const onIndexChange = vi.fn()
 
