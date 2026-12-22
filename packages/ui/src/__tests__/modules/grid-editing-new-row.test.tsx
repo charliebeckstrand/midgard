@@ -1332,4 +1332,38 @@ describe('Grid new row', () => {
 			expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('newRow'))
 		})
 	})
+
+	it('empties a cell whose editCell slot cancels after a blocked add', () => {
+		const view = renderNewRow({}, {}, [
+			{
+				id: 'name',
+				title: 'Name',
+				field: 'name',
+				cell: (row) => row.name,
+				validate: () => 'Not this name.',
+				editCell: ({ value, onValueChange, cancel, ariaLabel }) => (
+					<>
+						<input
+							aria-label={ariaLabel}
+							value={String(value ?? '')}
+							onChange={(event) => onValueChange(event.target.value)}
+						/>
+						<button type="button" onClick={cancel}>
+							revert
+						</button>
+					</>
+				),
+			},
+		])
+
+		view.type('name', 'Zoe')
+
+		view.press('name', 'Enter')
+
+		expect(view.slotEditor('name')).toHaveValue('Zoe')
+
+		fireEvent.click(view.getByRole('button', { name: 'revert' }))
+
+		expect(view.slotEditor('name')).toHaveValue('')
+	})
 })

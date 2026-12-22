@@ -481,6 +481,7 @@ describe('dropStrandedHolds', () => {
 			before: new Set([1]),
 			after: new Set(),
 			gridClosed: new Set(),
+			keepsOpen: false,
 			getRow: rowLookup(makeSource([alice])),
 		})
 
@@ -497,6 +498,7 @@ describe('dropStrandedHolds', () => {
 			before: new Set([1]),
 			after: new Set(),
 			gridClosed,
+			keepsOpen: false,
 			getRow: rowLookup(makeSource([alice])),
 		})
 

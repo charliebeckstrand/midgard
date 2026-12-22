@@ -48,6 +48,7 @@ type SettleTally = {
  */
 export function useGridEditSweep<T>({
 	cellScoped,
+	reopensRow,
 	editableRows,
 	activeEdit,
 	drafts,
@@ -62,6 +63,8 @@ export function useGridEditSweep<T>({
 	sendReject,
 }: {
 	cellScoped: boolean
+	/** Whether a refused commit opens its row again, for the errors of its cells. */
+	reopensRow: boolean
 	/** The rows that edit in this render. */
 	editableRows: Set<string | number>
 	/** The cell that a cell-scoped session edits in this render. */
@@ -293,8 +296,10 @@ export function useGridEditSweep<T>({
 	// reads the row again. A refused draft is staged again, with its error, and
 	// focus stays where it is. Under row scope the refused row opens again.
 	// Under cell scope a refused cell opens beside the session, unless the
-	// session holds it. One polite announcement speaks the batches of one
-	// write, as the last of them settles (see `tallySettle`).
+	// session holds it. On a phone the overlay shows an open row and no cell
+	// beside the session, so the refused row opens there too. One polite
+	// announcement speaks the batches of one write, as the last of them settles
+	// (see `tallySettle`).
 	const settleBatch = useCallback(
 		(batch: InFlightBatch, refused: Map<string | number, string>, entry: GridPendingEntry) => {
 			const { rowKey } = batch
@@ -313,7 +318,7 @@ export function useGridEditSweep<T>({
 
 			session.notify()
 
-			if (failed.length > 0 && !cellScoped && !session.openRows().has(rowKey)) {
+			if (failed.length > 0 && reopensRow && !session.openRows().has(rowKey)) {
 				const request = ++reopenCountRef.current
 
 				awaitingReopenRef.current.set(rowKey, request)
@@ -325,7 +330,7 @@ export function useGridEditSweep<T>({
 				setReopenRequest(request)
 			}
 		},
-		[cellScoped, drafts, session, setEditableRows, settleHistory, tallySettle],
+		[cellScoped, reopensRow, drafts, session, setEditableRows, settleHistory, tallySettle],
 	)
 
 	// Puts the drafts of an async batch back as pending, and settles them when
@@ -391,6 +396,7 @@ export function useGridEditSweep<T>({
 			before: session.swept().rows,
 			after: editableRows,
 			gridClosed: session.closed(),
+			keepsOpen: reopensRow,
 			getRow,
 		})
 
@@ -424,6 +430,7 @@ export function useGridEditSweep<T>({
 		drafts,
 		editableRows,
 		activeEdit,
+		reopensRow,
 		editSourceRef,
 		session,
 		epochRef,

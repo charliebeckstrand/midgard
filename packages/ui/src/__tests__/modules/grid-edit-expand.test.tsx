@@ -215,6 +215,72 @@ describe('Grid row form (expand)', () => {
 		},
 	)
 
+	it('takes no value in the field of a cell whose commit is in flight, until it settles', async () => {
+		const commit = deferred<GridCellRefusal[]>()
+
+		const onCommit = vi.fn().mockReturnValueOnce(commit.promise)
+
+		const { user, expand, table } = renderGrid({ onCommit })
+
+		fireEvent.doubleClick(within(table).getByRole('gridcell', { name: 'Alice' }))
+
+		await user.keyboard('x{Enter}')
+
+		expect(onCommit).toHaveBeenCalledOnce()
+
+		await expand(1)
+
+		const name = within(form()).getByRole('textbox', { name: 'Name' })
+
+		const field = present(name.closest('[data-slot="field"]'), 'the field')
+
+		expect(field).toHaveAttribute('aria-busy', 'true')
+
+		fireEvent.change(name, { target: { value: 'Lost' } })
+
+		expect(name).toHaveValue('Alicex')
+
+		expect(name).toHaveAttribute('readonly')
+
+		await act(async () => commit.resolve([{ rowKey: 1, columnId: 'name', error: 'Taken.' }]))
+
+		expect(field).not.toHaveAttribute('aria-busy')
+
+		expect(name).not.toHaveAttribute('readonly')
+
+		expect(within(form()).getByText('Taken.')).toBeInTheDocument()
+
+		await user.type(name, 'y')
+
+		await user.click(within(form()).getByRole('button', { name: 'Save' }))
+
+		expect(onCommit).toHaveBeenLastCalledWith([
+			expect.objectContaining({ rowKey: 1, columnId: 'name', value: 'Alicexy' }),
+		])
+	})
+
+	it('keeps the focus in the field as an async refusal opens the form again', async () => {
+		const commit = deferred<GridCellRefusal[]>()
+
+		const { user, expand } = renderGrid({ onCommit: vi.fn(() => commit.promise) })
+
+		await expand(1)
+
+		const note = within(form()).getByRole('textbox', { name: 'Note' })
+
+		await user.type(note, 'x{Enter}')
+
+		await act(async () => commit.resolve([{ rowKey: 1, columnId: 'note', error: 'Too long.' }]))
+
+		expect(await within(form()).findByText('Too long.')).toBeInTheDocument()
+
+		await waitFor(() =>
+			expect(within(form()).getByRole('button', { name: 'Cancel' })).toBeEnabled(),
+		)
+
+		expect(note).toHaveFocus()
+	})
+
 	it('shows the whole row in the drawer of a phone, under cell scope', async () => {
 		stubMatchMedia((query) => query === NO_HOVER_QUERY || query === PHONE_QUERY)
 

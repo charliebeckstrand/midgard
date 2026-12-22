@@ -1,15 +1,22 @@
 import '../setup/grid-modules'
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { Activity, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Input } from '../../components/input'
-import type { GridCellRef, GridColumn, GridEditableOptions, GridProps } from '../../modules/grid'
+import type {
+	GridCellRef,
+	GridCellRefusal,
+	GridColumn,
+	GridEditableOptions,
+	GridProps,
+} from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import {
 	act,
 	allBySlot,
 	attach,
 	bySlot,
+	deferred,
 	expectAnnouncement,
 	fireEvent,
 	flushAnnouncer,
@@ -3519,6 +3526,238 @@ describe('Grid row actions edit', () => {
 		expect(editorsIn(view.container).length).toBeGreaterThan(0)
 
 		expect(document.activeElement).toBe(view.getByRole('button', { name: 'Open Bob' }))
+	})
+})
+
+describe('Grid editor and the draft of its cell', () => {
+	const rowGrid = (
+		editable: Partial<GridEditableOptions>,
+		props: Partial<GridProps<SessionRow>> = {},
+	) => (
+		<Grid
+			columns={sessionColumns}
+			rows={sessionRows}
+			getKey={(row) => row.id}
+			editable={{ session: 'managed', ...editable } as GridEditableOptions}
+			{...props}
+		/>
+	)
+
+	it('keeps the newest draft of a typed entry as an Activity shows the grid again', async () => {
+		const user = setupUser()
+
+		const onCommit = vi.fn()
+
+		const ui = (mode: 'visible' | 'hidden') => (
+			<Activity mode={mode}>{rowGrid({ onCommit })}</Activity>
+		)
+
+		const view = renderUI(ui('visible'))
+
+		await user.click(view.getByRole('gridcell', { name: 'Alice' }))
+
+		await user.keyboard('Zoe')
+
+		const input = getSlot<HTMLInputElement>(view.container, 'grid-edit-input')
+
+		expect(input).toHaveValue('Zoe')
+
+		view.rerender(ui('hidden'))
+
+		view.rerender(ui('visible'))
+
+		fireEvent.keyDown(input, { key: 'F2' })
+
+		expect(onCommit).toHaveBeenCalledExactlyOnceWith([
+			expect.objectContaining({ columnId: 'name', value: 'Zoe' }),
+		])
+	})
+
+	it.each([
+		['row', undefined],
+		['cell', { rowKey: 1, columnId: 'name' }],
+	] as const)(
+		'shows the value of the row after Escape on a row that stays open, under %s scope',
+		async (scope, held) => {
+			const user = setupUser()
+
+			const onCommit = vi.fn()
+
+			function Harness() {
+				const [cell, setCell] = useState<GridCellRef | null>(held ?? null)
+
+				return rowGrid({
+					scope,
+					onCommit,
+					rows: new Set([1]),
+					...(held && { cell, onCellChange: setCell }),
+				})
+			}
+
+			const { container } = renderUI(<Harness />)
+
+			const input = getSlot<HTMLInputElement>(container, 'grid-edit-input')
+
+			await user.type(input, 'x')
+
+			expect(input).toHaveValue('Alicex')
+
+			await user.keyboard('{Escape}')
+
+			expect(getSlot(container, 'grid-edit-input')).toHaveValue('Alice')
+
+			expect(onCommit).not.toHaveBeenCalled()
+		},
+	)
+
+	it('keeps the text editor of a typed value as the row gets a number', async () => {
+		const user = setupUser()
+
+		const [first] = sessionRows as [SessionRow]
+
+		const withCount = (count: unknown) => ({
+			rows: [{ ...first, count } as SessionRow],
+			columns: sessionColumns.filter((column) => column.id === 'count'),
+		})
+
+		const editable = { defaultRows: new Set([1]), onCommit: vi.fn() }
+
+		const view = renderUI(rowGrid(editable, withCount(null)))
+
+		const input = getSlot<HTMLInputElement>(view.container, 'grid-edit-input')
+
+		await user.type(input, 'ten')
+
+		view.rerender(rowGrid(editable, withCount(4)))
+
+		expect(getSlot(view.container, 'grid-edit-input')).toBe(input)
+
+		expect(input).toHaveFocus()
+
+		expect(input).toHaveValue('ten')
+	})
+
+	/** Fills the number of the first row into the empty cell below it, and refuses the fill. */
+	async function refuseFill() {
+		const commit = deferred<GridCellRefusal[]>()
+
+		const onCommit = vi.fn().mockReturnValueOnce(commit.promise)
+
+		const [first, second] = sessionRows as [SessionRow, SessionRow]
+
+		const view = renderUI(
+			rowGrid(
+				{ scope: 'cell', onCommit },
+				{
+					range: true,
+					rows: [first, { ...second, count: null } as unknown as SessionRow],
+				},
+			),
+		)
+
+		const cell = (rowIndex: number) =>
+			present(
+				view.container.querySelectorAll<HTMLElement>('td[data-grid-col="count"]')[rowIndex],
+				'a count cell',
+			)
+
+		fireEvent.mouseDown(cell(0))
+
+		fireEvent.mouseUp(cell(0))
+
+		fireEvent.mouseDown(cell(1), { shiftKey: true })
+
+		fireEvent.mouseUp(cell(1))
+
+		fireEvent.keyDown(view.getByRole('grid'), { key: 'd', ctrlKey: true })
+
+		await act(async () => commit.resolve([{ rowKey: 2, columnId: 'count', error: 'Taken.' }]))
+
+		return { ...view, onCommit }
+	}
+
+	it('keeps the number editor of a refused fill as the user clears it', async () => {
+		const user = setupUser()
+
+		const { container, onCommit } = await refuseFill()
+
+		const input = getSlot<HTMLInputElement>(container, 'grid-edit-number-input')
+
+		await user.clear(input)
+
+		expect(bySlot(container, 'grid-edit-number-input')).toBe(input)
+
+		expect(input).toHaveFocus()
+
+		await user.type(input, '6{F2}')
+
+		expect(onCommit).toHaveBeenLastCalledWith([{ rowKey: 2, columnId: 'count', value: 6 }])
+	})
+
+	it('takes a digit that is typed over a refused fill as a number', async () => {
+		const { container, getByRole, onCommit } = await refuseFill()
+
+		fireEvent.keyDown(getByRole('grid'), { key: '7' })
+
+		const input = getSlot<HTMLInputElement>(container, 'grid-edit-number-input')
+
+		expect(input).toHaveValue(7)
+
+		fireEvent.keyDown(input, { key: 'F2' })
+
+		expect(onCommit).toHaveBeenLastCalledWith([{ rowKey: 2, columnId: 'count', value: 7 }])
+	})
+
+	it('keeps the number editor that the user cleared as the row loses its value', async () => {
+		const user = setupUser()
+
+		const [first] = sessionRows as [SessionRow]
+
+		const withCount = (count: unknown) => ({
+			rows: [{ ...first, count } as SessionRow],
+			columns: sessionColumns.filter((column) => column.id === 'count'),
+		})
+
+		const editable = { defaultRows: new Set([1]), onCommit: vi.fn() }
+
+		const view = renderUI(rowGrid(editable, withCount(4)))
+
+		const input = getSlot<HTMLInputElement>(view.container, 'grid-edit-number-input')
+
+		await user.clear(input)
+
+		view.rerender(rowGrid(editable, withCount(null)))
+
+		expect(bySlot(view.container, 'grid-edit-number-input')).toBe(input)
+
+		expect(input).toHaveFocus()
+	})
+
+	it('marks the search match in a cell whose commit is in flight', async () => {
+		const user = setupUser()
+
+		const view = renderUI(
+			rowGrid(
+				{ onCommit: () => new Promise(() => {}) },
+				{
+					columns: sessionColumns.map((column) => ({
+						...column,
+						value: (row: SessionRow) => String(row[column.field as keyof SessionRow]),
+					})),
+					search: { mode: 'highlight', defaultValue: 'ali' },
+				},
+			),
+		)
+
+		fireEvent.doubleClick(present(view.container.querySelector('mark'), 'the match'))
+
+		await user.type(getSlot<HTMLInputElement>(view.container, 'grid-edit-input'), 'x{F2}')
+
+		const pending = getSlot(view.container, 'grid-edit-pending')
+
+		expect(pending).toHaveTextContent('Alicex')
+
+		expect(pending.querySelector('mark')).toHaveTextContent('Ali')
 	})
 })
 
