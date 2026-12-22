@@ -4,13 +4,15 @@
  * therefore a save of the old values through the same sink, and a redo saves
  * the new values again.
  *
- * The history reads values, not identities. A consumer that applies a save
+ * The history reads values, not identities (see `sameValues`), so a date that
+ * a refetch builds again is the same date. A consumer that applies a save
  * immutably gives the grid a new `rows` array on each save. A change of
  * identity therefore cannot tell a refetch from a save. A step writes a cell
  * only when the cell still holds the value that the last save wrote. A cell
  * that changed since keeps its value.
  */
 
+import { sameValues } from '../../../../utilities/same-values'
 import type { GridKeyPress } from './utilities'
 import { shortcutLetter } from './utilities'
 
@@ -30,10 +32,17 @@ export type GridHistoryEntry = readonly GridHistoryCell[]
 
 /**
  * The entry of one user action while its async batches are in flight. `cells`
- * holds the cells saved so far, and `open` counts the batches that have not
- * settled. @internal
+ * holds the cells saved so far, and `refused` the cells that a refused undo or
+ * redo puts back. `open` counts the batches that have not settled. `epoch` is
+ * the count of the history switches when the action was sent. A settle after a
+ * switch thus reaches no history of a later switch. @internal
  */
-export type GridPendingEntry = { cells: GridHistoryCell[]; open: number }
+export type GridPendingEntry = {
+	cells: GridHistoryCell[]
+	refused: GridHistoryCell[]
+	open: number
+	epoch: number
+}
 
 /**
  * Records the entry of one user action. Its sync cells are `cells`, and
@@ -42,6 +51,7 @@ export type GridPendingEntry = { cells: GridHistoryCell[]; open: number }
  * and the entry records when the last batch settles (see
  * {@link settlePendingEntry}). A write in many rows thus gives one entry, not
  * one for each row, and undo cannot reach it while a batch is in flight.
+ * `epoch` is the current count of the history switches.
  *
  * @internal
  */
@@ -50,6 +60,7 @@ export function recordWrite<B>(
 	batches: readonly B[],
 	record: (entry: GridHistoryEntry) => void,
 	track: (batch: B, entry: GridPendingEntry) => void,
+	epoch: number,
 ): void {
 	if (batches.length === 0) {
 		record(cells)
@@ -57,25 +68,34 @@ export function recordWrite<B>(
 		return
 	}
 
-	const entry: GridPendingEntry = { cells: [...cells], open: batches.length }
+	const entry: GridPendingEntry = {
+		cells: [...cells],
+		refused: [],
+		open: batches.length,
+		epoch,
+	}
 
 	for (const batch of batches) track(batch, entry)
 }
 
 /**
- * Adds the accepted cells of one settled batch to its pending entry, and
- * records the entry when no batch of it is in flight. @internal
+ * Adds the cells of one settled batch to its pending entry. A save adds its
+ * accepted cells, and an undo or a redo adds its refused cells. It returns
+ * whether the batch was the last one in flight, so the entry goes to the
+ * history as one.
+ * @internal
  */
 export function settlePendingEntry(
 	entry: GridPendingEntry,
-	accepted: readonly GridHistoryCell[],
-	record: (entry: GridHistoryEntry) => void,
-): void {
-	entry.cells.push(...accepted)
+	cells: { accepted: readonly GridHistoryCell[]; refused: readonly GridHistoryCell[] },
+): boolean {
+	entry.cells.push(...cells.accepted)
+
+	entry.refused.push(...cells.refused)
 
 	entry.open -= 1
 
-	if (entry.open === 0) record(entry.cells)
+	return entry.open === 0
 }
 
 /** The two stacks of the history, with the newest entry last in each. @internal */
@@ -164,7 +184,7 @@ export function takeHistory(
 	const cells = entry.filter((cell) => {
 		const live = read.current(cell)
 
-		return live !== null && Object.is(live.value, expected(cell, step))
+		return live !== null && sameValues(live.value, expected(cell, step))
 	})
 
 	const rest = from.slice(0, -1)

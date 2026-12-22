@@ -181,8 +181,6 @@ export function useGridEditKeys<T>({
 				return
 			}
 
-			moveTo({ row, col: next })
-
 			// Blur the editor while it is still mounted, so a value it stages on blur
 			// reaches the draft before the sweep commits the cell. A controlled
 			// binding can decline the move, so the request marks the blur, and the
@@ -192,6 +190,10 @@ export function useGridEditKeys<T>({
 			enterEdit(rowKey, target.id)
 
 			session.blurOnSettle()
+
+			// The cursor waits for the same answer, so it stays on the held cell when
+			// the binding declines the move.
+			session.onLand(() => moveTo({ row, col: next }))
 		},
 		[
 			controlled,
