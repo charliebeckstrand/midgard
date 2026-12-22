@@ -1,5 +1,5 @@
 import entries from 'virtual:docs/search'
-import { use, useEffect, useMemo, useState } from 'react'
+import { use, useCallback, useEffect, useMemo, useState } from 'react'
 import { UNSAFE_NavigationContext } from 'react-router'
 import {
 	CommandPalette,
@@ -12,6 +12,7 @@ import { defineMessage, useIntl } from 'ui/primitives/intl'
 import { getOrCompute } from '../../../utilities/get-or-compute.ts'
 import { PagePreload } from '../../app/page-preload.tsx'
 import { componentOfHash, toApiId } from '../../kit/anchors.ts'
+import { useIdle } from '../../kit/use-idle.ts'
 import type { SearchIndex } from '../engine/index.ts'
 import { createSearchIndex, findMember } from '../engine/index.ts'
 import { placeEntry } from './entry-place.ts'
@@ -99,22 +100,33 @@ function toMemberLink(option: SearchOption, query: string): SearchOption {
  */
 const indexByIntl = new WeakMap<IntlShape, SearchIndex<SearchOption>>()
 
+/**
+ * The index of the options for `intl`. The query matches the place of an entry
+ * too (`entry-place.ts`). A page keeps its name from the code, and the query
+ * also matches its common name, such as "Date picker" for DatePicker.
+ */
+function readIndex(intl: IntlShape): SearchIndex<SearchOption> {
+	return getOrCompute(indexByIntl, intl, () =>
+		createSearchIndex(options.map((option) => placeEntry(intl, option))),
+	)
+}
+
 function Results() {
 	const query = useCommandPaletteDeferredQuery()
 
 	const intl = useIntl()
 
-	// The query matches the place of an entry too (`entry-place.ts`). A page
-	// keeps its name from the code, and the query also matches its common name,
-	// such as "Date picker" for DatePicker.
-	const index = getOrCompute(indexByIntl, intl, () =>
-		createSearchIndex(options.map((option) => placeEntry(intl, option))),
-	)
+	// An empty query has no results, so the open does not wait for the index. The
+	// index comes in idle time, before the first key.
+	useIdle(useCallback(() => readIndex(intl), [intl]))
 
-	const matches = useMemo(
-		() => index.search(query).map((option) => toMemberLink(option, query)),
-		[index, query],
-	)
+	const matches = useMemo(() => {
+		if (query === '') return []
+
+		const found = readIndex(intl).search(query)
+
+		return found.map((option) => toMemberLink(option, query))
+	}, [intl, query])
 
 	return (
 		<>
