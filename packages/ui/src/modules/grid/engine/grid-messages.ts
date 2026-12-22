@@ -143,6 +143,7 @@ type GridValues = {
 	groupColumns: { group: string }
 	rowDetails: { row: string }
 	loadFailed: Record<never, never>
+	loadRetry: Record<never, never>
 }
 
 /**
@@ -869,5 +870,11 @@ export const gridMessages: MessageSet<GridValues> = defineMessages<GridValues>({
 		id: 'ui.grid.loadFailed',
 		defaultMessage: "Couldn't load data",
 		description: 'The error of a grid whose rows did not load.',
+	},
+	loadRetry: {
+		id: 'ui.grid.loadRetry',
+		defaultMessage: 'Retry',
+		description:
+			'The button after the error of a grid that did not load its next rows. A press loads them again.',
 	},
 })

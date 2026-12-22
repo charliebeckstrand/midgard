@@ -794,6 +794,9 @@ export const k = {
 		// The filter icon button in a column header.
 		button: headerButton,
 	},
+	// The error of a load that failed, with its Retry button. The button wraps
+	// below a long message in a narrow grid.
+	loadError: [flex.row, 'flex-wrap', dan.gap.scale.md],
 	footer: {
 		// Footer below the table. The footer is its own size container, so the
 		// layout follows the width that the grid has (a dashboard tile, a

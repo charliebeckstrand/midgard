@@ -1,9 +1,13 @@
 'use client'
 
 import type { ReactElement, RefObject } from 'react'
+import { isValidElement } from 'react'
+import { Button } from '../../components/button'
 import { TableBody, TableCell } from '../../components/table'
 import { Text } from '../../components/text'
+import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/context'
+import { k } from '../../recipes/kata/grid'
 import { hasContent } from '../../utilities/children'
 import { hasErrorSlot } from './engine/grid-data/guards'
 import { gridMessages } from './engine/grid-messages'
@@ -65,7 +69,9 @@ type GridInfiniteScrollTrailerProps<T> = {
  * states, resolved in precedence order:
  *
  * - a failed load (`error`) shows a `Text tone="error"` message, and `true`
- *   shows the default "load failed" message;
+ *   shows the default "load failed" message. While more rows remain, a Retry
+ *   button after the message calls `onLoadMore`. An `error` element renders with
+ *   no button, because it can hold a retry control of its own;
  * - an in-flight batch shows the opt-in loading indicator: the custom
  *   `loadingIndicator`, else a per-column skeleton run;
  * - the reached end (`hasMore` false) shows the muted `endMessage`.
@@ -86,7 +92,7 @@ export function GridInfiniteScrollTrailer<T>({
 }: GridInfiniteScrollTrailerProps<T>): ReactElement | null {
 	const intl = useIntl()
 
-	const { error, endMessage, loadingIndicator } = infiniteScroll
+	const { error, endMessage, loadingIndicator, loadingMore, hasMore, onLoadMore } = infiniteScroll
 
 	const state = trailerState(infiniteScroll)
 
@@ -95,12 +101,21 @@ export function GridInfiniteScrollTrailer<T>({
 	const index = trailerCounted(infiniteScroll) ? ariaRowIndex : undefined
 
 	if (state === 'error') {
+		const retry = hasMore && !isValidElement(error)
+
 		return (
 			<tr data-slot="grid-load-error" aria-rowindex={index}>
 				<TableCell colSpan={colSpan}>
-					<Text tone="error">
-						{error === true ? intl.formatMessage(gridMessages.loadFailed) : error}
-					</Text>
+					<div className={cn(k.loadError)}>
+						<Text tone="error">
+							{error === true ? intl.formatMessage(gridMessages.loadFailed) : error}
+						</Text>
+						{retry && (
+							<Button variant="outline" loading={loadingMore} onClick={onLoadMore}>
+								{intl.formatMessage(gridMessages.loadRetry)}
+							</Button>
+						)}
+					</div>
 				</TableCell>
 			</tr>
 		)

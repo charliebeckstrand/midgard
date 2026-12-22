@@ -45,7 +45,8 @@ import type {
  * The trailing row below the loaded rows resolves the terminal states in
  * precedence order:
  *
- * - An `error` (a failed load) shows a `Text tone="error"` message.
+ * - An `error` (a failed load) shows a `Text tone="error"` message, and a Retry
+ *   button that calls `onLoadMore`.
  * - An in-flight batch shows the opt-in loading indicator.
  * - The reached end (`hasMore` false) shows the muted `endMessage`.
  *
@@ -137,9 +138,14 @@ export type GridInfiniteScrollOptions = {
 	 * Message shown in a `Text tone="error"` on the trailing row when a
 	 * load-more fetch fails, leaving the already-loaded rows in place. `true`
 	 * shows the default "load failed" message. Takes precedence over the loading
-	 * indicator and `endMessage`; unset shows no error row. Clear it (and re-arm
-	 * `hasMore`) to retry. The loaded rows that do not fill the viewport then
-	 * load more at once, and the other rows load more at the next scroll.
+	 * indicator and `endMessage`; unset shows no error row.
+	 *
+	 * While `hasMore` is true, a Retry button after `true` or a text calls
+	 * `onLoadMore`. It shows a spinner while `loadingMore` is true and the error
+	 * stays. An element renders alone, so it can hold a retry control of its own.
+	 * A clear of the `error` also retries: the loaded rows that do not fill the
+	 * viewport then load more at once, and the other rows load more at the next
+	 * scroll.
 	 */
 	error?: ReactNode
 	/**

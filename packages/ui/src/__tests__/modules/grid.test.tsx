@@ -1399,6 +1399,52 @@ describe('Grid', () => {
 			expect(bySlot(container, 'grid-load-error')).toHaveTextContent("Couldn't load data")
 		})
 
+		it.each([true, 'Could not load more'])('loads more from the Retry button of %s', (error) => {
+			const onLoadMore = vi.fn()
+
+			const grid = (loadingMore: boolean) => (
+				<Grid
+					columns={columns}
+					rows={manyRows}
+					getKey={getKey}
+					infiniteScroll={{ onLoadMore, loadingMore, error }}
+					maxHeight="300px"
+				/>
+			)
+
+			const { rerender } = renderUI(grid(false))
+
+			fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+			expect(onLoadMore).toHaveBeenCalledTimes(1)
+
+			// A consumer can keep the error until the new load settles.
+			rerender(grid(true))
+
+			fireEvent.click(screen.getByRole('button', { name: /Retry/ }))
+
+			expect(onLoadMore).toHaveBeenCalledTimes(1)
+		})
+
+		it.each([
+			['an element', { error: <strong>Offline</strong> }],
+			['the last row', { error: true, hasMore: false }],
+		])('shows no Retry button for %s', (_, options) => {
+			const { container } = renderUI(
+				<Grid
+					columns={columns}
+					rows={manyRows}
+					getKey={getKey}
+					infiniteScroll={{ onLoadMore: vi.fn(), ...options }}
+					maxHeight="300px"
+				/>,
+			)
+
+			expect(bySlot(container, 'grid-load-error')).toBeInTheDocument()
+
+			expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+		})
+
 		it('shows the error of a failed first load in place of the empty slot', () => {
 			const { container } = renderUI(
 				<Grid
