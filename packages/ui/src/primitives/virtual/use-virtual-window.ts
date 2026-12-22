@@ -179,6 +179,14 @@ const adjustAboveViewport = (
 	return item.end <= top || (item.start < top && !instance.itemSizeCache.has(item.key))
 }
 
+/**
+ * Tells the virtualizer to keep the scroll offset, whatever row measures. A
+ * window that changes from the uniform path to the measured path measures rows
+ * that the browser laid out at their real height already. Their measurement
+ * moves no content, so an adjustment would move the rows in view. @internal
+ */
+const keepOffset = (): boolean => false
+
 /** The top edge of the part of the scroller that the reader sees. @internal */
 function viewTop(instance: Virtualizer<HTMLElement, Element>): number {
 	return (instance.scrollOffset ?? 0) + instance.options.scrollPaddingStart
@@ -757,7 +765,21 @@ function useWindowVirtualizer(
 		;(instance as unknown as WindowFields).itemSizeCacheVersion++
 	}
 
-	if (adjustAbove) instance.shouldAdjustScrollPositionOnItemSizeChange = adjustAboveViewport
+	// Whether the last commit was on the uniform path (see `keepOffset`).
+	const uniform = useRef(!adjustAbove)
+
+	if (adjustAbove) {
+		instance.shouldAdjustScrollPositionOnItemSizeChange = uniform.current
+			? keepOffset
+			: adjustAboveViewport
+	}
+
+	// The refs of the rows attach, and the rows measure, before this effect.
+	useLayoutEffect(() => {
+		uniform.current = !adjustAbove
+
+		if (adjustAbove) instance.shouldAdjustScrollPositionOnItemSizeChange = adjustAboveViewport
+	}, [adjustAbove, instance])
 
 	// One identity for the mount, as the library method has.
 	const [scrollToIndex] = useState(
@@ -940,6 +962,10 @@ export function pitchLength(rows: number, pitch: string): number | string {
  * `scrollPaddingStart` names counts as above the viewport. The library default
  * skips this adjustment during a scroll up, and the content drifts. The
  * uniform path keeps the default, because its rows do not measure.
+ *
+ * A caller can change from the uniform path to the measured path. The rows of
+ * the window then measure in that commit with no adjustment, because the browser
+ * laid them out at their real height already.
  *
  * An insert or a removal is not a resize, so a resize adjustment does not see
  * it. The measured path with the start anchor therefore holds the first row

@@ -115,4 +115,38 @@ describe('grid rows of mixed height (real browser)', () => {
 
 		expect(jumps.filter((jump) => Math.abs(jump) > 1)).toEqual([])
 	})
+
+	// Each row that renders after the jump has the same height, and that height
+	// is not the height of the first rows.
+	it('keeps the rows of a jump in view when they have another height', async () => {
+		const { container } = renderUI(
+			renderGrid(rows.map((row, index) => ({ ...row, lines: index < 100 ? 1 : 3 }))),
+		)
+
+		const scroll = getSlot(container, 'grid-scroll')
+
+		await waitFor(() =>
+			expect(container.querySelectorAll('tbody tr[data-grid-row]').length).toBeGreaterThan(0),
+		)
+
+		const pitch = container.querySelector<HTMLElement>('tr[data-grid-row]')?.offsetHeight ?? 0
+
+		scroll.scrollTop = pitch * 150
+
+		await frames(6)
+
+		expect(getComputedStyle(scroll).overflowAnchor).toBe('none')
+
+		const box = scroll.getBoundingClientRect()
+
+		const inView = [...container.querySelectorAll<HTMLElement>('tr[data-grid-row]')].find(
+			(row) => row.getBoundingClientRect().bottom > box.top,
+		)
+
+		// The window starts a few rows before row 150, and those rows are taller
+		// than their estimate. The row in view is thus a little before row 150.
+		expect(Number(inView?.dataset.index)).toBeGreaterThanOrEqual(140)
+
+		expect(Number(inView?.dataset.index)).toBeLessThanOrEqual(150)
+	})
 })

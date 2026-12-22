@@ -32,19 +32,6 @@ type GridRowLayout = {
  */
 const ROW_TOLERANCE = 1
 
-/** A measured height, and the layout that it belongs to. @internal */
-type GridRowMeasure = { layout: readonly unknown[]; height: number }
-
-/**
- * The measure to keep: the previous one while the layout and the height hold,
- * so a new read renders nothing. @internal
- */
-function nextMeasure(prev: GridRowMeasure | null, next: GridRowMeasure): GridRowMeasure {
-	return prev?.layout === next.layout && Math.abs(prev.height - next.height) <= ROW_TOLERANCE
-		? prev
-		: next
-}
-
 /**
  * Whether a data row of the table differs in height from `height`. @internal
  */
@@ -86,8 +73,8 @@ function hasOtherHeight(table: HTMLTableElement, height: number): boolean {
  *
  * On a client mount, while the grid loads, and while each group is closed, no
  * data row is there. A `ResizeObserver` on the table thus waits for the first
- * data row that has a height at rest, and then stops. A row in a
- * `display: none` panel has none.
+ * data row that has a height at rest. A row in a `display: none` panel has
+ * none. In a grouped or master-detail body, the observer then stops.
  *
  * The height keeps its fraction, as under a root font size that is not 16px.
  * Each row outside the window repeats the error of a rounded height. The height
@@ -99,14 +86,16 @@ function hasOtherHeight(table: HTMLTableElement, height: number): boolean {
  * position and each row keeps its node. The measured bodies measure each row
  * themselves, so for them the estimate is only a first guess.
  *
- * The window of a flat body measures no row while its rows share one height,
- * because the row keys of a long list cost time on each change of the list. The
- * hook thus watches the table of a flat body. The table changes its height when
- * a row of another height renders, and the hook then compares the rendered rows.
- * When two of them differ, `mixed` becomes `true`, and the window measures each
- * row. It stays `true`, because a second change of the window would move the
- * rows in view again. When all the rows take a new height together, as when a
- * font loads, that height becomes the estimate.
+ * The window of a flat body measures no row while its rows share one height.
+ * The row keys of a long list cost time on each change of the list. The
+ * observer thus stays on the table of a flat body. The table changes its height
+ * when a row of another height renders, and the hook then compares the rendered
+ * rows with the estimate. When a row differs, `mixed` becomes `true`, and the
+ * window measures each row. It stays `true`, because a second change of the
+ * window would move the rows in view again.
+ *
+ * One layout keeps its first height. A later height would place each row
+ * outside the window again, and the reader would lose the rows in view.
  * @internal
  */
 export function useGridRowHeight(
@@ -120,7 +109,9 @@ export function useGridRowHeight(
 } {
 	const layout = useStableValue<readonly unknown[]>([density, truncate, ...columnIds], sameElements)
 
-	const [measured, setMeasured] = useState<GridRowMeasure | null>(null)
+	const [measured, setMeasured] = useState<{ layout: readonly unknown[]; height: number } | null>(
+		null,
+	)
 
 	const [mixed, setMixed] = useState(false)
 
@@ -134,14 +125,20 @@ export function useGridRowHeight(
 
 			const observer = new ResizeObserver(() => read())
 
-			/** Keeps a height at rest, and compares the other rows with it in a flat body. */
+			let kept: number | null = null
+
+			/** Keeps the first height at rest, and compares the rows of a flat body with it. */
 			const apply = (height: number) => {
 				if (!(height > 0)) return
 
-				setMeasured((prev) => nextMeasure(prev, { layout, height }))
+				const estimate = kept ?? height
+
+				kept = estimate
+
+				setMeasured((prev) => (prev?.layout === layout ? prev : { layout, height: estimate }))
 
 				if (!watch) observer.disconnect()
-				else if (hasOtherHeight(table, height)) setMixed(true)
+				else if (hasOtherHeight(table, estimate)) setMixed(true)
 			}
 
 			/** Reads the first data row, at once or when its reveal lands. */
