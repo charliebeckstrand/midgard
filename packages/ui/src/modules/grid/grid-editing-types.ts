@@ -365,8 +365,9 @@ export type GridEditableOptions = {
 	 *   `scope: 'cell'`, or your own `rows` or `cell` write.
 	 * - `'leaveGrid'` also commits the session when focus leaves the grid, by
 	 *   pointer or by keyboard. Each row that the grid opened commits. Under
-	 *   `scope: 'cell'`, a row that you opened commits only when focus leaves the
-	 *   grid from that row, and it stays open. Focus in a grid nested in a detail
+	 *   `scope: 'cell'`, a row that you opened stays open. It commits when focus
+	 *   leaves the grid from that row. When focus leaves from a place in no open
+	 *   row, the row of the held cell commits. Focus in a grid nested in a detail
 	 *   row is outside this grid.
 	 * - `'leaveEditor'` also commits the session when focus leaves its editors,
 	 *   for a place inside or outside the grid. Under `scope: 'cell'` that is
