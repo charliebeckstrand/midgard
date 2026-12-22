@@ -1,4 +1,4 @@
-import { maxHeightIn } from '../../utilities/measure-box'
+import { maxHeightIn, measureContentBox } from '../../utilities/measure-box'
 
 /**
  * The shortest a drawer with nothing to give resizes to: a grip and a little
@@ -16,8 +16,8 @@ const MIN_HEIGHT = 140
  *
  * @internal
  */
-export function drawerBody(panel: HTMLElement): Element | null {
-	return panel.querySelector('[data-slot="drawer-body"]')
+export function drawerBody(panel: HTMLElement): HTMLElement | null {
+	return panel.querySelector<HTMLElement>('[data-slot="drawer-body"]')
 }
 
 /**
@@ -41,9 +41,10 @@ export function drawerFloor(panel: HTMLElement, height: number): number {
 	if (body === null) return MIN_HEIGHT
 
 	// What the panel measures now, less the one part of it that can give: the
-	// scrolling body. A body already collapsed reports zero and the floor is the
-	// whole panel, which is right: there is nothing left to take.
-	return height - body.getBoundingClientRect().height
+	// content of the scrolling body, because the body keeps its padding. A body
+	// already collapsed reports zero and the floor is the whole panel, which is
+	// right: there is nothing left to take.
+	return height - measureContentBox(body).height
 }
 
 /**

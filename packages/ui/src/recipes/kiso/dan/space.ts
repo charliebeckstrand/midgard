@@ -51,9 +51,6 @@ const rowY = 'density-py-[0.5,1,1.5,2,2.5]'
  */
 const itemX = scale.px.md
 
-/** The inline padding of a menu item, as a margin. */
-const itemMx = 'density-mx-[1.5,2.25,3,3.75,4.5]'
-
 /** The bottom padding of a tab and of an accordion body: the `lg` stop of the padding scale. */
 const bottom = 'density-pb-[2,3,4,5,6]'
 
@@ -125,11 +122,21 @@ export const space = {
 		x: scale.px.xl,
 		/**
 		 * The inset at the left edge and at the right edge of a body that is as wide
-		 * as its panel: a drawer body and a sheet body. It is a margin, because the
-		 * focus ring of a body that scrolls goes outside the body. In the padding of
-		 * the body, the panel clipped the ring at the sides.
+		 * as its panel: a drawer body and a sheet body. It is a margin, so the
+		 * scrollbar stays inside the inset. It is the inset less the `room` of the
+		 * body, so the content stands at the inset. `panel-body-room.test.ts` holds it.
 		 */
-		mx: 'density-mx-[3,4.5,6,7.5,9]',
+		mx: 'density-mx-[2,3.5,5,6.5,8]',
+		/**
+		 * The room of a body for the focus rings of its content. The body scrolls,
+		 * so it clips a ring that goes past it, and an outset ring (`sen.focus.ring`)
+		 * reaches 4px past its control. The body pads its content by that reach and
+		 * takes it back as a negative margin, so the content does not move. The
+		 * scroll padding keeps the same room when a focus scrolls a control into
+		 * view. The block margin is a stepped class, so the block margins of `first`
+		 * and `last` outrank it.
+		 */
+		room: 'p-1 scroll-p-1 -mx-1 density-my-[-1,-1,-1,-1,-1]',
 		/**
 		 * The negative bottom margin that cancels the slot gap of a panel
 		 * (`gap.scale.lg`) under a child that is the edge of the panel, not one of
@@ -155,7 +162,8 @@ export const space = {
 		bottom: 'density-pb-[3,4.5,6,7.5,9]',
 		/**
 		 * The grip of a panel at an edge. `x` is the padding around the 1.5 bar of a
-		 * grip on a side, so the grip is as thick as the inset and covers no slot.
+		 * grip on a side, so the grip is as thick as the inset and covers no content.
+		 * It covers only the `room` of a body.
 		 */
 		grip: {
 			x: 'density-px-[0.75,1.5,2.25,3,3.75]',
@@ -176,7 +184,7 @@ export const space = {
 		/**
 		 * The inset of a body that is the first slot, for each panel that scrolls its
 		 * body. It is a margin, because a padding in a scrolling body moves out of view
-		 * with the content.
+		 * with the content. It is the inset less the `room` of the body.
 		 *
 		 * A form around the body is `display: contents`, so the body can be the first
 		 * child of the form while a title comes before the form. Thus the body must
@@ -191,9 +199,9 @@ export const space = {
 		 */
 		first: {
 			drawer:
-				'[&:first-child:not(:where([data-slot=drawer]_:not(:first-child)_&))]:density-mt-[3,4.5,6,7.5,9]',
+				'[&:first-child:not(:where([data-slot=drawer]_:not(:first-child)_&))]:density-mt-[2,3.5,5,6.5,8]',
 			sheet:
-				'[&:first-child:not(:where([data-slot=sheet]_:not(:first-child)_&))]:density-mt-[3,4.5,6,7.5,9]',
+				'[&:first-child:not(:where([data-slot=sheet]_:not(:first-child)_&))]:density-mt-[2,3.5,5,6.5,8]',
 		},
 		/**
 		 * The inset of a body that is the last slot, a margin for the reason that `first`
@@ -203,9 +211,9 @@ export const space = {
 		 */
 		last: {
 			drawer:
-				'[&:last-child:not(:where([data-slot=drawer]_:not(:last-child)_&))]:density-mb-[3,4.5,6,7.5,9]',
+				'[&:last-child:not(:where([data-slot=drawer]_:not(:last-child)_&))]:density-mb-[2,3.5,5,6.5,8]',
 			sheet:
-				'[&:last-child:not(:where([data-slot=sheet]_:not(:last-child)_&))]:density-mb-[3,4.5,6,7.5,9]',
+				'[&:last-child:not(:where([data-slot=sheet]_:not(:last-child)_&))]:density-mb-[2,3.5,5,6.5,8]',
 		},
 	},
 	shell: {
@@ -428,15 +436,18 @@ export const space = {
 		item: {
 			/** The inline padding of a menu item. */
 			x: itemX,
-			/** The inline padding of a menu item, as a margin. */
-			mx: itemMx,
+			/**
+			 * The inline margin of the body of a menu sheet: the inline padding of a menu
+			 * item, less the `room` of a panel body.
+			 */
+			mx: 'density-mx-[0.5,1.25,2,2.75,3.5]',
 		},
 		separator: {
 			/**
 			 * The inline margin of a menu separator: the inline padding of a menu item.
 			 * The rule starts and ends where the content of a row starts and ends.
 			 */
-			x: itemMx,
+			x: 'density-mx-[1.5,2.25,3,3.75,4.5]',
 			/**
 			 * The block margin of a menu separator, as `--ui-menu-separator`. The space
 			 * between the rule and the content of the row on each side is the same as

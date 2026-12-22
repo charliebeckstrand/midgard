@@ -405,7 +405,7 @@ export const k = {
 	 * of a button does not reach over the next (CONVENTIONS §3.10).
 	 *
 	 * The ring is inset. The group can touch the edge of the map, and the map
-	 * can touch the edge of a scroll region, such as the body of a Dialog. A
+	 * can touch the edge of a scroll region that gives a ring no room. A
 	 * scroll region clips each paint past its box, so an outset ring lost its
 	 * outer side there.
 	 */

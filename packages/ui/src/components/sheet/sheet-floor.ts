@@ -1,4 +1,5 @@
 import type { PanelAxis, PanelSide } from '../../hooks/use-panel-resize'
+import { measureContentBox } from '../../utilities/measure-box'
 
 /**
  * The narrowest a `left` or `right` sheet resizes to.
@@ -20,8 +21,8 @@ const MIN_WIDTH = 280
  *
  * @internal
  */
-export function sheetBody(panel: HTMLElement): Element | null {
-	return panel.querySelector('[data-slot="sheet-body"]')
+export function sheetBody(panel: HTMLElement): HTMLElement | null {
+	return panel.querySelector<HTMLElement>('[data-slot="sheet-body"]')
 }
 
 /**
@@ -52,8 +53,8 @@ export function sheetFloor(panel: HTMLElement, size: number, axis: PanelAxis): n
 	if (body === null) return Math.min(size, MIN_WIDTH)
 
 	// What the panel measures now, less the one part of it that can give: the
-	// scrolling body.
-	return size - body.getBoundingClientRect().height
+	// content of the scrolling body, because the body keeps its padding.
+	return size - measureContentBox(body).height
 }
 
 /**

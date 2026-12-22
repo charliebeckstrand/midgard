@@ -125,36 +125,31 @@ describe('the border of a check control under the pointer (real browser)', () =>
 			expect(after).toBe(before)
 		})
 
-		// A scroll region clips the focus outline, so the focus paints the border there.
+		// The focus draws a ring outside the box, so the border stays free for the hover.
 		it.each<[Field, Target]>([
 			['an unchecked Checkbox', 'box'],
 			['an unchecked Checkbox', 'label'],
 			['an unchecked Radio', 'box'],
 			['an unchecked Radio', 'label'],
-		])(
-			'%s in a scroll region keeps its focus border on a hover of the %s',
-			async (field, target) => {
-				if (dark) holdRootClass('dark')
+		])('%s with the focus darkens its border on a hover of the %s', async (field, target) => {
+			if (dark) holdRootClass('dark')
 
-				const { container } = renderUI(<div data-scroll-region>{fields[field]()}</div>)
+			const { container } = renderUI(fields[field]())
 
-				const box = present(bySlot(container, 'control'), 'check box')
+			await userEvent.keyboard('{Tab}')
 
-				const resting = getComputedStyle(box).borderTopColor
+			const box = present(bySlot(container, 'control'), 'check box')
 
-				await userEvent.keyboard('{Tab}')
+			expect(getComputedStyle(box).outlineStyle).toBe('solid')
 
-				const { before, after } = await acrossHover(
-					box,
-					'borderTopColor',
-					target === 'box' ? box : present(bySlot(container, 'label'), 'label'),
-				)
+			const { before, after } = await acrossHover(
+				box,
+				'borderTopColor',
+				target === 'box' ? box : present(bySlot(container, 'label'), 'label'),
+			)
 
-				expect(before).not.toBe(resting)
-
-				expect(after).toBe(before)
-			},
-		)
+			expect(after).not.toBe(before)
+		})
 
 		/**
 		 * A control with `aria-disabled` stays focusable, but it does not take a change. So it

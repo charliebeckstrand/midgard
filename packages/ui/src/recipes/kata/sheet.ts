@@ -220,7 +220,7 @@ export const k = defineKata(
 		 * not the column of slots, because the slots run along it. The grab area is
 		 * the full height, so the reach is the panel's rather than the bar's. On a
 		 * sheet docked across, the grip is a row at the edge that faces the screen.
-		 * Neither covers a slot. `grip.area` carries the rest.
+		 * Neither covers the content of a slot. `grip.area` carries the rest.
 		 *
 		 * `side` puts it on the edge that faces the screen: a right-hand sheet grows
 		 * leftward, so its grip is on the left.
@@ -231,7 +231,8 @@ export const k = defineKata(
 				// The full-height reach belongs to the two side arms only. In the base, it
 				// survives the `bottom-0` of a cross arm, and the strip covers the panel.
 				// On a side, the strip lies over the inset and is as thick as the inset at
-				// each density step, so it covers no slot.
+				// each density step, so it covers no content of a slot. It lies over the 4px
+				// room of the body for its focus rings.
 				right: ['absolute inset-y-0 left-0', space.panel.grip.x],
 				left: ['absolute inset-y-0 right-0', space.panel.grip.x],
 				start: ['absolute inset-y-0 end-0', space.panel.grip.x],

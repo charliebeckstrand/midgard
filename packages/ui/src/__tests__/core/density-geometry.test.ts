@@ -276,6 +276,9 @@ const slotRamps = {
  *     value of `sm` and `xl` the value of `lg`. Thus its static skeleton in an
  *     `xs` or `xl` scope has the box of the calendar, which renders at its
  *     inner step there (`useDensityScale`).
+ *   - The room of a panel body for the focus rings of its content: a ring has
+ *     one width at each step. It is a ramp so that the inset of the first and
+ *     the last slot can replace it.
  */
 const sharedRamps = new Set([
 	'size.sidebar.width',
@@ -283,6 +286,7 @@ const sharedRamps = new Set([
 	'space.avatar.overlap',
 	'gap.touch.tags.x',
 	'gap.touch.chips',
+	'space.panel.room',
 	'space.shell.top.none',
 	'space.shell.headless.none',
 	'space.scale.p.0',

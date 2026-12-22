@@ -21,7 +21,8 @@ describe('panel body horizontal scroll (real browser)', () => {
 		renderUI(
 			<Drawer open onOpenChange={() => {}}>
 				<DrawerPanel aria-label="Edit visit">
-					<DrawerBody>
+					{/* A body as wide as the panel has no room at its sides for the hit area. */}
+					<DrawerBody className="mx-0 px-0">
 						<Field>
 							<Label>Photos</Label>
 							<FileUploadInput placeholder="Add photos" />

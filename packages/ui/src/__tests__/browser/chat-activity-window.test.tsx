@@ -92,7 +92,9 @@ describe('a long chat activity', () => {
 		expect(last).toHaveAttribute('aria-posinset', '20')
 
 		expect(last.getBoundingClientRect().bottom).toBeCloseTo(
-			region.getBoundingClientRect().bottom - region.clientTop,
+			region.getBoundingClientRect().bottom -
+				region.clientTop -
+				Number.parseFloat(getComputedStyle(region).paddingBottom),
 			0,
 		)
 
