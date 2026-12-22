@@ -9,6 +9,7 @@ import { k } from '../../recipes/kata/grid'
 import { useGridGroupByButton } from './context'
 import { columnLabel } from './engine/grid-column/label'
 import { gridMessages } from './engine/grid-messages'
+import { sameColumn } from './engine/grid-sort/state'
 import type { GridColumn } from './types'
 
 /**
@@ -35,7 +36,7 @@ export function GridGroupByButton({
 
 	if (!context?.enabled || !column.groupable) return null
 
-	const grouped = column.id === context.grouping
+	const grouped = sameColumn(column.id, context.grouping)
 
 	// The action the press performs, doubling as the accessible name and tooltip:
 	// name the column when grouping, but a bare "Ungroup" when clearing it. The

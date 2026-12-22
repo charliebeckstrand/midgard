@@ -70,3 +70,29 @@ export function GridAggregateCells<T>({
 		)
 	})
 }
+
+/**
+ * The figure of the first column, inside the label cell of an aggregate row. The
+ * label takes the cell of the first column, so a first column with an aggregate
+ * has no cell of its own there. The figure thus follows the label. It renders
+ * nothing when the first column has no aggregate.
+ *
+ * @internal
+ */
+export function GridLabelAggregate<T>({
+	columns,
+	rows = NO_ROWS,
+	headerRow,
+}: Pick<GridAggregateCellsProps<T>, 'columns' | 'rows' | 'headerRow'>) {
+	const { locale } = useLocale()
+
+	const column = columns[0]
+
+	if (column?.aggregate === undefined) return null
+
+	return (
+		<span data-slot="grid-label-aggregate" className={cn(k.aggregate.cell, k.aggregate.lead)}>
+			{renderAggregate(column, rows, locale, headerRow)}
+		</span>
+	)
+}
