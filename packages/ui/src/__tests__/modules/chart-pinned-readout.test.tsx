@@ -9,6 +9,7 @@ import type { SeatChartProps } from '../../modules/chart/seat-chart'
 import { SeatChart } from '../../modules/chart/seat-chart'
 import { allBySlot, bySlot, fireEvent, getSlot, present, renderUI } from '../helpers'
 import { CHART_RECEDE } from '../helpers/recede'
+import { stubElementFromPoint } from '../helpers/stub-element-from-point'
 
 /**
  * A click pins the readout to a data point, not to a place. New data, a legend
@@ -138,6 +139,9 @@ describe('a pinned readout', () => {
 				tooltip={CLICK}
 			/>
 		)
+
+		// The pointer rests on no slice of the new data.
+		stubElementFromPoint(null)
 
 		const { container, rerender } = renderUI(pie([Q1, Q2]))
 
@@ -278,18 +282,23 @@ describe('a pinned readout', () => {
 })
 
 /** Revenue and costs, with a click that pins, and a rule under both bars. */
-function pairs(data: { quarter: string; costs?: number | null }[] = [Q1, Q2]) {
+function pairs(
+	data: { quarter: string; revenue?: number | null; costs?: number | null }[] = [Q1, Q2].map(
+		({ quarter }) => ({ quarter }),
+	),
+	trigger: 'hover' | 'click' = 'click',
+) {
 	return (
 		<BarChart
 			aria-label="Revenue and costs"
-			data={data.map(({ quarter, costs = 70 }) => ({ quarter, revenue: 80, costs }))}
+			data={data.map(({ quarter, revenue = 80, costs = 70 }) => ({ quarter, revenue, costs }))}
 			series={[
 				{ xKey: 'quarter', yKey: 'revenue', yName: 'Revenue' },
 				{ xKey: 'quarter', yKey: 'costs', yName: 'Costs' },
 			]}
 			references={[{ value: 40 }]}
 			width={400}
-			tooltip={CLICK}
+			tooltip={{ trigger }}
 		/>
 	)
 }
@@ -335,7 +344,7 @@ describe('a pointer at rest on a mark', () => {
 
 		expect(receding(container)).toEqual([false, true])
 
-		rerender(pairs([Q1, Q3]))
+		rerender(pairs([{ quarter: 'Q1' }, { quarter: 'Q3' }]))
 
 		expect(receding(container)).toEqual([false, true])
 	})
@@ -370,24 +379,19 @@ describe('a pointer at rest on a mark', () => {
 
 		expect(marks()).not.toContain(CHART_RECEDE)
 
-		// The pointer holds the emphasis now, so new data reads it.
-		rerender(pairs([Q3, Q2]))
-
-		expect(marks()).not.toContain(CHART_RECEDE)
-
 		fireEvent.keyDown(plot, { key: 'ArrowRight' })
 
 		expect(marks()).toContain(CHART_RECEDE)
 
 		// New data, with the pointer still on the bar.
-		rerender(pairs([Q1, Q3]))
+		rerender(pairs([{ quarter: 'Q1' }, { quarter: 'Q3' }]))
 
 		expect(marks()).toContain(CHART_RECEDE)
 
 		fireEvent.blur(plot)
 
 		// The cursor is gone, so the next new data reads the pointer again.
-		rerender(pairs([Q1, Q2]))
+		rerender(pairs([{ quarter: 'Q1' }, { quarter: 'Q2' }]))
 
 		expect(marks()).not.toContain(CHART_RECEDE)
 
@@ -410,9 +414,104 @@ describe('a pointer at rest on a mark', () => {
 		fireEvent.keyDown(plot, { key: 'ArrowRight' })
 
 		// The costs bar of Q2 leaves the pointer.
-		rerender(pairs([Q1, { ...Q2, costs: null }]))
+		rerender(pairs([{ quarter: 'Q1' }, { quarter: 'Q2', costs: null }]))
 
 		expect(hit).not.toHaveAttribute('data-hit')
+	})
+
+	it('takes the emphasis back from the keyboard with a click', () => {
+		const { container } = renderUI(pairs())
+
+		const hit = getSlot(container, 'chart-hit')
+
+		const costs = restOnCosts(hit)
+
+		fireEvent.pointerMove(hit, costs)
+
+		const plot = getSlot(container, 'chart-plot')
+
+		fireEvent.focus(plot)
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+		fireEvent.click(hit, costs)
+
+		expect(readout(container)).toContain('Q2')
+
+		expect(receding(container)).toEqual([true, false])
+	})
+
+	it('reads new data again after a move takes the emphasis from the keyboard', () => {
+		const { container, rerender } = renderUI(pairs())
+
+		const hit = getSlot(container, 'chart-hit')
+
+		const costs = restOnCosts(hit)
+
+		const plot = getSlot(container, 'chart-plot')
+
+		fireEvent.focus(plot)
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+		fireEvent.pointerMove(hit, costs)
+
+		expect(receding(container)).toEqual([true, false])
+
+		// The costs bar of Q2 leaves the pointer, so the cursor has the emphasis.
+		rerender(pairs([{ quarter: 'Q1' }, { quarter: 'Q2', costs: null }]))
+
+		expect(receding(container)).toEqual([false, true])
+	})
+
+	it('leaves a hover chart to the rule under the keyboard cursor', () => {
+		const { container, rerender } = renderUI(pairs(undefined, 'hover'))
+
+		const hit = getSlot(container, 'chart-hit')
+
+		fireEvent.pointerMove(hit, restOnCosts(hit))
+
+		const plot = getSlot(container, 'chart-plot')
+
+		fireEvent.focus(plot)
+
+		for (const key of ['ArrowRight', 'ArrowDown', 'ArrowDown']) fireEvent.keyDown(plot, { key })
+
+		rerender(pairs([{ quarter: 'Q1' }, { quarter: 'Q3' }], 'hover'))
+
+		expect(getSlot(container, 'chart-marks').getAttribute('class')).toContain(CHART_RECEDE)
+
+		expect(receding(container)).toEqual([])
+	})
+
+	it('reads again after new data removes the stops of the keyboard', () => {
+		const { container, rerender } = renderUI(pairs(undefined, 'hover'))
+
+		const hit = getSlot(container, 'chart-hit')
+
+		fireEvent.pointerMove(hit, restOnCosts(hit))
+
+		const plot = getSlot(container, 'chart-plot')
+
+		fireEvent.focus(plot)
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+		const none = { revenue: null, costs: null }
+
+		rerender(
+			pairs(
+				[
+					{ quarter: 'Q1', ...none },
+					{ quarter: 'Q2', ...none },
+				],
+				'hover',
+			),
+		)
+
+		rerender(pairs(undefined, 'hover'))
+
+		expect(receding(container)).toEqual([true, false])
 	})
 
 	it('lights a slice that comes under it with no move', () => {

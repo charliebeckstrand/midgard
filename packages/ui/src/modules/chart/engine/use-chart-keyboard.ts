@@ -550,9 +550,8 @@ type ChartKeyboard = {
  * in the category.
  * The frame passes the click callback of the chart through it. A cursor on a
  * reference line, or no cursor, calls nothing.
- * @param onStep - Called with `true` when a key moves the cursor, on each step,
- * before the cursor writes its readout, and with `false` when the cursor leaves
- * the plot. The frame clears the emphasis of the pointer through it.
+ * @param onStep - Called with `true` on each key that moves the cursor, before
+ * the cursor writes its readout. Called with `false` when the cursor goes. The frame clears the emphasis of the pointer through it.
  * @internal
  */
 export function useChartKeyboard(
@@ -579,11 +578,15 @@ export function useChartKeyboard(
 	// series removed, the tooltip unmounted), so no stale dim, crosshair, or
 	// readout lingers with no way to clear it (a blur never fires). The cursor gate
 	// keeps this from clearing a hover the pointer owns.
+	const letGo = useEffectEvent(() => onStep?.(false))
+
 	useEffect(() => {
 		if (!active) {
 			setActiveSeries(null)
 
 			if (cursor !== null) {
+				letGo()
+
 				store.set(null, null)
 
 				setCursor(null)

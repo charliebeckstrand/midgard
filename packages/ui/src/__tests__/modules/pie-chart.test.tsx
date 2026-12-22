@@ -230,6 +230,9 @@ describe('PieChart', () => {
 	})
 
 	it('closes a pinned readout when its slice leaves the data', () => {
+		// The pointer rests on no slice of the new data.
+		stubElementFromPoint(null)
+
 		const { container, rerender } = renderUI(chart({ tooltip: { trigger: 'click' } }))
 
 		fireEvent.click(allBySlot(container, 'chart-slice')[2] as Element)

@@ -496,7 +496,7 @@ export function useChartPointer({
 	}
 
 	// The pointer is over the hit layer, at the point of `event`.
-	const rest = (event: PointerEvent<SVGElement>) => {
+	const rest = (event: PointerEvent<SVGElement> | MouseEvent<SVGElement>) => {
 		pointerInside.current = true
 
 		takePointer()
@@ -516,12 +516,14 @@ export function useChartPointer({
 	if (trigger === 'click') {
 		// Isolation follows a mouse or a pen under a pinned readout; the cursor
 		// rides along on a non-snap chart (see pointCursor). A touch isolates nothing.
-		const isolate = (event: PointerEvent<SVGElement>) => {
-			if (event.pointerType === 'touch') return
-
+		const isolate = (event: PointerEvent<SVGElement> | MouseEvent<SVGElement>) => {
 			rest(event)
 
 			pointCursor(event.clientX, event.clientY, eventNode(event))
+		}
+
+		const follow = (event: PointerEvent<SVGElement>) => {
+			if (event.pointerType !== 'touch') isolate(event)
 		}
 
 		return {
@@ -533,14 +535,19 @@ export function useChartPointer({
 			onPointerCancel: touch.onPointerCancel,
 			onTouchEnd: touch.onTouchEnd,
 			onClick: (event) => {
-				if (!touch.fromTouch(event))
-					toggle(event.clientX, event.clientY, eventNode(event), clickPress(event))
+				if (touch.fromTouch(event)) return
+
+				// A key can take the emphasis from a pointer at rest, and a click with no
+				// move takes it back.
+				isolate(event)
+
+				toggle(event.clientX, event.clientY, eventNode(event), clickPress(event))
 			},
-			onPointerOver: isolate,
+			onPointerOver: follow,
 			onPointerMove: (event) => {
 				touch.onPointerMove(event)
 
-				isolate(event)
+				follow(event)
 			},
 			onPointerLeave: () => {
 				pointerInside.current = false

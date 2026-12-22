@@ -348,7 +348,7 @@ export type ChartActions = {
 	 * target of the last menu.
 	 */
 	targetMenu: (index: number | null) => void
-	/** Takes the emphasis for the pointer. Each event of a mouse or a pen in the plot calls it. */
+	/** Takes the emphasis for the pointer. Each event of a mouse or a pen that moves the emphasis calls it. */
 	takePointer: () => void
 	/**
 	 * Whether the keyboard cursor holds the emphasis: a key moved it after the last
