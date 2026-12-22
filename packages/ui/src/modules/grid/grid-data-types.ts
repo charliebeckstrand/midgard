@@ -144,8 +144,8 @@ export type GridInfiniteScrollOptions = {
 	 * While `hasMore` is true, a Retry icon button before `true` or a text calls
 	 * `onLoadMore`. It shows a spinner while `loadingMore` is true and the error
 	 * stays. An element renders alone, so it can hold a retry control of its own.
-	 * A clear of the `error` also retries: the loaded rows that do not fill the
-	 * viewport then load more at once, and the other rows load more at the next
+	 * A clear of the `error` also retries. Loaded rows that do not fill the
+	 * viewport then load more at once, and other rows load more at the next
 	 * scroll.
 	 */
 	error?: ReactNode
@@ -1669,8 +1669,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * column groups the rows.
 	 *
 	 * @see {@link GridInfiniteScrollOptions} for the binding, including the firing
-	 * invariant (once per scroll interaction, except to fill the viewport) and
-	 * `rowCount`.
+	 * invariant and `rowCount`.
 	 */
 	infiniteScroll?: GridInfiniteScrollOptions
 

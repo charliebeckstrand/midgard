@@ -15,8 +15,8 @@ export type LoadMoreDecision =
 /**
  * Resolves whether the virtualized scroll can call `onLoadMore`, upholding the
  * infinite-scroll firing invariant. That invariant: *`onLoadMore` never fires
- * more than once per user scroll interaction, except for a viewport-fill, or on a press of
- * Retry, which does not come through here.* The pure seam {@link useGridInfiniteScroll} and its tests
+ * more than once per user scroll interaction, except for a viewport-fill.* A
+ * press of Retry calls `onLoadMore` directly, outside this invariant. The pure seam {@link useGridInfiniteScroll} and its tests
  * share takes plain indices and scroll-box measurements, and returns the
  * decision with no virtualizer or effect.
  *
