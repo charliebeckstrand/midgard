@@ -48,6 +48,7 @@ const columns: GridColumn<Row>[] = [
 function renderPhoneGrid(
 	editable: Partial<GridEditableOptions> = {},
 	gridColumns: GridColumn<Row>[] = columns,
+	gridRows: Row[] = rows,
 ) {
 	stubMatchMedia((query) => query === NO_HOVER_QUERY || query === PHONE_QUERY)
 
@@ -66,7 +67,7 @@ function renderPhoneGrid(
 				<Activity mode={mode}>
 					<Grid
 						columns={gridColumns}
-						rows={rows}
+						rows={gridRows}
 						getKey={(row) => row.id}
 						editable={{ rows: editing, onRowsChange: setEditing, onCommit, ...editable }}
 					/>
@@ -123,6 +124,19 @@ describe('Grid editing on a phone', () => {
 		])
 
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+	})
+
+	it('gives a cell with no value the editor of its column', async () => {
+		const [first, second] = rows as [Row, Row]
+
+		const { editRow1 } = renderPhoneGrid({}, columns, [
+			{ ...first, count: null } as unknown as Row,
+			second,
+		])
+
+		await editRow1()
+
+		expect(screen.getByRole('spinbutton', { name: 'Count' })).toBeInTheDocument()
 	})
 
 	it('discards the staged values on Cancel', async () => {

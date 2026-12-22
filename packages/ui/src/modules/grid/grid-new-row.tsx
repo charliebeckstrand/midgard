@@ -161,7 +161,6 @@ function GridNewRowCell<T>({
 				managed
 				settle="none"
 				held={false}
-				kind={column.editCell ? undefined : session.editorKind(column)}
 				claimSlot={session.claimFocus}
 				readRow={readDraftRow}
 			/>

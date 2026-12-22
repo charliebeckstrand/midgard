@@ -36,27 +36,11 @@ export function fieldValue<T>(
 
 /**
  * The first value of `field` in `rows` that is not `null` or `undefined`, or
- * `undefined` with none or with no `field`. A cell with no value of its own,
- * such as a cell of the new-row slot, reads its editor kind from it, and a
- * paste reads the kind of its text from it. @internal
+ * `undefined` with none or with no `field`. `useGridColumnSamples` keeps it for
+ * the cells with no value of their own. @internal
  */
 export function sampleValue<T>(rows: readonly T[], field: keyof T | undefined): unknown {
 	return field == null ? undefined : rows.find((row) => row[field] != null)?.[field]
-}
-
-/**
- * Finds the {@link sampleValue} of a field, and scans the rows one time for
- * each field. Make one lookup for each paste, so a paste into many empty cells
- * does not scan the rows for each cell. @internal
- */
-export function sampleLookup<T>(rows: readonly T[]): (field: keyof T) => unknown {
-	const samples = new Map<keyof T, unknown>()
-
-	return (field) => {
-		if (!samples.has(field)) samples.set(field, sampleValue(rows, field))
-
-		return samples.get(field)
-	}
 }
 
 /**
@@ -373,6 +357,20 @@ export function draftKind(
 		draft?.first ?? fieldValue(draft?.row as Record<PropertyKey, unknown> | undefined, column)
 
 	return value == null ? undefined : inferEditorKind(value)
+}
+
+/**
+ * The kind of the editor of a cell: the kind of its draft ({@link draftKind}),
+ * else of its value. A cell with neither takes the kind of its column from
+ * `columnKind`, so a cleared number cell keeps its number editor. @internal
+ */
+export function cellKind<C extends { field?: PropertyKey }>(
+	draft: GridDraft | undefined,
+	value: unknown,
+	column: C,
+	columnKind: (column: C) => EditorKind,
+): EditorKind {
+	return draftKind(draft, column) ?? (value == null ? columnKind(column) : inferEditorKind(value))
 }
 
 /** The records of a {@link GridDraftStore}, keyed by row and then by column. @internal */
