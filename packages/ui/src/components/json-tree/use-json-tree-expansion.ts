@@ -6,6 +6,8 @@ import { useControllable } from '../../hooks/use-controllable'
 import { useControlledLatch } from '../../hooks/use-controlled-latch'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { toggleItem } from '../../utilities/toggle-item'
+import type { JsonTreeCollapsible } from './json-tree-utilities'
+import { resolveBranchOpen } from './json-tree-utilities'
 
 /**
  * The union of `expanded` and `paths`.
@@ -38,6 +40,8 @@ type JsonTreeExpansion = {
 	expanded: Set<string> | undefined
 	/** Called when the controlled set changes. The uncontrolled arm does not call it. */
 	onExpandedChange: ((expanded: Set<string>) => void) | undefined
+	/** Which branches open and close. */
+	collapsible: JsonTreeCollapsible
 	/** Nested levels open by default in the uncontrolled arm. */
 	defaultExpandDepth: number
 	/** Paths that open by default in the uncontrolled arm, such as the search matches. */
@@ -54,23 +58,22 @@ type JsonTreeExpansion = {
  * Open state for the virtualized {@link JsonTree}.
  *
  * @remarks
- * A controlled tree resolves each branch from the `expanded` set alone. An
- * uncontrolled tree keeps only the user's toggles. It resolves each other
- * branch per render: an `autoOpen` path opens, then a branch above
- * `defaultExpandDepth` opens. The recursive variant uses the same order. Thus
- * a `data` value that arrives after the mount opens to the depth default.
+ * The hook keeps only the user's toggles, and resolves each branch per render by
+ * {@link resolveBranchOpen}, as the recursive variant does. Thus a `data` value
+ * that arrives after the mount opens to the depth default.
  *
  * @internal
  */
 export function useJsonTreeExpansion({
 	expanded,
 	onExpandedChange,
+	collapsible,
 	defaultExpandDepth,
 	autoOpen = NO_PATHS,
 	memory,
 }: JsonTreeExpansion): {
-	isOpen: (path: string, depth: number) => boolean
-	toggle: (path: string, open: boolean) => void
+	isOpen: (path: string, depth: number, emptied: boolean) => boolean
+	toggle: (path: string, open: boolean, emptied: boolean) => void
 } {
 	// The latch of `useControllable`, so the open state follows the set after a
 	// later `undefined` (§7.3).
@@ -86,12 +89,18 @@ export function useJsonTreeExpansion({
 	)
 
 	const isOpen = useCallback(
-		(path: string, depth: number) => {
-			if (controlled) return resolved.has(path)
-
-			return userOpen.get(path) ?? (autoOpen.has(path) || depth < defaultExpandDepth)
-		},
-		[controlled, resolved, userOpen, autoOpen, defaultExpandDepth],
+		(path: string, depth: number, emptied: boolean) =>
+			resolveBranchOpen({
+				collapsible,
+				controlled,
+				expandedHas: resolved.has(path),
+				emptied,
+				userOpen: userOpen.get(path),
+				hasMatch: autoOpen.has(path),
+				depth,
+				defaultExpandDepth,
+			}),
+		[collapsible, controlled, resolved, userOpen, autoOpen, defaultExpandDepth],
 	)
 
 	// The memory outlives the variant. The state drives this render.
@@ -101,12 +110,16 @@ export function useJsonTreeExpansion({
 
 	/** Flips the branch at `path`. `open` is its current resolved state. */
 	const toggle = useCallback(
-		(path: string, open: boolean) => {
+		(path: string, open: boolean, emptied: boolean) => {
 			if (controlled) {
 				setExpanded((prev) => toggleItem(prev ?? new Set<string>(), path))
 
 				return
 			}
+
+			// While the filter holds the branch closed, a press records nothing. A write
+			// here would open the branch when the search clears.
+			if (emptied) return
 
 			remember(path, !open)
 
