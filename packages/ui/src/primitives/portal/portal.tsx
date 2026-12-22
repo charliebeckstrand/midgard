@@ -240,7 +240,7 @@ export function Portal({
 
 		const portal = closestFloatingPortal(host)
 
-		if (portal && portal.parentElement !== root) setPortalKey((key) => key + 1)
+		if (portal && portal.parentNode !== root) setPortalKey((key) => key + 1)
 	}, [host, root])
 
 	useLayoutEffect(() => {

@@ -28,6 +28,19 @@ const SUBPIXEL = 1
  */
 const FIT_FULL = 'fit'
 
+/**
+ * Writes or removes the mark of the fit. A mark that a fixed height rendered
+ * stays as it is: the observer can deliver after the commit that ends the fit
+ * and before the effect that stops it.
+ */
+function markFull(panel: HTMLElement, full: boolean) {
+	if (full) {
+		if (!panel.hasAttribute('data-full')) panel.setAttribute('data-full', FIT_FULL)
+	} else if (panel.getAttribute('data-full') === FIT_FULL) {
+		panel.removeAttribute('data-full')
+	}
+}
+
 /** What {@link usePanelFit} needs. @internal */
 export type PanelFitOptions = {
 	/**
@@ -204,11 +217,7 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 
 			rested = next
 
-			if (next.block >= getCeiling(panel, dockExtent(panel, 'height')) - SUBPIXEL) {
-				panel.setAttribute('data-full', FIT_FULL)
-			} else {
-				panel.removeAttribute('data-full')
-			}
+			markFull(panel, next.block >= getCeiling(panel, dockExtent(panel, 'height')) - SUBPIXEL)
 
 			if (Math.abs(from - next.block) < SUBPIXEL || readReducedMotion()) return
 
@@ -248,7 +257,7 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 
 			onRest.current = null
 
-			if (panel.getAttribute('data-full') === FIT_FULL) panel.removeAttribute('data-full')
+			markFull(panel, false)
 		}
 	}, [panel, enabled, dragged, getCeiling, transition, readReducedMotion])
 

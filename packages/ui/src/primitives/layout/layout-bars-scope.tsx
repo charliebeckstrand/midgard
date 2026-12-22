@@ -18,8 +18,8 @@ export type LayoutBarsScopeProps = {
 
 /**
  * The scope of the sticky bars of a layout. It is a client part of a static
- * layout, and it renders no element. Each {@link LayoutBar} in it joins its
- * bars.
+ * layout, and it renders no element. Each {@link LayoutBar} in it joins the
+ * sticky bars of the page.
  *
  * @remarks
  * The top `scroll-padding` of the scroller of the bars is the height that the

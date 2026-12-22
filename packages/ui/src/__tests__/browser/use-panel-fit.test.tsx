@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { usePanelFit } from '../../hooks/use-panel-fit'
 import type { PanelCeiling } from '../../hooks/use-panel-resize'
 import type { MotionHeightHost } from '../../primitives/motion/context'
-import { frame, frames, renderUI, screen } from '../helpers'
+import { frame, frames, renderUI, screen, waitFor } from '../helpers'
 import { hasIntermediate, sampleTravel, sampleUntil } from './helpers/sample'
 
 /**
@@ -109,6 +109,36 @@ describe('usePanelFit (real browser)', () => {
 		rerender(<Probe enabled={false} />)
 
 		expect(await readPins()).toEqual(NO_PIN)
+	})
+
+	// The observer can deliver after the commit that ends the fit and before the
+	// effect that stops it.
+	it('keeps the mark that a fixed height rendered', async () => {
+		const { rerender } = await renderRested()
+
+		panel().setAttribute('data-full', '')
+
+		content().style.height = '10500px'
+
+		await frames()
+
+		content().style.height = '100px'
+
+		await frames()
+
+		rerender(<Probe enabled={false} />)
+
+		expect(panel()).toHaveAttribute('data-full', '')
+	})
+
+	it('marks a panel at its ceiling, and removes the mark below it', async () => {
+		await renderRested({ children: <div data-testid="content" style={{ height: 10_500 }} /> })
+
+		expect(panel()).toHaveAttribute('data-full')
+
+		content().style.height = '100px'
+
+		await waitFor(() => expect(panel()).not.toHaveAttribute('data-full'))
 	})
 
 	describe('content that moves its own height', () => {

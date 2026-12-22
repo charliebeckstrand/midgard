@@ -31,8 +31,8 @@ export const [LayoutOffcanvasContext, useLayoutOffcanvas] =
 	})
 
 /**
- * The ref of a sticky bar of the nearest `LayoutBarsScope`, or `null` outside
- * one. A `LayoutBar` joins the bars of the scope with it.
+ * The ref of a sticky bar in a `LayoutBarsScope`, or `null` outside one. A
+ * `LayoutBar` joins the sticky bars of the page with it.
  *
  * @internal
  */

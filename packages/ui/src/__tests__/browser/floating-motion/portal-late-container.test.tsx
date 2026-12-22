@@ -73,4 +73,37 @@ describe('a portal container that mounts after the surface opens (real engine, r
 
 		await waitFor(() => expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus())
 	})
+
+	it('gets a surface that is open in another container, at each change', async () => {
+		function Swap({ target }: { target: 'first' | 'second' | 'third' }) {
+			const [node, setNode] = useState<HTMLElement | null>(null)
+
+			return (
+				<>
+					<UIProvider portalContainer={node}>
+						<Dialog open onOpenChange={() => {}}>
+							<DialogPanel aria-label="Swap">Content</DialogPanel>
+						</Dialog>
+					</UIProvider>
+					{(['first', 'second', 'third'] as const).map((name) => (
+						<div key={name} ref={name === target ? setNode : undefined} data-testid={name} />
+					))}
+				</>
+			)
+		}
+
+		const { rerender } = renderUI(<Swap target="first" />)
+
+		await waitFor(() => expect(screen.getByTestId('first')).toContainElement(dialog()))
+
+		rerender(<Swap target="second" />)
+
+		await waitFor(() => expect(screen.getByTestId('second')).toContainElement(dialog()))
+
+		rerender(<Swap target="third" />)
+
+		await waitFor(() => expect(screen.getByTestId('third')).toContainElement(dialog()))
+
+		expect(portals()).toHaveLength(1)
+	})
 })
