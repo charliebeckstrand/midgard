@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { attach } from '../../__tests__/helpers/attach.ts'
+import { installControlledObserver } from '../../__tests__/helpers/controlled-intersection.ts'
 import { deferred } from '../../__tests__/helpers/deferred.ts'
 import { hydrate, serverMarkup } from '../../__tests__/helpers/hydrate.tsx'
 import { getSlot } from '../../__tests__/helpers/slot-queries.ts'
@@ -918,13 +919,19 @@ describe('the address of a playground', () => {
 
 		visit('/?max=50')
 
-		// The example hydrates in its turn (`example-island.tsx`), so the act waits for it.
+		const observer = installControlledObserver()
+
 		const { consoleError, onRecoverableError } = await act(async () =>
 			hydrate(
 				attach(markup),
 				<MemoryRouter initialEntries={['/?max=50']}>{playground}</MemoryRouter>,
 			),
 		)
+
+		// The example waits for its turn (`example-island.tsx`).
+		expect(instanceProps()).toEqual({})
+
+		await act(async () => observer.report(true))
 
 		expect(consoleError).not.toHaveBeenCalled()
 

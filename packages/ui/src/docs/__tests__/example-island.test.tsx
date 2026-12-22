@@ -1,14 +1,17 @@
-import { act, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { StrictMode, memo, useEffect } from 'react'
 import { createContext } from 'ui/core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { attach } from '../../__tests__/helpers/attach.ts'
 import { installControlledObserver } from '../../__tests__/helpers/controlled-intersection.ts'
+import { deferred } from '../../__tests__/helpers/deferred.ts'
 import { hydrate, serverMarkup } from '../../__tests__/helpers/hydrate.tsx'
 import { renderUI } from '../../__tests__/helpers/render-ui.tsx'
 import { setupUser } from '../../__tests__/helpers/setup-user.ts'
 import { stubIdle } from '../../__tests__/helpers/stub-idle.ts'
+import { ExampleFrame } from '../kit/example/example.tsx'
 import { ExampleIsland } from '../kit/example/example-island.tsx'
+import type { ExampleCode } from '../plugin/examples.ts'
 
 // A page of the build hydrates one example at a time. An example that waits
 // shows its server HTML, and it hydrates when its turn comes or when the
@@ -67,8 +70,11 @@ const page = (props: PageProps = {}) => (
 	</StrictMode>
 )
 
-/** Hydrates the page of the build. No idle callback runs and no example is in view until the case says so. */
-async function openPage(onPress?: (name: string) => void) {
+/**
+ * Hydrates the page of the build. No idle callback runs and no example is in
+ * view until the case says so. `atStart` runs before React hydrates a part.
+ */
+async function openPage(onPress?: (name: string) => void, atStart?: () => void) {
 	const container = attach(serverMarkup(page()))
 
 	const observer = installControlledObserver()
@@ -77,7 +83,13 @@ async function openPage(onPress?: (name: string) => void) {
 
 	const buttons = screen.getAllByRole('button')
 
-	const hydration = await act(async () => hydrate(container, page({ onPress })))
+	const hydration = await act(async () => {
+		const started = hydrate(container, page({ onPress }))
+
+		atStart?.()
+
+		return started
+	})
 
 	return { ...hydration, observer, idle, buttons }
 }
@@ -129,6 +141,18 @@ describe('ExampleIsland', () => {
 		expect(screen.getAllByRole('button')).toEqual(buttons)
 	})
 
+	it('handles a press that comes before React hydrates the page', async () => {
+		const onPress = vi.fn()
+
+		await openPage(onPress, () =>
+			fireEvent.click(screen.getByRole('button', { name: 'Press two' })),
+		)
+
+		expect(onPress).toHaveBeenCalledExactlyOnceWith('two')
+
+		expect(hydrated).toEqual(['two'])
+	})
+
 	it('keeps the server HTML of an example that waits when a context above it changes', async () => {
 		const { root, buttons, onRecoverableError } = await openPage()
 
@@ -169,5 +193,34 @@ describe('ExampleIsland', () => {
 		for (const _ of NAMES) await act(async () => idle.run())
 
 		expect(hydrated).toEqual(['two', 'three'])
+	})
+})
+
+describe('ExampleFrame', () => {
+	it('hydrates its example in its turn', async () => {
+		const meta = {
+			title: 'Basic',
+			id: 'basic',
+			files: [],
+			code: () => deferred<ExampleCode>().promise,
+		}
+
+		const frame = (
+			<ExampleFrame meta={meta}>
+				<Demo name="frame" />
+			</ExampleFrame>
+		)
+
+		const observer = installControlledObserver()
+
+		stubIdle()
+
+		await act(async () => hydrate(attach(serverMarkup(frame)), frame))
+
+		expect(hydrated).toEqual([])
+
+		await act(async () => observer.report(true))
+
+		expect(hydrated).toEqual(['frame'])
 	})
 })

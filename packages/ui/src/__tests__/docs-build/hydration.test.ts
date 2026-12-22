@@ -173,7 +173,9 @@ describe('a prerendered page of the docs build', () => {
 
 		await tab.waitForFunction(HYDRATED)
 
-		// A recoverable error comes after the first commit, so wait for the page to settle.
+		// A recoverable error comes after the first commit, so wait for each example, and for the page to settle.
+		await tab.waitForFunction(CONTENT_HYDRATED)
+
 		await tab.waitForLoadState('networkidle')
 
 		expect(errors).toEqual([])

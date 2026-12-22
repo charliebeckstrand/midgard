@@ -8,8 +8,8 @@ import type { Responsive } from '../../utilities/responsive'
 
 /**
  * The state of a `SidebarLayoutScope`, which the client parts of the layout
- * read. It holds only what the parts share. The content of the page is under
- * it, so a value that changes after the hydration stays with its readers
+ * read. The content of the page is under it, so a value that changes right after
+ * the hydration, such as the layout at the viewport, stays with its readers
  * (`LayoutOffcanvasContext`).
  *
  * @internal

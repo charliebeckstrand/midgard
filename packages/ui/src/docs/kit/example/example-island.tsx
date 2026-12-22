@@ -3,6 +3,7 @@ import { Suspense, use, useEffect, useRef, useState } from 'react'
 import { Stack } from 'ui/structure/stack'
 import { requestIdle } from '../../../utilities/idle.ts'
 import { noop } from '../../../utilities/noop.ts'
+import { FALLBACK_DELAY_MS } from '../idle.ts'
 
 /** A promise, and the function that resolves it. */
 type Signal = {
@@ -51,9 +52,6 @@ function createGate(): Gate {
 	return { near: false, held: false, open: createSignal(), mounted: createSignal() }
 }
 
-/** The ms that a browser with no idle callback waits before it hydrates an island that is not near. */
-const IDLE_DELAY = 200
-
 /** The islands that wait for their turn, in the order of the page. */
 const waiting = new Set<Gate>()
 
@@ -73,7 +71,8 @@ async function hydrateInTurn(): Promise<void> {
 	const findNear = () => [...waiting].find(({ near }) => near)
 
 	while (waiting.size > 0) {
-		if (!findNear()) await new Promise<unknown>((resolve) => requestIdle(resolve, IDLE_DELAY))
+		if (!findNear())
+			await new Promise<unknown>((resolve) => requestIdle(resolve, FALLBACK_DELAY_MS))
 
 		const [first] = waiting
 
@@ -97,7 +96,8 @@ async function hydrateInTurn(): Promise<void> {
  * server HTML and does no work for it. React asks again when the turn of the
  * island comes. It also asks when the reader points at the island, focuses it,
  * or clicks it, and when a context above it changes. The second ask thus opens
- * the island.
+ * the island. A press opens it at the first ask too: React hydrates the island
+ * in the event of the press, and drops the event when the island suspends.
  *
  * Only a hydration finds the island in {@link waiting}. The server runs no
  * effect, and a client render mounts the content before the effect of
@@ -107,7 +107,7 @@ async function hydrateInTurn(): Promise<void> {
 function Hold({ gate, children }: { gate: Gate; children: ReactNode }) {
 	useEffect(() => gate.mounted.send(), [gate])
 
-	if (waiting.has(gate) && !gate.held) gate.held = true
+	if (waiting.has(gate) && !gate.held && !(window.event instanceof UIEvent)) gate.held = true
 	else gate.open.send()
 
 	// A component that suspended in `use` calls it in each later render too.
