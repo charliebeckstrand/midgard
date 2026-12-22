@@ -392,34 +392,39 @@ describe('Audio', () => {
 	it.for([
 		{ name: 'does not decode', fail: (audio: StubWebAudio) => audio.failDecode() },
 		{ name: 'does not come from the server', fail: (audio: StubWebAudio) => audio.failFetch(404) },
-	])('says that the audio did not load when it $name, in place of the time', async ({ fail }) => {
-		fail(stubWebAudio(90))
+	])(
+		'says that the audio did not load when it $name, in place of the time',
+		async ({ fail }, { signal }) => {
+			fail(stubWebAudio(90))
 
-		const { rerender } = renderUI(<Audio src="/broken.m4a" />)
+			const { rerender } = renderUI(<Audio src="/broken.m4a" />)
 
-		const group = screen.getByRole('group', { name: 'Audio player' })
+			const group = screen.getByRole('group', { name: 'Audio player' })
 
-		expect(group).toHaveTextContent('0:00 / 0:00')
+			expect(group).toHaveTextContent('0:00 / 0:00')
 
-		expect(screen.queryByRole('alert')).toBeNull()
+			expect(screen.queryByRole('alert')).toBeNull()
 
-		await settle()
+			await settle()
 
-		expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load this audio")
+			expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load this audio")
 
-		expect(group).not.toHaveTextContent('0:00')
+			expect(group).not.toHaveTextContent('0:00')
 
-		// A new address loads, so the message goes at once.
-		stubWebAudio(90)
+			signal.throwIfAborted()
 
-		rerender(<Audio src="/story.m4a" />)
+			// A new address loads, so the message goes at once.
+			stubWebAudio(90)
 
-		expect(screen.queryByRole('alert')).toBeNull()
+			rerender(<Audio src="/story.m4a" />)
 
-		await settle()
+			expect(screen.queryByRole('alert')).toBeNull()
 
-		expect(group).toHaveTextContent('0:00 / 1:30')
-	})
+			await settle()
+
+			expect(group).toHaveTextContent('0:00 / 1:30')
+		},
+	)
 
 	it('sets the playback audio session before it makes the context, so the silent switch of iOS does not mute it', async () => {
 		const session = { type: 'auto' }
