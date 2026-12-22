@@ -116,7 +116,9 @@ export function GridInfiniteScrollTrailer<T>({
 								icon={RotateCcw}
 								tooltip
 								loading={loadingMore}
-								onClick={onLoadMore}
+								// A retry writes no field, so a locked scope leaves it live.
+								lockable={false}
+								onClick={() => onLoadMore()}
 							/>
 						)}
 						<Text tone="error">

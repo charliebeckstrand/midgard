@@ -12,6 +12,17 @@ export function hasErrorSlot(error: ReactNode): boolean {
 }
 
 /**
+ * Whether the last load of more rows failed. A load in flight has not failed
+ * yet, also while the consumer keeps the `error`, so the busy status says a
+ * second failure again. @internal
+ */
+export function loadMoreFailed(
+	infiniteScroll: Pick<GridInfiniteScrollOptions, 'error' | 'loadingMore'> | null | undefined,
+): boolean {
+	return hasErrorSlot(infiniteScroll?.error) && !infiniteScroll?.loadingMore
+}
+
+/**
  * Validates the mutually-dependent grid props up front, throwing a pointed error
  * for a combination the grid can't render. Infinite scroll replaces the paged
  * footer, and it can't run over the own body of a master-detail grid.

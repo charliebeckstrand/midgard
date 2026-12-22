@@ -13,7 +13,7 @@ import { resolveOption } from '../../utilities/resolve-option'
 import { GridGroupByContext, GridSettleContext, GridUnselectableContext } from './context'
 import { EMPTY_SET, GRID_EXPANDER_ROW_PITCH, GRID_ROW_PITCH } from './engine/grid-constants'
 import { gridWrapperClass } from './engine/grid-data/classes'
-import { hasErrorSlot } from './engine/grid-data/guards'
+import { loadMoreFailed } from './engine/grid-data/guards'
 import { DEFAULT_EXPORTABLE } from './engine/grid-export/registry'
 import { manualGroupPredicate } from './engine/grid-group/resolve'
 import { applyRowKeyOrder } from './engine/grid-group/row-manager'
@@ -867,7 +867,7 @@ export function useGridDataRender<T>(
 							rowCount={statusRowCount}
 							scope={statusScope}
 							errorShown={showingError}
-							failed={hasErrorSlot(infiniteScroll?.error)}
+							failed={loadMoreFailed(infiniteScroll)}
 						/>
 
 						{/* Covers the grid (toolbar included), while an async export resolves

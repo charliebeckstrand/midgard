@@ -873,14 +873,14 @@ describe('Grid busy live region', () => {
 	}) => {
 		const busy = () => bySlot(document.body, 'grid-busy-status')
 
-		const grid = (query: string, error?: boolean) => (
+		const grid = (query: string, error?: boolean, loadingMore?: boolean) => (
 			<Grid
 				columns={columns.map((column) => ({ ...column, value: (row: Row) => row.name }))}
 				rows={rows}
 				getKey={getKey}
 				maxHeight="200px"
 				search={{ value: query }}
-				infiniteScroll={{ onLoadMore: () => {}, hasMore: false, error }}
+				infiniteScroll={{ onLoadMore: () => {}, hasMore: false, error, loadingMore }}
 			/>
 		)
 
@@ -911,6 +911,17 @@ describe('Grid busy live region', () => {
 
 		// The text leaves with its error, so a further failure changes the region.
 		expect(busy()).toBeEmptyDOMElement()
+
+		view.rerender(grid('Alice', true))
+
+		// A retry with the error kept also takes the text off while it loads.
+		view.rerender(grid('Alice', true, true))
+
+		expect(busy()).toBeEmptyDOMElement()
+
+		view.rerender(grid('Alice', true))
+
+		expect(busy()).toHaveTextContent("Couldn't load data")
 	})
 
 	it('names the loaded rows while infinite scroll has more to load', async ({ clock }) => {
