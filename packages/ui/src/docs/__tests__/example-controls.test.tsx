@@ -85,6 +85,33 @@ describe('Example controls', () => {
 		expect(within(instance(container)).getByRole('textbox')).toHaveValue('1,235')
 	})
 
+	it('gives the label of an option its language, in the picker and in its options', () => {
+		const us: LocalePreset = { locale: 'en-US', currency: 'USD' }
+
+		const { container } = render(
+			<Example
+				of={SwitchLocales}
+				controls={{
+					preset: {
+						label: 'Locale',
+						start: us,
+						options: [{ value: us, label: 'Deutsch', lang: 'de' }],
+					},
+				}}
+			/>,
+		)
+
+		const picker = within(header(container)).getByRole('combobox', { name: 'Locale' })
+
+		expect(within(picker).getByText('Deutsch')).toHaveAttribute('lang', 'de')
+
+		fireEvent.click(picker)
+
+		const option = screen.getByRole('option', { name: 'Deutsch' })
+
+		expect(within(option).getByText('Deutsch')).toHaveAttribute('lang', 'de')
+	})
+
 	it('puts the controls on one line each on a phone, and on one row with space between from sm', () => {
 		const { container } = render(
 			<Example

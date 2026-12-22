@@ -351,6 +351,43 @@ describe('ExamplePlayground', () => {
 		expect(instanceProps()).toEqual({ orientation: 'horizontal' })
 	})
 
+	it.for([
+		{ required: undefined, start: 'None', options: ['None', 'Off', 'On'] },
+		{ required: true, start: 'Off', options: ['Off', 'On'] },
+	] as const)(
+		'starts a choice field with no default at $start when required is $required',
+		({ required, start, options }) => {
+			const api: BarrelApi = {
+				Thing: {
+					name: 'Thing',
+					props: [
+						{
+							name: 'disabled',
+							type: 'boolean',
+							values: [false, true],
+							...(required && { required }),
+						},
+					],
+					events: [],
+				},
+			}
+
+			renderInRouter(<ExamplePlayground of={ThingPlayground} api={api} />)
+
+			const field = screen.getByRole('combobox', { name: 'Disabled' })
+
+			expect(field).toHaveTextContent(start)
+
+			fireEvent.click(field)
+
+			const names = screen
+				.getAllByRole('option')
+				.map((option) => option.textContent?.replace('Default', ''))
+
+			expect(names).toEqual(options)
+		},
+	)
+
 	it('shows each value that is not the default as an attribute in the code', async () => {
 		const { container } = renderInRouter(
 			<ExamplePlayground of={ThingPlayground} api={API} free={{ label: 'Say "hi"' }} />,
