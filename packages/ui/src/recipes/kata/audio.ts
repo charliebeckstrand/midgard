@@ -20,5 +20,5 @@ export const k = {
 	/** The time and the length of the audio. */
 	time: [...text.muted, dan.text.small, 'tabular-nums whitespace-nowrap'],
 	/** The message of a load that failed, in the place of the time. */
-	failed: [...text.error, dan.text.small],
+	failed: [...text.muted, dan.text.small],
 } as const
