@@ -1317,8 +1317,64 @@ describe('the move menu of KanbanCardHandle', () => {
 
 		expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
 			'Move down',
+			'Move to bottom',
 			'Move to “Done”',
 		])
+	})
+
+	it('offers both directions and both ends to a card between two cards', async () => {
+		const { container } = renderUI(<MenuBoard onReorder={vi.fn()} />)
+
+		await openMenu(container, 'b')
+
+		expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+			'Move up',
+			'Move down',
+			'Move to top',
+			'Move to bottom',
+			'Move to “Done”',
+		])
+	})
+
+	it.each([
+		['c', 'Move to top', ['c', 'a', 'b'], { from: 2, to: 0 }],
+		['a', 'Move to bottom', ['b', 'c', 'a'], { from: 0, to: 2 }],
+		['a', 'Move down', ['b', 'a', 'c'], { from: 0, to: 1 }],
+	])('moves the card %s with "%s"', async (card, name, order, move) => {
+		const onReorder = vi.fn()
+
+		const { container } = renderUI(<MenuBoard onReorder={onReorder} />)
+
+		const user = await openMenu(container, card)
+
+		await user.click(screen.getByRole('menuitem', { name }))
+
+		const next = onReorder.mock.lastCall?.[0] as Column[]
+
+		expect(next[0]?.items.map((item) => item.id)).toEqual(order)
+
+		expect(onReorder.mock.lastCall?.[1]).toEqual({
+			key: card,
+			...move,
+			fromColumn: 'todo',
+			toColumn: 'todo',
+		})
+	})
+
+	it('keeps a column apart from a place that its id names', async () => {
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+		const columns = keyboardColumns.map((column) =>
+			column.id === 'done' ? { ...column, id: 'last' } : column,
+		)
+
+		const { container } = renderUI(<MenuBoard onReorder={vi.fn()} columns={columns} />)
+
+		await openMenu(container, 'a')
+
+		expect(screen.getByRole('menuitem', { name: 'Move to “Done”' })).toBeInTheDocument()
+
+		expect(error).not.toHaveBeenCalled()
 	})
 
 	// The floating mock of jsdom renders the menu inside the card, so the name of

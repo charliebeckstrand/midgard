@@ -8,7 +8,6 @@ import { MenuMoveGrip, placeMoveItems } from '../../components/menu/menu-move'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
-import type { ReorderMove } from '../../hooks/use-keyboard-reorder'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
@@ -68,9 +67,11 @@ export type KanbanCardHandleProps = HTMLAttributes<HTMLElement> & {
  * part of the card that starts a drag, and the rest of the card scrolls under a
  * finger. A press with no drag, or Enter, opens the move menu of the card, the
  * path with one pointer and no drag (WCAG 2.2 SC 2.5.7). The menu offers "Move
- * up" and "Move down" in the column, and "Move to" for each other column, which
- * puts the card at the end of that column. The card holds the handle at its start
- * edge, centered on the height of the card, beside its other children.
+ * up", "Move down", "Move to top", and "Move to bottom" in the column. It shows
+ * only the moves that change the place of the card. It also offers "Move to" for
+ * each other column, which puts the card at the end of that column. The card
+ * holds the handle at its start edge, centered on the height of the card, beside
+ * its other children.
  *
  * @remarks
  * Client component. Put one handle in each card. A move from the menu goes
@@ -149,18 +150,14 @@ export function KanbanCardHandle({
 	const read = () => {
 		const moves = cardMoves(cardId)
 
-		const places: ReorderMove[] = [
-			...(moves.up ? (['previous'] as const) : []),
-			...(moves.down ? (['next'] as const) : []),
-		]
-
 		return [
 			[
-				...placeMoveItems(intl, places, { orientation: 'vertical', rtl: false }, (move) =>
-					moveCard(cardId, { direction: move === 'previous' ? -1 : 1 }, moves.cardName),
+				...placeMoveItems(intl, moves.places, { orientation: 'vertical', rtl: false }, (place) =>
+					moveCard(cardId, { place }, moves.cardName),
 				),
 				...moves.columns.map((column) => ({
-					key: column.id,
+					// The prefix keeps an id such as "first" apart from the key of a place.
+					key: `to-${column.id}`,
 					label: intl.formatMessage(messages.moveTo, { column: columnLabel(column) }),
 					icon: <Glyph icon={Columns2} />,
 					onAction: () => moveCard(cardId, { columnId: column.id }, moves.cardName),

@@ -59,8 +59,8 @@ export type KeyboardReorderOptions<T> = {
  */
 export type ReorderMove = 'previous' | 'next' | 'first' | 'last'
 
-/** The moves of a menu, in menu order. */
-const REORDER_MOVES: readonly ReorderMove[] = ['previous', 'next', 'first', 'last']
+/** The moves of a menu, in menu order. @internal */
+export const REORDER_MOVES: readonly ReorderMove[] = ['previous', 'next', 'first', 'last']
 
 /** The index that `move` takes the item at `index` to, in a list whose last index is `last`. */
 function moveTarget(move: ReorderMove, index: number, last: number): number {

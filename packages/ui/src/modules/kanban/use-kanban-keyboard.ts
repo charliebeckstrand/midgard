@@ -6,6 +6,8 @@ import { announce } from '../../core/announcer'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import type { KeyboardLiftBracket } from '../../hooks/use-keyboard-lifted'
 import { useKeyboardLifted } from '../../hooks/use-keyboard-lifted'
+import type { ReorderMove } from '../../hooks/use-keyboard-reorder'
+import { REORDER_MOVES } from '../../hooks/use-keyboard-reorder'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
@@ -33,6 +35,7 @@ import {
 	stepInColumn,
 	stepToColumnEnd,
 } from './engine/kanban-move'
+import type { KanbanStep } from './engine/kanban-navigation'
 import { isNavigationKey, liftedStep, neighborCard } from './engine/kanban-navigation'
 import { kanbanNames } from './kanban-names'
 
@@ -74,6 +77,25 @@ type KanbanLiftedActions<C> = {
 
 /** The move of each step of a lifted card. */
 const moves = { slot: stepInColumn, end: stepToColumnEnd, column: stepAcrossColumns }
+
+/** The step of each move that the menu of a card offers in its column. */
+const menuSteps: Record<ReorderMove, KanbanStep> = {
+	previous: { to: 'slot', direction: -1 },
+	next: { to: 'slot', direction: 1 },
+	first: { to: 'end', direction: -1 },
+	last: { to: 'end', direction: 1 },
+}
+
+/** The step of the card `cardId` in its column for a move of the menu, or `null` when it moves nothing. */
+function menuStep<T, C extends SortableContainer<T>>(
+	board: SortableBoard<T, C>,
+	cardId: string,
+	place: ReorderMove,
+) {
+	const { to, direction } = menuSteps[place]
+
+	return moves[to](board, cardId, direction)
+}
 
 /**
  * Lifted: Enter drops the card, Escape cancels the lift, and an arrow steps it
@@ -259,8 +281,7 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 
 		return {
 			cardName: names.item(cardId),
-			up: stepInColumn(board, cardId, -1) !== null,
-			down: stepInColumn(board, cardId, 1) !== null,
+			places: REORDER_MOVES.filter((place) => menuStep(board, cardId, place) !== null),
 			columns: board.containers.flatMap((column, index) =>
 				index === from?.containerIndex
 					? []
@@ -280,7 +301,7 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 		const move =
 			'columnId' in target
 				? moveToColumn(board, cardId, target.columnId)
-				: stepInColumn(board, cardId, target.direction)
+				: menuStep(board, cardId, target.place)
 
 		if (!move) return
 
