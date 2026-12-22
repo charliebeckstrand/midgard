@@ -35,7 +35,8 @@
 				"!**/*.md",
 				"tsconfig.json",
 				"$TURBO_ROOT$/tsconfig.base.json",
-				"$TURBO_ROOT$/tsconfig.nextjs.json"
+				"$TURBO_ROOT$/tsconfig.nextjs.json",
+				"$TURBO_ROOT$/vitest.shared.mts"
 			]
 		},
 		"dev": {
