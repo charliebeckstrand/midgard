@@ -10,7 +10,13 @@ import { useTimeout } from '../use-timeout'
 /** Idle window after which the type-ahead buffer resets. @internal */
 export const TYPEAHEAD_TIMEOUT_MS = 500
 
-/** Whether a key event must drive type-ahead: a lone printable character. @internal */
+/**
+ * Whether a key event must drive type-ahead: a lone printable character. Space is
+ * not one, because it activates an item. It can go on with a prefix
+ * ({@link matchTypeahead}).
+ *
+ * @internal
+ */
 export function isTypeaheadKey(
 	event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey'>,
 ): boolean {
@@ -43,6 +49,13 @@ function matchTypeaheadCore(
 	key: string,
 	currentIndex: number,
 ): number | null {
+	const space = key === ' '
+
+	// Space starts no prefix.
+	if (space && state.query === '') return null
+
+	const typed = state.query
+
 	state.reset.set(() => {
 		state.query = ''
 	}, TYPEAHEAD_TIMEOUT_MS)
@@ -73,7 +86,23 @@ function matchTypeaheadCore(
 		if (foldText(labelAt(index)).startsWith(query)) return index
 	}
 
+	// A Space that no label has at this place is not a part of the prefix.
+	if (space) state.query = typed
+
 	return null
+}
+
+/** The label part of a row, such as `menu-label`, `listbox-label`, or `tree-item-label`. */
+const LABEL_SLOT = '[data-slot$="-label"]'
+
+/**
+ * The text of `item` that a typed `key` matches: its accessible name. A Space
+ * matches only the label part of the row, if it has one. In the name, a space also
+ * comes before the shortcut, the description, or the suffix after the label. The
+ * reader who types "cut" and presses Space picks "Cut ⌘X".
+ */
+function typedText(item: HTMLElement, key: string): string {
+	return accessibleName((key === ' ' && item.querySelector(LABEL_SLOT)) || item)
 }
 
 /**
@@ -81,7 +110,9 @@ function matchTypeaheadCore(
  * matching item, or null. Repeated presses of the same character cycle through
  * items that start with it (search resumes past `currentIndex`). Distinct
  * characters build a prefix matched from `currentIndex` onward. The buffer
- * self-clears after a 500 ms idle window.
+ * self-clears after a 500 ms idle window. A Space extends a prefix only when
+ * a label goes on with it, as "new f" does for "New folder" ({@link typedText}).
+ * It never starts one.
  *
  * @internal
  */
@@ -97,7 +128,7 @@ export function matchTypeahead(
 		(index) => {
 			const item = items[index]
 
-			return item ? accessibleName(item) : ''
+			return item ? typedText(item, key) : ''
 		},
 		undefined,
 		key,
