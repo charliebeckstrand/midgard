@@ -9,10 +9,10 @@ import { IntlMessage, defineMessages, useIntl } from 'ui/primitives/intl'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { sectionLabel } from '../../app/app-messages.ts'
-import type { Matchable, SearchIndex } from '../engine/index.ts'
 import { createSearchIndex, toPathQueries } from '../engine/index.ts'
+import type { SearchEntry } from '../types.ts'
 import { useSearch } from './context.ts'
-import { findSection, placeEntry } from './entry-place.ts'
+import { findSection } from './find-section.ts'
 import { ResultIcon, ResultLabel } from './search-result.tsx'
 
 // The help of the not-found page: the pages that the path most likely names,
@@ -40,8 +40,14 @@ const LIMIT = 3
 /** The folder of each section of the docs, such as `modules`. */
 const SECTIONS: ReadonlySet<string> = new Set(pages.map((page) => page.category))
 
-/** The pages and the tabs: the entries that the not-found page can suggest. */
-const PLACES = entries.filter((entry) => entry.kind === 'page' || entry.kind === 'tab')
+/** The pages and the tabs, by path: the entries that the not-found page can suggest. */
+const PLACES: ReadonlyMap<string, SearchEntry> = new Map(
+	entries.filter(({ kind }) => kind !== 'component').map((entry) => [entry.href, entry]),
+)
+
+// An entry matches a part of the path by its own name, not by its place, so
+// the part `grid` does not find each tab of the Grid page.
+const INDEX = createSearchIndex([...PLACES.values()].map((entry) => ({ ...entry, context: '' })))
 
 /**
  * The paths that `path` most likely names, best first. First is the page whose
@@ -54,7 +60,7 @@ const PLACES = entries.filter((entry) => entry.kind === 'page' || entry.kind ===
  * `/modules/grid/sortng` gives Grid › Sorting, and `/button/foo` gives no tab
  * of another page.
  */
-function findSuggestions(index: SearchIndex<Matchable>, path: string): string[] {
+function findSuggestions(path: string): string[] {
 	const lower = path.toLowerCase()
 
 	const parts = lower.split('/').filter(Boolean)
@@ -67,8 +73,7 @@ function findSuggestions(index: SearchIndex<Matchable>, path: string): string[] 
 	const [page] = prefix
 
 	const matches = toPathQueries(page ? lower.slice(page.length) : lower, SECTIONS).map((query) =>
-		index
-			.search(query)
+		INDEX.search(query)
 			.map((entry) => entry.href)
 			.filter((href) => !page || href.startsWith(`${page}/`)),
 	)
@@ -90,8 +95,8 @@ function findSuggestions(index: SearchIndex<Matchable>, path: string): string[] 
  * The suggestions in groups by section. The groups go in the order of their
  * best suggestion, and each group keeps the order of its suggestions.
  */
-function groupBySection(entries: readonly Matchable[]) {
-	const groups = new Map<string, Matchable[]>()
+function groupBySection(entries: readonly SearchEntry[]) {
+	const groups = new Map<string, SearchEntry[]>()
 
 	for (const entry of entries) {
 		const section = findSection(entry.href)
@@ -114,7 +119,7 @@ function SectionSuggestions({
 	labelledBy,
 }: {
 	section: string
-	entries: readonly Matchable[]
+	entries: readonly SearchEntry[]
 	/** The id of the element that names the list, or `undefined` to show the name of the section. */
 	labelledBy: string | undefined
 }) {
@@ -149,30 +154,13 @@ function SectionSuggestions({
 
 /** The pages that the path most likely names, and a button that opens the search with its words. */
 export function PageSuggestions({ path }: { path: string }) {
-	const intl = useIntl()
-
 	const { request } = useSearch()
 
 	const introId = useId()
 
-	const shown = useMemo(
-		() => new Map(PLACES.map((entry) => [entry.href, placeEntry<Matchable>(intl, entry)])),
-		[intl],
-	)
-
-	// An entry matches a part of the path by its own name, not by its place, so
-	// the part `grid` does not find each tab of the Grid page.
-	const index = useMemo(
-		() =>
-			createSearchIndex(
-				[...shown.values()].map((entry) => ({ ...entry, context: '', place: undefined })),
-			),
-		[shown],
-	)
-
 	const groups = useMemo(
-		() => groupBySection(findSuggestions(index, path).flatMap((href) => shown.get(href) ?? [])),
-		[index, path, shown],
+		() => groupBySection(findSuggestions(path).flatMap((href) => PLACES.get(href) ?? [])),
+		[path],
 	)
 
 	return (

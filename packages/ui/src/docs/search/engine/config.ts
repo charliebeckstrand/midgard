@@ -4,20 +4,18 @@ import type { SearchKind } from '../types.ts'
 // so update `search-engine.test.ts` with it.
 
 /** The fields of an entry that the engine reads. */
-export type SearchField = 'label' | 'alias' | 'keywords' | 'members' | 'context' | 'place'
+export type SearchField = 'label' | 'keywords' | 'members' | 'context'
 
 /**
  * The weight of a match in each field. The name of an entry counts most, then
- * its common name, then its keywords, then the names of its props and events.
- * A match in the place of an entry counts least.
+ * its keywords, then the names of its props and events. A match in the place of
+ * an entry counts least.
  */
 export const FIELD_BOOST: Readonly<Record<SearchField, number>> = {
 	label: 10,
-	alias: 8,
 	keywords: 5,
 	members: 2,
 	context: 1,
-	place: 1,
 }
 
 /**

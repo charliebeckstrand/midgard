@@ -34,6 +34,15 @@ export function processTerm(term: string): string {
 	return foldText(term)
 }
 
+/**
+ * The singular of `term`, a term that ends in one `s`: `button` for `buttons`.
+ * It gives `undefined` for any other term. A singular that is no word, such as
+ * `statu`, is no term of the index, so it finds nothing.
+ */
+export function toSingular(term: string): string | undefined {
+	return /[^s]s$/.test(term) ? term.slice(0, -1) : undefined
+}
+
 /** The words of `text`, folded and joined with one space: `<Button />` gives `button`. */
 export function normalize(text: string): string {
 	return tokenizeQuery(text).map(processTerm).join(' ')

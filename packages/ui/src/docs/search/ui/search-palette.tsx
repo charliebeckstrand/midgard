@@ -7,14 +7,11 @@ import {
 	useCommandPaletteDeferredQuery,
 } from 'ui/command-palette'
 import { useTimeout } from 'ui/hooks'
-import type { IntlShape } from 'ui/primitives/intl'
 import { defineMessage, useIntl } from 'ui/primitives/intl'
-import { getOrCompute } from '../../../utilities/get-or-compute.ts'
 import { PagePreload } from '../../app/page-preload.tsx'
 import { componentOfHash, toApiId } from '../../kit/anchors.ts'
 import type { SearchIndex } from '../engine/index.ts'
 import { createSearchIndex, findMember } from '../engine/index.ts'
-import { placeEntry } from './entry-place.ts'
 import type { SearchOption } from './search-result.tsx'
 import { SearchResult } from './search-result.tsx'
 
@@ -94,26 +91,26 @@ function toMemberLink(option: SearchOption, query: string): SearchOption {
 }
 
 /**
- * The index of each intl. The dialog removes the results on a close, so
- * without this map each open makes the index again.
+ * The index of the entries. The first open makes it. The dialog removes the
+ * results on a close, so the module keeps the index for the next open.
  */
-const indexByIntl = new WeakMap<IntlShape, SearchIndex<SearchOption>>()
+let index: SearchIndex<SearchOption> | undefined
+
+function getIndex(): SearchIndex<SearchOption> {
+	index ??= createSearchIndex(options)
+
+	return index
+}
 
 function Results() {
 	const query = useCommandPaletteDeferredQuery()
 
-	const intl = useIntl()
-
-	// The query matches the place of an entry too (`entry-place.ts`). A page
-	// keeps its name from the code, and the query also matches its common name,
-	// such as "Date picker" for DatePicker.
-	const index = getOrCompute(indexByIntl, intl, () =>
-		createSearchIndex(options.map((option) => placeEntry(intl, option))),
-	)
-
 	const matches = useMemo(
-		() => index.search(query).map((option) => toMemberLink(option, query)),
-		[index, query],
+		() =>
+			getIndex()
+				.search(query)
+				.map((option) => toMemberLink(option, query)),
+		[query],
 	)
 
 	return (

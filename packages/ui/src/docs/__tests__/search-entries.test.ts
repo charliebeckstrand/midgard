@@ -105,7 +105,13 @@ describe('keywordsByPath', () => {
 	it('gives the words of each page', () => {
 		const byPath = keywordsByPath(new Set(Object.values(KEYWORDS).flat()))
 
-		expect(byPath.get('/combobox')).toEqual(['autocomplete', 'typeahead', 'creatable', 'dropdown'])
+		expect(byPath.get('/combobox')).toEqual([
+			'autocomplete',
+			'typeahead',
+			'multiselect',
+			'creatable',
+			'dropdown',
+		])
 	})
 
 	it('stops on a keyword that names no page', () => {

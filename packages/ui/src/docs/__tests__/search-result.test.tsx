@@ -1,8 +1,6 @@
 import { render, screen } from '@testing-library/react'
-import { useIntl } from 'ui/primitives/intl'
 import { describe, expect, it } from 'vitest'
 import type { SearchEntry } from '../search/types.ts'
-import { placeEntry } from '../search/ui/entry-place.ts'
 import { ResultLabel, ResultSubtitle } from '../search/ui/search-result.tsx'
 
 // Each row of the results shows the name of its entry. Below the name, a page
@@ -10,15 +8,13 @@ import { ResultLabel, ResultSubtitle } from '../search/ui/search-result.tsx'
 // "API reference".
 
 function Row({ entry }: { entry: SearchEntry }) {
-	const option = placeEntry(useIntl(), entry)
-
 	return (
 		<>
 			<p data-testid="label">
-				<ResultLabel option={option} />
+				<ResultLabel option={entry} />
 			</p>
 			<p data-testid="subtitle">
-				<ResultSubtitle option={option} />
+				<ResultSubtitle option={entry} />
 			</p>
 		</>
 	)
