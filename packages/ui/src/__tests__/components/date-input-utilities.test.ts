@@ -36,6 +36,9 @@ describe('maskDateText', () => {
 		['reads an ISO date month first', 'MM/DD/YYYY', '2026-01-05', '01/05/2026'],
 		['reads an ISO date day first', 'DD/MM/YYYY', ' 2026-01-05 ', '05/01/2026'],
 		['keeps the parts of an impossible ISO date', 'MM/DD/YYYY', '2026-13-05', '13/05/2026'],
+		['keeps the separator of an ISO date', 'YYYY-MM-DD', '2026-01-05', '2026-01-05'],
+		['masks an ISO date with a digit past its end', 'MM/DD/YYYY', '2026-01-051', '02/02/6010'],
+		['masks hyphenated digits with a short year', 'MM/DD/YYYY', '26-01-05', '02/06/0105'],
 	] as const)('%s (%s)', ([, format, typed, masked]) => {
 		expect(maskDateText(typed, format)).toBe(masked)
 	})
