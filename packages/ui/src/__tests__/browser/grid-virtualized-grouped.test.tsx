@@ -148,7 +148,7 @@ describe('grid virtualized grouped body (real browser)', () => {
 
 		await userEvent.click(screen.getByRole('menuitem', { name: 'Manage rows' }))
 
-		await userEvent.click(await screen.findByRole('button', { name: 'Move Team 00' }))
+		await userEvent.click(await screen.findByRole('button', { name: 'Move group Team 00' }))
 
 		await userEvent.click(await screen.findByRole('menuitem', { name: 'Move to bottom' }))
 
