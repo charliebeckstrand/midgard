@@ -72,12 +72,13 @@ export type GridEditSession = GridActiveEditStore & {
 
 	/**
 	 * Asks a controlled binding for a move. It records what the move needs once
-	 * the consumer applies it. `exit` names the row that an exit on the way
-	 * closes. A second ask before the binding settles adds to the first.
+	 * the consumer applies it. `exit` names the row of an exit on the way, and
+	 * whether the exit closes that row. A second ask before the binding settles
+	 * adds to the first.
 	 */
 	ask: (
 		cell: GridActiveEdit | null,
-		exit?: { rowKey: string | number; discard: boolean; reseat: boolean },
+		exit?: { rowKey: string | number; closes: boolean; discard: boolean; reseat: boolean },
 	) => void
 	/** Marks the open request as a widen of the held cell to its row, for the form. */
 	widen: () => void
@@ -85,7 +86,8 @@ export type GridEditSession = GridActiveEditStore & {
 	blurOnSettle: () => void
 	/**
 	 * Runs `work` once the last cell move of the grid lands. With no open request
-	 * the move landed at event time, so it runs now. A declined request drops it.
+	 * the move landed at event time, so it runs now. Work that waits already runs
+	 * first. A declined request drops all of it.
 	 */
 	onLand: (work: () => void) => void
 	/** Whether a request waits for the binding. */
@@ -113,6 +115,14 @@ export type GridEditSession = GridActiveEditStore & {
 	markClosed: (rowKey: string | number) => void
 	/** The rows that the grid closed and that have not left the swept set yet. */
 	closed: () => ReadonlySet<string | number>
+	/**
+	 * Records a cell that ended while its row stays open, so a sweep commits it.
+	 * The open state cannot show that, because the cell is open again with its
+	 * row. It returns the count of the cells recorded so far.
+	 */
+	leaveCell: (cell: GridActiveEdit) => number
+	/** Takes the cells of {@link GridEditSession.leaveCell} up to the count `through`. */
+	takeLeft: (through: number) => readonly GridActiveEdit[]
 	/** The open state that the last commit sweep saw. */
 	swept: () => SweptState
 	/**
@@ -202,6 +212,10 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 	let awaiting = false
 
 	const gridClosed = new Set<string | number>()
+
+	let left: GridActiveEdit[] = []
+
+	let taken = 0
 
 	let swept: SweptState = { rows: EMPTY_SET, cell: null }
 
@@ -320,7 +334,8 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 
 			// An exit returns focus, as `endSession` does at event time uncontrolled.
 			// A commit on leave does not, because focus already went elsewhere.
-			if (exit) open.endRows.add(exit.rowKey)
+			if (exit?.closes) open.endRows.add(exit.rowKey)
+			else if (exit) open.widen = true
 
 			if (exit?.reseat) open.blur = true
 
@@ -337,8 +352,19 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 			if (request) request.blur = true
 		},
 		onLand: (work) => {
-			if (request) request.land = work
-			else work()
+			if (!request) {
+				work()
+
+				return
+			}
+
+			const before = request.land
+
+			request.land = () => {
+				before?.()
+
+				work()
+			}
 		},
 		asking: () => request !== null,
 		takeRequest: () => {
@@ -374,6 +400,20 @@ export function createEditSession(sessionRow: SessionRow | null): GridEditSessio
 			gridClosed.add(rowKey)
 		},
 		closed: () => gridClosed,
+		leaveCell: (ended) => {
+			left.push(ended)
+
+			return taken + left.length
+		},
+		takeLeft: (through) => {
+			const cells = left.slice(0, through - taken)
+
+			left = left.slice(cells.length)
+
+			taken += cells.length
+
+			return cells
+		},
 		swept: () => swept,
 		sweep: (state) => {
 			for (const rowKey of swept.rows) if (!state.rows.has(rowKey)) gridClosed.delete(rowKey)

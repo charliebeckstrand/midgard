@@ -26,6 +26,7 @@ import {
 	renderUI,
 	setupUser,
 	waitFor,
+	within,
 } from '../helpers'
 import type { SessionRow } from '../helpers/grid-session'
 import { editorsIn, renderSessionGrid, sessionColumns, sessionRows } from '../helpers/grid-session'
@@ -1540,6 +1541,438 @@ describe("Grid cell-scoped editing (scope: 'cell')", () => {
 		fireEvent.doubleClick(acquired.cell('name', 1))
 
 		expect(allBySlot(acquired.container, 'grid-edit-input')).toHaveLength(1)
+	})
+
+	describe('in a row that the consumer opened', () => {
+		/** A cell-scoped grid that applies each write, with row 1 opened by the consumer. */
+		function renderKept(
+			editable: Partial<GridEditableOptions> = {},
+			{ controlled = false, cols = sessionColumns } = {},
+		) {
+			const onRowsChange = vi.fn()
+
+			const onCommit = vi.fn()
+
+			function Harness() {
+				const [data, setData] = useState(sessionRows)
+
+				const [open, setOpen] = useState<Set<string | number>>(new Set([1]))
+
+				const [cell, setCell] = useState<GridCellRef | null>(null)
+
+				return (
+					<Grid
+						columns={cols}
+						rows={data}
+						getKey={(row) => row.id}
+						editable={{
+							session: 'managed',
+							scope: 'cell',
+							rows: open,
+							onRowsChange: (next) => {
+								onRowsChange(next)
+
+								setOpen(next)
+							},
+							onCommit: (changes) => {
+								onCommit(changes)
+
+								const [change] = changes
+
+								setData((prev) =>
+									prev.map((row) =>
+										row.id === change?.rowKey ? { ...row, [change.columnId]: change.value } : row,
+									),
+								)
+							},
+							...(controlled ? { cell, onCellChange: setCell } : {}),
+							...editable,
+						}}
+					/>
+				)
+			}
+
+			const view = renderUI(<Harness />)
+
+			const cell = (col: string, row = 0) =>
+				present(
+					view.container.querySelectorAll<HTMLElement>(`td[data-grid-col="${col}"]`)[row],
+					col,
+				)
+
+			const input = (col: string, row = 0) =>
+				present(cell(col, row).querySelector('input'), `the ${col} input`)
+
+			return { ...view, onRowsChange, onCommit, cell, input }
+		}
+
+		const bindings = [
+			['an uncontrolled cell', false],
+			['a controlled cell', true],
+		] as const
+
+		describe.each(bindings)('with %s', (_, controlled) => {
+			it('keeps the row open and drops the draft of the held cell on Escape', () => {
+				const view = renderKept({}, { controlled })
+
+				fireEvent.doubleClick(view.cell('name'))
+
+				expect(editorsIn(view.container)).toHaveLength(1)
+
+				fireEvent.change(view.input('name'), { target: { value: 'Alicia' } })
+
+				fireEvent.keyDown(view.input('name'), { key: 'Escape' })
+
+				expect(editorsIn(view.container)).toHaveLength(2)
+
+				expect(view.input('name')).toHaveValue('Alice')
+
+				expect(view.getByRole('grid')).toHaveFocus()
+
+				expect(view.cell('name')).toHaveAttribute('data-active')
+
+				expect(view.onRowsChange).not.toHaveBeenCalled()
+
+				expect(view.onCommit).not.toHaveBeenCalled()
+			})
+
+			it('keeps the row open and commits the held cell on F2', () => {
+				const view = renderKept({}, { controlled })
+
+				fireEvent.doubleClick(view.cell('name'))
+
+				fireEvent.change(view.input('name'), { target: { value: 'Alicia' } })
+
+				fireEvent.keyDown(view.input('name'), { key: 'F2' })
+
+				expect(view.onCommit).toHaveBeenCalledExactlyOnceWith([
+					{ rowKey: 1, columnId: 'name', value: 'Alicia' },
+				])
+
+				expect(editorsIn(view.container)).toHaveLength(2)
+
+				expect(view.input('name')).toHaveValue('Alicia')
+
+				expect(view.getByRole('grid')).toHaveFocus()
+
+				expect(view.onRowsChange).not.toHaveBeenCalled()
+			})
+
+			it('commits the held cell and enters the cell below on Enter', () => {
+				const view = renderKept({}, { controlled })
+
+				fireEvent.doubleClick(view.cell('name'))
+
+				fireEvent.change(view.input('name'), { target: { value: 'Alicia' } })
+
+				fireEvent.keyDown(view.input('name'), { key: 'Enter' })
+
+				expect(view.onCommit).toHaveBeenCalledExactlyOnceWith([
+					{ rowKey: 1, columnId: 'name', value: 'Alicia' },
+				])
+
+				expect(view.input('name', 1)).toHaveFocus()
+
+				expect(view.onRowsChange).toHaveBeenCalledExactlyOnceWith(new Set([1, 2]))
+			})
+
+			it('commits the held cell when the session moves to another row', () => {
+				const view = renderKept({}, { controlled })
+
+				fireEvent.doubleClick(view.cell('name'))
+
+				fireEvent.change(view.input('name'), { target: { value: 'Alicia' } })
+
+				fireEvent.doubleClick(view.cell('name', 1))
+
+				expect(view.onCommit).toHaveBeenCalledExactlyOnceWith([
+					{ rowKey: 1, columnId: 'name', value: 'Alicia' },
+				])
+			})
+
+			it('ends only the cell of the key while no session holds one', () => {
+				const view = renderKept({}, { controlled })
+
+				fireEvent.change(view.input('name'), { target: { value: 'Alicia' } })
+
+				fireEvent.change(view.input('count'), { target: { value: '9' } })
+
+				fireEvent.keyDown(view.input('name'), { key: 'Escape' })
+
+				expect(view.input('name')).toHaveValue('Alice')
+
+				expect(view.input('count')).toHaveValue(9)
+
+				fireEvent.keyDown(view.input('count'), { key: 'F2' })
+
+				expect(view.onCommit).toHaveBeenCalledExactlyOnceWith([
+					{ rowKey: 1, columnId: 'count', value: 9 },
+				])
+
+				expect(editorsIn(view.container)).toHaveLength(2)
+
+				expect(view.onRowsChange).not.toHaveBeenCalled()
+			})
+		})
+
+		it('does nothing on Escape from a control of the row while no session holds a cell', () => {
+			const view = renderKept(
+				{},
+				{
+					cols: [
+						...sessionColumns,
+						{ id: 'more', title: 'More', cell: () => <button type="button">More</button> },
+					],
+				},
+			)
+
+			fireEvent.change(view.input('name'), { target: { value: 'Alicia' } })
+
+			fireEvent.keyDown(present(view.cell('more').querySelector('button'), 'the button'), {
+				key: 'Escape',
+			})
+
+			expect(view.input('name')).toHaveValue('Alicia')
+
+			expect(view.onRowsChange).not.toHaveBeenCalled()
+		})
+
+		it.each([
+			['save', /^Save/, 'Alicia', 1],
+			['discard', /^(Discard|Cancel)/, 'Alice', 0],
+		] as const)('keeps the row open on the %s control', (_, name, value, commits) => {
+			const view = renderKept()
+
+			fireEvent.doubleClick(view.cell('name'))
+
+			fireEvent.change(view.input('name'), { target: { value: 'Alicia' } })
+
+			fireEvent.click(within(view.cell('name')).getByRole('button', { name }))
+
+			expect(view.input('name')).toHaveValue(value)
+
+			expect(view.onCommit).toHaveBeenCalledTimes(commits)
+
+			expect(view.onRowsChange).not.toHaveBeenCalled()
+		})
+
+		it('keeps the row open when a slot commits its value', () => {
+			const view = renderKept(
+				{},
+				{
+					cols: [
+						{
+							id: 'name',
+							title: 'Name',
+							field: 'name',
+							cell: (row) => row.name,
+							editCell: ({ commit }) => (
+								<button type="button" onClick={() => commit('Alicia')}>
+									Pick
+								</button>
+							),
+						},
+					],
+				},
+			)
+
+			fireEvent.doubleClick(view.cell('name'))
+
+			fireEvent.click(view.getByRole('button', { name: 'Pick' }))
+
+			expect(view.onCommit).toHaveBeenCalledExactlyOnceWith([
+				{ rowKey: 1, columnId: 'name', value: 'Alicia' },
+			])
+
+			expect(view.onRowsChange).not.toHaveBeenCalled()
+		})
+
+		it('shows the value of the row again when the consumer does not apply a commit', () => {
+			const view = renderKept({ onCommit: () => {} })
+
+			fireEvent.change(view.input('name'), { target: { value: 'Alicia' } })
+
+			fireEvent.keyDown(view.input('name'), { key: 'F2' })
+
+			expect(view.input('name')).toHaveValue('Alice')
+		})
+
+		it('ends the held cell when rows declines the row below on Enter', () => {
+			const view = renderKept({ rows: new Set([1]), onRowsChange: () => {} }, { controlled: true })
+
+			fireEvent.doubleClick(view.cell('name'))
+
+			fireEvent.change(view.input('name'), { target: { value: 'Alicia' } })
+
+			fireEvent.keyDown(view.input('name'), { key: 'Enter' })
+
+			expect(view.onCommit).toHaveBeenCalledOnce()
+
+			expect(editorsIn(view.container)).toHaveLength(2)
+		})
+
+		it('commits a cell again after it ended and took a new value', () => {
+			const view = renderKept()
+
+			for (const value of ['Alicia', 'Alina']) {
+				fireEvent.change(view.input('name'), { target: { value } })
+
+				fireEvent.keyDown(view.input('name'), { key: 'F2' })
+
+				expect(view.onCommit).toHaveBeenLastCalledWith([{ rowKey: 1, columnId: 'name', value }])
+			}
+
+			fireEvent.change(view.input('name'), { target: { value: 'Alma' } })
+
+			fireEvent.doubleClick(view.cell('name', 1))
+
+			// The new value is a draft of an open cell, and no key ended it.
+			expect(view.onCommit).toHaveBeenCalledTimes(2)
+		})
+
+		it('holds a save only for an error of its own cell', () => {
+			const view = renderKept(
+				{},
+				{
+					cols: sessionColumns.map((column) =>
+						column.id === 'name' ? { ...column, validate: () => 'Enter a name.' } : column,
+					),
+				},
+			)
+
+			fireEvent.change(view.input('name'), { target: { value: 'x' } })
+
+			fireEvent.change(view.input('count'), { target: { value: '9' } })
+
+			fireEvent.keyDown(view.input('count'), { key: 'F2' })
+
+			expect(view.onCommit).toHaveBeenCalledExactlyOnceWith([
+				{ rowKey: 1, columnId: 'count', value: 9 },
+			])
+
+			fireEvent.keyDown(view.input('name'), { key: 'F2' })
+
+			expect(view.onCommit).toHaveBeenCalledOnce()
+
+			expect(view.input('name')).toHaveValue('x')
+		})
+
+		it('holds a Tab for an error of another cell, which the move would close', () => {
+			const view = renderKept(
+				{},
+				{
+					cols: [
+						...sessionColumns.map((column) =>
+							column.id === 'name' ? { ...column, validate: () => 'Enter a name.' } : column,
+						),
+						{ id: 'done', title: 'Done', field: 'done', cell: (row) => (row.done ? 'Yes' : 'No') },
+					],
+				},
+			)
+
+			fireEvent.change(view.input('name'), { target: { value: 'x' } })
+
+			fireEvent.change(view.input('count'), { target: { value: '9' } })
+
+			fireEvent.keyDown(view.input('count'), { key: 'Tab' })
+
+			expect(view.onCommit).not.toHaveBeenCalled()
+
+			expect(view.input('name')).toHaveValue('x')
+		})
+
+		it.each([
+			['uncontrolled', false],
+			['controlled', true],
+		])('goes back to a refused cell on Shift+Tab, with an %s cell', (_, controlled) => {
+			const view = renderKept(
+				{},
+				{
+					controlled,
+					cols: sessionColumns.map((column) =>
+						column.id === 'name' ? { ...column, validate: () => 'Enter a name.' } : column,
+					),
+				},
+			)
+
+			fireEvent.change(view.input('name'), { target: { value: 'x' } })
+
+			fireEvent.change(view.input('count'), { target: { value: '9' } })
+
+			act(() => view.input('count').focus())
+
+			fireEvent.keyDown(view.input('count'), { key: 'Tab', shiftKey: true })
+
+			expect(view.onCommit).toHaveBeenCalledExactlyOnceWith([
+				expect.objectContaining({ rowKey: 1, columnId: 'count' }),
+			])
+
+			expect(view.input('name')).toHaveFocus()
+
+			expect(view.input('name')).toHaveValue('x')
+		})
+
+		it.each([
+			['Tab in the last cell', 'count', 'name', '9', false],
+			['Shift+Tab in the first cell', 'name', 'count', 'Ann', true],
+		])('commits on %s with an error in another cell', (_, edited, refused, typed, shiftKey) => {
+			const view = renderKept(
+				{},
+				{
+					cols: sessionColumns.map((column) =>
+						column.id === refused ? { ...column, validate: () => 'Refused.' } : column,
+					),
+				},
+			)
+
+			fireEvent.change(view.input(refused), { target: { value: '5' } })
+
+			act(() => view.input(edited).focus())
+
+			fireEvent.change(view.input(edited), { target: { value: typed } })
+
+			fireEvent.keyDown(view.input(edited), { key: 'Tab', shiftKey })
+
+			expect(view.onCommit).toHaveBeenCalledExactlyOnceWith([
+				expect.objectContaining({ rowKey: 1, columnId: edited }),
+			])
+
+			expect(view.getByRole('grid')).toHaveFocus()
+
+			expect(view.input(refused)).toHaveValue(refused === 'count' ? 5 : '5')
+		})
+
+		it.each(['F2', 'Escape'])('keeps the row open when focus leaves the grid after %s', (key) => {
+			const view = renderKept({ commitOn: 'leaveGrid' })
+
+			fireEvent.doubleClick(view.cell('name'))
+
+			fireEvent.keyDown(view.input('name'), { key })
+
+			const grid = view.getByRole('grid')
+
+			expect(grid).toHaveFocus()
+
+			act(() => grid.blur())
+
+			expect(view.onRowsChange).not.toHaveBeenCalled()
+		})
+
+		it('keeps the row open when focus leaves the held cell', () => {
+			const view = renderKept({ commitOn: 'leaveGrid' })
+
+			fireEvent.doubleClick(view.cell('name'))
+
+			fireEvent.change(view.input('name'), { target: { value: 'Alicia' } })
+
+			act(() => view.input('name').blur())
+
+			expect(view.onCommit).toHaveBeenCalledOnce()
+
+			expect(editorsIn(view.container)).toHaveLength(2)
+
+			expect(view.onRowsChange).not.toHaveBeenCalled()
+		})
 	})
 
 	it('still releases an acquired row after the session moved within it', () => {
@@ -3093,7 +3526,8 @@ describe('Grid active-cell binding', () => {
 		// The tab stop seats the cursor in a microtask after it takes the focus.
 		await act(async () => fireEvent.keyDown(view.getByRole('grid'), { key: 'Escape' }))
 
-		expect(editorsIn(view.container)).toHaveLength(0)
+		// The consumer opened the row the second time, so it stays open, whole.
+		expect(editorsIn(view.container)).toHaveLength(2)
 	})
 
 	it('opens a controlled cell once its row arrives', () => {

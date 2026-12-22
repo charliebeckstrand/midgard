@@ -53,6 +53,7 @@ export function useGridEditKeys<T>({
 	enterEdit,
 	endSession,
 	holdsSave,
+	keepsRow,
 	newRowKeys,
 }: {
 	cellScoped: boolean
@@ -72,12 +73,24 @@ export function useGridEditKeys<T>({
 	/** Whether the cell's commit is in flight. */
 	isPending: (rowKey: string | number, columnId: string | number) => boolean
 	enterEdit: (rowKey: string | number, columnId: string | number) => void
-	endSession: (rowKey: string | number, outcome: 'save' | 'discard') => void
+	endSession: (
+		rowKey: string | number,
+		outcome: 'save' | 'discard',
+		columnId?: string | number,
+	) => void
 	/**
 	 * Whether a save of the open cells of the row holds back, because
-	 * `validate` refuses one of them. It speaks the error when it holds.
+	 * `validate` refuses one of them. With a `columnId`, the save is an exit from
+	 * that cell. The cell of `entersId` stays open, so it cannot hold the save.
+	 * It speaks the error when it holds.
 	 */
-	holdsSave: (rowKey: string | number) => boolean
+	holdsSave: (
+		rowKey: string | number,
+		columnId?: string | number,
+		entersId?: string | number,
+	) => boolean
+	/** Whether the row stays open as a session on one of its cells ends. */
+	keepsRow: (rowKey: string | number) => boolean
 	/** The keys of the new-row slot, which return `true` for a press from the slot. */
 	newRowKeys: (event: ReactKeyboardEvent<HTMLTableElement>) => boolean
 }) {
@@ -126,7 +139,7 @@ export function useGridEditKeys<T>({
 
 			const { row, col } = findCoord(rowKeys, cursorColumnsRef.current, { rowKey, columnId })
 
-			endSession(rowKey, 'save')
+			endSession(rowKey, 'save', columnId)
 
 			const below = rowStep(row, 1)
 
@@ -151,7 +164,7 @@ export function useGridEditKeys<T>({
 		(rowKey: string | number, columnId: string | number) => {
 			const coord = findCoord(rowKeysRef.current, cursorColumnsRef.current, { rowKey, columnId })
 
-			endSession(rowKey, 'save')
+			endSession(rowKey, 'save', columnId)
 
 			moveTo(coord)
 		},
@@ -176,10 +189,13 @@ export function useGridEditKeys<T>({
 			const target = columns[next]
 
 			if (!target) {
-				commitHere(rowKey, columnId)
+				if (!holdsSave(rowKey, columnId)) commitHere(rowKey, columnId)
 
 				return
 			}
+
+			// The move narrows the row to the next cell, which closes each other cell.
+			if (holdsSave(rowKey, undefined, target.id)) return
 
 			// Blur the editor while it is still mounted, so a value it stages on blur
 			// reaches the draft before the sweep commits the cell. A controlled
@@ -198,6 +214,7 @@ export function useGridEditKeys<T>({
 		[
 			controlled,
 			commitHere,
+			holdsSave,
 			isPending,
 			enterEdit,
 			moveTo,
@@ -213,11 +230,17 @@ export function useGridEditKeys<T>({
 	// row under row scope. So a refusal holds every move.
 	const runMove = useCallback(
 		(move: SessionMove, rowKey: string | number, columnId: string | number) => {
-			if (holdsSave(rowKey)) return
+			// Only a move along the row knows which cells it closes.
+			if (move === 'next' || move === 'previous') {
+				commitAlong(rowKey, columnId, move === 'previous' ? -1 : 1)
+
+				return
+			}
+
+			if (holdsSave(rowKey, columnId)) return
 
 			if (move === 'down') commitDown(rowKey, columnId)
-			else if (move === 'here') commitHere(rowKey, columnId)
-			else commitAlong(rowKey, columnId, move === 'previous' ? -1 : 1)
+			else commitHere(rowKey, columnId)
 		},
 		[commitDown, commitAlong, commitHere, holdsSave],
 	)
@@ -225,18 +248,25 @@ export function useGridEditKeys<T>({
 	// Escape anywhere in an editing grid abandons its session, so it never reads
 	// as dead while a draft stands. A press in a row that does not edit thus
 	// abandons the row that the session holds. Escape with Ctrl, Cmd, or Alt is a
-	// shortcut of the browser or of the platform.
+	// shortcut of the browser or of the platform. A row that stays open loses only
+	// the edited cell, so a press with no such cell abandons nothing.
 	const abandon = useCallback(
 		(event: ReactKeyboardEvent<HTMLTableElement>, target: GridSessionTarget | null) => {
 			const rowKey = target?.rowKey ?? session.sessionRow()?.rowKey
 
 			if (rowKey == null || !session.openRows().has(rowKey) || hasBrowserModifier(event)) return
 
+			const held = session.cell()
+
+			const columnId = held?.rowKey === rowKey ? held.columnId : target?.columnId
+
+			if (columnId == null && keepsRow(rowKey)) return
+
 			event.preventDefault()
 
-			endSession(rowKey, 'discard')
+			endSession(rowKey, 'discard', columnId ?? undefined)
 		},
-		[session, endSession],
+		[session, endSession, keepsRow],
 	)
 
 	// Hands each key press of the table to the session. The move keys act only

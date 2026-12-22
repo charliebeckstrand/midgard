@@ -231,6 +231,21 @@ export function useGridEditFocus<T>({
 		[focusTarget, tableRef],
 	)
 
+	// Returns focus to the tab stop as the session on one cell ends and its row
+	// stays open, when focus is in the grid. The cursor goes onto the cell.
+	const returnToCell = useCallback(
+		(cell: GridActiveEdit) => {
+			if (!inGrid(document.activeElement, tableRef.current)) return
+
+			const coord = findCoord(rowKeysRef.current, cursorColumnsRef.current, cell)
+
+			if (coord.row >= 0 && coord.col >= 0) moveTo(coord)
+
+			reseat()
+		},
+		[cursorColumnsRef, moveTo, reseat, rowKeysRef, tableRef],
+	)
+
 	// The element that focus returns to for an exit that the grid asked of a
 	// controlled binding, when focus is in the grid, or `null`.
 	const exitTarget = useCallback(
@@ -294,6 +309,7 @@ export function useGridEditFocus<T>({
 		reseat,
 		focusTarget,
 		returnFocus,
+		returnToCell,
 		settleFocus,
 		focusOpenEditor,
 	}

@@ -7,6 +7,7 @@ import {
 	historyOutcome,
 	pasteChange,
 	readHistoryCell,
+	readLeftCells,
 	rowLookup,
 	sendCells,
 	settleDrafts,
@@ -49,6 +50,24 @@ function stagedStore(cells: [Row, string, unknown][]) {
 
 	return store
 }
+
+describe('readLeftCells', () => {
+	const name = { rowKey: 1, columnId: 'name' }
+
+	const count = { rowKey: 1, columnId: 'count' }
+
+	const next = { rowKey: 2, columnId: 'name' }
+
+	it('adds the cell that a move leaves to the cells that an exit ended', () => {
+		expect(readLeftCells([count], name, next)).toEqual([count, name])
+	})
+
+	it('gives only the ended cells for the same cell and for a move to no cell', () => {
+		expect(readLeftCells([count], name, { ...name })).toEqual([count])
+
+		expect(readLeftCells([count], name, null)).toEqual([count])
+	})
+})
 
 describe('findRefusal', () => {
 	const source = makeSource([alice, bob])
