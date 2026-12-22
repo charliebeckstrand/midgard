@@ -194,7 +194,7 @@ The root commands, such as the build of each package and `pnpm check`, are in th
 | The docs app, in dev mode | `pnpm dev` |
 | The build of the docs app, which prerenders each page. A check of the first paint or of hydration runs on the build | `pnpm docs:build` |
 | Serve the docs build, as production does | `pnpm docs:preview` |
-| The server of the docs build as one JavaScript file, and the worker that renders a page with the picks of its address, for the image of `Dockerfile.docs` | `pnpm docs:build-server` |
+| The server of the docs build and its page renderer as JavaScript files, for the image of `Dockerfile.docs` | `pnpm docs:build-server` |
 | Load time of the docs app | `pnpm docs:bench` |
 | Compare the computed style of two docs builds | `pnpm docs:parity` |
 | Screenshots of pages of the docs app, and a pixel compare of two sets, for the browser check of a UI change ([`inspect`](../../.claude/skills/inspect/SKILL.md) skill). `docs-port-boundary.test.ts` holds the port of `docs:shoot` equal to the port of `dev` and `docs:preview` | `pnpm docs:shoot` / `pnpm docs:compare` |

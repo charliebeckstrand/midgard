@@ -117,21 +117,21 @@ describe('createPageRenderer', () => {
 	)
 
 	it('gives no page past its limit of pages', async () => {
-		const renderer = createPageRenderer(bundle(), { pages: 2 })
+		const renderer = createPageRenderer(bundle())
 
 		onTestFinished(() => renderer.close())
 
 		await expect.poll(() => renderer.renderPage('/button')).toBeDefined()
 
 		const pages = await Promise.all(
-			['sm', 'md', 'lg'].map((size) => renderer.renderPage(`/button?size=${size}`)),
+			Array.from({ length: 9 }, (_, index) => renderer.renderPage(`/button?count=${index}`)),
 		)
 
-		expect(pages).toEqual([
-			expect.stringContaining('size=sm'),
-			expect.stringContaining('size=md'),
-			undefined,
-		])
+		expect(pages.slice(0, 8)).toEqual(
+			Array.from({ length: 8 }, (_, index) => expect.stringContaining(`count=${index}`)),
+		)
+
+		expect(pages[8]).toBeUndefined()
 	})
 })
 

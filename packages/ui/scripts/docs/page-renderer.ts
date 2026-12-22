@@ -14,15 +14,14 @@ export type PageRenderer = {
 	close: () => void
 }
 
-/** The limits of a renderer. */
-export type RendererLimits = {
-	/** The longest time for one render, and for the wait for a worker that starts, in milliseconds. */
-	time?: number
-	/** The most pages that render or wait. */
-	pages?: number
-	/** The most memory for the old objects of the worker, in megabytes. */
-	memory?: number
-}
+/** The longest time for one render, and for the wait for a worker that starts, in milliseconds. */
+const MAX_TIME = 1000
+
+/** The most pages that render or wait. */
+const MAX_PAGES = 8
+
+/** The most memory for the old objects of the worker, in megabytes. */
+const MAX_MEMORY = 128
 
 // The worker has the extension of this module: `renderer.ts` in the
 // repository, and `renderer.js` in the image (`vite.docs-renderer.config.ts`).
@@ -48,18 +47,15 @@ async function within<T>(wait: Promise<T>, time: number): Promise<T | undefined>
  * thread is not sufficient: when it has no more memory, it can end the process
  * of the server. The worker renders one page at a time. A render that takes too
  * long or too much memory ends the worker, and a new one starts. A page past
- * the limit of `pages` does not wait. In each of these cases, the renderer
+ * {@link MAX_PAGES} does not wait. In each of these cases, the renderer
  * gives `undefined`, and the server sends the page of the build.
  */
-export function createPageRenderer(
-	bundle: string,
-	{ time = 1000, pages = 8, memory = 128 }: RendererLimits = {},
-): PageRenderer {
+export function createPageRenderer(bundle: string): PageRenderer {
 	const start = () => {
 		const worker = fork(WORKER, [bundle], {
 			env: { ...process.env, NODE_ENV: 'production' },
 			// A small space for new objects keeps the memory of the process low.
-			execArgv: [`--max-old-space-size=${memory}`, '--max-semi-space-size=4'],
+			execArgv: [`--max-old-space-size=${MAX_MEMORY}`, '--max-semi-space-size=4'],
 		})
 
 		// An idle worker does not keep the server alive.
@@ -89,11 +85,11 @@ export function createPageRenderer(
 		const { worker, ready } = current
 
 		// A worker that still starts is not at fault, so it continues.
-		const state = await within(ready, time)
+		const state = await within(ready, MAX_TIME)
 
 		if (state === undefined) return undefined
 
-		const answer = state.ended ? state : await within(ask(worker, target), time)
+		const answer = state.ended ? state : await within(ask(worker, target), MAX_TIME)
 
 		if (answer && !answer.ended)
 			return typeof answer.message === 'string' ? answer.message : undefined
@@ -107,7 +103,7 @@ export function createPageRenderer(
 
 	return {
 		renderPage: (target) => {
-			if (count >= pages) return Promise.resolve(undefined)
+			if (count >= MAX_PAGES) return Promise.resolve(undefined)
 
 			count++
 

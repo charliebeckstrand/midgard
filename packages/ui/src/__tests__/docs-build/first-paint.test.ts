@@ -192,6 +192,8 @@ describe('a playground with picks in its address', () => {
 		// The server sends the page of the build while its worker starts.
 		await expect.poll(async () => (await fetch(`${origin}${path}`)).text()).toContain('docs-picks')
 
+		context.signal.throwIfAborted()
+
 		const { painted, hydrated } = await readBoth<PlaygroundState>(
 			context,
 			path,
