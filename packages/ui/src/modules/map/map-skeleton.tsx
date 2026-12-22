@@ -3,7 +3,7 @@ import { Placeholder } from '../../components/placeholder'
 import { cn } from '../../core/cn'
 import { legendAside } from '../../plot/legend/schema'
 import { k } from '../../recipes/kata/map'
-import { MAP_FIT_INSET } from './engine/map-constants'
+import { DEFAULT_MAP_ASPECT, MAP_FIT_INSET } from './engine/map-constants'
 import type { MapOutline } from './engine/map-outline'
 import { mapOutline } from './engine/map-outline'
 import { mapFrameSizing, projectionFallbackAspect } from './engine/map-projection/aspect'
@@ -64,6 +64,9 @@ export type MapSkeletonProps = {
 	 *
 	 * The skeleton cannot count the entries of the map that comes, so it does not
 	 * follow the default of the `legend` of the plat.
+	 *
+	 * With a legend, `className` goes on the frame, as on the plat. A height class
+	 * there is the height of the plot and the legend together.
 	 * @defaultValue false
 	 */
 	legend?: boolean | MapLegendPlacement
@@ -95,7 +98,7 @@ export function MapSkeleton({
 	// would share the number and duplicate the policy over it.
 	// No height of its own: a fixed-height plat is mirrored with `aspectRatio={false}`
 	// and a height class, which is the same statement made once rather than a
-	// second prop saying it again.
+	// second prop saying it again. With a legend, that height holds the legend too.
 	const sizing = mapFrameSizing(
 		undefined,
 		aspectRatio ?? 'auto',
@@ -108,9 +111,20 @@ export function MapSkeleton({
 
 	// The plot is one element: full width, and an inline `aspect-ratio` for the
 	// height. With no legend, that element is the whole skeleton.
-	const isAspect = sizing.mode === 'aspect'
+	//
+	// Beside a side legend, a plot that fills has no height to take, because the
+	// band has the height of its content. The plat gives that plot the ratio of its
+	// geography (`plotStyle`), and before an atlas loads, that is this fallback.
+	const fallback =
+		legend === 'left' || legend === 'right'
+			? (projectionFallbackAspect(projection) ?? DEFAULT_MAP_ASPECT)
+			: undefined
 
-	const style = isAspect ? { aspectRatio: sizing.ratio } : undefined
+	const ratio = sizing.mode === 'aspect' ? sizing.ratio : fallback
+
+	const isAspect = ratio !== undefined
+
+	const style = isAspect ? { aspectRatio: ratio } : undefined
 
 	// Beside a legend, the plot can become smaller than its content, as the plot of
 	// the map can.
@@ -131,7 +145,7 @@ export function MapSkeleton({
 	return (
 		<MapSkeletonFrame
 			placement={legend === true ? 'bottom' : legend}
-			fill={!isAspect}
+			fill={sizing.mode === 'fill'}
 			className={className}
 		>
 			{plot}

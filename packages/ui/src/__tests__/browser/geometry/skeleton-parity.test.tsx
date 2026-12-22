@@ -1164,6 +1164,42 @@ describe('skeleton parity (real browser)', () => {
 		expect(plot.width).toBeNear(box(getSlot(plat, 'map-plot'), 'plot').width, PIXEL)
 	})
 
+	it.each([600, 400])(
+		'MapSkeleton has the plot of a map %ipx wide that fills beside a side legend',
+		(width) => {
+			const style = { width, height: 300 }
+
+			// Before its atlas loads, the map reserves the generic ratio.
+			const plat = renderUI(
+				<div style={style}>
+					<MapPlat
+						aria-label="Zones"
+						geography={null}
+						data={FIXTURE_ROWS}
+						regionKey="state"
+						categoryKey="zone"
+						aspectRatio={false}
+						legend="right"
+					/>
+				</div>,
+			).container
+
+			const skeleton = renderUI(
+				<div style={style}>
+					<MapSkeleton aspectRatio={false} legend="right" />
+				</div>,
+			).container
+
+			const real = box(getSlot(plat, 'map-plot'), 'plot')
+
+			const plot = box(skeleton.querySelector('[data-slot="placeholder"]'), 'skeleton')
+
+			expect(plot.width).toBeNear(real.width, PIXEL)
+
+			expect(plot.height).toBeNear(real.height, PIXEL)
+		},
+	)
+
 	it('MapSkeleton keeps a legend row inside the height that it fills', () => {
 		const { container } = renderUI(
 			<div style={{ width: 600, height: 300 }}>
