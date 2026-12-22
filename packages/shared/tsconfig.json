@@ -1,9 +1,7 @@
 {
 	"extends": "../../tsconfig.base.json",
 	"compilerOptions": {
-		"jsx": "react-jsx",
-		"incremental": true,
-		"tsBuildInfoFile": ".tsbuildinfo/shared.tsbuildinfo"
+		"jsx": "react-jsx"
 	},
 	"include": ["src", "scripts", "*.config.ts"]
 }

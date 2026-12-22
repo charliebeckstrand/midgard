@@ -3,9 +3,6 @@
 	"compilerOptions": {
 		"paths": {
 			"@/*": ["./src/*"]
-		},
-		"incremental": true,
-		"tsBuildInfoFile": ".tsbuildinfo/picks.tsbuildinfo"
-	},
-	"include": ["next-env.d.ts", "**/*.ts", "**/*.tsx"]
+		}
+	}
 }
