@@ -71,8 +71,8 @@ type ListReorder<T> = {
 	 * move. Omit it to render a list that does not reorder. With `handle: false`,
 	 * render a `<ListHandle>` and a `<ListItemMenu>` in each item. A pointer drag
 	 * calls it once, on the drop. Each step of a keyboard lift calls it. Escape
-	 * calls it with the order from the start of the lift. The move then takes
-	 * the row back to its start.
+	 * calls it with the move of the row back to its place at the start of the
+	 * lift. Each other change to `items` since then stays, such as a new row.
 	 */
 	onReorder?: (next: T[], detail: ListReorderDetail) => void
 	/**

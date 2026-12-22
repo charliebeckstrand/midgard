@@ -236,7 +236,7 @@ describe('the sentences of a move', () => {
 		expect(describeMove(intlEn, names, 'a', slot)).toBe('A moved to position 2 of 3 in Done.')
 	})
 
-	it('returns an item with no slot by its name only', () => {
-		expect(describeReturn(intlEn, names, 'a', null)).toBe('Returned A.')
+	it('names the place that a cancel puts an item back at', () => {
+		expect(describeReturn(intlEn, names, 'a', slot)).toBe('Returned A to position 2 of 3 in Done.')
 	})
 })

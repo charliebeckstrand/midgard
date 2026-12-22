@@ -36,7 +36,8 @@ export type KanbanProps<T, C extends KanbanColumnBase<T>> = AccessibleName &
 		 * the card. Omit for read-only. A pointer drag across columns calls it when
 		 * the card enters a column, and again on the drop when the card takes
 		 * another slot there. Each step of a keyboard lift calls it. A cancel calls
-		 * it with the columns from the start and the move of the card back there.
+		 * it with the move of the card back to its place at the start. Each other
+		 * change to `columns` since then stays, such as a new card.
 		 */
 		onReorder?: (next: C[], detail: KanbanReorderDetail) => void
 		/**
@@ -59,7 +60,7 @@ export type KanbanProps<T, C extends KanbanColumnBase<T>> = AccessibleName &
 		 * when `onReorder` is set. A board with no `onReorder` is read-only.
 		 * When the board becomes disabled or read-only during a pointer drag, the
 		 * drop does not move the card. The board cancels the drag, and when
-		 * `onReorder` is set, it reports the columns from the drag start.
+		 * `onReorder` is set, it reports the move of the card back to its start.
 		 * @defaultValue false
 		 */
 		disabled?: boolean
