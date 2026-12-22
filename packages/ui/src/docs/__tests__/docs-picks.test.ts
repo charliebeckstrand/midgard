@@ -1,7 +1,8 @@
 // @vitest-environment node
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { setTimeout } from 'node:timers/promises'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createPageRenderer } from '../../../scripts/docs/page-renderer.ts'
 import { readPagePicks, withRenderedBody } from '../../../scripts/docs/picks.ts'
@@ -29,6 +30,10 @@ const PAGE =
  * makes the render fail in a given way.
  */
 const BUNDLE = `
+import { appendFileSync } from 'node:fs'
+const log = (event) => appendFileSync(new URL(event, import.meta.url), '.')
+log('starts')
+process.on('exit', () => log('ends'))
 let renders = 0
 let late = 0
 const handle = async (request) => {
@@ -38,6 +43,7 @@ const handle = async (request) => {
 	if (label === 'slow') while (true) {}
 	if (label === 'late') await new Promise((resolve) => setTimeout(resolve, 1500))
 	if (label === 'end') process.exit(1)
+	if (label === 'leave') setTimeout(() => process.exit(1), 50)
 	if (label === 'renders') return new Response('<html><body>' + renders + '</body></html>')
 	if (label === 'error') return new Response('<html><body>error</body></html>', { status: 500 })
 	const count = label === 'late' ? ' ' + (++late === 1 ? 'once' : 'again') : ''
@@ -66,6 +72,10 @@ const root = () => path.join(folder, 'client')
 /** The server bundle of the build. */
 const bundle = () => path.join(folder, 'server', 'index.js')
 
+/** The number of workers that started, or that ended on their own. */
+const count = async (event: 'starts' | 'ends') =>
+	(await readFile(path.join(folder, 'server', event), 'utf8')).length
+
 /** The page of the build. */
 const file = () => path.join(root(), 'button', 'index.html')
 
@@ -81,6 +91,8 @@ beforeAll(async () => {
 	await writeFile(file(), PAGE)
 
 	await writeFile(bundle(), BUNDLE)
+
+	await writeFile(path.join(folder, 'server', 'ends'), '')
 })
 
 afterAll(() => rm(folder, { recursive: true, force: true }))
@@ -179,11 +191,47 @@ describe('createPageRenderer', () => {
 		const page = renderer.renderPage('/button?label=slow')
 
 		// The renderer sends the page before the next timer.
-		setTimeout(renderer.close)
+		await setTimeout(0)
+
+		renderer.close()
 
 		expect(await page).toBeUndefined()
 
 		expect(console.warn).not.toHaveBeenCalled()
+	})
+
+	it('starts the next worker when one ends, before the next request', async () => {
+		const renderer = createPageRenderer(bundle(), POLL.timeout)
+
+		onTestFinished(() => renderer.close())
+
+		await renderer.renderPage('/button')
+
+		const before = await count('starts')
+
+		await renderer.renderPage('/button?label=end')
+
+		await expect.poll(() => count('starts'), POLL).toBe(before + 1)
+	})
+
+	it('does not wait for a worker that ended between two requests', async () => {
+		// A wait for the ended worker is longer than the case.
+		const renderer = createPageRenderer(bundle(), 60_000)
+
+		onTestFinished(() => renderer.close())
+
+		const before = await count('ends')
+
+		expect(await renderer.renderPage('/button?label=leave')).toBeDefined()
+
+		await expect.poll(() => count('ends'), POLL).toBe(before + 1)
+
+		// The server reads the end of the process a moment later.
+		await setTimeout(200)
+
+		expect(await renderer.renderPage('/button')).toBeUndefined()
+
+		expect(await renderer.renderPage('/button')).toContain('<body>/button</body>')
 	})
 
 	it('gives no page past its limit of pages', async () => {

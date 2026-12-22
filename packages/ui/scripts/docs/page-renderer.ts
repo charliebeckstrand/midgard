@@ -162,8 +162,10 @@ function next(worker: ChildProcess): Promise<Next> {
 	})
 }
 
-/** The answer of `worker` to `target`. */
+/** The answer of `worker` to `target`. A worker that ended before gives its end. */
 function ask(worker: ChildProcess, target: string): Promise<Next> {
+	if (!worker.connected) return Promise.resolve({ ended: true })
+
 	const answer = next(worker)
 
 	worker.send(target)

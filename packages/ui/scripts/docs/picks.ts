@@ -102,8 +102,8 @@ export function withRenderedBody(built: string, rendered: string): string {
 // them cannot drop a page of the build from the memory of the server.
 const bodies = bodyCache(8 * 2 ** 20)
 
-// The HTML of each render, which is the same for each reader. The first page
-// of a reader sets the cookies of its fonts, so the next request has a body of
+// The HTML of each render, which is the same for each reader. The font files
+// of the first page set cookies, so the next request of a reader has a body of
 // its own. A render that was late for the first request is here for the next.
 const renders = bodyCache(8 * 2 ** 20)
 
