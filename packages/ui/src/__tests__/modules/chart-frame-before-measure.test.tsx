@@ -7,8 +7,7 @@ import { framePolicy, useChartFrameSizing } from '../../modules/chart/engine/use
 
 /**
  * The box that a chart takes at a width before the measure. The server render
- * and the hydration render lay out the prepaint in it, so it must be the box
- * that the measure gives.
+ * lays out the prepaint in it, so it must be the box that the measure gives.
  */
 
 const WIDTH = 600

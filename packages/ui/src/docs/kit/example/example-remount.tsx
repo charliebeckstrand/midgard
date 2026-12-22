@@ -36,10 +36,12 @@ const messages = defineMessages({
 export function RemountButton({
 	kind,
 	ref,
+	hidden,
 	onRemount,
 }: {
 	kind: Remount
 	ref?: RefObject<HTMLButtonElement | null>
+	hidden?: boolean
 	onRemount: () => void
 }) {
 	const intl = useIntl()
@@ -47,6 +49,7 @@ export function RemountButton({
 	return (
 		<Button
 			ref={ref}
+			hidden={hidden}
 			variant="bare"
 			color={kind === 'reset' ? 'red' : undefined}
 			size="sm"

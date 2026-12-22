@@ -1,8 +1,8 @@
 /**
- * The drawing of a chart before its box is measured: the server render and the
- * hydration render. The engine lays a chart out in px for one box size. The
- * server cannot know the size, so this module turns the pixel layout into a
- * drawing that CSS places at each size.
+ * The drawing of a chart before its box is measured, in the server markup.
+ * The engine lays a chart out in px for one box size. The server cannot know
+ * the size, so this module turns the pixel layout into a drawing that CSS
+ * places at each size.
  *
  * The layout takes discrete decisions from the size: the tier, the tick target,
  * the gutters, and the thinning of the labels. Between two decisions, each

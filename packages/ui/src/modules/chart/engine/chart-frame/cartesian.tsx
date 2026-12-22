@@ -1,7 +1,6 @@
 'use client'
 
 import type { ReactElement, ReactNode } from 'react'
-import { useState } from 'react'
 import { legendAside } from '../../../../plot/legend/schema'
 import type { AccessibleName } from '../../../../types/accessible-name'
 import { once } from '../../../../utilities/once'
@@ -24,7 +23,12 @@ import { plotText } from '../chart-plot-text'
 import type { CartesianScenes, PrepaintMarks } from '../chart-prepaint/cartesian'
 import { cartesianScenes, plotTextParts } from '../chart-prepaint/cartesian'
 import type { ScenePart } from '../chart-prepaint/prepaint'
-import { ChartPrepaint, MAX_TEXT_PREPAINT_STEPS, cappedSteps } from '../chart-prepaint/prepaint'
+import {
+	ChartPrepaint,
+	MAX_TEXT_PREPAINT_STEPS,
+	ServerPrepaint,
+	cappedSteps,
+} from '../chart-prepaint/prepaint'
 import { referenceText } from '../chart-reference'
 import { ChartReferenceLines, ChartReferenceList, pointerRules } from '../chart-reference-lines'
 import { snapTargets, snappedSeriesAt } from '../chart-snap'
@@ -385,7 +389,7 @@ function prepaintText(
  * text that changes at more widths than a text prepaint draws waits for the
  * measure, and the drawing still paints. The text paints only over a drawing,
  * so a drawing that changes at more widths than it draws drops the text too.
- * The layers are built once for the mount.
+ * The layers are one {@link ServerPrepaint}.
  *
  * @internal
  */
@@ -396,7 +400,7 @@ function CartesianPrepaint({
 	scenes: CartesianScenes
 	texture: ChartTexture
 }) {
-	const [node] = useState(() => {
+	const build = () => {
 		const drawing = cappedSteps(scenes.drawing)
 
 		const text = drawing.length > 0 ? cappedSteps(scenes.text, MAX_TEXT_PREPAINT_STEPS) : []
@@ -408,9 +412,9 @@ function CartesianPrepaint({
 				<ChartPrepaint steps={text} texture={NO_TEXTURE} />
 			</>
 		)
-	})
+	}
 
-	return node
+	return <ServerPrepaint build={build} />
 }
 
 /**
