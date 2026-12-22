@@ -13,7 +13,7 @@ import { ChartCrosshair, resolveCrosshair } from '../chart-crosshair'
 import type { ChartLineSeries } from '../chart-geometry/line'
 import type { Occupant } from '../chart-geometry/occupancy'
 import { RULE_BREAKS, findOccupants } from '../chart-geometry/occupancy'
-import { ChartHitArea, cartesianHitActive } from '../chart-hit-area'
+import { ChartHitArea, readsPointer } from '../chart-hit-area'
 import type { RuleStop, ThinMark } from '../chart-hit-test'
 import { thinMarksAt } from '../chart-hit-test'
 import { ChartLegend, ChartLegendReferences } from '../chart-legend/legend'
@@ -36,6 +36,7 @@ import { markTarget, targetMark } from '../context'
 import type { CartesianChartProps } from '../types'
 import type { CartesianChart, PrepaintDrawing } from '../use-chart-cartesian'
 import { cartesianFocus } from '../use-chart-keyboard'
+import { useChartMenuReadsMark } from '../use-chart-menu-shown'
 import type { ChartMarkAt, ChartTargetAt } from '../use-chart-pointer'
 import type { ChartTexture } from '../use-chart-texture'
 import { NO_TEXTURE } from '../use-chart-texture'
@@ -191,7 +192,7 @@ type CartesianHit = {
 
 /** What {@link cartesianHit} reads from the frame. @internal */
 type CartesianHitInput = Pick<CartesianHit, 'orientation' | 'rules' | 'bars' | 'count'> & {
-	/** Whether a readout, a crosshair, or a band click wants the pointer. */
+	/** Whether something reads the mark under the pointer ({@link readsPointer}). */
 	readsMarks: boolean
 	/** The hit test of the other marks of the chart. */
 	markAt: ChartMarkAt
@@ -206,8 +207,7 @@ type CartesianHitInput = Pick<CartesianHit, 'orientation' | 'rules' | 'bars' | '
 
 /**
  * What the hit area of a cartesian chart reads, or `null` where it reads
- * nothing. Where no readout, crosshair, or band click wants the pointer
- * (`readsMarks` off), it reads the rules alone, and only where a rule takes the
+ * nothing. Where nothing reads the mark under the pointer (`readsMarks` off), it reads the rules alone, and only where a rule takes the
  * pointer. It then reads no mark and resolves no category.
  *
  * @internal
@@ -516,11 +516,19 @@ export function ChartCartesianFrame({
 		stops.series,
 	)
 
-	// The hit area reads the marks where a readout, a crosshair, or a band click
-	// wants the pointer. It reads the rules wherever a rule takes the pointer, so
+	const menuReadsMark = useChartMenuReadsMark(contextMenu)
+
+	// The hit area reads the marks where something reads the pointer. It reads the rules wherever a rule takes the pointer, so
 	// a rule floats its tooltip with the chart tooltip off.
 	const hit = cartesianHit({
-		readsMarks: cartesianHitActive(showTooltip, rails, chart.onBandClick, count),
+		readsMarks:
+			count > 0 &&
+			readsPointer({
+				tooltip: showTooltip,
+				menu: menuReadsMark,
+				crosshair: rails,
+				onPress: chart.onBandClick,
+			}),
 		orientation,
 		rules: pointerRules(ruleStops, chart.categoryReferencePositions),
 		markAt,

@@ -10,11 +10,12 @@ import { resolveOption } from '../../../utilities/resolve-option'
 import { ChartAxis, ChartAxisTitles } from '../engine/chart-axes/axis'
 import { ChartFrame } from '../engine/chart-frame/frame'
 import { cellIndex } from '../engine/chart-geometry/heatmap'
-import { ChartHitArea } from '../engine/chart-hit-area'
+import { ChartHitArea, readsPointer } from '../engine/chart-hit-area'
 import { readoutCell } from '../engine/chart-series'
 import { resolveTooltip } from '../engine/chart-tooltip'
 import type { ChartMarkRef } from '../engine/context'
 import type { ChartFocusTargets } from '../engine/use-chart-keyboard'
+import { useChartMenuReadsMark } from '../engine/use-chart-menu-shown'
 import type { ChartPins } from '../engine/use-chart-pointer'
 import { markTargetAt } from '../engine/use-chart-pointer'
 import { HeatmapFocusProvider } from './context'
@@ -167,6 +168,8 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 	// The frame stands the tooltip, the keyboard, and the hit layer down at spark.
 	const { show, trigger } = resolveTooltip(tooltip)
 
+	const menuReadsMark = useChartMenuReadsMark(contextMenu)
+
 	// The root measures its width for the rail, and hosts the row label text.
 	const rootRef = useComposedRefs(containerRef, textHostRef)
 
@@ -286,20 +289,20 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 
 				<HeatmapCellRings cells={cells} selected={selected} />
 
-				{/* The layer mounts for a readout or for a consumer's click report: a
-				    heatmap that only reports clicks still needs the pointer. The
-				    whole plot reads a cell, so the layer snaps. */}
-				{(show || onCellClick !== undefined) && rows > 0 && cols > 0 && (
-					<ChartHitArea
-						plot={plot}
-						resolve={resolveCell}
-						markAt={markTargetAt(gridMarkAt)}
-						trigger={show ? trigger : undefined}
-						snaps
-						pins={() => cellPins(matrix.keys, focus.points)}
-						onIndexClick={onCellClick ? reportCell : undefined}
-					/>
-				)}
+				{/* The whole plot reads a cell, so the layer snaps. */}
+				{readsPointer({ tooltip: show, menu: menuReadsMark, onPress: onCellClick }) &&
+					rows > 0 &&
+					cols > 0 && (
+						<ChartHitArea
+							plot={plot}
+							resolve={resolveCell}
+							markAt={markTargetAt(gridMarkAt)}
+							trigger={show ? trigger : undefined}
+							snaps
+							pins={() => cellPins(matrix.keys, focus.points)}
+							onIndexClick={onCellClick ? reportCell : undefined}
+						/>
+					)}
 			</ChartFrame>
 		</HeatmapFocusProvider>
 	)

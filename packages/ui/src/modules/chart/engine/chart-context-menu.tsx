@@ -74,6 +74,9 @@ export type ChartContextMenuOptions = Omit<ContextMenuOptions, 'items'> & {
 	 * for a per-mark action ("View the shipments behind this bar"), whose label can
 	 * name the mark it will act on. It is called with `index: null` when the
 	 * right-click missed every mark, so an item that needs one can be omitted.
+	 * It reads the mark with `tooltip={false}` too: the pointer then lights the mark,
+	 * and the plot takes a tab stop, so that a menu key opens on the mark under the
+	 * cursor.
 	 *
 	 * An item with the key of a default item replaces that default in its place.
 	 * The keys are `'fullscreen'`, `'view-data'`, `'copy-data'`, `'download-png'`,

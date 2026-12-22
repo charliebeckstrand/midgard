@@ -25,7 +25,7 @@ import {
 	scatterSnappedStop,
 	uniqueXValues,
 } from '../engine/chart-geometry/scatter'
-import { ChartHitArea } from '../engine/chart-hit-area'
+import { ChartHitArea, readsPointer } from '../engine/chart-hit-area'
 import { stackedLegendRows } from '../engine/chart-legend/fit-rules'
 import { ChartLegend } from '../engine/chart-legend/legend'
 import { ChartMarksLayer } from '../engine/chart-marks/layer'
@@ -41,6 +41,7 @@ import type { ChartBaseProps, ScatterChartSeries } from '../engine/types'
 import { useChartFrameSizing } from '../engine/use-chart-frame-sizing'
 import { cartesianFocus } from '../engine/use-chart-keyboard'
 import { playsExit, useLandedHidden } from '../engine/use-chart-landed-hidden'
+import { useChartMenuReadsMark } from '../engine/use-chart-menu-shown'
 import type { ChartPins } from '../engine/use-chart-pointer'
 import { markTargetAt } from '../engine/use-chart-pointer'
 import { NO_TEXTURE } from '../engine/use-chart-texture'
@@ -112,7 +113,7 @@ export type ScatterChartProps<T = never> = AccessibleName &
 		 * address space a scatter has. A point is named by a pair and not by one id,
 		 * so this does not take the module's shared `ChartItemClick`. Setting it
 		 * makes the plot interactive on its own, where the pointer layer otherwise
-		 * mounts only for a tooltip or a crosshair. On a touch screen, a tap fires
+		 * mounts only for a tooltip, a crosshair, or a menu that reads the mark. On a touch screen, a tap fires
 		 * it on either trigger. A touch opens no readout. On the keyboard, Enter and
 		 * Space on the plot fire it for the point under the cursor. Space then does
 		 * not scroll the page.
@@ -184,8 +185,8 @@ function discCount(visible: ScatterMeta[]): number {
 
 /**
  * The scatter's pointer hit layer, mounted only where the chart is interactive.
- * It mounts over the columns when a tooltip, a crosshair, or `onPointClick`
- * asks for the pointer.
+ * It mounts over the columns when something reads the pointer
+ * ({@link readsPointer}).
  * The hit area stands itself down at the spark tier, where a sparkline takes no
  * hover or click. Off the render so its gates stay out of the frame's body, the
  * way {@link ScatterChartChrome} keeps the chrome's.
@@ -195,6 +196,8 @@ function ScatterHitLayer(props: {
 	plot: PlotRect
 	/** The tooltip is live, so the pointer feeds a readout. */
 	tooltip: boolean
+	/** The context menu reads the point that it opens on. */
+	menu: boolean
 	/** The resolved crosshair, or `null`; a live one wants the pointer even with no tooltip. */
 	crosshair: ResolvedCrosshair | null
 	/** The unique x columns' screen positions: nothing to snap to when empty. */
@@ -216,6 +219,7 @@ function ScatterHitLayer(props: {
 	const {
 		plot,
 		tooltip,
+		menu,
 		crosshair,
 		centers,
 		marks,
@@ -227,7 +231,9 @@ function ScatterHitLayer(props: {
 		onPointClick,
 	} = props
 
-	if (centers.length === 0 || !(tooltip || crosshair !== null || onPointClick)) return null
+	if (centers.length === 0 || !readsPointer({ tooltip, menu, crosshair, onPress: onPointClick })) {
+		return null
+	}
 
 	const snapping = crosshair?.snap === true
 
@@ -556,6 +562,8 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 
 	const { show: showTooltip, trigger } = resolveTooltip(tooltip)
 
+	const menuReadsMark = useChartMenuReadsMark(props.contextMenu)
+
 	return (
 		<ChartFrame
 			{...label}
@@ -627,6 +635,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 			<ScatterHitLayer
 				plot={plot}
 				tooltip={showTooltip}
+				menu={menuReadsMark}
 				crosshair={rails}
 				centers={bandPositions}
 				marks={allMarks}

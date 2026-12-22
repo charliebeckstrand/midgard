@@ -116,8 +116,8 @@ export type ChartHitAreaProps = ChartHitIndex & {
  * Self-gating at spark through {@link ChartTierContext}. A sparkline is
  * read-only, so no hit rect mounts, nor the pointer plumbing behind it. The
  * crosshair and tooltip that ride its hover can therefore never draw. A chart
- * mounts it whenever a tooltip or crosshair wants the pointer and leaves the
- * tier to the frame.
+ * mounts it whenever something reads the pointer ({@link readsPointer}) and
+ * leaves the tier to the frame.
  *
  * @internal
  */
@@ -210,19 +210,29 @@ function ChartHitRect({
 	)
 }
 
+/** What can read the mark under the pointer ({@link readsPointer}). @internal */
+type ChartPointerReaders = {
+	/** The tooltip is on. */
+	tooltip: boolean
+	/** The context menu reads the mark that it opens on (`useChartMenuReadsMark`). */
+	menu: boolean
+	/** The crosshair, or `null` for none. */
+	crosshair?: ResolvedCrosshair | null
+	/** The click callback of the chart. */
+	onPress?: unknown
+}
+
 /**
- * Whether a cartesian chart mounts its hit area. Something must read the
- * pointer: a tooltip, a crosshair, or a band-click handler. There must
- * also be data under it. The one gate the four cartesian charts share
- * before their own mark hit-test.
+ * Whether something reads the mark under the pointer, so that a chart mounts its
+ * hit area: a tooltip, a crosshair, a click callback, or a context menu.
  *
  * @internal
  */
-export function cartesianHitActive(
-	showTooltip: boolean,
-	rails: ResolvedCrosshair | null,
-	onBandClick: ((index: number, press: ChartPress) => void) | undefined,
-	count: number,
-): boolean {
-	return (showTooltip || rails !== null || onBandClick !== undefined) && count > 0
+export function readsPointer({
+	tooltip,
+	menu,
+	crosshair = null,
+	onPress,
+}: ChartPointerReaders): boolean {
+	return tooltip || menu || crosshair !== null || onPress !== undefined
 }
