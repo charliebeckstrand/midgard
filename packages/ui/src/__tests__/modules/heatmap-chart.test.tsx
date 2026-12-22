@@ -1139,7 +1139,7 @@ describe('HeatmapChart context menu', () => {
 
 		fireEvent.contextMenu(hit, { clientX: 130, clientY: 200 })
 
-		expect(items).toHaveBeenLastCalledWith({ index: 2, label: '9, Tue' })
+		expect(items).toHaveBeenLastCalledWith({ index: 2, series: null, label: '9, Tue' })
 	})
 })
 

@@ -122,6 +122,11 @@ export type ChartPins = {
 	keys: readonly string[]
 	/** The frame points of the marks at a hover index; none where nothing draws. */
 	points: readonly (readonly Vec[])[]
+	/**
+	 * The frame point of a mark, or `null` where it does not draw. A chart whose
+	 * items are marks gives it, so the readout stays with the mark that it reads.
+	 */
+	markPoint?: (mark: ChartMarkRef) => Vec | null
 }
 
 /** The data point that a click pinned: its key, and where it stood. @internal */
@@ -331,7 +336,7 @@ export function useChartPointer({
 
 			// On value rules alone, the category readout and the crosshair stand down.
 			if (hit === null || hit.onRules) write(null, null)
-			else write(hit.index, hit.point, hit.onData)
+			else write(hit.index, hit.point, hit.onData, hit.mark)
 
 			point(hit?.target ?? null)
 		},
@@ -364,7 +369,7 @@ export function useChartPointer({
 
 				pin.current = { key: keys[index] ?? '', index, points: points[index] ?? [] }
 
-				write(index, hit.point, onData)
+				write(index, hit.point, onData, mark)
 			}
 
 			if (index !== null) onIndexClick?.(index, press)
@@ -421,7 +426,7 @@ export function useChartPointer({
 
 		if (from === null) return
 
-		const at = hoverStore.get().point
+		const { point: at, mark } = hoverStore.get()
 
 		if (at === null || isTaken()) {
 			pin.current = null
@@ -429,14 +434,27 @@ export function useChartPointer({
 			return
 		}
 
-		const next = movePin(from, pins())
+		const data = pins()
+
+		const next = movePin(from, data)
 
 		if (next === from) return
 
 		pin.current = next
 
-		if (next === null) write(null, null)
-		else write(next.index, nearestPoint(next.points, at))
+		if (next === null) {
+			write(null, null)
+
+			return
+		}
+
+		// The mark can stand in another category in new data, so it counts only among
+		// the points of the pin.
+		const place = mark && (data.markPoint?.(mark) ?? null)
+
+		const own = next.points.find((point) => samePoint(point, place))
+
+		write(next.index, own ?? nearestPoint(next.points, at), true, mark)
 	})
 
 	// The points are new on each render, so the pin compares them itself. It is a
@@ -510,7 +528,9 @@ export function useChartPointer({
 	const onContextMenu = (event: MouseEvent<SVGElement>) => {
 		const hit = hitAt(event.clientX, event.clientY, eventNode(event))
 
-		if (hit !== null && !hit.onRules && (hit.onData || snaps)) targetMenu(hit.index)
+		if (hit === null || hit.onRules) return
+
+		if (hit.onData || snaps) targetMenu(hit.index, hit.mark)
 	}
 
 	if (trigger === 'click') {

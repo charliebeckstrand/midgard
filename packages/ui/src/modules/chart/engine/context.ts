@@ -21,14 +21,25 @@ export type ChartHoverState = {
 	point: Vec | null
 	/** Whether the pointer sits on a data mark: the tooltip's gate; the crosshair ignores it. */
 	onData: boolean
+	/**
+	 * The mark that the pointer reads. It is `null` for a readout that the keyboard
+	 * cursor holds, and at rest.
+	 */
+	mark: ChartMarkRef | null
 }
 
 /**
- * Moves the hover, or clears it with `null`s; `onData` defaults to on-mark.
+ * Moves the hover, or clears it with `null`s; `onData` defaults to on-mark. A
+ * pointer also gives the `mark` that it reads.
  *
  * @internal
  */
-type ChartHoverSet = (index: number | null, point: Vec | null, onData?: boolean) => void
+type ChartHoverSet = (
+	index: number | null,
+	point: Vec | null,
+	onData?: boolean,
+	mark?: ChartMarkRef | null,
+) => void
 
 /**
  * The store that holds a chart's hover. The frame makes one for its mount and
@@ -209,6 +220,14 @@ export type ChartSelectionKey = {
 }
 
 /**
+ * The mark that a context menu targets: its hover index, or on a scatter its row
+ * in `data` and its series.
+ *
+ * @internal
+ */
+export type ChartMenuMark = { index: number; series: number | null }
+
+/**
  * Whether a datum sits in the held selection. A group-level query passes no
  * `datum`, and a selection never dims a whole series. An empty selection holds
  * nothing, so each datum reads lit. @internal
@@ -343,11 +362,11 @@ export type ChartActions = {
 	 */
 	focusSeries: (index: number | null) => void
 	/**
-	 * Sets the index that the context menu targets. A hit layer writes it from
-	 * the point of a `contextmenu` event on a mark, after the frame dropped the
-	 * target of the last menu.
+	 * Sets the mark that the context menu targets, from its hover index and its
+	 * reference. A hit layer writes it from the point of a `contextmenu` event on a
+	 * mark, after the frame dropped the target of the last menu.
 	 */
-	targetMenu: (index: number | null) => void
+	targetMenu: (index: number | null, mark: ChartMarkRef | null) => void
 	/** Takes the emphasis for the pointer. Each event of a mouse or a pen that moves the emphasis calls it. */
 	takePointer: () => void
 	/**

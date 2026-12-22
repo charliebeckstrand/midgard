@@ -15,7 +15,7 @@ import type { ChartCrosshairOptions, ResolvedCrosshair } from '../engine/chart-c
 import { ChartCrosshair, resolveCrosshair } from '../engine/chart-crosshair'
 import { ChartFrame } from '../engine/chart-frame/frame'
 import { chartFrameSizing } from '../engine/chart-frame/sizing'
-import type { ScatterMark, ScatterSnapStop } from '../engine/chart-geometry/scatter'
+import type { ScatterDatum, ScatterMark, ScatterSnapStop } from '../engine/chart-geometry/scatter'
 import {
 	scatterMarkAt,
 	scatterPointText,
@@ -42,7 +42,7 @@ import { useChartFrameSizing } from '../engine/use-chart-frame-sizing'
 import { cartesianFocus } from '../engine/use-chart-keyboard'
 import { playsExit, useLandedHidden } from '../engine/use-chart-landed-hidden'
 import { useChartMenuReadsMark } from '../engine/use-chart-menu'
-import type { ChartPins } from '../engine/use-chart-pointer'
+import type { ChartMarkAt, ChartPins } from '../engine/use-chart-pointer'
 import { markTargetAt } from '../engine/use-chart-pointer'
 import { NO_TEXTURE } from '../engine/use-chart-texture'
 import { useChartToggle } from '../engine/use-chart-toggle'
@@ -161,6 +161,35 @@ function heldDisc(
 	return series < 0 ? null : { series, datum: held.datum }
 }
 
+/**
+ * The hit test of the points. It reads every visible series' `marks`. `indices`
+ * holds the own index of each series, aligned to `marks`: the identity the
+ * isolation keys on. `stops` holds the snap stops of each column, or `null` for
+ * a crosshair that does not snap.
+ *
+ * @internal
+ */
+function scatterPointAt(
+	marks: ScatterMark[][],
+	indices: number[],
+	stops: ScatterSnapStop[][] | null,
+): ChartMarkAt {
+	return (x, y, held, index) => {
+		// The held disc's drawn position, keeping the resolution sticky across
+		// the midline between overlapping discs.
+		const sticky = heldDisc(held, indices)
+
+		// Isolation mirrors the readout: on a disc (within its slack), that
+		// disc; off every disc the emphasis goes to the stop the snapped
+		// readout anchors (the point nearest the pointer in the snapped column).
+		const hit =
+			scatterMarkAt(marks, x, y, SCATTER_HIT_SLACK, sticky) ??
+			(stops && scatterSnappedStop(stops, index, y))
+
+		return hit && { series: indices[hit.series] ?? hit.series, datum: hit.datum }
+	}
+}
+
 /** Whether two options of one axis hold the same fields. @internal */
 function sameAxis(a: ChartValueAxis | undefined, b: ChartValueAxis | undefined): boolean {
 	return a === b || (a !== undefined && sameFields(a, b))
@@ -202,12 +231,8 @@ function ScatterHitLayer(props: {
 	crosshair: ResolvedCrosshair | null
 	/** The unique x columns' screen positions: nothing to snap to when empty. */
 	centers: number[]
-	/** Every visible series' marks, for the point hit test that gates the readout and isolation. */
-	marks: ScatterMark[][]
-	/** Each visible series' own index, aligned to `marks`: the identity the isolation keys on. */
-	indices: number[]
-	/** Per column, the snap stops with the point behind each: the snapped isolation's targets. */
-	stops: ScatterSnapStop[][]
+	/** The point hit test ({@link scatterPointAt}) that gates the readout and isolation. */
+	markAt: ChartMarkAt
 	/** The column of a drawn point, which the readout of a disc reads. */
 	columnAt: (mark: ChartMarkRef) => number | null
 	trigger: ChartTooltipTrigger
@@ -216,20 +241,8 @@ function ScatterHitLayer(props: {
 	/** The consumer's point-click report; its presence alone makes the plot interactive. */
 	onPointClick?: (at: { series: number; datum: number }, press: ChartPress) => void
 }) {
-	const {
-		plot,
-		tooltip,
-		menu,
-		crosshair,
-		centers,
-		marks,
-		indices,
-		stops,
-		columnAt,
-		trigger,
-		pins,
-		onPointClick,
-	} = props
+	const { plot, tooltip, menu, crosshair, centers, markAt, columnAt, trigger, pins, onPointClick } =
+		props
 
 	if (centers.length === 0 || !readsPointer({ tooltip, menu, crosshair, onPress: onPointClick })) {
 		return null
@@ -241,20 +254,7 @@ function ScatterHitLayer(props: {
 		<ChartHitArea
 			plot={plot}
 			centers={centers}
-			markAt={markTargetAt((x, y, held, index) => {
-				// The held disc's drawn position, keeping the resolution sticky across
-				// the midline between overlapping discs.
-				const sticky = heldDisc(held, indices)
-
-				// Isolation mirrors the readout: on a disc (within its slack), that
-				// disc; off every disc the emphasis goes to the stop the snapped
-				// readout anchors (the point nearest the pointer in the snapped column).
-				const hit =
-					scatterMarkAt(marks, x, y, SCATTER_HIT_SLACK, sticky) ??
-					(snapping ? scatterSnappedStop(stops, index, y) : null)
-
-				return hit && { series: indices[hit.series] ?? hit.series, datum: hit.datum }
-			})}
+			markAt={markTargetAt(markAt)}
 			markIndex={columnAt}
 			trigger={trigger}
 			pins={pins}
@@ -498,13 +498,20 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 				press,
 			))
 
-	// Enter or Space on a keyboard stop reports the point behind that stop.
+	// The point behind a keyboard stop.
+	const stopPoint = (column: number, stop: number) => {
+		const hit = snapStops[column]?.[stop]
+
+		return hit ? { series: indices[hit.series] ?? hit.series, datum: hit.datum } : null
+	}
+
+	// Enter or Space on a keyboard stop reports its point.
 	const activatePoint =
 		reportPoint &&
 		((column: number, press: ChartPress, stop: number) => {
-			const hit = snapStops[column]?.[stop]
+			const at = stopPoint(column, stop)
 
-			if (hit) reportPoint({ series: indices[hit.series] ?? hit.series, datum: hit.datum }, press)
+			if (at) reportPoint(at, press)
 		})
 
 	// The held selection, as the drawn points of each series. A point that draws
@@ -539,24 +546,42 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 
 	const readout = useScatterChartReadout(visible, uniqueXs, format, formatX, formatSize)
 
-	// A keyboard stop speaks its one point: the x, the series, and the value with
-	// its size. The readout joins the points that share an x, so it cannot tell
-	// the stops of one column apart.
+	// The text of one point: the x, the series, and the value with its size. The
+	// readout joins the points that share an x, so it cannot tell them apart.
+	const pointText = (meta: ScatterMeta | undefined, point: ScatterDatum | undefined) =>
+		meta && point
+			? `${formatX(point.x)}, ${meta.label}: ${scatterPointText(point, format, sizeLabel(meta, formatSize))}`
+			: null
+
+	// A keyboard stop speaks its one point.
 	const describePoint = (column: number, _series: number | null, stop: number) => {
 		const hit = snapStops[column]?.[stop]
 
 		const meta = hit && visible[hit.series]
 
-		const point = hit && meta?.drawn[hit.datum]
+		return pointText(meta, hit && meta?.drawn[hit.datum])
+	}
 
-		const x = uniqueXs[column]
+	// The context menu names its one point. It reads the name while it renders, so
+	// this is a plain function and not a stable event.
+	const namePoint = (row: number, series: number | null) => {
+		const meta = series === null ? undefined : metas[series]
 
-		if (!meta || !point || x === undefined) return null
-
-		return `${formatX(x)}, ${meta.label}: ${scatterPointText(point, format, sizeLabel(meta, formatSize))}`
+		return pointText(
+			meta,
+			meta?.drawn.find((point) => point.row === row),
+		)
 	}
 
 	const rails = resolveCrosshair(crosshair)
+
+	const pointAt = scatterPointAt(allMarks, indices, rails?.snap ? snapStops : null)
+
+	const markPoint = (mark: ChartMarkRef) => {
+		const disc = heldDisc(mark, indices)
+
+		return (disc && allMarks[disc.series]?.[disc.datum]) ?? null
+	}
 
 	const focus = cartesianFocus(bandPositions, snapColumns, 'vertical', undefined, stopSeries)
 
@@ -597,6 +622,13 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 			onActivate={activatePoint}
 			selected={selected}
 			selectionKey={selectionKey}
+			nameMark={namePoint}
+			menuPoints={{
+				row: ({ series, datum }) =>
+					datum === null ? null : (metas[series]?.drawn[datum]?.row ?? null),
+				stop: stopPoint,
+				at: pointAt,
+			}}
 			className={className}
 		>
 			<ScatterChartChrome
@@ -638,12 +670,10 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 				menu={menuReadsMark}
 				crosshair={rails}
 				centers={bandPositions}
-				marks={allMarks}
-				indices={indices}
-				stops={snapStops}
+				markAt={pointAt}
 				columnAt={columnAt}
 				trigger={trigger}
-				pins={() => ({ keys: uniqueXs.map(String), points: focus.points })}
+				pins={() => ({ keys: uniqueXs.map(String), points: focus.points, markPoint })}
 				onPointClick={reportPoint}
 			/>
 		</ChartFrame>

@@ -20,8 +20,9 @@ import { ChartDataDialog } from './chart-data-dialog'
 import type { ChartImageType } from './chart-export'
 import { chartFileName, rasterizeImage, readoutToCsv } from './chart-export'
 import type { ChartMenuDefaultKey } from './chart-menu-entries'
-import { chartMenuDefaultKeys, chartMenuEntries } from './chart-menu-entries'
+import { NO_MENU_TARGET, chartMenuDefaultKeys, chartMenuEntries } from './chart-menu-entries'
 import { chartMenuName, chartMessages } from './chart-messages'
+import type { ChartMenuMark } from './context'
 import { ChartFullscreenContext } from './context'
 import type { ChartReadoutSource } from './types'
 import { resolveChartContextMenu, useChartMenuShown } from './use-chart-menu'
@@ -29,7 +30,8 @@ import { resolveChartContextMenu, useChartMenuShown } from './use-chart-menu'
 /**
  * The mark the pointer was over when the right-click landed. A menu item can act on that mark,
  * rather than the chart as a whole. A chart whose crosshair snaps reads the whole column, so
- * there any point in the plot targets its column. Both fields are `null` when the click landed
+ * there any point in the plot targets its column, and on a scatter the nearest point of that
+ * column. Each field is `null` when the click landed
  * off any mark (bare plot, plot padding, the legend, the header).
  */
 export type ChartContextMenuTarget = {
@@ -37,15 +39,23 @@ export type ChartContextMenuTarget = {
 	 * The datum's index within the chart's categories, the same index
 	 * {@link SectorChartProps.onCategoryClick} reports. Use it to read the underlying value out
 	 * of your own data by position. On a heatmap, it is the cell under the pointer or the
-	 * keyboard cursor, row by row: its row times the column count, plus its column.
+	 * keyboard cursor, row by row: its row times the column count, plus its column. On a
+	 * scatter, it is the row of the point in `data`, as `onPointClick` reports it.
 	 */
 	index: number | null
+	/**
+	 * The index in `series` of the series that holds the point, on a scatter. The points of a
+	 * scatter have no shared categories, so the series and {@link index} together name one
+	 * point. It is `null` on a chart that is not a scatter or a bubble chart.
+	 */
+	series: number | null
 	/**
 	 * The text that the chart writes for the mark: the label of its category on the band axis,
 	 * which the tooltip title also shows. A date category reads in the same format as the axis,
 	 * so an item label can name the mark without a second formatter. On a heatmap, it is the
-	 * column and the row of the cell, as the keyboard cursor speaks them. On a choropleth, it is
-	 * the region id of the row, as the CSV writes it.
+	 * column and the row of the cell, as the keyboard cursor speaks them. On a scatter, it is the
+	 * text of the point, as the keyboard cursor speaks it. On a choropleth, it is the region id
+	 * of the row, as the CSV writes it.
 	 */
 	label: string | null
 }
@@ -189,40 +199,42 @@ export type ChartContextMenuProps = {
 	 */
 	fullscreen?: ReactElement
 	/**
-	 * Index of the mark under the pointer, or `null` off any mark. Reaches a
+	 * The mark that the menu opened on, or `null` off any mark. Reaches a
 	 * function-form `items` as the {@link ChartContextMenuTarget} it builds. The
 	 * host owns the hover state and passes it down, because this wrapper sits
 	 * outside `ChartHoverContext` (it wraps the provider) and cannot read it.
 	 * @internal
 	 */
-	targetIndex?: number | null
+	target?: ChartMenuMark | null
 	/**
-	 * The text that names the mark at a target index, for a chart whose index
-	 * does not index the categories of {@link readout}. Absent, the
+	 * The text that names the mark at a target, for a chart whose index does not
+	 * index the categories of {@link readout}. Absent, the
 	 * {@link ChartContextMenuTarget} label is the readout category at the index.
 	 * @internal
 	 */
-	nameTarget?: (index: number) => string | null
+	nameTarget?: (index: number, series: number | null) => string | null
 	/** The chart, wrapped as the right-click surface. */
 	children: ReactNode
 }
 
 /**
- * The {@link ChartContextMenuTarget} at `index`. Its label comes from
+ * The {@link ChartContextMenuTarget} at `mark`. Its label comes from
  * `nameTarget`, else from the readout category at the index.
  *
  * @internal
  */
 function menuTarget(
-	index: number | null,
-	nameTarget: ((index: number) => string | null) | undefined,
+	mark: ChartMenuMark | null,
+	nameTarget: ChartContextMenuProps['nameTarget'],
 	readout: ChartReadoutSource | null,
 ): ChartContextMenuTarget {
-	if (index === null) return { index, label: null }
+	if (mark === null) return NO_MENU_TARGET
 
-	const label = nameTarget ? nameTarget(index) : readout?.()?.categories[index]
+	const { index, series } = mark
 
-	return { index, label: label ?? null }
+	const label = nameTarget ? nameTarget(index, series) : readout?.()?.categories[index]
+
+	return { index, series, label: label ?? null }
 }
 
 /** Fills the auto-height dialog's width at the chart's ratio, capped so it never runs taller than the viewport. @internal */
@@ -268,7 +280,7 @@ export function ChartContextMenu({
 	title,
 	label,
 	fullscreen,
-	targetIndex,
+	target,
 	nameTarget,
 	children,
 }: ChartContextMenuProps) {
@@ -297,14 +309,12 @@ export function ChartContextMenu({
 	// that crosses no mark renders neither the host nor this component, because the
 	// hover lives in a store. Without the memo, each host render builds a
 	// function-form `items` again, with its icon elements, and discards it. The
-	// target object is made here, so the memo keys on the index that the host holds.
-	// Only a right-click on a mark sets the index, so the mount reads no readout.
+	// target object is made here, so the memo keys on the mark that the host holds.
+	// Only a right-click on a mark sets it, so the mount reads no readout.
 	const customItems = useMemo(
 		() =>
-			typeof items === 'function'
-				? items(menuTarget(targetIndex ?? null, nameTarget, readout))
-				: items,
-		[items, targetIndex, nameTarget, readout],
+			typeof items === 'function' ? items(menuTarget(target ?? null, nameTarget, readout)) : items,
+		[items, target, nameTarget, readout],
 	)
 
 	const includeLegend = options?.downloadLegend ?? true

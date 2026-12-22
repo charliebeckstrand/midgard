@@ -1,6 +1,9 @@
 import { resolveContextMenuEntries } from '../../../components/context-menu/context-menu-merge'
 import type { ContextMenuEntry, ContextMenuItem } from '../../../components/context-menu/types'
-import type { ChartContextMenuOptions } from './chart-context-menu'
+import type { ChartContextMenuOptions, ChartContextMenuTarget } from './chart-context-menu'
+
+/** The target of a menu that opens off every mark. @internal */
+export const NO_MENU_TARGET: ChartContextMenuTarget = { index: null, series: null, label: null }
 
 /** The key of a default item of the chart menu. @internal */
 export type ChartMenuDefaultKey =
@@ -30,8 +33,8 @@ export function chartMenuDefaultKeys(fullscreen: boolean, readout: boolean): Cha
 /**
  * The entries of the chart menu that the menu button and the header row show:
  * the custom items of `config` merged with `defaults`. A press of the menu
- * button lands on no mark, so a function-form `items` gets `index: null` and
- * `label: null`.
+ * button lands on no mark, so a function-form `items` gets
+ * {@link NO_MENU_TARGET}.
  *
  * @internal
  */
@@ -43,7 +46,7 @@ export function chartMenuEntries(
 
 	return resolveContextMenuEntries(
 		{
-			items: typeof items === 'function' ? items({ index: null, label: null }) : items,
+			items: typeof items === 'function' ? items(NO_MENU_TARGET) : items,
 			insert: config?.insert,
 		},
 		defaults,
