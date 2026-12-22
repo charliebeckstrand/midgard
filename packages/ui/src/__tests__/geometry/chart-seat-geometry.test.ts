@@ -15,6 +15,7 @@ import {
 	seatRows,
 } from '../../modules/chart/engine/chart-geometry/seat'
 import { discsPath } from '../../plot/coords'
+import { FLOAT } from '../helpers/geometry/tolerance'
 
 /** A coordinate in unit space that trigonometry gives carries rounding below this bound. */
 const UNIT_TOLERANCE = 1e-9
@@ -110,6 +111,17 @@ describe('seatLayout', () => {
 
 			expect(overlaps(seats, dot), `${total} seats in ${rows} rows`).toEqual([])
 		}
+	})
+
+	it('keeps two seats on one arc apart by their straight distance', () => {
+		const { seats, dot } = seatLayout(2, 1)
+
+		expect(overlaps(seats, dot)).toEqual([])
+	})
+
+	it('sizes a seat from the straight distance between two neighbors', () => {
+		// Five seats divide the half turn into four steps of 45 degrees.
+		expect(seatLayout(5, 1).dot).toBeNear(0.42 * 2 * Math.sin(Math.PI / 8), FLOAT)
 	})
 
 	it('puts a lone seat at the top, and draws nothing for no seats', () => {

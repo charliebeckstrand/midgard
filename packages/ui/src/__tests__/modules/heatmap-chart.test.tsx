@@ -400,6 +400,116 @@ describe('HeatmapChart', () => {
 		expect(bySlot(container, 'heatmap-probed')).toBeNull()
 	})
 
+	it('gives the reading back to the keyboard when the pointer leaves the range track', () => {
+		const { container } = renderUI(
+			<HeatmapChart aria-label="Commits" data={ROWS} series={SERIES} width={400} />,
+		)
+
+		const track = getSlot(container, 'heatmap-range-track')
+
+		const max = track.getAttribute('aria-valuemax')
+
+		fireEvent.keyDown(track, { key: 'End' })
+
+		expect(track).toHaveAttribute('aria-valuenow', max)
+
+		const lit = dimmedCount(container)
+
+		// Below the bar of zero size, so the pointer reads the min.
+		fireEvent.pointerMove(track, { clientY: 10 })
+
+		expect(track).not.toHaveAttribute('aria-valuenow', max)
+
+		fireEvent.pointerLeave(track)
+
+		expect(track).toHaveAttribute('aria-valuenow', max)
+
+		expect(dimmedCount(container)).toBe(lit)
+	})
+
+	it('holds the end of the range track where an arrow has no class left', () => {
+		const { container } = renderUI(
+			<HeatmapChart aria-label="Commits" data={ROWS} series={SERIES} width={400} />,
+		)
+
+		const track = getSlot(container, 'heatmap-range-track')
+
+		fireEvent.keyDown(track, { key: 'End' })
+
+		fireEvent.keyDown(track, { key: 'ArrowUp' })
+
+		expect(track).toHaveAttribute('aria-valuenow', track.getAttribute('aria-valuemax'))
+
+		// The center of the last class, and then the end of the bar.
+		fireEvent.keyDown(track, { key: 'ArrowDown' })
+
+		fireEvent.keyDown(track, { key: 'ArrowUp' })
+
+		expect(track).not.toHaveAttribute('aria-valuenow', track.getAttribute('aria-valuemax'))
+
+		fireEvent.keyDown(track, { key: 'ArrowUp' })
+
+		expect(track).toHaveAttribute('aria-valuenow', track.getAttribute('aria-valuemax'))
+
+		fireEvent.keyDown(track, { key: 'Home' })
+
+		fireEvent.keyDown(track, { key: 'ArrowDown' })
+
+		expect(track).toHaveAttribute('aria-valuenow', track.getAttribute('aria-valuemin'))
+	})
+
+	it('reads the key over a pointer that rests on the range track', () => {
+		const { container } = renderUI(
+			<HeatmapChart aria-label="Commits" data={ROWS} series={SERIES} width={400} />,
+		)
+
+		const track = getSlot(container, 'heatmap-range-track')
+
+		fireEvent.pointerMove(track, { clientY: 10 })
+
+		fireEvent.keyDown(track, { key: 'End' })
+
+		expect(track).toHaveAttribute('aria-valuenow', track.getAttribute('aria-valuemax'))
+	})
+
+	it('moves a held probe to its class in new data', () => {
+		const chart = (scale: number) => (
+			<HeatmapChart
+				aria-label="Commits"
+				data={ROWS.map((row) => ({ ...row, commits: row.commits * scale }))}
+				series={SERIES}
+				width={400}
+			/>
+		)
+
+		const { container, rerender } = renderUI(chart(1))
+
+		const track = getSlot(container, 'heatmap-range-track')
+
+		fireEvent.keyDown(track, { key: 'End' })
+
+		// A smaller scale holds the reading at its end.
+		rerender(chart(0.5))
+
+		expect(track).toHaveAttribute('aria-valuenow', track.getAttribute('aria-valuemax'))
+
+		// The held value is the max of the old data. It is in the lowest class of
+		// the new data, as the min is.
+		rerender(chart(10))
+
+		const lit = cellRects(container).map(
+			(cell) => !cell.getAttribute('class')?.includes(CHART_RECEDE),
+		)
+
+		fireEvent.keyDown(track, { key: 'Home' })
+
+		expect(track).toHaveAttribute('aria-valuenow', track.getAttribute('aria-valuemin'))
+
+		expect(
+			cellRects(container).map((cell) => !cell.getAttribute('class')?.includes(CHART_RECEDE)),
+		).toEqual(lit)
+	})
+
 	it('keeps a keyboard-owned probe when the pointer leaves a focused range track', () => {
 		const { container } = renderUI(
 			<HeatmapChart aria-label="Commits" data={ROWS} series={SERIES} width={400} />,
@@ -1027,7 +1137,7 @@ describe('HeatmapChart context menu', () => {
 		// The bottom-left cell, Tue at hour 9: row 1 and column 0 of two columns.
 		fireEvent.pointerMove(hit, { clientX: 130, clientY: 200 })
 
-		fireEvent.contextMenu(hit)
+		fireEvent.contextMenu(hit, { clientX: 130, clientY: 200 })
 
 		expect(items).toHaveBeenLastCalledWith({ index: 2, label: '9, Tue' })
 	})
@@ -1107,9 +1217,9 @@ describe('the range legend under quantile binning, continued', () => {
 		expect(track).toHaveAttribute('aria-valuemax', '20')
 	})
 
-	it('steps down past a class that tied thresholds leave empty', () => {
-		// Thresholds [1, 5, 5]: class 2 is [5, 5] and holds nothing. ArrowDown from
-		// the top class must reach the class below it, not sit at 5.
+	it('steps down from the top class to the class of a tied value', () => {
+		// The quantiles are 1, 5, and 5. Each tied value keeps one class, so the
+		// class edges are 5 and 9.
 		const { container } = renderUI(
 			<HeatmapChart
 				aria-label="Load"
@@ -1136,7 +1246,7 @@ describe('the range legend under quantile binning, continued', () => {
 
 		fireEvent.keyDown(track, { key: 'ArrowDown' })
 
-		expect(track).toHaveAttribute('aria-valuetext', '1–5')
+		expect(track).toHaveAttribute('aria-valuetext', '5–9')
 	})
 
 	it('reads the lowest class at rest, and an arrow from rest lands on it', () => {

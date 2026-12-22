@@ -10,6 +10,7 @@ import {
 	ChartHeaderActions,
 	ChoroplethChart,
 	HeatmapChart,
+	LineChart,
 	PieChart,
 } from '../../modules/chart'
 import { readoutToCsv } from '../../modules/chart/engine/chart-export'
@@ -394,11 +395,112 @@ describe('Chart context menu', () => {
 
 			expect(bySlot(container, 'tooltip-content')?.textContent).toContain('Q2')
 
-			fireEvent.contextMenu(hit)
+			fireEvent.contextMenu(hit, { clientX: 280, clientY: 100 })
 
 			expect(items).toHaveBeenLastCalledWith({ index: 1, label: 'Q2' })
 
 			expect(screen.getByRole('menuitem', { name: 'Drill 1' })).toBeInTheDocument()
+		})
+
+		it('targets the mark under its own point, with no hover before it', () => {
+			const items = drillItems()
+
+			const { container } = renderUI(
+				<BarChart
+					title="Revenue"
+					aria-label="Revenue by quarter"
+					data={data}
+					series={[...series]}
+					width={400}
+					contextMenu={{ items }}
+				/>,
+			)
+
+			const hit = getSlot(container, 'chart-hit')
+
+			// A touch hold sends this event with no hover, as a touch reads nothing.
+			fireEvent.contextMenu(hit, { clientX: 280, clientY: 100 })
+
+			expect(items).toHaveBeenLastCalledWith({ index: 1, label: 'Q2' })
+
+			fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+
+			// A hover that stays from before does not target a menu of the title.
+			fireEvent.pointerMove(hit, { clientX: 280, clientY: 100 })
+
+			fireEvent.contextMenu(getSlot(container, 'chart-header'))
+
+			expect(items).toHaveBeenLastCalledWith({ index: null, label: null })
+		})
+
+		it('targets the column under its own point on a chart that snaps', () => {
+			const items = drillItems()
+
+			const { container } = renderUI(
+				<LineChart
+					aria-label="Revenue by quarter"
+					data={data}
+					series={[...series]}
+					width={400}
+					crosshair={{ snap: true }}
+					contextMenu={{ items }}
+				/>,
+			)
+
+			// The bare plot above the low point of Q1.
+			fireEvent.contextMenu(getSlot(container, 'chart-hit'), { clientX: 60, clientY: 1 })
+
+			expect(items).toHaveBeenLastCalledWith({ index: 0, label: 'Q1' })
+		})
+
+		it('targets no column on a value rule of a chart that snaps', () => {
+			const items = drillItems()
+
+			const { container } = renderUI(
+				<LineChart
+					aria-label="Revenue by quarter"
+					data={data}
+					series={[...series]}
+					width={400}
+					crosshair={{ snap: true }}
+					references={[{ value: 30 }]}
+					contextMenu={{ items }}
+				/>,
+			)
+
+			// The rule is far above the low point of Q1.
+			const rule = getSlot(container, 'chart-reference-line').querySelector('line')
+
+			fireEvent.contextMenu(getSlot(container, 'chart-hit'), {
+				clientX: 60,
+				clientY: Number(rule?.getAttribute('y1')),
+			})
+
+			expect(items).toHaveBeenLastCalledWith({ index: null, label: null })
+		})
+
+		it('targets the slice under its own point', () => {
+			const items = drillItems()
+
+			const { container } = renderUI(
+				<PieChart
+					aria-label="Revenue by quarter"
+					data={data}
+					series={[{ xKey: 'quarter', yKey: 'revenue' }]}
+					width={400}
+					contextMenu={{ items }}
+				/>,
+			)
+
+			const slices = container.querySelectorAll('[data-slot="chart-slice"]')
+
+			fireEvent.contextMenu(slices[1] as Element)
+
+			expect(items).toHaveBeenLastCalledWith({ index: 1, label: 'Q2' })
+
+			fireEvent.contextMenu(slices[0] as Element)
+
+			expect(items).toHaveBeenLastCalledWith({ index: 0, label: 'Q1' })
 		})
 
 		it('labels the target as the band axis writes its category', () => {
@@ -424,7 +526,7 @@ describe('Chart context menu', () => {
 			// jsdom boxes sit at 0, so (280, 100) lands inside the second bar.
 			fireEvent.pointerMove(hit, { clientX: 280, clientY: 100 })
 
-			fireEvent.contextMenu(hit)
+			fireEvent.contextMenu(hit, { clientX: 280, clientY: 100 })
 
 			const label = axisLabels(container, 'chart-axis-x')[1]
 
@@ -1015,14 +1117,14 @@ describe('Chart menu button', () => {
 			/>,
 		)
 
-		// A keyboard cursor on the first bar makes it the target of a right-click.
+		// A keyboard cursor on the first bar makes it the target of the menu key.
 		const plot = getSlot(container, 'chart-plot')
 
 		fireEvent.focus(plot)
 
 		fireEvent.keyDown(plot, { key: 'ArrowRight' })
 
-		fireEvent.contextMenu(getSlot(container, 'chart'))
+		fireEvent.contextMenu(plot)
 
 		expect(items).toHaveBeenCalledWith({ index: 0, label: 'Q1' })
 

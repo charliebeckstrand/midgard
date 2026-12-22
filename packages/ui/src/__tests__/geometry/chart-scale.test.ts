@@ -37,6 +37,41 @@ describe('linearScale', () => {
 		expect(scale?.ticks.at(-1)).toBe(scale?.domain[1])
 	})
 
+	it('steps at the span that a pin leaves visible, not at the data past the pin', () => {
+		const ceiling = linearScale({
+			values: [0, 40, 1000],
+			range: [100, 0],
+			tickTarget: TICK_TARGET,
+			zeroBaseline: true,
+			max: 100,
+		})
+
+		expect(ceiling?.ticks).toEqual([0, 50, 100])
+
+		const floor = linearScale({
+			values: [-1000, 60],
+			range: [100, 0],
+			tickTarget: TICK_TARGET,
+			min: 0,
+			max: 100,
+		})
+
+		expect(floor?.ticks).toEqual([0, 50, 100])
+	})
+
+	it('steps at the whole span where the pins leave none', () => {
+		const scale = linearScale({
+			values: [500, 1000],
+			range: [100, 0],
+			tickTarget: TICK_TARGET,
+			max: 100,
+		})
+
+		expect(scale?.domain.every(Number.isFinite)).toBe(true)
+
+		expect(scale?.ticks.every(Number.isFinite)).toBe(true)
+	})
+
 	it('keeps the domain of a large box where a short box aims for fewer ticks', () => {
 		const options = { values: [42, 71], range: [96, 0] as [number, number], zeroBaseline: true }
 

@@ -208,9 +208,10 @@ function axisParts(drawing: CartesianDrawing): ScenePart[] {
 		...drawing.gridPositions.map((at) =>
 			rulePart('grid', alongAxis(orientation), valueRule(orientation, plot, at)),
 		),
-		...drawing.categoryGridPositions.map((at) =>
-			rulePart('divider', alongAxis(across), valueRule(across, plot, at)),
-		),
+		...drawing.categoryGridPositions.map((at) => ({
+			...rulePart('divider', alongAxis(across), valueRule(across, plot, at)),
+			dashed: drawing.categorySeparator === 'dashed',
+		})),
 	]
 
 	if (!drawing.axes) return rules

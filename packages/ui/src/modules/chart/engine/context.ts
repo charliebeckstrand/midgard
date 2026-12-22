@@ -342,6 +342,12 @@ export type ChartActions = {
 	 * emphasis, not the chart body.
 	 */
 	focusSeries: (index: number | null) => void
+	/**
+	 * Sets the index that the context menu targets. A hit layer writes it from
+	 * the point of a `contextmenu` event on a mark, after the frame dropped the
+	 * target of the last menu.
+	 */
+	targetMenu: (index: number | null) => void
 }
 
 export const [ChartActionsContext, useChartActions] = createContext<ChartActions>('ChartActions')

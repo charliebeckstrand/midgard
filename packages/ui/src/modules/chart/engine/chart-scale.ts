@@ -7,6 +7,7 @@
 
 import { clamp } from '../../../utilities/clamp'
 import { valueExtent } from '../../../utilities/color-scale'
+import { isFlatSpan } from '../../../utilities/flat-span'
 import { finiteOrUndefined } from '../../../utilities/parse-numeric'
 import { TICK_TARGET } from './chart-constants'
 
@@ -109,14 +110,6 @@ function tickStep(span: number, tickTarget: number, integer: boolean): number {
 }
 
 /**
- * The span, as a fraction of the value magnitude, at or below which a domain is
- * flat. It is some thousands of float steps, far below any visible difference.
- *
- * @internal
- */
-const FLAT_SPAN = 1e-12
-
-/**
  * Widens a degenerate (zero-span) domain so the scale has something to
  * divide by. An all-zero zero-baseline domain becomes `[0, 1]`, and any other
  * flat zero gets a unit of air on each side. A flat value other than zero gets
@@ -126,11 +119,11 @@ const FLAT_SPAN = 1e-12
  * @internal
  */
 function widen(low: number, high: number, zeroBaseline: boolean): [number, number] {
-	const magnitude = Math.max(Math.abs(low), Math.abs(high))
+	// A step cut from a flat span is below the precision of the values, and no
+	// tick loop can advance by it.
+	if (!isFlatSpan(low, high)) return [low, high]
 
-	// A span inside float noise (0.3 against 0.1 + 0.2) is flat. A step cut from
-	// it is below the precision of the values, and no tick loop can advance by it.
-	if (high - low > magnitude * FLAT_SPAN) return [low, high]
+	const magnitude = Math.max(Math.abs(low), Math.abs(high))
 
 	if (zeroBaseline && magnitude === 0) return [0, 1]
 
@@ -219,6 +212,26 @@ export function thinTicks(ticks: readonly number[], target: number): number[] {
 	while (kept(every).length - 1 > most) every++
 
 	return kept(every)
+}
+
+/**
+ * The part of the span from `rawLow` to `rawHigh` that the pins leave visible.
+ * The ticks step at this part: a step cut from data past a pin can be longer
+ * than the axis. Pins that leave no span give the whole span.
+ *
+ * @internal
+ */
+function visibleSpan(
+	rawLow: number,
+	rawHigh: number,
+	min: number | undefined,
+	max: number | undefined,
+): number {
+	const low = min ?? rawLow
+
+	const high = max ?? rawHigh
+
+	return isFlatSpan(low, high) ? rawHigh - rawLow : high - low
 }
 
 /**
@@ -391,7 +404,9 @@ export function linearScale({
 
 	// The domain reads at least the full tick target, so a box that aims for
 	// fewer ticks keeps the domain of a large box and the marks do not move.
-	const step = tight ? 0 : tickStep(rawHigh - rawLow, Math.max(tickTarget, TICK_TARGET), integer)
+	const step = tight
+		? 0
+		: tickStep(visibleSpan(rawLow, rawHigh, min, max), Math.max(tickTarget, TICK_TARGET), integer)
 
 	const [low, high] = reserveHeadroom({
 		low: niceBound(min, rawLow, step, tight, Math.floor),

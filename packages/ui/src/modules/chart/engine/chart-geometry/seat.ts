@@ -203,8 +203,8 @@ function arcSeats(radius: number, span: Side['spans'][number], count: number): S
  * sits at the middle of its span. The seats sort by angle and then by radius,
  * so a run of seats fills a wedge of the hemicycle. A group of seats therefore
  * reads as one block from the start to the end. Each seat takes
- * {@link SEAT_DOT_RATIO} of the smallest space between two seats, along an arc
- * or from one arc to the next.
+ * {@link SEAT_DOT_RATIO} of the smallest straight space between two seats, on an
+ * arc or from one arc to the next.
  *
  * With a `majority` inside the chamber, an aisle opens before the seat that
  * makes the majority. Each arc spreads the seats before the aisle and the seats
@@ -257,9 +257,11 @@ export function seatLayout(total: number, rows: number, majority?: number): Seat
 
 			if (!span || onArc === 0) return
 
-			const length = span.from - span.to
-
-			if (onArc > 1) space = Math.min(space, (length * radius) / (onArc - 1))
+			// The straight distance between two neighbors, as the seats are discs. The
+			// arc between two seats far apart is longer than that distance.
+			if (onArc > 1) {
+				space = Math.min(space, 2 * radius * Math.sin((span.from - span.to) / (onArc - 1) / 2))
+			}
 
 			seats.push(...arcSeats(radius, span, onArc))
 		})
