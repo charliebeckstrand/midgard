@@ -3,13 +3,13 @@
 import { useDraggable } from '@dnd-kit/core'
 import type { KeyboardEvent, RefObject } from 'react'
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
-import { ariaAttr } from '../../core/aria-attr'
 import { useKeyboardLifted } from '../../hooks/use-keyboard-lifted'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useControlLock } from '../../primitives/control/context'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
+import { isHeldActivation } from '../../utilities/keyboard-navigation'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { useDashboardActions, useDashboardStoreContext } from './context'
 import type { DashboardDragTravel, DashboardOffset } from './engine/dashboard-drag'
@@ -135,6 +135,13 @@ function useTileLift(
 
 		// A chord is for the browser.
 		if (hasBrowserModifier(event) || event.shiftKey) return
+
+		// One press lifts or drops once, so the repeats of a held key do nothing.
+		if (isHeldActivation(event)) {
+			event.preventDefault()
+
+			return
+		}
 
 		const action = liftAction(event.key, readLifted() === id)
 
@@ -276,17 +283,15 @@ export function useDashboardTileDrag(
 		return transform === null ? null : { x: transform.x - by.x, y: transform.y - by.y }
 	}, [dragging, stacked, moved, cell, transform, travel, pitch, inline])
 
-	// dnd-kit presses the grip for each of its drags, so the pressed state
-	// follows the gesture and the lift.
 	const grip = useMemo(
 		() => ({
-			attributes: { ...attributes, 'aria-pressed': ariaAttr(dragging || lifted) },
+			attributes,
 			listeners,
 			setActivatorNodeRef,
 			onKeyDown,
 			onBlur,
 		}),
-		[attributes, dragging, lifted, listeners, setActivatorNodeRef, onKeyDown, onBlur],
+		[attributes, listeners, setActivatorNodeRef, onKeyDown, onBlur],
 	)
 
 	return { dragging: dragging || lifted, lifted, carried, setNodeRef, node, grip }

@@ -69,9 +69,9 @@ export type FileConstraints = {
 
 /**
  * Returns `true` when a file matches an `accept` list, by the rules of the
- * native attribute. A `.ext` token matches the end of the file name, a `type/*` token
- * matches the MIME group, and other tokens match the full MIME type. Case does
- * not count. An empty or absent list matches every file.
+ * native attribute. A `.ext` token matches the end of the file name, and a
+ * `type/*` token matches the MIME group. A `*` on each side of the slash
+ * matches every file. Other tokens match the full MIME type. Case does not count. An empty or absent list matches every file.
  *
  * @internal
  */
@@ -89,6 +89,8 @@ export function matchesAccept(file: File, accept: string | undefined): boolean {
 
 	return tokens.some((token) => {
 		if (token.startsWith('.')) return name.endsWith(token)
+
+		if (token === '*/*') return true
 
 		if (token.endsWith('/*')) return type.startsWith(token.slice(0, -1))
 

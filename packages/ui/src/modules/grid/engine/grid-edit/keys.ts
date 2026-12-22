@@ -4,21 +4,25 @@
  */
 
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
-import { closestFloatingPortal } from '../../../../utilities/floating-portal-registry'
 import { hasBrowserModifier } from '../../../../utilities/modifier-keys'
+import { ownerUnit } from '../grid-cell-controls'
 import { NATIVE_ENTER, tabStaysInCell } from './utilities'
 
 /**
- * Whether `node` is in a floating surface that an editor opened. That is a
- * portaled panel, such as an open listbox's options or the date picker's
- * calendar. It is also an open disclosure's own trigger or input
- * (`aria-expanded="true"`), such as a combobox with its panel open. Only the
- * key surface reads this rule, because a key reaches the table only from its
- * own React tree. The commit on leave must not read it for the element that
+ * Whether `node` is in a floating surface that an editor of `table` opened.
+ * That is a portaled panel, such as an open listbox's options or the date
+ * picker's calendar. It is also an open disclosure's own trigger or input
+ * (`aria-expanded="true"`), such as a combobox with its panel open.
+ *
+ * @remarks Only the key surface reads this rule, because a key reaches the
+ * table only from its own React tree. A press from an element that the table
+ * does not contain therefore came through a portal of the grid. A surface that
+ * holds the whole grid, such as a Dialog, contains the table too, so it does
+ * not count. The commit on leave must not read the rule for the element that
  * takes focus: an unrelated surface on the page matches it too. @internal
  */
-function inFloatingSurface(node: Element): boolean {
-	return closestFloatingPortal(node) !== null || node.closest('[aria-expanded="true"]') !== null
+function inFloatingSurface(node: Element, table: Element): boolean {
+	return !table.contains(node) || table.contains(node.closest('[aria-expanded="true"]'))
 }
 
 /**
@@ -28,25 +32,20 @@ function inFloatingSurface(node: Element): boolean {
  * `Listbox`). That press acts from the trigger. A Tab in the panel that a
  * choice editor opens on entry thus commits and moves, as a Tab on the closed
  * trigger does. The trigger can still read as expanded here, because the close
- * has not rendered yet, so only a portal counts against the focus.
+ * has not rendered yet, so only its place in the table counts.
  *
  * @internal
  */
 export function pressOrigin(event: ReactKeyboardEvent<HTMLTableElement>): Element | null {
-	const { target } = event
+	const { target, currentTarget: table } = event
 
 	if (!(target instanceof Element)) return null
 
-	if (event.key !== 'Tab' || closestFloatingPortal(target) === null) return target
+	if (event.key !== 'Tab' || table.contains(target)) return target
 
 	const focused = target.ownerDocument.activeElement
 
-	const back =
-		focused !== null &&
-		event.currentTarget.contains(focused) &&
-		closestFloatingPortal(focused) === null
-
-	return back ? focused : target
+	return focused !== null && table.contains(focused) ? focused : target
 }
 
 /**
@@ -65,7 +64,20 @@ export function claimedBySurface(event: ReactKeyboardEvent<HTMLTableElement>): b
 
 	if (event.defaultPrevented || origin === null) return true
 
-	return origin === event.target && inFloatingSurface(origin)
+	return origin === event.target && inFloatingSurface(origin, event.currentTarget)
+}
+
+/**
+ * Whether `target` is in a table nested in a detail row of `table`, such as a
+ * grid. A table in a data row, such as the calendar of an editor, is a part of
+ * that row, so it does not count.
+ *
+ * @internal
+ */
+export function inNestedTable(target: Element, table: HTMLTableElement): boolean {
+	return (
+		target.closest('table') !== table && ownerUnit(target, table, 'tr[data-row-index]') === null
+	)
 }
 
 /** Where a move key takes the session from an open editor. @internal */

@@ -1415,6 +1415,38 @@ describe('followOptions', () => {
 		expect(source.scrollToIndex).not.toHaveBeenCalled()
 	})
 
+	it('marks a row of a source again when it mounts again, and leaves a pressed button', () => {
+		const { node, rows, input } = makeList(['apple', 'pear'])
+
+		const apple = rows[0] as HTMLElement
+
+		const pear = rows[1] as HTMLElement
+
+		apple.id = 'opt-3'
+
+		pear.id = 'opt-4'
+
+		const pressed = document.createElement('span')
+
+		pressed.dataset.active = ''
+
+		apple.append(pressed)
+
+		input.setAttribute('aria-activedescendant', 'opt-4')
+
+		const { activeIndexRef } = reanchor(node, input, {
+			origin: 'moved',
+			source: makeSource(50),
+			activeIndex: 3,
+		})
+
+		expect(activeIndexRef.current).toBe(4)
+
+		expect(pear).toHaveAttribute('data-active')
+
+		expect(pressed).toHaveAttribute('data-active')
+	})
+
 	it('leaves a seeded highlight clear on a device with no hover', () => {
 		stubMatchMedia((query) => query === NO_HOVER_QUERY)
 

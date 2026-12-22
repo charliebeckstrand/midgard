@@ -15,8 +15,8 @@ import type { TransitionPlan } from './engine/grid-edit/transition'
 import { askedExitRow } from './engine/grid-edit/transition'
 import type { GridActiveEdit } from './engine/grid-edit/utilities'
 import {
-	EDITOR_FOCUSABLE,
 	findCoord,
+	findEditorControl,
 	inGrid,
 	isCellEditing,
 	pointsAt,
@@ -226,7 +226,7 @@ export function useGridEditFocus<T>({
 
 			const target = focusTarget(rowKey)
 
-			if (target) returnFlagged(reseatingRef, target)
+			if (target) returnFlagged(reseatingRef, target, tableRef.current)
 		},
 		[focusTarget, tableRef],
 	)
@@ -265,7 +265,7 @@ export function useGridEditFocus<T>({
 
 			const target = exitTarget(plan, blur)
 
-			if (target) returnFlagged(reseatingRef, target)
+			if (target) returnFlagged(reseatingRef, target, tableRef.current)
 			else if (plan.asked ? blur : focused) reseat()
 		},
 		[session, exitTarget, reseat, tableRef],
@@ -280,11 +280,7 @@ export function useGridEditFocus<T>({
 				columnId,
 			})
 
-			const editor = document
-				.getElementById(cellId(row, col))
-				?.querySelector<HTMLElement>(EDITOR_FOCUSABLE)
-
-			focusFromInput(editor)
+			focusFromInput(findEditorControl(document.getElementById(cellId(row, col))))
 
 			session.dropIntents()
 		},

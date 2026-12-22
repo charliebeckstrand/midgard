@@ -88,7 +88,7 @@ import type {
 } from './types'
 import type { ChartFrameBox, FrameAt } from './use-chart-frame-sizing'
 import { useChartFrameSizing } from './use-chart-frame-sizing'
-import { useLandedHidden } from './use-chart-landed-hidden'
+import { playsExit, useLandedHidden } from './use-chart-landed-hidden'
 import type { ReferenceLabelCut, ReferenceLabelWidth } from './use-chart-reference-label-width'
 import { useReferenceLabelWidth } from './use-chart-reference-label-width'
 import { useChartTextWidth } from './use-chart-text-width'
@@ -481,8 +481,6 @@ export type CartesianChart = CartesianDrawing & {
 	callouts: CalloutInput[]
 	/** Writes a raw category as the band axis does, for the reference list. */
 	formatCategory: (category: string) => string
-	/** The category axis's divider style, driving the dividers' dash; `undefined` draws none. */
-	categorySeparator?: 'solid' | 'dashed'
 	/** Formats a value with its axis's formatter: the readout, labels, and reference rules share it. */
 	formatAxisValue: (value: number, axis: ChartValueAxisId) => string
 	/**
@@ -796,14 +794,18 @@ export function useChartCartesian<T>(
 	// A hidden series keeps its place in the layout while it plays its exit. The
 	// legend and the emphasis read `hidden` at once. The marks swap their
 	// generation on `dataKey`, so a data change ends the hold.
-	const { landed, land: landSeries } = useLandedHidden(hidden, props.animate, dataKey)
+	const plays = playsExit(props.animate, frame.width)
+
+	const { landed, land: landSeries } = useLandedHidden(hidden, plays, dataKey)
 
 	// A hidden rule keeps its value in the domain while it falls, so the axis
 	// holds its scale until the rule has gone. The rules stay through a data
-	// change, so they hold across it.
+	// change, so they hold across it. A new list of rules gives a held index to
+	// another rule, so it ends the hold.
 	const { landed: landedReferences, land: landReferences } = useLandedHidden(
 		referenceHidden,
-		props.animate,
+		plays,
+		JSON.stringify(ruleKeys(references ?? [])),
 	)
 
 	// Toggled-off series leave the scales and readout; slot colors stay put
@@ -1144,7 +1146,6 @@ export function useChartCartesian<T>(
 		categoryReferencePositions,
 		callouts,
 		formatCategory,
-		categorySeparator: axes.x?.separator,
 		formatAxisValue,
 		onBandClick,
 		selected,

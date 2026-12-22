@@ -105,7 +105,7 @@ const focus = [
  * `Highlight`.
  */
 const validation = [
-	'has-[[data-invalid],[data-valid],[data-warning]]:not-has-[:focus-visible]:after:ring-1',
+	'not-data-open:has-[[data-invalid],[data-valid],[data-warning]]:not-has-[:focus-visible]:after:ring-1',
 	'has-[[data-valid]]:ring-green-600 has-[[data-valid]]:after:ring-green-600',
 	'has-[[data-warning]]:ring-amber-600 has-[[data-warning]]:after:ring-amber-600',
 	...mode(

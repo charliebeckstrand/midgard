@@ -3,7 +3,7 @@ import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import type { AudioPlayback } from '../../components/audio'
 import { Audio } from '../../components/audio'
-import type { HighlightWord } from '../../components/highlight'
+import type { HighlightProps, HighlightWord } from '../../components/highlight'
 import { Highlight, HighlightSpeech, HighlightText } from '../../components/highlight'
 import { act, allBySlot, getSlot, renderUI, setupUser, stubMatchMedia } from '../helpers'
 import { stubWebAudio } from '../helpers/stub-web-audio'
@@ -49,6 +49,32 @@ function renderReadAlong() {
 	)
 
 	return { ...view, audio: media.current as HTMLAudioElement }
+}
+
+/** The lit words and the classes of their marks, with the word "hare" lit. */
+function renderLook(look: Pick<HighlightProps, 'variant' | 'color'>) {
+	const media = createRef<HTMLAudioElement>()
+
+	const read = (next: typeof look) => (
+		<>
+			<Highlight words={WORDS} media={media} {...next}>
+				<HighlightText text="The hare ran." />
+			</Highlight>
+			<audio ref={media}>
+				<track kind="captions" />
+			</audio>
+		</>
+	)
+
+	const { container, rerender } = renderUI(read(look))
+
+	audioAt(media.current as HTMLAudioElement, 0.7)
+
+	return {
+		container,
+		lit: word(container, 'hare'),
+		change: (next: typeof look) => rerender(read(next)),
+	}
 }
 
 /** Records each time that the Highlight sets on `audio`. */
@@ -839,5 +865,35 @@ describe('Highlight follow scroll', () => {
 		await act(() => Promise.resolve())
 
 		expect(scroll.mock.contexts.at(-1)).toHaveTextContent('hare')
+	})
+})
+
+describe('Highlight mark', () => {
+	it('gives only the lit word a mark, as a blue outline by default', () => {
+		const { container, lit } = renderLook({})
+
+		expect(allBySlot(container, 'mark')).toHaveLength(1)
+
+		expect(getSlot(lit, 'mark')).toHaveClass('outline-1', 'outline-blue-500/50')
+
+		expect(lit).toHaveClass('text-zinc-950')
+	})
+
+	it('changes the mark of the lit word with the variant and the color', () => {
+		const { lit, change } = renderLook({})
+
+		change({ variant: 'underline', color: 'violet' })
+
+		expect(getSlot(lit, 'mark')).toHaveClass('bg-violet-600')
+	})
+
+	it('draws a bar in the given color for the underline, and keeps the ink of the text', () => {
+		const { lit } = renderLook({ variant: 'underline', color: 'violet' })
+
+		expect(getSlot(lit, 'mark')).toHaveClass('bottom-0.5', 'bg-violet-600')
+
+		expect(getSlot(lit, 'mark')).not.toHaveClass('outline-1')
+
+		expect(lit).not.toHaveClass('text-zinc-950')
 	})
 })

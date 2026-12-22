@@ -1,6 +1,6 @@
 'use client'
 
-import type { PointerEvent, TouchEvent } from 'react'
+import type { PointerEvent } from 'react'
 import { useMemo, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { useStableEvent } from '../../hooks/use-stable-event'
@@ -22,7 +22,11 @@ export type GridTouchEntry = {
 	onPointerMove: (event: PointerEvent<Element>) => void
 	onPointerUp: (event: PointerEvent<Element>) => void
 	onPointerCancel: () => void
-	onTouchEnd: (event: TouchEvent<Element>) => void
+}
+
+/** Cancels the click that the browser makes from a touch press (see {@link useGridTouchEntry}). */
+function cancelClick(event: Event): void {
+	if (event.cancelable) event.preventDefault()
 }
 
 /**
@@ -46,7 +50,10 @@ export type GridTouchEntry = {
  * handler of the lift returns. iOS shows the keyboard only for a focus that a
  * handler of a user gesture moves. The touch end of an opening tap cancels the
  * mouse events and the click that the browser makes from the tap. Without it,
- * the mouse press can take focus from the editor back to the grid.
+ * the mouse press can take focus from the editor back to the grid. The browser
+ * sends the touch end to the element that the finger landed on. The editor
+ * takes the place of that element when it is display content of the cell, so
+ * its touch end does not reach the cell. The listener is thus on the element.
  *
  * @param enter - Opens the cell at `coord`. The caller gates a cell that cannot
  * edit.
@@ -62,8 +69,8 @@ export function useGridTouchEntry(enter: (coord: Coord) => void): GridTouchEntry
 	// a double tap.
 	const prevCell = useRef<Coord | null>(null)
 
-	// Whether the last tap opened a cell, so its touch end cancels the click.
-	const opened = useRef(false)
+	// The element that the finger of the press landed on.
+	const landed = useRef<EventTarget | null>(null)
 
 	const open = useStableEvent(enter)
 
@@ -89,13 +96,15 @@ export function useGridTouchEntry(enter: (coord: Coord) => void): GridTouchEntry
 
 		prevCell.current = null
 
-		opened.current = true
+		landed.current?.addEventListener('touchend', cancelClick, { once: true, passive: false })
 
 		flushSync(() => open(coord))
 	})
 
 	const down = useStableEvent((coord: Coord | null, event: PointerEvent<Element>) => {
-		opened.current = false
+		landed.current?.removeEventListener('touchend', cancelClick)
+
+		landed.current = event.target
 
 		pressed.current = event.pointerType === 'touch' ? coord : null
 
@@ -116,22 +125,13 @@ export function useGridTouchEntry(enter: (coord: Coord) => void): GridTouchEntry
 		pressed.current = null
 	})
 
-	const end = useStableEvent((event: TouchEvent<Element>) => {
-		if (!opened.current) return
-
-		opened.current = false
-
-		touch.onTouchEnd(event)
-	})
-
 	return useMemo(
 		() => ({
 			onPointerDown: down,
 			onPointerMove: move,
 			onPointerUp: up,
 			onPointerCancel: cancel,
-			onTouchEnd: end,
 		}),
-		[down, move, up, cancel, end],
+		[down, move, up, cancel],
 	)
 }

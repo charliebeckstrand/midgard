@@ -819,7 +819,8 @@ function trimDocument(src: string, held: Held, excess: number): number {
  * Puts the result of a finished render into the snapshot of `src`.
  *
  * @remarks A URL that lands after a free (an eviction, a reset, or a retry) has no owner, so it
- * is revoked here. A render that failed, and was not canceled, is a failure of the document.
+ * is revoked here. A render at the scale of the slot that failed, and was not canceled, is a
+ * failure of the document.
  * @internal
  */
 function land(src: string, held: Held, running: RunningJob, result: PdfRasterResult | Error) {
@@ -829,7 +830,7 @@ function land(src: string, held: Held, running: RunningJob, result: PdfRasterRes
 	if (held.job === running) held.job = null
 
 	if (!isCurrent) {
-		if (!(result instanceof Error)) discard(result)
+		discard(result)
 
 		return
 	}
@@ -843,20 +844,19 @@ function land(src: string, held: Held, running: RunningJob, result: PdfRasterRes
 	if (result instanceof Error) {
 		if (running.canceled) return pump(src, held)
 
-		return publish(src, { error: result })
-	}
-
-	if (result === null) {
-		held.skipped.add(key)
-
-		return pump(src, held)
+		if (running.factor === 1) return publish(src, { error: result })
 	}
 
 	const page = held.snapshot.pages[index]
 
 	// A thumbnail must be a URL, because the rail shows it in an `<img>`. Anything else counts
 	// as a page that cannot render, so the queue does not ask for it again.
-	if (!page || (raster === 'thumbnail' && typeof result !== 'string')) {
+	if (
+		!page ||
+		result === null ||
+		result instanceof Error ||
+		(raster === 'thumbnail' && typeof result !== 'string')
+	) {
 		discard(result)
 
 		held.skipped.add(key)
@@ -917,10 +917,10 @@ function place(
 	return boundRasters(held, pages, wantedPages(held))
 }
 
-/** Frees a raster that has no slot to go into. @internal */
-function discard(result: PdfRasterResult) {
+/** Frees a raster that has no slot to go into. A failed render has nothing to free. @internal */
+function discard(result: PdfRasterResult | Error) {
 	if (typeof result === 'string') URL.revokeObjectURL(result)
-	else result?.close()
+	else if (!(result instanceof Error)) result?.close()
 }
 
 /**
@@ -971,13 +971,13 @@ function pump(src: string, held: Held) {
 /**
  * Shows the page at the 0-based `index` of `src` in the viewer that `token` names.
  *
- * @returns The function that removes the focus of the viewer.
  * @remarks The queue renders the page that each viewer shows, and its neighbors, before the
- * other pages. A focus that moves cancels a render that nobody wants now.
+ * other pages. A focus that moves cancels a render that nobody wants now. So a viewer that turns
+ * a page moves its focus, and does not remove it first ({@link removeFocus}).
  * @internal
  */
-export function focusPage(src: string | undefined, token: object, index: number): () => void {
-	if (!src) return () => {}
+export function focusPage(src: string | undefined, token: object, index: number) {
+	if (!src) return
 
 	const held = heldFor(src)
 
@@ -986,12 +986,22 @@ export function focusPage(src: string | undefined, token: object, index: number)
 	held.focus.set(token, index)
 
 	pump(src, held)
+}
 
-	return () => {
-		held.focus.delete(token)
+/**
+ * Removes the focus of the viewer that `token` names, when the viewer leaves `src`.
+ * @internal
+ */
+export function removeFocus(src: string | undefined, token: object) {
+	if (!src) return
 
-		if (documents.get(src) === held) pump(src, held)
-	}
+	const held = documents.get(src)
+
+	if (!held) return
+
+	held.focus.delete(token)
+
+	pump(src, held)
 }
 
 /**

@@ -248,6 +248,37 @@ describe('Segment keyboard navigation', () => {
 		expect(onValueChange).toHaveBeenCalledWith('b')
 	})
 
+	// A radio group takes the arrow keys of the two axes, as native radios do.
+	it('steps with the vertical arrow keys too in a group with no panels', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Segment defaultValue="a">
+				<SegmentControl aria-label="View">
+					<SegmentItem value="a">A</SegmentItem>
+					<SegmentItem value="b">B</SegmentItem>
+					<SegmentItem value="c">C</SegmentItem>
+				</SegmentControl>
+			</Segment>,
+		)
+
+		act(() => item('A').focus())
+
+		await user.keyboard('{ArrowDown}')
+
+		expect(item('B')).toBeChecked()
+
+		await user.keyboard('{ArrowUp}{ArrowUp}')
+
+		expect(item('C')).toHaveFocus()
+
+		expect(item('C')).toBeChecked()
+
+		await user.keyboard('{ArrowDown}')
+
+		expect(item('A')).toBeChecked()
+	})
+
 	// A tab list with panels activates a tab by a press, not by focus.
 	it('moves only the focus in a manual group with panels', async () => {
 		const user = setupUser()

@@ -217,6 +217,14 @@ export function Portal({
 	// a callback ref gives the effect the host that is in the node.
 	const [host, setHost] = useState<HTMLElement | null>(null)
 
+	// An owner can close the surface in the commit that opens it, as an effect
+	// that refuses the open does. The host then mounts for a closed surface, so
+	// `AnimatePresence` has no child whose exit it can report. The exit completes
+	// here.
+	useLayoutEffect(() => {
+		if (host) completeStoppedExit()
+	}, [host])
+
 	useLayoutEffect(() => {
 		if (!host || !hydrated || !getReference) return
 

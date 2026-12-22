@@ -120,6 +120,16 @@ describe('CurrentRoot', () => {
 		expect(onValueChange).toHaveBeenCalledWith('b')
 	})
 
+	it('keeps a cleared shared value as no item, not as the default', () => {
+		renderUI(
+			<CurrentRoot defaultValue="a" shared={{ value: null, setValue: vi.fn() }}>
+				<ItemProbe id="a" value="a" />
+			</CurrentRoot>,
+		)
+
+		expect(screen.getByTestId('a')).toHaveTextContent('false')
+	})
+
 	it('keeps a controlled root out of the shared value', async () => {
 		const user = setupUser()
 
@@ -197,6 +207,18 @@ describe('CurrentContents / CurrentContent', () => {
 		expect(screen.getByText('A')).toBeInTheDocument()
 
 		expect(screen.getByText('B')).toBeInTheDocument()
+	})
+
+	it('keeps an inactive panel mounted and hidden outside a container', () => {
+		renderUI(
+			<CurrentRoot value="a">
+				<CurrentContent slotPrefix="test" value="b">
+					B
+				</CurrentContent>
+			</CurrentRoot>,
+		)
+
+		expect(screen.getByText('B')).not.toBeVisible()
 	})
 
 	it('CurrentContent renders no valued panel when controlled with none active', () => {

@@ -296,6 +296,103 @@ describe('DateInput', () => {
 		expect(input.value).toBe('1')
 	})
 
+	it('changes only the month when the reader edits the month of a full date', async () => {
+		const onValueChange = vi.fn()
+
+		const { input, user } = renderDateInput({
+			defaultValue: new Date(2026, 11, 25),
+			onValueChange,
+		})
+
+		await user.click(input)
+
+		input.setSelectionRange(2, 2)
+
+		await user.keyboard('{Backspace}')
+
+		expect(input).toHaveValue('1/25/2026')
+
+		expect(input.selectionStart).toBe(1)
+
+		expect(onValueChange).toHaveBeenLastCalledWith(null)
+
+		await user.keyboard('1')
+
+		expect(input).toHaveValue('11/25/2026')
+
+		expect(input.selectionStart).toBe(2)
+
+		expect(onValueChange).toHaveBeenLastCalledWith(new Date(2026, 10, 25))
+	})
+
+	it('steps past the separator on Delete, and deletes no digit', async () => {
+		const { input, user } = renderDateInput({ defaultValue: new Date(2026, 11, 25) })
+
+		await user.click(input)
+
+		input.setSelectionRange(2, 2)
+
+		await user.keyboard('{Delete}')
+
+		expect(input).toHaveValue('12/25/2026')
+
+		expect(input.selectionStart).toBe(3)
+	})
+
+	it('shows the value again when an entry closes empty and the parent keeps the value', async () => {
+		const { input, user } = renderDateInput({ value: new Date(2026, 11, 25) })
+
+		await user.clear(input)
+
+		expect(input).toHaveValue('')
+
+		await user.tab()
+
+		expect(input).toHaveValue('12/25/2026')
+	})
+
+	it('pads a month left with one digit when the entry closes', async () => {
+		const onValueChange = vi.fn()
+
+		const { input, user } = renderDateInput({
+			defaultValue: new Date(2026, 11, 25),
+			onValueChange,
+		})
+
+		await user.click(input)
+
+		input.setSelectionRange(2, 2)
+
+		await user.keyboard('{Backspace}')
+
+		await user.tab()
+
+		expect(input).toHaveValue('01/25/2026')
+
+		expect(input).not.toHaveAttribute('aria-invalid', 'true')
+
+		expect(onValueChange).toHaveBeenLastCalledWith(new Date(2026, 0, 25))
+	})
+
+	it('pads a refused entry when it closes, and reads it invalid', async () => {
+		const { input, user } = renderDateInput({
+			defaultValue: new Date(2026, 11, 25),
+			min: new Date(2026, 5, 1),
+		})
+
+		await user.click(input)
+
+		input.setSelectionRange(2, 2)
+
+		await user.keyboard('{Backspace}')
+
+		await user.tab()
+
+		expect(input).toHaveValue('01/25/2026')
+
+		expect(input).toHaveAttribute('aria-invalid', 'true')
+	})
+
 	it('marks a complete impossible date invalid without emitting it', async () => {
 		const onChange = vi.fn()
 
@@ -433,6 +530,25 @@ describe('DateInput', () => {
 		await user.tab()
 
 		expect(input.value).toBe('12/3')
+
+		expect(input).toHaveAttribute('aria-invalid', 'true')
+	})
+
+	it('keeps a partial entry open when the window loses the focus', async () => {
+		const onValidityChange = vi.fn()
+
+		const { input, user } = renderDateInput({ onValidityChange })
+
+		await user.type(input, '12/0')
+
+		// The window blurs the input, which stays the active element.
+		fireEvent.blur(input)
+
+		expect(input).not.toHaveAttribute('aria-invalid')
+
+		expect(onValidityChange).toHaveBeenLastCalledWith({ isValid: false, isPotentiallyValid: true })
+
+		await user.tab()
 
 		expect(input).toHaveAttribute('aria-invalid', 'true')
 	})

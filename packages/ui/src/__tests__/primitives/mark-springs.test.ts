@@ -65,6 +65,15 @@ describe('paced', () => {
 		}
 	})
 
+	it('moves a mark in a flow of text faster, with no overshoot', () => {
+		const { stiffness, damping } = k.flow.travel
+
+		expect(stiffness).toBeGreaterThan(k.travel.stiffness)
+
+		// The damping ratio is 1: the spring does not pass its end.
+		expect(damping / (2 * Math.sqrt(stiffness))).toBeGreaterThanOrEqual(1)
+	})
+
 	it('without the limit, the spring of a far travel goes past the item', () => {
 		expect(overshoot(k.travel, 400)).toBeGreaterThan(STILL)
 	})
@@ -115,6 +124,12 @@ describe('travelFrame', () => {
 				expect(box.top + box.height).toBeLessThanOrEqual(distance + 40 + 1e-9)
 			}
 		}
+	})
+
+	it('does not stretch in a flow of text', () => {
+		const route = { ...rowRoute(600), flow: true }
+
+		for (const step of STEPS) expect(travelFrame(route, step).box.height).toBeCloseTo(40, 5)
 	})
 
 	it('does not stretch a travel that starts from a stretched box more', () => {

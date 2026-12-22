@@ -32,7 +32,10 @@ export type MenuProps = {
 	 * @defaultValue false
 	 */
 	defaultOpen?: boolean | 'key'
-	/** Fires when the open state changes, in any of the three modes. */
+	/**
+	 * Fires when the open state of a dropdown or a context menu changes. A static
+	 * menu never closes, so it never fires this.
+	 */
 	onOpenChange?: (open: boolean) => void
 	/**
 	 * Preferred side/alignment of the dropdown panel relative to the trigger;

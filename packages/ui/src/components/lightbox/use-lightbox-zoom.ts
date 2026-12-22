@@ -5,6 +5,7 @@ import { animate } from 'motion'
 import type { RefObject } from 'react'
 import { useRef } from 'react'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
+import { useResizeObserver } from '../../hooks/use-resize-observer'
 import { k } from '../../recipes/kata/lightbox'
 import type { LightboxBox, LightboxPoint, LightboxView } from './lightbox-utilities'
 import {
@@ -89,7 +90,8 @@ function paintedView(photo: HTMLElement): LightboxView {
  * A zoomed photo covers the stage on each axis where it is larger than the
  * stage, and it stays inside the stage on each other axis (see
  * `constrainView`). A pan past those limits follows the finger at a fraction
- * of its travel, and the photo goes back inside them at the lift. Under
+ * of its travel, and the photo goes back inside them at the lift. When the
+ * stage changes size, a zoomed photo goes inside the new limits at once. Under
  * reduced motion, a double tap and a lift land at once.
  *
  * @param trackRef - The track of the stage. The photo in its center slot zooms.
@@ -199,6 +201,22 @@ export function useLightboxZoom(trackRef: RefObject<HTMLElement | null>): Lightb
 
 		paint(photo, painted)
 	}
+
+	// A new size of the stage, such as the turn of a phone, moves the photo at
+	// rest and the limits of its view. A pinch or a pan goes on from the new layout.
+	useResizeObserver(trackRef, () => {
+		const measured = view.current.scale > 1 ? measure() : null
+
+		if (!measured) return
+
+		running.current?.cancel()
+
+		running.current = null
+
+		if (base.current) base.current.measure = measured
+
+		paint(measured.photo, constrainView(view.current, measured.box, measured.stage))
+	})
 
 	return {
 		zoomed: () => view.current.scale > 1,

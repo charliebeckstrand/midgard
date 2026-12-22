@@ -16,6 +16,15 @@ function tightList(dom: HTMLElement) {
 }
 
 /**
+ * The start of an ordered list from its element, as the browser reads it. A
+ * Markdown marker has one to nine digits, so a start that it cannot hold for
+ * each item, such as a negative number, is 1.
+ */
+function listStart({ start, childElementCount }: HTMLOListElement) {
+	return start >= 0 && start + childElementCount <= 1_000_000_000 ? start : 1
+}
+
+/**
  * The block nodes of a draft: the Markdown blocks that a chat message renders.
  * A block that the schema does not hold, such as a table or raw HTML, is a
  * `raw` atom that keeps its source.
@@ -61,7 +70,7 @@ const nodes = {
 			{
 				tag: 'ol',
 				getAttrs: (dom) => ({
-					start: Number(dom.getAttribute('start') ?? 1),
+					start: listStart(dom as HTMLOListElement),
 					tight: tightList(dom),
 				}),
 			},

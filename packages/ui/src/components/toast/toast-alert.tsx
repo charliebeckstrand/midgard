@@ -3,6 +3,7 @@
 import type { RefObject } from 'react'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
 import { announce } from '../../core/announcer'
+import { dataAttr } from '../../core/data-attr'
 import { useAnnounceOnAppear } from '../../hooks/a11y/use-announce-on-appear'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import * as m from '../../primitives/motion/motion-elements'
@@ -225,6 +226,7 @@ export function ToastAlert({
 		<m.li
 			ref={itemRef}
 			layout
+			data-leaving={dataAttr(toast.dismissed)}
 			className={k({ edge }).item}
 			style={{ zIndex }}
 			exit={toast.dismissed ? manualDismiss : autoDismiss}

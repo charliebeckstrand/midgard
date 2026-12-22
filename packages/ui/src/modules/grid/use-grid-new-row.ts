@@ -15,15 +15,21 @@ import { describeRowAdd } from './engine/grid-announcements'
 import { GRID_ROLE } from './engine/grid-constants'
 import type { Coord, GridNewRowPosition } from './engine/grid-cursor/position'
 import { NEW_ROW_INDEX } from './engine/grid-cursor/position'
-import type { EditorKind, GridDraftStore, SinkOutcome } from './engine/grid-edit/utilities'
+import type {
+	EditorKind,
+	GridDraftStore,
+	NewRowEntry,
+	SinkOutcome,
+} from './engine/grid-edit/utilities'
 import {
-	EDITOR_FOCUSABLE,
 	NATIVE_ENTER,
 	NEW_ROW_KEY,
 	collectNewRow,
 	findColumn,
+	findEditorControl,
 	inGrid,
 	inferEditorKind,
+	isBlankDraft,
 	isColumnEditable,
 	readRefusals,
 	sampleValue,
@@ -31,6 +37,7 @@ import {
 } from './engine/grid-edit/utilities'
 import type { GridRowAddResult, GridRowAddSettled, NewRowFlight } from './engine/grid-new-row'
 import {
+	clearEmptyRefusals,
 	findSlotColumn,
 	firstRefused,
 	refuseNewRow,
@@ -71,7 +78,10 @@ export type GridNewRowApi = {
 	 * each of its new rows through it.
 	 */
 	submitRow: (quiet: boolean) => GridRowAddResult
-	/** Whether the slot holds a value of the user, or an add in flight. A paste does not overwrite it. */
+	/**
+	 * Whether the slot holds a value of the user, also in a hidden column, or an
+	 * add in flight. A paste does not overwrite it.
+	 */
 	holdsEntry: () => boolean
 	/**
 	 * Puts values in the slot in place of what it holds, each by its column id,
@@ -131,7 +141,7 @@ export function useGridNewRow<T>({
 	cellId: (row: number, col: number) => string
 	moveTo: (coord: Coord) => void
 	/** The cursor's guarded seat on a column of the slot, for a press on a cell of the slot. */
-	seatNewRow: (col: number) => void
+	seatNewRow: (col: number, control: boolean) => void
 }): GridNewRowApi {
 	const intl = useIntl()
 
@@ -224,7 +234,7 @@ export function useGridNewRow<T>({
 				if (cell.closest(GRID_ROLE) !== table) continue
 
 				if (cell.getAttribute('data-grid-new-col') === String(columnId))
-					return cell.querySelector<HTMLElement>(EDITOR_FOCUSABLE)
+					return findEditorControl(cell)
 			}
 
 			return null
@@ -295,6 +305,41 @@ export function useGridNewRow<T>({
 		[drafts, editableColumn, accept, tableRef, cursorColumnsRef, intl],
 	)
 
+	// Blocks an add that `validate` refuses: the editors mount again with the
+	// errors, and focus goes to the first refused cell.
+	const blockAdd = useCallback(
+		(refused: Map<string | number, string>, cells: NewRowEntry['cells'], quiet: boolean) => {
+			stageEmptyRefusals(drafts, refused, new Set(cells.map(({ column }) => column.id)))
+
+			if (!quiet || inGrid(document.activeElement, tableRef.current))
+				focusRef.current = firstRefused(cursorColumnsRef.current, refused)
+
+			remount()
+
+			if (!quiet) announce(describeRowAdd(intl, refused.size))
+		},
+		[drafts, tableRef, cursorColumnsRef, intl],
+	)
+
+	// Mounts the editors again to show a dropped error, because each reads its
+	// error as it mounts. The editor in use keeps the focus.
+	const remountInUse = useCallback(() => {
+		const cell = document.activeElement?.closest('td[data-grid-new-col]')
+
+		const attr = cell?.getAttribute('data-grid-new-col') ?? null
+
+		focusRef.current = findSlotColumn(attr, cursorColumnsRef.current) ?? null
+
+		remount()
+	}, [cursorColumnsRef])
+
+	// The editors turn inert while an add is in flight, so focus in the slot
+	// moves to the tab stop first rather than drop to the page. Focus in a data
+	// cell stays there, because its editor stays live.
+	const leaveSlot = useCallback(() => {
+		if (document.activeElement?.closest('[data-slot="grid-new-row"]')) reseat()
+	}, [reseat])
+
 	// Adds the row, and gives what became of it: `added`, `empty` for a row
 	// with no value, `refused`, or `busy` while an add is in flight. An async
 	// add gives a promise of the settled result. The checks run before the add
@@ -306,7 +351,10 @@ export function useGridNewRow<T>({
 	// cell, with no scroll. A second add waits while one is in flight. It
 	// reads the newest position and `onRowAdd`. A `quiet` add, one row of a
 	// paste, keeps focus where it is and speaks nothing, because the paste
-	// speaks once for all of its rows.
+	// speaks once for all of its rows. Its refusal moves focus only while focus
+	// is still in the grid, because the row can wait for the add before it.
+	// Each add drops the errors of the last one from the cells with no value.
+	// The checks and the consumer name each such cell again.
 	const submitRow = useStableEvent((quiet: boolean): GridRowAddResult => {
 		if (position === null || flightRef.current !== null) return 'busy'
 
@@ -314,23 +362,23 @@ export function useGridNewRow<T>({
 
 		const { values, cells } = entry
 
+		const cleared = clearEmptyRefusals(entry)
+
 		// The checks run on an empty row too, so a required cell shows why the
 		// row adds nothing.
 		const refused = refuseNewRow(entry, cursorColumnsRef.current)
 
 		if (refused.size > 0) {
-			stageEmptyRefusals(drafts, refused, new Set(cells.map(({ column }) => column.id)))
-
-			focusRef.current = firstRefused(cursorColumnsRef.current, refused)
-
-			remount()
-
-			if (!quiet) announce(describeRowAdd(intl, refused.size))
+			blockAdd(refused, cells, quiet)
 
 			return 'refused'
 		}
 
-		if (cells.length === 0) return 'empty'
+		if (cells.length === 0) {
+			if (cleared) remountInUse()
+
+			return 'empty'
+		}
 
 		const result = config?.onRowAdd?.(values)
 
@@ -340,9 +388,7 @@ export function useGridNewRow<T>({
 			return 'added'
 		}
 
-		// The editors turn inert while the add is in flight, so focus moves to
-		// the tab stop first rather than drop to the page.
-		reseat()
+		leaveSlot()
 
 		const flight: NewRowFlight = {
 			cells: cells.map(({ column, draft }) => [column.id, draft]),
@@ -479,8 +525,12 @@ export function useGridNewRow<T>({
 	)
 
 	const holdsEntry = useCallback(
-		() => flightRef.current !== null || readRow().cells.length > 0,
-		[readRow],
+		() =>
+			flightRef.current !== null ||
+			Array.from(drafts.readRow(NEW_ROW_KEY)?.values() ?? []).some(
+				(draft) => !isBlankDraft(draft.value),
+			),
+		[drafts],
 	)
 
 	const stageRow = useCallback(

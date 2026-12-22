@@ -603,6 +603,65 @@ describe('Grid range in an editable grid', () => {
 		])
 	})
 
+	it.each([
+		[
+			'bottom',
+			'End',
+			{ ctrlKey: true },
+			1,
+			[
+				[1, 0],
+				[1, 1],
+				[1, 2],
+				[2, 0],
+				[2, 1],
+				[2, 2],
+			],
+		],
+		['bottom', 'ArrowDown', {}, 2, [[2, 0]]],
+		[
+			'top',
+			'Home',
+			{ ctrlKey: true },
+			1,
+			[
+				[0, 0],
+				[1, 0],
+			],
+		],
+		['top', 'ArrowUp', {}, 0, [[0, 0]]],
+	] as const)(
+		'stops at the data row beside a %s new-row slot on Shift with %s',
+		(newRow, key, modifier, row, expected) => {
+			renderUI(
+				<Grid
+					columns={columns.map((col) => ({ ...col, field: col.id as keyof Row }))}
+					rows={rows}
+					getKey={getKey}
+					editable={{ session: 'managed', newRow, onRowAdd: () => {}, onCommit: () => {} }}
+					range
+				/>,
+			)
+
+			const inData = (index: number) =>
+				screen.getByText(rows[index]?.name as string).closest('td') as HTMLElement
+
+			fireEvent.mouseDown(inData(row))
+
+			fireEvent.mouseUp(inData(row))
+
+			fireEvent.keyDown(screen.getByRole('grid'), { key, shiftKey: true, ...modifier })
+
+			const cells = rows.flatMap(({ name }, index) =>
+				Array.from(screen.getByText(name).closest('tr')?.cells ?? []).flatMap((node, col) =>
+					node.hasAttribute('data-in-range') ? [[index, col]] : [],
+				),
+			)
+
+			expect(cells).toEqual(expected)
+		},
+	)
+
 	// The Add column of the new-row slot holds no data, so no range reaches it.
 	it('keeps the range out of the Add column of the new-row slot', () => {
 		const onValueChange = vi.fn()

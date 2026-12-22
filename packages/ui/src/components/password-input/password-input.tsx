@@ -80,7 +80,9 @@ function VisibilityToggle({ visible, onToggle, label, disabled }: ToggleProps) {
 
 /**
  * A password field with a button that shows or hides the password. A tooltip
- * labels the button. Suppress the button via `toggle={false}`.
+ * labels the button. Suppress the button via `toggle={false}`. The field turns
+ * off `autoCapitalize`, `autoCorrect`, and `spellCheck`, which act on the shown
+ * password. A prop of the caller wins.
  */
 export function PasswordInput({
 	toggle = true,
@@ -107,6 +109,11 @@ export function PasswordInput({
 
 	return (
 		<Input
+			// The shown password is a text field, which a phone can capitalize or
+			// correct, and a browser can spell-check.
+			autoCapitalize="none"
+			autoCorrect="off"
+			spellCheck={false}
 			{...props}
 			// The events read the slot to mask the value while it shows as text, so
 			// it comes after the spread (CONVENTIONS.md §3.9).

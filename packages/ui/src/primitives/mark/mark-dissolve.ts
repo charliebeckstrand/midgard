@@ -1,5 +1,6 @@
 import { k } from '../../recipes/kata/mark'
 import { clamp } from '../../utilities/clamp'
+import { alignHue } from '../focus/focus-hue'
 
 /** The slot of the copy of a mark that fades out, so that a query of the marks of a host does not find it. */
 const COPY_SLOT = 'mark-fade'
@@ -81,6 +82,23 @@ function removeCopy(item: Element, copy: HTMLElement): void {
 }
 
 /**
+ * Removes the copy that fades out in `item`, for a mark that arrives there.
+ *
+ * @returns How much of its color the copy showed (`shownColor`), or 0 with no copy.
+ */
+function takeCopy(item: Element): number {
+	const copy = copies.get(item)
+
+	if (copy === undefined) return 0
+
+	const shown = shownColor(copy)
+
+	removeCopy(item, copy)
+
+	return shown
+}
+
+/**
  * Puts a copy of the mark of `start` at its place in its item, and fades the
  * color of the copy out from the color that the mark showed. The copy has
  * the classes of the mark and no content, so it takes no press. It goes away
@@ -113,6 +131,10 @@ function fadeOutCopy({ marker, item, next, shown }: DissolveStart): void {
 	animation.currentTime = k.dissolve.duration - shown
 
 	animation.onfinish = () => removeCopy(item, copy)
+
+	// The copy mounts its own turn of the hue, which goes on from the hue of the
+	// mark that left (`alignHue`).
+	alignHue(copy)
 
 	fades.set(copy, { animation, out: true })
 
@@ -181,6 +203,10 @@ function fadeInk(item: Element, scope: string, shown: number): Animation[] {
  * id, the ink of each label in the two items fades with its mark (`fadeInk`),
  * and no label splits.
  *
+ * In a `flow` of text, `marker` and its ink show all of their color at once, and
+ * only the mark that left fades. The audio can speak a word for less time than
+ * the fade takes, and a fade in would then end before the word shows.
+ *
  * @returns A function that stops the fade of `marker` and of the ink of its
  * labels, or `undefined` when the mark already shows all of its color.
  * @internal
@@ -189,6 +215,7 @@ export function dissolveMark(
 	marker: HTMLElement,
 	start: DissolveStart,
 	ink: string | undefined,
+	flow: boolean,
 ): (() => void) | undefined {
 	const item = marker.parentElement
 
@@ -201,11 +228,9 @@ export function dissolveMark(
 
 		if (ink !== undefined) fadeInk(start.item, ink, start.shown)
 
-		const copy = item && copies.get(item)
+		const shown = item === null ? 0 : takeCopy(item)
 
-		from = copy ? shownColor(copy) : 0
-
-		if (item && copy) removeCopy(item, copy)
+		from = flow ? k.dissolve.duration : shown
 	}
 
 	const labels = item && ink !== undefined ? fadeInk(item, ink, from) : []

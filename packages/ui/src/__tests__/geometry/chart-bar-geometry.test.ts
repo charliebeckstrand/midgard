@@ -16,11 +16,33 @@ import {
 	valueLabelBoxes,
 } from '../../modules/chart/engine/chart-geometry/bar'
 import { bandScale } from '../../modules/chart/engine/chart-scale'
+import { FLOAT } from '../helpers/geometry/tolerance'
 
 describe('barMarks', () => {
 	const band = bandScale({ count: 2, range: [0, 200] })
 
 	const map = (value: number) => 100 - value
+
+	it('keeps the bars of a dense group in their own band, in series order', () => {
+		const dense = bandScale({ count: 60, range: [0, 300] })
+
+		const marks = barMarks(
+			Array.from({ length: 6 }, () => Array.from({ length: 60 }, () => 40)),
+			dense,
+			map,
+			100,
+		)
+
+		for (let index = 0; index < 60; index++) {
+			const starts = marks.map((series) => series[index]?.x ?? Number.NaN)
+
+			expect(starts).toEqual(starts.toSorted((a, b) => a - b))
+
+			expect(starts[0]).toBeGreaterThanOrEqual(dense.at(index) - FLOAT)
+
+			expect(marks.at(-1)?.[index]?.x1).toBeLessThanOrEqual(dense.at(index) + dense.width + FLOAT)
+		}
+	})
 
 	it('rounds only the data end and squares the baseline', () => {
 		const [row] = barMarks([[40, -20]], band, map, 100)

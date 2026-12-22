@@ -17,6 +17,8 @@ export type RulePart = {
 	/** The axis that the rule runs along. */
 	along: 'x' | 'y'
 	at: { x1: number; y1: number; x2: number; y2: number }
+	/** Whether the rule draws dashed, as a divider can. @defaultValue false */
+	dashed?: boolean
 }
 
 /** The half of the width of a rule, in px. @internal */
@@ -63,7 +65,7 @@ export function RuleView({ part }: { part: FittedPart<RulePart> }) {
 				x2={flat ? '100%' : HALF}
 				y2={flat ? HALF : '100%'}
 				strokeWidth={1}
-				strokeDasharray={part.role === 'divider' ? '3 3' : undefined}
+				strokeDasharray={part.dashed ? '3 3' : undefined}
 				shapeRendering="crispEdges"
 				className={cn(part.role === 'axis' ? k.axis.line : k.grid)}
 			/>

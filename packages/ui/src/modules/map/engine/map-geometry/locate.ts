@@ -14,7 +14,8 @@
  * `geoBounds`. A prefilter needs a box that is never too small, not one that is
  * exactly right. The plain walk is the faster of the two. A region crossing the
  * antimeridian (an Alaska borough) reads as spanning every longitude under
- * that walk. That is too wide rather than too narrow, so it stays correct and
+ * that walk. {@link featureBounds} therefore gives such a region every
+ * longitude. That is too wide rather than too narrow, so it stays correct and
  * merely joins the oversized list below.
  *
  * Geometry rather than any one consumer's concern. The coverage frame places a
@@ -126,6 +127,12 @@ function poleward(edge: number, width: number): number {
  * Thus the north and south edges then move poleward by the most that a
  * great-circle edge of the box's width can bulge ({@link poleward}).
  *
+ * Longitude is a circle, and the walk reads it as a line. A region that crosses
+ * the antimeridian reads as wider than half the globe, and its ground is then
+ * outside the range that the walk found. An atlas in [0, 360) states longitudes
+ * that no position in [-180, 180] can match. The box of each covers every
+ * longitude.
+ *
  * @internal
  */
 export function featureBounds(shape: MapFeature): MapBounds | null {
@@ -145,6 +152,12 @@ export function featureBounds(shape: MapFeature): MapBounds | null {
 	walk(geometry.coordinates, box)
 
 	if (!Number.isFinite(box.west) || !Number.isFinite(box.south)) return null
+
+	if (box.east - box.west > 180 || box.west < -180 || box.east > 180) {
+		box.west = -180
+
+		box.east = 180
+	}
 
 	const width = box.east - box.west
 

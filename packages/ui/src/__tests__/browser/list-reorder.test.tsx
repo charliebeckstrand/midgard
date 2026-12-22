@@ -5,6 +5,7 @@ import type { ListProps } from '../../components/list'
 import { List, ListHandle, ListItem } from '../../components/list'
 import { allBySlot, fireEvent, frames, getSlot, renderUI } from '../helpers'
 import { drag } from './helpers/drag'
+import { holdRootClass } from './helpers/root-state'
 import { budget } from './helpers/wall-clock'
 
 /**
@@ -537,6 +538,34 @@ describe('List pointer reorder (real browser)', () => {
 			'Archived',
 			'Todo',
 		])
+	})
+
+	it.each([
+		['light', 'text-violet-600'],
+		['dark', 'text-violet-500'],
+	])('gives the focus ring of a lifted row the lift accent in %s mode', async (mode, accent) => {
+		if (mode === 'dark') holdRootClass('dark')
+
+		const { container, first } = renderList()
+
+		// The accent is the color of a probe with the violet step.
+		const probe = document.createElement('div')
+
+		probe.className = accent
+
+		container.append(probe)
+
+		await userEvent.keyboard('{Tab}')
+
+		expect(document.activeElement).toBe(first)
+
+		await userEvent.keyboard(' ')
+
+		await expect.poll(() => first.hasAttribute('data-lifted')).toBe(true)
+
+		await expect
+			.poll(() => getComputedStyle(first).boxShadow)
+			.toContain(getComputedStyle(probe).color)
 	})
 
 	// A keyboard move keeps the focus on the row, so the browser did not scroll

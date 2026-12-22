@@ -100,16 +100,14 @@ export function MapMarker({ start, end, path, ...shared }: MapMarkerProps) {
 
 	const to = useMemo(() => project(pins[1]), [project, pins])
 
-	// A marker that draws no leg and no pin takes no stop, so the cursor only stands where the map
-	// draws.
 	const drawn = d !== '' || from !== null || to !== null
 
-	// The keyboard stands on the middle of the leg, and the dot pool holds the two pins. Each is
-	// held on what it reads, because a new identity of `dots` tells the plat's pool that the pins
-	// moved. The stop is a frame point, so a refit moves it and gives it a new identity.
+	// The keyboard stands on the middle of the leg, or on the pins where no leg draws. The dot pool holds the two pins. Each is held on what it reads, because a
+	// new identity of `dots` tells the plat's pool that the pins moved. The stop is a frame point,
+	// so a refit moves it and gives it a new identity.
 	const stops = useCallback(
-		() => (drawn ? lineAnchor(points, project) : []),
-		[drawn, points, project],
+		() => lineAnchor(d === '' ? pins : points, project),
+		[d, pins, points, project],
 	)
 
 	const dots = useCallback(
@@ -133,6 +131,7 @@ export function MapMarker({ start, end, path, ...shared }: MapMarkerProps) {
 		kind: 'marker',
 		swatch: OVERLAY_SWATCH.marker,
 		stops,
+		drawn,
 		dots,
 	})
 

@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { LightboxPhoto } from '../../components/lightbox'
 import { Lightbox, LightboxTrigger } from '../../components/lightbox'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import {
+	act,
 	createEvent,
 	fireEvent,
 	getSlot,
@@ -14,6 +15,7 @@ import {
 	stubMatchMedia,
 	waitFor,
 } from '../helpers'
+import { hydrateServerRender } from '../helpers/hydrate'
 
 const photos: LightboxPhoto[] = [
 	{ src: '/a.jpg', alt: 'Harbor at dawn', width: 1500, height: 1000 },
@@ -166,7 +168,7 @@ describe('Lightbox', () => {
 
 		expect(previous).not.toHaveAttribute('aria-disabled')
 
-		expect(previous).not.toHaveClass('invisible')
+		expect(previous).not.toHaveClass('not-focus:invisible')
 	})
 
 	it('takes the thumbnail off the photo when the photo loads', async () => {
@@ -330,6 +332,25 @@ describe('Lightbox', () => {
 		expect(screen.queryByRole('dialog')).toBeNull()
 	})
 
+	it('keeps each click in the viewer from the element that holds the Lightbox', () => {
+		const onClick = vi.fn()
+
+		renderUI(
+			// biome-ignore lint/a11y: a card that takes a click, as a consumer can write it
+			<div onClick={onClick}>
+				<Gallery defaultIndex={0} closable />
+			</div>,
+		)
+
+		fireEvent.click(present(centerPhoto(), 'photo'))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Next photo' }))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+		expect(onClick).not.toHaveBeenCalled()
+	})
+
 	it('closes on Escape', async () => {
 		const user = setupUser()
 
@@ -386,6 +407,20 @@ describe('Lightbox', () => {
 		expect(trigger.querySelector('[data-slot="placeholder"]')).toBeNull()
 
 		fireEvent.click(trigger)
+
+		expect(centerPhoto()).toHaveAttribute('width', '800')
+	})
+
+	it('reads the size of a photo with none from a thumbnail that loaded before hydration', () => {
+		vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+
+		vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(800)
+
+		vi.spyOn(HTMLImageElement.prototype, 'naturalHeight', 'get').mockReturnValue(600)
+
+		hydrateServerRender(<Gallery photos={[{ src: '/d.jpg', alt: 'Night market' }]} />)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Night market' }))
 
 		expect(centerPhoto()).toHaveAttribute('width', '800')
 	})
@@ -624,9 +659,11 @@ describe('Lightbox', () => {
 
 		expect(previous).toHaveAttribute('aria-disabled', 'true')
 
-		expect(previous).toHaveClass('invisible')
+		expect(previous).toHaveClass('not-focus:invisible')
 
-		expect(screen.getByRole('button', { name: 'Next photo' })).not.toHaveClass('invisible')
+		expect(screen.getByRole('button', { name: 'Next photo' })).not.toHaveClass(
+			'not-focus:invisible',
+		)
 	})
 
 	it('moves each control to the next photo as the slide starts', () => {
@@ -653,7 +690,7 @@ describe('Lightbox', () => {
 
 		expect(previous).not.toHaveAttribute('aria-disabled')
 
-		expect(previous).not.toHaveClass('invisible')
+		expect(previous).not.toHaveClass('not-focus:invisible')
 	})
 
 	it('holds the step buttons and the count in one pill', () => {
@@ -723,6 +760,10 @@ describe('Lightbox', () => {
 			fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowLeft' })
 
 			expect(centerPhoto()).toHaveAttribute('alt', 'Snow on a ridge')
+
+			await user.click(screen.getByRole('button', { name: 'Previous photo' }))
+
+			expect(centerPhoto()).toHaveAttribute('alt', 'Harbor at dawn')
 		})
 
 		it('steps in the reading order of a right-to-left stage', () => {
@@ -758,6 +799,32 @@ describe('Lightbox', () => {
 			expect(stage).not.toHaveAttribute('data-raised')
 
 			expect(screen.getByRole('dialog')).toBeInTheDocument()
+		})
+
+		it('puts the photo back when the owner keeps the viewer open after a swipe to close', () => {
+			const onIndexChange = vi.fn()
+
+			renderUI(<Gallery index={1} onIndexChange={onIndexChange} />)
+
+			const stage = getSlot(document.body, 'lightbox-stage')
+
+			mockDomGeometry(present(stage.firstElementChild, 'track'), { clientHeight: 800 })
+
+			press(stage, 'pointerDown', 100, 100, 0)
+
+			press(stage, 'pointerMove', 100, 400, 1000)
+
+			press(stage, 'pointerUp', 100, 400, 2000)
+
+			expect(onIndexChange).toHaveBeenLastCalledWith(null)
+
+			expect(stage).not.toHaveAttribute('data-raised')
+
+			expect(centerPhoto()?.style.transform).toBe('none')
+
+			expect(getSlot(document.body, 'lightbox-controls').parentElement).toHaveStyle({
+				opacity: '1',
+			})
 		})
 
 		it('moves the only photo with a swipe to the side, and not the track', () => {
@@ -1395,6 +1462,59 @@ describe('Lightbox', () => {
 				'data-slot',
 				'placeholder',
 			)
+		})
+
+		/**
+		 * Hydrates `photo`, whose image completed with no width, and whose decode
+		 * gives `decoded`.
+		 */
+		async function hydrateComplete(decoded: () => Promise<void>, photo?: LightboxPhoto) {
+			// The browser has no event left for React, only the state of the image.
+			vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+
+			// jsdom has no `decode`.
+			const decode = vi.fn(decoded)
+
+			HTMLImageElement.prototype.decode = decode
+
+			onTestFinished(() => {
+				Reflect.deleteProperty(HTMLImageElement.prototype, 'decode')
+			})
+
+			const { onRecoverableError } = hydrateServerRender(
+				<Gallery photos={photo ? [photo] : photos.slice(0, 1)} />,
+			)
+
+			expect(onRecoverableError).not.toHaveBeenCalled()
+
+			await act(async () => {})
+
+			expect(decode).toHaveBeenCalled()
+		}
+
+		it('leaves a named placeholder for a thumbnail that failed before hydration', async () => {
+			await hydrateComplete(() => Promise.reject(new DOMException('', 'EncodingError')))
+
+			expect(screen.queryByRole('button', { name: 'Harbor at dawn' })).toBeNull()
+
+			expect(screen.getByRole('img', { name: 'Harbor at dawn' })).toHaveAttribute(
+				'data-slot',
+				'placeholder',
+			)
+		})
+
+		it('keeps the button of a photo whose thumbnail loaded before hydration with no size of its own', async () => {
+			await hydrateComplete(() => Promise.resolve())
+
+			expect(screen.getByRole('button', { name: 'Harbor at dawn' })).toBeEnabled()
+		})
+
+		it('leaves a named placeholder for a photo with no size whose thumbnail loaded with none before hydration', async () => {
+			await hydrateComplete(() => Promise.resolve(), { src: '/d.svg', alt: 'Night market' })
+
+			expect(screen.queryByRole('button', { name: 'Night market' })).toBeNull()
+
+			expect(screen.getByRole('img', { name: 'Night market' })).toBeInTheDocument()
 		})
 
 		it('leaves a named placeholder for a photo with no size whose thumbnail loads with none', () => {

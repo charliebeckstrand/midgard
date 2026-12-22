@@ -165,7 +165,9 @@ function writeState(field: NativeField, state: NativeFieldState): void {
  *
  * Each text field also takes `aria-readonly="true"` while the scope is locked,
  * so a screen reader tells why an edit does nothing, as for a bound control.
- * The lock puts back the earlier value of the attribute when it ends.
+ * When the lock ends, it puts back the earlier value of each attribute that it
+ * wrote. It does not write to a field that has the mark already, such as the
+ * input of a bound Combobox.
  *
  * @param rootRef - The element of the scope, or `undefined` for a scope that
  * renders no element. The hook then does nothing.
@@ -203,15 +205,23 @@ export function useControlNativeLock(
 
 		const states = new WeakMap<NativeField, NativeFieldState>()
 
-		// The earlier `aria-readonly` of each text field, or `null` when it had none.
+		// The earlier `aria-readonly` of each text field that the lock marks, or
+		// `null` when it had none.
 		const readOnlyMarks = new Map<HTMLElement, string | null>()
 
 		const track = (field: NativeField) => {
 			states.set(field, readState(field))
 
-			if (!isTextField(field) || readOnlyMarks.has(field)) return
+			if (!isTextField(field)) return
 
-			readOnlyMarks.set(field, field.getAttribute('aria-readonly'))
+			const previous = field.getAttribute('aria-readonly')
+
+			// A field that has the mark already keeps its own, such as the input of a
+			// bound Combobox. React removes that mark when the scope unlocks, so the
+			// lock must not write it back.
+			if (previous === 'true') return
+
+			readOnlyMarks.set(field, previous)
 
 			field.setAttribute('aria-readonly', 'true')
 		}

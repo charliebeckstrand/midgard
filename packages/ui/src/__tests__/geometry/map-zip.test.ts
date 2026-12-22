@@ -114,6 +114,14 @@ describe('parseZipSelection', () => {
 		expect(exclude).toEqual([{ kind: 'code', code: '60605' }])
 	})
 
+	it('subtracts a term that has space after its `!`', () => {
+		const closed = parseZipSelection('606, !60605')
+
+		expect(parseZipSelection('606, ! 60605')).toEqual(closed)
+
+		expect(parseZipSelection('606, !  60605')).toEqual(closed)
+	})
+
 	it('orders a range stated backwards rather than refusing it', () => {
 		expect(parseZipSelection('60640-60601').include).toEqual([
 			{ kind: 'range', from: '60601', to: '60640' },
@@ -392,6 +400,40 @@ describe('regionAt', () => {
 		expect(regionAt(buildRegionIndex(wide), wide, [-150, 60])).toBe(0)
 
 		expect(regionAt(buildRegionIndex(wide), wide, [-150, 20])).toBe(-1)
+	})
+
+	it.for([
+		{ name: 'crosses the antimeridian', west: 170, east: -170 },
+		{ name: 'crosses the antimeridian past 180', west: 170, east: 190 },
+		{ name: 'states longitudes in [0, 360)', west: 185, east: 200 },
+	])('finds a region that $name', ({ west, east }) => {
+		const shape = {
+			type: 'Feature' as const,
+			id: '02016',
+			geometry: {
+				type: 'Polygon' as const,
+				coordinates: [
+					[
+						[west, 50],
+						[west, 60],
+						[east, 60],
+						[east, 50],
+						[west, 50],
+					],
+				],
+			},
+		}
+
+		const regions = rewindFeatures([shape])
+
+		// The middle of the region, stated in [-180, 180] as a caller states it.
+		const middle = (west + (east < west ? east + 360 : east)) / 2
+
+		const lon = middle >= 180 ? middle - 360 : middle
+
+		expect(regionAt(buildRegionIndex(regions), regions, [lon + 1, 55])).toBe(0)
+
+		expect(regionAt(buildRegionIndex(regions), regions, [0, 55])).toBe(-1)
 	})
 
 	it('finds a position under the poleward bulge of a long edge', () => {

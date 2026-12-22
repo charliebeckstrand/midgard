@@ -2,6 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import type { GridColumn, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
+import { RANGE_EDGE } from '../../modules/grid/engine/grid-range/range'
 import { getSlot, present, renderUI, screen, waitFor } from '../helpers'
 
 /** The selector of the cell of a column in the row with a key. */
@@ -415,7 +416,7 @@ describe('grid fill handle (real browser)', () => {
 		name: `Name ${index + 1}`,
 	}))
 
-	const renderGrid = () => {
+	const renderGrid = (props: Partial<GridProps<Row>> = {}) => {
 		const onCommit = vi.fn()
 
 		renderUI(
@@ -425,6 +426,7 @@ describe('grid fill handle (real browser)', () => {
 				getKey={(row) => row.id}
 				range
 				editable={{ session: 'managed', onCommit }}
+				{...props}
 			/>,
 		)
 
@@ -452,6 +454,40 @@ describe('grid fill handle (real browser)', () => {
 			[{ rowKey: 3, columnId: 'count', value: 3 }],
 			[{ rowKey: 4, columnId: 'count', value: 4 }],
 		])
+	})
+
+	// The pointer is clear of the band at the edge that scrolls the region, so
+	// only the cursor could scroll it.
+	it('holds the scroll for a drag to a cell that the edge of the region cuts', async () => {
+		renderGrid({
+			maxHeight: '240px',
+			columns: columns.map((column) => ({
+				...column,
+				cell: (row: Row) => <div style={{ height: 90 }}>{row.name}</div>,
+			})),
+		})
+
+		const region = getSlot(document, 'grid-scroll')
+
+		onTestFinished(() => commands.releasePointer())
+
+		await userEvent.click(cell(1, 'count'))
+
+		await commands.pressPointer('[data-slot="grid-fill-handle"]')
+
+		const edge = region.getBoundingClientRect().top + region.clientTop + region.clientHeight
+
+		const box = cell(2, 'count').getBoundingClientRect()
+
+		expect(box.bottom).toBeGreaterThan(edge)
+
+		expect(edge - box.top).toBeGreaterThan(20 + RANGE_EDGE)
+
+		await userEvent.hover(cell(2, 'count'), { position: { x: 60, y: 20 } })
+
+		await waitFor(() => expect(cell(2, 'count')).toHaveAttribute('data-active'))
+
+		expect(region.scrollTop).toBe(0)
 	})
 
 	it('fills right when the drag travels further across than down', async () => {

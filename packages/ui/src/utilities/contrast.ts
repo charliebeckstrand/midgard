@@ -134,6 +134,21 @@ function parseOklch(css: string): Srgb | null {
 }
 
 /**
+ * Read a CSS color string as gamma-encoded {@link Srgb}, or `null` for a form
+ * that only a browser can resolve, such as a named color or `var(…)`.
+ *
+ * @internal
+ */
+export function readColor(color: string): Srgb | null {
+	const css = color.trim().toLowerCase()
+
+	if (css === 'white') return [1, 1, 1]
+	if (css === 'black') return [0, 0, 0]
+
+	return parseHex(css) ?? parseRgb(css) ?? parseOklch(css)
+}
+
+/**
  * Resolve a {@link ColorInput} to gamma-encoded {@link Srgb}.
  *
  * @throws If a string can't be parsed as a supported color form.
@@ -142,12 +157,7 @@ function parseOklch(css: string): Srgb | null {
 export function parseColor(color: ColorInput): Srgb {
 	if (typeof color !== 'string') return [clamp01(color[0]), clamp01(color[1]), clamp01(color[2])]
 
-	const css = color.trim().toLowerCase()
-
-	if (css === 'white') return [1, 1, 1]
-	if (css === 'black') return [0, 0, 0]
-
-	const parsed = parseHex(css) ?? parseRgb(css) ?? parseOklch(css)
+	const parsed = readColor(color)
 
 	if (!parsed) throw new Error(`unparseable color: ${color}`)
 

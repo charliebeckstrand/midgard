@@ -205,6 +205,17 @@ describe('heatmapPlane labels', () => {
 		expect(plane.plot).toEqual({ x: 0, y: PLOT_TOP_PAD, width: 600, height: 400 - PLOT_TOP_PAD })
 	})
 
+	it('titles no axis of a grid with no cells', () => {
+		const plane = heatmapPlane({ ...WEEK, columns: [], rows: [] }, text, {
+			width: 1024,
+			height: 299,
+			axes: true,
+			titles: { x: 'Hour', y: 'Weekday' },
+		})
+
+		expect(plane.titles).toEqual([])
+	})
+
 	it('draws no labels where the box draws no axes', () => {
 		const plane = heatmapPlane(WEEK, text, { width: 1024, height: 299, axes: false })
 

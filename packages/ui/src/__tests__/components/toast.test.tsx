@@ -183,7 +183,7 @@ describe('Toast: useToast behavior', () => {
 	 * until `exits` ends it. The mock `AnimatePresence` ends each exit at once.
 	 */
 	function HeldViewport({ exits }: { exits: Map<string, () => void> }) {
-		const { toasts, show, marked } = useToastViewport()
+		const { toasts, show, marked, reset } = useToastViewport()
 
 		useLayoutEffect(() => {
 			for (const toast of toasts) {
@@ -193,7 +193,11 @@ describe('Toast: useToast behavior', () => {
 			}
 		})
 
-		return null
+		return toasts.map((toast) => (
+			<button key={toast.item} type="button" onClick={() => reset(toast.id)}>
+				{toast.title}
+			</button>
+		))
 	}
 
 	/** Ends the held exit of the toast `id` of a {@link HeldViewport}. */
@@ -435,6 +439,167 @@ describe('Toast: useToast behavior', () => {
 		})
 
 		expect(liveRegion()).toHaveTextContent('Link copied Paste it anywhere')
+	})
+
+	it('speaks a toast that takes the id of one dismissed in the same task', async ({ clock }) => {
+		const api = renderToasts()
+
+		act(() => {
+			api.toast({ id: 'copy', title: 'Link copied' })
+		})
+
+		await clock.advance(500)
+
+		const first = liveRegion()?.textContent
+
+		act(() => {
+			api.dismiss('copy')
+
+			api.toast({ id: 'copy', title: 'Link copied' })
+		})
+
+		await vi.waitFor(() => {
+			expect(liveRegion()?.textContent).not.toBe(first)
+		})
+
+		expect(liveRegion()).toHaveTextContent('Link copied')
+
+		expect(screen.getAllByRole('listitem')).toHaveLength(1)
+	})
+
+	it('counts the other toasts down after an onDismiss that throws', async ({ clock }) => {
+		const failure = new Error('From the consumer')
+
+		const thrown: unknown[] = []
+
+		vi.stubGlobal('queueMicrotask', (task: () => void) => {
+			Promise.resolve()
+				.then(task)
+				.catch((error: unknown) => thrown.push(error))
+		})
+
+		const api = renderToasts()
+
+		act(() => {
+			api.toast({
+				title: 'Short',
+				duration: 1000,
+				onDismiss: () => {
+					throw failure
+				},
+			})
+
+			api.toast({ title: 'Long', duration: 3000 })
+		})
+
+		await clock.advance(1000)
+
+		expect(thrown).toEqual([failure])
+
+		expect(screen.getByText('Long')).toBeInTheDocument()
+
+		await clock.advance(2000)
+
+		expect(screen.queryByText('Long')).not.toBeInTheDocument()
+	})
+
+	it('shows a new toast, and counts it down, after an onDismiss of an evicted toast that throws', async ({
+		clock,
+	}) => {
+		const failure = new Error('From the consumer')
+
+		const thrown: unknown[] = []
+
+		vi.stubGlobal('queueMicrotask', (task: () => void) => {
+			Promise.resolve()
+				.then(task)
+				.catch((error: unknown) => thrown.push(error))
+		})
+
+		const api = renderToasts({ max: 1 })
+
+		act(() => {
+			api.toast({
+				title: 'Old',
+				onDismiss: () => {
+					throw failure
+				},
+			})
+		})
+
+		act(() => {
+			api.toast({ title: 'New', duration: 1000 })
+		})
+
+		expect(screen.queryByText('Old')).not.toBeInTheDocument()
+
+		expect(screen.getByText('New')).toBeInTheDocument()
+
+		await clock.advance(1000)
+
+		expect(thrown).toEqual([failure])
+
+		expect(screen.queryByText('New')).not.toBeInTheDocument()
+	})
+
+	it('keeps a live toast that a call replaces after the cap went down', () => {
+		const seen: ReturnType<typeof useToast>[] = []
+
+		// The call of a provider is new after each change of `max`.
+		function Api() {
+			const context = useToast()
+
+			useEffect(() => {
+				seen.push(context)
+			}, [context])
+
+			return null
+		}
+
+		const view = (max: number) => (
+			<ToastProvider max={max}>
+				<Api />
+				<Toast />
+			</ToastProvider>
+		)
+
+		const { rerender } = renderUI(view(2))
+
+		act(() => {
+			seen.at(-1)?.toast({ id: 'a', title: 'Alpha' })
+
+			seen.at(-1)?.toast({ id: 'b', title: 'Beta' })
+		})
+
+		rerender(view(1))
+
+		act(() => {
+			seen.at(-1)?.toast({ id: 'a', title: 'Alpha again' })
+		})
+
+		expect(screen.getByText('Alpha again')).toBeInTheDocument()
+	})
+
+	it('counts a toast that takes the id of an evicted toast as the newest one', () => {
+		const onDismiss = vi.fn()
+
+		const api = renderToasts({ max: 1 })
+
+		act(() => {
+			api.toast({ id: 'a', title: 'First' })
+		})
+
+		act(() => {
+			api.toast({ id: 'b', title: 'Second' })
+
+			api.toast({ id: 'a', title: 'Third', onDismiss })
+		})
+
+		expect(screen.getByText('Third')).toBeInTheDocument()
+
+		expect(screen.queryByText('Second')).not.toBeInTheDocument()
+
+		expect(onDismiss).not.toHaveBeenCalled()
 	})
 
 	it('keeps or counts down a replaced toast by the duration of the new call', async ({ clock }) => {
@@ -1214,6 +1379,34 @@ describe('Toast: useToast behavior', () => {
 			expect(onB).toHaveBeenCalledExactlyOnceWith('timeout')
 		})
 
+		it('takes a toast that a click resets out of the exit queue', async ({ clock }) => {
+			const onB = vi.fn()
+
+			const exits = new Map<string, () => void>()
+
+			const api = renderToasts({}, <HeldViewport exits={exits} />)
+
+			act(() => {
+				api.toast({ id: 'a', title: 'A', duration: 100 })
+				api.toast({ id: 'b', title: 'B', duration: 100, onDismiss: onB })
+			})
+
+			// `A` leaves, and `B` waits in the queue for the exit of `A`.
+			await clock.advance(100)
+
+			fireEvent.click(screen.getByText('B'))
+
+			endExit(exits, 'a')
+
+			await clock.advance(99)
+
+			expect(onB).not.toHaveBeenCalled()
+
+			await clock.advance(1)
+
+			expect(onB).toHaveBeenCalledExactlyOnceWith('timeout')
+		})
+
 		it('takes a replaced toast out of the exit queue', async ({ clock }) => {
 			const onA = vi.fn()
 
@@ -1307,7 +1500,7 @@ describe('Toast: useToast behavior', () => {
 			await clock.advance(100)
 
 			// The exit of `A` ends before the viewport commits the mark of `b`, so the
-			// queue removes a marked toast.
+			// queue reaches a marked toast.
 			act(() => {
 				api.dismiss('b')
 
@@ -1317,6 +1510,32 @@ describe('Toast: useToast behavior', () => {
 			})
 
 			expect(onB).toHaveBeenCalledExactlyOnceWith('dismissed')
+		})
+
+		it('dismisses the new toast, and not the marked one, when they share an id', () => {
+			const onFirst = vi.fn()
+
+			const onSecond = vi.fn()
+
+			const api = renderToasts()
+
+			act(() => {
+				api.toast({ id: 'a', title: 'First', onDismiss: onFirst })
+			})
+
+			act(() => {
+				api.dismiss('a')
+
+				api.toast({ id: 'a', title: 'Second', onDismiss: onSecond })
+
+				api.dismiss('a')
+			})
+
+			expect(onFirst).toHaveBeenCalledExactlyOnceWith('dismissed')
+
+			expect(onSecond).toHaveBeenCalledExactlyOnceWith('dismissed')
+
+			expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
 		})
 
 		it('waits for the exit in each viewport that shows the toast', async ({ clock }) => {
@@ -1408,6 +1627,25 @@ describe('Toast: useToast behavior', () => {
 			expect(first).toContainElement(document.activeElement as HTMLElement)
 		})
 
+		it('moves focus to the next toast in the list before the previous one', () => {
+			const api = renderToasts()
+
+			act(() => {
+				for (const title of ['Oldest', 'Middle', 'Newest']) api.toast({ title, duration: Infinity })
+			})
+
+			const item = (title: string) => screen.getByText(title).closest('li') as HTMLElement
+
+			const close = within(item('Middle')).getByRole('button', { name: 'Close' })
+
+			act(() => close.focus())
+
+			fireEvent.click(close)
+
+			// The newest toast is first in the list.
+			expect(item('Oldest')).toContainElement(document.activeElement as HTMLElement)
+		})
+
 		it('moves focus out when an action in the focused toast calls dismiss', () => {
 			const api = renderToasts(
 				{},
@@ -1443,6 +1681,48 @@ describe('Toast: useToast behavior', () => {
 
 			expect(trigger).toHaveFocus()
 		})
+
+		it.each(['after dismiss()', 'in onDismiss'] as const)(
+			'moves focus to a toast that takes the id of a focused toast %s',
+			(route) => {
+				const api = renderToasts()
+
+				const next = () => {
+					api.toast({ id: 'copy', title: 'Copied again', duration: Infinity })
+				}
+
+				const undo = () => {
+					api.dismiss('copy')
+
+					if (route === 'after dismiss()') next()
+				}
+
+				act(() => {
+					api.toast({
+						id: 'copy',
+						title: 'Copied',
+						actions: (
+							<button type="button" onClick={undo}>
+								Undo
+							</button>
+						),
+						onDismiss: route === 'in onDismiss' ? next : undefined,
+					})
+				})
+
+				const button = screen.getByRole('button', { name: 'Undo' })
+
+				act(() => button.focus())
+
+				fireEvent.click(button)
+
+				expect(screen.queryByText('Copied')).not.toBeInTheDocument()
+
+				const item = screen.getByText('Copied again').closest('li')
+
+				expect(item).toContainElement(document.activeElement as HTMLElement)
+			},
+		)
 
 		it('holds the countdown of a toast that gets focus in the commit that mounts it', async ({
 			clock,
@@ -1526,6 +1806,38 @@ describe('Toast: useToast behavior', () => {
 			await clock.advance(100)
 
 			expect(screen.queryByText('Saved')).not.toBeInTheDocument()
+
+			expect(save).toHaveFocus()
+		})
+
+		it('returns focus to the page control after the focus moved between toasts', () => {
+			const api = renderToasts(
+				{},
+				<>
+					<button type="button">Save</button>
+					<Toast />
+				</>,
+			)
+
+			const save = screen.getByRole('button', { name: 'Save' })
+
+			act(() => save.focus())
+
+			act(() => {
+				api.toast({ title: 'First', duration: Infinity })
+
+				api.toast({ title: 'Second', duration: Infinity })
+			})
+
+			for (const button of screen.getAllByRole('button', { name: 'Close' })) {
+				act(() => button.focus())
+			}
+
+			fireEvent.click(document.activeElement as HTMLElement)
+
+			fireEvent.click(document.activeElement as HTMLElement)
+
+			expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
 
 			expect(save).toHaveFocus()
 		})

@@ -1,4 +1,5 @@
 import { renderHook } from '@testing-library/react'
+import { useLayoutEffect } from 'react'
 import { describe, expect, vi } from 'vitest'
 import {
 	MIN_REFRESH_MS,
@@ -50,6 +51,77 @@ describe('useTimeAgoRelativeTime', () => {
 		const { result } = renderHook(() => useTimeAgoRelativeTime({ value: then }))
 
 		expect(result.current.text).toMatch(expected)
+	})
+
+	it.for<[string, number | 'auto', number]>([
+		['the adaptive interval', 'auto', 4 * SECOND],
+		['a numeric interval', MINUTE, 45 * SECOND],
+	])(
+		'ages a new value from the current time between two ticks of %s',
+		async ([_name, interval, elapsed], { clock }) => {
+			const formatValue = vi.fn((diffMs: number) => `${diffMs}`)
+
+			const { rerender } = renderHook(
+				({ value }) => useTimeAgoRelativeTime({ value, formatValue, interval }),
+				{ initialProps: { value: NOW.getTime() - 20 * SECOND } },
+			)
+
+			// Two changes, because the second must not get the time of the first.
+			for (let change = 1; change <= 2; change++) {
+				await clock.advance(elapsed)
+
+				formatValue.mockClear()
+
+				rerender({ value: Date.now() })
+
+				// Each text, not only the last one: an old age in a render before it
+				// is a stale frame.
+				expect(new Set(formatValue.mock.results.map(({ value }) => value))).toEqual(new Set(['0']))
+			}
+		},
+	)
+
+	it('ages a value that follows an invalid one from the current time', async ({ clock }) => {
+		const value = NOW.getTime() - 10 * SECOND
+
+		const formatValue = vi.fn((diffMs: number) => `${diffMs}`)
+
+		const { rerender } = renderHook(
+			(props) => useTimeAgoRelativeTime({ ...props, formatValue, interval: MINUTE }),
+			{ initialProps: { value } },
+		)
+
+		rerender({ value: Number.NaN })
+
+		await clock.advance(30 * SECOND)
+
+		formatValue.mockClear()
+
+		rerender({ value })
+
+		expect(new Set(formatValue.mock.results.map(({ value }) => value))).toEqual(
+			new Set([`${-40 * SECOND}`]),
+		)
+	})
+
+	it('is never pending for the first valid value after an invalid one', () => {
+		const pending: boolean[] = []
+
+		const { rerender } = renderHook(
+			({ value }) => {
+				const result = useTimeAgoRelativeTime({ value })
+
+				// The effect reads each commit, and not a render that React discards.
+				useLayoutEffect(() => {
+					pending.push(result.pending)
+				})
+			},
+			{ initialProps: { value: Number.NaN } },
+		)
+
+		rerender({ value: NOW.getTime() })
+
+		expect(pending).not.toContain(true)
 	})
 
 	it('uses the supplied custom formatter when provided', () => {

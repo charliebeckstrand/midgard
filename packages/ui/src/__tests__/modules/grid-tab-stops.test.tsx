@@ -447,6 +447,40 @@ describe('Grid tab stops', () => {
 		})
 	})
 
+	it('keeps the controls of a panel open to Tab while focus is in a grid nested in it', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Grid
+				columns={[{ id: 'expand', expander: true }, ...columns]}
+				rows={rows}
+				getKey={getKey}
+				navigable
+				expandable={{
+					defaultValue: new Set([1]),
+					render: () => (
+						<>
+							<Grid columns={columns} rows={[{ id: 3, name: 'Cara' }]} getKey={getKey} navigable />
+							<button type="button">Panel action</button>
+						</>
+					),
+				}}
+			/>,
+		)
+
+		act(() => screen.getByRole('button', { name: 'Edit Cara' }).focus())
+
+		expect(screen.getAllByRole('grid')[1]).toHaveAttribute('tabindex', '0')
+
+		await user.tab()
+
+		expect(screen.getByRole('button', { name: 'Delete Cara' })).toHaveFocus()
+
+		await user.tab()
+
+		expect(screen.getByRole('button', { name: 'Panel action' })).toHaveFocus()
+	})
+
 	describe('a row with open editors', () => {
 		type Person = { id: number; name: string; email: string }
 

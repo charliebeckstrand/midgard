@@ -89,6 +89,29 @@ export function clampRow(row: number, count: number, slot: GridNewRowPosition): 
 }
 
 /**
+ * The cursor row that a move to `row` gives when it extends the range from the
+ * row `from`. The header row and the new-row slot hold no cell of a range. The
+ * header row thus gives `null`, for no move, and the slot gives way to the row
+ * beside it. A cursor that is already on one of the two has no range to keep,
+ * so its move goes to the nearest row that exists (see {@link clampRow}).
+ * @internal
+ */
+export function extendRow(
+	row: number,
+	from: number | undefined,
+	count: number,
+	slot: GridNewRowPosition,
+): number | null {
+	if (row === HEADER_ROW_INDEX) return null
+
+	const target = clampRow(row, count, slot)
+
+	if (target !== NEW_ROW_INDEX || from === undefined || chromeRow(from)) return target
+
+	return clampRow(slot === 'top' ? 0 : count - 1, count, null)
+}
+
+/**
  * `coord` clamped into the cursor's order and the data columns, or `null` when
  * the grid has no cell. It returns `prev` itself when `coord` is `prev`
  * and the clamp keeps its place, so a layout that moves nothing commits no

@@ -32,6 +32,18 @@ export type MarkScopeProps = {
 	 * @defaultValue true
 	 */
 	animate?: boolean
+	/**
+	 * Whether the marks follow a flow of text, such as the lit word of a
+	 * read-along. A mark then travels on each change of the active item, also
+	 * on a change that the page makes with no press or key of the reader. It
+	 * travels only along a line: a move to an item on another line dissolves,
+	 * so the mark does not cross the text. The travel is faster and has no
+	 * stretch. In a dissolve, the new mark shows at once, so that a brief item
+	 * also shows its mark, and only the mark that left fades.
+	 *
+	 * @defaultValue false
+	 */
+	flow?: boolean
 }
 
 /**
@@ -42,18 +54,18 @@ export type MarkScopeProps = {
  * outside a `MarkScope` is in one shared scope. Thus a mark can travel in
  * from a different group that changes in the same commit, such as two navs
  * that follow the same route. The scope also gives the axis of
- * the travel (`orientation`), and turns the motion of its marks off
- * (`animate`).
+ * the travel (`orientation`), turns the motion of its marks off
+ * (`animate`), and lets its marks follow a flow of text (`flow`).
  * @see {@link Mark}
  */
-export function MarkScope({ children, orientation, animate = true }: MarkScopeProps) {
+export function MarkScope({ children, orientation, animate = true, flow = false }: MarkScopeProps) {
 	const ink = useId()
 
 	const [state] = useState<MarkScopeState>(() => ({ handoffs: [], ink }))
 
 	const axis: MarkAxis = orientation && (orientation === 'horizontal' ? 'x' : 'y')
 
-	const value = useMemo(() => ({ state, axis, animate }), [state, axis, animate])
+	const value = useMemo(() => ({ state, axis, animate, flow }), [state, axis, animate, flow])
 
 	return <MarkScopeContext value={value}>{children}</MarkScopeContext>
 }
@@ -88,7 +100,10 @@ export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
  * `data-mark-group` when its controls move the mark from outside the items,
  * such as the Next button of a pagination. A change that the page makes, such
  * as a new route from a search, or a link outside the group, paints the mark
- * at its new item at once. Each press or key moves the mark one time, so a
+ * at its new item at once. In a scope with `flow`, each change moves the
+ * mark with no press or key, along a line, and a move to another line
+ * dissolves. The travel is then faster and has no stretch, and a dissolve shows
+ * the new mark at once. Each press or key moves the mark one time, so a
  * later change with no new input, such as a step of the history or a scroll,
  * also paints at once. A press that is still down, such as a drag across the
  * items, moves it at each change. A held key moves it with no travel after
@@ -131,7 +146,7 @@ export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
  * @see {@link MarkScope}
  */
 export function Mark({ className, ref, ...props }: MarkProps) {
-	const { state, axis } = useMarkScope()
+	const { state, axis, flow } = useMarkScope()
 
 	const motion = useMarkMotionReader()
 
@@ -141,7 +156,7 @@ export function Mark({ className, ref, ...props }: MarkProps) {
 		(marker: HTMLSpanElement | null) => {
 			if (marker === null) return undefined
 
-			const stop = arriveMark(marker, state, axis, motion(), speed)
+			const stop = arriveMark(marker, state, { axis, flow }, motion(), speed)
 
 			return () => {
 				leaveMark(marker, state)
@@ -149,7 +164,7 @@ export function Mark({ className, ref, ...props }: MarkProps) {
 				stop?.()
 			}
 		},
-		[state, axis, motion, speed],
+		[state, axis, flow, motion, speed],
 	)
 
 	const setMarker = useComposedRefs(ref, travel)

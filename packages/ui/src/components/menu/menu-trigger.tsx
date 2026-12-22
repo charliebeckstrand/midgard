@@ -7,6 +7,7 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { useFloatingDeferredReference } from '../../primitives/floating/use-floating-deferred-reference'
 import { TriggerElement, triggerDisclosureProps } from '../../primitives/trigger/trigger-element'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
+import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { useMenuActions, useMenuState } from './context'
 
 /**
@@ -32,7 +33,7 @@ function clicksOnEnter(element: HTMLElement) {
  * toggle and the same guards as a press, such as the canceled click of a
  * loading button. The click has no pointer behind it, so the menu opens on its
  * first row. A consumer that cancels the key keeps the menu closed, as a
- * canceled Enter does.
+ * canceled Enter does. A browser chord such as Cmd+ArrowDown opens nothing.
  *
  * Enter on a trigger that the browser does not click on Enter opens the menu
  * in the same way. The key is canceled, so its default action does not go to
@@ -46,7 +47,8 @@ function openOnKey(event: KeyboardEvent) {
 	if (!(event.currentTarget instanceof HTMLElement)) return
 
 	const opens =
-		event.key === 'ArrowDown' || (event.key === 'Enter' && !clicksOnEnter(event.currentTarget))
+		(event.key === 'ArrowDown' && !hasBrowserModifier(event)) ||
+		(event.key === 'Enter' && !clicksOnEnter(event.currentTarget))
 
 	if (!opens) return
 

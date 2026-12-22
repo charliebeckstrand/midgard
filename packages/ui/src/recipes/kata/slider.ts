@@ -56,7 +56,9 @@ export const k = defineKata(
 				'start-(--slider-value) -translate-x-(--slider-value) rtl:translate-x-(--slider-value)',
 				'peer-enabled:group-hover/slider:scale-110',
 				'peer-enabled:group-active/slider:scale-110',
-				'peer-data-invalid:ring-2',
+				// The rest width has a gate, so the focus ring keeps its 4 px on an invalid
+				// thumb. The red stays, as on a framed control (`kasane.layers`).
+				'peer-data-invalid:peer-not-focus-visible:ring-2',
 				...mode('peer-data-invalid:ring-red-600', 'dark:peer-data-invalid:ring-red-500'),
 				'forced-colors:peer-data-invalid:outline-solid forced-colors:peer-data-invalid:outline-2',
 				'forced-colors:peer-data-invalid:outline-offset-2',

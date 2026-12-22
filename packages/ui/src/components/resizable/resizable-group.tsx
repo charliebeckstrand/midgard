@@ -2,13 +2,13 @@
 
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps } from 'react'
-import { Children, isValidElement, useCallback, useId, useMemo, useRef } from 'react'
+import { Fragment, useCallback, useId, useMemo, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/resizable'
 import type { Orientation } from '../../types/orientation'
+import { flattenFragments, isElementOfType } from '../../utilities/children'
 import { ResizableContext, ResizableIndexContext } from './context'
 import { ResizableHandle } from './resizable-handle'
-import type { ResizablePanelProps } from './resizable-panel'
 import { DEFAULT_PANEL_SIZE, ResizablePanel } from './resizable-panel'
 import type { PanelConfig } from './types'
 import { useResizablePanel } from './use-resizable-panel'
@@ -62,7 +62,8 @@ export type ResizableGroupProps = ComponentProps<'div'> & {
  * Container for a row or column of {@link ResizablePanel}s separated by
  * {@link ResizableHandle}s. Reads each panel's size constraints from its props,
  * tracks live sizes, and supplies drag/resize actions and per-child index to
- * descendants via context.
+ * descendants via context. A panel or a handle in a Fragment counts as a direct
+ * child.
  *
  * @remarks A change to the set of panels resets the sizes to the panel
  * defaults. The panel keys name the set. A panel that replaces another at the
@@ -82,23 +83,23 @@ export function ResizableGroup({
 
 	const composedRef = useComposedRefs(groupRef, ref)
 
+	const flat = useMemo(() => flattenFragments(children), [children])
+
 	const panelConfigs = useMemo<PanelConfig[]>(
 		() =>
-			Children.toArray(children).flatMap((child) => {
-				if (!isValidElement(child) || child.type !== ResizablePanel) return []
-
-				const props = child.props as ResizablePanelProps
-
-				return [
-					{
-						key: String(child.key),
-						defaultSize: props.defaultSize ?? DEFAULT_PANEL_SIZE,
-						minSize: props.minSize ?? 0,
-						maxSize: props.maxSize ?? 100,
-					},
-				]
-			}),
-		[children],
+			flat.flatMap(({ node, key }) =>
+				isElementOfType(node, ResizablePanel)
+					? [
+							{
+								key,
+								defaultSize: node.props.defaultSize ?? DEFAULT_PANEL_SIZE,
+								minSize: node.props.minSize ?? 0,
+								maxSize: node.props.maxSize ?? 100,
+							},
+						]
+					: [],
+			),
+		[flat],
 	)
 
 	const { sizes, dragging, startDrag, resize, reset } = useResizablePanel({
@@ -119,28 +120,34 @@ export function ResizableGroup({
 	const wrapped = useMemo(() => {
 		const next = { panel: 0, handle: 0 }
 
-		return Children.map(children, (child) => {
-			if (!isValidElement(child)) return child
-
-			if (child.type === ResizablePanel) {
+		return flat.map(({ node, key }) => {
+			if (isElementOfType(node, ResizablePanel)) {
 				const index = next.panel
 
 				next.panel += 1
 
-				return <ResizableIndexContext value={{ panelIndex: index }}>{child}</ResizableIndexContext>
+				return (
+					<ResizableIndexContext key={key} value={{ panelIndex: index }}>
+						{node}
+					</ResizableIndexContext>
+				)
 			}
 
-			if (child.type === ResizableHandle) {
+			if (isElementOfType(node, ResizableHandle)) {
 				const index = next.handle
 
 				next.handle += 1
 
-				return <ResizableIndexContext value={{ handleIndex: index }}>{child}</ResizableIndexContext>
+				return (
+					<ResizableIndexContext key={key} value={{ handleIndex: index }}>
+						{node}
+					</ResizableIndexContext>
+				)
 			}
 
-			return child
+			return <Fragment key={key}>{node}</Fragment>
 		})
-	}, [children])
+	}, [flat])
 
 	const contextValue = useMemo(
 		() => ({ orientation, dragging, sizes, panelConfigs, startDrag, resize, reset, panelId }),

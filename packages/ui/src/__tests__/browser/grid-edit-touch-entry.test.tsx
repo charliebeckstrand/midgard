@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
-import { bySlot, frames, renderUI } from '../helpers'
+import { bySlot, frames, present, renderUI } from '../helpers'
 import { gridCell } from '../helpers/grid-cells'
 
 /**
@@ -22,6 +22,12 @@ describe('grid touch entry (real browser)', () => {
 	const columns: GridColumn<Row>[] = [
 		{ id: 'name', title: 'Name', field: 'name', cell: (row) => row.name },
 		{ id: 'done', title: 'Done', field: 'done', cell: (row) => (row.done ? 'Yes' : 'No') },
+		{
+			id: 'badge',
+			title: 'Badge',
+			field: 'name',
+			cell: (row) => <span data-testid="badge">{row.name}</span>,
+		},
 	]
 
 	const touch = { bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: true }
@@ -65,6 +71,29 @@ describe('grid touch entry (real browser)', () => {
 
 		return { ...view, cell }
 	}
+
+	it('cancels the click of a tap on the display content, which leaves as the editor opens', async () => {
+		const { container, cell } = renderGrid()
+
+		const content = present(
+			cell('badge').querySelector<HTMLElement>('[data-testid="badge"]'),
+			'the badge',
+		)
+
+		pressAndLift(content)
+
+		endTap(content)
+
+		await frames()
+
+		pressAndLift(content)
+
+		expect(bySlot(container, 'grid-edit-input')).toHaveFocus()
+
+		expect(
+			content.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true })),
+		).toBe(false)
+	})
 
 	it.each([
 		['a text editor', 'name', 'grid-edit-input'],

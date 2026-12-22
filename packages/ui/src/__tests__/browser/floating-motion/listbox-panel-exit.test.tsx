@@ -7,7 +7,7 @@ import { ListboxOption } from '../../../components/listbox/listbox-option'
 import { ReducedMotionContext } from '../../../primitives/motion/context'
 import { createFixedStore } from '../../../utilities/emitter'
 import { fireEvent, frames, present, renderUI, screen, waitFor } from '../../helpers'
-import { EXIT_MOTION_CASES, expectExiting, focusedElement, gone } from '../helpers/exit'
+import { EXIT_MOTION_CASES, expectExiting, focusedElement, gone, holdExit } from '../helpers/exit'
 
 /**
  * The panels of Listbox and Combobox do not use `FloatingSurface`. Each renders
@@ -19,7 +19,8 @@ import { EXIT_MOTION_CASES, expectExiting, focusedElement, gone } from '../helpe
  * removes the panel in the commit that closes it, so no exit occurs.
  *
  * The closes go through `fireEvent`, which commits in the same task, so the
- * checks run inside the exit.
+ * checks run inside the exit. A case that waits before a check holds the exit
+ * ({@link holdExit}).
  */
 const panelSelector = '[data-slot="popover-panel"]'
 
@@ -127,6 +128,8 @@ describe('Listbox panel exit (real engine, real Motion)', () => {
 
 			const { offsetWidth: width } = panel
 
+			const release = holdExit(panel)
+
 			fireEvent.click(screen.getByRole('option', { name: 'Hover' }))
 
 			// The resize observer reports the shorter trigger.
@@ -137,6 +140,10 @@ describe('Listbox panel exit (real engine, real Motion)', () => {
 			expect(trigger.offsetWidth).toBeLessThan(triggerWidth)
 
 			expect(panel.offsetWidth).toBe(width)
+
+			release()
+
+			await gone(panel)
 		},
 	)
 })

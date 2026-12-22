@@ -68,7 +68,7 @@ export function PdfViewerViewport() {
 		documentSrc,
 		visible,
 		zoom,
-		onImageLoad,
+		measureImage,
 		pageText,
 	} = usePdfViewerContext()
 
@@ -165,7 +165,7 @@ export function PdfViewerViewport() {
 									alt={pageLabel(intl, activePage, safePage)}
 									className={k().viewport.page.base}
 									style={{ ...page, visibility: visible ? 'visible' : 'hidden' }}
-									onLoad={onImageLoad}
+									onMeasure={measureImage}
 								/>
 								<PdfViewerHighlights />
 								<PdfViewerSearchHits />

@@ -86,7 +86,7 @@ export function useRangePointer(options: {
 	readOnly?: boolean
 	current: [number, number]
 	trackRef: RefObject<HTMLDivElement | null>
-	setRange: (fn: (prev: [number, number] | undefined) => [number, number]) => void
+	setRange: (fn: (prev: [number, number] | undefined) => [number, number] | undefined) => void
 	overlap: OverlapMode
 	thumbRefs: ThumbButtonRefs
 	onDragStart?: (thumb: ThumbIndex) => void

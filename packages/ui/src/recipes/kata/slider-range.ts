@@ -32,7 +32,8 @@ export const k = defineKata({
 			'-translate-x-1/2 rtl:translate-x-1/2',
 			'hover:not-disabled:scale-110',
 			'active:not-disabled:scale-110',
-			'data-invalid:ring-2',
+			// The rest width has a gate, so the focus ring keeps its 4 px, as in `kata/slider.ts`.
+			'data-invalid:not-focus-visible:ring-2',
 			...mode('data-invalid:ring-red-600', 'dark:data-invalid:ring-red-500'),
 			...forced.invalid.outset,
 			'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-600 dark:focus-visible:ring-focus-500',
