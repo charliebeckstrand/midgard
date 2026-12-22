@@ -80,21 +80,34 @@ export function picksKey(picks: string): string {
 /** A link to a stylesheet that React writes in the head. */
 const STYLESHEET = /<link rel="stylesheet"[^>]*>/g
 
+/** The classes of the `class` attributes in `html`. */
+function classNames(html: string): Set<string> {
+	return new Set(
+		[...html.matchAll(/\sclass="([^"]*)"/g)].flatMap(([, list = '']) => list.split(' ')),
+	)
+}
+
 /**
  * The HTML of the page `built` of the build, with the body of `rendered`, the
  * same page with picks. The build adds the critical CSS, the font files, and
  * the import map to the head of its page, so that head stays. The critical CSS
- * holds only the classes of the page with no picks. Thus the head also gets the
- * link of `rendered` to the full stylesheet (`src/docs/app/root.tsx`).
+ * holds only the classes of the page with no picks. Thus, when the picks bring
+ * a new class, the head also gets the link of `rendered` to the full stylesheet
+ * (`src/docs/app/root.tsx`). The first paint waits for that stylesheet, so a
+ * page with no new class does not get the link.
  */
 export function withRenderedBody(built: string, rendered: string): string {
 	const head = built.slice(0, built.indexOf('<body'))
 
-	const links = rendered.match(STYLESHEET)?.join('') ?? ''
+	const body = rendered.slice(rendered.indexOf('<body'))
 
-	return (
-		head.replace('</head>', () => `${links}</head>`) + rendered.slice(rendered.indexOf('<body'))
-	)
+	const critical = classNames(built)
+
+	const styled = [...classNames(body)].every((name) => critical.has(name))
+
+	const links = styled ? '' : (rendered.match(STYLESHEET)?.join('') ?? '')
+
+	return head.replace('</head>', () => `${links}</head>`) + body
 }
 
 // The bodies of the pages with picks, apart from the bodies of the build
