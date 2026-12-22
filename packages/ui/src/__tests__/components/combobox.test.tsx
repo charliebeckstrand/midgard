@@ -1326,6 +1326,34 @@ describe('Combobox listbox selection semantics', () => {
 // clears the text selection. The selection must come after that write, or the
 // next key appends to the display and searches for "Texasu".
 describe('Combobox multiple pick', () => {
+	it('gives a value that is selected again its place, so the form is clean', () => {
+		renderUI(
+			<Form defaultValues={{ fruit: ['pear', 'apple'] }}>
+				<Combobox<string> multiple open name="fruit" aria-label="Fruit">
+					<ComboboxOption value="apple">
+						<ComboboxLabel>Apple</ComboboxLabel>
+					</ComboboxOption>
+					<ComboboxOption value="pear">
+						<ComboboxLabel>Pear</ComboboxLabel>
+					</ComboboxOption>
+				</Combobox>
+				<FieldProbe name="fruit" />
+			</Form>,
+		)
+
+		const pear = screen.getByRole('option', { name: 'Pear' })
+
+		fireEvent.click(pear)
+
+		expect(getFieldProbe('fruit')).toHaveAttribute('data-dirty', 'true')
+
+		fireEvent.click(pear)
+
+		expect(getFieldProbe('fruit')).toHaveTextContent('pear,apple')
+
+		expect(getFieldProbe('fruit')).toHaveAttribute('data-dirty', 'false')
+	})
+
 	it('selects the resting display that the pick writes, so the next key replaces it', async () => {
 		const user = setupUser()
 
