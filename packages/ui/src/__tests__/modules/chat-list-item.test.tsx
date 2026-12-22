@@ -225,6 +225,25 @@ describe('ChatListItem', () => {
 		},
 	)
 
+	it('does not dip the mark when the consumer prevents the default of the press', async () => {
+		MotionGlobalConfig.skipAnimations = true
+
+		onTestFinished(() => {
+			MotionGlobalConfig.skipAnimations = false
+		})
+
+		const { container } = renderUI(
+			<ChatListItem title="Active" current onPointerDown={(event) => event.preventDefault()} />,
+		)
+
+		fireEvent.pointerDown(getSlot(container, 'chat-list-item'))
+
+		// A dip writes its scale in a later frame.
+		await new Promise((resolve) => setTimeout(resolve, 100))
+
+		expect(getSlot(container, 'mark').style.scale).toBe('')
+	})
+
 	it('re-draws the focus ring on the mark of the current row', () => {
 		const { container } = renderUI(<ChatListItem title="Active" current onSelect={vi.fn()} />)
 
