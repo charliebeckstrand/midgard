@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback } from 'react'
+import { noop } from '../utilities/noop'
 import { getLazyModule, useIdleLoad } from './use-idle-load'
 
 /** The result of {@link useIntentLoad}. */
@@ -17,7 +18,8 @@ export type IntentLoad<T> = {
 	 */
 	request: (then: (module: T) => void, onError?: (error: unknown) => void) => void
 	/**
-	 * Starts the load and ignores the result. Give it to the pointer enter, the
+	 * Starts the load and ignores the result, a failure too. The next `request`
+	 * loads again and reports its own. Give it to the pointer enter, the
 	 * pointer down, and the focus of the trigger. It has a stable identity.
 	 */
 	preload: () => void
@@ -72,7 +74,7 @@ export function useIntentLoad<T>(load: () => Promise<T>): IntentLoad<T> {
 		void lazy.load().then(then, onError)
 	}
 
-	const preload = useCallback(() => void lazy.load(), [lazy])
+	const preload = useCallback(() => void lazy.load().catch(noop), [lazy])
 
 	return { module, request, preload }
 }

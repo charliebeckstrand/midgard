@@ -14,17 +14,10 @@ import * as React from 'react'
  * target as intersecting, once, when an observer watches it.
  *
  * The stub reports that entry in a microtask, in `act` ({@link reportInAct}),
- * as a browser reports it after the `observe` call returns. Motion shares one
- * observer among the elements of each root and each set of options. Its
- * `useInView` keeps the stop function that `observeIntersection` returns, and
- * calls it in the callback. A report in the `observe` call gets to the
- * callback before that function exists.
+ * as a browser reports it after the `observe` call returns.
  *
- * Motion keeps each shared observer for the life of its document, and the
- * document lives across the cases of a worker. Thus a case cannot install a new
- * class for one case: the observer of an earlier case stays in use. The mode
- * of this stub is a module state that each instance reads. A case switches it
- * with {@link controlIntersection}, and {@link releaseIntersection} puts the
+ * The mode of this stub is a module state that each instance reads, so it also
+ * holds for an observer that exists already. A case switches it with {@link controlIntersection}, and {@link releaseIntersection} puts the
  * default back after each case.
  */
 
