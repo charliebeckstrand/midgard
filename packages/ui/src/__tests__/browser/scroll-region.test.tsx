@@ -363,8 +363,8 @@ describe('panel body', () => {
 })
 
 // A drawer body and a sheet body are as wide as their panel, and the panel
-// clips. Their inset at the sides is a margin, so the focus ring of the body
-// goes in that margin and shows on each side.
+// clips. The focus ring of the body goes in the room that the body keeps for the
+// rings of its content, so it shows on each side.
 describe('drawer and sheet body focus ring', () => {
 	it.for([
 		[

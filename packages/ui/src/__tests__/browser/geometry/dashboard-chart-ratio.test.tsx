@@ -4,6 +4,7 @@ import { page, userEvent } from 'vitest/browser'
 import { LineChart } from '../../../modules/chart/line-chart'
 import type { DashboardLayoutItem, DashboardTileProps } from '../../../modules/dashboard'
 import { Dashboard, DashboardTile } from '../../../modules/dashboard'
+import { measureContentBox } from '../../../utilities/measure-box'
 import { getSlot, renderUI, screen } from '../../helpers'
 
 /**
@@ -165,7 +166,8 @@ describe('chart ratio in a dashboard tile (real browser)', () => {
 
 		const body = box.parentElement as HTMLElement
 
-		expect(box.clientHeight).toBeNear(body.clientHeight, PIXEL)
+		// The body pads its content by the room of a focus ring.
+		expect(box.clientHeight).toBeNear(measureContentBox(body).height, PIXEL)
 
 		expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight + PIXEL)
 	})

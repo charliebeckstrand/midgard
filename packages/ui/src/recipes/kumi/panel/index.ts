@@ -48,8 +48,15 @@ export const panel = defineGroup({
 		description: [...text.muted, ...iro.on.glass, size.md, 'leading-tight'],
 		/** Optional wrapper around body + footer; a Form or similar can wrap both while preserving the panel's slot rhythm. */
 		content: [...fit.column, scale.lg],
-		/** A body that scrolls is a tab stop (`useScrollRegion`). The focus ring goes outside the body, in the padding of the panel, so it does not cover the text. */
-		body: [...text.muted, ...iro.on.glass, fit.scroll, sen.focus.ring, 'rounded-sm'],
+		/** A body that scrolls is a tab stop (`useScrollRegion`). Its focus ring goes in the `room` of the body, so it does not cover the text. */
+		body: [
+			...text.muted,
+			...iro.on.glass,
+			fit.scroll,
+			dan.space.panel.room,
+			sen.focus.inner,
+			'rounded-sm',
+		],
 		footer: [flex.row, 'justify-end', scale.sm],
 	},
 	defaults: { surface: 'flat' },

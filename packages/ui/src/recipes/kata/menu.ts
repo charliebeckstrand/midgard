@@ -133,8 +133,8 @@ export const k = defineKata(
 			base: 'space-y-0.5 pb-2 outline-hidden',
 			// The drawer body of the sheet. The rows carry their own inset, so the body
 			// keeps a gutter that lines the row text up with the heading. The gutter is
-			// the panel inset less the inline padding of a row, which at each step is the
-			// padding of a row again. It is a margin, as the inset of a drawer body is.
+			// the panel inset less the inline padding of a row. It is a margin and the
+			// room of the body, as the inset of a drawer body is.
 			// `menu-sheet-gutter.test.ts` holds it.
 			body: dan.space.menu.item.mx,
 		},

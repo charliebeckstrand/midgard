@@ -27,9 +27,8 @@
  *                 drawing of a chart. An inset ring is a box-shadow, so it
  *                 paints under the content, and a positioned child, such as
  *                 a grid line at the edge, breaks it. The host is `relative`
- *   - `outline`   2 px outline on a `:has(:focus-visible)` wrapper,
- *                 swapped to an inset border inside scrollable ancestors,
- *                 which clip an outset outline
+ *   - `outline`   the `ring` stroke on a wrapper of the control that has
+ *                 the focus
  *   - `within`    inset ring on a box whose child control has the focus,
  *                 such as a row with an affix, for a control that cannot
  *                 draw its own ring around its neighbors
@@ -135,12 +134,6 @@ export const focus = {
 		'has-focus-visible:outline-2 has-focus-visible:outline-offset-2',
 		...mode('has-focus-visible:outline-focus-600', 'dark:has-focus-visible:outline-focus-500'),
 		'has-focus-visible:focus-hue',
-		/** Swaps to a 2 px border inside `[data-scroll-region]` ancestors, where `overflow-y-auto` clips an outset outline. */
-		'[[data-scroll-region]_&]:has-focus-visible:outline-none [[data-scroll-region]_&]:has-focus-visible:border-2',
-		...mode(
-			'[[data-scroll-region]_&]:has-focus-visible:border-focus-600',
-			'dark:[[data-scroll-region]_&]:has-focus-visible:border-focus-500',
-		),
 	],
 	indicator: [
 		...mode('focus-visible:after:bg-focus-600', 'dark:focus-visible:after:bg-focus-500'),

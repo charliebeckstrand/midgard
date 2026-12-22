@@ -90,7 +90,7 @@ function FitDrawer({ app }: { app: boolean }) {
 						<DrawerTitle>Texas › Governor</DrawerTitle>
 					</DrawerHeader>
 
-					<DrawerBody className="mx-0">
+					<DrawerBody className="mx-0 px-0">
 						{app ? (
 							<Container width="lg" padding="lg" className="h-auto">
 								<div className="max-w-[440px]">{content}</div>

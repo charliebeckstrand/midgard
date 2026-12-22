@@ -138,11 +138,11 @@ describe('a virtual list', () => {
 
 			expect(last).toHaveAttribute('aria-posinset', String(COUNT))
 
-			expect(
-				Math.abs(
-					(last?.getBoundingClientRect().bottom ?? 0) - region.getBoundingClientRect().bottom,
-				),
-			).toBeLessThanOrEqual(1)
+			const foot =
+				region.getBoundingClientRect().bottom -
+				Number.parseFloat(getComputedStyle(region).paddingBottom)
+
+			expect(Math.abs((last?.getBoundingClientRect().bottom ?? 0) - foot)).toBeLessThanOrEqual(1)
 		})
 	})
 

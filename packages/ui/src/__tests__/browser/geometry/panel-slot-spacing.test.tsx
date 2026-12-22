@@ -311,11 +311,17 @@ function contentBox(el: Element) {
 	}
 }
 
-/** The top of the visible content of a scrolling `el`: its padding moves out of view with a scroll. */
+/**
+ * The room of a body for the focus rings of its content, in pixels. The content can show in it
+ * while the body scrolls, so the space around the body is less by this room then.
+ */
+const ROOM = 4
+
+/** The top of the visible content of a scrolling `el`: a padding past {@link ROOM} moves out of view with a scroll. */
 function visibleTop(el: HTMLElement) {
 	const padding = Number.parseFloat(getComputedStyle(el).paddingTop)
 
-	return el.getBoundingClientRect().top + Math.max(0, padding - el.scrollTop)
+	return el.getBoundingClientRect().top + Math.max(ROOM, padding - el.scrollTop)
 }
 
 /** The bottom of the visible content of a scrolling `el`. */
@@ -324,7 +330,7 @@ function visibleBottom(el: HTMLElement) {
 
 	const hidden = el.scrollHeight - el.clientHeight - el.scrollTop
 
-	return el.getBoundingClientRect().bottom - Math.max(0, padding - hidden)
+	return el.getBoundingClientRect().bottom - Math.max(ROOM, padding - hidden)
 }
 
 /** Scrolls `el` to the middle of its range, so a padding inside it is out of view. */
