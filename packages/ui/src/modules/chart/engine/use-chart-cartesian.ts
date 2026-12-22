@@ -1062,7 +1062,7 @@ export function useChartCartesian<T>(
 	// A chart that mounts after hydration measures before its first paint, so it
 	// lays out no prepaint. A box that does not follow its width takes no
 	// prepaint. No memo: the source holds only
-	// closures, and the frame runs its step search once for the mount.
+	// closures, and the server render runs the step search once.
 	const prepainted = usePrepaint(frame.width, !hydrated && frameAt !== null)
 
 	// A plain date draws no text before the hydration, but it takes its room in

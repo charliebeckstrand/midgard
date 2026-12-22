@@ -79,6 +79,20 @@ describe('chart prepaint text', () => {
 		expect(slotCount(drawing, 'chart-bar-label')).toBeGreaterThan(0)
 	})
 
+	it('writes the texture tiles one time, for the drawing and not for the text', () => {
+		const layers = prepaint(
+			<BarChart
+				aria-label="Bars"
+				data={DATA.slice(0, 4)}
+				series={[FIRST]}
+				labels={{ values: true }}
+				texture
+			/>,
+		).querySelectorAll('[data-slot="chart-prepaint"]')
+
+		expect([...layers].map((layer) => layer.querySelectorAll('pattern').length)).toEqual([1, 0])
+	})
+
 	it('draws no text where the drawing goes past its steps', () => {
 		// The decimal values of three series change the drawing at more widths than it draws.
 		const drawing = prepaint(

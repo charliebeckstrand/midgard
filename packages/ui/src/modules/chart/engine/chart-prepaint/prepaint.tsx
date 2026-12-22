@@ -225,8 +225,8 @@ function PrepaintScene({
 }
 
 /**
- * The drawing of a chart before its box is measured: the server render and
- * the hydration render. Each step of the prepaint ({@link prepaintSteps})
+ * The drawing of a chart before its box is measured, in the server markup.
+ * Each step of the prepaint ({@link prepaintSteps})
  * draws its fitted scene, and a container query on the drawing box shows the
  * step of its width. Each coordinate is px plus container units, so the
  * drawing sits where the measured drawing draws it, at each size in the step.
@@ -308,19 +308,47 @@ type HeldPrepaintProps = {
 	texture: ChartTexture
 }
 
+/** Tells if the document holds the element with `id`. A server has no document. */
+function hasElement(id: string): boolean {
+	return typeof document !== 'undefined' && document.getElementById(id) !== null
+}
+
 /**
- * The prepaint of a chart, built once for the mount: the steps of the layout
- * of `source` ({@link cappedSteps}). The step search reads the layout at
- * many widths, so a render before the measure, such as the render of a legend
- * toggle, does not run it again. The server render and the hydration render
- * each build it from the same props, so the markup agrees.
+ * The prepaint that `build` gives, built once for the mount. The step search
+ * of a prepaint reads the layout at many widths, so a render before the
+ * measure, such as the render of a legend toggle, does not run it again.
+ *
+ * The hydration render does not build the prepaint, because the page already
+ * has it, and the measure removes it. The render finds the box of the server
+ * markup by its id, and it gives the box an empty text and
+ * `suppressHydrationWarning`. React does not correct a text that differs under
+ * that prop, so the box keeps the markup of the server. A hydration render that
+ * does not find the box builds the same markup as the server.
+ *
+ * @internal
+ */
+export function ServerPrepaint({ build }: { build: () => ReactNode }) {
+	const id = useId()
+
+	const [content] = useState(() => (hasElement(id) ? '' : build()))
+
+	return (
+		<div id={id} className="contents" suppressHydrationWarning>
+			{content}
+		</div>
+	)
+}
+
+/**
+ * The prepaint of a chart with one layer: the steps of the layout of `source`
+ * ({@link cappedSteps}), in a {@link ServerPrepaint}.
  *
  * @internal
  */
 export function HeldPrepaint({ source, texture }: HeldPrepaintProps) {
-	const [node] = useState(() => <ChartPrepaint steps={cappedSteps(source)} texture={texture} />)
-
-	return node
+	return (
+		<ServerPrepaint build={() => <ChartPrepaint steps={cappedSteps(source)} texture={texture} />} />
+	)
 }
 
 /**
