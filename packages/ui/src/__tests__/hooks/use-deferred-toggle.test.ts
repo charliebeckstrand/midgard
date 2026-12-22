@@ -148,6 +148,29 @@ describe('useDeferredToggle', () => {
 		expect(updater(value)).toEqual(expected)
 	})
 
+	it('puts a value that is toggled off and on again back in its place in multiple mode', () => {
+		const { result } = renderHook(() => {
+			const [value, setValue] = useState<string | string[] | undefined>(['a', 'b'])
+
+			return {
+				value,
+				...useDeferredToggle<string>({ multiple: true, nullable: false, value, setValue }),
+			}
+		})
+
+		act(() => {
+			result.current.toggle('a')
+		})
+
+		expect(result.current.value).toEqual(['b'])
+
+		act(() => {
+			result.current.toggle('a')
+		})
+
+		expect(result.current.value).toEqual(['a', 'b'])
+	})
+
 	it('keeps the identity of toggle when nullable changes, and toggles with the new flag', () => {
 		const setValue = vi.fn()
 
