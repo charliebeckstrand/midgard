@@ -104,6 +104,10 @@ describe('the "Open navigation" button of SidebarLayout (real browser)', () => {
 
 		fireEvent.pointerEnter(body)
 
+		await frames()
+
+		expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'true')
+
 		fireEvent.pointerLeave(body)
 
 		await frames()
