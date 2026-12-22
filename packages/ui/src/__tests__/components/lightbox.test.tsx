@@ -489,6 +489,29 @@ describe('Lightbox', () => {
 		expect(screen.getByText('2 / 2')).toBeInTheDocument()
 	})
 
+	it('stays open on the photo in the center when the photo of a slide does not load', async () => {
+		const onIndexChange = vi.fn()
+
+		renderUI(<Gallery defaultIndex={1} onIndexChange={onIndexChange} />)
+
+		const poppies = present(
+			screen.getByRole('button', { name: 'Field of poppies' }).querySelector('img'),
+			'thumbnail',
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Next photo' }))
+
+		fireEvent.error(poppies)
+
+		const track = present(centerPhoto()?.closest('[data-offset]')?.parentElement, 'track')
+
+		await waitFor(() => expect(track.style.transform).toBe('none'))
+
+		expect(centerPhoto()).toHaveAttribute('alt', 'Snow on a ridge')
+
+		expect(onIndexChange).not.toHaveBeenCalled()
+	})
+
 	it('follows a controlled index', () => {
 		const { rerender } = renderUI(<Gallery index={null} />)
 
