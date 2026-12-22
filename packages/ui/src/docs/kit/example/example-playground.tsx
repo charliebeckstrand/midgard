@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { Badge } from 'ui/badge'
 import { cn } from 'ui/core'
-import { useHydrated, useScrollRegion } from 'ui/hooks'
+import { useScrollRegion } from 'ui/hooks'
 import { Input } from 'ui/input'
 import { Listbox, ListboxDescription, ListboxLabel, ListboxOption, ListboxText } from 'ui/listbox'
 import { NumberInput } from 'ui/number-input'
@@ -19,6 +19,8 @@ import type { BarrelApi, Literal, Media } from '../../plugin/api.ts'
 import type { ExampleCode } from '../../plugin/examples.ts'
 import { humanize, isWord } from '../humanize.ts'
 import { formatLiteral, formatValue } from '../names.ts'
+import { FIELDS_ATTRIBUTE } from '../picks-marks.ts'
+import { useRenderedSearch } from '../use-rendered-search.ts'
 import type { FrameOptions } from './example.tsx'
 import { ExampleFrame, getMeta } from './example.tsx'
 import type { ChoiceField, Field, FreeField, Value, Values } from './example-playground-fields.ts'
@@ -117,9 +119,18 @@ const SIZE_CLASS_NAMES: Readonly<Record<string, MessageDescriptor>> = defineMess
  * From `sm` up, the row wraps, so each control shows. A mouse wheel moves on
  * the vertical axis, and a row that scrolls on the horizontal axis can thus
  * hide controls from a desktop reader. A wrapped row does not overflow, so it
- * is not a tab stop.
+ * is not a tab stop. The row names its `fields` for the docs server, which
+ * renders the picks of an address only for these names (`picks-marks.ts`).
  */
-function Rail({ label, children }: { label: string; children: ReactNode }) {
+function Rail({
+	label,
+	fields,
+	children,
+}: {
+	label: string
+	fields: readonly Field[]
+	children: ReactNode
+}) {
 	const regionRef = useScrollRegion({ label })
 
 	return (
@@ -127,6 +138,7 @@ function Rail({ label, children }: { label: string; children: ReactNode }) {
 			ref={regionRef}
 			gap="sm"
 			className={cn('max-w-full whitespace-nowrap sm:flex-wrap', omote.rail)}
+			{...{ [FIELDS_ATTRIBUTE]: fields.map(({ name }) => name).join(' ') }}
 		>
 			{children}
 		</Flex>
@@ -638,9 +650,10 @@ export function ExamplePlayground<P extends object>({
 
 	assertStart(fields, start)
 
-	// The address holds the picks (`example-playground-search.ts`). The server
-	// renders the page with no address, so the hydration render gives each
-	// field its start, and the picks of the address show in the next render.
+	// The address holds the picks (`example-playground-search.ts`). The docs
+	// server renders them, so the first paint shows them. On a host that serves
+	// the build as it is, the hydration render gives each field its start, and
+	// the picks show in the next render (`useRenderedSearch`).
 	// A pick goes in state for the entry of the history that shows, so the
 	// field shows each key at once. A navigation of the router, such as Back
 	// or a link to this page, shows another entry, with a key of its own, so
@@ -649,13 +662,11 @@ export function ExamplePlayground<P extends object>({
 	// entry, and the fields read the address of the window.
 	const { key } = useLocation()
 
-	const hydrated = useHydrated()
+	const search = useRenderedSearch()
 
 	const [local, setLocal] = useState<{ key: string; picked: Values }>()
 
-	const fromAddress = hydrated ? readPicks(fields, new URLSearchParams(window.location.search)) : {}
-
-	const picked = local?.key === key ? local.picked : fromAddress
+	const picked = local?.key === key ? local.picked : readPicks(fields, new URLSearchParams(search))
 
 	const values = resolveValues(fields, picked, start)
 
@@ -674,7 +685,7 @@ export function ExamplePlayground<P extends object>({
 			print={(code) => printCode(code, props)}
 			{...options}
 			actions={
-				<Rail label={intl.formatMessage(messages.props)}>
+				<Rail label={intl.formatMessage(messages.props)} fields={fields}>
 					{fields.map((field) => {
 						// A browser limits the count of address changes in a short
 						// time, so a change that the reader types writes the address when

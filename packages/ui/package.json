@@ -76,7 +76,7 @@
 		"fonts": "node scripts/fonts/build.ts",
 		"intl": "node scripts/intl/extract.ts",
 		"docs:build": "react-router build src/docs",
-		"docs:build-server": "vite build --config src/docs/vite.docs-server.config.ts",
+		"docs:build-server": "vite build --config src/docs/vite.docs-server.config.ts && vite build --config src/docs/vite.docs-renderer.config.ts",
 		"docs:preview": "node scripts/docs/server.ts",
 		"docs:bench": "node scripts/docs/bench.ts",
 		"docs:parity": "node scripts/docs/parity.ts",

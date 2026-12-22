@@ -32,7 +32,9 @@ const NOT_FOUND = '/no-such-page'
  * Component pages, a module page, a page with a tab in its path, a page with a
  * query, and a path with no page. The root path has no page: the server sends
  * a redirect for it. The build renders each page with no query, so a page
- * that reads the query must hydrate with the markup of no query.
+ * that reads the query must hydrate with the markup of no query. The server
+ * renders a page with picks of its playground, so that page must hydrate with
+ * the markup of the picks.
  */
 const PAGES = [
 	'/button',
@@ -40,6 +42,7 @@ const PAGES = [
 	'/modules/grid',
 	'/modules/grid/sorting',
 	'/pagination?page=3',
+	'/button?variant=outline&color=red',
 	NOT_FOUND,
 ]
 

@@ -165,6 +165,54 @@ describe.concurrent('the tab row of the docs build', () => {
 	})
 })
 
+/** The text of each field of the playground, and the look of its instance. */
+type PlaygroundState = { fields: string[]; instance: { background: string; width: number } }
+
+/** Reads the {@link PlaygroundState} of the Badge page. */
+const READ_PLAYGROUND = `(() => {
+	const fields = [...document.querySelectorAll('[data-docs-fields] button')]
+	const badge = document.querySelector('[data-slot="breakpoint-frame"] [data-slot="badge"]')
+	return {
+		fields: fields.map((field) => field.textContent),
+		instance: {
+			background: getComputedStyle(badge).backgroundColor,
+			width: badge.getBoundingClientRect().width,
+		},
+	}
+})()`
+
+// The docs server renders a page with the picks of its address, and links the
+// full stylesheet, which has the classes of each pick.
+describe('a playground with picks in its address', () => {
+	it('paints the picks before hydration', async (context) => {
+		const { expect } = context
+
+		const path = '/badge?color=red&variant=solid&size=lg'
+
+		// The server sends the page of the build while its worker starts.
+		await expect.poll(async () => (await fetch(`${origin}${path}`)).text()).toContain('docs-picks')
+
+		const { painted, hydrated } = await readBoth<PlaygroundState>(
+			context,
+			path,
+			1280,
+			READ_PLAYGROUND,
+		)
+
+		expect(painted.fields).toEqual(
+			expect.arrayContaining([
+				expect.stringContaining('Red'),
+				expect.stringContaining('Solid'),
+				expect.stringContaining('Large'),
+			]),
+		)
+
+		expect(painted.instance.background).not.toBe('rgba(0, 0, 0, 0)')
+
+		expect(hydrated).toEqual(painted)
+	})
+})
+
 /** The scroll of the page, and the top of the element of the hash in the viewport. */
 type HashState = { scrollTop: number; top: number }
 

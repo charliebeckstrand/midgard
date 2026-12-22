@@ -1,0 +1,132 @@
+/**
+ * The pages of the docs server for an address with picks, such as
+ * `/button?variant=outline`. The build renders each page with no address, so
+ * its HTML has each field of a playground at its start. For a request with
+ * picks, the server renders the page again with them (`page-renderer.ts`).
+ * Thus the first paint shows the picks (CONVENTIONS §3.13).
+ */
+
+import { createHash } from 'node:crypto'
+import { readFile, stat } from 'node:fs/promises'
+import path from 'node:path'
+import { FIELDS_ATTRIBUTE, PICKS_CLASS } from '../../src/docs/kit/picks-marks.ts'
+import type { RootMarks } from '../../src/server/root-marks.ts'
+import { getOrCompute } from '../../src/utilities/get-or-compute.ts'
+import type { Encoding } from './build.ts'
+import { bodyCache, compress, fontsKey, marksKey, pageContent } from './build.ts'
+import type { PageRenderer } from './page-renderer.ts'
+
+/** The names of the fields of a playground, in the HTML of its page. */
+const FIELDS = new RegExp(`\\s${FIELDS_ATTRIBUTE}="([^"]*)"`)
+
+/**
+ * The largest number that the server renders. A component can make one item for
+ * each unit of a number, such as a star of a rating. The heap limit of the
+ * worker does not stop one very large array, and such an array can use all
+ * the memory of the instance.
+ */
+const MAX_NUMBER = 10_000
+
+/** The fields of the playground of each page, by the file, its time, and its size. */
+const pageFields = new Map<string, Promise<readonly string[]>>()
+
+/**
+ * The picks in the request-target `target` for the page in `file`, as a search
+ * such as `?variant=outline`, or an empty string with no picks. Only the names
+ * of the fields of the page count, in the order of the fields. Thus an unknown
+ * parameter, such as `?debug`, costs no render and no space in the cache. A
+ * page with a number past {@link MAX_NUMBER} has no picks here, so the reader
+ * gets the page of the build, and the picks show after hydration.
+ */
+export async function readPagePicks(file: string, target: string): Promise<string> {
+	const query = /\?([^#]*)/.exec(target)?.[1]
+
+	if (!query || !file.endsWith('.html')) return ''
+
+	const { mtimeMs, size } = await stat(file)
+
+	const fields = await getOrCompute(pageFields, `${file}:${mtimeMs}:${size}`, async () =>
+		(FIELDS.exec(await readFile(file, 'utf8'))?.[1] ?? '').split(' ').filter(Boolean),
+	)
+
+	const params = new URLSearchParams(query)
+
+	const picks = new URLSearchParams(
+		fields.flatMap((name) => {
+			const value = params.get(name)
+
+			return value === null ? [] : [[name, value]]
+		}),
+	)
+
+	const large = [...picks.values()].some((value) => Math.abs(Number(value)) > MAX_NUMBER)
+
+	return picks.size > 0 && !large ? `?${picks}` : ''
+}
+
+/** A key that names `picks` in an entity tag: empty with no picks. */
+export function picksKey(picks: string): string {
+	return picks && createHash('sha256').update(picks).digest('hex').slice(0, 16)
+}
+
+/** A link to a stylesheet that React writes in the head. */
+const STYLESHEET = /<link rel="stylesheet"[^>]*>/g
+
+/**
+ * The HTML of the page `built` of the build, with the body of `rendered`, the
+ * same page with picks. The build adds the critical CSS, the font files, and
+ * the import map to the head of its page, so that head stays. The critical CSS
+ * holds only the classes of the page with no picks, so the head also gets the
+ * link of `rendered` to the full stylesheet (`src/docs/app/root.tsx`).
+ */
+export function withRenderedBody(built: string, rendered: string): string {
+	const head = built.slice(0, built.indexOf('<body'))
+
+	const links = rendered.match(STYLESHEET)?.join('') ?? ''
+
+	return (
+		head.replace('</head>', () => `${links}</head>`) + rendered.slice(rendered.indexOf('<body'))
+	)
+}
+
+// The bodies of the pages with picks, apart from the bodies of the build
+// (`readBody`). Each new text in an address gives a new body, so a flood of
+// them cannot drop a page of the build from the memory of the server.
+const bodies = bodyCache(8 * 2 ** 20)
+
+/**
+ * The body of the page in `file` with `picks` ({@link readPagePicks}), for a
+ * reader with `marks` and `fonts`, in `encoding`. `root` is the client
+ * directory of the build. With no picks, with no `renderer`, or when the
+ * renderer gives no page, the body is `undefined`.
+ */
+export async function readPicksBody(
+	{ root, file, picks }: { root: string; file: string; picks: string },
+	renderer: PageRenderer | undefined,
+	encoding: Encoding | undefined,
+	marks: RootMarks,
+	fonts: ReadonlySet<string>,
+): Promise<Buffer | undefined> {
+	if (!picks || !renderer) return undefined
+
+	const { mtimeMs, size } = await stat(file)
+
+	const key = [encoding, file, mtimeMs, size, marksKey(marks), fontsKey(fonts), picks].join(':')
+
+	const page = path.relative(root, path.dirname(file)).split(path.sep).join('/')
+
+	return bodies(key, async () => {
+		const rendered = await renderer.render(`/${page}${picks}`)
+
+		// The cache does not keep a body that fails, so the next request tries again.
+		if (rendered === undefined) throw new Error(`docs: no render of /${page}${picks}`)
+
+		const content = pageContent(
+			withRenderedBody(await readFile(file, 'utf8'), rendered),
+			{ classes: [...marks.classes, PICKS_CLASS] },
+			fonts,
+		)
+
+		return encoding === undefined ? content : compress(content, encoding, 'fast')
+	}).catch(() => undefined)
+}

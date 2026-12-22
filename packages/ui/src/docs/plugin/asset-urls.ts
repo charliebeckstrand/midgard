@@ -77,8 +77,8 @@ export function readClientManifest(clientDir: string): Manifest {
  * the client build, from the manifest of the client build. Thus the server
  * build does not compile the stylesheet again.
  *
- * The prerender renders no link to the full stylesheet (`app/root.tsx`), but
- * the server build compiled it to get its URL, and then React Router removed
+ * A page renders a link to the full stylesheet only with picks in its address
+ * (`app/root.tsx`), but the server build compiled it to get its URL, and then React Router removed
  * the file. Without that compile, the server build of the docs is shorter.
  */
 export function serverStylesheetUrl(stylesheet: string, clientDir: string): Plugin {

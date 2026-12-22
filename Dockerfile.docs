@@ -39,9 +39,11 @@ COPY tsconfig.base.json ./
 RUN pnpm turbo run docs:build --filter=ui
 RUN pnpm --filter ui docs:build-server
 
-# The run stage holds only the pages and the server as one JavaScript file,
-# with no `node_modules`. The server finds the pages at `dist/docs/client`
-# from its own folder, so the stage keeps the layout of the package.
+# The run stage holds only the pages, the server as one JavaScript file, and
+# the worker that renders a page with the picks of its address, with no
+# `node_modules`. The server finds the pages at `dist/docs/client` and the
+# worker at `scripts/docs/renderer.js` from its own folder, so the stage keeps
+# the layout of the package. `dist/docs-renderer` has that layout too.
 FROM node:${NODE_VERSION}-alpine AS run
 WORKDIR /app
 ENV NODE_ENV=production
@@ -50,6 +52,10 @@ ENV HOST=0.0.0.0
 ENV PORT=8080
 COPY --from=build --chown=node:node /app/packages/ui/dist/docs/client ./dist/docs/client
 COPY --from=build --chown=node:node /app/packages/ui/dist/docs-server/docs-server.js ./scripts/docs/
+COPY --from=build --chown=node:node /app/packages/ui/dist/docs-renderer ./
 USER node
 EXPOSE 8080
-CMD ["node", "scripts/docs/docs-server.js"]
+# The server and its worker process share the 512 MB of the instance (`.do/app.yaml`), so
+# the heap of the server is small. The worker sets its own limits
+# (`packages/ui/scripts/docs/page-renderer.ts`).
+CMD ["node", "--max-old-space-size=128", "--max-semi-space-size=4", "scripts/docs/docs-server.js"]

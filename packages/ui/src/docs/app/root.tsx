@@ -15,6 +15,7 @@ import { Stack } from 'ui/structure/stack'
 import { noop } from '../../utilities/noop.ts'
 import { PageTitle } from '../kit/page-title.tsx'
 import { useIdle } from '../kit/use-idle.ts'
+import { useRenderedSearch } from '../kit/use-rendered-search.ts'
 import { SearchIconButton } from '../search/ui/search-button.tsx'
 import { DocsSearch, SearchPaletteHost } from '../search/ui/search-provider.tsx'
 import appCss from './app.css?url'
@@ -63,9 +64,13 @@ export function Layout({ children }: { children: ReactNode }) {
 // thus comes in a transition: in an urgent update, it would hold each urgent
 // commit of the page until the sheet loads. A navigation is a transition, so
 // React holds the next page until the sheet is ready. The dev server has no
-// critical CSS, so the sheet loads at once.
+// critical CSS, so the sheet loads at once. The critical CSS holds the classes
+// of a page with no picks, so a page that the docs server rendered with picks
+// links the full sheet from the start.
 function Stylesheet() {
-	const [load, setLoad] = useState(import.meta.env.DEV)
+	const search = useRenderedSearch()
+
+	const [load, setLoad] = useState(import.meta.env.DEV || search !== '')
 
 	useEffect(() => startTransition(() => setLoad(true)), [])
 

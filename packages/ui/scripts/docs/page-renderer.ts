@@ -1,0 +1,159 @@
+import type { ChildProcess } from 'node:child_process'
+import { fork } from 'node:child_process'
+import path from 'node:path'
+import { noop } from '../../src/utilities/noop.ts'
+
+/** Renders pages of the docs build for the address of a request, from {@link createPageRenderer}. */
+export type PageRenderer = {
+	/**
+	 * The HTML of the page at `target`, a path with its search, or `undefined`
+	 * when the renderer cannot give it in time.
+	 */
+	render: (target: string) => Promise<string | undefined>
+	/** Stops the worker process. */
+	close: () => void
+}
+
+/** The limits of a renderer. */
+export type RendererLimits = {
+	/** The longest time for one render, and for the wait for a worker that starts, in milliseconds. */
+	time?: number
+	/** The most pages that render or wait. */
+	pages?: number
+	/** The most memory for the old objects of the worker, in megabytes. */
+	memory?: number
+}
+
+// The worker has the extension of this module: `renderer.ts` in the
+// repository, and `renderer.js` in the image (`vite.docs-renderer.config.ts`).
+const WORKER = path.join(import.meta.dirname, `renderer${path.extname(import.meta.filename)}`)
+
+/** The first of `wait` and `time` milliseconds. The time gives `undefined`. */
+async function within<T>(wait: Promise<T>, time: number): Promise<T | undefined> {
+	let timer: ReturnType<typeof setTimeout> | undefined
+
+	const end = new Promise<undefined>((resolve) => {
+		timer = setTimeout(() => resolve(undefined), time)
+	})
+
+	return Promise.race([wait, end]).finally(() => clearTimeout(timer))
+}
+
+/**
+ * A renderer of the server bundle at `bundle`, which `docs:build` writes.
+ *
+ * The address of a request can ask for a page that is slow or large to render,
+ * such as a rating with a million stars. Thus the pages render in a process
+ * of their own, the worker, and the server continues to answer. A worker
+ * thread is not sufficient: when it has no more memory, it can end the process
+ * of the server. The worker renders one page at a time. A render that takes too
+ * long or too much memory ends the worker, and a new one starts. A page past
+ * the limit of `pages` does not wait. In each of these cases, the renderer
+ * gives `undefined`, and the server sends the page of the build.
+ */
+export function createPageRenderer(
+	bundle: string,
+	{ time = 1000, pages = 8, memory = 128 }: RendererLimits = {},
+): PageRenderer {
+	const start = () => {
+		const worker = fork(WORKER, [bundle], {
+			env: { ...process.env, NODE_ENV: 'production' },
+			// A small space for new objects keeps the memory of the process low.
+			execArgv: [`--max-old-space-size=${memory}`, '--max-semi-space-size=4'],
+		})
+
+		// An idle worker does not keep the server alive.
+		worker.unref()
+
+		worker.channel?.unref()
+
+		// A worker that does not start also ends, and `next` reads the end.
+		worker.on('error', noop)
+
+		return { worker, ready: next(worker) }
+	}
+
+	let current: ReturnType<typeof start> | undefined = start()
+
+	let last: Promise<unknown> = Promise.resolve()
+
+	let count = 0
+
+	let closed = false
+
+	const run = async (target: string): Promise<string | undefined> => {
+		if (closed) return undefined
+
+		current ??= start()
+
+		const { worker, ready } = current
+
+		// A worker that still starts is not at fault, so it continues.
+		const state = await within(ready, time)
+
+		if (state === undefined) return undefined
+
+		const answer = state.ended ? state : await within(ask(worker, target), time)
+
+		if (answer && !answer.ended)
+			return typeof answer.message === 'string' ? answer.message : undefined
+
+		worker.kill('SIGKILL')
+
+		current = closed ? undefined : start()
+
+		return undefined
+	}
+
+	return {
+		render: (target) => {
+			if (count >= pages) return Promise.resolve(undefined)
+
+			count++
+
+			const page = last.then(() => run(target)).finally(() => count--)
+
+			last = page.catch(noop)
+
+			return page
+		},
+		close: () => {
+			closed = true
+
+			current?.worker.kill('SIGKILL')
+		},
+	}
+}
+
+/** What a worker does next: it sends a message, or it ends. */
+type Next = { ended: false; message: unknown } | { ended: true }
+
+/** The next message of `worker`, or its end. */
+function next(worker: ChildProcess): Promise<Next> {
+	return new Promise((resolve) => {
+		const onMessage = (message: unknown) => {
+			worker.off('exit', onExit)
+
+			resolve({ ended: false, message })
+		}
+
+		const onExit = () => {
+			worker.off('message', onMessage)
+
+			resolve({ ended: true })
+		}
+
+		worker.once('message', onMessage)
+
+		worker.once('exit', onExit)
+	})
+}
+
+/** The answer of `worker` to `target`. */
+function ask(worker: ChildProcess, target: string): Promise<Next> {
+	const answer = next(worker)
+
+	worker.send(target)
+
+	return answer
+}

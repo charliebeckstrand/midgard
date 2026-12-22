@@ -110,7 +110,7 @@ export function fileHeaders(file: string, encoding: Encoding | undefined): Recor
 const ENCODINGS = ['br', 'gzip'] as const
 
 /** A content coding of the server. */
-type Encoding = (typeof ENCODINGS)[number]
+export type Encoding = (typeof ENCODINGS)[number]
 
 /**
  * The content coding of `file` for a request whose `Accept-Encoding` header is
@@ -204,9 +204,14 @@ export function bodyCache(limit: number) {
 const bodies = bodyCache(64 * 2 ** 20)
 
 /**
- * The content of `file`. An HTML file has `marks` on its root element, and the
- * font sources for a reader who has the font files of `fonts` ({@link serveFonts}).
+ * The HTML of a page for one reader: `marks` on its root element, and the font
+ * sources for a reader who has the font files of `fonts` ({@link serveFonts}).
  */
+export function pageContent(html: string, marks: RootMarks, fonts: ReadonlySet<string>): Buffer {
+	return Buffer.from(serveFonts(markRoot(html, marks), fonts))
+}
+
+/** The content of `file`. An HTML file is the page for the reader ({@link pageContent}). */
 async function readContent(
 	file: string,
 	marks: RootMarks,
@@ -216,7 +221,7 @@ async function readContent(
 
 	if (!file.endsWith('.html')) return data
 
-	return Buffer.from(serveFonts(markRoot(data.toString('utf8'), marks), fonts))
+	return pageContent(data.toString('utf8'), marks, fonts)
 }
 
 /** No marks on the root element. */
@@ -294,6 +299,15 @@ const LEVELS = {
  */
 export type Effort = keyof typeof LEVELS
 
+/** `data` in `encoding`, at the levels of `effort`. */
+export function compress(data: Buffer, encoding: Encoding, effort: Effort): Promise<Buffer> {
+	const level = LEVELS[effort][encoding]
+
+	return encoding === 'br'
+		? brotli(data, { params: { [constants.BROTLI_PARAM_QUALITY]: level } })
+		: gzipAsync(data, { level })
+}
+
 /**
  * The body of `file` in `encoding`, or as it is on the disk with no coding.
  * An HTML file has `marks` on its root element ({@link markRoot}). It also has
@@ -316,14 +330,8 @@ export async function readBody(
 
 	const key = `${encoding}:${effort}:${file}:${mtimeMs}:${size}:${file.endsWith('.html') ? `${marksKey(marks)}:${fontsKey(fonts)}` : ''}`
 
-	const level = LEVELS[effort][encoding]
-
 	return bodies(key, () =>
-		readContent(file, marks, fonts).then((data) =>
-			encoding === 'br'
-				? brotli(data, { params: { [constants.BROTLI_PARAM_QUALITY]: level } })
-				: gzipAsync(data, { level }),
-		),
+		readContent(file, marks, fonts).then((data) => compress(data, encoding, effort)),
 	)
 }
 

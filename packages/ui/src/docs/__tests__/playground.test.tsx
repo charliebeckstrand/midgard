@@ -11,6 +11,7 @@ import { highlight } from '../../__tests__/mocks/shiki.ts'
 import { writeRootDensity } from '../../core/density/steps.ts'
 import { ExamplePlayground } from '../kit/example/example-playground.tsx'
 import { ExampleState } from '../kit/example/example-state.tsx'
+import { FIELDS_ATTRIBUTE, PICKS_CLASS } from '../kit/picks-marks.ts'
 import type { BarrelApi } from '../plugin/api.ts'
 import type { ExampleCode, ExampleMeta } from '../plugin/examples.ts'
 
@@ -853,6 +854,43 @@ describe('the address of a playground', () => {
 		expect(onRecoverableError).not.toHaveBeenCalled()
 
 		expect(instanceProps()).toEqual({ max: 50 })
+	})
+
+	it('hydrates each field at the pick of the address on a page that the docs server rendered', () => {
+		stubIdle()
+
+		visit('/?max=50')
+
+		document.documentElement.classList.add(PICKS_CLASS)
+
+		onTestFinished(() => document.documentElement.classList.remove(PICKS_CLASS))
+
+		const page = (
+			<MemoryRouter initialEntries={['/?max=50']}>
+				<ExamplePlayground of={ThingPlayground} api={API} />
+			</MemoryRouter>
+		)
+
+		const markup = serverMarkup(page)
+
+		expect(markup.querySelector('[data-testid="instance"]')).toHaveTextContent('{"max":50}')
+
+		const { consoleError, onRecoverableError } = hydrate(attach(markup), page)
+
+		expect(consoleError).not.toHaveBeenCalled()
+
+		expect(onRecoverableError).not.toHaveBeenCalled()
+
+		expect(instanceProps()).toEqual({ max: 50 })
+	})
+
+	it('names its fields in the markup, so the docs server knows its picks', () => {
+		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} />)
+
+		expect(document.querySelector(`[${FIELDS_ATTRIBUTE}]`)).toHaveAttribute(
+			FIELDS_ATTRIBUTE,
+			'disabled max orientation',
+		)
 	})
 })
 
