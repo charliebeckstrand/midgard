@@ -259,7 +259,7 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 				}
 				focus={focus}
 				describePoint={describeCell}
-				describeTarget={(index) => ({ index, series: null, label: nameCell(index) })}
+				nameMark={nameCell}
 				onActivate={onCellClick ? reportCell : undefined}
 				selected={selectedCells}
 				className={className}

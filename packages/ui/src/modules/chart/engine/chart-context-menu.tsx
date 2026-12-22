@@ -22,6 +22,7 @@ import { chartFileName, rasterizeImage, readoutToCsv } from './chart-export'
 import type { ChartMenuDefaultKey } from './chart-menu-entries'
 import { NO_MENU_TARGET, chartMenuDefaultKeys, chartMenuEntries } from './chart-menu-entries'
 import { chartMenuName, chartMessages } from './chart-messages'
+import type { ChartMenuMark } from './context'
 import { ChartFullscreenContext } from './context'
 import type { ChartReadoutSource } from './types'
 import { resolveChartContextMenu, useChartMenuShown } from './use-chart-menu'
@@ -45,7 +46,7 @@ export type ChartContextMenuTarget = {
 	/**
 	 * The index in `series` of the series that holds the point, on a scatter. The points of a
 	 * scatter have no shared categories, so the series and {@link index} together name one
-	 * point. It is `null` on each other chart.
+	 * point. It is `null` on a chart that is not a scatter or a bubble chart.
 	 */
 	series: number | null
 	/**
@@ -198,40 +199,42 @@ export type ChartContextMenuProps = {
 	 */
 	fullscreen?: ReactElement
 	/**
-	 * Index of the mark under the pointer, or `null` off any mark. Reaches a
+	 * The mark that the menu opened on, or `null` off any mark. Reaches a
 	 * function-form `items` as the {@link ChartContextMenuTarget} it builds. The
 	 * host owns the hover state and passes it down, because this wrapper sits
 	 * outside `ChartHoverContext` (it wraps the provider) and cannot read it.
 	 * @internal
 	 */
-	targetIndex?: number | null
+	target?: ChartMenuMark | null
 	/**
-	 * The target at {@link targetIndex}, for a chart whose index does not index
-	 * the categories of {@link readout}. Absent, the target is the index, and its
-	 * label is the readout category at the index.
+	 * The text that names the mark at a target, for a chart whose index does not
+	 * index the categories of {@link readout}. Absent, the
+	 * {@link ChartContextMenuTarget} label is the readout category at the index.
 	 * @internal
 	 */
-	describeTarget?: (index: number) => ChartContextMenuTarget
+	nameTarget?: (index: number, series: number | null) => string | null
 	/** The chart, wrapped as the right-click surface. */
 	children: ReactNode
 }
 
 /**
- * The {@link ChartContextMenuTarget} at `index`: that of `describeTarget`, else
- * the index with the readout category at it.
+ * The {@link ChartContextMenuTarget} at `mark`. Its label comes from
+ * `nameTarget`, else from the readout category at the index.
  *
  * @internal
  */
 function menuTarget(
-	index: number | null,
-	describeTarget: ((index: number) => ChartContextMenuTarget) | undefined,
+	mark: ChartMenuMark | null,
+	nameTarget: ChartContextMenuProps['nameTarget'],
 	readout: ChartReadoutSource | null,
 ): ChartContextMenuTarget {
-	if (index === null) return NO_MENU_TARGET
+	if (mark === null) return NO_MENU_TARGET
 
-	if (describeTarget) return describeTarget(index)
+	const { index, series } = mark
 
-	return { index, series: null, label: readout?.()?.categories[index] ?? null }
+	const label = nameTarget ? nameTarget(index, series) : readout?.()?.categories[index]
+
+	return { index, series, label: label ?? null }
 }
 
 /** Fills the auto-height dialog's width at the chart's ratio, capped so it never runs taller than the viewport. @internal */
@@ -277,8 +280,8 @@ export function ChartContextMenu({
 	title,
 	label,
 	fullscreen,
-	targetIndex,
-	describeTarget,
+	target,
+	nameTarget,
 	children,
 }: ChartContextMenuProps) {
 	const [open, setOpen] = useState(false)
@@ -306,14 +309,12 @@ export function ChartContextMenu({
 	// that crosses no mark renders neither the host nor this component, because the
 	// hover lives in a store. Without the memo, each host render builds a
 	// function-form `items` again, with its icon elements, and discards it. The
-	// target object is made here, so the memo keys on the index that the host holds.
-	// Only a right-click on a mark sets the index, so the mount reads no readout.
+	// target object is made here, so the memo keys on the mark that the host holds.
+	// Only a right-click on a mark sets it, so the mount reads no readout.
 	const customItems = useMemo(
 		() =>
-			typeof items === 'function'
-				? items(menuTarget(targetIndex ?? null, describeTarget, readout))
-				: items,
-		[items, targetIndex, describeTarget, readout],
+			typeof items === 'function' ? items(menuTarget(target ?? null, nameTarget, readout)) : items,
+		[items, target, nameTarget, readout],
 	)
 
 	const includeLegend = options?.downloadLegend ?? true

@@ -25,6 +25,7 @@ import type { ChartContextMenuOptions } from '../engine/chart-context-menu'
 import { ChartContextMenu } from '../engine/chart-context-menu'
 import { ChartMenuButton } from '../engine/chart-menu-button'
 import { readoutCell, readoutRow, seriesValues } from '../engine/chart-series'
+import type { ChartMenuMark } from '../engine/context'
 import type { ChartReadout, DataKey } from '../engine/types'
 import { useChartMenuShown } from '../engine/use-chart-menu'
 
@@ -310,7 +311,7 @@ export function ChoroplethChart<T = never>(props: ChoroplethChartProps<T>) {
 	// menu cannot read it). Set once per right-click (never per hover), so the map's render isolation
 	// holds; the wrapping div's capture-phase reset clears it first, so an off-region right-click offers
 	// the whole-widget items alone.
-	const [menuRegion, setMenuRegion] = useState<number | null>(null)
+	const [menuRegion, setMenuRegion] = useState<ChartMenuMark | null>(null)
 
 	// A chart with no menu reports no region. The report gives the map a tab
 	// stop, and with no menu that stop would answer nothing.
@@ -329,7 +330,7 @@ export function ChoroplethChart<T = never>(props: ChoroplethChartProps<T>) {
 		(id: string) => {
 			const row = regionKey ? rowsByRegion(data, regionKey).get(id) : undefined
 
-			setMenuRegion(row === undefined ? null : data.lastIndexOf(row))
+			setMenuRegion(row === undefined ? null : { index: data.lastIndexOf(row), series: null })
 		},
 		[data, regionKey],
 	)
@@ -392,7 +393,7 @@ export function ChoroplethChart<T = never>(props: ChoroplethChartProps<T>) {
 			readout={readout}
 			title={title}
 			label={'aria-label' in map ? map['aria-label'] : undefined}
-			targetIndex={menuRegion}
+			target={menuRegion}
 			fullscreen={<ChoroplethChart {...props} />}
 		>
 			<div

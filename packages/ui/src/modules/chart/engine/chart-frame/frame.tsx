@@ -7,7 +7,6 @@ import { announce } from '../../../../core/announcer'
 import { cn } from '../../../../core/cn'
 import { dataAttr } from '../../../../core/data-attr'
 import { useStableEvent } from '../../../../hooks/use-stable-event'
-import type { Vec } from '../../../../plot/coords'
 import { legendBandRow } from '../../../../plot/legend/band'
 import type { ChartLegendPlacement } from '../../../../plot/legend/schema'
 import { legendAside } from '../../../../plot/legend/schema'
@@ -38,6 +37,7 @@ import type {
 	ChartEmphasis,
 	ChartHoverState,
 	ChartMarkRef,
+	ChartMenuMark,
 	ChartSelectionKey,
 	ChartTarget,
 } from '../context'
@@ -61,7 +61,7 @@ import type { ChartFrameBox } from '../use-chart-frame-sizing'
 import type { ChartCursorPoint, ChartFocusTargets } from '../use-chart-keyboard'
 import { useChartKeyboard } from '../use-chart-keyboard'
 import { useChartMenuReadsMark } from '../use-chart-menu'
-import { nearestPointIndex } from '../use-chart-pointer'
+import type { ChartMarkAt } from '../use-chart-pointer'
 
 /** The stable no-op the keyboard takes when its stops name no single series. @internal */
 function ignoreActiveSeries(_series: number | null): void {}
@@ -448,46 +448,59 @@ function useSeriesEmphasis(
 	return [held ? series : null, setFocus]
 }
 
-/** The stops that {@link keyMenuTarget} finds a point in. @internal */
-type KeyMenuStops = {
-	/** The points of each category ({@link ChartFocusTargets.points}). */
-	points: readonly (readonly Vec[])[] | undefined
-	/** The stop of a keyboard cursor that holds the readout. */
-	stop: number | undefined
-	/** The keys of the points, or `undefined` for a chart that targets its categories. */
-	key: ChartSelectionKey | undefined
+/**
+ * How a chart with no shared categories, such as a scatter, finds the one point
+ * that its context menu targets.
+ *
+ * @internal
+ */
+export type ChartMenuPoints = {
+	/** The row in `data` of a drawn mark, or `null` for a mark that draws nothing. */
+	row: (mark: ChartMarkRef) => number | null
+	/** The mark at a stop of the keyboard cursor. */
+	stop: (column: number, stop: number) => ChartMarkRef | null
+	/** The hit test of the pointer, for a readout that a pointer opened. */
+	at: ChartMarkAt
+}
+
+/** The menu target of `mark`, or of the hover `index` on a chart with shared categories. @internal */
+function menuMark(
+	index: number | null,
+	mark: ChartMarkRef | null,
+	points: ChartMenuPoints | undefined,
+): ChartMenuMark | null {
+	if (!points) return index === null ? null : { index, series: null }
+
+	const row = mark && points.row(mark)
+
+	return mark === null || row === null ? null : { index: row, series: mark.series }
 }
 
 /**
- * The index that the context menu of a key press targets: the category of the
+ * The mark that the context menu of a key press targets: the category of the
  * shown readout, which is that of the keyboard cursor. It is `null` with no
  * readout, so a per-mark menu item does not show. A menu that a pointer opens
  * takes its target from the mark under it ({@link ChartActions.targetMenu}).
  *
- * A chart that keys its points targets one point of that category. It is the one
- * at the `stop` of the keyboard cursor, else the one nearest the readout.
+ * With `points`, it is the one point at the `stop` of the keyboard cursor, or
+ * else the point that the hit test finds where the readout stands. `held` is the
+ * mark that the pointer lights, which wins where two discs overlap.
  *
  * @internal
  */
 function keyMenuTarget(
-	hover: ChartHoverState,
+	{ index, point, onData }: ChartHoverState,
 	snaps: boolean,
-	{ points, stop, key }: KeyMenuStops,
-): number | null {
-	const { index, point } = hover
+	points: ChartMenuPoints | undefined,
+	stop: number | undefined,
+	held: ChartMarkRef | null,
+): ChartMenuMark | null {
+	if (index === null || point === null || !(onData || snaps)) return null
 
-	if (index === null || !(hover.onData || snaps)) return null
+	const mark =
+		stop === undefined ? points?.at(point.x, point.y, held, index) : points?.stop(index, stop)
 
-	if (key === undefined) return index
-
-	const at = stop ?? (point && nearestPointIndex(points?.[index] ?? [], point))
-
-	return at === null ? null : key.stop(index, null, at)
-}
-
-/** The key of a mark that the pointer opens the menu on, or `null` off every mark. @internal */
-function markKey(mark: ChartMarkRef | null, key: ChartSelectionKey): number | null {
-	return mark === null || mark.datum === null ? null : key.mark(mark.series, mark.datum)
+	return menuMark(index, mark ?? null, points)
 }
 
 /** Props for {@link ChartFrame}; the accessible name spreads onto the `role="img"` plot region. @internal */
@@ -618,13 +631,18 @@ export type ChartFrameProps = AccessibleName & {
 	 */
 	describePoint?: (index: number, series: number | null, stop: number) => string | null
 	/**
-	 * The context-menu target ({@link ChartContextMenuTarget}) at a hover index, or
-	 * at a key of {@link selectionKey} where the chart gives one. It is for a chart
-	 * whose hover index does not index {@link readout}'s categories. Absent, the
-	 * target is the index and the readout category at it. The heatmap names one
-	 * cell with it, and the scatter one point.
+	 * The text that names the mark at a context-menu target, for its label
+	 * ({@link ChartContextMenuTarget}), for a chart whose hover index does not index
+	 * {@link readout}'s categories. Absent, the label is the readout category at the
+	 * index. The heatmap names one cell with it. The scatter names one point, by its
+	 * row and its series.
 	 */
-	describeTarget?: (key: number) => ChartContextMenuTarget
+	nameMark?: (index: number, series: number | null) => string | null
+	/**
+	 * Finds the one point that the context menu targets, for a chart whose points
+	 * have no shared categories. Absent, the menu targets the hover index.
+	 */
+	menuPoints?: ChartMenuPoints
 	/**
 	 * The keyboard cursor emphasizes the series it lands on (`null` off any), in
 	 * the same channel as the legend. The marks then recede the rest and the
@@ -652,8 +670,7 @@ export type ChartFrameProps = AccessibleName & {
 	selected?: ReadonlySet<number> | null
 	/**
 	 * The keys of {@link selected}, for a chart whose selection names data points
-	 * by another key than the hover index, such as a scatter. The context menu
-	 * targets the point at the same key. Absent, a mark keys
+	 * by another key than the hover index, such as a scatter. Absent, a mark keys
 	 * on its datum and a keyboard stop on its hover index.
 	 */
 	selectionKey?: ChartSelectionKey
@@ -855,7 +872,8 @@ export function ChartFrame({
 	focus,
 	describeReference,
 	describePoint,
-	describeTarget,
+	nameMark,
+	menuPoints,
 	keyboardEmphasis = false,
 	onActivate,
 	selected = null,
@@ -890,10 +908,8 @@ export function ChartFrame({
 	// menu item immediately leaves the plot and clears the hover; a live read would recompute the items
 	// mid-interaction and drop the per-mark entry the user is about to click.
 	//
-	// Held as the bare index so React can bail on a repeat right-click over the same mark (or on plot
-	// padding twice, where it stays null). `ChartContextMenu` takes the index and mints the target
-	// object a function-form `items` receives.
-	const [menuIndex, setMenuIndex] = useState<number | null>(null)
+	// `ChartContextMenu` takes the mark and mints the target object a function-form `items` receives.
+	const [menuTarget, setMenuTarget] = useState<ChartMenuMark | null>(null)
 
 	// The rule that a legend chip points at.
 	const [pointerReference, setPointerReference] = useState<number | null>(null)
@@ -925,7 +941,7 @@ export function ChartFrame({
 	const keyHeld = useRef(false)
 
 	const targetMenu = useStableEvent((index: number | null, mark: ChartMarkRef | null) =>
-		setMenuIndex(selectionKey ? markKey(mark, selectionKey) : index),
+		setMenuTarget(menuMark(index, mark, menuPoints)),
 	)
 
 	// The setters keep their identity, so the value does too.
@@ -1176,13 +1192,15 @@ export function ChartFrame({
 			// A menu key fires the event at the focused plot region itself. Any other event starts
 			// with no target, and the mark under its point then sets one.
 			onContextMenuCapture={(event) =>
-				setMenuIndex(
+				setMenuTarget(
 					event.target === ref.current
-						? keyMenuTarget(hoverStore.get(), snap != null, {
-								points: focus?.points,
-								stop: keyHeld.current ? cursorPoint?.stop : undefined,
-								key: selectionKey,
-							})
+						? keyMenuTarget(
+								hoverStore.get(),
+								snap != null,
+								menuPoints,
+								keyHeld.current ? cursorPoint?.stop : undefined,
+								targetMark(pointed),
+							)
 						: null,
 				)
 			}
@@ -1283,8 +1301,8 @@ export function ChartFrame({
 			fullscreen={fullscreen}
 			// The frame owns the hover store, and this wrapper sits outside `ChartHoverContext` (it wraps
 			// the provider), so the right-clicked mark travels down as a prop for a per-mark menu item.
-			targetIndex={menuIndex}
-			describeTarget={describeTarget}
+			target={menuTarget}
+			nameTarget={nameMark}
 		>
 			{chartRoot}
 		</ChartContextMenu>

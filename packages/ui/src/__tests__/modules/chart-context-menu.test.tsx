@@ -5,9 +5,11 @@ import type {
 	ChartHeaderActionsProps,
 	ChoroplethChartSeries,
 	HeatmapChartSeries,
+	ScatterChartProps,
 } from '../../modules/chart'
 import {
 	BarChart,
+	BubbleChart,
 	ChartHeaderActions,
 	ChoroplethChart,
 	HeatmapChart,
@@ -550,7 +552,7 @@ describe('Chart context menu', () => {
 
 			function scatter(
 				items: ReturnType<typeof drillItems>,
-				props: { data?: typeof points; tooltip?: { trigger: 'click' } } = {},
+				props: Partial<ScatterChartProps<(typeof points)[number]>> = {},
 			) {
 				return (
 					<ScatterChart
@@ -645,6 +647,108 @@ describe('Chart context menu', () => {
 				fireEvent.contextMenu(getSlot(container, 'chart-plot'))
 
 				expect(items).toHaveBeenLastCalledWith(ROW_OF_B)
+			})
+
+			it('keeps the target of an open menu when a series arrives', () => {
+				const items = drillItems()
+
+				const { container, rerender } = renderUI(scatter(items))
+
+				const { hit, at } = onB(container)
+
+				fireEvent.contextMenu(hit, at)
+
+				rerender(
+					scatter(items, {
+						series: [
+							{ xKey: 'x', yKey: 'a', yName: 'A' },
+							{ xKey: 'x', yKey: 'b', yName: 'B' },
+							{ xKey: 'x', yKey: 'a', yName: 'C' },
+						],
+					}),
+				)
+
+				expect(items.mock.calls.filter(([{ index }]) => index !== null).at(-1)).toEqual([ROW_OF_B])
+			})
+
+			it('tells two points at one place apart', () => {
+				const items = drillItems()
+
+				const { container } = renderUI(
+					scatter(items, { data: [{ x: 5, a: 20, b: 20 }], tooltip: { trigger: 'click' } }),
+				)
+
+				const plot = getSlot(container, 'chart-plot')
+
+				const { hit, at } = onB(container)
+
+				// The pointer reads the disc that draws on top.
+				fireEvent.click(hit, at)
+
+				fireEvent.contextMenu(plot)
+
+				expect(items).toHaveBeenLastCalledWith({ index: 0, series: 1, label: '5, B: 20' })
+
+				fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+
+				// The keyboard stops at each of the two, in the order of the series.
+				fireEvent.keyDown(plot, { key: 'Home' })
+
+				fireEvent.contextMenu(plot)
+
+				const first = items.mock.lastCall?.[0]
+
+				fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+
+				fireEvent.keyDown(plot, { key: 'ArrowUp' })
+
+				fireEvent.contextMenu(plot)
+
+				expect([first?.series, items.mock.lastCall?.[0].series].sort()).toEqual([0, 1])
+			})
+
+			it('targets the bubble that the pointer is on, not the nearer center', () => {
+				const items = drillItems()
+
+				// One x, with a wide bubble and a small bubble above it.
+				const { container } = renderUI(
+					<BubbleChart
+						aria-label="Load"
+						data={[
+							{ x: 5, y: 50, size: 100 },
+							{ x: 5, y: 63, size: 1 },
+							{ x: 9, y: 0, size: 1 },
+							{ x: 1, y: 100, size: 1 },
+						]}
+						series={[{ xKey: 'x', yKey: 'y', sizeKey: 'size', yName: 'Y' }]}
+						width={400}
+						tooltip={{ trigger: 'click' }}
+						contextMenu={{ items }}
+					/>,
+				)
+
+				const hit = getSlot(container, 'chart-hit')
+
+				// The discs draw in the order of the rows.
+				const [wide, small] = container.querySelectorAll('circle')
+
+				const read = (disc: Element | undefined, name: string) => Number(disc?.getAttribute(name))
+
+				const edge = read(wide, 'cy') - read(wide, 'r') + 1
+
+				// The point is on the wide bubble, and the small center is the nearer one.
+				expect(edge - read(small, 'cy')).toBeLessThan(read(wide, 'cy') - edge)
+
+				const at = {
+					clientX: read(wide, 'cx') - Number(hit.getAttribute('x')),
+					clientY: edge - Number(hit.getAttribute('y')),
+				}
+
+				fireEvent.click(hit, at)
+
+				fireEvent.contextMenu(getSlot(container, 'chart-plot'))
+
+				expect(items).toHaveBeenLastCalledWith(expect.objectContaining({ index: 0, series: 0 }))
 			})
 
 			it('targets nothing off every point', () => {
