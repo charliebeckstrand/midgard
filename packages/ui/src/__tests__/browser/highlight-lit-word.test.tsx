@@ -6,6 +6,7 @@ import type { HighlightProps, HighlightWord } from '../../components/highlight'
 import { Highlight, HighlightText } from '../../components/highlight'
 import { k as highlight } from '../../recipes/kata/highlight'
 import { act, allBySlot, getSlot, renderUI, waitFor } from '../helpers'
+import { readParagraph } from './helpers/selection'
 
 /** The box of the glyphs of `word`, with no padding of its box and with no mark. */
 function glyphs(word: Node): DOMRect {
@@ -14,6 +15,20 @@ function glyphs(word: Node): DOMRect {
 	range.selectNodeContents(word.lastChild as Node)
 
 	return range.getBoundingClientRect()
+}
+
+/** Expects the `::before` of `mark`, which is invisible, to paint its box, its colors, and its corners. */
+function expectPainted(mark: Element) {
+	const read = (pseudo?: string) => {
+		const { width, height, borderRadius, backgroundColor, outline, outlineOffset } =
+			getComputedStyle(mark, pseudo)
+
+		return { width, height, borderRadius, backgroundColor, outline, outlineOffset }
+	}
+
+	expect(read('::before')).toEqual(read())
+
+	expect(getComputedStyle(mark, '::before').visibility).toBe('visible')
 }
 
 /** Renders `content` in a Highlight of `words`, and lights the word at `time`. */
@@ -84,6 +99,8 @@ describe('the lit word of a Highlight (real browser)', () => {
 			const mark = getSlot(lit, 'mark')
 
 			expect(getComputedStyle(mark).backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
+
+			expectPainted(mark)
 
 			// The mark paints under the text of its word.
 			expect(getComputedStyle(mark).zIndex).toBe('-1')
@@ -213,6 +230,8 @@ describe('the lit word of a Highlight (real browser)', () => {
 			await userEvent.hover(and)
 
 			const cue = place()
+
+			expectPainted(and.firstElementChild as Element)
 
 			// The cue is not a Mark, so it does not travel.
 			expect(allBySlot(and, 'mark')).toHaveLength(0)
@@ -358,13 +377,38 @@ describe('the lit word of a Highlight (real browser)', () => {
 		expect(media.play).toHaveBeenCalledOnce()
 	})
 
-	it('keeps the selection of a triple click', async () => {
+	it('selects the paragraph on a triple click of a word that shows its cue', async () => {
 		const { words } = renderPressable()
 
-		await userEvent.tripleClick(words[1] as HTMLElement)
+		const word = words[1] as HTMLElement
 
-		expect(String(window.getSelection())).toContain('slow and steady')
+		// The cue shows before the first press, as it does for a reader.
+		await userEvent.hover(word)
+
+		expect(word.childElementCount).toBe(1)
+
+		await userEvent.tripleClick(word)
+
+		expect(String(window.getSelection())).toContain('slow and steady caption')
 	})
+
+	it.each(['outline', 'underline'] as const)(
+		'selects the paragraph past a lit word with the %s, also when the word breaks',
+		(variant) => {
+			const { words } = renderLit(
+				[{ text: 'mother-in-law', start: 0, end: 1 }],
+				0.5,
+				<p className="w-16">
+					<HighlightText text="slow mother-in-law steady" />
+				</p>,
+				variant,
+			)
+
+			expect(allBySlot(words[1] as HTMLElement, 'mark').length).toBeGreaterThan(1)
+
+			expect(words.map(readParagraph)).toEqual(words.map(() => 'slow mother-in-law steady'))
+		},
+	)
 
 	it('keeps the selection of a double click on a word that does not play', async () => {
 		const { view } = renderPressable({ media: null })
