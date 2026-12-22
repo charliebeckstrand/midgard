@@ -766,6 +766,99 @@ describe('Chart context menu', () => {
 				expect(items).toHaveBeenLastCalledWith(ROW_OF_B)
 			})
 
+			it('targets the second point of a series at one x', () => {
+				const items = drillItems()
+
+				const { container } = renderUI(
+					scatter(items, {
+						data: [
+							{ x: 5, a: 20, b: null },
+							{ x: 5, a: 60, b: null },
+							{ x: 9, a: null, b: 80 },
+						],
+					}),
+				)
+
+				const plot = getSlot(container, 'chart-plot')
+
+				fireEvent.keyDown(plot, { key: 'Home' })
+
+				fireEvent.keyDown(plot, { key: 'ArrowUp' })
+
+				fireEvent.contextMenu(plot)
+
+				expect(items).toHaveBeenLastCalledWith({ index: 1, series: 0, label: '5, A: 60' })
+			})
+
+			it('targets the second of two rows at one place', () => {
+				const items = drillItems()
+
+				const { container } = renderUI(
+					scatter(items, {
+						data: [
+							{ x: 5, a: 20, b: null },
+							{ x: 5, a: 20, b: null },
+						],
+					}),
+				)
+
+				const plot = getSlot(container, 'chart-plot')
+
+				fireEvent.keyDown(plot, { key: 'Home' })
+
+				fireEvent.keyDown(plot, { key: 'ArrowUp' })
+
+				fireEvent.contextMenu(plot)
+
+				expect(items).toHaveBeenLastCalledWith({ index: 1, series: 0, label: '5, A: 20' })
+			})
+
+			describe('with a pinned point that new data moves', () => {
+				const high = { x: 5, a: 80, b: 40 }
+
+				const low = { x: 1, a: 0, b: null }
+
+				const top = (a: number) => ({ x: 9, a, b: null })
+
+				/** Pins the point of B, gives the chart `next`, and opens the menu by the key. */
+				function pinB(next: ((typeof points)[number] | typeof high)[]) {
+					const items = drillItems()
+
+					const pinned = { tooltip: { trigger: 'click' } } as const
+
+					const { container, rerender } = renderUI(
+						scatter(items, { ...pinned, data: [high, low, top(100)] }),
+					)
+
+					const { hit, at } = onB(container)
+
+					fireEvent.click(hit, at)
+
+					rerender(scatter(items, { ...pinned, data: next }))
+
+					fireEvent.contextMenu(getSlot(container, 'chart-plot'))
+
+					return items
+				}
+
+				it('goes with the point, not to the point that takes its place', () => {
+					// The longer axis brings A to the old place of B.
+					expect(pinB([high, low, top(200)])).toHaveBeenLastCalledWith({
+						index: 0,
+						series: 1,
+						label: '5, B: 40',
+					})
+				})
+
+				it('goes to the other point of its x when the point leaves', () => {
+					expect(pinB([{ ...high, b: null }, low, top(100)])).toHaveBeenLastCalledWith({
+						index: 0,
+						series: 0,
+						label: '5, A: 80',
+					})
+				})
+			})
+
 			it('keeps the point of a pinned readout when the mouse moves to a disc over it', () => {
 				const items = drillItems()
 

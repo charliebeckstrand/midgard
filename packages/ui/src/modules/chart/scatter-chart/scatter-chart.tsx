@@ -577,6 +577,12 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 
 	const pointAt = scatterPointAt(allMarks, indices, rails?.snap ? snapStops : null)
 
+	const markPoint = (mark: ChartMarkRef) => {
+		const disc = heldDisc(mark, indices)
+
+		return (disc && allMarks[disc.series]?.[disc.datum]) ?? null
+	}
+
 	const focus = cartesianFocus(bandPositions, snapColumns, 'vertical', undefined, stopSeries)
 
 	const { show: showTooltip, trigger } = resolveTooltip(tooltip)
@@ -667,7 +673,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 				markAt={pointAt}
 				columnAt={columnAt}
 				trigger={trigger}
-				pins={() => ({ keys: uniqueXs.map(String), points: focus.points })}
+				pins={() => ({ keys: uniqueXs.map(String), points: focus.points, markPoint })}
 				onPointClick={reportPoint}
 			/>
 		</ChartFrame>

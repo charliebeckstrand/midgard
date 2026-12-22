@@ -110,14 +110,18 @@ function stopCursor(targets: ChartFocusTargets, category: number, value: number)
 }
 
 /**
- * The value lane a cursor takes at `category`. That is the stop of the cursor's
- * series where the series has one there. Else it is the cursor's own lane,
- * clamped to the stop count. A gap in an earlier series therefore never moves
- * the cursor onto another series. @internal
+ * The value lane a cursor takes at `category`. That is its own lane where the
+ * lane is a stop of the cursor's series: a scatter gives one series two stops at
+ * one x. Else it is the first stop of the series there. With no such stop, it is
+ * the cursor's own lane, clamped to the stop count. A gap in an earlier series
+ * therefore never moves the cursor onto another series. @internal
  */
 function laneAt(targets: ChartFocusTargets, category: number, cursor: ChartCursor): number {
-	const own =
-		cursor.series === undefined ? -1 : (targets.series?.[category]?.indexOf(cursor.series) ?? -1)
+	const lanes = targets.series?.[category]
+
+	if (cursor.series !== undefined && lanes?.[cursor.value] === cursor.series) return cursor.value
+
+	const own = cursor.series === undefined ? -1 : (lanes?.indexOf(cursor.series) ?? -1)
 
 	return own === -1 ? clamp(cursor.value, 0, pointCount(targets, category) - 1) : own
 }
@@ -452,13 +456,14 @@ export function moveCursor(
  */
 type ResolvedStop = { live: ChartCursor; anchor: Vec | null; series: number | null }
 
-/** Whether two resolved stops sit on one point or rule, in one category, on one series. @internal */
+/** Whether two resolved stops are one stop of one category, on one point or rule and one series. @internal */
 function sameStop(prev: ResolvedStop | null, next: ResolvedStop | null): boolean {
 	if (prev === null || next === null) return prev === next
 
 	return (
 		samePoint(prev.anchor, next.anchor) &&
 		prev.live.category === next.live.category &&
+		prev.live.value === next.live.value &&
 		prev.live.reference === next.live.reference &&
 		prev.series === next.series
 	)
