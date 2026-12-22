@@ -86,4 +86,20 @@ describe('Timeline rails (real browser)', () => {
 			)
 		},
 	)
+
+	it('starts the rail into a horizontal item at the edge of the item', () => {
+		const container = long('horizontal', null)
+
+		const item = present(items(getSlot(container, 'timeline'))[1], 'item')
+
+		const marker = present(item.querySelector('[data-slot=timeline-marker]'), 'marker')
+
+		const inset = marker.getBoundingClientRect().left - item.getBoundingClientRect().left
+
+		expect(inset).toBeGreaterThan(2)
+
+		expect(Number.parseFloat(getComputedStyle(marker, '::before').width)).toBeGreaterThanOrEqual(
+			inset,
+		)
+	})
 })
