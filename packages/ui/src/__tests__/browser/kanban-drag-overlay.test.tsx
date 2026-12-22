@@ -7,7 +7,7 @@ import {
 	KanbanColumn,
 	KanbanColumnBody,
 } from '../../modules/kanban'
-import { present, renderUI } from '../helpers'
+import { getSlot, present, renderUI } from '../helpers'
 import { getCenter } from '../helpers/geometry/box'
 import { drag } from './helpers/drag'
 
@@ -81,6 +81,32 @@ describe('Kanban drag overlay (real browser)', () => {
 			.toBe(true)
 
 		await expect.poll(() => overlay()?.textContent).toBe('a in done')
+
+		await held.release()
+	})
+
+	it('raises the clone with a shadow, and keeps the text of the card legible', async () => {
+		const { container } = renderUI(<Board initial={[{ id: 'todo', items: [{ id: 'a' }] }]} />)
+
+		const card = present(container.querySelector('[data-card-id="a"]'), 'card')
+
+		const rest = getComputedStyle(card).boxShadow
+
+		const handle = getSlot(card, 'kanban-card-handle')
+
+		const from = getCenter(handle)
+
+		const held = await drag(handle, from, [{ x: from.x, y: from.y + 20 }])
+
+		await expect.poll(() => document.querySelector('[data-overlay="true"]')).not.toBeNull()
+
+		const { boxShadow, opacity } = getComputedStyle(
+			present(document.querySelector('[data-overlay="true"]'), 'clone'),
+		)
+
+		expect(boxShadow).not.toBe(rest)
+
+		expect(Number(opacity)).toBeGreaterThanOrEqual(0.9)
 
 		await held.release()
 	})
