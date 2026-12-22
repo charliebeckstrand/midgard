@@ -9,12 +9,12 @@ import { frames, present, renderUI, waitFor } from '../helpers'
  */
 
 /** A list in a box of a fixed height, which holds the list at its bottom edge. */
-function Frame() {
+function Frame({ enabled = true }: { enabled?: boolean }) {
 	const scrollerRef = useRef<HTMLDivElement>(null)
 
 	const listRef = useRef<HTMLDivElement>(null)
 
-	const getScrollElement = useCallback(() => scrollerRef.current, [])
+	const getScrollElement = useCallback(() => (enabled ? scrollerRef.current : null), [enabled])
 
 	const margin = useVirtualScrollMargin(listRef, getScrollElement)
 
@@ -49,6 +49,26 @@ async function setup() {
 }
 
 describe('useVirtualScrollMargin', () => {
+	it('measures when a list that did not window starts to window', () => {
+		const { container, rerender } = renderUI(<Frame enabled={false} />)
+
+		const list = present(container.querySelector<HTMLElement>('[data-testid="list"]'), 'list')
+
+		expect(list.dataset.margin).toBe('0')
+
+		rerender(<Frame enabled />)
+
+		expect(list.dataset.margin).toBe('150')
+	})
+
+	it('takes a change of one pixel', async () => {
+		const { above, list } = await setup()
+
+		above.style.height = '51px'
+
+		await waitFor(() => expect(list.dataset.margin).toBe('151'))
+	})
+
 	it('measures again when only a box above the parent of the list grows', async () => {
 		const { above, list } = await setup()
 
