@@ -1,8 +1,9 @@
+import type { NavBarProps } from 'ui/nav'
 import { NavBar, NavItem, NavList } from 'ui/nav'
 
-export default function NavBarExample() {
+export default function NavBarExample({ variant }: Pick<NavBarProps, 'variant'>) {
 	return (
-		<NavBar aria-label="Main">
+		<NavBar variant={variant} aria-label="Main">
 			<NavList>
 				<NavItem current>Home</NavItem>
 				<NavItem>About</NavItem>
