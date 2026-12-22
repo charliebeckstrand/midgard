@@ -91,8 +91,10 @@ export type SparklineProps = AccessibleName &
 		 */
 		animate?: boolean
 		/**
-		 * Line stroke width in px, held between 1 and 4. A thinner line breaks up
-		 * at the smallest step. A thicker line fills the dips of a busy series.
+		 * Line stroke width, held between 1 and 4. It is in px at the `md` step and
+		 * in a box with a fixed size. Each other step scales it with the drawing, so
+		 * a width of 2 draws at 1 px at `xs`. A thinner line breaks up at the
+		 * smallest step. A thicker line fills the dips of a busy series.
 		 * @minimum 1
 		 * @maximum 4
 		 * @defaultValue 1.5
