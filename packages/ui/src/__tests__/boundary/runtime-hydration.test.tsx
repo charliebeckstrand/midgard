@@ -167,8 +167,7 @@ describe('calendar server markup across a zone difference', () => {
 describe('chart server markup across a zone difference', () => {
 	const DAYS = [1, 2, 3, 4]
 
-	// The dates that read the same calendar days on the two sides. An instant can
-	// fall on two days, so a page of instants must set the zone.
+	// Each shape of a date reads the same calendar days on the two sides.
 	const SHAPES = {
 		'day strings': () => DAYS.map((day) => `2026-01-0${day}`),
 		'wall times': () => DAYS.map((day) => `2026-01-0${day}T09:30`),
@@ -189,10 +188,50 @@ describe('chart server markup across a zone difference', () => {
 		expect(consoleError).not.toHaveBeenCalled()
 	}
 
-	it.each(Object.entries(SHAPES))(
+	// Two hours into each day in UTC is the day before in Los Angeles, so the
+	// first date moves to the year before.
+	const INSTANTS = () => DAYS.map((day) => new Date(Date.UTC(2026, 0, day, 2)))
+
+	it.each(Object.entries({ ...SHAPES, instants: INSTANTS }))(
 		'hydrates horizontal categories of %s with no mismatch',
 		(_, dates) => {
 			expectAgreement(() => <BarChart {...chart(dates)} orientation="horizontal" />)
+		},
+	)
+
+	it('hydrates date categories in another runtime locale with no mismatch', () => {
+		const { onRecoverableError, consoleError } = hydrateAcrossRuntimes(
+			() => <BarChart {...chart(SHAPES['day strings'])} orientation="horizontal" />,
+			toClientLocale,
+		)
+
+		expect(onRecoverableError).not.toHaveBeenCalled()
+
+		expect(consoleError).not.toHaveBeenCalled()
+	})
+
+	it.each(['horizontal', 'vertical'] as const)(
+		'hydrates %s date categories in the year after the server render with no mismatch',
+		(orientation) => {
+			const element = () => (
+				<LocaleProvider locale="en-US" timeZone="UTC">
+					<BarChart {...chart(SHAPES['day strings'])} orientation={orientation} />
+				</LocaleProvider>
+			)
+
+			vi.useFakeTimers({ now: Date.UTC(2026, 11, 20), toFake: ['Date'] })
+
+			onTestFinished(() => {
+				vi.useRealTimers()
+			})
+
+			const { onRecoverableError, consoleError } = hydrateAcrossRuntimes(element, () => {
+				vi.setSystemTime(Date.UTC(2027, 0, 5))
+			})
+
+			expect(onRecoverableError).not.toHaveBeenCalled()
+
+			expect(consoleError).not.toHaveBeenCalled()
 		},
 	)
 

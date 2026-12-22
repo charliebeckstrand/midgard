@@ -36,6 +36,8 @@ type CategoryDates = {
 	locale: string | undefined
 	/** IANA zone that the dates read in; `undefined` falls back to the runtime zone. */
 	timeZone: string | undefined
+	/** The year that a plain date reads without; see {@link dateCategoryFormat}. */
+	referenceYear?: null
 }
 
 /**
@@ -77,7 +79,7 @@ export function resolveCategories<T>(
 	// A time axis is dated by its type, so only a plain axis reads its values.
 	const plainDates = timeAxis
 		? null
-		: dateCategoryFormat(rawValues, undefined, dates?.locale, dates?.timeZone)
+		: dateCategoryFormat(rawValues, dates?.referenceYear, dates?.locale, dates?.timeZone)
 
 	const categoryFormat = formatCategory ?? dateFormat(timeAxis, plainDates, dates, times)
 

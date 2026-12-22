@@ -1110,12 +1110,15 @@ export function useChartCartesian<T>(
 	// closures, and the frame runs its step search once for the mount.
 	const prepainted = usePrepaint(frame.width, !hydrated && frameAt !== null)
 
-	// A date label draws no text before the hydration, but it takes its room in
-	// the layout, so the plot does not move when the text shows.
+	// A plain date draws no text before the hydration, but it takes its room in
+	// the layout, so the plot does not move when the text shows. The clock and
+	// the zone decide if the text shows a year, and they can differ between the
+	// server and the browser. Thus the room holds the month and the day only,
+	// and with no locale from the provider it holds the text of one locale.
 	const prepaintSource = () => {
-		if (!dated) return source
+		if (!dated || timeAxis) return source
 
-		const dates = { locale, timeZone }
+		const dates = { locale: locale ?? 'en-US', timeZone, referenceYear: null }
 
 		const { categories } = resolveCategories(data, xKey, timeAxis, axes.x?.format, dates, times)
 

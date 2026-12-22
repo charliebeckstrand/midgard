@@ -374,8 +374,11 @@ const TEXT: Record<string, ReactElement> = {
 	),
 }
 
+// The labels of the current year show no year.
+const YEAR = new Date().getFullYear()
+
 const DATES = Array.from({ length: 8 }, (_, index) => ({
-	day: `2026-01-${String(index + 5).padStart(2, '0')}`,
+	day: `${YEAR}-01-${String(index + 5).padStart(2, '0')}`,
 	orders: 200 + ((index * 137) % 500),
 }))
 

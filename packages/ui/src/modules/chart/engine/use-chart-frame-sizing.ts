@@ -299,7 +299,7 @@ function figurePlotHeight(height: number, figureHeight: number, chrome: ChartChr
 type FramePolicyInput = SparkSizing & {
 	/** A `beside` panel bands beside the plot in a figure that carries the ratio. */
 	beside: boolean
-	/** The measured box ({@link usePlotFrame}). */
+	/** The measured box ({@link usePlotFrame}), or the box of {@link boxAt} before the measure. */
 	box: {
 		width: number
 		height: number
