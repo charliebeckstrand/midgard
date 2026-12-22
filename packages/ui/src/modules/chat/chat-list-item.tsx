@@ -1,11 +1,12 @@
 'use client'
 
-import type { HTMLAttributes, MouseEvent, ReactNode } from 'react'
+import type { HTMLAttributes, MouseEvent, ReactNode, Ref } from 'react'
 import { useRef } from 'react'
 import { useNavItem } from '../../components/nav/use-nav-item'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
+import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { useTruncation } from '../../hooks/use-truncation'
 import { useLink } from '../../primitives/link/context'
@@ -90,8 +91,11 @@ export type ChatListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title' | 'onS
  * description. The preview has no tooltip: the conversation shows the message.
  *
  * The open conversation (`current`) gets `aria-current` and a `Mark` that
- * travels between rows as the selection moves, as `SidebarItem` does. The
- * mark travels only from a mark of the nearest `MarkScope`. {@link ChatList}
+ * travels between rows as the selection moves, as `SidebarItem` does. A press
+ * on the row dips the mark. A row that becomes current after its mount scrolls
+ * into view in its nearest scroll container. A row that is current at its
+ * mount does not scroll, because the list has no scroll container of its own.
+ * The mark travels only from a mark of the nearest `MarkScope`. {@link ChatList}
  * opens one, so its rows travel to each other and not from a mark outside the
  * list. On the mark, the preview takes the muted ink of the mark, which
  * clears 4.5:1 on its fill.
@@ -112,6 +116,9 @@ export function ChatListItem({
 	closeOnSelect,
 	actions,
 	className,
+	onPointerDown,
+	onPointerUp,
+	onPointerLeave,
 	...props
 }: ChatListItemProps) {
 	const { component: LinkComponent } = useLink()
@@ -127,8 +134,10 @@ export function ChatListItem({
 		: undefined
 
 	const {
+		ref: itemRef,
 		current: isCurrent,
 		ariaCurrent,
+		indicator: { ref: indicatorRef, tapHandlers },
 		handleClick,
 	} = useNavItem({ current, href, closeOnClick: closeOnSelect, onClick: select })
 
@@ -202,6 +211,15 @@ export function ChatListItem({
 	return (
 		<Wrapper
 			{...props}
+			ref={itemRef as Ref<HTMLLIElement & HTMLDivElement>}
+			onPointerDown={composeEventHandlers(onPointerDown, tapHandlers.onPointerDown)}
+			// The release always runs, so a dip never stays on the mark.
+			onPointerUp={composeEventHandlers(onPointerUp, tapHandlers.onPointerUp, {
+				checkForDefaultPrevented: false,
+			})}
+			onPointerLeave={composeEventHandlers(onPointerLeave, tapHandlers.onPointerLeave, {
+				checkForDefaultPrevented: false,
+			})}
 			// The keyboard navigation of ChatList selects the anchor, so it comes after the spread.
 			data-slot="chat-list-item"
 			data-current={dataAttr(isCurrent)}
@@ -219,7 +237,7 @@ export function ChatListItem({
 				</div>
 			)}
 
-			{isCurrent && <Mark className={slots.indicator} />}
+			{isCurrent && <Mark ref={indicatorRef} className={slots.indicator} />}
 		</Wrapper>
 	)
 }

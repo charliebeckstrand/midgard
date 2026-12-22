@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Nav, NavItem, NavList } from '../../components/nav'
+import { ChatList, ChatListItem } from '../../modules/chat'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { renderUI, screen } from '../helpers'
 import '../setup/lazy-modules'
@@ -27,6 +28,17 @@ const navItems = (current: string) => (
 	</Nav>
 )
 
+/** A chat list of three rows, with `current` as the current row. */
+const chatRows = (current: string) => (
+	<ChatList aria-label="Conversations">
+		{['Routes', 'Depot', 'Fuel'].map((title) => (
+			<ChatListItem key={title} title={title} current={title === current} onSelect={() => {}} />
+		))}
+	</ChatList>
+)
+
+beforeEach(() => vi.mocked(scrollWithin).mockClear())
+
 describe('the scroll of a nav item', () => {
 	it('scrolls an item into view when it becomes current, and not at its mount', () => {
 		const { rerender } = renderUI(navItems('Settings'))
@@ -40,6 +52,19 @@ describe('the scroll of a nav item', () => {
 
 		expect(scrollWithin).toHaveBeenCalledWith(
 			screen.getByRole('button', { name: 'Help' }).closest('li'),
+			{ block: 'nearest' },
+		)
+	})
+
+	it('scrolls a chat row into view when it becomes current, and not at its mount', () => {
+		const { rerender } = renderUI(chatRows('Routes'))
+
+		expect(scrollWithin).not.toHaveBeenCalled()
+
+		rerender(chatRows('Fuel'))
+
+		expect(scrollWithin).toHaveBeenCalledExactlyOnceWith(
+			screen.getByRole('button', { name: 'Fuel' }).closest('li'),
 			{ block: 'nearest' },
 		)
 	})
