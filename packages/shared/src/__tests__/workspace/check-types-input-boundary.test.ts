@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { workspaceRoot } from './roots'
 
-// The `vitest.config.ts` of each package imports `vitest.shared.mts` of the
+// The `vitest.config.ts` of each package reaches `vitest.shared.mts` of the
 // root, so `tsc` checks that file in each project. Turbo replays an old pass of
 // `check-types` when no input changed. Without the file in the inputs, a type
 // error in it passes the gate. A package that sets its own `inputs` replaces
