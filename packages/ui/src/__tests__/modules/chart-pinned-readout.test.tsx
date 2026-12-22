@@ -73,6 +73,29 @@ describe('a pinned readout', () => {
 		expect(anchorX(container)).toBeLessThan(before)
 	})
 
+	it('goes with its category where the labels of two categories read the same', () => {
+		const chart = (data: (typeof Q1)[]) => (
+			<BarChart
+				aria-label="Revenue by quarter"
+				data={data}
+				series={[{ xKey: 'quarter', yKey: 'revenue', yName: 'Revenue' }]}
+				axes={{ x: { format: () => 'Quarter' } }}
+				width={400}
+				tooltip={CLICK}
+			/>
+		)
+
+		const { container, rerender } = renderUI(chart([Q1, Q2, Q3]))
+
+		fireEvent.click(getSlot(container, 'chart-hit'), { clientX: 200, clientY: 150 })
+
+		expect(readout(container)).toContain('80')
+
+		rerender(chart([Q2, Q3]))
+
+		expect(readout(container)).toContain('80')
+	})
+
 	it('closes when its category leaves the data', () => {
 		const { container, rerender } = pinBar([Q1, Q2], 280)
 
