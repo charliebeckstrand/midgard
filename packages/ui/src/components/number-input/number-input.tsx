@@ -99,6 +99,7 @@ export type NumberInputProps = Omit<
  * and only clamped/rounded on blur, so an out-of-range value can briefly display
  * mid-entry. The stepper buttons are `tabIndex={-1}` and mutate silently, so
  * each step mirrors the new value through the live-region announcer (WCAG 4.1.3).
+ * A step marks the bound Form field touched, as a toggle of a checkbox does.
  * Clamp/round-on-blur and the form's touched tracking compose with (rather than
  * replace) the consumer's `onBlur`. A blur of the window, such as a change of
  * the browser tab, keeps a half-typed value. A blur that leaves the value as it
@@ -161,6 +162,9 @@ export function NumberInput({
 		const next = current === undefined ? clampValue(round(0)) : clampValue(round(current + delta))
 
 		setCurrent(next)
+
+		// A step is a finished edit, and it can leave the input without a blur.
+		setTouched()
 
 		// The steppers are tabIndex -1 and mutate silently for AT virtual-cursor
 		// users; mirror the new value through the announcer (WCAG 4.1.3).
