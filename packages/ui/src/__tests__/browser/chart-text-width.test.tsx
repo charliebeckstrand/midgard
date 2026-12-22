@@ -1,9 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ChartTextStyle } from '../../modules/chart/engine/chart-text-width'
-import { TICK_TEXT_STYLE } from '../../modules/chart/engine/chart-text-width'
+import { CALLOUT_TEXT_STYLE, TICK_TEXT_STYLE } from '../../modules/chart/engine/chart-text-width'
 import { LEAD_STYLE, TAIL_STYLE } from '../../modules/chart/engine/use-chart-reference-label-width'
 import { useChartTextWidth } from '../../modules/chart/engine/use-chart-text-width'
-import { CALLOUT_TEXT_STYLE } from '../../modules/chart/sector-chart/sector-chart-callouts'
 import { textExtent } from '../../utilities/text-extent'
 import { act, getAllSlots, getSlot, present, renderUI, waitFor } from '../helpers'
 

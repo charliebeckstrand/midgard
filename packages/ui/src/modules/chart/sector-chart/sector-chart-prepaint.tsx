@@ -25,11 +25,12 @@ import type {
 import { PREPAINT_SEARCH_LIMIT, cssLength } from '../engine/chart-prepaint/engine'
 import { PrepaintSteps } from '../engine/chart-prepaint/prepaint'
 import { LENGTH_RATIO, lengthRatio } from '../engine/chart-prepaint/ratio'
+import { CALLOUT_TEXT_STYLE } from '../engine/chart-text-width'
 import { useChartSeriesEmphasis } from '../engine/context'
 import type { FrameAt } from '../engine/use-chart-frame-sizing'
 import type { ChartTexture } from '../engine/use-chart-texture'
 import type { PieLayoutInput } from './sector-chart-callouts'
-import { CALLOUT_TEXT_CLASS, pieLayout } from './sector-chart-callouts'
+import { pieLayout } from './sector-chart-callouts'
 import { sliceFill, sliceGroupClass } from './sector-chart-marks'
 
 /** The outer radius of the pie in the drawing, in the units of its `viewBox`. */
@@ -462,7 +463,7 @@ function CalloutView({
 					data-slot="chart-callout-label"
 					textAnchor={part.anchor}
 					dominantBaseline="central"
-					className={CALLOUT_TEXT_CLASS}
+					className={CALLOUT_TEXT_STYLE.className}
 					style={{
 						transform: `translate(calc(${nub} + ${dir * CALLOUT_TEXT_GAP}px), ${cssLength(y)})`,
 					}}

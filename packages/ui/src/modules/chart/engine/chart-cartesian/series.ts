@@ -5,12 +5,13 @@
  * math is unit-testable in isolation.
  */
 
-import { paintSlot, rawColor, textClass } from '../../../../plot/color/paint'
+import { paintSlot } from '../../../../plot/color/paint'
 import { seriesPaint } from '../../../../plot/color/palette'
 import type { ResolvedLegend } from '../../../../plot/legend/schema'
 import { legendVisible } from '../../../../plot/legend/schema'
 import type { ChartValueAxisId } from '../chart-axes/schema'
 import type { CartesianLayout } from '../chart-layout'
+import { toLegendItem } from '../chart-legend/items'
 import type { ChartLegendItem } from '../chart-legend/legend'
 import type { ChartOrientation } from '../chart-orientation'
 import type { ValueScale } from '../chart-scale'
@@ -210,29 +211,6 @@ export function orderReadout(
 	if (stacked && orientation === 'vertical') return visible.map((meta) => meta.index).reverse()
 
 	return orderLegend(visible, byValue, all).map((meta) => meta.index)
-}
-
-/** The fields of a series that its legend entry reads. @internal */
-type LegendSeries = Pick<SeriesMeta, 'index' | 'label' | 'paint' | 'swatch' | 'dashed'>
-
-/**
- * One series' legend entry: its label, and a swatch in its paint. A palette
- * slot also names the texture tile, so a textured swatch mirrors the mark. A
- * raw color carries no tile, and inks through `swatchColor`. The cartesian
- * charts and the scatter share it.
- *
- * @internal
- */
-export function toLegendItem(meta: LegendSeries): ChartLegendItem {
-	return {
-		index: meta.index,
-		label: meta.label,
-		swatchClass: textClass(meta.paint) ?? '',
-		swatchColor: rawColor(meta.paint),
-		swatch: meta.swatch,
-		dashed: meta.dashed,
-		color: paintSlot(meta.paint) ?? undefined,
-	}
 }
 
 /**

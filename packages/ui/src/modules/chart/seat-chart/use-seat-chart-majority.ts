@@ -12,8 +12,8 @@ import type {
 	SeatLayout,
 } from '../engine/chart-geometry/seat'
 import { majorityLabel, seatExtent, seatFit } from '../engine/chart-geometry/seat'
+import { CALLOUT_TEXT_STYLE } from '../engine/chart-text-width'
 import { useChartTextWidth } from '../engine/use-chart-text-width'
-import { CALLOUT_TEXT_STYLE } from '../sector-chart/sector-chart-callouts'
 
 const messages = defineMessages<{ toWin: { majority: number } }>({
 	toWin: {

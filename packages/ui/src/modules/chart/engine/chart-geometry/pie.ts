@@ -262,6 +262,25 @@ type SliceAngle = {
 	sweep: number
 }
 
+/** Whether a value takes a slice: a finite value above zero. @internal */
+function sliced(value: number | null): value is number {
+	return value !== null && Number.isFinite(value) && value > 0
+}
+
+/**
+ * Each row's `0..1` share of the positive whole, indexed like `values`, or
+ * `null` for a row that takes no slice (a missing, non-finite, non-positive, or
+ * toggled-off value). The slices, the callouts, the legend panel, and the
+ * readout all read it, so they agree on each percent.
+ *
+ * @internal
+ */
+export function sliceShares(values: (number | null)[]): (number | null)[] {
+	const total = values.reduce<number>((sum, value) => sum + (sliced(value) ? value : 0), 0)
+
+	return values.map((value) => (sliced(value) && total > 0 ? value / total : null))
+}
+
 /**
  * Sweeps the positive values into angles, clockwise from the top. This is the
  * radius-independent half of {@link pieSlices}. A caller that only needs
@@ -273,26 +292,16 @@ type SliceAngle = {
  * @internal
  */
 function sliceAngles(values: (number | null)[]): SliceAngle[] {
-	const shares = values.map((value) =>
-		value !== null && Number.isFinite(value) && value > 0 ? value : 0,
-	)
-
-	const total = shares.reduce((sum, share) => sum + share, 0)
-
-	if (total <= 0) return []
-
 	const angles: SliceAngle[] = []
 
 	let angle = 0
 
-	shares.forEach((share, index) => {
-		if (share === 0) return
+	sliceShares(values).forEach((share, index) => {
+		if (share === null) return
 
-		const fraction = share / total
+		const sweep = share * 360
 
-		const sweep = fraction * 360
-
-		angles.push({ index, share: fraction, mid: angle + sweep / 2, start: angle, sweep })
+		angles.push({ index, share, mid: angle + sweep / 2, start: angle, sweep })
 
 		angle += sweep
 	})

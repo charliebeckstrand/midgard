@@ -12,9 +12,10 @@ import {
 	pieSliceMorph,
 	pieSlices,
 	segmentLabelFits,
+	sliceShares,
 } from '../../modules/chart/engine/chart-geometry/pie'
 import type { TextWidth } from '../../modules/chart/engine/chart-text-width'
-import { sectorDetailRoom, sliceShares } from '../../modules/chart/sector-chart/sector-chart-frame'
+import { sectorDetailRoom } from '../../modules/chart/sector-chart/sector-chart-frame'
 import { coord } from '../../plot/coords'
 import { percentFormat } from '../../utilities/format-number'
 import { expectLineApart, farEdge, leaderPoints, sideYs } from '../helpers/pie-callouts'

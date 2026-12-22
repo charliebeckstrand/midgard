@@ -103,6 +103,19 @@ export type ChartTextStyle = {
 /** The look of a tick label and of a band label: `text-sm`, with tabular figures. @internal */
 export const TICK_TEXT_STYLE: ChartTextStyle = { className: cn(k.tick), face: 'sm' }
 
+/**
+ * The look of a callout label: a slice of a pie, or the majority of a seat
+ * chart. `whitespace-pre` keeps the space before a share, so that the share
+ * measures with it.
+ *
+ * @internal
+ */
+export const CALLOUT_TEXT_STYLE: ChartTextStyle = {
+	className: cn('font-medium whitespace-pre', k.tick),
+	face: 'sm-medium',
+	keepsSpaces: true,
+}
+
 /** The runs of space that SVG text collapses: not a no-break space. @internal */
 const COLLAPSIBLE_SPACE = /[ \t\n\r]+/g
 
