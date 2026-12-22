@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Input } from '../../components/input'
 import { ChatPrompt } from '../../modules/chat'
 import { frames, getSlot, renderUI } from '../helpers'
+import { holdRootClass } from './helpers/root-state'
 
 /** A composer that takes files, with a framed control in its toolbar. */
 function renderDrop() {
@@ -58,5 +59,30 @@ describe('the drop highlight of a chat prompt (real browser)', () => {
 		expect(getComputedStyle(field).backgroundColor).not.toBe(rest.field)
 
 		expect(getComputedStyle(toolbar).backgroundColor).toBe(rest.toolbar)
+	})
+
+	it.each([
+		['light', '--color-zinc-600'],
+		['dark', '--color-zinc-400'],
+	] as const)('rings the frame of the field in %s with the step of a hover', async (mode, step) => {
+		if (mode === 'dark') holdRootClass('dark')
+
+		const { container } = renderDrop()
+
+		const field = getFrame(container, 'chat-prompt')
+
+		const ring = () => getComputedStyle(field).getPropertyValue('--tw-ring-color')
+
+		const color = getComputedStyle(document.documentElement).getPropertyValue(step)
+
+		expect(color).not.toBe('')
+
+		expect(ring()).not.toBe(color)
+
+		dragIn(getSlot(container, 'chat-prompt-drop'))
+
+		await frames()
+
+		expect(ring()).toBe(color)
 	})
 })

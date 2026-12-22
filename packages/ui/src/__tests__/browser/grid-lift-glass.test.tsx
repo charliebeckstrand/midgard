@@ -56,6 +56,39 @@ describe('floating Grid parts (real browser)', () => {
 		})
 	})
 
+	// A page that sets no surface fill shows each part in the fallback fill of its mode.
+	it.each([
+		['light', 'bg-white'],
+		['dark', 'bg-zinc-950'],
+	] as const)(
+		'hides the cells under each part in %s on a page with no surface',
+		async (mode, page) => {
+			if (mode === 'dark') holdRootClass('dark')
+
+			const { container } = renderUI(
+				<>
+					<div data-slot="page" className={cn('h-10', page)} />
+					{parts.map(([name, part]) => (
+						<div key={name} className="relative h-10">
+							<div className="absolute inset-0 bg-red-500" />
+							<div
+								data-slot="part"
+								data-dragging=""
+								className={cn(part as string, 'relative h-10')}
+							/>
+						</div>
+					))}
+				</>,
+			)
+
+			const fill = await center(getSlot(container, 'page'))
+
+			for (const part of container.querySelectorAll<HTMLElement>('[data-slot=part]')) {
+				expect(await center(part)).toEqual(fill)
+			}
+		},
+	)
+
 	/** The computed background of the cell `name` of a striped table on a flat surface. */
 	const paint = (name: string) => {
 		const { backgroundColor, backgroundImage } = getComputedStyle(
