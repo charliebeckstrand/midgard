@@ -69,7 +69,7 @@ export type DrawingRules = {
 	drawn: DrawnSeries[]
 	/**
 	 * The positions of the gridlines along the value axis, with the participation
-	 * of each axis applied. The `grid` switch of the chart still gates the layer.
+	 * of each axis applied. It is empty with the axes off and at the spark tier.
 	 */
 	gridPositions: number[]
 	/**
@@ -222,8 +222,10 @@ function labelsShown(layout: CartesianLayout): ChartLabelShown {
 function drawingRules(
 	source: CartesianSource,
 	layout: CartesianLayout,
-	{ grid }: ChartPolicy,
+	policy: ChartPolicy,
 ): DrawingRules {
+	const grid = source.draw && policy.grid
+
 	return {
 		drawn: drawnSeries(source.plotted, layout),
 		gridPositions: buildGrid(source.axes, layout, grid),

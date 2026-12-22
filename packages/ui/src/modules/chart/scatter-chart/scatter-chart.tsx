@@ -68,7 +68,7 @@ import { sizeLabel, useScatterChartReadout } from './use-scatter-chart-readout'
 export type ScatterFrameProps = {
 	/**
 	 * The chart's axes. `true` (the default) draws both value axes at their
-	 * defaults; `false` drops the axis chrome for a bare-marks plot. The object
+	 * defaults; `false` drops the axis chrome, gridlines included, for a bare-marks plot. The object
 	 * form configures each axis under its own key: `{ min, max, format, title,
 	 * grid }` for either. Both are value axes here, so each takes its own
 	 * domain, tick formatter, and title; an omitted key keeps that axis's

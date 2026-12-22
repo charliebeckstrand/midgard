@@ -200,8 +200,8 @@ export function axisReadoutFormat(
 /**
  * The grid positions along the value axis. Each axis contributes its ticks while
  * its `grid` flag holds, so one hairline layer serves both axes. `y` is on by
- * default, and `y2` stands in only when no `y` scale resolves. The tier's
- * grid gate stands the whole layer down at spark, where the value ticks are
+ * default, and `y2` stands in only when no `y` scale resolves. `grid` stands the
+ * whole layer down for `axes={false}`, and at spark, where the value ticks are
  * already gone.
  *
  * @internal
@@ -229,9 +229,9 @@ export function buildGrid(
 
 /**
  * The band-axis divider positions (one per boundary between adjacent rows, none
- * at the ends) when the category axis sets a `separator`. Gated by the same tier
- * grid switch as the value grid, so the dividers stand down together with the
- * rest of the chrome at spark. Empty otherwise.
+ * at the ends) when the category axis sets a `separator`. Gated by the same `grid`
+ * switch as the value grid, so the dividers stand down together with the
+ * rest of the chrome. Empty otherwise.
  *
  * @internal
  */

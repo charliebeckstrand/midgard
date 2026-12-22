@@ -19,7 +19,7 @@ export function ScatterChartChrome(props: {
 	axes: boolean
 	/** Whether each axis draws its tick labels. The x axis keeps its line either way. */
 	labels: { x: boolean; y: boolean }
-	/** Whether each axis's ticks rule the grid: resolved from the axis's own `grid` switch. */
+	/** Whether each axis's ticks rule the grid: resolved from `axes` and the axis's own `grid` switch. */
 	xGrid: boolean
 	yGrid: boolean
 	xScale: ValueScale | null
