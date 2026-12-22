@@ -12,11 +12,7 @@ import type { PolymorphicProps } from '../../primitives/polymorphic'
 import { Polymorphic } from '../../primitives/polymorphic'
 import { k } from '../../recipes/kata/menu'
 import { useMenuActions, useMenuSubLevel } from './context'
-import {
-	handleMenuItemClick,
-	handleMenuItemKeyDown,
-	handleMenuLinkKeyDown,
-} from './menu-item-utilities'
+import { handleMenuItemClick, handleMenuItemKeyDown } from './menu-item-utilities'
 import { useMenuRowPointer } from './use-menu-row-pointer'
 
 /** The slots of a row of the menu. */
@@ -63,7 +59,7 @@ export type MenuItemProps = MenuItemBaseProps & PolymorphicProps<'button', keyof
  * middle-click and open-in-new-tab working), a `<button>` otherwise. A disabled
  * link degrades to an inert `<span>`; a disabled button stays a `<button>` with
  * `aria-disabled`. Fires `onAction` and closes the menu on click or Enter/Space.
- * A link row leaves Enter to the native anchor, and Space clicks the anchor.
+ * Each key clicks the row, so an `onClick` runs too.
  */
 export function MenuItem(props: MenuItemProps) {
 	const { close, static: isStatic } = useMenuActions()
@@ -158,12 +154,8 @@ export function MenuItem(props: MenuItemProps) {
 			onClick={(event: MouseEvent<HTMLButtonElement>) =>
 				handleMenuItemClick(event, consumerOnClick, handleSelect, disabled)
 			}
-			// An anchor answers Enter natively but not Space. Space clicks the row,
-			// so it navigates and selects. Enter stays native.
 			onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) =>
-				link
-					? handleMenuLinkKeyDown(event, consumerOnKeyDown)
-					: handleMenuItemKeyDown(event, consumerOnKeyDown, handleSelect, disabled)
+				handleMenuItemKeyDown(event, consumerOnKeyDown, { link, disabled })
 			}
 			onPointerMove={composeEventHandlers(consumerOnPointerMove, handlePointerMove)}
 		>
