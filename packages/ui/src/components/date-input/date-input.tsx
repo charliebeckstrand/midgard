@@ -13,6 +13,7 @@ import { formatIntlDatePattern } from '../../primitives/intl/intl-date-pattern'
 import type { IntlShape } from '../../primitives/intl/types'
 import { useLocale } from '../../providers/locale/context'
 import { isComposing } from '../../utilities/is-composing'
+import { isWindowBlur } from '../../utilities/is-window-blur'
 import { resolveOption } from '../../utilities/resolve-option'
 import { toAsciiDigits } from '../../utilities/to-ascii-digits'
 import { isDayInRange, sameDayOrEmpty } from '../calendar/calendar-utilities'
@@ -153,6 +154,7 @@ export type DateInputProps = Omit<
  * day that it leaves with one digit gets its zero when the entry closes.
  * Enter commits or renormalizes the current entry, as a blur does. The focus
  * stays in the input, and Enter still submits an enclosing form.
+ * A blur of the window, such as a change of the browser tab, keeps the entry open.
  * A reset of the bound Form drops the typed text and its verdict, also when
  * the value stays the same. A controlled value that is set again to the same
  * instant does not, also as a new `Date`: remount the field with a new `key` to
@@ -368,7 +370,14 @@ export function DateInput({
 				}}
 				// The commit and the touched mark run whatever the caller does
 				// (CONVENTIONS.md §3.9).
-				onBlur={composeEventHandlers(onBlur, closeEntry, { checkForDefaultPrevented: false })}
+				onBlur={composeEventHandlers(
+					onBlur,
+					(event) => {
+						if (isWindowBlur(event)) setTouched()
+						else closeEntry()
+					},
+					{ checkForDefaultPrevented: false },
+				)}
 				onKeyDown={composeEventHandlers(onKeyDown, (event) => {
 					// Enter closes the entry as a blur does, and the focus stays in the
 					// field. The default of Enter stays, so Enter submits an enclosing

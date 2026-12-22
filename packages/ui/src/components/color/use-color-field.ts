@@ -1,6 +1,8 @@
 'use client'
 
+import type { FocusEvent } from 'react'
 import { useState } from 'react'
+import { isWindowBlur } from '../../utilities/is-window-blur'
 
 /**
  * Focus buffer for the color entry fields. While a field is focused its raw
@@ -14,7 +16,8 @@ import { useState } from 'react'
  * @param derived - Resting text per field, keyed by field name.
  * @returns `setDraft(field, value)` to record keystrokes and `draftProps(field)`
  * to bind an `<Input>` to its buffered-or-derived `value`, seed the buffer on
- * focus, and clear it on blur.
+ * focus, and clear it on blur. A blur of the window keeps the buffer, and the
+ * focus that follows it does not seed it again.
  * @internal
  */
 export function useColorField<F extends string>(derived: Record<F, string>) {
@@ -26,8 +29,11 @@ export function useColorField<F extends string>(derived: Record<F, string>) {
 		setDraft: (field: F, value: string) => setEdit({ field, value }),
 		draftProps: (field: F) => ({
 			value: valueFor(field),
-			onFocus: () => setEdit({ field, value: derived[field] }),
-			onBlur: () => setEdit(null),
+			onFocus: () =>
+				setEdit((prev) => (prev?.field === field ? prev : { field, value: derived[field] })),
+			onBlur: (event: FocusEvent<HTMLInputElement>) => {
+				if (!isWindowBlur(event)) setEdit(null)
+			},
 		}),
 	}
 }

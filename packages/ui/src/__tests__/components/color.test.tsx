@@ -559,6 +559,35 @@ describe('ColorPanel', () => {
 		expect(onValueChange).toHaveBeenCalledOnce()
 	})
 
+	it('keeps a hex draft when the window loses the focus and gets it back', async () => {
+		const onValueChange = vi.fn()
+
+		const { container } = renderUI(
+			<ColorPanel defaultValue="#3b82f6" onValueChange={onValueChange} />,
+		)
+
+		const hex = getSlot<HTMLInputElement>(container, 'color-hex-input')
+
+		const user = setupUser()
+
+		await user.clear(hex)
+
+		await user.type(hex, 'abc')
+
+		// The window blurs the input, which stays the active element.
+		fireEvent.blur(hex)
+
+		fireEvent.focus(hex)
+
+		expect(onValueChange).not.toHaveBeenCalled()
+
+		expect(hex).toHaveValue('abc')
+
+		await user.tab()
+
+		expect(onValueChange.mock.calls).toEqual([['#aabbcc']])
+	})
+
 	it('commits a shorthand hex when the entry closes, not while the digits are typed', () => {
 		const onValueChange = vi.fn()
 
