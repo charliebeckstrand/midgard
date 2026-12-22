@@ -136,6 +136,24 @@ describe('VirtualOptions', () => {
 		expect(screen.getByRole('option')).toHaveTextContent(expected)
 	})
 
+	it('adds no spacer to a list up to the threshold with a selected option', () => {
+		const { container } = renderUI(
+			<div role="listbox">
+				<VirtualOptions
+					items={makeItems(WINDOW_ABOVE)}
+					getKey={(item) => String(item.id)}
+					isSelected={(item) => item.id === 50}
+				>
+					{(item) => <RowOption>{item.label}</RowOption>}
+				</VirtualOptions>
+			</div>,
+		)
+
+		expect(screen.getAllByRole('option')).toHaveLength(WINDOW_ABOVE)
+
+		expect(bySlot(container, 'virtual-options-spacer')).toBeNull()
+	})
+
 	it('gives each option its true set position', () => {
 		renderUI(<TestPanel items={makeItems(3)} />)
 
