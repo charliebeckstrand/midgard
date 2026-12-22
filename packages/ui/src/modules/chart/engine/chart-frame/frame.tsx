@@ -482,25 +482,27 @@ function menuMark(
  * readout, so a per-mark menu item does not show. A menu that a pointer opens
  * takes its target from the mark under it ({@link ChartActions.targetMenu}).
  *
- * With `points`, it is the one point at the `stop` of the keyboard cursor, or
- * else the point that the hit test finds where the readout stands. `held` is the
- * mark that the pointer lights, which wins where two discs overlap.
+ * With `points`, it is the one point that the readout reads. For a readout of the
+ * pointer, the hit test runs again where the readout stands, with its mark held.
+ * So the mark wins over a disc that it overlaps, and new data cannot leave the
+ * target on a mark that is gone. Else it is the point at the `stop` of the
+ * keyboard cursor.
  *
  * @internal
  */
 function keyMenuTarget(
-	{ index, point, onData }: ChartHoverState,
+	{ index, point, onData, mark: read }: ChartHoverState,
 	snaps: boolean,
 	points: ChartMenuPoints | undefined,
 	stop: number | undefined,
-	held: ChartMarkRef | null,
 ): ChartMenuMark | null {
 	if (index === null || point === null || !(onData || snaps)) return null
 
-	const mark =
-		stop === undefined ? points?.at(point.x, point.y, held, index) : points?.stop(index, stop)
+	if (!points) return menuMark(index, null, points)
 
-	return menuMark(index, mark ?? null, points)
+	if (read !== null) return menuMark(index, points.at(point.x, point.y, read, index), points)
+
+	return menuMark(index, stop === undefined ? null : points.stop(index, stop), points)
 }
 
 /** Props for {@link ChartFrame}; the accessible name spreads onto the `role="img"` plot region. @internal */
@@ -1194,13 +1196,7 @@ export function ChartFrame({
 			onContextMenuCapture={(event) =>
 				setMenuTarget(
 					event.target === ref.current
-						? keyMenuTarget(
-								hoverStore.get(),
-								snap != null,
-								menuPoints,
-								keyHeld.current ? cursorPoint?.stop : undefined,
-								targetMark(pointed),
-							)
+						? keyMenuTarget(hoverStore.get(), snap != null, menuPoints, cursorPoint?.stop)
 						: null,
 				)
 			}

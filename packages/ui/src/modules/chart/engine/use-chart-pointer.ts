@@ -331,7 +331,7 @@ export function useChartPointer({
 
 			// On value rules alone, the category readout and the crosshair stand down.
 			if (hit === null || hit.onRules) write(null, null)
-			else write(hit.index, hit.point, hit.onData)
+			else write(hit.index, hit.point, hit.onData, hit.mark)
 
 			point(hit?.target ?? null)
 		},
@@ -364,7 +364,7 @@ export function useChartPointer({
 
 				pin.current = { key: keys[index] ?? '', index, points: points[index] ?? [] }
 
-				write(index, hit.point, onData)
+				write(index, hit.point, onData, mark)
 			}
 
 			if (index !== null) onIndexClick?.(index, press)
@@ -421,7 +421,7 @@ export function useChartPointer({
 
 		if (from === null) return
 
-		const at = hoverStore.get().point
+		const { point: at, mark } = hoverStore.get()
 
 		if (at === null || isTaken()) {
 			pin.current = null
@@ -436,7 +436,7 @@ export function useChartPointer({
 		pin.current = next
 
 		if (next === null) write(null, null)
-		else write(next.index, nearestPoint(next.points, at))
+		else write(next.index, nearestPoint(next.points, at), true, mark)
 	})
 
 	// The points are new on each render, so the pin compares them itself. It is a

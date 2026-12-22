@@ -34,10 +34,10 @@ export function useChartHoverWriter(): ChartHoverWriter {
 	const written = useRef<Vec | null>(null)
 
 	const write = useCallback<ChartHoverStore['set']>(
-		(index, point, onData) => {
+		(index, point, onData, mark) => {
 			written.current = point
 
-			store.set(index, point, onData)
+			store.set(index, point, onData, mark)
 		},
 		[store],
 	)

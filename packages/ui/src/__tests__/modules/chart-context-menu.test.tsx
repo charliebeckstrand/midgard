@@ -552,7 +552,9 @@ describe('Chart context menu', () => {
 
 			function scatter(
 				items: ReturnType<typeof drillItems>,
-				props: Partial<ScatterChartProps<(typeof points)[number]>> = {},
+				props: Partial<
+					ScatterChartProps<{ x: number | null; a: number | null; b: number | null }>
+				> = {},
 			) {
 				return (
 					<ScatterChart
@@ -705,6 +707,127 @@ describe('Chart context menu', () => {
 				fireEvent.contextMenu(plot)
 
 				expect([first?.series, items.mock.lastCall?.[0].series].sort()).toEqual([0, 1])
+			})
+
+			it('keeps the point of the keyboard cursor when the mouse then moves', () => {
+				const items = drillItems()
+
+				const { container } = renderUI(
+					scatter(items, { data: [{ x: 5, a: 20, b: 20 }], tooltip: { trigger: 'click' } }),
+				)
+
+				const plot = getSlot(container, 'chart-plot')
+
+				// The first stop is the point of A, which the point of B covers.
+				fireEvent.keyDown(plot, { key: 'Home' })
+
+				// With the click trigger, a move leaves the readout of the cursor.
+				fireEvent.pointerMove(getSlot(container, 'chart-hit'), { clientX: 2, clientY: 2 })
+
+				fireEvent.contextMenu(plot)
+
+				expect(items).toHaveBeenLastCalledWith({ index: 0, series: 0, label: '5, A: 20' })
+			})
+
+			it('takes the point of a mouse that moves onto the place of the keyboard cursor', () => {
+				const items = drillItems()
+
+				const { container } = renderUI(scatter(items, { data: [{ x: 5, a: 20, b: 20 }] }))
+
+				const plot = getSlot(container, 'chart-plot')
+
+				fireEvent.keyDown(plot, { key: 'Home' })
+
+				const { hit, at } = onB(container)
+
+				// The center of the disc, which is the point of the cursor. B draws on top.
+				fireEvent.pointerMove(hit, { ...at, clientX: at.clientX + 5.5 })
+
+				fireEvent.contextMenu(plot)
+
+				expect(items).toHaveBeenLastCalledWith({ index: 0, series: 1, label: '5, B: 20' })
+			})
+
+			it('keeps the point of a pinned readout when the size changes', () => {
+				const items = drillItems()
+
+				const pinned = { tooltip: { trigger: 'click' } } as const
+
+				const { container, rerender } = renderUI(scatter(items, pinned))
+
+				const { hit, at } = onB(container)
+
+				fireEvent.click(hit, at)
+
+				rerender(scatter(items, { ...pinned, width: 600 }))
+
+				fireEvent.contextMenu(getSlot(container, 'chart-plot'))
+
+				expect(items).toHaveBeenLastCalledWith(ROW_OF_B)
+			})
+
+			it('keeps the point of a pinned readout when the mouse moves to a disc over it', () => {
+				const items = drillItems()
+
+				const { container } = renderUI(
+					scatter(items, {
+						data: [
+							{ x: 0, a: 0, b: null },
+							{ x: 50, a: 50, b: null },
+							{ x: 51, a: null, b: 50 },
+							{ x: 100, a: 100, b: null },
+						],
+						tooltip: { trigger: 'click' },
+					}),
+				)
+
+				const { hit, at } = onB(container)
+
+				// The point is on the two discs, and the center of A is a little nearer.
+				fireEvent.click(hit, { ...at, clientX: at.clientX + 3.6 })
+
+				const report = () => {
+					fireEvent.contextMenu(getSlot(container, 'chart-plot'))
+
+					fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+
+					return items.mock.calls.filter(([{ index }]) => index !== null).at(-1)?.[0]
+				}
+
+				const pinned = report()
+
+				expect(pinned?.series).toBe(0)
+
+				// The far side of the disc of B lights B, and the readout stays.
+				fireEvent.pointerMove(hit, { ...at, clientX: at.clientX + 12 })
+
+				expect(report()).toEqual(pinned)
+			})
+
+			it('targets the disc that stays lit where two discs overlap', () => {
+				const items = drillItems()
+
+				const { container } = renderUI(
+					scatter(items, {
+						data: [
+							{ x: 0, a: 0, b: null },
+							{ x: 50, a: 50, b: null },
+							{ x: 51, a: null, b: 50 },
+							{ x: 100, a: 100, b: null },
+						],
+					}),
+				)
+
+				const { hit, at } = onB(container)
+
+				// The pointer starts on the far side of B, so B holds the light past the midline.
+				fireEvent.pointerMove(hit, { ...at, clientX: at.clientX + 12 })
+
+				fireEvent.pointerMove(hit, { ...at, clientX: at.clientX + 3.6 })
+
+				fireEvent.contextMenu(getSlot(container, 'chart-plot'))
+
+				expect(items).toHaveBeenLastCalledWith(expect.objectContaining({ series: 1 }))
 			})
 
 			it('targets the bubble that the pointer is on, not the nearer center', () => {
