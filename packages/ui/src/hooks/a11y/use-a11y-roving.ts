@@ -222,7 +222,7 @@ function virtualActiveId(activeDescendantRef: RefObject<HTMLElement | null>): st
  *
  * @internal
  */
-function resolveVirtualItemIndex(source: VirtualItemSource, id: string | undefined): number {
+export function resolveVirtualItemIndex(source: VirtualItemSource, id: string | undefined): number {
 	if (!id) return -1
 
 	for (let index = 0; index < source.count; index++) {
