@@ -261,6 +261,15 @@ describe('ChatPrompt', () => {
 		})
 	})
 
+	it.each([
+		['plain', false],
+		['formatted', true],
+	])('names the Enter key of a phone keyboard Send in the %s field', (_, wysiwyg) => {
+		renderUI(<ChatPrompt value="" onValueChange={noop} onSubmit={noop} wysiwyg={wysiwyg} />)
+
+		expect(screen.getByRole('textbox')).toHaveAttribute('enterkeyhint', 'send')
+	})
+
 	it('submits on Enter when value is non-empty', async () => {
 		const onSubmit = vi.fn()
 
