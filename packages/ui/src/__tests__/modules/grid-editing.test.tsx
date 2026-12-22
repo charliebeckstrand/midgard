@@ -1876,6 +1876,36 @@ describe("Grid cell-scoped editing (scope: 'cell')", () => {
 			expect(view.input('name')).toHaveValue('x')
 		})
 
+		it.each([
+			['Tab in the last cell', 'count', 'name', '9', false],
+			['Shift+Tab in the first cell', 'name', 'count', 'Ann', true],
+		])('commits on %s with an error in another cell', (_, edited, refused, typed, shiftKey) => {
+			const view = renderKept(
+				{},
+				{
+					cols: sessionColumns.map((column) =>
+						column.id === refused ? { ...column, validate: () => 'Refused.' } : column,
+					),
+				},
+			)
+
+			fireEvent.change(view.input(refused), { target: { value: '5' } })
+
+			act(() => view.input(edited).focus())
+
+			fireEvent.change(view.input(edited), { target: { value: typed } })
+
+			fireEvent.keyDown(view.input(edited), { key: 'Tab', shiftKey })
+
+			expect(view.onCommit).toHaveBeenCalledExactlyOnceWith([
+				expect.objectContaining({ rowKey: 1, columnId: edited }),
+			])
+
+			expect(view.getByRole('grid')).toHaveFocus()
+
+			expect(view.input(refused)).toHaveValue(refused === 'count' ? 5 : '5')
+		})
+
 		it.each(['F2', 'Escape'])('keeps the row open when focus leaves the grid after %s', (key) => {
 			const view = renderKept({ commitOn: 'leaveGrid' })
 

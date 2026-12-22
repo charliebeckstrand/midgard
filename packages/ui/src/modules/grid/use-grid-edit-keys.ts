@@ -184,10 +184,13 @@ export function useGridEditKeys<T>({
 			const target = columns[next]
 
 			if (!target) {
-				commitHere(rowKey, columnId)
+				if (!holdsSave(rowKey, columnId)) commitHere(rowKey, columnId)
 
 				return
 			}
+
+			// The next cell narrows the row, which closes each other open cell too.
+			if (holdsSave(rowKey)) return
 
 			// Blur the editor while it is still mounted, so a value it stages on blur
 			// reaches the draft before the sweep commits the cell. A controlled
@@ -206,6 +209,7 @@ export function useGridEditKeys<T>({
 		[
 			controlled,
 			commitHere,
+			holdsSave,
 			isPending,
 			enterEdit,
 			moveTo,
@@ -221,14 +225,17 @@ export function useGridEditKeys<T>({
 	// row under row scope. So a refusal holds every move.
 	const runMove = useCallback(
 		(move: SessionMove, rowKey: string | number, columnId: string | number) => {
-			const exits = move === 'down' || move === 'here'
+			// Only a move along the row knows which cells it closes.
+			if (move === 'next' || move === 'previous') {
+				commitAlong(rowKey, columnId, move === 'previous' ? -1 : 1)
 
-			// A move along the row narrows it, which closes each other open cell too.
-			if (holdsSave(rowKey, exits ? columnId : undefined)) return
+				return
+			}
+
+			if (holdsSave(rowKey, columnId)) return
 
 			if (move === 'down') commitDown(rowKey, columnId)
-			else if (move === 'here') commitHere(rowKey, columnId)
-			else commitAlong(rowKey, columnId, move === 'previous' ? -1 : 1)
+			else commitHere(rowKey, columnId)
 		},
 		[commitDown, commitAlong, commitHere, holdsSave],
 	)
