@@ -353,11 +353,13 @@ export function useGridEditCursor<T>({
 			let seed: ReturnType<typeof typedSeed> | undefined
 
 			if (!opensBare) {
+				const { columnKind } = editing.session
+
 				const row = rowsRef.current[active.row]
 
 				const rowKey = rowKeysRef.current[active.row]
 
-				const { readDraft, columnKind } = editing.session
+				const { readDraft } = editing.session
 
 				// The seed must fit the editor that opens, so a refused draft decides
 				// before the row. The new-row slot names the editor of its cell.
@@ -365,7 +367,7 @@ export function useGridEditCursor<T>({
 					press,
 					column,
 					slot
-						? editing.newRow.columnKind
+						? columnKind
 						: (col) => {
 								if (row == null || rowKey === undefined) return null
 

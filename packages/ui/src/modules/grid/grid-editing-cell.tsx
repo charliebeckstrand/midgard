@@ -120,7 +120,6 @@ export function GridEditingCell<T>({
 		stageDraft,
 		unstageDraft,
 		readDraft,
-		columnKind,
 		endSession,
 		entrySeed,
 		hasEntry,
@@ -189,7 +188,6 @@ export function GridEditingCell<T>({
 					stageDraft={stageDraft}
 					unstageDraft={unstageDraft}
 					readDraft={readDraft}
-					columnKind={columnKind}
 					endSession={endSession}
 					entrySeed={entrySeed}
 					hasEntry={hasEntry}

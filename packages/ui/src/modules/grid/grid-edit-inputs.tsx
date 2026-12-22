@@ -49,13 +49,6 @@ export type GridEditInputProps = {
 	 */
 	managed: boolean
 	/**
-	 * Whether the editor can hold no value, as in the new-row slot. The yes/no
-	 * editor then shows the listbox placeholder until the user picks. A choice
-	 * that the user did not make would add nothing, so it must not show.
-	 * Elsewhere a cell with no `true` value shows No.
-	 */
-	unset?: boolean
-	/**
 	 * Whether an entry on the cell mounted the editor. The yes/no editor then
 	 * opens its panel, which takes the focus that the entry gives the editor.
 	 */
@@ -180,18 +173,13 @@ function GridBooleanEditInput({
 	errorId,
 	required,
 	managed,
-	unset,
 	entered,
 }: GridEditInputProps) {
 	const intl = useIntl()
 
-	// `null` keeps the listbox controlled with no selection, so it shows its
-	// placeholder (CONVENTIONS §7.3).
-	const blank = unset && typeof draft !== 'boolean'
-
-	const picked = draft === true ? 'true' : 'false'
-
-	const value = blank ? null : picked
+	// `null` keeps the listbox controlled with no selection, so a cell with no
+	// value shows the placeholder, and a pick of No is a change (CONVENTIONS §7.3).
+	const value = typeof draft === 'boolean' ? String(draft) : null
 
 	return (
 		<Listbox<string>
@@ -228,7 +216,7 @@ function GridBooleanEditInput({
 /**
  * Renders the editor of a cell: the column's {@link GridColumn.editCell} slot,
  * else the inline editor of `kind`. The inferred kind comes from the primitive
- * type of the cell value. That is a yes/no listbox for a boolean, a number
+ * type of the cell value, else of the column. That is a yes/no listbox for a boolean, a number
  * input for a number, and a text input otherwise.
  *
  * @remarks The slot gets the props of the inline editor, with `row`. It gets

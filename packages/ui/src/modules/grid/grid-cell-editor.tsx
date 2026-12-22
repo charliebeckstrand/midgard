@@ -68,7 +68,6 @@ type GridCellEditorProps<T> = {
 	| 'stageDraft'
 	| 'unstageDraft'
 	| 'readDraft'
-	| 'columnKind'
 	| 'endSession'
 	| 'entrySeed'
 	| 'hasEntry'
@@ -204,7 +203,7 @@ function GridSettleControls({
  * (see {@link useGridEditDraft}). The session owns the draft, so an unmount
  * neither commits nor drops it. The grid stays unrendered as the user types.
  * Renders the column's {@link GridColumn.editCell} slot, or the editor inferred
- * from the cell value's primitive type. A failed `validate` rings the editor and shows the
+ * from the primitive type of the cell value, else of its column. A failed `validate` rings the editor and shows the
  * message beneath the cell; Escape reverts the cell. A draft that an async
  * commit refused shows its error on the same surface, until the next edit.
  *
@@ -231,7 +230,6 @@ export function GridCellEditor<T>({
 	managed,
 	settle,
 	held,
-	columnKind,
 	claimSlot,
 	rest,
 	readRow,
@@ -248,7 +246,6 @@ export function GridCellEditor<T>({
 		rowKey,
 		row,
 		column,
-		columnKind,
 		readEntry: () => (dataKey === null ? undefined : entrySeed(dataKey, column.id)),
 		stageDraft,
 		unstageDraft,
@@ -432,7 +429,6 @@ export function GridCellEditor<T>({
 				errorId={errorId}
 				required={column.required}
 				managed={managed}
-				unset={newRow}
 				entered={entered}
 			/>
 		</GridEditHost>

@@ -37,7 +37,6 @@ export function useGridEditDraft<T>({
 	rowKey,
 	row,
 	column,
-	columnKind,
 	readEntry,
 	stageDraft,
 	unstageDraft,
@@ -46,8 +45,6 @@ export function useGridEditDraft<T>({
 	rowKey: GridDraftKey
 	row: T
 	column: GridColumn<T>
-	/** The editor of a cell with no draft and no value. */
-	columnKind: GridEditingSession['columnKind']
 	/** Reads the typed entry of the cell, or `undefined` when no entry mounted the editor. */
 	readEntry: () => unknown
 } & Pick<GridEditingSession, 'stageDraft' | 'unstageDraft' | 'readDraft'>): {
@@ -65,7 +62,9 @@ export function useGridEditDraft<T>({
 } {
 	const intl = useIntl()
 
-	const { subscribe } = useGridEditingSession().activeEditStore
+	const { activeEditStore, columnKind } = useGridEditingSession()
+
+	const { subscribe } = activeEditStore
 
 	// The store changes a record in place, so each part of it has its own snapshot.
 	const status = useSyncExternalStore(

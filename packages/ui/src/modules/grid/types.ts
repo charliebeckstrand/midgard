@@ -164,8 +164,9 @@ export type GridColumn<T> = {
 	 * data column with a `field` (or an {@link GridColumn.editCell} slot) is
 	 * editable. The editor the grid mounts is inferred from the field value's
 	 * primitive type (string → text, number → number, boolean → yes/no listbox).
-	 * A cell with no value takes the type of the first value in the column, and a
-	 * column with no value gets a text editor. The committed value flows out
+	 * A cell with no value takes the type of the first value in the column. A
+	 * column that loses its last value keeps its type, and a column that never
+	 * had a value gets a text editor. The committed value flows out
 	 * through {@link GridEditableOptions.onCommit}.
 	 */
 	field?: keyof T

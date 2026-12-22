@@ -4120,6 +4120,85 @@ describe('Grid editor and the draft of its cell', () => {
 			expect(editorsIn(container)).toHaveLength(0)
 		})
 
+		it('saves No in a yes/no cell', async () => {
+			const user = setupUser()
+
+			const { cell, onCommit, getByRole } = renderSessionGrid({
+				editable: { scope: 'cell' },
+				rows: emptied(null),
+				cols: [{ id: 'done', title: 'Done', field: 'done' }],
+			})
+
+			fireEvent.doubleClick(cell('done'))
+
+			await user.click(getByRole('option', { name: 'No' }))
+
+			expect(onCommit).toHaveBeenCalledExactlyOnceWith([
+				{ rowKey: 1, columnId: 'done', value: false },
+			])
+		})
+
+		it('changes the open editor as the column gets its first number', () => {
+			const [blank] = emptied(null) as [SessionRow]
+
+			const editable = { defaultRows: new Set([1]), onCommit: vi.fn() }
+
+			const columns = sessionColumns.filter((column) => column.id === 'count')
+
+			const none = { ...second, count: null } as unknown as SessionRow
+
+			const view = renderUI(rowGrid(editable, { rows: [blank, none], columns }))
+
+			expect(bySlot(view.container, 'grid-edit-input')).not.toBeNull()
+
+			view.rerender(rowGrid(editable, { rows: [blank, second], columns }))
+
+			expect(bySlot(view.container, 'grid-edit-number-input')).not.toBeNull()
+		})
+
+		it('keeps the number editor as the column loses its last number', () => {
+			const editable = { scope: 'cell' as const, onCommit: vi.fn() }
+
+			const columns = sessionColumns.filter((column) => column.id === 'count')
+
+			const view = renderUI(rowGrid(editable, { rows: [first], columns }))
+
+			view.rerender(rowGrid(editable, { rows: emptied(null).slice(0, 1), columns }))
+
+			fireEvent.doubleClick(
+				present(view.container.querySelector<HTMLElement>('td[data-grid-col="count"]'), 'the cell'),
+			)
+
+			expect(bySlot(view.container, 'grid-edit-number-input')).not.toBeNull()
+		})
+
+		it('hands an `undefined` of an editCell slot to the sink as it is', () => {
+			const { container, onCommit } = renderSessionGrid({
+				editable: { scope: 'cell', defaultCell: { rowKey: 1, columnId: 'count' } },
+				rows: emptied(null),
+				cols: [
+					{
+						id: 'count',
+						title: 'Count',
+						field: 'count',
+						editCell: ({ onValueChange }) => (
+							<input aria-label="slot" onChange={() => onValueChange(undefined)} />
+						),
+					},
+				],
+			})
+
+			const input = within(container).getByRole('textbox', { name: 'slot' })
+
+			fireEvent.change(input, { target: { value: 'x' } })
+
+			fireEvent.keyDown(input, { key: 'Enter' })
+
+			expect(onCommit).toHaveBeenCalledExactlyOnceWith([
+				{ rowKey: 1, columnId: 'count', value: undefined },
+			])
+		})
+
 		it('gives a text editor where the column has no value', () => {
 			const { container } = renderSessionGrid({
 				editable: { defaultRows: new Set([1]) },

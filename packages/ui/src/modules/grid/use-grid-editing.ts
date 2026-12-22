@@ -33,12 +33,10 @@ import type { GridActiveEdit, GridDraftKey } from './engine/grid-edit/utilities'
 import {
 	NEW_ROW_KEY,
 	createDraftStore,
-	inferEditorKind,
 	isCellEditing,
 	isColumnEditable,
 	pointsAt,
 	sameCell,
-	sampleValue,
 } from './engine/grid-edit/utilities'
 import { resolveNewRow } from './engine/grid-new-row'
 import type { GridRowStep } from './engine/grid-range/range'
@@ -47,6 +45,7 @@ import type { GridCellChange, GridEditableOptions } from './grid-editing-types'
 import type { GridColumn } from './types'
 import { useActiveCell } from './use-grid-active-cell'
 import { useGridCellBinding } from './use-grid-cell-binding'
+import { useGridColumnKinds } from './use-grid-column-kinds'
 import { useCommitOn } from './use-grid-commit-on'
 import { useGridEditFocus } from './use-grid-edit-focus'
 import { useGridEditHistory } from './use-grid-edit-history'
@@ -143,7 +142,7 @@ export type GridEditingApi = {
 		  }
 		| undefined
 	/** The new-row slot ({@link GridEditableOptions.newRow}). */
-	newRow: Pick<GridNewRowApi, 'session' | 'enter' | 'columnKind'>
+	newRow: Pick<GridNewRowApi, 'session' | 'enter'>
 }
 
 /**
@@ -404,11 +403,7 @@ export function useGridEditing<T>({
 
 	const readDraft = drafts.read
 
-	const columnKind = useCallback(
-		(column: { field?: PropertyKey }) =>
-			inferEditorKind(sampleValue(editSourceRef.current.rows, column.field as keyof T | undefined)),
-		[editSourceRef],
-	)
+	const columnKind = useGridColumnKinds(config !== undefined, editSource, session)
 
 	// Whether the cell's commit is in flight. Such a cell cannot open.
 	const isPending = useCallback(
@@ -445,7 +440,6 @@ export function useGridEditing<T>({
 		managed,
 		position: newRowPosition,
 		drafts,
-		editSource,
 		editSourceRef,
 		cursorColumnsRef,
 		tableRef,

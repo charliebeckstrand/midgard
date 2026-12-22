@@ -153,7 +153,6 @@ function GridNewRowCell<T>({
 				stageDraft={session.stageDraft}
 				unstageDraft={session.unstageDraft}
 				readDraft={session.readDraft}
-				columnKind={session.columnKind}
 				endSession={inert}
 				entrySeed={inert}
 				hasEntry={noClaim}

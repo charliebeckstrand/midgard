@@ -273,9 +273,8 @@ export type GridEditingSession = {
 	 */
 	readDraft: (rowKey: GridDraftKey, columnId: string | number) => GridDraft | undefined
 	/**
-	 * The editor that the grid infers for a column from the first value in its
-	 * rows, for a cell with no value of its own. Read it at event time, or from a
-	 * snapshot of the store.
+	 * The editor that the grid infers for a cell with no value of its own (see
+	 * `useGridColumnKinds`). Read it at event time, or from a snapshot of the store.
 	 */
 	columnKind: (column: { field?: PropertyKey }) => EditorKind
 	/**
@@ -435,8 +434,6 @@ export type GridNewRowSession = {
 	claimFocus: (columnId: string | number) => boolean
 	/** Adds the row: validates the drafted cells and calls `onRowAdd`. */
 	addRow: () => void
-	/** The editor that the grid infers for a column of the slot, which holds no value of its own. */
-	columnKind: GridEditingSession['columnKind']
 	/** The cursor's per-cell id deriver, for the `aria-activedescendant` of a slot cell. */
 	cellId: (row: number, col: number) => string
 	/**
