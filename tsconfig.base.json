@@ -9,6 +9,8 @@
 		"verbatimModuleSyntax": true,
 		"allowImportingTsExtensions": true,
 		"noEmit": true,
+		"incremental": true,
+		"tsBuildInfoFile": "${configDir}/.tsbuildinfo/tsconfig.tsbuildinfo",
 		"lib": ["ES2023", "DOM"]
 	}
 }

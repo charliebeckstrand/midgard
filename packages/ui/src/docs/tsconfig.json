@@ -3,7 +3,6 @@
 	"compilerOptions": {
 		"jsx": "react-jsx",
 		"types": ["node", "vite/client"],
-		"incremental": true,
 		"tsBuildInfoFile": "../../.tsbuildinfo/docs.tsbuildinfo"
 	},
 	"include": [".", "../__tests__/setup/aria.ts"]

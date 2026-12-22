@@ -3,5 +3,6 @@
 	"compilerOptions": {
 		"jsx": "react-jsx",
 		"plugins": [{ "name": "next" }]
-	}
+	},
+	"include": ["${configDir}/next-env.d.ts", "${configDir}/**/*.ts", "${configDir}/**/*.tsx"]
 }

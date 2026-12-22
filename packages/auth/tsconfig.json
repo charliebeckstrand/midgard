@@ -1,8 +1,4 @@
 {
 	"extends": "../../tsconfig.base.json",
-	"compilerOptions": {
-		"incremental": true,
-		"tsBuildInfoFile": ".tsbuildinfo/auth.tsbuildinfo"
-	},
 	"include": ["src", "*.config.ts"]
 }
