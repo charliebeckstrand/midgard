@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest'
+import { cn } from '../../core/cn'
+import { k as grid } from '../../recipes/kata/grid'
+import { omote } from '../../recipes/kiso/omote'
+import { getSlot, renderUI } from '../helpers'
+import { holdRootClass } from './helpers/root-state'
+import { screenshotPixels } from './helpers/screenshot-pixels'
+
+/**
+ * The parts of a Grid that float over its cells. On glass, `--surface-fill` is transparent, so a
+ * part that paints only that fill shows the cells under it. Real paint, because the fill has two
+ * layers.
+ */
+describe('floating Grid parts (real browser)', () => {
+	const parts: [string, unknown][] = [
+		['the grown editor', grid.edit.grown],
+		['a dragged row', grid.row.reorder.dragging],
+		['a dragged column cell', grid.reorder.cell.base],
+	]
+
+	const hosts = { glass: omote.glass, flat: omote.bg.surface }
+
+	/** The RGB of the center pixel of `element`. */
+	async function center(element: HTMLElement) {
+		const { data, width, height } = await screenshotPixels(element)
+
+		const at = 4 * (Math.floor(height / 2) * width + Math.floor(width / 2))
+
+		return [...data.slice(at, at + 3)]
+	}
+
+	describe.each(['light', 'dark'] as const)('in %s', (mode) => {
+		describe.each(['glass', 'flat'] as const)('on a %s surface', (host) => {
+			it.each(parts)('hides the cells under %s', async (_name, part) => {
+				if (mode === 'dark') holdRootClass('dark')
+
+				const { container } = renderUI(
+					<>
+						<div data-slot="surface" className={cn('h-10', omote.bg.surface)} />
+						<div className={cn('relative h-10', hosts[host])}>
+							<div className="absolute inset-0 bg-red-500" />
+							<div
+								data-slot="part"
+								data-dragging=""
+								className={cn(part as string, 'relative h-10')}
+							/>
+						</div>
+					</>,
+				)
+
+				expect(await center(getSlot(container, 'part'))).toEqual(
+					await center(getSlot(container, 'surface')),
+				)
+			})
+		})
+	})
+})

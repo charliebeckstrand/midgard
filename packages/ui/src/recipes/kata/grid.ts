@@ -61,17 +61,39 @@ const hostSurface = mode(
 )
 
 /**
- * Opaque fill the actively dragged reorder column paints while lifted, so the
- * sibling columns it slides over stay hidden behind it. A transparent `<th>` /
- * `<td>` let their text bleed through, and `opacity` could only soften, never
- * stop, that bleed. It reads the same surface fill as {@link hostSurface}, the
- * table's own effective background. The lifted column therefore reads as a solid
- * slice of the table rather than a shade-off box. It is gated on the
- * `data-[dragging]` state the dragged column's cells carry.
+ * The fill of a part that floats over the cells: the editor that grows past its
+ * cell. It has two layers. The top layer is the fill of {@link hostSurface}. The
+ * bottom layer is the opaque color of `bg.surface`, which shows only on glass,
+ * where the fill of the host is transparent. Thus the cells under the part never
+ * show through it. Forced colors remove the top layer and paint the bottom layer
+ * in `Canvas`.
+ */
+const floatingSurface = mode(
+	[
+		'bg-white',
+		'bg-[linear-gradient(var(--surface-fill,var(--color-white)),var(--surface-fill,var(--color-white)))]',
+	],
+	[
+		'dark:bg-zinc-900',
+		'dark:bg-[linear-gradient(var(--surface-fill,var(--color-zinc-950)),var(--surface-fill,var(--color-zinc-950)))]',
+	],
+)
+
+/**
+ * The fill of {@link floatingSurface} on a lifted column or row, behind the
+ * `data-dragging` state that its cells or the row carry. The columns and the rows
+ * that it slides over stay hidden behind it. A transparent cell let their text
+ * bleed through, and `opacity` could only soften, never stop, that bleed.
  */
 const draggingSurface = mode(
-	'data-dragging:bg-(--surface-fill,var(--color-white))',
-	'dark:data-dragging:bg-(--surface-fill,var(--color-zinc-950))',
+	[
+		'data-dragging:bg-white',
+		'data-dragging:bg-[linear-gradient(var(--surface-fill,var(--color-white)),var(--surface-fill,var(--color-white)))]',
+	],
+	[
+		'dark:data-dragging:bg-zinc-900',
+		'dark:data-dragging:bg-[linear-gradient(var(--surface-fill,var(--color-zinc-950)),var(--surface-fill,var(--color-zinc-950)))]',
+	],
 )
 
 /**
@@ -1100,7 +1122,7 @@ export const k = {
 			'[&_textarea]:field-sizing-content [&_textarea]:max-h-none [&_textarea]:overflow-auto',
 			dan.space.cell.x,
 			dan.space.cell.y,
-			hostSurface,
+			...floatingSurface,
 			...ring.line[2].inset,
 			'ring-focus-600 dark:ring-focus-500',
 			'focus-hue',

@@ -18,9 +18,14 @@ describe('safe-area insets on edge surfaces', () => {
 	it('pads each sheet side on the edge it meets', () => {
 		expect(sheet({ side: 'top', layout: 'flush' }).base).toContain('pt-[env(safe-area-inset-top)]')
 
-		expect(sheet({ side: 'right', layout: 'flush' }).base).toContain(bottom)
+		// A sheet on a side meets the top edge and the bottom edge.
+		for (const side of ['right', 'left', 'start', 'end'] as const) {
+			const { base } = sheet({ side, layout: 'flush' })
 
-		expect(sheet({ side: 'left', layout: 'flush' }).base).toContain(bottom)
+			expect(base).toContain('pt-[env(safe-area-inset-top)]')
+
+			expect(base).toContain(bottom)
+		}
 	})
 
 	it('floats each sheet clear of the inset at the top and the bottom edge', () => {

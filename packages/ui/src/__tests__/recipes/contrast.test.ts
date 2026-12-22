@@ -488,6 +488,14 @@ describe('soft control foreground contrast', () => {
 
 		expect(failing).toEqual([])
 	})
+
+	// On dark, the placeholder of a default field clears the floor on the soft wash too.
+	it('keeps the dark placeholder of a default field', () => {
+		const placeholder = (variant: 'default' | 'soft') =>
+			classNames([input({ variant }).field]).filter((name) => name.startsWith('dark:placeholder:'))
+
+		expect(placeholder('soft')).toEqual(placeholder('default'))
+	})
 })
 
 /**
