@@ -179,10 +179,14 @@ export function SidebarLayoutFloating({ children }: SidebarLayoutCopyProps) {
 
 	// The peek closes when a hovering pointer leaves it. A finger fires
 	// `pointerleave` as it lifts, so a touch peek stays open for the tap inside it,
-	// and a tap outside the non-modal sheet closes it.
+	// and a tap outside the non-modal sheet closes it. A pen that lifts enters no
+	// element, so its peek stays open too. A pen that moves onto the page closes it.
+	// React puts the window in the `relatedTarget` of its event, so the native event tells.
 	const closeOnLeave = useCallback(
 		(event: PointerEvent) => {
-			if (event.pointerType !== 'touch') setFloatingOpen(false)
+			const lifted = event.pointerType === 'pen' && event.nativeEvent.relatedTarget === null
+
+			if (event.pointerType !== 'touch' && !lifted) setFloatingOpen(false)
 		},
 		[setFloatingOpen],
 	)
