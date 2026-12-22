@@ -220,6 +220,7 @@ export const k = defineKata(
 				flex.inline,
 				'flex-none self-stretch justify-center',
 				'px-3 -mx-3',
+				focus.inset,
 				...grab.grip,
 				...disabled.base,
 			],

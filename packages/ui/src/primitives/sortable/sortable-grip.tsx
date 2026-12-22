@@ -114,18 +114,24 @@ export function SortableGrip({
 	}
 
 	// Firefox can press a button on the release of a Space whose keydown was
-	// canceled. The release of a Space that the lift took presses nothing.
+	// canceled. The release of a Space that lifts or drops the item presses
+	// nothing. dnd-kit cancels the Space of a drop on the document, after this
+	// handler, so the hold tells of a drop.
 	const spaceTaken = useRef(false)
 
 	const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
 		handlers.onKeyDown?.(event)
 
-		if (event.key === ' ' && !event.repeat) spaceTaken.current = event.defaultPrevented
+		if (event.key === ' ' && !event.repeat) {
+			spaceTaken.current = dragging || event.defaultPrevented
+		}
 	}
 
-	const handleKeyUp = composeEventHandlers(onKeyUp, (event: KeyboardEvent<HTMLButtonElement>) => {
+	const handleKeyUp = (event: KeyboardEvent<HTMLButtonElement>) => {
+		onKeyUp?.(event)
+
 		if (event.key === ' ' && spaceTaken.current) event.preventDefault()
-	})
+	}
 
 	const { role: _role, ...gripAttributes } = attributes ?? {}
 

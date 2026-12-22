@@ -12,7 +12,7 @@ beforeAll(() => loadGridReorderKit())
 
 /**
  * A keyboard-activated column reorder must give a visible cue. dnd-kit's keyboard
- * sensor starts the drag on Space/Enter over the grip, but the column does not
+ * sensor starts the drag on Space over the grip, but the column does not
  * move until an arrow key, so without a state-driven indicator there is nothing
  * on screen to show it is now held. The held column dims its text to the muted
  * foreground (header and body alike, via the shared reorder-cell class): the

@@ -125,23 +125,26 @@ describe('the grip that opens a move menu (real browser)', () => {
 		await held.release()
 	})
 
-	it('starts no drag from a finger that slips inside the tap threshold, as a mouse does', async () => {
-		const from = getCenter(grip())
+	it.each(['touch', 'pen'])(
+		'starts no drag from a %s that slips inside the tap threshold, as a mouse does',
+		async (pointerType) => {
+			const from = getCenter(grip())
 
-		const slip = [{ x: from.x, y: from.y + 6 }]
+			const slip = [{ x: from.x, y: from.y + 6 }]
 
-		const touch = await drag(grip(), from, slip, { pointerType: 'touch' })
+			const tap = await drag(grip(), from, slip, { pointerType })
 
-		expect(grip()).not.toHaveAttribute('data-dragging')
+			expect(grip()).not.toHaveAttribute('data-dragging')
 
-		await touch.release()
+			await tap.release()
 
-		const mouse = await drag(grip(), from, slip, { pointerType: 'mouse' })
+			const mouse = await drag(grip(), from, slip, { pointerType: 'mouse' })
 
-		await waitFor(() => expect(grip()).toHaveAttribute('data-dragging'))
+			await waitFor(() => expect(grip()).toHaveAttribute('data-dragging'))
 
-		await mouse.release()
-	})
+			await mouse.release()
+		},
+	)
 
 	it('keeps the open hand on the grip and its icon', () => {
 		const icon = grip().querySelector('svg')
