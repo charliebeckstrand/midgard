@@ -250,6 +250,27 @@ describe('planTransition', () => {
 		)
 	})
 
+	it('closes the row that an asked exit names, also a row that stays open on null', () => {
+		const endCell = vi.fn()
+
+		const request = {
+			to: null,
+			endRows: new Set([1]),
+			discard: null,
+			blur: false,
+			widen: false,
+			land: null,
+		}
+
+		const plan = planTransition({ ...base, keepsRow: () => true, endCell, raw: null, request })
+
+		expect(rowsAfter(new Set([1]), plan)).toEqual([new Set()])
+
+		plan.land?.()
+
+		expect(endCell).not.toHaveBeenCalled()
+	})
+
 	it('reads a cell that is not editable as null', () => {
 		expect(planTransition({ ...base, raw: at(2, 'note') }).next).toBeNull()
 	})
@@ -310,6 +331,33 @@ describe('settleOn', () => {
 		expect(settleOn(plan, at(2), at(1))).toEqual({
 			raw: at(2),
 			cell: at(1),
+			wait: { cell: at(2), sessionRow: { rowKey: 2, acquired: true } },
+		})
+	})
+
+	it('drops the held cell that an exit ends on the way to a row that is not open', () => {
+		const request = {
+			to: at(2),
+			endRows: new Set([1]),
+			discard: null,
+			blur: false,
+			widen: false,
+			land: null,
+		}
+
+		const plan = planTransition({
+			from: { raw: at(1), cell: at(1) },
+			raw: at(2),
+			request,
+			rows: new Set([1]),
+			sessionRow: { rowKey: 1, acquired: true },
+			...closes,
+			source,
+		})
+
+		expect(settleOn(plan, at(2), at(1))).toEqual({
+			raw: at(2),
+			cell: null,
 			wait: { cell: at(2), sessionRow: { rowKey: 2, acquired: true } },
 		})
 	})
