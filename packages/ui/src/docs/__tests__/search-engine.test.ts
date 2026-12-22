@@ -214,6 +214,15 @@ describe('createSearchIndex', () => {
 		expect(search('queries', entries)).toEqual(['/modules/query'])
 	})
 
+	it('cuts `es` only after a letter that takes it, so `states` is no plural of `stat`', () => {
+		const entries: SearchEntry[] = [
+			{ kind: 'page', label: 'Stat', href: '/stat', context: 'Components' },
+			{ kind: 'tab', label: 'State', href: '/modules/grid/state', context: 'Grid' },
+		]
+
+		expect(search('states', entries)).toEqual(['/modules/grid/state'])
+	})
+
 	it('puts an entry that a plural names before an entry that a prop matches', () => {
 		const entries: SearchEntry[] = [
 			{

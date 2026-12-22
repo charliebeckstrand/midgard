@@ -44,7 +44,7 @@ export function toSingulars(term: string): string[] {
 
 	return [
 		term.slice(0, -1),
-		...(term.endsWith('es') ? [term.slice(0, -2)] : []),
+		...(/(?:s|x|z|ch|sh)es$/.test(term) ? [term.slice(0, -2)] : []),
 		...(term.endsWith('ies') ? [`${term.slice(0, -3)}y`] : []),
 	]
 }
