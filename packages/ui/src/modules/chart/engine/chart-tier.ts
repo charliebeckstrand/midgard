@@ -18,6 +18,7 @@
  */
 
 import { COMPACT_WIDTH, SPARK_HEIGHT, SPARK_WIDTH, isSparkBox } from '../../../plot/tier'
+import { bisect } from '../../../utilities/bisect'
 import { TICK_TARGET } from './chart-constants'
 
 /**
@@ -385,19 +386,7 @@ const STEP_SEARCH_LIMIT = 8192
 export function findStepWidth(below: (width: number) => boolean): number | undefined {
 	if (below(STEP_SEARCH_LIMIT)) return undefined
 
-	// `low` is below the step and `high` is not: the answer is in `(low, high]`.
-	let low = 0
-
-	let high = STEP_SEARCH_LIMIT
-
-	while (high - low > 1) {
-		const middle = Math.floor((low + high) / 2)
-
-		if (below(middle)) low = middle
-		else high = middle
-	}
-
-	return high
+	return bisect(0, STEP_SEARCH_LIMIT, (width) => !below(width))
 }
 
 /**

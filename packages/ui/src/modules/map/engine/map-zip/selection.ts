@@ -24,6 +24,7 @@
  * through.
  */
 
+import { bisect } from '../../../../utilities/bisect'
 import { digitsOnly } from '../../../../utilities/digits-only'
 
 /** How many digits a ZIP code holds; a ZCTA identity is exactly this wide. @internal */
@@ -282,25 +283,13 @@ function compile(rules: MapZipRule[]): ZipIndex {
 
 /** Whether any range holds the code, by bisect over the sorted merged spans. @internal */
 function inRanges(ranges: { from: string; to: string }[], code: string): boolean {
-	let low = 0
+	const past = bisect(-1, ranges.length, (index) => (ranges[index]?.from ?? '') > code)
 
-	let high = ranges.length - 1
-
-	// Finds the last span starting at or below the code. The spans are sorted and
+	// The last span that starts at or below the code. The spans are sorted and
 	// disjoint, so that one is the only span that can hold it.
-	while (low <= high) {
-		const middle = (low + high) >> 1
+	const span = ranges[past - 1]
 
-		const span = ranges[middle]
-
-		if (span === undefined) return false
-
-		if (span.from > code) high = middle - 1
-		else if (span.to < code) low = middle + 1
-		else return true
-	}
-
-	return false
+	return span !== undefined && code <= span.to
 }
 
 /** Whether the compiled side holds the code. @internal */
