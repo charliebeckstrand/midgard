@@ -26,7 +26,7 @@ import { ChartContextMenu } from '../engine/chart-context-menu'
 import { ChartMenuButton } from '../engine/chart-menu-button'
 import { readoutCell, readoutRow, seriesValues } from '../engine/chart-series'
 import type { ChartReadout, DataKey } from '../engine/types'
-import { useChartMenuShown } from '../engine/use-chart-menu-shown'
+import { useChartMenuShown } from '../engine/use-chart-menu'
 
 /**
  * The one series a choropleth shades regions with: the region and value fields to

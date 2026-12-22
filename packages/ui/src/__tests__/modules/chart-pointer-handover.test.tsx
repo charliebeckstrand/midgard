@@ -77,6 +77,45 @@ describe('a pointer at rest under a readout of the keyboard', () => {
 		expect(readout(container)).toContain('Q1')
 	})
 
+	it('opens no readout over a rule of the keyboard when the page scrolls', async ({ clock }) => {
+		const { container } = renderUI(
+			<BarChart
+				aria-label="Revenue by quarter"
+				data={DATA}
+				series={[{ xKey: 'quarter', yKey: 'revenue', yName: 'Revenue' }]}
+				references={[{ value: 60, label: 'Goal' }]}
+				width={400}
+			/>,
+		)
+
+		const hit = getSlot(container, 'chart-hit')
+
+		hit.getBoundingClientRect = () => new DOMRect(0, 0, 400, 225)
+
+		// Low in the bar of Q2, out of the reach of the rule.
+		fireEvent.pointerMove(hit, { clientX: 280, clientY: 190 })
+
+		expect(readout(container)).toContain('Q2')
+
+		const plot = getSlot(container, 'chart-plot')
+
+		fireEvent.focus(plot)
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+		fireEvent.keyDown(plot, { key: 'ArrowUp' })
+
+		const text = readout(container)
+
+		expect(text ?? '').not.toContain('Q2')
+
+		fireEvent.scroll(window)
+
+		await clock.advance(1000)
+
+		expect(readout(container)).toBe(text)
+	})
+
 	it('keeps the readout when the pointer leaves the plot', () => {
 		const { container, hit } = handOver()
 

@@ -57,6 +57,39 @@ describe('AreaChart', () => {
 		expect(bySlot(container, 'tooltip-content')).toBeNull()
 	})
 
+	it('reads a point between two gaps, which has no fill under it', () => {
+		const { container } = renderUI(
+			<AreaChart
+				aria-label="Load by day"
+				data={[
+					{ day: 'Mon', load: 10 },
+					{ day: 'Tue', load: null },
+					{ day: 'Wed', load: 20 },
+					{ day: 'Thu', load: null },
+					{ day: 'Fri', load: 10 },
+				]}
+				series={[{ xKey: 'day', yKey: 'load', yName: 'Load' }]}
+				width={400}
+				crosshair={false}
+			/>,
+		)
+
+		const hit = getSlot(container, 'chart-hit')
+
+		// Wed is the middle band, and its value is the top of the domain. jsdom boxes
+		// sit at 0, so a client point is an offset from the corner of the plot.
+		const middle = Number(hit.getAttribute('width')) / 2
+
+		fireEvent.pointerMove(hit, { clientX: middle, clientY: 5 })
+
+		expect(bySlot(container, 'tooltip-content')?.textContent).toContain('Wed')
+
+		// Below the point, there is nothing to read.
+		fireEvent.pointerMove(hit, { clientX: middle, clientY: 100 })
+
+		expect(bySlot(container, 'tooltip-content')).toBeNull()
+	})
+
 	it('closes the unstacked fill at the zero baseline, not the plot floor', () => {
 		// A symmetric domain around zero puts the zero line at the plot's vertical
 		// middle (~92 in a 200px frame), well above the ~176px floor. The wash must

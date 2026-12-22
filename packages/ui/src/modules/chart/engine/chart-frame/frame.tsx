@@ -57,6 +57,7 @@ import { ChartEntryContext, useChartEntry } from '../use-chart-entry'
 import type { ChartFrameBox } from '../use-chart-frame-sizing'
 import type { ChartCursorPoint, ChartFocusTargets } from '../use-chart-keyboard'
 import { useChartKeyboard } from '../use-chart-keyboard'
+import { useChartMenuReadsMark } from '../use-chart-menu'
 
 /** The stable no-op the keyboard takes when its stops name no single series. @internal */
 function ignoreActiveSeries(_series: number | null): void {}
@@ -286,12 +287,17 @@ export function plotName(label: PlotName): PlotName {
 }
 
 /**
- * Whether the keyboard cursor has an answer: the tooltip shows what it reads, or
- * Enter and Space fire a click. A sparkline takes no click, so its cursor needs
- * the tooltip.
+ * Whether something answers the keyboard cursor: the tooltip, a click that Enter
+ * and Space fire, or a context menu that reads the mark under it. A
+ * sparkline reads no mark, so its cursor has none.
  */
-function keyboardAnswers(tooltipShown: boolean, clickable: boolean, spark: boolean): boolean {
-	return tooltipShown || (clickable && !spark)
+function keyboardAnswers(
+	tooltip: boolean,
+	clickable: boolean,
+	menuReadsMark: boolean,
+	spark: boolean,
+): boolean {
+	return !spark && (tooltip || clickable || menuReadsMark)
 }
 
 /**
@@ -912,6 +918,8 @@ export function ChartFrame({
 	// keeps the caller's `tooltip`.
 	const tooltipShown = tooltip && !spark
 
+	const menuReadsMark = useChartMenuReadsMark(contextMenu)
+
 	const isSelected = stopSelected(selected, selectionKey)
 
 	const describeRead = pointText(intl, isSelected, describePoint, readout, readoutOrder)
@@ -937,9 +945,10 @@ export function ChartFrame({
 	const activatePick = pickActivation(onActivate, () => armPick())
 
 	// Arrow-key navigation over the value points and reference lines, driving the
-	// same hover the pointer does: a tab stop only where a readout can answer it.
+	// same hover the pointer does: a tab stop only where something answers it.
 	// A click callback keeps the stop with the tooltip off, so Enter and Space fire
-	// what a click fires. The live region then names the point alone.
+	// what a click fires. A menu that reads the mark under the cursor keeps it too.
+	// The live region then names the point alone.
 	const {
 		tabStop: keyboard,
 		reference: activeReference,
@@ -947,7 +956,7 @@ export function ChartFrame({
 	} = useChartKeyboard(
 		focus,
 		orientation ?? 'vertical',
-		readout !== null && keyboardAnswers(tooltipShown, onActivate !== undefined, spark),
+		readout !== null && keyboardAnswers(tooltip, onActivate !== undefined, menuReadsMark, spark),
 		hoverStore,
 		keyboardEmphasis ? setSeriesFocus : ignoreActiveSeries,
 		announceRead,

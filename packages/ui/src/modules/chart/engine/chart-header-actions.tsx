@@ -14,7 +14,7 @@ import { noop } from '../../../utilities/noop'
 import type { ChartContextMenuOptions } from './chart-context-menu'
 import { chartHeaderRow, chartMenuDefaultKeys, chartMenuEntries } from './chart-menu-entries'
 import { chartMenuName, chartMessages } from './chart-messages'
-import { resolveChartContextMenu } from './use-chart-menu-shown'
+import { resolveChartContextMenu } from './use-chart-menu'
 
 /** Props for {@link ChartViewDataButton}. @internal */
 type ChartViewDataButtonProps = {
