@@ -1,16 +1,12 @@
 'use client'
 
-import { CornerDownLeft } from 'lucide-react'
 import type { MouseEvent } from 'react'
 import { focusSkipTarget } from '../../primitives/focus/focus-skip-target'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useLandmark } from '../../primitives/landmark/context'
-import { k } from '../../recipes/kata/button-skip'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
-import { Icon } from '../icon'
-import { Kbd } from '../kbd'
-import { Button } from './button'
+import { ButtonReveal } from './button-reveal'
 
 const messages = defineMessages({
 	skipToContent: {
@@ -55,21 +51,8 @@ export function ButtonSkip({ targetId }: ButtonSkipProps) {
 	}
 
 	return (
-		<Button
-			href={`#${targetId}`}
-			onClick={skip}
-			variant="plain"
-			color="inherit"
-			// The key tells the reader to press Enter. Its icon is decorative, so
-			// the name of the link stays its text.
-			suffix={
-				<Kbd>
-					<Icon icon={CornerDownLeft} />
-				</Kbd>
-			}
-			className={k().base}
-		>
+		<ButtonReveal href={`#${targetId}`} onClick={skip}>
 			{intl.formatMessage(messages.skipToContent)}
-		</Button>
+		</ButtonReveal>
 	)
 }

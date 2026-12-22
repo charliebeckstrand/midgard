@@ -23,6 +23,9 @@ import {
 /** The inline desktop panel (`data-slot="sidebar-panel"`), which takes the width of the sidebar. */
 const DESKTOP_PANEL = '[data-slot="sidebar-panel"]'
 
+/** The hot zone at the start edge, which opens the floating sheet under a pointer. */
+const HOT_ZONE = '[data-slot="sidebar-layout"] > [aria-hidden="true"]'
+
 /** The start-edge buffer of the floating sheet. */
 const BUFFER = `[class~="${dan.size.sidebar.edge}"]`
 
@@ -380,10 +383,7 @@ describe('SidebarLayout', () => {
 		// The class of the root selects the sidebar, so the first paint is correct.
 		expect(container.querySelector(DESKTOP_PANEL)).toHaveClass('sidebar-offcanvas:hidden')
 
-		expect(container.querySelector('[aria-hidden="true"]')).toHaveClass(
-			'hidden',
-			'lg:sidebar-offcanvas:block',
-		)
+		expect(container.querySelector(HOT_ZONE)).toHaveClass('hidden', 'lg:sidebar-offcanvas:block')
 	})
 })
 
@@ -533,10 +533,7 @@ describe('SidebarLayout offcanvas mode', () => {
 
 	/** Moves the pointer into the hot zone of `container`, which opens the peek. */
 	function openPeek(container: HTMLElement, init?: PointerEventInit) {
-		fireEvent.pointerEnter(
-			present(container.querySelector('[aria-hidden="true"]'), '[aria-hidden="true"]'),
-			init,
-		)
+		fireEvent.pointerEnter(present(container.querySelector(HOT_ZONE), HOT_ZONE), init)
 	}
 
 	it('opens the floating sheet on pointer enter of the hot zone', () => {

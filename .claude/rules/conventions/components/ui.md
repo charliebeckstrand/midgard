@@ -59,6 +59,7 @@ When a second component needs a behavior that one component holds, move it to a 
 | Focus out of a region that hides in the document, as at a breakpoint | `useFocusHide` | `layout-offcanvas-focus.test.tsx` |
 | Plain text in an affix slot that describes the control | `useControlAffixText` in `components/control/use-control-affix-text.tsx` | `control-affix-text-boundary.test.ts` |
 | The skip link of a layout (WCAG 2.4.1) | `ButtonSkip` in `components/button/button-skip.tsx` | `button-skip.test.tsx` |
+| A button of a layout that shows only with the focus | `ButtonReveal` in `components/button/button-reveal.tsx` | `sidebar-open-navigation.test.tsx` |
 | A value inside a range | `clamp` | `no-hand-written-clamp` |
 | Text folded for search | `foldText` | `no-hand-written-fold` |
 | A style flush (§10.7) | `forceStyleFlush` | `no-unused-layout-read` |

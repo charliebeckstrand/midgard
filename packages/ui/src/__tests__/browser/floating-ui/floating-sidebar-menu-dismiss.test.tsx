@@ -3,7 +3,7 @@ import { userEvent } from 'vitest/browser'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../../components/menu'
 import { ROOT_OFFCANVAS_SIDEBAR_CLASS } from '../../../core/sidebar/root'
 import { SidebarLayout } from '../../../layouts/sidebar/sidebar'
-import { fireEvent, present, renderUI, screen, waitFor } from '../../helpers'
+import { fireEvent, getSlot, present, renderUI, screen, waitFor } from '../../helpers'
 
 /**
  * Outside-press on the floating sidebar's own menu (real floating engine).
@@ -51,7 +51,10 @@ describe('floating sidebar menu dismissal (real browser)', () => {
 		)
 
 		fireEvent.pointerEnter(
-			present(container.querySelector('[aria-hidden="true"]'), '[aria-hidden="true"]'),
+			present(
+				getSlot(container, 'sidebar-layout').querySelector(':scope > [aria-hidden]'),
+				'hot zone',
+			),
 		)
 
 		const trigger = await screen.findByRole('button', { name: 'user menu' })

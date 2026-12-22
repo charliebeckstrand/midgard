@@ -2449,7 +2449,7 @@
 	},
 	"ui.sidebarLayout.openNavigation": {
 		"defaultMessage": "Open navigation",
-		"description": "The name of the menu button that opens the navigation of a narrow page."
+		"description": "The name of the button that opens the navigation: the menu button of a narrow page, and the button that a wide page with a hidden sidebar shows while it has the focus."
 	},
 	"ui.signaturePad.clear": {
 		"defaultMessage": "Clear signature",
