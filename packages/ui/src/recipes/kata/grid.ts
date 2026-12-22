@@ -460,7 +460,7 @@ export const k = {
 			idle: 'invisible',
 		},
 		// Priority number beside the arrow under a multi-column sort: small, muted,
-		// tabular (so digits hold their box), and non-shrinking next to the title.
+		// and tabular, so digits hold their box.
 		// The digit is the `::after` content, from `data-priority`. The name of the
 		// sort button gives the priority. A text node would put the digit in the
 		// visible text of the button, which then does not match its name for axe
@@ -478,7 +478,6 @@ export const k = {
 			size.xs,
 			'leading-none',
 			'tabular-nums',
-			'shrink-0',
 			text.muted,
 			'after:content-[attr(data-priority)]',
 		],

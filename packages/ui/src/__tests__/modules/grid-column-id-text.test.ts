@@ -18,4 +18,12 @@ describe('a number column id held as text', () => {
 	it('names a column that can group', () => {
 		expect(isGroupableColumnId(columns, '1')).toBe(true)
 	})
+
+	it('names no column that is absent or holds no data', () => {
+		expect(isGroupableColumnId(columns, '2')).toBe(false)
+
+		expect(isGroupableColumnId([...columns, { id: 'select', selectable: true }], 'select')).toBe(
+			false,
+		)
+	})
 })
