@@ -1,4 +1,9 @@
-import type { GridColumnFilterState, GridColumnSizingState, GridPaginationState } from '../../types'
+import type {
+	GridColumnFilterState,
+	GridColumnSizingState,
+	GridPaginationState,
+	GridSearchOptions,
+} from '../../types'
 import { DEFAULT_PAGE_SIZE } from '../grid-constants'
 
 /** First page at the default size; the fallback when no `value`/`defaultValue` page is bound. @internal */
@@ -18,6 +23,21 @@ export const EMPTY_COLUMN_ORDER: (string | number)[] = []
 
 /** Stable empty column-visibility default (all visible); read-only. @internal */
 export const EMPTY_HIDDEN: ReadonlySet<string> = new Set()
+
+/**
+ * Whether a query of the quick search changes the set of rows. A highlight
+ * search on the client only marks its matches. On the server, the consumer
+ * gets the query and can return other rows, and the mode says only that the
+ * grid also marks them. Manual grouping forces the search to the server.
+ *
+ * @internal
+ */
+export function searchNarrows(
+	search: GridSearchOptions | undefined,
+	manualGrouped: boolean,
+): boolean {
+	return search != null && (search.mode !== 'highlight' || search.manual === true || manualGrouped)
+}
 
 /**
  * Resolves the sort and filter transform modes of the grid. Manual grouping forces

@@ -1,5 +1,6 @@
 'use client'
 
+import type { MouseEvent } from 'react'
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '../../core/cn'
@@ -55,11 +56,26 @@ function GridFillHandleOverlay({ handle }: { handle: GridFillHandleStore }) {
 					aria-hidden="true"
 					className={cn(k.nav.fill.handle)}
 					onMouseDown={(event) => handle.press(event, cell.closest(GRID_ROLE))}
+					onContextMenu={(event) => handOnContextMenu(event, cell)}
 				/>
 			</div>
 		</div>,
 		host,
 	)
+}
+
+/**
+ * Hands a right-click on the handle to the cell under it, which the overlay
+ * covers. The cell menu then opens as it does from the rest of the cell.
+ *
+ * @internal
+ */
+function handOnContextMenu(event: MouseEvent<HTMLElement>, cell: HTMLElement): void {
+	event.stopPropagation()
+
+	const taken = !cell.dispatchEvent(new window.MouseEvent('contextmenu', event.nativeEvent))
+
+	if (taken) event.preventDefault()
 }
 
 /**

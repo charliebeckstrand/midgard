@@ -860,8 +860,8 @@ export const k = {
 		item: 'whitespace-nowrap',
 	},
 	// Data-body state washes projected from the `<table>` onto its data `<tbody>`
-	// (`:first-of-type`, ahead of the grand-total body, so the header, filter row,
-	// and totals stay crisp). Currently the server-sort settle: a manual sort emits
+	// by its slot, so the header, the filter row, the new-row slot, and the totals
+	// stay crisp. Currently the server-sort settle: a manual sort emits
 	// its change to the consumer, who fetches the reordered rows; until they land
 	// the grid dims the current rows rather than swapping in a skeleton, so the data
 	// stays readable while it reorders.
@@ -872,8 +872,8 @@ export const k = {
 		// its place (never both: the pulse already troughs to that opacity, so the
 		// standing dim is the reduced-motion fallback alone).
 		settling: [
-			'[&>tbody:first-of-type]:motion-safe:animate-pulse',
-			'[&>tbody:first-of-type]:motion-reduce:opacity-50',
+			'[&>tbody[data-slot=table-body]]:motion-safe:animate-pulse',
+			'[&>tbody[data-slot=table-body]]:motion-reduce:opacity-50',
 		],
 	},
 	// The "Exporting" overlay: a scrim over the whole grid while an async export
@@ -974,6 +974,10 @@ export const k = {
 			'data-in-range:-outline-offset-1',
 			'data-in-range:outline-blue-600',
 			...mode('data-in-range:bg-blue-50', 'dark:data-in-range:bg-blue-950/50'),
+			// The tint replaces the fill of a frozen cell, which must stay opaque (see
+			// `pinned.cell`). So a frozen cell mixes the dark tint with that fill, to the
+			// color that the tint shows over it. The light tint is opaque with no mix.
+			'dark:data-grid-pin:data-in-range:bg-[color-mix(in_srgb,var(--color-blue-950)_50%,var(--surface-fill,var(--color-zinc-950)))]',
 		],
 		// These keys style the fill handle overlay on the active cell.
 		fill: {

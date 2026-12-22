@@ -7,6 +7,8 @@ import { Dialog, DialogBody, DialogFooter, DialogPanel, DialogTitle } from '../.
 import { Drawer, DrawerBody, DrawerFooter, DrawerPanel, DrawerTitle } from '../../components/drawer'
 import { Field, Label, Message } from '../../components/fieldset'
 import { Sheet, SheetBody, SheetFooter, SheetPanel, SheetTitle } from '../../components/sheet'
+import { ariaAttr } from '../../core/aria-attr'
+import { ControlScope } from '../../primitives/control/context'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { keepFocusOnClosePress } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
@@ -18,7 +20,7 @@ import type { GridEditingSession } from './context'
 import { columnLabel } from './engine/grid-column/label'
 import { findRefusal, rowLookup } from './engine/grid-edit/commit'
 import type { GridActiveEdit } from './engine/grid-edit/utilities'
-import { findEditorControl, inferEditorKind, isColumnEditable } from './engine/grid-edit/utilities'
+import { findEditorControl, isColumnEditable } from './engine/grid-edit/utilities'
 import { gridMessages } from './engine/grid-messages'
 import { rowName } from './engine/grid-row/cell'
 import type { GridEditSource } from './grid-data-types'
@@ -28,8 +30,8 @@ import type { GridColumn } from './types'
 import { useGridEditDraft } from './use-grid-edit-draft'
 
 /**
- * What the overlay edits: the cell that a cell-scoped session holds, or the
- * first open row with `columnId` `null`. @internal
+ * What the overlay edits: the cell that a cell-scoped session holds, or a whole
+ * open row with `columnId` `null`. @internal
  */
 type OverlayTarget = { rowKey: string | number; columnId: string | number | null }
 
@@ -39,13 +41,17 @@ const NO_VALUES = {}
 /**
  * Reads the target of the overlay from the store. An expanded row comes first,
  * and shows whole. The overlay of a form shows nothing else. On a phone, the
- * cell that a session holds comes next, and a row that the consumer opened
- * shows whole. The snapshot is the store's own cell, or a row key, so a read
- * with no change is the same value. @internal
+ * cell that a session holds comes next. Then `held`, the row that the open
+ * overlay shows, stays while it is open, also while it is out of the grid. The
+ * last choice is the first open row that `hasRow` finds in the grid. An open key
+ * with no row is no target. The snapshot is the store's own cell, or a row key,
+ * so a read with no change is the same value. @internal
  */
 function readTarget(
 	store: GridEditingSession['activeEditStore'],
 	shows: 'open' | 'expanded',
+	held: string | number | null,
+	hasRow: (rowKey: string | number) => boolean,
 ): GridActiveEdit | string | number | null {
 	const expanded = store.expanded()
 
@@ -57,9 +63,9 @@ function readTarget(
 
 	if (cell !== null && store.rows().has(cell.rowKey)) return cell
 
-	const [first] = store.rows()
+	if (held !== null && store.rows().has(held)) return held
 
-	return first ?? null
+	return [...store.rows()].find(hasRow) ?? null
 }
 
 /** The target that a snapshot of {@link readTarget} names. @internal */
@@ -76,6 +82,63 @@ function sameTarget(a: OverlayTarget | null, b: OverlayTarget | null): boolean {
 	if (a === null || b === null) return a === b
 
 	return a.rowKey === b.rowKey && a.columnId === b.columnId
+}
+
+/**
+ * The target of the overlay, and the target that it shows. `shown` stays while a
+ * save settles and while the overlay slides out, after the session let it go.
+ * @internal
+ */
+function useOverlayTarget<T>(
+	store: GridEditingSession['activeEditStore'],
+	shows: 'open' | 'expanded',
+	findRow: (rowKey: string | number) => T | undefined,
+	busy: boolean,
+): { target: OverlayTarget | null; shown: OverlayTarget | null } {
+	// The row of the target while the overlay has one. It clears as the session
+	// lets the row go, so the next target is the first open row again. While a
+	// save settles it stays, because a refusal opens the row again.
+	const [held, setHeld] = useState<string | number | null>(null)
+
+	const snapshot = useSyncExternalStore(
+		store.subscribe,
+		() => readTarget(store, shows, held, (rowKey) => findRow(rowKey) !== undefined),
+		() => null,
+	)
+
+	const target = toTarget(snapshot)
+
+	const [shown, setShown] = useState<OverlayTarget | null>(target)
+
+	if (target !== null && !sameTarget(target, shown)) setShown(target)
+
+	const targetKey = target?.rowKey ?? null
+
+	if (targetKey !== held && !(busy && targetKey === null)) setHeld(targetKey)
+
+	return { target, shown }
+}
+
+/**
+ * The row that the overlay shows, or `undefined` before the grid has it. A row
+ * can leave the grid while the overlay is open, as in a refetch. The overlay
+ * then shows the last row that the grid gave for the key. @internal
+ */
+function useOverlayRow<T>(
+	rowKey: string | number | null,
+	findRow: (rowKey: string | number) => T | undefined,
+): T | undefined {
+	const [kept, setKept] = useState<{ rowKey: string | number; row: T } | null>(null)
+
+	if (rowKey === null) return undefined
+
+	const row = findRow(rowKey)
+
+	if (row === undefined) return kept?.rowKey === rowKey ? kept.row : undefined
+
+	if (kept?.rowKey !== rowKey || kept.row !== row) setKept({ rowKey, row })
+
+	return row
 }
 
 /** The slots of each overlay. The panels share their slot props. @internal */
@@ -113,8 +176,10 @@ type GridEditOverlayProps<T> = {
  *
  * Save holds the overlay open, with its spinner, until the commit settles. An
  * async commit that the consumer refuses opens the row again with its errors.
- * Under cell scope the refused cell is held beside the session, so the overlay
- * moves the session back onto it. A form expands its row again. A consumer that declines the exit keeps the
+ * An overlay of one cell moves the session back onto the refused cell. A form
+ * expands its row again. The fields stay mounted, so the focus stays in the
+ * field that has it. A row that leaves the grid stays in the overlay until the
+ * overlay closes. A consumer that declines the exit keeps the
  * overlay open, and Save settles with nothing committed. While a
  * {@link GridColumn.validate} refuses a changed value, Save commits nothing.
  * It moves the focus to the first refused field, which shows why, as a
@@ -161,26 +226,12 @@ export function GridEditOverlay<T>({
 	// the field of the refused column in it.
 	const fieldsRef = useRef<HTMLDivElement>(null)
 
-	const snapshot = useSyncExternalStore(
-		store.subscribe,
-		() => readTarget(store, shows),
-		() => null,
-	)
-
-	const target = toTarget(snapshot)
-
-	// The target that the overlay shows. It stays while a save settles and while
-	// the overlay slides out, after the session let it go.
-	const [shown, setShown] = useState<OverlayTarget | null>(target)
-
-	if (target !== null && !sameTarget(target, shown)) setShown(target)
+	const findRow = rowLookup(source)
 
 	// Whether a save waits for its commit.
 	const [busy, setBusy] = useState(false)
 
-	// A counter that a settled save raises. The fields mount again, and read
-	// the drafts that a refusal staged again with their errors.
-	const [settled, setSettled] = useState(0)
+	const { target, shown } = useOverlayTarget(store, shows, findRow, busy)
 
 	// Whether the overlay has finished opening. The panel reports it once per
 	// arrival through its `onOpenComplete`.
@@ -206,9 +257,12 @@ export function GridEditOverlay<T>({
 	// The overlay holds the edit, so the grid shows no active cell under it. As
 	// the overlay closes, focus returns to the control that opened it with no
 	// cell left active, or to the edited cell with the cursor on it.
+	//
+	// A save puts the cursor on the edited cell, for the focus that returns. When
+	// the overlay is still open as the save settles, the cursor clears again.
 	useEffect(() => {
-		if (open) clearCursor()
-	}, [open, clearCursor])
+		if (open && !busy) clearCursor()
+	}, [open, busy, clearCursor])
 
 	useEffect(() => {
 		if (open) wasOpenRef.current = true
@@ -221,7 +275,7 @@ export function GridEditOverlay<T>({
 		}
 	}, [open, collapseRow])
 
-	const row = shown === null ? undefined : rowLookup(source)(shown.rowKey)
+	const row = useOverlayRow(shown?.rowKey ?? null, findRow)
 
 	const fields =
 		shown === null || row === undefined
@@ -262,20 +316,18 @@ export function GridEditOverlay<T>({
 
 		setBusy(true)
 
-		return saveSession(rowKey).then(() => {
-			setBusy(false)
+		return saveSession(rowKey)
+			.then(() => {
+				// The session let go of a refused cell. A form expands its row again,
+				// and an overlay of one cell moves the session back onto the cell. The
+				// overlay then shows the error.
+				const refused = fields.some((column) => readDraft(rowKey, column.id)?.error !== undefined)
 
-			setSettled((count) => count + 1)
-
-			// A cell-scoped session holds a refused cell beside itself. A form
-			// expands its row again, and the session moves back onto a refused
-			// cell. The overlay then shows the error.
-			const refused = fields.some((column) => readDraft(rowKey, column.id)?.error !== undefined)
-
-			if (expanded) {
-				if (refused && !store.rows().has(rowKey)) expandRow(rowKey)
-			} else if (columnId !== null && refused) resumeCell(rowKey, columnId)
-		})
+				if (expanded) {
+					if (refused && !store.rows().has(rowKey)) expandRow(rowKey)
+				} else if (columnId !== null && refused) resumeCell(rowKey, columnId)
+			})
+			.finally(() => setBusy(false))
 	}
 
 	// Moves the focus to the editor of the field of `columnId`, as a refused
@@ -322,11 +374,12 @@ export function GridEditOverlay<T>({
 				<Stack ref={fieldsRef} gap="lg">
 					{fields.map((column) => (
 						<GridEditOverlayField
-							key={`${String(shown.rowKey)}:${String(column.id)}:${settled}`}
+							key={`${String(shown.rowKey)}:${String(column.id)}`}
 							session={session}
 							rowKey={shown.rowKey}
 							row={row}
 							column={column}
+							openedRef={wasOpenRef}
 							focusRef={initialFocusRef}
 						/>
 					))}
@@ -418,6 +471,8 @@ type GridEditOverlayFieldProps<T> = {
 	rowKey: string | number
 	row: T
 	column: GridColumn<T>
+	/** Whether the overlay was open before this commit. */
+	openedRef: RefObject<boolean>
 	/** Takes the editor of the field as an entry names it, for the initial focus of the overlay. */
 	focusRef: RefObject<HTMLElement | null>
 }
@@ -426,8 +481,10 @@ type GridEditOverlayFieldProps<T> = {
  * One field of {@link GridEditOverlay}: the label of the column, its editor, and
  * the message of a value that {@link GridColumn.validate} or the consumer
  * refuses. The editor is the column's {@link GridColumn.editCell} slot, or the
- * one that the grid infers, as in the table. It starts from the typed entry,
- * else from the staged draft, else from the row, and stages each change.
+ * one that the grid infers, as in the table. It shows the typed entry, else the
+ * staged draft, else the value of the row, and stages each change. While a
+ * commit of the cell is in flight, the field is busy and read-only, because the
+ * session takes no write to that cell.
  *
  * @internal
  */
@@ -436,11 +493,12 @@ function GridEditOverlayField<T>({
 	rowKey,
 	row,
 	column,
+	openedRef,
 	focusRef,
 }: GridEditOverlayFieldProps<T>) {
 	const { stageDraft, unstageDraft, readDraft, entrySeed, claimFocus } = session
 
-	const { seed, draft, refused, update, cancel } = useGridEditDraft({
+	const { draft, kind, pending, refused, update, cancel } = useGridEditDraft({
 		rowKey,
 		row,
 		column,
@@ -452,11 +510,20 @@ function GridEditOverlayField<T>({
 
 	const hostRef = useRef<HTMLDivElement>(null)
 
+	// Whether the field was in the document before this commit.
+	const mountedRef = useRef(false)
+
 	// The cell that an entry named takes focus, and is the initial focus of
 	// the overlay. Each later run drops nothing. The focus does not scroll: on
-	// iOS, a scroll moves the page under the overlay (`useInitialFocus`).
+	// iOS, a scroll moves the page under the overlay (`useInitialFocus`). A form
+	// that a refusal expands again is open with its fields, so its focus does not
+	// move.
 	useEffect(() => {
-		if (!claimFocus(rowKey, column.id)) return
+		const stays = openedRef.current && mountedRef.current
+
+		mountedRef.current = true
+
+		if (!claimFocus(rowKey, column.id) || stays) return
 
 		const editor = findEditorControl(hostRef.current)
 
@@ -481,25 +548,32 @@ function GridEditOverlayField<T>({
 	}
 
 	return (
-		<Field ref={hostRef} data-slot="grid-edit-overlay-field" severity={error ? 'error' : undefined}>
-			<Label>{label}</Label>
+		<ControlScope locked={pending} root={hostRef}>
+			<Field
+				ref={hostRef}
+				data-slot="grid-edit-overlay-field"
+				aria-busy={ariaAttr(pending)}
+				severity={error ? 'error' : undefined}
+			>
+				<Label>{label}</Label>
 
-			<GridEditInputs
-				kind={inferEditorKind(seed)}
-				editCell={column.editCell}
-				row={row}
-				draft={draft}
-				onValueChange={update}
-				commit={commit}
-				cancel={cancel}
-				ariaLabel={label}
-				error={error}
-				errorId={errorId}
-				required={column.required}
-				managed
-			/>
+				<GridEditInputs
+					kind={kind}
+					editCell={column.editCell}
+					row={row}
+					draft={draft}
+					onValueChange={update}
+					commit={commit}
+					cancel={cancel}
+					ariaLabel={label}
+					error={error}
+					errorId={errorId}
+					required={column.required}
+					managed
+				/>
 
-			{error && <Message id={errorId}>{error}</Message>}
-		</Field>
+				{error && <Message id={errorId}>{error}</Message>}
+			</Field>
+		</ControlScope>
 	)
 }

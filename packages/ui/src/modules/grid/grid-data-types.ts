@@ -268,7 +268,7 @@ export type GridGroupByOptions<T = unknown> = {
 	value?: string | number | null
 	/** Initial grouped column id when uncontrolled. @defaultValue null */
 	defaultValue?: string | number | null
-	/** Fires when a {@link GridGroupByOptions.groupButton} press or a controlled write changes the grouping, with the next grouped column id (or `null` when grouping is cleared). */
+	/** Fires when a {@link GridGroupByOptions.groupButton} press or the "Group by" item of the header menu changes the grouping, with the next grouped column id (or `null` when grouping is cleared). */
 	onValueChange?: (columnId: string | number | null) => void
 	/**
 	 * Initial expanded state of the groups when uncontrolled: expanded (rows
@@ -1381,8 +1381,8 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * - Delete and Backspace on the grid clear the range, or the active cell with
 	 *   no range, under `editable.session: 'managed'`. Ctrl/Cmd+X copies as
 	 *   Ctrl/Cmd+C does, and then clears. A clear is a paste of empty text: a
-	 *   text cell takes `''`, and a number cell or a yes/no cell takes
-	 *   `undefined`, unless {@link GridColumn.parse} reads the text.
+	 *   text cell takes `''`, and a number cell, a yes/no cell, or a `Date` cell
+	 *   takes `undefined`, unless {@link GridColumn.parse} reads the text.
 	 * - Ctrl/Cmd+D fills the range down from its top rows, and Ctrl/Cmd+R fills
 	 *   it right from its first columns, under `editable.session: 'managed'`.
 	 *   The cell menu of {@link GridDataProps.contextMenu} gives these fills as
@@ -1472,9 +1472,10 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 
 	/**
 	 * Truncates overflowing cell content to a single line with an ellipsis. A
-	 * truncated cell shows a tooltip with the full content on hover or focus. A
-	 * column supersedes or disables that tooltip via {@link GridColumn.cellTooltip}.
-	 * Set `false` to let cells wrap instead.
+	 * truncated cell shows a tooltip with the full content on hover. Keyboard focus
+	 * opens it only in a cell that a pointer went over before. A column supersedes or
+	 * disables that tooltip via {@link GridColumn.cellTooltip}. Set `false` to let
+	 * cells wrap instead.
 	 * @defaultValue true
 	 */
 	truncate?: boolean

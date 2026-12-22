@@ -389,7 +389,16 @@ export function useGridEditing<T>({
 
 	const stageDraft = drafts.stage
 
-	const unstageDraft = drafts.unstage
+	// A drop changes the value that the open editor of a cell shows, so the cells
+	// hear of it.
+	const unstageDraft = useCallback(
+		(rowKey: GridDraftKey, columnId: string | number) => {
+			drafts.unstage(rowKey, columnId)
+
+			session.notify()
+		},
+		[drafts, session],
+	)
 
 	const readDraft = drafts.read
 
@@ -592,10 +601,17 @@ export function useGridEditing<T>({
 	// drops the whole row's drafts. Neither asks which editors are mounted.
 	const discardDrafts = useCallback(
 		(rowKey: string | number, cell: GridActiveEdit | null) => {
-			if (cell) drafts.unstage(rowKey, cell.columnId)
-			else drafts.unstageRow(rowKey)
+			if (cell) {
+				unstageDraft(rowKey, cell.columnId)
+
+				return
+			}
+
+			drafts.unstageRow(rowKey)
+
+			session.notify()
 		},
-		[drafts],
+		[drafts, session, unstageDraft],
 	)
 
 	/**
@@ -700,6 +716,7 @@ export function useGridEditing<T>({
 	// wait for them.
 	const { saveSession, settleDeclinedSaves, settleIdleSaves, trackBatch } = useGridEditSweep({
 		cellScoped,
+		reopensRow: !cellScoped || overlay !== null,
 		editableRows,
 		activeEdit,
 		drafts,
@@ -921,10 +938,10 @@ export function useGridEditing<T>({
 	)
 
 	// Whether the session holds a cell: its editor is open, or it holds a draft.
-	// A write that no session staged skips such a cell. An editor reads its value
-	// one time, when it opens, so a write to an open cell would not reach the
-	// editor. The editor would show the old value, and its next save would write
-	// that value back.
+	// A write that no session staged skips such a cell, because the session owns
+	// it. An async write would put its own draft in place of the draft of the
+	// session, and lock the open editor until its commit settles. A draft that
+	// stays would write over the new value at its next save.
 	const held = useStableEvent(
 		(rowKey: string | number, columnId: string | number) =>
 			drafts.read(rowKey, columnId) !== undefined || isOpen(rowKey, columnId),

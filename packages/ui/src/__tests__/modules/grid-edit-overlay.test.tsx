@@ -1,5 +1,5 @@
 import '../setup/grid-modules'
-import { Activity, useState } from 'react'
+import { Activity, createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type {
 	GridCellChange,
@@ -7,6 +7,8 @@ import type {
 	GridCellRefusal,
 	GridColumn,
 	GridEditableOptions,
+	GridHandle,
+	GridProps,
 } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { NO_HOVER_QUERY, PHONE_QUERY } from '../../utilities/media-query'
@@ -570,6 +572,369 @@ describe('Grid editing on a phone, with a save that the consumer declines', () =
 		await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Save/ }))
 
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+	})
+})
+
+/**
+ * A grid on a phone with no harness state. `editable` opens the rows, and
+ * `rerender` gives the grid new props.
+ */
+function renderOverlayGrid(
+	editable: Partial<GridEditableOptions>,
+	props: Partial<GridProps<Row>> = {},
+) {
+	stubMatchMedia((query) => query === NO_HOVER_QUERY || query === PHONE_QUERY)
+
+	const user = setupUser()
+
+	const ui = (next: Partial<GridProps<Row>>) => (
+		<Grid
+			columns={columns}
+			rows={rows}
+			getKey={(row) => row.id}
+			editable={{ session: 'managed', onCommit: vi.fn(), ...editable }}
+			{...next}
+		/>
+	)
+
+	const view = renderUI(ui(props))
+
+	return {
+		...view,
+		user,
+		rerender: (next: Partial<GridProps<Row>>) => view.rerender(ui(next)),
+		field: (name: string) =>
+			within(screen.getByRole('dialog')).getByRole<HTMLInputElement>('textbox', { name }),
+		save: () =>
+			user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Save/ })),
+	}
+}
+
+describe('Grid editing on a phone, with the rows of the grid', () => {
+	it('shows the first open row that the grid has', () => {
+		renderOverlayGrid({ defaultRows: new Set([99, 2]) })
+
+		expect(screen.getByRole('dialog', { name: 'Edit row 2' })).toBeInTheDocument()
+	})
+
+	it('keeps the overlay while a save settles after the row leaves the grid', async () => {
+		const commit = deferred<GridCellRefusal[]>()
+
+		const view = renderOverlayGrid({
+			defaultRows: new Set([1]),
+			onCommit: () => commit.promise,
+		})
+
+		await view.user.type(view.field('Name'), 'x')
+
+		await view.save()
+
+		view.rerender({ rows: rows.slice(1) })
+
+		expect(screen.getByRole('dialog', { name: 'Edit row 1' })).toBeInTheDocument()
+
+		await act(async () => commit.resolve([]))
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+	})
+
+	it.each([
+		['a row under row scope', 'row', true],
+		['a row under cell scope', 'cell', true],
+		['one cell', 'cell', false],
+	] as const)(
+		'shows the refusal of a save that settles after the row leaves the grid: %s',
+		async (_, scope, whole) => {
+			const commit = deferred<GridCellRefusal[]>()
+
+			const view = renderOverlayGrid({
+				scope,
+				defaultRows: new Set(whole ? [1] : []),
+				onCommit: () => commit.promise,
+			})
+
+			if (!whole) fireEvent.doubleClick(screen.getByRole('gridcell', { name: 'Alice' }))
+
+			await view.user.type(view.field('Name'), 'x')
+
+			await view.save()
+
+			view.rerender({ rows: rows.slice(1) })
+
+			await act(async () =>
+				commit.resolve([{ rowKey: 1, columnId: 'name', error: 'Enter a different name.' }]),
+			)
+
+			await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled())
+
+			expect(
+				within(screen.getByRole('dialog')).getByText('Enter a different name.'),
+			).toBeInTheDocument()
+
+			expect(view.field('Name')).toHaveValue('Alicex')
+		},
+	)
+
+	it('keeps the typed values while the open row is out of the grid', async () => {
+		const view = renderOverlayGrid({ defaultRows: new Set([1]) })
+
+		const name = view.field('Name')
+
+		await view.user.type(name, 'x')
+
+		view.rerender({ rows: [] })
+
+		view.rerender({ rows })
+
+		expect(view.field('Name')).toBe(name)
+
+		expect(name).toHaveValue('Alicex')
+	})
+
+	it('keeps the newest row of the grid after the open row leaves', () => {
+		const view = renderOverlayGrid({ defaultRows: new Set([1]) })
+
+		view.rerender({ rows: rows.map((row) => (row.id === 1 ? { ...row, name: 'Alicia' } : row)) })
+
+		view.rerender({ rows: rows.slice(1) })
+
+		expect(view.field('Name')).toHaveValue('Alicia')
+	})
+
+	it('keeps the row that it shows when only another open row stays in the grid', async () => {
+		const view = renderOverlayGrid({ defaultRows: new Set([1, 2]) })
+
+		const name = view.field('Name')
+
+		await view.user.type(name, 'x')
+
+		view.rerender({ rows: rows.slice(1) })
+
+		expect(screen.getByRole('dialog', { name: 'Edit row 1' })).toBeInTheDocument()
+
+		expect(view.field('Name')).toBe(name)
+
+		expect(name).toHaveValue('Alicex')
+
+		expect(name).toHaveFocus()
+
+		// The next open row shows when the first one closes.
+		await view.user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+		expect(screen.getByRole('dialog', { name: 'Edit row 2' })).toBeInTheDocument()
+	})
+
+	it('shows the first open row as it opens again on the row that it showed before', async () => {
+		let setOpen: (next: Set<string | number>) => void = () => {}
+
+		function Harness() {
+			const [open, set] = useState<Set<string | number>>(new Set([1]))
+
+			setOpen = set
+
+			return (
+				<Grid
+					columns={columns}
+					rows={rows}
+					getKey={(row) => row.id}
+					editable={{ session: 'managed', rows: open, onRowsChange: set, onCommit: vi.fn() }}
+				/>
+			)
+		}
+
+		stubMatchMedia((query) => query === NO_HOVER_QUERY || query === PHONE_QUERY)
+
+		renderUI(<Harness />)
+
+		act(() => setOpen(new Set()))
+
+		act(() => setOpen(new Set([2, 1])))
+
+		expect(screen.getByRole('dialog', { name: 'Edit row 2' })).toBeInTheDocument()
+	})
+
+	it('puts the cursor on the edited cell after a save while an open key has no row', async () => {
+		const onActiveCellChange = vi.fn()
+
+		const view = renderOverlayGrid({ defaultRows: new Set([99]) }, { onActiveCellChange })
+
+		fireEvent.doubleClick(screen.getByRole('gridcell', { name: 'Bob' }))
+
+		await view.save()
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+		expect(onActiveCellChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({ rowKey: 2, columnId: 'name' }),
+		)
+	})
+})
+
+describe('Grid editing on a phone, as a save settles', () => {
+	it('closes after a callback of the save throws', async () => {
+		const onRowsChange = vi.fn().mockImplementationOnce(() => {
+			throw new Error('Refused by the consumer')
+		})
+
+		const view = renderOverlayGrid({ defaultRows: new Set([1]), onRowsChange })
+
+		await view.user.type(view.field('Name'), 'x')
+
+		await view.save()
+
+		expect(onRowsChange).toHaveBeenCalledOnce()
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+	})
+
+	it.each(['row', 'cell'] as const)(
+		'keeps the focus in the field as an async refusal settles under %s scope',
+		async (scope) => {
+			const commit = deferred<GridCellRefusal[]>()
+
+			const view = renderOverlayGrid({
+				scope,
+				defaultRows: new Set([1]),
+				onCommit: () => commit.promise,
+			})
+
+			const count = within(screen.getByRole('dialog')).getByRole('spinbutton', { name: 'Count' })
+
+			await view.user.type(count, '7{Enter}')
+
+			await act(async () =>
+				commit.resolve([{ rowKey: 1, columnId: 'count', error: 'Enter a lower count.' }]),
+			)
+
+			expect(
+				await within(screen.getByRole('dialog')).findByText('Enter a lower count.'),
+			).toBeInTheDocument()
+
+			expect(count).toHaveFocus()
+
+			expect(count).toHaveValue(27)
+		},
+	)
+
+	it('shows no active cell under an overlay that a declined save leaves open', async () => {
+		const onActiveCellChange = vi.fn()
+
+		// Opens rows, and never closes one.
+		function Harness() {
+			const [open, setOpen] = useState<Set<string | number>>(new Set())
+
+			return (
+				<Grid
+					columns={columns}
+					rows={rows}
+					getKey={(row) => row.id}
+					onActiveCellChange={onActiveCellChange}
+					editable={{
+						session: 'managed',
+						rows: open,
+						onRowsChange: (next) => {
+							if (next.size > 0) setOpen(next)
+						},
+						onCommit: vi.fn(),
+					}}
+				/>
+			)
+		}
+
+		stubMatchMedia((query) => query === NO_HOVER_QUERY || query === PHONE_QUERY)
+
+		const user = setupUser()
+
+		const { container } = renderUI(<Harness />)
+
+		fireEvent.doubleClick(screen.getByRole('gridcell', { name: 'Alice' }))
+
+		await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }))
+
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled())
+
+		expect(container.querySelector('[data-active]')).toBeNull()
+
+		expect(onActiveCellChange).toHaveBeenLastCalledWith(null)
+	})
+
+	it('shows the value of the row again after Cancel on a row that stays open', async () => {
+		const view = renderOverlayGrid({ rows: new Set([1]) })
+
+		await view.user.type(view.field('Name'), 'x')
+
+		await view.user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+		expect(view.field('Name')).toHaveValue('Alice')
+	})
+})
+
+describe('Grid editing on a phone, with a refused commit under cell scope', () => {
+	it('opens a whole row again with the error of each refused cell', async () => {
+		const commit = deferred<GridCellRefusal[]>()
+
+		const view = renderOverlayGrid({
+			scope: 'cell',
+			defaultRows: new Set([1]),
+			onCommit: () => commit.promise,
+		})
+
+		await view.user.type(view.field('Name'), 'x')
+
+		await view.save()
+
+		await act(async () =>
+			commit.resolve([{ rowKey: 1, columnId: 'name', error: 'Enter a different name.' }]),
+		)
+
+		// The save settles in a render after the commit, and the overlay stays.
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled())
+
+		expect(
+			within(screen.getByRole('dialog')).getByText('Enter a different name.'),
+		).toBeInTheDocument()
+
+		expect(view.field('Name')).toHaveValue('Alicex')
+	})
+
+	it('opens the row of a refused undo', async () => {
+		const ref = createRef<GridHandle>()
+
+		const commit = deferred<GridCellRefusal[]>()
+
+		const onCommit = vi.fn<(changes: GridCellChange[]) => Promise<GridCellRefusal[]> | undefined>()
+
+		const view = renderOverlayGrid(
+			{ scope: 'cell', history: true, defaultRows: new Set([1]), onCommit },
+			{ ref },
+		)
+
+		await view.user.type(view.field('Name'), 'x')
+
+		await view.save()
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+		view.rerender({
+			ref,
+			rows: rows.map((row) => (row.id === 1 ? { ...row, name: 'Alicex' } : row)),
+		})
+
+		onCommit.mockReturnValueOnce(commit.promise)
+
+		act(() => {
+			ref.current?.undo()
+		})
+
+		await act(async () =>
+			commit.resolve([{ rowKey: 1, columnId: 'name', error: 'The row is locked.' }]),
+		)
+
+		expect(
+			await within(await screen.findByRole('dialog')).findByText('The row is locked.'),
+		).toBeInTheDocument()
+
+		expect(view.field('Name')).toHaveValue('Alice')
 	})
 })
 

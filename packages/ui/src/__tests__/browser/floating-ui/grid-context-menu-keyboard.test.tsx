@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { GridColumn } from '../../../modules/grid'
 import { Grid } from '../../../modules/grid'
-import { fireEvent, present, renderUI, screen, waitFor } from '../../helpers'
+import { fireEvent, getSlot, present, renderUI, screen, waitFor } from '../../helpers'
 
 /**
  * Keyboard access to the grid's context menu against the real floating engine
@@ -58,5 +58,43 @@ describe('grid context menu keyboard access (real browser)', () => {
 		fireEvent.blur(grid, { relatedTarget: menuItem })
 
 		expect(grid).toHaveAttribute('aria-activedescendant', active)
+	})
+
+	it('brings the active cell back into view and opens at it', async () => {
+		const { container } = renderUI(
+			<Grid
+				columns={columns}
+				rows={Array.from({ length: 40 }, (_, index) => ({
+					id: index + 1,
+					name: `Person ${index + 1}`,
+					role: 'Developer',
+				}))}
+				getKey={getKey}
+				navigable
+				maxHeight="200px"
+				contextMenu={{ cell: true }}
+			/>,
+		)
+
+		const grid = present(container.querySelector<HTMLElement>('[role="grid"]'), '[role="grid"]')
+
+		grid.focus()
+
+		fireEvent.keyDown(grid, { key: 'ArrowDown' })
+
+		const region = getSlot(container, 'grid-scroll')
+
+		// The region scrolls away from the active cell, which stays in the DOM.
+		region.scrollTop = 400
+
+		await waitFor(() => expect(region.scrollTop).toBe(400))
+
+		fireEvent.contextMenu(grid)
+
+		const menu = await screen.findByRole('menu')
+
+		await waitFor(() => expect(menu).toBeVisible())
+
+		expect(region.scrollTop).toBeLessThan(100)
 	})
 })

@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Children, cloneElement, isValidElement } from 'react'
+import { cloneElement, isValidElement } from 'react'
 import { cn } from '../../core/cn'
 import { foldText } from '../../core/fold-text'
 import { k } from '../../recipes/kata/grid'
@@ -118,7 +118,7 @@ function markString(text: string, foldedQuery: string): ReactNode {
  * Marks every occurrence of `query` in a cell's rendered content, walking into
  * string and number leaves. Those leaves include ones nested inside a custom
  * `cell` node, whose elements are cloned around their re-marked children. Any
- * non-text node (an icon, an image) stays untouched. It ignores the case and
+ * non-text node (an icon, an image, an SVG drawing) stays untouched. It ignores the case and
  * the accents ({@link foldText}), as the quick search does. A query that folds
  * to no text, such as the empty query, returns the node as-is.
  *
@@ -132,7 +132,18 @@ export function highlightMatches(node: ReactNode, query: string): ReactNode {
 	return folded === '' ? node : walk(node, folded)
 }
 
-/** Recurses the node tree, marking text leaves and cloning elements around their marked children. @internal */
+/** The elements whose text takes no HTML element inside it, such as the drawing of a gauge. @internal */
+const UNMARKED: ReadonlySet<unknown> = new Set(['svg', 'option', 'textarea'])
+
+/**
+ * Recurses the node tree, marking text leaves and cloning elements around their
+ * marked children.
+ *
+ * @remarks Each child keeps its key and its place, so React keeps its element,
+ * its state, and its focus as a query comes and goes. `Children.map` gives new
+ * keys, and each child then mounts again.
+ * @internal
+ */
 function walk(node: ReactNode, foldedQuery: string): ReactNode {
 	// String() is identity on a string, so both text-leaf kinds share one scan.
 	if (typeof node === 'string' || typeof node === 'number') {
@@ -140,15 +151,18 @@ function walk(node: ReactNode, foldedQuery: string): ReactNode {
 	}
 
 	if (Array.isArray(node)) {
-		return Children.map(node, (child) => walk(child, foldedQuery))
+		return node.map((child) => walk(child, foldedQuery))
 	}
 
 	if (isValidElement(node)) {
 		const children = (node.props as { children?: ReactNode }).children
 
-		if (children == null) return node
+		if (children == null || UNMARKED.has(node.type)) return node
 
-		return cloneElement(node, undefined, walk(children, foldedQuery))
+		// Children in a list of arguments need no keys, as the ones of the JSX.
+		return Array.isArray(children)
+			? cloneElement(node, undefined, ...children.map((child) => walk(child, foldedQuery)))
+			: cloneElement(node, undefined, walk(children, foldedQuery))
 	}
 
 	return node

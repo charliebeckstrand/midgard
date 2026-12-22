@@ -22,8 +22,9 @@ import { OPTION_SELECTOR } from './combobox-constants'
  * A registered `source` with no selected option in the document seats the first
  * option that `isDisabled` does not mark (`virtualTopMatchIndex`). A windowed
  * list always holds the selected option that `isSelected` names. Without the
- * prop, it holds a selected option only in view. The key is an explicit move, so this does not seed the top match
- * (`seedVirtualTopMatch`), which clears the highlight on a device with no hover.
+ * prop, it holds a selected option only in view. The key is an explicit move, so
+ * this does not seed the top match (`seedVirtualTopMatch`), which clears the
+ * highlight on a device with no hover.
  *
  * @internal
  */

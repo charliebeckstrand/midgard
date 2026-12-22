@@ -1,8 +1,11 @@
 import '../setup/grid-modules'
+import { renderHook } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, vi } from 'vitest'
 import type { GridColumn, GridEditableOptions, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
+import { useGridPasteRows } from '../../modules/grid/use-grid-paste-rows'
+import { intlEn } from '../../primitives/intl/intl-catalog'
 import {
 	FIRST_WRITE_MS,
 	act,
@@ -419,6 +422,28 @@ describe('Grid range clear and cut', () => {
 		expect(view.onCommit).toHaveBeenCalledOnce()
 	})
 
+	it('pastes a number and a yes/no into a cleared cell as the kind of its column', () => {
+		const view = renderPasteGrid()
+
+		fireEvent.mouseDown(view.cell(0, 1))
+
+		fireEvent.keyDown(view.grid, { key: 'Delete' })
+
+		view.paste('42')
+
+		expect(view.onCommit).toHaveBeenLastCalledWith([{ rowKey: 1, columnId: 'count', value: 42 }])
+
+		fireEvent.mouseUp(view.cell(0, 1))
+
+		fireEvent.mouseDown(view.cell(0, 2))
+
+		fireEvent.keyDown(view.grid, { key: 'Delete' })
+
+		view.paste('yes')
+
+		expect(view.onCommit).toHaveBeenLastCalledWith([{ rowKey: 1, columnId: 'active', value: true }])
+	})
+
 	it('leaves Delete with a modifier to the browser', () => {
 		const view = renderPasteGrid()
 
@@ -801,6 +826,33 @@ describe('Grid paste past the last row', () => {
 		expect(liveRegion()).toHaveTextContent(
 			'Name pasted for Carol. 1 row added, 1 row refused, 1 row not pasted',
 		)
+	})
+
+	it('speaks the rows before a line whose add throws, and rejects', async ({ clock }) => {
+		const submitRow = vi
+			.fn()
+			.mockResolvedValueOnce('added')
+			.mockImplementationOnce(() => {
+				throw new Error('no add')
+			})
+
+		const { result } = renderHook(() =>
+			useGridPasteRows({
+				position: 'bottom',
+				editSourceRef: { current: { rows, columns, getKey: (row: Row) => row.id, intl: intlEn } },
+				submitRow,
+				holdsEntry: () => false,
+				stageRow: vi.fn(),
+			}),
+		)
+
+		const lines = ['Yan', 'Bad', 'Xia'].map((text) => [{ columnId: 'name', text }])
+
+		await expect(result.current?.(lines, 'Name pasted for Carol')).rejects.toThrow('no add')
+
+		await clock.advance(FIRST_WRITE_MS)
+
+		expect(liveRegion()).toHaveTextContent('Name pasted for Carol. 1 row added, 2 rows not pasted')
 	})
 
 	it('adds no line over an entry in the slot', async ({ clock }) => {

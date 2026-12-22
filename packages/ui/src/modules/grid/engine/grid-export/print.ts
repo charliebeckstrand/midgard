@@ -5,15 +5,20 @@ import { rowsToHtmlTable } from './html-table'
 /**
  * Wraps rows' HTML table (see {@link rowsToHtmlTable}) in a minimal print
  * document: a light table/border reset so the printed rows aren't bare of
- * rules.
+ * rules. The document does not take the direction of the page, so `rtl` gives
+ * it.
  *
  * @typeParam T - Shape of a single row.
  * @internal
  */
-export function rowsToPrintHtml<T>(columns: GridColumn<T>[], rows: readonly T[]): string {
-	return `<!doctype html><html><head><meta charset="utf-8" /><style>
+export function rowsToPrintHtml<T>(
+	columns: GridColumn<T>[],
+	rows: readonly T[],
+	rtl: boolean,
+): string {
+	return `<!doctype html><html dir="${rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8" /><style>
 table { border-collapse: collapse; width: 100%; }
-th, td { border: 1px solid #ccc; padding: 4px 8px; text-align: left; }
+th, td { border: 1px solid #ccc; padding: 4px 8px; text-align: start; }
 </style></head><body>${rowsToHtmlTable(columns, rows)}</body></html>`
 }
 
@@ -27,10 +32,10 @@ th, td { border: 1px solid #ccc; padding: 4px 8px; text-align: left; }
  * @typeParam T - Shape of a single row.
  * @internal
  */
-export function printRows<T>(columns: GridColumn<T>[], rows: readonly T[]) {
+export function printRows<T>(columns: GridColumn<T>[], rows: readonly T[], rtl: boolean) {
 	printInHiddenFrame({
 		prepare: (iframe) => {
-			iframe.srcdoc = rowsToPrintHtml(columns, rows)
+			iframe.srcdoc = rowsToPrintHtml(columns, rows, rtl)
 		},
 	})
 }

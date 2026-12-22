@@ -34,6 +34,9 @@ const layouts: Record<DateInputFormat, { separator: string; segments: Segment[] 
 	'YYYY-MM-DD': { separator: '-', segments: [yearSegment, monthSegment, daySegment] },
 }
 
+/** A full ISO date. Its year comes first in each locale. @internal */
+const ISO_DATE = /^\s*(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})\s*$/
+
 /**
  * Fixed reference instant for reading a locale's field order. Any date answers
  * the question; a constant one keeps the read deterministic. @internal
@@ -227,13 +230,18 @@ function joinMaskedSegments(state: MaskState, separator: string, segmentCount: n
  * zero-pads it and starts the next (`13` → `01/3`). An unseparated run like
  * `152026` lands as `01/05/2026`. A typed separator zero-pads and closes a
  * short month or day (`1/` → `01/`), and a completed segment appends the
- * canonical separator for the next.
+ * canonical separator for the next. A full ISO date that starts at the first
+ * segment goes in by part and not by position (`2026-01-05` → `01/05/2026`).
  *
  * @param from - The index of the segment that the text starts in.
  * @internal
  */
 export function maskDateText(raw: string, format: DateInputFormat, from = 0): string {
 	const { separator, segments: all } = layouts[format]
+
+	const iso = from === 0 ? ISO_DATE.exec(raw)?.groups : undefined
+
+	if (iso) return all.map(({ part }) => iso[part]).join(separator)
 
 	const segments = all.slice(from)
 

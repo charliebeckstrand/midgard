@@ -403,8 +403,9 @@ export type GridEditableOptions = {
 	 * breakpoint. A wider screen, and a screen with hover, edit in place. Under
 	 * `scope: 'row'` the overlay shows each editable column of the row, and
 	 * under `scope: 'cell'` it shows the one cell. When more than one row is
-	 * open, the overlay shows the first, and the next one shows when the first
-	 * closes.
+	 * open, the overlay shows the first one that is in the grid. It stays on that
+	 * row until the row closes, also while the row is out of the grid. Then the
+	 * next one shows.
 	 *
 	 * Set `false` to edit in place on a phone too, as in a grid whose rows are
 	 * always open. The new-row slot edits in place on each screen.
@@ -523,15 +524,18 @@ export type GridEditableOptions = {
 	 * where a `validate` error shows. Under row scope its row opens again
 	 * through {@link GridEditableOptions.onRowsChange}. Under `scope: 'cell'` its
 	 * editor opens beside the session, and focus into it moves the session there.
-	 * Focus does not move. The next edit clears the error. A discard drops the
-	 * edit and the error. The grid announces each settled batch politely.
+	 * The {@link GridEditableOptions.overlay} of a phone shows no cell beside the
+	 * session, so there the row opens again, as under row scope. Focus does not
+	 * move. The next edit clears the error. A discard drops the edit and the
+	 * error. The grid announces each settled batch politely.
 	 *
 	 * The grid drops a refused edit, and announces the count, in three cases.
 	 * A controlled `rows` declines to open the row again. Apply the write in
 	 * the same event that reports it, or the grid reads it as a decline. You
 	 * close the row of a held cell under `scope: 'cell'`. You delete the row of
 	 * a held cell; the next session transition drops it. Under server-side
-	 * pagination a held cell on another page drops too.
+	 * pagination a held cell on another page drops too. The phone overlay keeps
+	 * an edit of its open row, also when the row left the grid.
 	 *
 	 * @remarks A synchronous return keeps the synchronous behavior: the cells
 	 * commit, and the grid announces them, in the same pass. A promise that

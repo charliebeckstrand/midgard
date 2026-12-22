@@ -11,6 +11,7 @@ import type { GridPasteCell } from './engine/grid-edit/commit'
 import type { EditorKind, GridKeyPress } from './engine/grid-edit/utilities'
 import {
 	cellRefAt,
+	draftKind,
 	fieldValue,
 	inferEditorKind,
 	isColumnEditable,
@@ -355,13 +356,24 @@ export function useGridEditCursor<T>({
 			if (!opensBare) {
 				const row = rowsRef.current[active.row]
 
-				// The new-row slot holds no value, so it names the editor of its cell.
+				const rowKey = rowKeysRef.current[active.row]
+
+				const { readDraft } = editing.session
+
+				// The seed must fit the editor that opens, so a refused draft decides
+				// before the row. The new-row slot names the editor of its cell.
 				seed = typedSeed(
 					press,
 					column,
 					slot
 						? editing.newRow.editorKind
-						: (col) => (row == null ? null : inferEditorKind(fieldValue(row, col))),
+						: (col) => {
+								if (row == null || rowKey === undefined) return null
+
+								return (
+									draftKind(readDraft(rowKey, col.id), col) ?? inferEditorKind(fieldValue(row, col))
+								)
+							},
 				)
 			}
 
@@ -500,25 +512,31 @@ export function useGridEditCursor<T>({
 
 	const { fillCells } = editing
 
+	// The rows, the row keys, and the columns that the grid shows now. The
+	// indexes of a fill count in them.
+	const readFillView = () => ({
+		rows: rowsRef.current,
+		keys: rowKeysRef.current,
+		columns: cursorColumnsRef.current,
+	})
+
 	// Fills `count` lines after a source block in `direction`, as one save.
+	// `view` holds the rows and the columns that the indexes count in, and
+	// `step` gives the rows of a fill down or up.
 	const writeFill = useStableEvent(
 		(
 			source: { rows: readonly number[]; cols: readonly number[] },
 			direction: GridFillDirection,
 			count: number,
+			{ rows, keys, columns }: ReturnType<typeof readFillView>,
+			step: GridRowStep,
 		) => {
-			const rows = rowsRef.current
-
-			const keys = rowKeysRef.current
-
-			const columns = cursorColumnsRef.current
-
 			const targets = fillPlan(
 				source,
 				direction,
 				count,
 				(row, col) => fieldValue(rows[row], columns[col]),
-				nav.rowStep,
+				step,
 			)
 
 			fillCells?.(
@@ -532,20 +550,30 @@ export function useGridEditCursor<T>({
 	)
 
 	// The fill of the range in `direction` from its leading lines, bound to the
-	// range as it is now.
+	// cells and the values of the range as they are now. The rows can move
+	// before the item of an open menu runs the fill. The fill stays in the
+	// range, so the rows of the range give its steps.
 	const planFill = useStableEvent((direction: GridFillDirection) => {
 		const cells = readRange()
 
-		const rows = rowsRef.current
+		const view = readFillView()
 
-		const columns = cursorColumnsRef.current
+		const { rows, columns } = view
 
 		const plan =
 			cells && rangeFillSource(cells, direction, (row, col) => fieldValue(rows[row], columns[col]))
 
 		if (!fillCells || !plan) return null
 
-		return () => writeFill(plan.source, direction, plan.count)
+		const places = new Map(cells.rows.map((row, place) => [row, place]))
+
+		const step: GridRowStep = (row, steps) => {
+			const place = places.get(row)
+
+			return place === undefined ? undefined : cells.rows[place + steps]
+		}
+
+		return () => writeFill(plan.source, direction, plan.count, view, step)
 	})
 
 	// The source of a drag of the fill handle: the range, else the active cell.
@@ -573,11 +601,21 @@ export function useGridEditCursor<T>({
 
 			const rows = Array.from({ length: height }, (_, i) => nav.rowStep(source.top, i) ?? [])
 
-			writeFill({ rows: rows.flat(), cols: span(source.left, source.right) }, direction, count)
+			writeFill(
+				{ rows: rows.flat(), cols: span(source.left, source.right) },
+				direction,
+				count,
+				readFillView(),
+				nav.rowStep,
+			)
 		},
 	)
 
 	const startFillDrag = useGridFillDrag({
+		readLayout: () => ({
+			rows: rowKeysRef.current,
+			cols: cursorColumnsRef.current.map((column) => column.id),
+		}),
 		readSource: readFillSource,
 		showRange: nav.showRange,
 		rangeCols: nav.rangeCols,

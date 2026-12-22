@@ -271,11 +271,33 @@ export function clearFocusTarget(table: HTMLTableElement, target: Element): void
 }
 
 /**
+ * Scrolls `cell` into view, clear of the sticky header and the pinned columns of
+ * the grid (WCAG 2.4.11, Focus Not Obscured). A cell in view does not move.
+ *
+ * @internal
+ */
+export function revealCell(cell: HTMLElement): void {
+	const insets = obscuringInsets(cell)
+
+	setScrollMargin(cell, 'scrollMarginTop', insets.top)
+
+	setScrollMargin(cell, 'scrollMarginBottom', insets.bottom)
+
+	setScrollMargin(cell, 'scrollMarginLeft', insets.left)
+
+	setScrollMargin(cell, 'scrollMarginRight', insets.right)
+
+	cell.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+
+	clearStickyChrome(cell, insets)
+}
+
+/**
  * Sets a `scroll-margin` side of `cell` to `inset` pixels, or clears it at
  * zero. A value that does not change is not written, because each write sets
  * the `style` attribute again. @internal
  */
-export function setScrollMargin(
+function setScrollMargin(
 	cell: HTMLElement,
 	side: 'scrollMarginTop' | 'scrollMarginBottom' | 'scrollMarginLeft' | 'scrollMarginRight',
 	inset: number,

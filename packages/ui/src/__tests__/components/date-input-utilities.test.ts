@@ -33,6 +33,12 @@ describe('maskDateText', () => {
 		['does not close a partial year on a typed separator', 'YYYY-MM-DD', '26-', '26'],
 		['masks an unseparated digit run with overflow padding', 'YYYY-MM-DD', '2026152', '2026-01-05'],
 		['masks a fully separator-typed date', 'YYYY-MM-DD', '2026-1-5', '2026-01-05'],
+		['reads an ISO date month first', 'MM/DD/YYYY', '2026-01-05', '01/05/2026'],
+		['reads an ISO date day first', 'DD/MM/YYYY', ' 2026-01-05 ', '05/01/2026'],
+		['keeps the parts of an impossible ISO date', 'MM/DD/YYYY', '2026-13-05', '13/05/2026'],
+		['keeps the separator of an ISO date', 'YYYY-MM-DD', '2026-01-05', '2026-01-05'],
+		['masks an ISO date with a digit past its end', 'MM/DD/YYYY', '2026-01-051', '02/02/6010'],
+		['masks hyphenated digits with a short year', 'MM/DD/YYYY', '26-01-05', '02/06/0105'],
 	] as const)('%s (%s)', ([, format, typed, masked]) => {
 		expect(maskDateText(typed, format)).toBe(masked)
 	})
@@ -82,6 +88,14 @@ describe('editDateText', () => {
 		['masks the last segment after an open month', 'MM/DD/YYYY', '1/2', '1/25|', '1/25/|'],
 		['deletes at the end after an open month', 'MM/DD/YYYY', '1/25/2026', '1/25/202|', '1/25/202|'],
 		['deletes a digit with a trailing separator', 'MM/DD/YYYY', '1/25/', '1/25|', '1/2|'],
+		[
+			'reads an ISO paste over the text',
+			'MM/DD/YYYY',
+			'12/25/2026',
+			' 2027-01-05 |',
+			'01/05/2027|',
+		],
+		['keeps the month before an ISO paste', 'MM/DD/YYYY', '12/', '12/2026-01-05|', '12/20/2601|'],
 		['masks a paste over the full text', 'MM/DD/YYYY', '12/25/2026', '1/5/2027|', '01/05/2027|'],
 		['deletes the month with its separator', 'MM/DD/YYYY', '12/25/2026', '|25/2026', '|/25/2026'],
 		['types a separator over the month', 'MM/DD/YYYY', '12/25/2026', '/|/25/2026', '|/25/2026'],
@@ -146,7 +160,18 @@ describe('editDateText', () => {
 
 		const segmentAt = (offset: number) => held.slice(0, offset).split('/').length - 1
 
-		for (const pasted of ['3', '/', '1/5', '0105', '1-5', '1/', '25/2', '01/05/2027', 'a']) {
+		for (const pasted of [
+			'3',
+			'/',
+			'1/5',
+			'0105',
+			'1-5',
+			'1/',
+			'25/2',
+			'01/05/2027',
+			'2027-01-05',
+			'a',
+		]) {
 			for (let start = 0; start < held.length; start++) {
 				for (let end = start; end < held.length; end++) {
 					const raw = held.slice(0, start) + pasted + held.slice(end)

@@ -51,6 +51,8 @@ export type GridPaginationView = {
  *
  * @param args.rows - The count of the rows before pagination: the rows after
  *   the client filters.
+ * @param args.pageRowCount - The count of the rows on the page. Under manual
+ *   grouping it holds the group headers, as the page size and the total do.
  * @internal
  */
 export function buildPaginationView(args: {
@@ -85,11 +87,12 @@ export function buildPaginationView(args: {
 		canPrevious: pageIndex > 0,
 		canNext: pageCount === -1 || (pageCount !== 0 && pageIndex < pageCount - 1),
 		pageSizeOptions: args.config.pageSizeOptions,
-		// An updater steps from the shown page, not from a stored page past the last
-		// one. `-1` (unknown) leaves the top open.
+		// An updater steps from the shown page. A client view holds a stored page past
+		// the last one to the last page. A server grid shows the stored page, because
+		// the consumer supplies its rows. `-1` (unknown) leaves the top open.
 		setPageIndex: (index) =>
 			write((prev) => {
-				const shown = shownPageIndex(prev.pageIndex, pageCount)
+				const shown = args.manual ? prev.pageIndex : shownPageIndex(prev.pageIndex, pageCount)
 
 				const next = typeof index === 'function' ? index(shown) : index
 
@@ -97,6 +100,11 @@ export function buildPaginationView(args: {
 
 				return { ...prev, pageIndex: last >= 0 ? clamp(next, 0, last) : Math.max(0, next) }
 			}),
-		setPageSize: (size) => write((prev) => resizePage(prev, size)),
+		// A stored page past the last one holds no row, so the last page gives the
+		// first row of the new page.
+		setPageSize: (size) =>
+			write((prev) =>
+				resizePage({ ...prev, pageIndex: shownPageIndex(prev.pageIndex, pageCount) }, size),
+			),
 	}
 }

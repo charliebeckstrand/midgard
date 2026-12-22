@@ -11,7 +11,7 @@ import {
 	sendCells,
 	settleDrafts,
 } from '../../modules/grid/engine/grid-edit/commit'
-import { createDraftStore } from '../../modules/grid/engine/grid-edit/utilities'
+import { createDraftStore, sampleLookup } from '../../modules/grid/engine/grid-edit/utilities'
 import type { GridEditSource } from '../../modules/grid/grid-data-types'
 import { intlEn } from '../../primitives/intl/intl-catalog'
 
@@ -355,27 +355,39 @@ describe('pasteChange', () => {
 
 	const getRow = rowLookup(source)
 
+	const getSample = sampleLookup(source.rows)
+
 	it('removes the guard apostrophe and coerces the text to the type of the cell', () => {
-		expect(pasteChange(source, getRow, { rowKey: 1, columnId: 'name', text: "'=A1" })).toEqual({
+		expect(
+			pasteChange(source, getRow, getSample, { rowKey: 1, columnId: 'name', text: "'=A1" }),
+		).toEqual({
 			change: { rowKey: 1, columnId: 'name', value: '=A1' },
 			fits: true,
 		})
 
-		expect(pasteChange(source, getRow, { rowKey: 1, columnId: 'count', text: '12' })).toEqual({
+		expect(
+			pasteChange(source, getRow, getSample, { rowKey: 1, columnId: 'count', text: '12' }),
+		).toEqual({
 			change: { rowKey: 1, columnId: 'count', value: 12 },
 			fits: true,
 		})
 	})
 
 	it('keeps the text of a value that does not fit, and skips a locked cell or a gone row', () => {
-		expect(pasteChange(source, getRow, { rowKey: 1, columnId: 'count', text: 'many' })).toEqual({
+		expect(
+			pasteChange(source, getRow, getSample, { rowKey: 1, columnId: 'count', text: 'many' }),
+		).toEqual({
 			change: { rowKey: 1, columnId: 'count', value: 'many' },
 			fits: false,
 		})
 
-		expect(pasteChange(source, getRow, { rowKey: 1, columnId: 'locked', text: 'x' })).toBeNull()
+		expect(
+			pasteChange(source, getRow, getSample, { rowKey: 1, columnId: 'locked', text: 'x' }),
+		).toBeNull()
 
-		expect(pasteChange(source, getRow, { rowKey: 9, columnId: 'name', text: 'x' })).toBeNull()
+		expect(
+			pasteChange(source, getRow, getSample, { rowKey: 9, columnId: 'name', text: 'x' }),
+		).toBeNull()
 	})
 })
 
@@ -481,6 +493,7 @@ describe('dropStrandedHolds', () => {
 			before: new Set([1]),
 			after: new Set(),
 			gridClosed: new Set(),
+			keepsOpen: false,
 			getRow: rowLookup(makeSource([alice])),
 		})
 
@@ -497,6 +510,7 @@ describe('dropStrandedHolds', () => {
 			before: new Set([1]),
 			after: new Set(),
 			gridClosed,
+			keepsOpen: false,
 			getRow: rowLookup(makeSource([alice])),
 		})
 

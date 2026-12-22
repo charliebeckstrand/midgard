@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { ControllableBinding } from '../../../../hooks/use-controllable'
+import type { ControllableBinding, SetBoundValue } from '../../../../hooks/use-controllable'
 import type { GridGroupHeaderRow } from '../../grid-data-types'
 import type { GridColumnGroup, GridGroupSpan } from '../../grid-group-types'
 import type { GridColumn, GridPaginationOptions } from '../../types'
@@ -7,6 +7,7 @@ import { isDataColumn } from '../grid-column/data'
 import { isManualPagination } from '../grid-pagination-utilities'
 import type { PinSide } from '../grid-pin/overrides'
 import type { GridSortState } from '../grid-sort/state'
+import { sameColumn } from '../grid-sort/state'
 import type { GridColumnPinning } from '../grid-table/pinning-view'
 
 /** Resolved master-detail state for the flat body. @internal */
@@ -59,7 +60,7 @@ export type GridGroupResult = {
 	hasGroups: boolean
 	/** Resolved groups (controllable), the source of truth the manager mutates. */
 	groups: GridColumnGroup[]
-	setGroups: (next: GridColumnGroup[]) => void
+	setGroups: (next: SetBoundValue<GridColumnGroup[]>) => void
 	/** Groups for the manager's editor, or `undefined` when grouping is off: pre-gated so callers pass it straight through. */
 	editorGroups: GridColumnGroup[] | undefined
 	/** Commit sink for the manager's editor, paired with {@link GridGroupResult.editorGroups}. */
@@ -194,7 +195,7 @@ export function manualGroupSortDirection(args: {
 }): GridSortState['direction'] | null {
 	if (!args.active) return null
 
-	return args.sort.find((entry) => entry.column === args.grouping)?.direction ?? null
+	return args.sort.find((entry) => sameColumn(entry.column, args.grouping))?.direction ?? null
 }
 
 /**

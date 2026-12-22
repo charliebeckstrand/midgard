@@ -18,7 +18,7 @@ import {
 } from './engine/grid-edit/commit'
 import type { GridHistoryCell, GridHistoryStep, GridPendingEntry } from './engine/grid-edit/history'
 import { historyStep, historyValue, recordWrite } from './engine/grid-edit/history'
-import { findCoord, readKeyPress } from './engine/grid-edit/utilities'
+import { findCoord, readKeyPress, sampleLookup } from './engine/grid-edit/utilities'
 import type { GridEditSource } from './grid-data-types'
 import type { GridCellChange, GridEditableOptions } from './grid-editing-types'
 import type { GridColumn } from './types'
@@ -126,6 +126,8 @@ export function useGridEditWrites<T>({
 
 			const getRow = rowLookup(source)
 
+			const getSample = sampleLookup(source.rows)
+
 			const changes: GridCellChange[] = []
 
 			const refused: GridCellChange[] = []
@@ -133,7 +135,9 @@ export function useGridEditWrites<T>({
 			let skipped = 0
 
 			for (const cell of cells) {
-				const paste = held(cell.rowKey, cell.columnId) ? null : pasteChange(source, getRow, cell)
+				const paste = held(cell.rowKey, cell.columnId)
+					? null
+					: pasteChange(source, getRow, getSample, cell)
 
 				if (!paste) skipped++
 				else if (paste.fits) changes.push(paste.change)

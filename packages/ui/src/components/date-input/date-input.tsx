@@ -152,6 +152,8 @@ export type DateInputProps = Omit<
  * 4.1.2).
  * An edit before the end of the text changes only its own segment. A month or a
  * day that it leaves with one digit gets its zero when the entry closes.
+ * An ISO date, such as `2026-01-05`, that a paste or an autofill puts in place of
+ * the whole text reads as that date in each `format`.
  * Enter commits or renormalizes the current entry, as a blur does. The focus
  * stays in the input, and Enter still submits an enclosing form.
  * A blur of the window, such as a change of the browser tab, keeps the entry open.

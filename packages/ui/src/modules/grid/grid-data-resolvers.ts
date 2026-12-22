@@ -26,14 +26,18 @@ import type { GridCellClick, GridRowClick } from './engine/grid-row/cell'
 import type { GridFitMode } from './engine/grid-sizing/fit-layout'
 import { FIT_TABLE_STYLE } from './engine/grid-sizing/fit-styles'
 import { fitKeptWidth } from './engine/grid-sizing/sizer'
+import type { GridSortState } from './engine/grid-sort/state'
+import { sameColumn } from './engine/grid-sort/state'
 import { clearFocusTarget } from './engine/grid-sticky-insets'
 import type { GridColumnFilter, GridGlobalFilterView } from './engine/grid-table/filter-view'
 import type { GridPaginationView } from './engine/grid-table/pagination-view'
 import type { GridColumnResize } from './engine/grid-table/resize-view'
+import { searchNarrows } from './engine/grid-table/state'
 import type {
 	GridFooterOptions,
 	GridFooterStats,
 	GridInfiniteScrollOptions,
+	GridSortOptions,
 } from './grid-data-types'
 import type { GridColumn, GridColumnFiltersOptions, GridSearchOptions } from './types'
 import type { GridNavTableProps } from './use-grid-navigation'
@@ -136,7 +140,7 @@ function keepFocusClear(event: FocusEvent<HTMLTableElement>): void {
 /** The `<table>` handlers that the grid composes with the caller's. */
 type GridTableHandlers = Pick<
 	TableElementProps,
-	'onKeyDown' | 'onFocus' | 'onBlur' | 'onPointerDown'
+	'onKeyDown' | 'onFocus' | 'onBlur' | 'onPointerDown' | 'onPointerDownCapture'
 >
 
 /**
@@ -144,7 +148,8 @@ type GridTableHandlers = Pick<
  * handler composed with the grid's, the caller's first. A caller's handler
  * that prevents the default keeps the event. A handler that only one side
  * sets passes as it is. The focus handler always ends with the grid's own
- * clear of the sticky chrome (see `clearFocusTarget`).
+ * clear of the sticky chrome (see `clearFocusTarget`), also when the caller
+ * prevents the default: the element has the focus all the same.
  *
  * @internal
  */
@@ -159,12 +164,21 @@ function gridHandlers(
 	const onFocus = grid?.onFocus ? composeEventHandlers(own?.onFocus, grid.onFocus) : own?.onFocus
 
 	// Each focus in the table ends clear of its sticky chrome (WCAG 2.4.11).
-	handlers.onFocus = composeEventHandlers(onFocus, keepFocusClear)
+	handlers.onFocus = composeEventHandlers(onFocus, keepFocusClear, {
+		checkForDefaultPrevented: false,
+	})
 
 	if (grid?.onBlur) handlers.onBlur = composeEventHandlers(own?.onBlur, grid.onBlur)
 
 	if (grid?.onPointerDown) {
 		handlers.onPointerDown = composeEventHandlers(own?.onPointerDown, grid.onPointerDown)
+	}
+
+	if (grid?.onPointerDownCapture) {
+		handlers.onPointerDownCapture = composeEventHandlers(
+			own?.onPointerDownCapture,
+			grid.onPointerDownCapture,
+		)
 	}
 
 	return handlers
@@ -374,6 +388,23 @@ export function resolveFooterScope(
 	if (infiniteScroll?.hasMore && infiniteScroll.rowCount == null) return 'loaded'
 
 	return 'all'
+}
+
+/**
+ * What the count of the busy status counts. It is `'loaded'` while infinite
+ * scroll has more rows to load, also with a known total, because the region
+ * tells the reader how many rows are there now. A client filter gives a result
+ * among the loaded rows, so that count takes no scope. @internal
+ */
+export function resolveStatusScope(args: {
+	footerScope: GridFooterScope
+	hasMore: boolean
+	/** Whether the body shows each supplied row. */
+	whole: boolean
+}): GridFooterScope {
+	if (args.footerScope === 'page') return 'page'
+
+	return args.hasMore && args.whole ? 'loaded' : 'all'
 }
 
 /** Resolved grid-semantics for the rendered window: the role/index gate, the global row offset, and the select-all label. @internal */
@@ -623,9 +654,37 @@ export function resolveNewRowIndex(args: {
 }
 
 /**
+ * The sort whose rows the server supplies, and whether the grid waits for them
+ * (see `useServerSortSettle`). Manual grouping keeps the rows in the order of
+ * the server, also when the sort is not manual. The grid itself orders the group
+ * blocks for a sort of the grouped column, so that sort waits for no rows. A
+ * grouped grid with no `onValueChange` tells no one of a sort, so no rows can
+ * come.
+ *
+ * @internal
+ */
+export function resolveServerSort(args: {
+	config: GridSortOptions | undefined
+	sort: GridSortState[]
+	manualGrouped: boolean
+	/** The id of the grouped column. */
+	grouping: (string | number) | null
+}): { enabled: boolean; sort: GridSortState[] } {
+	const { config, sort, manualGrouped, grouping } = args
+
+	if (!manualGrouped) return { enabled: config?.manual === true, sort }
+
+	return {
+		enabled: config?.manual === true || config?.onValueChange !== undefined,
+		sort: sort.filter((entry) => !sameColumn(entry.column, grouping)),
+	}
+}
+
+/**
  * Whether a server-side (`manual`) search query or column filter narrows the
- * rows. The filter mode is table-wide, so either `manual` flag makes both
- * surfaces server-side. The consumer then feeds back only the matched rows,
+ * rows. The filter mode is table-wide, so the `manual` flag of either surface
+ * that the grid has makes both server-side, and manual grouping does the same.
+ * The consumer then feeds back only the matched rows,
  * and the row count does not show the narrowed view. The query and the filter
  * state show it.
  *
@@ -635,11 +694,22 @@ export function manualNarrowed(args: {
 	search: GridSearchOptions | undefined
 	columnFilters: GridColumnFiltersOptions | undefined
 	globalFilter: GridGlobalFilterView | null
+	/** The column-filter model, or `null` when no column filters. Its `manual` flag then has no effect. */
 	filters: GridColumnFilter | null
+	manualGrouped: boolean
 }): boolean {
-	const manual = args.search?.manual === true || args.columnFilters?.manual === true
+	const { search, filters, manualGrouped } = args
 
-	return manual && ((args.globalFilter?.value ?? '') !== '' || (args.filters?.active ?? false))
+	const manual =
+		manualGrouped ||
+		search?.manual === true ||
+		(filters !== null && args.columnFilters?.manual === true)
+
+	if (!manual) return false
+
+	const searched = searchNarrows(search, manualGrouped) && (args.globalFilter?.value ?? '') !== ''
+
+	return searched || (filters?.active ?? false)
 }
 
 /**

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { GridSortState } from '../../modules/grid/context'
-import { nextSort, sameSorts } from '../../modules/grid/engine/grid-sort/state'
+import { columnSort, nextSort, sameSorts } from '../../modules/grid/engine/grid-sort/state'
 
 describe('nextSort', () => {
 	describe('plain click (non-additive)', () => {
@@ -151,5 +151,30 @@ describe('sameSorts', () => {
 
 	it('distinguishes lists of differing length', () => {
 		expect(sameSorts([{ column: 'a', direction: 'asc' }], [])).toBe(false)
+	})
+})
+
+describe('a column id that the sort holds as text', () => {
+	const sort: GridSortState[] = [
+		{ column: '1', direction: 'asc' },
+		{ column: 'b', direction: 'asc' },
+	]
+
+	it('gives the direction of the column', () => {
+		expect(columnSort(sort, 1)).toEqual({ direction: 'asc', priority: 1 })
+	})
+
+	it('flips the column in its place, and then drops it, on an additive click', () => {
+		const flipped = nextSort(sort, 1, true)
+
+		expect(flipped.map(({ direction }) => direction)).toEqual(['desc', 'asc'])
+
+		expect(nextSort(flipped, 1, true)).toEqual([{ column: 'b', direction: 'asc' }])
+	})
+
+	it('is the same sort as the one with a number', () => {
+		expect(sameSorts([{ column: '1', direction: 'asc' }], [{ column: 1, direction: 'asc' }])).toBe(
+			true,
+		)
 	})
 })

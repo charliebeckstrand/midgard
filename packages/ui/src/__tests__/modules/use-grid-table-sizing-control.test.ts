@@ -35,3 +35,17 @@ it('keeps the column sizing controlled after the binding clears its value', () =
 
 	expect(result.current.resize?.fit).toBeNull()
 })
+
+it('reads no preference after the binding clears its value', () => {
+	const { result, rerender } = renderHook(
+		({ value }: { value: GridColumnSizingState | undefined }) =>
+			useGridTable<Row>({ rows, columns, getKey, resizable: true, columnSizing: { value } }),
+		{ initialProps: { value: { a: 200 } as GridColumnSizingState | undefined } },
+	)
+
+	expect(result.current.readSizingPreference()).toEqual({ a: 200 })
+
+	rerender({ value: undefined })
+
+	expect(result.current.readSizingPreference()).toEqual({})
+})

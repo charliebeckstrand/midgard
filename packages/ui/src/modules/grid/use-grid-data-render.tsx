@@ -28,6 +28,7 @@ import {
 	bodyEmpty,
 	manualNarrowed,
 	resolveHighlightQuery,
+	resolveServerSort,
 	rowReorderPermitted,
 } from './grid-data-resolvers'
 import { GridDataTable } from './grid-data-table'
@@ -240,7 +241,16 @@ export function useGridDataRender<T>(
 	// for client sorting, where the grid sorts a view of `rows` with no round trip.
 	const sortManual = sortConfig?.manual ?? false
 
-	const serverSortSettling = useServerSortSettle({ enabled: sortManual, sort, rows })
+	// A manual grouping settles too (see `resolveServerSort`).
+	const serverSortSettling = useServerSortSettle({
+		...resolveServerSort({
+			config: sortConfig,
+			sort,
+			manualGrouped: manualGroupingActive,
+			grouping,
+		}),
+		rows,
+	})
 
 	// Stops the opt-in row-sort FLIP for a reduced-motion user (WCAG 2.3.3). Motion
 	// reads the preference only when a row mounts, so the rows take the live value.
@@ -303,9 +313,11 @@ export function useGridDataRender<T>(
 		expanded: groupExpanded,
 		onExpandedChange: setGroupExpanded,
 		manualGroupRow,
-		// Grouping renders its own body and stands pagination down (`gated.pagination`
-		// is `undefined` while grouping), so the grid does not page the groups.
-		pagination: gated.pagination,
+		// Client grouping renders its own body and stands pagination down
+		// (`gated.pagination` is `undefined` then), so the grid does not page the
+		// groups. The binding stays, so the page and its size live through it.
+		pagination: paginationConfig,
+		paginated: gated.pagination !== undefined,
 		resizable,
 		// `fit` sizes the columns to their content instead of to the container, for a
 		// container built around the grid (see `GridDataProps.width`).
@@ -398,6 +410,7 @@ export function useGridDataRender<T>(
 		confirmWidthAction,
 		autoSizeColumn,
 		chooseColumns,
+		openColumnManager,
 	} = useGridMenuActions<T>({
 		contextMenu,
 		columnManager: columnManagerConfigProp,
@@ -409,6 +422,7 @@ export function useGridDataRender<T>(
 		// discard those widths.
 		hasSizingPreference:
 			Object.keys(columnSizingConfig?.value ?? columnSizingConfig?.defaultValue ?? {}).length > 0,
+		readSizingPreference,
 	})
 
 	// Row manager: the per-group color / order overlay the "Manage rows" dialog
@@ -441,6 +455,7 @@ export function useGridDataRender<T>(
 		exportable,
 		columns: visibleColumns,
 		rows: exportedRows,
+		wrapperRef,
 	})
 
 	// The direction of the grid, read from its wrapper. The dialogs portal out of
@@ -486,6 +501,7 @@ export function useGridDataRender<T>(
 		columnFilters: columnFiltersConfig,
 		globalFilter,
 		filters,
+		manualGrouped: manualGroupingActive,
 	})
 
 	// Row drag-reorder rides @dnd-kit's vertical sortable; `rowReorderPermitted`
@@ -544,7 +560,8 @@ export function useGridDataRender<T>(
 		grandTotal,
 		newRowPlace,
 		ariaRowCount,
-		dataRowCount,
+		statusRowCount,
+		statusScope,
 		footerStats,
 		footerScope,
 		semantics: { enabled: gridSemantics, selectAllLabel },
@@ -724,13 +741,16 @@ export function useGridDataRender<T>(
 	// unsearched), so a query change re-marks only the cells that read it.
 	const highlightQuery = resolveHighlightQuery(searchConfig, globalFilter)
 
+	// Whether the body shows a message in place of rows (see `bodyEmpty`).
+	const showsMessage = bodyEmpty({ loading, showingError, renderRows, manualRows })
+
 	const tableRegion = (
 		<GridDataTable<T>
 			columns={visibleColumns}
 			pinning={pinning}
 			density={density}
 			loading={loading}
-			showingError={showingError}
+			showsMessage={showsMessage}
 			hasRows={hasRows}
 			cursor={cursor}
 			table={{
@@ -742,7 +762,7 @@ export function useGridDataRender<T>(
 				className: tableClassName,
 				// While a server-side (manual) sort is in flight, the data body pulses at a
 				// reduced opacity until the reordered rows land (see `settleBodyClass`).
-				// `serverSortSettling` is only ever set under a manual sort, so a
+				// `serverSortSettling` is only ever set while the server orders the rows, so a
 				// client-sorted grid's table class is untouched.
 				settling: serverSortSettling,
 				width: tableWidth,
@@ -836,7 +856,7 @@ export function useGridDataRender<T>(
 						data-resizing={dataAttr(resizing)}
 						// Flags a body that shows a message in place of rows, so a container
 						// with a fixed height can let an empty grid take its own height.
-						data-empty={dataAttr(bodyEmpty({ loading, showingError, renderRows, manualRows }))}
+						data-empty={dataAttr(showsMessage)}
 						// A grid that fills its box and shows pages asks the box for the height of
 						// its content. A page never windows (see `resolveGroupingGates`).
 						data-content-height={dataAttr(maxHeight === 'fill' && gated.pagination !== undefined)}
@@ -844,8 +864,8 @@ export function useGridDataRender<T>(
 					>
 						<GridBusyStatus
 							loading={loading}
-							rowCount={dataRowCount}
-							pageScoped={footerScope === 'page'}
+							rowCount={statusRowCount}
+							scope={statusScope}
 							errorShown={showingError}
 							failed={hasErrorSlot(infiniteScroll?.error)}
 						/>
@@ -929,6 +949,7 @@ export function useGridDataRender<T>(
 								autoSizeColumn={autoSizeColumn}
 								resetColumnWidths={resetColumnWidths}
 								chooseColumns={chooseColumns}
+								openColumnManager={openColumnManager}
 								manageLabel={managerLabel}
 								exportActions={exportActions.contextMenu}
 								fill={cursor.fill}

@@ -166,7 +166,9 @@ export function GridEditingCell<T>({
 
 		return (
 			<GridNavCell row={rowIndex} col={colIndex}>
-				<GridPendingCell>{render?.(pendingRow(row, column, value))}</GridPendingCell>
+				<GridPendingCell>
+					{searchedContent(column, render?.(pendingRow(row, column, value)))}
+				</GridPendingCell>
 			</GridNavCell>
 		)
 	}

@@ -268,8 +268,8 @@ export type GridEditingSession = {
 	unstageDraft: (rowKey: GridDraftKey, columnId: string | number) => void
 	/**
 	 * The cell's staged draft, or `undefined` when it has none. An editor reads
-	 * it once, as it mounts, so an editor that mounts again shows the value
-	 * that will commit.
+	 * it on each render and each notice of the store, so it always shows the
+	 * value that will commit.
 	 */
 	readDraft: (rowKey: GridDraftKey, columnId: string | number) => GridDraft | undefined
 	/**

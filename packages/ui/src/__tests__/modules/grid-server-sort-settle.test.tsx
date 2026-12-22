@@ -1,15 +1,20 @@
 import '../setup/grid-modules'
 import { useMemo, useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import type { GridColumn, GridSortState } from '../../modules/grid'
+import type {
+	GridColumn,
+	GridGroupHeaderRow,
+	GridSortOptions,
+	GridSortState,
+} from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { fireEvent, present, renderUI, screen } from '../helpers'
 
 // The server-sort settle wash is projected from the `<table>` onto its data
 // `<tbody>`, so assert against the table element's class list (a running
 // animation / opacity is unreliable in jsdom: mirror `grid-sort.test.tsx`).
-const PULSE = '[&>tbody:first-of-type]:motion-safe:animate-pulse'
-const DIM = '[&>tbody:first-of-type]:motion-reduce:opacity-50'
+const PULSE = '[&>tbody[data-slot=table-body]]:motion-safe:animate-pulse'
+const DIM = '[&>tbody[data-slot=table-body]]:motion-reduce:opacity-50'
 
 describe('Grid server-sort settle', () => {
 	type Row = { id: number; name: string }
@@ -190,5 +195,82 @@ describe('Grid server-sort settle', () => {
 		expect(table().className).not.toContain(PULSE)
 
 		expect(table().className).not.toContain(DIM)
+	})
+
+	it('washes the data body, and not the new-row slot above it', () => {
+		renderUI(
+			<Grid
+				columns={columns.map((column) => ({ ...column, field: 'name' as const }))}
+				rows={initialRows}
+				getKey={getKey}
+				editable={{ session: 'managed', newRow: 'top', onRowAdd: () => {}, onCommit: () => {} }}
+				sort={{ manual: true }}
+			/>,
+		)
+
+		sortByName()
+
+		const washed = [...table().classList].flatMap((token) => {
+			const selector = /^\[&>(tbody.*)\]:motion-safe:animate-pulse$/.exec(token)?.[1]
+
+			return selector ? [...table().querySelectorAll(`:scope > ${selector}`)] : []
+		})
+
+		expect(washed).toEqual([screen.getByText('Alice').closest('tbody')])
+	})
+
+	describe('under manual grouping', () => {
+		type Item = Row & { team: string; header?: true }
+
+		const items: Item[] = [
+			{ id: 1, name: 'Red', team: 'Red', header: true },
+			{ id: 2, name: 'Alice', team: 'Red' },
+			{ id: 3, name: 'Blue', team: 'Blue', header: true },
+			{ id: 4, name: 'Bob', team: 'Blue' },
+		]
+
+		const groupRow = (row: Item): GridGroupHeaderRow | null =>
+			row.header ? { key: row.team, value: row.team, count: 1 } : null
+
+		const itemColumns: GridColumn<Item>[] = [
+			{ id: 'team', title: 'Team', cell: (row) => row.team, value: (row) => row.team },
+			{ id: 'name', title: 'Name', cell: (row) => row.name, value: (row) => row.name },
+		]
+
+		const grouped = (sort: GridSortOptions) => (
+			<Grid
+				columns={itemColumns}
+				rows={items}
+				getKey={(row) => row.id}
+				groupBy={{ manual: true, value: 'team', groupRow }}
+				sort={sort}
+			/>
+		)
+
+		it('shows no wash for a sort of the grouped column, which the grid orders itself', () => {
+			renderUI(grouped({ manual: true, onValueChange: () => {} }))
+
+			fireEvent.click(screen.getByRole('button', { name: 'Sort by Team' }))
+
+			expect(screen.getByText('Blue (1)')).toBeInTheDocument()
+
+			expect(table().className).not.toContain('animate-pulse')
+		})
+
+		it('washes the body for a sort of another column, which the grid leaves to the server', () => {
+			renderUI(grouped({ onValueChange: () => {} }))
+
+			sortByName()
+
+			expect(table().className).toContain('animate-pulse')
+		})
+
+		it('shows no wash with no sort callback, because no rows can come', () => {
+			renderUI(grouped({}))
+
+			sortByName()
+
+			expect(table().className).not.toContain('animate-pulse')
+		})
 	})
 })
