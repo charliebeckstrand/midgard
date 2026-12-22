@@ -550,6 +550,9 @@ type ChartKeyboard = {
  * in the category.
  * The frame passes the click callback of the chart through it. A cursor on a
  * reference line, or no cursor, calls nothing.
+ * @param onStep - Called when a key moves the cursor, on each step, before the
+ * cursor writes its readout. The frame clears the emphasis of the pointer
+ * through it.
  * @internal
  */
 export function useChartKeyboard(
@@ -561,6 +564,7 @@ export function useChartKeyboard(
 	onRead?: (index: number, series: number | null, stop: number) => void,
 	onReadReference?: (reference: number) => void,
 	onActivate?: (index: number, press: ChartPress, stop: number) => void,
+	onStep?: () => void,
 ): ChartKeyboard {
 	const [cursor, setCursor] = useState<ChartCursor | null>(null)
 
@@ -707,6 +711,8 @@ export function useChartKeyboard(
 		}
 
 		event.preventDefault()
+
+		onStep?.()
 
 		// The first arrow enters at the first point rather than stepping past it;
 		// Home / End are absolute jumps and place directly.

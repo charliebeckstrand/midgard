@@ -911,11 +911,8 @@ export function ChartFrame({
 
 	// The tooltip is `aria-hidden`, so a key that moves the cursor onto a point
 	// also speaks the text of that point through the shared polite live region. A
-	// pointer move speaks nothing. The key also takes the emphasis from a pointer at
-	// rest on another mark, so the lit mark is the one that the readout reads.
+	// pointer move speaks nothing.
 	const announceRead = (index: number, series: number | null, stop: number) => {
-		point(null)
-
 		const text = describeRead(index, series, stop)
 
 		if (text) announce(text)
@@ -924,8 +921,6 @@ export function ChartFrame({
 	// The same for a key that moves the cursor onto a reference line: it speaks the
 	// label and the value of that line.
 	const announceReference = (reference: number) => {
-		point(null)
-
 		const text = describeReference?.(reference)
 
 		if (text) announce(text)
@@ -951,6 +946,9 @@ export function ChartFrame({
 		announceRead,
 		announceReference,
 		activatePick,
+		// A key that moves the cursor takes the emphasis from a pointer at rest, so
+		// the lit mark is the one that the readout reads.
+		() => point(null),
 	)
 
 	const armPick = useChartPickSpeech(cursorPoint, isSelected, describeRead)

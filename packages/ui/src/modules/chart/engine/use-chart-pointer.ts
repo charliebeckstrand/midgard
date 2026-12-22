@@ -284,8 +284,9 @@ export function useChartPointer({
 		[hitTest],
 	)
 
-	// Every write to the pointed target goes through here, so the held ref never
-	// drifts from what the emphasis shows.
+	// Every write of the pointer to the pointed target goes through here, so the
+	// held ref is the target that the pointer took last. A key can clear the
+	// emphasis of the pointer, and the ref stays.
 	const point = useCallback(
 		(target: ChartTarget | null) => {
 			held.current = target
@@ -407,13 +408,20 @@ export function useChartPointer({
 
 	const pointCursor = useCallback(
 		(clientX: number, clientY: number, node: Element | null) => {
+			// With no event, a readout that the keyboard took keeps the emphasis.
+			if (node === null && isTaken()) {
+				point(null)
+
+				return
+			}
+
 			const hit = hitAt(clientX, clientY, node)
 
 			point(hit?.target ?? null)
 
 			if (!readsAnywhere) ref.current?.toggleAttribute('data-hit', hit?.onData === true)
 		},
-		[ref, hitAt, readsAnywhere, point],
+		[ref, hitAt, isTaken, readsAnywhere, point],
 	)
 
 	// Carries the pinned readout to its data point after a commit that moved the
@@ -514,6 +522,16 @@ export function useChartPointer({
 	}
 
 	if (trigger === 'click') {
+		// Isolation follows a mouse or a pen under a pinned readout; the cursor
+		// rides along on a non-snap chart (see pointCursor). A touch isolates nothing.
+		const isolate = (event: PointerEvent<SVGElement>) => {
+			if (event.pointerType === 'touch') return
+
+			rest(event)
+
+			pointCursor(event.clientX, event.clientY, eventNode(event))
+		}
+
 		return {
 			onContextMenu,
 			// A touch reads nothing from the chart. A tap only activates, and its
@@ -526,16 +544,13 @@ export function useChartPointer({
 				if (!touch.fromTouch(event))
 					toggle(event.clientX, event.clientY, eventNode(event), clickPress(event))
 			},
-			// Isolation follows a mouse or a pen under a pinned readout; the cursor
-			// rides along on a non-snap chart (see pointCursor). A touch isolates nothing.
+			// A scroll or new data can put the layer under a pointer at rest, with an
+			// enter and no move.
+			onPointerEnter: isolate,
 			onPointerMove: (event) => {
 				touch.onPointerMove(event)
 
-				if (event.pointerType === 'touch') return
-
-				rest(event)
-
-				pointCursor(event.clientX, event.clientY, eventNode(event))
+				isolate(event)
 			},
 			onPointerLeave: () => {
 				pointerInside.current = false

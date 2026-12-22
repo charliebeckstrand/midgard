@@ -336,8 +336,8 @@ export type ChartActions = {
 	 */
 	pointReference: (index: number | null) => void
 	/**
-	 * Sets the series emphasis: the series that a legend entry, a keyboard
-	 * cursor, or a pie slice points at (`null` clears it). The frame owns the
+	 * Sets the series emphasis: the series that a legend entry or a keyboard
+	 * cursor points at (`null` clears it). The frame owns the
 	 * emphasis, so a legend hover renders the frame and the readers of the
 	 * emphasis, not the chart body.
 	 */

@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
+import { MARK_GAP } from '../../modules/chart/engine/chart-constants'
+import { seatExtent, seatFit, seatLayout } from '../../modules/chart/engine/chart-geometry/seat'
 import { HeatmapChart } from '../../modules/chart/heatmap-chart'
 import { PieChart } from '../../modules/chart/pie-chart'
 import { ScatterChart } from '../../modules/chart/scatter-chart'
-import { allBySlot, bySlot, fireEvent, getSlot, renderUI } from '../helpers'
+import type { SeatChartProps } from '../../modules/chart/seat-chart'
+import { SeatChart } from '../../modules/chart/seat-chart'
+import { allBySlot, bySlot, fireEvent, getSlot, present, renderUI } from '../helpers'
 import { CHART_RECEDE } from '../helpers/recede'
 
 /**
@@ -214,6 +218,47 @@ describe('a pinned readout', () => {
 		expect(readout(container)).toBeUndefined()
 	})
 
+	it('goes with its group of seats', () => {
+		const seats = (groups: SeatChartProps['groups']) => (
+			<SeatChart
+				aria-label="Seats"
+				groups={groups}
+				width={400}
+				height={200}
+				legend={false}
+				tooltip={CLICK}
+			/>
+		)
+
+		const left = { seats: 40, color: 'blue', label: 'Left' } as const
+
+		const right = { seats: 60, color: 'red', label: 'Right' } as const
+
+		const { container, rerender } = renderUI(seats([left, right]))
+
+		const layout = seatLayout(100, 5)
+
+		const fit = seatFit(400, 200, MARK_GAP, seatExtent(layout))
+
+		// The last seat is in the last group.
+		const seat = layout.seats.at(-1) ?? { x: 0, y: 0 }
+
+		fireEvent.click(getSlot(container, 'chart-hit'), {
+			clientX: fit.cx + seat.x * fit.scale,
+			clientY: fit.cy + seat.y * fit.scale,
+		})
+
+		expect(readout(container)).toContain('Right')
+
+		rerender(seats([right, left]))
+
+		expect(readout(container)).toContain('Right')
+
+		rerender(seats([left]))
+
+		expect(readout(container)).toBeUndefined()
+	})
+
 	it('leaves the readout to the keyboard after a key takes it', () => {
 		const { container, rerender } = pinBar([Q1, Q2], 280)
 
@@ -232,7 +277,114 @@ describe('a pinned readout', () => {
 	})
 })
 
+/** Revenue and costs, with a click that pins, and a rule under both bars. */
+function pairs(data = [Q1, Q2]) {
+	return (
+		<BarChart
+			aria-label="Revenue and costs"
+			data={data.map((row) => ({ ...row, revenue: 80, costs: 70 }))}
+			series={[
+				{ xKey: 'quarter', yKey: 'revenue', yName: 'Revenue' },
+				{ xKey: 'quarter', yKey: 'costs', yName: 'Costs' },
+			]}
+			references={[{ value: 40 }]}
+			width={400}
+			tooltip={CLICK}
+		/>
+	)
+}
+
+/** Whether each series recedes in the open readout. */
+const receding = (container: HTMLElement) =>
+	allBySlot(container, 'chart-tooltip-row').map((row) => row.className.includes(CHART_RECEDE))
+
 describe('a pointer at rest on a mark', () => {
+	it('leaves the emphasis to the keyboard cursor when the data changes', () => {
+		const { container, rerender } = renderUI(pairs())
+
+		const hit = getSlot(container, 'chart-hit')
+
+		// jsdom gives a box of no size, and the new data reads the pointer only
+		// where the box holds it.
+		const [x, y, width, height] = ['x', 'y', 'width', 'height'].map((name) =>
+			Number(hit.getAttribute(name)),
+		)
+
+		hit.getBoundingClientRect = () => new DOMRect(x, y, width, height)
+
+		// A click pins the readout, and the pointer rests on the costs bar of Q2.
+		const costs = { clientX: (x ?? 0) + 295, clientY: (y ?? 0) + 150 }
+
+		fireEvent.click(hit, costs)
+
+		fireEvent.pointerMove(hit, costs)
+
+		expect(receding(container)).toEqual([true, false])
+
+		const plot = getSlot(container, 'chart-plot')
+
+		fireEvent.focus(plot)
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+		expect(receding(container)).toEqual([false, true])
+
+		rerender(pairs([Q1, Q3]))
+
+		expect(receding(container)).toEqual([false, true])
+	})
+
+	it('gives the emphasis to a rule that the cursor steps onto', () => {
+		const { container } = renderUI(pairs())
+
+		const marks = () => getSlot(container, 'chart-marks').getAttribute('class') ?? ''
+
+		const plot = getSlot(container, 'chart-plot')
+
+		fireEvent.focus(plot)
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+		// The pointer takes the emphasis back from the first bar.
+		fireEvent.pointerMove(getSlot(container, 'chart-hit'), { clientX: 295, clientY: 150 })
+
+		// Down from the revenue, over the costs, to the rule.
+		fireEvent.keyDown(plot, { key: 'ArrowDown' })
+
+		fireEvent.keyDown(plot, { key: 'ArrowDown' })
+
+		expect(marks()).toContain(CHART_RECEDE)
+
+		// The pointer again, and a step along the rule to the next band.
+		fireEvent.pointerMove(getSlot(container, 'chart-hit'), { clientX: 296, clientY: 150 })
+
+		expect(marks()).not.toContain(CHART_RECEDE)
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+		expect(marks()).toContain(CHART_RECEDE)
+	})
+
+	it('lights a slice that comes under it with no move', () => {
+		const { container } = renderUI(
+			<PieChart
+				aria-label="Revenue by quarter"
+				data={[Q1, Q2]}
+				series={[{ xKey: 'quarter', yKey: 'revenue' }]}
+				width={400}
+				tooltip={CLICK}
+			/>,
+		)
+
+		const [first, second] = allBySlot(container, 'chart-slice')
+
+		fireEvent.pointerEnter(present(second, 'the second slice'))
+
+		expect(first?.parentElement?.getAttribute('class')).toContain(CHART_RECEDE)
+
+		expect(second?.parentElement?.getAttribute('class')).not.toContain(CHART_RECEDE)
+	})
+
 	it('gives the emphasis to the keyboard cursor', () => {
 		const { container } = renderUI(
 			<BarChart
