@@ -644,7 +644,9 @@ describe('Grid new row', () => {
 
 			view.type('count', '')
 
-			act(() => view.slotEditor('count').focus())
+			const editor = view.slotEditor('count')
+
+			act(() => editor.focus())
 
 			view.press('count', 'Enter')
 
@@ -652,7 +654,8 @@ describe('Grid new row', () => {
 
 			expect(view.slotCell('name')).not.toHaveTextContent('Enter a name')
 
-			expect(view.slotEditor('count')).toHaveFocus()
+			// The editor in use stays mounted, so it keeps its caret.
+			expect(editor).toHaveFocus()
 		})
 
 		it('gives validate no empty cell of a column that is not required', () => {
