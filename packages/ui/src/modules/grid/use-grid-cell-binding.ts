@@ -45,6 +45,8 @@ export function useGridCellBinding<T>({
 	bump,
 	settleFocus,
 	unstageDraft,
+	keepsRow,
+	endCell,
 	settleDeclinedSaves,
 }: {
 	controlled: boolean
@@ -64,6 +66,10 @@ export function useGridCellBinding<T>({
 	bump: () => void
 	settleFocus: (plan: TransitionPlan, blur: boolean) => void
 	unstageDraft: (rowKey: string | number, columnId: string | number) => void
+	/** Whether the row stays open as a session on one of its cells ends. */
+	keepsRow: (rowKey: string | number) => boolean
+	/** Ends the session on one cell of a row that stays open. */
+	endCell: (cell: GridActiveEdit, outcome: 'save' | 'discard') => void
 	settleDeclinedSaves: (rowKeys: Iterable<string | number>) => void
 }): (raw: GridActiveEdit | null) => void {
 	// Warns once for a consumer's cell that is not editable: the initial value
@@ -95,8 +101,8 @@ export function useGridCellBinding<T>({
 	//   when focus is already there (WCAG 3.2.1).
 	//
 	// The rows follow the rules of a grid entry. The new cell's row opens, and a
-	// row the session acquired closes as the session leaves it. `null` closes
-	// the held row, as a save does.
+	// row the session acquired closes as the session leaves it. `null` ends the
+	// held cell, as a save does, and a row that the consumer opened stays open.
 	const applyTransition = useCallback(
 		(raw: GridActiveEdit | null, from: SettledCell, request: CellRequest | null) => {
 			const rows = session.openRows()
@@ -107,6 +113,8 @@ export function useGridCellBinding<T>({
 				request,
 				rows,
 				sessionRow: session.sessionRow(),
+				keepsRow,
+				endCell,
 				source: editSourceRef.current,
 			})
 
@@ -144,6 +152,8 @@ export function useGridCellBinding<T>({
 			warnUneditable,
 			settleFocus,
 			unstageDraft,
+			keepsRow,
+			endCell,
 			setEditableRows,
 			bump,
 		],

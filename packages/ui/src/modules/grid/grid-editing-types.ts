@@ -364,13 +364,17 @@ export type GridEditableOptions = {
 	 *   another cell, the settle pair, a pick in a choice editor under
 	 *   `scope: 'cell'`, or your own `rows` or `cell` write.
 	 * - `'leaveGrid'` also commits the session when focus leaves the grid, by
-	 *   pointer or by keyboard. Each row that the grid opened commits. Focus in
-	 *   a grid nested in a detail row is outside this grid.
+	 *   pointer or by keyboard. Each row that the grid opened commits. Under
+	 *   `scope: 'cell'`, a row that you opened stays open. It commits when focus
+	 *   leaves the grid from that row. When focus leaves from a place in no open
+	 *   row, the row of the held cell commits. Focus in a grid nested in a detail
+	 *   row is outside this grid.
 	 * - `'leaveEditor'` also commits the session when focus leaves its editors,
 	 *   for a place inside or outside the grid. Under `scope: 'cell'` that is
-	 *   the held cell. Under `scope: 'row'` it is the open row: its editors and
-	 *   its actions, such as save and discard. A move between them does not
-	 *   commit, so a discard action still discards.
+	 *   the held cell, or each draft of the row when no cell is held. Under
+	 *   `scope: 'row'` it is the open row: its editors and its actions, such as
+	 *   save and discard. A move between them does not commit, so a discard
+	 *   action still discards.
 	 *
 	 * A commit on leave is the commit of Enter. It ends the session, and a cell
 	 * that {@link GridColumn.validate} refuses goes to
@@ -439,8 +443,9 @@ export type GridEditableOptions = {
 	 * below (see {@link GridEditableOptions.onCellChange}). Set a new
 	 * cell to enter it. The grid commits the held cell, and opens the new row
 	 * through `onRowsChange` if necessary. Set `null` to end the session. The
-	 * held cell then commits, as a save through `rows` does. It commits even
-	 * when its editor is not mounted, because the draft belongs to the session.
+	 * held cell then commits, as a save through `rows` does, and a row that you
+	 * opened stays open. The cell commits even when its editor is not mounted,
+	 * because the draft belongs to the session.
 	 *
 	 * @remarks The binding needs {@link GridEditableOptions.session} `'managed'`
 	 * and {@link GridEditableOptions.scope} `'cell'`. Anywhere else it has no

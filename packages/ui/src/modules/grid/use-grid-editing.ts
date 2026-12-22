@@ -635,20 +635,24 @@ export function useGridEditing<T>({
 
 	const [leaves, setLeaves] = useState(0)
 
-	// Ends the session on one cell of a row that stays open (see `keepsRow`). A
-	// save marks the cell for the sweep, because the cell is open again with its
-	// row. A controlled binding that holds the cell gets the request first.
+	// Ends one cell of a row that stays open (see `keepsRow`). A save marks the
+	// cell for the sweep, because the cell is open again with its row.
+	const endCell = useCallback(
+		(cell: GridActiveEdit, outcome: 'save' | 'discard') => {
+			if (outcome === 'discard') unstageDraft(cell.rowKey, cell.columnId)
+			else setLeaves(session.leaveCell(cell))
+
+			session.releaseRow(cell.rowKey)
+
+			session.notify()
+		},
+		[session, unstageDraft],
+	)
+
+	// The exit of the session from one cell of a row that stays open. A
+	// controlled binding that holds the cell gets the request first.
 	const exitCell = useCallback(
 		(cell: GridActiveEdit, outcome: 'save' | 'discard', reseatFocus: boolean) => {
-			const settle = () => {
-				if (outcome === 'discard') unstageDraft(cell.rowKey, cell.columnId)
-				else setLeaves(session.leaveCell(cell))
-
-				session.releaseRow(cell.rowKey)
-
-				session.notify()
-			}
-
 			const held = pointsAt(session.cell(), cell)
 
 			if (held && controlled) {
@@ -659,7 +663,7 @@ export function useGridEditing<T>({
 					reseat: reseatFocus,
 				})
 
-				session.onLand(settle)
+				session.onLand(() => endCell(cell, outcome))
 
 				return
 			}
@@ -668,11 +672,11 @@ export function useGridEditing<T>({
 			// draft (see `exitRow`).
 			if (reseatFocus) returnToCell(cell)
 
-			settle()
+			endCell(cell, outcome)
 
 			if (held) writeActiveCell(null)
 		},
-		[session, controlled, requestCell, unstageDraft, returnToCell, writeActiveCell],
+		[session, controlled, requestCell, endCell, returnToCell, writeActiveCell],
 	)
 
 	/**
@@ -758,6 +762,21 @@ export function useGridEditing<T>({
 		[session, keepsRow, exitCell, exitRow],
 	)
 
+	// Commits a row that focus leaves. In a row that stays open, the leave ends
+	// the held cell, else each cell that holds a draft.
+	const leaveRow = useCallback(
+		(rowKey: string | number) => {
+			const held = session.cell()
+
+			const columnIds =
+				held?.rowKey === rowKey ? [held.columnId] : [...(drafts.readRow(rowKey)?.keys() ?? [])]
+
+			if (!keepsRow(rowKey)) exitSession(rowKey, 'save', false)
+			else for (const columnId of columnIds) exitSession(rowKey, 'save', false, columnId)
+		},
+		[session, drafts, keepsRow, exitSession],
+	)
+
 	// Whether a save of the open cells of `rowKey` holds back, because
 	// `validate` refuses one of them. With a `columnId`, the save ends that cell
 	// alone when the row stays open, so only that cell can hold it. The cell of
@@ -841,6 +860,8 @@ export function useGridEditing<T>({
 		bump,
 		settleFocus,
 		unstageDraft,
+		keepsRow,
+		endCell,
 		settleDeclinedSaves,
 	})
 
@@ -884,7 +905,7 @@ export function useGridEditing<T>({
 		reseatingRef,
 		session,
 		sessionTarget,
-		exitSession,
+		leaveRow,
 	})
 
 	// The settle controls a cell shows, decided here rather than in the cell. The

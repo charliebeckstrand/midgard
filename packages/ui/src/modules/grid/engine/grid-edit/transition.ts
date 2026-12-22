@@ -228,14 +228,39 @@ export type TransitionPlan = {
 	writesRows: boolean
 	/** The cell whose draft an asked-for Escape drops. */
 	discard: GridActiveEdit | null
-	/** The work of an asked-for move that waits for the move to land. */
+	/**
+	 * The work that waits for the move to land: the work of an asked-for move, or
+	 * the end of a cell whose row stays open.
+	 */
 	land: (() => void) | null
 }
 
 /**
+ * How a value with no new cell ends the held cell. `endRows` holds the rows that
+ * close, and `left` the cell that ends while its row stays open. An exit that
+ * the grid asked for names the row that it closes, and a widen ends nothing.
+ * @internal
+ */
+function planExit(
+	cell: GridActiveEdit | null,
+	request: CellRequest | null,
+	rows: ReadonlySet<string | number>,
+	keepsRow: (rowKey: string | number) => boolean,
+): { endRows: Set<string | number>; left: GridActiveEdit | null } {
+	const endRows = new Set(request?.endRows)
+
+	if (!cell || request?.widen || !rows.has(cell.rowKey)) return { endRows, left: null }
+
+	if (!request && keepsRow(cell.rowKey)) return { endRows, left: cell }
+
+	return { endRows: endRows.add(cell.rowKey), left: null }
+}
+
+/**
  * Plans the transition from the settled cell to a new controlled value. It
- * follows the rules of a grid entry and exit. `null` closes the held row, as a
- * save does. @internal
+ * follows the rules of a grid entry and exit. `null` ends the held cell, as a
+ * save does. It closes the row of that cell too, unless `keepsRow` keeps the
+ * row open. @internal
  */
 export function planTransition<T>(args: {
 	from: SettledCell
@@ -243,6 +268,10 @@ export function planTransition<T>(args: {
 	request: CellRequest | null
 	rows: ReadonlySet<string | number>
 	sessionRow: SessionRow | null
+	/** Whether the row stays open as a session on one of its cells ends. */
+	keepsRow: (rowKey: string | number) => boolean
+	/** Ends one cell of a row that stays open. */
+	endCell: (cell: GridActiveEdit, outcome: 'save' | 'discard') => void
 	source: GridEditSource<T>
 }): TransitionPlan {
 	const { from, raw, request, rows } = args
@@ -251,12 +280,7 @@ export function planTransition<T>(args: {
 
 	const applied = request !== null && sameCell(request.to, raw) ? request : null
 
-	const endRows = new Set(applied?.endRows)
-
-	const widens = applied?.widen === true
-
-	if (next === null && !widens && from.cell !== null && rows.has(from.cell.rowKey))
-		endRows.add(from.cell.rowKey)
+	const { endRows, left } = planExit(next ? null : from.cell, applied, rows, args.keepsRow)
 
 	const held =
 		args.sessionRow !== null && endRows.has(args.sessionRow.rowKey) ? null : args.sessionRow
@@ -271,13 +295,13 @@ export function planTransition<T>(args: {
 		next,
 		asked: applied !== null,
 		endRows,
-		widens,
+		widens: applied?.widen === true,
 		leaving,
 		sessionRow: move?.row ?? held,
 		opens,
 		writesRows: endRows.size > 0 || leaving !== null || opens,
 		discard: applied?.discard ?? null,
-		land: applied?.land ?? null,
+		land: left ? () => args.endCell(left, 'save') : (applied?.land ?? null),
 	}
 }
 

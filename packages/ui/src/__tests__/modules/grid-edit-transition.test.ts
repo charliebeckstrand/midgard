@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { SettledCell } from '../../modules/grid/engine/grid-edit/transition'
 import {
 	askedExitRow,
@@ -166,12 +166,16 @@ describe('crossRowEntry', () => {
 	})
 })
 
+/** The exits of a session whose row closes with it. */
+const closes = { keepsRow: () => false, endCell: () => {} }
+
 describe('planTransition', () => {
 	const base = {
 		from: { raw: at(1), cell: at(1) } as SettledCell,
 		request: null,
 		rows: new Set<string | number>([1]),
 		sessionRow: { rowKey: 1, acquired: true },
+		...closes,
 		source,
 	}
 
@@ -196,6 +200,18 @@ describe('planTransition', () => {
 		expect(plan).toMatchObject({ next: null, endRows: new Set([1]), sessionRow: null })
 
 		expect(rowsAfter(new Set([1]), plan)).toEqual([new Set()])
+	})
+
+	it('ends the cell alone on null in a row that stays open', () => {
+		const endCell = vi.fn()
+
+		const plan = planTransition({ ...base, keepsRow: () => true, endCell, raw: null })
+
+		expect(plan).toMatchObject({ endRows: new Set(), writesRows: false })
+
+		plan.land?.()
+
+		expect(endCell).toHaveBeenCalledExactlyOnceWith(at(1), 'save')
 	})
 
 	it('keeps the held row open on a null that the grid asked for as a widen', () => {
@@ -232,6 +248,27 @@ describe('planTransition', () => {
 		expect(askedExitRow(planTransition({ ...base, raw: at(2), request: move }), true)).toBe(
 			undefined,
 		)
+	})
+
+	it('closes the row that an asked exit names, also a row that stays open on null', () => {
+		const endCell = vi.fn()
+
+		const request = {
+			to: null,
+			endRows: new Set([1]),
+			discard: null,
+			blur: false,
+			widen: false,
+			land: null,
+		}
+
+		const plan = planTransition({ ...base, keepsRow: () => true, endCell, raw: null, request })
+
+		expect(rowsAfter(new Set([1]), plan)).toEqual([new Set()])
+
+		plan.land?.()
+
+		expect(endCell).not.toHaveBeenCalled()
 	})
 
 	it('reads a cell that is not editable as null', () => {
@@ -273,6 +310,7 @@ describe('settleOn', () => {
 			request: null,
 			rows: new Set([1, 2]),
 			sessionRow: null,
+			...closes,
 			source,
 		})
 
@@ -286,12 +324,40 @@ describe('settleOn', () => {
 			request: null,
 			rows: new Set([1]),
 			sessionRow: { rowKey: 1, acquired: false },
+			...closes,
 			source,
 		})
 
 		expect(settleOn(plan, at(2), at(1))).toEqual({
 			raw: at(2),
 			cell: at(1),
+			wait: { cell: at(2), sessionRow: { rowKey: 2, acquired: true } },
+		})
+	})
+
+	it('drops the held cell that an exit ends on the way to a row that is not open', () => {
+		const request = {
+			to: at(2),
+			endRows: new Set([1]),
+			discard: null,
+			blur: false,
+			widen: false,
+			land: null,
+		}
+
+		const plan = planTransition({
+			from: { raw: at(1), cell: at(1) },
+			raw: at(2),
+			request,
+			rows: new Set([1]),
+			sessionRow: { rowKey: 1, acquired: true },
+			...closes,
+			source,
+		})
+
+		expect(settleOn(plan, at(2), at(1))).toEqual({
+			raw: at(2),
+			cell: null,
 			wait: { cell: at(2), sessionRow: { rowKey: 2, acquired: true } },
 		})
 	})
@@ -305,6 +371,7 @@ describe('writeRowsPlan', () => {
 			request: null,
 			rows: new Set([1]),
 			sessionRow: { rowKey: 1, acquired: true },
+			...closes,
 			source,
 		})
 
