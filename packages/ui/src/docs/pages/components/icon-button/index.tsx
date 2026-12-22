@@ -11,7 +11,7 @@ import ThemeToggle from './theme-toggle.tsx'
 export default function IconButtonPage() {
 	return (
 		<>
-			<ExamplePlayground of={IconButtonPlayground} api={api} />
+			<ExamplePlayground of={IconButtonPlayground} api={api} omit={['active']} />
 			<Example of={Actions} />
 			<Example of={ThemeToggle} />
 			<Example of={MuteToggle} />
