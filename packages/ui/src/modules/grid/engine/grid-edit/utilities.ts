@@ -36,27 +36,11 @@ export function fieldValue<T>(
 
 /**
  * The first value of `field` in `rows` that is not `null` or `undefined`, or
- * `undefined` with none or with no `field`. A cell with no value of its own,
- * such as a cleared cell or a cell of the new-row slot, reads its editor kind
- * from it, and a paste reads the kind of its text from it. @internal
+ * `undefined` with none or with no `field`. `useGridColumnSamples` keeps it for
+ * the cells with no value of their own. @internal
  */
 export function sampleValue<T>(rows: readonly T[], field: keyof T | undefined): unknown {
 	return field == null ? undefined : rows.find((row) => row[field] != null)?.[field]
-}
-
-/**
- * Finds the {@link sampleValue} of a field, and scans the rows one time for
- * each field. Make one lookup for each paste, so a paste into many empty cells
- * does not scan the rows for each cell. @internal
- */
-export function sampleLookup<T>(rows: readonly T[]): (field: keyof T) => unknown {
-	const samples = new Map<keyof T, unknown>()
-
-	return (field) => {
-		if (!samples.has(field)) samples.set(field, sampleValue(rows, field))
-
-		return samples.get(field)
-	}
 }
 
 /**

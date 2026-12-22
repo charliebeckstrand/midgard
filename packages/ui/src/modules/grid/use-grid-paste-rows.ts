@@ -7,12 +7,7 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
 import { describePasteRows } from './engine/grid-announcements'
 import type { GridNewRowPosition } from './engine/grid-cursor/position'
-import {
-	findColumn,
-	isBlankDraft,
-	isColumnEditable,
-	sampleValue,
-} from './engine/grid-edit/utilities'
+import { findColumn, isBlankDraft, isColumnEditable } from './engine/grid-edit/utilities'
 import type { GridRowAddResult } from './engine/grid-new-row'
 import { coercePaste } from './engine/grid-range/paste'
 import { unguardField } from './engine/grid-range/tsv'
@@ -33,7 +28,11 @@ export type GridPasteLine = readonly { columnId: string | number; text: string }
  * the values of the line as the grid reads them with no `parse`, keyed by
  * `field`, as `validate` reads the row of the slot.
  */
-function readLine<T>(source: GridEditSource<T>, line: GridPasteLine) {
+function readLine<T>(
+	source: GridEditSource<T>,
+	columnSample: (field: PropertyKey | undefined) => unknown,
+	line: GridPasteLine,
+) {
 	const read: { column: GridColumn<T>; text: string; value: unknown }[] = []
 
 	const row: Record<string, unknown> = {}
@@ -51,7 +50,7 @@ function readLine<T>(source: GridEditSource<T>, line: GridPasteLine) {
 
 		// The default reading gives the row of `parse`. A column with `parse`
 		// reads the text through it in place of the default, as a data row does.
-		const value = editable ? coercePaste(text, sampleValue(source.rows, field)) : null
+		const value = editable ? coercePaste(text, columnSample(field)) : null
 
 		if (!editable || (!value && !column.parse)) {
 			if (text.trim() !== '') skipped++
@@ -104,12 +103,13 @@ type PasteRowsOutcome = Parameters<typeof describePasteRows>[1]
 async function addLines<T>(
 	lines: readonly GridPasteLine[],
 	sourceRef: RefObject<GridEditSource<T>>,
+	columnSample: (field: PropertyKey | undefined) => unknown,
 	stageRow: GridNewRowApi['stageRow'],
 	submitRow: GridNewRowApi['submitRow'],
 	outcome: PasteRowsOutcome,
 ): Promise<void> {
 	for (const line of lines) {
-		const read = readLine(sourceRef.current, line)
+		const read = readLine(sourceRef.current, columnSample, line)
 
 		outcome.skipped += read.skipped
 
@@ -151,12 +151,15 @@ async function addLines<T>(
 export function useGridPasteRows<T>({
 	position,
 	editSourceRef,
+	columnSample,
 	submitRow,
 	holdsEntry,
 	stageRow,
 }: Pick<GridNewRowApi, 'submitRow' | 'holdsEntry' | 'stageRow'> & {
 	position: GridNewRowPosition
 	editSourceRef: RefObject<GridEditSource<T>>
+	/** A value of a column, which gives the type of a pasted text. */
+	columnSample: (field: PropertyKey | undefined) => unknown
 }): ((lines: readonly GridPasteLine[], lead: string | null) => Promise<void>) | undefined {
 	const intl = useIntl()
 
@@ -167,7 +170,7 @@ export function useGridPasteRows<T>({
 
 		const adds = held
 			? Promise.resolve()
-			: addLines(lines, editSourceRef, stageRow, submitRow, outcome)
+			: addLines(lines, editSourceRef, columnSample, stageRow, submitRow, outcome)
 
 		await adds.finally(() => announce(describePasteRows(intl, outcome, lead)))
 	})

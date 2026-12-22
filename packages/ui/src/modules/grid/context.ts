@@ -274,7 +274,7 @@ export type GridEditingSession = {
 	readDraft: (rowKey: GridDraftKey, columnId: string | number) => GridDraft | undefined
 	/**
 	 * The editor that the grid infers for a cell with no value of its own (see
-	 * `useGridColumnKinds`). Read it at event time, or from a snapshot of the store.
+	 * `useGridColumnSamples`). Read it at event time, or from a snapshot of the store.
 	 */
 	columnKind: (column: { field?: PropertyKey }) => EditorKind
 	/**

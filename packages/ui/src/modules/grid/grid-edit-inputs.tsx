@@ -216,8 +216,8 @@ function GridBooleanEditInput({
 /**
  * Renders the editor of a cell: the column's {@link GridColumn.editCell} slot,
  * else the inline editor of `kind`. The inferred kind comes from the primitive
- * type of the cell value, else of the column. That is a yes/no listbox for a boolean, a number
- * input for a number, and a text input otherwise.
+ * type of the cell value, else of the column. That is a yes/no listbox for a
+ * boolean, a number input for a number, and a text input otherwise.
  *
  * @remarks The slot gets the props of the inline editor, with `row`. It gets
  * `errorId` only while the cell shows an error. The session keys need no wiring

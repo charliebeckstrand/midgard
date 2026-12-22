@@ -18,7 +18,7 @@ import {
 } from './engine/grid-edit/commit'
 import type { GridHistoryCell, GridHistoryStep, GridPendingEntry } from './engine/grid-edit/history'
 import { historyStep, historyValue, recordWrite } from './engine/grid-edit/history'
-import { findCoord, readKeyPress, sampleLookup } from './engine/grid-edit/utilities'
+import { findCoord, readKeyPress } from './engine/grid-edit/utilities'
 import type { GridEditSource } from './grid-data-types'
 import type { GridCellChange, GridEditableOptions } from './grid-editing-types'
 import type { GridColumn } from './types'
@@ -35,6 +35,7 @@ import type { GridEditHistory } from './use-grid-edit-history'
 export function useGridEditWrites<T>({
 	held,
 	editSourceRef,
+	columnSample,
 	rowKeysRef,
 	cursorColumnsRef,
 	moveTo,
@@ -50,6 +51,8 @@ export function useGridEditWrites<T>({
 	 */
 	held: (rowKey: string | number, columnId: string | number) => boolean
 	editSourceRef: RefObject<GridEditSource<T>>
+	/** A value of a column, which gives the type of a paste into an empty cell. */
+	columnSample: (field: PropertyKey | undefined) => unknown
 	rowKeysRef: RefObject<(string | number)[]>
 	/** The columns of the cursor: the visible columns, in display order. */
 	cursorColumnsRef: RefObject<GridColumn<T>[]>
@@ -126,8 +129,6 @@ export function useGridEditWrites<T>({
 
 			const getRow = rowLookup(source)
 
-			const getSample = sampleLookup(source.rows)
-
 			const changes: GridCellChange[] = []
 
 			const refused: GridCellChange[] = []
@@ -137,7 +138,7 @@ export function useGridEditWrites<T>({
 			for (const cell of cells) {
 				const paste = held(cell.rowKey, cell.columnId)
 					? null
-					: pasteChange(source, getRow, getSample, cell)
+					: pasteChange(source, getRow, columnSample, cell)
 
 				if (!paste) skipped++
 				else if (paste.fits) changes.push(paste.change)
@@ -146,7 +147,7 @@ export function useGridEditWrites<T>({
 
 			return submitCells(changes, outcome, getRow, { refused, skipped, quiet })
 		},
-		[editSourceRef, held, submitCells],
+		[editSourceRef, columnSample, held, submitCells],
 	)
 
 	// Writes the values of a fill into their cells, as one save. A fill skips

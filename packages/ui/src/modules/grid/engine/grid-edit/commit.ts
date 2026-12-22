@@ -566,7 +566,7 @@ export function writeTarget<T>(
  * the cell (see {@link writeTarget}). The text loses the one guard apostrophe
  * that a copy adds (see {@link unguardField}). The column's
  * {@link GridColumn.parse} reads it, else {@link coercePaste}, which reads the
- * kind of an empty cell from the sample of its field (see `sampleLookup`). A text that
+ * kind of an empty cell from the sample of its field (see `useGridColumnSamples`). A text that
  * does not fit its cell gives a change with the text as its value, and
  * `fits` is `false`. @internal
  */
