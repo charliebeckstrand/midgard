@@ -28,8 +28,9 @@ function isEditableCell<T>(cell: GridActiveEdit, source: GridEditSource<T>): boo
 /**
  * The cell a controlled binding last settled on. `raw` is the value that the
  * consumer passed, with the id of its column as the column declares it. `cell`
- * is that value after the editable check. The check runs as the value settles, and not again while the session holds the cell. A
- * held cell whose row pages out thus keeps its session.
+ * is that value after the editable check. The check runs as the value settles,
+ * and not again while the session holds the cell. A held cell whose row pages
+ * out thus keeps its session.
  *
  * `wait` is set when `raw` names a cell whose row the transition asked to
  * open. Until that row opens, `cell` is still the cell that the session held

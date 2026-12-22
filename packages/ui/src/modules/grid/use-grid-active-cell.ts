@@ -33,8 +33,9 @@ export function useActiveCell<T>({
 	entry: CrossRowEntry | null
 }) {
 	// The session's cell as the binding holds it, with the declared id of its
-	// column, before the grid resolves it against the set. Uncontrolled, the grid writes it at event time. Controlled,
-	// the consumer writes it, and the grid only asks through the change report.
+	// column, before the grid resolves it against the set. Uncontrolled, the grid
+	// writes it at event time. Controlled, the consumer writes it, and the grid
+	// only asks through the change report.
 	const [value, setValue] = useControllable<GridActiveEdit>({
 		value: cellScoped ? declaredCell(config?.cell, editSource.columns) : undefined,
 		defaultValue: initialCell ?? undefined,
