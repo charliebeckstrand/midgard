@@ -247,6 +247,73 @@ describe('Group joins (real browser)', () => {
 		})
 	})
 
+	// A pseudo-element of a member, such as its fill or its focus ring, has the corners of the
+	// member. A wrapped member takes the position of its wrapper.
+	it.each<[Orientation, string[][]]>([
+		[
+			'horizontal',
+			[
+				[round, flat, flat, round],
+				[flat, flat, flat, flat],
+				[flat, round, round, flat],
+			],
+		],
+		[
+			'vertical',
+			[
+				[round, round, flat, flat],
+				[flat, flat, flat, flat],
+				[flat, flat, round, round],
+			],
+		],
+	])('gives each position in a %s group its flat sides and its overlap', (orientation, sides) => {
+		const menu = (name: string) => (
+			<Menu>
+				<MenuTrigger>
+					<Button className="painted">{name}</Button>
+				</MenuTrigger>
+				<MenuContent>
+					<MenuItem>Archive</MenuItem>
+				</MenuContent>
+			</Menu>
+		)
+
+		const { container } = renderUI(
+			<>
+				{/* A Button has no pseudo-element of its own. */}
+				<style>{`@layer base { .painted::before, .painted::after { border-radius: ${round}; } }`}</style>
+				<Group orientation={orientation}>
+					<Button className="painted">A</Button>
+					<Button className="painted">B</Button>
+					<Button className="painted">C</Button>
+				</Group>
+				<Group orientation={orientation}>
+					{menu('A')}
+					{menu('B')}
+					{menu('C')}
+				</Group>
+			</>,
+		)
+
+		const overlap = orientation === 'horizontal' ? 'marginLeft' : 'marginTop'
+
+		for (const group of getAllSlots(container, 'group')) {
+			const members = getAllSlots(group, 'button')
+
+			expect(members.map((member) => corners(member))).toEqual(sides)
+
+			for (const pseudo of ['::before', '::after']) {
+				expect(members.map((member) => corners(member, pseudo))).toEqual(sides)
+			}
+
+			expect(members.map((member) => getComputedStyle(member)[overlap])).toEqual([
+				'0px',
+				'-1px',
+				'-1px',
+			])
+		}
+	})
+
 	it('keeps the outer corners of a Menu at the end of a row, while it is open', async () => {
 		const [slot, child] = wrapped.Menu as [string, ReactElement]
 
