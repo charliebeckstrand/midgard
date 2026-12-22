@@ -218,10 +218,10 @@ export const customersByState: { state: string; customers: number }[] = [
 
 /** The share of the assigned items that each member of a team completed, in percent. */
 export const team: { member: string; completed: number }[] = [
-	{ member: 'Maya', completed: 19 },
-	{ member: 'Jon', completed: 65 },
-	{ member: 'Priya', completed: 87 },
-	{ member: 'Alex', completed: 34 },
+	{ member: 'Mia', completed: 19 },
+	{ member: 'Tom', completed: 65 },
+	{ member: 'Ravi', completed: 87 },
+	{ member: 'Wade', completed: 34 },
 ]
 
 /** The sales of each month of a year, in dollars. */

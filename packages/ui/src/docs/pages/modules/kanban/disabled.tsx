@@ -9,11 +9,14 @@ import {
 	KanbanColumnHeader,
 	KanbanColumnTitle,
 } from 'ui/modules/kanban'
+import { useIntl } from 'ui/primitives/intl'
 import { Text } from 'ui/text'
 import type { Load } from './loads.ts'
 import { columns as initialColumns } from './loads.ts'
 
 export default function Disabled() {
+	const { formatNumber } = useIntl()
+
 	const [columns, setColumns] = useState(initialColumns)
 
 	return (
@@ -39,6 +42,9 @@ export default function Disabled() {
 								<Text className="font-medium">{load.code}</Text>
 								<Text tone="muted" className="line-clamp-2">
 									{load.customer}
+								</Text>
+								<Text tone="muted" size="xs">
+									{formatNumber(load.weight, { style: 'unit', unit: 'pound' })}
 								</Text>
 							</KanbanCard>
 						))}
