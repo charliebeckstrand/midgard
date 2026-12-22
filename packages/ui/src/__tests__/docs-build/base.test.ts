@@ -25,9 +25,9 @@ const target = docsTarget({
 /** The folder of the base in the client folder, where each file of the build goes. */
 const baseDir = path.join(target.clientDir, target.base)
 
-// The value of each `href` and `src` attribute that starts with one slash: a
-// path of the site, not a URL of another host.
-const SITE_PATH = /\s(?:href|src)="(\/(?!\/)[^"]*)"/g
+// The value of each `href` attribute, `src` attribute, and `url()` of the CSS
+// that starts with one slash: a path of the site, not a URL of another host.
+const SITE_PATH = /(?:\s(?:href|src)="|url\()(\/(?!\/)[^")]*)/g
 
 beforeAll(async () => {
 	// The build empties only a folder in the docs app, so a failed run can leave
