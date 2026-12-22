@@ -102,6 +102,7 @@ export function useGridNewRow<T>({
 	managed,
 	position,
 	drafts,
+	notify,
 	editSourceRef,
 	cursorColumnsRef,
 	tableRef,
@@ -115,6 +116,8 @@ export function useGridNewRow<T>({
 	/** Where the slot shows, from {@link resolveNewRow}. */
 	position: GridNewRowPosition
 	drafts: GridDraftStore
+	/** Tells the mounted editors to read the draft store again. */
+	notify: () => void
 	/** The grid's own rows and columns, which the refusals of an async add read at event time. */
 	editSourceRef: RefObject<GridEditSource<T>>
 	/** The columns of the cursor: the visible columns, in display order. */
@@ -294,18 +297,6 @@ export function useGridNewRow<T>({
 		[drafts, tableRef, cursorColumnsRef, intl],
 	)
 
-	// Mounts the editors again to show a dropped error, because each reads its
-	// error as it mounts. The editor in use keeps the focus.
-	const remountInUse = useCallback(() => {
-		const cell = document.activeElement?.closest('td[data-grid-new-col]')
-
-		const attr = cell?.getAttribute('data-grid-new-col') ?? null
-
-		focusRef.current = findSlotColumn(attr, cursorColumnsRef.current) ?? null
-
-		remount()
-	}, [cursorColumnsRef])
-
 	// The editors turn inert while an add is in flight, so focus in the slot
 	// moves to the tab stop first rather than drop to the page. Focus in a data
 	// cell stays there, because its editor stays live.
@@ -348,7 +339,7 @@ export function useGridNewRow<T>({
 		}
 
 		if (cells.length === 0) {
-			if (cleared) remountInUse()
+			if (cleared) notify()
 
 			return 'empty'
 		}

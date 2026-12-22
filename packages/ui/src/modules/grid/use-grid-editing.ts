@@ -446,6 +446,7 @@ export function useGridEditing<T>({
 		managed,
 		position: newRowPosition,
 		drafts,
+		notify: session.notify,
 		editSourceRef,
 		cursorColumnsRef,
 		tableRef,
