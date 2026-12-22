@@ -29,7 +29,7 @@ import {
 } from './json-tree-keyboard'
 import { JsonTreeNodeRow } from './json-tree-node-row'
 import type { FlatNode, JsonTreeCollapsible, SearchIndex } from './json-tree-utilities'
-import { flattenTree, isCollapsibleDepth } from './json-tree-utilities'
+import { flattenTree } from './json-tree-utilities'
 import type { JsonValue } from './types'
 import { useJsonTreeExpansion } from './use-json-tree-expansion'
 
@@ -117,28 +117,23 @@ export function JsonTreeVirtualized({
 	const { isOpen, toggle } = useJsonTreeExpansion({
 		expanded,
 		onExpandedChange,
+		collapsible,
 		defaultExpandDepth,
 		autoOpen: matchPaths,
 		memory: userOpen,
 	})
-
-	// A branch that does not collapse stays open.
-	const isOpenOrFixed = useCallback(
-		(path: string, depth: number) => !isCollapsibleDepth(collapsible, depth) || isOpen(path, depth),
-		[collapsible, isOpen],
-	)
 
 	const flatNodes = useMemo(
 		() =>
 			flattenTree({
 				data,
 				rootKey,
-				isOpen: isOpenOrFixed,
+				isOpen,
 				search: searchValue,
 				filter,
 				searchIndex,
 			}),
-		[data, rootKey, isOpenOrFixed, searchValue, filter, searchIndex],
+		[data, rootKey, isOpen, searchValue, filter, searchIndex],
 	)
 
 	// A row reports only its path. The flat walk already resolved its open state.
@@ -146,7 +141,7 @@ export function JsonTreeVirtualized({
 		(path: string) => {
 			const row = flatNodes.find((node) => node.type === 'branch-open' && node.path === path)
 
-			if (row?.type === 'branch-open') toggle(path, row.open)
+			if (row?.type === 'branch-open') toggle(path, row.open, row.emptied)
 		},
 		[flatNodes, toggle],
 	)
