@@ -3,6 +3,8 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { Calendar } from '../../components/calendar'
 import { CurrencyInput } from '../../components/currency-input'
+import { BarChart } from '../../modules/chart/bar-chart'
+import { LineChart } from '../../modules/chart/line-chart'
 import { LocaleProvider } from '../../providers/locale'
 import { resolveLocale } from '../../utilities/resolve-locale'
 import { attach, screen } from '../helpers'
@@ -159,5 +161,37 @@ describe('calendar server markup across a zone difference', () => {
 		expect(screen.getByRole('option', { selected: true })).toHaveAccessibleName(
 			'Tuesday, July 1, 2025',
 		)
+	})
+})
+
+describe('chart server markup across a zone difference', () => {
+	// Two hours into each day in UTC is the day before in Los Angeles, and the
+	// first date moves to the year before.
+	const data = Array.from({ length: 4 }, (_, index) => ({
+		day: new Date(Date.UTC(2026, 0, index + 1, 2)),
+		orders: 100 + index * 37,
+	}))
+
+	const chart = {
+		'aria-label': 'Orders',
+		data,
+		series: [{ xKey: 'day' as const, yKey: 'orders' as const }] as [
+			{ xKey: 'day'; yKey: 'orders' },
+		],
+	}
+
+	it.each([
+		['a time axis', () => <LineChart {...chart} axes={{ x: { type: 'time' } }} />],
+		[
+			'a horizontal time axis',
+			() => <BarChart {...chart} orientation="horizontal" axes={{ x: { type: 'time' } }} />,
+		],
+		['date categories', () => <BarChart {...chart} orientation="horizontal" />],
+	])('hydrates %s with no zone from a provider with no mismatch', (_, element) => {
+		const { onRecoverableError, consoleError } = hydrateAcrossRuntimes(element, toLosAngeles)
+
+		expect(onRecoverableError).not.toHaveBeenCalled()
+
+		expect(consoleError).not.toHaveBeenCalled()
 	})
 })

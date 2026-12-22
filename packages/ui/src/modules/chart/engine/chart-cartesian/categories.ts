@@ -23,6 +23,11 @@ type ResolvedCategories = {
 	 * labels. An explicit `formatCategory` does not change it.
 	 */
 	kind: ChartLabelKind
+	/**
+	 * Whether the labels are dates that wait for hydration. A label of an
+	 * explicit format applies at once, but a time axis draws dates on its ticks.
+	 */
+	dates: boolean
 }
 
 /** The locale and the zone of the date labels, from `<LocaleProvider>`. @internal */
@@ -83,6 +88,7 @@ export function resolveCategories<T>(
 		categories: categoryFormat ? rawValues.map(categoryFormat) : rawCategories,
 		rawCategories,
 		kind: timeAxis ? 'ordered' : labelKind(rawValues, plainDates),
+		dates: timeAxis || (plainDates !== null && formatCategory === undefined),
 	}
 }
 

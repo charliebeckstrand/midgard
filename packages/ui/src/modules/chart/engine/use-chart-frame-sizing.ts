@@ -7,6 +7,7 @@ import { resolveFrameSizing, usePlotFrame } from '../../../plot/use-plot-frame'
 import { chartFrameLayout } from './chart-frame/sizing'
 import type { ChartChrome, ChartPolicy, ChartTier } from './chart-tier'
 import {
+	CHART_LEGEND_ROW_HEIGHT,
 	chartChromeReserve,
 	chartPolicy,
 	findStepWidth,
@@ -123,11 +124,12 @@ type ChartFrameSize = {
 	/** The legend is a side panel, so it bands beside the plot. */
 	aside: boolean
 	/**
-	 * The box at each width, while the box has no width yet ({@link FrameAt}).
-	 * It is `null` once the box is measured, and for a `fill` frame, whose
-	 * height does not follow its width.
+	 * Gives the box at each width, while the box has no width yet
+	 * ({@link FrameAt}), from the rows of the stacked legend. It is `null` once
+	 * the box is measured, and for a `fill` frame, whose height does not follow
+	 * its width.
 	 */
-	frameAt: FrameAt | null
+	frameAt: ((legendRows: LegendRowsAt) => FrameAt) | null
 }
 
 /**
@@ -139,6 +141,17 @@ type ChartFrameSize = {
  * @internal
  */
 export type FrameAt = (width: number) => { height: number; policy: ChartPolicy }
+
+/**
+ * The rows that a stacked legend takes in a chart of a `width`, up to a `cap`
+ * of rows (`stackedLegendRows`).
+ *
+ * @internal
+ */
+export type LegendRowsAt = (width: number, cap: number) => number
+
+/** The rows of a frame that gives no legend: the one row that {@link chartChromeReserve} keeps. @internal */
+const ONE_ROW: LegendRowsAt = () => 1
 
 /** The sizing of a frame that {@link isSparkAt} reads. @internal */
 type SparkSizing = {
@@ -170,34 +183,51 @@ function isOneLegendRowAt(frame: SparkSizing, width: number): boolean {
 
 /**
  * The box of a frame at a whole `width`, before the measure ({@link FrameAt}).
- * The policy of an aspect-fill figure reads the `width / ratio` of the figure
- * less its chrome. The drawing takes the same height, except at the spark tier,
- * which draws no chrome.
+ * It is the box that the measure gives that width: the figure of the ratio,
+ * less the header and the rows of the stacked legend. The policy comes from
+ * {@link framePolicy}, as the policy of the measured box does, so the two take
+ * the same decisions. The spark tier draws no chrome, so its plot takes the
+ * whole figure. The tier and the row cap of the legend do not read the rows, so
+ * a frame with no `legendRows` gives them too.
  *
  * @internal
  */
-function boxAt({ sizing, aspect, chrome }: SparkSizing, width: number) {
+function boxAt(
+	{ sizing, aspect, chrome }: SparkSizing,
+	width: number,
+	legendRows: LegendRowsAt = ONE_ROW,
+) {
 	const { natural } = resolveFrameSizing(sizing, width, 0)
 
-	const height = policyPlotHeight(natural, width, aspect, chrome)
+	const figure = aspect === undefined ? 0 : width / aspect
 
-	// The policy reads the box that the sizing gives the floor of the width.
-	const floor = ladderFloor(width)
+	const policyAt = (height: number) =>
+		framePolicy({
+			sizing,
+			aspect,
+			chrome,
+			beside: false,
+			box: { width, height, natural, containerWidth: width, containerHeight: figure },
+			fixedWidth: undefined,
+		})
 
-	const policy = chartPolicy(
-		floor,
-		policyPlotHeight(resolveFrameSizing(sizing, floor, 0).natural, floor, aspect, chrome),
-		sizing.mode === 'fill',
-	)
+	const plot = policyPlotHeight(natural, width, aspect, chrome)
 
-	// The spark tier drops the header and the legend, so the plot takes the whole
-	// box of the figure.
-	const plot =
-		policy.tier === 'spark'
-			? policyPlotHeight(natural, width, aspect, { headerLines: 0, legend: false })
-			: height
+	const { tier, legendRows: cap } = policyAt(plot)
 
-	return { height: plot, policy }
+	if (tier === 'spark') {
+		const height = policyPlotHeight(natural, width, aspect, { headerLines: 0, legend: false })
+
+		return { height, policy: policyAt(height) }
+	}
+
+	// The reserve of the chrome holds one row of the legend. Only a figure that
+	// carries the ratio gives the height of more rows from the plot.
+	const rows = chrome.legend && aspect !== undefined ? legendRows(width, cap) : 1
+
+	const height = Math.max(0, plot - (rows - 1) * CHART_LEGEND_ROW_HEIGHT)
+
+	return { height, policy: policyAt(height) }
 }
 
 /**
@@ -432,7 +462,8 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 	const frameAt =
 		width > 0 || sizing.mode === 'fill'
 			? null
-			: (chartWidth: number) => boxAt(sparkSizing, chartWidth)
+			: (legendRows: LegendRowsAt) => (chartWidth: number) =>
+					boxAt(sparkSizing, chartWidth, legendRows)
 
 	const frame = {
 		width,

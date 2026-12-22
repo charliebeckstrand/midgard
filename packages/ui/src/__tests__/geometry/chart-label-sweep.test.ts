@@ -128,6 +128,7 @@ function source(data: Data, orientation: ChartOrientation): CartesianSource {
 			count: data.categories.length,
 			visibleValues: [{ values, axis: 'y', index: 0 }],
 		},
+		dates: data.times !== undefined,
 		orientation,
 		draw: true,
 		axes: {},

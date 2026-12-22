@@ -374,6 +374,81 @@ const TEXT: Record<string, ReactElement> = {
 	),
 }
 
+const DATES = Array.from({ length: 8 }, (_, index) => ({
+	day: `2026-01-${String(index + 5).padStart(2, '0')}`,
+	orders: 200 + ((index * 137) % 500),
+}))
+
+const DATED_SERIES = [{ xKey: 'day' as const, yKey: 'orders' as const, yName: 'Orders' }]
+
+/** Charts whose category labels are dates, which wait for the hydration. */
+const DATED: Record<string, ReactElement> = {
+	'horizontal date': (
+		<BarChart aria-label="Orders" data={DATES} series={DATED_SERIES} orientation="horizontal" />
+	),
+	'horizontal time': (
+		<BarChart
+			aria-label="Orders"
+			data={DATES}
+			series={DATED_SERIES}
+			orientation="horizontal"
+			axes={{ x: { type: 'time' } }}
+		/>
+	),
+	date: <BarChart aria-label="Orders" data={DATES} series={DATED_SERIES} />,
+	time: (
+		<LineChart
+			aria-label="Orders"
+			data={DATES}
+			series={DATED_SERIES}
+			axes={{ x: { type: 'time' } }}
+		/>
+	),
+}
+
+/** Six series whose switches take two rows of a legend from about 384 px. */
+const REGIONS = [
+	'North America',
+	'South America',
+	'Europe',
+	'Middle East',
+	'Asia Pacific',
+	'Africa',
+]
+
+const REGION_DATA = DATA.map((row, at) => ({
+	...row,
+	...Object.fromEntries(REGIONS.map((name, index) => [name, 100 + ((at * 37 + index * 53) % 400)])),
+}))
+
+const REGION_SERIES = REGIONS.map((name) => ({ xKey: 'm', yKey: name, yName: name }) as never)
+
+/**
+ * Charts with a legend of two rows. The second row takes its height from the
+ * plot, so the labels that fit the plot change with it.
+ */
+const TWO_ROW_LEGENDS: Record<string, ReactElement> = {
+	'two-row horizontal': (
+		<BarChart
+			aria-label="Regions"
+			data={REGION_DATA}
+			series={REGION_SERIES}
+			orientation="horizontal"
+			stacked
+		/>
+	),
+	'two-row line': <LineChart aria-label="Regions" data={REGION_DATA} series={REGION_SERIES} />,
+	'two-row titled bar': (
+		<BarChart
+			aria-label="Regions"
+			title="Regions"
+			data={REGION_DATA}
+			series={REGION_SERIES}
+			stacked
+		/>
+	),
+}
+
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 /** A week of hours with no Sunday: 24 columns and 6 rows, so the grid takes a ratio of 4. */
@@ -813,8 +888,16 @@ describe('chart prepaint (real browser)', () => {
 			chart: <LineChart aria-label="Lines" data={DATA} series={SERIES} height={140.5} />,
 			size: { width: 480.4, height: undefined },
 		},
+		// The second row of a legend takes its height from the plot.
+		...Object.entries(TWO_ROW_LEGENDS).flatMap(([name, chart]) =>
+			[400, 480, 580, 640, 960].map((width) => ({
+				name,
+				chart,
+				size: { width, height: undefined },
+			})),
+		),
 	])(
-		'draws the labels of the $name chart in a box of part pixels where the measure does',
+		'draws the labels of the $name chart in a box of $size.width px where the measure does',
 		async ({ chart, size }, { signal }) => {
 			const container = attach(markupCopy(chart))
 
@@ -856,6 +939,48 @@ describe('chart prepaint (real browser)', () => {
 				expect(prepainted?.x, label).toBeNear(place.x, 0.05)
 
 				expect(prepainted?.y, label).toBeNear(place.y, 0.05)
+			}
+		},
+	)
+
+	it.for(
+		Object.entries(DATED).flatMap(([name, chart]) =>
+			WIDTHS.slice(1).map((width) => ({ name, chart, width })),
+		),
+	)(
+		'keeps the room of the $name labels at $width px before they show',
+		async ({ chart, width }, { signal }) => {
+			const container = attach(markupCopy(chart))
+
+			container.style.width = `${width}px`
+
+			const plot = getSlot(container, 'chart-plot')
+
+			await frames()
+
+			const before = textPlaces(plot)
+
+			signal.throwIfAborted()
+
+			const { onRecoverableError, consoleError } = hydrate(container, chart)
+
+			await frames()
+
+			expect(onRecoverableError).not.toHaveBeenCalled()
+
+			expect(consoleError).not.toHaveBeenCalled()
+
+			const after = textPlaces(plot)
+
+			// The labels of the value axis show before and after. The dates show only after.
+			expect([...before.keys()].filter((label) => !label.startsWith(' #'))).not.toEqual([])
+
+			for (const [label, place] of before) {
+				if (label.startsWith(' #')) continue
+
+				expect(after.get(label)?.x, label).toBeNear(place.x, 0.05)
+
+				expect(after.get(label)?.y, label).toBeNear(place.y, 0.05)
 			}
 		},
 	)
