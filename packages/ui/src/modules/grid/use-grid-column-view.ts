@@ -7,6 +7,8 @@ import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useControllableBinding } from '../../hooks/use-controllable'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
+import { hasContent } from '../../utilities/children'
+import { sameElements } from '../../utilities/same-elements'
 import { describeColumnVisibility, describePin } from './engine/grid-announcements'
 import { isDataColumn } from './engine/grid-column/data'
 import { findColumnLabel } from './engine/grid-column/label'
@@ -72,16 +74,26 @@ type GridColumnViewResult<T> = {
 	/** The ids that collapsed groups hide, kept apart from the user-hidden set. */
 	collapsedHidden: ReadonlySet<string | number>
 	/**
-	 * The ids of the columns that the column layout hides. Pinned, non-data, and
-	 * `hideable: false` columns are never in it, so they always show.
+	 * The ids of the columns that the column layout hides. Pinned and non-data
+	 * columns are never in it, so they always show. The hidden set cannot put a
+	 * `hideable: false` column in it, but the collapse of its group can.
 	 */
 	layoutHidden: ReadonlySet<string>
 	/**
-	 * Commits a header drag: splices the reordered visible data-column ids back
-	 * into the full order. Under column groups, it writes the drag into the
-	 * groups too.
+	 * The full order that a move of the column `moved` gives, from the reordered
+	 * visible data-column ids. Under column groups, it is not always the order of
+	 * `reorderedIds` (see {@link settleColumnReorder}).
 	 */
-	reorderColumns: (reorderedIds: (string | number)[]) => void
+	settledColumnOrder: (
+		reorderedIds: (string | number)[],
+		moved: string | number,
+	) => (string | number)[]
+	/**
+	 * Commits a header drag of the column `moved`: splices the reordered visible
+	 * data-column ids back into the full order. Under column groups, it writes
+	 * the drag into the groups too. A move that changes no order writes no order.
+	 */
+	reorderColumns: (reorderedIds: (string | number)[], moved: string | number) => void
 	managerItems: GridColumnManagerItem[]
 }
 
@@ -160,15 +172,27 @@ export function useGridColumnView<T>({
 		[rawOrder, groups, isOrderable],
 	)
 
+	const settle = useCallback(
+		(reorderedIds: (string | number)[], moved: string | number) =>
+			settleColumnReorder(columnOrder, groups, reorderedIds, moved, isOrderable),
+		[columnOrder, groups, isOrderable],
+	)
+
+	const settledColumnOrder = useCallback(
+		(reorderedIds: (string | number)[], moved: string | number) =>
+			settle(reorderedIds, moved).order,
+		[settle],
+	)
+
 	const reorderColumns = useCallback(
-		(reorderedIds: (string | number)[]) => {
-			const next = settleColumnReorder(columnOrder, groups, reorderedIds, isOrderable)
+		(reorderedIds: (string | number)[], moved: string | number) => {
+			const next = settle(reorderedIds, moved)
 
 			if (next.groups !== groups) setGroups?.(next.groups)
 
-			setColumnOrder(next.order)
+			if (!sameElements(next.order, columnOrder)) setColumnOrder(next.order)
 		},
-		[setColumnOrder, columnOrder, groups, setGroups, isOrderable],
+		[settle, setColumnOrder, columnOrder, groups, setGroups],
 	)
 
 	// Resolves a column's display label at call time, so the narration does not
@@ -249,7 +273,7 @@ export function useGridColumnView<T>({
 		() =>
 			columns.filter(isDataColumn).map((column) => ({
 				id: column.id,
-				title: column.title ?? String(column.id),
+				title: hasContent(column.title) ? column.title : String(column.id),
 				// The current pin edge (after any runtime override) and the immutable
 				// lock edge, each normalized to a side or omitted when absent. The
 				// manager places by `locked ?? pinned` and disables the control when locked.
@@ -270,6 +294,7 @@ export function useGridColumnView<T>({
 		setHiddenColumns,
 		collapsedHidden,
 		layoutHidden,
+		settledColumnOrder,
 		reorderColumns,
 		managerItems,
 	}

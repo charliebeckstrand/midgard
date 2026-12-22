@@ -39,19 +39,6 @@ function moveTargetIndex(from: number, length: number, target: GridMoveTarget): 
 }
 
 /**
- * The moves in `offered` that change the place of the item at `from`.
- *
- * @internal
- */
-export function availableMoves<M extends GridMoveTarget>(
-	from: number,
-	length: number,
-	offered: readonly M[],
-): M[] {
-	return offered.filter((target) => moveTargetIndex(from, length, target) !== null)
-}
-
-/**
  * Moves the item at `from` by `target`. Returns the next order and the 1-based
  * position of the item in it, or `null` when the move does not change the
  * order. The input list does not change.

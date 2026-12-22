@@ -240,6 +240,47 @@ describe('Grid column groups', () => {
 		expect(bandCell(container)?.textContent).toContain('+1')
 	})
 
+	it('counts a shared column in the band of the group that owns it only', () => {
+		const shared: GridColumnGroup[] = [
+			{ id: 'a', title: 'A', columns: ['first', 'last'] },
+			{ id: 'b', title: 'B', columns: ['last', 'email', 'phone'] },
+		].map((group) => ({ ...group, collapsible: true, defaultCollapsed: true }))
+
+		const { container } = renderUI(
+			<Grid
+				columns={[...columns, { id: 'phone', title: 'Phone', cell: () => '1' }]}
+				rows={rows}
+				getKey={getKey}
+				columnGroups={shared}
+			/>,
+		)
+
+		const bands = [...container.querySelectorAll('thead th[data-group-band]')]
+
+		expect(bands.map((band) => band.textContent)).toEqual([
+			expect.stringContaining('+1'),
+			expect.stringContaining('+1'),
+		])
+	})
+
+	it('names a band with an empty title by the id of its group', () => {
+		const { container } = renderUI(
+			<Grid
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				columnGroups={[{ id: 'name', title: '', columns: ['first'], collapsible: true }]}
+			/>,
+		)
+
+		expect(bandCell(container)).toHaveAccessibleName('name')
+
+		expect(screen.getByRole('button', { name: 'name columns' })).toHaveAttribute(
+			'data-slot',
+			'icon-button',
+		)
+	})
+
 	it('shows a caret-right toggle when expanded and caret-left when collapsed', () => {
 		const collapsible: GridColumnGroup[] = [
 			{ id: 'name', title: 'Name', columns: ['first', 'last'], collapsible: true },
@@ -433,5 +474,30 @@ describe('Grid column-group onCollapsedChange', () => {
 		fireEvent.click(bandToggle(container, false))
 
 		expect(onCollapsedChange).toHaveBeenCalledExactlyOnceWith(new Set())
+	})
+
+	it('reports only the ids of the bands that can collapse now', () => {
+		const onCollapsedChange = vi.fn()
+
+		const fixed: GridColumnGroup = {
+			id: 'contact',
+			title: 'Contact',
+			columns: ['email'],
+			defaultCollapsed: true,
+		}
+
+		const { container } = renderUI(
+			<Grid
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				columnGroups={[...collapsible, fixed]}
+				onCollapsedChange={onCollapsedChange}
+			/>,
+		)
+
+		fireEvent.click(bandToggle(container, true))
+
+		expect(onCollapsedChange).toHaveBeenCalledExactlyOnceWith(new Set(['name']))
 	})
 })

@@ -4,8 +4,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useId } from 'react'
 import { Badge } from '../../components/badge'
-import { Button } from '../../components/button'
 import { Icon } from '../../components/icon'
+import { IconButton } from '../../components/icon-button'
 import { TableHeader, TableRow } from '../../components/table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'
 import { cn } from '../../core/cn'
@@ -35,7 +35,7 @@ type GridGroupHeadProps = {
 }
 
 /**
- * The column-group band row: one `<th>` per {@link GridGroupSpan}, rendered
+ * The column-group band row: one cell per {@link GridGroupSpan}, rendered
  * above the column-header row. A `group` span draws its colored {@link Badge}
  * (icon + title, an optional description tooltip, and a collapse toggle when
  * {@link GridColumnGroup.collapsible}). A `plain` span is an empty spacer that
@@ -160,7 +160,7 @@ function GridGroupHeadCell({
 					titleId={titleId}
 					group={span.group}
 					collapsed={header.collapsed.has(span.group.id)}
-					hiddenCount={countHidden(span.group, header.collapsedHidden)}
+					hiddenCount={countHidden(span.group, header)}
 					onToggleCollapse={header.onToggleCollapse}
 				/>
 
@@ -201,11 +201,15 @@ type GridGroupBandProps = {
 
 /**
  * The number of the members of `group` that its collapse hides. A member that
- * the reader hid, or that is pinned away from the band, does not count.
+ * the reader hid, or that is pinned away from the band, does not count. A
+ * shared column counts only in the band of the group that owns it.
  * @internal
  */
-function countHidden(group: GridColumnGroup, collapsedHidden: ReadonlySet<string | number>) {
-	return group.columns.filter((id) => collapsedHidden.has(id)).length
+function countHidden(
+	group: GridColumnGroup,
+	{ owner, collapsedHidden }: Pick<GridGroupHeader, 'owner' | 'collapsedHidden'>,
+) {
+	return group.columns.filter((id) => owner.get(id) === group && collapsedHidden.has(id)).length
 }
 
 /** The colored band content: icon + title Badge, a trailing fold chevron (collapsible), and a `+N` count when collapsed. @internal */
@@ -226,7 +230,7 @@ function GridGroupBand({
 			variant="soft"
 			prefix={group.icon ? <Icon icon={group.icon} /> : undefined}
 		>
-			<span id={titleId}>{group.title ?? String(group.id)}</span>
+			<span id={titleId}>{hasContent(group.title) ? group.title : label}</span>
 		</Badge>
 	)
 
@@ -245,29 +249,24 @@ function GridGroupBand({
 	if (!group.collapsible) return <span className={k().band.row}>{badgeWithTooltip}</span>
 
 	// Collapsible: the Badge leads (so it lines up with the column), then a bare
-	// icon Button folds the group (the chevron alone lives in the button, so it
+	// IconButton folds the group (the chevron alone lives in the button, so it
 	// brightens on hover). The `+N` count trails the toggle when collapsed.
 	return (
 		<span className={k().band.row}>
 			{badgeWithTooltip}
 
-			<Button
-				variant="bare"
-				type="button"
+			<IconButton
 				aria-expanded={!collapsed}
 				// A stable name: `aria-expanded` gives the state, so a name with a verb
 				// would say the state a second time.
 				aria-label={intl.formatMessage(gridMessages.groupColumns, { group: label })}
 				onClick={() => onToggleCollapse(group.id)}
-			>
-				{/* A column group folds horizontally: a caret to the inline start while
-				    collapsed, and to the inline end once expanded (where its columns show).
-				    The caret mirrors in a right-to-left grid. */}
-				<Icon
-					icon={collapsed ? <Glyph icon={ChevronLeft} /> : <Glyph icon={ChevronRight} />}
-					className={k().band.caret}
-				/>
-			</Button>
+				// A column group folds horizontally: a caret to the inline start while
+				// collapsed, and to the inline end once expanded (where its columns show).
+				// The glyphs are physical, so a right-to-left grid mirrors them.
+				icon={collapsed ? <Glyph icon={ChevronLeft} /> : <Glyph icon={ChevronRight} />}
+				mirror
+			/>
 
 			{collapsed && hiddenCount > 0 && (
 				<span className={k().count}>+{intl.formatNumber(hiddenCount)}</span>

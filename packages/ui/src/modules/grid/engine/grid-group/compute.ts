@@ -1,3 +1,4 @@
+import { sameElements } from '../../../../utilities/same-elements'
 import type { GridColumnGroup, GridGroupSpan } from '../../grid-group-types'
 import type { PinSide } from '../grid-pin/overrides'
 import { applyColumnReorder } from '../grid-reorder-compute'
@@ -50,31 +51,6 @@ export function groupedColumnOrder(
 }
 
 /**
- * The id that a header drag moved: the drag lifts one column and drops it in
- * another slot, so the two orders differ in one run. The run starts at the
- * column that left its slot (a drag forward) or ends at it (a drag back).
- *
- * @returns The moved id, or `undefined` when the orders are the same.
- * @internal
- */
-function movedColumnId(
-	prev: readonly (string | number)[],
-	next: readonly (string | number)[],
-): string | number | undefined {
-	let start = 0
-
-	while (start < prev.length && prev[start] === next[start]) start++
-
-	if (start === prev.length) return undefined
-
-	let end = prev.length - 1
-
-	while (end > start && prev[end] === next[end]) end--
-
-	return next[end] === prev[start] ? prev[start] : prev[end]
-}
-
-/**
  * Writes a header drag under column groups into the groups, so that the drop
  * holds in the grouped order (see {@link groupedColumnOrder}). A drag moves one
  * column. When it lands next to a member of its own group, it reorders the
@@ -90,6 +66,8 @@ function movedColumnId(
  * @param groups - The current groups.
  * @param prev - The dragged ids in their order before the drag.
  * @param next - The same ids in their order after the drag.
+ * @param moved - The id that the drag moved. The two orders do not say it: an
+ * exchange of two neighbors is a move of the one or of the other.
  * @returns The next groups (the same array when no group changes), and the
  * next order with the ungrouped columns reordered. Pass the two to
  * {@link groupedColumnOrder} for the order that the grid shows.
@@ -100,10 +78,9 @@ export function settleGroupedReorder(
 	groups: GridColumnGroup[],
 	prev: readonly (string | number)[],
 	next: (string | number)[],
+	moved: string | number,
 ): { groups: GridColumnGroup[]; order: (string | number)[] } {
-	const moved = movedColumnId(prev, next)
-
-	if (moved === undefined) return { groups, order }
+	if (sameElements(prev, next)) return { groups, order }
 
 	const byColumn = groupByColumn(groups)
 
@@ -167,6 +144,7 @@ export function settleGroupedReorder(
  * @param order - The full grouped column order.
  * @param groups - The current groups.
  * @param reorderedIds - The dragged ids in their order after the drag.
+ * @param moved - The id that the drag moved.
  * @param isOrderable - Marks a manager-controlled column (see {@link groupedColumnOrder}).
  * @returns The next order, and the next groups (the same array when no group changes).
  * @internal
@@ -175,6 +153,7 @@ export function settleColumnReorder(
 	order: (string | number)[],
 	groups: GridColumnGroup[],
 	reorderedIds: (string | number)[],
+	moved: string | number,
 	isOrderable: (id: string | number) => boolean,
 ): { groups: GridColumnGroup[]; order: (string | number)[] } {
 	const slots = new Set(reorderedIds)
@@ -185,7 +164,7 @@ export function settleColumnReorder(
 
 	const prev = order.filter((id) => slots.has(id))
 
-	const settled = settleGroupedReorder(order, groups, prev, reorderedIds)
+	const settled = settleGroupedReorder(order, groups, prev, reorderedIds, moved)
 
 	return {
 		groups: settled.groups,

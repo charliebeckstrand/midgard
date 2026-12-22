@@ -148,9 +148,12 @@ function write(labels: string[], rows: string[][]): string {
 	)
 }
 
-/** The text a document is expected to carry, header first, in reading order. */
+/**
+ * The text a document is expected to carry, header first, in reading order. A
+ * column with an empty title has its id as its label.
+ */
 function sourceGrid(labels: string[], rows: string[][]): string[][] {
-	return [labels, ...rows]
+	return [labels.map((label, index) => label || `c${index}`), ...rows]
 }
 
 /** Characters RFC 4180 obliges a writer to quote. */

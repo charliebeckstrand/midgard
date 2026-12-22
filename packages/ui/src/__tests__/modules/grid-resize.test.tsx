@@ -506,6 +506,65 @@ describe('Grid resizable columns', () => {
 		},
 	)
 
+	it('reports the held widths again when a drag ends where it started', async () => {
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<Grid
+				resizable
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				columnSizing={{ onValueChange }}
+			/>,
+		)
+
+		const press = holdPointer(screen.getByRole('separator', { name: 'Resize Name' }), {
+			clientX: 200,
+		})
+
+		press.move({ clientX: 240 })
+
+		await act(() => frame())
+
+		press.move({ clientX: 200 })
+
+		press.release()
+
+		expect(onValueChange).toHaveBeenLastCalledWith({})
+	})
+
+	it('reports a dragged width inside the bounds of the column', () => {
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<Grid
+				resizable
+				columns={[
+					{ id: 'name', title: 'Name', cell: (row) => row.name, minWidth: 80, maxWidth: 300 },
+				]}
+				rows={rows}
+				getKey={getKey}
+				columnSizing={{ defaultValue: { name: 200 }, onValueChange }}
+			/>,
+		)
+
+		const name = screen.getByRole('separator', { name: 'Resize Name' })
+
+		for (const [clientX, width] of [
+			[900, 300],
+			[-900, 80],
+		]) {
+			const press = holdPointer(name, { clientX: 0 })
+
+			press.move({ clientX })
+
+			press.release()
+
+			expect(onValueChange).toHaveBeenLastCalledWith({ name: width })
+		}
+	})
+
 	// While a pen or a mouse resizes, the touch of a palm on another handle is a primary
 	// press too. It starts no second drag.
 	it('keeps the drag on its column when a palm touches another handle', () => {

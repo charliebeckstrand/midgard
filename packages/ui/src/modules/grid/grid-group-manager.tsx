@@ -28,6 +28,7 @@ import { Icon } from '../../components/icon'
 import { IconButton } from '../../components/icon-button'
 import { Input } from '../../components/input'
 import type { MenuMoveItem } from '../../components/menu/menu-move'
+import { announce } from '../../core/announcer'
 import { cn } from '../../core/cn'
 import { createContext } from '../../core/create-context'
 import { dataAttr } from '../../core/data-attr'
@@ -366,8 +367,9 @@ export function GridGroupManager({
 		focusFromInput(successor)
 	}, [groups])
 
-	// The column whose Move trigger held focus as its row unmounted. A move remounts
-	// the row in another zone, and the new row takes focus back in the same commit.
+	// The column that a "Move to" item moves, or whose Move trigger held focus as
+	// its row unmounted. The move remounts the row in another zone, and the new row
+	// takes focus on its Move trigger in the same commit.
 	const movedRef = useRef<string | number | null>(null)
 
 	// The rows run their layout effects first, so a record that no row took is
@@ -383,6 +385,26 @@ export function GridGroupManager({
 			intl.formatMessage(gridMessages.columnGroupName, { group: columnLabel(group) }),
 		[intl],
 	)
+
+	// The menu path of a drop in another zone, with the words of that drop. The
+	// focus is in the menu at the action, so the action records the column.
+	const assign = useStableEvent((columnId: string | number, groupId: string | number | null) => {
+		movedRef.current = columnId
+
+		manager.assign(columnId, groupId)
+
+		const group = groups.find((candidate) => candidate.id === groupId)
+
+		announce(
+			intl.formatMessage(gridMessages.droppedIn, {
+				item: intl.formatMessage(gridMessages.columnName, {
+					column: columnLabel(byId.get(String(columnId)) ?? { id: columnId }),
+				}),
+				place: group ? describeGroup(group) : intl.formatMessage(gridMessages.ungrouped),
+			}),
+			{ assertive: true },
+		)
+	})
 
 	// The menu path of the group drag, with the commit of a group drop. A group
 	// drop reports the groups alone, so the menu drops the move.
@@ -407,7 +429,7 @@ export function GridGroupManager({
 		renameGroup: manager.renameGroup,
 		recolorGroup: manager.recolorGroup,
 		removeGroup,
-		assign: manager.assign,
+		assign,
 		reorderZone: manager.reorderZone,
 		movedRef,
 	}
@@ -514,7 +536,7 @@ type GridGroupManagerZoneViewProps = {
 	assign: (columnId: string | number, groupId: string | number | null) => void
 	/** Commits the next order of the members of a zone that are on the screen. */
 	reorderZone: (zoneId: string, shown: string[]) => void
-	/** The column whose Move trigger held focus as its row unmounted. */
+	/** The column whose new row takes the focus on its Move trigger. */
 	movedRef: RefObject<string | number | null>
 	/** The group-reorder drag handle, placed ahead of the name Input; absent on the ungrouped pool. */
 	handle?: ReactNode
@@ -653,7 +675,7 @@ function GridGroupManagerZoneView({
 					</output>
 				) : (
 					<SortableContext items={visibleIds} strategy={verticalListSortingStrategy}>
-						<ul>
+						<ul className={k().manager.zone.rows}>
 							{visibleIds.map((id) => {
 								const item = byId.get(id)
 
@@ -765,7 +787,7 @@ type GridGroupManagerColumnRowProps = {
 	hidden: Set<string | number>
 	onToggle: (id: string | number) => void
 	assign: (columnId: string | number, groupId: string | number | null) => void
-	/** The column whose Move trigger held focus as its row unmounted. */
+	/** The column whose new row takes the focus on its Move trigger. */
 	movedRef: RefObject<string | number | null>
 }
 
@@ -806,9 +828,10 @@ const GridGroupManagerColumnRow = memo(function GridGroupManagerColumnRow({
 	// in its zone, or a group to move into or out of. Else it opens empty.
 	const menu = movable || moves !== null
 
-	// A Move item moves the row into the list of another zone, so React mounts it
-	// again, and the focused trigger leaves the document. The old row records its
-	// column as it unmounts, and the new row takes focus on its trigger.
+	// A move to another zone mounts the row again, and its trigger leaves the
+	// document. A "Move to" item records its column, because the menu holds the
+	// focus then. The old row records its column when its trigger holds the focus,
+	// as for a move that the consumer makes. The new row takes focus on its trigger.
 	useLayoutEffect(() => {
 		const trigger = moveRef.current
 

@@ -278,7 +278,12 @@ describe('useSortableList', () => {
 describe('sortableAnnouncements', () => {
 	const names: Record<string, string> = { a: 'Alpha', b: 'Bravo', c: 'Charlie' }
 
-	const announcements = sortableAnnouncements(intlEn, ['a', 'b', 'c'], (id) => names[id] ?? id)
+	const announcements = sortableAnnouncements(
+		intlEn,
+		['a', 'b', 'c'],
+		(id) => names[id] ?? id,
+		(_id, overId) => ['a', 'b', 'c'].indexOf(overId),
+	)
 
 	const active = { id: 'a' } as Active
 
@@ -323,6 +328,29 @@ describe('useSortableList announcements', () => {
 		expect(announcements?.onDragStart({ active: { id: 'c' } as Active })).toBe(
 			'Picked up Charlie, position 3 of 3.',
 		)
+	})
+})
+
+describe('useSortableList settle', () => {
+	it('announces the place that the owner settles for a move', () => {
+		// The owner holds Charlie at the end.
+		const { result } = renderList({
+			describe: (item) => item.label,
+			settle: (next) => [
+				...next.filter((item) => item.id !== 'c'),
+				...next.filter((item) => item.id === 'c'),
+			],
+		})
+
+		const announcements = result.current.dndContextProps.accessibility?.announcements
+
+		const active = { id: 'a' } as Active
+
+		const over = { id: 'c' } as Over
+
+		expect(announcements?.onDragOver({ active, over })).toBe('Alpha moved to position 2 of 3.')
+
+		expect(announcements?.onDragEnd({ active, over })).toBe('Dropped Alpha, position 2 of 3.')
 	})
 })
 

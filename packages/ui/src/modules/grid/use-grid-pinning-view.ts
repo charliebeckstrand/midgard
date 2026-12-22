@@ -62,16 +62,19 @@ export function useGridPinningView<T>(args: {
 }): GridColumnPinning | null {
 	const { hasPinned, left, right, containerRef } = args
 
-	// The fit layout knows only the widths that it keeps. Its offsets count no
-	// other width, so a frozen column sits at its place in the flow before the
+	// The sized widths are the rendered ones only in the fixed layout of a
+	// resizable grid. An automatic layout knows only the widths that it keeps. Its
+	// offsets count no other width, so a frozen column sits at its place in the flow before the
 	// measurement below reads the real offsets. An offset past that place moves a
 	// column over its neighbor.
+	const sized = args.resizable && !args.fitting
+
 	const widths = useMemo(
 		() =>
-			args.fitting
-				? new Map(args.visibleColumns.map((col) => [String(col.id), fitKeptWidth(col) ?? 0]))
-				: args.widths,
-		[args.fitting, args.visibleColumns, args.widths],
+			sized
+				? args.widths
+				: new Map(args.visibleColumns.map((col) => [String(col.id), fitKeptWidth(col) ?? 0])),
+		[sized, args.visibleColumns, args.widths],
 	)
 
 	const sections = {
@@ -99,7 +102,7 @@ export function useGridPinningView<T>(args: {
 
 	const measured = useGridPinnedOffsets({
 		frozen: hasPinned,
-		sized: args.resizable && !args.fitting,
+		sized,
 		pinning: args.columnPinning,
 		columns: args.visibleColumns,
 		containerRef,

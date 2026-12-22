@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { GridColumn, GridSortState } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { frames, getSlot, present, renderUI, screen, waitFor } from '../helpers'
+import { pressResize, resizeHandle } from './helpers/resize-handle'
 
 /**
  * The triggers of the column fit, against a real layout engine. Each fit pass reads
@@ -252,5 +253,47 @@ describe('grid fit passes (real browser)', () => {
 		expect([...widened].map((leaf) => leaf.textContent)).toContain(
 			'A considerably longer role title',
 		)
+	})
+
+	it('fits the rows that arrive in a drag when the drag ends as a cancel', async () => {
+		const wide = 'A role title that came while the handle was down, and is the widest of all'
+
+		const view = (role: string, id = 1) => (
+			<div style={{ width: '1200px' }}>
+				<Grid
+					resizable
+					columns={columns}
+					rows={[{ id, name: 'Person 01', role }]}
+					getKey={getKey}
+				/>
+			</div>
+		)
+
+		const { container, rerender } = renderUI(view('Dev'))
+
+		await waitFor(() => expect(screen.queryByText('Person 01')).not.toBeNull())
+
+		await frames()
+
+		const held = pressResize(resizeHandle(container, 'Name'))
+
+		await frames()
+
+		rerender(view(wide, 2))
+
+		await frames()
+
+		countPasses()
+
+		// The press did not move, so the grid keeps its automatic widths.
+		held.release()
+
+		await frames()
+
+		expect(passes).toBeGreaterThan(0)
+
+		const leaf = present(screen.getByText(wide).closest('[data-grid-content]'), 'leaf')
+
+		expect(leaf.scrollWidth).toBeLessThanOrEqual(leaf.clientWidth)
 	})
 })

@@ -59,7 +59,7 @@ export type GridColumnGroupsOptions = ControllableBinding<GridColumnGroup[]>
 /**
  * A resolved group-header span: either a `group` band covering `colSpan`
  * contiguous scrolling columns, or a `plain` filler over a single ungrouped (or
- * pinned) column. {@link GridGroupHead} renders one `<th>` per span so the group
+ * pinned) column. {@link GridGroupHead} renders one cell per span so the group
  * row's total column span matches the column-header row beneath it.
  *
  * @internal

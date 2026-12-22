@@ -24,7 +24,7 @@ type GridManagerDialogProps = {
 	/**
 	 * Whether focus opens on Close. A dialog that opens from a menu item names
 	 * its target, because the item that held focus is gone by then. Otherwise
-	 * the dialog takes its first control.
+	 * the root of the dialog takes focus.
 	 */
 	focusClose?: boolean
 }

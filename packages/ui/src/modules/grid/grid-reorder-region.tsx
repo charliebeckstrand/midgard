@@ -91,6 +91,10 @@ export type GridReorderRegionProps<T> = {
  * sortables sit in the body and the column sortables in the head, so each mode
  * has one nearest context.
  *
+ * A drag holds the mode that it started in. A live gate that changes during the
+ * drag thus does not give the end of the drag to the other list, which started
+ * no drag.
+ *
  * @internal
  */
 export function GridReorderRegion<T>({
@@ -110,7 +114,11 @@ export function GridReorderRegion<T>({
 
 	const columnMode = canReorder ? 'column' : null
 
-	const mode = rowReorderActive ? 'row' : columnMode
+	const liveMode = rowReorderActive ? 'row' : columnMode
+
+	const draggedColumnMode = columns.activeId === null ? liveMode : 'column'
+
+	const mode = rows.activeId === null ? draggedColumnMode : 'row'
 
 	const contextProps = mode === 'row' ? rows.dndContextProps : columns.dndContextProps
 
