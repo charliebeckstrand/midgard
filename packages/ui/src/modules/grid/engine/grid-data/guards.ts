@@ -16,7 +16,7 @@ export function hasErrorSlot(error: ReactNode): boolean {
  * yet, also while the consumer keeps the `error`, so the busy status says a
  * second failure again. @internal
  */
-export function loadMoreFailed(
+export function hasLoadMoreError(
 	infiniteScroll: Pick<GridInfiniteScrollOptions, 'error' | 'loadingMore'> | null | undefined,
 ): boolean {
 	return hasErrorSlot(infiniteScroll?.error) && !infiniteScroll?.loadingMore
