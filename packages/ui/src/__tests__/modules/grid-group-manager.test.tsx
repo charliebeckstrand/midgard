@@ -895,7 +895,7 @@ describe('GridGroupManager under a lock', () => {
 
 		const { rerender } = renderUI(manager(false))
 
-		const grip = screen.getByRole('button', { name: 'Reorder Last' })
+		const grip = screen.getByRole('button', { name: 'Move Last' })
 
 		// Space lifts the column through the keyboard sensor of dnd-kit.
 		await lift(grip)
@@ -915,7 +915,7 @@ describe('GridGroupManager under a lock', () => {
 })
 
 describe('the pin control of a GridGroupManager row', () => {
-	const renderManager = (onPinChange?: () => void) =>
+	const renderManager = (onPinChange?: () => void, reorderable = true) =>
 		renderUI(
 			<GridGroupManager
 				groups={[{ id: 'one', title: 'One', columns: ['first'] }]}
@@ -930,7 +930,7 @@ describe('the pin control of a GridGroupManager row', () => {
 				onPinChange={onPinChange}
 				order={['first', 'last']}
 				onOrderChange={vi.fn()}
-				reorderable
+				reorderable={reorderable}
 			/>,
 		)
 
@@ -949,9 +949,9 @@ describe('the pin control of a GridGroupManager row', () => {
 		expect(onPinChange).toHaveBeenCalledWith(id, side)
 	})
 
-	// The two menus of a row stand side by side, so each has its own icon.
-	it('gives the move menu and the pin menu different icons', () => {
-		renderManager(vi.fn())
+	// With no grip, the two menus of a row stand side by side, so each has its own icon.
+	it('gives the move menu and the pin menu different icons in an editor with no grips', () => {
+		renderManager(vi.fn(), false)
 
 		const icon = (name: string) => screen.getByRole('button', { name }).querySelector('svg')
 

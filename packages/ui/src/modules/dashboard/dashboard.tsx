@@ -543,7 +543,7 @@ export function Dashboard({
 
 	// A lock, such as a `Form` while a submit runs, stops each layout gesture as
 	// an edit exit does. A key does not step, and the effect below cancels a live
-	// drag. The splitters, the grip, and the menu button of a tile read the lock
+	// drag. The splitters and the grip of a tile read the lock
 	// themselves, so a splitter cancels its own resize.
 	const locked = useControlLock()
 

@@ -9,7 +9,6 @@ type DashboardValues = {
 	remove: { item: string }
 	clearSelection: { label: string }
 	resize: { label: string }
-	arrange: { label: string }
 	increaseWidth: Record<never, never>
 	decreaseWidth: Record<never, never>
 	increaseHeight: Record<never, never>
@@ -59,12 +58,6 @@ export const dashboardMessages: MessageSet<DashboardValues> = defineMessages<Das
 		id: 'ui.dashboard.resize',
 		defaultMessage: 'Resize {label}',
 		description: 'The name of the handle that changes the size of a dashboard tile.',
-	},
-	arrange: {
-		id: 'ui.dashboard.arrange',
-		defaultMessage: 'Arrange {label}',
-		description:
-			'The name of the button that opens the menu that moves and resizes a dashboard tile in edit mode.',
 	},
 	increaseWidth: {
 		id: 'ui.dashboard.increaseWidth',

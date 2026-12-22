@@ -9,17 +9,22 @@ import {
 	ChevronLeft,
 	ChevronRight,
 	ChevronUp,
+	GripVertical,
 } from 'lucide-react'
-import type { ComponentProps, ReactElement, ReactNode } from 'react'
-import { Fragment, useId, useState } from 'react'
+import type { ReactElement } from 'react'
+import { Fragment, useState } from 'react'
+import { cn } from '../../core/cn'
 import type { ReorderMove } from '../../hooks/use-keyboard-reorder'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
+import type { SortableGripProps } from '../../primitives/sortable/sortable-grip'
+import { SortableGrip } from '../../primitives/sortable/sortable-grip'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
+import { TouchTarget } from '../../primitives/touch'
 import type { Orientation } from '../../types/orientation'
-import { Button } from '../button'
 import { Icon } from '../icon'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../tooltip'
 import { Menu } from './menu'
 import { MenuContent } from './menu-content'
 import { MenuItem } from './menu-item'
@@ -107,6 +112,10 @@ type MenuMoveProps = {
 	 * item, such as "No move". Without it, such a menu opens empty.
 	 */
 	empty?: string
+	/** Whether a drag or a keyboard lift holds the item, which closes the menu. */
+	held?: boolean
+	/** Whether ArrowDown opens the menu. The arrow keys of a grip move its item. @defaultValue true */
+	arrowOpens?: boolean
 	/** The trigger button. It carries the name of the menu, such as "Move Alpha". */
 	children: ReactElement
 }
@@ -118,15 +127,22 @@ type MenuMoveProps = {
  *
  * @internal
  */
-export function MenuMove({ read, empty, children }: MenuMoveProps) {
+export function MenuMove({ read, empty, held = false, arrowOpens, children }: MenuMoveProps) {
 	// The sections when the menu opened, or `null` while it is closed.
 	const [sections, setSections] = useState<MenuMoveItem[][] | null>(null)
+
+	// A press on the grip of an open menu can start a drag.
+	if (held && sections !== null) setSections(null)
 
 	const filled = sections?.filter((section) => section.length > 0) ?? []
 
 	return (
-		<Menu placement="bottom-end" onOpenChange={(open) => setSections(open ? read() : null)}>
-			<MenuTrigger>{children}</MenuTrigger>
+		<Menu
+			placement="bottom-auto"
+			open={sections !== null}
+			onOpenChange={(open) => setSections(open ? read() : null)}
+		>
+			<MenuTrigger arrowOpens={arrowOpens}>{children}</MenuTrigger>
 			<MenuContent>
 				{sections !== null && filled.length === 0 && empty !== undefined && (
 					<MenuItem disabled>
@@ -149,85 +165,52 @@ export function MenuMove({ read, empty, children }: MenuMoveProps) {
 	)
 }
 
-/** Props for {@link MenuMoveButton}. The `<button>` takes the rest. @internal */
-type MenuMoveButtonProps = Omit<ComponentProps<'button'>, 'type' | 'color' | 'slot'> & {
-	/** The `data-slot` of the button, which the tests and the recipe select. */
-	slot: string
-	/** The id of the element whose name follows "Move" in the name of the button. */
-	nameId: string | undefined
-	/** Renders an inert button with no menu, which keeps the box of the item. */
-	still: boolean
-	/** Reads the items of the menu when it opens ({@link MenuMove}). */
-	read: () => MenuMoveItem[][]
-	/** The label of the disabled item of a menu with no item ({@link MenuMove}). */
-	empty?: string
-	/** Replaces the name of the button: "Move", and then the name of the item. */
-	'aria-label'?: string
-	/** Content of the button. */
-	children: ReactNode
-}
+/** Props for {@link MenuMoveGrip}. The grip takes the rest. @internal */
+type MenuMoveGripProps = SortableGripProps &
+	Pick<MenuMoveProps, 'read' | 'empty'> & {
+		/** Whether the grip shows its tooltip. Turn it off where another tooltip opens on the same hover. @defaultValue true */
+		hint?: boolean
+	}
 
 /**
- * The button of the move menu of an item. Its name is "Move", and then the
- * name of the item. The word "Move" sits in a hidden span that only the name of
- * the button reads, so it adds nothing to the name of the item. An explicit
- * `aria-label` replaces both.
+ * The drag grip of an item that also opens its move menu. A drag moves the
+ * item, and a press with no drag opens the menu, so one control holds the drag
+ * and its single-pointer path (WCAG 2.2 SC 2.5.7). dnd-kit takes the click that
+ * ends a drag, so a drop opens nothing.
  *
- * A `still` button is inert and opens no menu, so a disabled list or a drag
- * copy keeps the box of the item.
+ * Enter opens the menu, as a screen reader press does. Space lifts the item when
+ * the grip takes the reorder keys, and opens the menu when the item takes them,
+ * as a list row does. The arrow keys never open the menu.
+ *
+ * The tooltip tells a mouse or keyboard user of the two uses. It adds no
+ * description, because `aria-haspopup` and the reorder instructions tell AT.
  *
  * @internal
  */
-export function MenuMoveButton({
-	slot,
-	nameId,
-	still,
+export function MenuMoveGrip({
 	read,
 	empty,
-	'aria-label': ariaLabel,
+	hint = true,
+	sortable,
+	size,
+	className,
 	children,
 	...props
-}: MenuMoveButtonProps) {
+}: MenuMoveGripProps) {
 	const intl = useIntl()
 
-	const labelId = useId()
-
-	if (still) {
-		return (
-			<Button
-				variant="bare"
-				{...props}
-				type="button"
-				data-slot={slot}
-				aria-hidden="true"
-				tabIndex={-1}
-				inert
-			>
-				{children}
-			</Button>
-		)
-	}
+	const held = sortable.dragging
 
 	return (
-		<MenuMove read={read} empty={empty}>
-			<Button
-				variant="bare"
-				{...props}
-				type="button"
-				// The tests and the recipe select the button by this slot, so it comes after the spread.
-				data-slot={slot}
-				aria-label={ariaLabel}
-				aria-labelledby={
-					props['aria-labelledby'] ?? (ariaLabel ? undefined : `${labelId} ${nameId}`)
-				}
-			>
-				{ariaLabel ? null : (
-					<span id={labelId} hidden>
-						{intl.formatMessage(sortableMessages.move)}
-					</span>
-				)}
-				{children}
-			</Button>
-		</MenuMove>
+		<Tooltip echo disabled={held || !hint}>
+			<MenuMove read={read} empty={empty} held={held} arrowOpens={false}>
+				<TooltipTrigger>
+					<SortableGrip {...props} sortable={sortable} className={cn('relative', className)}>
+						<TouchTarget>{children ?? <Icon icon={GripVertical} size={size} />}</TouchTarget>
+					</SortableGrip>
+				</TooltipTrigger>
+			</MenuMove>
+			<TooltipContent>{intl.formatMessage(sortableMessages.gripHint)}</TooltipContent>
+		</Tooltip>
 	)
 }

@@ -2,16 +2,13 @@
 
 import { DndContext } from '@dnd-kit/core'
 import { SortableContext } from '@dnd-kit/sortable'
-import { ArrowUpDown } from 'lucide-react'
 import { useCallback } from 'react'
 import { Card } from '../../components/card'
-import { IconButton } from '../../components/icon-button'
 import { Menu } from '../../components/menu'
 import { dataAttr } from '../../core/data-attr'
 import type { PaletteColor } from '../../core/recipe/colors'
 import { useIntl } from '../../primitives/intl/context'
 import { restrictToParentElement } from '../../primitives/sortable/sortable-bounds'
-import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import {
 	restrictToVerticalAxis,
 	useSortableList,
@@ -23,7 +20,7 @@ import { gridMessages } from './engine/grid-messages'
 import type { GridItemMoves } from './engine/grid-reorder-move'
 import { GridManagerColorMenu } from './grid-manager-color-menu'
 import { GridManagerGrip } from './grid-manager-grip'
-import { GridManagerMoveMenu } from './grid-manager-move-menu'
+import { managerMoveItems } from './grid-manager-moves'
 import type { GridRowManagerGroup } from './grid-row-group-types'
 import { useGridItemMoves } from './use-grid-item-moves'
 import { useGridZoneSortable } from './use-grid-zone-sortable'
@@ -46,13 +43,13 @@ export type GridRowManagerProps = {
 
 /**
  * The row manager's editor: a zone per row-group (a reorder grip, the group's
- * label + row count, and a color {@link Menu}). Whole groups reorder as a vertical
- * list, through the grip beside each label or its keyboard lift. The drag is
- * locked to the y-axis and bounded to the list. A move menu beside the color
- * menu gives the same moves with no drag (WCAG 2.5.7). A colored group outlines its whole Card in its
- * hue. Rows within a group are not managed: they follow the grid's order. Every
- * edit commits through the handlers, which write the {@link GridGroupByOptions.rowGroups}
- * overlay.
+ * label + row count, and a color {@link Menu}). Whole groups reorder as a
+ * vertical list, through the grip beside each label or its keyboard lift. The
+ * drag is locked to the y-axis and bounded to the list. A press on the grip opens
+ * a menu that gives the same moves with no drag (WCAG 2.5.7). A colored group
+ * outlines its whole Card in its hue. Rows within a group are not managed: they
+ * follow the grid's order. Every edit commits through the handlers, which write
+ * the {@link GridGroupByOptions.rowGroups} overlay.
  *
  * The color Menu offers the full standard and extended palette
  * (see {@link GridManagerColorMenu}).
@@ -121,8 +118,8 @@ type GridRowManagerZoneProps = {
 
 /**
  * One group zone: a Card outlined in the group's color. Its header carries the
- * reorder grip, the group label + count, and, at the trailing edge, the move
- * menu and the color Menu.
+ * reorder grip, which also opens the move menu, the group label + count, and, at
+ * the trailing edge, the color Menu.
  *
  * @internal
  */
@@ -143,7 +140,8 @@ function GridRowManagerZone({ group, onRecolor, moves }: GridRowManagerZoneProps
 					<div className={k().zone.main}>
 						<GridManagerGrip
 							sortable={{ setActivatorNodeRef, attributes, listeners, dragging }}
-							label={intl.formatMessage(gridMessages.groupHandle, { group: label })}
+							label={intl.formatMessage(gridMessages.moveGroupNamed, { group: label })}
+							read={moves ? () => [managerMoveItems(intl, String(group.key), moves)] : undefined}
 						/>
 
 						<span className={k().zone.label}>{group.label}</span>
@@ -152,15 +150,6 @@ function GridRowManagerZone({ group, onRecolor, moves }: GridRowManagerZoneProps
 					</div>
 
 					<div className={k().zone.actions}>
-						{moves && (
-							<GridManagerMoveMenu itemKey={String(group.key)} moves={moves}>
-								<IconButton
-									aria-label={intl.formatMessage(sortableMessages.moveHandle, { item: label })}
-									icon={ArrowUpDown}
-								/>
-							</GridManagerMoveMenu>
-						)}
-
 						<GridManagerColorMenu
 							label={label}
 							color={group.color}

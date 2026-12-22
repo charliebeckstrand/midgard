@@ -2,7 +2,7 @@
  * List kata: the unit of `<List>`. The root slot is the list, with the
  * `variant` and `orientation` axes. The `item` row and its `content` column
  * share the `interactive`, `lifted`, and `stretched` axes. `rail` is the scroll
- * container of a horizontal list, and `handle`, `menu`, `label`, and
+ * container of a horizontal list, and `handle`, `label`, and
  * `description` are the parts of a row. `skeleton` is the form of the `ListSkeleton` rows, and
  * `instant` is the move of a row under reduced motion.
  */
@@ -142,14 +142,20 @@ export const k = defineKata(
 					],
 					false: '',
 				},
-				// Whether the content column's hit area covers the whole row. The row turns
-				// into the containing block for that overlay (see `content.stretched`), and
-				// every slot beside the content column steps over it: a drag handle or a
-				// trailing control stays pressable. `z-index` alone does that: a flex item
-				// takes one while it stays static, so the slots need no `position` of their
-				// own, and a consumer's `prefix` keeps whatever containing block it had.
+				// Whether the content column's hit area covers the whole row. The row
+				// turns into the containing block for that overlay (see
+				// `content.stretched`), and every slot beside the content column steps
+				// over it: a drag handle or a trailing control stays pressable. `z-index`
+				// alone does that: a flex item takes one while it stays static, so the
+				// slots need no `position` of their own, and a consumer's `prefix` keeps
+				// whatever containing block it had. A `<Menu>` wraps its trigger in a
+				// span with no box, so there the trigger takes the `z-index`: the drag
+				// handle opens the move menu.
 				stretched: {
-					true: ['relative', '[&>*:not([data-slot=list-item-content])]:z-10'],
+					true: [
+						'relative',
+						'[&>*:not([data-slot=list-item-content])]:z-10 [&>[data-slot=menu]>*]:z-10',
+					],
 					false: '',
 				},
 				// Opt-in corners for the wash, for the variants that carry none. `separated`
@@ -212,14 +218,12 @@ export const k = defineKata(
 			},
 			handle: [
 				flex.inline,
-				'flex-none justify-center',
+				'flex-none self-stretch justify-center',
 				'px-3 -mx-3',
+				focus.inset,
 				...grab.grip,
 				...disabled.base,
 			],
-			// The button of the move menu at the end of a sortable row. It keeps its
-			// size beside a long label.
-			menu: 'flex-none',
 			/**
 			 * Content column. Pass three flags:
 			 *

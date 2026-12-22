@@ -78,7 +78,7 @@ describe('QueryBuilder pointer drag (real browser)', () => {
 			.map((node) => node.dataset.nodeId)
 	}
 
-	const grip = (name: string) => screen.getByRole('button', { name: `Reorder ${name}` })
+	const grip = (name: string) => screen.getByRole('button', { name: `Move ${name}` })
 
 	/**
 	 * Presses `handle` and moves the pointer straight to the height `y`, in

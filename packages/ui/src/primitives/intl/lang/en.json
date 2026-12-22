@@ -539,10 +539,6 @@
 		"defaultMessage": "Security code",
 		"description": "The name of the field of the 3- or 4-digit security code of a payment card, when no label names it."
 	},
-	"ui.dashboard.arrange": {
-		"defaultMessage": "Arrange {label}",
-		"description": "The name of the button that opens the menu that moves and resizes a dashboard tile in edit mode."
-	},
 	"ui.dashboard.atStart": {
 		"defaultMessage": "{item} is over its start place, {cell}. A drop now changes nothing.",
 		"description": "Spoken while a dragged tile is over the place where the drag started. The cell is that place: a grid cell, such as \"column 3 of 24, row 2, 8 columns wide\", or a place in the stack of a narrow board, such as \"position 2 of 5\"."
@@ -1091,10 +1087,6 @@
 		"defaultMessage": "{group} columns",
 		"description": "The name of the button that shows or hides the columns of a column group. The button gives its state through aria-expanded, so the name does not change."
 	},
-	"ui.grid.groupHandle": {
-		"defaultMessage": "Reorder group {group}",
-		"description": "The name of the handle that drags a group to a new place in the list of groups."
-	},
 	"ui.grid.groupMenu": {
 		"defaultMessage": "{group} group menu",
 		"description": "The name of the context menu of a group of a grid. The group is its name."
@@ -1153,7 +1145,7 @@
 	},
 	"ui.grid.moveGroupNamed": {
 		"defaultMessage": "Move group {group}",
-		"description": "The name of the button that opens the choices that move a column group to a new place in the list of groups."
+		"description": "The name of the handle that moves a group of columns or rows to a new place in the list of groups. A drag moves the group, and a press opens the moves."
 	},
 	"ui.grid.moveTo": {
 		"defaultMessage": "Move to “{group}”",
@@ -1530,10 +1522,6 @@
 	"ui.kanban.column": {
 		"defaultMessage": "Column {position, number}",
 		"description": "The name of a Kanban column that has no name of its own, in the move menu of a card, such as \"Column 2\"."
-	},
-	"ui.kanban.drag": {
-		"defaultMessage": "Drag",
-		"description": "The first word of the name of the drag handle of a Kanban card. The name of the card follows it."
 	},
 	"ui.kanban.moveTo": {
 		"defaultMessage": "Move to “{column}”",
@@ -2203,6 +2191,10 @@
 		"defaultMessage": "Dropped {subject}.",
 		"description": "Spoken when the reader drops a moved item. The subject is the item, with its place when it has one."
 	},
+	"ui.reorder.gripHint": {
+		"defaultMessage": "Drag to move, press for options",
+		"description": "The tooltip of a drag grip. A drag moves the item, and a press opens a menu with its moves."
+	},
 	"ui.reorder.liftHint": {
 		"defaultMessage": "Use the arrow keys to move it, then press Space or Enter to drop it, or Escape to put it back.",
 		"description": "Spoken after the pick-up of an item with the keyboard."
@@ -2213,7 +2205,7 @@
 	},
 	"ui.reorder.move": {
 		"defaultMessage": "Move",
-		"description": "The first word of the name of the button that opens the move menu of a list row. The name of the row follows it."
+		"description": "The first word of the name of the grip of a list row or a Kanban card, which drags it and opens its move menu. The name of the row or the card follows it."
 	},
 	"ui.reorder.moveDown": {
 		"defaultMessage": "Move down",

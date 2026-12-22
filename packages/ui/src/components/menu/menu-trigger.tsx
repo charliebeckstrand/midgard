@@ -61,7 +61,15 @@ function openOnKey(event: KeyboardEvent) {
  * Props for {@link MenuTrigger}. The `<button>` of the trigger takes the rest.
  * With a single element child, the clone of the child takes the rest instead.
  */
-export type MenuTriggerProps = ComponentProps<'button'>
+export type MenuTriggerProps = ComponentProps<'button'> & {
+	/**
+	 * Whether ArrowDown opens the menu. Set `false` on a drag grip, whose arrow
+	 * keys move its item or go to the next grip.
+	 * @defaultValue true
+	 * @internal
+	 */
+	arrowOpens?: boolean
+}
 
 /**
  * Disclosure trigger for a dropdown {@link Menu}. Clones a single child element
@@ -91,7 +99,13 @@ export type MenuTriggerProps = ComponentProps<'button'>
  * The trigger stamps `data-open` while the menu is open, and `data-disabled`
  * while it is disabled.
  */
-export function MenuTrigger({ children, className, ref, ...props }: MenuTriggerProps) {
+export function MenuTrigger({
+	children,
+	className,
+	ref,
+	arrowOpens = true,
+	...props
+}: MenuTriggerProps) {
 	const { open, menuId, getReferenceProps } = useMenuState()
 
 	const { triggerRef, setReference } = useMenuActions()
@@ -134,7 +148,7 @@ export function MenuTrigger({ children, className, ref, ...props }: MenuTriggerP
 			}
 		}
 
-		if (!open) openOnKey(event)
+		if (!open && (arrowOpens || event.key !== 'ArrowDown')) openOnKey(event)
 	})
 
 	// Space activates a button on keyup; suppress that release when no fresh press

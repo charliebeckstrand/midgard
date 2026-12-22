@@ -5,10 +5,7 @@ import { memo, useState } from 'react'
 import { Card } from '../../components/card'
 import { dataAttr } from '../../core/data-attr'
 import { HeaderActions } from '../../primitives/header'
-import { useIntl } from '../../primitives/intl/context'
 import type { Mount } from '../../primitives/mount'
-import { SortableGrip } from '../../primitives/sortable/sortable-grip'
-import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { k } from '../../recipes/kata/dashboard'
 import { hasContent } from '../../utilities/children'
 import { DashboardTileContext } from './context'
@@ -18,8 +15,8 @@ import { DashboardTileContent } from './dashboard-tile-content'
 import type { DashboardTileControlsProps } from './dashboard-tile-controls'
 import { DashboardTileControls } from './dashboard-tile-controls'
 import { DashboardTileExpand } from './dashboard-tile-expand'
+import { DashboardTileGrip } from './dashboard-tile-grip'
 import { DashboardTileHeader } from './dashboard-tile-header'
-import { DashboardTileMenu } from './dashboard-tile-menu'
 import type { DashboardTileDrag } from './types'
 
 /** Props for {@link DashboardTileCard}. @internal */
@@ -65,7 +62,7 @@ export type DashboardTileCardProps = {
 } & Pick<DashboardTileControlsProps, 'onRemove' | 'onDuplicate' | 'shell'>
 
 /**
- * The card of a tile: the grip, the header row, the menu in edit mode, and the
+ * The card of a tile: the grip in edit mode, the header row, and the
  * content box.
  *
  * The card takes the density step of the nearest density scope, so the title,
@@ -102,28 +99,18 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 	shell,
 	children,
 }: DashboardTileCardProps) {
-	const intl = useIntl()
-
 	const slots = k({ editable: movable, dragging, floating: !hasHeader })
 
-	// The grip is the only part of the tile that starts a drag, so the rest of
-	// the card keeps touch scrolling. With the keyboard, Space lifts the tile,
-	// each arrow key commits one step, and Space or Enter drops it. A tile with no header row
-	// floats the grip on its corner.
+	// A tile with no header row floats the grip on its corner.
 	const handle = movable && (
-		<SortableGrip
-			data-slot="dashboard-handle"
-			sortable={{ ...grip, dragging }}
-			onKeyDown={grip.onKeyDown}
-			onBlur={grip.onBlur}
-			label={intl.formatMessage(sortableMessages.moveHandle, { item: label })}
+		<DashboardTileGrip
+			id={id}
+			label={label}
+			grip={grip}
+			dragging={dragging}
 			className={slots.handle}
 		/>
 	)
-
-	// The menu is the path with no drag to each move and each resize of the tile.
-	// A tile with no header row floats it on the end corner, across from the grip.
-	const menu = movable && <DashboardTileMenu id={id} label={label} className={slots.menu} />
 
 	// The controls of the widget are an app part in the chrome, so a throw hides
 	// them. The quiet guard keeps them hidden for the mount, and so does this flag.
@@ -160,20 +147,16 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 		</span>
 	)
 
-	// Edit mode swaps the menu and the edit controls in for the expand control.
-	// The expand dialog draws the controls of the widget in its title row, as
-	// the header row of the tile does.
+	// Edit mode swaps the edit controls in for the expand control. The expand
+	// dialog draws the controls of the widget in its title row, as the header row
+	// of the tile does.
 	const controls = editable ? (
-		<>
-			{menu}
-
-			<DashboardTileControls
-				label={label}
-				onRemove={onRemove}
-				onDuplicate={onDuplicate}
-				shell={shell}
-			/>
-		</>
+		<DashboardTileControls
+			label={label}
+			onRemove={onRemove}
+			onDuplicate={onDuplicate}
+			shell={shell}
+		/>
 	) : (
 		expandable && (
 			<DashboardTileExpand
@@ -200,8 +183,6 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 				className={slots.card}
 			>
 				{!hasHeader && handle}
-
-				{!hasHeader && menu}
 
 				{hasHeader && (
 					<DashboardTileHeader

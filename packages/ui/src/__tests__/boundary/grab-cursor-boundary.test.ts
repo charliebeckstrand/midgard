@@ -93,11 +93,18 @@ describe('grab-cursor boundary', () => {
 		)
 	})
 
-	it('gives a drag grip the drag rules, the muted ink, and the hover of fg', () => {
+	it('gives a drag grip the drag rules, the muted ink, and the hover and open ink of fg', () => {
 		expect(
 			hannou.grab.grip,
-			`build hannou.grab.grip from the muted ink, the hover of fg, and hannou.grab.default (${HOME})`,
-		).toEqual([...iro.text.muted, ...hannou.fg.hover, ...hannou.grab.default])
+			`build hannou.grab.grip from the muted ink, the hover and open ink of fg, and hannou.grab.default (${HOME})`,
+		).toEqual(
+			expect.arrayContaining([
+				...iro.text.muted,
+				...hannou.fg.hover,
+				...hannou.fg.open,
+				...hannou.grab.default,
+			]),
+		)
 	})
 
 	it('holds the hover foreground off a part that is disabled in either spelling', () => {

@@ -497,7 +497,7 @@ export const k = {
 				'data-dragging:shadow-lg',
 				// The held column dims its text to the muted foreground (header and body
 				// alike, since this class is shared), so the dragged column reads as
-				// lifted/in transit and a Space/Enter keyboard lift, which moves nothing
+				// lifted/in transit and a keyboard lift with Space, which moves nothing
 				// until an arrow key, isn't left without a cue. Mirrors `iro.text.muted`;
 				// the header already sits at this shade (table `header` base), so the
 				// visible shift is the bright body (`text.default`) dimming to meet it.

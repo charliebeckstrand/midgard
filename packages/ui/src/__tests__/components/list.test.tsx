@@ -4,20 +4,14 @@ import { describe, expect, it, vi } from 'vitest'
 import { Confirm } from '../../components/confirm'
 import { DrawerBody } from '../../components/drawer'
 import type { ListItemProps, ListProps, ListReorderDetail } from '../../components/list'
-import {
-	List,
-	ListDescription,
-	ListHandle,
-	ListItem,
-	ListItemMenu,
-	ListLabel,
-} from '../../components/list'
+import { List, ListDescription, ListHandle, ListItem, ListLabel } from '../../components/list'
 import { ControlScope } from '../../primitives/control/context'
 import { intlEn } from '../../primitives/intl/intl-catalog'
 import { Portal } from '../../primitives/portal/portal'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { DensityProvider } from '../../providers/density'
+import { sen } from '../../recipes/kiso'
 import {
 	allBySlot,
 	ariaTarget,
@@ -93,7 +87,7 @@ describe('List', () => {
 		expect(handles).toHaveLength(items.length)
 
 		for (const handle of handles)
-			expect(handle.parentElement).toHaveAttribute('data-slot', 'list-item-content')
+			expect(handle.closest('[data-slot="list-item-content"]')).not.toBeNull()
 	})
 
 	it('shows a disabled handle in a disabled list, and none in a disabled read-only list', () => {
@@ -1232,17 +1226,15 @@ describe('ListItem density', () => {
 	})
 })
 
-describe('ListItemMenu', () => {
+describe('the move menu of ListHandle', () => {
 	function SortableList({
 		onReorder,
 		orientation,
 		disabled,
-		handle,
 	}: {
 		onReorder?: (next: Item[], detail: ListReorderDetail) => void
 		orientation?: 'vertical' | 'horizontal'
 		disabled?: boolean
-		handle?: false
 	}) {
 		const [rows, setRows] = useState(items)
 
@@ -1252,7 +1244,6 @@ describe('ListItemMenu', () => {
 				getKey={(item) => item.id}
 				orientation={orientation}
 				disabled={disabled}
-				handle={handle}
 				onReorder={
 					onReorder &&
 					((next: Item[], detail: ListReorderDetail) => {
@@ -1263,7 +1254,7 @@ describe('ListItemMenu', () => {
 				}
 			>
 				{(item) => (
-					<ListItem suffix={handle === false ? <ListItemMenu /> : undefined}>
+					<ListItem>
 						<ListLabel>{item.label}</ListLabel>
 					</ListItem>
 				)}
@@ -1280,7 +1271,9 @@ describe('ListItemMenu', () => {
 	async function openMenu(container: HTMLElement, id: string) {
 		const user = setupUser()
 
-		await user.click(getSlot(row(container, id), 'list-item-menu'))
+		// A press through `userEvent` also arms the drag sensor, which keeps a
+		// listener after the release.
+		fireEvent.click(getSlot(row(container, id), 'list-handle'))
 
 		return user
 	}
@@ -1288,34 +1281,18 @@ describe('ListItemMenu', () => {
 	const order = (container: HTMLElement) =>
 		allBySlot(container, 'list-item').map((item) => item.getAttribute('data-item-id'))
 
-	it('inserts a move button at the end of each row with the handle', () => {
+	it('names the handle "Move" and then the content of the row', () => {
 		const { container } = renderUI(<SortableList onReorder={vi.fn()} />)
 
-		for (const item of allBySlot(container, 'list-item')) {
-			expect(item.lastElementChild).toContainElement(getSlot(item, 'list-item-menu'))
-		}
-	})
+		const handle = getSlot(row(container, 'a'), 'list-handle')
 
-	it('names the button "Move" and then the content of the row', () => {
-		const { container } = renderUI(<SortableList onReorder={vi.fn()} />)
-
-		const button = getSlot(row(container, 'a'), 'list-item-menu')
-
-		const [word, item] = button.getAttribute('aria-labelledby')?.split(' ') ?? []
+		const [word, item] = handle.getAttribute('aria-labelledby')?.split(' ') ?? []
 
 		expect(document.getElementById(word ?? '')).toHaveTextContent('Move')
 
 		expect(document.getElementById(item ?? '')).toBe(
 			getSlot(row(container, 'a'), 'list-item-content'),
 		)
-	})
-
-	it('inserts no button under `handle={false}`, and keeps the one that an item places', () => {
-		const { container } = renderUI(<SortableList onReorder={vi.fn()} handle={false} />)
-
-		expect(allBySlot(container, 'list-item-menu')).toHaveLength(3)
-
-		expect(allBySlot(container, 'list-handle')).toHaveLength(0)
 	})
 
 	it('offers only the moves that change the place of the row', async () => {
@@ -1388,17 +1365,68 @@ describe('ListItemMenu', () => {
 	it('renders nothing in a list that cannot reorder', () => {
 		const { container } = renderUI(<SortableList />)
 
-		expect(allBySlot(container, 'list-item-menu')).toHaveLength(0)
+		expect(allBySlot(container, 'list-handle')).toHaveLength(0)
 	})
 
-	it('keeps an inert button with no menu in a disabled list', () => {
+	it('shows a picture with no button in a disabled list', () => {
 		const { container } = renderUI(<SortableList onReorder={vi.fn()} disabled />)
 
-		const button = getSlot(row(container, 'a'), 'list-item-menu')
+		const handle = getSlot(row(container, 'a'), 'list-handle')
 
-		expect(button).toHaveAttribute('inert')
+		expect(handle.tagName).toBe('SPAN')
 
-		expect(button).toHaveAttribute('aria-hidden', 'true')
+		expect(handle).toHaveAttribute('aria-hidden', 'true')
+
+		expect(handle).toHaveAttribute('data-disabled')
+	})
+
+	it('names the physical side of each move in a right-to-left list', async () => {
+		const { container } = renderUI(
+			<div dir="rtl" style={{ direction: 'rtl' }}>
+				<SortableList onReorder={vi.fn()} orientation="horizontal" />
+			</div>,
+		)
+
+		await openMenu(container, 'a')
+
+		expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+			'Move left',
+			'Move to end',
+		])
+	})
+
+	it('takes an aria-label in place of the name of the row', () => {
+		renderUI(
+			<List items={items} getKey={(item) => item.id} onReorder={vi.fn()}>
+				{(item) => (
+					<ListItem prefix={<ListHandle aria-label={`Sort ${item.id}`} />}>{item.label}</ListItem>
+				)}
+			</List>,
+		)
+
+		const handle = screen.getByRole('button', { name: 'Sort a' })
+
+		expect(handle).not.toHaveAttribute('aria-labelledby')
+	})
+
+	it('shows the focus ring of the library on the handle', () => {
+		const { container } = renderUI(<SortableList onReorder={vi.fn()} />)
+
+		expect(getSlot(row(container, 'a'), 'list-handle')).toHaveClass(...sen.focus.inset)
+	})
+
+	it('opens no menu in a locked scope, and keeps the tab stop', async () => {
+		const { container } = renderUI(
+			<ControlScope locked>
+				<SortableList onReorder={vi.fn()} />
+			</ControlScope>,
+		)
+
+		await openMenu(container, 'a')
+
+		expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+
+		expect(getSlot(row(container, 'a'), 'list-handle')).toHaveAttribute('aria-disabled', 'true')
 	})
 
 	it('moves no row from a menu that stays open while a lock arrives', async () => {

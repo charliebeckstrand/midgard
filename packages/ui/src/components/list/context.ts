@@ -82,11 +82,13 @@ export type ListItemContextValue = {
 	/** The id of the hidden reorder instructions that each row names. */
 	describedBy?: string
 	/**
-	 * The DOM id of the content area of a reorderable row. The move menu takes
+	 * The DOM id of the content area of a reorderable row. The handle takes
 	 * its name from the content area, not from the row, because the row also
 	 * holds the names of its other controls.
 	 */
 	contentId?: string
+	/** Whether a line of the row truncates, so a hover of the row shows its whole text. */
+	truncated?: boolean
 	/**
 	 * The index of the item in a read-only list. The row writes it as
 	 * `data-index`. The window reads it to keep the row that holds the focus,

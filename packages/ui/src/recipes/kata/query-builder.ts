@@ -142,11 +142,6 @@ export const k = defineKata({
 				},
 				node: 'min-w-0 flex-1',
 				/**
-				 * The button of the move menu, after the node. It centers on the first
-				 * control line of a rule, as the grip does.
-				 */
-				menu: [dan.space.query.grip, 'h-(--nest-mark) flex-none'],
-				/**
 				 * The AND/OR between two nodes aligns with the nodes: one `nest.indent`
 				 * past the grip and the gap. It keeps its place through a drag, and the
 				 * nodes move past it.

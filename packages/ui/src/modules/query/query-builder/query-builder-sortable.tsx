@@ -137,11 +137,12 @@ export function QueryBuilderSortable({
 	)
 
 	// The keyboard moves focus to the grip of a node. The ids are unique in the
-	// tree, so the lookup cannot find a node of a nested group.
+	// tree, so the lookup cannot find a node of a nested group. The menu wraps the
+	// grip, and the child combinators keep out the grips of the nested nodes.
 	const focusItem = useCallback((id: string) => {
 		focusFromInput(
 			querySlot(listRef.current, 'query-sortable', 'node-id', id)?.querySelector<HTMLElement>(
-				':scope > [data-slot="query-reorder-handle"]',
+				':scope > [data-slot="menu"] > [data-slot="query-reorder-handle"]',
 			),
 		)
 	}, [])

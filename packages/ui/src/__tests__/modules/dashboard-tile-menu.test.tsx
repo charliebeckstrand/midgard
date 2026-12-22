@@ -7,7 +7,8 @@ import { lastEntry, stubCanvasWidth, useControlledLayout } from '../helpers/dash
 
 /**
  * The menu of a tile in edit mode moves and resizes the tile with clicks only
- * (WCAG 2.2 SC 2.5.7). The grip and the splitters stay the drag paths.
+ * (WCAG 2.2 SC 2.5.7). The grip of the tile opens it. The grip and the splitters
+ * stay the drag paths.
  */
 
 stubCanvasWidth()
@@ -55,7 +56,7 @@ function Board({
 
 /** Opens the menu of the tile `name`, and gives the names of its items. */
 function openMenu(name: string): string[] {
-	fireEvent.click(screen.getByRole('button', { name: `Arrange ${name}` }))
+	fireEvent.click(screen.getByRole('button', { name: `Move ${name}` }))
 
 	return screen.getAllByRole('menuitem').map((item) => item.textContent ?? '')
 }
@@ -68,27 +69,27 @@ function step(name: string, item: string): void {
 }
 
 describe('the menu of a dashboard tile', () => {
-	it('shows a menu button on each movable tile in edit mode, and none at rest', () => {
+	it('shows a menu grip on each movable tile in edit mode, and none at rest', () => {
 		const { rerender } = renderUI(<Board editing={false} />)
 
-		expect(screen.queryByRole('button', { name: /^Arrange/ })).not.toBeInTheDocument()
+		expect(screen.queryByRole('button', { name: /^Move/ })).not.toBeInTheDocument()
 
 		rerender(<Board />)
 
 		for (const name of ['Revenue', 'Traffic', 'c']) {
-			expect(screen.getByRole('button', { name: `Arrange ${name}` })).toHaveAttribute(
+			expect(screen.getByRole('button', { name: `Move ${name}` })).toHaveAttribute(
 				'aria-haspopup',
 				'menu',
 			)
 		}
 	})
 
-	it('shows no menu button on a static tile', () => {
+	it('shows no grip on a static tile', () => {
 		renderUI(
 			<Board initial={[{ id: 'a', x: 0, y: 0, w: 8, h: 10, static: true }, ...GRID.slice(1)]} />,
 		)
 
-		expect(screen.queryByRole('button', { name: 'Arrange Revenue' })).not.toBeInTheDocument()
+		expect(screen.queryByRole('button', { name: 'Move Revenue' })).not.toBeInTheDocument()
 	})
 
 	it('offers only the steps that change the board, the moves first', () => {
@@ -118,8 +119,8 @@ describe('the menu of a dashboard tile', () => {
 
 		await expectAnnouncement('Revenue moved to column 9 of 24, row 1, 8 columns wide.')
 
-		// The focus goes back to the button, so the next step is one press away.
-		expect(screen.getByRole('button', { name: 'Arrange Revenue' })).toHaveFocus()
+		// The focus goes back to the grip, so the next step is one press away.
+		expect(screen.getByRole('button', { name: 'Move Revenue' })).toHaveFocus()
 
 		// Nothing is under the tile now, so a step down moves it one row, as the arrow key does.
 		step('Revenue', 'Move down')
@@ -184,23 +185,23 @@ describe('the menu of a dashboard tile', () => {
 			</ControlScope>,
 		)
 
-		const button = screen.getByRole('button', { name: 'Arrange Revenue' })
+		const grip = screen.getByRole('button', { name: 'Move Revenue' })
 
-		// A locked button keeps its focus and its place in the tab order, as a locked grip does.
-		expect(button).toHaveAttribute('aria-disabled', 'true')
+		// A locked grip keeps its focus and its place in the tab order.
+		expect(grip).toHaveAttribute('aria-disabled', 'true')
 
-		fireEvent.click(button)
+		fireEvent.click(grip)
 
 		expect(screen.queryByRole('menu')).not.toBeInTheDocument()
 
 		expect(onLayout).not.toHaveBeenCalled()
 	})
 
-	it('floats the button on the end corner of a tile with no header row', () => {
+	it('floats the grip on the start corner of a tile with no header row', () => {
 		renderUI(<Board />)
 
-		expect(screen.getByRole('button', { name: 'Arrange c' })).toHaveClass('absolute', 'end-3')
+		expect(screen.getByRole('button', { name: 'Move c' })).toHaveClass('absolute', 'start-3')
 
-		expect(screen.getByRole('button', { name: 'Arrange Revenue' })).not.toHaveClass('absolute')
+		expect(screen.getByRole('button', { name: 'Move Revenue' })).not.toHaveClass('absolute')
 	})
 })

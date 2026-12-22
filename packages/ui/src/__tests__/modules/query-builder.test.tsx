@@ -495,7 +495,7 @@ describe('QueryBuilderGroup', () => {
 			const inert = [
 				...screen.getAllByRole('button', { name: 'Add' }),
 				...screen.getAllByRole('button', { name: 'Remove rule' }),
-				...screen.getAllByRole('button', { name: /^Reorder / }),
+				...screen.getAllByRole('button', { name: /^Move / }),
 			]
 
 			expect(inert.length).toBeGreaterThan(4)
@@ -513,7 +513,7 @@ describe('QueryBuilderGroup', () => {
 			for (const remove of screen.getAllByRole('button', { name: 'Remove rule' }))
 				fireEvent.click(remove)
 
-			const [grip] = screen.getAllByRole('button', { name: /^Reorder / })
+			const [grip] = screen.getAllByRole('button', { name: /^Move / })
 
 			fireEvent.keyDown(grip as HTMLElement, { key: ' ' })
 
@@ -1073,7 +1073,7 @@ describe('QueryBuilder add focus', () => {
 describe('QueryBuilder reorder grips', () => {
 	const named = (value: string) => ({ ...createRule(fields[0]), operator: 'contains', value })
 
-	const grips = () => screen.queryAllByRole('button', { name: /^Reorder / })
+	const grips = () => screen.queryAllByRole('button', { name: /^Move / })
 
 	it('shows no grip by default', () => {
 		renderUI(
@@ -1095,9 +1095,9 @@ describe('QueryBuilder reorder grips', () => {
 		// b is the sole child of its group, and it can leave the group, so it has a
 		// grip too.
 		expect(grips().map((grip) => grip.getAttribute('aria-label'))).toEqual([
-			'Reorder Name contains a',
-			'Reorder condition group',
-			'Reorder Name contains b',
+			'Move Name contains a',
+			'Move condition group',
+			'Move Name contains b',
 		])
 	})
 

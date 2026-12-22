@@ -53,7 +53,7 @@ describe('QueryBuilder reorder', () => {
 	it('presses the grip of a node that the keyboard lifts, until the drop', () => {
 		renderUI(<QueryBuilder fields={fields} value={tree(['r1', 'r2'])} reorder />)
 
-		const grip = screen.getByRole('button', { name: 'Reorder Title contains r1' })
+		const grip = screen.getByRole('button', { name: 'Move Title contains r1' })
 
 		act(() => grip.focus())
 
@@ -82,7 +82,7 @@ describe('QueryBuilder reorder', () => {
 				handle.getAttribute('aria-label'),
 			)
 
-		expect(handles()).toEqual(['Reorder Title contains x'])
+		expect(handles()).toEqual(['Move Title contains x'])
 
 		rerender(<QueryBuilder fields={fields} value={value} reorder requireRule />)
 
@@ -129,25 +129,23 @@ describe('QueryBuilder move menu', () => {
 	async function openMenu(name: string) {
 		const user = setupUser()
 
-		await user.click(screen.getByRole('button', { name: `Move ${name}` }))
+		// A press through `userEvent` also arms the sensor of dnd-kit, which keeps a
+		// listener for 50 ms.
+		fireEvent.click(screen.getByRole('button', { name: `Move ${name}` }))
 
 		return user
 	}
 
 	const labels = () => screen.getAllByRole('menuitem').map((item) => item.textContent)
 
-	it('gives each node with a grip a move button named after the node', () => {
+	it('names the grip of each node after the node', () => {
 		const { container } = renderUI(<Harness value={tree(['r1', 'r2'])} />)
 
 		expect(
-			allBySlot(container, 'query-move-menu').map((button) => button.getAttribute('aria-label')),
+			allBySlot(container, 'query-reorder-handle').map((button) =>
+				button.getAttribute('aria-label'),
+			),
 		).toEqual(['Move Title contains r1', 'Move Title contains r2'])
-	})
-
-	it('shows no move button where the node shows no grip', () => {
-		const { container } = renderUI(<Harness value={tree(['r1'])} />)
-
-		expect(allBySlot(container, 'query-move-menu')).toHaveLength(0)
 	})
 
 	it('offers the moves in the group, and the move into the group below', async () => {

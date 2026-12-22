@@ -1,6 +1,7 @@
 'use client'
 
 import type {
+	KeyboardCodes,
 	KeyboardCoordinateGetter,
 	KeyboardSensorOptions,
 	KeyboardSensorProps,
@@ -19,6 +20,7 @@ import { REDUCED_MOTION_QUERY, matchesMediaQuery } from '../../utilities/media-q
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { isPrimaryPress } from '../../utilities/primary-press'
 import { useReducedMotionSetting } from '../motion/context'
+import { TOUCH_TAP_THRESHOLD } from '../touch/use-touch-tap'
 import { guardDragKeys } from './sortable-drag-keys'
 
 /**
@@ -67,6 +69,9 @@ function layered<T extends SensorProps<unknown>>(props: T, hold?: () => () => vo
 	}
 }
 
+/** The activation of a finger or a pen: past the slop of a tap. */
+const TOUCH_ACTIVATION = { activationConstraint: { distance: TOUCH_TAP_THRESHOLD } }
+
 /**
  * Pointer sensor that activates a drag only on a genuine primary press.
  *
@@ -78,6 +83,10 @@ function layered<T extends SensorProps<unknown>>(props: T, hold?: () => () => vo
  * non-primary buttons the stock sensor already drops) keeps any context-menu
  * gesture from ever beginning a drag. While its drag runs, the sensor holds
  * the top of the layer stack (see {@link layered}).
+ *
+ * A finger or a pen slips more than a mouse in a tap, and a tap on a grip opens
+ * its move menu. Thus their drag starts only past the slop of a tap
+ * ({@link TOUCH_TAP_THRESHOLD}).
  *
  * @internal
  */
@@ -101,7 +110,13 @@ class PrimaryPointerSensor extends PointerSensor {
 	]
 
 	constructor(props: PointerSensorProps) {
-		super(layered(props))
+		const { event, options } = props
+
+		const { pointerType } = event as PointerEvent
+
+		const slips = pointerType === 'touch' || pointerType === 'pen'
+
+		super(layered(slips ? { ...props, options: { ...options, ...TOUCH_ACTIVATION } } : props))
 	}
 }
 
@@ -113,6 +128,13 @@ class PrimaryPointerSensor extends PointerSensor {
  */
 type LayeredKeyboardOptions = KeyboardSensorOptions & { reducedMotion: boolean }
 
+/** The keys of a keyboard drag. Enter lifts nothing, because it opens the move menu of a grip. */
+const DRAG_KEYS: KeyboardCodes = {
+	start: ['Space'],
+	cancel: ['Escape'],
+	end: ['Space', 'Enter', 'Tab'],
+}
+
 /**
  * Keyboard sensor of dnd-kit that holds the top of the layer stack while its
  * drag runs (see {@link layered}).
@@ -121,9 +143,11 @@ type LayeredKeyboardOptions = KeyboardSensorOptions & { reducedMotion: boolean }
  * platform preference for reduced motion. A keyboard move scrolls the item
  * into view at once when the reader asks for reduced motion.
  *
- * One press lifts or drops once. The sensor starts no drag on a repeat of a held
- * key, and a repeat does not end its drag. A chord with Ctrl, Meta, or Alt goes
- * to the browser, before the lift and during it ({@link guardDragKeys}).
+ * Space lifts the item, and Space, Enter, or Tab drops it, as in the keyboard
+ * lift of a list. One press lifts or drops once. The sensor starts no drag on a
+ * repeat of a held key, and a repeat does not end its drag. A chord with Ctrl,
+ * Meta, or Alt goes to the browser, before the lift and during it
+ * ({@link guardDragKeys}).
  *
  * @internal
  */
@@ -221,7 +245,11 @@ export function useSortableSensors({
 
 	// Memoized for the same reason as `POINTER_ACTIVATION`: a fresh literal misses the `useSensor` memo.
 	const keyboardOptions = useMemo<LayeredKeyboardOptions>(
-		() => ({ coordinateGetter: keyboardCoordinateGetter, reducedMotion }),
+		() => ({
+			coordinateGetter: keyboardCoordinateGetter,
+			keyboardCodes: DRAG_KEYS,
+			reducedMotion,
+		}),
 		[keyboardCoordinateGetter, reducedMotion],
 	)
 

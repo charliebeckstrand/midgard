@@ -28,6 +28,7 @@ import { Icon } from '../../components/icon'
 import { IconButton } from '../../components/icon-button'
 import { Input } from '../../components/input'
 import type { MenuMoveItem } from '../../components/menu/menu-move'
+import { MenuMove } from '../../components/menu/menu-move'
 import { announce } from '../../core/announcer'
 import { cn } from '../../core/cn'
 import { createContext } from '../../core/create-context'
@@ -63,8 +64,8 @@ import type { PinColumn } from './grid-context-menu-utilities'
 import type { GridColumnGroup } from './grid-group-types'
 import { GridManagerCheckboxRow } from './grid-manager-checkbox-row'
 import { GridManagerColorMenu } from './grid-manager-color-menu'
-import { GridManagerGrip } from './grid-manager-grip'
-import { GridManagerMoveMenu } from './grid-manager-move-menu'
+import { GridManagerGrip, GridManagerOverlayGrip } from './grid-manager-grip'
+import { managerMoveItems } from './grid-manager-moves'
 import type { GridColumnManagerItem } from './types'
 import { isColumnShown } from './use-grid-column-visibility'
 import { useGridGroupManager } from './use-grid-group-manager'
@@ -278,16 +279,17 @@ export function groupManagerAnnouncements(
 /**
  * The column-manager's group editor: a "New group" button, a zone per group, and
  * an ungrouped pool. Each zone carries a name {@link Input}, a color
- * {@link Menu}, a remove button, and its member columns. Columns drag between zones (pointer or
- * keyboard) to change membership. Each row also carries a move menu, the path of
- * the drag with no drag (WCAG 2.5.7), and with `onPinChange` a pin control. The move menu moves the column up or down in its zone,
- * and its "Move to" items move the column to another group. Each group also has
- * a move menu that moves the group in the list of groups. A menu move commits
- * through the path of a drop. Without `reorderable`, the editor drops the grips
- * and the place moves, and the "Move to" items are the only way to change a group. Group
- * edits commit through `onGroupsChange`; visibility stays on the shared hidden
- * set. Under the manager's filter each zone renders only its matching members,
- * holding the rest in place (see `matches`).
+ * {@link Menu}, a remove button, and its member columns. With `onPinChange`,
+ * each row also carries a pin control. Columns drag between zones (pointer or
+ * keyboard) to change membership. A press on the grip of a row opens its move
+ * menu, the path of the drag with no drag (WCAG 2.5.7). It moves the column up
+ * or down in its zone, and its "Move to" items move the column to another group. The grip of a group opens a menu that moves the group in the
+ * list of groups. A menu move commits through the path of a drop. Without
+ * `reorderable`, the editor drops the grips and the place moves, and the "Move
+ * to" items are the only way to change a group. Group edits commit through
+ * `onGroupsChange`; visibility stays on the shared hidden set. Under the
+ * manager's filter each zone renders only its matching members, holding the rest
+ * in place (see `matches`).
  *
  * @internal
  */
@@ -372,9 +374,9 @@ export function GridGroupManager({
 		focusFromInput(successor)
 	}, [groups])
 
-	// The column that a "Move to" item moves, or whose Move trigger held focus as
+	// The column that a "Move to" item moves, or whose move control held focus as
 	// its row unmounted. The move remounts the row in another zone, and the new row
-	// takes focus on its Move trigger in the same commit.
+	// takes focus on its move control in the same commit.
 	const movedRef = useRef<string | number | null>(null)
 
 	// The rows run their layout effects first, so a record that no row took is
@@ -487,7 +489,7 @@ export function GridGroupManager({
 											key={zone.id}
 											zone={zone}
 											columnIds={manager.zoneMap[String(zone.id)] ?? []}
-											groupMoves={reorderable && groups.length > 1 ? groupMoves : null}
+											groupMoves={groups.length > 1 ? groupMoves : null}
 											{...shared}
 										/>
 									))}
@@ -543,12 +545,10 @@ type GridGroupManagerZoneViewProps = {
 	assign: (columnId: string | number, groupId: string | number | null) => void
 	/** Commits the next order of the members of a zone that are on the screen. */
 	reorderZone: (zoneId: string, shown: string[]) => void
-	/** The column whose new row takes the focus on its Move trigger. */
+	/** The column whose new row takes the focus on its move control. */
 	movedRef: RefObject<string | number | null>
 	/** The group-reorder drag handle, placed ahead of the name Input; absent on the ungrouped pool. */
 	handle?: ReactNode
-	/** The menu moves of the groups, or `null` when the groups do not reorder. */
-	groupMoves?: GridItemMoves | null
 }
 
 /**
@@ -558,7 +558,13 @@ type GridGroupManagerZoneViewProps = {
  *
  * @internal
  */
-function GridGroupManagerGroupZone(props: GridGroupManagerZoneViewProps) {
+function GridGroupManagerGroupZone({
+	groupMoves,
+	...props
+}: GridGroupManagerZoneViewProps & {
+	/** The menu moves of the groups, or `null` for a lone group, which has no place to go. */
+	groupMoves: GridItemMoves | null
+}) {
 	const intl = useIntl()
 
 	const { setNodeRef, setActivatorNodeRef, attributes, listeners, style, dragging } =
@@ -567,9 +573,12 @@ function GridGroupManagerGroupZone(props: GridGroupManagerZoneViewProps) {
 	const handle = useGroupManagerReorderable() && (
 		<GridManagerGrip
 			sortable={{ setActivatorNodeRef, attributes, listeners, dragging }}
-			label={intl.formatMessage(gridMessages.groupHandle, {
+			label={intl.formatMessage(gridMessages.moveGroupNamed, {
 				group: props.zone.group ? columnLabel(props.zone.group) : '',
 			})}
+			read={
+				groupMoves ? () => [managerMoveItems(intl, String(props.zone.id), groupMoves)] : undefined
+			}
 		/>
 	)
 
@@ -597,7 +606,6 @@ function GridGroupManagerZoneView({
 	reorderZone,
 	movedRef,
 	handle,
-	groupMoves = null,
 }: GridGroupManagerZoneViewProps) {
 	const intl = useIntl()
 
@@ -661,7 +669,6 @@ function GridGroupManagerZoneView({
 					<GridGroupManagerZoneHeader
 						group={zone.group}
 						handle={handle}
-						moves={groupMoves}
 						usedColors={usedColors}
 						renameGroup={renameGroup}
 						recolorGroup={recolorGroup}
@@ -717,8 +724,6 @@ type GridGroupManagerZoneHeaderProps = {
 	group: GridColumnGroup
 	/** The group-reorder drag handle, rendered leading the name Input. */
 	handle?: ReactNode
-	/** The menu moves of the groups, or `null` when the groups do not reorder. */
-	moves: GridItemMoves | null
 	/** Colors already used by other groups; offered disabled so each maps to one group. */
 	usedColors: Set<PaletteColor>
 	renameGroup: (id: string | number, title: string) => void
@@ -727,16 +732,14 @@ type GridGroupManagerZoneHeaderProps = {
 }
 
 /**
- * A group zone's config header: the reorder handle, name Input, move menu,
- * color Menu, and remove button. The move menu is the path of the handle with
- * no drag.
+ * A group zone's config header: the reorder handle, name Input, color Menu, and
+ * remove button.
  *
  * @internal
  */
 function GridGroupManagerZoneHeader({
 	group,
 	handle,
-	moves,
 	usedColors,
 	renameGroup,
 	recolorGroup,
@@ -758,15 +761,6 @@ function GridGroupManagerZoneHeader({
 				value={typeof group.title === 'string' ? group.title : ''}
 				onChange={(event) => renameGroup(group.id, event.target.value)}
 			/>
-
-			{moves && (
-				<GridManagerMoveMenu itemKey={String(group.id)} moves={moves}>
-					<IconButton
-						aria-label={intl.formatMessage(gridMessages.moveGroupNamed, { group: label })}
-						icon={ArrowUpDown}
-					/>
-				</GridManagerMoveMenu>
-			)}
 
 			<GridManagerColorMenu
 				label={label}
@@ -797,15 +791,17 @@ type GridGroupManagerColumnRowProps = {
 	onToggle: (id: string | number) => void
 	onPinChange: PinColumn | undefined
 	assign: (columnId: string | number, groupId: string | number | null) => void
-	/** The column whose new row takes the focus on its Move trigger. */
+	/** The column whose new row takes the focus on its move control. */
 	movedRef: RefObject<string | number | null>
 }
 
 /**
- * One column row inside a zone: drag grip, visibility checkbox, a move menu,
- * and a pin control where the manager can pin. The menu moves the column in its zone, and its "Move to" items move
- * the column to another group. The row is memoized, and its props keep their identity through a
- * rename, so a rename renders no row.
+ * One column row inside a zone: a drag grip, a visibility checkbox, and a pin
+ * control where the manager can pin. A press on the grip opens the move menu.
+ * With no grip, a menu button before the pin control opens it. The menu moves the
+ * column in its zone, and its "Move to" items move the column to another group.
+ * The row is memoized, and its props keep their identity through a rename, so a
+ * rename renders no row.
  *
  * @internal
  */
@@ -831,13 +827,21 @@ const GridGroupManagerColumnRow = memo(function GridGroupManagerColumnRow({
 
 	const label = columnLabel(item)
 
+	// The control that opens the move menu: the grip, or the menu button.
 	const moveRef = useRef<HTMLButtonElement>(null)
 
 	const readGroups = useGroupManagerGroups()
 
 	// The menu means something once the column has a place to go: another place
-	// in its zone, or a group to move into or out of. Else it opens empty.
+	// in its zone, or a group to move into or out of. Else the grip opens none.
 	const menu = movable || moves !== null
+
+	const read = () => [
+		managerMoveItems(intl, String(item.id), moves),
+		movable ? groupMoveItems(intl, readGroups(), item.id, zoneId, assign) : [],
+	]
+
+	const moveLabel = intl.formatMessage(sortableMessages.moveHandle, { item: label })
 
 	// A move to another zone mounts the row again, and its trigger leaves the
 	// document. A "Move to" item records its column, because the menu holds the
@@ -868,8 +872,10 @@ const GridGroupManagerColumnRow = memo(function GridGroupManagerColumnRow({
 		>
 			{reorderable && (
 				<GridManagerGrip
+					ref={moveRef}
 					sortable={{ setActivatorNodeRef, attributes, listeners, dragging }}
-					label={intl.formatMessage(sortableMessages.reorderHandle, { item: label })}
+					label={moveLabel}
+					read={menu ? read : undefined}
 				/>
 			)}
 
@@ -884,20 +890,15 @@ const GridGroupManagerColumnRow = memo(function GridGroupManagerColumnRow({
 				aria-label={intl.formatMessage(gridMessages.showColumn, { column: label })}
 			/>
 
-			{menu && (
-				<GridManagerMoveMenu
-					itemKey={String(item.id)}
-					moves={moves}
-					items={
-						movable ? () => groupMoveItems(intl, readGroups(), item.id, zoneId, assign) : undefined
-					}
-				>
+			{!reorderable && menu && (
+				<MenuMove read={read}>
 					<IconButton
 						ref={moveRef}
-						aria-label={intl.formatMessage(sortableMessages.moveHandle, { item: label })}
+						className={k().manager.row.menu}
+						aria-label={moveLabel}
 						icon={ArrowUpDown}
 					/>
-				</GridManagerMoveMenu>
+				</MenuMove>
 			)}
 
 			{onPinChange && (
@@ -962,7 +963,7 @@ function GridGroupManagerColumnRowOverlay({
 	return (
 		<div className={cn(k().manager.row.base, k().manager.row.overlay)} data-dragging="">
 			{/* The pointer rides the overlay, so its grip shows the held hand. */}
-			<GridManagerGrip />
+			<GridManagerOverlayGrip />
 
 			<GridManagerCheckboxRow
 				className={k().manager.row.control}

@@ -1,24 +1,47 @@
 'use client'
 
-import { GripVertical } from 'lucide-react'
+import { Columns2, GripVertical } from 'lucide-react'
 import type { HTMLAttributes, ReactNode } from 'react'
 import { useEffect, useId } from 'react'
 import { Icon } from '../../components/icon'
+import { MenuMoveGrip, placeMoveItems } from '../../components/menu/menu-move'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
+import type { ReorderMove } from '../../hooks/use-keyboard-reorder'
+import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
-import { SortableGrip } from '../../primitives/sortable/sortable-grip'
+import type { MessageSet } from '../../primitives/intl/types'
+import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { k } from '../../recipes/kata/kanban'
+import type { KanbanCardMoves } from './context'
 import { useKanbanCardContext, useKanbanContext } from './context'
 
-const messages = defineMessages({
-	drag: {
-		id: 'ui.kanban.drag',
-		defaultMessage: 'Drag',
+/** The values that each message of the move menu takes. */
+type KanbanMenuValues = {
+	moveTo: { column: string }
+	column: { position: number }
+	noMove: Record<never, never>
+}
+
+const messages: MessageSet<KanbanMenuValues> = defineMessages<KanbanMenuValues>({
+	moveTo: {
+		id: 'ui.kanban.moveTo',
+		defaultMessage: 'Move to “{column}”',
+		description: 'The menu item that moves a Kanban card to the end of another column.',
+	},
+	column: {
+		id: 'ui.kanban.column',
+		defaultMessage: 'Column {position, number}',
 		description:
-			'The first word of the name of the drag handle of a Kanban card. The name of the card follows it.',
+			'The name of a Kanban column that has no name of its own, in the move menu of a card, such as "Column 2".',
+	},
+	noMove: {
+		id: 'ui.kanban.noMove',
+		defaultMessage: 'No move',
+		description:
+			'The disabled item of the move menu of a Kanban card when the card has no place to move to.',
 	},
 })
 
@@ -28,10 +51,10 @@ const messages = defineMessages({
  */
 export type KanbanCardHandleProps = HTMLAttributes<HTMLElement> & {
 	/**
-	 * Replaces the accessible name of the handle. By default the name is "Drag",
+	 * Replaces the accessible name of the handle. By default the name is "Move",
 	 * followed by the name of the card: the `aria-label` of the card, or else
 	 * the text of the card.
-	 * @defaultValue `'Drag'`, in the language of the reader.
+	 * @defaultValue `'Move'`, in the language of the reader.
 	 */
 	'aria-label'?: string
 	/** Content of the handle. @defaultValue a grip icon. */
@@ -41,18 +64,25 @@ export type KanbanCardHandleProps = HTMLAttributes<HTMLElement> & {
 /**
  * Drag handle of a {@link KanbanCard}: the keyboard stop of the card. On an
  * interactive board it is a `<button>` that takes the dnd-kit activator, the
- * pointer listeners, the drag instructions, and the keyboard lift. It is the
- * only part of the card that starts a drag, and the rest of the card scrolls
- * under a finger. The card holds the handle at its start edge, centered on
- * the height of the card, beside its other children.
+ * pointer listeners, the drag instructions, and the keyboard lift. It is the only
+ * part of the card that starts a drag, and the rest of the card scrolls under a
+ * finger. A press with no drag, or Enter, opens the move menu of the card, the
+ * path with one pointer and no drag (WCAG 2.2 SC 2.5.7). The menu offers "Move
+ * up" and "Move down" in the column, and "Move to" for each other column, which
+ * puts the card at the end of that column. The card holds the handle at its start
+ * edge, centered on the height of the card, beside its other children.
  *
  * @remarks
- * Client component. Put one handle in each card. The card itself has no role
- * and no tab stop, so a control or a link inside the card keeps its own role.
- * A card with no handle on an interactive board has no keyboard access, and it
- * warns in development. On a disabled board, and in the drag overlay, the
- * handle renders as a picture with no role. On a read-only board (no
- * `onReorder`) it renders nothing, because the cards have no order to change.
+ * Client component. Put one handle in each card. A move from the menu goes
+ * through `onReorder`, the live region announces it as a keyboard step does, and
+ * the focus goes back to the handle. A column with no name takes its position in
+ * the menu, such as "Column 2". A card with no place to move to shows one
+ * disabled "No move" item. The card itself has no role and no tab stop, so a
+ * control or a link inside the card keeps its own role. A card with no handle on
+ * an interactive board has no keyboard access, and it warns in development. On a
+ * disabled board, and in the drag overlay, the handle renders as a picture with
+ * no role. On a read-only board (no `onReorder`) it renders nothing, because the
+ * cards have no order to change.
  */
 export function KanbanCardHandle({
 	'aria-label': ariaLabel,
@@ -65,7 +95,8 @@ export function KanbanCardHandle({
 }: KanbanCardHandleProps) {
 	const intl = useIntl()
 
-	const { interactive, disabled, onCardKeyDown, onCardBlur } = useKanbanContext()
+	const { interactive, disabled, onCardKeyDown, onCardBlur, cardMoves, moveCard } =
+		useKanbanContext()
 
 	const card = useKanbanCardContext()
 
@@ -106,19 +137,48 @@ export function KanbanCardHandle({
 
 	const { cardId, setActivatorNodeRef, attributes, listeners, dragging, lifted, itemId } = card
 
-	// The word "Drag" sits in a hidden span that only the name of the handle reads.
+	// The word "Move" sits in a hidden span that only the name of the handle reads.
 	// The card item is the rest of the name, and it holds the other controls of
 	// the card. A hidden span adds nothing to their names, as an `aria-label` would.
 	const labelId = `${handleId}-label`
 
+	const columnLabel = (column: KanbanCardMoves['columns'][number]) =>
+		column.name || intl.formatMessage(messages.column, { position: column.position })
+
+	// The menu reads the board when it opens, so a closed menu renders no item.
+	const read = () => {
+		const moves = cardMoves(cardId)
+
+		const places: ReorderMove[] = [
+			...(moves.up ? (['previous'] as const) : []),
+			...(moves.down ? (['next'] as const) : []),
+		]
+
+		return [
+			[
+				...placeMoveItems(intl, places, { orientation: 'vertical', rtl: false }, (move) =>
+					moveCard(cardId, { direction: move === 'previous' ? -1 : 1 }, moves.cardName),
+				),
+				...moves.columns.map((column) => ({
+					key: column.id,
+					label: intl.formatMessage(messages.moveTo, { column: columnLabel(column) }),
+					icon: <Glyph icon={Columns2} />,
+					onAction: () => moveCard(cardId, { columnId: column.id }, moves.cardName),
+				})),
+			],
+		]
+	}
+
 	return (
-		<SortableGrip
+		<MenuMoveGrip
 			{...props}
 			// The card and the keyboard select the handle by this slot, so it comes after the spread.
 			data-slot="kanban-card-handle"
 			sortable={{ setActivatorNodeRef, attributes, listeners, dragging: dragging || lifted }}
+			read={read}
+			empty={intl.formatMessage(messages.noMove)}
 			id={handleId}
-			// An explicit name replaces "Drag" and the name of the card item.
+			// An explicit name replaces "Move" and the name of the card item.
 			label={ariaLabel}
 			aria-labelledby={props['aria-labelledby'] ?? (ariaLabel ? undefined : `${labelId} ${itemId}`)}
 			onKeyDown={composeEventHandlers(onKeyDown, (event) => onCardKeyDown(cardId, event))}
@@ -128,10 +188,10 @@ export function KanbanCardHandle({
 		>
 			{ariaLabel ? null : (
 				<span id={labelId} hidden>
-					{intl.formatMessage(messages.drag)}
+					{intl.formatMessage(sortableMessages.move)}
 				</span>
 			)}
 			{content}
-		</SortableGrip>
+		</MenuMoveGrip>
 	)
 }

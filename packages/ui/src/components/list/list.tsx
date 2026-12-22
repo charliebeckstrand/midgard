@@ -67,12 +67,12 @@ export type ListReorderDetail = ReorderDetail
 /** The reorder callbacks of {@link List}. Two arms of {@link ListProps} take this one declaration. */
 type ListReorder<T> = {
 	/**
-	 * Fires when the reader reorders the list, with the next ordering and the
-	 * move. Omit it to render a list that does not reorder. With `handle: false`,
-	 * render a `<ListHandle>` and a `<ListItemMenu>` in each item. A pointer drag
-	 * calls it once, on the drop. Each step of a keyboard lift calls it. Escape
-	 * calls it with the move of the row back to its place at the start of the
-	 * lift. Each other change to `items` since then stays, such as a new row.
+	 * Fires when the reader reorders the list, with the next ordering and the move.
+	 * Omit it to render a list that does not reorder. With `handle: false`, render
+	 * a `<ListHandle>` in each item. A pointer drag calls it once, on the drop.
+	 * Each step of a keyboard lift calls it. Escape calls it with the move of the
+	 * row back to its place at the start of the lift. Each other change to `items`
+	 * since then stays, such as a new row.
 	 */
 	onReorder?: (next: T[], detail: ListReorderDetail) => void
 	/**
@@ -102,10 +102,9 @@ export type ListProps<T> = BaseListProps<T> &
 		| (Required<ListKey<T>> &
 				ListReorder<T> & {
 					/**
-					 * Inserts a `<ListHandle>` as the first child and a `<ListItemMenu>` as
-					 * the last child of each `<ListItem>` of a list with `onReorder`. Set it
-					 * to `false` to place a `<ListHandle>` and a `<ListItemMenu>` in each item
-					 * yourself.
+					 * Inserts a `<ListHandle>` as the first child of each `<ListItem>` of a
+					 * list with `onReorder`. Set it to `false` to place a `<ListHandle>` in
+					 * each item yourself.
 					 * @defaultValue true
 					 */
 					handle?: boolean
@@ -123,10 +122,10 @@ export type ListProps<T> = BaseListProps<T> &
  * `<ul>`. It takes one of five `variant`s and either orientation. With
  * `onReorder` it becomes reorderable, by pointer drag
  * on the handle, by keyboard lift (Space then arrows, and Escape puts the item
- * back where the lift started), or from the move menu of the row, which is the
- * path with one pointer and no drag (WCAG 2.2 SC 2.5.7). It auto-inserts a
- * {@link ListHandle} and a {@link ListItemMenu} per item unless
- * `handle: false`. A read-only list (no `onReorder`) shows neither. A read-only list renders a plain `<ul>` with no
+ * back where the lift started), or from the move menu that a press on the handle
+ * opens, which is the path with one pointer and no drag (WCAG 2.2 SC 2.5.7). It
+ * auto-inserts a {@link ListHandle} per item unless `handle: false`. A read-only
+ * list (no `onReorder`) shows none. A read-only list renders a plain `<ul>` with no
  * drag wiring. Compose {@link ListItem} (with {@link ListLabel} /
  * {@link ListDescription}) in the render function.
  *
@@ -135,16 +134,15 @@ export type ListProps<T> = BaseListProps<T> &
  * fallback remounts items mid-drag and breaks keyboard-move refocus. Each
  * reorderable row adds one Tab stop of its own, on its content area when that
  * area activates and on the `<li>` otherwise. A focusable child, such as a
- * checkbox or the button of the move menu, keeps its own stop (see
- * {@link ListItem}). Only the handle starts a
- * pointer drag. The rows move as the pointer passes them, and the list calls
- * `onReorder` once, on the drop. The box of the list holds the dragged row, so
- * the row does not go over the content around the list. Escape and a
+ * checkbox or the handle, keeps its own stop (see {@link ListItem}). Only the
+ * handle starts a pointer drag. The rows move as the pointer passes them, and the
+ * list calls `onReorder` once, on the drop. The box of the list holds the dragged
+ * row, so the row does not go over the content around the list. Escape and a
  * `pointercancel` cancel the drag. dnd-kit runs the drag. It loads in a chunk of
  * its own after a reorderable list mounts, so a page with only read-only lists
- * does not load it. Until the chunk arrives, the keyboard
- * reorder works, and a pointer drag does not start. When the chunk arrives, the
- * rows mount again, and the focus stays on the same control of its row.
+ * does not load it. Until the chunk arrives, the keyboard reorder works, and a
+ * pointer drag does not start. When the chunk arrives, the rows mount again, and
+ * the focus stays on the same control of its row.
  *
  * A read-only vertical list of more than 100 rows in a scroll region, such as
  * the body of a drawer, a sheet, or a dialog, renders only the rows in view,

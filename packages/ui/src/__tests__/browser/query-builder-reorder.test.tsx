@@ -52,7 +52,7 @@ describe('QueryBuilder reorder (real browser)', () => {
 
 		renderUI(<Harness onValueChange={onValueChange} />)
 
-		const grip = screen.getByRole('button', { name: 'Reorder Name contains a' })
+		const grip = screen.getByRole('button', { name: 'Move Name contains a' })
 
 		grip.focus()
 
@@ -98,7 +98,7 @@ describe('QueryBuilder reorder (real browser)', () => {
 
 		renderUI(<Harness onValueChange={() => {}} />)
 
-		const grip = screen.getByRole('button', { name: 'Reorder Name contains a' })
+		const grip = screen.getByRole('button', { name: 'Move Name contains a' })
 
 		// A Tab gives the grip `:focus-visible`, as a keyboard user has it.
 		await userEvent.keyboard('{Tab}')
@@ -134,7 +134,7 @@ describe('QueryBuilder reorder (real browser)', () => {
 
 		renderUI(<Harness onValueChange={onValueChange} />)
 
-		const grip = screen.getByRole('button', { name: 'Reorder Name contains a' })
+		const grip = screen.getByRole('button', { name: 'Move Name contains a' })
 
 		grip.focus()
 
@@ -152,21 +152,21 @@ describe('QueryBuilder reorder (real browser)', () => {
 	it('moves focus between the grips with the arrows when nothing is lifted', () => {
 		renderUI(<Harness onValueChange={() => {}} />)
 
-		const grip = screen.getByRole('button', { name: 'Reorder Name contains a' })
+		const grip = screen.getByRole('button', { name: 'Move Name contains a' })
 
 		grip.focus()
 
 		fireEvent.keyDown(grip, { key: 'ArrowDown' })
 
 		expect(document.activeElement).toBe(
-			screen.getByRole('button', { name: 'Reorder Name contains b' }),
+			screen.getByRole('button', { name: 'Move Name contains b' }),
 		)
 	})
 
 	it('describes the reorder keys on each grip', () => {
 		renderUI(<Harness onValueChange={() => {}} />)
 
-		const grip = screen.getByRole('button', { name: 'Reorder Name contains a' })
+		const grip = screen.getByRole('button', { name: 'Move Name contains a' })
 
 		expect(grip).toHaveAccessibleDescription(/To pick up an item, press Space/)
 	})
@@ -220,7 +220,7 @@ describe('QueryBuilder keyboard move across groups (real browser)', () => {
 
 	const ids = (nodes: { id: string }[]) => nodes.map((node) => node.id)
 
-	const grip = (name: string) => screen.getByRole('button', { name: `Reorder ${name}` })
+	const grip = (name: string) => screen.getByRole('button', { name: `Move ${name}` })
 
 	const lift = async (name: string) => {
 		grip(name).focus()
@@ -355,7 +355,7 @@ describe('QueryBuilder keyboard move across groups (real browser)', () => {
 		expect(ids(value.children)).toEqual(['g', 'x', 'a'])
 
 		// y is the sole node of g now, so it shows no grip and does not leave.
-		expect(screen.queryByRole('button', { name: 'Reorder Name contains y' })).toBeNull()
+		expect(screen.queryByRole('button', { name: 'Move Name contains y' })).toBeNull()
 
 		await waitFor(() => expect(document.activeElement).toBe(grip('Name contains x')))
 

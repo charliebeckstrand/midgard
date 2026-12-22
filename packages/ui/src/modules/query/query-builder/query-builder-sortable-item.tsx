@@ -1,14 +1,10 @@
 'use client'
 
-import { ArrowUpDown } from 'lucide-react'
 import type { KeyboardEvent, ReactNode } from 'react'
-import { Button } from '../../../components/button'
-import { Icon } from '../../../components/icon'
 import type { MenuMoveItem } from '../../../components/menu/menu-move'
-import { MenuMove } from '../../../components/menu/menu-move'
+import { MenuMoveGrip } from '../../../components/menu/menu-move'
 import { dataAttr } from '../../../core/data-attr'
 import { useIntl } from '../../../primitives/intl/context'
-import { SortableGrip } from '../../../primitives/sortable/sortable-grip'
 import { sortableMessages } from '../../../primitives/sortable/sortable-messages'
 import type { useSortableItem } from '../../../primitives/sortable/use-sortable-item'
 import { k } from '../../../recipes/kata/query-builder'
@@ -20,7 +16,7 @@ const slots = k()
 export type QueryBuilderSortableItemProps = {
 	/** The id of the node. */
 	id: string
-	/** The name of the node, which labels its grip. */
+	/** The name of the node, which labels its grip and its move menu. */
 	label: string
 	disabled: boolean
 	/** Whether the grip shows. A group with one child has no order to change. */
@@ -42,10 +38,10 @@ export type QueryBuilderSortableItemProps = {
 
 /**
  * One node of a group that reorders: a grip before the rule or the nested
- * group, and a move menu after it. The grip is the only drag activator, so the
- * controls of the rule do not start a drag and a touch on the rule scrolls. The
- * grip also takes the reorder keys. The move menu is the path of the drag with
- * one pointer and no drag (WCAG 2.2 SC 2.5.7).
+ * group. The grip is the only drag activator, so the controls of the rule do not
+ * start a drag and a touch on the rule scrolls. The grip also takes the reorder
+ * keys. A press on it opens the move menu, the path of the drag with one
+ * pointer and no drag (WCAG 2.2 SC 2.5.7).
  *
  * The node renders the same markup before and after the dnd-kit layer loads.
  * Until then, the keys and the menu move the node, and a pointer starts no
@@ -84,7 +80,7 @@ export function QueryBuilderSortableItem({
 			className={slots.sortable.base}
 		>
 			{handle && (
-				<SortableGrip
+				<MenuMoveGrip
 					data-slot="query-reorder-handle"
 					aria-describedby={describedBy}
 					sortable={{
@@ -98,27 +94,14 @@ export function QueryBuilderSortableItem({
 								},
 						dragging: lifted || dragging,
 					}}
-					label={intl.formatMessage(sortableMessages.reorderHandle, { item: label })}
+					label={intl.formatMessage(sortableMessages.moveHandle, { item: label })}
+					read={() => readMoves(id)}
 					size="sm"
 					disabled={disabled}
 					className={k({ held: lifted }).sortable.handle}
 				/>
 			)}
 			<div className={slots.sortable.node}>{children}</div>
-			{handle && (
-				<MenuMove read={() => readMoves(id)}>
-					<Button
-						variant="bare"
-						type="button"
-						data-slot="query-move-menu"
-						aria-label={intl.formatMessage(sortableMessages.moveHandle, { item: label })}
-						disabled={disabled}
-						className={slots.sortable.menu}
-					>
-						<Icon icon={ArrowUpDown} />
-					</Button>
-				</MenuMove>
-			)}
 		</div>
 	)
 }

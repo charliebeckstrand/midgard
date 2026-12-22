@@ -5,9 +5,9 @@ import { List, ListItem, ListLabel } from '../../components/list'
 import { expectAnnouncement, renderUI } from '../helpers'
 
 /**
- * A pointer moves a row of a list with clicks only, from the move menu of the
- * row (WCAG 2.2 SC 2.5.7). It runs in a real browser, because the name of the
- * button comes from the accessible name of the browser: the hidden word "Move"
+ * A pointer moves a row of a list with clicks only, from the move menu of its
+ * handle (WCAG 2.2 SC 2.5.7). It runs in a real browser, because the name of the
+ * handle comes from the accessible name of the browser: the hidden word "Move"
  * and then the name of the row, which must leave out that word.
  */
 
@@ -58,7 +58,7 @@ function Tasks({
 }
 
 describe('the move menu of a list row (real browser)', () => {
-	it('names the button after the row alone', async () => {
+	it('names the handle after the row alone', async () => {
 		renderUI(<Tasks onReorder={vi.fn()} />)
 
 		await expect
@@ -78,7 +78,7 @@ describe('the move menu of a list row (real browser)', () => {
 		await expectAnnouncement('Alpha moved to position 2 of 3', 'assertive')
 	})
 
-	it('moves a row with clicks only, and keeps the focus on its button', async () => {
+	it('moves a row with clicks only, and keeps the focus on its handle', async () => {
 		const onReorder = vi.fn()
 
 		renderUI(<Tasks onReorder={onReorder} />)

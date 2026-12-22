@@ -9,19 +9,17 @@ import {
 	ChevronLeft,
 	ChevronRight,
 	ChevronUp,
-	EllipsisVertical,
 } from 'lucide-react'
-import { IconButton } from '../../components/icon-button'
 import type { MenuMoveItem } from '../../components/menu/menu-move'
-import { MenuMove } from '../../components/menu/menu-move'
+import { MenuMoveGrip } from '../../components/menu/menu-move'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { useDashboardActions } from './context'
 import { dashboardMessages } from './dashboard-messages'
-import type { DashboardTileStep } from './types'
+import type { DashboardTileDrag, DashboardTileStep } from './types'
 
-/** The label and the glyph of each item of the menu. */
+/** The label and the glyph of each item of the move menu. */
 const ITEMS = {
 	left: { label: sortableMessages.moveLeft, icon: <Glyph icon={ChevronLeft} /> },
 	right: { label: sortableMessages.moveRight, icon: <Glyph icon={ChevronRight} /> },
@@ -49,31 +47,43 @@ const ITEMS = {
 const isMove = (step: DashboardTileStep) =>
 	step === 'left' || step === 'right' || step === 'up' || step === 'down'
 
-/** Props for {@link DashboardTileMenu}. @internal */
-export type DashboardTileMenuProps = {
+/** Props for {@link DashboardTileGrip}. @internal */
+export type DashboardTileGripProps = {
 	/** The id of the tile. */
 	id: string
-	/** The name of the tile, for the name of the button. */
+	/** The name of the tile, for the name of the grip. */
 	label: string
-	/** The class of the button, such as the floating form on a tile with no header row. */
+	/** The drag bindings and the lift keys of the tile. */
+	grip: DashboardTileDrag['grip']
+	/** Whether a drag or a keyboard lift holds the tile. */
+	dragging: boolean
+	/** The class of the grip, such as the floating form on a tile with no header row. */
 	className?: string
 }
 
 /**
- * The menu of a tile in edit mode: a single-pointer path, with no drag, to
- * each move and each resize of the tile (WCAG 2.2 SC 2.5.7). The grip and the
- * splitters stay the drag paths, and the arrow keys stay the keyboard paths.
+ * The grip of a tile in edit mode. It is the only part of the tile that starts a
+ * drag, so the rest of the card keeps touch scrolling. With the keyboard, Space
+ * lifts the tile, each arrow key commits one step, and Space or Enter drops it.
  *
- * The menu reads the board when it opens, and it offers only the steps that
+ * A press with no drag, or Enter, opens a menu with each move and each resize of
+ * the tile, the path with one pointer and no drag (WCAG 2.2 SC 2.5.7). The
+ * menu reads the board when it opens, and it offers only the steps that
  * change the board, as the move menus of `Grid` do. The moves come first, and
  * a separator divides them from the size steps. A tile that can neither move
  * nor resize shows one disabled "No change" item. Each step commits at once,
  * and the live region tells the new place or the new span. The focus then goes
- * back to the button, so the next step is one press away.
+ * back to the grip, so the next step is one press away.
  *
  * @internal
  */
-export function DashboardTileMenu({ id, label, className }: DashboardTileMenuProps) {
+export function DashboardTileGrip({
+	id,
+	label,
+	grip,
+	dragging,
+	className,
+}: DashboardTileGripProps) {
 	const intl = useIntl()
 
 	const { tileSteps, stepTile } = useDashboardActions()
@@ -93,13 +103,15 @@ export function DashboardTileMenu({ id, label, className }: DashboardTileMenuPro
 	}
 
 	return (
-		<MenuMove read={read} empty={intl.formatMessage(dashboardMessages.noStep)}>
-			<IconButton
-				data-slot="dashboard-tile-menu"
-				aria-label={intl.formatMessage(dashboardMessages.arrange, { label })}
-				icon={EllipsisVertical}
-				className={className}
-			/>
-		</MenuMove>
+		<MenuMoveGrip
+			data-slot="dashboard-handle"
+			sortable={{ ...grip, dragging }}
+			read={read}
+			empty={intl.formatMessage(dashboardMessages.noStep)}
+			onKeyDown={grip.onKeyDown}
+			onBlur={grip.onBlur}
+			label={intl.formatMessage(sortableMessages.moveHandle, { item: label })}
+			className={className}
+		/>
 	)
 }

@@ -12,7 +12,6 @@ import {
 	Kanban,
 	KanbanCard,
 	KanbanCardHandle,
-	KanbanCardMenu,
 	KanbanCardSkeleton,
 	KanbanColumn,
 	KanbanColumnBody,
@@ -160,8 +159,8 @@ export const dataComplexCases: readonly Case[] = [
 		],
 	},
 	{
-		// The editor with reorder on: a drag grip and a move menu beside each of the
-		// two rules. The menu moves a rule with one pointer and no drag (WCAG 2.2 SC 2.5.7).
+		// The editor with reorder on: a drag grip beside each of the two rules, which
+		// also opens a move menu. The menu moves a rule with one pointer and no drag (WCAG 2.2 SC 2.5.7).
 		name: 'query builder reorder',
 		element: (
 			<QueryBuilder
@@ -246,7 +245,6 @@ export const dataComplexCases: readonly Case[] = [
 								<KanbanCard key={load.id} value={load.id} aria-label={load.code}>
 									<KanbanCardHandle />
 									<span>{load.customer}</span>
-									<KanbanCardMenu />
 								</KanbanCard>
 							))}
 						</KanbanColumnBody>
