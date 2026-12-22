@@ -181,6 +181,8 @@ type GridScrollRegionProps = {
 	grouped: boolean
 	/** Whether the body is a window. A flat master-detail or grouped body clears the native scroll anchor after a clamp (see {@link useGridClampAnchor}). A windowed one turns the native scroll anchor off (see `k.sticky.wrapper.windowed`). */
 	virtualized: boolean
+	/** Whether the rows of a flat window differ in height, so the window measures each row and turns the native scroll anchor off. */
+	mixed: boolean
 	/**
 	 * Whether the wrapper is a tab stop while it overflows ({@link useScrollRegion}).
 	 * It is `true` when no keyboard cursor moves through the rows. Without it, a
@@ -207,6 +209,7 @@ export function GridScrollRegion({
 	expandable,
 	grouped,
 	virtualized,
+	mixed,
 	keyboardScroll,
 	children,
 }: GridScrollRegionProps) {
@@ -236,7 +239,7 @@ export function GridScrollRegion({
 			className={cn(
 				k.sticky.wrapper.base,
 				keyboardScroll && k.sticky.wrapper.focus,
-				itemBody && virtualized && k.sticky.wrapper.windowed,
+				virtualized && (itemBody || mixed) && k.sticky.wrapper.windowed,
 				fillHeight && k.sticky.wrapper.fill,
 			)}
 			style={capStyle(maxHeight)}

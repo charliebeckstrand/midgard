@@ -296,8 +296,10 @@ type GridWindowBodyProps<T> = Omit<GridItemRowContext<T>, 'motions'> & {
 /**
  * The Grid body over a window. It renders only the items of its source in view
  * plus overscan (see `gridItems`), and gives their order to the cursor. A
- * flat body assumes one row height. Every other body measures each row, because
- * a group header, a leaf, a total, and a detail panel do not share one height.
+ * flat body assumes one row height until two of its rows differ (see
+ * `useGridRowHeight`), and then it measures each row. Every other body measures
+ * each row, because a group header, a leaf, a total, and a detail panel do not
+ * share one height.
  *
  * @remarks A closed group or panel gives no items. A close keeps the rows of
  * the group or panel in view as items until their reveal lands. Each takes a
@@ -350,6 +352,10 @@ export function GridWindowBody<T>({
 
 	const flat = applied.kind === 'flat'
 
+	const { mixed, ...windowOptions } = virtualize
+
+	const measured = !flat || mixed
+
 	// The open items, which the cursor walks. They build only when the applied
 	// source changes, so a motion that starts or lands builds no new order. A
 	// flat body builds no item list (see `flatItemList`).
@@ -368,7 +374,7 @@ export function GridWindowBody<T>({
 		return itemList(gridItems(applied, { keepCollapsed: false, motions }))
 	}, [applied, motions, openItems])
 
-	const gridWindow = useGridWindow(list, { ...virtualize, measured: !flat }, record, {
+	const gridWindow = useGridWindow(list, { ...windowOptions, measured }, record, {
 		motions,
 		release,
 		retain,
@@ -431,7 +437,7 @@ export function GridWindowBody<T>({
 				if (!item) return null
 
 				return renderItemRow(item, rendered, {
-					ref: flat ? undefined : gridWindow.measureRef,
+					ref: measured ? gridWindow.measureRef : undefined,
 					'data-index': virtualItem.index,
 				})
 			}}

@@ -256,7 +256,8 @@ export const k = {
 			// A print renders each row (see `Grid`), so the region drops its cap and
 			// its scroll, the inline `maxHeight` included.
 			base: 'overflow-auto scrollbar-gutter-stable min-h-0 print:overflow-visible print:max-h-none!',
-			// The scroller of a windowed master-detail or grouped body. The start anchor
+			// The scroller of a window that measures each row: a master-detail body, a
+			// grouped body, or a flat body with rows of mixed height. The start anchor
 			// of the window holds the rows in view, so the native scroll anchor stands
 			// down (see `useGridWindow`).
 			windowed: '[overflow-anchor:none]',

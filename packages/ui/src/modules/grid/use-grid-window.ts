@@ -37,6 +37,8 @@ export type GridWindowOptions = {
 	 * scroll height that those rows give after hydration.
 	 */
 	pitch: string | undefined
+	/** Whether the rows of a flat body differ in height, so its window measures each row. */
+	mixed: boolean
 	overscan: number
 	/**
 	 * Re-fits the columns once the window's rows render, for the fit that had no
@@ -179,8 +181,9 @@ export function gridWindowView(
  * @remarks A `measured` window caches each measured height against the item
  * key. Before a row measures, a closing row guesses the height that it had in
  * view, so its new key moves no row. Every other row guesses `estimateSize`. A
- * window that does not measure, the window of a flat body, assumes the uniform
- * `estimateSize` for each row, and it keys each row by its index. The scroll
+ * window that does not measure, the window of a flat body whose rows share one
+ * height, assumes `estimateSize` for each row, and it keys each row by its
+ * index. The scroll
  * margin and the paddings come from {@link useGridWindowOffsets}, and the
  * columns fit again through {@link useGridFitRenderedRows}.
  *
@@ -193,7 +196,7 @@ export function gridWindowView(
  * flat body is the index of its item. Each row carries its index as
  * `data-index`.
  *
- * The scroller of a windowed master-detail or grouped body has
+ * The scroller of a measured window has
  * `overflow-anchor: none` (see `k.sticky.wrapper.windowed`), so the start anchor is
  * the only correction. The native scroll anchoring of the browser can keep a
  * stale correction after a clamp at the scroll end. A panel that opens there
@@ -203,7 +206,7 @@ export function gridWindowView(
  */
 export function useGridWindow<I extends WindowItem>(
 	list: GridItemList<I>,
-	options: GridWindowOptions & { measured: boolean },
+	options: Omit<GridWindowOptions, 'mixed'> & { measured: boolean },
 	recordRef: RefObject<GridWindowRecord>,
 	closing: GridWindowClosing,
 ) {
