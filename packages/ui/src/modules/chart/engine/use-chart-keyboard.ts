@@ -550,6 +550,8 @@ type ChartKeyboard = {
  * in the category.
  * The frame passes the click callback of the chart through it. A cursor on a
  * reference line, or no cursor, calls nothing.
+ * @param onStep - Called with `true` on each key that moves the cursor, before
+ * the cursor writes its readout. Called with `false` when the cursor goes. The frame clears the emphasis of the pointer through it.
  * @internal
  */
 export function useChartKeyboard(
@@ -561,6 +563,7 @@ export function useChartKeyboard(
 	onRead?: (index: number, series: number | null, stop: number) => void,
 	onReadReference?: (reference: number) => void,
 	onActivate?: (index: number, press: ChartPress, stop: number) => void,
+	onStep?: (onStop: boolean) => void,
 ): ChartKeyboard {
 	const [cursor, setCursor] = useState<ChartCursor | null>(null)
 
@@ -575,11 +578,15 @@ export function useChartKeyboard(
 	// series removed, the tooltip unmounted), so no stale dim, crosshair, or
 	// readout lingers with no way to clear it (a blur never fires). The cursor gate
 	// keeps this from clearing a hover the pointer owns.
+	const letGo = useEffectEvent(() => onStep?.(false))
+
 	useEffect(() => {
 		if (!active) {
 			setActiveSeries(null)
 
 			if (cursor !== null) {
+				letGo()
+
 				store.set(null, null)
 
 				setCursor(null)
@@ -655,7 +662,11 @@ export function useChartKeyboard(
 			? { index: cursorIndex(stop.live, targets), series: stop.series, stop: stop.live.value }
 			: null
 
-	const { leave, onBlur } = usePlotTabStop(cursor !== null, () => applyCursor(null))
+	const { leave, onBlur } = usePlotTabStop(cursor !== null, () => {
+		onStep?.(false)
+
+		applyCursor(null)
+	})
 
 	// Reports what a key moved the cursor onto. A band step slides a parked rule
 	// along with the cursor, and the rule reads the same at each band, so only the
@@ -707,6 +718,8 @@ export function useChartKeyboard(
 		}
 
 		event.preventDefault()
+
+		onStep?.(true)
 
 		// The first arrow enters at the first point rather than stepping past it;
 		// Home / End are absolute jumps and place directly.

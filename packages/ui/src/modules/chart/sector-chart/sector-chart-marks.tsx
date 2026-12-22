@@ -1,17 +1,16 @@
 'use client'
 
 import { animate } from 'motion'
-import type { CSSProperties, MouseEvent, PointerEvent } from 'react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useIsPresent } from 'motion/react'
+import type { CSSProperties, ReactNode } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '../../../core/cn'
-import { useHoverAcrossScroll } from '../../../hooks/use-hover-across-scroll'
+import { createContext } from '../../../core/create-context'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
 import type { PlotPaint } from '../../../plot/color/paint'
 import { fillClass, labelInk, rawColor } from '../../../plot/color/paint'
 import type { ChartPress } from '../../../plot/press'
-import { clickPress, tapPress } from '../../../plot/press'
 import * as m from '../../../primitives/motion/motion-elements'
-import { useTouchTap } from '../../../primitives/touch/use-touch-tap'
 import { k } from '../../../recipes/kata/chart'
 import { MARK_GAP, TICK_CHAR_WIDTH } from '../engine/chart-constants'
 import type { PieSlice, PieSlicesOptions } from '../engine/chart-geometry/pie'
@@ -26,11 +25,11 @@ import {
 import { seriesGroupClass } from '../engine/chart-series'
 import { textureClass, textureStyle } from '../engine/chart-texture-defs'
 import type { ChartTooltipTrigger } from '../engine/chart-tooltip'
-import { useChartActions, useChartHoverStore, useChartSeriesEmphasis } from '../engine/context'
+import { markTarget, useChartSeriesEmphasis } from '../engine/context'
 import type { ChartMarkEntry } from '../engine/use-chart-entry'
 import { handOffExit, mountsAtRest, useChartMarkEntry } from '../engine/use-chart-entry'
-import { useChartHoverWriter } from '../engine/use-chart-hover-writer'
-import { toFrame } from '../engine/use-chart-pointer'
+import type { ChartHitTest, ChartPins } from '../engine/use-chart-pointer'
+import { toFrame, useChartPointer } from '../engine/use-chart-pointer'
 import { useSliceReflowed } from './use-sector-chart-slice-reflowed'
 
 /** One placed segment label: its slice and resolved text. @internal */
@@ -345,23 +344,108 @@ function drawingPoint(svg: SVGSVGElement, clientX: number, clientY: number) {
 
 /**
  * The slice that a node under the pointer belongs to, or `null` off the slices.
- * Each child of `wedges` is the group of one slice, in the order of `slices`,
- * and holds its hit wedge and its visible slice.
+ * Each slice of `layer` has one group, in the order of `slices`, which holds its
+ * hit wedge and its visible slice.
  *
  * @internal
  */
 function sliceAt(
-	wedges: SVGGElement | null,
+	layer: SVGGElement | null,
 	slices: PieSlice[],
 	node: Element | null,
 ): PieSlice | null {
 	const group = node?.closest(
 		'[data-slot="chart-slice-hit"], [data-slot="chart-slice"]',
-	)?.parentNode
+	)?.parentElement
 
-	if (!wedges || !group || group.parentNode !== wedges) return null
+	if (!group || !layer?.contains(group)) return null
 
-	return slices[Array.prototype.indexOf.call(wedges.children, group)] ?? null
+	return slices[Array.prototype.indexOf.call(group.parentElement?.children, group)] ?? null
+}
+
+/**
+ * Takes the slices on screen, for the hit test of {@link SectorHitLayer}. The
+ * marks call it at the mount and at each frame of a morph. It is a context, so
+ * the layer takes the marks as a stable element, and a report does not render
+ * them again.
+ *
+ * @internal
+ */
+const [SectorDrawContext, useSectorDraw] = createContext<(slices: PieSlice[]) => void>('SectorDraw')
+
+/** Props for {@link SectorHitLayer}. @internal */
+type SectorHitLayerProps = {
+	/**
+	 * How the tooltip opens: tracked on `'hover'`, pinned by a click on
+	 * `'click'`. A second click of the same slice closes a pinned readout.
+	 */
+	trigger: ChartTooltipTrigger
+	/**
+	 * Reports a click on a slice by data index: the plumbing behind the pie's
+	 * public `onCategoryClick`. Rides either trigger (after the `'click'`
+	 * trigger's own pin/dismiss). A touch reports from its tap, and pins nothing.
+	 * The press names the input.
+	 */
+	onIndexClick?: (index: number, press: ChartPress) => void
+	/** The slices that a click can pin ({@link ChartPins}). */
+	pins: () => ChartPins
+	children: ReactNode
+}
+
+/**
+ * The layer of a pie that takes the pointer, around the marks. It stays mounted
+ * while an animated pie replaces its marks for new data, so a pinned readout
+ * lives through the change.
+ *
+ * @internal
+ */
+export function SectorHitLayer({ trigger, onIndexClick, pins, children }: SectorHitLayerProps) {
+	// The slices on screen. The state is here and not in the chart, so a frame of
+	// a morph renders this layer and the marks alone.
+	const [drawn, setDrawn] = useState<PieSlice[]>([])
+
+	const layer = useRef<SVGGElement>(null)
+
+	// The DOM names the slice under the pointer, so the hit wedges and the drawn
+	// slices of a morph are the hit test. With no event, the node is the one at
+	// the point, as the map reads it.
+	const hitTest = useCallback<ChartHitTest>(
+		(clientX, clientY, node) => {
+			const slice = sliceAt(
+				layer.current,
+				drawn,
+				node ?? document.elementFromPoint(clientX, clientY),
+			)
+
+			const svg = layer.current?.ownerSVGElement
+
+			if (slice === null || !svg) return null
+
+			return {
+				point: drawingPoint(svg, clientX, clientY),
+				index: slice.index,
+				target: markTarget({ series: slice.index, datum: null }),
+			}
+		},
+		[drawn],
+	)
+
+	// Each point of the slices reads a slice, so their class alone carries the
+	// cursor.
+	const handlers = useChartPointer({
+		ref: layer,
+		hitTest,
+		trigger,
+		snaps: true,
+		onIndexClick,
+		pins,
+	})
+
+	return (
+		<g ref={layer} data-slot="chart-slices" {...handlers}>
+			<SectorDrawContext value={setDrawn}>{children}</SectorDrawContext>
+		</g>
+	)
 }
 
 /** Shared shape for the static and animated slice renderers. @internal */
@@ -381,20 +465,8 @@ type SectorChartMarksProps = {
 	fills?: (string | undefined)[]
 	/** Whether the `texture` prop is on, so tiles paint in every mode, not only forced-colors / print. */
 	textureActive?: boolean
-	/**
-	 * How the tooltip opens: tracked on `'hover'`, pinned by a click on
-	 * `'click'`. A pinning click gives each slice a pointer cursor and toggles the
-	 * readout off on a second click of the same slice.
-	 * @defaultValue 'hover'
-	 */
-	trigger?: ChartTooltipTrigger
-	/**
-	 * Reports a click on a slice by data index: the plumbing behind the pie's
-	 * public `onCategoryClick`. Rides either trigger (after the `'click'`
-	 * trigger's own pin/dismiss) and gives the slices a pointer cursor. A touch
-	 * reports from its tap, and pins nothing. The press names the input.
-	 */
-	onIndexClick?: (index: number, press: ChartPress) => void
+	/** Whether a click on a slice does something, which gives the slices a pointer cursor. */
+	clickable?: boolean
 }
 
 /**
@@ -426,20 +498,11 @@ export function SectorChartMarks({
 	selected = null,
 	fills,
 	textureActive = false,
-	trigger = 'hover',
-	onIndexClick,
+	clickable = false,
 }: SectorChartMarksProps) {
-	// The store, not a subscription: the slices write the hover and read the shown
-	// index only in a click, so a pointer move does not render them.
-	const hoverStore = useChartHoverStore()
-
-	const { write, isTaken, release } = useChartHoverWriter()
-
 	// The frame's series emphasis, the same channel the legend hover drives. A
 	// hovered slice isolates itself and recedes the rest, as its legend chip does.
 	const emphasis = useChartSeriesEmphasis()
-
-	const { focusSeries: setSeriesFocus, targetMenu } = useChartActions()
 
 	const sweepId = useId()
 
@@ -458,72 +521,18 @@ export function SectorChartMarks({
 
 	const sweep = useRef<SVGCircleElement>(null)
 
-	const click = trigger === 'click'
+	// The slices of old data stay for their un-sweep. Their indexes are not those
+	// of the new data, so the pointer reads none of them.
+	const present = useIsPresent()
 
-	const clickable = click || onIndexClick !== undefined
+	const reportDrawn = useSectorDraw()
 
-	// Whether the pointer is over the slices.
-	const inside = useRef(false)
-
-	// The slice groups, so the scroll rescue can name the slice under the pointer.
-	const wedges = useRef<SVGGElement>(null)
-
-	// The slice that the last press landed on, which a tap reports.
-	const pressed = useRef<number | null>(null)
-
-	// A touch activates from its tap, and a mouse or a pen from its click. A
-	// touch reads nothing from the pie: it opens no readout and isolates no slice.
-	const touch = useTouchTap((_x, _y, count) => {
-		if (pressed.current !== null) onIndexClick?.(pressed.current, tapPress(count))
-	})
-
-	// A scroll slides the pie under a still pointer and fires no pointer event.
-	// The rescue hides the readout and the isolation while the page moves. When
-	// the page settles, it reads the slice under the pointer off the DOM, as the
-	// map does. A pinned readout keeps its place, so the rescue runs under the
-	// hover trigger only. A readout that the keyboard took stays.
-	useHoverAcrossScroll(
-		!click,
-		() => {
-			if (!inside.current || isTaken()) return
-
-			release()
-
-			setSeriesFocus(null)
-		},
-		(clientX, clientY) => {
-			if (!inside.current || isTaken()) return
-
-			const slice = sliceAt(wedges.current, slices, document.elementFromPoint(clientX, clientY))
-
-			const svg = wedges.current?.ownerSVGElement
-
-			if (slice === null || !svg) return
-
-			write(slice.index, drawingPoint(svg, clientX, clientY))
-
-			setSeriesFocus(slice.index)
-		},
-	)
+	useLayoutEffect(() => {
+		reportDrawn(present ? slices : [])
+	}, [present, reportDrawn, slices])
 
 	return (
-		<g
-			data-slot="chart-slices"
-			// Leaving the pie clears the isolation whichever way the tooltip opens; the
-			// hover-tracked readout clears with it, a click-pinned one stays put. A
-			// touch opened neither, so its leave clears nothing.
-			onPointerLeave={(event) => {
-				if (event.pointerType === 'touch') return
-
-				inside.current = false
-
-				if (!click && isTaken()) return
-
-				setSeriesFocus(null)
-
-				if (!click) release()
-			}}
-		>
+		<>
 			{animate && (
 				<mask id={sweepId}>
 					{/* The circle's stroke starts at 3 o'clock; the group turns it to 12. */}
@@ -550,87 +559,9 @@ export function SectorChartMarks({
 				</mask>
 			)}
 
-			<g ref={wedges} mask={animate ? `url(#${sweepId})` : undefined}>
+			<g mask={animate ? `url(#${sweepId})` : undefined}>
 				{slices.map((slice) => {
 					const look = sliceFill(paints[slice.index], fills?.[slice.index], textureActive)
-
-					// Anchor the readout at the pointer within the SVG; the click branch
-					// toggles: a second click of the shown slice clears it. A click also
-					// reports through `onIndexClick` on either trigger, after the toggle,
-					// so one gesture drives both the readout and the consumer's activation.
-					const at = (event: PointerEvent<SVGPathElement> | MouseEvent<SVGPathElement>) => {
-						const svg = event.currentTarget.ownerSVGElement
-
-						if (!svg) return
-
-						write(slice.index, drawingPoint(svg, event.clientX, event.clientY))
-					}
-
-					const activate = (event: MouseEvent<SVGPathElement>) =>
-						onIndexClick?.(slice.index, clickPress(event))
-
-					// A mouse or a pen that points a slice isolates it either way the tooltip
-					// opens; the hover trigger also tracks the readout onto it.
-					const emphasize = () => setSeriesFocus(slice.index)
-
-					// A right-click or a touch hold on a slice targets the menu at it.
-					const onContextMenu = () => targetMenu(slice.index)
-
-					// The slice that a touch press lands on, which its tap reports.
-					const press = (event: PointerEvent<SVGPathElement>) => {
-						pressed.current = slice.index
-
-						touch.onPointerDown(event)
-					}
-
-					const handlers = click
-						? {
-								onContextMenu,
-								onPointerDown: press,
-								onPointerUp: touch.onPointerUp,
-								onPointerCancel: touch.onPointerCancel,
-								onPointerMove: touch.onPointerMove,
-								onTouchEnd: touch.onTouchEnd,
-								// A tap only activates. Its click is canceled, so it does not pin
-								// the readout.
-								onClick: (event: MouseEvent<SVGPathElement>) => {
-									if (touch.fromTouch(event)) return
-
-									if (hoverStore.get().index === slice.index) write(null, null)
-									else at(event)
-
-									activate(event)
-								},
-								onPointerEnter: (event: PointerEvent<SVGPathElement>) => {
-									if (event.pointerType !== 'touch') emphasize()
-								},
-							}
-						: {
-								onContextMenu,
-								...(onIndexClick && {
-									onPointerDown: press,
-									onPointerUp: touch.onPointerUp,
-									onPointerCancel: touch.onPointerCancel,
-									onClick: (event: MouseEvent<SVGPathElement>) => {
-										if (!touch.fromTouch(event)) activate(event)
-									},
-									onTouchEnd: touch.onTouchEnd,
-								}),
-								onPointerEnter: (event: PointerEvent<SVGPathElement>) => {
-									if (event.pointerType === 'touch') return
-
-									inside.current = true
-
-									write(slice.index, slice.centroid)
-
-									emphasize()
-								},
-								onPointerMove: (event: PointerEvent<SVGPathElement>) => {
-									touch.onPointerMove(event)
-
-									if (event.pointerType !== 'touch') at(event)
-								},
-							}
 
 					return (
 						<g key={slice.index} className={sliceGroupClass(emphasis, slice.index, selected)}>
@@ -645,7 +576,6 @@ export function SectorChartMarks({
 								fill="none"
 								pointerEvents="all"
 								className={cn(clickable && 'cursor-pointer')}
-								{...handlers}
 							/>
 
 							<path
@@ -653,12 +583,11 @@ export function SectorChartMarks({
 								d={slice.d}
 								{...look}
 								className={cn(look.className, clickable && 'cursor-pointer')}
-								{...handlers}
 							/>
 						</g>
 					)
 				})}
 			</g>
-		</g>
+		</>
 	)
 }

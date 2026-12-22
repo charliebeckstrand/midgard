@@ -19,7 +19,8 @@ import type { ChartReadout, ChartReadoutNote, ChartReadoutSource } from './types
  * How the tooltip is summoned: `'hover'` tracks the pointer, the default.
  * `'click'` pins the readout to a click, and gives the plot a pointer cursor to
  * read as clickable. It dismisses on a second click in the same category, on
- * any series.
+ * any series. New data, a legend toggle, or a resize can move the pinned
+ * category. The readout then goes with it, and closes when nothing draws there.
  */
 export type ChartTooltipTrigger = 'hover' | 'click'
 
@@ -276,8 +277,9 @@ export function ChartTooltip({
 	// pointed frame pays the build once and every later move reads it back.
 	const readout = hovered === null ? null : source()
 
-	// A pinned readout keeps its index when the data shrinks under it. An index
-	// past the categories reads nothing, so the tooltip closes.
+	// In the render of new data, the hover still holds the index of the old data.
+	// The hit layer corrects it after that render. An index past the categories
+	// reads nothing until then.
 	const index =
 		readout !== null && hovered !== null && hovered < readout.categories.length ? hovered : null
 

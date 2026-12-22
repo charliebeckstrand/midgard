@@ -483,6 +483,8 @@ export type CartesianChart = CartesianDrawing & {
 	formatCategory: (category: string) => string
 	/** Formats a value with its axis's formatter: the readout, labels, and reference rules share it. */
 	formatAxisValue: (value: number, axis: ChartValueAxisId) => string
+	/** The raw category of each datum, which names it to a click and to a pinned readout. */
+	rawCategories: readonly string[]
 	/**
 	 * The consumer's `onCategoryClick` resolved to the hit layer's index-based
 	 * contract, or `undefined` when unset. Pass it to {@link ChartHitArea}'s
@@ -1147,6 +1149,7 @@ export function useChartCartesian<T>(
 		callouts,
 		formatCategory,
 		formatAxisValue,
+		rawCategories,
 		onBandClick,
 		selected,
 		prepaint,
