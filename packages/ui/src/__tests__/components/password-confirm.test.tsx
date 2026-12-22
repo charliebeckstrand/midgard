@@ -226,7 +226,7 @@ describe('PasswordConfirm partial confirmation', () => {
 
 		const [, reveal] = screen.getAllByRole('button', { name: 'Show password' })
 
-		await user.click(present(reveal))
+		await user.click(present(reveal, 'reveal button'))
 
 		expect(confirm).toHaveAttribute('type', 'text')
 
