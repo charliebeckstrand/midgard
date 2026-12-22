@@ -5,11 +5,11 @@ export const sample: JsonValue = {
 	name: 'Mia Chen',
 	active: true,
 	meta: null,
-	tags: ['engineer', 'manager'],
+	tags: ['developer', 'platform'],
 	address: {
-		city: 'Riverton',
-		zip: '10042',
-		geo: { lat: 51.507, lng: -0.127 },
+		city: 'Portland',
+		zip: '97205',
+		geo: { lat: 45.515, lng: -122.679 },
 	},
 	orders: [
 		{ id: 1, total: 19.99, shipped: true },

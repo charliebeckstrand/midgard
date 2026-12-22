@@ -7,11 +7,14 @@ import {
 	KanbanColumnHeader,
 	KanbanColumnTitle,
 } from 'ui/modules/kanban'
+import { useIntl } from 'ui/primitives/intl'
 import { Text } from 'ui/text'
 import type { Load } from './loads.ts'
 import { columns } from './loads.ts'
 
 export default function ReadOnly() {
+	const { formatNumber } = useIntl()
+
 	return (
 		<Kanban columns={columns} getKey={(load: Load) => load.id} aria-label="Load board">
 			{columns.map((column) => (
@@ -28,6 +31,9 @@ export default function ReadOnly() {
 								<Text className="font-medium">{load.code}</Text>
 								<Text tone="muted" className="line-clamp-2">
 									{load.customer}
+								</Text>
+								<Text tone="muted" size="xs">
+									{formatNumber(load.weight, { style: 'unit', unit: 'pound' })}
 								</Text>
 							</KanbanCard>
 						))}
