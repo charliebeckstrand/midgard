@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import type { LightboxPhoto } from '../../components/lightbox'
 import { Lightbox, LightboxTrigger } from '../../components/lightbox'
+import { SWIPE_EDGE_RESISTANCE } from '../../components/lightbox/lightbox-utilities'
 import { frames, getSlot, present, renderUI, screen } from '../helpers'
 import { press } from './helpers/drag'
 import { holdTweens, waitForNoTween } from './helpers/motion-frame'
@@ -296,6 +297,109 @@ describe('Lightbox press lifecycle (real browser)', () => {
 		fire('pointerup', 0, 60, 1000)
 
 		for (const tween of slide) tween.play()
+	})
+
+	it('holds the photo when a press catches the slide back from the edge of the first photo', async () => {
+		await open()
+
+		const painted = () => new DOMMatrix(getComputedStyle(track()).transform).m41
+
+		fire('pointerdown', 0, 0, 0)
+
+		fire('pointermove', 200, 0, 500)
+
+		// No photo is before the first one, so the track moves less than the finger, and the lift
+		// slides it back. The slide holds near its start.
+		await holdTweens(() => document.getAnimations(), 0.1, {
+			during: async () => fire('pointerup', 200, 0, 1000),
+		})
+
+		fire('pointerdown', 0, 0, 1500)
+
+		const caught = painted()
+
+		expect(caught).toBeGreaterThan(20)
+
+		fire('pointermove', 10, 0, 2000)
+
+		expect(painted()).toBeCloseTo(caught + 10 * SWIPE_EDGE_RESISTANCE, 1)
+
+		// The finger takes the track back past its rest by 10 px, toward the photo after it. The lift
+		// reads the same travel, so it does not step.
+		const back = -(caught / SWIPE_EDGE_RESISTANCE) - 10
+
+		fire('pointermove', back, 0, 2500)
+
+		expect(painted()).toBeCloseTo(-10, 1)
+
+		fire('pointerup', back, 0, 3000)
+
+		await settle()
+
+		expect(center()).toHaveAttribute('alt', 'Teal field')
+	})
+
+	it('holds the photo when a drag from a step button catches the slide back from the edge', async () => {
+		await open()
+
+		const painted = () => new DOMMatrix(getComputedStyle(track()).transform).m41
+
+		fire('pointerdown', 0, 0, 0)
+
+		fire('pointermove', 200, 0, 500)
+
+		await holdTweens(() => document.getAnimations(), 0.1, {
+			during: async () => fire('pointerup', 200, 0, 1000),
+		})
+
+		const next = screen.getByRole('button', { name: 'Next photo' })
+
+		const caught = painted()
+
+		expect(caught).toBeGreaterThan(20)
+
+		fire('pointerdown', 0, 0, 1500, { target: next })
+
+		fire('pointermove', 20, 0, 2000, { target: next })
+
+		expect(painted()).toBeCloseTo(caught + 20 * SWIPE_EDGE_RESISTANCE, 1)
+
+		fire('pointerup', 20, 0, 2500, { target: next })
+
+		await settle()
+	})
+
+	it('holds the photo when a drag from a step button catches the slide from the first photo', async () => {
+		await open()
+
+		await holdTweens(() => document.getAnimations(), 0.5, { during: async () => arrowRight() })
+
+		const next = screen.getByRole('button', { name: 'Next photo' })
+
+		const left = () => center().getBoundingClientRect().left
+
+		fire('pointerdown', 0, 0, 0, { target: next })
+
+		fire('pointermove', -20, 0, 500, { target: next })
+
+		expect(center()).toHaveAttribute('alt', 'Red barn')
+
+		const caught = left()
+
+		fire('pointermove', -30, 0, 1000, { target: next })
+
+		expect(left()).toBeCloseTo(caught - 10, 1)
+
+		const travel = new DOMMatrix(getComputedStyle(track()).transform).m41
+
+		// The landed photo comes in from the right, so the track is to the right of rest, less than a slot.
+		expect(travel).toBeGreaterThan(0)
+
+		expect(travel).toBeLessThan(stage().clientWidth)
+
+		fire('pointerup', -30, 0, 1500, { target: next })
+
+		await settle()
 	})
 
 	it('does not click a step button that a swipe starts and ends on', async () => {

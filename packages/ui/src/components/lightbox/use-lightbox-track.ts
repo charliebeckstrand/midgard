@@ -115,7 +115,10 @@ type Press = {
 	type: string
 	x: number
 	y: number
-	/** The travel that the track painted when the press started, in px. */
+	/**
+	 * The travel that the track painted when the press started, in px. From the
+	 * start of a swipe, it is the travel of a finger that paints the track there.
+	 */
 	base: number
 	/**
 	 * What the press does once it has an intent (see `resolveIntent`): `'swipe'`
@@ -619,6 +622,14 @@ export function useLightboxTrack(
 		if (press.current?.points.has(pointerId)) abandon()
 	}
 
+	// The part of a travel of the finger that the track follows. A swipe to the
+	// right shows the photo on the left, which is the photo before in a
+	// left-to-right line. It reads `index` after `interrupt`, which can land a
+	// slide and move it.
+	const share = useStableEvent((moved: number, rtl: boolean) =>
+		canStep(moved > 0 !== rtl ? -1 : 1) ? 1 : SWIPE_EDGE_RESISTANCE,
+	)
+
 	// A press with an intent (see `resolveIntent`) starts a swipe along the line or
 	// up and down. It reads the layout once, here, and never during the moves.
 	const begin = (current: Press, track: HTMLElement, event: PointerEvent<HTMLElement>) => {
@@ -648,6 +659,10 @@ export function useLightboxTrack(
 		}
 
 		current.rtl = isRtl(track)
+
+		// The finger goes on from the travel that paints the track where the press
+		// caught it, so the first move does not jump.
+		if (current.mode === 'swipe') current.base /= share(current.base, current.rtl)
 
 		swipedRef.current = true
 
@@ -747,11 +762,7 @@ export function useLightboxTrack(
 
 		const moved = current.base + dx
 
-		// A swipe to the right shows the photo on the left, which is the photo
-		// before in a left-to-right line.
-		const toward = moved > 0 !== current.rtl ? -1 : 1
-
-		travel.current = canStep(toward) ? moved : moved * SWIPE_EDGE_RESISTANCE
+		travel.current = moved * share(moved, current.rtl)
 
 		paint(track, travel.current)
 	}

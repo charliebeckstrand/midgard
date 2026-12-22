@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
 	dismissFrame,
 	dismisses,
+	panView,
 	parseMatrix,
 	placeBeside,
 	swipeStep,
@@ -127,5 +128,32 @@ describe('placeBeside', () => {
 		expect(placeBeside(photos, 2, { from: 0, to: 4 }, 1)).toBe(3)
 
 		expect(placeBeside(photos, 0, { from: 0, to: 2 }, 1)).toBe(1)
+	})
+})
+
+describe('panView', () => {
+	const stage = { width: 400, height: 400 }
+
+	const photo = { x: 0, y: 0, width: 400, height: 400 }
+
+	const pan = (view: Parameters<typeof panView>[0], dx: number, dy: number) =>
+		panView(view, dx, dy, photo, stage)
+
+	// At a scale of 2, the photo can move from -400 to 0 on each axis.
+	it('follows the finger inside the limits, and at a fraction of its travel past them', () => {
+		expect(pan({ scale: 2, x: -100, y: -300 }, 40, -40)).toEqual({ scale: 2, x: -60, y: -340 })
+
+		expect(pan({ scale: 2, x: -100, y: -300 }, 200, -200)).toEqual({ scale: 2, x: 30, y: -430 })
+	})
+
+	it('goes on from a view past the limits with no jump', () => {
+		const caught = { scale: 2, x: 30, y: -430 }
+
+		expect(pan(caught, 0, 0)).toEqual(caught)
+
+		expect(pan(caught, 10, -10)).toEqual({ scale: 2, x: 33, y: -433 })
+
+		// The finger takes back the 100px that it moved past each limit, and 10px more.
+		expect(pan(caught, -110, 110)).toEqual({ scale: 2, x: -10, y: -390 })
 	})
 })
