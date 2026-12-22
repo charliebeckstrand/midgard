@@ -34,6 +34,11 @@ type PdfViewerThumbnailListProps = {
 	 * message that there are no pages otherwise.
 	 */
 	loading: boolean
+	/**
+	 * Whether a render failed, so no more thumbnails are on the way. A tile with no thumbnail
+	 * then keeps its skeleton, with no pulse.
+	 */
+	failed?: boolean
 	/** The width over the height of a loading tile, and of a tile whose page gives no size. */
 	defaultRatio: number
 	safePage: number
@@ -149,6 +154,7 @@ function useVisibleTiles(
 export function PdfViewerThumbnailList({
 	items,
 	loading,
+	failed = false,
 	defaultRatio,
 	safePage,
 	goToPage,
@@ -248,7 +254,8 @@ export function PdfViewerThumbnailList({
 										<span
 											data-slot="pdf-viewer-thumbnail-skeleton"
 											className={
-												k({ pulse: visible.includes(item.pageNumber - 1) }).thumbnail.skeleton
+												k({ pulse: !failed && visible.includes(item.pageNumber - 1) }).thumbnail
+													.skeleton
 											}
 										/>
 									)}

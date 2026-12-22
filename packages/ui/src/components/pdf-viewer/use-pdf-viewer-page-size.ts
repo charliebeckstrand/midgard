@@ -1,6 +1,5 @@
 'use client'
 
-import type { SyntheticEvent } from 'react'
 import { useCallback, useMemo, useState } from 'react'
 import type { Size } from '../../utilities/size'
 import type { PdfViewerPage } from './types'
@@ -9,38 +8,26 @@ import type { PdfViewerPage } from './types'
 type PageSizeResult = {
 	/** Intrinsic page size: caller-supplied dimensions, the measured natural size, or `null` pre-load. */
 	pageSize: Size | null
-	/** Wire to the active page `<img>`'s `onLoad`; captures the natural size. */
-	onImageLoad: (event: SyntheticEvent<HTMLImageElement>) => void
+	/** Records the natural size of the active page's `<img>`, once it loaded. */
+	measureImage: (image: HTMLImageElement) => void
 }
 
 /**
  * Resolves the active page's intrinsic dimensions. Prefers caller-supplied
  * `width`/`height` from the page model, then falls back to the natural
- * dimensions of the loaded `<img>`. Page change resets the measured size;
- * a new page does not inherit the previous page's aspect ratio while its
- * `<img>` loads.
+ * dimensions of the loaded `<img>`.
  *
- * @param documentKey - Identity of the current document. A change resets the measured
- * size, also when the page index and the page `id` stay the same.
- * @returns `{ pageSize, onImageLoad }`: the resolved size and the `<img>`
- * `onLoad` handler that measures the natural size.
+ * @remarks The measured size belongs to the `src` of the image. A page with another `src` does
+ * not inherit it, and a new document that keeps the image keeps its size, because an `<img>`
+ * whose `src` stays fires no new `load` event.
+ * @returns `{ pageSize, measureImage }`: the resolved size, and the function that measures
+ * the `<img>`.
  * @internal
  */
-export function usePdfViewerPageSize(
-	activePage: PdfViewerPage | undefined,
-	safePage: number,
-	documentKey?: unknown,
-): PageSizeResult {
-	const [naturalSize, setNaturalSize] = useState<Size | null>(null)
+export function usePdfViewerPageSize(activePage: PdfViewerPage | undefined): PageSizeResult {
+	const [measured, setMeasured] = useState<{ src: string | undefined; size: Size } | null>(null)
 
-	const resetKey = `${activePage?.id ?? ''}:${safePage}`
-	// Adjusted during render: a new page or document drops the measured size.
-	const [measured, setMeasured] = useState({ resetKey, documentKey })
-
-	if (measured.resetKey !== resetKey || measured.documentKey !== documentKey) {
-		setMeasured({ resetKey, documentKey })
-		setNaturalSize(null)
-	}
+	const src = activePage?.src
 
 	// Stable identity on the primitive dimensions: `pageSize` flows through the
 	// page scale into the PdfViewerContext memo, so a fresh literal every render
@@ -56,13 +43,13 @@ export function usePdfViewerPageSize(
 		[callerWidth, callerHeight],
 	)
 
-	const pageSize = callerSize ?? naturalSize
+	const pageSize = callerSize ?? (measured && measured.src === src ? measured.size : null)
 
-	const onImageLoad = useCallback((event: SyntheticEvent<HTMLImageElement>) => {
-		const img = event.currentTarget
+	const measureImage = useCallback(
+		(image: HTMLImageElement) =>
+			setMeasured({ src, size: { width: image.naturalWidth, height: image.naturalHeight } }),
+		[src],
+	)
 
-		setNaturalSize({ width: img.naturalWidth, height: img.naturalHeight })
-	}, [])
-
-	return { pageSize, onImageLoad }
+	return { pageSize, measureImage }
 }

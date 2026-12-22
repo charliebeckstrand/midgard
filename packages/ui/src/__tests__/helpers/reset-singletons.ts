@@ -24,9 +24,8 @@ import { __resetLastInput } from '../../utilities/last-input'
  * The resets below are the ones with a mechanism rather than a suspicion. The
  * counter in `use-scroll-lock` and the holds in `use-drag-cursor` balance on unmount,
  * the `document-listener` registries and the time-ago ticker drop themselves
- * like the media-query ones, and the PDF viewer's `sharedWorker` is bound once
- * and idempotent. Measure one before adding
- * it here.
+ * like the media-query ones, and the PDF viewer's `sharedWorker` clears itself
+ * when its worker fails. Measure one before adding it here.
  */
 export function installSingletonResets(): void {
 	// The live regions sit on document.body, outside React's tree, so cleanup

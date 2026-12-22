@@ -153,6 +153,7 @@ export function PdfViewerThumbnails() {
 						<PdfViewerThumbnailList
 							items={thumbnails}
 							loading={loadingTiles}
+							failed={!!error}
 							defaultRatio={reservedRatio}
 							safePage={safePage}
 							goToPage={goToPage}
@@ -187,6 +188,7 @@ export function PdfViewerThumbnails() {
 						<PdfViewerThumbnailList
 							items={thumbnails}
 							loading={loadingTiles}
+							failed={!!error}
 							defaultRatio={reservedRatio}
 							safePage={safePage}
 							goToPage={goToPage}
