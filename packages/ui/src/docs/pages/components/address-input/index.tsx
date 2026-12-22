@@ -21,7 +21,7 @@ export default function AddressInputPage() {
 			<ExamplePlayground
 				of={AddressInputPlayground}
 				api={api}
-				ranges={{ debounce: { step: 100 }, minQueryLength: { min: 1 } }}
+				ranges={{ minQueryLength: { min: 1 } }}
 				values={{ clearable: [false, true] }}
 			/>
 			<Example of={CustomProvider} />

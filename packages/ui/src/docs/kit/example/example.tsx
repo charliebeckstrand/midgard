@@ -706,6 +706,12 @@ function FrameHeader({
 export function ExampleFrame(
 	props: FrameOptions & {
 		meta: ExampleMeta
+		/**
+		 * The content at the end of the line of the title, such as the Reset of a
+		 * playground. The line has the height of the title with the content and
+		 * without it, so the frame does not move.
+		 */
+		titleSuffix?: ReactNode
 		/** The controls on a line under the title, such as the fields of a playground. */
 		actions?: ReactNode
 		/** Writes the code of the block. The block shows the code of the file when it is not given. */
@@ -719,6 +725,7 @@ export function ExampleFrame(
 ) {
 	const {
 		meta,
+		titleSuffix,
 		actions,
 		print,
 		showActions = false,
@@ -799,9 +806,14 @@ export function ExampleFrame(
 	return (
 		<Stack gap="sm" data-slot="example">
 			<Flex gap="md" direction="col" align="start">
-				<Heading level={2} id={meta.id}>
-					<HashAnchor to={meta.id}>{title}</HashAnchor>
-				</Heading>
+				<div className="relative w-full">
+					<Heading level={2} id={meta.id}>
+						<HashAnchor to={meta.id}>{title}</HashAnchor>
+					</Heading>
+					{titleSuffix && (
+						<div className="absolute inset-y-0 end-0 flex items-center">{titleSuffix}</div>
+					)}
+				</div>
 				{actions}
 			</Flex>
 			<div
