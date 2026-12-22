@@ -1,11 +1,14 @@
 import { clamp } from '../../../../utilities/clamp'
 import { sameElements } from '../../../../utilities/same-elements'
+import { leafItemKey, rowItemKey } from '../grid-items/items'
 import type { GridCursorRow, SeatedRow } from './order'
 import type { Coord } from './position'
 import { chromeRow } from './position'
 
 /**
  * Finds the cursor's place again in a new order. The same row is found by key.
+ * A data row that changes its kind, as when a flat grid groups its rows, is
+ * found by `rowKey`, the key of its data.
  * A row that left the order, such as a leaf of a group that closed, gives way
  * to its nearest ancestor row in the order, so the panel of a leaf in a group
  * that closed gives way to the group header. Else the place clamps into the
@@ -18,6 +21,7 @@ export function reseat(
 	prev: Coord | null,
 	order: readonly GridCursorRow[] | null,
 	seated: SeatedRow | null,
+	rowKey?: unknown,
 ): Coord | null {
 	if (prev === null || chromeRow(prev.row)) return prev
 
@@ -27,6 +31,12 @@ export function reseat(
 		key === undefined ? -1 : order.findIndex((entry) => entry.key === key)
 
 	let row = find(seated?.key)
+
+	if (row === -1 && rowKey != null) {
+		row = order.findIndex(
+			({ key }) => key === leafItemKey(String(rowKey)) || key === rowItemKey(String(rowKey)),
+		)
+	}
 
 	for (const ancestor of seated?.ancestors ?? []) {
 		if (row !== -1) break

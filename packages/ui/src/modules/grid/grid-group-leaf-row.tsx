@@ -1,16 +1,18 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode } from 'react'
 import { memo } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { PaletteColor } from '../../core/recipe/colors'
+import { useFocusPanelReturn } from '../../primitives/focus/use-focus-panel-return'
 import { MountHold } from '../../primitives/mount'
 import { k } from '../../recipes/kata/grid'
 import { useGridNavContext, useGridUnselectable } from './context'
 import { isDataColumn } from './engine/grid-column/data'
-import { NO_PADDING } from './engine/grid-constants'
+import { GRID_ROLE, NO_PADDING } from './engine/grid-constants'
 import type { GridLeaf } from './engine/grid-group/tree'
 import { leafHasPanel } from './engine/grid-items/items'
 import { isNewRowAddColumn } from './engine/grid-new-row-column'
@@ -213,6 +215,23 @@ function GridGroupLeafCell<T>(props: GridGroupLeafCellProps<T>) {
 }
 
 /**
+ * The element that takes the focus of a leaf whose group closes: the button of
+ * the group header, which is above the leaf. In a grid with a cursor, it is the
+ * table, because the table is the one tab stop there. @internal
+ */
+function returnTarget(leaf: HTMLElement): HTMLElement | null {
+	const table = leaf.closest('table')
+
+	if (table?.matches(GRID_ROLE)) return table
+
+	let row = leaf.previousElementSibling
+
+	while (row && !row.hasAttribute('data-group-row')) row = row.previousElementSibling
+
+	return row?.querySelector<HTMLElement>('button[aria-expanded]') ?? null
+}
+
+/**
  * A collapsible group leaf row: an ordinary `<tr>` whose every cell nests its
  * content in a CSS `grid-template-rows: 1fr↔0fr` reveal (see
  * {@link GridGroupLeafCell}). The row therefore grows and shrinks with its group
@@ -220,7 +239,9 @@ function GridGroupLeafCell<T>(props: GridGroupLeafCellProps<T>) {
  * on a `<td>` is not, and it honors `prefers-reduced-motion` through
  * `motion-reduce`. The row
  * stays mounted whatever the group's expansion; a closed group's leaves are
- * `inert` and hidden from assistive tech. Kept apart from the plain
+ * `inert` and hidden from assistive tech. A close with the focus in a leaf, as
+ * when the consumer closes a server group, gives the focus back (see
+ * {@link returnTarget}). Kept apart from the plain
  * {@link GridRow} so the non-grouped hot path stays untouched.
  *
  * @internal
@@ -272,6 +293,10 @@ function GridGroupLeafRowImpl<T>({
 		attachRow,
 	} = useGridRevealHold(expanded, enter, windowRow.ref)
 
+	const returnRef = useFocusPanelReturn(expanded, returnTarget)
+
+	const rowRef = useComposedRefs<HTMLTableRowElement>(attachRow, returnRef)
+
 	return (
 		<MountHold hold={revealHold} name="grid-group-leaf-row">
 			<tr
@@ -296,7 +321,7 @@ function GridGroupLeafRowImpl<T>({
 				{...treeRowProps(tree, level, { place, setSize })}
 				data-row-index={rowIndex}
 				inert={!expanded}
-				ref={attachRow}
+				ref={rowRef}
 				// As on a flat row (see `GridRow`).
 				className={cn(
 					loading && k.row.loading,

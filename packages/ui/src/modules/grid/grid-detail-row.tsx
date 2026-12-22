@@ -6,7 +6,6 @@ import type { ReactNode } from 'react'
 import { memo } from 'react'
 import { Button } from '../../components/button'
 import { Icon } from '../../components/icon'
-import { TableScrollsContext } from '../../components/table/context'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
@@ -149,8 +148,7 @@ type GridDetailRowProps<T> = {
  *
  * A close with the focus in the panel gives the focus back (see
  * {@link returnTarget}). When a window removes this row in the commit of the
- * close, the focus keep of the grid gives it back (`useGridFocusKeep`). The table of the grid does not scroll itself when a
- * scroll region holds it, but a table in the panel does.
+ * close, the focus keep of the grid gives it back (`useGridFocusKeep`).
  *
  * @internal
  */
@@ -193,7 +191,7 @@ function GridDetailRowImpl<T>({
 					<div className={cn(k.detail.reveal.track)} data-open={dataAttr(revealOpen)}>
 						<div className={cn(k.detail.reveal.clip)}>
 							<section id={panelId} className={cn(k.detail.panel)}>
-								<TableScrollsContext value={true}>{render(row)}</TableScrollsContext>
+								{render(row)}
 							</section>
 						</div>
 					</div>

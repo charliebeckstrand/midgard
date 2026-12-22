@@ -86,7 +86,7 @@ export type GridGroupByContextValue = {
 	grouping: (string | number) | null
 	/** Writes the grouped column id (or `null` to ungroup) through the `groupBy` binding. */
 	setGrouping: (next: (string | number) | null) => void
-	/** Whether the header affordances are live: false on an empty/loading grid, like the other header chrome. */
+	/** Whether the header affordances are live: false on a grid with no rows, like the other header chrome. A refetch over rows keeps them live. */
 	enabled: boolean
 }
 

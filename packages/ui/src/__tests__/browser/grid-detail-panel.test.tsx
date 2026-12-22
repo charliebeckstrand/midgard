@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
+import { Table, TableBody, TableCell, TableRow } from '../../components/table'
 import type { GridColumn, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { getSlot, present, renderUI, screen, waitFor } from '../helpers'
@@ -65,6 +66,35 @@ describe('grid detail panel (real browser)', () => {
 		await userEvent.click(screen.getByRole('button', { name: 'Close' }))
 
 		await waitFor(() => expect(screen.getByRole('grid', { name: 'People' })).toHaveFocus())
+	})
+
+	it('scrolls a wide table in a cell of a grid with a height', () => {
+		const nested: GridColumn<Row>[] = [
+			{
+				id: 'orders',
+				title: 'Orders',
+				width: 200,
+				cell: (row) => (
+					<Table data-testid={`orders-${row.id}`}>
+						<TableBody>
+							<TableRow>
+								<TableCell>
+									<div style={{ width: 900 }}>{row.name}</div>
+								</TableCell>
+							</TableRow>
+						</TableBody>
+					</Table>
+				),
+			},
+		]
+
+		renderUI(<Grid columns={nested} rows={rows} getKey={getKey} maxHeight="300px" />)
+
+		const inner = screen.getByTestId('orders-1')
+
+		expect(inner.scrollWidth).toBeGreaterThan(inner.clientWidth)
+
+		expect(getComputedStyle(inner).overflowX).toBe('auto')
 	})
 
 	it('scrolls a wide grid in the panel of a grid with a sticky header', () => {
