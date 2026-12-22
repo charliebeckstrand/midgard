@@ -202,7 +202,7 @@ describe('ExamplePlayground', () => {
 		}
 
 		renderInRouter(
-			<ExamplePlayground of={ThingPlayground} api={api} ranges={{ max: { min: 10, step: 10 } }} />,
+			<ExamplePlayground of={ThingPlayground} api={api} ranges={{ max: { min: 10 } }} />,
 		)
 
 		const max = screen.getByRole('spinbutton', { name: 'Max' })
@@ -256,10 +256,19 @@ describe('ExamplePlayground', () => {
 		expect(instanceProps()).toEqual({})
 	})
 
-	it('steps a number field with a whole default by 1', () => {
-		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} />)
+	it.for([
+		[1000, '100'],
+		[250, '50'],
+		[60, '10'],
+		[-60, '10'],
+		[25, '5'],
+		[5, '1'],
+		[0, '1'],
+		[1284, '1'],
+	] as const)('steps a number field that starts at %i by %s', ([page, step]) => {
+		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} free={{ page }} />)
 
-		expect(screen.getByRole('spinbutton', { name: 'Max' }).getAttribute('step')).toBe('1')
+		expect(screen.getByRole('spinbutton', { name: 'Page' }).getAttribute('step')).toBe(step)
 	})
 
 	it('steps a number field on the grid of the start that `free` gives', () => {
@@ -274,14 +283,6 @@ describe('ExamplePlayground', () => {
 		)
 
 		expect(screen.getByRole('spinbutton', { name: 'Max' }).getAttribute('step')).toBe('0.5')
-	})
-
-	it('throws for a range whose step puts a value of the field off its grid', () => {
-		expect(() =>
-			renderInRouter(
-				<ExamplePlayground of={ThingPlayground} api={API} ranges={{ max: { step: 30 } }} />,
-			),
-		).toThrow('the prop max has a value off the grid of its step 30')
 	})
 
 	it('omits the prop of an empty field, and shows its default as the placeholder', () => {
@@ -349,6 +350,43 @@ describe('ExamplePlayground', () => {
 
 		expect(instanceProps()).toEqual({ orientation: 'horizontal' })
 	})
+
+	it.for([
+		{ required: undefined, start: 'None', options: ['None', 'Off', 'On'] },
+		{ required: true, start: 'Off', options: ['Off', 'On'] },
+	] as const)(
+		'starts a choice field with no default at $start when required is $required',
+		({ required, start, options }) => {
+			const api: BarrelApi = {
+				Thing: {
+					name: 'Thing',
+					props: [
+						{
+							name: 'disabled',
+							type: 'boolean',
+							values: [false, true],
+							...(required && { required }),
+						},
+					],
+					events: [],
+				},
+			}
+
+			renderInRouter(<ExamplePlayground of={ThingPlayground} api={api} />)
+
+			const field = screen.getByRole('combobox', { name: 'Disabled' })
+
+			expect(field).toHaveTextContent(start)
+
+			fireEvent.click(field)
+
+			const names = screen
+				.getAllByRole('option')
+				.map((option) => option.textContent?.replace('Default', ''))
+
+			expect(names).toEqual(options)
+		},
+	)
 
 	it('shows each value that is not the default as an attribute in the code', async () => {
 		const { container } = renderInRouter(
@@ -511,6 +549,34 @@ describe('ExamplePlayground', () => {
 		expect(() =>
 			renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} start={{ max: 50 }} />),
 		).toThrow('the prop max has a start but no choice field')
+	})
+
+	it('keeps a code word in lowercase, in the field and in its options', () => {
+		const api: BarrelApi = {
+			Thing: {
+				name: 'Thing',
+				props: [
+					{
+						name: 'role',
+						type: "'dialog' | 'alertdialog'",
+						values: ['dialog', 'alertdialog'],
+						default: "'alertdialog'",
+						defaultValue: 'alertdialog',
+					},
+				],
+				events: [],
+			},
+		}
+
+		renderInRouter(<ExamplePlayground of={ThingPlayground} api={api} />)
+
+		const field = screen.getByRole('combobox', { name: 'Role' })
+
+		expect(field).toHaveTextContent('alertdialog')
+
+		fireEvent.click(field)
+
+		expect(screen.getByRole('option', { name: /^alertdialog/ })).toBeInTheDocument()
 	})
 
 	// A value with no word, such as `16/9`, is code. On a right-to-left page
@@ -695,6 +761,14 @@ describe('the address of a playground', () => {
 		expect(instanceProps()).toEqual({})
 	})
 
+	it('gives a choice field with a default its start for an empty parameter', () => {
+		visit('/?disabled')
+
+		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} />)
+
+		expect(screen.getByRole('combobox', { name: 'Disabled' })).toHaveTextContent('Off')
+	})
+
 	it('writes each pick to the address, keeps the other parameters and the hash, and removes a pick of the start', () => {
 		visit('/?debug#playground')
 
@@ -763,9 +837,9 @@ describe('the address of a playground', () => {
 
 		fireEvent.click(screen.getByRole('button', { name: 'Increase' }))
 
-		expect(window.location.search).toBe('?max=101')
+		expect(window.location.search).toBe('?max=110')
 
-		expect(instanceProps()).toEqual({ max: 101 })
+		expect(instanceProps()).toEqual({ max: 110 })
 	})
 
 	it('writes the clamped value of a number field when it loses the focus', () => {
@@ -882,6 +956,58 @@ describe('the address of a playground', () => {
 		expect(onRecoverableError).not.toHaveBeenCalled()
 
 		expect(instanceProps()).toEqual({ max: 50 })
+	})
+
+	it('shows Reset while a field has a pick, and Reset puts each field and the address back', () => {
+		visit('/?debug&max=50&disabled=true#playground')
+
+		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} />)
+
+		const reset = screen.getByRole('button', { name: 'Reset' })
+
+		reset.focus()
+
+		fireEvent.click(reset)
+
+		expect(instanceProps()).toEqual({})
+
+		expect(window.location.search).toBe('?debug=')
+
+		expect(window.location.hash).toBe('#playground')
+
+		expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull()
+
+		expect(screen.getByRole('link', { name: 'Playground' })).toHaveFocus()
+
+		fireEvent.click(screen.getByRole('button', { name: 'Increase' }))
+
+		expect(screen.getByRole('button', { name: 'Reset' })).toBeInTheDocument()
+	})
+
+	it('resets a field that still has the focus, as after a tap on an iPhone', () => {
+		visit('/')
+
+		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} />)
+
+		const max = screen.getByRole('spinbutton', { name: 'Max' })
+
+		max.focus()
+
+		fireEvent.change(max, { target: { value: '50' } })
+
+		fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+
+		expect(window.location.search).toBe('')
+
+		expect(max).toHaveProperty('value', '100')
+	})
+
+	it('shows no row for a playground with no field', () => {
+		const api: BarrelApi = { Thing: { name: 'Thing', props: [], events: [] } }
+
+		const { container } = renderInRouter(<ExamplePlayground of={ThingPlayground} api={api} />)
+
+		expect(container.querySelector(`[${FIELDS_ATTRIBUTE}]`)).toBeNull()
 	})
 
 	it('names its fields in the markup, so the docs server knows its picks', () => {

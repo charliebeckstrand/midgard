@@ -1,23 +1,14 @@
+import type { NavBarProps } from 'ui/nav'
 import { NavBar, NavItem, NavList } from 'ui/nav'
 
-const bars = [
-	{ variant: 'solid', label: 'Main' },
-	{ variant: 'outline', label: 'Secondary' },
-	{ variant: 'plain', label: 'Footer' },
-] as const
-
-export default function NavBarExample() {
+export default function NavBarExample({ variant }: Pick<NavBarProps, 'variant'>) {
 	return (
-		<>
-			{bars.map(({ variant, label }) => (
-				<NavBar key={variant} variant={variant} aria-label={label}>
-					<NavList>
-						<NavItem current>Home</NavItem>
-						<NavItem>About</NavItem>
-						<NavItem>Contact</NavItem>
-					</NavList>
-				</NavBar>
-			))}
-		</>
+		<NavBar variant={variant} aria-label="Main">
+			<NavList>
+				<NavItem current>Home</NavItem>
+				<NavItem>About</NavItem>
+				<NavItem>Contact</NavItem>
+			</NavList>
+		</NavBar>
 	)
 }

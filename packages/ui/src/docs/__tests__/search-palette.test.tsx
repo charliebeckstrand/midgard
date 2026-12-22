@@ -5,92 +5,59 @@ import { RouterProvider, UNSAFE_FrameworkContext, createMemoryRouter } from 'rea
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { it as clockIt } from '../../__tests__/helpers/fake-clock'
 import { stubIdle } from '../../__tests__/helpers/stub-idle.ts'
-import { LocaleProvider } from '../../providers/locale'
 import { PREFETCH_SETTLE, SearchPalette } from '../search/ui/search-palette.tsx'
 import { DocsSearch } from '../search/ui/search-provider.tsx'
 
 // The dialog of the palette removes the results on a close. The index of the
 // entries stays in the module, so a new open does not make it again.
 
-// Another file of the worker can make the index of a locale first. Thus each case
-// takes a locale in which no other test opens the palette.
-function Palette({ open, query = '', locale }: { open: boolean; query?: string; locale: string }) {
-	return (
-		<LocaleProvider locale={locale}>
-			<DocsSearch>
-				<SearchPalette open={open} onOpenChange={() => {}} query={query} onQueryChange={() => {}} />
-			</DocsSearch>
-		</LocaleProvider>
-	)
+function Palette({ open }: { open: boolean }) {
+	return <SearchPalette open={open} onOpenChange={() => {}} query="" onQueryChange={() => {}} />
 }
 
 describe('the index of the docs search', () => {
-	it('is made in idle time after the open, one time only', async () => {
-		const { run } = stubIdle()
+	it('comes in idle time after the open, at most one time', async () => {
+		const { request, run } = stubIdle()
 
 		const addAll = vi.spyOn(MiniSearch.prototype, 'addAll')
 
-		const { rerender } = render(<Palette open locale="en-GB" />)
+		const { rerender } = render(<Palette open />)
 
 		// An empty query has no results, so the open does not wait for the index.
 		expect(addAll).not.toHaveBeenCalled()
 
+		expect(request).toHaveBeenCalledOnce()
+
 		act(run)
 
-		expect(addAll).toHaveBeenCalledOnce()
+		// Another file of the worker can open the palette first, and thus make the
+		// index before this test.
+		const first = addAll.mock.calls.length
+
+		expect(first).toBeLessThanOrEqual(1)
 
 		for (const open of [false, true, false, true]) {
-			await act(async () => rerender(<Palette open={open} locale="en-GB" />))
+			await act(async () => rerender(<Palette open={open} />))
 
 			act(run)
 		}
 
-		expect(addAll).toHaveBeenCalledOnce()
-	})
-
-	it('is made at once for an open with a query', async () => {
-		stubIdle()
-
-		const addAll = vi.spyOn(MiniSearch.prototype, 'addAll')
-
-		// The palette moves its virtual highlight to the first result after the render.
-		await act(async () => render(<Palette open query="button" locale="en-CA" />))
-
-		expect(addAll).toHaveBeenCalledOnce()
-	})
-
-	it.for([
-		{ query: '', from: 'en-AU', to: 'en-NZ' },
-		{ query: 'button', from: 'en-IE', to: 'en-ZA' },
-	])('is made again for a new locale, with the query "$query"', async ({ query, from, to }) => {
-		const { run } = stubIdle()
-
-		const addAll = vi.spyOn(MiniSearch.prototype, 'addAll')
-
-		const { rerender } = await act(async () => render(<Palette open query={query} locale={from} />))
-
-		// With a query, the results make the index before the idle time.
-		if (query === '') act(run)
-
-		expect(addAll).toHaveBeenCalledOnce()
-
-		await act(async () => rerender(<Palette open query={query} locale={to} />))
-
-		if (query === '') act(run)
-
-		expect(addAll).toHaveBeenCalledTimes(2)
+		expect(addAll).toHaveBeenCalledTimes(first)
 	})
 })
 
 describe('the results of the docs search', () => {
-	it('names the page of a tab with the tab', async () => {
-		await act(async () => render(<Palette open query="grid sorting" locale="en-IN" />))
+	it('come for an open with a query, and not only those that the palette preloads', async () => {
+		stubIdle()
 
-		expect(screen.getAllByRole('option')[0]).toHaveTextContent('Grid › Sorting')
-	})
-
-	it('shows each result, and not only the results that it preloads', async () => {
-		await act(async () => render(<Palette open query="button" locale="en-SG" />))
+		// The palette moves its virtual highlight to the first result after the render.
+		await act(async () =>
+			render(
+				<DocsSearch>
+					<SearchPalette open onOpenChange={() => {}} query="button" onQueryChange={() => {}} />
+				</DocsSearch>,
+			),
+		)
 
 		expect(screen.getAllByRole('option').length).toBeGreaterThan(3)
 	})

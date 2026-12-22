@@ -11,7 +11,6 @@ import Controlled from './controlled.tsx'
 import DecimalStep from './decimal-step.tsx'
 import NumberInputPlayground from './playground.tsx'
 import Validation from './validation.tsx'
-import Width from './width.tsx'
 import WithPrefix from './with-prefix.tsx'
 
 export default function NumberInputPage() {
@@ -24,7 +23,6 @@ export default function NumberInputPage() {
 			/>
 			<Example of={DecimalStep} />
 			<Example of={WithPrefix} />
-			<Example of={Width} />
 			<ExampleControlled of={Controlled} />
 			<ExampleState of={NumberInputPlayground} state="disabled" />
 			<ExampleState of={NumberInputPlayground} state="readOnly" />

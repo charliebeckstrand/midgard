@@ -29,12 +29,7 @@ export const regions = {
 export const products = { tea: 'Tea', coffee: 'Coffee', cocoa: 'Cocoa' }
 
 /** The countries of the customers of the store. */
-export const countries = {
-	norway: 'Norway',
-	japan: 'Japan',
-	brazil: 'Brazil',
-	canada: 'Canada',
-}
+export const countries = ['Norway', 'Japan', 'Brazil', 'Canada']
 
 export type Order = {
 	/** The reference of the order, such as `ORD-7291`. */

@@ -1,1 +1,1 @@
-export const channelWords = { email: 'Email', push: 'Push', sms: 'SMS' }
+export const channels = ['Email', 'Push', 'SMS']

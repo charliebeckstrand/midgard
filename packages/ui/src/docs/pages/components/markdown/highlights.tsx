@@ -2,7 +2,7 @@ import type { MarkdownRange, MarkdownRangeRenderer } from 'ui/markdown'
 import { Markdown } from 'ui/markdown'
 
 // Each piece is a run of the source, and a piece with `highlight` is a range.
-// The offsets come from the pieces, so they stay correct in each language.
+// The offsets come from the pieces, so they stay correct when a piece changes.
 const pieces = [
 	{ text: 'The new plan costs ' },
 	{ text: '**$12** for each seat', highlight: true },

@@ -1,13 +1,15 @@
 import { Select, SelectLabel, SelectOption } from 'ui/select'
-import { stageWords } from './stages.ts'
-
-const stages = Object.values(stageWords)
+import { stages } from './stages.ts'
 
 export default function DisabledOption() {
 	return (
-		<Select aria-label="Stage" defaultValue={stageWords.awaiting} displayValue={(stage) => stage}>
+		<Select
+			aria-label="Stage"
+			defaultValue="Awaiting approval from finance"
+			displayValue={(stage) => stage}
+		>
 			{stages.map((stage) => (
-				<SelectOption key={stage} value={stage} disabled={stage === stageWords.ordered}>
+				<SelectOption key={stage} value={stage} disabled={stage === 'Ordered'}>
 					<SelectLabel>{stage}</SelectLabel>
 				</SelectOption>
 			))}

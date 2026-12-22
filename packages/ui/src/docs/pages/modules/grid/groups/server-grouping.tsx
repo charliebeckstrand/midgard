@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { GridColumn, GridGroupHeaderRow } from 'ui/modules/grid'
 import { Grid } from 'ui/modules/grid'
-import { countries as countryWords } from '../../../../data/commerce.ts'
+import { countries } from '../../../../data/commerce.ts'
 import { person } from '../../../../data/people.ts'
 import { MoneyText } from '../data.tsx'
 
@@ -15,8 +15,6 @@ type Order = {
 	revenue: number
 	group?: { key: string; count: number }
 }
-
-const countries = Object.values(countryWords)
 
 // The data of the mock server, by country.
 const customersByCountry: Record<string, Order[]> = Object.fromEntries(

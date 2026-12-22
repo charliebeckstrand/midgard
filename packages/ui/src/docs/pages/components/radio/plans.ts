@@ -1,5 +1,1 @@
-export const planWords = {
-	starter: 'Starter',
-	business: 'Business',
-	enterprise: 'Enterprise',
-}
+export const plans = ['Starter', 'Business', 'Enterprise']

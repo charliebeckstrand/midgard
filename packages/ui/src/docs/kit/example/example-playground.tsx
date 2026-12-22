@@ -5,7 +5,6 @@ import { Badge } from 'ui/badge'
 import { cn } from 'ui/core'
 import { useScrollRegion } from 'ui/hooks'
 import { Input } from 'ui/input'
-import { Listbox, ListboxDescription, ListboxLabel, ListboxOption, ListboxText } from 'ui/listbox'
 import { NumberInput } from 'ui/number-input'
 import { useDensityStep } from 'ui/primitives/density'
 import type { IntlShape, MessageDescriptor } from 'ui/primitives/intl'
@@ -13,8 +12,10 @@ import { defineMessage, defineMessages, useIntl } from 'ui/primitives/intl'
 import { Flex } from 'ui/structure/flex'
 import type { DensityStep } from '../../../core/density/steps.ts'
 import { stepDown } from '../../../core/density/steps.ts'
+import { focusFromInput } from '../../../primitives/focus/focus-from-input.ts'
 import { omote } from '../../../recipes/kiso/index.ts'
 import { SIZE_CLASSES } from '../../../utilities/responsive.ts'
+import { getTabbableElements } from '../../../utilities/tabbable.ts'
 import type { BarrelApi, Literal, Media } from '../../plugin/api.ts'
 import type { ExampleCode } from '../../plugin/examples.ts'
 import { humanize, isWord } from '../humanize.ts'
@@ -23,16 +24,12 @@ import { FIELDS_ATTRIBUTE } from '../picks-marks.ts'
 import { useRenderedSearch } from '../use-rendered-search.ts'
 import type { FrameOptions } from './example.tsx'
 import { ExampleFrame, getMeta } from './example.tsx'
+import type { PickerOption } from './example-picker.tsx'
+import { ExamplePicker, FieldLabel } from './example-picker.tsx'
 import type { ChoiceField, Field, FreeField, Value, Values } from './example-playground-fields.ts'
-import {
-	buildFields,
-	getGridValues,
-	isOnGrid,
-	readPlaygroundProps,
-	withStep,
-} from './example-playground-fields.ts'
-import { readPicks, replaceSearch } from './example-playground-search.ts'
-import { FieldLabel } from './use-demo-controls.tsx'
+import { buildFields, readPlaygroundProps, withStep } from './example-playground-fields.ts'
+import { hasChanges, readPicks, replaceSearch } from './example-playground-search.ts'
+import { RemountButton } from './example-remount.tsx'
 
 /** The props of the instance, from {@link buildProps}. */
 type Props = { readonly [prop: string]: Value }
@@ -40,8 +37,8 @@ type Props = { readonly [prop: string]: Value }
 /** The value that each choice field starts at, from the `start` prop of {@link ExamplePlayground}. */
 type Start = { readonly [prop: string]: Literal | undefined }
 
-/** The `min`, the `max`, and the `step` of a number field, from the `ranges` prop of {@link ExamplePlayground}. */
-type Range = Pick<FreeField, 'min' | 'max' | 'step'>
+/** The `min` and the `max` of a number field, from the `ranges` prop of {@link ExamplePlayground}. */
+type Range = Pick<FreeField, 'min' | 'max'>
 
 type Ranges = { readonly [prop: string]: Range | undefined }
 
@@ -121,6 +118,7 @@ const SIZE_CLASS_NAMES: Readonly<Record<string, MessageDescriptor>> = defineMess
  * hide controls from a desktop reader. A wrapped row does not overflow, so it
  * is not a tab stop. The row names its `fields` for the docs server, which
  * renders the picks of an address only for these names (`picks-marks.ts`).
+ * A playground with no field has no row.
  */
 function Rail({
 	label,
@@ -132,6 +130,9 @@ function Rail({
 	children: ReactNode
 }) {
 	const regionRef = useScrollRegion({ label })
+
+	// An empty row still has the gap of the column under the title.
+	if (fields.length === 0) return null
 
 	return (
 		<Flex
@@ -244,12 +245,9 @@ function assertStart(fields: readonly Field[], start: Start): void {
 
 /**
  * The fields, with the range that `ranges` gives each number field. Each value
- * of a range replaces the value from the tag of the prop. Throws for a range of
- * a prop with no number field, because no field would take the range. A range
- * with no step gives the field the step of the grid of its new values. A range
- * with a step must keep each value of the field on its grid: the default, the
- * start, the `min`, and the `max`. Otherwise it throws, because the steppers
- * could not go back to that value.
+ * of a range replaces the value from the tag of the prop, and the step comes
+ * from the grid of the new values. Throws for a range of a prop with no number
+ * field, because no field would take the range.
  */
 function applyRanges(fields: readonly Field[], ranges: Ranges): readonly Field[] {
 	for (const name of Object.keys(ranges)) {
@@ -265,28 +263,26 @@ function applyRanges(fields: readonly Field[], ranges: Ranges): readonly Field[]
 
 		if (field.kind !== 'number' || !range) return field
 
-		const ranged = { ...field, ...range }
-
-		// A range with no step takes the step of the grid of its new values.
-		if (range.step === undefined) return withStep(ranged)
-
-		if (!isOnGrid(getGridValues(ranged), range.step)) {
-			throw new Error(
-				`docs: the prop ${field.name} has a value off the grid of its step ${range.step}`,
-			)
-		}
-
-		return ranged
+		return withStep({ ...field, ...range })
 	})
 }
 
-/** Tells if `value` is a value of `field`. An omitted value is, unless the field is required. */
+/** Tells if a choice field has the option "None", which omits the prop. */
+function isUnsettable(field: ChoiceField): boolean {
+	return field.default === undefined && !field.required
+}
+
+/**
+ * Tells if `value` is a value of `field`. An omitted value is one for a free
+ * field, and for a choice field that has the option "None"
+ * ({@link isUnsettable}).
+ */
 function accepts(field: Field, value: Value | undefined): boolean {
 	if (field.kind !== 'choice') {
 		return value === undefined || typeof value === (field.kind === 'number' ? 'number' : 'string')
 	}
 
-	if (value === undefined) return !field.required
+	if (value === undefined) return isUnsettable(field)
 
 	const key = JSON.stringify(value)
 
@@ -476,77 +472,37 @@ function FieldPicker({
 	// The option of the omitted prop has a "Default" badge. When the omitted
 	// prop is no value, such as an Alert with no severity, that option is
 	// "None". A required prop cannot be omitted.
-	const unset = field.default === undefined && !field.required
+	const unset = isUnsettable(field)
 
-	const options = [
-		...(unset
-			? [
-					{
-						key: UNSET,
-						label: intl.formatMessage(messages.none),
-						description: undefined,
-						fallback: true,
-						code: false,
-					},
-				]
-			: []),
+	const badge = (
+		<Badge size={stepDown(step)} variant="soft" color="blue">
+			{intl.formatMessage(messages.default)}
+		</Badge>
+	)
+
+	const options: PickerOption[] = [
+		...(unset ? [{ key: UNSET, label: intl.formatMessage(messages.none), suffix: badge }] : []),
 		...field.values.map((option) => ({
 			key: JSON.stringify(option),
 			label: formatLabel(intl, option),
-			// The option of a value for each breakpoint describes its rule under the label.
-			description: typeof option === 'object' ? formatRule(intl, option) : undefined,
-			fallback: option === field.default,
 			// A value with no word, such as `16/9`, shows as written, so it is code.
 			code: typeof option === 'string' && !isWord(option),
+			// The option of a value for each breakpoint describes its rule under the label.
+			description: typeof option === 'object' ? formatRule(intl, option) : undefined,
+			suffix: option === field.default && badge,
 		})),
 	]
 
-	// A code value is left-to-right text, as in ui `Code`.
-	const show = (option: (typeof options)[number]) =>
-		option.code ? (
-			<span translate="no" dir="ltr">
-				{option.label}
-			</span>
-		) : (
-			option.label
-		)
-
 	return (
-		<Listbox<string>
-			aria-label={name}
+		<ExamplePicker
+			label={name}
+			options={options}
 			value={value === undefined ? UNSET : JSON.stringify(value)}
-			displayValue={(key) => {
-				const option = options.find((candidate) => candidate.key === key)
-
-				return option ? show(option) : key
-			}}
-			prefix={<FieldLabel label={name} />}
-			placement="bottom-auto"
 			className={getMediaClass(field)}
-			onValueChange={(key) => {
-				if (key) onValueChange(field.values.find((option) => JSON.stringify(option) === key))
-			}}
-		>
-			{options.map((option) => (
-				<ListboxOption key={option.key} value={option.key}>
-					<Flex gap="sm" align={option.description === undefined ? undefined : 'start'}>
-						{option.description === undefined ? (
-							<ListboxLabel>{show(option)}</ListboxLabel>
-						) : (
-							<ListboxText>
-								<ListboxLabel>{show(option)}</ListboxLabel>
-								<ListboxDescription>{option.description}</ListboxDescription>
-							</ListboxText>
-						)}
-						{option.fallback && (
-							<Badge size={stepDown(step)} variant="soft" color="blue">
-								{intl.formatMessage(messages.default)}
-							</Badge>
-						)}
-					</Flex>
-				</ListboxOption>
-			))}
-		</Listbox>
+			onValueChange={(key) =>
+				onValueChange(field.values.find((option) => JSON.stringify(option) === key))
+			}
+		/>
 	)
 }
 
@@ -565,12 +521,12 @@ function FieldPicker({
  * the partner, such as a `defaultValue`.
  * `start` gives a choice field a first value that is not its default, so the
  * instance can open in a state that shows the prop, such as a Flex with a gap.
- * `ranges` gives a number field a `min`, a `max`, or a `step` that suits the
- * page, such as a step of 100 for a delay in milliseconds.
+ * `ranges` gives a number field a `min` or a `max` that suits the page.
  * The fields drive this one instance. "Show code" shows the file with the values
  * that are not the defaults as attributes. The address of the page holds each
  * value that the reader changes, as `?variant=outline`, so a link to that
- * address opens the playground in the same state.
+ * address opens the playground in the same state. While a field is not at its
+ * start, the line of the title has a Reset, which puts each field back.
  * A playground can take a prop of a part out of its props and give it to the
  * part, as `{ animate, ...props }` gives `<TabContents animate={animate}>`.
  * The field of that prop comes from the API data of the part, and "Show code"
@@ -626,12 +582,10 @@ export function ExamplePlayground<P extends object>({
 	 */
 	start?: { readonly [K in keyof P & string]?: Literal }
 	/**
-	 * The `min`, the `max`, and the `step` of the number field of a prop. Each
-	 * value here replaces the value from the `@minimum` or the `@maximum` tag of
-	 * the prop. Use it for a range that is not a limit of the component, such as
-	 * a step of 100 for a delay, or a minimum that leaves a value to an example.
-	 * A step keeps the default, the start, the `min`, and the `max` of the field
-	 * on its grid.
+	 * The `min` and the `max` of the number field of a prop. Each value here
+	 * replaces the value from the `@minimum` or the `@maximum` tag of the prop.
+	 * Use it for a range that is not a limit of the component, such as a minimum
+	 * that leaves a value to an example.
 	 */
 	ranges?: { readonly [K in keyof P & string]?: Range }
 }) {
@@ -675,6 +629,18 @@ export function ExamplePlayground<P extends object>({
 	const writePicks = (next: Values) =>
 		replaceSearch(fields, resolveValues(fields, next, start), starts)
 
+	// Reset leaves with the last pick, so it gives its focus to the link of the
+	// title before it. A text field would open the keyboard of a phone.
+	// A tap on an iPhone leaves the focus in a field that the reader typed in,
+	// and the blur of that field writes its pick. So the focus moves first.
+	const reset = () => {
+		focusFromInput(getTabbableElements(document.getElementById(meta.id))[0])
+
+		setLocal({ key, picked: {} })
+
+		writePicks({})
+	}
+
 	const props = buildProps(fields, values)
 
 	const intl = useIntl()
@@ -684,6 +650,9 @@ export function ExamplePlayground<P extends object>({
 			meta={meta}
 			print={(code) => printCode(code, props)}
 			{...options}
+			titleSuffix={
+				hasChanges(fields, values, starts) && <RemountButton kind="reset" onRemount={reset} />
+			}
 			actions={
 				<Rail label={intl.formatMessage(messages.props)} fields={fields}>
 					{fields.map((field) => {

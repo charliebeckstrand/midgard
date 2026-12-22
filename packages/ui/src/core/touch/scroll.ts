@@ -24,7 +24,7 @@
  */
 
 import type { PluginCreator } from 'tailwindcss/plugin'
-import { COARSE, FLOOR } from './floor'
+import { COARSE, FLOOR } from './floor.ts'
 
 /** The height of the smallest host: a control of the `sm` step. */
 const HOST = '2rem'

@@ -1,6 +1,5 @@
 import { MapPlat } from 'ui/modules/map'
 import { useIntl } from 'ui/primitives/intl'
-import { stateLabel } from '../../../data/us-states.ts'
 import { customersByState, heat } from '../chart/data.ts'
 import { stateName, states } from './data.ts'
 
@@ -25,7 +24,6 @@ export default function QuantileBins() {
 			binning="quantile"
 			colorName="Customers"
 			regionId={stateName}
-			regionLabel={stateLabel}
 			formatValue={(value) => formatNumber(value, { maximumFractionDigits: 0 })}
 			legend="right"
 		/>

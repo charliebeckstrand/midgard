@@ -20,6 +20,7 @@ import { SearchIconButton } from '../search/ui/search-button.tsx'
 import { DocsSearch, SearchPaletteHost } from '../search/ui/search-provider.tsx'
 import appCss from './app.css?url'
 import { NavigateContext, PageOpenContext } from './context.ts'
+import icon from './icon.svg?no-inline'
 import { PageError } from './page-error.tsx'
 import { RouterLink } from './router-link.tsx'
 import { DocsSettings } from './settings.tsx'
@@ -44,6 +45,7 @@ export function Layout({ children }: { children: ReactNode }) {
 			<head>
 				<meta charSet="UTF-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+				<link rel="icon" type="image/svg+xml" href={icon} />
 				<StaleBuildScript />
 				<Meta />
 				<Links />
@@ -65,12 +67,14 @@ export function Layout({ children }: { children: ReactNode }) {
 // commit of the page until the sheet loads. A navigation is a transition, so
 // React holds the next page until the sheet is ready. The dev server has no
 // critical CSS, so the sheet loads at once. The critical CSS holds only
-// the classes of a page with no picks. Thus a page that the docs server
-// rendered with picks links the full sheet from the start.
+// the classes of a page with no picks. Thus the render of a page with picks on
+// the server links the full sheet. The docs server keeps that link only when
+// the picks bring a new class (`scripts/docs/picks.ts`), so the hydration does
+// not wait for the sheet.
 function Stylesheet() {
 	const search = useRenderedSearch()
 
-	const [load, setLoad] = useState(import.meta.env.DEV || search !== '')
+	const [load, setLoad] = useState(import.meta.env.DEV || (import.meta.env.SSR && search !== ''))
 
 	useEffect(() => startTransition(() => setLoad(true)), [])
 

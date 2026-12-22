@@ -9,7 +9,7 @@ import { pages } from './statement.ts'
 function MagnifierSummary({ state }: { state: PdfViewerMagnifierState | null }) {
 	if (!state) return 'None'
 
-	// The settings are tokens of the API, so they show as code in each language.
+	// The settings are tokens of the API, so they show as code.
 	return (
 		<>
 			{state.enabled ? 'On' : 'Off'}, zoom <Code>{state.zoom}</Code>, size <Code>{state.size}</Code>

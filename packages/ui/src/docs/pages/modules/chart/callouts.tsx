@@ -15,7 +15,7 @@ export default function Callouts() {
 			references={[
 				{ value: 70, label: 'Target' },
 				{
-					category: 'Priya',
+					category: 'Ravi',
 					label: formatNumber(0.12, { style: 'percent' }),
 					description: 'Up 12% on last week',
 					mark: 'callout',
@@ -23,7 +23,7 @@ export default function Callouts() {
 					color: 'green',
 				},
 				{
-					category: 'Maya',
+					category: 'Mia',
 					label: formatNumber(0.08, { style: 'percent' }),
 					description: 'Down 8% on last week',
 					mark: 'callout',

@@ -41,4 +41,16 @@ describe('docs app shell', () => {
 
 		expect(screen.queryByRole('combobox', { name: 'Language' })).toBeNull()
 	})
+
+	it('has the navigation of the index rail in the Sidebar tab of the settings', async () => {
+		renderProbe()
+
+		const user = setupUser()
+
+		await user.click(screen.getAllByRole('button', { name: 'Settings' })[0] as HTMLElement)
+
+		await user.click(await screen.findByRole('tab', { name: 'Sidebar' }))
+
+		expect(screen.getByRole('combobox', { name: 'Navigation' })).toHaveTextContent('Rail')
+	})
 })

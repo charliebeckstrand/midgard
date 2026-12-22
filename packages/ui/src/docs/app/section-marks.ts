@@ -25,15 +25,6 @@ const CLASS_PREFIX = 'docs-section-closed-'
 /** A section folder, such as `modules`. Only such a name goes into a class or a selector. */
 const FOLDER = /^[a-z][a-z0-9-]*$/
 
-/**
- * The rules that apply `declarations` to `selector` in a right-to-left
- * context. `:dir()` reads the direction of the nearest `dir` attribute, so a
- * box inside a box of the other direction is correct.
- */
-function rtlRules(selector: string, declarations: string): string {
-	return `${selector}:dir(rtl){${declarations}}`
-}
-
 const choices = new Map<string, StoredChoice<SectionState>>()
 
 /** The stored choice of `section`. One object for each section, so a hook that keys on it stays stable. */
@@ -91,7 +82,7 @@ export function sectionRules(sections: readonly string[]): string {
 			return [
 				`${root} ${hidden} [data-slot="collapse-panel"]{display:none}`,
 				`${root} ${hidden} [data-docs-chevron]{rotate:-90deg}`,
-				rtlRules(`${root} ${hidden} [data-docs-chevron]`, 'rotate:90deg'),
+				`${root} ${hidden} [data-docs-chevron]:dir(rtl){rotate:90deg}`,
 				`${root} [data-slot="sidebar"]:has(${hidden}) [data-docs-rail="${section}"]{display:none}`,
 			].join('')
 		})

@@ -32,7 +32,6 @@ import {
 	removeSpecTile,
 	startFromPreset,
 } from 'ui/modules/dashboard'
-import { useIntl } from 'ui/primitives/intl'
 import { Select, SelectDescription, SelectLabel, SelectOption, SelectText } from 'ui/select'
 import { Box } from 'ui/structure/box'
 import { Divider } from 'ui/structure/divider'
@@ -188,9 +187,7 @@ const presets: DashboardPreset[] = [
 
 const [initial] = presets as [DashboardPreset]
 
-// Each language has its own board, because a saved board holds the titles in
-// the language that saved it.
-const storageKey = (locale: string) => `midgard-docs:dashboard-board:${locale}`
+const STORAGE_KEY = 'midgard-docs:dashboard-board'
 
 type Board = { template: string; spec: DashboardSpec }
 
@@ -201,9 +198,9 @@ const fresh = (preset: DashboardPreset): Board => ({
 
 // The parse repairs a saved spec that is old or damaged. A storage that
 // throws or holds no board gives the first template.
-function load(key: string): Board {
+function load(): Board {
 	try {
-		const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as Partial<Board> | null
+		const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<Board> | null
 
 		if (saved?.spec === undefined) return fresh(initial)
 
@@ -217,10 +214,10 @@ function load(key: string): Board {
 	}
 }
 
-function save(key: string, board: Board | null) {
+function save(board: Board | null) {
 	try {
-		if (board === null) localStorage.removeItem(key)
-		else localStorage.setItem(key, JSON.stringify(board))
+		if (board === null) localStorage.removeItem(STORAGE_KEY)
+		else localStorage.setItem(STORAGE_KEY, JSON.stringify(board))
 	} catch {
 		// A storage that refuses a write keeps the board on the screen only.
 	}
@@ -229,8 +226,6 @@ function save(key: string, board: Board | null) {
 const getLabel = (id: string) => presets.find((preset) => preset.id === id)?.label ?? id
 
 export default function BuildAndSave() {
-	const key = storageKey(useIntl().locale)
-
 	// The server has no storage, so the first render shows the first template.
 	// The saved board loads after hydration.
 	const [board, setBoard] = useState(() => fresh(initial))
@@ -256,7 +251,7 @@ export default function BuildAndSave() {
 	}
 
 	useEffect(() => {
-		const saved = load(key)
+		const saved = load()
 
 		// A board that equals the board on the screen keeps its object, so its
 		// tiles do not render again.
@@ -267,13 +262,13 @@ export default function BuildAndSave() {
 		}
 
 		setLoaded(true)
-	}, [key])
+	}, [])
 
 	// Each change saves, so the board comes back after a reload. The first
 	// template saves nothing, and a reset clears the saved board.
 	useEffect(() => {
-		if (loaded) save(key, pristine ? null : board)
-	}, [key, board, pristine, loaded])
+		if (loaded) save(pristine ? null : board)
+	}, [board, pristine, loaded])
 
 	const choose = (id: string | null) => {
 		const preset = presets.find((candidate) => candidate.id === id)

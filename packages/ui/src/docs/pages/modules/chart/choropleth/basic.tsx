@@ -1,7 +1,6 @@
 import { ChoroplethChart } from 'ui/modules/chart'
 import { useIntl } from 'ui/primitives/intl'
 import states from 'us-atlas/states-10m.json'
-import { stateLabel } from '../../../../data/us-states.ts'
 import { customersByState, heat } from '../data.ts'
 
 export default function Basic() {
@@ -23,7 +22,6 @@ export default function Basic() {
 				},
 			]}
 			regionId={(feature) => String(feature.properties?.name)}
-			regionLabel={stateLabel}
 			formatValue={(value) => formatNumber(value, { maximumFractionDigits: 0 })}
 		/>
 	)

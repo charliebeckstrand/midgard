@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import type { Matchable } from '../search/engine/index.ts'
 import { createSearchIndex, findMember, toPathQueries } from '../search/engine/index.ts'
 import { tokenizeText } from '../search/engine/tokenize.ts'
+import type { SearchEntry } from '../search/types.ts'
 
 // The matches of the search of the docs, and their order.
 
-const ENTRIES: readonly Matchable[] = [
+const ENTRIES: readonly SearchEntry[] = [
 	{
 		kind: 'component',
 		label: '<Button />',
@@ -29,7 +29,7 @@ const ENTRIES: readonly Matchable[] = [
 ]
 
 /** The hrefs of the matches of `query` in `entries`, in order. */
-function search(query: string, entries: readonly Matchable[] = ENTRIES): string[] {
+function search(query: string, entries: readonly SearchEntry[] = ENTRIES): string[] {
 	return createSearchIndex(entries)
 		.search(query)
 		.map((entry) => entry.href)
@@ -85,7 +85,7 @@ describe('createSearchIndex', () => {
 	})
 
 	it('puts an entry whose name is the corrected query first', () => {
-		const entries: Matchable[] = [
+		const entries: SearchEntry[] = [
 			{
 				kind: 'page',
 				label: 'IconButton',
@@ -100,7 +100,7 @@ describe('createSearchIndex', () => {
 	})
 
 	it('puts an entry that each word names before an entry that a prop matches', () => {
-		const entries: Matchable[] = [
+		const entries: SearchEntry[] = [
 			{
 				kind: 'component',
 				label: '<Grid />',
@@ -118,7 +118,7 @@ describe('createSearchIndex', () => {
 	})
 
 	it('pairs each corrected word with its own terms, so a prop does not name the entry', () => {
-		const entries: Matchable[] = [
+		const entries: SearchEntry[] = [
 			{
 				kind: 'component',
 				label: '<Grid />',
@@ -141,7 +141,7 @@ describe('createSearchIndex', () => {
 	})
 
 	it('does not correct a word that matches, so a near word stays out', () => {
-		const entries: Matchable[] = [
+		const entries: SearchEntry[] = [
 			{ kind: 'page', label: 'Table', href: '/table', context: 'Components' },
 			{ kind: 'page', label: 'Cable', href: '/cable', context: 'Components' },
 		]
@@ -164,37 +164,131 @@ describe('createSearchIndex', () => {
 	})
 
 	it('finds a label with accents from a query with none', () => {
-		const entries: Matchable[] = [
+		const entries: SearchEntry[] = [
 			{ kind: 'tab', label: 'Ordenación', href: '/modules/grid/sorting', context: 'Grid' },
 		]
 
 		expect(search('ordenacion', entries)).toEqual(['/modules/grid/sorting'])
 	})
 
-	it('finds a page by its common name, and an entry by its shown place', () => {
-		const entries: Matchable[] = [
+	it('finds the singular of a plural, before a longer name that starts with the plural', () => {
+		const entries: SearchEntry[] = [
 			{
-				kind: 'page',
-				label: 'Button',
-				href: '/button',
-				context: 'Components',
-				alias: 'Botón',
-				place: 'Componentes',
+				kind: 'component',
+				label: '<ButtonSkeleton />',
+				href: '/button#api-ButtonSkeleton',
+				context: 'Button',
 			},
+			{ kind: 'page', label: 'IconButton', href: '/icon-button', context: 'Components' },
+			{ kind: 'component', label: '<Button />', href: '/button#api-Button', context: 'Button' },
+			{ kind: 'page', label: 'Button', href: '/button', context: 'Components' },
+		]
+
+		const [page, api, ...rest] = search('buttons', entries)
+
+		expect([page, api]).toEqual(['/button', '/button#api-Button'])
+
+		expect(rest).toContain('/icon-button')
+	})
+
+	it('matches the singular of a plural as a whole word only', () => {
+		const entries: SearchEntry[] = [
+			{ kind: 'page', label: 'Tabs', href: '/tabs', context: 'Components' },
+			{ kind: 'page', label: 'Table', href: '/table', context: 'Components' },
+			{ kind: 'component', label: '<Tab />', href: '/tabs#api-Tab', context: 'Tabs' },
+			{ kind: 'component', label: '<Tabs />', href: '/tabs#api-Tabs', context: 'Tabs' },
+		]
+
+		expect(search('tabs', entries)).toEqual(['/tabs', '/tabs#api-Tabs', '/tabs#api-Tab'])
+	})
+
+	it('finds the singular of a plural in `es` and in `ies`', () => {
+		const entries: SearchEntry[] = [
+			{ kind: 'page', label: 'Box', href: '/structure/box', context: 'Structure' },
+			{ kind: 'page', label: 'Query', href: '/modules/query', context: 'Modules' },
+			{ kind: 'page', label: 'Series', href: '/series', context: 'Components' },
+		]
+
+		expect(search('boxes', entries)).toEqual(['/structure/box'])
+
+		expect(search('queries', entries)).toEqual(['/modules/query'])
+	})
+
+	it('cuts `es` only after a letter that takes it, so `states` is no plural of `stat`', () => {
+		const entries: SearchEntry[] = [
+			{ kind: 'page', label: 'Stat', href: '/stat', context: 'Components' },
+			{ kind: 'tab', label: 'State', href: '/modules/grid/state', context: 'Grid' },
+		]
+
+		expect(search('states', entries)).toEqual(['/modules/grid/state'])
+	})
+
+	it('puts an entry that a plural names before an entry that a prop matches', () => {
+		const entries: SearchEntry[] = [
+			{
+				kind: 'component',
+				label: '<Grid />',
+				href: '/modules/grid#api-Grid',
+				context: 'Grid',
+				members: ['row'],
+			},
+			{ kind: 'tab', label: 'Row', href: '/modules/table/row', context: 'Grid table' },
+		]
+
+		expect(search('grid rows', entries)).toEqual(['/modules/table/row', '/modules/grid#api-Grid'])
+	})
+
+	it('takes no singular from a word that ends in two of the letter s', () => {
+		const entries: SearchEntry[] = [
+			{ kind: 'page', label: 'Glas', href: '/glas', context: 'Providers' },
+			{ kind: 'page', label: 'Glass', href: '/glass', context: 'Providers' },
+		]
+
+		expect(search('glass', entries)).toEqual(['/glass'])
+	})
+
+	it('puts a page before its API reference for the start of its name', () => {
+		const entries: SearchEntry[] = [
+			{
+				kind: 'component',
+				label: '<CurrencyInput />',
+				href: '/currency-input#api-CurrencyInput',
+				context: 'CurrencyInput',
+				members: ['currency', 'locale'],
+			},
+			{ kind: 'page', label: 'CurrencyInput', href: '/currency-input', context: 'Components' },
+			{ kind: 'page', label: 'Button', href: '/button', context: 'Components' },
+			{ kind: 'page', label: 'Card', href: '/card', context: 'Components' },
+		]
+
+		expect(search('currency', entries)).toEqual([
+			'/currency-input',
+			'/currency-input#api-CurrencyInput',
+		])
+	})
+
+	it('puts a page before a tab of the same name on a different page', () => {
+		const entries: SearchEntry[] = [
+			{ kind: 'tab', label: 'Filters', href: '/modules/grid/filters', context: 'Grid' },
+			{ kind: 'page', label: 'Filters', href: '/modules/filters', context: 'Modules' },
+		]
+
+		expect(search('filters', entries)).toEqual(['/modules/filters', '/modules/grid/filters'])
+	})
+
+	it('puts an entry whose keyword starts with the query before an entry whose place does', () => {
+		const entries: SearchEntry[] = [
+			{ kind: 'tab', label: 'Sizes', href: '/modal/sizes', context: 'Modal' },
 			{
 				kind: 'tab',
-				label: 'Ordenación',
-				href: '/modules/grid/sorting',
-				context: 'Grid',
-				place: 'Grid',
+				label: 'Panel',
+				href: '/dialog/panel',
+				context: 'Dialog',
+				keywords: ['modal', 'popup', 'alert'],
 			},
 		]
 
-		expect(search('boton', entries)).toEqual(['/button'])
-
-		expect(search('componentes', entries)).toEqual(['/button'])
-
-		expect(search('grid ordenacion', entries)).toEqual(['/modules/grid/sorting'])
+		expect(search('mod', entries)).toEqual(['/dialog/panel', '/modal/sizes'])
 	})
 })
 

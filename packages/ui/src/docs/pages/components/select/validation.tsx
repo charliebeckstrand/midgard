@@ -1,8 +1,6 @@
 import { Field, Label, Message } from 'ui/fieldset'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
-import { stageWords } from './stages.ts'
-
-const stages = Object.values(stageWords)
+import { stages } from './stages.ts'
 
 export default function Validation() {
 	return (

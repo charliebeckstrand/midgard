@@ -1,5 +1,5 @@
 import entries from 'virtual:docs/search'
-import { use, useCallback, useEffect, useMemo, useState } from 'react'
+import { use, useEffect, useMemo, useState } from 'react'
 import { UNSAFE_NavigationContext } from 'react-router'
 import {
 	CommandPalette,
@@ -7,15 +7,12 @@ import {
 	useCommandPaletteDeferredQuery,
 } from 'ui/command-palette'
 import { useTimeout } from 'ui/hooks'
-import type { IntlShape } from 'ui/primitives/intl'
 import { defineMessage, useIntl } from 'ui/primitives/intl'
-import { getOrCompute } from '../../../utilities/get-or-compute.ts'
 import { PagePreload } from '../../app/page-preload.tsx'
 import { componentOfHash, toApiId } from '../../kit/anchors.ts'
 import { useIdle } from '../../kit/use-idle.ts'
 import type { SearchIndex } from '../engine/index.ts'
 import { createSearchIndex, findMember } from '../engine/index.ts'
-import { placeEntry } from './entry-place.ts'
 import type { SearchOption } from './search-result.tsx'
 import { SearchResult } from './search-result.tsx'
 
@@ -95,38 +92,32 @@ function toMemberLink(option: SearchOption, query: string): SearchOption {
 }
 
 /**
- * The index of each intl. The dialog removes the results on a close, so
- * without this map each open makes the index again.
+ * The index of the entries. The first open or the first query makes it. The
+ * dialog removes the results on a close, so the module keeps the index for the
+ * next open.
  */
-const indexByIntl = new WeakMap<IntlShape, SearchIndex<SearchOption>>()
+let index: SearchIndex<SearchOption> | undefined
 
-/**
- * The index of the options for `intl`. The query matches the place of an entry
- * too (`entry-place.ts`). A page keeps its name from the code, and the query
- * also matches its common name, such as "Date picker" for DatePicker.
- */
-function readIndex(intl: IntlShape): SearchIndex<SearchOption> {
-	return getOrCompute(indexByIntl, intl, () =>
-		createSearchIndex(options.map((option) => placeEntry(intl, option))),
-	)
+function getIndex(): SearchIndex<SearchOption> {
+	index ??= createSearchIndex(options)
+
+	return index
 }
 
 function Results() {
 	const query = useCommandPaletteDeferredQuery()
 
-	const intl = useIntl()
-
 	// An empty query has no results, so the open does not wait for the index. The
 	// index comes in idle time. A query that comes first makes it at once.
-	useIdle(useCallback(() => readIndex(intl), [intl]))
+	useIdle(getIndex)
 
 	const matches = useMemo(() => {
 		if (query === '') return []
 
-		const found = readIndex(intl).search(query)
+		const found = getIndex().search(query)
 
 		return found.map((option) => toMemberLink(option, query))
-	}, [intl, query])
+	}, [query])
 
 	return (
 		<>

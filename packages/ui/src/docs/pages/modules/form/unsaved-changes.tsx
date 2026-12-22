@@ -5,7 +5,6 @@ import { Form, FormReset, FormSubmit, useFormStatus } from 'ui/modules/form'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Textarea } from 'ui/textarea'
-import { profile } from './profile.ts'
 
 function Actions() {
 	const status = useFormStatus()
@@ -22,7 +21,7 @@ function Actions() {
 export default function UnsavedChanges() {
 	return (
 		<Form
-			defaultValues={{ username: 'wade', bio: profile.bio }}
+			defaultValues={{ username: 'wade', bio: 'Product designer on the checkout team.' }}
 			validate={{
 				username: (value) => (value.length < 3 ? 'Use at least 3 characters.' : undefined),
 			}}

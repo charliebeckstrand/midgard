@@ -27,10 +27,8 @@ function describeCell({ rowKey, columnId }: GridCellRef): string {
 }
 
 // The value of the range, from its anchor to its focus.
-function RangeStatus({ range }: { range: GridRangeState | null }) {
-	if (!range) return 'Value: Empty'
-
-	return `Value: ${describeCell(range.anchor)} to ${describeCell(range.focus)}`
+function describeRange({ anchor, focus }: GridRangeState): string {
+	return `${describeCell(anchor)} to ${describeCell(focus)}`
 }
 
 export default function CellRange() {
@@ -70,9 +68,7 @@ export default function CellRange() {
 				rows={people}
 				getKey={(row) => row.id}
 			/>
-			<Text>
-				<RangeStatus range={range} />
-			</Text>
+			<Text>Value: {range ? describeRange(range) : 'Empty'}</Text>
 		</Stack>
 	)
 }

@@ -7,13 +7,12 @@ import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { useFail } from '../../../../../hooks/use-fail.ts'
-import { stateLabel } from '../../../../data/us-states.ts'
 import { PointerHint } from '../../../../kit/pointer-hint.tsx'
 import { stateFrame, stateName, states, timezones, zoneCategories } from '../data.ts'
 import type { CountiesByState } from './data.ts'
 import { loadCounties } from './data.ts'
 
-type DrilledState = { name: string; label: string; fips: string }
+type DrilledState = { name: string; fips: string }
 
 export default function DrillIntoCounties() {
 	const [drilled, setDrilled] = useState<DrilledState | null>(null)
@@ -30,13 +29,7 @@ export default function DrillIntoCounties() {
 
 	// When the load fails, the error boundary shows the failure.
 	const drill = (name: string, index: number) => {
-		const state = states.features[index]
-
-		setDrilled({
-			name,
-			label: state === undefined ? name : stateLabel(state),
-			fips: String(state?.id ?? ''),
-		})
+		setDrilled({ name, fips: String(states.features[index]?.id ?? '') })
 
 		setCounty(null)
 
@@ -61,7 +54,7 @@ export default function DrillIntoCounties() {
 	// Each county gets a row, so the map names the county under the pointer. The
 	// atlas has no measure, so the category of each county is its state.
 	const rows = useMemo(() => {
-		const state = drilled?.label ?? ''
+		const state = drilled?.name ?? ''
 
 		return (counties?.features ?? []).map((feature) => ({ id: String(feature.id), state }))
 	}, [counties, drilled])
@@ -85,7 +78,7 @@ export default function DrillIntoCounties() {
 			{drilled !== null ? (
 				<MapPlat
 					ref={mapRef}
-					aria-label={`Counties of ${drilled.label}`}
+					aria-label={`Counties of ${drilled.name}`}
 					geography={counties ?? frame}
 					projection="albers-usa"
 					data={rows}
@@ -107,7 +100,6 @@ export default function DrillIntoCounties() {
 					colorName="Time zone"
 					categories={zoneCategories}
 					regionId={stateName}
-					regionLabel={stateLabel}
 					onRegionPreload={warmCounties}
 					onRegionClick={drill}
 					legend="right"

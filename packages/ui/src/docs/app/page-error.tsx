@@ -1,7 +1,7 @@
 import { Button } from 'ui/button'
 import type { HeadingLevel } from 'ui/heading'
 import { Heading } from 'ui/heading'
-import { IntlMessage, defineMessages, useIntl } from 'ui/primitives/intl'
+import { IntlMessage, defineMessages } from 'ui/primitives/intl'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 
@@ -27,14 +27,10 @@ const messages = defineMessages({
  * Shows in place of a part of the docs that fails to render, with a button
  * that reloads the page. In the shell, the header holds the `h1` of the page,
  * so the error takes `level` 2. In place of the shell, it takes `level` 1.
- * There it is outside the locale provider of the shell, and it takes the
- * language of its text.
  */
 export function PageError({ level }: { level: HeadingLevel }) {
-	const { locale } = useIntl()
-
 	return (
-		<Stack gap="md" className="p-6" lang={locale}>
+		<Stack gap="md" className="p-6">
 			<Heading level={level}>
 				<IntlMessage message={messages.heading} />
 			</Heading>
