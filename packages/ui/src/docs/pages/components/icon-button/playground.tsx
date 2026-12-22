@@ -6,6 +6,8 @@ type IconButtonPlaygroundProps = Pick<IconButtonProps, 'variant' | 'color' | 'si
 	animate?: boolean
 	defaultPressed?: boolean
 	disabled?: boolean
+	// A toggle ignores `active`, so the page omits its field.
+	active?: never
 }
 
 export default function IconButtonPlayground(props: IconButtonPlaygroundProps) {
