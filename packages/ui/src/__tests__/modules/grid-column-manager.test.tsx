@@ -249,6 +249,20 @@ describe('GridColumnManager', () => {
 		expect(lists).toHaveLength(2)
 	})
 
+	// One scrolling column has no other place to take, so its row shows no grip.
+	it('holds the place of the grip beside a pinned row, and only there', () => {
+		const lead = (label: string) =>
+			screen.getByRole('checkbox', { name: label }).closest('li')?.querySelector('svg.invisible')
+
+		const { rerender } = renderUI(<GridColumnManager columns={columns.slice(0, 2)} />)
+
+		expect(lead('Show Email')).toBeInTheDocument()
+
+		rerender(<GridColumnManager columns={columns.slice(1, 2)} />)
+
+		expect(lead('Show Email')).toBeNull()
+	})
+
 	it('does not render the pinned section when no columns are pinned', () => {
 		const { container } = renderUI(
 			<GridColumnManager

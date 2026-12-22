@@ -1,6 +1,6 @@
 'use client'
 
-import { EllipsisVertical, Lock, Pin } from 'lucide-react'
+import { EllipsisVertical, GripVertical, Lock, Pin } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
 import { useCallback, useMemo, useState } from 'react'
 import { Button } from '../../components/button'
@@ -9,6 +9,7 @@ import { IconButton } from '../../components/icon-button'
 import { List, ListHandle, ListItem } from '../../components/list'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from '../../components/menu'
 import { SearchInput } from '../../components/search-input'
+import { cn } from '../../core/cn'
 import { foldText } from '../../core/fold-text'
 import { useDirectionScope } from '../../primitives/direction/context'
 import { Glyph } from '../../primitives/glyph/glyph'
@@ -195,14 +196,15 @@ function frozenLeading(item: GridColumnManagerItem, onPinChange: PinColumn | und
 
 /**
  * The static glyph that leads a frozen row with no pin control. The checkbox
- * label names the state, so the glyph is hidden from assistive technology.
+ * label names the state, so the glyph is hidden from assistive technology. With
+ * no `icon`, it holds the empty place of a grip.
  * @internal
  */
-function GridColumnStaticLead({ icon }: { icon: ReactElement }) {
+function GridColumnStaticLead({ icon }: { icon?: ReactElement }) {
 	return (
 		<span className={k().lead}>
 			<span aria-hidden="true" className={k().icon}>
-				<Icon icon={icon} />
+				<Icon icon={icon ?? GripVertical} className={cn(!icon && 'invisible')} />
 			</span>
 		</span>
 	)
@@ -258,6 +260,11 @@ type GridColumnManagerOrderableListProps = {
 	/** Whether rows can be dragged to reorder; off renders a read-only list. */
 	reorderable: boolean
 	onReorder: (items: GridColumnManagerItem[]) => void
+	/**
+	 * Whether a list of frozen rows shows too. A row with no grip then keeps the
+	 * place of the grip empty, so its checkbox lines up with those rows.
+	 */
+	besideFrozen: boolean
 }
 
 /**
@@ -277,17 +284,25 @@ function GridColumnManagerOrderableList({
 	onPinChange,
 	reorderable,
 	onReorder,
+	besideFrozen,
 }: GridColumnManagerOrderableListProps) {
 	const intl = useIntl()
+
+	// The list shows a grip only when a row can take another place.
+	const gripped = reorderable && items.length > 1
 
 	const renderRow = (col: GridColumnManagerItem) => (
 		<ListItem
 			prefix={
-				<ListHandle
-					aria-label={intl.formatMessage(sortableMessages.moveHandle, {
-						item: columnLabel(col),
-					})}
-				/>
+				gripped || !besideFrozen ? (
+					<ListHandle
+						aria-label={intl.formatMessage(sortableMessages.moveHandle, {
+							item: columnLabel(col),
+						})}
+					/>
+				) : (
+					<GridColumnStaticLead />
+				)
 			}
 			suffix={
 				onPinChange && (
@@ -529,6 +544,7 @@ export function GridColumnManager({
 								onPinChange={onPinChange}
 								reorderable={reorderable}
 								onReorder={handleReorder}
+								besideFrozen={leftColumns.length + rightColumns.length > 0}
 							/>
 						)
 					)}

@@ -1127,6 +1127,10 @@
 		"defaultMessage": "Couldn't load data",
 		"description": "The error of a grid whose rows did not load."
 	},
+	"ui.grid.loadRetry": {
+		"defaultMessage": "Retry",
+		"description": "The name of the icon button before the error of a grid that did not load its next rows. A press loads them again."
+	},
 	"ui.grid.manageColumns": {
 		"defaultMessage": "Manage columns",
 		"description": "The menu item that opens the dialog that shows, hides, and orders the columns of a grid."

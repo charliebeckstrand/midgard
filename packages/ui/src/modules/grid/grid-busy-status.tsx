@@ -120,7 +120,7 @@ export function GridBusyStatus({
 	scope: GridFooterScope
 	/** Says that the grid shows its `error` in place of the body. */
 	errorShown: boolean
-	/** Says that an infinite-scroll load failed: the binding holds an `error`. */
+	/** Says that an infinite-scroll load failed (see `hasLoadMoreError`). */
 	failed: boolean
 }) {
 	const message = useStatusMessage(loading, rowCount, scope, errorShown, failed)
