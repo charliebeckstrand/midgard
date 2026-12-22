@@ -1361,6 +1361,22 @@ describe('the move menu of KanbanCardHandle', () => {
 		})
 	})
 
+	it('keeps a column apart from a place that its id names', async () => {
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+		const columns = keyboardColumns.map((column) =>
+			column.id === 'done' ? { ...column, id: 'last' } : column,
+		)
+
+		const { container } = renderUI(<MenuBoard onReorder={vi.fn()} columns={columns} />)
+
+		await openMenu(container, 'a')
+
+		expect(screen.getByRole('menuitem', { name: 'Move to “Done”' })).toBeInTheDocument()
+
+		expect(error).not.toHaveBeenCalled()
+	})
+
 	// The floating mock of jsdom renders the menu inside the card, so the name of
 	// the card would hold the menu items. The browser suite reads the announcement.
 	it('moves the card to the end of another column', async () => {
