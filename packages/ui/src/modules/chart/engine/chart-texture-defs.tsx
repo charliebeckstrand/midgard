@@ -28,8 +28,7 @@ const CROSS = `${VERTICAL} ${HORIZONTAL}`
 
 /**
  * The turn of a whole tiling, in degrees. The shift after it puts the center of
- * a tile on the origin, so the diagonal of a square that starts there, such as
- * the legend swatch, holds a line.
+ * a tile on the origin, so a line runs through the origin.
  *
  * @internal
  */

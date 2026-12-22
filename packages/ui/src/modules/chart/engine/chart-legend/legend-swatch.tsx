@@ -16,8 +16,8 @@ const SWATCH_BOX = 12
  * Shifts the swatch's tile so a centered motif (the axis-aligned lines and the
  * dot) lands at the box's center instead of the tile's. The tile is narrower
  * than the box, so its own center sits off to one side; this nudges it back.
- * Rotated tiles (the hatches) skip the shift: their own transform puts a line on
- * the diagonal of the box.
+ * Rotated tiles (the hatches) skip the shift: a diagonal has no center line to
+ * place. A phased hatch still reads as a hatch.
  *
  * @internal
  */

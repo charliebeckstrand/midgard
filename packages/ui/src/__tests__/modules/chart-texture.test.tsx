@@ -180,7 +180,7 @@ describe('chart textures', () => {
 		expect(horizontal.getAttribute('patternTransform')).toBe('translate(2 2)')
 
 		// A turned tile takes no centering shift. Its own transform puts the center of
-		// the tile on the origin, so a line runs on the diagonal of the box.
+		// the tile on the origin.
 		expect(patterns[0]?.getAttribute('patternTransform')).toBe('rotate(45) translate(-4 -4)')
 
 		expect(patterns[1]?.getAttribute('patternTransform')).toBe('rotate(-45) translate(-4 -4)')
