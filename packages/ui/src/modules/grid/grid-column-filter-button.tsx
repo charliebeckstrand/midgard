@@ -11,8 +11,6 @@ import {
 	useRef,
 	useState,
 } from 'react'
-import { Button } from '../../components/button'
-import { Icon } from '../../components/icon'
 import { IconButton } from '../../components/icon-button'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from '../../components/menu'
 import { cn } from '../../core/cn'
@@ -323,22 +321,19 @@ export function GridColumnFilterButton({
 				// chrome belongs.
 				<Menu placement="bottom-end">
 					<MenuTrigger>
-						<Button
+						<IconButton
 							ref={triggerRef}
-							type="button"
-							variant="bare"
 							color="blue"
+							active
 							// Name carries the applied state so it isn't conveyed by color
 							// alone (WCAG 1.4.1 / 4.1.2); the menu's open state rides
 							// aria-expanded, wired by MenuTrigger.
 							aria-label={intl.formatMessage(gridMessages.filterActive, { column: label })}
-							data-active={dataAttr(true)}
+							// The active icon adds a "+" so the applied state reads by shape,
+							// not the accent color alone (WCAG 1.4.1).
+							icon={ListFilterPlus}
 							className={cn(k.filter.button.base)}
-						>
-							{/* The active icon adds a "+" so the applied state reads by shape,
-							    not the accent color alone (WCAG 1.4.1). */}
-							<Icon icon={ListFilterPlus} />
-						</Button>
+						/>
 					</MenuTrigger>
 
 					<GridOverlayDensity>
