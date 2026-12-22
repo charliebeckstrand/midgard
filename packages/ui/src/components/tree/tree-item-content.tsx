@@ -12,7 +12,8 @@ import { Mark } from '../../primitives/mark'
 import { useMarkLabel } from '../../primitives/mark/context'
 import { k } from '../../recipes/kata/tree'
 import { hasContent } from '../../utilities/children'
-import { isActivationKey } from '../../utilities/keyboard-navigation'
+import { isActivationKey, isHeldActivation } from '../../utilities/keyboard-navigation'
+import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { Icon } from '../icon'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../tooltip'
 import { useTreeContext, useTreePosition } from './context'
@@ -120,6 +121,16 @@ export function TreeItemContent({
 		// A row can hold the focus when it turns disabled, so a key does nothing
 		// on it. The tree still moves the focus off it.
 		if (event.target !== event.currentTarget || disabled) return
+
+		// A chord is for the browser, such as a step back in the history.
+		if (hasBrowserModifier(event)) return
+
+		// A held key toggles or activates the row one time.
+		if (isHeldActivation(event)) {
+			event.preventDefault()
+
+			return
+		}
 
 		// On a checkable row, Space toggles the check, as on a checkbox.
 		if (event.key === ' ' && checkable) {

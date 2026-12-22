@@ -946,6 +946,36 @@ describe('TreeItem group ownership', () => {
 })
 
 describe('TreeItem onAction', () => {
+	it.each(['Enter', ' '])('toggles a branch one time for a held %j', (key) => {
+		const { container } = renderUI(
+			<Tree aria-label="Files">
+				<TreeItem label="src">
+					<TreeItem label="a.ts" />
+				</TreeItem>
+			</Tree>,
+		)
+
+		fireEvent.keyDown(row(container), { key })
+
+		expect(fireEvent.keyDown(row(container), { key, repeat: true })).toBe(false)
+
+		expect(row(container)).toBeExpanded()
+	})
+
+	it.each(['Enter', 'ArrowRight'])('leaves Alt+%s on a branch to the browser', (key) => {
+		const { container } = renderUI(
+			<Tree aria-label="Files">
+				<TreeItem label="src">
+					<TreeItem label="a.ts" />
+				</TreeItem>
+			</Tree>,
+		)
+
+		expect(fireEvent.keyDown(row(container), { key, altKey: true })).toBe(true)
+
+		expect(row(container)).toBeCollapsed()
+	})
+
 	it('reports a leaf activation by click and by Enter', () => {
 		const onAction = vi.fn()
 
