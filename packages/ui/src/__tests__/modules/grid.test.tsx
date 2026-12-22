@@ -1377,6 +1377,60 @@ describe('Grid', () => {
 			expect(bySlot(container, 'grid-load-error')).toHaveTextContent("Couldn't load data")
 		})
 
+		it('shows the error of a failed first load in place of the empty slot', () => {
+			const { container } = renderUI(
+				<Grid
+					columns={columns}
+					rows={[]}
+					getKey={getKey}
+					infiniteScroll={{ onLoadMore: vi.fn(), error: true }}
+					maxHeight="300px"
+				/>,
+			)
+
+			expect(bySlot(container, 'grid-load-error')).toHaveTextContent("Couldn't load data")
+
+			expect(screen.queryByText('No items')).toBeNull()
+		})
+
+		it('shows the error of a failed load below the empty slot of a search with no match', () => {
+			const { container } = renderUI(
+				<Grid
+					columns={[
+						{
+							id: 'name',
+							title: 'Name',
+							cell: (row: Row) => row.name,
+							value: (row: Row) => row.name,
+						},
+					]}
+					rows={manyRows}
+					getKey={getKey}
+					search={{ value: 'no such row' }}
+					infiniteScroll={{ onLoadMore: vi.fn(), error: true }}
+					maxHeight="300px"
+				/>,
+			)
+
+			expect(screen.getByText('No results')).toBeInTheDocument()
+
+			expect(bySlot(container, 'grid-load-error')).toHaveTextContent("Couldn't load data")
+		})
+
+		it('shows a loadingIndicator of 0 in the trailing row', () => {
+			const { container } = renderUI(
+				<Grid
+					columns={columns}
+					rows={manyRows}
+					getKey={getKey}
+					infiniteScroll={{ onLoadMore: vi.fn(), loadingMore: true, loadingIndicator: 0 }}
+					maxHeight="300px"
+				/>,
+			)
+
+			expect(bySlot(container, 'grid-loading-more')).toHaveTextContent('0')
+		})
+
 		it('reports an indeterminate aria-rowcount while more rows may load', () => {
 			const { container } = renderUI(
 				<Grid

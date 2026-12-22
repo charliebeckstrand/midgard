@@ -13,6 +13,7 @@ import {
 } from '../../components/pdf-viewer/use-pdf-viewer-magnifier'
 import { attach, fireEvent, renderUI, screen } from '../helpers'
 import { it, onFakeClock } from '../helpers/fake-clock'
+import { stubResizeObserver } from '../helpers/stub-resize-observer'
 
 /**
  * The hover loupe's settled parts: what the boolean-or-object prop resolves to, and where the
@@ -414,8 +415,8 @@ describe('usePdfViewerMagnifier over a pan', () => {
 	}
 
 	/** Renders the hook, and gives the handlers that a pan case drives. */
-	function setup() {
-		const { result } = renderHook(() => usePdfViewerMagnifier(settings))
+	function setup(options: ResolvedMagnifier = settings) {
+		const { result } = renderHook(() => usePdfViewerMagnifier(options))
 
 		const { onPointerMove, onPointerLeave } = result.current.referenceProps
 
@@ -487,6 +488,150 @@ describe('usePdfViewerMagnifier over a pan', () => {
 		expect(result.current.open).toBe(false)
 
 		expect(result.current.point).toBeNull()
+
+		// The pointer has not moved, so a scroll does not bring the lens back.
+		act(() => {
+			scroll()
+		})
+
+		await clock.advance(300)
+
+		expect(result.current.open).toBe(false)
+
+		// A move gives the scroll a pointer to come back to again.
+		act(() => {
+			move(pointerOn(frame, 130, 300))
+
+			scroll()
+		})
+
+		await clock.advance(300)
+
+		expect(result.current.open).toBe(true)
+	})
+
+	/** The layer of the lens gets the press before React commits the close of the pan. */
+	it('keeps the lens closed on an Escape that comes with the first scroll of a pan', async ({
+		clock,
+	}) => {
+		const { result, move, scroll } = setup()
+
+		const frame = frameAt(() => 0)
+
+		act(() => {
+			move(pointerOn(frame, 120, 300))
+
+			scroll()
+		})
+
+		await clock.advance(300)
+
+		expect(result.current.open).toBe(true)
+
+		// One act holds both events, so no render comes between them.
+		act(() => {
+			scroll()
+
+			fireEvent.keyDown(document.body, { key: 'Escape' })
+		})
+
+		await clock.advance(300)
+
+		expect(result.current.open).toBe(false)
+	})
+
+	/** The `'none'` step is a zero dwell, which ends between two scroll events of one pan. */
+	it('waits for the page to come to rest under the no-dwell step', async ({ clock }) => {
+		const { result, move, scroll } = setup({ ...settings, delay: 0 })
+
+		const frame = frameAt(() => 0)
+
+		act(() => {
+			move(pointerOn(frame, 120, 300))
+		})
+
+		for (let i = 0; i < 5; i++) {
+			act(() => {
+				scroll()
+			})
+
+			await clock.advance(40)
+
+			expect(result.current.open).toBe(false)
+		}
+
+		await clock.advance(80)
+
+		expect(result.current.open).toBe(true)
+	})
+
+	/** A zoom step or a rotation from the keyboard resizes the page, and no pointer moves. */
+	it('locates the open lens again when the page resizes under a still pointer', async ({
+		clock,
+	}) => {
+		const observers = stubResizeObserver()
+
+		const { result, move, scroll } = setup()
+
+		const frame = attach(document.createElement('div'))
+
+		let rect = { left: 0, top: 0, width: 800, height: 1000 }
+
+		frame.getBoundingClientRect = () => rect as DOMRect
+
+		let detach: (() => void) | undefined
+
+		act(() => {
+			detach = result.current.setReference(frame)
+		})
+
+		const resize = (next: typeof rect) => {
+			rect = next
+
+			const observer = observers.find(({ targets }) => targets.includes(frame))
+
+			if (!observer) throw new Error('nothing observes the frame')
+
+			act(() => observer.callback([], observer as unknown as ResizeObserver))
+		}
+
+		act(() => {
+			move(pointerOn(frame, 120, 300))
+		})
+
+		// A closed lens has nothing to locate.
+		resize({ left: 0, top: 0, width: 400, height: 500 })
+
+		expect(result.current.point).toBeNull()
+
+		act(() => {
+			scroll()
+		})
+
+		await clock.advance(300)
+
+		expect(result.current.frame).toEqual({ width: 400, height: 500 })
+
+		resize({ left: -100, top: 50, width: 1000, height: 500 })
+
+		expect(result.current.point).toEqual({ x: 220, y: 250 })
+
+		expect(result.current.frame).toEqual({ width: 1000, height: 500 })
+
+		// The next frame observes again, and reports the same size once more. It commits nothing.
+		await clock.advance(20)
+
+		const { point } = result.current
+
+		resize(rect)
+
+		expect(result.current.point).toBe(point)
+
+		expect(observers.flatMap(({ targets }) => targets)).toContain(frame)
+
+		act(() => detach?.())
+
+		expect(observers.flatMap(({ targets }) => targets)).not.toContain(frame)
 	})
 
 	/**
@@ -667,6 +812,7 @@ describe('usePdfViewerMagnifier under a held finger', () => {
 		| 'onPointerMove'
 		| 'onPointerUp'
 		| 'onPointerCancel'
+		| 'onPointerLeave'
 		| 'onContextMenu'
 		| 'onClickCapture',
 		Handler
@@ -854,6 +1000,112 @@ describe('usePdfViewerMagnifier under a held finger', () => {
 		act(() => props().onPointerCancel(finger(frame, 120, 300, { type: 'pointercancel' })))
 
 		expect(hook.result.current.open).toBe(false)
+	})
+
+	/**
+	 * A pen has no implicit capture, so its lift outside the page sends the page no event. A
+	 * hold that did not end with the leave refused each later hold.
+	 */
+	it('ends the hold of a pen that leaves the page', async ({ clock }) => {
+		const { frame, hook, props } = setup()
+
+		const pen = (type: string) =>
+			finger(frame, 120, 300, { pointerType: 'pen', pointerId: 2, type })
+
+		act(() => props().onPointerDown(pen('pointerdown')))
+
+		await clock.advance(300)
+
+		expect(hook.result.current.open).toBe(true)
+
+		act(() => props().onPointerLeave(pen('pointerleave')))
+
+		expect(hook.result.current.open).toBe(false)
+
+		// No lift with the lens open, so the next click is a press.
+		const click = { preventDefault: vi.fn(), stopPropagation: vi.fn() }
+
+		props().onClickCapture(click)
+
+		expect(click.preventDefault).not.toHaveBeenCalled()
+
+		act(() => props().onPointerDown(finger(frame, 200, 450)))
+
+		await clock.advance(300)
+
+		expect(hook.result.current.point).toEqual({ x: 200, y: 450 })
+	})
+
+	it('swallows the click of a pen that leaves with the lens open and lifts on the page', async ({
+		clock,
+	}) => {
+		const { frame, props } = setup()
+
+		const pen = (type: string) =>
+			finger(frame, 120, 300, { pointerType: 'pen', pointerId: 2, type })
+
+		act(() => props().onPointerDown(pen('pointerdown')))
+
+		await clock.advance(300)
+
+		act(() => props().onPointerLeave(pen('pointerleave')))
+
+		act(() => props().onPointerUp(pen('pointerup')))
+
+		const click = { preventDefault: vi.fn(), stopPropagation: vi.fn() }
+
+		props().onClickCapture(click)
+
+		expect(click.stopPropagation).toHaveBeenCalledOnce()
+	})
+
+	/** The browser fires no click for a canceled pointer, so the next click is a press. */
+	it('leaves the next click alone when the browser cancels a pen that left', async ({ clock }) => {
+		const { frame, props } = setup()
+
+		const pen = (type: string) =>
+			finger(frame, 120, 300, { pointerType: 'pen', pointerId: 2, type })
+
+		act(() => props().onPointerDown(pen('pointerdown')))
+
+		await clock.advance(300)
+
+		act(() => props().onPointerLeave(pen('pointerleave')))
+
+		act(() => props().onPointerCancel(pen('pointercancel')))
+
+		const click = { preventDefault: vi.fn(), stopPropagation: vi.fn() }
+
+		props().onClickCapture(click)
+
+		expect(click.preventDefault).not.toHaveBeenCalled()
+	})
+
+	it('opens nothing for a pen that leaves the page before the dwell', async ({ clock }) => {
+		const { frame, hook, props } = setup()
+
+		const pen = finger(frame, 1, 300, { pointerType: 'pen', pointerId: 2 })
+
+		act(() => props().onPointerDown(pen))
+
+		act(() => props().onPointerLeave({ ...pen, type: 'pointerleave' }))
+
+		await clock.advance(300)
+
+		expect(hook.result.current.open).toBe(false)
+	})
+
+	/** The page sees the leave of each pointer, and only the pointer that holds ends the hold. */
+	it('keeps the hold when another pointer leaves the page', async ({ clock }) => {
+		const { frame, hook, props } = setup()
+
+		act(() => props().onPointerDown(finger(frame, 120, 300)))
+
+		await clock.advance(300)
+
+		act(() => props().onPointerLeave(finger(frame, 10, 10, { pointerId: 3, type: 'pointerleave' })))
+
+		expect(hook.result.current.open).toBe(true)
 	})
 
 	/** Before the lens opens a finger scrolls the page; while it is open, it moves the lens. */

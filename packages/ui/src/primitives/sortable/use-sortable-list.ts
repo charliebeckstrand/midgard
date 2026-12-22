@@ -60,27 +60,35 @@ export const restrictToVerticalAxis: Modifier = ({ transform }) => ({ ...transfo
  * @param intl - The intl of the reader.
  * @param itemIds - The ids in their order before the drag.
  * @param name - The name of the item with an id.
+ * @param target - The index that a drop of an item over another item gives it.
  * @internal
  */
 export function sortableAnnouncements(
 	intl: IntlShape,
 	itemIds: readonly string[],
 	name: (id: string) => string,
+	target: (id: string, overId: string) => number,
 ): Announcements {
 	const label = (id: UniqueIdentifier) => name(String(id))
 
-	const slot = (id: UniqueIdentifier): SortableSlot => ({
-		position: itemIds.indexOf(String(id)) + 1,
-		total: itemIds.length,
-	})
+	const slotAt = (index: number): SortableSlot => ({ position: index + 1, total: itemIds.length })
+
+	const start = (id: UniqueIdentifier) => slotAt(itemIds.indexOf(String(id)))
+
+	const landing = (id: UniqueIdentifier, overId: UniqueIdentifier) =>
+		slotAt(target(String(id), String(overId)))
 
 	return {
-		onDragStart: ({ active }) => sortablePickedUpText(intl, label(active.id), slot(active.id)),
+		onDragStart: ({ active }) => sortablePickedUpText(intl, label(active.id), start(active.id)),
 		onDragOver: ({ active, over }) =>
-			over ? sortableMovedText(intl, label(active.id), slot(over.id)) : undefined,
+			over ? sortableMovedText(intl, label(active.id), landing(active.id, over.id)) : undefined,
 		onDragEnd: ({ active, over }) =>
-			sortableDroppedText(intl, label(active.id), slot((over ?? active).id)),
-		onDragCancel: ({ active }) => sortableReturnedText(intl, label(active.id), slot(active.id)),
+			sortableDroppedText(
+				intl,
+				label(active.id),
+				over ? landing(active.id, over.id) : start(active.id),
+			),
+		onDragCancel: ({ active }) => sortableReturnedText(intl, label(active.id), start(active.id)),
 	}
 }
 
@@ -99,6 +107,12 @@ export type SortableListOptions<T> = {
 	 * key of the item, its index before, and its index after. Omit for read-only.
 	 */
 	onReorder?: (next: T[], detail: ReorderDetail) => void
+	/**
+	 * The order that {@link onReorder} gives for a next order, when its owner can
+	 * settle a move of `item` at another place. The announcements read the place of
+	 * the item from it. Without it, the next order holds.
+	 */
+	settle?: (next: T[], item: T) => T[]
 	/** Layout axis. @defaultValue 'vertical' */
 	orientation?: Orientation
 	/**
@@ -171,6 +185,7 @@ export function useSortableList<T>({
 	items,
 	getKey,
 	onReorder,
+	settle: settleOrder,
 	orientation = 'vertical',
 	disabled = false,
 	onDragStart,
@@ -270,9 +285,23 @@ export function useSortableList<T>({
 		return describe?.(item) ?? id
 	})
 
+	// Read at drag time, as the names are. A drop over an id that is not in the
+	// list commits nothing, so there is no order to settle.
+	const getTarget = useStableEvent((id: string, overId: string) => {
+		const from = itemIds.indexOf(id)
+
+		const to = itemIds.indexOf(overId)
+
+		const item = items[from]
+
+		if (!settleOrder || item === undefined || to === -1) return to
+
+		return settleOrder(arrayMove(items, from, to), item).indexOf(item)
+	})
+
 	const announcements = useMemo(
-		() => sortableAnnouncements(intl, itemIds, getName),
-		[intl, itemIds, getName],
+		() => sortableAnnouncements(intl, itemIds, getName, getTarget),
+		[intl, itemIds, getName, getTarget],
 	)
 
 	// A drag that runs when the list turns disabled, or when a lock arrives, ends

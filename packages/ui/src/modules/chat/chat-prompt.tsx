@@ -2,7 +2,7 @@
 
 import { ArrowUp, Paperclip, Square } from 'lucide-react'
 import type { ChangeEvent, ReactNode, Ref } from 'react'
-import { memo, useCallback, useLayoutEffect, useRef } from 'react'
+import { memo, useCallback, useState } from 'react'
 import { BadgeRemovable, BadgeRemovableGroup } from '../../components/badge'
 import { Control } from '../../components/control'
 import { ControlContext } from '../../components/control/context'
@@ -13,6 +13,7 @@ import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { useFocusKeep } from '../../primitives/focus/use-focus-keep'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { k } from '../../recipes/kata/chat-prompt'
@@ -348,6 +349,12 @@ export function ChatPrompt({
 
 	const { picker, focus: focusField } = field
 
+	// A control of the composer that leaves with the focus in it, such as the
+	// Cancel button of the toolbar, gives the focus to the field (WCAG 2.4.3).
+	const [root, setRoot] = useState<HTMLElement | null>(null)
+
+	useFocusKeep(root, { restore: field.element })
+
 	// The composer always gets an accessible name (WCAG 3.3.2 / 4.1.2):
 	// aria-labelledby wins over aria-label; falls back to 'Message'.
 	const labelProps = ariaLabelledBy
@@ -409,12 +416,20 @@ export function ChatPrompt({
 		// The drop target wraps the Control, so the parts of the Control keep their
 		// gaps. A paste in the field reaches it in the capture phase, before the
 		// field pastes.
-		<div data-slot="chat-prompt-drop" {...dropProps} className={cn(k().drop, className)}>
+		<div
+			ref={setRoot}
+			data-slot="chat-prompt-drop"
+			{...dropProps}
+			className={cn(k().drop, className)}
+		>
 			{/* Control supplies the stable id the field resolves through useControlProps. */}
 			<Control>
 				{/* `editing && …` gives `false`, which renders nothing, so it is no toolbar. */}
 				{hasContent(toolbar) && (
-					<ChatPromptToolbar onUnmountWithFocus={focusField}>{toolbar}</ChatPromptToolbar>
+					<div data-slot="chat-prompt-toolbar" className={k().toolbar}>
+						{/* The `Control` of the composer gives its id to the textarea alone. */}
+						<ControlContext value={undefined}>{toolbar}</ControlContext>
+					</div>
 				)}
 				{wysiwygOptions ? (
 					<Wysiwyg {...fieldProps} {...field.wysiwyg} enterKeyHint="send">
@@ -562,36 +577,3 @@ const ChatPromptSend = memo(function ChatPromptSend({
 		/>
 	)
 })
-
-/**
- * The row of the `toolbar` of {@link ChatPrompt}. The cleanup of a layout
- * effect runs before React removes the row, so it still finds the focus in it,
- * and it gives the focus to the textarea. The row is out of the `Control` of
- * the field, so a form control in it does not take the id of the textarea.
- *
- * @internal
- */
-function ChatPromptToolbar({
-	onUnmountWithFocus,
-	children,
-}: {
-	onUnmountWithFocus: () => void
-	children: ReactNode
-}) {
-	const rowRef = useRef<HTMLDivElement>(null)
-
-	useLayoutEffect(() => {
-		const row = rowRef.current
-
-		return () => {
-			if (row?.contains(row.ownerDocument.activeElement)) onUnmountWithFocus()
-		}
-	}, [onUnmountWithFocus])
-
-	return (
-		<div ref={rowRef} data-slot="chat-prompt-toolbar" className={k().toolbar}>
-			{/* The `Control` of the composer gives its id to the textarea alone. */}
-			<ControlContext value={undefined}>{children}</ControlContext>
-		</div>
-	)
-}

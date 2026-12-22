@@ -1,29 +1,36 @@
 import type { MouseEvent } from 'react'
 import { isScrollbarPress } from '../../utilities/scrollbar-press'
 
+/** An element that takes the focus of a press. */
+const CONTROL =
+	'button, [role="button"], a[href], input, select, textarea, [contenteditable], [tabindex]'
+
 /**
- * Cancels the focus move of a press on a button, on a button in a row, or on
- * the empty part of the row. The focus stays where it is.
+ * Cancels the focus move of a press on a button, or of a press in a row. The
+ * focus stays where it is. A press on another control in the row, such as a
+ * text field, a `<select>`, or a link, keeps its default, and so does a press on
+ * a scrollbar.
  *
  * @remarks `ControlActions` puts it on its row. A row that is not a
- * ControlActions, such as the toolbar of a Wysiwyg, puts it on its own
- * element. A single button, such as a settle control of the Grid, puts it on
- * the button.
+ * ControlActions, such as the row above the field of a Wysiwyg, puts it on its
+ * own element. A press in a portal of the row, such as a dialog, is not a
+ * press in the row. A single button, such as a settle control of the Grid, puts
+ * it on the button.
  *
  * @internal
  */
 export function keepFocusOnPress(event: MouseEvent<HTMLElement>) {
-	if (!(event.target instanceof Element)) return
+	const { target, currentTarget } = event
 
-	if (event.target === event.currentTarget) {
-		event.preventDefault()
+	if (!(target instanceof Element) || !currentTarget.contains(target)) return
 
-		return
-	}
+	if (target instanceof HTMLElement && isScrollbarPress(event.nativeEvent, target)) return
 
-	const button = event.target.closest('button, [role="button"]')
+	const control = target.closest(CONTROL)
 
-	if (button && event.currentTarget.contains(button)) event.preventDefault()
+	const own = control !== null && control !== currentTarget && currentTarget.contains(control)
+
+	if (!own || control.matches('button, [role="button"]')) event.preventDefault()
 }
 
 /**

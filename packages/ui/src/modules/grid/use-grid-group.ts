@@ -51,7 +51,13 @@ export function useGridGroup(
 	// Read from the committed set rather than from `toggleCollapse`, because the set
 	// is written through an updater. The seed above is the mount state, not a
 	// transition, so a grid that mounts with a band already shut says nothing.
-	useReportedChange(collapsed, onCollapsedChange)
+	// The set can hold a group that is not collapsible, or one that the column
+	// manager removed. Neither has a collapsed band, so the report leaves it out.
+	useReportedChange(collapsed, (next) => {
+		const bands = resolvedGroups.filter((group) => group.collapsible && next.has(group.id))
+
+		onCollapsedChange?.(new Set(bands.map((group) => group.id)))
+	})
 
 	const colToGroup = useMemo(() => groupByColumn(resolvedGroups), [resolvedGroups])
 
@@ -62,6 +68,7 @@ export function useGridGroup(
 			collapsedHidden: ReadonlySet<string | number>,
 		): GridGroupHeader => ({
 			spans: buildGroupSpans(visibleColumnIds, colToGroup, pinnedSide),
+			owner: colToGroup,
 			collapsed,
 			collapsedHidden,
 			onToggleCollapse: toggleCollapse,

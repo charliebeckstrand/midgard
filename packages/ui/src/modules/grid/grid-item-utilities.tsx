@@ -66,7 +66,7 @@ export function renderItemRow<T>(
 
 	switch (item.kind) {
 		case 'data':
-			return renderRow(props, item.row, item.dataIndex, {
+			return renderRow(props, item.row, item.rowKey, item.dataIndex, {
 				key: item.reactKey,
 				rowIndex: ariaRowIndex,
 				windowRow: { ...windowRow, 'data-stripe': stripe },

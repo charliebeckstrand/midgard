@@ -1,4 +1,5 @@
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { act, render, renderHook, waitFor } from '@testing-library/react'
+import { createElement, useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type {
 	ChatActionPart,
@@ -6,6 +7,7 @@ import type {
 	ChatCitation,
 	ChatMessageData,
 	ChatPart,
+	ChatSend,
 	ChatToolPart,
 	ChatTransport,
 } from '../../modules/chat'
@@ -244,16 +246,20 @@ describe('useChatSend', () => {
 	it('keeps the user message and marks the empty reply failed on failure', async () => {
 		const onError = vi.fn()
 
+		const onSent = vi.fn()
+
 		// Fails before the first chunk, so the reply holds nothing.
 		const transport: ChatTransport = () => failingStream('boom')
 
-		const { result } = renderHook(() => useChatSend({ transport, onError }))
+		const { result } = renderHook(() => useChatSend({ transport, onError, onSent }))
 
 		await act(async () => {
 			await result.current.send('hi')
 		})
 
 		expect(onError).toHaveBeenCalled()
+
+		expect(onSent).not.toHaveBeenCalled()
 
 		expect(result.current.messages).toHaveLength(2)
 
@@ -825,6 +831,270 @@ describe('useChatSend', () => {
 		gate.resolve()
 	})
 
+	it('starts a send in the same handler as the stop, after the reply that stopped', async () => {
+		const { transport, gate } = gatedStream(['first'], ['second'])
+
+		const { result } = renderHook(() => useChatSend({ transport }))
+
+		act(() => {
+			void result.current.send('one')
+		})
+
+		await waitFor(() => expect(result.current.messages[1]).toMatchObject({ content: 'first' }))
+
+		let second!: Promise<void>
+
+		act(() => {
+			result.current.stop()
+
+			second = result.current.send('two')
+		})
+
+		// The old stream ends now, and must not end the send that took its place.
+		await waitFor(() => expect(result.current.messages).toHaveLength(4))
+
+		expect(result.current.streaming).toBe(true)
+
+		gate.resolve()
+
+		await act(() => second)
+
+		expect(result.current.messages.map((message) => message.content)).toEqual([
+			'one',
+			'first',
+			'two',
+			'second',
+		])
+
+		expect(result.current.streaming).toBe(false)
+	})
+
+	it('opens no reply when the stop comes in the turn that gives the stream', async () => {
+		const given = deferred<AsyncIterable<string>>()
+
+		const { result } = renderHook(() => useChatSend({ transport: () => given.promise }))
+
+		let sending!: Promise<void>
+
+		act(() => {
+			sending = result.current.send('hi')
+		})
+
+		await act(async () => {
+			given.resolve(failingStream('late'))
+
+			// The stream wins the race of the send, and the stop comes before the send reads it.
+			await given.promise
+
+			result.current.stop()
+
+			await sending
+		})
+
+		expect(result.current.messages).toEqual([expect.objectContaining({ sender: 'user' })])
+	})
+
+	it('keeps a complete reply when onSent throws', async () => {
+		const onError = vi.fn()
+
+		const { result } = renderHook(() =>
+			useChatSend({
+				transport: makeStream('Done.'),
+				onError,
+				onSent: () => {
+					throw new Error('analytics')
+				},
+			}),
+		)
+
+		await act(async () => {
+			// The error of the callback goes to the caller of the send.
+			await expect(result.current.send('hi')).rejects.toThrow('analytics')
+		})
+
+		expect(result.current.messages[1]).toMatchObject({ content: 'Done.' })
+
+		expect(result.current.messages[1]?.failed).toBeUndefined()
+
+		expect(onError).not.toHaveBeenCalled()
+
+		expect(result.current.streaming).toBe(false)
+	})
+
+	it('stops the send when setMessages clears the transcript before the stream opens', async () => {
+		const given = deferred<AsyncIterable<string>>()
+
+		const onError = vi.fn()
+
+		const transport = vi.fn<ChatTransport>(() => given.promise)
+
+		const { result } = renderHook(() => useChatSend({ transport, onError }))
+
+		let sending!: Promise<void>
+
+		act(() => {
+			sending = result.current.send('old question')
+		})
+
+		act(() => {
+			result.current.setMessages([])
+		})
+
+		expect(result.current.streaming).toBe(false)
+
+		expect(transport.mock.lastCall?.[1].aborted).toBe(true)
+
+		given.resolve(failingStream('boom'))
+
+		await act(() => sending)
+
+		expect(result.current.messages).toEqual([])
+
+		expect(onError).not.toHaveBeenCalled()
+	})
+
+	it.for<[string, () => Promise<AsyncIterable<string>>]>([
+		['opens', () => Promise.resolve(failingStream('boom'))],
+		['fails', () => Promise.reject(new Error('boom'))],
+	])(
+		'adds no reply to a cleared transcript when the stream %s in the same commit',
+		async ([, answer]) => {
+			const gate = deferred()
+
+			const transport: ChatTransport = () => gate.promise.then(answer)
+
+			const { result } = renderHook(() => useChatSend({ transport, onError: () => {} }))
+
+			let sending!: Promise<void>
+
+			act(() => {
+				sending = result.current.send('old question')
+			})
+
+			// One `act` holds the commit until the stream answered.
+			await act(async () => {
+				result.current.setMessages([])
+
+				gate.resolve()
+
+				await sending
+			})
+
+			expect(result.current.messages).toEqual([])
+		},
+	)
+
+	it('keeps a send that an effect of a child starts in the first commit', async () => {
+		const transport = vi.fn(makeStream('Hello'))
+
+		let sending: Promise<void> | undefined
+
+		let messages: ChatMessageData[] = []
+
+		// The effect of a child runs before the effects of the hook.
+		function Greeting({ send }: { send: ChatSend['send'] }) {
+			useEffect(() => {
+				sending = send('hi')
+			}, [send])
+
+			return null
+		}
+
+		function Chat() {
+			const chat = useChatSend({ transport })
+
+			messages = chat.messages
+
+			return createElement(Greeting, { send: chat.send })
+		}
+
+		render(createElement(Chat))
+
+		await act(async () => sending)
+
+		expect(messages.map((message) => message.content)).toEqual(['hi', 'Hello'])
+	})
+
+	it('keeps the send while setMessages keeps its message or its reply', async () => {
+		const { transport, gate } = gatedStream(['Late'], ['Late stops rose'])
+
+		const { result } = renderHook(() => useChatSend({ transport }))
+
+		let sending!: Promise<void>
+
+		act(() => {
+			sending = result.current.send('hi')
+		})
+
+		act(() => {
+			result.current.setMessages((prev) => [...prev, { sender: 'system', content: 'Saved.' }])
+		})
+
+		await waitFor(() => expect(result.current.messages.at(-1)?.content).toBe('Late'))
+
+		// The store gives the question its server id.
+		act(() => {
+			result.current.setMessages((prev) =>
+				prev.map((message, index) => (index === 0 ? { ...message, id: 'server-1' } : message)),
+			)
+		})
+
+		expect(result.current.streaming).toBe(true)
+
+		gate.resolve()
+
+		await act(() => sending)
+
+		expect(result.current.messages.map((message) => message.content)).toEqual([
+			'hi',
+			'Saved.',
+			'Late stops rose',
+		])
+	})
+
+	it.each<[string, ChatCitation[]]>([
+		['its message', []],
+		[
+			'its cited message',
+			[{ id: 'c1', start: 0, end: 2, quote: 'hi', target: 'freight', selector: null }],
+		],
+	])(
+		'keeps the send when setMessages copies %s with a new id before the first chunk',
+		async (_, citations) => {
+			const gate = deferred()
+
+			const { result } = renderHook(() =>
+				useChatSend({
+					transport: async (...args) => {
+						await gate.promise
+
+						return makeStream('Hello')(...args)
+					},
+				}),
+			)
+
+			let sending!: Promise<void>
+
+			act(() => {
+				sending = result.current.send('hi', citations)
+			})
+
+			act(() => {
+				result.current.setMessages((prev) =>
+					structuredClone(prev).map((message) => ({ ...message, id: 'server-1' })),
+				)
+			})
+
+			gate.resolve()
+
+			await act(() => sending)
+
+			expect(result.current.messages).toHaveLength(2)
+
+			expect(result.current.messages[1]?.content).toBe('Hello')
+		},
+	)
+
 	it('stop no-ops when nothing is in flight', () => {
 		const { result } = renderHook(() => useChatSend({ transport: makeStream('x') }))
 
@@ -1230,6 +1500,100 @@ describe('useChatSend submitAction', () => {
 		])
 
 		expect(revised?.revised).toBe(true)
+	})
+
+	it('retry sends a failed action again, and hides only the failed reply', async () => {
+		const transport = vi.fn(makeStream('Booked.'))
+
+		transport.mockImplementationOnce(() => failingStream('offline'))
+
+		const { result } = renderHook(() =>
+			useChatSend({ transport, defaultMessages, onError: () => {} }),
+		)
+
+		await act(() => result.current.submitAction('r1', 'a1', { carrier: 'atlas' }))
+
+		const failed = result.current.messages[2]
+
+		expect(failed).toMatchObject({ failed: true })
+
+		await act(() => result.current.retry())
+
+		expect(transport.mock.lastCall).toEqual([
+			'',
+			expect.any(AbortSignal),
+			transport.mock.calls[0]?.[2],
+		])
+
+		expect(result.current.messages.map((message) => message.id).slice(0, 2)).toEqual(['u1', 'r1'])
+
+		expect(result.current.messages[2]).toMatchObject({ content: 'Booked.' })
+
+		// The answer of the action is still in the message that asked.
+		expect(result.current.messages[1]?.content).toContainEqual({
+			...ask,
+			result: { carrier: 'atlas' },
+		})
+
+		expect(Object.values(result.current.branches)[0]?.ids[0]).toBe(failed?.id)
+	})
+
+	it('retry sends the action with the new id of its message', async () => {
+		const transport = vi.fn(makeStream('Booked.'))
+
+		transport.mockImplementationOnce(() => failingStream('offline'))
+
+		const { result } = renderHook(() =>
+			useChatSend({ transport, defaultMessages, onError: () => {} }),
+		)
+
+		await act(() => result.current.submitAction('r1', 'a1', { carrier: 'atlas' }))
+
+		act(() => {
+			result.current.setMessages((prev) =>
+				structuredClone(prev).map((message) =>
+					message.id === 'r1' ? { ...message, id: 'server-1' } : message,
+				),
+			)
+		})
+
+		await act(() => result.current.retry())
+
+		expect(transport.mock.lastCall?.[2].action).toMatchObject({
+			messageId: 'server-1',
+			part: { id: 'a1', result: { carrier: 'atlas' } },
+		})
+
+		expect(result.current.messages.at(-1)).toMatchObject({ content: 'Booked.' })
+	})
+
+	it('retry reads the user message that comes after a reply to an action', async () => {
+		const transport = vi.fn(makeStream('ok'))
+
+		const { result } = renderHook(() => useChatSend({ transport, defaultMessages }))
+
+		await act(() => result.current.submitAction('r1', 'a1', { carrier: 'atlas' }))
+
+		await act(() => result.current.send('When?'))
+
+		await act(() => result.current.retry())
+
+		expect(transport.mock.lastCall?.[0]).toBe('When?')
+	})
+
+	it('settles a running step in a message that the stream revised', async () => {
+		const step: ChatToolPart = { kind: 'tool', id: 's1', label: 'Book', status: 'running' }
+
+		const transport: ChatTransport = () =>
+			(async function* () {
+				yield { revise: 'r1', parts: [step] }
+			})()
+
+		const { result } = renderHook(() => useChatSend({ transport, defaultMessages }))
+
+		await act(() => result.current.submitAction('r1', 'a1', { carrier: 'atlas' }))
+
+		expect(result.current.messages[1]?.content).toContainEqual({ ...step, status: 'failed' })
 	})
 
 	it('does not call onSent, because an answer sends no message of the reader', async () => {

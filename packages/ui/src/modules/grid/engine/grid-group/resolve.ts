@@ -45,6 +45,8 @@ export type GridDetailExpansion<T> = {
 /** The group-header model {@link GridHead} renders from: the resolved spans and the collapse controls. @internal */
 export type GridGroupHeader = {
 	spans: GridGroupSpan[]
+	/** The group that owns each grouped column (see `groupByColumn`). */
+	owner: ReadonlyMap<string | number, GridColumnGroup>
 	collapsed: ReadonlySet<string | number>
 	/** The ids that collapsed groups hide, so a band counts its own. */
 	collapsedHidden: ReadonlySet<string | number>

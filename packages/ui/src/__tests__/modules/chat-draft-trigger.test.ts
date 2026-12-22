@@ -43,6 +43,12 @@ describe('activeTrigger', () => {
 		expect(activeTrigger('1/2', 3, RULES)).toBeNull()
 	})
 
+	it('counts no start-only trigger in a text that does not start the draft', () => {
+		expect(activeTrigger('/cl', 3, RULES, [], undefined, false)).toBeNull()
+
+		expect(activeTrigger('@la', 3, RULES, [], undefined, false)?.index).toBe(0)
+	})
+
 	it('reads a query with the spaces of its quote from an anchor', () => {
 		const anchor = { start: 0, quote: '@Late stops' }
 

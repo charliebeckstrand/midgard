@@ -64,7 +64,7 @@ export function useGridEditWrites<T>({
 }) {
 	const intl = useIntl()
 
-	const { on: historyOn, record: recordEntry, take: takeStep } = history
+	const { on: historyOn, epochRef, record: recordEntry, take: takeStep } = history
 
 	// Sends a batch of changes that no session staged through the sink, and
 	// announces and tracks it as the commit sweep does. `getRow` reads the live
@@ -108,11 +108,11 @@ export function useGridEditWrites<T>({
 
 			if (message && !write?.quiet) announce(message)
 
-			recordWrite(saved.history, inFlight, recordEntry, trackBatch)
+			recordWrite(saved.history, inFlight, recordEntry, trackBatch, epochRef.current)
 
 			return message
 		},
-		[editSourceRef, hasCommit, sendCommit, sendReject, recordEntry, trackBatch, intl],
+		[editSourceRef, hasCommit, sendCommit, sendReject, recordEntry, trackBatch, epochRef, intl],
 	)
 
 	// Writes the text of a paste into its cells, as one save. A cell that its

@@ -82,10 +82,6 @@ export const k = defineKata({
 				// collapsible, then the `+N` count. `min-w-0` lets the Badge label truncate
 				// within the band rather than overrun.
 				row: [flex.inline, dan.gap.scale.xs, 'min-w-0'],
-				// The fold caret. An open group points it to the inline end, and a folded
-				// group to the inline start. The glyphs are physical, so a right-to-left
-				// grid mirrors them.
-				caret: 'rtl:-scale-x-100',
 			},
 		},
 		// The "+N" hidden-count shown on a collapsed band, beside the expand toggle.
@@ -103,9 +99,9 @@ export const k = defineKata({
 				zone: {
 					// Zone shell: a column stack inside the zone's Card, which a column can be
 					// dropped into. The Card draws the outline, and a colored group tints it
-					// (`outline`). The zone has no drop-over style. The gap also caps the hit
-					// areas (`TouchTarget`), so the move buttons of two adjacent rows do not
-					// overlap.
+					// (`outline`). The zone has no drop-over style. The gap is the space
+					// between the header row and the first column row, and it also caps the hit
+					// areas (`TouchTarget`) of the header row.
 					base: [flex.col, dan.gap.scale.xs, dan.gap.touch.y.xs],
 					slots: {
 						// A group zone's header row: the reorder handle, the name Input, the color
@@ -114,6 +110,10 @@ export const k = defineKata({
 						// The name Input grows to fill the header row. The color Menu keeps its
 						// natural width.
 						name: 'grow',
+						// The list of the column rows. The rows have no gap, so the hit areas
+						// (`TouchTarget`) of the buttons of two adjacent rows must not grow past
+						// their rows.
+						rows: 'touch-gap-y-0',
 						// Empty-zone hint shown when a group has no columns yet.
 						empty: [text.muted],
 					},

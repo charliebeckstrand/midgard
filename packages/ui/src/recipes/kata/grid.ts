@@ -717,6 +717,12 @@ export const k = {
 	// its content. A grid whose widths the browser owns renders this layout, on the
 	// server too (see `createColumnSizer`). The cell rules act only in this layout,
 	// so the fixed layout of a sized grid keeps its widths.
+	//
+	// Each cell rule reads the `<table>` of its own grid, so a grid in a detail panel
+	// does not take the rules of the outer grid. A rule of the header cell itself
+	// selects its table by the path from the `<table>` to the cell, and it outranks
+	// the `headerClassName` of the column. Each other rule reads the variables
+	// that `scope` writes on the `<table>` of each grid.
 	fit: {
 		// On the `<table>`. `fill` keeps the `w-full` of the table, so the browser
 		// gives the spare width to the columns. `content` takes the width of the
@@ -725,32 +731,61 @@ export const k = {
 		// On a data header: the floor of the column (`--grid-min`). That is its
 		// `minWidth`, or its least width when that is more (see `fitHeaderProps`),
 		// else the default that the `<table>` writes (`FIT_TABLE_STYLE`).
-		floor: 'in-data-grid-fit-layout:min-w-(--grid-min)',
+		floor: '[[data-grid-fit-layout]>*>tr>&]:min-w-(--grid-min)',
 		// On a data header: a column that takes no spare width. That is a frozen
 		// column, or a column with a `maxWidth`.
-		tight: 'in-data-grid-fit-layout:w-px',
+		tight: '[[data-grid-fit-layout]>*>tr>&]:w-px',
+		// On a data header with a `maxWidth`: the title and its controls ask for the
+		// `maxWidth` at most (`--grid-cap`). While the grid holds the least widths,
+		// they ask for none: the least width of the column includes them, inside the
+		// `maxWidth` with the padding of the cell. The row still fills a wider cell, so
+		// the filter button stays at its end.
+		capped: [
+			'**:data-grid-header:max-w-[var(--grid-unfit,var(--grid-cap))]',
+			'**:data-grid-header:min-w-[var(--grid-unfit,100%)]',
+			'**:data-grid-header:[contain:var(--grid-held)]',
+		],
 		// A column that keeps its width (a `width` seed): its `<col>` holds the
 		// width, and its content does not widen it.
 		kept: {
-			head: 'in-data-grid-fit-layout:**:data-grid-header:contain-inline-size',
+			head: '**:data-grid-header:[contain:var(--grid-unfit,inline-size)]',
 			cell: [
-				'in-data-grid-fit-layout:**:data-grid-content:contain-inline-size',
-				'in-data-grid-fit-layout:**:data-[slot=grid-edit-slot]:contain-inline-size',
+				'**:data-grid-content:[contain:var(--grid-unfit,inline-size)]',
+				'**:data-[slot=grid-edit-slot]:[contain:var(--grid-unfit,inline-size)]',
 			],
 		},
 		// On the content span of a body cell: the content asks for the `maxWidth`
 		// of its column at most (`--grid-cap`, see `fitCellProps`), else for the
 		// default that the `<table>` writes (`FIT_TABLE_STYLE`). The span still
 		// fills a wider column.
-		cap: ['in-data-grid-fit-layout:max-w-(--grid-cap)', 'in-data-grid-fit-layout:min-w-full'],
+		cap: ['max-w-[var(--grid-unfit,var(--grid-cap))]', 'min-w-[var(--grid-unfit,100%)]'],
+		// On the `<table>` of each grid, with the automatic layout or not, so that
+		// no cell inherits a value of an outer grid:
+		//
+		// - `--grid-unfit` is unset in the automatic layout, so a rule takes its
+		//   fallback, the value for that layout. Else it is `none`. That is a value of
+		//   `max-width` and `contain`. It is not valid for a `min-width`, which then
+		//   takes `auto`.
+		// - `--grid-held` is the containment of the content while the `<table>`
+		//   carries `data-grid-fit-held`, else none.
+		// - `--grid-slot-min` is the least width of the slot of an open editor
+		//   (`k.edit.slot`).
+		scope: [
+			'[--grid-unfit:none]',
+			'data-grid-fit-layout:[--grid-unfit:initial]',
+			'[--grid-held:none]',
+			'data-grid-fit-held:[--grid-held:inline-size]',
+			'[--grid-slot-min:0px]',
+			'data-grid-fit-layout:[--grid-slot-min:max-content]',
+		],
 		// On the content span of a body cell, while the `<table>` carries
 		// `data-grid-fit-held`: the content does not widen its column. The least
 		// width of the header holds the content that the grid measured, so a later
 		// row truncates until the next pass reads it.
-		held: 'in-data-grid-fit-held:contain-inline-size',
+		held: '[contain:var(--grid-held)]',
 		// On the control box of the Add cell while an add is in flight: the wider
 		// pending label does not widen the column, which keeps its measured width.
-		pending: 'in-data-grid-fit-layout:contain-inline-size',
+		pending: '[contain:var(--grid-unfit,inline-size)]',
 	},
 	filter: {
 		// Header row: title on the left, filter button across from it on the right.
@@ -1044,9 +1079,8 @@ export const k = {
 			'col-start-1 row-start-1',
 			flex.col,
 			'justify-center-safe',
-			'min-w-0',
-			'in-data-grid-fit-layout:min-w-max',
-			'in-data-grid-fit-held:contain-inline-size',
+			'min-w-(--grid-slot-min)',
+			'[contain:var(--grid-held)]',
 			'[&_input]:field-sizing-content',
 			'[&_textarea]:field-sizing-fixed [&_textarea]:max-h-lh [&_textarea]:overflow-hidden',
 		],

@@ -2386,3 +2386,89 @@ describe('Combobox affix text', () => {
 		expect(getSlot(container, 'suffix')).not.toHaveAttribute('aria-hidden')
 	})
 })
+
+// A blur of the window, as at a change of the browser tab, leaves the input as
+// the active element. `fireEvent.blur` does the same.
+describe('Combobox and the focus of the window', () => {
+	async function openFruit() {
+		const user = setupUser()
+
+		renderUI(
+			<>
+				<Combobox<string> aria-label="Fruit" displayValue={(value) => value}>
+					<ComboboxOption value="apple">
+						<ComboboxLabel>Apple</ComboboxLabel>
+					</ComboboxOption>
+				</Combobox>
+				<button type="button">Other</button>
+			</>,
+		)
+
+		const input = screen.getByRole('combobox', { name: 'Fruit' })
+
+		await user.click(input)
+
+		return { input, user }
+	}
+
+	it('keeps the query and the menu when the window loses the focus', async () => {
+		const { input, user } = await openFruit()
+
+		await user.type(input, 'ap')
+
+		fireEvent.blur(input)
+
+		expect(input).toHaveFocus()
+
+		expect(input).toHaveValue('ap')
+
+		expect(input).toBeExpanded()
+	})
+
+	it('keeps a closed menu closed when the window gets the focus back, and opens on the next focus', async () => {
+		const { input, user } = await openFruit()
+
+		await user.keyboard('{Escape}')
+
+		fireEvent.blur(input)
+
+		fireEvent.focus(input)
+
+		expect(input).toBeCollapsed()
+
+		act(() => input.blur())
+
+		act(() => input.focus())
+
+		await waitFor(() => expect(input).toBeExpanded())
+	})
+
+	it('opens on the next focus when the input lost the focus after the window did', async () => {
+		const { input, user } = await openFruit()
+
+		await user.keyboard('{Escape}')
+
+		fireEvent.blur(input)
+
+		act(() => input.blur())
+
+		act(() => input.focus())
+
+		await waitFor(() => expect(input).toBeExpanded())
+	})
+
+	it('opens on a focus from another element that the page focused while the window had no focus', async () => {
+		const { input, user } = await openFruit()
+
+		await user.keyboard('{Escape}')
+
+		fireEvent.blur(input)
+
+		// A window with no focus fires no event for a move of the focus, so the input
+		// gets no blur when the page focuses the button. The next event is the focus
+		// that goes from the button to the input.
+		fireEvent.focus(input, { relatedTarget: screen.getByRole('button', { name: 'Other' }) })
+
+		await waitFor(() => expect(input).toBeExpanded())
+	})
+})

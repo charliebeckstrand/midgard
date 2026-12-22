@@ -640,6 +640,30 @@ describe('Wysiwyg (real browser)', () => {
 		expect(document.querySelector('[role=tooltip]')).toBeNull()
 	})
 
+	it('reports a move to a block that differs only in its place', async () => {
+		const onSelectionChange = vi.fn()
+
+		renderUI(
+			<Wysiwyg aria-label="Notes" defaultValue={'a\n\na'} onSelectionChange={onSelectionChange} />,
+		)
+
+		await editable()
+
+		await userEvent.keyboard('{Control>}{Home}{/Control}')
+
+		const block = { text: 'a', caret: 0, ranges: [] }
+
+		await waitFor(() =>
+			expect(onSelectionChange).toHaveBeenLastCalledWith({ ...block, leading: true }),
+		)
+
+		await userEvent.keyboard('{ArrowDown}')
+
+		await waitFor(() =>
+			expect(onSelectionChange).toHaveBeenLastCalledWith({ ...block, leading: false }),
+		)
+	})
+
 	it('replaces text of the block of the caret from the handle, as one undo step', async () => {
 		type Source = MarkdownRange & { target: string }
 
@@ -666,6 +690,7 @@ describe('Wysiwyg (real browser)', () => {
 		expect(onSelectionChange).toHaveBeenLastCalledWith({
 			text: 'Ask bold @Sa',
 			caret: 12,
+			leading: true,
 			ranges: [],
 		})
 
@@ -685,6 +710,7 @@ describe('Wysiwyg (real browser)', () => {
 		expect(onSelectionChange).toHaveBeenLastCalledWith({
 			text: 'Ask bold @Sales ',
 			caret: 16,
+			leading: true,
 			ranges: [{ id: 'c1', start: 9, end: 15 }],
 		})
 
@@ -741,6 +767,29 @@ describe('Wysiwyg (real browser)', () => {
 		const editor = await editable()
 
 		expect(layout(editor)).toEqual(before)
+	})
+
+	// Markdown draws the text of a tight item with no paragraph.
+	it('gives no paragraph space to the items of a tight list, and gives it to a loose list', async () => {
+		renderUI(<Wysiwyg aria-label="Notes" defaultValue={'- a\n- b\n\n1. c\n\n   d'} />)
+
+		const margins = (field: HTMLElement) =>
+			[...field.querySelectorAll('li > p')].map((item) => {
+				const { marginTop, marginBottom } = getComputedStyle(item)
+
+				return [item.textContent, marginTop, marginBottom]
+			})
+
+		const expected = [
+			['a', '0px', '0px'],
+			['b', '0px', '0px'],
+			['c', '12px', '12px'],
+			['d', '12px', '12px'],
+		]
+
+		expect(margins(screen.getByRole('textbox'))).toEqual(expected)
+
+		expect(margins(await editable())).toEqual(expected)
 	})
 
 	it('grows with its content up to the max height, and then scrolls', async () => {

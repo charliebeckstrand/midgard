@@ -150,6 +150,57 @@ describe('ChatPrompt picker', () => {
 		expect(screen.queryByRole('listbox')).toBeNull()
 	})
 
+	it('puts the caret after a choice that leaves the draft as it was', async () => {
+		const { container } = renderUI(<Composer sources={[datasets]} />)
+
+		const user = await typeInto(container, 'see  now')
+
+		await user.keyboard('{ArrowLeft>4/}@Routes{Enter}')
+
+		const textarea = getSlot<HTMLTextAreaElement>(container, 'chat-prompt')
+
+		expect(textarea.value).toBe('see @Routes now')
+
+		expect(textarea.selectionStart).toBe(12)
+
+		expect(textarea.selectionEnd).toBe(12)
+
+		// The next keys go in one after the other.
+		await user.keyboard('abc')
+
+		expect(textarea.value).toBe('see @Routes abcnow')
+	})
+
+	it('highlights the top match of a source that gives the same list on the second open', async () => {
+		const onDraft = vi.fn()
+
+		const onSubmit = vi.fn()
+
+		const source: ChatPromptSource = { ...datasets, search: () => ITEMS }
+
+		const { container } = renderUI(
+			<Composer sources={[source]} onDraft={onDraft} onSubmit={onSubmit} />,
+		)
+
+		const user = await typeInto(container, '@')
+
+		await user.keyboard('{Enter}')
+
+		const textarea = getSlot<HTMLTextAreaElement>(container, 'chat-prompt')
+
+		await user.clear(textarea)
+
+		await user.keyboard('@')
+
+		expect(textarea).toHaveActiveDescendant(screen.getAllByRole('option')[0])
+
+		await user.keyboard('{Enter}')
+
+		expect(onSubmit).not.toHaveBeenCalled()
+
+		expect(textarea.value).toBe('@Late stops ')
+	})
+
 	it('opens again on a Backspace at the end of a choice, with the rest of its label', async () => {
 		const onDraft = vi.fn()
 

@@ -1,12 +1,8 @@
-import {
-	InputRule,
-	inputRules,
-	textblockTypeInputRule,
-	wrappingInputRule,
-} from 'prosemirror-inputrules'
-import type { Mark, MarkType, Node as ProseMirrorNode } from 'prosemirror-model'
+import { InputRule, inputRules, wrappingInputRule } from 'prosemirror-inputrules'
+import type { Attrs, Mark, MarkType, NodeType, Node as ProseMirrorNode } from 'prosemirror-model'
 import type { Command, EditorState, Plugin, Transaction } from 'prosemirror-state'
 import { TextSelection } from 'prosemirror-state'
+import { changeBlockType } from './wysiwyg-commands'
 import { markdownDoc } from './wysiwyg-markdown/doc'
 import { DELIMITERS } from './wysiwyg-markdown/inline'
 import { schema } from './wysiwyg-schema'
@@ -119,28 +115,35 @@ function typedSource(doc: ProseMirrorNode, from: number, to: number): ProseMirro
 const FENCE = /^```([a-z0-9+#-]*)\s$/i
 
 /**
- * Makes the block of a fence a code block with the language of the fence, and
- * deletes the fence from `start` to `end`. The text after the fence stays, as
- * the code. A block where a code block cannot go, such as the first block of a
- * list item, stays as it is.
+ * Gives the block of a marker, such as a fence or `# `, the type of the
+ * marker, and deletes the marker from `start` to `end`. The text after the
+ * marker stays ({@link changeBlockType}). A block where the type cannot go,
+ * such as the first block of a list item, stays as it is.
  *
  * @internal
  */
+function markerToBlock(
+	state: EditorState,
+	start: number,
+	end: number,
+	type: NodeType,
+	attrs: Attrs,
+): Transaction | null {
+	const $start = state.doc.resolve(start)
+
+	if (!$start.node(-1).canReplaceWith($start.index(-1), $start.indexAfter(-1), type)) return null
+
+	return changeBlockType(state.tr.delete(start, end), start, start, type, attrs)
+}
+
+/** Makes the block of a fence a code block with the language of the fence. @internal */
 function fenceToCodeBlock(
 	state: EditorState,
 	match: RegExpMatchArray,
 	start: number,
 	end: number,
 ): Transaction | null {
-	const $start = state.doc.resolve(start)
-
-	if (!$start.node(-1).canReplaceWith($start.index(-1), $start.indexAfter(-1), nodes.code_block)) {
-		return null
-	}
-
-	return state.tr
-		.delete(start, end)
-		.setBlockType(start, start, nodes.code_block, { lang: match[1] ?? '' })
+	return markerToBlock(state, start, end, nodes.code_block, { lang: match[1] ?? '' })
 }
 
 /**
@@ -304,9 +307,9 @@ export function wysiwygInputRules(): Plugin {
 			),
 			wrappingInputRule(/^>\s$/, nodes.blockquote),
 			new InputRule(FENCE, fenceToCodeBlock),
-			textblockTypeInputRule(/^(#{1,6})\s$/, nodes.heading, (match) => ({
-				level: match[1]?.length ?? 1,
-			})),
+			new InputRule(/^(#{1,6})\s$/, (state, match, start, end) =>
+				markerToBlock(state, start, end, nodes.heading, { level: match[1]?.length ?? 1 }),
+			),
 			// The last rule, so each rule above takes its space first.
 			new InputRule(
 				/\s$/,

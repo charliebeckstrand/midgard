@@ -118,6 +118,7 @@ describe('createEditSession', () => {
 			discard: at(1),
 			blur: true,
 			widen: false,
+			land: null,
 		})
 	})
 
@@ -147,6 +148,49 @@ describe('createEditSession', () => {
 		session.sweep({ rows: new Set([2]), cell: null })
 
 		expect(session.closed()).toEqual(new Set([2]))
+	})
+
+	it('forgets a grid close that a commit declines, and keeps the close of a row that left', () => {
+		const session = createEditSession(null)
+
+		session.commit({ cell: null, rows: new Set([1, 2]), newRowOpen: false })
+
+		session.markClosed(1)
+
+		session.markClosed(2)
+
+		session.commit({ cell: null, rows: new Set([2]), newRowOpen: false })
+
+		expect(session.closed()).toEqual(new Set([1]))
+	})
+
+	it('lets go of the held row as the consumer closes it, and borrows it for a cell that reads again', () => {
+		const session = createEditSession({ rowKey: 1, acquired: true })
+
+		session.commit({ cell: at(1), rows: new Set([1]), newRowOpen: false })
+
+		session.commit({ cell: null, rows: new Set(), newRowOpen: false })
+
+		expect(session.sessionRow()).toBeNull()
+
+		session.commit({ cell: at(1), rows: new Set([1]), newRowOpen: false })
+
+		expect(session.sessionRow()).toEqual({ rowKey: 1, acquired: false })
+	})
+
+	it('holds a row that it opened before when the row that it holds leaves', () => {
+		const session = createEditSession({ rowKey: 1, acquired: true })
+
+		session.commit({ cell: null, rows: new Set([1]), newRowOpen: false })
+
+		// The consumer declines row 2.
+		session.holdRow({ rowKey: 2, acquired: true })
+
+		session.commit({ cell: null, rows: new Set([1]), newRowOpen: false })
+
+		expect(session.sessionRow()).toEqual({ rowKey: 1, acquired: true })
+
+		expect(session.acquiredRows()).toEqual(new Set([1]))
 	})
 
 	it('releases the held row only when it is the named row', () => {

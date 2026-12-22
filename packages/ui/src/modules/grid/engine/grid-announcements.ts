@@ -151,7 +151,7 @@ const messages = defineMessages<{
 		id: 'ui.grid.partial',
 		defaultMessage: '{saved}, {failed}',
 		description:
-			'Joins the saved and the failed cells of one save of the grid, such as "Name updated, 2 cells not saved".',
+			'Joins the saved and the failed or discarded cells of one save of the grid, such as "Name updated, 2 cells not saved".',
 	},
 	discarded: {
 		id: 'ui.grid.discarded',
@@ -412,12 +412,15 @@ export function describeCommit(
  * The polite announcement for refused edits that the grid drops (WCAG 4.1.3):
  * `1 change discarded`. That happens when the consumer declines to open the
  * row of a refused edit again, closes it, or deletes it. The caller gates on
- * a non-zero count.
+ * a non-zero count. `lead` is the message of the cells that the same sweep
+ * settled, which comes first.
  *
  * @internal
  */
-export function describeDiscard(intl: IntlShape, changes: number): string {
-	return intl.formatMessage(messages.discarded, { count: changes })
+export function describeDiscard(intl: IntlShape, changes: number, lead?: string): string {
+	const discarded = intl.formatMessage(messages.discarded, { count: changes })
+
+	return lead ? intl.formatMessage(messages.partial, { saved: lead, failed: discarded }) : discarded
 }
 
 /**

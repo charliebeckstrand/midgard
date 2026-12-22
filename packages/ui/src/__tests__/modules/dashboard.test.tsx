@@ -945,6 +945,278 @@ describe('Dashboard', () => {
 		expect(onLayout).toHaveBeenCalledExactlyOnceWith(moved)
 	})
 
+	describe('Escape on a lift', () => {
+		/** Renders a board, and gives the call that changes tile c from outside. */
+		function renderLive(initial = GRID, minWidth = 0) {
+			const board: {
+				change?: (next?: object, id?: string) => void
+				layout: DashboardLayoutItem[]
+			} = {
+				layout: initial,
+			}
+
+			const onDragEnd = vi.fn()
+
+			function Live() {
+				const [value, setValue] = useState(initial)
+
+				board.layout = value
+
+				board.change = (next = { h: 12 }, id = 'c') =>
+					setValue((prev) => prev.map((item) => (item.id === id ? { ...item, ...next } : item)))
+
+				return (
+					<Dashboard
+						aria-label="Sales"
+						editing
+						layout={{ value, onValueChange: setValue }}
+						onDragEnd={onDragEnd}
+					>
+						<DashboardTile id="a" title="Revenue" minWidth={minWidth} />
+
+						<DashboardTile id="b" title="Traffic" minWidth={minWidth} />
+
+						<DashboardTile id="c" title="Orders" minWidth={minWidth} />
+
+						{initial.length > 3 && <DashboardTile id="d" title="Costs" />}
+					</Dashboard>
+				)
+			}
+
+			renderUI(<Live />)
+
+			const grip = screen.getByRole('button', { name: 'Move Revenue' })
+
+			act(() => grip.focus())
+
+			const press = (key: string) => fireEvent.keyDown(grip, { key })
+
+			return { board, press, onDragEnd }
+		}
+
+		const CHANGED = GRID.map((item) => (item.id === 'c' ? { ...item, h: 12 } : item))
+
+		it.each([
+			['after the last step', ['ArrowRight'], []],
+			['before the last step', ['ArrowRight'], ['ArrowRight']],
+		])('puts the tile back and keeps a change %s', (_name, first, then) => {
+			const { board, press, onDragEnd } = renderLive()
+
+			press(' ')
+
+			for (const key of first) press(key)
+
+			expect(board.layout).not.toEqual(GRID)
+
+			act(() => board.change?.())
+
+			for (const key of then) press(key)
+
+			press('Escape')
+
+			expect(board.layout.find((item) => item.id === 'a')).toEqual(GRID[0])
+
+			expect(board.layout.find((item) => item.id === 'b')).toEqual(GRID[1])
+
+			expect(board.layout.find((item) => item.id === 'c')).toEqual(CHANGED[2])
+
+			expect(onDragEnd).toHaveBeenCalledExactlyOnceWith({
+				id: 'a',
+				canceled: true,
+				layout: board.layout,
+			})
+		})
+
+		it('puts the tile back with a span that the app gave it during the lift', () => {
+			const { board, press } = renderLive()
+
+			press(' ')
+
+			press('ArrowRight')
+
+			act(() => board.change?.({ h: 9 }, 'a'))
+
+			press('Escape')
+
+			expect(board.layout.find((item) => item.id === 'a')).toEqual({ ...GRID[0], h: 9 })
+		})
+
+		it('commits the start when the app took the first step and not the last one', () => {
+			const onLayout = vi.fn()
+
+			function Slow() {
+				const [value, setValue] = useState(GRID)
+
+				const take = (next: DashboardLayoutItem[]) => {
+					onLayout(next)
+
+					if (onLayout.mock.calls.length === 1) setValue(next)
+				}
+
+				return (
+					<Dashboard aria-label="Sales" editing layout={{ value, onValueChange: take }}>
+						<DashboardTile id="a" title="Revenue" />
+
+						<DashboardTile id="b" title="Traffic" />
+
+						<DashboardTile id="c" title="Orders" />
+					</Dashboard>
+				)
+			}
+
+			renderUI(<Slow />)
+
+			const grip = screen.getByRole('button', { name: 'Move Revenue' })
+
+			act(() => grip.focus())
+
+			for (const key of [' ', 'ArrowRight', 'ArrowLeft', 'Escape']) fireEvent.keyDown(grip, { key })
+
+			expect(onLayout).toHaveBeenCalledTimes(3)
+
+			expect(onLayout.mock.lastCall?.[0]).toEqual(GRID)
+		})
+
+		it('puts back an overlap that the saved layout had', () => {
+			const overlap = [
+				...GRID.slice(0, 2),
+				{ id: 'c', x: 0, y: 20, w: 8, h: 10 },
+				{ id: 'd', x: 4, y: 25, w: 8, h: 10 },
+			]
+
+			const { board, press } = renderLive(overlap)
+
+			press(' ')
+
+			press('ArrowRight')
+
+			press('Escape')
+
+			expect(board.layout).toEqual(overlap)
+		})
+
+		it('commits the start when the app takes an early step late', () => {
+			const onLayout = vi.fn()
+
+			const app: { take?: (next: DashboardLayoutItem[]) => void } = {}
+
+			function Late() {
+				const [value, setValue] = useState(GRID)
+
+				app.take = setValue
+
+				return (
+					<Dashboard aria-label="Sales" editing layout={{ value, onValueChange: onLayout }}>
+						<DashboardTile id="a" title="Revenue" />
+
+						<DashboardTile id="b" title="Traffic" />
+
+						<DashboardTile id="c" title="Orders" />
+					</Dashboard>
+				)
+			}
+
+			renderUI(<Late />)
+
+			const grip = screen.getByRole('button', { name: 'Move Revenue' })
+
+			act(() => grip.focus())
+
+			for (const key of [' ', 'ArrowRight', 'ArrowDown']) fireEvent.keyDown(grip, { key })
+
+			expect(onLayout).toHaveBeenCalledTimes(2)
+
+			act(() => app.take?.(onLayout.mock.calls[0]?.[0]))
+
+			fireEvent.keyDown(grip, { key: 'Escape' })
+
+			expect(onLayout.mock.lastCall?.[0]).toEqual(GRID)
+		})
+
+		it('keeps a tile that moved from outside into the start cell', () => {
+			// The row of Revenue is free, so each step moves it one column.
+			const clear = GRID.map((item) => (item.id === 'b' ? { ...item, y: 20 } : item))
+
+			const { board, press } = renderLive(clear)
+
+			press(' ')
+
+			for (let step = 0; step < 12; step++) press('ArrowRight')
+
+			act(() => board.change?.({ x: 0, y: 0 }))
+
+			press('Escape')
+
+			expect(board.layout.find((item) => item.id === 'c')).toMatchObject({ x: 0, y: 0 })
+
+			// The free cell that is the nearest to the start.
+			expect(board.layout.find((item) => item.id === 'a')).toMatchObject({ x: 0, y: 10 })
+		})
+
+		// A minimum width wider than the canvas puts the board in the re-pack.
+		it('puts the tile back in reading order in the re-pack', () => {
+			// Traffic has a span of its own, so a drag to its cell does not change places with it.
+			const wide = GRID.map((item) => (item.id === 'b' ? { ...item, w: 12 } : item))
+
+			const { board, press } = renderLive(wide, 2000)
+
+			press(' ')
+
+			press('ArrowDown')
+
+			act(() => board.change?.())
+
+			press('Escape')
+
+			const order = board.layout.toSorted((a, b) => a.y - b.y || a.x - b.x).map((item) => item.id)
+
+			expect(order).toEqual(['a', 'b', 'c'])
+
+			expect(board.layout.find((item) => item.id === 'c')?.h).toBe(12)
+		})
+
+		it('puts back each tile that a step moved when nothing changed from outside', () => {
+			// The step in the re-pack closes the gap over Orders.
+			const gapped = GRID.map((item) => (item.id === 'c' ? { ...item, y: 30 } : item))
+
+			const { board, press } = renderLive(gapped, 2000)
+
+			press(' ')
+
+			press('ArrowDown')
+
+			expect(board.layout.find((item) => item.id === 'c')?.y).not.toBe(30)
+
+			press('Escape')
+
+			expect(board.layout).toEqual(gapped)
+		})
+
+		it('commits the start when the app has not taken the last step yet', () => {
+			const onLayout = vi.fn()
+
+			renderUI(
+				<Dashboard aria-label="Sales" editing layout={{ value: GRID, onValueChange: onLayout }}>
+					<DashboardTile id="a" title="Revenue" />
+
+					<DashboardTile id="b" title="Traffic" />
+
+					<DashboardTile id="c" title="Orders" />
+				</Dashboard>,
+			)
+
+			const grip = screen.getByRole('button', { name: 'Move Revenue' })
+
+			act(() => grip.focus())
+
+			for (const key of [' ', 'ArrowRight', 'Escape']) fireEvent.keyDown(grip, { key })
+
+			expect(onLayout).toHaveBeenCalledTimes(2)
+
+			expect(onLayout.mock.lastCall?.[0]).toEqual(GRID)
+		})
+	})
+
 	it('scrolls the grip of a lifted tile into view after a step', async () => {
 		const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
 

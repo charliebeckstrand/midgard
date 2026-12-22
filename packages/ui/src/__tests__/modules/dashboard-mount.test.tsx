@@ -290,9 +290,8 @@ async function reportsOnObserve(Observer: typeof IntersectionObserver): Promise<
 	return seen.includes(true)
 }
 
-// The unit project shares one window across the files of a worker, and Motion
-// keeps its observers on that window. A control that stays after its case can
-// leak into the next file.
+// The unit project shares one window across the files of a worker. A control that
+// stays after its case can leak into the next file.
 describe('the controlled observer', { shuffle: false }, () => {
 	it('holds each target out of view while the case runs', async () => {
 		expect(await reportsOnObserve(window.IntersectionObserver)).toBe(false)

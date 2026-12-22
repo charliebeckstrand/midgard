@@ -1,7 +1,7 @@
 'use client'
 
 import type { RefObject } from 'react'
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useState } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { ChatCitation } from './engine/chat-content/types'
 import type { TriggerChoice } from './engine/chat-draft/trigger'
@@ -55,23 +55,19 @@ export function useTextareaPickerField({
 	// The offset of a collapsed selection while the textarea has the focus.
 	const [caret, setCaret] = useState<number | null>(null)
 
-	// The caret after a choice. The draft takes the choice in the next render,
-	// so the caret goes there after it.
-	const pendingCaret = useRef<number | null>(null)
+	// The last choice. Its draft commits with it, and the caret then lands. It is
+	// state, because a choice whose text is equal to the draft changes no value.
+	const [chosen, setChosen] = useState<TriggerChoice | null>(null)
 
 	useLayoutEffect(() => {
 		const textarea = textareaRef.current
 
-		const next = pendingCaret.current
+		if (!textarea || chosen === null) return
 
-		if (!textarea || next === null || textarea.value !== value) return
+		textarea.setSelectionRange(chosen.caret, chosen.caret)
 
-		pendingCaret.current = null
-
-		textarea.setSelectionRange(next, next)
-
-		setCaret(next)
-	}, [value, textareaRef])
+		setCaret(chosen.caret)
+	}, [chosen, textareaRef])
 
 	const write = useStableEvent((choice: TriggerChoice) => {
 		const textarea = textareaRef.current
@@ -86,7 +82,7 @@ export function useTextareaPickerField({
 
 		onValueChange(choice.value, choice.citations)
 
-		pendingCaret.current = choice.caret
+		setChosen(choice)
 	})
 
 	const track = useCallback(
@@ -101,7 +97,7 @@ export function useTextareaPickerField({
 	const forget = useCallback(() => setCaret(null), [])
 
 	const field: PickerField = {
-		draft: caret === null ? null : { value, citations, caret },
+		draft: caret === null ? null : { value, citations, caret, leading: true },
 		elementRef: textareaRef,
 		write,
 	}

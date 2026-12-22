@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import type { GridColumn, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { fireEvent, frames, getSlot, present, renderUI, screen, waitFor } from '../helpers'
@@ -263,4 +264,78 @@ describe('grid windowed body keeps the cursor row and the focused row (real brow
 		// The scroll height stays that of the full list.
 		expect(scroll.scrollHeight).toBeGreaterThan(ROW * 199)
 	})
+
+	/** `count` rows that are not in `rows`, for an insert above them. */
+	const added = (count: number): Row[] =>
+		Array.from({ length: count }, (_, index) => ({
+			id: 1000 + index,
+			name: `Added ${index + 1}`,
+			team: 'Added',
+		}))
+
+	for (const { name, props } of bodies) {
+		it(`keeps an open editor of a ${name} window focused when rows above it come in`, async () => {
+			vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+
+			const ui = (shown: Row[]) => (
+				<div style={{ width: '420px' }}>
+					<Grid<Row>
+						maxHeight="180px"
+						columns={columns}
+						rows={shown}
+						getKey={(row) => row.id}
+						editable={{ rows: new Set([2]), onRowsChange: () => {}, onCommit: () => {} }}
+						{...props}
+					/>
+				</div>
+			)
+
+			const { rerender } = renderUI(ui(rows))
+
+			const editor = await waitFor(() =>
+				present(screen.queryByRole('textbox', { name: /row \d+$/ }), 'editor'),
+			)
+
+			editor.focus()
+
+			await frames()
+
+			// The insert is taller than the window with its overscan, so the row of
+			// the editor gets an index outside it.
+			rerender(ui([...added(60), ...rows]))
+
+			await frames()
+
+			expect(editor.isConnected).toBe(true)
+
+			expect(document.activeElement).toBe(editor)
+		})
+	}
+
+	for (const { name, props } of bodies) {
+		it(`moves Tab from a kept row of a ${name} window to the next row`, async () => {
+			vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+
+			const { scroll } = await renderWindow(
+				<Grid<Row>
+					maxHeight="180px"
+					columns={[
+						...columns,
+						{ id: 'actions', actions: (row) => <button type="button">Open {row.name}</button> },
+					]}
+					rows={rows}
+					getKey={(row) => row.id}
+					{...props}
+				/>,
+			)
+
+			screen.getByRole('button', { name: 'Open Name 2' }).focus()
+
+			await scrollAway(scroll, 3000)
+
+			await userEvent.keyboard('{Tab}')
+
+			expect(document.activeElement).toHaveAccessibleName('Open Name 3')
+		})
+	}
 })

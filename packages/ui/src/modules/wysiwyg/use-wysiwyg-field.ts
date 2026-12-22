@@ -101,15 +101,16 @@ export function useWysiwygField(options: WysiwygFieldOptions) {
 
 	const named = options['aria-labelledby'] !== undefined || options['aria-label'] !== undefined
 
-	// The Label of the Field names the field only when no explicit name does.
-	const labelId = named ? undefined : control?.labelledBy
+	// A click on the Label of the Field focuses the field in each case, but the
+	// Label names the field only when no explicit name does.
+	const labelId = control?.labelledBy
 
 	const attributes = stringAttributes({
 		id: scope.id,
 		role: 'textbox',
 		'aria-multiline': true,
 		'aria-label': options['aria-label'],
-		'aria-labelledby': options['aria-labelledby'] ?? labelId,
+		'aria-labelledby': options['aria-labelledby'] ?? (named ? undefined : labelId),
 		'aria-describedby': shared['aria-describedby'],
 		'aria-autocomplete': options['aria-autocomplete'],
 		'aria-haspopup': options['aria-haspopup'],

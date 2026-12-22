@@ -4,7 +4,7 @@ import { Fieldset } from '../../components/fieldset'
 import type { ChatMessageProps } from '../../modules/chat'
 import { ChatMessage } from '../../modules/chat'
 import type { ChatActionPart } from '../../modules/chat/engine/chat-content/types'
-import { renderUI, screen, setupUser, within } from '../helpers'
+import { fireEvent, renderUI, screen, setupUser, within } from '../helpers'
 
 const choice: ChatActionPart = {
 	kind: 'action',
@@ -160,6 +160,54 @@ describe('ChatAction', () => {
 		})
 	})
 
+	it('keeps an open form and its values, with Submit locked, while the message takes no answer', async () => {
+		const user = setupUser()
+
+		const onActionSubmit = vi.fn()
+
+		const message = (onSubmit?: ChatMessageProps['onActionSubmit']) => (
+			<ChatMessage contextMenu={false} onActionSubmit={onSubmit}>
+				{[form]}
+			</ChatMessage>
+		)
+
+		const { rerender } = renderUI(message(onActionSubmit))
+
+		await user.click(screen.getByRole('button', { name: 'Add details' }))
+
+		const dialog = await screen.findByRole('dialog', { name: 'Delivery details' })
+
+		const contact = within(dialog).getByRole('textbox', { name: 'Contact name' })
+
+		const submit = within(dialog).getByRole('button', { name: 'Submit' })
+
+		await user.type(contact, 'Dana')
+
+		rerender(message())
+
+		expect(submit).toHaveAttribute('aria-disabled', 'true')
+
+		await user.type(contact, ' Ortiz')
+
+		// A submit that does not go through the button keeps the panel too.
+		fireEvent.submit(contact.closest('form') as HTMLFormElement)
+
+		await user.click(submit)
+
+		expect(dialog).toBeInTheDocument()
+
+		expect(contact).toHaveValue('Dana Ortiz')
+
+		rerender(message(onActionSubmit))
+
+		await user.click(submit)
+
+		expect(onActionSubmit).toHaveBeenCalledExactlyOnceWith('details', {
+			contact: 'Dana Ortiz',
+			liftgate: false,
+		})
+	})
+
 	it('draws an answered ask as a success alert that opens the values for review', async () => {
 		const user = setupUser()
 
@@ -179,6 +227,9 @@ describe('ChatAction', () => {
 		expect(within(dialog).getByText('Dana Ortiz')).toBeInTheDocument()
 
 		expect(within(dialog).getByText('Yes')).toBeInTheDocument()
+
+		// The list lays out each term and its details as its own children.
+		expect(within(dialog).getByText('Dana Ortiz').closest('dd')?.parentElement?.tagName).toBe('DL')
 	})
 
 	it('draws an ask read-only where the message takes no answer', async () => {

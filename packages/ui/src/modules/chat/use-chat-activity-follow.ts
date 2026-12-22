@@ -4,14 +4,14 @@ import type { RefObject } from 'react'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { findRegionScroller } from '../../primitives/virtual/context'
 import type { ChatActivityEvent } from './engine/chat-activity'
-import { isAtEnd, listenToReader, useChatPin } from './use-chat-pin'
+import { isAtEnd, useChatPin } from './use-chat-pin'
 
 /**
  * Glides the scroller to its end, and moves the glide with the end while it
  * runs: a resize of `content` or of the scroller aims it at the new end. The pin of the chat
  * expects this, as the virtualizer of a transcript moves its glide. The glide
- * ends when the scroller reaches its end, or at an input of the reader by the
- * rule of the pin (`listenToReader`), so the glide and the pin agree on who
+ * ends when the scroller reaches its end. The caller ends it at an input of the
+ * reader, by the `onRead` of the pin, so the glide and the pin agree on who
  * moves the scroll.
  *
  * @returns The call that ends the glide.
@@ -26,15 +26,11 @@ function glideToEnd(scroller: HTMLElement, content: HTMLElement): () => void {
 		observer.disconnect()
 
 		scroller.removeEventListener('scroll', landed)
-
-		stopListen()
 	}
 
 	function landed() {
 		if (isAtEnd(scroller)) end()
 	}
-
-	const stopListen = listenToReader(scroller, end)
 
 	observer.observe(content)
 
@@ -104,6 +100,7 @@ export function useChatActivityFollow({
 			if (behavior === 'smooth') endGlide.current = glideToEnd(scroller, content)
 			else scroller.scrollTo({ top: scroller.scrollHeight, behavior })
 		},
+		onRead: () => endGlide.current?.(),
 	})
 
 	useEffect(() => () => endGlide.current?.(), [])
@@ -113,7 +110,7 @@ export function useChatActivityFollow({
 	// The id of the last event at the last commit, or null before the pin opens.
 	const shown = useRef<string | undefined | null>(null)
 
-	// A layout effect, so that the pin opens before its own effects attach.
+	// A layout effect, so that the pin opens before the paint.
 	useLayoutEffect(() => {
 		if (shown.current !== null) {
 			if (last !== shown.current) pin.arrive(false)

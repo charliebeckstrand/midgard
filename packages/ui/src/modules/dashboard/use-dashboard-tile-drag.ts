@@ -54,8 +54,8 @@ function liftAction(key: string, lifted: boolean): LiftAction | null {
  * The keyboard lift of the tile `id` (APG grabbed-element pattern). Space
  * lifts the tile from its grip or drops it, and Enter drops it. While the tile
  * is lifted, an arrow key runs the step of the tile menu in that direction
- * ({@link useDashboardSteps}), so each step commits at once. Escape commits the
- * saved cells from the start of the lift, and a blur keeps the steps.
+ * ({@link useDashboardSteps}), so each step commits at once. Escape puts the
+ * tile back at its place at the start of the lift, and a blur keeps the steps.
  *
  * The lift drops when the tile cannot move, for example after an edit exit or
  * under a lock. The grip can move in the DOM after a step, so the lift then
@@ -90,28 +90,13 @@ function useTileLift(
 		bracket,
 	)
 
-	const { readLifted, setLiftedId, toggleLift, drop, markMoved, takeOrigin, refocus, endRefocus } =
-		lift
+	const { readLifted, toggleLift, drop, markMoved, cancel: cancelLift, refocus, endRefocus } = lift
 
 	const describe = () => store.getState().demands.get(id)?.label ?? id
 
-	// Escape after a step commits the cells from the start. A lift with no step only drops.
-	const cancel = () => {
-		const origin = takeOrigin()
-
-		if (origin === null) {
-			drop(describe)
-
-			return
-		}
-
-		returnTile(id, origin)
-
-		setLiftedId(null)
-
-		// The tile snaps back, and a step can have left the start cell out of view.
-		refocus(id)
-	}
+	// Escape after a step puts the tile back. The tile snaps back, and a step can
+	// have left the start cell out of view, so the focus scrolls to it.
+	const cancel = () => cancelLift(id, describe, (origin) => returnTile(id, origin))
 
 	const run = (action: LiftAction) => {
 		if (action === 'lift') {

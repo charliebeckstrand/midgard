@@ -147,6 +147,42 @@ describe('flushClosedCells', () => {
 		expect(result.saved.row).toBe('Alice')
 	})
 
+	it('drops a date and a list that hold the value of the row in a new object', () => {
+		type Dated = { id: number; due: Date; tags: string[] }
+
+		const row: Dated = { id: 1, due: new Date(2026, 0, 1), tags: ['a'] }
+
+		const dated: GridEditSource<Dated> = {
+			rows: [row],
+			getKey: (item) => item.id,
+			intl: intlEn,
+			columns: [
+				{ id: 'due', field: 'due' },
+				{ id: 'tags', field: 'tags' },
+			],
+		}
+
+		const drafts = createDraftStore(() => true)
+
+		drafts.stage(1, 'due', new Date(2026, 0, 1), row)
+
+		drafts.stage(1, 'tags', ['a'], row)
+
+		const onCommit = vi.fn()
+
+		flushClosedCells({
+			drafts,
+			editableRows: new Set(),
+			activeEdit: null,
+			source: dated,
+			getRow: rowLookup(dated),
+			onCommit,
+			onReject: undefined,
+		})
+
+		expect(onCommit).not.toHaveBeenCalled()
+	})
+
 	it('names no row when the saved and the refused cells are on two rows', () => {
 		const drafts = stagedStore([
 			[alice, 'name', 'Alicia'],
@@ -272,6 +308,31 @@ describe('sendCells', () => {
 		expect(result.inFlight[0]?.outcome).toBe('undone')
 
 		expect(result.inFlight[0]?.history).toEqual([step])
+	})
+
+	it('refuses the batch of a row whose sink throws, and keeps the batches of the other rows', async () => {
+		const error = new Error('Row locked')
+
+		const { inFlight } = sendCells({
+			changes: [
+				{ rowKey: 1, columnId: 'name', value: 'Alicia' },
+				{ rowKey: 2, columnId: 'name', value: 'Robert' },
+			],
+			outcome: 'pasted',
+			source,
+			getRow: rowLookup(source),
+			onCommit: (changes) => {
+				if (changes[0]?.rowKey === 2) throw error
+
+				return Promise.resolve()
+			},
+			check: true,
+			history: [],
+		})
+
+		expect(inFlight.map((batch) => batch.rowKey)).toEqual([1, 2])
+
+		await expect(inFlight[1]?.result).rejects.toBe(error)
 	})
 
 	it('sends nothing with no sink', () => {

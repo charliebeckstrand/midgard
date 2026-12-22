@@ -90,11 +90,22 @@ export function useGridGroupManager({
 	const zoneMap = override ?? baseZoneMap
 
 	const addGroup = useCallback(() => {
-		idCounter.current += 1
+		const taken = new Set(groups.map((group) => group.id))
+
+		// `useId` is unique in one document only. A group that the consumer
+		// restores can hold an id that an earlier session made, so the counter
+		// goes past each id that a group holds.
+		let id: string
+
+		do {
+			idCounter.current += 1
+
+			id = `${baseId}-group-${idCounter.current}`
+		} while (taken.has(id))
 
 		onGroupsChange(
 			addGroupTo(groups, {
-				id: `${baseId}-group-${idCounter.current}`,
+				id,
 				title: intl.formatMessage(gridMessages.newGroup),
 				columns: [],
 			}),
@@ -152,9 +163,9 @@ export function useGridGroupManager({
 		(map: ZoneMap) => {
 			const next = zoneMapToStores(groups, order, orderableIds, map)
 
-			onGroupsChange(next.groups)
+			if (next.groups !== groups) onGroupsChange(next.groups)
 
-			onOrderChange(next.order)
+			if (next.order !== order) onOrderChange(next.order)
 		},
 		[groups, order, orderableIds, onGroupsChange, onOrderChange],
 	)
@@ -181,11 +192,11 @@ export function useGridGroupManager({
 
 			if (isGroupDragId(draggedId)) {
 				// Reorder the whole group to the group it was dropped on.
-				if (over) {
-					onGroupsChange(
-						reorderGroups(groups, groupIdFromDragId(draggedId), groupIdFromDragId(String(over.id))),
-					)
-				}
+				const next = over
+					? reorderGroups(groups, groupIdFromDragId(draggedId), groupIdFromDragId(String(over.id)))
+					: groups
+
+				if (next !== groups) onGroupsChange(next)
 			} else if (over && override) {
 				commit(settleDragEnd(override, draggedId, String(over.id), (id) => shown.has(id)))
 			}

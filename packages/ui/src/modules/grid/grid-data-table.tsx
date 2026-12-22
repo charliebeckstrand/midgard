@@ -229,7 +229,7 @@ export function GridDataTable<T>({
 		<GridHighlightContext value={highlightQuery}>
 			<GridScrollRegion {...scroll} keyboardScroll={!cursor.cursorEnabled}>
 				{/* An editable grid mounts the editing contexts around the table.
-				    A read-only grid returns the table as it is. */}
+				    A read-only grid gives its rows no editing session. */}
 				{cursor.wrap(tableContent)}
 			</GridScrollRegion>
 		</GridHighlightContext>

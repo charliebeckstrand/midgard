@@ -17,6 +17,18 @@ export type KeyboardLiftBracket = {
 }
 
 /**
+ * Runs `task`, and then `end`, also when the consumer code in `task` throws. It
+ * is not in the hook, because the React Compiler skips a hook with a `finally`.
+ */
+function runBefore<R>(task: () => R, end: () => void): R {
+	try {
+		return task()
+	} finally {
+		end()
+	}
+}
+
+/**
  * Lifted-item state for keyboard reordering. Space toggles an item's "lifted"
  * id; blur drops it. `refocus` gives the focus back to the item in the commit
  * that moves it. React sends no blur while it commits, so the move keeps the
@@ -25,8 +37,9 @@ export type KeyboardLiftBracket = {
  * Each step of a lift commits, so Enter, Space, a blur, and an unmount keep
  * the moves.
  * Escape cancels (APG grabbed-element pattern): a lift holds the order of the
- * surface at its start, `O`, and `takeOrigin` gives it back after a move. The
- * surface then reports that order, as a pointer drag cancel does.
+ * surface at its start, `O`, and `cancel` gives it to the surface after a move.
+ * The surface then puts the item back at its place in that order, as a pointer
+ * drag cancel does, and keeps each other change since the start.
  *
  * @param focus - Moves DOM focus to the item with the given id. The layout
  * effect of the commit that renders a new `order` calls it for the id of a
@@ -60,10 +73,11 @@ export type KeyboardLiftBracket = {
  *   the surface before the lift. Without it, Escape only drops. A surface with this lift model describes its
  *   handles with `sortableMessages.liftInstructions`.
  * - `markMoved()`: records that a step of the lift committed a move.
- * - `takeOrigin()`: the `origin` of the lift when a step moved the item, else
- *   `null`. It keeps the lift, so the caller reports the origin, then ends
- *   the lift with `setLiftedId(null)`, and announces the return. With `null`,
- *   the caller drops.
+ * - `cancel(id, describe, putBack)`: ends the lift of `id` on Escape. After a
+ *   step moved the item, it calls `putBack` with the `origin` of the lift. That
+ *   call reports and announces the return, and gives whether the item went
+ *   back. The focus then follows the item. With no step, or when `putBack` gives
+ *   `false`, the lift only drops. The lift also ends when `putBack` throws.
  * - `drop(describe)`: drops the lift and announces "Dropped".
  * - `refocus(id)`: focuses `id` in the commit of the next `order`.
  * - `endRefocus()`: drops a pending `refocus`. Each key on an item calls it
@@ -159,12 +173,6 @@ export function useKeyboardLifted<O>(
 		if (originRef.current) originRef.current.moved = true
 	}, [])
 
-	const takeOrigin = useCallback((): O | null => {
-		const origin = originRef.current
-
-		return origin?.moved ? origin.value : null
-	}, [])
-
 	// The item to focus in the commit of the next order.
 	const pendingRef = useRef<string | null>(null)
 
@@ -175,6 +183,24 @@ export function useKeyboardLifted<O>(
 	const endRefocus = useCallback(() => {
 		pendingRef.current = null
 	}, [])
+
+	const cancel = useCallback(
+		(id: string, describe: () => string, putBack: (origin: O) => boolean) => {
+			const origin = originRef.current
+
+			// The lift ends after the report of the return.
+			const returned =
+				origin?.moved === true &&
+				runBefore(
+					() => putBack(origin.value),
+					() => setLiftedId(null),
+				)
+
+			if (returned) refocus(id)
+			else drop(describe)
+		},
+		[setLiftedId, refocus, drop],
+	)
 
 	const focusItem = useStableEvent(focus)
 
@@ -221,7 +247,7 @@ export function useKeyboardLifted<O>(
 		toggleLift,
 		drop,
 		markMoved,
-		takeOrigin,
+		cancel,
 		refocus,
 		endRefocus,
 		onBlur,

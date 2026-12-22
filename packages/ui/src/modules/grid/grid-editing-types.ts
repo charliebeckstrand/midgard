@@ -361,8 +361,8 @@ export type GridEditableOptions = {
 	 *   another cell, the settle pair, a pick in a choice editor under
 	 *   `scope: 'cell'`, or your own `rows` or `cell` write.
 	 * - `'leaveGrid'` also commits the session when focus leaves the grid, by
-	 *   pointer or by keyboard. Focus in a grid nested in a detail row is
-	 *   outside this grid.
+	 *   pointer or by keyboard. Each row that the grid opened commits. Focus in
+	 *   a grid nested in a detail row is outside this grid.
 	 * - `'leaveEditor'` also commits the session when focus leaves its editors,
 	 *   for a place inside or outside the grid. Under `scope: 'cell'` that is
 	 *   the held cell. Under `scope: 'row'` it is the open row: its editors and
@@ -444,13 +444,16 @@ export type GridEditableOptions = {
 	 * not the cell of the keyboard cursor, which {@link GridDataProps.onActiveCellChange}
 	 * reports. A cell that is not editable reads as `null`, and it warns once in
 	 * development. That is a cell of an unknown row, or of a `readOnly` or
-	 * display-only column. The cell also reads as `null` while its row is out
-	 * of `rows`. A cell whose row a controlled `rows` declines to open is the
-	 * exception. The session then stays on the cell that it held, and your cell
-	 * waits until its row opens. Focus moves into the new editor only when focus
-	 * is already in the grid (WCAG 3.2.1). Focus in a grid nested in a detail row
-	 * is not in this grid. Apply a move in the same event that
-	 * reports it. A later value reads as a set from outside.
+	 * display-only column. It opens when it becomes editable, as when its row
+	 * arrives after a load. A cell that the session holds already stays held when
+	 * its row leaves the data or its column locks. A page change thus keeps the
+	 * edit. The cell also reads as `null` while its row is out of `rows`. A cell
+	 * whose row a controlled `rows` declines to open is the exception. The session
+	 * then stays on the cell that it held, and your cell waits until its row
+	 * opens. Focus moves into the new editor only when focus is already in the
+	 * grid (WCAG 3.2.1). Focus in a grid nested in a detail row is not in this
+	 * grid. Apply a move in the same event that reports it. A later value reads as
+	 * a set from outside.
 	 */
 	cell?: GridCellRef | null
 	/**
@@ -513,8 +516,8 @@ export type GridEditableOptions = {
 	 *   optimistic update. The cells then show the row's value.
 	 * - Resolve with a {@link GridCellRefusal} for each cell that you refuse,
 	 *   to accept the rest of the batch.
-	 * - Reject to refuse the whole batch. A non-empty `message` of the rejection
-	 *   reason is the error of each cell.
+	 * - Reject, or throw, to refuse the whole batch. A non-empty `message` of the
+	 *   rejection reason is the error of each cell.
 	 *
 	 * A refused cell gets its value back as a staged edit. It shows the error
 	 * where a `validate` error shows. Under row scope its row opens again
@@ -711,7 +714,8 @@ export type GridEditableOptions = {
 	 * and the column state of {@link GridProps.preferences} do not include it.
 	 * It counts in `aria-colcount`, and its header has a name for assistive
 	 * tech only. With `false`, the grid adds no column. Before the first
-	 * measure, and in an environment with no layout, the column is 48 px wide.
+	 * measure, the column takes the width of its content. In an environment
+	 * with no layout, the column is 48 px wide.
 	 */
 	newRowAdd?: boolean | GridNewRowAddOptions
 }

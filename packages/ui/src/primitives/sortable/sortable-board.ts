@@ -16,7 +16,7 @@
  */
 
 import type { ReorderDetail } from '../../types/reorder-detail'
-import { moveItem } from '../../utilities/move-item'
+import { findReturnIndex, moveItem } from '../../utilities/move-item'
 import { sameElements } from '../../utilities/same-elements'
 import type { IntlShape } from '../intl/types'
 import type { SortableSlot } from './sortable-messages'
@@ -240,8 +240,7 @@ export function describeMove(
 }
 
 /**
- * The text when a cancel puts an item back at `slot`, its slot at the drag
- * start.
+ * The text when a cancel puts an item back at `slot` ({@link returnMove}).
  *
  * @internal
  */
@@ -249,9 +248,9 @@ export function describeReturn(
 	intl: IntlShape,
 	names: BoardNames,
 	itemId: string,
-	slot: BoardSlot | null,
+	slot: BoardSlot,
 ): string {
-	return sortableReturnedText(intl, names.item(itemId), slot && namedSlot(names, slot))
+	return sortableReturnedText(intl, names.item(itemId), namedSlot(names, slot))
 }
 
 /**
@@ -314,31 +313,36 @@ export function boardMove<T, C extends SortableContainer<T>>(
 }
 
 /**
- * The detail of a return, as a cancel reports it. The item `itemId` goes from
- * its place on the board of now to its place on the board of `origin`. An
- * item that is gone from the board of now moves from its origin place.
+ * The move of a cancel: the item `itemId` goes back to its place on the board of
+ * `origin`, and the board of now keeps each other change since then, such as an
+ * item that came or went. See {@link findReturnIndex} for the place in a
+ * container that changed. The move can give the place that the item has now,
+ * because a consumer can commit the last step late.
  *
- * @returns `null` when the item is not on the board of `origin`.
+ * @returns `null` when the item, or its container on the board of `origin`, is
+ * gone from the board of now.
  * @internal
  */
-export function returnDetail<T, C extends SortableContainer<T>>(
+export function returnMove<T, C extends SortableContainer<T>>(
 	now: SortableBoard<T, C>,
 	origin: SortableBoard<T, C>,
 	itemId: string,
-): BoardReorderDetail | null {
-	const back = currentSlot(origin, itemId)
+): BoardMove<C> | null {
+	const from = now.places.get(itemId)
 
-	if (back === null) return null
+	const place = origin.places.get(itemId)
 
-	const at = currentSlot(now, itemId) ?? back
+	const home = place && origin.containers[place.containerIndex]
 
-	return {
-		key: itemId,
-		from: at.position - 1,
-		to: back.position - 1,
-		fromContainer: at.containerId,
-		toContainer: back.containerId,
-	}
+	const containerIndex = home && now.containerIndexes.get(home.id)
+
+	if (!from || !home || containerIndex === undefined) return null
+
+	const keys = now.containers[containerIndex]?.items.map(now.getKey) ?? []
+
+	const itemIndex = findReturnIndex(home.items.map(origin.getKey), keys, itemId)
+
+	return boardMove(now, from, { containerIndex, itemIndex })
 }
 
 /**

@@ -3,11 +3,12 @@
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { cdp } from 'vitest/browser'
+import { cdp, userEvent } from 'vitest/browser'
 import { Badge } from '../../../components/badge'
-import type { GridColumn } from '../../../modules/grid'
+import type { GridColumn, GridNewRowAddContext } from '../../../modules/grid'
 import { Grid } from '../../../modules/grid'
-import { frame, frames, getSlot, present, renderUI, waitFor } from '../../helpers'
+import { DEFAULT_CONTENT_MAX } from '../../../modules/grid/engine/grid-constants'
+import { frame, frames, getSlot, present, renderUI, screen, waitFor } from '../../helpers'
 import { HALF_PIXEL, PIXEL } from '../../helpers/geometry/tolerance'
 import { menuAction } from '../helpers/grid-header-menu'
 import { inFrame, resizeObserverLoopErrors } from '../helpers/resize-observer-loop'
@@ -961,4 +962,197 @@ describe('grid column auto-sizing at device pixel ratio 2 (real browser)', () =>
 			expect(clipped(container)).toEqual([])
 		})
 	}
+})
+
+describe('grid in a detail panel of a grid (real browser)', () => {
+	type Row = { id: number; name: string; note: string }
+
+	const VALUE = 'A value that is much wider than its title'
+
+	const LONG = `${VALUE}, `.repeat(3).trim()
+
+	const rows: Row[] = [{ id: 1, name: VALUE, note: 'n' }]
+
+	const inner: GridColumn<Row>[] = [
+		{ id: 'inner', title: 'In', cell: (row) => row.name },
+		{ id: 'rest', title: 'A title that is wider than each other title', cell: (row) => row.note },
+	]
+
+	const outer: GridColumn<Row>[] = [
+		{ id: 'expand', expander: true },
+		{ id: 'outer', title: 'Out', cell: () => 'x' },
+	]
+
+	it('fits the values of an inner grid that the browser sizes', async () => {
+		const { container } = renderUI(
+			<div style={{ width: '760px' }}>
+				<Grid
+					resizable
+					columns={outer}
+					rows={rows}
+					getKey={(row) => row.id}
+					expandable={{
+						defaultValue: new Set([1]),
+						render: () => (
+							<Grid resizable={false} columns={inner} rows={rows} getKey={(row) => row.id} />
+						),
+					}}
+				/>
+			</div>,
+		)
+
+		const table = present(container.querySelector('table'), 'outer table')
+
+		await waitFor(() => expect(table).toHaveAttribute('data-grid-fit-held'))
+
+		await frames()
+
+		const leaf = present(
+			[...container.querySelectorAll('[data-grid-content]')].find(
+				(node) => node.textContent === VALUE,
+			),
+			'inner value',
+		)
+
+		expect(leaf.scrollWidth).toBeLessThanOrEqual(leaf.clientWidth)
+	})
+
+	it.each([
+		['at rest', undefined],
+		['with an open row', { rows: new Set([1]), onCommit: () => {} }],
+		[
+			'with an add in flight',
+			{
+				session: 'managed' as const,
+				newRow: 'bottom' as const,
+				onCommit: () => {},
+				onRowAdd: () => new Promise<void>(() => {}),
+				newRowAdd: {
+					render: ({ add, pending }: GridNewRowAddContext) => (
+						<button type="button" onClick={add}>
+							{pending ? 'Saving the new person' : 'Add'}
+						</button>
+					),
+				},
+			},
+		],
+	])(
+		'gives an inner grid that the browser sizes the widths that it has alone: %s',
+		async (_name, editable) => {
+			// Each column takes a different width rule of the automatic layout.
+			const ruled: GridColumn<Row>[] = [
+				{ id: 'cap', title: 'Cap', cell: () => LONG },
+				{ id: 'floor', title: 'F', cell: () => 'x', headerClassName: 'min-w-40' },
+				{ id: 'name', title: 'N', field: 'name', cell: (row) => row.name },
+				{
+					id: 'capped',
+					title: 'A title that is wider than its maxWidth',
+					cell: () => 'x',
+					maxWidth: 90,
+				},
+				{ id: 'kept', title: 'Kept', field: 'name', cell: () => VALUE, width: 80 },
+				{ id: 'frozen', title: 'Z', cell: () => 'x', pinned: 'right' },
+			]
+
+			const grid = (
+				<Grid
+					resizable={false}
+					columns={ruled}
+					rows={rows}
+					getKey={(row) => row.id}
+					editable={editable}
+				/>
+			)
+
+			const { container } = renderUI(
+				<>
+					<div style={{ width: '760px' }}>
+						<Grid
+							resizable
+							columns={outer}
+							rows={rows}
+							getKey={(row) => row.id}
+							expandable={{
+								defaultValue: new Set([1]),
+								render: () => (
+									<div data-testid="nested" style={{ width: '600px' }}>
+										{grid}
+									</div>
+								),
+							}}
+						/>
+					</div>
+					<div data-testid="alone" style={{ width: '600px' }}>
+						{grid}
+					</div>
+				</>,
+			)
+
+			const table = present(container.querySelector('table'), 'outer table')
+
+			await waitFor(() => expect(table).toHaveAttribute('data-grid-fit-held'))
+
+			for (const field of screen.queryAllByRole('textbox', { name: 'Edit N, new row' })) {
+				await userEvent.fill(field, 'Carol')
+
+				await userEvent.keyboard('{Enter}')
+			}
+
+			expect(screen.queryAllByRole('button', { name: /^Saving/ })).toHaveLength(
+				editable && 'newRow' in editable ? 2 : 0,
+			)
+
+			await frames()
+
+			const widths = (id: string) =>
+				[...screen.getByTestId(id).querySelectorAll('th')].map(
+					(node) => node.getBoundingClientRect().width,
+				)
+
+			expect(widths('alone').length).toBeGreaterThanOrEqual(ruled.length)
+
+			expect(widths('alone')[1]).toBeGreaterThanOrEqual(160)
+
+			expect(widths('nested')).toEqual(widths('alone'))
+		},
+	)
+
+	it('shows a value of an inner grid that is wider than the default cap of the outer grid', async () => {
+		const { container } = renderUI(
+			<div style={{ width: '760px' }}>
+				<Grid
+					resizable
+					columns={outer}
+					rows={rows}
+					getKey={(row) => row.id}
+					expandable={{
+						defaultValue: new Set([1]),
+						render: () => (
+							<Grid
+								resizable={false}
+								columns={[
+									{ id: 'long', title: 'Long', cell: () => LONG },
+									{ id: 'rest', title: 'Rest', cell: () => VALUE.repeat(4) },
+								]}
+								rows={rows}
+								getKey={(row) => row.id}
+							/>
+						),
+					}}
+				/>
+			</div>,
+		)
+
+		const table = present(container.querySelector('table'), 'outer table')
+
+		await waitFor(() => expect(table).toHaveAttribute('data-grid-fit-held'))
+
+		await frames()
+
+		const leaf = present(screen.getByText(LONG).closest('[data-grid-content]'), 'inner value')
+
+		expect(leaf.scrollWidth).toBeGreaterThan(DEFAULT_CONTENT_MAX)
+
+		expect(leaf.scrollWidth).toBeLessThanOrEqual(leaf.clientWidth)
+	})
 })

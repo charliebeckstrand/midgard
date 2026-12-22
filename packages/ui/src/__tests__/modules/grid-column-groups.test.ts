@@ -74,22 +74,28 @@ describe('settleGroupedReorder', () => {
 
 	const order = ['a1', 'a2', 'b1', 'b2', 'u1', 'u2']
 
-	/** The order that the grid shows after the drag from `order` to `next`. */
-	const shown = (next: string[], from = order, start = groups) => {
-		const settled = settleGroupedReorder(from, start, from, next)
+	/** The order that the grid shows after the drag of `moved` from `order` to `next`. */
+	const shown = (moved: string, next: string[], from = order, start = groups) => {
+		const settled = settleGroupedReorder(from, start, from, next, moved)
 
 		return groupedColumnOrder(settled.order, settled.groups, () => true)
 	}
 
 	it('reorders the members of a group when a column lands beside its own group', () => {
-		const settled = settleGroupedReorder(order, groups, order, ['a2', 'a1', 'b1', 'b2', 'u1', 'u2'])
+		const settled = settleGroupedReorder(
+			order,
+			groups,
+			order,
+			['a2', 'a1', 'b1', 'b2', 'u1', 'u2'],
+			'a2',
+		)
 
 		expect(settled.groups[0]?.columns).toEqual(['a2', 'a1'])
 
 		expect(settled.groups[1]).toBe(groups[1])
 
 		// The last member of a group lands at its front.
-		expect(shown(['a1', 'a2', 'b2', 'b1', 'u1', 'u2'])).toEqual([
+		expect(shown('b2', ['a1', 'a2', 'b2', 'b1', 'u1', 'u2'])).toEqual([
 			'a1',
 			'a2',
 			'b2',
@@ -100,11 +106,17 @@ describe('settleGroupedReorder', () => {
 	})
 
 	it('moves the group block after the group that a forward drag lands in', () => {
-		const settled = settleGroupedReorder(order, groups, order, ['a2', 'b1', 'a1', 'b2', 'u1', 'u2'])
+		const settled = settleGroupedReorder(
+			order,
+			groups,
+			order,
+			['a2', 'b1', 'a1', 'b2', 'u1', 'u2'],
+			'a1',
+		)
 
 		expect(settled.groups.map((group) => group.id)).toEqual(['g2', 'g1'])
 
-		expect(shown(['a2', 'b1', 'b2', 'a1', 'u1', 'u2'])).toEqual([
+		expect(shown('a1', ['a2', 'b1', 'b2', 'a1', 'u1', 'u2'])).toEqual([
 			'b1',
 			'b2',
 			'a1',
@@ -115,7 +127,7 @@ describe('settleGroupedReorder', () => {
 	})
 
 	it('moves the group block before the group that a back drag lands in', () => {
-		expect(shown(['a1', 'b2', 'a2', 'b1', 'u1', 'u2'])).toEqual([
+		expect(shown('b2', ['a1', 'b2', 'a2', 'b1', 'u1', 'u2'])).toEqual([
 			'b1',
 			'b2',
 			'a1',
@@ -126,7 +138,7 @@ describe('settleGroupedReorder', () => {
 	})
 
 	it('moves a block that lands among the ungrouped columns to the last place of the groups', () => {
-		expect(shown(['a2', 'b1', 'b2', 'u1', 'a1', 'u2'])).toEqual([
+		expect(shown('a1', ['a2', 'b1', 'b2', 'u1', 'a1', 'u2'])).toEqual([
 			'b1',
 			'b2',
 			'a1',
@@ -137,7 +149,13 @@ describe('settleGroupedReorder', () => {
 	})
 
 	it('reorders an ungrouped column among the ungrouped columns only', () => {
-		const settled = settleGroupedReorder(order, groups, order, ['a1', 'a2', 'b1', 'b2', 'u2', 'u1'])
+		const settled = settleGroupedReorder(
+			order,
+			groups,
+			order,
+			['a1', 'a2', 'b1', 'b2', 'u2', 'u1'],
+			'u2',
+		)
 
 		expect(settled.groups).toBe(groups)
 
@@ -151,7 +169,7 @@ describe('settleGroupedReorder', () => {
 		])
 
 		// A drop in front of a group takes the first ungrouped slot.
-		expect(shown(['a1', 'u2', 'a2', 'b1', 'b2', 'u1'])).toEqual([
+		expect(shown('u2', ['a1', 'u2', 'a2', 'b1', 'b2', 'u1'])).toEqual([
 			'a1',
 			'a2',
 			'b1',
@@ -161,17 +179,38 @@ describe('settleGroupedReorder', () => {
 		])
 	})
 
+	// An exchange of two neighbors is also a drag forward of `a2`, which would move
+	// its group after the empty group.
+	it('keeps the groups when an ungrouped column moves back over a member', () => {
+		const start: GridColumnGroup[] = [
+			{ id: 'g1', columns: ['a1', 'a2'] },
+			{ id: 'g2', columns: [] },
+		]
+
+		const from = ['a1', 'a2', 'u1', 'u2']
+
+		const settled = settleGroupedReorder(from, start, from, ['a1', 'u1', 'a2', 'u2'], 'u1')
+
+		expect(settled.groups.map((group) => group.id)).toEqual(['g1', 'g2'])
+	})
+
 	it('holds a member that the drag cannot reach in its slot', () => {
 		// `a2` is hidden, so the drag holds only `a1` and `a3`.
 		const hidden: GridColumnGroup[] = [{ id: 'g1', columns: ['a1', 'a2', 'a3'] }]
 
-		const settled = settleGroupedReorder(['a1', 'a2', 'a3'], hidden, ['a1', 'a3'], ['a3', 'a1'])
+		const settled = settleGroupedReorder(
+			['a1', 'a2', 'a3'],
+			hidden,
+			['a1', 'a3'],
+			['a3', 'a1'],
+			'a3',
+		)
 
 		expect(settled.groups[0]?.columns).toEqual(['a3', 'a2', 'a1'])
 	})
 
 	it('changes nothing for an order that the drag left as it was', () => {
-		expect(settleGroupedReorder(order, groups, order, [...order])).toEqual({ groups, order })
+		expect(settleGroupedReorder(order, groups, order, [...order], 'a1')).toEqual({ groups, order })
 	})
 })
 
@@ -185,6 +224,7 @@ describe('settleColumnReorder', () => {
 			['sel', 'a', 'b', 'c'],
 			groups,
 			['c', 'a'],
+			'c',
 			(id) => id !== 'sel',
 		)
 
@@ -196,7 +236,7 @@ describe('settleColumnReorder', () => {
 	it('writes a drag inside a group into the group, and keeps the grouped order', () => {
 		const groups: GridColumnGroup[] = [{ id: 'g', columns: ['a', 'b'] }]
 
-		const next = settleColumnReorder(['a', 'b', 'u'], groups, ['b', 'a', 'u'], all)
+		const next = settleColumnReorder(['a', 'b', 'u'], groups, ['b', 'a', 'u'], 'b', all)
 
 		expect(next.groups[0]?.columns).toEqual(['b', 'a'])
 
@@ -206,7 +246,7 @@ describe('settleColumnReorder', () => {
 	it('gives the same groups when the drag changes no group', () => {
 		const groups: GridColumnGroup[] = [{ id: 'g', columns: ['a'] }]
 
-		const next = settleColumnReorder(['a', 'u1', 'u2'], groups, ['a', 'u2', 'u1'], all)
+		const next = settleColumnReorder(['a', 'u1', 'u2'], groups, ['a', 'u2', 'u1'], 'u2', all)
 
 		expect(next.groups).toBe(groups)
 

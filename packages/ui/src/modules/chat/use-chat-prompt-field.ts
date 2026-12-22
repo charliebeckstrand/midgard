@@ -38,6 +38,8 @@ type ChatPromptField = {
 	picker: ReturnType<typeof useChatPromptPicker>
 	/** Gives the focus to the field through `focusFromInput`, or through the handle of the Wysiwyg. */
 	focus: () => void
+	/** The element that takes the focus: the textarea, or the editable element of the Wysiwyg. */
+	element: () => HTMLElement | null
 	/** The props of the textarea. */
 	textarea: {
 		ref: Ref<HTMLTextAreaElement>
@@ -71,8 +73,8 @@ type ChatPromptField = {
  * `formatted` keeps the order of the hooks. Only the engine of the mode feeds
  * the picker.
  *
- * @returns The picker, `focus` for the field that has the focus, and the props
- *   of each element. The composer renders the element of its mode.
+ * @returns The picker, `focus` for the field of the mode, its `element`, and the
+ *   props of each field. The composer renders the element of its mode.
  * @internal
  */
 export function useChatPromptField({
@@ -142,6 +144,12 @@ export function useChatPromptField({
 		else field?.focus()
 	}, [])
 
+	const element = useCallback(() => {
+		const field = fieldRef.current
+
+		return field instanceof HTMLTextAreaElement ? field : (field?.element ?? null)
+	}, [])
+
 	const onTextareaKeyDown = useCallback(
 		(event: KeyboardEvent<HTMLTextAreaElement>) => {
 			if (takeKey(event)) return
@@ -204,7 +212,7 @@ export function useChatPromptField({
 		onSelectionChange: wysiwygField.onSelectionChange,
 	}
 
-	return { picker, focus, textarea, wysiwyg }
+	return { picker, focus, element, textarea, wysiwyg }
 }
 
 /**
@@ -268,7 +276,7 @@ function takeEscape(
  */
 function wholeCitation(
 	event: PickerKeyEvent,
-	draft: PickerDraft | null,
+	draft: Omit<PickerDraft, 'leading'> | null,
 ): { start: number; end: number } | null {
 	// A Backspace deletes one character, and the picker opens again at the trigger.
 	if (event.key !== 'Delete' || !draft) return null

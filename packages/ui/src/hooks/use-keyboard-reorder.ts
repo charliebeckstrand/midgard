@@ -13,7 +13,7 @@ import type { ReorderDetail } from '../types/reorder-detail'
 import { clamp } from '../utilities/clamp'
 import { isHeldActivation } from '../utilities/keyboard-navigation'
 import { hasBrowserModifier } from '../utilities/modifier-keys'
-import { moveItem } from '../utilities/move-item'
+import { findReturnIndex, moveItem } from '../utilities/move-item'
 import type { KeyboardLiftBracket } from './use-keyboard-lifted'
 import { useKeyboardLifted } from './use-keyboard-lifted'
 import { useStableEvent } from './use-stable-event'
@@ -90,20 +90,6 @@ function keyTarget(key: string, step: number | null, { index, last }: ReorderTar
 const liftEnds: Partial<Record<string, 'drop' | 'cancel'>> = { Enter: 'drop', Escape: 'cancel' }
 
 /**
- * Where Escape puts the item `id` back: the order of the lift start, and the index of the item
- * there. It is `null` when the lift has no origin, or the item is not in it.
- */
-function returnTarget<T>(
-	origin: readonly T[] | null,
-	getKey: (item: T) => string,
-	id: string,
-): { items: T[]; index: number } | null {
-	const index = origin?.findIndex((item) => getKey(item) === id) ?? -1
-
-	return origin && index !== -1 ? { items: [...origin], index } : null
-}
-
-/**
  * The keys of `items` in order, as one string. A consumer can derive `items`
  * in render, so the identity of the array changes with no move. The string
  * changes only when the order changes.
@@ -115,8 +101,8 @@ function useOrderKey<T>({ items, getKey }: Pick<KeyboardReorderOptions<T>, 'item
 /**
  * The keyboard reorder model of a sortable list. Space lifts, a step key moves focus
  * or, when lifted, moves the item, Home and End jump to the ends, and Enter drops. Each step
- * commits through `onReorder`. Escape cancels the lift: it reports the order of the lift start,
- * and the move of the item back to its index there. Each change is announced.
+ * commits through `onReorder`. Escape cancels the lift: it reports the move of the item back to its
+ * place at the lift start, and each other change to the items stays. Each change is announced.
  *
  * @remarks
  * A step clamps at the ends and does not wrap. `onItemKeyDown` is a stable event: it keeps its
@@ -143,7 +129,7 @@ export function useKeyboardReorder<T>(options: KeyboardReorderOptions<T>) {
 		toggleLift,
 		drop,
 		markMoved,
-		takeOrigin,
+		cancel: cancelLift,
 		refocus,
 		endRefocus,
 		onBlur: onItemBlur,
@@ -156,32 +142,25 @@ export function useKeyboardReorder<T>(options: KeyboardReorderOptions<T>) {
 	)
 
 	/**
-	 * Lifted: Escape puts the items back in the order of the lift start, as a pointer
+	 * Lifted: Escape puts the item back at its place at the lift start, as a pointer
 	 * cancel does. A lift with no move only drops.
 	 */
 	const cancel = useStableEvent((at: ReorderTarget) => {
-		const { getKey, onReorder, itemName } = options
+		cancelLift(at.id, at.describe, (origin) => {
+			const { items, getKey, onReorder, itemName } = options
 
-		const back = returnTarget(takeOrigin(), getKey, at.id)
+			if (at.index === -1 || !onReorder) return false
 
-		if (back === null || !onReorder) {
-			drop(at.describe)
+			const to = findReturnIndex(origin.map(getKey), items.map(getKey), at.id)
 
-			return
-		}
+			onReorder(moveItem(items, at.index, to), { key: at.id, from: at.index, to })
 
-		// The item can be gone from the order of now, and then it moves from its origin.
-		const from = at.index === -1 ? back.index : at.index
+			const slot = { position: to + 1, total: items.length }
 
-		onReorder(back.items, { key: at.id, from, to: back.index })
+			announce(sortableReturnedText(intl, itemName(at.id), slot), { assertive: true })
 
-		setLiftedId(null)
-
-		const slot = { position: back.index + 1, total: back.items.length }
-
-		announce(sortableReturnedText(intl, itemName(at.id), slot), { assertive: true })
-
-		refocus(at.id)
+			return true
+		})
 	})
 
 	const onItemKeyDown = useStableEvent((id: string, event: KeyboardEvent) => {

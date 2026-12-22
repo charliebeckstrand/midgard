@@ -113,6 +113,12 @@ describe('Textarea', () => {
 		expect(fireEvent.mouseDown(getSlot(container, 'textarea-actions'))).toBe(false)
 	})
 
+	it('cancels the mousedown of a text between the actions, so the press keeps the focus', () => {
+		renderUI(<Textarea actions={<span>12 left</span>} />)
+
+		expect(fireEvent.mouseDown(screen.getByText('12 left'))).toBe(false)
+	})
+
 	it('keeps the mousedown default of a control in the actions row that is not a button', () => {
 		renderUI(
 			<Textarea

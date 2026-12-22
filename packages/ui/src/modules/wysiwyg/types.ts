@@ -59,6 +59,12 @@ export type WysiwygBlock = {
 	text: string
 	/** The offset of the caret in `text`. */
 	caret: number
+	/**
+	 * Whether `text` starts the value: the block is a paragraph, not in a list or
+	 * a quote, with no content before it. Thus a command at the start of the
+	 * block is at the start of the Markdown.
+	 */
+	leading: boolean
 	/** The ranges of the block, in the order of the text. */
 	ranges: readonly WysiwygBlockRange[]
 }

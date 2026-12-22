@@ -1,7 +1,7 @@
 'use client'
 
-import { useInView } from 'motion/react'
 import type { RefObject } from 'react'
+import { useEffect, useState } from 'react'
 import { useHydrated } from '../../hooks/use-hydrated'
 import type { Mount } from './mount'
 import type { MountHoldState } from './use-mount'
@@ -14,6 +14,15 @@ export type MountViewportHold = {
 	/** Whether the box is in the viewport, or within the margin of it. */
 	inView: boolean
 }
+
+/**
+ * Room around the viewport that also counts as in view. `rootMargin` widens the
+ * window, and `scrollMargin` widens each scroll box between it and the content,
+ * such as the scroller of a chat transcript. A browser with no `scrollMargin`
+ * (Safari before 26) ignores it, and the content of a scroll box then mounts at its
+ * first pixel in view.
+ */
+const NEAR = { rootMargin: '200px', scrollMargin: '200px' }
 
 /**
  * Holds the content of a box back until the box comes near the viewport: the
@@ -41,9 +50,27 @@ export function useMountViewportHold(
 	mount: Exclude<Mount, 'always'>,
 	options?: { seen?: boolean },
 ): MountViewportHold {
-	// `active` must see the box leave the viewport, so its observer stays
-	// connected. `lazy` needs only the first sight.
-	const inView = useInView(ref, { margin: '200px', once: mount !== 'active' })
+	const [inView, setInView] = useState(false)
+
+	useEffect(() => {
+		const box = ref.current
+
+		if (box === null) return
+
+		const observer = new IntersectionObserver((entries) => {
+			const near = entries.at(-1)?.isIntersecting ?? false
+
+			setInView(near)
+
+			// `active` must see the box leave the viewport, so its observer stays
+			// connected. `lazy` needs only the first sight.
+			if (near && mount !== 'active') observer.disconnect()
+		}, NEAR)
+
+		observer.observe(box)
+
+		return () => observer.disconnect()
+	}, [ref, mount])
 
 	const hydrated = useHydrated()
 

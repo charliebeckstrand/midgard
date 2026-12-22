@@ -130,11 +130,10 @@ export function resizeBounds(
  * Raises each width that a column-sizing update changes to its measured floor,
  * so a drag-resize can't pull a column below the width its header needs. A
  * single-word header stays whole (it never truncates), and a multi-word one
- * keeps its affordance icons. A drag (`startColumnDrag`) writes the dragged
- * width clamped only at zero (the `minSize` floor is applied later, at read
- * time). Every write (drag, keyboard, autosizer) funnels through here. This
- * is therefore the one place a sub-floor width is caught before it reaches the
- * controlled state.
+ * keeps its affordance icons. A drag and a nudge clamp to the resize bounds
+ * themselves (see {@link resizeBounds}). Every write (drag, keyboard,
+ * autosizer) funnels through here. This is therefore the one place a sub-floor
+ * width is caught before it reaches the controlled state.
  *
  * `floors` carries only the columns the autosizer has measured. A column without
  * an entry (none recorded yet, or width-controlled) is left to its own

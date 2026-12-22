@@ -1,18 +1,21 @@
 'use client'
 
 import { ChevronRight } from 'lucide-react'
+import { useComposedRefs } from 'motion/react'
 import type { ReactNode } from 'react'
 import { memo } from 'react'
 import { Button } from '../../components/button'
 import { Icon } from '../../components/icon'
+import { TableScrollsContext } from '../../components/table/context'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
+import { useFocusPanelReturn } from '../../primitives/focus/use-focus-panel-return'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { MountHold } from '../../primitives/mount'
 import { k } from '../../recipes/kata/grid'
-import { NO_PADDING } from './engine/grid-constants'
+import { GRID_ROLE, NO_PADDING } from './engine/grid-constants'
 import { detailItemKey } from './engine/grid-items/items'
 import { gridMessages } from './engine/grid-messages'
 import { rowName } from './engine/grid-row/cell'
@@ -58,15 +61,14 @@ function GridExpandToggleImpl({
 
 	if (!expandable) return null
 
-	// `||`, not `??`: a blank label falls back to the key rather than leaving a
-	// dangling "Details for ".
-	const name = rowName(intl, rowLabel || undefined, rowKey)
+	const name = rowName(intl, rowLabel, rowKey)
 
 	return (
 		<Button
 			type="button"
 			variant="bare"
 			onClick={() => toggle(rowKey)}
+			data-grid-expander=""
 			aria-expanded={expanded}
 			aria-controls={panelId}
 			// A stable name: `aria-expanded` gives the state, so a name with a verb
@@ -92,6 +94,22 @@ function GridExpandToggleImpl({
  * again only when its own props change. @internal
  */
 export const GridExpandToggle = memo(GridExpandToggleImpl)
+
+/**
+ * The element that takes the focus of a panel that closes: the expander of its
+ * row, which is the row before the panel. In a grid with a cursor, it is the
+ * table, because the table is the one tab stop there. @internal
+ */
+function returnTarget(panel: HTMLElement): HTMLElement | null {
+	const table = panel.closest('table')
+
+	if (table?.matches(GRID_ROLE)) return table
+
+	return (
+		panel.previousElementSibling?.querySelector<HTMLElement>(':scope > td [data-grid-expander]') ??
+		null
+	)
+}
 
 /** Props for {@link GridDetailRow}. @internal */
 type GridDetailRowProps<T> = {
@@ -129,6 +147,11 @@ type GridDetailRowProps<T> = {
  * The track opens on the reveal's own flag rather than on `expanded`. That flag
  * carries a panel out of that rest over the transition, and not in a snap.
  *
+ * A close with the focus in the panel gives the focus back (see
+ * {@link returnTarget}). When a window removes this row in the commit of the
+ * close, the focus keep of the grid gives it back (`useGridFocusKeep`). The table of the grid does not scroll itself when a
+ * scroll region holds it, but a table in the panel does.
+ *
  * @internal
  */
 function GridDetailRowImpl<T>({
@@ -149,6 +172,10 @@ function GridDetailRowImpl<T>({
 		attachRow,
 	} = useGridRevealHold(expanded, enter, windowRow.ref)
 
+	const returnRef = useFocusPanelReturn(expanded, returnTarget)
+
+	const rowRef = useComposedRefs<HTMLTableRowElement>(attachRow, returnRef)
+
 	const navKey = detailItemKey(rowKey)
 
 	const stopProps = useGridNavStopProps(navKey)
@@ -160,13 +187,13 @@ function GridDetailRowImpl<T>({
 				data-detail-row={String(rowKey)}
 				aria-hidden={ariaAttr(!expanded)}
 				inert={!expanded}
-				ref={attachRow}
+				ref={rowRef}
 			>
 				<td {...stopProps} colSpan={colSpan} style={NO_PADDING} className={cn(k.nav.cell)}>
 					<div className={cn(k.detail.reveal.track)} data-open={dataAttr(revealOpen)}>
 						<div className={cn(k.detail.reveal.clip)}>
 							<section id={panelId} className={cn(k.detail.panel)}>
-								{render(row)}
+								<TableScrollsContext value={true}>{render(row)}</TableScrollsContext>
 							</section>
 						</div>
 					</div>

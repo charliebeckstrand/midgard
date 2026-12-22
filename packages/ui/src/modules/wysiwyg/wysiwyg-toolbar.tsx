@@ -5,7 +5,6 @@ import { Fragment, memo } from 'react'
 import { Toolbar, ToolbarGroup, ToolbarSeparator } from '../../components/toolbar'
 import { cn } from '../../core/cn'
 import { useMediaQuery } from '../../hooks/use-media-query'
-import { keepFocusOnPress } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
 import { PHONE_QUERY } from '../../utilities/media-query'
 import { useWysiwyg } from './context'
@@ -177,7 +176,6 @@ export const WysiwygToolbar = memo(function WysiwygToolbar({
 				aria-controls={fieldId}
 				{...overflow}
 				inert={locked}
-				onMouseDown={keepFocusOnPress}
 			>
 				{groups.map((group, index) => (
 					<Fragment key={group.actions.join(' ')}>

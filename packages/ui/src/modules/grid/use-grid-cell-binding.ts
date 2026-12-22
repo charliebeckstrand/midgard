@@ -10,6 +10,7 @@ import type {
 	TransitionPlan,
 } from './engine/grid-edit/transition'
 import {
+	mustReplan,
 	planTransition,
 	readSettled,
 	settleOn,
@@ -85,8 +86,9 @@ export function useGridCellBinding<T>({
 	// for it or the consumer set it. It runs at the commit point, a layout
 	// effect, so the editor the value names is open before paint.
 	//
-	// - A value equal to the settled one moves nothing. A request that did not
-	//   land was declined, so its intents drop.
+	// - A value equal to the settled one moves nothing, unless its cell can open
+	//   only now (see `mustReplan`). A request that did not land was declined, so
+	//   its intents drop.
 	// - A value the grid asked for keeps the intents of its entry, and carries out
 	//   the exits and the discard recorded with it.
 	// - Any other value is a set from outside. Focus follows it into the grid only
@@ -129,7 +131,11 @@ export function useGridCellBinding<T>({
 			// render must follow, even where the consumer declines the rows write.
 			if (raw === null || !rows.has(raw.rowKey)) bump()
 
-			session.awaitRow(plan.opens)
+			// Work that lands with the move can open a form, whose field takes the
+			// focus intent in the next render. So the intent waits for it too.
+			session.awaitRow(plan.opens || plan.land !== null)
+
+			plan.land?.()
 		},
 		[
 			session,
@@ -216,8 +222,12 @@ export function useGridCellBinding<T>({
 
 			const from = landWait(base)
 
+			const moves =
+				!sameCell(raw, from.raw) ||
+				mustReplan(from, request?.to ?? null, session.openRows(), editSourceRef.current)
+
 			// An equal value moves nothing. A request that did not land was declined.
-			if (!sameCell(raw, from.raw)) applyTransition(raw, from, request)
+			if (moves) applyTransition(raw, from, request)
 			else if (request) {
 				session.dropIntents()
 
@@ -232,6 +242,7 @@ export function useGridCellBinding<T>({
 			settleUncontrolled,
 			applyTransition,
 			landWait,
+			editSourceRef,
 			settleDeclinedSaves,
 		],
 	)

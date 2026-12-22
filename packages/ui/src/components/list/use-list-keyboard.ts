@@ -58,7 +58,7 @@ function listStep(key: string, orientation: Orientation, container: HTMLElement 
 /**
  * Keyboard reordering for flat sortable lists. Space toggles "lifted" state,
  * arrow keys focus neighbors (or move the lifted item), Enter drops, and Escape
- * reports the order of the lift start.
+ * puts the lifted item back at its place at the lift start.
  * Pairs with the dnd-kit parts of `useListDnd`, which own the pointer drag; mirrors
  * `useKanbanKeyboard`. The model is
  * `useKeyboardReorder`, with a step of one along the list's axis.

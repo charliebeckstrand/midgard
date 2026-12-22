@@ -34,6 +34,7 @@ describe('Grid column reorder lifecycle', () => {
 					reorder: true,
 					visibleColumns: columns,
 					reorderColumns: vi.fn(),
+					settledColumnOrder: (ids) => ids,
 					onReorderStart,
 					onReorderEnd,
 				}).sortable,

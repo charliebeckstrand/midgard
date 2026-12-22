@@ -58,6 +58,18 @@ export function useGridEditLeave({
 	// A focus move out of the table's DOM, while its focus event is due.
 	const pendingLeaveRef = useRef<PendingLeave | null>(null)
 
+	// Commits the rows of a leave. Focus that leaves the grid leaves each row
+	// that the grid opened, and row scope can hold more than one open. A row that
+	// the consumer opened commits only when focus leaves it.
+	const commitLeave = useCallback(
+		(rowKey: string | number) => {
+			const rows = commitOn === 'leaveGrid' ? [...session.acquiredRows()] : []
+
+			for (const row of new Set([...rows, rowKey])) exitSession(row, 'save', false)
+		},
+		[commitOn, session, exitSession],
+	)
+
 	// Settles a pending leave once its focus event has run. A surface that the
 	// grid renders owns the move, and the session stays. Anything else leaves.
 	const settleLeave = useCallback(
@@ -66,9 +78,9 @@ export function useGridEditLeave({
 
 			pendingLeaveRef.current = null
 
-			if (!pending.owned) exitSession(pending.rowKey, 'save', false)
+			if (!pending.owned) commitLeave(pending.rowKey)
 		},
-		[exitSession],
+		[commitLeave],
 	)
 
 	// Commits the session when focus leaves what `commitOn` watches (see
@@ -113,7 +125,7 @@ export function useGridEditLeave({
 
 			const verdict = readLeave({ commitOn, grid, from, next, inEditors })
 
-			if (verdict === 'leave') exitSession(rowKey, 'save', false)
+			if (verdict === 'leave') commitLeave(rowKey)
 
 			if (verdict !== 'ask' || next === null) return
 
@@ -123,7 +135,7 @@ export function useGridEditLeave({
 
 			document.addEventListener('focusin', () => settleLeave(pending), { once: true })
 		},
-		[commitOn, cellScoped, reseatingRef, leaveRow, sessionTarget, exitSession, settleLeave],
+		[commitOn, cellScoped, reseatingRef, leaveRow, sessionTarget, commitLeave, settleLeave],
 	)
 
 	// Marks a pending leave as owned when its focus event reaches the table
