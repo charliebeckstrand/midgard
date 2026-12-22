@@ -35,7 +35,9 @@ jobs:
     permissions: {}
     steps:
       # `shell: bash` adds `pipefail`. The default shell of a step has only `-e`.
-      - shell: bash
+      # `security-alerts-workflow-boundary.test.ts` runs the shell of this step.
+      - id: count
+        shell: bash
         run: |
           if [ -z "$GH_TOKEN" ]; then
             echo "::error::The SECURITY_ALERTS_TOKEN secret is not set."
