@@ -496,12 +496,13 @@ function GridEditOverlayField<T>({
 	openedRef,
 	focusRef,
 }: GridEditOverlayFieldProps<T>) {
-	const { stageDraft, unstageDraft, readDraft, entrySeed, claimFocus } = session
+	const { stageDraft, unstageDraft, readDraft, columnKind, entrySeed, claimFocus } = session
 
 	const { draft, kind, pending, refused, update, cancel } = useGridEditDraft({
 		rowKey,
 		row,
 		column,
+		columnKind,
 		readEntry: () => entrySeed(rowKey, column.id),
 		stageDraft,
 		unstageDraft,

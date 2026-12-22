@@ -10,10 +10,9 @@ import { NEW_ROW_INDEX } from './engine/grid-cursor/position'
 import type { GridPasteCell } from './engine/grid-edit/commit'
 import type { EditorKind, GridKeyPress } from './engine/grid-edit/utilities'
 import {
+	cellKind,
 	cellRefAt,
-	draftKind,
 	fieldValue,
-	inferEditorKind,
 	isColumnEditable,
 	readKeyPress,
 	seedFromKey,
@@ -358,7 +357,7 @@ export function useGridEditCursor<T>({
 
 				const rowKey = rowKeysRef.current[active.row]
 
-				const { readDraft } = editing.session
+				const { readDraft, columnKind } = editing.session
 
 				// The seed must fit the editor that opens, so a refused draft decides
 				// before the row. The new-row slot names the editor of its cell.
@@ -366,13 +365,11 @@ export function useGridEditCursor<T>({
 					press,
 					column,
 					slot
-						? editing.newRow.editorKind
+						? editing.newRow.columnKind
 						: (col) => {
 								if (row == null || rowKey === undefined) return null
 
-								return (
-									draftKind(readDraft(rowKey, col.id), col) ?? inferEditorKind(fieldValue(row, col))
-								)
+								return cellKind(readDraft(rowKey, col.id), fieldValue(row, col), col, columnKind)
 							},
 				)
 			}

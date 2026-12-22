@@ -273,6 +273,12 @@ export type GridEditingSession = {
 	 */
 	readDraft: (rowKey: GridDraftKey, columnId: string | number) => GridDraft | undefined
 	/**
+	 * The editor that the grid infers for a column from the first value in its
+	 * rows, for a cell with no value of its own. Read it at event time, or from a
+	 * snapshot of the store.
+	 */
+	columnKind: (column: { field?: PropertyKey }) => EditorKind
+	/**
 	 * Ends the grid-owned session on a row under `session: 'managed'`:
 	 * `'save'` on an editor's Enter, `'discard'` on Escape. A discard drops the
 	 * staged values the session owns. Under cell scope that is the active cell
@@ -430,7 +436,7 @@ export type GridNewRowSession = {
 	/** Adds the row: validates the drafted cells and calls `onRowAdd`. */
 	addRow: () => void
 	/** The editor that the grid infers for a column of the slot, which holds no value of its own. */
-	editorKind: (column: { id: string | number; field?: PropertyKey }) => EditorKind
+	columnKind: GridEditingSession['columnKind']
 	/** The cursor's per-cell id deriver, for the `aria-activedescendant` of a slot cell. */
 	cellId: (row: number, col: number) => string
 	/**

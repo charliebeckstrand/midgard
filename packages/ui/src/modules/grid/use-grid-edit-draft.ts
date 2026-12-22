@@ -5,13 +5,7 @@ import { useIntl } from '../../primitives/intl/context'
 import type { GridEditingSession } from './context'
 import { useGridEditingSession } from './context'
 import type { EditorKind, GridDraftKey } from './engine/grid-edit/utilities'
-import {
-	COMMIT_REFUSED,
-	NEW_ROW_KEY,
-	draftKind,
-	fieldValue,
-	inferEditorKind,
-} from './engine/grid-edit/utilities'
+import { COMMIT_REFUSED, NEW_ROW_KEY, cellKind, fieldValue } from './engine/grid-edit/utilities'
 import { gridMessages } from './engine/grid-messages'
 import type { GridColumn } from './types'
 
@@ -43,7 +37,7 @@ export function useGridEditDraft<T>({
 	rowKey,
 	row,
 	column,
-	kind,
+	columnKind,
 	readEntry,
 	stageDraft,
 	unstageDraft,
@@ -52,14 +46,14 @@ export function useGridEditDraft<T>({
 	rowKey: GridDraftKey
 	row: T
 	column: GridColumn<T>
-	/** The editor of a cell with no draft, where the row holds no value to infer it from. */
-	kind?: EditorKind
+	/** The editor of a cell with no draft and no value. */
+	columnKind: GridEditingSession['columnKind']
 	/** Reads the typed entry of the cell, or `undefined` when no entry mounted the editor. */
 	readEntry: () => unknown
 } & Pick<GridEditingSession, 'stageDraft' | 'unstageDraft' | 'readDraft'>): {
 	/** The value that the editor shows: the draft, else the value of the row. */
 	draft: unknown
-	/** The editor to infer. It stays the same while the cell has a draft (see {@link draftKind}). */
+	/** The editor to infer. It stays the same while the cell has a draft (see {@link cellKind}). */
 	kind: EditorKind
 	/** Whether a commit of the cell is in flight. The store then takes no write to the cell. */
 	pending: boolean
@@ -92,11 +86,13 @@ export function useGridEditDraft<T>({
 		() => undefined,
 	)
 
-	const drafted = useSyncExternalStore(
-		subscribe,
-		() => draftKind(readDraft(rowKey, column.id), column),
-		() => undefined,
-	)
+	// The row of the new-row slot is made of its drafts, so it gives no value to
+	// go back to.
+	const seed = rowKey === NEW_ROW_KEY ? undefined : fieldValue(row, column)
+
+	const readKind = () => cellKind(readDraft(rowKey, column.id), seed, column, columnKind)
+
+	const kind = useSyncExternalStore(subscribe, readKind, readKind)
 
 	const [, refresh] = useReducer((count: number) => count + 1, 0)
 
@@ -111,16 +107,16 @@ export function useGridEditDraft<T>({
 		setEntry(undefined)
 	}, [entry, stageDraft, rowKey, column.id, row])
 
-	// The row of the new-row slot is made of its drafts, so it gives no value to
-	// go back to.
-	const seed = rowKey === NEW_ROW_KEY ? undefined : fieldValue(row, column)
-
 	const staged = status === undefined ? seed : value
 
 	const draft = entry === undefined ? staged : entry
 
 	const update = (next: unknown) => {
-		stageDraft(rowKey, column.id, next, row)
+		// An inferred editor clears to `undefined`. Over a row that holds `null`,
+		// that is no change.
+		const cleared = next === undefined && seed === null && !column.editCell
+
+		stageDraft(rowKey, column.id, cleared ? null : next, row)
 
 		refresh()
 	}
@@ -136,7 +132,7 @@ export function useGridEditDraft<T>({
 
 	return {
 		draft,
-		kind: drafted ?? kind ?? inferEditorKind(seed),
+		kind,
 		pending: status === 'pending',
 		refused: entry === undefined ? refused : undefined,
 		update,

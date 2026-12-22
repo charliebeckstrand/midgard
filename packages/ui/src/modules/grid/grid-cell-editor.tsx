@@ -29,7 +29,7 @@ import { k } from '../../recipes/kata/grid'
 import type { GridEditingSession, GridSettleControls as SettleControls } from './context'
 import { useGridCellEditing } from './context'
 import { columnLabel } from './engine/grid-column/label'
-import type { EditorKind, GridDraftKey } from './engine/grid-edit/utilities'
+import type { GridDraftKey } from './engine/grid-edit/utilities'
 import { NEW_ROW_KEY, findEditorControl, isBlankDraft } from './engine/grid-edit/utilities'
 import { gridMessages } from './engine/grid-messages'
 import { spokenRowNumber } from './engine/grid-row/shell'
@@ -49,8 +49,6 @@ type GridCellEditorProps<T> = {
 	rowKey: GridDraftKey
 	row: T
 	column: GridColumn<T>
-	/** The editor to infer, where the row holds no value to infer it from, as in the new-row slot. */
-	kind?: EditorKind
 	/** Whether the editor of this column of the new-row slot takes focus now. */
 	claimSlot?: (columnId: string | number) => boolean
 	/**
@@ -70,6 +68,7 @@ type GridCellEditorProps<T> = {
 	| 'stageDraft'
 	| 'unstageDraft'
 	| 'readDraft'
+	| 'columnKind'
 	| 'endSession'
 	| 'entrySeed'
 	| 'hasEntry'
@@ -232,7 +231,7 @@ export function GridCellEditor<T>({
 	managed,
 	settle,
 	held,
-	kind,
+	columnKind,
 	claimSlot,
 	rest,
 	readRow,
@@ -245,17 +244,11 @@ export function GridCellEditor<T>({
 
 	const newRow = dataKey === null
 
-	const {
-		draft,
-		kind: editorKind,
-		refused,
-		update,
-		cancel,
-	} = useGridEditDraft({
+	const { draft, kind, refused, update, cancel } = useGridEditDraft({
 		rowKey,
 		row,
 		column,
-		kind,
+		columnKind,
 		readEntry: () => (dataKey === null ? undefined : entrySeed(dataKey, column.id)),
 		stageDraft,
 		unstageDraft,
@@ -427,7 +420,7 @@ export function GridCellEditor<T>({
 			onSettle={(outcome) => dataKey !== null && endSession(dataKey, outcome, column.id)}
 		>
 			<GridEditInputs
-				kind={editorKind}
+				kind={kind}
 				editCell={column.editCell}
 				row={row}
 				draft={draft}

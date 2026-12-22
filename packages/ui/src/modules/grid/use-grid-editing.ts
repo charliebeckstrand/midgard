@@ -33,10 +33,12 @@ import type { GridActiveEdit, GridDraftKey } from './engine/grid-edit/utilities'
 import {
 	NEW_ROW_KEY,
 	createDraftStore,
+	inferEditorKind,
 	isCellEditing,
 	isColumnEditable,
 	pointsAt,
 	sameCell,
+	sampleValue,
 } from './engine/grid-edit/utilities'
 import { resolveNewRow } from './engine/grid-new-row'
 import type { GridRowStep } from './engine/grid-range/range'
@@ -141,7 +143,7 @@ export type GridEditingApi = {
 		  }
 		| undefined
 	/** The new-row slot ({@link GridEditableOptions.newRow}). */
-	newRow: Pick<GridNewRowApi, 'session' | 'enter' | 'editorKind'>
+	newRow: Pick<GridNewRowApi, 'session' | 'enter' | 'columnKind'>
 }
 
 /**
@@ -401,6 +403,12 @@ export function useGridEditing<T>({
 	)
 
 	const readDraft = drafts.read
+
+	const columnKind = useCallback(
+		(column: { field?: PropertyKey }) =>
+			inferEditorKind(sampleValue(editSourceRef.current.rows, column.field as keyof T | undefined)),
+		[editSourceRef],
+	)
 
 	// Whether the cell's commit is in flight. Such a cell cannot open.
 	const isPending = useCallback(
@@ -1051,6 +1059,7 @@ export function useGridEditing<T>({
 			stageDraft,
 			unstageDraft,
 			readDraft,
+			columnKind,
 			endSession,
 			editRow,
 			expandRow,
@@ -1072,6 +1081,7 @@ export function useGridEditing<T>({
 			stageDraft,
 			unstageDraft,
 			readDraft,
+			columnKind,
 			managed,
 			endSession,
 			editRow,

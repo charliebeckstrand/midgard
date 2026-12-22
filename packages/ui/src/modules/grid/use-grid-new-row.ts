@@ -71,7 +71,7 @@ export type GridNewRowApi = {
 	 */
 	enter: (columnId: string | number, seed?: string | number) => void
 	/** The editor that the grid infers for a column of the slot. */
-	editorKind: (column: { id: string | number; field?: PropertyKey }) => EditorKind
+	columnKind: (column: { field?: PropertyKey }) => EditorKind
 	/**
 	 * Adds the values that the slot holds, as Enter does, and gives what became
 	 * of the add. A `quiet` add keeps focus and speaks nothing. A paste adds
@@ -197,8 +197,8 @@ export function useGridNewRow<T>({
 	// first source row with a value in the column. With none, it is a text editor.
 	// A cell of the slot calls it during render, so it reads the rows of the
 	// render and not the ref.
-	const editorKind = useCallback(
-		(column: { id: string | number; field?: PropertyKey }) =>
+	const columnKind = useCallback(
+		(column: { field?: PropertyKey }) =>
 			inferEditorKind(sampleValue(sourceRows, column.field as keyof T | undefined)),
 		[sourceRows],
 	)
@@ -506,7 +506,7 @@ export function useGridNewRow<T>({
 						readDraft: drafts.read,
 						claimFocus,
 						addRow,
-						editorKind,
+						columnKind,
 						cellId,
 						seat: seatNewRow,
 					},
@@ -518,7 +518,7 @@ export function useGridNewRow<T>({
 			drafts,
 			claimFocus,
 			addRow,
-			editorKind,
+			columnKind,
 			cellId,
 			seatNewRow,
 		],
@@ -544,5 +544,5 @@ export function useGridNewRow<T>({
 		[drafts],
 	)
 
-	return { session, keys, enter, editorKind, submitRow, holdsEntry, stageRow }
+	return { session, keys, enter, columnKind, submitRow, holdsEntry, stageRow }
 }

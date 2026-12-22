@@ -153,6 +153,7 @@ function GridNewRowCell<T>({
 				stageDraft={session.stageDraft}
 				unstageDraft={session.unstageDraft}
 				readDraft={session.readDraft}
+				columnKind={session.columnKind}
 				endSession={inert}
 				entrySeed={inert}
 				hasEntry={noClaim}
@@ -161,7 +162,6 @@ function GridNewRowCell<T>({
 				managed
 				settle="none"
 				held={false}
-				kind={column.editCell ? undefined : session.editorKind(column)}
 				claimSlot={session.claimFocus}
 				readRow={readDraftRow}
 			/>

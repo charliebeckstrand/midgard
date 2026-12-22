@@ -4044,6 +4044,93 @@ describe('Grid editor and the draft of its cell', () => {
 		},
 	)
 
+	describe('in a cell with no value', () => {
+		const [first, second] = sessionRows as [SessionRow, SessionRow]
+
+		const emptied = (value: null | undefined) => [
+			{ ...first, count: value, done: value } as unknown as SessionRow,
+			second,
+		]
+
+		it.each([null, undefined])('gives the number editor of the column to %s', (value) => {
+			const { container, cell, onCommit } = renderSessionGrid({
+				editable: { scope: 'cell' },
+				rows: emptied(value),
+			})
+
+			fireEvent.doubleClick(cell('count'))
+
+			const input = getSlot(container, 'grid-edit-number-input')
+
+			fireEvent.change(input, { target: { value: '7' } })
+
+			fireEvent.keyDown(input, { key: 'Enter' })
+
+			expect(onCommit).toHaveBeenCalledExactlyOnceWith([{ rowKey: 1, columnId: 'count', value: 7 }])
+		})
+
+		it.each([null, undefined])(
+			'commits nothing for a number typed over %s and removed',
+			(value) => {
+				const { container, cell, onCommit } = renderSessionGrid({
+					editable: { scope: 'cell' },
+					rows: emptied(value),
+				})
+
+				fireEvent.doubleClick(cell('count'))
+
+				const input = getSlot(container, 'grid-edit-number-input')
+
+				fireEvent.change(input, { target: { value: '7' } })
+
+				fireEvent.change(input, { target: { value: '' } })
+
+				fireEvent.keyDown(input, { key: 'Enter' })
+
+				expect(onCommit).not.toHaveBeenCalled()
+			},
+		)
+
+		it('opens on a typed digit, and not on a typed letter', () => {
+			const { container, cell, getByRole } = renderSessionGrid({
+				editable: { scope: 'cell' },
+				rows: emptied(null),
+			})
+
+			fireEvent.mouseDown(cell('count'))
+
+			fireEvent.keyDown(getByRole('grid'), { key: 'x' })
+
+			expect(editorsIn(container)).toHaveLength(0)
+
+			fireEvent.keyDown(getByRole('grid'), { key: '7' })
+
+			expect(getSlot(container, 'grid-edit-number-input')).toHaveValue(7)
+		})
+
+		it('gives the yes/no listbox of the column', () => {
+			const { container } = renderSessionGrid({
+				editable: { defaultRows: new Set([1]) },
+				rows: emptied(null),
+				cols: [{ id: 'done', title: 'Done', field: 'done' }],
+			})
+
+			expect(within(container).getByRole('combobox')).toBeInTheDocument()
+
+			expect(editorsIn(container)).toHaveLength(0)
+		})
+
+		it('gives a text editor where the column has no value', () => {
+			const { container } = renderSessionGrid({
+				editable: { defaultRows: new Set([1]) },
+				rows: emptied(null).slice(0, 1),
+				cols: sessionColumns.filter((column) => column.id === 'count'),
+			})
+
+			expect(bySlot(container, 'grid-edit-input')).not.toBeNull()
+		})
+	})
+
 	it('keeps the text editor of a typed value as the row gets a number', async () => {
 		const user = setupUser()
 
