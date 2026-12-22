@@ -2,6 +2,39 @@ import { readFileSync } from 'node:fs'
 import { parseImports, resolveSource } from './source-imports'
 import { srcRelative } from './walk-source'
 
+/** A module of the graph: its source, and the files that its runtime imports name. */
+type GraphModule = { source: string; imports: readonly string[] }
+
+const modules = new Map<string, GraphModule>()
+
+/**
+ * The source of `file`, and each file that its relative runtime imports name.
+ *
+ * @remarks A suite can walk the graph from many entries, and the walks reach
+ * mostly the same files. Thus a worker reads, parses, and resolves each file one
+ * time. Each run of a watch session starts new workers, so it reads an edited
+ * file again.
+ */
+function readModule(file: string): GraphModule {
+	const known = modules.get(file)
+
+	if (known) return known
+
+	const source = readFileSync(file, 'utf8')
+
+	const imports = parseImports(source).flatMap(({ specifier, runtime }) => {
+		if (!runtime || !specifier.startsWith('.')) return []
+
+		return resolveSource(file, specifier) ?? []
+	})
+
+	const read = { source, imports }
+
+	modules.set(file, read)
+
+	return read
+}
+
 /**
  * Each path from `entry` to a file that `isTarget` accepts, through the runtime
  * imports and re-exports of the module graph. Each path is a chain of files
@@ -21,12 +54,8 @@ export function runtimePathsTo(entry: string, isTarget: (file: string) => boolea
 	const found: string[] = []
 
 	for (let file = queue.shift(); file !== undefined; file = queue.shift()) {
-		for (const { specifier, runtime } of parseImports(readFileSync(file, 'utf8'))) {
-			if (!runtime || !specifier.startsWith('.')) continue
-
-			const next = resolveSource(file, specifier)
-
-			if (next === undefined || parents.has(next)) continue
+		for (const next of readModule(file).imports) {
+			if (parents.has(next)) continue
 
 			parents.set(next, file)
 
@@ -71,18 +100,14 @@ export function runtimeFiles(
 	const queue = [...entries]
 
 	for (let file = queue.shift(); file !== undefined; file = queue.shift()) {
-		const source = readFileSync(file, 'utf8')
+		const { source, imports } = readModule(file)
 
 		if (!entries.includes(file) && isBoundary(file, source)) continue
 
 		reached.add(file)
 
-		for (const { specifier, runtime } of parseImports(source)) {
-			if (!runtime || !specifier.startsWith('.')) continue
-
-			const next = resolveSource(file, specifier)
-
-			if (next === undefined || seen.has(next)) continue
+		for (const next of imports) {
+			if (seen.has(next)) continue
 
 			seen.add(next)
 
