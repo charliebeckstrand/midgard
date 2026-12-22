@@ -1,11 +1,13 @@
 import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
+import { Card } from '../../../components/card'
 import { FileUploadDrop } from '../../../components/file-upload'
 import { cn } from '../../../core/cn'
 import { ChatPrompt } from '../../../modules/chat'
 import { Kanban, KanbanColumn, KanbanColumnBody } from '../../../modules/kanban'
 import { QueryBuilder, createGroup } from '../../../modules/query'
 import { k as grid } from '../../../recipes/kata/grid'
+import { k as kanban } from '../../../recipes/kata/kanban'
 import { k as queryBuilder } from '../../../recipes/kata/query-builder'
 import { present, renderUI } from '../../helpers'
 import { eachAuthorScheme, systemColor } from '../helpers/forced-colors'
@@ -62,6 +64,13 @@ const lifts: [name: string, ui: ReactElement, state: string, host: string, offse
 		'data-overlay',
 		'[data-slot="copy"]',
 		'2px',
+	],
+	[
+		'the copy of a Kanban card',
+		<Card key="card" bg="surface" className={cn(kanban().card.active)} />,
+		'data-overlay',
+		'[data-slot="card"]',
+		'-4px',
 	],
 	[
 		'a Grid row',
