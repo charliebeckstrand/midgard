@@ -20,7 +20,7 @@ import { Tab, TabList, Tabs } from '../../components/tabs'
 import { TimeAgo } from '../../components/time-ago'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'
 import { resolveTooltip } from '../../components/tooltip/tooltip-prop'
-import { renderUI, screen, setupUser } from '../helpers'
+import { renderUI, screen, setupUser, waitFor } from '../helpers'
 
 describe('resolveTooltip', () => {
 	it('gives no tooltip for a value with no content', () => {
@@ -328,6 +328,23 @@ describe('Button tooltip', () => {
 		renderUI(<Avatar alt="Wade Cooper" status="active" tooltip={{ content: true, open: true }} />)
 
 		expect(await screen.findByRole('tooltip')).toHaveTextContent(/^Wade Cooper Active$/)
+	})
+
+	it('follows the parts of the trigger that show for `true`, with a space between two blocks', async () => {
+		renderUI(
+			<Button tooltip={{ content: true, open: true }}>
+				<div>Save</div>
+				<div data-testid="draft" style={{ display: 'none' }}>
+					draft
+				</div>
+			</Button>,
+		)
+
+		expect(await screen.findByRole('tooltip')).toHaveTextContent(/^Save$/)
+
+		screen.getByTestId('draft').style.display = 'block'
+
+		await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent(/^Save draft$/))
 	})
 
 	it('shows no panel for `true` on a trigger with no name', async () => {

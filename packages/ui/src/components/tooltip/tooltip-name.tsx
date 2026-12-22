@@ -9,8 +9,19 @@ import { tooltipBody } from './tooltip-body-loader'
 import type { TooltipContentProps } from './tooltip-content'
 import { TooltipContent } from './tooltip-content'
 
-/** The attributes that can change the accessible name of a trigger. */
-const NAME_ATTRIBUTES = ['aria-label', 'aria-labelledby', 'aria-hidden', 'hidden', 'alt']
+/**
+ * The attributes that can change the accessible name of a trigger. A `class` or
+ * a `style` can hide a part of the trigger with `display: none`.
+ */
+const NAME_ATTRIBUTES = [
+	'aria-label',
+	'aria-labelledby',
+	'aria-hidden',
+	'hidden',
+	'alt',
+	'class',
+	'style',
+]
 
 /**
  * Calls `onChange` when the name of `node` can change: an attribute or the

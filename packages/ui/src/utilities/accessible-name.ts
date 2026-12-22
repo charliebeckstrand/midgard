@@ -9,8 +9,8 @@
  * next source applies. The name of a target is its `aria-label`, else the name
  * from its content.
  *
- * The name from content is the {@link spokenText} of the element, in which the
- * `aria-label` of a descendant replaces its text, and an image gives its `alt`.
+ * The name from content is the {@link spokenText} of the element, with labels.
+ * The `aria-label` of a descendant replaces its text, and an image gives its `alt`.
  * An icon button thus gets the label of its icon. A descendant that is `hidden`
  * or `aria-hidden` is left out. Such a node names something only when an
  * `aria-labelledby` names it directly.
@@ -77,7 +77,10 @@ function walk(node: Node, read: (el: Element) => string): string {
 	return text
 }
 
-/** The text of a descendant element by `read`: none when it is hidden, and a space at each edge of a box that is not inline. */
+/**
+ * The text of a descendant element by `read`. A hidden element gives none, and
+ * a box that is not inline gets a space at each edge.
+ */
 function visibleText(el: Element, read: (el: Element) => string): string {
 	if (el.hasAttribute('hidden') || el.getAttribute('aria-hidden') === 'true') return ''
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { columnName } from '../../modules/kanban/kanban-names'
+import { cardName, columnName } from '../../modules/kanban/kanban-names'
 import { attach } from '../helpers/attach'
 
 describe('columnName', () => {
@@ -51,7 +51,27 @@ describe('columnName', () => {
 		expect(columnName(container, 'todo')).toBe('Todo')
 	})
 
+	it('leaves the aria-label of a control in the header out of the name', () => {
+		const container = board(
+			'',
+			'<div data-slot="kanban-column-header">Todo<button aria-label="Add a card"></button></div>',
+		)
+
+		expect(columnName(container, 'todo')).toBe('Todo')
+	})
+
 	it('gives an empty name for a column with no name and no header', () => {
 		expect(columnName(board('', cards), 'todo')).toBe('')
+	})
+})
+
+describe('cardName', () => {
+	it('leaves the aria-label of a control in the card out of the name', () => {
+		const container = attach(document.createElement('ul'))
+
+		container.innerHTML =
+			'<li><div data-slot="kanban-card" data-card-id="a"><button aria-label="Move the card"></button>Fix login<button aria-label="More actions"></button></div></li>'
+
+		expect(cardName(container, 'a')).toBe('Fix login')
 	})
 })

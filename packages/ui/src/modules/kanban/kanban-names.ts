@@ -1,7 +1,15 @@
 import type { RefObject } from 'react'
 import type { BoardNames } from '../../primitives/sortable/sortable-board'
-import { accessibleName, ownAccessibleName } from '../../utilities/accessible-name'
+import { ownAccessibleName, spokenText } from '../../utilities/accessible-name'
 import { querySlot } from '../../utilities/query-slot'
+
+/**
+ * The name of a part of the board: the name that `el` gives itself, else its
+ * text. A card and a header also hold controls, such as a handle or a menu
+ * button, and the `aria-label` of a control is not a part of the name.
+ */
+const partName = (el: Element | null | undefined) =>
+	el ? (ownAccessibleName(el) ?? spokenText(el)) : ''
 
 /**
  * Accessible name of a card, for announcements. The `<li>` of an interactive
@@ -10,11 +18,11 @@ import { querySlot } from '../../utilities/query-slot'
  * @internal
  */
 export const cardName = (container: ParentNode | null, cardId: string) =>
-	accessibleName(querySlot(container, 'kanban-card', 'card-id', cardId)?.closest('li') ?? null)
+	partName(querySlot(container, 'kanban-card', 'card-id', cardId)?.closest('li'))
 
 /**
- * Gives the accessible name of a column for an announcement: the `aria-label`
- * of the column, or the text of its `aria-labelledby` targets.
+ * Gives the accessible name of a column for an announcement: the names of its
+ * `aria-labelledby` targets, else the `aria-label` of the column.
  *
  * @remarks A column with no name of its own uses the text of its own header
  * slot (`kanban-column-header`) only. The text of the whole column holds the
@@ -36,7 +44,7 @@ export function columnName(container: ParentNode | null, columnId: string): stri
 		(el) => el.closest('[data-slot="kanban-column"]') === column,
 	)
 
-	return header ? accessibleName(header) : ''
+	return partName(header)
 }
 
 /**
