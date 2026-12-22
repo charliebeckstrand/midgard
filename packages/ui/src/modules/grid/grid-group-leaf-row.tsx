@@ -1,11 +1,13 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode } from 'react'
 import { memo } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { PaletteColor } from '../../core/recipe/colors'
+import { useFocusPanelReturn } from '../../primitives/focus/use-focus-panel-return'
 import { MountHold } from '../../primitives/mount'
 import { k } from '../../recipes/kata/grid'
 import { useGridNavContext, useGridUnselectable } from './context'
@@ -28,6 +30,7 @@ import { fitCellProps } from './engine/grid-sizing/fit-styles'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import { cellBody } from './grid-cell-content'
 import { GridExpandToggle } from './grid-detail-row'
+import { leafReturn } from './grid-focus-return'
 import type { GridRowsProps } from './grid-row'
 import { GridFitBox, GridRowSpecialCell } from './grid-row-special-cell'
 import type { GridColumn } from './types'
@@ -220,7 +223,9 @@ function GridGroupLeafCell<T>(props: GridGroupLeafCellProps<T>) {
  * on a `<td>` is not, and it honors `prefers-reduced-motion` through
  * `motion-reduce`. The row
  * stays mounted whatever the group's expansion; a closed group's leaves are
- * `inert` and hidden from assistive tech. Kept apart from the plain
+ * `inert` and hidden from assistive tech. A close with the focus in a leaf, as
+ * when the consumer closes a server group, gives the focus back (see
+ * {@link leafReturn}). Kept apart from the plain
  * {@link GridRow} so the non-grouped hot path stays untouched.
  *
  * @internal
@@ -272,6 +277,10 @@ function GridGroupLeafRowImpl<T>({
 		attachRow,
 	} = useGridRevealHold(expanded, enter, windowRow.ref)
 
+	const returnRef = useFocusPanelReturn(expanded, leafReturn)
+
+	const rowRef = useComposedRefs<HTMLTableRowElement>(attachRow, returnRef)
+
 	return (
 		<MountHold hold={revealHold} name="grid-group-leaf-row">
 			<tr
@@ -296,7 +305,7 @@ function GridGroupLeafRowImpl<T>({
 				{...treeRowProps(tree, level, { place, setSize })}
 				data-row-index={rowIndex}
 				inert={!expanded}
-				ref={attachRow}
+				ref={rowRef}
 				// As on a flat row (see `GridRow`).
 				className={cn(
 					loading && k.row.loading,

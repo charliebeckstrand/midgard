@@ -8,7 +8,16 @@ import { PortalContext } from '../../primitives/portal/context'
 import { DensityProvider } from '../../providers/density'
 import { Box } from '../../structure/box'
 import { createFixedStore } from '../../utilities/emitter'
-import { act, fireEvent, getAllSlots, readDensityStep, renderUI, screen, waitFor } from '../helpers'
+import {
+	act,
+	fireEvent,
+	getAllSlots,
+	readDensityStep,
+	renderUI,
+	screen,
+	waitFor,
+	within,
+} from '../helpers'
 
 // The filter sheet loads its code on the first open, so that open waits for the
 // code. One open before the tests loads the code. Each test then opens the sheet
@@ -610,6 +619,31 @@ describe('Grid per-column filters', () => {
 		expect(preset).toHaveFocus()
 	})
 
+	// A refetch can clear the rows, and the header then shows no resting button.
+	it('keeps the open sheet and its draft while the rows are gone', () => {
+		const ui = (data: Row[]) => <Grid columns={columns} rows={data} getKey={getKey} />
+
+		const { rerender } = renderUI(ui(rows))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Filter Name' }))
+
+		const value = () => within(screen.getByRole('dialog')).getAllByRole('textbox').at(-1)
+
+		fireEvent.change(value() as HTMLElement, { target: { value: 'Ali' } })
+
+		rerender(ui([]))
+
+		expect(value()).toHaveValue('Ali')
+
+		expect(
+			screen.queryByRole('button', { name: 'Filter Name', hidden: true }),
+		).not.toBeInTheDocument()
+
+		rerender(ui(rows))
+
+		expect(value()).toHaveValue('Ali')
+	})
+
 	it('discards a draft when the filter sheet is dismissed without applying', () => {
 		renderUI(<Grid columns={columns} rows={rows} getKey={getKey} />)
 
@@ -964,7 +998,7 @@ describe('Grid per-column filters', () => {
 			expect(screen.queryByRole('menuitem', { name: 'Filter “Role”' })).toBeNull()
 		})
 
-		it('does not open the sheet again when the rows go and return under it', () => {
+		it('does not open a dismissed sheet again when the rows go and return', () => {
 			const grid = (data: Row[]) => (
 				<Grid
 					columns={columns}
@@ -984,6 +1018,8 @@ describe('Grid per-column filters', () => {
 			expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument()
 
 			rerender(grid([]))
+
+			fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
 			rerender(grid(rows))
 

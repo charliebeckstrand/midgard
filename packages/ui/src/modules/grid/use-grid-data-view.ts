@@ -116,8 +116,7 @@ export function useGridDataView<T>({
 	// Visible rows drive the select-all checkbox.
 	const hasRows = renderRows.length > 0
 
-	// Column interactions stand down when there's no data to act on (incl. while
-	// loading), or when an error has pre-empted the body. The empty state does
+	// Column interactions stand down when there's no data to act on, or when an error has pre-empted the body. The empty state does
 	// the same, since both replace the rows there's nothing to act on.
 	// `showingError` tracks the body's own error branch (see `GridBody`), which
 	// loading takes precedence over.

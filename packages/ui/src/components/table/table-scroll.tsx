@@ -8,7 +8,7 @@ import type { ScrollRegionOptions } from '../../hooks/use-scroll-region'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { k } from '../../recipes/kata/table'
 import { Box } from '../../structure/box'
-import { useTableScrolls } from './context'
+import { TableScrollsContext, useTableScrolls } from './context'
 
 /** Props for {@link TableScroll}. The `<div>` of the container takes the rest. @internal */
 export type TableScrollProps = ScrollRegionOptions &
@@ -24,7 +24,8 @@ export type TableScrollProps = ScrollRegionOptions &
  * region ({@link useScrollRegion}).
  *
  * A container that scrolls the table for it, such as a Grid with a sticky
- * header, turns all of this off ({@link TableScrollsContext}).
+ * header, turns all of this off ({@link TableScrollsContext}). It does so for
+ * this table only: a table in a cell scrolls itself.
  *
  * @internal
  */
@@ -51,7 +52,7 @@ export function TableScroll({
 			density={density}
 			className={cn(k({ scrolls }).scroll, className)}
 		>
-			{children}
+			<TableScrollsContext value={true}>{children}</TableScrollsContext>
 		</Box>
 	)
 }

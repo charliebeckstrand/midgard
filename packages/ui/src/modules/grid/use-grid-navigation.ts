@@ -923,6 +923,16 @@ export function useGridNavigation({
 	const publish = useStableEvent((order: readonly GridCursorRow[] | null) => {
 		if (order === orderRef.current) return
 
+		// The place of the cursor counts data rows while no order holds, and the
+		// layout then names its row. An order names its row as the cursor seats.
+		// Read now, because the layout changes before the move below runs.
+		const held = readActive()
+
+		const rowKey =
+			orderRef.current === null
+				? held && layoutRef.current?.rows[held.row]
+				: leftRef.current?.rowKey
+
 		orderRef.current = order
 
 		orderIndexRef.current = indexOrder(order, rowIndexMapRef.current)
@@ -934,7 +944,7 @@ export function useGridNavigation({
 
 		const seated = activeKeyRef.current
 
-		setActive((prev) => reseat(prev, order, seated))
+		setActive((prev) => reseat(prev, order, seated, rowKey))
 	})
 
 	// Built once. The cells call `active` and `isStopActive` in their render,
