@@ -12,6 +12,14 @@ describe('the Held open example of Tooltip', () => {
 
 		expect(await screen.findByRole('tooltip')).toHaveTextContent('Use 3 to 20 letters.')
 
+		// The tooltip describes the input that opens it.
+		expect(input).toHaveAccessibleDescription('Use 3 to 20 letters.')
+
+		// The pointer leaves, and the focus still holds the tooltip.
+		fireEvent.pointerLeave(input)
+
+		expect(screen.getByRole('tooltip')).toBeInTheDocument()
+
 		fireEvent.blur(input)
 
 		await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
