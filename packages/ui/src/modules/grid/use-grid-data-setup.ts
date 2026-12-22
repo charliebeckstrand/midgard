@@ -140,13 +140,17 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 	// A windowed grid takes its estimate from a measured row (see
 	// `useGridRowHeight`). A grid with no window reads no estimate, so it
 	// measures nothing.
-	const { rowHeight, measureRef } = useGridRowHeight(gated.windowed, {
-		density: step,
-		truncate,
-		columnIds: columnView.pinnedColumns.flatMap(({ id }) =>
-			columnView.layoutHidden.has(String(id)) ? [] : [id],
-		),
-	})
+	const { rowHeight, mixed, measureRef } = useGridRowHeight(
+		gated.windowed,
+		{
+			density: step,
+			truncate,
+			columnIds: columnView.pinnedColumns.flatMap(({ id }) =>
+				columnView.layoutHidden.has(String(id)) ? [] : [id],
+			),
+		},
+		!groupingMode.active && !detail.active,
+	)
 
 	// The consumer's `tableProps.ref`, the grid's own ref, and the row measure,
 	// on one node. The cursor reads the grid's ref to reseat focus on its own
@@ -234,6 +238,7 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		group,
 		columnView,
 		rowHeight,
+		mixed,
 		tableElementRef,
 		grouping,
 		setGrouping,
