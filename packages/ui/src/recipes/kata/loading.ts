@@ -35,14 +35,21 @@ const color = {
  * - `spinner`: a rotating SVG arc, for general work.
  * - `dots`: three dots that pulse in turn, for a wait or a reply that types.
  * - `grid`: a 3 by 3 grid of cells that pulse in a diagonal wave, for work
- *   that builds or processes. The gap is an eighth of the side, so each cell
- *   is a quarter of the side.
+ *   that builds or processes. A cell is a quarter of the side, and the two gaps
+ *   take the rest. Each rounds down to a whole pixel, because the browser snaps
+ *   a fractional edge to the pixel grid and paints two equal gaps unequal. The
+ *   cells then sit in the center of the box.
  * - `ripple`: two rings that spread out and fade, for a search.
  */
 const variant = {
 	spinner: ['inline-block motion-safe:animate-spin', dan.size.icon.base],
 	dots: [flex.inline, dan.gap.dots],
-	grid: ['inline-grid grid-cols-3 grid-rows-3 gap-[12.5%]', dan.size.icon.base],
+	grid: [
+		'inline-grid place-content-center',
+		'grid-cols-[repeat(3,round(down,25%,1px))] grid-rows-[repeat(3,round(down,25%,1px))]',
+		'gap-[round(down,(100%-3*round(down,25%,1px))/2,1px)]',
+		dan.size.icon.base,
+	],
 	ripple: ['inline-block', dan.size.icon.base],
 }
 
