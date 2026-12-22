@@ -307,6 +307,40 @@ describe('NumberInput', () => {
 		expect(onChange).toHaveBeenLastCalledWith(15)
 	})
 
+	it('marks the field touched on a step, and validates the new value', async () => {
+		renderUI(
+			<Form
+				defaultValues={{ qty: 1 }}
+				validateOn="touched"
+				validate={{ qty: (qty) => (qty > 1 ? 'Too many' : undefined) }}
+			>
+				<NumberInput name="qty" />
+				<FieldProbe name="qty" />
+			</Form>,
+		)
+
+		await setupUser().click(screen.getByRole('button', { name: /increase/i }))
+
+		expect(getFieldProbe('qty')).toHaveAttribute('data-touched', 'true')
+
+		expect(getFieldProbe('qty')).toHaveAttribute('data-error', 'Too many')
+	})
+
+	it('marks an empty field touched on a step', async () => {
+		renderUI(
+			<Form defaultValues={{ qty: undefined }}>
+				<NumberInput name="qty" />
+				<FieldProbe name="qty" />
+			</Form>,
+		)
+
+		await setupUser().click(screen.getByRole('button', { name: /increase/i }))
+
+		expect(getFieldProbe('qty')).toHaveTextContent('0')
+
+		expect(getFieldProbe('qty')).toHaveAttribute('data-touched', 'true')
+	})
+
 	it('marks an empty field touched on a blur', async () => {
 		renderUI(
 			<Form defaultValues={{ qty: undefined }}>
