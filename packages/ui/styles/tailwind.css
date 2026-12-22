@@ -316,6 +316,7 @@
  * class it can make is in these lines. DescriptionList `orientation` (`grid-cols-1` is a line above):
  */
 @source inline('{sm,md,lg,xl,2xl}:grid-cols-[fit-content(min(50%,--spacing(48)))_minmax(0,1fr)]');
+@source inline('{sm,md,lg,xl,2xl}:[&>dd]:col-start-{1,2}');
 @source inline('{sm,md,lg,xl,2xl}:[&>dt]:pe-{0,6}');
 @source inline('{sm,md,lg,xl,2xl}:[&>dt]:pb-{0,(--ui-pair-y)}');
 @source inline('{sm,md,lg,xl,2xl}:[&>dt+dd]:pt-{0,(--ui-details-top)}');

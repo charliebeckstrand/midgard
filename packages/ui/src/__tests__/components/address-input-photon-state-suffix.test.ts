@@ -35,4 +35,8 @@ describe('splitUsState with a street suffix or a directional', () => {
 	it('reads a full state name after a house number', () => {
 		expect(splitUsState('12 Oak Connecticut')?.state.code).toBe('CT')
 	})
+
+	it('reads a name of `Object.prototype` as text', () => {
+		expect(splitUsState('Smith constructor')).toBeNull()
+	})
 })

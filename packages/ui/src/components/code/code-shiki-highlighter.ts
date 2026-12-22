@@ -139,6 +139,8 @@ export async function loadShikiPair(lang: string, theme: string): Promise<void> 
  * @remarks
  * A warm-up request (`loadShiki`) runs this. A highlight request does not: its
  * own code builds the RegExps that it needs, and a sample first only delays it.
+ * A sample has no time limit. Shiki stops a line at the limit, and the RegExps
+ * of the rest of the line are then not built.
  *
  * @internal
  */
@@ -155,7 +157,9 @@ export async function warmShikiPair(lang: string, theme: string): Promise<void> 
 
 	unwarmed.delete(name)
 
-	for (const sample of samples) hl.codeToTokensBase(sample, { lang, theme })
+	for (const sample of samples) {
+		hl.codeToTokensBase(sample, { lang, theme, tokenizeTimeLimit: 0 })
+	}
 }
 
 /**
