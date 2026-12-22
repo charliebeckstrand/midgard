@@ -1498,6 +1498,17 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		[clusterEntries, hidden, shape.project, getRadius],
 	)
 
+	// The marks that an overlay target lights: each set of a shared summary, by the
+	// parts that a pick and the readout reach too.
+	const targetMarks = useCallback(
+		(target: MapOverlayTarget) => {
+			const entry = entries.find(({ id }) => id === target.id)
+
+			return entry === undefined ? [target.id] : targetParts(target, entry).map(({ id }) => id)
+		},
+		[entries],
+	)
+
 	// The one dispatch of a pick and a right-click on an overlay target: each part
 	// that the target names (`targetParts`), through the reporter of its own set.
 	// A pick on a shared summary from any input therefore reaches every part. A
@@ -1976,6 +1987,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 			hover={hover}
 			regionsTracked={regions.tracked}
 			regionActive={regionActive}
+			targetMarks={targetMarks}
 			emphasis={emphasis}
 			preloadRegion={preloadRegion}
 			table={table}

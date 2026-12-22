@@ -432,10 +432,7 @@ export function useMapOverlay({
 	// Only whether this mark dims. A crossing or a legend hover that leaves the
 	// answer as it was, such as one between two regions, renders no overlay mark.
 	// A plat that does not recede dims no mark.
-	const dimmed = useMapPointed(
-		(pointed, emphasis) =>
-			recede && mapMarkDimmed(pointed, { kind: 'entry', id, stop: 0 }, emphasis, groupId),
-	)
+	const dimmed = useMapPointed((pointed) => recede && mapMarkDimmed(pointed, id, groupId))
 
 	const unitsPerPixel = useMapZoomScale()
 

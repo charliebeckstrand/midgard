@@ -76,9 +76,28 @@ export function sameMark(a: MapHoverTarget | null, b: MapHoverTarget | null): bo
 }
 
 /**
- * Whether a mark reads dimmed under the shared emphasis, in order:
+ * What holds the emphasis of the map: the pointed mark and the legend.
  *
- * - the pointed mark recedes everything but itself;
+ * @internal
+ */
+export type MapPointed = {
+	/** The pointed mark, or `null` when the pointer sits on no mark. */
+	target: MapHoverTarget | null
+	/**
+	 * The ids of the overlay marks that the target names: its own mark, or each
+	 * set of the shared summary that it is on. Empty for a region and for no
+	 * target.
+	 */
+	marks: readonly string[]
+	/** The legend id under emphasis, or `null`. It rides beside the target, so a mark reads one answer from both. */
+	emphasis: string | null
+}
+
+/**
+ * Whether an overlay mark reads dimmed under the shared emphasis, in order:
+ *
+ * - the pointed mark recedes everything but the marks that it names, so a
+ *   shared summary lights each of its sets;
  * - else the legend's focused id dims marks outside its group (`groupId`: an
  *   overlay's own entry id, or the legend id of its group);
  * - else nothing dims.
@@ -92,15 +111,14 @@ export function sameMark(a: MapHoverTarget | null, b: MapHoverTarget | null): bo
  * @internal
  */
 export function mapMarkDimmed(
-	pointed: MapHoverTarget | null,
-	self: MapHoverTarget,
-	emphasis: string | null,
-	groupId: string | null,
+	{ target, marks, emphasis }: MapPointed,
+	id: string,
+	groupId: string,
 ): boolean {
 	// Compared by mark, not by stop: a plural mark draws under one wrapper, so
 	// pointing one of its dots must light the whole group rather than dim the rest
 	// of itself.
-	if (pointed !== null) return !sameMark(pointed, self)
+	if (target !== null) return !marks.includes(id)
 
 	return emphasis !== null && emphasis !== groupId
 }

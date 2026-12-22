@@ -11,6 +11,7 @@ import { PlotBox } from '../../plot/plot-box'
 import { k } from '../../recipes/kata/map'
 import { noop } from '../../utilities/noop'
 import { useMapZoomView } from './context'
+import type { MapOverlayTarget } from './engine/map-hover/target'
 import type { MapLegendRail } from './engine/map-legend/plan'
 import type { MapLegendPlacement, MapZoomControlsPlacement } from './engine/types'
 import { MapHoverProvider } from './map-hover-provider'
@@ -50,6 +51,8 @@ type MapFrameProps = Omit<ComponentProps<'div'>, 'ref' | 'children'> & {
 	regionsTracked: boolean
 	/** Whether a region's category is matched and shown; the hover provider's pointed-emphasis gate. */
 	regionActive: (index: number) => boolean
+	/** The ids of the marks that an overlay target names; the hover provider lights them. */
+	targetMarks: (target: MapOverlayTarget) => readonly string[]
 	/** The legend id under emphasis; the hover provider hands it to the marks. */
 	emphasis: string | null
 	/** Warms the region the pointer settles on; the hover provider holds the dwell. */
@@ -77,6 +80,7 @@ export function MapFrame({
 	hover,
 	regionsTracked,
 	regionActive,
+	targetMarks,
 	emphasis,
 	preloadRegion,
 	table,
@@ -119,6 +123,7 @@ export function MapFrame({
 				regionsTracked={regionsTracked}
 				plotRef={plotRef}
 				regionActive={regionActive}
+				targetMarks={targetMarks}
 				emphasis={emphasis}
 				preloadRegion={preloadRegion}
 				subject={zoom.subject}
