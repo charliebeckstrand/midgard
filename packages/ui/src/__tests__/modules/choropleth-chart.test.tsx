@@ -275,13 +275,13 @@ describe('ChoroplethChart context menu', () => {
 
 		fireEvent.contextMenu(alpha)
 
-		expect(items).toHaveBeenLastCalledWith({ index: 1, label: 'A' })
+		expect(items).toHaveBeenLastCalledWith({ index: 1, series: null, label: 'A' })
 
 		fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
 
 		fireEvent.contextMenu(gamma)
 
-		expect(items).toHaveBeenLastCalledWith({ index: null, label: null })
+		expect(items).toHaveBeenLastCalledWith({ index: null, series: null, label: null })
 	})
 
 	it('targets the row of the region under the keyboard cursor', () => {
@@ -295,7 +295,7 @@ describe('ChoroplethChart context menu', () => {
 
 		fireEvent.contextMenu(plot)
 
-		expect(items).toHaveBeenLastCalledWith({ index: 1, label: 'B' })
+		expect(items).toHaveBeenLastCalledWith({ index: 1, series: null, label: 'B' })
 	})
 
 	it('opens a live fullscreen copy that does not nest a second menu', async () => {

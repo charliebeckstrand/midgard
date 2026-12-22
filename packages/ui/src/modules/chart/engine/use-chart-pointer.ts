@@ -163,14 +163,20 @@ function samePoints(a: readonly Vec[], b: readonly Vec[]): boolean {
 	return a.length === b.length && a.every((point, i) => samePoint(point, b[i] ?? null))
 }
 
+/** The place in `points` of the one that is nearest to `at`, or `null` with none. @internal */
+export function nearestPointIndex(points: readonly Vec[], at: Vec): number | null {
+	if (points.length === 0) return null
+
+	const distances = points.map((point) => Math.hypot(point.x - at.x, point.y - at.y))
+
+	return distances.indexOf(Math.min(...distances))
+}
+
 /** The one of `points` that is nearest to `at`, or `null` with none. @internal */
 function nearestPoint(points: readonly Vec[], at: Vec): Vec | null {
-	const distance = (point: Vec) => Math.hypot(point.x - at.x, point.y - at.y)
+	const index = nearestPointIndex(points, at)
 
-	return points.reduce<Vec | null>(
-		(best, point) => (best === null || distance(point) < distance(best) ? point : best),
-		null,
-	)
+	return index === null ? null : (points[index] ?? null)
 }
 
 /**
@@ -510,7 +516,9 @@ export function useChartPointer({
 	const onContextMenu = (event: MouseEvent<SVGElement>) => {
 		const hit = hitAt(event.clientX, event.clientY, eventNode(event))
 
-		if (hit !== null && !hit.onRules && (hit.onData || snaps)) targetMenu(hit.index)
+		if (hit !== null && !hit.onRules && (hit.onData || snaps)) {
+			targetMenu(hit.index, hit.mark)
+		}
 	}
 
 	if (trigger === 'click') {

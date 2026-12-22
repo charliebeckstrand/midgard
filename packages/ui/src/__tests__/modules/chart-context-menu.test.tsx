@@ -61,7 +61,7 @@ function drillItems() {
 		{ key: 'drill', label: `Drill ${index}`, onAction: noop },
 	])
 
-	vi.when(items).calledWith({ index: null, label: null }).thenReturn([])
+	vi.when(items).calledWith({ index: null, series: null, label: null }).thenReturn([])
 
 	return items
 }
@@ -385,7 +385,7 @@ describe('Chart context menu', () => {
 			// with no mark hovered that snapshot is null, so a per-mark item is withheld.
 			fireEvent.contextMenu(root)
 
-			expect(items).toHaveBeenCalledWith({ index: null, label: null })
+			expect(items).toHaveBeenCalledWith({ index: null, series: null, label: null })
 
 			expect(screen.queryByRole('menuitem', { name: /^Drill/ })).not.toBeInTheDocument()
 
@@ -400,7 +400,7 @@ describe('Chart context menu', () => {
 
 			fireEvent.contextMenu(hit, { clientX: 280, clientY: 100 })
 
-			expect(items).toHaveBeenLastCalledWith({ index: 1, label: 'Q2' })
+			expect(items).toHaveBeenLastCalledWith({ index: 1, series: null, label: 'Q2' })
 
 			expect(screen.getByRole('menuitem', { name: 'Drill 1' })).toBeInTheDocument()
 		})
@@ -424,7 +424,7 @@ describe('Chart context menu', () => {
 			// A touch hold sends this event with no hover, as a touch reads nothing.
 			fireEvent.contextMenu(hit, { clientX: 280, clientY: 100 })
 
-			expect(items).toHaveBeenLastCalledWith({ index: 1, label: 'Q2' })
+			expect(items).toHaveBeenLastCalledWith({ index: 1, series: null, label: 'Q2' })
 
 			fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
 
@@ -433,7 +433,7 @@ describe('Chart context menu', () => {
 
 			fireEvent.contextMenu(getSlot(container, 'chart-header'))
 
-			expect(items).toHaveBeenLastCalledWith({ index: null, label: null })
+			expect(items).toHaveBeenLastCalledWith({ index: null, series: null, label: null })
 		})
 
 		it.each([
@@ -502,7 +502,7 @@ describe('Chart context menu', () => {
 					/>
 				),
 				'chart-scatter-discs',
-				'1',
+				{ index: 0, series: 0, label: '1, Revenue: 100' },
 			],
 			[
 				'a seat chart',
@@ -516,9 +516,9 @@ describe('Chart context menu', () => {
 					/>
 				),
 				'chart-seat-group',
-				'North',
+				{ index: 0, series: null, label: 'North' },
 			],
-		])('targets the disc of %s with the tooltip off', (_, chart, discs, label) => {
+		])('targets the disc of %s with the tooltip off', (_, chart, discs, target) => {
 			const items = drillItems()
 
 			const { container } = renderUI(chart({ items }))
@@ -536,7 +536,126 @@ describe('Chart context menu', () => {
 				clientY: Number(y) - Number(hit.getAttribute('y')),
 			})
 
-			expect(items).toHaveBeenLastCalledWith({ index: 0, label })
+			expect(items).toHaveBeenLastCalledWith(target)
+		})
+
+		describe('on a scatter', () => {
+			// The rows are not in the order of x, one row has no point, and two points share an x.
+			const points = [
+				{ x: 9, a: 10, b: null },
+				{ x: null, a: 50, b: null },
+				{ x: 5, a: 20, b: 80 },
+				{ x: 1, a: 60, b: null },
+			]
+
+			function scatter(
+				items: ReturnType<typeof drillItems>,
+				props: { data?: typeof points; tooltip?: { trigger: 'click' } } = {},
+			) {
+				return (
+					<ScatterChart
+						aria-label="Load"
+						data={points}
+						series={[
+							{ xKey: 'x', yKey: 'a', yName: 'A' },
+							{ xKey: 'x', yKey: 'b', yName: 'B' },
+						]}
+						width={400}
+						contextMenu={{ items }}
+						{...props}
+					/>
+				)
+			}
+
+			/** The client point of the only disc of B, which shares its x with a disc of A. */
+			function onB(container: HTMLElement) {
+				const hit = getSlot(container, 'chart-hit')
+
+				const discs = present(
+					container.querySelectorAll('[data-slot="chart-scatter-discs"]')[1],
+					'B',
+				)
+
+				const [, x, y] = /M([\d.-]+)[ ,]([\d.-]+)/.exec(discs.getAttribute('d') ?? '') ?? []
+
+				return {
+					hit,
+					at: {
+						clientX: Number(x) - Number(hit.getAttribute('x')),
+						clientY: Number(y) - Number(hit.getAttribute('y')),
+					},
+				}
+			}
+
+			const ROW_OF_B = { index: 2, series: 1, label: '5, B: 80' }
+
+			it('targets the series and the row of the point under the pointer', () => {
+				const items = drillItems()
+
+				const { container, rerender } = renderUI(scatter(items))
+
+				const { hit, at } = onB(container)
+
+				fireEvent.contextMenu(hit, at)
+
+				expect(items).toHaveBeenLastCalledWith(ROW_OF_B)
+
+				// New rows at the end leave the target of the open menu.
+				rerender(scatter(items, { data: [...points, { x: 7, a: 30, b: null }] }))
+
+				expect(items.mock.calls.filter(([{ index }]) => index !== null).at(-1)).toEqual([ROW_OF_B])
+
+				expect(screen.getByRole('menuitem', { name: 'Drill 2' })).toBeInTheDocument()
+			})
+
+			it('targets the point under the keyboard cursor', () => {
+				const items = drillItems()
+
+				const { container } = renderUI(scatter(items))
+
+				const plot = getSlot(container, 'chart-plot')
+
+				// The first arrow enters at x 1, and the next one goes to x 5.
+				fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+				fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+				fireEvent.contextMenu(plot)
+
+				expect(items).toHaveBeenLastCalledWith({ index: 2, series: 0, label: '5, A: 20' })
+
+				fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+
+				fireEvent.keyDown(plot, { key: 'ArrowUp' })
+
+				fireEvent.contextMenu(plot)
+
+				expect(items).toHaveBeenLastCalledWith(ROW_OF_B)
+			})
+
+			it('targets the point of a pinned readout from a menu key', () => {
+				const items = drillItems()
+
+				const { container } = renderUI(scatter(items, { tooltip: { trigger: 'click' } }))
+
+				const { hit, at } = onB(container)
+
+				fireEvent.click(hit, at)
+
+				fireEvent.contextMenu(getSlot(container, 'chart-plot'))
+
+				expect(items).toHaveBeenLastCalledWith(ROW_OF_B)
+			})
+
+			it('targets nothing off every point', () => {
+				const items = drillItems()
+
+				const { container } = renderUI(scatter(items))
+
+				fireEvent.contextMenu(getSlot(container, 'chart-hit'), { clientX: 2, clientY: 2 })
+
+				expect(items).toHaveBeenLastCalledWith({ index: null, series: null, label: null })
+			})
 		})
 
 		it('targets the mark under the keyboard cursor with the tooltip off', () => {
@@ -561,7 +680,7 @@ describe('Chart context menu', () => {
 
 			fireEvent.contextMenu(plot)
 
-			expect(items).toHaveBeenLastCalledWith({ index: 0, label: 'Q1' })
+			expect(items).toHaveBeenLastCalledWith({ index: 0, series: null, label: 'Q1' })
 		})
 
 		it('takes no pointer and no tab stop with the tooltip off and a plain menu', () => {
@@ -598,7 +717,7 @@ describe('Chart context menu', () => {
 			// The bare plot above the low point of Q1.
 			fireEvent.contextMenu(getSlot(container, 'chart-hit'), { clientX: 60, clientY: 1 })
 
-			expect(items).toHaveBeenLastCalledWith({ index: 0, label: 'Q1' })
+			expect(items).toHaveBeenLastCalledWith({ index: 0, series: null, label: 'Q1' })
 		})
 
 		it('targets no column on a value rule of a chart that snaps', () => {
@@ -624,7 +743,7 @@ describe('Chart context menu', () => {
 				clientY: Number(rule?.getAttribute('y1')),
 			})
 
-			expect(items).toHaveBeenLastCalledWith({ index: null, label: null })
+			expect(items).toHaveBeenLastCalledWith({ index: null, series: null, label: null })
 		})
 
 		it('targets the slice under its own point', () => {
@@ -644,11 +763,11 @@ describe('Chart context menu', () => {
 
 			fireEvent.contextMenu(slices[1] as Element)
 
-			expect(items).toHaveBeenLastCalledWith({ index: 1, label: 'Q2' })
+			expect(items).toHaveBeenLastCalledWith({ index: 1, series: null, label: 'Q2' })
 
 			fireEvent.contextMenu(slices[0] as Element)
 
-			expect(items).toHaveBeenLastCalledWith({ index: 0, label: 'Q1' })
+			expect(items).toHaveBeenLastCalledWith({ index: 0, series: null, label: 'Q1' })
 		})
 
 		it('labels the target as the band axis writes its category', () => {
@@ -681,7 +800,7 @@ describe('Chart context menu', () => {
 			// The axis writes the day in the locale format, not as the raw key.
 			expect(label).not.toBe('2026-03-02')
 
-			expect(items).toHaveBeenLastCalledWith({ index: 1, label })
+			expect(items).toHaveBeenLastCalledWith({ index: 1, series: null, label })
 		})
 
 		it('still merges an array-form items block with the defaults', () => {
@@ -826,7 +945,7 @@ describe('ChartContextMenu target', () => {
 
 		fireEvent.contextMenu(hit)
 
-		expect(items).toHaveBeenLastCalledWith({ index: null, label: null })
+		expect(items).toHaveBeenLastCalledWith({ index: null, series: null, label: null })
 
 		expect(screen.queryByRole('menuitem', { name: /^Drill/ })).not.toBeInTheDocument()
 	})
@@ -1274,7 +1393,7 @@ describe('Chart menu button', () => {
 
 		fireEvent.contextMenu(plot)
 
-		expect(items).toHaveBeenCalledWith({ index: 0, label: 'Q1' })
+		expect(items).toHaveBeenCalledWith({ index: 0, series: null, label: 'Q1' })
 
 		fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
 

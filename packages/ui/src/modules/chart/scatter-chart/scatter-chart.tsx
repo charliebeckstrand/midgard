@@ -15,7 +15,7 @@ import type { ChartCrosshairOptions, ResolvedCrosshair } from '../engine/chart-c
 import { ChartCrosshair, resolveCrosshair } from '../engine/chart-crosshair'
 import { ChartFrame } from '../engine/chart-frame/frame'
 import { chartFrameSizing } from '../engine/chart-frame/sizing'
-import type { ScatterMark, ScatterSnapStop } from '../engine/chart-geometry/scatter'
+import type { ScatterDatum, ScatterMark, ScatterSnapStop } from '../engine/chart-geometry/scatter'
 import {
 	scatterMarkAt,
 	scatterPointText,
@@ -516,44 +516,62 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 		sameDrawnSelection,
 	)
 
-	const rowCount = data.length
+	const seriesCount = metas.length
 
 	// A selected point keys on its series and its row in `data`, because the
 	// points of one x column share the hover index.
 	const selected = useMemo(
-		() => selectionKeys(selection, metas, rowCount),
-		[selection, metas, rowCount],
+		() => selectionKeys(selection, metas, seriesCount),
+		[selection, metas, seriesCount],
 	)
 
 	const selectionKey = useMemo<ChartSelectionKey>(
 		() => ({
-			mark: (series, datum) => pointKey(metas[series], datum, rowCount),
+			mark: (series, datum) => pointKey(metas[series], datum, seriesCount),
 			stop: (column, _series, stop) => {
 				const hit = snapStops[column]?.[stop]
 
-				return hit ? pointKey(visible[hit.series], hit.datum, rowCount) : null
+				return hit ? pointKey(visible[hit.series], hit.datum, seriesCount) : null
 			},
 		}),
-		[metas, visible, snapStops, rowCount],
+		[metas, visible, snapStops, seriesCount],
 	)
 
 	const readout = useScatterChartReadout(visible, uniqueXs, format, formatX, formatSize)
 
-	// A keyboard stop speaks its one point: the x, the series, and the value with
-	// its size. The readout joins the points that share an x, so it cannot tell
-	// the stops of one column apart.
+	// The text of one point: the x, the series, and the value with its size. The
+	// readout joins the points that share an x, so it cannot tell them apart.
+	const pointText = (meta: ScatterMeta | undefined, point: ScatterDatum | undefined) =>
+		meta && point
+			? `${formatX(point.x)}, ${meta.label}: ${scatterPointText(point, format, sizeLabel(meta, formatSize))}`
+			: null
+
+	// A keyboard stop speaks its one point.
 	const describePoint = (column: number, _series: number | null, stop: number) => {
 		const hit = snapStops[column]?.[stop]
 
 		const meta = hit && visible[hit.series]
 
-		const point = hit && meta?.drawn[hit.datum]
+		return pointText(meta, hit && meta?.drawn[hit.datum])
+	}
 
-		const x = uniqueXs[column]
+	// The context menu targets one point, by its key ({@link pointKey}). It reads
+	// the target while it renders, so this is a plain function and not a stable event.
+	const describeTarget = (key: number) => {
+		const series = key % seriesCount
 
-		if (!meta || !point || x === undefined) return null
+		const row = Math.floor(key / seriesCount)
 
-		return `${formatX(x)}, ${meta.label}: ${scatterPointText(point, format, sizeLabel(meta, formatSize))}`
+		const meta = metas[series]
+
+		return {
+			index: row,
+			series,
+			label: pointText(
+				meta,
+				meta?.drawn.find((point) => point.row === row),
+			),
+		}
 	}
 
 	const rails = resolveCrosshair(crosshair)
@@ -597,6 +615,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 			onActivate={activatePoint}
 			selected={selected}
 			selectionKey={selectionKey}
+			describeTarget={describeTarget}
 			className={className}
 		>
 			<ScatterChartChrome
@@ -651,13 +670,18 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 }
 
 /**
- * The key of a drawn point in the held selection: its series and its row in
- * `data`, as one number. `null` for a datum that draws no disc.
+ * The key of a drawn point: its row in `data` and its series, as one number.
+ * The held selection and the context menu name a point by it. The row leads, so
+ * a key stays true when `data` grows. `null` for a datum that draws no disc.
  */
-function pointKey(meta: ScatterMeta | undefined, datum: number, rows: number): number | null {
+function pointKey(
+	meta: ScatterMeta | undefined,
+	datum: number,
+	seriesCount: number,
+): number | null {
 	const row = meta?.drawn[datum]?.row
 
-	return meta && row !== undefined ? meta.index * rows + row : null
+	return meta && row !== undefined ? row * seriesCount + meta.index : null
 }
 
 /**
@@ -700,13 +724,13 @@ function sameDrawnSelection(
 function selectionKeys(
 	selection: ReadonlyMap<number, readonly number[]> | null,
 	metas: ScatterMeta[],
-	rows: number,
+	seriesCount: number,
 ): ReadonlySet<number> | null {
 	if (selection === null) return null
 
 	return new Set(
 		[...selection].flatMap(([series, points]) =>
-			points.flatMap((datum) => pointKey(metas[series], datum, rows) ?? []),
+			points.flatMap((datum) => pointKey(metas[series], datum, seriesCount) ?? []),
 		),
 	)
 }

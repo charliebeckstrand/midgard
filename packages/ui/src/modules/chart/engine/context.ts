@@ -194,8 +194,8 @@ export function useChartMarkLit(series: number, datum: number): boolean {
 }
 
 /**
- * The keys of a held selection, for a chart whose selection does not key on the
- * hover index. An example is a scatter, whose points share an x column. A key
+ * The keys of the points that a selection holds and that a context menu
+ * targets, for a chart whose points do not key on the hover index. An example is a scatter, whose points share an x column. A key
  * names one data point. Absent, a mark keys on its datum, and a keyboard stop on
  * its hover index.
  *
@@ -345,9 +345,10 @@ export type ChartActions = {
 	/**
 	 * Sets the index that the context menu targets. A hit layer writes it from
 	 * the point of a `contextmenu` event on a mark, after the frame dropped the
-	 * target of the last menu.
+	 * target of the last menu. `mark` is the mark at the point, which a chart that
+	 * keys its points ({@link ChartSelectionKey}) targets in place of the index.
 	 */
-	targetMenu: (index: number | null) => void
+	targetMenu: (index: number | null, mark: ChartMarkRef | null) => void
 	/** Takes the emphasis for the pointer. Each event of a mouse or a pen that moves the emphasis calls it. */
 	takePointer: () => void
 	/**
