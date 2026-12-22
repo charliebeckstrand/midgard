@@ -443,8 +443,8 @@ describe('useComboboxInput onKeyDown', () => {
 		})
 	})
 
-	// The panel keeps its rows while it animates out after a close, and a row can
-	// keep `data-active`. An Enter on the closed menu must not pick one of them.
+	// The panel keeps its rows while it animates out after a close. An Enter on
+	// the closed menu must not pick one of them.
 	it.each([
 		['one row', 1],
 		['two rows', 2],

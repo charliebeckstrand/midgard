@@ -92,8 +92,8 @@ function arrowOpensClosedMenu(event: KeyboardEvent<HTMLInputElement>): boolean {
 
 /**
  * Handles a key on the closed menu. The panel keeps its rows mounted while it
- * animates out, and a row can keep `data-active`. No key of a closed menu goes
- * to the rows, because Enter or the roving handler would pick or move one.
+ * animates out. No key of a closed menu goes to the rows, because the roving
+ * handler would highlight one, and Enter would then pick it.
  *
  * An arrow key at the text edge opens the menu, as the focus and chevron paths
  * do (APG editable combobox). The root then seats the highlight on any current

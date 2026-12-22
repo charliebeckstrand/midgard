@@ -1989,6 +1989,34 @@ describe('Combobox with a registered source', () => {
 		expect(warn).toHaveBeenCalledWith(expect.stringContaining('outside the `items`'))
 	})
 
+	it('warns at a key after such an option mounts under an unchanged query', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+		const user = setupUser()
+
+		const options = (extra?: ReactNode) => (
+			<Combobox<string> open aria-label="Fruit">
+				<RegisterSource source={source} />
+				<ComboboxOption id="fruit-0" value="apple">
+					Apple
+				</ComboboxOption>
+				{extra}
+			</Combobox>
+		)
+
+		const { rerender } = renderUI(options())
+
+		rerender(options(<ComboboxOption value="other">Other</ComboboxOption>))
+
+		expect(warn).not.toHaveBeenCalled()
+
+		screen.getByRole('combobox').focus()
+
+		await user.keyboard('{ArrowDown}')
+
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining('outside the `items`'))
+	})
+
 	// Stands in for a windowed `VirtualOptions`: it registers a source of `count`
 	// items and renders only the first two rows. A change of `count` alone thus
 	// changes no row in the DOM, and only the registration tells of it.
