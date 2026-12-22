@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEffect } from 'react'
+import { Suspense, use, useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Sidebar, SidebarItem } from '../../components/sidebar'
 import { Tab, TabList, Tabs } from '../../components/tabs'
@@ -20,6 +20,9 @@ import {
 	screen,
 	within,
 } from '../helpers'
+import { attach } from '../helpers/attach'
+import { deferred } from '../helpers/deferred'
+import { hydrate, serverMarkup } from '../helpers/hydrate'
 
 /** The inline desktop panel (`data-slot="sidebar-panel"`), which takes the width of the sidebar. */
 const DESKTOP_PANEL = '[data-slot="sidebar-panel"]'
@@ -768,6 +771,53 @@ describe('SidebarLayout offcanvas mode', () => {
 
 		// One lookup, which passes over the current tab.
 		expect(found.map((element) => element?.textContent)).toEqual(['Home'])
+	})
+})
+
+// React hydrates a Suspense boundary that still waits when a context above it
+// changes. When the boundary cannot hydrate yet, React drops its server markup.
+describe('SidebarLayout hydration', () => {
+	/** Content that waits for `code`, as a part that loads its code does. The server has the code. */
+	function Content({ code }: { code?: Promise<void> }) {
+		if (code) use(code)
+
+		return <p>content</p>
+	}
+
+	const page = (code?: Promise<void>) => (
+		<SidebarLayout sidebar={<div>side</div>}>
+			<Suspense fallback="waits">
+				<Content code={code} />
+			</Suspense>
+		</SidebarLayout>
+	)
+
+	it.for([
+		{ change: 'the viewport is narrow', width: BREAKPOINT_WIDTHS.md, run: noop },
+		{
+			change: 'the sidebar is offcanvas',
+			width: BREAKPOINT_WIDTHS.lg,
+			run: () => writeChoice(SIDEBAR, 'offcanvas'),
+		},
+		{
+			change: 'the drawer opens',
+			width: BREAKPOINT_WIDTHS.md,
+			run: () => fireEvent.click(screen.getByRole('button', { name: 'Open navigation' })),
+		},
+	])('keeps the server markup of content that still waits when $change', async ({ width, run }) => {
+		stubViewport(width)
+
+		const container = attach(serverMarkup(page()))
+
+		const content = within(container).getByText('content')
+
+		await act(async () => {
+			hydrate(container, page(deferred().promise))
+		})
+
+		await act(async () => run())
+
+		expect(within(container).getByText('content')).toBe(content)
 	})
 })
 

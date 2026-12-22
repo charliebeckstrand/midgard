@@ -6,16 +6,15 @@ import { createContext } from '../../core/create-context'
 import type { OffcanvasLayout } from '../../utilities/offcanvas-layout'
 import type { Responsive } from '../../utilities/responsive'
 
-/** The state of a `SidebarLayoutScope`, which the client parts of the layout read. @internal */
+/**
+ * The state of a `SidebarLayoutScope`, which the client parts of the layout
+ * read. It holds only what the parts share. The content of the page is under
+ * it, so a value that changes after the hydration stays with its readers
+ * (`LayoutOffcanvasContext`).
+ *
+ * @internal
+ */
 export type SidebarLayoutScopeContextValue = {
-	/** The layout at each breakpoint, with the `initial` value filled. */
-	layout: Responsive<OffcanvasLayout>
-	/** Whether the inline panel shows while the layout is inline. */
-	locked: boolean
-	/** Whether the floating sheet is open. */
-	floatingOpen: boolean
-	/** Opens or closes the floating sheet. */
-	setFloatingOpen: (open: boolean) => void
 	/** The value that the copies of the sidebar share. */
 	shared: { value: string | null | undefined; setValue: (value: string | null) => void }
 	/** The id of the main landmark, which the skip link names. */

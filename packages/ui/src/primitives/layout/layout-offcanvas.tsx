@@ -6,11 +6,13 @@ import { useOffcanvas } from '../../hooks/use-offcanvas'
 import type { OffcanvasLayout } from '../../utilities/offcanvas-layout'
 import { OFFCANVAS_LAYOUT } from '../../utilities/offcanvas-layout'
 import type { Responsive } from '../../utilities/responsive'
+import { withInitial } from '../../utilities/responsive'
 import { useFocusHide } from '../focus/use-focus-hide'
 import { MountHold } from '../mount'
 import { useMountHold } from '../mount/use-mount'
 import { PanelRoot } from '../panel/panel-root'
 import { LayoutOffcanvasContext, useLayoutOffcanvas } from './context'
+import { useLayoutInline } from './use-layout-inline'
 
 /** Props for {@link LayoutOffcanvas}. @internal */
 export type LayoutOffcanvasProps = {
@@ -19,18 +21,14 @@ export type LayoutOffcanvasProps = {
 	 * layout. @defaultValue {@link OFFCANVAS_LAYOUT}
 	 */
 	layout?: Responsive<OffcanvasLayout>
-	/** Fires when the drawer opens or closes, whatever drove it. */
-	onOpenChange?: (open: boolean) => void
 	/** The frame of the layout that holds the parts of the panel. */
 	children: ReactNode
 }
 
 /**
  * The client root of the offcanvas panel of a static layout: a panel that
- * shows inline at a wide viewport and in a `Drawer` at a narrow one. It owns
- * the open state of the drawer, and closes the drawer when the viewport
- * reaches the inline layout. The layout renders the parts of the panel as its
- * children, so the frame stays static.
+ * shows inline at a wide viewport and in a `Drawer` at a narrow one. The layout
+ * renders the parts of the panel as its children, so the frame stays static.
  *
  * @remarks A {@link LayoutOffcanvasDrawer} in it is the root of the drawer
  * parts. Each {@link LayoutOffcanvasHold} in it holds an inline copy of the
@@ -38,36 +36,31 @@ export type LayoutOffcanvasProps = {
  *
  * @internal
  */
-export function LayoutOffcanvas({
-	layout = OFFCANVAS_LAYOUT,
-	onOpenChange,
-	children,
-}: LayoutOffcanvasProps) {
-	const { open, setOpen, close, layout: filled, inline } = useOffcanvas({ layout, onOpenChange })
+export function LayoutOffcanvas({ layout = OFFCANVAS_LAYOUT, children }: LayoutOffcanvasProps) {
+	const filled = useMemo(() => withInitial(layout, 'drawer'), [layout])
 
-	const value = useMemo(
-		() => ({ open, setOpen, close, inline, layout: filled }),
-		[open, setOpen, close, inline, filled],
-	)
-
-	return <LayoutOffcanvasContext value={value}>{children}</LayoutOffcanvasContext>
+	return <LayoutOffcanvasContext value={filled}>{children}</LayoutOffcanvasContext>
 }
 
 /** Props for {@link LayoutOffcanvasDrawer}. @internal */
 export type LayoutOffcanvasDrawerProps = {
+	/** Fires when the drawer opens or closes, whatever drove it. */
+	onOpenChange?: (open: boolean) => void
 	/** The drawer parts: the trigger and the panel of the drawer. */
 	children: ReactNode
 }
 
 /**
  * The root of the drawer of the nearest {@link LayoutOffcanvas}
- * (`PanelRoot`, as `Drawer` is). It holds only the drawer parts, so a panel
- * part in the content of the layout does not find the drawer as its root.
+ * (`PanelRoot`, as `Drawer` is). It owns the open state of the drawer, and
+ * closes the drawer when the viewport reaches the inline layout. It holds only
+ * the drawer parts, so a panel part in the content of the layout does not find
+ * the drawer as its root.
  *
  * @internal
  */
-export function LayoutOffcanvasDrawer({ children }: LayoutOffcanvasDrawerProps) {
-	const { open, setOpen } = useLayoutOffcanvas()
+export function LayoutOffcanvasDrawer({ onOpenChange, children }: LayoutOffcanvasDrawerProps) {
+	const { open, setOpen } = useOffcanvas({ layout: useLayoutOffcanvas(), onOpenChange })
 
 	return (
 		<PanelRoot open={open} onOpenChange={setOpen}>
@@ -95,7 +88,7 @@ export type LayoutOffcanvasHoldProps = {
  * @internal
  */
 export function LayoutOffcanvasHold({ name, children }: LayoutOffcanvasHoldProps) {
-	const hold = useMountHold(useLayoutOffcanvas().inline, 'always')
+	const hold = useMountHold(useLayoutInline(), 'always')
 
 	return (
 		<MountHold hold={hold} name={name}>
@@ -129,7 +122,7 @@ export function LayoutOffcanvasRegion({
 	moveFocus,
 	children,
 }: LayoutOffcanvasRegionProps) {
-	const { inline } = useLayoutOffcanvas()
+	const inline = useLayoutInline()
 
 	const regionRef = useRef<HTMLDivElement>(null)
 
