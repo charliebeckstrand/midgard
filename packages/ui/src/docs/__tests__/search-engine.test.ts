@@ -266,6 +266,30 @@ describe('createSearchIndex', () => {
 			'/currency-input#api-CurrencyInput',
 		])
 	})
+
+	it('puts a page before a tab of the same name on a different page', () => {
+		const entries: SearchEntry[] = [
+			{ kind: 'tab', label: 'Filters', href: '/modules/grid/filters', context: 'Grid' },
+			{ kind: 'page', label: 'Filters', href: '/modules/filters', context: 'Modules' },
+		]
+
+		expect(search('filters', entries)).toEqual(['/modules/filters', '/modules/grid/filters'])
+	})
+
+	it('puts an entry whose keyword starts with the query before an entry whose place does', () => {
+		const entries: SearchEntry[] = [
+			{ kind: 'tab', label: 'Sizes', href: '/modal/sizes', context: 'Modal' },
+			{
+				kind: 'tab',
+				label: 'Panel',
+				href: '/dialog/panel',
+				context: 'Dialog',
+				keywords: ['modal', 'popup', 'alert'],
+			},
+		]
+
+		expect(search('mod', entries)).toEqual(['/dialog/panel', '/modal/sizes'])
+	})
 })
 
 describe('findMember', () => {
