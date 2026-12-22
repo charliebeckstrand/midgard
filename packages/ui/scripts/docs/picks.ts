@@ -102,6 +102,11 @@ export function withRenderedBody(built: string, rendered: string): string {
 // them cannot drop a page of the build from the memory of the server.
 const bodies = bodyCache(8 * 2 ** 20)
 
+// The HTML of each render, which is the same for each reader. The first page
+// of a reader sets the cookies of its fonts, so the next request has a body of
+// its own. A render that was late for the first request is here for the next.
+const renders = bodyCache(8 * 2 ** 20)
+
 /**
  * The body of the page in `file` with `picks` ({@link readPagePicks}), for a
  * reader with `marks` and `fonts`, in `encoding`. `root` is the client
@@ -119,18 +124,24 @@ export async function readPicksBody(
 
 	const { mtimeMs, size } = await stat(file)
 
-	const key = [encoding, file, mtimeMs, size, marksKey(marks), fontsKey(fonts), picks].join(':')
-
 	const page = path.relative(root, path.dirname(file)).split(path.sep).join('/')
 
-	const body = bodies(key, async () => {
-		const rendered = await renderer.renderPage(`/${page}${picks}`)
+	const render = [file, mtimeMs, size, picks].join(':')
 
-		// The cache does not keep a body that fails, so the next request tries again.
-		if (rendered === undefined) throw new Error(`docs: no render of /${page}${picks}`)
+	const key = [encoding, marksKey(marks), fontsKey(fonts), render].join(':')
+
+	const body = bodies(key, async () => {
+		const rendered = await renders(render, async () => {
+			const html = await renderer.renderPage(`/${page}${picks}`)
+
+			// The cache does not keep a render that fails, so the next request tries again.
+			if (html === undefined) throw new Error(`docs: no render of /${page}${picks}`)
+
+			return Buffer.from(html)
+		})
 
 		const content = pageContent(
-			withRenderedBody(await readFile(file, 'utf8'), rendered),
+			withRenderedBody(await readFile(file, 'utf8'), rendered.toString('utf8')),
 			{ classes: [...marks.classes, PICKS_CLASS] },
 			fonts,
 		)

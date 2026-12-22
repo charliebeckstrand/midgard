@@ -30,6 +30,7 @@ const PAGE =
  */
 const BUNDLE = `
 let renders = 0
+let late = 0
 const handle = async (request) => {
 	renders++
 	const { pathname, search, searchParams } = new URL(request.url)
@@ -39,7 +40,8 @@ const handle = async (request) => {
 	if (label === 'end') process.exit(1)
 	if (label === 'renders') return new Response('<html><body>' + renders + '</body></html>')
 	if (label === 'error') return new Response('<html><body>error</body></html>', { status: 500 })
-	const text = label === 'large' ? 'x'.repeat(5_000_000) : pathname + search.replaceAll('&', ' ')
+	const count = label === 'late' ? ' ' + (++late === 1 ? 'once' : 'again') : ''
+	const text = label === 'large' ? 'x'.repeat(5_000_000) : pathname + search.replaceAll('&', ' ') + count
 	return new Response('<html><head><link rel="stylesheet" href="/app.css"/></head><body>' + text + '</body></html>')
 }
 const route = { id: 'root', path: '/button', module: { default: () => null } }
@@ -116,9 +118,14 @@ describe('createPageRenderer', () => {
 		vi.spyOn(console, 'warn').mockReturnValue()
 	})
 
-	it.each(['slow', 'end', 'error', 'large'])(
-		'gives no page for a render that is "%s", and renders the next page',
-		async (label) => {
+	it.each([
+		{ label: 'slow', ends: 1 },
+		{ label: 'end', ends: 1 },
+		{ label: 'error', ends: 0 },
+		{ label: 'large', ends: 0 },
+	])(
+		'gives no page for a render that is "$label", logs $ends ended workers, and renders the next page',
+		async ({ label, ends }) => {
 			const renderer = createPageRenderer(bundle(), TIME)
 
 			onTestFinished(() => renderer.close())
@@ -129,6 +136,8 @@ describe('createPageRenderer', () => {
 			await expect.poll(page, POLL).toContain('/button?size=lg')
 
 			expect(await renderer.renderPage(`/button?label=${label}`)).toBeUndefined()
+
+			expect(console.warn).toHaveBeenCalledTimes(ends)
 
 			await expect.poll(page, POLL).toContain('/button?size=lg')
 		},
@@ -160,6 +169,21 @@ describe('createPageRenderer', () => {
 		expect([slow, next]).toEqual([undefined, undefined])
 
 		expect(ended).toEqual(['next', 'slow'])
+	})
+
+	it('logs no ended worker when it closes during a render', async () => {
+		const renderer = createPageRenderer(bundle(), POLL.timeout)
+
+		await renderer.renderPage('/button')
+
+		const page = renderer.renderPage('/button?label=slow')
+
+		// The renderer sends the page before the next timer.
+		setTimeout(renderer.close)
+
+		expect(await page).toBeUndefined()
+
+		expect(console.warn).not.toHaveBeenCalled()
 	})
 
 	it('gives no page past its limit of pages', async () => {
@@ -240,9 +264,12 @@ describe('a page with picks', () => {
 
 		expect(await read('/button?label=late')).toEqual({ status: 200, etag: null, html: PAGE })
 
+		// The late page renders one time. The next request has another cookie, as
+		// after a font file, and it gets that render.
+
 		await expect
-			.poll(async () => (await read('/button?label=late')).html, POLL)
-			.toContain('<body>/button?label=late</body>')
+			.poll(async () => (await read('/button?label=late', { cookie: 'theme=dark' })).html, POLL)
+			.toContain('<body>/button?label=late once</body>')
 	})
 
 	it('is the page of the build, with no mark and no entity tag, when the render fails', async () => {

@@ -41,7 +41,7 @@ process.on('message', async (target: string) => {
 })
 
 // The first render loads and compiles the components that the pages share, and
-// it takes many times longer than the next one. Thus no reader waits for it.
+// it takes longer than the next one. Thus it is a part of the start.
 const [first = '/'] = build.prerender.filter((page) => page !== '/')
 
 await render(first).then((response) => response.text())

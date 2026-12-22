@@ -51,7 +51,7 @@ export async function within<T>(wait: Promise<T>, time: number): Promise<T | und
  * of their own, the worker, and the server continues to answer. A worker
  * thread is not sufficient: when it has no more memory, it can end the process
  * of the server. The worker renders one page at a time. A render that takes too
- * long or too much memory ends the worker, and the next page starts a new one.
+ * long or too much memory ends the worker, and a new one starts.
  * A page past {@link MAX_PAGES} does not wait, and a page that waits past
  * `time` does not render. In each of these cases, the renderer gives
  * `undefined`, and the server sends the page of the build.
@@ -75,7 +75,7 @@ export function createPageRenderer(bundle: string, time = MAX_TIME): PageRendere
 		return { worker, ready: next(worker) }
 	}
 
-	let current: ReturnType<typeof start> | undefined = start()
+	let current = start()
 
 	let last: Promise<unknown> = Promise.resolve()
 
@@ -85,8 +85,6 @@ export function createPageRenderer(bundle: string, time = MAX_TIME): PageRendere
 
 	const run = async (target: string): Promise<string | undefined> => {
 		if (closed) return undefined
-
-		current ??= start()
 
 		const { worker, ready } = current
 
@@ -100,12 +98,15 @@ export function createPageRenderer(bundle: string, time = MAX_TIME): PageRendere
 		if (answer && !answer.ended)
 			return typeof answer.message === 'string' ? answer.message : undefined
 
+		if (closed) return undefined
+
 		// The log of the service shows a worker that ends again and again.
 		console.warn(`docs: the renderer ended at ${target.slice(0, 200)}`)
 
 		worker.kill('SIGKILL')
 
-		current = undefined
+		// The next worker starts now, so it can be ready at the next request.
+		current = start()
 
 		return undefined
 	}
@@ -132,7 +133,7 @@ export function createPageRenderer(bundle: string, time = MAX_TIME): PageRendere
 		close: () => {
 			closed = true
 
-			current?.worker.kill('SIGKILL')
+			current.worker.kill('SIGKILL')
 		},
 	}
 }
