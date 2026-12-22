@@ -945,9 +945,9 @@ export function ChartFrame({
 	const activatePick = pickActivation(onActivate, () => armPick())
 
 	// Arrow-key navigation over the value points and reference lines, driving the
-	// same hover the pointer does: a tab stop only where a readout can answer it.
+	// same hover the pointer does: a tab stop only where something answers it.
 	// A click callback keeps the stop with the tooltip off, so Enter and Space fire
-	// what a click fires, and so does a menu that reads the mark under the cursor.
+	// what a click fires. A menu that reads the mark under the cursor keeps it too.
 	// The live region then names the point alone.
 	const {
 		tabStop: keyboard,

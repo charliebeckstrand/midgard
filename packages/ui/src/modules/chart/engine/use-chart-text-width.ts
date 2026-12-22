@@ -3,6 +3,7 @@
 import type { RefObject } from 'react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getOrCompute } from '../../../utilities/get-or-compute'
+import { observeResizeBeforePaint } from '../../../utilities/observe-resize-before-paint'
 import { textExtent } from '../../../utilities/text-extent'
 import type { ChartTextMeasure, ChartTextStyle, TextFit } from './chart-text-width'
 import { ELLIPSIS, estimateTextFit, graphemeEnds, tableTextFit } from './chart-text-width'
@@ -436,26 +437,23 @@ export function useChartTextWidth(
 
 		if (!host || key === '') return
 
-		// Whether the host gives a measure.
-		const measure = (): boolean => {
-			const next = measureHeld(host, key.split('\u0000'), style, held)
+		const measure = () => measureHeld(host, key.split('\u0000'), style, held)
 
-			if (next !== null && next !== held) setMeasured(next)
+		const next = measure()
 
-			return next !== null
+		if (next !== null) {
+			if (next !== held) setMeasured(next)
+
+			return
 		}
 
-		if (measure()) return
-
 		// A host in a hidden panel has no layout. Its size changes when the panel
-		// shows, and the instance then measures.
-		const observer = new ResizeObserver(() => {
-			if (measure()) observer.disconnect()
+		// shows, and the instance then measures before the paint.
+		return observeResizeBeforePaint(host, () => {
+			const shown = measure()
+
+			return shown === null || shown === held ? undefined : () => setMeasured(shown)
 		})
-
-		observer.observe(host)
-
-		return () => observer.disconnect()
 	}, [key, style, held])
 
 	// A web font or a stylesheet that loads later changes the widths, so the

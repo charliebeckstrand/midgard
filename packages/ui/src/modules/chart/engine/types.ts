@@ -345,9 +345,10 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * the readout to a click and gives the plot a pointer cursor, dismissing on a
 	 * second click of the same mark.
 	 *
-	 * The tooltip also gates keyboard navigation of the plot. A chart with a
-	 * click callback keeps the navigation with the tooltip off, so Enter and
-	 * Space can fire it. Each arrow key that moves the cursor onto a point
+	 * The tooltip also gates keyboard navigation of the plot. Two charts keep the
+	 * navigation with the tooltip off. A chart with a click callback keeps it, so
+	 * Enter and Space can fire the callback. A chart with a function for
+	 * `contextMenu.items` keeps it, so a menu key can open on a mark. Each arrow key that moves the cursor onto a point
 	 * speaks the readout of that point through a polite live region, because
 	 * the tooltip is `aria-hidden`. A key that moves the cursor onto a
 	 * reference line speaks the label and the value of that line. A pointer
