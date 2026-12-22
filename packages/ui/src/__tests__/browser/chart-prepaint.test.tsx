@@ -17,6 +17,7 @@ import { HeatmapChart } from '../../modules/chart/heatmap-chart'
 import { LineChart } from '../../modules/chart/line-chart'
 import { PieChart } from '../../modules/chart/pie-chart'
 import { ScatterChart } from '../../modules/chart/scatter-chart'
+import { SeatChart } from '../../modules/chart/seat-chart'
 import { attach, frames, getSlot } from '../helpers'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
 import { screenshotPixels } from './helpers/screenshot-pixels'
@@ -418,6 +419,8 @@ const REGIONS = [
 	'Asia Pacific',
 	'Africa',
 ]
+
+const NINE_REGIONS = [...REGIONS, 'Oceania', 'Central Asia', 'Caribbean']
 
 const REGION_DATA = DATA.map((row, at) => ({
 	...row,
@@ -891,6 +894,20 @@ describe('chart prepaint (real browser)', () => {
 			chart: <LineChart aria-label="Lines" data={DATA} series={SERIES} height={140.5} />,
 			size: { width: 480.4, height: undefined },
 		},
+		// With one row, the majority label would show from another width.
+		{
+			name: 'two-row seat',
+			chart: (
+				<SeatChart
+					aria-label="Regions"
+					majority={{ seats: 117, label: true }}
+					groups={NINE_REGIONS.map((label, index) => ({ label, seats: 20 + index, color: 'blue' }))}
+					legend="bottom"
+					aspectRatio="2/1"
+				/>
+			),
+			size: { width: 820, height: undefined },
+		},
 		// The second row of a legend takes its height from the plot.
 		...Object.entries(TWO_ROW_LEGENDS).flatMap(([name, chart]) =>
 			[400, 480, 580, 640, 960].map((width) => ({
@@ -945,6 +962,41 @@ describe('chart prepaint (real browser)', () => {
 			}
 		},
 	)
+
+	// The labels of this pie move apart in the height that two rows of legend
+	// leave. With one row, they would draw at the wrong place first.
+	it('waits for the measure where a two-row legend moves the callouts of a pie', async ({
+		signal,
+	}) => {
+		const chart = (
+			<PieChart
+				aria-label="Regions"
+				data={NINE_REGIONS.map((name, index) => ({ name, share: 10 + index * 7 }))}
+				series={[{ xKey: 'name', yKey: 'share' }]}
+				labels={{ callouts: true }}
+				legend="bottom"
+				aspectRatio="4/3"
+			/>
+		)
+
+		const container = attach(serverMarkup(chart))
+
+		container.style.width = '870px'
+
+		const plot = getSlot(container, 'chart-plot')
+
+		await frames()
+
+		expect(textPlaces(plot).size).toBe(0)
+
+		signal.throwIfAborted()
+
+		hydrate(container, chart)
+
+		await frames()
+
+		expect(textPlaces(plot).size).toBe(NINE_REGIONS.length)
+	})
 
 	it.for(
 		Object.entries(DATED).flatMap(([name, chart]) =>
