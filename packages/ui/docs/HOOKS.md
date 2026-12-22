@@ -98,6 +98,7 @@ Hooks export the option and return shapes consumers thread through their own pro
 | `useA11yScope` | Universal a11y scope: stable id plus slot-driven `aria-labelledby`/`describedby` from only mounted slots. |
 | `useA11yDisclosure` | Non-modal trigger↔panel pairing: reciprocal `aria-controls`/`aria-labelledby` (+ optional `aria-expanded`). |
 | `useA11yRoving` | Arrow, Home, and End roving over container items, in focus or virtual mode, with one Tab stop and optional type-ahead. |
+| `useVirtualHighlight` | The highlight of a list whose focus stays on an input, as in Combobox and CommandPalette. The query seeds it, a key moves it, and it keeps its row when the options change. |
 | `useA11yLiveRegion` | Props for a consumer-filled status/alert live region, with matching `aria-live`/`aria-atomic`. |
 | `useAriaIds` | Composes the space-separated id list for `aria-labelledby`/`describedby`. It drops each falsy token, and gives `undefined` when no id is left. |
 | `useIdScope` | A stable scoped id with a `sub(suffix)` helper that derives related ids. It falls back to a `useId` base. |
@@ -131,6 +132,7 @@ Hooks export the option and return shapes consumers thread through their own pro
 | `A11yDisclosure` / `A11yDisclosureOptions` | Return shape / options of `useA11yDisclosure` (trigger/panel ids and prop bags). |
 | `A11yLiveRegionProps` / `A11yLiveRegionOptions` / `A11yLiveLevel` | Live-region props, options, and urgency (`'polite' \| 'assertive'`). |
 | `RovingOptions` | Options for `useA11yRoving`. |
+| `VirtualHighlightOptions` | Options for `useVirtualHighlight`. |
 | `VirtualItemSource` | An item source by index for `useA11yRoving`, so that the keys reach items outside a virtualized window. |
 | `DeferredToggleOptions` | Options for `useDeferredToggle`. |
 | `LayerOptions` | Options for `useLayer`: whether the surface is transient or modal, its node, and what an Escape press and an outside press do. |

@@ -204,9 +204,21 @@ function resolveVirtualItemId(source: VirtualItemSource, index: number): string 
 }
 
 /**
- * The index whose id `source` mints as `id`, or -1 when none does. Focus mode
- * reads its current index this way: the focused row is the active row, and
- * it carries no index of its own.
+ * The id of the row that has the virtual highlight, or undefined when there is
+ * none. Under a source, `aria-activedescendant` of the owner is the one record of it.
+ * An index names a different row after an insert, a removal, or a sort, and a
+ * row out of the window has no `data-active` marker in the DOM.
+ *
+ * @internal
+ */
+function virtualActiveId(activeDescendantRef: RefObject<HTMLElement | null>): string | undefined {
+	return activeDescendantRef.current?.getAttribute('aria-activedescendant') ?? undefined
+}
+
+/**
+ * The index whose id `source` mints as `id`, or -1 when none does. The current
+ * index of an indexed source comes from an id: the focused row in focus mode,
+ * and the row of the highlight in virtual mode ({@link virtualActiveId}).
  *
  * @internal
  */
@@ -306,8 +318,8 @@ function watchUntil(container: HTMLElement, apply: () => boolean): void {
 /**
  * Indexed-source counterpart to {@link setVirtualActive}:
  *
- * - Records `index` on `activeIndexRef`, the logical active index. A
- *   windowed-out row has no DOM `data-active` marker to read it back off of.
+ * - Points the owner's `aria-activedescendant` at the id of the row, which is
+ *   the record of the highlight ({@link virtualActiveId}).
  * - Scrolls it into the window via the source's `scrollToIndex`.
  * - Applies the DOM highlight immediately if the row is already mounted, else
  *   watches `container` until it mounts.
@@ -321,14 +333,11 @@ export function setVirtualActiveIndexed(
 	container: HTMLElement | null,
 	source: VirtualItemSource | null,
 	index: number,
-	activeIndexRef: RefObject<number>,
-	activeDescendantRef?: RefObject<HTMLElement | null>,
+	activeDescendantRef: RefObject<HTMLElement | null>,
 	{ ariaSelected = true }: { ariaSelected?: boolean } = {},
 ): void {
 	// This navigation supersedes any watcher still waiting on a prior target.
 	if (container) pendingMountWatchers.get(container)?.disconnect()
-
-	activeIndexRef.current = index
 
 	if (!source || index < 0) {
 		applyVirtualActiveDom(container, undefined, activeDescendantRef, ariaSelected)
@@ -343,29 +352,32 @@ export function setVirtualActiveIndexed(
 	const applied = applyVirtualActiveDom(container, id, activeDescendantRef, ariaSelected)
 
 	if (!applied && container && id) {
-		// A stale watcher (superseded by a newer move that already changed
-		// `activeIndexRef`) disconnects instead of applying an outdated highlight.
+		// A stale watcher (superseded by a newer move that already changed the
+		// highlight) disconnects instead of applying an outdated one.
 		watchUntil(
 			container,
 			() =>
-				activeIndexRef.current !== index ||
+				virtualActiveId(activeDescendantRef) !== id ||
 				applyVirtualActiveDom(container, id, activeDescendantRef, ariaSelected),
 		)
 	}
 }
 
 /**
- * Clears the indexed-source active state: the named reset counterpart to
- * {@link setVirtualActiveIndexed}, mirroring {@link clearVirtualActive}.
+ * Clears the highlight of an owner and the marker of its row in `container`:
+ * the named reset counterpart to {@link setVirtualActiveIndexed}. It reads no
+ * source, so it also clears a list with none. Unlike {@link clearVirtualActive},
+ * it touches the rows, so a panel that opens again in its exit shows no row of
+ * the last open.
  *
  * @internal
  */
 export function clearVirtualActiveIndexed(
 	container: HTMLElement | null,
-	activeIndexRef: RefObject<number>,
-	activeDescendantRef?: RefObject<HTMLElement | null>,
+	activeDescendantRef: RefObject<HTMLElement | null>,
+	options?: { ariaSelected?: boolean },
 ): void {
-	setVirtualActiveIndexed(container, null, -1, activeIndexRef, activeDescendantRef)
+	setVirtualActiveIndexed(container, null, -1, activeDescendantRef, options)
 }
 
 /**
@@ -470,7 +482,6 @@ export function seedVirtualTopMatch(
 	container: HTMLElement | null,
 	itemSelector: string,
 	source: VirtualItemSource | null,
-	activeIndexRef: RefObject<number>,
 	activeDescendantRef: RefObject<HTMLElement | null>,
 	options?: { ariaSelected?: boolean },
 ): void {
@@ -479,7 +490,6 @@ export function seedVirtualTopMatch(
 			container,
 			source,
 			seededSourceIndex(source),
-			activeIndexRef,
 			activeDescendantRef,
 			options,
 		)
@@ -500,8 +510,8 @@ export function seedVirtualTopMatch(
 
 /**
  * Whether the highlight sits where {@link seedVirtualTopMatch} puts it, so that
- * a seed does not move it. Under a `source`, that is the index and the id of
- * the top match. Else it is the first DOM match, which must also carry
+ * a seed does not move it. Under a `source`, that is the id of the top match.
+ * Else it is the first DOM match, which must also carry
  * `data-active`: a row that mounts again with the same id has no marker.
  *
  * @internal
@@ -510,16 +520,11 @@ export function isVirtualTopMatchSeated(
 	container: HTMLElement | null,
 	itemSelector: string,
 	source: VirtualItemSource | null,
-	activeIndexRef: RefObject<number>,
 	activeDescendantRef: RefObject<HTMLElement | null>,
 ): boolean {
-	const activeId = activeDescendantRef.current?.getAttribute('aria-activedescendant') ?? undefined
+	const activeId = virtualActiveId(activeDescendantRef)
 
-	if (source) {
-		const index = seededSourceIndex(source)
-
-		return activeIndexRef.current === index && activeId === resolveVirtualItemId(source, index)
-	}
+	if (source) return activeId === resolveVirtualItemId(source, seededSourceIndex(source))
 
 	// A seed seats the first row, so the check reads that row alone.
 	const first = container?.querySelector<HTMLElement>(itemSelector)
@@ -532,11 +537,8 @@ export function isVirtualTopMatchSeated(
 }
 
 /**
- * Keeps a moved highlight on its row when the rows change around it. The id in
- * `aria-activedescendant` names the row, because an index names a different row
- * after an insert, a removal, or a sort. Under a `source`, the row exists while
- * the source mints its id, and `activeIndexRef` takes the index that the row has
- * now. A row out of the window is not in the DOM. Without a `source`, the row
+ * Keeps a moved highlight on its row when the rows change around it. Under a
+ * `source`, the row exists while the source mints its id. A row out of the window is not in the DOM. Without a `source`, the row
  * exists while it is in `container`. A row that mounts again with the same id
  * takes the marker again.
  *
@@ -548,29 +550,18 @@ export function isVirtualTopMatchSeated(
 function keepVirtualActiveRow(
 	container: HTMLElement | null,
 	source: VirtualItemSource | null,
-	activeIndexRef: RefObject<number>,
 	activeDescendantRef: RefObject<HTMLElement | null>,
 	{ ariaSelected = true }: { ariaSelected?: boolean } = {},
 ): boolean {
-	const id = activeDescendantRef.current?.getAttribute('aria-activedescendant')
+	const id = virtualActiveId(activeDescendantRef)
 
 	if (!id) return true
 
-	if (!source) return applyVirtualActiveDom(container, id, activeDescendantRef, ariaSelected)
+	if (source && resolveVirtualItemIndex(source, id) === -1) return false
 
-	// A window that scrolls mounts rows and keeps the index, so the search runs
-	// only when the row is not at its index.
-	if (resolveVirtualItemId(source, activeIndexRef.current) !== id) {
-		const index = resolveVirtualItemIndex(source, id)
+	const mounted = applyVirtualActiveDom(container, id, activeDescendantRef, ariaSelected)
 
-		if (index === -1) return false
-
-		activeIndexRef.current = index
-	}
-
-	applyVirtualActiveDom(container, id, activeDescendantRef, ariaSelected)
-
-	return true
+	return mounted || source !== null
 }
 
 /**
@@ -604,7 +595,6 @@ export function followVirtualHighlight(
 	container: HTMLElement | null,
 	itemSelector: string,
 	source: VirtualItemSource | null,
-	activeIndexRef: RefObject<number>,
 	activeDescendantRef: RefObject<HTMLElement | null>,
 	options?: { ariaSelected?: boolean },
 ): boolean {
@@ -614,18 +604,12 @@ export function followVirtualHighlight(
 
 	const stale =
 		origin === 'seeded'
-			? !isVirtualTopMatchSeated(
-					container,
-					itemSelector,
-					source,
-					activeIndexRef,
-					activeDescendantRef,
-				)
-			: !keepVirtualActiveRow(container, source, activeIndexRef, activeDescendantRef, options)
+			? !isVirtualTopMatchSeated(container, itemSelector, source, activeDescendantRef)
+			: !keepVirtualActiveRow(container, source, activeDescendantRef, options)
 
 	if (!stale) return false
 
-	seedVirtualTopMatch(container, itemSelector, source, activeIndexRef, activeDescendantRef, options)
+	seedVirtualTopMatch(container, itemSelector, source, activeDescendantRef, options)
 
 	originRef.current = 'seeded'
 
@@ -749,9 +733,8 @@ type RovingKeyContext = {
 	activeDescendantRef: RefObject<HTMLElement | null> | undefined
 	manageAriaSelected: boolean
 	container: HTMLElement | null
-	/** Set when navigating an indexed source instead of `items`. Virtual mode also sets `activeIndexRef`. */
+	/** Set when navigating an indexed source instead of `items`. */
 	itemSource: VirtualItemSource | null
-	activeIndexRef: RefObject<number> | undefined
 }
 
 /**
@@ -760,7 +743,7 @@ type RovingKeyContext = {
  * empty in DOM mode, or `itemSource.count` is 0 in indexed mode. It is also
  * null when `container` has an `inert` ancestor. `items` leaves out each item
  * under an inert ancestor ({@link reachableItems}). Indexed mode
- * (an `itemSource`, paired with `activeIndexRef` in virtual mode) reads the
+ * (an `itemSource`, paired with `activeDescendantRef` in virtual mode) reads the
  * current index off the source, instead of a DOM scan
  * ({@link resolveIndexedCurrentIndex}). A DOM scan cannot see an active row
  * that is not mounted.
@@ -773,7 +756,6 @@ function resolveContext(
 	mode: 'focus' | 'virtual',
 	config: {
 		itemSource: VirtualItemSource | null
-		activeIndexRef: RefObject<number> | undefined
 		manageTabIndex: boolean
 		activeDescendantRef: RefObject<HTMLElement | null> | undefined
 		manageAriaSelected: boolean
@@ -788,9 +770,9 @@ function resolveContext(
 	// None of the keydown paths of indexed mode read `items`. Skip the DOM query
 	// (and the array allocation), which would otherwise run for a dead value on
 	// every keystroke, arrow-key auto-repeat included. Virtual mode also needs
-	// `activeIndexRef`, which holds its logical index.
+	// `activeDescendantRef`, whose element holds the id of the active row.
 	const indexed =
-		config.itemSource && (!virtual || config.activeIndexRef) ? config.itemSource : null
+		config.itemSource && (!virtual || config.activeDescendantRef) ? config.itemSource : null
 
 	const items = indexed ? [] : reachableItems(container, itemSelector, virtual)
 
@@ -801,7 +783,7 @@ function resolveContext(
 	const active = document.activeElement as HTMLElement | null
 
 	const currentIndex = indexed
-		? resolveIndexedCurrentIndex(indexed, virtual, active, config.activeIndexRef)
+		? resolveIndexedCurrentIndex(indexed, virtual, active, config.activeDescendantRef)
 		: resolveDomCurrentIndex(items, virtual, active)
 
 	return {
@@ -813,7 +795,6 @@ function resolveContext(
 			manageAriaSelected: config.manageAriaSelected,
 			container,
 			itemSource: indexed,
-			activeIndexRef: config.activeIndexRef,
 		},
 		active,
 		currentIndex,
@@ -821,9 +802,9 @@ function resolveContext(
 }
 
 /**
- * The indexed-mode current index. Virtual mode reads `activeIndexRef`, clamped
- * to the live `count`, since a filter can shrink it between keystrokes. Focus
- * mode reads the index of the focused row.
+ * The indexed-mode current index: the row of the highlight in virtual mode, and
+ * the focused row in focus mode. It is -1 when the source no longer has the row,
+ * and the key then enters the list as it does with no highlight.
  *
  * @internal
  */
@@ -831,11 +812,11 @@ function resolveIndexedCurrentIndex(
 	source: VirtualItemSource,
 	virtual: boolean,
 	active: HTMLElement | null,
-	activeIndexRef: RefObject<number> | undefined,
+	activeDescendantRef: RefObject<HTMLElement | null> | undefined,
 ): number {
-	return virtual
-		? Math.min(activeIndexRef?.current ?? -1, source.count - 1)
-		: resolveVirtualItemIndex(source, active?.id)
+	const id = virtual && activeDescendantRef ? virtualActiveId(activeDescendantRef) : active?.id
+
+	return resolveVirtualItemIndex(source, id)
 }
 
 /** The DOM-mode current index: the `data-active` item in virtual mode, the focused item otherwise. @internal */
@@ -932,12 +913,11 @@ function moveTo(index: number, context: RovingKeyContext): void {
 		return
 	}
 
-	if (context.itemSource && context.activeIndexRef) {
+	if (context.itemSource && context.activeDescendantRef) {
 		setVirtualActiveIndexed(
 			context.container,
 			context.itemSource,
 			index,
-			context.activeIndexRef,
 			context.activeDescendantRef,
 			{ ariaSelected: context.manageAriaSelected },
 		)
@@ -1482,7 +1462,7 @@ export type RovingOptions = Omit<NavigationConfig, 'orientation'> & {
 	 * outside the rendered window never mount in the DOM (see `VirtualOptions`).
 	 * While `itemSource.current` is set, arrow / Home / End / type-ahead navigate
 	 * it by index, instead of querying `itemSelector`. Virtual mode also needs
-	 * `activeIndexRef`. A move calls `scrollToIndex` to mount the target row,
+	 * `activeDescendantRef`, whose element names the active row by id. A move calls `scrollToIndex` to mount the target row,
 	 * then applies the highlight (virtual mode) or focuses the row (focus mode)
 	 * once it renders. The hook watches for the mount, since the row doesn't
 	 * render synchronously. Focus mode reads the current index from the id of
@@ -1490,15 +1470,6 @@ export type RovingOptions = Omit<NavigationConfig, 'orientation'> & {
 	 * DOM-query source.
 	 */
 	itemSource?: RefObject<VirtualItemSource | null>
-	/**
-	 * Virtual mode + `itemSource`: caller-owned box for the logical active
-	 * index. Required alongside `itemSource` because a windowed-out active row
-	 * has no DOM `data-active` marker for the hook to read the index back off
-	 * of between keystrokes. The caller also writes it directly, via
-	 * `setVirtualActiveIndexed`, to seed the highlight outside a keypress, such
-	 * as on open or on a filter change.
-	 */
-	activeIndexRef?: RefObject<number>
 }
 
 /**
@@ -1506,8 +1477,7 @@ export type RovingOptions = Omit<NavigationConfig, 'orientation'> & {
  * PageDown with `paging`. Arrows wrap at both ends; with `row`, the cross arrows rove into per-row action controls.
  * Composes `nextIndexForKey` (key → index math) and `useTypeahead` with the
  * DOM choreography: focus or virtual active-state moves, single-Tab-stop
- * `tabIndex` ownership, and row cross-axis roving. Pass `itemSource` (with
- * `activeIndexRef`) to navigate a windowed list by index instead, reaching
+ * `tabIndex` ownership, and row cross-axis roving. Pass `itemSource` to navigate a windowed list by index instead, reaching
  * items the DOM query can't see.
  *
  * In a right-to-left container, `ArrowLeft` and `ArrowRight` swap, so each
@@ -1562,7 +1532,6 @@ export function useA11yRoving(
 		// The compiler treats a name that ends in `Ref` as a ref. The handler then
 		// reads `.current` as a ref, not as a dependency of the memo.
 		itemSource: itemSourceRef,
-		activeIndexRef,
 	}: RovingOptions,
 ) {
 	// Depend on the selector strings, not the `row` object: callers pass inline
@@ -1679,7 +1648,6 @@ export function useA11yRoving(
 
 			const resolved = resolveContext(containerRef.current, itemSelector, mode, {
 				itemSource: itemSourceRef?.current ?? null,
-				activeIndexRef,
 				manageTabIndex,
 				activeDescendantRef,
 				manageAriaSelected,
@@ -1742,7 +1710,6 @@ export function useA11yRoving(
 			actionSelector,
 			typeaheadMatchers,
 			itemSourceRef,
-			activeIndexRef,
 		],
 	)
 }

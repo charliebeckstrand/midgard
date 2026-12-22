@@ -11,11 +11,11 @@ import {
 	ComboboxText,
 } from '../../components/combobox'
 import { ComboboxPanel } from '../../components/combobox/combobox-panel'
-import { followOptions, highlightSelection } from '../../components/combobox/use-combobox-highlight'
+import { highlightSelection } from '../../components/combobox/use-combobox-highlight'
 import { useComboboxQuery } from '../../components/combobox/use-combobox-query'
 import { Control } from '../../components/control'
 import { Description, Field, Fieldset, Label, Message } from '../../components/fieldset'
-import type { HighlightOrigin, VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
+import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { Form } from '../../modules/form'
 import { VirtualItemSourceContext } from '../../primitives/virtual/context'
 import { LocaleProvider } from '../../providers/locale'
@@ -1254,229 +1254,6 @@ describe('Combobox active-descendant keyboard model', () => {
 	})
 })
 
-// The seam of the observer that re-anchors the highlight. A plain-object source
-// takes the place of the one that `VirtualOptions` registers, so no virtualizer
-// runs (CONVENTIONS §10.3).
-describe('followOptions', () => {
-	let lists = 0
-
-	/** An attached list of option rows and its input, as the panel and the trigger hold them. */
-	function makeList(labels: string[]) {
-		const scope = `reanchor-${lists++}`
-
-		const node = attach(document.createElement('div'))
-
-		const rows = labels.map((label) => {
-			const row = document.createElement('div')
-
-			row.setAttribute('role', 'option')
-
-			row.id = `${scope}-${label}`
-
-			node.append(row)
-
-			return row
-		})
-
-		const input = attach(document.createElement('input'))
-
-		return { node, rows, input }
-	}
-
-	function makeSource(count: number): VirtualItemSource {
-		return { count, getKey: (index) => `opt-${index}`, scrollToIndex: vi.fn() }
-	}
-
-	/** Puts the highlight on `row`, as a seed or an arrow key does. */
-	function highlight(input: HTMLInputElement, row: HTMLElement) {
-		row.setAttribute('data-active', '')
-
-		input.setAttribute('aria-activedescendant', row.id)
-	}
-
-	function reanchor(
-		node: HTMLElement,
-		input: HTMLInputElement,
-		options: { origin: HighlightOrigin; source?: VirtualItemSource; activeIndex?: number },
-	) {
-		const activeIndexRef = { current: options.activeIndex ?? -1 }
-
-		const originRef = { current: options.origin }
-
-		followOptions(node, options.source ?? null, activeIndexRef, { current: input }, originRef)
-
-		return { activeIndexRef, originRef }
-	}
-
-	// A plain open leaves the highlight empty. A scroll changes the rows of the
-	// window, and that must not seed row 0, scroll back to it, and arm Enter.
-	it('keeps an empty highlight empty when the window of a source changes', () => {
-		const { node, input } = makeList([])
-
-		const source = makeSource(50)
-
-		const { activeIndexRef } = reanchor(node, input, { origin: 'empty', source })
-
-		expect(activeIndexRef.current).toBe(-1)
-
-		expect(input).not.toHaveAttribute('aria-activedescendant')
-
-		expect(source.scrollToIndex).not.toHaveBeenCalled()
-	})
-
-	it('seeds the top match when rows mount after a filter change that seeded nothing', () => {
-		const { node, rows, input } = makeList(['apple', 'apricot'])
-
-		reanchor(node, input, { origin: 'seeded' })
-
-		expect(input).toHaveActiveDescendant(rows[0])
-
-		expect(rows[0]).toHaveAttribute('data-active')
-	})
-
-	it('seeds the top match of a source after a filter change that seeded nothing', () => {
-		const { node, input } = makeList([])
-
-		const { activeIndexRef } = reanchor(node, input, { origin: 'seeded', source: makeSource(50) })
-
-		expect(activeIndexRef.current).toBe(0)
-
-		expect(input).toHaveAttribute('aria-activedescendant', 'opt-0')
-	})
-
-	// The create row goes after the matches, so a match that mounts is the new top.
-	it('moves a seeded highlight to a new top match that mounts above it', () => {
-		const { node, rows, input } = makeList(['apple', 'create'])
-
-		const [apple, create] = rows
-
-		highlight(input, create as HTMLElement)
-
-		reanchor(node, input, { origin: 'seeded' })
-
-		expect(input).toHaveActiveDescendant(apple)
-
-		expect(apple).toHaveAttribute('data-active')
-
-		expect(create).not.toHaveAttribute('data-active')
-	})
-
-	// A result set with no match empties the list. The next result set must get
-	// the top match again.
-	it('seeds the next rows after the swap that dropped the row of the highlight', () => {
-		const { node, rows, input } = makeList(['old'])
-
-		highlight(input, rows[0] as HTMLElement)
-
-		rows[0]?.remove()
-
-		const { originRef } = reanchor(node, input, { origin: 'moved' })
-
-		expect(input).not.toHaveAttribute('aria-activedescendant')
-
-		expect(originRef.current).toBe('seeded')
-
-		const next = document.createElement('div')
-
-		next.setAttribute('role', 'option')
-
-		next.id = `${rows[0]?.id}-next`
-
-		node.append(next)
-
-		followOptions(node, null, { current: -1 }, { current: input }, originRef)
-
-		expect(input).toHaveActiveDescendant(next)
-	})
-
-	it('keeps a highlight that the user moved while its row stays', () => {
-		const { node, rows, input } = makeList(['apple', 'apricot'])
-
-		highlight(input, rows[1] as HTMLElement)
-
-		const { originRef } = reanchor(node, input, { origin: 'moved' })
-
-		expect(input).toHaveActiveDescendant(rows[1])
-
-		expect(rows[0]).not.toHaveAttribute('data-active')
-
-		expect(originRef.current).toBe('moved')
-	})
-
-	it('keeps a highlight that the user moved inside the count of a source', () => {
-		const { node, input } = makeList([])
-
-		const source = makeSource(50)
-
-		const { activeIndexRef } = reanchor(node, input, { origin: 'moved', source, activeIndex: 3 })
-
-		expect(activeIndexRef.current).toBe(3)
-
-		expect(source.scrollToIndex).not.toHaveBeenCalled()
-	})
-
-	it('marks a row of a source again when it mounts again, and leaves a pressed button', () => {
-		const { node, rows, input } = makeList(['apple', 'pear'])
-
-		const apple = rows[0] as HTMLElement
-
-		const pear = rows[1] as HTMLElement
-
-		apple.id = 'opt-3'
-
-		pear.id = 'opt-4'
-
-		const pressed = document.createElement('span')
-
-		pressed.dataset.active = ''
-
-		apple.append(pressed)
-
-		input.setAttribute('aria-activedescendant', 'opt-4')
-
-		const { activeIndexRef } = reanchor(node, input, {
-			origin: 'moved',
-			source: makeSource(50),
-			activeIndex: 3,
-		})
-
-		expect(activeIndexRef.current).toBe(4)
-
-		expect(pear).toHaveAttribute('data-active')
-
-		expect(pressed).toHaveAttribute('data-active')
-	})
-
-	it('leaves a seeded highlight clear on a device with no hover', () => {
-		stubMatchMedia((query) => query === NO_HOVER_QUERY)
-
-		const { node, rows, input } = makeList(['apple'])
-
-		reanchor(node, input, { origin: 'seeded' })
-
-		expect(input).not.toHaveAttribute('aria-activedescendant')
-
-		expect(rows[0]).not.toHaveAttribute('data-active')
-	})
-
-	// The seed passes over a disabled top row. When the window changes, the
-	// highlight on the next row is still the top match, so the list does not
-	// scroll back to it.
-	it('keeps a seeded highlight on the first enabled index of a source', () => {
-		const { node, input } = makeList([])
-
-		const source: VirtualItemSource = { ...makeSource(50), isDisabled: (index) => index === 0 }
-
-		input.setAttribute('aria-activedescendant', 'opt-1')
-
-		const { activeIndexRef } = reanchor(node, input, { origin: 'seeded', source, activeIndex: 1 })
-
-		expect(activeIndexRef.current).toBe(1)
-
-		expect(source.scrollToIndex).not.toHaveBeenCalled()
-	})
-})
-
 // The seam of the arrow-key open under a registered source. A plain-object
 // source takes the place of the one that `VirtualOptions` registers, so no
 // virtualizer runs (CONVENTIONS §10.3).
@@ -1493,26 +1270,20 @@ describe('highlightSelection', () => {
 			scrollToIndex: vi.fn(),
 		}
 
-		const activeIndexRef = { current: -1 }
+		highlightSelection(node, source, false, { current: input })
 
-		highlightSelection(node, source, false, activeIndexRef, { current: input })
-
-		return { input, activeIndexRef }
+		return input
 	}
 
 	// Enter clicks the seated row, and a disabled option drops the click.
 	it('seats the first enabled index of a source', () => {
-		const { input, activeIndexRef } = seat((index) => index === 0)
-
-		expect(activeIndexRef.current).toBe(1)
+		const input = seat((index) => index === 0)
 
 		expect(input).toHaveAttribute('aria-activedescendant', 'seat-1')
 	})
 
 	it('seats no index when the source holds no enabled index', () => {
-		const { input, activeIndexRef } = seat(() => true)
-
-		expect(activeIndexRef.current).toBe(-1)
+		const input = seat(() => true)
 
 		expect(input).not.toHaveAttribute('aria-activedescendant')
 	})
@@ -2214,6 +1985,34 @@ describe('Combobox with a registered source', () => {
 		await user.type(screen.getByRole('combobox'), 'kiwi')
 
 		await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(3))
+
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining('outside the `items`'))
+	})
+
+	it('warns at a key after such an option mounts under an unchanged query', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+		const user = setupUser()
+
+		const options = (extra?: ReactNode) => (
+			<Combobox<string> open aria-label="Fruit">
+				<RegisterSource source={source} />
+				<ComboboxOption id="fruit-0" value="apple">
+					Apple
+				</ComboboxOption>
+				{extra}
+			</Combobox>
+		)
+
+		const { rerender } = renderUI(options())
+
+		rerender(options(<ComboboxOption value="other">Other</ComboboxOption>))
+
+		expect(warn).not.toHaveBeenCalled()
+
+		screen.getByRole('combobox').focus()
+
+		await user.keyboard('{ArrowDown}')
 
 		expect(warn).toHaveBeenCalledWith(expect.stringContaining('outside the `items`'))
 	})

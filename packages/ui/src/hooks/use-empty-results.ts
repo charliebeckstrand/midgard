@@ -18,13 +18,10 @@ const RESULT_SELECTOR = '[role="option"], [data-slot="virtual-options"]:not([dat
  *
  * @param list - The listbox, or an element that holds it, held as state. It
  * mounts with the portal of its popup, a commit after the open.
- * @param onChange - Runs after each measure that a change of the subtree
- * causes. The command palette seeds the highlight again from it. Keep it
- * stable, because a new function attaches the observer again.
  * @returns `false` while no list is attached.
  * @internal
  */
-export function useEmptyResults(list: HTMLElement | null, onChange?: () => void): boolean {
+export function useEmptyResults(list: HTMLElement | null): boolean {
 	const [empty, setEmpty] = useState(false)
 
 	// A layout effect, so that the first measure lands before the paint and the
@@ -48,11 +45,7 @@ export function useEmptyResults(list: HTMLElement | null, onChange?: () => void)
 
 		measure()
 
-		const observer = new MutationObserver(() => {
-			measure()
-
-			onChange?.()
-		})
+		const observer = new MutationObserver(measure)
 
 		observer.observe(list, {
 			childList: true,
@@ -62,7 +55,7 @@ export function useEmptyResults(list: HTMLElement | null, onChange?: () => void)
 		})
 
 		return () => observer.disconnect()
-	}, [list, onChange])
+	}, [list])
 
 	// The state from the last attach stays while no list is attached. The
 	// first measure after the next attach writes it before the paint.

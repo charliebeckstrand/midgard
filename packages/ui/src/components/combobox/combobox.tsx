@@ -573,7 +573,11 @@ export function Combobox<T>({
 
 	// The virtual highlight (APG editable combobox): DOM focus stays on the
 	// input, and the hook is the one writer of the highlight.
-	const { virtualSources, rovingKeyDown, anchorSelectionOnOpen } = useComboboxHighlight({
+	const {
+		virtualSources,
+		onKeyDown: rovingKeyDown,
+		anchorOnOpen,
+	} = useComboboxHighlight({
 		open,
 		multiple,
 		deferredQuery,
@@ -591,10 +595,10 @@ export function Combobox<T>({
 		// `useComboboxHighlight`, which reads the DOM, would miss it.
 		flushPending()
 
-		anchorSelectionOnOpen()
+		anchorOnOpen()
 
 		setOpen(true)
-	}, [resolvedReadOnly, flushPending, anchorSelectionOnOpen, setOpen])
+	}, [resolvedReadOnly, flushPending, anchorOnOpen, setOpen])
 
 	const { refs, floatingStyles, getReference, dismiss } = useFloatingDisclosure({
 		placement,
