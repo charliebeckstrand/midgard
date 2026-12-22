@@ -28,6 +28,7 @@ import {
 	resolveHover,
 	resolveResizeLayout,
 	resolveSemantics,
+	resolveStatusScope,
 } from './grid-data-resolvers'
 import type { GridDataProps } from './grid-data-types'
 import { trailerCounted } from './grid-infinite-scroll-trailer'
@@ -335,8 +336,8 @@ export function useGridDataFrame<T>({
 		infiniteScroll,
 	)
 
-	// Full filtered row extent (the server total when paginating) for the busy
-	// region's result announcement; the header row the aria count adds is excluded.
+	// Full filtered row extent (the server total when paginating) for the footer;
+	// the header row the aria count adds is excluded.
 	const dataRowCount = pagination?.rowCount ?? renderRows.length
 
 	// Counts for the optional summary footer, which track client-side
@@ -357,6 +358,18 @@ export function useGridDataFrame<T>({
 	// What the footer count counts: the whole set, one page, or a loaded window
 	// (see `resolveFooterScope`). The footer says so for a page or a window.
 	const footerScope = resolveFooterScope(pagination, infiniteScroll)
+
+	// The busy region counts what the body shows. The headers of a manual grouping
+	// are rows of its sequence, so a body of closed groups is no empty result.
+	const bodyRowCount = (manualRows ?? renderRows).length
+
+	const statusRowCount = pagination?.rowCount ?? bodyRowCount
+
+	const statusScope = resolveStatusScope({
+		footerScope,
+		hasMore: infiniteScroll?.hasMore ?? false,
+		whole: bodyRowCount === rows.length,
+	})
 
 	// Grid semantics (role="grid" + global indices) and the select-all label,
 	// derived together from the rendered-window mode; see `resolveSemantics`.
@@ -415,7 +428,8 @@ export function useGridDataFrame<T>({
 		grandTotal,
 		newRowPlace,
 		ariaRowCount,
-		dataRowCount,
+		statusRowCount,
+		statusScope,
 		footerStats,
 		footerScope,
 		semantics,

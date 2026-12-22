@@ -1,4 +1,5 @@
 import '../setup/grid-modules'
+import { Fragment } from 'react'
 import { describe, expect, it } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
@@ -60,5 +61,16 @@ describe('Grid toolbar content', () => {
 		// An unconfigured grid keeps its bare shape: no chrome, and no stray gap
 		// above the table.
 		expect(bySlot(container, 'grid-toolbar')).toBeNull()
+	})
+
+	it.each([
+		['a Fragment with no content', <Fragment key="empty">{false}</Fragment>],
+		['an empty array', []],
+	])('renders no row for %s', (_, toolbar) => {
+		const { container } = renderUI(
+			<Grid columns={columns} rows={rows} getKey={getKey} toolbar={toolbar} />,
+		)
+
+		expect(bySlot(container, 'grid-toolbar')).not.toBeInTheDocument()
 	})
 })

@@ -1,9 +1,10 @@
 import '../setup/grid-modules'
+import { useState } from 'react'
 import { describe, expect, vi } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { GRID_SEARCH_DEBOUNCE_MS } from '../../modules/grid/engine/grid-constants'
-import { renderUI, screen } from '../helpers'
+import { act, fireEvent, renderUI, screen } from '../helpers'
 import { it } from '../helpers/fake-clock'
 
 describe('Grid search', () => {
@@ -132,6 +133,88 @@ describe('Grid search', () => {
 		expect(onValueChange).not.toHaveBeenCalled()
 
 		expect(screen.queryByText('Alice')).not.toBeInTheDocument()
+	})
+
+	it('keeps the typed text when the owner echoes an earlier query late', async ({ clock }) => {
+		const onValueChange = vi.fn()
+
+		const search = (value: string) => (
+			<Grid columns={columns} rows={rows} getKey={getKey} search={{ value, onValueChange }} />
+		)
+
+		const { rerender } = renderUI(search(''))
+
+		const field = screen.getByRole<HTMLInputElement>('searchbox')
+
+		await clock.user.type(field, 'al')
+
+		await clock.advance(GRID_SEARCH_DEBOUNCE_MS)
+
+		await clock.user.type(field, 'i')
+
+		await clock.advance(GRID_SEARCH_DEBOUNCE_MS)
+
+		await clock.user.type(field, 'c')
+
+		// The owner settles the first query while the reader types on.
+		rerender(search('al'))
+
+		expect(field.value).toBe('alic')
+
+		rerender(search('ali'))
+
+		expect(field.value).toBe('alic')
+
+		await clock.advance(GRID_SEARCH_DEBOUNCE_MS)
+
+		expect(onValueChange.mock.calls.map(([query]) => query)).toEqual(['al', 'ali', 'alic'])
+
+		// Each echo came, so a value that the field did not send is a reset.
+		rerender(search('alic'))
+
+		rerender(search('al'))
+
+		expect(field.value).toBe('al')
+	})
+
+	it('shows a query of the owner that the field sent and cleared before it settled', async ({
+		clock,
+	}) => {
+		let setQuery: (next: string) => void = () => {}
+
+		function Owner() {
+			const [value, setValue] = useState('')
+
+			setQuery = setValue
+
+			return (
+				<Grid
+					columns={columns}
+					rows={rows}
+					getKey={getKey}
+					search={{ value, onValueChange: setValue }}
+				/>
+			)
+		}
+
+		renderUI(<Owner />)
+
+		const field = screen.getByRole<HTMLInputElement>('searchbox')
+
+		await clock.user.type(field, 'al')
+
+		// Both queries go in one batch, so the owner never holds the first one.
+		act(() => {
+			fireEvent.keyDown(field, { key: 'Enter' })
+
+			fireEvent.change(field, { target: { value: '' } })
+		})
+
+		expect(field.value).toBe('')
+
+		act(() => setQuery('al'))
+
+		expect(field.value).toBe('al')
 	})
 
 	it('applies a cleared query immediately, recovering the hidden rows', async ({ clock }) => {

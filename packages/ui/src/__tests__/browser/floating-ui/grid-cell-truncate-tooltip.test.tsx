@@ -60,6 +60,46 @@ describe('grid cell truncation tooltip (real browser)', () => {
 		expect(tip).toHaveTextContent(longName)
 	})
 
+	it('keeps the keyboard focus on a clipped link, and reveals the cell on a later hover', async () => {
+		const linkRows: Row[] = [
+			{ id: 1, name: `First ${longName}` },
+			{ id: 2, name: `Second ${longName}` },
+		]
+
+		renderUI(
+			<Grid
+				resizable
+				columns={[{ ...nameColumn, cell: (row) => <a href={`#${row.id}`}>{row.name}</a> }]}
+				columnSizing={narrow}
+				rows={linkRows}
+				getKey={getKey}
+			/>,
+		)
+
+		const [first, second] = screen.getAllByRole('link') as [HTMLElement, HTMLElement]
+
+		// The header has controls ahead of the links, so the focus walks to the first link.
+		for (let step = 0; step < 6 && document.activeElement !== first; step++) {
+			await userEvent.tab()
+
+			await frames(2)
+		}
+
+		expect(document.activeElement).toBe(first)
+
+		await userEvent.tab()
+
+		await frames(2)
+
+		expect(document.activeElement).toBe(second)
+
+		await userEvent.hover(first)
+
+		expect(await screen.findByRole('tooltip')).toHaveTextContent(`First ${longName}`)
+
+		expect(document.activeElement).toBe(second)
+	})
+
 	it('supersedes the tooltip content with a cellTooltip node', async () => {
 		renderUI(
 			<Grid

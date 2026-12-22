@@ -3,7 +3,7 @@ import { Profiler } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { GridCellClickContext, GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
-import { act, fireEvent, renderUI, screen, setupUser } from '../helpers'
+import { act, fireEvent, getSlot, renderUI, screen, setupUser } from '../helpers'
 
 type Row = { id: number; name: string; role: string }
 
@@ -85,6 +85,49 @@ describe('Grid navigable cursor', () => {
 		fireEvent.focus(grid)
 
 		expect(grid).not.toHaveAttribute('aria-activedescendant')
+	})
+
+	it('runs a tableProps capture handler of the pointer beside the one of the cursor', () => {
+		const onPointerDownCapture = vi.fn()
+
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				navigable
+				tableProps={{ onPointerDownCapture }}
+			/>,
+		)
+
+		fireEvent.pointerDown(screen.getAllByRole('columnheader')[0] as HTMLElement)
+
+		expect(onPointerDownCapture).toHaveBeenCalledOnce()
+	})
+
+	it('clears a focus from the sticky chrome when the caller prevents the default', () => {
+		renderUI(
+			<Grid
+				columns={[
+					{ id: 'name', title: 'Name', cell: (row) => <button type="button">{row.name}</button> },
+				]}
+				rows={rows}
+				getKey={getKey}
+				header={{ position: 'sticky' }}
+				tableProps={{ onFocus: (event) => event.preventDefault() }}
+			/>,
+		)
+
+		const scroller = getSlot(document.body, 'grid-scroll')
+
+		const control = screen.getByRole('button', { name: 'Alice' })
+
+		// jsdom has no layout. The box of the control is below the scroll region.
+		control.getBoundingClientRect = () => new DOMRect(0, 40, 10, 10)
+
+		fireEvent.focus(control)
+
+		expect(scroller.scrollTop).toBeGreaterThan(0)
 	})
 
 	it('marks the data cells as gridcells', () => {

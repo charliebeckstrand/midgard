@@ -7,6 +7,7 @@ import { isDataColumn } from '../grid-column/data'
 import { isManualPagination } from '../grid-pagination-utilities'
 import type { PinSide } from '../grid-pin/overrides'
 import type { GridSortState } from '../grid-sort/state'
+import { sameColumn } from '../grid-sort/state'
 import type { GridColumnPinning } from '../grid-table/pinning-view'
 
 /** Resolved master-detail state for the flat body. @internal */
@@ -194,7 +195,7 @@ export function manualGroupSortDirection(args: {
 }): GridSortState['direction'] | null {
 	if (!args.active) return null
 
-	return args.sort.find((entry) => entry.column === args.grouping)?.direction ?? null
+	return args.sort.find((entry) => sameColumn(entry.column, args.grouping))?.direction ?? null
 }
 
 /**

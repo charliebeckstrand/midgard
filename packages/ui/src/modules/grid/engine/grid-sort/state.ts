@@ -8,6 +8,17 @@ export type GridSortState = {
 export const EMPTY_SORT: GridSortState[] = []
 
 /**
+ * Whether two column ids name one column. An id compares by its text, as the
+ * row sort reads it, because a sort that a URL restores holds a number id as
+ * text.
+ *
+ * @internal
+ */
+export function sameColumn(a: string | number | null, b: string | number | null): boolean {
+	return String(a) === String(b)
+}
+
+/**
  * Next sort list after cycling `column`. A Shift-click (`additive`) folds the
  * column into the existing sort, and keeps the others in their priority order.
  * It appends the column ascending, flips it to descending, then drops it. A
@@ -24,16 +35,18 @@ export function nextSort(
 	additive: boolean,
 	cycle: 'tri-state' | 'toggle' = 'tri-state',
 ): GridSortState[] {
-	const existing = sort.find((entry) => entry.column === column)
+	const existing = sort.find((entry) => sameColumn(entry.column, column))
 
 	if (additive) {
 		if (!existing) return [...sort, { column, direction: 'asc' }]
 
 		if (existing.direction === 'asc') {
-			return sort.map((entry) => (entry.column === column ? { column, direction: 'desc' } : entry))
+			return sort.map((entry) =>
+				sameColumn(entry.column, column) ? { column, direction: 'desc' } : entry,
+			)
 		}
 
-		return sort.filter((entry) => entry.column !== column)
+		return sort.filter((entry) => !sameColumn(entry.column, column))
 	}
 
 	// Cycling applies only when this column is already the sole sort; otherwise a
@@ -67,7 +80,11 @@ export function sameSorts(a: GridSortState[], b: GridSortState[]): boolean {
 	return a.every((entry, index) => {
 		const other = b[index]
 
-		return entry.column === other?.column && entry.direction === other.direction
+		return (
+			other !== undefined &&
+			sameColumn(entry.column, other.column) &&
+			entry.direction === other.direction
+		)
 	})
 }
 
@@ -86,7 +103,7 @@ export function columnSort(
 	direction: GridSortState['direction'] | undefined
 	priority: number | undefined
 } {
-	const index = sort.findIndex((entry) => entry.column === columnId)
+	const index = sort.findIndex((entry) => sameColumn(entry.column, columnId))
 
 	if (index === -1) return { direction: undefined, priority: undefined }
 
