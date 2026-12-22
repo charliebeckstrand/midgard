@@ -1,6 +1,6 @@
 import { devices } from 'playwright'
 import { describe, inject, it } from 'vitest'
-import { STYLED } from '../../../scripts/docs/probes'
+import { CONTENT_HYDRATED, STYLED } from '../../../scripts/docs/probes'
 import { launchChromium } from './helpers/chromium'
 
 // The index rail of the docs sidebar (`docs/app/index-rail/`) in the build:
@@ -105,6 +105,10 @@ describe('the index rail of the docs build', () => {
 		await tab.goto(`${origin}/button`)
 
 		await tab.waitForFunction(STYLED)
+
+		// React does not send `pointerenter` to an element when the mouse comes to
+		// it from an example that has not hydrated.
+		await tab.waitForFunction(CONTENT_HYDRATED)
 
 		// A mouse that comes onto the start edge opens the sheet.
 		await tab.mouse.move(600, 150)

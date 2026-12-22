@@ -23,7 +23,8 @@ import { formatLiteral, formatValue } from '../names.ts'
 import { FIELDS_ATTRIBUTE } from '../picks-marks.ts'
 import { useRenderedSearch } from '../use-rendered-search.ts'
 import type { FrameOptions } from './example.tsx'
-import { ExampleFrame, getMeta } from './example.tsx'
+import { Frame, getMeta } from './example.tsx'
+import { ExampleIsland } from './example-island.tsx'
 import type { PickerOption } from './example-picker.tsx'
 import { ExamplePicker, FieldLabel } from './example-picker.tsx'
 import type { ChoiceField, Field, FreeField, Value, Values } from './example-playground-fields.ts'
@@ -506,50 +507,7 @@ function FieldPicker({
 	)
 }
 
-/**
- * The playground of a page: the default export of its `playground.tsx`, with
- * a field for each prop of its component whose type is a union of literals.
- * A responsive prop gets a field of its values too, and a default for each
- * breakpoint, such as `{ initial: 'vertical', sm: 'horizontal' }`, is the
- * first option of the field. That option reads "Adaptive", and describes the
- * rule under its label.
- * A number prop with a number as its default, such as `max`, gets a number
- * field, and `free` names more props that get a text or a number field.
- * A prop with a `default` partner, such as `open` with `defaultOpen`, is a
- * controlled state and gets no field, because a field would hold the instance
- * at the value of the field. The playground file gives the first state with
- * the partner, such as a `defaultValue`.
- * `start` gives a choice field a first value that is not its default, so the
- * instance can open in a state that shows the prop, such as a Flex with a gap.
- * `ranges` gives a number field a `min` or a `max` that suits the page.
- * The fields drive this one instance. "Show code" shows the file with the values
- * that are not the defaults as attributes. The address of the page holds each
- * value that the reader changes, as `?variant=outline`, so a link to that
- * address opens the playground in the same state. While a field is not at its
- * start, the line of the title has a Reset, which puts each field back.
- * A playground can take a prop of a part out of its props and give it to the
- * part, as `{ animate, ...props }` gives `<TabContents animate={animate}>`.
- * The field of that prop comes from the API data of the part, and "Show code"
- * shows its value on the part. The field of a prop with a
- * `@media` tag shows only on the kind of device that the tag names, because
- * the prop has no effect on other devices.
- *
- * @example
- * import api from 'virtual:docs/api/components/button'
- * import ButtonPlayground from './playground.tsx'
- *
- * <ExamplePlayground of={ButtonPlayground} api={api} />
- */
-export function ExamplePlayground<P extends object>({
-	of,
-	api,
-	omit = [],
-	values: given = {},
-	free = {},
-	start = {},
-	ranges = {},
-	...options
-}: FrameOptions & {
+type PlaygroundProps<P extends object> = FrameOptions & {
 	/**
 	 * The default export of the playground module. It types its props as the
 	 * props of its component and of the prop of each part, and the fields give
@@ -588,7 +546,60 @@ export function ExamplePlayground<P extends object>({
 	 * that leaves a value to an example.
 	 */
 	ranges?: { readonly [K in keyof P & string]?: Range }
-}) {
+}
+
+/**
+ * The playground of a page: the default export of its `playground.tsx`, with
+ * a field for each prop of its component whose type is a union of literals.
+ * A responsive prop gets a field of its values too, and a default for each
+ * breakpoint, such as `{ initial: 'vertical', sm: 'horizontal' }`, is the
+ * first option of the field. That option reads "Adaptive", and describes the
+ * rule under its label.
+ * A number prop with a number as its default, such as `max`, gets a number
+ * field, and `free` names more props that get a text or a number field.
+ * A prop with a `default` partner, such as `open` with `defaultOpen`, is a
+ * controlled state and gets no field, because a field would hold the instance
+ * at the value of the field. The playground file gives the first state with
+ * the partner, such as a `defaultValue`.
+ * `start` gives a choice field a first value that is not its default, so the
+ * instance can open in a state that shows the prop, such as a Flex with a gap.
+ * `ranges` gives a number field a `min` or a `max` that suits the page.
+ * The fields drive this one instance. "Show code" shows the file with the values
+ * that are not the defaults as attributes. The address of the page holds each
+ * value that the reader changes, as `?variant=outline`, so a link to that
+ * address opens the playground in the same state. While a field is not at its
+ * start, the line of the title has a Reset, which puts each field back.
+ * A playground can take a prop of a part out of its props and give it to the
+ * part, as `{ animate, ...props }` gives `<TabContents animate={animate}>`.
+ * The field of that prop comes from the API data of the part, and "Show code"
+ * shows its value on the part. The field of a prop with a
+ * `@media` tag shows only on the kind of device that the tag names, because
+ * the prop has no effect on other devices.
+ *
+ * @example
+ * import api from 'virtual:docs/api/components/button'
+ * import ButtonPlayground from './playground.tsx'
+ *
+ * <ExamplePlayground of={ButtonPlayground} api={api} />
+ */
+export function ExamplePlayground<P extends object>(props: PlaygroundProps<P>) {
+	return (
+		<ExampleIsland>
+			<Playground {...props} />
+		</ExampleIsland>
+	)
+}
+
+function Playground<P extends object>({
+	of,
+	api,
+	omit = [],
+	values: given = {},
+	free = {},
+	start = {},
+	ranges = {},
+	...options
+}: PlaygroundProps<P>) {
 	const meta = getMeta(of)
 
 	// The fields give each prop from the API data of the component or of a
@@ -646,7 +657,7 @@ export function ExamplePlayground<P extends object>({
 	const intl = useIntl()
 
 	return (
-		<ExampleFrame
+		<Frame
 			meta={meta}
 			print={(code) => printCode(code, props)}
 			{...options}
@@ -697,6 +708,6 @@ export function ExamplePlayground<P extends object>({
 			}
 		>
 			<Instance {...props} />
-		</ExampleFrame>
+		</Frame>
 	)
 }
