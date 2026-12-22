@@ -7,7 +7,8 @@ import { animationNames } from '../helpers/animation-names'
  * Real-browser check of the loading indicators for a reader who asks for
  * reduced motion (WCAG 2.3.3). The spin and the pulse are behind `motion-safe:`,
  * so the spinner rests as a static glyph, each dot and each grid cell rests
- * steady, and the rings of the ripple rest as one full ring.
+ * steady, and the rings of the ripple rest as one full ring. The
+ * hue of the `aurora` color holds still.
  * `loading-motion.test.tsx` of the `browser` instance holds the animations for
  * full motion.
  */
@@ -50,4 +51,17 @@ describe('loading indicators under reduced motion (real browser)', () => {
 
 		expect(rings.flatMap(animationNames)).toEqual([])
 	})
+
+	it.each(['spinner', 'dots', 'grid', 'ripple'] as const)(
+		'holds the hue of an aurora %s still, and keeps its color',
+		(variant) => {
+			const { container } = renderUI(<Loading variant={variant} color="aurora" />)
+
+			const root = getSlot(container, `loading-${variant}`)
+
+			expect(animationNames(root)).toEqual([])
+
+			expect(getComputedStyle(root).color).toMatch(/^oklch\(/)
+		},
+	)
 })
