@@ -12,11 +12,19 @@ const { css } = ugoki
 /**
  * Indicator color. Resolves to a `text-*` class; dots and grid cells
  * (`bg-current`) and the strokes of the spinner and the ripple
- * (`currentColor`) inherit it. Each color uses the `zu.marker` shade, which
- * clears non-text 3:1 on the page. `current` inherits the surrounding text
- * color.
+ * (`currentColor`) inherit it. Each palette color uses the `zu.marker` shade,
+ * which clears non-text 3:1 on the page. `current` inherits the surrounding text
+ * color. `aurora` turns its hue through the spectrum, as the ring of the `aurora`
+ * Focus setting does, and each hue clears 3:1 (`loading-contrast.test.ts`).
  */
-const color = { current: 'text-current', ...marker }
+const color = {
+	current: 'text-current',
+	...marker,
+	aurora: [
+		'text-[oklch(0.55_0.2_var(--focus-hue))] dark:text-[oklch(0.7_0.16_var(--focus-hue))]',
+		'motion-safe:animate-[var(--animate-focus-hue)]',
+	],
+}
 
 /**
  * The box of each variant. Each box except `dots` takes the icon ramp, so the
@@ -56,12 +64,24 @@ const ring = { base: ['origin-center [transform-box:fill-box] motion-safe:animat
 /**
  * Each animation is `motion-safe:`-gated (WCAG 2.3.3). Under
  * `prefers-reduced-motion`, the spinner rests as a static arc, each dot and
- * each cell rests steady, and the rings rest as one full ring.
+ * each cell rests steady, the rings rest as one full ring, and the hue of
+ * `aurora` holds still.
  */
 export const k = defineKata({
 	base: 'shrink-0',
 	variant,
 	color,
+	// The spin and the turn of the hue run on one element, and one `animate-*`
+	// class sets the whole `animation`, so one class runs the two. It replaces the
+	// class of each axis, because `twMerge` knows `animate-spin` and an
+	// `animate-[...]` value, but not a name of ui, such as `animate-focus-hue`.
+	compound: [
+		{
+			variant: 'spinner',
+			color: 'aurora',
+			class: 'motion-safe:animate-[var(--animate-spin),var(--animate-focus-hue)]',
+		},
+	],
 	slots: { cell, dot, ring },
 	defaults: { variant: 'spinner', color: 'current' },
 })
@@ -76,7 +96,7 @@ export const scale = defineScale(dan.size.icon.base, dan.size.dot, dan.gap.dots)
 export type LoadingVariants = {
 	/** The shape of the indicator. @defaultValue 'spinner' */
 	variant?: VariantProps<typeof k>['variant']
-	/** The color of the indicator. `current` takes the color of the text around it. @defaultValue 'current' */
+	/** The color of the indicator. `current` takes the color of the text around it, and `aurora` turns its hue through the spectrum. @defaultValue 'current' */
 	color?: VariantProps<typeof k>['color']
 	/** The density step. Omit it to take the step of the nearest density scope. */
 	size?: ScaleStep<typeof scale>
