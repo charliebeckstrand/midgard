@@ -116,13 +116,12 @@ It does not re-run a dynamic workflow that GitHub manages, such as the default s
 A run that ended in `startup_failure` has no job, so the workflow re-runs all of that run.
 The token of the Claude GitHub app cannot re-run a job, but it can send a dispatch.
 
-The `Security alerts` workflow (`security-alerts.yml`) writes the open code scanning, secret scanning, and Dependabot alerts to the log of its job.
+The `Security alerts` workflow (`security-alerts.yml`) writes the count of the open code scanning, secret scanning, and Dependabot alerts to the log of its job, by severity.
 A `security-alerts` repository dispatch or a manual start runs it.
 It reads them with the `SECURITY_ALERTS_TOKEN` secret, a fine-grained token of the owner with only read access to the three kinds of alert.
 A cloud session cannot read the alerts itself, because its proxy sends the token of the Claude GitHub app.
-The repository is public, so the job encrypts the report before it writes it to the log.
-Only the private key in the environment of the cloud sessions of the owner (`SECURITY_ALERTS_KEY`) decrypts it.
-The report gives the location of a secret, never its value.
+The repository is public, so the log gives only the counts, and no rule, path, or advisory.
+When a count is more than 0, the owner reads the alerts on the Security tab.
 
 The `Claude review` workflow (`claude-review.yml`) reviews a pull request when it opens, also as a draft, so the review runs next to the first CI run.
 A draft that becomes ready gets no second review.
