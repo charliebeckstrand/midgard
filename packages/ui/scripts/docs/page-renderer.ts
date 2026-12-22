@@ -119,7 +119,8 @@ export function createPageRenderer(bundle: string): PageRenderer {
 				.then((turn) => (turn ? run(target) : undefined))
 				.finally(() => count--)
 
-			last = Promise.allSettled([last, page])
+			// The queue keeps no page, because it holds each result for the next one.
+			last = Promise.allSettled([last, page]).then(noop)
 
 			return page
 		},

@@ -64,9 +64,9 @@ export function Layout({ children }: { children: ReactNode }) {
 // thus comes in a transition: in an urgent update, it would hold each urgent
 // commit of the page until the sheet loads. A navigation is a transition, so
 // React holds the next page until the sheet is ready. The dev server has no
-// critical CSS, so the sheet loads at once. The critical CSS holds the classes
-// of a page with no picks, so a page that the docs server rendered with picks
-// links the full sheet from the start.
+// critical CSS, so the sheet loads at once. The critical CSS holds only
+// the classes of a page with no picks. Thus a page that the docs server
+// rendered with picks links the full sheet from the start.
 function Stylesheet() {
 	const search = useRenderedSearch()
 

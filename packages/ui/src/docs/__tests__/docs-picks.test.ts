@@ -2,14 +2,20 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createPageRenderer } from '../../../scripts/docs/page-renderer.ts'
 import { readPagePicks, withRenderedBody } from '../../../scripts/docs/picks.ts'
 import { serveDocs } from '../../../scripts/docs/server.ts'
 
 // The docs server renders a page with the picks of its address, so the first
-// paint shows them. An address can ask for any page, so a render that fails, is
+// paint shows them. An address can ask for any page. Thus a render that fails, is
 // slow, or is large gives the page of the build, and the server continues.
+
+// A poll waits for the start of a worker, which is slow on a busy machine. The
+// time of a case holds each of its polls.
+const POLL = { timeout: 10_000 }
+
+vi.setConfig({ testTimeout: 30_000 })
 
 /** The page of the build: each field is at its start, and the head has the critical CSS. */
 const PAGE =
@@ -108,11 +114,11 @@ describe('createPageRenderer', () => {
 			const page = () => renderer.renderPage('/button?size=lg')
 
 			// A worker that still starts gives no page, so each poll waits for its start.
-			await expect.poll(page).toContain('/button?size=lg')
+			await expect.poll(page, POLL).toContain('/button?size=lg')
 
 			expect(await renderer.renderPage(`/button?label=${label}`)).toBeUndefined()
 
-			await expect.poll(page).toContain('/button?size=lg')
+			await expect.poll(page, POLL).toContain('/button?size=lg')
 		},
 	)
 
@@ -121,15 +127,19 @@ describe('createPageRenderer', () => {
 
 		onTestFinished(() => renderer.close())
 
-		await expect.poll(() => renderer.renderPage('/button')).toBeDefined()
+		await expect.poll(() => renderer.renderPage('/button'), POLL).toBeDefined()
 
-		// The slow page uses the whole time of the page after it.
+		// The wait of the next page starts before the render of the slow page, so it ends first.
+		const ended: string[] = []
+
 		const [slow, next] = await Promise.all([
-			renderer.renderPage('/button?label=slow'),
-			renderer.renderPage('/button?size=lg'),
+			renderer.renderPage('/button?label=slow').finally(() => ended.push('slow')),
+			renderer.renderPage('/button?size=lg').finally(() => ended.push('next')),
 		])
 
 		expect([slow, next]).toEqual([undefined, undefined])
+
+		expect(ended).toEqual(['next', 'slow'])
 	})
 
 	it('gives no page past its limit of pages', async () => {
@@ -137,7 +147,7 @@ describe('createPageRenderer', () => {
 
 		onTestFinished(() => renderer.close())
 
-		await expect.poll(() => renderer.renderPage('/button')).toBeDefined()
+		await expect.poll(() => renderer.renderPage('/button'), POLL).toBeDefined()
 
 		const pages = await Promise.all(
 			Array.from({ length: 9 }, (_, index) => renderer.renderPage(`/button?count=${index}`)),
@@ -181,7 +191,7 @@ describe('a page with picks', () => {
 
 		// The worker can still start at the first request, which then gets the page of the build.
 		await expect
-			.poll(async () => (await read('/button?variant=outline&debug')).html)
+			.poll(async () => (await read('/button?variant=outline&debug')).html, POLL)
 			.toContain('<body>/button?variant=outline</body>')
 
 		const outline = await read('/button?variant=outline', { cookie: 'theme=dark' })

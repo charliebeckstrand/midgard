@@ -652,8 +652,8 @@ export function ExamplePlayground<P extends object>({
 
 	// The address holds the picks (`example-playground-search.ts`). The docs
 	// server renders them, so the first paint shows them. On a host that serves
-	// the build as it is, the hydration render gives each field its start, and
-	// the picks show in the next render (`useRenderedSearch`).
+	// the build as it is, the hydration render gives each field its start. The
+	// picks then show in the next render (`useRenderedSearch`).
 	// A pick goes in state for the entry of the history that shows, so the
 	// field shows each key at once. A navigation of the router, such as Back
 	// or a link to this page, shows another entry, with a key of its own, so

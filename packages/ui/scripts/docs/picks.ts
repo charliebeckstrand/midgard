@@ -35,7 +35,7 @@ const pageFields = new Map<string, Promise<readonly string[]>>()
  * such as `?variant=outline`, or an empty string with no picks. Only the names
  * of the fields of the page count, in the order of the fields. Thus an unknown
  * parameter, such as `?debug`, costs no render and no space in the cache. A
- * page with a number past {@link MAX_NUMBER} has no picks here, so the reader
+ * page with a number past {@link MAX_NUMBER} has no picks here. The reader then
  * gets the page of the build, and the picks show after hydration.
  */
 export async function readPagePicks(file: string, target: string): Promise<string> {
@@ -76,7 +76,7 @@ const STYLESHEET = /<link rel="stylesheet"[^>]*>/g
  * The HTML of the page `built` of the build, with the body of `rendered`, the
  * same page with picks. The build adds the critical CSS, the font files, and
  * the import map to the head of its page, so that head stays. The critical CSS
- * holds only the classes of the page with no picks, so the head also gets the
+ * holds only the classes of the page with no picks. Thus the head also gets the
  * link of `rendered` to the full stylesheet (`src/docs/app/root.tsx`).
  */
 export function withRenderedBody(built: string, rendered: string): string {
@@ -90,7 +90,7 @@ export function withRenderedBody(built: string, rendered: string): string {
 }
 
 // The bodies of the pages with picks, apart from the bodies of the build
-// (`readBody`). Each new text in an address gives a new body, so a flood of
+// (`readBody`). Each new text in an address gives a new body. Thus a flood of
 // them cannot drop a page of the build from the memory of the server.
 const bodies = bodyCache(8 * 2 ** 20)
 

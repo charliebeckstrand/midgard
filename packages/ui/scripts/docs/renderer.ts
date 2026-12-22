@@ -1,11 +1,10 @@
 /**
  * The worker process that renders a page of the docs for the docs server
- * (`page-renderer.ts`). It loads the server bundle of the docs build, whose
- * path is the argument of the process. The first message tells that the bundle
+ * (`page-renderer.ts`). It loads the server bundle of the docs build. The path
+ * of the bundle is the argument of the process. The first message tells that the bundle
  * is ready. Then each message is a path with its search, such as
- * `/button?variant=outline`, and the answer is the HTML of the page, or `null`
- * when the page does not render or is too large. The process ends with the
- * server.
+ * `/button?variant=outline`. The answer is the HTML of the page, or `null` when
+ * the page does not render or is too large. The process ends with the server.
  */
 
 import { pathToFileURL } from 'node:url'
