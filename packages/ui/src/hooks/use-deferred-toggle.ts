@@ -1,8 +1,8 @@
 'use client'
 
-import { toggleListItem } from '../utilities/toggle-item'
 import { useFrozenOnClose } from './use-frozen-on-close'
 import { useStableEvent } from './use-stable-event'
+import { useToggleOrder } from './use-toggle-order'
 
 /**
  * Options for {@link useDeferredToggle}: the selection mode, the value and its setter, and the open state that ends the freeze.
@@ -10,7 +10,7 @@ import { useStableEvent } from './use-stable-event'
  * @internal
  */
 export type DeferredToggleOptions<T> = {
-	/** Multi-select mode: the held value is an array and toggling adds / removes entries. */
+	/** Multi-select mode: the held value is an array and toggling adds / removes entries. An entry that comes back goes to its place, and a new one goes last. */
 	multiple: boolean
 	/** Single-select mode: toggling the active value clears the selection. Ignored when `multiple` is true. */
 	nullable: boolean
@@ -54,13 +54,20 @@ export function useDeferredToggle<T>({
 	setValue,
 	open,
 }: DeferredToggleOptions<T>) {
+	// A value that is selected again goes back to its place.
+	const addInOrder = useToggleOrder(multiple && Array.isArray(value) ? value : undefined)
+
 	// A stable event: by default `nullable` follows the value, so a callback that
 	// held it changed identity on the first selection, and each option of the
 	// host then rendered again for a new `onSelect`.
 	const toggle = useStableEvent((newValue: T) => {
 		setValue((prev) => {
 			if (multiple) {
-				return toggleListItem(Array.isArray(prev) ? (prev as T[]) : [], newValue)
+				const list = Array.isArray(prev) ? (prev as T[]) : []
+
+				return list.includes(newValue)
+					? list.filter((entry) => entry !== newValue)
+					: addInOrder(list, newValue)
 			}
 
 			if (nullable && prev === newValue) return undefined

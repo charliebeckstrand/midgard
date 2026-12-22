@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
 	contentBodyRules,
 	legendBeforeFit,
+	stackedLegendRows,
 } from '../../modules/chart/engine/chart-legend/fit-rules'
 import type { ChartLegendItem } from '../../modules/chart/engine/chart-legend/legend'
 
@@ -44,5 +45,46 @@ describe('contentBodyRules', () => {
 		expect(rules).toContain('479.5px')
 
 		expect(rules).not.toContain('480px')
+	})
+})
+
+describe('stackedLegendRows', () => {
+	it('counts the rows that the switches take at each width', () => {
+		const rowsAt = stackedLegendRows(ITEMS)
+
+		expect(rowsAt(600, 2)).toBe(1)
+
+		expect(rowsAt(150, 3)).toBe(2)
+
+		expect(rowsAt(60, 5)).toBe(3)
+	})
+
+	it('stops at the cap', () => {
+		expect(stackedLegendRows(ITEMS)(60, 2)).toBe(2)
+	})
+
+	it('keeps the room of a readout in each switch', () => {
+		const read = ITEMS.map((item) => ({ ...item, detail: '1' }))
+
+		expect(stackedLegendRows(read)(300, 3)).toBe(1)
+
+		expect(stackedLegendRows(read, ['1,000'])(300, 3)).toBe(2)
+	})
+
+	it('keeps one row with no legend, and with a name that the table does not know', () => {
+		expect(stackedLegendRows(null)(60, 3)).toBe(1)
+
+		const unknown = ITEMS.map((item) => ({ ...item, label: '売上高' }))
+
+		expect(stackedLegendRows(unknown)(60, 3)).toBe(1)
+	})
+
+	it('fills the cap with more switches than the server cuts', () => {
+		const many = Array.from(
+			{ length: 65 },
+			(_, index) => ({ ...ITEMS[0], index }) as ChartLegendItem,
+		)
+
+		expect(stackedLegendRows(many)(10_000, 4)).toBe(4)
 	})
 })

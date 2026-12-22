@@ -234,7 +234,7 @@ export function TreeItemContent({
 					</span>
 				)}
 				{icon && <Icon icon={icon} />}
-				<span ref={labelRef} id={labelId} className={slots.label}>
+				<span ref={labelRef} id={labelId} data-slot="tree-item-label" className={slots.label}>
 					{label}
 				</span>
 				{hasSuffix && (

@@ -10,10 +10,9 @@ import { NEW_ROW_INDEX } from './engine/grid-cursor/position'
 import type { GridPasteCell } from './engine/grid-edit/commit'
 import type { EditorKind, GridKeyPress } from './engine/grid-edit/utilities'
 import {
+	cellKind,
 	cellRefAt,
-	draftKind,
 	fieldValue,
-	inferEditorKind,
 	isColumnEditable,
 	readKeyPress,
 	seedFromKey,
@@ -354,6 +353,8 @@ export function useGridEditCursor<T>({
 			let seed: ReturnType<typeof typedSeed> | undefined
 
 			if (!opensBare) {
+				const { columnKind } = editing.session
+
 				const row = rowsRef.current[active.row]
 
 				const rowKey = rowKeysRef.current[active.row]
@@ -366,13 +367,11 @@ export function useGridEditCursor<T>({
 					press,
 					column,
 					slot
-						? editing.newRow.editorKind
+						? columnKind
 						: (col) => {
 								if (row == null || rowKey === undefined) return null
 
-								return (
-									draftKind(readDraft(rowKey, col.id), col) ?? inferEditorKind(fieldValue(row, col))
-								)
+								return cellKind(readDraft(rowKey, col.id), fieldValue(row, col), col, columnKind)
 							},
 				)
 			}

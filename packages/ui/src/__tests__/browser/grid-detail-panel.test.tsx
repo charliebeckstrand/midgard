@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import type { GridColumn, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
+import { DensityProvider } from '../../providers/density'
 import { getSlot, present, renderUI, screen, waitFor } from '../helpers'
 
 /**
@@ -65,6 +66,20 @@ describe('grid detail panel (real browser)', () => {
 		await userEvent.click(screen.getByRole('button', { name: 'Close' }))
 
 		await waitFor(() => expect(screen.getByRole('grid', { name: 'People' })).toHaveFocus())
+	})
+
+	it('insets the panel by the density of the grid', () => {
+		renderUI(
+			<DensityProvider density="compact">
+				<ClosableGrid />
+			</DensityProvider>,
+		)
+
+		const close = screen.getByRole('button', { name: 'Close' })
+
+		const panel = present(close.parentElement, 'the panel')
+
+		expect(Number.parseFloat(getComputedStyle(panel).paddingLeft)).toBeLessThan(12)
 	})
 
 	it('scrolls a wide grid in the panel of a grid with a sticky header', () => {

@@ -29,7 +29,7 @@ import { k } from '../../recipes/kata/grid'
 import type { GridEditingSession, GridSettleControls as SettleControls } from './context'
 import { useGridCellEditing } from './context'
 import { columnLabel } from './engine/grid-column/label'
-import type { EditorKind, GridDraftKey } from './engine/grid-edit/utilities'
+import type { GridDraftKey } from './engine/grid-edit/utilities'
 import { NEW_ROW_KEY, findEditorControl, isBlankDraft } from './engine/grid-edit/utilities'
 import { gridMessages } from './engine/grid-messages'
 import { spokenRowNumber } from './engine/grid-row/shell'
@@ -49,8 +49,6 @@ type GridCellEditorProps<T> = {
 	rowKey: GridDraftKey
 	row: T
 	column: GridColumn<T>
-	/** The editor to infer, where the row holds no value to infer it from, as in the new-row slot. */
-	kind?: EditorKind
 	/** Whether the editor of this column of the new-row slot takes focus now. */
 	claimSlot?: (columnId: string | number) => boolean
 	/**
@@ -205,7 +203,7 @@ function GridSettleControls({
  * (see {@link useGridEditDraft}). The session owns the draft, so an unmount
  * neither commits nor drops it. The grid stays unrendered as the user types.
  * Renders the column's {@link GridColumn.editCell} slot, or the editor inferred
- * from the cell value's primitive type. A failed `validate` rings the editor and shows the
+ * from the primitive type of the cell value, else of its column. A failed `validate` rings the editor and shows the
  * message beneath the cell; Escape reverts the cell. A draft that an async
  * commit refused shows its error on the same surface, until the next edit.
  *
@@ -232,7 +230,6 @@ export function GridCellEditor<T>({
 	managed,
 	settle,
 	held,
-	kind,
 	claimSlot,
 	rest,
 	readRow,
@@ -245,17 +242,10 @@ export function GridCellEditor<T>({
 
 	const newRow = dataKey === null
 
-	const {
-		draft,
-		kind: editorKind,
-		refused,
-		update,
-		cancel,
-	} = useGridEditDraft({
+	const { draft, kind, refused, update, cancel } = useGridEditDraft({
 		rowKey,
 		row,
 		column,
-		kind,
 		readEntry: () => (dataKey === null ? undefined : entrySeed(dataKey, column.id)),
 		stageDraft,
 		unstageDraft,
@@ -427,7 +417,7 @@ export function GridCellEditor<T>({
 			onSettle={(outcome) => dataKey !== null && endSession(dataKey, outcome, column.id)}
 		>
 			<GridEditInputs
-				kind={editorKind}
+				kind={kind}
 				editCell={column.editCell}
 				row={row}
 				draft={draft}
@@ -439,7 +429,6 @@ export function GridCellEditor<T>({
 				errorId={errorId}
 				required={column.required}
 				managed={managed}
-				unset={newRow}
 				entered={entered}
 			/>
 		</GridEditHost>

@@ -12,6 +12,7 @@ import {
 	screen,
 	setupUser,
 } from '../helpers'
+import type { StubWebAudio } from '../helpers/stub-web-audio'
 import { stubWebAudio } from '../helpers/stub-web-audio'
 
 /** Waits until the fetch, the decode, and each play that waits for them are done. */
@@ -387,6 +388,50 @@ describe('Audio', () => {
 
 		expect(screen.getByRole('slider', { name: 'Seek' })).toHaveAttribute('aria-readonly', 'true')
 	})
+
+	it.for([
+		{ name: 'does not decode', fail: (audio: StubWebAudio) => audio.failDecode() },
+		{ name: 'does not come from the server', fail: (audio: StubWebAudio) => audio.failFetch(404) },
+	])(
+		'says that the audio did not load when it $name, in place of the time',
+		async ({ fail }, { signal }) => {
+			fail(stubWebAudio(90))
+
+			const { rerender } = renderUI(<Audio src="/broken.m4a" />)
+
+			const group = screen.getByRole('group', { name: 'Audio player' })
+
+			expect(group).toHaveTextContent('0:00 / 0:00')
+
+			expect(screen.queryByRole('alert')).toBeNull()
+
+			await settle()
+
+			expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load this audio")
+
+			expect(group).not.toHaveTextContent('0:00')
+
+			// A press on Play fires `play` and `pause`, and the message stays.
+			await setupUser().click(screen.getByRole('button', { name: 'Play' }))
+
+			await settle()
+
+			expect(screen.getByRole('alert')).toBeInTheDocument()
+
+			signal.throwIfAborted()
+
+			// A new address loads, so the message goes at once.
+			stubWebAudio(90)
+
+			rerender(<Audio src="/story.m4a" />)
+
+			expect(screen.queryByRole('alert')).toBeNull()
+
+			await settle()
+
+			expect(group).toHaveTextContent('0:00 / 1:30')
+		},
+	)
 
 	it('sets the playback audio session before it makes the context, so the silent switch of iOS does not mute it', async () => {
 		const session = { type: 'auto' }

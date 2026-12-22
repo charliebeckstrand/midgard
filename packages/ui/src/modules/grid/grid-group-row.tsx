@@ -11,7 +11,7 @@ import { pinnedSpanProps } from './engine/grid-pin/styles'
 import type { GridTreePlace, GridWindowRowProps } from './engine/grid-row/shell'
 import { treeRowProps } from './engine/grid-row/shell'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
-import { GridAggregateCells } from './grid-aggregate-cells'
+import { GridAggregateCells, GridLabelAggregate } from './grid-aggregate-cells'
 import type { GridGroupByOptions } from './grid-data-types'
 import { GridGroupDisclosure } from './grid-group-disclosure'
 import { GridNavCell } from './grid-nav-cell'
@@ -65,7 +65,8 @@ type GridGroupRowProps<T> = {
  * aggregated one, and each aggregated column carries the group's figure: from
  * `rows` for a client group, or from `headerRow`, the row of the backend, for a
  * server group. A collapsed group therefore still reads its totals off its
- * header. With `blank`, the figures show on the total row of the group. The
+ * header. A first column that aggregates shows its figure after the label. With
+ * `blank`, the figures show on the total row of the group. The
  * label span ends at a frozen boundary, so each cell over a frozen column
  * sticks with that column (see `aggregateLabelSpan`).
  *
@@ -135,6 +136,7 @@ function GridGroupRowImpl<T>({
 					expanded={expanded}
 					onToggle={() => onToggle(id)}
 				/>
+				{!blank && <GridLabelAggregate columns={columns} rows={rows} headerRow={headerRow} />}
 				<GridNavCell stop={navKey} />
 			</TableCell>
 

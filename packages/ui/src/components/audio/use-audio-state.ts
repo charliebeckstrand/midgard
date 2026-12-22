@@ -16,9 +16,11 @@ export type AudioState = {
 	time: number
 	/** The length of the audio in seconds, or `NaN` before it is decoded. */
 	duration: number
+	/** Whether the last load of the audio failed. */
+	failed: boolean
 }
 
-const INITIAL: AudioState = { paused: true, time: 0, duration: Number.NaN }
+const INITIAL: AudioState = { paused: true, time: 0, duration: Number.NaN, failed: false }
 
 /**
  * The state of `playback`, and `show`, which shows a new time before the
@@ -38,19 +40,39 @@ export function useAudioState(playback: AudioPlayback) {
 		// While the audio plays, the hook reads the time each frame, so the thumb
 		// moves smoothly.
 		const tick = () => {
-			setState({ paused: playback.paused, time: playback.currentTime, duration: playback.duration })
+			setState(({ failed }) => ({
+				paused: playback.paused,
+				time: playback.currentTime,
+				duration: playback.duration,
+				failed,
+			}))
 
 			if (!playback.paused) frame.set(tick)
 		}
+
+		// Each load fires `emptied` first, so a new load takes the failure away.
+		const setFailed = (failed: boolean) => () => setState((current) => ({ ...current, failed }))
+
+		const fail = setFailed(true)
+
+		const clear = setFailed(false)
 
 		tick()
 
 		for (const type of EVENTS) playback.addEventListener(type, tick)
 
+		playback.addEventListener('error', fail)
+
+		playback.addEventListener('emptied', clear)
+
 		return () => {
 			frame.clear()
 
 			for (const type of EVENTS) playback.removeEventListener(type, tick)
+
+			playback.removeEventListener('error', fail)
+
+			playback.removeEventListener('emptied', clear)
 		}
 	}, [playback, frame])
 

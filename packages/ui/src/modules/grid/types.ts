@@ -164,7 +164,10 @@ export type GridColumn<T> = {
 	 * data column with a `field` (or an {@link GridColumn.editCell} slot) is
 	 * editable. The editor the grid mounts is inferred from the field value's
 	 * primitive type (string → text, number → number, boolean → yes/no listbox).
-	 * The committed value flows out through {@link GridEditableOptions.onCommit}.
+	 * A cell with no value takes the type of the first value in the column. A
+	 * column that loses its last value keeps its type, and a column that never
+	 * had a value gets a text editor. The committed value flows out
+	 * through {@link GridEditableOptions.onCommit}.
 	 */
 	field?: keyof T
 	/**
@@ -228,8 +231,8 @@ export type GridColumn<T> = {
 	 * field and the row of the cell.
 	 *
 	 * Without it, the grid reads the text as the kind of the cell's current
-	 * value. An empty cell takes the kind of the first value of its column. A
-	 * number cell reads a number as sort reads it, or in the exponent form
+	 * value. An empty cell takes the kind of its column (see
+	 * {@link GridColumn.field}). A number cell reads a number as sort reads it, or in the exponent form
 	 * (`1e-7`). A yes/no cell reads `true`, `false`, `yes`, `no`, `1`, or `0`. A
 	 * `Date` cell reads an ISO date: `2026-11-30` as local midnight, or a date
 	 * with a time, as a copy writes it. A text cell takes the text. An empty text

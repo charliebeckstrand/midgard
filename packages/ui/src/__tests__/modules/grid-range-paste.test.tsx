@@ -373,6 +373,32 @@ describe('Grid range clear and cut', () => {
 		return setData.mock.calls[0]?.[1]
 	}
 
+	it('pastes a number into a column whose numbers were all cleared', () => {
+		const view = renderPasteGrid()
+
+		fireEvent.mouseDown(view.cell(0, 1))
+
+		fireEvent.mouseUp(view.cell(0, 1))
+
+		fireEvent.mouseDown(view.cell(2, 1), { shiftKey: true })
+
+		fireEvent.mouseUp(view.cell(2, 1))
+
+		fireEvent.keyDown(view.grid, { key: 'Delete' })
+
+		fireEvent.mouseDown(view.cell(0, 1))
+
+		fireEvent.mouseUp(view.cell(0, 1))
+
+		view.onCommit.mockClear()
+
+		view.paste('7')
+
+		expect(view.onCommit).toHaveBeenCalledExactlyOnceWith([
+			{ rowKey: 1, columnId: 'count', value: 7 },
+		])
+	})
+
 	it('clears each cell of the range on Delete, as a paste of empty text', async ({ clock }) => {
 		const view = renderPasteGrid()
 
@@ -675,6 +701,28 @@ describe('Grid paste past the last row', () => {
 		expect(liveRegion()).toHaveTextContent('4 cells pasted. 2 rows added')
 	})
 
+	it('adds a number to a column whose numbers were all cleared', async () => {
+		const onRowAdd = vi.fn()
+
+		const view = renderPasteGrid({ editable: { newRow: 'bottom', onRowAdd } })
+
+		fireEvent.mouseDown(at(0, 'count'))
+
+		fireEvent.mouseUp(at(0, 'count'))
+
+		fireEvent.mouseDown(at(2, 'count'), { shiftKey: true })
+
+		fireEvent.mouseUp(at(2, 'count'))
+
+		fireEvent.keyDown(view.grid, { key: 'Delete' })
+
+		fireEvent.mouseDown(at(2, 'name'))
+
+		await act(async () => view.paste('Xia\t7\nYan\t8'))
+
+		expect(onRowAdd).toHaveBeenCalledExactlyOnceWith({ name: 'Yan', count: 8 })
+	})
+
 	it('waits for each async add before the next line', async () => {
 		const settles: (() => void)[] = []
 
@@ -840,6 +888,7 @@ describe('Grid paste past the last row', () => {
 			useGridPasteRows({
 				position: 'bottom',
 				editSourceRef: { current: { rows, columns, getKey: (row: Row) => row.id, intl: intlEn } },
+				columnSample: () => undefined,
 				submitRow,
 				holdsEntry: () => false,
 				stageRow: vi.fn(),

@@ -139,7 +139,8 @@ export function formatAggregate(value: unknown, locale?: string): string {
  * The leading label span on an aggregate row: the visible columns before the
  * first aggregated one, where the "Total" (or group) label sits. The span is at
  * least one, so the label always has a cell, even when the first column
- * aggregates.
+ * aggregates. The label cell then also holds the figure of that column (see
+ * `GridLabelAggregate`).
  *
  * The span also ends at a frozen boundary. It covers only the columns on the
  * frozen edge of the first column, or only columns that scroll. The label cell

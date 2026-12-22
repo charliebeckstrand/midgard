@@ -71,6 +71,7 @@ Hooks export the option and return shapes consumers thread through their own pro
 | Hook | Summary |
 |---|---|
 | `useDeferredToggle` | Listbox/Combobox toggle logic; freezes the rendered selection through the panel's close animation. |
+| `useToggleOrder` | The order of the values that a multiple choice held, so a value that comes back goes to its place. |
 | `useSelectableValueChange` | Wraps `onValueChange` to drop the cleared (`null`) event in multi-select mode. |
 | `useOffcanvas` | Open state of an offcanvas panel, which closes when its `layout` turns `inline`. It also gives the layout at the viewport. |
 | `useEntryWindow` | The entry window of a group of marks: the `data-entry` attribute in which the CSS entry of each mark acts, until the entry lands. Each group of marks with a CSS entry uses it (CONVENTIONS §3.10). |

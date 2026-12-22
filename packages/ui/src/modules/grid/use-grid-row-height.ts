@@ -1,7 +1,7 @@
 'use client'
 
 import type { RefCallback } from 'react'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type { DensityStep } from '../../core/density/steps'
 import { useStableValue } from '../../hooks/use-stable-value'
 import { sameElements } from '../../utilities/same-elements'
@@ -26,13 +26,36 @@ type GridRowLayout = {
 }
 
 /**
+ * The largest difference in pixels between two rows of one height. The browser
+ * can snap the edges of a row to whole pixels, and the last row can have no
+ * border. @internal
+ */
+const ROW_TOLERANCE = 1
+
+/** A measured height, and the layout that it belongs to. @internal */
+type GridRowMeasure = { layout: readonly unknown[]; height: number }
+
+/**
+ * Whether a data row of the table differs in height from `height`. @internal
+ */
+function hasOtherHeight(table: HTMLTableElement, height: number): boolean {
+	for (const row of table.querySelectorAll<HTMLElement>(DATA_ROW)) {
+		if (Math.abs(row.offsetHeight - height) > ROW_TOLERANCE) return true
+	}
+
+	return false
+}
+
+/**
  * The measured height of one grid row, which is the row estimate of a windowed
  * grid.
  *
  * @param enabled - Whether the grid windows its rows. When it is false, the
  * hook measures nothing.
  * @param layout - What sets the height of a row. A change measures again.
+ * @param flat - Whether the body is flat, so its window assumes one row height.
  * @returns `rowHeight`, the height in pixels, or `null` until a row measures.
+ * `mixed` is whether a row of a flat body differed from `rowHeight`.
  * `measureRef` goes on the grid's `<table>`.
  * @remarks The stepped classes of the table set the height of a row of one
  * line, so no number in code copies them. While `rowHeight` is `null`, the
@@ -53,8 +76,8 @@ type GridRowLayout = {
  *
  * On a client mount, while the grid loads, and while each group is closed, no
  * data row is there. A `ResizeObserver` on the table thus waits for the first
- * data row that has a height at rest, and then stops. A row in a
- * `display: none` panel has none.
+ * data row that has a height at rest. A row in a `display: none` panel has
+ * none. In a grouped or master-detail body, the observer then stops.
  *
  * The height keeps its fraction, as under a root font size that is not 16px.
  * Each row outside the window repeats the error of a rounded height. The height
@@ -65,20 +88,40 @@ type GridRowLayout = {
  * one commit later. The window stays mounted, so the reader keeps the scroll
  * position and each row keeps its node. The measured bodies measure each row
  * themselves, so for them the estimate is only a first guess.
+ *
+ * The window of a flat body measures no row while each row has the
+ * height of the estimate.
+ * The row keys of a long list cost time on each change of the list. The
+ * observer thus stays on the table of a flat body. The table changes its height
+ * when a row of another height renders, and the hook then compares the rendered
+ * rows with the estimate. When a row differs, `mixed` becomes `true`, and the
+ * window measures each row. It stays `true`, because a second change of the
+ * window would move the rows in view again.
+ *
+ * One layout keeps its first height. A later height would place each row
+ * outside the window again, and the reader would lose the rows in view.
  * @internal
  */
 export function useGridRowHeight(
 	enabled: boolean,
 	{ density, truncate, columnIds }: GridRowLayout,
+	flat: boolean,
 ): {
 	rowHeight: number | null
+	mixed: boolean
 	measureRef: RefCallback<HTMLTableElement>
 } {
 	const layout = useStableValue<readonly unknown[]>([density, truncate, ...columnIds], sameElements)
 
-	const [measured, setMeasured] = useState<{ layout: readonly unknown[]; height: number } | null>(
-		null,
-	)
+	const [measured, setMeasured] = useState<GridRowMeasure | null>(null)
+
+	// The first height of the layout. The estimate and the compare both read it,
+	// so they agree after the ref attaches again, as when the grouping stops.
+	const first = useRef<GridRowMeasure | null>(null)
+
+	const [mixed, setMixed] = useState(false)
+
+	const watch = flat && !mixed
 
 	const measureRef = useCallback(
 		(table: HTMLTableElement | null) => {
@@ -87,6 +130,18 @@ export function useGridRowHeight(
 			let cancel = () => {}
 
 			const observer = new ResizeObserver(() => read())
+
+			/** Keeps the first height at rest, and compares the rows of a flat body with it. */
+			const apply = (height: number) => {
+				if (!(height > 0)) return
+
+				if (first.current?.layout !== layout) first.current = { layout, height }
+
+				setMeasured(first.current)
+
+				if (!watch) observer.disconnect()
+				else if (hasOtherHeight(table, first.current.height)) setMixed(true)
+			}
 
 			/** Reads the first data row, at once or when its reveal lands. */
 			const read = () => {
@@ -102,15 +157,7 @@ export function useGridRowHeight(
 				cancel = whenLanded(row, REVEAL_PROPERTY, () => {
 					if (waited) return read()
 
-					const height = Number.parseFloat(getComputedStyle(row).height)
-
-					if (!(height > 0)) return
-
-					setMeasured((prev) =>
-						prev?.layout === layout && prev.height === height ? prev : { layout, height },
-					)
-
-					observer.disconnect()
+					apply(Number.parseFloat(getComputedStyle(row).height))
 				})
 
 				waited = true
@@ -126,10 +173,10 @@ export function useGridRowHeight(
 				observer.disconnect()
 			}
 		},
-		[enabled, layout],
+		[enabled, layout, watch],
 	)
 
 	const rowHeight = enabled && measured ? measured.height : null
 
-	return { rowHeight, measureRef }
+	return { rowHeight, mixed: enabled && flat && mixed, measureRef }
 }

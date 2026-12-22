@@ -387,6 +387,37 @@ describe('Grid aggregation rendering', () => {
 		expect(label).not.toHaveClass('font-bold')
 	})
 
+	// The label takes the cell of the first column, so its figure follows the label.
+	it('shows the figure of a first column that aggregates after the label', async () => {
+		const user = setupUser()
+
+		const [region, units, ...rest] = columns as [GridColumn<Sale>, GridColumn<Sale>]
+
+		const { container } = renderUI(
+			<Grid
+				columns={[units, region, ...rest]}
+				rows={sales}
+				getKey={getKey}
+				groupBy={{ value: 'region' }}
+				groupTotalRow
+				grandTotalRow
+			/>,
+		)
+
+		const label = (row: Element | null | undefined) => row?.firstElementChild?.textContent
+
+		expect(label(container.querySelector('[data-total-row="grand"]'))).toBe('Total 100')
+
+		expect(label(container.querySelector('[data-total-row="group"]'))).toBe('Total 40')
+
+		// An open group shows the figure on its total row, and a closed one on its header.
+		expect(label(rowByText('West (2)'))).toBe('West (2)')
+
+		await user.click(screen.getByRole('button', { name: /West/ }))
+
+		expect(label(rowByText('West (2)'))).toBe('West (2) 40')
+	})
+
 	it('recomputes the grand total when the rows change', () => {
 		const view = renderUI(<Grid columns={columns} rows={sales} getKey={getKey} grandTotalRow />)
 

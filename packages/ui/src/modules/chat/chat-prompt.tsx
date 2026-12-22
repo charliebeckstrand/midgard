@@ -397,6 +397,8 @@ export function ChatPrompt({
 		...labelProps,
 		'aria-describedby': ariaDescribedBy,
 		className: 'max-h-64',
+		// Enter sends, so the keyboard of a phone names its Enter key `Send`.
+		enterKeyHint: 'send' as const,
 		actions: actionRow,
 	}
 
@@ -432,7 +434,7 @@ export function ChatPrompt({
 					</div>
 				)}
 				{wysiwygOptions ? (
-					<Wysiwyg {...fieldProps} {...field.wysiwyg} enterKeyHint="send">
+					<Wysiwyg {...fieldProps} {...field.wysiwyg}>
 						<WysiwygToolbar actions={wysiwygOptions.actions} />
 					</Wysiwyg>
 				) : (

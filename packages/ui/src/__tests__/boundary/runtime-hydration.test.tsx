@@ -3,6 +3,8 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { Calendar } from '../../components/calendar'
 import { CurrencyInput } from '../../components/currency-input'
+import { BarChart } from '../../modules/chart/bar-chart'
+import { LineChart } from '../../modules/chart/line-chart'
 import { LocaleProvider } from '../../providers/locale'
 import { resolveLocale } from '../../utilities/resolve-locale'
 import { attach, screen } from '../helpers'
@@ -159,5 +161,77 @@ describe('calendar server markup across a zone difference', () => {
 		expect(screen.getByRole('option', { selected: true })).toHaveAccessibleName(
 			'Tuesday, July 1, 2025',
 		)
+	})
+})
+
+describe('chart server markup across a zone difference', () => {
+	const DAYS = [1, 2, 3, 4]
+
+	// Each shape of a date reads the same calendar days on the two sides.
+	const SHAPES = {
+		'day strings': () => DAYS.map((day) => `2026-01-0${day}`),
+		'wall times': () => DAYS.map((day) => `2026-01-0${day}T09:30`),
+		'dates from local parts': () => DAYS.map((day) => new Date(2026, 0, day)),
+	}
+
+	const chart = (dates: () => (string | Date)[]) => ({
+		'aria-label': 'Orders',
+		data: dates().map((day, index) => ({ day, orders: 100 + index * 37 })),
+		series: [{ xKey: 'day', yKey: 'orders' }] as [{ xKey: 'day'; yKey: 'orders' }],
+	})
+
+	function expectAgreement(element: () => ReactElement) {
+		const { onRecoverableError, consoleError } = hydrateAcrossRuntimes(element, toLosAngeles)
+
+		expect(onRecoverableError).not.toHaveBeenCalled()
+
+		expect(consoleError).not.toHaveBeenCalled()
+	}
+
+	// Two hours into each day in UTC is the day before in Los Angeles, so the
+	// first date moves to the year before.
+	const INSTANTS = () => DAYS.map((day) => new Date(Date.UTC(2026, 0, day, 2)))
+
+	it.each(Object.entries({ ...SHAPES, instants: INSTANTS }))(
+		'hydrates horizontal categories of %s with no mismatch',
+		(_, dates) => {
+			expectAgreement(() => <BarChart {...chart(dates)} orientation="horizontal" />)
+		},
+	)
+
+	it('hydrates date categories in another runtime locale with no mismatch', () => {
+		const { onRecoverableError, consoleError } = hydrateAcrossRuntimes(
+			() => <BarChart {...chart(SHAPES['day strings'])} orientation="horizontal" />,
+			toClientLocale,
+		)
+
+		expect(onRecoverableError).not.toHaveBeenCalled()
+
+		expect(consoleError).not.toHaveBeenCalled()
+	})
+
+	it.each(['horizontal', 'vertical'] as const)(
+		'hydrates %s date categories in the year after the server render with no mismatch',
+		(orientation) => {
+			const element = () => (
+				<LocaleProvider locale="en-US" timeZone="UTC">
+					<BarChart {...chart(SHAPES['day strings'])} orientation={orientation} />
+				</LocaleProvider>
+			)
+
+			vi.useFakeTimers({ now: Date.UTC(2026, 11, 20), toFake: ['Date'] })
+
+			const { onRecoverableError, consoleError } = hydrateAcrossRuntimes(element, () => {
+				vi.setSystemTime(Date.UTC(2027, 0, 5))
+			})
+
+			expect(onRecoverableError).not.toHaveBeenCalled()
+
+			expect(consoleError).not.toHaveBeenCalled()
+		},
+	)
+
+	it.each(Object.entries(SHAPES))('hydrates a time axis of %s with no mismatch', (_, dates) => {
+		expectAgreement(() => <LineChart {...chart(dates)} axes={{ x: { type: 'time' } }} />)
 	})
 })

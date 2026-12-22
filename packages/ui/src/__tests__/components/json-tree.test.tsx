@@ -645,6 +645,7 @@ function branchNode(overrides: Partial<BranchNode> = {}): BranchNode {
 		posInSet: 1,
 		open: false,
 		count: 0,
+		emptied: false,
 		highlighted: false,
 		...overrides,
 	}
@@ -866,6 +867,7 @@ describe('JsonTree virtualized set position', () => {
 				depth: 1,
 				open: false,
 				count: 1,
+				emptied: false,
 				highlighted: false,
 				setSize: 3,
 				posInSet: 2,

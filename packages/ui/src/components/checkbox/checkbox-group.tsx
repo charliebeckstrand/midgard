@@ -1,14 +1,14 @@
 'use client'
 
 import type { ComponentProps } from 'react'
-import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
+import { useCallback, useMemo } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
+import { useToggleOrder } from '../../hooks/use-toggle-order'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { ToggleGroup } from '../../primitives/toggle/toggle-group'
 import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
-import { mergeOrder } from './checkbox-utilities'
 import { CheckboxGroupContext } from './context'
 
 /**
@@ -125,29 +125,20 @@ export function CheckboxGroup<T extends string | number = string>({
 	// own, and never the bound field's, as on RadioGroup.
 	const scope = useControlScope(name, resolvedId)
 
-	// Each value that the group held, in order. It gives a value that is checked
-	// again its place back.
-	const order = useRef<readonly T[]>([])
-
-	useLayoutEffect(() => {
-		order.current = mergeOrder(order.current, current ?? [])
-	}, [current])
+	// A value that is checked again goes back to its place.
+	const addInOrder = useToggleOrder(current)
 
 	const toggle = useCallback(
 		(item: unknown, checked: boolean) => {
-			setValue((previous = []) => {
-				if (!checked) return previous.filter((entry) => !Object.is(entry, item))
-
-				const known = mergeOrder(order.current, previous)
-
-				const all = known.includes(item as T) ? known : [...known, item as T]
-
-				return all.filter((entry) => Object.is(entry, item) || previous.includes(entry))
-			})
+			setValue((previous = []) =>
+				checked
+					? addInOrder(previous, item as T)
+					: previous.filter((entry) => !Object.is(entry, item)),
+			)
 
 			setTouched()
 		},
-		[setValue, setTouched],
+		[setValue, setTouched, addInOrder],
 	)
 
 	const selection = useMemo(

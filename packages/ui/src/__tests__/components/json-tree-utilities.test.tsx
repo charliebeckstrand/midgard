@@ -13,6 +13,7 @@ import {
 	matchesSearch,
 	normalizeSearch,
 	packNodeSearch,
+	resolveBranchOpen,
 	unpackNodeSearch,
 	valueType,
 } from '../../components/json-tree/json-tree-utilities'
@@ -168,6 +169,37 @@ describe('packNodeSearch', () => {
 	})
 })
 
+describe('resolveBranchOpen', () => {
+	const branch = {
+		collapsible: true,
+		controlled: false,
+		expandedHas: false,
+		emptied: false,
+		userOpen: undefined,
+		hasMatch: false,
+		depth: 1,
+		defaultExpandDepth: 1,
+	} as const
+
+	it.each([
+		['closes a branch at the depth default', {}, false],
+		['opens a branch above the depth default', { depth: 0 }, true],
+		['opens a match below the depth default', { hasMatch: true }, true],
+		['keeps the toggle of the reader over a match', { hasMatch: true, userOpen: false }, false],
+		['closes an emptied branch over a toggle', { emptied: true, userOpen: true }, false],
+		['closes an emptied branch over a match', { emptied: true, hasMatch: true }, false],
+		[
+			'follows the controlled set over the filter',
+			{ controlled: true, expandedHas: true, emptied: true },
+			true,
+		],
+		['ignores a toggle in a controlled tree', { controlled: true, userOpen: true }, false],
+		['keeps a fixed branch open', { collapsible: false, controlled: true, emptied: true }, true],
+	] as const)('%s', (_name, options, open) => {
+		expect(resolveBranchOpen({ ...branch, ...options })).toBe(open)
+	})
+})
+
 describe('filterEntries', () => {
 	it('keeps entries whose key or value matches the term', () => {
 		const entries: [string | number, JsonValue][] = [
@@ -291,8 +323,8 @@ describe('flattenTree', () => {
 		const nodes = flatten({ outer: { inner: 1 } }, { isOpen })
 
 		expect(isOpen.mock.calls).toEqual([
-			['$', 0],
-			['$.outer', 1],
+			['$', 0, false],
+			['$.outer', 1, false],
 		])
 
 		expect(nodes.map((n) => n.type)).toEqual(['branch-open', 'branch-open', 'branch-close'])
@@ -349,6 +381,31 @@ describe('flattenTree', () => {
 		})
 
 		expect(nodes.filter((n) => n.type === 'leaf')).toHaveLength(1)
+	})
+
+	it('tells the resolver which branch the filter empties', () => {
+		const tree = { tags: ['a'], other: { tags: 1 } }
+
+		const isOpen = vi.fn((_path: string, _depth: number, emptied: boolean) => !emptied)
+
+		const nodes = flatten(tree, {
+			isOpen,
+			search: 'tags',
+			filter: true,
+			searchIndex: buildSearchIndex(tree, 'tags'),
+		})
+
+		expect(isOpen.mock.calls).toEqual([
+			['$', 0, false],
+			['$.tags', 1, true],
+			['$.other', 1, false],
+		])
+
+		expect(nodes.find((node) => node.path === '$.tags')).toMatchObject({
+			type: 'branch-open',
+			open: false,
+			emptied: true,
+		})
 	})
 
 	it('keeps every row when filter is enabled with no search term', () => {

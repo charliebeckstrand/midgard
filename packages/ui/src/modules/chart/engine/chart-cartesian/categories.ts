@@ -23,14 +23,26 @@ type ResolvedCategories = {
 	 * labels. An explicit `formatCategory` does not change it.
 	 */
 	kind: ChartLabelKind
+	/**
+	 * Whether the labels are dates that wait for hydration. A label of an
+	 * explicit format applies at once, but a time axis draws dates on its ticks.
+	 */
+	dates: boolean
 }
 
-/** The locale and the zone of the date labels, from `<LocaleProvider>`. @internal */
+/**
+ * The locale and the zone of the date labels, from `<LocaleProvider>`. The room
+ * that the labels take before the hydration has its own locale and year.
+ *
+ * @internal
+ */
 type CategoryDates = {
 	/** BCP 47 tag; `undefined` falls back to the runtime locale, as outside a provider. */
 	locale: string | undefined
 	/** IANA zone that the dates read in; `undefined` falls back to the runtime zone. */
 	timeZone: string | undefined
+	/** `null` leaves the year out of each plain date; see {@link dateCategoryFormat}. */
+	referenceYear?: null
 }
 
 /**
@@ -48,13 +60,15 @@ type CategoryDates = {
  *
  * The date data of the server and of the browser can write different text for
  * one format, so a date label waits for hydration (CONVENTIONS §3.10). Until
- * then `dates` is `null`, and each label of a date axis is blank. The raw key
+ * then the labels that a reader sees take `null` for `dates`, and each label of
+ * a date axis is blank. Only the room of a plain date reads a date text before
+ * the hydration, and no reader sees that text. The raw key
  * is no fallback: `String` writes a `Date` in the runtime zone, which can
  * differ too. An explicit `formatCategory` belongs to the caller and applies at
  * once.
  *
- * @param dates - The locale and the zone of the date labels, or `null` while
- * they wait for hydration.
+ * @param dates - The locale and the zone of the date labels, or `null` for
+ * blank labels while they wait for hydration.
  * @param times - The instant of each row on a time axis, which the readout
  * reads its time fields from. Absent off a time axis.
  * @internal
@@ -72,7 +86,7 @@ export function resolveCategories<T>(
 	// A time axis is dated by its type, so only a plain axis reads its values.
 	const plainDates = timeAxis
 		? null
-		: dateCategoryFormat(rawValues, undefined, dates?.locale, dates?.timeZone)
+		: dateCategoryFormat(rawValues, dates?.referenceYear, dates?.locale, dates?.timeZone)
 
 	const categoryFormat = formatCategory ?? dateFormat(timeAxis, plainDates, dates, times)
 
@@ -83,6 +97,7 @@ export function resolveCategories<T>(
 		categories: categoryFormat ? rawValues.map(categoryFormat) : rawCategories,
 		rawCategories,
 		kind: timeAxis ? 'ordered' : labelKind(rawValues, plainDates),
+		dates: timeAxis || (plainDates !== null && formatCategory === undefined),
 	}
 }
 

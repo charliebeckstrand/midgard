@@ -18,7 +18,7 @@ import type { PinnedCellChrome } from './engine/grid-pin/styles'
 import { pinnedCellProps, pinnedSpanProps } from './engine/grid-pin/styles'
 import type { GridWindowRowProps } from './engine/grid-row/shell'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
-import { GridAggregateCells } from './grid-aggregate-cells'
+import { GridAggregateCells, GridLabelAggregate } from './grid-aggregate-cells'
 import { GridNavCell } from './grid-nav-cell'
 import type { GridColumn } from './types'
 import { useGridNavStopProps } from './use-grid-nav-stop-props'
@@ -207,7 +207,8 @@ function GroupRevealCell({
 
 /**
  * A total row: a leading label cell spanning the columns before the first
- * aggregated one, then one aggregate cell per remaining column. The `'group'`
+ * aggregated one, then one aggregate cell per remaining column. A first column
+ * that aggregates shows its figure after the label. The `'group'`
  * variant sits under its group's leaves and carries the group rail. It collapses
  * with the group through the same CSS reveal the leaves ride. The `'grand'`
  * variant closes the whole body over the full filtered set. The label span
@@ -268,6 +269,7 @@ function GridTotalRowImpl<T>({
 				data-grid-pin={labelPinned.pin}
 			>
 				{label}
+				<GridLabelAggregate columns={columns} rows={rows} />
 			</TableHeader>
 
 			<GridAggregateCells columns={columns} rows={rows} from={span} pinning={pinning} />
@@ -349,6 +351,7 @@ function GridGroupTotalRow<T>({
 					cellProps={navKey === undefined ? undefined : stopProps}
 				>
 					{label}
+					<GridLabelAggregate columns={columns} rows={rows} />
 					{navKey !== undefined && <GridNavCell stop={navKey} />}
 				</GroupRevealCell>
 

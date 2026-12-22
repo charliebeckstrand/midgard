@@ -15,12 +15,7 @@ import { describeRowAdd } from './engine/grid-announcements'
 import { GRID_ROLE } from './engine/grid-constants'
 import type { Coord, GridNewRowPosition } from './engine/grid-cursor/position'
 import { NEW_ROW_INDEX } from './engine/grid-cursor/position'
-import type {
-	EditorKind,
-	GridDraftStore,
-	NewRowEntry,
-	SinkOutcome,
-} from './engine/grid-edit/utilities'
+import type { GridDraftStore, NewRowEntry, SinkOutcome } from './engine/grid-edit/utilities'
 import {
 	NATIVE_ENTER,
 	NEW_ROW_KEY,
@@ -28,11 +23,9 @@ import {
 	findColumn,
 	findEditorControl,
 	inGrid,
-	inferEditorKind,
 	isBlankDraft,
 	isColumnEditable,
 	readRefusals,
-	sampleValue,
 	trackSink,
 } from './engine/grid-edit/utilities'
 import type { GridRowAddResult, GridRowAddSettled, NewRowFlight } from './engine/grid-new-row'
@@ -70,8 +63,6 @@ export type GridNewRowApi = {
 	 * A `seed` replaces the cell's value, as a type-to-edit entry does.
 	 */
 	enter: (columnId: string | number, seed?: string | number) => void
-	/** The editor that the grid infers for a column of the slot. */
-	editorKind: (column: { id: string | number; field?: PropertyKey }) => EditorKind
 	/**
 	 * Adds the values that the slot holds, as Enter does, and gives what became
 	 * of the add. A `quiet` add keeps focus and speaks nothing. A paste adds
@@ -111,7 +102,6 @@ export function useGridNewRow<T>({
 	managed,
 	position,
 	drafts,
-	editSource,
 	editSourceRef,
 	cursorColumnsRef,
 	tableRef,
@@ -125,11 +115,6 @@ export function useGridNewRow<T>({
 	/** Where the slot shows, from {@link resolveNewRow}. */
 	position: GridNewRowPosition
 	drafts: GridDraftStore
-	/**
-	 * The grid's own rows and columns in this render. A column's editor kind
-	 * reads a sample row, and a cell of the slot asks for it during render.
-	 */
-	editSource: GridEditSource<T>
 	/** The grid's own rows and columns, which the refusals of an async add read at event time. */
 	editSourceRef: RefObject<GridEditSource<T>>
 	/** The columns of the cursor: the visible columns, in display order. */
@@ -189,18 +174,6 @@ export function useGridNewRow<T>({
 				(column) => column.id === columnId && isColumnEditable(column),
 			),
 		[editSourceRef],
-	)
-
-	const { rows: sourceRows } = editSource
-
-	// The slot holds no value of its own, so the inferred editor reads the
-	// first source row with a value in the column. With none, it is a text editor.
-	// A cell of the slot calls it during render, so it reads the rows of the
-	// render and not the ref.
-	const editorKind = useCallback(
-		(column: { id: string | number; field?: PropertyKey }) =>
-			inferEditorKind(sampleValue(sourceRows, column.field as keyof T | undefined)),
-		[sourceRows],
 	)
 
 	// The slot over the shown columns. A hidden column shows no editor and no
@@ -506,22 +479,10 @@ export function useGridNewRow<T>({
 						readDraft: drafts.read,
 						claimFocus,
 						addRow,
-						editorKind,
 						cellId,
 						seat: seatNewRow,
 					},
-		[
-			position,
-			generation,
-			inFlight,
-			readRow,
-			drafts,
-			claimFocus,
-			addRow,
-			editorKind,
-			cellId,
-			seatNewRow,
-		],
+		[position, generation, inFlight, readRow, drafts, claimFocus, addRow, cellId, seatNewRow],
 	)
 
 	const holdsEntry = useCallback(
@@ -544,5 +505,5 @@ export function useGridNewRow<T>({
 		[drafts],
 	)
 
-	return { session, keys, enter, editorKind, submitRow, holdsEntry, stageRow }
+	return { session, keys, enter, submitRow, holdsEntry, stageRow }
 }

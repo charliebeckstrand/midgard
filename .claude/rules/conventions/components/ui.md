@@ -56,6 +56,7 @@ When a second component needs a behavior that one component holds, move it to a 
 | A React context | `createContext` in `core/create-context.ts` | `no-react-create-context` |
 | A focus that the library moves | `focusFromInput` | `no-bare-focus-call` |
 | Focus return from a closing panel | `useFocusPanelReturn` | `focus-panel-return-boundary.test.ts` |
+| Focus out of a region that hides in the document, as at a breakpoint | `useFocusHide` | `layout-offcanvas-focus.test.tsx` |
 | Plain text in an affix slot that describes the control | `useControlAffixText` in `components/control/use-control-affix-text.tsx` | `control-affix-text-boundary.test.ts` |
 | The skip link of a layout (WCAG 2.4.1) | `ButtonSkip` in `components/button/button-skip.tsx` | `button-skip.test.tsx` |
 | A value inside a range | `clamp` | `no-hand-written-clamp` |
@@ -73,6 +74,7 @@ When a second component needs a behavior that one component holds, move it to a 
 | Content in the clear hole of a chart (fit or hide) | `ChartHole` in `modules/chart/engine/chart-hole.tsx` | `chart-hole-boundary.test.ts` |
 | The keyboard reveal of a title that takes no focus | `useKeyboardFocusWithin` | `dashboard-title-truncate-tooltip.test.tsx`, `kanban-column-title-truncate-tooltip.test.tsx` |
 | A half-typed entry on a blur of the window | `isWindowBlur` in `utilities/is-window-blur.ts` | `is-window-blur.test.tsx` |
+| The place of a value that comes back into a multiple choice | `useToggleOrder` in `hooks/use-toggle-order.ts` | `use-toggle-order.test.ts` |
 | One sound at a time (a play pauses the other) | `claimSound` in `utilities/sounding-playback.ts` | `audio.test.tsx`, `highlight-speech.test.tsx` |
 
 A focus that waits for an animation goes through `delayFocus` and the event that ends the animation, never a timer or a frame count.

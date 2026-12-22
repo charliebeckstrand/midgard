@@ -22,6 +22,8 @@ export type SidebarLayoutScopeContextValue = {
 	mainId: string
 	/** The main landmark, the target of the skip link. */
 	mainRef: RefObject<HTMLElement | null>
+	/** The inline panel, which takes the focus of the drawer when the layout becomes inline. */
+	panelRef: RefObject<HTMLDivElement | null>
 }
 
 /**

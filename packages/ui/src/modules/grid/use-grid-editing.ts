@@ -33,6 +33,7 @@ import type { GridActiveEdit, GridDraftKey } from './engine/grid-edit/utilities'
 import {
 	NEW_ROW_KEY,
 	createDraftStore,
+	inferEditorKind,
 	isCellEditing,
 	isColumnEditable,
 	pointsAt,
@@ -45,6 +46,7 @@ import type { GridCellChange, GridEditableOptions } from './grid-editing-types'
 import type { GridColumn } from './types'
 import { useActiveCell } from './use-grid-active-cell'
 import { useGridCellBinding } from './use-grid-cell-binding'
+import { useGridColumnSamples } from './use-grid-column-samples'
 import { useCommitOn } from './use-grid-commit-on'
 import { useGridEditFocus } from './use-grid-edit-focus'
 import { useGridEditHistory } from './use-grid-edit-history'
@@ -141,7 +143,7 @@ export type GridEditingApi = {
 		  }
 		| undefined
 	/** The new-row slot ({@link GridEditableOptions.newRow}). */
-	newRow: Pick<GridNewRowApi, 'session' | 'enter' | 'editorKind'>
+	newRow: Pick<GridNewRowApi, 'session' | 'enter'>
 }
 
 /**
@@ -402,6 +404,13 @@ export function useGridEditing<T>({
 
 	const readDraft = drafts.read
 
+	const columnSample = useGridColumnSamples(config !== undefined, editSource, session)
+
+	const columnKind = useCallback(
+		(column: { field?: PropertyKey }) => inferEditorKind(columnSample(column.field)),
+		[columnSample],
+	)
+
 	// Whether the cell's commit is in flight. Such a cell cannot open.
 	const isPending = useCallback(
 		(rowKey: string | number, columnId: string | number) =>
@@ -437,7 +446,6 @@ export function useGridEditing<T>({
 		managed,
 		position: newRowPosition,
 		drafts,
-		editSource,
 		editSourceRef,
 		cursorColumnsRef,
 		tableRef,
@@ -450,6 +458,7 @@ export function useGridEditing<T>({
 	const pasteRows = useGridPasteRows<T>({
 		position: newRowPosition,
 		editSourceRef,
+		columnSample,
 		submitRow: newRow.submitRow,
 		holdsEntry: newRow.holdsEntry,
 		stageRow: newRow.stageRow,
@@ -1035,6 +1044,7 @@ export function useGridEditing<T>({
 	const { pasteCells, fillCells, stepHistory, historyKeys } = useGridEditWrites({
 		held,
 		editSourceRef,
+		columnSample,
 		rowKeysRef,
 		cursorColumnsRef,
 		moveTo,
@@ -1051,6 +1061,7 @@ export function useGridEditing<T>({
 			stageDraft,
 			unstageDraft,
 			readDraft,
+			columnKind,
 			endSession,
 			editRow,
 			expandRow,
@@ -1072,6 +1083,7 @@ export function useGridEditing<T>({
 			stageDraft,
 			unstageDraft,
 			readDraft,
+			columnKind,
 			managed,
 			endSession,
 			editRow,

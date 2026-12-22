@@ -179,6 +179,14 @@ const adjustAboveViewport = (
 	return item.end <= top || (item.start < top && !instance.itemSizeCache.has(item.key))
 }
 
+/**
+ * Tells the virtualizer to keep the scroll offset, whatever row measures. A
+ * window that changes from the uniform path to the measured path measures rows
+ * that the browser laid out at their real height already. Their measurement
+ * moves no content, so an adjustment would move the rows in view. @internal
+ */
+const keepOffset = (): boolean => false
+
 /** The top edge of the part of the scroller that the reader sees. @internal */
 function viewTop(instance: Virtualizer<HTMLElement, Element>): number {
 	return (instance.scrollOffset ?? 0) + instance.options.scrollPaddingStart
@@ -757,7 +765,21 @@ function useWindowVirtualizer(
 		;(instance as unknown as WindowFields).itemSizeCacheVersion++
 	}
 
-	if (adjustAbove) instance.shouldAdjustScrollPositionOnItemSizeChange = adjustAboveViewport
+	// Whether the last commit was on the uniform path (see `keepOffset`).
+	const uniform = useRef(!adjustAbove)
+
+	if (adjustAbove) {
+		instance.shouldAdjustScrollPositionOnItemSizeChange = uniform.current
+			? keepOffset
+			: adjustAboveViewport
+	}
+
+	// The refs of the rows attach, and the rows measure, before this effect.
+	useLayoutEffect(() => {
+		uniform.current = !adjustAbove
+
+		if (adjustAbove) instance.shouldAdjustScrollPositionOnItemSizeChange = adjustAboveViewport
+	}, [adjustAbove, instance])
 
 	// One identity for the mount, as the library method has.
 	const [scrollToIndex] = useState(
@@ -941,6 +963,10 @@ export function pitchLength(rows: number, pitch: string): number | string {
  * skips this adjustment during a scroll up, and the content drifts. The
  * uniform path keeps the default, because its rows do not measure.
  *
+ * A caller can change from the uniform path to the measured path. The rows of
+ * the window then measure in that commit with no adjustment, because the browser
+ * laid them out at their real height already.
+ *
  * An insert or a removal is not a resize, so a resize adjustment does not see
  * it. The measured path with the start anchor therefore holds the first row
  * in view. Each commit records the rendered rows that end below the top edge,
@@ -1012,12 +1038,12 @@ export function pitchLength(rows: number, pitch: string): number | string {
  * The start anchor reads each rendered item, and a kept item above the top
  * edge ends above it, so the anchor does not record it.
  *
- * The flat grid body stays on the uniform path. The client-grouped body, the
- * server-grouped body, and the master-detail body take the measured path under
- * `virtualize`. Their headers, totals, and detail panels do not share one
- * height. Each keeps a
- * closing row, a group row or a detail panel, as an item until its reveal
- * lands, so the close animation still plays.
+ * The flat grid body stays on the uniform path until a row differs in height
+ * from the estimate, and then it takes the measured path. The client-grouped
+ * body, the server-grouped body, and the master-detail body take the measured
+ * path under `virtualize`. Their headers, totals, and detail panels do not
+ * share one height. Each keeps a closing row, a group row or a detail panel, as
+ * an item until its reveal lands, so the close animation still plays.
  *
  * The React Compiler compiles this hook. The live reads of the virtualizer
  * stay in an internal adapter that the compiler skips by intent. The adapter

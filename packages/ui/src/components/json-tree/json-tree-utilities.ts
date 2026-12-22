@@ -70,6 +70,51 @@ export function hasMoreNodes(data: JsonValue, limit: number): boolean {
 	return walk(data)
 }
 
+/** What {@link resolveBranchOpen} reads of one branch. @internal */
+type BranchOpenOptions = {
+	/** Which branches of the tree open and close. */
+	collapsible: JsonTreeCollapsible
+	controlled: boolean
+	/** The path of the branch is in the controlled set. */
+	expandedHas: boolean
+	/** The filter is on, and no entry of the branch stays. */
+	emptied: boolean
+	/** The last toggle of the reader, or `undefined` with none. */
+	userOpen: boolean | undefined
+	/** The subtree holds a search match. */
+	hasMatch: boolean
+	depth: number
+	defaultExpandDepth: number
+}
+
+/**
+ * Whether a branch is open. It is the one rule of the recursive and the
+ * windowed variant, by precedence. A branch that does not collapse stays open.
+ * A controlled tree follows its set alone. A branch that the filter empties
+ * stays closed. Then comes the toggle of the reader, then a search match, then
+ * the depth default.
+ *
+ * @internal
+ */
+export function resolveBranchOpen({
+	collapsible,
+	controlled,
+	expandedHas,
+	emptied,
+	userOpen,
+	hasMatch,
+	depth,
+	defaultExpandDepth,
+}: BranchOpenOptions): boolean {
+	if (!isCollapsibleDepth(collapsible, depth)) return true
+
+	if (controlled) return expandedHas
+
+	if (emptied) return false
+
+	return userOpen ?? (hasMatch || depth < defaultExpandDepth)
+}
+
 /** Branch entries as `[key, value]` pairs (array indices or object keys); leaves yield none. @internal */
 export function getEntries(value: JsonValue): [string | number, JsonValue][] {
 	if (Array.isArray(value)) return value.map((item, index) => [index, item])
@@ -394,6 +439,8 @@ export type FlatNode =
 			depth: number
 			open: boolean
 			count: number
+			/** The filter is on, and no entry of the branch stays. */
+			emptied: boolean
 			highlighted: boolean
 	  } & FlatSetPosition)
 	| {
@@ -407,8 +454,11 @@ export type FlatNode =
 type FlattenTreeOptions = {
 	data: JsonValue
 	rootKey: string | undefined
-	/** Resolves whether the branch at `path` is open. The root has depth 0. */
-	isOpen: (path: string, depth: number) => boolean
+	/**
+	 * Resolves whether the branch at `path` is open. The root has depth 0, and
+	 * `emptied` tells that the filter keeps no entry of the branch.
+	 */
+	isOpen: (path: string, depth: number, emptied: boolean) => boolean
 	search: string
 	filter: boolean
 	searchIndex: SearchIndex
@@ -421,9 +471,7 @@ type FlattenTreeOptions = {
  * `branch-close` row.
  *
  * When `search` is set and `filter` is true, non-matching leaves are omitted
- * and each branch keeps only children on a match path. A branch's open state
- * still follows `isOpen`. (Unlike the recursive renderer, this flatten pass
- * does not force match-free branches closed.)
+ * and each branch keeps only children on a match path.
  *
  * @internal
  */
@@ -460,9 +508,11 @@ export function flattenTree({
 			? filterEntries(getEntries(value), search, searchIndex)
 			: getEntries(value)
 
-		const open = isOpen(path, depth)
-
 		const count = entries.length
+
+		const emptied = filtered && count === 0
+
+		const open = isOpen(path, depth, emptied)
 
 		rows.push({
 			type: 'branch-open',
@@ -472,6 +522,7 @@ export function flattenTree({
 			depth,
 			open,
 			count,
+			emptied,
 			highlighted,
 			...position,
 		})

@@ -256,9 +256,10 @@ export const k = {
 			// A print renders each row (see `Grid`), so the region drops its cap and
 			// its scroll, the inline `maxHeight` included.
 			base: 'overflow-auto scrollbar-gutter-stable min-h-0 print:overflow-visible print:max-h-none!',
-			// The scroller of a windowed master-detail or grouped body. The start anchor
-			// of the window holds the rows in view, so the native scroll anchor stands
-			// down (see `useGridWindow`).
+			// The scroller of a window that measures each row: a master-detail body, a
+			// grouped body, or a flat body with a row that differed from the
+			// estimate. The start anchor of the window holds the rows in view, so the
+			// native scroll anchor stands down (see `useGridWindow`).
 			windowed: '[overflow-anchor:none]',
 			// Under `maxHeight="fill"`, the scroll region flexes to the height that the
 			// toolbar and the footer leave (see `wrapper.fill`).
@@ -460,16 +461,24 @@ export const k = {
 			idle: 'invisible',
 		},
 		// Priority number beside the arrow under a multi-column sort: small, muted,
-		// tabular (so digits hold their box), and non-shrinking next to the title.
+		// and tabular, so digits hold their box.
 		// The digit is the `::after` content, from `data-priority`. The name of the
 		// sort button gives the priority. A text node would put the digit in the
 		// visible text of the button, which then does not match its name for axe
 		// (`label-content-name-mismatch`, WCAG 2.5.3).
+		//
+		// The digit takes no width, so it does not cut the title of a narrow column.
+		// It sits beside the shaft of the arrow, away from the head: low on an up
+		// arrow and high on a down arrow. Thus it stays clear of the next button.
 		badge: [
+			'absolute',
+			'start-full',
+			'-ms-1',
+			'in-aria-[sort=ascending]:translate-y-1',
+			'in-aria-[sort=descending]:-translate-y-1',
 			size.xs,
 			'leading-none',
 			'tabular-nums',
-			'shrink-0',
 			text.muted,
 			'after:content-[attr(data-priority)]',
 		],
@@ -631,6 +640,8 @@ export const k = {
 		// grand total label is a row header, so the label sets the cell text color
 		// over the muted color of a header.
 		label: [text.default, 'font-medium'],
+		// The figure of the first column, after the label that takes its cell.
+		lead: [text.default, 'ms-1'],
 	},
 	detail: {
 		// The master-detail chevron in an expander cell (`hannou.turn`). The class
@@ -644,7 +655,7 @@ export const k = {
 		// The panel's own inset, set off from the rows with a hairline top rule and
 		// a faint recessed surface so it reads as a nested region, not another row.
 		panel: [
-			'p-3',
+			dan.space.scale.p.md,
 			'border-t-2',
 			...mode(
 				['border-zinc-950/5 bg-zinc-50', 'contrast-more:border-zinc-950/50'],

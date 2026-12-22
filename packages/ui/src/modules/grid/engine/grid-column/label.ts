@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { sameColumn } from '../grid-sort/state'
 
 /**
  * A titled item's display label: its `title` when a plain string with text,
@@ -22,7 +23,7 @@ export function findColumnLabel(
 	columns: readonly { id: string | number; title?: ReactNode }[],
 	id: string | number,
 ): string {
-	return columnLabel(columns.find((column) => column.id === id) ?? { id })
+	return columnLabel(columns.find((column) => sameColumn(column.id, id)) ?? { id })
 }
 
 /**

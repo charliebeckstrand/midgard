@@ -17,6 +17,7 @@ import {
 	isBranch,
 	isCollapsibleDepth,
 	joinPath,
+	resolveBranchOpen,
 	unpackNodeSearch,
 } from './json-tree-utilities'
 import type { JsonValue } from './types'
@@ -38,42 +39,10 @@ type JsonNodeProps = {
 const JsonTreeLeaf = memo(JsonTreeLeafRow)
 
 /**
- * Resolves a branch's open state by precedence. A branch that does not
- * collapse stays open. Then a branch that the filter empties stays closed. Then comes the user's explicit toggle, then the search
- * auto-open, then the depth default. Controlled trees defer entirely to the expanded set.
- *
- * @internal
- */
-function resolveOpen(options: {
-	collapsible: boolean
-	controlled: boolean
-	expandedHas: boolean
-	/** The filter is on, and no entry of the branch stays. A controlled or fixed branch ignores it. */
-	forcedClosed: boolean
-	userOpen: boolean | undefined
-	/** The subtree holds a match, so it holds at least one entry. */
-	hasMatch: boolean
-	depth: number
-	defaultExpandDepth: number
-}): boolean {
-	if (!options.collapsible) return true
-
-	if (options.controlled) return options.expandedHas
-
-	if (options.forcedClosed) return false
-
-	if (options.userOpen !== undefined) return options.userOpen
-
-	if (options.hasMatch) return true
-
-	return options.depth < options.defaultExpandDepth
-}
-
-/**
  * Renders one node of a {@link JsonTree}: a leaf row for scalars, or a branch
  * header plus its (collapsible) children, recursing per entry. Reads tree config
  * from {@link useJsonTreeContext} and resolves open state through
- * {@link resolveOpen}, honoring controlled `expanded`, search filtering, and
+ * {@link resolveBranchOpen}, honoring controlled `expanded`, search filtering, and
  * the depth default.
  */
 export const JsonTreeNode = memo(JsonTreeNodeView)
@@ -118,15 +87,15 @@ function JsonTreeNodeView({ keyName, value, searchState }: JsonNodeProps) {
 		userOpenMemory.current.get(nodePath),
 	)
 
-	const forcedClosed = filtered && count === 0
+	const emptied = filtered && count === 0
 
 	const collapsible = isCollapsibleDepth(treeCollapsible, depth)
 
-	const open = resolveOpen({
-		collapsible,
+	const open = resolveBranchOpen({
+		collapsible: treeCollapsible,
 		controlled,
 		expandedHas,
-		forcedClosed,
+		emptied,
 		userOpen,
 		hasMatch,
 		depth,
@@ -182,7 +151,7 @@ function JsonTreeNodeView({ keyName, value, searchState }: JsonNodeProps) {
 		} else {
 			// While the filter forces the branch closed, a press records nothing. A
 			// write here would open the branch when the search clears.
-			if (collapsible && forcedClosed) return
+			if (emptied) return
 
 			// Write through to the tree-level memory as well as local state: local
 			// state drives this render, the memory outlives an ancestor's collapse.

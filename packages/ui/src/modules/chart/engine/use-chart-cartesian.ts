@@ -58,6 +58,7 @@ import type { labelFit } from './chart-label-fit'
 import { gutterLabelRoom } from './chart-label-fit'
 import type { VisibleValues } from './chart-layout'
 import { markReach } from './chart-layout'
+import { stackedLegendRows } from './chart-legend/fit-rules'
 import type { ChartLegendItem, ChartLegendReference } from './chart-legend/legend'
 import { seriesDataKey } from './chart-motion'
 import type { ChartOrientation } from './chart-orientation'
@@ -880,6 +881,7 @@ export function useChartCartesian<T>(
 		categories,
 		rawCategories,
 		kind: bandKind,
+		dates: dated,
 	} = useMemo(
 		() => resolveCategories(data, xKey, timeAxis, axes.x?.format, dates, times),
 		[data, xKey, timeAxis, axes.x?.format, dates, times],
@@ -942,6 +944,7 @@ export function useChartCartesian<T>(
 				markInset,
 				visibleValues,
 			},
+			dates: dated,
 			orientation,
 			draw,
 			axes,
@@ -961,6 +964,7 @@ export function useChartCartesian<T>(
 			data.length,
 			markInset,
 			visibleValues,
+			dated,
 			orientation,
 			draw,
 			axes,
@@ -1106,9 +1110,24 @@ export function useChartCartesian<T>(
 	// closures, and the frame runs its step search once for the mount.
 	const prepainted = usePrepaint(frame.width, !hydrated && frameAt !== null)
 
+	// A plain date draws no text before the hydration, but it takes its room in
+	// the layout, so the plot does not move when the text shows. The clock and
+	// the zone decide if the text shows a year, and they can differ between the
+	// server and the browser. Thus the room holds the month and the day only,
+	// and with no locale from the provider it holds the text of one locale.
+	const prepaintSource = () => {
+		if (!dated || timeAxis) return source
+
+		const dates = { locale: locale ?? 'en-US', timeZone, referenceYear: null }
+
+		const { categories } = resolveCategories(data, xKey, timeAxis, axes.x?.format, dates, times)
+
+		return { ...source, input: { ...source.input, categories } }
+	}
+
 	const prepaint =
 		prepainted && frameAt
-			? cartesianPrepaint(source, frameAt, {
+			? cartesianPrepaint(prepaintSource(), frameAt(stackedLegendRows(legendItems)), {
 					references,
 					rawCategories,
 					bars,
