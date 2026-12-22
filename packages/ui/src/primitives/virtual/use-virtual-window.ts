@@ -1012,7 +1012,8 @@ export function pitchLength(rows: number, pitch: string): number | string {
  * The start anchor reads each rendered item, and a kept item above the top
  * edge ends above it, so the anchor does not record it.
  *
- * The flat grid body stays on the uniform path. The client-grouped body, the
+ * The flat grid body stays on the uniform path until two of its rows differ in
+ * height, and then it takes the measured path. The client-grouped body, the
  * server-grouped body, and the master-detail body take the measured path under
  * `virtualize`. Their headers, totals, and detail panels do not share one
  * height. Each keeps a
