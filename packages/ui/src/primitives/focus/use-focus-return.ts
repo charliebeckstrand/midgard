@@ -2,7 +2,7 @@
 
 import { useIsPresent } from 'motion/react'
 import type { RefObject } from 'react'
-import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useInsertionEffect, useLayoutEffect, useRef } from 'react'
 import { focusDropped } from './focus-dropped'
 import { takesText } from './focus-keyboard'
 import { returnFocus, returnPath } from './focus-return'
@@ -204,15 +204,9 @@ function giveBack(entry: Entry, target: Element | null): void {
  * getter that finds an element that the commit mounts, thus gives the target.
  *
  * @param returnFocusTo - The element to focus at the close, if any.
- * @param getOpener - Gives the element that had the focus as the overlay opened.
- * The hook calls it when the overlay mounts. A field with `autoFocus` has the
- * focus already at that time.
  * @internal
  */
-export function useFocusReturn(
-	returnFocusTo: RefObject<HTMLElement | null> | undefined,
-	getOpener: () => Element | null,
-): void {
+export function useFocusReturn(returnFocusTo: RefObject<HTMLElement | null> | undefined): void {
 	// The target after the commit that closes or unmounts the overlay. A
 	// `returnFocusTo` that the commit sets counts, and so does an element that
 	// mounts in that commit.
@@ -222,10 +216,19 @@ export function useFocusReturn(
 
 	const entryRef = useRef<Entry | null>(null)
 
+	// The element that had the focus as the overlay opened. React runs an
+	// insertion effect before each layout effect of the commit, and it focuses a
+	// field with `autoFocus` with the layout effects. The panel mounts in a later
+	// commit than the open, so a menu that closed at the open, such as the menu of
+	// the row that opened the overlay, has given the focus to its trigger already.
+	const openerRef = useRef<Element | null>(null)
+
+	useInsertionEffect(() => {
+		openerRef.current = document.activeElement
+	}, [])
+
 	useLayoutEffect(() => {
-		// The layout effects of a child run before the effects of its parent. The
-		// initial focus of the overlay thus has not moved the focus yet.
-		const entry = mount(getOpener())
+		const entry = mount(openerRef.current)
 
 		entryRef.current = entry
 
@@ -239,7 +242,7 @@ export function useFocusReturn(
 			// commit add its entry.
 			queueMicrotask(() => giveBack(entry, targetFor(entry)))
 		}
-	}, [getOpener])
+	}, [])
 
 	// A passive effect, so the focus manager has cleared the marks of the page
 	// (an effect cleanup of the same commit), and each overlay that mounts in

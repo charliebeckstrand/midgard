@@ -211,11 +211,9 @@ function presence(isPresent: boolean): ComponentProps<typeof PresenceContext>['v
 	return { id: 'layer', isPresent, register: () => () => {} }
 }
 
-const getOpener = () => document.activeElement
-
 /** A stand-in for a modal overlay that opened from `target`. */
 function Layer({ target }: { target: RefObject<HTMLElement | null> }) {
-	useFocusReturn(target, getOpener)
+	useFocusReturn(target)
 
 	return null
 }
