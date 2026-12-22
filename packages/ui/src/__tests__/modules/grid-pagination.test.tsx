@@ -75,6 +75,24 @@ describe('Grid pagination', () => {
 			expect(root()).toHaveAttribute('data-content-height')
 		})
 
+		it('shows every row and keeps the row reorder live under rowReorder', () => {
+			renderUI(
+				<Grid
+					columns={[{ id: 'drag', handle: true }, ...columns]}
+					rows={many}
+					getKey={getKey}
+					maxHeight="fill"
+					rowReorder={{ onReorder: () => {} }}
+				/>,
+			)
+
+			expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument()
+
+			expect(screen.getByText('Row 25')).toBeInTheDocument()
+
+			expect(screen.getAllByRole('button', { name: /Reorder/ })[0]).toBeEnabled()
+		})
+
 		it('claims nothing under client grouping, which shows every group with no pages', () => {
 			renderUI(
 				<Grid
@@ -150,6 +168,36 @@ describe('Grid pagination', () => {
 			await setupUser().click(screen.getByRole('button', { name: 'Previous page' }))
 
 			expect(screen.getByText('6–10 of 15')).toBeInTheDocument()
+		})
+
+		it('keeps the first shown row on the page after a new page size, when the rows shrank', async () => {
+			const user = setupUser()
+
+			const onValueChange = vi.fn()
+
+			renderUI(
+				<Grid
+					columns={columns}
+					rows={[...many, ...[26, 27, 28, 29].map((id) => ({ id, name: `Row ${id}` }))]}
+					getKey={getKey}
+					// The stored page is past the end, so the grid shows the third page.
+					pagination={{
+						defaultValue: { pageIndex: 9, pageSize: 10 },
+						pageSizeOptions: [5, 10],
+						onValueChange,
+					}}
+				/>,
+			)
+
+			expect(screen.getByText('21–29 of 29')).toBeInTheDocument()
+
+			await user.click(screen.getByRole('combobox', { name: 'Rows per page' }))
+
+			await user.click(await screen.findByRole('option', { name: '5' }))
+
+			expect(onValueChange).toHaveBeenLastCalledWith({ pageIndex: 4, pageSize: 5 })
+
+			expect(screen.getByText('21–25 of 29')).toBeInTheDocument()
 		})
 
 		it('counts the rows and indexes them from 1 with an unbounded page size', () => {
@@ -273,6 +321,69 @@ describe('Grid pagination', () => {
 			expect(screen.getByText('Row 15')).toBeInTheDocument()
 
 			expect(screen.getByText('11–15 of 25')).toBeInTheDocument()
+		})
+
+		it('steps back to the last page from a page past the end of the set', async () => {
+			const onValueChange = vi.fn()
+
+			renderUI(
+				<Grid
+					columns={columns}
+					rows={[]}
+					getKey={getKey}
+					pagination={{ value: { pageIndex: 5, pageSize: 10 }, rowCount: 50, onValueChange }}
+				/>,
+			)
+
+			await setupUser().click(screen.getByRole('button', { name: 'Previous page' }))
+
+			expect(onValueChange).toHaveBeenLastCalledWith({ pageIndex: 4, pageSize: 10 })
+		})
+
+		it('keeps a way back when the set shrinks to one page under a later page', async () => {
+			const onValueChange = vi.fn()
+
+			const ui = (rows: Row[], rowCount: number) => (
+				<Grid
+					columns={columns}
+					rows={rows}
+					getKey={getKey}
+					pagination={{ defaultValue: { pageIndex: 4, pageSize: 5 }, rowCount, onValueChange }}
+				/>
+			)
+
+			const view = renderUI(ui(many.slice(20), 25))
+
+			view.rerender(ui([], 3))
+
+			await setupUser().click(screen.getByRole('button', { name: 'Previous page' }))
+
+			expect(onValueChange).toHaveBeenLastCalledWith({ pageIndex: 0, pageSize: 5 })
+
+			view.rerender(ui(many.slice(0, 3), 3))
+
+			expect(screen.getByText('1–3 of 3')).toBeInTheDocument()
+
+			expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument()
+		})
+
+		it.each([
+			['the page while its rows load', 1, 47, 'Page 2 of 5'],
+			['a page past the end without a total', 4, 3, 'Page 5'],
+		])('names %s in the status, and no range', (_, pageIndex, rowCount, status) => {
+			renderUI(
+				<Grid
+					columns={columns}
+					rows={[]}
+					getKey={getKey}
+					loading
+					pagination={{ value: { pageIndex, pageSize: 10 }, rowCount }}
+				/>,
+			)
+
+			expect(screen.getByText(status)).toHaveRole('status')
+
+			expect(screen.queryByText(/0–0/)).not.toBeInTheDocument()
 		})
 
 		it('reads an unknown page count when the server supplies no total', () => {
@@ -537,6 +648,30 @@ describe('Grid pagination', () => {
 			)
 
 			expect(screen.getByRole('navigation', { name: 'Orders pagination' })).toBeInTheDocument()
+		})
+	})
+
+	describe('behind client grouping, which shows every group with no pages', () => {
+		const grouped: GridColumn<Row>[] = [
+			{ ...(columns[0] as GridColumn<Row>), value: (row) => row.name, groupable: true },
+		]
+
+		it('starts at the page and the size of defaultValue when the grouping ends', async () => {
+			renderUI(
+				<Grid
+					columns={grouped}
+					rows={many}
+					getKey={getKey}
+					groupBy={{ defaultValue: 'name', groupButton: true }}
+					pagination={{ defaultValue: { pageIndex: 1, pageSize: 5 } }}
+				/>,
+			)
+
+			expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument()
+
+			await setupUser().click(screen.getByRole('button', { name: 'Ungroup' }))
+
+			expect(screen.getByText('6–10 of 25')).toBeInTheDocument()
 		})
 	})
 })

@@ -8,8 +8,8 @@ import { sameSorts } from './engine/grid-sort/state'
  * Tracks whether a server-side (manual) sort is in flight. That is the interval
  * between the grid emitting a sort change and the consumer handing back the
  * reordered `rows`. The body can then dim its rows to a settle wash until the
- * new order lands (see `k.body.settling`). Enabled only under
- * {@link GridSortOptions.manual}.
+ * new order lands (see `k.body.settling`). Enabled only while the server orders
+ * the rows: under {@link GridSortOptions.manual}, or under manual grouping.
  *
  * The grid settles while the live `sort` differs from the order the on-screen
  * `rows` reflect. That order is snapshotted whenever `rows` change, since

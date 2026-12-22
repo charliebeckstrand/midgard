@@ -10,7 +10,7 @@ import type { GridColumnResize } from './engine/grid-table/resize-view'
 import { SURFACES_OFF, resolveToolSurfaces } from './engine/grid-tools'
 import type { GridWidthAction } from './grid-auto-size-confirm-dialog'
 import type { GridColumnManagerOptions } from './grid-data-types'
-import type { GridContextMenuOptions } from './types'
+import type { GridColumnSizingState, GridContextMenuOptions } from './types'
 
 /** Context menus are on by default (both header and cell); `contextMenu={false}` disables them. @internal */
 const DEFAULT_CONTEXT_MENU = { column: true, cell: true } as const
@@ -20,13 +20,15 @@ const NO_MANAGER_OPTIONS: GridColumnManagerOptions = {}
 
 /**
  * A width action as the menu runs it: `run` outright, or a request for the
- * confirm dialog while a sizing preference is in play. `null` when the grid
- * offers no such action. @internal
+ * confirm dialog while a sizing preference is in play. A reset clears the
+ * preference that the grid started with, so the click reads the widths of that
+ * moment. `null` when the grid offers no such action. @internal
  */
 function confirmed(
 	action: GridWidthAction,
 	run: (() => void) | null,
 	hasSizingPreference: boolean,
+	readSizingPreference: () => GridColumnSizingState,
 	setAction: (action: GridWidthAction) => void,
 	setOpen: (open: boolean) => void,
 ): (() => void) | null {
@@ -35,6 +37,12 @@ function confirmed(
 	if (!hasSizingPreference) return run
 
 	return () => {
+		if (Object.keys(readSizingPreference()).length === 0) {
+			run()
+
+			return
+		}
+
 		setAction(action)
 
 		setOpen(true)
@@ -58,6 +66,7 @@ export function useGridMenuActions<T>({
 	setSort,
 	hasData,
 	hasSizingPreference,
+	readSizingPreference,
 }: {
 	contextMenu: boolean | GridContextMenuOptions<T> | undefined
 	/**
@@ -71,11 +80,13 @@ export function useGridMenuActions<T>({
 	/** Right-click menus stand down with no source data (its items act on rows). */
 	hasData: boolean
 	/**
-	 * Whether a saved column-width preference is in play. "Auto-size all columns"
-	 * and "Reset column widths" then confirm before they run, because each
-	 * discards the saved widths.
+	 * Whether the grid started with a saved column-width preference. "Auto-size
+	 * all columns" and "Reset column widths" then confirm before they run, because
+	 * each discards the saved widths.
 	 */
 	hasSizingPreference: boolean
+	/** Reads the saved widths that are in play now (see `useGridTable`). It is stable. */
+	readSizingPreference: () => GridColumnSizingState
 }) {
 	const intl = useIntl()
 
@@ -141,8 +152,15 @@ export function useGridMenuActions<T>({
 
 	const autoSizeColumns = useMemo(
 		() =>
-			confirmed('auto-size', autoSizeAll, hasSizingPreference, setWidthAction, setWidthConfirmOpen),
-		[autoSizeAll, hasSizingPreference],
+			confirmed(
+				'auto-size',
+				autoSizeAll,
+				hasSizingPreference,
+				readSizingPreference,
+				setWidthAction,
+				setWidthConfirmOpen,
+			),
+		[autoSizeAll, hasSizingPreference, readSizingPreference],
 	)
 
 	// A reset of the automatic widths changes nothing, so the item shows only while a
@@ -155,10 +173,11 @@ export function useGridMenuActions<T>({
 				'reset',
 				customized ? resetWidths : null,
 				hasSizingPreference,
+				readSizingPreference,
 				setWidthAction,
 				setWidthConfirmOpen,
 			),
-		[customized, resetWidths, hasSizingPreference],
+		[customized, resetWidths, hasSizingPreference, readSizingPreference],
 	)
 
 	const confirmWidthAction = useMemo(() => {
@@ -167,14 +186,17 @@ export function useGridMenuActions<T>({
 		return (action: GridWidthAction) => (action === 'reset' ? resetWidths() : autoSizeAll())
 	}, [autoSizeAll, resetWidths])
 
+	// Opens the dialog for an item of a menu builder, on any surface that mounts it.
+	const openColumnManager = useMemo(
+		() => (renderDialog ? () => setOpen(true) : null),
+		[renderDialog, setOpen],
+	)
+
 	// Backs the menu's "Manage columns" item (the header menu's and the
 	// column-group band's alike); `null` keeps it out. Gated on the menu item
 	// rather than on `renderDialog`, so a manager placed on the toolbar alone
 	// stays off the menus, and non-null still implies a mounted dialog.
-	const chooseColumns = useMemo(
-		() => (menuItemReachable ? () => setOpen(true) : null),
-		[menuItemReachable, setOpen],
-	)
+	const chooseColumns = menuItemReachable ? openColumnManager : null
 
 	return {
 		contextMenu: menu,
@@ -202,5 +224,6 @@ export function useGridMenuActions<T>({
 		// when resizing is on.
 		autoSizeColumn: resize?.autoSizeColumn ?? null,
 		chooseColumns,
+		openColumnManager,
 	}
 }

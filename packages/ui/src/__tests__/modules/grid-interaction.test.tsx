@@ -781,6 +781,49 @@ describe('Grid busy live region', () => {
 		expect(busy()).toHaveTextContent('3 rows')
 	})
 
+	// The count timer of an earlier change must not speak over the later failure.
+	it('keeps the failure of a load that fails before the count settles', async ({ clock }) => {
+		const busy = () => bySlot(document.body, 'grid-busy-status')
+
+		const grid = (shown: Row[], props: { loading?: boolean; error?: string } = {}) => (
+			<Grid
+				columns={columns}
+				rows={shown}
+				getKey={getKey}
+				maxHeight="200px"
+				loading={props.loading}
+				infiniteScroll={{ onLoadMore: () => {}, error: props.error }}
+			/>
+		)
+
+		const view = renderUI(grid([], { loading: true }))
+
+		// The load ends and fails in one render.
+		view.rerender(grid([], { error: 'The rows did not load.' }))
+
+		await clock.advance(GRID_STATUS_DEBOUNCE_MS)
+
+		expect(busy()).toHaveTextContent("Couldn't load data")
+
+		view.rerender(grid(rows))
+
+		// The count of the new rows still waits when the next load fails.
+		view.rerender(grid(rows, { error: 'The next rows did not load.' }))
+
+		await clock.advance(GRID_STATUS_DEBOUNCE_MS)
+
+		expect(busy()).toHaveTextContent("Couldn't load data")
+
+		// A count that comes after the failure replaces it.
+		view.rerender(
+			grid([...rows, { id: 3, name: 'Carol' }], { error: 'The next rows did not load.' }),
+		)
+
+		await clock.advance(GRID_STATUS_DEBOUNCE_MS)
+
+		expect(busy()).toHaveTextContent('3 rows')
+	})
+
 	// A live region speaks a change of its text, not the text it mounts with. A
 	// grid that mounts while it loads must therefore commit the region empty, and
 	// fill it in a later commit.
@@ -806,5 +849,95 @@ describe('Grid busy live region', () => {
 		expect(firstCommit).toEqual([''])
 
 		expect(document.querySelector('[data-slot="grid-busy-status"]')).toHaveTextContent('Loading')
+	})
+
+	it('says no count while the rows that replace the error settle', async ({ clock }) => {
+		const busy = () => bySlot(document.body, 'grid-busy-status')
+
+		const view = renderUI(<Grid columns={columns} rows={[]} getKey={getKey} error />)
+
+		await clock.advance(GRID_STATUS_DEBOUNCE_MS)
+
+		view.rerender(<Grid columns={columns} rows={rows} getKey={getKey} />)
+
+		// "No results" would contradict the two rows on the screen.
+		expect(busy()).toBeEmptyDOMElement()
+
+		await clock.advance(GRID_STATUS_DEBOUNCE_MS)
+
+		expect(busy()).toHaveTextContent(/^2 rows$/)
+	})
+
+	it('announces a new count over a failed infinite-scroll load, and each later failure', async ({
+		clock,
+	}) => {
+		const busy = () => bySlot(document.body, 'grid-busy-status')
+
+		const grid = (query: string, error?: boolean) => (
+			<Grid
+				columns={columns.map((column) => ({ ...column, value: (row: Row) => row.name }))}
+				rows={rows}
+				getKey={getKey}
+				maxHeight="200px"
+				search={{ value: query }}
+				infiniteScroll={{ onLoadMore: () => {}, hasMore: false, error }}
+			/>
+		)
+
+		const view = renderUI(grid(''))
+
+		await clock.advance(GRID_STATUS_DEBOUNCE_MS)
+
+		view.rerender(grid('', true))
+
+		await clock.advance(GRID_STATUS_DEBOUNCE_MS)
+
+		expect(busy()).toHaveTextContent("Couldn't load data")
+
+		view.rerender(grid('Alice', true))
+
+		await clock.advance(GRID_STATUS_DEBOUNCE_MS)
+
+		expect(busy()).toHaveTextContent(/^1 row$/)
+
+		// The retry clears the error, and then it fails again.
+		view.rerender(grid('Alice'))
+
+		view.rerender(grid('Alice', true))
+
+		expect(busy()).toHaveTextContent("Couldn't load data")
+
+		view.rerender(grid('Alice'))
+
+		// The text leaves with its error, so a further failure changes the region.
+		expect(busy()).toBeEmptyDOMElement()
+	})
+
+	it('names the loaded rows while infinite scroll has more to load', async ({ clock }) => {
+		const busy = () => bySlot(document.body, 'grid-busy-status')
+
+		const grid = (query: string) => (
+			<Grid
+				columns={columns.map((column) => ({ ...column, value: (row: Row) => row.name }))}
+				rows={rows}
+				getKey={getKey}
+				maxHeight="200px"
+				search={{ value: query }}
+				infiniteScroll={{ onLoadMore: () => {}, rowCount: 1000 }}
+			/>
+		)
+
+		const view = renderUI(grid(''))
+
+		await clock.advance(GRID_STATUS_DEBOUNCE_MS)
+
+		expect(busy()).toHaveTextContent(/^2 rows loaded$/)
+
+		// A client search counts its matches, as the footer does.
+		view.rerender(grid('Alice'))
+
+		await clock.advance(GRID_STATUS_DEBOUNCE_MS)
+
+		expect(busy()).toHaveTextContent(/^1 row$/)
 	})
 })

@@ -452,8 +452,8 @@ export type GridColumnSizingState = Record<string, number>
  * Pairs with {@link GridProps.resizable} to persist and restore drag-resized
  * widths.
  *
- * @remarks `onValueChange` reports *user/consumer* width changes: a drag, a
- * keyboard nudge, an Auto-size action, a controlled write. It settles once the
+ * @remarks `onValueChange` reports *user* width changes: a drag, a
+ * keyboard nudge, or an Auto-size action. It settles once the
  * gesture does (debounce a persist on it to "save when the resize finishes").
  * The grid's own content auto-fit does **not** fire it. The fit updates the
  * rendered widths but isn't a preference, so persisting `onValueChange` never
@@ -688,7 +688,7 @@ export type GridColumnMenuContext<T> = {
 	 * not resizable, or when no column holds a width other than its automatic one.
 	 */
 	resetColumnWidths: (() => void) | undefined
-	/** Opens the column-manager dialog ("Manage columns"). */
+	/** Opens the column-manager dialog ("Manage columns"). It does nothing when the grid has no column manager. */
 	chooseColumns: () => void
 	/** One action per configured export type (see {@link GridProps.exportable}); empty when export is off, or held back from the menus by its {@link GridToolSurfaces.contextMenu} switch. */
 	exportActions: GridExportAction[]

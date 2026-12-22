@@ -47,6 +47,18 @@ describe('Grid cell truncation', () => {
 
 		expect(cell?.querySelector('span.truncate')).toBeNull()
 	})
+
+	it('leaves a cell whose content is an empty string unwrapped in a column with a value', () => {
+		const blank: GridColumn<Row>[] = [
+			{ id: 'name', title: 'Name', cell: () => '', value: (row) => row.name },
+		]
+
+		const { container } = renderUI(<Grid columns={blank} rows={rows} getKey={getKey} />)
+
+		const cell = container.querySelector('td[data-grid-col="name"]')
+
+		expect(cell).toBeEmptyDOMElement()
+	})
 })
 
 // The overflow tooltip itself needs real layout (see the browser suite,

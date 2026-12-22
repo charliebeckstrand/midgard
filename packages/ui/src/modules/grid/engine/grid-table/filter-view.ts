@@ -1,6 +1,7 @@
 import { foldText } from '../../../../core/fold-text'
 import { parseNumeric } from '../../../../utilities/parse-numeric'
 import { isQueryActive } from '../../../query/engine/query-active'
+import { isBlank } from '../../../query/engine/query-evaluate'
 import { isQueryGroup } from '../../../query/engine/query-node'
 import type { QueryGroup, QueryNode } from '../../../query/engine/types'
 import type { GridColumn, GridColumnFilterState } from '../../types'
@@ -69,9 +70,11 @@ export type GridColumnFilter = {
 	/**
 	 * How a filterable column surfaces its filter. `'header'` (default) shows the
 	 * funnel button in every filterable column header. `'menu'` drops the resting
-	 * funnel, reclaiming the header width, and offers the filter from the column's
-	 * right-click menu instead. The funnel returns only once a filter is applied,
-	 * as the edit/clear affordance.
+	 * funnel of a sortable column, reclaiming the header width, and offers the
+	 * filter from the column's right-click menu instead. The funnel of a sortable
+	 * column returns only once a filter is applied, as the edit/clear affordance.
+	 * A column that does not sort keeps its funnel, because the keyboard cannot
+	 * open its menu.
 	 */
 	affordance: 'header' | 'menu'
 	/** The column whose filter sheet was asked to open (from the menu), or `null`. */
@@ -165,7 +168,7 @@ export function toColumnFacets(
 	const texts = new Map<string, string>()
 
 	for (const value of all) {
-		if (value == null || value === '') continue
+		if (isBlank(value)) continue
 
 		const text = String(value)
 
@@ -359,5 +362,5 @@ export function showsFilterButton(
 ): boolean {
 	if (!filter.canFilter(columnId)) return false
 
-	return interactive || (filterQuery?.children.length ?? 0) > 0
+	return interactive || (filterQuery !== undefined && isQueryActive(filterQuery))
 }

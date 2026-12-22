@@ -29,6 +29,7 @@ import { gridMessages } from './engine/grid-messages'
 import { frozenSide, normalizeFreeze } from './engine/grid-pin/overrides'
 import type { GridRangeFill } from './engine/grid-range/fill'
 import type { GridItemMoves } from './engine/grid-reorder-move'
+import { columnSort } from './engine/grid-sort/state'
 import type { GridColumnFilter } from './engine/grid-table/filter-view'
 import type { GridColumnResize } from './engine/grid-table/resize-view'
 import type { ColumnMenuArgs, ColumnMenuMove, ColumnMenuWidth } from './grid-context-menu-utilities'
@@ -65,6 +66,11 @@ export type GridContextMenuProps<T> = Pick<
 	| 'exportActions'
 > & {
 	config: GridContextMenuOptions<T>
+	/**
+	 * Opens the column manager from a menu builder, or `null` when the grid has no
+	 * manager. `chooseColumns` is `null` also when only the menu item is off.
+	 */
+	openColumnManager: (() => void) | null
 	/**
 	 * Whether right-clicks resolve to a menu at all. When `false` every click
 	 * falls through to the native menu: the stand-down for a grid with no data.
@@ -144,6 +150,7 @@ export function GridContextMenu<T>({
 	autoSizeColumn,
 	resetColumnWidths,
 	chooseColumns,
+	openColumnManager,
 	manageLabel,
 	exportActions,
 	fill,
@@ -249,7 +256,7 @@ export function GridContextMenu<T>({
 
 			if (!column) return null
 
-			const sortDirection = sort.find((entry) => entry.column === column.id)?.direction
+			const sortDirection = columnSort(sort, column.id).direction
 
 			const filter = columnFilter
 				? {
@@ -301,7 +308,7 @@ export function GridContextMenu<T>({
 				autoSizeColumn:
 					autoSizeColumn && isDataColumn(column) ? () => autoSizeColumn(column.id) : undefined,
 				resetColumnWidths: resetColumnWidths ?? undefined,
-				chooseColumns: () => chooseColumns?.(),
+				chooseColumns: () => openColumnManager?.(),
 				exportActions,
 			}
 
@@ -319,6 +326,7 @@ export function GridContextMenu<T>({
 			autoSizeColumn,
 			resetColumnWidths,
 			chooseColumns,
+			openColumnManager,
 			manageLabel,
 			exportActions,
 			columnFilter,

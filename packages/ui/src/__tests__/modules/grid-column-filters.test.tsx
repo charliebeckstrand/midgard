@@ -93,6 +93,42 @@ describe('Grid per-column filters', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
 	}
 
+	it('keeps the page when Apply does not change the filter, and resets it for a new filter', () => {
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={Array.from({ length: 25 }, (_, i) => ({ id: i, name: `Row ${i}`, role: '' }))}
+				getKey={getKey}
+				columnFilters={{ defaultValue: [{ id: 'name', value: nameContains('Row') }] }}
+				pagination={{ defaultValue: { pageIndex: 2, pageSize: 5 } }}
+			/>,
+		)
+
+		const page = () => screen.getByRole('button', { current: 'page' })
+
+		const editFilter = () => {
+			fireEvent.click(screen.getByRole('button', { name: /^Filter Name/ }))
+
+			fireEvent.click(screen.getByRole('menuitem', { name: 'Edit filters' }))
+		}
+
+		editFilter()
+
+		fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+
+		expect(page()).toHaveTextContent('3')
+
+		editFilter()
+
+		fireEvent.change(screen.getByRole('textbox', { name: 'Name value' }), {
+			target: { value: 'Row 1' },
+		})
+
+		fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+
+		expect(page()).toHaveTextContent('1')
+	})
+
 	it('warns when the search and column filters request different filtering modes', () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
@@ -634,6 +670,49 @@ describe('Grid per-column filters', () => {
 		expect(screen.getByRole('button', { name: /^Filter Name/ })).toBeInTheDocument()
 
 		expect(screen.getByRole('button', { name: 'Sort by Name' })).toBeInTheDocument()
+	})
+
+	it('drops the filter button of an empty grid when the column holds only a blank rule', () => {
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={[]}
+				getKey={getKey}
+				columnFilters={{ defaultValue: [{ id: 'name', value: blankRule() }] }}
+			/>,
+		)
+
+		expect(screen.queryByRole('button', { name: /Filter/ })).not.toBeInTheDocument()
+	})
+
+	it('says No items when a client search has no rows, and only the unused columnFilters is manual', () => {
+		renderUI(
+			<Grid
+				columns={columns.map((column) => ({ ...column, filterable: false }))}
+				rows={[]}
+				getKey={getKey}
+				search={{ defaultValue: 'zzz' }}
+				columnFilters={{ manual: true }}
+			/>,
+		)
+
+		expect(screen.getByRole('table')).toHaveTextContent('No items')
+	})
+
+	it('does not warn when a highlight search, which filters no row, meets manual column filters', () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				search={{ mode: 'highlight' }}
+				columnFilters={{ manual: true }}
+			/>,
+		)
+
+		expect(warn).not.toHaveBeenCalled()
 	})
 
 	it('applies a controlled column query client-side', () => {

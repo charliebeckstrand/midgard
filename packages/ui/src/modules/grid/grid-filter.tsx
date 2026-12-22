@@ -1,7 +1,7 @@
 'use client'
 
 import type { KeyboardEvent } from 'react'
-import { startTransition, useState } from 'react'
+import { useState, useTransition } from 'react'
 import { SearchInput } from '../../components/search-input'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useTimeout } from '../../hooks/use-timeout'
@@ -41,31 +41,43 @@ export function GridFilter({ filter }: GridFilterProps) {
 
 	const [text, setText] = useState(filter.value)
 
-	// The last query this field sent, and the last value it received. A value
-	// that differs from the sent query comes from the owner, for example a
-	// reset, so the field shows it.
-	const [pushed, setPushed] = useState(filter.value)
+	// The queries that this field sent and that did not come back yet, in order,
+	// and the last value it received. An owner can settle a query late, such as
+	// through the URL, while the reader types on. Thus a value that the field sent
+	// is an echo and leaves the text. Any other value comes from the owner, for
+	// example a reset, so the field shows it.
+	const [sent, setSent] = useState<readonly string[]>([])
 
 	const [received, setReceived] = useState(filter.value)
 
 	const [resets, setResets] = useState(0)
 
+	const [settling, startTransition] = useTransition()
+
 	if (received !== filter.value) {
 		setReceived(filter.value)
 
-		if (filter.value !== pushed) {
-			setText(filter.value)
+		const echo = sent.indexOf(filter.value)
 
-			setPushed(filter.value)
+		// An owner can skip a query, so an echo also ends the queries before it.
+		setSent(sent.slice(echo === -1 ? sent.length : echo + 1))
+
+		if (echo === -1) {
+			setText(filter.value)
 
 			setResets((count) => count + 1)
 		}
+	} else if (!settling && sent.length > 0 && filter.value === sent.at(-1)) {
+		// The owner settled the last query and skipped the queries before it, which
+		// thus bring no echo. The same text is then a value of the owner.
+		setSent([])
 	}
 
 	const debounce = useTimeout()
 
 	const push = (next: string) => {
-		setPushed(next)
+		// A query that the owner holds already brings no echo.
+		setSent((prev) => (next === (prev.at(-1) ?? filter.value) ? prev : [...prev, next]))
 
 		startTransition(() => filter.setValue(next))
 	}
