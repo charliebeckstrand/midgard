@@ -15,6 +15,7 @@ import type { MapOverlayTarget } from './engine/map-hover/target'
 import type { MapLegendRail } from './engine/map-legend/plan'
 import type { MapLegendPlacement, MapZoomControlsPlacement } from './engine/types'
 import { MapHoverProvider } from './map-hover-provider'
+import { mapFrameLayout, sideBand } from './map-layout'
 import { MapZoomControls } from './map-zoom-controls'
 import { MapZoomOverview } from './map-zoom-overview'
 import { MapZoomProvider } from './map-zoom-provider'
@@ -102,20 +103,7 @@ export function MapFrame({
 			data-slot="map"
 			{...props}
 			ref={containerRef}
-			// A query container, so a side legend lays out against the map's own width
-			// and not the viewport's: a map in a narrow column stacks its legend on a
-			// wide screen too. The floor (`min-w-48`, the rail's own width) stops a
-			// squeezed container from shrinking the map to a speck.
-			// A free-form fill frame grabs its container's height (`h-full`) so the
-			// plot region has a real height to grow into; every other mode reserves
-			// height from the plot's own width and needs none.
-			className={cn(
-				'@container flex min-w-48 flex-col',
-				k.frame,
-				width === undefined && 'w-full',
-				fill && 'h-full',
-				className,
-			)}
+			className={cn(mapFrameLayout(fill), width === undefined && 'w-full', className)}
 			style={width === undefined ? style : { ...style, width }}
 		>
 			<MapHoverProvider
@@ -163,25 +151,6 @@ export function MapFrame({
 
 			<MapDeferredTable table={table} />
 		</div>
-	)
-}
-
-/**
- * The classes of the band of the plot and a side legend: the grid of
- * {@link k.legend.rail}. With no legend at the side, the plot has the one
- * column.
- *
- * @internal
- */
-function sideBand(placement: MapLegendPlacement, rail: MapLegendRail | null): string {
-	if (rail === null) return cn('grid grid-cols-1', k.frame)
-
-	return cn(
-		k.legend.rail.band,
-		'@lg:items-center',
-		k.frame,
-		k.legend.rail[rail],
-		k.legend.rail[placement === 'left' ? 'left' : 'right'],
 	)
 }
 

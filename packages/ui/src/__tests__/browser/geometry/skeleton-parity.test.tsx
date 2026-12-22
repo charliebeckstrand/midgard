@@ -109,12 +109,13 @@ import {
 	KanbanColumnHeader,
 	KanbanColumnTitle,
 } from '../../../modules/kanban'
-import { MapSkeleton } from '../../../modules/map'
+import { MapPlat, MapSkeleton } from '../../../modules/map'
 import { ALBERS_USA_ASPECT } from '../../../modules/map/engine/map-constants'
 import { scale as calendarScale } from '../../../recipes/kata/calendar'
 import { Box } from '../../../structure/box'
 import { getSlot, present, renderUI } from '../../helpers'
 import { PIXEL } from '../../helpers/geometry/tolerance'
+import { FIXTURE_GEOJSON, FIXTURE_ROWS } from '../../helpers/map-geography'
 
 /**
  * A skeleton reserves the box of the component that replaces it, so the swap moves nothing. This
@@ -1115,6 +1116,72 @@ describe('skeleton parity (real browser)', () => {
 		expect(reserved.width).toBe(800)
 
 		expect(reserved.height).toBeNear(800 / ratio, PIXEL)
+	})
+
+	// 600 px is past the `@lg` of the map, where a side legend stands beside the
+	// plot. At 400 px it stacks under the plot.
+	it.each([
+		[600, 'bottom'],
+		[600, 'top'],
+		[600, 'left'],
+		[600, 'right'],
+		[400, 'bottom'],
+		[400, 'right'],
+	] as const)('MapSkeleton has the box of a map %ipx wide with a %s legend', (width, legend) => {
+		const plat = renderUI(
+			<div style={{ width }}>
+				<MapPlat
+					aria-label="Zones"
+					geography={FIXTURE_GEOJSON}
+					data={FIXTURE_ROWS}
+					regionKey="state"
+					categoryKey="zone"
+					aspectRatio="4/3"
+					legend={legend}
+				/>
+			</div>,
+		).container
+
+		const skeleton = renderUI(
+			<div style={{ width }}>
+				<MapSkeleton aspectRatio="4/3" legend={legend} />
+			</div>,
+		).container
+
+		const frame = box(skeleton.firstElementChild?.firstElementChild, 'skeleton')
+
+		const map = box(getSlot(plat, 'map'), 'map')
+
+		expect(frame.width).toBe(map.width)
+
+		expect(frame.height).toBeNear(map.height, PIXEL)
+
+		// The plot of the skeleton is the larger block.
+		const plot = [...skeleton.querySelectorAll('[data-slot="placeholder"]')]
+			.map((block) => box(block, 'block'))
+			.reduce((a, b) => (a.height > b.height ? a : b))
+
+		expect(plot.width).toBeNear(box(getSlot(plat, 'map-plot'), 'plot').width, PIXEL)
+	})
+
+	it('MapSkeleton keeps a legend row inside the height that it fills', () => {
+		const { container } = renderUI(
+			<div style={{ width: 600, height: 300 }}>
+				<MapSkeleton aspectRatio={false} legend />
+			</div>,
+		)
+
+		const [plot, legend] = [...container.querySelectorAll('[data-slot="placeholder"]')].map(
+			(block) => box(block, 'block').height,
+		)
+
+		expect(box(container.firstElementChild?.firstElementChild, 'skeleton').height).toBe(300)
+
+		expect(legend).toBe(32)
+
+		expect(plot).toBeLessThan(300 - 32)
+
+		expect(plot).toBeGreaterThan(200)
 	})
 
 	// The rows go to the depths 0, 1, 2, 1, 0: the pattern of the skeleton.
