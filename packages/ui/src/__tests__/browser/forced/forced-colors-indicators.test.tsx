@@ -426,7 +426,7 @@ describe('controls show their state under forced colors (real browser)', () => {
 			const style = getComputedStyle(node)
 			expect(style.outlineStyle).toBe('solid')
 
-			expect(style.outlineWidth).toBe('2px')
+			expect(style.outlineWidth).toBe('4px')
 			await userEvent.keyboard('{Escape}')
 		})
 
