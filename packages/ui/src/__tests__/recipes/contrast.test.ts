@@ -19,6 +19,7 @@ import { k as option } from '../../recipes/kata/option'
 import { k as pdfViewer } from '../../recipes/kata/pdf-viewer'
 import { k as radioCard } from '../../recipes/kata/radio-card'
 import { k as tabs } from '../../recipes/kata/tabs'
+import { k as wysiwyg } from '../../recipes/kata/wysiwyg'
 import { hannou, iro, kasane, omote } from '../../recipes/kiso'
 import { onSurface, strong } from '../../recipes/kiso/iro/ramp'
 import { marker } from '../../recipes/kiso/zu/marker'
@@ -490,9 +491,15 @@ describe('soft control foreground contrast', () => {
 	})
 
 	// On dark, the placeholder of a default field clears the floor on the soft wash too.
-	it('keeps the dark placeholder of a default field', () => {
+	// The Wysiwyg draws its placeholder as the `::before` of its first block.
+	it.each([
+		['Input', input, /^dark:placeholder:/],
+		['Wysiwyg', wysiwyg, /^dark:.*data-empty.*:before:text-/],
+	] as const)('keeps the dark placeholder of a default %s', (_name, k, ink) => {
 		const placeholder = (variant: 'default' | 'soft') =>
-			classNames([input({ variant }).field]).filter((name) => name.startsWith('dark:placeholder:'))
+			classNames([k({ variant }).field]).filter((name) => ink.test(name))
+
+		expect(placeholder('soft')).toHaveLength(1)
 
 		expect(placeholder('soft')).toEqual(placeholder('default'))
 	})

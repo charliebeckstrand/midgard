@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { Table, TableBody, TableCell, TableRow } from '../../components/table'
 import { cn } from '../../core/cn'
 import { k as grid } from '../../recipes/kata/grid'
 import { omote } from '../../recipes/kiso/omote'
-import { getSlot, renderUI } from '../helpers'
+import { getSlot, renderUI, screen } from '../helpers'
 import { holdRootClass } from './helpers/root-state'
 import { screenshotPixels } from './helpers/screenshot-pixels'
 
@@ -53,5 +54,29 @@ describe('floating Grid parts (real browser)', () => {
 				)
 			})
 		})
+	})
+
+	it('keeps the stripe of the row on a lifted column', async () => {
+		renderUI(
+			<Table striped="odd">
+				<TableBody>
+					<TableRow>
+						<TableCell>Rest</TableCell>
+						<TableCell data-dragging="" className={cn(grid.reorder.cell.base)}>
+							Lifted
+						</TableCell>
+					</TableRow>
+				</TableBody>
+			</Table>,
+		)
+
+		const paint = (name: string) =>
+			getComputedStyle(screen.getByRole('cell', { name })).backgroundImage
+
+		const stripe = paint('Rest')
+
+		expect(stripe).toMatch(/^linear-gradient/)
+
+		expect(paint('Lifted').startsWith(`${stripe}, `)).toBe(true)
 	})
 })

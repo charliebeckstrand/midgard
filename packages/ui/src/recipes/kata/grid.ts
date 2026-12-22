@@ -80,12 +80,10 @@ const floatingSurface = mode(
 )
 
 /**
- * The fill of {@link floatingSurface} on a lifted column or row, behind the
- * `data-dragging` state that its cells or the row carry. The columns and the rows
- * that it slides over stay hidden behind it. A transparent cell let their text
- * bleed through, and `opacity` could only soften, never stop, that bleed.
+ * The fill of {@link floatingSurface} on a lifted row, behind its `data-dragging`
+ * state. The rows that it slides over stay hidden behind it.
  */
-const draggingSurface = mode(
+const draggingRow = mode(
 	[
 		'data-dragging:bg-white',
 		'data-dragging:bg-[linear-gradient(var(--surface-fill,var(--color-white)),var(--surface-fill,var(--color-white)))]',
@@ -93,6 +91,24 @@ const draggingSurface = mode(
 	[
 		'dark:data-dragging:bg-zinc-900',
 		'dark:data-dragging:bg-[linear-gradient(var(--surface-fill,var(--color-zinc-950)),var(--surface-fill,var(--color-zinc-950)))]',
+	],
+)
+
+/**
+ * The fill of {@link floatingSurface} on each cell of a lifted column, behind its
+ * `data-dragging` state. The columns that it slides over stay hidden behind it. A
+ * transparent cell let their text bleed through, and `opacity` could only soften,
+ * never stop, that bleed. The wash of the row (`--row-wash`, `kata/table.ts`) is
+ * also a background image of the cell, so it is the top layer here.
+ */
+const draggingCell = mode(
+	[
+		'data-dragging:bg-white',
+		'data-dragging:bg-[linear-gradient(var(--row-wash,transparent),var(--row-wash,transparent)),linear-gradient(var(--surface-fill,var(--color-white)),var(--surface-fill,var(--color-white)))]',
+	],
+	[
+		'dark:data-dragging:bg-zinc-900',
+		'dark:data-dragging:bg-[linear-gradient(var(--row-wash,transparent),var(--row-wash,transparent)),linear-gradient(var(--surface-fill,var(--color-zinc-950)),var(--surface-fill,var(--color-zinc-950)))]',
 	],
 )
 
@@ -520,7 +536,7 @@ export const k = {
 				// override lands without `!`.
 				'data-dragging:text-zinc-500',
 				'dark:data-dragging:text-zinc-400',
-				...draggingSurface,
+				...draggingCell,
 				...draggingMark,
 			],
 			// Promotes a non-sticky reorder cell to `relative` while dragging so its
@@ -616,12 +632,12 @@ export const k = {
 			// with a shadow, so the rows it slides over stay hidden behind it: a
 			// transparent `<tr>` would let their content bleed through. Gated on the
 			// `data-[dragging]` the row carries; the fill matches the surface under the
-			// grid (see `hostSurface`/`draggingSurface`).
+			// grid (see `hostSurface`/`draggingRow`).
 			dragging: [
 				'data-dragging:relative',
 				'data-dragging:z-10',
 				'data-dragging:shadow-lg',
-				...draggingSurface,
+				...draggingRow,
 				...draggingMark,
 			],
 		},
