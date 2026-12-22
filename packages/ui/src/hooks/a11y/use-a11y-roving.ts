@@ -1,7 +1,7 @@
 'use client'
 
 import type { RefObject } from 'react'
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useEffectEvent } from 'react'
 import { focusDropped } from '../../primitives/focus/focus-dropped'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import type { Orientation } from '../../types/orientation'
@@ -1063,11 +1063,29 @@ function handleTypeahead(
 ): boolean {
 	if (!typeahead || !isTypeaheadKey(event)) return false
 
+	// A key with no match also belongs to type-ahead, so it does not get to the
+	// main-axis navigation.
+	jumpToTyped(event, context, currentIndex, matchers)
+
+	return true
+}
+
+/**
+ * Moves to the item whose label starts with the typed text, `event.key` included.
+ *
+ * @returns Whether an item matched.
+ * @internal
+ */
+function jumpToTyped(
+	event: RovingKeyEvent,
+	context: RovingKeyContext,
+	currentIndex: number,
+	matchers: ReturnType<typeof useTypeahead>,
+): boolean {
 	const source = context.itemSource
 
-	// No text values to match against; consume the key rather than fall
-	// through to main-axis nav, mirroring the DOM path's "no match" no-op.
-	if (source && !source.getTextValue) return true
+	// No text values to match against.
+	if (source && !source.getTextValue) return false
 
 	const index = source?.getTextValue
 		? matchers.matchIndexed(
@@ -1079,11 +1097,11 @@ function handleTypeahead(
 			)
 		: matchers.match(context.items, event.key, currentIndex)
 
-	if (index !== null) {
-		event.preventDefault()
+	if (index === null) return false
 
-		moveTo(index, context)
-	}
+	event.preventDefault()
+
+	moveTo(index, context)
 
 	return true
 }
@@ -1395,7 +1413,8 @@ export type RovingOptions = Omit<NavigationConfig, 'orientation'> & {
 	 * Jump to the item whose label starts with recently typed characters
 	 * (WAI-ARIA type-ahead). Off by default; enable for menus and listboxes,
 	 * not for text inputs that own their own typing. Reads the accessible
-	 * name of each item (`accessibleName`).
+	 * name of each item (`accessibleName`). A Space that goes on with the name of
+	 * an item belongs to the typed text, and does not activate the item with the focus.
 	 * @defaultValue false
 	 */
 	typeahead?: boolean
@@ -1638,6 +1657,47 @@ export function useA11yRoving(
 		rowSelector,
 		actionSelector,
 	])
+
+	// A Space in a typed name, as in "new f" for "New folder". The item with the
+	// focus activates on Space in its own key handler, before the key gets to the
+	// container. Thus the hook reads Space on its way down, and stops it only when a
+	// label goes on with it.
+	const handleTypedSpace = useEffectEvent((event: KeyboardEvent) => {
+		if (event.key !== ' ' || hasBrowserModifier(event)) return
+
+		const container = containerRef.current
+
+		if (!(event.target instanceof Node) || !container?.contains(event.target)) return
+
+		if (!takesKey(enabled, event.target, container)) return
+
+		const resolved = resolveContext(container, itemSelector, mode, {
+			itemSource: itemSourceRef?.current ?? null,
+			manageTabIndex,
+			activeDescendantRef,
+			manageAriaSelected,
+		})
+
+		if (!resolved) return
+
+		if (jumpToTyped(event, resolved.context, resolved.currentIndex, typeaheadMatchers)) {
+			event.stopPropagation()
+		}
+	})
+
+	useEffect(() => {
+		if (!enabled || !typeahead) return
+
+		// The container can mount after this effect, as in the sheet of a menu. Thus
+		// the listener is on the document, and it finds the container at each key.
+		const doc = containerRef.current?.ownerDocument ?? document
+
+		const onKeyDown = (event: KeyboardEvent) => handleTypedSpace(event)
+
+		doc.addEventListener('keydown', onKeyDown, true)
+
+		return () => doc.removeEventListener('keydown', onKeyDown, true)
+	}, [containerRef, enabled, typeahead])
 
 	return useCallback(
 		(event: RovingKeyEvent) => {
