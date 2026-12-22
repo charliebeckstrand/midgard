@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import type { GridColumn } from '../../modules/grid'
+import type { GridColumn, GridInfiniteScrollOptions } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { fireEvent, frames, getSlot, present, renderUI, screen, waitFor } from '../helpers'
 import { nextPaint } from '../helpers/frames'
@@ -416,6 +416,190 @@ describe('grid infinite scroll (real browser)', () => {
 		// Two rows do not fill the 180px viewport, and the reader cannot scroll
 		// an under-filled grid, so the fill must fetch without a scroll.
 		await waitFor(() => expect(onLoadMore).toHaveBeenCalledTimes(1))
+	})
+
+	/** The bare grid over `rows`, with the infinite-scroll binding of the case. */
+	const ui = (rows: Row[], infiniteScroll: GridInfiniteScrollOptions, search?: string) => (
+		<div style={{ width: '320px' }}>
+			<Grid
+				columns={searchable}
+				rows={rows}
+				getKey={getKey}
+				search={search === undefined ? undefined : { value: search }}
+				infiniteScroll={infiniteScroll}
+				maxHeight="180px"
+			/>
+		</div>
+	)
+
+	const searchable: GridColumn<Row>[] = [
+		{ id: 'name', title: 'Name', cell: (row) => row.name, value: (row) => row.name },
+	]
+
+	it('keeps the place of the reader when one row leaves the loaded set', async () => {
+		const onLoadMore = vi.fn()
+
+		const { container, rerender } = renderUI(ui(allRows, { onLoadMore, hasMore: true }))
+
+		const scroll = await mounted(container)
+
+		scroll.scrollTop = 3000
+
+		await frames()
+
+		rerender(
+			ui(
+				allRows.filter((row) => row.id !== 78),
+				{ onLoadMore, hasMore: true },
+			),
+		)
+
+		await frames()
+
+		// One row of the window less can move the offset by the height of that row.
+		expect(scroll.scrollTop).toBeGreaterThan(2900)
+	})
+
+	it.each([
+		['a server sort', allRows.slice(100).reverse()],
+		['a server filter', allRows.filter((row) => row.id % 10 === 0)],
+	])('scrolls to the top and holds fire when %s keeps the old last row', async (_, next) => {
+		const onLoadMore = vi.fn()
+
+		const { container, rerender } = renderUI(ui(allRows, { onLoadMore, hasMore: false }))
+
+		const scroll = await mounted(container)
+
+		// The reader scrolls to the end of the full set, which sets the arm.
+		toEnd(scroll)
+
+		await waitFor(() => expect(screen.queryByText('Name 200')).not.toBeNull())
+
+		rerender(ui(next, { onLoadMore, hasMore: true }))
+
+		await waitFor(() => expect(scroll.scrollTop).toBe(0))
+
+		await pause(100)
+
+		expect(onLoadMore).not.toHaveBeenCalled()
+	})
+
+	it('scrolls to the top when a client search narrows the rows', async () => {
+		const binding = { onLoadMore: vi.fn(), hasMore: false }
+
+		const { container, rerender } = renderUI(ui(allRows, binding, ''))
+
+		const scroll = await mounted(container)
+
+		scroll.scrollTop = 3000
+
+		await frames()
+
+		// The search keeps the last row, "Name 200", as a removal does.
+		rerender(ui(allRows, binding, '0'))
+
+		await waitFor(() => expect(screen.queryByText('Name 10')).not.toBeNull())
+
+		await waitFor(() => expect(scroll.scrollTop).toBe(0))
+	})
+
+	it('fills again after a replacement of the same count', async () => {
+		const onLoadMore = vi.fn()
+
+		const { rerender } = renderUI(ui(allRows.slice(0, 2), { onLoadMore }))
+
+		await waitFor(() => expect(onLoadMore).toHaveBeenCalledTimes(1))
+
+		// A server sort gives a new first page, and drops the batch of the old set.
+		rerender(ui(allRows.slice(100, 102), { onLoadMore }))
+
+		await waitFor(() => expect(onLoadMore).toHaveBeenCalledTimes(2))
+	})
+
+	it('fills again after a reset to a first page that keeps half of the rows', async () => {
+		const onLoadMore = vi.fn()
+
+		const { container, rerender } = renderUI(ui(allRows.slice(0, 2), { onLoadMore }))
+
+		await waitFor(() => expect(onLoadMore).toHaveBeenCalledTimes(1))
+
+		// The next page overflows the viewport, so the fill stops.
+		rerender(ui(allRows.slice(0, 4), { onLoadMore }))
+
+		const scroll = getSlot(container, 'grid-scroll')
+
+		await waitFor(() => expect(scroll.scrollHeight).toBeGreaterThan(scroll.clientHeight))
+
+		rerender(ui(allRows.slice(0, 2), { onLoadMore }))
+
+		await waitFor(() => expect(onLoadMore).toHaveBeenCalledTimes(2))
+	})
+
+	it('retries a failed fill when the consumer clears the error', async () => {
+		const onLoadMore = vi.fn()
+
+		const rows = allRows.slice(0, 2)
+
+		const { rerender } = renderUI(ui(rows, { onLoadMore }))
+
+		await waitFor(() => expect(onLoadMore).toHaveBeenCalledTimes(1))
+
+		rerender(ui(rows, { onLoadMore, loadingMore: true }))
+
+		rerender(ui(rows, { onLoadMore, error: true }))
+
+		await pause(100)
+
+		// A failed fill does not fire again on its own.
+		expect(onLoadMore).toHaveBeenCalledTimes(1)
+
+		rerender(ui(rows, { onLoadMore }))
+
+		await waitFor(() => expect(onLoadMore).toHaveBeenCalledTimes(2))
+
+		// A fetch that clears the error as it starts, and fails, ends the retry.
+		rerender(ui(rows, { onLoadMore, error: true }))
+
+		rerender(ui(rows, { onLoadMore, loadingMore: true }))
+
+		rerender(ui(rows, { onLoadMore }))
+
+		await pause(100)
+
+		expect(onLoadMore).toHaveBeenCalledTimes(2)
+	})
+
+	it.each([
+		['shows one row', 'Name 5'],
+		['shows no row', 'Name 14'],
+	])('fills past a batch with no match while a client search %s', async (_, search) => {
+		const onLoadMore = vi.fn()
+
+		// The batch that comes after the first one holds no match for either search.
+		const batches = [20, 40, 60, 80, 100, 120, 140, 160]
+
+		function SearchedGrid() {
+			const [loaded, setLoaded] = useState(0)
+
+			const rows = useMemo(() => allRows.slice(0, batches[loaded]), [loaded])
+
+			return ui(
+				rows,
+				{
+					onLoadMore: () => {
+						onLoadMore()
+
+						setLoaded((prev) => prev + 1)
+					},
+					hasMore: loaded < batches.length - 1,
+				},
+				search,
+			)
+		}
+
+		renderUI(<SearchedGrid />)
+
+		await waitFor(() => expect(screen.queryByText(`${search}0`)).not.toBeNull())
 	})
 
 	it('windows and loads inside a CSS-sized parent under maxHeight="fill"', async () => {

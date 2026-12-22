@@ -369,4 +369,32 @@ describe('Grid master-detail under grouping', () => {
 
 		expect(last()).toHaveAttribute('aria-rowindex', String(before + 1))
 	})
+
+	it('gives a read-only grid in the panel of an editable grid no editing session', () => {
+		const inner: GridColumn<Person>[] = [
+			{ id: 'name', title: 'Name', cell: (row) => `Inner ${row.name}` },
+			{
+				id: 'actions',
+				actions: (_row, { editing }) => <span>{editing ? 'Editing' : 'At rest'}</span>,
+			},
+		]
+
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={people}
+				getKey={getKey}
+				editable={{ rows: new Set([1]), onRowsChange: () => {}, onCommit: () => {} }}
+				expandable={{
+					defaultValue: new Set([1]),
+					render: (row) => <Grid columns={inner} rows={[row]} getKey={getKey} />,
+				}}
+			/>,
+		)
+
+		// The inner row has the key of the outer row that edits.
+		expect(screen.getByText('Inner Wade')).toBeInTheDocument()
+
+		expect(screen.queryByText('Editing')).toBeNull()
+	})
 })

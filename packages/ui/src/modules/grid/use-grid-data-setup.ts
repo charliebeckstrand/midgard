@@ -58,6 +58,7 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		tableProps,
 		size,
 		condensed = false,
+		truncate = true,
 	} = props
 
 	// The wrapper has an automatic height, so a percentage `maxHeight` sets no
@@ -139,7 +140,13 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 	// A windowed grid takes its estimate from a measured row (see
 	// `useGridRowHeight`). A grid with no window reads no estimate, so it
 	// measures nothing.
-	const { rowHeight, measureRef } = useGridRowHeight(gated.windowed, step)
+	const { rowHeight, measureRef } = useGridRowHeight(gated.windowed, {
+		density: step,
+		truncate,
+		columnIds: columnView.pinnedColumns.flatMap(({ id }) =>
+			columnView.layoutHidden.has(String(id)) ? [] : [id],
+		),
+	})
 
 	// The consumer's `tableProps.ref`, the grid's own ref, and the row measure,
 	// on one node. The cursor reads the grid's ref to reseat focus on its own

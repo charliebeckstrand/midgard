@@ -14,7 +14,9 @@ import type { GridGroup } from './engine/grid-group/tree'
 import type { GridItemSource } from './engine/grid-items/items'
 import { NO_MOTIONS, gridItems, groupTotaled } from './engine/grid-items/items'
 import { gridMessages } from './engine/grid-messages'
+import { ariaRowIndex } from './engine/grid-row/shell'
 import type { GridGroupByOptions, GridGroupHeaderRow } from './grid-data-types'
+import { GridInfiniteScrollEmpty } from './grid-infinite-scroll-trailer'
 import type { GridItemRowContext } from './grid-item-utilities'
 import { renderItemRow } from './grid-item-utilities'
 import type { GridRowsProps } from './grid-row'
@@ -191,6 +193,64 @@ function useBodySource<T>(props: GridBodyProps<T>): GridItemSource<T> {
 }
 
 /**
+ * The body of a grid that shows no row: the `empty` slot. When a search or a
+ * filter hides each row, the default content says "No results".
+ *
+ * An infinite-scroll grid also keeps its trailer and its viewport fill here
+ * (see `GridInfiniteScrollEmpty`). A failed first load pre-empts the slot, as
+ * the `error` of the grid does: the cause is not "no items". With no loaded row
+ * and no error, the slot stands alone.
+ *
+ * @internal
+ */
+function GridEmptyBody<T>({
+	visibleColumns,
+	empty,
+	sourceCount,
+	narrowed,
+	virtualize,
+	pinning,
+	rowIndexOffset,
+}: GridBodyProps<T>) {
+	const intl = useIntl()
+
+	const infiniteScroll = virtualize?.infiniteScroll
+
+	const loaded = sourceCount > 0
+
+	const failed = hasErrorSlot(infiniteScroll?.error)
+
+	return (
+		<>
+			{(loaded || !failed) && (
+				<TableEmpty columns={visibleColumns.length}>
+					{empty === undefined && (loaded || narrowed) ? (
+						<Alert
+							variant="soft"
+							title={intl.formatMessage(intlMessages.noResults)}
+							className="w-full"
+						/>
+					) : (
+						empty
+					)}
+				</TableEmpty>
+			)}
+
+			{infiniteScroll && (loaded || failed) && (
+				<GridInfiniteScrollEmpty<T>
+					infiniteScroll={infiniteScroll}
+					loadedCount={sourceCount}
+					scrollRef={virtualize.scrollRef}
+					columns={visibleColumns}
+					pinning={pinning}
+					ariaRowIndex={ariaRowIndex(rowIndexOffset, 0)}
+				/>
+			)}
+		</>
+	)
+}
+
+/**
  * Body for {@link Grid}. It branches between the loading skeleton, the error
  * slot, the `empty` slot, and the item list of its source (see
  * `gridItems`), which it renders whole or through a window.
@@ -202,9 +262,7 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 		loading,
 		rows,
 		visibleColumns,
-		empty,
 		sourceCount,
-		narrowed,
 		error,
 		manualSegments,
 		manualGroup,
@@ -259,21 +317,7 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 	// alone.
 	const manualShown = manualSegments !== null && manualSegments.length > 0
 
-	if (!manualShown && rows.length === 0) {
-		return (
-			<TableEmpty columns={visibleColumns.length}>
-				{empty === undefined && (sourceCount > 0 || narrowed) ? (
-					<Alert
-						variant="soft"
-						title={intl.formatMessage(intlMessages.noResults)}
-						className="w-full"
-					/>
-				) : (
-					empty
-				)}
-			</TableEmpty>
-		)
-	}
+	if (!manualShown && rows.length === 0) return <GridEmptyBody<T> {...props} />
 
 	const context: Omit<GridItemRowContext<T>, 'motions'> = {
 		rowsProps: props,
@@ -288,7 +332,13 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 	// server render and in the hydration render (see `GridWindowRows`).
 	if (virtualize) {
 		return (
-			<GridWindowBody<T> key={source.kind} {...context} source={source} virtualize={virtualize} />
+			<GridWindowBody<T>
+				key={source.kind}
+				{...context}
+				source={source}
+				virtualize={virtualize}
+				loadedCount={sourceCount}
+			/>
 		)
 	}
 

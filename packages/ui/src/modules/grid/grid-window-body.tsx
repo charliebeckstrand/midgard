@@ -266,7 +266,8 @@ function openUnit(
 ): void {
 	const keys = unit.rows()
 
-	change.opened.push(...keys)
+	// A group can hold more rows than one call takes as arguments.
+	for (const key of keys) change.opened.push(key)
 
 	if (!view || view.edge(unit.anchor) === 'above') return
 
@@ -288,6 +289,8 @@ type GridWindowBodyProps<T> = Omit<GridItemRowContext<T>, 'motions'> & {
 	/** What the body shows. */
 	source: GridItemSource<T>
 	virtualize: GridWindowOptions
+	/** The count of the loaded rows, before a client search or filter (see `useGridInfiniteScroll`). */
+	loadedCount: number
 }
 
 /**
@@ -320,7 +323,12 @@ type GridWindowBodyProps<T> = Omit<GridItemRowContext<T>, 'motions'> & {
  *
  * @internal
  */
-export function GridWindowBody<T>({ source, virtualize, ...context }: GridWindowBodyProps<T>) {
+export function GridWindowBody<T>({
+	source,
+	virtualize,
+	loadedCount,
+	...context
+}: GridWindowBodyProps<T>) {
 	const props = context.rowsProps
 
 	const { visibleColumns: columns, pinning } = props
@@ -378,7 +386,8 @@ export function GridWindowBody<T>({ source, virtualize, ...context }: GridWindow
 
 	useGridInfiniteScroll({
 		lastRenderedIndex: gridWindow.lastIndex,
-		count: list.count,
+		rowKeys: props.rowKeys,
+		loadedCount,
 		infiniteScroll,
 		scrollRef,
 	})
