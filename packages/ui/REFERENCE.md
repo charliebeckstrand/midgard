@@ -150,6 +150,8 @@ A page sets no width on the component that it shows, because the `Example` box s
 A page shows its playground in `ExamplePlayground`, its Controlled example in `ExampleControlled`, and each other example in `Example`, from the docs kit (`src/docs/kit/example/`).
 It shows Disabled, Read-only, and Animated in `ExampleState`.
 `ExampleState` renders the playground with one prop set, so a state needs no example file of its own.
+On the first load, the examples of a page hydrate one at a time (`example-island.tsx`).
+Thus the state of an example goes inside the example, not in the page.
 An example shows one case, and holds no control whose only job is to drive the demo ([CONVENTIONS.md](../../CONVENTIONS.md) §13.15).
 A frame with `remount="reset"` or `remount="replay"` gives Reset or Replay in a header line over the instance.
 An example that the reader drives takes the value as a prop, and `Example` gives its `controls` in the same header line.
