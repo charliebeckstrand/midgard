@@ -94,23 +94,25 @@ describe('state presence', () => {
 		const unknown: string[] = []
 
 		for (const file of findRouteFiles(docs)) {
-			const states = readExamples(await readFile(file, 'utf8')).flatMap(({ frame, name }) =>
-				frame === 'ExampleState' ? [name] : [],
+			const states = readExamples(await readFile(file, 'utf8')).filter(
+				({ frame }) => frame === 'ExampleState',
 			)
 
 			if (states.length === 0) continue
 
-			for (const { barrel, component } of await readPlaygrounds(parse, file)) {
-				const api = (await extractor.extract(barrel))[component]
+			for (const { barrel, source } of await readPlaygrounds(parse, file)) {
+				const api = await extractor.extract(barrel)
 
-				const props = api ? readProps(api) : new Set<string>()
+				for (const { name, component = source.component } of states) {
+					const target = api[component]
 
-				const taken = Object.entries(STATE_IDS).flatMap(([prop, name]) =>
-					props.has(prop) ? [name] : [],
-				)
+					const props = target ? readProps(target) : new Set<string>()
 
-				for (const name of states) {
-					if (!taken.some((state) => state === name)) unknown.push(`${srcRelative(file)}: ${name}`)
+					const isTaken = Object.entries(STATE_IDS).some(
+						([prop, state]) => state === name && props.has(prop),
+					)
+
+					if (!isTaken) unknown.push(`${srcRelative(file)}: ${name} on ${component}`)
 				}
 			}
 		}
@@ -144,7 +146,9 @@ describe('state presence', () => {
 
 				if (!names.has('value') || !names.has('defaultValue')) continue
 
-				if (!playground.given.includes('defaultValue')) empty.push(srcRelative(playground.file))
+				if (!('defaultValue' in (playground.source.values[playground.component] ?? {}))) {
+					empty.push(srcRelative(playground.file))
+				}
 			}
 		}
 

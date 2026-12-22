@@ -80,7 +80,13 @@ export function ExampleState({
 		throw new Error(`docs: ExampleState shows a playground, not ${meta.files[0]}`)
 	}
 
-	const edits = { [component ?? meta.playground.component]: { [state]: true } }
+	const element = component ?? meta.playground.component
+
+	if (!meta.playground.values[element]) {
+		throw new Error(`docs: the playground has no element ${element}`)
+	}
+
+	const edits = { [element]: { [state]: true } }
 
 	return (
 		<ExampleFrame

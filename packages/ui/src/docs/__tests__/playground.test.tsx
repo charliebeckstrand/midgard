@@ -546,6 +546,14 @@ describe('ExamplePlayground', () => {
 		await waitFor(() =>
 			expect(panel.textContent).toContain('ThingPlayground({ max = 100 }: { max?: number })'),
 		)
+
+		// An omitted parameter takes the default in the source. So the code is the
+		// source again, and the panel shows the highlight of the build.
+		fireEvent.change(max, { target: { value: '' } })
+
+		expect(max).toHaveAttribute('placeholder', '60')
+
+		await waitFor(() => expect(panel.textContent).toBe('{max}'))
 	})
 
 	it('gives the fields the props of the component that the page names', () => {
@@ -566,9 +574,9 @@ describe('ExamplePlayground', () => {
 		expect(screen.getByRole('spinbutton', { name: 'Size' })).toHaveValue(1)
 	})
 
-	// The build highlights the file of the playground. The code that "Show code"
-	// shows has an attribute for each prop, so the worker highlights it before
-	// the panel opens, and the panel never shows plain code.
+	// The build highlights the file of the playground. A field changes the code
+	// that "Show code" shows, so the worker highlights that code before the panel
+	// opens, and the panel never shows plain code.
 	it('opens "Show code" when the printed code is highlighted, and keeps the old code until the new code is', async ({
 		signal,
 	}) => {
@@ -1187,6 +1195,12 @@ describe('ExampleState', () => {
 		renderInRouter(<ExampleState of={Playground} component="Part" state="readOnly" />)
 
 		expect(instanceProps()).toEqual({ readOnly: true })
+	})
+
+	it('throws for a component that is not in the playground', () => {
+		expect(() =>
+			renderInRouter(<ExampleState of={ThingPlayground} component="Gone" state="disabled" />),
+		).toThrow('the playground has no element Gone')
 	})
 
 	it('gives an animated state a Replay that mounts the instance again', () => {

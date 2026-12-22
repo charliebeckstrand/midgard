@@ -231,8 +231,8 @@ function FreePicker({
 }) {
 	const label = humanize(field.name)
 
-	// An empty field of a required prop keeps the value of the source.
-	const shown = field.default ?? (field.required ? field.start : undefined)
+	// An empty field of a required prop keeps the value in the source.
+	const shown = field.required ? field.start : field.default
 
 	const placeholder = shown === undefined ? undefined : String(shown)
 

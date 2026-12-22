@@ -24,7 +24,11 @@ type FieldBase = {
 	name: string
 	/** The key of the slot that takes the value: the tag of an element, or {@link PARAMS} (`plugin/playground-source.ts`). */
 	slot: string
-	/** The prop is required, so the source gives it a value, and an empty field keeps that value. */
+	/**
+	 * The prop always has a value, so an empty field keeps the value in the
+	 * source. A required prop does, and so does a parameter with a default,
+	 * because an omitted parameter takes that default.
+	 */
 	required?: true
 	/** The one kind of device on which the prop has an effect, from its `@media` tag. */
 	media?: Media
@@ -358,18 +362,22 @@ function placeField(
 
 	if (!given) throw new Error(`docs: the playground has no element ${component}`)
 
-	const start = given[name]
+	const start = given[name] ?? undefined
 
-	if (start === null && slot !== PARAMS) {
+	const isParameter = slot === PARAMS
+
+	if (given[name] === null && !isParameter) {
 		throw new Error(`docs: the playground computes the prop ${name}, so a field cannot set it`)
 	}
+
+	const hasDefault = isParameter && start !== undefined
 
 	const field = {
 		...built,
 		name,
 		slot,
-		...(start != null && { start }),
-		...(required && { required }),
+		...(start !== undefined && { start }),
+		...((required || hasDefault) && { required: true }),
 		...(media && { media }),
 	} as Field
 

@@ -187,9 +187,9 @@ function ShowCode({
 	const intl = useIntl()
 
 	// The code that the block shows is highlighted before "Show code" opens. The
-	// build highlights the file of the example. A playground adds an attribute
-	// for each of its props, so the worker highlights that code. A close shows no
-	// code, so it does not wait.
+	// build highlights the file of the example. A field of a playground changes
+	// the code, so the worker highlights the changed code. A close shows no code,
+	// so it does not wait.
 	const ready = useStableEvent((code: ExampleCode, next: boolean | undefined) =>
 		next === false ? undefined : warmCodeBlock(print ? print(code) : code.code),
 	)

@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { ESTree } from 'vite'
 import { Visitor } from 'vite'
-import type { Parser } from './examples.ts'
+import type { Parser, PlaygroundMeta } from './examples.ts'
 import { readExample } from './examples.ts'
 
 /** The start of the id of a virtual module of API data, such as `virtual:docs/api/components/button`. */
@@ -16,8 +16,8 @@ export type PlaygroundUse = {
 	file: string
 	/** The component whose props the fields set. */
 	component: string
-	/** The props that the playground module gives the component. */
-	given: readonly string[]
+	/** The component of the page, and the values in the source of the playground module. */
+	source: PlaygroundMeta
 }
 
 /** The module that `name` is imported from in `program`, or `undefined`. */
@@ -98,20 +98,17 @@ export async function readPlaygrounds(parse: Parser, file: string): Promise<Play
 
 			const code = await readFile(module, 'utf8')
 
-			const playground = readExample(parse(code, { lang: 'tsx' }), code, module)?.playground
+			const source = readExample(parse(code, { lang: 'tsx' }), code, module)?.playground
 
-			if (!playground)
-				throw new Error(`${module}: an <ExamplePlayground> takes a playground module`)
+			if (!source) throw new Error(`${module}: an <ExamplePlayground> takes a playground module`)
 
 			const named = attributes.get('component')
-
-			const component = named?.type === 'Literal' ? String(named.value) : playground.component
 
 			return {
 				barrel: barrel.slice(API_MODULE.length),
 				file: module,
-				component,
-				given: Object.keys(playground.values[component] ?? {}),
+				component: named?.type === 'Literal' ? String(named.value) : source.component,
+				source,
 			}
 		}),
 	)
