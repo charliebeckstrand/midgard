@@ -6,36 +6,25 @@ import { SignaturePad } from 'ui/signature-pad'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
 
-/** The state of the last save, or the length of the data URL of the saved PNG. */
-type SaveStatus = 'unsaved' | 'empty' | { characters: number }
-
-function StatusText({ status }: { status: SaveStatus }) {
-	const intl = useIntl()
-
-	if (status === 'unsaved') return 'Not saved'
-
-	if (status === 'empty') return 'Sign before you save.'
-
-	const characters = intl.formatNumber(status.characters)
-
-	return `Saved a PNG of ${characters} characters`
-}
-
 export default function ImperativeHandle() {
+	const { formatNumber } = useIntl()
+
 	const pad = useRef<SignaturePadHandle>(null)
 
-	const [status, setStatus] = useState<SaveStatus>('unsaved')
+	const [status, setStatus] = useState('Not saved')
 
 	function save() {
 		const image = pad.current?.isEmpty() ? null : pad.current?.toDataURL()
 
-		setStatus(image ? { characters: image.length } : 'empty')
+		setStatus(
+			image ? `Saved a PNG of ${formatNumber(image.length)} characters` : 'Sign before you save.',
+		)
 	}
 
 	function clear() {
 		pad.current?.clear()
 
-		setStatus('unsaved')
+		setStatus('Not saved')
 	}
 
 	return (
@@ -47,9 +36,7 @@ export default function ImperativeHandle() {
 					Clear
 				</Button>
 			</Flex>
-			<Text>
-				<StatusText status={status} />
-			</Text>
+			<Text>{status}</Text>
 		</>
 	)
 }

@@ -6,13 +6,7 @@ import { dayNames as day } from '../../../../data/calendar.ts'
 import { states } from '../../map/data.ts'
 import { lateByDay, lateStops } from '../late-stops.ts'
 
-// Each phrase that a citation covers is a text of its own, so the offsets
-// come from the reply.
-const phrase = { label: 'Twelve stops are late', detail: 'most of them on Tuesday' }
-
-const reply = { text: `${phrase.label} this week, and ${phrase.detail}.` }
-
-const TEXT = reply.text
+const TEXT = 'Twelve stops are late this week, and most of them on Tuesday.'
 
 // The producer of a reply knows where each phrase is in its own text, so it
 // gives the offsets and the quote.
@@ -23,8 +17,8 @@ function cite(id: string, quote: string, target: string, selector: unknown): Cha
 }
 
 const citations = [
-	cite('late', phrase.label, 'late-stops', { stops: lateStops.map((stop) => stop.key) }),
-	cite('tuesday', phrase.detail, 'late-by-day', { categories: [day.tue] }),
+	cite('late', 'Twelve stops are late', 'late-stops', { stops: lateStops.map((stop) => stop.key) }),
+	cite('tuesday', 'most of them on Tuesday', 'late-by-day', { categories: [day.tue] }),
 ]
 
 const messages: ChatMessageData[] = [

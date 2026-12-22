@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Button } from 'ui/button'
 import { useConfirm } from 'ui/confirm'
 import { Text } from 'ui/text'
-import { deleteResults } from './results.ts'
 
 /** Waits for a time, in place of a request to a server. */
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -10,7 +9,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 export default function AskWithAHook() {
 	const confirm = useConfirm()
 
-	const [result, setResult] = useState<keyof typeof deleteResults>('none')
+	const [result, setResult] = useState('None')
 
 	return (
 		<>
@@ -24,12 +23,12 @@ export default function AskWithAHook() {
 						action: () => wait(1000),
 					})
 
-					setResult(confirmed ? 'deleted' : 'kept')
+					setResult(confirmed ? 'Deleted' : 'Kept')
 				}}
 			>
 				Delete report
 			</Button>
-			<Text>Last result: {deleteResults[result]}</Text>
+			<Text>Last result: {result}</Text>
 		</>
 	)
 }

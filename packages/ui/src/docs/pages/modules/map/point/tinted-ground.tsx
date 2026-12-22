@@ -1,7 +1,6 @@
 import type { LngLat, MapCategory } from 'ui/modules/map'
 import { MapPlat, MapPoint } from 'ui/modules/map'
 import { cities } from '../../../../data/places.ts'
-import { stateLabel } from '../../../../data/us-states.ts'
 import { stateName, states, timezones, zoneCategories } from '../data.ts'
 
 const warehouses: { city: string; at: LngLat; loads: number }[] = [
@@ -32,7 +31,6 @@ export default function TintedGround() {
 			colorName="Time zone"
 			categories={tintedZones}
 			regionId={stateName}
-			regionLabel={stateLabel}
 			legend="right"
 		>
 			{warehouses.map((warehouse) => (

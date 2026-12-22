@@ -3,15 +3,10 @@ import { Description, Field, Label, Message } from 'ui/fieldset'
 import type { FileRejection } from 'ui/file-upload'
 import { FileUploadInput } from 'ui/file-upload'
 
-function RejectionMessage({ reason }: { reason: FileRejection['reason'] }) {
-	switch (reason) {
-		case 'type':
-			return 'Select a PNG or JPEG image.'
-		case 'size':
-			return 'Select an image that is 1 MB or smaller.'
-		case 'count':
-			return 'Select one image.'
-	}
+const messages: Record<FileRejection['reason'], string> = {
+	type: 'Select a PNG or JPEG image.',
+	size: 'Select an image that is 1 MB or smaller.',
+	count: 'Select one image.',
 }
 
 export default function RejectedFiles() {
@@ -28,11 +23,7 @@ export default function RejectedFiles() {
 				onAccept={() => setReason(undefined)}
 				onReject={([rejection]) => setReason(rejection?.reason)}
 			/>
-			{reason && (
-				<Message>
-					<RejectionMessage reason={reason} />
-				</Message>
-			)}
+			{reason && <Message>{messages[reason]}</Message>}
 		</Field>
 	)
 }

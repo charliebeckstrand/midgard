@@ -4,8 +4,7 @@ import { MapPlat } from 'ui/modules/map'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
-import { stateLabel } from '../../../data/us-states.ts'
-import { labelOfState, stateName, states, timezones, zoneCategories } from './data.ts'
+import { stateName, states, timezones, zoneCategories } from './data.ts'
 
 const zoned = new Set(timezones.map((row) => row.state))
 
@@ -32,16 +31,16 @@ export default function SelectSeveralStates() {
 					placeholder="Select states"
 					value={picked}
 					onValueChange={setPicked}
-					displayValue={labelOfState}
+					displayValue={(state) => state}
 				>
 					{timezones.map((row) => (
 						<ListboxOption key={row.state} value={row.state}>
-							<ListboxLabel>{labelOfState(row.state)}</ListboxLabel>
+							<ListboxLabel>{row.state}</ListboxLabel>
 						</ListboxOption>
 					))}
 				</Listbox>
 			</Flex>
-			<Text>Value: {picked.length > 0 ? picked.map(labelOfState).join(', ') : 'Empty'}</Text>
+			<Text>Value: {picked.length > 0 ? picked.join(', ') : 'Empty'}</Text>
 			<MapPlat
 				aria-label="US time zones"
 				geography={states}
@@ -52,7 +51,6 @@ export default function SelectSeveralStates() {
 				colorName="Time zone"
 				categories={zoneCategories}
 				regionId={stateName}
-				regionLabel={stateLabel}
 				onRegionClick={toggle}
 				isRegionDisabled={unzoned}
 				selectedRegions={picked}

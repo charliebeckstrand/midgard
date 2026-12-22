@@ -1,13 +1,15 @@
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
-import { tagWords } from './tags.ts'
-
-const tags = Object.values(tagWords)
+import { tags } from './tags.ts'
 
 export default function DisabledOption() {
 	return (
 		<Listbox aria-label="Tags" displayValue={(tag: string) => tag}>
 			{tags.map((tag) => (
-				<ListboxOption key={tag} value={tag} disabled={tag === tagWords.securityReview}>
+				<ListboxOption
+					key={tag}
+					value={tag}
+					disabled={tag === 'Needs review from the security team'}
+				>
 					<ListboxLabel>{tag}</ListboxLabel>
 				</ListboxOption>
 			))}

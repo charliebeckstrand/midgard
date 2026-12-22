@@ -1,6 +1,6 @@
-export const tagWords = {
-	bug: 'Bug',
-	documentation: 'Documentation',
-	goodFirstIssue: 'Good first issue',
-	securityReview: 'Needs review from the security team',
-}
+export const tags = [
+	'Bug',
+	'Documentation',
+	'Good first issue',
+	'Needs review from the security team',
+]

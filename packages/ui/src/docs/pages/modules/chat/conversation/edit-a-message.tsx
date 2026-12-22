@@ -15,9 +15,7 @@ import { Stack } from 'ui/structure/stack'
 import { transport } from './reply.ts'
 import { targets } from './targets.tsx'
 
-const scope = { quote: '@Late stops by day' }
-
-const question = { text: 'How are late stops trending this week?' }
+const QUOTE = '@Late stops by day'
 
 // The question holds a citation, so an edit must bring it back to the composer.
 const defaultMessages: ChatMessageData[] = [
@@ -28,13 +26,13 @@ const defaultMessages: ChatMessageData[] = [
 			{
 				kind: 'text',
 				id: 'text',
-				text: `${scope.quote} ${question.text}`,
+				text: `${QUOTE} How are late stops trending this week?`,
 				citations: [
 					{
 						id: 'scope',
 						start: 0,
-						end: scope.quote.length,
-						quote: scope.quote,
+						end: QUOTE.length,
+						quote: QUOTE,
 						target: 'dataset',
 						selector: { dataset: 'late-stops-by-day' },
 					},

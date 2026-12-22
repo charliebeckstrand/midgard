@@ -16,15 +16,10 @@ const counted: ChatToolPart = {
 	summary: 'Seven days, north and south routes',
 }
 
-// The phrase that the citation covers is a text of its own, so the offsets
-// come from the reply.
-const phrase = { label: '**4** to **14**' }
+// The phrase that the citation covers.
+const QUOTE = '**4** to **14**'
 
-const reply = {
-	text: `Late stops rose from ${phrase.label} across the week. Most of the rise sits on the north routes.`,
-}
-
-const { text } = reply
+const TEXT = `Late stops rose from ${QUOTE} across the week. Most of the rise sits on the north routes.`
 
 // The late stops of each day. The citation sends them, so the chart that it
 // opens draws the data behind the phrase.
@@ -42,13 +37,13 @@ const days: LateDay[] = [
 const answer: ChatTextPart = {
 	kind: 'text',
 	id: 'answer',
-	text,
+	text: TEXT,
 	citations: [
 		{
 			id: 'trend',
-			start: text.indexOf(phrase.label),
-			end: text.indexOf(phrase.label) + phrase.label.length,
-			quote: phrase.label,
+			start: TEXT.indexOf(QUOTE),
+			end: TEXT.indexOf(QUOTE) + QUOTE.length,
+			quote: QUOTE,
 			target: 'late-trend',
 			selector: { days },
 		},

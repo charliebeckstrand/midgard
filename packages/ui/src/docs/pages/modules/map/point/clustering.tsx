@@ -4,7 +4,7 @@ import { useIntl } from 'ui/primitives/intl'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
-import { labelOfState, miles, stateFrame } from '../data.ts'
+import { miles, stateFrame } from '../data.ts'
 import { deliveryStops } from './data.ts'
 
 // The select offers each state that holds a stop.
@@ -42,12 +42,12 @@ export default function Clustering() {
 					placeholder="All states"
 					value={picked}
 					onValueChange={pickState}
-					displayValue={labelOfState}
+					displayValue={(state) => state}
 					clearable
 				>
 					{selectable.map((state) => (
 						<SelectOption key={state} value={state}>
-							<SelectLabel>{labelOfState(state)}</SelectLabel>
+							<SelectLabel>{state}</SelectLabel>
 						</SelectOption>
 					))}
 				</Select>

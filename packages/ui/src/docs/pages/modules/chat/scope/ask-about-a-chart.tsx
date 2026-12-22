@@ -6,10 +6,6 @@ import { ResizableGroup, ResizableHandle, ResizablePanel } from 'ui/resizable'
 import { Stack } from 'ui/structure/stack'
 import { lateByDay } from '../late-stops.ts'
 
-const dataset = { label: 'Late stops by day' }
-
-const question = { text: 'Which day is the worst?' }
-
 /** Waits `ms`. The send races each wait against its stop, so the wait needs no signal. */
 function wait(ms: number): Promise<void> {
 	return new Promise((resolve) => setTimeout(resolve, ms))
@@ -57,7 +53,7 @@ export default function AskAboutAChart() {
 
 	// The app builds the citation, so the reader cannot type one. A typed `@` is prose.
 	const ask = () => {
-		const quote = `@${dataset.label}`
+		const quote = '@Late stops by day'
 
 		const scope: ChatCitation = {
 			id: crypto.randomUUID(),
@@ -68,7 +64,7 @@ export default function AskAboutAChart() {
 			selector: { dataset: 'late-stops-by-day' },
 		}
 
-		draft.setValue(`${quote} ${question.text}`, [scope])
+		draft.setValue(`${quote} Which day is the worst?`, [scope])
 	}
 
 	return (
@@ -83,7 +79,7 @@ export default function AskAboutAChart() {
 				<ResizableGroup>
 					<ResizablePanel defaultSize={50} minSize={30}>
 						<BarChart
-							aria-label={dataset.label}
+							aria-label="Late stops by day"
 							data={lateByDay}
 							series={[{ xKey: 'day', yKey: 'late', yName: 'Late stops' }]}
 						/>

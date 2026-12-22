@@ -7,12 +7,11 @@ import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from 'ui/popove
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
-import { files } from './files.ts'
 
 export default function WithForm() {
 	const [open, setOpen] = useState(false)
 
-	const [name, setName] = useState(files.report)
+	const [name, setName] = useState('Quarterly report')
 
 	function save(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault()
