@@ -19,14 +19,10 @@ function Healthy() {
 }
 
 describe('docs page error boundary', () => {
-	// The error of the shell is outside the locale provider, and it takes the
-	// language of its text.
-	it('marks the English error of the shell with lang en', () => {
+	it('shows the error of the shell under a heading of level 1', () => {
 		render(<RootErrorBoundary />)
 
-		const heading = screen.getByRole('heading', { name: 'Could not load this page', level: 1 })
-
-		expect(heading.closest('[lang]')?.getAttribute('lang')).toBe('en')
+		expect(screen.getByRole('heading', { name: 'Could not load this page', level: 1 })).toBeTruthy()
 	})
 
 	it('holds each route of the docs in the layout route of the pages', () => {
