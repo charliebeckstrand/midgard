@@ -1,4 +1,4 @@
-import type { PanelAxis } from '../../hooks/use-panel-resize'
+import type { PanelAxis, PanelSide } from '../../hooks/use-panel-resize'
 
 /**
  * The narrowest a `left` or `right` sheet resizes to.
@@ -77,34 +77,18 @@ export function sheetFloor(panel: HTMLElement, size: number, axis: PanelAxis): n
  * dragged all the way out is therefore inset evenly, rather than running its
  * far edge off the other side of the screen.
  *
+ * The insets come from the computed style and not from the box, because the
+ * box moves with the slide of the sheet.
+ *
  * @internal
  */
-export function sheetCeiling(panel: HTMLElement, viewport: number, axis: PanelAxis): number {
-	if (axis === 'height') {
-		const { top, bottom } = getComputedStyle(panel)
+export function sheetCeiling(panel: HTMLElement, viewport: number, side: PanelSide): number {
+	const style = getComputedStyle(panel)
 
-		// An inset with no length, such as in a page with no layout, is no inset.
-		return viewport - (Number.parseFloat(top) || 0) - (Number.parseFloat(bottom) || 0)
-	}
+	// An inset with no length, such as in a page with no layout, is no inset.
+	const inset = (edge: PanelSide) => Number.parseFloat(style[edge]) || 0
 
-	const box = panel.getBoundingClientRect()
+	if (side === 'top' || side === 'bottom') return viewport - inset('top') - inset('bottom')
 
-	// The edges are measured from the start of the box the panel docks in, which
-	// is where `viewport` starts too. A container away from the corner of the
-	// screen moves both edges, and a measure from the screen would get the inset
-	// wrong.
-	const dock = panel.offsetParent
-
-	const origin =
-		dock instanceof HTMLElement ? dock.getBoundingClientRect().left + dock.clientLeft : 0
-
-	// The two edges across the axis the panel is docked on. Whichever sits nearer
-	// the edge of the box is the inset the reader can see.
-	const near = box.left - origin
-
-	const far = viewport - (box.right - origin)
-
-	const inset = Math.max(0, Math.min(near, far))
-
-	return viewport - inset * 2
+	return viewport - inset(side) * 2
 }

@@ -36,12 +36,12 @@ type KeyboardLayer = {
 	node: HTMLElement
 	/** The backdrop in the root. It has the height of the largest viewport. */
 	backdrop: RefObject<HTMLElement | null>
-	/** Whether the layer holds its smallest fit until it closes. */
+	/** Whether the layer holds its smallest fit until it closes or the screen turns. */
 	hold: boolean
 	/** The box of the last write, or `null` while the layer has its full box. */
 	box: LayerBox | null
-	/** The height that the layer holds, or `null`. */
-	held: number | null
+	/** The height that the layer holds, and the width of the screen that it fits, or `null`. */
+	held: { height: number; width: number } | null
 }
 
 const layers = new Set<KeyboardLayer>()
@@ -194,7 +194,9 @@ function update() {
 /**
  * The box that `layer` takes for `next`. A layer that holds its fit takes no
  * taller box, and no full box: it keeps the height of its fit, and its top
- * follows the pan. A fit holds only when the keyboard made it, that is, when
+ * follows the pan. A screen that turns ends the hold, because the held height
+ * belongs to the other orientation. The keyboard does not change the width. A fit
+ * holds only when the keyboard made it, that is, when
  * the browser covers a part of the largest viewport. A desktop browser covers
  * no part of it, so there the box follows the window.
  */
@@ -205,11 +207,18 @@ function holdFit(
 ): LayerBox | null {
 	const height = next?.height ?? null
 
-	if (layer.held !== null && (height === null || height > layer.held)) {
-		return { top: next?.top ?? 0, height: layer.held }
+	// A pinch zoom makes the visual viewport narrower, and the scale puts that back.
+	const width = viewport.width * viewport.scale
+
+	// Less than one pixel is rounding.
+	const held =
+		layer.held !== null && Math.abs(layer.held.width - width) < 1 ? layer.held.height : null
+
+	if (held !== null && (height === null || height > held)) {
+		return { top: next?.top ?? 0, height: held }
 	}
 
-	layer.held = layer.hold && height !== null && covered(layer, viewport) ? height : null
+	layer.held = layer.hold && height !== null && covered(layer, viewport) ? { height, width } : null
 
 	return next
 }
