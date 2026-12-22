@@ -490,19 +490,25 @@ describe('soft control foreground contrast', () => {
 		expect(failing).toEqual([])
 	})
 
-	// On dark, the placeholder of a default field clears the floor on the soft wash too.
+	// A dark popover is lighter than the page, so it is the harder ground there.
 	// The Wysiwyg draws its placeholder as the `::before` of its first block.
 	it.each([
-		['Input', input, /^dark:placeholder:/],
+		['Input', input, /^dark:placeholder:text-/],
 		['Wysiwyg', wysiwyg, /^dark:.*data-empty.*:before:text-/],
-	] as const)('keeps the dark placeholder of a default %s', (_name, k, ink) => {
-		const placeholder = (variant: 'default' | 'soft') =>
-			classNames([k({ variant }).field]).filter((name) => ink.test(name))
+	] as const)(
+		'clears text AA with the placeholder of a soft %s in a dark popover',
+		(_name, k, ink) => {
+			const placeholder = classNames([k({ variant: 'soft' }).field]).filter((name) =>
+				ink.test(name),
+			)
 
-		expect(placeholder('soft')).toHaveLength(1)
+			expect(placeholder).toHaveLength(1)
 
-		expect(placeholder('soft')).toEqual(placeholder('default'))
-	})
+			const popover = tinted(SOFT_HOVER.dark, tinted('bg-zinc-800', SURFACE.dark))
+
+			expect(getContrast(placeholder[0] ?? '', popover)).toBeGreaterThanOrEqual(TEXT_AA)
+		},
+	)
 })
 
 /**

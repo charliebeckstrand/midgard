@@ -35,7 +35,7 @@ const placeholder = mode(
 
 const softPlaceholder = mode(
 	'[&[data-empty]>:first-child]:before:text-zinc-600',
-	'dark:[&[data-empty]>:first-child]:before:text-zinc-400',
+	'dark:[&[data-empty]>:first-child]:before:text-zinc-300',
 )
 
 export const k = defineKata(
