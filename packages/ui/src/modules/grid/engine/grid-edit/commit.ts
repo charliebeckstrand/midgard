@@ -456,9 +456,10 @@ export function readLeftCells(
  * @remarks One rule covers every way a session closes a cell, because each is the
  * same event seen from the cell. The one exception is a cell that ends while its
  * row stays open: it reads as open again, so `left` names it.
- * A consumer's save and a grid-owned exit close a whole row's cells; a cell-scoped session moving on closes exactly one. Reading the
- * open state, rather than diffing against the last render, is what lets the two
- * share a path. It is also why a cell-scoped batch usually carries one change
+ * A consumer's save and a grid-owned exit close a whole row's cells; a
+ * cell-scoped session moving on closes exactly one. Reading the open state,
+ * rather than diffing against the last render, is what lets the two share a
+ * path. It is also why a cell-scoped batch usually carries one change
  * with no arithmetic saying so: one cell was open, so one closes. A session that
  * narrowed an already-open row is the exception, and it needs no special case
  * either. The cells it closed commit together, per row, like any other.
