@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BarChart, LineChart } from '../../modules/chart'
+import { BarChart, ComboChart, LineChart } from '../../modules/chart'
 import type { ChartReferenceLine } from '../../modules/chart/engine/chart-reference'
 import { textExtent } from '../../utilities/text-extent'
 import {
@@ -85,6 +85,27 @@ describe('a category reference', () => {
 
 	it('draws at the leading edge of the slot on a chart with bars, between two bars', () => {
 		const { container } = bar({ references: [RELEASE] })
+
+		const [rule] = rules(container)
+
+		const [jan = 0, feb = 0] = tickXs(container)
+
+		expect(Number(rule?.getAttribute('x1'))).toBe((jan + feb) / 2)
+	})
+
+	it('draws at the leading edge of the slot where only some of the series draw bars', () => {
+		const { container } = renderUI(
+			<ComboChart
+				aria-label="Revenue by month"
+				data={DATA}
+				series={[
+					{ ...SERIES[0], type: 'bar' },
+					{ ...SERIES[0], yName: 'Trend', type: 'line' },
+				]}
+				width={400}
+				references={[RELEASE]}
+			/>,
+		)
 
 		const [rule] = rules(container)
 
@@ -311,6 +332,21 @@ describe('a category reference', () => {
 		const [note] = allBySlot(container, 'chart-tooltip-note')
 
 		expect(note?.textContent).toBe('ReleaseShipped v2')
+	})
+
+	it('takes no keyboard stop of its own', async () => {
+		const { container } = line({ references: [RELEASE] })
+
+		const plot = getSlot(container, 'chart-plot')
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+		// Jan has one value, so a step along the value axis finds no other stop.
+		for (const key of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown']) {
+			fireEvent.keyDown(plot, { key })
+
+			await expectAnnouncement('Jan, Revenue: 40')
+		}
 	})
 
 	it('names itself in the visually-hidden list with its category and its description', () => {

@@ -23,9 +23,8 @@ import { occupy, plotOccupancy } from './chart-geometry/occupancy'
 import type { ChartOrientation, PlotRect } from './chart-orientation'
 import { crossOrientation } from './chart-orientation'
 import type { ChartReferenceLine } from './chart-reference'
-import { isCallout, isCategoryReference } from './chart-reference'
 import type { ChartReferenceFrame, StandingReferenceLabel } from './chart-reference-lines'
-import { placeReferenceLabels, rulePosition } from './chart-reference-lines'
+import { placeReferenceLabels } from './chart-reference-lines'
 import type { ChartValueLabelOptions } from './chart-value-labels'
 import { cartesianValueLabels } from './chart-value-labels'
 import type { CartesianChart } from './use-chart-cartesian'
@@ -120,27 +119,11 @@ function drawnLines(list: readonly ChartLineSeries[]): LabelLine[] {
 	)
 }
 
-/**
- * The box of each drawn reference rule of `references`, with no thickness. A
- * callout draws no rule, so it takes none.
- *
- * @internal
- */
-function drawnRules(
-	frame: PlotTextFrame,
-	references: readonly ChartReferenceLine[] | undefined,
-): LabelBox[] {
-	const { orientation, plot } = frame
-
-	return (references ?? []).flatMap((line, index) => {
-		const at = isCallout(line) ? null : rulePosition(frame, line, index)
-
-		if (at === null) return []
-
-		return [
-			ruleBox(at, isCategoryReference(line) ? crossOrientation(orientation) : orientation, plot),
-		]
-	})
+/** The box of each drawn reference rule, with no thickness. @internal */
+function drawnRules({ ruleStops, orientation, plot }: PlotTextFrame): LabelBox[] {
+	return ruleStops.flatMap((stop) =>
+		stop ? [ruleBox(stop.at, stop.band ? crossOrientation(orientation) : orientation, plot)] : [],
+	)
 }
 
 /**
@@ -254,7 +237,7 @@ export function plotText(
 		occupants: marks.occupants,
 		points,
 		lines: labelled && drawnLines(labelled),
-		rules: drawnRules(frame, references),
+		rules: drawnRules(frame),
 	})
 
 	const callouts = placeCallouts(
