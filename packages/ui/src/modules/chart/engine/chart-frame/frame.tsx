@@ -879,6 +879,9 @@ export function ChartFrame({
 		setPointed((prev) => (sameTarget(prev, target) ? prev : target))
 	}, [])
 
+	// Whether a key moved the cursor after the last event of the pointer.
+	const keyHeld = useRef(false)
+
 	// The setters keep their identity, so the value does too.
 	const actions = useMemo<ChartActions>(
 		() => ({
@@ -886,6 +889,10 @@ export function ChartFrame({
 			pointReference: setPointerReference,
 			focusSeries: setSeriesFocus,
 			targetMenu: setMenuIndex,
+			takePointer: () => {
+				keyHeld.current = false
+			},
+			keyHolds: () => keyHeld.current,
 		}),
 		[point, setSeriesFocus],
 	)
@@ -948,7 +955,11 @@ export function ChartFrame({
 		activatePick,
 		// A key that moves the cursor takes the emphasis from a pointer at rest, so
 		// the lit mark is the one that the readout reads.
-		() => point(null),
+		(onStop) => {
+			keyHeld.current = onStop
+
+			if (onStop) point(null)
+		},
 	)
 
 	const armPick = useChartPickSpeech(cursorPoint, isSelected, describeRead)

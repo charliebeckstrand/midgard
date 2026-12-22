@@ -278,11 +278,11 @@ describe('a pinned readout', () => {
 })
 
 /** Revenue and costs, with a click that pins, and a rule under both bars. */
-function pairs(data = [Q1, Q2]) {
+function pairs(data: { quarter: string; costs?: number | null }[] = [Q1, Q2]) {
 	return (
 		<BarChart
 			aria-label="Revenue and costs"
-			data={data.map((row) => ({ ...row, revenue: 80, costs: 70 }))}
+			data={data.map(({ quarter, costs = 70 }) => ({ quarter, revenue: 80, costs }))}
 			series={[
 				{ xKey: 'quarter', yKey: 'revenue', yName: 'Revenue' },
 				{ xKey: 'quarter', yKey: 'costs', yName: 'Costs' },
@@ -298,22 +298,28 @@ function pairs(data = [Q1, Q2]) {
 const receding = (container: HTMLElement) =>
 	allBySlot(container, 'chart-tooltip-row').map((row) => row.className.includes(CHART_RECEDE))
 
+/**
+ * The point of the costs bar of Q2, in a hit layer that gets a real box. jsdom
+ * gives a box of no size, and new data reads the pointer only inside the box.
+ */
+function restOnCosts(hit: HTMLElement) {
+	const [x = 0, y = 0, width, height] = ['x', 'y', 'width', 'height'].map((name) =>
+		Number(hit.getAttribute(name)),
+	)
+
+	hit.getBoundingClientRect = () => new DOMRect(x, y, width, height)
+
+	return { clientX: x + 295, clientY: y + 150 }
+}
+
 describe('a pointer at rest on a mark', () => {
 	it('leaves the emphasis to the keyboard cursor when the data changes', () => {
 		const { container, rerender } = renderUI(pairs())
 
 		const hit = getSlot(container, 'chart-hit')
 
-		// jsdom gives a box of no size, and the new data reads the pointer only
-		// where the box holds it.
-		const [x, y, width, height] = ['x', 'y', 'width', 'height'].map((name) =>
-			Number(hit.getAttribute(name)),
-		)
-
-		hit.getBoundingClientRect = () => new DOMRect(x, y, width, height)
-
 		// A click pins the readout, and the pointer rests on the costs bar of Q2.
-		const costs = { clientX: (x ?? 0) + 295, clientY: (y ?? 0) + 150 }
+		const costs = restOnCosts(hit)
 
 		fireEvent.click(hit, costs)
 
@@ -335,7 +341,11 @@ describe('a pointer at rest on a mark', () => {
 	})
 
 	it('gives the emphasis to a rule that the cursor steps onto', () => {
-		const { container } = renderUI(pairs())
+		const { container, rerender } = renderUI(pairs())
+
+		const hit = getSlot(container, 'chart-hit')
+
+		const costs = restOnCosts(hit)
 
 		const marks = () => getSlot(container, 'chart-marks').getAttribute('class') ?? ''
 
@@ -346,7 +356,7 @@ describe('a pointer at rest on a mark', () => {
 		fireEvent.keyDown(plot, { key: 'ArrowRight' })
 
 		// The pointer takes the emphasis back from the first bar.
-		fireEvent.pointerMove(getSlot(container, 'chart-hit'), { clientX: 295, clientY: 150 })
+		fireEvent.pointerMove(hit, costs)
 
 		// Down from the revenue, over the costs, to the rule.
 		fireEvent.keyDown(plot, { key: 'ArrowDown' })
@@ -356,13 +366,53 @@ describe('a pointer at rest on a mark', () => {
 		expect(marks()).toContain(CHART_RECEDE)
 
 		// The pointer again, and a step along the rule to the next band.
-		fireEvent.pointerMove(getSlot(container, 'chart-hit'), { clientX: 296, clientY: 150 })
+		fireEvent.pointerMove(hit, costs)
+
+		expect(marks()).not.toContain(CHART_RECEDE)
+
+		// The pointer holds the emphasis now, so new data reads it.
+		rerender(pairs([Q3, Q2]))
 
 		expect(marks()).not.toContain(CHART_RECEDE)
 
 		fireEvent.keyDown(plot, { key: 'ArrowRight' })
 
 		expect(marks()).toContain(CHART_RECEDE)
+
+		// New data, with the pointer still on the bar.
+		rerender(pairs([Q1, Q3]))
+
+		expect(marks()).toContain(CHART_RECEDE)
+
+		fireEvent.blur(plot)
+
+		// The cursor is gone, so the next new data reads the pointer again.
+		rerender(pairs([Q1, Q2]))
+
+		expect(marks()).not.toContain(CHART_RECEDE)
+
+		expect(hit).toHaveAttribute('data-hit')
+	})
+
+	it('keeps the pointer cursor in step with the marks while the keyboard holds the readout', () => {
+		const { container, rerender } = renderUI(pairs())
+
+		const hit = getSlot(container, 'chart-hit')
+
+		fireEvent.pointerMove(hit, restOnCosts(hit))
+
+		expect(hit).toHaveAttribute('data-hit')
+
+		const plot = getSlot(container, 'chart-plot')
+
+		fireEvent.focus(plot)
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+		// The costs bar of Q2 leaves the pointer.
+		rerender(pairs([Q1, { ...Q2, costs: null }]))
+
+		expect(hit).not.toHaveAttribute('data-hit')
 	})
 
 	it('lights a slice that comes under it with no move', () => {
@@ -378,11 +428,16 @@ describe('a pointer at rest on a mark', () => {
 
 		const [first, second] = allBySlot(container, 'chart-slice')
 
-		fireEvent.pointerEnter(present(second, 'the second slice'))
+		fireEvent.pointerOver(present(second, 'the second slice'))
 
 		expect(first?.parentElement?.getAttribute('class')).toContain(CHART_RECEDE)
 
 		expect(second?.parentElement?.getAttribute('class')).not.toContain(CHART_RECEDE)
+
+		// From one slice to the other, inside the pie.
+		fireEvent.pointerOver(present(first, 'the first slice'), { relatedTarget: second })
+
+		expect(first?.parentElement?.getAttribute('class')).not.toContain(CHART_RECEDE)
 	})
 
 	it('gives the emphasis to the keyboard cursor', () => {

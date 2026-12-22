@@ -16,7 +16,7 @@ import { useChartHoverWriter } from './use-chart-hover-writer'
 
 /** The handlers {@link useChartPointer} spreads onto the hit layer. @internal */
 export type ChartPointerHandlers = {
-	onPointerEnter?: (event: PointerEvent<SVGElement>) => void
+	onPointerOver?: (event: PointerEvent<SVGElement>) => void
 	onPointerMove?: (event: PointerEvent<SVGElement>) => void
 	onPointerLeave?: (event: PointerEvent<SVGElement>) => void
 	onPointerDown?: (event: PointerEvent<SVGElement>) => void
@@ -253,7 +253,7 @@ export function useChartPointer({
 
 	// The setters alone, which keep their identity: a crossing from mark to mark
 	// renders the marks, not this hit layer.
-	const { point: setPointed, targetMenu } = useChartActions()
+	const { point: setPointed, targetMenu, takePointer, keyHolds } = useChartActions()
 
 	// The target the pointer currently holds, fed back into the resolver so a
 	// bounded catch can stay sticky: a held mark keeps the emphasis across the edge
@@ -322,14 +322,10 @@ export function useChartPointer({
 	// Resolve hover from a viewport point, so a live pointer move and a post-scroll
 	// settle share one hit path. A settle names no node, and it can land off the
 	// layer after the plot slid out from under the pointer, which clears. A settle
-	// also leaves a readout that the keyboard took.
+	// also leaves a readout and an emphasis that the keyboard took.
 	const track = useCallback(
 		(clientX: number, clientY: number, node: Element | null) => {
-			if (node === null && isTaken()) {
-				point(null)
-
-				return
-			}
+			if (node === null && keyHolds()) return
 
 			const hit = hitAt(clientX, clientY, node)
 
@@ -339,7 +335,7 @@ export function useChartPointer({
 
 			point(hit?.target ?? null)
 		},
-		[hitAt, isTaken, write, point],
+		[hitAt, keyHolds, write, point],
 	)
 
 	// A click pins the band under it; clicking the shown band again clears it, so
@@ -408,20 +404,14 @@ export function useChartPointer({
 
 	const pointCursor = useCallback(
 		(clientX: number, clientY: number, node: Element | null) => {
-			// With no event, a readout that the keyboard took keeps the emphasis.
-			if (node === null && isTaken()) {
-				point(null)
-
-				return
-			}
-
 			const hit = hitAt(clientX, clientY, node)
 
-			point(hit?.target ?? null)
+			// With no event, the keyboard cursor keeps the emphasis that it took.
+			if (node !== null || !keyHolds()) point(hit?.target ?? null)
 
 			if (!readsAnywhere) ref.current?.toggleAttribute('data-hit', hit?.onData === true)
 		},
-		[ref, hitAt, isTaken, readsAnywhere, point],
+		[ref, hitAt, keyHolds, readsAnywhere, point],
 	)
 
 	// Carries the pinned readout to its data point after a commit that moved the
@@ -509,6 +499,8 @@ export function useChartPointer({
 	const rest = (event: PointerEvent<SVGElement>) => {
 		pointerInside.current = true
 
+		takePointer()
+
 		lastPointer.current = { x: event.clientX, y: event.clientY }
 	}
 
@@ -544,9 +536,7 @@ export function useChartPointer({
 				if (!touch.fromTouch(event))
 					toggle(event.clientX, event.clientY, eventNode(event), clickPress(event))
 			},
-			// A scroll or new data can put the layer under a pointer at rest, with an
-			// enter and no move.
-			onPointerEnter: isolate,
+			onPointerOver: isolate,
 			onPointerMove: (event) => {
 				touch.onPointerMove(event)
 
@@ -562,7 +552,8 @@ export function useChartPointer({
 		}
 	}
 
-	// Entry tracks as movement does. A touch reads nothing from the chart, so it
+	// Entry tracks as movement does. It is an `over`, which each slice of a pie
+	// gives, so a scroll that puts another slice under a pointer at rest reads it. A touch reads nothing from the chart, so it
 	// opens no readout and isolates no mark.
 	const follow = (event: PointerEvent<SVGElement>) => {
 		if (event.pointerType === 'touch') return
@@ -588,7 +579,7 @@ export function useChartPointer({
 					onTouchEnd: touch.onTouchEnd,
 				}
 			: {}),
-		onPointerEnter: follow,
+		onPointerOver: follow,
 		onPointerMove: (event) => {
 			touch.onPointerMove(event)
 

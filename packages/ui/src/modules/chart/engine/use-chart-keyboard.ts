@@ -550,9 +550,9 @@ type ChartKeyboard = {
  * in the category.
  * The frame passes the click callback of the chart through it. A cursor on a
  * reference line, or no cursor, calls nothing.
- * @param onStep - Called when a key moves the cursor, on each step, before the
- * cursor writes its readout. The frame clears the emphasis of the pointer
- * through it.
+ * @param onStep - Called with `true` when a key moves the cursor, on each step,
+ * before the cursor writes its readout, and with `false` when the cursor leaves
+ * the plot. The frame clears the emphasis of the pointer through it.
  * @internal
  */
 export function useChartKeyboard(
@@ -564,7 +564,7 @@ export function useChartKeyboard(
 	onRead?: (index: number, series: number | null, stop: number) => void,
 	onReadReference?: (reference: number) => void,
 	onActivate?: (index: number, press: ChartPress, stop: number) => void,
-	onStep?: () => void,
+	onStep?: (onStop: boolean) => void,
 ): ChartKeyboard {
 	const [cursor, setCursor] = useState<ChartCursor | null>(null)
 
@@ -659,7 +659,11 @@ export function useChartKeyboard(
 			? { index: cursorIndex(stop.live, targets), series: stop.series, stop: stop.live.value }
 			: null
 
-	const { leave, onBlur } = usePlotTabStop(cursor !== null, () => applyCursor(null))
+	const { leave, onBlur } = usePlotTabStop(cursor !== null, () => {
+		onStep?.(false)
+
+		applyCursor(null)
+	})
 
 	// Reports what a key moved the cursor onto. A band step slides a parked rule
 	// along with the cursor, and the rule reads the same at each band, so only the
@@ -712,7 +716,7 @@ export function useChartKeyboard(
 
 		event.preventDefault()
 
-		onStep?.()
+		onStep?.(true)
 
 		// The first arrow enters at the first point rather than stepping past it;
 		// Home / End are absolute jumps and place directly.
