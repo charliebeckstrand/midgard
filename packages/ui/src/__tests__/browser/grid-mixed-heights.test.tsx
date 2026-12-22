@@ -190,4 +190,19 @@ describe('grid rows of mixed height (real browser)', () => {
 			expect(getComputedStyle(getSlot(container, 'grid-scroll')).overflowAnchor).toBe('none'),
 		)
 	})
+
+	// With no window, nothing else holds the rows in view above a panel that opens.
+	it('keeps the native scroll anchor of a grouped grid with no window', () => {
+		const { container } = renderUI(
+			<Grid
+				columns={[...columns, { id: 'lines', title: 'Lines', value: (row) => row.lines }]}
+				rows={rows.slice(0, 20)}
+				getKey={(row) => row.id}
+				groupBy={{ value: 'lines' }}
+				maxHeight="300px"
+			/>,
+		)
+
+		expect(getComputedStyle(getSlot(container, 'grid-scroll')).overflowAnchor).toBe('auto')
+	})
 })
