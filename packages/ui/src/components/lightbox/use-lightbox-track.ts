@@ -661,7 +661,7 @@ export function useLightboxTrack(
 		current.rtl = isRtl(track)
 
 		// The finger goes on from the travel that paints the track where the press
-		// caught it, so the first move of the swipe does not jump.
+		// caught it, so the first move does not jump.
 		if (current.mode === 'swipe') current.base /= share(current.base, current.rtl)
 
 		swipedRef.current = true
