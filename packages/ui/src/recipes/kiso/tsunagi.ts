@@ -51,6 +51,10 @@ const horizontal = [
 	'[&>:not(:first-child)_[data-slot=control-frame]::before]:rounded-s-none',
 	'[&>:not(:first-child)_[data-slot=control-frame]::after]:rounded-s-none',
 	'[&>:not(:first-child),&>.contents:not(:first-child)>*]:-ms-px',
+	// The members of a row touch, so the hit area of a member cannot grow past it
+	// (`narabi.touch.flush`). On a coarse pointer, each member thus takes the width
+	// of the floor of `TouchTarget`, such as an icon-only button.
+	'pointer-coarse:[&>*,&>.contents>*]:min-w-11',
 ] as const
 
 const vertical = [
