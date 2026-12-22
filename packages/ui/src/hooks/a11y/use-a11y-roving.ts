@@ -211,9 +211,7 @@ function resolveVirtualItemId(source: VirtualItemSource, index: number): string 
  *
  * @internal
  */
-export function virtualActiveId(
-	activeDescendantRef: RefObject<HTMLElement | null>,
-): string | undefined {
+function virtualActiveId(activeDescendantRef: RefObject<HTMLElement | null>): string | undefined {
 	return activeDescendantRef.current?.getAttribute('aria-activedescendant') ?? undefined
 }
 
