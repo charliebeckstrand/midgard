@@ -1,10 +1,11 @@
 import type { ReactElement } from 'react'
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { Button } from '../../components/button'
 import { Checkbox, CheckboxField, CheckboxGroup } from '../../components/checkbox'
 import { Control } from '../../components/control'
 import { Description, Field, Label, Message } from '../../components/fieldset'
-import { Form } from '../../modules/form'
+import { Form, useFormActions } from '../../modules/form'
 import {
 	act,
 	bySlot,
@@ -185,6 +186,95 @@ describe('CheckboxGroup value', () => {
 		expect(screen.getByRole('checkbox', { name: 'Ham' })).toBeUnchecked()
 
 		expect(screen.getByRole('checkbox', { name: 'Olives' })).toBeChecked()
+	})
+
+	it('gives a box that is checked again its place, so the form is clean', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Form defaultValues={{ toppings: ['olives', 'cheese'] }}>
+				<Toppings name="toppings" />
+				<FieldProbe name="toppings" />
+			</Form>,
+		)
+
+		const toggle = (name: string) => user.click(screen.getByRole('checkbox', { name }))
+
+		const probe = getFieldProbe('toppings')
+
+		await toggle('Olives')
+
+		// A new value goes last, and it does not move the known ones.
+		await toggle('Ham')
+
+		await toggle('Cheese')
+
+		expect(probe).toHaveTextContent('ham')
+
+		await toggle('Cheese')
+
+		await toggle('Olives')
+
+		expect(probe).toHaveTextContent('olives,cheese,ham')
+
+		expect(probe).toHaveAttribute('data-dirty', 'true')
+
+		await toggle('Ham')
+
+		expect(probe).toHaveTextContent('olives,cheese')
+
+		expect(probe).toHaveAttribute('data-dirty', 'false')
+	})
+
+	it('keeps the default order through a write from outside', async () => {
+		const user = setupUser()
+
+		function Clear() {
+			const actions = useFormActions()
+
+			return <Button onClick={() => actions?.setValue('toppings', [])}>Clear</Button>
+		}
+
+		renderUI(
+			<Form defaultValues={{ toppings: ['olives', 'cheese'] }}>
+				<Toppings name="toppings" />
+				<FieldProbe name="toppings" />
+				<Clear />
+			</Form>,
+		)
+
+		await user.click(screen.getByRole('button', { name: 'Clear' }))
+
+		await user.click(screen.getByRole('checkbox', { name: 'Cheese' }))
+
+		await user.click(screen.getByRole('checkbox', { name: 'Olives' }))
+
+		expect(getFieldProbe('toppings')).toHaveAttribute('data-dirty', 'false')
+	})
+
+	it('takes the order of a value from outside', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		const { rerender } = renderUI(
+			<Toppings value={['cheese', 'ham']} onValueChange={onValueChange} />,
+		)
+
+		const cheese = screen.getByRole('checkbox', { name: 'Cheese' })
+
+		// The parent refuses the change, and the group still knows the order.
+		await user.click(cheese)
+
+		rerender(<Toppings value={['ham', 'cheese']} onValueChange={onValueChange} />)
+
+		await user.click(screen.getByRole('checkbox', { name: 'Ham' }))
+
+		rerender(<Toppings value={['cheese']} onValueChange={onValueChange} />)
+
+		await user.click(screen.getByRole('checkbox', { name: 'Ham' }))
+
+		expect(onValueChange).toHaveBeenLastCalledWith(['ham', 'cheese'])
 	})
 
 	it('follows a controlled value, and null clears it', () => {
