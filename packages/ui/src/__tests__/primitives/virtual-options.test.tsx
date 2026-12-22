@@ -115,6 +115,26 @@ describe('VirtualOptions', () => {
 		expect((heights[0] ?? 0) / 120).toBe((heights[1] ?? 0) / 79)
 	})
 
+	it.each([
+		['passes over a disabled selected option', [3, 120], 'Item 120'],
+		['renders a disabled selected option when no other is selected', [3], 'Item 3'],
+	])('%s before it measures', (_name, selected, expected) => {
+		renderUI(
+			<div role="listbox">
+				<VirtualOptions
+					items={makeItems(200)}
+					getKey={(item) => String(item.id)}
+					isDisabled={(item) => item.disabled}
+					isSelected={(item) => selected.includes(item.id)}
+				>
+					{(item) => <RowOption>{item.label}</RowOption>}
+				</VirtualOptions>
+			</div>,
+		)
+
+		expect(screen.getByRole('option')).toHaveTextContent(expected)
+	})
+
 	it('gives each option its true set position', () => {
 		renderUI(<TestPanel items={makeItems(3)} />)
 

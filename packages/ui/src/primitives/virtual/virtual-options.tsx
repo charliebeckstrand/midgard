@@ -45,8 +45,8 @@ export type VirtualOptionsProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
 	/** The text of an item for type-ahead, read off the item instead of a row that is not mounted. */
 	getTextValue?: (item: T) => string
 	/**
-	 * Whether an item is selected. The first selected item stays mounted in a
-	 * windowed list, so an open finds it, scrolls to it, and starts on it.
+	 * Whether an item is selected. The first selected item that is not disabled
+	 * stays mounted in a windowed list, so an open scrolls to it and starts on it.
 	 */
 	isSelected?: (item: T) => boolean
 	/** Render function for each item. */
@@ -196,8 +196,7 @@ export function VirtualOptions<T>({
 	// `overflow-y-auto` + `max-h-*` styling on the floating panel that *wraps*
 	// the `role="listbox"` element, not on that element itself.
 	//
-	// While the window is empty, the bottom spacer holds the height of every
-	// row, so an ancestor that only a `max-height` bounds grows to its cap and
+	// While the window is empty, the spacers hold the height of the rows, so an ancestor that only a `max-height` bounds grows to its cap and
 	// the first window resolves. `CommandPalette`'s `DialogBody` is such an
 	// ancestor: the cap of the panel bounds it.
 	const getScrollElement = useCallback(() => {
@@ -283,8 +282,15 @@ export function VirtualOptions<T>({
 	const windowed = count > WINDOW_ABOVE
 
 	// The first selected option stays mounted too, so an owner that opens on the
-	// selection finds the option in the document, as in a short list.
-	const selectedIndex = windowed && isSelected ? items.findIndex((item) => isSelected(item)) : -1
+	// selection finds the option in the document, as in a short list. The owner
+	// passes over a disabled option, so an enabled one comes first.
+	const selectedIndex = useMemo(() => {
+		if (!windowed || !isSelected) return -1
+
+		const enabled = items.findIndex((item) => isSelected(item) && !isDisabled?.(item))
+
+		return enabled === -1 ? items.findIndex((item) => isSelected(item)) : enabled
+	}, [windowed, items, isSelected, isDisabled])
 
 	// Up to the threshold, the window holds no item, and the list renders each one.
 	const { virtualItems, topSpacer, bottomSpacer, gaps, scrollToIndex, measureRef } =
@@ -314,8 +320,8 @@ export function VirtualOptions<T>({
 	// The estimate can place the option past an edge, as with the taller rows of a
 	// touch screen. The virtualizer corrects its own scroll as the rows measure,
 	// and it does not correct the scroll of an owner. The layout effect of the list
-	// runs before the ref and the effects of the owner, so the list scrolls first
-	// and the scroll of the owner moves nothing. From the top of the list, `'end'`
+	// runs before the ref and the effects of the owner. The list thus scrolls
+	// first, and the scroll of the owner moves nothing. From the top of the list, `'end'`
 	// is the nearest edge.
 	useLayoutEffect(() => {
 		if (alone) scrollToIndex(selectedIndex, { align: 'end' })
