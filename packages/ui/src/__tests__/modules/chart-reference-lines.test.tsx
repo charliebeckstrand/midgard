@@ -1594,14 +1594,17 @@ describe('reference value labels', () => {
 		// marks stay lit and no rule takes focus.
 		fireEvent.keyDown(plot, { key: 'ArrowRight' })
 
-		fireEvent.keyDown(plot, { key: 'ArrowDown' })
+		// The rule sits over the first point, so a step up reaches it where it is a
+		// stop. A step down covers the wrap past the last stop.
+		for (const key of ['ArrowUp', 'ArrowDown', 'ArrowDown']) {
+			fireEvent.keyDown(plot, { key })
 
-		fireEvent.keyDown(plot, { key: 'ArrowDown' })
+			expect(marks()).not.toContain(CHART_RECEDE)
 
-		expect(marks()).not.toContain(CHART_RECEDE)
-
-		expect(bySlot(container, 'chart-reference-line')?.getAttribute('data-focused')).toBeNull()
+			expect(bySlot(container, 'chart-reference-line')?.getAttribute('data-focused')).toBeNull()
+		}
 	})
+
 	it('labels the rules of a horizontal bar chart the room down from the top edge', () => {
 		const { container } = bar({
 			orientation: 'horizontal',
