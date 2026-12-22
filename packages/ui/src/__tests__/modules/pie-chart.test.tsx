@@ -4,6 +4,7 @@ import { PieChart } from '../../modules/chart/pie-chart'
 import { LocaleProvider } from '../../providers/locale'
 import { allBySlot, bySlot, fireEvent, getSlot, present, renderUI } from '../helpers'
 import { CHART_RECEDE } from '../helpers/recede'
+import { stubElementFromPoint } from '../helpers/stub-element-from-point'
 
 const DATA = [
 	{ source: 'Search', visits: 60 },
@@ -204,12 +205,34 @@ describe('PieChart', () => {
 		expect(receded()).toEqual([true, true, false])
 
 		// The data drops to two rows under the still pointer, with no pointer leave.
+		// The two slices leave no slice at its point.
+		stubElementFromPoint(null)
+
 		rerender(chart({ data: DATA.slice(0, 2) }))
 
 		expect(receded()).toEqual([false, false])
 	})
 
+	it('reads the slice that new data brings under a resting pointer', () => {
+		const { container, rerender } = renderUI(chart())
+
+		const [first, second] = allBySlot(container, 'chart-slice')
+
+		fireEvent.pointerMove(first as Element, { clientX: 5, clientY: 5 })
+
+		expect(bySlot(container, 'tooltip-content')?.textContent).toContain('Search')
+
+		stubElementFromPoint(second as Element)
+
+		rerender(chart({ data: DATA.map((row) => ({ ...row })) }))
+
+		expect(bySlot(container, 'tooltip-content')?.textContent).toContain('Direct')
+	})
+
 	it('closes a pinned readout when its slice leaves the data', () => {
+		// The pointer rests on no slice of the new data.
+		stubElementFromPoint(null)
+
 		const { container, rerender } = renderUI(chart({ tooltip: { trigger: 'click' } }))
 
 		fireEvent.click(allBySlot(container, 'chart-slice')[2] as Element)
@@ -305,7 +328,11 @@ describe('PieChart', () => {
 		const { container, rerender } = renderUI(chart({ colors: { Search: '#e11d48' } }))
 
 		const swatch = () => {
-			fireEvent.pointerEnter(allBySlot(container, 'chart-slice')[0] as Element)
+			const slice = allBySlot(container, 'chart-slice')[0] as Element
+
+			stubElementFromPoint(slice)
+
+			fireEvent.pointerEnter(slice)
 
 			return allBySlot(container, 'chart-tooltip-row')[0]?.querySelector('[data-slot="swatch"]')
 		}

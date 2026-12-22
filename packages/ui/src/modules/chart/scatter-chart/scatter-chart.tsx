@@ -40,6 +40,7 @@ import type { ChartBaseProps, ScatterChartSeries } from '../engine/types'
 import { useChartFrameSizing } from '../engine/use-chart-frame-sizing'
 import { cartesianFocus } from '../engine/use-chart-keyboard'
 import { playsExit, useLandedHidden } from '../engine/use-chart-landed-hidden'
+import type { ChartPins } from '../engine/use-chart-pointer'
 import { markTargetAt } from '../engine/use-chart-pointer'
 import { NO_TEXTURE } from '../engine/use-chart-texture'
 import { useChartToggle } from '../engine/use-chart-toggle'
@@ -206,6 +207,8 @@ function ScatterHitLayer(props: {
 	/** The column of a drawn point, which the readout of a disc reads. */
 	columnAt: (mark: ChartMarkRef) => number | null
 	trigger: ChartTooltipTrigger
+	/** The columns that a click can pin, by their x value. */
+	pins: () => ChartPins
 	/** The consumer's point-click report; its presence alone makes the plot interactive. */
 	onPointClick?: (at: { series: number; datum: number }, press: ChartPress) => void
 }) {
@@ -219,6 +222,7 @@ function ScatterHitLayer(props: {
 		stops,
 		columnAt,
 		trigger,
+		pins,
 		onPointClick,
 	} = props
 
@@ -246,6 +250,7 @@ function ScatterHitLayer(props: {
 			})}
 			markIndex={columnAt}
 			trigger={trigger}
+			pins={pins}
 			snaps={snapping}
 			// The hit test above names a disc, so each mark that it reports has a datum.
 			onMarkClick={
@@ -542,6 +547,8 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 
 	const rails = resolveCrosshair(crosshair)
 
+	const focus = cartesianFocus(bandPositions, snapColumns, 'vertical', undefined, stopSeries)
+
 	const { show: showTooltip, trigger } = resolveTooltip(tooltip)
 
 	const legendItems = scatterLegendItems(metas, resolvedLegend.value, switchedOff)
@@ -573,7 +580,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 			emphasizeMarks
 			tooltip={showTooltip}
 			snap={snapTargets(rails, bandPositions, snapColumns)}
-			focus={cartesianFocus(bandPositions, snapColumns, 'vertical', undefined, stopSeries)}
+			focus={focus}
 			describePoint={describePoint}
 			keyboardEmphasis
 			onActivate={activatePoint}
@@ -624,6 +631,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 				stops={snapStops}
 				columnAt={columnAt}
 				trigger={trigger}
+				pins={() => ({ keys: uniqueXs.map(String), points: focus.points })}
 				onPointClick={reportPoint}
 			/>
 		</ChartFrame>

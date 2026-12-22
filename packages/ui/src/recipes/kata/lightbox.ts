@@ -101,7 +101,7 @@ export const k = defineKata(
 			/**
 			 * The box of one photo. A slot is the size of the stage, and a slot next to
 			 * the current one sits one stage width and one gap to its side. The slot
-			 * clips the photo, so it is the clip of a flight (see `useLightboxFlight`).
+			 * clips the photo, so it is the clip of a flight (see `useLightboxPose`).
 			 * It takes the space of the `frame` around the photo.
 			 */
 			slot: {
@@ -173,11 +173,14 @@ export const k = defineKata(
 			/**
 			 * The pill that holds the previous button, the count, and the next button.
 			 * It does not follow the color scheme, and the buttons take its text color.
+			 * Forced colors keep the alpha of a fill, so the pill takes an opaque
+			 * `Canvas` there, and the photo does not show through it.
 			 */
 			pill: {
 				base: [
 					flex.row,
 					'rounded-full bg-zinc-800/80 p-1 text-zinc-100 ring-white/10',
+					'forced-colors:bg-[Canvas]',
 					...ring.line[1].outset,
 				],
 				/**

@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { useLightboxZoom } from '../../components/lightbox/use-lightbox-zoom'
+import { useLightboxPose } from '../../components/lightbox/use-lightbox-pose'
 import { attach, stubMatchMedia } from '../helpers'
 import { stubResizeObserver } from '../helpers/stub-resize-observer'
 
@@ -36,7 +36,7 @@ function setup() {
 
 	const observers = stubResizeObserver()
 
-	const { result } = renderHook(() => useLightboxZoom({ current: track }))
+	const { result } = renderHook(() => useLightboxPose({ current: track }, () => []))
 
 	/** The scale that the photo paints, or `null` for no transform. */
 	const scale = () => {
@@ -61,87 +61,87 @@ function setup() {
 		for (const observer of observers) observer.callback([], observer as never)
 	}
 
-	return { zoom: result.current, photo, scale, resize }
+	return { pose: result.current, photo, scale, resize }
 }
 
 const at = (x: number, y = 150) => ({ x, y })
 
-describe('useLightboxZoom', () => {
-	it('zooms by a factor from the scale of the last zoom, up to the largest scale', () => {
-		const { zoom, scale } = setup()
+describe('useLightboxPose', () => {
+	it('zooms by a factor from the scale of the last pose, up to the largest scale', () => {
+		const { pose, scale } = setup()
 
-		act(() => zoom.zoomBy(2))
+		act(() => pose.zoomBy(2))
 
 		expect(scale()).toBe(2)
 
-		act(() => zoom.zoomBy(2))
+		act(() => pose.zoomBy(2))
 
 		expect(scale()).toBe(4)
 
-		act(() => zoom.zoomBy(2))
+		act(() => pose.zoomBy(2))
 
 		expect(scale()).toBe(4)
 	})
 
 	it('scales a second pinch from the scale of its hold', () => {
-		const { zoom, scale } = setup()
+		const { pose, scale } = setup()
 
 		act(() => {
-			zoom.hold()
+			pose.hold()
 
-			zoom.pinch([at(150), at(250)], [at(100), at(300)])
+			pose.pinch([at(150), at(250)], [at(100), at(300)])
 
-			zoom.release()
+			pose.release()
 		})
 
 		expect(scale()).toBe(2)
 
 		act(() => {
-			zoom.hold()
+			pose.hold()
 
-			zoom.pinch([at(150), at(250)], [at(125), at(275)])
+			pose.pinch([at(150), at(250)], [at(125), at(275)])
 		})
 
 		expect(scale()).toBe(3)
 	})
 
 	it('ignores a pinch that starts with both fingers at one point', () => {
-		const { zoom, photo } = setup()
+		const { pose, photo } = setup()
 
 		act(() => {
-			zoom.hold()
+			pose.hold()
 
-			zoom.pinch([at(200), at(200)], [at(100), at(300)])
+			pose.pinch([at(200), at(200)], [at(100), at(300)])
 		})
 
 		expect(photo.style.transform).toBe('')
 	})
 
 	it('drops the hold at a reset, so a later pan moves nothing', () => {
-		const { zoom, photo } = setup()
+		const { pose, photo } = setup()
 
 		act(() => {
-			zoom.zoomBy(2)
+			pose.zoomBy(2)
 
-			zoom.hold()
+			pose.hold()
 
-			zoom.pan(20, 0)
+			pose.pan(20, 0)
 
-			zoom.reset()
+			pose.unzoom()
 
-			zoom.pan(20, 0)
+			pose.pan(20, 0)
 		})
 
 		expect(photo.style.transform).toBe('none')
 	})
 
 	it('keeps a zoomed photo over the stage when the stage changes size', () => {
-		const { zoom, photo, resize } = setup()
+		const { pose, photo, resize } = setup()
 
 		act(() => {
-			zoom.zoomBy(2)
+			pose.zoomBy(2)
 
-			zoom.move(200, 0)
+			pose.move(200, 0)
 		})
 
 		expect(photo.style.transform).toBe('translate(0px, -150px) scale(2)')
@@ -153,24 +153,24 @@ describe('useLightboxZoom', () => {
 	})
 
 	it('goes on with a pan from the layout after a resize', () => {
-		const { zoom, photo, resize } = setup()
+		const { pose, photo, resize } = setup()
 
 		act(() => {
-			zoom.zoomBy(2)
+			pose.zoomBy(2)
 
-			zoom.hold()
+			pose.hold()
 
-			zoom.pan(200, 0)
+			pose.pan(200, 0)
 
 			resize(600, 400, 300)
 
-			zoom.pan(300, 0)
+			pose.pan(300, 0)
 		})
 
 		// The pan goes 60px past the new limit, because it gets heavier there.
 		expect(photo.style.transform).toBe('translate(-40px, -150px) scale(2)')
 
-		act(() => zoom.release())
+		act(() => pose.release())
 
 		expect(photo.style.transform).toBe('translate(-100px, -150px) scale(2)')
 	})
@@ -183,18 +183,33 @@ describe('useLightboxZoom', () => {
 		expect(photo.style.transform).toBe('')
 	})
 
-	it.each([
-		[true, 'none'],
-		[false, 'translate(-200px, -150px) scale(2)'],
-	])('writes the rest transform at a clear only with paint (%s)', (paint, transform) => {
-		const { zoom, photo } = setup()
+	it('keeps a photo at a scale of 1 in place under a pan', () => {
+		const { pose, photo } = setup()
 
 		act(() => {
-			zoom.zoomBy(2)
+			pose.hold()
 
-			zoom.clear(paint)
+			pose.pan(50, 0)
 		})
 
-		expect(photo.style.transform).toBe(transform)
+		expect(photo.style.transform).toBe('none')
+	})
+
+	it('takes the zoom off at a rest, and a later pan moves nothing', () => {
+		const { pose, photo } = setup()
+
+		act(() => {
+			pose.zoomBy(2)
+
+			pose.hold()
+
+			pose.rest()
+
+			pose.pan(20, 0)
+		})
+
+		expect(photo.style.transform).toBe('none')
+
+		expect(pose.zoomed()).toBe(false)
 	})
 })

@@ -5,8 +5,10 @@ import { writeImportMap } from './plugin/import-map.ts'
 import { writeCriticalCss } from './plugin/styles.ts'
 import { docsTarget, moveUnderBase } from './plugin/target.ts'
 
-// No server render at run time. The build renders each page to its own HTML
-// file, and the browser hydrates it. Each file links the critical
+// The build renders each page to its own HTML file, and the browser hydrates
+// it. At run time, the docs server renders only a page whose address has picks
+// of its playground, with the server bundle of this build
+// (`scripts/docs/picks.ts`). Each file links the critical
 // CSS of its page, so the first paint does not wait for the full stylesheet.
 const target = docsTarget()
 

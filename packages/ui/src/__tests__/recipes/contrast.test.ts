@@ -19,6 +19,7 @@ import { k as option } from '../../recipes/kata/option'
 import { k as pdfViewer } from '../../recipes/kata/pdf-viewer'
 import { k as radioCard } from '../../recipes/kata/radio-card'
 import { k as tabs } from '../../recipes/kata/tabs'
+import { k as wysiwyg } from '../../recipes/kata/wysiwyg'
 import { hannou, iro, kasane, omote } from '../../recipes/kiso'
 import { onSurface, strong } from '../../recipes/kiso/iro/ramp'
 import { marker } from '../../recipes/kiso/zu/marker'
@@ -488,6 +489,26 @@ describe('soft control foreground contrast', () => {
 
 		expect(failing).toEqual([])
 	})
+
+	// A dark popover is lighter than the page, so it is the harder ground there.
+	// The Wysiwyg draws its placeholder as the `::before` of its first block.
+	it.each([
+		['Input', input, /^dark:placeholder:text-/],
+		['Wysiwyg', wysiwyg, /^dark:.*data-empty.*:before:text-/],
+	] as const)(
+		'clears text AA with the placeholder of a soft %s in a dark popover',
+		(_name, k, ink) => {
+			const placeholder = classNames([k({ variant: 'soft' }).field]).filter((name) =>
+				ink.test(name),
+			)
+
+			expect(placeholder).toHaveLength(1)
+
+			const popover = tinted(SOFT_HOVER.dark, tinted('bg-zinc-800', SURFACE.dark))
+
+			expect(getContrast(placeholder[0] ?? '', popover)).toBeGreaterThanOrEqual(TEXT_AA)
+		},
+	)
 })
 
 /**

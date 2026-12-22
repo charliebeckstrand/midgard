@@ -336,8 +336,8 @@ export type ChartActions = {
 	 */
 	pointReference: (index: number | null) => void
 	/**
-	 * Sets the series emphasis: the series that a legend entry, a keyboard
-	 * cursor, or a pie slice points at (`null` clears it). The frame owns the
+	 * Sets the series emphasis: the series that a legend entry or a keyboard
+	 * cursor points at (`null` clears it). The frame owns the
 	 * emphasis, so a legend hover renders the frame and the readers of the
 	 * emphasis, not the chart body.
 	 */
@@ -348,6 +348,15 @@ export type ChartActions = {
 	 * target of the last menu.
 	 */
 	targetMenu: (index: number | null) => void
+	/** Takes the emphasis for the pointer. Each event of a mouse or a pen that moves the emphasis calls it. */
+	takePointer: () => void
+	/**
+	 * Whether the keyboard cursor holds the emphasis: a key moved it after the last
+	 * event of the pointer. A read with no event, such as after a scroll, then
+	 * leaves the emphasis and the readout. The cursor can rest on a rule, where the
+	 * hover holds no point, so the hover does not tell it.
+	 */
+	keyHolds: () => boolean
 }
 
 export const [ChartActionsContext, useChartActions] = createContext<ChartActions>('ChartActions')

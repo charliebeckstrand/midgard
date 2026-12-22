@@ -53,6 +53,51 @@ describe('a Menu whose trigger scrolls out of view (real floating engine)', () =
 		await waitFor(() => expect(visibility(panel)).toBe('visible'))
 	})
 
+	it('hides a visible part of the panel with the panel', async () => {
+		renderUI(
+			<div data-testid="scroller" style={{ height: 200, marginTop: 300, overflow: 'auto' }}>
+				<Menu placement="bottom-start" defaultOpen>
+					<MenuTrigger>
+						<Button>Open</Button>
+					</MenuTrigger>
+
+					<MenuContent>
+						<MenuItem>
+							<span data-testid="part" style={{ visibility: 'visible' }}>
+								One
+							</span>
+						</MenuItem>
+					</MenuContent>
+				</Menu>
+
+				<div style={{ height: 2000 }} />
+			</div>,
+		)
+
+		await frames()
+
+		const panel = screen.getByRole('menu')
+
+		const part = screen.getByTestId('part')
+
+		const hit = () => {
+			const { left, top, width, height } = part.getBoundingClientRect()
+
+			return document.elementFromPoint(left + width / 2, top + height / 2)
+		}
+
+		await waitFor(() => expect(hit()).toBe(part))
+
+		screen.getByTestId('scroller').scrollTop = 130
+
+		await waitFor(() => expect(visibility(panel)).toBe('hidden'))
+
+		expect(getComputedStyle(part).visibility).toBe('visible')
+
+		// A clip takes a part out of the paint and out of the hit test.
+		expect(hit()).not.toBe(part)
+	})
+
 	it('does not make the document scroll while the trigger is far down a scroller', async () => {
 		renderUI(
 			<div style={{ height: 200, overflow: 'auto' }}>

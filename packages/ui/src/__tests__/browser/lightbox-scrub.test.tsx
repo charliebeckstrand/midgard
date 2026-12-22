@@ -13,7 +13,7 @@ import {
 	thumbnailRow,
 	viewerTweens,
 } from './helpers/lightbox'
-import { waitForNoTween } from './helpers/motion-frame'
+import { holdTweens, waitForNoTween } from './helpers/motion-frame'
 
 /**
  * A scrub of the row of thumbnails of a `Lightbox` with the mouse. A press that
@@ -78,6 +78,35 @@ async function hoverThumbnail(index: number) {
 }
 
 describe('Lightbox thumbnail scrub (real browser)', () => {
+	it('lets a slide go on when the scrub starts on the thumbnail of its photo', async () => {
+		await open(['teal', 'tomato', 'gold'])
+
+		const track = present(getSlot(document, 'lightbox-stage').firstElementChild, 'track')
+
+		const slide = await holdTweens(() => track.getAnimations(), 0.5, {
+			during: () => userEvent.keyboard('{ArrowRight}'),
+		})
+
+		await press(SELECTOR)
+
+		const box = rowThumbnail(1).getBoundingClientRect()
+
+		await hoverAt(box.left + box.width / 2 + 12, box.top + box.height / 2)
+
+		// The scrub started, and the slide still holds the first photo in the center.
+		expect(document.querySelector('style[data-drag-cursor]')).not.toBeNull()
+
+		expect(centerAlt()).toBe('teal field')
+
+		await commands.releasePointer()
+
+		for (const tween of slide) tween.play()
+
+		await waitForNoTween(tweens)
+
+		expect(centerAlt()).toBe('tomato field')
+	})
+
 	it('shows the photo of each thumbnail that a held mouse comes to, at once', async () => {
 		await open(['teal', 'tomato', 'gold', 'navy', 'plum'])
 

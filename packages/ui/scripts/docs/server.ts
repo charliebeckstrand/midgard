@@ -22,6 +22,11 @@
  * header. Thus a shortcut hint shows the key of that platform from the first
  * paint ({@link shortcutRootClasses}).
  *
+ * A page whose address has picks of its playground, such as
+ * `/button?variant=outline`, is rendered with the picks, so the first paint
+ * shows them (`picks.ts`). When the render fails or takes too long, the server
+ * sends the file of the page, and the picks show after hydration.
+ *
  * An HTML file holds the bytes of the basic font faces until the reader gets
  * the font files of the faces. The response of each font file sets a cookie,
  * and with that cookie the page loads the file from the cache
@@ -46,11 +51,15 @@
  *
  * The service sets `HOST` and `PORT`. It runs the server as one JavaScript
  * file, which `docs:build-server` writes (`src/docs/vite.docs-server.config.ts`).
+ * The same script writes the worker that renders the pages with picks
+ * (`src/docs/vite.docs-renderer.config.ts`).
  */
 
+import { existsSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import type { IncomingHttpHeaders, IncomingMessage, Server, ServerResponse } from 'node:http'
 import { createServer } from 'node:http'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { railRootClasses } from '../../src/docs/app/index-rail/mode.ts'
 import { rootRedirect } from '../../src/docs/app/root-redirect.ts'
@@ -58,7 +67,7 @@ import { sectionRootClasses } from '../../src/docs/app/section-marks.ts'
 import { shortcutRootClasses } from '../../src/docs/kit/shortcut-marks.ts'
 import type { RootMarks } from '../../src/server/root-marks.ts'
 import { rootMarks } from '../../src/server/root-marks.ts'
-import type { Effort } from './build.ts'
+import type { Effort, Encoding } from './build.ts'
 import {
 	CLIENT_DIR,
 	NO_FONTS,
@@ -75,6 +84,9 @@ import {
 	readerFonts,
 	resolveFile,
 } from './build.ts'
+import type { PageRenderer } from './page-renderer.ts'
+import { createPageRenderer } from './page-renderer.ts'
+import { picksKey, readPagePicks, readPicksBody } from './picks.ts'
 
 /**
  * The headers of each response of the server. Another site cannot frame a
@@ -133,19 +145,21 @@ function pageEffort(
 
 /**
  * The validator of `file`: a weak entity tag from the size and the time of the
- * file, the key of the marks on the root of an HTML file, and the key of the
- * font files that the reader has. Each body of the file, in each coding, is
- * the same content, so one weak tag covers all of them. A new build writes the
- * file again, which changes the tag. A change of the settings of the reader
- * changes the marks, and thus the tag. A font file that the reader gets
- * changes the font sources of the page, and thus the tag.
+ * file. The tag of an HTML file also has the key of the marks on its root and
+ * the key of the picks of its address. It also has the key of the font files
+ * that the reader has. For one set of keys, each coding of the body is the same content, so
+ * one weak tag covers all of them. A new build writes the file again, which
+ * changes the tag. A change of the settings of the reader changes the marks,
+ * and thus the tag. A font file that the reader gets changes the font sources
+ * of the page, and thus the tag.
  */
 export function entityTag(
 	{ size, mtimeMs }: { size: number; mtimeMs: number },
 	marks: RootMarks = NO_MARKS,
 	fonts: ReadonlySet<string> = NO_FONTS,
+	picks = '',
 ): string {
-	const key = [marksKey(marks), fontsKey(fonts)].filter(Boolean).join('-')
+	const key = [marksKey(marks), fontsKey(fonts), picksKey(picks)].filter(Boolean).join('-')
 
 	return `W/"${size.toString(16)}-${Math.trunc(mtimeMs).toString(16)}${key ? `-${key}` : ''}"`
 }
@@ -162,9 +176,46 @@ export function isFresh(ifNoneMatch: string | undefined, etag: string): boolean 
 	return ifNoneMatch.split(',').some((tag) => tag.trim() === '*' || opaque(tag) === opaque(etag))
 }
 
-/** Answer a request with the file of its path in the client directory `root`. */
+/** A page or another file that a request asks for, with what the reader has. */
+type Asked = {
+	root: string
+	file: string
+	/** The picks of the address ({@link readPagePicks}). */
+	picks: string
+	marks: RootMarks
+	fonts: ReadonlySet<string>
+}
+
+/**
+ * The body of a file for the headers of a request, and whether it is the
+ * content that the entity tag of the request names. A page with picks whose
+ * render fails gives the file of the build, which is not that content.
+ */
+async function readReply(
+	headers: IncomingHttpHeaders,
+	asked: Asked,
+	encoding: Encoding | undefined,
+	renderer: PageRenderer | undefined,
+): Promise<{ body: Buffer; tagged: boolean }> {
+	const { file, picks, marks, fonts } = asked
+
+	const rendered = await readPicksBody(asked, renderer, encoding, marks, fonts)
+
+	if (rendered) return { body: rendered, tagged: true }
+
+	const effort = file.endsWith('.html') ? pageEffort(headers, marks, fonts) : 'best'
+
+	return { body: await readBody(file, encoding, marks, fonts, effort), tagged: picks === '' }
+}
+
+/**
+ * Answer a request with the file of its path in the client directory `root`.
+ * `renderer` renders a page with the picks of its address. A build with no
+ * server bundle has none.
+ */
 async function respond(
 	root: string,
+	renderer: PageRenderer | undefined,
 	request: IncomingMessage,
 	response: ServerResponse,
 ): Promise<void> {
@@ -184,11 +235,11 @@ async function respond(
 		return
 	}
 
-	const html = file.endsWith('.html')
-
-	const marks = html ? docsMarks(request.headers) : NO_MARKS
+	const marks = file.endsWith('.html') ? docsMarks(request.headers) : NO_MARKS
 
 	const fonts = await readerFonts(file, request.headers.cookie).catch(() => NO_FONTS)
+
+	const picks = await readPagePicks(file, request.url ?? '/').catch(() => '')
 
 	const missing = isFallback(file)
 
@@ -206,7 +257,7 @@ async function respond(
 	// A file that the client has a current copy of gets 304 and no body, so a
 	// reload of a page does not download the page again. The not-found page
 	// has no validator.
-	const etag = missing ? undefined : entityTag(stats, marks, fonts)
+	const etag = missing ? undefined : entityTag(stats, marks, fonts, picks)
 
 	if (etag !== undefined && isFresh(request.headers['if-none-match'], etag)) {
 		response.writeHead(304, { etag, ...cacheHeaders(file) }).end()
@@ -216,19 +267,21 @@ async function respond(
 
 	const encoding = pickEncoding(file, request.headers['accept-encoding'])
 
-	const effort = html ? pageEffort(request.headers, marks, fonts) : 'best'
+	const asked = { root, file, picks, marks, fonts }
 
-	const body = await readBody(file, encoding, marks, fonts, effort).catch(() => undefined)
+	const reply = await readReply(request.headers, asked, encoding, renderer).catch(() => undefined)
 
-	if (body === undefined) {
+	if (reply === undefined) {
 		response.writeHead(500).end()
 
 		return
 	}
 
+	const { body, tagged } = reply
+
 	response.writeHead(missing ? 404 : 200, {
 		'content-length': body.length,
-		...(etag && { etag }),
+		...(etag && tagged && { etag }),
 		...(link && { link }),
 		...fileHeaders(file, encoding),
 	})
@@ -239,13 +292,18 @@ async function respond(
 /**
  * Start the server of the client directory `root` on `host`, and give its
  * origin, such as `http://localhost:3456`. `docs:parity` serves two builds, each
- * from its own directory.
+ * from its own directory. The server bundle of a build is in `server` next to
+ * its client directory.
  */
 export async function serveDocs(
 	port: number,
 	host = 'localhost',
 	root = CLIENT_DIR,
 ): Promise<{ origin: string; server: Server }> {
+	const bundle = path.join(root, '..', 'server', 'index.js')
+
+	const renderer = existsSync(bundle) ? createPageRenderer(bundle) : undefined
+
 	const server = createServer((request, response) => {
 		response.setHeaders(new Map(Object.entries(securityHeaders)))
 
@@ -260,12 +318,14 @@ export async function serveDocs(
 		}
 
 		// A response that fails gives 500, and the server keeps running.
-		respond(root, request, response).catch(() => {
+		respond(root, renderer, request, response).catch(() => {
 			if (!response.headersSent) response.writeHead(500)
 
 			response.end()
 		})
 	})
+
+	server.on('close', () => renderer?.close())
 
 	return { origin: `http://localhost:${await listen(server, port, host)}`, server }
 }

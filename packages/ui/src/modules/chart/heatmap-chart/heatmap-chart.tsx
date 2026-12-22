@@ -14,12 +14,18 @@ import { ChartHitArea } from '../engine/chart-hit-area'
 import { readoutCell } from '../engine/chart-series'
 import { resolveTooltip } from '../engine/chart-tooltip'
 import type { ChartMarkRef } from '../engine/context'
+import type { ChartFocusTargets } from '../engine/use-chart-keyboard'
+import type { ChartPins } from '../engine/use-chart-pointer'
 import { markTargetAt } from '../engine/use-chart-pointer'
 import { HeatmapFocusProvider } from './context'
 import { HeatmapCellRings, HeatmapChartCells, HeatmapProbedRings } from './heatmap-chart-cells'
 import { HeatmapChartLegend } from './heatmap-chart-legend'
 import { HeatmapChartPrepaint } from './heatmap-chart-prepaint'
-import type { HeatmapChartAxesOptions, HeatmapChartProps } from './heatmap-chart-schema'
+import type {
+	HeatmapChartAxesOptions,
+	HeatmapChartProps,
+	HeatmapMatrix,
+} from './heatmap-chart-schema'
 import { HeatmapChartTooltip } from './heatmap-chart-tooltip'
 import { useHeatmapChart } from './use-heatmap-chart'
 
@@ -39,6 +45,20 @@ const GRID_MARK: ChartMarkRef = { series: 0, datum: null }
 /** The mark hit test of the heatmap: the grid, at each point. @internal */
 function gridMarkAt(): ChartMarkRef {
 	return GRID_MARK
+}
+
+/** The cells that a click can pin, by the raw row and column of each. @internal */
+function cellPins(keys: HeatmapMatrix['keys'], columns: ChartFocusTargets['points']): ChartPins {
+	return {
+		keys: keys.y.flatMap((row) => keys.x.map((col) => JSON.stringify([row, col]))),
+		points: keys.y.flatMap((_, row) =>
+			keys.x.map((_, col) => {
+				const center = columns[col]?.[row]
+
+				return center ? [center] : []
+			}),
+		),
+	}
 }
 
 /**
@@ -276,6 +296,7 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 						markAt={markTargetAt(gridMarkAt)}
 						trigger={show ? trigger : undefined}
 						snaps
+						pins={() => cellPins(matrix.keys, focus.points)}
 						onIndexClick={onCellClick ? reportCell : undefined}
 					/>
 				)}

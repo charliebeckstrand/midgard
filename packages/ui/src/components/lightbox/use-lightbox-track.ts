@@ -3,7 +3,7 @@
 import type { AnimationPlaybackControls } from 'motion'
 import { animate } from 'motion'
 import type { MouseEvent, PointerEvent, RefObject } from 'react'
-import { useRef } from 'react'
+import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor'
@@ -15,59 +15,47 @@ import { isTouchFollowOnTap } from '../../primitives/touch/use-touch-tap'
 import { k } from '../../recipes/kata/lightbox'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { isPrimaryPress } from '../../utilities/primary-press'
-import type { Size } from '../../utilities/size'
-import type { LightboxPoint, LightboxSample, LightboxTap } from './lightbox-utilities'
+import { slotAt } from './lightbox-flight'
+import type { LightboxLink, LightboxPoint, LightboxSample, LightboxTap } from './lightbox-utilities'
 import {
-	RESTING_TRANSFORM,
 	SWIPE_EDGE_RESISTANCE,
 	SWIPE_THRESHOLD,
-	dismissFrame,
 	dismisses,
 	parseMatrix,
+	placeBeside,
 	recordSample,
 	releaseSpeed,
 	swipeStep,
 } from './lightbox-utilities'
-import type { LightboxZoom } from './use-lightbox-zoom'
-import { useLightboxZoom } from './use-lightbox-zoom'
+import type { LightboxViewPhoto } from './types'
+import type { LightboxPose } from './use-lightbox-pose'
 
 /** Options for {@link useLightboxTrack}. @internal */
 export type LightboxTrackOptions = {
-	/** The index of the photo in the center slot. */
+	/** The photos that the viewer can show. */
+	photos: readonly LightboxViewPhoto[]
+	/** The place in `photos` of the photo in the center slot. */
 	index: number
-	/** The count of the photos. */
-	count: number
 	/** Shows another photo. The track calls it when a step lands. */
 	onIndexChange: (index: number) => void
-	/**
-	 * The place of the photo in the slot on the side `step` of the center. It
-	 * is the photo next to the center, or the photo that a link puts there (see
-	 * `onLink`). A place outside the photos tells that the slot is empty.
-	 */
-	beside: (step: -1 | 1) => number
-	/**
-	 * Links the photo in the center to the photo at the place `to`, or ends the
-	 * link with `null`. While the link stays, each of the two photos holds the
-	 * slot next to the other, on its side of the line, in place of its
-	 * neighbor. The track ends the link when it comes to rest.
-	 */
-	onLink: (to: number | null) => void
-	/**
-	 * Called when a slide starts, with the index of the photo that it ends on.
-	 * That is the photo that it steps to, or the photo in the center when it
-	 * slides back. The controls can thus move with the slide.
-	 */
-	onAim: (index: number) => void
+	/** The pose of the photo in the center, which a press moves too. */
+	pose: LightboxPose
 	/** A tap on the stage: a click that does not end a swipe. */
 	onTap: (event: MouseEvent<HTMLElement>) => void
 	/** A swipe that closes the viewer. */
 	onDismiss: () => void
-	/** The scrim and the controls, which fade as a swipe to close travels. */
-	dimmed: () => readonly (HTMLElement | null)[]
 }
 
 /** The steps and the swipe that a {@link useLightboxTrack} gives. @internal */
 export type LightboxTrack = {
+	/**
+	 * The place in `photos` of the photo that the viewer goes to: the photo that
+	 * a slide ends on, from the start of the slide, or else the photo in the
+	 * center. The controls show this photo, so they move with the slide.
+	 */
+	at: number
+	/** The two photos that a slide to a photo farther away puts next to each other. */
+	link: LightboxLink | null
 	/**
 	 * Steps to the photo after (`1`) or before (`-1`). It does nothing past the
 	 * first or the last photo. It first ends a live press.
@@ -88,7 +76,7 @@ export type LightboxTrack = {
 	show: (index: number) => void
 	/**
 	 * Stops a step that runs and a swipe that a finger holds, and holds the
-	 * track and the photo where they are.
+	 * track where it is.
 	 */
 	halt: () => void
 	/**
@@ -96,8 +84,6 @@ export type LightboxTrack = {
 	 * Under reduced motion it puts the track at rest at once.
 	 */
 	settle: () => void
-	/** The zoom of the photo in the center. */
-	zoom: LightboxZoom
 	/** The pointer handlers of the stage. */
 	handlers: LightboxPointerHandlers & { onClick: (event: MouseEvent<HTMLElement>) => void }
 	/**
@@ -143,13 +129,6 @@ type Press = {
 	pinch: readonly [LightboxPoint, LightboxPoint] | null
 	/** Whether the line runs right to left. The swipe reads it once, when it starts. */
 	rtl: boolean
-	/** The stage, which a swipe to close raises above the controls. */
-	stage: HTMLElement | null
-	/** The photo that a swipe to close moves, and its size at rest. */
-	photo: HTMLElement | null
-	size: Size
-	/** The frame that a swipe to close paints now. */
-	frame: { transform: string; opacity: number }
 	/** The recent points of the press, for the speed at the lift. */
 	samples: LightboxSample[]
 	/**
@@ -174,10 +153,6 @@ function createPress(event: PointerEvent, base: number, along: boolean): Press {
 		points: new Map([[event.pointerId, point]]),
 		pinch: null,
 		rtl: false,
-		stage: null,
-		photo: null,
-		size: { width: 0, height: 0 },
-		frame: { transform: RESTING_TRANSFORM, opacity: 1 },
 		samples: [{ ...point, time: event.timeStamp }],
 		along,
 		gate: along && event.pointerType !== 'mouse' ? createAxisGate(event, 'horizontal') : null,
@@ -192,11 +167,6 @@ function createPress(event: PointerEvent, base: number, along: boolean): Press {
  */
 function holdsTrack(press: Press): boolean {
 	return !press.along || press.mode !== 'wait'
-}
-
-/** The slot of a photo by its place from the center: `-1`, `0`, or `1`. */
-function slotAt(track: HTMLElement, offset: number): HTMLElement | null {
-	return track.querySelector<HTMLElement>(`:scope > [data-offset="${offset}"]`)
 }
 
 /**
@@ -254,14 +224,22 @@ function resolveIntent(
 
 	if (zoomed) return 'pan'
 
-	if (count < 2) return 'dismiss'
+	if (press.base !== 0) return 'swipe'
 
-	return press.base === 0 && dy > dx ? 'dismiss' : 'swipe'
+	return count < 2 || dy > dx ? 'dismiss' : 'swipe'
 }
 
-/** Paints the scrim and the controls at `opacity`. */
-function dim(elements: readonly (HTMLElement | null)[], opacity: number) {
-	for (const element of elements) if (element) element.style.opacity = String(opacity)
+/** A slide that runs: its tween, the step that it lands, and the photo that it ends on. */
+type Slide = {
+	controls: AnimationPlaybackControls
+	/** `0` for a slide back to rest. */
+	step: -1 | 0 | 1
+	/**
+	 * The `photo.index` of the photo that the slide ends on. It is not a place in
+	 * `photos`, because a load or a failure of a thumbnail moves the places
+	 * during a slide.
+	 */
+	to: number | undefined
 }
 
 /** The travel that the track paints now, in px, while a tween moves it too. */
@@ -280,11 +258,15 @@ function paint(track: HTMLElement, travel: number) {
  * photo. That commit puts the new photo in the center slot, so the track
  * goes back to rest in the same frame and nothing moves on the screen.
  *
- * A slide to a photo farther away links it to the photo in the center (see
- * `onLink`) first. The photo thus takes the slot next to the center, and the
- * slide is one step long. The link stays until the track comes to rest, so a
- * slide that a press stops keeps the photo that it left next to the one it
- * lands, and a swipe back goes to that photo.
+ * A slide knows the photo that it ends on, not a count of steps. When the owner
+ * shows another photo during a slide, the slide ends at once, with that photo
+ * in the center. A photo that comes to the center starts at rest.
+ *
+ * A slide to a photo farther away links it to the photo in the center first.
+ * The photo thus takes the slot next to the center, and the slide is one step
+ * long. The link stays until the track comes to rest, so a slide that a press
+ * stops keeps the photo that it left next to the one it lands, and a swipe
+ * back goes to that photo.
  *
  * A swipe on the stage moves the track with the finger. At the lift, it steps
  * when it traveled far enough or fast enough (see `swipeStep`), and it
@@ -298,13 +280,13 @@ function paint(track: HTMLElement, travel: number) {
  * ends a swipe is not a tap.
  *
  * A press on a zoomed photo pans it, and a second finger makes a pinch (see
- * `useLightboxZoom`). Two taps on the photo zoom it in or out. A step takes a
+ * `useLightboxPose`). Two taps on the photo zoom it in or out. A step takes a
  * zoomed photo back to rest.
  *
  * A step or a press during a slide does not wait for it. The slide lands its
  * photo at once, and the track keeps the travel that it paints, so the next
- * step or the finger moves on from there. A step or a press during the restore
- * of a swipe to close puts the photo at rest at once.
+ * step or the finger moves on from there. The raise of the photo, and the
+ * restore of a swipe to close, go on to rest through a step or a press.
  *
  * A press ends at the lift of its pointer. It also ends, as a cancel does, at
  * a move with no button down, which is a lift that went to a control and not
@@ -312,51 +294,38 @@ function paint(track: HTMLElement, travel: number) {
  * at a cancel of its own pointer. A cancel of a finger that the press ignores
  * does not end it. A step and a new press end the live press first.
  *
- * Each move writes only `transform` and `opacity` on elements with layers of
- * their own, so it paints nothing. Under reduced motion, a step lands at
+ * The track writes only the `transform` of its own element, and the pose of
+ * the photo is with `useLightboxPose`. Under reduced motion, a step lands at
  * once. A swipe still follows the finger, because the reader moves it.
  *
  * @internal
  */
 export function useLightboxTrack(
 	trackRef: RefObject<HTMLElement | null>,
-	{
-		index,
-		count,
-		onIndexChange,
-		beside,
-		onLink,
-		onAim,
-		onTap,
-		onDismiss,
-		dimmed,
-	}: LightboxTrackOptions,
+	{ photos, index, onIndexChange, pose, onTap, onDismiss }: LightboxTrackOptions,
 ): LightboxTrack {
 	const readReducedMotion = usePrefersReducedMotionReader()
 
 	// The travel that the track paints now, in px.
 	const travel = useRef(0)
 
-	const running = useRef<AnimationPlaybackControls | null>(null)
+	const sliding = useRef<Slide | null>(null)
 
-	// The step that the slide which runs lands: `0` for a slide back to rest,
-	// and `null` while no slide runs.
-	const sliding = useRef<-1 | 0 | 1 | null>(null)
+	// The photo that a slide ends on, while the slide runs from the photo
+	// `from`. The aim ends when the slide lands, so a later change of `index`
+	// back to the photo `from` does not show the photo `to` again.
+	const [aim, setAim] = useState<LightboxLink | null>(null)
 
-	// The fades of the scrim and the controls back in, after a swipe to close.
-	const fading = useRef<AnimationPlaybackControls[]>([])
+	// While the link stays, each of its two photos holds the slot next to the
+	// other, on its side of the line, in place of its neighbor.
+	const [link, setLink] = useState<LightboxLink | null>(null)
 
-	// Puts the photo of a swipe to close at rest at once, while its restore runs.
-	const restoring = useRef<(() => void) | null>(null)
-
-	// Whether a link puts a photo farther away in a slot next to the center.
+	// Whether a link stays, for a read in the task that sets it.
 	const linked = useRef(false)
 
 	const press = useRef<Press | null>(null)
 
 	const swipedRef = useRef(false)
-
-	const zoom = useLightboxZoom(trackRef)
 
 	// The last tap on the photo, which the next one can make a double tap.
 	const prevTap = useRef<LightboxTap | null>(null)
@@ -364,8 +333,12 @@ export function useLightboxTrack(
 	// The track follows a swipe of a mouse too, so the page holds the closed hand.
 	const cursor = useDragCursorHold()
 
-	// The place of the photo in the slot at `offset` from the center.
-	const placeAt = (offset: -1 | 0 | 1) => (offset === 0 ? index : beside(offset))
+	const count = photos.length
+
+	const center = photos[index]?.index
+
+	// The place of the photo in the slot on the side `step` of the center.
+	const beside = (step: -1 | 1) => placeBeside(photos, index, link, step)
 
 	const canStep = (step: -1 | 1) => {
 		const to = beside(step)
@@ -384,101 +357,127 @@ export function useLightboxTrack(
 		if (linked.current) {
 			linked.current = false
 
-			flushSync(() => onLink(null))
+			flushSync(() => setLink(null))
 		}
 	}
 
+	// Shows the photo at the place `to`, which ends the aim in the same commit.
+	const showAt = (to: number) =>
+		flushSync(() => {
+			setAim(null)
+
+			onIndexChange(to)
+		})
+
 	// Puts the photo at the place `to` in the center slot, with the track at rest.
 	const landAt = (to: number) => {
-		flushSync(() => onIndexChange(to))
+		showAt(to)
 
 		rest(trackRef.current)
 	}
 
-	// Reads the place of the photo beside the center when the slide lands, not
-	// when it starts.
-	const land = useStableEvent((step: -1 | 1) => landAt(placeAt(step)))
+	// The place where a slide lands. When its photo left `photos` during the
+	// slide, the next photo on that side took the slot, so the slide lands that
+	// photo. It is `-1` when the slot is empty.
+	const findLanding = ({ step, to }: Slide): number => {
+		const place = photos.findIndex((photo) => photo.index === to)
 
-	const slide = (track: HTMLElement, to: number, step: -1 | 0 | 1, then: () => void) => {
+		if (place !== -1 || step === 0) return place
+
+		return canStep(step) ? beside(step) : -1
+	}
+
+	// Lands a slide, or puts the track back at rest when the slot is empty.
+	const land = useStableEvent((current: Slide) => {
+		const place = findLanding(current)
+
+		if (place !== -1) {
+			landAt(place)
+
+			return
+		}
+
+		setAim(null)
+
+		rest(trackRef.current)
+	})
+
+	const slide = (track: HTMLElement, step: -1 | 0 | 1) => {
+		const to = step === 0 ? center : photos[beside(step)]?.index
+
 		// Each slide ends at rest: the commit that follows it puts the photo it
 		// slid to in the center slot. Motion writes the end of a tween in a later
 		// frame, so the tween must end at `none` too, or it moves the track again.
 		const controls = animate(
 			track,
 			{
-				transform: [`translateX(${travel.current}px)`, `translateX(${to}px)`],
+				transform: [
+					`translateX(${travel.current}px)`,
+					`translateX(${step === 0 ? 0 : travelTo(track, step)}px)`,
+				],
 				transitionEnd: { transform: 'none' },
 			},
 			k.motion.step,
 		)
 
-		running.current = controls
+		const current = { controls, step, to }
 
-		sliding.current = step
+		sliding.current = current
 
-		onAim(placeAt(step))
+		setAim(center === undefined || to === undefined ? null : { from: center, to })
 
 		controls.finished.then(() => {
-			if (running.current !== controls) return
-
-			running.current = null
+			if (sliding.current !== current) return
 
 			sliding.current = null
 
-			then()
+			if (step === 0) rest(track)
+			else land(current)
 		})
 	}
 
 	const settle = () => {
+		// A halt keeps the aim of the slide that it stops, and the slide back ends it.
+		setAim(null)
+
 		const track = trackRef.current
 
 		if (!track || travel.current === 0) return
 
 		if (readReducedMotion()) rest(track)
-		else slide(track, 0, 0, () => rest(track))
+		else slide(track, 0)
 	}
 
 	// Stops a slide where it paints. A slide to a photo lands that photo at once,
 	// and the track then paints the same place from the new center slot, so
-	// nothing moves on the screen. The restore of a swipe to close puts the
-	// photo at rest at once. It returns `false` when the track is not there.
+	// nothing moves on the screen. It returns `false` when the track is not there.
 	const interrupt = useStableEvent((): boolean => {
-		const controls = running.current
-
-		const step = sliding.current
+		const current = sliding.current
 
 		const track = trackRef.current
 
-		if (!controls) return true
-
-		if (step === null) {
-			running.current = null
-
-			controls.cancel()
-
-			restoring.current?.()
-
-			return true
-		}
+		if (!current) return true
 
 		if (!track) return false
 
 		const painted = paintedTravel(track)
 
-		// The travel from the old center slot to the slot that the slide lands.
-		const offset = step === 0 ? 0 : travelTo(track, step)
+		const place = findLanding(current)
 
-		running.current = null
+		const lands = current.step !== 0 && place !== -1
+
+		// The travel from the old center slot to the slot that the slide lands.
+		const offset = lands ? travelTo(track, current.step) : 0
 
 		sliding.current = null
 
 		// `stop` writes the value that it stopped at in a later frame, over the
 		// travel that the track paints below, so the slide is canceled instead.
-		controls.cancel()
+		current.controls.cancel()
 
 		// A link stays, so the photo that the slide left keeps its slot next to
 		// the photo that it lands.
-		if (step !== 0) flushSync(() => onIndexChange(placeAt(step)))
+		if (lands) showAt(place)
 
 		travel.current = painted - offset
 
@@ -486,6 +485,43 @@ export function useLightboxTrack(
 
 		return true
 	})
+
+	// A pose and a slide are for one photo. When another photo comes to the
+	// center, as a slide lands or the owner changes the photo, the photo that
+	// leaves goes to rest. A slide that still runs then goes to a photo that the
+	// owner did not pick, so it ends. A shift of the places in `photos` keeps
+	// `photo.index`, and so keeps both.
+	const shownCenter = useRef(center)
+
+	const recenter = useEffectEvent(() => {
+		pose.rest()
+
+		const current = sliding.current
+
+		if (!current) return
+
+		sliding.current = null
+
+		current.controls.cancel()
+
+		travel.current = 0
+
+		linked.current = false
+
+		setAim(null)
+
+		setLink(null)
+
+		if (trackRef.current) paint(trackRef.current, 0)
+	})
+
+	useLayoutEffect(() => {
+		if (shownCenter.current === center) return
+
+		shownCenter.current = center
+
+		recenter()
+	}, [center])
 
 	// Slides to the photo after or before the one in the center, from the
 	// travel that the track paints now.
@@ -500,13 +536,8 @@ export function useLightboxTrack(
 			return
 		}
 
-		if (readReducedMotion()) {
-			land(direction)
-
-			return
-		}
-
-		slide(track, travelTo(track, direction), direction, () => land(direction))
+		if (readReducedMotion()) landAt(beside(direction))
+		else slide(track, direction)
 	})
 
 	// A step takes a zoomed photo back to rest as it slides away. A press that
@@ -517,7 +548,7 @@ export function useLightboxTrack(
 
 		if (!interrupt()) return false
 
-		zoom.reset()
+		pose.unzoom()
 
 		return true
 	}
@@ -541,7 +572,11 @@ export function useLightboxTrack(
 		if (beside(direction) !== to) {
 			linked.current = true
 
-			flushSync(() => onLink(to))
+			const target = photos[to]?.index
+
+			if (center !== undefined && target !== undefined) {
+				flushSync(() => setLink({ from: center, to: target }))
+			}
 		}
 
 		advance(direction)
@@ -561,65 +596,6 @@ export function useLightboxTrack(
 		if (takeTrack()) showFromRest(to)
 	}
 
-	// A swipe to close that does not close puts the photo back at rest, brings
-	// back the scrim and the controls, and puts the stage back under the controls.
-	const restore = (current: Press) => {
-		const { stage, photo, frame } = current
-
-		if (!photo) return
-
-		const lower = () => stage?.toggleAttribute('data-raised', false)
-
-		// The end of the restore, at once. `stop` writes the value that it stopped
-		// at in a later frame, and `cancel` does not, so the rest below stays.
-		const finish = () => {
-			restoring.current = null
-
-			for (const fade of fading.current) fade.cancel()
-
-			fading.current = []
-
-			photo.style.transform = 'none'
-
-			dim(dimmed(), 1)
-
-			lower()
-		}
-
-		if (readReducedMotion()) {
-			finish()
-
-			return
-		}
-
-		restoring.current = finish
-
-		fading.current = dimmed().flatMap((element) =>
-			element ? [animate(element, { opacity: [frame.opacity, 1] }, k.motion.step)] : [],
-		)
-
-		const controls = animate(
-			photo,
-			{
-				transform: [frame.transform, RESTING_TRANSFORM],
-				transitionEnd: { transform: 'none' },
-			},
-			k.motion.step,
-		)
-
-		running.current = controls
-
-		controls.finished.then(() => {
-			if (running.current !== controls) return
-
-			running.current = null
-
-			restoring.current = null
-
-			lower()
-		})
-	}
-
 	// Ends the live press with no lift, as a cancel does: what the press moved
 	// goes back to rest.
 	const abandon = () => {
@@ -633,8 +609,8 @@ export function useLightboxTrack(
 
 		if (!holdsTrack(current)) return
 
-		if (current.mode === 'pan' || current.mode === 'pinch') zoom.release()
-		else if (current.mode === 'dismiss') restore(current)
+		if (current.mode === 'pan' || current.mode === 'pinch') pose.release()
+		else if (current.mode === 'dismiss') pose.restore()
 		else settle()
 	}
 
@@ -654,11 +630,11 @@ export function useLightboxTrack(
 			return false
 		}
 
-		current.mode = resolveIntent(current, event, count, zoom.zoomed())
+		current.mode = resolveIntent(current, event, count, pose.zoomed())
 
 		if (current.mode === 'wait') return false
 
-		if (current.mode === 'pan') zoom.hold()
+		if (current.mode === 'pan') pose.hold()
 
 		// A press on a control takes the track now. It catches a slide where it
 		// is, as a press on the stage does when it starts, and a step takes a
@@ -666,26 +642,12 @@ export function useLightboxTrack(
 		if (current.along) {
 			interrupt()
 
-			zoom.reset()
+			pose.unzoom()
 
 			current.base = travel.current
 		}
 
 		current.rtl = isRtl(track)
-
-		// The photo moves over the controls.
-		if (current.mode === 'dismiss') {
-			current.stage = event.currentTarget
-
-			current.stage.toggleAttribute('data-raised', true)
-		}
-
-		current.photo = slotAt(track, 0)?.querySelector<HTMLElement>('img') ?? null
-
-		current.size = {
-			width: current.photo?.offsetWidth ?? 0,
-			height: current.photo?.offsetHeight ?? 0,
-		}
 
 		swipedRef.current = true
 
@@ -724,7 +686,7 @@ export function useLightboxTrack(
 
 		event.currentTarget.setPointerCapture(event.pointerId)
 
-		zoom.hold()
+		pose.hold()
 	}
 
 	// The lift of one finger of a pinch: the finger that stays pans the photo
@@ -748,7 +710,7 @@ export function useLightboxTrack(
 
 		current.pinch = null
 
-		zoom.hold()
+		pose.hold()
 	}
 
 	// A lift that did not move is a tap. Two taps on the photo zoom it.
@@ -760,7 +722,7 @@ export function useLightboxTrack(
 		if (onPhoto && prevTap.current !== null && isTouchFollowOnTap(prevTap.current, tap)) {
 			prevTap.current = null
 
-			zoom.toggle(tap)
+			pose.toggle(tap)
 
 			return
 		}
@@ -772,17 +734,13 @@ export function useLightboxTrack(
 	// or the track.
 	const drag = (current: Press, track: HTMLElement, dx: number, dy: number) => {
 		if (current.mode === 'pan') {
-			zoom.pan(dx, dy)
+			pose.pan(dx, dy)
 
 			return
 		}
 
 		if (current.mode === 'dismiss') {
-			current.frame = dismissFrame({ x: dx, y: dy }, current.size, track.clientHeight)
-
-			if (current.photo) current.photo.style.transform = current.frame.transform
-
-			dim(dimmed(), current.frame.opacity)
+			pose.carry(dx, dy)
 
 			return
 		}
@@ -801,7 +759,7 @@ export function useLightboxTrack(
 	// Ends a press of one finger at its lift.
 	const drop = (current: Press, track: HTMLElement, event: PointerEvent<HTMLElement>) => {
 		if (current.mode === 'pan') {
-			zoom.release()
+			pose.release()
 
 			return
 		}
@@ -829,7 +787,7 @@ export function useLightboxTrack(
 
 				abandon()
 			} else {
-				restore(current)
+				pose.restore()
 			}
 
 			return
@@ -850,33 +808,23 @@ export function useLightboxTrack(
 	}
 
 	const halt = () => {
-		const controls = running.current
+		const current = sliding.current
 
 		const track = trackRef.current
 
-		running.current = null
+		sliding.current = null
 
 		// A slide stops where it paints, and the track keeps that travel, so that
 		// `settle` and the next press start from it. `stop` writes the value that
 		// it stopped at in a later frame, over a `settle` that starts before it,
 		// so the slide is canceled instead.
-		if (controls && track && sliding.current !== null) {
+		if (current && track) {
 			travel.current = paintedTravel(track)
 
-			controls.cancel()
+			current.controls.cancel()
 
 			paint(track, travel.current)
-		} else {
-			controls?.stop()
 		}
-
-		sliding.current = null
-
-		for (const fade of fading.current) fade.stop()
-
-		fading.current = []
-
-		restoring.current = null
 
 		// A finger that still holds the photo lets go of it.
 		press.current = null
@@ -904,7 +852,7 @@ export function useLightboxTrack(
 		if (current.mode === 'pinch') {
 			const [a, b] = current.points.values()
 
-			if (current.pinch && a && b) zoom.pinch(current.pinch, [a, b])
+			if (current.pinch && a && b) pose.pinch(current.pinch, [a, b])
 
 			return
 		}
@@ -955,13 +903,18 @@ export function useLightboxTrack(
 	// A cancel from a finger that the press ignores leaves the press live.
 	const cancel = (event: PointerEvent<HTMLElement>) => abandonFor(event.pointerId)
 
+	// When the photo `to` is not in `photos`, the controls show the photo in the center.
+	const aimedAt =
+		aim && center === aim.from ? photos.findIndex((photo) => photo.index === aim.to) : -1
+
 	return {
+		at: aimedAt === -1 ? index : aimedAt,
+		link,
 		step,
 		go,
 		show,
 		halt,
 		settle,
-		zoom,
 		handlers: {
 			onPointerDown: (event) => {
 				const held = press.current
@@ -987,8 +940,7 @@ export function useLightboxTrack(
 				// A press that is still live lost its lift.
 				abandon()
 
-				// A press during a slide catches the track where it is, and a press
-				// during a restore catches the photo at rest.
+				// A press during a slide catches the track where it is.
 				if (!interrupt()) return
 
 				press.current = createPress(event, travel.current, false)

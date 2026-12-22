@@ -98,6 +98,63 @@ export const forced = {
 		],
 	},
 	/**
+	 * Drop target: the 2 px `Highlight` outline of the target that a drag is
+	 * over. The target shows itself with a fill and an edge color, and forced
+	 * colors remove the fill and give each edge one color. The outline stays
+	 * inside the box, so a list that clips its content does not cut it.
+	 */
+	drop: {
+		/** A list that takes a dragged item (`data-over`). */
+		over: [
+			'forced-colors:data-over:outline-solid forced-colors:data-over:outline-2',
+			'forced-colors:data-over:-outline-offset-2 forced-colors:data-over:outline-[Highlight]',
+		],
+		/** A zone that takes dragged files (`data-drag-over`). */
+		files: [
+			'forced-colors:data-drag-over:outline-solid forced-colors:data-drag-over:outline-2',
+			'forced-colors:data-drag-over:-outline-offset-2 forced-colors:data-drag-over:outline-[Highlight]',
+		],
+		/** The control frame that holds the field of a composer, inside a zone that takes dragged files. */
+		composer: [
+			'forced-colors:data-drag-over:**:data-[slot=control-frame]:has-[>[data-slot=chat-prompt],>[data-slot=wysiwyg]]:outline-solid',
+			'forced-colors:data-drag-over:**:data-[slot=control-frame]:has-[>[data-slot=chat-prompt],>[data-slot=wysiwyg]]:outline-2',
+			'forced-colors:data-drag-over:**:data-[slot=control-frame]:has-[>[data-slot=chat-prompt],>[data-slot=wysiwyg]]:-outline-offset-2',
+			'forced-colors:data-drag-over:**:data-[slot=control-frame]:has-[>[data-slot=chat-prompt],>[data-slot=wysiwyg]]:outline-[Highlight]',
+		],
+	},
+	/**
+	 * Lift: the 4 px `Highlight` outline of a picked-up element. Forced colors
+	 * remove the shadow of the lift, repaint its surface, and force its violet
+	 * accent to the focus color. Without the outline, a lifted element looks the
+	 * same as a focused element, so the outline is twice the width of a focus
+	 * outline. A `held` entry has no gate, for an element that takes the class
+	 * only while it is lifted.
+	 */
+	lift: {
+		/** Inside the box, so a list that clips its rows does not cut the outline. */
+		inset: {
+			held: [
+				'forced-colors:outline-solid forced-colors:outline-4',
+				'forced-colors:-outline-offset-4 forced-colors:outline-[Highlight]',
+			],
+			dragging: [
+				'forced-colors:data-dragging:outline-solid forced-colors:data-dragging:outline-4',
+				'forced-colors:data-dragging:-outline-offset-4 forced-colors:data-dragging:outline-[Highlight]',
+			],
+		},
+		/** Outside the box, for an element with no padding, whose content an inset outline covers. */
+		outset: {
+			held: [
+				'forced-colors:outline-solid forced-colors:outline-4',
+				'forced-colors:outline-offset-2 forced-colors:outline-[Highlight]',
+			],
+			lifted: [
+				'forced-colors:data-lifted:outline-solid forced-colors:data-lifted:outline-4',
+				'forced-colors:data-lifted:outline-offset-2 forced-colors:data-lifted:outline-[Highlight]',
+			],
+		},
+	},
+	/**
 	 * Icon slot: each data-slot=icon child takes the text color of its row. At
 	 * rest the row is `CanvasText`. A roved or focused row is `HighlightText` on
 	 * `Highlight` ({@link forced.focus}), and the icon follows it there.

@@ -110,7 +110,8 @@ export function readGround(root: HTMLElement): string[] {
 /**
  * Tells whether an element paints nothing and takes no space in the flow. The
  * clone drops such an element and its subtree, so it copies no style for them.
- * A hidden box in the flow stays, because it holds space.
+ * A hidden box in the flow stays, because it holds space. The test does not read
+ * a `::before` or an `::after`, which the clone cannot draw.
  *
  * Three patterns match. The first is `display: none`. The second is the
  * `sr-only` pattern, such as the data table of a chart: an out-of-flow box of
@@ -538,7 +539,9 @@ export async function drawClone(
  * @remarks
  * The raster loads no file. An `<img>` with a URL that is not a `data:` URL, a
  * `<canvas>`, and a `<video>` draw empty. The value of a form field that the
- * reader typed does not show, because a clone copies attributes only. A sticky
+ * reader typed does not show, because a clone copies attributes only. A
+ * `::before` or an `::after` does not draw, because the clone has no style sheet. Thus the
+ * mark of a `Highlight`, which paints on a `::before`, does not show. A sticky
  * box in a scrolled box draws where the scroll puts the content. The capture
  * moves each child of a scrolled box with `translate`, and a translated box is
  * the containing block of each positioned box in it. Thus a fixed or absolute

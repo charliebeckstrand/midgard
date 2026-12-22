@@ -56,6 +56,9 @@ export const k = {
 			'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-600',
 			'dark:has-focus-visible:outline-focus-500',
 		),
+		// A scroll region, such as the body of a panel, clips its overflow, so there
+		// the ring goes inside the card.
+		'[[data-scroll-region]_&]:has-focus-visible:-outline-offset-2',
 		'has-focus-visible:focus-hue',
 		disabled.host,
 		...Object.values(variant).flat(),

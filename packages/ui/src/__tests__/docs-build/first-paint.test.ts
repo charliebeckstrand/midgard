@@ -41,7 +41,8 @@ async function openTab(context: TestContext, width: number): Promise<Page> {
 /**
  * Reads the state of `path` in the server markup alone, and then after
  * hydration. `read` is the source of a function that runs in the page. Each
- * tab sends `cookies` with its requests.
+ * tab sends `cookies` with its requests. `waitForPage` waits for the hydration
+ * of a page whose server markup already links the full stylesheet.
  */
 async function readBoth<T>(
 	context: TestContext,
@@ -49,6 +50,7 @@ async function readBoth<T>(
 	width: number,
 	read: string,
 	cookies: { name: string; value: string }[] = [],
+	waitForPage?: (tab: Page) => Promise<void>,
 ) {
 	const server = await openTab(context, width)
 
@@ -69,6 +71,8 @@ async function readBoth<T>(
 	await hydrated.goto(`${origin}${path}`)
 
 	await hydrated.waitForFunction(STYLED)
+
+	await waitForPage?.(hydrated)
 
 	return { painted, hydrated: await hydrated.evaluate<T>(read) }
 }
@@ -160,6 +164,82 @@ describe.concurrent('the tab row of the docs build', () => {
 		expect(painted).toEqual({ scrollLeft: expect.any(Number), overflows: true, pageY: 0 })
 
 		expect(painted.scrollLeft).toBeGreaterThan(0)
+
+		expect(hydrated).toEqual(painted)
+	})
+})
+
+/** The text of each field of the playground, and the look of its instance. */
+type PlaygroundState = { fields: string[]; instance: { background: string; width: number } }
+
+/** Reads the {@link PlaygroundState} of the Badge page. */
+const READ_PLAYGROUND = `(() => {
+	const fields = [...document.querySelectorAll('[data-docs-fields] button')]
+	const badge = document.querySelector('[data-slot="breakpoint-frame"] [data-slot="badge"]')
+	return {
+		fields: fields.map((field) => field.textContent),
+		instance: {
+			background: getComputedStyle(badge).backgroundColor,
+			width: badge.getBoundingClientRect().width,
+		},
+	}
+})()`
+
+/** The link of the full stylesheet (`app.css`) in the HTML of a page. */
+const FULL_STYLESHEET = /<link rel="stylesheet" href="\/assets\/app-[^"]+\.css"/
+
+// The docs server renders a page with the picks of its address, and links the
+// full stylesheet, which has the classes of each pick.
+describe('a playground with picks in its address', () => {
+	it('is the one page whose HTML links the full stylesheet', async ({ expect }) => {
+		const read = async (path: string) => (await fetch(`${origin}${path}`)).text()
+
+		// The server sends the page of the build while its worker starts.
+		await expect.poll(() => read('/badge?color=red')).toMatch(FULL_STYLESHEET)
+
+		// The full sheet would delay the first paint of a page with no picks.
+		expect(await read('/badge')).not.toMatch(FULL_STYLESHEET)
+	})
+
+	it('paints the picks before hydration', async (context) => {
+		const { expect } = context
+
+		const path = '/badge?color=red&variant=solid&size=lg'
+
+		// The server sends the page of the build while its worker starts.
+		await expect.poll(async () => (await fetch(`${origin}${path}`)).text()).toContain('docs-picks')
+
+		context.signal.throwIfAborted()
+
+		const { painted, hydrated } = await readBoth<PlaygroundState>(
+			context,
+			path,
+			1280,
+			READ_PLAYGROUND,
+			[],
+			async (tab) => {
+				const field = tab.getByRole('combobox', { name: 'Color' })
+
+				// Only the hydrated page opens the field, and a click before that has no effect.
+				await expect
+					.poll(async () => {
+						if ((await field.getAttribute('aria-expanded')) !== 'true') await field.click()
+
+						return field.getAttribute('aria-expanded')
+					})
+					.toBe('true')
+			},
+		)
+
+		expect(painted.fields).toEqual(
+			expect.arrayContaining([
+				expect.stringContaining('Red'),
+				expect.stringContaining('Solid'),
+				expect.stringContaining('Large'),
+			]),
+		)
+
+		expect(painted.instance.background).not.toBe('rgba(0, 0, 0, 0)')
 
 		expect(hydrated).toEqual(painted)
 	})

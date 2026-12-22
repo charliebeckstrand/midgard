@@ -83,6 +83,77 @@ describe('VirtualOptions', () => {
 		expect(screen.queryAllByRole('option')).toHaveLength(0)
 	})
 
+	// An owner reads the selected option in the mount commit, before the scroller
+	// has measured. jsdom holds that state.
+	it('renders the first selected option of a windowed list before it measures', () => {
+		const { container } = renderUI(
+			<div role="listbox" style={{ maxHeight: '200px', overflow: 'auto' }}>
+				<VirtualOptions
+					items={makeItems(200)}
+					getKey={(item) => String(item.id)}
+					isSelected={(item) => item.id === 120 || item.id === 150}
+				>
+					{(item) => <RowOption>{item.label}</RowOption>}
+				</VirtualOptions>
+			</div>,
+		)
+
+		const option = screen.getByRole('option', { name: 'Item 120' })
+
+		expect(screen.getAllByRole('option')).toEqual([option])
+
+		expect(option).toHaveAttribute('aria-posinset', '121')
+
+		const heights = Array.from(
+			container.querySelectorAll<HTMLElement>('[data-slot="virtual-options-spacer"]'),
+			(spacer) => Number.parseFloat(spacer.style.height),
+		)
+
+		// The spacers hold the 120 rows above and the 79 rows below at one height.
+		expect(heights).toHaveLength(2)
+
+		expect((heights[0] ?? 0) / 120).toBe((heights[1] ?? 0) / 79)
+	})
+
+	it.each([
+		['passes over a disabled selected option', [3, 120], 'Item 120'],
+		['renders a disabled selected option when no other is selected', [3], 'Item 3'],
+		['renders the first item when it is the selected one', [0], 'Item 0'],
+	])('%s before it measures', (_name, selected, expected) => {
+		renderUI(
+			<div role="listbox">
+				<VirtualOptions
+					items={makeItems(200)}
+					getKey={(item) => String(item.id)}
+					isDisabled={(item) => item.disabled}
+					isSelected={(item) => selected.includes(item.id)}
+				>
+					{(item) => <RowOption>{item.label}</RowOption>}
+				</VirtualOptions>
+			</div>,
+		)
+
+		expect(screen.getByRole('option')).toHaveTextContent(expected)
+	})
+
+	it('adds no spacer to a list up to the threshold with a selected option', () => {
+		const { container } = renderUI(
+			<div role="listbox">
+				<VirtualOptions
+					items={makeItems(WINDOW_ABOVE)}
+					getKey={(item) => String(item.id)}
+					isSelected={(item) => item.id === 50}
+				>
+					{(item) => <RowOption>{item.label}</RowOption>}
+				</VirtualOptions>
+			</div>,
+		)
+
+		expect(screen.getAllByRole('option')).toHaveLength(WINDOW_ABOVE)
+
+		expect(bySlot(container, 'virtual-options-spacer')).toBeNull()
+	})
+
 	it('gives each option its true set position', () => {
 		renderUI(<TestPanel items={makeItems(3)} />)
 

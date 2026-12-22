@@ -255,6 +255,9 @@ export function holdOutline(
 
 	box.style.borderWidth = style.outlineWidth
 
+	// The `::before` of the box paints the border, from the outer edge of the box.
+	box.style.setProperty('--mark-outline-width', style.outlineWidth)
+
 	box.style.borderStyle = style.outlineStyle
 
 	box.style.zIndex = style.zIndex

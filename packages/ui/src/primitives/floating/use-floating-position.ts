@@ -413,11 +413,19 @@ export function useFloatingPosition({
 
 	// A hidden box keeps its layout, so a hidden panel goes to the start of its
 	// containing block: a reference far down a scroll box then cannot make the
-	// document scroll. A shown panel keeps the styles object of floating-ui.
+	// document scroll. A descendant that sets `visibility: visible`, such as the
+	// mark of a `Highlight`, shows in a hidden box, so the clip hides it too. A
+	// shown panel keeps the styles object of floating-ui.
 	const floatingStyles = useMemo<CSSProperties>(
 		() =>
 			hidden
-				? { position: positionStyles.position, left: 0, top: 0, visibility: 'hidden' }
+				? {
+						position: positionStyles.position,
+						left: 0,
+						top: 0,
+						visibility: 'hidden',
+						clipPath: 'inset(50%)',
+					}
 				: positionStyles,
 		[positionStyles, hidden],
 	)

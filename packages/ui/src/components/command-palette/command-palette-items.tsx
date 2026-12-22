@@ -11,7 +11,10 @@ import { VirtualOptions } from '../../primitives/virtual/virtual-options'
  *
  * @typeParam T - The item type.
  */
-export type CommandPaletteItemsProps<T> = Omit<VirtualOptionsProps<T>, 'getTextValue'>
+export type CommandPaletteItemsProps<T> = Omit<
+	VirtualOptionsProps<T>,
+	'getTextValue' | 'isSelected'
+>
 
 /**
  * The items of a {@link CommandPalette} from a list, each drawn by the

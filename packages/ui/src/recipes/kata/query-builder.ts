@@ -62,8 +62,7 @@ export const k = defineKata({
 					'p-3',
 					...mode('bg-zinc-50', 'dark:bg-zinc-900/40'),
 					...mode('data-over:bg-zinc-100', 'dark:data-over:bg-zinc-800/70'),
-					'forced-colors:data-over:outline-solid forced-colors:data-over:outline-2',
-					'forced-colors:data-over:-outline-offset-2 forced-colors:data-over:outline-[Highlight]',
+					...forced.drop.over,
 					border.default,
 					rounded.lg,
 				],
@@ -107,9 +106,8 @@ export const k = defineKata({
 		 * A node of a builder that reorders. A held node sits over its neighbors on
 		 * an opaque surface, so the nodes it passes do not show through it. The
 		 * copy of a node under the pointer (`sortable.copy`) has the same look.
-		 * Forced colors
-		 * remove the shadow and repaint the surface, so an outline shows the held
-		 * node.
+		 * Forced colors remove the shadow and repaint the surface, so the outline
+		 * of `forced.lift` shows the held node.
 		 */
 		sortable: {
 			base: [
@@ -118,8 +116,7 @@ export const k = defineKata({
 				'data-lifted:relative data-lifted:z-10',
 				'data-lifted:rounded-lg data-lifted:shadow-lg',
 				...mode('data-lifted:bg-white', 'dark:data-lifted:bg-zinc-900'),
-				'forced-colors:data-lifted:outline-solid forced-colors:data-lifted:outline-2',
-				'forced-colors:data-lifted:outline-offset-2 forced-colors:data-lifted:outline-[Highlight]',
+				...forced.lift.outset.lifted,
 			],
 			slots: {
 				/** The children of a group that reorders: a column with the gap of the group. */
@@ -164,8 +161,7 @@ export const k = defineKata({
 					nestInputs,
 					'rounded-lg shadow-lg',
 					...mode('bg-white', 'dark:bg-zinc-900'),
-					'forced-colors:outline-solid forced-colors:outline-2',
-					'forced-colors:outline-offset-2 forced-colors:outline-[Highlight]',
+					...forced.lift.outset.held,
 				],
 			},
 		},

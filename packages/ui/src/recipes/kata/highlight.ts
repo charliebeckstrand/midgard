@@ -11,6 +11,17 @@ const shape = {
 	underline: ['inset-x-1 top-auto bottom-0.5 h-[0.12em]', rounded.full],
 }
 
+// A triple click selects the paragraph. The browser ends that selection at a
+// visible block in the text, and each absolute box is a block. Thus the mark, its
+// cue, and the box of a line are invisible, and the `::before` of the mark and of
+// the cue paints. The `::before` takes the colors and the corners from its
+// element, so a travel and a dissolve still paint.
+const paint = [
+	'invisible',
+	'before:visible before:absolute before:inset-0',
+	'before:rounded-[inherit] before:bg-inherit before:[outline:inherit] before:[outline-offset:inherit]',
+]
+
 // The ink of a word on the fill of the outline, or of its hover cue.
 const ink = 'text-zinc-950 dark:text-white'
 
@@ -56,9 +67,9 @@ export const k = defineKata({
 		/** The part of the text that holds the words. */
 		text: travel.group,
 		/** The box of one line of a word that breaks across lines. The mark or the cue of the line fills it. */
-		line: 'pointer-events-none absolute',
+		line: 'pointer-events-none invisible absolute',
 		mark: {
-			base: '-z-1 forced-colors:hidden',
+			base: ['-z-1 forced-colors:hidden', ...paint],
 			variant: shape,
 			color: turn,
 			compound: [
@@ -105,7 +116,7 @@ export const k = defineKata({
 		 * part of the light outline fill yellow under an `opacity`.
 		 */
 		cue: {
-			base: 'pointer-events-none absolute inset-0 -z-1 forced-colors:hidden',
+			base: ['pointer-events-none absolute inset-0 -z-1 forced-colors:hidden', ...paint],
 			variant: shape,
 			color: turn,
 			compound: [

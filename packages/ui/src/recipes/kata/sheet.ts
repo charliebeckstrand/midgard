@@ -68,42 +68,46 @@ const INSETS = [
 	{
 		side: 'right',
 		layout: 'flush',
-		class: 'top-0 right-0 bottom-0 w-full pb-[env(safe-area-inset-bottom)]',
+		class:
+			'top-0 right-0 bottom-0 w-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
 	},
 	{
 		side: 'right',
 		layout: 'floating',
-		class: ['top-(--ui-sheet-top) right-4 bottom-(--ui-sheet-bottom) pb-0', FLOATING_WIDTH],
+		class: ['top-(--ui-sheet-top) right-4 bottom-(--ui-sheet-bottom) pt-0 pb-0', FLOATING_WIDTH],
 	},
 	{
 		side: 'left',
 		layout: 'flush',
-		class: 'top-0 bottom-0 left-0 w-full pb-[env(safe-area-inset-bottom)]',
+		class:
+			'top-0 bottom-0 left-0 w-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
 	},
 	{
 		side: 'left',
 		layout: 'floating',
-		class: ['top-(--ui-sheet-top) bottom-(--ui-sheet-bottom) left-4 pb-0', FLOATING_WIDTH],
+		class: ['top-(--ui-sheet-top) bottom-(--ui-sheet-bottom) left-4 pt-0 pb-0', FLOATING_WIDTH],
 	},
 	{
 		side: 'start',
 		layout: 'flush',
-		class: 'top-0 bottom-0 start-0 w-full pb-[env(safe-area-inset-bottom)]',
+		class:
+			'top-0 bottom-0 start-0 w-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
 	},
 	{
 		side: 'start',
 		layout: 'floating',
-		class: ['top-(--ui-sheet-top) bottom-(--ui-sheet-bottom) start-4 pb-0', FLOATING_WIDTH],
+		class: ['top-(--ui-sheet-top) bottom-(--ui-sheet-bottom) start-4 pt-0 pb-0', FLOATING_WIDTH],
 	},
 	{
 		side: 'end',
 		layout: 'flush',
-		class: 'top-0 end-0 bottom-0 w-full pb-[env(safe-area-inset-bottom)]',
+		class:
+			'top-0 end-0 bottom-0 w-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
 	},
 	{
 		side: 'end',
 		layout: 'floating',
-		class: ['top-(--ui-sheet-top) end-4 bottom-(--ui-sheet-bottom) pb-0', FLOATING_WIDTH],
+		class: ['top-(--ui-sheet-top) end-4 bottom-(--ui-sheet-bottom) pt-0 pb-0', FLOATING_WIDTH],
 	},
 	// A sheet docked across spans the screen between its side insets, and takes
 	// the height of its content. It states the inset of both edges, and the auto
