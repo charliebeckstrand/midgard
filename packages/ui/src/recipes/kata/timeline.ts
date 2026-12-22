@@ -88,12 +88,16 @@ export const k = defineKata(
 					flex.inline,
 					'z-10 relative size-3.5 justify-center',
 					// Line segments anchor to the marker and are clipped to the item via
-					// overflow-hidden; adjacent items meet at the shared edge.
+					// overflow-hidden; adjacent items meet at the shared edge. A segment is
+					// longer than an item, also one taller than the screen. It is not
+					// `infinity`, because at that length the browser rounds its place and
+					// leaves a gap beside the marker.
 					'before:content-[""] before:absolute',
 					'after:content-[""] after:absolute',
-					// First item has no inbound line; last item has no outbound line.
-					'[li:first-child_&]:before:hidden',
-					'[li:last-child_&]:after:hidden',
+					// First item has no inbound line; last item has no outbound line. The
+					// child selectors keep the lines of a timeline inside such an item.
+					'[li:first-child>&]:before:hidden',
+					'[li:last-child>&]:after:hidden',
 					// The rails are only backgrounds, which forced colors remove. They paint
 					// in CanvasText, as a `sen.forced.shape` does.
 					'forced-colors:before:bg-[CanvasText] forced-colors:after:bg-[CanvasText]',
@@ -102,18 +106,18 @@ export const k = defineKata(
 					vertical: [
 						'col-start-1 row-start-1 self-center justify-self-center',
 						'before:bottom-full before:left-1/2 before:-translate-x-1/2',
-						'before:h-screen before:w-0.5',
+						'before:h-[100000px] before:w-0.5',
 						'after:top-full after:left-1/2 after:-translate-x-1/2',
-						'after:h-screen after:w-0.5',
+						'after:h-[100000px] after:w-0.5',
 					],
 					horizontal: [
 						// The marker sets no inline offset, so it keeps its static place: the
 						// start of the content box of the item, where the content starts.
 						'absolute top-0',
 						'before:inset-e-full before:top-1/2 before:-translate-y-1/2',
-						'before:h-0.5 before:w-screen',
+						'before:h-0.5 before:w-[100000px]',
 						'after:inset-s-full after:top-1/2 after:-translate-y-1/2',
-						'after:h-0.5 after:w-screen',
+						'after:h-0.5 after:w-[100000px]',
 					],
 				},
 				lineBefore,

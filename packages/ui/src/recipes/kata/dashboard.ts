@@ -255,12 +255,14 @@ const placeholder = [
 /**
  * The chip of a control that floats on the top corner of a tile that has no
  * header row: the grip at the start corner, and the menu button at the end
- * corner.
+ * corner. Forced colors keep the alpha of a fill, so the chip takes an opaque
+ * `Canvas` there, and the tile does not show through it.
  */
 const floatingChip = [
 	'absolute top-3 z-10 shadow-sm',
 	...sen.border.default,
 	...mode('bg-white/90', 'dark:bg-zinc-900/90'),
+	'forced-colors:bg-[Canvas]',
 ]
 
 /**

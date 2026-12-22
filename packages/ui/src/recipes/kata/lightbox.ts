@@ -173,11 +173,14 @@ export const k = defineKata(
 			/**
 			 * The pill that holds the previous button, the count, and the next button.
 			 * It does not follow the color scheme, and the buttons take its text color.
+			 * Forced colors keep the alpha of a fill, so the pill takes an opaque
+			 * `Canvas` there, and the photo does not show through it.
 			 */
 			pill: {
 				base: [
 					flex.row,
 					'rounded-full bg-zinc-800/80 p-1 text-zinc-100 ring-white/10',
+					'forced-colors:bg-[Canvas]',
 					...ring.line[1].outset,
 				],
 				/**

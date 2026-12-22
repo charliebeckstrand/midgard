@@ -7,6 +7,10 @@
  * paints no fill of its own. Without this, the descendant reads the fill of a
  * surface outside the glass, such as the page, and shows as a box.
  *
+ * A part that floats over the content of the glass, such as a dragged Grid row,
+ * must still hide that content. The glass thus gives it the color of
+ * `bg.surface` in `--surface-opaque`.
+ *
  * The glass also sets `--popover-alpha` to `100%`, so a popover inside it
  * paints its fill opaque (`bg.popover`). The glass has a `backdrop-filter`, and
  * Chromium and WebKit then give the blur of a descendant nothing to blur. A
@@ -48,6 +52,7 @@ const glassOpaque = [
 const clear = [
 	'bg-transparent',
 	'[--surface-fill:transparent]',
+	...mode('[--surface-opaque:var(--color-white)]', 'dark:[--surface-opaque:var(--color-zinc-900)]'),
 	'[--popover-alpha:100%]',
 	...glassOpaque,
 ]

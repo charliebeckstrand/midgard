@@ -61,17 +61,26 @@ const hostSurface = mode(
 )
 
 /**
- * Opaque fill the actively dragged reorder column paints while lifted, so the
- * sibling columns it slides over stay hidden behind it. A transparent `<th>` /
+ * The opaque fill of a part that floats over the cells: the editor that grows
+ * past its cell. It is the fill of {@link hostSurface}, except on glass. There
+ * that fill is transparent, so the part takes the opaque color that the glass
+ * gives in `--surface-opaque`, and the cells under it do not show.
+ */
+const floatingSurface = mode(
+	'bg-(--surface-opaque,var(--surface-fill,var(--color-white)))',
+	'dark:bg-(--surface-opaque,var(--surface-fill,var(--color-zinc-950)))',
+)
+
+/**
+ * The fill of {@link floatingSurface} on a lifted column or row, so the columns
+ * or the rows that it slides over stay hidden behind it. A transparent `<th>` /
  * `<td>` let their text bleed through, and `opacity` could only soften, never
- * stop, that bleed. It reads the same surface fill as {@link hostSurface}, the
- * table's own effective background. The lifted column therefore reads as a solid
- * slice of the table rather than a shade-off box. It is gated on the
- * `data-[dragging]` state the dragged column's cells carry.
+ * stop, that bleed. It is gated on the `data-[dragging]` state that the cells of
+ * the column or the row carry.
  */
 const draggingSurface = mode(
-	'data-dragging:bg-(--surface-fill,var(--color-white))',
-	'dark:data-dragging:bg-(--surface-fill,var(--color-zinc-950))',
+	'data-dragging:bg-(--surface-opaque,var(--surface-fill,var(--color-white)))',
+	'dark:data-dragging:bg-(--surface-opaque,var(--surface-fill,var(--color-zinc-950)))',
 )
 
 /**
@@ -1093,7 +1102,7 @@ export const k = {
 			'[&_textarea]:field-sizing-content [&_textarea]:max-h-none [&_textarea]:overflow-auto',
 			dan.space.cell.x,
 			dan.space.cell.y,
-			hostSurface,
+			...floatingSurface,
 			...ring.line[2].inset,
 			'ring-focus-600 dark:ring-focus-500',
 			'focus-hue',
