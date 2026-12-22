@@ -68,4 +68,17 @@ describe('Wysiwyg placeholder (real browser)', () => {
 
 		expect(await fieldText()).toEqual([])
 	})
+
+	it('shows a line break of the placeholder as a line break', async () => {
+		renderUI(<Wysiwyg aria-label="Notes" placeholder={'First "line"\nSecond line'} />)
+
+		const field = await editable()
+
+		const before = getComputedStyle(field.firstElementChild as Element, '::before')
+
+		// The computed value writes the line break as its escape.
+		expect(before.content).toContain('"First \\"line\\"\\a Second line"')
+
+		expect(Number.parseFloat(before.height)).toBe(2 * Number.parseFloat(before.lineHeight))
+	})
 })
