@@ -9,8 +9,8 @@ import { screenshotPixels } from './helpers/screenshot-pixels'
 
 /**
  * The parts of a Grid that float over its cells. On glass, `--surface-fill` is transparent, so a
- * part that paints only that fill shows the cells under it. Real paint, because the fill has two
- * layers.
+ * part that paints only that fill shows the cells under it. Real paint, because the test reads what
+ * covers the cells.
  */
 describe('floating Grid parts (real browser)', () => {
 	const parts: [string, unknown][] = [
@@ -56,7 +56,16 @@ describe('floating Grid parts (real browser)', () => {
 		})
 	})
 
-	it('keeps the stripe of the row on a lifted column', async () => {
+	/** The computed background of the cell `name` of a striped table on a flat surface. */
+	const paint = (name: string) => {
+		const { backgroundColor, backgroundImage } = getComputedStyle(
+			screen.getByRole('cell', { name }),
+		)
+
+		return { backgroundColor, backgroundImage }
+	}
+
+	it('keeps the stripe of the row and the tint of the range on a lifted column', () => {
 		renderUI(
 			<Table striped="odd">
 				<TableBody>
@@ -65,18 +74,27 @@ describe('floating Grid parts (real browser)', () => {
 						<TableCell data-dragging="" className={cn(grid.reorder.cell.base)}>
 							Lifted
 						</TableCell>
+						<TableCell data-in-range="" className={cn(grid.nav.cell)}>
+							Range
+						</TableCell>
+						<TableCell
+							data-dragging=""
+							data-in-range=""
+							className={cn(grid.reorder.cell.base, grid.nav.cell)}
+						>
+							Lifted range
+						</TableCell>
 					</TableRow>
 				</TableBody>
 			</Table>,
 		)
 
-		const paint = (name: string) =>
-			getComputedStyle(screen.getByRole('cell', { name })).backgroundImage
+		expect(paint('Rest').backgroundImage).toMatch(/^linear-gradient/)
 
-		const stripe = paint('Rest')
+		expect(paint('Lifted').backgroundImage).toBe(paint('Rest').backgroundImage)
 
-		expect(stripe).toMatch(/^linear-gradient/)
+		expect(paint('Range').backgroundColor).not.toBe(paint('Rest').backgroundColor)
 
-		expect(paint('Lifted').startsWith(`${stripe}, `)).toBe(true)
+		expect(paint('Lifted range')).toEqual(paint('Range'))
 	})
 })

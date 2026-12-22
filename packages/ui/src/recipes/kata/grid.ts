@@ -61,55 +61,26 @@ const hostSurface = mode(
 )
 
 /**
- * The fill of a part that floats over the cells: the editor that grows past its
- * cell. It has two layers. The top layer is the fill of {@link hostSurface}. The
- * bottom layer is the opaque color of `bg.surface`, which shows only on glass,
- * where the fill of the host is transparent. Thus the cells under the part never
- * show through it. Forced colors remove the top layer and paint the bottom layer
- * in `Canvas`.
+ * The opaque fill of a part that floats over the cells: the editor that grows
+ * past its cell. It is the fill of {@link hostSurface}, except on glass. There
+ * that fill is transparent, so the part takes the opaque color that the glass
+ * gives in `--surface-opaque`, and the cells under it do not show.
  */
 const floatingSurface = mode(
-	[
-		'bg-white',
-		'bg-[linear-gradient(var(--surface-fill,var(--color-white)),var(--surface-fill,var(--color-white)))]',
-	],
-	[
-		'dark:bg-zinc-900',
-		'dark:bg-[linear-gradient(var(--surface-fill,var(--color-zinc-950)),var(--surface-fill,var(--color-zinc-950)))]',
-	],
+	'bg-(--surface-opaque,var(--surface-fill,var(--color-white)))',
+	'dark:bg-(--surface-opaque,var(--surface-fill,var(--color-zinc-950)))',
 )
 
 /**
- * The fill of {@link floatingSurface} on a lifted row, behind its `data-dragging`
- * state. The rows that it slides over stay hidden behind it.
+ * The fill of {@link floatingSurface} on a lifted column or row, so the columns
+ * or the rows that it slides over stay hidden behind it. A transparent `<th>` /
+ * `<td>` let their text bleed through, and `opacity` could only soften, never
+ * stop, that bleed. It is gated on the `data-[dragging]` state that the cells of
+ * the column or the row carry.
  */
-const draggingRow = mode(
-	[
-		'data-dragging:bg-white',
-		'data-dragging:bg-[linear-gradient(var(--surface-fill,var(--color-white)),var(--surface-fill,var(--color-white)))]',
-	],
-	[
-		'dark:data-dragging:bg-zinc-900',
-		'dark:data-dragging:bg-[linear-gradient(var(--surface-fill,var(--color-zinc-950)),var(--surface-fill,var(--color-zinc-950)))]',
-	],
-)
-
-/**
- * The fill of {@link floatingSurface} on each cell of a lifted column, behind its
- * `data-dragging` state. The columns that it slides over stay hidden behind it. A
- * transparent cell let their text bleed through, and `opacity` could only soften,
- * never stop, that bleed. The wash of the row (`--row-wash`, `kata/table.ts`) is
- * also a background image of the cell, so it is the top layer here.
- */
-const draggingCell = mode(
-	[
-		'data-dragging:bg-white',
-		'data-dragging:bg-[linear-gradient(var(--row-wash,transparent),var(--row-wash,transparent)),linear-gradient(var(--surface-fill,var(--color-white)),var(--surface-fill,var(--color-white)))]',
-	],
-	[
-		'dark:data-dragging:bg-zinc-900',
-		'dark:data-dragging:bg-[linear-gradient(var(--row-wash,transparent),var(--row-wash,transparent)),linear-gradient(var(--surface-fill,var(--color-zinc-950)),var(--surface-fill,var(--color-zinc-950)))]',
-	],
+const draggingSurface = mode(
+	'data-dragging:bg-(--surface-opaque,var(--surface-fill,var(--color-white)))',
+	'dark:data-dragging:bg-(--surface-opaque,var(--surface-fill,var(--color-zinc-950)))',
 )
 
 /**
@@ -536,7 +507,7 @@ export const k = {
 				// override lands without `!`.
 				'data-dragging:text-zinc-500',
 				'dark:data-dragging:text-zinc-400',
-				...draggingCell,
+				...draggingSurface,
 				...draggingMark,
 			],
 			// Promotes a non-sticky reorder cell to `relative` while dragging so its
@@ -632,12 +603,12 @@ export const k = {
 			// with a shadow, so the rows it slides over stay hidden behind it: a
 			// transparent `<tr>` would let their content bleed through. Gated on the
 			// `data-[dragging]` the row carries; the fill matches the surface under the
-			// grid (see `hostSurface`/`draggingRow`).
+			// grid (see `hostSurface`/`draggingSurface`).
 			dragging: [
 				'data-dragging:relative',
 				'data-dragging:z-10',
 				'data-dragging:shadow-lg',
-				...draggingRow,
+				...draggingSurface,
 				...draggingMark,
 			],
 		},
