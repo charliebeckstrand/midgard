@@ -18,8 +18,26 @@ const DOT = 1.6
  */
 type Texture = { transform?: string; d: string; dash?: boolean } | { transform?: never; dot: true }
 
+/**
+ * The line motifs. Each line runs on the center line of the tile. The pattern
+ * clips its tile, so a line on the edge draws at half its width.
+ */
+const VERTICAL = `M${TILE / 2},0 V${TILE}`
+const HORIZONTAL = `M0,${TILE / 2} H${TILE}`
+const CROSS = `${VERTICAL} ${HORIZONTAL}`
+
+/**
+ * The turn of a whole tiling, in degrees. The shift after it puts the center of
+ * a tile on the origin, so a line runs through the origin.
+ *
+ * @internal
+ */
+function turned(degrees: number): string {
+	return `rotate(${degrees}) translate(${-TILE / 2} ${-TILE / 2})`
+}
+
 /** The diagonal hatch: the first slot's tile, the fallback of an off-order slot, and the track. @internal */
-const DIAGONAL = { transform: 'rotate(45)', d: `M0,0 V${TILE}` } satisfies Texture
+const DIAGONAL = { transform: turned(45), d: VERTICAL } satisfies Texture
 
 /**
  * The texture ladder, keyed to the categorical slot order: two hatch angles,
@@ -32,15 +50,11 @@ const DIAGONAL = { transform: 'rotate(45)', d: `M0,0 V${TILE}` } satisfies Textu
  */
 const TEXTURES: readonly Texture[] = [
 	DIAGONAL,
-	{ transform: 'rotate(-45)', d: `M0,0 V${TILE}` },
-	// The axis-aligned motifs ride the tile's center line, not its edge, so a
-	// single line sits dead-center in the legend swatch (ChartLegendSwatch
-	// shifts the tile to suit); on a mark the phase is invisible and the hatch
-	// still tiles.
-	{ d: `M${TILE / 2},0 V${TILE}` },
-	{ d: `M0,${TILE / 2} H${TILE}` },
-	{ d: `M${TILE / 2},0 V${TILE} M0,${TILE / 2} H${TILE}` },
-	{ transform: 'rotate(45)', d: `M0,0 V${TILE} M0,0 H${TILE}` },
+	{ transform: turned(-45), d: VERTICAL },
+	{ d: VERTICAL },
+	{ d: HORIZONTAL },
+	{ d: CROSS },
+	{ transform: turned(45), d: CROSS },
 	{ dot: true },
 	{ ...DIAGONAL, dash: true },
 ]
