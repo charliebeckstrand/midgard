@@ -18,6 +18,7 @@ import {
 	readDensityStep,
 	renderUI,
 	screen,
+	within,
 } from '../helpers'
 
 /** The inline desktop panel (`data-slot="sidebar-panel"`), which takes the width of the sidebar. */
@@ -564,6 +565,23 @@ describe('SidebarLayout offcanvas mode', () => {
 		fireEvent.pointerLeave(inner)
 
 		expect(inSheet('floating-sidebar')).toBeNull()
+
+		expect(document.body.querySelector(BUFFER)).not.toBeInTheDocument()
+	})
+
+	// A pointer that leaves the buffer closes the peek, and it must not close the
+	// modal sheet that the button opens.
+	it('renders no buffer beside the modal sheet of the "Open navigation" button', () => {
+		writeChoice(SIDEBAR, 'offcanvas')
+
+		renderFloating()
+
+		// jsdom applies no CSS, so the menu button of the drawer layout shows too.
+		const region = screen.getByRole('region', { name: 'Navigation' })
+
+		fireEvent.click(within(region).getByRole('button', { name: 'Open navigation' }))
+
+		expect(inSheet('floating-sidebar')).toBeInTheDocument()
 
 		expect(document.body.querySelector(BUFFER)).not.toBeInTheDocument()
 	})
