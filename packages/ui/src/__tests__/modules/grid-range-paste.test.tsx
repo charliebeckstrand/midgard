@@ -701,6 +701,28 @@ describe('Grid paste past the last row', () => {
 		expect(liveRegion()).toHaveTextContent('4 cells pasted. 2 rows added')
 	})
 
+	it('adds a number to a column whose numbers were all cleared', async () => {
+		const onRowAdd = vi.fn()
+
+		const view = renderPasteGrid({ editable: { newRow: 'bottom', onRowAdd } })
+
+		fireEvent.mouseDown(at(0, 'count'))
+
+		fireEvent.mouseUp(at(0, 'count'))
+
+		fireEvent.mouseDown(at(2, 'count'), { shiftKey: true })
+
+		fireEvent.mouseUp(at(2, 'count'))
+
+		fireEvent.keyDown(view.grid, { key: 'Delete' })
+
+		fireEvent.mouseDown(at(2, 'name'))
+
+		await act(async () => view.paste('Xia\t7\nYan\t8'))
+
+		expect(onRowAdd).toHaveBeenCalledExactlyOnceWith({ name: 'Yan', count: 8 })
+	})
+
 	it('waits for each async add before the next line', async () => {
 		const settles: (() => void)[] = []
 
