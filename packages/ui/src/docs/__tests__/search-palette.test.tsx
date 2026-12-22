@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import MiniSearch from 'minisearch'
 import type { UNSAFE_AssetsManifest } from 'react-router'
 import { RouterProvider, UNSAFE_FrameworkContext, createMemoryRouter } from 'react-router'
@@ -57,6 +57,42 @@ describe('the index of the docs search', () => {
 		await act(async () => render(<Palette open query="button" locale="en-CA" />))
 
 		expect(addAll).toHaveBeenCalledOnce()
+	})
+
+	it.for([
+		{ query: '', from: 'en-AU', to: 'en-NZ' },
+		{ query: 'button', from: 'en-IE', to: 'en-ZA' },
+	])('is made again for a new locale, with the query "$query"', async ({ query, from, to }) => {
+		const { run } = stubIdle()
+
+		const addAll = vi.spyOn(MiniSearch.prototype, 'addAll')
+
+		const { rerender } = await act(async () => render(<Palette open query={query} locale={from} />))
+
+		// With a query, the results make the index before the idle time.
+		if (query === '') act(run)
+
+		expect(addAll).toHaveBeenCalledOnce()
+
+		await act(async () => rerender(<Palette open query={query} locale={to} />))
+
+		if (query === '') act(run)
+
+		expect(addAll).toHaveBeenCalledTimes(2)
+	})
+})
+
+describe('the results of the docs search', () => {
+	it('names the page of a tab with the tab', async () => {
+		await act(async () => render(<Palette open query="grid sorting" locale="en-IN" />))
+
+		expect(screen.getAllByRole('option')[0]).toHaveTextContent('Grid › Sorting')
+	})
+
+	it('shows each result, and not only the results that it preloads', async () => {
+		await act(async () => render(<Palette open query="button" locale="en-SG" />))
+
+		expect(screen.getAllByRole('option').length).toBeGreaterThan(3)
 	})
 })
 
