@@ -83,6 +83,38 @@ describe('VirtualOptions', () => {
 		expect(screen.queryAllByRole('option')).toHaveLength(0)
 	})
 
+	// An owner reads the selected option in the mount commit, before the scroller
+	// has measured. jsdom holds that state.
+	it('renders the first selected option of a windowed list before it measures', () => {
+		const { container } = renderUI(
+			<div role="listbox" style={{ maxHeight: '200px', overflow: 'auto' }}>
+				<VirtualOptions
+					items={makeItems(200)}
+					getKey={(item) => String(item.id)}
+					isSelected={(item) => item.id === 120 || item.id === 150}
+				>
+					{(item) => <RowOption>{item.label}</RowOption>}
+				</VirtualOptions>
+			</div>,
+		)
+
+		const option = screen.getByRole('option', { name: 'Item 120' })
+
+		expect(screen.getAllByRole('option')).toEqual([option])
+
+		expect(option).toHaveAttribute('aria-posinset', '121')
+
+		const heights = Array.from(
+			container.querySelectorAll<HTMLElement>('[data-slot="virtual-options-spacer"]'),
+			(spacer) => Number.parseFloat(spacer.style.height),
+		)
+
+		// The spacers hold the 120 rows above and the 79 rows below at one height.
+		expect(heights).toHaveLength(2)
+
+		expect((heights[0] ?? 0) / 120).toBe((heights[1] ?? 0) / 79)
+	})
+
 	it('gives each option its true set position', () => {
 		renderUI(<TestPanel items={makeItems(3)} />)
 

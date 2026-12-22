@@ -2037,6 +2037,42 @@ describe('Combobox with a registered source', () => {
 		))
 	}
 
+	it('puts the highlight on the selected row of a source at an arrow-key open', async () => {
+		renderUI(
+			<Combobox<string> defaultValue="v1" aria-label="Rows">
+				<WindowStandIn count={5} />
+			</Combobox>,
+		)
+
+		const input = screen.getByRole('combobox')
+
+		const user = setupUser()
+
+		await user.click(input)
+
+		await user.keyboard('{Escape}{ArrowDown}')
+
+		await waitFor(() => expect(input).toHaveAttribute('aria-activedescendant', 'row-1'))
+	})
+
+	it('puts the highlight on the first row of a source for more than one value', async () => {
+		renderUI(
+			<Combobox<string> multiple defaultValue={['v1']} aria-label="Rows">
+				<WindowStandIn count={5} />
+			</Combobox>,
+		)
+
+		const input = screen.getByRole('combobox')
+
+		const user = setupUser()
+
+		await user.click(input)
+
+		await user.keyboard('{Escape}{ArrowDown}')
+
+		await waitFor(() => expect(input).toHaveAttribute('aria-activedescendant', 'row-0'))
+	})
+
 	it('seeds the top match when a registration drops the row of a moved highlight', async () => {
 		const rows = (count: number) => (
 			<Combobox<string> open aria-label="Rows">

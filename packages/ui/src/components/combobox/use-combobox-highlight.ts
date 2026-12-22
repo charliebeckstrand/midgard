@@ -5,6 +5,7 @@ import { useRef } from 'react'
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import {
 	queryItems,
+	resolveVirtualItemIndex,
 	setVirtualActive,
 	setVirtualActiveIndexed,
 	virtualTopMatchIndex,
@@ -18,11 +19,11 @@ import { OPTION_SELECTOR } from './combobox-constants'
  * empty, and so does an arrow-key open with nothing selected. Single mode
  * only: `multiple` carries no single selection.
  *
- * A windowed selection cannot be found without the DOM, so a registered
- * `source` seats the first option that `isDisabled` does not mark
- * (`virtualTopMatchIndex`) instead of guessing. The key is an explicit
- * move, so this does not seed the top match (`seedVirtualTopMatch`), which
- * clears the highlight on a device with no hover.
+ * A registered `source` with no selected option in the document seats the first
+ * option that `isDisabled` does not mark (`virtualTopMatchIndex`). A windowed
+ * list holds its selected option in the document only when `isSelected` names
+ * it. The key is an explicit move, so this does not seed the top match
+ * (`seedVirtualTopMatch`), which clears the highlight on a device with no hover.
  *
  * @internal
  */
@@ -32,17 +33,23 @@ export function highlightSelection(
 	multiple: boolean,
 	inputRef: RefObject<HTMLInputElement | null>,
 ): void {
-	if (source) {
-		setVirtualActiveIndexed(node, source, virtualTopMatchIndex(source), inputRef, {
-			ariaSelected: false,
-		})
-
-		return
-	}
-
 	const items = queryItems(node, OPTION_SELECTOR)
 
 	const selectedIndex = multiple ? -1 : items.findIndex((item) => item.matches('[data-selected]'))
+
+	if (source) {
+		const index = resolveVirtualItemIndex(source, items[selectedIndex]?.id)
+
+		setVirtualActiveIndexed(
+			node,
+			source,
+			index === -1 ? virtualTopMatchIndex(source) : index,
+			inputRef,
+			{ ariaSelected: false },
+		)
+
+		return
+	}
 
 	setVirtualActive(items, selectedIndex, inputRef, { ariaSelected: false })
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
 	Combobox,
 	ComboboxLabel,
@@ -13,13 +14,17 @@ const tasks = Array.from(
 	(_, index) => `TASK-${String(index + 1).padStart(4, '0')}`,
 )
 
-function MatchingTasks() {
+function MatchingTasks({ selected }: { selected: string | null }) {
 	const query = foldText(useComboboxDeferredQuery())
 
 	const matches = tasks.filter((task) => foldText(task).includes(query))
 
 	return (
-		<ComboboxOptions items={matches} getKey={(task) => task}>
+		<ComboboxOptions
+			items={matches}
+			getKey={(task) => task}
+			isSelected={(task) => task === selected}
+		>
 			{(task) => (
 				<ComboboxOption value={task}>
 					<ComboboxLabel>{task}</ComboboxLabel>
@@ -30,11 +35,18 @@ function MatchingTasks() {
 }
 
 export default function Virtualized() {
+	const [task, setTask] = useState<string | null>(null)
+
 	return (
 		<Field>
 			<Label>Task</Label>
-			<Combobox placeholder="Search 5,000 tasks" displayValue={(task: string) => task}>
-				<MatchingTasks />
+			<Combobox
+				value={task}
+				onValueChange={setTask}
+				placeholder="Search 5,000 tasks"
+				displayValue={(value) => value}
+			>
+				<MatchingTasks selected={task} />
 			</Combobox>
 		</Field>
 	)

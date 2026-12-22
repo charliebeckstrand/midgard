@@ -6,8 +6,8 @@ import { VirtualOptions } from '../../primitives/virtual/virtual-options'
 
 /**
  * Props for {@link ListboxOptions}: the `items`, their `getKey` and
- * `getTextValue`, an optional `isDisabled`, and the render function of each
- * item. The presentational wrapper `<div>` takes the rest.
+ * `getTextValue`, an optional `isDisabled` and `isSelected`, and the render
+ * function of each item. The presentational wrapper `<div>` takes the rest.
  *
  * @typeParam T - The item type.
  */
@@ -20,7 +20,8 @@ export type ListboxOptionsProps<T> = VirtualOptionsProps<T> & {
  * The options of a {@link Listbox} from a list of items, each drawn by the
  * `children` render function as a {@link ListboxOption}. Past 100 items, it
  * renders only the options in view, and the arrow keys and type-ahead still
- * reach each item. Each option takes its id from `getKey`, and its true
+ * reach each item. Set `isSelected`, so that such a list opens on the selected
+ * option. Each option takes its id from `getKey`, and its true
  * `aria-setsize` and `aria-posinset`.
  *
  * @typeParam T - The item type.
