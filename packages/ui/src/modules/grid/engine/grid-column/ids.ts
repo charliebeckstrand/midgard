@@ -1,4 +1,5 @@
 import { sameElements } from '../../../../utilities/same-elements'
+import { sameColumn } from '../grid-sort/state'
 
 /**
  * Gives each id of a list as its column declares it. An id compares by its
@@ -18,4 +19,22 @@ export function declaredColumnIds(
 	const declared = [...new Set(ids.map((id) => byText.get(String(id)) ?? id))]
 
 	return sameElements(declared, ids) ? ids : declared
+}
+
+/**
+ * Gives a cell the id of its column as the column declares it, by the rule of
+ * {@link declaredColumnIds}. An absent cell stays absent.
+ *
+ * @returns `cell` itself when it holds the id in that form, else a new cell.
+ * @internal
+ */
+export function declaredCell<C extends { columnId: string | number } | null | undefined>(
+	cell: C,
+	columns: readonly { id: string | number }[],
+): C {
+	if (!cell) return cell
+
+	const column = columns.find(({ id }) => sameColumn(id, cell.columnId))
+
+	return column && column.id !== cell.columnId ? { ...cell, columnId: column.id } : cell
 }

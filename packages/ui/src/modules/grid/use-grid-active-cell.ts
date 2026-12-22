@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useControllable } from '../../hooks/use-controllable'
+import { declaredCell } from './engine/grid-column/ids'
 import type { CrossRowEntry, SettledCell } from './engine/grid-edit/transition'
 import { readControlledCell } from './engine/grid-edit/transition'
 import type { GridActiveEdit } from './engine/grid-edit/utilities'
@@ -35,7 +36,7 @@ export function useActiveCell<T>({
 	// against the set. Uncontrolled, the grid writes it at event time. Controlled,
 	// the consumer writes it, and the grid only asks through the change report.
 	const [value, setValue] = useControllable<GridActiveEdit>({
-		value: cellScoped ? config?.cell : undefined,
+		value: cellScoped ? declaredCell(config?.cell, editSource.columns) : undefined,
 		defaultValue: initialCell ?? undefined,
 		onValueChange: (next) => config?.onCellChange?.(next),
 	})

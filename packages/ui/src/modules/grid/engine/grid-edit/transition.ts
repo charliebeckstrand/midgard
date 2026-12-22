@@ -7,6 +7,7 @@
 
 import type { GridEditSource } from '../../grid-data-types'
 import type { GridEditableOptions } from '../../grid-editing-types'
+import { declaredCell } from '../grid-column/ids'
 import { EMPTY_SET } from '../grid-constants'
 import type { GridActiveEdit } from './utilities'
 import { findColumn, isColumnEditable, sameCell } from './utilities'
@@ -174,7 +175,10 @@ export function readInitialCell<T>(
 	cellScoped: boolean,
 	source: GridEditSource<T>,
 ): { cell: GridActiveEdit | null; uneditable: boolean } {
-	const named = config?.cell !== undefined ? config.cell : config?.defaultCell
+	const named = declaredCell(
+		config?.cell !== undefined ? config.cell : config?.defaultCell,
+		source.columns,
+	)
 
 	if (!cellScoped || named == null) return { cell: null, uneditable: false }
 
