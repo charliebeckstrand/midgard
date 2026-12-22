@@ -29,7 +29,7 @@
  */
 
 import type { PluginCreator } from 'tailwindcss/plugin'
-import { COARSE, FLOOR } from './floor'
+import { COARSE, FLOOR } from './floor.ts'
 
 /**
  * The plugin handler. Tailwind reads a named `handler` export as a plugin, so
