@@ -1,44 +1,44 @@
 /**
- * Best-effort accessible name of a DOM element: its `aria-label`, the
- * {@link spokenText} of its `aria-labelledby` targets, else its own spoken
- * text. For imperative reads at event time, e.g. naming a card/column when
- * announcing a keyboard drag; not a substitute for the full accessible-name
- * algorithm.
+ * Best-effort accessible name of a DOM element: the names of its
+ * `aria-labelledby` targets, else its `aria-label`, else the name from its
+ * content. For imperative reads, e.g. naming a list item when announcing a
+ * keyboard drag; not a substitute for the full accessible-name algorithm.
  *
- * @remarks `aria-labelledby` can hold a list of IDs. The texts of the targets
- * that resolve join with one space, in list order. The element's own text
- * applies only when no ID resolves. The text leaves out each descendant that
- * is `hidden` or `aria-hidden`, as the accessible name does. Such a node names
- * something only when an `aria-labelledby` names it directly.
+ * @remarks `aria-labelledby` can hold a list of IDs. The names of the targets
+ * that resolve join with one space, in list order. When no ID resolves, the
+ * next source applies. The name of a target is its `aria-label`, else the name
+ * from its content.
+ *
+ * The name from content is the {@link spokenText} of the element, with labels.
+ * The `aria-label` of a descendant replaces its text, and an image gives its `alt`.
+ * An icon button thus gets the label of its icon. A descendant that is `hidden`
+ * or `aria-hidden` is left out. Such a node names something only when an
+ * `aria-labelledby` names it directly.
  *
  * @internal
  */
 export function accessibleName(el: Element | null): string {
 	if (!el) return ''
 
-	return ownAccessibleName(el) ?? spokenText(el)
+	return ownAccessibleName(el) ?? collapse(namedText(el))
 }
 
 /**
- * The name that `el` gives itself: its `aria-label`, else the
- * {@link spokenText} of its `aria-labelledby` targets that resolve, joined
- * with one space. Gives `null` when `el` has no `aria-label` and no ID
- * resolves. {@link accessibleName} then uses the text of `el`.
+ * The name that `el` gives itself: the names of its `aria-labelledby` targets
+ * that resolve, joined with one space, else its `aria-label`. Gives `null` when
+ * no ID resolves and `el` has no `aria-label`. {@link accessibleName} then uses
+ * the content of `el`.
  *
  * @internal
  */
 export function ownAccessibleName(el: Element): string | null {
-	const label = el.getAttribute('aria-label')
-
-	if (label) return label
-
 	const ids = el.getAttribute('aria-labelledby')?.split(/\s+/).filter(Boolean) ?? []
 
 	const targets = ids.flatMap((id) => el.ownerDocument.getElementById(id) ?? [])
 
-	if (targets.length === 0) return null
+	if (targets.length > 0) return collapse(targets.map(namedText).join(' '))
 
-	return targets.map(spokenText).filter(Boolean).join(' ')
+	return el.getAttribute('aria-label') || null
 }
 
 /**
@@ -52,35 +52,53 @@ export function ownAccessibleName(el: Element): string | null {
  * from content does. `textContent` joins "Changes saved" and "Your profile is
  * up to date." in two blocks into "Changes savedYour profile is up to date.".
  * Read an announcement from the DOM with this function. `node` itself is not
- * checked, so a hidden `aria-labelledby` target gives its text.
+ * checked, so a hidden `aria-labelledby` target gives its text. The function
+ * reads no `aria-label` and no `alt`, so an announcement of a toast does not
+ * hold the name of its close button.
  *
  * @internal
  */
 export function spokenText(node: Node): string {
-	return walk(node).replace(/\s+/g, ' ').trim()
+	return collapse(walk(node, elementText))
 }
 
-/** The text of `node`, with the spaces of {@link spokenText} but not collapsed. */
-function walk(node: Node): string {
+/** `text` with each run of white space collapsed to one space, and the ends trimmed. */
+const collapse = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+/** The texts of the children of `node`, joined. `read` gives the text of a child element. */
+function walk(node: Node, read: (el: Element) => string): string {
 	let text = ''
 
 	for (const child of node.childNodes) {
 		if (child.nodeType === Node.TEXT_NODE) text += child.textContent ?? ''
-		else if (child.nodeType === Node.ELEMENT_NODE) text += elementText(child as Element)
+		else if (child.nodeType === Node.ELEMENT_NODE) text += visibleText(child as Element, read)
 	}
 
 	return text
 }
 
-/** The text of one descendant element, with a space at each edge of a box that is not inline. */
-function elementText(el: Element): string {
+/**
+ * The text of a descendant element by `read`. A hidden element gives none, and
+ * a box that is not inline gets a space at each edge.
+ */
+function visibleText(el: Element, read: (el: Element) => string): string {
 	if (el.hasAttribute('hidden') || el.getAttribute('aria-hidden') === 'true') return ''
 
 	const display = el.ownerDocument.defaultView?.getComputedStyle(el).display ?? 'inline'
 
 	if (display === 'none') return ''
 
-	const text = walk(el)
+	const text = read(el)
 
 	return display === 'inline' || display === 'contents' ? text : ` ${text} `
+}
+
+/** The text of the content of `el`. */
+const elementText = (el: Element): string => walk(el, elementText)
+
+/** The `aria-label` of `el`, else the `alt` of an image, else the named text of its content. A label is a word of its own, so spaces go around it. */
+function namedText(el: Element): string {
+	const label = el.getAttribute('aria-label') || (el.localName === 'img' && el.getAttribute('alt'))
+
+	return label ? ` ${label} ` : walk(el, namedText)
 }

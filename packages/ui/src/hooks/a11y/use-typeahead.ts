@@ -109,8 +109,8 @@ export function matchTypeahead(
  * WAI-ARIA type-ahead (jump to the item whose label starts with recently typed
  * characters). Owns one instance's buffer and its idle-reset timer, cleared on
  * unmount. It returns stable matchers over that shared buffer. `match` carries
- * `matchTypeahead` semantics, where labels come from each item's accessible
- * name (`aria-label`, an `aria-labelledby` target, else its spoken text).
+ * `matchTypeahead` semantics, where the label of an item is its accessible name
+ * (`accessibleName`).
  * `matchIndexed` matches against `getTextValue(index)` over a `count`-sized
  * data source, skipping the indices that `isDisabled` marks, so type-ahead
  * reaches items outside a virtualized window. A widget routes each keypress

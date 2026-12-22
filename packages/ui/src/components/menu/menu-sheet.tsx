@@ -37,9 +37,7 @@ type MenuSheetProps = {
 }
 
 /**
- * The accessible name of a trigger, from {@link accessibleName}: its non-empty
- * `aria-label`, else the text of the elements that its `aria-labelledby`
- * points to, else its text.
+ * The accessible name of a trigger ({@link accessibleName}), if it has one.
  *
  * @internal
  */
