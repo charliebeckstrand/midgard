@@ -385,6 +385,25 @@ describe('grid cursor follow', () => {
 		})
 	})
 
+	it('finds a data row that changed its kind by the key of its data', () => {
+		const order = (...keys: string[]) =>
+			keys.map((key) => ({ ...grouped[0], key })) as GridCursorRow[]
+
+		const prev = { row: 0, col: 1 }
+
+		const flat = { key: 'row:7', ancestors: [] }
+
+		const leaf = { key: 'leaf:7', ancestors: ['group:a'] }
+
+		// A flat row that becomes a leaf, and a leaf that becomes a flat row.
+		expect(reseat(prev, order('group:a', 'leaf:3', 'leaf:7'), flat, 7)).toEqual({ row: 2, col: 1 })
+
+		expect(reseat(prev, order('row:3', 'row:7'), leaf, 7)).toEqual({ row: 1, col: 1 })
+
+		// A cursor with no data row does not match a row of the key `null`.
+		expect(reseat(prev, order('row:3', 'row:null'), leaf, null)).toEqual(prev)
+	})
+
 	it('clears with no order, and keeps a cursor on the header row', () => {
 		expect(reseat({ row: 1, col: 0 }, null, null)).toBeNull()
 
