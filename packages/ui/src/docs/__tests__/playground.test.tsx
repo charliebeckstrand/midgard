@@ -202,7 +202,7 @@ describe('ExamplePlayground', () => {
 		}
 
 		renderInRouter(
-			<ExamplePlayground of={ThingPlayground} api={api} ranges={{ max: { min: 10, step: 10 } }} />,
+			<ExamplePlayground of={ThingPlayground} api={api} ranges={{ max: { min: 10 } }} />,
 		)
 
 		const max = screen.getByRole('spinbutton', { name: 'Max' })
@@ -283,14 +283,6 @@ describe('ExamplePlayground', () => {
 		)
 
 		expect(screen.getByRole('spinbutton', { name: 'Max' }).getAttribute('step')).toBe('0.5')
-	})
-
-	it('throws for a range whose step puts a value of the field off its grid', () => {
-		expect(() =>
-			renderInRouter(
-				<ExamplePlayground of={ThingPlayground} api={API} ranges={{ max: { step: 30 } }} />,
-			),
-		).toThrow('the prop max has a value off the grid of its step 30')
 	})
 
 	it('omits the prop of an empty field, and shows its default as the placeholder', () => {
@@ -953,6 +945,24 @@ describe('the address of a playground', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Increase' }))
 
 		expect(screen.getByRole('button', { name: 'Reset' })).toBeInTheDocument()
+	})
+
+	it('resets a field that still has the focus, as after a tap on an iPhone', () => {
+		visit('/')
+
+		renderInRouter(<ExamplePlayground of={ThingPlayground} api={API} />)
+
+		const max = screen.getByRole('spinbutton', { name: 'Max' })
+
+		max.focus()
+
+		fireEvent.change(max, { target: { value: '50' } })
+
+		fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+
+		expect(window.location.search).toBe('')
+
+		expect(max).toHaveProperty('value', '100')
 	})
 
 	it('shows no row for a playground with no field', () => {

@@ -44,7 +44,7 @@ export type FreeField = {
 	max?: number
 	/**
 	 * The step of a number field. No tag gives it. It comes from the values of
-	 * the field ({@link getGridStep}). The `ranges` of a playground can replace it.
+	 * the field ({@link getGridStep}).
 	 */
 	step?: number
 	/** See {@link ChoiceField.media}. */
@@ -67,7 +67,7 @@ function resolveFreeDefault(
 }
 
 /** The values of a number field that the steppers must reach: its default, its start, its `min`, and its `max`. */
-export function getGridValues(field: FreeField): number[] {
+function getGridValues(field: FreeField): number[] {
 	return [field.default, field.start, field.min, field.max].filter(
 		(value): value is number => typeof value === 'number',
 	)
@@ -87,7 +87,7 @@ function countDecimals(value: number): number {
  * scales each number to a whole number, so a float error, such as
  * `0.3 / 0.1`, does not fail it.
  */
-export function isOnGrid(values: readonly number[], step: number): boolean {
+function isOnGrid(values: readonly number[], step: number): boolean {
 	const scale = 10 ** Math.max(countDecimals(step), ...values.map(countDecimals))
 
 	const unit = Math.round(step * scale)
@@ -96,14 +96,13 @@ export function isOnGrid(values: readonly number[], step: number): boolean {
 }
 
 /**
- * The most that one step moves a number field, as a part of the value that it
- * starts at. Thus a duration of 1000 steps by 100, and a count of 5 by 1.
+ * The most that one step moves a number field, as a part of its start. Thus a duration of 1000 steps by 100, and a count of 5 by 1.
  */
 const MAX_STEP_PART = 1 / 5
 
 /**
- * The step of a number field that starts at `start`: the largest of 100, 50,
- * 10, 5, 1, 0.5, 0.1, and so on, whose grid holds each of `values`. A step
+ * The step of a number field that starts at `start`. It is the largest of 100,
+ * 50, 10, 5, 1, 0.5, and so on, whose grid holds each of `values`. A step
  * larger than 1 is at most {@link MAX_STEP_PART} of `start`. A default of 1.5
  * gets 0.5, so the steppers can go back to the default.
  */

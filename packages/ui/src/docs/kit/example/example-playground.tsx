@@ -27,13 +27,7 @@ import { ExampleFrame, getMeta } from './example.tsx'
 import type { PickerOption } from './example-picker.tsx'
 import { ExamplePicker, FieldLabel } from './example-picker.tsx'
 import type { ChoiceField, Field, FreeField, Value, Values } from './example-playground-fields.ts'
-import {
-	buildFields,
-	getGridValues,
-	isOnGrid,
-	readPlaygroundProps,
-	withStep,
-} from './example-playground-fields.ts'
+import { buildFields, readPlaygroundProps, withStep } from './example-playground-fields.ts'
 import { hasChanges, readPicks, replaceSearch } from './example-playground-search.ts'
 import { RemountButton } from './example-remount.tsx'
 
@@ -43,8 +37,8 @@ type Props = { readonly [prop: string]: Value }
 /** The value that each choice field starts at, from the `start` prop of {@link ExamplePlayground}. */
 type Start = { readonly [prop: string]: Literal | undefined }
 
-/** The `min`, the `max`, and the `step` of a number field, from the `ranges` prop of {@link ExamplePlayground}. */
-type Range = Pick<FreeField, 'min' | 'max' | 'step'>
+/** The `min` and the `max` of a number field, from the `ranges` prop of {@link ExamplePlayground}. */
+type Range = Pick<FreeField, 'min' | 'max'>
 
 type Ranges = { readonly [prop: string]: Range | undefined }
 
@@ -251,12 +245,9 @@ function assertStart(fields: readonly Field[], start: Start): void {
 
 /**
  * The fields, with the range that `ranges` gives each number field. Each value
- * of a range replaces the value from the tag of the prop. Throws for a range of
- * a prop with no number field, because no field would take the range. A range
- * with no step gives the field the step of the grid of its new values. A range
- * with a step must keep each value of the field on its grid: the default, the
- * start, the `min`, and the `max`. Otherwise it throws, because the steppers
- * could not go back to that value.
+ * of a range replaces the value from the tag of the prop, and the step comes
+ * from the grid of the new values. Throws for a range of a prop with no number
+ * field, because no field would take the range.
  */
 function applyRanges(fields: readonly Field[], ranges: Ranges): readonly Field[] {
 	for (const name of Object.keys(ranges)) {
@@ -272,18 +263,7 @@ function applyRanges(fields: readonly Field[], ranges: Ranges): readonly Field[]
 
 		if (field.kind !== 'number' || !range) return field
 
-		const ranged = { ...field, ...range }
-
-		// A range with no step takes the step of the grid of its new values.
-		if (range.step === undefined) return withStep(ranged)
-
-		if (!isOnGrid(getGridValues(ranged), range.step)) {
-			throw new Error(
-				`docs: the prop ${field.name} has a value off the grid of its step ${range.step}`,
-			)
-		}
-
-		return ranged
+		return withStep({ ...field, ...range })
 	})
 }
 
@@ -541,8 +521,7 @@ function FieldPicker({
  * the partner, such as a `defaultValue`.
  * `start` gives a choice field a first value that is not its default, so the
  * instance can open in a state that shows the prop, such as a Flex with a gap.
- * `ranges` gives a number field a `min`, a `max`, or a `step` that suits the
- * page, such as a step of 100 for a delay in milliseconds.
+ * `ranges` gives a number field a `min` or a `max` that suits the page.
  * The fields drive this one instance. "Show code" shows the file with the values
  * that are not the defaults as attributes. The address of the page holds each
  * value that the reader changes, as `?variant=outline`, so a link to that
@@ -603,12 +582,10 @@ export function ExamplePlayground<P extends object>({
 	 */
 	start?: { readonly [K in keyof P & string]?: Literal }
 	/**
-	 * The `min`, the `max`, and the `step` of the number field of a prop. Each
-	 * value here replaces the value from the `@minimum` or the `@maximum` tag of
-	 * the prop. Use it for a range that is not a limit of the component, such as
-	 * a step of 100 for a delay, or a minimum that leaves a value to an example.
-	 * A step keeps the default, the start, the `min`, and the `max` of the field
-	 * on its grid.
+	 * The `min` and the `max` of the number field of a prop. Each value here
+	 * replaces the value from the `@minimum` or the `@maximum` tag of the prop.
+	 * Use it for a range that is not a limit of the component, such as a minimum
+	 * that leaves a value to an example.
 	 */
 	ranges?: { readonly [K in keyof P & string]?: Range }
 }) {
@@ -654,12 +631,14 @@ export function ExamplePlayground<P extends object>({
 
 	// Reset leaves with the last pick, so it gives its focus to the link of the
 	// title before it. A text field would open the keyboard of a phone.
+	// The focus moves first: a tap on an iPhone leaves the focus in a field that
+	// the reader typed in, and the blur of that field writes its pick.
 	const reset = () => {
+		focusFromInput(getTabbableElements(document.getElementById(meta.id))[0])
+
 		setLocal({ key, picked: {} })
 
 		writePicks({})
-
-		focusFromInput(getTabbableElements(document.getElementById(meta.id))[0])
 	}
 
 	const props = buildProps(fields, values)
