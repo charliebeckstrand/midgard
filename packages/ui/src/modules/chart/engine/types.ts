@@ -458,7 +458,8 @@ export type CartesianFrameProps = {
 	aspectRatio?: ChartAspectRatio
 	/**
 	 * The chart's axes. `true` (the default) draws the value and category axes
-	 * at their defaults; `false` drops the axis chrome for a bare-marks plot.
+	 * at their defaults; `false` drops the axis chrome, gridlines included, for a
+	 * bare-marks plot.
 	 * The object form configures each axis under its own key, matching the names a
 	 * series' `axis` binding uses. The category axis is `x`
 	 * (`{ type, format, separator, title }`), and a value axis is `y` or `y2`

@@ -604,7 +604,7 @@ export function scatterDrawing(
 		...scales,
 		spark,
 		axes: draw,
-		grid: { x: axes.x?.grid ?? true, y: axes.y?.grid ?? true },
+		grid: { x: draw && (axes.x?.grid ?? true), y: draw && (axes.y?.grid ?? true) },
 		series,
 	}
 }

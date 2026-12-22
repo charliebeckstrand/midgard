@@ -222,8 +222,10 @@ function labelsShown(layout: CartesianLayout): ChartLabelShown {
 function drawingRules(
 	source: CartesianSource,
 	layout: CartesianLayout,
-	{ grid }: ChartPolicy,
+	policy: ChartPolicy,
 ): DrawingRules {
+	const grid = source.draw && policy.grid
+
 	return {
 		drawn: drawnSeries(source.plotted, layout),
 		gridPositions: buildGrid(source.axes, layout, grid),

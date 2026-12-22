@@ -200,8 +200,8 @@ export function axisReadoutFormat(
 /**
  * The grid positions along the value axis. Each axis contributes its ticks while
  * its `grid` flag holds, so one hairline layer serves both axes. `y` is on by
- * default, and `y2` stands in only when no `y` scale resolves. The tier's
- * grid gate stands the whole layer down at spark, where the value ticks are
+ * default, and `y2` stands in only when no `y` scale resolves. `grid` stands the
+ * whole layer down for `axes={false}`, and at spark, where the value ticks are
  * already gone.
  *
  * @internal
