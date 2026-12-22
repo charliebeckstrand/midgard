@@ -31,8 +31,7 @@ export type PortalProps = {
 	/**
 	 * Explicit portal container; falls back to the ambient `<UIProvider>` node,
 	 * then floating-ui's own root. A container that comes after the open mounts
-	 * the surface again in it, so a value that the reader typed does not stay. A
-	 * container that leaves does not move the surface.
+	 * the surface again in it, so a value that the reader typed does not stay.
 	 * @see {@link usePortalContainer}
 	 */
 	container?: PortalContainer
