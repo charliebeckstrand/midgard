@@ -3,7 +3,7 @@
 import { ChevronLeft, ChevronRight, ExternalLink, X } from 'lucide-react'
 import { PresenceContext, useComposedRefs, usePresence } from 'motion/react'
 import type { CSSProperties, KeyboardEvent, Ref, SyntheticEvent } from 'react'
-import { use, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { use, useEffectEvent, useLayoutEffect, useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { dataAttr } from '../../core/data-attr'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
@@ -21,10 +21,10 @@ import { useLightboxContext } from './context'
 import type { LightboxLink } from './lightbox-utilities'
 import { PAN_KEY_STEP, ZOOM_KEY_STEP, getThumbnail, placeBeside } from './lightbox-utilities'
 import type { LightboxThumbnailsOptions, LightboxViewPhoto } from './types'
-import { useLightboxFlight } from './use-lightbox-flight'
+import type { LightboxPose } from './use-lightbox-pose'
+import { useLightboxPose } from './use-lightbox-pose'
 import { useLightboxScrub } from './use-lightbox-scrub'
 import { useLightboxTrack } from './use-lightbox-track'
-import type { LightboxZoom } from './use-lightbox-zoom'
 
 /** The place of the photo on view, such as "3 of 10". */
 const positionMessage = defineMessage<{ position: number; total: number }>({
@@ -93,26 +93,26 @@ const PAN_KEYS: Readonly<Record<string, readonly [number, number]>> = {
  * and `-` zoom about the center of the stage, and `0` takes the photo back to
  * rest. An arrow key pans a zoomed photo toward the part on its side.
  */
-function zoomByKey(key: string, zoom: LightboxZoom, stage: HTMLElement | null): boolean {
+function zoomByKey(key: string, pose: LightboxPose, stage: HTMLElement | null): boolean {
 	const factor = ZOOM_KEYS[key]
 
 	if (factor) {
-		zoom.zoomBy(factor)
+		pose.zoomBy(factor)
 
 		return true
 	}
 
 	if (key === '0') {
-		zoom.reset()
+		pose.unzoom()
 
 		return true
 	}
 
 	const pan = PAN_KEYS[key]
 
-	if (!pan || !stage || !zoom.zoomed()) return false
+	if (!pan || !stage || !pose.zoomed()) return false
 
-	zoom.move(pan[0] * PAN_KEY_STEP * stage.clientWidth, pan[1] * PAN_KEY_STEP * stage.clientHeight)
+	pose.move(pan[0] * PAN_KEY_STEP * stage.clientWidth, pan[1] * PAN_KEY_STEP * stage.clientHeight)
 
 	return true
 }
@@ -215,11 +215,7 @@ export function LightboxStage({
 	// entrance plays nothing.
 	const restore = use(PresenceContext)?.initial === false
 
-	const photoRef = useRef<HTMLImageElement>(null)
-
 	const trackRef = useRef<HTMLDivElement>(null)
-
-	const flight = useLightboxFlight(photoRef)
 
 	const handleClose = () => onIndexChange(null)
 
@@ -230,44 +226,18 @@ export function LightboxStage({
 
 	const stageRef = useRef<HTMLDivElement>(null)
 
-	// The photo that a slide ends on, while the slide runs from the photo
-	// `from`. Each is a `photo.index`, not a place in `photos`: a load or a
-	// failure of a thumbnail moves the places during a slide. The controls show
-	// the photo `to` from the start of the slide (see `at`). The aim ends when
-	// the slide lands, so a later change of `index` back to the photo `from`
-	// does not show the photo `to` again.
-	const [aim, setAim] = useState<LightboxLink | null>(null)
-
-	// The photo that a slide to a photo farther away puts next to the center.
-	const [link, setLink] = useState<LightboxLink | null>(null)
-
-	// The photo in the center and the photo at the place `to`, or `null` when
-	// either is not in `photos`.
-	const linkTo = (to: number): LightboxLink | null => {
-		const from = photos[index]?.index
-
-		const target = photos[to]?.index
-
-		return from === undefined || target === undefined ? null : { from, to: target }
-	}
+	const pose = useLightboxPose(trackRef, () => [backdropRef.current, controlsRef.current])
 
 	const track = useLightboxTrack(trackRef, {
+		photos,
 		index,
-		count: photos.length,
-		onIndexChange: (to) => {
-			setAim(null)
-
-			onIndexChange(to)
-		},
-		beside: (step) => placeBeside(photos, index, link, step),
-		onLink: (to) => setLink(to === null ? null : linkTo(to)),
-		onAim: (to) => setAim(linkTo(to)),
+		onIndexChange,
+		pose,
 		// A tap on the stage outside the photo closes the viewer, unless `dismissOnBackdrop` is off.
 		onTap: (event) => {
 			if (dismissOnBackdrop && !(event.target instanceof HTMLImageElement)) handleClose()
 		},
 		onDismiss: handleClose,
-		dimmed: () => [backdropRef.current, controlsRef.current],
 	})
 
 	// Whether the photo is in its thumbnail, or on its way back to it. The photo
@@ -281,23 +251,12 @@ export function LightboxStage({
 		// rest as the photo rises.
 		if (present) {
 			if (leaving.current) {
-				setAim(null)
-
-				// The raise takes the photo to rest, so the zoom only drops its state.
-				track.zoom.clear(false)
-
-				flight.raise(home())
+				pose.raise(home())
 
 				track.settle()
 			}
 
 			leaving.current = false
-
-			stageRef.current?.toggleAttribute('data-raised', false)
-
-			for (const element of [backdropRef.current, controlsRef.current]) {
-				if (element) element.style.opacity = ''
-			}
 
 			return
 		}
@@ -306,10 +265,7 @@ export function LightboxStage({
 
 		track.halt()
 
-		// The photo goes back to its thumbnail over the controls.
-		stageRef.current?.toggleAttribute('data-raised', true)
-
-		flight.lower(home()).then(() => {
+		pose.lower(home()).then(() => {
 			if (!leaving.current) return
 
 			onReturn()
@@ -322,29 +278,11 @@ export function LightboxStage({
 		followPresence(isPresent)
 	}, [isPresent])
 
-	// A zoom is for one photo. When another photo comes to the center outside a
-	// step, as a slide lands or a controlled index changes, the zoom goes back
-	// to rest. A shift of the places in `photos` keeps `photo.index`, and so
-	// keeps the zoom.
-	const center = photos[index]?.index
-
-	const shownCenter = useRef(center)
-
-	const clearZoom = useEffectEvent(() => track.zoom.clear(true))
-
-	useLayoutEffect(() => {
-		if (shownCenter.current === center) return
-
-		shownCenter.current = center
-
-		clearZoom()
-	}, [center])
-
 	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
 		// A key with a modifier is for the browser, such as its own zoom.
 		if (hasBrowserModifier(event)) return
 
-		if (zoomByKey(event.key, track.zoom, stageRef.current)) {
+		if (zoomByKey(event.key, pose, stageRef.current)) {
 			event.preventDefault()
 
 			return
@@ -380,18 +318,10 @@ export function LightboxStage({
 		pinned: thumbnails !== null,
 	})
 
-	// The place of the photo that the controls show. The photos follow `index`,
-	// the photo in the center slot, which changes when a slide lands. Each
-	// control follows the photo that the viewer goes to instead, so it changes
-	// when the slide starts and moves with it. A slide that lands changes
-	// `index` and ends its aim in the same commit.
-	const aimedAt =
-		aim && photos[index]?.index === aim.from
-			? photos.findIndex((photo) => photo.index === aim.to)
-			: -1
-
-	// When the photo `to` is not in `photos`, the controls show the photo in the center.
-	const at = aimedAt === -1 ? index : aimedAt
+	// The photos follow `index`, the photo in the center slot, which changes when
+	// a slide lands. Each control follows the photo that the viewer goes to
+	// instead, so it changes when the slide starts and moves with it.
+	const { at } = track
 
 	const aimed = photos[at]
 
@@ -487,7 +417,7 @@ export function LightboxStage({
 			    arrow keys give each of its actions to the keyboard. */}
 			<div ref={stageRef} data-slot="lightbox-stage" {...track.handlers} className={slots.stage}>
 				<div ref={trackRef} className={slots.track}>
-					{slotsAround(index, photos, link).map(({ offset, photo }) => {
+					{slotsAround(index, photos, track.link).map(({ offset, photo }) => {
 						const placeholder = photo.thumbnail && photo.thumbnail !== photo.src
 
 						return (
@@ -504,7 +434,6 @@ export function LightboxStage({
 								style={{ insetInlineStart: `calc(${offset} * (100% + var(--spacing) * 4))` }}
 							>
 								<img
-									ref={offset === 0 ? photoRef : undefined}
 									data-slot="lightbox-photo"
 									src={photo.src}
 									alt={photo.alt}
