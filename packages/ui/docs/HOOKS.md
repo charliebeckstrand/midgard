@@ -119,7 +119,7 @@ Hooks export the option and return shapes consumers thread through their own pro
 
 | Hook | Summary |
 |---|---|
-| `useFormattedInput` | Caret-preserving reformat engine for formatted inputs; core under `useMaskInput`, `CurrencyInput`, and `DateInput`. |
+| `useFormattedInput` | Caret-preserving reformat engine for formatted inputs; core under `useMaskInput` and `CurrencyInput`. |
 | `usePendingCaret` | Queues a caret restore against the formatted value while the input has focus. |
 
 ### Internal types

@@ -5,7 +5,8 @@ import { useComposedRefs } from 'motion/react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
-import { useFormattedInput } from '../../hooks/use-formatted-input'
+import { isForwardDelete } from '../../hooks/use-formatted-input'
+import { usePendingCaret } from '../../hooks/use-pending-caret'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useIntl } from '../../primitives/intl/context'
 import { formatIntlDatePattern } from '../../primitives/intl/intl-date-pattern'
@@ -13,6 +14,7 @@ import type { IntlShape } from '../../primitives/intl/types'
 import { useLocale } from '../../providers/locale/context'
 import { isComposing } from '../../utilities/is-composing'
 import { resolveOption } from '../../utilities/resolve-option'
+import { toAsciiDigits } from '../../utilities/to-ascii-digits'
 import { isDayInRange, sameDayOrEmpty } from '../calendar/calendar-utilities'
 import type { FieldValidity } from '../control/types'
 import { useControlLabelRef } from '../control/use-control-label-ref'
@@ -25,10 +27,10 @@ import type { ClearableOptions } from '../input/input-clearable'
 import { dateInputMessages } from './date-input-messages'
 import type { DateInputFormat } from './date-input-utilities'
 import {
-	dateInputSeparator,
+	editDateText,
 	formatDateValue,
-	maskDateText,
 	outOfRangeMessage,
+	padDateText,
 	parseDateText,
 	resolveDateInputFormat,
 } from './date-input-utilities'
@@ -147,6 +149,8 @@ export type DateInputProps = Omit<
  * yields to a Field `<Label>` from the first render, and to a native `<label>`
  * after each commit. The `placeholder` is not a programmatic name (WCAG 3.3.2 /
  * 4.1.2).
+ * An edit before the end of the text changes only its own segment. A month or a
+ * day that it leaves with one digit gets its zero when the entry closes.
  * Enter commits or renormalizes the current entry, as a blur does. The focus
  * stays in the input, and Enter still submits an enclosing form.
  * A reset of the bound Form drops the typed text and its verdict, also when
@@ -156,6 +160,7 @@ export type DateInputProps = Omit<
  * drops the typed text.
  *
  * @see {@link maskDateText} for the masking rules.
+ * @see {@link editDateText} for an edit before the end of the text.
  * @see {@link parseDateText} for the parse/validation contract.
  */
 export function DateInput({
@@ -213,8 +218,6 @@ export function DateInput({
 		onReset: () => dropEntry(),
 	})
 
-	const separator = dateInputSeparator(format)
-
 	const parse = (text: string): Date | undefined => {
 		const parsed = parseDateText(text, format)
 
@@ -271,13 +274,7 @@ export function DateInput({
 
 	const joinedRef = useComposedRefs(resetRef, labelled.ref)
 
-	// `atEnd: 'jump'`: the mask pads `1/` to `01/`, so a restore at the end would pin
-	// the caret before the padded digit.
-	const { ref: setRefs, reformat } = useFormattedInput({
-		format: (raw) => maskDateText(raw, format),
-		atEnd: 'jump',
-		ref: joinedRef,
-	})
+	const { ref: setRefs, setCaret } = usePendingCaret(joinedRef)
 
 	// The rule of Input for its clear button. Any text counts, also a partial
 	// entry that has no complete `Date` yet. The lock of the Input comes from
@@ -308,11 +305,14 @@ export function DateInput({
 	// the field touched.
 	const closeEntry = () => {
 		if (editingText !== null) {
-			const parsed = commit(editingText)
+			// An edit before the end leaves a short month or day, which the close pads.
+			const closed = padDateText(editingText, format)
 
-			// A parsed entry renormalizes to the canonical zero-padded text; a
-			// partial one stays as typed and reads invalid.
-			if (parsed || editingText === '') setEditingText(null)
+			const parsed = commit(closed)
+
+			// A parsed entry shows the canonical text of its value; a refused one
+			// shows its padded text and reads invalid.
+			setEditingText(parsed || closed === '' ? null : closed)
 
 			// The close ends the entry, so a partial one is refused here where a
 			// keystroke would have left it growing.
@@ -346,17 +346,19 @@ export function DateInput({
 				name={name}
 				value={text}
 				onChange={(event) => {
-					const raw = event.target.value
+					const raw = toAsciiDigits(event.target.value)
 
-					let next: string
+					const { text: next, caret } = editDateText(
+						{
+							held: text,
+							raw,
+							cursor: event.target.selectionStart ?? raw.length,
+							forward: isForwardDelete(event),
+						},
+						format,
+					)
 
-					if (text.endsWith(separator) && raw === text.slice(0, -1)) {
-						// The mask re-appends a deleted trailing separator and traps the
-						// caret; backspace over it deletes the preceding digit instead.
-						next = maskDateText(raw.slice(0, -1), format)
-					} else {
-						next = reformat(event)
-					}
+					setCaret(caret)
 
 					setEditingText(next)
 
