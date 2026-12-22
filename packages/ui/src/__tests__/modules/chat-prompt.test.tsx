@@ -265,7 +265,7 @@ describe('ChatPrompt', () => {
 		['plain', false],
 		['formatted', true],
 	])('names the Enter key of a phone keyboard Send in the %s field', (_, wysiwyg) => {
-		renderUI(<ChatPrompt value="" onValueChange={() => {}} onSubmit={() => {}} wysiwyg={wysiwyg} />)
+		renderUI(<ChatPrompt value="" onValueChange={noop} onSubmit={noop} wysiwyg={wysiwyg} />)
 
 		expect(screen.getByRole('textbox')).toHaveAttribute('enterkeyhint', 'send')
 	})
