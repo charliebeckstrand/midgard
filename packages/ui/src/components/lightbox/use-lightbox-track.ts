@@ -224,9 +224,9 @@ function resolveIntent(
 
 	if (zoomed) return 'pan'
 
-	if (count < 2) return 'dismiss'
+	if (press.base !== 0) return 'swipe'
 
-	return press.base === 0 && dy > dx ? 'dismiss' : 'swipe'
+	return count < 2 || dy > dx ? 'dismiss' : 'swipe'
 }
 
 /** A slide that runs: its tween, the step that it lands, and the photo that it ends on. */
@@ -285,8 +285,8 @@ function paint(track: HTMLElement, travel: number) {
  *
  * A step or a press during a slide does not wait for it. The slide lands its
  * photo at once, and the track keeps the travel that it paints, so the next
- * step or the finger moves on from there. A step or a press during the raise of
- * the photo, or during the restore of a swipe to close, lets the photo go on to rest.
+ * step or the finger moves on from there. The raise of the photo, and the
+ * restore of a swipe to close, go on to rest through a step or a press.
  *
  * A press ends at the lift of its pointer. It also ends, as a cancel does, at
  * a move with no button down, which is a lift that went to a control and not
@@ -376,10 +376,20 @@ export function useLightboxTrack(
 		rest(trackRef.current)
 	}
 
-	// Lands a slide on its photo. A photo that left `photos` during the slide
-	// has no place, so the track goes back to rest.
-	const land = useStableEvent(({ to }: Slide) => {
+	// The place where a slide lands. When its photo left `photos` during the
+	// slide, the next photo on that side took the slot, so the slide lands that
+	// photo. It is `-1` when the slot is empty.
+	const findLanding = ({ step, to }: Slide): number => {
 		const place = photos.findIndex((photo) => photo.index === to)
+
+		if (place !== -1 || step === 0) return place
+
+		return canStep(step) ? beside(step) : -1
+	}
+
+	// Lands a slide, or puts the track back at rest when the slot is empty.
+	const land = useStableEvent((current: Slide) => {
+		const place = findLanding(current)
 
 		if (place !== -1) {
 			landAt(place)
@@ -452,9 +462,8 @@ export function useLightboxTrack(
 
 		const painted = paintedTravel(track)
 
-		const place = photos.findIndex((photo) => photo.index === current.to)
+		const place = findLanding(current)
 
-		// A photo that left `photos` during the slide has no place to land.
 		const lands = current.step !== 0 && place !== -1
 
 		// The travel from the old center slot to the slot that the slide lands.

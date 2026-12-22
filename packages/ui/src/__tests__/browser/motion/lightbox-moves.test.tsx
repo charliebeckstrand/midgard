@@ -199,6 +199,38 @@ describe('Lightbox moves that meet (real browser)', () => {
 		expect(liveCount()).toBe('1 of 5')
 	})
 
+	it('puts the track at rest after a press on a slide whose photo did not load', async () => {
+		renderUI(<Gallery photos={photos.slice(0, 2)} />)
+
+		await letGo(await startRaise())
+
+		await holdTweens(() => track().getAnimations(), 0.5, {
+			during: async () => key('ArrowRight'),
+		})
+
+		vi.spyOn(getSlot(document, 'lightbox-stage'), 'setPointerCapture').mockImplementation(() => {})
+
+		const thumbnail = document.querySelector(`button img[alt="${photos[1]?.alt}"]`)
+
+		act(() => {
+			thumbnail?.dispatchEvent(new Event('error'))
+		})
+
+		touch('pointerdown', 0)
+
+		touch('pointermove', 20)
+
+		await pause(60)
+
+		touch('pointerup', 20)
+
+		await waitForNoTween(viewerTweens)
+
+		expect(centerAlt()).toBe(photos[0]?.alt)
+
+		expect(getComputedStyle(track()).transform).toBe('none')
+	})
+
 	it('fades out from the opacity that a close during the fade in paints', async () => {
 		renderUI(<Gallery photos={photos} reduced />)
 
@@ -211,6 +243,8 @@ describe('Lightbox moves that meet (real browser)', () => {
 		act(() => {
 			key('Escape')
 		})
+
+		expect(getSlot(document, 'lightbox-stage')).toHaveAttribute('data-raised')
 
 		expect(Number(getComputedStyle(image()).opacity)).toBeCloseTo(painted, 2)
 	})

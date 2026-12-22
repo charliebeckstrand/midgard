@@ -505,6 +505,21 @@ describe('Lightbox', () => {
 		expect(screen.getByText('2 / 3')).toBeInTheDocument()
 	})
 
+	it('lands on the photo after when the photo of a slide does not load', async () => {
+		renderUI(<Gallery defaultIndex={0} />)
+
+		const ridge = present(
+			screen.getByRole('button', { name: 'Snow on a ridge' }).querySelector('img'),
+			'thumbnail',
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Next photo' }))
+
+		fireEvent.error(ridge)
+
+		await waitFor(() => expect(centerPhoto()).toHaveAttribute('alt', 'Field of poppies'))
+	})
+
 	it('stays open when a key stops a slide whose photo did not load', () => {
 		const onIndexChange = vi.fn()
 
