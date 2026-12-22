@@ -351,6 +351,20 @@ describe('DateInput', () => {
 		expect(input).toHaveValue('12/25/2026')
 	})
 
+	it('emits the date of a pasted ISO text', async () => {
+		const onValueChange = vi.fn()
+
+		const { input, user } = renderDateInput({ format: 'DD/MM/YYYY', onValueChange })
+
+		await user.click(input)
+
+		await user.paste('2026-01-05')
+
+		expect(input).toHaveValue('05/01/2026')
+
+		expect(onValueChange.mock.calls).toEqual([[new Date(2026, 0, 5)]])
+	})
+
 	it('pads a month left with one digit when the entry closes', async () => {
 		const onValueChange = vi.fn()
 
