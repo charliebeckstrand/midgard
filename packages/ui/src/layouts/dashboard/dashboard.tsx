@@ -7,9 +7,13 @@ import { cn } from '../../core/cn'
 import { IntlMessage } from '../../primitives/intl'
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { Landmark } from '../../primitives/landmark/landmark'
-import { LayoutOffcanvas, LayoutOffcanvasDrawer } from '../../primitives/layout/layout-offcanvas'
+import {
+	LayoutOffcanvas,
+	LayoutOffcanvasDrawer,
+	LayoutOffcanvasHold,
+	LayoutOffcanvasRegion,
+} from '../../primitives/layout/layout-offcanvas'
 import { k } from '../../recipes/kata/offcanvas'
-import { Box } from '../../structure/box'
 import { Flex } from '../../structure/flex'
 import { Stack } from '../../structure/stack'
 import { hasContent } from '../../utilities/children'
@@ -17,7 +21,6 @@ import type { OffcanvasLayout } from '../../utilities/offcanvas-layout'
 import { OFFCANVAS_LAYOUT } from '../../utilities/offcanvas-layout'
 import type { Responsive } from '../../utilities/responsive'
 import { mapResponsive, withInitial } from '../../utilities/responsive'
-import { DashboardLayoutRail } from './dashboard-scope'
 
 /** The filters and the content stack in the drawer layout, and sit side by side inline. */
 const toDirection = (layout: OffcanvasLayout) => (layout === 'inline' ? 'row' : 'col')
@@ -82,7 +85,8 @@ export type DashboardLayoutProps = ComponentProps<'div'> & {
  * layout is inline, the server markup holds the inline copy. In the drawer
  * layout, the CSS hides the copy until the render after hydration hides it.
  * When the viewport moves the filters with the focus in them, the focus goes
- * from the rail to the "Filters" button, or from the drawer to the rail.
+ * from the rail to the "Filters" button, or from the drawer or the button to
+ * the rail.
  *
  * The rail and the main column sit in a row in the inline layout, where the
  * rail shows. In the drawer layout the rail is hidden and the column is the
@@ -123,16 +127,20 @@ export function DashboardLayout({
 								data-slot="filters"
 								className="shrink-0"
 							>
-								<DashboardLayoutRail className={slots.inline.flex}>{filters}</DashboardLayoutRail>
+								<LayoutOffcanvasRegion layout="inline" className={slots.inline.block}>
+									<LayoutOffcanvasHold name="dashboard-layout-filters">
+										<Stack>{filters}</Stack>
+									</LayoutOffcanvasHold>
+								</LayoutOffcanvasRegion>
 
-								<Box className={slots.drawer.block}>
+								<LayoutOffcanvasRegion layout="drawer" className={slots.drawer.block}>
 									<DrawerTrigger>
 										<Button type="button" variant="outline">
 											<Icon icon={SlidersHorizontal} />
 											<IntlMessage message={intlMessages.filters} />
 										</Button>
 									</DrawerTrigger>
-								</Box>
+								</LayoutOffcanvasRegion>
 							</Landmark>
 
 							{/* Filter drawer */}

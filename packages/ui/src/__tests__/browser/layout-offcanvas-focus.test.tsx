@@ -61,7 +61,7 @@ describe('layout offcanvas focus (real browser)', () => {
 		expect(screen.getByRole('textbox', { name: 'Region' })).toHaveFocus()
 	})
 
-	it('gives the focus of the inline filters to the button of the filter drawer', async () => {
+	it('gives the focus of the inline filters to the button of the filter drawer, and back', async () => {
 		const { rerender } = renderUI(dashboard('inline'))
 
 		screen.getByRole('textbox', { name: 'Region' }).focus()
@@ -72,5 +72,37 @@ describe('layout offcanvas focus (real browser)', () => {
 		rerender(dashboard('drawer'))
 
 		await waitFor(() => expect(screen.getByRole('button', { name: 'Filters' })).toHaveFocus())
+
+		await frames()
+
+		rerender(dashboard('inline'))
+
+		await waitFor(() => expect(screen.getByRole('textbox', { name: 'Region' })).toHaveFocus())
+	})
+
+	it.each([
+		['menu button', 'drawer', 'inline', 'Open navigation'],
+		['header actions', 'inline', 'drawer', 'Save'],
+	] as const)('gives the focus of the %s to the main landmark', async (_, from, to, name) => {
+		const layout = (at: OffcanvasLayout) => (
+			<SidebarLayout
+				layout={at}
+				sidebar="Items"
+				header="Title"
+				actions={<button type="button">Save</button>}
+			>
+				Content
+			</SidebarLayout>
+		)
+
+		const { rerender } = renderUI(layout(from))
+
+		screen.getByRole('button', { name }).focus()
+
+		await frames()
+
+		rerender(layout(to))
+
+		await waitFor(() => expect(screen.getByRole('main')).toHaveFocus())
 	})
 })

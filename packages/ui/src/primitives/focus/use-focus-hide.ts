@@ -6,8 +6,8 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { returnFocus, returnPath } from './focus-return'
 
 /**
- * Moves the focus out of `region` when the region hides with the focus in it,
- * as when a layout moves the region to a drawer at a breakpoint. Without the
+ * Moves the focus out of `region` when the region hides with the focus in it.
+ * An example is a layout that moves the region to a drawer at a breakpoint. Without the
  * move, the focus falls to `<body>`, and the next Tab starts at the top of the
  * page (WCAG 2.4.3).
  *

@@ -1,7 +1,7 @@
 /**
  * Offcanvas kata: the unit of a part that shows in one offcanvas layout only,
  * for a component that has no unit of its own. The display that the part takes
- * nests under its layout: `drawer.block`, `inline.block`, and `inline.flex`.
+ * nests under its layout: `drawer.block` and `inline.block`.
  * `layout` is a responsive axis, so the part shows at the same breakpoints as
  * the panel of the layout. A unit of its own reads the tables of
  * `narabi.offcanvas`.
@@ -21,7 +21,6 @@ export const k = defineKata({
 		inline: {
 			slots: {
 				block: { responsive: { layout: offcanvas.inline.block } },
-				flex: { responsive: { layout: offcanvas.inline.flex } },
 			},
 		},
 	},

@@ -19,6 +19,7 @@ import {
 	SidebarLayoutMain,
 	SidebarLayoutMenuButton,
 	SidebarLayoutPanel,
+	SidebarLayoutRegion,
 	SidebarLayoutScope,
 	SidebarLayoutSkipLink,
 } from './sidebar-scope'
@@ -109,13 +110,13 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
  * The selection is a class on the root element, which the server writes from a
  * cookie, so the first paint shows the correct sidebar. ⌘B
  * (Ctrl+B on other platforms) toggles the setting. A held chord toggles it one
- * time, and a press in a form field does not toggle it. When the panel or the
- * aside hides with the focus in it, the focus moves to the main landmark, as a
- * skip does, so the next Tab does not start at the top of the page. They hide
- * when the setting changes to `offcanvas`, for the panel, and when the layout
- * becomes the drawer. When the layout becomes inline with the drawer open, the
- * focus moves from the drawer to the panel, or to the content while the sidebar
- * is offcanvas.
+ * time, and a press in a form field does not toggle it. The panel, the aside,
+ * the navbar, and the actions of the header each show in one layout only. When
+ * one of them hides with the focus in it, the focus moves to the main landmark,
+ * as a skip does, so the next Tab does not start at the top of the page. The
+ * panel also hides when the setting changes to `offcanvas`. When the layout
+ * becomes inline with the drawer open, the focus moves to the first control of
+ * the panel, or of the content while the sidebar is offcanvas.
  *
  * @remarks The layout is at least as tall as the viewport, and the page
  * scrolls at each width: the layout has no box that scrolls. The scroll
@@ -215,13 +216,15 @@ export function SidebarLayout({
 					    region (`Landmark`). It sticks to the top of the page, so it joins the
 					    sticky bars of the layout. */}
 						<LayoutBar region={messages.navigationBar} className={slots.navbar}>
-							<Flex align="center">
-								<SidebarLayoutMenuButton />
-								{hasContent(navbar) && <div className="min-w-0 flex-1">{navbar}</div>}
-								{hasContent(actions) && (
-									<div className={cn(slots.actions, 'ms-auto')}>{actions}</div>
-								)}
-							</Flex>
+							<SidebarLayoutRegion layout="drawer">
+								<Flex align="center">
+									<SidebarLayoutMenuButton />
+									{hasContent(navbar) && <div className="min-w-0 flex-1">{navbar}</div>}
+									{hasContent(actions) && (
+										<div className={cn(slots.actions, 'ms-auto')}>{actions}</div>
+									)}
+								</Flex>
+							</SidebarLayoutRegion>
 						</LayoutBar>
 					</LayoutOffcanvasDrawer>
 
@@ -236,7 +239,11 @@ export function SidebarLayout({
 							{hasContent(header) && (
 								<LayoutBar data-slot="header" className={slots.header.base}>
 									<div className="flex-1 min-w-0">{header}</div>
-									{hasContent(actions) && <div className={slots.header.actions}>{actions}</div>}
+									{hasContent(actions) && (
+										<SidebarLayoutRegion layout="inline" className={slots.header.actions}>
+											{actions}
+										</SidebarLayoutRegion>
+									)}
 								</LayoutBar>
 							)}
 							{/* The body grows into the free height of the content region, so the

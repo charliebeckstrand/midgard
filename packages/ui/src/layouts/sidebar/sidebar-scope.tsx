@@ -21,7 +21,11 @@ import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useLandmark } from '../../primitives/landmark/context'
 import { Landmark } from '../../primitives/landmark/landmark'
 import { useLayoutOffcanvas } from '../../primitives/layout/context'
-import { LayoutOffcanvasHold } from '../../primitives/layout/layout-offcanvas'
+import type { LayoutOffcanvasRegionProps } from '../../primitives/layout/layout-offcanvas'
+import {
+	LayoutOffcanvasHold,
+	LayoutOffcanvasRegion,
+} from '../../primitives/layout/layout-offcanvas'
 import { MountHold } from '../../primitives/mount'
 import { useMountHold } from '../../primitives/mount/use-mount'
 import { OffcanvasContext } from '../../primitives/offcanvas/context'
@@ -237,6 +241,15 @@ export function SidebarLayoutSkipLink() {
 	return <ButtonSkip targetId={mainId} />
 }
 
+/** A call that moves the focus to the main landmark, as the skip link does. */
+function useMoveToMain(): () => void {
+	const { mainRef } = useSidebarLayoutScope()
+
+	return () => {
+		if (mainRef.current) focusSkipTarget(mainRef.current)
+	}
+}
+
 /**
  * Moves the focus to the main landmark when `column` hides with the focus in
  * it, as after ⌘B on a sidebar item, or when a tablet turns and the layout
@@ -246,11 +259,17 @@ export function SidebarLayoutSkipLink() {
  * @internal
  */
 function useFocusToMain(column: RefObject<HTMLElement | null>, shown: boolean): void {
-	const { mainRef } = useSidebarLayoutScope()
+	useFocusHide(column, shown, useMoveToMain())
+}
 
-	useFocusHide(column, shown, () => {
-		if (mainRef.current) focusSkipTarget(mainRef.current)
-	})
+/**
+ * A region of a bar that shows in one layout ({@link LayoutOffcanvasRegion}). It
+ * gives its focus to the main landmark, as the columns do.
+ *
+ * @internal
+ */
+export function SidebarLayoutRegion(props: Omit<LayoutOffcanvasRegionProps, 'moveFocus'>) {
+	return <LayoutOffcanvasRegion {...props} moveFocus={useMoveToMain()} />
 }
 
 /**
@@ -290,8 +309,8 @@ export function SidebarLayoutPanel({ children }: SidebarLayoutCopyProps) {
  * row. It brings the current item into view when it opens.
  *
  * When the layout becomes inline, the drawer closes and its menu button hides.
- * The focus then goes to the inline panel, or to the content while the sidebar
- * is offcanvas.
+ * The focus then goes to the first control of the inline panel, or of the
+ * content while the sidebar is offcanvas.
  *
  * @internal
  */
