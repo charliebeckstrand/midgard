@@ -264,3 +264,99 @@ describe('QueryBuilder move menu', () => {
 		expect(onValueChange).not.toHaveBeenCalled()
 	})
 })
+
+describe('QueryBuilder Escape after the tree changes during the lift', () => {
+	/** The ids of the children of a group. */
+	const ids = (group: QueryGroup) => group.children.map((child) => child.id)
+
+	/** A builder whose owner can also change the tree, as a second editor does. */
+	function renderShared(initial: QueryGroup) {
+		const commits: QueryGroup[] = []
+
+		let change: (edit: (tree: QueryGroup) => QueryGroup) => void = () => {}
+
+		function Shared() {
+			const [query, setQuery] = useState(initial)
+
+			change = setQuery
+
+			return (
+				<QueryBuilder
+					fields={fields}
+					value={query}
+					onValueChange={(next) => {
+						commits.push(next)
+
+						setQuery(next)
+					}}
+					reorder
+				/>
+			)
+		}
+
+		renderUI(<Shared />)
+
+		return { commits, change: (edit: (tree: QueryGroup) => QueryGroup) => act(() => change(edit)) }
+	}
+
+	function press(id: string, key: string) {
+		const grip = screen.getByRole('button', { name: `Move Title contains ${id}` })
+
+		act(() => grip.focus())
+
+		fireEvent.keyDown(grip, { key })
+	}
+
+	/** Adds a rule at the start of the tree. */
+	const addFirst = (tree: QueryGroup): QueryGroup => ({
+		...tree,
+		children: [rule('new'), ...tree.children],
+	})
+
+	it('puts a node back beside its neighbors in its group', () => {
+		const { commits, change } = renderShared(tree(['r1', 'r2', 'r3']))
+
+		press('r2', ' ')
+
+		press('r2', 'ArrowDown')
+
+		change(addFirst)
+
+		press('r2', 'Escape')
+
+		expect(ids(commits.at(-1) as QueryGroup)).toEqual(['new', 'r1', 'r2', 'r3'])
+	})
+
+	it('puts a node back beside its neighbors from another group', () => {
+		const { commits, change } = renderShared({
+			...createGroup('and', [
+				rule('r1'),
+				rule('r2'),
+				{ ...createGroup('or', [rule('x')]), id: 'g' },
+			]),
+			id: 'root',
+		})
+
+		press('r2', ' ')
+
+		press('r2', 'ArrowRight')
+
+		change(addFirst)
+
+		press('r2', 'Escape')
+
+		expect(ids(commits.at(-1) as QueryGroup)).toEqual(['new', 'r1', 'r2', 'g'])
+	})
+
+	it('moves nothing when the lift made no step', () => {
+		const { commits, change } = renderShared(tree(['r1', 'r2', 'r3']))
+
+		press('r2', ' ')
+
+		change(addFirst)
+
+		press('r2', 'Escape')
+
+		expect(commits).toEqual([])
+	})
+})
