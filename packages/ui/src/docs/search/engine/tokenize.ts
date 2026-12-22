@@ -35,12 +35,18 @@ export function processTerm(term: string): string {
 }
 
 /**
- * The singular of `term`, a term that ends in one `s`: `button` for `buttons`.
- * It gives `undefined` for any other term. A singular that is no word, such as
- * `statu`, is no term of the index, so it finds nothing.
+ * Each word that `term` can be the plural of: `button` for `buttons`, `box`
+ * for `boxes`, and `query` for `queries`. A form that is no word, such as
+ * `boxe`, is no term of the index, so it finds nothing.
  */
-export function toSingular(term: string): string | undefined {
-	return /[^s]s$/.test(term) ? term.slice(0, -1) : undefined
+export function toSingulars(term: string): string[] {
+	if (!/[^s]s$/.test(term)) return []
+
+	return [
+		term.slice(0, -1),
+		...(term.endsWith('es') ? [term.slice(0, -2)] : []),
+		...(term.endsWith('ies') ? [`${term.slice(0, -3)}y`] : []),
+	]
 }
 
 /** The words of `text`, folded and joined with one space: `<Button />` gives `button`. */

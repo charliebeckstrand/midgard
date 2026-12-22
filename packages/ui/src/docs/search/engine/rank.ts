@@ -1,6 +1,6 @@
 import type { SearchEntry } from '../types.ts'
 import { maxEdits } from './config.ts'
-import { normalize, toSingular } from './tokenize.ts'
+import { normalize, toSingulars } from './tokenize.ts'
 
 // The order of the results. MiniSearch gives each result a score from the
 // fields and the kinds of `config.ts`. Two rules then go before the score.
@@ -43,12 +43,12 @@ function distanceToStart(word: string, term: string): number {
 
 /**
  * Whether the term of an entry matched the word of the query: the term starts
- * with the word, the term is the singular of the word, or, in a search with a
+ * with the word, the word is the plural of the term, or, in a search with a
  * correction, the start of the term is within the edits of the word (`TYPO` in
  * `config.ts`).
  */
 function matchesWord(term: string, word: string, corrected: boolean): boolean {
-	if (term.startsWith(word) || term === toSingular(word)) return true
+	if (term.startsWith(word) || toSingulars(word).includes(term)) return true
 
 	const edits = corrected && maxEdits(word)
 
@@ -56,10 +56,13 @@ function matchesWord(term: string, word: string, corrected: boolean): boolean {
 }
 
 /**
- * The tier of a result: 0 when a name of the entry is the query, 1 when a name
- * is the query with each plural in the singular or each letter corrected, 2
- * when each word of the query matches the entry outside its props and events,
- * 3 for any other match.
+ * The tier of a result:
+ *
+ * - 0: a name of the entry is the query.
+ * - 1: a name is the query with each plural in the singular, or with each
+ *   letter corrected (`TYPO` in `config.ts`).
+ * - 2: each word of the query matches the entry outside its props and events.
+ * - 3: any other match.
  *
  * For tier 1, each word of the query takes the term of the entry that it
  * matched. `buttons` and `buton` matched `button`, so the Button page is in
@@ -79,7 +82,7 @@ function getTier<T extends SearchEntry>(
 	if (names.includes(words.join(' '))) return 0
 
 	const toTerm = (word: string) =>
-		corrected ? matched(word)[0] : terms.find((term) => term === toSingular(word))
+		corrected ? matched(word)[0] : terms.find((term) => toSingulars(word).includes(term))
 
 	if (names.includes(words.map((word) => toTerm(word) ?? word).join(' '))) return 1
 

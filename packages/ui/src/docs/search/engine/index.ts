@@ -4,7 +4,7 @@ import type { SearchEntry } from '../types.ts'
 import type { SearchField } from './config.ts'
 import { FIELD_BOOST, KIND_BOOST, maxEdits } from './config.ts'
 import { rank } from './rank.ts'
-import { processTerm, toSingular, tokenizeQuery, tokenizeText } from './tokenize.ts'
+import { processTerm, toSingulars, tokenizeQuery, tokenizeText } from './tokenize.ts'
 
 export { findMember } from './member.ts'
 export { toPathQueries } from './path-query.ts'
@@ -36,13 +36,13 @@ function toQuery(query: string): Query {
 	return {
 		combineWith: 'AND',
 		queries: tokenizeQuery(query).map((word): Query => {
-			const singular = toSingular(processTerm(word))
+			const singulars = toSingulars(processTerm(word))
 
-			if (singular === undefined) return word
+			if (singulars.length === 0) return word
 
 			return {
 				combineWith: 'OR',
-				queries: [word, { queries: [singular], prefix: false, fuzzy: false }],
+				queries: [word, { combineWith: 'OR', queries: singulars, prefix: false, fuzzy: false }],
 			}
 		}),
 	}

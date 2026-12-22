@@ -202,6 +202,18 @@ describe('createSearchIndex', () => {
 		expect(search('tabs', entries)).toEqual(['/tabs', '/tabs#api-Tabs', '/tabs#api-Tab'])
 	})
 
+	it('finds the singular of a plural in `es` and in `ies`', () => {
+		const entries: SearchEntry[] = [
+			{ kind: 'page', label: 'Box', href: '/structure/box', context: 'Structure' },
+			{ kind: 'page', label: 'Query', href: '/modules/query', context: 'Modules' },
+			{ kind: 'page', label: 'Series', href: '/series', context: 'Components' },
+		]
+
+		expect(search('boxes', entries)).toEqual(['/structure/box'])
+
+		expect(search('queries', entries)).toEqual(['/modules/query'])
+	})
+
 	it('puts an entry that a plural names before an entry that a prop matches', () => {
 		const entries: SearchEntry[] = [
 			{
