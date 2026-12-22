@@ -411,6 +411,13 @@ describe('Audio', () => {
 
 			expect(group).not.toHaveTextContent('0:00')
 
+			// A press on Play fires `play` and `pause`, and the message stays.
+			await setupUser().click(screen.getByRole('button', { name: 'Play' }))
+
+			await settle()
+
+			expect(screen.getByRole('alert')).toBeInTheDocument()
+
 			signal.throwIfAborted()
 
 			// A new address loads, so the message goes at once.
