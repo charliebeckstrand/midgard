@@ -2,10 +2,14 @@ import { createHash } from 'node:crypto'
 import { globSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import path from 'node:path'
-import { compile, optimize } from '@tailwindcss/node'
+import { fileURLToPath } from 'node:url'
+import { loadModule, optimize } from '@tailwindcss/node'
 import { Scanner } from '@tailwindcss/oxide'
 import { Piscina } from 'piscina'
+import { compile } from 'tailwindcss'
+import { getOrCompute } from '../../utilities/get-or-compute.ts'
 import { noop } from '../../utilities/noop.ts'
+import { writeFontFiles } from './font-files.ts'
 import { unwrapSelectors } from './selectors.ts'
 
 // A `@font-face` rule of a minified stylesheet. The rule holds no nested block.
@@ -46,111 +50,49 @@ export function scanClasses(html: string): string[] {
 	return new Scanner({}).scanFiles([{ content: text, extension: 'html' }])
 }
 
-// A comment of a stylesheet.
-const COMMENT = /\/\*[\s\S]*?\*\//g
-
-// The list of a `@source inline(...)` rule. A `@source not inline(...)` rule does not match.
-const SOURCE_INLINE = /@source\s+inline\(\s*(['"])(.*?)\1\s*\)/g
-
-// An `@import` of a stylesheet by a relative path.
-const RELATIVE_IMPORT = /@import\s+(['"])(\.{1,2}\/[^'"]+\.css)\1/g
+// A `@source inline(...)` rule. A `@source not inline(...)` rule does not match.
+const SOURCE_INLINE = /@source\s+inline\(\s*(['"]).*?\1\s*\);/g
 
 /**
- * Expands the braces of a class of `@source inline(...)`, as Tailwind does.
- * `{one,two}-{a,b}` gives `one-a`, `one-b`, `two-a`, and `two-b`. A brace can
- * hold a brace. A range, such as `{1..6}`, stays as it is. The docs
- * stylesheet scans this folder, so the examples are not Tailwind classes.
+ * Returns the text of the stylesheet `file` with no `@source inline(...)` rule.
+ * Tailwind builds each class of such a rule in each compile. The HTML of a page
+ * holds each class that the page uses, so a compile for a page needs no rule.
  */
-export function expandBraces(pattern: string): string[] {
-	const open = pattern.indexOf('{')
-
-	if (open < 0) return [pattern]
-
-	const options: string[] = []
-
-	let depth = 0
-
-	let start = open + 1
-
-	for (let index = open; index < pattern.length; index++) {
-		const char = pattern[index]
-
-		if (char === '{') depth++
-		else if (char === ',' && depth === 1) {
-			options.push(pattern.slice(start, index))
-
-			start = index + 1
-		} else if (char === '}' && --depth === 0) {
-			options.push(pattern.slice(start, index))
-
-			const [head, tail] = [pattern.slice(0, open), pattern.slice(index + 1)]
-
-			if (options.length === 1)
-				return expandBraces(tail).map((rest) => `${head}{${options[0]}}${rest}`)
-
-			return options.flatMap((option) => expandBraces(`${head}${option}${tail}`))
-		}
-	}
-
-	return [pattern]
+export function readStylesheet(file: string): string {
+	return readFileSync(file, 'utf8').replace(SOURCE_INLINE, '')
 }
 
-/**
- * Returns each class that a `@source inline(...)` rule adds, in `stylesheet`
- * and in each stylesheet that it imports by a relative path.
- */
-export function inlineClasses(stylesheet: string): string[] {
-	const classes = new Set<string>()
+// The plugins that the compiles of a thread loaded, by the folder and the id of
+// the `@plugin` rule. `compile` of `@tailwindcss/node` keeps none, so it imports
+// each plugin of `ui/tailwind.css` again for each page.
+const plugins = new Map<string, ReturnType<typeof loadModule>>()
 
-	const read = new Set<string>()
+function loadPlugin(id: string, base: string) {
+	return getOrCompute(plugins, `${base}:${id}`, () => loadModule(id, base, noop))
+}
 
-	const visit = (file: string) => {
-		if (read.has(file)) return
+/** Loads the import `id` of a stylesheet in `base`: a relative path, or the `index.css` of a package. */
+async function loadStylesheet(id: string, base: string) {
+	const file = id.startsWith('.')
+		? path.resolve(base, id)
+		: fileURLToPath(import.meta.resolve(`${id}/index.css`))
 
-		read.add(file)
-
-		const text = readFileSync(file, 'utf8').replace(COMMENT, '')
-
-		for (const [, , list = ''] of text.matchAll(SOURCE_INLINE)) {
-			for (const pattern of list.split(/\s+/).filter(Boolean)) {
-				for (const name of expandBraces(pattern)) classes.add(name)
-			}
-		}
-
-		for (const [, , relative = ''] of text.matchAll(RELATIVE_IMPORT)) {
-			visit(path.resolve(path.dirname(file), relative))
-		}
-	}
-
-	visit(stylesheet)
-
-	return [...classes]
+	return { path: file, base: path.dirname(file), content: readStylesheet(file) }
 }
 
 /**
  * Compiles `source` for a page whose HTML holds `classes`, minifies the
  * result, and removes the `:is()` that starts a selector where it can
- * ({@link unwrapSelectors}). `base` is the folder of `source`, and `inline`
- * holds the classes of its `@source inline(...)` rules ({@link inlineClasses}).
- *
- * Tailwind builds each class of `@source inline(...)` in each compile. The
- * HTML holds each class that the page uses, so the compile leaves out the
- * others. A class with a quote cannot go in the rule, so it stays.
+ * ({@link unwrapSelectors}). `source` is the text of a stylesheet in the folder
+ * `base`, from {@link readStylesheet}.
  */
 export async function compilePage(
 	source: string,
 	base: string,
-	inline: readonly string[],
 	classes: string[],
 ): Promise<string> {
-	const used = new Set(classes)
-
-	const unused = inline.filter((name) => !used.has(name) && !/['"]/.test(name))
-
-	const input = unused.length > 0 ? `${source}\n@source not inline('${unused.join(' ')}');` : source
-
 	// A compiler keeps each class that it builds, so each page gets its own.
-	const compiler = await compile(input, { base, onDependency: noop })
+	const compiler = await compile(source, { base, loadModule: loadPlugin, loadStylesheet })
 
 	return unwrapSelectors(optimize(compiler.build(classes), { minify: true }).code)
 }
@@ -161,12 +103,10 @@ export type CriticalCssData = {
 	/** The path of the site, such as `/` or `/docs/`, which starts the URL of each file in `assets/`. */
 	base: string
 	stylesheet: string
-	/** The text of `stylesheet`. The build reads it one time, and not one time for each page. */
+	/** The text of `stylesheet`, from {@link readStylesheet}. The build reads it one time, and not one time for each page. */
 	source: string
-	/** The `@font-face` rules of the built stylesheet. */
+	/** The `@font-face` rules of the built stylesheet, from {@link writeFontFiles}. */
 	fontFaces: string
-	/** The classes of the `@source inline(...)` rules of `stylesheet` ({@link inlineClasses}). */
-	inline: string[]
 }
 
 /** The name of the stylesheet in `assets/` with `css`, from the hash of `css`. */
@@ -180,14 +120,14 @@ function pageCssName(css: string): string {
  * worker of {@link writeCriticalCss} runs this function (`styles-worker.ts`).
  */
 export async function writePageCss(
-	{ clientDir, base, stylesheet, source, fontFaces, inline }: CriticalCssData,
+	{ clientDir, base, stylesheet, source, fontFaces }: CriticalCssData,
 	page: string,
 ): Promise<void> {
 	const file = path.join(clientDir, page)
 
 	const html = readFileSync(file, 'utf8')
 
-	const compiled = await compilePage(source, path.dirname(stylesheet), inline, scanClasses(html))
+	const compiled = await compilePage(source, path.dirname(stylesheet), scanClasses(html))
 
 	const css = compiled.replace(FONT_FACE, '')
 
@@ -230,12 +170,14 @@ export async function writePageCss(
  * puts the full stylesheet after them, and a rule of the full stylesheet wins
  * over the same rule of the page. Only Vite knows the hashed URL of a font
  * file, so the `@font-face` rules come from the built stylesheet, and then
- * leave it.
+ * leave it. Each basic face gets its font file as a second source
+ * ({@link writeFontFiles}).
  *
  * The `@source inline(...)` rules of `ui` add the breakpoint classes that a
  * structure unit makes at run time. The full stylesheet needs each of them,
- * but the CSS of a page needs only those in its HTML. With the others, the
- * CSS of the Button page was 497 KB, and without them it was 176 KB.
+ * but the CSS of a page needs only those in its HTML ({@link readStylesheet}).
+ * With the others, the CSS of the Button page was 497 KB, and without them it
+ * was 176 KB.
  *
  * The variants of Tailwind put a `:is()` at the start of some selectors. The
  * critical CSS and the full stylesheet do not keep it ({@link unwrapSelectors}).
@@ -255,7 +197,7 @@ export async function writeCriticalCss(
 
 	const builtCss = readFileSync(built, 'utf8')
 
-	const fontFaces = builtCss.match(FONT_FACE)?.join('') ?? ''
+	const fontFaces = writeFontFiles(builtCss.match(FONT_FACE)?.join('') ?? '', clientDir, base)
 
 	if (fontFaces.includes('</')) throw new Error('docs: the font faces can close their <style>')
 
@@ -268,9 +210,8 @@ export async function writeCriticalCss(
 			clientDir,
 			base,
 			stylesheet,
-			source: readFileSync(stylesheet, 'utf8'),
+			source: readStylesheet(stylesheet),
 			fontFaces,
-			inline: inlineClasses(stylesheet),
 		} satisfies CriticalCssData,
 		minThreads: threads,
 		maxThreads: threads,

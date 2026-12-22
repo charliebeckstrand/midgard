@@ -5,13 +5,7 @@ import path from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { preloadHeader } from '../../../scripts/docs/build.ts'
-import {
-	compilePage,
-	expandBraces,
-	inlineClasses,
-	scanClasses,
-	writePageCss,
-} from '../plugin/styles.ts'
+import { compilePage, readStylesheet, scanClasses, writePageCss } from '../plugin/styles.ts'
 
 describe('scanClasses', () => {
 	it.each([
@@ -26,39 +20,25 @@ describe('scanClasses', () => {
 	})
 })
 
-describe('expandBraces', () => {
-	it.each([
-		['plain', ['plain']],
-		['{one,two}-{a,b}', ['one-a', 'one-b', 'two-a', 'two-b']],
-		['{one,two-{a,b}}-end', ['one-end', 'two-a-end', 'two-b-end']],
-		['token-[1,2]', ['token-[1,2]']],
-		['range-{1..6}', ['range-{1..6}']],
-	])('expands %s', (pattern, names) => {
-		expect(expandBraces(pattern)).toEqual(names)
-	})
-})
-
 describe('the critical CSS of a page', { timeout: 30_000 }, () => {
 	const stylesheet = path.join(import.meta.dirname, '..', 'app', 'app.css')
 
-	const source = readFileSync(stylesheet, 'utf8')
+	const source = readStylesheet(stylesheet)
 
 	const base = path.dirname(stylesheet)
 
-	const inline = inlineClasses(stylesheet)
-
-	it('finds the classes of the `@source inline(...)` rules of ui', () => {
-		expect(inline).toEqual(expect.arrayContaining(['sm:mt-auto', '2xl:grid-cols-6', 'md:flex-col']))
-	})
-
-	// Tailwind expands each rule itself. When the list misses a class of a rule,
-	// Tailwind builds that class for a page with no classes.
+	// Tailwind builds each class of a `@source inline(...)` rule for a page with
+	// no classes, so a rule that stays shows here.
 	it('builds no utility for a page with no classes', async () => {
-		expect(await compilePage(source, base, inline, [])).not.toMatch(/@layer utilities\s*\{/)
+		expect(readFileSync(path.join(base, '../../../styles/tailwind.css'), 'utf8')).toContain(
+			'@source inline(',
+		)
+
+		expect(await compilePage(source, base, [])).not.toMatch(/@layer utilities\s*\{/)
 	})
 
 	it('keeps each class of a rule that the page uses', async () => {
-		const css = await compilePage(source, base, inline, ['sm:grid-cols-2'])
+		const css = await compilePage(source, base, ['sm:grid-cols-2'])
 
 		expect(css).toContain('.sm\\:grid-cols-2{')
 
@@ -66,7 +46,7 @@ describe('the critical CSS of a page', { timeout: 30_000 }, () => {
 	})
 
 	it('removes the `:is()` that the `*:` variant puts at the start of a selector', async () => {
-		const css = await compilePage(source, base, inline, ['*:hidden'])
+		const css = await compilePage(source, base, ['*:hidden'])
 
 		expect(css).toContain('.\\*\\:hidden>*{')
 
@@ -88,10 +68,7 @@ describe('the critical CSS of a page', { timeout: 30_000 }, () => {
 
 		const fontFaces = '@font-face{font-family:Basic}'
 
-		await writePageCss(
-			{ clientDir, base: '/docs/', stylesheet, source, fontFaces, inline },
-			'index.html',
-		)
+		await writePageCss({ clientDir, base: '/docs/', stylesheet, source, fontFaces }, 'index.html')
 
 		const html = readFileSync(file, 'utf8')
 
@@ -132,7 +109,6 @@ describe('the critical CSS of a page', { timeout: 30_000 }, () => {
 				stylesheet,
 				source,
 				fontFaces: "@font-face{src:local('$&')}",
-				inline,
 			},
 			'index.html',
 		)

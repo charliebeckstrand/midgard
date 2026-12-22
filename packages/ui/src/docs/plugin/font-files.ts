@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { globSync, readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 // The critical CSS of each page holds the bytes of the basic font faces as
@@ -51,34 +51,21 @@ function fontFileName(bytes: Buffer): string {
 }
 
 /**
- * Writes the bytes of each basic face in the HTML files in `dir` to a font
- * file in `assets/`, and gives each face its file as a second source. `base`
- * is the path of the site that the build is for, such as `/` or `/docs/`.
+ * Writes the bytes of each basic face in `css` to a font file in the `assets/`
+ * folder of `dir`, and returns `css` with the file of each face as its second
+ * source. `base` is the path of the site that the build is for, such as `/` or
+ * `/docs/`.
  */
-export function writeFontFiles(dir: string, base: string): void {
-	const written = new Set<string>()
+export function writeFontFiles(css: string, dir: string, base: string): string {
+	return css.replace(DATA_SOURCE, (source, data: string, format = '') => {
+		const bytes = Buffer.from(data, 'base64')
 
-	for (const page of globSync('**/*.html', { cwd: dir })) {
-		const file = path.join(dir, page)
+		const name = fontFileName(bytes)
 
-		const html = readFileSync(file, 'utf8')
+		writeFileSync(path.join(dir, 'assets', name), bytes)
 
-		const result = html.replace(DATA_SOURCE, (source, data: string, format = '') => {
-			const bytes = Buffer.from(data, 'base64')
-
-			const name = fontFileName(bytes)
-
-			if (!written.has(name)) {
-				writeFileSync(path.join(dir, 'assets', name), bytes)
-
-				written.add(name)
-			}
-
-			return `${source},url(${base}assets/${name})${format}`
-		})
-
-		if (result !== html) writeFileSync(file, result)
-	}
+		return `${source},url(${base}assets/${name})${format}`
+	})
 }
 
 /**
