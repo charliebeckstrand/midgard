@@ -1,7 +1,7 @@
 import type { Page } from 'playwright'
 import type { TestContext } from 'vitest'
 import { describe, inject, it } from 'vitest'
-import { CONTENT_HYDRATED, STYLED } from '../../../scripts/docs/probes'
+import { STYLED } from '../../../scripts/docs/probes'
 import { launchChromium } from './helpers/chromium'
 
 // The first paint of the docs has the current item of the sidebar in view. The
@@ -41,7 +41,8 @@ async function openTab(context: TestContext, width: number): Promise<Page> {
 /**
  * Reads the state of `path` in the server markup alone, and then after
  * hydration. `read` is the source of a function that runs in the page. Each
- * tab sends `cookies` with its requests.
+ * tab sends `cookies` with its requests. `waitForPage` waits for the hydration
+ * of a page whose server markup already links the full stylesheet.
  */
 async function readBoth<T>(
 	context: TestContext,
@@ -49,6 +50,7 @@ async function readBoth<T>(
 	width: number,
 	read: string,
 	cookies: { name: string; value: string }[] = [],
+	waitForPage?: (tab: Page) => Promise<void>,
 ) {
 	const server = await openTab(context, width)
 
@@ -70,11 +72,7 @@ async function readBoth<T>(
 
 	await hydrated.waitForFunction(STYLED)
 
-	// A page with picks has its full stylesheet before hydration. The content
-	// has its fibers, and then loads its idle modules, after the hydration.
-	await hydrated.waitForFunction(CONTENT_HYDRATED)
-
-	await hydrated.waitForLoadState('networkidle')
+	await waitForPage?.(hydrated)
 
 	return { painted, hydrated: await hydrated.evaluate<T>(read) }
 }
@@ -205,6 +203,19 @@ describe('a playground with picks in its address', () => {
 			path,
 			1280,
 			READ_PLAYGROUND,
+			[],
+			async (tab) => {
+				const field = tab.getByRole('combobox', { name: 'Color' })
+
+				// Only the hydrated page opens the field, and a click before that has no effect.
+				await expect
+					.poll(async () => {
+						if ((await field.getAttribute('aria-expanded')) !== 'true') await field.click()
+
+						return field.getAttribute('aria-expanded')
+					})
+					.toBe('true')
+			},
 		)
 
 		expect(painted.fields).toEqual(

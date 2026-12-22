@@ -81,8 +81,8 @@ export function createPageRenderer(bundle: string): PageRenderer {
 
 	let closed = false
 
-	const run = async (target: string, end: number): Promise<string | undefined> => {
-		if (closed || performance.now() >= end) return undefined
+	const run = async (target: string): Promise<string | undefined> => {
+		if (closed) return undefined
 
 		current ??= start()
 
@@ -111,11 +111,15 @@ export function createPageRenderer(bundle: string): PageRenderer {
 
 			count++
 
-			const end = performance.now() + MAX_TIME
+			// A page that waits too long leaves, and the pages before it continue.
+			const page = within(
+				last.then(() => true),
+				MAX_TIME,
+			)
+				.then((turn) => (turn ? run(target) : undefined))
+				.finally(() => count--)
 
-			const page = last.then(() => run(target, end)).finally(() => count--)
-
-			last = page.catch(noop)
+			last = Promise.allSettled([last, page])
 
 			return page
 		},

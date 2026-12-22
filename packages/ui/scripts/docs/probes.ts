@@ -34,8 +34,8 @@ export const HYDRATED = `Object.keys(document.querySelector('h1') ?? {}).some((k
  *
  * On a page that the docs server rendered with picks, the server writes the
  * link (`scripts/docs/picks.ts`). There, the expression tells nothing of the
- * hydration, so a check also waits for {@link CONTENT_HYDRATED} and a quiet
- * network.
+ * hydration, so a check waits for a result of the hydrated page, such as a
+ * field that opens.
  */
 export const STYLED = `document.querySelector('link[rel="stylesheet"][data-precedence]:not([href*="/assets/critical-"])')?.sheet != null`
 
