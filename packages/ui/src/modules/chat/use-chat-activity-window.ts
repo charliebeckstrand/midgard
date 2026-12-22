@@ -1,13 +1,16 @@
 'use client'
 
 import type { CSSProperties, RefObject } from 'react'
-import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 import { findRegionScroller } from '../../primitives/virtual/context'
-import { useVirtualFocusKeep } from '../../primitives/virtual/use-virtual-focus-keep'
+import {
+	createKeyFinder,
+	useVirtualFocusKeep,
+} from '../../primitives/virtual/use-virtual-focus-keep'
+import { useVirtualScrollMargin } from '../../primitives/virtual/use-virtual-scroll-margin'
 import { useVirtualTabReveal } from '../../primitives/virtual/use-virtual-tab-reveal'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { FIRST_ROW_ESTIMATE, OVERSCAN } from '../../primitives/virtual/virtual-policy'
-import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margin'
 
 /**
  * Items drawn while the window holds none: the first this many.
@@ -82,8 +85,7 @@ const FULL: ChatActivityWindow = {
  * such as the body of a sheet, or a box in the region that scrolls on its own
  * (`findRegionScroller`). The log does not own it, because the content above
  * the log scrolls with it. So the hook measures where the log starts in the
- * scroll content. A resize of the log, or of each ancestor of the log up to the
- * child of the scroller that holds it, measures again.
+ * scroll content (`useVirtualScrollMargin`).
  *
  * The text of a row can wrap, and a row can hold a quote, so each item
  * measures its height. Each item keeps its height under its key, so a new
@@ -118,47 +120,20 @@ export function useChatActivityWindow({
 	keys: readonly string[]
 	logRef: RefObject<HTMLElement | null>
 }): ChatActivityWindow {
-	const [scrollMargin, setScrollMargin] = useState(0)
-
-	useLayoutEffect(() => {
-		const log = logRef.current
-
-		const scroller = findRegionScroller(log)
-
-		if (!enabled || !log || !scroller) return
-
-		// A change under one pixel moves no item, so it does not render again.
-		const measure = () => {
-			const next = readScrollMargin(log, scroller)
-
-			setScrollMargin((prev) => (Math.abs(prev - next) < 1 ? prev : next))
-		}
-
-		measure()
-
-		if (typeof ResizeObserver === 'undefined') return
-
-		const observer = new ResizeObserver(measure)
-
-		observer.observe(log)
-
-		observeAncestors(observer, log, scroller)
-
-		return () => observer.disconnect()
-	}, [enabled, logRef])
-
 	const getScrollElement = useCallback(
 		() => (enabled ? findRegionScroller(logRef.current) : null),
 		[enabled, logRef],
 	)
 
+	const scrollMargin = useVirtualScrollMargin(logRef, getScrollElement)
+
 	const getItemKey = useCallback((index: number) => keys[index] ?? index, [keys])
 
-	const findIndex = useCallback((key: string | number) => keys.indexOf(String(key)), [keys])
+	const count = keys.length
+
+	const findIndex = useMemo(() => createKeyFinder(count, getItemKey), [count, getItemKey])
 
 	const { keep: focusKeep } = useVirtualFocusKeep(logRef, { getItemKey, findIndex })
-
-	const count = keys.length
 
 	const every = useMemo(() => Array.from({ length: count }, (_, index) => index), [count])
 

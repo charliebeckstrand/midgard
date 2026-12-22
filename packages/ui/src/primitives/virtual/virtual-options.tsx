@@ -2,26 +2,16 @@
 
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode, RefObject } from 'react'
-import {
-	Fragment,
-	use,
-	useCallback,
-	useEffect,
-	useId,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-	useState,
-} from 'react'
+import { Fragment, use, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { dataAttr } from '../../core/data-attr'
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
 import { getScroller } from '../../utilities/get-scroller'
-import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margin'
 import type { OptionRowContextValue } from './context'
 import { OptionRowContext, VirtualItemSourceContext, optionRowId } from './context'
-import { readRowIndex, useVirtualFocusKeep } from './use-virtual-focus-keep'
+import { createKeyFinder, readRowIndex, useVirtualFocusKeep } from './use-virtual-focus-keep'
+import { useVirtualScrollMargin } from './use-virtual-scroll-margin'
 import { useVirtualWindow } from './use-virtual-window'
 import { OVERSCAN, WINDOW_ABOVE } from './virtual-policy'
 
@@ -222,43 +212,12 @@ export function VirtualOptions<T>({
 
 	const getItemKey = useCallback((index: number) => ids[index] ?? '', [ids])
 
-	// The distance from the top of the scroll content to the list: the padding of
-	// the panel, and any content above the list. The virtualizer places each row
-	// by it, so a step that aligns an option to the bottom edge does not leave the
-	// option that far below the edge.
-	const [scrollMargin, setScrollMargin] = useState(0)
+	// The virtualizer places each row by the padding of the panel and any content
+	// above the list, so a step that aligns an option to the bottom edge does not
+	// leave the option that far below the edge.
+	const scrollMargin = useVirtualScrollMargin(containerRef, getScrollElement)
 
-	// A resize of each ancestor up to the scroller measures again, so content
-	// above the list that grows or shrinks moves the rows too, also when the list
-	// does not render. A change under one pixel moves no row, so it does not
-	// render again.
-	useLayoutEffect(() => {
-		const container = containerRef.current
-
-		const scroller = getScrollElement()
-
-		if (!container || !scroller) return
-
-		const measure = () => {
-			const next = readScrollMargin(container, scroller)
-
-			setScrollMargin((prev) => (Math.abs(prev - next) < 1 ? prev : next))
-		}
-
-		measure()
-
-		if (typeof ResizeObserver === 'undefined') return
-
-		const observer = new ResizeObserver(measure)
-
-		observeAncestors(observer, container, scroller)
-
-		return () => observer.disconnect()
-	}, [getScrollElement])
-
-	// The position of each id, so a kept option resolves to its index in the
-	// list of this render.
-	const indexById = useMemo(() => new Map(ids.map((id, index) => [id, index])), [ids])
+	const findIndex = useMemo(() => createKeyFinder(ids.length, getItemKey), [ids, getItemKey])
 
 	const activeId = useActiveOptionId(containerRef, getItemKey)
 
@@ -266,7 +225,7 @@ export function VirtualOptions<T>({
 	// view, so a scroll does not drop the focus or the highlight.
 	const { keep: focusKeep } = useVirtualFocusKeep(containerRef, {
 		getItemKey,
-		findIndex: (key) => (typeof key === 'string' ? (indexById.get(key) ?? -1) : -1),
+		findIndex,
 		activeKey: activeId,
 	})
 

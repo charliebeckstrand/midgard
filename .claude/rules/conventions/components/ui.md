@@ -68,6 +68,7 @@ When a second component needs a behavior that one component holds, move it to a 
 | A primary press | `isPrimaryPress` | `primary-press-boundary.test.ts` |
 | A drag along one axis | `hannou.drag`, `useTouchAxis`, `createAxisGate` | `touch-axis-boundary.test.ts` |
 | The scroller of a long list in a scroll region | `findRegionScroller` in `primitives/virtual/context.ts` | `region-scroller-boundary.test.ts` |
+| The scroll margin of a windowed list that does not own its scroller | `useVirtualScrollMargin` in `primitives/virtual/use-virtual-scroll-margin.ts` | `virtual-scroll-margin-boundary.test.ts` |
 | Content in the clear hole of a chart (fit or hide) | `ChartHole` in `modules/chart/engine/chart-hole.tsx` | `chart-hole-boundary.test.ts` |
 | The keyboard reveal of a title that takes no focus | `useKeyboardFocusWithin` | `dashboard-title-truncate-tooltip.test.tsx`, `kanban-column-title-truncate-tooltip.test.tsx` |
 | A half-typed entry on a blur of the window | `isWindowBlur` in `utilities/is-window-blur.ts` | `is-window-blur.test.tsx` |

@@ -12,7 +12,10 @@ import { Fragment, useCallback, useId, useLayoutEffect, useMemo, useRef, useStat
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { focusVirtualIndexed, useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { useFocusKeep } from '../../primitives/focus/use-focus-keep'
-import { useVirtualFocusKeep } from '../../primitives/virtual/use-virtual-focus-keep'
+import {
+	createKeyFinder,
+	useVirtualFocusKeep,
+} from '../../primitives/virtual/use-virtual-focus-keep'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { OVERSCAN } from '../../primitives/virtual/virtual-policy'
 import { k } from '../../recipes/kata/json-tree'
@@ -155,22 +158,16 @@ export function JsonTreeVirtualized({
 		[flatNodes],
 	)
 
-	// The position of each row key, so a kept row resolves to its flat index in
-	// the list of this render.
-	const indexByKey = useMemo(
-		() => new Map(flatNodes.map((node, index) => [rowKey(node), index])),
-		[flatNodes],
-	)
+	const count = flatNodes.length
+
+	const findIndex = useMemo(() => createKeyFinder(count, getItemKey), [count, getItemKey])
 
 	// The row that holds focus stays mounted when a scroll moves it out of view.
-	const { keep, focusedIndex } = useVirtualFocusKeep(ref, {
-		getItemKey,
-		findIndex: (key) => (typeof key === 'string' ? (indexByKey.get(key) ?? -1) : -1),
-	})
+	const { keep, focusedIndex } = useVirtualFocusKeep(ref, { getItemKey, findIndex })
 
 	const { virtualItems, topSpacer, bottomSpacer, gaps, scrollToIndex, measureRef } =
 		useVirtualWindow({
-			count: flatNodes.length,
+			count,
 			getScrollElement: () => ref.current,
 			estimateSize: DEFAULT_ROW_HEIGHT,
 			overscan: OVERSCAN,
