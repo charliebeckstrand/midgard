@@ -437,6 +437,7 @@ export function SeatChart(props: SeatChartProps) {
 					resolve={groupAt}
 					markAt={markTargetAt(markAt)}
 					trigger={trigger}
+					pins={() => ({ keys: labels, points: middles })}
 				/>
 			)}
 		</ChartFrame>

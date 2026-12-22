@@ -50,6 +50,7 @@ import {
 	ChartTierContext,
 	chartMarkEmphasis,
 	sameTarget,
+	targetMark,
 } from '../context'
 import type { ChartReadoutNote, ChartReadoutSource } from '../types'
 import { ChartEntryContext, useChartEntry } from '../use-chart-entry'
@@ -402,11 +403,23 @@ function describingOverlay(overlay: ReactNode, id: string) {
 }
 
 /**
+ * The series of the one pointed mark, for a chart whose marks read the series
+ * emphasis alone, such as a pie. It is `null` where the marks read the pointed
+ * target themselves (`emphasizeMarks`).
+ *
+ * @internal
+ */
+function pointedSeries(pointed: ChartTarget | null, emphasizeMarks: boolean): number | null {
+	return emphasizeMarks ? null : (targetMark(pointed)?.series ?? null)
+}
+
+/**
  * The series emphasis of a frame: the series that a legend entry, the keyboard
  * cursor, or a pie slice points at, and its setter.
  *
  * @param hidden - The series that cannot hold the emphasis.
  * @param count - The number of series, or `undefined` for no bound.
+ * @param pointed - The series of the pointed mark, which wins, or `null` for none.
  * @returns The emphasis, or `null` while the pointed series is hidden or past
  * the count, and the setter, which keeps its identity.
  * @internal
@@ -414,12 +427,15 @@ function describingOverlay(overlay: ReactNode, id: string) {
 function useSeriesEmphasis(
 	hidden: ReadonlySet<number>,
 	count: number | undefined,
+	pointed: number | null,
 ): [number | null, (index: number | null) => void] {
 	const [focus, setFocus] = useState<number | null>(null)
 
-	const held = focus !== null && !hidden.has(focus) && (count === undefined || focus < count)
+	const series = pointed ?? focus
 
-	return [held ? focus : null, setFocus]
+	const held = series !== null && !hidden.has(series) && (count === undefined || series < count)
+
+	return [held ? series : null, setFocus]
 }
 
 /**
@@ -837,11 +853,6 @@ export function ChartFrame({
 	// object a function-form `items` receives.
 	const [menuIndex, setMenuIndex] = useState<number | null>(null)
 
-	// The frame owns the series emphasis, not the chart body: a legend hover then
-	// does not run the body, which would make a new readout thunk and format the
-	// data table again.
-	const [seriesEmphasis, setSeriesFocus] = useSeriesEmphasis(hidden, seriesCount)
-
 	// The rule that a legend chip points at.
 	const [pointerReference, setPointerReference] = useState<number | null>(null)
 
@@ -851,6 +862,16 @@ export function ChartFrame({
 	// keyboard emphasizes: the pointed marks win while they're held, the coarse
 	// series emphasis stands in the rest of the time.
 	const [pointed, setPointed] = useState<ChartTarget | null>(null)
+
+	// The frame owns the series emphasis, not the chart body: a legend hover then
+	// does not run the body, which would make a new readout thunk and format the
+	// data table again. A pie reads its pointed slice through it too, because its
+	// marks do not read the mark emphasis.
+	const [seriesEmphasis, setSeriesFocus] = useSeriesEmphasis(
+		hidden,
+		seriesCount,
+		pointedSeries(pointed, emphasizeMarks),
+	)
 
 	const point = useCallback((target: ChartTarget | null) => {
 		// Bail on a no-op so sweeping within one target (or off the marks entirely
@@ -890,8 +911,11 @@ export function ChartFrame({
 
 	// The tooltip is `aria-hidden`, so a key that moves the cursor onto a point
 	// also speaks the text of that point through the shared polite live region. A
-	// pointer move speaks nothing.
+	// pointer move speaks nothing. The key also takes the emphasis from a pointer at
+	// rest on another mark, so the lit mark is the one that the readout reads.
 	const announceRead = (index: number, series: number | null, stop: number) => {
+		point(null)
+
 		const text = describeRead(index, series, stop)
 
 		if (text) announce(text)
@@ -900,6 +924,8 @@ export function ChartFrame({
 	// The same for a key that moves the cursor onto a reference line: it speaks the
 	// label and the value of that line.
 	const announceReference = (reference: number) => {
+		point(null)
+
 		const text = describeReference?.(reference)
 
 		if (text) announce(text)

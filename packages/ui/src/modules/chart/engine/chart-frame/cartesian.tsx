@@ -491,7 +491,7 @@ export function ChartCartesianFrame({
 
 	const snap = snapStops ?? { points: chart.snapPoints, series: chart.snapSeries }
 
-	const focus = focusStops ?? snap
+	const stops = focusStops ?? snap
 
 	const count = chart.bandPositions.length
 
@@ -501,12 +501,20 @@ export function ChartCartesianFrame({
 		chart,
 		references,
 		labels,
-		{ occupants, lines: valueLabels, focusPoints: focus.points },
+		{ occupants, lines: valueLabels, focusPoints: stops.points },
 	)
 
 	// The value rules that take the keyboard stops: each value rule that carries
 	// no standing label.
 	const ruleStops = referenceStops(referenceLabels, chart.referencePositions)
+
+	const focus = cartesianFocus(
+		chart.bandPositions,
+		stops.points,
+		orientation,
+		ruleStops,
+		stops.series,
+	)
 
 	// The hit area reads the marks where a readout, a crosshair, or a band click
 	// wants the pointer. It reads the rules wherever a rule takes the pointer, so
@@ -577,13 +585,7 @@ export function ChartCartesianFrame({
 			emphasizeMarks
 			tooltip={showTooltip}
 			snap={snapTargets(rails, chart.bandPositions, snap.points)}
-			focus={cartesianFocus(
-				chart.bandPositions,
-				focus.points,
-				orientation,
-				ruleStops,
-				focus.series,
-			)}
+			focus={focus}
 			describeReference={(index) => {
 				const line = references?.[index]
 
@@ -633,6 +635,7 @@ export function ChartCartesianFrame({
 					trigger={trigger}
 					snaps={snapping}
 					onIndexClick={chart.onBandClick}
+					pins={() => ({ keys: chart.rawCategories, points: focus.points })}
 				/>
 			)}
 
