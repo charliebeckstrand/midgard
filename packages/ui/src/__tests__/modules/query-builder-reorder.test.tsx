@@ -264,3 +264,131 @@ describe('QueryBuilder move menu', () => {
 		expect(onValueChange).not.toHaveBeenCalled()
 	})
 })
+
+describe('QueryBuilder Escape of a keyboard lift', () => {
+	/** The ids of the children of a group. */
+	const ids = (group: QueryGroup) => group.children.map((child) => child.id)
+
+	/** A builder whose owner can also change the tree, as a second editor does. */
+	function renderShared(initial: QueryGroup) {
+		const commits: QueryGroup[] = []
+
+		let change: (edit: (tree: QueryGroup) => QueryGroup) => void = () => {}
+
+		function Shared() {
+			const [query, setQuery] = useState(initial)
+
+			change = setQuery
+
+			return (
+				<QueryBuilder
+					fields={fields}
+					value={query}
+					onValueChange={(next) => {
+						commits.push(next)
+
+						setQuery(next)
+					}}
+					reorder
+				/>
+			)
+		}
+
+		renderUI(<Shared />)
+
+		return { commits, change: (edit: (tree: QueryGroup) => QueryGroup) => act(() => change(edit)) }
+	}
+
+	function press(id: string, key: string) {
+		const grip = screen.getByRole('button', { name: `Move Title contains ${id}` })
+
+		act(() => grip.focus())
+
+		fireEvent.keyDown(grip, { key })
+	}
+
+	/** Adds a rule at the start of the tree. */
+	const addFirst = (tree: QueryGroup): QueryGroup => ({
+		...tree,
+		children: [rule('new'), ...tree.children],
+	})
+
+	it('puts a node back beside its neighbors in its group', async () => {
+		const { commits, change } = renderShared(tree(['r1', 'r2', 'r3']))
+
+		press('r2', ' ')
+
+		press('r2', 'ArrowDown')
+
+		change(addFirst)
+
+		press('r2', 'Escape')
+
+		expect(ids(commits.at(-1) as QueryGroup)).toEqual(['new', 'r1', 'r2', 'r3'])
+
+		await expectAnnouncement(
+			'Returned Title contains r2 to position 3 of 4 in the query.',
+			'assertive',
+		)
+	})
+
+	it('moves nothing when an earlier lift made a step and this one made none', () => {
+		const { commits, change } = renderShared(tree(['r1', 'r2', 'r3']))
+
+		for (const key of [' ', 'ArrowDown', ' ', ' ']) press('r1', key)
+
+		change((root) => ({ ...root, children: root.children.toSpliced(1, 0, rule('new')) }))
+
+		press('r1', 'Escape')
+
+		// The one commit is the step of the first lift.
+		expect(commits.map(ids)).toEqual([['r2', 'r1', 'r3']])
+	})
+
+	it('puts a node back at the place of the newest lift', () => {
+		const { commits } = renderShared(tree(['r1', 'r2', 'r3']))
+
+		for (const key of [' ', 'ArrowDown', ' ']) press('r1', key)
+
+		for (const key of [' ', 'ArrowDown', 'Escape']) press('r1', key)
+
+		expect(ids(commits.at(-1) as QueryGroup)).toEqual(['r2', 'r1', 'r3'])
+	})
+
+	it('puts a node back beside its neighbors from another group', () => {
+		const { commits, change } = renderShared({
+			...createGroup('and', [
+				rule('r1'),
+				rule('r2'),
+				{ ...createGroup('or', [rule('x')]), id: 'g' },
+			]),
+			id: 'root',
+		})
+
+		press('r2', ' ')
+
+		press('r2', 'ArrowRight')
+
+		change(addFirst)
+
+		press('r2', 'Escape')
+
+		expect(ids(commits.at(-1) as QueryGroup)).toEqual(['new', 'r1', 'r2', 'g'])
+	})
+
+	it.each([
+		['at the start', 0],
+		['directly before the node', 1],
+		['directly after the node', 2],
+	])('moves nothing when the lift made no step and the owner adds a rule %s', (_name, at) => {
+		const { commits, change } = renderShared(tree(['r1', 'r2', 'r3']))
+
+		press('r2', ' ')
+
+		change((root) => ({ ...root, children: root.children.toSpliced(at, 0, rule('new')) }))
+
+		press('r2', 'Escape')
+
+		expect(commits).toEqual([])
+	})
+})

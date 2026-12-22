@@ -6,6 +6,14 @@ import type { QueryGroup } from '../engine/types'
 export type QueryPlace = { groupId: string; index: number }
 
 /**
+ * The place of a node at the start of its keyboard lift: its group, and the ids
+ * of the children of the group, with the node.
+ *
+ * @internal
+ */
+export type QueryOrigin = { groupId: string; ids: readonly string[] }
+
+/**
  * The state that the groups of a builder share for a move from one group into
  * another. It keeps its identity for the life of the builder.
  *
@@ -36,12 +44,15 @@ export type QueryMove = {
 	 */
 	take: (groupId: string) => { id: string; lift: boolean } | null
 	/**
-	 * The place of the node at the start of its keyboard lift, or `null`. A carry
-	 * keeps it, so Escape puts the node back across groups too.
+	 * The place of the node at the start of its keyboard lift, or `null` while no
+	 * step of the lift moved the node. A carry keeps it, so Escape puts the node
+	 * back across groups too.
 	 */
-	getOrigin: (id: string) => QueryPlace | null
+	getOrigin: (id: string) => QueryOrigin | null
 	/** Sets the place of a node at the start of its keyboard lift, or clears it with `null`. */
-	setOrigin: (origin: (QueryPlace & { id: string }) | null) => void
+	setOrigin: (origin: (QueryOrigin & { id: string }) | null) => void
+	/** Records that a move changed the place of the node, so {@link getOrigin} gives its origin. */
+	markMoved: (id: string) => void
 }
 
 /**
@@ -55,7 +66,9 @@ export function createQueryMove(getRoot: () => QueryGroup): QueryMove {
 
 	let carried: { id: string; groupId: string; lift: boolean } | null = null
 
-	let origin: (QueryPlace & { id: string }) | null = null
+	let origin: (QueryOrigin & { id: string }) | null = null
+
+	let moved = false
 
 	const changes = createEmitter()
 
@@ -82,10 +95,14 @@ export function createQueryMove(getRoot: () => QueryGroup): QueryMove {
 
 			return { id, lift }
 		},
-		getOrigin: (id) =>
-			origin?.id === id ? { groupId: origin.groupId, index: origin.index } : null,
+		getOrigin: (id) => (moved && origin?.id === id ? origin : null),
 		setOrigin: (next) => {
 			origin = next
+
+			moved = false
+		},
+		markMoved: (id) => {
+			if (origin?.id === id) moved = true
 		},
 	}
 }

@@ -21,6 +21,7 @@ import {
 } from '../../../primitives/sortable/sortable-messages'
 import { k } from '../../../recipes/kata/query-builder'
 import { hasBrowserModifier } from '../../../utilities/modifier-keys'
+import { findReturnIndex } from '../../../utilities/move-item'
 import { querySlot } from '../../../utilities/query-slot'
 import { describeNode } from '../engine/query-announcements'
 import { queryMessages } from '../engine/query-messages'
@@ -165,7 +166,11 @@ export function QueryBuilderSortable({
 		useKeyboardReorder({
 			items: children,
 			getKey,
-			onReorder: (_next, { key, to }) => move(key, to),
+			onReorder: (_next, { key, to }) => {
+				shared.markMoved(key)
+
+				move(key, to)
+			},
 			focusItem,
 			itemName: name,
 			stepFor,
@@ -176,6 +181,8 @@ export function QueryBuilderSortable({
 	// grip, and a keyboard move also lifts the node there.
 	const carry = (id: string, target: QueryGroup, index: number, lift = true) => {
 		setLiftedId(null)
+
+		shared.markMoved(id)
 
 		shared.carry(id, target.id, lift)
 
@@ -193,8 +200,11 @@ export function QueryBuilderSortable({
 
 	/**
 	 * Escape on a node that the lift moved puts it back at its place at the lift
-	 * start, in this group or in another one, as a pointer cancel does. It gives
-	 * `false` when the node did not move, so the lift only drops.
+	 * start, in this group or in another one, as a pointer cancel does. The place
+	 * is beside its neighbors at the lift start (`findReturnIndex`), because the
+	 * group can change during the lift. It gives `false` when no step moved the
+	 * node, or when the node is at that place. `useKeyboardReorder` then ends the
+	 * lift.
 	 */
 	const putBack = (id: string): boolean => {
 		const origin = shared.getOrigin(id)
@@ -203,9 +213,13 @@ export function QueryBuilderSortable({
 
 		if (!origin || from?.type !== 'group') return false
 
-		const here = from.children.findIndex((child) => child.id === id)
+		const now = from.children.map(getKey)
 
-		if (here === origin.index) return false
+		const here = now.indexOf(id)
+
+		const to = findReturnIndex(origin.ids, now, id)
+
+		if (here === to) return false
 
 		setLiftedId(null)
 
@@ -215,12 +229,12 @@ export function QueryBuilderSortable({
 			// The group of the origin focuses the node when it renders it.
 			shared.carry(id, from.id, false)
 
-			moveInto(id, from.id, origin.index)
-		} else move(id, origin.index)
+			moveInto(id, from.id, to)
+		} else move(id, to)
 
 		announce(
 			sortableReturnedText(intl, name(id), {
-				position: origin.index + 1,
+				position: to + 1,
 				total: from.children.length + (here === -1 ? 1 : 0),
 				container: groupName(from),
 			}),
@@ -240,11 +254,7 @@ export function QueryBuilderSortable({
 		const lifted = liftedId === id
 
 		if (key === ' ' && !lifted && enabled) {
-			shared.setOrigin({
-				id,
-				groupId: group.id,
-				index: children.findIndex((child) => child.id === id),
-			})
+			shared.setOrigin({ id, groupId: group.id, ids: children.map(getKey) })
 		}
 
 		return key === 'Escape' && lifted && putBack(id)
