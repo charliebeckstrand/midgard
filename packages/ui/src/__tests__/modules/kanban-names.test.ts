@@ -66,6 +66,15 @@ describe('columnName', () => {
 })
 
 describe('cardName', () => {
+	it('reads the aria-label of the list item before its text', () => {
+		const container = attach(document.createElement('ul'))
+
+		container.innerHTML =
+			'<li aria-label="Login bug"><div data-slot="kanban-card" data-card-id="a">Fix login</div></li>'
+
+		expect(cardName(container, 'a')).toBe('Login bug')
+	})
+
 	it('leaves the aria-label of a control in the card out of the name', () => {
 		const container = attach(document.createElement('ul'))
 
