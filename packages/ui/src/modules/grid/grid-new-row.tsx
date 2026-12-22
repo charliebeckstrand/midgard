@@ -20,6 +20,7 @@ import {
 	measureNewRowAddCell,
 } from './engine/grid-new-row-column'
 import { pinnedCellProps } from './engine/grid-pin/styles'
+import { fromInteractiveContent } from './engine/grid-row/cell'
 import { fitCellProps } from './engine/grid-sizing/fit-styles'
 import { stickyHeadInset } from './engine/grid-sticky-insets'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
@@ -91,7 +92,7 @@ function slotCellProps(
 		role: 'gridcell',
 		...GRID_CELL_PROPS,
 		onMouseDown: (event: MouseEvent<HTMLTableCellElement>) => {
-			if (focusGridOnPress(event)) session.seat(col)
+			if (focusGridOnPress(event)) session.seat(col, fromInteractiveContent(event.target))
 		},
 	}
 }

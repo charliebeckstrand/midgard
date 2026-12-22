@@ -1,6 +1,7 @@
 import '../setup/grid-modules'
 import type { ComponentProps } from 'react'
 import { act, createRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { describe, expect, it, vi } from 'vitest'
 import type { GridCellClickContext, GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
@@ -76,6 +77,75 @@ describe('Grid click handlers', () => {
 			expect(grid.querySelectorAll('tbody [tabindex], [data-roving]')).toHaveLength(0)
 		},
 	)
+
+	it('fires for no click in a portal that a cell renders', () => {
+		const onRowClick = vi.fn()
+
+		renderUI(
+			<Grid
+				columns={[
+					{
+						id: 'name',
+						title: 'Name',
+						cell: (row: Row) => (
+							<>
+								{row.name}
+								{createPortal(<p>Panel of {row.name}</p>, document.body)}
+							</>
+						),
+					},
+				]}
+				rows={rows}
+				getKey={getKey}
+				onRowClick={onRowClick}
+			/>,
+		)
+
+		fireEvent.click(screen.getByText('Panel of Alice'))
+
+		expect(onRowClick).not.toHaveBeenCalled()
+
+		fireEvent.click(screen.getByText('Alice'))
+
+		expect(onRowClick).toHaveBeenCalledOnce()
+	})
+
+	it.each([
+		['a summary', <summary key="control">Control</summary>],
+		[
+			'a switch',
+			<span key="control" role="switch" aria-checked="false" tabIndex={0}>
+				Control
+			</span>,
+		],
+		[
+			'an option',
+			<span key="control" role="option" aria-selected="false" tabIndex={0}>
+				Control
+			</span>,
+		],
+		[
+			'an editable text',
+			<span key="control" contentEditable="plaintext-only" suppressContentEditableWarning>
+				Control
+			</span>,
+		],
+	])('does not fire for a click on %s in a cell', (_, control) => {
+		const onRowClick = vi.fn()
+
+		renderUI(
+			<Grid
+				columns={[{ id: 'name', title: 'Name', cell: () => <details>{control}</details> }]}
+				rows={rows.slice(0, 1)}
+				getKey={getKey}
+				onRowClick={onRowClick}
+			/>,
+		)
+
+		fireEvent.click(screen.getByText('Control'))
+
+		expect(onRowClick).not.toHaveBeenCalled()
+	})
 
 	it('turns the cursor on for a virtualized grid', () => {
 		renderUI(

@@ -49,7 +49,7 @@ export type LayerOptions = {
  * stacked surfaces (menu in dialog, dialog over sheet) close one per Escape
  * press or outside press, innermost first. The stack ignores an Escape that a
  * consumer already handled (`preventDefault`), and an Escape that is part of an
- * IME composition.
+ * IME composition. It also ignores an Escape with Ctrl, Meta, or Alt.
  *
  * @remarks
  * The callbacks and the getters are raised through effect events, so a press

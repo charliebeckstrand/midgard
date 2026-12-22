@@ -2,10 +2,11 @@
 
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react'
 import { useCallback } from 'react'
+import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { ownerUnit } from './engine/grid-cell-controls'
 import type { Coord } from './engine/grid-cursor/position'
 import type { SessionMove } from './engine/grid-edit/keys'
-import { claimedBySurface, editorMove, pressOrigin } from './engine/grid-edit/keys'
+import { claimedBySurface, editorMove, inNestedTable, pressOrigin } from './engine/grid-edit/keys'
 import type { GridEditSession } from './engine/grid-edit/session'
 import {
 	findCoord,
@@ -220,38 +221,54 @@ export function useGridEditKeys<T>({
 	)
 
 	// Escape anywhere in an editing grid abandons its session, so it never reads
-	// as dead while a draft stands. The move keys act only from an open editor
-	// (see `editorMove`). Every key stands down while the press belongs to a
-	// floating surface (see `claimedBySurface`) or to an input method. The first
-	// press closes that surface, and the next reaches the session.
+	// as dead while a draft stands. A press in a row that does not edit thus
+	// abandons the row that the session holds. Escape with Ctrl, Cmd, or Alt is a
+	// shortcut of the browser or of the platform.
+	const abandon = useCallback(
+		(event: ReactKeyboardEvent<HTMLTableElement>, target: GridSessionTarget | null) => {
+			const rowKey = target?.rowKey ?? session.sessionRow()?.rowKey
+
+			if (rowKey == null || !session.openRows().has(rowKey) || hasBrowserModifier(event)) return
+
+			event.preventDefault()
+
+			endSession(rowKey, 'discard')
+		},
+		[session, endSession],
+	)
+
+	// Hands each key press of the table to the session. The move keys act only
+	// from an open editor (see `editorMove`). Every key stands down while the
+	// press belongs to a floating surface (see `claimedBySurface`) or to an input
+	// method. The first press closes that surface, and the next reaches the
+	// session.
 	const sessionKeys = useCallback(
 		(event: ReactKeyboardEvent<HTMLTableElement>) => {
 			// The new-row slot keeps its own keys, and no data session reads them.
 			if (claimedBySurface(event) || readKeyPress(event).composing || newRowKeys(event)) return
 
-			const move = event.key === 'Escape' ? 'abandon' : editorMove(event, cellScoped)
+			const origin = pressOrigin(event) ?? (event.target as Element)
 
-			if (move === null) return
+			// A grid nested in a detail row keeps its own keys.
+			if (inNestedTable(origin, event.currentTarget)) return
 
-			const session = sessionTarget(pressOrigin(event) ?? (event.target as Element))
+			const target = sessionTarget(origin)
 
-			if (session === null) return
-
-			if (move === 'abandon') {
-				event.preventDefault()
-
-				endSession(session.rowKey, 'discard')
+			if (event.key === 'Escape') {
+				abandon(event, target)
 
 				return
 			}
 
-			if (session.columnId === null) return
+			const move = editorMove(event, cellScoped)
+
+			if (move === null || target === null || target.columnId === null) return
 
 			event.preventDefault()
 
-			runMove(move, session.rowKey, session.columnId)
+			runMove(move, target.rowKey, target.columnId)
 		},
-		[cellScoped, endSession, sessionTarget, runMove, newRowKeys],
+		[cellScoped, abandon, sessionTarget, runMove, newRowKeys],
 	)
 
 	return { sessionKeys, sessionTarget }

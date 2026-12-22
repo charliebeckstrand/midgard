@@ -95,7 +95,7 @@ export function bridgeCellActivate<T>(
  * two must agree. They use the same guard, the same `value` accessor, and the
  * same payload. A
  * coordinate the engine cannot resolve (a row or column that moved out from under
- * it) yields `null` and the caller stays quiet.
+ * it) yields `null`, and it names no cell.
  *
  * @internal
  */

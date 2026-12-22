@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { isComposing } from '../../utilities/is-composing'
 import { lastInput } from '../../utilities/last-input'
+import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { tooltipBody } from './tooltip-body-loader'
 import { isReferenceDisabled, observeReferenceDisabled } from './tooltip-reference-disabled'
 
@@ -254,7 +255,9 @@ function listenForIntent(
 	// As the Escape of `useFloatingDismissal`: the key dismisses the tooltip
 	// that focus or a click opens, and focus that stays does not open it again.
 	const onKeyDown = (event: KeyboardEvent) => {
-		if (event.key !== 'Escape' || event.defaultPrevented || isComposing(event)) return
+		if (event.key !== 'Escape' || hasBrowserModifier(event)) return
+
+		if (event.defaultPrevented || isComposing(event)) return
 
 		intent.focus = null
 

@@ -75,6 +75,25 @@ export function stageEmptyRefusals(
 }
 
 /**
+ * Drops the errors of the last add from the drafts of `entry` with no value,
+ * and gives whether it dropped one. Such a draft does not go in the next add,
+ * so the settle of that add does not reach its error. @internal
+ */
+export function clearEmptyRefusals(entry: NewRowEntry): boolean {
+	let cleared = false
+
+	for (const draft of entry.drafts?.values() ?? []) {
+		if (draft.error === undefined || !isBlankDraft(draft.value)) continue
+
+		draft.error = undefined
+
+		cleared = true
+	}
+
+	return cleared
+}
+
+/**
  * Stages the values of a refused add again, with the errors. A refusal can
  * name a cell with no value, such as a required field. That cell gets an
  * empty draft that carries the error (see {@link stageEmptyRefusals}). @internal
