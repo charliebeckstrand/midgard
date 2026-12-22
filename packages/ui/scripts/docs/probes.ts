@@ -31,6 +31,11 @@ export const HYDRATED = `Object.keys(document.querySelector('h1') ?? {}).some((k
  * {@link HYDRATED} is `true` earlier: on a loaded machine, the content stayed
  * as the prerendered markup for seconds after it, and a tab panel still had
  * the `tabindex` of the server.
+ *
+ * On a page that the docs server rendered with picks, the server writes the
+ * link (`scripts/docs/picks.ts`). There, the expression tells nothing of the
+ * hydration, so a check waits for a result of the hydrated page, such as a
+ * field that opens.
  */
 export const STYLED = `document.querySelector('link[rel="stylesheet"][data-precedence]:not([href*="/assets/critical-"])')?.sheet != null`
 
