@@ -345,22 +345,3 @@ export function buildColumnFilters<T>(args: {
 		requestOpen: args.requestOpen,
 	}
 }
-
-/**
- * Whether a filterable column shows its filter button. It shows when the grid
- * has data, or (even with an empty view) when this column carries an active
- * filter. A filter that emptied the grid can therefore still be reached and
- * cleared.
- *
- * @internal
- */
-export function showsFilterButton(
-	filter: GridColumnFilter,
-	columnId: string | number,
-	interactive: boolean,
-	filterQuery: QueryGroup | undefined,
-): boolean {
-	if (!filter.canFilter(columnId)) return false
-
-	return interactive || (filterQuery !== undefined && isQueryActive(filterQuery))
-}

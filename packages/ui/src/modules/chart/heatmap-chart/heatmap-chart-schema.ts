@@ -191,11 +191,11 @@ export type HeatmapChartProps<T = never> = AccessibleName &
 		 * The cross-filter hook the cartesian charts' `onCategoryClick` is, in the
 		 * address space a heatmap has. A cell is named by a pair and not by one id,
 		 * so this does not take the module's shared `ChartItemClick`. Setting it
-		 * makes the plot interactive on its own, where the pointer layer otherwise
-		 * mounts only for a tooltip. On a touch screen, a tap fires it on either
-		 * trigger. A touch opens no readout. On the keyboard, Enter and Space on the
-		 * plot fire it for the cell under the cursor. Space then does not scroll the
-		 * page.
+		 * makes the plot interactive on its own. The pointer layer otherwise mounts
+		 * only for a tooltip, or for a menu that reads the mark. On a touch screen, a
+		 * tap fires it on either trigger. A touch opens no readout. On the keyboard,
+		 * Enter and Space on the plot fire it for the cell under the cursor. Space
+		 * then does not scroll the page.
 		 */
 		onCellClick?: (
 			cell: { x: string; y: string },

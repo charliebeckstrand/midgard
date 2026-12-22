@@ -150,6 +150,8 @@ type GridColumnFilterButtonProps = {
 	 * step with what's actually applied.
 	 */
 	query: QueryGroup | undefined
+	/** Whether the resting button shows. It is false on a grid with no rows. An applied filter shows its button in each case. */
+	interactive: boolean
 }
 
 /**
@@ -167,9 +169,17 @@ type GridColumnFilterButtonProps = {
  * without stepping through the sheet. The button reads accent from the applied
  * query, not the draft.
  *
+ * It stays mounted while the grid has no rows, so an open sheet keeps its draft
+ * when a refetch clears the rows.
+ *
  * @internal
  */
-export function GridColumnFilterButton({ column, filter, query }: GridColumnFilterButtonProps) {
+export function GridColumnFilterButton({
+	column,
+	filter,
+	query,
+	interactive,
+}: GridColumnFilterButtonProps) {
 	const intl = useIntl()
 
 	// The facets the sheet offers, which the grid computes from its rows as the
@@ -214,8 +224,8 @@ export function GridColumnFilterButton({ column, filter, query }: GridColumnFilt
 	// The `'menu'` affordance opens this column's sheet from the context menu (there
 	// is no resting header funnel to click). The effect runs only on a fresh
 	// request for this column, so a query change can't clobber an edit in flight. The
-	// open consumes the request. A button that unmounts with its sheet open, as when
-	// the rows go for a refetch, thus does not open the sheet as it mounts again.
+	// open consumes the request, so a button that mounts again does not open the
+	// sheet again.
 	const onOpenRequest = useEffectEvent(() => {
 		openSheet()
 
@@ -262,7 +272,7 @@ export function GridColumnFilterButton({ column, filter, query }: GridColumnFilt
 	// is applied: an active filter turns the trigger into the edit/clear menu below
 	// either way, and the sheet renders regardless, so the menu can open it under
 	// both affordances.
-	const showRestingFunnel = filter.affordance !== 'menu' || !column.sortable
+	const showRestingFunnel = interactive && (filter.affordance !== 'menu' || !column.sortable)
 
 	// Apply and Clear swap the resting funnel for the menu trigger, or back. The
 	// sheet and the menu return focus to the trigger that opened them, which is
@@ -298,17 +308,6 @@ export function GridColumnFilterButton({ column, filter, query }: GridColumnFilt
 		if (triggerRef.current) focusFromInput(triggerRef.current)
 		else focusHeader(headerRef.current)
 	}, [active])
-
-	// A Clear that hides the whole button runs no effect above. The cleanup runs
-	// before the trigger leaves the document, so focus moves before it falls.
-	useLayoutEffect(
-		() => () => {
-			if (refocusRef.current !== false) return
-
-			if (lacksFocus(pressedRef.current, headerRef.current)) focusHeader(headerRef.current)
-		},
-		[],
-	)
 
 	const label = columnLabel(column)
 

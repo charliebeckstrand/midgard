@@ -26,7 +26,7 @@ import {
 	seatPointStyle,
 	seatRows,
 } from '../engine/chart-geometry/seat'
-import { ChartHitArea } from '../engine/chart-hit-area'
+import { ChartHitArea, readsPointer } from '../engine/chart-hit-area'
 import { ChartHole } from '../engine/chart-hole'
 import { stackedLegendRows } from '../engine/chart-legend/fit-rules'
 import { ChartLegend } from '../engine/chart-legend/legend'
@@ -37,6 +37,7 @@ import type { ChartMarkRef } from '../engine/context'
 import { useChartFullscreen } from '../engine/context'
 import type { ChartBaseProps, ChartReadout } from '../engine/types'
 import { useChartFrameSizing } from '../engine/use-chart-frame-sizing'
+import { useChartMenuReadsMark } from '../engine/use-chart-menu'
 import { markTargetAt } from '../engine/use-chart-pointer'
 import { sectorLegendItems, sliceShares } from '../sector-chart/sector-chart-frame'
 import { SeatChartMajority } from './seat-chart-majority'
@@ -220,6 +221,8 @@ export function SeatChart(props: SeatChartProps) {
 	const resolvedLegend = resolveLegend(legend)
 
 	const { show: showTooltip, trigger } = resolveTooltip(tooltip)
+
+	const menuReadsMark = useChartMenuReadsMark(props.contextMenu)
 
 	const stableGroups = useStableValue(groups, sameFieldElements)
 
@@ -434,7 +437,7 @@ export function SeatChart(props: SeatChartProps) {
 
 			{mark && <SeatChartMajority mark={mark} fit={fit} label={markLabel} />}
 
-			{showTooltip && total > 0 && (
+			{readsPointer({ tooltip: showTooltip, menu: menuReadsMark }) && total > 0 && (
 				<ChartHitArea
 					plot={{ x: 0, y: 0, width: frame.width, height: frame.height }}
 					resolve={groupAt}

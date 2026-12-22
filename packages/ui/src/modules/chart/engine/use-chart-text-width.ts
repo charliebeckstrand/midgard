@@ -3,6 +3,7 @@
 import type { RefObject } from 'react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getOrCompute } from '../../../utilities/get-or-compute'
+import { observeResizeBeforePaint } from '../../../utilities/observe-resize-before-paint'
 import { textExtent } from '../../../utilities/text-extent'
 import type { ChartTextMeasure, ChartTextStyle, TextFit } from './chart-text-width'
 import { ELLIPSIS, estimateTextFit, graphemeEnds, tableTextFit } from './chart-text-width'
@@ -179,7 +180,8 @@ type Measure = {
  * the chart renders, whatever font the page sets. A text wider than
  * `maxWidth` is cut to fit with an {@link ELLIPSIS}. The probe is out of flow
  * and invisible, and it is removed before the function returns. Returns `null`
- * where the DOM has no SVG text layout.
+ * where the DOM has no SVG text layout. A host with no layout, as in a hidden
+ * panel, gives `null` too, because each text there measures zero.
  *
  * @internal
  */
@@ -215,12 +217,18 @@ function measureTexts(
 
 	host.append(svg)
 
+	const ellipsis = ellipsisNode.getComputedTextLength()
+
+	if (ellipsis === 0) {
+		svg.remove()
+
+		return null
+	}
+
 	// The box, not the advance: the glyphs can paint about 1 px past the advance,
 	// and a label that fits to the frame edge clips by that much. One layout serves
 	// every read, because no read writes to the DOM.
 	const boxes = nodes.map(([text, node]) => [text, node, node.getBBox().width] as const)
-
-	const ellipsis = ellipsisNode.getComputedTextLength()
 
 	const widths = new Map(boxes.map(([text, , width]) => [text, width]))
 
@@ -253,6 +261,68 @@ type Measured = {
 	widths: ReadonlyMap<string, number>
 	maxWidth: number
 	cuts: ReadonlyMap<string, TextFit>
+}
+
+/**
+ * What `measured` holds for the labels of `className` in the room `maxWidth`. The
+ * check and the widths of another class do not apply. The cuts for another room
+ * do not either.
+ *
+ * @internal
+ */
+function measureFor(measured: Measured, className: string, maxWidth: number): Measured {
+	if (measured.className !== className) {
+		return { className, tableAgrees: null, widths: NO_WIDTHS, maxWidth, cuts: NO_CUTS }
+	}
+
+	return measured.maxWidth === maxWidth ? measured : { ...measured, maxWidth, cuts: NO_CUTS }
+}
+
+/**
+ * Checks the table, and measures each of `texts` that `held` does not give yet.
+ * Returns the measures with the new ones added, or `held` itself where nothing
+ * changes. Returns `null` where the host gives no measure, so that the table and
+ * the estimates stand for now.
+ *
+ * @internal
+ */
+function measureHeld(
+	host: Element,
+	texts: readonly string[],
+	style: ChartTextStyle,
+	held: Measured,
+): Measured | null {
+	const { className, widths, maxWidth, cuts } = held
+
+	const agrees = measureAgreement(host, style)
+
+	if (agrees === null) return null
+
+	// A text needs the DOM when the table does not give it, and when its whole
+	// width is unknown, or it is wider than the room and has no cut for it yet.
+	const missing = texts.filter((text) => {
+		if (agrees && textExtent(text, style.face)) return false
+
+		const width = widths.get(text)
+
+		return width === undefined || (width > maxWidth && !cuts.has(text))
+	})
+
+	// A new room that every text fits needs no cut.
+	if (missing.length === 0) {
+		return agrees === held.tableAgrees ? held : { ...held, tableAgrees: agrees }
+	}
+
+	const next = measureTexts(host, className, missing, maxWidth)
+
+	return (
+		next && {
+			...held,
+			tableAgrees: agrees,
+			widths: new Map([...widths, ...next.widths]),
+			cuts: new Map([...cuts, ...next.cuts]),
+		}
+	)
 }
 
 const NO_WIDTHS: ReadonlyMap<string, number> = new Map()
@@ -317,7 +387,8 @@ function measuredCut(
  * instance lets go of its DOM widths, and the next measure checks the table
  * again, because the widths change with the font and with the rules of the
  * class. A label width does not depend on the layout, so a measurement cannot
- * feed back into the layout that reads it.
+ * feed back into the layout that reads it. A host with no layout, as in a hidden
+ * panel, gives no measure, and the instance measures when the host gets a size.
  * @param texts - Every label that the chart can draw. Order and duplicates do
  * not matter.
  * @param style - The classes of the drawn label, so that a DOM probe sets the
@@ -346,18 +417,17 @@ export function useChartTextWidth(
 		cuts: NO_CUTS,
 	})
 
-	const sameClass = measured.className === className
+	// One object for each state, class, and room. The effect below reads it, and so
+	// runs once for each.
+	const held = useMemo(
+		() => measureFor(measured, className, maxWidth),
+		[measured, className, maxWidth],
+	)
 
-	// A check of another class does not apply, so the class waits for its own check.
-	const tableAgrees = sameClass ? measured.tableAgrees : null
+	const { widths, cuts } = held
 
 	// The table holds until a check finds that it does not.
-	const useTable = tableAgrees !== false
-
-	// Widths from other classes do not apply, and cuts for another room do not either.
-	const widths = sameClass ? measured.widths : NO_WIDTHS
-
-	const cuts = widths !== NO_WIDTHS && measured.maxWidth === maxWidth ? measured.cuts : NO_CUTS
+	const useTable = held.tableAgrees !== false
 
 	// A key, so that an equal list in a new array does not measure again.
 	const key = [...new Set(texts)].filter(Boolean).join('\u0000')
@@ -367,33 +437,27 @@ export function useChartTextWidth(
 
 		if (!host || key === '') return
 
-		// Where the DOM has no SVG text layout, or the host has no layout, the table stands.
-		const agrees = measureAgreement(host, style) ?? true
+		const measure = () => measureHeld(host, key.split('\u0000'), style, held)
 
-		// A text needs the DOM when the table does not give it, and when its whole
-		// width is unknown, or it is wider than the room and has no cut for it yet.
-		const missing = key.split('\u0000').filter((text) => {
-			if (agrees && textExtent(text, style.face)) return false
+		// The clear of a font or a stylesheet wins over a measure from before it.
+		const commit = (next: Measured) => setMeasured((prev) => (prev === measured ? next : prev))
 
-			const width = widths.get(text)
+		const next = measure()
 
-			return width === undefined || (width > maxWidth && !cuts.has(text))
+		if (next !== null) {
+			if (next !== held) commit(next)
+
+			return
+		}
+
+		// A host in a hidden panel has no layout. Its size changes when the panel
+		// shows, and the instance then measures before the paint.
+		return observeResizeBeforePaint(host, () => {
+			const shown = measure()
+
+			return shown === null || shown === held ? undefined : () => commit(shown)
 		})
-
-		const next = missing.length > 0 ? measureTexts(host, className, missing, maxWidth) : null
-
-		// A new room that every text fits needs no cut, and a DOM with no text
-		// layout gives no widths, so neither renders again.
-		if (!next && agrees === tableAgrees) return
-
-		setMeasured({
-			className,
-			tableAgrees: agrees,
-			widths: next ? new Map([...widths, ...next.widths]) : widths,
-			maxWidth,
-			cuts: next ? new Map([...cuts, ...next.cuts]) : cuts,
-		})
-	}, [key, style, className, maxWidth, tableAgrees, widths, cuts])
+	}, [key, style, held, measured])
 
 	// A web font or a stylesheet that loads later changes the widths, so the
 	// instance measures again, and checks the table again. A page can load the

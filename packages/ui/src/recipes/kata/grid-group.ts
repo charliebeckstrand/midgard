@@ -119,14 +119,17 @@ export const k = defineKata({
 					},
 				},
 				row: {
-					// One column row: the drag grip and the visibility checkbox + label, in
-					// a line. An editor with no grips has the move menu at the end. The row
-					// keeps the height of an icon button with and without one, and takes
-					// the coarse floor.
+					// One column row: the drag grip, the visibility checkbox + label, and the
+					// pin menu, in a line. An editor with no grips has the move menu before
+					// the pin menu. The row keeps the height of an icon button with and
+					// without one, and takes the coarse floor.
 					base: [flex.row, dan.gap.scale.sm, dan.size.button.row, touch.pitchRow],
 					slots: {
+						// The move menu of an editor with no grips. Its hit area stops at the pin
+						// menu beside it.
+						menu: dan.gap.touch.x.sm,
 						// The checkbox Control grows to fill the row, up to its right edge or
-						// to the move menu.
+						// to the menus.
 						control: 'grow',
 						// The dragged row's overlay clone: an opaque, rounded, shadowed surface so it
 						// reads as lifted above the dialog while it tracks the pointer. The source row

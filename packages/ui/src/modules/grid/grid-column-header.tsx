@@ -23,7 +23,6 @@ import { fitHeaderProps } from './engine/grid-sizing/fit-styles'
 import type { GridSortState } from './engine/grid-sort/state'
 import { ariaSortValue } from './engine/grid-sort/state'
 import type { GridColumnFilter } from './engine/grid-table/filter-view'
-import { showsFilterButton } from './engine/grid-table/filter-view'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import type { GridColumnResizeActions } from './engine/grid-table/resize-view'
 import { GridColumnFilterButton } from './grid-column-filter-button'
@@ -182,8 +181,13 @@ function headerAffordances({
 	return (
 		<>
 			<GridGroupByButton column={column} />
-			{filter && showsFilterButton(filter, column.id, interactive, filterQuery) && (
-				<GridColumnFilterButton column={column} filter={filter} query={filterQuery} />
+			{filter?.canFilter(column.id) && (
+				<GridColumnFilterButton
+					column={column}
+					filter={filter}
+					query={filterQuery}
+					interactive={interactive}
+				/>
 			)}
 		</>
 	)

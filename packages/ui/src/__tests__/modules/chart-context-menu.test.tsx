@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type {
+	ChartContextMenuOptions,
 	ChartContextMenuTarget,
 	ChartHeaderActionsProps,
 	ChoroplethChartSeries,
@@ -12,6 +13,8 @@ import {
 	HeatmapChart,
 	LineChart,
 	PieChart,
+	ScatterChart,
+	SeatChart,
 } from '../../modules/chart'
 import { readoutToCsv } from '../../modules/chart/engine/chart-export'
 import { Dashboard, DashboardTile } from '../../modules/dashboard'
@@ -431,6 +434,151 @@ describe('Chart context menu', () => {
 			fireEvent.contextMenu(getSlot(container, 'chart-header'))
 
 			expect(items).toHaveBeenLastCalledWith({ index: null, label: null })
+		})
+
+		it.each([
+			[
+				'a bar chart',
+				(contextMenu: ChartContextMenuOptions) => (
+					<BarChart
+						aria-label="Revenue"
+						data={data}
+						series={[...series]}
+						width={400}
+						tooltip={false}
+						contextMenu={contextMenu}
+					/>
+				),
+				'Q2',
+			],
+			[
+				'a heatmap',
+				(contextMenu: ChartContextMenuOptions) => (
+					<HeatmapChart
+						aria-label="Revenue"
+						data={data.map((row) => ({ ...row, kind: 'All' }))}
+						series={[
+							{
+								xKey: 'quarter',
+								yKey: 'kind',
+								colorKey: 'revenue',
+								colorRange: ['#ffffff', '#000000'],
+							},
+						]}
+						width={400}
+						tooltip={false}
+						contextMenu={contextMenu}
+					/>
+				),
+				'Q2, All',
+			],
+		])('targets the mark of %s with the tooltip off', (_, chart, label) => {
+			const items = drillItems()
+
+			const { container } = renderUI(chart({ items }))
+
+			const hit = getSlot(container, 'chart-hit')
+
+			fireEvent.contextMenu(hit, { clientX: 280, clientY: 100 })
+
+			expect(items).toHaveBeenLastCalledWith(expect.objectContaining({ label }))
+
+			fireEvent.pointerMove(hit, { clientX: 280, clientY: 100 })
+
+			expect(bySlot(container, 'tooltip-content')).toBeNull()
+		})
+
+		it.each([
+			[
+				'a scatter',
+				(contextMenu: ChartContextMenuOptions) => (
+					<ScatterChart
+						aria-label="Revenue"
+						data={[{ x: 1, y: 100 }]}
+						series={[{ xKey: 'x', yKey: 'y', yName: 'Revenue' }]}
+						width={400}
+						tooltip={false}
+						contextMenu={contextMenu}
+					/>
+				),
+				'chart-scatter-discs',
+				'1',
+			],
+			[
+				'a seat chart',
+				(contextMenu: ChartContextMenuOptions) => (
+					<SeatChart
+						aria-label="Seats"
+						groups={[{ label: 'North', seats: 9, color: 'blue' }]}
+						width={400}
+						tooltip={false}
+						contextMenu={contextMenu}
+					/>
+				),
+				'chart-seat-group',
+				'North',
+			],
+		])('targets the disc of %s with the tooltip off', (_, chart, discs, label) => {
+			const items = drillItems()
+
+			const { container } = renderUI(chart({ items }))
+
+			const hit = getSlot(container, 'chart-hit')
+
+			const path = present(container.querySelector(`[data-slot="${discs}"]`), 'discs')
+
+			// Each disc is a subfigure that opens at its left edge.
+			const [, x, y] = /M([\d.-]+)[ ,]([\d.-]+)/.exec(path.getAttribute('d') ?? '') ?? []
+
+			// jsdom boxes sit at 0, so a client point is an offset from the hit corner.
+			fireEvent.contextMenu(hit, {
+				clientX: Number(x) - Number(hit.getAttribute('x')),
+				clientY: Number(y) - Number(hit.getAttribute('y')),
+			})
+
+			expect(items).toHaveBeenLastCalledWith({ index: 0, label })
+		})
+
+		it('targets the mark under the keyboard cursor with the tooltip off', () => {
+			const items = drillItems()
+
+			const { container } = renderUI(
+				<BarChart
+					aria-label="Revenue by quarter"
+					data={data}
+					series={[...series]}
+					width={400}
+					tooltip={false}
+					contextMenu={{ items }}
+				/>,
+			)
+
+			const plot = getSlot(container, 'chart-plot')
+
+			expect(plot).toHaveAttribute('tabindex', '0')
+
+			fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+			fireEvent.contextMenu(plot)
+
+			expect(items).toHaveBeenLastCalledWith({ index: 0, label: 'Q1' })
+		})
+
+		it('takes no pointer and no tab stop with the tooltip off and a plain menu', () => {
+			const { container } = renderUI(
+				<BarChart
+					aria-label="Revenue by quarter"
+					data={data}
+					series={[...series]}
+					width={400}
+					tooltip={false}
+					contextMenu={{ items: [{ key: 'open', label: 'Open', onAction: noop }] }}
+				/>,
+			)
+
+			expect(bySlot(container, 'chart-hit')).toBeNull()
+
+			expect(getSlot(container, 'chart-plot')).not.toHaveAttribute('tabindex')
 		})
 
 		it('targets the column under its own point on a chart that snaps', () => {

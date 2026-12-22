@@ -1,13 +1,13 @@
 import { BarChart } from 'ui/modules/chart'
 import { Text } from 'ui/text'
-import { PointerHint } from '../../../kit/pointer-hint.tsx'
 import { months } from './data.ts'
 
 export default function TooltipTrigger() {
 	return (
 		<>
-			<Text tone="muted">
-				<PointerHint mouseText="Click a bar" touchText="Tap a bar" />
+			{/* A touch opens no readout, so the hint is for a mouse alone. */}
+			<Text tone="muted" className="pointer-coarse:hidden">
+				Click a bar
 			</Text>
 			<BarChart
 				aria-label="Revenue and costs by month"

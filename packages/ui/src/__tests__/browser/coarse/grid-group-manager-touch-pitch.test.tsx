@@ -9,34 +9,44 @@ import { frames, present, renderUI, screen } from '../../helpers'
  * 44 px. The rows have no gap, so a hit area stops at the edge of its row.
  */
 describe('group editor hit areas on a touch screen (real browser)', () => {
-	it('keeps the hit areas of the grips of two adjacent rows apart', async () => {
-		renderUI(
-			<GridGroupManager
-				groups={[{ id: 'one', title: 'One', columns: ['first', 'last'] }]}
-				onGroupsChange={() => {}}
-				columns={[
-					{ id: 'first', title: 'First' },
-					{ id: 'last', title: 'Last' },
-				]}
-				matches={() => true}
-				hidden={new Set()}
-				onToggle={() => {}}
-				order={['first', 'last']}
-				onOrderChange={() => {}}
-				reorderable
-			/>,
-		)
+	// An editor with no grips has the move menu beside the pin menu.
+	it.each([true, false])(
+		'keeps the hit areas of a row, and of two adjacent rows, apart, with reorderable %s',
+		async (reorderable) => {
+			renderUI(
+				<GridGroupManager
+					groups={[
+						{ id: 'one', title: 'One', columns: ['first', 'last'] },
+						{ id: 'two', title: 'Two', columns: [] },
+					]}
+					onGroupsChange={() => {}}
+					columns={[
+						{ id: 'first', title: 'First' },
+						{ id: 'last', title: 'Last' },
+					]}
+					matches={() => true}
+					hidden={new Set()}
+					onToggle={() => {}}
+					onPinChange={() => {}}
+					order={['first', 'last']}
+					onOrderChange={() => {}}
+					reorderable={reorderable}
+				/>,
+			)
 
-		await frames()
+			await frames()
 
-		const area = (name: string) =>
-			present(
-				screen.getByRole('button', { name }).querySelector('[data-slot=touch-target]'),
-				`the hit area of ${name}`,
-			).getBoundingClientRect()
+			const area = (name: string) =>
+				present(
+					screen.getByRole('button', { name }).querySelector('[data-slot=touch-target]'),
+					`the hit area of ${name}`,
+				).getBoundingClientRect()
 
-		expect(area('Move First').bottom).toBeLessThanOrEqual(area('Move Last').top + 0.5)
-	})
+			expect(area('Move First').bottom).toBeLessThanOrEqual(area('Move Last').top + 0.5)
+
+			expect(area('Move First').right).toBeLessThanOrEqual(area('Pin First').left + 1)
+		},
+	)
 })
 
 /**

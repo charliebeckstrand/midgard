@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { readoutToCsv } from '../../modules/chart/engine/chart-export'
+import { readoutCell } from '../../modules/chart/engine/chart-series'
 
 /**
  * The CSV export writes the same category × series grid as the hidden data
@@ -17,6 +18,22 @@ describe('readoutToCsv grid', () => {
 		})
 
 		expect(csv.split('\r\n')).toEqual([',Revenue,Margin', 'Q1,10,4', 'Q2,20,', 'Q3,30,'])
+	})
+
+	it('writes an empty cell for a gap that the table shows as a dash', () => {
+		const csv = readoutToCsv({
+			categories: ['Q1', 'Q2'],
+			rows: [
+				{
+					label: 'Revenue',
+					swatchClass: '',
+					swatch: 'rect',
+					values: [readoutCell(10, String), readoutCell(null, String)],
+				},
+			],
+		})
+
+		expect(csv.split('\r\n')).toEqual([',Revenue', 'Q1,10', 'Q2,'])
 	})
 
 	it('writes the corner of the readout into the first header cell', () => {
