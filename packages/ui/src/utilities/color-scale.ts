@@ -14,6 +14,7 @@
  * color, `hsl(…)`, or `var(…)`.
  */
 
+import { bisect } from './bisect'
 import { clamp } from './clamp'
 
 import { readColor } from './contrast'
@@ -248,18 +249,7 @@ function sortedThresholds(sorted: number[], count: number): number[] {
  * @internal
  */
 function firstIndex(sorted: number[], test: (value: number) => boolean): number {
-	let low = 0
-
-	let high = sorted.length
-
-	while (low < high) {
-		const middle = (low + high) >> 1
-
-		if (test(sorted[middle] as number)) high = middle
-		else low = middle + 1
-	}
-
-	return low
+	return bisect(-1, sorted.length, (index) => test(sorted[index] as number))
 }
 
 /**

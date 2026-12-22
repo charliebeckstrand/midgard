@@ -350,6 +350,10 @@ describe('findStepWidth', () => {
 		expect(findStepWidth((width) => width < 312.9)).toBe(313)
 	})
 
+	it('gives the first width when no width is spark', () => {
+		expect(findStepWidth(() => false)).toBe(1)
+	})
+
 	it('gives undefined when each width is spark', () => {
 		expect(findStepWidth(() => true)).toBeUndefined()
 	})

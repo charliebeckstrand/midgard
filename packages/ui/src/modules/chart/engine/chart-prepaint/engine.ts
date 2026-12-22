@@ -21,6 +21,7 @@
  * Kept React-free, so the search and the fit are testable in isolation.
  */
 
+import { bisect } from '../../../../utilities/bisect'
 import { clamp } from '../../../../utilities/clamp'
 import { isRecord } from '../../../../utilities/is-record'
 
@@ -159,29 +160,21 @@ export function prepaintBreaks(
 			continue
 		}
 
-		// `low` has the old key and `high` has a new one: the change is in `(low, high]`.
-		let low = prevWidth
+		const oldKey = prevKey
 
-		let high = width
+		const change = bisect(prevWidth, width, (middle) => keyAt(middle) !== oldKey)
 
-		while (high - low > 1) {
-			const middle = Math.floor((low + high) / 2)
-
-			if (keyAt(middle) === prevKey) low = middle
-			else high = middle
-		}
-
-		breaks.push(high)
+		breaks.push(change)
 
 		if (breaks.length > limit) break
 
-		// A second change can sit between `high` and `width`, so the search goes on
-		// from `high`.
-		prevWidth = high
+		// A second change can sit between `change` and `width`, so the search goes on
+		// from `change`.
+		prevWidth = change
 
-		prevKey = keyAt(high)
+		prevKey = keyAt(change)
 
-		width = high + 1
+		width = change + 1
 	}
 
 	return breaks
@@ -423,21 +416,12 @@ function runFits<Part extends PrepaintPart>(
 			break
 		}
 
-		// `low` does not hold and `high` holds: the fit starts in `(low, high]`.
-		let low = floor
+		// The fit does not hold at `floor`, and it holds at `end`.
+		const start = bisect(floor, end, (width) => fitHolds(source, fit, width))
 
-		let high = end
+		fits.unshift({ from: start, scene: fit.scene })
 
-		while (high - low > 1) {
-			const middle = Math.floor((low + high) / 2)
-
-			if (fitHolds(source, fit, middle)) high = middle
-			else low = middle
-		}
-
-		fits.unshift({ from: high, scene: fit.scene })
-
-		end = low
+		end = start - 1
 	}
 
 	const [first] = fits
