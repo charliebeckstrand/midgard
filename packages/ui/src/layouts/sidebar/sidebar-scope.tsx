@@ -169,12 +169,13 @@ export function SidebarLayoutFloating({ children }: SidebarLayoutCopyProps) {
 
 	const peek = useCallback(() => setFloatingOpen(true), [setFloatingOpen])
 
-	// The peek closes when a hovering pointer leaves it. A finger fires
-	// `pointerleave` as it lifts, so a touch peek stays open for the tap inside it,
-	// and a tap outside the non-modal sheet closes it.
+	// The peek closes when the mouse leaves it. A finger fires `pointerleave` as it
+	// lifts, and so does a pen that has no hover. The peek of a touch or a pen thus
+	// stays open for the tap inside it, and a tap outside the non-modal sheet
+	// closes it.
 	const closeOnLeave = useCallback(
 		(event: PointerEvent) => {
-			if (event.pointerType !== 'touch') setFloatingOpen(false)
+			if (event.pointerType !== 'touch' && event.pointerType !== 'pen') setFloatingOpen(false)
 		},
 		[setFloatingOpen],
 	)
@@ -194,7 +195,7 @@ export function SidebarLayoutFloating({ children }: SidebarLayoutCopyProps) {
 					modal={false}
 					backdrop
 					aria-label={intl.formatMessage(messages.navigation)}
-					// The peek closes when the pointer leaves, or on a tap outside it, so it has
+					// The peek closes when the mouse leaves, or on a tap outside it, so it has
 					// no Close row.
 					footer={false}
 					className={slots.sheet}
