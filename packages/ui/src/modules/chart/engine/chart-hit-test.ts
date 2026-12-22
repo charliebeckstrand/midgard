@@ -308,9 +308,39 @@ export function nearestSeriesArea(
 }
 
 /**
+ * The series of the nearest lone point within {@link THIN_MARK_CATCH} of the
+ * pointer, or `null` with none. A lone point is a run of one point.
+ *
+ * @internal
+ */
+function lonePointAt(seriesRuns: Vec[][][], x: number, y: number): number | null {
+	let nearest: number | null = null
+
+	let best = THIN_MARK_CATCH * THIN_MARK_CATCH
+
+	seriesRuns.forEach((runs, series) => {
+		for (const run of runs) {
+			if (run.length !== 1) continue
+
+			const distance = runDistanceSquared(run, x, y)
+
+			if (distance <= best) {
+				best = distance
+
+				nearest = series
+			}
+		}
+	})
+
+	return nearest
+}
+
+/**
  * The wash that the pointer sits in ({@link nearestSeriesArea}), as the mark of
  * its whole series. `list` gives the washes in their draw order, and each entry
- * gives the own index of its series.
+ * gives the own index of its series. A point between two gaps draws a dot and no
+ * wash, so off every wash the nearest such dot in reach ({@link lonePointAt})
+ * gives the series.
  *
  * @internal
  */
@@ -323,7 +353,7 @@ export function washMarkAt(
 ): ChartMarkRef | null {
 	const traces = list.map((entry) => entry.geometry.trace())
 
-	const within = nearestSeriesArea(traces, base, x, y, stacked)
+	const within = nearestSeriesArea(traces, base, x, y, stacked) ?? lonePointAt(traces, x, y)
 
 	return within === null ? null : { series: list[within]?.index ?? within, datum: null }
 }
