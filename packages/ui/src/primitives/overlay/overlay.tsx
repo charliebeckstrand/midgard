@@ -21,6 +21,7 @@ import { useInitialFocus } from '../focus/use-initial-focus'
 import * as m from '../motion/motion-elements'
 import { PortalSurfaceContext } from '../portal/context'
 import { Portal } from '../portal/portal'
+import { usePortalNestedOpen } from '../portal/use-portal-nested-open'
 import { useOverlayAbsorb } from './use-overlay-absorb'
 import { useOverlayContainer } from './use-overlay-container'
 import { useOverlayKeyboard } from './use-overlay-keyboard'
@@ -168,6 +169,7 @@ export type OverlayProps = {
  * An overlay that opens in the content of another overlay is a part of that
  * overlay. A press in it is not outside the other overlay, so a Dialog that
  * opens from a non-modal Sheet does not close the Sheet, and the Dialog stays.
+ * When the other overlay closes, the overlay closes with it.
  *
  * A closed overlay is `inert` for its exit animation, so it takes no press and
  * no key. The body stays locked until the exit completes. A modal overlay
@@ -176,7 +178,9 @@ export type OverlayProps = {
  * still scrolls. A modal overlay seals the page only while it is open, so the
  * page is in the accessibility tree for the exit. A modal overlay returns the
  * focus to the trigger when it closes, and the trigger takes no Enter and no
- * Space until the exit completes or the overlay opens again. While a modal overlay is open, the focus stays in it when its
+ * Space until the exit completes or the overlay opens again. A trigger in a
+ * Popover gets the focus when the exit completes, because the Popover is hidden
+ * until then. While a modal overlay is open, the focus stays in it when its
  * focused element unmounts.
  *
  * The portal carries the density scope and the direction of the place that
@@ -208,7 +212,7 @@ export type OverlayProps = {
  * @internal
  */
 export function Overlay({
-	open,
+	open: openProp,
 	onOpenChange,
 	onCloseComplete,
 	dismissOnBackdrop = true,
@@ -224,6 +228,8 @@ export function Overlay({
 	ref,
 	...props
 }: OverlayProps) {
+	const open = usePortalNestedOpen(openProp)
+
 	// The overlay places itself with CSS, so it takes the root context, which
 	// has the open state and the elements that the focus manager reads, and no
 	// position engine.
@@ -248,22 +254,6 @@ export function Overlay({
 
 	// An overlay that opens in the content counts as a part of this one.
 	const getNode = useCallback(() => containerRef.current, [])
-
-	// The element that had the focus as the overlay opened. The portal mounts the
-	// panel in a later commit. Thus the effect reads the focus before a field with
-	// `autoFocus` in the panel takes it. The hydration render of an overlay that
-	// the server painted open is the exception: its panel mounts in place.
-	const openerRef = useRef<Element | null>(null)
-
-	useLayoutEffect(() => {
-		if (open) openerRef.current = document.activeElement
-	}, [open])
-
-	const getOpener = useCallback(() => {
-		const active = document.activeElement
-
-		return containerRef.current?.contains(active) ? openerRef.current : active
-	}, [])
 
 	// Whether the overlay is on screen: open, or closed and in its exit. The
 	// scroll lock holds until the exit completes. A release during the exit
@@ -475,7 +465,6 @@ export function Overlay({
 					context={context}
 					floating={floating}
 					returnFocusTo={returnFocusTo}
-					getOpener={getOpener}
 				>
 					{panel}
 				</OverlayFocus>
@@ -576,7 +565,6 @@ function OverlayFocus({
 	context,
 	floating,
 	returnFocusTo,
-	getOpener,
 	children,
 }: {
 	/** The box that the overlay covers, or none for the viewport. */
@@ -587,8 +575,6 @@ function OverlayFocus({
 	/** The panel of the overlay, the floating element of `context`. */
 	floating: HTMLElement | null
 	returnFocusTo: RefObject<HTMLElement | null> | undefined
-	/** Gives the element that had the focus as the overlay opened. */
-	getOpener: () => Element | null
 	children: ReactElement
 }) {
 	// An overlay fixed to the viewport seals the whole page. The focus guards
@@ -616,7 +602,7 @@ function OverlayFocus({
 
 	useFocusKeep(present ? floating : null, { returnsFocus: true })
 
-	useFocusReturn(returnFocusTo, getOpener)
+	useFocusReturn(returnFocusTo)
 
 	return (
 		<FocusManager
