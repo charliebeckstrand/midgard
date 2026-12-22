@@ -2433,7 +2433,7 @@
 	},
 	"ui.sidebar.closeNavigation": {
 		"defaultMessage": "Close navigation",
-		"description": "The name of the button that closes the navigation drawer of a narrow page."
+		"description": "The name of the button that closes the navigation panel over the page: the drawer of a narrow page, or the sheet that a button opens on a wide page."
 	},
 	"ui.sidebar.label": {
 		"defaultMessage": "Sidebar",
@@ -2441,7 +2441,7 @@
 	},
 	"ui.sidebarLayout.navigation": {
 		"defaultMessage": "Navigation",
-		"description": "The name of the panel that shows the navigation over the page: the drawer of a narrow page, and the sheet that a pointer opens at the edge of a wide page."
+		"description": "The name of the panel that shows the navigation over the page: the drawer of a narrow page, and the sheet at the edge of a wide page that hides its sidebar. It also names the region of the page that holds the button that opens that sheet."
 	},
 	"ui.sidebarLayout.navigationBar": {
 		"defaultMessage": "Navigation bar",
@@ -2449,7 +2449,7 @@
 	},
 	"ui.sidebarLayout.openNavigation": {
 		"defaultMessage": "Open navigation",
-		"description": "The name of the menu button that opens the navigation of a narrow page."
+		"description": "The name of the button that opens the navigation: the menu button of a narrow page, and the button that a wide page with a hidden sidebar shows while it has the focus."
 	},
 	"ui.signaturePad.clear": {
 		"defaultMessage": "Clear signature",

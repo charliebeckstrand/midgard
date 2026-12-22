@@ -114,7 +114,10 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
  * the navbar, and the actions of the header each show in one layout only. When
  * one of them hides with the focus in it, the focus moves to the main landmark,
  * as a skip does, so the next Tab does not start at the top of the page. The
- * panel also hides when the setting changes to `offcanvas`. When the layout
+ * panel also hides when the setting changes to `offcanvas`. While it is
+ * offcanvas, an "Open navigation" button is after the skip link in the tab order
+ * and shows only while it has the focus. It opens the floating sheet as a modal
+ * dialog, so a keyboard gets to the sidebar without ⌘B. When the layout
  * becomes inline with the drawer open, the focus moves to the first control of
  * the panel, or of the content while the sidebar is offcanvas.
  *
@@ -149,10 +152,11 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
  *
  * Its padding and the width of its inline panel follow the nearest density
  * scope. The floating sheet has the width of the panel at each step. The
- * floating sidebar is non-modal, so its peek never steals focus or locks body
+ * peek of a pointer is non-modal, so it never steals focus or locks body
  * scroll, but `backdrop` still dims the page behind it. The sheet closes when
- * the layout at the viewport becomes the drawer. The drawer and the floating
- * sheet have the name "Navigation".
+ * the layout at the viewport becomes the drawer. The drawer, the floating
+ * sheet, and the region of the "Open navigation" button have the name
+ * "Navigation".
  *
  * The panel, the drawer, and the floating sheet each hold a copy of `sidebar`.
  * While the panel does not show, its copy rests in a hidden `Activity`: it
@@ -197,11 +201,11 @@ export function SidebarLayout({
 		<LayoutOffcanvas layout={layoutProp} onOpenChange={onOpenChange}>
 			<SidebarLayoutScope {...props} className={cn(slots.base, className)}>
 				<LayoutBarsScope stickyBars={stickyHeader}>
-					{/* The hot zone, the floating sheet, and its buffer. The hot zone takes no
-				    focus, so the skip link after it is first in the tab order. */}
-					<SidebarLayoutFloating>{sidebar}</SidebarLayoutFloating>
-
+					{/* First in the tab order. */}
 					<SidebarLayoutSkipLink />
+
+					{/* The button, the hot zone, the floating sheet, and its buffer. */}
+					<SidebarLayoutFloating>{sidebar}</SidebarLayoutFloating>
 
 					{/* Inline sidebar when locked. It hides while offcanvas. */}
 					<SidebarLayoutPanel>{sidebar}</SidebarLayoutPanel>

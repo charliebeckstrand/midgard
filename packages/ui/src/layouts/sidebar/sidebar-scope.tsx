@@ -6,10 +6,11 @@ import type { ComponentProps, PointerEvent, ReactNode, RefObject } from 'react'
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { KeybindingFilter } from 'tinykeys'
 import { defaultKeybindingsHandlerIgnore } from 'tinykeys'
+import { ButtonReveal } from '../../components/button/button-reveal'
 import { ButtonSkip } from '../../components/button/button-skip'
 import { DrawerPanel, DrawerTrigger } from '../../components/drawer'
 import { IconButton } from '../../components/icon-button'
-import { Sheet, SheetPanel } from '../../components/sheet'
+import { Sheet, SheetPanel, SheetTrigger } from '../../components/sheet'
 import { useKeybindings } from '../../hooks/use-keybindings'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { useStoredChoice } from '../../hooks/use-stored-choice'
@@ -41,12 +42,13 @@ const messages = defineMessages({
 		id: 'ui.sidebarLayout.navigation',
 		defaultMessage: 'Navigation',
 		description:
-			'The name of the panel that shows the navigation over the page: the drawer of a narrow page, and the sheet that a pointer opens at the edge of a wide page.',
+			'The name of the panel that shows the navigation over the page: the drawer of a narrow page, and the sheet at the edge of a wide page that hides its sidebar. It also names the region of the page that holds the button that opens that sheet.',
 	},
 	openNavigation: {
 		id: 'ui.sidebarLayout.openNavigation',
 		defaultMessage: 'Open navigation',
-		description: 'The name of the menu button that opens the navigation of a narrow page.',
+		description:
+			'The name of the button that opens the navigation: the menu button of a narrow page, and the button that a wide page with a hidden sidebar shows while it has the focus.',
 	},
 })
 
@@ -104,8 +106,8 @@ export function SidebarLayoutScope(props: SidebarLayoutScopeProps) {
 
 	const [prevMode, setPrevMode] = useState(mode)
 
-	// Resets the floating sheet to closed when the sidebar mode changes. The
-	// sheet opens only from the hot zone, which shows only while offcanvas.
+	// Resets the floating sheet to closed when the sidebar mode changes. The hot
+	// zone and the button that open the sheet show only while offcanvas.
 	if (prevMode !== mode) {
 		setPrevMode(mode)
 
@@ -163,19 +165,70 @@ export type SidebarLayoutCopyProps = {
 
 /**
  * The floating sidebar of the inline layout while the sidebar is offcanvas: the
- * hot zone at the start edge, the sheet that it opens, and the buffer beside
- * the sheet. The sheet holds a copy of the sidebar.
+ * "Open navigation" button, the hot zone at the start edge, the sheet that each
+ * one opens, and the buffer beside the sheet. The sheet holds a copy of the
+ * sidebar.
+ *
+ * The hot zone takes only a pointer, so the button is the way in for a
+ * keyboard (WCAG 2.1.1). It shows only while it has the focus, as the skip link
+ * before it does. It is in a region named "Navigation", so each control of the
+ * page is in a landmark.
+ *
+ * The sheet that the hot zone opens is a peek: it is not modal, and it closes
+ * when the pointer leaves it. The sheet that the button opens is modal, so it
+ * takes the focus. Escape, a press outside it, its close button, or a
+ * navigation item closes it.
  *
  * @internal
  */
 export function SidebarLayoutFloating({ children }: SidebarLayoutCopyProps) {
-	const { layout, floatingOpen, setFloatingOpen, shared } = useSidebarLayoutScope()
+	const { inline } = useLayoutOffcanvas()
+
+	const { layout, locked, floatingOpen, setFloatingOpen, shared, mainRef, panelRef } =
+		useSidebarLayoutScope()
 
 	const intl = useIntl()
 
 	const slots = k({ layout }).floating
 
-	const peek = useCallback(() => setFloatingOpen(true), [setFloatingOpen])
+	// Whether the button opened the sheet. It stays through the exit, so the
+	// sheet is modal until it is out of the page and gives the focus back.
+	const [modal, setModal] = useState(false)
+
+	const peek = useCallback(() => {
+		if (!floatingOpen) setModal(false)
+
+		setFloatingOpen(true)
+	}, [floatingOpen, setFloatingOpen])
+
+	// The press opens the sheet itself. The root reports no change when a peek is
+	// open, and the press then makes the peek modal.
+	const openModal = useCallback(() => {
+		setModal(true)
+
+		setFloatingOpen(true)
+	}, [setFloatingOpen])
+
+	const offcanvas = useMemo(
+		() => (modal ? { close: () => setFloatingOpen(false), inline: true } : null),
+		[modal, setFloatingOpen],
+	)
+
+	const buttonRef = useRef<HTMLButtonElement>(null)
+
+	const shown = inline && !locked
+
+	// The button hides with the focus on it after ⌘B, or when the layout becomes
+	// the drawer.
+	useFocusToMain(buttonRef, shown)
+
+	// The sheet also closes when the button hides. The focus then goes to the
+	// inline panel, or to the content of the drawer layout.
+	const returnRef = useRef<HTMLElement | null>(null)
+
+	useLayoutEffect(() => {
+		returnRef.current = shown ? null : (inline ? panelRef : mainRef).current
+	}, [shown, inline, mainRef, panelRef])
 
 	// The peek closes when a hovering pointer leaves it. A finger fires
 	// `pointerleave` as it lifts, so a touch peek stays open for the tap inside it,
@@ -192,36 +245,49 @@ export function SidebarLayoutFloating({ children }: SidebarLayoutCopyProps) {
 	)
 
 	return (
-		<>
+		<Sheet open={floatingOpen} onOpenChange={setFloatingOpen}>
+			<Landmark as="section" label={messages.navigation} hidden={!shown}>
+				<SheetTrigger>
+					<ButtonReveal ref={buttonRef} onClick={openModal}>
+						{intl.formatMessage(messages.openNavigation)}
+					</ButtonReveal>
+				</SheetTrigger>
+			</Landmark>
+
 			{/* Hot zone to peek the floating sidebar. It shows only while offcanvas,
 			    and it takes no focus. */}
 			<div aria-hidden className={slots.peek} onPointerEnter={peek} />
 
 			{/* Non-modal so the hover-revealed peek doesn't steal focus or lock body
 			    scroll, but `backdrop` still blurs and dims the page behind it. */}
-			<Sheet open={floatingOpen} onOpenChange={setFloatingOpen}>
-				<SheetPanel
-					side="start"
-					width="fit"
-					modal={false}
-					backdrop
-					aria-label={intl.formatMessage(messages.navigation)}
-					// The peek closes when the pointer leaves, or on a tap outside it, so it has
-					// no Close row.
-					footer={false}
-					className={slots.sheet}
-				>
-					<div className={slots.body} onPointerEnter={peek} onPointerLeave={closeOnLeave}>
+			<SheetPanel
+				side="start"
+				width="fit"
+				modal={modal}
+				backdrop
+				returnFocusTo={returnRef}
+				aria-label={intl.formatMessage(messages.navigation)}
+				// The peek closes when the pointer leaves, or on a tap outside it, so it has
+				// no Close row. In the modal sheet, the close of `SidebarHeader` shows.
+				footer={false}
+				className={slots.sheet}
+			>
+				<OffcanvasContext value={offcanvas}>
+					<div
+						className={slots.body}
+						onPointerEnter={peek}
+						onPointerLeave={modal ? undefined : closeOnLeave}
+					>
 						<SharedCurrentContext value={shared}>{children}</SharedCurrentContext>
 					</div>
-				</SheetPanel>
-			</Sheet>
+				</OffcanvasContext>
+			</SheetPanel>
 
 			{/* Buffer beside the floating sidebar; keeps it open while the pointer lingers
 			    within 40px. It goes through the same portal as the sheet, which carries the
 			    density scope that sets the width of the sheet, so it starts at the far edge
 			    of the sheet at each step. */}
-			<Portal open={floatingOpen}>
+			<Portal open={floatingOpen && !modal}>
 				<div
 					aria-hidden
 					className={slots.buffer}
@@ -229,7 +295,7 @@ export function SidebarLayoutFloating({ children }: SidebarLayoutCopyProps) {
 					onPointerLeave={closeOnLeave}
 				/>
 			</Portal>
-		</>
+		</Sheet>
 	)
 }
 

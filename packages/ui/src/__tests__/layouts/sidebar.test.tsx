@@ -18,10 +18,14 @@ import {
 	readDensityStep,
 	renderUI,
 	screen,
+	within,
 } from '../helpers'
 
 /** The inline desktop panel (`data-slot="sidebar-panel"`), which takes the width of the sidebar. */
 const DESKTOP_PANEL = '[data-slot="sidebar-panel"]'
+
+/** The hot zone at the start edge, which opens the floating sheet under a pointer. */
+const HOT_ZONE = '[data-slot="sidebar-layout"] > [aria-hidden="true"]'
 
 /** The start-edge buffer of the floating sheet. */
 const BUFFER = `[class~="${dan.size.sidebar.edge}"]`
@@ -298,7 +302,7 @@ describe('SidebarLayout', () => {
 			</SidebarLayout>,
 		)
 
-		const hotZone = container.querySelector('[aria-hidden]')
+		const hotZone = container.querySelector(HOT_ZONE)
 
 		if (!hotZone) throw new Error('hot zone missing')
 
@@ -380,10 +384,7 @@ describe('SidebarLayout', () => {
 		// The class of the root selects the sidebar, so the first paint is correct.
 		expect(container.querySelector(DESKTOP_PANEL)).toHaveClass('sidebar-offcanvas:hidden')
 
-		expect(container.querySelector('[aria-hidden="true"]')).toHaveClass(
-			'hidden',
-			'lg:sidebar-offcanvas:block',
-		)
+		expect(container.querySelector(HOT_ZONE)).toHaveClass('hidden', 'lg:sidebar-offcanvas:block')
 	})
 })
 
@@ -533,10 +534,7 @@ describe('SidebarLayout offcanvas mode', () => {
 
 	/** Moves the pointer into the hot zone of `container`, which opens the peek. */
 	function openPeek(container: HTMLElement, init?: PointerEventInit) {
-		fireEvent.pointerEnter(
-			present(container.querySelector('[aria-hidden="true"]'), '[aria-hidden="true"]'),
-			init,
-		)
+		fireEvent.pointerEnter(present(container.querySelector(HOT_ZONE), HOT_ZONE), init)
 	}
 
 	it('opens the floating sheet on pointer enter of the hot zone', () => {
@@ -567,6 +565,23 @@ describe('SidebarLayout offcanvas mode', () => {
 		fireEvent.pointerLeave(inner)
 
 		expect(inSheet('floating-sidebar')).toBeNull()
+
+		expect(document.body.querySelector(BUFFER)).not.toBeInTheDocument()
+	})
+
+	// A pointer that leaves the buffer closes the peek, and it must not close the
+	// modal sheet that the button opens.
+	it('renders no buffer beside the modal sheet of the "Open navigation" button', () => {
+		writeChoice(SIDEBAR, 'offcanvas')
+
+		renderFloating()
+
+		// jsdom applies no CSS, so the menu button of the drawer layout shows too.
+		const region = screen.getByRole('region', { name: 'Navigation' })
+
+		fireEvent.click(within(region).getByRole('button', { name: 'Open navigation' }))
+
+		expect(inSheet('floating-sidebar')).toBeInTheDocument()
 
 		expect(document.body.querySelector(BUFFER)).not.toBeInTheDocument()
 	})

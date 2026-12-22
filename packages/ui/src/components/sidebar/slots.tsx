@@ -16,7 +16,8 @@ const messages = defineMessages({
 	closeNavigation: {
 		id: 'ui.sidebar.closeNavigation',
 		defaultMessage: 'Close navigation',
-		description: 'The name of the button that closes the navigation drawer of a narrow page.',
+		description:
+			'The name of the button that closes the navigation panel over the page: the drawer of a narrow page, or the sheet that a button opens on a wide page.',
 	},
 })
 
@@ -30,9 +31,9 @@ export type SidebarBodyProps = ComponentProps<'div'>
 export type SidebarFooterProps = ComponentProps<'div'>
 
 /**
- * Top region of a `Sidebar` for brand or affordances. Inside an offcanvas
- * drawer it auto-appends a close button wired to the drawer's dismiss. The
- * button is named "Close navigation", in the language of the reader.
+ * Top region of a `Sidebar` for brand or affordances. Inside an offcanvas,
+ * such as the drawer of a `SidebarLayout`, it adds a close button that closes
+ * the offcanvas. The button is named "Close navigation", in the language of the reader.
  */
 export function SidebarHeader({ className, children, ...props }: SidebarHeaderProps) {
 	const offcanvas = use(OffcanvasContext)
