@@ -3,7 +3,7 @@
 import { createContext } from '../../core/create-context'
 import type { OffcanvasLayout } from '../../utilities/offcanvas-layout'
 import type { Responsive } from '../../utilities/responsive'
-import type { LayoutBars } from './use-layout-bars'
+import type { LayoutBars } from './layout-bars'
 
 /** The state of a `LayoutOffcanvas`, which its parts read. @internal */
 export type LayoutOffcanvasContextValue = {

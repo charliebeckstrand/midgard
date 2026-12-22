@@ -145,7 +145,7 @@ const content = [
 // out of its element, so the ring of the first element of the body is in
 // that margin. The layer and the fill of a header with `stickyHeader` paint in
 // its border box only, so they do not cover the ring in either layout. The
-// scroll padding of the page counts the margin (`useLayoutBars`), so an
+// scroll padding of the page counts the margin (`layoutBars`), so an
 // element that scrolls into view stops with its ring in the margin too.
 const header = [flex.row, 'shrink-0', space.shell.header]
 

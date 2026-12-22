@@ -98,4 +98,37 @@ describe('fit drawer height (real browser)', () => {
 
 		await waitFor(() => expect(getComputedStyle(panel).borderTopLeftRadius).toBe('0px'))
 	})
+
+	// The mark of the fit goes with the fit, and the mark that a fixed height
+	// renders stays.
+	it.each([
+		{ height: 'half', square: false },
+		{ height: 'auto', square: false },
+		{ height: 'full', square: true },
+	] as const)(
+		'leaves the square corners of a tall fit to height="$height"',
+		async ({ height, square }) => {
+			const content = <div style={{ height: window.innerHeight + 400 }} />
+
+			const drawer = (value: 'fit' | typeof height) => (
+				<Drawer open onOpenChange={() => {}}>
+					<DrawerPanel height={value} aria-label="Tall">
+						<DrawerBody>{content}</DrawerBody>
+					</DrawerPanel>
+				</Drawer>
+			)
+
+			const { rerender } = renderUI(drawer('fit'))
+
+			const panel = getSlot(document.body, 'drawer')
+
+			await waitFor(() => expect(panel).toHaveAttribute('data-full'))
+
+			rerender(drawer(height))
+
+			await frames()
+
+			expect(panel.hasAttribute('data-full')).toBe(square)
+		},
+	)
 })
