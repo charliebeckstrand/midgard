@@ -54,10 +54,20 @@ function LongListbox({ height }: { height: number }) {
 	)
 }
 
-function LongCombobox({ height }: { height: number }) {
+function LongCombobox({
+	height,
+	selected = SELECTED,
+}: {
+	height: number
+	selected?: number | null
+}) {
 	return (
-		<Combobox<number> defaultValue={SELECTED} aria-label="Pick" displayValue={String}>
-			<ComboboxOptions items={ITEMS} getKey={(item) => String(item.id)} isSelected={isSelected}>
+		<Combobox<number> defaultValue={selected ?? undefined} aria-label="Pick" displayValue={String}>
+			<ComboboxOptions
+				items={ITEMS}
+				getKey={(item) => String(item.id)}
+				isSelected={(item) => item.id === selected}
+			>
 				{(item) => (
 					<ComboboxOption value={item.id} style={{ height, minHeight: 0 }}>
 						<ComboboxLabel>{item.label}</ComboboxLabel>
@@ -86,6 +96,21 @@ function expectSelectedInView() {
 
 	// The rows around it render, so the window followed the scroll.
 	expect(optionByKey(String(SELECTED - 1))).not.toBeNull()
+}
+
+/** Opens the menu with a press, closes it, and opens it again with ArrowDown. Gives the input. */
+async function openByArrowKey() {
+	const input = screen.getByRole('combobox')
+
+	await userEvent.click(input)
+
+	await userEvent.keyboard('{Escape}')
+
+	await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+
+	await userEvent.keyboard('{ArrowDown}')
+
+	return input
 }
 
 describe('A long option list opens at its selection (real browser)', () => {
@@ -155,15 +180,7 @@ describe('A long option list opens at its selection (real browser)', () => {
 	it('puts the highlight of a Combobox on the selection at an arrow-key open', async () => {
 		renderUI(<LongCombobox height={36} />)
 
-		const input = screen.getByRole('combobox')
-
-		await userEvent.click(input)
-
-		await userEvent.keyboard('{Escape}')
-
-		await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
-
-		await userEvent.keyboard('{ArrowDown}')
+		const input = await openByArrowKey()
 
 		await waitFor(() =>
 			expect(optionKey(input.getAttribute('aria-activedescendant'))).toBe(String(SELECTED)),
@@ -172,5 +189,45 @@ describe('A long option list opens at its selection (real browser)', () => {
 		await waitFor(expectSelectedInView)
 
 		expect(optionByKey(String(SELECTED))).toHaveAttribute('data-active')
+	})
+
+	it('leaves the highlight empty at an arrow-key open with nothing selected', async () => {
+		renderUI(<LongCombobox height={36} selected={null} />)
+
+		const input = await openByArrowKey()
+
+		await waitFor(() => expect(optionByKey('0')).not.toBeNull())
+
+		await frames()
+
+		expect(input).not.toHaveAttribute('aria-activedescendant')
+
+		await userEvent.keyboard('{ArrowDown}')
+
+		await waitFor(() => expect(optionKey(input.getAttribute('aria-activedescendant'))).toBe('0'))
+	})
+
+	it('keeps a multiple Combobox at its selection at an arrow-key open', async () => {
+		renderUI(
+			<Combobox<number> multiple defaultValue={[SELECTED]} aria-label="Pick">
+				<ComboboxOptions items={ITEMS} getKey={(item) => String(item.id)} isSelected={isSelected}>
+					{(item) => (
+						<ComboboxOption value={item.id}>
+							<ComboboxLabel>{item.label}</ComboboxLabel>
+						</ComboboxOption>
+					)}
+				</ComboboxOptions>
+			</Combobox>,
+		)
+
+		const input = await openByArrowKey()
+
+		await waitFor(expectSelectedInView)
+
+		await frames()
+
+		expectSelectedInView()
+
+		expect(input).not.toHaveAttribute('aria-activedescendant')
 	})
 })

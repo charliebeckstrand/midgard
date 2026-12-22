@@ -1258,15 +1258,26 @@ describe('Combobox active-descendant keyboard model', () => {
 // source takes the place of the one that `VirtualOptions` registers, so no
 // virtualizer runs (CONVENTIONS §10.3).
 describe('highlightSelection', () => {
-	function seat(isDisabled: (index: number) => boolean) {
+	function seat(selectedKey?: string) {
 		const node = attach(document.createElement('div'))
+
+		if (selectedKey !== undefined) {
+			const option = document.createElement('div')
+
+			option.id = selectedKey
+
+			option.role = 'option'
+
+			option.dataset.selected = ''
+
+			node.append(option)
+		}
 
 		const input = attach(document.createElement('input'))
 
 		const source: VirtualItemSource = {
 			count: 3,
 			getKey: (index) => `seat-${index}`,
-			isDisabled,
 			scrollToIndex: vi.fn(),
 		}
 
@@ -1275,15 +1286,15 @@ describe('highlightSelection', () => {
 		return input
 	}
 
-	// Enter clicks the seated row, and a disabled option drops the click.
-	it('seats the first enabled index of a source', () => {
-		const input = seat((index) => index === 0)
+	it('seats the selected index of a source', () => {
+		const input = seat('seat-1')
 
 		expect(input).toHaveAttribute('aria-activedescendant', 'seat-1')
 	})
 
-	it('seats no index when the source holds no enabled index', () => {
-		const input = seat(() => true)
+	// As in a short list: Enter then picks nothing that the reader did not reach.
+	it('seats no index when the source holds no selected option', () => {
+		const input = seat()
 
 		expect(input).not.toHaveAttribute('aria-activedescendant')
 	})
@@ -2083,7 +2094,7 @@ describe('Combobox with a registered source', () => {
 		await waitFor(() => expect(input).toHaveAttribute('aria-activedescendant', 'row-1'))
 	})
 
-	it('puts the highlight on the first row of a source for more than one value', async () => {
+	it('leaves the highlight of a source empty for more than one value at an arrow-key open', async () => {
 		renderUI(
 			<Combobox<string> multiple defaultValue={['v1']} aria-label="Rows">
 				<WindowStandIn count={5} />
@@ -2097,6 +2108,13 @@ describe('Combobox with a registered source', () => {
 		await user.click(input)
 
 		await user.keyboard('{Escape}{ArrowDown}')
+
+		await screen.findByRole('listbox')
+
+		expect(input).not.toHaveAttribute('aria-activedescendant')
+
+		// The next ArrowDown thus enters the list at its first row.
+		await user.keyboard('{ArrowDown}')
 
 		await waitFor(() => expect(input).toHaveAttribute('aria-activedescendant', 'row-0'))
 

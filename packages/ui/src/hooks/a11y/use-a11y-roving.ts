@@ -442,10 +442,8 @@ function seededSourceIndex(source: VirtualItemSource): number {
  * The index that {@link seedVirtualTopMatch} seats under `source` on a device
  * with hover: the first index that `isDisabled` does not mark. It is -1 when
  * `source` holds no enabled item.
- *
- * @internal
  */
-export function virtualTopMatchIndex(source: VirtualItemSource): number {
+function virtualTopMatchIndex(source: VirtualItemSource): number {
 	for (let index = 0; index < source.count; index++) {
 		if (!source.isDisabled?.(index)) return index
 	}

@@ -13,6 +13,7 @@ import type {
 } from 'react'
 import { useCallback, useRef } from 'react'
 import { isComposing } from '../../utilities/is-composing'
+import { isWindowBlur } from '../../utilities/is-window-blur'
 import { enterKeepsSelection, selectSoleOption } from './combobox-utilities'
 
 type ComboboxInputParams<T> = {
@@ -97,7 +98,8 @@ function arrowOpensClosedMenu(event: KeyboardEvent<HTMLInputElement>): boolean {
  *
  * An arrow key at the text edge opens the menu, as the focus and chevron paths
  * do (APG editable combobox). The root then seats the highlight on any current
- * selection, else a second press highlights the first option. `preventDefault`
+ * selection. Else the next ArrowDown highlights the first option, and the next
+ * ArrowUp the last one. `preventDefault`
  * holds the caret, as roving navigation does. Each other key stays with the
  * textbox.
  */
@@ -253,7 +255,7 @@ export function useComboboxInput<T>({
 			// The window lost the focus, as at a change of the browser tab. The input
 			// stays the active element, so the reader did not leave it: the query and
 			// the menu stay.
-			windowBlurredRef.current = document.activeElement === event.currentTarget
+			windowBlurredRef.current = isWindowBlur(event)
 
 			if (!windowBlurredRef.current) close()
 		},
