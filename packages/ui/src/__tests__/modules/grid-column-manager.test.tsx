@@ -81,6 +81,24 @@ describe('GridColumnManager', () => {
 		expect(texts.indexOf('Role')).toBeLessThan(texts.indexOf('Email'))
 	})
 
+	it('follows a stored order and a hidden set that hold a number id as text', () => {
+		renderUI(
+			<GridColumnManager
+				columns={[
+					{ id: 1, title: 'One' },
+					{ id: 2, title: 'Two' },
+					{ id: 3, title: 'Three' },
+				]}
+				order={['3', '1', '2']}
+				hidden={new Set(['1'])}
+			/>,
+		)
+
+		expect(labels()).toEqual(['Three', 'One', 'Two'])
+
+		expect(screen.getByRole('checkbox', { name: 'Show One' })).toBeUnchecked()
+	})
+
 	it('keeps each column when it reorders under a partial stored order', () => {
 		const onOrderChange = vi.fn()
 

@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import { useControllable } from '../../hooks/use-controllable'
+import { declaredColumnIds } from './engine/grid-column/ids'
 import { EMPTY_SET } from './engine/grid-constants'
 import { completeColumnOrder } from './engine/grid-reorder-compute'
 
@@ -39,7 +40,8 @@ export function isColumnShown(
  * Controllable column order + hidden-set state shared by the data table and
  * the standalone column manager. Owns the default-order derivation (the
  * columns' own order), the two `useControllable` bindings with their
- * undefined-coalescing, and the id → column lookup map.
+ * undefined-coalescing, and the id → column lookup map. The two bindings read
+ * with each id as its column declares it (see {@link declaredColumnIds}).
  *
  * @returns `order` (the resolved id list, completed with each column id it lacks), `setOrder`, `hidden` (resolved id set),
  * `setHidden`, and `byId` (id → column map). The setters are the raw
@@ -74,11 +76,19 @@ export function useGridColumnVisibility<T extends ColumnLike>({
 	// Each walk of the order (a manager drop, a group-editor drop, a header drag)
 	// keeps only the ids that it holds, so the order is completed once here.
 	const completeOrder = useMemo(
-		() => completeColumnOrder(resolvedOrder, columns),
+		() => completeColumnOrder(declaredColumnIds(resolvedOrder, columns), columns),
 		[resolvedOrder, columns],
 	)
 
+	const declaredHidden = useMemo(() => {
+		const ids = [...resolvedHidden]
+
+		const declared = declaredColumnIds(ids, columns)
+
+		return declared === ids ? resolvedHidden : new Set(declared)
+	}, [resolvedHidden, columns])
+
 	const byId = useMemo(() => new Map(columns.map((col) => [col.id, col])), [columns])
 
-	return { order: completeOrder, setOrder, hidden: resolvedHidden, setHidden, byId }
+	return { order: completeOrder, setOrder, hidden: declaredHidden, setHidden, byId }
 }
