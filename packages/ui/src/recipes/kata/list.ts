@@ -3,12 +3,11 @@
  * `variant` and `orientation` axes. The `item` row and its `content` column
  * share the `interactive`, `lifted`, and `stretched` axes. `rail` is the scroll
  * container of a horizontal list, and `handle`, `label`, and
- * `description` are the parts of a row. `skeleton` is the form of the `ListSkeleton` rows, and
- * `instant` is the move of a row under reduced motion.
+ * `description` are the parts of a row. `skeleton` is the form of the `ListSkeleton` rows.
  */
 import type { VariantProps } from '../../core/recipe'
 import { defineKata, mode } from '../../core/recipe'
-import { dan, hannou, iro, ji, kasane, kokkaku, narabi, omote, sen, ugoki } from '../kiso'
+import { dan, hannou, iro, ji, kasane, kokkaku, narabi, omote, sen } from '../kiso'
 
 const { cursor, disabled, grab, tint } = hannou
 const { on, text } = iro
@@ -289,8 +288,6 @@ export const k = defineKata(
 	},
 	{
 		skeleton: kokkaku.list,
-		// The move of a row under reduced motion: the row lands at once.
-		instant: ugoki.instant,
 	},
 )
 

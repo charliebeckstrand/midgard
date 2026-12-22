@@ -63,7 +63,7 @@ const pickerGrid = [
  * while its mark travels and stay over the surface of the calendar.
  */
 const days = [
-	'group/days col-span-7 grid grid-cols-7 auto-rows-(--ui-calendar-day)',
+	'col-span-7 grid grid-cols-7 auto-rows-(--ui-calendar-day)',
 	'empty:h-[calc(5*var(--ui-calendar-day))]',
 	travel.group,
 	touch.flush.x,

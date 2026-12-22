@@ -34,7 +34,7 @@ type AppearanceSettingsDialogProps = {
 /**
  * The dialog of `AppearanceSettings`, with the appearance, surfaces, density,
  * motion, and Focus pickers. `AppearanceSettings` loads this module on the
- * first press of its button.
+ * first pointer, focus, or press of its button.
  *
  * The listbox panels portal into a node inside the dialog (through the
  * `portalContainer` of `UIProvider`), not into `document.body`. A modal

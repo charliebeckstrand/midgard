@@ -45,7 +45,7 @@ const variant = {
 
 export const k = {
 	root: [
-		'group/radio-card relative flex items-start gap-3 p-4 text-start',
+		'relative flex items-start gap-3 p-4 text-start',
 		rounded.lg,
 		...border.default,
 		...cursor,

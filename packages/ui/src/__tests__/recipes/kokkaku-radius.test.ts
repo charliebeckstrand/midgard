@@ -26,8 +26,8 @@ describe('kokkaku radius', () => {
 		expect(radius(control.skeleton.base)).toEqual(radius(input().base))
 	})
 
-	it('gives the Previous and Next square and the chart legend the corner of a button', () => {
-		expect(radius(pagination.skeleton.nav)).toEqual(radius(button().base))
+	it('gives the square of a page button and the chart legend the corner of a button', () => {
+		expect(radius(pagination.skeleton.item)).toEqual(radius(button().base))
 
 		expect(radius(chart.skeleton.legend)).toEqual(radius(button().base))
 	})
