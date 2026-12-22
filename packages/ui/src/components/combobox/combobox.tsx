@@ -683,14 +683,14 @@ export function Combobox<T>({
 
 	// A controlled `open` can show the panel past the open guard, so the guard
 	// also blocks the selection: a read-only or disabled combobox never commits.
-	const guardedSelect = useCallback(
-		(next: T) => {
-			if (isLocked()) return
+	// A closed panel stays on the page for its exit, and its options keep the
+	// handlers of the last open render. Thus a stable event reads `open`, so the
+	// second press of a double click does not clear the pick of the first.
+	const guardedSelect = useStableEvent((next: T) => {
+		if (!open || isLocked()) return
 
-			select(next)
-		},
-		[isLocked, select],
-	)
+		select(next)
+	})
 
 	// The input display reads the live `value`; the menu reads `selectionValue`,
 	// which stays frozen until the panel finishes closing.
