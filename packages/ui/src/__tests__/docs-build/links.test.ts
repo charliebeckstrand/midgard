@@ -77,7 +77,7 @@ describe('the links of the docs build', () => {
 
 	it('links an icon of the build from each page', () => {
 		const icons = [...markup.values()].map(
-			(html) => /<link rel="icon"[^>]*?\shref="([^"]*)"/.exec(html)?.[1],
+			(html) => /<link rel="icon" type="image\/svg\+xml" href="([^"]*)"/.exec(html)?.[1],
 		)
 
 		const [icon = ''] = icons
