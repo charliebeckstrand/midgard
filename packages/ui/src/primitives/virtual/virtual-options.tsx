@@ -2,7 +2,17 @@
 
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode, RefObject } from 'react'
-import { Fragment, use, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import {
+	Fragment,
+	use,
+	useCallback,
+	useEffect,
+	useId,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from 'react'
 import { dataAttr } from '../../core/data-attr'
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { useStableEvent } from '../../hooks/use-stable-event'
