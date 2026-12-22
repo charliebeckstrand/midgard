@@ -312,13 +312,14 @@ type FramePolicyInput = SparkSizing & {
 }
 
 /**
- * The policy of a measured frame. The decisions read the box at the floor of
+ * The policy of a frame, from its measured box, or from the box that
+ * {@link boxAt} works out before the measure. The decisions read the box at the floor of
  * the width on the ladder ({@link frameFloor}). A height that follows the
  * width takes its share of the floor box there. A cap does not follow the
  * width, so the floor box keeps a cap that is under the height that the
  * sizing gives the floor. The `fitHeight` is the drawing at the floor: in a
- * stacked figure that carries the ratio, the floor figure less the measured
- * chrome. Thus the label fits do not read the estimate of the chrome. A plot
+ * stacked figure that carries the ratio, the floor figure less the
+ * chrome of the box. Thus the label fits do not read the estimate of the chrome. A plot
  * that shares its box with a side legend reads the spark tier from the floor of
  * that box, which the legend does not change.
  *
@@ -364,7 +365,8 @@ export function framePolicy({
 	}
 
 	// A stacked figure that carries the ratio has the height of the ratio at the
-	// floor, or less where a parent caps it. Before the measure, it has no height.
+	// floor, or less where a parent caps it. A box with no figure height reads the
+	// height of its plot.
 	const floorFigure =
 		aspect !== undefined && containerHeight > 0 ? Math.min(containerHeight, floor / aspect) : 0
 

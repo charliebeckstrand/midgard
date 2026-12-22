@@ -1111,17 +1111,15 @@ export function useChartCartesian<T>(
 	const prepainted = usePrepaint(frame.width, !hydrated && frameAt !== null)
 
 	// A date label draws no text before the hydration, but it takes its room in
-	// the layout, so the plot does not move when the text shows. The server and
-	// the browser can run in two zones. With no zone from the provider, both
-	// read the dates of this layout in UTC, so their markup agrees.
+	// the layout, so the plot does not move when the text shows.
 	const prepaintSource = () => {
 		if (!dated) return source
 
-		const dates = { locale, timeZone: timeZone ?? 'UTC' }
+		const dates = { locale, timeZone }
 
 		const { categories } = resolveCategories(data, xKey, timeAxis, axes.x?.format, dates, times)
 
-		return { ...source, input: { ...source.input, categories, timeZone: dates.timeZone } }
+		return { ...source, input: { ...source.input, categories } }
 	}
 
 	const prepaint =

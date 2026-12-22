@@ -165,33 +165,38 @@ describe('calendar server markup across a zone difference', () => {
 })
 
 describe('chart server markup across a zone difference', () => {
-	// Two hours into each day in UTC is the day before in Los Angeles, and the
-	// first date moves to the year before.
-	const data = Array.from({ length: 4 }, (_, index) => ({
-		day: new Date(Date.UTC(2026, 0, index + 1, 2)),
-		orders: 100 + index * 37,
-	}))
+	const DAYS = [1, 2, 3, 4]
 
-	const chart = {
-		'aria-label': 'Orders',
-		data,
-		series: [{ xKey: 'day' as const, yKey: 'orders' as const }] as [
-			{ xKey: 'day'; yKey: 'orders' },
-		],
+	// The dates that read the same calendar days on the two sides. An instant can
+	// fall on two days, so a page of instants must set the zone.
+	const SHAPES = {
+		'day strings': () => DAYS.map((day) => `2026-01-0${day}`),
+		'wall times': () => DAYS.map((day) => `2026-01-0${day}T09:30`),
+		'dates from local parts': () => DAYS.map((day) => new Date(2026, 0, day)),
 	}
 
-	it.each([
-		['a time axis', () => <LineChart {...chart} axes={{ x: { type: 'time' } }} />],
-		[
-			'a horizontal time axis',
-			() => <BarChart {...chart} orientation="horizontal" axes={{ x: { type: 'time' } }} />,
-		],
-		['date categories', () => <BarChart {...chart} orientation="horizontal" />],
-	])('hydrates %s with no zone from a provider with no mismatch', (_, element) => {
+	const chart = (dates: () => (string | Date)[]) => ({
+		'aria-label': 'Orders',
+		data: dates().map((day, index) => ({ day, orders: 100 + index * 37 })),
+		series: [{ xKey: 'day', yKey: 'orders' }] as [{ xKey: 'day'; yKey: 'orders' }],
+	})
+
+	function expectAgreement(element: () => ReactElement) {
 		const { onRecoverableError, consoleError } = hydrateAcrossRuntimes(element, toLosAngeles)
 
 		expect(onRecoverableError).not.toHaveBeenCalled()
 
 		expect(consoleError).not.toHaveBeenCalled()
+	}
+
+	it.each(Object.entries(SHAPES))(
+		'hydrates horizontal categories of %s with no mismatch',
+		(_, dates) => {
+			expectAgreement(() => <BarChart {...chart(dates)} orientation="horizontal" />)
+		},
+	)
+
+	it.each(Object.entries(SHAPES))('hydrates a time axis of %s with no mismatch', (_, dates) => {
+		expectAgreement(() => <LineChart {...chart(dates)} axes={{ x: { type: 'time' } }} />)
 	})
 })
