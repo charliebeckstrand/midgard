@@ -116,8 +116,8 @@ export function DashboardLayout({
 				gap="md"
 			>
 				{hasContent(filters) && (
-					<LayoutOffcanvas layout={layoutProp} onOpenChange={onOpenChange}>
-						<LayoutOffcanvasDrawer>
+					<LayoutOffcanvas layout={layoutProp}>
+						<LayoutOffcanvasDrawer onOpenChange={onOpenChange}>
 							{/* One filter landmark at each width: the filters in the inline layout,
 							    and the trigger of the drawer in the drawer layout. The trigger is
 							    then in a landmark. */}

@@ -1,5 +1,5 @@
 import { describe, inject, it } from 'vitest'
-import { STYLED } from '../../../scripts/docs/probes'
+import { CONTENT_HYDRATED, STYLED } from '../../../scripts/docs/probes'
 import { launchChromium } from './helpers/chromium'
 
 // A page of the docs scrolls as a page. In print, the panel of `SidebarLayout`
@@ -28,6 +28,8 @@ describe.concurrent('the print of the docs build', () => {
 		await tab.goto(`${origin}${path}`)
 
 		await tab.waitForFunction(STYLED)
+
+		await tab.waitForFunction(CONTENT_HYDRATED)
 
 		// The height of the document in print, at the width of the sheet.
 		await tab.setViewportSize(SHEET)

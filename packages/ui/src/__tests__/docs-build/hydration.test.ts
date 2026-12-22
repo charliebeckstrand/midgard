@@ -1,6 +1,7 @@
 import type { Page } from 'playwright'
 import { describe, expect, inject, it } from 'vitest'
-import { HYDRATED } from '../../../scripts/docs/probes'
+import { CONTENT_HYDRATED, HYDRATED } from '../../../scripts/docs/probes'
+import { deferred } from '../helpers/deferred'
 import { launchChromium } from './helpers/chromium'
 
 // The build renders each page to HTML on the server, and the browser hydrates
@@ -24,6 +25,12 @@ import { launchChromium } from './helpers/chromium'
 // The server sends the HTML of each page in the language of the reader
 // (`scripts/docs/server.ts`), and the page hydrates in that language. So the
 // text of a page in each translated language stays after hydration.
+//
+// Each example of a page hydrates on its own, after the shell
+// (`docs/kit/example/example-island.tsx`). When a context above the examples
+// changes at once after the hydration of the shell, React drops the HTML of
+// each example that waits, and renders all of them again in one long task.
+// React reports no error for it, so a case checks the elements of the HTML.
 
 /** A path with no page. The server sends the not-found page for it, with status 404. */
 const NOT_FOUND = '/no-such-page'
@@ -166,7 +173,9 @@ describe('a prerendered page of the docs build', () => {
 
 		await tab.waitForFunction(HYDRATED)
 
-		// A recoverable error comes after the first commit, so wait for the page to settle.
+		// A recoverable error comes after the first commit, so wait for each example, and for the page to settle.
+		await tab.waitForFunction(CONTENT_HYDRATED)
+
 		await tab.waitForLoadState('networkidle')
 
 		expect(errors).toEqual([])
@@ -191,6 +200,44 @@ describe('a prerendered page of the docs build', () => {
 		})
 
 		expect(await current.jsonValue()).toBe('3')
+	})
+})
+
+describe('the examples of a page', () => {
+	it.each([
+		{ width: 'a phone', viewport: { width: 390, height: 844 } },
+		{ width: 'a desktop', viewport: { width: 1280, height: 800 } },
+	])('keep their HTML through the hydration at the width of $width', async ({ viewport }) => {
+		const tab = await launch({ viewport, locale: 'en-US' })
+
+		// The scripts wait until the case has the elements of the HTML.
+		const scripts = deferred()
+
+		await tab.route(/\.js$/, async (route) => {
+			await scripts.promise
+
+			await route.continue()
+		})
+
+		await tab.goto(`${origin}/modules/chart`, { waitUntil: 'commit' })
+
+		await tab.waitForFunction(() => document.readyState === 'interactive')
+
+		const titles = await tab.locator('[data-slot="example"] h2').elementHandles()
+
+		scripts.resolve()
+
+		await tab.waitForFunction(HYDRATED)
+
+		await tab.waitForFunction(CONTENT_HYDRATED)
+
+		const kept = await Promise.all(
+			titles.map((title) => title.evaluate((element) => element.isConnected)),
+		)
+
+		expect(kept).not.toEqual([])
+
+		expect(kept).not.toContain(false)
 	})
 })
 

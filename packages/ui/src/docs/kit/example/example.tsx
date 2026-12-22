@@ -30,6 +30,7 @@ import { HashAnchor } from '../hash-anchor.tsx'
 import { exampleTitle } from '../names.ts'
 import { useLoadThenOpen } from '../use-load-then-open.ts'
 import { ExampleActions } from './example-actions.tsx'
+import { ExampleIsland } from './example-island.tsx'
 import type { Remount } from './example-remount.tsx'
 import { RemountButton } from './example-remount.tsx'
 import type { ControlledBy } from './use-demo-controls.tsx'
@@ -620,6 +621,25 @@ function FrameHeader({
 	)
 }
 
+type FrameProps = FrameOptions & {
+	meta: ExampleMeta
+	/**
+	 * The content at the end of the line of the title, such as the Reset of a
+	 * playground. The line has the height of the title with the content and
+	 * without it, so the frame does not move.
+	 */
+	titleSuffix?: ReactNode
+	/** The controls on a line under the title, such as the fields of a playground. */
+	actions?: ReactNode
+	/** Writes the code of the block. The block shows the code of the file when it is not given. */
+	print?: (code: ExampleCode) => string
+	/** Shows the Actions under the instance before the first call too, as a Controlled example does. */
+	showActions?: boolean
+	/** The controls that drive the instance, at the start of the header line over it. */
+	controls?: ReactNode
+	children: ReactNode
+}
+
 /**
  * The frame of an example: the title, the instance, and "Show code".
  *
@@ -703,26 +723,7 @@ function FrameHeader({
  * A {@link FrameDefaults} around the frame gives the options that the frame
  * does not set.
  */
-export function ExampleFrame(
-	props: FrameOptions & {
-		meta: ExampleMeta
-		/**
-		 * The content at the end of the line of the title, such as the Reset of a
-		 * playground. The line has the height of the title with the content and
-		 * without it, so the frame does not move.
-		 */
-		titleSuffix?: ReactNode
-		/** The controls on a line under the title, such as the fields of a playground. */
-		actions?: ReactNode
-		/** Writes the code of the block. The block shows the code of the file when it is not given. */
-		print?: (code: ExampleCode) => string
-		/** Shows the Actions under the instance before the first call too, as a Controlled example does. */
-		showActions?: boolean
-		/** The controls that drive the instance, at the start of the header line over it. */
-		controls?: ReactNode
-		children: ReactNode
-	},
-) {
+export function Frame(props: FrameProps) {
 	const {
 		meta,
 		titleSuffix,
@@ -804,7 +805,7 @@ export function ExampleFrame(
 	}
 
 	return (
-		<Stack gap="sm" data-slot="example">
+		<>
 			<Flex gap="md" direction="col" align="start">
 				<div className="relative w-full">
 					<Heading level={2} id={meta.id}>
@@ -906,7 +907,19 @@ export function ExampleFrame(
 				/>
 				{readout && <FrameSize size={readout} />}
 			</div>
-		</Stack>
+		</>
+	)
+}
+
+/**
+ * A {@link Frame} that hydrates on its own ({@link ExampleIsland}). A page
+ * that wraps its example uses it, with the meta of the example ({@link getMeta}).
+ */
+export function ExampleFrame(props: FrameProps) {
+	return (
+		<ExampleIsland>
+			<Frame {...props} />
+		</ExampleIsland>
 	)
 }
 

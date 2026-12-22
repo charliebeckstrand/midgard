@@ -198,7 +198,7 @@ export function SidebarLayout({
 	const slots = k({ layout: withInitial(layoutProp, 'drawer'), stickyHeader })
 
 	return (
-		<LayoutOffcanvas layout={layoutProp} onOpenChange={onOpenChange}>
+		<LayoutOffcanvas layout={layoutProp}>
 			<SidebarLayoutScope {...props} className={cn(slots.base, className)}>
 				<LayoutBarsScope stickyBars={stickyHeader}>
 					{/* First in the tab order. */}
@@ -211,7 +211,7 @@ export function SidebarLayout({
 					<SidebarLayoutPanel>{sidebar}</SidebarLayoutPanel>
 
 					{/* Drawer sidebar. The root holds the drawer and its trigger in the navbar. */}
-					<LayoutOffcanvasDrawer>
+					<LayoutOffcanvasDrawer onOpenChange={onOpenChange}>
 						<SidebarLayoutDrawerPanel>{sidebar}</SidebarLayoutDrawerPanel>
 
 						{/* Navbar of the drawer layout. A named section, so the menu button, the

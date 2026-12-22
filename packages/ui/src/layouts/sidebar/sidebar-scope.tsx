@@ -27,9 +27,11 @@ import {
 	LayoutOffcanvasHold,
 	LayoutOffcanvasRegion,
 } from '../../primitives/layout/layout-offcanvas'
+import { useLayoutInline } from '../../primitives/layout/use-layout-inline'
 import { MountHold } from '../../primitives/mount'
 import { useMountHold } from '../../primitives/mount/use-mount'
 import { OffcanvasContext } from '../../primitives/offcanvas/context'
+import { usePanelState } from '../../primitives/panel/context'
 import { Portal } from '../../primitives/portal/portal'
 import { SIDEBAR } from '../../providers/appearance/appearance-storage'
 import { k } from '../../recipes/kata/sidebar-layout'
@@ -87,37 +89,15 @@ function toggleSidebar(event: KeyboardEvent) {
 export type SidebarLayoutScopeProps = ComponentProps<'div'>
 
 /**
- * The client scope of `SidebarLayout`, and its root `<div>`. It holds the
- * state that the client parts of the layout share: the sidebar mode, the
- * floating sheet, the value that the copies of the sidebar share, and the
- * main landmark. It also binds ⌘B. It reads the placement from the nearest `LayoutOffcanvas`.
+ * The client scope of `SidebarLayout`, and its root `<div>`. It holds what the
+ * client parts of the layout share: the value of the copies of the sidebar, the
+ * inline panel, and the main landmark. It also binds ⌘B. It reads the placement
+ * from the nearest `LayoutOffcanvas`.
  *
  * @internal
  */
 export function SidebarLayoutScope(props: SidebarLayoutScopeProps) {
-	const { inline, layout } = useLayoutOffcanvas()
-
-	const [floatingOpen, setFloatingOpen] = useState(false)
-
-	// The mode decides whether the inline panel is in the markup, so the server
-	// render and the hydration render take the fallback mode. The
-	// `sidebar-offcanvas` root mark hides the panel until hydration ends.
-	const [mode] = useStoredChoice(SIDEBAR)
-
-	const [prevMode, setPrevMode] = useState(mode)
-
-	// Resets the floating sheet to closed when the sidebar mode changes. The hot
-	// zone and the button that open the sheet show only while offcanvas.
-	if (prevMode !== mode) {
-		setPrevMode(mode)
-
-		setFloatingOpen(false)
-	}
-
-	// The floating sheet is a part of the inline layout. A touch peek stays open
-	// until a tap outside it, so the sheet also closes when the layout at the
-	// viewport becomes the drawer, as when a tablet turns.
-	if (floatingOpen && !inline) setFloatingOpen(false)
+	const layout = useLayoutOffcanvas()
 
 	useKeybindings({ '$mod+KeyB': toggleSidebar }, { ignore: IGNORE_TAKEN_OR_FIELD })
 
@@ -132,21 +112,7 @@ export function SidebarLayoutScope(props: SidebarLayoutScopeProps) {
 
 	const shared = useMemo(() => ({ value: currentValue, setValue: setCurrentValue }), [currentValue])
 
-	const locked = mode !== 'offcanvas'
-
-	const value = useMemo(
-		() => ({
-			layout,
-			locked,
-			floatingOpen,
-			setFloatingOpen,
-			shared,
-			mainId,
-			mainRef,
-			panelRef,
-		}),
-		[layout, locked, floatingOpen, shared, mainId],
-	)
+	const value = useMemo(() => ({ shared, mainId, mainRef, panelRef }), [shared, mainId])
 
 	return (
 		<SidebarLayoutContext value={layout}>
@@ -182,41 +148,59 @@ export type SidebarLayoutCopyProps = {
  * @internal
  */
 export function SidebarLayoutFloating({ children }: SidebarLayoutCopyProps) {
-	const { inline } = useLayoutOffcanvas()
+	const inline = useLayoutInline()
 
-	const { layout, locked, floatingOpen, setFloatingOpen, shared, mainRef, panelRef } =
-		useSidebarLayoutScope()
+	const [mode] = useStoredChoice(SIDEBAR)
+
+	const { shared, mainRef, panelRef } = useSidebarLayoutScope()
 
 	const intl = useIntl()
 
-	const slots = k({ layout }).floating
+	const slots = k({ layout: useLayoutOffcanvas() }).floating
+
+	const shown = inline && mode === 'offcanvas'
+
+	const [open, setOpen] = useState(false)
+
+	const [prevMode, setPrevMode] = useState(mode)
+
+	// Resets the floating sheet to closed when the sidebar mode changes. The hot
+	// zone and the button that open the sheet show only while offcanvas.
+	if (prevMode !== mode) {
+		setPrevMode(mode)
+
+		setOpen(false)
+	}
+
+	// The floating sheet is a part of the inline layout. A touch peek stays open
+	// until a tap outside it, so the sheet also closes when the layout at the
+	// viewport becomes the drawer, as when a tablet turns.
+	if (open && !inline) setOpen(false)
 
 	// Whether the button opened the sheet. It stays through the exit, so the
 	// sheet is modal until it is out of the page and gives the focus back.
 	const [modal, setModal] = useState(false)
 
 	const peek = useCallback(() => {
-		if (!floatingOpen) setModal(false)
+		if (!open) setModal(false)
 
-		setFloatingOpen(true)
-	}, [floatingOpen, setFloatingOpen])
+		setOpen(true)
+	}, [open])
 
 	// The press opens the sheet itself. The root reports no change when a peek is
 	// open, and the press then makes the peek modal.
 	const openModal = useCallback(() => {
 		setModal(true)
 
-		setFloatingOpen(true)
-	}, [setFloatingOpen])
+		setOpen(true)
+	}, [])
 
 	const offcanvas = useMemo(
-		() => (modal ? { close: () => setFloatingOpen(false), inline: true } : null),
-		[modal, setFloatingOpen],
+		() => (modal ? { close: () => setOpen(false), inline: true } : null),
+		[modal],
 	)
 
 	const buttonRef = useRef<HTMLButtonElement>(null)
-
-	const shown = inline && !locked
 
 	// The button hides with the focus on it after ⌘B, or when the layout becomes
 	// the drawer.
@@ -235,17 +219,14 @@ export function SidebarLayoutFloating({ children }: SidebarLayoutCopyProps) {
 	// and a tap outside the non-modal sheet closes it. A pen that lifts enters no
 	// element, so its peek stays open too. A pen that moves onto the page closes it.
 	// React puts the window in the `relatedTarget` of its event, so the native event tells.
-	const closeOnLeave = useCallback(
-		(event: PointerEvent) => {
-			const lifted = event.pointerType === 'pen' && event.nativeEvent.relatedTarget === null
+	const closeOnLeave = useCallback((event: PointerEvent) => {
+		const lifted = event.pointerType === 'pen' && event.nativeEvent.relatedTarget === null
 
-			if (event.pointerType !== 'touch' && !lifted) setFloatingOpen(false)
-		},
-		[setFloatingOpen],
-	)
+		if (event.pointerType !== 'touch' && !lifted) setOpen(false)
+	}, [])
 
 	return (
-		<Sheet open={floatingOpen} onOpenChange={setFloatingOpen}>
+		<Sheet open={open} onOpenChange={setOpen}>
 			<Landmark as="section" label={messages.navigation} hidden={!shown}>
 				<SheetTrigger>
 					<ButtonReveal ref={buttonRef} onClick={openModal}>
@@ -287,7 +268,7 @@ export function SidebarLayoutFloating({ children }: SidebarLayoutCopyProps) {
 			    within 40px. It goes through the same portal as the sheet, which carries the
 			    density scope that sets the width of the sheet, so it starts at the far edge
 			    of the sheet at each step. */}
-			<Portal open={floatingOpen && !modal}>
+			<Portal open={open && !modal}>
 				<div
 					aria-hidden
 					className={slots.buffer}
@@ -349,16 +330,19 @@ export function SidebarLayoutRegion(props: Omit<LayoutOffcanvasRegionProps, 'mov
  * hidden copy rests in a hidden Activity, so it runs no effects and only the
  * copy that shows acts. The server and the hydration render read the inline
  * layout and the locked mode, so the panel shows there and the markup holds it
- * for the first paint.
+ * for the first paint. The `sidebar-offcanvas` root mark hides it in the other
+ * mode until the hydration ends.
  *
  * @internal
  */
 export function SidebarLayoutPanel({ children }: SidebarLayoutCopyProps) {
-	const { inline } = useLayoutOffcanvas()
+	const layout = useLayoutOffcanvas()
 
-	const { layout, locked, shared, panelRef } = useSidebarLayoutScope()
+	const [mode] = useStoredChoice(SIDEBAR)
 
-	const shown = inline && locked
+	const { shared, panelRef } = useSidebarLayoutScope()
+
+	const shown = useLayoutInline() && mode === 'locked'
 
 	const hold = useMountHold(shown, 'always')
 
@@ -385,20 +369,24 @@ export function SidebarLayoutPanel({ children }: SidebarLayoutCopyProps) {
  * @internal
  */
 export function SidebarLayoutDrawerPanel({ children }: SidebarLayoutCopyProps) {
-	const { close, inline } = useLayoutOffcanvas()
+	const inline = useLayoutInline()
 
-	const { shared, locked, mainRef, panelRef } = useSidebarLayoutScope()
+	const [mode] = useStoredChoice(SIDEBAR)
+
+	const { setOpen } = usePanelState()
+
+	const { shared, mainRef, panelRef } = useSidebarLayoutScope()
 
 	// `null` keeps the default target, the menu button.
 	const returnRef = useRef<HTMLElement | null>(null)
 
 	useLayoutEffect(() => {
-		returnRef.current = inline ? (locked ? panelRef : mainRef).current : null
-	}, [inline, locked, mainRef, panelRef])
+		returnRef.current = inline ? (mode === 'locked' ? panelRef : mainRef).current : null
+	}, [inline, mode, mainRef, panelRef])
 
 	const intl = useIntl()
 
-	const offcanvas = useMemo(() => ({ close }), [close])
+	const offcanvas = useMemo(() => ({ close: () => setOpen(false) }), [setOpen])
 
 	return (
 		<DrawerPanel
@@ -469,7 +457,7 @@ export function SidebarLayoutAsideColumn({
 
 	const composedRef = useComposedRefs<HTMLDivElement>(scrollRegionRef, columnRef, ref)
 
-	useFocusToMain(columnRef, useLayoutOffcanvas().inline)
+	useFocusToMain(columnRef, useLayoutInline())
 
 	return (
 		<div {...props} ref={composedRef}>

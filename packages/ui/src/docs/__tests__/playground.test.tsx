@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { attach } from '../../__tests__/helpers/attach.ts'
+import { installControlledObserver } from '../../__tests__/helpers/controlled-intersection.ts'
 import { deferred } from '../../__tests__/helpers/deferred.ts'
 import { hydrate, serverMarkup } from '../../__tests__/helpers/hydrate.tsx'
 import { getSlot } from '../../__tests__/helpers/slot-queries.ts'
@@ -908,7 +909,7 @@ describe('the address of a playground', () => {
 		expect(instanceProps()).toEqual({})
 	})
 
-	it('hydrates each field at its start, and shows the picks of the address after hydration', () => {
+	it('hydrates each field at its start, and shows the picks of the address after hydration', async () => {
 		stubIdle()
 
 		const playground = <ExamplePlayground of={ThingPlayground} api={API} />
@@ -918,10 +919,19 @@ describe('the address of a playground', () => {
 
 		visit('/?max=50')
 
-		const { consoleError, onRecoverableError } = hydrate(
-			attach(markup),
-			<MemoryRouter initialEntries={['/?max=50']}>{playground}</MemoryRouter>,
+		const observer = installControlledObserver()
+
+		const { consoleError, onRecoverableError } = await act(async () =>
+			hydrate(
+				attach(markup),
+				<MemoryRouter initialEntries={['/?max=50']}>{playground}</MemoryRouter>,
+			),
 		)
+
+		// The example waits for its turn (`example-island.tsx`).
+		expect(instanceProps()).toEqual({})
+
+		await act(async () => observer.report(true))
 
 		expect(consoleError).not.toHaveBeenCalled()
 
@@ -930,7 +940,7 @@ describe('the address of a playground', () => {
 		expect(instanceProps()).toEqual({ max: 50 })
 	})
 
-	it('hydrates each field at the pick of the address on a page that the docs server rendered', () => {
+	it('hydrates each field at the pick of the address on a page that the docs server rendered', async () => {
 		stubIdle()
 
 		visit('/?max=50')
@@ -949,7 +959,9 @@ describe('the address of a playground', () => {
 
 		expect(markup.querySelector('[data-testid="instance"]')).toHaveTextContent('{"max":50}')
 
-		const { consoleError, onRecoverableError } = hydrate(attach(markup), page)
+		const { consoleError, onRecoverableError } = await act(async () =>
+			hydrate(attach(markup), page),
+		)
 
 		expect(consoleError).not.toHaveBeenCalled()
 
@@ -1106,7 +1118,9 @@ describe('ExampleState', () => {
 
 		writeRootDensity(document.documentElement, 'lg')
 
-		const { consoleError, onRecoverableError } = hydrate(attach(markup), element)
+		const { consoleError, onRecoverableError } = await act(async () =>
+			hydrate(attach(markup), element),
+		)
 
 		expect(consoleError).not.toHaveBeenCalled()
 
