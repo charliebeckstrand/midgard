@@ -296,7 +296,7 @@ type GridWindowBodyProps<T> = Omit<GridItemRowContext<T>, 'motions'> & {
 /**
  * The Grid body over a window. It renders only the items of its source in view
  * plus overscan (see `gridItems`), and gives their order to the cursor. A
- * flat body assumes one row height until two of its rows differ (see
+ * flat body assumes one row height until a row differs from it (see
  * `useGridRowHeight`), and then it measures each row. Every other body measures
  * each row, because a group header, a leaf, a total, and a detail panel do not
  * share one height.

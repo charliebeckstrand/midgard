@@ -1,7 +1,7 @@
 'use client'
 
 import type { RefCallback } from 'react'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type { DensityStep } from '../../core/density/steps'
 import { useStableValue } from '../../hooks/use-stable-value'
 import { sameElements } from '../../utilities/same-elements'
@@ -31,6 +31,9 @@ type GridRowLayout = {
  * border. @internal
  */
 const ROW_TOLERANCE = 1
+
+/** A measured height, and the layout that it belongs to. @internal */
+type GridRowMeasure = { layout: readonly unknown[]; height: number }
 
 /**
  * Whether a data row of the table differs in height from `height`. @internal
@@ -109,9 +112,11 @@ export function useGridRowHeight(
 } {
 	const layout = useStableValue<readonly unknown[]>([density, truncate, ...columnIds], sameElements)
 
-	const [measured, setMeasured] = useState<{ layout: readonly unknown[]; height: number } | null>(
-		null,
-	)
+	const [measured, setMeasured] = useState<GridRowMeasure | null>(null)
+
+	// The first height of the layout. The estimate and the compare both read it,
+	// so they agree after the ref attaches again, as when the grouping stops.
+	const first = useRef<GridRowMeasure | null>(null)
 
 	const [mixed, setMixed] = useState(false)
 
@@ -125,20 +130,16 @@ export function useGridRowHeight(
 
 			const observer = new ResizeObserver(() => read())
 
-			let kept: number | null = null
-
 			/** Keeps the first height at rest, and compares the rows of a flat body with it. */
 			const apply = (height: number) => {
 				if (!(height > 0)) return
 
-				const estimate = kept ?? height
+				if (first.current?.layout !== layout) first.current = { layout, height }
 
-				kept = estimate
-
-				setMeasured((prev) => (prev?.layout === layout ? prev : { layout, height: estimate }))
+				setMeasured(first.current)
 
 				if (!watch) observer.disconnect()
-				else if (hasOtherHeight(table, estimate)) setMixed(true)
+				else if (hasOtherHeight(table, first.current.height)) setMixed(true)
 			}
 
 			/** Reads the first data row, at once or when its reveal lands. */

@@ -149,4 +149,45 @@ describe('grid rows of mixed height (real browser)', () => {
 
 		expect(Number(inView?.dataset.index)).toBeLessThanOrEqual(150)
 	})
+
+	// The first leaf is taller than each row that the flat window renders first.
+	it('measures the rows after the grouping stops', async () => {
+		const data = rows.map((row, index) => ({ ...row, lines: index === 250 ? 4 : 1 }))
+
+		const grouped: GridColumn<Row>[] = [
+			...columns,
+			{
+				id: 'kind',
+				title: 'Kind',
+				value: (row) => (row.lines > 1 ? 'a' : 'b'),
+				cell: (row) => (row.lines > 1 ? 'a' : 'b'),
+			},
+		]
+
+		// The sort puts the group of the tall row first.
+		const grid = (kind: 'kind' | null) => (
+			<Grid
+				columns={grouped}
+				rows={data}
+				getKey={(row) => row.id}
+				groupBy={{ value: kind }}
+				sort={{ value: kind ? [{ column: kind, direction: 'asc' }] : [] }}
+				maxHeight="300px"
+			/>
+		)
+
+		const { container, rerender } = renderUI(grid('kind'))
+
+		await waitFor(() =>
+			expect(
+				container.querySelector<HTMLElement>('tr[data-grid-row]')?.offsetHeight,
+			).toBeGreaterThan(80),
+		)
+
+		rerender(grid(null))
+
+		await waitFor(() =>
+			expect(getComputedStyle(getSlot(container, 'grid-scroll')).overflowAnchor).toBe('none'),
+		)
+	})
 })

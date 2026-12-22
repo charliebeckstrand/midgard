@@ -1038,13 +1038,12 @@ export function pitchLength(rows: number, pitch: string): number | string {
  * The start anchor reads each rendered item, and a kept item above the top
  * edge ends above it, so the anchor does not record it.
  *
- * The flat grid body stays on the uniform path until two of its rows differ in
- * height, and then it takes the measured path. The client-grouped body, the
- * server-grouped body, and the master-detail body take the measured path under
- * `virtualize`. Their headers, totals, and detail panels do not share one
- * height. Each keeps a
- * closing row, a group row or a detail panel, as an item until its reveal
- * lands, so the close animation still plays.
+ * The flat grid body stays on the uniform path until a row differs in height
+ * from the estimate, and then it takes the measured path. The client-grouped
+ * body, the server-grouped body, and the master-detail body take the measured
+ * path under `virtualize`. Their headers, totals, and detail panels do not
+ * share one height. Each keeps a closing row, a group row or a detail panel, as
+ * an item until its reveal lands, so the close animation still plays.
  *
  * The React Compiler compiles this hook. The live reads of the virtualizer
  * stay in an internal adapter that the compiler skips by intent. The adapter
