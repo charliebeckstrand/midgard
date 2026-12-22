@@ -45,12 +45,13 @@ import type {
  * The trailing row below the loaded rows resolves the terminal states in
  * precedence order:
  *
- * - An `error` (a failed load) shows a `Text tone="error"` message.
+ * - An `error` (a failed load) shows a `Text tone="error"` message. A Retry
+ *   button can start the row (see {@link GridInfiniteScrollOptions.error}).
  * - An in-flight batch shows the opt-in loading indicator.
  * - The reached end (`hasMore` false) shows the muted `endMessage`.
  *
  * Firing upholds one invariant: *`onLoadMore` never fires more than once per
- * user scroll interaction, except to fill the viewport.* A
+ * user scroll interaction, except to fill the viewport, or on a press of Retry.* A
  * post-fill fetch needs two things: the scroll container must overflow, and a
  * scroll event must arrive since the last fire. An append that lands still
  * within `threshold` of the new end therefore waits for the next scroll rather
@@ -60,8 +61,8 @@ import type {
  * client search or filter, the fill stops after a few batches, because each
  * batch adds rows. The scroll region is never taller than the screen (see
  * {@link GridDataProps.maxHeight}). A failed fill does
- * not fire again on its own. It fires again when you clear
- * {@link GridInfiniteScrollOptions.error}. Another row set resets the firing
+ * not fire again on its own. It fires again on a press of Retry, and when you
+ * clear {@link GridInfiniteScrollOptions.error}. Another row set resets the firing
  * state, and a shorter one also scrolls back to the top. Such a set comes from a
  * server sort, filter, or search, or from a client filter or search that hides
  * rows. The grid knows another server set by the row keys. Rows are gone, and
@@ -84,7 +85,8 @@ export type GridInfiniteScrollOptions = {
 	/**
 	 * Fires when the scroll reaches within {@link GridInfiniteScrollOptions.threshold}
 	 * rows of the loaded end and more rows remain. It fires at most once per
-	 * scroll interaction, plus the fetches that fill the viewport; see the
+	 * scroll interaction, plus the fetches that fill the viewport and each press
+	 * of Retry; see the
 	 * binding remarks. Append the next rows to your `rows`: a local slice, or a server
 	 * fetch.
 	 */
@@ -137,9 +139,14 @@ export type GridInfiniteScrollOptions = {
 	 * Message shown in a `Text tone="error"` on the trailing row when a
 	 * load-more fetch fails, leaving the already-loaded rows in place. `true`
 	 * shows the default "load failed" message. Takes precedence over the loading
-	 * indicator and `endMessage`; unset shows no error row. Clear it (and re-arm
-	 * `hasMore`) to retry. The loaded rows that do not fill the viewport then
-	 * load more at once, and the other rows load more at the next scroll.
+	 * indicator and `endMessage`; unset shows no error row.
+	 *
+	 * While `hasMore` is true, a Retry icon button before `true` or a text calls
+	 * `onLoadMore`. It shows a spinner while `loadingMore` is true and the error
+	 * stays. An element renders alone, so it can hold a retry control of its own.
+	 * A clear of the `error` also retries. Loaded rows that do not fill the
+	 * viewport then load more at once, and other rows load more at the next
+	 * scroll.
 	 */
 	error?: ReactNode
 	/**
@@ -1662,8 +1669,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * column groups the rows.
 	 *
 	 * @see {@link GridInfiniteScrollOptions} for the binding, including the firing
-	 * invariant (once per scroll interaction, except to fill the viewport) and
-	 * `rowCount`.
+	 * invariant and `rowCount`.
 	 */
 	infiniteScroll?: GridInfiniteScrollOptions
 

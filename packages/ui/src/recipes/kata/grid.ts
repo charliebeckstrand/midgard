@@ -805,6 +805,9 @@ export const k = {
 		// The filter icon button in a column header.
 		button: headerButton,
 	},
+	// The error of a load that failed, with its Retry button before the message,
+	// as in a failed chat reply. A long message wraps beside the button.
+	loadError: [flex.row, dan.gap.scale.sm],
 	footer: {
 		// Footer below the table. The footer is its own size container, so the
 		// layout follows the width that the grid has (a dashboard tile, a

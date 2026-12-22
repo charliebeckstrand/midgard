@@ -1,6 +1,7 @@
 import '../setup/grid-modules'
 import { describe, expect, it, vi } from 'vitest'
 import { Grid } from '../../modules/grid'
+import { ControlScope } from '../../primitives/control/context'
 import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { DensityProvider } from '../../providers/density'
 import {
@@ -1397,6 +1398,73 @@ describe('Grid', () => {
 			)
 
 			expect(bySlot(container, 'grid-load-error')).toHaveTextContent("Couldn't load data")
+		})
+
+		it.each([true, 'Could not load more'])('loads more from the Retry button of %s', (error) => {
+			const onLoadMore = vi.fn()
+
+			const grid = (loadingMore: boolean) => (
+				<Grid
+					columns={columns}
+					rows={manyRows}
+					getKey={getKey}
+					infiniteScroll={{ onLoadMore, loadingMore, error }}
+					maxHeight="300px"
+				/>
+			)
+
+			const { rerender } = renderUI(grid(false))
+
+			fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+			expect(onLoadMore.mock.calls).toEqual([[]])
+
+			// A consumer can keep the error until the new load settles.
+			rerender(grid(true))
+
+			fireEvent.click(screen.getByRole('button', { name: /Retry/ }))
+
+			expect(onLoadMore).toHaveBeenCalledTimes(1)
+		})
+
+		// A retry writes no field, so the lock of a form does not hold it.
+		it('keeps the Retry button live in a locked scope', () => {
+			const onLoadMore = vi.fn()
+
+			renderUI(
+				<ControlScope locked>
+					<Grid
+						columns={columns}
+						rows={manyRows}
+						getKey={getKey}
+						infiniteScroll={{ onLoadMore, error: true }}
+						maxHeight="300px"
+					/>
+				</ControlScope>,
+			)
+
+			fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+			expect(onLoadMore).toHaveBeenCalledTimes(1)
+		})
+
+		it.each([
+			['an element', { error: <strong>Offline</strong> }],
+			['the last row', { error: true, hasMore: false }],
+		])('shows no Retry button for %s', (_, options) => {
+			const { container } = renderUI(
+				<Grid
+					columns={columns}
+					rows={manyRows}
+					getKey={getKey}
+					infiniteScroll={{ onLoadMore: vi.fn(), ...options }}
+					maxHeight="300px"
+				/>,
+			)
+
+			expect(bySlot(container, 'grid-load-error')).toBeInTheDocument()
+
+			expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
 		})
 
 		it('shows the error of a failed first load in place of the empty slot', () => {
