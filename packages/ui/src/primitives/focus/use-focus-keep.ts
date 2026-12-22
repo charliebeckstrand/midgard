@@ -112,13 +112,17 @@ function giveBack(root: Element, lost: Element): void {
  * takes in its layout effects stays. The focus moves only from `<body>`, and
  * only when the element that last had the focus in `root` is gone.
  *
- * A blur to `<body>` that leaves the element in the DOM, as at a press on empty
+ * A blur to `<body>` that leaves the element in view, as at a press on empty
  * space, cancels the keep. A later removal of the element then does not move
  * the focus. Chromium sends a `focusout` with no `relatedTarget` also for an
  * element that leaves the DOM, and the element is still connected at that
  * time. Thus the keep reads `isConnected` one microtask after the blur, when
  * the removal is done. This is the one wait of the keep, and a component does
  * not add its own.
+ *
+ * A blur from an element that CSS hides does not cancel the keep. At a
+ * breakpoint, the browser blurs the hidden element before React removes it, so
+ * the removal that follows is still a loss.
  *
  * A press outside `root` also cancels the keep. The reader then moves away
  * from the root, and the blur of the press can remove the element in the same
@@ -206,6 +210,7 @@ export function useFocusKeep(
 				if (
 					element instanceof Element &&
 					element.isConnected &&
+					element.checkVisibility() &&
 					lastRef.current?.element === element
 				) {
 					lastRef.current = null
