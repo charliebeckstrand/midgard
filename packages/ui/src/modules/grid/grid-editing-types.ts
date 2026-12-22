@@ -365,13 +365,15 @@ export type GridEditableOptions = {
 	 *   `scope: 'cell'`, or your own `rows` or `cell` write.
 	 * - `'leaveGrid'` also commits the session when focus leaves the grid, by
 	 *   pointer or by keyboard. Each row that the grid opened commits. Under
-	 *   `scope: 'cell'`, a row that you opened commits when focus leaves it, and
-	 *   stays open. Focus in a grid nested in a detail row is outside this grid.
+	 *   `scope: 'cell'`, a row that you opened commits only when focus leaves the
+	 *   grid from that row, and it stays open. Focus in a grid nested in a detail
+	 *   row is outside this grid.
 	 * - `'leaveEditor'` also commits the session when focus leaves its editors,
 	 *   for a place inside or outside the grid. Under `scope: 'cell'` that is
-	 *   the held cell. Under `scope: 'row'` it is the open row: its editors and
-	 *   its actions, such as save and discard. A move between them does not
-	 *   commit, so a discard action still discards.
+	 *   the held cell, or each draft of the row when no cell is held. Under
+	 *   `scope: 'row'` it is the open row: its editors and its actions, such as
+	 *   save and discard. A move between them does not commit, so a discard
+	 *   action still discards.
 	 *
 	 * A commit on leave is the commit of Enter. It ends the session, and a cell
 	 * that {@link GridColumn.validate} refuses goes to
