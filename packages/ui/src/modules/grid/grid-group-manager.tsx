@@ -19,7 +19,7 @@ import {
 	sortableKeyboardCoordinates,
 	verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
-import { ArrowUpDown, EllipsisVertical, Plus, Trash } from 'lucide-react'
+import { ArrowUpDown, Plus, Trash } from 'lucide-react'
 import type { ReactNode, RefObject } from 'react'
 import { memo, useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import { Button } from '../../components/button'
@@ -58,6 +58,8 @@ import {
 	isGroupDragId,
 	zoneDropId,
 } from './engine/grid-zone/map'
+import { GridColumnPinControl } from './grid-column-pin-control'
+import type { PinColumn } from './grid-context-menu-utilities'
 import type { GridColumnGroup } from './grid-group-types'
 import { GridManagerCheckboxRow } from './grid-manager-checkbox-row'
 import { GridManagerColorMenu } from './grid-manager-color-menu'
@@ -181,6 +183,8 @@ export type GridGroupManagerProps = {
 	/** The user-hidden set; a row's checkbox reflects and toggles it. */
 	hidden: Set<string | number>
 	onToggle: (id: string | number) => void
+	/** Pins a column to an edge. Its presence gives each column row a pin control. */
+	onPinChange?: PinColumn
 	/** Current column order; a within-ungrouped drag reorders it. */
 	order: (string | number)[]
 	/** Commits the next column order after a within-ungrouped reorder. */
@@ -276,7 +280,7 @@ export function groupManagerAnnouncements(
  * an ungrouped pool. Each zone carries a name {@link Input}, a color
  * {@link Menu}, a remove button, and its member columns. Columns drag between zones (pointer or
  * keyboard) to change membership. Each row also carries a move menu, the path of
- * the drag with no drag (WCAG 2.5.7). It moves the column up or down in its zone,
+ * the drag with no drag (WCAG 2.5.7), and with `onPinChange` a pin control. The move menu moves the column up or down in its zone,
  * and its "Move to" items move the column to another group. Each group also has
  * a move menu that moves the group in the list of groups. A menu move commits
  * through the path of a drop. Without `reorderable`, the editor drops the grips
@@ -294,6 +298,7 @@ export function GridGroupManager({
 	matches,
 	hidden,
 	onToggle,
+	onPinChange,
 	order,
 	onOrderChange,
 	reorderable,
@@ -426,6 +431,7 @@ export function GridGroupManager({
 		groups,
 		hidden,
 		onToggle,
+		onPinChange,
 		renameGroup: manager.renameGroup,
 		recolorGroup: manager.recolorGroup,
 		removeGroup,
@@ -530,6 +536,7 @@ type GridGroupManagerZoneViewProps = {
 	groups: GridColumnGroup[]
 	hidden: Set<string | number>
 	onToggle: (id: string | number) => void
+	onPinChange: PinColumn | undefined
 	renameGroup: (id: string | number, title: string) => void
 	recolorGroup: (id: string | number, color: PaletteColor | undefined) => void
 	removeGroup: (id: string | number) => void
@@ -582,6 +589,7 @@ function GridGroupManagerZoneView({
 	groups,
 	hidden,
 	onToggle,
+	onPinChange,
 	renameGroup,
 	recolorGroup,
 	removeGroup,
@@ -690,6 +698,7 @@ function GridGroupManagerZoneView({
 										moves={rowMoves}
 										hidden={hidden}
 										onToggle={onToggle}
+										onPinChange={onPinChange}
 										assign={assign}
 										movedRef={movedRef}
 									/>
@@ -786,14 +795,15 @@ type GridGroupManagerColumnRowProps = {
 	moves: GridItemMoves | null
 	hidden: Set<string | number>
 	onToggle: (id: string | number) => void
+	onPinChange: PinColumn | undefined
 	assign: (columnId: string | number, groupId: string | number | null) => void
 	/** The column whose new row takes the focus on its Move trigger. */
 	movedRef: RefObject<string | number | null>
 }
 
 /**
- * One column row inside a zone: drag grip, visibility checkbox, and a move
- * menu. The menu moves the column in its zone, and its "Move to" items move
+ * One column row inside a zone: drag grip, visibility checkbox, a move menu,
+ * and a pin control where the manager can pin. The menu moves the column in its zone, and its "Move to" items move
  * the column to another group. The row is memoized, and its props keep their identity through a
  * rename, so a rename renders no row.
  *
@@ -806,6 +816,7 @@ const GridGroupManagerColumnRow = memo(function GridGroupManagerColumnRow({
 	moves,
 	hidden,
 	onToggle,
+	onPinChange,
 	assign,
 	movedRef,
 }: GridGroupManagerColumnRowProps) {
@@ -884,9 +895,18 @@ const GridGroupManagerColumnRow = memo(function GridGroupManagerColumnRow({
 					<IconButton
 						ref={moveRef}
 						aria-label={intl.formatMessage(sortableMessages.moveHandle, { item: label })}
-						icon={EllipsisVertical}
+						icon={ArrowUpDown}
 					/>
 				</GridManagerMoveMenu>
+			)}
+
+			{onPinChange && (
+				<GridColumnPinControl
+					item={item}
+					side={undefined}
+					onPinChange={onPinChange}
+					placement="bottom-end"
+				/>
 			)}
 		</li>
 	)
@@ -923,7 +943,7 @@ function groupMoveItems(
 /**
  * Presentational clone of a column row for the {@link PortalDragOverlay}: the grip, a
  * disabled visibility checkbox, and the label. It carries no sortable refs, no
- * move menu, and no handlers. It stands in for the source row (which hides while dragging) so
+ * menus, and no handlers. It stands in for the source row (which hides while dragging) so
  * the dragged item, checkbox and all, tracks the pointer without vanishing.
  *
  * @internal

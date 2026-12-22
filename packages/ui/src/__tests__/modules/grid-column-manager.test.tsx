@@ -450,6 +450,25 @@ describe('GridColumnManager pinning', () => {
 		expect(labels()).toEqual(['A', 'Actions'])
 	})
 
+	it('pins a scrolling column from the group editor', () => {
+		const onPinChange = vi.fn()
+
+		renderUI(
+			<GridColumnManager
+				columns={columns}
+				groups={[{ id: 'contact', title: 'Contact', columns: ['email'] }]}
+				onGroupsChange={vi.fn()}
+				onPinChange={onPinChange}
+			/>,
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Pin Email' }))
+
+		fireEvent.click(screen.getByRole('menuitem', { name: 'Pin right' }))
+
+		expect(onPinChange).toHaveBeenCalledWith('email', 'right')
+	})
+
 	it('omits pin controls entirely when no onPinChange handler is given', () => {
 		renderUI(<GridColumnManager columns={columns} />)
 

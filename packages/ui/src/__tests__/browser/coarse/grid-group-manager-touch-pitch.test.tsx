@@ -9,7 +9,7 @@ import { frames, present, renderUI, screen } from '../../helpers'
  * 44 px. The rows have no gap, so a hit area stops at the edge of its row.
  */
 describe('group editor hit areas on a touch screen (real browser)', () => {
-	it('keeps the hit areas of the move buttons of two adjacent rows apart', async () => {
+	it('keeps the hit areas of the menus of a row, and of two adjacent rows, apart', async () => {
 		renderUI(
 			<GridGroupManager
 				groups={[{ id: 'one', title: 'One', columns: ['first', 'last'] }]}
@@ -21,6 +21,7 @@ describe('group editor hit areas on a touch screen (real browser)', () => {
 				matches={() => true}
 				hidden={new Set()}
 				onToggle={() => {}}
+				onPinChange={() => {}}
 				order={['first', 'last']}
 				onOrderChange={() => {}}
 				reorderable
@@ -36,6 +37,9 @@ describe('group editor hit areas on a touch screen (real browser)', () => {
 			).getBoundingClientRect()
 
 		expect(area('Move First').bottom).toBeLessThanOrEqual(area('Move Last').top + 0.5)
+
+		// The move menu and the pin menu of a row are side by side.
+		expect(area('Move First').right).toBeLessThanOrEqual(area('Pin First').left + 1)
 	})
 })
 
