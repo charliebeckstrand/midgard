@@ -1,7 +1,7 @@
 'use client'
 
 import type { ComponentProps } from 'react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { dataAttr } from '../../core/data-attr'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { k } from '../../recipes/kata/current'
@@ -43,6 +43,20 @@ export type CurrentContentProps = Omit<
 }
 
 /**
+ * Entrance and exit state of an animating panel.
+ *
+ * @internal
+ */
+type PanelPhase = {
+	/** Whether the entrance of the panel can start. */
+	ready: boolean
+	/** Whether an exit of the panel is in flight, also after the panel is current again. */
+	leaving: boolean
+	/** Ends the exit. Call it when an animation of the panel lands. */
+	land: () => void
+}
+
+/**
  * Entrance latch for an animating panel. An entering panel holds its entrance
  * for one animation frame after the commit that makes it current, so the
  * entrance starts in a task after the render. Motion takes the start time of an animation from the
@@ -55,14 +69,22 @@ export type CurrentContentProps = Omit<
  * form). A panel that stops being current before its entrance starts calls
  * `release` in that pass.
  *
+ * A panel can become current again while its exit is in flight. The exit then
+ * goes on for the frame of the latch, and the entrance starts from the place
+ * that the panel got to. If the panel stops being current in that frame, the
+ * landing of the same exit releases it.
+ *
  * @param current - Whether the panel is current.
  * @param initiallyReady - Whether the panel starts ready. A panel in the first
  * render of the container starts ready, so nothing moves on load.
  * @param release - Releases a panel that stops being current before its entrance
  * starts.
- * @returns Whether the entrance of the panel can start.
  */
-function useEntranceLatch(current: boolean, initiallyReady: boolean, release: () => void): boolean {
+function useEntranceLatch(
+	current: boolean,
+	initiallyReady: boolean,
+	release: () => void,
+): PanelPhase {
 	const [ready, setReady] = useState(initiallyReady)
 
 	const [wasCurrent, setWasCurrent] = useState(current)
@@ -70,17 +92,17 @@ function useEntranceLatch(current: boolean, initiallyReady: boolean, release: ()
 	// Whether the last render showed the panel, which is the target of its entrance.
 	const [wasShown, setWasShown] = useState(current && initiallyReady)
 
+	const [leaving, setLeaving] = useState(false)
+
 	if (wasCurrent !== current) {
 		setWasCurrent(current)
 
-		if (current) setReady(false)
-		else {
-			if (!ready) setReady(true)
+		setReady(!current)
 
-			// The ready flip and the switch away can land in one render. Then the
-			// target stays transparent, no exit runs, and no landing releases the panel.
-			if (!wasShown) release()
-		}
+		// The ready flip and the switch away can land in one render. Then the
+		// target stays transparent, no exit runs, and no landing releases the panel.
+		if (!current && wasShown) setLeaving(true)
+		else if (!current && !leaving) release()
 	}
 
 	const shown = current && ready
@@ -95,7 +117,9 @@ function useEntranceLatch(current: boolean, initiallyReady: boolean, release: ()
 		return () => cancelAnimationFrame(id)
 	}, [ready, current])
 
-	return ready
+	const land = useCallback(() => setLeaving(false), [])
+
+	return { ready, leaving, land }
 }
 
 /**
@@ -119,7 +143,9 @@ function matchesCurrent(
  * - `fade`: the outgoing panel fades out. The incoming panel fades in after its
  *   entrance latch, as the outgoing panel nears transparent.
  * - `slide`: the incoming panel waits beside the box until its entrance latch,
- *   then slides in. The outgoing panel slides out to the other side.
+ *   then slides in. The outgoing panel slides out to the other side. An
+ *   incoming panel whose exit is in flight does not wait beside the box: it
+ *   turns back from the place that it got to.
  *
  * A panel mounting after the container settles (`entering`) starts transparent,
  * at its waiting place. Panels in the first render of the container skip the
@@ -132,10 +158,12 @@ function panelMotion(
 		ready: boolean
 		entering: boolean
 		direction: CurrentDirection
+		leaving: boolean
+		exitSide: CurrentDirection
 		reducedMotion: boolean
 	},
 ) {
-	const { current, ready, entering, direction, reducedMotion } = state
+	const { current, ready, entering, direction, leaving, exitSide, reducedMotion } = state
 
 	if (animation === 'fade') {
 		return {
@@ -152,8 +180,8 @@ function panelMotion(
 	// motion takes the still copy (WCAG 2.3.3).
 	const motion = reducedMotion ? slide.still : slide.transition
 
-	if (!current)
-		return { animate: slide.away(-direction), initial: false, transition: motion } as const
+	if (!current || (leaving && !ready))
+		return { animate: slide.away(exitSide), initial: false, transition: motion } as const
 
 	return {
 		animate: ready ? slide.shown : slide.away(direction),
@@ -201,7 +229,7 @@ export function CurrentContent({
 
 	const context = useCurrent()
 
-	const { animation, mount, settled, direction } = useCurrentContents()
+	const { animation, mount, settled, lastSwitch } = useCurrentContents()
 
 	const reducedMotion = usePrefersReducedMotion()
 
@@ -225,7 +253,16 @@ export function CurrentContent({
 	// transparent, so no exit lands to rest it. The latch rests it.
 	const entering = Boolean(settled?.current)
 
-	const ready = useEntranceLatch(current, !entering, hold.rest)
+	const { ready, leaving, land } = useEntranceLatch(current, !entering, hold.rest)
+
+	// The side that the panel slides out to. It comes from the switch that the
+	// panel leaves in, so a later switch does not turn the panel around.
+	const [exitSide, setExitSide] = useState<CurrentDirection>(-1)
+
+	const { direction } = lastSwitch
+
+	if (!current && lastSwitch.from === value && exitSide === direction)
+		setExitSide(direction === 1 ? -1 : 1)
 
 	if (!hold.present) return null
 
@@ -248,11 +285,23 @@ export function CurrentContent({
 			{...props}
 			data-slot={slot}
 			data-current={dataAttr(current)}
-			{...panelMotion(animation, { current, ready, entering, direction, reducedMotion })}
+			{...panelMotion(animation, {
+				current,
+				ready,
+				entering,
+				direction,
+				leaving,
+				exitSide,
+				reducedMotion,
+			})}
 			// Entrance completions arrive while still current, and `hold.rest`
 			// ignores them. A landed exit rests the hold: a held panel goes into
 			// the hidden Activity, and an `active` panel unmounts.
-			onAnimationComplete={hold.rest}
+			onAnimationComplete={() => {
+				land()
+
+				hold.rest()
+			}}
 			// Caller style is preserved under the positioning keys, matching the
 			// still branch; the positioning wins on collision.
 			style={
