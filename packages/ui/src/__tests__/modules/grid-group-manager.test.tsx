@@ -949,6 +949,17 @@ describe('the pin control of a GridGroupManager row', () => {
 		expect(onPinChange).toHaveBeenCalledWith(id, side)
 	})
 
+	// The two menus of a row stand side by side, so each has its own icon.
+	it('gives the move menu and the pin menu different icons', () => {
+		renderManager(vi.fn())
+
+		const icon = (name: string) => screen.getByRole('button', { name }).querySelector('svg')
+
+		expect(icon('Move First')).toHaveClass('lucide-arrow-up-down')
+
+		expect(icon('Pin First')).toHaveClass('lucide-ellipsis-vertical')
+	})
+
 	it('renders no pin control without a pin handler', () => {
 		renderManager()
 

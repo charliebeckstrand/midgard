@@ -119,11 +119,11 @@ export const k = defineKata({
 					},
 				},
 				row: {
-					// One column row: the drag grip, the visibility checkbox + label, and the
-					// move menu, in a line.
-					base: [flex.row, dan.gap.scale.sm],
+					// One column row: the drag grip, the visibility checkbox + label, the
+					// move menu, and the pin menu, in a line.
+					base: [flex.row, dan.gap.scale.sm, dan.gap.touch.x.sm],
 					slots: {
-						// The checkbox Control grows to fill the row, pushing the move menu (or,
+						// The checkbox Control grows to fill the row, pushing the menus (or,
 						// on the overlay, the row's own right edge) flush against it.
 						control: 'grow',
 						// The dragged row's overlay clone: an opaque, rounded, shadowed surface so it

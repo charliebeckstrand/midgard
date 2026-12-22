@@ -280,7 +280,7 @@ export function groupManagerAnnouncements(
  * an ungrouped pool. Each zone carries a name {@link Input}, a color
  * {@link Menu}, a remove button, and its member columns. Columns drag between zones (pointer or
  * keyboard) to change membership. Each row also carries a move menu, the path of
- * the drag with no drag (WCAG 2.5.7), and with `onPinChange` a pin control. It moves the column up or down in its zone,
+ * the drag with no drag (WCAG 2.5.7), and with `onPinChange` a pin control. The move menu moves the column up or down in its zone,
  * and its "Move to" items move the column to another group. Each group also has
  * a move menu that moves the group in the list of groups. A menu move commits
  * through the path of a drop. Without `reorderable`, the editor drops the grips
