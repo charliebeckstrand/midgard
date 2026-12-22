@@ -5,7 +5,7 @@ import { ReducedMotionContext } from '../../../primitives/motion/context'
 import { PopoverPanel } from '../../../primitives/popover/popover-panel'
 import { createFixedStore } from '../../../utilities/emitter'
 import { fireEvent, frames, present, renderUI, screen, waitFor } from '../../helpers'
-import { EXIT_MOTION_CASES, expectExiting, focusedElement, gone } from '../helpers/exit'
+import { EXIT_MOTION_CASES, expectExiting, focusedElement, gone, holdExit } from '../helpers/exit'
 
 /**
  * The arrival focus of `PopoverPanel` is keyed on its presence. A panel in its
@@ -17,7 +17,8 @@ import { EXIT_MOTION_CASES, expectExiting, focusedElement, gone } from '../helpe
  * the panel in the commit that closes it, so no exit occurs.
  *
  * The toggles go through `fireEvent`, which commits in the same task, so the
- * checks run inside the exit.
+ * checks run inside the exit. A case that waits before a check holds the exit
+ * ({@link holdExit}).
  */
 const panelSelector = '[data-slot="popover-panel"]'
 
@@ -73,6 +74,8 @@ describe('PopoverPanel exit (real Motion)', () => {
 
 		const panel = await open(toggle)
 
+		const release = holdExit(panel)
+
 		close(toggle)
 
 		expectExiting(panel)
@@ -83,6 +86,8 @@ describe('PopoverPanel exit (real Motion)', () => {
 		expectExiting(panel)
 
 		expect(focusedElement()).toBe(toggle)
+
+		release()
 
 		await gone(panel)
 
