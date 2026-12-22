@@ -210,7 +210,7 @@ export function useFocusKeep(
 				if (
 					element instanceof Element &&
 					element.isConnected &&
-					element.checkVisibility() &&
+					element.checkVisibility({ visibilityProperty: true }) &&
 					lastRef.current?.element === element
 				) {
 					lastRef.current = null

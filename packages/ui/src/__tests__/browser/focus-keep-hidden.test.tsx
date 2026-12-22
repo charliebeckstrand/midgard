@@ -21,23 +21,29 @@ function Host({ rail }: { rail: boolean }) {
  * while it is still in the DOM. jsdom has no such blur.
  */
 describe('useFocusKeep on a hidden element (real browser)', () => {
-	it('keeps the focus when CSS hides the focused control before its removal', async () => {
-		const { rerender } = renderUI(<Host rail />)
+	it.each([
+		['display', 'none'],
+		['visibility', 'hidden'],
+	])(
+		'keeps the focus when `%s: %s` hides the focused control before its removal',
+		async (property, value) => {
+			const { rerender } = renderUI(<Host rail />)
 
-		const button = screen.getByRole('button', { name: 'Page 1' })
+			const button = screen.getByRole('button', { name: 'Page 1' })
 
-		button.focus()
+			button.focus()
 
-		await frames()
+			await frames()
 
-		button.style.display = 'none'
+			button.style.setProperty(property, value)
 
-		await waitFor(() => expect(document.body).toHaveFocus())
+			await waitFor(() => expect(document.body).toHaveFocus())
 
-		rerender(<Host rail={false} />)
+			rerender(<Host rail={false} />)
 
-		await waitFor(() => expect(screen.getByRole('region', { name: 'Viewer' })).toHaveFocus())
-	})
+			await waitFor(() => expect(screen.getByRole('region', { name: 'Viewer' })).toHaveFocus())
+		},
+	)
 
 	it('moves no focus after a blur that leaves the control in view', async () => {
 		const { rerender } = renderUI(<Host rail />)
