@@ -2,7 +2,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createPageRenderer } from '../../../scripts/docs/page-renderer.ts'
 import { readPagePicks, withRenderedBody } from '../../../scripts/docs/picks.ts'
 import { serveDocs } from '../../../scripts/docs/server.ts'
@@ -15,6 +15,9 @@ import { serveDocs } from '../../../scripts/docs/server.ts'
 // time of a case holds each of its polls.
 const POLL = { timeout: 10_000 }
 
+/** A short limit of the renderer, so a case does not wait for the limit of the server. */
+const TIME = 1000
+
 vi.setConfig({ testTimeout: 30_000 })
 
 /** The page of the build: each field is at its start, and the head has the critical CSS. */
@@ -26,11 +29,15 @@ const PAGE =
  * makes the render fail in a given way.
  */
 const BUNDLE = `
+let renders = 0
 const handle = async (request) => {
+	renders++
 	const { pathname, search, searchParams } = new URL(request.url)
 	const label = searchParams.get('label')
 	if (label === 'slow') while (true) {}
+	if (label === 'late') await new Promise((resolve) => setTimeout(resolve, 1500))
 	if (label === 'end') process.exit(1)
+	if (label === 'renders') return new Response('<html><body>' + renders + '</body></html>')
 	if (label === 'error') return new Response('<html><body>error</body></html>', { status: 500 })
 	const text = label === 'large' ? 'x'.repeat(5_000_000) : pathname + search.replaceAll('&', ' ')
 	return new Response('<html><head><link rel="stylesheet" href="/app.css"/></head><body>' + text + '</body></html>')
@@ -104,10 +111,15 @@ describe('withRenderedBody', () => {
 })
 
 describe('createPageRenderer', () => {
+	// The renderer logs each worker that ends.
+	beforeEach(() => {
+		vi.spyOn(console, 'warn').mockReturnValue()
+	})
+
 	it.each(['slow', 'end', 'error', 'large'])(
 		'gives no page for a render that is "%s", and renders the next page',
 		async (label) => {
-			const renderer = createPageRenderer(bundle())
+			const renderer = createPageRenderer(bundle(), TIME)
 
 			onTestFinished(() => renderer.close())
 
@@ -122,8 +134,16 @@ describe('createPageRenderer', () => {
 		},
 	)
 
+	it('renders one page before the first request', async () => {
+		const renderer = createPageRenderer(bundle(), POLL.timeout)
+
+		onTestFinished(() => renderer.close())
+
+		expect(await renderer.renderPage('/button?label=renders')).toContain('<body>2</body>')
+	})
+
 	it('gives no page to a request that waits longer than the time of one render', async () => {
-		const renderer = createPageRenderer(bundle())
+		const renderer = createPageRenderer(bundle(), TIME)
 
 		onTestFinished(() => renderer.close())
 
@@ -143,7 +163,7 @@ describe('createPageRenderer', () => {
 	})
 
 	it('gives no page past its limit of pages', async () => {
-		const renderer = createPageRenderer(bundle())
+		const renderer = createPageRenderer(bundle(), TIME)
 
 		onTestFinished(() => renderer.close())
 
@@ -209,6 +229,20 @@ describe('a page with picks', () => {
 		})
 
 		expect((await read('/button')).html).toBe(PAGE)
+	})
+
+	it('that renders too late for one reader comes at a later request', async () => {
+		const read = await serve()
+
+		await expect
+			.poll(async () => (await read('/button?variant=outline')).html, POLL)
+			.toContain('/button?variant=outline')
+
+		expect(await read('/button?label=late')).toEqual({ status: 200, etag: null, html: PAGE })
+
+		await expect
+			.poll(async () => (await read('/button?label=late')).html, POLL)
+			.toContain('<body>/button?label=late</body>')
 	})
 
 	it('is the page of the build, with no mark and no entity tag, when the render fails', async () => {

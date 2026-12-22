@@ -15,6 +15,7 @@ import { getOrCompute } from '../../src/utilities/get-or-compute.ts'
 import type { Encoding } from './build.ts'
 import { bodyCache, compress, fontsKey, marksKey, pageContent } from './build.ts'
 import type { PageRenderer } from './page-renderer.ts'
+import { within } from './page-renderer.ts'
 
 /** The names of the fields of a playground, in the HTML of its page. */
 const FIELDS = new RegExp(`\\s${FIELDS_ATTRIBUTE}="([^"]*)"`)
@@ -26,6 +27,13 @@ const FIELDS = new RegExp(`\\s${FIELDS_ATTRIBUTE}="([^"]*)"`)
  * the memory of the instance.
  */
 const MAX_NUMBER = 10_000
+
+/**
+ * The longest time that a reader waits for a page with picks, in milliseconds.
+ * After it, the reader gets the page of the build. The render continues, and
+ * the cache keeps its page for the next request.
+ */
+const MAX_WAIT = 1000
 
 /** The fields of the playground of each page, by the file, its time, and its size. */
 const pageFields = new Map<string, Promise<readonly string[]>>()
@@ -98,7 +106,7 @@ const bodies = bodyCache(8 * 2 ** 20)
  * The body of the page in `file` with `picks` ({@link readPagePicks}), for a
  * reader with `marks` and `fonts`, in `encoding`. `root` is the client
  * directory of the build. With no picks, with no `renderer`, or when the
- * renderer gives no page, the body is `undefined`.
+ * renderer gives no page in {@link MAX_WAIT}, the body is `undefined`.
  */
 export async function readPicksBody(
 	{ root, file, picks }: { root: string; file: string; picks: string },
@@ -115,7 +123,7 @@ export async function readPicksBody(
 
 	const page = path.relative(root, path.dirname(file)).split(path.sep).join('/')
 
-	return bodies(key, async () => {
+	const body = bodies(key, async () => {
 		const rendered = await renderer.renderPage(`/${page}${picks}`)
 
 		// The cache does not keep a body that fails, so the next request tries again.
@@ -129,4 +137,6 @@ export async function readPicksBody(
 
 		return encoding === undefined ? content : compress(content, encoding, 'fast')
 	}).catch(() => undefined)
+
+	return within(body, MAX_WAIT)
 }
