@@ -166,7 +166,11 @@ export function QueryBuilderSortable({
 		useKeyboardReorder({
 			items: children,
 			getKey,
-			onReorder: (_next, { key, to }) => move(key, to),
+			onReorder: (_next, { key, to }) => {
+				shared.markMoved(key)
+
+				move(key, to)
+			},
 			focusItem,
 			itemName: name,
 			stepFor,
@@ -177,6 +181,8 @@ export function QueryBuilderSortable({
 	// grip, and a keyboard move also lifts the node there.
 	const carry = (id: string, target: QueryGroup, index: number, lift = true) => {
 		setLiftedId(null)
+
+		shared.markMoved(id)
 
 		shared.carry(id, target.id, lift)
 
@@ -196,8 +202,8 @@ export function QueryBuilderSortable({
 	 * Escape on a node that the lift moved puts it back at its place at the lift
 	 * start, in this group or in another one, as a pointer cancel does. The place
 	 * is beside its neighbors at the lift start (`findReturnIndex`), because the
-	 * group can change during the lift. It gives `false` when the node is at that
-	 * place, so the lift only drops.
+	 * group can change during the lift. It gives `false` when no step moved the
+	 * node, or when the node is at that place, so the lift only drops.
 	 */
 	const putBack = (id: string): boolean => {
 		const origin = shared.getOrigin(id)

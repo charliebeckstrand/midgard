@@ -363,12 +363,16 @@ describe('QueryBuilder Escape of a keyboard lift', () => {
 		expect(ids(commits.at(-1) as QueryGroup)).toEqual(['new', 'r1', 'r2', 'g'])
 	})
 
-	it('moves nothing when the lift made no step', () => {
+	it.each([
+		['at the start', 0],
+		['directly before the node', 1],
+		['directly after the node', 2],
+	])('moves nothing when the lift made no step and the owner adds a rule %s', (_name, at) => {
 		const { commits, change } = renderShared(tree(['r1', 'r2', 'r3']))
 
 		press('r2', ' ')
 
-		change(addFirst)
+		change((root) => ({ ...root, children: root.children.toSpliced(at, 0, rule('new')) }))
 
 		press('r2', 'Escape')
 

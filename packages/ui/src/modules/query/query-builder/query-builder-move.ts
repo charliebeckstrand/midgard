@@ -44,12 +44,15 @@ export type QueryMove = {
 	 */
 	take: (groupId: string) => { id: string; lift: boolean } | null
 	/**
-	 * The place of the node at the start of its keyboard lift, or `null`. A carry
-	 * keeps it, so Escape puts the node back across groups too.
+	 * The place of the node at the start of its keyboard lift, or `null` while no
+	 * step of the lift moved the node. A carry keeps it, so Escape puts the node
+	 * back across groups too.
 	 */
 	getOrigin: (id: string) => QueryOrigin | null
 	/** Sets the place of a node at the start of its keyboard lift, or clears it with `null`. */
 	setOrigin: (origin: (QueryOrigin & { id: string }) | null) => void
+	/** Records that a move changed the place of the node, so {@link getOrigin} gives its origin. */
+	markMoved: (id: string) => void
 }
 
 /**
@@ -64,6 +67,8 @@ export function createQueryMove(getRoot: () => QueryGroup): QueryMove {
 	let carried: { id: string; groupId: string; lift: boolean } | null = null
 
 	let origin: (QueryOrigin & { id: string }) | null = null
+
+	let moved = false
 
 	const changes = createEmitter()
 
@@ -90,9 +95,14 @@ export function createQueryMove(getRoot: () => QueryGroup): QueryMove {
 
 			return { id, lift }
 		},
-		getOrigin: (id) => (origin?.id === id ? origin : null),
+		getOrigin: (id) => (moved && origin?.id === id ? origin : null),
 		setOrigin: (next) => {
 			origin = next
+
+			moved = false
+		},
+		markMoved: (id) => {
+			if (origin?.id === id) moved = true
 		},
 	}
 }
