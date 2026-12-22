@@ -15,12 +15,11 @@ import { once } from '../../../utilities/once'
 import { sameFieldElements, sameFields } from '../../../utilities/same-elements'
 import type { ChartValueAxisId } from './chart-axes/schema'
 import { resolveAxes } from './chart-axes/schema'
-import type { ResolvedValueAxes } from './chart-cartesian/axes'
+import type { ResolvedValueAxes, RuleSource } from './chart-cartesian/axes'
 import {
 	axisReadoutFormat,
 	axisScales,
-	buildCategoryReferences,
-	buildReferences,
+	buildRuleStops,
 	resolveValueAxes,
 } from './chart-cartesian/axes'
 import { resolveCategories } from './chart-cartesian/categories'
@@ -54,6 +53,7 @@ import {
 } from './chart-constants'
 import { chartFrameSizing } from './chart-frame/sizing'
 import type { CalloutInput } from './chart-geometry/callout'
+import type { RuleStop } from './chart-hit-test'
 import type { labelFit } from './chart-label-fit'
 import { gutterLabelRoom } from './chart-label-fit'
 import type { VisibleValues } from './chart-layout'
@@ -462,19 +462,11 @@ export type CartesianChart = CartesianDrawing & {
 	/** Toggles a reference rule on or off by its index in the `references` array. */
 	toggleReference: (index: number) => void
 	/**
-	 * Each reference line's value-axis position, projected through its own axis's
-	 * scale. It is index-aligned to the `references` prop, so a keyboard stop maps
-	 * back to the rule it draws. It is `null` where the value is non-finite (no
-	 * rule, no stop), or its scale never resolved.
+	 * The place of each reference rule, aligned with the `references` prop
+	 * ({@link buildRuleStops}), so a keyboard stop maps back to the rule it
+	 * draws. `null` for a line that draws no rule.
 	 */
-	referencePositions: (number | null)[]
-	/**
-	 * Each category reference line's band-axis position, aligned with the
-	 * `references` prop ({@link buildCategoryReferences}). It is `null` for a
-	 * value rule and for a category that no row carries, and empty when no
-	 * category rule exists.
-	 */
-	categoryReferencePositions: (number | null)[]
+	ruleStops: (RuleStop | null)[]
 	/**
 	 * The callouts to place: each {@link ChartReferenceCallout} with a label, at
 	 * a category that a row carries, with the estimated width of its badge. Empty at the spark tier, which draws no callout.
@@ -528,38 +520,19 @@ export type CartesianPrepaint = {
  *
  * @internal
  */
-export type PrepaintDrawing = CartesianDrawing &
-	Pick<CartesianChart, 'referencePositions' | 'categoryReferencePositions' | 'callouts'>
+export type PrepaintDrawing = CartesianDrawing & Pick<CartesianChart, 'ruleStops' | 'callouts'>
 
 /** What the reference rules and the callouts of a drawing read from the chart. @internal */
-type ReferenceSource = {
-	references: ChartReferenceLine[] | undefined
-	rawCategories: readonly unknown[]
-	/** Whether the chart draws bars, so a category rule marks the leading edge of its slot. */
-	bars: boolean
-	hidden: ReadonlySet<number>
+type ReferenceSource = RuleSource & {
 	/** The callouts of `references`, which the spark tier does not draw. */
 	callouts: CalloutInput[]
 }
 
-/** A drawing with the positions of its rules and its callouts ({@link PrepaintDrawing}). @internal */
+/** A drawing with the places of its rules and its callouts ({@link PrepaintDrawing}). @internal */
 function referenceDrawing(drawing: CartesianDrawing, source: ReferenceSource): PrepaintDrawing {
-	const { references, rawCategories, bars, hidden } = source
-
 	return {
 		...drawing,
-		referencePositions: buildReferences(
-			references,
-			{ y: drawing.valueScale, y2: drawing.value2Scale },
-			hidden,
-		),
-		categoryReferencePositions: buildCategoryReferences(
-			references,
-			rawCategories,
-			drawing.band,
-			bars,
-			hidden,
-		),
+		ruleStops: buildRuleStops(source, drawing),
 		callouts: drawing.tier === 'spark' ? [] : source.callouts,
 	}
 }
@@ -1037,26 +1010,13 @@ export function useChartCartesian<T>(
 		[policy.tier, references, rawCategories, referenceLabels.width],
 	)
 
-	// Reference lines map onto their own axis's scale the way the rules do, kept
-	// aligned to the prop so the keyboard's active-rule index names the rule it
-	// draws; a rule toggled off through its chip drops its stop with its rule.
-	const referencePositions = useMemo(
-		() =>
-			buildReferences(
-				references,
-				{ y: drawing.valueScale, y2: drawing.value2Scale },
-				referenceHidden,
-			),
-		[references, drawing.valueScale, drawing.value2Scale, referenceHidden],
-	)
-
 	// A category rule marks the leading edge of its slot on a chart that draws
 	// bars, so every series counts, and a legend toggle does not move the rule.
 	const bars = metas.some((meta) => meta.swatch === 'rect')
 
-	const categoryReferencePositions = useMemo(
-		() => buildCategoryReferences(references, rawCategories, drawing.band, bars, referenceHidden),
-		[references, rawCategories, drawing.band, bars, referenceHidden],
+	const ruleStops = useMemo(
+		() => buildRuleStops({ references, rawCategories, bars, hidden: referenceHidden }, drawing),
+		[references, rawCategories, bars, referenceHidden, drawing],
 	)
 
 	const formatCategory = useMemo(() => {
@@ -1076,11 +1036,7 @@ export function useChartCartesian<T>(
 				formatCategory,
 				value: resolvedLegend.referenceValue,
 				orientation,
-			}).map((item) =>
-				(referencePositions[item.index] ?? categoryReferencePositions[item.index] ?? null) === null
-					? { ...item, drawn: false }
-					: item,
-			),
+			}).map((item) => (ruleStops[item.index] ? item : { ...item, drawn: false })),
 		[
 			references,
 			legendEntries,
@@ -1088,8 +1044,7 @@ export function useChartCartesian<T>(
 			formatCategory,
 			resolvedLegend.referenceValue,
 			orientation,
-			referencePositions,
-			categoryReferencePositions,
+			ruleStops,
 		],
 	)
 
@@ -1163,8 +1118,7 @@ export function useChartCartesian<T>(
 		referenceHidden,
 		landReferences,
 		toggleReference,
-		referencePositions,
-		categoryReferencePositions,
+		ruleStops,
 		callouts,
 		formatCategory,
 		formatAxisValue,

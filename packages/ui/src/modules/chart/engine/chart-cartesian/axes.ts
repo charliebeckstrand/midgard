@@ -1,12 +1,14 @@
 /**
  * The value axes of a cartesian chart: the domain inputs, the formatters, and
- * the title of each value axis. It also holds the grid positions, and the
- * value-axis position of each reference line. It holds no React, so the axis
- * math is unit-testable in isolation.
+ * the title of each value axis. It also holds the grid positions, and the place
+ * of each reference rule. It holds no React, so the axis math is unit-testable
+ * in isolation.
  */
 
 import { compactTickFormat, readoutFormat, tickFormat } from '../../../../utilities/format-number'
+import { once } from '../../../../utilities/once'
 import type { ChartCartesianAxesOptions, ChartValueAxisId } from '../chart-axes/schema'
+import type { RuleStop } from '../chart-hit-test'
 import type { CartesianLayout, ChartValueAxisInput } from '../chart-layout'
 import type { ChartReferenceLine } from '../chart-reference'
 import { categoryRows, isCallout, isCategoryReference } from '../chart-reference'
@@ -246,65 +248,76 @@ export function buildCategoryGrid(
 	return bandBoundaries(layout.band, count)
 }
 
-/**
- * Each reference line's value-axis position, projected through its own axis's
- * scale. It is index-aligned to the prop, so a keyboard stop maps back to the
- * rule {@link ChartReferenceLines} draws for it. A non-finite value, an axis
- * with no resolved scale, a rule toggled off through its legend chip, or a
- * category rule ({@link buildCategoryReferences}) holds its slot with `null`. It draws no rule, and offers no stop.
- *
- * A value outside its scale's domain holds `null` too. The value folds into the
- * domain, so only a pinned `min` or `max` leaves it out, and the scale would
- * clamp its rule onto the edge, where it reads as the pin. The legend chip and
- * the visually-hidden list still name it.
- *
- * @internal
- */
-export function buildReferences(
-	references: ChartReferenceLine[] | undefined,
-	scales: Record<ChartValueAxisId, ValueScale | null>,
-	hidden: ReadonlySet<number>,
-): (number | null)[] {
-	return (references ?? []).map((line, index) => {
-		if (isCategoryReference(line)) return null
+/** What the reference rules of a chart read, apart from the drawing. @internal */
+export type RuleSource = {
+	references: ChartReferenceLine[] | undefined
+	rawCategories: readonly unknown[]
+	/** Whether the chart draws bars, so a category rule marks the leading edge of its slot. */
+	bars: boolean
+	/** The indexes of the rules that the legend toggled off. */
+	hidden: ReadonlySet<number>
+}
 
-		const scale = scales[line.axis ?? 'y']
-
-		if (!scale || hidden.has(index)) return null
-
-		const [low, high] = scale.domain
-
-		return line.value >= low && line.value <= high ? scale.map(line.value) : null
-	})
+/** The scales of a drawing that place its reference rules. @internal */
+type RuleScales = {
+	valueScale: ValueScale | null
+	value2Scale: ValueScale | null
+	band: BandScale
 }
 
 /**
- * Each category reference line's band-axis position, aligned with the prop. A
- * rule marks the row of its category ({@link categoryRows}). On a chart that draws bars it sits
- * at the leading edge of the slot, between its category and the one before, so
- * it does not cut through a bar. Otherwise it sits at the band center, where
- * the line points are. A value rule, a callout, a category that no row carries,
- * or a rule toggled off through its legend chip holds its slot with `null`.
+ * The place of a value on `scale`, or `null` where the axis has no resolved
+ * scale or the value is not in the domain. The value of a rule folds into the
+ * domain, so only a pinned `min` or `max` leaves it out. The scale would clamp
+ * its rule onto the edge, where it reads as the pin. The legend chip and the
+ * visually-hidden list still name the rule.
  *
  * @internal
  */
-export function buildCategoryReferences(
-	references: ChartReferenceLine[] | undefined,
-	rawCategories: readonly unknown[],
-	band: BandScale,
-	bars: boolean,
-	hidden: ReadonlySet<number>,
-): (number | null)[] {
-	if (!references?.some(isCategoryReference)) return []
+function valuePlace(value: number, scale: ValueScale | null): number | null {
+	if (!scale) return null
 
-	const rows = categoryRows(rawCategories)
+	const [low, high] = scale.domain
 
-	return references.map((line, at) => {
-		const index =
-			isCategoryReference(line) && !isCallout(line) ? rows.get(line.category) : undefined
+	return value >= low && value <= high ? scale.map(value) : null
+}
 
-		if (index === undefined || hidden.has(at)) return null
+/**
+ * The place of each reference line on the plot, aligned with the `references`
+ * prop, so an index names one rule in each reader. A value rule stands on the
+ * scale of its own axis ({@link valuePlace}).
+ *
+ * A category rule marks the row of its category ({@link categoryRows}). On a
+ * chart that draws bars it sits at the leading edge of the slot, between its
+ * category and the one before, so it does not cut through a bar. Otherwise it
+ * sits at the band center, where the line points are.
+ *
+ * `null` for a line that draws no rule: a callout, a rule toggled off through
+ * its legend chip, a value with no place, or a category that no row carries.
+ *
+ * @internal
+ */
+export function buildRuleStops(
+	{ references, rawCategories, bars, hidden }: RuleSource,
+	{ valueScale, value2Scale, band }: RuleScales,
+): (RuleStop | null)[] {
+	const rows = once(() => categoryRows(rawCategories))
 
-		return bars ? band.center(index) - band.step / 2 : band.center(index)
+	const place = (line: ChartReferenceLine): number | null => {
+		if (!isCategoryReference(line)) {
+			return valuePlace(line.value, line.axis === 'y2' ? value2Scale : valueScale)
+		}
+
+		const row = isCallout(line) ? undefined : rows().get(line.category)
+
+		if (row === undefined) return null
+
+		return bars ? band.center(row) - band.step / 2 : band.center(row)
+	}
+
+	return (references ?? []).map((line, index) => {
+		const at = hidden.has(index) ? null : place(line)
+
+		return at === null ? null : { at, band: isCategoryReference(line) }
 	})
 }

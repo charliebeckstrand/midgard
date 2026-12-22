@@ -22,6 +22,7 @@ import type { PlotOccupancy } from './chart-geometry/occupancy'
 import { EMPTY_PLOT } from './chart-geometry/occupancy'
 import type { RuleBreak } from './chart-geometry/rule'
 import { ruleDashArray } from './chart-geometry/rule'
+import type { RuleStop } from './chart-hit-test'
 import { REFERENCE_FALL, REFERENCE_RISE, referenceRise } from './chart-motion'
 import type { ChartOrientation } from './chart-orientation'
 import { crossOrientation, valueRule } from './chart-orientation'
@@ -66,8 +67,7 @@ export type ChartReferenceFrame = Pick<
 	| 'value2Scale'
 	| 'orientation'
 	| 'formatAxisValue'
-	| 'referencePositions'
-	| 'categoryReferencePositions'
+	| 'ruleStops'
 >
 
 /** Props for {@link ChartReferenceLines}. @internal */
@@ -92,7 +92,7 @@ export type ChartReferenceLinesProps = {
 	 * it. The label shows the parts that the placement chose
 	 * ({@link StandingReferenceLabel}). A label without `hover` stands in for
 	 * the hover tooltip: the rule floats no surface, and the caller drops its
-	 * keyboard stop and its pointer ({@link referenceStops}), since the label
+	 * keyboard stop and its pointer ({@link pointerRules}), since the label
 	 * reads the value where pointing once did. A label with `hover`, a rule
 	 * with no label, or a rule with the whole prop omitted floats the hover
 	 * tooltip.
@@ -152,15 +152,6 @@ export function ReferenceLabelGlyphs({
 			)}
 		</>
 	)
-}
-
-/** The position of a rule: along the band axis for a category rule, else along the value axis. @internal */
-export function rulePosition(chart: ChartReferenceFrame, line: ChartReferenceLine, index: number) {
-	const positions = isCategoryReference(line)
-		? chart.categoryReferencePositions
-		: chart.referencePositions
-
-	return positions[index] ?? null
 }
 
 /** Which standing reference labels {@link placeReferenceLabels} places. @internal */
@@ -268,7 +259,7 @@ export function placeReferenceLabels(
 					: modes.values || showsBareValue(line, modes))
 
 			return {
-				at: rulePosition(chart, line, index),
+				at: chart.ruleStops[index]?.at ?? null,
 				width: chart.referenceLabelWidth(text),
 				orientation: category ? crossOrientation(chart.orientation) : undefined,
 				unlabeled: !shown,
@@ -319,25 +310,27 @@ function hoversValue(line: ChartReferenceLine | undefined): boolean {
 }
 
 /**
- * The keyboard stops of the reference rules: each rule's position, or `null`
- * for a rule that carries a standing label ({@link placeReferenceLabels}). A
- * labeled rule reads its value without the rove, so it leaves the value-axis
- * roving as it leaves the hover tooltip. A rule whose label found no free spot,
- * or whose label sets `hover` ({@link StandingReferenceLabel}), keeps both.
+ * The rules that take the pointer: each rule at its place, or `null` for a rule
+ * that takes none. A value rule that carries a standing label
+ * ({@link placeReferenceLabels}) takes none: it reads its value without the
+ * pointer, so it leaves the hover tooltip and the value-axis roving. A value
+ * rule whose label found no free spot, or whose label sets `hover`
+ * ({@link StandingReferenceLabel}), keeps both. A category rule keeps the
+ * pointer with its label, because the pointer reads its category.
  *
  * @internal
  */
-export function referenceStops(
+export function pointerRules(
 	labels: (StandingReferenceLabel | null)[] | undefined,
-	positions: (number | null)[],
-): (number | null)[] {
+	stops: (RuleStop | null)[],
+): (RuleStop | null)[] {
 	return labels
-		? positions.map((at, index) => {
+		? stops.map((stop, index) => {
 				const label = labels[index]
 
-				return label && !label.hover ? null : at
+				return stop?.band || !label || label.hover ? stop : null
 			})
-		: positions
+		: stops
 }
 
 /** Props for {@link ReferenceRule}. @internal */
@@ -898,9 +891,9 @@ export type ReferenceSpan = {
 /**
  * The span of each reference rule that draws. A category rule spans the value
  * axis at its band, which is the value rule of the other facing. A rule that
- * the chart holds `null` for, or whose scale never resolved, draws nothing,
- * but keeps its index, so a shown rule's emphasis still keys off its own
- * `references` index. The measured rules and the prepaint read the same spans.
+ * the chart holds `null` for draws nothing, but keeps its index, so the emphasis
+ * of a shown rule still keys off its own `references` index. The measured rules
+ * and the prepaint read the same spans.
  *
  * @internal
  */
@@ -908,18 +901,16 @@ export function referenceSpans(
 	chart: ChartReferenceFrame,
 	references: readonly ChartReferenceLine[],
 ): ReferenceSpan[] {
-	const { plot, orientation } = chart
+	const { plot, orientation, ruleStops } = chart
 
 	return references.flatMap((line, index): ReferenceSpan[] => {
-		const category = isCategoryReference(line)
+		const stop = ruleStops[index]
 
-		const scale = line.axis === 'y2' ? chart.value2Scale : chart.valueScale
+		if (!stop) return []
 
-		const at = rulePosition(chart, line, index)
+		const { at, band } = stop
 
-		if ((!category && !scale) || at === null) return []
-
-		const { from, to } = valueRule(category ? crossOrientation(orientation) : orientation, plot, at)
+		const { from, to } = valueRule(band ? crossOrientation(orientation) : orientation, plot, at)
 
 		return [{ index, line, at, from, to }]
 	})

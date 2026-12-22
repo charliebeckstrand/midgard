@@ -26,7 +26,7 @@ import { cartesianScenes, plotTextParts } from '../chart-prepaint/cartesian'
 import type { ScenePart } from '../chart-prepaint/prepaint'
 import { ChartPrepaint, MAX_TEXT_PREPAINT_STEPS, cappedSteps } from '../chart-prepaint/prepaint'
 import { referenceText } from '../chart-reference'
-import { ChartReferenceLines, ChartReferenceList, referenceStops } from '../chart-reference-lines'
+import { ChartReferenceLines, ChartReferenceList, pointerRules } from '../chart-reference-lines'
 import { snapTargets, snappedSeriesAt } from '../chart-snap'
 import { resolveTooltip } from '../chart-tooltip'
 import type { ChartValueLabelOptions } from '../chart-value-labels'
@@ -251,29 +251,6 @@ function thinTarget(
 		rules,
 		data: series.length > 0 || rules.some((rule) => stops[rule]?.band === true),
 	}
-}
-
-/**
- * Where each rule that takes the pointer stands, aligned with the `references`
- * prop: a value rule with a keyboard stop at its value position, and a drawn
- * category rule at its band position. `null` for a rule that takes no pointer:
- * a value rule with a standing label, or a rule that draws nothing.
- *
- * @internal
- */
-function pointerRules(
-	valueStops: readonly (number | null)[],
-	categoryStops: readonly (number | null)[],
-): (RuleStop | null)[] {
-	return Array.from({ length: Math.max(valueStops.length, categoryStops.length) }, (_, rule) => {
-		const at = valueStops[rule] ?? null
-
-		if (at !== null) return { at, band: false }
-
-		const across = categoryStops[rule] ?? null
-
-		return across === null ? null : { at: across, band: true }
-	})
 }
 
 /**
@@ -504,15 +481,14 @@ export function ChartCartesianFrame({
 		{ occupants, lines: valueLabels, focusPoints: stops.points },
 	)
 
-	// The value rules that take the keyboard stops: each value rule that carries
-	// no standing label.
-	const ruleStops = referenceStops(referenceLabels, chart.referencePositions)
+	const pointerStops = pointerRules(referenceLabels, chart.ruleStops)
 
 	const focus = cartesianFocus(
 		chart.bandPositions,
 		stops.points,
 		orientation,
-		ruleStops,
+		// A category rule takes no keyboard stop: the readout of its category holds it.
+		pointerStops.map((stop) => (stop && !stop.band ? stop.at : null)),
 		stops.series,
 	)
 
@@ -530,7 +506,7 @@ export function ChartCartesianFrame({
 				onPress: chart.onBandClick,
 			}),
 		orientation,
-		rules: pointerRules(ruleStops, chart.categoryReferencePositions),
+		rules: pointerStops,
 		markAt,
 		bars,
 		count,
