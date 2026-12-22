@@ -75,17 +75,6 @@ const draggingSurface = mode(
 )
 
 /**
- * The forced-colors mark of a dragged row or column. Forced colors remove the
- * shadow and repaint the surface of the lift, so the lift draws the 4 px inset
- * `Highlight` outline of `sen.focus.lifted`, behind the `data-dragging` gate
- * (CONVENTIONS §5.10).
- */
-const draggingMark = [
-	'forced-colors:data-dragging:outline-solid forced-colors:data-dragging:outline-4',
-	'forced-colors:data-dragging:-outline-offset-4 forced-colors:data-dragging:outline-[Highlight]',
-]
-
-/**
  * The 2px rule at the boundary of a frozen group: a full-height `::after` on
  * the boundary cell, which stays with the sticky cell (see `pinned.border`).
  * Forced colors remove the fill, so the rule paints the `shape` of `sen.forced`
@@ -499,7 +488,7 @@ export const k = {
 				'data-dragging:text-zinc-500',
 				'dark:data-dragging:text-zinc-400',
 				...draggingSurface,
-				...draggingMark,
+				...forced.lift.inset.dragging,
 			],
 			// Promotes a non-sticky reorder cell to `relative` while dragging so its
 			// lift z-index takes effect.
@@ -600,7 +589,7 @@ export const k = {
 				'data-dragging:z-10',
 				'data-dragging:shadow-lg',
 				...draggingSurface,
-				...draggingMark,
+				...forced.lift.inset.dragging,
 			],
 		},
 		// The new-row slot of an editable grid. Its cells stick to the top or the

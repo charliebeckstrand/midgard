@@ -18,7 +18,7 @@ const { size } = ji
 const { rounded } = kasane
 const { flex } = narabi
 const { rail } = omote
-const { focus } = sen
+const { focus, forced } = sen
 
 export const k = defineKata(
 	{
@@ -32,7 +32,7 @@ export const k = defineKata(
 			// fill also steps up. In dark, the fill stays at the tint, because a
 			// heavier fill puts `on.wash.muted` in the header under text AA. Forced
 			// colors remove the fill and give each outline one color, so there the
-			// drop target draws a heavier outline.
+			// drop target draws the outline of `forced.drop`.
 			column: {
 				base: [
 					flex.col,
@@ -42,7 +42,7 @@ export const k = defineKata(
 						'data-over:bg-zinc-950/10 data-over:outline-zinc-950/50',
 						'dark:data-over:bg-white/10 dark:data-over:outline-white/40',
 					),
-					'forced-colors:data-over:outline-2 forced-colors:data-over:-outline-offset-2',
+					...forced.drop.over,
 				],
 				slots: {
 					header: [flex.row, dan.gap.scale.sm, size.md, text.default, 'font-semibold'],

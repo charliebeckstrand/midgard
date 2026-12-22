@@ -7,7 +7,7 @@ const { text } = iro
 const { size } = ji
 const { rounded } = kasane
 const { flex } = narabi
-const { border, focus } = sen
+const { border, focus, forced } = sen
 
 export const k = {
 	/** The row of `FileUploadButton`: the trigger and the `Reset` button beside it. */
@@ -38,8 +38,7 @@ export const k = {
 				'dark:data-drag-over:bg-white/10',
 			],
 		),
-		'forced-colors:data-drag-over:outline-solid forced-colors:data-drag-over:outline-2',
-		'forced-colors:data-drag-over:-outline-offset-2 forced-colors:data-drag-over:outline-[Highlight]',
+		...forced.drop.files,
 		...disabled.base,
 	],
 	// The empty zone, which is one trigger: the frame, with the focus ring, the
