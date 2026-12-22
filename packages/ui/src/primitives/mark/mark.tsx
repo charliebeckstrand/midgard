@@ -37,7 +37,9 @@ export type MarkScopeProps = {
 	 * read-along. A mark then travels on each change of the active item, also
 	 * on a change that the page makes with no press or key of the reader. It
 	 * travels only along a line: a move to an item on another line dissolves,
-	 * so the mark does not cross the text.
+	 * so the mark does not cross the text. The travel is faster and has no
+	 * stretch. In a dissolve, the new mark shows at once, so that a brief item
+	 * also shows its mark, and only the mark that left fades.
 	 *
 	 * @defaultValue false
 	 */
@@ -100,7 +102,8 @@ export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
  * as a new route from a search, or a link outside the group, paints the mark
  * at its new item at once. In a scope with `flow`, each change moves the
  * mark with no press or key, along a line, and a move to another line
- * dissolves. Each press or key moves the mark one time, so a
+ * dissolves. The travel is then faster and has no stretch, and a dissolve shows
+ * the new mark at once. Each press or key moves the mark one time, so a
  * later change with no new input, such as a step of the history or a scroll,
  * also paints at once. A press that is still down, such as a drag across the
  * items, moves it at each change. A held key moves it with no travel after

@@ -173,7 +173,8 @@ function lockAxis(from: Box, to: Box, axis: MarkAxis): Box {
  * travel: the mark that left dissolves into it (`dissolveMark`).
  * {@link useMarkMotionReader} gives the motion. The travel plays at `speed`
  * (`MarkSpeedContext`). In a scope with `flow`, the mark travels with no input
- * of the reader, and only along a line: a move to another line dissolves.
+ * of the reader, and only along a line: a move to another line dissolves. The
+ * mark that arrives by a dissolve in a flow shows all of its color at once.
  *
  * @returns A function that stops the travel and puts the mark at rest, or
  * `undefined` when the mark does not travel.
@@ -210,19 +211,19 @@ export function arriveMark(
 
 	if (start === null) return undefined
 
-	if (motion === 'reduced') return dissolveMark(marker, handoff, scope.ink)
+	if (motion === 'reduced') return dissolveMark(marker, handoff, scope.ink, flow)
 
 	const to = marker.getBoundingClientRect()
 
 	if (isEmpty(to)) return undefined
 
-	if (flow && !sameLine(start, to)) return dissolveMark(marker, handoff, scope.ink)
+	if (flow && !sameLine(start, to)) return dissolveMark(marker, handoff, scope.ink, flow)
 
 	const from = lockAxis(start, to, axis)
 
 	if (sameBox(from, to)) return undefined
 
-	return travelMark(marker, { from, to, ink: scope.ink }, handoff, speed)
+	return travelMark(marker, { from, to, ink: scope.ink, flow }, handoff, speed)
 }
 
 /** The `border-radius` of `corners` in px on the screen, inside a box scaled by `sx` and `sy`. */
@@ -250,7 +251,7 @@ function scaledRadius(corners: MarkCorners, sx: number, sy: number): string {
  */
 function travelMark(
 	marker: HTMLElement,
-	{ from, to, ink }: { from: Box; to: Box; ink: string | undefined },
+	{ from, to, ink, flow }: { from: Box; to: Box; ink: string | undefined; flow: boolean },
 	handoff: MarkHandoff,
 	speed: number,
 ): () => void {
@@ -319,6 +320,7 @@ function travelMark(
 			rest: handoff.rest,
 			corners: handoff.corners,
 			toCorners,
+			flow,
 		},
 		paint,
 		rest,

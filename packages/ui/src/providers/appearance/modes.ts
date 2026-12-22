@@ -163,7 +163,8 @@ export const surfaceModes: { message: MessageDescriptor; value: SurfaceMode }[] 
  * `'default'` travels with a stretch and dips on a press. `'reduced'` fades
  * the mark out at its item and in at the next item, with no travel and no
  * dip. `'none'` moves the mark at once. Under reduced motion, `'default'` acts
- * as `'reduced'`.
+ * as `'reduced'`. The mark of a read-along (`Highlight`) travels with no
+ * stretch, and with `'reduced'` it shows at once on the next word.
  */
 export type MarkMotionMode = MarkMotion
 
