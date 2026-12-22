@@ -1,8 +1,9 @@
 'use client'
 
+import { RotateCcw } from 'lucide-react'
 import type { ReactElement, RefObject } from 'react'
 import { isValidElement } from 'react'
-import { Button } from '../../components/button'
+import { IconButton } from '../../components/icon-button'
 import { TableBody, TableCell } from '../../components/table'
 import { Text } from '../../components/text'
 import { cn } from '../../core/cn'
@@ -70,7 +71,7 @@ type GridInfiniteScrollTrailerProps<T> = {
  *
  * - a failed load (`error`) shows a `Text tone="error"` message, and `true`
  *   shows the default "load failed" message. While more rows remain, a Retry
- *   button after the message calls `onLoadMore`. An `error` element renders with
+ *   button before the message calls `onLoadMore`. An `error` element renders with
  *   no button, because it can hold a retry control of its own;
  * - an in-flight batch shows the opt-in loading indicator: the custom
  *   `loadingIndicator`, else a per-column skeleton run;
@@ -107,14 +108,20 @@ export function GridInfiniteScrollTrailer<T>({
 			<tr data-slot="grid-load-error" aria-rowindex={index}>
 				<TableCell colSpan={colSpan}>
 					<div className={cn(k.loadError)}>
+						{retry && (
+							<IconButton
+								variant="flush"
+								size="sm"
+								aria-label={intl.formatMessage(gridMessages.loadRetry)}
+								icon={RotateCcw}
+								tooltip
+								loading={loadingMore}
+								onClick={onLoadMore}
+							/>
+						)}
 						<Text tone="error">
 							{error === true ? intl.formatMessage(gridMessages.loadFailed) : error}
 						</Text>
-						{retry && (
-							<Button variant="outline" loading={loadingMore} onClick={onLoadMore}>
-								{intl.formatMessage(gridMessages.loadRetry)}
-							</Button>
-						)}
 					</div>
 				</TableCell>
 			</tr>

@@ -140,7 +140,7 @@ export type GridInfiniteScrollOptions = {
 	 * shows the default "load failed" message. Takes precedence over the loading
 	 * indicator and `endMessage`; unset shows no error row.
 	 *
-	 * While `hasMore` is true, a Retry button after `true` or a text calls
+	 * While `hasMore` is true, a Retry icon button before `true` or a text calls
 	 * `onLoadMore`. It shows a spinner while `loadingMore` is true and the error
 	 * stays. An element renders alone, so it can hold a retry control of its own.
 	 * A clear of the `error` also retries: the loaded rows that do not fill the

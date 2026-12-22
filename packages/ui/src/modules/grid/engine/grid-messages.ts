@@ -875,6 +875,6 @@ export const gridMessages: MessageSet<GridValues> = defineMessages<GridValues>({
 		id: 'ui.grid.loadRetry',
 		defaultMessage: 'Retry',
 		description:
-			'The button after the error of a grid that did not load its next rows. A press loads them again.',
+			'The name of the icon button before the error of a grid that did not load its next rows. A press loads them again.',
 	},
 })
