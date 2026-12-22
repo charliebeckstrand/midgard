@@ -355,6 +355,8 @@ describe('sidebar layout scroll padding from lg up (real browser)', () => {
 
 		expect(pagePadding()).toBe('')
 
+		expect(getSlot(document.body, 'header')).not.toHaveAttribute('data-sticky-bar')
+
 		rerender(<Layout stickyHeader />)
 
 		await frames()
@@ -362,6 +364,8 @@ describe('sidebar layout scroll padding from lg up (real browser)', () => {
 		const header = getSlot(document.body, 'header')
 
 		expect(Number.parseFloat(pagePadding())).toBeNear(barCover(header), HALF_PIXEL)
+
+		expect(header).toHaveAttribute('data-sticky-bar')
 
 		rerender(<Layout stickyHeader={false} />)
 

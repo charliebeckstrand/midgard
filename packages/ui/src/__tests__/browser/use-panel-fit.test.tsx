@@ -131,6 +131,12 @@ describe('usePanelFit (real browser)', () => {
 		expect(panel()).toHaveAttribute('data-full', '')
 	})
 
+	it('marks a panel a fraction of a pixel below its ceiling', async () => {
+		await renderRested({ children: <div style={{ height: 9999.5 }} /> })
+
+		expect(panel()).toHaveAttribute('data-full')
+	})
+
 	it('marks a panel at its ceiling, and removes the mark below it', async () => {
 		await renderRested({ children: <div data-testid="content" style={{ height: 10_500 }} /> })
 
