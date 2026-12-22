@@ -116,6 +116,22 @@ describe('createPageRenderer', () => {
 		},
 	)
 
+	it('gives no page to a request that waits longer than the time of one render', async () => {
+		const renderer = createPageRenderer(bundle())
+
+		onTestFinished(() => renderer.close())
+
+		await expect.poll(() => renderer.renderPage('/button')).toBeDefined()
+
+		// The slow page uses the whole time of the page after it.
+		const [slow, next] = await Promise.all([
+			renderer.renderPage('/button?label=slow'),
+			renderer.renderPage('/button?size=lg'),
+		])
+
+		expect([slow, next]).toEqual([undefined, undefined])
+	})
+
 	it('gives no page past its limit of pages', async () => {
 		const renderer = createPageRenderer(bundle())
 

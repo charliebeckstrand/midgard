@@ -40,7 +40,7 @@ RUN pnpm turbo run docs:build --filter=ui
 RUN pnpm --filter ui docs:build-server
 
 # The run stage holds only the pages, the server as one JavaScript file, and
-# the worker that renders a page with the picks of its address, with no
+# the worker that renders a page with the picks of its address. It has no
 # `node_modules`. The server finds the pages at `dist/docs/client` and the
 # worker at `scripts/docs/renderer.js` from its own folder, so the stage keeps
 # the layout of the package. `dist/docs-renderer` has that layout too.

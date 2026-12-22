@@ -1,7 +1,7 @@
 import type { Page } from 'playwright'
 import type { TestContext } from 'vitest'
 import { describe, inject, it } from 'vitest'
-import { STYLED } from '../../../scripts/docs/probes'
+import { CONTENT_HYDRATED, STYLED } from '../../../scripts/docs/probes'
 import { launchChromium } from './helpers/chromium'
 
 // The first paint of the docs has the current item of the sidebar in view. The
@@ -69,6 +69,12 @@ async function readBoth<T>(
 	await hydrated.goto(`${origin}${path}`)
 
 	await hydrated.waitForFunction(STYLED)
+
+	// A page with picks has its full stylesheet before hydration. The content
+	// has its fibers, and then loads its idle modules, after the hydration.
+	await hydrated.waitForFunction(CONTENT_HYDRATED)
+
+	await hydrated.waitForLoadState('networkidle')
 
 	return { painted, hydrated: await hydrated.evaluate<T>(read) }
 }

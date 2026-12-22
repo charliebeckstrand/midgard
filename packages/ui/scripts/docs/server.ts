@@ -145,12 +145,13 @@ function pageEffort(
 
 /**
  * The validator of `file`: a weak entity tag from the size and the time of the
- * file, the key of the marks on the root of an HTML file, the key of the font
- * files that the reader has, and the key of the picks of the address. Each body of the file, in each coding, is
- * the same content, so one weak tag covers all of them. A new build writes the
- * file again, which changes the tag. A change of the settings of the reader
- * changes the marks, and thus the tag. A font file that the reader gets
- * changes the font sources of the page, and thus the tag.
+ * file. The tag of an HTML file also has the key of the marks on its root, the
+ * key of the font files that the reader has, and the key of the picks of the
+ * address. For one set of keys, each coding of the body is the same content, so
+ * one weak tag covers all of them. A new build writes the file again, which
+ * changes the tag. A change of the settings of the reader changes the marks,
+ * and thus the tag. A font file that the reader gets changes the font sources
+ * of the page, and thus the tag.
  */
 export function entityTag(
 	{ size, mtimeMs }: { size: number; mtimeMs: number },

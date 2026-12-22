@@ -14,7 +14,11 @@ export type PageRenderer = {
 	close: () => void
 }
 
-/** The longest time for one render, and for the wait for a worker that starts, in milliseconds. */
+/**
+ * The longest time that a request waits for its page, in milliseconds. The
+ * time holds the pages before it and the start of a worker. One render also
+ * takes no more than this time.
+ */
 const MAX_TIME = 1000
 
 /** The most pages that render or wait. */
@@ -47,7 +51,8 @@ async function within<T>(wait: Promise<T>, time: number): Promise<T | undefined>
  * thread is not sufficient: when it has no more memory, it can end the process
  * of the server. The worker renders one page at a time. A render that takes too
  * long or too much memory ends the worker, and a new one starts. A page past
- * {@link MAX_PAGES} does not wait. In each of these cases, the renderer
+ * {@link MAX_PAGES} does not wait, and no page waits more than {@link MAX_TIME}.
+ * In each of these cases, the renderer
  * gives `undefined`, and the server sends the page of the build.
  */
 export function createPageRenderer(bundle: string): PageRenderer {
@@ -77,8 +82,9 @@ export function createPageRenderer(bundle: string): PageRenderer {
 
 	let closed = false
 
-	const run = async (target: string): Promise<string | undefined> => {
-		if (closed) return undefined
+	const run = async (target: string, end: number): Promise<string | undefined> => {
+		// The request of a page past its time already has its answer.
+		if (closed || performance.now() >= end) return undefined
 
 		current ??= start()
 
@@ -107,11 +113,13 @@ export function createPageRenderer(bundle: string): PageRenderer {
 
 			count++
 
-			const page = last.then(() => run(target)).finally(() => count--)
+			const end = performance.now() + MAX_TIME
+
+			const page = last.then(() => run(target, end)).finally(() => count--)
 
 			last = page.catch(noop)
 
-			return page
+			return within(page, MAX_TIME)
 		},
 		close: () => {
 			closed = true
