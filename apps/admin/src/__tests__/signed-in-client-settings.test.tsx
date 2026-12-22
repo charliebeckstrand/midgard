@@ -63,9 +63,10 @@ describe('settings of an admin', () => {
 	it('keeps the "Sidebar" tab in the sheet that "Open navigation" opens', async () => {
 		stubWideViewport()
 
-		renderChrome()
+		// The cookie of a reader who hid the sidebar.
+		vi.spyOn(document, 'cookie', 'get').mockReturnValue('sidebar=offcanvas')
 
-		fireEvent.keyDown(window, { key: 'b', code: 'KeyB', ctrlKey: true })
+		renderChrome()
 
 		// jsdom applies no CSS, so the menu button of the drawer layout shows too.
 		const region = await screen.findByRole('region', { name: 'Navigation' })
