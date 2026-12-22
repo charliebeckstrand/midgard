@@ -103,7 +103,7 @@ export function arrayBinding<V>(
 
 /** Whether `id` names a groupable column: a present data column, not one of the non-data columns (selection, actions, drag handle, expander). @internal */
 export function isGroupableColumnId<T>(columns: GridColumn<T>[], id: string | number): boolean {
-	return columns.some((col) => col.id === id && isDataColumn(col))
+	return columns.some((col) => sameColumn(col.id, id) && isDataColumn(col))
 }
 
 /**

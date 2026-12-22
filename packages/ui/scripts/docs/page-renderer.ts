@@ -15,10 +15,12 @@ export type PageRenderer = {
 }
 
 /**
- * The longest time that a request waits for the pages before it, for the start
- * of a worker, and for its render, each in milliseconds.
+ * The longest time that a page waits for the pages before it, for the start of
+ * a worker, and for its render, each in milliseconds. It stops a render that
+ * does not end. A slow processor can use seconds for one page, so the limit is
+ * much longer than a reader waits (`picks.ts`).
  */
-const MAX_TIME = 1000
+const MAX_TIME = 5000
 
 /** The most pages that render or wait. */
 const MAX_PAGES = 8
@@ -31,7 +33,7 @@ const MAX_MEMORY = 128
 const WORKER = path.join(import.meta.dirname, `renderer${path.extname(import.meta.filename)}`)
 
 /** The first of `wait` and `time` milliseconds. The time gives `undefined`. */
-async function within<T>(wait: Promise<T>, time: number): Promise<T | undefined> {
+export async function within<T>(wait: Promise<T>, time: number): Promise<T | undefined> {
 	let timer: ReturnType<typeof setTimeout> | undefined
 
 	const end = new Promise<undefined>((resolve) => {
@@ -49,12 +51,12 @@ async function within<T>(wait: Promise<T>, time: number): Promise<T | undefined>
  * of their own, the worker, and the server continues to answer. A worker
  * thread is not sufficient: when it has no more memory, it can end the process
  * of the server. The worker renders one page at a time. A render that takes too
- * long or too much memory ends the worker, and the next page starts a new one.
+ * long or too much memory ends the worker, and a new one starts.
  * A page past {@link MAX_PAGES} does not wait, and a page that waits past
- * {@link MAX_TIME} does not render. In each of these cases, the renderer gives
+ * `time` does not render. In each of these cases, the renderer gives
  * `undefined`, and the server sends the page of the build.
  */
-export function createPageRenderer(bundle: string): PageRenderer {
+export function createPageRenderer(bundle: string, time = MAX_TIME): PageRenderer {
 	const start = () => {
 		const worker = fork(WORKER, [bundle], {
 			env: { ...process.env, NODE_ENV: 'production' },
@@ -73,7 +75,7 @@ export function createPageRenderer(bundle: string): PageRenderer {
 		return { worker, ready: next(worker) }
 	}
 
-	let current: ReturnType<typeof start> | undefined = start()
+	let current = start()
 
 	let last: Promise<unknown> = Promise.resolve()
 
@@ -84,23 +86,27 @@ export function createPageRenderer(bundle: string): PageRenderer {
 	const run = async (target: string): Promise<string | undefined> => {
 		if (closed) return undefined
 
-		current ??= start()
-
 		const { worker, ready } = current
 
 		// A worker that still starts is not at fault, so it continues.
-		const state = await within(ready, MAX_TIME)
+		const state = await within(ready, time)
 
 		if (state === undefined) return undefined
 
-		const answer = state.ended ? state : await within(ask(worker, target), MAX_TIME)
+		const answer = state.ended ? state : await within(ask(worker, target), time)
 
 		if (answer && !answer.ended)
 			return typeof answer.message === 'string' ? answer.message : undefined
 
+		if (closed) return undefined
+
+		// The log of the service shows a worker that ends again and again.
+		console.warn(`docs: the renderer ended at ${target.slice(0, 200)}`)
+
 		worker.kill('SIGKILL')
 
-		current = undefined
+		// The next worker starts now, so it can be ready at the next request.
+		current = start()
 
 		return undefined
 	}
@@ -114,7 +120,7 @@ export function createPageRenderer(bundle: string): PageRenderer {
 			// A page that waits too long leaves, and the pages before it continue.
 			const page = within(
 				last.then(() => true),
-				MAX_TIME,
+				time,
 			)
 				.then((turn) => (turn ? run(target) : undefined))
 				.finally(() => count--)
@@ -127,7 +133,7 @@ export function createPageRenderer(bundle: string): PageRenderer {
 		close: () => {
 			closed = true
 
-			current?.worker.kill('SIGKILL')
+			current.worker.kill('SIGKILL')
 		},
 	}
 }
@@ -156,8 +162,10 @@ function next(worker: ChildProcess): Promise<Next> {
 	})
 }
 
-/** The answer of `worker` to `target`. */
+/** The answer of `worker` to `target`. A worker that ended before gives its end. */
 function ask(worker: ChildProcess, target: string): Promise<Next> {
+	if (!worker.connected) return Promise.resolve({ ended: true })
+
 	const answer = next(worker)
 
 	worker.send(target)

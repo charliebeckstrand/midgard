@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Audio } from '../../../components/audio'
 import { present, renderUI, screen } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
+import { stubWebAudio } from '../../helpers/stub-web-audio'
 
 // The least width of the seek bar, in rem (`min-w-32`).
 const SEEK_MIN_REM = 8
@@ -27,6 +28,26 @@ describe('audio width (real browser)', () => {
 			SEEK_MIN_REM * rem - HALF_PIXEL,
 		)
 	})
+
+	it('keeps the message of a failed load on one line where the row has the room', async () => {
+		stubWebAudio(90).failFetch(404)
+
+		renderUI(
+			<div style={{ width: '400px' }}>
+				<Audio src="/missing.m4a" />
+			</div>,
+		)
+
+		const message = await screen.findByRole('alert')
+
+		const range = document.createRange()
+
+		range.selectNodeContents(message)
+
+		// One box for each line of the text.
+		expect(range.getClientRects()).toHaveLength(1)
+	})
+
 	it('gives the seek bar the room between the button and the time', () => {
 		renderUI(
 			<div style={{ width: '600px' }}>

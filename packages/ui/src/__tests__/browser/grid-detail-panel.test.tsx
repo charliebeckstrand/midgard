@@ -4,6 +4,7 @@ import { userEvent } from 'vitest/browser'
 import { Table, TableBody, TableCell, TableRow } from '../../components/table'
 import type { GridColumn, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
+import { DensityProvider } from '../../providers/density'
 import { getSlot, present, renderUI, screen, waitFor } from '../helpers'
 
 /**
@@ -95,6 +96,20 @@ describe('grid detail panel (real browser)', () => {
 		expect(inner.scrollWidth).toBeGreaterThan(inner.clientWidth)
 
 		expect(getComputedStyle(inner).overflowX).toBe('auto')
+	})
+
+	it('insets the panel by the density of the grid', () => {
+		renderUI(
+			<DensityProvider density="compact">
+				<ClosableGrid />
+			</DensityProvider>,
+		)
+
+		const close = screen.getByRole('button', { name: 'Close' })
+
+		const panel = present(close.parentElement, 'the panel')
+
+		expect(Number.parseFloat(getComputedStyle(panel).paddingLeft)).toBeLessThan(12)
 	})
 
 	it('scrolls a wide grid in the panel of a grid with a sticky header', () => {

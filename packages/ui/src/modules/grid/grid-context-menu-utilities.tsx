@@ -49,7 +49,7 @@ import {
 } from './engine/grid-pin/overrides'
 import type { GridRangeFill } from './engine/grid-range/fill'
 import type { GridMoveTarget } from './engine/grid-reorder-move'
-import { sameSorts } from './engine/grid-sort/state'
+import { sameColumn, sameSorts } from './engine/grid-sort/state'
 import type { GridColumnGroup } from './grid-group-types'
 import type { GridColumn, GridMenuItem } from './types'
 
@@ -380,7 +380,7 @@ function groupMenuItems<T>(
 ): GridMenuItem[] {
 	if (!groupBy || !column.groupable) return []
 
-	if (column.id === groupBy.grouping) {
+	if (sameColumn(column.id, groupBy.grouping)) {
 		return [
 			{
 				key: 'ungroup',

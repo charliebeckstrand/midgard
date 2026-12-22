@@ -28,6 +28,7 @@ import {
 } from '../engine/chart-geometry/seat'
 import { ChartHitArea } from '../engine/chart-hit-area'
 import { ChartHole } from '../engine/chart-hole'
+import { stackedLegendRows } from '../engine/chart-legend/fit-rules'
 import { ChartLegend } from '../engine/chart-legend/legend'
 import { usePrepaint } from '../engine/chart-prepaint/use-prepaint'
 import { readoutCell, readoutRow } from '../engine/chart-series'
@@ -359,10 +360,12 @@ export function SeatChart(props: SeatChartProps) {
 
 	// The label shows at the widths where it has the space, so its prepaint reads
 	// the height of the frame at each width. A free-form fill frame gives none.
+	const boxAt = frameAt?.(stackedLegendRows(legendItems)) ?? null
+
 	const prepaintLabel = labelAt &&
-		frameAt && {
+		boxAt && {
 			text: labelAt.text,
-			shownAt: (chartWidth: number) => labelAt.shownAt(chartWidth, frameAt(chartWidth).height),
+			shownAt: (chartWidth: number) => labelAt.shownAt(chartWidth, boxAt(chartWidth).height),
 		}
 
 	const prepaint = usePrepaint(frame.width, !labelAt || prepaintLabel !== null) && (

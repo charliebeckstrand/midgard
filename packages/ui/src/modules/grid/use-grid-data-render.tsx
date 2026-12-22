@@ -195,6 +195,7 @@ export function useGridDataRender<T>(
 			managerItems,
 		},
 		rowHeight,
+		mixed,
 		tableElementRef,
 		grouping,
 		setGrouping,
@@ -710,6 +711,7 @@ export function useGridDataRender<T>(
 						scrollRef,
 						estimateSize: windowEstimate,
 						pitch: windowPitch,
+						mixed,
 						overscan: OVERSCAN,
 						scrollIntoViewRef: scrollRowIntoViewRef,
 						infiniteScroll,
@@ -723,6 +725,7 @@ export function useGridDataRender<T>(
 			scrollRef,
 			windowEstimate,
 			windowPitch,
+			mixed,
 			scrollRowIntoViewRef,
 			infiniteScroll,
 			fitRenderedRows,
@@ -837,6 +840,7 @@ export function useGridDataRender<T>(
 				expandable: detail.active,
 				grouped: groupingMode.active,
 				virtualized: gated.windowed,
+				mixed,
 			}}
 			highlightQuery={highlightQuery}
 		/>

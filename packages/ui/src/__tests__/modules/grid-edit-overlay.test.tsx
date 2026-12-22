@@ -360,6 +360,11 @@ describe('Grid editing on a phone', () => {
 			within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }),
 		).toBeDisabled()
 
+		// The saving field pulses, as a saving cell of the table does.
+		expect(screen.getByRole('textbox', { name: 'Name' }).closest('[aria-busy="true"]')).toHaveClass(
+			'motion-safe:animate-pulse',
+		)
+
 		commit.resolve([{ rowKey: 1, columnId: 'name', error: 'Enter a different name.' }])
 
 		await waitFor(() =>

@@ -15,6 +15,7 @@ import { getOrCompute } from '../../src/utilities/get-or-compute.ts'
 import type { Encoding } from './build.ts'
 import { bodyCache, compress, fontsKey, marksKey, pageContent } from './build.ts'
 import type { PageRenderer } from './page-renderer.ts'
+import { within } from './page-renderer.ts'
 
 /** The names of the fields of a playground, in the HTML of its page. */
 const FIELDS = new RegExp(`\\s${FIELDS_ATTRIBUTE}="([^"]*)"`)
@@ -26,6 +27,13 @@ const FIELDS = new RegExp(`\\s${FIELDS_ATTRIBUTE}="([^"]*)"`)
  * the memory of the instance.
  */
 const MAX_NUMBER = 10_000
+
+/**
+ * The longest time that a reader waits for a page with picks, in milliseconds.
+ * After it, the reader gets the page of the build. The render continues, and
+ * the cache keeps its page for the next request.
+ */
+const MAX_WAIT = 1000
 
 /** The fields of the playground of each page, by the file, its time, and its size. */
 const pageFields = new Map<string, Promise<readonly string[]>>()
@@ -94,11 +102,16 @@ export function withRenderedBody(built: string, rendered: string): string {
 // them cannot drop a page of the build from the memory of the server.
 const bodies = bodyCache(8 * 2 ** 20)
 
+// The HTML of each render, which is the same for each reader. The font files
+// of the first page set cookies, so the next request of a reader has a body of
+// its own. A render that was late for the first request is here for the next.
+const renders = bodyCache(8 * 2 ** 20)
+
 /**
  * The body of the page in `file` with `picks` ({@link readPagePicks}), for a
  * reader with `marks` and `fonts`, in `encoding`. `root` is the client
  * directory of the build. With no picks, with no `renderer`, or when the
- * renderer gives no page, the body is `undefined`.
+ * renderer gives no page in {@link MAX_WAIT}, the body is `undefined`.
  */
 export async function readPicksBody(
 	{ root, file, picks }: { root: string; file: string; picks: string },
@@ -111,22 +124,30 @@ export async function readPicksBody(
 
 	const { mtimeMs, size } = await stat(file)
 
-	const key = [encoding, file, mtimeMs, size, marksKey(marks), fontsKey(fonts), picks].join(':')
-
 	const page = path.relative(root, path.dirname(file)).split(path.sep).join('/')
 
-	return bodies(key, async () => {
-		const rendered = await renderer.renderPage(`/${page}${picks}`)
+	const render = [file, mtimeMs, size, picks].join(':')
 
-		// The cache does not keep a body that fails, so the next request tries again.
-		if (rendered === undefined) throw new Error(`docs: no render of /${page}${picks}`)
+	const key = [encoding, marksKey(marks), fontsKey(fonts), render].join(':')
+
+	const body = bodies(key, async () => {
+		const rendered = await renders(render, async () => {
+			const html = await renderer.renderPage(`/${page}${picks}`)
+
+			// The cache does not keep a render that fails, so the next request tries again.
+			if (html === undefined) throw new Error(`docs: no render of /${page}${picks}`)
+
+			return Buffer.from(html)
+		})
 
 		const content = pageContent(
-			withRenderedBody(await readFile(file, 'utf8'), rendered),
+			withRenderedBody(await readFile(file, 'utf8'), rendered.toString('utf8')),
 			{ classes: [...marks.classes, PICKS_CLASS] },
 			fonts,
 		)
 
 		return encoding === undefined ? content : compress(content, encoding, 'fast')
 	}).catch(() => undefined)
+
+	return within(body, MAX_WAIT)
 }

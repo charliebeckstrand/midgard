@@ -571,25 +571,31 @@ describe('SidebarLayout offcanvas mode', () => {
 		expect(document.body.querySelector(BUFFER)).not.toBeInTheDocument()
 	})
 
-	// A finger fires `pointerleave` as it lifts, so a leave that closed the peek
-	// would close it after each tap inside it. Touch closes it with a tap outside.
-	it.each(['sheet body', 'buffer'])(
-		'keeps the peek open when a touch leaves the %s, and closes it on a tap outside',
-		(from) => {
+	// A finger, or a pen that has no hover, fires `pointerleave` as it lifts. A leave
+	// that closed the peek would close it after each tap inside it. A tap outside
+	// closes it.
+	it.each([
+		['touch', 'sheet body'],
+		['touch', 'buffer'],
+		['pen', 'sheet body'],
+		['pen', 'buffer'],
+	])(
+		'keeps the peek open when a %s leaves the %s, and closes it on a tap outside',
+		(pointerType, from) => {
 			const { container } = renderFloating()
 
-			openPeek(container, { pointerType: 'touch' })
+			openPeek(container, { pointerType })
 
 			const target =
 				from === 'buffer'
 					? present(document.body.querySelector(BUFFER), BUFFER)
 					: (present(inSheet('floating-sidebar'), 'sheet sidebar').parentElement as HTMLElement)
 
-			fireEvent.pointerLeave(target, { pointerType: 'touch' })
+			fireEvent.pointerLeave(target, { pointerType })
 
 			expect(inSheet('floating-sidebar')).toBeInTheDocument()
 
-			fireEvent.pointerDown(container, { pointerType: 'touch' })
+			fireEvent.pointerDown(container, { pointerType })
 
 			fireEvent.mouseDown(container)
 
@@ -598,6 +604,18 @@ describe('SidebarLayout offcanvas mode', () => {
 			expect(inSheet('floating-sidebar')).toBeNull()
 		},
 	)
+
+	it('closes when a pen that hovers moves from the sheet onto the page', () => {
+		const { container } = renderFloating()
+
+		openPeek(container, { pointerType: 'pen' })
+
+		const body = present(inSheet('floating-sidebar'), 'sheet sidebar').parentElement as HTMLElement
+
+		fireEvent.pointerLeave(body, { pointerType: 'pen', relatedTarget: container })
+
+		expect(inSheet('floating-sidebar')).toBeNull()
+	})
 
 	it('closes when the pointer leaves the start-edge buffer', () => {
 		const { container } = renderFloating()

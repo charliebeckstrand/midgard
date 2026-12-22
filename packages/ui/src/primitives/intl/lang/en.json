@@ -3,6 +3,10 @@
 		"defaultMessage": "Enter an address",
 		"description": "The placeholder of a field that searches for an address or a place. It is also the name of the field when no label names it."
 	},
+	"ui.audio.loadFailed": {
+		"defaultMessage": "Couldn't load this audio",
+		"description": "The message in the place of the time when the audio file did not load."
+	},
 	"ui.audio.play": {
 		"defaultMessage": "Play",
 		"description": "The name of a toggle button that plays the audio while it is pressed."

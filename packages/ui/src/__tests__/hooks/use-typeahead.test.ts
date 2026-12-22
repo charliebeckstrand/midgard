@@ -104,6 +104,24 @@ describe('matchTypeahead', () => {
 		expect(sets).toBe(1)
 	})
 
+	it('takes a Space only when a label goes on with it', () => {
+		const items = makeItems(['Alpha', 'Newest', 'New folder'])
+
+		const state = makeState()
+
+		// A Space alone starts no prefix.
+		expect(matchTypeahead(state, items, ' ', 0)).toBeNull()
+
+		for (const key of 'new') matchTypeahead(state, items, key, 0)
+
+		expect(matchTypeahead(state, items, ' ', 1)).toBe(2)
+
+		// No label has a second Space, so the prefix stays "new ".
+		expect(matchTypeahead(state, items, ' ', 2)).toBeNull()
+
+		expect(matchTypeahead(state, items, 'f', 2)).toBe(2)
+	})
+
 	it('reads aria-label in preference to text content', () => {
 		const items = makeItems(['ignored'])
 
