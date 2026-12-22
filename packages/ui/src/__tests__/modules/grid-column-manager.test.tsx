@@ -158,15 +158,20 @@ describe('GridColumnManager', () => {
 
 		const { rerender } = renderUI(view(true))
 
-		expect(screen.getByRole('button', { name: 'Reorder Email' })).toBeInTheDocument()
+		expect(screen.getByRole('button', { name: 'Move Email' })).toHaveAttribute(
+			'aria-roledescription',
+		)
 
-		expect(screen.getByRole('button', { name: 'Reorder group Contact' })).toBeInTheDocument()
+		expect(screen.getByRole('button', { name: 'Move group Contact' })).toBeInTheDocument()
 
 		rerender(view(false))
 
-		expect(screen.queryAllByRole('button', { name: /^Reorder/ })).toHaveLength(0)
+		expect(screen.queryByRole('button', { name: 'Move group Contact' })).not.toBeInTheDocument()
 
-		expect(screen.getByRole('button', { name: 'Move Email' })).toBeInTheDocument()
+		// The column keeps a menu button for "Move to", and it is not a grip.
+		expect(screen.getByRole('button', { name: 'Move Email' })).not.toHaveAttribute(
+			'aria-roledescription',
+		)
 	})
 
 	it('still toggles visibility when reorderable is false', async () => {

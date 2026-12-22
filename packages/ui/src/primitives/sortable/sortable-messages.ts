@@ -24,6 +24,7 @@ type ReorderValues = {
 	reorderHandle: { item: string }
 	moveHandle: { item: string }
 	move: Record<never, never>
+	gripHint: Record<never, never>
 	moveUp: Record<never, never>
 	moveDown: Record<never, never>
 	moveToTop: Record<never, never>
@@ -135,7 +136,13 @@ export const sortableMessages: MessageSet<ReorderValues> = defineMessages<Reorde
 		id: 'ui.reorder.move',
 		defaultMessage: 'Move',
 		description:
-			'The first word of the name of the button that opens the move menu of a list row. The name of the row follows it.',
+			'The first word of the name of the grip of a list row or a Kanban card, which drags it and opens its move menu. The name of the row or the card follows it.',
+	},
+	gripHint: {
+		id: 'ui.reorder.gripHint',
+		defaultMessage: 'Drag to move, press for options',
+		description:
+			'The tooltip of a drag grip. A drag moves the item, and a press opens a menu with its moves.',
 	},
 	moveUp: {
 		id: 'ui.reorder.moveUp',

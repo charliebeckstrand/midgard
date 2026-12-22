@@ -78,7 +78,7 @@ describe('kanban card handle (real browser)', () => {
 	it('names the handle from the card, and keeps the inner control a button', async () => {
 		renderUI(<Board />)
 
-		await expect.element(page.getByRole('button', { name: 'Drag Alpha Edit Alpha' })).toBeVisible()
+		await expect.element(page.getByRole('button', { name: 'Move Alpha Edit Alpha' })).toBeVisible()
 
 		await expect
 			.element(page.getByRole('button', { name: 'Edit Alpha', exact: true }))
@@ -206,7 +206,7 @@ describe('kanban card handle (real browser)', () => {
 		if (!card) throw new Error('expected a card')
 
 		// The press lands on the text, away from the handle and the button.
-		const text = card.querySelector('span:not([hidden])')
+		const text = card.querySelector('[data-slot="kanban-card-content"] span')
 
 		if (!text) throw new Error('expected the card text')
 
@@ -235,7 +235,9 @@ describe('kanban card handle (real browser)', () => {
 
 		const handle = getSlot(card, 'kanban-card-handle').getBoundingClientRect()
 
-		const text = card.querySelector('span:not([hidden])')?.getBoundingClientRect()
+		const text = card
+			.querySelector('[data-slot="kanban-card-content"] span')
+			?.getBoundingClientRect()
 
 		const edit = card.querySelector('button:not([data-slot])')?.getBoundingClientRect()
 

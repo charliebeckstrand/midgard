@@ -6,7 +6,6 @@ import {
 	Kanban,
 	KanbanCard,
 	KanbanCardHandle,
-	KanbanCardMenu,
 	KanbanCardSkeleton,
 	KanbanColumn,
 	KanbanColumnBody,
@@ -347,7 +346,7 @@ describe('KanbanCard', () => {
 
 		// The handle is a native button named from the card content, and dnd-kit
 		// gives it the role description and the instructions.
-		const handle = screen.getByRole('button', { name: 'Drag One' })
+		const handle = screen.getByRole('button', { name: 'Move One' })
 
 		expect(handle).toBe(getHandle(container, '1'))
 
@@ -374,7 +373,7 @@ describe('KanbanCard', () => {
 
 		expect(screen.getByRole('link', { name: 'Open' })).toBeInTheDocument()
 
-		expect(screen.getByRole('button', { name: 'Drag One' })).toBeInTheDocument()
+		expect(screen.getByRole('button', { name: 'Move One' })).toBeInTheDocument()
 
 		const results = await axe(container)
 
@@ -393,9 +392,10 @@ describe('KanbanCard', () => {
 
 		const card = bySlot(container, 'kanban-card')
 
-		const handle = screen.getByRole('button', { name: 'Drag One' })
+		const handle = screen.getByRole('button', { name: 'Move One' })
 
-		expect(card?.firstElementChild).toBe(handle)
+		// The menu wraps the handle in a span with no box.
+		expect(card?.firstElementChild?.firstElementChild).toBe(handle)
 
 		expect(bySlot(container, 'kanban-card-content')).toHaveTextContent('One')
 
@@ -435,7 +435,7 @@ describe('KanbanCard', () => {
 			</OneCard>,
 		)
 
-		const handle = screen.getByRole('button', { name: 'Drag One' })
+		const handle = screen.getByRole('button', { name: 'Move One' })
 
 		expect(handle).toHaveAttribute('id', 'handle-one')
 
@@ -497,7 +497,7 @@ describe('KanbanCard', () => {
 
 		expect(getSlot(container, 'kanban-card')).not.toHaveAttribute('aria-label')
 
-		expect(screen.getByRole('button', { name: 'Drag Card One' })).toBe(
+		expect(screen.getByRole('button', { name: 'Move Card One' })).toBe(
 			getSlot(container, 'kanban-card-handle'),
 		)
 	})
@@ -555,7 +555,7 @@ describe('KanbanCard', () => {
 		const [item] = within(list).getAllByRole('listitem')
 
 		// The handle button is inside the list item, and the card is not a button.
-		expect(within(present(item, 'listitem')).getByRole('button', { name: 'Drag One' })).toBe(
+		expect(within(present(item, 'listitem')).getByRole('button', { name: 'Move One' })).toBe(
 			bySlot(container, 'kanban-card-handle'),
 		)
 
@@ -983,7 +983,9 @@ describe('Kanban keyboard announcements', () => {
 	it('announces the card name, column, and position on lift', async () => {
 		liftedCard(renderUI(<KeyboardBoard />).container)
 
-		await expectAnnouncement('Picked up A, position 1 of 3 in Todo', 'assertive')
+		// The floating mock of jsdom puts the tooltip of the handle inside the card,
+		// so the name holds more than "A". The browser suite reads the whole text.
+		await expectAnnouncement(/^Picked up .*A, position 1 of 3 in Todo/, 'assertive')
 	})
 
 	it('announces the new position on a within-column move', async () => {
@@ -1241,7 +1243,7 @@ describe('KanbanCardSkeleton', () => {
 	})
 })
 
-describe('KanbanCardMenu', () => {
+describe('the move menu of KanbanCardHandle', () => {
 	function MenuBoard({
 		onReorder,
 		columns = keyboardColumns,
@@ -1288,7 +1290,6 @@ describe('KanbanCardMenu', () => {
 								<KanbanCard key={item.id} value={item.id}>
 									<KanbanCardHandle />
 									{item.title}
-									<KanbanCardMenu />
 								</KanbanCard>
 							))}
 						</KanbanColumnBody>
@@ -1298,13 +1299,13 @@ describe('KanbanCardMenu', () => {
 		)
 	}
 
-	// The browser suite reads the names of the button and the handle
-	// (`kanban-card-menu.test.tsx`). The name engine of jsdom adds the hidden
-	// label of the other control, so this file finds the button by its card.
+	// A press through `userEvent` also arms the sensor of dnd-kit, which keeps a
+	// listener for 50 ms. The browser suite presses the handle with a real pointer
+	// (`floating-ui/kanban-move-menu.test.tsx`).
 	async function openMenu(container: HTMLElement, card: string) {
 		const user = setupUser()
 
-		await user.click(getSlot(getCard(container, card), 'kanban-card-menu'))
+		fireEvent.click(getSlot(getCard(container, card), 'kanban-card-handle'))
 
 		return user
 	}
@@ -1382,17 +1383,17 @@ describe('KanbanCardMenu', () => {
 	it('renders nothing on a board that cannot reorder', () => {
 		const { container } = renderUI(<MenuBoard />)
 
-		expect(bySlot(container, 'kanban-card-menu')).toBeNull()
+		expect(bySlot(container, 'kanban-card-handle')).toBeNull()
 	})
 
-	it('keeps an inert button with no menu on a disabled board', () => {
+	it('shows a picture with no button on a disabled board', () => {
 		const { container } = renderUI(<MenuBoard onReorder={vi.fn()} disabled />)
 
-		const button = getSlot(getCard(container, 'a'), 'kanban-card-menu')
+		const handle = getSlot(getCard(container, 'a'), 'kanban-card-handle')
 
-		expect(button).toHaveAttribute('inert')
+		expect(handle.tagName).toBe('SPAN')
 
-		expect(button).toHaveAttribute('aria-hidden', 'true')
+		expect(handle).toHaveAttribute('aria-hidden', 'true')
 	})
 
 	it('moves no card from a menu that stays open while a lock arrives', async () => {
@@ -1443,26 +1444,5 @@ describe('KanbanCardMenu', () => {
 		expect(items.map((item) => item.textContent)).toEqual(['No move'])
 
 		expect(items[0]).toHaveAttribute('aria-disabled', 'true')
-	})
-
-	it('keeps an inert copy of the button outside a card, as the drag overlay needs', () => {
-		const { container } = renderUI(
-			<Kanban
-				columns={keyboardColumns}
-				getKey={(item: Item) => item.id}
-				aria-label="Board"
-				onReorder={vi.fn()}
-			>
-				<KanbanCardMenu />
-			</Kanban>,
-		)
-
-		const copy = present(bySlot(container, 'kanban-card-menu'), 'copy of the menu button')
-
-		expect(copy).toHaveAttribute('aria-hidden', 'true')
-
-		expect(copy).toHaveAttribute('inert')
-
-		expect(copy).toHaveAttribute('tabindex', '-1')
 	})
 })

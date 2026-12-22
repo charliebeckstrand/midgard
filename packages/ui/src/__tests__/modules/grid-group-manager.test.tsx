@@ -895,7 +895,7 @@ describe('GridGroupManager under a lock', () => {
 
 		const { rerender } = renderUI(manager(false))
 
-		const grip = screen.getByRole('button', { name: 'Reorder Last' })
+		const grip = screen.getByRole('button', { name: 'Move Last' })
 
 		// Space lifts the column through the keyboard sensor of dnd-kit.
 		await lift(grip)

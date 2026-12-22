@@ -52,7 +52,8 @@ export function SortableHarness({
 
 /** Lifts the grip with Space, and waits for the keyboard sensor to listen for keys. */
 export async function lift(grip: HTMLElement): Promise<void> {
-	grip.focus()
+	// The focus opens the tooltip of a grip that has one.
+	await act(async () => grip.focus())
 
 	await act(async () => {
 		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })

@@ -12,7 +12,6 @@ import {
 	Kanban,
 	KanbanCard,
 	KanbanCardHandle,
-	KanbanCardMenu,
 	KanbanCardSkeleton,
 	KanbanColumn,
 	KanbanColumnBody,
@@ -246,7 +245,6 @@ export const dataComplexCases: readonly Case[] = [
 								<KanbanCard key={load.id} value={load.id} aria-label={load.code}>
 									<KanbanCardHandle />
 									<span>{load.customer}</span>
-									<KanbanCardMenu />
 								</KanbanCard>
 							))}
 						</KanbanColumnBody>

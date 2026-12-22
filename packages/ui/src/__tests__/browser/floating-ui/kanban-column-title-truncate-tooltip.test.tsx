@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import {
 	Kanban,
@@ -11,6 +11,7 @@ import {
 	KanbanColumnTitle,
 } from '../../../modules/kanban'
 import { getSlot, renderUI, screen } from '../../helpers'
+import { pointerSensorDetached } from '../../helpers/dnd-kit'
 import { tooltipAfterHover } from '../helpers/tooltip'
 
 /**
@@ -105,6 +106,13 @@ describe('kanban column title truncation tooltip (real browser)', () => {
 		expect(await tooltipAfterHover()).toBeNull()
 	})
 
+	/**
+	 * The open tooltip that shows the long title. The handle of a card has a
+	 * tooltip of its own, which a keyboard focus opens too.
+	 */
+	const reveal = () =>
+		screen.queryAllByRole('tooltip').find((tip) => tip.textContent?.includes(LONG))
+
 	/** Tabs from the button before the board to the handle of the first card. */
 	const tabIntoColumn = vi.defineHelper(async () => {
 		const before = screen.getByRole('button', { name: 'before' })
@@ -128,22 +136,25 @@ describe('kanban column title truncation tooltip (real browser)', () => {
 
 		await tabIntoColumn()
 
-		const tip = await screen.findByRole('tooltip')
-
-		expect(tip).toHaveTextContent(LONG)
+		await expect.poll(reveal).toBeDefined()
 	})
 
-	// A click focuses the handle, but that focus does not match `:focus-visible`.
-	it('opens no reveal when a click focuses a card of the column', async () => {
+	// A click opens the move menu of the handle, and the focus of a press does not
+	// match `:focus-visible`.
+	it('opens no reveal when a click opens the menu of a card in the column', async () => {
 		renderUI(<Board />)
 
 		const handle = getSlot(parts(LONG).column, 'kanban-card-handle')
 
+		onTestFinished(pointerSensorDetached)
+
 		await userEvent.click(handle)
 
-		expect(document.activeElement).toBe(handle)
+		await screen.findByRole('menu')
 
-		expect(await tooltipAfterHover()).toBeNull()
+		await tooltipAfterHover()
+
+		expect(reveal()).toBeUndefined()
 	})
 
 	it('closes the focus reveal when the focus leaves the column', async () => {
@@ -151,13 +162,13 @@ describe('kanban column title truncation tooltip (real browser)', () => {
 
 		await tabIntoColumn()
 
-		await screen.findByRole('tooltip')
+		await expect.poll(reveal).toBeDefined()
 
 		await userEvent.tab()
 
 		expect(parts(SHORT).column).toContainElement(document.activeElement as HTMLElement)
 
-		await expect.poll(() => screen.queryByRole('tooltip')).toBeNull()
+		await expect.poll(reveal).toBeUndefined()
 	})
 
 	it('closes the focus reveal on Escape while the focus stays in the column', async () => {
@@ -165,13 +176,13 @@ describe('kanban column title truncation tooltip (real browser)', () => {
 
 		await tabIntoColumn()
 
-		await screen.findByRole('tooltip')
+		await expect.poll(reveal).toBeDefined()
 
 		const focused = document.activeElement
 
 		await userEvent.keyboard('{Escape}')
 
-		await expect.poll(() => screen.queryByRole('tooltip')).toBeNull()
+		await expect.poll(reveal).toBeUndefined()
 
 		expect(document.activeElement).toBe(focused)
 	})
@@ -183,7 +194,7 @@ describe('kanban column title truncation tooltip (real browser)', () => {
 
 		await tabIntoColumn()
 
-		await screen.findByRole('tooltip')
+		await expect.poll(reveal).toBeDefined()
 
 		const card = getSlot(parts(LONG).column, 'kanban-card')
 
@@ -195,11 +206,11 @@ describe('kanban column title truncation tooltip (real browser)', () => {
 
 		await expect.poll(() => card.hasAttribute('data-lifted')).toBe(false)
 
-		expect(screen.getByRole('tooltip')).toHaveTextContent(LONG)
+		expect(reveal()).toBeDefined()
 
 		await userEvent.keyboard('{Escape}')
 
-		await expect.poll(() => screen.queryByRole('tooltip')).toBeNull()
+		await expect.poll(reveal).toBeUndefined()
 	})
 
 	// The move renders the card in the other column, and the focus follows it to
@@ -210,7 +221,7 @@ describe('kanban column title truncation tooltip (real browser)', () => {
 
 		await tabIntoColumn()
 
-		await screen.findByRole('tooltip')
+		await expect.poll(reveal).toBeDefined()
 
 		await userEvent.keyboard(' ')
 
@@ -218,6 +229,6 @@ describe('kanban column title truncation tooltip (real browser)', () => {
 
 		await expect.poll(() => parts(SHORT).column.contains(document.activeElement)).toBe(true)
 
-		await expect.poll(() => screen.queryByRole('tooltip')).toBeNull()
+		await expect.poll(reveal).toBeUndefined()
 	})
 })

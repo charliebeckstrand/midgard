@@ -431,7 +431,7 @@ describe('Grid menu moves and width steps', () => {
 				<GridRowManager groups={groups} onRecolor={vi.fn()} onReorderGroups={onReorderGroups} />,
 			)
 
-			fireEvent.click(screen.getByRole('button', { name: 'Move Beta' }))
+			fireEvent.click(screen.getByRole('button', { name: 'Move group Beta' }))
 
 			expect(labels()).toEqual(['Move up', 'Move to top'])
 
@@ -442,10 +442,12 @@ describe('Grid menu moves and width steps', () => {
 			await expectAnnouncement(/moved to position 1 of 2\./, 'assertive')
 		})
 
-		it('renders no move control on a lone group', () => {
+		it('opens no menu from the grip of a lone group', () => {
 			renderUI(<GridRowManager groups={[alpha]} onRecolor={vi.fn()} onReorderGroups={vi.fn()} />)
 
-			expect(screen.queryByRole('button', { name: 'Move Alpha' })).not.toBeInTheDocument()
+			expect(screen.getByRole('button', { name: 'Move group Alpha' })).not.toHaveAttribute(
+				'aria-haspopup',
+			)
 		})
 	})
 
@@ -588,7 +590,9 @@ describe('Grid menu moves and width steps', () => {
 				matches: (column) => column.id !== 'phone',
 			})
 
-			expect(screen.queryByRole('button', { name: 'Move group One' })).not.toBeInTheDocument()
+			expect(screen.getByRole('button', { name: 'Move group One' })).not.toHaveAttribute(
+				'aria-haspopup',
+			)
 
 			fireEvent.click(screen.getByRole('button', { name: 'Move First' }))
 

@@ -9,7 +9,7 @@ import { renderUI } from '../../helpers'
  * A pointer moves and resizes a dashboard tile with clicks only, from the menu
  * of the tile (WCAG 2.2 SC 2.5.7). It runs in a real browser, because a move
  * changes the reading order, and a real engine blurs an element that the DOM
- * moves. The menu button must keep the focus through the move.
+ * moves. The grip must keep the focus through the move.
  */
 
 /** Two free-form tiles of one span, side by side. */
@@ -52,13 +52,13 @@ function pitch(): number {
 
 /** Opens the menu of "Revenue" with a click, and clicks its item `name`. */
 async function step(name: string): Promise<void> {
-	await userEvent.click(page.getByRole('button', { name: 'Arrange Revenue' }))
+	await userEvent.click(page.getByRole('button', { name: 'Move Revenue' }))
 
 	await userEvent.click(page.getByRole('menuitem', { name }))
 }
 
 describe('the menu of a dashboard tile (real browser)', () => {
-	it('moves a tile past its neighbor with clicks only, and keeps the focus on the button', async () => {
+	it('moves a tile past its neighbor with clicks only, and keeps the focus on the grip', async () => {
 		renderUI(<Board />)
 
 		const [a, b] = [tileBox('a').left, tileBox('b').left]
@@ -69,7 +69,7 @@ describe('the menu of a dashboard tile (real browser)', () => {
 
 		expect(tileBox('b').left).toBeCloseTo(a, 0)
 
-		await expect.element(page.getByRole('button', { name: 'Arrange Revenue' })).toHaveFocus()
+		await expect.element(page.getByRole('button', { name: 'Move Revenue' })).toHaveFocus()
 	})
 
 	it('resizes a tile with clicks only', async () => {

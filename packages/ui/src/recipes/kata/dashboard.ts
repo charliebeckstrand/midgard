@@ -253,9 +253,8 @@ const placeholder = [
 ]
 
 /**
- * The chip of a control that floats on the top corner of a tile that has no
- * header row: the grip at the start corner, and the menu button at the end
- * corner. Forced colors keep the alpha of a fill, so the chip takes an opaque
+ * The chip of the grip that floats on the top start corner of a tile that has no
+ * header row. Forced colors keep the alpha of a fill, so the chip takes an opaque
  * `Canvas` there, and the tile does not show through it.
  */
 const floatingChip = [
@@ -284,16 +283,6 @@ const handle = {
 	// own raise, because the z-10 of the kiso raise ties with the chrome of the
 	// later tiles.
 	dragging: { true: sen.focus.lifted.outline, false: '' },
-}
-
-/**
- * The menu button of a tile in edit mode, which moves and resizes the tile with
- * no drag. In the header row it is one of the controls of the tile. The
- * floating form sits on the end corner of a tile that has no header row.
- */
-const menu = {
-	base: '',
-	floating: { true: ['end-3', ...floatingChip], false: '' },
 }
 
 /**
@@ -374,7 +363,6 @@ export const k = defineKata(
 			missing,
 			placeholder,
 			handle,
-			menu,
 			resize: {
 				slots: {
 					handle: resize,

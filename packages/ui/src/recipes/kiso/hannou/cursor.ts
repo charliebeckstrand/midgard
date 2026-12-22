@@ -81,9 +81,20 @@ export const grab = {
 	default: drag,
 	/**
 	 * A drag grip: the handle that is the only drag surface of its item. It is
-	 * muted at rest, takes the strong foreground on hover, and takes the rules of
-	 * `default`. Each grip has this one look, so a reader adds only its box, its
-	 * focus ring, and its dim.
+	 * muted at rest, takes the strong foreground on hover and while its move menu
+	 * is open, and takes the rules of `default`. Each grip has this one look, so a
+	 * reader adds only its box, its focus ring, and its dim.
+	 *
+	 * A grip can carry a tooltip, whose trigger sets a help cursor on the grip and
+	 * on its icon. The grip states its hands under the same variants, so `cn`
+	 * drops the help cursor.
 	 */
-	grip: [...iro.text.muted, ...fg.hover, ...drag],
+	grip: [
+		...iro.text.muted,
+		...fg.hover,
+		...fg.open,
+		...drag,
+		'not-disabled:not-data-disabled:cursor-grab not-disabled:not-data-disabled:data-dragging:cursor-grabbing',
+		'not-disabled:not-data-disabled:*:cursor-[inherit]',
+	],
 } as const

@@ -9,7 +9,6 @@ export type GlyphIconName =
 	| 'ArrowDown'
 	| 'ArrowDownToLine'
 	| 'ArrowLeft'
-	| 'ArrowLeftRight'
 	| 'ArrowLeftToLine'
 	| 'ArrowRightToLine'
 	| 'ArrowUp'

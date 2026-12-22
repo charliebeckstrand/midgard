@@ -16,7 +16,7 @@ type GridValues = {
 	columnNumber: { number: number }
 	resizeColumn: { column: string }
 	pixels: { width: number }
-	groupHandle: { group: string }
+	moveGroupNamed: { group: string }
 	selectRow: { row: string }
 	groupPosition: { position: number; total: number }
 	editor: Record<never, never>
@@ -77,7 +77,6 @@ type GridValues = {
 	groupName: Record<never, never>
 	groupNameFor: { group: string }
 	removeGroupNamed: { group: string }
-	moveGroupNamed: { group: string }
 	moveTo: { group: string }
 	removeFromGroup: Record<never, never>
 	color: Record<never, never>
@@ -187,11 +186,6 @@ export const gridMessages: MessageSet<GridValues> = defineMessages<GridValues>({
 		id: 'ui.grid.pixels',
 		defaultMessage: '{width, plural, one {# pixel} other {# pixels}}',
 		description: 'The width of a column of the grid, read by its resize handle.',
-	},
-	groupHandle: {
-		id: 'ui.grid.groupHandle',
-		defaultMessage: 'Reorder group {group}',
-		description: 'The name of the handle that drags a group to a new place in the list of groups.',
 	},
 	selectRow: {
 		id: 'ui.grid.selectRow',
@@ -513,7 +507,7 @@ export const gridMessages: MessageSet<GridValues> = defineMessages<GridValues>({
 		id: 'ui.grid.moveGroupNamed',
 		defaultMessage: 'Move group {group}',
 		description:
-			'The name of the button that opens the choices that move a column group to a new place in the list of groups.',
+			'The name of the handle that moves a group of columns or rows to a new place in the list of groups. A drag moves the group, and a press opens the moves.',
 	},
 	moveTo: {
 		id: 'ui.grid.moveTo',

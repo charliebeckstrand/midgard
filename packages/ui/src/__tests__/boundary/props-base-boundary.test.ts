@@ -55,6 +55,7 @@ const ELEMENT_ATTRS = /\b[A-Za-z]*HTMLAttributes\s*</g
 // element-agnostic base, and with it no `ref`.
 const ELEMENT_ATTRS_ALLOWED = new Map([
 	['components/fieldset/message.tsx', 'renders a `<p>` or a `<div>`'],
+	['components/list/list-handle.tsx', 'renders a `<span>` or a `<button>`'],
 	['components/stepper/stepper.tsx', 'renders a `<div>` or an `<ol>`'],
 	['modules/chat/chat-list-item.tsx', 'renders an `<li>` or a `<div>`'],
 	['modules/query/query-chips.tsx', 'renders a `<fieldset>` or a `<div>`'],

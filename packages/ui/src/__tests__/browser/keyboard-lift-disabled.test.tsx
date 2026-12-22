@@ -156,7 +156,7 @@ describe('keyboard lift on disable (real browser)', () => {
 			)
 		}
 
-		const grip = () => screen.getByRole('button', { name: 'Reorder Name contains a' })
+		const grip = () => screen.getByRole('button', { name: 'Move Name contains a' })
 
 		await liftThenDisable((disabled) => <Builder disabled={disabled} />, {
 			handle: grip,

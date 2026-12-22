@@ -476,6 +476,8 @@ describe('controls show their state under forced colors (real browser)', () => {
 				// finds the row again.
 				const row = () =>
 					present(container.querySelector<HTMLElement>('[data-slot=list-item]'), 'row')
+				// The first stop is the handle, and the second is the content area.
+				await userEvent.tab()
 				await userEvent.tab()
 				expect(row().contains(document.activeElement)).toBe(true)
 

@@ -333,7 +333,7 @@ describe('List pointer reorder (real browser)', () => {
 		expect(onReorder).not.toHaveBeenCalled()
 	})
 
-	it('marks the dragged row and its handle with data-dragging, and sets no aria-pressed', async () => {
+	it('marks the dragged row and its handle with data-dragging, and presses only the handle', async () => {
 		const { first, second } = renderList({ href: true })
 
 		const held = await dragDown(first, second)
@@ -344,7 +344,10 @@ describe('List pointer reorder (real browser)', () => {
 
 		expect(second).not.toHaveAttribute('data-dragging')
 
-		expect(document.querySelector('[aria-pressed]')).toBeNull()
+		// The handle is a button, so its pressed state tells AT of the hold.
+		expect([...document.querySelectorAll('[aria-pressed]')]).toEqual([
+			getSlot(first, 'list-handle'),
+		])
 
 		await held.release()
 
