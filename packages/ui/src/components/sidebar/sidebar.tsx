@@ -45,9 +45,9 @@ export type SidebarProps = Omit<
 	/**
 	 * Collapses to an icon rail: labels turn `sr-only`, affixes and item actions
 	 * hide, and items gain a hover tooltip naming the label. In the drawer of a
-	 * `SidebarLayout` the sidebar keeps its full layout, so the drawer is
-	 * unaffected. The rail shows wherever else the sidebar renders, so the
-	 * `layout` of the `SidebarLayout` decides where it shows.
+	 * `SidebarLayout`, and in the sheet that its "Open navigation" button opens,
+	 * the sidebar keeps its full layout. The rail shows wherever else the sidebar
+	 * renders, so the `layout` of the `SidebarLayout` decides where it shows.
 	 * @defaultValue false
 	 */
 	mini?: boolean
@@ -123,9 +123,9 @@ export function Sidebar({
 		},
 	})
 
-	// The drawer of a layout holds the full sidebar. It is the one place that
-	// provides the offcanvas close handle, so the handle tells the sidebar that
-	// it is in the drawer. The panel and the floating sheet show the rail.
+	// The drawer of a layout and its modal sheet hold the full sidebar. Only they
+	// provide the offcanvas close handle, so the handle tells the sidebar that it
+	// is in one of them. The panel and the peek of a pointer show the rail.
 	const resolvedMini = mini && use(OffcanvasContext) === null
 
 	// A `SidebarLayout` renders a copy of the sidebar in each of its surfaces. An

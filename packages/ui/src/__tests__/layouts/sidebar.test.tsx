@@ -301,7 +301,7 @@ describe('SidebarLayout', () => {
 			</SidebarLayout>,
 		)
 
-		const hotZone = container.querySelector('[aria-hidden]')
+		const hotZone = container.querySelector(HOT_ZONE)
 
 		if (!hotZone) throw new Error('hot zone missing')
 

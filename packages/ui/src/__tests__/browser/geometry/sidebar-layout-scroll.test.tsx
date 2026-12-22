@@ -35,11 +35,9 @@ function renderTallLayout(sidebar: ReactNode = <nav>Links</nav>) {
 
 	const content = present(header.parentElement, 'content region')
 
-	// The bar is the section that holds the menu button.
+	// A role query reads no name from a bar that does not show.
 	const navbar = present(
-		screen
-			.getByRole('button', { name: 'Open navigation', hidden: true })
-			.closest<HTMLElement>('section'),
+		layout.querySelector<HTMLElement>('section[aria-label="Navigation bar"]'),
 		'navbar',
 	)
 

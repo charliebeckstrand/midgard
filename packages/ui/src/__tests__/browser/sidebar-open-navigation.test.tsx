@@ -145,6 +145,26 @@ describe('the "Open navigation" button of SidebarLayout (real browser)', () => {
 		expect(screen.queryByRole('button', { name: 'Close navigation' })).toBeNull()
 	})
 
+	it.each(['Escape', 'Item'])('makes an open peek modal after a close with %s', async (way) => {
+		const { container } = renderHidden()
+
+		await openWithKeyboard()
+
+		if (way === 'Item') screen.getByRole('button', { name: 'Item' }).focus()
+
+		await userEvent.keyboard(way === 'Item' ? '{Enter}' : '{Escape}')
+
+		await closed()
+
+		fireEvent.pointerEnter(
+			present(getSlot(container, 'sidebar-layout').querySelector(':scope > [aria-hidden]'), 'zone'),
+		)
+
+		expect(await screen.findByRole('dialog')).not.toHaveAttribute('aria-modal')
+
+		expect(await openWithKeyboard()).toHaveAttribute('aria-modal', 'true')
+	})
+
 	it('gives the focus to the main landmark when Ctrl+B shows the sidebar', async () => {
 		renderHidden()
 

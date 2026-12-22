@@ -42,7 +42,7 @@ const messages = defineMessages({
 		id: 'ui.sidebarLayout.navigation',
 		defaultMessage: 'Navigation',
 		description:
-			'The name of the panel that shows the navigation over the page: the drawer of a narrow page, and the sheet that a pointer opens at the edge of a wide page.',
+			'The name of the panel that shows the navigation over the page: the drawer of a narrow page, and the sheet at the edge of a wide page that hides its sidebar. It also names the region of the page that holds the button that opens that sheet.',
 	},
 	openNavigation: {
 		id: 'ui.sidebarLayout.openNavigation',
@@ -106,8 +106,8 @@ export function SidebarLayoutScope(props: SidebarLayoutScopeProps) {
 
 	const [prevMode, setPrevMode] = useState(mode)
 
-	// Resets the floating sheet to closed when the sidebar mode changes. The
-	// sheet opens only from the hot zone, which shows only while offcanvas.
+	// Resets the floating sheet to closed when the sidebar mode changes. The hot
+	// zone and the button that open the sheet show only while offcanvas.
 	if (prevMode !== mode) {
 		setPrevMode(mode)
 
@@ -171,10 +171,13 @@ export type SidebarLayoutCopyProps = {
  *
  * The hot zone takes only a pointer, so the button is the way in for a
  * keyboard (WCAG 2.1.1). It shows only while it has the focus, as the skip link
- * before it does. The sheet that the hot zone opens is a peek: it is not modal,
- * and it closes when the pointer leaves it. The sheet that the button opens is
- * modal, so it takes the focus, and it stays until Escape, a press outside it,
- * or a navigation item closes it.
+ * before it does. It is in a region named "Navigation", so each control of the
+ * page is in a landmark.
+ *
+ * The sheet that the hot zone opens is a peek: it is not modal, and it closes
+ * when the pointer leaves it. The sheet that the button opens is modal, so it
+ * takes the focus. Escape, a press outside it, its close button, or a
+ * navigation item closes it.
  *
  * @internal
  */
@@ -198,15 +201,13 @@ export function SidebarLayoutFloating({ children }: SidebarLayoutCopyProps) {
 		setFloatingOpen(true)
 	}, [floatingOpen, setFloatingOpen])
 
-	const onOpenChange = useCallback(
-		(open: boolean) => {
-			// Only the button opens the sheet through its root.
-			if (open) setModal(true)
+	// The press opens the sheet itself. The root reports no change when a peek is
+	// open, and the press then makes the peek modal.
+	const openModal = useCallback(() => {
+		setModal(true)
 
-			setFloatingOpen(open)
-		},
-		[setFloatingOpen],
-	)
+		setFloatingOpen(true)
+	}, [setFloatingOpen])
 
 	const offcanvas = useMemo(
 		() => (modal ? { close: () => setFloatingOpen(false) } : null),
@@ -244,12 +245,14 @@ export function SidebarLayoutFloating({ children }: SidebarLayoutCopyProps) {
 	)
 
 	return (
-		<Sheet open={floatingOpen} onOpenChange={onOpenChange}>
-			<SheetTrigger>
-				<ButtonReveal ref={buttonRef} hidden={!shown}>
-					{intl.formatMessage(messages.openNavigation)}
-				</ButtonReveal>
-			</SheetTrigger>
+		<Sheet open={floatingOpen} onOpenChange={setFloatingOpen}>
+			<Landmark as="section" label={messages.navigation} hidden={!shown}>
+				<SheetTrigger>
+					<ButtonReveal ref={buttonRef} onClick={openModal}>
+						{intl.formatMessage(messages.openNavigation)}
+					</ButtonReveal>
+				</SheetTrigger>
+			</Landmark>
 
 			{/* Hot zone to peek the floating sidebar. It shows only while offcanvas,
 			    and it takes no focus. */}

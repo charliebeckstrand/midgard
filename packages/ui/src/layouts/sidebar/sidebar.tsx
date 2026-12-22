@@ -154,8 +154,9 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
  * scope. The floating sheet has the width of the panel at each step. The
  * peek of a pointer is non-modal, so it never steals focus or locks body
  * scroll, but `backdrop` still dims the page behind it. The sheet closes when
- * the layout at the viewport becomes the drawer. The drawer and the floating
- * sheet have the name "Navigation".
+ * the layout at the viewport becomes the drawer. The drawer, the floating
+ * sheet, and the region of the "Open navigation" button have the name
+ * "Navigation".
  *
  * The panel, the drawer, and the floating sheet each hold a copy of `sidebar`.
  * While the panel does not show, its copy rests in a hidden `Activity`: it
