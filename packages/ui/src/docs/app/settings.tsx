@@ -1,9 +1,5 @@
 import { defineMessages, useIntl } from 'ui/primitives/intl'
-import {
-	AppearanceLanguageField,
-	AppearanceSettings,
-	AppearanceSidebarField,
-} from 'ui/providers/appearance'
+import { AppearanceSettings, AppearanceSidebarField } from 'ui/providers/appearance'
 import { RailModeField } from './rail-mode-field.tsx'
 
 const messages = defineMessages({
@@ -21,11 +17,10 @@ const messages = defineMessages({
 })
 
 /**
- * The settings of the docs: the pickers of `AppearanceSettings` with the
- * language, and a "Sidebar" tab. The tab holds the variant of
- * the inline sidebar, then the navigation of the index rail. The variant shows
- * only while the sidebar is inline, so on a narrow screen the tab holds only the
- * navigation.
+ * The settings of the docs: the pickers of `AppearanceSettings`, and a
+ * "Sidebar" tab. The tab holds the variant of the inline sidebar, then the
+ * navigation of the index rail. The variant shows only while the sidebar is
+ * inline, so on a narrow screen the tab holds only the navigation.
  */
 export function DocsSettings() {
 	const intl = useIntl()
@@ -42,9 +37,5 @@ export function DocsSettings() {
 		},
 	]
 
-	return (
-		<AppearanceSettings tabs={tabs}>
-			<AppearanceLanguageField />
-		</AppearanceSettings>
-	)
+	return <AppearanceSettings tabs={tabs} />
 }

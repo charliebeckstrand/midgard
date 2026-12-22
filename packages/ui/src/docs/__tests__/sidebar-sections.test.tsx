@@ -297,20 +297,21 @@ describe('DocsSidebar sections', () => {
 
 		style.textContent = sectionRules(['modules'])
 
-		document.documentElement.classList.add('docs-section-closed-modules')
-
 		const rules = appliedRules(style.sheet?.cssRules ?? [])
 
 		const chevrons = [
 			...markup.querySelectorAll('[data-docs-section="modules"] [data-docs-chevron]'),
 		]
 
+		const turned = () => chevrons.map((chevron) => setsProperty(chevron, rules, 'rotate', '90deg'))
+
 		try {
-			expect(chevrons.map((chevron) => setsProperty(chevron, rules, 'rotate', '90deg'))).toEqual([
-				true,
-				false,
-				false,
-			])
+			// The section is open until the root has its class.
+			expect(turned()).toEqual([false, false, false])
+
+			document.documentElement.classList.add('docs-section-closed-modules')
+
+			expect(turned()).toEqual([true, false, false])
 		} finally {
 			document.documentElement.classList.remove('docs-section-closed-modules')
 
