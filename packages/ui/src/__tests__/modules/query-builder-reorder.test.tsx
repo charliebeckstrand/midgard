@@ -265,7 +265,7 @@ describe('QueryBuilder move menu', () => {
 	})
 })
 
-describe('QueryBuilder Escape after the tree changes during the lift', () => {
+describe('QueryBuilder Escape of a keyboard lift', () => {
 	/** The ids of the children of a group. */
 	const ids = (group: QueryGroup) => group.children.map((child) => child.id)
 
@@ -313,7 +313,7 @@ describe('QueryBuilder Escape after the tree changes during the lift', () => {
 		children: [rule('new'), ...tree.children],
 	})
 
-	it('puts a node back beside its neighbors in its group', () => {
+	it('puts a node back beside its neighbors in its group', async () => {
 		const { commits, change } = renderShared(tree(['r1', 'r2', 'r3']))
 
 		press('r2', ' ')
@@ -325,6 +325,21 @@ describe('QueryBuilder Escape after the tree changes during the lift', () => {
 		press('r2', 'Escape')
 
 		expect(ids(commits.at(-1) as QueryGroup)).toEqual(['new', 'r1', 'r2', 'r3'])
+
+		await expectAnnouncement(
+			'Returned Title contains r2 to position 3 of 4 in the query.',
+			'assertive',
+		)
+	})
+
+	it('puts a node back at the place of the newest lift', () => {
+		const { commits } = renderShared(tree(['r1', 'r2', 'r3']))
+
+		for (const key of [' ', 'ArrowDown', ' ']) press('r1', key)
+
+		for (const key of [' ', 'ArrowDown', 'Escape']) press('r1', key)
+
+		expect(ids(commits.at(-1) as QueryGroup)).toEqual(['r2', 'r1', 'r3'])
 	})
 
 	it('puts a node back beside its neighbors from another group', () => {
