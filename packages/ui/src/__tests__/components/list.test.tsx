@@ -1380,6 +1380,35 @@ describe('the move menu of ListHandle', () => {
 		expect(handle).toHaveAttribute('data-disabled')
 	})
 
+	it('names the physical side of each move in a right-to-left list', async () => {
+		const { container } = renderUI(
+			<div dir="rtl" style={{ direction: 'rtl' }}>
+				<SortableList onReorder={vi.fn()} orientation="horizontal" />
+			</div>,
+		)
+
+		await openMenu(container, 'a')
+
+		expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+			'Move left',
+			'Move to end',
+		])
+	})
+
+	it('takes an aria-label in place of the name of the row', () => {
+		renderUI(
+			<List items={items} getKey={(item) => item.id} onReorder={vi.fn()}>
+				{(item) => (
+					<ListItem prefix={<ListHandle aria-label={`Sort ${item.id}`} />}>{item.label}</ListItem>
+				)}
+			</List>,
+		)
+
+		const handle = screen.getByRole('button', { name: 'Sort a' })
+
+		expect(handle).not.toHaveAttribute('aria-labelledby')
+	})
+
 	it('shows the focus ring of the library on the handle', () => {
 		const { container } = renderUI(<SortableList onReorder={vi.fn()} />)
 

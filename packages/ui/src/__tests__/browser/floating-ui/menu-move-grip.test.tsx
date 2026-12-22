@@ -101,6 +101,20 @@ describe('the grip that opens a move menu (real browser)', () => {
 		expect(screen.queryByRole('menu')).toBeNull()
 	})
 
+	it('drops the lifted item on Tab', async () => {
+		grip().focus()
+
+		await userEvent.keyboard(' ')
+
+		await waitFor(() => expect(grip()).toHaveAttribute('data-dragging'))
+
+		await keyboardSensorAttached()
+
+		await userEvent.keyboard('{Tab}')
+
+		await waitFor(() => expect(grip()).not.toHaveAttribute('data-dragging'))
+	})
+
 	it('opens no menu on ArrowDown at rest', async () => {
 		grip().focus()
 
