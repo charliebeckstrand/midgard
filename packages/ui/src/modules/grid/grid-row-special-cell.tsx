@@ -7,6 +7,7 @@ import { memo, useId } from 'react'
 import { Checkbox } from '../../components/checkbox'
 import { Icon } from '../../components/icon'
 import { cn } from '../../core/cn'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
 import { SortableGrip } from '../../primitives/sortable/sortable-grip'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
@@ -113,15 +114,19 @@ export function GridSelectCheckbox({ label, ...props }: GridSelectCheckboxProps)
 }
 
 /**
- * Passes a click with Shift on the label to the checkbox. Firefox does not do
- * so, because Shift there extends a text selection. @internal
+ * Passes a click with Shift on the label to the checkbox, with the focus, as a
+ * click with no key does. Firefox does not do so, because Shift there extends a text selection. @internal
  */
 function pressWithShift(event: MouseEvent<HTMLLabelElement>) {
 	if (!event.shiftKey) return
 
 	event.preventDefault()
 
-	event.currentTarget.control?.dispatchEvent(
+	const { control } = event.currentTarget
+
+	focusFromInput(control, { preventScroll: true })
+
+	control?.dispatchEvent(
 		new window.MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }),
 	)
 }

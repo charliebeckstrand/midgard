@@ -30,6 +30,8 @@ describe('grid selection with Shift (real browser)', () => {
 
 		await userEvent.click(label, { modifiers: ['Shift'], position: { x: 2, y: 2 } })
 
+		expect(box(3)).toHaveFocus()
+
 		expect([1, 2, 3, 4].map((id) => (box(id) as HTMLInputElement).checked)).toEqual([
 			true,
 			true,

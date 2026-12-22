@@ -14,11 +14,12 @@ import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { MountHold } from '../../primitives/mount'
 import { k } from '../../recipes/kata/grid'
-import { GRID_ROLE, NO_PADDING } from './engine/grid-constants'
+import { NO_PADDING } from './engine/grid-constants'
 import { detailItemKey } from './engine/grid-items/items'
 import { gridMessages } from './engine/grid-messages'
 import { rowName } from './engine/grid-row/cell'
 import type { GridWindowRowProps } from './engine/grid-row/shell'
+import { panelReturn } from './grid-focus-return'
 import { GridNavCell } from './grid-nav-cell'
 import { useGridNavStopProps } from './use-grid-nav-stop-props'
 import { useGridRevealHold } from './use-grid-reveal-hold'
@@ -94,22 +95,6 @@ function GridExpandToggleImpl({
  */
 export const GridExpandToggle = memo(GridExpandToggleImpl)
 
-/**
- * The element that takes the focus of a panel that closes: the expander of its
- * row, which is the row before the panel. In a grid with a cursor, it is the
- * table, because the table is the one tab stop there. @internal
- */
-function returnTarget(panel: HTMLElement): HTMLElement | null {
-	const table = panel.closest('table')
-
-	if (table?.matches(GRID_ROLE)) return table
-
-	return (
-		panel.previousElementSibling?.querySelector<HTMLElement>(':scope > td [data-grid-expander]') ??
-		null
-	)
-}
-
 /** Props for {@link GridDetailRow}. @internal */
 type GridDetailRowProps<T> = {
 	rowKey: string | number
@@ -147,7 +132,7 @@ type GridDetailRowProps<T> = {
  * carries a panel out of that rest over the transition, and not in a snap.
  *
  * A close with the focus in the panel gives the focus back (see
- * {@link returnTarget}). When a window removes this row in the commit of the
+ * {@link panelReturn}). When a window removes this row in the commit of the
  * close, the focus keep of the grid gives it back (`useGridFocusKeep`).
  *
  * @internal
@@ -170,7 +155,7 @@ function GridDetailRowImpl<T>({
 		attachRow,
 	} = useGridRevealHold(expanded, enter, windowRow.ref)
 
-	const returnRef = useFocusPanelReturn(expanded, returnTarget)
+	const returnRef = useFocusPanelReturn(expanded, panelReturn)
 
 	const rowRef = useComposedRefs<HTMLTableRowElement>(attachRow, returnRef)
 

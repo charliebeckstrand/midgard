@@ -60,8 +60,6 @@ describe('grid grouping, cursor and focus (real browser)', () => {
 		const { rerender } = renderUI(<Harness grouped={false} />)
 
 		for (const row of people) {
-			rerender(<Harness grouped={false} />)
-
 			await user.click(
 				screen.getAllByText(row.team)[
 					people.filter((p) => p.team === row.team).indexOf(row)
@@ -73,6 +71,14 @@ describe('grid grouping, cursor and focus (real browser)', () => {
 			rerender(<Harness grouped />)
 
 			await waitFor(() => expect(cursorRow()).toContain(row.name))
+
+			rerender(<Harness grouped={false} />)
+
+			// A flat grid publishes no order, so its cursor clears as the groups go.
+			await waitFor(() => {
+				if (details) expect(cursorRow()).toContain(row.name)
+				else expect(screen.getByRole('grid')).not.toHaveAttribute('aria-activedescendant')
+			})
 		}
 	})
 
@@ -82,9 +88,10 @@ describe('grid grouping, cursor and focus (real browser)', () => {
 	])
 
 	it.each([
-		['the button of its header', false, () => screen.getByRole('button', { name: /^Blue/ })],
-		['the table of a cursor grid', true, () => screen.getByRole('treegrid')],
-	])('gives the focus of a leaf to %s when the group closes', async (_, navigable, target) => {
+		['a leaf', 'the button of its header', 'Ann', false],
+		['a leaf', 'the table of a cursor grid', 'Ann', true],
+		['a detail panel', 'the button of its header', 'Panel of Ann', false],
+	])('gives the focus of %s to %s when the group closes', async (_, __, name, navigable) => {
 		function Harness() {
 			const [open, setOpen] = useState<Set<string | number>>(new Set(['Amber', 'Blue']))
 
@@ -102,6 +109,10 @@ describe('grid grouping, cursor and focus (real browser)', () => {
 							groupRow: (row) => (row.header ? { key: row.team, value: row.team, count: 2 } : null),
 							expanded: open,
 						}}
+						expandable={{
+							defaultValue: new Set([1]),
+							render: (row) => <button type="button">Panel of {row.name}</button>,
+						}}
 					/>
 				</div>
 			)
@@ -109,10 +120,14 @@ describe('grid grouping, cursor and focus (real browser)', () => {
 
 		renderUI(<Harness />)
 
-		screen.getByRole('button', { name: 'Ann' }).focus()
+		screen.getByRole('button', { name }).focus()
 
 		await userEvent.keyboard('{F8}')
 
-		await waitFor(() => expect(target()).toHaveFocus())
+		await waitFor(() =>
+			expect(
+				navigable ? screen.getByRole('treegrid') : screen.getByRole('button', { name: /^Blue/ }),
+			).toHaveFocus(),
+		)
 	})
 })

@@ -5,34 +5,7 @@ import type { RefCallback, RefObject } from 'react'
 import { useState } from 'react'
 import { useFocusKeep } from '../../primitives/focus/use-focus-keep'
 import { GRID_ROLE } from './engine/grid-constants'
-
-/**
- * Makes the `<table>` of a grid with no cursor focusable until the focus
- * leaves it, and returns it, as the target of the focus keep. At rest, the
- * table has no `tabindex`. Thus a click in a cell does not move the focus to
- * the table, and Tab goes on from the place of the click. The table of a
- * cursor grid is the tab stop of the cursor, and keeps its own `tabindex`.
- *
- * @remarks A switch of the window sends a blur too. The table then keeps its
- * `tabindex`, so the focus comes back to it.
- */
-function holdFocus(table: HTMLTableElement): HTMLTableElement {
-	if (table.hasAttribute('tabindex')) return table
-
-	table.tabIndex = -1
-
-	const release = () => {
-		if (!table.ownerDocument.hasFocus()) return
-
-		table.removeEventListener('blur', release)
-
-		if (table.getAttribute('tabindex') === '-1') table.removeAttribute('tabindex')
-	}
-
-	table.addEventListener('blur', release)
-
-	return table
-}
+import { holdFocus } from './grid-focus-return'
 
 /**
  * The expander of the row whose detail panel left the DOM with `lost`, or
