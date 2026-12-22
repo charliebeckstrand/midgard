@@ -74,6 +74,37 @@ function touch(
 	)
 }
 
+/** A `Lightbox` that the app holds open at the first photo, and that `show` takes to another one. */
+function renderControlled() {
+	let show: (index: number) => void = () => {}
+
+	const onIndexChange = vi.fn()
+
+	function Controlled() {
+		const [index, setIndex] = useState<number | null>(0)
+
+		show = setIndex
+
+		return (
+			<Lightbox
+				photos={photos}
+				index={index}
+				onIndexChange={(next) => {
+					onIndexChange(next)
+
+					setIndex(next)
+				}}
+			>
+				<LightboxTrigger index={0} />
+			</Lightbox>
+		)
+	}
+
+	renderUI(<Controlled />)
+
+	return { show: (index: number) => show(index), onIndexChange }
+}
+
 describe('Lightbox moves that meet (real browser)', () => {
 	// A case that fails can leave a tween held.
 	afterEach(async () => {
@@ -86,31 +117,7 @@ describe('Lightbox moves that meet (real browser)', () => {
 		{ to: 1, name: 'the photo that the slide goes to' },
 		{ to: 3, name: 'another photo' },
 	])('stays on the photo of the app when the app shows $name during a slide', async ({ to }) => {
-		let show: (index: number) => void = () => {}
-
-		const onIndexChange = vi.fn()
-
-		function Controlled() {
-			const [index, setIndex] = useState<number | null>(0)
-
-			show = setIndex
-
-			return (
-				<Lightbox
-					photos={photos}
-					index={index}
-					onIndexChange={(next) => {
-						onIndexChange(next)
-
-						setIndex(next)
-					}}
-				>
-					<LightboxTrigger index={0} />
-				</Lightbox>
-			)
-		}
-
-		renderUI(<Controlled />)
+		const { show, onIndexChange } = renderControlled()
 
 		await waitForNoTween(viewerTweens)
 
@@ -134,6 +141,28 @@ describe('Lightbox moves that meet (real browser)', () => {
 		act(() => show(0))
 
 		expect(liveCount()).toBe('1 of 5')
+	})
+
+	it('counts the photo of the app after a swipe that slides back', async () => {
+		const { show } = renderControlled()
+
+		await waitForNoTween(viewerTweens)
+
+		vi.spyOn(getSlot(document, 'lightbox-stage'), 'setPointerCapture').mockImplementation(() => {})
+
+		touch('pointerdown', 0)
+
+		touch('pointermove', 0, { dx: -20 })
+
+		await pause(60)
+
+		touch('pointerup', 0, { dx: -20 })
+
+		await waitForNoTween(viewerTweens)
+
+		act(() => show(2))
+
+		expect(liveCount()).toBe('3 of 5')
 	})
 
 	it('zooms a photo from where it paints during the raise, with no clip', async () => {

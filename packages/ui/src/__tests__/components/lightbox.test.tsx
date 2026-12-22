@@ -1047,6 +1047,21 @@ describe('Lightbox', () => {
 		})
 	})
 
+	it('moves the tab stop of the row of thumbnails as the slide starts', () => {
+		renderUI(<Gallery defaultIndex={0} thumbnails />)
+
+		fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowRight' })
+
+		// The slide runs, so the first photo is still in the center slot.
+		expect(centerPhoto()).toHaveAttribute('alt', 'Harbor at dawn')
+
+		const current = getSlot(document.body, 'lightbox-controls').querySelector('[aria-current]')
+
+		expect(current).toHaveAccessibleName('Snow on a ridge')
+
+		expect(current).toHaveAttribute('tabindex', '0')
+	})
+
 	describe('zoom', () => {
 		beforeEach(() => {
 			stubMatchMedia((query) => query === REDUCED_MOTION_QUERY)

@@ -249,7 +249,12 @@ describe('Lightbox reopened during the return (real browser)', () => {
 
 		// The hold of the return keeps a slow round trip of the key from letting
 		// the return land before the reopen, which would mount a new track.
+		const painted = getComputedStyle(track).transform
+
 		const tweens = await hold(slot(0), 0.5, () => userEvent.keyboard('{Escape}'))
+
+		// The close holds the track where the slide paints it.
+		expect(getComputedStyle(track).transform).toBe(painted)
 
 		thumbnail(0).click()
 
