@@ -19,8 +19,8 @@ export function formatSearchValue(value: Value | undefined): string {
 
 /**
  * The value of `field` that `text` gives, or `null` when `text` is no value of
- * the field. An empty text is the omitted prop, which the playground takes only
- * for a field that can omit it. A choice field takes the option
+ * the field. An empty text is the omitted value, and the playground gives a
+ * field that cannot take it its start. A choice field takes the option
  * whose text is `text`, and a number field takes a finite number.
  */
 function parseSearchValue(field: Field, text: string): Value | undefined | null {

@@ -515,6 +515,34 @@ describe('ExamplePlayground', () => {
 
 	// A value with no word, such as `16/9`, is code. On a right-to-left page
 	// with no `dir`, it shows as `9/16`.
+	it('keeps a code word in lowercase, in the field and in its options', () => {
+		const api: BarrelApi = {
+			Thing: {
+				name: 'Thing',
+				props: [
+					{
+						name: 'role',
+						type: "'dialog' | 'alertdialog'",
+						values: ['dialog', 'alertdialog'],
+						default: "'alertdialog'",
+						defaultValue: 'alertdialog',
+					},
+				],
+				events: [],
+			},
+		}
+
+		renderInRouter(<ExamplePlayground of={ThingPlayground} api={api} />)
+
+		const field = screen.getByRole('combobox', { name: 'Role' })
+
+		expect(field).toHaveTextContent('alertdialog')
+
+		fireEvent.click(field)
+
+		expect(screen.getByRole('option', { name: /^alertdialog/ })).toBeInTheDocument()
+	})
+
 	it('keeps a value with no word left to right, in the field and in its options', () => {
 		const api: BarrelApi = {
 			Thing: {
