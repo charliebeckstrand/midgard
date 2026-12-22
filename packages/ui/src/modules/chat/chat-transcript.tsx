@@ -461,9 +461,6 @@ export function ChatTranscript({
 		goToEnd: (behavior) => scrollToIndex(count - 1, { align: 'end', behavior }),
 	})
 
-	// Whether the transcript opened at its end (below).
-	const opened = useRef(false)
-
 	// The newest message as the last commit held it, by its id, or by its index
 	// when it has no id. The key of its row does not name it, because a switch
 	// to another branch keeps that key.
@@ -477,10 +474,11 @@ export function ChatTranscript({
 
 		newest.current = newestId
 
-		if (!opened.current || newestId === before) return
+		if (newestId === before) return
 
 		// A new row comes after the old newest message. A switch to another branch
-		// takes that message off the path, so the rows that it shows are not new.
+		// takes that message off the path, so the rows that it shows are not new. An
+		// empty transcript has no such message, so the rows that open it are not new.
 		const at = messages.findLastIndex((message, index) => (message.id || index) === before)
 
 		if (at === -1) return
@@ -491,8 +489,9 @@ export function ChatTranscript({
 	})
 
 	// The transcript opens once it has rows, with no glide, also when its history
-	// arrives after the mount. The rule above runs first, so the rows that open it
-	// do not count as new.
+	// arrives after the mount.
+	const opened = useRef(false)
+
 	useLayoutEffect(() => {
 		if (opened.current || mountOffset === null || count === 0) return
 
