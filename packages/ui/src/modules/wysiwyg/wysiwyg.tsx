@@ -12,6 +12,7 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { ControlActions } from '../../primitives/control/control-actions'
 import { ControlFrame } from '../../primitives/control/control-frame'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { keepFocusOnPress } from '../../primitives/focus/focus-press'
 import { useFocusLeave } from '../../primitives/focus/use-focus-leave'
 import type { scale } from '../../recipes/kata/wysiwyg'
 import { hasContent } from '../../utilities/children'
@@ -106,12 +107,14 @@ export type WysiwygProps<R extends MarkdownRange = MarkdownRange> = {
 	/**
 	 * Control slot rendered as a right-justified row below the field, as on
 	 * Textarea. Empty content, such as `null`, `false`, or `''`, counts as
-	 * absent. A press in the row does not move the focus.
+	 * absent. A press in the row does not move the focus, except on a control
+	 * that is not a button, such as an input or a link.
 	 */
 	actions?: ReactNode
 	/**
 	 * The row above the field, such as a {@link WysiwygToolbar}. A press in the
-	 * row does not move the focus, so the selection stays in the field.
+	 * row does not move the focus, so the selection stays in the field. The
+	 * exception is a control that is not a button, such as an input or a link.
 	 */
 	children?: ReactNode
 	/**
@@ -124,10 +127,12 @@ export type WysiwygProps<R extends MarkdownRange = MarkdownRange> = {
 	 * Fires when the reader presses Enter. Shift+Enter then does what Enter does without it, so a
 	 * Markdown shortcut such as `- ` works on the new line. Without it, Enter
 	 * starts a new block, continues a list, or adds a line to a code block, and
-	 * Shift+Enter breaks the line. Enter after a fence at the start of a block,
-	 * such as ```` ```js ````, makes a code block and does not call it. A new
-	 * line on an empty last line of a code block leaves the block, and ArrowDown
-	 * on the last line of the last code block adds a paragraph after it.
+	 * Shift+Enter breaks the line. In a heading or a code block, which hold no
+	 * line break, Shift+Enter does what Enter does. Enter after a fence at the
+	 * start of a block, such as ```` ```js ````, makes a code block and does not
+	 * call it. A new line on an empty last line of a code block leaves the block,
+	 * and ArrowDown on the last line of the last code block adds a paragraph after
+	 * it.
 	 */
 	onEnter?: () => void
 	/** Fires on each key in the field, before the editor. A handler that cancels the key stops the editor. */
@@ -575,6 +580,15 @@ export function Wysiwyg<R extends MarkdownRange = MarkdownRange>({
 		} else focus()
 	}
 
+	// The row has no box, so its content lays out as a child of the frame or the
+	// root.
+	const row = (
+		// biome-ignore lint/a11y/noStaticElementInteractions: a press surface around the controls of the row, not a control.
+		<div data-slot="wysiwyg-row" className="contents" onMouseDown={keepFocusOnPress}>
+			{children}
+		</div>
+	)
+
 	// The root keeps one shape for each layout, so a change of `separated` does
 	// not mount the host again, which holds the element of the editor.
 	return (
@@ -588,14 +602,14 @@ export function Wysiwyg<R extends MarkdownRange = MarkdownRange>({
 				onPointerEnter={load}
 				onFocus={handleFocus}
 			>
-				{apart && children}
+				{apart && row}
 				<ControlFrame
 					as="div"
 					density={size}
 					data-disabled={dataAttr(disabled)}
 					className={cn(slots.base)}
 				>
-					{inside && children}
+					{inside && row}
 					{/* biome-ignore lint/a11y/noStaticElementInteractions: a press surface around the field, not a control. The field takes the focus and the keys. */}
 					<div
 						ref={host}
@@ -643,10 +657,18 @@ function startReader(value: string, ranges: readonly MarkdownRange[]) {
 	}
 }
 
+/**
+ * A text as a CSS string. A quote, a backslash, and a line break need an
+ * escape, which is the code point in hex and a space.
+ */
+function cssString(text: string): string {
+	return `"${text.replace(/["\\\n\r\f]/g, (char) => `\\${char.charCodeAt(0).toString(16)} `)}"`
+}
+
 /** The custom properties of the field: its minimum rows and its placeholder text. */
 function fieldStyle(rows: number, placeholder: string | undefined) {
 	return {
 		'--wysiwyg-rows': rows,
-		...(placeholder === undefined ? {} : { '--wysiwyg-placeholder': JSON.stringify(placeholder) }),
+		...(placeholder === undefined ? {} : { '--wysiwyg-placeholder': cssString(placeholder) }),
 	} as CSSProperties
 }

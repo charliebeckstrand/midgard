@@ -952,6 +952,37 @@ describe('ChatPrompt toolbar', () => {
 		expect(getSlot(container, 'chat-prompt')).toHaveFocus()
 	})
 
+	it('gives the focus to the textarea when other content replaces the focused content', async () => {
+		function Streaming() {
+			const [editing, setEditing] = useState(true)
+
+			return (
+				<ChatPrompt
+					value="Draft"
+					onValueChange={noop}
+					onSubmit={noop}
+					toolbar={
+						editing ? (
+							<button type="button" onClick={() => setEditing(false)}>
+								Cancel
+							</button>
+						) : (
+							<span>Writing a reply</span>
+						)
+					}
+				/>
+			)
+		}
+
+		const { container } = renderUI(<Streaming />)
+
+		await setupUser().click(screen.getByRole('button', { name: 'Cancel' }))
+
+		expect(getSlot(container, 'chat-prompt-toolbar')).toHaveTextContent('Writing a reply')
+
+		expect(getSlot(container, 'chat-prompt')).toHaveFocus()
+	})
+
 	it('leaves the focus where it is when the toolbar unmounts without it', () => {
 		const outside = document.createElement('button')
 

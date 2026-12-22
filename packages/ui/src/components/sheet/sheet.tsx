@@ -233,7 +233,7 @@ export function SheetPanel({
 		side: edge,
 		open,
 		getFloor: (panel, size) => sheetFloor(panel, size, axis),
-		getCeiling: (panel, viewport) => sheetCeiling(panel, viewport, axis),
+		getCeiling: (panel, viewport) => sheetCeiling(panel, viewport, edge),
 		getBody: sheetBody,
 	})
 

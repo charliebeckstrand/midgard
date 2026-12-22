@@ -1,4 +1,4 @@
-import { baseKeymap, chainCommands, exitCode, newlineInCode } from 'prosemirror-commands'
+import { baseKeymap, chainCommands, newlineInCode } from 'prosemirror-commands'
 import { history, redo, undo } from 'prosemirror-history'
 import { undoInputRule } from 'prosemirror-inputrules'
 import { keymap } from 'prosemirror-keymap'
@@ -72,9 +72,10 @@ export type WysiwygEditorProps = {
 	/**
 	 * Enter calls it, and Shift+Enter then does what Enter does without it.
 	 * Without it, Enter splits the block, continues a list, or adds a line to a
-	 * code block, and Shift+Enter breaks the line. Enter after a fence, such as
-	 * ```` ```js ````, makes a code block, and does not call it. A new line on an empty last
-	 * line of a code block leaves the block.
+	 * code block. Shift+Enter breaks the line, or does what Enter does in a
+	 * heading or a code block, which hold no line break. Enter after a fence, such
+	 * as ```` ```js ````, makes a code block, and does not call it. A new line on
+	 * an empty last line of a code block leaves the block.
 	 */
 	onEnter: (() => void) | undefined
 	/** Runs first on each key. A handler that cancels the key stops the editor. */
@@ -187,8 +188,19 @@ function keyName({ shift, alt, key }: WysiwygShortcut): string {
 	return `Mod-${shift ? 'Shift-' : ''}${alt ? 'Alt-' : ''}${shift ? key : key.toLowerCase()}`
 }
 
-/** A line break, as a hard break node. @internal */
+/**
+ * A line break, as a hard break node. A text block that holds no line break,
+ * such as a heading or a code block, leaves the key to the next command.
+ *
+ * @internal
+ */
 const breakLine: Command = (state, dispatch) => {
+	const { parent } = state.selection.$from
+
+	if (parent.isTextblock && !parent.type.contentMatch.matchType(schema.nodes.hard_break)) {
+		return false
+	}
+
 	dispatch?.(state.tr.replaceSelectionWith(schema.nodes.hard_break.create()).scrollIntoView())
 
 	return true
@@ -227,21 +239,23 @@ export function createWysiwygEditor(
 	// A new block, so a Markdown shortcut such as `- ` works after the key. With
 	// `onEnter`, Shift+Enter takes this command, as a chat composer does. After a
 	// fence, such as ```js, it makes a code block. In a code block, it adds a
-	// line, and on an empty last line it leaves the block. A web address before
-	// the caret takes its link first, as before a space.
-	const newBlock = linkThen(
-		chainCommands(
-			fenceOnEnter,
-			exitCodeOnEmptyLine,
-			newlineInCode,
-			splitListItem(schema.nodes.list_item),
-			baseKeymap.Enter as Command,
-		),
+	// line, and on an empty last line it leaves the block.
+	const newBlock = chainCommands(
+		fenceOnEnter,
+		exitCodeOnEmptyLine,
+		newlineInCode,
+		splitListItem(schema.nodes.list_item),
+		baseKeymap.Enter as Command,
 	)
+
+	// A web address before the caret takes its link first, as before a space.
+	const enter = linkThen(newBlock)
+
+	const shiftEnter = linkThen(chainCommands(breakLine, newBlock))
 
 	const enterKeys: Record<string, Command> = {
 		Enter: (state, dispatch, view) => {
-			if (!props.onEnter) return newBlock(state, dispatch, view)
+			if (!props.onEnter) return enter(state, dispatch, view)
 
 			// A fence line is not a message to send. Enter makes its code block.
 			if (fenceOnEnter(state, dispatch)) return true
@@ -251,9 +265,7 @@ export function createWysiwygEditor(
 			return true
 		},
 		'Shift-Enter': (state, dispatch, view) =>
-			props.onEnter
-				? newBlock(state, dispatch, view)
-				: linkThen(chainCommands(exitCode, breakLine))(state, dispatch, view),
+			(props.onEnter ? enter : shiftEnter)(state, dispatch, view),
 	}
 
 	// The field reports each new state, and a reader of the caret, such as a

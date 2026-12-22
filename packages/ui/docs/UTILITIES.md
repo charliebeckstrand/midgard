@@ -267,6 +267,7 @@ They tell whether a press landed in a surface that opened from inside a containe
 | `KeyedStore` *(type)* | The store that `createKeyedStore` returns: `get`, `subscribe` for one key, and `publish` of a new reader. |
 | `toggleItem` | Returns a copy of `set` with `item` toggled (removed if present, added otherwise); no mutation. |
 | `moveItem` | Returns a copy of `items` with the item at `from` moved to index `to`. No mutation. |
+| `findReturnIndex` | The index that puts an item back next to its neighbors from the start of a move. The list can have changed since then. |
 | `toggleListItem` | Returns a copy of `list` with `item` toggled: removed if present, else added at the end. No mutation. |
 | `isRecord` | Whether a value is a plain object, which JSON gives for `{}`. A parse of untrusted JSON reads it before it reads a key. Import it from `utilities/is-record`. |
 | `isPlainObject` | Whether a value is a plain object, with the prototype `Object.prototype` or `null`. A list, a date, and a class instance are not. Import it from `utilities/is-record`. |

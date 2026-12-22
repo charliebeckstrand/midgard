@@ -498,8 +498,8 @@ export function useGridEditing<T>({
 
 	const enterEdit = useCallback(
 		(rowKey: string | number, columnId: string | number, seed?: string | number) => {
-			// An entry edits in place, so a row that a declined expand left marked
-			// does not show its form.
+			// An entry edits in place, so no row stays in the form. A row that closed
+			// keeps its mark for a refused save, and that mark goes too.
 			session.setExpanded(null)
 
 			const active = session.cell()
@@ -725,8 +725,7 @@ export function useGridEditing<T>({
 		setEditableRows,
 		exitSession,
 		bump,
-		recordEntry: history.record,
-		restoreStep: history.restore,
+		history,
 		hasCommit,
 		sendCommit,
 		sendReject,
@@ -820,12 +819,15 @@ export function useGridEditing<T>({
 	)
 
 	// Opens a row from a control in it, such as a pencil, as an entry on the
-	// first editable cell of the row does. Focus goes into that cell's editor.
-	// As the session on the row ends, focus returns to the control, not to the
-	// cell. A row with no editable column has nothing to open.
+	// first editable cell of the row does. A cell whose commit is in flight cannot
+	// open, so the entry goes past it. Focus goes into that cell's editor. As the
+	// session on the row ends, focus returns to the control, not to the cell. A
+	// row with no editable column has nothing to open.
 	const editRow = useCallback(
 		(rowKey: string | number) => {
-			const cell = firstEditorCell(rowKey, cursorColumnsRef.current)
+			const columns = cursorColumnsRef.current.filter((column) => !isPending(rowKey, column.id))
+
+			const cell = firstEditorCell(rowKey, columns)
 
 			if (!cell) return
 
@@ -833,7 +835,7 @@ export function useGridEditing<T>({
 
 			placeOrigin(rowKey)
 		},
-		[cursorColumnsRef, enterEdit, placeOrigin],
+		[cursorColumnsRef, enterEdit, isPending, placeOrigin],
 	)
 
 	// A cell-scoped session leaves its cell as the form of `rowKey` opens. A cell
@@ -866,7 +868,8 @@ export function useGridEditing<T>({
 	// field of `columnId`. With no column, it goes into the field of the cell in
 	// use on the row: the cell that the session holds, else the cell of the
 	// cursor. Focus returns to the control that opened the form, or to the cell
-	// of the cursor.
+	// of the cursor. Under a controlled binding the form waits until the consumer
+	// applies the leave, so a declined leave opens nothing.
 	const expandRow = useCallback(
 		(rowKey: string | number, columnId?: string | number) => {
 			const columns = cursorColumnsRef.current
@@ -893,20 +896,22 @@ export function useGridEditing<T>({
 
 			leaveHeldCell(rowKey)
 
-			session.setExpanded(rowKey)
+			session.onLand(() => {
+				session.setExpanded(rowKey)
 
-			session.intendFocus(cell)
+				session.intendFocus(cell)
 
-			if (columnId === undefined) placeOrigin(rowKey)
-			else session.setOrigin(rowKey, { cell })
+				if (columnId === undefined) placeOrigin(rowKey)
+				else session.setOrigin(rowKey, { cell })
 
-			if (session.openRows().has(rowKey)) return
+				if (session.openRows().has(rowKey)) return
 
-			session.holdRow({ rowKey, acquired: true })
+				session.holdRow({ rowKey, acquired: true })
 
-			bump()
+				bump()
 
-			setEditableRows((prev) => new Set(prev ?? EMPTY_SET).add(rowKey))
+				setEditableRows((prev) => new Set(prev ?? EMPTY_SET).add(rowKey))
+			})
 		},
 		[
 			session,

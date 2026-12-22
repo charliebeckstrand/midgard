@@ -164,6 +164,34 @@ describe('startColumnDrag', () => {
 		expect(ends).toEqual([30])
 	})
 
+	// The pointer goes away and comes back to the pixel of the press.
+	it.each([
+		['after the frame of the last move', true],
+		['before the frame of the last move', false],
+	])('ends as a cancel with no net travel, %s', (_, flushed) => {
+		const { drag, drags, widths, restores, ends } = makeDrag(1)
+
+		drag.move(80)
+
+		flush()
+
+		drag.move(50)
+
+		if (flushed) flush()
+
+		drag.end()
+
+		expect(frames.size).toBe(0)
+
+		expect(widths).toEqual(flushed ? [130, 100] : [130])
+
+		expect(restores).toEqual([100])
+
+		expect(drags.at(-1)).toBeNull()
+
+		expect(ends).toEqual([0])
+	})
+
 	it('restores the width of the start at a cancel, drops the pending point, and gives no travel', () => {
 		const { drag, drags, widths, restores, ends } = makeDrag(1)
 

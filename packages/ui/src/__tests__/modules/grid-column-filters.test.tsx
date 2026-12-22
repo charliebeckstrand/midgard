@@ -1,6 +1,6 @@
 import '../setup/grid-modules'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import type { GridColumn } from '../../modules/grid'
+import type { GridColumn, GridColumnFilterState } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import type { QueryField, QueryGroup } from '../../modules/query'
 import { createGroup, createRule, parseQuery, serializeQuery } from '../../modules/query'
@@ -544,6 +544,36 @@ describe('Grid per-column filters', () => {
 		await waitFor(() => expect(screen.getByRole('button', { name: 'Filter Name' })).toHaveFocus())
 	})
 
+	it('leaves the focus alone when the owner applies a filter after it refused one', async () => {
+		const grid = (value: GridColumnFilterState[]) => (
+			<>
+				<button type="button">Preset</button>
+				<Grid
+					columns={columns}
+					rows={rows}
+					getKey={getKey}
+					columnFilters={{ value, onValueChange: () => {} }}
+				/>
+			</>
+		)
+
+		const { rerender } = renderUI(grid([]))
+
+		applyNameFilter('Ali')
+
+		await waitFor(() => expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull())
+
+		const preset = screen.getByRole('button', { name: 'Preset' })
+
+		act(() => preset.focus())
+
+		rerender(grid([{ id: 'name', value: nameContains('Ali') }]))
+
+		expect(screen.getByRole('button', { name: 'Filter Name, active' })).toBeInTheDocument()
+
+		expect(preset).toHaveFocus()
+	})
+
 	it('discards a draft when the filter sheet is dismissed without applying', () => {
 		renderUI(<Grid columns={columns} rows={rows} getKey={getKey} />)
 
@@ -853,6 +883,32 @@ describe('Grid per-column filters', () => {
 
 			// Role declares no `filterable`, so its menu offers no filter row.
 			expect(screen.queryByRole('menuitem', { name: 'Filter “Role”' })).toBeNull()
+		})
+
+		it('does not open the sheet again when the rows go and return under it', () => {
+			const grid = (data: Row[]) => (
+				<Grid
+					columns={columns}
+					rows={data}
+					getKey={getKey}
+					contextMenu={{ column: true }}
+					columnFilters={{ affordance: 'menu' }}
+				/>
+			)
+
+			const { rerender } = renderUI(grid(rows))
+
+			fireEvent.contextMenu(nameHeader())
+
+			fireEvent.click(screen.getByRole('menuitem', { name: 'Filter “Name”' }))
+
+			expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument()
+
+			rerender(grid([]))
+
+			rerender(grid(rows))
+
+			expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument()
 		})
 
 		it('moves focus to the sort button of the column when Clear unmounts the trigger', async () => {

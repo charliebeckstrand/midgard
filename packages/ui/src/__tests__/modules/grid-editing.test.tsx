@@ -1605,6 +1605,51 @@ describe("Grid cell-scoped editing (scope: 'cell')", () => {
 		]).toHaveLength(2)
 	})
 
+	it('keeps a row that the consumer opened again after it closed the row of a session', () => {
+		const onRowsChange = vi.fn()
+
+		let setOpen: (rows: Set<string | number>) => void = () => {}
+
+		function Harness() {
+			const [editing, setEditing] = useState<Set<string | number>>(new Set())
+
+			setOpen = setEditing
+
+			return (
+				<Grid
+					columns={sessionColumns}
+					rows={sessionRows}
+					getKey={(row) => row.id}
+					editable={{
+						session: 'managed',
+						scope: 'cell',
+						rows: editing,
+						onRowsChange: (next) => {
+							onRowsChange(next)
+
+							setEditing(next)
+						},
+						onCommit: vi.fn(),
+					}}
+				/>
+			)
+		}
+
+		const view = renderUI(<Harness />)
+
+		const names = view.container.querySelectorAll<HTMLElement>('td[data-grid-col="name"]')
+
+		fireEvent.doubleClick(present(names[0], 'the first name cell'))
+
+		act(() => setOpen(new Set()))
+
+		act(() => setOpen(new Set([1])))
+
+		fireEvent.doubleClick(present(names[1], 'the second name cell'))
+
+		expect(onRowsChange).toHaveBeenLastCalledWith(new Set([1, 2]))
+	})
+
 	it('keeps the held cell when a controlled rows binding declines a move to another row', () => {
 		const onCommit = vi.fn()
 
@@ -2958,6 +3003,133 @@ describe('Grid active-cell binding', () => {
 		expect(editorsIn(view.container)).toHaveLength(0)
 
 		expect(view.onCommit).not.toHaveBeenCalled()
+	})
+
+	/** A grid with a controlled `cell` and `rows`, whose harness exposes each setter. */
+	function renderBound(initial: Cell = null, data: SessionRow[] = sessionRows) {
+		const onRowsChange = vi.fn()
+
+		const bound: {
+			setCell: (cell: Cell) => void
+			setOpen: (rows: Set<string | number>) => void
+			setData: (rows: SessionRow[]) => void
+		} = { setCell: () => {}, setOpen: () => {}, setData: () => {} }
+
+		function Harness() {
+			const [cell, setCell] = useState<Cell>(initial)
+
+			const [open, setOpen] = useState<Set<string | number>>(new Set())
+
+			const [rows, setData] = useState(data)
+
+			Object.assign(bound, { setCell, setOpen, setData })
+
+			return (
+				<Grid
+					columns={keyColumns}
+					rows={rows}
+					getKey={(row) => row.id}
+					editable={{
+						session: 'managed',
+						scope: 'cell',
+						onCommit: vi.fn(),
+						rows: open,
+						onRowsChange: (next) => {
+							onRowsChange(next)
+
+							setOpen(next)
+						},
+						cell,
+						onCellChange: setCell,
+					}}
+				/>
+			)
+		}
+
+		const view = renderUI(<Harness />)
+
+		return {
+			...view,
+			bound,
+			onRowsChange,
+			name: () =>
+				present(
+					view.container.querySelector<HTMLElement>('td[data-grid-col="name"]'),
+					'a name cell',
+				),
+		}
+	}
+
+	it('opens a controlled cell again after the consumer closed its row', () => {
+		const view = renderBound()
+
+		fireEvent.doubleClick(view.name())
+
+		// The consumer closes the row, and leaves the cell as it is.
+		act(() => view.bound.setOpen(new Set()))
+
+		expect(editorsIn(view.container)).toHaveLength(0)
+
+		fireEvent.doubleClick(view.name())
+
+		expect(view.onRowsChange).toHaveBeenLastCalledWith(new Set([1]))
+
+		expect(editorsIn(view.container)).toHaveLength(1)
+
+		expect(getSlot(view.container, 'grid-edit-input')).toHaveFocus()
+	})
+
+	it('ends the session of a controlled cell on Escape from the tab stop after its row closed and opened again', async () => {
+		const view = renderBound()
+
+		fireEvent.doubleClick(view.name())
+
+		act(() => view.bound.setOpen(new Set()))
+
+		act(() => view.bound.setOpen(new Set([1])))
+
+		expect(editorsIn(view.container)).toHaveLength(1)
+
+		// The tab stop seats the cursor in a microtask after it takes the focus.
+		await act(async () => fireEvent.keyDown(view.getByRole('grid'), { key: 'Escape' }))
+
+		expect(editorsIn(view.container)).toHaveLength(0)
+	})
+
+	it('opens a controlled cell once its row arrives', () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+		const view = renderBound({ rowKey: 1, columnId: 'name' }, sessionRows.slice(1))
+
+		expect(editorsIn(view.container)).toHaveLength(0)
+
+		act(() => view.bound.setData(sessionRows))
+
+		expect(getSlot<HTMLInputElement>(view.container, 'grid-edit-input').value).toBe('Alice')
+
+		expect(view.onRowsChange).toHaveBeenCalledExactlyOnceWith(new Set([1]))
+	})
+
+	it('keeps the cursor on the held cell when a controlled binding declines a Tab move', () => {
+		const view = renderControlled({ accept: (cell) => cell?.columnId !== 'count' })
+
+		fireEvent.doubleClick(view.cell('name'))
+
+		fireEvent.keyDown(getSlot(view.container, 'grid-edit-input'), { key: 'Tab' })
+
+		expect(view.cell('name')).toHaveAttribute('data-active')
+
+		expect(view.cell('count')).not.toHaveAttribute('data-active')
+	})
+
+	it('moves the cursor with a Tab move that a controlled binding applies', () => {
+		const view = renderControlled()
+
+		fireEvent.doubleClick(view.cell('name'))
+
+		fireEvent.keyDown(getSlot(view.container, 'grid-edit-input'), { key: 'Tab' })
+
+		expect(view.cell('count')).toHaveAttribute('data-active')
 	})
 })
 

@@ -47,6 +47,24 @@ describe('the Code block action', () => {
 			'```\nSee ![chart](chart.png) here\n```',
 		)
 	})
+
+	it('keeps each atom of a selection of more than one block', () => {
+		expect(runBlock(selectAll('![a](a.png) b\n\n![c](c.png) d'), 'codeBlock').markdown).toBe(
+			'```\n![a](a.png) b\n```\n\n```\n![c](c.png) d\n```',
+		)
+	})
+
+	it('changes only the blocks that can be code, and keeps each inline node of the others', () => {
+		// The first block of a list item must be a paragraph.
+		const { ran, markdown } = runBlock(
+			selectAll('- ![a](a.png)\n\n![b](b.png) c\\\nd'),
+			'codeBlock',
+		)
+
+		expect(ran).toBe(true)
+
+		expect(markdown).toBe('- ![a](a.png)\n\n```\n![b](b.png) c\nd\n```')
+	})
 })
 
 describe('a mark action on a range', () => {
@@ -80,7 +98,7 @@ describe('a mark action on a range', () => {
 })
 
 /** Runs a block action on a state, and gives the Markdown and whether the action is then on. */
-function runBlock(state: EditorState, action: 'bulletList' | 'quote') {
+function runBlock(state: EditorState, action: 'bulletList' | 'quote' | 'codeBlock') {
 	let next = state
 
 	const ran = wysiwygCommands[action].run(state, (tr: Transaction) => {
@@ -198,6 +216,33 @@ describe('the link of the dialog', () => {
 
 		// A link whose text is its URL is an autolink.
 		expect(link(state, 'https://a.dev', '').markdown).toBe('Read https://a.dev now')
+	})
+
+	it('takes the URL as the text when the text is empty', () => {
+		expect(
+			link(selectText('Read [the docs](https://a.dev) now', 7), 'https://b.dev', '').markdown,
+		).toBe('Read https://b.dev now')
+
+		expect(link(selectText('Read the docs', 5, 13), 'https://a.dev', '').markdown).toBe(
+			'Read https://a.dev',
+		)
+
+		// With no URL too, the text stays.
+		expect(link(selectText('Read [the docs](https://a.dev) now', 7), '', '').markdown).toBe(
+			'Read the docs now',
+		)
+	})
+
+	it('gives a range of more than one line as one line, and keeps its lines when it does not change', () => {
+		const source = 'a\\\nb\n\n```\none\ntwo\n```'
+
+		const { text } = linkDraft(selectAll(source))
+
+		expect(text).toBe('a b one two')
+
+		expect(link(selectAll(source), 'https://a.dev', text).markdown).toBe(
+			'[a\\\nb](https://a.dev)\n\n```\none\ntwo\n```',
+		)
 	})
 
 	it('changes the text and the URL of the link at the caret', () => {
@@ -415,6 +460,16 @@ describe('the heading levels', () => {
 		expect(run(buildState('- item', 3), wysiwygCommands.heading1.run).ran).toBe(false)
 	})
 
+	it('makes a line break of the text a space, with the marks of the line break', () => {
+		let state = buildState('foo\\\nbar ![a](a.png)', 1, 8)
+
+		wysiwygCommands.bold.run(state, (tr: Transaction) => {
+			state = state.apply(tr)
+		})
+
+		expect(run(state, wysiwygCommands.heading1.run).markdown).toBe('# **foo bar** ![a](a.png)')
+	})
+
 	it('sets the level of each block of the selection, and text again', () => {
 		expect(run(buildState('One\n\nTwo'), setHeadingLevel(2)).markdown).toBe('## One\n\n## Two')
 
@@ -480,6 +535,24 @@ describe('the list moves', () => {
 	// The key does not go to the browser, where `$mod+[` can go back a page.
 	it('takes the key in a list where the item cannot move', () => {
 		expect(moveItem('- a\n- b', 'a', 'sink')).toEqual([true, '- a\n- b'])
+	})
+
+	it('moves the items of a selection of the whole doc, and takes the key', () => {
+		let state = selectAll('- a\n- b')
+
+		const ran = (direction: 'sink' | 'lift') =>
+			moveListItems(direction)(state, (tr) => {
+				state = state.apply(tr)
+			})
+
+		// The first item cannot move in.
+		expect(ran('sink')).toBe(true)
+
+		expect(serializeMarkdown(state.doc)).toBe('- a\n- b')
+
+		expect(ran('lift')).toBe(true)
+
+		expect(serializeMarkdown(state.doc)).toBe('a\n\nb')
 	})
 
 	it.each(['sink', 'lift'] as const)(

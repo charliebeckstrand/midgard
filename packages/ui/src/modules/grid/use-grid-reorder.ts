@@ -3,6 +3,7 @@
 import { useCallback, useMemo } from 'react'
 import { useIntl } from '../../primitives/intl/context'
 import type { SortableListOptions } from '../../primitives/sortable/use-sortable-list'
+import type { ReorderDetail } from '../../types/reorder-detail'
 import { isDataColumn } from './engine/grid-column/data'
 import { columnLabel } from './engine/grid-column/label'
 import { gridMessages } from './engine/grid-messages'
@@ -13,6 +14,9 @@ import { useGridItemMoves } from './use-grid-item-moves'
 /** Stable drag id for a column. @internal */
 const columnDragId = (col: { id: string | number }) => String(col.id)
 
+/** The ids of a list of columns, in its order. @internal */
+const columnIds = (columns: readonly { id: string | number }[]) => columns.map((col) => col.id)
+
 /** Stable empty list so a non-reorderable table keeps a constant sortable `items` reference. @internal */
 const EMPTY_COLUMNS: never[] = []
 
@@ -22,8 +26,13 @@ type GridReorderOptions<T> = {
 	reorder: boolean
 	/** The ordered, visible columns the header renders. */
 	visibleColumns: GridColumn<T>[]
-	/** Commits a header drag: the new order of the reorderable column ids. */
-	reorderColumns: (reorderedIds: (string | number)[]) => void
+	/** Commits a header drag: the new order of the reorderable column ids, and the id that moved. */
+	reorderColumns: (reorderedIds: (string | number)[], moved: string | number) => void
+	/** The full column order that {@link reorderColumns} gives for the same arguments. */
+	settledColumnOrder: (
+		reorderedIds: (string | number)[],
+		moved: string | number,
+	) => (string | number)[]
 	/** Fires with the dragged column's id when a reorder drag begins. */
 	onReorderStart?: (columnId: string | number) => void
 	/** Fires with the dragged column's id when a reorder drag ends (drop or cancel), after any commit. */
@@ -41,8 +50,9 @@ type GridReorderOptions<T> = {
  *
  * The column menu moves the same columns with no drag (WCAG 2.5.7). Its
  * `moves` commit through the same `reorderColumns` that a drop calls, and
- * announce the new place with the same name and position that a drag step
- * reads. A move from the menu is not a drag, so it fires no
+ * announce the new place with the same name that a drag step reads. Column
+ * groups can settle a move at another place, so the menu offers the settled
+ * order, and the menu and the drag both announce it. A move from the menu is not a drag, so it fires no
  * `onReorderStart` or `onReorderEnd`.
  *
  * @returns `canReorder` (render gate), the `sortable` options of
@@ -53,6 +63,7 @@ export function useGridReorder<T>({
 	reorder,
 	visibleColumns,
 	reorderColumns,
+	settledColumnOrder,
 	onReorderStart,
 	onReorderEnd,
 }: GridReorderOptions<T>) {
@@ -67,8 +78,21 @@ export function useGridReorder<T>({
 	const canReorder = reorder && draggableColumns.length > 1
 
 	const handleReorder = useCallback(
-		(next: GridColumn<T>[]) => reorderColumns(next.map((col) => col.id)),
+		(next: GridColumn<T>[], { to }: ReorderDetail) => {
+			const moved = next[to]
+
+			if (moved) reorderColumns(columnIds(next), moved.id)
+		},
 		[reorderColumns],
+	)
+
+	const settle = useCallback(
+		(next: GridColumn<T>[], moved: GridColumn<T>) => {
+			const byId = new Map(next.map((col) => [col.id, col]))
+
+			return settledColumnOrder(columnIds(next), moved.id).flatMap((id) => byId.get(id) ?? [])
+		},
+		[settledColumnOrder],
 	)
 
 	const handleDragStart = useCallback(
@@ -88,6 +112,7 @@ export function useGridReorder<T>({
 		items: canReorder ? draggableColumns : EMPTY_COLUMNS,
 		getKey: columnDragId,
 		commit: handleReorder,
+		settle,
 		describe,
 	})
 
@@ -95,6 +120,7 @@ export function useGridReorder<T>({
 		items: draggableColumns,
 		getKey: columnDragId,
 		onReorder: canReorder ? handleReorder : undefined,
+		settle,
 		orientation: 'horizontal',
 		onDragStart: onReorderStart ? handleDragStart : undefined,
 		onDragEnd: onReorderEnd ? handleDragEnd : undefined,

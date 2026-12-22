@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react'
 
 /**
- * A titled item's display label: its `title` when a plain string, else its
- * `id` stringified. Columns and column groups share the shape, so one helper
- * covers header titles, filter and export labels, group-band and manager
- * labels, and `aria-label`s. The fallback stays uniform everywhere.
+ * A titled item's display label: its `title` when a plain string with text,
+ * else its `id` stringified. An empty title is no title. Columns and column
+ * groups share the shape, so one helper covers header titles, filter and export
+ * labels, group-band and manager labels, and `aria-label`s. The fallback stays
+ * uniform everywhere.
  *
  * @internal
  */
 export function columnLabel(column: { id: string | number; title?: ReactNode }): string {
-	return typeof column.title === 'string' ? column.title : String(column.id)
+	return typeof column.title === 'string' && column.title !== '' ? column.title : String(column.id)
 }
 
 /**

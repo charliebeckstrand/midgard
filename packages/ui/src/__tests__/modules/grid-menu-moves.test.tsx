@@ -95,6 +95,61 @@ describe('Grid menu moves and width steps', () => {
 			await expectAnnouncement('Team column moved to position 1 of 3.', 'assertive')
 		})
 
+		describe('with column groups', () => {
+			const grouped = [
+				...columns,
+				{ id: 'site', title: 'Site', cell: (row: Row) => row.team },
+				{ id: 'city', title: 'City', cell: (row: Row) => row.team },
+			]
+
+			const groups: GridColumnGroup[] = [
+				{ id: 'one', title: 'One', columns: ['name', 'role'] },
+				{ id: 'two', title: 'Two', columns: ['team', 'site'] },
+			]
+
+			it('announces the place that a move of a whole group gives the column', async () => {
+				const onValueChange = vi.fn()
+
+				renderUI(
+					<Grid
+						columnReorder
+						columns={grouped}
+						rows={rows}
+						getKey={getKey}
+						columnGroups={groups}
+						columnOrder={{ onValueChange }}
+					/>,
+				)
+
+				rightClick('columnheader', 'Role')
+
+				fireEvent.click(item('Move'))
+
+				fireEvent.click(item('Move right'))
+
+				expect(onValueChange).toHaveBeenLastCalledWith(['team', 'site', 'name', 'role', 'city'])
+
+				await expectAnnouncement('Role column moved to position 4 of 5.', 'assertive')
+			})
+
+			it('offers no move that the groups settle at the current place', () => {
+				renderUI(
+					<Grid
+						columnReorder
+						columns={grouped}
+						rows={rows}
+						getKey={getKey}
+						columnGroups={groups}
+					/>,
+				)
+
+				// City is the only column after the groups, so it has no place to go.
+				rightClick('columnheader', 'City')
+
+				expect(screen.queryByRole('menuitem', { name: /^Move/ })).not.toBeInTheDocument()
+			})
+		})
+
 		it('offers no Move item without reorder, or on a pinned column', () => {
 			const { unmount } = renderUI(<Grid columns={columns} rows={rows} getKey={getKey} />)
 
@@ -399,11 +454,8 @@ describe('Grid menu moves and width steps', () => {
 
 			expect(onOrderChange).toHaveBeenLastCalledWith(['first', 'last', 'phone', 'email'])
 
-			// A drop commits the groups too, with the same members.
-			expect(onGroupsChange).toHaveBeenLastCalledWith([
-				{ id: 'one', title: 'One', columns: ['first', 'last'] },
-				{ id: 'two', title: 'Two', columns: [] },
-			])
+			// The move changes no group, so it reports none.
+			expect(onGroupsChange).not.toHaveBeenCalled()
 
 			await expectAnnouncement('Email column moved to position 2 of 2.', 'assertive')
 		})
@@ -422,9 +474,23 @@ describe('Grid menu moves and width steps', () => {
 				{ id: 'two', title: 'Two', columns: [] },
 			])
 
-			expect(onOrderChange).toHaveBeenLastCalledWith(order)
+			// The pool keeps its order, so the move reports no order.
+			expect(onOrderChange).not.toHaveBeenCalled()
 
 			await expectAnnouncement('Last column moved to position 1 of 2.', 'assertive')
+		})
+
+		it.each([
+			['Move Email', 'Move to “Two”', 'Dropped Email column in Two group.'],
+			['Move Last', 'Remove from group', 'Dropped Last column in Ungrouped.'],
+		])('announces the new group for %s and %s', async (trigger, name, text) => {
+			renderEditor()
+
+			fireEvent.click(screen.getByRole('button', { name: trigger }))
+
+			fireEvent.click(item(name))
+
+			await expectAnnouncement(text, 'assertive')
 		})
 
 		it('moves a column among the rows on the screen, and a filtered-out column keeps its slot', () => {

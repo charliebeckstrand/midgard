@@ -1,6 +1,7 @@
 import { _resetIOSDetectionForTests } from '@tanstack/virtual-core'
+import { useState } from 'react'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { commands, page, userEvent } from 'vitest/browser'
 import type { ChatEmbedRenderer, ChatMessageData } from '../../modules/chat'
 import { ChatEmbedProvider, ChatTranscript } from '../../modules/chat'
 import { frames, present, renderUI, waitFor } from '../helpers'
@@ -423,7 +424,9 @@ describe('the transcript window', () => {
 	})
 
 	it('leaves a reader who scrolled up where they are when a row arrives', async () => {
-		const messages = history(200)
+		// The newest message is of the reader, so a rule that counts it as new
+		// takes the reader to the end.
+		const messages = history(199)
 
 		const { rerender, transcript } = await mountAtEnd(messages)
 
@@ -442,22 +445,26 @@ describe('the transcript window', () => {
 		expect(Math.abs(after - reading)).toBeLessThanOrEqual(1)
 	})
 
-	it('takes a reader who scrolled up to the end when their own message arrives', async () => {
-		const messages = history(200)
+	it.each([
+		['with an id', history(200)],
+		['with no id', history(200).map(({ id: _, ...message }) => message)],
+	])(
+		'takes a reader who scrolled up to the end when their own message arrives, in a transcript %s',
+		async (_, messages) => {
+			const { rerender, transcript } = await mountAtEnd(messages)
 
-		const { rerender, transcript } = await mountAtEnd(messages)
+			await scrollTo(transcript, transcript.scrollTop - 1_000)
 
-		await scrollTo(transcript, transcript.scrollTop - 1_000)
+			expect(distanceFromEnd(transcript)).toBeGreaterThan(HEIGHT)
 
-		expect(distanceFromEnd(transcript)).toBeGreaterThan(HEIGHT)
+			rerender(<Frame messages={[...messages, { sender: 'user', content: 'Sent.' }]} />)
 
-		rerender(<Frame messages={[...messages, { id: 'sent', sender: 'user', content: 'Sent.' }]} />)
+			await waitFor(() => atEnd(transcript, 'Sent.'), { timeout: FOLLOW })
 
-		await waitFor(() => atEnd(transcript, 'Sent.'), { timeout: FOLLOW })
-
-		// It stays landed once the new row has measured.
-		expect(await settledValue(() => distanceFromEnd(transcript))).toBeLessThanOrEqual(1)
-	})
+			// It stays landed once the new row has measured.
+			expect(await settledValue(() => distanceFromEnd(transcript))).toBeLessThanOrEqual(1)
+		},
+	)
 
 	it('takes the reader to the end when their message and its reply arrive in one commit', async () => {
 		const messages = history(200)
@@ -549,6 +556,102 @@ describe('the transcript window', () => {
 		await waitFor(() => atEnd(transcript, 'Reply.'), { timeout: FOLLOW })
 
 		expect(await settledValue(() => distanceFromEnd(transcript))).toBeLessThanOrEqual(1)
+	})
+
+	it.each([
+		['with a reply', 1],
+		['with no reply', 0],
+	])(
+		'leaves a reader who scrolled up where they are when a switch from a version %s shows more turns',
+		async (_, replies) => {
+			const start = history(20)
+
+			const turns = history(30).slice(20)
+
+			// The first message after the start has two versions. The older version has
+			// nine turns below it. A newer version with no reply is the last row.
+			const older = turns as [ChatMessageData, ...ChatMessageData[]]
+
+			const newer = [
+				{ id: 'newer', sender: 'user' as const, content: 'The edited question.' },
+				{ id: 'newer-reply', sender: 'assistant' as const, content: 'Its reply.' },
+			].slice(0, 1 + replies)
+
+			const ids = [older[0].id as string, 'newer']
+
+			function Versions() {
+				const [first, setFirst] = useState(false)
+
+				return (
+					<div className="flex flex-col" style={{ height: HEIGHT, width: 480 }}>
+						<ChatTranscript
+							messages={[...start, ...(first ? older : newer)]}
+							branches={{ [ids[first ? 0 : 1] as string]: { index: first ? 0 : 1, ids } }}
+							onBranchChange={() => setFirst(true)}
+						/>
+					</div>
+				)
+			}
+
+			const { container } = renderUI(<Versions />)
+
+			const transcript = getTranscript(container)
+
+			await landed(transcript)
+
+			await scrollTo(transcript, transcript.scrollTop - 100)
+
+			const previous = present(
+				container.querySelector<HTMLElement>('[aria-label="Previous version"]'),
+				'the switcher',
+			)
+
+			const reading = await settledValue(() => transcript.scrollTop, { frames: 3 })
+
+			previous.click()
+
+			const after = await settledValue(() => transcript.scrollTop, { frames: 3 })
+
+			expect(transcript).toHaveTextContent('Message 29.')
+
+			expect(Math.abs(after - reading)).toBeLessThanOrEqual(1)
+		},
+	)
+
+	it('lets the reader drag a selection past the top edge, and holds the end through a press on a row', async () => {
+		const messages = history(60)
+
+		const { container } = renderUI(
+			<>
+				<p style={{ height: 80 }}>Above the transcript</p>
+				<Frame messages={messages} />
+			</>,
+		)
+
+		const transcript = getTranscript(container)
+
+		await landed(transcript)
+
+		onTestFinished(async () => {
+			await commands.releasePointer()
+
+			getSelection()?.removeAllRanges()
+		})
+
+		await commands.pressPointer('[data-slot="chat-message"]:last-child p')
+
+		// The press alone moves nothing, so the pin still holds the end.
+		transcript.scrollTop -= 100
+
+		await waitFor(() => expect(distanceFromEnd(transcript)).toBeLessThanOrEqual(1))
+
+		// Chromium starts the scroll of a drag only when the first move is in the
+		// transcript. It then scrolls while the pointer is above it.
+		await userEvent.hover(page.getByText(/^Message 59/), { position: { x: 5, y: 5 } })
+
+		await userEvent.hover(page.getByText('Above the transcript'))
+
+		await waitFor(() => expect(distanceFromEnd(transcript)).toBeGreaterThan(HEIGHT))
 	})
 
 	// The virtualizer corrects the offset as rows measure, and on iOS it applies

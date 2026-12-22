@@ -364,6 +364,104 @@ function renderControlledCell(controlled: boolean) {
 	return { ...view, user, onCommit, table }
 }
 
+describe('Grid row form (expand) that the consumer declines', () => {
+	/** A grid whose bindings answer each move through `cell` and `accept`. */
+	function renderDeclined(editable: Partial<GridEditableOptions>) {
+		const onCommit = vi.fn<(changes: GridCellChange[]) => void>()
+
+		const view = renderUI(
+			<>
+				<button type="button">outside</button>
+				<Grid
+					columns={columns}
+					rows={rows}
+					getKey={(row) => row.id}
+					editable={{ session: 'managed', onCommit, ...editable }}
+				/>
+			</>,
+		)
+
+		return { ...view, onCommit, user: setupUser() }
+	}
+
+	it('opens no form when a controlled cell keeps the session on the cell', async () => {
+		// The consumer applies no move.
+		const { user, container } = renderDeclined({
+			scope: 'cell',
+			cell: { rowKey: 1, columnId: 'name' },
+			onCellChange: () => {},
+		})
+
+		expect(bySlot(container, 'grid-edit-input')).not.toBeNull()
+
+		for (const id of [1, 2]) {
+			await user.click(screen.getByRole('button', { name: `expand-${id}` }))
+
+			expect(screen.queryByRole('dialog')).toBeNull()
+
+			// The cell of row 1 is the only open editor, so row 2 did not open.
+			expect(container.querySelectorAll('td input')).toHaveLength(1)
+		}
+	})
+
+	it('still commits on leave after a controlled rows declined a form', async () => {
+		let setOpen: (next: Set<string | number>) => void = () => {}
+
+		const onCommit = vi.fn<(changes: GridCellChange[]) => void>()
+
+		function Harness() {
+			const [open, set] = useState<Set<string | number>>(new Set())
+
+			setOpen = set
+
+			return (
+				<>
+					<button type="button">outside</button>
+					<Grid
+						columns={columns}
+						rows={rows}
+						getKey={(row) => row.id}
+						editable={{
+							session: 'managed',
+							commitOn: 'leaveGrid',
+							rows: open,
+							onRowsChange: (next) => {
+								if (!next.has(2)) set(next)
+							},
+							onCommit,
+						}}
+					/>
+				</>
+			)
+		}
+
+		const user = setupUser()
+
+		const { container } = renderUI(<Harness />)
+
+		fireEvent.doubleClick(screen.getByRole('gridcell', { name: 'Alice' }))
+
+		await user.type(
+			present<HTMLInputElement>(bySlot(container, 'grid-edit-input'), 'the edit input'),
+			'a',
+		)
+
+		// The consumer declines row 2.
+		await user.click(screen.getByRole('button', { name: 'expand-2' }))
+
+		await user.click(screen.getByRole('button', { name: 'outside' }))
+
+		expect(onCommit).toHaveBeenCalledExactlyOnceWith([
+			expect.objectContaining({ rowKey: 1, columnId: 'name', value: 'Alicea' }),
+		])
+
+		// The consumer opens row 2 later, for an edit in place.
+		act(() => setOpen(new Set([2])))
+
+		expect(screen.queryByRole('dialog')).toBeNull()
+	})
+})
+
 describe.each([
 	['uncontrolled', false],
 	['controlled', true],
@@ -392,6 +490,22 @@ describe.each([
 		])
 
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+	})
+
+	it('commits the held cell, and focuses the first field of the form of another row', async () => {
+		const { user, onCommit, table } = renderControlledCell(controlled)
+
+		fireEvent.doubleClick(within(table).getByRole('gridcell', { name: 'Alice' }))
+
+		await user.type(present(bySlot(table, 'grid-edit-input'), 'the edit input'), 'a')
+
+		await user.click(screen.getByRole('button', { name: 'expand-2' }))
+
+		expect(onCommit).toHaveBeenCalledExactlyOnceWith([
+			expect.objectContaining({ rowKey: 1, columnId: 'name', value: 'Alicea' }),
+		])
+
+		await waitFor(() => expect(within(form()).getByRole('textbox', { name: 'Name' })).toHaveFocus())
 	})
 
 	it('returns focus to the grid on the cell of the pencil as Escape ends the session it opened', async () => {

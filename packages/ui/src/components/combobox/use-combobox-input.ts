@@ -11,7 +11,7 @@ import type {
 	RefObject,
 	UIEvent,
 } from 'react'
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 import { isComposing } from '../../utilities/is-composing'
 import { enterKeepsSelection, selectSoleOption } from './combobox-utilities'
 
@@ -156,7 +156,8 @@ function openMenuEnter(
  *   keyboard has settled. `onMouseDown` does the same for a press on the input
  *   when it already has focus. The `onFocus` open runs only if the input still
  *   has focus when the keyboard settles. `onBlur` ignores focus moving into the floating
- *   panel, else marks touched and closes. `onKeyDown` handles Escape/Enter, and reserves Home/End and
+ *   panel. Each other blur marks touched, and closes the menu unless the window
+ *   lost the focus. A focus that comes back with the window does not open the menu. `onKeyDown` handles Escape/Enter, and reserves Home/End and
  *   Shift+Arrow for native caret/selection. It opens the closed menu from an
  *   arrow key at the matching text edge: ArrowDown at the end, ArrowUp at the
  *   start. It gives no other key of a closed menu to the rows. On an open menu,
@@ -206,11 +207,19 @@ export function useComboboxInput<T>({
 		[clearOnEmpty, multiple, value, setEditing, setQuery, setOpen, setValue],
 	)
 
+	// Whether the last blur came from the window and not from the input.
+	const windowBlurredRef = useRef(false)
+
 	// After a tap, the open waits until the keyboard settles, up to about a second
 	// (`useKeyboardSettled`). The open runs only if the input still has focus, so a
 	// late open never shows a menu that no later blur closes.
 	const onFocus = useCallback(
 		(event: FocusEvent<HTMLInputElement>) => {
+			// The window has the focus again, and the reader did not go to the input. A
+			// focus that comes from another element is a move of the reader, also when
+			// the last blur of the input came from the window.
+			if (windowBlurredRef.current && event.relatedTarget === null) return
+
 			const input = event.currentTarget
 
 			keyboardSettled(() => {
@@ -241,7 +250,12 @@ export function useComboboxInput<T>({
 
 			onTouched?.()
 
-			close()
+			// The window lost the focus, as at a change of the browser tab. The input
+			// stays the active element, so the reader did not leave it: the query and
+			// the menu stay.
+			windowBlurredRef.current = document.activeElement === event.currentTarget
+
+			if (!windowBlurredRef.current) close()
 		},
 		[close, floatingRef, onTouched],
 	)

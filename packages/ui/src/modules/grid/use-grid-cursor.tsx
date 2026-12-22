@@ -4,6 +4,7 @@ import type { ReactNode, RefObject } from 'react'
 import { useRef } from 'react'
 import type { Aggregation } from '../../utilities/aggregate'
 import type { GridNavStore } from './context'
+import { GridEditingSessionContext } from './context'
 import type { GridNewRowPosition } from './engine/grid-cursor/position'
 import type { GridRangeFill } from './engine/grid-range/fill'
 import type { GridCellActivate, GridRowActivate } from './engine/grid-row/bridges'
@@ -90,7 +91,7 @@ export type GridCursor<T> = {
 	 * handler on the built-in cell double-click event. `undefined` otherwise.
 	 */
 	editOnCellDoubleClick: GridCellClick<T> | undefined
-	/** Wraps the table with the editing contexts when editable, else returns it unchanged. */
+	/** Wraps the table with the editing contexts when editable, else with no editing session. */
 	wrap: (children: ReactNode) => ReactNode
 	/** Where the new-row slot shows, or `null` when the grid shows none. */
 	newRow: GridNewRowPosition
@@ -109,8 +110,14 @@ export type GridCursor<T> = {
 /** The editing layer leaves no key to a read-only grid. @internal */
 const editsNowhere = () => false
 
-/** A read-only grid mounts no editing contexts around its table. @internal */
-const unwrapped = (children: ReactNode) => children
+/**
+ * A read-only grid has no editing session. It can be in a detail panel or a cell
+ * of an editable grid, and its rows must not read the session of that grid.
+ * @internal
+ */
+const withoutSession = (children: ReactNode) => (
+	<GridEditingSessionContext value={null}>{children}</GridEditingSessionContext>
+)
 
 /** A read-only grid has no new-row slot. @internal */
 const noNewRow = () => null
@@ -182,7 +189,7 @@ export function useGridCursor<T>({
 		reconcile: nav.reconcile,
 		columns: cursorColumns,
 		editOnCellDoubleClick: undefined,
-		wrap: unwrapped,
+		wrap: withoutSession,
 		newRow: null,
 		renderNewRow: noNewRow,
 		stepHistory: noHistory,

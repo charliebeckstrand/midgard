@@ -7,25 +7,21 @@ import { useIntl } from '../../primitives/intl/context'
 import { useMountRunner } from '../../primitives/mount/use-mount-runner'
 import { describeDiscard, describeSettle } from './engine/grid-announcements'
 import { EMPTY_SET } from './engine/grid-constants'
-import type { InFlightBatch } from './engine/grid-edit/commit'
+import type { InFlightBatch, SavedCells } from './engine/grid-edit/commit'
 import {
 	dropStrandedHolds,
 	flushClosedCells,
 	rowLookup,
 	settleDrafts,
 } from './engine/grid-edit/commit'
-import type {
-	GridHistoryCell,
-	GridHistoryEntry,
-	GridHistoryStep,
-	GridPendingEntry,
-} from './engine/grid-edit/history'
+import type { GridPendingEntry } from './engine/grid-edit/history'
 import { recordWrite, settlePendingEntry } from './engine/grid-edit/history'
 import type { GridEditSession } from './engine/grid-edit/session'
 import type { GridActiveEdit, GridDraftStore } from './engine/grid-edit/utilities'
 import { NEW_ROW_KEY, readRefusals, trackSink } from './engine/grid-edit/utilities'
 import type { GridEditSource } from './grid-data-types'
 import type { GridCellChange, GridEditableOptions } from './grid-editing-types'
+import type { GridEditHistory } from './use-grid-edit-history'
 
 /**
  * The settled batches of one write: the column labels of the accepted and the
@@ -61,8 +57,7 @@ export function useGridEditSweep<T>({
 	setEditableRows,
 	exitSession,
 	bump,
-	recordEntry,
-	restoreStep,
+	history,
 	hasCommit,
 	sendCommit,
 	sendReject,
@@ -85,14 +80,16 @@ export function useGridEditSweep<T>({
 	exitSession: (rowKey: string | number, outcome: 'save' | 'discard', reseatFocus: boolean) => void
 	/** Forces one render of the grid. */
 	bump: () => void
-	recordEntry: (entry: GridHistoryEntry) => void
-	restoreStep: (step: GridHistoryStep, refused: readonly GridHistoryCell[]) => void
+	/** The undo history, which records each save and takes back a refused step. */
+	history: GridEditHistory
 	/** Whether the config has an `onCommit` sink. */
 	hasCommit: boolean
 	sendCommit: GridEditableOptions['onCommit']
 	sendReject: (refused: GridCellChange[]) => void
 }) {
 	const intl = useIntl()
+
+	const { epochRef, record: recordEntry, restore: restoreStep } = history
 
 	// The saves of the overlay that wait for their row to commit, by row key. The
 	// commit sweep settles a save whose row closed. A save whose row stays open
@@ -168,16 +165,28 @@ export function useGridEditSweep<T>({
 
 	const [reopenRequest, setReopenRequest] = useState(0)
 
-	// The announcements of the effects below. An effect event reads the newest
-	// intl, so a change of locale does not run an effect again.
-	const announceDiscard = useEffectEvent((dropped: number) =>
-		announce(describeDiscard(intl, dropped)),
-	)
+	// What the effects of one commit have to say: the count of the dropped edits,
+	// and the cells that the sweep settled. A second `announce` in one task
+	// replaces the first, so the last effect speaks both as one message.
+	const noticeRef = useRef<{ dropped: number; saved: SavedCells | null }>({
+		dropped: 0,
+		saved: null,
+	})
 
-	const announceSweep = useEffectEvent(
-		(columns: readonly string[], refused: readonly string[], row: string | undefined) =>
-			announce(describeSettle(intl, columns, refused, row)),
-	)
+	// An effect event reads the newest intl, so a change of locale does not run an
+	// effect again.
+	const announceNotice = useEffectEvent(() => {
+		const { dropped, saved } = noticeRef.current
+
+		noticeRef.current = { dropped: 0, saved: null }
+
+		const settled =
+			saved && saved.columns.length + saved.refused.length > 0
+				? describeSettle(intl, saved.columns, saved.refused, saved.row)
+				: ''
+
+		announce(dropped > 0 ? describeDiscard(intl, dropped, settled) : settled)
+	})
 
 	// The settled batches of each write that has a batch in flight. One write
 	// is one user action, and its batches settle one by one, each on its own
@@ -253,9 +262,35 @@ export function useGridEditSweep<T>({
 		if (dropped > 0) {
 			session.notify()
 
-			announceDiscard(dropped)
+			noticeRef.current.dropped += dropped
 		}
 	}, [drafts, editableRows, reopenRequest, session])
+
+	// Settles the history of one async batch. An accepted save goes into the entry
+	// of its write. An undo or a redo moved its entry when it was sent, so only
+	// its refused cells go back. The last batch settles the entry, so one action
+	// stays one step.
+	const settleHistory = useCallback(
+		(
+			batch: InFlightBatch,
+			entry: GridPendingEntry,
+			accepted: ReadonlySet<string | number>,
+			refused: ReadonlyMap<string | number, string>,
+		) => {
+			const step = batch.outcome === 'undone' || batch.outcome === 'redone'
+
+			const last = settlePendingEntry(entry, {
+				accepted: step ? [] : batch.history.filter((cell) => accepted.has(cell.columnId)),
+				refused: step ? batch.history.filter((cell) => refused.has(cell.columnId)) : [],
+			})
+
+			if (!last || entry.epoch !== epochRef.current) return
+
+			if (step) restoreStep(batch.outcome === 'undone' ? 'undo' : 'redo', entry.refused)
+			else recordEntry(entry.cells)
+		},
+		[epochRef, recordEntry, restoreStep],
+	)
 
 	// Settles one async batch. An accepted draft leaves the store, and the cell
 	// reads the row again. A refused draft is staged again, with its error, and
@@ -275,15 +310,7 @@ export function useGridEditSweep<T>({
 
 			const { saved, failed, accepted } = settleDrafts({ batch, refused, drafts, reopen })
 
-			const step = batch.outcome === 'undone' || batch.outcome === 'redone'
-
-			// An accepted save goes into the entry of its write. An undo or a redo
-			// moved its entry when it was sent, so it adds nothing.
-			settlePendingEntry(
-				entry,
-				step ? [] : batch.history.filter((cell) => accepted.has(cell.columnId)),
-				recordEntry,
-			)
+			settleHistory(batch, entry, accepted, refused)
 
 			tallySettle(batch, entry, { saved, failed })
 
@@ -291,34 +318,19 @@ export function useGridEditSweep<T>({
 
 			session.notify()
 
-			// A refused cell of an undo or a redo goes back.
-			if (step) {
-				restoreStep(
-					batch.outcome === 'undone' ? 'undo' : 'redo',
-					batch.history.filter((cell) => refused.has(cell.columnId)),
-				)
-			}
-
 			if (failed.length > 0 && reopensRow && !session.openRows().has(rowKey)) {
 				const request = ++reopenCountRef.current
 
 				awaitingReopenRef.current.set(rowKey, request)
+
+				session.markOpened(rowKey)
 
 				setEditableRows((prev) => new Set(prev ?? EMPTY_SET).add(rowKey))
 
 				setReopenRequest(request)
 			}
 		},
-		[
-			cellScoped,
-			reopensRow,
-			drafts,
-			session,
-			setEditableRows,
-			recordEntry,
-			restoreStep,
-			tallySettle,
-		],
+		[cellScoped, reopensRow, drafts, session, setEditableRows, settleHistory, tallySettle],
 	)
 
 	// Puts the drafts of an async batch back as pending, and settles them when
@@ -392,7 +404,7 @@ export function useGridEditSweep<T>({
 		if (dropped > 0) {
 			session.notify()
 
-			announceDiscard(dropped)
+			noticeRef.current.dropped += dropped
 		}
 
 		session.sweep({ rows: editableRows, cell: activeEdit })
@@ -407,16 +419,11 @@ export function useGridEditSweep<T>({
 			onReject: sendReject,
 		})
 
-		// Announce the commit politely, without moving focus (WCAG 4.1.3). A cell
-		// that `validate` refused did not save, and the message says so. An async
-		// batch announces as it settles.
-		if (saved.columns.length + saved.refused.length > 0) {
-			announceSweep(saved.columns, saved.refused, saved.row)
-		}
+		noticeRef.current.saved = saved
 
 		// One sweep is one user action, so its cells are one entry. With an async
 		// batch, the entry records when the last batch settles.
-		recordWrite(saved.history, inFlight, recordEntry, trackInFlight)
+		recordWrite(saved.history, inFlight, recordEntry, trackInFlight, epochRef.current)
 
 		settleSaves(inFlight)
 	}, [
@@ -426,11 +433,17 @@ export function useGridEditSweep<T>({
 		reopensRow,
 		editSourceRef,
 		session,
+		epochRef,
 		recordEntry,
 		hasCommit,
 		sendCommit,
 		sendReject,
 	])
+
+	// Announce the commit politely, without moving focus (WCAG 4.1.3). A cell that
+	// `validate` refused did not save, and the message says so. An async batch
+	// announces as it settles. The effects above run first.
+	useEffect(() => announceNotice())
 
 	return { saveSession, settleDeclinedSaves, settleIdleSaves, trackBatch }
 }

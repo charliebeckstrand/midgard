@@ -19,8 +19,8 @@ export type ChatPinState = {
 	pinned: boolean
 	/**
 	 * Whether the reader moved the scroll since the scroller last reached its
-	 * end: a wheel, a touch drag, a key, or a press on the scrollbar. Only such
-	 * a scroll releases the pin.
+	 * end, by one of the inputs of `listenToReader`, such as a wheel. Only such a
+	 * scroll releases the pin.
 	 */
 	reading: boolean
 	/**

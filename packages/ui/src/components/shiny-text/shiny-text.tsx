@@ -85,8 +85,8 @@ export function ShinyText({
 }: ShinyTextProps) {
 	// An infinite loop runs on every frame. Off screen nobody sees it, so it
 	// pauses. The sweep runs until the observer reports, so the server render
-	// and the hydration render agree. The observer reports each change, also a
-	// text that mounts off screen, which `useInView` does not report.
+	// and the hydration render agree. The observer also reports a text that mounts
+	// off screen.
 	const own = useRef<HTMLSpanElement>(null)
 
 	const [offScreen, setOffScreen] = useState(false)

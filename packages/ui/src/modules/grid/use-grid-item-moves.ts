@@ -5,8 +5,9 @@ import { announce } from '../../core/announcer'
 import { useIntl } from '../../primitives/intl/context'
 import { sortableMovedText } from '../../primitives/sortable/sortable-messages'
 import type { ReorderDetail } from '../../types/reorder-detail'
+import { sameElements } from '../../utilities/same-elements'
 import type { GridItemMoves, GridMoveTarget } from './engine/grid-reorder-move'
-import { availableMoves, planMove } from './engine/grid-reorder-move'
+import { planMove } from './engine/grid-reorder-move'
 
 /** Options for {@link useGridItemMoves}. @internal */
 type GridItemMovesOptions<T> = {
@@ -16,6 +17,11 @@ type GridItemMovesOptions<T> = {
 	getKey: (item: T) => string
 	/** Commits the next order and the move: the same callback that a drop calls. */
 	commit: (next: T[], detail: ReorderDetail) => void
+	/**
+	 * The order that the commit gives for a planned order, when its owner can
+	 * settle a move of `item` at another place. Without it, the planned order holds.
+	 */
+	settle?: (next: T[], item: T) => T[]
 	/** The name of an item for the announcement: the same name that the drag reads. */
 	describe: (item: T) => string
 }
@@ -33,6 +39,7 @@ export function useGridItemMoves<T>({
 	items,
 	getKey,
 	commit,
+	settle,
 	describe,
 }: GridItemMovesOptions<T>): GridItemMoves {
 	const intl = useIntl()
@@ -40,25 +47,42 @@ export function useGridItemMoves<T>({
 	return useMemo(() => {
 		const findIndex = (key: string) => items.findIndex((item) => getKey(item) === key)
 
+		// The planned move of an item, and the order that its commit gives. A move
+		// that settles to the current order is no move.
+		const resolveMove = (key: string, target: GridMoveTarget) => {
+			const from = findIndex(key)
+
+			const plan = planMove(items, from, target)
+
+			const item = items[from]
+
+			if (!plan || item === undefined) return null
+
+			const settled = settle ? settle(plan.next, item) : plan.next
+
+			return sameElements(settled, items) ? null : { from, plan, item, settled }
+		}
+
 		return {
 			targets: <M extends GridMoveTarget>(key: string, offered: readonly M[]) =>
-				availableMoves(findIndex(key), items.length, offered),
+				offered.filter((target) => resolveMove(key, target) !== null),
 			move: (key: string, target: GridMoveTarget) => {
-				const from = findIndex(key)
+				const resolved = resolveMove(key, target)
 
-				const plan = planMove(items, from, target)
+				if (!resolved) return
 
-				const item = items[from]
-
-				if (!plan || item === undefined) return
+				const { from, plan, item, settled } = resolved
 
 				commit(plan.next, { key, from, to: plan.position - 1 })
 
 				announce(
-					sortableMovedText(intl, describe(item), { position: plan.position, total: items.length }),
+					sortableMovedText(intl, describe(item), {
+						position: settled.indexOf(item) + 1,
+						total: items.length,
+					}),
 					{ assertive: true },
 				)
 			},
 		}
-	}, [items, getKey, commit, describe, intl])
+	}, [items, getKey, commit, settle, describe, intl])
 }

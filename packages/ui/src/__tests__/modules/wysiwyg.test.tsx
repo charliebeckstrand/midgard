@@ -1,4 +1,5 @@
 import { createRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
 import { Control } from '../../components/control'
@@ -8,6 +9,7 @@ import { Form } from '../../modules/form'
 import type { WysiwygHandle } from '../../modules/wysiwyg'
 import { Wysiwyg, WysiwygSkeleton, WysiwygToolbar } from '../../modules/wysiwyg'
 import { useWysiwyg } from '../../modules/wysiwyg/context'
+import { readSelection } from '../../modules/wysiwyg/wysiwyg-early-input'
 import { PortalContext } from '../../primitives/portal/context'
 import { HeadlessProvider } from '../../providers/headless'
 import { omote } from '../../recipes/kiso'
@@ -45,6 +47,31 @@ describe('Wysiwyg', () => {
 		expect(field).toHaveAttribute('aria-placeholder', 'Add notes')
 
 		expect(field).toHaveAttribute('data-empty')
+	})
+
+	it('takes the focus on a click of its Label, also when another name wins', async () => {
+		renderUI(
+			<Field>
+				<Label>Notes</Label>
+				<Wysiwyg aria-label="Release notes" />
+			</Field>,
+		)
+
+		const field = () => screen.getByRole('textbox', { name: 'Release notes' })
+
+		expect(field()).not.toHaveAttribute('aria-labelledby')
+
+		fireEvent.click(screen.getByText('Notes'))
+
+		await waitFor(() => expect(field()).toHaveFocus())
+	})
+
+	it('gives the placeholder as a CSS string, with a line break as an escape', () => {
+		const { container } = renderUI(<Wysiwyg aria-label="Notes" placeholder={'A "B" \\ c\nd'} />)
+
+		expect(getSlot(container, 'wysiwyg').style.getPropertyValue('--wysiwyg-placeholder')).toBe(
+			'"A \\22 B\\22  \\5c  c\\a d"',
+		)
 	})
 
 	it.each([
@@ -225,6 +252,57 @@ describe('Wysiwyg', () => {
 		expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveClass('ProseMirror')
 
 		await waitFor(() => expect(within(dialog).getByRole('textbox', { name: 'Text' })).toHaveFocus())
+	})
+
+	it('opens no link dialog from a press before the load where no link can go', async () => {
+		renderUI(
+			<Wysiwyg aria-label="Notes" defaultValue={'```\ncode\n```'}>
+				<WysiwygToolbar actions={['link', 'quote']} />
+			</Wysiwyg>,
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Link' }))
+
+		// The press after it shows when the editor ran the first one.
+		fireEvent.click(screen.getByRole('button', { name: 'Quote' }))
+
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Quote' })).toBePressed())
+
+		expect(screen.getByRole('textbox')).toHaveClass('ProseMirror')
+
+		expect(screen.queryByRole('dialog')).toBeNull()
+	})
+
+	// Firefox puts the ends of a selection of the whole field on its element.
+	it.each([
+		['of the whole field', 0, 3, { block: 0, offset: 0 }, { block: 2, offset: 5 }],
+		['of one block', 1, 2, { block: 1, offset: 0 }, { block: 1, offset: 3 }],
+		['from its end to its start', 2, 0, { block: 1, offset: 3 }, { block: 0, offset: 0 }],
+		['that is a caret', 1, 1, null, null],
+	])(
+		'reads a selection %s with its ends on the field before the load',
+		(_, from, to, anchor, head) => {
+			renderUI(<Wysiwyg aria-label="Notes" defaultValue={'one\n\ntwo\n\nthree'} />)
+
+			const field = screen.getByRole('textbox')
+
+			getSelection()?.setBaseAndExtent(field, from, field, to)
+
+			expect(readSelection(field)).toEqual({ anchor, head })
+		},
+	)
+
+	it('reads a selection with one end on the field before the load', () => {
+		renderUI(<Wysiwyg aria-label="Notes" defaultValue={'one\n\ntwo\n\nthree'} />)
+
+		const field = screen.getByRole('textbox')
+
+		getSelection()?.setBaseAndExtent(field.querySelector('p')?.firstChild as Node, 1, field, 2)
+
+		expect(readSelection(field)).toEqual({
+			anchor: { block: 0, offset: 1 },
+			head: { block: 1, offset: 3 },
+		})
 	})
 
 	it('draws a link before the editor loads that a press does not follow', () => {
@@ -449,13 +527,47 @@ describe('Wysiwyg', () => {
 
 		expect(frame).toContainElement(screen.getByRole('textbox'))
 
-		// The row of the toolbar holds the toolbar.
-		const row = getSlot(container, 'wysiwyg-toolbar')
-
-		expect(getSlot(container, 'wysiwyg-root').firstElementChild).toBe(row)
-
-		expect(row).toContainElement(toolbar)
+		// The row of the toolbar is the first child of the root.
+		expect(getSlot(container, 'wysiwyg-root').firstElementChild).toContainElement(toolbar)
 	})
+
+	it.each([false, true])(
+		'keeps the focus on a press in the row above the field, except on a text control (separated: %s)',
+		(separated) => {
+			const { container } = renderUI(
+				<Wysiwyg aria-label="Notes" separated={separated}>
+					<WysiwygToolbar actions={['bold', 'quote']} />
+					<p>
+						<button type="button">Insert</button>
+						Words
+						<input aria-label="Find" />
+						<span data-testid="stop" tabIndex={-1} />
+					</p>
+					{createPortal(<p>Portal</p>, document.body)}
+				</Wysiwyg>,
+			)
+
+			// `fireEvent` gives false when a handler cancels the default, which moves the focus.
+			const moves = (element: Element) => fireEvent.mouseDown(element)
+
+			expect(moves(getSlot(container, 'wysiwyg-toolbar'))).toBe(false)
+
+			expect(moves(screen.getByRole('separator'))).toBe(false)
+
+			expect(moves(screen.getByRole('button', { name: 'Bold' }))).toBe(false)
+
+			expect(moves(screen.getByRole('button', { name: 'Insert' }))).toBe(false)
+
+			expect(moves(screen.getByText('Words'))).toBe(false)
+
+			expect(moves(screen.getByRole('textbox', { name: 'Find' }))).toBe(true)
+
+			expect(moves(screen.getByTestId('stop'))).toBe(true)
+
+			// React sends the press of a portal through the row, but it is not in the row.
+			expect(moves(screen.getByText('Portal'))).toBe(true)
+		},
+	)
 
 	it.each(['', true])('lays out an empty slot of %j as no slot', (empty) => {
 		const { container, unmount } = renderUI(<Wysiwyg aria-label="Notes" />)
@@ -564,7 +676,12 @@ describe('Wysiwyg', () => {
 		act(() => field.focus())
 
 		await waitFor(() =>
-			expect(onSelectionChange).toHaveBeenLastCalledWith({ text: 'Ask @Sa', caret: 0, ranges: [] }),
+			expect(onSelectionChange).toHaveBeenLastCalledWith({
+				text: 'Ask @Sa',
+				caret: 0,
+				leading: true,
+				ranges: [],
+			}),
 		)
 
 		act(() => screen.getByRole('button', { name: 'Out' }).focus())
@@ -597,7 +714,12 @@ describe('Wysiwyg', () => {
 		)
 
 		await waitFor(() =>
-			expect(onSelectionChange).toHaveBeenLastCalledWith({ text: 'Ask', caret: 0, ranges: [] }),
+			expect(onSelectionChange).toHaveBeenLastCalledWith({
+				text: 'Ask',
+				caret: 0,
+				leading: true,
+				ranges: [],
+			}),
 		)
 	})
 
@@ -925,6 +1047,9 @@ describe('WysiwygToolbar', () => {
 	it.each([
 		['example.com', 'https://example.com'],
 		['example.com:8080/a', 'https://example.com:8080/a'],
+		['localhost:3000', 'https://localhost:3000'],
+		['localhost:3000/a', 'https://localhost:3000/a'],
+		['tel:911', 'tel:911'],
 		['http://example.com', 'http://example.com'],
 		['mailto:a@example.com', 'mailto:a@example.com'],
 		['a@example.com', 'mailto:a@example.com'],
@@ -950,6 +1075,32 @@ describe('WysiwygToolbar', () => {
 		fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
 
 		await waitFor(() => expect(field.querySelector('a')).toHaveAttribute('href', href))
+	})
+
+	it('keeps the scheme of a URL with only digits after it', async () => {
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<Wysiwyg aria-label="Notes" defaultValue="Text" onValueChange={onValueChange}>
+				<WysiwygToolbar actions={['link']} />
+			</Wysiwyg>,
+		)
+
+		await loadEditor()
+
+		fireEvent.click(screen.getByRole('button', { name: 'Link' }))
+
+		const dialog = await screen.findByRole('dialog', { name: 'Link' })
+
+		fireEvent.change(within(dialog).getByRole('textbox', { name: 'URL' }), {
+			target: { value: 'sms:12345' },
+		})
+
+		fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
+
+		await waitFor(() =>
+			expect(onValueChange).toHaveBeenLastCalledWith(expect.stringContaining('](sms:12345)'), []),
+		)
 	})
 
 	it('keeps the relative URL of a link that the link dialog does not change', async () => {

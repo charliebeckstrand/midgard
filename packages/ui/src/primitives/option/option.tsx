@@ -11,8 +11,9 @@ import { dataAttr } from '../../core/data-attr'
 import { useKeyedValue } from '../../hooks/use-keyed-value'
 import { k } from '../../recipes/kata/option'
 import { capitalizeFirst } from '../../utilities/capitalize-first'
-import { isActivationKey } from '../../utilities/keyboard-navigation'
+import { isActivationKey, isHeldActivation } from '../../utilities/keyboard-navigation'
 import type { KeyedStore } from '../../utilities/keyed-store'
+import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { Glyph } from '../glyph/glyph'
 import { OptionRowContext } from '../virtual/context'
 import type { OptionLabelProps } from './option-text'
@@ -67,7 +68,8 @@ const slots = k()
  * mousedown to keep DOM focus on the owning input; an explicit `id` wins. In
  * a row of an option list (`VirtualOptions`), the row gives the id and the set
  * position. With `commitOnTab`, an unselected option commits on Tab before
- * the keystroke leaves the widget. A consumer `onClick`, `onKeyDown`, or
+ * the keystroke leaves the widget. One press of Enter or Space selects once, and
+ * a chord with Ctrl, Meta, or Alt goes to the browser. A consumer `onClick`, `onKeyDown`, or
  * `onMouseDown` runs first. Its `preventDefault()` does not cancel selection,
  * which is the activation the row exists to perform. The row and its check
  * icon follow the nearest density scope through stepped classes, and they read
@@ -130,10 +132,11 @@ function OptionImpl({
 			onKeyDown={composeEventHandlers(
 				onKeyDown,
 				(event) => {
-					if (isActivationKey(event.key)) {
+					if (isActivationKey(event.key) && !hasBrowserModifier(event)) {
 						event.preventDefault()
 
-						if (!disabled) onSelect()
+						// The key that opens the list moves the focus here, and its repeats follow.
+						if (!disabled && !isHeldActivation(event)) onSelect()
 					}
 
 					if (event.key === 'Tab' && commitOnTab && !disabled && !selected) onSelect()

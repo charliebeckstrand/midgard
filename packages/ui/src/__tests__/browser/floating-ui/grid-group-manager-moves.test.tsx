@@ -72,4 +72,25 @@ describe('group editor menu moves (real browser)', () => {
 			expect(screen.getByRole('button', { name: 'Move group Two' })).toHaveFocus(),
 		)
 	})
+
+	it('keeps focus on the trigger of a column that moves to a group and back', async () => {
+		renderUI(<Harness />)
+
+		await userEvent.click(screen.getByRole('button', { name: 'Move First' }))
+
+		await userEvent.click(await screen.findByRole('menuitem', { name: 'Move to “Two”' }))
+
+		// The row now comes after the two columns that are in no group.
+		await waitFor(() => expect(rowNames()[2]).toContain('First'))
+
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Move First' })).toHaveFocus())
+
+		await userEvent.click(screen.getByRole('button', { name: 'Move First' }))
+
+		await userEvent.click(await screen.findByRole('menuitem', { name: 'Remove from group' }))
+
+		await waitFor(() => expect(rowNames()[2]).not.toContain('First'))
+
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Move First' })).toHaveFocus())
+	})
 })

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import {
@@ -63,7 +64,18 @@ describe('grid virtualized master-detail body (real browser)', () => {
 					expandable={{
 						value,
 						onValueChange: setValue,
-						render: (row) => <div style={{ height: row.height }}>Detail {row.name}</div>,
+						render: (row) => (
+							<div style={{ height: row.height, position: 'relative' }}>
+								Detail {row.name}
+								<button
+									type="button"
+									style={{ position: 'absolute', bottom: 0 }}
+									onClick={() => setValue(new Set())}
+								>
+									Close
+								</button>
+							</div>
+						),
 					}}
 				/>
 			</div>
@@ -336,6 +348,39 @@ describe('grid virtualized master-detail body (real browser)', () => {
 		expect(closeDrift).toBeLessThanOrEqual(1)
 	})
 
+	// A panel that starts above the top edge leaves the window in the commit of
+	// its close, so its row component is not there to give the focus back.
+	it('gives the focus to the expander when a panel that starts above the view closes', async () => {
+		const { scroll, body } = await renderGrid()
+
+		const target = present(
+			rowsInView(scroll, body).find((row) => (rows[readKey(row) - 1] as Item).height > 200),
+			'a row in view with a tall panel',
+		)
+
+		const key = readKey(target)
+
+		control.set(new Set([key]))
+
+		const panel = await waitFor(() =>
+			present(body.querySelector<HTMLElement>(`tr[data-detail-row="${key}"]`), 'the panel'),
+		)
+
+		await waitFor(() => expect(panel.getAnimations({ subtree: true })).toEqual([]))
+
+		scroll.scrollTop += panel.getBoundingClientRect().top - scroll.getBoundingClientRect().top + 20
+
+		await frames()
+
+		await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+		await waitFor(() => expect(panel.isConnected).toBe(false))
+
+		await waitFor(() =>
+			expect(screen.getByRole('button', { name: `Details for row ${key}` })).toHaveFocus(),
+		)
+	})
+
 	it('indexes rows and open panels over the item list and counts them', async () => {
 		const { scroll, body } = await renderGrid()
 
@@ -365,6 +410,42 @@ describe('grid virtualized master-detail body (real browser)', () => {
 		expect(Number(panel.getAttribute('aria-rowindex'))).toBe(
 			Number(row.getAttribute('aria-rowindex')) + 1,
 		)
+	})
+
+	it('gives no row the key of a different row when one update closes a panel and filters', async () => {
+		const view = renderUI(<Harness />)
+
+		const body = windowBody(view.container)
+
+		await waitFor(() => expect(screen.getByText('Row 3')).toBeInTheDocument())
+
+		control.set(new Set([3]))
+
+		await waitFor(() => expect(screen.getByText('Detail Row 3')).toBeInTheDocument())
+
+		// The commit that reads the window still shows the old rows, so each row
+		// that stays in the document must keep its key through that commit.
+		const changed: Node[] = []
+
+		const observer = new MutationObserver((records) => {
+			changed.push(...records.map((record) => record.target))
+		})
+
+		observer.observe(body, {
+			subtree: true,
+			attributes: true,
+			attributeFilter: ['data-grid-row'],
+		})
+
+		control.set(new Set())
+
+		control.setRows(rows.filter((row) => row.id % 2 === 1))
+
+		await waitFor(() => expect(screen.queryByText('Row 2')).toBeNull())
+
+		expect(changed).toHaveLength(0)
+
+		observer.disconnect()
 	})
 })
 

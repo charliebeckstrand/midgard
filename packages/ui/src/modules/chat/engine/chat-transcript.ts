@@ -1,11 +1,11 @@
 /**
  * The rules over a chat transcript: transforms from one message list to the
- * next, and the readers that `retry` and `edit` run before them. `useChatSend`
+ * next, and the readers that the shell runs before them. `useChatSend`
  * is the React shell above them: it holds the state, it mints the ids, and it
  * drives the transport.
  *
  * The shell holds the transcript as a tree ({@link ChatTree}), and a list rule
- * acts on its shown path. `retry` and `edit` add a branch through the two
+ * acts on its shown path. `retry` and `edit` add a branch through the
  * rules at the end, and keep the turns that they replace.
  *
  * No rule here reads a clock or a random source, because the caller supplies
@@ -168,7 +168,7 @@ export function dropEmptyReply(messages: ChatMessageData[], id: string): ChatMes
  * reply already landed. A send that failed before its reply opened has no
  * reply yet, so the rule adds an empty assistant reply under `id` at the end.
  * The reader thus always sees that the send failed, and `retry` hides the
- * failed reply as a branch, as it hides any reply to the last user message.
+ * failed reply as a branch, as it hides any reply.
  *
  * @internal
  */
@@ -188,9 +188,9 @@ export function failReply(messages: ChatMessageData[], id: string): ChatMessageD
  *
  * This is what lets a `tool` block carry a `running` status at all. Without
  * it, a stopped or failed reply would strand a part as forever unfinished, and
- * draw a spinner that never stops. `useChatSend` runs this rule in its
- * `finally`, which every exit takes: the last chunk, a stop, or a throw. No
- * step therefore outlives the stream that opened it.
+ * draw a spinner that never stops. `useChatSend` runs this rule when a send
+ * ends, for the reply and for each message that the stream revised. No step
+ * therefore outlives the stream that opened it.
  *
  * The settle itself is [`failRunningTools`](chat-stream.ts), beside the fold a
  * chunk takes. This rule only finds the reply, as `applyReplyChunk` above it
@@ -275,16 +275,6 @@ export function duplicateMessageIds(messages: ChatMessageData[]): string[] {
 }
 
 /**
- * The last user message in the transcript, or `undefined` when it holds none.
- * `retry` reads its content to send again.
- *
- * @internal
- */
-export function findLastUserMessage(messages: ChatMessageData[]): ChatMessageData | undefined {
-	return messages.findLast((message) => message.sender === 'user')
-}
-
-/**
  * The transcript with the reply to its last user message hidden as a branch,
  * with every turn after it. The place after that message then shows no branch,
  * and the reply that `retry` streams takes the newest branch there. A last
@@ -297,6 +287,19 @@ export function branchLastReply(tree: ChatTree): ChatTree {
 	const index = findLastUserIndex(tree.path)
 
 	return index === -1 ? tree : addBranch(tree, index + 1)
+}
+
+/**
+ * The transcript with the reply `id` names hidden as a branch, with every turn
+ * after it. `retry` runs it for a reply to an action, so the message that
+ * holds the answered action stays. An id that names no message changes nothing.
+ *
+ * @internal
+ */
+export function branchReply(tree: ChatTree, id: string): ChatTree {
+	const index = tree.path.findIndex((message) => message.id === id)
+
+	return index === -1 ? tree : addBranch(tree, index)
 }
 
 /**

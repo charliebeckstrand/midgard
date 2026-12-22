@@ -11,8 +11,8 @@ export type ControlActionsProps = ComponentProps<'span'>
 /**
  * A row of controls inside the frame of a form control, such as the actions
  * row below a Textarea or a Wysiwyg field. The frame looks like one field, so
- * a press on a button in the row, or on the empty part of the row, does not
- * move the focus. The button still gets the click, and the Tab key still moves the
+ * a press on a button in the row, or between the controls, does not move the
+ * focus. The button still gets the click, and the Tab key still moves the
  * focus to the buttons.
  *
  * @remarks

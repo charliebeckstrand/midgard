@@ -205,6 +205,7 @@ describe('planTransition', () => {
 			discard: null,
 			blur: false,
 			widen: true,
+			land: null,
 		}
 
 		const plan = planTransition({ ...base, raw: null, request })
@@ -215,7 +216,14 @@ describe('planTransition', () => {
 	})
 
 	it('names the row of an asked exit that returns focus, and no row for a move', () => {
-		const exit = { to: null, endRows: new Set([1]), discard: null, blur: true, widen: false }
+		const exit = {
+			to: null,
+			endRows: new Set([1]),
+			discard: null,
+			blur: true,
+			widen: false,
+			land: null,
+		}
 
 		expect(askedExitRow(planTransition({ ...base, raw: null, request: exit }), true)).toBe(1)
 
@@ -231,7 +239,14 @@ describe('planTransition', () => {
 	})
 
 	it('takes the exit rows and the discard of a request that the grid asked for', () => {
-		const request = { to: at(3), endRows: new Set([1]), discard: at(1), blur: true, widen: false }
+		const request = {
+			to: at(3),
+			endRows: new Set([1]),
+			discard: at(1),
+			blur: true,
+			widen: false,
+			land: null,
+		}
 
 		const plan = planTransition({ ...base, raw: at(3), request })
 

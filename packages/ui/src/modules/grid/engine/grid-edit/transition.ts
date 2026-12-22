@@ -26,7 +26,9 @@ function isEditableCell<T>(cell: GridActiveEdit, source: GridEditSource<T>): boo
 
 /**
  * The cell a controlled binding last settled on. `raw` is the value as the
- * consumer passed it; `cell` is that value after the editable check.
+ * consumer passed it; `cell` is that value after the editable check. The check
+ * runs as the value settles, and not again while the session holds the cell. A
+ * held cell whose row pages out thus keeps its session.
  *
  * `wait` is set when `raw` names a cell whose row the transition asked to
  * open. Until that row opens, `cell` is still the cell that the session held
@@ -52,6 +54,28 @@ export function readSettled(
 	return wait && rows.has(wait.cell.rowKey) ? wait.cell : settled.cell
 }
 
+/**
+ * Whether the settle must plan the settled value again, though the consumer
+ * passes the same value. There are two such cases. The value named a cell that
+ * was not editable, and the cell is editable now, as when its row arrives. Or
+ * the grid asked for the value again (`asked`) while its row is closed, so the
+ * row must open. @internal
+ */
+export function mustReplan<T>(
+	settled: SettledCell,
+	asked: GridActiveEdit | null,
+	rows: ReadonlySet<string | number>,
+	source: GridEditSource<T>,
+): boolean {
+	const { raw, cell, wait } = settled
+
+	if (raw === null) return false
+
+	if (sameCell(asked, raw) && !rows.has(raw.rowKey)) return true
+
+	return cell === null && !wait && isEditableCell(raw, source)
+}
+
 /** Whether a settled value holds `cell`, as its value and its cell, with no wait. @internal */
 export function settledAt(settled: SettledCell, cell: GridActiveEdit | null): boolean {
 	return !settled.wait && sameCell(settled.raw, cell) && sameCell(settled.cell, cell)
@@ -75,7 +99,8 @@ export type CrossRowEntry = {
  * closes, and `discard` the cell whose draft an Escape drops. `blur` marks a
  * key move that reseats focus before the cell it leaves commits, as the
  * uncontrolled path does at event time. `widen` marks a `null` that widens
- * the held cell to its row for the form, so the row stays open. @internal
+ * the held cell to its row for the form, so the row stays open. `land` holds
+ * the work that waits for the move, such as the open of that form. @internal
  */
 export type CellRequest = {
 	to: GridActiveEdit | null
@@ -83,6 +108,7 @@ export type CellRequest = {
 	discard: GridActiveEdit | null
 	blur: boolean
 	widen: boolean
+	land: (() => void) | null
 }
 
 /** The row a grid-owned session holds, and whether the session put it in the set. @internal */
@@ -194,6 +220,8 @@ export type TransitionPlan = {
 	writesRows: boolean
 	/** The cell whose draft an asked-for Escape drops. */
 	discard: GridActiveEdit | null
+	/** The work of an asked-for move that waits for the move to land. */
+	land: (() => void) | null
 }
 
 /**
@@ -213,11 +241,11 @@ export function planTransition<T>(args: {
 
 	const next = raw !== null && isEditableCell(raw, args.source) ? raw : null
 
-	const asked = request !== null && sameCell(request.to, raw)
+	const applied = request !== null && sameCell(request.to, raw) ? request : null
 
-	const endRows = new Set(asked ? request.endRows : [])
+	const endRows = new Set(applied?.endRows)
 
-	const widens = asked && request.widen
+	const widens = applied?.widen
 
 	if (next === null && !widens && from.cell !== null && rows.has(from.cell.rowKey))
 		endRows.add(from.cell.rowKey)
@@ -233,13 +261,14 @@ export function planTransition<T>(args: {
 
 	return {
 		next,
-		asked,
+		asked: applied !== null,
 		endRows,
 		leaving,
 		sessionRow: move?.row ?? held,
 		opens,
 		writesRows: endRows.size > 0 || leaving !== null || opens,
-		discard: asked ? request.discard : null,
+		discard: applied?.discard ?? null,
+		land: applied?.land ?? null,
 	}
 }
 

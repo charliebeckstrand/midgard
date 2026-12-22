@@ -17,14 +17,14 @@ import { serializeMarkdown } from '../../modules/wysiwyg/engine/wysiwyg-markdown
 import { schema } from '../../modules/wysiwyg/engine/wysiwyg-schema'
 
 /**
- * Types each character of `keys` at the end of an empty field, as the view
- * gives a typed character to the input rules, and gives the doc. With `code`,
+ * Types each character of `keys` at the start of `source`, as the view gives a
+ * typed character to the input rules, and gives the doc. With `code`,
  * the text goes in with the code mark on, as after a press on the Code action.
  */
-function typeDoc(keys: string, code = false): ProseMirrorNode {
-	let state = EditorState.create({ doc: parseMarkdown(''), plugins: [wysiwygInputRules()] })
+function typeDoc(keys: string, code = false, source = ''): ProseMirrorNode {
+	let state = EditorState.create({ doc: parseMarkdown(source), plugins: [wysiwygInputRules()] })
 
-	state = state.apply(state.tr.setSelection(TextSelection.atEnd(state.doc)))
+	state = state.apply(state.tr.setSelection(TextSelection.atStart(state.doc)))
 
 	if (code) state = state.apply(state.tr.addStoredMark(schema.marks.code.create()))
 
@@ -77,6 +77,16 @@ describe('the Markdown shortcuts of a Wysiwyg', () => {
 
 	it('makes no emphasis in text that has the code mark', () => {
 		expect(typeIn('a **b**', true)).toBe('`a **b**`')
+	})
+
+	// A code block holds no atom, and a heading holds no line break.
+	it.each([
+		['``` ', '![a](b.png) x\\\ny', '```\n![a](b.png) x\ny\n```'],
+		['## ', '![a](b.png) x\\\ny', '## ![a](b.png) x y'],
+		// The first block of a list item must be a paragraph.
+		['# ', '- a', '- \\# a'],
+	])('keeps the text of the block after a typed %j before %j', (keys, source, markdown) => {
+		expect(serializeMarkdown(typeDoc(keys, false, source))).toBe(markdown)
 	})
 
 	// A message reads a marker of more than nine digits as text.

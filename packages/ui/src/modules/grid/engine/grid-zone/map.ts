@@ -1,5 +1,6 @@
 import type { PaletteColor } from '../../../../core/recipe/colors'
 import { moveItem } from '../../../../utilities/move-item'
+import { sameElements } from '../../../../utilities/same-elements'
 import type { GridColumnGroup } from '../../grid-group-types'
 import { groupByColumn } from '../grid-group/compute'
 import { applyColumnReorder } from '../grid-reorder-compute'
@@ -289,6 +290,14 @@ function mergeHeldMembers(
  * cross-zone membership change and a within-zone reorder, so the split commit
  * stays consistent.
  *
+ * A store that the map does not change keeps its identity: the list of groups
+ * when each zone is the same, a group whose columns are the same, and the order
+ * when the pool keeps the relative order of its columns. A change of a zone also
+ * drops each column that a group lists and does not own. Without that, the
+ * column goes to that group when its owner loses it. A column that enters
+ * the pool always writes the order, because the order that the owner holds can
+ * put the column at another place than the grouped `order` does.
+ *
  * @internal
  */
 export function zoneMapToStores(
@@ -307,18 +316,29 @@ export function zoneMapToStores(
 	// column) keeps its slot in the group, as the "Move to" path keeps it.
 	const isOrderable = (id: string | number) => byString.has(String(id))
 
-	const nextGroups = groups.map((group) => ({
-		...group,
-		columns: mergeHeldMembers(
-			group.columns,
-			(map[String(group.id)] ?? []).map(realId),
-			isOrderable,
-		),
-	}))
+	const zoneById = new Map(
+		buildManagerZones(groups, orderableIds).map((zone) => [zone.id, zone.columnIds]),
+	)
+
+	const getMembers = (group: GridColumnGroup) => (map[String(group.id)] ?? []).map(realId)
+
+	const sameZones = groups.every((group) => sameElements(getMembers(group), zoneById.get(group.id)))
+
+	const nextGroups = sameZones
+		? groups
+		: groups.map((group) => {
+				const columns = mergeHeldMembers(group.columns, getMembers(group), isOrderable)
+
+				return sameElements(columns, group.columns) ? group : { ...group, columns }
+			})
 
 	const ungroupedIds = (map[UNGROUPED] ?? []).map(realId)
 
 	const ungroupedSet = new Set(ungroupedIds)
+
+	const kept = zoneById.get(UNGROUPED)?.filter((id) => ungroupedSet.has(id))
+
+	if (sameElements(kept, ungroupedIds)) return { groups: nextGroups, order }
 
 	const nextOrder = applyColumnReorder(order, ungroupedIds, (id) => ungroupedSet.has(id))
 

@@ -8,7 +8,7 @@ import { useEffect, useEffectEvent } from 'react'
  * momentum's between-frame gaps, short enough to feel immediate on release.
  * @internal
  */
-const SETTLE_MS = 120
+export const SCROLL_SETTLE_MS = 120
 
 /**
  * Keeps a pointer-driven readout (a chart or map tooltip) honest across a
@@ -84,7 +84,7 @@ export function useHoverAcrossScroll(
 
 			settle = setTimeout(() => {
 				if (pointer) resolveHover(pointer.x, pointer.y)
-			}, SETTLE_MS)
+			}, SCROLL_SETTLE_MS)
 		}
 
 		window.addEventListener('pointermove', onMove, { capture: true, passive: true })

@@ -16,9 +16,9 @@ import {
 	describeStackMove,
 } from './engine/dashboard-announcements'
 import type { DashboardStep } from './engine/dashboard-drag'
-import { stackPreview, stepPreview } from './engine/dashboard-drag'
+import { nearestFit, stackPreview, stepPreview } from './engine/dashboard-drag'
 import type { DashboardCell } from './engine/dashboard-layout'
-import { readingOrder } from './engine/dashboard-layout'
+import { fits, moveCell, readingOrder } from './engine/dashboard-layout'
 import { stepSpan } from './engine/dashboard-resize'
 import type { DashboardStore } from './engine/dashboard-store'
 import type { DashboardStepHandlers, DashboardTileStep } from './types'
@@ -53,8 +53,13 @@ export type DashboardStepsOptions = {
 	store: DashboardStore
 	/** The canvas element, which gives the pitch and the inline direction. */
 	canvasRef: RefObject<HTMLElement | null>
-	/** Commits the cells of a step, and returns what the commit leaves. */
-	commit: (cells: readonly DashboardCell[]) => DashboardCommit
+	/**
+	 * Commits the cells of a step, and returns what the commit leaves. `returns` is
+	 * true for the step of Escape.
+	 */
+	commit: (cells: readonly DashboardCell[], returns?: boolean) => DashboardCommit
+	/** The ids of the tiles that changed from outside since the start of the live lift. */
+	readOutside: () => ReadonlySet<string>
 }
 
 /** The move of one step in grid units. The left and right moves follow the screen. */
@@ -142,6 +147,48 @@ function planMove(
 }
 
 /**
+ * The cells that undo the lift of the tile `id`, or `null` when the tile is gone
+ * or does not move. Each tile goes back to its cell in `origin`, but a tile of
+ * `outside` keeps its cell of now. When these cells do not fit together, only
+ * the tile `id` moves, to the free cell that is the nearest to its start.
+ */
+function returnCells(
+	store: DashboardStore,
+	id: string,
+	origin: readonly DashboardCell[],
+	outside: ReadonlySet<string>,
+): readonly DashboardCell[] | null {
+	const { canonical } = store.getView()
+
+	const { columns } = store.getState()
+
+	const starts = new Map(origin.map((cell) => [cell.id, cell]))
+
+	const start = starts.get(id)
+
+	if (start === undefined) return null
+
+	const { x, y } = start
+
+	const cells = canonical.map((cell) => {
+		if (!outside.has(cell.id)) return starts.get(cell.id) ?? cell
+
+		// The app can change the span of the lifted tile, but its place is the lift's.
+		return cell.id === id ? { ...cell, x, y } : cell
+	})
+
+	const returned = cells.filter((cell) => cell.id === id || !outside.has(cell.id))
+
+	// Only a change from outside can clash with the start. An overlap that the
+	// saved layout had at the start goes back as it was.
+	if (cells.every((cell) => !outside.has(cell.id) || fits(returned, cell, columns))) return cells
+
+	const fit = nearestFit(canonical, id, x, y, columns)
+
+	return fit && moveCell(canonical, id, fit.x, fit.y)
+}
+
+/**
  * The steps of the menu of a tile: a single-pointer path to each move and each
  * resize that a drag gives (WCAG 2.2 SC 2.5.7, and the Equivalent exception of
  * SC 2.5.8 for the thin splitters). Each step reads the board when it runs, and
@@ -161,6 +208,7 @@ export function useDashboardSteps({
 	store,
 	canvasRef,
 	commit,
+	readOutside,
 }: DashboardStepsOptions): DashboardStepHandlers {
 	const intl = useIntl()
 
@@ -203,16 +251,20 @@ export function useDashboardSteps({
 
 	const returnTile = useCallback(
 		(id: string, origin: readonly DashboardCell[]) => {
-			const cell = origin.find((item) => item.id === id)
+			if (store.getState().gesture !== null) return false
 
-			if (store.getState().gesture !== null || cell === undefined) return
+			const cells = returnCells(store, id, origin, readOutside())
+
+			const cell = cells?.find((item) => item.id === id)
+
+			if (!cells || cell === undefined) return false
 
 			const label = store.getState().demands.get(id)?.label ?? id
 
 			// The re-pack names the place in reading order, and the saved layout names the cell.
 			const say = store.getView().projected
 				? () => {
-						const order = readingOrder(origin)
+						const order = readingOrder(cells)
 
 						return describeStackCancel(intl, label, {
 							position: order.indexOf(id) + 1,
@@ -221,13 +273,15 @@ export function useDashboardSteps({
 					}
 				: () => describeDragCancel(intl, label, cell, store.getState().columns)
 
-			const { kept, failure } = commitCells(origin)
+			const { kept, failure } = commitCells(cells, true)
 
 			if (kept) announce(say(), { assertive: true })
 
 			if (failure !== undefined) throw failure.error
+
+			return kept
 		},
-		[store, intl, commitCells],
+		[store, intl, commitCells, readOutside],
 	)
 
 	return { tileSteps, stepTile, returnTile }

@@ -1,4 +1,4 @@
-import { isPlainObject } from '../../../utilities/is-record'
+import { isPlainObject } from './is-record'
 
 /** Element-wise {@link sameValues} over two arrays. @internal */
 function sameArrays(a: unknown[], b: unknown[]): boolean {
@@ -17,9 +17,11 @@ function samePlainObjects(a: Record<string, unknown>, b: Record<string, unknown>
 }
 
 /**
- * The equality that finds a dirty field. It compares by reference first. It
- * then compares a `Date`, a plain array, and a plain object by structure. A
- * `File`, a `Map`, a `Set`, and a class instance match by reference only.
+ * Whether two values that a user edits are the same. An example is the value of
+ * a form field or of a grid cell, and the value that it had. It compares by
+ * reference first. It then compares a `Date`, a plain array, and a plain
+ * object by structure. A `File`, a `Map`, a `Set`, and a class instance match
+ * by reference only.
  *
  * @internal
  */

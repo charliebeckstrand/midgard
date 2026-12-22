@@ -3,12 +3,14 @@
 import { useClientPoint, useHover, useInteractions } from '@floating-ui/react'
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { SCROLL_SETTLE_MS } from '../../hooks/use-hover-across-scroll'
 import { useLayer } from '../../hooks/use-layer'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useTimeout } from '../../hooks/use-timeout'
 import { useFloatingPanel } from '../../primitives/floating/use-floating-panel'
 import type { IntlShape } from '../../primitives/intl/types'
 import { useTouchHold } from '../../primitives/touch/use-touch-hold'
+import { observeResizeBeforePaint } from '../../utilities/observe-resize-before-paint'
 import type { Size } from '../../utilities/size'
 import { pdfViewerMessages } from './pdf-viewer-messages'
 import type { PdfViewerMagnifierOptions } from './types'
@@ -299,8 +301,8 @@ export function usePdfViewerMagnifier(
 	 * being true the moment anything moves the frame: a pan, a zoom step, a rotation. None of
 	 * those is a pointer event, so nothing tells the lens its ink went stale. Re-deriving one
 	 * from the other at each moment the lens is about to paint costs a `getBoundingClientRect`.
-	 * That edge happens at most twice per dwell, and it makes every one of those cases the same
-	 * case.
+	 * Those moments are the open, the end of a pan, and a resize of the frame. One read makes
+	 * every one of those cases the same case.
 	 */
 	const locate = useStableEvent((): Tracking | null => {
 		const client = trackingRef.current
@@ -312,13 +314,24 @@ export function usePdfViewerMagnifier(
 		return toTracking(client, frame.getBoundingClientRect())
 	})
 
+	/** Pending re-open after a pan. One at a time: each scroll event replaces the last. */
+	const settle = useTimeout()
+
 	/*
 	 * Opening re-locates whatever the ref last saw, so the lens has true coordinates on the
-	 * frame it first paints. Closing drops them, rather than leaving a stale point behind.
+	 * frame it first paints. Closing drops them and the point in the ref. Escape closes the lens
+	 * over a still pointer, and a scroll must not find a point there and open the lens again.
+	 *
+	 * A move of the pointer in a pan does not open the lens. The pending re-open does, when the
+	 * page is at rest.
 	 */
 	const handleOpenChange = useStableEvent((next: boolean) => {
+		if (next && settle.pending()) return
+
 		setOpen(next)
 		setTracking(next ? locate() : null)
+
+		if (!next) trackingRef.current = null
 	})
 
 	const { refs, floatingStyles, context } = useFloatingPanel({
@@ -389,24 +402,14 @@ export function usePdfViewerMagnifier(
 		setTracking(toTracking(client, event.currentTarget.getBoundingClientRect()))
 	})
 
-	/**
-	 * Drops the tracked point: the pointer has left the scan, so there is nothing to magnify.
-	 *
-	 * Mouse only. A finger leaves the page only when it lifts, and {@link release} ends a hold.
-	 */
-	const leave = useStableEvent((event: ReactPointerEvent<HTMLElement>) => {
-		if (event.pointerType !== 'mouse') return
-
-		trackingRef.current = null
-
-		if (open) setTracking(null)
-	})
-
 	/** Whether the hold has opened the lens. Read by the native `touchmove` listener below. */
 	const holdingRef = useRef(false)
 
 	/** True after a hold ends on a lift. The click that the lift can fire then presses no region. */
 	const swallowClickRef = useRef(false)
+
+	/** The pen that left the page with the lens open. Its lift can still come here, when it returns. */
+	const leftRef = useRef<number | null>(null)
 
 	/** The finger that is holding, and the timer that opens the lens under it. */
 	const touchHold = useTouchHold(() => {
@@ -469,6 +472,8 @@ export function usePdfViewerMagnifier(
 
 		swallowClickRef.current = false
 
+		leftRef.current = null
+
 		frameRef.current = event.currentTarget
 
 		trackingRef.current = { x: event.clientX, y: event.clientY }
@@ -498,11 +503,34 @@ export function usePdfViewerMagnifier(
 		else drag(event)
 	})
 
-	/** A lift, or a cancel from the browser, ends the hold of that finger. */
+	/** A lift, a cancel from the browser, or a leave ends the hold of that pointer. */
 	const release = useStableEvent((event: ReactPointerEvent<HTMLElement>) => {
-		if (!touchHold.active(event.pointerId)) return
+		const lifted = event.type === 'pointerup'
 
-		endHold(event.type === 'pointerup')
+		if (touchHold.active(event.pointerId)) endHold(lifted)
+		else if (lifted && leftRef.current === event.pointerId) swallowClickRef.current = true
+	})
+
+	/**
+	 * Drops the point of a mouse that left the scan, and ends the hold of a pen that left it.
+	 *
+	 * A finger has an implicit capture, so it leaves only after its lift. A pen has none, and
+	 * its lift outside the page does not come here. The hold does not capture the pen, because
+	 * the click of a captured pen goes to the frame, and a tap then presses no region. A pen
+	 * that comes back before its lift was reading, so its click presses nothing.
+	 */
+	const leave = useStableEvent((event: ReactPointerEvent<HTMLElement>) => {
+		if (event.pointerType !== 'mouse') {
+			if (holdingRef.current && touchHold.active(event.pointerId)) leftRef.current = event.pointerId
+
+			release(event)
+
+			return
+		}
+
+		trackingRef.current = null
+
+		if (open) setTracking(null)
 	})
 
 	/**
@@ -542,6 +570,21 @@ export function usePdfViewerMagnifier(
 		event.stopPropagation()
 	})
 
+	/** Gives the update that locates the tracked point again, when the frame has a new size. */
+	const relocate = useStableEvent(() => {
+		if (!tracking) return
+
+		const located = locate()
+
+		if (!located) return
+
+		const { width, height } = tracking.frame
+
+		if (located.frame.width === width && located.frame.height === height) return
+
+		return () => setTracking(located)
+	})
+
 	/*
 	 * Holds the page still while the finger moves the lens.
 	 *
@@ -559,6 +602,9 @@ export function usePdfViewerMagnifier(
 	 * `refs` object is new on each render, and a callback that listed it detached the frame and
 	 * attached it again on each render. The frame also gives the cache the width of the page,
 	 * and each detach withdrew that width.
+	 *
+	 * The callback also observes the size of the frame. A zoom step, a rotation, or a page turn
+	 * from the keyboard resizes the page under a pointer that does not move.
 	 */
 	const { setReference: setFloatingReference } = refs
 
@@ -587,7 +633,11 @@ export function usePdfViewerMagnifier(
 
 			node.addEventListener('touchend', handleTouchEnd, { passive: false })
 
+			const stopResize = observeResizeBeforePaint(node, relocate)
+
 			return () => {
+				stopResize()
+
 				node.removeEventListener('touchmove', handleTouchMove)
 
 				node.removeEventListener('touchend', handleTouchEnd)
@@ -595,7 +645,7 @@ export function usePdfViewerMagnifier(
 				setFloatingReference(null)
 			}
 		},
-		[setFloatingReference, enabled],
+		[setFloatingReference, enabled, relocate],
 	)
 
 	/*
@@ -653,9 +703,6 @@ export function usePdfViewerMagnifier(
 		[enabled, getFloatingProps],
 	)
 
-	/** Pending re-open. One at a time: each scroll event replaces the last. */
-	const settle = useTimeout()
-
 	/**
 	 * A pan withdraws the lens, and the page has to come to rest before it returns.
 	 *
@@ -669,7 +716,8 @@ export function usePdfViewerMagnifier(
 	 * doing the same work at the end of a pan that it does at the start of a hover. It reads
 	 * the reader's stillness as the moment they have chosen somewhere to look. Reusing the
 	 * setting, rather than inventing a second one, means a consumer that tuned the dwell has
-	 * tuned this too.
+	 * tuned this too. The `'none'` step is zero, which ends between two scroll events of one pan,
+	 * so {@link SCROLL_SETTLE_MS} is the floor.
 	 */
 	const handlePan = useStableEvent(() => {
 		// Guarded because this is a scroll handler: with the lens closed both of these are
@@ -681,6 +729,8 @@ export function usePdfViewerMagnifier(
 			setTracking(null)
 		}
 
+		const rest = Math.max(settings?.delay ?? DEFAULT_DELAY, SCROLL_SETTLE_MS)
+
 		settle.set(() => {
 			const located = locate()
 
@@ -691,7 +741,7 @@ export function usePdfViewerMagnifier(
 			setTracking(located)
 
 			setOpen(true)
-		}, settings?.delay ?? DEFAULT_DELAY)
+		}, rest)
 	})
 
 	/*

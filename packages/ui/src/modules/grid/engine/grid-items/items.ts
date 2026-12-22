@@ -59,7 +59,8 @@ type ItemBase = {
  * can look like a group id.
  *
  * - `data` is a row of a flat or a master-detail body: `row:<rowKey>`.
- *   `dataIndex` is its index in the rows of the body.
+ *   `dataIndex` is its index in the rows of the body. It carries its key, because
+ *   a window can hold the items of the rows before the last change.
  * - `detail` is the panel of a master-detail row or leaf: `detail:<rowKey>`.
  *   `parent` is the item key of its row.
  * - `groupHeader` is the header of a client or a server group:
@@ -81,7 +82,7 @@ type ItemBase = {
  */
 export type GridItem<T> = ItemBase &
 	(
-		| { kind: 'data'; row: T; dataIndex: number }
+		| { kind: 'data'; row: T; rowKey: string | number; dataIndex: number }
 		| { kind: 'detail'; row: T; rowKey: string | number; parent: string }
 		| {
 				kind: 'groupHeader'
@@ -378,7 +379,7 @@ function visitsClosed<T>(walk: Walk<T>): boolean {
 function dataItem<T>(row: T, rowKey: string | number, dataIndex: number): GridItem<T> {
 	const key = rowItemKey(rowKey)
 
-	return { position: -1, phase: 'open', kind: 'data', key, reactKey: key, row, dataIndex }
+	return { position: -1, phase: 'open', kind: 'data', key, reactKey: key, row, rowKey, dataIndex }
 }
 
 /** Pushes the rows of a flat or a master-detail body. @internal */

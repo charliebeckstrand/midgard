@@ -1,5 +1,5 @@
 import { hasFormIssues } from '../../../primitives/form/form-issues'
-import { sameValues } from './form-dirty'
+import { sameValues } from '../../../utilities/same-values'
 import type { ValidationRun } from './form-validate'
 import { isSharedValidator, runValidators } from './form-validate'
 import type { Errors, FieldCheck, FormAction, FormState, SettledCheck, Validators } from './types'

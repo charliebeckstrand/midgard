@@ -297,6 +297,23 @@ describe('Wysiwyg input before the editor loads (real browser)', () => {
 		await waitFor(() => expect(value()).toBe('Ship [it](https://a.dev)'))
 	})
 
+	// Firefox puts the ends of a selection of the whole field on its element.
+	it('deletes the whole field when the selection has its ends on the field', async () => {
+		renderUI(<Notes initial={'One\n\nTwo'} />)
+
+		const field = screen.getByRole('textbox')
+
+		field.focus()
+
+		window.getSelection()?.setBaseAndExtent(field, 0, field, field.childNodes.length)
+
+		await userEvent.keyboard('{Backspace}')
+
+		await load()
+
+		await waitFor(() => expect(value()).toBe(''))
+	})
+
 	it('pastes plain text in a code block', async () => {
 		renderUI(<Notes initial={'```\ncode\n```'} />)
 

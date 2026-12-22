@@ -243,6 +243,38 @@ describe('zoneMapToStores', () => {
 		expect(next.groups[0]?.columns).toEqual(['a', 'b', 'c'])
 	})
 
+	describe('with a column that two groups list', () => {
+		// 'a' and 'b' are each in one group, and 'c' is in both. The first group owns it.
+		const shared: GridColumnGroup[] = [
+			{ id: 'one', title: 'One', columns: ['c', 'a'] },
+			{ id: 'two', title: 'Two', columns: ['c', 'b'] },
+			{ id: 'three', title: 'Three', columns: [] },
+		]
+
+		it.each<[string, ZoneMap]>([
+			['the pool', { one: ['a'], two: ['b'], three: [], [UNGROUPED]: ['c', 'd'] }],
+			['a later group', { one: ['a'], two: ['b'], three: ['c'], [UNGROUPED]: ['d'] }],
+		])('holds the column where a drop puts it: %s', (_name, map) => {
+			const next = zoneMapToStores(shared, order, orderableIds, map)
+
+			// The zones of the next groups are the zones of the drop.
+			expect(
+				Object.fromEntries(
+					buildManagerZones(next.groups, next.order as string[]).map((zone) => [
+						zone.id,
+						zone.columnIds,
+					]),
+				),
+			).toEqual(map)
+		})
+
+		it('keeps the groups when the drop changes only the pool', () => {
+			const map: ZoneMap = { one: ['c', 'a'], two: ['b'], three: [], [UNGROUPED]: ['d'] }
+
+			expect(zoneMapToStores(shared, order, orderableIds, map).groups).toBe(shared)
+		})
+	})
+
 	it('keeps a pinned member at its slot in its group', () => {
 		// 'p' is pinned, so it is not orderable and its zone does not hold it.
 		const pinnedGroups: GridColumnGroup[] = [{ id: 'g', title: 'G', columns: ['a', 'p', 'b'] }]

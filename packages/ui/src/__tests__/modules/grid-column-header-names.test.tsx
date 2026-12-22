@@ -86,6 +86,25 @@ describe('a column header with no title', () => {
 	})
 })
 
+describe('a column header with an empty title', () => {
+	it('names the header and its controls by the id of the column', () => {
+		renderUI(
+			<Grid
+				columns={[name, { id: 'score', title: '', sortable: true, cell: () => '1' }]}
+				rows={rows}
+				getKey={getKey}
+				resizable
+			/>,
+		)
+
+		expectHeaderNames(['Name', 'score'])
+
+		expect(screen.getByRole('button', { name: 'Sort by score' })).toBeInTheDocument()
+
+		expect(screen.getByRole('separator', { name: 'Resize score' })).toBeInTheDocument()
+	})
+})
+
 describe('a column header with controls', () => {
 	type Wide = Row & { revenue: number }
 
@@ -124,6 +143,11 @@ describe('a column header with controls', () => {
 		expect(screen.getByRole('button', { name: 'Sort by Revenue' })).toBeInTheDocument()
 
 		expect(screen.getByRole('separator', { name: 'Resize Revenue' })).toBeInTheDocument()
+
+		expect(screen.getByRole('button', { name: 'Group by “Revenue”' })).toHaveAttribute(
+			'data-slot',
+			'icon-button',
+		)
 
 		expectHeaderNames(['Name', 'Revenue'])
 	})

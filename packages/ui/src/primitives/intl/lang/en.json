@@ -1205,7 +1205,7 @@
 	},
 	"ui.grid.partial": {
 		"defaultMessage": "{saved}, {failed}",
-		"description": "Joins the saved and the failed cells of one save of the grid, such as \"Name updated, 2 cells not saved\"."
+		"description": "Joins the saved and the failed or discarded cells of one save of the grid, such as \"Name updated, 2 cells not saved\"."
 	},
 	"ui.grid.pasteWithRows": {
 		"defaultMessage": "{cells}. {rows}",

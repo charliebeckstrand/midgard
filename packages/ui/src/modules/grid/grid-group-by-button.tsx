@@ -1,10 +1,8 @@
 'use client'
 
 import { Group, Ungroup } from 'lucide-react'
-import { Button } from '../../components/button'
-import { Icon } from '../../components/icon'
+import { IconButton } from '../../components/icon-button'
 import { cn } from '../../core/cn'
-import { dataAttr } from '../../core/data-attr'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/grid'
@@ -48,20 +46,17 @@ export function GridGroupByButton({
 		: intl.formatMessage(gridMessages.groupBy, { column: columnLabel(column) })
 
 	return (
-		<Button
-			type="button"
-			variant="bare"
+		<IconButton
 			// The blue accent marks the active group, matching an applied filter's
 			// button; `idle` is the resting muted tint, dropped once accented so it
 			// doesn't override the color.
 			color={grouped ? 'blue' : undefined}
-			data-active={dataAttr(grouped)}
+			active={grouped}
 			aria-label={action}
 			tooltip
 			className={cn(k.group.base, !grouped && k.group.idle)}
+			icon={grouped ? <Glyph icon={Ungroup} /> : <Glyph icon={Group} />}
 			onClick={() => context.setGrouping(grouped ? null : column.id)}
-		>
-			<Icon icon={grouped ? <Glyph icon={Ungroup} /> : <Glyph icon={Group} />} />
-		</Button>
+		/>
 	)
 }

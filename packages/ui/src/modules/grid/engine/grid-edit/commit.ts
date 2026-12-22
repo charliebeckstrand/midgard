@@ -6,6 +6,7 @@
  */
 
 import { isThenable } from '../../../../utilities/is-thenable'
+import { sameValues } from '../../../../utilities/same-values'
 import type { GridEditSource } from '../../grid-data-types'
 import type { GridCellChange, GridCellRef, GridEditableOptions } from '../../grid-editing-types'
 import type { GridColumn } from '../../types'
@@ -94,7 +95,7 @@ function checkCell<T>(
 	// same `readOnly`. A column the consumer removed resolves to nothing.
 	if (!col || !isColumnEditable(col)) return 'drop'
 
-	if (Object.is(cell.value, fieldValue(row, col))) return 'drop'
+	if (sameValues(cell.value, fieldValue(row, col))) return 'drop'
 
 	const error = col.validate?.(cell.value, row)
 
@@ -272,7 +273,7 @@ export type InFlightBatch = {
  * that {@link GridColumn.validate} refused. `row` names the row when one row
  * holds all the cells. @internal
  */
-type SavedCells = {
+export type SavedCells = {
 	columns: string[]
 	refused: string[]
 	row: string | undefined
@@ -345,6 +346,15 @@ function toSaved(tally: SendTally): SavedCells {
 	}
 }
 
+/** Calls `onCommit`, and gives an error that it throws as a rejected promise. @internal */
+function callSink(onCommit: CommitSink, changes: GridCellChange[]): ReturnType<CommitSink> {
+	try {
+		return onCommit(changes)
+	} catch (error) {
+		return Promise.reject(error)
+	}
+}
+
 /**
  * Sends the changes of one row through the sink as one batch, and adds the
  * result to `tally`. A row with no change, or with no sink to reach, sends
@@ -356,7 +366,10 @@ function toSaved(tally: SendTally): SavedCells {
  * because a sink can write the row in place. A save records them. `drafts`
  * holds the drafts of a session. A write that no session staged has none, and
  * gets a staged draft for each change. `steps` holds the cells of a history
- * step, which a refused batch puts back. @internal
+ * step, which a refused batch puts back.
+ *
+ * A sink that throws refuses the batch, as a promise that rejects does. The
+ * batches of the other rows thus go on. @internal
  */
 function dispatchBatch<T>(
 	batch: {
@@ -379,7 +392,7 @@ function dispatchBatch<T>(
 
 	const cells = batch.record ? buildHistory(changes, row, source) : []
 
-	const result = onCommit(changes)
+	const result = callSink(onCommit, changes)
 
 	const name = getRowName(source, rowKey, row)
 

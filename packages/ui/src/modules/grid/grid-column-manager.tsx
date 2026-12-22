@@ -5,6 +5,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { useCallback, useMemo, useState } from 'react'
 import { Button } from '../../components/button'
 import { Icon } from '../../components/icon'
+import { IconButton } from '../../components/icon-button'
 import { List, ListHandle, ListItem } from '../../components/list'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from '../../components/menu'
 import { SearchInput } from '../../components/search-input'
@@ -147,13 +148,12 @@ function GridColumnPinControl({
 	return (
 		<Menu placement={placement} className={className}>
 			<MenuTrigger>
-				<button
-					type="button"
+				<IconButton
+					variant="flush"
 					className={k().pin}
 					aria-label={intl.formatMessage(gridMessages.pinColumn, { column: columnLabel(item) })}
-				>
-					<Icon icon={side ? <Glyph icon={Pin} /> : <Glyph icon={EllipsisVertical} />} />
-				</button>
+					icon={side ? <Glyph icon={Pin} /> : <Glyph icon={EllipsisVertical} />}
+				/>
 			</MenuTrigger>
 			<MenuContent>
 				{pinMenuChoices(intl, side, rtl).map((choice) => (
@@ -185,13 +185,12 @@ function GridColumnMoveControl({ item, moves }: GridColumnMoveControlProps) {
 
 	return (
 		<GridManagerMoveMenu itemKey={String(item.id)} moves={moves}>
-			<button
-				type="button"
+			<IconButton
+				variant="flush"
 				className={k().pin}
 				aria-label={intl.formatMessage(sortableMessages.moveHandle, { item: columnLabel(item) })}
-			>
-				<Icon icon={ArrowUpDown} />
-			</button>
+				icon={ArrowUpDown}
+			/>
 		</GridManagerMoveMenu>
 	)
 }

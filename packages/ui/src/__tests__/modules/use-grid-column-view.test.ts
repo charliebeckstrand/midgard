@@ -129,7 +129,7 @@ describe('useGridColumnView', () => {
 		// Drag swaps the first and last visible data columns ("name" and
 		// "status"); the selection column holds its slot.
 		act(() => {
-			result.current.reorderColumns(['status', 'age', 'name'])
+			result.current.reorderColumns(['status', 'age', 'name'], 'status')
 		})
 
 		expect(onValueChange).toHaveBeenCalledWith(['select', 'status', 'age', 'name'])
@@ -160,13 +160,41 @@ describe('useGridColumnView', () => {
 		expect(result.current.columnOrder).toEqual(['b', 'c', 'a'])
 
 		act(() => {
-			result.current.reorderColumns(['c', 'b', 'a'])
+			result.current.reorderColumns(['c', 'b', 'a'], 'c')
 		})
 
 		// The group takes the new order, so the drop holds in the grouped order.
 		expect(setGroups).toHaveBeenCalledWith([{ id: 'g', columns: ['c', 'b'] }])
 
 		expect(onValueChange).toHaveBeenCalledWith(['c', 'b', 'a'])
+	})
+
+	it('reorderColumns reports no order for a move that settles to the current order', () => {
+		const onValueChange = vi.fn()
+
+		const cols: GridColumn<Row>[] = [
+			{ id: 'a', title: 'A' },
+			{ id: 'b', title: 'B' },
+			{ id: 'c', title: 'C' },
+		]
+
+		const { result } = renderHook(() =>
+			useGridColumnView<Row>({
+				wrapperRef,
+				columns: cols,
+				columnOrderConfig: { onValueChange },
+				columnManagerConfig: undefined,
+				groups: [{ id: 'g', columns: ['a'] }],
+				setGroups: vi.fn(),
+			}),
+		)
+
+		// `b` is the first ungrouped column, so it stays behind the group.
+		act(() => {
+			result.current.reorderColumns(['b', 'a', 'c'], 'b')
+		})
+
+		expect(onValueChange).not.toHaveBeenCalled()
 	})
 
 	it('reorderColumns moves a collapsed group as a block with its hidden member', () => {
@@ -203,7 +231,7 @@ describe('useGridColumnView', () => {
 
 		// The anchor of `g` lands after `d`: the drag permutes the visible columns only.
 		act(() => {
-			result.current.reorderColumns(['d', 'b', 'a'])
+			result.current.reorderColumns(['d', 'b', 'a'], 'b')
 		})
 
 		expect(setGroups).toHaveBeenCalledWith([groups[1], groups[0]])
@@ -306,6 +334,16 @@ describe('useGridColumnView', () => {
 		expect(result.current.managerItems[0]?.title).toBe('name')
 	})
 
+	it('defaults managerItems title to the id when the title is empty', () => {
+		const cols: GridColumn<Row>[] = [{ id: 'name', title: '', cell: (row) => row.name }]
+
+		const { result } = renderHook(() =>
+			useGridColumnView<Row>({ wrapperRef, columns: cols, columnManagerConfig: {} }),
+		)
+
+		expect(result.current.managerItems[0]?.title).toBe('name')
+	})
+
 	it('propagates the pin side, lock side, and hideable=false metadata onto managerItems', () => {
 		const cols: GridColumn<Row>[] = [
 			{ id: 'name', title: 'Name', cell: (row) => row.name, pinned: true },
@@ -360,7 +398,7 @@ describe('useGridColumnView', () => {
 
 		// A reorder of the scrolling columns holds the locked column in its slot.
 		act(() => {
-			result.current.reorderColumns(['status', 'age'])
+			result.current.reorderColumns(['status', 'age'], 'status')
 		})
 
 		expect(onValueChange).toHaveBeenCalledWith(['name', 'status', 'age'])

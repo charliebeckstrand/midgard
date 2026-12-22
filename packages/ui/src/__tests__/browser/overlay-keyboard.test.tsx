@@ -158,6 +158,29 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(box.getBoundingClientRect().height).toBe(fitted)
 	})
 
+	it('gives the full box back to a dialog when the phone turns with the keyboard down', () => {
+		renderUI(
+			<Dialog open onOpenChange={() => {}}>
+				<DialogPanel align="top" aria-label="Search">
+					<Input aria-label="Name" />
+				</DialogPanel>
+			</Dialog>,
+		)
+
+		focusField()
+
+		setViewportHeight(window.innerHeight - KEYBOARD)
+
+		vi.spyOn(VisualViewport.prototype, 'width', 'get').mockReturnValue(window.innerWidth + 200)
+
+		setViewportHeight(window.innerHeight)
+
+		expect(getSlot(document.body, 'overlay').getBoundingClientRect().height).toBeCloseTo(
+			window.innerHeight,
+			0,
+		)
+	})
+
 	// A desktop browser covers no part of the largest viewport, so the fit at
 	// the focus holds nothing, and the box follows the window when the window
 	// gets taller. The file keeps one window size, so the case makes the visual

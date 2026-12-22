@@ -189,6 +189,7 @@ export function useGridDataRender<T>(
 			setHiddenColumns,
 			collapsedHidden,
 			layoutHidden,
+			settledColumnOrder,
 			reorderColumns,
 			managerItems,
 		},
@@ -473,6 +474,7 @@ export function useGridDataRender<T>(
 		reorder: reorderEnabled,
 		visibleColumns,
 		reorderColumns,
+		settledColumnOrder,
 		onReorderStart: columnOrderConfig?.onReorderStart,
 		onReorderEnd: columnOrderConfig?.onReorderEnd,
 	})

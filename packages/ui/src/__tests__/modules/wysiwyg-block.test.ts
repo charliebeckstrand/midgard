@@ -54,6 +54,7 @@ describe('caretBlock', () => {
 		expect(caretBlock(at('Ask @Sa| today'))).toEqual({
 			text: 'Ask @Sa today',
 			caret: 7,
+			leading: true,
 			ranges: [],
 		})
 	})
@@ -70,6 +71,16 @@ describe('caretBlock', () => {
 		const state = at(`${source}|`, [{ id: 'c1', start, end: start + 6, quote: '@Sales' }])
 
 		expect(caretBlock(state)?.ranges).toEqual([{ id: 'c1', start: 4, end: 10 }])
+	})
+
+	it.for<[string, string, boolean]>([
+		['the first paragraph', '/cl|\n\nmore', true],
+		['a paragraph after text', 'Hello\n\n/cl|', false],
+		['a paragraph after a rule', '---\n\n/cl|', false],
+		['a first list item', '- /cl|', false],
+		['a heading', '# /cl|', false],
+	])('tells if %s starts the value', ([, source, leading]) => {
+		expect(caretBlock(at(source))?.leading).toBe(leading)
 	})
 
 	it('gives null for a selection that is not a caret', () => {
@@ -96,6 +107,7 @@ describe('replaceInBlock', () => {
 		expect(caretBlock(next)).toEqual({
 			text: 'Ask @Marketing ',
 			caret: 15,
+			leading: true,
 			ranges: [{ id: 'c1', start: 4, end: 14 }],
 		})
 

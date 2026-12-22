@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Wysiwyg, WysiwygToolbar } from '../../modules/wysiwyg'
 import { getSlot, present, renderUI, screen, waitFor } from '../helpers'
@@ -49,6 +49,56 @@ describe('Wysiwyg toolbar gap press (real browser)', () => {
 		const first = present(screen.getByRole('textbox').querySelector('p'), 'the first paragraph')
 
 		expect(first.contains(getSelection()?.anchorNode ?? null)).toBe(true)
+	})
+
+	it.for([false, true])(
+		'keeps the focus in the field on a press between the buttons of the toolbar (separated: %s)',
+		async (separated) => {
+			const onBlur = vi.fn()
+
+			const { container } = renderUI(
+				<Wysiwyg aria-label="Notes" defaultValue="First" separated={separated} onBlur={onBlur}>
+					<WysiwygToolbar actions={['bold', 'quote']} />
+				</Wysiwyg>,
+			)
+
+			const field = await editable()
+
+			await userEvent.click(screen.getByRole('separator'))
+
+			expect(field).toHaveFocus()
+
+			// The inline padding of the row, before the toolbar.
+			await userEvent.click(getSlot(container, 'wysiwyg-toolbar'), { position: { x: 1, y: 8 } })
+
+			expect(field).toHaveFocus()
+
+			expect(onBlur).not.toHaveBeenCalled()
+		},
+	)
+
+	it('keeps the focus on a press in a custom row, and gives it to a text control there', async () => {
+		renderUI(
+			<Wysiwyg aria-label="Notes" defaultValue="First">
+				<div>
+					<button type="button">Insert</button>
+					<span>Words</span>
+					<input aria-label="Find" />
+				</div>
+			</Wysiwyg>,
+		)
+
+		const field = await editable('Notes')
+
+		await userEvent.click(screen.getByRole('button', { name: 'Insert' }))
+
+		await userEvent.click(screen.getByText('Words'))
+
+		expect(field).toHaveFocus()
+
+		await userEvent.click(screen.getByRole('textbox', { name: 'Find' }))
+
+		expect(screen.getByRole('textbox', { name: 'Find' })).toHaveFocus()
 	})
 
 	it('does not move the focus while the field is disabled', async () => {

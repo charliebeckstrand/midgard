@@ -106,7 +106,8 @@ type GridRowWindowProps = Pick<GridWindowRowProps, 'ref' | 'data-index' | 'data-
 /**
  * Renders one data row of a flat or a master-detail body through
  * {@link GridRow}, resolving its cells and per-row flags from the shared body
- * wiring. `key` is the React key of its item. `rowIndex` is the 1-based aria
+ * wiring. `key` is the key of the row, and `place.key` is the React key of its
+ * item. `rowIndex` is the 1-based aria
  * position. It is set only under grid semantics. `windowRow` is the measure
  * ref and the index of a windowed row. The panel of a master-detail row is an
  * item of its own (see `gridItems`).
@@ -116,12 +117,10 @@ type GridRowWindowProps = Pick<GridWindowRowProps, 'ref' | 'data-index' | 'data-
 export function renderRow<T>(
 	props: GridRowsProps<T>,
 	row: T,
+	key: string | number,
 	dataRowIndex: number,
 	place: { key: string; rowIndex: number | undefined; windowRow: GridRowWindowProps },
 ): ReactElement {
-	// `rowKeys` is built parallel to `rows` (see `Grid`), so the index is always present.
-	const key = props.rowKeys[dataRowIndex] as string | number
-
 	// Master-detail state for this row: whether it can expand and whether it is
 	// open. Both flow to the row as primitives so the memoized row still holds.
 	const expandable = props.expansion?.isRowExpandable(row) ?? false

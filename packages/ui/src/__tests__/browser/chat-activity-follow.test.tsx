@@ -32,6 +32,17 @@ function frame(events: ChatActivityEvent[]) {
 	)
 }
 
+/** Scrolls the region to its end, and waits until its rows measure there. */
+async function scrollToEnd(region: HTMLElement) {
+	await waitFor(async () => {
+		region.scrollTop = region.scrollHeight
+
+		await frames()
+
+		expect(fromEnd(region)).toBeLessThanOrEqual(1)
+	})
+}
+
 /** Scrolls the region as the reader does: a wheel toward the start, then the scroll. */
 async function readUp(region: HTMLElement, top: number) {
 	region.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 }))
@@ -73,18 +84,52 @@ describe.each([
 		expect(region.scrollTop).toBe(0)
 	})
 
+	it('takes the reader as the pin does when its history loads after the mount', async () => {
+		const { container, rerender } = renderUI(frame([]))
+
+		const region = getRegion(container)
+
+		await frames()
+
+		rerender(frame(makeEvents(count)))
+
+		await scrollToEnd(region)
+
+		rerender(frame(makeEvents(count + 1)))
+
+		await waitFor(() => expect(fromEnd(region)).toBeLessThanOrEqual(1))
+
+		await readUp(region, region.scrollTop - 150)
+
+		const top = region.scrollTop
+
+		rerender(frame(makeEvents(count + 2)))
+
+		await frames()
+
+		expect(region.scrollTop).toBe(top)
+	})
+
+	it('does not move a region with an empty log when the content above it grows', async () => {
+		const { container } = renderUI(frame([]))
+
+		const region = getRegion(container)
+
+		await frames()
+
+		present(region.querySelector('p'), 'the plan').style.height = '900px'
+
+		await frames()
+
+		expect(region.scrollTop).toBe(0)
+	})
+
 	it('follows each new event while the reader is at the end', async () => {
 		const { container, rerender } = renderUI(frame(makeEvents(count)))
 
 		const region = getRegion(container)
 
-		await waitFor(async () => {
-			region.scrollTop = region.scrollHeight
-
-			await frames()
-
-			expect(fromEnd(region)).toBeLessThanOrEqual(1)
-		})
+		await scrollToEnd(region)
 
 		for (const more of [1, 2, 3]) {
 			rerender(frame(makeEvents(count + more)))
@@ -95,19 +140,21 @@ describe.each([
 		expect(container).toHaveTextContent(`did step ${count + 2}`)
 	})
 
-	/** Pins the region at its end, starts a glide to a new event, runs `during`, and grows the newest row. */
-	async function growDuringGlide(during: (region: HTMLElement, container: HTMLElement) => void) {
+	/**
+	 * Pins the region at its end, runs `before`, starts a glide to a new event, runs `during`, and
+	 * grows the newest row.
+	 */
+	async function growDuringGlide(
+		during: (region: HTMLElement, container: HTMLElement) => void,
+		before: (container: HTMLElement) => void = () => {},
+	) {
 		const { container, rerender } = renderUI(frame(makeEvents(count)))
 
 		const region = getRegion(container)
 
-		await waitFor(async () => {
-			region.scrollTop = region.scrollHeight
+		await scrollToEnd(region)
 
-			await frames()
-
-			expect(fromEnd(region)).toBeLessThanOrEqual(1)
-		})
+		before(container)
 
 		const next = makeEvents(count + 1)
 
@@ -154,18 +201,58 @@ describe.each([
 		expect(fromEnd(region)).toBeGreaterThan(1)
 	})
 
+	it('leaves the end to a reader who pressed a row before the glide, and drags past the top edge in it', async () => {
+		const region = await growDuringGlide(
+			(scroller) => {
+				window.dispatchEvent(
+					new PointerEvent('pointermove', { clientY: scroller.getBoundingClientRect().top - 10 }),
+				)
+			},
+			(container) => {
+				getSlot(container, 'chat-activity-item').dispatchEvent(
+					new PointerEvent('pointerdown', { bubbles: true, isPrimary: true }),
+				)
+			},
+		)
+
+		await frames(30)
+
+		expect(fromEnd(region)).toBeGreaterThan(1)
+	})
+
+	/** The glide moves with the size of the log, and a log that unmounts loses its size. */
+	it('leaves the region to the content that takes the place of the log during the glide', async () => {
+		const { container, rerender } = renderUI(frame(makeEvents(count)))
+
+		const region = getRegion(container)
+
+		await scrollToEnd(region)
+
+		rerender(frame(makeEvents(count + 1)))
+
+		await frames()
+
+		// Taller than each log, so its end is past the end that the glide went to.
+		rerender(
+			<DrawerBody style={{ height: 300, width: 360 }}>
+				<p style={{ height: 200 }}>The plan of the run.</p>
+				<div style={{ height: 40000 }} />
+			</DrawerBody>,
+		)
+
+		expect(getRegion(container)).toBe(region)
+
+		await frames(60)
+
+		expect(fromEnd(region)).toBeGreaterThan(1000)
+	})
+
 	it('stops when the reader scrolls toward the start, and follows again at the end', async () => {
 		const { container, rerender } = renderUI(frame(makeEvents(count)))
 
 		const region = getRegion(container)
 
-		await waitFor(async () => {
-			region.scrollTop = region.scrollHeight
-
-			await frames()
-
-			expect(fromEnd(region)).toBeLessThanOrEqual(1)
-		})
+		await scrollToEnd(region)
 
 		await readUp(region, region.scrollTop - 150)
 
@@ -177,13 +264,7 @@ describe.each([
 
 		expect(region.scrollTop).toBe(top)
 
-		await waitFor(async () => {
-			region.scrollTop = region.scrollHeight
-
-			await frames()
-
-			expect(fromEnd(region)).toBeLessThanOrEqual(1)
-		})
+		await scrollToEnd(region)
 
 		rerender(frame(makeEvents(count + 2)))
 

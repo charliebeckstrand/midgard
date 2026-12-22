@@ -45,6 +45,8 @@ const DELEGATED: Record<string, string> = {
 		'defines the sensors; useSortableContext holds the cursor',
 	'modules/dashboard/dashboard.tsx':
 		'renders the context; useDashboardDrag holds the cursor from the drag gesture in the store',
+	'modules/chat/chat-drag-past-top.ts':
+		'follows a selection of text, whose cursor the browser sets; nothing moves with the pointer',
 	'hooks/use-hover-across-scroll.ts':
 		'tracks the hover through a scroll; no press is held, so no drag starts',
 }

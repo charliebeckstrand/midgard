@@ -1,5 +1,5 @@
 import { exitCode, setBlockType, toggleMark } from 'prosemirror-commands'
-import type { Mark, MarkType, Node, NodeType, ResolvedPos } from 'prosemirror-model'
+import type { Attrs, Mark, MarkType, Node, NodeType, ResolvedPos } from 'prosemirror-model'
 import { NodeRange } from 'prosemirror-model'
 import { liftListItem, sinkListItem, wrapInList } from 'prosemirror-schema-list'
 import type { Command, EditorState, Transaction } from 'prosemirror-state'
@@ -104,8 +104,11 @@ function ancestor(
 export function moveListItems(direction: 'sink' | 'lift'): Command {
 	const move = (direction === 'sink' ? sinkListItem : liftListItem)(nodes.list_item)
 
-	return (state, dispatch, view) =>
-		move(state, dispatch, view) || ancestor(state, [nodes.list_item]) !== null
+	return (state, dispatch, view) => {
+		const text = textSelected(state)
+
+		return move(text, dispatch, view) || ancestor(text, [nodes.list_item]) !== null
+	}
 }
 
 /**
@@ -187,53 +190,91 @@ const quote: WysiwygCommand = {
 }
 
 /**
+ * Gives each text block from `from` to `to` the type `type`, where that type
+ * can go. `setBlockType` of ProseMirror deletes each inline node that the type
+ * cannot hold. Thus such a node becomes text first, and no text goes. An
+ * inline atom, such as an image, becomes its source, and a line break becomes
+ * a newline. A code block keeps the newline, and ProseMirror makes it a space
+ * in a heading.
+ *
+ * @internal
+ */
+export function changeBlockType(
+	tr: Transaction,
+	from: number,
+	to: number,
+	type: NodeType,
+	attrs: Attrs | null = null,
+): Transaction {
+	const blocks: { node: Node; pos: number }[] = []
+
+	tr.doc.nodesBetween(from, to, (node, pos) => {
+		if (!node.isTextblock) return true
+
+		const $pos = tr.doc.resolve(pos)
+
+		if ($pos.parent.canReplaceWith($pos.index(), $pos.index() + 1, type)) blocks.push({ node, pos })
+
+		return false
+	})
+
+	// The last block and the last node first, so the positions of the others stay.
+	for (const { node, pos } of blocks.reverse()) {
+		let end = pos + node.nodeSize - 1
+
+		for (const child of node.children.toReversed()) {
+			const start = end - child.nodeSize
+
+			if (!type.contentMatch.matchType(child.type)) {
+				const text = child.type === nodes.hard_break ? '\n' : child.attrs.source
+
+				tr.replaceWith(start, end, schema.text(text, child.marks))
+			}
+
+			end = start
+		}
+
+		tr.setBlockType(pos + 1, pos + 1, type, attrs)
+	}
+
+	return tr
+}
+
+/**
+ * Runs {@link changeBlockType} on the text blocks of the selection. The
+ * command gives `false` when no block can change.
+ *
+ * @internal
+ */
+function blockTypeCommand(type: NodeType, attrs: Attrs | null = null): Command {
+	const applies = setBlockType(type, attrs)
+
+	return (state, dispatch) => {
+		if (!applies(state)) return false
+
+		const { from, to } = state.selection
+
+		dispatch?.(changeBlockType(state.tr, from, to, type, attrs).scrollIntoView())
+
+		return true
+	}
+}
+
+const toParagraph = blockTypeCommand(nodes.paragraph)
+
+const toCodeBlock = blockTypeCommand(nodes.code_block)
+
+/**
  * Makes the blocks of the selection a code block, or a code block a paragraph.
- * A code block holds text only, so each inline atom in the selection, such as
- * an image, becomes its source as text, and no text goes. A line break becomes
- * a newline of the code, through the `linebreakReplacement` of the schema.
  *
  * @internal
  */
 const codeBlock: WysiwygCommand = {
-	run: (state, dispatch) => {
-		if (state.selection.$from.parent.type === nodes.code_block) {
-			return setBlockType(nodes.paragraph)(state, dispatch)
-		}
-
-		if (!setBlockType(nodes.code_block)(state)) return false
-
-		if (!dispatch) return true
-
-		const { from, to } = state.selection
-
-		const tr = state.tr
-
-		const atoms: { pos: number; source: string }[] = []
-
-		// Each textblock that the selection touches changes as a whole.
-		state.doc.nodesBetween(from, to, (node, pos) => {
-			if (!node.isTextblock) return true
-
-			node.forEach((child, offset) => {
-				if (child.type === nodes.raw_inline) {
-					atoms.push({ pos: pos + 1 + offset, source: child.attrs.source })
-				}
-			})
-
-			return false
-		})
-
-		// The last atom first, so the positions of the others stay.
-		for (const { pos, source } of atoms.reverse()) {
-			tr.replaceWith(pos, pos + 1, schema.text(source))
-		}
-
-		tr.setBlockType(tr.mapping.map(from), tr.mapping.map(to), nodes.code_block)
-
-		dispatch(tr.scrollIntoView())
-
-		return true
-	},
+	run: (state, dispatch) =>
+		(state.selection.$from.parent.type === nodes.code_block ? toParagraph : toCodeBlock)(
+			state,
+			dispatch,
+		),
 	active: (state) => state.selection.$from.parent.type === nodes.code_block,
 }
 
@@ -252,7 +293,7 @@ export const exitCodeOnEmptyLine: Command = (state, dispatch) => {
 
 	if (!empty || !code.type.spec.code || $head.parentOffset !== code.content.size) return false
 
-	if (code.content.size === 0) return setBlockType(nodes.paragraph)(state, dispatch)
+	if (code.content.size === 0) return toParagraph(state, dispatch)
 
 	if (!code.textContent.endsWith('\n')) return false
 
@@ -360,8 +401,7 @@ export function headingLevel(state: EditorState): WysiwygHeadingLevel | null {
  * @internal
  */
 export function setHeadingLevel(level: WysiwygHeadingLevel): Command {
-	const command =
-		level === 0 ? setBlockType(nodes.paragraph) : setBlockType(nodes.heading, { level })
+	const command = level === 0 ? toParagraph : blockTypeCommand(nodes.heading, { level })
 
 	return (state, dispatch, view) => command(textSelected(state), dispatch, view)
 }
@@ -396,7 +436,7 @@ export const headingToParagraph: Command = (state, dispatch) => {
 
 	if (!$cursor || $cursor.parentOffset > 0 || $cursor.parent.type !== nodes.heading) return false
 
-	return setBlockType(nodes.paragraph)(state, dispatch)
+	return toParagraph(state, dispatch)
 }
 
 /**
@@ -492,9 +532,20 @@ export function linkRange(state: EditorState): { from: number; to: number } {
 }
 
 /**
+ * The text of a range in one line, as the text field of the link dialog holds
+ * it. The blocks and the lines of the range join with a space.
+ *
+ * @internal
+ */
+function lineText(doc: Node, from: number, to: number): string {
+	return doc
+		.textBetween(from, to, ' ', (leaf) => (leaf.type === nodes.hard_break ? ' ' : ''))
+		.replaceAll('\n', ' ')
+}
+
+/**
  * The text and the URL of the range of the link action, for the fields of the
- * link dialog. The blocks of a range join with a space, as the text field has
- * one line.
+ * link dialog.
  *
  * @internal
  */
@@ -503,7 +554,7 @@ export function linkDraft(state: EditorState): { text: string; href: string } {
 
 	const mark = linkMark(state.doc.resolve(from))
 
-	return { text: state.doc.textBetween(from, to, ' '), href: mark?.attrs.href ?? '' }
+	return { text: lineText(state.doc, from, to), href: mark?.attrs.href ?? '' }
 }
 
 /**
@@ -522,9 +573,9 @@ export function setLink(href: string, text: string): Command {
 	return (state, dispatch) => {
 		const { from, to } = linkRange(state)
 
-		const current = state.doc.textBetween(from, to, ' ')
+		const current = lineText(state.doc, from, to)
 
-		const label = text === '' ? current || href : text
+		const label = text || href || current
 
 		if (label === '') return false
 
