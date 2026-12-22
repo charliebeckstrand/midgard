@@ -1,9 +1,17 @@
 import type { ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Listbox, ListboxOption } from '../../components/listbox'
-import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/menu'
+import {
+	Menu,
+	MenuContent,
+	MenuItem,
+	MenuLabel,
+	MenuShortcut,
+	MenuTrigger,
+} from '../../components/menu'
 import { Tree, TreeItem } from '../../components/tree'
-import { act, renderUI, screen, setupUser } from '../helpers'
+import { NO_HOVER_QUERY, PHONE_QUERY } from '../../utilities/media-query'
+import { act, renderUI, screen, setupUser, stubMatchMedia } from '../helpers'
 
 type Pick = (name: string) => void
 
@@ -98,5 +106,57 @@ describe('a Space in a typed name', () => {
 		await setupUser().keyboard('a ')
 
 		expect(pick).toHaveBeenCalledExactlyOnceWith('Alpha')
+	})
+
+	/** A menu whose first label is also the start of a name with a shortcut after it. */
+	const shortcutMenu = (pick: Pick) => (
+		<Menu defaultOpen sheet placement="bottom-start">
+			<MenuTrigger>
+				<button type="button">Open</button>
+			</MenuTrigger>
+			<MenuContent>
+				<MenuItem onAction={() => pick('Cut')}>
+					<MenuLabel>Cut</MenuLabel>
+					<MenuShortcut>⌘X</MenuShortcut>
+				</MenuItem>
+				<MenuItem onAction={() => pick('Copy all')}>
+					<MenuLabel>Copy all</MenuLabel>
+				</MenuItem>
+				<MenuItem onAction={() => pick('Copy as')}>
+					<MenuLabel>Copy as</MenuLabel>
+				</MenuItem>
+			</MenuContent>
+		</Menu>
+	)
+
+	it('picks the row when only its shortcut comes after the typed label', async () => {
+		const pick = vi.fn()
+
+		renderUI(shortcutMenu(pick))
+
+		act(() => screen.getByRole('menuitem', { name: 'Copy as' }).focus())
+
+		await setupUser().keyboard('cut ')
+
+		expect(pick).toHaveBeenCalledExactlyOnceWith('Cut')
+	})
+
+	// The sheet mounts its rows after the roving hook runs its effects.
+	it('goes on with the name in the sheet of a Menu', async () => {
+		stubMatchMedia((query) => query === NO_HOVER_QUERY || query === PHONE_QUERY)
+
+		const pick = vi.fn()
+
+		renderUI(shortcutMenu(pick))
+
+		expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+		act(() => screen.getByRole('menuitem', { name: /^Cut/ }).focus())
+
+		await setupUser().keyboard('copy as')
+
+		expect(pick).not.toHaveBeenCalled()
+
+		expect(screen.getByRole('menuitem', { name: 'Copy as' })).toHaveFocus()
 	})
 })

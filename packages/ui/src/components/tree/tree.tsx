@@ -68,7 +68,8 @@ export type TreeProps = AccessibleName &
  * depth and `indent` to nested items via context. Requires
  * `aria-label`/`aria-labelledby`. A consumer `ref` reaches the tree element. A
  * consumer `onKeyDown` runs before the arrow moves and the roving, so a
- * consumer can add a key, such as Delete.
+ * consumer can add a key, such as Delete. It does not get a Space that goes on
+ * with a typed name.
  */
 export function Tree({
 	size,
