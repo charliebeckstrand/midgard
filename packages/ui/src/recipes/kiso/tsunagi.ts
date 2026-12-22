@@ -16,6 +16,9 @@
  * The root of a Menu, a Popover, and each picker is a `contents` wrapper. It
  * has no box, so it takes the position in the group, and the classes reach the
  * elements in it. Such an element is the flex item, such as the trigger Button.
+ * The selector names `data-slot`, which each component of ui has, and not `*`.
+ * With `*`, Chromium restyles each descendant of an element whose position
+ * changes, also outside a group (`panel-inset-restyle.test.tsx`).
  *
  * A group in a group joins as one child of the outer group. The outer classes
  * also flatten the frames of the inner group on the shared side, so the inner
@@ -38,42 +41,42 @@
 // Literal class strings: Tailwind's source scanner can't see selectors built
 // from templates; each variant is spelled out in full.
 const horizontal = [
-	'[&>:not(:last-child),&>.contents:not(:last-child)>*]:rounded-e-none',
-	'[&>:not(:last-child)::before,&>.contents:not(:last-child)>*::before]:rounded-e-none',
-	'[&>:not(:last-child)::after,&>.contents:not(:last-child)>*::after]:rounded-e-none',
+	'[&>:not(:last-child),&>.contents:not(:last-child)>[data-slot]]:rounded-e-none',
+	'[&>:not(:last-child)::before,&>.contents:not(:last-child)>[data-slot]::before]:rounded-e-none',
+	'[&>:not(:last-child)::after,&>.contents:not(:last-child)>[data-slot]::after]:rounded-e-none',
 	'[&>:not(:last-child)_[data-slot=control-frame]]:rounded-e-none',
 	'[&>:not(:last-child)_[data-slot=control-frame]::before]:rounded-e-none',
 	'[&>:not(:last-child)_[data-slot=control-frame]::after]:rounded-e-none',
-	'[&>:not(:first-child),&>.contents:not(:first-child)>*]:rounded-s-none',
-	'[&>:not(:first-child)::before,&>.contents:not(:first-child)>*::before]:rounded-s-none',
-	'[&>:not(:first-child)::after,&>.contents:not(:first-child)>*::after]:rounded-s-none',
+	'[&>:not(:first-child),&>.contents:not(:first-child)>[data-slot]]:rounded-s-none',
+	'[&>:not(:first-child)::before,&>.contents:not(:first-child)>[data-slot]::before]:rounded-s-none',
+	'[&>:not(:first-child)::after,&>.contents:not(:first-child)>[data-slot]::after]:rounded-s-none',
 	'[&>:not(:first-child)_[data-slot=control-frame]]:rounded-s-none',
 	'[&>:not(:first-child)_[data-slot=control-frame]::before]:rounded-s-none',
 	'[&>:not(:first-child)_[data-slot=control-frame]::after]:rounded-s-none',
-	'[&>:not(:first-child),&>.contents:not(:first-child)>*]:-ms-px',
+	'[&>:not(:first-child),&>.contents:not(:first-child)>[data-slot]]:-ms-px',
 	// The members of a row touch, so the hit area of a member cannot grow past it
 	// (`narabi.touch.flush`). On a coarse pointer, each member thus takes the width
 	// of the floor of `TouchTarget`, such as an icon-only button.
-	'pointer-coarse:[&>*,&>.contents>*]:min-w-11',
+	'pointer-coarse:[&>*,&>.contents>[data-slot]]:min-w-11',
 ] as const
 
 const vertical = [
-	'[&>:not(:last-child),&>.contents:not(:last-child)>*]:rounded-b-none',
-	'[&>:not(:last-child)::before,&>.contents:not(:last-child)>*::before]:rounded-b-none',
-	'[&>:not(:last-child)::after,&>.contents:not(:last-child)>*::after]:rounded-b-none',
+	'[&>:not(:last-child),&>.contents:not(:last-child)>[data-slot]]:rounded-b-none',
+	'[&>:not(:last-child)::before,&>.contents:not(:last-child)>[data-slot]::before]:rounded-b-none',
+	'[&>:not(:last-child)::after,&>.contents:not(:last-child)>[data-slot]::after]:rounded-b-none',
 	'[&>:not(:last-child)_[data-slot=control-frame]]:rounded-b-none',
 	'[&>:not(:last-child)_[data-slot=control-frame]::before]:rounded-b-none',
 	'[&>:not(:last-child)_[data-slot=control-frame]::after]:rounded-b-none',
-	'[&>:not(:first-child),&>.contents:not(:first-child)>*]:rounded-t-none',
-	'[&>:not(:first-child)::before,&>.contents:not(:first-child)>*::before]:rounded-t-none',
-	'[&>:not(:first-child)::after,&>.contents:not(:first-child)>*::after]:rounded-t-none',
+	'[&>:not(:first-child),&>.contents:not(:first-child)>[data-slot]]:rounded-t-none',
+	'[&>:not(:first-child)::before,&>.contents:not(:first-child)>[data-slot]::before]:rounded-t-none',
+	'[&>:not(:first-child)::after,&>.contents:not(:first-child)>[data-slot]::after]:rounded-t-none',
 	'[&>:not(:first-child)_[data-slot=control-frame]]:rounded-t-none',
 	'[&>:not(:first-child)_[data-slot=control-frame]::before]:rounded-t-none',
 	'[&>:not(:first-child)_[data-slot=control-frame]::after]:rounded-t-none',
-	'[&>:not(:first-child),&>.contents:not(:first-child)>*]:-mt-px',
+	'[&>:not(:first-child),&>.contents:not(:first-child)>[data-slot]]:-mt-px',
 	// A vertical group stretches each child to its width, so the outer edges
 	// line up. `w-auto` overrides the `w-fit` of a child such as Button.
-	'[&>*,&>.contents>*]:w-auto',
+	'[&>*,&>.contents>[data-slot]]:w-auto',
 ] as const
 
 /** Join classes for a group container, keyed by orientation. Spread onto the `<Group>` root. */
