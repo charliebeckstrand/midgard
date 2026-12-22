@@ -55,9 +55,10 @@ export type ChartPolicy = {
 	 */
 	width: number
 	/**
-	 * The height, in px, of the drawing at {@link ChartPolicy.width}, where the
-	 * frame measured it. The label fits of a layout read it. Absent, they
-	 * read {@link ChartPolicy.height}.
+	 * The height, in px, of the drawing at {@link ChartPolicy.width}, from the
+	 * measured box, or from the box that the server works out before the
+	 * measure. The label fits of a layout read it. Absent, they read
+	 * {@link ChartPolicy.height}.
 	 */
 	fitHeight?: number
 	/**

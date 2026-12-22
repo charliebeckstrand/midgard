@@ -116,6 +116,8 @@ type BoxInput = 'value' | 'value2' | 'bandTitle' | 'bandLabel' | 'endRoom' | 'va
 export type CartesianSource = {
 	/** The input of the layout, less the fields that change with the box. */
 	input: Omit<CartesianLayoutInput, BoxInput>
+	/** Whether the band labels are dates ({@link DrawingFrame.dates}). */
+	dates: boolean
 	orientation: ChartOrientation
 	/** The `axes` intent of the caller. */
 	draw: boolean
@@ -172,7 +174,7 @@ function drawingFrame(
 		orientation: source.orientation,
 		tier: policy.tier,
 		axes: source.draw && policy.tier !== 'spark',
-		dates: source.input.times !== undefined,
+		dates: source.dates,
 	}
 }
 

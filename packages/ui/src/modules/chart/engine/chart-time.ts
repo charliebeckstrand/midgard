@@ -624,7 +624,8 @@ const DATE_SHAPED =
  *
  * @param values - Each row's raw `xKey` value, in row order.
  * @param referenceYear - The year that reads without a suffix; defaults to the
- * current calendar year in `timeZone`.
+ * current calendar year in `timeZone`. With `null`, no label takes a year, so
+ * the length of the labels reads neither the clock nor the zone.
  * @param locale - BCP 47 tag; defaults to the runtime locale, as
  * {@link timeCategory} does.
  * @param timeZone - IANA zone of the dates; defaults to the runtime zone, as
@@ -633,13 +634,14 @@ const DATE_SHAPED =
  */
 export function dateCategoryFormat(
 	values: unknown[],
-	referenceYear?: number,
+	referenceYear?: number | null,
 	locale?: string,
 	timeZone?: string,
 ): ((value: unknown) => string) | null {
 	if (values.length === 0) return null
 
-	const reference = referenceYear ?? wallClock(Date.now(), timeZone).year
+	const reference =
+		referenceYear === undefined ? wallClock(Date.now(), timeZone).year : referenceYear
 
 	// One pass with an early exit: the usual non-date axis fails on its first
 	// value, so detection costs one parse instead of one per row (`Date.parse`
@@ -658,7 +660,7 @@ export function dateCategoryFormat(
 
 		if (time === null) return null
 
-		if (wallClock(time, timeZone).year !== reference) withYear = true
+		if (reference !== null && wallClock(time, timeZone).year !== reference) withYear = true
 	}
 
 	// One formatter across the rows, holding the locale's own field order

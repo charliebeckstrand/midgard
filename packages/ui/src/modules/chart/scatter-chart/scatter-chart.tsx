@@ -26,6 +26,7 @@ import {
 	uniqueXValues,
 } from '../engine/chart-geometry/scatter'
 import { ChartHitArea } from '../engine/chart-hit-area'
+import { stackedLegendRows } from '../engine/chart-legend/fit-rules'
 import { ChartLegend } from '../engine/chart-legend/legend'
 import { ChartMarksLayer } from '../engine/chart-marks/layer'
 import type { PlotRect } from '../engine/chart-orientation'
@@ -409,15 +410,19 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 		!hydrated && frameAt !== null && discCount(visible) <= MAX_PREPAINT_DISCS,
 	)
 
+	const legendItems = scatterLegendItems(metas, resolvedLegend.value, switchedOff)
+
+	const boxAt = frameAt?.(stackedLegendRows(legendItems))
+
 	const prepaint =
-		prepainted && frameAt
+		prepainted && boxAt
 			? scatterScene({
-					heightAt: (chartWidth) => frameAt(chartWidth).height,
+					heightAt: (chartWidth) => boxAt(chartWidth).height,
 					drawingAt: (chartWidth, chartHeight) =>
 						scatterDrawing(source, {
 							width: chartWidth,
 							height: chartHeight,
-							policy: frameAt(chartWidth).policy,
+							policy: boxAt(chartWidth).policy,
 						}),
 				})
 			: null
@@ -550,8 +555,6 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 	const focus = cartesianFocus(bandPositions, snapColumns, 'vertical', undefined, stopSeries)
 
 	const { show: showTooltip, trigger } = resolveTooltip(tooltip)
-
-	const legendItems = scatterLegendItems(metas, resolvedLegend.value, switchedOff)
 
 	return (
 		<ChartFrame

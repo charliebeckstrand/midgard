@@ -18,6 +18,7 @@ import { ChartFrame } from '../engine/chart-frame/frame'
 import { chartAspectRatio } from '../engine/chart-frame/sizing'
 import { CALLOUT_CHAR_WIDTH } from '../engine/chart-geometry/pie'
 import { ChartHole } from '../engine/chart-hole'
+import { stackedLegendRows } from '../engine/chart-legend/fit-rules'
 import { ChartLegend } from '../engine/chart-legend/legend'
 import { ChartMarksLayer } from '../engine/chart-marks/layer'
 import { seriesDataKey } from '../engine/chart-motion'
@@ -476,7 +477,10 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 	// prepaint fits the layout at each width of the box, and a pie with no step
 	// waits for the measure. The segment labels, and the content of the hole of a
 	// callout donut, show after the measure.
-	const calloutSteps = useCalloutSteps(layoutInput, frameAt)
+	const calloutSteps = useCalloutSteps(
+		layoutInput,
+		frameAt?.(stackedLegendRows(legendItems, detailRoom)) ?? null,
+	)
 
 	const prepainted = usePrepaint(frame.width, !showCallouts || calloutSteps.length > 0)
 

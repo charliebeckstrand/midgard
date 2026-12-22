@@ -17,6 +17,7 @@ import { HeatmapChart } from '../../modules/chart/heatmap-chart'
 import { LineChart } from '../../modules/chart/line-chart'
 import { PieChart } from '../../modules/chart/pie-chart'
 import { ScatterChart } from '../../modules/chart/scatter-chart'
+import { SeatChart } from '../../modules/chart/seat-chart'
 import { attach, frames, getSlot } from '../helpers'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
 import { screenshotPixels } from './helpers/screenshot-pixels'
@@ -370,6 +371,86 @@ const TEXT: Record<string, ReactElement> = {
 				{ category: 'Dec', mark: 'callout', label: 'Peak' },
 				{ value: 200, label: 'Floor' },
 			]}
+		/>
+	),
+}
+
+// The labels of the current year show no year.
+const YEAR = new Date().getFullYear()
+
+const DATES = Array.from({ length: 8 }, (_, index) => ({
+	day: `${YEAR}-01-${String(index + 5).padStart(2, '0')}`,
+	orders: 200 + ((index * 137) % 500),
+}))
+
+const DATED_SERIES = [{ xKey: 'day' as const, yKey: 'orders' as const, yName: 'Orders' }]
+
+/** Charts whose category labels are dates, which wait for the hydration. */
+const DATED: Record<string, ReactElement> = {
+	'horizontal date': (
+		<BarChart aria-label="Orders" data={DATES} series={DATED_SERIES} orientation="horizontal" />
+	),
+	'horizontal time': (
+		<BarChart
+			aria-label="Orders"
+			data={DATES}
+			series={DATED_SERIES}
+			orientation="horizontal"
+			axes={{ x: { type: 'time' } }}
+		/>
+	),
+	date: <BarChart aria-label="Orders" data={DATES} series={DATED_SERIES} />,
+	time: (
+		<LineChart
+			aria-label="Orders"
+			data={DATES}
+			series={DATED_SERIES}
+			axes={{ x: { type: 'time' } }}
+		/>
+	),
+}
+
+/** Six series whose switches take two rows of a legend from about 384 px. */
+const REGIONS = [
+	'North America',
+	'South America',
+	'Europe',
+	'Middle East',
+	'Asia Pacific',
+	'Africa',
+]
+
+const NINE_REGIONS = [...REGIONS, 'Oceania', 'Central Asia', 'Caribbean']
+
+const REGION_DATA = DATA.map((row, at) => ({
+	...row,
+	...Object.fromEntries(REGIONS.map((name, index) => [name, 100 + ((at * 37 + index * 53) % 400)])),
+}))
+
+const REGION_SERIES = REGIONS.map((name) => ({ xKey: 'm', yKey: name, yName: name }) as never)
+
+/**
+ * Charts with a legend of two rows. The second row takes its height from the
+ * plot, so the labels that fit the plot change with it.
+ */
+const TWO_ROW_LEGENDS: Record<string, ReactElement> = {
+	'two-row horizontal': (
+		<BarChart
+			aria-label="Regions"
+			data={REGION_DATA}
+			series={REGION_SERIES}
+			orientation="horizontal"
+			stacked
+		/>
+	),
+	'two-row line': <LineChart aria-label="Regions" data={REGION_DATA} series={REGION_SERIES} />,
+	'two-row titled bar': (
+		<BarChart
+			aria-label="Regions"
+			title="Regions"
+			data={REGION_DATA}
+			series={REGION_SERIES}
+			stacked
 		/>
 	),
 }
@@ -813,8 +894,30 @@ describe('chart prepaint (real browser)', () => {
 			chart: <LineChart aria-label="Lines" data={DATA} series={SERIES} height={140.5} />,
 			size: { width: 480.4, height: undefined },
 		},
+		// With one row, the majority label would show from another width.
+		{
+			name: 'two-row seat',
+			chart: (
+				<SeatChart
+					aria-label="Regions"
+					majority={{ seats: 117, label: true }}
+					groups={NINE_REGIONS.map((label, index) => ({ label, seats: 20 + index, color: 'blue' }))}
+					legend="bottom"
+					aspectRatio="2/1"
+				/>
+			),
+			size: { width: 820, height: undefined },
+		},
+		// The second row of a legend takes its height from the plot.
+		...Object.entries(TWO_ROW_LEGENDS).flatMap(([name, chart]) =>
+			[400, 480, 580, 640, 960].map((width) => ({
+				name,
+				chart,
+				size: { width, height: undefined },
+			})),
+		),
 	])(
-		'draws the labels of the $name chart in a box of part pixels where the measure does',
+		'draws the labels of the $name chart in a box of $size.width px where the measure does',
 		async ({ chart, size }, { signal }) => {
 			const container = attach(markupCopy(chart))
 
@@ -856,6 +959,83 @@ describe('chart prepaint (real browser)', () => {
 				expect(prepainted?.x, label).toBeNear(place.x, 0.05)
 
 				expect(prepainted?.y, label).toBeNear(place.y, 0.05)
+			}
+		},
+	)
+
+	// The labels of this pie move apart in the height that two rows of legend
+	// leave. With one row, they would draw at the wrong place first.
+	it('waits for the measure where a two-row legend moves the callouts of a pie', async ({
+		signal,
+	}) => {
+		const chart = (
+			<PieChart
+				aria-label="Regions"
+				data={NINE_REGIONS.map((name, index) => ({ name, share: 10 + index * 7 }))}
+				series={[{ xKey: 'name', yKey: 'share' }]}
+				labels={{ callouts: true }}
+				legend="bottom"
+				aspectRatio="4/3"
+			/>
+		)
+
+		const container = attach(serverMarkup(chart))
+
+		container.style.width = '870px'
+
+		const plot = getSlot(container, 'chart-plot')
+
+		await frames()
+
+		expect(textPlaces(plot).size).toBe(0)
+
+		signal.throwIfAborted()
+
+		hydrate(container, chart)
+
+		await frames()
+
+		expect(textPlaces(plot).size).toBe(NINE_REGIONS.length)
+	})
+
+	it.for(
+		Object.entries(DATED).flatMap(([name, chart]) =>
+			WIDTHS.slice(1).map((width) => ({ name, chart, width })),
+		),
+	)(
+		'keeps the room of the $name labels at $width px before they show',
+		async ({ chart, width }, { signal }) => {
+			const container = attach(markupCopy(chart))
+
+			container.style.width = `${width}px`
+
+			const plot = getSlot(container, 'chart-plot')
+
+			await frames()
+
+			const before = textPlaces(plot)
+
+			signal.throwIfAborted()
+
+			const { onRecoverableError, consoleError } = hydrate(container, chart)
+
+			await frames()
+
+			expect(onRecoverableError).not.toHaveBeenCalled()
+
+			expect(consoleError).not.toHaveBeenCalled()
+
+			const after = textPlaces(plot)
+
+			// The labels of the value axis show before and after. The dates show only after.
+			expect([...before.keys()].filter((label) => !label.startsWith(' #'))).not.toEqual([])
+
+			for (const [label, place] of before) {
+				if (label.startsWith(' #')) continue
+
+				expect(after.get(label)?.x, label).toBeNear(place.x, 0.05)
+
+				expect(after.get(label)?.y, label).toBeNear(place.y, 0.05)
 			}
 		},
 	)

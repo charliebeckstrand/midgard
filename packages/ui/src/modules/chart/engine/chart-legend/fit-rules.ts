@@ -4,11 +4,13 @@ import { contentHeight } from '../../../../plot/plot-box'
 import { SPARK_WIDTH } from '../../../../plot/tier'
 import type { FrameReserve } from '../../../../plot/use-plot-frame'
 import { clientWidthFrom } from '../../../../utilities/client-width-from'
+import { once } from '../../../../utilities/once'
 import type { ChartTextStyle } from '../chart-text-width'
 import { tableTextAdvance } from '../chart-text-width'
 import { CHART_LEGEND_ROW_HEIGHT } from '../chart-tier'
+import type { LegendRowsAt } from '../use-chart-frame-sizing'
 import type { LegendColumnRange, LegendRange } from './fit'
-import { LEGEND_MAX_COLUMNS, legendColumnRanges, legendRanges } from './fit'
+import { LEGEND_MAX_COLUMNS, legendColumnRanges, legendRanges, packLegendRow } from './fit'
 import type { ChartLegendItem } from './legend'
 
 /**
@@ -143,6 +145,34 @@ function switchWidths(
 	}
 
 	return widths
+}
+
+/**
+ * The rows that a stacked legend takes at each width of the chart, before the
+ * measure. It packs the switches at the widths of the table, as the first cut
+ * does ({@link legendBeforeFit}). A legend with more switches than the server
+ * cuts fills its cap. Where the table does not know a name, the legend counts
+ * as one row, the row that the frame keeps for each legend.
+ *
+ * @param items - The series switches in render order, or `null` for no legend.
+ * @param detailRoom - The texts whose width each readout holds.
+ * @internal
+ */
+export function stackedLegendRows(
+	items: readonly ChartLegendItem[] | null,
+	detailRoom?: readonly string[],
+): LegendRowsAt {
+	const switches = once(() => switchWidths(items ?? [], detailRoom))
+
+	return (width, cap) => {
+		if (items !== null && items.length > SERVER_CUT_MAX_ENTRIES) return cap
+
+		const widths = switches()?.map(({ base, name }) => base + name) ?? []
+
+		const last = packLegendRow(widths, width).at(-1)
+
+		return last === undefined ? 1 : Math.min(cap, last.row + 1)
+	}
 }
 
 /** The look of a capped legend before its first fit ({@link legendBeforeFit}). @internal */
