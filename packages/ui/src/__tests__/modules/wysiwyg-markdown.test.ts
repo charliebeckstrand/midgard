@@ -2,7 +2,7 @@
 
 import type { Mark } from 'prosemirror-model'
 import { Node } from 'prosemirror-model'
-import { TextSelection } from 'prosemirror-state'
+import { NodeSelection, TextSelection } from 'prosemirror-state'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -49,6 +49,9 @@ describe('wysiwyg markdown', () => {
 		'- [ ] a task',
 		'an ![image](https://example.com/a.png) inline',
 		'text with <b>html</b>',
+		'[![CI](https://x.io/b.svg)](https://x.io/ci) and **see ![a](/x.png) now**',
+		'~~~js title=`x`\na\n~~~\n\ntext',
+		'~~~ ~`\na ~~~~ b\n~~~\n\ntext',
 		'snake_case and _em_ and 2 * 3 and a [bracket] and ~tilde',
 		'# not a heading',
 		'1. not a list',
@@ -134,6 +137,33 @@ describe('wysiwyg markdown', () => {
 		expect(roundTrip('123456789\\. a')).toBe('123456789\\. a')
 
 		expect(roundTrip('1234567890. a')).toBe('1234567890. a')
+
+		expect(roundTrip('1\\) a')).toBe('1\\) a')
+	})
+
+	it('escapes a run of `#` at the start of a line only when it can open a heading', () => {
+		expect(roundTrip('\\###### a')).toBe('\\###### a')
+
+		expect(roundTrip('####### a')).toBe('####### a')
+	})
+
+	it.each([
+		['a linked image', '[![CI](/b.svg)](/ci)', '[![CI](/b.svg)](/ci)'],
+		['an image in a link', '[a ![i](/x.png) b](/u)', '[a ![i](/x.png) b](/u)'],
+		['a tag in bold', '**a <b>c</b> d**', '**a <b>c</b> d**'],
+		['a hard break in a heading', 'Release  \nnotes\n===', '# Release notes'],
+		['a hard break in a link in a heading', '[a  \nb](/u)\n===', '# [a b](/u)'],
+		['a hard break in bold in a paragraph', '**a  \nb**', '**a\\\nb**'],
+		['a tag that can end a line after a break', 'a\\\n<br>', 'a\\\n<br>'],
+		[
+			'an atom that holds a tag on a line of its own',
+			'a <!-- x\n<kbd>\ny --> b',
+			'a <!-- x\n<kbd>\ny --> b',
+		],
+		['an atom of two lines in a heading', 'See ![a\nb](/x) now\n===', '# See ![a b](/x) now'],
+		['a backtick in an info string', '~~~js `x`\na ~~~ b\n~~~', '~~~~ js `x`\na ~~~ b\n~~~~'],
+	])('writes %s in its normal form', (_, source, markdown) => {
+		expect(roundTrip(source)).toBe(markdown)
 	})
 
 	it('writes one normal form', () => {
@@ -643,6 +673,27 @@ describe('wysiwyg markdown', () => {
 				'a \\\n~~|b~~',
 			],
 			[
+				'a block tag at the start of a paragraph',
+				[
+					paragraph(
+						nodes.raw_inline.create({ source: '<div>' }),
+						text(' for a '),
+						text('box', strong),
+					),
+				],
+				'&#32;<div> for a **box**',
+			],
+			[
+				'a block tag after a line break',
+				[paragraph(text('Use'), br(), nodes.raw_inline.create({ source: '<div>' }), text(' it'))],
+				'Use\\\n&#32;<div> it',
+			],
+			[
+				'an inline tag at the start of a paragraph',
+				[paragraph(nodes.raw_inline.create({ source: '<kbd>' }), text('K'))],
+				'<kbd>K',
+			],
+			[
 				'a list before a task list',
 				[bullets(item(paragraph(text('a')))), nodes.raw.create({ source: '- [ ] task' })],
 				'* a\n\n- [ ] task',
@@ -658,6 +709,22 @@ describe('wysiwyg markdown', () => {
 })
 
 describe('the plain text of a copy', () => {
+	it.each([
+		['an image', 'see ![a](/x.png) now', '![a](/x.png)'],
+		['a linked image', 'see [![a](/x.png)](/u) now', '[![a](/x.png)](/u)'],
+		['a table', '| a |\n| --- |\n| b |', '| a |\n| --- |\n| b |'],
+	])('is the Markdown of %s that the reader selects alone', (_, source, markdown) => {
+		const doc = parseMarkdown(source)
+
+		let at = -1
+
+		doc.descendants((node, pos) => {
+			if (node.type === schema.nodes.raw || node.type === schema.nodes.raw_inline) at = pos
+		})
+
+		expect(clipboardText(NodeSelection.create(doc, at).content())).toBe(markdown)
+	})
+
 	/** The plain text of a copy of `source` from the start of `from` to the end of `to`. */
 	function copy(source: string, from: string, to = from): string {
 		const doc = parseMarkdown(source)
@@ -682,6 +749,13 @@ describe('the plain text of a copy', () => {
 	const code = '```js\nconst a = 5*3\nconst b = 1\n```'
 
 	it.each([
+		[
+			'a block tag after a line break',
+			'Use\\\n&#32;<div> it',
+			'Use',
+			' it',
+			'Use\\\n&#32;<div> it',
+		],
 		['a line of a code block', code, 'const a', '5*3', 'const a = 5*3'],
 		['all the code of a code block', code, 'const a', 'b = 1', 'const a = 5*3\nconst b = 1'],
 		[

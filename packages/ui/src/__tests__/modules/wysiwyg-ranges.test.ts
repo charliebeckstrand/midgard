@@ -95,6 +95,36 @@ describe('wysiwyg ranges in the markdown bridge', () => {
 		expect(roundTrip(source, [given])).toEqual({ markdown: source, ranges: [given] })
 	})
 
+	it.each([
+		['a number', '2024\\. Revenue grew', '2024', '2024'],
+		['a number with a break before it', 'a\\\n2024\\. Revenue grew', '2024', '2024'],
+		['the end of a reference', '\\&copy; that', 'copy', 'copy'],
+		['the host of a mail address', 'ann\\@acme.com', 'acme', 'acme'],
+		['the host of a web address', 'www\\.acme.com', 'acme', 'acme'],
+		['the scheme of a URL', 'http\\://acme.com', 'http', 'http'],
+		['a tag at the start of a line', '&#32;<div> it', '<div>', '<div>'],
+		['part of a snake case word', 'a snake_case', 'case', 'case'],
+		['a run of `#` in part', '# Ticket \\##', '\\#', '\\#'],
+	])('keeps the escapes of the text around a range on %s', (_, source, quote, written) => {
+		const { markdown, ranges } = roundTrip(source, [range(source, quote)])
+
+		expect(markdown).toBe(source)
+
+		expect(ranges).toEqual([range(markdown, written)])
+
+		expect(serializeMarkdown(parseMarkdown(source, [range(source, quote)]))).toBe(source)
+	})
+
+	it.each([
+		['a paragraph', 'The team met\nit reviewed @Sales\nit'],
+		['a quote', '> The team met\n> it reviewed @Sales\n> it'],
+		['a list item', '- The team met\n  it reviewed @Sales\n  it'],
+	])('finds a range in %s whose last line is also in an earlier line', (_, source) => {
+		const { markdown, ranges } = roundTrip(source, [range(source, '@Sales')])
+
+		expect(ranges).toEqual([range(markdown, '@Sales')])
+	})
+
 	it('moves a range to the spelling that the serializer writes', () => {
 		const source = 'Ask __about__ @Sales'
 
@@ -155,10 +185,27 @@ describe('wysiwyg ranges in the markdown bridge', () => {
 		expect(ranges).toEqual([range(markdown, 'about @Sales')])
 	})
 
+	it('keeps a hard break in a range of a heading as a space of the range', () => {
+		const source = 'Release  \nnotes\n==='
+
+		expect(markedText(editor(source, [range(source, 'Release  \nnotes')]))).toBe('Release notes')
+	})
+
 	it('escapes a closing sequence in a range at the end of a heading', () => {
 		const source = '# Ticket \\#'
 
 		expect(roundTrip(source, [range(source, '\\#')]).markdown).toBe(source)
+	})
+
+	// `marked` gives the tab as spaces, so the source does not hold that line.
+	it('finds a range after a code block with a line that starts with a tab', () => {
+		const source = '- a\n\n  ```\n  \tx\n  @Sales\n  ```\n\n  @Sales'
+
+		const last = source.lastIndexOf('@Sales')
+
+		const { markdown, ranges } = roundTrip(source, [range(source, '@Sales', 'r', last)])
+
+		expect(ranges).toEqual([range(markdown, '@Sales', 'r', markdown.lastIndexOf('@Sales'))])
 	})
 
 	it('drops a range in a code block, which holds no mark', () => {

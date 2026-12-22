@@ -151,6 +151,16 @@ describe('Markdown ranges', () => {
 		expect(text(container).join('|')).toBe('one two|three|four|five|six|seven')
 	})
 
+	it.each([
+		['a paragraph', 'The team met\nit reviewed @Sales\nit'],
+		['a quote', '> The team met\n> it reviewed @Sales\n> it'],
+		['a list item', '- The team met\n  it reviewed @Sales\n  it'],
+	])('draws a range in %s whose last line is also in an earlier line', (_, md) => {
+		const { container } = renderUI(<Markdown ranges={[findRange(md, '@Sales')]}>{md}</Markdown>)
+
+		expect(text(container)).toEqual(['@Sales'])
+	})
+
 	it('draws a range in a heading and in a table cell', () => {
 		const md = '## Late stops\n\n| Stop | State |\n| --- | --- |\n| Depot | late |'
 

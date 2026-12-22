@@ -116,23 +116,47 @@ function toBlocks(tokens: readonly Token[], walk: RangeWalk | undefined): Wysiwy
 	return blocks
 }
 
+/**
+ * A paragraph or a heading. A heading holds no line break, so a break is a
+ * space in the marks around it, as a soft break is. In a paragraph, a break
+ * keeps only its range.
+ *
+ * @internal
+ */
+function textblock(
+	type: 'paragraph' | 'heading',
+	attrs: Record<string, unknown> | undefined,
+	tokens: readonly Token[],
+	walk: RangeWalk | undefined,
+): WysiwygDocNode {
+	const content = toInline(tokens, [], walk).map((inline) => {
+		if (inline.type !== 'hard_break') return inline
+
+		if (type === 'heading') return { ...inline, type: 'text', text: ' ' }
+
+		return node(
+			'hard_break',
+			undefined,
+			undefined,
+			inline.marks?.filter((mark) => mark.type === 'range'),
+		)
+	})
+
+	return node(type, attrs, content)
+}
+
 /** @internal */
 function toBlock(token: Token, walk: RangeWalk | undefined): WysiwygDocNode | null {
 	switch (token.type) {
 		case 'space':
 			return null
 		case 'paragraph':
-			return node('paragraph', undefined, toInline(token.tokens ?? [], [], walk))
+			return textblock('paragraph', undefined, token.tokens ?? [], walk)
 		// A loose line of a tight list item, which holds its inline tokens.
 		case 'text':
-			return node('paragraph', undefined, toInline(token.tokens ?? [token], [], walk))
+			return textblock('paragraph', undefined, token.tokens ?? [token], walk)
 		case 'heading':
-			return node(
-				'heading',
-				{ level: token.depth },
-				// A heading holds no line break.
-				toInline(token.tokens ?? [], [], walk).filter((inline) => inline.type !== 'hard_break'),
-			)
+			return textblock('heading', { level: token.depth }, token.tokens ?? [], walk)
 		case 'blockquote': {
 			const content = toBlocks(token.tokens ?? [], walk)
 
@@ -305,8 +329,8 @@ function inlineToken(token: Token, marks: Marks, walk: RangeWalk | undefined): W
 			return toInline(token.tokens ?? [], atomMarks(walk, addMark(marks, link)), undefined)
 		}
 		case 'br':
-			return [node('hard_break', undefined, undefined, atomMarks(walk, []))]
+			return [node('hard_break', undefined, undefined, atomMarks(walk, marks))]
 		default:
-			return [node('raw_inline', { source: token.raw }, undefined, atomMarks(walk, []))]
+			return [node('raw_inline', { source: token.raw }, undefined, atomMarks(walk, marks))]
 	}
 }
