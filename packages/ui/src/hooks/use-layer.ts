@@ -1,9 +1,8 @@
 'use client'
 
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import type { Layer } from '../utilities/layer-stack'
-import { isPressTarget, registerLayer, takeLayerOrder } from '../utilities/layer-stack'
-import { useStableEvent } from './use-stable-event'
+import { registerLayer, takeLayerOrder } from '../utilities/layer-stack'
 
 /**
  * Options for {@link useLayer}: whether the surface is transient, and what an Escape press and an outside press do there.
@@ -31,13 +30,6 @@ export type LayerOptions = {
 	 */
 	onOutsidePress?: (event: PointerEvent) => void
 	/**
-	 * A modal surface takes each press in `node`, backdrop included, so the
-	 * layers below do not get it. It closes on a press on its backdrop, which
-	 * asks the returned query. Give it no `onOutsidePress`.
-	 * @defaultValue false
-	 */
-	modal?: boolean
-	/**
 	 * The surface that the layer belongs to. A listener of the overlay signal
 	 * with the same owner does not get the signal of the layer.
 	 */
@@ -61,8 +53,6 @@ export type LayerOptions = {
  * child that open in the same commit therefore stack parent below child, as
  * they render, although the child's effect registers first.
  *
- * @returns Whether a `pointerdown` goes to this layer, as the stack routes it.
- * Call it in an event handler, not in render.
  * @internal
  */
 export function useLayer({
@@ -73,9 +63,8 @@ export function useLayer({
 	node,
 	reference,
 	onOutsidePress,
-	modal = false,
 	owner,
-}: LayerOptions): (event: PointerEvent) => boolean {
+}: LayerOptions): void {
 	const dismiss = useEffectEvent(onEscape)
 
 	const readNode = useEffectEvent(() => node?.() ?? null)
@@ -96,9 +85,6 @@ export function useLayer({
 	if (open && order === null) setOrder(takeLayerOrder())
 	else if (!open && order !== null) setOrder(null)
 
-	// The registered layer, which the returned query reads in a handler.
-	const layerRef = useRef<Layer | null>(null)
-
 	useEffect(() => {
 		if (!open || !enabled || order === null) return
 
@@ -108,22 +94,9 @@ export function useLayer({
 			node: bounded ? () => readNode() : undefined,
 			reference: () => readReference(),
 			onOutsidePress: outside ? (event) => pressOutside(event) : undefined,
-			modal,
 			owner,
 		}
 
-		layerRef.current = layer
-
-		const unregister = registerLayer(layer, order)
-
-		return () => {
-			layerRef.current = null
-
-			unregister()
-		}
-	}, [open, enabled, transient, order, outside, bounded, modal, owner])
-
-	return useStableEvent(
-		(event: PointerEvent) => layerRef.current !== null && isPressTarget(layerRef.current, event),
-	)
+		return registerLayer(layer, order)
+	}, [open, enabled, transient, order, outside, bounded, owner])
 }

@@ -28,7 +28,6 @@ const color = {
 } satisfies Record<JsonValueType, readonly string[] | string>
 
 const row = [
-	'group/json-node',
 	flex.row,
 	'w-full',
 	nest.gap,

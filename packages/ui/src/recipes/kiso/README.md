@@ -16,7 +16,7 @@ A family can compose its siblings.
 `narabi` reads `dan` · `sen` · `shaku`, and `omote` reads `sen`.
 `hannou` reads `iro` · `ugoki`, and `zu` reads `ugoki`.
 `kokkaku` reads `dan` · `ji` · `kasane`, and `shaku` reads `dan` · `iro` · `kasane`.
-`kasane` reads `omote` · `sen`.
+`kasane` reads `sen`.
 `dan` reads no other family.
 Kiso never reaches upward into `kumi/` or `kata/`.
 The `recipes/kiso/**` override in `biome.json` pins the direction, and [`../README.md`](../README.md#3-boundary) has the full boundary list.

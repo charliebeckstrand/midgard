@@ -94,7 +94,7 @@ const stops = {
  * colors of a checked switch at `start` and at `end`.
  */
 const choice = {
-	base: [flex.inline, 'group/switch-choice w-fit', dan.gap.x.md, ...disabled.base],
+	base: [flex.inline, 'w-fit', dan.gap.x.md, ...disabled.base],
 	color,
 }
 

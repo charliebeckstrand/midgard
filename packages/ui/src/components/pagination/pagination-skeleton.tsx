@@ -21,6 +21,6 @@ export function PaginationSkeleton({ pages = 7, className }: PaginationSkeletonP
 	return renderRowSkeleton({
 		count: pages,
 		root: [k().base, className],
-		item: (index) => (index === 0 || index === pages - 1 ? k.skeleton.nav : k.skeleton.item),
+		item: k.skeleton.item,
 	})
 }
