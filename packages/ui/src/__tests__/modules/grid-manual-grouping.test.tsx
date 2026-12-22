@@ -192,6 +192,19 @@ describe('Grid manual (server-side) row grouping', () => {
 		expect(screen.queryByText('Total')).not.toBeInTheDocument()
 	})
 
+	it('shows the backend figure of a first column that aggregates after the group label', () => {
+		renderUI(
+			<Grid
+				columns={columns.toReversed()}
+				rows={[westHeader, ...westChildren]}
+				getKey={getKey}
+				groupBy={{ manual: true, value: 'region', groupRow }}
+			/>,
+		)
+
+		expect(leafRow('West (3)')?.firstElementChild).toHaveTextContent('West (3) $7800')
+	})
+
 	it('sorts the groups by the grouped column, reordering whole group blocks', async () => {
 		const user = setupUser()
 

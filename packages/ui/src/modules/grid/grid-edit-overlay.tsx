@@ -8,11 +8,13 @@ import { Drawer, DrawerBody, DrawerFooter, DrawerPanel, DrawerTitle } from '../.
 import { Field, Label, Message } from '../../components/fieldset'
 import { Sheet, SheetBody, SheetFooter, SheetPanel, SheetTitle } from '../../components/sheet'
 import { ariaAttr } from '../../core/aria-attr'
+import { cn } from '../../core/cn'
 import { ControlScope } from '../../primitives/control/context'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { keepFocusOnClosePress } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
+import { k } from '../../recipes/kata/grid'
 import { Stack } from '../../structure/stack'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { Form, FormSubmit } from '../form'
@@ -553,6 +555,7 @@ function GridEditOverlayField<T>({
 				ref={hostRef}
 				data-slot="grid-edit-overlay-field"
 				aria-busy={ariaAttr(pending)}
+				className={cn(pending && k.edit.pending)}
 				severity={error ? 'error' : undefined}
 			>
 				<Label>{label}</Label>

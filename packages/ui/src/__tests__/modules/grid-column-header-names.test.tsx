@@ -2,7 +2,7 @@ import '../setup/grid-modules'
 import { describe, expect, it } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
-import { renderUI, screen } from '../helpers'
+import { fireEvent, renderUI, screen } from '../helpers'
 
 // A header takes its name from its title alone, and not from the names of the
 // controls in it. A header with no title still names its column, so a screen
@@ -150,6 +150,25 @@ describe('a column header with controls', () => {
 		)
 
 		expectHeaderNames(['Name', 'Revenue'])
+	})
+
+	// A grouping that a URL restores holds a number id as text.
+	it('offers to ungroup a number column that the grouping holds as text', () => {
+		renderUI(
+			<Grid
+				columns={[nameColumn, { ...revenue, id: 1, value: (row) => row.revenue }]}
+				rows={wideRows}
+				getKey={getKey}
+				groupBy={{ value: '1', onValueChange: () => {}, groupButton: true }}
+				contextMenu={{ column: true }}
+			/>,
+		)
+
+		expect(screen.getByRole('button', { name: 'Ungroup' })).toBeInTheDocument()
+
+		fireEvent.contextMenu(screen.getByRole('columnheader', { name: 'Revenue' }))
+
+		expect(screen.getByRole('menuitem', { name: 'Ungroup' })).toBeInTheDocument()
 	})
 
 	it('keeps the sort priority badge out of the name', () => {
