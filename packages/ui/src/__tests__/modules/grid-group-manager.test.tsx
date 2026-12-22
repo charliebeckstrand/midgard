@@ -913,3 +913,45 @@ describe('GridGroupManager under a lock', () => {
 		expect(onGroupsChange).not.toHaveBeenCalled()
 	})
 })
+
+describe('the pin control of a GridGroupManager row', () => {
+	const renderManager = (onPinChange?: () => void) =>
+		renderUI(
+			<GridGroupManager
+				groups={[{ id: 'one', title: 'One', columns: ['first'] }]}
+				onGroupsChange={vi.fn()}
+				columns={[
+					{ id: 'first', title: 'First' },
+					{ id: 'last', title: 'Last' },
+				]}
+				matches={() => true}
+				hidden={new Set()}
+				onToggle={vi.fn()}
+				onPinChange={onPinChange}
+				order={['first', 'last']}
+				onOrderChange={vi.fn()}
+				reorderable
+			/>,
+		)
+
+	it.each([
+		['First', 'left', 'first'],
+		['Last', 'right', 'last'],
+	])('pins %s to the %s', (title, side, id) => {
+		const onPinChange = vi.fn()
+
+		renderManager(onPinChange)
+
+		fireEvent.click(screen.getByRole('button', { name: `Pin ${title}` }))
+
+		fireEvent.click(screen.getByRole('menuitem', { name: `Pin ${side}` }))
+
+		expect(onPinChange).toHaveBeenCalledWith(id, side)
+	})
+
+	it('renders no pin control without a pin handler', () => {
+		renderManager()
+
+		expect(screen.queryByRole('button', { name: 'Pin First' })).toBeNull()
+	})
+})

@@ -8,7 +8,8 @@ export default function GroupEditor() {
 	const [groups, setGroups] = useState<GridColumnGroup[]>(columnGroups)
 
 	// Controlled groups add the group editor to the column manager. With
-	// `columnReorder`, drag a column to a group. The Move menu of a row also moves it.
+	// `columnReorder`, drag a column to a group. The Move menu of a row also moves it, and
+	// its Pin menu pins it.
 	return (
 		<Grid
 			tableProps={{ 'aria-label': 'People' }}
