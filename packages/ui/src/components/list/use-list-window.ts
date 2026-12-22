@@ -1,16 +1,16 @@
 'use client'
 
 import type { RefObject } from 'react'
-import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { findRegionScroller } from '../../primitives/virtual/context'
 import {
 	createKeyFinder,
 	useVirtualFocusKeep,
 } from '../../primitives/virtual/use-virtual-focus-keep'
+import { useVirtualScrollMargin } from '../../primitives/virtual/use-virtual-scroll-margin'
 import { useVirtualTabReveal } from '../../primitives/virtual/use-virtual-tab-reveal'
 import { pitchLength, useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { FIRST_ROW_ESTIMATE, OVERSCAN } from '../../primitives/virtual/virtual-policy'
-import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margin'
 import type { ListRowPosition } from './context'
 
 /**
@@ -53,17 +53,15 @@ function standInRows(count: number, keepKey: string) {
 }
 
 /**
- * Where the list sits in its scroller, and the height of a row, in pixels.
- * `scrollMargin` is the distance from the top of the scroll content to the
- * first row, `gap` is the space between two rows, and `row` is the height that
- * CSS gives each row.
+ * The height that CSS gives each row, and the space between two rows, in
+ * pixels.
  *
  * @internal
  */
-type ListFrame = { scrollMargin: number; gap: number; row: number }
+type RowFrame = { gap: number; row: number }
 
 /** The frame until the list lays out. @internal */
-const FIRST_FRAME: ListFrame = { scrollMargin: 0, gap: 0, row: FIRST_ROW_ESTIMATE }
+const FIRST_FRAME: RowFrame = { gap: 0, row: FIRST_ROW_ESTIMATE }
 
 /** What {@link useListWindow} hands back to {@link List}. @internal */
 export type ListWindow = {
@@ -85,14 +83,10 @@ export type ListWindow = {
  *
  * The scroller is that of the nearest scroll region (`ScrollRegionContext`),
  * such as the body of a drawer, a sheet, or a dialog, or a box in the region
- * that scrolls on its own. The list does not own it, because the content above the list scrolls with it. So the hook measures
- * where the list starts in the scroll content, and the flex gap between the
- * rows. A resize of the list, or of each ancestor of the list from its parent
- * up to the child of the scroller that holds it, measures again. This covers
- * content above the list that grows or shrinks. A move with no resize of an
- * ancestor is not covered: for example, a sibling above the list grows while a
- * sibling below it shrinks by the same distance, or an ancestor has a fixed
- * height.
+ * that scrolls on its own. The list does not own it, because the content above
+ * the list scrolls with it. So the hook measures where the list starts in the
+ * scroll content (`useVirtualScrollMargin`), and at each of those measures, the
+ * flex gap between the rows.
  *
  * CSS gives each row one height, so the hook reads the height of one row and
  * measures no row. The window keeps the row that holds the focus
@@ -122,53 +116,29 @@ export function useListWindow({
 }): ListWindow {
 	const [frame, setFrame] = useState(FIRST_FRAME)
 
-	useLayoutEffect(() => {
-		const list = listRef.current
+	const measureRow = useCallback((list: HTMLElement) => {
+		const gap = Number.parseFloat(getComputedStyle(list).rowGap) || 0
 
-		const scroller = findRegionScroller(list)
+		// The used height of a row, which a transform, such as the scale of a
+		// panel that enters, does not change. Each row has this height.
+		const first = list.firstElementChild
 
-		if (!enabled || !list || !scroller) return
+		const height = first ? Number.parseFloat(getComputedStyle(first).height) : 0
 
-		const measure = () => {
-			const scrollMargin = readScrollMargin(list, scroller)
+		// A row that has no height, such as in jsdom, keeps the last height.
+		setFrame((prev) => {
+			const row = height > 0 ? height : prev.row
 
-			const gap = Number.parseFloat(getComputedStyle(list).rowGap) || 0
-
-			// The used height of a row, which a transform, such as the scale of a
-			// panel that enters, does not change. Each row has this height.
-			const first = list.firstElementChild
-
-			const height = first ? Number.parseFloat(getComputedStyle(first).height) : 0
-
-			// A change under one pixel moves no row, so it does not render again. A
-			// row that has no height, such as in jsdom, keeps the last height.
-			setFrame((prev) => {
-				const row = height > 0 ? height : prev.row
-
-				const same =
-					Math.abs(prev.scrollMargin - scrollMargin) < 1 && prev.gap === gap && prev.row === row
-
-				return same ? prev : { scrollMargin, gap, row }
-			})
-		}
-
-		measure()
-
-		if (typeof ResizeObserver === 'undefined') return
-
-		const observer = new ResizeObserver(measure)
-
-		observer.observe(list)
-
-		observeAncestors(observer, list, scroller)
-
-		return () => observer.disconnect()
-	}, [enabled, listRef])
+			return prev.gap === gap && prev.row === row ? prev : { gap, row }
+		})
+	}, [])
 
 	const getScrollElement = useCallback(
 		() => (enabled ? findRegionScroller(listRef.current) : null),
 		[enabled, listRef],
 	)
+
+	const scrollMargin = useVirtualScrollMargin(listRef, getScrollElement, measureRow)
 
 	const findIndex = useMemo(() => createKeyFinder(count, getItemKey), [count, getItemKey])
 
@@ -179,7 +149,7 @@ export function useListWindow({
 		getScrollElement,
 		estimateSize: frame.row,
 		overscan: OVERSCAN,
-		scrollMargin: frame.scrollMargin,
+		scrollMargin,
 		gap: frame.gap,
 		getItemKey,
 		pitch: ROW_PITCH,
