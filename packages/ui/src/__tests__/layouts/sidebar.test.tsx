@@ -605,6 +605,18 @@ describe('SidebarLayout offcanvas mode', () => {
 		},
 	)
 
+	it('closes when a pen that hovers moves from the sheet onto the page', () => {
+		const { container } = renderFloating()
+
+		openPeek(container, { pointerType: 'pen' })
+
+		const body = present(inSheet('floating-sidebar'), 'sheet sidebar').parentElement as HTMLElement
+
+		fireEvent.pointerLeave(body, { pointerType: 'pen', relatedTarget: container })
+
+		expect(inSheet('floating-sidebar')).toBeNull()
+	})
+
 	it('closes when the pointer leaves the start-edge buffer', () => {
 		const { container } = renderFloating()
 
