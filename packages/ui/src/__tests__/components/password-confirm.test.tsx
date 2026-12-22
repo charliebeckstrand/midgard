@@ -268,6 +268,39 @@ describe('PasswordConfirm partial confirmation', () => {
 	})
 })
 
+describe('PasswordConfirm form error', () => {
+	it('gives the place of the warning to an error of the confirm field', async () => {
+		renderUI(
+			<Form
+				defaultValues={{ password: 'abc', confirm: '' }}
+				validate={{ confirm: () => 'Use a longer password' }}
+			>
+				<PasswordConfirm warning="Passwords do not match">
+					<PasswordConfirmNew name="password" />
+					<PasswordConfirmRepeat name="confirm" />
+				</PasswordConfirm>
+			</Form>,
+		)
+
+		const user = setupUser()
+
+		const { confirm } = passwordInputs()
+
+		await user.type(confirm, 'abd')
+
+		expect(confirm).toHaveAttribute('data-warning')
+
+		// The blur validates the field, so its error replaces the warning.
+		await user.tab()
+
+		expect(confirm).toHaveAttribute('aria-invalid', 'true')
+
+		expect(confirm).not.toHaveAttribute('data-warning')
+
+		expect(screen.queryByText('Passwords do not match')).not.toBeInTheDocument()
+	})
+})
+
 describe('PasswordConfirm values', () => {
 	it('clears the warning when the form resets', async () => {
 		renderUI(
