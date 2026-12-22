@@ -112,11 +112,11 @@ export type ScatterChartProps<T = never> = AccessibleName &
 		 * The cross-filter hook the cartesian charts' `onCategoryClick` is, in the
 		 * address space a scatter has. A point is named by a pair and not by one id,
 		 * so this does not take the module's shared `ChartItemClick`. Setting it
-		 * makes the plot interactive on its own, where the pointer layer otherwise
-		 * mounts only for a tooltip, a crosshair, or a menu that reads the mark. On a touch screen, a tap fires
-		 * it on either trigger. A touch opens no readout. On the keyboard, Enter and
-		 * Space on the plot fire it for the point under the cursor. Space then does
-		 * not scroll the page.
+		 * makes the plot interactive on its own. The pointer layer otherwise mounts
+		 * only for a tooltip, a crosshair, or a menu that reads the mark. On a touch
+		 * screen, a tap fires it on either trigger. A touch opens no readout. On the
+		 * keyboard, Enter and Space on the plot fire it for the point under the
+		 * cursor. Space then does not scroll the page.
 		 *
 		 * @remarks Under a snapping crosshair (`crosshair={{ snap: true }}`), a
 		 * click off every disc also fires. It reports the point that the snapped

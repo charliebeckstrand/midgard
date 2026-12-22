@@ -417,8 +417,8 @@ export function useChartTextWidth(
 		cuts: NO_CUTS,
 	})
 
-	// A new object for each new state, so that the effect below runs again after a
-	// font or a stylesheet clears a state that held no measure yet.
+	// One object for each state, class, and room. The effect below reads it, and so
+	// runs once for each.
 	const held = useMemo(
 		() => measureFor(measured, className, maxWidth),
 		[measured, className, maxWidth],
