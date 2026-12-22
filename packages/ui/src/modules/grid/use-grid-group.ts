@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useControllableBinding } from '../../hooks/use-controllable'
 import { useReportedChange } from '../../hooks/use-reported-change'
 import { toggleItem } from '../../utilities/toggle-item'
-import { buildGroupSpans, groupByColumn } from './engine/grid-group/compute'
+import { buildGroupSpans, declareGroupColumns, groupByColumn } from './engine/grid-group/compute'
 import type { GridGroupHeader, GridGroupResult } from './engine/grid-group/resolve'
 import { arrayBinding } from './engine/grid-group/resolve'
 import type { PinSide } from './engine/grid-pin/overrides'
@@ -27,11 +27,17 @@ const NO_GROUPS: GridColumnGroup[] = []
  */
 export function useGridGroup(
 	groups: GridColumnGroups | undefined,
+	columns: readonly { id: string | number }[],
 	onCollapsedChange?: (collapsed: ReadonlySet<string | number>) => void,
 ): GridGroupResult {
 	const binding = arrayBinding(groups)
 
-	const [resolvedGroups, setGroups] = useControllableBinding(binding, NO_GROUPS)
+	const [boundGroups, setGroups] = useControllableBinding(binding, NO_GROUPS)
+
+	const resolvedGroups = useMemo(
+		() => declareGroupColumns(boundGroups, columns),
+		[boundGroups, columns],
+	)
 
 	// Collapse is grid-owned view state, not persisted through the groups binding;
 	// seed it once from the initial groups' `defaultCollapsed` flags.

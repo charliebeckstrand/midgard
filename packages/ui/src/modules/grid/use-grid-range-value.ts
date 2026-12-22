@@ -3,6 +3,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useControlledLatch } from '../../hooks/use-controlled-latch'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { declaredCell } from './engine/grid-column/ids'
 import type { GridCursorRow } from './engine/grid-cursor/order'
 import type { Coord } from './engine/grid-cursor/position'
 import { cellRefAt, findCoord, sameCell } from './engine/grid-edit/utilities'
@@ -50,6 +51,19 @@ function sameRange(a: GridRangeState | null, b: GridRangeState | null): boolean 
 	return sameCell(a.anchor, b.anchor) && sameCell(a.focus, b.focus)
 }
 
+/** Gives each corner of a range the id of its column as the column declares it. @internal */
+function declaredRange(
+	range: GridRangeState | null,
+	columns: readonly { id: string | number }[],
+): GridRangeState | null {
+	return (
+		range && {
+			anchor: declaredCell(range.anchor, columns),
+			focus: declaredCell(range.focus, columns),
+		}
+	)
+}
+
 /**
  * The row of the focus of a range. While the cursor is on a row that holds no
  * data, the focus is the data row of the range at the cursor's edge: the last
@@ -87,9 +101,12 @@ export function useGridRangeValue<T>({
 	/** The columns of the cursor, in display order. */
 	columns: readonly GridColumn<T>[]
 }): void {
-	const value = binding?.value
+	const bound = binding?.value
 
-	const controlled = useControlledLatch(value)
+	const controlled = useControlledLatch(bound)
+
+	// A value that a URL restores can hold a number id as text.
+	const value = useMemo(() => declaredRange(bound ?? null, columns), [bound, columns])
 
 	// The range on screen as the grid last reported it or showed it. The report
 	// reads it at event time, so a range that does not change reports nothing.
@@ -169,7 +186,7 @@ export function useGridRangeValue<T>({
 	useLayoutEffect(() => report(anchor, focus), [anchor, focus, report])
 
 	const seed = useStableEvent(() => {
-		const initial = binding?.defaultValue
+		const initial = declaredRange(binding?.defaultValue ?? null, columns)
 
 		if (!controlled && initial) show(initial, layout)
 	})
@@ -185,8 +202,6 @@ export function useGridRangeValue<T>({
 	useLayoutEffect(() => {
 		if (!controlled) return
 
-		const target = value ?? null
-
-		if (!sameRange(screen, target)) show(target, layout)
+		if (!sameRange(screen, value)) show(value, layout)
 	}, [controlled, value, screen, layout, show])
 }

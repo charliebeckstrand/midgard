@@ -3102,6 +3102,36 @@ describe('Grid active-cell binding', () => {
 		expect(onCellChange).not.toHaveBeenCalled()
 	})
 
+	it.each(['defaultCell', 'cell'] as const)(
+		'opens the cell of a number column id that `%s` holds as text, and commits the declared id',
+		(prop) => {
+			const onCommit = vi.fn()
+
+			const ui = (cell: Cell) => (
+				<Grid
+					columns={sessionColumns.map((column, index) => ({ ...column, id: index }))}
+					rows={sessionRows}
+					getKey={(row) => row.id}
+					editable={{ session: 'managed', scope: 'cell', [prop]: cell, onCommit }}
+				/>
+			)
+
+			const view = renderUI(ui({ rowKey: 2, columnId: '0' }))
+
+			const input = getSlot<HTMLInputElement>(view.container, 'grid-edit-input')
+
+			expect(input.value).toBe('Bob')
+
+			fireEvent.change(input, { target: { value: 'Bobby' } })
+
+			// An uncontrolled session ends on Enter, and a controlled one on `null`.
+			if (prop === 'cell') view.rerender(ui(null))
+			else fireEvent.keyDown(input, { key: 'Enter' })
+
+			expect(onCommit).toHaveBeenCalledExactlyOnceWith([{ rowKey: 2, columnId: 0, value: 'Bobby' }])
+		},
+	)
+
 	it('keeps a row that a controlled rows opens for the default cell when the session leaves it', () => {
 		const onRowsChange = vi.fn()
 

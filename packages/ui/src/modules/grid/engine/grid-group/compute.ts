@@ -1,5 +1,6 @@
 import { sameElements } from '../../../../utilities/same-elements'
 import type { GridColumnGroup, GridGroupSpan } from '../../grid-group-types'
+import { declaredColumnIds } from '../grid-column/ids'
 import type { PinSide } from '../grid-pin/overrides'
 import { applyColumnReorder } from '../grid-reorder-compute'
 
@@ -20,6 +21,26 @@ export function groupByColumn(groups: GridColumnGroup[]): Map<string | number, G
 	}
 
 	return byColumn
+}
+
+/**
+ * Gives the groups with each member id as its column declares it (see
+ * {@link declaredColumnIds}). Each group that holds its ids in that form stays
+ * the same object.
+ *
+ * @internal
+ */
+export function declareGroupColumns(
+	groups: GridColumnGroup[],
+	columns: readonly { id: string | number }[],
+): GridColumnGroup[] {
+	const declared = groups.map((group) => {
+		const ids = declaredColumnIds(group.columns, columns)
+
+		return ids === group.columns ? group : { ...group, columns: ids }
+	})
+
+	return sameElements(declared, groups) ? groups : declared
 }
 
 /**

@@ -99,7 +99,7 @@ export function useGridDataColumns<T>({
 
 	// Column groups: the controllable binding, the collapse state, and the
 	// band-row resolver. The column view resolves the ids that the collapse hides.
-	const group = useGridGroup(groupsConfig, onCollapsedChange)
+	const group = useGridGroup(groupsConfig, resolvedColumns, onCollapsedChange)
 
 	const columnView = useGridColumnView<T>({
 		columns: resolvedColumns,

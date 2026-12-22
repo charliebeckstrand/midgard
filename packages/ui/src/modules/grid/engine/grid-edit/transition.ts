@@ -7,6 +7,7 @@
 
 import type { GridEditSource } from '../../grid-data-types'
 import type { GridEditableOptions } from '../../grid-editing-types'
+import { declaredCell } from '../grid-column/ids'
 import { EMPTY_SET } from '../grid-constants'
 import type { GridActiveEdit } from './utilities'
 import { findColumn, isColumnEditable, sameCell } from './utilities'
@@ -25,10 +26,11 @@ function isEditableCell<T>(cell: GridActiveEdit, source: GridEditSource<T>): boo
 }
 
 /**
- * The cell a controlled binding last settled on. `raw` is the value as the
- * consumer passed it; `cell` is that value after the editable check. The check
- * runs as the value settles, and not again while the session holds the cell. A
- * held cell whose row pages out thus keeps its session.
+ * The cell a controlled binding last settled on. `raw` is the value that the
+ * consumer passed, with the id of its column as the column declares it. `cell`
+ * is that value after the editable check. The check runs as the value settles,
+ * and not again while the session holds the cell. A held cell whose row pages
+ * out thus keeps its session.
  *
  * `wait` is set when `raw` names a cell whose row the transition asked to
  * open. Until that row opens, `cell` is still the cell that the session held
@@ -174,7 +176,10 @@ export function readInitialCell<T>(
 	cellScoped: boolean,
 	source: GridEditSource<T>,
 ): { cell: GridActiveEdit | null; uneditable: boolean } {
-	const named = config?.cell !== undefined ? config.cell : config?.defaultCell
+	const named = declaredCell(
+		config?.cell !== undefined ? config.cell : config?.defaultCell,
+		source.columns,
+	)
 
 	if (!cellScoped || named == null) return { cell: null, uneditable: false }
 

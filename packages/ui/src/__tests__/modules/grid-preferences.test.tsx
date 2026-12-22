@@ -292,4 +292,28 @@ describe('Grid preferences', () => {
 
 		expect(headerOrder()).toEqual(['name', 'role', 'team'])
 	})
+
+	it('finds each number column id that a hidden set or a column group holds as text', () => {
+		const onHiddenChange = vi.fn()
+
+		renderUI(
+			<Grid
+				columns={columns.map((column, index) => ({ ...column, id: index }))}
+				rows={rows}
+				getKey={getKey}
+				preferences={{ hidden: ['0'] }}
+				columnManager={{ defaultOpen: true, onHiddenChange }}
+				columnGroups={[{ id: 'crew', title: 'Crew', columns: ['2'] }]}
+			/>,
+		)
+
+		// The group leads, and the hidden column is gone.
+		expect(headerOrder()).toEqual(['2', '1'])
+
+		fireEvent.click(screen.getByRole('checkbox', { name: 'Show Name' }))
+
+		expect(onHiddenChange).toHaveBeenCalledExactlyOnceWith(new Set())
+
+		expect(headerOrder()).toEqual(['2', '0', '1'])
+	})
 })

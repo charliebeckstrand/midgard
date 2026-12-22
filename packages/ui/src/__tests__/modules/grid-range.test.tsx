@@ -798,6 +798,32 @@ describe('Grid range binding', () => {
 		expect(onValueChange).not.toHaveBeenCalled()
 	})
 
+	it.each(['defaultValue', 'value'] as const)(
+		'finds a number column id that `%s` holds as text',
+		(prop) => {
+			const onValueChange = vi.fn()
+
+			renderUI(
+				<Grid
+					columns={columns.map((column, index) => ({ ...column, id: index }))}
+					rows={rows}
+					getKey={getKey}
+					navigable
+					range={{ [prop]: { anchor: at(1, '0'), focus: at(2, '1') }, onValueChange }}
+				/>,
+			)
+
+			expect(inRange()).toEqual([
+				[0, 0],
+				[0, 1],
+				[1, 0],
+				[1, 1],
+			])
+
+			expect(onValueChange).not.toHaveBeenCalled()
+		},
+	)
+
 	it('shows a controlled value, moves to a new value, and clears to no range', () => {
 		const onValueChange = vi.fn()
 
