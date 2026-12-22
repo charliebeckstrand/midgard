@@ -1,13 +1,14 @@
 'use client'
 
 import type { ComponentProps } from 'react'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { ToggleGroup } from '../../primitives/toggle/toggle-group'
 import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
+import { mergeOrder } from './checkbox-utilities'
 import { CheckboxGroupContext } from './context'
 
 /**
@@ -28,7 +29,10 @@ export type CheckboxGroupProps<T extends string | number = string> = {
 	value?: T[] | null
 	/** The values of the boxes that are checked first, when the group is uncontrolled and not bound to a Form field. */
 	defaultValue?: T[]
-	/** Fires with the values of the checked boxes, in the order that the user checked them. */
+	/**
+	 * Fires with the values of the checked boxes. A box that is checked again goes
+	 * back to its place, and a new one goes last.
+	 */
 	onValueChange?: (value: T[]) => void
 	/**
 	 * Binds the values to the enclosing Form field of this name, as an array
@@ -48,7 +52,8 @@ export type CheckboxGroupProps<T extends string | number = string> = {
  * `defaultValue`, `onValueChange`, or `name`. Then each checkbox with a
  * `value` and no `checked` follows the group. It is checked when the value of
  * the group holds its `value`. A toggle calls its `onChange`, and then adds the
- * `value` to the group or removes it. The group binds the Form field of
+ * `value` to the group or removes it. A value that comes back goes to the place
+ * that it had, so a bound Form field is clean again. The group binds the Form field of
  * `name`. It marks the field touched on a toggle and on a blur. An error of
  * that field makes each box invalid. An uncontrolled group goes back to
  * `defaultValue` on a native form reset, and `onValueChange` reports it. A
@@ -120,12 +125,20 @@ export function CheckboxGroup<T extends string | number = string>({
 	// own, and never the bound field's, as on RadioGroup.
 	const scope = useControlScope(name, resolvedId)
 
+	// Each value that the group held, in order. It gives a value that is checked
+	// again its place back.
+	const order = useRef<readonly T[]>([])
+
 	const toggle = useCallback(
 		(item: unknown, checked: boolean) => {
 			setValue((previous = []) => {
-				const rest = previous.filter((entry) => !Object.is(entry, item))
+				const known = mergeOrder(order.current, previous)
 
-				return checked ? [...rest, item as T] : rest
+				order.current = !checked || known.includes(item as T) ? known : [...known, item as T]
+
+				return order.current.filter((entry) =>
+					Object.is(entry, item) ? checked : previous.includes(entry),
+				)
 			})
 
 			setTouched()
