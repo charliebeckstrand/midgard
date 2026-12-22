@@ -488,8 +488,8 @@ export function useHeatmapChart<T>(
 	// A chart that mounts after hydration measures before its first paint, so it
 	// lays out no prepaint. A box that fills its parent does not follow its width,
 	// and a box with no spark width waits for the measure, so they take no
-	// prepaint. No memo: the scenes hold only closures, and the frame runs the
-	// step search once for the mount.
+	// prepaint. No memo: the scenes hold only closures, and the server
+	// render runs the step search once.
 	const hydrated = useHydrated()
 
 	const prepaints = !hydrated && !fill && sparkWidth !== undefined

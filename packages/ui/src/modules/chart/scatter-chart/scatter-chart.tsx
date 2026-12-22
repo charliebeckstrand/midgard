@@ -410,7 +410,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 	// A chart that mounts after hydration measures before its first paint, so it
 	// lays out no prepaint. A box that does not follow its width, and a cloud of
 	// more discs than the prepaint draws, take no prepaint. No memo: the source
-	// holds only closures, and the frame runs its step search once for the mount.
+	// holds only closures, and the server render runs the step search once.
 	const prepainted = usePrepaint(
 		frame.width,
 		!hydrated && frameAt !== null && discCount(visible) <= MAX_PREPAINT_DISCS,
