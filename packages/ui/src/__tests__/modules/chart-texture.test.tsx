@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
-import { textureClass, textureStyle } from '../../modules/chart/engine/chart-texture-defs'
+import {
+	ChartTextureTile,
+	ChartTrackTile,
+	TILE,
+	textureClass,
+	textureStyle,
+} from '../../modules/chart/engine/chart-texture-defs'
 import { PieChart } from '../../modules/chart/pie-chart'
+import { k } from '../../recipes/kata/chart'
 import { allBySlot, bySlot, renderUI } from '../helpers'
 
 const DATA = [
@@ -107,6 +114,30 @@ describe('chart textures', () => {
 		expect(off?.getAttribute('class')).toContain('forced-colors:block')
 	})
 
+	// A pattern clips its tile, so a line on the edge of the tile loses half its width.
+	it.each([...k.order, 'zinc'] as const)(
+		'draws each line of the %s tile clear of its edge',
+		(slot) => {
+			const { container } = renderUI(
+				<svg aria-hidden="true">
+					<ChartTextureTile id="tile" slot={slot} />
+
+					<ChartTrackTile id="track" />
+				</svg>,
+			)
+
+			const lines = [...container.querySelectorAll('path')].flatMap((path) =>
+				(path.getAttribute('d') ?? '').split(/ (?=M)/),
+			)
+
+			expect(lines.length).toBeGreaterThan(0)
+
+			for (const line of lines) {
+				expect([`M${TILE / 2},0 V${TILE}`, `M0,${TILE / 2} H${TILE}`]).toContain(line)
+			}
+		},
+	)
+
 	it('centers the axis-aligned lines in their legend swatches', () => {
 		// Four series map to slots blue, orange, violet, green (k.order): the two
 		// diagonals, then the vertical- and horizontal-line textures, the slots
@@ -134,24 +165,25 @@ describe('chart textures', () => {
 		const readPath = (p: Element) => p.querySelector('path')?.getAttribute('d')
 
 		// The tile draws each axis-aligned line down its own center (TILE/2 = 4)...
-		const vertical = patterns.find((p) => readPath(p) === 'M4,0 V8')
+		const vertical = patterns[2] as Element
 
-		const horizontal = patterns.find((p) => readPath(p) === 'M0,4 H8')
+		const horizontal = patterns[3] as Element
 
-		expect(vertical).toBeTruthy()
+		expect(readPath(vertical)).toBe('M4,0 V8')
 
-		expect(horizontal).toBeTruthy()
+		expect(readPath(horizontal)).toBe('M0,4 H8')
 
 		// ...and the swatch shifts the narrower tile so that center lands at the
 		// box center (SWATCH_BOX/2 − TILE/2 = 2), not the tile's edge.
-		expect(vertical?.getAttribute('patternTransform')).toBe('translate(2 2)')
+		expect(vertical.getAttribute('patternTransform')).toBe('translate(2 2)')
 
-		expect(horizontal?.getAttribute('patternTransform')).toBe('translate(2 2)')
+		expect(horizontal.getAttribute('patternTransform')).toBe('translate(2 2)')
 
-		// A diagonal slot keeps its rotation and takes no centering shift.
-		const diagonal = patterns.find((p) => p.getAttribute('patternTransform') === 'rotate(45)')
+		// A turned tile takes no centering shift. Its own transform puts the center of
+		// the tile on the origin, so a line runs on the diagonal of the box.
+		expect(patterns[0]?.getAttribute('patternTransform')).toBe('rotate(45) translate(-4 -4)')
 
-		expect(diagonal).toBeTruthy()
+		expect(patterns[1]?.getAttribute('patternTransform')).toBe('rotate(-45) translate(-4 -4)')
 	})
 
 	it('textures the pie slices too', () => {
