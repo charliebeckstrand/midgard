@@ -455,6 +455,11 @@ describe('AppearanceSettings', () => {
 		expect(dialog).toBeInTheDocument()
 
 		expect(onClick).toHaveBeenCalledOnce()
+
+		expect(screen.getByText('Settings', { selector: 'button' })).toHaveAttribute(
+			'data-slot',
+			'appearance-settings-trigger',
+		)
 	})
 
 	it('shows the density level name without its step', async () => {
