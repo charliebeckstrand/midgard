@@ -16,7 +16,7 @@ const threat: Threat = {
 	created_at: '2026-11-01T00:00:00.000Z',
 }
 
-function ban(ip: string, expires_at: string | null): Ban {
+function makeBan(ip: string, expires_at: string | null): Ban {
 	return {
 		id: `ban-${ip}`,
 		ip,
@@ -50,7 +50,7 @@ describe('SecurityClient', () => {
 					<SecurityClient
 						threats={{ data: [threat], readAt }}
 						bans={{
-							data: [ban('192.0.2.2', '2027-01-01T00:00:00.000Z'), ban('192.0.2.3', null)],
+							data: [makeBan('192.0.2.2', '2027-01-01T00:00:00.000Z'), makeBan('192.0.2.3', null)],
 							readAt,
 						}}
 					/>
