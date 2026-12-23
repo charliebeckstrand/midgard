@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { latestError } from 'shared/providers'
 import { Alert } from 'ui/alert'
 import { Badge } from 'ui/badge'
@@ -61,8 +61,7 @@ type CodeValues = { code: string }
  * The account page passes its passkeys section as `children`. An authenticator app
  * stays off until the user types a code from it, so a failed scan never turns
  * on a factor that the user cannot use. Recovery codes show only once, when the
- * gateway makes them, and stay on the page until the user leaves it or removes
- * the last second factor.
+ * gateway makes them (see {@link RecoveryCodes}).
  */
 export function TwoStep({ factors, admin, children }: TwoStepProps) {
 	const start = useStartTotpSetup()
@@ -221,11 +220,15 @@ type RecoveryCodesProps = {
  *
  * @internal
  * @remarks
- * The section holds the new codes. It closes when the user removes the last
- * second factor, so the codes do not show again when the user adds a factor.
+ * The new codes stay until the user leaves the page or removes the last second
+ * factor. The section holds them, so they go away when it closes.
  */
 function RecoveryCodes({ count, pending, onMake }: RecoveryCodesProps) {
 	const [codes, setCodes] = useState<string[] | null>(null)
+
+	// Next keeps a page that the user left, with its state, in a hidden `Activity`.
+	// Only the cleanup of an effect runs then, so it removes the codes.
+	useEffect(() => () => setCodes(null), [])
 
 	if (codes) {
 		return (
