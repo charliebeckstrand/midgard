@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { RequestError, unwrap } from '../auth/request-error'
 
-const answer = (status: number, error?: { message?: string } | string) =>
+const answer = (status: number, error?: { message?: string; code?: string } | string) =>
 	unwrap(Promise.resolve({ error, response: new Response(null, { status }) }))
 
 describe('unwrap', () => {
@@ -9,6 +9,12 @@ describe('unwrap', () => {
 		await expect(answer(409, { message: 'The week has kicked off' })).rejects.toEqual(
 			new RequestError('The week has kicked off', 409),
 		)
+	})
+
+	it('keeps the code of the gateway', async () => {
+		await expect(
+			answer(403, { message: 'Confirm that it is you', code: 'second_step_required' }),
+		).rejects.toMatchObject({ status: 403, code: 'second_step_required' })
 	})
 
 	it.each([
