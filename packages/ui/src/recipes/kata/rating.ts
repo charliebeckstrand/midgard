@@ -95,8 +95,21 @@ const half = {
 /**
  * The row of the interactive form: the gap of the rating as the touch gap, so
  * that a touch gap of a container does not reach the stars.
+ *
+ * A row that is wider than its container wraps between two sets of five stars
+ * (`five`). The row gap keeps the hit areas of two rows apart. On a fine
+ * pointer, 8px and the 16px of the smallest star make the 24px floor. On a
+ * coarse pointer, `dan.gap.touch.rating.y` makes the 44px floor. A plain gap
+ * outranks a stepped one, so `gap-y-2` is off on a coarse pointer.
  */
-const row = dan.gap.touch.rating
+const row = ['flex-wrap not-pointer-coarse:gap-y-2', dan.gap.touch.rating.x, dan.gap.touch.rating.y]
+
+/**
+ * A set of five stars in the interactive form, which does not wrap. Thus a row
+ * of ten stars breaks into two equal rows, and a row of five stars stays one
+ * row. The gap is the gap of the row, so a row that fits shows no sets.
+ */
+const five = [flex.inline, dan.gap.rating]
 
 /**
  * The empty glyph under every star, in the neutral the unfilled part reads as.
@@ -118,6 +131,7 @@ export const k = defineKata(
 			/** The group that the track reads the invalid state of the row from. The skeleton does not take it. */
 			group: 'group/rating',
 			row,
+			five,
 			star,
 			cell,
 			half,

@@ -128,8 +128,16 @@ export const gap = {
 		 * remove buttons meet.
 		 */
 		removable: 'pointer-coarse:density-gap-y-[4,3,2,1,0]',
-		/** The touch gap between two stars of a rating, as `rating` gives it. */
-		rating: 'density-set-[0.25,0.5,0.75,1,1.25]/[--touch-target-gap-x]',
+		rating: {
+			/** The touch gap between two stars of a rating, as `rating` gives it. */
+			x: 'density-set-[0.25,0.5,0.75,1,1.25]/[--touch-target-gap-x]',
+			/**
+			 * The row gap of a rating that wraps, on a coarse pointer: the 44px floor
+			 * less the height of a star, which is 16px at `xs` to 24px at `xl`. So two
+			 * rows are 44px apart, center to center, and their hit areas meet.
+			 */
+			y: 'pointer-coarse:density-gap-y-[7,6.5,6,5.5,5]',
+		},
 		/**
 		 * The touch gap in a row of table cells on a coarse pointer: two times the
 		 * inline padding of a cell (`dan.space.cell.x`), so a hit area at the edge of

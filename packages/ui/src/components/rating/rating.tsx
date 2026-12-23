@@ -220,6 +220,10 @@ const ungated = { checkForDefaultPrevented: false }
  * on each pointer, so a star takes a cell of at least 48 px. The display form
  * takes no input, so its stars keep the size of the glyph.
  *
+ * An interactive row that is wider than its container wraps after each five
+ * stars, so ten stars take two rows of five on a phone. The display form does
+ * not wrap.
+ *
  * The display form draws a fractional score (an average of reviews is not a
  * whole number) by clipping a filled star over an empty one. It draws a whole
  * or an empty star as one glyph, so only the part star stacks two. The
@@ -347,6 +351,8 @@ export function Rating({
 	const clearing = clearable && preview !== null && preview === current
 
 	const stars = rangeKeys(count, 'star')
+
+	const fives = rangeKeys(Math.ceil(count / 5), 'five')
 
 	const rowClass = cn(k({ color }).base, k().group, className)
 
@@ -565,32 +571,39 @@ export function Rating({
 			onPointerLeave={composeEventHandlers(onPointerLeave, () => setPreviewed(null), ungated)}
 			onBlur={composeEventHandlers(onBlur, () => setTouched(), ungated)}
 		>
-			{stars.map((key, index) => {
-				const star = index + 1
+			{fives.map((five, set) => (
+				<span key={five} className={k().five}>
+					{stars.slice(set * 5, set * 5 + 5).map((key, index) => {
+						const star = set * 5 + index + 1
 
-				// A half step splits the star into two labels, one radio each. The
-				// start half comes first, so the native arrow keys walk the halves in
-				// order.
-				if (step === 0.5) {
-					return (
-						<span key={key} data-slot="rating-star" className={k({ step: 'half' }).cell}>
-							<span className={k().star}>
-								{choice(star - 0.5, { slot: 'rating-half', className: k({ side: 'start' }).half })}
+						// A half step splits the star into two labels, one radio each. The
+						// start half comes first, so the native arrow keys walk the halves in
+						// order.
+						if (step === 0.5) {
+							return (
+								<span key={key} data-slot="rating-star" className={k({ step: 'half' }).cell}>
+									<span className={k().star}>
+										{choice(star - 0.5, {
+											slot: 'rating-half',
+											className: k({ side: 'start' }).half,
+										})}
 
-								{choice(star, { slot: 'rating-half', className: k({ side: 'end' }).half })}
+										{choice(star, { slot: 'rating-half', className: k({ side: 'end' }).half })}
 
-								{glyphs(star)}
-							</span>
-						</span>
-					)
-				}
+										{glyphs(star)}
+									</span>
+								</span>
+							)
+						}
 
-				return choice(
-					star,
-					{ slot: 'rating-star', className: k({ step: 'whole' }).cell },
-					<span className={k().star}>{glyphs(star)}</span>,
-				)
-			})}
+						return choice(
+							star,
+							{ slot: 'rating-star', className: k({ step: 'whole' }).cell },
+							<span className={k().star}>{glyphs(star)}</span>,
+						)
+					})}
+				</span>
+			))}
 		</span>
 	)
 }
