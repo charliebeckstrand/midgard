@@ -14,6 +14,12 @@ describe('signInPath', () => {
 		expect(returnPath()).toBe(page)
 	})
 
+	it('keeps the page that the sign-in page already names', () => {
+		visit('/login?next=%2Fweek%2F3')
+
+		expect(signInPath()).toBe('/login?next=%2Fweek%2F3')
+	})
+
 	it('names no page for the home page', () => {
 		visit('/')
 
@@ -39,6 +45,8 @@ describe('returnPath', () => {
 		'/auth/oauth/github/start?link=1',
 		'/api/users',
 		'/x/../auth/logout',
+		'/login?next=%2Fusers',
+		'blob:https://app.example/api/users',
 	])('is the home page for %j', (next) => {
 		visit(`/login?${new URLSearchParams({ next })}`)
 

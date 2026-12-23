@@ -221,8 +221,9 @@ export function LoginPage({
 
 	const emailField = useRef<HTMLInputElement>(null)
 
-	// A replace, so that Back does not open the sign-in again.
-	const openApp = () => router.replace(returnPath())
+	// A full page load, because the router can still hold the redirect of the page to
+	// the sign-in. A replace, so that Back does not open the sign-in again.
+	const openApp = () => window.location.replace(returnPath())
 
 	// Runs `next` after a success, and gives the message of the gateway on a
 	// failure, or `undefined` after a success. The form stays disabled until the

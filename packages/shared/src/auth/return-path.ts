@@ -4,12 +4,16 @@
  */
 const NEXT = 'next'
 
-/** A path that the sign-in must not open: another site (`//host`), or a path of the gateway. */
-const REFUSED_PATH = /^\/(?:\/|(?:auth|api)(?:\/|$))/
+/**
+ * A path that the sign-in must not open: another site (`//host`), a path of the
+ * gateway, or the sign-in itself.
+ */
+const REFUSED_PATH = /^\/(?:\/|(?:auth|api|login)(?:\/|$))/
 
 /**
  * The address of the sign-in page that brings the user back to the current
- * page.
+ * page. On the sign-in page, that is the current address, which already names
+ * the page.
  *
  * @internal
  */
@@ -17,6 +21,8 @@ export function signInPath(): string {
 	const { pathname, search, hash } = window.location
 
 	const page = `${pathname}${search}${hash}`
+
+	if (pathname === '/login') return page
 
 	return page === '/' ? '/login' : `/login?${new URLSearchParams({ [NEXT]: page })}`
 }
@@ -26,7 +32,7 @@ export function signInPath(): string {
  *
  * @internal
  * @remarks
- * Anyone can write a link to `/login`, so only a page of this app passes. The
+ * Anyone can write a link to `/login`, so only a path to a page of this app passes. The
  * URL parser reads the value as the browser does, so a value such as
  * `/\example.com` gives its true origin.
  */
@@ -35,7 +41,7 @@ export function returnPath(): string {
 
 	const next = new URLSearchParams(search).get(NEXT)
 
-	if (next === null || !URL.canParse(next, origin)) return '/'
+	if (!next?.startsWith('/') || !URL.canParse(next, origin)) return '/'
 
 	const url = new URL(next, origin)
 
