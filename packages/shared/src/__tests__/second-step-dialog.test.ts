@@ -3,7 +3,7 @@ import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { LocaleProviderProps } from 'ui/providers/locale'
 import { LocaleProvider } from 'ui/providers/locale'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, inject, it, vi } from 'vitest'
 // The dialog loads this module when it opens. This import loads it before the wait starts.
 import '../auth/second-step'
 import { SecondStepDialog } from '../auth/second-step-dialog'
@@ -18,6 +18,9 @@ vi.mock('../auth/bifrost', () => ({
 
 // React asks for this flag before it lets `act` flush the work of a test.
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+
+// The budget of a wait, for the speed of the machine (`vitest.shared.mts`).
+const budget = { timeout: inject('asyncUtilTimeout') }
 
 let unmount = () => {}
 
@@ -70,7 +73,7 @@ async function openDialog() {
 		await act(async () => {})
 
 		expect(dialog()).not.toBeNull()
-	})
+	}, budget)
 
 	return { verified }
 }
@@ -90,6 +93,6 @@ describe('SecondStepDialog', () => {
 			await act(async () => {})
 
 			expect(dialog()).toBeNull()
-		})
+		}, budget)
 	})
 })
