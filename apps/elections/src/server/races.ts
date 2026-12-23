@@ -75,17 +75,39 @@ export function race(id: number): Promise<Race> {
 	return unwrap(cachedRace(id))
 }
 
+/**
+ * Reads one race of a state or a district from civicAPI and parses it. It sets
+ * no cache life, so the cache scope that calls it sets its own.
+ */
+async function readStateRace(id: number): Promise<Read<Race>> {
+	const read = await fetchRace(id)
+
+	if (!read.ok) return read
+
+	const raw = read.raw
+
+	const province = (raw as { province?: unknown } | null)?.province
+
+	const state = typeof province === 'string' ? stateOfKey(province.toLowerCase()) : undefined
+
+	if (state === undefined) throw new Error(`Race ${id} names no state of the US.`)
+
+	return { ok: true, value: readRace(id, raw, state.fips, atlasCountyNames) }
+}
+
 async function cachedNationalRace(
 	id: number,
 	runoffs: Readonly<Record<string, number>>,
 ): Promise<Read<NationalRace>> {
 	'use cache'
 
+	// Each runoff comes from civicAPI, not from the cache of the race, whose
+	// entry can be old already. This entry would then serve it after its time.
 	const [read, ...rounds] = await Promise.all([
 		fetchRace(id),
 		...Object.entries(runoffs).map(async ([key, raceId]) => ({
 			key,
-			read: await cachedRace(raceId),
+			read: await readStateRace(raceId),
 		})),
 	])
 
@@ -94,7 +116,7 @@ async function cachedNationalRace(
 	const held = new Map<string, Race>()
 
 	for (const round of rounds) {
-		if (!round.read.ok) return failed(round.read.message)
+		if (!round.read.ok) return failed(`${round.read.message} Race ${id} needs it for a runoff.`)
 
 		held.set(round.key, round.read.value)
 	}
@@ -109,21 +131,11 @@ async function cachedNationalRace(
 async function cachedRace(id: number): Promise<Read<Race>> {
 	'use cache'
 
-	const read = await fetchRace(id)
+	const read = await readStateRace(id)
 
 	if (!read.ok) return failed(read.message)
 
-	const raw = read.raw
+	countLife([read.value])
 
-	const province = (raw as { province?: unknown } | null)?.province
-
-	const state = typeof province === 'string' ? stateOfKey(province.toLowerCase()) : undefined
-
-	if (state === undefined) throw new Error(`Race ${id} names no state of the US.`)
-
-	const parsed = readRace(id, raw, state.fips, atlasCountyNames)
-
-	countLife([parsed])
-
-	return { ok: true, value: parsed }
+	return read
 }

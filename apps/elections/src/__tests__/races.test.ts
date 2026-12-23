@@ -56,6 +56,8 @@ describe('nationalRace', () => {
 		const read = await nationalRace(87524, { 'la-05': 192000 })
 
 		expect(read.regions.find((region) => region.key === 'la-05')?.raceId).toBe(192000)
+
+		expect(cacheLife).toHaveBeenCalledOnce()
 	})
 
 	// Without the runoff, the national race would show the first round as the result.
@@ -66,11 +68,13 @@ describe('nationalRace', () => {
 				: Response.json(house),
 		)
 
-		await expect(nationalRace(87524, { 'la-05': 192000 })).rejects.toThrow(
-			'civicAPI answered 503 for race 192000.',
-		)
+		const message = 'civicAPI answered 503 for race 192000. Race 87524 needs it for a runoff.'
 
-		expect(cacheLife.mock.calls.every(([life]) => life === 'seconds')).toBe(true)
+		await expect(nationalRace(87524, { 'la-05': 192000 })).rejects.toThrow(message)
+
+		expect(cacheLife).toHaveBeenCalledExactlyOnceWith('seconds')
+
+		expect(warn).toHaveBeenCalledExactlyOnceWith(message)
 	})
 
 	// A prerender leaves out an entry with a short life, so an outage of

@@ -88,6 +88,20 @@ describe('applyRunoffs', () => {
 		expect(readSeats(result)).toEqual({ Democratic: 252, Republican: 161, Independent: 1 })
 	})
 
+	it('keeps the parties most seats first when a seat changes the order', () => {
+		const tied: NationalRace = {
+			...national,
+			parties: national.parties.map((party) => ({ ...party, seats: 200 })),
+		}
+
+		expect(tied.parties.map((party) => party.party)).toEqual(['Democratic', 'Republican'])
+
+		expect(applyRunoffs(tied, runoffs).parties.map((party) => party.party)).toEqual([
+			'Republican',
+			'Democratic',
+		])
+	})
+
 	it('takes the newest update of the national race and its runoffs', () => {
 		expect(applyRunoffs({ ...national, updated: '2026-12-04T00:00:00Z' }, runoffs).updated).toBe(
 			runoff.updated,
