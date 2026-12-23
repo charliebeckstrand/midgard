@@ -40,9 +40,9 @@ export async function getSchedule(): Promise<Schedule> {
 }
 
 /**
- * The time that a week goes in play: an hour before the first kickoff of a game
- * that is still scheduled, or `undefined` when no game is. A kickoff that is not
- * a date does not count.
+ * The time that a week goes in play: an hour before the first kickoff of a
+ * scheduled game. It is `undefined` when no game is scheduled. A kickoff that is
+ * not a date does not count.
  */
 export function playStart(games: Game[]): number | undefined {
 	const kickoffs = games
