@@ -16,7 +16,7 @@ const TONES: readonly { value: Tone; label: string }[] = [
  * around the examples, so each skeleton on the page takes the tone, in a
  * `Reveal` fallback or not.
  */
-export function SkeletonTone({ children }: { children: ReactNode }) {
+export default function SkeletonTone({ children }: { children: ReactNode }) {
 	const [tone, setTone] = useState<Tone>('solid')
 
 	return (

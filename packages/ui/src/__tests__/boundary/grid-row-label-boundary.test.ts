@@ -14,7 +14,7 @@ const GRID_PAGES = path.join(srcDir, 'docs', 'pages', 'modules', 'grid')
 /** The path of each demo file under the grid pages, relative to them. */
 function demoFiles(): string[] {
 	return readdirSync(GRID_PAGES, { recursive: true, encoding: 'utf8' })
-		.filter((file) => file.endsWith('.tsx') && !file.endsWith('index.tsx'))
+		.filter((file) => file.endsWith('.tsx'))
 		.toSorted()
 }
 

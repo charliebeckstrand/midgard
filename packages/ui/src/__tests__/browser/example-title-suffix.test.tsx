@@ -1,25 +1,15 @@
 import { expect, it } from 'vitest'
-import { ExampleFrame } from '../../docs/kit/example/example.tsx'
+import { Frame } from '../../docs/kit/example/example.tsx'
 import { RemountButton } from '../../docs/kit/example/example-remount.tsx'
-import type { ExampleMeta } from '../../docs/plugin/examples.ts'
 import { getSlot, renderUI } from '../helpers'
-
-const META: ExampleMeta = {
-	title: 'Playground',
-	id: 'playground',
-	files: [],
-	code: () => new Promise(() => {}),
-}
+import { FRAME } from '../helpers/example-frame'
 
 // The Reset of a playground shows at the first pick, so it must not move the frame.
 it('keeps the place of the instance when the title gets a button', () => {
 	const frame = (shown: boolean) => (
-		<ExampleFrame
-			meta={META}
-			titleSuffix={shown && <RemountButton kind="reset" onRemount={() => {}} />}
-		>
+		<Frame {...FRAME} titleSuffix={shown && <RemountButton kind="reset" onRemount={() => {}} />}>
 			<span>Instance</span>
-		</ExampleFrame>
+		</Frame>
 	)
 
 	const { container, rerender } = renderUI(frame(false))

@@ -82,8 +82,10 @@ describe('collectEntries', () => {
 		// The first tab of Form has the name of the page, so it adds no word.
 		expect(words('/modules/form')).toBeUndefined()
 
-		// Each page with tabs, so a change to the form of `TABS` cannot drop the word.
-		const tabbed = findPages(DOCS).filter((page) => page.tabs.length > 0 && page.name !== 'Form')
+		// Each page with tabs, so none of them loses the word.
+		const tabbed = (await findPages(DOCS)).filter(
+			(page) => page.tabs.length > 0 && page.name !== 'Form',
+		)
 
 		expect(tabbed.filter((page) => !words(page.path)?.length).map((page) => page.path)).toEqual([])
 	})

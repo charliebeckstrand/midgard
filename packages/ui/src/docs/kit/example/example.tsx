@@ -1,9 +1,9 @@
 import { useComposedRefs } from 'motion/react'
 import type { FocusEvent, PointerEvent, ReactNode, Ref } from 'react'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { CodeBlock, primeCodeBlock } from 'ui/code'
+import { CodeBlock } from 'ui/code'
 import { Collapse, CollapsePanel, CollapseTrigger } from 'ui/collapse'
-import { cn, createContext, dataAttr } from 'ui/core'
+import { cn, dataAttr } from 'ui/core'
 import { Heading } from 'ui/heading'
 import { defineMessage, defineMessages, useIntl } from 'ui/primitives/intl'
 import { Flex } from 'ui/structure/flex'
@@ -21,20 +21,17 @@ import { holdTouchScroll } from '../../../primitives/touch/touch-axis-intent.ts'
 import type { TouchTap } from '../../../primitives/touch/use-touch-tap.ts'
 import { useTouchTap } from '../../../primitives/touch/use-touch-tap.ts'
 import { hannou, sen } from '../../../recipes/kiso/index.ts'
-import { getOrCompute } from '../../../utilities/get-or-compute.ts'
 import type { LazyModule } from '../../../utilities/lazy-module.ts'
-import { createLazyModule } from '../../../utilities/lazy-module.ts'
 import type { Size } from '../../../utilities/size.ts'
-import type { ExampleCode, ExampleMeta } from '../../plugin/examples.ts'
+import type { ExampleCode } from '../../plugin/examples.ts'
+import type { FrameBox, FrameOptions } from '../../plugin/page-source.ts'
 import { HashAnchor } from '../hash-anchor.tsx'
 import { exampleTitle } from '../names.ts'
 import { useLoadThenOpen } from '../use-load-then-open.ts'
+import { logsEachLoad } from './example-action-log.ts'
 import { ExampleActions } from './example-actions.tsx'
-import { ExampleIsland } from './example-island.tsx'
 import type { Remount } from './example-remount.tsx'
 import { RemountButton } from './example-remount.tsx'
-import type { ControlledBy } from './use-demo-controls.tsx'
-import { useDemoControls } from './use-demo-controls.tsx'
 import type { RemountState } from './use-remount.ts'
 import { useRemount } from './use-remount.ts'
 
@@ -82,40 +79,26 @@ const pixelsMessage = defineMessage<{ pixels: number }>({
 		'The width or the height of an example in pixels, which a screen reader speaks as the value of the handle that resizes the example, such as "640 pixels".',
 })
 
-function isExample(component: object): component is ExampleMeta {
-	return 'title' in component && 'code' in component
+/** The code of each example of a page, by its file. */
+export type Codes = { readonly [file: string]: ExampleCode }
+
+/** Where the code of an example comes from. */
+type CodeSource = {
+	/** The code of the page, as a chunk that loads once. */
+	code: LazyModule<Codes>
+	/** The file of the example, such as `with-icon`. */
+	file: string
+	/** Writes the code of the block. The default is the code of the file. */
+	print?: (code: ExampleCode) => string
 }
 
-/**
- * The {@link ExampleMeta} that the plugin adds to the default export of an
- * example module. It throws for any other component.
- */
-export function getMeta(component: { readonly name: string }): ExampleMeta {
-	if (!isExample(component)) {
-		throw new Error(`docs: ${component.name} is not the default export of an example in pages/`)
-	}
+/** The code of `file` in `codes`. */
+function getCode(codes: Codes, file: string): ExampleCode {
+	const code = codes[file]
 
-	return component
-}
+	if (!code) throw new Error(`docs: the page has no code of ${file}`)
 
-// The code of each example, as a chunk, by the loader of the example. Each
-// frame of an example shares the load, also a frame whose meta has another
-// title, as `ExampleState` gives. The examples of a folder share one code
-// module.
-const codeModules = new WeakMap<ExampleMeta['code'], LazyModule<ExampleCode>>()
-
-/** The code of the example of `meta`, as a chunk that loads once. */
-function getCodeModule(meta: ExampleMeta): LazyModule<ExampleCode> {
-	return getOrCompute(codeModules, meta.code, () =>
-		createLazyModule(() =>
-			meta.code().then((code) => {
-				// The markup from the build paints in the first frame of the block.
-				primeCodeBlock({ code: code.code, ...code.highlight })
-
-				return code
-			}),
-		),
-	)
+	return code
 }
 
 /**
@@ -155,14 +138,8 @@ function useShownCode(printed: string | null): string | null {
 	return ready ? printed : (held ?? printed)
 }
 
-function Code({
-	code,
-	print,
-}: {
-	code: ExampleCode | null
-	print?: (code: ExampleCode) => string
-}) {
-	const shown = useShownCode(code && (print ? print(code) : code.code))
+function Code({ code }: { code: string | null }) {
+	const shown = useShownCode(code)
 
 	if (shown === null) return null
 
@@ -176,12 +153,11 @@ function Code({
 
 /** "Show code" and the code of an example, under the instance. `triggerRef` gets the "Show code" button. */
 function ShowCode({
-	meta,
-	print,
+	code: lazy,
+	file,
+	print = ({ code }) => code,
 	triggerRef,
-}: {
-	meta: ExampleMeta
-	print?: (code: ExampleCode) => string
+}: CodeSource & {
 	triggerRef: Ref<HTMLButtonElement>
 }) {
 	const intl = useIntl()
@@ -190,23 +166,14 @@ function ShowCode({
 	// build highlights the file of the example. A field of a playground changes
 	// the code, so the worker highlights the changed code. A close shows no code,
 	// so it does not wait.
-	const ready = useStableEvent((code: ExampleCode, next: boolean | undefined) =>
-		next === false ? undefined : warmCodeBlock(print ? print(code) : code.code),
+	const ready = useStableEvent((codes: Codes, next: boolean | undefined) =>
+		next === false ? undefined : warmCodeBlock(print(getCode(codes, file))),
 	)
 
 	// The code module and the highlight of its code load in idle time, so "Show
 	// code" opens at once. They load before that when the reader points at
 	// "Show code" or focuses it, and "Show code" opens when both are ready.
-	const {
-		module: code,
-		open,
-		change,
-		warm,
-	} = useLoadThenOpen({
-		initial: false,
-		lazy: getCodeModule(meta),
-		ready,
-	})
+	const { module: codes, open, change, warm } = useLoadThenOpen({ initial: false, lazy, ready })
 
 	return (
 		<Collapse animate="slide" open={open} onOpenChange={(next) => change(() => next)}>
@@ -222,7 +189,7 @@ function ShowCode({
 				</CollapseTrigger>
 			</div>
 			<CollapsePanel>
-				<Code code={code} print={print} />
+				<Code code={codes && print(getCode(codes, file))} />
 			</CollapsePanel>
 		</Collapse>
 	)
@@ -435,82 +402,6 @@ function viewportCeiling(viewport: HTMLElement): number {
 	return Math.max(window.innerHeight, viewportFloor(viewport))
 }
 
-/**
- * The width of the instance box.
- *
- * - `content`: as wide as the instance, and at least 24rem.
- * - `column`: a form column of 24rem, or the width of a narrower frame, for
- *   fields that fill their container.
- * - `surface`: the width of the frame, for a surface of a page.
- * - `ratio`: the width of the frame, and the frame starts at half the column,
- *   for a surface that keeps an aspect ratio.
- */
-export type FrameBox = 'content' | 'column' | 'surface' | 'ratio'
-
-/** The props of an example frame that set the box of the instance. */
-export type FrameOptions = {
-	/**
-	 * Sets the width of the instance box.
-	 *
-	 * @defaultValue 'content'
-	 */
-	box?: FrameBox
-	/**
-	 * Sets the width that the frame starts at, as a CSS length, in place of the
-	 * start width of `box`. A drag sets the width as for each other frame, and the
-	 * frame does not become wider than the column.
-	 */
-	startWidth?: string
-	/**
-	 * Makes the instance area a viewport of 32rem in height, for an instance that
-	 * opens an overlay, a popover, or a toast. The instance is at the center of
-	 * the area, and the surfaces stay in the area. A drag on the bottom border of
-	 * the area sets the height of the viewport.
-	 */
-	viewport?: boolean
-	/**
-	 * Makes the instance the page of the viewport, for a layout such as
-	 * `SidebarLayout`. The instance fills the viewport with no padding, as a
-	 * layout fills a window. It has an effect only with `viewport`.
-	 */
-	page?: boolean
-	/**
-	 * Adds a button that mounts the instance again, in a header line over the
-	 * instance, so the example holds no button of its own for it. `reset` gives "Reset", for an
-	 * example that changes its state, such as a close, a delete, or an edit.
-	 * `replay` gives "Replay", for an example that animates when it mounts.
-	 */
-	remount?: Remount
-}
-
-// The frame options of a page. Each frame of the page uses them, and the props
-// of a frame override them.
-const [FrameDefaultsContext, useFrameDefaults] = createContext<FrameOptions>('FrameDefaults', {
-	default: {},
-})
-
-/**
- * Gives each example frame in `children` the same frame options. A page whose
- * component opens a portal, such as a dialog or a toast, gives `viewport` to
- * each of its frames in one place, so a new example of the page cannot leave it
- * out. A frame that sets an option overrides the default of the page. A tab of
- * the page can set more options: its `FrameDefaults` keeps each option of the
- * page that it does not set.
- *
- * @example
- * <FrameDefaults viewport>
- *   <ExamplePlayground of={DialogPlayground} api={api} />
- *   <Example of={WithForm} />
- * </FrameDefaults>
- */
-export function FrameDefaults({ children, ...options }: FrameOptions & { children: ReactNode }) {
-	return (
-		<FrameDefaultsContext value={{ ...useFrameDefaults(), ...options }}>
-			{children}
-		</FrameDefaultsContext>
-	)
-}
-
 // The classes of the instance box for each width. A box that is not the width
 // of the frame puts phrasing children on a row that wraps.
 const boxClasses: Record<FrameBox, string> = {
@@ -621,24 +512,27 @@ function FrameHeader({
 	)
 }
 
-type FrameProps = FrameOptions & {
-	meta: ExampleMeta
-	/**
-	 * The content at the end of the line of the title, such as the Reset of a
-	 * playground. The line has the height of the title with the content and
-	 * without it, so the frame does not move.
-	 */
-	titleSuffix?: ReactNode
-	/** The controls on a line under the title, such as the fields of a playground. */
-	actions?: ReactNode
-	/** Writes the code of the block. The block shows the code of the file when it is not given. */
-	print?: (code: ExampleCode) => string
-	/** Shows the Actions under the instance before the first call too, as a Controlled example does. */
-	showActions?: boolean
-	/** The controls that drive the instance, at the start of the header line over it. */
-	controls?: ReactNode
-	children: ReactNode
-}
+/** What the frame of an example shows, from its section (`plugin/page-model.ts`). */
+export type FrameProps = FrameOptions &
+	CodeSource & {
+		/** The id of the heading (`plugin/page-model.ts`). */
+		id: string
+		/** The English title. */
+		title: string
+		/** The files whose calls the Actions show (`plugin/page-model.ts`). */
+		files: readonly string[]
+		/**
+		 * The content at the end of the line of the title, such as the Reset of a
+		 * playground. The line has the height of the title with the content and
+		 * without it, so the frame does not move.
+		 */
+		titleSuffix?: ReactNode
+		/** The controls on a line under the title, such as the fields of a playground. */
+		actions?: ReactNode
+		/** The controls that drive the instance, at the start of the header line over it. */
+		controls?: ReactNode
+		children: ReactNode
+	}
 
 /**
  * The frame of an example: the title, the instance, and "Show code".
@@ -650,7 +544,7 @@ type FrameProps = FrameOptions & {
  * the demo (CONVENTIONS.md §13.15). With `remount`, the frame gives the one such
  * control that a reader needs: a button that mounts the instance again, in a
  * header line over the instance. The header also holds the controls of an
- * example that a reader drives (see {@link Example}), at its start. The
+ * example that a reader drives (`demo-controls.tsx`), at its start. The
  * header shows only while it has a control or a button. "Reset" puts an example back in its first state after a
  * close or a delete, and "Replay" plays the animation of an example again. The
  * button is not in the code of the example. Reset shows after the example
@@ -717,34 +611,30 @@ type FrameProps = FrameOptions & {
  * box that is as wide as its content, a long message or a row of tags makes
  * the box and thus the field wider. With `box="column"`, the box is a form
  * column of 24rem, and the full width of a narrower frame, so each field of a
- * page has the same width. A page of fields gives `box="column"` to each of
- * its frames with {@link FrameDefaults}.
- *
- * A {@link FrameDefaults} around the frame gives the options that the frame
- * does not set.
+ * page has the same width. A page of fields gives `box: 'column'` to each of
+ * its frames (`plugin/page-source.ts`).
  */
-export function Frame(props: FrameProps) {
-	const {
-		meta,
-		titleSuffix,
-		actions,
-		print,
-		showActions = false,
-		controls,
-		box = 'content',
-		startWidth,
-		viewport = false,
-		page = false,
-		remount,
-		children,
-	} = { ...useFrameDefaults(), ...props }
-
+export function Frame({
+	id,
+	title,
+	files,
+	code,
+	file,
+	print,
+	titleSuffix,
+	actions,
+	controls,
+	box = 'content',
+	startWidth,
+	viewport = false,
+	page = false,
+	remount,
+	children,
+}: FrameProps) {
 	// The frame stays at its start edge, and the drag moves its end edge.
 	const rtl = useIsRtl()
 
 	const intl = useIntl()
-
-	const title = exampleTitle(intl, meta.id, meta.title)
 
 	const widthResize = usePanelResize({
 		side: rtl ? 'right' : 'left',
@@ -790,7 +680,7 @@ export function Frame(props: FrameProps) {
 
 	const { size, readout } = useFrameReadout(area, { pressed, resizing }, keyFocus)
 
-	const remounter = useRemount(remount, meta.files, area)
+	const remounter = useRemount(remount, files, area)
 
 	const instance = <Fragment key={remounter.key}>{children}</Fragment>
 
@@ -808,8 +698,8 @@ export function Frame(props: FrameProps) {
 		<>
 			<Flex gap="md" direction="col" align="start">
 				<div className="relative w-full">
-					<Heading level={2} id={meta.id}>
-						<HashAnchor to={meta.id}>{title}</HashAnchor>
+					<Heading level={2} id={id}>
+						<HashAnchor to={id}>{exampleTitle(intl, id, title)}</HashAnchor>
 					</Heading>
 					{titleSuffix && (
 						<div className="absolute inset-y-0 end-0 flex items-center">{titleSuffix}</div>
@@ -881,8 +771,12 @@ export function Frame(props: FrameProps) {
 							</>
 						)}
 					</div>
-					<ExampleActions files={meta.files} always={showActions} returnFocusTo={showCodeRef} />
-					<ShowCode meta={meta} print={print} triggerRef={showCodeRef} />
+					<ExampleActions
+						files={files}
+						always={files.some(logsEachLoad)}
+						returnFocusTo={showCodeRef}
+					/>
+					<ShowCode code={code} file={file} print={print} triggerRef={showCodeRef} />
 				</div>
 				{/* A window splitter across the end border. It is the tab stop, and the
 				    arrow keys resize the frame, so a keyboard reader can resize it too
@@ -908,49 +802,5 @@ export function Frame(props: FrameProps) {
 				{readout && <FrameSize size={readout} />}
 			</div>
 		</>
-	)
-}
-
-/**
- * A {@link Frame} that hydrates on its own ({@link ExampleIsland}). A page
- * that wraps its example uses it, with the meta of the example ({@link getMeta}).
- */
-export function ExampleFrame(props: FrameProps) {
-	return (
-		<ExampleIsland>
-			<Frame {...props} />
-		</ExampleIsland>
-	)
-}
-
-/**
- * One static example: the default export of an example module, as it is.
- * "Show code" shows the file of the module.
- *
- * An example that a reader drives, such as a form that loads or a chart with
- * a legend at each edge, takes the value as a prop, and `controls` gives a
- * control for each such prop. The controls are in the header line over the
- * instance, and not in the code of the example (CONVENTIONS.md §13.15). A
- * boolean prop gets a switch. Each other prop gets a picker of its options.
- * The instance starts with the `start` of each control.
- *
- * @example
- * import Form from './form.tsx'
- *
- * <Example of={Form} controls={{ loading: { label: 'Loading', start: true } }} />
- */
-export function Example<P extends object>({
-	of: Of,
-	controls,
-	...options
-}: FrameOptions &
-	/** `controls` gives a control for each prop of the example, in the header line over the instance. */
-	ControlledBy<P>) {
-	const demo = useDemoControls(controls)
-
-	return (
-		<ExampleFrame meta={getMeta(Of)} {...options} controls={demo.nodes}>
-			<Of {...demo.values} />
-		</ExampleFrame>
 	)
 }

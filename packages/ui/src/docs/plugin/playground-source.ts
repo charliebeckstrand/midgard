@@ -4,6 +4,7 @@ import { Visitor } from 'vite'
 import { PARAMS } from '../kit/names.ts'
 import type { Literal } from './api.ts'
 import type { Insert } from './component-events.ts'
+import type { ExampleModule } from './examples.ts'
 
 // A playground is a plain example. Its file is the code that "Show code"
 // shows, and it takes no props for the docs. The plugin finds each place where
@@ -47,7 +48,7 @@ export type PlaygroundSource = {
 	/**
 	 * The component whose props the fields set: the element with the name of the
 	 * page, such as `Checkbox` for `checkbox`, else the first element. A page can
-	 * name another (`ExamplePlayground`).
+	 * name another (`FieldOptions` in `page-source.ts`).
 	 */
 	component: string
 	slots: Slots
@@ -56,7 +57,7 @@ export type PlaygroundSource = {
 	inserts: readonly Insert[]
 }
 
-/** The parameter that gives the edits to the live copy of a playground (`PlaygroundInstance`). */
+/** The parameter that gives the edits to the live copy of a playground (`kit/page.tsx`). */
 const EDITS = '__edits'
 
 /** The literal that `node` is, such as `'md'`, `-1`, or an attribute with no value, else `null`. */
@@ -152,15 +153,19 @@ function readUiNames(program: ESTree.Program): Set<string> {
 }
 
 /**
- * Reads the playground `playground`, the default export of the module `code`
- * at `file`. The folder of the module has the name of the page.
+ * Reads the playground that a module exports. The folder of the module has the
+ * name of the page.
  */
-export function readPlayground(
-	program: ESTree.Program,
-	code: string,
-	file: string,
-	playground: ESTree.Function,
-): PlaygroundSource {
+export function readPlayground({
+	file,
+	code,
+	program,
+	component: playground,
+}: ExampleModule): PlaygroundSource {
+	if (playground.type !== 'FunctionDeclaration') {
+		throw new Error(`${file}: a playground exports a function as its default export`)
+	}
+
 	const names = readUiNames(program)
 
 	const places = new Map<string, Place>()

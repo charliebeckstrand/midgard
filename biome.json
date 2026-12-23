@@ -410,6 +410,7 @@
 				"packages/ui/src/docs/app/routes/*.tsx",
 				"packages/ui/src/docs/app/entry.server.tsx",
 				"packages/ui/src/docs/pages/**/*.tsx",
+				"packages/ui/src/docs/pages/**/page.ts",
 				"packages/ui/scripts/intl/loader.ts",
 				"**/*.config.ts",
 				"**/*.d.ts"

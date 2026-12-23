@@ -1,9 +1,10 @@
 import { render } from '@testing-library/react'
 import { useRef } from 'react'
 import { describe, expect, it } from 'vitest'
+import { FRAME } from '../../__tests__/helpers/example-frame.ts'
 import { getSlot } from '../../__tests__/helpers/slot-queries.ts'
 import { IndexRail } from '../app/index-rail/index-rail.tsx'
-import { ExampleFrame } from '../kit/example/example.tsx'
+import { Frame } from '../kit/example/example.tsx'
 import type { PageLink } from '../plugin/pages.ts'
 
 // Under forced colors, a part of the docs that the reader sees only by its
@@ -34,16 +35,9 @@ describe('the docs under forced colors', () => {
 	// On a coarse pointer, the grip is the only resize control of an example.
 	it('paints the touch grip of an example in CanvasText', () => {
 		const { container } = render(
-			<ExampleFrame
-				meta={{
-					title: 'Basic',
-					id: 'basic',
-					files: ['basic.tsx'],
-					code: () => new Promise(() => {}),
-				}}
-			>
+			<Frame {...FRAME}>
 				<span>Instance</span>
-			</ExampleFrame>,
+			</Frame>,
 		)
 
 		// The splitter draws the grip as its `::after`.

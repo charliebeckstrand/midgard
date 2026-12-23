@@ -21,7 +21,7 @@ const read = (file: string) => readFileSync(path.join(CHAT_PAGES, file), 'utf8')
 /** The path of each demo file under the chat pages, relative to them. */
 function demoFiles(): string[] {
 	return readdirSync(CHAT_PAGES, { recursive: true, encoding: 'utf8' })
-		.filter((file) => file.endsWith('.tsx') && !file.endsWith('index.tsx'))
+		.filter((file) => file.endsWith('.tsx'))
 		.toSorted()
 }
 

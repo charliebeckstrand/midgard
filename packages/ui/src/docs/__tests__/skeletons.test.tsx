@@ -1,7 +1,7 @@
 import skeletons from 'virtual:docs/skeletons'
 import { describe, expect, it } from 'vitest'
 import { renderUI } from '../../__tests__/helpers/render-ui.tsx'
-import { isSkeletonBarrel } from '../plugin/skeletons.ts'
+import { findSkeletons, isSkeletonBarrel } from '../plugin/skeletons.ts'
 
 // The Skeleton page lists each skeleton of `virtual:docs/skeletons` and shows
 // the selected one with no props (`pages/primitives/skeleton/skeleton-variants.tsx`).
@@ -15,6 +15,9 @@ describe('virtual:docs/skeletons', () => {
 		expect(names).toContain('WysiwygSkeleton')
 
 		expect(names).toEqual(names.toSorted((a, b) => a.localeCompare(b, 'en')))
+
+		// The picker of the Skeleton page takes its options from `findSkeletons`.
+		expect(findSkeletons()).toEqual(names)
 	})
 
 	it.each(skeletons.map(({ name, component }) => [name, component] as const))(

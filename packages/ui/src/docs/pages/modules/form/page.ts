@@ -1,0 +1,20 @@
+import type { PageSource } from '../../../plugin/page-source.ts'
+
+export default {
+	box: 'column',
+	tabs: ['Form', 'Filters'],
+	examples: [
+		'validation',
+		'async-validation',
+		'error-summary',
+		'checkboxes',
+		'server-errors',
+		'form-error',
+		{
+			file: 'success-and-failure',
+			controls: { fail: { label: 'Simulate a server error', start: false } },
+		},
+		'unsaved-changes',
+		'controlled-values',
+	],
+} satisfies PageSource

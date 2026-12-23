@@ -6,6 +6,12 @@ declare module 'virtual:docs/api/*' {
 	export default api
 }
 
+declare module 'virtual:docs/page/*' {
+	const page: import('./plugin/page-model.ts').PageModel
+
+	export default page
+}
+
 declare module 'virtual:docs/pages' {
 	const pages: readonly import('./plugin/pages.ts').PageLink[]
 

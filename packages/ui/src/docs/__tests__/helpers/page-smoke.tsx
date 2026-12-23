@@ -52,7 +52,7 @@ import { restoreRootAfterCase } from './restore-root.ts'
 
 /** The module of each page and each tab, keyed by module path. */
 const modules = import.meta.glob<ComponentType>(
-	['../../pages/*/*/index.tsx', '../../pages/*/*/*/index.tsx'],
+	['../../pages/*/*/page.ts', '../../pages/*/*/*/page.ts'],
 	{ import: 'default' },
 )
 
@@ -67,11 +67,11 @@ const LOCALE = 'en-US'
  * to `pages/`, such as `modules/grid/sorting`.
  */
 export function toPath(folder: string): string {
-	return `../../pages/${folder}/index.tsx`
+	return `../../pages/${folder}/page.ts`
 }
 
 /** Each page of the docs, in the order of the sidebar. */
-export const docsPages: readonly Page[] = findPages(join(import.meta.dirname, '../..'))
+export const docsPages: readonly Page[] = await findPages(join(import.meta.dirname, '../..'))
 
 /** The pages of `modules/`. */
 const modulePages = docsPages.filter(({ folder }) => folder.startsWith('modules/'))

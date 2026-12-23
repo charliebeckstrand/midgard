@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect } from 'vitest'
 import { it } from '../../__tests__/helpers/fake-clock'
 import { stubAnimate } from '../../__tests__/helpers/stub-animate.ts'
-import { Example } from '../kit/example/index.ts'
 import AlertControlled from '../pages/components/alert/controlled.tsx'
 import BadgeRemovable from '../pages/components/badge/removable.tsx'
 import BannerControlled from '../pages/components/banner/controlled.tsx'
@@ -13,6 +12,7 @@ import StepperWithContentPanels from '../pages/components/stepper/with-content-p
 import TextareaWithActions from '../pages/components/textarea/with-actions.tsx'
 import DashboardBuildAndSave from '../pages/modules/dashboard/build-and-save.tsx'
 import { markHosts } from '../pages/primitives/mark/components.tsx'
+import { ExamplePage } from './helpers/example-page.tsx'
 
 // An example that removes, replaces, or disables the control that has the focus
 // gives the focus to another control. Otherwise the focus falls to the body, and
@@ -31,10 +31,10 @@ describe('demo focus', () => {
 	// the example back in its first state and hides, so the focus goes back to
 	// the close button.
 	it.each([
-		['Alert', AlertControlled],
-		['Banner', BannerControlled],
-	])('moves the focus between the close button and Reset of the %s example', async (_, Demo) => {
-		render(<Example of={Demo} remount="reset" />)
+		['alert', AlertControlled],
+		['banner', BannerControlled],
+	])('moves the focus between the close button and Reset of the %s example', async (name, Demo) => {
+		render(<ExamplePage of={Demo} files={[`components/${name}/controlled.tsx`]} remount="reset" />)
 
 		// Reset shows only after the example changes its state.
 		expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull()
@@ -74,7 +74,13 @@ describe('demo focus', () => {
 		// The hold button runs no animation under the fake clock (`hold-button.test.tsx`).
 		stubAnimate()
 
-		render(<Example of={HoldButtonDestructive} remount="reset" />)
+		render(
+			<ExamplePage
+				of={HoldButtonDestructive}
+				files={['components/hold-button/destructive.tsx']}
+				remount="reset"
+			/>,
+		)
 
 		const hold = screen.getByRole('button', { name: 'Hold to delete' })
 
@@ -98,7 +104,13 @@ describe('demo focus', () => {
 	// The example moves the focus to the next chip, or else to the chip before.
 	// The last removal leaves no chip, so the frame gives the focus to Reset.
 	it('moves the focus between the chips and Reset of the Removable example', async () => {
-		render(<Example of={BadgeRemovable} remount="reset" />)
+		render(
+			<ExamplePage
+				of={BadgeRemovable}
+				files={['components/badge/removable.tsx']}
+				remount="reset"
+			/>,
+		)
 
 		// A focus of the remove button sets state in the chip, so each press goes in `act`.
 		act(() => press(screen.getByRole('button', { name: 'Remove Research' })))

@@ -28,10 +28,10 @@ function trimSlash(path: string): string {
 }
 
 /**
- * The tabs of a page. A page gives `tabs` from its `TABS` constant.
+ * The tabs of a page, from the `tabs` of its `page.ts`.
  * The first tab is at the path of the page and shows
  * `children`. Each other tab is a route one part down the path, from the
- * folder of its slug, such as `sorting/index.tsx` for `/grid/sorting`. So a
+ * folder of its slug, such as `sorting/page.ts` for `/grid/sorting`. So a
  * reload, a link, and the back button keep the tab, and the build renders each
  * tab to its own HTML file. The code of a tab loads when the reader points at
  * the tab or focuses it. A tab opens as a link of the docs does: its route
@@ -51,23 +51,11 @@ export function PageTabs({ tabs, children }: { tabs: readonly string[]; children
 
 	const { pathname } = useLocation()
 
-	const [first = '', ...others] = tabs
+	const [first = ''] = tabs
 
 	const home = toSlug(first)
 
-	// Each tab but the first is a folder. The prerender renders each page, so a
-	// tab with no folder, or a folder with no tab, fails the build.
-	const slugs = others.map(toSlug).toSorted()
-
 	const link = pages.find((entry) => entry.path === page)
-
-	const folders = link?.tabs ?? []
-
-	if (slugs.join() !== folders.join()) {
-		throw new Error(
-			`docs: the tabs of ${page} (${slugs.join()}) are not its folders (${folders.join()})`,
-		)
-	}
 
 	const current = trimSlash(pathname).slice(page.length + 1) || home
 

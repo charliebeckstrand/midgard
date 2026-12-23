@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { Example } from '../kit/example/index.ts'
 import Components from '../pages/primitives/mark/components.tsx'
 import Form from '../pages/primitives/skeleton/form.tsx'
 import type { LocalePreset } from '../pages/providers/locale/switch-locales.tsx'
 import SwitchLocales from '../pages/providers/locale/switch-locales.tsx'
+import { ExamplePage } from './helpers/example-page.tsx'
 
 const header = (container: HTMLElement) => {
 	const slot = container.querySelector<HTMLElement>('[data-slot="example-header"]')
@@ -25,7 +25,7 @@ const instance = (container: HTMLElement) => {
 describe('Example controls', () => {
 	it('starts a switch at its start value, and a toggle reaches the prop', () => {
 		const { container } = render(
-			<Example of={Form} controls={{ loading: { label: 'Loading', start: true } }} />,
+			<ExamplePage of={Form} controls={{ loading: { label: 'Loading', start: true } }} />,
 		)
 
 		// The header holds the control, and the instance does not.
@@ -55,7 +55,7 @@ describe('Example controls', () => {
 		const jp: LocalePreset = { locale: 'ja-JP', currency: 'JPY' }
 
 		const { container } = render(
-			<Example
+			<ExamplePage
 				of={SwitchLocales}
 				controls={{
 					preset: {
@@ -89,7 +89,7 @@ describe('Example controls', () => {
 		const us: LocalePreset = { locale: 'en-US', currency: 'USD' }
 
 		const { container } = render(
-			<Example
+			<ExamplePage
 				of={SwitchLocales}
 				controls={{
 					preset: {
@@ -112,9 +112,29 @@ describe('Example controls', () => {
 		expect(within(option).getByText('Deutsch')).toHaveAttribute('lang', 'de')
 	})
 
+	it('keeps the value of a control when the reader changes another one', () => {
+		const Values = (values: { first: boolean; second: boolean }) => <p>{JSON.stringify(values)}</p>
+
+		const { container } = render(
+			<ExamplePage
+				of={Values}
+				controls={{
+					first: { label: 'First', start: false },
+					second: { label: 'Second', start: false },
+				}}
+			/>,
+		)
+
+		fireEvent.click(within(header(container)).getByRole('switch', { name: 'First' }))
+
+		fireEvent.click(within(header(container)).getByRole('switch', { name: 'Second' }))
+
+		expect(instance(container)).toHaveTextContent('{"first":true,"second":true}')
+	})
+
 	it('puts the controls on one line each on a phone, and on one row with space between from sm', () => {
 		const { container } = render(
-			<Example
+			<ExamplePage
 				of={Components}
 				remount="replay"
 				controls={{

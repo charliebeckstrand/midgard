@@ -1,3 +1,4 @@
+import model from 'virtual:docs/page/primitives/mark'
 import { describe, expect, it } from 'vitest'
 import { renderUI } from '../../__tests__/helpers/render-ui.tsx'
 import { markHosts } from '../pages/primitives/mark/components.tsx'
@@ -13,6 +14,12 @@ const MARK = [
 ].join(', ')
 
 describe('markHosts', () => {
+	it('are the options of the picker of the page', () => {
+		const options = model.sections[0]?.controls?.component?.options
+
+		expect(options?.map(({ value }) => value)).toEqual(markHosts.map(({ name }) => name))
+	})
+
 	it.each(markHosts.map(({ name, component }) => [name, component] as const))(
 		'shows the mark of the active item of %s',
 		(_, Host) => {

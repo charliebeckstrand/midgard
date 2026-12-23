@@ -14,7 +14,7 @@ function directoryNames(dir: string): string[] {
 
 /**
  * Guards the coverage of the docs. A unit in `src/<section>/<name>/` has a
- * page at `src/docs/pages/<section>/<name>/index.tsx`. The docs app finds its
+ * page at `src/docs/pages/<section>/<name>/page.ts`. The docs app finds its
  * pages by glob (`findPages`), so a unit with no page is not in the docs, and
  * no other check tells you.
  *
@@ -30,7 +30,7 @@ describe('page coverage', () => {
 
 			expect(units.length, `no directories found under src/${section}`).toBeGreaterThan(0)
 
-			const missing = units.filter((name) => !existsSync(join(PAGES, section, name, 'index.tsx')))
+			const missing = units.filter((name) => !existsSync(join(PAGES, section, name, 'page.ts')))
 
 			expect(missing, `units with no page (add one under src/docs/pages/${section}/)`).toEqual([])
 		},

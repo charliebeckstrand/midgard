@@ -1,17 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { ExampleFrame } from '../../docs/kit/example/example.tsx'
-import type { ExampleMeta } from '../../docs/plugin/examples.ts'
+import { Frame } from '../../docs/kit/example/example.tsx'
 import { getSlot, present, renderUI, screen } from '../helpers'
+import { FRAME } from '../helpers/example-frame'
 import { nextPaint } from '../helpers/frames'
 import { holdDir } from './helpers/root-state'
-
-const META: ExampleMeta = {
-	title: 'Basic',
-	id: 'basic',
-	files: ['basic.tsx'],
-	code: () => new Promise(() => {}),
-}
 
 /**
  * The frame of a docs example has a window splitter on its end border, so a
@@ -22,7 +15,7 @@ const META: ExampleMeta = {
  * Rides the real browser because the direction comes from the computed
  * `direction`, and the size comes from the layout.
  */
-describe('ExampleFrame resize keys (real browser)', () => {
+describe('Frame resize keys (real browser)', () => {
 	for (const dir of ['ltr', 'rtl'] as const) {
 		const shrink = dir === 'ltr' ? '{ArrowLeft}' : '{ArrowRight}'
 
@@ -33,9 +26,9 @@ describe('ExampleFrame resize keys (real browser)', () => {
 
 			const { container } = renderUI(
 				<div style={{ width: 800 }}>
-					<ExampleFrame meta={META}>
+					<Frame {...FRAME}>
 						<span>Instance</span>
-					</ExampleFrame>
+					</Frame>
 				</div>,
 			)
 
@@ -63,9 +56,9 @@ describe('ExampleFrame resize keys (real browser)', () => {
 
 	it('puts the width splitter after the content in the Tab order', async () => {
 		renderUI(
-			<ExampleFrame meta={META}>
+			<Frame {...FRAME}>
 				<button type="button">Instance</button>
-			</ExampleFrame>,
+			</Frame>,
 		)
 
 		await nextPaint()
@@ -84,9 +77,9 @@ describe('ExampleFrame resize keys (real browser)', () => {
 	it('gives the width in pixels as the value text, and shows the size, while the splitter has the keyboard focus', async () => {
 		const { container } = renderUI(
 			<div style={{ width: 800 }}>
-				<ExampleFrame meta={META}>
+				<Frame {...FRAME}>
 					<button type="button">Instance</button>
-				</ExampleFrame>
+				</Frame>
 			</div>,
 		)
 
@@ -126,9 +119,9 @@ describe('ExampleFrame resize keys (real browser)', () => {
 	it('focuses the width splitter on a press, so the arrow keys resize the frame after it', async () => {
 		const { container } = renderUI(
 			<div style={{ width: 800 }}>
-				<ExampleFrame meta={META}>
+				<Frame {...FRAME}>
 					<button type="button">Instance</button>
-				</ExampleFrame>
+				</Frame>
 			</div>,
 		)
 

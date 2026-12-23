@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { isSourceFile, stripSourceComments, walkSource } from '../../../scripts/source/walk'
 import { srcDir, srcRelative } from '../helpers/walk-source'
 
-// The docs frame gives each child of an example one instance box (`Example`).
+// The docs frame gives each child of an example one instance box (`Frame`).
 // The box sets the width of the component, so an example sets no width on the
 // component that it shows. A width in an example makes the same component show
 // at two widths on one page, which is the defect that the box removes.

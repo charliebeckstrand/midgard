@@ -66,13 +66,14 @@ Each language that a fence names is in the Shiki set (`shiki-set-boundary.test.t
 
 13.14 A component page lists the Playground first, then the features, then the states, and the API table last.
 The states come in this order: Controlled, Disabled, a disabled part, Read-only, Validation, In a form.
-A state example is the playground instance with the state and nothing more; Controlled shows in `ExampleControlled`, and Disabled and Read-only in `ExampleState`.
+A state example is the playground instance with the state and nothing more.
+The docs plugin adds each state that the component takes, and a page that leaves out an example does not build (`page-model.ts`).
 A component page shows no Skeleton and no Glass example.
-`demo-order-boundary.test.ts` and `state-presence-boundary.test.ts` hold the rules.
+`demo-order-boundary.test.ts` holds the order in `page.ts` and the form of the state examples.
 
 13.15 An example shows one case of one feature, at fixed props, with no control whose only job is to drive the demo.
 It shows one instance at the default size and variant, not a row of each size or each variant.
 A prop that the Playground covers gets no example of its own; a prop that no Playground reaches keeps its example.
-A value that the reader must drive goes in the `controls` of `Example`, and the frame gives Reset and Replay (`demo-remount-boundary.test.ts`).
+A value that the reader must drive goes in the `controls` of the example in `page.ts`, and the frame gives Reset and Replay (`demo-remount-boundary.test.ts`).
 
 13.16 A chart in a chat demo that keeps its aspect ratio is in a `ResizablePanel` (`chat-chart-frame-boundary.test.ts`).

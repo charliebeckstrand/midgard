@@ -1,7 +1,10 @@
-import { globSync, readFileSync } from 'node:fs'
+import { globSync } from 'node:fs'
 import path from 'node:path'
 import { normalizePath } from 'vite'
+import { capitalizeFirst } from '../../utilities/capitalize-first.ts'
+import { toSlug } from '../kit/names.ts'
 import { LOCALE } from './api.ts'
+import { readPageFolder } from './page-model.ts'
 
 /** A page of the docs, as the sidebar and the header show it. */
 export type PageLink = {
@@ -19,12 +22,16 @@ export type PageLink = {
 export type Page = PageLink & {
 	/** The folder of the page, relative to `pages/`, such as `modules/grid`. */
 	folder: string
+	/** The barrel of its API reference, such as `components/button`. */
+	barrel: string | undefined
+	/** The name of its first tab, which is at the path of the page. */
+	home: string | undefined
 }
 
 /**
  * The folder of a page and the folder of each of its tabs, relative to
  * `pages/`, such as `modules/grid` and `modules/grid/sorting`. Each folder
- * holds the `index.tsx` of one route.
+ * holds the `page.ts` of one route.
  */
 export function routeFolders(page: Page): string[] {
 	return [page.folder, ...page.tabs.map((tab) => `${page.folder}/${tab}`)]
@@ -33,62 +40,64 @@ export function routeFolders(page: Page): string[] {
 // The folder of the components. Its pages have no folder in their path.
 const COMPONENTS = 'components'
 
-// The default export of a page, such as `export default function ButtonPage`.
-const PAGE = /^export default function (\w+)Page\(/m
+/** The name of the page in `folder`: `date-picker` gives `DatePicker`. */
+function toName(folder: string): string {
+	return folder.split('-').map(capitalizeFirst).join('')
+}
 
-/**
- * The name of the page in `file`: the name of its default export, less
- * `Page`. The name of a folder has no case, so `UIPage` gives `UI` where the
- * folder `ui` gives only `Ui`.
- */
-function readName(file: string): string {
-	const name = PAGE.exec(readFileSync(file, 'utf8'))?.[1]
+/** The folder of each `page.ts` that `pattern` finds in `pages`, in name order. */
+function findFolders(pages: string, pattern: string): string[] {
+	return globSync(`${pattern}/page.ts`, { cwd: pages })
+		.map((file) => normalizePath(path.dirname(file)))
+		.toSorted()
+}
 
-	if (!name) throw new Error(`docs: ${file} has no default export \`<Name>Page\``)
+/** Reads the page in `folder`. It throws when the tabs of the page are not its folders. */
+async function readPage(pages: string, folder: string): Promise<Page> {
+	const [category = '', name = ''] = folder.split('/')
 
-	return name
+	const { source, barrel } = await readPageFolder(pages, folder)
+
+	const [home, ...others] = source.tabs ?? []
+
+	const tabs = findFolders(pages, `${folder}/*`).map((tab) => path.basename(tab))
+
+	const slugs = others.map(toSlug).toSorted()
+
+	if (slugs.join() !== tabs.join()) {
+		throw new Error(`docs: the tabs of ${folder} (${slugs}) are not its folders (${tabs})`)
+	}
+
+	return {
+		path: category === COMPONENTS ? `/${name}` : `/${folder}`,
+		name: source.name ?? toName(name),
+		category,
+		tabs,
+		folder,
+		barrel,
+		home,
+	}
 }
 
 /**
  * Finds the pages in `pages/` of the docs at `docs`. A page is the
- * `index.tsx` of a folder in a section folder, such as
- * `pages/components/button/index.tsx`. A component page is at `/<name>`, and
- * another page is at `/<section>/<name>`. The `index.tsx` of a folder in a
+ * `page.ts` of a folder in a section folder, such as
+ * `pages/components/button/page.ts`. A component page is at `/<name>`, and
+ * another page is at `/<section>/<name>`. The `page.ts` of a folder in a
  * page folder is a tab of the page, one more part down the path.
  */
-export function findPages(docs: string): Page[] {
+export async function findPages(docs: string): Promise<Page[]> {
 	const pages = path.join(docs, 'pages')
 
-	return globSync('*/*/index.tsx', { cwd: pages })
-		.map((file) => {
-			const folder = normalizePath(path.dirname(file))
+	const found = await Promise.all(
+		findFolders(pages, '*/*').map((folder) => readPage(pages, folder)),
+	)
 
-			const [category = '', name = ''] = folder.split('/')
-
-			const tabs = globSync('*/index.tsx', { cwd: path.join(pages, folder) })
-
-			return {
-				path: category === COMPONENTS ? `/${name}` : `/${folder}`,
-				name: readName(path.join(pages, file)),
-				category,
-				folder,
-				tabs: tabs.map((tab) => path.dirname(tab)).toSorted(),
-			}
-		})
-		.toSorted(
-			// The components first, and then each other section in name order.
-			(a, b) =>
-				Number(a.category !== COMPONENTS) - Number(b.category !== COMPONENTS) ||
-				a.category.localeCompare(b.category, LOCALE) ||
-				a.name.localeCompare(b.name, LOCALE),
-		)
-}
-
-/** The `index.tsx` of each page and of each tab in `docs/pages`, as absolute paths. */
-export function findRouteFiles(docs: string): string[] {
-	const pages = path.join(docs, 'pages')
-
-	return findPages(docs)
-		.flatMap(routeFolders)
-		.map((folder) => path.join(pages, folder, 'index.tsx'))
+	return found.toSorted(
+		// The components first, and then each other section in name order.
+		(a, b) =>
+			Number(a.category !== COMPONENTS) - Number(b.category !== COMPONENTS) ||
+			a.category.localeCompare(b.category, LOCALE) ||
+			a.name.localeCompare(b.name, LOCALE),
+	)
 }

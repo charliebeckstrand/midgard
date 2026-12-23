@@ -12,13 +12,13 @@ import { findPages } from '../plugin/pages.ts'
 // or a tab matches only in its own case, so `/Button` shows the not-found page.
 export default [
 	layout('routes/page.tsx', [
-		...findPages(path.join(import.meta.dirname, '..')).map((page) =>
+		...(await findPages(path.join(import.meta.dirname, '..'))).map((page) =>
 			route(
 				page.path.slice(1),
-				`../pages/${page.folder}/index.tsx`,
+				`../pages/${page.folder}/page.ts`,
 				{ id: page.path, caseSensitive: true },
 				page.tabs.map((tab) =>
-					route(tab, `../pages/${page.folder}/${tab}/index.tsx`, { caseSensitive: true }),
+					route(tab, `../pages/${page.folder}/${tab}/page.ts`, { caseSensitive: true }),
 				),
 			),
 		),

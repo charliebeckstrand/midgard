@@ -1,16 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { ExampleFrame } from '../../docs/kit/example/example.tsx'
-import type { ExampleMeta } from '../../docs/plugin/examples.ts'
+import { Frame } from '../../docs/kit/example/example.tsx'
 import { getSlot, present, renderUI, waitFor } from '../helpers'
+import { FRAME } from '../helpers/example-frame'
 import { frames, nextPaint } from '../helpers/frames'
-
-const META: ExampleMeta = {
-	title: 'Basic',
-	id: 'basic',
-	files: ['basic.tsx'],
-	code: () => new Promise(() => {}),
-}
 
 /** A primary mouse pointer at `x`, `y`, as the drag of a frame reads it. */
 function mousePointer(type: string, x: number, y: number): PointerEvent {
@@ -57,9 +50,9 @@ function sizeReadout(container: HTMLElement): Element | null {
 function renderFrame(viewport = false, width = 800) {
 	const { container } = renderUI(
 		<div style={{ width }}>
-			<ExampleFrame meta={META} viewport={viewport}>
+			<Frame {...FRAME} viewport={viewport}>
 				<span>Instance</span>
-			</ExampleFrame>
+			</Frame>
 		</div>,
 	)
 
@@ -77,7 +70,7 @@ function renderFrame(viewport = false, width = 800) {
  * click comes from real mouse input. The double tap of a touch screen is in
  * `browser/coarse/example-resize-pointer.test.tsx`.
  */
-describe('ExampleFrame resize pointer (real browser)', () => {
+describe('Frame resize pointer (real browser)', () => {
 	it('puts the frame back at its default width on a double click of the width splitter', async () => {
 		const { container, frame } = renderFrame()
 
