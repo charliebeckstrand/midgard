@@ -39,8 +39,8 @@ const readSession = cache(async (): Promise<Session | undefined> => {
  * Returns the current {@link Session}, or `undefined` when no session exists.
  *
  * @remarks
- * A session that waits for its second step also gives `undefined`, because the
- * gateway gives it no data. {@link getPendingSession} gives that session.
+ * A session that waits for its second step also gives `undefined`, because
+ * its sign-in is not complete. {@link getPendingSession} gives that session.
  *
  * For Server Components and route handlers. It reads the session through
  * {@link bifrost}. React `cache` wraps the read, so repeat calls in one request hit the
