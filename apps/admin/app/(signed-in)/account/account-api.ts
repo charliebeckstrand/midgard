@@ -26,8 +26,8 @@ export async function fetchPasskeys(signal?: AbortSignal): Promise<Passkey[]> {
  * and the gateway checks the result. The gateway accepts a change only within
  * ten minutes of the sign-in.
  *
- * When the user or the browser stops the ceremony, the browser gives one
- * technical error for both, so the function throws a message for the reader.
+ * The errors of the ceremony are technical. The function throws one message for
+ * the reader in their place, as the passkey sign-in does.
  */
 export async function addPasskey(): Promise<Passkey> {
 	const options = await unwrap(bifrost.POST('/auth/passkeys/options'))
