@@ -213,14 +213,20 @@ describe('SecondStep emailed code', () => {
 		)
 	})
 
-	it('shows why the code did not go out', async () => {
-		stubSend({ status: 500 })
+	it.each([
+		['the gateway fails', () => stubSend({ status: 500 })],
+		[
+			'the connection is lost',
+			() => vi.mocked(bifrost.POST).mockReset().mockRejectedValue(new TypeError('Failed to fetch')),
+		],
+	])('shows that the code did not go out when %s', async (_, failSend) => {
+		failSend()
 
 		await renderStep(['email'])
 
 		expect(alert()?.textContent).toContain('The code was not sent. Try again.')
 
-		// No code is in the inbox, so the form does not say that one is.
+		// The form does not say that a code went out.
 		expect(host.querySelector('[role="status"]')?.textContent).toBe('')
 
 		stubSend({ status: 204 })

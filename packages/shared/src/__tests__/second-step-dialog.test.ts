@@ -87,6 +87,11 @@ describe('SecondStepDialog', () => {
 
 		expect(await verified).toBe(false)
 
-		expect(dialog()).toBeNull()
+		// The dialog leaves the page at the end of its exit.
+		await vi.waitFor(async () => {
+			await act(async () => {})
+
+			expect(dialog()).toBeNull()
+		})
 	})
 })

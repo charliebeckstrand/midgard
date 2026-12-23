@@ -110,7 +110,7 @@ const expire = () => window.location.assign('/login?expired=true')
  * mounts. The gateway sends at most one code a minute. A form that mounts again
  * in that minute, such as after a reload, keeps the code that is in the inbox.
  * The text over the field is a live region, so it announces a new code. It is
- * empty after a send that fails, because no code is in the inbox.
+ * empty after a send that fails, because the inbox can have no code that works.
  *
  * A switch between the kinds of code clears the field and keeps the form on
  * the page. Thus a dismissal of the error alert can return the focus to the
