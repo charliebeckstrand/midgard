@@ -56,6 +56,14 @@ export type Race = {
 	counties: CountyResult[]
 }
 
+/** The first round of a race that a runoff decides. */
+export type FirstRound = {
+	/** The day of the round, where civicAPI gives it, such as `November 3`. */
+	day: DateText | null
+	/** The candidates, most votes first. */
+	candidates: Candidate[]
+}
+
 /** One region of a national race: a state, or a district such as `ga-06`. */
 export type RegionRace = {
 	/** The key of the region, such as `ga` or `ga-06`. */
@@ -66,6 +74,8 @@ export type RegionRace = {
 	reporting: number
 	/** The candidates, most votes first. */
 	candidates: Candidate[]
+	/** The first round, for a region whose result is from a runoff, or `null`. */
+	firstRound: FirstRound | null
 }
 
 /** The seats of one party in a chamber. */
@@ -82,6 +92,8 @@ export type PartySeats = {
 export type NationalRace = {
 	id: number
 	name: string
+	/** The election day, where civicAPI gives it, such as `November 3`. */
+	day: DateText | null
 	reporting: number
 	updated: string
 	/** The seats of each party that holds one, most seats first. */

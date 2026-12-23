@@ -13,9 +13,11 @@ import type { Election } from '../elections/registry'
 import { findContest, findElection } from '../elections/registry'
 import { readNationalRace, readRace } from '../server/civic-race'
 import { atlasCountyNames } from '../server/county-names'
+import { applyRunoffs } from '../server/runoffs'
 import { readEntries } from '../utilities/results'
 import gaSenate from './fixtures/ga-senate.json'
 import house from './fixtures/house.json'
+import runoff from './fixtures/la-05-runoff.json'
 import senate from './fixtures/senate.json'
 
 // A press on Search races loads the search panel (`race-search.tsx`), which
@@ -50,9 +52,15 @@ const houseContest = findContest(midterms, 'house')
 
 if (houseContest === undefined) throw new Error('The registry has no 2026 House.')
 
+/** The House, with the runoff of the Louisiana 5th District. */
+const houseRace = applyRunoffs(
+	readNationalRace(87524, house),
+	new Map([['la-05', readRace(192000, runoff, '22', atlasCountyNames)]]),
+)
+
 const races = [
 	{ contest, entries: readEntries(contest, readNationalRace(87528, senate)) },
-	{ contest: houseContest, entries: readEntries(houseContest, readNationalRace(87524, house)) },
+	{ contest: houseContest, entries: readEntries(houseContest, houseRace) },
 ]
 
 /** The Georgia Senate race, as the page seeds it. */
@@ -298,6 +306,32 @@ describe('ElectionDrawer', () => {
 		expect(screen.getByRole('link', { name: 'Georgia' })).toBeInTheDocument()
 
 		expect(screen.queryByRole('link', { name: 'Senate' })).toBeNull()
+	})
+
+	it('shows a runoff with its first round closed under the facts', () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=la&office=house&district=05')
+
+		render(drawer(new QueryClient(), null))
+
+		expect(screen.getByText('Runoff')).toBeInTheDocument()
+
+		expect(screen.getByText('Gabe Firment')).toBeInTheDocument()
+
+		expect(screen.queryByText('Misti Cordell')).toBeNull()
+
+		fireEvent.click(screen.getByRole('button', { name: 'First round, November 3' }))
+
+		expect(screen.getByText('Misti Cordell')).toBeInTheDocument()
+	})
+
+	it('shows no first round on a race with no runoff', () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate')
+
+		render(drawer(new QueryClient()))
+
+		expect(screen.queryByText('Runoff')).toBeNull()
+
+		expect(screen.queryByRole('button', { name: /^First round/ })).toBeNull()
 	})
 
 	it('tells a screen reader when the district search matches nothing', () => {

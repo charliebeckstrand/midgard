@@ -6,6 +6,7 @@ import { stateOfKey } from '../elections/us-states'
 import type {
 	Candidate,
 	CountyResult,
+	FirstRound,
 	NationalRace,
 	PartySeats,
 	PartySlot,
@@ -31,6 +32,8 @@ export type RaceEntry = {
 	reporting: number
 	/** The candidates, most votes first. */
 	candidates: Candidate[]
+	/** The first round, for a race that a runoff decides, or `null`. */
+	firstRound: FirstRound | null
 	called: boolean
 	/** The lead in points, or `null` for an unopposed race. */
 	lead: number | null
@@ -64,6 +67,7 @@ function readEntry(contest: Contest, region: RegionRace): RaceEntry {
 		raceId: region.raceId,
 		reporting: region.reporting,
 		candidates: region.candidates,
+		firstRound: region.firstRound,
 		called: isCalled(region.candidates),
 		lead: lead(region.candidates),
 	}
@@ -104,15 +108,22 @@ export function matchesWords(texts: readonly string[], query: string): boolean {
 }
 
 /**
+ * The names of the candidates of a race, the leaders first. A race that a
+ * runoff decides also gives each candidate of only its first round.
+ */
+export function candidateNames(entry: RaceEntry): string[] {
+	const candidates = [...entry.candidates, ...(entry.firstRound?.candidates ?? [])]
+
+	return [...new Set(candidates.map((candidate) => candidate.name))]
+}
+
+/**
  * Whether a race matches a search: each word of the query is in the name of
- * the race or in the name of one of its candidates. An empty query matches
- * each race.
+ * the race or in the name of one of its candidates (`candidateNames`). An empty
+ * query matches each race.
  */
 export function matchesSearch(entry: RaceEntry, query: string): boolean {
-	return matchesWords(
-		[entryName(entry), ...entry.candidates.map((candidate) => candidate.name)],
-		query,
-	)
+	return matchesWords([entryName(entry), ...candidateNames(entry)], query)
 }
 
 /** A key of a race that is unique in an election, such as `senate:ga` or `house:ga-06`. */

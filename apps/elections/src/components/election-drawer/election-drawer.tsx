@@ -306,13 +306,17 @@ function raceView(
 	layouts: Layouts,
 	maps: Maps,
 ): DrawerView {
-	// Only the race tells a special election, so the badge comes when the race
-	// loads. It sits in the row of the trail, so the panel keeps its height.
-	const badge = race?.special ? (
-		<Badge variant="soft" color="zinc">
-			Special
-		</Badge>
-	) : undefined
+	// The results tell a runoff at once. Only the race tells a special election,
+	// so that badge comes when the race loads. It sits in the row of the trail, so
+	// the panel keeps its height.
+	const label = entry.firstRound !== null ? 'Runoff' : race?.special ? 'Special' : null
+
+	const badge =
+		label === null ? undefined : (
+			<Badge variant="soft" color="zinc">
+				{label}
+			</Badge>
+		)
 
 	const county =
 		step.county === null

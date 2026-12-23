@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Election } from '../elections/registry'
 import { findContest, findElection } from '../elections/registry'
-import { readNationalRace } from '../server/civic-race'
+import { readNationalRace, readRace } from '../server/civic-race'
+import { atlasCountyNames } from '../server/county-names'
+import { applyRunoffs } from '../server/runoffs'
 import { SEARCH_LIMIT, electionsSearchGroups, searchGroups } from '../utilities/race-search'
 import type { OfficeRaces } from '../utilities/results'
 import { entryKey, readEntries } from '../utilities/results'
 import governors from './fixtures/governors.json'
 import house from './fixtures/house.json'
+import runoff from './fixtures/la-05-runoff.json'
 import senate from './fixtures/senate.json'
 
 const midterms = findElection('2026', 'us', 'midterms')
@@ -19,6 +22,12 @@ const contest = (slug: string) => {
 	return found
 }
 
+/** The House, with the runoff of the Louisiana 5th District. */
+const houseRace = applyRunoffs(
+	readNationalRace(87524, house),
+	new Map([['la-05', readRace(192000, runoff, '22', atlasCountyNames)]]),
+)
+
 const races: OfficeRaces[] = [
 	{
 		contest: contest('senate'),
@@ -26,7 +35,7 @@ const races: OfficeRaces[] = [
 	},
 	{
 		contest: contest('house'),
-		entries: readEntries(contest('house'), readNationalRace(87524, house)),
+		entries: readEntries(contest('house'), houseRace),
 	},
 	{
 		contest: contest('governor'),
@@ -127,6 +136,14 @@ describe('the search of an election', () => {
 			.find((found) => found.key === entryKey(entry))
 
 		expect(row?.description).toBe(`${first.name}, ${second.name}, ${third.name}`)
+	})
+
+	it('finds a race by a candidate of only its first round, and names that candidate once', () => {
+		const [house] = searchGroups(races, 'cordell')
+
+		expect(house?.rows.map((row) => [row.key, row.description])).toEqual([
+			['house:la-05', 'Gabe Firment, Patricia "Pat" Moore, Misti Cordell'],
+		])
 	})
 
 	it('names no other candidate when the race or its leaders hold each word', () => {

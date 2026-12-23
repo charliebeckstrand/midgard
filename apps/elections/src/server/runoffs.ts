@@ -4,7 +4,7 @@ import { newestUpdate } from '../utilities/results'
 
 /**
  * Gives each region with a runoff the result of the runoff, and the seat to the
- * party of its winner.
+ * party of its winner. The region keeps its first round.
  *
  * @remarks
  * civicAPI counts one seat for each region that it called. It never calls the
@@ -43,6 +43,7 @@ export function applyRunoffs(
 			raceId: runoff.id,
 			reporting: runoff.reporting,
 			candidates: runoff.candidates,
+			firstRound: { day: national.day, candidates: region.candidates },
 		})
 	}
 
