@@ -35,12 +35,24 @@ const DEFAULT_LIMIT = 8
 /** The characters between two words. */
 const WORD_BREAK = /[^\p{L}\p{N}]+/u
 
+/** The words of a folded text. */
+function words(text: string): string[] {
+	return text.split(WORD_BREAK).filter(Boolean)
+}
+
+/** Whether each word of a query starts one of `held`. A query with no words, such as `&`, gives `false`. */
+function startsWords(held: readonly string[], query: readonly string[]): boolean {
+	return query.length > 0 && query.every((word) => held.some((text) => text.startsWith(word)))
+}
+
 /**
  * How well a command matches a folded query, from 5 to 0. A larger number is a
  * better match, and 0 is no match.
  *
- * The order is: the full label, the start of the label, the start of a word in
- * the label, the start of a word in the keywords, and text in the label.
+ * The order is: the full label, the start of the label, the start of words in
+ * the label, the start of words in the label and the keywords, and text in the
+ * label. Each word of the query can match a different word, in any order, so
+ * `powell portland` finds Powell’s in Portland.
  */
 export function commandScore(command: PaletteCommand, query: string): number {
 	const label = foldText(command.label)
@@ -49,11 +61,13 @@ export function commandScore(command: PaletteCommand, query: string): number {
 
 	if (label.startsWith(query)) return 4
 
-	if (label.split(WORD_BREAK).some((word) => word.startsWith(query))) return 3
+	const wanted = words(query)
 
-	const keywords = foldText(command.keywords ?? '').split(WORD_BREAK)
+	const named = words(label)
 
-	if (keywords.some((word) => word.startsWith(query))) return 2
+	if (startsWords(named, wanted)) return 3
+
+	if (startsWords([...named, ...words(foldText(command.keywords ?? ''))], wanted)) return 2
 
 	return label.includes(query) ? 1 : 0
 }

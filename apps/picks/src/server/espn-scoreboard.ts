@@ -169,13 +169,13 @@ export function readGames(body: unknown): Game[] {
 
 		const id = text(event.id)
 
-		const kickoff = text(event.date)
+		const date = text(event.date)
 
 		const type = statusType(competition?.status ?? event.status)
 
 		const state = readState(type)
 
-		if (competition === undefined || id === null || kickoff === null || state === null) return []
+		if (competition === undefined || id === null || date === null || state === null) return []
 
 		const competitors = records(competition.competitors)
 
@@ -194,7 +194,8 @@ export function readGames(body: unknown): Game[] {
 		return [
 			{
 				id,
-				kickoff,
+				// Before the league sets the time, the feed gives a date at midnight and marks the time as not valid.
+				kickoff: competition.timeValid === false ? null : date,
 				state,
 				detail: text(type?.shortDetail),
 				spread: readSpread(competition, away, home),

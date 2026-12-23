@@ -308,6 +308,26 @@ export type GroupOptions = {
 	 * enough to contain its own coastline wants. See {@link nearestRegion}.
 	 */
 	snapKm?: number
+	/**
+	 * Answers that an earlier pass over the same atlas gave, by {@link recordKey}.
+	 * A record that it holds reads its region here and not off the geometry.
+	 */
+	settled?: SettledRegions
+}
+
+/** The region of each settled record, by {@link recordKey}. `null` is a record that no region holds. */
+export type SettledRegions = ReadonlyMap<string, string | null>
+
+/**
+ * A key of all that {@link groupByRegion} reads from a record: its position and
+ * its `fallback` name. A record that moves thus gets a new key, and its settled
+ * answer does not apply to it.
+ */
+export function recordKey(
+	record: Located,
+	fallback: (record: Located) => string | undefined,
+): string {
+	return `${record.longitude},${record.latitude},${fallback(record) ?? ''}`
 }
 
 /**
@@ -349,15 +369,19 @@ export type GroupOptions = {
  * that work out of the same grouping. The boxes come from {@link boundRegions}.
  *
  * `regions` can be a function that gives the boxes. The grouping then calls it
- * on the first place that `known` does not settle, and never where `known`
- * settles each place. A collection inside the United States thus groups by
+ * on the first place that neither `known` nor `settled` answers, and never where
+ * they answer each place. A collection inside the United States thus groups by
  * country with no decode of the world.
+ *
+ * `settled` holds answers of an earlier pass, and it comes after `known`. It
+ * holds the last three answers in one, because {@link recordKey} covers all
+ * that they read.
  */
 export function groupByRegion<T extends Located>(
 	regions: readonly BoundedRegion[] | (() => readonly BoundedRegion[]),
 	places: readonly T[],
 	fallback: (place: Located) => string | undefined,
-	{ known, snapKm }: GroupOptions = {},
+	{ known, snapKm, settled }: GroupOptions = {},
 ): Map<string, T[]> {
 	const grouped = new Map<string, T[]>()
 
@@ -365,7 +389,7 @@ export function groupByRegion<T extends Located>(
 
 	let drawn: Set<string> | undefined
 
-	/** The geometry, read on the first place that `known` does not settle. */
+	/** The geometry, read on the first place that neither `known` nor `settled` answers. */
 	function geometry(): readonly BoundedRegion[] {
 		bounded ??= typeof regions === 'function' ? regions() : regions
 
@@ -380,15 +404,8 @@ export function groupByRegion<T extends Located>(
 		else list.push(place)
 	}
 
-	for (const place of places) {
-		const settled = known?.(place)
-
-		if (settled !== undefined) {
-			hold(settled, place)
-
-			continue
-		}
-
+	/** The region that the geometry, the snap, or the fallback gives, in that order. */
+	function find(place: T): string | null {
 		const at: [number, number] = [place.longitude, place.latitude]
 
 		const held = geometry().find(
@@ -398,29 +415,28 @@ export function groupByRegion<T extends Located>(
 				geoContains(region.feature.geometry, at),
 		)
 
-		if (held !== undefined) {
-			hold(held.name, place)
-
-			continue
-		}
+		if (held !== undefined) return held.name
 
 		const snapped = snapKm === undefined ? null : nearestRegion(geometry(), at, snapKm)
 
-		if (snapped !== null) {
-			hold(snapped, place)
-
-			continue
-		}
+		if (snapped !== null) return snapped
 
 		const named = fallback(place)
 
-		if (named === undefined) continue
+		if (named === undefined) return null
 
 		drawn ??= new Set(geometry().map((region) => region.name))
 
-		if (!drawn.has(named)) continue
+		return drawn.has(named) ? named : null
+	}
 
-		hold(named, place)
+	for (const place of places) {
+		let region = known?.(place) ?? settled?.get(recordKey(place, fallback))
+
+		// `null` is a settled answer, so only an absent one asks the geometry.
+		if (region === undefined) region = find(place)
+
+		if (region !== null) hold(region, place)
 	}
 
 	return grouped

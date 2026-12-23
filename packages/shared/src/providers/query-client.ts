@@ -58,12 +58,32 @@ function isRefusal(error: Error): boolean {
 }
 
 /**
+ * Restarts the fetch of an entry when a write with `setQueryData` lands in it,
+ * such as the answer of a mutation. That fetch started before the change, so its
+ * answer would put the old data back. The new fetch reads the change.
+ */
+function refetchAfterWrites(client: QueryClient): void {
+	client.getQueryCache().subscribe((event) => {
+		if (event.type !== 'updated' || event.action.type !== 'success') return
+
+		const { queryKey, state } = event.query
+
+		if (!event.action.manual || state.fetchStatus === 'idle') return
+
+		void client.invalidateQueries({ queryKey, exact: true, refetchType: 'all' })
+	})
+}
+
+/**
  * Makes the `QueryClient` of an app. A query or a mutation that fails with a
  * `401` sends the page to `/login`. Any other failed mutation shows its error
  * in a toast, unless its `meta` sets `inlineError`.
  *
  * A query that the gateway refuses fails at once, so an ended session goes to
  * `/login` with no wait. Any other failed query tries again.
+ *
+ * A write with `setQueryData` to an entry with a fetch in flight restarts the
+ * fetch, so an older answer never hides the change.
  *
  * @remarks
  * `AppProviders` makes the client, and an app does not call this function. A
@@ -79,7 +99,7 @@ export function createAppQueryClient({
 
 	keepSeededEntries(queryCache)
 
-	return new QueryClient({
+	const client = new QueryClient({
 		defaultOptions: {
 			queries: {
 				retry: (failures, error) => failures < RETRIES && !isRefusal(error),
@@ -95,6 +115,10 @@ export function createAppQueryClient({
 			},
 		}),
 	})
+
+	refetchAfterWrites(client)
+
+	return client
 }
 
 /**

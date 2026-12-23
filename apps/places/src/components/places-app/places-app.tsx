@@ -30,23 +30,20 @@ import {
 	useVisits,
 } from '../../queries/places-queries'
 import type { Located, MapRecord, Place, RecordKind, Trip, Visit, Visits } from '../../types'
-import { atlasBounded, atlasNames, atlasRegions } from '../../utilities/places-atlas'
+import { atlasNames, atlasRegions } from '../../utilities/places-atlas'
 import { filterPlaces, filterTrips, showsKind } from '../../utilities/places-filter'
-import { groupByRegion, regionName } from '../../utilities/places-geography'
+import { regionName } from '../../utilities/places-geography'
+import type { Groupings, RegionSeed } from '../../utilities/places-grouping'
+import { groupRecords, readRegionSeed } from '../../utilities/places-grouping'
 import type { PaletteSource } from '../../utilities/places-palette'
 import { placesByTrip } from '../../utilities/places-trips'
 import type { PlaceSelection } from '../../utilities/places-url'
 import { NOTHING_SELECTED, selectedIds } from '../../utilities/places-url'
 import type { PlaceAtlas, PlaceView } from '../../utilities/places-view'
 import {
-	COUNTRY_SNAP_KM,
-	buildRegions,
 	drillInto,
-	getCountry,
-	getState,
 	groupTrail,
 	initialView,
-	knownCountry,
 	pickerRegions,
 	regionsHolding,
 	viewAtlas,
@@ -227,56 +224,6 @@ function trailItems<T extends Located>(
 
 	return (trail.length > 1 ? byState : byRegion).get(deepest) ?? []
 }
-
-/**
- * Which region holds each record of one kind, against the geometry the map
- * draws, in both atlases, and each grouping inverted.
- *
- * The states grouping answers the opening question (a collection the states
- * atlas accounts for whole is a collection inside the United States), and it is
- * the grouping the app uses whenever the view draws states. Its inverse is what
- * the countries grouping trusts ahead of its own geometry, what the open
- * panel's trail names a group by, and what the index reads to say where a row
- * is and which view a picked row opens on.
- *
- * Each grouping reads the unfiltered records on purpose: the regions a reader
- * can drill are the regions that hold records, not the regions holding records
- * the bar currently admits. Otherwise a drill would open and close as they
- * narrowed it.
- *
- * Its own slot per atlas, so the drawn one is a pick between two settled
- * answers rather than a recompute on every crossing. The countries grouping
- * takes what the states already settled as its `known`: see `knownCountry` for
- * why the coarse world outline defers to the finer atlas, and what it saves.
- * The world geometry is a function, so the grouping decodes the world only for
- * a record that the states do not settle. Memoized, because each walks the
- * regions for every record and the app re-renders on each drawer, filter, and
- * drill.
- */
-function useGroupings<T extends Located>(records: readonly T[]) {
-	const byState = useMemo(
-		() => groupByRegion(() => atlasBounded('states'), records, getState),
-		[records],
-	)
-
-	const states = useMemo(() => buildRegions(byState), [byState])
-
-	const byCountry = useMemo(
-		() =>
-			groupByRegion(() => atlasBounded('countries'), records, getCountry, {
-				known: knownCountry(states),
-				snapKm: COUNTRY_SNAP_KM,
-			}),
-		[records, states],
-	)
-
-	const countries = useMemo(() => buildRegions(byCountry), [byCountry])
-
-	return { byState, states, byCountry, countries }
-}
-
-/** The groupings of one kind, as {@link useGroupings} gives them. */
-type Groupings<T extends Located> = ReturnType<typeof useGroupings<T>>
 
 /**
  * The grouping of the drawn atlas, and its inverse. The inverse gives the
@@ -737,18 +684,22 @@ function PlacesError({ error }: { error: Error | null }) {
  * and none of them belongs to a single panel. `user` is the signed-in user, for
  * the menu. `places`, `trips`, and `visits` are the records and the visited set
  * that the page read on the server. With them, the filter bar, the squares, and
- * the Visited toggle are correct on the first paint.
+ * the Visited toggle are correct on the first paint. `regions` is the region of
+ * each of those records (`regionSeed`), so the hydration does not test each
+ * position against the atlas again.
  */
 export function PlacesApp({
 	user,
 	places: initialPlaces,
 	trips: initialTrips,
 	visits: initialVisits,
+	regions: initialRegions,
 }: {
 	user: User
 	places: Seed<Place[]>
 	trips: Seed<Trip[]>
 	visits: Seed<Visits>
+	regions: RegionSeed
 }) {
 	const { data: places, error } = usePlaces(initialPlaces)
 
@@ -866,8 +817,15 @@ export function PlacesApp({
 	// distinct, so one grouping says where each record is.
 	const located = useMemo<MapRecord[]>(() => [...places, ...trips], [places, trips])
 
-	// Where each record is. See `useGroupings`.
-	const groupings = useGroupings(located)
+	// The regions that the server gave the records of the page. A record that is
+	// new or that moved since then is not in them.
+	const [settled] = useState(() =>
+		readRegionSeed(initialPlaces.data, initialTrips.data, initialRegions),
+	)
+
+	// Where each record is. Memoized, because it walks every record and the app
+	// re-renders on each drawer, filter, and drill.
+	const groupings = useMemo(() => groupRecords(located, settled), [located, settled])
 
 	// The view: the address's, or the smallest geography this app draws that holds
 	// every record until the address states one. The atlases are in the code and

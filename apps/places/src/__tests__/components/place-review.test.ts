@@ -104,6 +104,12 @@ describe('toggleList', () => {
 			'- Noodles|',
 		],
 		[
+			'makes an empty first line an item, and keeps the lines under it',
+			'|\nNoodles',
+			'bulleted',
+			'- |\nNoodles',
+		],
+		[
 			'makes each selected line an item, and numbers a numbered list from 1',
 			'Intro\n[Noodles\nBun]',
 			'numbered',
