@@ -98,7 +98,8 @@ The atlases are in the code and the page reads the places, the trips, and (while
 A fetch of the atlas after hydration showed the United States first, and then faded to the state that the address named.
 
 The page also sends the region of each record (`regionSeed` in `src/utilities/places-grouping.ts`).
-To find a region, the app measures each state and tests the position of the record against the outlines, and that work in the browser held up the hydration.
+To find a region, the app measures each state and tests the position of the record against the outlines.
+In the browser, that work held up the hydration.
 The app does the work itself only for a record that is new or that moved.
 
 The index and the form drawer load after the map.

@@ -3,7 +3,6 @@ import { groupRecords, readRegionSeed, regionSeed } from '../../utilities/places
 import { UNITED_STATES } from '../../utilities/places-view'
 import { placeAt } from '../fixtures'
 
-/** One record for each way that a grouping settles: a state, a country, a snap to a coast, and nothing. */
 const places = [
 	placeAt('portland', [-122.67, 45.52], { state: 'Oregon', country: 'United States' }),
 	placeAt('paris', [2.35, 48.86], { state: 'Île-de-France', country: 'France' }),
@@ -14,6 +13,7 @@ const trips = [
 	placeAt('atlantic', [-40, 30]),
 ]
 
+/** One record for each way that a grouping settles: a state, a country, a snap to a coast, and nothing. */
 const records = [...places, ...trips]
 
 /** The two inverses of a grouping, which name the region of each record. */
