@@ -110,6 +110,10 @@ describe('inPlay', () => {
 		expect(inPlay([game({ kickoff: KICKOFF })], kickoff - 30 * MINUTE)).toBe(true)
 	})
 
+	it('does not hold for a game with no kickoff time', () => {
+		expect(inPlay([game({ kickoff: null })], kickoff)).toBe(false)
+	})
+
 	it('does not hold while the next kickoff is more than an hour away, or after the last game', () => {
 		expect(inPlay([game({ kickoff: KICKOFF })], kickoff - 61 * MINUTE)).toBe(false)
 
@@ -126,6 +130,14 @@ describe('playStart', () => {
 		expect(playStart([later, game({ kickoff: KICKOFF }), over])).toBe(
 			Date.parse(KICKOFF) - 60 * MINUTE,
 		)
+	})
+
+	it('skips a kickoff that is not set', () => {
+		const unset = game({ kickoff: null })
+
+		expect(playStart([unset, game({ kickoff: KICKOFF })])).toBe(Date.parse(KICKOFF) - 60 * MINUTE)
+
+		expect(playStart([unset])).toBeUndefined()
 	})
 
 	it('skips a kickoff that is not a date', () => {

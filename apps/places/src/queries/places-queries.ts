@@ -251,9 +251,9 @@ export function useSetVisit() {
  *
  * No refetch behind it: the route answers with the stored record, so the cache
  * already holds what a re-read would return. The refetch would also land a new
- * array identity, and every derived value hangs off that one: the state
- * grouping walks `geoContains` over 56 features per place, and the map
- * re-clusters and re-projects every dot behind it.
+ * array identity, and every derived value hangs off that one: the grouping
+ * walks every record again, and the map re-clusters and re-projects every dot
+ * behind it.
  */
 export function useAddPlace() {
 	const client = useQueryClient()

@@ -24,6 +24,7 @@ The sign-in pages come from `shared`, as in the places app.
 The public scoreboard of ESPN gives the weeks, the games, the scores, and the logos.
 It needs no key.
 `src/server/scoreboard.ts` reads it on the server, and `src/server/espn-scoreboard.ts` reads each field of the answer.
+Before the league sets the time of a game, the feed gives a date at midnight, and the card shows `TBD`.
 The feed has no contract, so a record that does not match the expected shape is skipped.
 
 The cache holds the calendar for days.

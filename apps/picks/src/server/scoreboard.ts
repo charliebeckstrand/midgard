@@ -42,12 +42,12 @@ export async function getSchedule(): Promise<Schedule> {
 /**
  * The time that a week goes in play: an hour before the first kickoff of a
  * scheduled game. It is `undefined` when no game is scheduled. A kickoff that is
- * not a date does not count.
+ * not set, or not a date, does not count.
  */
 export function playStart(games: Game[]): number | undefined {
 	const kickoffs = games
 		.filter((game) => game.state === 'scheduled')
-		.map((game) => Date.parse(game.kickoff))
+		.map((game) => (game.kickoff === null ? Number.NaN : Date.parse(game.kickoff)))
 		.filter(Number.isFinite)
 
 	return kickoffs.length > 0 ? Math.min(...kickoffs) - HOUR : undefined
