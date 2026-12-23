@@ -56,6 +56,19 @@ async function openFooter() {
 	await act(() => vi.advanceTimersByTimeAsync(0))
 }
 
+/** Hides the tab for `ms` and shows it again. */
+async function leaveTab(ms: number) {
+	const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+
+	await act(() => vi.advanceTimersByTimeAsync(ms))
+
+	visibility.mockReturnValue('visible')
+
+	await act(async () => {
+		document.dispatchEvent(new Event('visibilitychange'))
+	})
+}
+
 const minute = () => act(() => vi.advanceTimersByTimeAsync(60_000))
 
 beforeEach(() => {
@@ -106,9 +119,31 @@ describe('the build watch of the footer', () => {
 
 		expect(fetch).toHaveBeenCalledTimes(reads)
 	})
+
+	it('names a new build at once when the tab comes back', async () => {
+		serve('build-a', 'build-b')
+
+		await openFooter()
+
+		await leaveTab(90_000)
+
+		expect(screen.getByText(/New build available/)).toBeInTheDocument()
+	})
 })
 
 describe('LiveRefresh', () => {
+	it('renders the page again at once when the tab comes back', async () => {
+		serve('build-a')
+
+		const { LiveRefresh } = await load()
+
+		render(createElement(LiveRefresh, { live: true }))
+
+		await leaveTab(90_000)
+
+		expect(refresh).toHaveBeenCalledTimes(1)
+	})
+
 	it('renders the page again each minute while the server runs the build of the page', async () => {
 		serve('build-a')
 
@@ -152,6 +187,22 @@ describe('LiveRefresh', () => {
 		await minute()
 
 		expect(fetch).toHaveBeenCalledTimes(reads + 1)
+	})
+
+	it('starts at `startsAt` on a page that opened before it', async () => {
+		serve('build-a')
+
+		const { LiveRefresh } = await load()
+
+		render(createElement(LiveRefresh, { live: false, startsAt: Date.now() + 90_000 }))
+
+		await minute()
+
+		expect(refresh).not.toHaveBeenCalled()
+
+		await minute()
+
+		expect(refresh).toHaveBeenCalledTimes(1)
 	})
 
 	it('does not refresh while `live` is off', async () => {

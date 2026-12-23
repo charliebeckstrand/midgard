@@ -9,7 +9,7 @@ import { PageFrame } from '@/components/page-frame'
 import { PicksHeader } from '@/components/picks-header'
 import { TallyTotal } from '@/components/tally-total'
 import { getSeasonPicks } from '@/server/mimir'
-import { getSchedule, getWeekGames, inPlay } from '@/server/scoreboard'
+import { getSchedule, getWeekGames, inPlay, playStart } from '@/server/scoreboard'
 import type { Schedule, Week } from '@/types'
 import { tallyWeek } from '@/utilities/grade'
 import { weekClosed } from '@/utilities/locks'
@@ -65,7 +65,7 @@ export default async function WeekPage({ params }: Params) {
 
 	return (
 		<PageFrame header={<PicksHeader user={user} week={week.label} />}>
-			<LiveRefresh live={inPlay(games, now)} />
+			<LiveRefresh live={inPlay(games, now)} startsAt={playStart(games)} />
 
 			<Container width="full" padding="lg" className="py-6">
 				{games.length === 0 ? (
