@@ -33,14 +33,21 @@ export type PaletteSource = {
 const DEFAULT_LIMIT = 8
 
 /** The characters between two words. */
-const WORD_BREAK = /[^\p{L}\p{N}]+/u
+const WORD_BREAK = /[^\p{L}\p{N}]+/gu
+
+/** A folded text as its words, each after one space, so a search for ` por` finds the start of a word. */
+function spaceWords(text: string): string {
+	return ` ${text.replace(WORD_BREAK, ' ').trim()}`
+}
 
 /**
  * How well a command matches a folded query, from 5 to 0. A larger number is a
  * better match, and 0 is no match.
  *
  * The order is: the full label, the start of the label, the start of a word in
- * the label, the start of a word in the keywords, and text in the label.
+ * the label, the start of a word in the keywords, and text in the label. The
+ * query can hold more than one word, such as `portland oregon`, and the
+ * punctuation between two words does not count.
  */
 export function commandScore(command: PaletteCommand, query: string): number {
 	const label = foldText(command.label)
@@ -49,11 +56,14 @@ export function commandScore(command: PaletteCommand, query: string): number {
 
 	if (label.startsWith(query)) return 4
 
-	if (label.split(WORD_BREAK).some((word) => word.startsWith(query))) return 3
+	const words = spaceWords(query)
 
-	const keywords = foldText(command.keywords ?? '').split(WORD_BREAK)
+	// A query with no letter and no digit, such as `&`, has no words.
+	if (words !== ' ') {
+		if (spaceWords(label).includes(words)) return 3
 
-	if (keywords.some((word) => word.startsWith(query))) return 2
+		if (spaceWords(foldText(command.keywords ?? '')).includes(words)) return 2
+	}
 
 	return label.includes(query) ? 1 : 0
 }

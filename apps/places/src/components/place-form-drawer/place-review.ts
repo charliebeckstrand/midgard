@@ -139,7 +139,9 @@ const PREFIX: Record<ReviewList, RegExp> = {
 export function toggleList(edit: ReviewEdit, kind: ReviewList): ReviewEdit {
 	const { value, start, end } = edit
 
-	const from = value.lastIndexOf('\n', start - 1) + 1
+	// At the start of the text there is no line break before the caret. A search
+	// from -1 reads the first character, and finds the break of an empty first line.
+	const from = start === 0 ? 0 : value.lastIndexOf('\n', start - 1) + 1
 
 	// A selection that ends just after a line break holds no character of the
 	// next line, so the next line stays as it is.

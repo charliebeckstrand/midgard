@@ -1,6 +1,6 @@
 'use client'
 
-import type { QueryClient } from '@tanstack/react-query'
+import type { QueryClient, QueryKey } from '@tanstack/react-query'
 import { mutationOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Seed } from 'shared/queries'
 import { seededQuery } from 'shared/queries'
@@ -89,6 +89,18 @@ export function mergeById<T extends { id: string }>(
 }
 
 /**
+ * Stops each refetch of `keys` that is in flight. A mutation calls it before it
+ * writes its answer into the cache.
+ *
+ * Such a refetch can hold the list from before the mutation. Its answer would
+ * then land on top of the write, and the change would go away until the next
+ * refetch.
+ */
+async function stopRefetch(client: QueryClient, ...keys: QueryKey[]): Promise<void> {
+	await Promise.all(keys.map((queryKey) => client.cancelQueries({ queryKey })))
+}
+
+/**
  * Adds a trip with its stops. The route answers with the trip and every place
  * its stops wrote, so both cached lists take the stored records without a
  * refetch.
@@ -101,7 +113,9 @@ export function useAddTrip() {
 			createTrip(draft, stops),
 		// The form shows the error.
 		meta: { inlineError: true },
-		onSuccess: ({ trip, places }) => {
+		onSuccess: async ({ trip, places }) => {
+			await stopRefetch(client, placesKeys.trips, placesKeys.all)
+
 			client.setQueryData<Trip[]>(placesKeys.trips, (trips) => mergeById(trips, [trip]))
 
 			client.setQueryData<Place[]>(placesKeys.all, (held) => mergeById(held, places))
@@ -117,7 +131,9 @@ export function useSaveTrip() {
 		mutationFn: ({ id, draft }: { id: string; draft: TripDraft }) => saveTrip(id, draft),
 		// The form shows the error.
 		meta: { inlineError: true },
-		onSuccess: (trip) => {
+		onSuccess: async (trip) => {
+			await stopRefetch(client, placesKeys.trips)
+
 			client.setQueryData<Trip[]>(placesKeys.trips, (trips) => mergeById(trips, [trip]))
 		},
 	})
@@ -137,7 +153,9 @@ export function useDeleteTrip() {
 
 	return useMutation({
 		mutationFn: (id: string) => deleteTrip(id),
-		onSuccess: (_result, id) => {
+		onSuccess: async (_result, id) => {
+			await stopRefetch(client, placesKeys.trips, placesKeys.all)
+
 			client.setQueryData<Trip[]>(placesKeys.trips, (trips) =>
 				(trips ?? []).filter((trip) => trip.id !== id),
 			)
@@ -262,7 +280,9 @@ export function useAddPlace() {
 		mutationFn: (draft: PlaceDraft) => createPlace(draft),
 		// The form shows the error.
 		meta: { inlineError: true },
-		onSuccess: (place) => {
+		onSuccess: async (place) => {
+			await stopRefetch(client, placesKeys.all)
+
 			client.setQueryData<Place[]>(placesKeys.all, (places) => mergeById(places, [place]))
 		},
 	})
@@ -280,7 +300,9 @@ export function useSavePlace() {
 		mutationFn: ({ id, draft }: { id: string; draft: PlaceDraft }) => savePlace(id, draft),
 		// The form shows the error.
 		meta: { inlineError: true },
-		onSuccess: (place) => {
+		onSuccess: async (place) => {
+			await stopRefetch(client, placesKeys.all)
+
 			client.setQueryData<Place[]>(placesKeys.all, (places) => mergeById(places, [place]))
 		},
 	})
@@ -295,7 +317,9 @@ export function useDeletePlace() {
 
 	return useMutation({
 		mutationFn: (id: string) => deletePlace(id),
-		onSuccess: (_result, id) => {
+		onSuccess: async (_result, id) => {
+			await stopRefetch(client, placesKeys.all)
+
 			client.setQueryData<Place[]>(placesKeys.all, (places) =>
 				(places ?? []).filter((place) => place.id !== id),
 			)
@@ -335,7 +359,9 @@ export function useDeleteVisit() {
 
 			return savePlace(held.id, placeDraft({ ...held, visits }))
 		},
-		onSuccess: (stored, { place }) => {
+		onSuccess: async (stored, { place }) => {
+			await stopRefetch(client, placesKeys.all)
+
 			client.setQueryData<Place[]>(placesKeys.all, (places) =>
 				stored === null
 					? (places ?? []).filter((entry) => entry.id !== place.id)
