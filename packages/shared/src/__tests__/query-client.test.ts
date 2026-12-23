@@ -1,4 +1,4 @@
-import type { MutationOptions } from '@tanstack/react-query'
+import type { MutationOptions, QueryClient } from '@tanstack/react-query'
 import { MutationObserver, QueryObserver } from '@tanstack/react-query'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { RequestError } from '../auth/request-error'
@@ -130,6 +130,63 @@ describe('createAppQueryClient', () => {
 		})
 
 		expect(queryFn).toHaveBeenCalledTimes(sends)
+	})
+
+	// Mounts a reader of a list, whose reads answer in the order of `answers`.
+	function read(client: QueryClient) {
+		const answers: Array<(list: string[]) => void> = []
+
+		const queryFn = vi.fn(() => new Promise<string[]>((resolve) => answers.push(resolve)))
+
+		const observer = new QueryObserver(client, {
+			queryKey: ['list'],
+			queryFn,
+			initialData: ['a', 'b'],
+		})
+
+		onTestFinished(observer.subscribe(() => undefined))
+
+		return { answers, queryFn, data: () => observer.getCurrentResult().data }
+	}
+
+	it('reads again after a write during a read, and drops the older answer', async () => {
+		const { client } = setup()
+
+		const { answers, queryFn, data } = read(client)
+
+		expect(queryFn).toHaveBeenCalledTimes(1)
+
+		client.setQueryData(['list'], ['b'])
+
+		expect(queryFn).toHaveBeenCalledTimes(2)
+
+		answers[0]?.(['a', 'b'])
+
+		await new Promise((resolve) => setTimeout(resolve, 0))
+
+		expect(data()).toEqual(['b'])
+
+		answers[1]?.(['b', 'c'])
+
+		await vi.waitFor(() => expect(data()).toEqual(['b', 'c']))
+
+		expect(queryFn).toHaveBeenCalledTimes(2)
+	})
+
+	it('reads nothing after a write with no read in flight', async () => {
+		const { client } = setup()
+
+		const { answers, queryFn, data } = read(client)
+
+		answers[0]?.(['a', 'b', 'c'])
+
+		await vi.waitFor(() => expect(data()).toEqual(['a', 'b', 'c']))
+
+		client.setQueryData(['list'], ['b'])
+
+		expect(data()).toEqual(['b'])
+
+		expect(queryFn).toHaveBeenCalledTimes(1)
 	})
 
 	it('leaves a failed query to the page that reads it', async () => {
