@@ -1,4 +1,5 @@
 import { CATALOG_LOCALES, canonicalLocale } from '../primitives/intl/intl-language'
+import { dateFormatter } from '../utilities/date-formatter'
 
 /**
  * An instant, or a span, its locale, and the text that a server wrote for it,
@@ -75,7 +76,7 @@ export function formatDateText(
 		return null
 	}
 
-	const formatter = new Intl.DateTimeFormat(locale, format)
+	const formatter = dateFormatter(locale, format)
 
 	const at = start.toISOString()
 
