@@ -6,7 +6,7 @@
  */
 
 import type { ReactElement } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, inject, it } from 'vitest'
 import { AreaChart } from '../../modules/chart/area-chart'
 import { BarChart } from '../../modules/chart/bar-chart'
 import { BubbleChart } from '../../modules/chart/bubble-chart'
@@ -802,33 +802,46 @@ function stepStarts(chart: ReactElement): number[] {
 	return [...(rules ?? '').matchAll(/\(width < ([\d.]+)px\)/g)].map((match) => Number(match[1]))
 }
 
+const shard = inject('shard')
+
+/**
+ * The cases of the shard of the run. The sequencer runs this file in each
+ * shard (`split-sequencer.ts`), and the shards take the cases in turn. A run
+ * with no `--shard` takes each case.
+ */
+function shardCases<T>(cases: T[]): T[] {
+	return cases.filter((_, index) => index % shard.count === shard.index - 1)
+}
+
 /** A case of a chart, at a width, and at a plot width where the case names one. */
 type ChartCase = { name: string; chart: ReactElement; width: number; plotWidth?: number }
 
 describe('chart prepaint (real browser)', () => {
-	it.for<ChartCase>([
-		...Object.entries({ ...CHARTS, ...POINT_CHARTS }).flatMap(([name, chart]) =>
-			WIDTHS.map((width) => ({ name, chart, width })),
-		),
-		// The spark tier draws no callout, so its layout keeps no room for one. The
-		// wider boxes draw the badge (`TEXT`).
-		{ name: 'callout', chart: CALLOUT, width: WIDTHS[0] ?? 0 },
-		// The wash of a filled line closes on the floor of the plot. Without the
-		// axis chrome, a pad keeps the floor off the value range, and the spark
-		// tier waits for the measure.
-		...WIDTHS.slice(1).map((width) => ({ name: 'filled', chart: FILLED, width })),
-		...Object.entries(TEXT).flatMap(([name, chart]) =>
-			WIDTHS.map((width) => ({ name, chart, width })),
-		),
-		...Object.entries(HEATMAPS).flatMap(([name, chart]) => [
-			...[...WIDTHS, HEATMAP_HALF_PIXEL_WIDTH, HEATMAP_RAIL_WIDTH].map((width) => ({
-				name,
-				chart,
-				width,
-			})),
-			...HEATMAP_PART_WIDTHS.map((width) => ({ name, chart, width, plotWidth: width })),
+	it.for<ChartCase>(
+		shardCases([
+			...Object.entries({ ...CHARTS, ...POINT_CHARTS }).flatMap(([name, chart]) =>
+				WIDTHS.map((width) => ({ name, chart, width })),
+			),
+			// The spark tier draws no callout, so its layout keeps no room for one. The
+			// wider boxes draw the badge (`TEXT`).
+			{ name: 'callout', chart: CALLOUT, width: WIDTHS[0] ?? 0 },
+			// The wash of a filled line closes on the floor of the plot. Without the
+			// axis chrome, a pad keeps the floor off the value range, and the spark
+			// tier waits for the measure.
+			...WIDTHS.slice(1).map((width) => ({ name: 'filled', chart: FILLED, width })),
+			...Object.entries(TEXT).flatMap(([name, chart]) =>
+				WIDTHS.map((width) => ({ name, chart, width })),
+			),
+			...Object.entries(HEATMAPS).flatMap(([name, chart]) => [
+				...[...WIDTHS, HEATMAP_HALF_PIXEL_WIDTH, HEATMAP_RAIL_WIDTH].map((width) => ({
+					name,
+					chart,
+					width,
+				})),
+				...HEATMAP_PART_WIDTHS.map((width) => ({ name, chart, width, plotWidth: width })),
+			]),
 		]),
-	])(
+	)(
 		'draws the $name chart at $width px as the measure does',
 		async ({ chart, width, plotWidth }, { signal }) => {
 			const { before, after, layout } = await drawings(chart, width, signal, plotWidth)
@@ -853,7 +866,7 @@ describe('chart prepaint (real browser)', () => {
 
 		expect(starts).not.toEqual([])
 
-		for (const start of starts) {
+		for (const start of shardCases(starts)) {
 			signal.throwIfAborted()
 
 			const { before, after, layout } = await drawings(BARS, start, signal, start)
@@ -868,55 +881,61 @@ describe('chart prepaint (real browser)', () => {
 	// A box of a fraction of a pixel, such as a dashboard tile, whose rows are a
 	// share of the width of the board. The measure draws at the box in whole px,
 	// so the prepaint draws there too, and no label moves when the measure lands.
-	it.for([
-		{
-			name: 'line',
-			chart: <LineChart aria-label="Lines" data={DATA} series={SERIES} />,
-			size: { width: 480.4, height: undefined },
-		},
-		// A tile of a fixed height caps the ratio of the chart, as a stat tile does.
-		{
-			name: 'capped',
-			chart: (
-				<BarChart
-					aria-label="Bars"
-					data={DATA}
-					series={SERIES}
-					aspectRatio="3/1"
-					className="min-h-0 flex-1"
-				/>
+	it.for(
+		shardCases([
+			{
+				name: 'line',
+				chart: <LineChart aria-label="Lines" data={DATA} series={SERIES} />,
+				size: { width: 480.4, height: undefined },
+			},
+			// A tile of a fixed height caps the ratio of the chart, as a stat tile does.
+			{
+				name: 'capped',
+				chart: (
+					<BarChart
+						aria-label="Bars"
+						data={DATA}
+						series={SERIES}
+						aspectRatio="3/1"
+						className="min-h-0 flex-1"
+					/>
+				),
+				size: { width: 480.4, height: 140.35 },
+			},
+			// A height of part pixels takes whole px, as the box of the prepaint does.
+			{
+				name: 'fixed',
+				chart: <LineChart aria-label="Lines" data={DATA} series={SERIES} height={140.5} />,
+				size: { width: 480.4, height: undefined },
+			},
+			// With one row, the majority label would show from another width.
+			{
+				name: 'two-row seat',
+				chart: (
+					<SeatChart
+						aria-label="Regions"
+						majority={{ seats: 117, label: true }}
+						groups={NINE_REGIONS.map((label, index) => ({
+							label,
+							seats: 20 + index,
+							color: 'blue',
+						}))}
+						legend="bottom"
+						aspectRatio="2/1"
+					/>
+				),
+				size: { width: 820, height: undefined },
+			},
+			// The second row of a legend takes its height from the plot.
+			...Object.entries(TWO_ROW_LEGENDS).flatMap(([name, chart]) =>
+				[400, 480, 580, 640, 960].map((width) => ({
+					name,
+					chart,
+					size: { width, height: undefined },
+				})),
 			),
-			size: { width: 480.4, height: 140.35 },
-		},
-		// A height of part pixels takes whole px, as the box of the prepaint does.
-		{
-			name: 'fixed',
-			chart: <LineChart aria-label="Lines" data={DATA} series={SERIES} height={140.5} />,
-			size: { width: 480.4, height: undefined },
-		},
-		// With one row, the majority label would show from another width.
-		{
-			name: 'two-row seat',
-			chart: (
-				<SeatChart
-					aria-label="Regions"
-					majority={{ seats: 117, label: true }}
-					groups={NINE_REGIONS.map((label, index) => ({ label, seats: 20 + index, color: 'blue' }))}
-					legend="bottom"
-					aspectRatio="2/1"
-				/>
-			),
-			size: { width: 820, height: undefined },
-		},
-		// The second row of a legend takes its height from the plot.
-		...Object.entries(TWO_ROW_LEGENDS).flatMap(([name, chart]) =>
-			[400, 480, 580, 640, 960].map((width) => ({
-				name,
-				chart,
-				size: { width, height: undefined },
-			})),
-		),
-	])(
+		]),
+	)(
 		'draws the labels of the $name chart in a box of $size.width px where the measure does',
 		async ({ chart, size }, { signal }) => {
 			const container = attach(markupCopy(chart))
@@ -999,8 +1018,10 @@ describe('chart prepaint (real browser)', () => {
 	})
 
 	it.for(
-		Object.entries(DATED).flatMap(([name, chart]) =>
-			WIDTHS.slice(1).map((width) => ({ name, chart, width })),
+		shardCases(
+			Object.entries(DATED).flatMap(([name, chart]) =>
+				WIDTHS.slice(1).map((width) => ({ name, chart, width })),
+			),
 		),
 	)(
 		'keeps the room of the $name labels at $width px before they show',
@@ -1042,34 +1063,36 @@ describe('chart prepaint (real browser)', () => {
 
 	// A pie has no gridlines, so the count of faint pixels reads only the
 	// antialiasing of the edges of the slices.
-	it.for([
-		...Object.entries(SECTORS).flatMap(([name, chart]) =>
-			WIDTHS.map((width) => ({ name, chart, width })),
-		),
-		// Each slice is thin enough at this size that the measure narrows its gap.
-		{
-			name: 'thin',
-			chart: <PieChart aria-label="Thin" data={THIN} series={SLICES} legend={false} />,
-			width: WIDTHS[0] ?? 0,
-		},
-		// The measure narrows the gap of a slice that takes almost the whole pie.
-		{
-			name: 'dominant',
-			chart: <PieChart aria-label="Dominant" data={DOMINANT} series={SLICES} />,
-			width: WIDTHS[0] ?? 0,
-		},
-		// A slice of more than half the pie keeps its narrowed gap inside itself.
-		...WIDTHS.flatMap((width) => [
-			{ name: 'wide', chart: WIDE_PIE, width },
-			{ name: 'wide donut', chart: WIDE_DONUT, width },
+	it.for(
+		shardCases([
+			...Object.entries(SECTORS).flatMap(([name, chart]) =>
+				WIDTHS.map((width) => ({ name, chart, width })),
+			),
+			// Each slice is thin enough at this size that the measure narrows its gap.
+			{
+				name: 'thin',
+				chart: <PieChart aria-label="Thin" data={THIN} series={SLICES} legend={false} />,
+				width: WIDTHS[0] ?? 0,
+			},
+			// The measure narrows the gap of a slice that takes almost the whole pie.
+			{
+				name: 'dominant',
+				chart: <PieChart aria-label="Dominant" data={DOMINANT} series={SLICES} />,
+				width: WIDTHS[0] ?? 0,
+			},
+			// A slice of more than half the pie keeps its narrowed gap inside itself.
+			...WIDTHS.flatMap((width) => [
+				{ name: 'wide', chart: WIDE_PIE, width },
+				{ name: 'wide donut', chart: WIDE_DONUT, width },
+			]),
+			// A fixed height that limits the radius of the pie.
+			{
+				name: 'short',
+				chart: <PieChart aria-label="Short" data={SHARES} series={SLICES} height={160} />,
+				width: WIDTHS[3] ?? 0,
+			},
 		]),
-		// A fixed height that limits the radius of the pie.
-		{
-			name: 'short',
-			chart: <PieChart aria-label="Short" data={SHARES} series={SLICES} height={160} />,
-			width: WIDTHS[3] ?? 0,
-		},
-	])(
+	)(
 		'draws the $name pie at $width px as the measure does',
 		async ({ chart, width }, { signal }) => {
 			const { before, after } = await drawings(chart, width, signal)

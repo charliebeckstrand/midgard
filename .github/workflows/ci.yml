@@ -256,7 +256,8 @@ jobs:
   # download that would otherwise serialize into every gate run. What it covers
   # is CONVENTIONS.md §10.5.
   #
-  # Four shards, each with a quarter of the test files. Before, one
+  # Four shards, each with a quarter of the test files. Each shard also runs
+  # a quarter of the cases of `chart-prepaint`, the longest file. Before, one
   # job ran the whole suite beside `docs:build` (the `docs` job now). Each
   # shard pays the start of the browser and of each Chromium instance of
   # the suite again. The suite runs one file at a time (`fileParallelism` in
