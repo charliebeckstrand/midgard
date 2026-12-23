@@ -22,8 +22,8 @@ function Page() {
 	return <p>Mount {mount}</p>
 }
 
-/** The layout of the signed-in group, for an admin with or without the second step. */
-async function layout(two_step: boolean) {
+/** The layout of the signed-in group, by default for an admin, with or without the second step. */
+async function layout(two_step: boolean, roles = ['admin']) {
 	vi.mocked(requireSession).mockResolvedValue({
 		user: {
 			id: '550e8400-e29b-41d4-a716-446655440000',
@@ -31,7 +31,7 @@ async function layout(two_step: boolean) {
 			name: null,
 			is_active: true,
 			is_verified: true,
-			roles: ['admin'],
+			roles,
 			created_at: '2026-01-01T00:00:00.000Z',
 			updated_at: '2026-01-01T00:00:00.000Z',
 		},
@@ -83,6 +83,16 @@ describe('SignedInLayout', () => {
 		expect(name.getAttribute('href')).toBe('/')
 
 		expect(name.hasAttribute('aria-current')).toBe(false)
+	})
+
+	it('shows only the name of the app in the header of a user that is not an admin', async () => {
+		render(await layout(true, []))
+
+		const name = screen.getByRole('link', { name: 'Admin' })
+
+		expect(name.querySelector('img')).toBeNull()
+
+		expect(name.getAttribute('href')).toBe('/account')
 	})
 
 	it('marks the name of the app in the navigation bar as the current page on the dashboard', async () => {

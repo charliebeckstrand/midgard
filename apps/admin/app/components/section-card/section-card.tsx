@@ -13,14 +13,17 @@ export type SectionCardProps = {
  * state give the same cards, so the page keeps its shape when the data lands.
  *
  * @remarks
- * The title is a second-level heading, under the title of the page.
+ * The title is a second-level heading, under the title of the page. It is larger
+ * than the headings of the parts of a card.
  * Static: renders in React Server Components and in client pages.
  */
 export function SectionCard({ title, children }: SectionCardProps) {
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle level={2}>{title}</CardTitle>
+				<CardTitle level={2} size="xl">
+					{title}
+				</CardTitle>
 			</CardHeader>
 			{children}
 		</Card>

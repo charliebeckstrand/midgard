@@ -1,7 +1,7 @@
 'use client'
 
 import { Settings2 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { useState } from 'react'
 import type { ButtonProps } from '../../components/button'
 import { IconButton } from '../../components/icon-button'
@@ -9,6 +9,7 @@ import type { TabContentsProps } from '../../components/tabs'
 import { useFail } from '../../hooks/use-fail'
 import { useIntentLoad } from '../../hooks/use-intent-load'
 import { useIntl } from '../../primitives/intl/context'
+import { TriggerElement } from '../../primitives/trigger/trigger-element'
 import { appearanceMessages } from './appearance-messages'
 
 /**
@@ -28,8 +29,9 @@ export type AppearanceSettingsTab = {
 }
 
 /**
- * Props for {@link AppearanceSettings}: the fill style of the button, more fields
- * for the dialog, tabs of fields, and the switch of the tabs.
+ * Props for {@link AppearanceSettings}: the fill style of the button, or a
+ * trigger in its place. Also more fields for the dialog, tabs of fields, and the
+ * switch of the tabs.
  */
 export type AppearanceSettingsProps = {
 	/**
@@ -39,6 +41,13 @@ export type AppearanceSettingsProps = {
 	 * @defaultValue 'bare'
 	 */
 	variant?: ButtonProps['variant']
+	/**
+	 * The element that opens the dialog, in place of the settings button. An
+	 * example is a `SidebarItem` with a label. The component clones it with the
+	 * handlers that load and open the dialog, and the handlers of the element run
+	 * first. The element gives its own name, and `variant` has no effect.
+	 */
+	trigger?: ReactElement
 	/**
 	 * More fields for the dialog, such as the settings of one app. They go below
 	 * the pickers of the dialog, in the same stack. Their floating panels portal
@@ -81,7 +90,8 @@ export type AppearanceSettingsProps = {
  * app right to left, such as to check a page, give
  * {@link AppearanceDirectionField} as a child.
  *
- * The button is `bare` by default. `variant` sets another fill style.
+ * The button is `bare` by default. `variant` sets another fill style, and
+ * `trigger` gives another element in its place, such as a `SidebarItem`.
  *
  * A segment at the top of the dialog switches between the "UI" tab of the
  * pickers, the "Mark" tab of the Mark motion picker, and each tab of `tabs`.
@@ -102,6 +112,7 @@ export type AppearanceSettingsProps = {
  */
 export function AppearanceSettings({
 	variant = 'bare',
+	trigger,
 	children,
 	tabs,
 	animate,
@@ -116,17 +127,32 @@ export function AppearanceSettings({
 
 	const show = () => request(() => setOpen(true), fail)
 
+	const handlers = {
+		onPointerEnter: preload,
+		onPointerDown: preload,
+		onFocus: preload,
+		onClick: show,
+	}
+
 	return (
 		<>
-			<IconButton
-				variant={variant}
-				aria-label={intl.formatMessage(appearanceMessages.settings)}
-				icon={Settings2}
-				onPointerEnter={preload}
-				onPointerDown={preload}
-				onFocus={preload}
-				onClick={show}
-			/>
+			{trigger ? (
+				<TriggerElement
+					as="button"
+					slot="appearance-settings-trigger"
+					props={handlers}
+					own={() => ({})}
+				>
+					{trigger}
+				</TriggerElement>
+			) : (
+				<IconButton
+					variant={variant}
+					aria-label={intl.formatMessage(appearanceMessages.settings)}
+					icon={Settings2}
+					{...handlers}
+				/>
+			)}
 			{dialog && (
 				<dialog.AppearanceSettingsDialog
 					open={open}

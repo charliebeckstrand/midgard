@@ -64,7 +64,9 @@ export function ConnectedAccounts({
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle level={2}>Connected accounts</CardTitle>
+				<CardTitle level={2} size="xl">
+					Connected accounts
+				</CardTitle>
 				<CardDescription>
 					Sign in with one of these accounts in place of your password.
 				</CardDescription>
@@ -87,7 +89,8 @@ export function ConnectedAccounts({
 								suffix={
 									identity ? (
 										<Button
-											variant="outline"
+											variant="plain"
+											color="red"
 											size="sm"
 											disabled={unlink.isPending}
 											onClick={async () => {
@@ -105,7 +108,8 @@ export function ConnectedAccounts({
 										</Button>
 									) : (
 										<Button
-											variant="outline"
+											variant="plain"
+											color="green"
 											size="sm"
 											// A full page load: the gateway answers with a redirect to the provider.
 											onClick={async () => {

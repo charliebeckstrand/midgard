@@ -437,6 +437,31 @@ describe('AppearanceSettings', () => {
 		)
 	})
 
+	it('opens from its own trigger, after the handler of the trigger', async () => {
+		const onClick = vi.fn()
+
+		const dialog = await openSettings(
+			<AppearanceProvider>
+				<AppearanceSettings
+					trigger={
+						<button type="button" onClick={onClick}>
+							Settings
+						</button>
+					}
+				/>
+			</AppearanceProvider>,
+		)
+
+		expect(dialog).toBeInTheDocument()
+
+		expect(onClick).toHaveBeenCalledOnce()
+
+		expect(screen.getByText('Settings', { selector: 'button' })).toHaveAttribute(
+			'data-slot',
+			'appearance-settings-trigger',
+		)
+	})
+
 	it('shows the density level name without its step', async () => {
 		const dialog = await openSettings()
 

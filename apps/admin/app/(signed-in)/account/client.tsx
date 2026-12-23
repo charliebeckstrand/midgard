@@ -10,6 +10,7 @@ import { useConfirm } from 'ui/confirm'
 import { DateTime } from 'ui/date-time'
 import { Icon } from 'ui/icon'
 import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
+import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import type { Activity } from '@/components/activity-table'
 import { ActivityTable } from '@/components/activity-table'
@@ -45,7 +46,7 @@ type AccountClientProps = {
  * Account page: the email notice, the passkeys, authenticator app, recovery
  * codes, GitHub and Google accounts, recent activity, and data of the
  * signed-in user.
- * The account menu of the chrome holds sign-out.
+ * The chrome holds sign-out: in the account menu, or in the drawer of a phone.
  *
  * @remarks
  * The server page seeds the `usePasskeys`, `useFactors`, and `useIdentities` queries. The user owns the passkeys,
@@ -101,17 +102,7 @@ export function AccountClient({
 					description={
 						passkeys.length === 0
 							? 'You have no passkeys. A passkey signs you in with your device.'
-							: 'Each passkey signs you in with your device.'
-					}
-					action={
-						<Button
-							variant="outline"
-							color="blue"
-							disabled={add.isPending}
-							onClick={() => add.mutate()}
-						>
-							Add
-						</Button>
+							: undefined
 					}
 				>
 					{passkeys.length > 0 && (
@@ -152,6 +143,16 @@ export function AccountClient({
 							)}
 						</List>
 					)}
+					<Flex>
+						<Button
+							variant="solid"
+							color="blue"
+							disabled={add.isPending}
+							onClick={() => add.mutate()}
+						>
+							Add
+						</Button>
+					</Flex>
 				</Section>
 			</TwoStep>
 

@@ -55,10 +55,14 @@ function renderTwoStep(value: Factors, admin = false) {
 }
 
 describe('TwoStep', () => {
-	it('says that the emailed code follows the password', () => {
-		renderTwoStep(factors({ enabled: true, email: true }))
+	it('says what to turn on only while two-step sign-in is off', () => {
+		const { update } = renderTwoStep(factors({}))
 
-		expect(screen.getByText(/After your password, we email you a code/)).toBeInTheDocument()
+		expect(screen.getByText(/^Turn on email codes, or add/)).toBeInTheDocument()
+
+		update(factors({ enabled: true, email: true }))
+
+		expect(screen.queryByText(/^Turn on email codes, or add/)).not.toBeInTheDocument()
 	})
 
 	it('turns on the emailed codes of a user', async () => {
@@ -123,12 +127,28 @@ describe('TwoStep', () => {
 		expect(screen.getByText('You have 8 unused recovery codes.')).toBeInTheDocument()
 	})
 
+	it('replaces the recovery codes only after the user confirms', async () => {
+		vi.mocked(generateRecoveryCodes).mockResolvedValue(['new-code'])
+
+		renderTwoStep(factors({ enabled: true, passkeys: 1, recovery_codes: 8 }))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Create new codes' }))
+
+		const dialog = await screen.findByRole('alertdialog')
+
+		expect(generateRecoveryCodes).not.toHaveBeenCalled()
+
+		fireEvent.click(within(dialog).getByRole('button', { name: 'Create new codes' }))
+
+		expect(await screen.findByText('new-code')).toBeInTheDocument()
+	})
+
 	it('does not show the recovery codes again after the user turns two-step sign-in off and on', async () => {
 		vi.mocked(generateRecoveryCodes).mockResolvedValue(['first-code'])
 
 		const { update } = renderTwoStep(factors({ enabled: true, email: false, passkeys: 1 }))
 
-		fireEvent.click(screen.getByRole('button', { name: 'Make codes' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Create codes' }))
 
 		expect(await screen.findByText('first-code')).toBeInTheDocument()
 
@@ -138,7 +158,7 @@ describe('TwoStep', () => {
 
 		expect(screen.queryByText('first-code')).not.toBeInTheDocument()
 
-		expect(screen.getByRole('button', { name: 'Make codes' })).toBeInTheDocument()
+		expect(screen.getByRole('button', { name: 'Create codes' })).toBeInTheDocument()
 	})
 
 	it('does not show the recovery codes again after the user leaves the page and comes back', async () => {
@@ -146,7 +166,7 @@ describe('TwoStep', () => {
 
 		const { leaveAndReturn } = renderTwoStep(factors({ enabled: true, email: false, passkeys: 1 }))
 
-		fireEvent.click(screen.getByRole('button', { name: 'Make codes' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Create codes' }))
 
 		expect(await screen.findByText('first-code')).toBeInTheDocument()
 

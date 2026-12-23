@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from 'auth'
 import { AppearanceProvider } from 'ui/providers/appearance'
 import { describe, expect, it, vi } from 'vitest'
@@ -38,6 +38,23 @@ function stubWideViewport() {
 	}))
 }
 
+/** Opens the sheet of a wide page whose reader hid the sidebar, and gives it. */
+async function openSheet(): Promise<HTMLElement> {
+	stubWideViewport()
+
+	// The cookie of a reader who hid the sidebar.
+	vi.spyOn(document, 'cookie', 'get').mockReturnValue('sidebar=offcanvas')
+
+	renderChrome()
+
+	// jsdom applies no CSS, so the menu button of the drawer layout shows too.
+	const region = await screen.findByRole('region', { name: 'Navigation' })
+
+	fireEvent.click(within(region).getByRole('button', { name: 'Open navigation' }))
+
+	return screen.findByRole('dialog', { name: 'Navigation' })
+}
+
 /**
  * The settings of an admin show the Sidebar picker in a "Sidebar" tab, not at
  * the bottom of the "UI" tab. The picker applies only to the inline sidebar,
@@ -61,19 +78,7 @@ describe('settings of an admin', () => {
 	})
 
 	it('keeps the "Sidebar" tab in the sheet that "Open navigation" opens', async () => {
-		stubWideViewport()
-
-		// The cookie of a reader who hid the sidebar.
-		vi.spyOn(document, 'cookie', 'get').mockReturnValue('sidebar=offcanvas')
-
-		renderChrome()
-
-		// jsdom applies no CSS, so the menu button of the drawer layout shows too.
-		const region = await screen.findByRole('region', { name: 'Navigation' })
-
-		fireEvent.click(within(region).getByRole('button', { name: 'Open navigation' }))
-
-		const sheet = await screen.findByRole('dialog', { name: 'Navigation' })
+		const sheet = await openSheet()
 
 		fireEvent.click(within(sheet).getByRole('button', { name: 'Settings' }))
 
@@ -96,5 +101,34 @@ describe('settings of an admin', () => {
 		expect(within(dialog).getByRole('tab', { name: 'UI' })).toBeInTheDocument()
 
 		expect(within(dialog).queryByRole('tab', { name: 'Sidebar' })).not.toBeInTheDocument()
+	})
+})
+
+/**
+ * The account row of the sheet opens the account menu. A sidebar item closes
+ * the sheet on a click, and the menu would leave with it.
+ */
+describe('account menu in the sheet of a wide page', () => {
+	it('opens the menu and keeps the sheet open on a press of the account row', async () => {
+		const sheet = await openSheet()
+
+		fireEvent.click(within(sheet).getByRole('button', { name: /admin@example\.com/ }))
+
+		expect(await screen.findByRole('menu')).toBeInTheDocument()
+
+		// A sheet that closes turns inert at once, and leaves after its exit.
+		expect(sheet).not.toHaveAttribute('inert')
+	})
+
+	it('closes the sheet on a press of the account link', async () => {
+		const sheet = await openSheet()
+
+		fireEvent.click(within(sheet).getByRole('button', { name: /admin@example\.com/ }))
+
+		fireEvent.click(await screen.findByRole('menuitem', { name: 'Account' }))
+
+		await waitFor(() =>
+			expect(screen.queryByRole('dialog', { name: 'Navigation' })).not.toBeInTheDocument(),
+		)
 	})
 })

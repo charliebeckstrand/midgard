@@ -38,11 +38,7 @@ export function YourData({ admin }: YourDataProps) {
 					title="Download your data"
 					description="A copy of your account and the data of each app, as a JSON file."
 					action={
-						<Button
-							variant="outline"
-							disabled={download.isPending}
-							onClick={() => download.mutate()}
-						>
+						<Button variant="solid" disabled={download.isPending} onClick={() => download.mutate()}>
 							Download
 						</Button>
 					}
@@ -59,7 +55,7 @@ export function YourData({ admin }: YourDataProps) {
 					}
 					action={
 						<Button
-							variant="outline"
+							variant="solid"
 							color="red"
 							disabled={admin || remove.isPending}
 							onClick={async () => {
