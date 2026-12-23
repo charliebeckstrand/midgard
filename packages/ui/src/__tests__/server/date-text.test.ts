@@ -61,7 +61,5 @@ describe('formatDateText', () => {
 		expect(formatDateText('2026-01-01', format, 'es-MX')?.text).toBe('1 ene 2026')
 
 		expect(made).toHaveBeenCalledTimes(2)
-
-		made.mockRestore()
 	})
 })
