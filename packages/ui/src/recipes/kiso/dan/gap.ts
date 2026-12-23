@@ -133,8 +133,8 @@ export const gap = {
 			x: 'density-set-[0.25,0.5,0.75,1,1.25]/[--touch-target-gap-x]',
 			/**
 			 * The row gap of a rating that wraps, on a coarse pointer: the 44px floor
-			 * less the height of a star, which is 16px at `xs` to 24px at `xl`. So two
-			 * rows are 44px apart, center to center, and their hit areas meet.
+			 * less the height of a star. A star is 16px high at `xs` and 24px at `xl`.
+			 * So two rows are 44px apart, center to center, and their hit areas meet.
 			 */
 			y: 'pointer-coarse:density-gap-y-[7,6.5,6,5.5,5]',
 		},

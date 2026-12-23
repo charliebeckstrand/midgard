@@ -36,6 +36,16 @@ describe('Rating: wrap', () => {
 		expect((stars[5] as DOMRect).left - (stars[4] as DOMRect).left).toBeNear(pitch, HALF_PIXEL)
 	})
 
+	it('gives each star the gap of the className', () => {
+		const { container } = renderUI(<Rating aria-label="Score" count={10} className="gap-x-4" />)
+
+		const stars = allBySlot(container, 'rating-star').map((star) => star.getBoundingClientRect())
+
+		const gaps = stars.slice(1).map((star, index) => star.left - (stars[index] as DOMRect).right)
+
+		for (const gap of gaps) expect(gap).toBeNear(16, HALF_PIXEL)
+	})
+
 	it.each(densitySteps)('takes two rows of five in a narrow container at %s', (size) => {
 		const { container, stars } = renderStars(180, size)
 
