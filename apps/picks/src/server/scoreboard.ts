@@ -53,9 +53,11 @@ export function playStart(games: Game[]): number | undefined {
  * follow it.
  */
 export function inPlay(games: Game[], now: number): boolean {
-	const start = playStart(games)
-
-	return games.some((game) => game.state === 'live') || (start !== undefined && start < now)
+	return games.some(
+		(game) =>
+			game.state === 'live' ||
+			(game.state === 'scheduled' && Date.parse(game.kickoff) - now < HOUR),
+	)
 }
 
 /**

@@ -18,10 +18,10 @@ type LiveRefreshProps = {
 
 /**
  * Renders the page again on the server each minute while `live` holds, or after
- * `startsAt`, so live
- * data moves without a reload, such as the scores of a week in play in picks. The
- * server caches of live data hold one minute. A hidden tab skips the refresh,
- * and a tab that comes back after a minute or more refreshes at once.
+ * `startsAt`. Thus live data moves without a reload, such as the scores of a
+ * week in play in picks. The server caches of live data hold one minute. A
+ * hidden tab skips the refresh, and a tab that comes back after a minute or more
+ * refreshes at once.
  *
  * @remarks
  * Each refresh starts only after `checkBuild` gives `same`, so Next never
