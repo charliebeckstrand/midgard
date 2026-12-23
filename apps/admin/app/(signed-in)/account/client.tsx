@@ -6,7 +6,6 @@ import { latestError } from 'shared/providers'
 import type { Seed } from 'shared/queries'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
-import { Card, CardHeader, CardTitle } from 'ui/card'
 import { useConfirm } from 'ui/confirm'
 import { DateTime } from 'ui/date-time'
 import { Icon } from 'ui/icon'
@@ -15,6 +14,7 @@ import { Stack } from 'ui/structure/stack'
 import type { Activity } from '@/components/activity-table'
 import { ActivityTable } from '@/components/activity-table'
 import { PageHeader } from '@/components/page-header'
+import { SectionCard } from '@/components/section-card'
 import type { Factors, Identity, Passkey, Provider } from './account-api'
 import {
 	useAddPasskey,
@@ -161,12 +161,9 @@ export function AccountClient({
 				connectError={connectError}
 			/>
 
-			<Card>
-				<CardHeader>
-					<CardTitle level={2}>Recent activity</CardTitle>
-				</CardHeader>
+			<SectionCard title="Recent activity">
 				<ActivityTable activity={activity} />
-			</Card>
+			</SectionCard>
 
 			<YourData admin={user.roles.includes('admin')} />
 		</Stack>
