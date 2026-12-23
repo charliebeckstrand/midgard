@@ -63,14 +63,17 @@ describe('regionSeed', () => {
 	// A state that the geocoder named puts a record in the United States, whatever
 	// its position. Another record at that position has no such state.
 	it('does not give the country of a known state to another record at its position', () => {
-		const at: [number, number] = [-40, 30]
+		const at: [number, number] = [-1.8, 43.48]
 
-		const pair = [placeAt('named', at, { state: 'Oregon' }), placeAt('unnamed', at)]
+		const pair = [placeAt('unnamed', at), placeAt('named', at, { state: 'Oregon' })]
 
 		const settled = readRegionSeed(pair, [], regionSeed(pair, []))
 
 		expect(regions(pair, settled)).toEqual(regions(pair))
 
-		expect(regions(pair, settled).countries).toEqual({ named: UNITED_STATES })
+		expect(regions(pair, settled).countries).toEqual({
+			unnamed: 'France',
+			named: UNITED_STATES,
+		})
 	})
 })
