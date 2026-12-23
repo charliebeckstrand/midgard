@@ -12,7 +12,7 @@ import { getSchedule, getWeekGames } from '@/server/scoreboard'
 import type { Schedule, SeasonPicks } from '@/types'
 import type { Tally } from '@/utilities/grade'
 import { EMPTY_TALLY, addTally, tallyWeek } from '@/utilities/grade'
-import { kickedOff, weekClosed } from '@/utilities/locks'
+import { isLocked, kickedOff, weekClosed } from '@/utilities/locks'
 
 /** How long before its first kickoff the next week reads as closing soon: a day. */
 const CLOSING_SOON = 24 * 60 * 60 * 1000
@@ -53,7 +53,8 @@ async function seasonState(
 
 /**
  * The next week to kick off, with its first kickoff, when that kickoff is
- * within {@link CLOSING_SOON}. The picks of the week start to lock then.
+ * within {@link CLOSING_SOON}. The picks of the week start to lock then. A
+ * postponed or a canceled game is locked already, so its kickoff does not count.
  */
 async function closingWeek(
 	schedule: Schedule,
@@ -65,6 +66,7 @@ async function closingWeek(
 	if (week === undefined) return null
 
 	const [first] = (await getWeekGames(schedule.season, week.number))
+		.filter((game) => !isLocked(game, now))
 		.map((game) => game.kickoff)
 		.sort((a, b) => Date.parse(a) - Date.parse(b))
 

@@ -30,6 +30,10 @@ describe('kickedOff', () => {
 
 		expect(kickedOff([open, later], after)).toBe(true)
 	})
+
+	it.for(['postponed', 'canceled'] as const)('does not count a %s game', (state) => {
+		expect(kickedOff([game({ id: 'g1', state }), later], after)).toBe(false)
+	})
 })
 
 describe('weekClosed', () => {

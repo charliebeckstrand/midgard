@@ -12,10 +12,11 @@ export function isLocked(game: Game, now: number): boolean {
 
 /**
  * Whether any game of `games` has kicked off. A prediction of a week deletes
- * only before its first kickoff.
+ * only before its first kickoff. A postponed or a canceled game is locked, but
+ * it did not kick off.
  */
 export function kickedOff(games: Game[], now: number): boolean {
-	return games.some((game) => isLocked(game, now))
+	return games.some((game) => isLocked(game, now) && !isOff(game))
 }
 
 /** Whether every game of `games` is locked, so the week takes no more picks. */

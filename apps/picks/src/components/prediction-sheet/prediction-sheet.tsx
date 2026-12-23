@@ -98,9 +98,9 @@ function PredictionForm({
 	onSubmit: (values: PickValues) => Promise<SubmitResult<PickValues> | undefined>
 	onCancel: () => void
 }) {
-	const defaultValues = Object.fromEntries(
-		Object.entries(picks ?? {}).map(([id, pick]) => [id, pick.team]),
-	)
+	// The form takes only the picks of the games of the week. A postponed game can
+	// move to another week and leave its pick here, and the save refuses that pick.
+	const defaultValues = Object.fromEntries(games.map((game) => [game.id, picks?.[game.id]?.team]))
 
 	return (
 		<Form<PickValues> defaultValues={defaultValues} onSubmit={onSubmit}>
