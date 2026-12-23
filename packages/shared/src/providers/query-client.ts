@@ -2,6 +2,7 @@ import type { DefaultOptions } from '@tanstack/react-query'
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 import type { ToastInput } from 'ui/toast'
 import { RequestError } from '../auth/bifrost'
+import { keepSeededEntries } from '../queries/seed'
 
 /** The `meta` of a mutation in an app. */
 export type AppMutationMeta = {
@@ -55,9 +56,13 @@ export function createAppQueryClient({
 	toast,
 	failureTitle,
 }: AppQueryClientOptions): QueryClient {
+	const queryCache = new QueryCache({ onError: redirectSignedOut })
+
+	keepSeededEntries(queryCache)
+
 	return new QueryClient({
 		defaultOptions: { queries },
-		queryCache: new QueryCache({ onError: redirectSignedOut }),
+		queryCache,
 		mutationCache: new MutationCache({
 			onError: (error, _variables, _result, mutation) => {
 				if (redirectSignedOut(error) || mutation.meta?.inlineError) return
