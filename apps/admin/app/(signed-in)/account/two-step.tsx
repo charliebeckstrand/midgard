@@ -47,7 +47,7 @@ type TwoStepProps = {
 	factors: Factors
 	/** Whether the user is an admin, whose emailed codes are always on. */
 	admin: boolean
-	/** The passkeys section, which shows under the status and before the app. */
+	/** The passkeys section, which shows before the authenticator app. */
 	children: ReactNode
 }
 

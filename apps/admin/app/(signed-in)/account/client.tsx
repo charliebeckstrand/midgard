@@ -46,7 +46,7 @@ type AccountClientProps = {
  * Account page: the email notice, the passkeys, authenticator app, recovery
  * codes, GitHub and Google accounts, recent activity, and data of the
  * signed-in user.
- * The account menu of the chrome holds sign-out.
+ * The chrome holds sign-out: in the account menu, or in the drawer of a phone.
  *
  * @remarks
  * The server page seeds the `usePasskeys`, `useFactors`, and `useIdentities` queries. The user owns the passkeys,

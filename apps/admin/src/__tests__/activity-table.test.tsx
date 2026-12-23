@@ -40,6 +40,16 @@ describe('ActivityTable', () => {
 		expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
 	})
 
+	it('names the creation of new recovery codes', () => {
+		const [event] = makeActivity(1)
+
+		render(
+			<ActivityTable activity={[{ ...event, action: 'recovery_codes_created' } as Activity]} />,
+		)
+
+		expect(screen.getByRole('cell', { name: 'Created new recovery codes' })).toBeInTheDocument()
+	})
+
 	it.each(['Activity', 'IP address', 'Time'])('sorts by the %s column', (name) => {
 		render(<ActivityTable activity={makeActivity(3)} />)
 

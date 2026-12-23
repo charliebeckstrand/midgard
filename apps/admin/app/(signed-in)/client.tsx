@@ -137,8 +137,8 @@ function SidebarAccount({ user }: { user: User }) {
  *
  * @internal
  * @remarks Gives the current pathname to `UIProvider`, so each item with an
- * `href` marks itself current. The account item is a menu trigger, not a link,
- * so it sets `current` itself. The chrome renders at request time, after the
+ * `href` marks itself current. In the inline sidebar, the account item is a menu
+ * trigger, not a link, so it sets `current` itself. The chrome renders at request time, after the
  * session, so `usePathname` here does not stop the prerender of a route with
  * params.
  *
@@ -283,9 +283,9 @@ type UserMenuProps = {
  * @internal
  * @remarks Sign-out is `SignOutMenuItem` from `shared/auth`. The account link
  * is not a `SidebarItem`, so it closes the drawer itself, with the rule of an
- * item. The drawer shows the items of the menu as sidebar items
- * ({@link SidebarAccount}), so this close is for the sheet of a wide page that
- * hides its sidebar. Outside a panel, the close does nothing.
+ * item. The close is for the sheet of a wide page that hides its sidebar,
+ * because the drawer of a phone has no menu ({@link SidebarAccount}). Outside a
+ * panel, the close does nothing.
  */
 function UserMenu({ placement, children }: UserMenuProps) {
 	const closeOffcanvas = useOffcanvasClose()

@@ -6,6 +6,7 @@ import { renderUI, screen } from '../helpers'
 const preload = vi.hoisted(() => vi.fn())
 
 // The idle load would hide which event starts the load, so the hook gives a spy.
+// The `unit` project bars a mock in a file, so this suite sits in `boundary/`.
 vi.mock('../../hooks/use-intent-load', () => ({
 	useIntentLoad: () => ({ module: undefined, request: vi.fn(), preload }),
 }))

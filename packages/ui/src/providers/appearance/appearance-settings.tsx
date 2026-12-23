@@ -29,9 +29,9 @@ export type AppearanceSettingsTab = {
 }
 
 /**
- * Props for {@link AppearanceSettings}: the fill style of the button or a trigger
- * of its own, more fields for the dialog, tabs of fields, and the switch of the
- * tabs.
+ * Props for {@link AppearanceSettings}: the fill style of the button, or a
+ * trigger in its place. Also more fields for the dialog, tabs of fields, and the
+ * switch of the tabs.
  */
 export type AppearanceSettingsProps = {
 	/**
