@@ -1,7 +1,7 @@
 import type { MutationOptions } from '@tanstack/react-query'
-import { MutationObserver } from '@tanstack/react-query'
-import { describe, expect, it, vi } from 'vitest'
-import { RequestError } from '../auth/bifrost'
+import { MutationObserver, QueryObserver } from '@tanstack/react-query'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { RequestError } from '../auth/request-error'
 import { createAppQueryClient, latestError } from '../providers/query-client'
 
 // Builds the client of an app, with a spy for the toasts and a spy for the page location.
@@ -109,6 +109,27 @@ describe('createAppQueryClient', () => {
 		expect(assign).toHaveBeenCalledWith('/login')
 
 		expect(toast).not.toHaveBeenCalled()
+	})
+
+	it.each([
+		['once a read that the gateway refuses', new RequestError('Not authenticated', 401), 1],
+		['once a read of data that does not exist', new RequestError('Not found', 404), 1],
+		['again a read that reaches a rate limit', new RequestError('Too many requests', 429), 4],
+		['again a read that times out', new RequestError('Timeout', 408), 4],
+		['again a read that the gateway fails', new RequestError('Unavailable', 503), 4],
+		['again a read with no answer', new TypeError('Failed to fetch'), 4],
+	])('sends %s', async (_name, error, sends) => {
+		const { client } = setup()
+
+		const queryFn = vi.fn(() => Promise.reject(error))
+
+		const observer = new QueryObserver(client, { queryKey: ['x'], queryFn, retryDelay: 0 })
+
+		await new Promise<void>((resolve) => {
+			onTestFinished(observer.subscribe(({ isError }) => isError && resolve()))
+		})
+
+		expect(queryFn).toHaveBeenCalledTimes(sends)
 	})
 
 	it('leaves a failed query to the page that reads it', async () => {

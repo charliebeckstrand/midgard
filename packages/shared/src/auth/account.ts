@@ -1,5 +1,6 @@
 import type { SignInProvider } from 'auth'
-import { bifrost, unwrap } from './bifrost'
+import { bifrost } from './bifrost'
+import { unwrap } from './request-error'
 
 /** The display name of each {@link SignInProvider}. */
 export const signInProviderNames: Record<SignInProvider, string> = {
