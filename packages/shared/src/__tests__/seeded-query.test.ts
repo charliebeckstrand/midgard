@@ -105,6 +105,44 @@ describe('seededQuery', () => {
 		expect(queryFn).not.toHaveBeenCalled()
 	})
 
+	it('uses the time of the write on a return, and not of an old seed', async () => {
+		const { client, queryFn, open } = setup()
+
+		const seed = { data: 'first', readAt: Date.now() - 60_000 }
+
+		const page = open(seed)
+
+		await vi.waitFor(() => expect(page.read()).toBe('fetched'))
+
+		client.setQueryData(key, 'written')
+
+		page.close()
+
+		await dropped(client)
+
+		expect(open(seed).read()).toBe('written')
+
+		expect(queryFn).toHaveBeenCalledTimes(1)
+	})
+
+	it('fetches on a return when the entry was invalid', async () => {
+		const { client, queryFn, open } = setup()
+
+		const seed = { data: 'first', readAt: Date.now() }
+
+		const page = open(seed)
+
+		await client.invalidateQueries({ queryKey: key, refetchType: 'none' })
+
+		page.close()
+
+		await dropped(client)
+
+		open(seed)
+
+		expect(queryFn).toHaveBeenCalledTimes(1)
+	})
+
 	it('shows the newer seed of a revisit after a write', async () => {
 		const { client, open } = setup()
 
