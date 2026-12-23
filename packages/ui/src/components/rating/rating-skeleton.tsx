@@ -30,7 +30,8 @@ export type RatingSkeletonProps = {
  *
  * The row has the box of a `readOnly` or `disabled` Rating. An interactive
  * Rating puts each star in a cell of at least the touch-target floor, so its
- * row is wider than the skeleton.
+ * row is wider than the skeleton. A row of more than five stars can also wrap,
+ * and the skeleton does not.
  */
 export function RatingSkeleton({ count = 5, size, className }: RatingSkeletonProps) {
 	return renderRowSkeleton({

@@ -79,6 +79,12 @@ describe('Rating', () => {
 		expect(stars(container)).toHaveLength(3)
 	})
 
+	it('counts the scores on from the first set of five stars', () => {
+		const { container } = renderUI(<Rating aria-label="Score" count={7} />)
+
+		expect(stars(container).map((star) => star.value)).toEqual(['1', '2', '3', '4', '5', '6', '7'])
+	})
+
 	it('groups its radios under an id of its own, not the bound field name', () => {
 		const { container } = renderUI(
 			<Form defaultValues={{ score: 0 }}>
