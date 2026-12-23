@@ -23,7 +23,7 @@ export const instant = false
  * `/login`. The page hands the user to the menu of the app. The reads of the
  * records start with that check and do not wait for it, because the gateway
  * checks the session of each read itself. The page still reads the answer of
- * the check first, so an ended session goes to `/login` and not to the error
+ * the check first. Thus an ended session goes to `/login`, and not to the error
  * page of a refused read.
  *
  * While `flags.visitedRegions` is on, the page also reads the visited set of the
