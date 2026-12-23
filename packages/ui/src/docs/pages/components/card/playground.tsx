@@ -1,10 +1,9 @@
 import { Button } from 'ui/button'
-import type { CardProps } from 'ui/card'
 import { Card, CardBody, CardDescription, CardHeader, CardTitle } from 'ui/card'
 
-export default function CardPlayground(props: CardProps) {
+export default function CardPlayground() {
 	return (
-		<Card {...props}>
+		<Card>
 			<CardHeader>
 				<CardTitle>Project settings</CardTitle>
 				<CardDescription>Manage your project configuration.</CardDescription>

@@ -1,10 +1,9 @@
 import { Card } from 'ui/card'
-import type { ColumnsProps } from 'ui/structure/columns'
 import { Columns } from 'ui/structure/columns'
 
-export default function ColumnsPlayground(props: ColumnsProps) {
+export default function ColumnsPlayground() {
 	return (
-		<Columns {...props}>
+		<Columns columns={3}>
 			<Card>One</Card>
 			<Card>Two</Card>
 			<Card>Three</Card>

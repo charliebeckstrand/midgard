@@ -1,4 +1,3 @@
-import type { BreadcrumbProps } from 'ui/breadcrumb'
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -7,9 +6,9 @@ import {
 	BreadcrumbSeparator,
 } from 'ui/breadcrumb'
 
-export default function BreadcrumbPlayground(props: BreadcrumbProps) {
+export default function BreadcrumbPlayground() {
 	return (
-		<Breadcrumb {...props}>
+		<Breadcrumb>
 			<BreadcrumbList>
 				<BreadcrumbItem>
 					<BreadcrumbLink href="#">Home</BreadcrumbLink>

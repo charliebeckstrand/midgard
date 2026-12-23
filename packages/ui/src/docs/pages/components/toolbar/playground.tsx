@@ -9,18 +9,20 @@ const alignments = [
 	{ value: 'end', label: 'Align right', icon: <TextAlignEnd /> },
 ]
 
-export default function ToolbarPlayground(props: ToolbarProps) {
+export default function ToolbarPlayground({
+	orientation = 'horizontal',
+}: Pick<ToolbarProps, 'orientation'>) {
 	const [align, setAlign] = useState('start')
 
 	// A tooltip opens across the axis of the toolbar, so it does not cover the
 	// next button.
 	const tooltip = {
 		content: true,
-		placement: props.orientation === 'vertical' ? 'right' : 'top',
+		placement: orientation === 'vertical' ? 'right' : 'top',
 	} as const
 
 	return (
-		<Toolbar {...props} aria-label="Formatting">
+		<Toolbar orientation={orientation} aria-label="Formatting">
 			<IconButton
 				icon={<LetterB />}
 				aria-label="Bold"

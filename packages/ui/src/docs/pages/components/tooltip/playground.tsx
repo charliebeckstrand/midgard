@@ -3,12 +3,12 @@ import { useHasHover } from 'ui/hooks'
 import type { TooltipProps } from 'ui/tooltip'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'ui/tooltip'
 
-export default function TooltipPlayground(props: TooltipProps) {
+export default function TooltipPlayground({ trigger }: Pick<TooltipProps, 'trigger'>) {
 	// A touch screen gives no hover, so the demo opens on a tap there.
 	const hasHover = useHasHover()
 
 	return (
-		<Tooltip {...props} trigger={hasHover ? props.trigger : 'click'}>
+		<Tooltip trigger={hasHover ? trigger : 'click'}>
 			<TooltipTrigger>
 				<Button variant="outline">Publish</Button>
 			</TooltipTrigger>

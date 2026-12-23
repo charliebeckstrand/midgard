@@ -1,11 +1,10 @@
 import { Button } from 'ui/button'
-import type { PopoverProps } from 'ui/popover'
 import { Popover, PopoverContent, PopoverTrigger } from 'ui/popover'
 import { Text } from 'ui/text'
 
-export default function PopoverPlayground(props: PopoverProps) {
+export default function PopoverPlayground() {
 	return (
-		<Popover {...props}>
+		<Popover>
 			<PopoverTrigger>
 				<Button variant="outline">Delivery</Button>
 			</PopoverTrigger>

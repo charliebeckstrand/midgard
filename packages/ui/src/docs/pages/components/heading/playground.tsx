@@ -1,6 +1,5 @@
-import type { HeadingProps } from 'ui/heading'
 import { Heading } from 'ui/heading'
 
-export default function HeadingPlayground(props: HeadingProps) {
-	return <Heading {...props}>Account settings</Heading>
+export default function HeadingPlayground() {
+	return <Heading level={2}>Account settings</Heading>
 }

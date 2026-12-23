@@ -11,7 +11,7 @@ import Stretch from './stretch.tsx'
 export default function TabsPage() {
 	return (
 		<>
-			<ExamplePlayground of={TabsPlayground} api={api} />
+			<ExamplePlayground of={TabsPlayground} api={api} add={['TabContents.animate']} />
 			<Example of={Stretch} />
 			<Example of={Overflow} />
 			<Example of={KeepPanelState} />

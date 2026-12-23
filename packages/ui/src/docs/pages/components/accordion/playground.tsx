@@ -1,4 +1,3 @@
-import type { AccordionProps } from 'ui/accordion'
 import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from 'ui/accordion'
 import { items } from './items.ts'
 
@@ -6,9 +5,9 @@ import { items } from './items.ts'
 // first section, which a `collapsible={false}` accordion requires. The other
 // examples show the same items with `region={false}`, so the page never has two
 // regions with the same name.
-export default function AccordionPlayground(props: AccordionProps & { multiple?: false }) {
+export default function AccordionPlayground() {
 	return (
-		<Accordion defaultValue="shipping" {...props}>
+		<Accordion defaultValue="shipping">
 			{items.map((item) => (
 				<AccordionItem key={item.value} value={item.value}>
 					<AccordionTrigger>{item.title}</AccordionTrigger>

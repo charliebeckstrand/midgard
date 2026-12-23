@@ -14,6 +14,9 @@ const INERT = new Set(['Literal', 'TemplateLiteral', 'JSXElement', 'JSXFragment'
 /** The values that are functions. */
 const FUNCTION = new Set(['ArrowFunctionExpression', 'FunctionExpression'])
 
+/** Text to insert at an index of the code. */
+export type Insert = { at: number; text: string }
+
 /** The local name of the function of `bindComponentEvents` in a page module. */
 const WRAP = '__componentEvent'
 
@@ -31,13 +34,19 @@ const EVENTS = JSON.stringify(
  * which records each call of an `on…` callback in the value ({@link labelProps}).
  * `program` is the parse of `code`, and `file` is the path of the page in
  * `pages/`, which names the Actions of its example. It gives nothing for code
- * with no value to wrap.
+ * with no value to wrap and no `extra`, which is more text to insert, such as
+ * the spreads of a playground (`playground-source.ts`).
  *
  * The name of the component comes from the tag in the source, so a line names
  * the component in the minified build too.
  */
-export function labelPage(program: ESTree.Program, code: string, file: string): string | undefined {
-	const labeled = labelProps(program, code)
+export function labelPage(
+	program: ESTree.Program,
+	code: string,
+	file: string,
+	extra: readonly Insert[] = [],
+): string | undefined {
+	const labeled = labelProps(program, code, extra)
 
 	// The import and the binding go on the first line, so the lines keep their numbers.
 	return labeled === undefined
@@ -57,12 +66,17 @@ export function labelPage(program: ESTree.Program, code: string, file: string): 
  * `on…` prop of a component. These values also stay as they
  * are, because they cannot hold a callback: `key` and `ref`, a literal, a
  * template, an element, and a function under a prop that is not `on…`, such
- * as a render prop. It gives nothing for code with no value to wrap.
+ * as a render prop. It gives nothing for code with no value to wrap and with
+ * no `extra`.
  */
-export function labelProps(program: ESTree.Program, code: string): string | undefined {
+export function labelProps(
+	program: ESTree.Program,
+	code: string,
+	extra: readonly Insert[] = [],
+): string | undefined {
 	// Each edit inserts text and removes none, so the edits go from the end of
 	// the code to the start, and an edit inside the value of another prop keeps its place.
-	const inserts: { at: number; text: string }[] = []
+	const inserts: Insert[] = [...extra]
 
 	new Visitor({
 		JSXOpeningElement({ name, attributes }) {

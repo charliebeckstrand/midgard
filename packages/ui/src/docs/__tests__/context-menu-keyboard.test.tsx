@@ -11,13 +11,8 @@ import ContextMenuGlass from '../pages/providers/glass/context-menu.tsx'
 // 2.1.1). The content of each example is a box with no control, so the box is
 // the Tab stop.
 
-/** The playground with its own props, as the page renders it before a change. */
-function Playground() {
-	return <ContextMenuPlayground>{null}</ContextMenuPlayground>
-}
-
 const examples: [string, ComponentType, string][] = [
-	['playground', Playground, 'Image actions'],
+	['playground', ContextMenuPlayground, 'Image actions'],
 	['with actions', WithActions, 'File actions'],
 	['submenus', Submenus, 'Column actions'],
 	['glass', ContextMenuGlass, 'Image actions'],

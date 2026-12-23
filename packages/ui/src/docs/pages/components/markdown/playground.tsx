@@ -1,9 +1,8 @@
-import type { MarkdownProps } from 'ui/markdown'
 import { Markdown } from 'ui/markdown'
 
-export default function MarkdownPlayground(props: MarkdownProps) {
+export default function MarkdownPlayground() {
 	return (
-		<Markdown headingOffset={2} {...props}>
+		<Markdown headingOffset={2}>
 			{`
 # Release notes
 

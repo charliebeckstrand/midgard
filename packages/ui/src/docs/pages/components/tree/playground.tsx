@@ -1,10 +1,9 @@
 import { File, Folder, Image } from 'lucide-react'
-import type { TreeProps } from 'ui/tree'
 import { Tree, TreeItem } from 'ui/tree'
 
-export default function TreePlayground(props: TreeProps) {
+export default function TreePlayground() {
 	return (
-		<Tree aria-label="Files" {...props}>
+		<Tree aria-label="Files">
 			<TreeItem label="Documents" icon={<Folder />} defaultOpen>
 				<TreeItem label="report.pdf" icon={<File />} />
 				<TreeItem label="budget.xlsx" icon={<File />} />

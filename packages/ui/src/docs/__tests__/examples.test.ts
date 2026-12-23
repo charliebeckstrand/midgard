@@ -1,316 +1,244 @@
 // @vitest-environment node
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { parseAst } from 'vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { printCode } from '../kit/example/example-playground.tsx'
+import { printCode } from '../kit/example/example-playground-code.ts'
+import { PARAMS } from '../kit/names.ts'
+import { labelPage } from '../plugin/component-events.ts'
 import type { Highlight } from '../plugin/examples.ts'
-import { attachMeta, loadCodes } from '../plugin/examples.ts'
+import { attachMeta, loadCodes, readExample } from '../plugin/examples.ts'
 
-// "Show code" shows a playground with an attribute for each prop in the place
-// of its `{...props}` spread. The code that only the spread uses goes with
-// the spread, so the reader gets no unused parameter and no unused import.
+// "Show code" shows the file of an example as it is. For a playground, the
+// plugin finds the place of each prop in the file, so that a field can set the
+// prop in the live copy and in the code.
 
 const parse = (code: string) => parseAst(code, { lang: 'tsx' })
 
 const highlight: Highlight = (code) => Promise.resolve({ html: code, bg: '', type: 'dark' })
 
-let folder: string
+/** Reads the playground of the page `page` whose default export returns `jsx` and takes `params`. */
+function readSource(jsx: string, params = '', page = 'thing') {
+	const code = [
+		"import { Box } from './box.tsx'",
+		"import { Part, Thing, ThingField } from 'ui/thing'",
+		'',
+		`export default function ThingPlayground(${params}) {`,
+		`\treturn ${jsx}`,
+		'}',
+		'',
+	].join('\n')
 
-beforeAll(async () => {
-	folder = await mkdtemp(path.join(tmpdir(), 'docs-examples-'))
-})
+	const playground = readExample(parse(code), code, `/pages/${page}/playground.tsx`)?.playground
 
-afterAll(() => rm(folder, { recursive: true }))
+	if (!playground) throw new Error('the source is not a playground')
 
-/** The code of a playground with `source`, and the code with `attributes` in the place of the spread. */
-async function showCode(source: string, attributes = '') {
-	const file = path.join(folder, 'playground.tsx')
-
-	await writeFile(file, source)
-
-	const { playground } = await loadCodes(parse, highlight, [file])
-
-	if (!playground?.spread) throw new Error('the playground has no spread')
-
-	const { code, spread } = playground
-
-	return {
-		code,
-		printed: code.slice(0, spread.index) + attributes + code.slice(spread.index),
-	}
+	return { ...playground, code, highlight: { html: '', bg: '', type: 'dark' as const } }
 }
 
-describe('the code of a playground', () => {
-	it('cuts the props parameter and its type import when the spread is the only use', async () => {
-		const { code, printed } = await showCode(
-			[
-				"import { Button, type ButtonProps } from 'ui/button'",
-				'',
-				'export default function ButtonPlayground(props: ButtonProps) {',
-				'\treturn <Button {...props}>Save</Button>',
-				'}',
-				'',
-			].join('\n'),
-			' color="red"',
-		)
+describe('the code of a folder', () => {
+	let folder: string
 
-		expect(code).toBe(
-			[
-				"import { Button } from 'ui/button'",
-				'',
-				'export default function ButtonPlayground() {',
-				'\treturn <Button>Save</Button>',
-				'}',
-				'',
-			].join('\n'),
-		)
+	beforeAll(async () => {
+		folder = path.join(await mkdtemp(path.join(tmpdir(), 'docs-examples-')), 'thing')
 
-		expect(printed).toContain('<Button color="red">Save</Button>')
+		await mkdir(folder)
 	})
 
-	it('cuts each type import of a multi-line import and of an intersection type', async () => {
-		const { code } = await showCode(
-			[
-				'import {',
-				'\ttype AccordionProps,',
-				'\tAccordion,',
-				'\tAccordionItem,',
-				'\ttype AccordionTriggerProps,',
-				"} from 'ui/accordion'",
-				"import type { Extra } from './extra.ts'",
-				'',
-				"export default function AccordionPlayground(props: AccordionProps & Extra & { type?: 'single' }) {",
-				'\treturn <Accordion {...props}><AccordionItem /></Accordion>',
-				'}',
-				'',
-				'export type Trigger = AccordionTriggerProps',
-				'',
-			].join('\n'),
+	afterAll(() => rm(path.dirname(folder), { recursive: true }))
+
+	it('gives the source of each example, and the slots of the playground', async () => {
+		const basic = 'export default function Basic() {\n\treturn <p>Basic</p>\n}\n'
+
+		const { code: playground, slots } = readSource('<Thing max={2} />')
+
+		const files = Object.entries({
+			'basic.tsx': basic,
+			'playground.tsx': playground,
+			'people.tsx': 'export const people = []\n',
+		}).map(([name, code]) => ({ file: path.join(folder, name), code }))
+
+		await Promise.all(files.map(({ file, code }) => writeFile(file, code)))
+
+		const codes = await loadCodes(
+			parse,
+			highlight,
+			files.map(({ file }) => file),
 		)
 
-		expect(code).toBe(
-			[
-				'import {',
-				'\tAccordion,',
-				'\tAccordionItem,',
-				'\ttype AccordionTriggerProps,',
-				"} from 'ui/accordion'",
-				'',
-				'export default function AccordionPlayground() {',
-				'\treturn <Accordion><AccordionItem /></Accordion>',
-				'}',
-				'',
-				'export type Trigger = AccordionTriggerProps',
-				'',
-			].join('\n'),
-		)
-	})
+		expect(Object.keys(codes)).toEqual(['basic', 'playground'])
 
-	it('cuts a type that only the parameter names, and keeps a type that other code names', async () => {
-		const { code, printed } = await showCode(
-			[
-				"import { Kanban, type KanbanProps } from 'ui/modules/kanban'",
-				"import { type Column, type Load, loads } from './loads.ts'",
-				'',
-				'type Board = KanbanProps<Load, Column>',
-				'',
-				'export default function KanbanPlayground(props: Board) {',
-				'\treturn <Kanban {...props} getKey={(load: Load) => load.id} data={loads} />',
-				'}',
-				'',
-			].join('\n'),
-			' dense',
-		)
+		expect(codes.basic).toMatchObject({ code: basic })
 
-		expect(code).toBe(
-			[
-				"import { Kanban } from 'ui/modules/kanban'",
-				"import { type Load, loads } from './loads.ts'",
-				'',
-				'export default function KanbanPlayground() {',
-				'\treturn <Kanban getKey={(load: Load) => load.id} data={loads} />',
-				'}',
-				'',
-			].join('\n'),
-		)
+		expect(codes.basic).not.toHaveProperty('slots')
 
-		expect(printed).toContain('<Kanban dense getKey=')
-	})
-
-	it('keeps the parameter and its type when other code reads the props', async () => {
-		const source = [
-			"import { AspectRatio, type AspectRatioProps } from 'ui/aspect-ratio'",
-			'',
-			'export default function AspectRatioPlayground(props: AspectRatioProps) {',
-			"\treturn <AspectRatio {...props}>{props.ratio ?? '1/1'}</AspectRatio>",
-			'}',
-			'',
-		].join('\n')
-
-		const { code, printed } = await showCode(source, ' ratio="4/3"')
-
-		expect(code).toBe(source.replace(' {...props}', ''))
-
-		expect(printed).toContain('<AspectRatio ratio="4/3">')
+		expect(codes.playground).toMatchObject({ code: playground, slots })
 	})
 })
 
-describe('the code of a playground that gives a prop to a part', () => {
-	it('cuts the attribute of the part and the parameter, and gives the place of each', async () => {
-		const file = path.join(folder, 'playground.tsx')
+describe('the component of a playground', () => {
+	it('is the element with the name of the page', () => {
+		const jsx = '<ThingField><Part /><Thing /></ThingField>'
 
-		const source = [
-			"import { TabContents, type TabContentsProps, Tabs, type TabsProps } from 'ui/tabs'",
-			'',
-			"type TabsPlaygroundProps = TabsProps & Pick<TabContentsProps, 'animate'>",
-			'',
-			'export default function TabsPlayground({ animate, ...props }: TabsPlaygroundProps) {',
-			'\treturn (',
-			'\t\t<Tabs defaultValue="a" {...props}>',
-			'\t\t\t<TabContents animate={animate} />',
-			'\t\t</Tabs>',
-			'\t)',
-			'}',
-			'',
-		].join('\n')
+		expect(readSource(jsx).component).toBe('Thing')
 
-		await writeFile(file, source)
-
-		const { playground } = await loadCodes(parse, highlight, [file])
-
-		const slot = playground?.parts?.animate
-
-		if (!playground?.spread || !slot) throw new Error('the playground has no part')
-
-		const { code, spread } = playground
-
-		expect(code).toBe(
-			[
-				"import { TabContents, Tabs } from 'ui/tabs'",
-				'',
-				'export default function TabsPlayground() {',
-				'\treturn (',
-				'\t\t<Tabs defaultValue="a">',
-				'\t\t\t<TabContents />',
-				'\t\t</Tabs>',
-				'\t)',
-				'}',
-				'',
-			].join('\n'),
-		)
-
-		expect(code.slice(0, spread.index)).toMatch(/<Tabs defaultValue="a"$/)
-
-		expect(code.slice(0, slot.index)).toMatch(/<TabContents$/)
-
-		expect(attachMeta(parse(source), source, file, folder)).toContain(
-			`parts: ${JSON.stringify({ animate: 'TabContents' })}`,
-		)
+		expect(readSource(jsx, '', 'thing-field').component).toBe('ThingField')
 	})
 
-	it('keeps the order of the source for a part next to the spread, and reads no property name', async () => {
-		const file = path.join(folder, 'playground.tsx')
-
-		await writeFile(
-			file,
-			[
-				"import { Thing, type ThingProps } from 'ui/thing'",
-				'',
-				'export default function ThingPlayground({ value, ...props }: ThingProps) {',
-				'\treturn <Thing {...props} value={value} label={item.value} />',
-				'}',
-				'',
-			].join('\n'),
-		)
-
-		const { playground } = await loadCodes(parse, highlight, [file])
-
-		if (!playground) throw new Error('the module is not a playground')
-
-		expect(playground.code).toContain('export default function ThingPlayground() {')
-
-		expect(printCode(playground, { max: 50, value: 'a' })).toContain(
-			'<Thing max={50} value="a" label={item.value} />',
-		)
+	it('is the first element of ui when none has the name of the page', () => {
+		expect(readSource('<Box><Part /><Thing /></Box>', '', 'other').component).toBe('Part')
 	})
 
-	it('keeps the order of the source for a part before the spread', async () => {
-		const file = path.join(folder, 'playground.tsx')
+	it('throws for a playground with no element of ui', () => {
+		expect(() => readSource('<Box />')).toThrow('a playground renders a component of ui')
+	})
+})
 
-		await writeFile(
-			file,
-			[
-				"import { Thing, type ThingProps } from 'ui/thing'",
-				'',
-				'export default function ThingPlayground({ value, ...props }: ThingProps) {',
-				'\treturn <Thing value={value} {...props} />',
-				'}',
-				'',
-			].join('\n'),
+describe('the values in the source of a playground', () => {
+	it('holds each literal, and null for a computed value', () => {
+		const { values } = readSource(
+			'<Thing flag size="lg" max={-2} load={getLoad()} disabled={false} label={`a`} />',
 		)
 
-		const { playground } = await loadCodes(parse, highlight, [file])
-
-		if (!playground) throw new Error('the module is not a playground')
-
-		expect(printCode(playground, { max: 50, value: 'a' })).toContain('<Thing value="a" max={50} />')
+		expect(values).toEqual({
+			Thing: { flag: true, size: 'lg', max: -2, load: null, disabled: false, label: null },
+		})
 	})
 
-	it('reads no key of a type as a read of a part', async () => {
-		const file = path.join(folder, 'playground.tsx')
+	it('reads the first element of each component', () => {
+		const { values } = readSource('<Thing><Part max={1} /><Part max={2} /></Thing>')
 
-		await writeFile(
-			file,
-			[
-				"import { Thing, type ThingProps } from 'ui/thing'",
-				'',
-				"type Props = ThingProps & { value?: 'a' | 'b' }",
-				'',
-				'export default function ThingPlayground({ value, ...props }: Props) {',
-				'\treturn <Thing {...props} value={value} />',
-				'}',
-				'',
-			].join('\n'),
-		)
-
-		const { playground } = await loadCodes(parse, highlight, [file])
-
-		expect(playground?.code).toBe(
-			[
-				"import { Thing } from 'ui/thing'",
-				'',
-				'export default function ThingPlayground() {',
-				'\treturn <Thing />',
-				'}',
-				'',
-			].join('\n'),
-		)
+		expect(values).toEqual({ Thing: {}, Part: { max: 1 } })
 	})
 
-	it('throws when the playground does not give the prop to one part', () => {
-		const file = path.join(folder, 'playground.tsx')
+	it('holds the default of each parameter, and null for a parameter with none', () => {
+		const { values } = readSource('<Thing max={max} />', "{ max = 2, size = 'lg', trigger }: Props")
 
-		const code = [
-			"import { Tabs, type TabsProps } from 'ui/tabs'",
-			'',
-			'export default function TabsPlayground({ animate, ...props }: TabsProps) {',
-			'\treturn <Tabs {...props} />',
-			'}',
-			'',
-		].join('\n')
+		expect(values).toEqual({
+			[PARAMS]: { max: 2, size: 'lg', trigger: null },
+			Thing: { max: null },
+		})
+	})
 
-		expect(() => attachMeta(parse(code), code, file, folder)).toThrow(
-			'gives the prop animate that it takes out of its props to one part exactly once',
+	it.for(['props: Props', '{ ...props }: Props'])(
+		'throws for the parameter %s, which gives no value by name',
+		(params) => {
+			expect(() => readSource('<Thing />', params)).toThrow(
+				'a playground takes each value that it reads by name',
+			)
+		},
+	)
+
+	it('throws for a parameter with a computed default', () => {
+		expect(() => readSource('<Thing />', '{ max = getMax() }: Props')).toThrow(
+			'the default of the parameter max is a literal',
 		)
 	})
 })
 
-describe('the files of an example', () => {
+describe('the live copy of a playground', () => {
+	/** The module of a playground that the browser gets. */
+	function transform({ code, inserts }: ReturnType<typeof readSource>) {
+		return labelPage(parse(code), code, 'thing/playground.tsx', inserts)
+	}
+
+	it('gives the first element of each component of ui the edits of its fields', () => {
+		const live = transform(readSource('<Box><Thing max={1}><Part /><Part /></Thing></Box>'))
+
+		expect(live).toContain('function ThingPlayground({ __edits }) {')
+
+		expect(live).toContain(
+			'<Box><Thing max={1} {...__edits?.["Thing"]}><Part {...__edits?.["Part"]} /><Part /></Thing></Box>',
+		)
+	})
+
+	it('keeps the parameters and a type argument of the source', () => {
+		const live = transform(readSource('<Thing<string> />', '{ max = 2 }: Props'))
+
+		expect(live).toContain('function ThingPlayground({ __edits, max = 2 }: Props) {')
+
+		expect(live).toContain('<Thing<string> {...__edits?.["Thing"]} />')
+	})
+})
+
+describe('the code of a playground with edits', () => {
+	it.for([
+		['adds an attribute', '<Thing />', { size: 'lg' }, '<Thing size="lg" />'],
+		[
+			'adds two attributes in order after the last attribute',
+			'<Thing<string> label="A">x</Thing>',
+			{ size: 'lg', max: 50 },
+			'<Thing<string> label="A" size="lg" max={50}>x</Thing>',
+		],
+		[
+			'keeps each attribute of the source at its place',
+			'<Thing size="lg" label="A" />',
+			{ max: 50, size: 'sm' },
+			'<Thing size="sm" label="A" max={50} />',
+		],
+		[
+			'removes an attribute',
+			'<Thing size="lg" label="A" />',
+			{ size: undefined },
+			'<Thing label="A" />',
+		],
+		['keeps each true prop short', '<Thing />', { a: true, b: false }, '<Thing a b={false} />'],
+		[
+			'puts a string that JSX does not read as it is in braces',
+			'<Thing />',
+			{ a: 'Say "hi"', b: 'A &amp; B' },
+			'<Thing a={"Say \\"hi\\""} b={"A &amp; B"} />',
+		],
+		[
+			'prints a value for each breakpoint as an object',
+			'<Thing />',
+			{ size: { initial: 'sm', '2xl': 'lg' } },
+			"<Thing size={{ initial: 'sm', '2xl': 'lg' }} />",
+		],
+	] as const)('%s', ([, jsx, edits, printed]) => {
+		const source = readSource(jsx)
+
+		expect(printCode(source, { Thing: edits })).toBe(source.code.replace(jsx, printed))
+	})
+
+	it('puts an attribute on its own line when the attributes of the source are', () => {
+		const source = readSource('<Thing\n\t\tlabel="A"\n\t\tsize="lg"\n\t/>')
+
+		expect(printCode(source, { Thing: { max: 50, size: 'sm' } })).toContain(
+			'<Thing\n\t\tlabel="A"\n\t\tsize="sm"\n\t\tmax={50}\n\t/>',
+		)
+	})
+
+	it('keeps the white space of the attribute that it changes', () => {
+		const source = readSource('<Thing\n\t\tsize="lg" label="A" />')
+
+		expect(printCode(source, { Thing: { size: 'sm' } })).toContain(
+			'<Thing\n\t\tsize="sm" label="A" />',
+		)
+	})
+
+	it('edits each element at its own place', () => {
+		const source = readSource('<Thing><Part label="A" /></Thing>')
+
+		expect(printCode(source, { Part: { max: 1 }, Thing: { max: 2 } })).toContain(
+			'<Thing max={2}><Part label="A" max={1} /></Thing>',
+		)
+	})
+
+	it('edits the default of a parameter', () => {
+		const source = readSource('<Thing />', '{ max = 2, trigger }: Props')
+
+		expect(printCode(source, { [PARAMS]: { max: 3, trigger: 'click' } })).toContain(
+			"ThingPlayground({ max = 3, trigger = 'click' }: Props)",
+		)
+	})
+})
+
+describe('the meta of an example', () => {
+	const pages = '/pages'
+
 	it('lists the example and each sibling .tsx module of pages that it imports', () => {
-		const pages = path.join(folder, 'pages')
-
 		const file = path.join(pages, 'modules', 'grid', 'editing', 'editable.tsx')
 
 		const code = [
@@ -325,10 +253,22 @@ describe('the files of an example', () => {
 			'',
 		].join('\n')
 
-		const meta = attachMeta(parse(code), code, file, pages)
+		const meta = attachMeta({ name: 'Editable' }, parse(code), file, pages)
 
 		expect(meta).toContain(
 			`files: ${JSON.stringify(['modules/grid/editing/editable.tsx', 'modules/grid/editing/people.tsx'])}`,
 		)
+
+		expect(meta).not.toContain('playground:')
+	})
+
+	it('gives a playground its component and the values in its source', () => {
+		const playground = readSource('<Thing max={2} size={getSize()} />')
+
+		const file = path.join(pages, 'thing', 'playground.tsx')
+
+		expect(
+			attachMeta({ name: 'ThingPlayground', playground }, parse(playground.code), file, pages),
+		).toContain('playground: {"component":"Thing","values":{"Thing":{"max":2,"size":null}}}')
 	})
 })

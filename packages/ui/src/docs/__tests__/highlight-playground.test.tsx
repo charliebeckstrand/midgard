@@ -1,5 +1,4 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import type { HighlightProps } from 'ui/highlight'
 import { describe, expect, it } from 'vitest'
 import { stubWebAudio } from '../../__tests__/helpers/stub-web-audio.ts'
 import HighlightPlayground from '../pages/components/highlight/playground.tsx'
@@ -12,7 +11,7 @@ describe('Highlight playground', () => {
 	it('moves its player to a pressed word, and lights the word', async () => {
 		stubWebAudio(words.at(-1)?.end ?? 1)
 
-		const { container } = render(<HighlightPlayground {...({} as HighlightProps)} />)
+		const { container } = render(<HighlightPlayground />)
 
 		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)))
 
@@ -33,7 +32,7 @@ describe('Highlight playground', () => {
 	it('gives a time to each word of the story, so each word lights', async () => {
 		stubWebAudio(words.at(-1)?.end ?? 1)
 
-		const { container } = render(<HighlightPlayground {...({} as HighlightProps)} />)
+		const { container } = render(<HighlightPlayground />)
 
 		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)))
 

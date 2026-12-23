@@ -13,6 +13,8 @@ export type PageExample = {
 	 * (`STATE_IDS`), so a derived state reads as a written one.
 	 */
 	name: string
+	/** The component that an `ExampleState` names, when it names one. */
+	component?: string
 }
 
 // An import of an example from its folder, such as `import Controlled from './controlled.tsx'`.
@@ -22,10 +24,12 @@ const IMPORT = /^import (\w+) from '\.\/([\w-]+)\.tsx'$/gm
 // the frame and the attributes of the example.
 const EXAMPLE = /<(Example(?:Controlled|State)?)\b([^>]*)>/g
 
-// The `of` of an example, and the `state` of an `ExampleState`.
+// The `of` of an example, and the `state` and the `component` of an `ExampleState`.
 const OF = /\bof=\{(\w+)\}/
 
 const STATE = /\bstate="(\w+)"/
+
+const COMPONENT = /\bcomponent="(\w+)"/
 
 /** The frame and the name of each example of the page module `content`, in the order of the page. */
 export function readExamples(content: string): PageExample[] {
@@ -46,6 +50,6 @@ export function readExamples(content: string): PageExample[] {
 
 		if (id === undefined) throw new Error(`docs: an ExampleState of ${of} has no known state`)
 
-		return [{ frame, name: id }]
+		return [{ frame, name: id, component: COMPONENT.exec(attributes)?.[1] }]
 	})
 }

@@ -1,4 +1,3 @@
-import type { TimelineProps } from 'ui/timeline'
 import {
 	Timeline,
 	TimelineDescription,
@@ -7,9 +6,9 @@ import {
 	TimelineTitle,
 } from 'ui/timeline'
 
-export default function TimelinePlayground(props: TimelineProps) {
+export default function TimelinePlayground() {
 	return (
-		<Timeline {...props}>
+		<Timeline>
 			<TimelineItem>
 				<TimelineTimestamp>January 2026</TimelineTimestamp>
 				<TimelineTitle>Project kicked off</TimelineTitle>

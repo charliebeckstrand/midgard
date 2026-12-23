@@ -2,9 +2,12 @@ import type { DensityStep } from '../../../core/density/steps.ts'
 import { isDensityStep } from '../../../core/density/steps.ts'
 import { capitalizeFirst } from '../../../utilities/capitalize-first.ts'
 import type { BarrelApi, DefaultValue, Literal, Media, PropApi } from '../../plugin/api.ts'
+import type { PlaygroundMeta } from '../../plugin/examples.ts'
+import { PARAMS } from '../names.ts'
 
 // The fields of a playground, from the API data of its component and of its
-// parts. The playground renders them (`example-playground.tsx`).
+// parts, and from the values in its source. The playground renders them
+// (`example-playground.tsx`).
 
 /**
  * The value of a field: a literal, or a value for each breakpoint, which only
@@ -15,29 +18,37 @@ export type Value = DefaultValue
 /** A value for each field, by the name of its prop. An omitted value leaves the prop unset. */
 export type Values = { readonly [prop: string]: Value | undefined }
 
-/** A field that picks one value of a union of literals. */
-export type ChoiceField = {
-	kind: 'choice'
+/** What each field has. */
+type FieldBase = {
+	/** The name of the prop. */
 	name: string
-	values: readonly Value[]
-	default?: Value
+	/** The key of the slot that takes the value: the tag of an element, or {@link PARAMS} (`plugin/playground-source.ts`). */
+	slot: string
+	/**
+	 * The prop always has a value, so an empty field keeps the value in the
+	 * source. A required prop does, and so does a parameter with a default,
+	 * because an omitted parameter takes that default.
+	 */
 	required?: true
 	/** The one kind of device on which the prop has an effect, from its `@media` tag. */
 	media?: Media
 }
 
+/** A field that picks one value of a union of literals. */
+export type ChoiceField = FieldBase & {
+	kind: 'choice'
+	values: readonly Value[]
+	default?: Value
+	/** The value in the source. A field with none starts at its default. */
+	start?: Value
+}
+
 /** A field that takes any text or any number. */
-export type FreeField = {
+export type FreeField = FieldBase & {
 	kind: 'text' | 'number'
-	name: string
 	default?: string | number
-	/** The value that the field starts at. A field with none starts empty. */
+	/** The value in the source. A field with none starts at its default, or empty. */
 	start?: string | number
-	/**
-	 * The prop is required, so the instance needs a value at each render. An
-	 * empty field gives the instance its start.
-	 */
-	required?: true
 	/** The lowest value of a number field, from the `@minimum` tag of the prop. */
 	min?: number
 	/** The highest value of a number field, from the `@maximum` tag of the prop. */
@@ -47,23 +58,116 @@ export type FreeField = {
 	 * the field ({@link getGridStep}).
 	 */
 	step?: number
-	/** See {@link ChoiceField.media}. */
-	media?: Media
 }
-
-/** The props that get a free field, with the value that each field starts at. */
-export type Free = { readonly [prop: string]: string | number | undefined }
 
 export type Field = ChoiceField | FreeField
 
-/** The default of a free field: the default of the prop, when it is a value of the kind of the field. */
-function resolveFreeDefault(
-	kind: FreeField['kind'],
-	value: DefaultValue | undefined,
-): string | number | undefined {
-	if (kind === 'number') return typeof value === 'number' ? value : undefined
+/** The `min` and the `max` of a number field. */
+type Range = Pick<FreeField, 'min' | 'max'>
 
-	return typeof value === 'string' ? value : undefined
+/** What a page tells about the fields of its playground. */
+export type FieldOptions = {
+	/**
+	 * The component whose props get the fields. The default is the component of
+	 * the page (`plugin/playground-source.ts`). Give it for a page whose props
+	 * are on a part, such as `DialogPanel`.
+	 */
+	component?: string
+	/** The props that get no field. */
+	omit?: readonly string[]
+	/**
+	 * The values of the field of a prop, in order, in the place of the values
+	 * from the API data. A prop whose type is not a union of literals, such as
+	 * a preset or a number, gets a field from them.
+	 */
+	values?: { readonly [prop: string]: readonly Literal[] }
+	/**
+	 * More props that get a field. A string, a number, or a node, which takes
+	 * text, gets a text field or a number field. Use it for a prop that a reader
+	 * changes to see the result, such as a title or a `value`. `Part.prop` gives
+	 * a field to a prop of a part, such as `TabContents.animate`.
+	 */
+	add?: readonly string[]
+	/**
+	 * The `min` and the `max` of the number field of a prop. Each value here
+	 * replaces the value from the `@minimum` or the `@maximum` tag of the prop.
+	 * Use it for a range that is not a limit of the component, such as a minimum
+	 * that leaves a value to an example.
+	 */
+	ranges?: { readonly [prop: string]: Range }
+}
+
+/** The first value of a field: the value in the source, else the default. */
+export function getStart(field: Field): Value | undefined {
+	return field.start ?? field.default
+}
+
+/** Tells if a choice field has the option "None", which omits the prop. */
+export function isUnsettable(field: ChoiceField): boolean {
+	return field.default === undefined && !field.required
+}
+
+/** Tells if `a` and `b` are the same value. A value for each breakpoint is an object. */
+function sameValue(a: Value | undefined, b: Value | undefined): boolean {
+	return JSON.stringify(a) === JSON.stringify(b)
+}
+
+/**
+ * Tells if `value` is a value of `field`. An omitted value is one for a free
+ * field, and for a choice field that has the option "None"
+ * ({@link isUnsettable}).
+ */
+function accepts(field: Field, value: Value | undefined): boolean {
+	if (field.kind !== 'choice') {
+		return value === undefined || typeof value === (field.kind === 'number' ? 'number' : 'string')
+	}
+
+	if (value === undefined) return isUnsettable(field)
+
+	return field.values.some((option) => sameValue(option, value))
+}
+
+/**
+ * The value of each field: the value that the reader picked, when it is a
+ * value of the field, else the start of the field.
+ */
+export function resolveValues(fields: readonly Field[], picked: Values): Values {
+	return Object.fromEntries(
+		fields.map((field) => [
+			field.name,
+			Object.hasOwn(picked, field.name) && accepts(field, picked[field.name])
+				? picked[field.name]
+				: getStart(field),
+		]),
+	)
+}
+
+/**
+ * The props that the fields set, by the key of their slot. An omitted value
+ * removes the attribute that the source has.
+ */
+export type Edits = { readonly [slot: string]: Values }
+
+/**
+ * The edits that `values` make to the source: each value that is not the
+ * value of the source. The instance renders them, and "Show code" shows them.
+ */
+export function toEdits(fields: readonly Field[], values: Values): Edits {
+	const edits: { [slot: string]: { [prop: string]: Value | undefined } } = {}
+
+	for (const field of fields) {
+		const value = values[field.name]
+
+		if (sameValue(value, getStart(field)) || (value === undefined && field.required)) continue
+
+		// The default is the omitted prop, so the code stays short. A parameter has
+		// its default in the source, so it takes each value.
+		const isOmitted = field.slot !== PARAMS && sameValue(value, field.default)
+
+		edits[field.slot] = { ...edits[field.slot], [field.name]: isOmitted ? undefined : value }
+	}
+
+	return edits
 }
 
 /** The values of a number field that the steppers must reach: its default, its start, its `min`, and its `max`. */
@@ -129,111 +233,11 @@ function getGridStep(values: readonly number[], start: number): number {
 	return 10 ** -decimals
 }
 
-/** The `min` and the `max` of a number field: the `@minimum` and the `@maximum` tags of its prop. */
-function getRange({ minimum, maximum }: PropApi): Pick<FreeField, 'min' | 'max'> {
-	return {
-		...(minimum !== undefined && { min: minimum }),
-		...(maximum !== undefined && { max: maximum }),
-	}
-}
-
-/**
- * The free field of a prop, or `undefined` when it gets none. A number prop
- * with a number as its default is a setting of the component, such as `max`
- * or `duration`, so it gets a number field. A number field holds its value
- * between the `@minimum` and the `@maximum` tags of the prop. It steps on a
- * grid that holds its default, its start, and these limits. A prop that `free`
- * names gets a text field or a number field by its type, and starts at the
- * value that `free` gives.
- */
-function buildFreeField(prop: PropApi, free: Free): FreeField | undefined {
-	const { name, type, defaultValue, required } = prop
-
-	const range = getRange(prop)
-
-	if (Object.hasOwn(free, name)) {
-		if (type !== 'string' && type !== 'number' && type !== 'ReactNode') {
-			throw new Error(
-				`docs: the prop ${name} is a ${type}, and a free field takes a string or a number`,
-			)
-		}
-
-		const kind = type === 'number' ? 'number' : 'text'
-
-		const fallback = resolveFreeDefault(kind, defaultValue)
-
-		// An empty string starts the field empty, which omits the prop.
-		const start = free[name] === '' ? undefined : free[name]
-
-		return withStep({
-			kind,
-			name,
-			...(fallback !== undefined && { default: fallback }),
-			...(start !== undefined && { start }),
-			...(required && { required }),
-			...range,
-		})
-	}
-
-	if (type !== 'number') return undefined
-
-	const fallback = resolveFreeDefault('number', defaultValue)
-
-	return fallback === undefined
-		? undefined
-		: withStep({ kind: 'number', name, default: fallback, start: fallback, ...range })
-}
-
 /** A number field with the step of its grid ({@link getGridStep}). A text field takes no step. */
-export function withStep(field: FreeField): FreeField {
+function withStep(field: FreeField): FreeField {
 	if (field.kind !== 'number') return field
 
-	return { ...field, step: getGridStep(getGridValues(field), Number(field.start ?? 0)) }
-}
-
-/**
- * The props that the fields of a playground set: the props of `component`,
- * then each prop of a part that `parts` names, from the component of the part.
- * Throws when the barrel exports no such component, or a part has no such
- * prop. A prop of a part has no name of a prop of `component`, so that each
- * field has one name. It sets no first state, and has no `default` partner,
- * because the fields read each partner from the props of `component`.
- */
-export function readPlaygroundProps(
-	api: BarrelApi,
-	component: string | undefined,
-	parts: { readonly [prop: string]: string } = {},
-): PropApi[] {
-	const props = component === undefined ? undefined : api[component]?.props
-
-	if (!props) {
-		throw new Error(`docs: the barrel exports no component ${component} for the playground`)
-	}
-
-	const partProps = Object.entries(parts).map(([name, part]) => {
-		const prop = api[part]?.props.find((candidate) => candidate.name === name)
-
-		if (!prop) {
-			throw new Error(`docs: the barrel exports no component ${part} with the prop ${name}`)
-		}
-
-		const partner = toDefaultName(name)
-
-		const clash =
-			props.some((candidate) => candidate.name === name) ||
-			name.startsWith('default') ||
-			api[part]?.props.some((candidate) => candidate.name === partner)
-
-		if (clash) {
-			throw new Error(
-				`docs: the prop ${name} of ${part} cannot get a field of its own, because ${component} has a prop of that name or ${part} has its default partner`,
-			)
-		}
-
-		return prop
-	})
-
-	return [...props, ...partProps]
+	return { ...field, step: getGridStep(getGridValues(field), Number(getStart(field) ?? 0)) }
 }
 
 /** The name of the prop that sets the first state of the prop `name`: `open` gives `defaultOpen`. */
@@ -241,60 +245,59 @@ function toDefaultName(name: string): string {
 	return `default${capitalizeFirst(name)}`
 }
 
+/** A prop that can get a field, the component that it is a prop of, and whether `add` names it. */
+type FieldProp = { prop: PropApi; component: string; isAdded: boolean }
+
+/** The props of `component`. Throws when the barrel exports no such component. */
+function readProps(api: BarrelApi, component: string): readonly PropApi[] {
+	const props = api[component]?.props
+
+	if (!props) {
+		throw new Error(`docs: the barrel exports no component ${component} for the playground`)
+	}
+
+	return props
+}
+
 /**
- * A field for each prop whose type is a union of literals, and for each prop
- * that `given` gives values. The default of a field is the value that the
- * component renders when the prop is omitted. A density step with no tag
- * takes the step of the scope, which is `step`. A prop of another type can
- * get a free field ({@link buildFreeField}). A field keeps the `media` of its
- * prop. A prop whose name starts with `default` sets the first state of the
- * component, so it gets a field only when `given` or `free` names it. A prop
- * with such a partner, such as `open` with `defaultOpen`, is a controlled
- * state, so it gets no field: a field for it would hold the instance at the
- * value of the field.
+ * The prop of a part that `path` names, such as `TabContents.animate`. Throws
+ * when the part has no such prop, and when a prop of `props` has its name, so
+ * that each field has one name.
  */
-export function buildFields(
-	props: readonly PropApi[],
-	omit: readonly string[],
-	given: { readonly [prop: string]: readonly Literal[] | undefined },
-	free: Free,
-	step: DensityStep,
-): Field[] {
-	const names = new Set(props.map(({ name }) => name))
+function readPartProp(api: BarrelApi, props: readonly PropApi[], path: string): FieldProp {
+	const [component = '', name] = path.split('.')
 
-	return props.flatMap((prop): Field[] => {
-		const { name, deprecated } = prop
+	const prop = readProps(api, component).find((candidate) => candidate.name === name)
 
-		if (deprecated !== undefined || omit.includes(name)) return []
+	if (!prop) throw new Error(`docs: the component ${component} has no prop ${name}`)
 
-		if (names.has(toDefaultName(name))) return []
+	if (props.some((candidate) => candidate.name === name)) {
+		throw new Error(`docs: the prop ${name} of ${component} has the name of another field`)
+	}
 
-		if (name.startsWith('default') && !Object.hasOwn(given, name) && !Object.hasOwn(free, name)) {
-			return []
+	return { prop, component, isAdded: true }
+}
+
+/** Throws for a name in the options of a page that is no prop of its component, so that no option stays after a prop goes. */
+function assertNames(component: string, props: readonly PropApi[], names: readonly string[]): void {
+	for (const name of names) {
+		if (props.every((prop) => prop.name !== name)) {
+			throw new Error(`docs: the component ${component} has no prop ${name}`)
 		}
-
-		const values = given[name] ?? prop.values
-
-		const field = values ? buildChoiceField(prop, values, step) : buildFreeField(prop, free)
-
-		if (!field) return []
-
-		return [prop.media ? { ...field, media: prop.media } : field]
-	})
+	}
 }
 
 /**
  * The choice field of a prop with `values`. Its default is the default of the
  * prop when it is one of the values. A default for each breakpoint, as a
- * responsive prop can have, is the first option of the field.
+ * responsive prop can have, is the first option of the field. A density step
+ * with no default takes `step`, the step of the scope.
  */
 function buildChoiceField(
-	prop: PropApi,
+	{ default: text, defaultValue }: PropApi,
 	values: readonly Literal[],
 	step: DensityStep,
-): ChoiceField {
-	const { name, default: text, defaultValue, required } = prop
-
+): Omit<ChoiceField, keyof FieldBase> {
 	const map = typeof defaultValue === 'object' ? defaultValue : undefined
 
 	const tagged = map ?? values.find((value) => value === defaultValue)
@@ -303,9 +306,154 @@ function buildChoiceField(
 
 	return {
 		kind: 'choice',
-		name,
 		values: map ? [map, ...values] : values,
 		...(fallback !== undefined && { default: fallback }),
-		...(required && { required }),
 	}
+}
+
+/**
+ * The free field of a prop, or `undefined` when it gets none. A number prop
+ * with a number as its default is a setting of the component, such as `max`
+ * or `duration`, so it gets a number field. A prop that the page adds gets a
+ * text field or a number field by its type. A number field holds its value
+ * between the `@minimum` and the `@maximum` tags of the prop, or the `range` of
+ * the page.
+ */
+function buildFreeField(
+	{ name, type, defaultValue, minimum, maximum }: PropApi,
+	isAdded: boolean,
+	range: Range | undefined,
+): Omit<FreeField, keyof FieldBase> | undefined {
+	if (!isAdded && (type !== 'number' || typeof defaultValue !== 'number')) return undefined
+
+	if (type !== 'string' && type !== 'number' && type !== 'ReactNode') {
+		throw new Error(`docs: the prop ${name} is a ${type}, and a field takes a string or a number`)
+	}
+
+	const isNumber = type === 'number'
+
+	const isDefault = typeof defaultValue === (isNumber ? 'number' : 'string')
+
+	return {
+		kind: isNumber ? 'number' : 'text',
+		...(isDefault && { default: defaultValue as string | number }),
+		...(minimum !== undefined && { min: minimum }),
+		...(maximum !== undefined && { max: maximum }),
+		...range,
+	}
+}
+
+/**
+ * The field that `built` gives for a prop of `component`, with its slot and its
+ * start in the source of the playground. Throws when the source has no such
+ * element, computes the value, or gives a value that the field does not have.
+ */
+function placeField(
+	built: Omit<ChoiceField, keyof FieldBase> | Omit<FreeField, keyof FieldBase>,
+	{ prop: { name, media, required }, component }: FieldProp,
+	{ values }: PlaygroundMeta,
+): Field {
+	const parameters = values[PARAMS] ?? {}
+
+	// A playground that takes the prop as a parameter gives it to the element itself.
+	const slot = Object.hasOwn(parameters, name) ? PARAMS : component
+
+	const given = values[slot]
+
+	if (!given) throw new Error(`docs: the playground has no element ${component}`)
+
+	const start = given[name] ?? undefined
+
+	const isParameter = slot === PARAMS
+
+	if (given[name] === null && !isParameter) {
+		throw new Error(`docs: the playground computes the prop ${name}, so a field cannot set it`)
+	}
+
+	const hasDefault = isParameter && start !== undefined
+
+	const field = {
+		...built,
+		name,
+		slot,
+		...(start !== undefined && { start }),
+		...((required || hasDefault) && { required: true }),
+		...(media && { media }),
+	} as Field
+
+	if (!accepts(field, getStart(field))) {
+		throw new Error(`docs: the playground gives the prop ${name} no value of its field`)
+	}
+
+	return field.kind === 'choice' ? field : withStep(field)
+}
+
+/**
+ * The fields of a playground: one for each prop of its component whose type is
+ * a union of literals or a number with a default, one for each prop that
+ * `values` gives values, and one for each prop that the page adds. The default
+ * of a field is the value that the component renders when the prop is
+ * omitted, and the start of a field is the value in the source.
+ *
+ * A prop whose name starts with `default` sets the first state of the
+ * component, so it gets a field only when `values` or `add` names it. A prop
+ * with such a partner, such as `open` with `defaultOpen`, is a controlled
+ * state, so it gets no field: a field for it would hold the instance at the
+ * value of the field.
+ *
+ * @param step - The density step of the scope, the default of a density prop
+ * with no default of its own.
+ */
+export function buildFields(
+	api: BarrelApi,
+	playground: PlaygroundMeta,
+	{
+		component = playground.component,
+		omit = [],
+		values: given = {},
+		add = [],
+		ranges = {},
+	}: FieldOptions,
+	step: DensityStep,
+): Field[] {
+	const props = readProps(api, component)
+
+	const parts = add.filter((name) => name.includes('.'))
+
+	const added = add.filter((name) => !name.includes('.'))
+
+	assertNames(component, props, [...omit, ...Object.keys(given), ...added])
+
+	const names = new Set(props.map(({ name }) => name))
+
+	const hasField = ({ name, deprecated }: PropApi) =>
+		deprecated === undefined &&
+		!omit.includes(name) &&
+		!names.has(toDefaultName(name)) &&
+		(!name.startsWith('default') || Object.hasOwn(given, name) || added.includes(name))
+
+	const fields = [
+		...props
+			.filter(hasField)
+			.map((prop): FieldProp => ({ prop, component, isAdded: added.includes(prop.name) })),
+		...parts.map((path) => readPartProp(api, props, path)),
+	].flatMap((target): Field[] => {
+		const { prop, isAdded } = target
+
+		const values = given[prop.name] ?? prop.values
+
+		const built = values
+			? buildChoiceField(prop, values, step)
+			: buildFreeField(prop, isAdded, ranges[prop.name])
+
+		return built ? [placeField(built, target, playground)] : []
+	})
+
+	for (const name of Object.keys(ranges)) {
+		if (!fields.some((field) => field.name === name && field.kind === 'number')) {
+			throw new Error(`docs: the prop ${name} has a range but no number field`)
+		}
+	}
+
+	return fields
 }

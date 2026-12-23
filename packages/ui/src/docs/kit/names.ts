@@ -12,6 +12,12 @@ import { humanize } from './humanize.ts'
 export const PLAYGROUND = 'playground'
 
 /**
+ * The key of the parameters of a playground, next to the tags of its elements
+ * (`plugin/playground-source.ts`). It is no tag.
+ */
+export const PARAMS = ''
+
+/**
  * The id of the heading of each state that `ExampleState` shows, by the prop
  * that sets the state. The id is the file name that a written example of the
  * state has (CONVENTIONS.md §13.14), so the title, the anchor, and the order
@@ -65,9 +71,15 @@ export function toSlug(tab: string): string {
 	return tab.toLowerCase().replaceAll(' ', '-')
 }
 
-/** A literal as code, with a string in single quotes: `md` gives `'md'`, and `2` gives `2`. */
+/**
+ * A literal as code, with a string in single quotes: `md` gives `'md'`, and `2`
+ * gives `2`. A string with a character to escape is in double quotes: `It's`
+ * gives `"It's"`.
+ */
 export function formatLiteral(value: Literal): string {
-	return typeof value === 'string' ? `'${value}'` : String(value)
+	if (typeof value !== 'string') return String(value)
+
+	return /['\\\n]/.test(value) ? JSON.stringify(value) : `'${value}'`
 }
 
 /** The English text of the option `value`: `bottom-start` gives "Bottom start", and `xs` gives "Extra small". */

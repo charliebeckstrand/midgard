@@ -1,5 +1,4 @@
 import { Button } from 'ui/button'
-import type { ToastProps } from 'ui/toast'
 import { Toast, ToastProvider, useToast } from 'ui/toast'
 
 function ShowToast() {
@@ -14,11 +13,11 @@ function ShowToast() {
 	)
 }
 
-export default function ToastPlayground(props: ToastProps) {
+export default function ToastPlayground() {
 	return (
 		<ToastProvider>
 			<ShowToast />
-			<Toast {...props} />
+			<Toast />
 		</ToastProvider>
 	)
 }

@@ -148,6 +148,9 @@ It also fails on an id that two elements have, and on a state that shows no exam
 A page sets no width on the component that it shows, because the `Example` box sets that width.
 `demo-width-boundary.test.ts` records each permitted width.
 A page shows its playground in `ExamplePlayground`, its Controlled example in `ExampleControlled`, and each other example in `Example`, from the docs kit (`src/docs/kit/example/`).
+A `playground.tsx` is a plain example with no code for the docs, and "Show code" shows it.
+A literal in the file is the start of its field: `<Heading level={2}>` starts the field at 2.
+A playground that reads a value in two places takes it as a parameter, such as `{ ratio = '1/1' }`.
 It shows Disabled, Read-only, and Animated in `ExampleState`.
 `ExampleState` renders the playground with one prop set, so a state needs no example file of its own.
 On the first load, the examples of a page hydrate one at a time (`example-island.tsx`).

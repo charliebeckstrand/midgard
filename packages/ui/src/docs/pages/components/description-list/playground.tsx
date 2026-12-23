@@ -1,9 +1,8 @@
-import type { DescriptionListProps } from 'ui/description-list'
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
 
-export default function DescriptionListPlayground(props: DescriptionListProps) {
+export default function DescriptionListPlayground() {
 	return (
-		<DescriptionList {...props}>
+		<DescriptionList>
 			<DescriptionTerm>Name</DescriptionTerm>
 			<DescriptionDetails>Wade Cooper</DescriptionDetails>
 			<DescriptionTerm>Email</DescriptionTerm>

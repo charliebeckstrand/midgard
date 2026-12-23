@@ -1,5 +1,4 @@
 import { Button } from 'ui/button'
-import type { DrawerPanelProps } from 'ui/drawer'
 import {
 	Drawer,
 	DrawerBody,
@@ -11,13 +10,13 @@ import {
 } from 'ui/drawer'
 import { Text } from 'ui/text'
 
-export default function DrawerPlayground(props: DrawerPanelProps) {
+export default function DrawerPlayground() {
 	return (
 		<Drawer>
 			<DrawerTrigger>
 				<Button variant="outline">Track order</Button>
 			</DrawerTrigger>
-			<DrawerPanel {...props}>
+			<DrawerPanel>
 				<DrawerHeader>
 					<DrawerTitle>Order #1042</DrawerTitle>
 					<DrawerDescription>Arrives Thursday, June 18</DrawerDescription>

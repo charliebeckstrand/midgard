@@ -5,7 +5,7 @@ import HeadingPlayground from './playground.tsx'
 export default function HeadingPage() {
 	return (
 		<>
-			<ExamplePlayground of={HeadingPlayground} api={api} start={{ level: 2 }} />
+			<ExamplePlayground of={HeadingPlayground} api={api} />
 			<ApiTable api={api} />
 		</>
 	)

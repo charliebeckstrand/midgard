@@ -1,11 +1,10 @@
-import type { CheckboxProps } from 'ui/checkbox'
 import { Checkbox, CheckboxField } from 'ui/checkbox'
 import { Label } from 'ui/fieldset'
 
-export default function CheckboxPlayground(props: CheckboxProps) {
+export default function CheckboxPlayground() {
 	return (
 		<CheckboxField>
-			<Checkbox defaultChecked {...props} />
+			<Checkbox defaultChecked />
 			<Label>Email me a weekly summary</Label>
 		</CheckboxField>
 	)

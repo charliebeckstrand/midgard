@@ -1,11 +1,10 @@
-import type { OdometerProps } from 'ui/odometer'
 import { Odometer } from 'ui/odometer'
 import { Text } from 'ui/text'
 
-export default function OdometerPlayground(props: OdometerProps) {
+export default function OdometerPlayground() {
 	return (
 		<Text size="lg">
-			<Odometer {...props} />
+			<Odometer value={1284} />
 		</Text>
 	)
 }

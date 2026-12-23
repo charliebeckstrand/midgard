@@ -1,15 +1,11 @@
 import { Field, Label, Message } from 'ui/fieldset'
 import { Input } from 'ui/input'
-import type { FormProps } from 'ui/modules/form'
 import { Form, FormSubmit } from 'ui/modules/form'
 import { Stack } from 'ui/structure/stack'
 
-type Invite = { name: string; email: string }
-
-export default function FormPlayground(props: FormProps<Invite>) {
+export default function FormPlayground() {
 	return (
 		<Form
-			{...props}
 			defaultValues={{ name: '', email: '' }}
 			validate={{
 				name: (value) => (value.trim() ? undefined : 'Enter a name.'),

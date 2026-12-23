@@ -1,12 +1,11 @@
-import type { TableProps } from 'ui/table'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui/table'
 import { profiles, roles } from '../../../data/people.ts'
 
 const users = profiles.slice(0, 3)
 
-export default function TablePlayground(props: TableProps) {
+export default function TablePlayground() {
 	return (
-		<Table {...props}>
+		<Table>
 			<TableHead>
 				<TableRow>
 					<TableHeader>Name</TableHeader>

@@ -5,7 +5,7 @@ import BoxPlayground from './playground.tsx'
 export default function BoxPage() {
 	return (
 		<>
-			<ExamplePlayground of={BoxPlayground} api={api} start={{ p: 'lg' }} />
+			<ExamplePlayground of={BoxPlayground} api={api} />
 			<ApiTable api={api} />
 		</>
 	)

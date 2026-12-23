@@ -1,9 +1,8 @@
-import type { NavListProps } from 'ui/nav'
 import { NavItem, NavList } from 'ui/nav'
 
-export default function NavPlayground(props: NavListProps) {
+export default function NavPlayground() {
 	return (
-		<NavList {...props}>
+		<NavList>
 			<NavItem>Home</NavItem>
 			<NavItem>About</NavItem>
 			<NavItem>Contact</NavItem>

@@ -1,10 +1,8 @@
-import type { MaskInputProps } from 'ui/mask-input'
 import { MaskInput, phoneMask } from 'ui/mask-input'
 
-export default function MaskInputPlayground(props: MaskInputProps) {
+export default function MaskInputPlayground() {
 	return (
 		<MaskInput
-			{...props}
 			mask={phoneMask()}
 			aria-label="Phone"
 			placeholder="(555) 555-0132"

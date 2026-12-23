@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { ESTree } from 'vite'
 import { Visitor } from 'vite'
-import type { Parser } from './examples.ts'
+import type { Parser, PlaygroundMeta } from './examples.ts'
 import { readExample } from './examples.ts'
 
 /** The start of the id of a virtual module of API data, such as `virtual:docs/api/components/button`. */
@@ -14,8 +14,10 @@ export type PlaygroundUse = {
 	barrel: string
 	/** The path of the playground module. */
 	file: string
-	/** The component of the playground module. */
+	/** The component whose props the fields set. */
 	component: string
+	/** The component of the page, and the values in the source of the playground module. */
+	source: PlaygroundMeta
 }
 
 /** The module that `name` is imported from in `program`, or `undefined`. */
@@ -42,18 +44,7 @@ function readModule(file: string, program: ESTree.Program, node: ESTree.Node): s
 	return path.resolve(path.dirname(file), source)
 }
 
-/** The component that the playground module `file` spreads its props onto. */
-async function readComponent(parse: Parser, file: string): Promise<string> {
-	const code = await readFile(file, 'utf8')
-
-	const spread = readExample(parse(code, { lang: 'tsx' }), code, file)?.spread
-
-	if (!spread) throw new Error(`${file}: a playground module spreads its props onto a component`)
-
-	return spread.component
-}
-
-/** The expression of each named attribute of `element` that holds an expression, by its name. */
+/** The value of each named attribute of `element` that has one, by its name. */
 function readAttributes(element: ESTree.JSXOpeningElement): Map<string, ESTree.Node> {
 	const attributes = new Map<string, ESTree.Node>()
 
@@ -62,11 +53,11 @@ function readAttributes(element: ESTree.JSXOpeningElement): Map<string, ESTree.N
 
 		const { value } = attribute
 
-		if (
-			value?.type === 'JSXExpressionContainer' &&
-			value.expression.type !== 'JSXEmptyExpression'
-		) {
-			attributes.set(attribute.name.name, value.expression)
+		if (value) {
+			attributes.set(
+				attribute.name.name,
+				value.type === 'JSXExpressionContainer' ? value.expression : value,
+			)
 		}
 	}
 
@@ -105,10 +96,19 @@ export async function readPlaygrounds(parse: Parser, file: string): Promise<Play
 
 			const module = readModule(file, program, of)
 
+			const code = await readFile(module, 'utf8')
+
+			const source = readExample(parse(code, { lang: 'tsx' }), code, module)?.playground
+
+			if (!source) throw new Error(`${module}: an <ExamplePlayground> takes a playground module`)
+
+			const named = attributes.get('component')
+
 			return {
 				barrel: barrel.slice(API_MODULE.length),
 				file: module,
-				component: await readComponent(parse, module),
+				component: named?.type === 'Literal' ? String(named.value) : source.component,
+				source,
 			}
 		}),
 	)

@@ -8,7 +8,7 @@ import WithDeltaAndDescription from './with-delta-and-description.tsx'
 export default function StatPage() {
 	return (
 		<>
-			<ExamplePlayground of={StatPlayground} api={api} />
+			<ExamplePlayground of={StatPlayground} api={api} component="StatValue" />
 			<Example of={Trend} />
 			<Example of={WithDeltaAndDescription} />
 			<Example of={DashboardGrid} box="surface" />

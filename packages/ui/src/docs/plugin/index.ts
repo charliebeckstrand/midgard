@@ -24,6 +24,7 @@ import {
 	attachMeta,
 	exampleFiles,
 	loadCodes,
+	readExample,
 	toCodeId,
 	toPageFile,
 } from './examples.ts'
@@ -81,7 +82,8 @@ function data(value: unknown): string {
  * It transforms each module of `pages/`. It adds the title and the code module
  * to the default export of each example ({@link attachMeta}), and it sends
  * each value that the JSX gives to a component through the component events
- * (`debug/component-events.ts`, {@link labelPage}). In dev, an edit to a
+ * (`debug/component-events.ts`, {@link labelPage}). It also lets the fields of a
+ * playground set the props of its elements (`playground-source.ts`). In dev, an edit to a
  * source file of `ui` updates the API data of the open pages with no reload.
  *
  * In dev, a page or a tab that is added, removed or renamed in `pages/`
@@ -362,11 +364,11 @@ function labelExample(
 	file: string,
 	pages: string,
 ): string | undefined {
-	const meta = EXAMPLE.test(file) ? attachMeta(program, code, file, pages) : undefined
+	const example = EXAMPLE.test(file) ? readExample(program, code, file) : undefined
 
-	const labeled = labelPage(program, code, toPageFile(pages, file))
+	const labeled = labelPage(program, code, toPageFile(pages, file), example?.playground?.inserts)
 
-	if (meta === undefined && labeled === undefined) return undefined
+	if (example === undefined && labeled === undefined) return undefined
 
-	return `${labeled ?? code}${meta ?? ''}`
+	return `${labeled ?? code}${example ? attachMeta(example, program, file, pages) : ''}`
 }

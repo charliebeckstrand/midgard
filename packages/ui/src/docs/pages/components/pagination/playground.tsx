@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import type { PaginationProps } from 'ui/pagination'
 import {
 	Pagination,
 	PaginationList,
@@ -12,7 +11,7 @@ import {
 
 const TOTAL_PAGES = 10
 
-export default function PaginationPlayground(props: PaginationProps) {
+export default function PaginationPlayground() {
 	const [page, setPage] = useState(1)
 
 	const currentRef = useRef<HTMLButtonElement>(null)
@@ -26,7 +25,7 @@ export default function PaginationPlayground(props: PaginationProps) {
 	}
 
 	return (
-		<Pagination {...props}>
+		<Pagination>
 			<PaginationPrevious onClick={() => step(page - 1)} disabled={page === 1} />
 			<PaginationList>
 				<PaginationPages page={page} count={TOTAL_PAGES}>
