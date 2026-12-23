@@ -349,7 +349,7 @@ function fileOf(files, path) {
 /**
  * The direct test files of a file, relative to `pkgDir`: each test file that
  * imports the file, and each test file that imports a script file, such as a
- * consumer or a test helper, that imports the file. It follows one file
+ * consumer or a test helper, that imports the file. It follows one consumer
  * between a test and the file. A barrel is a name of the file and not a
  * consumer, so an import of the barrel is an import of the file. A test that
  * reaches the file through two consumers needs `--tests`.
