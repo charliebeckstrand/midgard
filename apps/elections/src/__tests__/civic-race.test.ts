@@ -203,6 +203,28 @@ describe('readRace', () => {
 		expect(counted(99.8)).toEqual([false])
 	})
 
+	it('ends the count of a merged county once the count of each part ended', () => {
+		const rows = akSenate.region_results
+
+		const counted = (chugach: number, copperRiver: number) => {
+			const raw = {
+				...akSenate,
+				region_results: {
+					chugach: { ...rows.chugach_census_area, percent_reporting: chugach },
+					copper: { ...rows.copper_river_census_area, percent_reporting: copperRiver },
+				},
+			}
+
+			return readRace(86916, raw, '02', atlasCountyNames).counties.map((county) => county.counted)
+		}
+
+		expect(counted(99.9, 99.9)).toEqual([true])
+
+		expect(counted(99.9, 60)).toEqual([false])
+
+		expect(counted(60, 99.9)).toEqual([false])
+	})
+
 	it('uses the county rows of Connecticut and leaves out its towns and planning regions', () => {
 		const race = readRace(87026, ctGovernor, '09', atlasCountyNames)
 
