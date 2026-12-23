@@ -75,6 +75,34 @@ describe('getWeekGames', () => {
 	})
 })
 
+describe('a read of the scoreboard', () => {
+	// Fake timers do not reach the timer of `AbortSignal.timeout`, so the case
+	// aborts the signal itself.
+	it('fails when the feed answers late, so a feed that hangs does not hold the page', async () => {
+		const deadline = new AbortController()
+
+		const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(deadline.signal)
+
+		vi.stubGlobal(
+			'fetch',
+			(_url: string, init?: RequestInit) =>
+				new Promise((_resolve, reject) => {
+					if (init?.signal == null) reject(new Error('The read has no time limit.'))
+
+					init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+				}),
+		)
+
+		const read = getWeekGames(2026, 2)
+
+		deadline.abort(new DOMException('The operation was aborted due to timeout', 'TimeoutError'))
+
+		await expect(read).rejects.toThrow('The operation was aborted due to timeout')
+
+		expect(timeout).toHaveBeenCalledExactlyOnceWith(15_000)
+	})
+})
+
 describe('inPlay', () => {
 	const kickoff = Date.parse(KICKOFF)
 

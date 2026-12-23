@@ -58,7 +58,8 @@ export function ConnectedAccounts({
 
 	const connectMessage = connectError && (connectErrors[connectError] ?? connectErrors.oauth_failed)
 
-	const error = unlink.error?.message ?? connectMessage
+	// The message is about the last connect, so a disconnect replaces it with its own error, if any.
+	const error = unlink.isIdle ? connectMessage : unlink.error?.message
 
 	return (
 		<Card>

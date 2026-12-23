@@ -2,11 +2,11 @@ import { bifrost, getSignInProviders, requireGateway, requireSession } from 'aut
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { seed } from 'shared/queries'
-import { Card, CardHeader, CardTitle } from 'ui/card'
 import { Stack } from 'ui/structure/stack'
 import { TextSkeleton } from 'ui/text'
 import type { Activity } from '@/components/activity-table'
 import { PageHeader } from '@/components/page-header'
+import { SectionCard } from '@/components/section-card'
 import type { Factors, Identity, Passkey } from './account-api'
 import { AccountClient } from './client'
 
@@ -101,22 +101,20 @@ const loadingCards = ['Two-step sign-in', 'Connected accounts', 'Recent activity
 
 /**
  * The header and the cards of the account page while the data loads, each
- * with a skeleton line.
+ * with a skeleton line. The skeletons are `aria-hidden`, so the region is
+ * `aria-busy` (CONVENTIONS §3.7).
  *
  * @internal
  */
 function AccountLoading() {
 	return (
-		<Stack gap="xl">
+		<Stack gap="xl" aria-busy="true">
 			<PageHeader title="Account" />
 
 			{loadingCards.map((title) => (
-				<Card key={title}>
-					<CardHeader>
-						<CardTitle level={2}>{title}</CardTitle>
-					</CardHeader>
+				<SectionCard key={title} title={title}>
 					<TextSkeleton />
-				</Card>
+				</SectionCard>
 			))}
 		</Stack>
 	)

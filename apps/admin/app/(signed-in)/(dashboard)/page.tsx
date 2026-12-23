@@ -81,14 +81,15 @@ function Summaries({ counts }: { counts?: Counts }) {
  * @remarks
  * A failed read of the users throws, as on the users page. When Vidar is not
  * available, the gateway answers `503` for the threats and the bans, and their
- * counts show as not available.
+ * counts show as not available. The gateway lists at most 100 threats, so the
+ * read asks for the open ones only, and resolved threats do not take a place.
  *
  * @internal
  */
 async function DashboardCounts() {
 	const [users, threats, bans] = await Promise.all([
 		requireGateway('/api/users', () => bifrost.GET('/api/users')),
-		bifrost.GET('/api/security/threats'),
+		bifrost.GET('/api/security/threats', { params: { query: { resolved: 'false' } } }),
 		bifrost.GET('/api/security/bans'),
 	])
 
@@ -99,7 +100,7 @@ async function DashboardCounts() {
 			counts={{
 				users: accounts.length,
 				inactive: accounts.filter((user) => !user.is_active).length,
-				threats: threats.data?.data.filter((threat) => !threat.resolved).length,
+				threats: threats.data?.data.length,
 				bans: bans.data?.data.length,
 			}}
 		/>

@@ -133,6 +133,28 @@ describe('readGames', () => {
 	})
 })
 
+describe('readGames, the logo', () => {
+	function readLogo(logo: string) {
+		const body = { events: [event('pre')] }
+
+		body.events[0]?.competitions[0]?.competitors.forEach((entry) => {
+			entry.team.logo = logo
+		})
+
+		return readGames(body)[0]?.home.logo
+	}
+
+	it('asks the image service of ESPN for the size that the app shows', () => {
+		expect(readLogo('https://a.espncdn.com/i/teamlogos/nfl/500/kc.png')).toBe(
+			'https://a.espncdn.com/combiner/i?img=%2Fi%2Fteamlogos%2Fnfl%2F500%2Fkc.png&w=96&h=96',
+		)
+	})
+
+	it('keeps a logo of another host', () => {
+		expect(readLogo('https://logo/12.png')).toBe('https://logo/12.png')
+	})
+})
+
 describe('readGames, the line', () => {
 	function withOdds(odds: unknown) {
 		const body = event('pre')

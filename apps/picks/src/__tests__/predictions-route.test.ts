@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PUT } from '../../app/api/predictions/[season]/[week]/route'
 import { mimir } from '../server/mimir'
-import { getWeekGames } from '../server/scoreboard'
+import { getSchedule, getWeekGames } from '../server/scoreboard'
 import { game } from './fixtures'
 
 vi.mock('../server/mimir', () => ({ mimir: { GET: vi.fn(), PUT: vi.fn(), DELETE: vi.fn() } }))
 
-vi.mock('../server/scoreboard', () => ({ getWeekGames: vi.fn() }))
+vi.mock('../server/scoreboard', () => ({ getSchedule: vi.fn(), getWeekGames: vi.fn() }))
 
 const KICKOFF = Date.parse('2026-09-10T00:20Z')
 
@@ -27,6 +27,11 @@ function put(picks: Record<string, string>) {
 }
 
 beforeEach(() => {
+	vi.mocked(getSchedule).mockResolvedValue({
+		season: 2026,
+		weeks: [{ number: 1, label: 'Week 1', start: first.kickoff, end: last.kickoff }],
+	})
+
 	vi.mocked(getWeekGames).mockResolvedValue([first, last])
 
 	// The user has no prediction of the week.

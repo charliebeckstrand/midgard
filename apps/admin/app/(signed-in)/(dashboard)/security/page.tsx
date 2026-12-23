@@ -6,8 +6,8 @@ import { Alert } from 'ui/alert'
 import { Stack } from 'ui/structure/stack'
 import { TextSkeleton } from 'ui/text'
 import { PageHeader } from '@/components/page-header'
+import { SectionCard } from '@/components/section-card'
 import { SecurityClient } from './client'
-import { BansSection, ThreatsSection } from './sections'
 
 export const metadata: Metadata = { title: 'Security' }
 
@@ -39,18 +39,19 @@ async function Security() {
 
 /**
  * The two cards while the threats and the bans load, each with a skeleton line.
+ * The skeletons are `aria-hidden`, so the region is `aria-busy` (CONVENTIONS §3.7).
  *
  * @internal
  */
 function SecurityLoading() {
 	return (
-		<Stack gap="xl">
-			<BansSection>
+		<Stack gap="xl" aria-busy="true">
+			<SectionCard title="Bans">
 				<TextSkeleton />
-			</BansSection>
-			<ThreatsSection>
+			</SectionCard>
+			<SectionCard title="Threats">
 				<TextSkeleton />
-			</ThreatsSection>
+			</SectionCard>
 		</Stack>
 	)
 }
