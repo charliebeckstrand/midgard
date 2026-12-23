@@ -24,6 +24,22 @@ describe('commandScore', () => {
 
 		expect(scores).toEqual([5, 4, 3, 2, 1, 0])
 	})
+
+	it.each([
+		['Café du Monde', '', 'du monde', 3],
+		['Powell’s', 'Portland Oregon 1005 W Burnside St, Portland', 'portland oregon', 2],
+		['Powell’s', 'Portland Oregon 1005 W Burnside St, Portland', 'burnside st, port', 2],
+		['Powell’s', 'Portland Oregon', 'oregon powell', 2],
+		['Powell’s', 'Portland Oregon', 'land oregon', 0],
+		['Powell’s', 'Portland Oregon', 'portland texas', 0],
+		['Food & Wine', '', '&', 1],
+		['Powell’s', 'Food & Wine', '&', 0],
+	])(
+		'scores %s with the keywords "%s" for the query "%s" as %i',
+		(label, keywords, query, score) => {
+			expect(commandScore(command(label, { keywords }), query)).toBe(score)
+		},
+	)
 })
 
 describe('matchCommands', () => {
