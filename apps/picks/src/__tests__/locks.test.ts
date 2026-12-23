@@ -55,6 +55,10 @@ describe('nextLock', () => {
 		expect(nextLock([game({ state: 'postponed' }), later], before)).toBe(later.kickoff)
 	})
 
+	it('skips a game with no kickoff time', () => {
+		expect(nextLock([game({ kickoff: null }), later], before)).toBe(later.kickoff)
+	})
+
 	it('is null when every game is locked or has no kickoff time', () => {
 		expect(nextLock([open, game({ kickoff: null })], after)).toBeNull()
 	})

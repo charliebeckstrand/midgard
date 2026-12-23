@@ -63,9 +63,9 @@ const OFF_BADGES = {
 } as const
 
 /**
- * The status of a game: its kickoff, or `TBD` while the league has not set the
- * time, its clock with a live mark, `Final`, or
+ * The status of a game: its kickoff, its clock with a live mark, `Final`, or
  * a solid badge that says why it is off: `Postponed`, or `Canceled` in red.
+ * The kickoff reads `TBD` while the league has not set the time.
  */
 export function GameStatus({ game }: { game: Game }) {
 	if (game.state === 'scheduled') {
