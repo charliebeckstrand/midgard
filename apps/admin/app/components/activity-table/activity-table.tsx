@@ -105,7 +105,9 @@ export function ActivityTable({ activity }: ActivityTableProps) {
 			// the table scrolls sideways, so the text of a column keeps its room.
 			tableProps={{ 'aria-label': 'Recent activity', className: 'table-fixed min-w-208' }}
 			resizable={false}
-			sort={{ defaultValue: [{ column: 'time', direction: 'desc' }] }}
+			// The unsorted order is newest first too, so a click that clears the sort
+			// would change nothing.
+			sort={{ defaultValue: [{ column: 'time', direction: 'desc' }], cycle: 'toggle' }}
 			pagination={
 				activity.length > PAGE_SIZE
 					? { defaultValue: { pageIndex: 0, pageSize: PAGE_SIZE } }

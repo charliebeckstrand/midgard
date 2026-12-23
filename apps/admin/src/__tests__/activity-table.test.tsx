@@ -52,12 +52,12 @@ describe('ActivityTable', () => {
 		expect(header.getAttribute('aria-sort')).not.toBe(before)
 	})
 
-	it('puts the lowest address first after a sort by the address', () => {
+	it('puts the oldest event first after one click on the time', () => {
 		render(<ActivityTable activity={makeActivity(3)} />)
 
 		expect(addresses()).toEqual(['192.0.2.103', '192.0.2.102', '192.0.2.101'])
 
-		const header = screen.getByRole('columnheader', { name: /IP address/ })
+		const header = screen.getByRole('columnheader', { name: /Time/ })
 
 		fireEvent.click(within(header).getByRole('button'))
 

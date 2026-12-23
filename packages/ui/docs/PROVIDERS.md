@@ -41,7 +41,7 @@ The integration point that an app mounts once in its client providers.
 | `AppearanceLanguageField` | The Language picker of `AppearanceSettings`, for the `locales` of the nearest `LocaleProvider`. Give it as a child of `AppearanceSettings`. |
 | `AppearanceSidebarField` | The Sidebar picker of `AppearanceSettings`, for a `SidebarLayout`. Give it as a child of `AppearanceSettings`, or in one of its `tabs`. `label` replaces the label "Sidebar". |
 | `AppearanceSidebarFieldProps` *(type)* | Props for `AppearanceSidebarField`: the label of the picker, and the props of the `div` of its field. |
-| `AppearanceSettingsProps` *(type)* | Props for `AppearanceSettings`: the fill style of the button or a trigger of its own, more fields for the dialog, tabs of fields, and the switch of the tabs. |
+| `AppearanceSettingsProps` *(type)* | Props for `AppearanceSettings`: the fill style of the button, or a trigger in its place. Also more fields for the dialog, tabs of fields, and the switch of the tabs. |
 | `AppearanceSettingsTab` *(type)* | One tab of `tabs`: its label and its fields. |
 | `useAppearance` | Reads each preference and its setter from the nearest `AppearanceProvider`; throws outside one. |
 | `AppearanceContextValue` *(type)* | The value that `useAppearance` returns. |
