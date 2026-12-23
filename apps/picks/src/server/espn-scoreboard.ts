@@ -89,6 +89,27 @@ function readState(type: Json | null): GameState | null {
 	}
 }
 
+/** The host of the logos in the feed. */
+const LOGO_ORIGIN = 'https://a.espncdn.com'
+
+/** The side of a logo, in pixels: the widest logo of the app at three pixels for each CSS pixel. */
+const LOGO_SIZE = '96'
+
+/**
+ * A logo of the feed at the size that the app shows. The feed names an image of
+ * 500 pixels, and the image service of the same host gives it at a smaller
+ * size. A logo of another host stays as it is.
+ */
+function readLogo(value: unknown): string | null {
+	const logo = text(value)
+
+	const url = logo === null ? null : URL.parse(logo)
+
+	if (url?.origin !== LOGO_ORIGIN) return logo
+
+	return `${LOGO_ORIGIN}/combiner/i?${new URLSearchParams({ img: url.pathname, w: LOGO_SIZE, h: LOGO_SIZE })}`
+}
+
 /**
  * One side of a competition. The feed gives a score of `0` before kickoff, so
  * only a game in play or over has a score.
@@ -112,7 +133,7 @@ function readTeam(competitor: Json, state: GameState): Team | null {
 		id,
 		abbreviation,
 		name,
-		logo: text(team?.logo),
+		logo: readLogo(team?.logo),
 		score: scored ? points : null,
 		winner: state === 'final' && competitor.winner === true,
 	}
