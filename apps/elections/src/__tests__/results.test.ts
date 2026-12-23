@@ -197,11 +197,11 @@ describe('the Winner map', () => {
 
 		const leads = [candidate('red', 900), candidate('blue', 600)]
 
-		expect(countyWinner({ candidates: leads, reporting: 100 })).toBe('Republican')
+		expect(countyWinner({ candidates: leads, counted: true })).toBe('Republican')
 
-		expect(countyWinner({ candidates: leads, reporting: 40 })).toBe('Republican lead')
+		expect(countyWinner({ candidates: leads, counted: false })).toBe('Republican lead')
 
-		expect(countyWinner({ candidates: [candidate('blue', 0)], reporting: 0 })).toBeNull()
+		expect(countyWinner({ candidates: [candidate('blue', 0)], counted: true })).toBeNull()
 	})
 
 	it('marks a tie of the called seats of a state as Split', () => {
@@ -355,7 +355,8 @@ describe('the counties of many races', () => {
 				{
 					fips: '13121',
 					name: 'Fulton',
-					reporting: 100,
+					reporting: 99.9,
+					counted: true,
 					candidates: [candidate('Democratic', 'blue', 300), candidate('Republican', 'red', 100)],
 				},
 			],
@@ -364,12 +365,14 @@ describe('the counties of many races', () => {
 					fips: '13121',
 					name: 'Fulton',
 					reporting: 80,
+					counted: false,
 					candidates: [candidate('Republican', 'red', 250), candidate('Democratic', 'blue', 50)],
 				},
 				{
 					fips: '13089',
 					name: 'DeKalb',
-					reporting: 100,
+					reporting: 99.9,
+					counted: true,
 					candidates: [candidate('Democratic', 'blue', 90), candidate('Republican', 'red', 10)],
 				},
 			],
@@ -381,6 +384,8 @@ describe('the counties of many races', () => {
 
 		expect(fulton?.reporting).toBe(80)
 
+		expect(fulton?.counted).toBe(false)
+
 		expect(fulton?.candidates.map((row) => [row.party, row.votes, row.percent])).toEqual([
 			['Democratic', 350, 50],
 			['Republican', 350, 50],
@@ -391,6 +396,6 @@ describe('the counties of many races', () => {
 			['Republican', 10],
 		])
 
-		expect(countyWinner(dekalb ?? { candidates: [], reporting: 0 })).toBe('Democratic')
+		expect(countyWinner(dekalb ?? { candidates: [], counted: false })).toBe('Democratic')
 	})
 })

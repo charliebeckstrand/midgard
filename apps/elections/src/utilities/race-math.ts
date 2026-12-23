@@ -20,6 +20,24 @@ export function isCalled(candidates: readonly Candidate[]): boolean {
 }
 
 /**
+ * The percent reporting of a full count. civicAPI ends the count of a race at
+ * 99.9, and never at 100.
+ */
+const FULL_REPORTING = 99.9
+
+/** Whether the expected vote of a race or a county is fully in. */
+export function isFullyIn(reporting: number): boolean {
+	return reporting >= FULL_REPORTING
+}
+
+/** Whether votes are still counted: one of the races is not fully in, or not called. */
+export function isCounting(
+	races: readonly { reporting: number; candidates: readonly Candidate[] }[],
+): boolean {
+	return races.some((race) => !isFullyIn(race.reporting) || !isCalled(race.candidates))
+}
+
+/**
  * The lead of the leader over the runner-up, in points, or `null` for a race
  * with one candidate, which is unopposed.
  */

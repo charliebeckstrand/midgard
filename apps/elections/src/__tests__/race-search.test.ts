@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { Election } from '../elections/registry'
 import { findContest, findElection } from '../elections/registry'
 import { readNationalRace, readRace } from '../server/civic-race'
 import { atlasCountyNames } from '../server/county-names'
 import { applyRunoffs } from '../server/runoffs'
+import type { ListedElection } from '../utilities/levels'
+import type { ElectionRaces } from '../utilities/race-search'
 import { SEARCH_LIMIT, electionsSearchGroups, searchGroups } from '../utilities/race-search'
 import type { OfficeRaces } from '../utilities/results'
 import { entryKey, readEntries } from '../utilities/results'
@@ -162,7 +163,7 @@ describe('the search of an election', () => {
 describe('the search of every election', () => {
 	if (midterms === undefined) throw new Error('The registry has no 2026 midterms.')
 
-	const upcoming: Election = {
+	const upcoming: ListedElection = {
 		...midterms,
 		year: 2028,
 		slug: 'general',
@@ -171,8 +172,8 @@ describe('the search of every election', () => {
 		status: 'upcoming',
 	}
 
-	const elections = [
-		{ election: midterms, races },
+	const elections: ElectionRaces[] = [
+		{ election: { ...midterms, status: 'live' }, races },
 		{ election: upcoming, races: [] },
 	]
 

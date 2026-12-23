@@ -1,12 +1,35 @@
 import type { DateText } from 'ui/server'
 import { formatDateText } from 'ui/server'
-import type { Election, ElectionStatus } from '../elections/registry'
+import type { Election } from '../elections/registry'
+import { isCounting } from './race-math'
+import type { OfficeRaces } from './results'
 
 /**
  * The pages of a level: every election, the elections of a year, and the
  * elections of a country in a year. Each level page is the same compilation of
  * the elections of its scope, with the same views and the same filters.
  */
+
+/** Whether the votes of an election are being counted, are still to come, or are in. */
+export type ElectionStatus = 'live' | 'upcoming' | 'past'
+
+/** An election with the status of its count, as the level pages list it. */
+export type ListedElection = Election & { status: ElectionStatus }
+
+/**
+ * The status of an election from its races, so that no one sets it by hand. An
+ * election with no votes, or with no races yet, is still to come. It is past
+ * once the count of each race ended.
+ */
+export function electionStatus(races: readonly OfficeRaces[]): ElectionStatus {
+	const entries = races.flatMap((office) => office.entries)
+
+	const voted = entries.some((entry) => entry.candidates.some((candidate) => candidate.votes > 0))
+
+	if (!voted) return 'upcoming'
+
+	return isCounting(entries) ? 'live' : 'past'
+}
 
 /**
  * The filters of a level page. A `null` field filters nothing. The filters
@@ -66,9 +89,9 @@ export function activeFilters(filter: LevelFilterValue): number {
 
 /** The elections that each field of a filter value lets through. */
 export function filterElections(
-	elections: readonly Election[],
+	elections: readonly ListedElection[],
 	filter: LevelFilterValue,
-): Election[] {
+): ListedElection[] {
 	return elections.filter(
 		(election) =>
 			(filter.year === null || String(election.year) === filter.year) &&
@@ -77,7 +100,7 @@ export function filterElections(
 }
 
 /** One group of the list view: the elections of one status. */
-export type StatusGroup = { status: ElectionStatus; heading: string; elections: Election[] }
+export type StatusGroup = { status: ElectionStatus; heading: string; elections: ListedElection[] }
 
 const HEADINGS: Record<ElectionStatus, string> = {
 	live: 'Counting',
@@ -85,25 +108,32 @@ const HEADINGS: Record<ElectionStatus, string> = {
 	past: 'Past',
 }
 
-/**
- * The groups of the list view: the elections that are counted now, then the
- * elections to come, the nearest first, then the past elections, the newest
- * first. A group with no election is left out.
- */
-export function statusGroups(elections: readonly Election[]): StatusGroup[] {
-	const order: ElectionStatus[] = ['live', 'upcoming', 'past']
+/** The order of the groups of the list view. */
+const STATUS_ORDER: readonly ElectionStatus[] = ['live', 'upcoming', 'past']
 
-	return order
-		.map((status) => ({
-			status,
-			heading: HEADINGS[status],
-			elections: elections
-				.filter((election) => election.status === status)
-				.sort((a, b) =>
-					status === 'upcoming' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date),
-				),
-		}))
-		.filter((group) => group.elections.length > 0)
+/**
+ * The order of two elections in the list: the elections that are counted now,
+ * then the elections to come, the nearest first, then the past elections, the
+ * newest first.
+ */
+export function compareElections(a: ListedElection, b: ListedElection): number {
+	if (a.status !== b.status) return STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status)
+
+	return a.status === 'upcoming' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)
+}
+
+/**
+ * The groups of the list view, one for each status, in the order of
+ * {@link compareElections}. A group with no election is left out.
+ */
+export function statusGroups(elections: readonly ListedElection[]): StatusGroup[] {
+	const sorted = [...elections].sort(compareElections)
+
+	return STATUS_ORDER.map((status) => ({
+		status,
+		heading: HEADINGS[status],
+		elections: sorted.filter((election) => election.status === status),
+	})).filter((group) => group.elections.length > 0)
 }
 
 /** The text of each election day, by its ISO date, such as `2026-11-03` ({@link electionDays}). */
@@ -140,7 +170,7 @@ export function electionDays(elections: readonly Election[]): ElectionDays {
  * is counted now, else of the nearest election to come, else of the newest
  * past election. `null` for no election.
  */
-export function openingDay(elections: readonly Election[]): string | null {
+export function openingDay(elections: readonly ListedElection[]): string | null {
 	const [first] = statusGroups(elections)
 
 	return first?.elections[0]?.date ?? null

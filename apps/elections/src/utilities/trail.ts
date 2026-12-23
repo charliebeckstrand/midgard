@@ -1,5 +1,5 @@
 import type { Election } from '../elections/registry'
-import { ELECTIONS, electionPath } from '../elections/registry'
+import { electionPath } from '../elections/registry'
 import type { UsState } from '../elections/us-states'
 import { officePath, statePath } from './elections-url'
 
@@ -70,15 +70,6 @@ export const APP_NAME = 'Elections'
  */
 export function pageTitle(election: Election, ...names: string[]): string {
 	return [String(election.year), election.name, ...names].join(' ')
-}
-
-/** The elections of the registry in the order of the list: live ones first, then upcoming, then past. */
-export function listedElections(): Election[] {
-	const rank = { live: 0, upcoming: 1, past: 2 } as const
-
-	return [...ELECTIONS].sort(
-		(a, b) => rank[a.status] - rank[b.status] || b.date.localeCompare(a.date),
-	)
 }
 
 /** The value of the overview in the office switch of a page, beside the slug of each office. */

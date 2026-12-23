@@ -32,6 +32,7 @@ A runoff is a race of its own in civicAPI, and the national race keeps the first
 The registry names the race of each runoff (`runoffs`).
 The region then takes its votes, its winner, its counties, and its times from the runoff, and the party of the winner takes the seat (`src/server/runoffs.ts`).
 The cache keeps each parsed race for a minute while the count goes on, and for hours once the race is fully in and called.
+A race is fully in at 99.9% reporting, because civicAPI ends a count there and not at 100% (`src/utilities/race-math.ts`).
 The cache of the races never serves a race after its time.
 Do not add a handler that serves an old race while it reads a new one, and do not make the time of a race longer (#3399, closed).
 The static shell of a page is a different cache (below).
@@ -54,6 +55,8 @@ The towns of New England and the state house districts of Alaska are parts of a 
 
 `src/elections/registry.ts` holds the elections.
 A new election is one more entry, with the same routes and screens: the screens read the depth of each contest (`state` or `district`) and its majority, never the name of an office.
+The status of an election comes from its races, and no one sets it.
+An election with no votes is still to come, and it is past once each of its races is fully in and called.
 
 ## The routes
 
@@ -129,7 +132,7 @@ The map has the ratio of the state, so its frame has its final size in the first
 
 The build prerenders each election of the registry and each of its offices.
 The static shell of a page holds the layout with its results.
-Cache Components serves that shell, and renders the next shell in the background once the shell is a minute old.
+Cache Components serves that shell, and renders the next shell in the background once the time of its results in the cache is over.
 Thus a visit does not wait for civicAPI.
 A link to an election prefetches the shell and its code before the click.
 
@@ -171,6 +174,7 @@ The margin of a race is the lead of the leader over the runner-up, of any party.
 
 A map shows the winner of each region.
 A race that is not called shows a soft tone of the color of the leader.
+A county shows the soft tone until its vote is fully in, or until its race is fully in and called.
 A House delegation of two parties shows the stripes of both.
 A state with no race ignores a click.
 

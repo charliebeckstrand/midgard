@@ -238,11 +238,6 @@ export function entryStep(entry: RaceEntry): DrawerStep {
 	}
 }
 
-/** Whether votes are still counted: a race that is not fully in, or not called. */
-export function isCounting(entries: readonly Pick<RaceEntry, 'reporting' | 'called'>[]): boolean {
-	return entries.some((entry) => entry.reporting < 100 || !entry.called)
-}
-
 /** The newest update of a set of races, as an ISO time, or `null` for none. */
 export function newestUpdate(races: readonly { updated: string }[]): string | null {
 	return races.reduce<string | null>(
@@ -292,19 +287,17 @@ export function raceWinner(entry: Pick<RaceEntry, 'candidates' | 'called'>): str
 
 /**
  * The category of a county on the county map: the side of its leader. It takes
- * the solid tone once the county counted all of its vote, and the soft tone
- * while it counts. A county with no votes has no category.
+ * the solid tone once its count ended (`counted`), and the soft tone while it
+ * counts. A county with no votes has no category.
  */
-export function countyWinner(
-	county: Pick<CountyResult, 'candidates' | 'reporting'>,
-): string | null {
+export function countyWinner(county: Pick<CountyResult, 'candidates' | 'counted'>): string | null {
 	const [leader] = county.candidates
 
 	const side = leader === undefined || leader.votes === 0 ? undefined : SIDE[leader.slot]
 
 	if (side === undefined) return null
 
-	return county.reporting >= 100 ? side : `${side} lead`
+	return county.counted ? side : `${side} lead`
 }
 
 /**
@@ -345,9 +338,9 @@ export function delegationWinner(state: Delegation): string | null {
 /**
  * The counties of many races of one office in a state, such as the districts
  * of the House, as one county map: the votes of each party in each county,
- * added over the races. A county counts all of its vote once each race counts
- * all of its vote there, so it takes the lowest percent reporting of its
- * races. Each party is one row, most votes first, and no row is a winner.
+ * added over the races. The count of a county ends once it ends in each race
+ * there, and the county takes the lowest percent reporting of its races. Each
+ * party is one row, most votes first, and no row is a winner.
  *
  * @param races - The counties of each race.
  */
@@ -362,6 +355,8 @@ export function partyCounties(races: readonly (readonly CountyResult[])[]): Coun
 			}
 
 			held.county.reporting = Math.min(held.county.reporting, county.reporting)
+
+			held.county.counted = held.county.counted && county.counted
 
 			for (const candidate of county.candidates) {
 				const party = held.votes.get(candidate.party)

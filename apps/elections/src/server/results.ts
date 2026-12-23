@@ -1,6 +1,7 @@
 import type { Contest, Election } from '../elections/registry'
 import { ELECTIONS } from '../elections/registry'
 import type { NationalRace } from '../types'
+import { compareElections, electionStatus } from '../utilities/levels'
 import type { ElectionRaces } from '../utilities/race-search'
 import type { RaceCall, RaceEntry } from '../utilities/results'
 import { readEntries } from '../utilities/results'
@@ -26,13 +27,11 @@ export function electionResults(election: Election): Promise<ContestResult[]> {
 }
 
 /**
- * Whether a race id is a race of an election of the registry that has results.
+ * Whether a race id is a race of an election of the registry.
  * The route of a race asks it, so the route reads no race that the app does not show.
  */
 export async function isKnownRace(id: number): Promise<boolean> {
-	const counted = ELECTIONS.filter((election) => election.status !== 'upcoming')
-
-	const results = await Promise.all(counted.map(electionResults))
+	const results = await Promise.all(ELECTIONS.map(electionResults))
 
 	return results.flat().some((result) => result.entries.some((entry) => entry.raceId === id))
 }
@@ -74,17 +73,19 @@ export async function latestCalls(
 }
 
 /**
- * The races of each office of each election, for the search of every
- * election. An election to come has no results, so it has no races.
+ * Every election of the registry with its status and the races of each office,
+ * in the order of the list. The level pages list and search it.
  */
-export function searchedElections(elections: readonly Election[]): Promise<ElectionRaces[]> {
-	return Promise.all(
-		elections.map(async (election) => ({
-			election,
-			races:
-				election.status === 'upcoming'
-					? []
-					: (await electionResults(election)).map(({ contest, entries }) => ({ contest, entries })),
-		})),
+export async function listedElections(): Promise<ElectionRaces[]> {
+	const listed = await Promise.all(
+		ELECTIONS.map(async (election): Promise<ElectionRaces> => {
+			const results = await electionResults(election)
+
+			const races = results.map(({ contest, entries }) => ({ contest, entries }))
+
+			return { election: { ...election, status: electionStatus(races) }, races }
+		}),
 	)
+
+	return listed.sort((a, b) => compareElections(a.election, b.election))
 }
