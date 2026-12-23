@@ -685,8 +685,8 @@ function PlacesError({ error }: { error: Error | null }) {
  * the menu. `places`, `trips`, and `visits` are the records and the visited set
  * that the page read on the server. With them, the filter bar, the squares, and
  * the Visited toggle are correct on the first paint. `regions` is the region of
- * each of those records, the places first (`regionSeed`), so the hydration does
- * not test each position against the atlas again.
+ * each of those records (`regionSeed`), so the hydration does not test each
+ * position against the atlas again.
  */
 export function PlacesApp({
 	user,
@@ -820,7 +820,7 @@ export function PlacesApp({
 	// The regions that the server gave the records of the page. A record that is
 	// new or that moved since then is not in them.
 	const [settled] = useState(() =>
-		readRegionSeed([...initialPlaces.data, ...initialTrips.data], initialRegions),
+		readRegionSeed(initialPlaces.data, initialTrips.data, initialRegions),
 	)
 
 	// Where each record is. Memoized, because it walks every record and the app

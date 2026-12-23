@@ -4,12 +4,17 @@ import { UNITED_STATES } from '../../utilities/places-view'
 import { placeAt } from '../fixtures'
 
 /** One record for each way that a grouping settles: a state, a country, a snap to a coast, and nothing. */
-const records = [
+const places = [
 	placeAt('portland', [-122.67, 45.52], { state: 'Oregon', country: 'United States' }),
 	placeAt('paris', [2.35, 48.86], { state: 'Île-de-France', country: 'France' }),
+]
+
+const trips = [
 	placeAt('biarritz', [-1.8, 43.48], { country: 'France' }),
 	placeAt('atlantic', [-40, 30]),
 ]
+
+const records = [...places, ...trips]
 
 /** The two inverses of a grouping, which name the region of each record. */
 function regions(...input: Parameters<typeof groupRecords>) {
@@ -20,7 +25,7 @@ function regions(...input: Parameters<typeof groupRecords>) {
 
 describe('regionSeed', () => {
 	it('groups the records of the page as the geometry does', () => {
-		const settled = readRegionSeed(records, regionSeed(records))
+		const settled = readRegionSeed(places, trips, regionSeed(places, trips))
 
 		expect(regions(records, settled)).toEqual(regions(records))
 
@@ -32,7 +37,7 @@ describe('regionSeed', () => {
 
 	// The names are not in the atlases, so only the seed can give them.
 	it('reads a settled record off the seed and not off the geometry', () => {
-		const settled = readRegionSeed(records, {
+		const settled = readRegionSeed(places, trips, {
 			states: ['State of the seed', null, null, null],
 			countries: [null, 'Country of the seed', null, 'Sea of the seed'],
 		})
@@ -48,7 +53,7 @@ describe('regionSeed', () => {
 	})
 
 	it('finds the region of a record that moved', () => {
-		const settled = readRegionSeed(records, regionSeed(records))
+		const settled = readRegionSeed(places, trips, regionSeed(places, trips))
 
 		const moved = placeAt('paris', [-87.63, 41.88])
 
@@ -62,7 +67,7 @@ describe('regionSeed', () => {
 
 		const pair = [placeAt('named', at, { state: 'Oregon' }), placeAt('unnamed', at)]
 
-		const settled = readRegionSeed(pair, regionSeed(pair))
+		const settled = readRegionSeed(pair, [], regionSeed(pair, []))
 
 		expect(regions(pair, settled)).toEqual(regions(pair))
 

@@ -369,8 +369,8 @@ export function recordKey(
  * that work out of the same grouping. The boxes come from {@link boundRegions}.
  *
  * `regions` can be a function that gives the boxes. The grouping then calls it
- * on the first place that `known` does not settle, and never where `known`
- * settles each place. A collection inside the United States thus groups by
+ * on the first place that neither `known` nor `settled` answers, and never where
+ * they answer each place. A collection inside the United States thus groups by
  * country with no decode of the world.
  *
  * `settled` holds answers of an earlier pass, and it comes after `known`. It
@@ -389,7 +389,7 @@ export function groupByRegion<T extends Located>(
 
 	let drawn: Set<string> | undefined
 
-	/** The geometry, read on the first place that `known` does not settle. */
+	/** The geometry, read on the first place that neither `known` nor `settled` answers. */
 	function geometry(): readonly BoundedRegion[] {
 		bounded ??= typeof regions === 'function' ? regions() : regions
 

@@ -52,22 +52,24 @@ export function groupRecords<T extends Located>(records: readonly T[], settled?:
 export type Groupings<T extends Located> = ReturnType<typeof groupRecords<T>>
 
 /**
- * The region of each record that the page read, per atlas, in the order of the
- * records. `null` is a record that no region of the atlas holds. It is also the
+ * The region of each record that the page read, per atlas: the places in their
+ * order, then the trips in theirs. `null` is a record that no region of the atlas holds. It is also the
  * country of a record in a state, because the state gives that country
  * ({@link knownCountry}).
  */
 export type RegionSeed = Readonly<Record<PlaceAtlas, readonly (string | null)[]>>
 
 /**
- * Groups the records on the server, for the page to send with them.
+ * Groups the places and the trips on the server, for the page to send with them.
  *
  * To group, the app measures each state and tests each position against the
  * outlines. In the browser, that work held up the hydration. The seed is names
  * alone, so it adds little to the page, and the browser reads it back with
  * {@link readRegionSeed}.
  */
-export function regionSeed(records: readonly Located[]): RegionSeed {
+export function regionSeed(places: readonly Located[], trips: readonly Located[]): RegionSeed {
+	const records = [...places, ...trips]
+
 	const { states, countries } = groupRecords(records)
 
 	return {
@@ -79,15 +81,19 @@ export function regionSeed(records: readonly Located[]): RegionSeed {
 }
 
 /**
- * Reads a {@link RegionSeed} back as settled answers. `records` must be the
- * records that the seed was made from, in the same order.
+ * Reads a {@link RegionSeed} back as settled answers. `places` and `trips` must
+ * be the lists that the seed was made from.
  */
-export function readRegionSeed(records: readonly Located[], seed: RegionSeed): Settled {
+export function readRegionSeed(
+	places: readonly Located[],
+	trips: readonly Located[],
+	seed: RegionSeed,
+): Settled {
 	const states = new Map<string, string | null>()
 
 	const countries = new Map<string, string | null>()
 
-	for (const [index, record] of records.entries()) {
+	for (const [index, record] of [...places, ...trips].entries()) {
 		const state = seed.states[index] ?? null
 
 		states.set(recordKey(record, getState), state)

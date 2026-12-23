@@ -74,7 +74,7 @@ export default async function Page() {
 				places={seed(places)}
 				trips={seed(trips)}
 				visits={seed(visits)}
-				regions={regionSeed([...places, ...trips])}
+				regions={regionSeed(places, trips)}
 			/>
 		</DayTextProvider>
 	)
