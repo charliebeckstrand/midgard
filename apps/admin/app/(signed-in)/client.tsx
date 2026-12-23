@@ -1,12 +1,12 @@
 'use client'
 
 import type { User } from 'auth'
-import { ChevronsUpDown, KeyRound, ShieldExclamationPoint, Users } from 'lucide-react'
+import { ChevronsUpDown, KeyRound, LogOut, Settings2, Shield, Users } from 'lucide-react'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { use } from 'react'
-import { SignOutMenuItem } from 'shared/auth'
+import { SignOutMenuItem, signOut } from 'shared/auth'
 import { Avatar } from 'ui/avatar'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
@@ -63,15 +63,72 @@ export function SignedInClient({ user, admin, children }: SignedInClientProps) {
 const settingsTabs = [{ label: 'Sidebar', children: <AppearanceSidebarField label="Variant" /> }]
 
 /**
- * The settings of an admin in the footer of the sidebar. The variant applies
- * only to the inline sidebar. Thus the copy of the sidebar in the drawer has no
- * "Sidebar" tab. An offcanvas that is not over an inline layout surrounds that
- * copy.
+ * Whether this copy of the sidebar is in the drawer of the phone layout. An
+ * offcanvas that is not over an inline layout surrounds that copy.
  */
-function SidebarSettings() {
+function useInDrawer(): boolean {
 	const offcanvas = use(OffcanvasContext)
 
-	return <AppearanceSettings tabs={offcanvas && !offcanvas.inline ? undefined : settingsTabs} />
+	return offcanvas !== null && !offcanvas.inline
+}
+
+/**
+ * The settings of an admin, as an item in the footer of the sidebar. The
+ * variant applies only to the inline sidebar. Thus the copy of the sidebar in
+ * the drawer has no "Sidebar" tab.
+ */
+function SidebarSettings() {
+	const inDrawer = useInDrawer()
+
+	return (
+		<AppearanceSettings
+			tabs={inDrawer ? undefined : settingsTabs}
+			// The item opens the dialog over the drawer, so it does not close the drawer.
+			trigger={
+				<SidebarItem icon={<Settings2 />} closeOnClick={false}>
+					<SidebarLabel>Settings</SidebarLabel>
+				</SidebarItem>
+			}
+		/>
+	)
+}
+
+/**
+ * The account of an admin in the footer of the sidebar. The inline sidebar has
+ * one item that opens the account menu. The drawer has room for the items of
+ * that menu, so it shows them as sidebar items under the email.
+ */
+function SidebarAccount({ user }: { user: User }) {
+	const pathname = usePathname()
+
+	const inDrawer = useInDrawer()
+
+	if (inDrawer) {
+		return (
+			<SidebarSection className="density-pt-[2,3,4,5,6]">
+				{/* The inline padding is the padding of an item, so the email lines up with the icons. */}
+				<Text tone="muted" className="truncate density-px-[1,1.5,2,2.5,3]">
+					{user.email}
+				</Text>
+				<SidebarItem href="/account" match="prefix" icon={<KeyRound />}>
+					<SidebarLabel>Account</SidebarLabel>
+				</SidebarItem>
+				<SidebarItem icon={<LogOut />} onClick={signOut}>
+					<SidebarLabel>Sign out</SidebarLabel>
+				</SidebarItem>
+			</SidebarSection>
+		)
+	}
+
+	return (
+		<UserMenu placement="top-start">
+			<SidebarItem current={pathname.startsWith('/account')} closeOnClick={false}>
+				<UserAvatar user={user} />
+				<SidebarLabel>{user.email}</SidebarLabel>
+				<Icon icon={<ChevronsUpDown />} />
+			</SidebarItem>
+		</UserMenu>
+	)
 }
 
 /**
@@ -95,7 +152,9 @@ function SidebarShell({ user, children }: { user: User; children: ReactNode }) {
 		<UIProvider pathname={pathname}>
 			<SidebarLayout
 				navbar={
-					<NavBar variant="plain" className="px-0 py-0">
+					// The inline padding is the padding of the layout, so the menu button
+					// has the same gap on each side.
+					<NavBar variant="plain" className="density-px-[2,4,6,8,10] py-0">
 						<AppName current={pathname === '/'} />
 					</NavBar>
 				}
@@ -109,28 +168,14 @@ function SidebarShell({ user, children }: { user: User; children: ReactNode }) {
 								<SidebarItem href="/users" match="prefix" icon={<Users />}>
 									<SidebarLabel>Users</SidebarLabel>
 								</SidebarItem>
-								<SidebarItem href="/security" match="prefix" icon={<ShieldExclamationPoint />}>
+								<SidebarItem href="/security" match="prefix" icon={<Shield />}>
 									<SidebarLabel>Security</SidebarLabel>
 								</SidebarItem>
 							</SidebarSection>
 						</SidebarBody>
 						<SidebarFooter>
-							{/* The settings button sits beside the account menu, so it shows in
-						    the desktop sidebar and in the mobile drawer. */}
-							<Flex align="center" gap="sm">
-								<div className="min-w-0 flex-1">
-									<UserMenu placement="top-start">
-										{/* The row opens the menu in the drawer, so it does not close the
-										    drawer. The account link of the menu closes it. */}
-										<SidebarItem current={pathname.startsWith('/account')} closeOnClick={false}>
-											<UserAvatar user={user} />
-											<SidebarLabel>{user.email}</SidebarLabel>
-											<Icon icon={<ChevronsUpDown />} />
-										</SidebarItem>
-									</UserMenu>
-								</div>
-								<SidebarSettings />
-							</Flex>
+							<SidebarSettings />
+							<SidebarAccount user={user} />
 						</SidebarFooter>
 					</Sidebar>
 				}
@@ -238,7 +283,9 @@ type UserMenuProps = {
  * @internal
  * @remarks Sign-out is `SignOutMenuItem` from `shared/auth`. The account link
  * is not a `SidebarItem`, so it closes the drawer itself, with the rule of an
- * item. Outside the drawer, the close does nothing.
+ * item. The drawer shows the items of the menu as sidebar items
+ * ({@link SidebarAccount}), so this close is for the sheet of a wide page that
+ * hides its sidebar. Outside a panel, the close does nothing.
  */
 function UserMenu({ placement, children }: UserMenuProps) {
 	const closeOffcanvas = useOffcanvasClose()

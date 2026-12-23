@@ -5,7 +5,6 @@ import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { latestError } from 'shared/providers'
 import { Alert } from 'ui/alert'
-import { Badge } from 'ui/badge'
 import { Button } from 'ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from 'ui/card'
 import { Code } from 'ui/code'
@@ -55,14 +54,15 @@ type TwoStepProps = {
 type CodeValues = { code: string }
 
 /**
- * Card of the two-step sign-in of the signed-in user: its state, the switch of
+ * Card of the two-step sign-in of the signed-in user: the switch of
  * the emailed codes, the passkeys, the authenticator app, and the recovery codes.
  *
  * @remarks
  * The account page passes its passkeys section as `children`. An authenticator app
  * stays off until the user types a code from it, so a failed scan never turns
  * on a factor that the user cannot use. Recovery codes show only once, when the
- * gateway makes them (see {@link RecoveryCodes}).
+ * gateway makes them (see {@link RecoveryCodes}). The card says what to turn on
+ * only while two-step sign-in is off.
  */
 export function TwoStep({ factors, admin, children }: TwoStepProps) {
 	const start = useStartTotpSetup()
@@ -84,20 +84,14 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 	return (
 		<Card>
 			<CardHeader>
-				<Flex align="center" gap="sm">
-					<CardTitle level={2}>Two-step sign-in</CardTitle>
-					<Badge color={factors.enabled ? 'green' : 'amber'}>
-						{factors.enabled ? 'On' : 'Off'}
-					</Badge>
-				</Flex>
-				<CardDescription>
-					{factors.email
-						? 'After your password, we email you a code. A passkey or your authenticator app works too.'
-						: factors.enabled
-							? 'After your password, you also use a passkey or your authenticator app.'
-							: 'Turn on email codes, or add a passkey or an authenticator app.'}
-					{admin && ' Admin accounts must keep it on.'}
-				</CardDescription>
+				<CardTitle level={2} size="xl">
+					Two-step sign-in
+				</CardTitle>
+				{!factors.enabled && (
+					<CardDescription>
+						Turn on email codes, or add a passkey or an authenticator app.
+					</CardDescription>
+				)}
 			</CardHeader>
 
 			<Stack gap="lg">
@@ -115,7 +109,7 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 							action={
 								factors.email ? (
 									<Button
-										variant="outline"
+										variant="solid"
 										color="red"
 										disabled={setCodes.isPending}
 										onClick={async () => {
@@ -132,7 +126,7 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 									</Button>
 								) : (
 									<Button
-										variant="outline"
+										variant="solid"
 										color="blue"
 										disabled={setCodes.isPending}
 										onClick={() => setCodes.mutate(true)}
@@ -157,7 +151,7 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 						description="Your authenticator app is on."
 						action={
 							<Button
-								variant="outline"
+								variant="solid"
 								color="red"
 								disabled={removeApp.isPending}
 								onClick={async () => {
@@ -221,7 +215,7 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 						description="Use the codes of an app such as 1Password or Google Authenticator."
 						action={
 							<Button
-								variant="outline"
+								variant="solid"
 								color="blue"
 								disabled={start.isPending}
 								onClick={() => {
@@ -273,6 +267,7 @@ type RecoveryCodesProps = {
  */
 function RecoveryCodes({ count, pending, onMake }: RecoveryCodesProps) {
 	const [codes, setCodes] = useState<string[] | null>(null)
+	const confirm = useConfirm()
 
 	// Next keeps a page that the user left, with its state, in a hidden `Activity`.
 	// Only the cleanup of an effect runs then, so it removes the codes.
@@ -302,12 +297,27 @@ function RecoveryCodes({ count, pending, onMake }: RecoveryCodesProps) {
 			title="Recovery codes"
 			description={
 				count === 0
-					? 'You have no recovery codes. Make some, so that you can sign in if your second step does not work.'
+					? 'You have no recovery codes. Create some, so that you can sign in if your second step does not work.'
 					: `You have ${count} unused recovery ${count === 1 ? 'code' : 'codes'}.`
 			}
 			action={
-				<Button variant="outline" disabled={pending} onClick={() => onMake(setCodes)}>
-					{count === 0 ? 'Make codes' : 'Make new codes'}
+				<Button
+					variant="solid"
+					disabled={pending}
+					onClick={async () => {
+						// New codes replace the old ones. With no old code, there is nothing to lose.
+						const confirmed =
+							count === 0 ||
+							(await confirm({
+								title: 'Create new recovery codes?',
+								description: 'Your old recovery codes stop working.',
+								confirm: { label: 'Create new codes' },
+							}))
+
+						if (confirmed) onMake(setCodes)
+					}}
+				>
+					{count === 0 ? 'Create codes' : 'Create new codes'}
 				</Button>
 			}
 		/>

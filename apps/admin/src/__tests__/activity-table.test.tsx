@@ -1,0 +1,66 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import type { Activity } from '../../app/components/activity-table'
+import { ActivityTable } from '../../app/components/activity-table'
+
+/** Makes `count` events, newest first. The first event has the highest address. */
+function makeActivity(count: number): Activity[] {
+	return Array.from({ length: count }, (_, index) => ({
+		id: `event-${index}`,
+		action: 'signed_in',
+		detail: null,
+		ip: `192.0.2.${100 + count - index}`,
+		created_at: new Date(Date.UTC(2026, 0, 31 - index)).toISOString(),
+	})) as Activity[]
+}
+
+/** The address of each event on the page, in order. */
+function addresses(): (string | null | undefined)[] {
+	const [, ...rows] = screen.getAllByRole('row')
+
+	return rows.map((row) => within(row).getAllByRole('cell')[1]?.textContent)
+}
+
+describe('ActivityTable', () => {
+	it('shows ten events on a page, and the rest on the next page', () => {
+		render(<ActivityTable activity={makeActivity(12)} />)
+
+		expect(addresses()).toHaveLength(10)
+
+		fireEvent.click(screen.getByRole('button', { name: /next/i }))
+
+		expect(addresses()).toEqual(['192.0.2.102', '192.0.2.101'])
+	})
+
+	it('shows no page controls for one page of events', () => {
+		render(<ActivityTable activity={makeActivity(10)} />)
+
+		expect(addresses()).toHaveLength(10)
+
+		expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+	})
+
+	it.each(['Activity', 'IP address', 'Time'])('sorts by the %s column', (name) => {
+		render(<ActivityTable activity={makeActivity(3)} />)
+
+		const header = screen.getByRole('columnheader', { name: new RegExp(name) })
+
+		const before = header.getAttribute('aria-sort')
+
+		fireEvent.click(within(header).getByRole('button'))
+
+		expect(header.getAttribute('aria-sort')).not.toBe(before)
+	})
+
+	it('puts the lowest address first after a sort by the address', () => {
+		render(<ActivityTable activity={makeActivity(3)} />)
+
+		expect(addresses()).toEqual(['192.0.2.103', '192.0.2.102', '192.0.2.101'])
+
+		const header = screen.getByRole('columnheader', { name: /IP address/ })
+
+		fireEvent.click(within(header).getByRole('button'))
+
+		expect(addresses()).toEqual(['192.0.2.101', '192.0.2.102', '192.0.2.103'])
+	})
+})

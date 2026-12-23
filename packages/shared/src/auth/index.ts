@@ -3,6 +3,7 @@ export {
 	oauthStartPath,
 	sendVerificationEmail,
 	signInProviderNames,
+	signOut,
 } from './account'
 export {
 	forgotPasswordMetadata,

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from 'auth'
 import { describe, expect, it, vi } from 'vitest'
 import { SignedInClient } from '../../app/(signed-in)/client'
@@ -30,28 +30,38 @@ async function openDrawer(): Promise<HTMLElement> {
 }
 
 /**
- * The account row in the drawer of the phone layout opens the account menu.
- * The row is a sidebar item, and a sidebar item closes the drawer on a click.
- * The close unmounted the menu with the drawer, so the menu was out of reach.
+ * The drawer of the phone layout shows the items of the account menu as
+ * sidebar items under the email, so no press opens a menu there.
  */
-describe('account menu in the drawer', () => {
-	it('opens the menu and keeps the drawer open on a press of the account row', async () => {
-		const drawer = await openDrawer()
+describe('account items in the drawer', () => {
+	it('shows the email, the account link, and sign-out with no menu', async () => {
+		const drawer = within(await openDrawer())
 
-		fireEvent.click(screen.getByRole('button', { name: /admin@example\.com/ }))
+		expect(drawer.getByText('admin@example.com')).toBeInTheDocument()
 
-		expect(await screen.findByRole('menu')).toBeInTheDocument()
+		expect(drawer.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account')
 
-		// A drawer that closes turns inert at once, and leaves after its exit.
-		expect(drawer).not.toHaveAttribute('inert')
+		expect(drawer.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+
+		expect(drawer.queryByRole('button', { name: /admin@example\.com/ })).not.toBeInTheDocument()
+	})
+
+	it('signs out on a press of the sign-out item', async () => {
+		const fetch = vi.fn(async () => new Response(null, { status: 204 }))
+
+		vi.stubGlobal('fetch', fetch)
+
+		const drawer = within(await openDrawer())
+
+		fireEvent.click(drawer.getByRole('button', { name: 'Sign out' }))
+
+		await waitFor(() => expect(fetch).toHaveBeenCalledOnce())
 	})
 
 	it('closes the drawer on a press of the account link', async () => {
-		await openDrawer()
+		const drawer = within(await openDrawer())
 
-		fireEvent.click(screen.getByRole('button', { name: /admin@example\.com/ }))
-
-		fireEvent.click(await screen.findByRole('menuitem', { name: 'Account' }))
+		fireEvent.click(drawer.getByRole('link', { name: 'Account' }))
 
 		await waitFor(() =>
 			expect(screen.queryByRole('dialog', { name: 'Navigation' })).not.toBeInTheDocument(),

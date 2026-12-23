@@ -1,6 +1,9 @@
+'use client'
+
 import type { Schema } from 'auth'
 import { DateTime } from 'ui/date-time'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui/table'
+import type { GridColumn } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
 import { Text } from 'ui/text'
 
 /** One event in the history of an account, as the gateway lists it. */
@@ -31,7 +34,7 @@ const actionLabels: Record<string, string> = {
 	authenticator_removed: 'Removed the authenticator app',
 	email_codes_on: 'Turned on email codes',
 	email_codes_off: 'Turned off email codes',
-	recovery_codes_created: 'Made new recovery codes',
+	recovery_codes_created: 'Created new recovery codes',
 	deactivated: 'Deactivated by an admin',
 	reactivated: 'Reactivated by an admin',
 	promoted: 'Made an admin by the operator',
@@ -60,33 +63,54 @@ function describe({ action, detail }: Activity): string {
 	}
 }
 
+/** Each column takes one third of the table. @internal */
+const COLUMN_WIDTH = 'calc(100% / 3)'
+
+const columns: GridColumn<Activity>[] = [
+	{ id: 'activity', title: 'Activity', width: COLUMN_WIDTH, value: describe, cell: describe },
+	{
+		id: 'ip',
+		title: 'IP address',
+		width: COLUMN_WIDTH,
+		value: (event) => event.ip ?? '',
+		cell: (event) => event.ip ?? '',
+	},
+	{
+		id: 'time',
+		title: 'Time',
+		width: COLUMN_WIDTH,
+		value: (event) => event.created_at,
+		cell: (event) => <DateTime value={event.created_at} />,
+	},
+]
+
+const PAGE_SIZE = 10
+
 /**
  * The recent activity of one account: the sign-ins, the changes to how the
- * account signs in, and the changes that an admin or the operator made.
+ * account signs in, and the changes that an admin or the operator made. Each
+ * column sorts, newest first by default, and a page has at most ten events.
+ *
+ * @remarks With one page of events, the table shows no page controls.
  */
 export function ActivityTable({ activity }: ActivityTableProps) {
 	if (activity.length === 0) return <Text>No activity yet.</Text>
 
 	return (
-		<Table>
-			<TableHead>
-				<TableRow>
-					<TableHeader>Activity</TableHeader>
-					<TableHeader>IP address</TableHeader>
-					<TableHeader>Time</TableHeader>
-				</TableRow>
-			</TableHead>
-			<TableBody>
-				{activity.map((event) => (
-					<TableRow key={event.id}>
-						<TableCell>{describe(event)}</TableCell>
-						<TableCell>{event.ip ?? ''}</TableCell>
-						<TableCell>
-							<DateTime value={event.created_at} />
-						</TableCell>
-					</TableRow>
-				))}
-			</TableBody>
-		</Table>
+		<Grid
+			columns={columns}
+			rows={activity}
+			getKey={(event) => event.id}
+			// The fixed layout keeps the columns equal, whatever they hold. On a phone
+			// the table scrolls sideways, so the text of a column keeps its room.
+			tableProps={{ 'aria-label': 'Recent activity', className: 'table-fixed min-w-208' }}
+			resizable={false}
+			sort={{ defaultValue: [{ column: 'time', direction: 'desc' }] }}
+			pagination={
+				activity.length > PAGE_SIZE
+					? { defaultValue: { pageIndex: 0, pageSize: PAGE_SIZE } }
+					: undefined
+			}
+		/>
 	)
 }
