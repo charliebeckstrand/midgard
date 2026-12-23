@@ -34,6 +34,12 @@ The app opens on the smallest geography that holds every place.
 A collection the states atlas accounts for whole opens inside the United States; one it cannot opens on the world.
 The question is asked of the geometry, never of a country name.
 
+A place or a trip opens in the view of its state, or else of its country.
+That is so from the search, `My places`, `My trips`, and the link of a visit.
+The country opens only when its box in the atlas holds the place.
+The atlas draws Portugal without Madeira, so a place there opens in the world.
+The world also opens for a place that no country holds, and for one in the United States that no state holds.
+
 ## The address
 
 Where the reader is lives in the address bar, not in React state: the view, the filter, the open place or trip, and an open form for a new place or trip.

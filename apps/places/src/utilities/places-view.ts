@@ -1,6 +1,7 @@
 import type { MapFeatureCollection } from 'ui/modules/map'
 import type { FormatNumber, Located, VisitScope } from '../types'
-import { regionName } from './places-geography'
+import type { BoundedRegion } from './places-geography'
+import { boxHolds, regionName } from './places-geography'
 
 /**
  * How the United States names itself in `world-atlas`, which is the one country
@@ -390,20 +391,37 @@ export function groupName(group: readonly Located[], format: FormatNumber): stri
 	return cities.size === 1 && only ? only : `${format(group.length)} nearby`
 }
 
-/**
- * The view that certainly shows one place: the state the states atlas puts it
- * in, or the world, which shows every place there is.
- *
- * The world rather than the place's own country, because a country is only
- * reachable by the name its atlas gives it and a place carries the geocoder's:
- * "United States" against "United States of America". A view built from the
- * wrong string frames nothing; the world frames everything, and the reader is
- * one click from the country either way.
- */
-export function viewFor(states: ReadonlyMap<string, string>, place: Located): PlaceView {
-	const state = states.get(place.id)
+/** The region that holds each record, by its id, in each atlas ({@link buildRegions}). */
+type RegionsByRecord = Readonly<Record<PlaceAtlas, ReadonlyMap<string, string>>>
 
-	return state === undefined ? WORLD : { country: UNITED_STATES, state }
+/**
+ * The view that a record opens in: the state that holds it, or else the
+ * country, or else the world, which shows each record.
+ *
+ * The country opens only when its box holds the record. The world atlas draws
+ * Portugal without Madeira, and the grouping puts a place there in Portugal by
+ * the name of the geocoder. A map cut to Portugal cannot show that place.
+ *
+ * A record in the United States that no state holds opens in the world, because
+ * the map of the states can have no position for it.
+ *
+ * `countries` gives the boxes of the world. It is a function, so a record in a
+ * state does not decode that atlas.
+ */
+export function viewFor(
+	regions: RegionsByRecord,
+	record: Located,
+	countries: () => readonly BoundedRegion[],
+): PlaceView {
+	const state = regions.states.get(record.id)
+
+	if (state !== undefined) return { country: UNITED_STATES, state }
+
+	const country = regions.countries.get(record.id)
+
+	if (country === undefined || country === UNITED_STATES) return WORLD
+
+	return boxHolds(countries(), country, record) ? { country, state: null } : WORLD
 }
 
 /**

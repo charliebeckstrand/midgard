@@ -30,7 +30,7 @@ import {
 	useVisits,
 } from '../../queries/places-queries'
 import type { Located, MapRecord, Place, RecordKind, Trip, Visit, Visits } from '../../types'
-import { atlasNames, atlasRegions } from '../../utilities/places-atlas'
+import { atlasBounded, atlasNames, atlasRegions } from '../../utilities/places-atlas'
 import { filterPlaces, filterTrips, showsKind } from '../../utilities/places-filter'
 import { regionName } from '../../utilities/places-geography'
 import type { Groupings, RegionSeed } from '../../utilities/places-grouping'
@@ -978,18 +978,24 @@ export function PlacesApp({
 		[view, setView],
 	)
 
-	// Opens one record on the view that certainly shows it, in one step: the view
+	// The view that a record opens in, for the two opens and the link of a trip.
+	const recordView = useCallback(
+		(record: Located) => viewFor(groupings, record, () => atlasBounded('countries')),
+		[groupings],
+	)
+
+	// Opens one record on the view that `recordView` gives, in one step: the view
 	// and the selection are both the address, so writing them apart would leave a
 	// history entry standing on a map the reader never saw, and the second write
 	// would drop the first.
 	const openPlace = useCallback(
-		(place: Place) => openAt(viewFor(groupings.states, place), only('places', place)),
-		[openAt, groupings.states],
+		(place: Place) => openAt(recordView(place), only('places', place)),
+		[openAt, recordView],
 	)
 
 	const openTrip = useCallback(
-		(trip: Trip) => openAt(viewFor(groupings.states, trip), only('trips', trip)),
-		[openAt, groupings.states],
+		(trip: Trip) => openAt(recordView(trip), only('trips', trip)),
+		[openAt, recordView],
 	)
 
 	// The trips by id, held apart from the link below, which changes with the
@@ -1001,10 +1007,10 @@ export function PlacesApp({
 	const tripLink = useMemo<TripLink>(
 		() => ({
 			trips: tripsById,
-			href: (trip) => toHref(viewFor(groupings.states, trip), only('trips', trip)),
+			href: (trip) => toHref(recordView(trip), only('trips', trip)),
 			open: openTrip,
 		}),
-		[tripsById, toHref, groupings.states, openTrip],
+		[tripsById, toHref, recordView, openTrip],
 	)
 
 	// The palette's sources. Each has its own memo, so a change to one does not

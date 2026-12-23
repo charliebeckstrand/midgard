@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import type { Place } from '../../types'
+import { atlasBounded } from '../../utilities/places-atlas'
+import { groupRecords } from '../../utilities/places-grouping'
 import type { PlaceView } from '../../utilities/places-view'
 import {
 	UNITED_STATES,
@@ -24,7 +27,7 @@ import {
 	viewMark,
 	viewRegion,
 } from '../../utilities/places-view'
-import { place } from '../fixtures'
+import { place, placeAt } from '../fixtures'
 
 const OREGON: PlaceView = { country: UNITED_STATES, state: 'Oregon' }
 
@@ -263,21 +266,34 @@ describe('groupTrail', () => {
 })
 
 describe('viewFor', () => {
-	// The world rather than the place's own country: a country is reachable only
-	// by the name its atlas gives it, and a place carries the geocoder's.
-	it('goes to the world for a place the states atlas could not place', () => {
-		const abroad = place('louvre', { country: 'France' })
+	const countries = () => atlasBounded('countries')
 
-		expect(viewFor(new Map(), abroad)).toEqual(WORLD)
+	it.each<[string, Place, PlaceView]>([
+		['its state', placeAt('bend', [-121.31, 44.06]), OREGON],
+		['its country abroad', placeAt('louvre', [2.34, 48.86]), FRANCE],
+		[
+			'the world where the atlas does not draw its island',
+			placeAt('funchal', [-16.91, 32.65], { country: 'Portugal' }),
+			WORLD,
+		],
+		[
+			'the world in the United States with no state',
+			placeAt('pier', [-124.6, 42.84], { country: 'United States' }),
+			WORLD,
+		],
+		['the world with no country', placeAt('buoy', [-40, 30]), WORLD],
+	])('opens a record in %s', (_, record, view) => {
+		expect(viewFor(groupRecords([record]), record, countries)).toEqual(view)
 	})
 
-	it('finds a place among several regions', () => {
-		const states = new Map([
-			['a', 'Oregon'],
-			['b', 'Nevada'],
-		])
+	it('does not read the world for a record in a state', () => {
+		const read = vi.fn(countries)
 
-		expect(viewFor(states, place('b'))).toEqual({ country: UNITED_STATES, state: 'Nevada' })
+		const bend = placeAt('bend', [-121.31, 44.06])
+
+		viewFor(groupRecords([bend]), bend, read)
+
+		expect(read).not.toHaveBeenCalled()
 	})
 })
 
