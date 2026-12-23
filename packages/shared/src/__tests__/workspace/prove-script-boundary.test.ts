@@ -9,7 +9,7 @@ import {
 	writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { workspaceRoot } from './roots'
@@ -43,7 +43,7 @@ type Script = {
 		list: unknown[],
 		read: (path: string) => string | null,
 	) => { id: string; newStart: number; result: string | null; note: string }[]
-	moduleName: (path: string) => string
+	directTests: (root: string, pkgDir: string, path: string) => string[]
 	kills: (
 		base: Map<string, { status: string }>,
 		run: Map<string, { status: string; cls: string | null; message: string }>,
@@ -496,10 +496,81 @@ describe('prove.mjs', () => {
 		])
 	})
 
-	it('names a module by its file, or by its folder for an index file', () => {
-		expect(script.moduleName('src/hooks/use-a.ts')).toBe('use-a')
+	describe('the direct test files', () => {
+		/** The direct test files of `path` in a repository of one package with `files`. */
+		function direct(files: Record<string, string>, path: string) {
+			const dir = mkdtempSync(join(tmpdir(), 'prove-direct-'))
 
-		expect(script.moduleName('src/primitives/overlay/index.ts')).toBe('overlay')
+			const all = {
+				'package.json': JSON.stringify({
+					name: 'pkg',
+					exports: { './*': './src/*/index.ts' },
+					imports: { '#engine': './src/engine/index.ts' },
+				}),
+				...files,
+			}
+
+			for (const [file, text] of Object.entries(all)) {
+				mkdirSync(dirname(join(dir, file)), { recursive: true })
+
+				writeFileSync(join(dir, file), text)
+			}
+
+			execFileSync('git', ['init', '-q'], { cwd: dir })
+
+			return script.directTests(dir, dir, path)
+		}
+
+		it.for([
+			{ name: 'the path of an index file', from: '../src/engine/index.ts' },
+			{ name: 'the folder of an index file', from: '../src/engine' },
+			{ name: 'the name of the package', from: 'pkg/engine' },
+			{ name: 'a `#` import of the package', from: '#engine' },
+			{ name: 'an alias of tsconfig.json', from: '@/engine' },
+		])('finds a test that imports $name', ({ from }) => {
+			const files = {
+				'tsconfig.json': JSON.stringify({ compilerOptions: { paths: { '@/*': ['./src/*'] } } }),
+				'src/engine/index.ts': 'export const a = 1\n',
+				'tests/a.test.ts': `import { a } from '${from}'\n`,
+			}
+
+			expect(direct(files, 'src/engine/index.ts')).toEqual(['tests/a.test.ts'])
+		})
+
+		it('leaves out a test that imports another file with the same name', () => {
+			const files = {
+				'src/app/root.ts': 'export const a = 1\n',
+				'src/map/root.ts': 'export const b = 1\n',
+				'src/map/map.test.ts': "import { b } from './root'\n",
+				'src/note.test.ts': "// import { a } from './app/root'\n",
+			}
+
+			expect(direct(files, 'src/app/root.ts')).toEqual([])
+		})
+
+		it('follows one consumer, and does not count a barrel as one', () => {
+			const files = {
+				'src/k.ts': 'export const k = 1\n',
+				'src/a/a.ts': "import { k } from '../k.js'\nexport const a = k\n",
+				'src/a/index.ts': "export {\n\ta,\n} from './a'\n",
+				'src/a.test.ts': "import { a } from './a'\n",
+				'src/b.ts': "import { a } from './a'\nexport const b = a\n",
+				'src/b.test.ts': "import { b } from './b'\n",
+			}
+
+			expect(direct(files, 'src/k.ts')).toEqual(['src/a.test.ts'])
+		})
+
+		it('does not take a type re-export as a barrel of the file', () => {
+			const files = {
+				'src/k.ts': 'export type K = 1\n',
+				'src/a.ts': "export type { K } from './k'\n",
+				'src/b.ts': "import { a } from './a'\n",
+				'src/b.test.ts': "import { b } from './b'\n",
+			}
+
+			expect(direct(files, 'src/k.ts')).toEqual([])
+		})
 	})
 
 	it('runs seeded edits on the direct tests, and leaves the tree as it was', () => {

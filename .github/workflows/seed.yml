@@ -222,7 +222,7 @@ jobs:
       # §1.4.
       #
       # A failure of the browser run does not fail the job: the report then
-      # gives the result of the direct tests for each survivor.
+      # gives each survivor of the direct tests as an edit with no result.
       - id: survivors
         if: steps.mutants.outputs.written
         run: |
@@ -246,12 +246,13 @@ jobs:
           done
 
       # One comment for each pull request, which a later run updates. A run
-      # writes a first comment only when an edit survived. An `assertion`
-      # result is a caught edit. A `crash`, a `timeout`, a `flaky` result, and
-      # an edit that did not run have no result. The result of the browser
-      # run replaces the result of an edit that survived. When the browser run
-      # gives no result, the edit stays a survivor of the direct tests, and
-      # the footer gives the count of these edits.
+      # writes a first comment only when the direct tests did not catch an
+      # edit. An `assertion` result is a caught edit. A `crash`, a `timeout`, a
+      # `flaky` result, and an edit that did not run have no result. The result
+      # of the browser run replaces the result of an edit that survived the
+      # direct tests. When the browser run gives no result, a browser test can
+      # still catch the edit. Thus the edit has no result, and the comment
+      # lists it apart from the edits that survived.
       - id: report
         if: steps.mutants.outputs.written
         run: |
@@ -260,22 +261,26 @@ jobs:
           jq -r --arg sha "$SHA" --arg run "$RUN" --slurpfile again "$again" '
             def key: [.path, .find, .replace] | tojson;
             (($again[0].hunks // []) | map(select(.result != null and .result != "n/a")) | INDEX(key)) as $browser
-            | (.hunks | map(select(.result == "survived")) | map(select($browser[key] == null)) | length) as $unrun
-            | (.hunks | map(select(.result == "survived")) | length > 0) as $again_ran
-            | (.hunks | map($browser[key] // .)) as $all
+            | ($browser | length > 0) as $again_ran
+            | (.hunks | map($browser[key] // (if .result == "survived" then .result = "unrun" else . end))) as $all
             | ($all | map(select(.result == "survived"))) as $survived
+            | ($all | map(select(.result == "unrun"))) as $unrun
             | ($all | map(select(.result != "assertion" and .result != "survived")) | length) as $other
-            | "<!-- seed -->",
+            | def details: "<details><summary><code>\(.path):\(.newStart)</code> \(.bug)</summary>\n\n~~~diff\n\(.find | split("\n") | map("- " + .) | join("\n"))\n\(.replace | split("\n") | map("+ " + .) | join("\n"))\n~~~\n\n</details>\n";
+              "<!-- seed -->",
               "**Seeded bugs: \($survived | length) of \($all | length) survived\(if $other > 0 then ", \($other) with no result" else "" end)**",
               "",
-              ($survived[] | "<details><summary><code>\(.path):\(.newStart)</code> \(.bug)</summary>\n\n~~~diff\n\(.find | split("\n") | map("- " + .) | join("\n"))\n\(.replace | split("\n") | map("+ " + .) | join("\n"))\n~~~\n\n</details>\n"),
+              ($survived[] | details),
               (if ($survived | length) > 0
                 then "No test failed with these edits. `.claude/skills/workflow/ci.md` §3 gives the next step."
-                else "A test caught each edit that ran." end),
+                elif ($unrun | length) == 0 then "A test caught each edit that ran."
+                else empty end),
               "",
+              (if ($unrun | length) > 0
+                then "The direct tests did not catch the edits below, and the browser run gave no result for them, so a browser test can still catch them.\n", ($unrun[] | details)
+                else empty end),
               "<sub>[Run](\($run)) on \($sha[0:9]). The edits are in the code that this pull request changed. Each edit ran with the direct tests of its file\(
-                if $again_ran then ", and each edit that survived them ran again with the direct browser tests of its file, if it has some." else "." end)\(
-                if $unrun > 0 then " The browser run gave no result for \($unrun) of these edits, so they keep the result of the direct tests." else "" end)</sub>"
+                if $again_ran then ", and each edit that survived them and has a result ran again with the direct browser tests of its file, if it has some." else "." end)</sub>"
           ' "$SEED/out/state.json" > "$SEED/comment.md"
           sed -n 2p "$SEED/comment.md" >> "$GITHUB_STEP_SUMMARY"
           comment=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- seed -->"))) | .id' | tail -n 1)
