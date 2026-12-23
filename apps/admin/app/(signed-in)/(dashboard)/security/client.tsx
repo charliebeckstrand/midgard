@@ -10,7 +10,7 @@ import { DateTime } from 'ui/date-time'
 import { Stack } from 'ui/structure/stack'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui/table'
 import { Text } from 'ui/text'
-import { BansSection, ThreatsSection } from './sections'
+import { SectionCard } from '@/components/section-card'
 import type { Ban, Threat } from './security-api'
 import { useBans, useRemoveBan, useResolveThreat, useThreats } from './security-queries'
 
@@ -54,7 +54,7 @@ export function SecurityClient({
 		<Stack gap="xl">
 			{error && <Alert severity="error" title={error.message} />}
 
-			<BansSection>
+			<SectionCard title="Bans">
 				{bans.length === 0 ? (
 					<Text tone="muted">No address is banned.</Text>
 				) : (
@@ -100,9 +100,9 @@ export function SecurityClient({
 						</TableBody>
 					</Table>
 				)}
-			</BansSection>
+			</SectionCard>
 
-			<ThreatsSection>
+			<SectionCard title="Threats">
 				{threats.length === 0 ? (
 					<Text tone="muted">No threats in the last 30 days.</Text>
 				) : (
@@ -154,7 +154,7 @@ export function SecurityClient({
 						</TableBody>
 					</Table>
 				)}
-			</ThreatsSection>
+			</SectionCard>
 		</Stack>
 	)
 }

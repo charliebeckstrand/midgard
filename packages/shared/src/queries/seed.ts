@@ -48,9 +48,9 @@ export function keepSeededEntries(cache: QueryCache): void {
 }
 
 /**
- * The options that put the read of a server page into a query: the data and its
- * time, a `gcTime` of `0`, and the seed in the `meta`. Spread them into
- * `useQuery`.
+ * The options that put the read of a server page into a query: the data, its
+ * time, and a `gcTime` of `0`. The `meta` holds the seed. Spread the options
+ * into `useQuery`.
  *
  * @remarks
  * The entry stays only while a reader of it is mounted. When the page closes,

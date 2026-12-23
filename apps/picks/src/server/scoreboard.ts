@@ -5,11 +5,16 @@ import { REGULAR_SEASON, readGames, readSchedule } from './espn-scoreboard'
 /** The scoreboard of the NFL in the public API of ESPN. It needs no key. */
 const SCOREBOARD = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard'
 
+/** The time that a read of the scoreboard can take, with its body, before it fails. */
+const SCOREBOARD_TIMEOUT = 15_000
+
 /** The revalidate time of the `hours` cache life, in milliseconds. */
 const HOUR = 60 * 60 * 1000
 
 async function scoreboard(search: Record<string, string> = {}): Promise<unknown> {
-	const response = await fetch(`${SCOREBOARD}?${new URLSearchParams(search)}`)
+	const response = await fetch(`${SCOREBOARD}?${new URLSearchParams(search)}`, {
+		signal: AbortSignal.timeout(SCOREBOARD_TIMEOUT),
+	})
 
 	if (!response.ok) throw new Error(`The scoreboard answered ${response.status}.`)
 

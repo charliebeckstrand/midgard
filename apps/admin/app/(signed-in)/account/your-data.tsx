@@ -3,10 +3,10 @@
 import { latestError } from 'shared/providers'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
-import { Card, CardHeader, CardTitle } from 'ui/card'
 import { useConfirm } from 'ui/confirm'
 import { Divider } from 'ui/structure/divider'
 import { Stack } from 'ui/structure/stack'
+import { SectionCard } from '@/components/section-card'
 import { useDeleteAccount, useDownloadAccount } from './account-queries'
 import { Section } from './section'
 
@@ -30,11 +30,7 @@ export function YourData({ admin }: YourDataProps) {
 	const error = latestError(download, remove)
 
 	return (
-		<Card>
-			<CardHeader>
-				<CardTitle level={2}>Your data</CardTitle>
-			</CardHeader>
-
+		<SectionCard title="Your data">
 			<Stack gap="lg">
 				{error && <Alert severity="error" title={error.message} />}
 
@@ -82,6 +78,6 @@ export function YourData({ admin }: YourDataProps) {
 					}
 				/>
 			</Stack>
-		</Card>
+		</SectionCard>
 	)
 }
