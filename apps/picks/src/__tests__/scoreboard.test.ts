@@ -110,6 +110,10 @@ describe('inPlay', () => {
 		expect(inPlay([game({ kickoff: KICKOFF })], kickoff - 30 * MINUTE)).toBe(true)
 	})
 
+	it('does not hold for a game with no kickoff time', () => {
+		expect(inPlay([game({ kickoff: null })], kickoff)).toBe(false)
+	})
+
 	it('does not hold while the next kickoff is more than an hour away, or after the last game', () => {
 		expect(inPlay([game({ kickoff: KICKOFF })], kickoff - 61 * MINUTE)).toBe(false)
 

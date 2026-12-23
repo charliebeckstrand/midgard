@@ -4,10 +4,11 @@ import { pickLine } from './grade'
 /**
  * A game locks at its kickoff: from then on its pick does not change. The
  * kickoff time counts as well as the state, because the cache can hold a week
- * past a kickoff with the game still `scheduled`.
+ * past a kickoff with the game still `scheduled`. A game with no kickoff time
+ * locks by its state alone.
  */
 export function isLocked(game: Game, now: number): boolean {
-	return game.state !== 'scheduled' || Date.parse(game.kickoff) <= now
+	return game.state !== 'scheduled' || (game.kickoff !== null && Date.parse(game.kickoff) <= now)
 }
 
 /**
@@ -23,7 +24,7 @@ export function kickedOff(games: Game[], now: number): boolean {
 export function nextLock(games: Game[], now: number): string | null {
 	const [first] = games
 		.filter((game) => !isLocked(game, now))
-		.map((game) => game.kickoff)
+		.flatMap((game) => game.kickoff ?? [])
 		.sort((a, b) => Date.parse(a) - Date.parse(b))
 
 	return first ?? null

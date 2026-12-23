@@ -43,6 +43,7 @@ A helper of `ui` that `ui/core` does not export lives here ([`CORE.md`](CORE.md)
 | Export | Summary |
 |---|---|
 | `resolveLocale` | Coalesces an optional BCP 47 tag to a concrete one, with the runtime locale as the fallback. |
+| `dateFormatter` | The `Intl.DateTimeFormat` of a locale and a format, made one time for each pair. Import it from `utilities/date-formatter`. |
 
 ## Responsive
 

@@ -14,7 +14,7 @@ pnpm --filter places test
 
 `withAuth` sends each `/auth/*` and `/api/*` path to the gateway at `BIFROST_URL` (see [`.env.example`](.env.example)), which forwards the places and the visits to Mimir.
 
-The suite covers what the app holds: the utilities, the API client, the queries, the schemas of the forms, the proxy matcher, and the components.
+The suite covers what the app holds: the page, the utilities, the API client, the queries, the schemas of the forms, the proxy matcher, and the components.
 It does not test the parts of `ui` that the components compose, because `ui` carries its own suite.
 
 ## The map
@@ -96,6 +96,11 @@ The browser caches them with the rest of the code.
 The first paint is the settled page.
 The atlases are in the code and the page reads the places, the trips, and (while `flags.visitedRegions` is on) the visits on the server, so the first render has the opening view, the grouping, and the map in the frame that the address states.
 A fetch of the atlas after hydration showed the United States first, and then faded to the state that the address named.
+
+The page also sends the region of each record (`regionSeed` in `src/utilities/places-grouping.ts`).
+To find a region, the app measures each state and tests the position of the record against the outlines.
+In the browser, that work held up the hydration.
+The app does the work itself only for a record that is new or that moved.
 
 The index and the form drawer load after the map.
 The index carries the data grid, and the form carries the address search and the date picker.

@@ -24,8 +24,8 @@ export type GameState = 'scheduled' | 'live' | 'final' | 'postponed' | 'canceled
 /** One game of a week. */
 export type Game = {
 	id: string
-	/** The kickoff, as an ISO 8601 string. */
-	kickoff: string
+	/** The kickoff, as an ISO 8601 string, or `null` while the league has not set the time. */
+	kickoff: string | null
 	state: GameState
 	/** The status line of the feed, such as `4:12 - 3rd` or `Final/OT`. */
 	detail: string | null
