@@ -1,7 +1,7 @@
 'use client'
 
 import Script from 'next/script'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 type TurnstileApi = {
 	render: (
@@ -32,39 +32,42 @@ type TurnstileProps = {
  * Cloudflare Turnstile widget. It shows the check and gives its token to `onToken`.
  *
  * @remarks
- * The widget reads `onToken` when it mounts, so give a stable function, such as a state setter.
+ * A new `onToken` makes a new widget, so give a stable function, such as a state setter.
  * A token is good for one sign-up. Mount a new widget (a new `key`) to get a new token.
+ *
+ * With Cache Components, Next keeps the page that a navigation leaves, and hides
+ * it. The widget goes away with its token when the page hides. A return to the
+ * page makes a new widget.
  */
 export function Turnstile({ siteKey, onToken }: TurnstileProps) {
 	const container = useRef<HTMLDivElement>(null)
 
-	const widget = useRef<string | null>(null)
+	const [ready, setReady] = useState(false)
 
-	const render = () => {
-		if (!container.current || !window.turnstile || widget.current) return
+	useEffect(() => {
+		const { turnstile } = window
 
-		widget.current = window.turnstile.render(container.current, {
+		if (!ready || !turnstile || !container.current) return
+
+		const widget = turnstile.render(container.current, {
 			sitekey: siteKey,
-			callback: (token) => onToken(token),
+			callback: onToken,
 			'expired-callback': () => onToken(null),
 			'error-callback': () => onToken(null),
 		})
-	}
 
-	useEffect(
-		() => () => {
-			if (widget.current) window.turnstile?.remove(widget.current)
+		return () => {
+			turnstile.remove(widget)
 
-			widget.current = null
-		},
-		[],
-	)
+			onToken(null)
+		}
+	}, [ready, siteKey, onToken])
 
 	return (
 		<>
 			<Script
 				src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-				onReady={render}
+				onReady={() => setReady(true)}
 			/>
 			<div ref={container} className="flex justify-center" />
 		</>
