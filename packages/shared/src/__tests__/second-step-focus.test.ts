@@ -206,6 +206,11 @@ describe('SecondStep emailed code', () => {
 		await act(async () => button('Send a new code').click())
 
 		expect(alert()?.textContent).toContain('Try again in a minute.')
+
+		// The code of the last minute still works.
+		expect(host.querySelector('[role="status"]')?.textContent).toBe(
+			'Enter the 6-digit code we sent to ada@example.com.',
+		)
 	})
 
 	it('shows why the code did not go out', async () => {
@@ -214,6 +219,17 @@ describe('SecondStep emailed code', () => {
 		await renderStep(['email'])
 
 		expect(alert()?.textContent).toContain('The code was not sent. Try again.')
+
+		// No code is in the inbox, so the form does not say that one is.
+		expect(host.querySelector('[role="status"]')?.textContent).toBe('')
+
+		stubSend({ status: 204 })
+
+		await act(async () => button('Send a new code').click())
+
+		expect(host.querySelector('[role="status"]')?.textContent).toBe(
+			'Enter the new code we sent to ada@example.com.',
+		)
 	})
 
 	it('says when a new code goes out', async () => {

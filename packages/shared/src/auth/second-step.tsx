@@ -109,12 +109,13 @@ const expire = () => window.location.assign('/login?expired=true')
  * When the emailed code shows first, the form asks the gateway to send it as it
  * mounts. The gateway sends at most one code a minute. A form that mounts again
  * in that minute, such as after a reload, keeps the code that is in the inbox.
- * The text over the field is a live region, so it announces a new code.
+ * The text over the field is a live region, so it announces a new code. It is
+ * empty after a send that fails, because no code is in the inbox.
  *
  * A switch between the kinds of code clears the field and keeps the form on
  * the page. Thus a dismissal of the error alert can return the focus to the
- * control that sent the code. The switch also stays, with the label of another
- * kind, and keeps the focus.
+ * control that sent the code. When the user has another kind of code to type, the
+ * switch also stays, with the label of that kind, and keeps the focus.
  */
 export function SecondStep({
 	methods,
@@ -136,7 +137,8 @@ export function SecondStep({
 
 	const [errorAlert, setServerError] = useServerError()
 
-	const [resent, setResent] = useState(false)
+	// The last send of the emailed code. It starts as `sent`, because the form sends a code as it mounts.
+	const [delivery, setDelivery] = useState<'sent' | 'resent' | 'failed'>('sent')
 
 	const [leaving, leave] = useLeaving()
 
@@ -175,30 +177,35 @@ export function SecondStep({
 		if (shown) await submit(shown.proof(code))
 	}
 
-	// Resolves to `true` when the gateway sent the code. With `keepRecent`, a code
-	// that the gateway sent less than a minute ago shows no error.
-	async function sendCode({ keepRecent }: { keepRecent: boolean }): Promise<boolean> {
+	// The gateway refuses a second code in the same minute. The first code still
+	// works then, so the text stays, and only a press of the button shows the error.
+	async function sendCode(next: 'sent' | 'resent') {
 		try {
 			const { response, error } = await bifrost.POST('/auth/session/verify/email')
 
-			if (response.ok) return true
+			if (response.ok) return setDelivery(next)
 
-			if (keepRecent && error?.code === 'email_recently_sent') return false
+			const recent = error?.code === 'email_recently_sent'
+
+			if (recent && next === 'sent') return
+
+			if (!recent) setDelivery('failed')
 
 			setServerError(error?.message || intl.formatMessage(authMessages.codeNotSent))
 		} catch {
+			setDelivery('failed')
+
 			setServerError(intl.formatMessage(authMessages.codeNotSent))
 		}
-
-		return false
 	}
 
 	async function resend() {
-		setResent(false)
+		// A change of the text announces the new code, also after an earlier new code.
+		if (delivery === 'resent') setDelivery('sent')
 
 		setServerError('')
 
-		setResent(await sendCode({ keepRecent: false }))
+		await sendCode('resent')
 	}
 
 	// The gateway names only the passkeys of this user. A cancel in the browser throws.
@@ -229,7 +236,7 @@ export function SecondStep({
 
 		started.current = true
 
-		void sendCode({ keepRecent: true })
+		void sendCode('sent')
 	})
 
 	useEffect(() => sendOnMount(), [])
@@ -241,8 +248,11 @@ export function SecondStep({
 				{errorAlert}
 
 				{method === 'email' && (
-					<Text role="status" className="text-center">
-						{intl.formatMessage(resent ? newCodeSentMessage : codeSentMessage, { email })}
+					<Text role="status" className={delivery === 'failed' ? 'sr-only' : 'text-center'}>
+						{delivery !== 'failed' &&
+							intl.formatMessage(delivery === 'resent' ? newCodeSentMessage : codeSentMessage, {
+								email,
+							})}
 					</Text>
 				)}
 
@@ -330,34 +340,36 @@ export type SecondStepPending = {
  *
  * @internal
  * @remarks
- * The form stays in the dialog while it closes. After the fifth wrong try, the
+ * The dialog is open while `pending` is set. After the fifth wrong try, the
  * gateway ends the session, and the page goes to `/login?expired=true`.
  */
-export function SecondStepPanel({ open, pending }: { open: boolean; pending: SecondStepPending }) {
+export function SecondStepPanel({ pending }: { pending: SecondStepPending | undefined }) {
 	const intl = useIntl()
 
 	return (
-		<Dialog open={open} onOpenChange={(open) => open || pending.resolve(false)}>
+		<Dialog open={pending !== undefined} onOpenChange={(open) => open || pending?.resolve(false)}>
 			<DialogPanel
 				// The Cancel button of the form closes the dialog, so it has no Close row.
 				footer={false}
 			>
-				<SecondStep
-					methods={pending.methods}
-					email={pending.email}
-					onVerified={() => pending.resolve(true)}
-					onCancel={() => pending.resolve(false)}
-					cancelLabel={intl.formatMessage(authMessages.cancel)}
-					render={(title, form) => (
-						<>
-							<DialogHeader>
-								<DialogTitle>{title}</DialogTitle>
-							</DialogHeader>
+				{pending && (
+					<SecondStep
+						methods={pending.methods}
+						email={pending.email}
+						onVerified={() => pending.resolve(true)}
+						onCancel={() => pending.resolve(false)}
+						cancelLabel={intl.formatMessage(authMessages.cancel)}
+						render={(title, form) => (
+							<>
+								<DialogHeader>
+									<DialogTitle>{title}</DialogTitle>
+								</DialogHeader>
 
-							<DialogBody>{form}</DialogBody>
-						</>
-					)}
-				/>
+								<DialogBody>{form}</DialogBody>
+							</>
+						)}
+					/>
+				)}
 			</DialogPanel>
 		</Dialog>
 	)

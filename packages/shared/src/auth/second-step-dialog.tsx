@@ -11,7 +11,7 @@ import { setSecondStepDialog } from './second-step-request'
 let panel: Promise<void> | undefined
 
 // The dialog component, when its chunk is loaded.
-let SecondStepPanel: ComponentType<{ open: boolean; pending: SecondStepPending }> | undefined
+let SecondStepPanel: ComponentType<{ pending: SecondStepPending | undefined }> | undefined
 
 function loadPanel(): Promise<void> {
 	panel ??= import('./second-step').then(
@@ -43,9 +43,6 @@ function loadPanel(): Promise<void> {
 export function SecondStepDialog() {
 	const router = useRouter()
 
-	const [open, setOpen] = useState(false)
-
-	// The last request stays when the dialog closes, so the form shows until the end of the exit.
 	const [pending, setPending] = useState<SecondStepPending>()
 
 	useEffect(() => {
@@ -57,20 +54,18 @@ export function SecondStepDialog() {
 					methods,
 					email,
 					resolve: (verified) => {
-						setOpen(false)
+						setPending(undefined)
 
 						if (verified) router.refresh()
 
 						resolve(verified)
 					},
 				})
-
-				setOpen(true)
 			})
 		})
 
 		return () => setSecondStepDialog(undefined)
 	}, [router])
 
-	return SecondStepPanel && pending ? <SecondStepPanel open={open} pending={pending} /> : null
+	return SecondStepPanel ? <SecondStepPanel pending={pending} /> : null
 }
