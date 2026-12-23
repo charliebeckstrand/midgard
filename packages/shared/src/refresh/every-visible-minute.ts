@@ -1,9 +1,8 @@
 const MINUTE = 60_000
 
 /**
- * Runs `run` each minute while the tab is visible. A tab that comes back after
- * a minute or more with no run does not wait for the next one: it runs at once,
- * and the minute starts again.
+ * Runs `run` each minute while the tab is visible. When a tab comes back after a
+ * minute or more with no run, it runs at once, and the minute starts again.
  *
  * @internal
  * @remarks

@@ -36,12 +36,14 @@ export async function getSchedule(): Promise<Schedule> {
 
 /**
  * The time that a week goes in play: an hour before the first kickoff of a game
- * that is still scheduled, or `undefined` when no game is.
+ * that is still scheduled, or `undefined` when no game is. A kickoff that is not
+ * a date does not count.
  */
 export function playStart(games: Game[]): number | undefined {
 	const kickoffs = games
 		.filter((game) => game.state === 'scheduled')
 		.map((game) => Date.parse(game.kickoff))
+		.filter(Number.isFinite)
 
 	return kickoffs.length > 0 ? Math.min(...kickoffs) - HOUR : undefined
 }
@@ -53,11 +55,9 @@ export function playStart(games: Game[]): number | undefined {
  * follow it.
  */
 export function inPlay(games: Game[], now: number): boolean {
-	return games.some(
-		(game) =>
-			game.state === 'live' ||
-			(game.state === 'scheduled' && Date.parse(game.kickoff) - now < HOUR),
-	)
+	const start = playStart(games)
+
+	return games.some((game) => game.state === 'live') || (start !== undefined && start < now)
 }
 
 /**

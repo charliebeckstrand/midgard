@@ -100,6 +100,14 @@ describe('playStart', () => {
 		)
 	})
 
+	it('skips a kickoff that is not a date', () => {
+		const unknown = game({ kickoff: 'TBD' })
+
+		expect(playStart([unknown, game({ kickoff: KICKOFF })])).toBe(Date.parse(KICKOFF) - 60 * MINUTE)
+
+		expect(playStart([unknown])).toBeUndefined()
+	})
+
 	it('is undefined when no game is scheduled', () => {
 		expect(playStart([game({ state: 'final' })])).toBeUndefined()
 	})
