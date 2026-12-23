@@ -69,6 +69,23 @@ describe('the races of a contest', () => {
 		expect(matchesSearch(race, 'vicente 7th')).toBe(false)
 	})
 
+	it('finds a race by a candidate of only its first round', () => {
+		const [race] = houseEntries
+
+		const [first] = race?.candidates ?? []
+
+		if (race === undefined || first === undefined) throw new Error('The fixture has no candidate.')
+
+		const runoff = {
+			...race,
+			firstRound: { day: null, candidates: [{ ...first, name: 'Misti Cordell' }] },
+		}
+
+		expect(matchesSearch(race, 'cordell')).toBe(false)
+
+		expect(matchesSearch(runoff, 'cordell')).toBe(true)
+	})
+
 	it('gives the closest races first, and never an unopposed race', () => {
 		const closest = closestRaces(senateEntries, 3)
 
