@@ -3,7 +3,6 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { Session } from 'auth'
 import { getSession, requireGateway } from 'auth'
 import type { ReactElement } from 'react'
-import { StrictMode } from 'react'
 import { LoginPage } from 'shared/auth'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Login from '../../app/login/page'
@@ -90,17 +89,12 @@ describe('Login', () => {
 		expect(screen.queryByText(/Don't have an account/)).toBeNull()
 	})
 
-	const noFactor = { enabled: false, passkeys: 0, totp: false, recovery_codes: 0 }
-
-	// Each row gives the roles, the second step, the factors that the gateway reads, and the target.
-	it.for<[string, string[], boolean, typeof noFactor | undefined, string]>([
-		['sends a user that is not an admin to /account', ['user'], false, undefined, '/account'],
-		['sends an admin that passed the second step to /', ['admin'], true, undefined, '/'],
-		['sends an admin without a second factor to /account', ['admin'], false, noFactor, '/account'],
-	])('%s', async ([, roles, two_step, factors, target]) => {
+	// Each row gives the roles, the second step, and the target.
+	it.for<[string, string[], boolean, string]>([
+		['sends a user that is not an admin to /account', ['user'], false, '/account'],
+		['sends an admin that passed the second step to /', ['admin'], true, '/'],
+	])('%s', async ([, roles, two_step, target]) => {
 		vi.mocked(getSession).mockResolvedValue(session(roles, two_step))
-
-		if (factors) vi.mocked(requireGateway).mockResolvedValue(factors)
 
 		expect(await readRedirect()).toBe(target)
 	})
@@ -109,6 +103,7 @@ describe('Login', () => {
 		vi.mocked(getSession).mockResolvedValue(session(['admin'], false))
 		vi.mocked(requireGateway).mockResolvedValue({
 			enabled: true,
+			email: true,
 			passkeys: 1,
 			totp: false,
 			recovery_codes: 8,
@@ -116,7 +111,10 @@ describe('Login', () => {
 
 		const page = (await Login()) as ReactElement<Record<string, unknown>>
 
-		expect(page.props).toEqual({ secondStep: true, methods: ['passkey', 'recovery_code'] })
+		expect(page.props).toEqual({
+			secondStep: true,
+			methods: ['email', 'passkey', 'recovery_code'],
+		})
 	})
 })
 
@@ -132,35 +130,38 @@ describe('LoginPage with the second step', () => {
 		)
 	})
 
-	it('starts the passkey check one time and goes to / after the proof', async () => {
-		const replace = visit('/login')
-
-		vi.mocked(startAuthentication).mockResolvedValue({ id: 'p' } as never)
-
-		await act(async () => {
-			render(
-				<StrictMode>
-					<LoginPage secondStep methods={['passkey', 'recovery_code']} />
-				</StrictMode>,
-			)
+	/** Renders the second step of an admin that also has a passkey. */
+	const renderStep = () =>
+		act(async () => {
+			render(<LoginPage secondStep methods={['email', 'passkey']} />)
 		})
 
-		expect(screen.getByText('Confirm that it is you')).toBeInTheDocument()
+	it('asks for the emailed code, starts no passkey check, and goes to / after the proof', async () => {
+		const replace = visit('/login')
 
-		// The form of the second step is a chunk of its own, so it can show after the heading.
+		await renderStep()
+
+		// The form of the second step is a chunk of its own, so it can show later.
+		const code = await screen.findByLabelText('Code from your email')
+
+		expect(screen.getByRole('heading', { name: 'Check your email' })).toBeInTheDocument()
+
+		expect(startAuthentication).not.toHaveBeenCalled()
+
+		fireEvent.change(code, { target: { value: '123456' } })
+		fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+
 		await vi.waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/'))
-
-		expect(startAuthentication).toHaveBeenCalledTimes(1)
 	})
 
-	it('goes to the page that needed the sign-in after the proof', async () => {
+	it('goes to the page that needed the sign-in after a passkey in place of the code', async () => {
 		const replace = visit('/login?next=%2Fusers%3Fpage%3D2')
 
 		vi.mocked(startAuthentication).mockResolvedValue({ id: 'p' } as never)
 
-		await act(async () => {
-			render(<LoginPage secondStep methods={['passkey']} />)
-		})
+		await renderStep()
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Use a passkey' }))
 
 		await vi.waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/users?page=2'))
 	})
@@ -170,15 +171,13 @@ describe('LoginPage with the second step', () => {
 
 		vi.mocked(startAuthentication).mockRejectedValue(new Error('NotAllowedError'))
 
-		await act(async () => {
-			render(<LoginPage secondStep methods={['passkey']} />)
-		})
+		await renderStep()
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Use a passkey' }))
 
 		expect(
 			await screen.findByText('The passkey check did not complete. Try again.'),
 		).toBeInTheDocument()
-
-		expect(startAuthentication).toHaveBeenCalledTimes(1)
 
 		expect(screen.getByRole('button', { name: 'Use a passkey' })).toBeInTheDocument()
 

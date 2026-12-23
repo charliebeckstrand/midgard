@@ -20,7 +20,7 @@ vi.mock('../../app/(signed-in)/account/account-api', () => ({
 
 /** The factors of a user with the given count of recovery codes. */
 function factors(overrides: Partial<Factors>): Factors {
-	return { enabled: false, passkeys: 0, totp: false, recovery_codes: 0, ...overrides }
+	return { enabled: false, email: false, passkeys: 0, totp: false, recovery_codes: 0, ...overrides }
 }
 
 /** Renders the card with the providers of the signed-in pages. */
@@ -53,6 +53,12 @@ function renderTwoStep(value: Factors) {
 }
 
 describe('TwoStep', () => {
+	it('says that the emailed code follows the password', () => {
+		renderTwoStep(factors({ enabled: true, email: true }))
+
+		expect(screen.getByText(/After your password, we email you a code/)).toBeInTheDocument()
+	})
+
 	it('does not turn on the authenticator app when the user cancels the setup', async () => {
 		renderTwoStep(factors({}))
 
@@ -88,7 +94,7 @@ describe('TwoStep', () => {
 	it('does not show the recovery codes again after the user turns two-step sign-in off and on', async () => {
 		vi.mocked(generateRecoveryCodes).mockResolvedValue(['first-code'])
 
-		const { update } = renderTwoStep(factors({ enabled: true, passkeys: 1 }))
+		const { update } = renderTwoStep(factors({ enabled: true, email: false, passkeys: 1 }))
 
 		fireEvent.click(screen.getByRole('button', { name: 'Make codes' }))
 
@@ -96,7 +102,7 @@ describe('TwoStep', () => {
 
 		update(factors({}))
 
-		update(factors({ enabled: true, passkeys: 1 }))
+		update(factors({ enabled: true, email: false, passkeys: 1 }))
 
 		expect(screen.queryByText('first-code')).not.toBeInTheDocument()
 
@@ -106,7 +112,7 @@ describe('TwoStep', () => {
 	it('does not show the recovery codes again after the user leaves the page and comes back', async () => {
 		vi.mocked(generateRecoveryCodes).mockResolvedValue(['first-code'])
 
-		const { leaveAndReturn } = renderTwoStep(factors({ enabled: true, passkeys: 1 }))
+		const { leaveAndReturn } = renderTwoStep(factors({ enabled: true, email: false, passkeys: 1 }))
 
 		fireEvent.click(screen.getByRole('button', { name: 'Make codes' }))
 

@@ -17,7 +17,13 @@ vi.mock('../../app/(signed-in)/account/account-api', () => ({
 	unlinkIdentity: vi.fn(async () => undefined),
 }))
 
-const factors: Factors = { enabled: true, passkeys: 2, totp: false, recovery_codes: 0 }
+const factors: Factors = {
+	enabled: true,
+	email: false,
+	passkeys: 2,
+	totp: false,
+	recovery_codes: 0,
+}
 
 function passkey(id: string): Passkey {
 	return { id, created_at: '2026-11-01T00:00:00.000Z' }

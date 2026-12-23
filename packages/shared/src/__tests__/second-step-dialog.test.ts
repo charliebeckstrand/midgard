@@ -1,0 +1,98 @@
+// @vitest-environment jsdom
+import { act, createElement } from 'react'
+import { createRoot } from 'react-dom/client'
+import type { LocaleProviderProps } from 'ui/providers/locale'
+import { LocaleProvider } from 'ui/providers/locale'
+import { afterEach, describe, expect, inject, it, vi } from 'vitest'
+// The dialog loads this module when it opens. This import loads it before the wait starts.
+import '../auth/second-step'
+import { SecondStepDialog } from '../auth/second-step-dialog'
+import { ensureSecondStep } from '../auth/second-step-request'
+import { catalogs } from '../locale/catalogs'
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+
+vi.mock('../auth/bifrost', () => ({
+	bifrost: { POST: vi.fn(async () => ({ response: new Response(null, { status: 204 }) })) },
+}))
+
+// React asks for this flag before it lets `act` flush the work of a test.
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+
+// The budget of a wait, for the speed of the machine (`vitest.shared.mts`).
+const budget = { timeout: inject('asyncUtilTimeout') }
+
+let unmount = () => {}
+
+afterEach(() => unmount())
+
+const dialog = () => document.querySelector('[role="dialog"]')
+
+const button = (name: string) =>
+	[...document.querySelectorAll('button')].find(
+		(each) => each.textContent === name,
+	) as HTMLButtonElement
+
+/**
+ * Mounts the dialog host, and asks for the second step of a user with emailed codes.
+ * Returns the answer of `ensureSecondStep` in an object, so that an `await` of this
+ * function does not wait for the answer.
+ */
+async function openDialog() {
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async (request: Request) =>
+			Response.json(
+				request.url.endsWith('/auth/mfa')
+					? { enabled: true, email: true, passkeys: 0, totp: false, recovery_codes: 0 }
+					: { two_step: false },
+			),
+		),
+	)
+
+	const host = document.body.appendChild(document.createElement('div'))
+
+	const root = createRoot(host)
+
+	unmount = () => {
+		act(() => root.unmount())
+
+		host.remove()
+	}
+
+	// The third argument gives the children, which the props type requires.
+	const props = { locale: 'en', catalogs } as LocaleProviderProps
+
+	await act(async () =>
+		root.render(createElement(LocaleProvider, props, createElement(SecondStepDialog))),
+	)
+
+	const verified = ensureSecondStep()
+
+	await vi.waitFor(async () => {
+		await act(async () => {})
+
+		expect(dialog()).not.toBeNull()
+	}, budget)
+
+	return { verified }
+}
+
+describe('SecondStepDialog', () => {
+	it('asks for the emailed code, and gives no second step on a cancel', async () => {
+		const { verified } = await openDialog()
+
+		expect(dialog()?.textContent).toContain('Check your email')
+
+		await act(async () => button('Cancel').click())
+
+		expect(await verified).toBe(false)
+
+		// The dialog leaves the page at the end of its exit.
+		await vi.waitFor(async () => {
+			await act(async () => {})
+
+			expect(dialog()).toBeNull()
+		}, budget)
+	})
+})

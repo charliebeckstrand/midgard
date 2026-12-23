@@ -24,7 +24,13 @@ async function getPasskeys(): Promise<Passkey[]> {
 	return body?.data ?? []
 }
 
-const noFactors: Factors = { enabled: false, passkeys: 0, totp: false, recovery_codes: 0 }
+const noFactors: Factors = {
+	enabled: false,
+	email: false,
+	passkeys: 0,
+	totp: false,
+	recovery_codes: 0,
+}
 
 /**
  * Fetches the second factors of the signed-in user from the gateway, server-side.

@@ -19,9 +19,21 @@
 		"defaultMessage": "Cancel",
 		"description": "The button that closes the dialog of the second step."
 	},
+	"shared.auth.checkEmail": {
+		"defaultMessage": "Check your email",
+		"description": "The title of the second step while it asks for the emailed code."
+	},
+	"shared.auth.codeNotSent": {
+		"defaultMessage": "The code was not sent. Try again.",
+		"description": "The error of a second-step email that did not go out."
+	},
 	"shared.auth.codeRejected": {
 		"defaultMessage": "That code was not accepted. Try again.",
 		"description": "The error of a second-step code that the gateway refused without a reason."
+	},
+	"shared.auth.codeSent": {
+		"defaultMessage": "Enter the 6-digit code we sent to your email.",
+		"description": "The text of the second step that asks for the emailed code."
 	},
 	"shared.auth.confirmIdentity": {
 		"defaultMessage": "Confirm that it is you",
@@ -50,6 +62,10 @@
 	"shared.auth.email": {
 		"defaultMessage": "Email",
 		"description": "The label of the email field of an auth form."
+	},
+	"shared.auth.emailCode": {
+		"defaultMessage": "Code from your email",
+		"description": "The label of the emailed code field of the second step."
 	},
 	"shared.auth.emailUnverified": {
 		"defaultMessage": "That account has no verified email. Verify it with the provider first.",
@@ -98,6 +114,10 @@
 	"shared.auth.loginTitle": {
 		"defaultMessage": "Sign in to your account",
 		"description": "The title of the sign-in page."
+	},
+	"shared.auth.newCodeSent": {
+		"defaultMessage": "Enter the new code we sent to your email.",
+		"description": "The text of the second step after another code goes out by email."
 	},
 	"shared.auth.newPassword": {
 		"defaultMessage": "New password",
@@ -167,6 +187,10 @@
 		"defaultMessage": "Send link",
 		"description": "The button that sends a link to reset the password."
 	},
+	"shared.auth.sendNewCode": {
+		"defaultMessage": "Send a new code",
+		"description": "The button that emails another second-step code."
+	},
 	"shared.auth.setPassword": {
 		"defaultMessage": "Set password",
 		"description": "The button that sets the new password."
@@ -190,6 +214,10 @@
 	"shared.auth.useAuthenticator": {
 		"defaultMessage": "Use your authenticator app",
 		"description": "The button that switches the second step to an authenticator code."
+	},
+	"shared.auth.useEmail": {
+		"defaultMessage": "Use the code from your email",
+		"description": "The button that switches the second step to the emailed code."
 	},
 	"shared.auth.usePasskey": {
 		"defaultMessage": "Use a passkey",

@@ -6,7 +6,7 @@ import {
 	setSecondStepDialog,
 } from '../auth/second-step-request'
 
-const factors = { enabled: true, passkeys: 1, totp: false, recovery_codes: 0 }
+const factors = { enabled: true, email: false, passkeys: 1, totp: false, recovery_codes: 0 }
 
 // The routes of a session that did not pass the second step, for a user with `factors`.
 const unpassed = {
@@ -34,10 +34,15 @@ afterEach(() => {
 
 describe('secondFactorMethods', () => {
 	it.each([
-		[{ enabled: false, passkeys: 0, totp: false, recovery_codes: 4 }, []],
-		[{ enabled: true, passkeys: 2, totp: false, recovery_codes: 0 }, ['passkey']],
+		[{ enabled: false, email: false, passkeys: 0, totp: false, recovery_codes: 4 }, []],
+		[{ enabled: true, email: true, passkeys: 0, totp: false, recovery_codes: 0 }, ['email']],
 		[
-			{ enabled: true, passkeys: 1, totp: true, recovery_codes: 3 },
+			{ enabled: true, email: true, passkeys: 1, totp: false, recovery_codes: 3 },
+			['email', 'passkey', 'recovery_code'],
+		],
+		[{ enabled: true, email: false, passkeys: 2, totp: false, recovery_codes: 0 }, ['passkey']],
+		[
+			{ enabled: true, email: false, passkeys: 1, totp: true, recovery_codes: 3 },
 			['passkey', 'totp', 'recovery_code'],
 		],
 	])('offers %o as %o', (input, methods) => {
@@ -62,7 +67,13 @@ describe('ensureSecondStep', () => {
 		stubGateway({
 			'/auth/session': () => Response.json({ two_step: false }),
 			'/auth/mfa': () =>
-				Response.json({ enabled: false, passkeys: 0, totp: false, recovery_codes: 0 }),
+				Response.json({
+					enabled: false,
+					email: false,
+					passkeys: 0,
+					totp: false,
+					recovery_codes: 0,
+				}),
 		})
 
 		const open = vi.fn()

@@ -23,8 +23,8 @@ export const instant = false
  * such a session here, for example after a GitHub sign-in.
  *
  * A signed-in user that is not an admin goes to `/account`. An admin session
- * that passed the second step goes to `/`. An admin without a second factor
- * goes to `/account`, where the admin adds a passkey.
+ * that passed the second step goes to `/`. An admin always has the emailed
+ * code, so each admin can give the second step here.
  */
 export default async function Login() {
 	const session = await getSession()
@@ -44,12 +44,7 @@ export default async function Login() {
 
 	if (session.two_step) redirect('/')
 
-	// A failed read throws, so an outage does not send the admin to `/account`.
 	const factors = await requireGateway('/auth/mfa', () => bifrost.GET('/auth/mfa'))
 
-	const methods = factors ? secondFactorMethods(factors) : []
-
-	if (methods.length === 0) redirect('/account')
-
-	return <LoginPage secondStep methods={methods} />
+	return <LoginPage secondStep methods={factors && secondFactorMethods(factors)} />
 }

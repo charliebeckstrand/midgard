@@ -3,6 +3,7 @@
 import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser'
 import { startAuthentication } from '@simplewebauthn/browser'
 import type { Schema } from 'auth'
+import type { ReactNode } from 'react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button } from 'ui/button'
 import { Dialog, DialogBody, DialogHeader, DialogPanel, DialogTitle } from 'ui/dialog'
@@ -10,8 +11,11 @@ import { Field, Fieldset, Label, Message } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import type { FormSubmitHandler } from 'ui/modules/form'
 import { Form, FormSubmit } from 'ui/modules/form'
+import type { MessageDescriptor } from 'ui/primitives/intl'
 import { useIntl } from 'ui/primitives/intl'
+import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
+import { Text } from 'ui/text'
 import { authMessages } from './auth-messages'
 import { bifrost } from './bifrost'
 import { chain, required } from './form-validators'
@@ -31,14 +35,14 @@ type SecondStepProps = {
 	onCancel: () => void
 	/** The label of the cancel button. */
 	cancelLabel: string
-	/** Start the passkey check when the form mounts, if the user has a passkey. */
-	startPasskey?: boolean
+	/** Renders the form under its title, which changes with the method that shows. */
+	render: (title: string, form: ReactNode) => ReactNode
 }
 
 type CodeValues = { code: string }
 
-/** Attributes of the code field for a code from an authenticator app. */
-const totpInput = { inputMode: 'numeric', autoComplete: 'one-time-code' } as const
+/** Attributes of the code field for a code that the user gets for each sign-in. */
+const oneTimeInput = { inputMode: 'numeric', autoComplete: 'one-time-code' } as const
 
 /** Attributes of the code field for a recovery code. */
 const recoveryInput = {
@@ -47,57 +51,107 @@ const recoveryInput = {
 	spellCheck: false,
 } as const
 
+/** A method that the user gives as a typed code. */
+type CodeMethod = Exclude<SecondFactorMethod, 'passkey'>
+
+/** What the form shows for each method, and the proof that it sends. */
+const codeMethods: Record<
+	CodeMethod,
+	{
+		label: MessageDescriptor
+		/** The label of the button that switches to the method. */
+		use: MessageDescriptor
+		input: typeof oneTimeInput | typeof recoveryInput
+		proof: (code: string) => SecondFactorProof
+	}
+> = {
+	email: {
+		label: authMessages.emailCode,
+		use: authMessages.useEmail,
+		input: oneTimeInput,
+		proof: (code) => ({ email_code: code.replace(/\s/g, '') }),
+	},
+	totp: {
+		label: authMessages.authenticatorCode,
+		use: authMessages.useAuthenticator,
+		input: oneTimeInput,
+		proof: (code) => ({ totp: code.replace(/\s/g, '') }),
+	},
+	recovery_code: {
+		label: authMessages.recoveryCode,
+		use: authMessages.useRecoveryCode,
+		input: recoveryInput,
+		proof: (code) => ({ recovery_code: code.trim() }),
+	},
+}
+
+/**
+ * The places of the buttons that switch to another code. A button keeps its
+ * place when its label changes, so it keeps the focus.
+ */
+const switches = ['first', 'second'] as const
+
 /** Opens the sign-in page with the notice that the session ended (`QueryNotice`). */
 const expire = () => window.location.assign('/login?expired=true')
 
 /**
- * Form of the second step: a code from an authenticator app, a recovery code,
- * or a passkey. It sends the proof to `/auth/session/verify`, which marks the
- * current session as past the second step.
+ * Form of the second step: an emailed code, a code from an authenticator app, a
+ * recovery code, or a passkey. It sends the proof to `/auth/session/verify`,
+ * which marks the current session as past the second step.
  *
  * @internal
  * @remarks
- * The form shows the authenticator app first when the user has one. A recovery
- * code is the fallback, and the user picks it with a link.
+ * The form shows the emailed code first when the user has it, and else the
+ * authenticator app. The user picks each other code with a link. A user that
+ * has only a passkey and recovery codes sees no field before that pick.
  *
- * A switch between the two kinds of code clears the field and keeps the form
- * on the page. Thus a dismissal of the error alert can return the focus to the
- * control that sent the code. When the user has an authenticator app, the
- * switch also stays, with the label of the other kind, and keeps the focus.
+ * When the emailed code shows first, the form asks the gateway to send it as it
+ * mounts. The gateway sends at most one code a minute. A form that mounts again
+ * in that minute, such as after a reload, keeps the code that is in the inbox.
+ * The text over the field is a live region, so it announces a new code. It is
+ * empty after a send that fails, because the inbox can have no code that works.
  *
- * With `startPasskey`, the browser asks for the passkey at once. A browser
- * that refuses a passkey check without a click shows an error. The user then
- * clicks "Use a passkey".
+ * A switch between the kinds of code clears the field and keeps the form on
+ * the page. Thus a dismissal of the error alert can return the focus to the
+ * control that sent the code. When the user has another kind of code to type, the
+ * switch also stays, with the label of that kind, and keeps the focus.
  */
 export function SecondStep({
 	methods,
 	onVerified,
 	onCancel,
 	cancelLabel,
-	startPasskey = false,
+	render,
 }: SecondStepProps) {
-	const hasTotp = methods.includes('totp')
+	const codes = methods.filter((method) => method !== 'passkey')
 
-	const hasRecovery = methods.includes('recovery_code')
+	const hasPasskey = methods.includes('passkey')
 
 	const intl = useIntl()
 
-	const [usingRecovery, setUsingRecovery] = useState(!hasTotp && !methods.includes('passkey'))
+	const [method, setMethod] = useState<CodeMethod | undefined>(() =>
+		codes[0] === 'recovery_code' && hasPasskey ? undefined : codes[0],
+	)
 
 	const [errorAlert, setServerError] = useServerError()
 
+	// The last send of the emailed code. It starts as `sent`, because the form sends a code as it mounts.
+	const [delivery, setDelivery] = useState<'sent' | 'resent' | 'failed'>('sent')
+
 	const [leaving, leave] = useLeaving()
 
-	const showCode = usingRecovery || hasTotp
+	const shown = method && codeMethods[method]
+
+	const others = codes.filter((each) => each !== method)
 
 	const codeForm = useRef<HTMLFormElement>(null)
 
 	// The form and its field stay mounted, so that the return target of the error
 	// alert stays on the page. A native reset clears the field and the errors.
-	function switchCode() {
+	function switchCode(next: CodeMethod) {
 		codeForm.current?.reset()
 
-		setUsingRecovery(!usingRecovery)
+		setMethod(next)
 	}
 
 	async function submit(proof: SecondFactorProof) {
@@ -118,7 +172,38 @@ export function SecondStep({
 	}
 
 	const handleSubmit: FormSubmitHandler<CodeValues> = async ({ code }) => {
-		await submit(usingRecovery ? { recovery_code: code.trim() } : { totp: code.replace(/\s/g, '') })
+		if (shown) await submit(shown.proof(code))
+	}
+
+	// The gateway refuses a second code in the same minute. The first code still
+	// works then, so the text stays, and only a press of the button shows the error.
+	async function sendCode(next: 'sent' | 'resent') {
+		try {
+			const { response, error } = await bifrost.POST('/auth/session/verify/email')
+
+			if (response.ok) return setDelivery(next)
+
+			const recent = error?.code === 'email_recently_sent'
+
+			if (recent && next === 'sent') return
+
+			if (!recent) setDelivery('failed')
+
+			setServerError(error?.message || intl.formatMessage(authMessages.codeNotSent))
+		} catch {
+			setDelivery('failed')
+
+			setServerError(intl.formatMessage(authMessages.codeNotSent))
+		}
+	}
+
+	async function resend() {
+		// A change of the text announces the new code, also after an earlier new code.
+		if (delivery === 'resent') setDelivery('sent')
+
+		setServerError('')
+
+		await sendCode('resent')
 	}
 
 	// The gateway names only the passkeys of this user. A cancel in the browser throws.
@@ -141,25 +226,35 @@ export function SecondStep({
 		}
 	}
 
-	// The ref keeps the check to one start, also when Strict Mode runs the effect two times.
+	// The ref keeps the send to one time, also when Strict Mode runs the effect two times.
 	const started = useRef(false)
 
-	const startOnMount = useEffectEvent(() => {
-		if (!startPasskey || started.current || !methods.includes('passkey')) return
+	const sendOnMount = useEffectEvent(() => {
+		if (method !== 'email' || started.current) return
 
 		started.current = true
 
-		void checkPasskey()
+		void sendCode('sent')
 	})
 
-	useEffect(() => startOnMount(), [])
+	useEffect(() => sendOnMount(), [])
 
-	return (
+	return render(
+		intl.formatMessage(method === 'email' ? authMessages.checkEmail : authMessages.confirmIdentity),
 		<Fieldset disabled={leaving}>
 			<Stack gap="xl">
 				{errorAlert}
 
-				{showCode && (
+				{method === 'email' && (
+					<Text role="status" className={delivery === 'failed' ? 'sr-only' : 'text-center'}>
+						{delivery !== 'failed' &&
+							intl.formatMessage(
+								delivery === 'resent' ? authMessages.newCodeSent : authMessages.codeSent,
+							)}
+					</Text>
+				)}
+
+				{shown && (
 					<Form<CodeValues>
 						ref={codeForm}
 						defaultValues={{ code: '' }}
@@ -168,12 +263,8 @@ export function SecondStep({
 					>
 						<Stack gap="xl">
 							<Field>
-								<Label>
-									{intl.formatMessage(
-										usingRecovery ? authMessages.recoveryCode : authMessages.authenticatorCode,
-									)}
-								</Label>
-								<Input name="code" {...(usingRecovery ? recoveryInput : totpInput)} />
+								<Label>{intl.formatMessage(shown.label)}</Label>
+								<Input name="code" {...shown.input} />
 								<Message name="code" />
 							</Field>
 
@@ -184,10 +275,10 @@ export function SecondStep({
 					</Form>
 				)}
 
-				{methods.includes('passkey') && (
+				{hasPasskey && (
 					<Button
 						type="button"
-						variant={showCode ? 'outline' : undefined}
+						variant={shown ? 'outline' : undefined}
 						className="w-full"
 						onClick={checkPasskey}
 					>
@@ -195,25 +286,40 @@ export function SecondStep({
 					</Button>
 				)}
 
-				{hasRecovery && (hasTotp || !usingRecovery) && (
-					<Button
-						type="button"
-						variant="plain"
-						color="blue"
-						className="self-center"
-						onClick={switchCode}
-					>
-						{intl.formatMessage(
-							usingRecovery ? authMessages.useAuthenticator : authMessages.useRecoveryCode,
+				{(method === 'email' || others.length > 0) && (
+					<Flex justify="center" gap="sm" wrap>
+						{method === 'email' && (
+							<Button type="button" variant="bare" size="xs" color="blue" onClick={resend}>
+								{intl.formatMessage(authMessages.sendNewCode)}
+							</Button>
 						)}
-					</Button>
+
+						{switches.map((place, index) => {
+							const other = others[index]
+
+							return (
+								other && (
+									<Button
+										key={place}
+										type="button"
+										variant="bare"
+										size="xs"
+										color="blue"
+										onClick={() => switchCode(other)}
+									>
+										{intl.formatMessage(codeMethods[other].use)}
+									</Button>
+								)
+							)
+						})}
+					</Flex>
 				)}
 
 				<Button type="button" variant="plain" className="self-center" onClick={onCancel}>
 					{cancelLabel}
 				</Button>
 			</Stack>
-		</Fieldset>
+		</Fieldset>,
 	)
 }
 
@@ -241,20 +347,23 @@ export function SecondStepPanel({ pending }: { pending: SecondStepPending | unde
 				// The Cancel button of the form closes the dialog, so it has no Close row.
 				footer={false}
 			>
-				<DialogHeader>
-					<DialogTitle>{intl.formatMessage(authMessages.confirmIdentity)}</DialogTitle>
-				</DialogHeader>
+				{pending && (
+					<SecondStep
+						methods={pending.methods}
+						onVerified={() => pending.resolve(true)}
+						onCancel={() => pending.resolve(false)}
+						cancelLabel={intl.formatMessage(authMessages.cancel)}
+						render={(title, form) => (
+							<>
+								<DialogHeader>
+									<DialogTitle>{title}</DialogTitle>
+								</DialogHeader>
 
-				<DialogBody>
-					{pending && (
-						<SecondStep
-							methods={pending.methods}
-							onVerified={() => pending.resolve(true)}
-							onCancel={() => pending.resolve(false)}
-							cancelLabel={intl.formatMessage(authMessages.cancel)}
-						/>
-					)}
-				</DialogBody>
+								<DialogBody>{form}</DialogBody>
+							</>
+						)}
+					/>
+				)}
 			</DialogPanel>
 		</Dialog>
 	)
