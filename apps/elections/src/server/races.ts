@@ -5,6 +5,7 @@ import { isCalled } from '../utilities/race-math'
 import { fetchRace } from './civic'
 import { readNationalRace, readRace } from './civic-race'
 import { atlasCountyNames } from './county-names'
+import { applyRunoffs } from './runoffs'
 
 /**
  * Sets the cache life of a read from the count of its races. A count that goes
@@ -57,9 +58,16 @@ async function unwrap<T>(read: Promise<Read<T>>): Promise<T> {
  * The cache keeps the parsed race, not the answer, which is large for the
  * House. Each refresh reads the cache, so a hundred readers cost one upstream
  * read a minute.
+ *
+ * @param id - The id of the national race.
+ * @param runoffs - The race of the runoff of each region that has one, by the
+ * key of the region. The region takes its result from the runoff.
  */
-export function nationalRace(id: number): Promise<NationalRace> {
-	return unwrap(cachedNationalRace(id))
+export function nationalRace(
+	id: number,
+	runoffs: Readonly<Record<string, number>> = {},
+): Promise<NationalRace> {
+	return unwrap(cachedNationalRace(id, runoffs))
 }
 
 /** One race of a state or a district, with its counties. */
@@ -67,14 +75,31 @@ export function race(id: number): Promise<Race> {
 	return unwrap(cachedRace(id))
 }
 
-async function cachedNationalRace(id: number): Promise<Read<NationalRace>> {
+async function cachedNationalRace(
+	id: number,
+	runoffs: Readonly<Record<string, number>>,
+): Promise<Read<NationalRace>> {
 	'use cache'
 
-	const read = await fetchRace(id)
+	const [read, ...rounds] = await Promise.all([
+		fetchRace(id),
+		...Object.entries(runoffs).map(async ([key, raceId]) => ({
+			key,
+			read: await cachedRace(raceId),
+		})),
+	])
 
 	if (!read.ok) return failed(read.message)
 
-	const race = readNationalRace(id, read.raw)
+	const held = new Map<string, Race>()
+
+	for (const round of rounds) {
+		if (!round.read.ok) return failed(round.read.message)
+
+		held.set(round.key, round.read.value)
+	}
+
+	const race = applyRunoffs(readNationalRace(id, read.raw), held)
 
 	countLife(race.regions)
 
