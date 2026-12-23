@@ -89,7 +89,8 @@ export function ConnectedAccounts({
 								suffix={
 									identity ? (
 										<Button
-											variant="solid"
+											variant="plain"
+											color="red"
 											size="sm"
 											disabled={unlink.isPending}
 											onClick={async () => {
@@ -107,7 +108,8 @@ export function ConnectedAccounts({
 										</Button>
 									) : (
 										<Button
-											variant="solid"
+											variant="plain"
+											color="green"
 											size="sm"
 											// A full page load: the gateway answers with a redirect to the provider.
 											onClick={async () => {
