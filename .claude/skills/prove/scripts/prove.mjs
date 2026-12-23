@@ -40,8 +40,9 @@
  * the direct test files of the file that the `test:browser` script includes.
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { basename, dirname, extname, join, relative, resolve } from 'node:path'
+import { existsSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const EXCLUDE = [
@@ -237,46 +238,149 @@ export function planMutants(list, read) {
 	})
 }
 
-/**
- * The name that an import of `path` ends with: the file name without its
- * extension, or the folder name for an `index` file.
- */
-export function moduleName(path) {
-	const name = basename(path, extname(path))
+/** The script extensions, in the order in which a specifier with no extension tries them. */
+const EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs']
 
-	return name === 'index' ? basename(dirname(path)) : name
+/** A re-export of values, such as `export { a } from './a'`. An `export type` carries no behavior. */
+const RE_EXPORT = /\bexport\s*(?:\*(?:\s*as\s+\w+)?|\{[^}]*\})\s*from\s*(['"])([^'"\n]+)\1/g
+
+/**
+ * The importers of each script file of a package, by the file that each import
+ * resolves to, and not by its name: two files can have one name. A barrel is
+ * an importer that also re-exports the file.
+ *
+ * The specifiers are each quoted relative path, each alias of the `paths` of
+ * `tsconfig.json`, and each `#` import and own name of the package, which
+ * Node resolves by `package.json`. A comment line holds no import.
+ *
+ * @param {string} pkgDir - The folder of the package.
+ * @returns {{ importers: Map<string, Set<string>>, barrels: Map<string, Set<string>> }}
+ *   Paths relative to `pkgDir`.
+ */
+function importGraph(pkgDir) {
+	const listed = git(pkgDir, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
+
+	const files = new Set(listed.split('\0').filter((f) => SCRIPT.test(f) && existsSync(join(pkgDir, f))))
+
+	const { name } = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8'))
+
+	const aliases = aliasesOf(pkgDir)
+
+	// Node gives real paths, so the folder that they are relative to is real too.
+	const real = realpathSync(pkgDir)
+
+	const { resolve: nodeResolve } = createRequire(join(real, 'package.json'))
+
+	const own = new Map()
+
+	const ownFile = (specifier) => {
+		if (!own.has(specifier)) {
+			try {
+				own.set(specifier, relative(real, nodeResolve(specifier)))
+			} catch {
+				own.set(specifier, null)
+			}
+		}
+
+		return own.get(specifier)
+	}
+
+	const target = (file, specifier) => {
+		const alias = aliases.find(([prefix]) => specifier.startsWith(prefix))
+
+		if (alias) return fileOf(files, join(alias[1], specifier.slice(alias[0].length)))
+
+		if (/^\.{1,2}(?:\/|$)/.test(specifier)) return fileOf(files, join(dirname(file), specifier))
+
+		return /^#./.test(specifier) || (name && specifier.startsWith(`${name}/`)) ? ownFile(specifier) : null
+	}
+
+	const importers = new Map()
+
+	const barrels = new Map()
+
+	const add = (map, file, specifier) => {
+		const to = target(file, specifier)
+
+		if (to && to !== file) map.set(to, (map.get(to) ?? new Set()).add(file))
+	}
+
+	for (const file of files) {
+		const code = readFileSync(join(pkgDir, file), 'utf8')
+			.split('\n')
+			.filter((line) => !COMMENT.test(line))
+			.join('\n')
+
+		for (const m of code.matchAll(/(['"])([^'"\s]*[^'"\s/])\1/g)) add(importers, file, m[2])
+
+		for (const m of code.matchAll(RE_EXPORT)) add(barrels, file, m[2])
+	}
+
+	return { importers, barrels }
+}
+
+/** The prefix and the folder of each `<prefix>*` alias in the `paths` of `tsconfig.json`. */
+function aliasesOf(pkgDir) {
+	const config = join(pkgDir, 'tsconfig.json')
+
+	const paths = existsSync(config) ? JSON.parse(readFileSync(config, 'utf8')).compilerOptions?.paths : null
+
+	return Object.entries(paths ?? {})
+		.filter(([key, [to]]) => key.endsWith('*') && to.endsWith('*'))
+		.map(([key, [to]]) => [key.slice(0, -1), to.slice(0, -1)])
+}
+
+/**
+ * The file of `files` that the path of a specifier names: the file itself,
+ * the file with a script extension, or the `index` file of the folder. A `.js`
+ * path can name a `.ts` file.
+ */
+function fileOf(files, path) {
+	const stem = path.replace(SCRIPT, '')
+
+	return [
+		path,
+		...EXTENSIONS.map((ext) => path + ext),
+		...EXTENSIONS.map((ext) => stem + ext),
+		...EXTENSIONS.map((ext) => join(path, `index${ext}`)),
+	].find((f) => files.has(f))
 }
 
 /**
  * The direct test files of a file, relative to `pkgDir`: each test file that
  * imports the file, and each test file that imports a script file, such as a
- * consumer or a test helper, that imports the file. The script matches the
- * end of the import path, also in a file that git does not track yet. It
- * follows one file between a test and the file. A test that reaches the file
- * through two files, such as a barrel of a barrel, needs `--tests`.
+ * consumer or a test helper, that imports the file. It follows one file
+ * between a test and the file. A barrel is a name of the file and not a
+ * consumer, so an import of the barrel is an import of the file. A test that
+ * reaches the file through two consumers needs `--tests`.
+ *
+ * @param {string} root - The root that `path` is relative to.
+ * @param {string} pkgDir - The folder of the package.
+ * @param {string} path - The file.
+ * @returns {string[]} The test files.
  */
-function directTests(root, pkgDir, path) {
-	const importers = (file) => {
-		const name = moduleName(file).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+export function directTests(root, pkgDir, path) {
+	const { importers, barrels } = importGraph(pkgDir)
 
-		const pattern = `['"][^'"]*/${name}(\\.[cm]?[jt]sx?)?['"]`
+	const usersOf = (file) => {
+		const users = new Set()
 
-		const found = git(pkgDir, ['grep', '-l', '--untracked', '-E', pattern, '--', '.'], { allowFail: true })
+		const names = new Set([file])
 
-		return (found ?? '').split('\n').filter(Boolean)
+		for (const name of names) {
+			for (const user of importers.get(name) ?? []) users.add(user)
+
+			for (const barrel of barrels.get(name) ?? []) names.add(barrel)
+		}
+
+		return [...users]
 	}
 
-	const unit = relative(pkgDir, resolve(root, path))
+	const users = usersOf(relative(pkgDir, resolve(root, path)))
 
-	const direct = importers(unit).filter((f) => f !== unit)
+	const consumers = users.filter((f) => !TEST.test(f))
 
-	const tests = new Set(direct.filter((f) => TEST.test(f)))
-
-	for (const consumer of direct.filter((f) => !TEST.test(f) && SCRIPT.test(f))) {
-		for (const f of importers(consumer)) if (TEST.test(f)) tests.add(f)
-	}
-
-	return [...tests].sort()
+	return [...new Set([...users, ...consumers.flatMap(usersOf)])].filter((f) => TEST.test(f)).sort()
 }
 
 /**
