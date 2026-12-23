@@ -1,6 +1,7 @@
 import type { MapFeatureCollection } from 'ui/modules/map'
 import type { FormatNumber, Located, VisitScope } from '../types'
-import { regionName } from './places-geography'
+import type { BoundedRegion } from './places-geography'
+import { boxHolds, regionName } from './places-geography'
 
 /**
  * How the United States names itself in `world-atlas`, which is the one country
@@ -397,20 +398,30 @@ type RegionsByRecord = Readonly<Record<PlaceAtlas, ReadonlyMap<string, string>>>
  * The view that a record opens in: the state that holds it, or else the
  * country, or else the world, which shows each record.
  *
- * Each name comes from an atlas and never from {@link Located.country}, because
- * a view built from the name of the geocoder can frame nothing. A record that no
- * country holds, such as a place at sea, opens in the world. A record in the
- * United States that no state holds also does, because the map of the states can
- * have no position for it.
+ * The country opens only when its box holds the record. The world atlas draws
+ * Portugal without Madeira, and the grouping puts a place there in Portugal by
+ * the name of the geocoder. A map cut to Portugal cannot show that place.
+ *
+ * A record in the United States that no state holds opens in the world, because
+ * the map of the states can have no position for it.
+ *
+ * `countries` gives the boxes of the world. It is a function, so a record in a
+ * state does not decode that atlas.
  */
-export function viewFor({ states, countries }: RegionsByRecord, { id }: Located): PlaceView {
-	const state = states.get(id)
+export function viewFor(
+	regions: RegionsByRecord,
+	record: Located,
+	countries: () => readonly BoundedRegion[],
+): PlaceView {
+	const state = regions.states.get(record.id)
 
 	if (state !== undefined) return { country: UNITED_STATES, state }
 
-	const country = countries.get(id)
+	const country = regions.countries.get(record.id)
 
-	return country === undefined || country === UNITED_STATES ? WORLD : { country, state: null }
+	if (country === undefined || country === UNITED_STATES) return WORLD
+
+	return boxHolds(countries(), country, record) ? { country, state: null } : WORLD
 }
 
 /**

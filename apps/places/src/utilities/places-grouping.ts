@@ -17,7 +17,7 @@ type Settled = Readonly<Record<PlaceAtlas, SettledRegions>>
  * the grouping the app uses whenever the view draws states. Its inverse is what
  * the countries grouping trusts ahead of its own geometry, what the open
  * panel's trail names a group by, and what the index reads to say where a row
- * is and which view a picked row opens on.
+ * is. The inverses together give the view that a record opens in (`viewFor`).
  *
  * Each grouping reads the unfiltered records on purpose: the regions a reader
  * can drill are the regions that hold records, not the regions holding records

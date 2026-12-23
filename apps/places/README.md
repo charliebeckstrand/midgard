@@ -34,8 +34,9 @@ The app opens on the smallest geography that holds every place.
 A collection the states atlas accounts for whole opens inside the United States; one it cannot opens on the world.
 The question is asked of the geometry, never of a country name.
 
-A place or a trip that opens from the search, from a list, or from the link of a visit moves the map to its state, or else to its country.
-The world opens for one that no country holds, and for one in the United States that no state holds.
+A place or a trip that opens from the search, from `My places` or `My trips`, or from the link of a visit moves the map to its state, or else to its country.
+The world opens for one that the map of its country does not show, such as a place in Madeira, which the atlas does not draw.
+It also opens for one that no country holds, and for one in the United States that no state holds.
 
 ## The address
 

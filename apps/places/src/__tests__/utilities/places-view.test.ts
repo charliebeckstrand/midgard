@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import type { Place } from '../../types'
+import { atlasBounded } from '../../utilities/places-atlas'
+import { groupRecords } from '../../utilities/places-grouping'
 import type { PlaceView } from '../../utilities/places-view'
 import {
 	UNITED_STATES,
@@ -24,7 +27,7 @@ import {
 	viewMark,
 	viewRegion,
 } from '../../utilities/places-view'
-import { place } from '../fixtures'
+import { place, placeAt } from '../fixtures'
 
 const OREGON: PlaceView = { country: UNITED_STATES, state: 'Oregon' }
 
@@ -263,31 +266,34 @@ describe('groupTrail', () => {
 })
 
 describe('viewFor', () => {
-	const regions = {
-		states: new Map([
-			['bend', 'Oregon'],
-			['reno', 'Nevada'],
-		]),
-		countries: new Map([
-			['bend', UNITED_STATES],
-			['reno', UNITED_STATES],
-			['pier', UNITED_STATES],
-			['louvre', 'France'],
-		]),
-	}
+	const countries = () => atlasBounded('countries')
 
-	it.each([
-		['the state that holds it', 'reno', { country: UNITED_STATES, state: 'Nevada' }],
-		['the country that holds it abroad', 'louvre', FRANCE],
-		['the world with no state in the United States', 'pier', WORLD],
-		['the world with no country', 'buoy', WORLD],
-	])('opens a record in %s', (_, id, view) => {
-		expect(viewFor(regions, place(id))).toEqual(view)
+	it.each<[string, Place, PlaceView]>([
+		['its state', placeAt('bend', [-121.31, 44.06]), OREGON],
+		['its country abroad', placeAt('louvre', [2.34, 48.86]), FRANCE],
+		[
+			'the world where the atlas does not draw its island',
+			placeAt('funchal', [-16.91, 32.65], { country: 'Portugal' }),
+			WORLD,
+		],
+		[
+			'the world in the United States with no state',
+			placeAt('pier', [-124.6, 42.84], { country: 'United States' }),
+			WORLD,
+		],
+		['the world with no country', placeAt('buoy', [-40, 30]), WORLD],
+	])('opens a record in %s', (_, record, view) => {
+		expect(viewFor(groupRecords([record]), record, countries)).toEqual(view)
 	})
 
-	// The atlas can give a country a different name, so only its own name opens.
-	it('does not read the country of the geocoder', () => {
-		expect(viewFor(regions, place('buoy', { country: 'France' }))).toEqual(WORLD)
+	it('does not read the world for a record in a state', () => {
+		const read = vi.fn(countries)
+
+		const bend = placeAt('bend', [-121.31, 44.06])
+
+		viewFor(groupRecords([bend]), bend, read)
+
+		expect(read).not.toHaveBeenCalled()
 	})
 })
 

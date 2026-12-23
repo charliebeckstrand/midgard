@@ -43,6 +43,17 @@ function withinBounds(
 	return withinLon && lat >= south - latPad && lat <= north + latPad
 }
 
+/** Whether the box of the region `name` holds a record, so that a map cut to the region shows it. */
+export function boxHolds(
+	regions: readonly BoundedRegion[],
+	name: string,
+	{ longitude, latitude }: Located,
+): boolean {
+	const region = regions.find((entry) => entry.name === name)
+
+	return region !== undefined && withinBounds(region.bounds, [longitude, latitude])
+}
+
 /** Kilometers along a degree of latitude, which is the scale the local frame below measures in. */
 const KM_PER_DEGREE = 111.195
 
