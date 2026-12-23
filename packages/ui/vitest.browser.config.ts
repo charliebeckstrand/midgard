@@ -720,10 +720,15 @@ export default defineConfig({
 		// about 1.6 times as long as the others. The sequencer deals the heavy
 		// files first, so the four runs of the two forced files below go to four
 		// shards.
+		//
+		// `chart-prepaint` holds more cases than one shard can take beside its
+		// other files, so it runs in each shard and does only its part of the
+		// cases (`inject('shard')`, which `setup/shard.ts` gives).
+		globalSetup: ['./src/__tests__/setup/shard.ts'],
 		sequence: {
 			...sequence,
 			sequencer: splitSequencer(
-				[],
+				['browser/chart-prepaint.test.tsx'],
 				['forced/focus-sweep.test.tsx', 'forced/forced-colors-indicators.test.tsx'],
 			),
 		},
