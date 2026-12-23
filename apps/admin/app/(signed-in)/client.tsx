@@ -2,7 +2,6 @@
 
 import type { User } from 'auth'
 import { ChevronsUpDown, KeyRound, LogOut, Settings2, Shield, Users } from 'lucide-react'
-import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { use } from 'react'
@@ -203,7 +202,9 @@ function HeaderShell({ user, children }: { user: User; children: ReactNode }) {
 					<Container width="md" padding="md">
 						<Flex align="center" gap="sm" className="py-2.5">
 							<Link href="/account" className="flex">
-								<Brand />
+								<Text as="span" className="font-black text-lg">
+									Admin
+								</Text>
 							</Link>
 							<Spacer />
 							<AppearanceSettings />
@@ -247,16 +248,6 @@ function AppName({ current }: { current: boolean }) {
 				Admin
 			</Text>
 		</Link>
-	)
-}
-
-/** The mark and the name of the app. @internal */
-function Brand() {
-	return (
-		<Flex as="span" align="center" gap="sm">
-			<Image src="/gradient.png" alt="" width={24} height={24} />
-			<Text className="font-black text-lg">Admin</Text>
-		</Flex>
 	)
 }
 
