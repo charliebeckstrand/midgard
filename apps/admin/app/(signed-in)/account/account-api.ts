@@ -25,6 +25,9 @@ export async function fetchPasskeys(signal?: AbortSignal): Promise<Passkey[]> {
  * The gateway gives the options of the ceremony, the browser makes the passkey,
  * and the gateway checks the result. The gateway accepts a change only within
  * ten minutes of the sign-in.
+ *
+ * The errors of the ceremony are technical. The function throws one message for
+ * the reader in their place, as the passkey sign-in does.
  */
 export async function addPasskey(): Promise<Passkey> {
 	const options = await unwrap(bifrost.POST('/auth/passkeys/options'))
@@ -32,7 +35,9 @@ export async function addPasskey(): Promise<Passkey> {
 	// The gateway passes the options of the browser API through, so its spec names no fields.
 	const optionsJSON = options as PublicKeyCredentialCreationOptionsJSON
 
-	const credential = await startRegistration({ optionsJSON })
+	const credential = await startRegistration({ optionsJSON }).catch((cause: unknown) => {
+		throw new Error('Adding the passkey did not complete. Try again.', { cause })
+	})
 
 	return unwrap(bifrost.POST('/auth/passkeys', { body: credential }))
 }
