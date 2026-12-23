@@ -502,7 +502,11 @@ describe('prove.mjs', () => {
 			const dir = mkdtempSync(join(tmpdir(), 'prove-direct-'))
 
 			const all = {
-				'package.json': JSON.stringify({ name: 'pkg', exports: { './*': './src/*/index.ts' } }),
+				'package.json': JSON.stringify({
+					name: 'pkg',
+					exports: { './*': './src/*/index.ts' },
+					imports: { '#engine': './src/engine/index.ts' },
+				}),
 				...files,
 			}
 
@@ -521,6 +525,7 @@ describe('prove.mjs', () => {
 			{ name: 'the path of an index file', from: '../src/engine/index.ts' },
 			{ name: 'the folder of an index file', from: '../src/engine' },
 			{ name: 'the name of the package', from: 'pkg/engine' },
+			{ name: 'a `#` import of the package', from: '#engine' },
 			{ name: 'an alias of tsconfig.json', from: '@/engine' },
 		])('finds a test that imports $name', ({ from }) => {
 			const files = {

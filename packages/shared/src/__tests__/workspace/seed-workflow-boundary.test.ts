@@ -473,6 +473,8 @@ describe('the report of the Seed workflow', () => {
 
 		expect(comment).toMatch(/the browser run gave no result for them.*\n\n<details>.*not run/)
 
+		expect(comment).not.toMatch(/A test caught each edit|ran again/)
+
 		expect(calls).toEqual([expect.stringMatching(/^pr comment 7 /)])
 	})
 

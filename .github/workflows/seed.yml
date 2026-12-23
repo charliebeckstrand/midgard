@@ -261,7 +261,7 @@ jobs:
           jq -r --arg sha "$SHA" --arg run "$RUN" --slurpfile again "$again" '
             def key: [.path, .find, .replace] | tojson;
             (($again[0].hunks // []) | map(select(.result != null and .result != "n/a")) | INDEX(key)) as $browser
-            | (.hunks | map(select(.result == "survived")) | length > 0) as $again_ran
+            | ($browser | length > 0) as $again_ran
             | (.hunks | map($browser[key] // (if .result == "survived" then .result = "unrun" else . end))) as $all
             | ($all | map(select(.result == "survived"))) as $survived
             | ($all | map(select(.result == "unrun"))) as $unrun
@@ -273,13 +273,14 @@ jobs:
               ($survived[] | details),
               (if ($survived | length) > 0
                 then "No test failed with these edits. `.claude/skills/workflow/ci.md` §3 gives the next step."
-                else "No edit survived the tests that ran." end),
+                elif ($unrun | length) == 0 then "A test caught each edit that ran."
+                else empty end),
               "",
               (if ($unrun | length) > 0
                 then "The direct tests did not catch the edits below, and the browser run gave no result for them, so a browser test can still catch them.\n", ($unrun[] | details)
                 else empty end),
               "<sub>[Run](\($run)) on \($sha[0:9]). The edits are in the code that this pull request changed. Each edit ran with the direct tests of its file\(
-                if $again_ran then ", and each edit that survived them ran again with the direct browser tests of its file, if it has some." else "." end)</sub>"
+                if $again_ran then ", and each edit that survived them and has a result ran again with the direct browser tests of its file, if it has some." else "." end)</sub>"
           ' "$SEED/out/state.json" > "$SEED/comment.md"
           sed -n 2p "$SEED/comment.md" >> "$GITHUB_STEP_SUMMARY"
           comment=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- seed -->"))) | .id' | tail -n 1)
