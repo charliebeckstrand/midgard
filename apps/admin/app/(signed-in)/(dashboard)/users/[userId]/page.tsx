@@ -1,7 +1,6 @@
 import { bifrost, requireGateway } from 'auth'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import type { ReactNode } from 'react'
 import { Suspense } from 'react'
 import { Badge } from 'ui/badge'
 import {
@@ -12,7 +11,6 @@ import {
 	BreadcrumbSeparator,
 	BreadcrumbSkeleton,
 } from 'ui/breadcrumb'
-import { Card, CardHeader, CardTitle } from 'ui/card'
 import { DateTime } from 'ui/date-time'
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
 import { HeadingSkeleton } from 'ui/heading'
@@ -20,27 +18,11 @@ import { Stack } from 'ui/structure/stack'
 import { TextSkeleton } from 'ui/text'
 import { ActivityTable } from '@/components/activity-table'
 import { PageHeader } from '@/components/page-header'
+import { SectionCard } from '@/components/section-card'
 
 export const metadata: Metadata = { title: 'User' }
 
 type Params = Promise<{ userId: string }>
-
-/**
- * A card with its title. The page and its loading state give the same cards,
- * so the page keeps its shape when the user lands.
- *
- * @internal
- */
-function Section({ title, children }: { title: string; children: ReactNode }) {
-	return (
-		<Card>
-			<CardHeader>
-				<CardTitle>{title}</CardTitle>
-			</CardHeader>
-			{children}
-		</Card>
-	)
-}
 
 /**
  * Reads the user and the activity from the gateway, and renders them.
@@ -87,7 +69,7 @@ async function UserDetails({ params }: { params: Params }) {
 				}
 			/>
 
-			<Section title="Details">
+			<SectionCard title="Details">
 				<DescriptionList>
 					<DescriptionTerm>ID</DescriptionTerm>
 					<DescriptionDetails className="font-mono">{user.id}</DescriptionDetails>
@@ -114,33 +96,34 @@ async function UserDetails({ params }: { params: Params }) {
 						<DateTime value={user.updated_at} />
 					</DescriptionDetails>
 				</DescriptionList>
-			</Section>
+			</SectionCard>
 
-			<Section title="Recent activity">
+			<SectionCard title="Recent activity">
 				<ActivityTable activity={activity?.data ?? []} />
-			</Section>
+			</SectionCard>
 		</Stack>
 	)
 }
 
 /**
- * The header and the cards while the user loads.
+ * The header and the cards while the user loads. The skeletons are
+ * `aria-hidden`, so the region is `aria-busy` (CONVENTIONS §3.7).
  *
  * @internal
  */
 function UserDetailsLoading() {
 	return (
-		<Stack gap="xl">
+		<Stack gap="xl" aria-busy="true">
 			<Stack gap="xl">
 				<HeadingSkeleton />
 				<BreadcrumbSkeleton crumbs={2} />
 			</Stack>
-			<Section title="Details">
+			<SectionCard title="Details">
 				<TextSkeleton />
-			</Section>
-			<Section title="Recent activity">
+			</SectionCard>
+			<SectionCard title="Recent activity">
 				<TextSkeleton />
-			</Section>
+			</SectionCard>
 		</Stack>
 	)
 }
