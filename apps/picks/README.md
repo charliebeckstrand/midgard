@@ -28,6 +28,7 @@ The feed has no contract, so a record that does not match the expected shape is 
 
 The cache holds the calendar for days.
 A week in play, or a week with a kickoff within the hour, refreshes each minute.
+When the tab comes back after a minute or more, the week refreshes at once.
 A week that is over holds for days, and another week to come holds for hours.
 The prediction form reads the games of its week through `app/api/scoreboard/[season]/[week]`.
 The build reads no scoreboard, so a failure of ESPN does not stop a build.
