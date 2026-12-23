@@ -266,6 +266,13 @@ describe('readRace', () => {
 })
 
 describe('readNationalRace', () => {
+	it('reads the election day in UTC, so the zone of the server does not change it', () => {
+		// This instant is still November 2 in each zone of the US.
+		const race = readNationalRace(87524, { ...house, election_date: '2026-11-03T00:00:00.000Z' })
+
+		expect(race.day?.text).toBe('November 3')
+	})
+
 	it('reads the seats of each party and the race of each state', () => {
 		const race = readNationalRace(87528, senate)
 
