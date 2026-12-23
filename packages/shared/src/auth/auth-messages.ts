@@ -250,6 +250,31 @@ export const authMessages = defineMessages({
 		defaultMessage: 'That code was not accepted. Try again.',
 		description: 'The error of a second-step code that the gateway refused without a reason.',
 	},
+	checkEmail: {
+		id: 'shared.auth.checkEmail',
+		defaultMessage: 'Check your email',
+		description: 'The title of the second step while it asks for the emailed code.',
+	},
+	emailCode: {
+		id: 'shared.auth.emailCode',
+		defaultMessage: 'Code from your email',
+		description: 'The label of the emailed code field of the second step.',
+	},
+	useEmail: {
+		id: 'shared.auth.useEmail',
+		defaultMessage: 'Use the code from your email',
+		description: 'The button that switches the second step to the emailed code.',
+	},
+	sendNewCode: {
+		id: 'shared.auth.sendNewCode',
+		defaultMessage: 'Send a new code',
+		description: 'The button that emails another second-step code.',
+	},
+	codeNotSent: {
+		id: 'shared.auth.codeNotSent',
+		defaultMessage: 'The code was not sent. Try again.',
+		description: 'The error of a second-step email that did not go out.',
+	},
 	recoveryCode: {
 		id: 'shared.auth.recoveryCode',
 		defaultMessage: 'Recovery code',
@@ -275,6 +300,34 @@ export const authMessages = defineMessages({
 		defaultMessage: 'Use your authenticator app',
 		description: 'The button that switches the second step to an authenticator code.',
 	},
+})
+
+/**
+ * The text over the emailed code field of the second step. It takes the `email`
+ * address that got the code.
+ *
+ * @internal
+ */
+export const codeSentMessage: TypedMessageDescriptor<{ email: string }> = defineMessage<{
+	email: string
+}>({
+	id: 'shared.auth.codeSent',
+	defaultMessage: 'Enter the 6-digit code we sent to {email}.',
+	description: 'The text of the second step that asks for the emailed code.',
+})
+
+/**
+ * The text that takes the place of {@link codeSentMessage} after the user asks
+ * for a new code. It takes the `email` address that got the code.
+ *
+ * @internal
+ */
+export const newCodeSentMessage: TypedMessageDescriptor<{ email: string }> = defineMessage<{
+	email: string
+}>({
+	id: 'shared.auth.newCodeSent',
+	defaultMessage: 'Enter the new code we sent to {email}.',
+	description: 'The text of the second step after another code goes out by email.',
 })
 
 /**

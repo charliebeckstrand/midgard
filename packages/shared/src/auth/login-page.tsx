@@ -141,6 +141,8 @@ type LoginPageProps = {
 	 * the second step in place of the sign-in.
 	 */
 	methods?: SecondFactorMethod[]
+	/** The address of that user, which gets the emailed code. */
+	email?: string
 }
 
 /**
@@ -193,8 +195,8 @@ function PasskeyButton({
  * With `secondStep`, the server page decides after a password, GitHub, or
  * Google sign-in. The page must call `getSession` from `auth`, and send a
  * session that needs no second step somewhere else. For a session that needs
- * it, the page passes `methods`. The form of the second step then starts the
- * passkey check at once, and the page goes to `/` when the gateway accepts
+ * it, the page passes `methods` and `email`. The form of the second step then
+ * emails the code at once, and the page goes to `/` when the gateway accepts
  * the proof. After the fifth wrong
  * try, the gateway ends the session, and the page loads
  * `/login?expired=true`. "Sign out" ends the session.
@@ -208,6 +210,7 @@ export function LoginPage({
 	passwordReset = true,
 	secondStep = false,
 	methods,
+	email: address = '',
 }: LoginPageProps) {
 	const intl = useIntl()
 
@@ -280,15 +283,14 @@ export function LoginPage({
 	if (secondStep && methods && methods.length > 0) {
 		return (
 			<AuthLayout>
-				<AuthCard title={intl.formatMessage(authMessages.confirmIdentity)}>
-					<SecondStep
-						methods={methods}
-						onVerified={home}
-						onCancel={signOut}
-						cancelLabel={intl.formatMessage(menuMessages.signOut)}
-						startPasskey
-					/>
-				</AuthCard>
+				<SecondStep
+					methods={methods}
+					email={address}
+					onVerified={home}
+					onCancel={signOut}
+					cancelLabel={intl.formatMessage(menuMessages.signOut)}
+					render={(title, form) => <AuthCard title={title}>{form}</AuthCard>}
+				/>
 			</AuthLayout>
 		)
 	}

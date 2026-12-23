@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, createElement } from 'react'
+import { StrictMode, act, createElement } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import type { LocaleProviderProps } from 'ui/providers/locale'
@@ -7,6 +7,7 @@ import { LocaleProvider } from 'ui/providers/locale'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { bifrost } from '../auth/bifrost'
 import { SecondStep } from '../auth/second-step'
+import type { SecondFactorMethod } from '../auth/second-step-request'
 import { catalogs } from '../locale/catalogs'
 
 vi.mock('../auth/bifrost', () => ({ bifrost: { POST: vi.fn() } }))
@@ -18,23 +19,29 @@ let root: Root
 
 let host: HTMLElement
 
-beforeEach(async () => {
+beforeEach(() => {
 	host = document.body.appendChild(document.createElement('div'))
 
 	root = createRoot(host)
+})
 
+async function renderStep(methods: SecondFactorMethod[]) {
 	// The third argument gives the children, which the props type requires.
 	const props = { locale: 'en', catalogs } as LocaleProviderProps
 
 	const step = createElement(SecondStep, {
-		methods: ['totp', 'recovery_code'],
+		methods,
+		email: 'ada@example.com',
 		onVerified: vi.fn(),
 		onCancel: vi.fn(),
 		cancelLabel: 'Cancel',
+		render: (title, form) => [createElement('h1', { key: 'title' }, title), form],
 	})
 
-	await act(async () => root.render(createElement(LocaleProvider, props, step)))
-})
+	await act(async () =>
+		root.render(createElement(LocaleProvider, props, createElement(StrictMode, null, step))),
+	)
+}
 
 afterEach(() => {
 	act(() => root.unmount())
@@ -82,11 +89,13 @@ async function switchCode(name: string) {
 }
 
 describe('SecondStep code switch focus', () => {
-	beforeEach(() => {
+	beforeEach(async () => {
 		vi.mocked(bifrost.POST).mockResolvedValue({
 			response: new Response(null, { status: 400 }),
 			error: { message: 'Wrong code' },
 		} as never)
+
+		await renderStep(['totp', 'recovery_code'])
 	})
 
 	it('keeps the focus on the switch, and clears the field', async () => {
@@ -131,5 +140,114 @@ describe('SecondStep code switch focus', () => {
 		expect(host.querySelector('[role="alert"]')).toBeNull()
 
 		expect(document.activeElement).toBe(submit)
+	})
+})
+
+describe('SecondStep emailed code', () => {
+	/** Answers the send of a code with `send`, and each proof as wrong. */
+	function stubSend(send: { status: number; code?: string; message?: string }) {
+		vi.mocked(bifrost.POST).mockReset()
+
+		vi.mocked(bifrost.POST).mockImplementation((async (path: string) =>
+			path === '/auth/session/verify/email'
+				? { response: new Response(null, { status: send.status }), error: send }
+				: {
+						response: new Response(null, { status: 400 }),
+						error: { message: 'Wrong code' },
+					}) as never)
+	}
+
+	const sends = () =>
+		vi.mocked(bifrost.POST).mock.calls.filter(([path]) => path === '/auth/session/verify/email')
+
+	const alert = () => host.querySelector('[role="alert"]')
+
+	it('sends one code when it shows, and names the address', async () => {
+		stubSend({ status: 204 })
+
+		await renderStep(['email', 'passkey'])
+
+		expect(sends()).toHaveLength(1)
+
+		expect(host.querySelector('h1')?.textContent).toBe('Check your email')
+
+		expect(host.textContent).toContain('Enter the 6-digit code we sent to ada@example.com.')
+
+		expect(alert()).toBeNull()
+	})
+
+	it('sends no code to a user who does not have emailed codes', async () => {
+		stubSend({ status: 204 })
+
+		await renderStep(['totp'])
+
+		expect(sends()).toHaveLength(0)
+	})
+
+	it('gives the typed code without its spaces as the proof', async () => {
+		stubSend({ status: 204 })
+
+		await renderStep(['email'])
+
+		await sendCode('123 456')
+
+		expect(bifrost.POST).toHaveBeenLastCalledWith('/auth/session/verify', {
+			body: { email_code: '123456' },
+		})
+	})
+
+	it('shows no error when a reload finds a code from the last minute', async () => {
+		stubSend({ status: 429, code: 'email_recently_sent', message: 'Try again in a minute.' })
+
+		await renderStep(['email'])
+
+		expect(alert()).toBeNull()
+
+		await act(async () => button('Send a new code').click())
+
+		expect(alert()?.textContent).toContain('Try again in a minute.')
+	})
+
+	it('shows why the code did not go out', async () => {
+		stubSend({ status: 500 })
+
+		await renderStep(['email'])
+
+		expect(alert()?.textContent).toContain('The code was not sent. Try again.')
+	})
+
+	it('says when a new code goes out', async () => {
+		stubSend({ status: 204 })
+
+		await renderStep(['email'])
+
+		await act(async () => button('Send a new code').click())
+
+		expect(sends()).toHaveLength(2)
+
+		expect(host.querySelector('[role="status"]')?.textContent).toBe(
+			'Enter the new code we sent to ada@example.com.',
+		)
+	})
+
+	it('changes the title with the method, and keeps the focus on the switch', async () => {
+		stubSend({ status: 204 })
+
+		await renderStep(['email', 'totp', 'recovery_code'])
+
+		const control = await switchCode('Use a recovery code')
+
+		expect(document.activeElement).toBe(control)
+
+		expect(control.textContent).toBe('Use your authenticator app')
+
+		expect(host.querySelector('h1')?.textContent).toBe('Confirm that it is you')
+
+		await switchCode('Use the code from your email')
+
+		expect(host.querySelector('h1')?.textContent).toBe('Check your email')
+
+		// A return to the emailed code keeps the code in the inbox.
+		expect(sends()).toHaveLength(1)
 	})
 })

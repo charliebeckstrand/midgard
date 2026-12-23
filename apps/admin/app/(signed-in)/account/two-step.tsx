@@ -89,9 +89,11 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 					</Badge>
 				</Flex>
 				<CardDescription>
-					{factors.enabled
-						? 'After your password, you also use a passkey or your authenticator app.'
-						: 'Add a passkey or an authenticator app to turn it on.'}
+					{factors.email
+						? 'After your password, we email you a code. A passkey or your authenticator app works too.'
+						: factors.enabled
+							? 'After your password, you also use a passkey or your authenticator app.'
+							: 'Add a passkey or an authenticator app to turn it on.'}
 					{admin && ' Admin accounts must keep it on.'}
 				</CardDescription>
 			</CardHeader>
@@ -234,7 +236,7 @@ function RecoveryCodes({ count, pending, onMake }: RecoveryCodesProps) {
 		return (
 			<Section
 				title="Recovery codes"
-				description="Keep these codes in a safe place. Each code works once, in place of your passkey or app. They do not show again."
+				description="Keep these codes in a safe place. Each code works once, in place of your second step. They do not show again."
 				action={<CopyButton text={codes.join('\n')} aria-label="Copy the recovery codes" />}
 			>
 				{/* The list is `contents`, so each code is a cell of the grid. */}
@@ -254,7 +256,7 @@ function RecoveryCodes({ count, pending, onMake }: RecoveryCodesProps) {
 			title="Recovery codes"
 			description={
 				count === 0
-					? 'You have no recovery codes. Make some, so that you can sign in if you lose your passkey or app.'
+					? 'You have no recovery codes. Make some, so that you can sign in if your second step does not work.'
 					: `You have ${count} unused recovery ${count === 1 ? 'code' : 'codes'}.`
 			}
 			action={

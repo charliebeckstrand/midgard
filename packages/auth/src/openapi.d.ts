@@ -400,6 +400,70 @@ export interface paths {
 		patch?: never
 		trace?: never
 	}
+	'/auth/session/verify/email': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		get?: never
+		put?: never
+		/**
+		 * Email a second-step code
+		 * @description Emails the signed-in user a code for `/session/verify`. It works once, for ten minutes, on this session. A new code replaces the last one, at most once a minute.
+		 */
+		post: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody?: never
+			responses: {
+				/** @description Code sent */
+				204: {
+					headers: {
+						[name: string]: unknown
+					}
+					content?: never
+				}
+				/** @description Not authenticated */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Email codes are not on */
+				409: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description A code was sent less than a minute ago, or too many emails today */
+				429: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
 	'/auth/session/verify': {
 		parameters: {
 			query?: never
@@ -411,7 +475,7 @@ export interface paths {
 		put?: never
 		/**
 		 * Pass the second step
-		 * @description Checks a passkey, authenticator code or recovery code of the signed-in user and marks the session as past its second step. The fifth wrong try ends the session. Past five wrong tries across all their sessions, a user gets one try every fifteen minutes.
+		 * @description Checks an emailed code, passkey, authenticator code or recovery code of the signed-in user and marks the session as past its second step. The fifth wrong try ends the session. Past five wrong tries across all their sessions, a user gets one try every fifteen minutes.
 		 */
 		post: {
 			parameters: {
@@ -550,7 +614,7 @@ export interface paths {
 						'application/json': components['schemas']['Message']
 					}
 				}
-				/** @description Validation error, a failed Turnstile check, or a password known from a data breach */
+				/** @description Validation error, an unknown app origin, a failed Turnstile check, or a password known from a data breach */
 				400: {
 					headers: {
 						[name: string]: unknown
@@ -762,7 +826,7 @@ export interface paths {
 		put?: never
 		/**
 		 * Set a new password
-		 * @description Uses the token of a reset link to set a new password, marks the email verified, and ends every session of the user.
+		 * @description Uses the token of a reset link to set a new password, marks the email verified, and ends every session of the user. With `remove_sign_ins`, also removes every other way to sign in.
 		 */
 		post: {
 			parameters: {
@@ -2091,7 +2155,7 @@ export interface components {
 			 * @example 2026-01-01T00:00:00.000Z
 			 */
 			expires_at: string
-			/** @description Whether the session passed a second step: a passkey sign-in, or a passkey, app code or recovery code checked on it */
+			/** @description Whether the session passed a second step: a passkey sign-in, or an emailed code, passkey, app code or recovery code checked on it */
 			two_step: boolean
 			user: components['schemas']['User']
 		}
@@ -2201,6 +2265,10 @@ export interface components {
 			| 'second_factors_reset'
 		SecondFactorRequest:
 			| {
+					/** @description Code from the email */
+					email_code: string
+			  }
+			| {
 					/** @description Code from the authenticator app */
 					totp: string
 			  }
@@ -2243,6 +2311,8 @@ export interface components {
 			token: string
 			/** @description Password (8 to 128 characters) */
 			password: string
+			/** @description Also remove every passkey, authenticator app, recovery code and connected account, for an owner who thinks someone else got in */
+			remove_sign_ins?: boolean
 		}
 		AccountExport: {
 			/**
@@ -2287,6 +2357,8 @@ export interface components {
 		Factors: {
 			/** @description Whether sign-in takes a second step */
 			enabled: boolean
+			/** @description Whether a code emailed to the user is a second step. Always on for an admin */
+			email: boolean
 			passkeys: number
 			/** @description Whether an authenticator app is on */
 			totp: boolean
@@ -2322,14 +2394,14 @@ export interface components {
 			status: 'healthy' | 'degraded' | 'unhealthy'
 			version: string
 			uptime: number
-			services?: {
+			services: {
 				[key: string]: {
 					/**
 					 * @description Connection status
 					 * @enum {string}
 					 */
 					status: 'up' | 'down' | 'unknown'
-					latency?: number
+					latency: number
 				}
 			}
 		}
@@ -2404,7 +2476,11 @@ export interface components {
 			 * @enum {string}
 			 */
 			created_by: 'system' | 'manual' | 'vidar'
-			/** Format: date-time */
+			/**
+			 * Format: date-time
+			 * @description ISO 8601 datetime
+			 * @example 2026-01-01T00:00:00.000Z
+			 */
 			expires_at: string | null
 			/**
 			 * Format: date-time

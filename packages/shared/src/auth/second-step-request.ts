@@ -2,21 +2,24 @@ import type { Paths, Schema } from 'auth'
 import createClient from 'openapi-fetch'
 
 /** A way to give the second step, as the gateway names it. */
-export type SecondFactorMethod = 'passkey' | 'totp' | 'recovery_code'
+export type SecondFactorMethod = 'email' | 'passkey' | 'totp' | 'recovery_code'
 
 /** The second factors of a user, as the gateway's `GET /auth/mfa` reports them. */
 export type SecondFactors = Schema<'Factors'>
 
 /**
  * Returns the methods that can give the second step, in the order of the
- * gateway. Recovery codes count only next to a passkey or an authenticator app.
+ * gateway. Recovery codes count only next to another method.
  */
 export function secondFactorMethods({
+	email,
 	passkeys,
 	totp,
 	recovery_codes,
 }: SecondFactors): SecondFactorMethod[] {
 	const methods: SecondFactorMethod[] = []
+
+	if (email) methods.push('email')
 
 	if (passkeys > 0) methods.push('passkey')
 
@@ -27,7 +30,7 @@ export function secondFactorMethods({
 	return methods
 }
 
-type OpenDialog = (methods: SecondFactorMethod[]) => Promise<boolean>
+type OpenDialog = (methods: SecondFactorMethod[], email: string) => Promise<boolean>
 
 // Opens the dialog of the mounted `SecondStepDialog`, and resolves to `true`
 // when the user gives the second step.
@@ -65,7 +68,7 @@ async function checkSecondStep(): Promise<boolean> {
 	// The gateway asks a user without a second factor for no second step.
 	if (methods.length === 0) return true
 
-	return openDialog ? openDialog(methods) : false
+	return openDialog ? openDialog(methods, session.user.email) : false
 }
 
 /**

@@ -72,9 +72,11 @@ describe('the submit button of each auth form', () => {
 			'SecondStep',
 			createElement(SecondStep, {
 				methods: ['totp' as const],
+				email: 'ada@example.com',
 				onVerified: vi.fn(),
 				onCancel: vi.fn(),
 				cancelLabel: 'Cancel',
+				render: (_title, form) => form,
 			}),
 		],
 	])('is the FormSubmit of the form in %s', (_, page) => {
