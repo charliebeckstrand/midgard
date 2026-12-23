@@ -42,7 +42,7 @@ async function openDialog() {
 			Response.json(
 				request.url.endsWith('/auth/mfa')
 					? { enabled: true, email: true, passkeys: 0, totp: false, recovery_codes: 0 }
-					: { two_step: false, user: { email: 'ada@example.com' } },
+					: { two_step: false },
 			),
 		),
 	)
@@ -76,12 +76,10 @@ async function openDialog() {
 }
 
 describe('SecondStepDialog', () => {
-	it('names the address that gets the code, and gives no second step on a cancel', async () => {
+	it('asks for the emailed code, and gives no second step on a cancel', async () => {
 		const { verified } = await openDialog()
 
 		expect(dialog()?.textContent).toContain('Check your email')
-
-		expect(dialog()?.textContent).toContain('ada@example.com')
 
 		await act(async () => button('Cancel').click())
 

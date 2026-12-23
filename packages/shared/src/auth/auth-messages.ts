@@ -270,6 +270,16 @@ export const authMessages = defineMessages({
 		defaultMessage: 'Send a new code',
 		description: 'The button that emails another second-step code.',
 	},
+	codeSent: {
+		id: 'shared.auth.codeSent',
+		defaultMessage: 'Enter the 6-digit code we sent to your email.',
+		description: 'The text of the second step that asks for the emailed code.',
+	},
+	newCodeSent: {
+		id: 'shared.auth.newCodeSent',
+		defaultMessage: 'Enter the new code we sent to your email.',
+		description: 'The text of the second step after another code goes out by email.',
+	},
 	codeNotSent: {
 		id: 'shared.auth.codeNotSent',
 		defaultMessage: 'The code was not sent. Try again.',
@@ -300,34 +310,6 @@ export const authMessages = defineMessages({
 		defaultMessage: 'Use your authenticator app',
 		description: 'The button that switches the second step to an authenticator code.',
 	},
-})
-
-/**
- * The text over the emailed code field of the second step. It takes the `email`
- * address that got the code.
- *
- * @internal
- */
-export const codeSentMessage: TypedMessageDescriptor<{ email: string }> = defineMessage<{
-	email: string
-}>({
-	id: 'shared.auth.codeSent',
-	defaultMessage: 'Enter the 6-digit code we sent to {email}.',
-	description: 'The text of the second step that asks for the emailed code.',
-})
-
-/**
- * The text that takes the place of {@link codeSentMessage} after the user asks
- * for a new code. It takes the `email` address that got the code.
- *
- * @internal
- */
-export const newCodeSentMessage: TypedMessageDescriptor<{ email: string }> = defineMessage<{
-	email: string
-}>({
-	id: 'shared.auth.newCodeSent',
-	defaultMessage: 'Enter the new code we sent to {email}.',
-	description: 'The text of the second step after another code goes out by email.',
 })
 
 /**

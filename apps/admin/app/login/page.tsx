@@ -46,11 +46,5 @@ export default async function Login() {
 
 	const factors = await requireGateway('/auth/mfa', () => bifrost.GET('/auth/mfa'))
 
-	return (
-		<LoginPage
-			secondStep
-			methods={factors && secondFactorMethods(factors)}
-			email={session.user.email}
-		/>
-	)
+	return <LoginPage secondStep methods={factors && secondFactorMethods(factors)} />
 }

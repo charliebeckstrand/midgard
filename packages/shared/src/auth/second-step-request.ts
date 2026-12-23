@@ -30,7 +30,7 @@ export function secondFactorMethods({
 	return methods
 }
 
-type OpenDialog = (methods: SecondFactorMethod[], email: string) => Promise<boolean>
+type OpenDialog = (methods: SecondFactorMethod[]) => Promise<boolean>
 
 // Opens the dialog of the mounted `SecondStepDialog`, and resolves to `true`
 // when the user gives the second step.
@@ -68,7 +68,7 @@ async function checkSecondStep(): Promise<boolean> {
 	// The gateway asks a user without a second factor for no second step.
 	if (methods.length === 0) return true
 
-	return openDialog ? openDialog(methods, session.user.email) : false
+	return openDialog ? openDialog(methods) : false
 }
 
 /**

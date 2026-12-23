@@ -13,9 +13,10 @@ import type { FormSubmitHandler } from 'ui/modules/form'
 import { Form, FormSubmit } from 'ui/modules/form'
 import type { MessageDescriptor } from 'ui/primitives/intl'
 import { useIntl } from 'ui/primitives/intl'
+import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
-import { authMessages, codeSentMessage, newCodeSentMessage } from './auth-messages'
+import { authMessages } from './auth-messages'
 import { bifrost } from './bifrost'
 import { chain, required } from './form-validators'
 import type { SecondFactorMethod } from './second-step-request'
@@ -28,8 +29,6 @@ type SecondFactorProof = Schema<'SecondFactorRequest'>
 type SecondStepProps = {
 	/** The methods that the user has. */
 	methods: SecondFactorMethod[]
-	/** The address of the user, which gets the emailed code. */
-	email: string
 	/** Runs after the gateway accepts the proof. */
 	onVerified: () => void
 	/** Runs when the user does not give the second step. */
@@ -119,7 +118,6 @@ const expire = () => window.location.assign('/login?expired=true')
  */
 export function SecondStep({
 	methods,
-	email,
 	onVerified,
 	onCancel,
 	cancelLabel,
@@ -250,9 +248,9 @@ export function SecondStep({
 				{method === 'email' && (
 					<Text role="status" className={delivery === 'failed' ? 'sr-only' : 'text-center'}>
 						{delivery !== 'failed' &&
-							intl.formatMessage(delivery === 'resent' ? newCodeSentMessage : codeSentMessage, {
-								email,
-							})}
+							intl.formatMessage(
+								delivery === 'resent' ? authMessages.newCodeSent : authMessages.codeSent,
+							)}
 					</Text>
 				)}
 
@@ -288,36 +286,34 @@ export function SecondStep({
 					</Button>
 				)}
 
-				{method === 'email' && (
-					<Button
-						type="button"
-						variant="plain"
-						color="blue"
-						className="self-center"
-						onClick={resend}
-					>
-						{intl.formatMessage(authMessages.sendNewCode)}
-					</Button>
-				)}
-
-				{switches.map((place, index) => {
-					const other = others[index]
-
-					return (
-						other && (
-							<Button
-								key={place}
-								type="button"
-								variant="plain"
-								color="blue"
-								className="self-center"
-								onClick={() => switchCode(other)}
-							>
-								{intl.formatMessage(codeMethods[other].use)}
+				{(method === 'email' || others.length > 0) && (
+					<Flex justify="center" gap="sm" wrap>
+						{method === 'email' && (
+							<Button type="button" variant="bare" size="xs" color="blue" onClick={resend}>
+								{intl.formatMessage(authMessages.sendNewCode)}
 							</Button>
-						)
-					)
-				})}
+						)}
+
+						{switches.map((place, index) => {
+							const other = others[index]
+
+							return (
+								other && (
+									<Button
+										key={place}
+										type="button"
+										variant="bare"
+										size="xs"
+										color="blue"
+										onClick={() => switchCode(other)}
+									>
+										{intl.formatMessage(codeMethods[other].use)}
+									</Button>
+								)
+							)
+						})}
+					</Flex>
+				)}
 
 				<Button type="button" variant="plain" className="self-center" onClick={onCancel}>
 					{cancelLabel}
@@ -330,7 +326,6 @@ export function SecondStep({
 /** A request for the second step, from `ensureSecondStep`. */
 export type SecondStepPending = {
 	methods: SecondFactorMethod[]
-	email: string
 	resolve: (verified: boolean) => void
 }
 
@@ -355,7 +350,6 @@ export function SecondStepPanel({ pending }: { pending: SecondStepPending | unde
 				{pending && (
 					<SecondStep
 						methods={pending.methods}
-						email={pending.email}
 						onVerified={() => pending.resolve(true)}
 						onCancel={() => pending.resolve(false)}
 						cancelLabel={intl.formatMessage(authMessages.cancel)}

@@ -72,7 +72,6 @@ describe('the submit button of each auth form', () => {
 			'SecondStep',
 			createElement(SecondStep, {
 				methods: ['totp' as const],
-				email: 'ada@example.com',
 				onVerified: vi.fn(),
 				onCancel: vi.fn(),
 				cancelLabel: 'Cancel',

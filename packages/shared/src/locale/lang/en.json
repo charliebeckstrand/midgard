@@ -32,7 +32,7 @@
 		"description": "The error of a second-step code that the gateway refused without a reason."
 	},
 	"shared.auth.codeSent": {
-		"defaultMessage": "Enter the 6-digit code we sent to {email}.",
+		"defaultMessage": "Enter the 6-digit code we sent to your email.",
 		"description": "The text of the second step that asks for the emailed code."
 	},
 	"shared.auth.confirmIdentity": {
@@ -116,7 +116,7 @@
 		"description": "The title of the sign-in page."
 	},
 	"shared.auth.newCodeSent": {
-		"defaultMessage": "Enter the new code we sent to {email}.",
+		"defaultMessage": "Enter the new code we sent to your email.",
 		"description": "The text of the second step after another code goes out by email."
 	},
 	"shared.auth.newPassword": {

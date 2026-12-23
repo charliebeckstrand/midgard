@@ -10,7 +10,7 @@ const factors = { enabled: true, email: false, passkeys: 1, totp: false, recover
 
 // The routes of a session that did not pass the second step, for a user with `factors`.
 const unpassed = {
-	'/auth/session': () => Response.json({ two_step: false, user: { email: 'ada@example.com' } }),
+	'/auth/session': () => Response.json({ two_step: false }),
 	'/auth/mfa': () => Response.json(factors),
 }
 
@@ -97,7 +97,7 @@ describe('ensureSecondStep', () => {
 			true,
 		])
 
-		expect(open).toHaveBeenCalledExactlyOnceWith(['passkey'], 'ada@example.com')
+		expect(open).toHaveBeenCalledExactlyOnceWith(['passkey'])
 	})
 
 	it('fails without a mounted dialog', async () => {

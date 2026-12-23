@@ -31,7 +31,6 @@ async function renderStep(methods: SecondFactorMethod[]) {
 
 	const step = createElement(SecondStep, {
 		methods,
-		email: 'ada@example.com',
 		onVerified: vi.fn(),
 		onCancel: vi.fn(),
 		cancelLabel: 'Cancel',
@@ -162,7 +161,7 @@ describe('SecondStep emailed code', () => {
 
 	const alert = () => host.querySelector('[role="alert"]')
 
-	it('sends one code when it shows, and names the address', async () => {
+	it('sends one code when it shows, and says where it went', async () => {
 		stubSend({ status: 204 })
 
 		await renderStep(['email', 'passkey'])
@@ -171,7 +170,7 @@ describe('SecondStep emailed code', () => {
 
 		expect(host.querySelector('h1')?.textContent).toBe('Check your email')
 
-		expect(host.textContent).toContain('Enter the 6-digit code we sent to ada@example.com.')
+		expect(host.textContent).toContain('Enter the 6-digit code we sent to your email.')
 
 		expect(alert()).toBeNull()
 	})
@@ -209,7 +208,7 @@ describe('SecondStep emailed code', () => {
 
 		// The code of the last minute still works.
 		expect(host.querySelector('[role="status"]')?.textContent).toBe(
-			'Enter the 6-digit code we sent to ada@example.com.',
+			'Enter the 6-digit code we sent to your email.',
 		)
 	})
 
@@ -234,7 +233,7 @@ describe('SecondStep emailed code', () => {
 		await act(async () => button('Send a new code').click())
 
 		expect(host.querySelector('[role="status"]')?.textContent).toBe(
-			'Enter the new code we sent to ada@example.com.',
+			'Enter the new code we sent to your email.',
 		)
 	})
 
@@ -248,7 +247,7 @@ describe('SecondStep emailed code', () => {
 		expect(sends()).toHaveLength(2)
 
 		expect(host.querySelector('[role="status"]')?.textContent).toBe(
-			'Enter the new code we sent to ada@example.com.',
+			'Enter the new code we sent to your email.',
 		)
 	})
 

@@ -99,7 +99,6 @@ describe('Login', () => {
 		expect(page.props).toEqual({
 			secondStep: true,
 			methods: ['email', 'passkey', 'recovery_code'],
-			email: 'admin@example.com',
 		})
 	})
 })
@@ -119,7 +118,7 @@ describe('LoginPage with the second step', () => {
 	/** Renders the second step of an admin that also has a passkey. */
 	const renderStep = () =>
 		act(async () => {
-			render(<LoginPage secondStep methods={['email', 'passkey']} email="admin@example.com" />)
+			render(<LoginPage secondStep methods={['email', 'passkey']} />)
 		})
 
 	it('asks for the emailed code, starts no passkey check, and goes to / after the proof', async () => {

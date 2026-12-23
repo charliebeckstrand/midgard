@@ -46,13 +46,12 @@ export function SecondStepDialog() {
 	const [pending, setPending] = useState<SecondStepPending>()
 
 	useEffect(() => {
-		setSecondStepDialog(async (methods, email) => {
+		setSecondStepDialog(async (methods) => {
 			await loadPanel()
 
 			return new Promise<boolean>((resolve) => {
 				setPending({
 					methods,
-					email,
 					resolve: (verified) => {
 						setPending(undefined)
 
