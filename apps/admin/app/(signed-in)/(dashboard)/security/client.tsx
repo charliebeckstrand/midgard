@@ -75,7 +75,11 @@ export function SecurityClient({
 									<TableCell className="font-mono">{ban.ip}</TableCell>
 									<TableCell>{ban.reason}</TableCell>
 									<TableCell>
-										{ban.expires_at ? <DateTime value={ban.expires_at} /> : 'Permanent'}
+										{ban.expires_at ? (
+											<DateTime value={ban.expires_at} className="whitespace-nowrap" />
+										) : (
+											'Permanent'
+										)}
 									</TableCell>
 									<TableCell className="text-end">
 										<Button
@@ -137,7 +141,7 @@ export function SecurityClient({
 										</Badge>
 									</TableCell>
 									<TableCell>
-										<DateTime value={threat.created_at} />
+										<DateTime value={threat.created_at} className="whitespace-nowrap" />
 									</TableCell>
 									<TableCell className="text-end">
 										<Button
