@@ -5,6 +5,7 @@ import { PlacesApp } from '@/components/places-app'
 import { flags } from '@/flags'
 import { mimir } from '@/server/mimir'
 import { dayTexts } from '@/utilities/day-text'
+import { regionSeed } from '@/utilities/places-grouping'
 
 /**
  * The page reads the session, the places, the trips, and (while
@@ -42,6 +43,9 @@ export const instant = false
  * trip (`dayTexts`), so a reload paints the dates, and the browser does not
  * write them again at hydration.
  *
+ * It also finds the region of each record (`regionSeed`), so the browser does
+ * not find it again at hydration.
+ *
  * The page renders the app with no Suspense boundary. The route blocks, so
  * `useSearchParams` reads the address of the request, and the markup of the app
  * is in the document. A boundary streams its content in a hidden segment, and
@@ -65,7 +69,13 @@ export default async function Page() {
 
 	return (
 		<DayTextProvider texts={dayTexts(places, trips)}>
-			<PlacesApp user={user} places={seed(places)} trips={seed(trips)} visits={seed(visits)} />
+			<PlacesApp
+				user={user}
+				places={seed(places)}
+				trips={seed(trips)}
+				visits={seed(visits)}
+				regions={regionSeed(places, trips)}
+			/>
 		</DayTextProvider>
 	)
 }
