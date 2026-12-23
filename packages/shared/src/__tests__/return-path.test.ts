@@ -37,6 +37,7 @@ describe('returnPath', () => {
 	it.each([
 		'https://evil.example/',
 		'//evil.example',
+		'//[',
 		'/\\evil.example',
 		'/.//evil.example',
 		'\t//evil.example',
