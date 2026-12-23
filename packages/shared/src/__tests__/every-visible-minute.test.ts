@@ -1,14 +1,18 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { everyVisibleMinute } from '../refresh/every-visible-minute'
 
 const MINUTE = 60_000
+
+let stop = () => {}
 
 beforeEach(() => {
 	vi.useFakeTimers()
 })
 
 afterEach(() => {
+	stop()
+
 	vi.useRealTimers()
 })
 
@@ -17,9 +21,7 @@ function setup() {
 
 	const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
 
-	const stop = everyVisibleMinute(run)
-
-	onTestFinished(stop)
+	stop = everyVisibleMinute(run)
 
 	const show = (state: DocumentVisibilityState) => {
 		visibility.mockReturnValue(state)
@@ -27,7 +29,7 @@ function setup() {
 		document.dispatchEvent(new Event('visibilitychange'))
 	}
 
-	return { run, stop, show }
+	return { run, show }
 }
 
 describe('everyVisibleMinute', () => {
@@ -85,7 +87,7 @@ describe('everyVisibleMinute', () => {
 	})
 
 	it('stops', () => {
-		const { run, stop, show } = setup()
+		const { run, show } = setup()
 
 		stop()
 
