@@ -2,6 +2,7 @@ import { fireEvent } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { AppearanceProvider, AppearanceSettings } from '../../providers/appearance'
 import { renderUI, screen } from '../helpers'
+import '../setup/lazy-modules'
 
 const preload = vi.hoisted(() => vi.fn())
 

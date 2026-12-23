@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from 'auth'
 import { AppearanceProvider } from 'ui/providers/appearance'
 import { describe, expect, it, vi } from 'vitest'
@@ -118,5 +118,17 @@ describe('account menu in the sheet of a wide page', () => {
 
 		// A sheet that closes turns inert at once, and leaves after its exit.
 		expect(sheet).not.toHaveAttribute('inert')
+	})
+
+	it('closes the sheet on a press of the account link', async () => {
+		const sheet = await openSheet()
+
+		fireEvent.click(within(sheet).getByRole('button', { name: /admin@example\.com/ }))
+
+		fireEvent.click(await screen.findByRole('menuitem', { name: 'Account' }))
+
+		await waitFor(() =>
+			expect(screen.queryByRole('dialog', { name: 'Navigation' })).not.toBeInTheDocument(),
+		)
 	})
 })
