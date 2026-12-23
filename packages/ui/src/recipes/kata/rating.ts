@@ -108,7 +108,7 @@ const row = ['flex-wrap not-pointer-coarse:gap-y-2', dan.gap.touch.rating.x, dan
  * A set of five stars in the interactive form, which does not wrap. Thus a row
  * of ten stars breaks into two equal rows, and a row of five stars stays one
  * row. The set inherits the inline gap of the row, so a row that fits shows no
- * sets, and a gap in the `className` of the row reaches each star.
+ * sets. A gap in the `className` of the row thus reaches each star.
  */
 const five = [flex.inline, 'gap-x-[inherit]']
 
