@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { formatDateText } from '../../server/date-text'
 
 // A server writes the text of a date one time, in a set zone, so the browser
@@ -44,5 +44,24 @@ describe('formatDateText', () => {
 		expect(formatDateText('not a date', { timeZone: 'UTC' })).toBeNull()
 
 		expect(formatDateText(['2026-09-25', 'not a date'], { timeZone: 'UTC' })).toBeNull()
+	})
+
+	it('makes one formatter for the dates of one format and locale', () => {
+		const made = vi.spyOn(Intl, 'DateTimeFormat')
+
+		// No other test uses this zone, so no formatter is there yet.
+		const format = { dateStyle: 'medium', timeZone: 'Asia/Tokyo' } as const
+
+		const texts = ['2026-01-01', '2026-01-02'].map((day) => formatDateText(day, format)?.text)
+
+		expect(texts).toEqual(['Jan 1, 2026', 'Jan 2, 2026'])
+
+		expect(made).toHaveBeenCalledTimes(1)
+
+		expect(formatDateText('2026-01-01', format, 'es-MX')?.text).toBe('1 ene 2026')
+
+		expect(made).toHaveBeenCalledTimes(2)
+
+		made.mockRestore()
 	})
 })

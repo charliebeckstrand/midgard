@@ -1,4 +1,5 @@
 import { CATALOG_LOCALES, canonicalLocale } from '../primitives/intl/intl-language'
+import { getOrCompute } from '../utilities/get-or-compute'
 
 /**
  * An instant, or a span, its locale, and the text that a server wrote for it,
@@ -26,6 +27,12 @@ type DateValue = Date | string | number
 
 /** Options that name a time zone, because a server does not know the zone of the reader. */
 type ZonedDateOptions = Intl.DateTimeFormatOptions & { timeZone: string }
+
+/**
+ * The formatter of each locale and format. A page writes many dates in one
+ * format, and a new formatter takes more time than the text that it writes.
+ */
+const formatters = new Map<string, Intl.DateTimeFormat>()
 
 /** Whether `value` is a span: a pair of instants. */
 function isSpan(
@@ -75,7 +82,11 @@ export function formatDateText(
 		return null
 	}
 
-	const formatter = new Intl.DateTimeFormat(locale, format)
+	const formatter = getOrCompute(
+		formatters,
+		JSON.stringify([locale, format]),
+		() => new Intl.DateTimeFormat(locale, format),
+	)
 
 	const at = start.toISOString()
 
