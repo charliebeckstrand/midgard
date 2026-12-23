@@ -5,6 +5,7 @@ import type { UsState } from '../elections/us-states'
 import type { PartySlot } from '../types'
 import type { DrawerStep } from './elections-url'
 import { drawerHref } from './elections-url'
+import type { ListedElection } from './levels'
 import type { OfficeRaces, RaceEntry } from './results'
 import { entryKey, entryName, entryStep, matchesWords, searchWords } from './results'
 
@@ -136,7 +137,7 @@ export function searchGroups(races: readonly OfficeRaces[], query: string): Sear
 
 /** The races of each office of one election, for the search of every election. */
 export type ElectionRaces = {
-	election: Election
+	election: ListedElection
 	/** The races of each office, or none for an election with no results, such as one to come. */
 	races: readonly OfficeRaces[]
 }

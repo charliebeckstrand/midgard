@@ -36,6 +36,26 @@ afterEach(() => {
 })
 
 describe('nationalRace', () => {
+	it('keeps a national race for hours once each race is called at 99.9% reporting', async () => {
+		const regions = Object.entries(senate.region_results).map(([key, region]) => [
+			key,
+			{
+				...region,
+				percent_reporting: 99.9,
+				candidates: region.candidates.map((candidate, index) => ({
+					...candidate,
+					winner: index === 0,
+				})),
+			},
+		])
+
+		stubCivic(async () => Response.json({ ...senate, region_results: Object.fromEntries(regions) }))
+
+		await nationalRace(87528)
+
+		expect(cacheLife).toHaveBeenCalledExactlyOnceWith('hours')
+	})
+
 	it('reads a national race, and the cache keeps it while the count goes on', async () => {
 		stubCivic(async () => Response.json(senate))
 

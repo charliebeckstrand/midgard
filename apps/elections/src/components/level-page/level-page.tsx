@@ -1,8 +1,8 @@
 import type { Election } from '../../elections/registry'
-import { searchedElections } from '../../server/results'
+import { electionPath } from '../../elections/registry'
+import { listedElections } from '../../server/results'
 import { electionDays } from '../../utilities/levels'
 import type { Crumb } from '../../utilities/trail'
-import { listedElections } from '../../utilities/trail'
 import { CountryFlag } from '../country-flag'
 import { LevelView } from '../level-view'
 import { PageFrame } from '../page-frame'
@@ -27,21 +27,25 @@ export type LevelPageProps = {
  * page shows no results, so it has no footer.
  */
 export async function LevelPage({ crumbs, heading, elections }: LevelPageProps) {
-	const searched = await searchedElections(listedElections())
+	const listed = await listedElections()
+
+	const paths = new Set(elections.map(electionPath))
 
 	return (
 		<PageFrame
 			crumbs={crumbs}
 			search={
 				<RaceSearchProvider>
-					<RaceSearch elections={searched} />
+					<RaceSearch elections={listed} />
 				</RaceSearchProvider>
 			}
 		>
 			<h1 className="sr-only">{heading}</h1>
 
 			<LevelView
-				elections={elections}
+				elections={listed
+					.map(({ election }) => election)
+					.filter((election) => paths.has(electionPath(election)))}
 				flags={Object.fromEntries(
 					elections.map((election) => [
 						election.country,
