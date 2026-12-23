@@ -14,10 +14,9 @@ import { Flex } from 'ui/structure/flex'
 import { UserMenu } from '../user-menu'
 
 /**
- * The bar of a header: the trail and the settings, with the menu of the user
- * at the end. It stays at the top while the body under it scrolls
- * (`PageFrame`). The trail is `Schedule` alone with no `week`, and
- * `Schedule › Week N` with one, where `Schedule` goes back.
+ * The bar of a header: the trail on the left and the menu on the right. The
+ * trail is `Schedule` alone with no `week`, and `Schedule › Week N` with one,
+ * where `Schedule` goes back.
  */
 function HeaderBar({ week, menu }: { week?: ReactNode; menu: ReactNode }) {
 	return (
@@ -46,7 +45,6 @@ function HeaderBar({ week, menu }: { week?: ReactNode; menu: ReactNode }) {
 				</Breadcrumb>
 
 				<Flex align="center" gap="sm">
-					<AppearanceSettings />
 					{menu}
 				</Flex>
 			</Flex>
@@ -65,24 +63,37 @@ export function PicksHeader({ user, week }: PicksHeaderProps) {
 	return (
 		<HeaderBar
 			week={week === undefined ? undefined : <BreadcrumbLink current>{week}</BreadcrumbLink>}
-			menu={<UserMenu user={user} />}
+			menu={
+				<>
+					<AppearanceSettings />
+					<UserMenu user={user} />
+				</>
+			}
 		/>
 	)
 }
 
 /**
  * The header of a week while the week loads: `Schedule`, which goes back at
- * once, the settings, and placeholders for the week and the menu of the user.
+ * once, and placeholders for the week, the settings, and the menu of the user.
+ * The settings have a placeholder and not their button, because a dialog that
+ * opens here closes when the page comes in.
  */
 export function WeekHeaderSkeleton() {
 	return (
 		<HeaderBar
 			week={<Placeholder className="h-5 w-20" />}
 			menu={
-				// The box of the menu button, so the bar keeps its height.
-				<span className="flex size-9.5 shrink-0 items-center justify-center">
-					<Placeholder className="size-5 rounded-full" />
-				</span>
+				// The boxes of the two buttons, so the bar keeps its height and the marks keep their place.
+				<>
+					<span className="flex size-7.5 shrink-0 items-center justify-center">
+						<Placeholder className="size-5 rounded-full" />
+					</span>
+
+					<span className="flex size-9.5 shrink-0 items-center justify-center">
+						<Placeholder className="size-5 rounded-full" />
+					</span>
+				</>
 			}
 		/>
 	)
