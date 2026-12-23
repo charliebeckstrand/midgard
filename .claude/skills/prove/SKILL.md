@@ -102,9 +102,10 @@ The plan copies the edits into `<out>/state.json`, so a new set of edits takes a
 
 4.3 The baseline runs the direct test files of each file with `vitest run`, not `vitest related`, so a unit costs seconds for each edit.
 A direct test file imports the file, or imports a script file, such as a consumer or a test helper, that imports the file.
-The script finds them by the end of the import path, also in a file that git does not track yet.
-It follows one file between a test and the file.
-Give a test that reaches the file through two files, such as a barrel that re-exports another barrel, with `--tests`.
+The script finds them by the file that each import resolves to, also in a file that git does not track yet.
+It follows one consumer between a test and the file.
+A barrel that re-exports the file is not a consumer, so an import of the barrel is an import of the file.
+Give a test that reaches the file through two consumers with `--tests`.
 A file with no direct test file is `n/a`, and runs no test.
 
 4.4 The direct test files of §4.3 run with the `test` script, which leaves out each browser test file.
@@ -120,5 +121,6 @@ The caller judges if the edit is equivalent, or if the unit needs a test.
 4.6 The `workflow` skill runs this mode on the changed `ui` source before a pull request opens (`workflow` §1.4).
 The `Seed` workflow (`.github/workflows/seed.yml`) runs it again when the pull request opens.
 It runs each edit that survived again with `--browser direct`, and writes a comment on the pull request with each edit that survived.
+The comment lists apart each edit that the browser run did not get to, because a browser test can still catch it.
 `workflow` §1.5 gives the next step for each edit that survives.
 

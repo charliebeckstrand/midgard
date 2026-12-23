@@ -306,8 +306,8 @@ describe('the survivors of the Seed workflow', () => {
 		expect(edits).toEqual([])
 	})
 
-	// A failed browser run must not skip the report, which then gives the
-	// result of the direct tests for each survivor.
+	// A failed browser run must not skip the report, which then gives each
+	// survivor of the direct tests as an edit with no result.
 	it('runs the survivors with the direct browser tests, and reports when that run fails', () => {
 		expect(workflow).toMatch(
 			/^ {6}- id: playwright\n {8}if: steps\.survivors\.outputs\.written\n {8}continue-on-error: true\n/m,
@@ -397,12 +397,18 @@ describe('the report of the Seed workflow', () => {
 	}
 
 	it('writes a comment with each edit that survived, as a diff', () => {
-		const { comment, calls } = report([
-			edit('assertion', 'caught'),
-			edit('survived', 'With a equal to b, the branch runs.'),
-			edit('crash', 'crashed'),
-			edit(null, 'did not run'),
-		])
+		const survivor = edit('survived', 'With a equal to b, the branch runs.')
+
+		const { comment, calls } = report(
+			[
+				{ ...edit('assertion', 'caught'), find: 'caught' },
+				survivor,
+				{ ...edit('crash', 'crashed'), find: 'crashed' },
+				{ ...edit(null, 'did not run'), find: 'not run' },
+			],
+			[],
+			[survivor],
+		)
 
 		expect(comment).toContain('**Seeded bugs: 1 of 4 survived, 2 with no result**')
 
@@ -451,24 +457,28 @@ describe('the report of the Seed workflow', () => {
 			],
 		)
 
-		expect(comment).toContain('**Seeded bugs: 1 of 3 survived**')
+		expect(comment).toContain('**Seeded bugs: 0 of 3 survived, 1 with no result**')
 
 		expect(comment).not.toContain('caught by a browser test')
 
-		expect(comment).toContain('no browser result')
-
-		expect(comment).toContain(
-			'The browser run gave no result for 1 of these edits, so they keep the result of the direct tests.',
+		expect(comment).toMatch(
+			/the browser run gave no result for them.*\n\n<details>.*no browser result/,
 		)
 	})
 
-	it('counts each survivor with no browser result, also when the browser run did not start', () => {
-		const { comment } = report([edit('survived', 'not caught'), edit('assertion', 'caught')])
+	it('gives no result for a survivor of the direct tests when the browser run did not start', () => {
+		const { comment, calls } = report([edit('survived', 'not run'), edit('assertion', 'caught')])
 
-		expect(comment).toContain('The browser run gave no result for 1 of these edits')
+		expect(comment).toContain('**Seeded bugs: 0 of 2 survived, 1 with no result**')
+
+		expect(comment).toMatch(/the browser run gave no result for them.*\n\n<details>.*not run/)
+
+		expect(comment).not.toMatch(/A test caught each edit|ran again/)
+
+		expect(calls).toEqual([expect.stringMatching(/^pr comment 7 /)])
 	})
 
-	it('gives no count when the browser run gave each survivor a result', () => {
+	it('gives a survivor of the browser run as an edit that survived', () => {
 		const survivor = edit('survived', 'caught by a browser test')
 
 		const { comment } = report([survivor], [], [{ ...survivor, result: 'survived' }])
@@ -476,6 +486,8 @@ describe('the report of the Seed workflow', () => {
 		expect(comment).toContain(
 			'ran again with the direct browser tests of its file, if it has some.',
 		)
+
+		expect(comment).toContain('**Seeded bugs: 1 of 1 survived**')
 
 		expect(comment).not.toContain('gave no result')
 	})

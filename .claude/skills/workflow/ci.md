@@ -33,7 +33,9 @@ Do not keep a fix for a later push, because there can be no later push.
 ## 3. A comment of the Seed workflow
 
 3.1 The `Seed` workflow ([`seed.yml`](../../../.github/workflows/seed.yml)) runs the direct tests, and runs each edit that survives them again with the direct browser tests (`prove` §4.4).
-A browser test that reaches the unit through two files is not a direct test, so give it with `--tests` when it applies.
+A browser test that reaches the unit through two consumers is not a direct test, so give it with `--tests` when it applies.
+The comment lists apart each edit with no result from the browser run.
+Run these edits with `--browser direct` before you sort them.
 
 3.2 Sort the edits that still survive, and ask the person as [`SKILL.md`](SKILL.md) §1.5 says.
 
