@@ -1,6 +1,6 @@
 import { startRegistration } from '@simplewebauthn/browser'
 import { describe, expect, it, vi } from 'vitest'
-import { addPasskey } from '../../app/(signed-in)/account/account-api'
+import { addPasskey, setEmailCodes } from '../../app/(signed-in)/account/account-api'
 
 vi.mock('@simplewebauthn/browser', () => ({ startRegistration: vi.fn() }))
 
@@ -27,5 +27,24 @@ describe('addPasskey', () => {
 		await expect(addPasskey()).rejects.toThrow('Sign in again.')
 
 		expect(startRegistration).not.toHaveBeenCalled()
+	})
+})
+
+describe('setEmailCodes', () => {
+	it.each([
+		[true, 'PUT'],
+		[false, 'DELETE'],
+	])('sends %s as %s', async (on, method) => {
+		const fetch = vi.fn(async (_request: Request) => new Response(null, { status: 204 }))
+
+		vi.stubGlobal('fetch', fetch)
+
+		await setEmailCodes(on)
+
+		const request = fetch.mock.calls[0]?.[0]
+
+		expect(request?.method).toBe(method)
+
+		expect(new URL(request?.url ?? '').pathname).toBe('/auth/mfa/email')
 	})
 })

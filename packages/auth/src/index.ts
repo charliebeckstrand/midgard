@@ -8,9 +8,12 @@ export {
 	requireGateway,
 } from './fetch'
 export {
+	type Factors,
 	type Role,
 	type Session,
 	type User,
+	getFactors,
+	getPendingSession,
 	getSession,
 	requireAdmin,
 	requireSession,

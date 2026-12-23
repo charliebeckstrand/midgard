@@ -16,6 +16,7 @@ import {
 	generateRecoveryCodes,
 	removePasskey,
 	removeTotp,
+	setEmailCodes,
 	startTotpSetup,
 	unlinkIdentity,
 } from './account-api'
@@ -119,6 +120,17 @@ export function useRemoveTotp() {
 	return useMutation({
 		meta: { inlineError: true },
 		mutationFn: removeTotp,
+		onSuccess: () => client.invalidateQueries({ queryKey: accountKeys.factors }),
+	})
+}
+
+/** Turns the emailed codes on or off, and refetches the factors. */
+export function useSetEmailCodes() {
+	const client = useQueryClient()
+
+	return useMutation({
+		meta: { inlineError: true },
+		mutationFn: setEmailCodes,
 		onSuccess: () => client.invalidateQueries({ queryKey: accountKeys.factors }),
 	})
 }

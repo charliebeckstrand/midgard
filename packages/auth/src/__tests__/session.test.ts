@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BIFROST_URL } from '../env'
 import { GatewayError } from '../fetch'
-import { getSession, requireAdmin, requireSession } from '../session'
+import { getFactors, getPendingSession, getSession, requireAdmin, requireSession } from '../session'
 import { stubGateway } from './helpers/stub-gateway'
 
 const { cookies, headers } = vi.hoisted(() => ({ cookies: vi.fn(), headers: vi.fn() }))
@@ -23,6 +23,7 @@ const session = {
 	created_at: '2026-09-26T00:00:00Z',
 	expires_at: '2026-10-26T00:00:00Z',
 	two_step: false,
+	pending: false,
 	user,
 }
 
@@ -120,6 +121,40 @@ describe('getSession', () => {
 		await expect(getSession()).rejects.toBe(signal)
 
 		expect(error).not.toHaveBeenCalled()
+	})
+})
+
+describe('a session that waits for its second step', () => {
+	const waiting = { ...session, pending: true }
+
+	it('is not the current session, and shows as the pending one', async () => {
+		stubGateway(200, waiting)
+
+		await expect(getSession()).resolves.toBeUndefined()
+
+		await expect(getPendingSession()).resolves.toEqual(waiting)
+	})
+
+	it('goes to /login from a page of a signed-in user', async () => {
+		stubGateway(200, waiting)
+
+		expect(await readRedirect(requireSession())).toBe('/login')
+	})
+
+	it('gives the factors for the second step', async () => {
+		const factors = { enabled: true, email: true, passkeys: 0, totp: false, recovery_codes: 0 }
+
+		stubGateway(200, factors)
+
+		await expect(getFactors()).resolves.toEqual(factors)
+	})
+})
+
+describe('getPendingSession', () => {
+	it('gives nothing for a session that does not wait', async () => {
+		stubGateway(200, session)
+
+		await expect(getPendingSession()).resolves.toBeUndefined()
 	})
 })
 

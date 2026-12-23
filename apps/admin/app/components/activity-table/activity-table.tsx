@@ -29,6 +29,8 @@ const actionLabels: Record<string, string> = {
 	passkey_removed: 'Removed a passkey',
 	authenticator_added: 'Added an authenticator app',
 	authenticator_removed: 'Removed the authenticator app',
+	email_codes_on: 'Turned on email codes',
+	email_codes_off: 'Turned off email codes',
 	recovery_codes_created: 'Made new recovery codes',
 	deactivated: 'Deactivated by an admin',
 	reactivated: 'Reactivated by an admin',

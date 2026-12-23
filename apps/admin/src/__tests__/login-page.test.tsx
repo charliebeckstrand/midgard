@@ -1,17 +1,25 @@
 import { startAuthentication } from '@simplewebauthn/browser'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { Session } from 'auth'
-import { getSession, requireGateway } from 'auth'
+import { getPendingSession, getSession } from 'auth'
 import type { ReactElement } from 'react'
 import { LoginPage } from 'shared/auth'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Login from '../../app/login/page'
 
+const factors = vi.hoisted(() => ({
+	enabled: true,
+	email: true,
+	passkeys: 1,
+	totp: false,
+	recovery_codes: 0,
+}))
+
 vi.mock('auth', () => ({
-	bifrost: { GET: vi.fn() },
+	getPendingSession: vi.fn(async () => undefined),
+	getFactors: vi.fn(async () => factors),
 	getSession: vi.fn(),
 	getSignInProviders: vi.fn(async () => ['github']),
-	requireGateway: vi.fn(),
 }))
 
 const router = vi.hoisted(() => ({ refresh: vi.fn() }))
@@ -101,20 +109,18 @@ describe('Login', () => {
 
 	it('asks an admin without the second step for it', async () => {
 		vi.mocked(getSession).mockResolvedValue(session(['admin'], false))
-		vi.mocked(requireGateway).mockResolvedValue({
-			enabled: true,
-			email: true,
-			passkeys: 1,
-			totp: false,
-			recovery_codes: 8,
-		})
 
 		const page = (await Login()) as ReactElement<Record<string, unknown>>
 
-		expect(page.props).toEqual({
-			secondStep: true,
-			methods: ['email', 'passkey', 'recovery_code'],
-		})
+		expect(page.props).toEqual({ secondStep: true, factors })
+	})
+
+	it('asks a user that turned on emailed codes for the second step', async () => {
+		vi.mocked(getPendingSession).mockResolvedValueOnce(session(['user'], false))
+
+		const page = (await Login()) as ReactElement<Record<string, unknown>>
+
+		expect(page.props).toEqual({ secondStep: true, factors })
 	})
 })
 
@@ -133,7 +139,7 @@ describe('LoginPage with the second step', () => {
 	/** Renders the second step of an admin that also has a passkey. */
 	const renderStep = () =>
 		act(async () => {
-			render(<LoginPage secondStep methods={['email', 'passkey']} />)
+			render(<LoginPage factors={factors} />)
 		})
 
 	it('asks for the emailed code, starts no passkey check, and goes to / after the proof', async () => {
@@ -198,7 +204,7 @@ describe('LoginPage with the second step', () => {
 	})
 })
 
-describe('LoginPage with no second step', () => {
+describe('LoginPage without `secondStep`', () => {
 	beforeEach(() => {
 		vi.stubGlobal(
 			'fetch',
@@ -216,6 +222,20 @@ describe('LoginPage with no second step', () => {
 		await vi.waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/week/3'))
 	})
 
+	it('refreshes for a session that waits for its second step', async () => {
+		const replace = visit('/login')
+
+		vi.mocked(fetch).mockResolvedValue(Response.json({ two_step: false, pending: true }))
+
+		render(<LoginPage />)
+
+		submitPassword()
+
+		await vi.waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1))
+
+		expect(replace).not.toHaveBeenCalled()
+	})
+
 	it('goes to the page that needed the sign-in after a passkey', async () => {
 		const replace = visit('/login?next=%2Fweek%2F3')
 
@@ -226,6 +246,22 @@ describe('LoginPage with no second step', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Sign in with a passkey' }))
 
 		await vi.waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/week/3'))
+	})
+})
+
+describe('LoginPage with a provider', () => {
+	it('comes back to /login, where the page selects the next step', () => {
+		const assign = vi.fn()
+
+		vi.stubGlobal('location', Object.assign(new URL('/login', window.location.origin), { assign }))
+
+		render(<LoginPage providers={['github']} />)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Continue with GitHub' }))
+
+		const url = new URL(assign.mock.calls[0]?.[0], 'https://x')
+
+		expect(url.searchParams.get('return_to')).toBe('/login')
 	})
 })
 

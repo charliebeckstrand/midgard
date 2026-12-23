@@ -1,6 +1,6 @@
-import { bifrost, getSession, getSignInProviders, requireGateway } from 'auth'
+import { getFactors, getPendingSession, getSession, getSignInProviders } from 'auth'
 import { redirect } from 'next/navigation'
-import { LoginPage, secondFactorMethods } from 'shared/auth'
+import { LoginPage } from 'shared/auth'
 
 export { loginMetadata as metadata } from 'shared/auth'
 
@@ -22,11 +22,14 @@ export const instant = false
  * session without the second step gets its form. `requireAdmin` also sends
  * such a session here, for example after a GitHub sign-in.
  *
- * A signed-in user that is not an admin goes to `/account`. An admin session
+ * A user that turned on emailed codes also gives the second step here. Each
+ * other signed-in user that is not an admin goes to `/account`. An admin session
  * that passed the second step goes to `/`. An admin always has the emailed
  * code, so each admin can give the second step here.
  */
 export default async function Login() {
+	if (await getPendingSession()) return <LoginPage secondStep factors={await getFactors()} />
+
 	const session = await getSession()
 
 	if (!session) {
@@ -44,7 +47,5 @@ export default async function Login() {
 
 	if (session.two_step) redirect('/')
 
-	const factors = await requireGateway('/auth/mfa', () => bifrost.GET('/auth/mfa'))
-
-	return <LoginPage secondStep methods={factors && secondFactorMethods(factors)} />
+	return <LoginPage secondStep factors={await getFactors()} />
 }

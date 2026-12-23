@@ -45,6 +45,15 @@ export function setSecondStepDialog(open: OpenDialog | undefined): void {
 	openDialog = open
 }
 
+/**
+ * Whether a mounted `SecondStepDialog` can ask for the second step on the page.
+ *
+ * @internal
+ */
+export function hasSecondStepDialog(): boolean {
+	return openDialog !== undefined
+}
+
 // The check in progress, which calls at the same time share.
 let pending: Promise<boolean> | undefined
 

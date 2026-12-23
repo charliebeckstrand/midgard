@@ -2,6 +2,7 @@ import type { MutationOptions, QueryClient } from '@tanstack/react-query'
 import { MutationObserver, QueryObserver } from '@tanstack/react-query'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { RequestError } from '../auth/request-error'
+import { setSecondStepDialog } from '../auth/second-step-request'
 import { createAppQueryClient, latestError } from '../providers/query-client'
 
 // Builds the client of an app, with a spy for the toasts and a spy for the page location.
@@ -74,6 +75,35 @@ describe('createAppQueryClient', () => {
 		})
 
 		expect(toast).not.toHaveBeenCalled()
+	})
+
+	describe('a session that waits for its second step', () => {
+		const refusal = () =>
+			Promise.reject(new RequestError('Confirm that it is you', 403, 'second_step_required'))
+
+		it('goes to the sign-in page, with no toast', async () => {
+			const { toast, assign, run } = setup()
+
+			await run({ mutationFn: refusal })
+
+			expect(assign).toHaveBeenCalledExactlyOnceWith('/login?next=%2Fweek%2F3%3Fpredict%3D1')
+
+			expect(toast).not.toHaveBeenCalled()
+		})
+
+		it('stays on a page whose dialog asked for the step', async () => {
+			const { toast, assign, run } = setup()
+
+			setSecondStepDialog(async () => false)
+
+			onTestFinished(() => setSecondStepDialog(undefined))
+
+			await run({ mutationFn: refusal })
+
+			expect(assign).not.toHaveBeenCalled()
+
+			expect(toast).toHaveBeenCalledOnce()
+		})
 	})
 
 	it('sends an ended session to the sign-in page from a mutation, with no toast', async () => {

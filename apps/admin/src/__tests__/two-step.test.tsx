@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { Activity } from 'react'
 import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it, vi } from 'vitest'
@@ -7,6 +7,7 @@ import type { Factors } from '../../app/(signed-in)/account/account-api'
 import {
 	confirmTotp,
 	generateRecoveryCodes,
+	setEmailCodes,
 	startTotpSetup,
 } from '../../app/(signed-in)/account/account-api'
 import { TwoStep } from '../../app/(signed-in)/account/two-step'
@@ -15,6 +16,7 @@ vi.mock('../../app/(signed-in)/account/account-api', () => ({
 	confirmTotp: vi.fn(async () => undefined),
 	generateRecoveryCodes: vi.fn(),
 	removeTotp: vi.fn(),
+	setEmailCodes: vi.fn(async () => undefined),
 	startTotpSetup: vi.fn(async () => ({ secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/test' })),
 }))
 
@@ -24,14 +26,14 @@ function factors(overrides: Partial<Factors>): Factors {
 }
 
 /** Renders the card with the providers of the signed-in pages. */
-function renderTwoStep(value: Factors) {
+function renderTwoStep(value: Factors, admin = false) {
 	const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
 
 	const card = (value: Factors, mode: 'visible' | 'hidden' = 'visible') => (
 		<QueryClientProvider client={client}>
 			<UIProvider>
 				<Activity mode={mode}>
-					<TwoStep factors={value} admin={false}>
+					<TwoStep factors={value} admin={admin}>
 						{null}
 					</TwoStep>
 				</Activity>
@@ -57,6 +59,36 @@ describe('TwoStep', () => {
 		renderTwoStep(factors({ enabled: true, email: true }))
 
 		expect(screen.getByText(/After your password, we email you a code/)).toBeInTheDocument()
+	})
+
+	it('turns on the emailed codes of a user', async () => {
+		renderTwoStep(factors({}))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Turn on' }))
+
+		await vi.waitFor(() => expect(vi.mocked(setEmailCodes).mock.calls[0]?.[0]).toBe(true))
+	})
+
+	it('turns off the emailed codes only after the user confirms', async () => {
+		renderTwoStep(factors({ enabled: true, email: true }))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Turn off' }))
+
+		const dialog = await screen.findByRole('alertdialog')
+
+		expect(setEmailCodes).not.toHaveBeenCalled()
+
+		fireEvent.click(within(dialog).getByRole('button', { name: 'Turn off' }))
+
+		await vi.waitFor(() => expect(vi.mocked(setEmailCodes).mock.calls[0]?.[0]).toBe(false))
+	})
+
+	it('gives an admin no switch for the emailed codes', () => {
+		renderTwoStep(factors({ enabled: true, email: true }), true)
+
+		expect(screen.queryByText('Email codes')).not.toBeInTheDocument()
+
+		expect(screen.queryByRole('button', { name: 'Turn off' })).not.toBeInTheDocument()
 	})
 
 	it('does not turn on the authenticator app when the user cancels the setup', async () => {
