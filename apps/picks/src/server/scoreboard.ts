@@ -44,7 +44,9 @@ export function inPlay(games: Game[], now: number): boolean {
 	return games.some(
 		(game) =>
 			game.state === 'live' ||
-			(game.state === 'scheduled' && Date.parse(game.kickoff) - now < HOUR),
+			(game.state === 'scheduled' &&
+				game.kickoff !== null &&
+				Date.parse(game.kickoff) - now < HOUR),
 	)
 }
 

@@ -4,6 +4,8 @@ import { game, team } from './fixtures'
 
 const KICKOFF = Date.parse('2026-09-10T00:20Z')
 
+const LATER = Date.parse('2026-09-14T17:00Z')
+
 const before = KICKOFF - 1
 
 const after = KICKOFF + 1
@@ -17,6 +19,12 @@ describe('isLocked', () => {
 		expect(isLocked(open, before)).toBe(false)
 
 		expect(isLocked(open, KICKOFF)).toBe(true)
+	})
+
+	it('locks a game with no kickoff time only by its state', () => {
+		expect(isLocked(game({ kickoff: null }), after)).toBe(false)
+
+		expect(isLocked(game({ kickoff: null, state: 'live' }), before)).toBe(true)
 	})
 
 	it('locks a game that is in play', () => {
@@ -47,8 +55,8 @@ describe('nextLock', () => {
 		expect(nextLock([game({ state: 'postponed' }), later], before)).toBe(later.kickoff)
 	})
 
-	it('is null when every game is locked', () => {
-		expect(nextLock([open], after)).toBeNull()
+	it('is null when every game is locked or has no kickoff time', () => {
+		expect(nextLock([open, game({ kickoff: null })], after)).toBeNull()
 	})
 })
 
@@ -56,7 +64,7 @@ describe('weekClosed', () => {
 	it('holds once every game of the week is locked', () => {
 		expect(weekClosed([open, later], after)).toBe(false)
 
-		expect(weekClosed([open, later], Date.parse(later.kickoff))).toBe(true)
+		expect(weekClosed([open, later], LATER)).toBe(true)
 	})
 })
 

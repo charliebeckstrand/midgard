@@ -57,7 +57,7 @@ describe('PUT /api/predictions/{season}/{week}', () => {
 
 	// A sheet that opened before the last kickoff can save after it.
 	it('refuses a week whose games are all locked, and sends no write', async () => {
-		vi.spyOn(Date, 'now').mockReturnValue(Date.parse(last.kickoff))
+		vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-09-14T17:00Z'))
 
 		const response = await put({ g2: last.home.id })
 

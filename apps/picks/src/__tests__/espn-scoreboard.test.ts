@@ -117,6 +117,17 @@ describe('readGames', () => {
 		])
 	})
 
+	it('gives no kickoff while the league has not set the time, where the feed gives midnight', () => {
+		const body = event('pre')
+
+		const unset = { ...body, competitions: [{ ...body.competitions[0], timeValid: false }] }
+
+		expect(readGames({ events: [unset, body] }).map((game) => game.kickoff)).toEqual([
+			null,
+			'2026-09-10T00:20Z',
+		])
+	})
+
 	it('skips an event that does not match the shape', () => {
 		expect(readGames({ events: [{ id: '402' }, event('pre')] })).toHaveLength(1)
 	})
