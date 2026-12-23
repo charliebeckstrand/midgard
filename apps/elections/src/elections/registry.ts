@@ -31,9 +31,6 @@ export type Contest = {
 	majority?: number
 }
 
-/** Whether the votes of an election are being counted, are still to come, or are in. */
-export type ElectionStatus = 'live' | 'upcoming' | 'past'
-
 /** One election, such as the 2026 midterms of the US. */
 export type Election = {
 	year: number
@@ -46,7 +43,6 @@ export type Election = {
 	name: string
 	/** The election day, as an ISO date. */
 	date: string
-	status: ElectionStatus
 	/** The offices, in the order of the office switch. */
 	contests: readonly Contest[]
 }
@@ -60,7 +56,6 @@ export const ELECTIONS: readonly Election[] = [
 		slug: 'midterms',
 		name: 'Midterms',
 		date: '2026-11-03',
-		status: 'live',
 		contests: [
 			{
 				slug: 'senate',

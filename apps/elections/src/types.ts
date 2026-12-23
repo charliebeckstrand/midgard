@@ -29,6 +29,12 @@ export type CountyResult = {
 	name: string
 	/** The percent of the expected vote that is in, from 0 to 100. */
 	reporting: number
+	/**
+	 * The count of the county ended: its vote is fully in, or its race is fully
+	 * in and called. civicAPI leaves many counties of an ended race at a lower
+	 * percent reporting.
+	 */
+	counted: boolean
 	/** The candidates, most votes first. */
 	candidates: Candidate[]
 }

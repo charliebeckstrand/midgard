@@ -23,8 +23,12 @@ import { Form, FormSubmit } from 'ui/modules/form'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
-import type { Election } from '../../elections/registry'
-import type { ElectionDays, LevelFilterOptions, LevelFilterValue } from '../../utilities/levels'
+import type {
+	ElectionDays,
+	LevelFilterOptions,
+	LevelFilterValue,
+	ListedElection,
+} from '../../utilities/levels'
 import {
 	NO_FILTER,
 	activeFilters,
@@ -51,7 +55,7 @@ function ListView({
 	flags,
 	days,
 }: {
-	elections: readonly Election[]
+	elections: readonly ListedElection[]
 	flags: CountryFlags
 	days: ElectionDays
 }) {
@@ -75,7 +79,7 @@ function CalendarView({
 	flags,
 	days,
 }: {
-	elections: readonly Election[]
+	elections: readonly ListedElection[]
 	flags: CountryFlags
 	days: ElectionDays
 }) {
@@ -218,7 +222,7 @@ export function LevelView({
 	flags,
 	days,
 }: {
-	elections: readonly Election[]
+	elections: readonly ListedElection[]
 	/** The flag of each country of the elections, which the server renders. */
 	flags: CountryFlags
 	/** The text of each election day, which the server writes (`electionDays`). */

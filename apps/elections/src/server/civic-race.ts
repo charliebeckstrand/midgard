@@ -10,6 +10,7 @@ import type {
 	Race,
 	RegionRace,
 } from '../types'
+import { isCounting, isFullyIn } from '../utilities/race-math'
 
 /**
  * The reader of civicAPI answers. It reads each field the screens need into the
@@ -219,6 +220,7 @@ function mergeCounty(a: CountyResult, b: CountyResult): CountyResult {
 	return {
 		...a,
 		reporting,
+		counted: a.counted && b.counted,
 		candidates: [...votes.values()]
 			.map((candidate) => ({
 				...candidate,
@@ -264,12 +266,15 @@ function readCountyFips(
  * that a county row already holds, so the reader leaves it out. Such a part is
  * a town, a township, a planning region, a state house district, or the
  * overseas votes.
+ *
+ * @param ended - The count of the race ended, so the count of each county did too.
  */
 function readCounties(
 	value: unknown,
 	path: string,
 	stateFips: string,
 	names: CountyNames,
+	ended: boolean,
 ): CountyResult[] {
 	const rows = record(value, path)
 
@@ -288,10 +293,13 @@ function readCounties(
 
 		const merged = MERGED[fips]
 
+		const reporting = count(row.percent_reporting, `${at}.percent_reporting`)
+
 		const county: CountyResult = {
 			fips: merged?.fips ?? fips,
 			name: merged?.name ?? name,
-			reporting: count(row.percent_reporting, `${at}.percent_reporting`),
+			reporting,
+			counted: ended || isFullyIn(reporting),
 			candidates: readCandidates(row.candidates, `${at}.candidates`),
 		}
 
@@ -321,17 +329,23 @@ export function readRace(id: number, value: unknown, stateFips: string, names: C
 
 	if (state === undefined) throw new Error(`No state of the US has the FIPS code ${stateFips}.`)
 
+	const reporting = count(raw.percent_reporting, 'race.percent_reporting')
+
+	const candidates = readCandidates(raw.candidates, 'race.candidates')
+
+	const ended = !isCounting([{ reporting, candidates }])
+
 	return {
 		id,
 		name,
 		region: text(raw.province, 'race.province').toLowerCase(),
 		special: /\bspecial\b/i.test(name),
-		reporting: count(raw.percent_reporting, 'race.percent_reporting'),
+		reporting,
 		updated: text(raw.last_updated, 'race.last_updated'),
 		pollsClose: raceTime(raw.polls_close, state.zone),
 		calledAt: raceTime(raw.called_at, state.zone),
-		candidates: readCandidates(raw.candidates, 'race.candidates'),
-		counties: readCounties(raw.region_results, 'race.region_results', stateFips, names),
+		candidates,
+		counties: readCounties(raw.region_results, 'race.region_results', stateFips, names, ended),
 	}
 }
 

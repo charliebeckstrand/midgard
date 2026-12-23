@@ -1,7 +1,7 @@
 import { cacheLife } from 'next/cache'
 import { stateOfKey } from '../elections/us-states'
 import type { Candidate, NationalRace, Race } from '../types'
-import { isCalled } from '../utilities/race-math'
+import { isCounting } from '../utilities/race-math'
 import { fetchRace } from './civic'
 import { readNationalRace, readRace } from './civic-race'
 import { atlasCountyNames } from './county-names'
@@ -15,9 +15,7 @@ import { applyRunoffs } from './runoffs'
 function countLife(
 	races: readonly { reporting: number; candidates: readonly Candidate[] }[],
 ): void {
-	const counting = races.some((race) => race.reporting < 100 || !isCalled(race.candidates))
-
-	cacheLife(counting ? 'minutes' : 'hours')
+	cacheLife(isCounting(races) ? 'minutes' : 'hours')
 }
 
 /** A read of the cache of a race: the parsed race, or the message of a failure of civicAPI. */

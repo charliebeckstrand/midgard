@@ -167,6 +167,64 @@ describe('readRace', () => {
 		expect(race.counties.every((county) => /^02\d{3}$/.test(county.fips))).toBe(true)
 	})
 
+	it('ends the count of each county once its race is called at 99.9% reporting', () => {
+		/** The parts of Valdez-Cordova are at 59.7% and 99%, so only the race ends their count. */
+		const counted = (reporting: number, winner: boolean) => {
+			const candidates = akSenate.candidates.map((candidate, index) => ({
+				...candidate,
+				winner: winner && index === 0,
+			}))
+
+			const raw = { ...akSenate, percent_reporting: reporting, candidates }
+
+			return readRace(86916, raw, '02', atlasCountyNames).counties.find(
+				(county) => county.fips === '02261',
+			)?.counted
+		}
+
+		expect(counted(99.9, true)).toBe(true)
+
+		expect(counted(99.8, true)).toBe(false)
+
+		expect(counted(99.9, false)).toBe(false)
+	})
+
+	it('ends the count of a county at 99.9% reporting while its race goes on', () => {
+		const counted = (reporting: number) => {
+			const appling = { ...gaSenate.region_results.appling, percent_reporting: reporting }
+
+			const raw = { ...gaSenate, percent_reporting: 50, region_results: { appling } }
+
+			return readRace(87087, raw, '13', atlasCountyNames).counties.map((county) => county.counted)
+		}
+
+		expect(counted(99.9)).toEqual([true])
+
+		expect(counted(99.8)).toEqual([false])
+	})
+
+	it('ends the count of a merged county once the count of each part ended', () => {
+		const rows = akSenate.region_results
+
+		const counted = (chugach: number, copperRiver: number) => {
+			const raw = {
+				...akSenate,
+				region_results: {
+					chugach: { ...rows.chugach_census_area, percent_reporting: chugach },
+					copper: { ...rows.copper_river_census_area, percent_reporting: copperRiver },
+				},
+			}
+
+			return readRace(86916, raw, '02', atlasCountyNames).counties.map((county) => county.counted)
+		}
+
+		expect(counted(99.9, 99.9)).toEqual([true])
+
+		expect(counted(99.9, 60)).toEqual([false])
+
+		expect(counted(60, 99.9)).toEqual([false])
+	})
+
 	it('uses the county rows of Connecticut and leaves out its towns and planning regions', () => {
 		const race = readRace(87026, ctGovernor, '09', atlasCountyNames)
 

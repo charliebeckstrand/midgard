@@ -1,21 +1,30 @@
 import { describe, expect, it } from 'vitest'
-import type { Election } from '../elections/registry'
-import { findElection } from '../elections/registry'
+import { findContest, findElection } from '../elections/registry'
+import { readNationalRace } from '../server/civic-race'
+import type { ListedElection } from '../utilities/levels'
 import {
 	NO_FILTER,
 	activeFilters,
 	electionDays,
+	electionStatus,
 	filterElections,
 	levelFilterOptions,
 	openingDay,
 	statusGroups,
 } from '../utilities/levels'
+import { readEntries } from '../utilities/results'
+import senate from './fixtures/senate.json'
 
-const midterms = findElection('2026', 'us', 'midterms')
+const registered = findElection('2026', 'us', 'midterms')
 
-if (midterms === undefined) throw new Error('The registry has no 2026 midterms.')
+const contest = registered && findContest(registered, 'senate')
 
-const election = (patch: Partial<Election>): Election => ({ ...midterms, ...patch })
+if (registered === undefined || contest === undefined)
+	throw new Error('The registry has no 2026 midterms.')
+
+const midterms: ListedElection = { ...registered, status: 'live' }
+
+const election = (patch: Partial<ListedElection>): ListedElection => ({ ...midterms, ...patch })
 
 const general2028 = election({
 	year: 2028,
@@ -92,6 +101,33 @@ describe('the level pages', () => {
 		expect(openingDay([general2024, general2020])).toBe('2024-11-05')
 
 		expect(openingDay([])).toBeNull()
+	})
+
+	it('gives an election the status of its count', () => {
+		const [first] = readEntries(contest, readNationalRace(87528, senate))
+
+		const [leader] = first?.candidates ?? []
+
+		if (first === undefined || leader === undefined) throw new Error('The fixture has no race.')
+
+		const race = (reporting: number, votes: number, winner: boolean) => ({
+			...first,
+			reporting,
+			candidates: [{ ...leader, votes, winner }],
+		})
+
+		const status = (...entries: ReturnType<typeof race>[]) => electionStatus([{ contest, entries }])
+
+		expect(electionStatus([])).toBe('upcoming')
+
+		expect(status(race(0, 0, false))).toBe('upcoming')
+
+		expect(status(race(99.9, 900, true), race(0, 0, false))).toBe('live')
+
+		expect(status(race(99.9, 900, true), race(99.9, 900, false))).toBe('live')
+
+		// civicAPI ends a count at 99.9, and never at 100.
+		expect(status(race(99.9, 900, true), race(99.9, 800, true))).toBe('past')
 	})
 
 	it('writes the text of each election day on the server, by its ISO date', () => {
