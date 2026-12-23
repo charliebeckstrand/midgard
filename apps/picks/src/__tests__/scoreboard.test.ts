@@ -75,6 +75,20 @@ describe('getWeekGames', () => {
 	})
 })
 
+describe('a read of the scoreboard', () => {
+	it('fails after a time limit, so a feed that hangs does not hold the page', async () => {
+		const timeout = vi.spyOn(AbortSignal, 'timeout')
+
+		const fetch = vi.fn(async (_url: string, _init?: RequestInit) => Response.json({}))
+
+		vi.stubGlobal('fetch', fetch)
+
+		await readWeekAt([], Date.parse(KICKOFF))
+
+		expect(fetch.mock.calls[0]?.[1]?.signal).toBe(timeout.mock.results[0]?.value)
+	})
+})
+
 describe('inPlay', () => {
 	const kickoff = Date.parse(KICKOFF)
 
