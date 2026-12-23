@@ -6,8 +6,19 @@ import { checkBuild, readDocumentBuild } from './build'
 import { everyVisibleMinute } from './every-visible-minute'
 import { useNewBuild } from './use-new-build'
 
+type LiveRefreshProps = {
+	/** The data of the page is live now. */
+	live: boolean
+	/**
+	 * The time that the data goes live, in milliseconds since the epoch, for a
+	 * page that opens before it. The first refresh after it renders `live`.
+	 */
+	startsAt?: number
+}
+
 /**
- * Renders the page again on the server each minute while `live` holds, so live
+ * Renders the page again on the server each minute while `live` holds, or after
+ * `startsAt`, so live
  * data moves without a reload, such as the scores of a week in play in picks. The
  * server caches of live data hold one minute. A hidden tab skips the refresh,
  * and a tab that comes back after a minute or more refreshes at once.
@@ -22,7 +33,7 @@ import { useNewBuild } from './use-new-build'
  * An app that renders this component must serve `GET` of `shared/refresh/build`
  * at `/api/build`.
  */
-export function LiveRefresh({ live }: { live: boolean }) {
+export function LiveRefresh({ live, startsAt }: LiveRefreshProps) {
 	const router = useRouter()
 
 	const newBuild = useNewBuild()
@@ -33,11 +44,15 @@ export function LiveRefresh({ live }: { live: boolean }) {
 	}, [])
 
 	useEffect(() => {
-		if (!live || newBuild) return
+		const start = live ? 0 : startsAt
+
+		if (start === undefined || newBuild) return
 
 		let active = true
 
 		const stop = everyVisibleMinute(async () => {
+			if (Date.now() < start) return
+
 			if ((await checkBuild()) === 'same' && active) router.refresh()
 		})
 
@@ -46,7 +61,7 @@ export function LiveRefresh({ live }: { live: boolean }) {
 
 			stop()
 		}
-	}, [live, newBuild, router])
+	}, [live, startsAt, newBuild, router])
 
 	return null
 }

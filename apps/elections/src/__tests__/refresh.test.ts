@@ -154,6 +154,22 @@ describe('LiveRefresh', () => {
 		expect(fetch).toHaveBeenCalledTimes(reads + 1)
 	})
 
+	it('starts at `startsAt` on a page that opened before it', async () => {
+		serve('build-a')
+
+		const { LiveRefresh } = await load()
+
+		render(createElement(LiveRefresh, { live: false, startsAt: Date.now() + 90_000 }))
+
+		await minute()
+
+		expect(refresh).not.toHaveBeenCalled()
+
+		await minute()
+
+		expect(refresh).toHaveBeenCalledTimes(1)
+	})
+
 	it('does not refresh while `live` is off', async () => {
 		serve('build-a')
 

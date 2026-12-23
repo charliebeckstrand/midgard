@@ -17,7 +17,7 @@ vi.mock('../server/espn-scoreboard', async (importActual) => ({
 	readGames,
 }))
 
-const { getWeekGames, inPlay } = await import('../server/scoreboard')
+const { getWeekGames, inPlay, playStart } = await import('../server/scoreboard')
 
 const KICKOFF = '2026-09-13T17:00Z'
 
@@ -86,5 +86,21 @@ describe('inPlay', () => {
 		expect(inPlay([game({ kickoff: KICKOFF })], kickoff - 61 * MINUTE)).toBe(false)
 
 		expect(inPlay([game({ state: 'final' })], kickoff)).toBe(false)
+	})
+})
+
+describe('playStart', () => {
+	it('is an hour before the first kickoff of a scheduled game', () => {
+		const later = game({ kickoff: '2026-09-14T17:00Z' })
+
+		const over = game({ state: 'final', kickoff: '2026-09-10T17:00Z' })
+
+		expect(playStart([later, game({ kickoff: KICKOFF }), over])).toBe(
+			Date.parse(KICKOFF) - 60 * MINUTE,
+		)
+	})
+
+	it('is undefined when no game is scheduled', () => {
+		expect(playStart([game({ state: 'final' })])).toBeUndefined()
 	})
 })
