@@ -28,7 +28,7 @@ A skipped row would change a total with no sign.
 
 Three national races give the whole picture of the midterms: the race of each state or district, and the seats of each party.
 One race of a state gives its counties.
-civicAPI keeps a runoff as a race of its own, and the national race keeps the first round, with no winner.
+A runoff is a race of its own in civicAPI, and the national race keeps the first round, with no winner.
 The registry names the race of each runoff (`runoffs`).
 The region then takes its votes, its winner, its counties, and its times from the runoff, and the party of the winner takes the seat (`src/server/runoffs.ts`).
 The cache keeps each parsed race for a minute while the count goes on, and for hours once the race is fully in and called.
