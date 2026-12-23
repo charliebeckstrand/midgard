@@ -106,11 +106,12 @@ export default async function Page() {
 
 	const schedule = await getSchedule()
 
-	const picks = await getSeasonPicks(schedule.season)
-
 	const now = Date.now()
 
-	const { started, closed, current } = await seasonState(schedule, now)
+	const [picks, { started, closed, current }] = await Promise.all([
+		getSeasonPicks(schedule.season),
+		seasonState(schedule, now),
+	])
 
 	const [tallies, closing] = await Promise.all([
 		weekTallies(schedule.season, picks, started),
