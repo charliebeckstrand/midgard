@@ -117,7 +117,9 @@ export function UsersClient({ users: initialUsers }: UsersClientProps) {
 					columns={columns}
 					rows={users}
 					getKey={(user) => user.id}
-					sort={{ defaultValue: [{ column: 'created', direction: 'desc' }] }}
+					// A click that cleared the default sort would show the order of the
+					// gateway, which can be the same order.
+					sort={{ defaultValue: [{ column: 'created', direction: 'desc' }], cycle: 'toggle' }}
 				/>
 			</Card>
 		</Stack>
