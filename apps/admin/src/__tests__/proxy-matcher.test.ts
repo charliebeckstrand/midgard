@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { config } from '../../proxy'
 
 describe('the matcher of the proxy', () => {
-	it('lets a public image load without a session, as the image optimizer requests it', () => {
+	it('lets the app icon load without a session, so a signed-out page shows it', () => {
 		expect(unstable_doesMiddlewareMatch({ config, url: '/icon.png' })).toBe(false)
 	})
 
