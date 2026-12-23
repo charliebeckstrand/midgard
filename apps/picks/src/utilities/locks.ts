@@ -12,10 +12,21 @@ export function isLocked(game: Game, now: number): boolean {
 
 /**
  * Whether any game of `games` has kicked off. A prediction of a week deletes
- * only before its first kickoff.
+ * only before its first kickoff. A postponed or a canceled game is locked, but
+ * it did not kick off.
  */
 export function kickedOff(games: Game[], now: number): boolean {
-	return games.some((game) => isLocked(game, now))
+	return games.some((game) => isLocked(game, now) && !isOff(game))
+}
+
+/** The first kickoff of the games of `games` that are not locked, when the next pick locks, or `null`. */
+export function nextLock(games: Game[], now: number): string | null {
+	const [first] = games
+		.filter((game) => !isLocked(game, now))
+		.map((game) => game.kickoff)
+		.sort((a, b) => Date.parse(a) - Date.parse(b))
+
+	return first ?? null
 }
 
 /** Whether every game of `games` is locked, so the week takes no more picks. */

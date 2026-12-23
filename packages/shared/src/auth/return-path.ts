@@ -6,9 +6,9 @@ const NEXT = 'next'
 
 /**
  * A path that the sign-in must not open: another site (`//host`), a path of the
- * gateway, or the sign-in itself.
+ * gateway, or the sign-in itself. Next matches a rewrite in any case.
  */
-const REFUSED_PATH = /^\/(?:\/|(?:auth|api|login)(?:\/|$))/
+const REFUSED_PATH = /^\/(?:\/|(?:auth|api|login)(?:\/|$))/i
 
 /**
  * The address of the sign-in page that brings the user back to the current

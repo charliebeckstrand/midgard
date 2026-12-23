@@ -44,6 +44,7 @@ describe('returnPath', () => {
 		'https://',
 		'/auth/oauth/github/start?link=1',
 		'/api/users',
+		'/API/users',
 		'/x/../auth/logout',
 		'/login?next=%2Fusers',
 		'blob:https://app.example/api/users',

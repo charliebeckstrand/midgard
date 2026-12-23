@@ -1,7 +1,7 @@
 import type { DefaultOptions } from '@tanstack/react-query'
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 import type { ToastInput } from 'ui/toast'
-import { RequestError } from '../auth/bifrost'
+import { RequestError } from '../auth/request-error'
 import { signInPath } from '../auth/return-path'
 
 /** The `meta` of a mutation in an app. */
@@ -42,10 +42,29 @@ function redirectSignedOut(error: Error): boolean {
 	return true
 }
 
+/** How many times a failed query tries again, as the default of TanStack Query. */
+const RETRIES = 3
+
+/**
+ * Whether the gateway refused the request. A refusal is the same on each try.
+ * A timeout (`408`) and a rate limit (`429`) can pass on a later try.
+ */
+function isRefusal(error: Error): boolean {
+	return (
+		error instanceof RequestError &&
+		error.status < 500 &&
+		error.status !== 408 &&
+		error.status !== 429
+	)
+}
+
 /**
  * Makes the `QueryClient` of an app. A query or a mutation that fails with a
  * `401` sends the page to `/login`. Any other failed mutation shows its error
  * in a toast, unless its `meta` sets `inlineError`.
+ *
+ * A query that the gateway refuses fails at once, so an ended session goes to
+ * `/login` with no wait. Any other failed query tries again.
  *
  * @remarks
  * `AppProviders` makes the client, and an app does not call this function. A
@@ -58,7 +77,12 @@ export function createAppQueryClient({
 	failureTitle,
 }: AppQueryClientOptions): QueryClient {
 	return new QueryClient({
-		defaultOptions: { queries },
+		defaultOptions: {
+			queries: {
+				retry: (failures, error) => failures < RETRIES && !isRefusal(error),
+				...queries,
+			},
+		},
 		queryCache: new QueryCache({ onError: redirectSignedOut }),
 		mutationCache: new MutationCache({
 			onError: (error, _variables, _result, mutation) => {

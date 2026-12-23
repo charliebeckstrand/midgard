@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isLocked, kickedOff, mergePicks, weekClosed } from '../utilities/locks'
+import { isLocked, kickedOff, mergePicks, nextLock, weekClosed } from '../utilities/locks'
 import { game, team } from './fixtures'
 
 const KICKOFF = Date.parse('2026-09-10T00:20Z')
@@ -29,6 +29,26 @@ describe('kickedOff', () => {
 		expect(kickedOff([open, later], before)).toBe(false)
 
 		expect(kickedOff([open, later], after)).toBe(true)
+	})
+
+	it.for(['postponed', 'canceled'] as const)('does not count a %s game', (state) => {
+		expect(kickedOff([game({ id: 'g1', state }), later], after)).toBe(false)
+	})
+})
+
+describe('nextLock', () => {
+	it('gives the first kickoff, in any order of the games', () => {
+		expect(nextLock([later, open], before)).toBe(open.kickoff)
+	})
+
+	it('skips a game that is locked or off', () => {
+		expect(nextLock([open, later], after)).toBe(later.kickoff)
+
+		expect(nextLock([game({ state: 'postponed' }), later], before)).toBe(later.kickoff)
+	})
+
+	it('is null when every game is locked', () => {
+		expect(nextLock([open], after)).toBeNull()
 	})
 })
 
