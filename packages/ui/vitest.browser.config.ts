@@ -722,8 +722,8 @@ export default defineConfig({
 		// shards.
 		//
 		// `chart-prepaint` holds more cases than one shard can take beside its
-		// other files, so it runs in each shard and does only its part of the
-		// cases (`inject('shard')`, which `setup/shard.ts` gives).
+		// other files, so it runs in each shard. There it does only its part of
+		// the cases (`inject('shard')`, which `setup/shard.ts` gives).
 		globalSetup: ['./src/__tests__/setup/shard.ts'],
 		sequence: {
 			...sequence,
