@@ -20,6 +20,15 @@ describe('scoreboard api', () => {
 			vi.fn(async () => Response.json({ message: 'Unknown week' }, { status: 404 })),
 		)
 
-		await expect(fetchWeekGames(2026, 30)).rejects.toThrow('The games did not load. Try again.')
+		await expect(fetchWeekGames(2026, 30)).rejects.toMatchObject({
+			message: 'The games did not load. Try again.',
+			status: 404,
+		})
+	})
+
+	it('throws plain words when no answer comes', async () => {
+		vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+
+		await expect(fetchWeekGames(2026, 5)).rejects.toThrow('The server did not answer.')
 	})
 })

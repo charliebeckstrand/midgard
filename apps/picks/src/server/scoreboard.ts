@@ -40,19 +40,29 @@ export async function getSchedule(): Promise<Schedule> {
 }
 
 /**
+ * The time that a week goes in play: an hour before the first kickoff of a
+ * scheduled game. It is `undefined` when no game is scheduled. A kickoff that is
+ * not set, or not a date, does not count.
+ */
+export function playStart(games: Game[]): number | undefined {
+	const kickoffs = games
+		.filter((game) => game.state === 'scheduled')
+		.map((game) => (game.kickoff === null ? Number.NaN : Date.parse(game.kickoff)))
+		.filter(Number.isFinite)
+
+	return kickoffs.length > 0 ? Math.min(...kickoffs) - HOUR : undefined
+}
+
+/**
  * Whether a week is in play at `now`: a game is live, or a kickoff is within
  * the hour or past it. Thus the live scores start at kickoff, and not up to an
  * hour late. The cache of the games and the refresh of the week page both
  * follow it.
  */
 export function inPlay(games: Game[], now: number): boolean {
-	return games.some(
-		(game) =>
-			game.state === 'live' ||
-			(game.state === 'scheduled' &&
-				game.kickoff !== null &&
-				Date.parse(game.kickoff) - now < HOUR),
-	)
+	const start = playStart(games)
+
+	return games.some((game) => game.state === 'live') || (start !== undefined && start < now)
 }
 
 /**

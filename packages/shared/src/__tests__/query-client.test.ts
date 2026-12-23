@@ -13,7 +13,9 @@ function setup() {
 
 	let title = 'Something went wrong'
 
-	vi.stubGlobal('window', { location: { assign } })
+	vi.stubGlobal('window', {
+		location: { assign, pathname: '/week/3', search: '?predict=1', hash: '' },
+	})
 
 	const client = createAppQueryClient({ toast, failureTitle: () => title })
 
@@ -79,7 +81,7 @@ describe('createAppQueryClient', () => {
 
 		await run({ mutationFn: () => Promise.reject(new RequestError('Not authenticated', 401)) })
 
-		expect(assign).toHaveBeenCalledWith('/login')
+		expect(assign).toHaveBeenCalledWith('/login?next=%2Fweek%2F3%3Fpredict%3D1')
 
 		expect(toast).not.toHaveBeenCalled()
 	})
@@ -92,7 +94,7 @@ describe('createAppQueryClient', () => {
 			meta: { inlineError: true },
 		})
 
-		expect(assign).toHaveBeenCalledWith('/login')
+		expect(assign).toHaveBeenCalledWith('/login?next=%2Fweek%2F3%3Fpredict%3D1')
 	})
 
 	it('sends an ended session to the sign-in page from a query', async () => {
@@ -106,7 +108,7 @@ describe('createAppQueryClient', () => {
 			})
 			.catch(() => undefined)
 
-		expect(assign).toHaveBeenCalledWith('/login')
+		expect(assign).toHaveBeenCalledWith('/login?next=%2Fweek%2F3%3Fpredict%3D1')
 
 		expect(toast).not.toHaveBeenCalled()
 	})

@@ -2,6 +2,7 @@ import type { DefaultOptions } from '@tanstack/react-query'
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 import type { ToastInput } from 'ui/toast'
 import { RequestError } from '../auth/request-error'
+import { signInPath } from '../auth/return-path'
 import { keepSeededEntries } from '../queries/seed'
 
 /** The `meta` of a mutation in an app. */
@@ -32,11 +33,12 @@ type AppQueryClientOptions = {
 	failureTitle: () => string
 }
 
-// A `401` means that the session ended, so the page goes to the sign-in page.
+// A `401` means that the session ended, so the page goes to the sign-in page, which
+// brings the user back.
 function redirectSignedOut(error: Error): boolean {
 	if (!(error instanceof RequestError) || error.status !== 401) return false
 
-	window.location.assign('/login')
+	window.location.assign(signInPath())
 
 	return true
 }

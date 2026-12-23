@@ -185,7 +185,8 @@ It sends `/` and `/vs` to a new seed, and it gives the address of the browser to
 
 The page of a run reads the session, so the first paint shows the menu items of the reader.
 A failure of the gateway shows the reader as signed out, and the run still plays.
-After a sign-in, the shared page goes to `/`, which starts a new seed.
+After a sign-in from the menu, the shared page goes to `/`, which starts a new seed.
+When a request of a run gets a `401`, the sign-in brings the reader back to that run.
 The contract with the gateway is in [asgard `.claude/docs/midgard.md`](https://github.com/charliebeckstrand/asgard/blob/main/.claude/docs/midgard.md).
 
 ## Stats

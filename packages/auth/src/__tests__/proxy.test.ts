@@ -18,7 +18,11 @@ async function outcome(pathname: string, cookie?: string): Promise<string> {
 
 	if (response.headers.get('x-middleware-next')) return 'next'
 
-	return location ? `redirect ${new URL(location).pathname}` : String(response.status)
+	if (!location) return String(response.status)
+
+	const { pathname: target, search } = new URL(location)
+
+	return `redirect ${target}${search}`
 }
 
 describe('proxy', () => {
@@ -27,9 +31,11 @@ describe('proxy', () => {
 		['/login', undefined, 'next'],
 		['/register/step-2', undefined, 'next'],
 		['/users', session, 'next'],
-		['/users', undefined, 'redirect /login'],
-		['/users', 'session=abc', 'redirect /login'],
-		['/apis', undefined, 'redirect /login'],
+		['/', undefined, 'redirect /login'],
+		['/users', undefined, 'redirect /login?next=%2Fusers'],
+		['/users?page=2', undefined, 'redirect /login?next=%2Fusers%3Fpage%3D2'],
+		['/users', 'session=abc', 'redirect /login?next=%2Fusers'],
+		['/apis', undefined, 'redirect /login?next=%2Fapis'],
 		['/api/users', session, 'next'],
 		['/api/users', undefined, '401'],
 		['/auth/login', undefined, 'next'],
