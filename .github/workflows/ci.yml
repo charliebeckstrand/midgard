@@ -442,7 +442,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     container:
-      image: mcr.microsoft.com/playwright:v1.66.0-resolute
+      image: mcr.microsoft.com/playwright:v1.66.1-resolute
       options: --ipc=host
     steps:
       - uses: actions/checkout@v7
