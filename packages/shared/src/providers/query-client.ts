@@ -3,6 +3,7 @@ import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 import type { ToastInput } from 'ui/toast'
 import { RequestError } from '../auth/request-error'
 import { signInPath } from '../auth/return-path'
+import { hasSecondStepDialog } from '../auth/second-step-request'
 import { keepSeededEntries } from '../queries/seed'
 
 /** The `meta` of a mutation in an app. */
@@ -33,10 +34,23 @@ type AppQueryClientOptions = {
 	failureTitle: () => string
 }
 
-// A `401` means that the session ended, so the page goes to the sign-in page, which
-// brings the user back.
+/**
+ * Whether the page must go to the sign-in page. A `401` means that the session
+ * ended. A session can also wait for its second step, for example after a
+ * sign-in in another tab. An app without a `SecondStepDialog` asks for that step
+ * only on `/login`.
+ */
+function needsSignIn(error: Error): boolean {
+	if (!(error instanceof RequestError)) return false
+
+	const waits = error.code === 'second_step_required' && !hasSecondStepDialog()
+
+	return error.status === 401 || waits
+}
+
+// Goes to the sign-in page, which brings the user back.
 function redirectSignedOut(error: Error): boolean {
-	if (!(error instanceof RequestError) || error.status !== 401) return false
+	if (!needsSignIn(error)) return false
 
 	window.location.assign(signInPath())
 
@@ -78,8 +92,9 @@ function refetchAfterWrites(client: QueryClient): void {
 
 /**
  * Makes the `QueryClient` of an app. A query or a mutation that fails with a
- * `401` sends the page to `/login`. Any other failed mutation shows its error
- * in a toast, unless its `meta` sets `inlineError`.
+ * `401` sends the page to `/login`. A session that waits for its second step
+ * does too, in an app without a `SecondStepDialog`. Any other failed mutation
+ * shows its error in a toast, unless its `meta` sets `inlineError`.
  *
  * A query that the gateway refuses fails at once, so an ended session goes to
  * `/login` with no wait. Any other failed query tries again.

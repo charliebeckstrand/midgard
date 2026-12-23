@@ -23,12 +23,27 @@ export type User = Schema<'User'>
  */
 export type Session = Schema<'Session'>
 
+/** The second factors of a user, as the gateway's `/auth/mfa` returns them. */
+export type Factors = Schema<'Factors'>
+
+// Reads the session of the request, also one that waits for its second step.
+const readSession = cache(async (): Promise<Session | undefined> => {
+	const cookieStore = await cookies()
+
+	if (!cookieStore.has(sessionCookie)) return undefined
+
+	return requireGateway('/auth/session', () => bifrost.GET('/auth/session'), { absent: [401] })
+})
+
 /**
  * Returns the current {@link Session}, or `undefined` when no session exists.
  *
  * @remarks
+ * A session that waits for its second step also gives `undefined`, because
+ * its sign-in is not complete. {@link getPendingSession} gives that session.
+ *
  * For Server Components and route handlers. It reads the session through
- * {@link bifrost}. React `cache` wraps it, so repeat calls in one request hit the
+ * {@link bifrost}. React `cache` wraps the read, so repeat calls in one request hit the
  * gateway once. A request without the session cookie resolves to `undefined`,
  * and it does not go to the gateway, so a guest page costs no round trip. A
  * `401` resolves to `undefined`. Any other failure throws a `GatewayError`, so
@@ -36,13 +51,30 @@ export type Session = Schema<'Session'>
  * control-flow errors of Next, such as the dynamic-usage signal of a prerender,
  * propagate.
  */
-export const getSession = cache(async (): Promise<Session | undefined> => {
-	const cookieStore = await cookies()
+export async function getSession(): Promise<Session | undefined> {
+	const session = await readSession()
 
-	if (!cookieStore.has(sessionCookie)) return undefined
+	return session?.pending ? undefined : session
+}
 
-	return requireGateway('/auth/session', () => bifrost.GET('/auth/session'), { absent: [401] })
-})
+/**
+ * Returns the current {@link Session} when it waits for its second step, or `undefined`.
+ *
+ * @remarks
+ * A user can turn on emailed codes. A sign-in with a password, GitHub, or
+ * Google then starts a session that waits. The `/login` page of an app reads
+ * it, and shows the second step (see {@link getFactors}).
+ */
+export async function getPendingSession(): Promise<Session | undefined> {
+	const session = await readSession()
+
+	return session?.pending ? session : undefined
+}
+
+/** Returns the {@link Factors} of the signed-in user, which the sign-in page asks with. */
+export async function getFactors(): Promise<Factors | undefined> {
+	return requireGateway('/auth/mfa', () => bifrost.GET('/auth/mfa'))
+}
 
 /**
  * Returns the current {@link Session}, or redirects to `/login`.

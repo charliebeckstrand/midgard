@@ -24,6 +24,7 @@ import {
 	useConfirmTotp,
 	useGenerateRecoveryCodes,
 	useRemoveTotp,
+	useSetEmailCodes,
 	useStartTotpSetup,
 } from './account-queries'
 import { Section } from './section'
@@ -45,7 +46,7 @@ const QrCode = dynamic(() => loadQrCode().then((module) => module.QrCode), {
 
 type TwoStepProps = {
 	factors: Factors
-	/** Whether the user is an admin, who must keep a second factor. */
+	/** Whether the user is an admin, whose emailed codes are always on. */
 	admin: boolean
 	/** The passkeys section, which shows under the status and before the app. */
 	children: ReactNode
@@ -54,8 +55,8 @@ type TwoStepProps = {
 type CodeValues = { code: string }
 
 /**
- * Card of the two-step sign-in of the signed-in user: its state, the passkeys,
- * the authenticator app, and the recovery codes.
+ * Card of the two-step sign-in of the signed-in user: its state, the switch of
+ * the emailed codes, the passkeys, the authenticator app, and the recovery codes.
  *
  * @remarks
  * The account page passes its passkeys section as `children`. An authenticator app
@@ -68,10 +69,11 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 	const confirmTotp = useConfirmTotp()
 	const removeApp = useRemoveTotp()
 	const makeCodes = useGenerateRecoveryCodes()
+	const setCodes = useSetEmailCodes()
 	const [setup, setSetup] = useState<TotpSetup | null>(null)
 	const confirm = useConfirm()
 
-	const error = latestError(start, confirmTotp, removeApp, makeCodes)
+	const error = latestError(start, confirmTotp, removeApp, makeCodes, setCodes)
 
 	const handleConfirm: FormSubmitHandler<CodeValues> = async ({ code }) => {
 		await confirmTotp.mutateAsync(code.replace(/\s/g, ''))
@@ -93,13 +95,57 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 						? 'After your password, we email you a code. A passkey or your authenticator app works too.'
 						: factors.enabled
 							? 'After your password, you also use a passkey or your authenticator app.'
-							: 'Add a passkey or an authenticator app to turn it on.'}
+							: 'Turn on email codes, or add a passkey or an authenticator app.'}
 					{admin && ' Admin accounts must keep it on.'}
 				</CardDescription>
 			</CardHeader>
 
 			<Stack gap="lg">
 				{error && <Alert severity="error" title={error.message} />}
+
+				{!admin && (
+					<>
+						<Section
+							title="Email codes"
+							description={
+								factors.email
+									? 'Each time you sign in with a password, GitHub or Google, we email you a code.'
+									: 'Get a code by email each time you sign in with a password, GitHub or Google.'
+							}
+							action={
+								factors.email ? (
+									<Button
+										variant="outline"
+										color="red"
+										disabled={setCodes.isPending}
+										onClick={async () => {
+											const confirmed = await confirm({
+												title: 'Turn off email codes?',
+												description: 'You then sign in without a code.',
+												confirm: { label: 'Turn off', color: 'red' },
+											})
+
+											if (confirmed) setCodes.mutate(false)
+										}}
+									>
+										Turn off
+									</Button>
+								) : (
+									<Button
+										variant="outline"
+										color="blue"
+										disabled={setCodes.isPending}
+										onClick={() => setCodes.mutate(true)}
+									>
+										Turn on
+									</Button>
+								)
+							}
+						/>
+
+						<Divider soft />
+					</>
+				)}
 
 				{children}
 

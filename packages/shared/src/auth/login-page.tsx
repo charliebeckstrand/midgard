@@ -2,7 +2,7 @@
 
 import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser'
 import { startAuthentication } from '@simplewebauthn/browser'
-import type { SignInProvider } from 'auth'
+import type { Factors, SignInProvider } from 'auth'
 import dynamic from 'next/dynamic'
 import { useRouter, useSearchParams } from 'next/navigation'
 import type { ReactNode, RefObject } from 'react'
@@ -26,7 +26,7 @@ import { ErrorAlert } from './error-alert'
 import { chain, email, required } from './form-validators'
 import { menuMessages } from './menu-messages'
 import { returnPath } from './return-path'
-import type { SecondFactorMethod } from './second-step-request'
+import { secondFactorMethods } from './second-step-request'
 import { useLeaving } from './use-leaving'
 
 type LoginValues = { email: string; password: string }
@@ -130,18 +130,18 @@ type LoginPageProps = {
 	 */
 	passwordReset?: boolean
 	/**
-	 * Ask for the second step on this page. A password sign-in then refreshes the
-	 * page and does not leave it, and a GitHub or Google sign-in comes back to
-	 * `/login`.
+	 * Refresh the page after each password sign-in, so that the server page
+	 * decides if the session needs the second step. Set it in an app that needs
+	 * the second step of a session that does not wait for it, such as the admin app.
 	 * @defaultValue `false`
 	 */
 	secondStep?: boolean
 	/**
 	 * The second factors of a signed-in user that did not give the second step,
-	 * from `secondFactorMethods`. With `secondStep`, the page shows the form of
-	 * the second step in place of the sign-in.
+	 * from `getFactors` of `auth`. The page shows the form of the second step in
+	 * place of the sign-in.
 	 */
-	methods?: SecondFactorMethod[]
+	factors?: Factors
 }
 
 /**
@@ -187,21 +187,23 @@ function PasskeyButton({
  * needed the sign-in. A GitHub or Google sign-in does not keep it.
  *
  * A GitHub or Google button leaves the app for the provider. The gateway sends
- * the browser back to `/` (to `/login` with `secondStep`), or to
- * `/login?error=<code>` when the sign-in fails.
+ * the browser back to `/login`, where the server page of the app sends a
+ * signed-in user into the app, or to `/login?error=<code>` when the sign-in
+ * fails.
  *
  * A sign-in with a password, GitHub, or Google has one step. A passkey sign-in
- * gives the second step at once. Without `secondStep`, a page that needs the
- * second step asks for it later, in the `SecondStepDialog`.
+ * gives the second step at once.
  *
- * With `secondStep`, the server page decides after a password, GitHub, or
- * Google sign-in. The page must call `getSession` from `auth`, and send a
- * session that needs no second step somewhere else. For a session that needs
- * it, the page passes `methods`. The form of the second step then emails the
- * code at once, and the page goes to `?next=` or `/` when the gateway accepts
- * the proof. After the fifth wrong
- * try, the gateway ends the session, and the page loads
- * `/login?expired=true`. "Sign out" ends the session.
+ * A user can turn on emailed codes. A one-step sign-in of that user starts a
+ * session that waits for its second step (`getPendingSession` of `auth`). The
+ * page then refreshes, and the server page passes `factors`. The form of the
+ * second step emails the code at once, and the page goes to `?next=` or `/`
+ * when the gateway accepts the proof. After the fifth wrong try, the gateway
+ * ends the session, and the page loads `/login?expired=true`. "Sign out" ends
+ * the session.
+ *
+ * For a session that does not wait, a page that needs the second step asks for
+ * it later, in the `SecondStepDialog`.
  *
  * Next prerenders all of the page except the notices from the query, which
  * render only on the client.
@@ -211,7 +213,7 @@ export function LoginPage({
 	registration = true,
 	passwordReset = true,
 	secondStep = false,
-	methods,
+	factors,
 }: LoginPageProps) {
 	const intl = useIntl()
 
@@ -250,11 +252,13 @@ export function LoginPage({
 
 	const handleSubmit: FormSubmitHandler<LoginValues> = async (values) => {
 		try {
-			// With `secondStep`, the refresh lets the server page select the second step or a redirect.
+			const answer = await bifrost.POST('/auth/login', { body: values })
+
+			// The refresh lets the server page select the second step or a redirect.
 			// The module of the second step loads first, so the form shows with the new page.
 			const formError = finish(
-				await bifrost.POST('/auth/login', { body: values }),
-				secondStep ? refreshWithSecondStep : openApp,
+				answer,
+				secondStep || answer.data?.pending ? refreshWithSecondStep : openApp,
 			)
 
 			return formError === undefined ? undefined : { formError }
@@ -283,11 +287,11 @@ export function LoginPage({
 		}
 	}
 
-	if (secondStep && methods && methods.length > 0) {
+	if (factors) {
 		return (
 			<AuthLayout>
 				<SecondStep
-					methods={methods}
+					methods={secondFactorMethods(factors)}
 					onVerified={openApp}
 					onCancel={signOut}
 					cancelLabel={intl.formatMessage(menuMessages.signOut)}
@@ -349,9 +353,7 @@ export function LoginPage({
 							// A full page load: the gateway answers with a redirect to the provider.
 							onClick={() =>
 								leave(() =>
-									window.location.assign(
-										oauthStartPath(provider, secondStep ? { returnTo: '/login' } : {}),
-									),
+									window.location.assign(oauthStartPath(provider, { returnTo: '/login' })),
 								)
 							}
 						>

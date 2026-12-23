@@ -8,12 +8,14 @@ import {
 	accountKeys,
 	useAddPasskey,
 	useRemovePasskey,
+	useSetEmailCodes,
 	useUnlinkIdentity,
 } from '../../app/(signed-in)/account/account-queries'
 
 vi.mock('../../app/(signed-in)/account/account-api', () => ({
 	addPasskey: vi.fn(),
 	removePasskey: vi.fn(async () => undefined),
+	setEmailCodes: vi.fn(async () => undefined),
 	unlinkIdentity: vi.fn(async () => undefined),
 }))
 
@@ -99,5 +101,15 @@ describe('useUnlinkIdentity', () => {
 		expect(client.getQueryData(accountKeys.identities)).toEqual([identity('google')])
 
 		expect(client.getQueryState(accountKeys.factors)?.isInvalidated).toBe(false)
+	})
+})
+
+describe('useSetEmailCodes', () => {
+	it('marks the factors stale', async () => {
+		const { client, result } = setup(() => useSetEmailCodes())
+
+		await act(() => result.current.mutateAsync(true))
+
+		expect(client.getQueryState(accountKeys.factors)?.isInvalidated).toBe(true)
 	})
 })

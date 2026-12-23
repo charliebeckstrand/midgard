@@ -72,4 +72,23 @@ describe('PUT /api/predictions/{season}/{week}', () => {
 
 		expect(mimir.PUT).not.toHaveBeenCalled()
 	})
+
+	it('gives the refusal of the gateway with its code, and sends no write', async () => {
+		vi.spyOn(Date, 'now').mockReturnValue(Date.parse(FIRST_KICKOFF) + 1)
+
+		const error = { message: 'Confirm that it is you', code: 'second_step_required' }
+
+		vi.mocked(mimir.GET).mockResolvedValue({
+			error,
+			response: new Response(null, { status: 403 }),
+		} as never)
+
+		const response = await put({ g2: last.home.id })
+
+		expect(response.status).toBe(403)
+
+		expect(await response.json()).toEqual(error)
+
+		expect(mimir.PUT).not.toHaveBeenCalled()
+	})
 })

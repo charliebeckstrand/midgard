@@ -39,7 +39,12 @@ export async function PUT(request: Request, context: WeekPathContext) {
 		mimir.GET('/api/predictions/{season}', { params: { path: { season: path.season } } }),
 	])
 
-	if (held.data === undefined) return refuse(held.response.status, 'The picks did not load.')
+	// The body of the gateway holds the code that sends the page to the second step.
+	if (held.data === undefined) {
+		return Response.json(held.error ?? { message: 'The picks did not load.' }, {
+			status: held.response.status,
+		})
+	}
 
 	const now = Date.now()
 

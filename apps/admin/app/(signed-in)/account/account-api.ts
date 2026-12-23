@@ -42,11 +42,7 @@ export async function addPasskey(): Promise<Passkey> {
 	return unwrap(bifrost.POST('/auth/passkeys', { body: credential }))
 }
 
-/**
- * Removes one passkey of the signed-in user.
- *
- * The gateway refuses to remove the last second factor of an admin with a `409`.
- */
+/** Removes one passkey of the signed-in user. */
 export async function removePasskey(id: string): Promise<void> {
 	await unwrap(bifrost.DELETE('/auth/passkeys/{id}', { params: { path: { id } } }))
 }
@@ -75,13 +71,17 @@ export async function confirmTotp(code: string): Promise<void> {
 	await unwrap(bifrost.POST('/auth/mfa/totp', { body: { code } }))
 }
 
-/**
- * Removes the authenticator app.
- *
- * The gateway refuses to remove the last second factor of an admin with a `409`.
- */
+/** Removes the authenticator app. */
 export async function removeTotp(): Promise<void> {
 	await unwrap(bifrost.DELETE('/auth/mfa/totp'))
+}
+
+/**
+ * Turns the emailed codes of the signed-in user on or off. With them on, each
+ * sign-in with a password, GitHub, or Google waits for a second step.
+ */
+export async function setEmailCodes(on: boolean): Promise<void> {
+	await unwrap(on ? bifrost.PUT('/auth/mfa/email') : bifrost.DELETE('/auth/mfa/email'))
 }
 
 /** Replaces the recovery codes, and returns the new ones. The gateway shows them only this once. */

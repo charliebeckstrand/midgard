@@ -15,7 +15,7 @@ export interface paths {
 		put?: never
 		/**
 		 * Login with email and password
-		 * @description Authenticates credentials, starts a one-step session and sets its cookie. A session the browser still holds is replaced. `/session/verify` takes the session past its second step.
+		 * @description Authenticates credentials, starts a one-step session and sets its cookie. A session the browser still holds is replaced. `/session/verify` takes the session past its second step. For a user who turned on emailed codes, the session is `pending` until then.
 		 */
 		post: {
 			parameters: {
@@ -219,7 +219,7 @@ export interface paths {
 		}
 		/**
 		 * Get current session
-		 * @description Returns the current session and its user, or 401.
+		 * @description Returns the current session and its user, or 401. A session that waits for its second step has `pending: true`.
 		 */
 		get: {
 			parameters: {
@@ -1154,7 +1154,7 @@ export interface paths {
 		post?: never
 		/**
 		 * Remove a passkey
-		 * @description Needs a sign-in from the last ten minutes. An admin keeps at least one.
+		 * @description Needs a sign-in from the last ten minutes. Recovery codes go with the last second factor.
 		 */
 		delete: {
 			parameters: {
@@ -1194,15 +1194,6 @@ export interface paths {
 				}
 				/** @description Passkey not found */
 				404: {
-					headers: {
-						[name: string]: unknown
-					}
-					content: {
-						'application/json': components['schemas']['Error']
-					}
-				}
-				/** @description Last passkey of an admin */
-				409: {
 					headers: {
 						[name: string]: unknown
 					}
@@ -1410,7 +1401,7 @@ export interface paths {
 		}
 		/**
 		 * Remove the authenticator app
-		 * @description Needs a sign-in from the last ten minutes. An admin keeps a passkey or an authenticator app.
+		 * @description Needs a sign-in from the last ten minutes. Recovery codes go with the last second factor.
 		 */
 		delete: {
 			parameters: {
@@ -1455,8 +1446,93 @@ export interface paths {
 						'application/json': components['schemas']['Error']
 					}
 				}
-				/** @description Last second factor of an admin */
-				409: {
+			}
+		}
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
+	'/auth/mfa/email': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		get?: never
+		/**
+		 * Turn on emailed codes
+		 * @description Needs a verified email and a sign-in from the last ten minutes. Each later sign-in with a password or a connected account then waits for a second step, in every app. Sessions that are already signed in stay so.
+		 */
+		put: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody?: never
+			responses: {
+				/** @description Emailed codes on */
+				204: {
+					headers: {
+						[name: string]: unknown
+					}
+					content?: never
+				}
+				/** @description Not authenticated */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Email not verified, or sign in again */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		post?: never
+		/**
+		 * Turn off emailed codes
+		 * @description Needs the second step and a sign-in from the last ten minutes. An admin still gets codes. Recovery codes go with the last second factor.
+		 */
+		delete: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody?: never
+			responses: {
+				/** @description Emailed codes off */
+				204: {
+					headers: {
+						[name: string]: unknown
+					}
+					content?: never
+				}
+				/** @description Not authenticated */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Second step needed, or sign in again */
+				403: {
 					headers: {
 						[name: string]: unknown
 					}
@@ -2157,6 +2233,8 @@ export interface components {
 			expires_at: string
 			/** @description Whether the session passed a second step: a passkey sign-in, or an emailed code, passkey, app code or recovery code checked on it */
 			two_step: boolean
+			/** @description Whether the session waits for its second step, because its user turned on emailed codes. Until it passes, other routes answer 403 with `second_step_required` */
+			pending: boolean
 			user: components['schemas']['User']
 		}
 		User: {
@@ -2255,6 +2333,8 @@ export interface components {
 			| 'passkey_removed'
 			| 'authenticator_added'
 			| 'authenticator_removed'
+			| 'email_codes_on'
+			| 'email_codes_off'
 			| 'recovery_codes_created'
 			| 'account_connected'
 			| 'account_disconnected'
@@ -2357,7 +2437,7 @@ export interface components {
 		Factors: {
 			/** @description Whether sign-in takes a second step */
 			enabled: boolean
-			/** @description Whether a code emailed to the user is a second step. Always on for an admin */
+			/** @description Whether a code emailed to the user is a second step. Always on for an admin; others turn it on with `PUT /email` */
 			email: boolean
 			passkeys: number
 			/** @description Whether an authenticator app is on */
