@@ -390,20 +390,27 @@ export function groupName(group: readonly Located[], format: FormatNumber): stri
 	return cities.size === 1 && only ? only : `${format(group.length)} nearby`
 }
 
-/**
- * The view that certainly shows one place: the state the states atlas puts it
- * in, or the world, which shows every place there is.
- *
- * The world rather than the place's own country, because a country is only
- * reachable by the name its atlas gives it and a place carries the geocoder's:
- * "United States" against "United States of America". A view built from the
- * wrong string frames nothing; the world frames everything, and the reader is
- * one click from the country either way.
- */
-export function viewFor(states: ReadonlyMap<string, string>, place: Located): PlaceView {
-	const state = states.get(place.id)
+/** The region that holds each record, by its id, in each atlas ({@link buildRegions}). */
+type RegionsByRecord = Readonly<Record<PlaceAtlas, ReadonlyMap<string, string>>>
 
-	return state === undefined ? WORLD : { country: UNITED_STATES, state }
+/**
+ * The view that a record opens in: the state that holds it, or else the
+ * country, or else the world, which shows each record.
+ *
+ * Each name comes from an atlas and never from {@link Located.country}, because
+ * a view built from the name of the geocoder can frame nothing. A record that no
+ * country holds, such as a place at sea, opens in the world. A record in the
+ * United States that no state holds also does, because the map of the states can
+ * have no position for it.
+ */
+export function viewFor({ states, countries }: RegionsByRecord, { id }: Located): PlaceView {
+	const state = states.get(id)
+
+	if (state !== undefined) return { country: UNITED_STATES, state }
+
+	const country = countries.get(id)
+
+	return country === undefined || country === UNITED_STATES ? WORLD : { country, state: null }
 }
 
 /**

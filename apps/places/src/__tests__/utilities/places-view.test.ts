@@ -263,21 +263,31 @@ describe('groupTrail', () => {
 })
 
 describe('viewFor', () => {
-	// The world rather than the place's own country: a country is reachable only
-	// by the name its atlas gives it, and a place carries the geocoder's.
-	it('goes to the world for a place the states atlas could not place', () => {
-		const abroad = place('louvre', { country: 'France' })
+	const regions = {
+		states: new Map([
+			['bend', 'Oregon'],
+			['reno', 'Nevada'],
+		]),
+		countries: new Map([
+			['bend', UNITED_STATES],
+			['reno', UNITED_STATES],
+			['pier', UNITED_STATES],
+			['louvre', 'France'],
+		]),
+	}
 
-		expect(viewFor(new Map(), abroad)).toEqual(WORLD)
+	it.each([
+		['the state that holds it', 'reno', { country: UNITED_STATES, state: 'Nevada' }],
+		['the country that holds it abroad', 'louvre', FRANCE],
+		['the world with no state in the United States', 'pier', WORLD],
+		['the world with no country', 'buoy', WORLD],
+	])('opens a record in %s', (_, id, view) => {
+		expect(viewFor(regions, place(id))).toEqual(view)
 	})
 
-	it('finds a place among several regions', () => {
-		const states = new Map([
-			['a', 'Oregon'],
-			['b', 'Nevada'],
-		])
-
-		expect(viewFor(states, place('b'))).toEqual({ country: UNITED_STATES, state: 'Nevada' })
+	// The atlas can give a country a different name, so only its own name opens.
+	it('does not read the country of the geocoder', () => {
+		expect(viewFor(regions, place('buoy', { country: 'France' }))).toEqual(WORLD)
 	})
 })
 

@@ -978,18 +978,18 @@ export function PlacesApp({
 		[view, setView],
 	)
 
-	// Opens one record on the view that certainly shows it, in one step: the view
+	// Opens one record on the view that `viewFor` gives, in one step: the view
 	// and the selection are both the address, so writing them apart would leave a
 	// history entry standing on a map the reader never saw, and the second write
 	// would drop the first.
 	const openPlace = useCallback(
-		(place: Place) => openAt(viewFor(groupings.states, place), only('places', place)),
-		[openAt, groupings.states],
+		(place: Place) => openAt(viewFor(groupings, place), only('places', place)),
+		[openAt, groupings],
 	)
 
 	const openTrip = useCallback(
-		(trip: Trip) => openAt(viewFor(groupings.states, trip), only('trips', trip)),
-		[openAt, groupings.states],
+		(trip: Trip) => openAt(viewFor(groupings, trip), only('trips', trip)),
+		[openAt, groupings],
 	)
 
 	// The trips by id, held apart from the link below, which changes with the
@@ -1001,10 +1001,10 @@ export function PlacesApp({
 	const tripLink = useMemo<TripLink>(
 		() => ({
 			trips: tripsById,
-			href: (trip) => toHref(viewFor(groupings.states, trip), only('trips', trip)),
+			href: (trip) => toHref(viewFor(groupings, trip), only('trips', trip)),
 			open: openTrip,
 		}),
-		[tripsById, toHref, groupings.states, openTrip],
+		[tripsById, toHref, groupings, openTrip],
 	)
 
 	// The palette's sources. Each has its own memo, so a change to one does not
