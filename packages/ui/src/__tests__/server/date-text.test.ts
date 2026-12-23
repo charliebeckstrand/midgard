@@ -49,7 +49,7 @@ describe('formatDateText', () => {
 	it('makes one formatter for the dates of one format and locale', () => {
 		const made = vi.spyOn(Intl, 'DateTimeFormat')
 
-		// No other test uses this zone, so no formatter is there yet.
+		// No other test gives this format, so no formatter is there yet.
 		const format = { dateStyle: 'medium', timeZone: 'Asia/Tokyo' } as const
 
 		const texts = ['2026-01-01', '2026-01-02'].map((day) => formatDateText(day, format)?.text)
