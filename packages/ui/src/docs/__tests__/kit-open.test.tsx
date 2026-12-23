@@ -3,15 +3,17 @@ import type { ComponentType, ReactNode } from 'react'
 import { MemoryRouter, RouterProvider, createMemoryRouter, useLocation } from 'react-router'
 import { describe, expect, onTestFinished, vi } from 'vitest'
 import { deferred } from '../../__tests__/helpers/deferred.ts'
+import { FRAME } from '../../__tests__/helpers/example-frame.ts'
 import { FailBoundary } from '../../__tests__/helpers/fail-boundary.tsx'
 import { it } from '../../__tests__/helpers/fake-clock.ts'
 import { tick } from '../../__tests__/helpers/frames.ts'
 import { getSlot } from '../../__tests__/helpers/slot-queries.ts'
 import { useNavigationScroll } from '../app/use-navigation-scroll.ts'
 import { ApiTable } from '../kit/api-table.tsx'
-import { ExampleFrame } from '../kit/example/example.tsx'
+import type { Codes } from '../kit/example/example.tsx'
+import { Frame } from '../kit/example/example.tsx'
+import { loadCode } from '../kit/page.tsx'
 import type { BarrelApi } from '../plugin/api.ts'
-import type { ExampleCode, ExampleMeta } from '../plugin/examples.ts'
 
 // An entry of the API reference loads the entry chunk. Its first load compiles
 // `marked` and the Markdown of `ui`. This import loads it at collection, so a
@@ -22,28 +24,41 @@ import '../kit/api-entry.tsx'
 // least 300 ms. So "Show code" and an entry of the API reference open only
 // when their content is loaded, and a panel never shows with no content.
 
-/** Renders an example frame of `meta`, in `wrapper` when a case gives one. */
-function renderFrame(meta: ExampleMeta, wrapper?: ComponentType<{ children: ReactNode }>) {
+/** What the code module of a page gives. */
+type CodeModule = { default: Codes }
+
+/** The code module of a page with the example of {@link FRAME}. */
+const CODE_MODULE: CodeModule = {
+	default: {
+		[FRAME.file]: {
+			code: 'const answer = 42',
+			highlight: {
+				html: '<pre class="shiki"><code>const answer = 42</code></pre>',
+				bg: '#0d1117',
+				type: 'dark',
+			},
+		},
+	},
+}
+
+/** Renders an example frame that loads its code with `importer`, in `wrapper` when a case gives one. */
+function renderFrame(
+	importer: () => Promise<CodeModule>,
+	wrapper?: ComponentType<{ children: ReactNode }>,
+) {
 	return render(
-		<ExampleFrame meta={meta}>
+		<Frame {...FRAME} code={loadCode(importer)}>
 			<span>Instance</span>
-		</ExampleFrame>,
+		</Frame>,
 		{ wrapper },
 	)
 }
 
-describe('ExampleFrame', () => {
+describe('Frame', () => {
 	it('opens "Show code" with the code in it when the code module loads', async () => {
-		const code = deferred<ExampleCode>()
+		const code = deferred<CodeModule>()
 
-		const meta: ExampleMeta = {
-			title: 'Basic',
-			id: 'basic',
-			files: ['basic.tsx'],
-			code: () => code.promise,
-		}
-
-		const { container } = renderFrame(meta)
+		const { container } = renderFrame(() => code.promise)
 
 		const trigger = screen.getByRole('button', { name: 'Show code' })
 
@@ -53,14 +68,7 @@ describe('ExampleFrame', () => {
 
 		expect(trigger).toBeCollapsed()
 
-		code.resolve({
-			code: 'const answer = 42',
-			highlight: {
-				html: '<pre class="shiki"><code>const answer = 42</code></pre>',
-				bg: '#0d1117',
-				type: 'dark',
-			},
-		})
+		code.resolve(CODE_MODULE)
 
 		const panel = await waitFor(() => getSlot(container, 'collapse-panel'))
 
@@ -69,16 +77,9 @@ describe('ExampleFrame', () => {
 
 	// A stale tab after a deploy: the chunk is gone, and only a reload gets it.
 	it('gives a failed code load to the error boundary when the reader opens "Show code"', async () => {
-		const code = deferred<ExampleCode>()
+		const code = deferred<CodeModule>()
 
-		const meta: ExampleMeta = {
-			title: 'Basic',
-			id: 'basic',
-			files: ['basic.tsx'],
-			code: () => code.promise,
-		}
-
-		renderFrame(meta, FailBoundary)
+		renderFrame(() => code.promise, FailBoundary)
 
 		const trigger = screen.getByRole('button', { name: 'Show code' })
 
@@ -104,16 +105,14 @@ describe('ExampleFrame', () => {
 	// The chunk forgets a failed load, so a load that failed in the background,
 	// such as on a bad network, does not stop a later open.
 	it('loads the code again when the reader opens "Show code" after a failed background load', async () => {
-		const code = deferred<ExampleCode>()
+		const code = deferred<CodeModule>()
 
 		const load = vi
-			.fn<() => Promise<ExampleCode>>()
+			.fn<() => Promise<CodeModule>>()
 			.mockRejectedValueOnce(new Error('Failed to fetch dynamically imported module'))
 			.mockReturnValue(code.promise)
 
-		const meta: ExampleMeta = { title: 'Basic', id: 'basic', files: ['basic.tsx'], code: load }
-
-		const { container } = renderFrame(meta)
+		const { container } = renderFrame(load)
 
 		const trigger = screen.getByRole('button', { name: 'Show code' })
 
@@ -123,14 +122,7 @@ describe('ExampleFrame', () => {
 
 		fireEvent.click(trigger)
 
-		code.resolve({
-			code: 'const answer = 42',
-			highlight: {
-				html: '<pre class="shiki"><code>const answer = 42</code></pre>',
-				bg: '#0d1117',
-				type: 'dark',
-			},
-		})
+		code.resolve(CODE_MODULE)
 
 		const panel = await waitFor(() => getSlot(container, 'collapse-panel'))
 
@@ -143,9 +135,9 @@ describe('ExampleFrame', () => {
 		// The setup restores the stub after the test.
 		vi.stubGlobal('requestIdleCallback', undefined)
 
-		const load = vi.fn(() => new Promise<ExampleCode>(() => {}))
+		const load = vi.fn(() => new Promise<CodeModule>(() => {}))
 
-		renderFrame({ title: 'Basic', id: 'basic', files: ['basic.tsx'], code: load })
+		renderFrame(load)
 
 		expect(load).not.toHaveBeenCalled()
 

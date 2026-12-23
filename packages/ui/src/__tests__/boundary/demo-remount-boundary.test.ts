@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { basename, join } from 'node:path'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isSourceFile, stripSourceComments, walkSource } from '../../../scripts/source/walk'
 import { srcDir, srcRelative } from '../helpers/walk-source'
@@ -30,24 +30,15 @@ const PAGES = join(srcDir, 'docs', 'pages')
 // `children` value.
 const LABEL = />\s*(?:Reset|Replay)\s*<|(['"`])(?:Reset|Replay)\1/g
 
-// An import of the frames of the kit: a module of `kit/example/`, such as
-// `kit/example/example.tsx`, or the barrel `kit/index.ts`, which re-exports them.
-const FRAME_IMPORT = /from '(?:\.\.\/)+kit\/(?:example\/|index\.ts')/
-
-// The import of a written Animated example, and the frame that shows it.
-const ANIMATED_IMPORT = /^import (\w+) from '\.\/animated\.tsx'$/m
-
-/** A page or a tab module, which lists examples in frames. Each other file in `pages` is an example or its data. */
-function isPage(file: string): boolean {
-	return basename(file) === 'index.tsx'
-}
+// An import of the frames of the kit, such as `kit/example/example.tsx`.
+const FRAME_IMPORT = /from '(?:\.\.\/)+kit\/example\//
 
 describe('demo remount boundary', () => {
 	it('leaves each reset and replay button of an example to its frame', () => {
 		const found: Record<string, number> = {}
 
 		walkSource(PAGES, (file, content) => {
-			if (!isSourceFile(file) || isPage(file)) return
+			if (!isSourceFile(file)) return
 
 			const count = stripSourceComments(content).match(LABEL)?.length ?? 0
 
@@ -64,7 +55,7 @@ describe('demo remount boundary', () => {
 		const found: string[] = []
 
 		walkSource(PAGES, (file, content) => {
-			if (isSourceFile(file) && !isPage(file) && FRAME_IMPORT.test(content)) {
+			if (isSourceFile(file) && FRAME_IMPORT.test(content)) {
 				found.push(srcRelative(file))
 			}
 		})
@@ -73,25 +64,5 @@ describe('demo remount boundary', () => {
 			found,
 			'an example imports no frame of the kit. Let the page put the example in its frame',
 		).toEqual([])
-	})
-
-	// An Animated example plays its animation when it mounts, so its frame
-	// gives Replay. `ExampleState` with `state="animate"` gives Replay itself.
-	it('shows each written Animated example in a replay frame', () => {
-		const found: string[] = []
-
-		walkSource(PAGES, (file, content) => {
-			if (!isPage(file)) return
-
-			const name = ANIMATED_IMPORT.exec(content)?.[1]
-
-			if (name === undefined) return
-
-			const frame = new RegExp(`<Example\\b[^>]*\\bof=\\{${name}\\}[^>]*>`).exec(content)?.[0]
-
-			if (!frame?.includes('remount="replay"')) found.push(srcRelative(file))
-		})
-
-		expect(found, 'show each written Animated example in a frame with remount="replay"').toEqual([])
 	})
 })

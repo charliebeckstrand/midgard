@@ -3,17 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { ColorPanel } from '../../components/color'
 import { RangeSlider } from '../../components/slider'
-import { ExampleFrame } from '../../docs/kit/example/example.tsx'
-import type { ExampleMeta } from '../../docs/plugin/examples.ts'
+import { Frame } from '../../docs/kit/example/example.tsx'
 import { getSlot, renderUI, screen } from '../helpers'
+import { FRAME } from '../helpers/example-frame'
 import { nextPaint } from '../helpers/frames'
-
-const META: ExampleMeta = {
-	title: 'Basic',
-	id: 'basic',
-	files: ['basic.tsx'],
-	code: () => new Promise(() => {}),
-}
 
 /**
  * A press on a drag surface moves the focus by script to the control that the
@@ -57,9 +50,9 @@ describe('the focus that a press on a drag surface moves (real browser)', () => 
 
 	it('shows no ring on the width splitter of a docs example, and no size after the press', async () => {
 		const focused = await pressAfterKeyFocus(
-			<ExampleFrame meta={META}>
+			<Frame {...FRAME}>
 				<button type="button">Instance</button>
-			</ExampleFrame>,
+			</Frame>,
 			'example-resize',
 		)
 

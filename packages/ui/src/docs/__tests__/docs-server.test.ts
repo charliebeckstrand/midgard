@@ -413,8 +413,10 @@ describe('the preload of the critical stylesheet', () => {
 })
 
 describe('the root path', () => {
-	it('goes to the first page of the sidebar, with its query', () => {
-		const first = findPages(path.join(import.meta.dirname, '..'))[0]?.path
+	it('goes to the first page of the sidebar, with its query', async () => {
+		const [page] = await findPages(path.join(import.meta.dirname, '..'))
+
+		const first = page?.path
 
 		expect(rootRedirect('/')).toBe(first)
 

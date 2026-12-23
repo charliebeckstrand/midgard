@@ -4,10 +4,13 @@ import { bindComponentEvents } from '../debug/component-events.ts'
 import { setDebugging } from '../debug/debug.ts'
 import { clearActions } from '../kit/example/example-action-log.ts'
 import { ExampleActions } from '../kit/example/example-actions.tsx'
-import { ExampleControlled } from '../kit/example/index.ts'
 import AlertControlled from '../pages/components/alert/controlled.tsx'
+import { ExamplePage } from './helpers/example-page.tsx'
 
 const FILE = 'components/tabs/actions.tsx'
+
+/** A file whose Actions show on each load. */
+const CONTROLLED = 'components/alert/controlled.tsx'
 
 /** No element after the Actions, for the tests that do not move the focus. */
 const NO_FOCUS = { current: null }
@@ -97,9 +100,9 @@ describe('ExampleActions', () => {
 	})
 
 	it('moves the focus of Clear to "Show code", so a clear does not drop it to the body', async () => {
-		onTestFinished(() => clearActions('components/alert/controlled.tsx'))
+		onTestFinished(() => clearActions(CONTROLLED))
 
-		render(<ExampleControlled of={AlertControlled} />)
+		render(<ExamplePage of={AlertControlled} files={[CONTROLLED]} />)
 
 		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
@@ -119,9 +122,9 @@ describe('ExampleActions', () => {
 	})
 
 	it('empties on Reset, because the example goes back to its first state', async () => {
-		onTestFinished(() => clearActions('components/alert/controlled.tsx'))
+		onTestFinished(() => clearActions(CONTROLLED))
 
-		render(<ExampleControlled of={AlertControlled} remount="reset" />)
+		render(<ExamplePage of={AlertControlled} files={[CONTROLLED]} remount="reset" />)
 
 		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 

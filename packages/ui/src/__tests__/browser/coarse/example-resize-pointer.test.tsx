@@ -1,16 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { commands } from 'vitest/browser'
-import { ExampleFrame } from '../../../docs/kit/example/example.tsx'
-import type { ExampleMeta } from '../../../docs/plugin/examples.ts'
+import { Frame } from '../../../docs/kit/example/example.tsx'
 import { getSlot, present, renderUI, screen, waitFor } from '../../helpers'
+import { FRAME } from '../../helpers/example-frame'
 import { frame, nextPaint } from '../../helpers/frames'
-
-const META: ExampleMeta = {
-	title: 'Basic',
-	id: 'basic',
-	files: ['basic.tsx'],
-	code: () => new Promise(() => {}),
-}
 
 /** The width splitter, for a real swipe. */
 const SPLITTER = '[data-slot="example-resize"]'
@@ -89,9 +82,9 @@ function instancePadding(container: HTMLElement): number {
 function renderFrame(viewport: boolean) {
 	const { container } = renderUI(
 		<div style={{ width: 360 }}>
-			<ExampleFrame meta={META} viewport={viewport}>
+			<Frame {...FRAME} viewport={viewport}>
 				<span>Instance</span>
-			</ExampleFrame>
+			</Frame>
 		</div>,
 	)
 
@@ -129,7 +122,7 @@ function watchReadouts(container: HTMLElement): () => Node[] {
  * A finger moves a few px before it lifts, so each tap drifts, and a tap shows
  * no size.
  */
-describe('ExampleFrame resize pointer on a touch screen (real browser)', () => {
+describe('Frame resize pointer on a touch screen (real browser)', () => {
 	it('takes a touch on the grip of the width splitter only', async () => {
 		const container = renderFrame(false)
 
@@ -371,9 +364,9 @@ describe('ExampleFrame resize pointer on a touch screen (real browser)', () => {
 		const { container } = renderUI(
 			<div data-testid="scroller" style={{ height: 240, overflowY: 'auto' }}>
 				<div style={{ width: 360, paddingBottom: 1200 }}>
-					<ExampleFrame meta={META} viewport={false}>
+					<Frame {...FRAME} viewport={false}>
 						<span>Instance</span>
-					</ExampleFrame>
+					</Frame>
 				</div>
 			</div>,
 		)

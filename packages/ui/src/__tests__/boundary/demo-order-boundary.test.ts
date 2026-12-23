@@ -2,84 +2,53 @@
 import { basename, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { walkSource } from '../../../scripts/source/walk'
-import { readExamples } from '../helpers/page-examples.ts'
+import { rankState, toExamples } from '../../docs/plugin/page-model.ts'
+import type { PageSource } from '../../docs/plugin/page-source.ts'
 import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // A component page of the docs lists its examples in one order (CONVENTIONS.md
 // §13.14). The Playground comes first. The features of the component come next,
 // in the order of the author. The examples that show a state come after the
-// features, in the order of this list. The API table comes last.
+// features, in the order of `STATES` in `docs/plugin/page-model.ts`. The API
+// table comes last. The docs plugin puts the states in this order, but a state
+// that a page lists before a feature stays there.
 //
-// The name of the file of an example gives its kind (§13.5). A name that is not
-// in this list is a feature. An `ExampleState` has the file name of its state,
-// such as `disabled`. A component page shows no Skeleton and no Glass
-// example: the Skeleton page and the Glass page show them.
-const STATES: readonly (readonly [kind: string, test: (name: string) => boolean])[] = [
-	['controlled', (name) => name === 'controlled'],
-	['disabled', (name) => name === 'disabled'],
-	['disabled part', (name) => name.startsWith('disabled-')],
-	['read-only', (name) => name === 'read-only'],
-	['validation', (name) => name === 'validation' || name === 'invalid-message'],
-	['in a form', (name) => name === 'in-a-form' || name === 'in-a-field'],
-]
-
-// The rank of an example: 0 for a feature, and the place in STATES plus 1 for a state.
-function rank(name: string): number {
-	return STATES.findIndex(([, test]) => test(name)) + 1
-}
+// A component page shows no Skeleton and no Glass example: the Skeleton page
+// and the Glass page show them.
 
 // The pages of the components.
 const PAGES = join(srcDir, 'docs', 'pages', 'components')
 
-/** The file names of the examples of a page, in the order of the page. */
-function examples(content: string): string[] {
-	return readExamples(content).map(({ name }) => name)
-}
+/** The names of the examples that each component page lists, by its `page.ts`. */
+const LISTED = Object.entries(
+	import.meta.glob<PageSource>('../../docs/pages/components/**/page.ts', {
+		eager: true,
+		import: 'default',
+	}),
+).map(([file, source]) => [file, toExamples(source).map((example) => example.file)] as const)
 
 describe('demo order boundary', () => {
-	it('lists the features of each component page before its states, and the states in order', () => {
-		const found: Record<string, string[]> = {}
+	it('lists the features of each component page before its states', () => {
+		expect(LISTED.length).toBeGreaterThan(0)
 
-		walkSource(PAGES, (file, content) => {
-			if (basename(file) !== 'index.tsx') return
+		const found = LISTED.flatMap(([file, names]) => {
+			const last = names.findLastIndex((name) => rankState(name) < 0)
 
-			const names = examples(content)
-
-			const sorted = names
-				.map((name, index) => ({ name, index }))
-				.sort((a, b) => rank(a.name) - rank(b.name) || a.index - b.index)
-				.map(({ name }) => name)
-
-			if (sorted.join() !== names.join()) found[srcRelative(file)] = sorted
+			return names
+				.slice(0, Math.max(last, 0))
+				.filter((name) => rankState(name) >= 0)
+				.map((name) => `${file}: ${name}`)
 		})
 
 		expect(
 			found,
-			'list the examples of each page as the sorted order here gives them: the features first, then the states in the order of STATES (CONVENTIONS §13.14)',
-		).toEqual({})
-	})
-
-	// A Controlled example shows its Actions on each load (§13.14).
-	// `ExampleControlled` throws for an example from any other file.
-	it('shows each Controlled example in ExampleControlled', () => {
-		const found: string[] = []
-
-		walkSource(join(srcDir, 'docs', 'pages'), (file, content) => {
-			for (const { frame, name } of readExamples(content)) {
-				if (name === 'controlled' && frame !== 'ExampleControlled') {
-					found.push(`${srcRelative(file)}: ${frame}`)
-				}
-			}
-		})
-
-		expect(found, 'show each Controlled example in ExampleControlled (CONVENTIONS §13.14)').toEqual(
-			[],
-		)
+			'move each state here to the end of `examples`, or remove it when it has no options (CONVENTIONS §13.14)',
+		).toEqual([])
 	})
 
 	// A Controlled example is the instance of the playground with one state
-	// (§13.14). The state has the name of the prop of its controlled pair, as
-	// `state-presence-boundary.test.ts` reads the pairs: `value`, `checked`, or `open`.
+	// (§13.14). The state has the name of the prop of its controlled pair:
+	// `value`, `checked`, or `open`.
 	it('keeps one state in each Controlled example, with the name of its prop', () => {
 		const found: string[] = []
 
@@ -129,15 +98,11 @@ describe('demo order boundary', () => {
 	})
 
 	it('leaves the Skeleton and the Glass examples to their own pages', () => {
-		const found: string[] = []
-
-		walkSource(PAGES, (file, content) => {
-			if (basename(file) !== 'index.tsx') return
-
-			for (const name of examples(content)) {
-				if (name === 'skeleton' || name === 'glass') found.push(`${srcRelative(file)}: ${name}`)
-			}
-		})
+		const found = LISTED.flatMap(([file, names]) =>
+			names
+				.filter((name) => name === 'skeleton' || name === 'glass')
+				.map((name) => `${file}: ${name}`),
+		)
 
 		expect(
 			found,

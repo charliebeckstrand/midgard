@@ -9,7 +9,7 @@ import type { ComponentCall } from '../../debug/component-events.ts'
 /**
  * Whether the calls of the page at `file` go to its Actions on each load, and
  * not only under `?debug`. The file of a Controlled example does, because
- * `ExampleControlled` shows its Actions as the state of the example. The name
+ * its Actions show the state of the example. The name
  * of the file gives the kind of the example (CONVENTIONS.md §13.5).
  */
 export function logsEachLoad(file: string): boolean {

@@ -138,26 +138,27 @@ When the folder name is plural, the singular stem prefixes its sub-files (`tabs/
 A namespace directory that ships only a family of parts has no `<name>.tsx` main; its barrel re-exports the parts directly (`progress`, `resizable`, `status`).
 `component-filename-boundary.test.ts` pins both shapes, the bare-file allowlist, and the filename-matches-export rule.
 
-Add a page under `src/docs/pages/components/<name>/`.
+Add a page under `src/docs/pages/components/<name>/`: a `page.ts`, a `playground.tsx`, and a file for each example.
 Add a test under `src/__tests__/components/` that renders through `renderUI()` and asserts on `data-slot`.
 `page-coverage-boundary.test.ts` fails a component, a structure unit, a module, or a provider with no page.
 The smoke test (`page-smoke.tsx`) renders each page and each tab.
 It fails on a throw, a console error or warning, or an axe violation.
 It also fails on an id that two elements have, and on a state that shows no example.
 `check-types` type-checks each example of a page (`src/docs/tsconfig.json`).
-A page sets no width on the component that it shows, because the `Example` box sets that width.
+An example sets no width on the component that it shows, because the box of its frame sets that width.
 `demo-width-boundary.test.ts` records each permitted width.
-A page shows its playground in `ExamplePlayground`, its Controlled example in `ExampleControlled`, and each other example in `Example`, from the docs kit (`src/docs/kit/example/`).
+A `page.ts` holds data and no React: the files of the features in order, and the options of a frame (`src/docs/plugin/page-source.ts`).
+The docs plugin makes the page from that data, the files of the folder, and the API data (`src/docs/plugin/page-model.ts`).
 A `playground.tsx` is a plain example with no code for the docs, and "Show code" shows it.
 A literal in the file is the start of its field: `<Heading level={2}>` starts the field at 2.
 A playground that reads a value in two places takes it as a parameter, such as `{ ratio = '1/1' }`.
-It shows Disabled, Read-only, and Animated in `ExampleState`.
-`ExampleState` renders the playground with one prop set, so a state needs no example file of its own.
+The plugin shows Disabled and Read-only on the playground when the component takes the prop, so these two states need no file and no line.
+A page lists `animated` to show a component with `animate`.
+A page does not build when it leaves out an example, or the `controlled.tsx` of a component with a controlled state.
 On the first load, the examples of a page hydrate one at a time (`example-island.tsx`).
-Thus the state of an example goes inside the example, not in the page.
 An example shows one case, and holds no control whose only job is to drive the demo ([CONVENTIONS.md](../../CONVENTIONS.md) §13.15).
-A frame with `remount="reset"` or `remount="replay"` gives Reset or Replay in a header line over the instance.
-An example that the reader drives takes the value as a prop, and `Example` gives its `controls` in the same header line.
+An example with `remount: 'reset'` or `remount: 'replay'` in `page.ts` has Reset or Replay in a header line over the instance.
+An example that the reader drives takes the value as a prop, and its `controls` in `page.ts` show in the same header line.
 `demo-remount-boundary.test.ts` holds that rule.
 A page lists its examples in the order of [CONVENTIONS.md](../../CONVENTIONS.md) §13.14, and `demo-order-boundary.test.ts` holds that order.
 Write the text of a page per [CONVENTIONS.md](../../CONVENTIONS.md) §13.

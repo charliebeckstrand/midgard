@@ -4,7 +4,7 @@ import type { Literal } from '../plugin/api.ts'
 import { humanize } from './humanize.ts'
 
 // The docs show some names from the source as text: the title of an example
-// from its file name, the name of a tab from the `TABS` of its page, and the
+// from its file name, the name of a tab from its `page.ts`, and the
 // label and the options of a field of a playground from the name and the
 // values of its prop.
 
@@ -16,21 +16,6 @@ export const PLAYGROUND = 'playground'
  * (`plugin/playground-source.ts`). It is no tag.
  */
 export const PARAMS = ''
-
-/**
- * The id of the heading of each state that `ExampleState` shows, by the prop
- * that sets the state. The id is the file name that a written example of the
- * state has (CONVENTIONS.md §13.14), so the title, the anchor, and the order
- * of the state are the same for a written example and for a derived one.
- */
-export const STATE_IDS = {
-	disabled: 'disabled',
-	readOnly: 'read-only',
-	animate: 'animated',
-} as const
-
-/** A state that `ExampleState` shows: a boolean prop of the component of a playground. */
-export type ExampleStateProp = keyof typeof STATE_IDS
 
 const messages = defineMessages({
 	playground: {

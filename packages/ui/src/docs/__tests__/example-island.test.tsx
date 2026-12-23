@@ -4,14 +4,12 @@ import { createContext } from 'ui/core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { attach } from '../../__tests__/helpers/attach.ts'
 import { installControlledObserver } from '../../__tests__/helpers/controlled-intersection.ts'
-import { deferred } from '../../__tests__/helpers/deferred.ts'
 import { hydrate, serverMarkup } from '../../__tests__/helpers/hydrate.tsx'
 import { renderUI } from '../../__tests__/helpers/render-ui.tsx'
 import { setupUser } from '../../__tests__/helpers/setup-user.ts'
 import { stubIdle } from '../../__tests__/helpers/stub-idle.ts'
-import { ExampleFrame } from '../kit/example/example.tsx'
 import { ExampleIsland } from '../kit/example/example-island.tsx'
-import type { ExampleCode } from '../plugin/examples.ts'
+import { ExamplePage } from './helpers/example-page.tsx'
 
 // A page of the build hydrates one example at a time. An example that waits
 // shows its server HTML, and it hydrates when its turn comes or when the
@@ -196,31 +194,20 @@ describe('ExampleIsland', () => {
 	})
 })
 
-describe('ExampleFrame', () => {
-	it('hydrates its example in its turn', async () => {
-		const meta = {
-			title: 'Basic',
-			id: 'basic',
-			files: [],
-			code: () => deferred<ExampleCode>().promise,
-		}
-
-		const frame = (
-			<ExampleFrame meta={meta}>
-				<Demo name="frame" />
-			</ExampleFrame>
-		)
+describe('DocsPage', () => {
+	it('hydrates each example in its turn', async () => {
+		const page = <ExamplePage of={() => <Demo name="example" />} />
 
 		const observer = installControlledObserver()
 
 		stubIdle()
 
-		await act(async () => hydrate(attach(serverMarkup(frame)), frame))
+		await act(async () => hydrate(attach(serverMarkup(page)), page))
 
 		expect(hydrated).toEqual([])
 
 		await act(async () => observer.report(true))
 
-		expect(hydrated).toEqual(['frame'])
+		expect(hydrated).toEqual(['example'])
 	})
 })

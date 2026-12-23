@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { Badge } from 'ui/badge'
@@ -16,14 +16,13 @@ import { focusFromInput } from '../../../primitives/focus/focus-from-input.ts'
 import { omote } from '../../../recipes/kiso/index.ts'
 import { SIZE_CLASSES } from '../../../utilities/responsive.ts'
 import { getTabbableElements } from '../../../utilities/tabbable.ts'
-import type { BarrelApi, Literal, Media } from '../../plugin/api.ts'
+import type { Literal, Media } from '../../plugin/api.ts'
 import { humanize, isWord } from '../humanize.ts'
-import { PARAMS, formatValue } from '../names.ts'
+import { formatValue } from '../names.ts'
 import { FIELDS_ATTRIBUTE } from '../picks-marks.ts'
 import { useRenderedSearch } from '../use-rendered-search.ts'
-import type { FrameOptions } from './example.tsx'
-import { Frame, getMeta } from './example.tsx'
-import { ExampleIsland } from './example-island.tsx'
+import type { FrameProps } from './example.tsx'
+import { Frame } from './example.tsx'
 import type { PickerOption } from './example-picker.tsx'
 import { ExamplePicker, FieldLabel } from './example-picker.tsx'
 import { printCode } from './example-playground-code.ts'
@@ -31,12 +30,17 @@ import type {
 	ChoiceField,
 	Edits,
 	Field,
-	FieldOptions,
 	FreeField,
 	Value,
 	Values,
 } from './example-playground-fields.ts'
-import { buildFields, isUnsettable, resolveValues, toEdits } from './example-playground-fields.ts'
+import {
+	isUnsettable,
+	resolveValues,
+	sameValue,
+	toEdits,
+	withScope,
+} from './example-playground-fields.ts'
 import { hasChanges, readPicks, replaceSearch } from './example-playground-search.ts'
 import { RemountButton } from './example-remount.tsx'
 
@@ -321,7 +325,7 @@ function FieldPicker({
 			code: typeof option === 'string' && !isWord(option),
 			// The option of a value for each breakpoint describes its rule under the label.
 			description: typeof option === 'object' ? formatRule(intl, option) : undefined,
-			suffix: option === field.default && badge,
+			suffix: sameValue(option, field.default) && badge,
 		})),
 	]
 
@@ -338,17 +342,9 @@ function FieldPicker({
 	)
 }
 
-type PlaygroundProps = FrameOptions &
-	FieldOptions & {
-		/** The default export of the playground module. */
-		of: ComponentType
-		/** The API data of the barrel of the component. */
-		api: BarrelApi
-	}
-
 /**
- * The playground of a page: the default export of its `playground.tsx`, with
- * a field for each prop of its component whose type is a union of literals.
+ * The playground of a page: its `playground.tsx`, with a field for each prop of
+ * its component whose type is a union of literals (`plugin/fields.ts`).
  * A responsive prop gets a field of its values too, and a default for each
  * breakpoint, such as `{ initial: 'vertical', sm: 'horizontal' }`, is the
  * first option of the field. That option reads "Adaptive", and describes the
@@ -371,53 +367,19 @@ type PlaygroundProps = FrameOptions &
  * value that the reader changes, as `?variant=outline`, so a link to that
  * address opens the playground in the same state. While a field is not at its
  * start, the line of the title has a Reset, which puts each field back.
- *
- * @example
- * import api from 'virtual:docs/api/components/button'
- * import ButtonPlayground from './playground.tsx'
- *
- * <ExamplePlayground of={ButtonPlayground} api={api} />
  */
-export function ExamplePlayground(props: PlaygroundProps) {
-	return (
-		<ExampleIsland>
-			<Playground {...props} />
-		</ExampleIsland>
-	)
-}
-
-/**
- * A playground with `edits` in the props of its elements. The docs plugin gives
- * the playground a parameter for the edits (`plugin/playground-source.ts`).
- */
-export function PlaygroundInstance({ of, edits }: { of: ComponentType; edits: Edits }) {
-	const Instance = of as ComponentType<Values & { __edits: Edits }>
-
-	return <Instance {...edits[PARAMS]} __edits={edits} />
-}
-
-function Playground({
-	of,
-	api,
-	component,
-	omit,
-	values: given,
-	add,
-	ranges,
-	...options
-}: PlaygroundProps) {
-	const meta = getMeta(of)
-
-	if (!meta.playground) throw new Error(`docs: ${meta.files[0]} is not a playground`)
-
+export function Playground({
+	fields: built,
+	children,
+	...frame
+}: Omit<FrameProps, 'print' | 'titleSuffix' | 'actions' | 'controls' | 'children'> & {
+	fields: readonly Field[]
+	/** Renders the instance with the props that the fields set. */
+	children: (edits: Edits) => ReactNode
+}) {
 	const step = useDensityStep()
 
-	const fields = buildFields(
-		api,
-		meta.playground,
-		{ component, omit, values: given, add, ranges },
-		step,
-	)
+	const fields = withScope(built, step)
 
 	// The address holds the picks (`example-playground-search.ts`). The docs
 	// server renders them, so the first paint shows them. On a host that serves
@@ -448,7 +410,7 @@ function Playground({
 	// A tap on an iPhone leaves the focus in a field that the reader typed in,
 	// and the blur of that field writes its pick. So the focus moves first.
 	const reset = () => {
-		focusFromInput(getTabbableElements(document.getElementById(meta.id))[0])
+		focusFromInput(getTabbableElements(document.getElementById(frame.id))[0])
 
 		setLocal({ key, picked: {} })
 
@@ -461,9 +423,8 @@ function Playground({
 
 	return (
 		<Frame
-			meta={meta}
+			{...frame}
 			print={(code) => printCode(code, edits)}
-			{...options}
 			// The critical CSS of a page holds the classes of its HTML with no picks.
 			// Reset is thus in that HTML, hidden. Without it, the first paint of each
 			// address with picks waits for the full stylesheet (`scripts/docs/picks.ts`).
@@ -510,7 +471,7 @@ function Playground({
 				</Rail>
 			}
 		>
-			<PlaygroundInstance of={of} edits={edits} />
+			{children(edits)}
 		</Frame>
 	)
 }

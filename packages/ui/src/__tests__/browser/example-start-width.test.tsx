@@ -1,46 +1,29 @@
-import { describe, expect, it } from 'vitest'
-import { ExampleFrame, FrameDefaults } from '../../docs/kit/example/example.tsx'
-import type { ExampleMeta } from '../../docs/plugin/examples.ts'
+import { expect, it } from 'vitest'
+import { Frame } from '../../docs/kit/example/example.tsx'
 import { getSlot, present, renderUI } from '../helpers'
+import { FRAME } from '../helpers/example-frame'
 import { nextPaint } from '../helpers/frames'
 
-const META: ExampleMeta = {
-	title: 'Basic',
-	id: 'basic',
-	files: ['basic.tsx'],
-	code: () => new Promise(() => {}),
-}
+// The frame of a docs example starts at `startWidth`, in place of the start
+// width of its box. Rides the real browser because the widths come from the layout.
+it('starts the frame at its start width, in the box that it names', async () => {
+	const { container } = renderUI(
+		<div style={{ width: 960 }}>
+			<Frame {...FRAME} box="ratio" startWidth="40rem">
+				<span>Instance</span>
+			</Frame>
+		</div>,
+	)
 
-/**
- * The frame of a docs example starts at `startWidth`, and a `FrameDefaults` of
- * a tab keeps each option of the page that it does not set.
- *
- * Rides the real browser because the widths come from the layout.
- */
-describe('ExampleFrame start width (real browser)', () => {
-	it('starts the frame at the start width of a tab, in the box of the page', async () => {
-		const { container } = renderUI(
-			<div style={{ width: 960 }}>
-				<FrameDefaults box="ratio">
-					<FrameDefaults startWidth="40rem">
-						<ExampleFrame meta={META}>
-							<span>Instance</span>
-						</ExampleFrame>
-					</FrameDefaults>
-				</FrameDefaults>
-			</div>,
-		)
+	await nextPaint()
 
-		await nextPaint()
+	const frame = present(getSlot(container, 'example-resize').parentElement, 'the example frame')
 
-		const frame = present(getSlot(container, 'example-resize').parentElement, 'the example frame')
+	expect(frame.getBoundingClientRect().width).toBe(640)
 
-		expect(frame.getBoundingClientRect().width).toBe(640)
-
-		// A `ratio` box fills the frame, and a `content` box is as wide as its
-		// instance, and at least 24rem.
-		expect(getSlot(container, 'example-instance').getBoundingClientRect().width).toBeGreaterThan(
-			24 * 16,
-		)
-	})
+	// A `ratio` box fills the frame, and a `content` box is as wide as its
+	// instance, and at least 24rem.
+	expect(getSlot(container, 'example-instance').getBoundingClientRect().width).toBeGreaterThan(
+		24 * 16,
+	)
 })

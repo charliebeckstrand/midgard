@@ -8,7 +8,8 @@ import { printCode } from '../kit/example/example-playground-code.ts'
 import { PARAMS } from '../kit/names.ts'
 import { labelPage } from '../plugin/component-events.ts'
 import type { Highlight } from '../plugin/examples.ts'
-import { attachMeta, loadCodes, readExample } from '../plugin/examples.ts'
+import { loadCodes, readModule, readModules, readPageImports } from '../plugin/examples.ts'
+import { readPlayground } from '../plugin/playground-source.ts'
 
 // "Show code" shows the file of an example as it is. For a playground, the
 // plugin finds the place of each prop in the file, so that a field can set the
@@ -30,11 +31,11 @@ function readSource(jsx: string, params = '', page = 'thing') {
 		'',
 	].join('\n')
 
-	const playground = readExample(parse(code), code, `/pages/${page}/playground.tsx`)?.playground
+	const module = readModule(parse(code), code, `/pages/${page}/playground.tsx`)
 
-	if (!playground) throw new Error('the source is not a playground')
+	if (!module) throw new Error('the source has no default export')
 
-	return { ...playground, code, highlight: { html: '', bg: '', type: 'dark' as const } }
+	return { ...readPlayground(module), code, highlight: { html: '', bg: '', type: 'dark' as const } }
 }
 
 describe('the code of a folder', () => {
@@ -53,23 +54,23 @@ describe('the code of a folder', () => {
 
 		const { code: playground, slots } = readSource('<Thing max={2} />')
 
-		const files = Object.entries({
-			'basic.tsx': basic,
+		const files = {
 			'playground.tsx': playground,
+			'basic.tsx': basic,
 			'people.tsx': 'export const people = []\n',
-		}).map(([name, code]) => ({ file: path.join(folder, name), code }))
+			'data.ts': 'export default []\n',
+		}
 
-		await Promise.all(files.map(({ file, code }) => writeFile(file, code)))
-
-		const codes = await loadCodes(
-			parse,
-			highlight,
-			files.map(({ file }) => file),
+		await Promise.all(
+			Object.entries(files).map(([name, code]) => writeFile(path.join(folder, name), code)),
 		)
+
+		const codes = await loadCodes(await readModules(folder, parse), highlight)
 
 		expect(Object.keys(codes)).toEqual(['basic', 'playground'])
 
-		expect(codes.basic).toMatchObject({ code: basic })
+		// `CodeBlock` paints the code with no blank line at its end.
+		expect(codes.basic).toMatchObject({ code: basic, highlight: { html: basic.trimEnd() } })
 
 		expect(codes.basic).not.toHaveProperty('slots')
 
@@ -235,12 +236,8 @@ describe('the code of a playground with edits', () => {
 	})
 })
 
-describe('the meta of an example', () => {
-	const pages = '/pages'
-
-	it('lists the example and each sibling .tsx module of pages that it imports', () => {
-		const file = path.join(pages, 'modules', 'grid', 'editing', 'editable.tsx')
-
+describe('the page imports of an example', () => {
+	it('are each .tsx module of the pages that it imports', () => {
 		const code = [
 			"import { Grid } from 'ui/modules/grid'",
 			"import { rows } from './data.ts'",
@@ -253,22 +250,8 @@ describe('the meta of an example', () => {
 			'',
 		].join('\n')
 
-		const meta = attachMeta({ name: 'Editable' }, parse(code), file, pages)
-
-		expect(meta).toContain(
-			`files: ${JSON.stringify(['modules/grid/editing/editable.tsx', 'modules/grid/editing/people.tsx'])}`,
-		)
-
-		expect(meta).not.toContain('playground:')
-	})
-
-	it('gives a playground its component and the values in its source', () => {
-		const playground = readSource('<Thing max={2} size={getSize()} />')
-
-		const file = path.join(pages, 'thing', 'playground.tsx')
-
 		expect(
-			attachMeta({ name: 'ThingPlayground', playground }, parse(playground.code), file, pages),
-		).toContain('playground: {"component":"Thing","values":{"Thing":{"max":2,"size":null}}}')
+			readPageImports(parse(code), '/pages/modules/grid/editing/editable.tsx', '/pages'),
+		).toEqual(['modules/grid/editing/people.tsx'])
 	})
 })

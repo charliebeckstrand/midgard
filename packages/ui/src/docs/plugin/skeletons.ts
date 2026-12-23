@@ -1,9 +1,8 @@
 import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { ComponentType } from 'react'
-import { normalizePath } from 'vite'
+import { normalizePath, parseAst } from 'vite'
 import { LOCALE } from './api.ts'
-import type { Parser } from './examples.ts'
 
 /** A skeleton that a barrel of `ui` exports, as `virtual:docs/skeletons` gives it. */
 export type Skeleton = {
@@ -28,8 +27,8 @@ export function isSkeletonBarrel(ui: string, file: string): boolean {
 }
 
 /** The names of the skeletons that the barrel `code` exports, as values. A type export is not a skeleton. */
-function readSkeletons(parse: Parser, code: string): string[] {
-	return parse(code, { lang: 'ts' }).body.flatMap((statement) => {
+function readSkeletons(code: string): string[] {
+	return parseAst(code, { lang: 'ts' }).body.flatMap((statement) => {
 		if (statement.type !== 'ExportNamedDeclaration' || statement.exportKind === 'type') return []
 
 		return statement.specifiers.flatMap(({ exported, exportKind }) => {
@@ -40,12 +39,8 @@ function readSkeletons(parse: Parser, code: string): string[] {
 	})
 }
 
-/**
- * The code of `virtual:docs/skeletons`: each skeleton that a barrel of `ui`
- * at `ui` exports, in name order. The Skeleton page lists them, so a new
- * skeleton shows on the page with no edit.
- */
-export function formatSkeletons(ui: string, parse: Parser): string {
+/** The barrel of each skeleton that `ui` at `ui` exports, by the name of the skeleton, in name order. */
+function findBarrels(ui: string): Map<string, string> {
 	const src = path.join(ui, 'src')
 
 	const barrels = new Map<string, string>()
@@ -53,7 +48,7 @@ export function formatSkeletons(ui: string, parse: Parser): string {
 	for (const file of globSync(BARRELS, { cwd: src })) {
 		const barrel = normalizePath(path.join(src, file))
 
-		for (const name of readSkeletons(parse, readFileSync(barrel, 'utf8'))) {
+		for (const name of readSkeletons(readFileSync(barrel, 'utf8'))) {
 			const known = barrels.get(name)
 
 			if (known) throw new Error(`docs: two barrels export ${name}, ${known} and ${barrel}`)
@@ -62,7 +57,23 @@ export function formatSkeletons(ui: string, parse: Parser): string {
 		}
 	}
 
-	const names = [...barrels.keys()].toSorted((a, b) => a.localeCompare(b, LOCALE))
+	return new Map([...barrels].toSorted(([a], [b]) => a.localeCompare(b, LOCALE)))
+}
+
+/** The names of the skeletons that `ui` exports, in name order, for the picker of the Skeleton page. */
+export function findSkeletons(): string[] {
+	return [...findBarrels(path.join(import.meta.dirname, '../../..')).keys()]
+}
+
+/**
+ * The code of `virtual:docs/skeletons`: each skeleton that a barrel of `ui`
+ * at `ui` exports, in name order. The Skeleton page lists them, so a new
+ * skeleton shows on the page with no edit.
+ */
+export function formatSkeletons(ui: string): string {
+	const barrels = findBarrels(ui)
+
+	const names = [...barrels.keys()]
 
 	const imports = names.map(
 		(name) => `import { ${name} } from ${JSON.stringify(barrels.get(name))}`,

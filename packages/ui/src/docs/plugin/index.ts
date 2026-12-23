@@ -1,36 +1,24 @@
 import path from 'node:path'
 import { prefixRegex } from '@rolldown/pluginutils'
 import { Piscina } from 'piscina'
-import type {
-	DevEnvironment,
-	ESTree,
-	EnvironmentModuleGraph,
-	EnvironmentModuleNode,
-	Plugin,
-	ViteDevServer,
-} from 'vite'
+import type { DevEnvironment, EnvironmentModuleNode, Plugin, ViteDevServer } from 'vite'
+import { transformWithOxc } from 'vite'
 import type { ShikiHighlight } from '../../components/code/code-shiki-highlighter.ts'
 import { getOrCompute } from '../../utilities/get-or-compute.ts'
 import { rootRedirect } from '../app/root-redirect.ts'
+import { PLAYGROUND } from '../kit/names.ts'
 import { collectEntries } from '../search/build/index.ts'
 import type { SearchEntry } from '../search/types.ts'
 import type { BarrelApi } from './api.ts'
 import { TASKS_AHEAD, createApiWorker } from './api.ts'
 import { labelPage } from './component-events.ts'
 import type { ExampleCode, Highlight, Parser } from './examples.ts'
-import {
-	CODE,
-	EXAMPLE,
-	attachMeta,
-	exampleFiles,
-	loadCodes,
-	readExample,
-	toCodeId,
-	toPageFile,
-} from './examples.ts'
+import { CODE, loadCodes, readModule, readModules, toCodeKey, toPageFile } from './examples.ts'
 import type { HighlightTask } from './highlight-worker.ts'
+import { PAGE, buildPage, formatRoute } from './page-model.ts'
 import type { Page, PageLink } from './pages.ts'
 import { findPages } from './pages.ts'
+import { readPlayground } from './playground-source.ts'
 import { formatSkeletons, isSkeletonBarrel } from './skeletons.ts'
 
 const VIRTUAL = 'virtual:docs/'
@@ -53,7 +41,9 @@ function virtualId(name: string): string {
 
 /** The data of `virtual:docs/pages`: the link of each page. */
 function formatLinks(pages: readonly Page[]): string {
-	return data(pages.map(({ folder, ...link }): PageLink => link))
+	return data(
+		pages.map(({ path, name, category, tabs }): PageLink => ({ path, name, category, tabs })),
+	)
 }
 
 /** The routes that the pages give (`app/routes.ts`): the path, the folder and the tabs of each page. */
@@ -70,26 +60,30 @@ function data(value: unknown): string {
 }
 
 /**
- * The Vite plugin of the docs. It gives five virtual modules, each of which
+ * The Vite plugin of the docs. It gives six virtual modules, each of which
  * exports data:
  *
+ * - `virtual:docs/page/<folder>`: the model of a page or a tab, from its `page.ts` ({@link buildPage}).
  * - `virtual:docs/api/<barrel>`: the API data of a barrel, such as `components/button` ({@link createApiWorker}).
  * - `virtual:docs/pages`: the link of each page ({@link findPages}).
  * - `virtual:docs/code/<folder>`: the code of each example in a folder of `pages/`, highlighted ({@link loadCodes}).
  * - `virtual:docs/search`: the entries of the search of the docs ({@link collectEntries}).
  * - `virtual:docs/skeletons`: each skeleton that a barrel exports ({@link formatSkeletons}).
  *
- * It transforms each module of `pages/`. It adds the title and the code module
- * to the default export of each example ({@link attachMeta}), and it sends
- * each value that the JSX gives to a component through the component events
+ * A `page.ts` is the source of a page and the file of its route. Node runs the
+ * source, and the browser gets a route module in its place ({@link formatRoute}).
+ *
+ * The plugin transforms each TSX module of `pages/`. It sends each value that
+ * the JSX gives to a component through the component events
  * (`debug/component-events.ts`, {@link labelPage}). It also lets the fields of a
- * playground set the props of its elements (`playground-source.ts`). In dev, an edit to a
- * source file of `ui` updates the API data of the open pages with no reload.
+ * playground set the props of its elements (`playground-source.ts`). In dev, an
+ * edit to a source file of `ui` updates the API data of the open pages with no
+ * reload.
  *
  * In dev, a page or a tab that is added, removed or renamed in `pages/`
  * changes the routes. React Router reads the routes only when the server
  * starts, so the plugin restarts the server, and the browser loads the page
- * again. An edit to an `index.tsx` that changes only the name of a page
+ * again. An edit to a `page.ts` that changes only the name of a page
  * updates `virtual:docs/pages`.
  */
 export function reactDocs(): Plugin {
@@ -98,6 +92,8 @@ export function reactDocs(): Plugin {
 	const ui = path.resolve(docs, '..', '..')
 
 	const pages = path.join(docs, 'pages')
+
+	const kit = path.join(docs, 'kit')
 
 	const extractor = createApiWorker(ui)
 
@@ -146,15 +142,15 @@ export function reactDocs(): Plugin {
 	const links = new Map<string, string>()
 
 	/**
-	 * The modules that an edit to an `index.tsx` in `pages/` makes stale in
+	 * The modules that an edit to a `page.ts` in `pages/` makes stale in
 	 * `environment`: `virtual:docs/pages` when the links of the pages change.
 	 * When the routes change, it restarts the server and gives `null`.
 	 */
-	function staleLinks(
+	async function staleLinks(
 		environment: DevEnvironment,
 		server: ViteDevServer,
-	): EnvironmentModuleNode[] | null {
-		const found = findPages(docs)
+	): Promise<EnvironmentModuleNode[] | null> {
+		const found = await findPages(docs)
 
 		const next = formatRoutes(found)
 
@@ -173,21 +169,37 @@ export function reactDocs(): Plugin {
 	}
 
 	/**
-	 * The modules that an edit to `file` in `pages/` makes stale: for an
-	 * `index.tsx`, the links of the pages ({@link staleLinks}); for an example,
-	 * its code module and its importers. It gives `null` when the server restarts.
+	 * The modules that an edit to `file` in `pages/` makes stale: the code and
+	 * the model of its folder, and the route module that reads them. For a
+	 * `page.ts`, also the models of its tabs, which take its frame, and the links
+	 * of the pages ({@link staleLinks}). It gives `null` when the server restarts.
 	 */
-	function stalePage(
+	async function stalePage(
 		file: string,
 		environment: DevEnvironment,
 		server: ViteDevServer,
-		modules: readonly EnvironmentModuleNode[],
-	): EnvironmentModuleNode[] | null {
-		if (file.endsWith('/index.tsx')) return staleLinks(environment, server)
+	): Promise<EnvironmentModuleNode[] | null> {
+		const isPage = path.basename(file) === 'page.ts'
 
-		codes.delete(toCodeId(pages, file))
+		const links = isPage ? await staleLinks(environment, server) : []
 
-		return staleExample(environment.moduleGraph, pages, file, modules)
+		if (links === null) return null
+
+		const directory = path.dirname(file)
+
+		const folder = toPageFile(pages, directory)
+
+		codes.delete(CODE + folder)
+
+		const model = virtualId(PAGE + folder)
+
+		const ids = [virtualId(CODE + folder), model, path.join(directory, 'page.ts')]
+
+		const stale = [...environment.moduleGraph.idToModuleMap].filter(
+			([id]) => ids.includes(id) || (isPage && id.startsWith(`${model}/`)),
+		)
+
+		return [...links, ...stale.map(([, module]) => module)]
 	}
 
 	/**
@@ -234,7 +246,7 @@ export function reactDocs(): Plugin {
 				const name = id.slice(1)
 
 				if (name === PAGES) {
-					const code = formatLinks(findPages(docs))
+					const code = formatLinks(await findPages(docs))
 
 					links.set(this.environment.name, code)
 
@@ -247,7 +259,7 @@ export function reactDocs(): Plugin {
 					return data(await search)
 				}
 
-				if (name === SKELETONS) return formatSkeletons(ui, this.parse.bind(this))
+				if (name === SKELETONS) return formatSkeletons(ui)
 
 				if (name.startsWith(API)) {
 					const barrel = name.slice(API.length)
@@ -255,14 +267,18 @@ export function reactDocs(): Plugin {
 					return data(await readApi(barrel))
 				}
 
+				const parse: Parser = this.parse.bind(this)
+
+				if (name.startsWith(PAGE)) {
+					return data(await buildPage(name.slice(PAGE.length), { pages, parse, readApi }))
+				}
+
 				if (name.startsWith(CODE)) {
-					const parse: Parser = this.parse.bind(this)
+					const modules = await readModules(path.join(pages, name.slice(CODE.length)), parse)
 
-					const files = await exampleFiles(path.join(pages, name.slice(CODE.length)))
+					for (const { file } of modules.values()) this.addWatchFile(file)
 
-					for (const file of files) this.addWatchFile(file)
-
-					return data(await getOrCompute(codes, name, () => loadCodes(parse, highlight, files)))
+					return data(await getOrCompute(codes, name, () => loadCodes(modules, highlight)))
 				}
 
 				return null
@@ -270,16 +286,41 @@ export function reactDocs(): Plugin {
 		},
 		transform: {
 			filter: { id: prefixRegex(`${pages}/`) },
-			handler(code, id) {
+			async handler(code, id) {
+				if (path.basename(id) === 'page.ts') {
+					const route = await formatRoute(toPageFile(pages, path.dirname(id)), kit, {
+						pages,
+						parse: this.parse.bind(this),
+					})
+
+					// The route module is JSX in a `.ts` file, which Vite does not compile.
+					// React Router gives Fast Refresh to a module that imports the
+					// development runtime of JSX.
+					const compiled = await transformWithOxc(route, `${id}x`, {
+						jsx: { development: this.environment.mode === 'dev' },
+					})
+
+					return { code: compiled.code, map: null }
+				}
+
 				if (!id.endsWith('.tsx')) return null
 
-				const result = labelExample(this.parse(code, { lang: 'tsx' }), code, id, pages)
+				const program = this.parse(code, { lang: 'tsx' })
+
+				const module = toCodeKey(id) === PLAYGROUND ? readModule(program, code, id) : undefined
+
+				const result = labelPage(
+					program,
+					code,
+					toPageFile(pages, id),
+					module && readPlayground(module).inserts,
+				)
 
 				return result === undefined ? null : { code: result, map: null }
 			},
 		},
-		configureServer(server) {
-			routes = formatRoutes(findPages(docs))
+		async configureServer(server) {
+			routes = formatRoutes(await findPages(docs))
 
 			// As the server of the build does, the dev server answers the root path
 			// with a redirect to the first page (`app/root-redirect.ts`).
@@ -291,13 +332,13 @@ export function reactDocs(): Plugin {
 				response.writeHead(302, { location }).end()
 			})
 		},
-		hotUpdate({ file, type, modules, server }) {
+		async hotUpdate({ file, type, modules, server }) {
 			const graph = this.environment.moduleGraph
 
 			let stale: EnvironmentModuleNode[] = []
 
 			if (file.startsWith(pages)) {
-				const next = stalePage(file, this.environment, server, modules)
+				const next = await stalePage(file, this.environment, server)
 
 				if (next === null) return []
 
@@ -310,9 +351,12 @@ export function reactDocs(): Plugin {
 				// An edit to a barrel can add or remove a skeleton.
 				const skeletons = isSkeletonBarrel(ui, file)
 
+				// The model of a page reads the API data too.
 				stale = [...graph.idToModuleMap.values()].filter(
-					(module) =>
-						module.id?.startsWith(`\0${API}`) || (skeletons && module.id === virtualId(SKELETONS)),
+					({ id }) =>
+						id?.startsWith(virtualId(API)) ||
+						id?.startsWith(virtualId(PAGE)) ||
+						(skeletons && id === virtualId(SKELETONS)),
 				)
 			}
 
@@ -330,45 +374,4 @@ export function reactDocs(): Plugin {
 			highlighter = undefined
 		},
 	}
-}
-
-/**
- * The modules that an edit to a file in `pages/` makes stale. For an example,
- * that is the code module of its folder and each page that imports it: the kit reads the
- * code module from the example that the page gives it, so the page takes the
- * new example module too.
- */
-function staleExample(
-	graph: EnvironmentModuleGraph,
-	pages: string,
-	file: string,
-	modules: readonly EnvironmentModuleNode[],
-): EnvironmentModuleNode[] {
-	if (!EXAMPLE.test(file)) return []
-
-	const code = toCodeId(pages, file)
-
-	const module = graph.getModuleById(virtualId(code))
-
-	return [...(module ? [module] : []), ...modules.flatMap((module) => [...module.importers])]
-}
-
-/**
- * The code of a module of `pages/` with the meta of an example
- * ({@link attachMeta}) and the event labels of its JSX ({@link labelPage}), or
- * `undefined` when it needs neither.
- */
-function labelExample(
-	program: ESTree.Program,
-	code: string,
-	file: string,
-	pages: string,
-): string | undefined {
-	const example = EXAMPLE.test(file) ? readExample(program, code, file) : undefined
-
-	const labeled = labelPage(program, code, toPageFile(pages, file), example?.playground?.inserts)
-
-	if (example === undefined && labeled === undefined) return undefined
-
-	return `${labeled ?? code}${example ? attachMeta(example, program, file, pages) : ''}`
 }
