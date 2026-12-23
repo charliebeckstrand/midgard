@@ -25,6 +25,7 @@ import { bifrost } from './bifrost'
 import { ErrorAlert } from './error-alert'
 import { chain, email, required } from './form-validators'
 import { menuMessages } from './menu-messages'
+import { returnPath } from './return-path'
 import type { SecondFactorMethod } from './second-step-request'
 import { useLeaving } from './use-leaving'
 
@@ -130,7 +131,7 @@ type LoginPageProps = {
 	passwordReset?: boolean
 	/**
 	 * Ask for the second step on this page. A password sign-in then refreshes the
-	 * page and does not go to `/`, and a GitHub or Google sign-in comes back to
+	 * page and does not leave it, and a GitHub or Google sign-in comes back to
 	 * `/login`.
 	 * @defaultValue `false`
 	 */
@@ -179,9 +180,12 @@ function PasskeyButton({
 
 /**
  * Sign-in page: signs in with a password, a passkey, GitHub, or Google, and
- * goes to `/` on success.
+ * goes to the page of `?next=` on success, or to `/`.
  *
  * @remarks
+ * The `proxy` of `auth` and the query client write `?next=`: the page that
+ * needed the sign-in. A GitHub or Google sign-in does not keep it.
+ *
  * A GitHub or Google button leaves the app for the provider. The gateway sends
  * the browser back to `/` (to `/login` with `secondStep`), or to
  * `/login?error=<code>` when the sign-in fails.
@@ -194,8 +198,8 @@ function PasskeyButton({
  * Google sign-in. The page must call `getSession` from `auth`, and send a
  * session that needs no second step somewhere else. For a session that needs
  * it, the page passes `methods`. The form of the second step then starts the
- * passkey check at once, and the page goes to `/` when the gateway accepts
- * the proof. After the fifth wrong
+ * passkey check at once, and the page goes to `?next=` or `/` when the
+ * gateway accepts the proof. After the fifth wrong
  * try, the gateway ends the session, and the page loads
  * `/login?expired=true`. "Sign out" ends the session.
  *
@@ -217,14 +221,16 @@ export function LoginPage({
 
 	const emailField = useRef<HTMLInputElement>(null)
 
-	const home = () => router.push('/')
+	// A full page load, because the router can still hold the redirect of the page to
+	// the sign-in. A replace, so that Back does not open the sign-in again.
+	const openApp = () => window.location.replace(returnPath())
 
 	// Runs `next` after a success, and gives the message of the gateway on a
 	// failure, or `undefined` after a success. The form stays disabled until the
 	// next page or the second step replaces it.
 	function finish(
 		{ response, error }: { response: Response; error?: { message: string } },
-		next = home,
+		next = openApp,
 	): string | undefined {
 		if (response.ok) {
 			leave(next)
@@ -248,7 +254,7 @@ export function LoginPage({
 			// The module of the second step loads first, so the form shows with the new page.
 			const formError = finish(
 				await bifrost.POST('/auth/login', { body: values }),
-				secondStep ? refreshWithSecondStep : home,
+				secondStep ? refreshWithSecondStep : openApp,
 			)
 
 			return formError === undefined ? undefined : { formError }
@@ -283,7 +289,7 @@ export function LoginPage({
 				<AuthCard title={intl.formatMessage(authMessages.confirmIdentity)}>
 					<SecondStep
 						methods={methods}
-						onVerified={home}
+						onVerified={openApp}
 						onCancel={signOut}
 						cancelLabel={intl.formatMessage(menuMessages.signOut)}
 						startPasskey

@@ -47,7 +47,8 @@ export async function forwardClientIp(request: NextRequest): Promise<NextRespons
  *
  * An auth route (`/auth/*`) and a guest route (such as `/login`) continue
  * without the cookie, because sign-in and register run before a session exists.
- * A request to any other route without the cookie goes to `/login`.
+ * A request to any other route without the cookie goes to `/login`, with the page
+ * in `?next=`, which `LoginPage` of `shared` opens after the sign-in.
  *
  * An API route (`/api/*`) without the cookie gets a `401` JSON response in
  * place of the redirect. A `fetch` follows a redirect, and the login page
@@ -71,7 +72,13 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 			return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 		}
 
-		return NextResponse.redirect(new URL('/login', request.url))
+		const login = new URL('/login', request.url)
+
+		const page = `${pathname}${request.nextUrl.search}`
+
+		if (page !== '/') login.searchParams.set('next', page)
+
+		return NextResponse.redirect(login)
 	}
 
 	return forwardClientIp(request)

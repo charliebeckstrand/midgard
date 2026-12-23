@@ -15,7 +15,7 @@ vi.mock('auth', () => ({
 	requireGateway: vi.fn(),
 }))
 
-const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }))
+const router = vi.hoisted(() => ({ refresh: vi.fn() }))
 
 vi.mock('next/navigation', () => ({
 	redirect: (url: string) => {
@@ -26,6 +26,21 @@ vi.mock('next/navigation', () => ({
 }))
 
 vi.mock('@simplewebauthn/browser', () => ({ startAuthentication: vi.fn() }))
+
+/** Opens the sign-in at `address`, with a spy for the full page load that leaves it. */
+function visit(address: string) {
+	const replace = vi.fn()
+
+	vi.stubGlobal('location', Object.assign(new URL(address, window.location.origin), { replace }))
+
+	return replace
+}
+
+function submitPassword() {
+	fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'admin@example.com' } })
+	fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret' } })
+	fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+}
 
 /** A session of a user with the given roles, with or without the second step. */
 function session(roles: string[], two_step: boolean): Session {
@@ -118,6 +133,8 @@ describe('LoginPage with the second step', () => {
 	})
 
 	it('starts the passkey check one time and goes to / after the proof', async () => {
+		const replace = visit('/login')
+
 		vi.mocked(startAuthentication).mockResolvedValue({ id: 'p' } as never)
 
 		await act(async () => {
@@ -131,12 +148,26 @@ describe('LoginPage with the second step', () => {
 		expect(screen.getByText('Confirm that it is you')).toBeInTheDocument()
 
 		// The form of the second step is a chunk of its own, so it can show after the heading.
-		await vi.waitFor(() => expect(router.push).toHaveBeenCalledExactlyOnceWith('/'))
+		await vi.waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/'))
 
 		expect(startAuthentication).toHaveBeenCalledTimes(1)
 	})
 
+	it('goes to the page that needed the sign-in after the proof', async () => {
+		const replace = visit('/login?next=%2Fusers%3Fpage%3D2')
+
+		vi.mocked(startAuthentication).mockResolvedValue({ id: 'p' } as never)
+
+		await act(async () => {
+			render(<LoginPage secondStep methods={['passkey']} />)
+		})
+
+		await vi.waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/users?page=2'))
+	})
+
 	it('keeps the passkey button when the browser refuses the check', async () => {
+		const replace = visit('/login')
+
 		vi.mocked(startAuthentication).mockRejectedValue(new Error('NotAllowedError'))
 
 		await act(async () => {
@@ -151,20 +182,51 @@ describe('LoginPage with the second step', () => {
 
 		expect(screen.getByRole('button', { name: 'Use a passkey' })).toBeInTheDocument()
 
-		expect(router.push).not.toHaveBeenCalled()
+		expect(replace).not.toHaveBeenCalled()
 	})
 
 	it('refreshes the page after a password sign-in', async () => {
+		const replace = visit('/login')
+
 		render(<LoginPage secondStep />)
 
-		fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'admin@example.com' } })
-		fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret' } })
-		fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+		submitPassword()
 
 		// The page loads the form of the second step, and then lets the server page select it.
 		await vi.waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1))
 
-		expect(router.push).not.toHaveBeenCalled()
+		expect(replace).not.toHaveBeenCalled()
+	})
+})
+
+describe('LoginPage with no second step', () => {
+	beforeEach(() => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => Response.json({})),
+		)
+	})
+
+	it('goes to the page that needed the sign-in after a password', async () => {
+		const replace = visit('/login?next=%2Fweek%2F3')
+
+		render(<LoginPage />)
+
+		submitPassword()
+
+		await vi.waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/week/3'))
+	})
+
+	it('goes to the page that needed the sign-in after a passkey', async () => {
+		const replace = visit('/login?next=%2Fweek%2F3')
+
+		vi.mocked(startAuthentication).mockResolvedValue({ id: 'p' } as never)
+
+		render(<LoginPage />)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Sign in with a passkey' }))
+
+		await vi.waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/week/3'))
 	})
 })
 
@@ -178,6 +240,8 @@ describe('LoginPage failures', () => {
 	}
 
 	it('shows the message of a refused password sign-in as the issue of the whole form', async () => {
+		const replace = visit('/login')
+
 		stubGateway(401, 'Invalid email or password.')
 
 		render(<LoginPage />)
@@ -190,7 +254,7 @@ describe('LoginPage failures', () => {
 
 		expect(alert.textContent).toContain('Invalid email or password.')
 
-		expect(router.push).not.toHaveBeenCalled()
+		expect(replace).not.toHaveBeenCalled()
 	})
 
 	it('shows a refused passkey sign-in in the same alert', async () => {
