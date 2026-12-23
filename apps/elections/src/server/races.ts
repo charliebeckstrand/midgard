@@ -57,7 +57,7 @@ async function unwrap<T>(read: Promise<Read<T>>): Promise<T> {
  * @remarks
  * The cache keeps the parsed race, not the answer, which is large for the
  * House. Each refresh reads the cache, so a hundred readers cost one upstream
- * read a minute.
+ * read a minute, and one more for each runoff.
  *
  * @param id - The id of the national race.
  * @param runoffs - The race of the runoff of each region that has one, by the
