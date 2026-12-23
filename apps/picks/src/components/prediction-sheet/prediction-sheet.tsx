@@ -43,10 +43,18 @@ function missingPicks(open: Game[], values: PickValues): Record<string, string> 
 	return Object.fromEntries(missing.map((game) => [game.id, 'Pick a side.']))
 }
 
-/** The picks of `values` that name a team, which is what the form sends. */
-function toPicks(values: PickValues): TeamPicks {
+/**
+ * The picks of `values` on `games`, which is what the form sends. A postponed
+ * game can move to another week and leave its pick in this one, and the save
+ * refuses a pick of a game that is not in the week.
+ */
+function toPicks(games: Game[], values: PickValues): TeamPicks {
 	return Object.fromEntries(
-		Object.entries(values).filter((entry): entry is [string, string] => entry[1] !== undefined),
+		games.flatMap((game) => {
+			const team = values[game.id]
+
+			return team === undefined ? [] : [[game.id, team]]
+		}),
 	)
 }
 
@@ -98,9 +106,9 @@ function PredictionForm({
 	onSubmit: (values: PickValues) => Promise<SubmitResult<PickValues> | undefined>
 	onCancel: () => void
 }) {
-	// The form takes only the picks of the games of the week. A postponed game can
-	// move to another week and leave its pick here, and the save refuses that pick.
-	const defaultValues = Object.fromEntries(games.map((game) => [game.id, picks?.[game.id]?.team]))
+	const defaultValues = Object.fromEntries(
+		Object.entries(picks ?? {}).map(([id, pick]) => [id, pick.team]),
+	)
 
 	return (
 		<Form<PickValues> defaultValues={defaultValues} onSubmit={onSubmit}>
@@ -184,11 +192,11 @@ export function PredictionSheet({
 	// as the issue of the whole form, or nothing after a success. A refusal with
 	// no message gets fixed words, because `Form` reads an empty issue as no
 	// issue, and the sheet would stay open with no reason.
-	const save = async (values: PickValues): Promise<SubmitResult<PickValues> | undefined> => {
+	const save = async (next: TeamPicks): Promise<SubmitResult<PickValues> | undefined> => {
 		if (shown === null) return undefined
 
 		try {
-			await onSubmit(shown.number, toPicks(values))
+			await onSubmit(shown.number, next)
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error)
 
@@ -215,7 +223,9 @@ export function PredictionSheet({
 
 		const count = linelessPicks(openGames, values, stored)
 
-		if (count === 0) return save(values)
+		const next = toPicks(games.data, values)
+
+		if (count === 0) return save(next)
 
 		const copy = linelessCopy(count)
 
@@ -226,7 +236,7 @@ export function PredictionSheet({
 			cancel: { label: 'Keep editing' },
 		})
 
-		return confirmed ? save(values) : undefined
+		return confirmed ? save(next) : undefined
 	}
 
 	return (

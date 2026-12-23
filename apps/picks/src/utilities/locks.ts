@@ -19,6 +19,16 @@ export function kickedOff(games: Game[], now: number): boolean {
 	return games.some((game) => isLocked(game, now) && !isOff(game))
 }
 
+/** The first kickoff of the games of `games` that are not locked, when the next pick locks, or `null`. */
+export function nextLock(games: Game[], now: number): string | null {
+	const [first] = games
+		.filter((game) => !isLocked(game, now))
+		.map((game) => game.kickoff)
+		.sort((a, b) => Date.parse(a) - Date.parse(b))
+
+	return first ?? null
+}
+
 /** Whether every game of `games` is locked, so the week takes no more picks. */
 export function weekClosed(games: Game[], now: number): boolean {
 	return games.every((game) => isLocked(game, now))
