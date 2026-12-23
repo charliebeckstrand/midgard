@@ -125,7 +125,7 @@ The map has the ratio of the state, so its frame has its final size in the first
 
 The build prerenders each election of the registry and each of its offices.
 The static shell of a page holds the layout with its results.
-Cache Components serves that shell, and renders the next shell in the background once the shell is a minute old.
+Cache Components serves that shell, and renders the next shell in the background once the time of its results in the cache is over.
 Thus a visit does not wait for civicAPI.
 A link to an election prefetches the shell and its code before the click.
 

@@ -27,7 +27,7 @@ export function electionResults(election: Election): Promise<ContestResult[]> {
 }
 
 /**
- * Whether a race id is a race of an election of the registry that has results.
+ * Whether a race id is a race of an election of the registry.
  * The route of a race asks it, so the route reads no race that the app does not show.
  */
 export async function isKnownRace(id: number): Promise<boolean> {

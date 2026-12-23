@@ -138,7 +138,7 @@ export function searchGroups(races: readonly OfficeRaces[], query: string): Sear
 /** The races of each office of one election, for the search of every election. */
 export type ElectionRaces = {
 	election: ListedElection
-	/** The races of each office, or none for an election with no results, such as one to come. */
+	/** The races of each office. A race of an election to come has candidates with no votes. */
 	races: readonly OfficeRaces[]
 }
 
