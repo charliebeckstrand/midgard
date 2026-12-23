@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nationalRace, race } from '../server/races'
 import gaSenate from './fixtures/ga-senate.json'
+import house from './fixtures/house.json'
+import runoff from './fixtures/la-05-runoff.json'
 import senate from './fixtures/senate.json'
 
 // Next keeps the shortest life of all the `cacheLife` calls in one cache scope.
@@ -46,6 +48,33 @@ describe('nationalRace', () => {
 		expect(cacheLife).toHaveBeenCalledExactlyOnceWith('minutes')
 
 		expect(warn).not.toHaveBeenCalled()
+	})
+
+	it('takes the result of a region from its runoff', async () => {
+		stubCivic(async (url) => Response.json(String(url).endsWith('/race/192000') ? runoff : house))
+
+		const read = await nationalRace(87524, { 'la-05': 192000 })
+
+		expect(read.regions.find((region) => region.key === 'la-05')?.raceId).toBe(192000)
+
+		expect(cacheLife).toHaveBeenCalledOnce()
+	})
+
+	// Without the runoff, the national race would show the first round as the result.
+	it('throws when a runoff has no answer, and the cache keeps it for seconds', async () => {
+		stubCivic(async (url) =>
+			String(url).endsWith('/race/192000')
+				? new Response('', { status: 503 })
+				: Response.json(house),
+		)
+
+		const message = 'civicAPI answered 503 for race 192000. Race 87524 needs it for a runoff.'
+
+		await expect(nationalRace(87524, { 'la-05': 192000 })).rejects.toThrow(message)
+
+		expect(cacheLife).toHaveBeenCalledExactlyOnceWith('seconds')
+
+		expect(warn).toHaveBeenCalledExactlyOnceWith(message)
 	})
 
 	// A prerender leaves out an entry with a short life, so an outage of

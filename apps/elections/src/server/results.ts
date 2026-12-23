@@ -15,7 +15,7 @@ export type ContestResult = {
 
 /** The results of one contest of an election. */
 export async function contestResult(contest: Contest): Promise<ContestResult> {
-	const national = await nationalRace(contest.aggregate)
+	const national = await nationalRace(contest.aggregate, contest.runoffs)
 
 	return { contest, national, entries: readEntries(contest, national) }
 }

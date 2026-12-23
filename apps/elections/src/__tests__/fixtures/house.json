@@ -1363,6 +1363,252 @@
 					"major_candidate": true
 				}
 			]
+		},
+		"la-05": {
+			"name": "Louisiana's 5th Congressional District",
+			"type": "Congressional District",
+			"fill": "#AA00BB",
+			"election_id": 87181,
+			"percent_reporting": 99.9,
+			"candidates": [
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"candidate_id": 220448,
+					"party": "Democratic",
+					"votes": 40786,
+					"percent": 17.89,
+					"color": "#AA00BB",
+					"winner": false,
+					"advanced": true,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Gabe Firment",
+					"candidate_id": 220445,
+					"party": "Republican",
+					"votes": 39126,
+					"percent": 17.17,
+					"color": "#e258f8",
+					"winner": false,
+					"advanced": true,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Misti Cordell",
+					"candidate_id": 220442,
+					"party": "Republican",
+					"votes": 33371,
+					"percent": 14.64,
+					"color": "#e0bb24",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Michael Echols",
+					"candidate_id": 220444,
+					"party": "Republican",
+					"votes": 32905,
+					"percent": 14.44,
+					"color": "#69cea8",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Stewart Cathey, Jr.",
+					"candidate_id": 220441,
+					"party": "Republican",
+					"votes": 28168,
+					"percent": 12.36,
+					"color": "#c6606b",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Antonio Wilson",
+					"candidate_id": 220449,
+					"party": "Democratic",
+					"votes": 27373,
+					"percent": 12.01,
+					"color": "#00b0b0",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Dan McKay",
+					"candidate_id": 220447,
+					"party": "Democratic",
+					"votes": 16051,
+					"percent": 7.04,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Austin Magee",
+					"candidate_id": 220446,
+					"party": "Republican",
+					"votes": 7910,
+					"percent": 3.47,
+					"color": "#66F500",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": false
+				},
+				{
+					"name": "Oscar \"Omar\" Dantzler",
+					"candidate_id": 220443,
+					"party": "Republican",
+					"votes": 2233,
+					"percent": 0.98,
+					"color": "#CD7F32",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": false
+				}
+			]
+		},
+		"la-06": {
+			"name": "Louisiana's 6th Congressional District",
+			"type": "Congressional District",
+			"fill": "#4874a3",
+			"election_id": 87182,
+			"percent_reporting": 99.9,
+			"candidates": [
+				{
+					"name": "Chauna Banks",
+					"candidate_id": 220451,
+					"party": "Democratic",
+					"votes": 51004,
+					"percent": 19.41,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": true,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Blake Miguez",
+					"candidate_id": 220457,
+					"party": "Republican",
+					"votes": 50376,
+					"percent": 19.18,
+					"color": "#e258f8",
+					"winner": false,
+					"advanced": true,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Rick Edmonds",
+					"candidate_id": 220453,
+					"party": "Republican",
+					"votes": 49420,
+					"percent": 18.81,
+					"color": "#CD7F32",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Lindsay Garcia",
+					"candidate_id": 220455,
+					"party": "Democratic",
+					"votes": 33632,
+					"percent": 12.8,
+					"color": "#00b0b0",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Stephen Wagley",
+					"candidate_id": 220458,
+					"party": "Republican",
+					"votes": 28239,
+					"percent": 10.75,
+					"color": "#66F500",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Patrick \"Pat\" Forbes",
+					"candidate_id": 220454,
+					"party": "Democratic",
+					"votes": 23869,
+					"percent": 9.09,
+					"color": "#AA00BB",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Larry Davis",
+					"candidate_id": 220452,
+					"party": "Republican",
+					"votes": 11388,
+					"percent": 4.33,
+					"color": "#e0bb24",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": false
+				},
+				{
+					"name": "Monique Appeaning",
+					"candidate_id": 220450,
+					"party": "Republican",
+					"votes": 8139,
+					"percent": 3.1,
+					"color": "#c6606b",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": false
+				},
+				{
+					"name": "Rufus Craig",
+					"candidate_id": 220459,
+					"party": "Libertarian",
+					"votes": 3478,
+					"percent": 1.32,
+					"color": "#d4c029",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": false
+				},
+				{
+					"name": "Michael Mebruer",
+					"candidate_id": 220456,
+					"party": "Republican",
+					"votes": 3167,
+					"percent": 1.21,
+					"color": "#69cea8",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": false
+				}
+			]
 		}
 	}
 }

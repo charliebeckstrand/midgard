@@ -1,0 +1,798 @@
+{
+	"election_name": "Louisiana US House 5 Runoff",
+	"election_type": "House of Representatives",
+	"election_scope": "General",
+	"election_date": "2026-12-12T05:00:00.000Z",
+	"country": "US",
+	"province": "LA",
+	"district": "LA-05",
+	"municipality": null,
+	"polls_open": "2026-12-12T12:00:00.000Z",
+	"polls_close": "2026-12-13T02:00:00.000Z",
+	"is_disputed": false,
+	"has_map": true,
+	"registered_voters": null,
+	"percent_reporting": 99.9,
+	"test_data": false,
+	"last_updated": "2026-12-13T07:59:17.849Z",
+	"called_at": "2026-12-13T02:51:28.980Z",
+	"round": 1,
+	"maps": [
+		{
+			"name": "Louisiana",
+			"map": "assets/Louisiana.svg"
+		}
+	],
+	"candidates": [
+		{
+			"name": "Gabe Firment",
+			"candidate_id": 82354753,
+			"party": "Republican",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": true,
+			"advanced": false,
+			"color": "#c6606b",
+			"votes": 83499,
+			"percent": 57.9
+		},
+		{
+			"name": "Patricia \"Pat\" Moore",
+			"candidate_id": 82354754,
+			"party": "Democratic",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": false,
+			"advanced": false,
+			"color": "#4874a3",
+			"votes": 60718,
+			"percent": 42.1
+		}
+	],
+	"region_results": {
+		"avoyelles": {
+			"name": "Avoyelles",
+			"type": "Parish",
+			"fips": "22009",
+			"fill": "#c6606b",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 5277,
+					"percent": 65.2,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 2817,
+					"percent": 34.8,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"caldwell": {
+			"name": "Caldwell",
+			"type": "Parish",
+			"fips": "22021",
+			"fill": "#c6606b",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 1505,
+					"percent": 79.38,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 391,
+					"percent": 20.62,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"catahoula": {
+			"name": "Catahoula",
+			"type": "Parish",
+			"fips": "22025",
+			"fill": "#c6606b",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 1588,
+					"percent": 69.74,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 689,
+					"percent": 30.26,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"concordia": {
+			"name": "Concordia",
+			"type": "Parish",
+			"fips": "22029",
+			"fill": "#c6606b",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 1732,
+					"percent": 53.21,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 1523,
+					"percent": 46.79,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"east_carroll": {
+			"name": "East Carroll",
+			"type": "Parish",
+			"fips": "22035",
+			"fill": "#4874a3",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 1260,
+					"percent": 66.81,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 626,
+					"percent": 33.19,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"east_feliciana": {
+			"name": "East Feliciana",
+			"type": "Parish",
+			"fips": "22037",
+			"fill": "#c6606b",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 2343,
+					"percent": 54.24,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 1977,
+					"percent": 45.76,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"franklin": {
+			"name": "Franklin",
+			"type": "Parish",
+			"fips": "22041",
+			"fill": "#c6606b",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 2622,
+					"percent": 67.06,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 1288,
+					"percent": 32.94,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"grant": {
+			"name": "Grant",
+			"type": "Parish",
+			"fips": "22043",
+			"fill": "#c6606b",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 3961,
+					"percent": 89.11,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 484,
+					"percent": 10.89,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"jackson": {
+			"name": "Jackson",
+			"type": "Parish",
+			"fips": "22049",
+			"fill": "#c6606b",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 2418,
+					"percent": 64.31,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 1342,
+					"percent": 35.69,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"la_salle": {
+			"name": "La Salle",
+			"type": "Parish",
+			"fips": "22059",
+			"fill": "#c6606b",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 2494,
+					"percent": 90.79,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 253,
+					"percent": 9.21,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"lincoln": {
+			"name": "Lincoln",
+			"type": "Parish",
+			"fips": "22061",
+			"fill": "#c6606b",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 5125,
+					"percent": 59.16,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 3538,
+					"percent": 40.84,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"madison": {
+			"name": "Madison",
+			"type": "Parish",
+			"fips": "22065",
+			"fill": "#4874a3",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 1171,
+					"percent": 62.79,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 694,
+					"percent": 37.21,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"morehouse": {
+			"name": "Morehouse",
+			"type": "Parish",
+			"fips": "22067",
+			"fill": "#4874a3",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 2267,
+					"percent": 50.82,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 2194,
+					"percent": 49.18,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"ouachita": {
+			"name": "Ouachita",
+			"type": "Parish",
+			"fips": "22073",
+			"fill": "#c6606b",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 14787,
+					"percent": 51.84,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 13735,
+					"percent": 48.16,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"rapides": {
+			"name": "Rapides",
+			"type": "Parish",
+			"fips": "22079",
+			"fill": "#c6606b",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 15627,
+					"percent": 60.46,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 10221,
+					"percent": 39.54,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"richland": {
+			"name": "Richland",
+			"type": "Parish",
+			"fips": "22083",
+			"fill": "#c6606b",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 2365,
+					"percent": 56.8,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 1799,
+					"percent": 43.2,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"st_helena": {
+			"name": "St. Helena",
+			"type": "Parish",
+			"fips": "22091",
+			"fill": "#4874a3",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 1740,
+					"percent": 62.41,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 1048,
+					"percent": 37.59,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"st_landry": {
+			"name": "St. Landry",
+			"type": "Parish",
+			"fips": "22097",
+			"fill": "#4874a3",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 1719,
+					"percent": 61.83,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 1061,
+					"percent": 38.17,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"tangipahoa": {
+			"name": "Tangipahoa",
+			"type": "Parish",
+			"fips": "22105",
+			"fill": "#c6606b",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 6965,
+					"percent": 51.23,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 6630,
+					"percent": 48.77,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"tensas": {
+			"name": "Tensas",
+			"type": "Parish",
+			"fips": "22107",
+			"fill": "#4874a3",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 656,
+					"percent": 57.75,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 480,
+					"percent": 42.25,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"washington": {
+			"name": "Washington",
+			"type": "Parish",
+			"fips": "22117",
+			"fill": "#c6606b",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 3881,
+					"percent": 53.77,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 3337,
+					"percent": 46.23,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"west_carroll": {
+			"name": "West Carroll",
+			"type": "Parish",
+			"fips": "22123",
+			"fill": "#c6606b",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 1394,
+					"percent": 82.98,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 286,
+					"percent": 17.02,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"west_feliciana": {
+			"name": "West Feliciana",
+			"type": "Parish",
+			"fips": "22125",
+			"fill": "#c6606b",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 1463,
+					"percent": 60.53,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 954,
+					"percent": 39.47,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"winn": {
+			"name": "Winn",
+			"type": "Parish",
+			"fips": "22127",
+			"fill": "#c6606b",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Gabe Firment",
+					"party": "Republican",
+					"votes": 1849,
+					"percent": 74.26,
+					"color": "#c6606b",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Patricia \"Pat\" Moore",
+					"party": "Democratic",
+					"votes": 641,
+					"percent": 25.74,
+					"color": "#4874a3",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		}
+	}
+}

@@ -5,6 +5,7 @@ import { isCalled } from '../utilities/race-math'
 import { fetchRace } from './civic'
 import { readNationalRace, readRace } from './civic-race'
 import { atlasCountyNames } from './county-names'
+import { applyRunoffs } from './runoffs'
 
 /**
  * Sets the cache life of a read from the count of its races. A count that goes
@@ -56,10 +57,17 @@ async function unwrap<T>(read: Promise<Read<T>>): Promise<T> {
  * @remarks
  * The cache keeps the parsed race, not the answer, which is large for the
  * House. Each refresh reads the cache, so a hundred readers cost one upstream
- * read a minute.
+ * read a minute, and one more for each runoff.
+ *
+ * @param id - The id of the national race.
+ * @param runoffs - The race of the runoff of each region that has one, by the
+ * key of the region. The region takes its result from the runoff.
  */
-export function nationalRace(id: number): Promise<NationalRace> {
-	return unwrap(cachedNationalRace(id))
+export function nationalRace(
+	id: number,
+	runoffs: Readonly<Record<string, number>> = {},
+): Promise<NationalRace> {
+	return unwrap(cachedNationalRace(id, runoffs))
 }
 
 /** One race of a state or a district, with its counties. */
@@ -67,26 +75,14 @@ export function race(id: number): Promise<Race> {
 	return unwrap(cachedRace(id))
 }
 
-async function cachedNationalRace(id: number): Promise<Read<NationalRace>> {
-	'use cache'
-
+/**
+ * Reads one race of a state or a district from civicAPI and parses it. It sets
+ * no cache life, so the cache scope that calls it sets its own.
+ */
+async function readStateRace(id: number): Promise<Read<Race>> {
 	const read = await fetchRace(id)
 
-	if (!read.ok) return failed(read.message)
-
-	const race = readNationalRace(id, read.raw)
-
-	countLife(race.regions)
-
-	return { ok: true, value: race }
-}
-
-async function cachedRace(id: number): Promise<Read<Race>> {
-	'use cache'
-
-	const read = await fetchRace(id)
-
-	if (!read.ok) return failed(read.message)
+	if (!read.ok) return read
 
 	const raw = read.raw
 
@@ -96,9 +92,50 @@ async function cachedRace(id: number): Promise<Read<Race>> {
 
 	if (state === undefined) throw new Error(`Race ${id} names no state of the US.`)
 
-	const parsed = readRace(id, raw, state.fips, atlasCountyNames)
+	return { ok: true, value: readRace(id, raw, state.fips, atlasCountyNames) }
+}
 
-	countLife([parsed])
+async function cachedNationalRace(
+	id: number,
+	runoffs: Readonly<Record<string, number>>,
+): Promise<Read<NationalRace>> {
+	'use cache'
 
-	return { ok: true, value: parsed }
+	// Each runoff comes from civicAPI, not from the cache of the race, whose
+	// entry can be old already. This entry would then serve it after its time.
+	const [read, ...rounds] = await Promise.all([
+		fetchRace(id),
+		...Object.entries(runoffs).map(async ([key, raceId]) => ({
+			key,
+			read: await readStateRace(raceId),
+		})),
+	])
+
+	if (!read.ok) return failed(read.message)
+
+	const held = new Map<string, Race>()
+
+	for (const round of rounds) {
+		if (!round.read.ok) return failed(`${round.read.message} Race ${id} needs it for a runoff.`)
+
+		held.set(round.key, round.read.value)
+	}
+
+	const race = applyRunoffs(readNationalRace(id, read.raw), held)
+
+	countLife(race.regions)
+
+	return { ok: true, value: race }
+}
+
+async function cachedRace(id: number): Promise<Read<Race>> {
+	'use cache'
+
+	const read = await readStateRace(id)
+
+	if (!read.ok) return failed(read.message)
+
+	countLife([read.value])
+
+	return read
 }

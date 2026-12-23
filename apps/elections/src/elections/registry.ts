@@ -15,6 +15,12 @@ export type Contest = {
 	/** The civicAPI race that gives the race of each region and the seats of each party. */
 	aggregate: number
 	/**
+	 * The civicAPI race of the runoff of each region that has one, by the key of
+	 * the region, such as `la-05`. The aggregate keeps the first round of such a
+	 * region, with no winner. The result of the region then comes from the runoff.
+	 */
+	runoffs?: Readonly<Record<string, number>>
+	/**
 	 * Where the races of the office sit: one in each `state`, or one in each
 	 * `district` of a state.
 	 */
@@ -70,6 +76,7 @@ export const ELECTIONS: readonly Election[] = [
 				label: 'House',
 				plural: 'House',
 				aggregate: 87524,
+				runoffs: { 'la-05': 192000, 'la-06': 192001 },
 				depth: 'district',
 				seats: 435,
 				majority: 218,
