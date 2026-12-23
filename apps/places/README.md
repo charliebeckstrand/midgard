@@ -14,7 +14,7 @@ pnpm --filter places test
 
 `withAuth` sends each `/auth/*` and `/api/*` path to the gateway at `BIFROST_URL` (see [`.env.example`](.env.example)), which forwards the places and the visits to Mimir.
 
-The suite covers what the app holds: the utilities, the API client, the queries, the schemas of the forms, the proxy matcher, and the components.
+The suite covers what the app holds: the page, the utilities, the API client, the queries, the schemas of the forms, the proxy matcher, and the components.
 It does not test the parts of `ui` that the components compose, because `ui` carries its own suite.
 
 ## The map

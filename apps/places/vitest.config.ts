@@ -17,8 +17,12 @@ import { sharedTest } from '../../vitest.shared.mts'
  * local-time day, and `toDay` and `fromDay` read the machine's own clock.
  * Unpinned, a test that writes `2026-08-15` reads it back as the 14th west of
  * UTC.
+ *
+ * The page of `app` imports by the `@/` paths of the tsconfig, so the resolver
+ * reads them.
  */
 export default defineConfig({
+	resolve: { tsconfigPaths: true },
 	test: {
 		...sharedTest,
 		environment: 'node',
