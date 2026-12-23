@@ -173,6 +173,26 @@ describe('createAppQueryClient', () => {
 		expect(queryFn).toHaveBeenCalledTimes(2)
 	})
 
+	it('reads again after a write during a prefetch, which has no reader', async () => {
+		const { client } = setup()
+
+		const answers: Array<(value: string) => void> = []
+
+		const queryFn = vi.fn(() => new Promise<string>((resolve) => answers.push(resolve)))
+
+		void client.prefetchQuery({ queryKey: ['stats'], queryFn })
+
+		client.setQueryData(['stats'], 'written')
+
+		answers[0]?.('old')
+
+		await new Promise((resolve) => setTimeout(resolve, 0))
+
+		expect(client.getQueryData(['stats'])).toBe('written')
+
+		expect(queryFn).toHaveBeenCalledTimes(2)
+	})
+
 	it('reads nothing after a write with no read in flight', async () => {
 		const { client } = setup()
 

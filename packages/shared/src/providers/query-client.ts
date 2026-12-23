@@ -81,8 +81,8 @@ function refetchAfterWrites(client: QueryClient): void {
  * A query that the gateway refuses fails at once, so an ended session goes to
  * `/login` with no wait. Any other failed query tries again.
  *
- * A write with `setQueryData` to an entry that is fetching restarts the fetch, so
- * an older answer never hides the change.
+ * A write with `setQueryData` to an entry with a fetch in flight restarts the
+ * fetch, so an older answer never hides the change.
  *
  * @remarks
  * `AppProviders` makes the client, and an app does not call this function. A
