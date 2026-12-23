@@ -33,21 +33,26 @@ export type PaletteSource = {
 const DEFAULT_LIMIT = 8
 
 /** The characters between two words. */
-const WORD_BREAK = /[^\p{L}\p{N}]+/gu
+const WORD_BREAK = /[^\p{L}\p{N}]+/u
 
-/** A folded text as its words, each after one space, so a search for ` por` finds the start of a word. */
-function spaceWords(text: string): string {
-	return ` ${text.replace(WORD_BREAK, ' ').trim()}`
+/** The words of a folded text. */
+function words(text: string): string[] {
+	return text.split(WORD_BREAK).filter(Boolean)
+}
+
+/** Whether each word of a query starts one of `held`. A query with no words, such as `&`, gives `false`. */
+function startsWords(held: readonly string[], query: readonly string[]): boolean {
+	return query.length > 0 && query.every((word) => held.some((text) => text.startsWith(word)))
 }
 
 /**
  * How well a command matches a folded query, from 5 to 0. A larger number is a
  * better match, and 0 is no match.
  *
- * The order is: the full label, the start of the label, the start of a word in
- * the label, the start of a word in the keywords, and text in the label. The
- * query can hold more than one word, such as `portland oregon`, and the
- * punctuation between two words does not count.
+ * The order is: the full label, the start of the label, the start of words in
+ * the label, the start of words in the label and the keywords, and text in the
+ * label. Each word of the query can match a different word, in any order, so
+ * `powell portland` finds Powell’s in Portland.
  */
 export function commandScore(command: PaletteCommand, query: string): number {
 	const label = foldText(command.label)
@@ -56,14 +61,13 @@ export function commandScore(command: PaletteCommand, query: string): number {
 
 	if (label.startsWith(query)) return 4
 
-	const words = spaceWords(query)
+	const wanted = words(query)
 
-	// A query with no letter and no digit, such as `&`, has no words.
-	if (words !== ' ') {
-		if (spaceWords(label).includes(words)) return 3
+	const named = words(label)
 
-		if (spaceWords(foldText(command.keywords ?? '')).includes(words)) return 2
-	}
+	if (startsWords(named, wanted)) return 3
+
+	if (startsWords([...named, ...words(foldText(command.keywords ?? ''))], wanted)) return 2
 
 	return label.includes(query) ? 1 : 0
 }

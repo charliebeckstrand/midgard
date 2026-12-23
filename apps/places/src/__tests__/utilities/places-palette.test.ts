@@ -29,7 +29,9 @@ describe('commandScore', () => {
 		['Café du Monde', '', 'du monde', 3],
 		['Powell’s', 'Portland Oregon 1005 W Burnside St, Portland', 'portland oregon', 2],
 		['Powell’s', 'Portland Oregon 1005 W Burnside St, Portland', 'burnside st, port', 2],
+		['Powell’s', 'Portland Oregon', 'oregon powell', 2],
 		['Powell’s', 'Portland Oregon', 'land oregon', 0],
+		['Powell’s', 'Portland Oregon', 'portland texas', 0],
 		['Food & Wine', '', '&', 1],
 		['Powell’s', 'Food & Wine', '&', 0],
 	])(
