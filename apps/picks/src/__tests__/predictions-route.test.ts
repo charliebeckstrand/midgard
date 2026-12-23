@@ -8,11 +8,13 @@ vi.mock('../server/mimir', () => ({ mimir: { GET: vi.fn(), PUT: vi.fn(), DELETE:
 
 vi.mock('../server/scoreboard', () => ({ getSchedule: vi.fn(), getWeekGames: vi.fn() }))
 
-const KICKOFF = Date.parse('2026-09-10T00:20Z')
+const FIRST_KICKOFF = '2026-09-10T00:20Z'
 
-const first = game({ id: 'g1', kickoff: '2026-09-10T00:20Z' })
+const LAST_KICKOFF = '2026-09-14T17:00Z'
 
-const last = game({ id: 'g2', kickoff: '2026-09-14T17:00Z' })
+const first = game({ id: 'g1', kickoff: FIRST_KICKOFF })
+
+const last = game({ id: 'g2', kickoff: LAST_KICKOFF })
 
 const context = { params: Promise.resolve({ season: '2026', week: '1' }) }
 
@@ -29,7 +31,7 @@ function put(picks: Record<string, string>) {
 beforeEach(() => {
 	vi.mocked(getSchedule).mockResolvedValue({
 		season: 2026,
-		weeks: [{ number: 1, label: 'Week 1', start: first.kickoff, end: last.kickoff }],
+		weeks: [{ number: 1, label: 'Week 1', start: FIRST_KICKOFF, end: LAST_KICKOFF }],
 	})
 
 	vi.mocked(getWeekGames).mockResolvedValue([first, last])
@@ -48,7 +50,7 @@ beforeEach(() => {
 
 describe('PUT /api/predictions/{season}/{week}', () => {
 	it('sends the picks of the open games', async () => {
-		vi.spyOn(Date, 'now').mockReturnValue(KICKOFF + 1)
+		vi.spyOn(Date, 'now').mockReturnValue(Date.parse(FIRST_KICKOFF) + 1)
 
 		const response = await put({ g2: last.home.id })
 
@@ -62,7 +64,7 @@ describe('PUT /api/predictions/{season}/{week}', () => {
 
 	// A sheet that opened before the last kickoff can save after it.
 	it('refuses a week whose games are all locked, and sends no write', async () => {
-		vi.spyOn(Date, 'now').mockReturnValue(Date.parse(last.kickoff))
+		vi.spyOn(Date, 'now').mockReturnValue(Date.parse(LAST_KICKOFF))
 
 		const response = await put({ g2: last.home.id })
 
