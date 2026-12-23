@@ -3,7 +3,11 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it, vi } from 'vitest'
 import type { Factors } from '../../app/(signed-in)/account/account-api'
-import { confirmTotp, startTotpSetup } from '../../app/(signed-in)/account/account-api'
+import {
+	confirmTotp,
+	generateRecoveryCodes,
+	startTotpSetup,
+} from '../../app/(signed-in)/account/account-api'
 import { TwoStep } from '../../app/(signed-in)/account/two-step'
 
 vi.mock('../../app/(signed-in)/account/account-api', () => ({
@@ -22,15 +26,19 @@ function factors(overrides: Partial<Factors>): Factors {
 function renderTwoStep(value: Factors) {
 	const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
 
-	return render(
+	const card = (value: Factors) => (
 		<QueryClientProvider client={client}>
 			<UIProvider>
 				<TwoStep factors={value} admin={false}>
 					{null}
 				</TwoStep>
 			</UIProvider>
-		</QueryClientProvider>,
+		</QueryClientProvider>
 	)
+
+	const { rerender } = render(card(value))
+
+	return { update: (next: Factors) => rerender(card(next)) }
 }
 
 describe('TwoStep', () => {
@@ -64,5 +72,23 @@ describe('TwoStep', () => {
 		renderTwoStep(factors({ enabled: true, recovery_codes: 8 }))
 
 		expect(screen.getByText('You have 8 unused recovery codes.')).toBeInTheDocument()
+	})
+
+	it('does not show the recovery codes again after the user turns two-step sign-in off and on', async () => {
+		vi.mocked(generateRecoveryCodes).mockResolvedValue(['first-code'])
+
+		const { update } = renderTwoStep(factors({ enabled: true, passkeys: 1 }))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Make codes' }))
+
+		expect(await screen.findByText('first-code')).toBeInTheDocument()
+
+		update(factors({}))
+
+		update(factors({ enabled: true, passkeys: 1 }))
+
+		expect(screen.queryByText('first-code')).not.toBeInTheDocument()
+
+		expect(screen.getByRole('button', { name: 'Make codes' })).toBeInTheDocument()
 	})
 })

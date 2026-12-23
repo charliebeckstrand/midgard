@@ -61,7 +61,8 @@ type CodeValues = { code: string }
  * The account page passes its passkeys section as `children`. An authenticator app
  * stays off until the user types a code from it, so a failed scan never turns
  * on a factor that the user cannot use. Recovery codes show only once, when the
- * gateway makes them, and stay on the page until the user leaves it.
+ * gateway makes them, and stay on the page until the user leaves it or removes
+ * the last second factor.
  */
 export function TwoStep({ factors, admin, children }: TwoStepProps) {
 	const start = useStartTotpSetup()
@@ -69,7 +70,6 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 	const removeApp = useRemoveTotp()
 	const makeCodes = useGenerateRecoveryCodes()
 	const [setup, setSetup] = useState<TotpSetup | null>(null)
-	const [codes, setCodes] = useState<string[] | null>(null)
 	const confirm = useConfirm()
 
 	const error = latestError(start, confirmTotp, removeApp, makeCodes)
@@ -195,10 +195,9 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 						<Divider soft />
 
 						<RecoveryCodes
-							codes={codes}
 							count={factors.recovery_codes}
 							pending={makeCodes.isPending}
-							onMake={() => makeCodes.mutate(undefined, { onSuccess: setCodes })}
+							onMake={(show) => makeCodes.mutate(undefined, { onSuccess: show })}
 						/>
 					</>
 				)}
@@ -208,14 +207,12 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 }
 
 type RecoveryCodesProps = {
-	/** The codes that the gateway just made, or `null` before the user makes them. */
-	codes: string[] | null
 	/** The number of unused recovery codes that the user has. */
 	count: number
 	/** Whether a request to make new codes is in progress. */
 	pending: boolean
-	/** Makes a new set of codes. */
-	onMake: () => void
+	/** Makes a new set of codes, and gives them to `show`. */
+	onMake: (show: (codes: string[]) => void) => void
 }
 
 /**
@@ -223,8 +220,13 @@ type RecoveryCodesProps = {
  * makes them, or else the count of unused codes and the button that makes them.
  *
  * @internal
+ * @remarks
+ * The section holds the new codes. It closes when the user removes the last
+ * second factor, so the codes do not show again when the user adds a factor.
  */
-function RecoveryCodes({ codes, count, pending, onMake }: RecoveryCodesProps) {
+function RecoveryCodes({ count, pending, onMake }: RecoveryCodesProps) {
+	const [codes, setCodes] = useState<string[] | null>(null)
+
 	if (codes) {
 		return (
 			<Section
@@ -253,7 +255,7 @@ function RecoveryCodes({ codes, count, pending, onMake }: RecoveryCodesProps) {
 					: `You have ${count} unused recovery ${count === 1 ? 'code' : 'codes'}.`
 			}
 			action={
-				<Button variant="outline" disabled={pending} onClick={onMake}>
+				<Button variant="outline" disabled={pending} onClick={() => onMake(setCodes)}>
 					{count === 0 ? 'Make codes' : 'Make new codes'}
 				</Button>
 			}
