@@ -84,7 +84,7 @@ export function WeekHeaderSkeleton() {
 		<HeaderBar
 			week={<Placeholder className="h-5 w-20" />}
 			menu={
-				// The boxes of the two buttons, so the bar keeps its height and the marks keep their place.
+				// The boxes of the two buttons at the default density, so the bar and the marks keep their place.
 				<>
 					<span className="flex size-7.5 shrink-0 items-center justify-center">
 						<Placeholder className="size-5 rounded-full" />
