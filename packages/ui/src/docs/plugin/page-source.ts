@@ -134,7 +134,8 @@ export type FieldOptions = {
 /**
  * The page of a folder, or a tab of it. It shows its playground first, and its
  * API reference last. The folder and the API data give the rest: the title of
- * each example, and each state that the component takes (`page-model.ts`).
+ * each example, each state with a file, and Disabled and Read-only when the
+ * component takes the prop (`page-model.ts`).
  *
  * A `page.ts` that reads other files, such as the barrels of `ui`, exports a
  * function that gives the page. The plugin calls it again after an edit to one

@@ -67,7 +67,8 @@ Each language that a fence names is in the Shiki set (`shiki-set-boundary.test.t
 13.14 A component page lists the Playground first, then the features, then the states, and the API table last.
 The states come in this order: Controlled, Disabled, a disabled part, Read-only, Validation, In a form.
 A state example is the playground instance with the state and nothing more.
-The docs plugin adds each state that the component takes, and a page that leaves out an example does not build (`page-model.ts`).
+The docs plugin adds Disabled and Read-only when the component takes the prop, and each other state is a file (`page-model.ts`).
+A page does not build when its `page.ts` leaves out a feature, or when a component with a controlled state has no `controlled.tsx`.
 A component page shows no Skeleton and no Glass example.
 `demo-order-boundary.test.ts` holds the order in `page.ts` and the form of the state examples.
 

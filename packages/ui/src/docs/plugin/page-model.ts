@@ -325,7 +325,7 @@ function toExample(page: PageParts, example: ExampleSource): Section {
 	}
 }
 
-/** The states that the page does not list: each file of one, and each that the component takes. */
+/** The states that the page does not list: each file of one, and each of {@link OWN_STATES} that the component takes. */
 function findStates(
 	{ folder, modules, subject }: PageParts,
 	listed: ReadonlySet<string>,

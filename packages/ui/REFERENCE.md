@@ -152,7 +152,7 @@ The docs plugin makes the page from that data, the files of the folder, and the 
 A `playground.tsx` is a plain example with no code for the docs, and "Show code" shows it.
 A literal in the file is the start of its field: `<Heading level={2}>` starts the field at 2.
 A playground that reads a value in two places takes it as a parameter, such as `{ ratio = '1/1' }`.
-The plugin shows Disabled and Read-only on the playground when the component takes the prop, so a state needs no file and no line.
+The plugin shows Disabled and Read-only on the playground when the component takes the prop, so these two states need no file and no line.
 A page lists `animated` to show a component with `animate`.
 A page does not build when it leaves out an example, or the `controlled.tsx` of a component with a controlled state.
 On the first load, the examples of a page hydrate one at a time (`example-island.tsx`).
