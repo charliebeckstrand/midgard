@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
 import type { MapFeatureCollection } from 'ui/modules/map'
 import { describe, expect, it, vi } from 'vitest'
@@ -63,5 +63,25 @@ describe('RaceDetail', () => {
 		expect(pulses(null)).toBe(true)
 
 		expect(pulses({ onRetry: () => {}, retrying: false })).toBe(false)
+	})
+
+	it('names the first round with no day when civicAPI gives none', () => {
+		render(
+			h(QueryClientProvider, {
+				client: new QueryClient(),
+				children: h(RaceDetail, {
+					entry: { ...entry, firstRound: { day: null, candidates: entry.candidates } },
+					race: undefined,
+					error: null,
+					onCounty: () => {},
+					view: 'overview',
+					onViewChange: () => {},
+					shapes,
+					CountyMap,
+				}),
+			}),
+		)
+
+		expect(screen.getByRole('button', { name: 'First round' })).toBeInTheDocument()
 	})
 })
