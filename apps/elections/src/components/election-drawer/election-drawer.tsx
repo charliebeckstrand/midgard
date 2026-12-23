@@ -309,7 +309,9 @@ function raceView(
 	// The results tell a runoff at once. Only the race tells a special election,
 	// so that badge comes when the race loads. It sits in the row of the trail, so
 	// the panel keeps its height.
-	const label = entry.firstRound !== null ? 'Runoff' : race?.special ? 'Special' : null
+	const special = race?.special ? 'Special' : null
+
+	const label = entry.firstRound === null ? special : 'Runoff'
 
 	const badge =
 		label === null ? undefined : (
