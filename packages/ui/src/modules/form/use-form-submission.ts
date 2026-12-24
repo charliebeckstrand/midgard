@@ -66,7 +66,7 @@ type FormSubmissionResult = {
 	handleSubmit: (event: SyntheticEvent<HTMLFormElement>) => Promise<void>
 	/** Discards the in-flight submit, and clears `submitting`. */
 	supersede: () => void
-	/** How many submit attempts have failed: a refused submit, a handler that throws, or a handler that returns or sets a field issue or an issue of the whole form. */
+	/** How many submit attempts have failed. A refused submit fails. So does a handler that throws, or that returns or sets a field issue or an issue of the whole form. */
 	failures: number
 }
 
