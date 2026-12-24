@@ -1,9 +1,10 @@
 'use client'
 
 import Image from 'next/image'
+import { useId } from 'react'
 import { Button } from 'ui/button'
 import { cn } from 'ui/core'
-import { Message } from 'ui/fieldset'
+import { Field, Message } from 'ui/fieldset'
 import { useFormValue } from 'ui/modules/form'
 import { Columns } from 'ui/structure/columns'
 import { Text } from 'ui/text'
@@ -20,16 +21,23 @@ import { LinePending, PendingDot } from '../pick-line'
  * pick all the same. Each side then shows {@link PendingDot} in the place of
  * the line, and a tooltip on hover says so. A postponed or a canceled game is
  * locked, and a badge after its sides says so.
+ *
+ * The sides are the control of the field, so a refused save moves the focus to
+ * the first game with no pick.
  */
 export function PickField({ game }: { game: Game }) {
 	const { value, setValue, invalid } = useFormValue<string>(game.id)
 
 	const locked = isLocked(game, Date.now())
 
+	const id = useId()
+
+	const messageId = `${id}message`
+
 	return (
 		// The sides take the first column of the grid, and the badge takes the second.
-		<div className="col-span-full grid grid-cols-subgrid items-center">
-			<fieldset className="min-w-0">
+		<Field htmlFor={id} className="col-span-full grid grid-cols-subgrid items-center">
+			<fieldset id={id} aria-describedby={invalid ? messageId : undefined} className="min-w-0">
 				<legend className="sr-only">
 					{game.away.name} at {game.home.name}
 				</legend>
@@ -88,7 +96,7 @@ export function PickField({ game }: { game: Game }) {
 				</span>
 			) : null}
 
-			<Message name={game.id} className="sr-only" />
-		</div>
+			<Message id={messageId} name={game.id} className="sr-only" />
+		</Field>
 	)
 }
