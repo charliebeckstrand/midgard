@@ -475,20 +475,12 @@ describe('ColorPanel', () => {
 	})
 
 	it('gives each chip its own key when the swatches repeat a color', () => {
-		const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-
+		// The console guard fails the case on the message of React for a repeated key.
 		const { container } = renderUI(
 			<ColorPanel defaultValue="#3b82f6" swatches={['#ffffff', '#000000', '#ffffff']} />,
 		)
 
 		expect(allBySlot(container, 'color-swatch')).toHaveLength(3)
-
-		// React reports a repeated key through `console.error`.
-		const keyWarnings = error.mock.calls.filter((args) =>
-			args.some((arg) => typeof arg === 'string' && arg.includes('same key')),
-		)
-
-		expect(keyWarnings).toEqual([])
 	})
 
 	// `swatches` takes hex only. A preset that does not parse paints its chip,
