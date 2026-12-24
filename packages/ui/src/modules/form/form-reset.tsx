@@ -17,11 +17,13 @@ export type FormResetProps = Omit<ButtonProps & { href?: never }, 'href' | 'type
  *
  * @remarks
  * While each field holds its default value and the form has no issue, a reset
- * changes no value and clears no issue. The button is then `aria-disabled`, and a
- * click does nothing. An issue of a field or of the whole form makes the button
- * active, because the reset clears it. The button stays enabled, so it keeps the
- * focus after the reset that it starts. While a submit runs, the form locks its
- * parts, and the button is inert as each `Button` is.
+ * changes no field value and clears no issue of the form. The button is then
+ * `aria-disabled`, and a click does nothing. An issue of a field or of the whole
+ * form makes the button active, because the reset clears it. An entry that a
+ * control refuses and holds itself, such as in a `TagInput`, does not. The button
+ * stays enabled, so it keeps the focus after the reset that it starts. While a
+ * submit runs, the form locks its parts, and the button is inert as each
+ * `Button` is.
  * Outside a `Form`, it is a plain reset button.
  */
 export function FormReset({ onClick, ...props }: FormResetProps) {
