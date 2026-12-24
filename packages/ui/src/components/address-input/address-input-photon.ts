@@ -1,5 +1,5 @@
 import type { UsState } from './address-input-photon-query'
-import { compact, splitPostcode, splitUsState } from './address-input-photon-query'
+import { compact, splitPosition, splitPostcode, splitUsState } from './address-input-photon-query'
 import type { AddressParts, AddressProvider, AddressSuggestion } from './types'
 
 type PhotonFeature = {
@@ -74,6 +74,13 @@ const PHOTON_ENDPOINT = 'https://photon.komoot.io/api/'
 const DEFAULT_LIMIT = 5
 
 /**
+ * How far from a position, in kilometers, the match for that position can be.
+ * Photon looks one kilometer around by default, and a trail or a beach often
+ * has no named object that near.
+ */
+const REVERSE_RADIUS_KM = 50
+
+/**
  * How many times `limit` the search inside a US state asks for. Photon has no
  * pages, and the matches outside the state are removed after the search, so a
  * request for only `limit` matches can lose all of them to a neighbor.
@@ -103,6 +110,18 @@ function photonUrl(endpoint: string, params: URLSearchParams): string {
 }
 
 /**
+ * The endpoint that names what is near a position: the `reverse` next to the
+ * `api` of the search endpoint, with the same query of its own. `null` where
+ * the path does not end in `api`, such as a proxy path, because the address of
+ * its reverse endpoint is then not known.
+ */
+function reverseEndpoint(endpoint: string): string | null {
+	const reverse = endpoint.replace(/(^|\/)api\/?(?=$|[?#])/, '$1reverse')
+
+	return reverse === endpoint ? null : reverse
+}
+
+/**
  * A Photon layer: which kind of thing a match stands for. `house` is a street
  * address, `street` a whole road, and the rest are areas of rising size.
  *
@@ -121,6 +140,7 @@ export type PhotonProviderOptions = {
 	 * The Photon instance to query. Point it at your own where the public one's
 	 * rate limit or its terms do not suit. The endpoint can have its own query
 	 * string, such as an API key. Each request keeps it and adds its own params.
+	 * A path that ends in `api` also gives the `reverse` endpoint next to it.
 	 * @defaultValue the public Komoot endpoint.
 	 */
 	endpoint?: string
@@ -228,6 +248,12 @@ function browserRegion(): string | undefined {
  * the code near that position instead, so the filters apply. A query that ends
  * in a code that the geocoder does not know is searched as typed.
  *
+ * A query that is a latitude and a longitude in decimal degrees, such as
+ * `45.7184, -123.9351`, answers with the matches nearest to that position, the
+ * nearest first. This needs the `reverse` endpoint of Photon, which is next to
+ * `api`. Where the path of the endpoint does not end in `api`, the query is
+ * searched as typed.
+ *
  * Where the region is `US`, a query that ends in a state searches inside that
  * state. A full name matches in any case, and a USPS code only in capitals, so
  * "starbucks Oregon" and "starbucks OR" search Oregon. The query as typed wins
@@ -255,8 +281,12 @@ function browserRegion(): string | undefined {
 export function createPhotonProvider(options: PhotonProviderOptions = {}): AddressProvider {
 	const { endpoint = PHOTON_ENDPOINT, limit = DEFAULT_LIMIT, lang, bias, layers, osmTag } = options
 
-	async function request(params: URLSearchParams, signal: AbortSignal): Promise<PhotonFeature[]> {
-		const response = await fetch(photonUrl(endpoint, params), { signal })
+	async function request(
+		params: URLSearchParams,
+		signal: AbortSignal,
+		url = endpoint,
+	): Promise<PhotonFeature[]> {
+		const response = await fetch(photonUrl(url, params), { signal })
 
 		if (!response.ok) throw new Error(`Photon request failed: ${response.status}`)
 
@@ -265,6 +295,15 @@ export function createPhotonProvider(options: PhotonProviderOptions = {}): Addre
 		if (!isPhotonResponse(data)) throw new Error('Photon response did not match expected shape')
 
 		return data.features
+	}
+
+	/** Adds the layer and the tag filters of the provider to a request. */
+	function addFilters(params: URLSearchParams): void {
+		// Repeated rather than joined: Photon reads each as its own term, and a
+		// comma-joined value matches nothing.
+		for (const layer of layers ?? []) params.append('layer', layer)
+
+		for (const tag of osmTag ?? []) params.append('osm_tag', tag)
 	}
 
 	/** The match for a postal code, or `undefined` where the geocoder has no such code. */
@@ -316,13 +355,34 @@ export function createPhotonProvider(options: PhotonProviderOptions = {}): Addre
 
 		if (scope.box !== undefined) params.set('bbox', scope.box.join(','))
 
-		// Repeated rather than joined: Photon reads each as its own term, and a
-		// comma-joined value matches nothing.
-		for (const layer of layers ?? []) params.append('layer', layer)
-
-		for (const tag of osmTag ?? []) params.append('osm_tag', tag)
+		addFilters(params)
 
 		return request(params, signal)
+	}
+
+	/** The matches nearest to the position that the query is, or `null` where it is not one. */
+	async function searchAtPosition(
+		query: string,
+		signal: AbortSignal,
+	): Promise<PhotonFeature[] | null> {
+		const position = splitPosition(query)
+
+		const url = reverseEndpoint(endpoint)
+
+		if (position === null || url === null) return null
+
+		const params = new URLSearchParams({
+			lat: String(position.latitude),
+			lon: String(position.longitude),
+			radius: String(REVERSE_RADIUS_KM),
+			limit: String(limit),
+		})
+
+		if (lang !== undefined) params.set('lang', lang)
+
+		addFilters(params)
+
+		return request(params, signal, url)
 	}
 
 	/**
@@ -417,6 +477,10 @@ export function createPhotonProvider(options: PhotonProviderOptions = {}): Addre
 	}
 
 	return async (query, { signal }) => {
+		const atPosition = await searchAtPosition(query, signal)
+
+		if (atPosition !== null) return atPosition.map(featureToSuggestion)
+
 		const region = (options.region ?? browserRegion())?.toUpperCase()
 
 		const nearPostcode = await searchNearPostcode(query, region, signal)
