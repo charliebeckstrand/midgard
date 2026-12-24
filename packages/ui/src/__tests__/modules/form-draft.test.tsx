@@ -433,6 +433,24 @@ describe('FormDraft', () => {
 		expect(stored()).not.toBeNull()
 	})
 
+	it('holds null under a text in a field that had no date', () => {
+		const { unmount } = renderUI(
+			<Form<Values> defaultValues={{ stops: [{ city: 'Oslo', day: null }] }}>
+				<FormDraft name="place:new" />
+				<Input name="stops.0.city" aria-label="City 0" />
+				<DateInput name="stops.0.day" aria-label="Day 0" />
+			</Form>,
+		)
+
+		type('Day 0', '05/0')
+
+		type('City 0', 'Rome')
+
+		unmount()
+
+		expect(stored()).toEqual({ stops: [{ city: 'Rome', day: null }] })
+	})
+
 	it('holds a value that another part writes over the text of a hidden date', async ({ clock }) => {
 		const next = new Date(2026, 5, 1)
 
@@ -452,7 +470,7 @@ describe('FormDraft', () => {
 		}
 
 		const form = (mode: 'visible' | 'hidden') => (
-			<Form<Values> defaultValues={{ day: undefined, stops: [{ day: undefined }] }}>
+			<Form<Values> defaultValues={{ day: undefined, stops: [{ day: next }] }}>
 				<FormDraft name="place:new" />
 				<Actions />
 				<Activity mode={mode}>
