@@ -9,19 +9,25 @@ const STACK_DIRECTION = adaptive({ compact: 'col', medium: 'row' })
 const STACK_ALIGN = adaptive({ compact: 'start', medium: 'end' })
 
 /**
- * The flex axis of the regions of a bar, from its layout. It is a plain
- * function, so that `FormFiltersSkeleton` can read it in a server tree.
+ * The flex axis of the regions of a bar: the `rail` flag, the `direction` and
+ * `align` that a `Flex` takes, and the width class of each field.
  *
- * @returns The `rail` flag, the `direction` and `align` that a `Flex` takes,
- * and the width class of each field.
  * @internal
  */
-export function formFiltersAxis(layout: FormFiltersLayout): {
+export type FormFiltersAxis = {
 	rail: boolean
 	direction: ResponsiveDirection
 	align: ResponsiveAlign
 	width: string
-} {
+}
+
+/**
+ * The {@link FormFiltersAxis} of a layout. It is a plain function, so that
+ * `FormFiltersSkeleton` can read it in a server tree.
+ *
+ * @internal
+ */
+export function formFiltersAxis(layout: FormFiltersLayout): FormFiltersAxis {
 	const rail = layout === 'rail'
 
 	return {

@@ -537,7 +537,7 @@ describe('FormFiltersClear', () => {
 	})
 
 	it.each(['rail', 'stack'] as const)(
-		'takes no space while there is nothing to clear in a %s',
+		'renders only while there is something to clear in a %s',
 		async (layout) => {
 			renderUI(
 				<FormFilters aria-label="Filters" layout={layout}>
@@ -552,26 +552,22 @@ describe('FormFiltersClear', () => {
 				</FormFilters>,
 			)
 
-			const clear = screen.getByText('Clear')
-
-			expect(clear.className).toMatch(/(^| )hidden( |$)/)
-
-			expect(clear.className).not.toContain('invisible')
+			expect(screen.queryByText('Clear')).not.toBeInTheDocument()
 
 			await setupUser().type(screen.getByRole('textbox', { name: 'Name' }), 'a')
 
-			expect(clear.className).not.toMatch(/(^| )hidden( |$)/)
+			expect(screen.getByRole('button', { name: 'Clear' })).toBeVisible()
 		},
 	)
 
-	it('hides while the bar holds its default', () => {
+	it('renders nothing while the bar holds its default', () => {
 		const { container } = renderUI(
 			<FormFilters aria-label="Filters" defaultValue={{ status: 'all' }}>
 				<FormFiltersClear>Clear</FormFiltersClear>
 			</FormFilters>,
 		)
 
-		expect(getSlot(container, 'form-filters-clear').className).toMatch(/(^| )hidden( |$)/)
+		expect(bySlot(container, 'form-filters-clear')).toBeNull()
 	})
 
 	it('moves the focus to the first control after a clear from the keyboard', async () => {
@@ -680,6 +676,41 @@ describe('useFormFilters', () => {
 })
 
 describe('Filter (uncontrolled)', () => {
+	it('renders only the changed field when a value changes', async () => {
+		const renders = vi.fn()
+
+		function Still(_: { name?: string }) {
+			renders()
+
+			return null
+		}
+
+		renderUI(
+			<FormFilters aria-label="Filters">
+				<FormFiltersBar>
+					<FormFiltersRow>
+						<FormFiltersField name="search">
+							<Input aria-label="Search" />
+						</FormFiltersField>
+						<FormFiltersField name="still">
+							<Still />
+						</FormFiltersField>
+					</FormFiltersRow>
+				</FormFiltersBar>
+			</FormFilters>,
+		)
+
+		renders.mockClear()
+
+		const search = screen.getByRole('textbox', { name: 'Search' })
+
+		await setupUser().type(search, 'abc')
+
+		expect(search).toHaveValue('abc')
+
+		expect(renders).not.toHaveBeenCalled()
+	})
+
 	it('manages state internally with defaultValue', async () => {
 		const { container } = renderUI(
 			<FormFilters aria-label="Filters" defaultValue={{ name: '' }}>
@@ -848,7 +879,8 @@ describe('FormFilters context', () => {
 describe('FormFilters native props', () => {
 	it('passes the native props of each part to its element', () => {
 		const { container } = renderUI(
-			<FormFilters aria-label="Filters" defaultValue={{ q: 'a' }}>
+			// A Clear shows only while a field holds a value that the default does not.
+			<FormFilters aria-label="Filters" value={{ q: 'a' }}>
 				<FormFiltersBar id="bar" data-probe="bar">
 					<FormFiltersRow id="row" aria-describedby="hint">
 						<FormFiltersField name="q" id="field" data-probe="field">
