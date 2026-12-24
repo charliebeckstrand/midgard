@@ -105,6 +105,7 @@ function PredictionForm({
 	editing,
 	action,
 	onSubmit,
+	onSaved,
 }: {
 	games: Game[]
 	picks: WeekPicks | undefined
@@ -112,13 +113,21 @@ function PredictionForm({
 	/** The label of the button that saves. */
 	action: string
 	onSubmit: (values: PickValues) => Promise<SubmitResult<PickValues> | undefined>
+	/** Runs after a save, unless the reader closed the form before it ended. */
+	onSaved: () => void
 }) {
 	const defaultValues = Object.fromEntries(
 		Object.entries(picks ?? {}).map(([id, pick]) => [id, pick.team]),
 	)
 
 	return (
-		<Form<PickValues> defaultValues={defaultValues} onSubmit={onSubmit}>
+		<Form<PickValues>
+			defaultValues={defaultValues}
+			onSubmit={onSubmit}
+			onSettled={(outcome) => {
+				if (outcome.ok) onSaved()
+			}}
+		>
 			<FormGuard />
 
 			<SheetBody>
@@ -199,7 +208,7 @@ export function PredictionSheet({
 
 	const games = useWeekGames(season, shown?.number ?? null, open)
 
-	// Saves the picks and closes the sheet. Gives the message of a refused save
+	// Saves the picks. Gives the message of a refused save
 	// as the issue of the whole form, or nothing after a success. A refusal with
 	// no message gets fixed words, because `Form` reads an empty issue as no
 	// issue, and the sheet would stay open with no reason.
@@ -213,8 +222,6 @@ export function PredictionSheet({
 
 			return { formError: message || 'The save did not complete. Try again.' }
 		}
-
-		onOpenChange(false)
 
 		return undefined
 	}
@@ -277,6 +284,7 @@ export function PredictionSheet({
 						editing={editing}
 						action={action}
 						onSubmit={submit}
+						onSaved={() => onOpenChange(false)}
 					/>
 				)}
 			</SheetPanel>

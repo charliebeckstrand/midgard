@@ -79,10 +79,10 @@ it('shows that the save button is busy while a save is in flight', async () => {
 })
 
 /** Opens the sheet on one game with a stored pick, and picks the other side. */
-async function changePick(spread: Spread | null) {
+async function changePick(spread: Spread | null, save: () => Promise<unknown> = async () => {}) {
 	const onOpenChange = vi.fn()
 
-	const onSubmit = vi.fn(async () => undefined)
+	const onSubmit = vi.fn(save)
 
 	upcoming.spread = spread
 
@@ -136,6 +136,62 @@ it('still asks after the reader keeps editing picks with no line', async () => {
 	await press('Cancel')
 
 	expect(await screen.findByText('Discard unsaved changes?')).toBeInTheDocument()
+
+	expect(onOpenChange).not.toHaveBeenCalled()
+})
+
+it('shows the message of a refused save outside the list that scrolls', async () => {
+	const { onOpenChange } = await changePick({ favorite: '12', points: 3 }, async () => {
+		throw new Error('The picks did not save.')
+	})
+
+	await press('Save changes')
+
+	const alert = screen.getByRole('alert')
+
+	expect(alert).toHaveTextContent('The picks did not save.')
+
+	expect(alert.closest('[data-slot="sheet-footer"]')).not.toBeNull()
+
+	expect(onOpenChange).not.toHaveBeenCalled()
+})
+
+it('closes after a save', async () => {
+	const { onOpenChange } = await changePick({ favorite: '12', points: 3 })
+
+	await press('Save changes')
+
+	expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+})
+
+it('keeps the sheet of another week open when an earlier save ends', async () => {
+	let finish: () => void = () => {}
+
+	const save = new Promise<void>((resolve) => {
+		finish = resolve
+	})
+
+	const onOpenChange = vi.fn()
+
+	const sheet = (shown: Week) => (
+		<UIProvider>
+			<PredictionSheet
+				season={2026}
+				week={shown}
+				picks={{ 1: { g1: { team: '12', line: -3 } } }}
+				onOpenChange={onOpenChange}
+				onSubmit={() => save}
+			/>
+		</UIProvider>
+	)
+
+	const { rerender } = render(sheet(week))
+
+	await press('Save changes')
+
+	rerender(sheet({ ...week, number: 2, label: 'Week 2' }))
+
+	await act(async () => finish())
 
 	expect(onOpenChange).not.toHaveBeenCalled()
 })
