@@ -122,6 +122,43 @@ describe('a required field', () => {
 		expect(await submitWith(control, answer)).toBeUndefined()
 	})
 
+	it.each<[string, ReactNode]>([
+		['Input', <Input key="f" name="f" required disabled {...label} />],
+		['Checkbox', <Checkbox key="f" name="f" required disabled {...label} />],
+		['Switch', <Switch key="f" name="f" required disabled {...label} />],
+		['DatePicker', <DatePicker key="f" name="f" required disabled {...label} />],
+		['TagInput', <TagInput key="f" name="f" required disabled {...label} />],
+		['FileUploadInput', <FileUploadInput key="f" name="f" required disabled {...label} />],
+		['Rating', <Rating key="f" name="f" required disabled {...label} />],
+		['Wysiwyg', <Wysiwyg key="f" name="f" required disabled {...label} />],
+		[
+			'SwitchChoice',
+			<SwitchChoice key="f" name="f" required disabled options={choices} {...label} />,
+		],
+		[
+			'Listbox',
+			<Listbox key="f" name="f" required disabled {...label}>
+				{null}
+			</Listbox>,
+		],
+		[
+			'Combobox',
+			<Combobox key="f" name="f" required disabled {...label}>
+				{null}
+			</Combobox>,
+		],
+		[
+			'RadioGroup',
+			<Control key="f" required disabled>
+				<RadioGroup name="f" {...label}>
+					<Radio value="no" aria-label="No" />
+				</RadioGroup>
+			</Control>,
+		],
+	])('takes an empty %s that is disabled', async (_, control) => {
+		expect(await submitWith(control, undefined)).toBeUndefined()
+	})
+
 	it('does not check a CheckboxGroup in a required Control', async () => {
 		const group = (
 			<Control required>

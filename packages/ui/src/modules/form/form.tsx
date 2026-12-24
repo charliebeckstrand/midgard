@@ -224,11 +224,13 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  * control starts or stops being required, the form checks a field that shows its
  * result again.
  *
- * Only a control that is mounted makes its field required, also in a closed tab
- * that keeps its state. A form that mounts one step at a time therefore needs a
- * validator for a field of another step. A `CheckboxGroup` does not take
- * `required`, so it needs a validator too, and so does a field that needs words
- * of its own.
+ * Only a control that is mounted and not disabled makes its field required, also
+ * in a closed tab that keeps its state. A form that mounts one step at a time
+ * therefore needs a validator for a field of another step. A control with no
+ * `required` prop, such as a `CheckboxGroup`, a `Calendar`, or a `SignaturePad`,
+ * needs a validator too, also in a required `Control`. The one exception is a
+ * `RadioGroup`, which takes the state of the `Control`. A field that needs words
+ * of its own keeps its validator, and leaves `required` off.
  *
  * A field can hold a list of objects, and {@link useFormList} gives its rows. A
  * field of a row has its path as its name, such as `stops.1.day`, in a control,

@@ -91,7 +91,7 @@ export function tripValues({ trip }: TripFormTarget): TripValues {
 /**
  * Turns filled form values into the trip the store takes. `photos` is the
  * object keys of the photos of the trip in their order, and `base` the trip
- * that an edit started from. Every field it reads is one a validator proved,
+ * that an edit started from. Every field it reads is one the form proved,
  * so an absent case falls back rather than asserting, as `toPlaceDraft` does.
  */
 export function toTripDraft(values: TripValues, photos: string[], base: Trip | null): TripDraft {

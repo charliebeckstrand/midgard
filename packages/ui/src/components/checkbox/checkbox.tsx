@@ -154,7 +154,11 @@ export function Checkbox({
 
 	const resolvedDescribedBy = groupField ? ariaDescribedBy : controlledDescribedBy
 
-	const scope = useControlScope(name, resolvedId, resolvedRequired, isUnset)
+	const scope = useControlScope(name, resolvedId, {
+		required: resolvedRequired,
+		disabled: resolvedDisabled,
+		isEmpty: isUnset,
+	})
 
 	const inputRef = useRef<HTMLInputElement>(null)
 

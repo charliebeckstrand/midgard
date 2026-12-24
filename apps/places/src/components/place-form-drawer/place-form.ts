@@ -125,7 +125,7 @@ export function toVisitDraft(values: PlaceValues, photos: string[], id?: string)
 /**
  * Turns filled form values into the record the store takes.
  *
- * Every field it reads is one a validator proved, so each absent case falls back
+ * Every field it reads is one the form proved, so each absent case falls back
  * rather than asserting: a submit only reaches here once the form is valid, and
  * the route handler validates the body again regardless. A fallback keeps a
  * would-be impossible state legible instead of asserting it away.

@@ -182,7 +182,10 @@ export function SwitchChoice<T extends string = string>({
 
 	// The id of the group, and the native grouping name of its radios. It is the
 	// switch's own, and never the bound field's, as on Rating.
-	const scope = useControlScope(name, resolvedId, resolvedRequired)
+	const scope = useControlScope(name, resolvedId, {
+		required: resolvedRequired,
+		disabled: resolvedDisabled,
+	})
 
 	const [start, end] = options
 

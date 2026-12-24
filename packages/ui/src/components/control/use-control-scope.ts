@@ -5,6 +5,19 @@ import type { FormEmptyTest } from '../../primitives/form/form-empty'
 import { isEmptyValue } from '../../primitives/form/form-empty'
 import { useControlRequiredTarget, useControlTarget } from './use-control-target'
 
+/** The required state of a control, for {@link useControlScope}. */
+type ControlRequiredOptions = {
+	/** The `required` state that `useControlProps` resolves. */
+	required: boolean | undefined
+	/** The `disabled` state that `useControlProps` resolves. The reader cannot fill a disabled control, so it is not required. */
+	disabled: boolean | undefined
+	/**
+	 * Tells whether a value of the control is empty. Give a stable function.
+	 * @defaultValue {@link isEmptyValue}
+	 */
+	isEmpty?: FormEmptyTest
+}
+
 /**
  * The id scope of a control that renders its own id, registered under the name
  * of its field.
@@ -15,11 +28,9 @@ import { useControlRequiredTarget, useControlTarget } from './use-control-target
  *
  * @param name - The field name. Pass `undefined` to register nothing.
  * @param id - The id that `useControlProps` resolves.
- * @param required - The `required` state that `useControlProps` resolves. A form
- * then refuses an empty value of the field. Leave it out for a control that
- * does not tell the reader that it is required.
- * @param isEmpty - Tells whether a value of the control is empty. Give a stable function.
- * @defaultValue isEmpty - {@link isEmptyValue}
+ * @param state - The required state. A form then refuses an empty value of the
+ * field. Leave it out for a control that does not tell the reader that it is
+ * required.
  * @returns The scope of {@link useIdScope}: the rendered `id`, and `sub` for the
  * ids of the parts.
  * @internal
@@ -27,14 +38,13 @@ import { useControlRequiredTarget, useControlTarget } from './use-control-target
 export function useControlScope(
 	name: string | undefined,
 	id: string | undefined,
-	required?: boolean,
-	isEmpty: FormEmptyTest = isEmptyValue,
+	state?: ControlRequiredOptions,
 ) {
 	const scope = useIdScope({ id })
 
 	useControlTarget(name, scope.id)
 
-	useControlRequiredTarget(name, required, isEmpty)
+	useControlRequiredTarget(name, state?.required && !state.disabled, state?.isEmpty ?? isEmptyValue)
 
 	return scope
 }

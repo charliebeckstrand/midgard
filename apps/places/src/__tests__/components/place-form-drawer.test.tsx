@@ -140,6 +140,8 @@ describe('PlaceFormDrawer', () => {
 
 		expect(screen.getByLabelText('Address')).toBeRequired()
 
+		expect(screen.getByLabelText('Visited')).toBeRequired()
+
 		const search = screen.getByLabelText('Search')
 
 		await act(async () => {

@@ -319,7 +319,11 @@ export function Rating({
 	// The row's id, in both forms. It is also the native grouping name, which is
 	// this row's own and never the bound field's: two ratings bound to different
 	// fields would otherwise share a group and clear each other.
-	const scope = useControlScope(name, resolvedId, resolvedRequired, isUnset)
+	const scope = useControlScope(name, resolvedId, {
+		required: resolvedRequired,
+		disabled: resolvedDisabled,
+		isEmpty: isUnset,
+	})
 
 	const current = bound ?? 0
 

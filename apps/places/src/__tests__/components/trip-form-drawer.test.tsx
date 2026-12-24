@@ -114,3 +114,24 @@ it('saves typed coordinates with the town that the geocoder finds at the submit'
 		},
 	])
 })
+
+it('requires the location, the name, and the dates', async () => {
+	const onSubmit = vi.fn(async () => undefined)
+
+	render(
+		<TripFormDrawer
+			target={{ trip: null }}
+			userId="ada"
+			onOpenChange={vi.fn()}
+			onSubmit={onSubmit}
+			places={[]}
+		/>,
+		{ wrapper: UIProvider },
+	)
+
+	await press('Add trip')
+
+	expect(screen.getAllByText('Fill in this field.')).toHaveLength(3)
+
+	expect(onSubmit).not.toHaveBeenCalled()
+})

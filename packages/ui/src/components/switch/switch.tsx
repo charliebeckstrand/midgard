@@ -133,7 +133,11 @@ export function Switch({
 		explicitInvalid: invalid,
 	})
 
-	const scope = useControlScope(name, resolvedId, resolvedRequired, isUnset)
+	const scope = useControlScope(name, resolvedId, {
+		required: resolvedRequired,
+		disabled: resolvedDisabled,
+		isEmpty: isUnset,
+	})
 
 	// A read-only switch undoes the toggle and does not call the resolved handler.
 	// The write goes through the setter, so the change tracker of React keeps the
