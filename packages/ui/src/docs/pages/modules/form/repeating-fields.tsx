@@ -1,11 +1,12 @@
 import { Plus, Trash } from 'lucide-react'
+import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { Field, Label, Message } from 'ui/fieldset'
 import { Icon } from 'ui/icon'
 import { IconButton } from 'ui/icon-button'
 import { Input } from 'ui/input'
 import { List, ListItem } from 'ui/list'
-import { Form, FormSubmit, useFormList } from 'ui/modules/form'
+import { Form, FormSubmit, useFormField, useFormList } from 'ui/modules/form'
 import { Columns } from 'ui/structure/columns'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
@@ -14,6 +15,8 @@ type Guest = { name: string; email: string }
 
 function Guests() {
 	const guests = useFormList<Guest>('guests')
+
+	const issue = useFormField('guests')?.errors?.[0]
 
 	return (
 		<Stack gap="md">
@@ -50,10 +53,10 @@ function Guests() {
 					</ListItem>
 				)}
 			</List>
-			<Message name="guests" />
+			{issue ? <Alert severity="warning" title={issue} /> : null}
 			<Button
 				type="button"
-				variant="outline"
+				variant="bare"
 				prefix={<Icon icon={<Plus />} />}
 				onClick={() => guests.append({ name: '', email: '' })}
 			>
@@ -74,7 +77,7 @@ export default function RepeatingFields() {
 			}}
 			validate={{
 				guests: {
-					validate: (guests) => (guests.length > 0 ? undefined : 'Add a guest.'),
+					validate: (guests) => (guests.length > 0 ? undefined : 'No guests added'),
 					row: {
 						name: (value) => (value ? undefined : 'Enter a name.'),
 						email: (value, { guests }, _guest, index) =>
