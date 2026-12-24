@@ -82,7 +82,7 @@ function CoordinateFields() {
  * other buttons of the form do.
  */
 export function PlaceAddressField() {
-	const { value: locateBy = 'address', setValue } = useFormValue<LocateBy>('locateBy', {})
+	const { value: locateBy = 'address', setValue } = useFormValue<LocateBy>('locateBy')
 
 	const byCoordinates = locateBy === 'coordinates'
 

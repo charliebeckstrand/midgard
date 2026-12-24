@@ -22,7 +22,7 @@ import { LinePending, PendingDot } from '../pick-line'
  * locked, and a badge after its sides says so.
  */
 export function PickField({ game }: { game: Game }) {
-	const { value, setValue, invalid } = useFormValue<string>(game.id, {})
+	const { value, setValue, invalid } = useFormValue<string>(game.id)
 
 	const locked = isLocked(game, Date.now())
 

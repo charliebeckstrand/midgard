@@ -64,7 +64,7 @@ export type PlaceVisitedFieldProps = {
  * the validator says when it is not a day of the trip.
  */
 export function PlaceVisitedField({ trips, pending }: PlaceVisitedFieldProps) {
-	const { value: tripId } = useFormValue<string>('tripId', {})
+	const { value: tripId } = useFormValue<string>('tripId')
 
 	const trip = trips.find((held) => held.id === tripId)
 
