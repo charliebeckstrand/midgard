@@ -27,6 +27,10 @@ export type FormFieldTargets = {
 	register: (name: string, id: string) => () => void
 	/** Registers the label text of a control by its id, and returns the function that removes it. */
 	registerLabel: (id: string, label: string) => () => void
+	/** Registers a form-bound error `Message` of a field, and returns the function that removes it. */
+	registerMessage: (name: string) => () => void
+	/** The fields that have a mounted error `Message`. A new object on each change. */
+	getMessages: () => Readonly<Record<string, true>>
 	/**
 	 * Registers a mounted `FormErrorSummary`, and returns the function that
 	 * removes it. A summary takes the focus after a failed submit, so the form
@@ -87,6 +91,10 @@ export function createFormFieldTargets(): FormFieldTargets {
 
 	let targets: Readonly<Record<string, FormFieldTarget>> = {}
 
+	const messages = createRegistrations()
+
+	let messageNames: Readonly<Record<string, true>> = {}
+
 	const { subscribe, emit } = createEmitter()
 
 	// The count of mounted summaries. A count, so the end of one does not hide another.
@@ -128,6 +136,12 @@ export function createFormFieldTargets(): FormFieldTargets {
 		return [...ids.keys()].filter((name) => ids.get(name) === id)
 	}
 
+	function publishMessages() {
+		messageNames = Object.fromEntries([...messages.keys()].map((name) => [name, true]))
+
+		emit()
+	}
+
 	return {
 		subscribe,
 		getSnapshot: () => targets,
@@ -140,6 +154,16 @@ export function createFormFieldTargets(): FormFieldTargets {
 				if (ids.remove(name, id)) publish([name])
 			}
 		},
+		registerMessage: (name) => {
+			messages.add(name, name)
+
+			publishMessages()
+
+			return () => {
+				if (messages.remove(name, name)) publishMessages()
+			}
+		},
+		getMessages: () => messageNames,
 		registerSummary: () => {
 			summaries += 1
 

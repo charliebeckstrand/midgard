@@ -11,7 +11,7 @@ import { k } from '../../recipes/kata/fieldset'
 import { hasContent } from '../../utilities/children'
 import { keyByOccurrence } from '../../utilities/key-by-occurrence'
 import { useControl } from '../control/context'
-import { useControlTarget } from '../control/use-control-target'
+import { useControlMessageTarget, useControlTarget } from '../control/use-control-target'
 
 /** Tone of a `<Message>`: an assertive `error`, or a polite `warning` / `success`. Aliases the shared {@link Severity} so the validation vocabulary stays single-sourced. */
 export type MessageSeverity = Severity
@@ -144,6 +144,8 @@ export function Message({
 	const isFormBoundError = severity === 'error' && field !== undefined
 
 	const issues = isFormBoundError ? field.errors : undefined
+
+	useControlMessageTarget(name, isFormBoundError)
 
 	// An error or warning message describes the field, so it registers;
 	// aria-describedby references the id only while the message renders.

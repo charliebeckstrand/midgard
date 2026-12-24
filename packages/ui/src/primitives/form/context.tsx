@@ -493,6 +493,26 @@ export function useFormFieldTargets(): Readonly<Record<string, FormFieldTarget>>
 	)
 }
 
+// The messages of no form. One object, so the snapshot keeps its identity.
+const NO_MESSAGES: Readonly<Record<string, true>> = {}
+
+/**
+ * Subscribes to the fields of the enclosing form that have a mounted error
+ * `Message`.
+ *
+ * @returns `true` for each such field, by field name.
+ * @internal
+ */
+export function useFormMessages(): Readonly<Record<string, true>> {
+	const targets = useFormFieldTargetsContext()
+
+	return useSyncExternalStore(
+		targets?.subscribe ?? noopSubscribe,
+		() => targets?.getMessages() ?? NO_MESSAGES,
+		() => NO_MESSAGES,
+	)
+}
+
 /**
  * Marks a `FormErrorSummary` as mounted in the enclosing form, for the life of
  * the component. The form then leaves the focus to the summary after a refused

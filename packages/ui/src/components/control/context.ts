@@ -93,6 +93,8 @@ export type ControlTargets = {
 	register: (name: string, id: string) => () => void
 	/** Registers the label text of a control by its id, and returns the function that removes it. */
 	registerLabel: (id: string, label: string) => () => void
+	/** Registers a form-bound error `Message` of a field, and returns the function that removes it. */
+	registerMessage: (name: string) => () => void
 }
 
 /**

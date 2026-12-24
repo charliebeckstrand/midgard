@@ -1,6 +1,7 @@
 import { act } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Field, Label } from '../../components/fieldset'
+import { Field, Label, Message } from '../../components/fieldset'
 import { Input } from '../../components/input'
 import type { FormProps, FormSchema } from '../../modules/form'
 import {
@@ -260,5 +261,108 @@ describe('FormErrorSummary with an issue of the whole form', () => {
 		expect(rows[1]).toHaveTextContent('Unknown')
 
 		expect(summary).toHaveFocus()
+	})
+})
+
+describe('FormError with an issue of a field that is not on the page', () => {
+	const refusal = { fieldErrors: { token: 'The invite expired.' } }
+
+	const alert = () => screen.queryByRole('alert')
+
+	function renderInvite(field?: ReactNode, onSubmit: () => unknown = () => refusal) {
+		const form = (child?: ReactNode) => (
+			<Form defaultValues={{ email: '', token: '' }} onSubmit={onSubmit}>
+				<FormError />
+				{child}
+			</Form>
+		)
+
+		const view = renderUI(form(field))
+
+		return { ...view, show: (child?: ReactNode) => view.rerender(form(child)) }
+	}
+
+	it('shows the issue, and speaks it again for each failure', async () => {
+		const { container } = renderInvite()
+
+		await submit(container)
+
+		expect(alert()).toHaveTextContent('The invite expired.')
+
+		const first = alert()
+
+		await submit(container)
+
+		expect(alert()).toHaveTextContent('The invite expired.')
+
+		expect(alert()).not.toBe(first)
+
+		await act(async () => {
+			fireEvent.reset(getSlot(container, 'form'))
+		})
+
+		expect(alert()).toBeNull()
+	})
+
+	it('speaks the issue of a rule again for each refusal', async () => {
+		const { container } = renderUI(
+			<Form defaultValues={{ token: '' }} validate={{ token: () => 'No invite.' }}>
+				<FormError />
+			</Form>,
+		)
+
+		await submit(container)
+
+		const first = alert()
+
+		expect(first).toHaveTextContent('No invite.')
+
+		await submit(container)
+
+		expect(alert()).not.toBe(first)
+	})
+
+	it.each<[string, ReactNode]>([
+		['control', <Input key="f" name="token" aria-label="Token" />],
+		['Message with no control', <Message key="f" name="token" />],
+	])('leaves the issue to a %s of the field', async (_, field) => {
+		const { container, show } = renderInvite(field)
+
+		await submit(container)
+
+		expect(bySlot(container, 'form-error')).toBeNull()
+
+		show()
+
+		expect(alert()).toHaveTextContent('The invite expired.')
+	})
+
+	it('lists the issue of the whole form first', async () => {
+		const { container } = renderInvite(undefined, () => ({ ...refusal, formError: 'Not saved.' }))
+
+		await submit(container)
+
+		expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+			'Not saved.',
+			'The invite expired.',
+		])
+	})
+
+	it('shows no issue of a hidden field before a submit fails', () => {
+		function SetIssue() {
+			const actions = useFormActions()
+
+			return (
+				<button type="button" onClick={() => actions?.setErrors({ token: 'Expired.' })}>
+					Set
+				</button>
+			)
+		}
+
+		renderInvite(<SetIssue />)
+
+		fireEvent.click(screen.getByRole('button'))
+
+		expect(alert()).toBeNull()
 	})
 })

@@ -2,7 +2,7 @@
 
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode } from 'react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { Alert } from '../../components/alert'
 import { cn } from '../../core/cn'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
@@ -11,7 +11,6 @@ import {
 	useFormErrors,
 	useFormFailures,
 	useFormFieldTargets,
-	useFormResets,
 	useRegisterFormSummary,
 } from '../../primitives/form/context'
 import { useIntl } from '../../primitives/intl/context'
@@ -21,6 +20,7 @@ import { k as linkK } from '../../recipes/kata/link'
 import { hasContent } from '../../utilities/children'
 import { summarizeErrors } from './engine/form-error-summary'
 import { focusControl, sortByDocumentOrder } from './form-focus'
+import { useFormFailed } from './use-form-failed'
 
 /** Props for {@link FormErrorSummary}: the `title` of the summary and its heading level, atop the native attributes of its `<div>`. */
 export type FormErrorSummaryProps = Omit<ComponentProps<'div'>, 'title' | 'color' | 'children'> & {
@@ -101,20 +101,8 @@ export function FormErrorSummary({
 
 	const failures = useFormFailures()
 
-	const resets = useFormResets()
-
-	// A failure opens the summary, and a reset closes it. The counts change in
-	// render, so the state follows them in render.
-	const [open, setOpen] = useState(false)
-
-	const [seen, setSeen] = useState({ failures, resets })
-
-	if (failures !== seen.failures || resets !== seen.resets) {
-		setSeen({ failures, resets })
-
-		// When both change in one render, the failure came last.
-		setOpen(failures !== seen.failures)
-	}
+	// A failure opens the summary, and a reset closes it.
+	const open = useFormFailed()
 
 	const rootRef = useRef<HTMLDivElement>(null)
 
