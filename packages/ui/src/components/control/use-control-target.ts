@@ -57,7 +57,7 @@ export function useControlMessageTarget(name: string | undefined, shows: boolean
  * runs only when the control unmounts or an argument changes.
  * @internal
  */
-export function useControlRequired(
+export function useControlRequiredTarget(
 	name: string | undefined,
 	required: boolean | undefined,
 	isEmpty: FormEmptyTest,

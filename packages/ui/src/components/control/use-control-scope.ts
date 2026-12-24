@@ -3,7 +3,7 @@
 import { useIdScope } from '../../hooks/use-id-scope'
 import type { FormEmptyTest } from '../../primitives/form/form-empty'
 import { isEmptyValue } from '../../primitives/form/form-empty'
-import { useControlRequired, useControlTarget } from './use-control-target'
+import { useControlRequiredTarget, useControlTarget } from './use-control-target'
 
 /**
  * The id scope of a control that renders its own id, registered under the name
@@ -34,7 +34,7 @@ export function useControlScope(
 
 	useControlTarget(name, scope.id)
 
-	useControlRequired(name, required, isEmpty)
+	useControlRequiredTarget(name, required, isEmpty)
 
 	return scope
 }
