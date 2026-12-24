@@ -22,6 +22,7 @@ import type {
 import type { FormFieldRefusal, FormFieldTargets } from '../../primitives/form/form-field-targets'
 import { hasFormIssues } from '../../primitives/form/form-issues'
 import { readField } from '../../primitives/form/form-path'
+import { afterPress } from '../../utilities/after-press'
 import { noopSubscribe } from '../../utilities/noop'
 import { formReducer } from './engine/form-reducer'
 import { seedRows } from './engine/form-rows'
@@ -293,8 +294,14 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		[validateOn],
 	)
 
+	// The touched marks that wait for the end of a press. A reset drops them.
+	const waitingRef = useRef(new Set<() => void>())
+
 	const changeRows = useCallback(
 		(list: string, change: FormRowChange) => {
+			// The change gives the rows new names, and a waiting mark holds an old one.
+			for (const mark of waitingRef.current) mark()
+
 			dispatch({
 				type: 'change-rows',
 				list,
@@ -309,13 +316,24 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 
 	const setTouched = useCallback(
 		(names: string | readonly string[]) => {
-			dispatch({
-				type: 'set-touched',
-				names: typeof names === 'string' ? [names] : names,
-				validate: validateRef.current,
-				questions: questionsRef.current,
-				validateOn,
-			})
+			const waiting = waitingRef.current
+
+			const mark = () => {
+				if (!waiting.delete(mark)) return
+
+				dispatch({
+					type: 'set-touched',
+					names: typeof names === 'string' ? [names] : names,
+					validate: validateRef.current,
+					questions: questionsRef.current,
+					validateOn,
+				})
+			}
+
+			waiting.add(mark)
+
+			// The issue that the mark shows moves the page.
+			afterPress(mark)
 		},
 		[validateOn],
 	)
@@ -351,6 +369,8 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 
 			// No `nextDefaults` resets to the defaults the reducer holds.
 			dispatch({ type: 'reset', defaults: nextDefaults as T | undefined })
+
+			waitingRef.current.clear()
 
 			setResets((count) => count + 1)
 

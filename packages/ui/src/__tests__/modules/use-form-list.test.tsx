@@ -13,7 +13,7 @@ import {
 	useFormList,
 	useFormStatus,
 } from '../../modules/form'
-import { act, deferred, present, renderUI, screen, setupUser } from '../helpers'
+import { act, deferred, fireEvent, present, renderUI, screen, setupUser } from '../helpers'
 
 type Row = { code: string; note?: string; day?: Date }
 
@@ -256,6 +256,40 @@ describe('useFormList', () => {
 		await user.click(button('Add'))
 
 		expect(text('list')).toBe('')
+	})
+
+	it('marks the row that the reader left when a drag moves it before the end of the press', () => {
+		function Sort() {
+			const { move } = useFormList<Row>('rows')
+
+			return (
+				<button type="button" onPointerMove={() => move(0, 1)}>
+					Drag
+				</button>
+			)
+		}
+
+		renderUI(
+			<Form<Values>
+				defaultValues={{ rows: [{ code: '' }, { code: '' }] }}
+				validate={{ rows: { row: { code: () => 'Enter a code.' } } }}
+			>
+				<Rows />
+				<Sort />
+			</Form>,
+		)
+
+		fireEvent.pointerDown(button('Drag'))
+
+		fireEvent.blur(screen.getByLabelText('Code 0'))
+
+		fireEvent.pointerMove(button('Drag'))
+
+		fireEvent.mouseUp(button('Drag'))
+
+		expect(screen.getByTestId('code-0')).toBeEmptyDOMElement()
+
+		expect(screen.getByTestId('code-1')).toHaveTextContent('Enter a code.')
 	})
 
 	it('moves a row that the reader sorts in a List', async () => {

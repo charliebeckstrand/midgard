@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { AddressProvider, AddressSuggestion } from 'ui/address-input'
+import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlaceFormDrawer } from '../../components/place-form-drawer'
 import { ADDRESS_NOT_FOUND } from '../../components/place-form-drawer/location-form'
@@ -26,7 +27,16 @@ const HOUSE: AddressSuggestion = {
 function renderDrawer(target: PlaceFormTarget) {
 	const onSubmit = vi.fn(async () => undefined)
 
-	render(<PlaceFormDrawer target={target} onOpenChange={vi.fn()} onSubmit={onSubmit} trips={[]} />)
+	render(
+		<PlaceFormDrawer
+			target={target}
+			userId="ada"
+			onOpenChange={vi.fn()}
+			onSubmit={onSubmit}
+			trips={[]}
+		/>,
+		{ wrapper: UIProvider },
+	)
 
 	return { onSubmit }
 }
@@ -53,6 +63,9 @@ async function save(name: string) {
 
 describe('PlaceFormDrawer', () => {
 	beforeEach(() => {
+		// Not after each test, because the unmount of the cleanup writes a draft.
+		sessionStorage.clear()
+
 		geocode.mockReset().mockResolvedValue([])
 	})
 

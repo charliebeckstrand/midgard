@@ -75,7 +75,9 @@ export type FormActions = {
 	 * `validateOn: 'touched'`, it validates each field that it marks, so a step
 	 * that the reader skips shows its issues when a Next button marks its fields.
 	 * A field that is already touched keeps its issues. The name of a list also
-	 * marks each field of its rows.
+	 * marks each field of its rows. A call while a press is down takes effect at
+	 * the end of the press, so that a new message does not move the pressed
+	 * control. A reset before that drops the call.
 	 */
 	setTouched: (names: string | readonly string[]) => void
 	reset: (nextDefaults?: Record<string, unknown>) => void
