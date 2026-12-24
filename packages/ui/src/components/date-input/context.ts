@@ -16,6 +16,17 @@ export const [DateInputResetContext, useDateInputResetContext] = createContext<n
 )
 
 /**
+ * Carries the form field of a picker to the {@link DateInput} in it, which gets
+ * no `name`. The DateInput reports text that it cannot read under that field.
+ *
+ * @internal
+ */
+export const [DateInputNameContext, useDateInputNameContext] = createContext<string | undefined>(
+	'DateInputName',
+	{ default: undefined },
+)
+
+/**
  * Counts the resets of the field of a picker for the {@link DateInput} in it.
  *
  * @remarks

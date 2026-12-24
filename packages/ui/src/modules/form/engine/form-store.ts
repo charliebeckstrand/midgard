@@ -45,6 +45,11 @@ export function createFormStore(initial: FormStateValue): {
 
 	const { subscribe, emit } = createEmitter()
 
+	// The values that the last `settle` call named, or `null` before one.
+	let settled: FormStateValue['values'] | null = null
+
+	const privateFields = new Set<string>()
+
 	// The listeners of each field. A field with no listener leaves the map, so a
 	// form whose field names change does not keep the old names.
 	const fieldListeners = new Map<string, Set<() => void>>()
@@ -65,6 +70,19 @@ export function createFormStore(initial: FormStateValue): {
 			},
 			getState: () => state,
 			getServerState: () => initial,
+			isUnsaved: () => state.dirty && state.values !== settled,
+			settle: (values) => {
+				settled = values
+
+				emit()
+			},
+			markPrivate: (name) => {
+				privateFields.add(name)
+			},
+			// The value of a list holds each field of its rows, so one private field of
+			// a row makes the list private.
+			isPrivate: (name) =>
+				privateFields.has(name) || [...privateFields].some((held) => held.startsWith(`${name}.`)),
 		},
 		publish: (next) => {
 			const prev = state

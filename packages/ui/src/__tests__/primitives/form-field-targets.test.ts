@@ -161,4 +161,24 @@ describe('createFormFieldTargets', () => {
 
 		expect(targets.hasSummary()).toBe(true)
 	})
+
+	it('keeps the refusal of one control when another control of the field ends', () => {
+		const targets = createFormFieldTargets()
+
+		const refusal = { name: 'date', issue: 'Old', shown: true, dropped: true }
+
+		targets.setRefusal('a', refusal)
+
+		targets.setRefusal('b', { ...refusal, issue: 'New' })
+
+		expect(targets.getRefusals()).toEqual({ date: { ...refusal, issue: 'New' } })
+
+		targets.setRefusal('b', undefined)
+
+		expect(targets.getRefusals()).toEqual({ date: refusal })
+
+		targets.setRefusal('a', undefined)
+
+		expect(targets.getRefusals()).toEqual({})
+	})
 })

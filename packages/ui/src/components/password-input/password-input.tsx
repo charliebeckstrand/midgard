@@ -3,6 +3,7 @@
 import { Eye, EyeOff } from 'lucide-react'
 import { useControllableFlag } from '../../hooks/use-controllable'
 import { keepFocusOnPress } from '../../primitives/focus/focus-press'
+import { useFormPrivateField } from '../../primitives/form/context'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useControlProps } from '../control/use-control-props'
@@ -95,6 +96,8 @@ export function PasswordInput({
 	...props
 }: PasswordInputProps) {
 	const intl = useIntl()
+
+	useFormPrivateField(props.name)
 
 	const [visible, setVisible] = useControllableFlag({
 		value: visibleProp,

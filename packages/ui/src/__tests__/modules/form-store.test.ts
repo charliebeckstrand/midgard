@@ -156,4 +156,35 @@ describe('createFormStore', () => {
 
 		expect(late).not.toHaveBeenCalled()
 	})
+
+	it('holds an edit as unsaved until a caller settles its values', () => {
+		const { store, publish } = createFormStore(makeState({ name: '' }))
+
+		expect(store.isUnsaved()).toBe(false)
+
+		publish({ ...makeState({ name: 'Jane' }), dirty: true })
+
+		expect(store.isUnsaved()).toBe(true)
+
+		const listener = vi.fn()
+
+		store.subscribe(listener)
+
+		store.settle(store.getState().values)
+
+		expect(store.isUnsaved()).toBe(false)
+
+		expect(listener).toHaveBeenCalledOnce()
+
+		const saved = store.getState().values
+
+		publish({ ...makeState({ name: 'Joan' }), dirty: true })
+
+		expect(store.isUnsaved()).toBe(true)
+
+		// A submit that ends after a later edit names the values that it saved.
+		store.settle(saved)
+
+		expect(store.isUnsaved()).toBe(true)
+	})
 })

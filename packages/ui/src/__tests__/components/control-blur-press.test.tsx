@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { DateInput } from '../../components/date-input'
 import { Message } from '../../components/fieldset'
 import { Input } from '../../components/input'
 import { Form } from '../../modules/form'
-import { allBySlot, fireEvent, getSlot, renderUI, screen } from '../helpers'
+import { act, allBySlot, fireEvent, getSlot, renderUI, screen } from '../helpers'
 
 // jsdom has no layout, so these cases read the order of the changes. The
 // browser half is in `browser/floating-ui/blur-press.test.tsx`.
@@ -29,6 +29,56 @@ describe('a blur while a press is down', () => {
 
 		expect(allBySlot(container, 'message')).toHaveLength(1)
 	})
+
+	const required = { f: (value: unknown) => (value ? undefined : 'Pick a day.') }
+
+	const unread = 'Enter a valid date (MM/DD/YYYY).'
+
+	it.each([
+		['a rule and a message of the DateInput', required, undefined, ['Pick a day.'], unread],
+		['a rule and no message of the DateInput', required, false, ['Pick a day.'], 'Pick a day.'],
+		['no rule and no message of the DateInput', undefined, false, [], unread],
+	])(
+		'changes no issue of the form until the end of the press, with %s',
+		async (_, validate, invalidMessage, before, after) => {
+			const onSubmit = vi.fn()
+
+			const { container } = renderUI(
+				<Form<{ f?: Date }>
+					defaultValues={{ f: undefined }}
+					validate={validate}
+					onSubmit={onSubmit}
+				>
+					<DateInput name="f" invalidMessage={invalidMessage} />
+					<Message name="f" />
+				</Form>,
+			)
+
+			const input = screen.getByRole('textbox')
+
+			const messages = () => allBySlot(container, 'message').map((message) => message.textContent)
+
+			fireEvent.blur(input)
+
+			fireEvent.change(input, { target: { value: '05/0' } })
+
+			fireEvent.pointerDown(document.body)
+
+			fireEvent.blur(input)
+
+			expect(messages()).toEqual(before)
+
+			fireEvent.mouseUp(document.body)
+
+			expect(messages()).toEqual([after])
+
+			await act(async () => {
+				fireEvent.submit(getSlot(container, 'form'))
+			})
+
+			expect(onSubmit).not.toHaveBeenCalled()
+		},
+	)
 
 	it('leaves no mark on a form that resets during the press', () => {
 		const { container } = renderUI(

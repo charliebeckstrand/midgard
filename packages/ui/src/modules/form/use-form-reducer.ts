@@ -9,6 +9,7 @@ import {
 	useReducer,
 	useRef,
 	useState,
+	useSyncExternalStore,
 } from 'react'
 import { announce } from '../../core/announcer'
 import { useStableEvent } from '../../hooks/use-stable-event'
@@ -18,12 +19,14 @@ import type {
 	FormStateValue,
 	FormStore,
 } from '../../primitives/form/context'
-import type { FormFieldTargets } from '../../primitives/form/form-field-targets'
+import type { FormFieldRefusal, FormFieldTargets } from '../../primitives/form/form-field-targets'
 import { hasFormIssues } from '../../primitives/form/form-issues'
 import { readField } from '../../primitives/form/form-path'
 import { afterPress } from '../../utilities/after-press'
+import { noopSubscribe } from '../../utilities/noop'
 import { formReducer } from './engine/form-reducer'
 import { seedRows } from './engine/form-rows'
+import { mergeRefusals } from './engine/form-submission'
 import { normalizeErrors } from './engine/form-validate'
 import type { FieldCheck, FormAction, FormState } from './engine/types'
 import type { FormProps } from './form'
@@ -66,6 +69,9 @@ type FormReducerResult = {
 	formErrorWrites: number
 }
 
+// The refusals of a form with no registry. One object, so the snapshot keeps its identity.
+const NO_REFUSALS: Readonly<Record<string, FormFieldRefusal>> = {}
+
 /** The `validatingFields` map of the form state: each field whose check is open. @internal */
 function validatingFieldsFor(checks: Record<string, FieldCheck>): Record<string, boolean> {
 	const fields: Record<string, boolean> = {}
@@ -73,6 +79,34 @@ function validatingFieldsFor(checks: Record<string, FieldCheck>): Record<string,
 	for (const name in checks) if (checks[name]?.result === undefined) fields[name] = true
 
 	return fields
+}
+
+/**
+ * Ends the refusal of a hidden control when the form drops the text of its
+ * field: at a new value from another part of the form, or at a reset. A reset
+ * that leaves the value as it was drops only a text that is not the value. A
+ * hidden control runs no layout effect, so it cannot tell the form itself.
+ *
+ * @internal
+ */
+function useHeldRefusals(
+	targets: FormFieldTargets | undefined,
+	values: Record<string, unknown>,
+	resets: number,
+): void {
+	const last = useRef({ values, resets })
+
+	useLayoutEffect(() => {
+		const previous = last.current
+
+		last.current = { values, resets }
+
+		targets?.endHeldRefusals(
+			(_, { name, dropped }) =>
+				(dropped && resets !== previous.resets) ||
+				!Object.is(readField(values, name), readField(previous.values, name)),
+		)
+	}, [targets, values, resets])
 }
 
 /**
@@ -142,7 +176,17 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	// consumer gives a new `onReset` on each render.
 	const reportReset = useStableEvent(() => onReset?.())
 
-	const { values, dirty: dirtyFields, errors, touched: touchedFields, checks, formError } = state
+	const { values, dirty: dirtyFields, touched: touchedFields, checks, formError } = state
+
+	const refusals = useSyncExternalStore(
+		targets?.subscribe ?? noopSubscribe,
+		() => targets?.getRefusals() ?? NO_REFUSALS,
+		() => NO_REFUSALS,
+	)
+
+	const errors = useMemo(() => mergeRefusals(state.errors, refusals), [state.errors, refusals])
+
+	useHeldRefusals(targets, values, resets)
 
 	const askChecks = useFormChecks(checks, submitting, dispatch)
 
@@ -319,6 +363,10 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	// Resets the store only, and leaves an in-flight submit live.
 	const resetForm = useCallback(
 		(nextDefaults?: Record<string, unknown>) => {
+			// The caller gives up the edits now, and can unmount the form in the
+			// commit of this reset.
+			store.settle(store.getState().values)
+
 			// No `nextDefaults` resets to the defaults the reducer holds.
 			dispatch({ type: 'reset', defaults: nextDefaults as T | undefined })
 
@@ -328,7 +376,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 
 			reportReset()
 		},
-		[reportReset],
+		[store, reportReset],
 	)
 
 	const { handleSubmit, supersede, failures } = useFormSubmission({
