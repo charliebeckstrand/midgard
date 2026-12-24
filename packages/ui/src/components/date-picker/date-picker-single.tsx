@@ -1,7 +1,6 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import type { FocusEvent } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useIntl } from '../../primitives/intl/context'
@@ -63,7 +62,7 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 		getReferenceProps,
 		value,
 		setValue,
-		setTouched,
+		onReferenceBlur,
 		disabled,
 		readOnly,
 		invalid,
@@ -103,16 +102,6 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 
 	const getTriggerElements = () => (triggerRef.current ? [triggerRef.current] : [])
 
-	// The DateInput gets no `name`, so its own touched mark reaches no field. A
-	// blur that takes the focus out of the reference group is the blur of the
-	// field. While the calendar is open, the focus can go into the dialog, and the
-	// close marks the field touched.
-	const handleGroupBlur = (event: FocusEvent<HTMLDivElement>) => {
-		if (open || event.currentTarget.contains(event.relatedTarget as Node | null)) return
-
-		setTouched()
-	}
-
 	const content = (
 		<DatePickerContent
 			state={state}
@@ -151,13 +140,15 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 	)
 
 	if (input) {
+		// The DateInput gets no `name`, so its own touched mark reaches no field. The
+		// blur of the reference group is the blur of the field.
 		return (
 			<DateInputResetContext value={resets}>
 				<div
 					data-slot="control"
 					ref={setReference}
 					className={cn(k.control, className)}
-					{...getReferenceProps({ onKeyDown: onReferenceKeyDown, onBlur: handleGroupBlur })}
+					{...getReferenceProps({ onKeyDown: onReferenceKeyDown, onBlur: onReferenceBlur })}
 				>
 					<DateInput
 						ref={setInputRefs}

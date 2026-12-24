@@ -1,3 +1,4 @@
+import type { FocusEvent } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Description } from '../../components/fieldset'
 import { Switch, SwitchField } from '../../components/switch'
@@ -109,6 +110,34 @@ describe('Switch in a Form', () => {
 		expect(getFieldProbe('dark').textContent).toBe('true')
 
 		expect(onChange).toHaveBeenCalled()
+	})
+
+	it('marks the bound field touched on blur, after the onBlur of the consumer', () => {
+		const onBlur = vi.fn((event: FocusEvent) => event.preventDefault())
+
+		const { container } = renderUI(
+			<Form
+				defaultValues={{ dark: false }}
+				validate={{ dark: (value) => (value ? undefined : 'Required') }}
+			>
+				<Switch name="dark" onBlur={onBlur} />
+				<FieldProbe name="dark" />
+			</Form>,
+		)
+
+		const input = getSlot(container, 'switch')
+
+		act(() => input.focus())
+
+		expect(getFieldProbe('dark')).toHaveAttribute('data-touched', 'false')
+
+		act(() => input.blur())
+
+		expect(onBlur).toHaveBeenCalledOnce()
+
+		expect(getFieldProbe('dark')).toHaveAttribute('data-touched', 'true')
+
+		expect(input).toHaveAttribute('aria-invalid', 'true')
 	})
 
 	it('lets an explicit checked prop win over the form binding', () => {

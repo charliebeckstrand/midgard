@@ -24,6 +24,7 @@ import {
 } from '../helpers'
 import { axe } from '../helpers/axe'
 import { it } from '../helpers/fake-clock'
+import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
 import { expectAnnouncement } from '../helpers/live-region'
 
 // The footer Clear and the trigger clear share the "Clear selection" name; scope
@@ -1356,6 +1357,84 @@ describe('DatePicker input', () => {
 		expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus()
 
 		expect(input).toHaveAttribute('aria-invalid', 'true')
+	})
+
+	it.each([
+		['single', <DatePicker key="a" name="when" aria-label="When" />],
+		['range', <DatePicker key="b" range name="when" aria-label="When" />],
+		['relative', <DatePicker key="c" relative name="when" aria-label="When" />],
+	])(
+		'marks the bound field touched when the focus leaves the closed %s trigger',
+		async (_, picker) => {
+			const user = setupUser()
+
+			const { container } = renderUI(
+				<Form
+					defaultValues={{ when: undefined as unknown }}
+					validate={{ when: (value) => (value ? undefined : 'required') }}
+				>
+					{picker}
+					<button type="button">Next</button>
+				</Form>,
+			)
+
+			const button = getSlot(container, 'datepicker-button')
+
+			await user.tab()
+
+			expect(button).toHaveFocus()
+
+			expect(button).not.toHaveAttribute('aria-invalid', 'true')
+
+			await user.tab()
+
+			expect(button).toHaveAttribute('aria-invalid', 'true')
+		},
+	)
+
+	it('keeps the bound field untouched while the focus goes into the open calendar', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(
+			<Form defaultValues={{ when: undefined as Date | undefined }}>
+				<DatePicker name="when" aria-label="When" />
+				<FieldProbe name="when" />
+			</Form>,
+		)
+
+		const button = getSlot(container, 'datepicker-button')
+
+		await user.tab()
+
+		await user.keyboard('{ArrowDown}')
+
+		act(() => button.blur())
+
+		expect(getFieldProbe('when')).toHaveAttribute('data-touched', 'false')
+	})
+
+	it('keeps the bound field untouched while the focus moves to its clear button', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Form defaultValues={{ when: new Date(2026, 0, 15) }}>
+				<DatePicker name="when" aria-label="When" clearable />
+				<FieldProbe name="when" />
+				<button type="button">Next</button>
+			</Form>,
+		)
+
+		await user.tab()
+
+		await user.tab()
+
+		expect(screen.getByRole('button', { name: /clear/i })).toHaveFocus()
+
+		expect(getFieldProbe('when')).toHaveAttribute('data-touched', 'false')
+
+		await user.tab()
+
+		expect(getFieldProbe('when')).toHaveAttribute('data-touched', 'true')
 	})
 
 	// B01-C02: the inner DateInput has no `name`, so the picker passes the reset
