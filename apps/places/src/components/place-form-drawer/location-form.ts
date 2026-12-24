@@ -21,11 +21,12 @@ export type LocationValues = {
 }
 
 /**
- * How long a submit waits for the geocoder to find a typed address. The public
- * geocoder has no service level, and a submit that waits with no limit keeps
- * the button busy with no message.
+ * How long one look-up waits for the geocoder. The public geocoder has no
+ * service level, and a submit that waits with no limit keeps the button busy
+ * with no message. A submit waits for the check of the address and then for its
+ * own look-up, so it waits for two of these at most.
  */
-export const LOCATE_TIMEOUT_MS = 10_000
+const LOCATE_TIMEOUT_MS = 5_000
 
 /** A stored record with a location: a place or a trip. */
 type LocatedRecord = LocationDraft & { id: string; name: string }
@@ -57,14 +58,14 @@ export const ADDRESS_NOT_FOUND =
  * field shows {@link ADDRESS_NOT_FOUND} before a submit. A match in the search
  * is the position, so the form then asks nothing.
  *
- * @param geocode - The provider that a submit also finds the position with.
+ * @param locate - The {@link Locator} that a submit also finds the position with.
  */
-export function locationChecks(geocode: AddressProvider) {
+export function locationChecks(locate: Locator) {
 	return {
 		address: {
 			about: (address, values) => (values.place === undefined ? address.trim() : undefined),
 			ask: async (address, signal) => {
-				const located = await locatePlace({ address }, geocode, signal)
+				const located = await locate({ address }, signal)
 
 				return located === null ? ADDRESS_NOT_FOUND : undefined
 			},
@@ -252,4 +253,40 @@ export async function locatePlace(
 	}
 
 	return fallback
+}
+
+/**
+ * Finds the position of the values, as {@link locatePlace} does, in
+ * {@link LOCATE_TIMEOUT_MS}. `signal` cancels the look-up before that.
+ */
+export type Locator = (
+	values: LocationValues,
+	signal?: AbortSignal,
+) => Promise<AddressSuggestion | null>
+
+/**
+ * Makes a {@link Locator} that holds the match of the last typed address that it
+ * found. The check of the address finds the match, and the submit that follows
+ * takes it with no second look-up.
+ */
+export function createLocator(geocode: AddressProvider): Locator {
+	let last: { address: string; match: AddressSuggestion } | undefined
+
+	return async (values, signal) => {
+		const typed = values.place === undefined ? values.address.trim() : undefined
+
+		if (last !== undefined && last.address === typed) return last.match
+
+		const limit = AbortSignal.timeout(LOCATE_TIMEOUT_MS)
+
+		const match = await locatePlace(
+			values,
+			geocode,
+			signal === undefined ? limit : AbortSignal.any([signal, limit]),
+		)
+
+		if (typed !== undefined && match !== null) last = { address: typed, match }
+
+		return match
+	}
 }

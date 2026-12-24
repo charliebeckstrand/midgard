@@ -7,7 +7,7 @@ import { Rating } from 'ui/rating'
 import { ColumnsItem } from 'ui/structure/columns'
 import type { PlaceDraft, Trip } from '../../types'
 import { FormDrawer } from './form-drawer'
-import { ADDRESS_NOT_FOUND, LOCATE_TIMEOUT_MS, locatePlace, locationChecks } from './location-form'
+import { ADDRESS_NOT_FOUND, createLocator, locationChecks } from './location-form'
 import { PlaceAddressField } from './place-address-field'
 import { PlaceCategoryField } from './place-category-field'
 import type { PlaceFormTarget, PlaceValues } from './place-form'
@@ -38,8 +38,11 @@ export type PlaceFormDrawerProps = {
 	trips: readonly Trip[]
 }
 
+/** Finds the position of a place, for the check of its address and for the save. */
+const locate = createLocator(placeSearch)
+
 /** The check of the typed address. A visit keeps the match of its place, so its form asks nothing. */
-const ADDRESS_CHECKS = locationChecks(placeSearch)
+const ADDRESS_CHECKS = locationChecks(locate)
 
 /**
  * What the panel calls itself and what its submit button says for a target, and
@@ -129,11 +132,7 @@ export function PlaceFormDrawer({ target, onOpenChange, onSubmit, trips }: Place
 					return undefined
 				}
 
-				const located = await locatePlace(
-					values,
-					placeSearch,
-					AbortSignal.timeout(LOCATE_TIMEOUT_MS),
-				)
+				const located = await locate(values)
 
 				if (located === null) {
 					return { fieldErrors: { address: ADDRESS_NOT_FOUND } }

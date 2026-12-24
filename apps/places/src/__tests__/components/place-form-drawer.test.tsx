@@ -68,16 +68,22 @@ describe('PlaceFormDrawer', () => {
 		expect(screen.getByText(ADDRESS_NOT_FOUND)).toBeInTheDocument()
 	})
 
-	it('says nothing of an address that the geocoder finds', async () => {
+	it('saves the match that the check of the address found, with one look-up', async () => {
 		geocode.mockResolvedValue([HOUSE])
 
-		renderDrawer({ kind: 'place', place: null })
+		const { onSubmit } = renderDrawer({ kind: 'place', place: place('p1') })
 
 		await leaveWith('16020 SW Tualatin-Sherwood Rd')
 
-		expect(geocode).toHaveBeenCalledOnce()
-
 		expect(screen.queryByText(ADDRESS_NOT_FOUND)).toBeNull()
+
+		await save('Save changes')
+
+		expect(onSubmit).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ latitude: HOUSE.latitude, longitude: HOUSE.longitude }),
+		)
+
+		expect(geocode).toHaveBeenCalledOnce()
 	})
 
 	it('finds the position on the save when the geocoder failed before', async () => {
@@ -90,7 +96,7 @@ describe('PlaceFormDrawer', () => {
 
 		const { onSubmit } = renderDrawer({ kind: 'place', place: place('p1') })
 
-		await leaveWith('16020 SW Tualatin-Sherwood Rd')
+		await leaveWith('1 Slow St')
 
 		expect(screen.queryByText(ADDRESS_NOT_FOUND)).toBeNull()
 
