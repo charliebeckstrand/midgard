@@ -12,6 +12,7 @@ import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import type { FORM_OUTPUT } from './engine/form-validate'
 import type {
+	FormChecks,
 	FormSubmitHandler,
 	SchemaValidators,
 	SubmitOutcome,
@@ -53,16 +54,20 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
 	 */
 	values?: T
 	/**
-	 * A validator for each field. A validator can return a promise, such as a
-	 * check on the server. The field then shows `validating` until the result
-	 * lands, and keeps its last issues meanwhile. A later value of the field
-	 * drops the result of an earlier check. A change of another field does not
-	 * run a validator that waits (see {@link ValidateOn}). An entry
-	 * `{ validate, debounce }` runs its validator `debounce` milliseconds after
-	 * the last change of the field. Make the map from a schema with {@link schemaResolver}, and a submit
-	 * gives the output of the schema to `onSubmit` and `onSettled`.
+	 * A validator for each field: a rule that answers at once. A question to the
+	 * server goes in `checks`. Make the map from a schema with
+	 * {@link schemaResolver}, and a submit gives the output of the schema to
+	 * `onSubmit` and `onSettled`.
 	 */
 	validate?: (Validators<T> & { readonly [FORM_OUTPUT]?: never }) | SchemaValidators<T, O>
+	/**
+	 * One question to the server for each field that needs one, such as "is this
+	 * name taken?". The form asks after the validator of the field passes. The
+	 * field shows `validating` until the answer lands. The form holds the answer
+	 * until the question changes, so a change of another field and a submit do not
+	 * ask again. The server must still refuse the value on the write.
+	 */
+	checks?: FormChecks<NoInfer<T>>
 	/**
 	 * When validators run.
 	 * @defaultValue 'touched'
@@ -140,14 +145,15 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  * form in a portal, such as a form in a `Dialog`, up the tree of components.
  * These events do not submit or reset this form.
  *
- * A submit runs each validator again, with no debounce. While a validator
- * waits, the submit holds the lock, as while `onSubmit` runs. A validator that
- * rejects settles the submit as a failure. A reset, an unmount, or a hide by
+ * A submit runs each validator again. It keeps each answer of a check that it
+ * has, and waits for each open check, with no debounce. While it waits, it
+ * holds the lock, as while `onSubmit` runs. A check that fails, or has no answer
+ * in 10 seconds, does not refuse the submit. A reset, an unmount, or a hide by
  * `<Activity>` drops a submit that waits.
  *
- * A check that settles with a new first issue while its control has the
- * focus announces that issue politely, so a reader in the field hears the
- * result. A check that passes announces nothing.
+ * A check that gives an issue while its control has the focus announces that
+ * issue politely, so a reader in the field hears the result. A check that
+ * passes announces nothing.
  *
  * A refused submit moves the focus to the first invalid control, in the order
  * of the document. In a set of radios, the focus goes to the checked radio,
@@ -202,6 +208,7 @@ export function Form<T extends Record<string, unknown>, O = never>({
 	defaultValues,
 	values,
 	validate,
+	checks,
 	validateOn = 'touched',
 	onSubmit,
 	onSettled,
@@ -232,6 +239,7 @@ export function Form<T extends Record<string, unknown>, O = never>({
 		defaultValues,
 		values,
 		validate,
+		checks,
 		validateOn,
 		onSubmit,
 		onSettled,

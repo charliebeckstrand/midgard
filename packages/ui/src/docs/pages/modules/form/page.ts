@@ -5,7 +5,7 @@ export default {
 	tabs: ['Form', 'Filters'],
 	examples: [
 		'validation',
-		'async-validation',
+		'server-checks',
 		'error-summary',
 		'checkboxes',
 		'server-errors',

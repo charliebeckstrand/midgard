@@ -6,13 +6,13 @@ import { Stack } from 'ui/structure/stack'
 const taken = ['admin', 'wade']
 
 /** Asks a fake server if the username is taken. */
-async function isTaken(username: string) {
+async function askUsername(username: string) {
 	await new Promise((resolve) => setTimeout(resolve, 600))
 
-	return taken.includes(username)
+	return taken.includes(username) ? 'Enter a different username. This one is taken.' : undefined
 }
 
-/** Tells the reader that the check waits. */
+/** Tells the reader that the form waits for the answer. */
 function UsernameDescription() {
 	const field = useFormField('username')
 
@@ -23,23 +23,13 @@ function UsernameDescription() {
 	)
 }
 
-export default function AsyncValidation() {
+export default function ServerChecks() {
 	return (
 		<Form
 			defaultValues={{ username: '' }}
 			validateOn="change"
-			validate={{
-				username: {
-					validate: async (value) => {
-						if (!value) return 'Enter a username.'
-
-						return (await isTaken(value))
-							? 'Enter a different username. This one is taken.'
-							: undefined
-					},
-					debounce: 400,
-				},
-			}}
+			validate={{ username: (value) => (value ? undefined : 'Enter a username.') }}
+			checks={{ username: { ask: askUsername } }}
 			onSubmit={() => new Promise((resolve) => setTimeout(resolve, 1000))}
 		>
 			<Stack gap="lg">

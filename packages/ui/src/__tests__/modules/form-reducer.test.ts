@@ -1,13 +1,13 @@
 // @vitest-environment node
-import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { formReducer } from '../../modules/form/engine/form-reducer'
-import { runValidators } from '../../modules/form/engine/form-validate'
+import { validateFields, validatedFields } from '../../modules/form/engine/form-validate'
 import type {
+	CheckResult,
 	Errors,
 	FieldCheck,
-	FormAction,
+	FormChecks,
 	FormState,
-	Touched,
 	ValidateOn,
 	Validators,
 } from '../../modules/form/engine/types'
@@ -23,7 +23,6 @@ function initialState(): FormState<Values> {
 		external: {},
 		dirty: {},
 		checks: {},
-		waits: {},
 		settledIssues: {},
 		formError: null,
 	}
@@ -34,272 +33,203 @@ const validators: Validators<Values> = {
 	age: (value) => (value < 18 ? 'too young' : undefined),
 }
 
-describe('runValidators', () => {
-	it.each<
+/** A check about `about` that asks nothing, for the reducer cases. */
+function makeCheck(about: unknown, result?: CheckResult): FieldCheck {
+	return { about, ask: () => new Promise(() => {}), wait: 0, result }
+}
+
+describe('validatedFields', () => {
+	it('names each field with a rule or a question one time', () => {
+		const ask = async () => undefined
+
+		expect(
+			validatedFields<Values>({ name: validators.name }, { name: { ask }, age: { ask } }),
+		).toEqual(['name', 'age'])
+
+		expect(validatedFields<Values>(undefined, undefined)).toEqual([])
+	})
+})
+
+describe('validateFields', () => {
+	it.each<[string, Validators<Values> | undefined, Values, string[], Errors]>([
 		[
-			string,
-			Validators<Values> | undefined,
-			Values,
-			Touched,
-			ValidateOn,
-			string[] | undefined,
-			Errors,
-		]
-	>([
-		[
-			'returns empty when validate is undefined',
-			undefined,
-			{ name: '', age: 0 },
-			{},
-			'change',
-			undefined,
-			{},
-		],
-		[
-			'runs every validator when validateOn is "change"',
+			'runs the rule of each named field',
 			validators,
 			{ name: '', age: 10 },
-			{},
-			'change',
-			undefined,
+			['name', 'age'],
 			{ name: ['required'], age: ['too young'] },
 		],
+		['runs no other rule', validators, { name: '', age: 10 }, ['age'], { age: ['too young'] }],
 		[
-			'skips untouched fields when validateOn is "touched"',
-			validators,
-			{ name: '', age: 10 },
-			{ name: true },
-			'touched',
-			undefined,
-			{ name: ['required'] },
-		],
-		[
-			'skips every field when validateOn is "submit" and no fields are forced',
-			validators,
-			{ name: '', age: 10 },
-			{},
-			'submit',
-			undefined,
-			{},
-		],
-		[
-			'forces validation for the listed fields regardless of validateOn',
-			validators,
-			{ name: '', age: 10 },
-			{},
-			'submit',
-			['age'],
-			{ age: ['too young'] },
-		],
-		[
-			'records undefined for fields that pass validation',
+			'records undefined for a field that passes',
 			validators,
 			{ name: 'ok', age: 30 },
-			{},
-			'change',
-			undefined,
+			['name', 'age'],
 			{ name: undefined, age: undefined },
 		],
 		[
-			'normalizes a string validator return into a single-element array',
-			{ name: () => 'required' },
-			{ name: '', age: 0 },
-			{},
-			'change',
-			undefined,
-			{ name: ['required'] },
-		],
-		[
-			'keeps an array validator return as-is and collects every issue',
+			'keeps each issue of an array',
 			{ name: () => ['too short', 'no digits'] },
 			{ name: '', age: 0 },
-			{},
-			'change',
-			undefined,
+			['name'],
 			{ name: ['too short', 'no digits'] },
 		],
 		[
-			'normalizes an empty-array validator return to undefined',
+			'normalizes an empty array to undefined',
 			{ name: () => [] },
 			{ name: '', age: 0 },
-			{},
-			'change',
-			undefined,
+			['name'],
 			{ name: undefined },
 		],
-		[
-			'skips fields without a registered validator',
-			{ name: validators.name },
-			{ name: 'ok', age: 0 },
-			{},
-			'change',
-			['name', 'age'],
-			{ name: undefined },
-		],
-	])('%s', (_name, validate, values, touched, validateOn, fields, expected) => {
-		expect(runValidators(validate, values, touched, validateOn, fields)).toEqual({
-			errors: expected,
-			checks: {},
-		})
-	})
-})
+	])('%s', (_name, validate, values, names, errors) => {
+		const held = {}
 
-describe('runValidators with checks that wait', () => {
-	it('gives a check for a validator that returns a promise, and no issue entry', async () => {
-		const run = runValidators<Values>(
-			{ name: async () => 'Taken.', age: validators.age },
-			{ name: 'ada', age: 30 },
-			{},
-			'change',
-		)
+		const run = validateFields(validate, undefined, held, values, names, true)
 
-		expect(run.errors).toEqual({ age: undefined })
+		expect(run.errors).toStrictEqual(errors)
 
-		expect(run.checks.name?.wait).toBe(0)
-
-		await expect(run.checks.name?.run()).resolves.toEqual(['Taken.'])
+		expect(run.checks).toBe(held)
 	})
 
-	it('gives a debounced validator a check that calls it only when it runs', async () => {
-		const validate = vi.fn((value: string) => (value ? undefined : 'required'))
+	it('opens a check for a field whose rule passes, and asks nothing', async () => {
+		const ask = vi.fn(async () => 'Taken.')
 
-		const run = runValidators<Values>(
-			{ name: { validate, debounce: 300 } },
-			{ name: '', age: 0 },
+		const { errors, checks } = validateFields<Values>(
+			validators,
+			{ name: { ask, debounce: 300 } },
 			{},
-			'change',
-		)
-
-		expect(run.checks.name?.wait).toBe(300)
-
-		expect(validate).not.toHaveBeenCalled()
-
-		await expect(run.checks.name?.run()).resolves.toEqual(['required'])
-
-		expect(validate).toHaveBeenCalledWith('', { name: '', age: 0 })
-	})
-
-	it('gives no unhandled rejection for a check that rejects and that no field holds', async () => {
-		const unhandled = vi.fn()
-
-		process.on('unhandledRejection', unhandled)
-
-		onTestFinished(() => {
-			process.off('unhandledRejection', unhandled)
-		})
-
-		runValidators<Values>(
-			{ name: () => Promise.reject(new Error('offline')) },
 			{ name: 'ada', age: 0 },
-			{},
-			'change',
+			['name'],
+			true,
 		)
 
-		await new Promise((resolve) => setTimeout(resolve, 0))
+		expect(errors).toStrictEqual({ name: undefined })
 
-		expect(unhandled).not.toHaveBeenCalled()
+		expect(checks.name).toMatchObject({ about: 'ada', wait: 300 })
+
+		expect(ask).not.toHaveBeenCalled()
+
+		await expect(checks.name?.ask(new AbortController().signal)).resolves.toEqual(['Taken.'])
+	})
+
+	it('drops the check of a field whose rule gives an issue', () => {
+		const held = { name: makeCheck('ada', { issues: ['Taken.'] }), age: makeCheck(1) }
+
+		const { errors, checks } = validateFields<Values>(
+			validators,
+			{ name: { ask: async () => undefined } },
+			held,
+			{ name: '', age: 1 },
+			['name'],
+			true,
+		)
+
+		expect(errors).toStrictEqual({ name: ['required'] })
+
+		expect(checks).toStrictEqual({ age: held.age })
+	})
+
+	it('keeps the check and its answer while the question stays the same', () => {
+		const held = { name: makeCheck('ada', { issues: ['Taken.'] }) }
+
+		const { errors, checks } = validateFields<Values>(
+			validators,
+			{ name: { ask: async () => undefined, about: (value) => value.trim() } },
+			held,
+			{ name: 'ada ', age: 0 },
+			['name'],
+			true,
+		)
+
+		expect(errors).toStrictEqual({ name: ['Taken.'] })
+
+		expect(checks).toBe(held)
 	})
 })
-
-/** A check that gives `issues`, for the reducer cases. */
-function makeCheck(issues?: string[]): FieldCheck {
-	return { run: () => Promise.resolve(issues), wait: 0 }
-}
 
 describe('formReducer', () => {
 	describe('checks', () => {
-		const pending: Validators<Values> = { name: () => new Promise(() => {}) }
+		const questions: FormChecks<Values> = {
+			name: { ask: async () => undefined },
+			age: { ask: async () => undefined },
+		}
 
-		it('keeps the issues of a field while its new check runs', () => {
-			const prior: FormState<Values> = { ...initialState(), errors: { name: ['required'] } }
+		it('opens a check that waits for its debounce on a change, and clears the old answer', () => {
+			const prior: FormState<Values> = {
+				...initialState(),
+				errors: { name: ['Taken.'] },
+				checks: { name: makeCheck('ada', { issues: ['Taken.'] }) },
+			}
 
 			const next = formReducer(prior, {
 				type: 'set-value',
 				name: 'name',
-				value: 'ada',
-				validate: pending,
+				value: 'adam',
+				validate: undefined,
+				questions,
 				validateOn: 'change',
 			})
 
-			expect(next.errors).toBe(prior.errors)
+			expect(next.errors).toStrictEqual({ name: undefined })
 
-			expect(Object.keys(next.checks)).toEqual(['name'])
-		})
-
-		it('starts a check for a field that a touch validates', () => {
-			const next = formReducer(initialState(), {
-				type: 'set-touched',
-				names: ['name'],
-				validate: pending,
-				validateOn: 'touched',
+			expect(next.checks).toStrictEqual({
+				name: { about: 'adam', ask: expect.any(Function), wait: 400 },
 			})
-
-			expect(Object.keys(next.checks)).toEqual(['name'])
 		})
 
-		it('keeps the check in flight of a field that a touch marks', () => {
-			const check = makeCheck()
+		it('opens a check with no wait on a touch, and keeps one that asks the same', () => {
+			const age = makeCheck(0)
 
-			const prior: FormState<Values> = { ...initialState(), checks: { name: check } }
+			const next = formReducer(
+				{ ...initialState(), checks: { age } },
+				{
+					type: 'set-touched',
+					names: ['name', 'age'],
+					validate: undefined,
+					questions,
+					validateOn: 'touched',
+				},
+			)
 
-			const next = formReducer(prior, {
-				type: 'set-touched',
-				names: ['name'],
-				validate: pending,
-				validateOn: 'change',
-			})
+			expect(next.checks.name).toMatchObject({ about: '', wait: 0 })
 
-			expect(next.touched).toEqual({ name: true })
-
-			expect(next.checks.name).toBe(check)
+			expect(next.checks.age).toBe(age)
 		})
 
-		it('runs again the check in flight of an untouched field when another field changes', () => {
-			const check = makeCheck()
+		it('opens a failed check again on the first blur, and not on a change of another field', () => {
+			const name = makeCheck('', 'failed')
 
-			const prior: FormState<Values> = { ...initialState(), checks: { name: check } }
+			const prior: FormState<Values> = {
+				...initialState(),
+				errors: { name: undefined },
+				checks: { name },
+			}
 
-			const next = formReducer(prior, {
+			const changed = formReducer(prior, {
 				type: 'set-value',
 				name: 'age',
 				value: 30,
-				validate: pending,
+				validate: undefined,
+				questions: { name: questions.name },
 				validateOn: 'change',
 			})
 
-			expect(next.checks.name).not.toBe(check)
-		})
+			expect(changed.checks.name).toBe(name)
 
-		it('drops the check of each field that new controlled values change', () => {
-			const name = makeCheck()
-
-			const age = makeCheck()
-
-			const prior: FormState<Values> = { ...initialState(), checks: { name, age } }
-
-			const next = formReducer(prior, { type: 'sync-values', values: { name: 'bob', age: 0 } })
-
-			// The age keeps its value, so its check still validates it.
-			expect(next.checks).toEqual({ age })
-		})
-
-		it('drops the check of a field that a later value validates at once', () => {
-			const prior: FormState<Values> = { ...initialState(), checks: { name: makeCheck() } }
-
-			const next = formReducer(prior, {
-				type: 'set-value',
-				name: 'name',
-				value: '',
-				validate: validators,
+			const touched = formReducer(prior, {
+				type: 'set-touched',
+				names: ['name'],
+				validate: undefined,
+				questions,
 				validateOn: 'change',
 			})
 
-			expect(next.checks).toEqual({})
+			expect(touched.checks.name).toMatchObject({ about: '', wait: 0 })
 
-			expect(next.errors.name).toEqual(['required'])
+			expect(touched.checks.name?.result).toBeUndefined()
 		})
 
-		it('starts no check for another field whose issue is external', () => {
+		it('opens no check for another field whose issue is external', () => {
 			const prior: FormState<Values> = {
 				...initialState(),
 				touched: { age: true },
@@ -310,76 +240,101 @@ describe('formReducer', () => {
 				type: 'set-value',
 				name: 'name',
 				value: 'ada',
-				validate: { age: () => new Promise(() => {}) },
+				validate: undefined,
+				questions: { age: questions.age },
 				validateOn: 'touched',
 			})
 
 			expect(next.checks).toBe(prior.checks)
 		})
 
+		it('drops each check whose question changes with new controlled values', () => {
+			const name = makeCheck('ada')
+
+			const age = makeCheck(0)
+
+			const next = formReducer(
+				{ ...initialState(), checks: { name, age } },
+				{ type: 'sync-values', values: { name: 'grace', age: 0 }, questions },
+			)
+
+			expect(next.checks).toStrictEqual({ age })
+		})
+
+		it('keeps the checks when new controlled values change no question', () => {
+			const prior: FormState<Values> = { ...initialState(), checks: { age: makeCheck(0) } }
+
+			const next = formReducer(prior, {
+				type: 'sync-values',
+				values: { name: 'grace', age: 0 },
+				questions,
+			})
+
+			expect(next.checks).toBe(prior.checks)
+		})
+
 		it('lets an external issue drop the check of its field', () => {
-			const prior: FormState<Values> = { ...initialState(), checks: { name: makeCheck() } }
-
-			const next = formReducer(prior, {
-				type: 'set-errors-external',
-				errors: { name: ['Taken on the server.'] },
-			})
+			const next = formReducer(
+				{ ...initialState(), checks: { name: makeCheck('ada') } },
+				{ type: 'set-errors-external', errors: { name: ['Refused.'] } },
+			)
 
 			expect(next.checks).toEqual({})
 		})
 
-		it('lands the result of a check that its field still holds', () => {
-			const check = makeCheck()
+		it('lands the issue of a check that its field still holds', () => {
+			const check = makeCheck('ada')
 
-			const prior: FormState<Values> = { ...initialState(), checks: { name: check } }
+			const result: CheckResult = { issues: ['Taken.', 'Too short.'] }
 
-			const next = formReducer(prior, {
-				type: 'settle-checks',
-				settled: [{ name: 'name', check, issues: ['Taken.'] }],
-			})
+			const next = formReducer(
+				{ ...initialState(), checks: { name: check } },
+				{ type: 'settle-checks', settled: [{ check, result }] },
+			)
 
-			expect(next.errors).toEqual({ name: ['Taken.'] })
+			expect(next.errors).toEqual({ name: ['Taken.', 'Too short.'] })
 
-			expect(next.checks).toEqual({})
+			expect(next.checks).toEqual({ name: { ...check, result } })
+
+			expect(next.settledIssues).toEqual({ name: 'Taken.' })
 		})
+
+		it.each<CheckResult>([{ issues: undefined }, 'failed'])(
+			'gives no issue for the result %o, and holds it',
+			(result) => {
+				const check = makeCheck('ada')
+
+				const next = formReducer(
+					{ ...initialState(), checks: { name: check }, settledIssues: { name: 'Taken.' } },
+					{ type: 'settle-checks', settled: [{ check, result }] },
+				)
+
+				expect(next.errors).toStrictEqual({ name: undefined })
+
+				expect(next.checks.name?.result).toBe(result)
+
+				expect(next.settledIssues).toEqual({})
+			},
+		)
 
 		it('drops the result of a check that a later check replaced', () => {
-			const prior: FormState<Values> = { ...initialState(), checks: { name: makeCheck() } }
+			const prior: FormState<Values> = { ...initialState(), checks: { name: makeCheck('adam') } }
 
 			const next = formReducer(prior, {
 				type: 'settle-checks',
-				settled: [{ name: 'name', check: makeCheck(), issues: ['Taken.'] }],
+				settled: [{ check: makeCheck('ada'), result: { issues: ['Taken.'] } }],
 			})
 
 			expect(next).toBe(prior)
 		})
 
-		it('keeps the issues of a field whose check rejected', () => {
-			const check = makeCheck()
-
-			const prior: FormState<Values> = {
-				...initialState(),
-				errors: { name: ['required'] },
-				checks: { name: check },
-			}
-
-			const next = formReducer(prior, {
-				type: 'settle-checks',
-				settled: [{ name: 'name', check, issues: null }],
-			})
-
-			expect(next.errors).toBe(prior.errors)
+		it('drops each check on a reset', () => {
+			const next = formReducer(
+				{ ...initialState(), checks: { name: makeCheck('ada') } },
+				{ type: 'reset' },
+			)
 
 			expect(next.checks).toEqual({})
-		})
-
-		it.each<FormAction<Values>>([
-			{ type: 'reset' },
-			{ type: 'submit-validate', touched: {}, errors: {}, formError: null, waits: {} },
-		])('drops each check on $type', (action) => {
-			const prior: FormState<Values> = { ...initialState(), checks: { name: makeCheck() } }
-
-			expect(formReducer(prior, action).checks).toEqual({})
 		})
 	})
 
@@ -392,6 +347,7 @@ describe('formReducer', () => {
 				name: 'name',
 				value: '',
 				validate: validators,
+				questions: undefined,
 				validateOn: 'touched',
 			})
 
@@ -404,6 +360,7 @@ describe('formReducer', () => {
 				name: 'name',
 				value: 'Ada',
 				validate: undefined,
+				questions: undefined,
 				validateOn: 'change',
 			})
 
@@ -417,6 +374,7 @@ describe('formReducer', () => {
 					name,
 					value: name === 'name' ? 'Ada' : 0,
 					validate: undefined,
+					questions: undefined,
 					validateOn: 'submit',
 				})
 
@@ -431,6 +389,7 @@ describe('formReducer', () => {
 				name: 'name',
 				value: '',
 				validate: validators,
+				questions: undefined,
 				validateOn: 'change',
 			})
 
@@ -452,6 +411,7 @@ describe('formReducer', () => {
 					name,
 					value,
 					validate: undefined,
+					questions: undefined,
 					validateOn: 'submit',
 				})
 
@@ -471,7 +431,6 @@ describe('formReducer', () => {
 				external: {},
 				dirty: {},
 				checks: {},
-				waits: {},
 				settledIssues: {},
 				formError: null,
 			}
@@ -481,6 +440,7 @@ describe('formReducer', () => {
 				name: 'name',
 				value: '',
 				validate: validators,
+				questions: undefined,
 				validateOn: 'submit',
 			})
 
@@ -495,6 +455,7 @@ describe('formReducer', () => {
 				name: 'name',
 				value: '',
 				validate: validators,
+				questions: undefined,
 				validateOn: 'change',
 			})
 
@@ -513,6 +474,7 @@ describe('formReducer', () => {
 					name: 'name',
 					value: '',
 					validate: validators,
+					questions: undefined,
 					validateOn: 'change',
 				},
 			)
@@ -535,7 +497,6 @@ describe('formReducer', () => {
 				external: {},
 				dirty: {},
 				checks: {},
-				waits: {},
 				settledIssues: {},
 				formError: null,
 			}
@@ -545,6 +506,7 @@ describe('formReducer', () => {
 				name: 'password',
 				value: 'abd',
 				validate: match,
+				questions: undefined,
 				validateOn: 'change',
 			})
 
@@ -561,7 +523,6 @@ describe('formReducer', () => {
 					external: { name: true },
 					dirty: {},
 					checks: {},
-					waits: {},
 					settledIssues: {},
 					formError: null,
 				}
@@ -577,6 +538,7 @@ describe('formReducer', () => {
 						name: 'age',
 						value: 10,
 						validate: validators,
+						questions: undefined,
 						validateOn,
 					})
 
@@ -594,6 +556,7 @@ describe('formReducer', () => {
 						name: 'name',
 						value: 'Grace',
 						validate: validators,
+						questions: undefined,
 						validateOn,
 					})
 
@@ -614,6 +577,7 @@ describe('formReducer', () => {
 							name: 'name',
 							value: 'Grace',
 							validate,
+							questions: undefined,
 							validateOn,
 						})
 
@@ -632,6 +596,7 @@ describe('formReducer', () => {
 					name: 'name',
 					value: 'Grace',
 					validate: validators,
+					questions: undefined,
 					validateOn: 'submit',
 				})
 
@@ -649,6 +614,7 @@ describe('formReducer', () => {
 				name: 'name',
 				value: 'Ada',
 				validate: undefined,
+				questions: undefined,
 				validateOn: 'change',
 			})
 
@@ -666,7 +632,6 @@ describe('formReducer', () => {
 				external: {},
 				dirty: {},
 				checks: {},
-				waits: {},
 				settledIssues: {},
 				formError: null,
 			}
@@ -675,6 +640,7 @@ describe('formReducer', () => {
 				type: 'set-touched',
 				names: ['name'],
 				validate: validators,
+				questions: undefined,
 				validateOn: 'touched',
 			})
 
@@ -686,6 +652,7 @@ describe('formReducer', () => {
 				type: 'set-touched',
 				names: ['name'],
 				validate: validators,
+				questions: undefined,
 				validateOn: 'touched',
 			})
 
@@ -704,7 +671,6 @@ describe('formReducer', () => {
 				external: {},
 				dirty: {},
 				checks: {},
-				waits: {},
 				settledIssues: {},
 				formError: null,
 			}
@@ -713,6 +679,7 @@ describe('formReducer', () => {
 				type: 'set-touched',
 				names: ['name'],
 				validate: validators,
+				questions: undefined,
 				validateOn: 'submit',
 			})
 
@@ -730,7 +697,6 @@ describe('formReducer', () => {
 				external: { name: true },
 				dirty: {},
 				checks: {},
-				waits: {},
 				settledIssues: {},
 				formError: null,
 			}
@@ -739,6 +705,7 @@ describe('formReducer', () => {
 				type: 'set-touched',
 				names: ['name', 'age'],
 				validate: validators,
+				questions: undefined,
 				validateOn: 'touched',
 			})
 
@@ -758,7 +725,6 @@ describe('formReducer', () => {
 				external: {},
 				dirty: {},
 				checks: {},
-				waits: {},
 				settledIssues: {},
 				formError: null,
 			}
@@ -797,7 +763,6 @@ describe('formReducer', () => {
 				external: { age: true },
 				dirty: {},
 				checks: {},
-				waits: {},
 				settledIssues: {},
 				formError: null,
 			}
@@ -824,6 +789,7 @@ describe('formReducer', () => {
 				name: 'name',
 				value: '',
 				validate: validators,
+				questions: undefined,
 				validateOn: 'change',
 			})
 
@@ -850,7 +816,6 @@ describe('formReducer', () => {
 				external: { name: true },
 				dirty: { name: true, age: true },
 				checks: {},
-				waits: {},
 				settledIssues: {},
 				formError: null,
 			}
@@ -868,7 +833,6 @@ describe('formReducer', () => {
 				external: {},
 				dirty: {},
 				checks: {},
-				waits: {},
 				settledIssues: {},
 				formError: null,
 			})
@@ -885,7 +849,6 @@ describe('formReducer', () => {
 				external: {},
 				dirty: {},
 				checks: {},
-				waits: {},
 				settledIssues: {},
 				formError: null,
 			}
@@ -910,7 +873,6 @@ describe('formReducer', () => {
 				external: { age: true },
 				dirty: { name: true, age: true },
 				checks: {},
-				waits: {},
 				settledIssues: {},
 				formError: null,
 			}
@@ -918,6 +880,7 @@ describe('formReducer', () => {
 			const next = formReducer(prior, {
 				type: 'sync-values',
 				values: { name: 'Grace', age: 45 },
+				questions: undefined,
 			})
 
 			expect(next.values).toEqual({ name: 'Grace', age: 45 })
@@ -944,12 +907,15 @@ describe('formReducer', () => {
 				external: {},
 				dirty: {},
 				checks: {},
-				waits: {},
 				settledIssues: {},
 				formError: null,
 			}
 
-			const next = formReducer(prior, { type: 'sync-values', values: sharedValues })
+			const next = formReducer(prior, {
+				type: 'sync-values',
+				values: sharedValues,
+				questions: undefined,
+			})
 
 			expect(next).toBe(prior)
 		})
@@ -965,7 +931,6 @@ describe('formReducer', () => {
 				external: { name: true },
 				dirty: {},
 				checks: {},
-				waits: {},
 				settledIssues: {},
 				formError: null,
 			}
@@ -975,7 +940,7 @@ describe('formReducer', () => {
 				formError: null,
 				errors: { age: ['too young'] },
 				touched: { name: true, age: true },
-				waits: {},
+				checks: {},
 			})
 
 			expect(next.values).toBe(prior.values)
