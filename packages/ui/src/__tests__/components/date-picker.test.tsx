@@ -1413,6 +1413,27 @@ describe('DatePicker input', () => {
 		expect(getFieldProbe('when')).toHaveAttribute('data-touched', 'false')
 	})
 
+	// `user.pointer` moves the focus as a browser does, so a press that no handler
+	// cancels blurs the button before the click.
+	it('keeps the bound field untouched while a press on its prefix opens the calendar', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Form defaultValues={{ when: undefined as Date | undefined }}>
+				<DatePicker name="when" aria-label="When" prefix="Due" />
+				<FieldProbe name="when" />
+			</Form>,
+		)
+
+		await user.tab()
+
+		await user.click(screen.getByText('Due'))
+
+		expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+		expect(getFieldProbe('when')).toHaveAttribute('data-touched', 'false')
+	})
+
 	it('keeps the bound field untouched while the focus moves to its clear button', async () => {
 		const user = setupUser()
 

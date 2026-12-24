@@ -159,6 +159,11 @@ export function ControlPickerTrigger({
 				onClick: () => {
 					if (!disabled) onOpenChange(!open)
 				},
+				// A press on an affix takes the focus from the button before the click
+				// opens the panel, which is a blur of the field. The button keeps it.
+				onMouseDown: (event) => {
+					if (!ref.current?.contains(event.target as Node)) event.preventDefault()
+				},
 				onBlur: onReferenceBlur,
 			}}
 		>

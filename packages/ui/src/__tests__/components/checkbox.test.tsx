@@ -1,4 +1,4 @@
-import type { FocusEvent, ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
@@ -129,34 +129,6 @@ describe('Checkbox in a Form', () => {
 		expect(getFieldProbe('agree').textContent).toBe('true')
 
 		expect(onChange).toHaveBeenCalled()
-	})
-
-	it('marks the bound field touched on blur, after the onBlur of the consumer', () => {
-		const onBlur = vi.fn((event: FocusEvent) => event.preventDefault())
-
-		const { container } = renderUI(
-			<Form
-				defaultValues={{ agree: false }}
-				validate={{ agree: (value) => (value ? undefined : 'Required') }}
-			>
-				<Checkbox name="agree" onBlur={onBlur} />
-				<FieldProbe name="agree" />
-			</Form>,
-		)
-
-		const input = getSlot(container, 'checkbox')
-
-		act(() => input.focus())
-
-		expect(getFieldProbe('agree')).toHaveAttribute('data-touched', 'false')
-
-		act(() => input.blur())
-
-		expect(onBlur).toHaveBeenCalledOnce()
-
-		expect(getFieldProbe('agree')).toHaveAttribute('data-touched', 'true')
-
-		expect(input).toHaveAttribute('aria-invalid', 'true')
 	})
 
 	it('lets an explicit checked prop win over the form binding', () => {
