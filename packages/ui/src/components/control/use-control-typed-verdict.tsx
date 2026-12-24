@@ -1,16 +1,22 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useEffect, useEffectEvent, useId, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useState } from 'react'
 import { useAriaIds } from '../../hooks/use-aria-ids'
 import { Message } from '../fieldset'
-import { useControl } from './context'
+import { useControl, useControlTargets } from './context'
 
 type ControlTypedVerdictOptions = {
 	/** The `aria-describedby` of the caller. The ids of the caller come first. */
 	describedBy: string | undefined
 	/** The text of the built-in Message. A falsy value shows no Message. */
 	message: ReactNode
+	/**
+	 * The form field whose value the typed text gives, and the issue that the
+	 * form shows for it. While the field refuses its text, the form refuses a
+	 * submit. Leave it out for a refused addition, which leaves a good value.
+	 */
+	unread?: { name: string | undefined; issue: string }
 	/** Reports the verdict that a {@link ControlTypedVerdict.clear} leaves behind. Runs in an effect. A field that does not call `clear` can omit it. */
 	reportCleared?: () => void
 }
@@ -45,6 +51,7 @@ type ControlTypedVerdict = {
 export function useControlTypedVerdict({
 	describedBy,
 	message,
+	unread,
 	reportCleared,
 }: ControlTypedVerdictOptions): ControlTypedVerdict {
 	const control = useControl()
@@ -60,6 +67,16 @@ export function useControlTypedVerdict({
 	}, [clears])
 
 	const shown = invalid && Boolean(message)
+
+	const targets = useControlTargets()
+
+	const { name, issue } = unread ?? {}
+
+	useLayoutEffect(() => {
+		if (!invalid || !name || issue === undefined) return
+
+		return targets?.refuse(name, { issue, shown })
+	}, [invalid, targets, name, issue, shown])
 
 	const messageId = useId()
 

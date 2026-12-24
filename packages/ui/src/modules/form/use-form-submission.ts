@@ -12,6 +12,7 @@ import {
 	hasFieldIssues,
 	invalidFields,
 	isRefused,
+	mergeRefusals,
 	settleSubmit,
 	toError,
 	validateSubmit,
@@ -381,7 +382,13 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 				submitValues,
 			)
 
-			const { errors, formError } = validation
+			// Text that a control cannot read left its field empty, so a submit would
+			// send the field with no value and drop the text.
+			const errors = targets
+				? mergeRefusals(validation.errors, targets.getRefusals())
+				: validation.errors
+
+			const { formError } = validation
 
 			const write: FormAction<T> = { type: 'submit-validate', ...validation }
 

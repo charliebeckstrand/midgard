@@ -93,6 +93,8 @@ export type ControlTargets = {
 	register: (name: string, id: string) => () => void
 	/** Registers the label text of a control by its id, and returns the function that removes it. */
 	registerLabel: (id: string, label: string) => () => void
+	/** Registers text that the control of a field cannot read, and returns the function that removes it. */
+	refuse: (name: string, refusal: { issue: string; shown: boolean }) => () => void
 }
 
 /**

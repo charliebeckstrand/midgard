@@ -9,13 +9,16 @@ import {
 	useReducer,
 	useRef,
 	useState,
+	useSyncExternalStore,
 } from 'react'
 import { announce } from '../../core/announcer'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { FormActions, FormStateValue, FormStore } from '../../primitives/form/context'
-import type { FormFieldTargets } from '../../primitives/form/form-field-targets'
+import type { FormFieldRefusal, FormFieldTargets } from '../../primitives/form/form-field-targets'
 import { hasFormIssues } from '../../primitives/form/form-issues'
+import { noopSubscribe } from '../../utilities/noop'
 import { formReducer } from './engine/form-reducer'
+import { mergeRefusals } from './engine/form-submission'
 import { normalizeErrors } from './engine/form-validate'
 import type { FieldCheck, FormAction, FormState } from './engine/types'
 import type { FormProps } from './form'
@@ -55,6 +58,9 @@ type FormReducerResult = {
 	/** How many times the form has written an issue of the whole form. */
 	formErrorWrites: number
 }
+
+// The refusals of a form with no registry. One object, so the snapshot keeps its identity.
+const NO_REFUSALS: Readonly<Record<string, FormFieldRefusal>> = {}
 
 /** The `validatingFields` map of the form state: each field whose check is open. @internal */
 function validatingFieldsFor(checks: Record<string, FieldCheck>): Record<string, boolean> {
@@ -130,7 +136,15 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	// consumer gives a new `onReset` on each render.
 	const reportReset = useStableEvent(() => onReset?.())
 
-	const { values, dirty: dirtyFields, errors, touched: touchedFields, checks, formError } = state
+	const { values, dirty: dirtyFields, touched: touchedFields, checks, formError } = state
+
+	const refusals = useSyncExternalStore(
+		targets?.subscribe ?? noopSubscribe,
+		() => targets?.getRefusals() ?? NO_REFUSALS,
+		() => NO_REFUSALS,
+	)
+
+	const errors = useMemo(() => mergeRefusals(state.errors, refusals), [state.errors, refusals])
 
 	const askChecks = useFormChecks(checks, submitting, dispatch)
 

@@ -56,7 +56,7 @@ const layoutByLocale = new Map<string, DateInputFormat>()
  * Resolves {@link DateInput}'s layout and its default invalid message together:
  * an unset `format` follows the ambient locale, and the message quotes whichever
  * layout won, in the language of `intl`. Only an absent message takes the default: `null` and `false`
- * suppress it, as the prop documents.
+ * suppress it, as the prop documents. `defaultMessage` is the default in each case, for a form that needs text.
  *
  * @remarks
  * The two resolutions travel together because the message quotes the layout, so
@@ -70,18 +70,18 @@ export function resolveDateInputFormat(
 	format: DateInputFormat | undefined,
 	locale: string | undefined,
 	invalidMessage: ReactNode,
-): { format: DateInputFormat; invalidMessage: ReactNode } {
+): { format: DateInputFormat; invalidMessage: ReactNode; defaultMessage: string } {
 	const resolved = format ?? localeDateInputFormat(locale)
+
+	const defaultMessage = intl.formatMessage(dateInputMessages.invalid, {
+		format: formatIntlDatePattern(intl, resolved),
+	})
 
 	// Only an absent message takes the default; `null`/`false` suppress it.
 	return {
 		format: resolved,
-		invalidMessage:
-			invalidMessage === undefined
-				? intl.formatMessage(dateInputMessages.invalid, {
-						format: formatIntlDatePattern(intl, resolved),
-					})
-				: invalidMessage,
+		invalidMessage: invalidMessage === undefined ? defaultMessage : invalidMessage,
+		defaultMessage,
 	}
 }
 

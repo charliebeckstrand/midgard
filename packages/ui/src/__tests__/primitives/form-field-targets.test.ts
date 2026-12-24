@@ -161,4 +161,20 @@ describe('createFormFieldTargets', () => {
 
 		expect(targets.hasSummary()).toBe(true)
 	})
+
+	it('keeps the newest refusal of a field when an older one ends', () => {
+		const targets = createFormFieldTargets()
+
+		const end = targets.refuse('date', { issue: 'Old', shown: true })
+
+		const endNewest = targets.refuse('date', { issue: 'New', shown: true })
+
+		end()
+
+		expect(targets.getRefusals()).toEqual({ date: { issue: 'New', shown: true } })
+
+		endNewest()
+
+		expect(targets.getRefusals()).toEqual({})
+	})
 })

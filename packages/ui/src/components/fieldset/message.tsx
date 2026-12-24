@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import type { Severity } from '../../core/severity'
 import { useAnnounceOnAppear } from '../../hooks/a11y/use-announce-on-appear'
-import { useFormField } from '../../primitives/form/context'
+import { useFormField, useFormFieldRefusalShown } from '../../primitives/form/context'
 import { hasFormIssues } from '../../primitives/form/form-issues'
 import { k } from '../../recipes/kata/fieldset'
 import { hasContent } from '../../utilities/children'
@@ -54,6 +54,20 @@ function shouldRenderError(
 	if (isFormBoundError) return hasFormIssues(issues)
 
 	return hasContent(children)
+}
+
+/**
+ * The issues that a form-bound message shows: the `errors` of the field
+ * `name`, or none while the control of the field shows its issue itself, because it
+ * cannot read its text.
+ *
+ * @internal
+ */
+function useMessageIssues(
+	name: string | undefined,
+	errors: string[] | undefined,
+): string[] | undefined {
+	return useFormFieldRefusalShown(name) ? undefined : errors
 }
 
 /**
@@ -143,7 +157,9 @@ export function Message({
 	// Other severities render their children verbatim.
 	const isFormBoundError = severity === 'error' && field !== undefined
 
-	const issues = isFormBoundError ? field.errors : undefined
+	const boundIssues = useMessageIssues(name, field?.errors)
+
+	const issues = isFormBoundError ? boundIssues : undefined
 
 	// An error or warning message describes the field, so it registers;
 	// aria-describedby references the id only while the message renders.

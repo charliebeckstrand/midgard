@@ -12,6 +12,19 @@ export type FormFieldTarget = {
 }
 
 /**
+ * The refusal of one control: it holds text that it cannot read as a value,
+ * such as half a date.
+ *
+ * @internal
+ */
+export type FormFieldRefusal = {
+	/** The issue that the form shows for the field. */
+	issue: string
+	/** Whether the control shows the issue itself, so a form-bound `Message` does not repeat it. */
+	shown: boolean
+}
+
+/**
  * The control ids and the labels of the fields of one form, by field name. A
  * control that binds a field registers the id of its control, and so does a
  * form-bound `Message`. A field `Label` registers its text by the id of its
@@ -27,6 +40,13 @@ export type FormFieldTargets = {
 	register: (name: string, id: string) => () => void
 	/** Registers the label text of a control by its id, and returns the function that removes it. */
 	registerLabel: (id: string, label: string) => () => void
+	/**
+	 * Registers the refusal of the control of a field, and returns the function
+	 * that removes it. The form refuses a submit while one is registered.
+	 */
+	refuse: (name: string, refusal: FormFieldRefusal) => () => void
+	/** The refusals by field name. A new object on each change. */
+	getRefusals: () => Readonly<Record<string, FormFieldRefusal>>
 	/**
 	 * Registers a mounted `FormErrorSummary`, and returns the function that
 	 * removes it. A summary takes the focus after a failed submit, so the form
@@ -87,6 +107,8 @@ export function createFormFieldTargets(): FormFieldTargets {
 
 	let targets: Readonly<Record<string, FormFieldTarget>> = {}
 
+	let refusals: Readonly<Record<string, FormFieldRefusal>> = {}
+
 	const { subscribe, emit } = createEmitter()
 
 	// The count of mounted summaries. A count, so the end of one does not hide another.
@@ -140,6 +162,22 @@ export function createFormFieldTargets(): FormFieldTargets {
 				if (ids.remove(name, id)) publish([name])
 			}
 		},
+		refuse: (name, refusal) => {
+			refusals = { ...refusals, [name]: refusal }
+
+			emit()
+
+			return () => {
+				if (refusals[name] !== refusal) return
+
+				const { [name]: _, ...rest } = refusals
+
+				refusals = rest
+
+				emit()
+			}
+		},
+		getRefusals: () => refusals,
 		registerSummary: () => {
 			summaries += 1
 

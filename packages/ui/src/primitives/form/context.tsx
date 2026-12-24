@@ -494,6 +494,22 @@ export function useFormFieldTargets(): Readonly<Record<string, FormFieldTarget>>
 }
 
 /**
+ * Whether the control of a field shows the issue of its unread text itself, so
+ * a form-bound `Message` does not repeat it.
+ *
+ * @internal
+ */
+export function useFormFieldRefusalShown(name: string | undefined): boolean {
+	const targets = useFormFieldTargetsContext()
+
+	return useSyncExternalStore(
+		targets?.subscribe ?? noopSubscribe,
+		() => (name !== undefined && targets?.getRefusals()[name]?.shown) || false,
+		() => false,
+	)
+}
+
+/**
  * Marks a `FormErrorSummary` as mounted in the enclosing form, for the life of
  * the component. The form then leaves the focus to the summary after a refused
  * submit.

@@ -1,3 +1,4 @@
+import type { FormFieldRefusal } from '../../../primitives/form/form-field-targets'
 import { hasFormIssues } from '../../../primitives/form/form-issues'
 import { normalizeIssues, runFormRule, validateFields, validatedFields } from './form-validate'
 import type { Errors, FieldCheck, FormChecks, SchemaValidators, Touched, Validators } from './types'
@@ -39,6 +40,29 @@ export function validateSubmit<T extends Record<string, unknown>, O>(
 	const run = validateFields(validate, questions, held, values, names, false)
 
 	return { touched, formError: runFormRule(validate, values, run.errors), ...run }
+}
+
+/**
+ * Puts the issue of each field whose control holds text that it cannot read in
+ * place of the other issues of that field. A rule read an empty value there, so
+ * its issue is not about the text.
+ *
+ * @returns `errors` itself when no control refuses its text.
+ * @internal
+ */
+export function mergeRefusals(
+	errors: Errors,
+	refusals: Readonly<Record<string, FormFieldRefusal>>,
+): Errors {
+	const names = Object.keys(refusals)
+
+	if (names.length === 0) return errors
+
+	const merged = { ...errors }
+
+	for (const name of names) merged[name] = [refusals[name]?.issue ?? '']
+
+	return merged
 }
 
 /** Whether an issue of a field or of the whole form refuses a submit. @internal */

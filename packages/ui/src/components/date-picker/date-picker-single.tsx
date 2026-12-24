@@ -9,7 +9,11 @@ import { k } from '../../recipes/kata/date-picker'
 import { CalendarInternal } from '../calendar/calendar-internal'
 import { useControlPickerDialog } from '../control/use-control-picker-dialog'
 import { DateInput } from '../date-input'
-import { DateInputResetContext, useDateInputResetScope } from '../date-input/context'
+import {
+	DateInputNameContext,
+	DateInputResetContext,
+	useDateInputResetScope,
+} from '../date-input/context'
 import type { DatePickerBaseProps, DatePickerSingleProps } from './date-picker'
 import { DatePickerCalendarButton } from './date-picker-calendar-button'
 import { DatePickerContent } from './date-picker-content'
@@ -68,6 +72,7 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 		readOnly,
 		invalid,
 		inputProps,
+		triggerId,
 		onOpenChange,
 		displayValue,
 		pending,
@@ -153,58 +158,62 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 	if (input) {
 		return (
 			<DateInputResetContext value={resets}>
-				<div
-					data-slot="control"
-					ref={setReference}
-					className={cn(k.control, className)}
-					{...getReferenceProps({ onKeyDown: onReferenceKeyDown, onBlur: handleGroupBlur })}
-				>
-					<DateInput
-						ref={setInputRefs}
-						data-slot="datepicker-input"
-						value={value ?? null}
-						onValueChange={setValue}
-						format={format}
-						// Undefined leaves DateInput to take the token of the Control, else 'off'.
-						autoComplete={autoComplete}
-						min={props.min}
-						max={props.max}
-						isDayDisabled={props.isDayDisabled}
-						size={size}
-						disabled={disabled}
-						readOnly={readOnly}
-						// The `invalid` prop, a field error, or a Control error marks the
-						// input. Without one, `undefined` lets DateInput report its own
-						// typed-entry error.
-						invalid={props.invalid ?? (invalid || undefined)}
-						clearable={clearable}
-						placeholder={props.placeholder}
-						id={props.id}
-						required={props.required}
-						aria-label={ariaLabel}
-						// Passed raw: the Input beneath DateInput merges the Field label, so
-						// a merged value would join the Field label two times.
-						aria-labelledby={props['aria-labelledby']}
-						// Passed raw: the DateInput runs the same `useControlProps` merge,
-						// so a resolved value would join the ids of the field twice.
-						aria-describedby={props['aria-describedby']}
-						// Focus stays on the input while the calendar is open, so the same
-						// keydown stream drives the grid highlight; DateInput composes this
-						// ahead of its own Enter-to-commit, which a handled key skips.
-						onKeyDown={onTriggerKeyDown}
-						{...inputProps}
-						prefix={prefix}
-						suffix={
-							<DatePickerCalendarButton
-								open={open}
-								// readOnly blocks the open, but a controlled `open` can still close.
-								disabled={disabled || (readOnly && !open)}
-								onActivate={() => onOpenChange(!open)}
-							/>
-						}
-					/>
-				</div>
-				{content}
+				<DateInputNameContext value={props.name}>
+					<div
+						data-slot="control"
+						ref={setReference}
+						className={cn(k.control, className)}
+						{...getReferenceProps({ onKeyDown: onReferenceKeyDown, onBlur: handleGroupBlur })}
+					>
+						<DateInput
+							ref={setInputRefs}
+							data-slot="datepicker-input"
+							value={value ?? null}
+							onValueChange={setValue}
+							format={format}
+							// Undefined leaves DateInput to take the token of the Control, else 'off'.
+							autoComplete={autoComplete}
+							min={props.min}
+							max={props.max}
+							isDayDisabled={props.isDayDisabled}
+							size={size}
+							disabled={disabled}
+							readOnly={readOnly}
+							// The `invalid` prop, a field error, or a Control error marks the
+							// input. Without one, `undefined` lets DateInput report its own
+							// typed-entry error.
+							invalid={props.invalid ?? (invalid || undefined)}
+							clearable={clearable}
+							placeholder={props.placeholder}
+							// The id that the picker registers for its field, so the focus of a
+							// refused submit finds the input.
+							id={triggerId}
+							required={props.required}
+							aria-label={ariaLabel}
+							// Passed raw: the Input beneath DateInput merges the Field label, so
+							// a merged value would join the Field label two times.
+							aria-labelledby={props['aria-labelledby']}
+							// Passed raw: the DateInput runs the same `useControlProps` merge,
+							// so a resolved value would join the ids of the field twice.
+							aria-describedby={props['aria-describedby']}
+							// Focus stays on the input while the calendar is open, so the same
+							// keydown stream drives the grid highlight; DateInput composes this
+							// ahead of its own Enter-to-commit, which a handled key skips.
+							onKeyDown={onTriggerKeyDown}
+							{...inputProps}
+							prefix={prefix}
+							suffix={
+								<DatePickerCalendarButton
+									open={open}
+									// readOnly blocks the open, but a controlled `open` can still close.
+									disabled={disabled || (readOnly && !open)}
+									onActivate={() => onOpenChange(!open)}
+								/>
+							}
+						/>
+					</div>
+					{content}
+				</DateInputNameContext>
 			</DateInputResetContext>
 		)
 	}
