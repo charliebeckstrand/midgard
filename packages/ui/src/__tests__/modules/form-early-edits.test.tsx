@@ -293,3 +293,23 @@ it('FormFilters reports an edit before the hydration', async () => {
 
 	expect(onValueChange).toHaveBeenLastCalledWith({ q: 'oslo' })
 })
+
+it('repeats an edit in a FormFilters inside a Form one time', async () => {
+	const onChange = vi.fn()
+
+	await hydrateAfter(
+		<Form defaultValues={{}}>
+			<FormFilters aria-label="Filters" defaultValue={{}}>
+				<Checkbox name="open" onChange={onChange} />
+				<Input name="q" onChange={onChange} />
+			</FormFilters>
+		</Form>,
+		(fields) => {
+			check(0)(fields)
+
+			if (fields[1]) fields[1].value = 'oslo'
+		},
+	)
+
+	expect(onChange).toHaveBeenCalledTimes(2)
+})

@@ -1,7 +1,7 @@
 'use client'
 
 import type { RefObject } from 'react'
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect } from 'react'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { noop } from '../../utilities/noop'
 import { setNativeValue } from '../../utilities/set-native-value'
@@ -25,8 +25,9 @@ import { setNativeValue } from '../../utilities/set-native-value'
  * a `Suspense` boundary that hydrates after the form does not listen yet.
  *
  * A layout effect reads the fields, because the next render writes the default
- * over the text. The events wait for a microtask after the passive effects, so
- * the handlers of each control are ready and React renders each event at once.
+ * over the text. The events wait for a microtask, so the commit is complete and
+ * React renders each event at once. No event of the reader comes between the
+ * two, so no newer edit is lost.
  * @internal
  */
 export function useFormEarlyEdits(
@@ -34,19 +35,24 @@ export function useFormEarlyEdits(
 ): void {
 	const hydrated = useHydrated()
 
-	const edits = useRef<(() => void)[]>([])
-
 	useLayoutEffect(() => {
-		if (!hydrated) edits.current = Array.from(root.current?.elements ?? [], readEdit)
-	}, [hydrated, root])
-
-	useEffect(() => {
 		if (hydrated) return
 
+		const edits = Array.from(root.current?.elements ?? [])
+			.filter((field) => isOwnField(field, root.current))
+			.map(readEdit)
+
 		queueMicrotask(() => {
-			for (const repeat of edits.current) repeat()
+			for (const repeat of edits) repeat()
 		})
-	}, [hydrated])
+	}, [hydrated, root])
+}
+
+/** Whether `root` holds the value of the field. A `FormFilters` in a `Form` holds the values of its own fields. */
+function isOwnField(field: Element, root: Element | null): boolean {
+	const filters = field.closest('[data-slot="form-filters"]')
+
+	return filters === null || filters === root
 }
 
 /** Reads the edit of a field. Gives the function that does the edit again, which does nothing for a field with no edit. */
