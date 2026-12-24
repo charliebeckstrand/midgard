@@ -1,7 +1,27 @@
 /**
- * The reading of a Photon query: the trailing postal code or US state that
- * narrows where the rest of the query is searched.
+ * The reading of a Photon query: a position, or the trailing postal code or US
+ * state that narrows where the rest of the query is searched.
  */
+
+/** Two decimal numbers with a comma between them, such as `45.7184, -123.9351`. */
+const POSITION = /^\s*([+-]?\d+(?:\.\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?)\s*$/
+
+/**
+ * The position that a query is, or `null` where the query is text. A position
+ * is a latitude, a comma, and a longitude, both in decimal degrees. A number
+ * out of its range is text.
+ */
+export function splitPosition(query: string): { latitude: number; longitude: number } | null {
+	const parts = POSITION.exec(query)
+
+	if (parts === null) return null
+
+	const latitude = Number(parts[1])
+
+	const longitude = Number(parts[2])
+
+	return Math.abs(latitude) > 90 || Math.abs(longitude) > 180 ? null : { latitude, longitude }
+}
 
 /** The text before a trailing place qualifier, and the qualifier. */
 type QuerySplit = { rest: string; qualifier: string }
