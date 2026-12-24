@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { Activity } from 'react'
 import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it, vi } from 'vitest'
@@ -113,6 +113,37 @@ describe('TwoStep', () => {
 		expect(startTotpSetup).toHaveBeenCalledOnce()
 
 		expect(confirmTotp).not.toHaveBeenCalled()
+	})
+
+	it('shows that the button is busy while the gateway checks the code', async () => {
+		let finish: () => void = () => {}
+
+		vi.mocked(confirmTotp).mockReturnValueOnce(
+			new Promise((resolve) => {
+				finish = () => resolve(undefined)
+			}),
+		)
+
+		// An admin has no switch for the emailed codes, so one button says "Turn on".
+		renderTwoStep(factors({}), true)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+		fireEvent.change(await screen.findByLabelText('Code from the app'), {
+			target: { value: '123456' },
+		})
+
+		const button = screen.getByRole('button', { name: 'Turn on' })
+
+		await act(async () => {
+			fireEvent.click(button)
+		})
+
+		expect(button).toHaveAttribute('aria-busy', 'true')
+
+		await act(async () => finish())
+
+		expect(await screen.findByRole('button', { name: 'Add' })).toBeInTheDocument()
 	})
 
 	it('gives the count of one recovery code in the singular', () => {
