@@ -151,8 +151,6 @@ export function FormDrawer<V extends Record<string, unknown>>({
 					    screen and the reader scrolls to reach the button they are aiming
 					    for. */}
 						<Columns columns={{ initial: 1, sm: 2 }} gap="xl" align="start" className="pb-6">
-							<FormDraft name={draft} className="sm:col-span-2" />
-
 							{children}
 
 							<FormError className="sm:col-span-2" />
@@ -160,7 +158,13 @@ export function FormDrawer<V extends Record<string, unknown>>({
 					</DrawerBody>
 
 					<DrawerFooter>
-						<Flex gap="sm" justify="end" full>
+						{/* The line of the draft comes in after the hydration, because only the
+						browser can read the draft. In the footer, it takes a free place, and it
+						moves the fields only on a phone, where it makes a row of its own above a
+						short form. */}
+						<Flex gap="sm" align="center" justify="end" wrap full>
+							<FormDraft name={draft} className="me-auto" />
+
 							<DrawerClose>
 								<Button type="button" variant="plain">
 									Cancel

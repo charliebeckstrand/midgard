@@ -6,7 +6,7 @@ import { Input } from '../../components/input'
 import type { FormProps } from '../../modules/form'
 import { Form, FormGuard } from '../../modules/form'
 import { UIProvider } from '../../providers/ui'
-import { fireEvent, getSlot, renderUI, screen, waitFor } from '../helpers'
+import { deferred, fireEvent, getSlot, renderUI, screen, waitFor } from '../helpers'
 
 type Values = { name: string }
 
@@ -101,6 +101,51 @@ describe('FormGuard in a panel', () => {
 		fireEvent.click(screen.getByText('Cancel'))
 
 		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+	})
+})
+
+describe('FormGuard with an open question', () => {
+	it('drops the question and closes when a submit saves the edits', async () => {
+		const save = deferred<undefined>()
+
+		const onOpenChange = renderDialog({ onSubmit: () => save.promise })
+
+		edit()
+
+		await act(async () => {
+			fireEvent.submit(getSlot(document.body, 'form'))
+		})
+
+		fireEvent.click(screen.getByText('Cancel'))
+
+		expect(await screen.findByText(TITLE)).toBeInTheDocument()
+
+		await act(async () => save.resolve(undefined))
+
+		await waitFor(() => expect(screen.queryByText(TITLE)).not.toBeInTheDocument())
+
+		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+	})
+
+	it('drops the question when the form goes away', async () => {
+		const tree = (open: boolean) => (
+			<UIProvider>
+				<a href="/other">Go</a>
+				{open && <GuardedForm />}
+			</UIProvider>
+		)
+
+		const { rerender } = renderUI(tree(true))
+
+		edit()
+
+		fireEvent.click(screen.getByText('Go'))
+
+		expect(await screen.findByText(TITLE)).toBeInTheDocument()
+
+		rerender(tree(false))
+
+		await waitFor(() => expect(screen.queryByText(TITLE)).not.toBeInTheDocument())
 	})
 })
 

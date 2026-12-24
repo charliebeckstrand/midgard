@@ -1,6 +1,5 @@
 'use client'
 
-import { useRef } from 'react'
 import type { AddressSuggestion } from 'ui/address-input'
 import { useFormActions } from 'ui/modules/form'
 
@@ -12,25 +11,24 @@ import { useFormActions } from 'ui/modules/form'
  * pick wrote, so picking the wrong match and then the right one ends with the
  * right name. A match with no name, such as a plain address, leaves the name
  * alone.
+ *
+ * The form holds the name that the last pick wrote, in its `filledName` value.
+ * That value is what parts a name the reader typed from one a pick wrote. The
+ * selection cannot tell it, because a clear drops the match and leaves the name
+ * behind. In the form, the value comes back with the draft after a refresh.
  */
 export function useNameFill(): (match: AddressSuggestion | null) => void {
 	const actions = useFormActions()
-
-	// The last name this hook wrote. It is what parts a name the reader typed
-	// (which a second pick must leave alone) from one an earlier pick wrote, which
-	// a second pick must replace. It cannot be derived from the selection: a clear
-	// drops the match and leaves the name behind.
-	const filled = useRef<string | null>(null)
 
 	return (match) => {
 		if (match?.name === undefined) return
 
 		const named = String(actions?.getValue('name') ?? '').trim()
 
-		if (named !== '' && named !== filled.current) return
-
-		filled.current = match.name
+		if (named !== '' && named !== actions?.getValue('filledName')) return
 
 		actions?.setValue('name', match.name)
+
+		actions?.setValue('filledName', match.name)
 	}
 }

@@ -32,14 +32,21 @@ export type ConfirmOptions = Pick<ConfirmProps, 'title' | 'description'> & {
 	 * dialog closes and the promise rejects with the error.
 	 */
 	action?: () => unknown
+	/**
+	 * Closes the question when it aborts, and the promise then resolves `false`.
+	 * Use it when the question can lose its reason while it is open, such as when
+	 * the record that it names goes away. A signal that is aborted at the call
+	 * shows no question.
+	 */
+	signal?: AbortSignal
 }
 
 /**
  * Asks the user a yes-or-no question in a {@link Confirm} dialog.
  *
  * @returns A promise that resolves `true` when the user confirms. It resolves
- * `false` when the user cancels or dismisses the dialog, or when a new
- * question replaces it.
+ * `false` when the user cancels or dismisses the dialog, when a new
+ * question replaces it, or when the `signal` of the question aborts.
  */
 export type ConfirmFunction = (options: ConfirmOptions) => Promise<boolean>
 

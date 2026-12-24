@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useConfirm } from '../../components/confirm/use-confirm'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useFormStoreHandle, useFormUnsaved } from '../../primitives/form/context'
@@ -51,6 +51,9 @@ function leavingLink(event: MouseEvent): HTMLAnchorElement | null {
  * - The reader refreshes the page, closes the tab, or goes to another site. The
  *   browser asks this question in its own words. Safari on iOS does not ask.
  *
+ * The question closes when a submit saves the edits, and the close or the link
+ * then continues. It also closes when the form unmounts.
+ *
  * The guard does not ask before Back and Forward, because no engine-independent
  * way stops them. It also does not ask before a navigation that the code of the
  * app starts. Add a {@link FormDraft} to keep the edits in these cases.
@@ -66,17 +69,34 @@ export function FormGuard(): null {
 
 	const intl = useIntl()
 
-	const askDiscard = useStableEvent(async () => {
+	const question = useRef<AbortController | null>(null)
+
+	const askDiscard = useStableEvent(async (): Promise<boolean> => {
+		if (!store) return true
+
+		const controller = new AbortController()
+
+		question.current = controller
+
+		// A submit can save the edits while the question is open.
+		const unsubscribe = store.subscribe(() => {
+			if (!store.isUnsaved()) controller.abort()
+		})
+
 		const discards = await confirm({
 			title: intl.formatMessage(formMessages.discardTitle),
 			confirm: { label: intl.formatMessage(formMessages.discard), color: 'red' },
 			cancel: { label: intl.formatMessage(formMessages.keepEditing) },
-		})
+			signal: controller.signal,
+		}).finally(unsubscribe)
 
-		if (discards) store?.settle(store.getState().values)
+		if (discards) store.settle(store.getState().values)
 
-		return discards
+		return !store.isUnsaved()
 	})
+
+	// The question goes with the form.
+	useEffect(() => () => question.current?.abort(), [])
 
 	const checkClose = useCallback(() => !store?.isUnsaved() || askDiscard(), [store, askDiscard])
 
@@ -96,8 +116,8 @@ export function FormGuard(): null {
 
 			event.stopImmediatePropagation()
 
-			askDiscard().then((discards) => {
-				if (discards) link.click()
+			askDiscard().then((leaves) => {
+				if (leaves) link.click()
 			})
 		}
 

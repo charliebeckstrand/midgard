@@ -106,6 +106,16 @@ function keepDraft(
 		document.removeEventListener('visibilitychange', flushHidden)
 
 		flush()
+
+		if (!store.getState().submitting) return
+
+		// The submit in flight can still save the values after the form is gone.
+		// Its end is the next event of the store.
+		const stop = store.subscribe(() => {
+			stop()
+
+			if (!store.isUnsaved()) writeDraft(key, null)
+		})
 	}
 }
 

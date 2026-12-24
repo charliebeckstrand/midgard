@@ -5,7 +5,7 @@ import { Input } from '../../components/input'
 import { PasswordInput } from '../../components/password-input'
 import type { FormDraftProps, FormProps } from '../../modules/form'
 import { Form, FormDraft, FormReset } from '../../modules/form'
-import { bySlot, fireEvent, getSlot, renderUI, screen } from '../helpers'
+import { bySlot, deferred, fireEvent, getSlot, renderUI, screen } from '../helpers'
 import { it } from '../helpers/fake-clock'
 
 type Values = Record<string, unknown>
@@ -151,6 +151,58 @@ describe('FormDraft', () => {
 		await act(async () => {
 			fireEvent.submit(getSlot(document.body, 'form'))
 		})
+
+		expect(stored()).toBeNull()
+	})
+
+	it.each([
+		['deletes the draft when a submit saves after the form is gone', undefined, null],
+		['keeps the draft when a submit fails after the form is gone', { formError: 'Busy' }, 'Cafe'],
+	])('%s', async (_, result, name) => {
+		const save = deferred<{ formError: string } | undefined>()
+
+		const { unmount } = renderDraft({ onSubmit: () => save.promise })
+
+		type('Name', 'Cafe')
+
+		await act(async () => {
+			fireEvent.submit(getSlot(document.body, 'form'))
+		})
+
+		unmount()
+
+		expect(stored()).toEqual({ name: 'Cafe' })
+
+		await act(async () => save.resolve(result))
+
+		expect(stored()).toEqual(name === null ? null : { name })
+	})
+
+	it('stays saved when an older submit ends after a reset and a newer save', async ({ clock }) => {
+		const older = deferred<undefined>()
+
+		const results = [older.promise, undefined]
+
+		const { container } = renderDraft({ onSubmit: () => results.shift() })
+
+		const submit = () =>
+			act(async () => {
+				fireEvent.submit(getSlot(container, 'form'))
+			})
+
+		type('Name', 'Cafe')
+
+		await submit()
+
+		fireEvent.reset(getSlot(container, 'form'))
+
+		type('Name', 'Cafe 2')
+
+		await submit()
+
+		await act(async () => older.resolve(undefined))
+
+		await clock.advance(300)
 
 		expect(stored()).toBeNull()
 	})

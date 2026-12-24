@@ -270,19 +270,15 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 
 			const helpers: FormHelpers<T> = {
 				setErrors: (fieldErrors) => {
-					if (tokenRef.current !== token) return
-
-					setErrors(fieldErrors)
-
 					helperFieldErrors = { ...helperFieldErrors, ...fieldErrors }
+
+					if (tokenRef.current === token) setErrors(fieldErrors)
 				},
 				setFormError: (message) => {
-					if (tokenRef.current !== token) return
-
-					setFormError(message)
-
 					// An empty message clears the issue, as it does in the store.
 					helperFormError = message !== null && message !== ''
+
+					if (tokenRef.current === token) setFormError(message)
 				},
 				reset: (nextDefaults) => {
 					if (tokenRef.current !== token) supersede()
@@ -295,10 +291,9 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 				},
 			}
 
-			// A reset, an unmount, a hide, or a newer submit supersedes the submit, and the handler discards its result.
+			// A reset, an unmount, a hide, or a newer submit supersedes the submit, and
+			// the handler then writes nothing to the form.
 			const applyOutcome = (raw: unknown) => {
-				if (tokenRef.current !== token) return
-
 				const fieldErrors = extractFieldErrors(raw)
 
 				const formError = extractFormError(raw)
@@ -311,6 +306,14 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 					helperFormError ||
 					formError !== null ||
 					hasFieldIssues({ ...helperFieldErrors, ...fieldErrors })
+
+				if (tokenRef.current !== token) {
+					// The save is still good when the form is gone or hidden, so a draft
+					// of these values must go. Other values belong to a later edit.
+					if (!failed && store.getState().values === submitValues) store.settle(submitValues)
+
+					return
+				}
 
 				if (failed) {
 					// The write flushes with the end of the lock, so the focus lands on a
