@@ -13,7 +13,7 @@ import { CopyButton } from 'ui/copy-button'
 import { Field, Label, Message } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import type { FormSubmitHandler } from 'ui/modules/form'
-import { Form } from 'ui/modules/form'
+import { Form, FormSubmit } from 'ui/modules/form'
 import { Columns } from 'ui/structure/columns'
 import { Divider } from 'ui/structure/divider'
 import { Flex } from 'ui/structure/flex'
@@ -199,9 +199,7 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 									<Message name="code" />
 								</Field>
 								<Flex gap="sm" wrap>
-									<Button type="submit" color="blue" disabled={confirmTotp.isPending}>
-										Turn on
-									</Button>
+									<FormSubmit color="blue">Turn on</FormSubmit>
 									<Button type="button" variant="plain" onClick={() => setSetup(null)}>
 										Cancel
 									</Button>

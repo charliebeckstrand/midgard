@@ -1,7 +1,7 @@
 'use client'
 
 import { useInteractions } from '@floating-ui/react'
-import type { KeyboardEvent, RefObject } from 'react'
+import type { FocusEvent, KeyboardEvent, RefObject } from 'react'
 import { useCallback, useId, useRef } from 'react'
 import { useControllableFlag } from '../../hooks/use-controllable'
 import type { FloatingPlacement } from '../../primitives/floating/floating-middleware'
@@ -15,7 +15,7 @@ type PickerPopoverOptions = {
 	/** The public callback of the picker. It fires on each open and each close. */
 	onOpenChange: ((open: boolean) => void) | undefined
 	readOnly: boolean
-	/** Marks the bound field touched. Each close calls it. */
+	/** Marks the bound field touched. Each close and each blur of the closed picker calls it. */
 	setTouched: () => void
 	/** The side effect of the variant on an open. */
 	onOpen?: () => void
@@ -36,7 +36,8 @@ type PickerPopoverOptions = {
  * `readOnly` keeps the trigger focusable and the value submitted, but blocks
  * each open path. A close stays allowed, so that a panel that a caller opened
  * can still dismiss, as in Listbox. A close is the blur of the field, so it
- * marks the field touched, and the rules of `validateOn="touched"` run.
+ * marks the field touched, and the rules of `validateOn="touched"` run. A blur
+ * that leaves the closed picker does the same through `onReferenceBlur`.
  *
  * The trigger and the panel set their own roles, so floating-ui's `useRole` is
  * off. When it is on, it puts the popup ARIA on the positioning wrapper as well
@@ -49,7 +50,8 @@ type PickerPopoverOptions = {
  * @returns The `refs`, `floatingStyles`, `context`, and `getReference` of
  * {@link useFloatingDisclosure}, the prop getters of its dismiss interaction,
  * and `open`, `openPicker`,
- * `closePicker`, `onOpenChange`, `onTriggerKeyDown`, `triggerRef`,
+ * `closePicker`, `onOpenChange`, `onTriggerKeyDown`,
+ * `onReferenceBlur`, `triggerRef`,
  * `returnFocusRef` (the element that gets focus when the dialog closes),
  * `setReference`, and `dialogId`.
  * @internal
@@ -108,6 +110,18 @@ export function useControlPickerPopover({
 		[open, openPicker],
 	)
 
+	// The reference holds the trigger and its affixes, such as a clear button, so
+	// a move between them is no blur of the field. While the panel is open, the
+	// focus can go into it, and the close then marks the field touched.
+	const onReferenceBlur = useCallback(
+		(event: FocusEvent<HTMLElement>) => {
+			if (open || event.currentTarget.contains(event.relatedTarget)) return
+
+			setTouched()
+		},
+		[open, setTouched],
+	)
+
 	const triggerRef = useRef<HTMLElement | null>(null)
 
 	const returnFocusRef = returnFocusTo ?? triggerRef
@@ -152,6 +166,7 @@ export function useControlPickerPopover({
 		closePicker,
 		onOpenChange,
 		onTriggerKeyDown,
+		onReferenceBlur,
 		triggerRef,
 		returnFocusRef,
 		setReference,

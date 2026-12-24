@@ -12,7 +12,7 @@ import {
 	DrawerTitle,
 } from 'ui/drawer'
 import type { FormProps, SubmitResult } from 'ui/modules/form'
-import { Form, FormDraft, FormError, FormGuard } from 'ui/modules/form'
+import { Form, FormDraft, FormError, FormGuard, FormSubmit } from 'ui/modules/form'
 import { Columns } from 'ui/structure/columns'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
@@ -167,9 +167,7 @@ export function FormDrawer<V extends Record<string, unknown>>({
 								</Button>
 							</DrawerClose>
 
-							<Button type="submit" color={editing ? 'blue' : undefined}>
-								{submit}
-							</Button>
+							<FormSubmit color={editing ? 'blue' : undefined}>{submit}</FormSubmit>
 						</Flex>
 					</DrawerFooter>
 				</Form>

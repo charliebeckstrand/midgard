@@ -94,11 +94,10 @@ describe('useFloatingPanel', () => {
 	})
 
 	it('restores focus into a truncation arm without a flush inside the commit', () => {
-		const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-
 		// The restore runs in a passive effect. A `useTruncation` arm around the
 		// trigger (a grid cell around its editor) takes the `focusin`, and a
-		// `flushSync` there cannot flush.
+		// `flushSync` there cannot flush. The console guard fails the case on the
+		// message of React for such a call.
 		function Panel({ open }: { open: boolean }) {
 			const triggerRef = useRef<HTMLDivElement>(null)
 
@@ -122,10 +121,6 @@ describe('useFloatingPanel', () => {
 		rerender(createElement(Panel, { open: false }))
 
 		expect(getByRole('button')).toHaveFocus()
-
-		expect(error).not.toHaveBeenCalledWith(
-			expect.stringContaining('flushSync was called from inside a lifecycle method'),
-		)
 	})
 
 	it('does not restore focus on an open transition', () => {

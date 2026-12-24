@@ -124,6 +124,7 @@ export function useDatePickerRelativeState({
 	const {
 		open,
 		onOpenChange,
+		onReferenceBlur,
 		onTriggerKeyDown,
 		refs,
 		getReference,
@@ -399,6 +400,7 @@ export function useDatePickerRelativeState({
 		backToList,
 		open,
 		onOpenChange,
+		onReferenceBlur,
 		onTriggerKeyDown,
 		onContentKeyDown,
 		setReference,

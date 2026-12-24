@@ -67,6 +67,24 @@ describe('FormDrawer', () => {
 		expect(onOpenChange).toHaveBeenCalledWith(false)
 	})
 
+	it('shows that the submit button is busy while a submit is in flight', async () => {
+		const save = deferred()
+
+		render(h(FormDrawer<Values>, props('a', { onSubmit: () => save.promise })))
+
+		const button = screen.getByRole('button', { name: 'Save' })
+
+		await act(async () => {
+			fireEvent.click(button)
+		})
+
+		expect(button).toHaveAttribute('aria-busy', 'true')
+
+		await act(async () => save.resolve())
+
+		expect(button).not.toHaveAttribute('aria-busy')
+	})
+
 	it('shows the message of a submit that fails', async () => {
 		render(
 			h(
