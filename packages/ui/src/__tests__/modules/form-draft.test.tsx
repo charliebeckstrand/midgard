@@ -194,7 +194,7 @@ describe('FormDraft', () => {
 		expect(stored()).toEqual(name === null ? null : { name })
 	})
 
-	it('keeps the draft of a new form when the submit of the old one saves', async () => {
+	it('keeps the draft of a new form when the submit of the old one saves', async ({ signal }) => {
 		const save = deferred<undefined>()
 
 		const { unmount } = renderDraft({ onSubmit: () => save.promise })
@@ -204,6 +204,8 @@ describe('FormDraft', () => {
 		await act(async () => {
 			fireEvent.submit(getSlot(document.body, 'form'))
 		})
+
+		signal.throwIfAborted()
 
 		unmount()
 
