@@ -42,6 +42,15 @@ type BaseListProps<T> = Omit<ComponentProps<'ul'>, 'children'> & {
 	 * @defaultValue false
 	 */
 	disabled?: boolean
+	/**
+	 * Keeps the focus in the list when the focused row leaves it. The same control
+	 * of the row that takes its place gets the focus, such as the next Remove
+	 * button. After the last row, the next tab stop after the list gets it. Set
+	 * it for a list whose rows the reader removes, and give the list a `getKey`.
+	 * Keep the list mounted while it is empty.
+	 * @defaultValue false
+	 */
+	keepFocusOnRemove?: boolean
 	/** Render function for each item. */
 	children: (item: T, index: number) => ReactNode
 }
@@ -186,6 +195,7 @@ export function List<T>({
 	variant = 'separated',
 	orientation = 'vertical',
 	disabled,
+	keepFocusOnRemove = false,
 	handle = true,
 	children,
 	className,
@@ -284,7 +294,7 @@ export function List<T>({
 
 	// The arrival of the parts mounts the rows again, so the focus of a row
 	// moves to its new row.
-	useListKeepFocus(listRoot)
+	useListKeepFocus(listRoot, { ids, onRemove: keepFocusOnRemove })
 
 	// A read-only list has no reorder, so its items get no handle.
 	const autoHandle = handle && onReorder !== undefined

@@ -12,10 +12,17 @@ import {
 } from 'react'
 import { announce } from '../../core/announcer'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import type { FormActions, FormStateValue, FormStore } from '../../primitives/form/context'
+import type {
+	FormActions,
+	FormRowChange,
+	FormStateValue,
+	FormStore,
+} from '../../primitives/form/context'
 import type { FormFieldTargets } from '../../primitives/form/form-field-targets'
 import { hasFormIssues } from '../../primitives/form/form-issues'
+import { readField } from '../../primitives/form/form-path'
 import { formReducer } from './engine/form-reducer'
+import { seedRows } from './engine/form-rows'
 import { normalizeErrors } from './engine/form-validate'
 import type { FieldCheck, FormAction, FormState } from './engine/types'
 import type { FormProps } from './form'
@@ -102,6 +109,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			checks: {},
 			settledIssues: {},
 			formError: null,
+			...seedRows(initialValues, 0),
 		}),
 	)
 
@@ -158,7 +166,12 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		}
 	}, [settledIssues, targets])
 
-	const dirty = useMemo(() => Object.keys(dirtyFields).length > 0, [dirtyFields])
+	// The flag of a list compares the whole list, so the flags of the fields of
+	// its rows do not count. A row that comes back to its place can leave one.
+	const dirty = useMemo(
+		() => Object.keys(dirtyFields).some((name) => Object.hasOwn(values, name)),
+		[dirtyFields, values],
+	)
 
 	// Derived from the live `errors` map, which includes server / external errors
 	// from `setErrors` or an `onSubmit` `{ fieldErrors }` return. The reducer
@@ -169,6 +182,16 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	const touched = useMemo(() => Object.values(touchedFields).some(Boolean), [touchedFields])
 
 	const validatingFields = useMemo(() => validatingFieldsFor(checks), [checks])
+
+	const { rows } = state
+
+	const rowKeys = useMemo(
+		() =>
+			Object.fromEntries(
+				Object.entries(rows).map(([list, items]) => [list, items.map((row) => row.key)]),
+			),
+		[rows],
+	)
 
 	const validating = useMemo(() => Object.keys(validatingFields).length > 0, [validatingFields])
 
@@ -185,6 +208,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			validating,
 			submitting,
 			formError,
+			rowKeys,
 		}),
 		[
 			values,
@@ -198,6 +222,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			validating,
 			submitting,
 			formError,
+			rowKeys,
 		],
 	)
 
@@ -205,7 +230,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	// committed values from it.
 	const store = useFormStore(formState)
 
-	const getValue = useCallback((name: string) => store.getState().values[name], [store])
+	const getValue = useCallback((name: string) => readField(store.getState().values, name), [store])
 
 	const setValue = useCallback(
 		(name: string, value: unknown) => {
@@ -213,6 +238,20 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 				type: 'set-value',
 				name,
 				value,
+				validate: validateRef.current,
+				questions: questionsRef.current,
+				validateOn,
+			})
+		},
+		[validateOn],
+	)
+
+	const changeRows = useCallback(
+		(list: string, change: FormRowChange) => {
+			dispatch({
+				type: 'change-rows',
+				list,
+				change,
 				validate: validateRef.current,
 				questions: questionsRef.current,
 				validateOn,
@@ -314,8 +353,8 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	)
 
 	const actions = useMemo<FormActions>(
-		() => ({ getValue, setValue, setErrors, setFormError, setTouched, reset }),
-		[getValue, setValue, setErrors, setFormError, setTouched, reset],
+		() => ({ getValue, setValue, changeRows, setErrors, setFormError, setTouched, reset }),
+		[getValue, setValue, changeRows, setErrors, setFormError, setTouched, reset],
 	)
 
 	return {

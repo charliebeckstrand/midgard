@@ -160,6 +160,7 @@ export function FormFilters<T extends FilterValue = FilterValue>({
 		() => ({
 			getValue: (name) => store.getState().values[name],
 			setValue,
+			changeRows: noop,
 			setErrors: noop,
 			setFormError: noop,
 			setTouched: noop,

@@ -14,6 +14,7 @@ import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import type { FORM_OUTPUT } from './engine/form-validate'
 import type {
+	FieldName,
 	FormChecks,
 	FormSubmitHandler,
 	SchemaValidators,
@@ -51,7 +52,7 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
 	 * The controlled values of the form. When the reference changes, the form
 	 * replaces its values and moves the baseline that it compares to find a
 	 * dirty field. The `touched`, `errors`, and `submitting` state does not
-	 * change. `undefined` syncs the form to `defaultValues` by the same rule.
+	 * change, except that the state of a removed row goes. `undefined` syncs the form to `defaultValues` by the same rule.
 	 * Give a stable reference: a new object on each render syncs again and again.
 	 */
 	values?: T
@@ -60,6 +61,9 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
 	 * server goes in `checks`. Make the map from a schema with
 	 * {@link schemaResolver}, and a submit gives the output of the schema to
 	 * `onSubmit` and `onSettled`.
+	 *
+	 * An entry of a list can be `{ validate, row }`: a rule for the list, and a
+	 * rule for each field of its rows ({@link useFormList}).
 	 */
 	validate?: (Validators<T> & { readonly [FORM_OUTPUT]?: never }) | SchemaValidators<T, O>
 	/**
@@ -68,6 +72,8 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
 	 * field shows `validating` until the answer lands. The form holds the answer
 	 * until the question changes, so a change of another field and a submit do not
 	 * ask again. The server must still refuse the value on the write.
+	 *
+	 * An entry of a list is `{ row }`, with a question for each field of its rows.
 	 */
 	checks?: FormChecks<NoInfer<T>>
 	/**
@@ -108,7 +114,10 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
 	 * refuses the submit (see `schemaResolver`). Then `formError` holds its issue,
 	 * and the focus stays where it is, because no field has an issue.
 	 */
-	onInvalidSubmit?: (errors: Partial<Record<keyof T, string[]>>, formError: string | null) => void
+	onInvalidSubmit?: (
+		errors: Partial<Record<FieldName<T>, string[]>>,
+		formError: string | null,
+	) => void
 	/** Fires when the form resets. */
 	onReset?: () => void
 	/**
@@ -185,6 +194,11 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  * browser bubble takes the place of the app message, and the other fields show
  * no error. Each constraint therefore needs a validator. Pass
  * `noValidate={false}` to turn native validation back on.
+ *
+ * A field can hold a list of objects, and {@link useFormList} gives its rows. A
+ * field of a row has its path as its name, such as `stops.1.day`, in a control,
+ * in a `Message`, and in a server issue. A value of the form is a plain list, so
+ * a submit gives plain rows.
  *
  * Before hydration, the browser submits the `<form>` itself. The form
  * therefore sets `method="post"`, so the values go in the body of the request.
