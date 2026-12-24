@@ -1,1 +1,1 @@
-export { GameBoard } from './game-board'
+export { GameBoard, type GameBoardProps } from './game-board'
