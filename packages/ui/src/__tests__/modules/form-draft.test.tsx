@@ -155,6 +155,22 @@ describe('FormDraft', () => {
 		expect(stored()).toBeNull()
 	})
 
+	it('deletes the draft when a reset closes the form', async ({ clock }) => {
+		let close = () => {}
+
+		const { unmount } = renderDraft({ onReset: () => close() })
+
+		close = unmount
+
+		type('Name', 'Cafe')
+
+		await clock.advance(300)
+
+		fireEvent.click(screen.getByText('Reset'))
+
+		expect(stored()).toBeNull()
+	})
+
 	it('keeps the draft when a submit fails, and starts a new one after a save', async ({
 		clock,
 	}) => {
