@@ -3,10 +3,11 @@
 import { Calendar as CalendarIcon } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { isForwardDelete } from '../../hooks/use-formatted-input'
 import { usePendingCaret } from '../../hooks/use-pending-caret'
+import { useFormUnreadText } from '../../primitives/form/context'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useIntl } from '../../primitives/intl/context'
 import { formatIntlDatePattern } from '../../primitives/intl/intl-date-pattern'
@@ -255,13 +256,15 @@ export function DateInput({
 
 	const pickerName = useDateInputNameContext()
 
+	const fieldName = name ?? pickerName
+
 	const verdict = useControlTypedVerdict({
 		describedBy: ariaDescribedBy,
 		// Resolved eagerly though only an invalid verdict shows it: gating it buys
 		// one skipped parse of a ≤10-character text.
 		message: typedMessage,
 		unread: {
-			name: name ?? pickerName,
+			name: fieldName,
 			issue: typeof typedMessage === 'string' ? typedMessage : defaultMessage,
 			dropped: true,
 			disabled: control.disabled,
@@ -270,6 +273,20 @@ export function DateInput({
 			onValidityChange?.({ isValid: date !== undefined, isPotentiallyValid: true })
 		},
 	})
+
+	// Text with no date leaves the field empty, and the form must not take that
+	// for a cleared field.
+	const unread = text !== '' && date === undefined
+
+	const [lastDate, setLastDate] = useState<Date>()
+
+	useFormUnreadText(
+		useMemo(
+			() =>
+				unread && fieldName && !control.disabled ? { name: fieldName, last: lastDate } : undefined,
+			[unread, fieldName, control.disabled, lastDate],
+		),
+	)
 
 	// Drops the typed text and its verdict, so the field shows the value again.
 	const dropEntry = () => {
@@ -387,6 +404,8 @@ export function DateInput({
 					setCaret(caret)
 
 					setEditingText(next)
+
+					if (!unread) setLastDate(date)
 
 					// A complete entry the parser refuses is the only wrong one; a
 					// growing entry can still become a date.

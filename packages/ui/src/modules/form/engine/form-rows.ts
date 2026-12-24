@@ -7,7 +7,7 @@ import type { FormRow, FormState } from './types'
 /** The maps of the form state that hold an entry for each field, by its name. @internal */
 type FieldMap = Exclude<
 	keyof FormState<unknown>,
-	'values' | 'defaults' | 'rows' | 'nextRow' | 'settledIssues' | 'formError'
+	'values' | 'defaults' | 'rows' | 'nextRow' | 'settledIssues' | 'formError' | 'submitted'
 >
 
 /**

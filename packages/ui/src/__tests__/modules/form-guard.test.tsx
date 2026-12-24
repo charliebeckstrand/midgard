@@ -1,6 +1,7 @@
 import { act } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { DateInput } from '../../components/date-input'
 import { Dialog, DialogClose, DialogPanel, DialogTitle } from '../../components/dialog'
 import { Input } from '../../components/input'
 import type { FormProps } from '../../modules/form'
@@ -97,6 +98,114 @@ describe('FormGuard in a panel', () => {
 		await act(async () => {
 			fireEvent.submit(getSlot(document.body, 'form'))
 		})
+
+		fireEvent.click(screen.getByText('Cancel'))
+
+		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+	})
+})
+
+describe('FormGuard after a save with the form still open', () => {
+	async function save() {
+		await act(async () => {
+			fireEvent.submit(getSlot(document.body, 'form'))
+		})
+	}
+
+	it('asks for an edit back to the first value', async () => {
+		const onOpenChange = renderDialog({ defaultValues: { name: 'A' } })
+
+		edit('B')
+
+		await save()
+
+		edit('A')
+
+		fireEvent.click(screen.getByText('Cancel'))
+
+		expect(await screen.findByText(TITLE)).toBeInTheDocument()
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+	})
+
+	it('does not ask when the reader puts the saved value back', async () => {
+		const onOpenChange = renderDialog({ defaultValues: { name: 'A' } })
+
+		edit('B')
+
+		await save()
+
+		edit('C')
+
+		edit('B')
+
+		fireEvent.click(screen.getByText('Cancel'))
+
+		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+	})
+
+	it('still asks after a handler that did not save', async () => {
+		const onSettled = vi.fn()
+
+		const onOpenChange = renderDialog({ onSubmit: () => ({ saved: false }), onSettled })
+
+		edit()
+
+		await save()
+
+		fireEvent.click(screen.getByText('Cancel'))
+
+		expect(await screen.findByText(TITLE)).toBeInTheDocument()
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+
+		expect(onSettled).not.toHaveBeenCalled()
+	})
+})
+
+describe('FormGuard with text that a control cannot read', () => {
+	const typeDate = (value: string) =>
+		act(async () => {
+			fireEvent.change(screen.getByLabelText('Day'), { target: { value } })
+		})
+
+	it('asks while the field still has the focus, and closes on Discard', async () => {
+		const onOpenChange = renderDialog({ children: <DateInput name="day" aria-label="Day" /> })
+
+		await typeDate('05/0')
+
+		fireEvent.keyDown(screen.getByLabelText('Day'), { key: 'Escape' })
+
+		expect(await screen.findByText(TITLE)).toBeInTheDocument()
+
+		await answer('Discard')
+
+		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+	})
+
+	it.each(['the reader deletes it', 'the field goes'])('does not ask after %s', async (end) => {
+		const onOpenChange = vi.fn()
+
+		const dialog = (shown: boolean) => (
+			<UIProvider>
+				<Dialog open onOpenChange={onOpenChange}>
+					<DialogPanel>
+						<DialogTitle>Place</DialogTitle>
+						<GuardedForm>{shown && <DateInput name="day" aria-label="Day" />}</GuardedForm>
+						<DialogClose>
+							<button type="button">Cancel</button>
+						</DialogClose>
+					</DialogPanel>
+				</Dialog>
+			</UIProvider>
+		)
+
+		const { rerender } = renderUI(dialog(true))
+
+		await typeDate('05/0')
+
+		if (end === 'the field goes') await act(async () => rerender(dialog(false)))
+		else await typeDate('')
 
 		fireEvent.click(screen.getByText('Cancel'))
 
@@ -260,7 +369,7 @@ describe('FormGuard on a page unload', () => {
 
 		expect(holds()).toBe(true)
 
-		edit('')
+		edit('Cafe')
 
 		expect(holds()).toBe(false)
 	})

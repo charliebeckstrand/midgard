@@ -30,6 +30,9 @@ export type FormDraftProps = {
  * and a discard in a {@link FormGuard} delete the draft. A new `values`
  * reference of the form replaces the edits, so it deletes the draft too.
  *
+ * While a control holds text that it cannot read, such as half a date, the draft
+ * holds the last value of its field. The text itself does not come back.
+ *
  * The draft leaves out a field whose value text cannot hold, such as a list
  * with a `File` in it. It never holds the field of a `PasswordInput`, of an
  * `Input` with the type `password`, or of a card input. When a row of a list

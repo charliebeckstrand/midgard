@@ -147,6 +147,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			checks: {},
 			settledIssues: {},
 			formError: null,
+			submitted: null,
 			...seedRows(initialValues, 0),
 		}),
 	)

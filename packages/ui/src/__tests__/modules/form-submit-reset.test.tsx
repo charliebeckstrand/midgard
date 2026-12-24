@@ -146,6 +146,55 @@ describe('FormReset', () => {
 		expect(button).toHaveAttribute('aria-disabled', 'true')
 	})
 
+	it('goes back to the values that the last submit saved', async () => {
+		const { container } = renderUI(
+			<Form<{ name: string }> defaultValues={{ name: 'A' }} onSubmit={() => {}}>
+				<Input name="name" aria-label="Name" />
+				<FormReset>Reset</FormReset>
+			</Form>,
+		)
+
+		const input = screen.getByLabelText('Name')
+
+		fireEvent.change(input, { target: { value: 'B' } })
+
+		await act(async () => {
+			fireEvent.submit(getSlot(container, 'form'))
+		})
+
+		expect(screen.getByText('Reset').closest('button')).toHaveAttribute('aria-disabled', 'true')
+
+		fireEvent.change(input, { target: { value: 'C' } })
+
+		fireEvent.click(screen.getByText('Reset'))
+
+		expect(input).toHaveValue('B')
+	})
+
+	it('goes back to the first values when the handler resets the form', async () => {
+		const { container } = renderUI(
+			<Form<{ name: string }>
+				defaultValues={{ name: '' }}
+				onSubmit={(_, helpers) => helpers.reset()}
+			>
+				<Input name="name" aria-label="Name" />
+				<FormReset>Reset</FormReset>
+			</Form>,
+		)
+
+		const input = screen.getByLabelText('Name')
+
+		fireEvent.change(input, { target: { value: 'B' } })
+
+		await act(async () => {
+			fireEvent.submit(getSlot(container, 'form'))
+		})
+
+		expect(input).toHaveValue('')
+
+		expect(screen.getByText('Reset').closest('button')).toHaveAttribute('aria-disabled', 'true')
+	})
+
 	it('is aria-disabled while a submit runs, and does not reset the form', async () => {
 		const pending = deferred<void>()
 

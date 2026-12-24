@@ -30,6 +30,7 @@ function makeState(values: Trip = { name: '', stops: [A, B, C] }, state?: Partia
 		checks: {},
 		settledIssues: {},
 		formError: null,
+		submitted: null,
 		...seedRows(values, 0),
 		...state,
 	}

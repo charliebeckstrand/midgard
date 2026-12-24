@@ -5,6 +5,7 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import type { FormStore } from '../../primitives/form/context'
 import { useFormActions, useFormStoreHandle } from '../../primitives/form/context'
 import { decodeDraft, encodeDraft } from './engine/form-draft'
+import { writeField } from './engine/form-rows'
 
 /** The wait between the last edit and the write of the draft, in milliseconds. */
 const WRITE_DELAY = 300
@@ -49,6 +50,8 @@ function keepDraft(store: FormStore, key: string, keeps: (field: string) => bool
 
 	let seen = store.getState().values
 
+	let seenUnread = store.getUnread()
+
 	// A form is clean until the restore commits, so only a change from unsaved
 	// to saved deletes a draft.
 	let unsaved = store.isUnsaved()
@@ -60,7 +63,13 @@ function keepDraft(store: FormStore, key: string, keeps: (field: string) => bool
 
 		timer = undefined
 
-		const { values, dirtyFields } = store.getState()
+		const { values: held, dirtyFields } = store.getState()
+
+		// Text that a control cannot read leaves its field empty. The reader did not
+		// clear the field, so the draft holds the last value.
+		const values = store
+			.getUnread()
+			.reduce((read, { name, last }) => writeField(read, name, last), held)
 
 		// A name with no value in `values` is a path in a field, not a field.
 		const fields = Object.keys(dirtyFields).filter((name) => name in values && keeps(name))
@@ -71,6 +80,8 @@ function keepDraft(store: FormStore, key: string, keeps: (field: string) => bool
 	const unsubscribe = store.subscribe(() => {
 		const { values } = store.getState()
 
+		const unread = store.getUnread()
+
 		if (!store.isUnsaved()) {
 			clearTimeout(timer)
 
@@ -79,7 +90,7 @@ function keepDraft(store: FormStore, key: string, keeps: (field: string) => bool
 			if (unsaved) writeDraft(key, null)
 
 			unsaved = false
-		} else if (values !== seen || !unsaved) {
+		} else if (values !== seen || unread !== seenUnread || !unsaved) {
 			clearTimeout(timer)
 
 			timer = setTimeout(flush, WRITE_DELAY)
@@ -88,6 +99,8 @@ function keepDraft(store: FormStore, key: string, keeps: (field: string) => bool
 		}
 
 		seen = values
+
+		seenUnread = unread
 	})
 
 	const flushHidden = () => {

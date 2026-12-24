@@ -13,10 +13,10 @@ export type FormResetProps = Omit<ButtonProps & { href?: never }, 'href' | 'type
 
 /**
  * The reset button of a `Form`. It sets each field back to its default value,
- * and clears the errors and the touched marks.
+ * or to the value that the last submit saved, and clears the errors and the touched marks.
  *
  * @remarks
- * While each field holds its default value and the form has no issue, a reset
+ * While each field holds that value and the form has no issue, a reset
  * changes no field value and clears no issue of the form. The button is then
  * `aria-disabled`, and a click does nothing. An issue of a field or of the whole
  * form makes the button active, because the reset clears it. An entry that a

@@ -14,6 +14,7 @@ import type {
 	FieldCheck,
 	FormAction,
 	FormChecks,
+	FormRow,
 	FormState,
 	SettledCheck,
 	Validators,
@@ -390,10 +391,46 @@ function syncValues<T extends Record<string, unknown>>(
 		defaults: values,
 		dirty: {},
 		checks: keepSameQuestions(next.checks, questions, values),
+		submitted: null,
 	}
 }
 
-/** Reducer for `Form` state: applies value/touched/error/form-error/sync/reset/submit/settle actions, re-validating per `validateOn`. A submit sets the issue of the whole form to the result of its client rule, and so clears an issue of the last attempt. @internal */
+/**
+ * Applies the `save` action: the values that a submit saved become the
+ * defaults, and each field compares to them. A reset, a sync, or a newer submit
+ * since that submit set a newer baseline, so the action then changes nothing.
+ *
+ * @internal
+ */
+function saveValues<T extends Record<string, unknown>>(
+	state: FormState<T>,
+	values: T,
+): FormState<T> {
+	if (state.submitted !== values) return state
+
+	const rows = { ...state.rows }
+
+	for (const list in rows) {
+		// A list that changed after the submit does not tell which row is which.
+		if (state.values[list] !== values[list]) continue
+
+		const items = values[list] as readonly unknown[]
+
+		rows[list] = (rows[list] as readonly FormRow[]).map((row, index) => ({
+			...row,
+			start: items[index],
+		}))
+	}
+
+	const next = { ...state, defaults: values, rows, submitted: null }
+
+	return {
+		...next,
+		dirty: nextDirty(next, [...Object.keys(state.values), ...Object.keys(state.dirty)]),
+	}
+}
+
+/** Reducer for `Form` state: applies value/touched/error/form-error/sync/reset/submit/settle/save actions, re-validating per `validateOn`. A submit sets the issue of the whole form to the result of its client rule, and so clears an issue of the last attempt. @internal */
 export function formReducer<T extends Record<string, unknown>>(
 	state: FormState<T>,
 	action: FormAction<T>,
@@ -428,6 +465,7 @@ export function formReducer<T extends Record<string, unknown>>(
 				checks: {},
 				settledIssues: {},
 				formError: null,
+				submitted: null,
 				...seedRows(defaults, state.nextRow),
 			}
 		}
@@ -439,8 +477,11 @@ export function formReducer<T extends Record<string, unknown>>(
 				external: {},
 				checks: action.checks,
 				formError: action.formError,
+				submitted: action.values,
 			}
 		case 'settle-checks':
 			return settleChecks(state, action.settled)
+		case 'save':
+			return saveValues(state, action.values)
 	}
 }

@@ -1,4 +1,4 @@
-import type { FormStateValue, FormStore } from '../../../primitives/form/context'
+import type { FormStateValue, FormStore, FormUnreadText } from '../../../primitives/form/context'
 import { readField } from '../../../primitives/form/form-path'
 import { createEmitter } from '../../../utilities/emitter'
 import { getOrCompute } from '../../../utilities/get-or-compute'
@@ -48,6 +48,13 @@ export function createFormStore(initial: FormStateValue): {
 	// The values that the last `settle` call named, or `null` before one.
 	let settled: FormStateValue['values'] | null = null
 
+	// The text of each control that its value does not hold, by an id of the control.
+	const unread = new Map<string, FormUnreadText>()
+
+	let unreadTexts: readonly FormUnreadText[] = []
+
+	let settledUnread = new Set<FormUnreadText>()
+
 	const privateFields = new Set<string>()
 
 	// The listeners of each field. A field with no listener leaves the map, so a
@@ -70,12 +77,27 @@ export function createFormStore(initial: FormStateValue): {
 			},
 			getState: () => state,
 			getServerState: () => initial,
-			isUnsaved: () => state.dirty && state.values !== settled,
+			isUnsaved: () =>
+				(state.dirty && state.values !== settled) ||
+				unreadTexts.some((text) => !settledUnread.has(text)),
 			settle: (values) => {
 				settled = values
 
+				settledUnread = new Set(unreadTexts)
+
 				emit()
 			},
+			setUnread: (control, text) => {
+				if (unread.get(control) === text) return
+
+				if (text) unread.set(control, text)
+				else unread.delete(control)
+
+				unreadTexts = [...unread.values()]
+
+				emit()
+			},
+			getUnread: () => unreadTexts,
 			markPrivate: (name) => {
 				privateFields.add(name)
 			},

@@ -169,10 +169,14 @@ export function SecondStep({
 		} catch {
 			setServerError(intl.formatMessage(authMessages.unexpected))
 		}
+
+		// The alert shows the error, so the form holds no issue. The refused code
+		// must not become the value that a switch of the code resets to.
+		return { saved: false } as const
 	}
 
 	const handleSubmit: FormSubmitHandler<CodeValues> = async ({ code }) => {
-		if (shown) await submit(shown.proof(code))
+		return shown && submit(shown.proof(code))
 	}
 
 	// The gateway refuses a second code in the same minute. The first code still

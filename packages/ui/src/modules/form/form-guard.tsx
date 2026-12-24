@@ -35,7 +35,8 @@ function leavingLink(event: MouseEvent): HTMLAnchorElement | null {
 /**
  * Asks the reader before the unsaved edits of the enclosing `Form` are lost. It
  * renders nothing, and it acts only while the form holds an edit that no submit
- * saved. Needs a `UIProvider`, which holds the question.
+ * saved. Text that a control cannot read, such as half a date, is such an edit.
+ * Needs a `UIProvider`, which holds the question.
  *
  * @remarks
  * The guard asks in these cases:

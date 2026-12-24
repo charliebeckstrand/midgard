@@ -2,6 +2,7 @@ import { act } from '@testing-library/react'
 import { Fragment } from 'react'
 import { beforeEach, describe, expect, vi } from 'vitest'
 import { CreditCardInputCvv } from '../../components/credit-card-input'
+import { DateInput } from '../../components/date-input'
 import { Input } from '../../components/input'
 import { PasswordInput } from '../../components/password-input'
 import type { FormDraftProps, FormProps } from '../../modules/form'
@@ -357,6 +358,37 @@ describe('FormDraft', () => {
 		unmount()
 
 		expect(stored()).toEqual({ stops: [{ city: 'Rome', pin: '' }] })
+	})
+
+	it('holds the last date while the reader types a new one', async ({ clock }) => {
+		const day = new Date(2026, 4, 1)
+
+		renderUI(
+			<Form<Values> defaultValues={{ day, stops: [{ city: 'Oslo', day }] }}>
+				<FormDraft name="place:new" />
+				<DateInput name="day" aria-label="Day" />
+				<Input name="stops.0.city" aria-label="City 0" />
+				<DateInput name="stops.0.day" aria-label="Day 0" />
+			</Form>,
+		)
+
+		await act(async () => type('Day', '05/01/20'))
+
+		await act(async () => type('Day 0', '05/01/20'))
+
+		type('City 0', 'Rome')
+
+		await clock.advance(300)
+
+		const date = { $date: day.getTime() }
+
+		expect(stored()).toEqual({ day: date, stops: [{ city: 'Rome', day: date }] })
+
+		await act(async () => type('Day', ''))
+
+		await clock.advance(300)
+
+		expect(stored().day).toEqual({ $undefined: true })
 	})
 
 	it('never stores a list with a password in a row', () => {
