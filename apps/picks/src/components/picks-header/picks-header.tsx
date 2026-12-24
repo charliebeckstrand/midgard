@@ -23,15 +23,17 @@ function HeaderBar({ week, menu }: { week?: ReactNode; menu: ReactNode }) {
 		<div className="border-b border-zinc-950/10 px-6 py-4 dark:border-white/10">
 			<Flex justify="between" align="center" gap="md">
 				<Breadcrumb className="min-w-0">
-					<BreadcrumbList className="text-xl/8 font-semibold">
+					<BreadcrumbList className="text-xl/8">
 						{week === undefined ? (
 							<BreadcrumbItem>
-								<BreadcrumbLink current>Schedule</BreadcrumbLink>
+								<BreadcrumbLink current className="font-semibold">
+									Schedule
+								</BreadcrumbLink>
 							</BreadcrumbItem>
 						) : (
 							<>
 								<BreadcrumbItem>
-									<BreadcrumbLink href="/" render={<Link href="" />}>
+									<BreadcrumbLink href="/" render={<Link href="" />} className="font-semibold">
 										Schedule
 									</BreadcrumbLink>
 								</BreadcrumbItem>
@@ -62,7 +64,13 @@ type PicksHeaderProps = {
 export function PicksHeader({ user, week }: PicksHeaderProps) {
 	return (
 		<HeaderBar
-			week={week === undefined ? undefined : <BreadcrumbLink current>{week}</BreadcrumbLink>}
+			week={
+				week === undefined ? undefined : (
+					<BreadcrumbLink current className="font-semibold">
+						{week}
+					</BreadcrumbLink>
+				)
+			}
 			menu={
 				<>
 					<AppearanceSettings />

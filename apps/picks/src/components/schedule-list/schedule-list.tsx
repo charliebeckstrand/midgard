@@ -235,7 +235,7 @@ export function ScheduleList({
 
 									{tally === undefined ? null : (
 										<Badge
-											variant="solid"
+											variant="soft"
 											color={recordColor(tally)}
 											// The space before the buttons, where the week still has them.
 											className={cn('tabular-nums', !isClosed && 'me-2')}

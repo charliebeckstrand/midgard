@@ -11,3 +11,16 @@ it('shows TBD for a game with no kickoff time', () => {
 
 	expect(html).toContain('TBD')
 })
+
+it('gives the status and then the pick in the footer', () => {
+	const html = renderToStaticMarkup(
+		createElement(GameCard, {
+			game: game({ kickoff: null, spread: { favorite: '12', points: 7 } }),
+			pick: { team: '2', line: 7 },
+		}),
+	)
+
+	expect(html.indexOf('TBD')).toBeGreaterThan(-1)
+
+	expect(html.indexOf('+7')).toBeGreaterThan(html.indexOf('TBD'))
+})
