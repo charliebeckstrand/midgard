@@ -177,6 +177,7 @@ They tell whether a press landed in a surface that opened from inside a containe
 | `printInHiddenFrame` | Prints a document through a hidden iframe, and reclaims the frame after the print or on a failure. |
 | `requestIdle` | Calls a callback in idle time. A browser with no `requestIdleCallback`, such as Safari, calls it after a fallback delay, with no deadline. Import it from `utilities/idle`. |
 | `cancelIdle` | Cancels a callback that `requestIdle` scheduled. |
+| `afterPress` | Runs a change now, or at the end of the press that is down. A message that a blur shows then does not move the control under the pointer before the click. Import it from `utilities/after-press`. |
 | `lastInput` | The last input on the page: the `pointerType` of the last press, `keyboard` for a key press, or `null` before the first input. Import it from `utilities/last-input`. |
 | `lastInputEvent` | The event of the last input: a press, a key, or a click that is not the click of the press. `held` is true while its press is down. `repeat` is true for a repeat of a held key. `null` before the first input and after a scroll of the wheel. Import it from `utilities/last-input`. |
 | `lastKeyTarget` | The element that had the focus at the key of the last input. A click that a handler of the key gives keeps it, and a press or another click clears it. Import it from `utilities/last-input`. |

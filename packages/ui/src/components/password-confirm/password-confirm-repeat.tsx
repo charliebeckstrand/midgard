@@ -4,6 +4,7 @@ import type { ChangeEvent } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { useAriaIds } from '../../hooks/use-aria-ids'
+import { afterPress } from '../../utilities/after-press'
 import { isWindowBlur } from '../../utilities/is-window-blur'
 import type { PasswordInputProps } from '../password-input'
 import { PasswordInput } from '../password-input'
@@ -77,7 +78,7 @@ export function PasswordConfirmRepeat({
 			onBlur={composeEventHandlers(
 				onBlur,
 				(event) => {
-					if (!isWindowBlur(event)) setEdited(null)
+					if (!isWindowBlur(event)) afterPress(() => setEdited(null))
 				},
 				{ checkForDefaultPrevented: false },
 			)}

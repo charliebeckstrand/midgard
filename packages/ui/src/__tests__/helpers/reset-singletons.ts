@@ -2,6 +2,7 @@ import { afterEach } from 'vitest'
 import { __resetAnnouncer } from '../../core/announcer'
 import { __resetOverlayFingerLift } from '../../primitives/overlay/use-overlay-absorb'
 import { __resetAbandonedTouches } from '../../utilities/abandoned-touch'
+import { __resetPress } from '../../utilities/after-press'
 import { __resetTextSelectionHold } from '../../utilities/hold-text-selection'
 import { __resetLastInput } from '../../utilities/last-input'
 
@@ -53,6 +54,10 @@ export function installSingletonResets(): void {
 	// touch and never lifts it leaves the pointer, and the next touchend of a
 	// later case cancels it.
 	afterEach(__resetAbandonedTouches)
+
+	// The page records the press that is down. A case that never ends its press
+	// leaves it, and the message of a blur in a later case then waits.
+	afterEach(__resetPress)
 
 	// The PDF document cache holds each document that a case loads. A reset in
 	// the body of a case does not empty it: the unmount in `cleanup` withdraws the

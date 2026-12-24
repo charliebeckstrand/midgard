@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import {
+	useCallback,
 	useEffect,
 	useEffectEvent,
 	useId,
@@ -12,6 +13,7 @@ import {
 	useState,
 } from 'react'
 import { useAriaIds } from '../../hooks/use-aria-ids'
+import { afterPress } from '../../utilities/after-press'
 import { Message } from '../fieldset'
 import { useControl, useControlTargets } from './context'
 
@@ -40,6 +42,7 @@ type ControlTypedVerdictOptions = {
 type ControlTypedVerdict = {
 	/** True while the field refuses its typed text. */
 	invalid: boolean
+	/** Sets the verdict. While a press is down, the Message and the refusal of the form wait for its end, because they move the page. */
 	setInvalid: (invalid: boolean) => void
 	/** Drops the verdict for a value from outside. Safe to call during render. */
 	clear: () => void
@@ -72,9 +75,22 @@ export function useControlTypedVerdict({
 }: ControlTypedVerdictOptions): ControlTypedVerdict {
 	const control = useControl()
 
-	const [invalid, setInvalid] = useState(false)
+	// `held` keeps the last verdict that the page shows while a press is down.
+	const [{ invalid, held }, setVerdict] = useState({ invalid: false, held: false })
 
 	const [clears, setClears] = useState(0)
+
+	const setInvalid = useCallback((next: boolean) => {
+		setVerdict((verdict) => (verdict.invalid === next ? verdict : { ...verdict, invalid: next }))
+
+		// The Message and the refusal move the page, so they follow the
+		// verdict at the end of the press.
+		afterPress(() =>
+			setVerdict((verdict) =>
+				verdict.held === verdict.invalid ? verdict : { ...verdict, held: verdict.invalid },
+			),
+		)
+	}, [])
 
 	const report = useEffectEvent(() => reportCleared?.())
 
@@ -82,11 +98,12 @@ export function useControlTypedVerdict({
 		if (clears > 0) report()
 	}, [clears])
 
-	const shown = invalid && Boolean(message)
+	const shown = held && Boolean(message)
 
 	const messageId = useId()
 
-	useRefusal(messageId, invalid ? unread : undefined, shown)
+	// The refusal changes the issues that the form shows, which also move the page.
+	useRefusal(messageId, held ? unread : undefined, shown)
 
 	const ids = useAriaIds(describedBy, shown && control === undefined ? messageId : undefined)
 
@@ -94,7 +111,7 @@ export function useControlTypedVerdict({
 		invalid,
 		setInvalid,
 		clear: () => {
-			setInvalid(false)
+			setVerdict({ invalid: false, held: false })
 
 			setClears((count) => count + 1)
 		},
