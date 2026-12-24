@@ -3,7 +3,7 @@
 import { Calendar as CalendarIcon } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
 import type { ReactNode } from 'react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { isForwardDelete } from '../../hooks/use-formatted-input'
 import { usePendingCaret } from '../../hooks/use-pending-caret'
@@ -280,12 +280,7 @@ export function DateInput({
 
 	const [lastDate, setLastDate] = useState<Date>()
 
-	useFormUnreadText(
-		useMemo(
-			() => (unread && fieldName ? { name: fieldName, text, last: lastDate } : undefined),
-			[unread, fieldName, text, lastDate],
-		),
-	)
+	useFormUnreadText(unread ? fieldName : undefined, text, lastDate)
 
 	// Drops the typed text and its verdict, so the field shows the value again.
 	const dropEntry = () => {

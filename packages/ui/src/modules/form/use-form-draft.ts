@@ -4,9 +4,8 @@ import { useLayoutEffect } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { FormStore } from '../../primitives/form/context'
 import { useFormActions, useFormStoreHandle } from '../../primitives/form/context'
-import { readField } from '../../primitives/form/form-path'
 import { decodeDraft, encodeDraft } from './engine/form-draft'
-import { hasRow, writeField } from './engine/form-rows'
+import { writeField } from './engine/form-rows'
 
 /** The wait between the last edit and the write of the draft, in milliseconds. */
 const WRITE_DELAY = 300
@@ -67,12 +66,9 @@ function keepDraft(store: FormStore, key: string, keeps: (field: string) => bool
 		const { values: held, dirtyFields } = store.getState()
 
 		// Text that a control cannot read leaves its field empty. The reader did not
-		// clear the field, so the draft holds the last value. A hidden control keeps
-		// its text when another part of the form writes the field or removes its
-		// row, and the form then no longer needs the last value.
+		// clear the field, so the draft holds the last value.
 		const values = store
 			.getUnread()
-			.filter(({ name }) => hasRow(held, name) && readField(held, name) === undefined)
 			.reduce((read, { name, last }) => writeField(read, name, last), held)
 
 		// A name with no value in `values` is a path in a field, not a field.

@@ -6,7 +6,7 @@ import { DateInput } from '../../components/date-input'
 import { Dialog, DialogClose, DialogPanel, DialogTitle } from '../../components/dialog'
 import { Input } from '../../components/input'
 import type { FormProps } from '../../modules/form'
-import { Form, FormGuard } from '../../modules/form'
+import { Form, FormGuard, useFormActions } from '../../modules/form'
 import { UIProvider } from '../../providers/ui'
 import { deferred, fireEvent, getSlot, renderUI, screen, waitFor } from '../helpers'
 
@@ -51,6 +51,8 @@ function renderDialog(props: Partial<FormProps<Values>> = {}) {
 
 	return onOpenChange
 }
+
+const holdsUnload = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
 
 describe('FormGuard in a panel', () => {
 	it('closes at once while the form is clean', () => {
@@ -210,19 +212,49 @@ describe('FormGuard with text that a control cannot read', () => {
 
 		rerender(form('visible'))
 
-		edit('C')
-
-		edit('B')
-
 		await typeDate('05/0')
 
 		await act(async () => save.resolve())
 
-		const event = new Event('beforeunload', { cancelable: true })
+		expect(holdsUnload()).toBe(true)
+	})
 
-		window.dispatchEvent(event)
+	it('does not ask when another part writes the first value over a hidden text', async () => {
+		const day = new Date(2026, 4, 1)
 
-		expect(event.defaultPrevented).toBe(true)
+		function Restore() {
+			const actions = useFormActions()
+
+			return (
+				<button type="button" onClick={() => actions?.setValue('day', day)}>
+					Restore
+				</button>
+			)
+		}
+
+		const form = (mode: 'visible' | 'hidden') => (
+			<UIProvider>
+				<Form<{ day?: Date }> defaultValues={{ day }}>
+					<FormGuard />
+					<Restore />
+					<Activity mode={mode}>
+						<DateInput name="day" aria-label="Day" />
+					</Activity>
+				</Form>
+			</UIProvider>
+		)
+
+		const { rerender } = renderUI(form('visible'))
+
+		await typeDate('05/01/20')
+
+		expect(holdsUnload()).toBe(true)
+
+		await act(async () => rerender(form('hidden')))
+
+		fireEvent.click(screen.getByText('Restore'))
+
+		expect(holdsUnload()).toBe(false)
 	})
 
 	it('asks again for a new text after a discard that kept the form', async () => {
@@ -409,29 +441,27 @@ describe('FormGuard on a link', () => {
 
 describe('FormGuard on a page unload', () => {
 	/** Whether the page asks the browser to hold the unload. */
-	const holds = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
-
 	it('holds the unload only while the form has an unsaved edit', async () => {
 		render(<GuardedForm />)
 
-		expect(holds()).toBe(false)
+		expect(holdsUnload()).toBe(false)
 
 		edit()
 
-		expect(holds()).toBe(true)
+		expect(holdsUnload()).toBe(true)
 
 		await act(async () => {
 			fireEvent.submit(getSlot(document.body, 'form'))
 		})
 
-		expect(holds()).toBe(false)
+		expect(holdsUnload()).toBe(false)
 
 		edit('Cafe 2')
 
-		expect(holds()).toBe(true)
+		expect(holdsUnload()).toBe(true)
 
 		edit('Cafe')
 
-		expect(holds()).toBe(false)
+		expect(holdsUnload()).toBe(false)
 	})
 })

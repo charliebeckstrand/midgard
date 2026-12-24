@@ -91,7 +91,7 @@ export function FormGuard(): null {
 			signal: controller.signal,
 		}).finally(unsubscribe)
 
-		if (discards) store.settle(store.getState().values)
+		if (discards) store.discard()
 
 		return !store.isUnsaved()
 	})
