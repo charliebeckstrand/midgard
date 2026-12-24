@@ -1434,6 +1434,20 @@ describe('DatePicker input', () => {
 		expect(getFieldProbe('when')).toHaveAttribute('data-touched', 'false')
 	})
 
+	// Safari takes the focus from a button on a press of that button. The
+	// canceled press stops it, and a first press still gives the focus.
+	it('cancels a press on its trigger only while the trigger has the focus', () => {
+		const { container } = renderUI(<DatePicker aria-label="When" />)
+
+		const button = getSlot(container, 'datepicker-button')
+
+		expect(fireEvent.mouseDown(button)).toBe(true)
+
+		act(() => button.focus())
+
+		expect(fireEvent.mouseDown(button)).toBe(false)
+	})
+
 	it('keeps the bound field untouched while the focus moves to its clear button', async () => {
 		const user = setupUser()
 

@@ -160,9 +160,10 @@ export function ControlPickerTrigger({
 					if (!disabled) onOpenChange(!open)
 				},
 				// A press on an affix takes the focus from the button before the click
-				// opens the panel, which is a blur of the field. The button keeps it.
+				// opens the panel, and so does a press on the button in Safari. That is
+				// no blur of the field, so a button with the focus keeps it.
 				onMouseDown: (event) => {
-					if (!ref.current?.contains(event.target as Node)) event.preventDefault()
+					if (ref.current === document.activeElement) event.preventDefault()
 				},
 				onBlur: onReferenceBlur,
 			}}
