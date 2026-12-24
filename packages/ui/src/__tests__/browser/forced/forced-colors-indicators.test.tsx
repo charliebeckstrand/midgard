@@ -565,7 +565,7 @@ describe('controls show their state under forced colors (real browser)', () => {
 		})
 
 		// Forced colors make red, amber, and green one color, so only the invalid
-		// state keeps a mark: an outline in place of the red ring.
+		// state keeps a mark: an outline in place of the red.
 		it.each([
 			['input', <Input key="input" aria-label="Name" />],
 			['checkbox', <Checkbox key="checkbox" aria-label="Agree" />],

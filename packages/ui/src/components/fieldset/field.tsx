@@ -25,7 +25,7 @@ export type FieldProps = {
 	/** Pins the generated control id instead of auto-generating one. */
 	htmlFor?: string
 	/**
-	 * Validation / status severity broadcast to the nested control (driving its ring and, for `error`, `aria-invalid`) and used as the tone of a nested `<Message>` that sets no `severity` and has no form binding.
+	 * Validation / status severity broadcast to the nested control (driving its color and, for `error`, `aria-invalid`) and used as the tone of a nested `<Message>` that sets no `severity` and has no form binding.
 	 * @defaultValue No severity: the field shows no validation color. An enclosing Control or Field can set one.
 	 */
 	severity?: ControlSeverity
