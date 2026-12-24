@@ -1,17 +1,6 @@
 import { createEmitter } from '../../utilities/emitter'
 
 /**
- * The target of one field in an error summary: the id of its control, and the
- * text of its label when a field `Label` names that control.
- *
- * @internal
- */
-export type FormFieldTarget = {
-	id: string
-	label?: string
-}
-
-/**
  * The refusal of one control: it holds text that it cannot read as a value,
  * such as half a date.
  *
@@ -29,21 +18,18 @@ export type FormFieldRefusal = {
 }
 
 /**
- * The control ids and the labels of the fields of one form, by field name. A
- * control that binds a field registers the id of its control, and so does a
- * form-bound `Message`. A field `Label` registers its text by the id of its
- * control. A `FormErrorSummary` links each invalid field to that id, and names
- * the field with that text.
+ * The control ids of the fields of one form, by field name. A control that
+ * binds a field registers its id, and so does a form-bound `Message`. A refused
+ * submit moves the focus to the first invalid field by these ids.
  *
  * @internal
  */
 export type FormFieldTargets = {
 	subscribe: (listener: () => void) => () => void
-	getSnapshot: () => Readonly<Record<string, FormFieldTarget>>
+	/** The control id of each registered field, by field name. A new object on each change. */
+	getSnapshot: () => Readonly<Record<string, string>>
 	/** Registers the control id of a field, and returns the function that removes it. */
 	register: (name: string, id: string) => () => void
-	/** Registers the label text of a control by its id, and returns the function that removes it. */
-	registerLabel: (id: string, label: string) => () => void
 	/** Registers a form-bound error `Message` of a field, and returns the function that removes it. */
 	registerMessage: (name: string) => () => void
 	/** Whether the page shows the field: it has a control or a mounted error `Message`. */
@@ -65,14 +51,6 @@ export type FormFieldTargets = {
 	endHeldRefusals: (ends: (control: string, refusal: FormFieldRefusal) => boolean) => void
 	/** The refusals by field name. A new object on each change. */
 	getRefusals: () => Readonly<Record<string, FormFieldRefusal>>
-	/**
-	 * Registers a mounted `FormErrorSummary`, and returns the function that
-	 * removes it. A summary takes the focus after a failed submit, so the form
-	 * does not move the focus while one is mounted.
-	 */
-	registerSummary: () => () => void
-	/** Whether a `FormErrorSummary` is mounted in the form. */
-	hasSummary: () => boolean
 }
 
 /**
@@ -109,21 +87,18 @@ function createRegistrations() {
 }
 
 /**
- * Makes the registry of control ids and labels for one form. Each change gives
- * a new snapshot object, so a subscriber renders again only on a change.
+ * Makes the registry of control ids for one form. Each change gives a new
+ * snapshot object, so a subscriber renders again only on a change.
  *
  * @remarks A control and its `Message` can register one field with the same
  * id. The registry counts each registration, so the end of one does not remove
- * the other. The last registration of a name gives its id, and the last
- * registration of an id gives its label.
+ * the other. The last registration of a name gives its id.
  * @internal
  */
 export function createFormFieldTargets(): FormFieldTargets {
 	const ids = createRegistrations()
 
-	const labels = createRegistrations()
-
-	let targets: Readonly<Record<string, FormFieldTarget>> = {}
+	let targets: Readonly<Record<string, string>> = {}
 
 	const messages = createRegistrations()
 
@@ -137,36 +112,15 @@ export function createFormFieldTargets(): FormFieldTargets {
 
 	const { subscribe, emit } = createEmitter()
 
-	// The count of mounted summaries. A count, so the end of one does not hide another.
-	let summaries = 0
-
-	/** Writes the target that `name` gives now into `next`, and returns true on a change. */
-	function write(next: Record<string, FormFieldTarget>, name: string): boolean {
+	/** Writes the id that `name` gives now into the snapshot, and emits on a change. */
+	function publish(name: string) {
 		const id = ids.get(name)
 
-		const label = id === undefined ? undefined : labels.get(id)
+		if (targets[name] === id) return
 
-		const current = targets[name]
+		const { [name]: _, ...rest } = targets
 
-		if (current?.id === id && current?.label === label) return false
-
-		if (id === undefined) delete next[name]
-		else next[name] = label === undefined ? { id } : { id, label }
-
-		return true
-	}
-
-	/** Writes the target of each name in `names` into the snapshot, and emits on a change. */
-	function publish(names: Iterable<string>) {
-		const next = { ...targets }
-
-		let changed = false
-
-		for (const name of names) changed = write(next, name) || changed
-
-		if (!changed) return
-
-		targets = next
+		targets = id === undefined ? rest : { ...rest, [name]: id }
 
 		emit()
 	}
@@ -176,11 +130,6 @@ export function createFormFieldTargets(): FormFieldTargets {
 		refusals = Object.fromEntries([...refusing.values()].map((entry) => [entry.name, entry]))
 
 		emit()
-	}
-
-	/** The names whose registered control id is `id`. */
-	function findNames(id: string): string[] {
-		return [...ids.keys()].filter((name) => ids.get(name) === id)
 	}
 
 	function publishMessages() {
@@ -195,10 +144,10 @@ export function createFormFieldTargets(): FormFieldTargets {
 		register: (name, id) => {
 			ids.add(name, id)
 
-			publish([name])
+			publish(name)
 
 			return () => {
-				if (ids.remove(name, id)) publish([name])
+				if (ids.remove(name, id)) publish(name)
 			}
 		},
 		registerMessage: (name) => {
@@ -241,28 +190,5 @@ export function createFormFieldTargets(): FormFieldTargets {
 			if (ended) publishRefusals()
 		},
 		getRefusals: () => refusals,
-		registerSummary: () => {
-			summaries += 1
-
-			let removed = false
-
-			return () => {
-				if (removed) return
-
-				removed = true
-
-				summaries -= 1
-			}
-		},
-		hasSummary: () => summaries > 0,
-		registerLabel: (id, label) => {
-			labels.add(id, label)
-
-			publish(findNames(id))
-
-			return () => {
-				if (labels.remove(id, label)) publish(findNames(id))
-			}
-		},
 	}
 }

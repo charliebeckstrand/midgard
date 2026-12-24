@@ -129,10 +129,9 @@ export type RadioGroupProps<T extends string | number = string> = {
  * In a `<Field>` or `<Control>`, the group takes the id of that wrapper. A
  * `<label for>` does not name a group, so the Label of the wrapper names it
  * through `aria-labelledby`, ahead of the consumer ids. The description of the
- * wrapper joins its own `aria-describedby`. Thus a refused
- * submit of a form, and a link of a `FormErrorSummary`, move the focus into the
- * group: to the checked radio, as Tab does, or to the first radio when none is
- * checked. A bare {@link Radio} of the group does
+ * wrapper joins its own `aria-describedby`. Thus a refused submit of a form moves
+ * the focus into the group. The checked radio takes it, as for Tab, or the first
+ * radio when none is checked. A bare {@link Radio} of the group does
  * not adopt the id, the label, or the description of the wrapper, because the wrapper is
  * for the group. The radio still takes `disabled`, `required`, `readOnly`, and
  * the validation state of the wrapper. A {@link RadioField} in the group gives

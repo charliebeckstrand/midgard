@@ -126,7 +126,7 @@ export function useFileUploadState(props: FileUploadBaseProps): FileUploadRender
 	})
 
 	// The hidden input renders this id, so the name registers it, and a
-	// FormErrorSummary links the field to the input, also with no Control.
+	// refused submit moves the focus to it, also with no Control.
 	const { id } = useControlScope(props.name, control?.id)
 
 	// The files that the last pick or drop refused, until the next pick, drop,

@@ -116,9 +116,8 @@ function resolveElementId(
  *
  * A form-bound message is not a live region. Its id stays in the
  * `aria-describedby` of the control, and the control keeps `aria-invalid`. A
- * refused submit moves the focus to the first invalid control or to a
- * `FormErrorSummary`, and the screen reader then speaks the error. Thus a
- * submit does not start many alerts together, and a keystroke that changes the
+ * refused submit moves the focus to the first invalid control, and the screen
+ * reader then speaks the error. Thus a submit does not start many alerts together, and a keystroke that changes the
  * error does not interrupt the reader. The trade-off: an error that appears on
  * blur is spoken only when the reader goes back to the field or submits. The
  * form announces the issue that the server gives for a check, when it lands
@@ -130,7 +129,7 @@ function resolveElementId(
  * binding. Its type scale takes the step of the nearest density scope.
  *
  * A form-bound message registers the id of its control with the form. A
- * `FormErrorSummary` then links the errors of the field to that control.
+ * refused submit can then move the focus to that control.
  */
 export function Message({
 	severity: severityProp,
@@ -151,7 +150,7 @@ export function Message({
 	const field = useFormField(name)
 
 	// A form-bound message names the control of its field, so that a
-	// FormErrorSummary can move the focus to that control. The control can
+	// refused submit can move the focus to that control. The control can
 	// register the same id under its name, and the registry counts both.
 	useControlTarget(field ? name : undefined, control?.id)
 

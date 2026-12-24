@@ -12,35 +12,6 @@ function byDocumentOrder(a: Element, b: Element): number {
 }
 
 /**
- * Sorts `items` by the position of their elements in the document, with the
- * comparator of {@link focusFirstControl}. `getElement` gives the element of
- * an item. An item with no element keeps its order, after the items that have
- * one.
- *
- * @returns A new array. The function does not change `items`.
- * @internal
- */
-export function sortByDocumentOrder<T>(
-	items: readonly T[],
-	getElement: (item: T) => Element | null | undefined,
-): T[] {
-	const placed: { item: T; element: Element }[] = []
-
-	const unplaced: T[] = []
-
-	for (const item of items) {
-		const element = getElement(item)
-
-		if (element) placed.push({ item, element })
-		else unplaced.push(item)
-	}
-
-	placed.sort((a, b) => byDocumentOrder(a.element, b.element))
-
-	return [...placed.map(({ item }) => item), ...unplaced]
-}
-
-/**
  * Moves the focus to the control with the id `id` in `doc`, and tells whether
  * the focus moved into it.
  *
@@ -54,7 +25,7 @@ export function sortByDocumentOrder<T>(
  * call moves to a different element also counts as focus in the control.
  * @internal
  */
-export function focusControl(doc: Document, id: string): boolean {
+function focusControl(doc: Document, id: string): boolean {
 	const target = doc.getElementById(id)
 
 	if (!target) return false
@@ -84,12 +55,14 @@ export function focusControl(doc: Document, id: string): boolean {
 export function focusFirstControl(
 	doc: Document,
 	names: Iterable<string>,
-	ids: Readonly<Record<string, { id: string } | undefined>>,
+	ids: Readonly<Record<string, string | undefined>>,
 ): void {
 	const targets: HTMLElement[] = []
 
 	for (const name of names) {
-		const target = ids[name] && doc.getElementById(ids[name].id)
+		const id = ids[name]
+
+		const target = id && doc.getElementById(id)
 
 		if (target) targets.push(target)
 	}

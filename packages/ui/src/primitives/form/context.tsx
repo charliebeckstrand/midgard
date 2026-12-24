@@ -6,7 +6,7 @@ import { createContext } from '../../core/create-context'
 import { noopSubscribe } from '../../utilities/noop'
 import { sameElements, sameShallow } from '../../utilities/same-elements'
 import { ControlSubmitLock, useControlLock } from '../control/context'
-import type { FormFieldTarget, FormFieldTargets } from './form-field-targets'
+import type { FormFieldTargets } from './form-field-targets'
 import { hasFormIssues } from './form-issues'
 import { parseFormPath, readField } from './form-path'
 
@@ -204,8 +204,8 @@ const [FormFailureContext, useFormFailureContext] = createContext<number>('FormF
  *
  * @returns The failure count, or `0` outside a `Form`.
  * @remarks The count goes up for each failure, and a reset does not set it back.
- * A part that answers a failure, such as `FormErrorSummary`, compares the count
- * with the count that it saw last.
+ * A part that answers a failure, such as `FormError`, compares the count with
+ * the count that it saw last.
  * @internal
  */
 export function useFormFailures(): number {
@@ -279,7 +279,7 @@ export function FormProvider({
 	 * leaves it at `false`.
 	 */
 	submitting?: boolean
-	/** The registry of the control ids and the labels of the fields, which a `FormErrorSummary` and a `FormError` read. A provider with neither leaves it out. */
+	/** The registry of the control ids of the fields, which a `FormError` and a refused submit read. A provider with neither leaves it out. */
 	targets?: FormFieldTargets
 	children: ReactNode
 }) {
@@ -592,16 +592,15 @@ export function useFormError(): string | null {
 }
 
 // The registry of no form. One object, so the snapshot keeps its identity.
-const NO_TARGETS: Readonly<Record<string, FormFieldTarget>> = {}
+const NO_TARGETS: Readonly<Record<string, string>> = {}
 
 /**
- * Subscribes to the control ids and the labels that the fields of the enclosing
- * form registered.
+ * Subscribes to the control ids that the fields of the enclosing form registered.
  *
- * @returns The target of each registered field, by field name.
+ * @returns The control id of each registered field, by field name.
  * @internal
  */
-export function useFormFieldTargets(): Readonly<Record<string, FormFieldTarget>> {
+export function useFormFieldTargets(): Readonly<Record<string, string>> {
 	const targets = useFormFieldTargetsContext()
 
 	return useSyncExternalStore(
@@ -649,17 +648,4 @@ export function useFormFieldShownIssue(name: string | undefined): string | undef
 		},
 		() => undefined,
 	)
-}
-
-/**
- * Marks a `FormErrorSummary` as mounted in the enclosing form, for the life of
- * the component. The form then leaves the focus to the summary after a refused
- * submit.
- *
- * @internal
- */
-export function useRegisterFormSummary(): void {
-	const targets = useFormFieldTargetsContext()
-
-	useEffect(() => targets?.registerSummary(), [targets])
 }

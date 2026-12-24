@@ -17,7 +17,7 @@ Use the name in each component that has the idea, and do not use the alias in th
 | A value that the reader cannot change | `readOnly` | `isReadOnly` |
 | An action in progress | `loading` | `pending` |
 | A close button on the part | `closable` | `dismissible` |
-| The level of a heading | `level`, or `<part>Level` when the level belongs to a part, as the `titleLevel` of a FormErrorSummary, with the type `HeadingLevel` | A union `1 \| 2 \| 3 \| 4 \| 5 \| 6` written by hand |
+| The level of a heading | `level`, or `<part>Level` when the level belongs to a part, as the `titleLevel` of a ColumnPicker, with the type `HeadingLevel` | A union `1 \| 2 \| 3 \| 4 \| 5 \| 6` written by hand |
 | The semantic kind of a message | `severity`, with the type `AlertSeverity`, a union that adds to it, or a part of it, such as the validation `Severity` | A union with another kind for the same idea, such as `danger` |
 | The density step | `size` (§4.4) | |
 | The style of the part | `variant` | |

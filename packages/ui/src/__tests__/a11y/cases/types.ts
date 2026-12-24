@@ -117,8 +117,7 @@ export type WriteOnChangeSubject = {
 /**
  * A form-bound control in a `Field` with a form-bound `Message`. A refused
  * submit marks the control invalid, describes it with the message, and moves
- * the focus to its Tab stop. A link of a `FormErrorSummary` moves the focus to
- * the same element (WCAG 3.3.1, 2.4.3).
+ * the focus to its Tab stop (WCAG 3.3.1, 2.4.3).
  */
 export type FormFieldSubject = {
 	/**

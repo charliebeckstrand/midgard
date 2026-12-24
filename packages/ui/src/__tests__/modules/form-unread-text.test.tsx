@@ -5,14 +5,7 @@ import { CreditCardInputExpiry } from '../../components/credit-card-input'
 import { DateInput } from '../../components/date-input'
 import { DatePicker } from '../../components/date-picker'
 import { Field, Label, Message } from '../../components/fieldset'
-import {
-	Form,
-	FormErrorSummary,
-	FormReset,
-	schemaResolver,
-	useFormActions,
-	useFormStatus,
-} from '../../modules/form'
+import { Form, FormReset, schemaResolver, useFormActions, useFormStatus } from '../../modules/form'
 import type { FormSchema } from '../../modules/form/engine/form-schema-resolver'
 import { act, fireEvent, getAllSlots, getSlot, renderUI, screen } from '../helpers'
 
@@ -141,14 +134,13 @@ describe('Form with text that a control cannot read', () => {
 		expect(messages(container)).toHaveLength(1)
 	})
 
-	it('gives the summary a row, and marks the form not valid', async () => {
+	it('moves the focus to the control, and marks the form not valid', async () => {
 		function Status() {
 			return <output>{String(useFormStatus()?.valid)}</output>
 		}
 
 		const { container } = renderUI(
 			<Form<{ f?: Date }> defaultValues={{ f: undefined }}>
-				<FormErrorSummary />
 				<DateInput name="f" invalidMessage="Not a date." />
 				<Status />
 			</Form>,
@@ -160,7 +152,7 @@ describe('Form with text that a control cannot read', () => {
 
 		await submit(container)
 
-		expect(screen.getByRole('link', { name: 'Not a date.' })).toBeInTheDocument()
+		expect(screen.getByRole('textbox')).toHaveFocus()
 	})
 
 	it('drops the refusal with the text at a reset', async () => {

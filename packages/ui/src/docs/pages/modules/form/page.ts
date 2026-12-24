@@ -7,7 +7,6 @@ export default {
 		'validation',
 		'server-checks',
 		'repeating-fields',
-		'error-summary',
 		'checkboxes',
 		'server-errors',
 		'form-error',

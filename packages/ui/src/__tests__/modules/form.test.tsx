@@ -5,24 +5,33 @@ import { createPortal } from 'react-dom'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
+import { Calendar } from '../../components/calendar'
 import { Checkbox, CheckboxField } from '../../components/checkbox'
+import { ColorPanel, ColorPicker } from '../../components/color'
 import { Combobox, ComboboxOption } from '../../components/combobox'
 import { CommandPalette } from '../../components/command-palette'
 import { Confirm } from '../../components/confirm'
+import { useControlTarget } from '../../components/control/use-control-target'
 import { CopyButton } from '../../components/copy-button'
+import { DatePicker } from '../../components/date-picker'
 import { Dialog, DialogPanel } from '../../components/dialog'
 import { Drawer, DrawerPanel } from '../../components/drawer'
-import { Field, Label } from '../../components/fieldset'
+import { Field, Label, Message } from '../../components/fieldset'
 import { IconButton } from '../../components/icon-button'
 import { Input } from '../../components/input'
 import { useInputValue } from '../../components/input/use-input-value'
+import { Listbox } from '../../components/listbox'
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '../../components/popover'
+import { Rating } from '../../components/rating'
 import { Sheet, SheetPanel } from '../../components/sheet'
+import { SignaturePad } from '../../components/signature-pad'
+import { RangeSlider, Slider } from '../../components/slider'
+import { Switch } from '../../components/switch'
 import { Tab, TabList, Tabs } from '../../components/tabs'
+import { TagInput } from '../../components/tag-input'
 import type { FormHelpers, FormSchema, SubmitOutcome } from '../../modules/form'
 import {
 	Form,
-	FormErrorSummary,
 	FormFilters,
 	FormFiltersField,
 	FormSubmit,
@@ -2515,14 +2524,13 @@ describe('Form focus on a refused submit', () => {
 	const required = (value: unknown) => (value ? undefined : 'required')
 
 	/** A form whose `email` field comes before its `name` field in the document, against the order of `defaultValues`. */
-	function renderRefused(children: ReactNode = null, props: { onInvalidSubmit?: () => void } = {}) {
+	function renderRefused(props: { onInvalidSubmit?: () => void } = {}) {
 		const view = renderUI(
 			<Form
 				defaultValues={{ name: '', email: '' }}
 				validate={{ name: required, email: required }}
 				{...props}
 			>
-				{children}
 				<Field>
 					<Label>Email</Label>
 					<Input name="email" />
@@ -2558,14 +2566,6 @@ describe('Form focus on a refused submit', () => {
 		await submit(container)
 
 		expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus()
-	})
-
-	it('leaves the focus to a mounted error summary', async () => {
-		const { container } = renderRefused(<FormErrorSummary />)
-
-		await submit(container)
-
-		expect(getSlot(container, 'form-error-summary')).toHaveFocus()
 	})
 
 	it('moves the focus to the first control with a returned issue', async () => {
@@ -2649,8 +2649,105 @@ describe('Form focus on a refused submit', () => {
 		expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus()
 	})
 
+	/** Submits a form with one refused `field`, whose value is `value`, and gives the element that has the focus. */
+	async function refuseField(value: unknown, children: ReactNode) {
+		const { container } = renderUI(
+			<Form defaultValues={{ field: value }} validate={{ field: () => 'Fix the field.' }}>
+				{children}
+				<button type="submit">Submit</button>
+			</Form>,
+		)
+
+		screen.getByRole('button', { name: 'Submit' }).focus()
+
+		await submit(container)
+
+		return { focused: document.activeElement as HTMLElement }
+	}
+
+	// A bare control has no id from a Field, a Control, or a prop. It renders an
+	// id that it makes, and registers that id.
+	it.each<[string, unknown, ReactNode]>([
+		['Input', '', <Input key="control" name="field" aria-label="Field" />],
+		['Checkbox', false, <Checkbox key="control" name="field" aria-label="Field" />],
+		['Switch', false, <Switch key="control" name="field" aria-label="Field" />],
+		['Slider', 0, <Slider key="control" name="field" aria-label="Field" />],
+		['Rating', 0, <Rating key="control" name="field" aria-label="Field" />],
+		['RangeSlider', [0, 100], <RangeSlider key="control" name="field" />],
+		['DatePicker', null, <DatePicker key="control" name="field" aria-label="Field" />],
+		['ColorPicker', null, <ColorPicker key="control" name="field" aria-label="Field" />],
+		[
+			'Listbox',
+			null,
+			<Listbox key="control" name="field" aria-label="Field">
+				<div>Option</div>
+			</Listbox>,
+		],
+		[
+			'Combobox',
+			null,
+			<Combobox<string> key="control" name="field" displayValue={(v) => v} aria-label="Field">
+				<div>Option</div>
+			</Combobox>,
+		],
+		['TagInput', [], <TagInput key="control" name="field" aria-label="Field" />],
+		['SignaturePad', null, <SignaturePad key="control" name="field" aria-label="Field" />],
+		['Calendar', null, <Calendar key="control" name="field" />],
+		['ColorPanel', null, <ColorPanel key="control" name="field" />],
+	])('moves the focus into a bare %s', async (_, value, control) => {
+		const { focused } = await refuseField(value, <div data-testid="host">{control}</div>)
+
+		expect(screen.getByTestId('host')).toContainElement(focused)
+	})
+
+	it('moves the focus to a control that only its Message binds', async () => {
+		const { focused } = await refuseField(
+			'',
+			<Field>
+				<Label>Custom</Label>
+				<Input />
+				<Message name="field" />
+			</Field>,
+		)
+
+		expect(focused).toHaveAccessibleName('Custom')
+	})
+
+	it('skips a disabled control in a wrapper and focuses the next one in the tab order', async () => {
+		function Wrapped() {
+			useControlTarget('field', 'wrapper')
+
+			return (
+				<div id="wrapper">
+					<button type="button" disabled>
+						Paste
+					</button>
+					<input aria-label="Code" />
+				</div>
+			)
+		}
+
+		const { focused } = await refuseField('', <Wrapped />)
+
+		expect(focused).toHaveAccessibleName('Code')
+	})
+
+	it('does not move the focus to a field of a filter bar with the same name', async () => {
+		await refuseField(
+			'',
+			<FormFilters aria-label="Filters" defaultValue={{ field: undefined }}>
+				<FormFiltersField name="field">
+					<Label>Search</Label>
+					<Input />
+				</FormFiltersField>
+			</FormFilters>,
+		)
+
+		expect(screen.getByRole('button', { name: 'Submit' })).toHaveFocus()
+	})
+
 	it('lets an onInvalidSubmit that moves the focus win', async () => {
-		const { container } = renderRefused(null, {
+		const { container } = renderRefused({
 			onInvalidSubmit: () => screen.getByRole('button', { name: 'Submit' }).focus(),
 		})
 

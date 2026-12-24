@@ -206,7 +206,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		const snapshot = targets?.getSnapshot()
 
 		for (const name in settledIssues) {
-			const id = snapshot?.[name]?.id
+			const id = snapshot?.[name]
 
 			const control = id ? document.getElementById(id) : null
 

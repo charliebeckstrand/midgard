@@ -169,8 +169,7 @@ function bucketIssues(
  * and the same message only once. The issue of the form is the first issue
  * that is about no field. Its path is empty or missing, or it starts at a key
  * that `defaultValues` does not hold. A submit refuses on it, and `FormError`
- * and `FormErrorSummary` show it. Only a submit runs it, so it does not show while
- * the reader types. To show an issue at a field as the reader types, give the
+ * shows it. Only a submit runs it, so it does not show while the reader types. To show an issue at a field as the reader types, give the
  * issue a path that starts at the field, as Zod does with
  * `.refine(..., { path: ['…'] })`.
  *

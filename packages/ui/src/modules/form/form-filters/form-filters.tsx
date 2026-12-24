@@ -200,7 +200,7 @@ export function FormFilters<T extends FilterValue = FilterValue>({
 				<FormProvider store={store} actions={formActions} resets={resets}>
 					{/* A bar inside a Form holds its own fields. Its own provider has no
 					submit, so the submit lock of the Form does not reach them, and it keeps
-					its fields out of the targets of its summary. The scope holds the bare
+					its fields out of the focus of a refused submit. The scope holds the bare
 					native fields of the bar by the same rule, so it renders the bar. A
 					disabled bar disables the Control cascade, as a Fieldset does. */}
 					<ControlTargetsContext value={undefined}>

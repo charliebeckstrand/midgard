@@ -5,8 +5,8 @@ import { useControlTargets } from './context'
 
 /**
  * Registers the id of a control under the name of its field, with the nearest
- * registry of control ids, such as a form. A `FormErrorSummary` then links the
- * field to the control.
+ * registry of control ids, such as a form. A refused submit can then move
+ * the focus to the control.
  *
  * @param name - The field name. Pass `undefined` to register nothing.
  * @param id - The id of the control. Pass `undefined` to register nothing.

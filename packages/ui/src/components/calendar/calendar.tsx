@@ -19,12 +19,11 @@ export type CalendarProps = Omit<
 > & {
 	/**
 	 * Binds the selected date to an enclosing Form field. `Form.defaultValues`
-	 * must seed `Date | null`. The day listbox is the control of the field: an
-	 * error of the field marks it `aria-invalid`, a `FormErrorSummary` links to
-	 * it, and a refused submit moves the focus to the Tab stop of its days. The
-	 * listbox takes the id of the Field, and the Label, the description, and
-	 * the error of the Field name and describe it, and the month label stays in
-	 * the name. A calendar with no `name` takes no validation state and no
+	 * must seed `Date | null`. The day listbox is the control of the field.
+	 * An error of the field marks it `aria-invalid`, and a refused submit moves
+	 * the focus to the Tab stop of its days. The listbox takes the id of the
+	 * Field, and the Label, the description, and the error of the Field name and
+	 * describe it, and the month label stays in the name. A calendar with no `name` takes no validation state and no
 	 * identity of the Field.
 	 */
 	name?: string

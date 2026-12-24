@@ -20,7 +20,6 @@ export type {
 export { Form, type FormProps } from './form'
 export { FormDraft, type FormDraftProps } from './form-draft'
 export { FormError, type FormErrorProps } from './form-error'
-export { FormErrorSummary, type FormErrorSummaryProps } from './form-error-summary'
 export {
 	FormFilters,
 	FormFiltersBar,
