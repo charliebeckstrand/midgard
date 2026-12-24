@@ -105,6 +105,7 @@ The sequential-scale primitives the data-driven color charts share: the chorople
 | `cursorForCount` | Inverse of `countMeaningful`: string offset past the target-th meaningful char, clamped to bounds. |
 | `cursorPastSeparators` | The offset after the run of characters that `keep` does not count, from a start offset. After a forward delete, the caret goes there when the format puts a run at the caret that the raw text does not have. |
 | `isDecimalDigit` | A `keep` predicate for a mask that keeps only digits: a decimal digit in the Basic Multilingual Plane. Import it from `utilities/caret`. |
+| `setNativeValue` | Sets the value of a native text field or range input through the native setter, so React sees the change at the next `input` event. |
 
 ## Layer stack
 
@@ -254,7 +255,6 @@ They tell whether a press landed in a surface that opened from inside a containe
 | `crossAxisDelta` | Cross-axis arrow delta for an orientation: the pair the main axis doesn't use. |
 | `wrap` | Wraps an index into `[0, count)`, so a step past either end lands at the other. |
 | `NavigationConfig` *(type)* | Navigation mode for `nextIndexForKey`: 2D grid when `cols` set, else single-axis along `orientation`. |
-| `setNativeValue` | Sets the value of a native text field or range input through the native setter, so React sees the change at the next `input` event. |
 | `isComposing` | Whether an input method composes a key press. It accepts a React or a DOM keyboard event. |
 | `isWindowBlur` | Whether a blur comes from the window, such as a change of the browser tab, and not from a move of the focus. |
 | `isApplePlatform` | Whether a platform is Apple, where the `$mod` key of a shortcut is Command. Elsewhere it is Control. The default is the platform of the reader, and a server can give the `User-Agent` header. It is the test that tinykeys and ProseMirror use. Import it from `utilities/apple-platform`. |
