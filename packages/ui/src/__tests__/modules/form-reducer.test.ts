@@ -1066,6 +1066,21 @@ describe('formReducer save', () => {
 		expect(saved.dirty).toEqual({ stops: true })
 	})
 
+	it('keeps the start value of a row when the rows changed while the submit ran', () => {
+		const state = submitted()
+
+		const changed = formReducer(state, {
+			type: 'change-rows',
+			list: 'stops',
+			change: { type: 'insert', index: 0, row: { city: '' } },
+			...edit,
+		})
+
+		const saved = formReducer(changed, { type: 'save', values: state.values })
+
+		expect(saved.rows.stops?.map((row) => row.start)).toEqual([{ city: '' }, { city: 'Oslo' }])
+	})
+
 	it.each<[string, FormAction<Trip>]>([
 		['reset', { type: 'reset' }],
 		['sync', { type: 'sync-values', values: { stops: [] }, questions: undefined }],

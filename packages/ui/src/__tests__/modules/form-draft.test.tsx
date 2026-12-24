@@ -189,6 +189,27 @@ describe('FormDraft', () => {
 		expect(stored()).toEqual(name === null ? null : { name })
 	})
 
+	it.each<[string, unknown]>([
+		['did not save', { saved: false }],
+		['gave an issue', { fieldErrors: { name: 'Taken.' } }],
+	])('keeps the draft when a submit that %s ends after the form closed', async (_, result) => {
+		const save = deferred<unknown>()
+
+		const { container, unmount } = renderDraft({ onSubmit: () => save.promise })
+
+		type('Name', 'Cafe')
+
+		await act(async () => {
+			fireEvent.submit(getSlot(container, 'form'))
+		})
+
+		unmount()
+
+		await act(async () => save.resolve(result))
+
+		expect(stored()).toEqual({ name: 'Cafe' })
+	})
+
 	it('keeps the draft of a new form when the submit of the old one saves', async ({ signal }) => {
 		const save = deferred<undefined>()
 
@@ -371,6 +392,8 @@ describe('FormDraft', () => {
 				<DateInput name="stops.0.day" aria-label="Day 0" />
 			</Form>,
 		)
+
+		await act(async () => type('Day', '05/01/202'))
 
 		await act(async () => type('Day', '05/01/20'))
 
