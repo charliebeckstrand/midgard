@@ -155,13 +155,29 @@ describe('FormDraft', () => {
 		expect(stored()).toBeNull()
 	})
 
-	it.each([
-		['deletes the draft when a submit saves after the form is gone', undefined, null],
-		['keeps the draft when a submit fails after the form is gone', { formError: 'Busy' }, 'Cafe'],
-	])('%s', async (_, result, name) => {
-		const save = deferred<{ formError: string } | undefined>()
+	it.each<[string, FormProps<Values>['onSubmit'], string | null]>([
+		['deletes the draft when a submit saves', () => undefined, null],
+		['keeps the draft when a submit returns an issue', () => ({ formError: 'Busy' }), 'Cafe'],
+		[
+			'keeps the draft when a helper sets an issue of a field',
+			(_, { setErrors }) => setErrors({ name: 'Taken' }),
+			'Cafe',
+		],
+		[
+			'keeps the draft when a helper sets an issue of the form',
+			(_, { setFormError }) => setFormError('Busy'),
+			'Cafe',
+		],
+	])('%s after the form is gone', async (_, onSubmit, name) => {
+		const answer = deferred()
 
-		const { unmount } = renderDraft({ onSubmit: () => save.promise })
+		const { unmount } = renderDraft({
+			onSubmit: async (...args) => {
+				await answer.promise
+
+				return onSubmit?.(...args)
+			},
+		})
 
 		type('Name', 'Cafe')
 
@@ -173,9 +189,29 @@ describe('FormDraft', () => {
 
 		expect(stored()).toEqual({ name: 'Cafe' })
 
-		await act(async () => save.resolve(result))
+		await act(async () => answer.resolve())
 
 		expect(stored()).toEqual(name === null ? null : { name })
+	})
+
+	it('keeps the draft of a new form when the submit of the old one saves', async () => {
+		const save = deferred<undefined>()
+
+		const { unmount } = renderDraft({ onSubmit: () => save.promise })
+
+		type('Name', 'Cafe')
+
+		await act(async () => {
+			fireEvent.submit(getSlot(document.body, 'form'))
+		})
+
+		unmount()
+
+		sessionStorage.setItem(KEY, '{"name":"Bar"}')
+
+		await act(async () => save.resolve(undefined))
+
+		expect(stored()).toEqual({ name: 'Bar' })
 	})
 
 	it('stays saved when an older submit ends after a reset and a newer save', async ({ clock }) => {

@@ -59,6 +59,18 @@ describe('useNameFill', () => {
 		expect(nameField()).toHaveValue('My cafe')
 	})
 
+	it('leaves no edit when the reader clears the filled name', () => {
+		const { unmount } = show()
+
+		pick('First')
+
+		fireEvent.change(nameField(), { target: { value: '' } })
+
+		unmount()
+
+		expect(sessionStorage).toHaveLength(0)
+	})
+
 	it('replaces the name of a pick that the draft put back', () => {
 		const { unmount } = show()
 

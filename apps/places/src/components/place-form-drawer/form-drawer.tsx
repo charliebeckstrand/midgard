@@ -158,10 +158,10 @@ export function FormDrawer<V extends Record<string, unknown>>({
 					</DrawerBody>
 
 					<DrawerFooter>
-						{/* The line of the draft comes in after the hydration, because only the
-						browser can read the draft. In the footer, it takes a free place, and it
-						moves the fields only on a phone, where it makes a row of its own above a
-						short form. */}
+						{/* Only the browser can read the draft, so its line comes in after the
+						hydration. In the footer, it takes a free place. On a phone, it makes a
+						row of its own, and a short form moves up. A row that waits for the
+						line there would be empty on each other open. */}
 						<Flex gap="sm" align="center" justify="end" wrap full>
 							<FormDraft name={draft} className="me-auto" />
 

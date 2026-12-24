@@ -11,10 +11,19 @@ const WRITE_DELAY = 300
 
 // Storage throws when the browser blocks it or when it is full. The form then
 // works with no draft.
-function readDraft(key: string): Record<string, unknown> | null {
+function readText(key: string): string | null {
 	try {
-		const text = sessionStorage.getItem(key)
+		return sessionStorage.getItem(key)
+	} catch {
+		return null
+	}
+}
 
+/** Gives the fields of the stored draft, or `null` for no draft or for text that is not one. */
+function readDraft(key: string): Record<string, unknown> | null {
+	const text = readText(key)
+
+	try {
 		return text === null ? null : decodeDraft(text)
 	} catch {
 		return null
@@ -110,11 +119,14 @@ function keepDraft(
 		if (!store.getState().submitting) return
 
 		// The submit in flight can still save the values after the form is gone.
-		// Its end is the next event of the store.
+		// Its end is the next event of the store. A new form can write its own
+		// draft under the key before that, and that draft stays.
+		const left = readText(key)
+
 		const stop = store.subscribe(() => {
 			stop()
 
-			if (!store.isUnsaved()) writeDraft(key, null)
+			if (!store.isUnsaved() && readText(key) === left) writeDraft(key, null)
 		})
 	}
 }

@@ -186,9 +186,15 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 	useEffect(() => supersede, [supersede])
 
 	// Runs `onSubmit` with the output of a submit that passes, and applies its
-	// outcome. `held` is the token of a submit that waited for its checks.
+	// outcome. `submitValues` is the values object that the submit started from,
+	// and `held` the token of a submit that waited for its checks.
 	const runHandler = useCallback(
-		async (submitOutput: SubmitValues<T, O>, held: number | undefined, doc: Document) => {
+		async (
+			submitValues: T,
+			submitOutput: SubmitValues<T, O>,
+			held: number | undefined,
+			doc: Document,
+		) => {
 			// With no handler, the passed validation is the terminal outcome.
 			if (!onSubmit) {
 				release()
@@ -420,7 +426,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			// A submit that passes has an output: the values, or the output of a schema.
 			const submitOutput = runFormOutput(validate, submitValues) as SubmitValues<T, O>
 
-			await runHandler(submitOutput, waited?.held, doc)
+			await runHandler(submitValues, submitOutput, waited?.held, doc)
 		},
 		[
 			store,
