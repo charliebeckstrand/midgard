@@ -7,6 +7,8 @@ import {
 	useId,
 	useInsertionEffect,
 	useLayoutEffect,
+	useMemo,
+	useRef,
 	useState,
 } from 'react'
 import { useAriaIds } from '../../hooks/use-aria-ids'
@@ -110,9 +112,10 @@ export function useControlTypedVerdict({
  *
  * @remarks A hidden `<Activity>`, such as the closed panel of a tab, runs the
  * cleanup of a layout effect, but the field keeps its text. Thus that cleanup
- * only holds the refusal. An insertion effect also runs in a hidden tree, so
- * its cleanup ends a held refusal when the field unmounts or takes no edit. It
- * must not set state, so the end waits for a microtask.
+ * only holds the refusal. An insertion effect also runs in a hidden tree, so it
+ * ends a held refusal when the field unmounts or becomes disabled, and sets it
+ * again when a hidden field is enabled again. It must not set state, so each
+ * change waits for a microtask.
  */
 function useRefusal(
 	id: string,
@@ -123,17 +126,37 @@ function useRefusal(
 
 	const { name, issue = '', dropped = false, disabled } = unread ?? {}
 
-	const refuses = Boolean(name) && !disabled
+	const refusal = useMemo(
+		() => (name && !disabled ? { name, issue, shown, dropped } : undefined),
+		[name, issue, shown, dropped, disabled],
+	)
+
+	// Whether the layout effect is live, thus whether the field is not hidden.
+	const live = useRef(false)
 
 	useLayoutEffect(() => {
-		targets?.setRefusal(id, name && refuses ? { name, issue, shown, dropped } : undefined)
+		live.current = true
 
-		return () => targets?.holdRefusal(id)
-	}, [targets, id, name, issue, shown, dropped, refuses])
+		targets?.setRefusal(id, refusal)
+
+		return () => {
+			live.current = false
+
+			targets?.holdRefusal(id)
+		}
+	}, [targets, id, refusal])
 
 	useInsertionEffect(() => {
-		if (!refuses) return
+		if (!refusal) return
+
+		queueMicrotask(() => {
+			if (live.current) return
+
+			targets?.setRefusal(id, refusal)
+
+			targets?.holdRefusal(id)
+		})
 
 		return () => queueMicrotask(() => targets?.endHeldRefusals((control) => control === id))
-	}, [targets, id, refuses])
+	}, [targets, id, refusal])
 }

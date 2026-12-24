@@ -365,23 +365,73 @@ describe('Form with text that a control cannot read', () => {
 		expect(onSubmit).toHaveBeenCalledOnce()
 	})
 
-	it('refuses after a reset that keeps the refused text', async () => {
+	it.each(['visible', 'hidden'] as const)(
+		'refuses after a reset that keeps the refused text of a %s field',
+		async (mode) => {
+			const onSubmit = vi.fn()
+
+			const form = (current: 'visible' | 'hidden') => (
+				<Form defaultValues={{ f: '01/20' }} onSubmit={onSubmit}>
+					<Activity mode={current}>
+						<CreditCardInputExpiry name="f" />
+					</Activity>
+				</Form>
+			)
+
+			const { container, rerender } = renderUI(form('visible'))
+
+			const input = screen.getByRole('textbox')
+
+			fireEvent.blur(input)
+
+			rerender(form(mode))
+
+			fireEvent.reset(getSlot(container, 'form'))
+
+			expect(input).toBeInvalid()
+
+			await submit(container)
+
+			expect(onSubmit).not.toHaveBeenCalled()
+		},
+	)
+
+	it('refuses for a hidden field that is disabled and enabled again', async () => {
 		const onSubmit = vi.fn()
 
-		const { container } = renderUI(
-			<Form defaultValues={{ f: '01/20' }} onSubmit={onSubmit}>
-				<CreditCardInputExpiry name="f" />
-			</Form>,
+		const form = (mode: 'visible' | 'hidden', disabled: boolean) => (
+			<Form<{ f?: Date }> defaultValues={{ f: day }} onSubmit={onSubmit}>
+				<Activity mode={mode}>
+					<DateInput name="f" disabled={disabled} />
+				</Activity>
+			</Form>
 		)
 
-		fireEvent.blur(screen.getByRole('textbox'))
+		const { container, rerender } = renderUI(form('visible', false))
 
-		fireEvent.reset(getSlot(container, 'form'))
+		enter('05/01/20')
 
-		expect(screen.getByRole('textbox')).toBeInvalid()
+		rerender(form('hidden', false))
+
+		await act(async () => rerender(form('hidden', true)))
+
+		await act(async () => rerender(form('hidden', false)))
 
 		await submit(container)
 
 		expect(onSubmit).not.toHaveBeenCalled()
+
+		// The unmount of a hidden field still ends its refusal.
+		await act(async () =>
+			rerender(
+				<Form<{ f?: Date }> defaultValues={{ f: day }} onSubmit={onSubmit}>
+					{null}
+				</Form>,
+			),
+		)
+
+		await submit(container)
+
+		expect(onSubmit).toHaveBeenCalledOnce()
 	})
 })

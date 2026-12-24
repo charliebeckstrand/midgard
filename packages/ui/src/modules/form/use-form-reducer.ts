@@ -73,8 +73,9 @@ function validatingFieldsFor(checks: Record<string, FieldCheck>): Record<string,
 
 /**
  * Ends the refusal of a hidden control when the form drops the text of its
- * field: at a reset, or at a new value from another part of the form. A hidden
- * control runs no effect, so it cannot tell the form itself.
+ * field: at a new value from another part of the form, or at a reset. A reset
+ * that leaves the value as it was drops only a text that is not the value. A
+ * hidden control runs no layout effect, so it cannot tell the form itself.
  *
  * @internal
  */
@@ -91,8 +92,8 @@ function useHeldRefusals(
 		last.current = { values, resets }
 
 		targets?.endHeldRefusals(
-			(_, { name }) =>
-				resets !== previous.resets || !Object.is(values[name], previous.values[name]),
+			(_, { name, dropped }) =>
+				(dropped && resets !== previous.resets) || !Object.is(values[name], previous.values[name]),
 		)
 	}, [targets, values, resets])
 }
