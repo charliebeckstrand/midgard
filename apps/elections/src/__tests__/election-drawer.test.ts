@@ -179,6 +179,11 @@ describe('ElectionDrawer', () => {
 
 		fireEvent.change(await field(), { target: { value: 'georgia' } })
 
+		// Only a group that hides matches gives the counts, in the name of the group.
+		expect(await screen.findByRole('group', { name: 'House (8 of 14)' })).toBeInTheDocument()
+
+		expect(screen.getByRole('group', { name: 'Senate' })).toBeInTheDocument()
+
 		fireEvent.click(await screen.findByRole('option', { name: /Georgia.*Ossoff/ }))
 
 		fireEvent.click(await screen.findByRole('button', { name: 'Back to search' }))

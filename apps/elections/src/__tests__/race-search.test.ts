@@ -80,6 +80,57 @@ describe('the search of an election', () => {
 		expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)))
 	})
 
+	it('finds a state by its postal code, with its races of each office', () => {
+		const groups = searchGroups(races, 'TX')
+
+		expect(groups.map((group) => [group.heading, group.rows[0]?.key])).toEqual([
+			['States', 'state:tx'],
+			['Senate', 'senate:tx'],
+			['Governor', 'governor:tx'],
+		])
+	})
+
+	it('finds a district by its code, with or without the leading zero', () => {
+		for (const query of ['LA-05', 'la-5']) {
+			const groups = searchGroups(races, query)
+
+			expect(groups.map((group) => group.rows.map((row) => row.key))).toEqual([['house:la-05']])
+
+			expect(groups[0]?.rows[0]?.description.split(', ')).toHaveLength(2)
+		}
+	})
+
+	it('lists the state of a postal code before each other match', () => {
+		const groups = searchGroups(races, 'or')
+
+		expect(groups.find((group) => group.heading === 'States')?.rows[0]?.label).toBe('Oregon')
+
+		expect(groups.find((group) => group.heading === 'Senate')?.rows[0]?.key).toBe('senate:or')
+	})
+
+	it('lists the races by the name of the state, then by district', () => {
+		const rows = (heading: string) =>
+			searchGroups(races, heading)
+				.find((group) => group.heading === heading)
+				?.rows.map((row) => row.key)
+				.slice(0, 3)
+
+		expect(rows('Senate')).toEqual(['senate:al', 'senate:ak', 'senate:ar'])
+
+		expect(rows('House')).toEqual(['house:ak-al', 'house:ga-01', 'house:ga-02'])
+	})
+
+	it('counts each match of a group, also the matches that do not show', () => {
+		const groups = searchGroups(races, 'georgia')
+
+		expect(groups.map((group) => [group.heading, group.rows.length, group.total])).toEqual([
+			['States', 1, 1],
+			['Senate', 1, 1],
+			['House', SEARCH_LIMIT, 14],
+			['Governor', 1, 1],
+		])
+	})
+
 	it('finds a race by its office and its district, and opens the Drawer on it', () => {
 		const [house] = searchGroups(races, 'georgia house 6th')
 
@@ -187,6 +238,7 @@ describe('the search of every election', () => {
 					expect.objectContaining({ label: '2026 Midterms', href: '/2026/us/midterms' }),
 					expect.objectContaining({ label: '2028 General', href: '/2028/us/general' }),
 				],
+				total: 2,
 			},
 		])
 	})
@@ -223,6 +275,8 @@ describe('the search of every election', () => {
 		expect(every.map((group) => group.heading)).toEqual(
 			one.map((group) => `${group.heading}, 2026 Midterms`),
 		)
+
+		expect(every.map((group) => group.total)).toEqual(one.map((group) => group.total))
 
 		expect(every.map((group) => group.rows.map((row) => row.key))).toEqual(
 			one.map((group) => group.rows.map((row) => row.key)),

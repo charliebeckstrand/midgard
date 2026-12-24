@@ -10,6 +10,7 @@ import {
 	countyWinner,
 	delegationWinner,
 	delegations,
+	entryKey,
 	entryName,
 	entryStep,
 	matchesSearch,
@@ -67,6 +68,19 @@ describe('the races of a contest', () => {
 		expect(matchesSearch(race, 'vicente 6th')).toBe(true)
 
 		expect(matchesSearch(race, 'vicente 7th')).toBe(false)
+	})
+
+	it('finds a race by its postal code and by the code of its district', () => {
+		const keys = (entries: typeof houseEntries, query: string) =>
+			entries.filter((entry) => matchesSearch(entry, query)).map((entry) => entryKey(entry))
+
+		expect(keys(senateEntries, 'TX')).toEqual(['senate:tx'])
+
+		expect(keys(houseEntries, 'LA-05')).toEqual(['house:la-05'])
+
+		expect(keys(houseEntries, 'la-5')).toEqual(['house:la-05'])
+
+		expect(keys(houseEntries, 'AK-AL')).toEqual(['house:ak-al'])
 	})
 
 	it('finds a race by a candidate of only its first round', () => {
