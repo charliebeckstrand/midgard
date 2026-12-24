@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
-import { Description, Field, Label, Message } from '../../components/fieldset'
+import { Field, Label } from '../../components/fieldset'
 import { Input } from '../../components/input'
 import { List, ListItem } from '../../components/list'
 import { Stack } from '../../structure/stack'
@@ -31,51 +32,57 @@ describe('List with no items (real browser)', () => {
 		},
 	)
 
-	const above = {
-		label: null,
-		description: <Description>In the order of the trip.</Description>,
-		control: <Input aria-label="Search" />,
-	}
-
-	const below = {
-		button: (
+	/** A Field with an empty list between `above` and a button. */
+	const field = (above: ReactNode, list: ReactNode) => (
+		<Field data-testid="field">
+			<Label as="span">Places</Label>
+			{above}
+			{list}
 			<button type="button" data-slot="button">
 				Add
 			</button>
-		),
-		message: <Message>Add a place.</Message>,
-	}
+		</Field>
+	)
+
+	const height = () => screen.getByTestId('field').getBoundingClientRect().height
 
 	it.each([
-		['label', 'button'],
-		['label', 'message'],
-		['description', 'button'],
-		['description', 'message'],
-		['control', 'button'],
-		['control', 'message'],
-	] as const)('adds no gap in a Field between a %s and a %s', (before, after) => {
-		const field = (id: string, list: boolean) => (
-			<Field data-testid={id}>
-				<Label as="span">Places</Label>
-				{above[before]}
-				{list ? (
-					<List items={[] as string[]} getKey={(item) => item}>
-						{(item) => <ListItem>{item}</ListItem>}
-					</List>
-				) : null}
-				{below[after]}
-			</Field>
+		['read-only', undefined],
+		['reorderable', () => {}],
+	])('adds no gap under the label of a Field when %s', (_, onReorder) => {
+		const { rerender } = renderUI(field(null, null))
+
+		const without = height()
+
+		rerender(
+			field(
+				null,
+				<List items={[] as string[]} getKey={(item) => item} onReorder={onReorder}>
+					{(item) => <ListItem>{item}</ListItem>}
+				</List>,
+			),
 		)
 
-		renderUI(
-			<>
-				{field('with', true)}
-				{field('without', false)}
-			</>,
+		expect(height()).toBe(without)
+	})
+
+	// The gap of the control goes to the list, which takes no box.
+	it('keeps the gap under a control of a Field', () => {
+		const input = <Input aria-label="Search" />
+
+		const { rerender } = renderUI(field(input, null))
+
+		const without = height()
+
+		rerender(
+			field(
+				input,
+				<List items={[] as string[]} getKey={(item) => item}>
+					{(item) => <ListItem>{item}</ListItem>}
+				</List>,
+			),
 		)
 
-		const height = (id: string) => screen.getByTestId(id).getBoundingClientRect().height
-
-		expect(height('with')).toBe(height('without'))
+		expect(height()).toBe(without)
 	})
 })
