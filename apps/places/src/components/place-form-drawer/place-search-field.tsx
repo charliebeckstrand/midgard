@@ -56,19 +56,40 @@ export function PlaceSearchField() {
 	}
 
 	function fill(place: AddressSuggestion | null) {
-		entry.reset()
+		if (place === null) {
+			// The address that the coordinates cleared comes back. The match does not,
+			// because the reader cleared it.
+			entry.drop()
 
-		if (place === null) return
+			actions?.setValue('place', undefined)
+
+			return
+		}
+
+		entry.settle()
 
 		fillAddress(place)
 
 		fillName(place)
 	}
 
-	const entry = usePositionEntry((match) => {
-		actions?.setValue('place', match)
+	const entry = usePositionEntry({
+		write: (match) => {
+			actions?.setValue('place', match)
 
-		fillAddress(match)
+			fillAddress(match)
+		},
+		hold: () => {
+			const place = actions?.getValue('place')
+
+			const address = actions?.getValue('address')
+
+			return () => {
+				actions?.setValue('place', place)
+
+				actions?.setValue('address', address)
+			}
+		},
 	})
 
 	return (

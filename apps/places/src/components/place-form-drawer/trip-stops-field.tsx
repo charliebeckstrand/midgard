@@ -11,6 +11,7 @@ import { foldText } from 'ui/core'
 import { DatePicker } from 'ui/date-picker'
 import { Field, Label, Message } from 'ui/fieldset'
 import { Icon } from 'ui/icon'
+import { Input } from 'ui/input'
 import { List, ListItem } from 'ui/list'
 import { Listbox } from 'ui/listbox'
 import type { FormListItem } from 'ui/modules/form'
@@ -20,8 +21,10 @@ import { Flex } from 'ui/structure/flex'
 import type { Place, PlaceCategory } from '../../types'
 import { CategoryOptions, categoryDisplayValue } from '../category-picker'
 import { recordMatch } from './location-form'
-import { placeGeocoder } from './place-geocoder'
+import { isPositionMatch } from './place-coordinates'
+import { placeSearch } from './place-geocoder'
 import type { StopRow } from './trip-form'
+import { usePositionEntry } from './use-position-entry'
 
 /** How many places on record lead the matches of a row. */
 const SAVED_MATCHES = 5
@@ -57,7 +60,7 @@ function stopProvider(saved: readonly SavedMatch[]): AddressProvider {
 			if (held.folded.includes(folded)) mine.push(held.match)
 		}
 
-		return [...mine, ...(await placeGeocoder(query, options))]
+		return [...mine, ...(await placeSearch(query, options))]
 	}
 }
 
@@ -67,7 +70,7 @@ function stopProvider(saved: readonly SavedMatch[]): AddressProvider {
  * visit afterwards.
  *
  * The field holds no row at first, because a trip can start before its places.
- * A row holds up to three controls, so each row is an outlined card: the space
+ * A row holds up to four controls, so each row is an outlined card: the space
  * between two rows is then not the only mark of where a row ends.
  */
 export function TripStopsField({ places }: { places: readonly Place[] }) {
@@ -148,34 +151,55 @@ type StopFieldsProps = {
 /**
  * The controls of one row: a search, a day, and a category where the match is a
  * new place. The search and the day share a line, and the category takes the line
- * under them. On a phone, each takes a line of its own. A place on record keeps
- * its own category.
+ * under them. A place that the reader gave the coordinates of has no name, so
+ * its name shares the line of the category. The two come as soon as the text of
+ * the search is coordinates. On a phone, each control takes a line of its own.
+ * A place on record keeps its own category.
  *
  * Each control is in a Control of its own, so each takes an id of its own
  * rather than the id of the Field.
  */
 function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
-	const match = useFormField(row.name('match'))
+	const { value: match, setValue: setMatch } = useFormValue<AddressSuggestion>(row.name('match'))
 
 	const placeId = useFormField(row.name('placeId'))
 
 	const position = row.index + 1
 
+	const named = isPositionMatch(match)
+
+	const entry = usePositionEntry({
+		write: (next) => {
+			setMatch(next)
+
+			placeId?.setValue(undefined)
+		},
+		hold: () => () => {
+			setMatch(match)
+
+			placeId?.setValue(placeId.value)
+		},
+	})
+
 	return (
 		<Columns columns={{ initial: 1, sm: 2 }} gap="sm" align="start" className="min-w-0 flex-1">
-			<Control>
-				<AddressInput
-					name={row.name('match')}
-					aria-label={`Place ${position}`}
-					placeholder="Search for a place"
-					provider={provider}
-					onValueChange={(next) =>
-						placeId?.setValue(next !== null && savedMatches.has(next) ? next.id : undefined)
-					}
-				/>
+			<ColumnsItem {...entry.fieldProps}>
+				<Control>
+					<AddressInput
+						name={row.name('match')}
+						aria-label={`Place ${position}`}
+						placeholder="Search or enter coordinates"
+						provider={provider}
+						onValueChange={(next) => {
+							entry.settle()
 
-				<Message name={row.name('match')} />
-			</Control>
+							placeId?.setValue(next !== null && savedMatches.has(next) ? next.id : undefined)
+						}}
+					/>
+
+					<Message name={row.name('match')} />
+				</Control>
+			</ColumnsItem>
 
 			<Control>
 				<DatePicker
@@ -188,8 +212,20 @@ function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
 				<Message name={row.name('day')} />
 			</Control>
 
-			{match?.value !== undefined && placeId?.value === undefined ? (
-				<ColumnsItem span="full">
+			{named ? (
+				<Control>
+					<Input
+						name={row.name('name')}
+						aria-label={`Name of place ${position}`}
+						placeholder="What is it called?"
+					/>
+
+					<Message name={row.name('name')} />
+				</Control>
+			) : null}
+
+			{match !== undefined && placeId?.value === undefined ? (
+				<ColumnsItem span={named ? undefined : 'full'}>
 					<Control>
 						<Listbox<PlaceCategory>
 							name={row.name('category')}

@@ -1,7 +1,9 @@
 import type { AddressSuggestion } from 'ui/address-input'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { positionMatch } from '../../components/place-form-drawer/place-coordinates'
 import type { StopRow, TripValues } from '../../components/place-form-drawer/trip-form'
 import {
+	locateStops,
 	toTripDraft,
 	toTripStops,
 	tripValidators,
@@ -29,6 +31,9 @@ const cafe: AddressSuggestion = {
 	longitude: -9.14,
 }
 
+/** Coordinates that the reader typed, with no town yet. */
+const point = positionMatch({ latitude: 45.7184, longitude: -123.9351 })
+
 /** Filled values of a new trip, from September 25 to 28. */
 function filled(fields: Partial<TripValues> = {}): TripValues {
 	return {
@@ -46,7 +51,7 @@ function row(match: AddressSuggestion | undefined, day: string, fields: Partial<
 	return { day: fromDay(day), match, ...fields }
 }
 
-const { match, category, day } = tripValidators.stops.row
+const { match, name, category, day } = tripValidators.stops.row
 
 describe('tripValidators', () => {
 	it('requires a location with a position', () => {
@@ -82,6 +87,16 @@ describe('tripValidators', () => {
 		expect(category(undefined, filled(), row(undefined, '2026-09-25'))).toBeUndefined()
 
 		expect(category('food', filled(), row(cafe, '2026-09-25'))).toBeUndefined()
+	})
+
+	it('requires a name for coordinates only', () => {
+		expect(name(undefined, filled(), row(point, '2026-09-25'))).toBe('Name is required.')
+
+		expect(name('  ', filled(), row(point, '2026-09-25'))).toBe('Name is required.')
+
+		expect(name('Lookout', filled(), row(point, '2026-09-25'))).toBeUndefined()
+
+		expect(name(undefined, filled(), row(cafe, '2026-09-25'))).toBeUndefined()
 	})
 
 	it('requires a day of the trip in each row', () => {
@@ -121,6 +136,43 @@ describe('toTripStops', () => {
 				visits: [{ visitedAt: '2026-09-27', rating: 0, photos: [] }],
 			},
 		})
+	})
+})
+
+describe('stops with coordinates', () => {
+	it('takes the name of the row, and the coordinates as the address', () => {
+		const [stop] = toTripStops([
+			row(point, '2026-09-26', { name: ' Lookout ', category: 'nature' }),
+		])
+
+		expect(stop).toMatchObject({
+			place: {
+				name: 'Lookout',
+				address: '45.7184, -123.9351',
+				latitude: 45.7184,
+				longitude: -123.9351,
+			},
+		})
+	})
+
+	it('ignores a name that the row kept from earlier coordinates', () => {
+		const [stop] = toTripStops([row(cafe, '2026-09-26', { name: 'Lookout', category: 'food' })])
+
+		expect(stop).toMatchObject({ place: { name: 'Café A Brasileira' } })
+	})
+
+	it('finds the town of coordinates only, and keeps them where there is none', async () => {
+		const town = { ...point, address: { city: 'Manzanita' } }
+
+		const locate = vi.fn().mockResolvedValueOnce(town).mockResolvedValueOnce(null)
+
+		const rows = [row(cafe, '2026-09-26'), row(point, '2026-09-26'), row(point, '2026-09-27')]
+
+		const located = await locateStops(rows, locate)
+
+		expect(located.map((each) => each.match)).toEqual([cafe, town, point])
+
+		expect(locate).toHaveBeenCalledTimes(2)
 	})
 })
 

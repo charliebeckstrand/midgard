@@ -3,6 +3,7 @@ import type { FormProps } from 'ui/modules/form'
 import type { PlaceCategory, Trip, TripDraft, TripStop, VisitDraft } from '../../types'
 import { fromDay, toDay } from '../../utilities/places-filter'
 import { withinTrip } from '../../utilities/places-trips'
+import type { Locator } from './location-form'
 import {
 	NO_POSITION,
 	addressLine,
@@ -12,6 +13,7 @@ import {
 	required,
 	toLocationDraft,
 } from './location-form'
+import { isPositionMatch } from './place-coordinates'
 import type { PhotoEntry } from './place-form'
 
 /** What the trip form writes: a new trip (`trip: null`), or an edit of one on record. */
@@ -21,11 +23,14 @@ export type TripFormTarget = { trip: Trip | null }
  * One place of a new trip, as a row of the Places field.
  *
  * `placeId` is set where the match is a place on record, which the trip then
- * visits. A match from the geocoder is a new place, and it takes a category.
+ * visits. Each other match is a new place, and it takes a category. `name` is
+ * the name of a place that the reader gave the coordinates of, because
+ * coordinates name no place.
  */
 export type StopRow = {
 	match?: AddressSuggestion
 	placeId?: string
+	name?: string
 	category?: PlaceCategory
 	day?: Date
 }
@@ -51,7 +56,8 @@ export type TripValues = {
 
 /**
  * The rules of one row of the Places field. Each row needs a match with a
- * position, a category where the match is a new place, and a day of the trip.
+ * position and a day of the trip. A new place also needs a category, and
+ * coordinates need a name.
  */
 const stopRules = {
 	match: (match: StopRow['match']) => {
@@ -59,6 +65,8 @@ const stopRules = {
 
 		return hasPosition(match) ? undefined : NO_POSITION
 	},
+	name: (name: StopRow['name'], _values: TripValues, row: StopRow) =>
+		isPositionMatch(row.match) && !name?.trim() ? required('Name') : undefined,
 	category: (category: StopRow['category'], _values: TripValues, row: StopRow) =>
 		row.match !== undefined && row.placeId === undefined && category === undefined
 			? required('Category')
@@ -123,10 +131,28 @@ export function toTripDraft(values: TripValues, photos: string[], base: Trip | n
 }
 
 /**
+ * Finds the town of each row that holds coordinates with no town, as for
+ * coordinates that the reader did not pick. Each other row stays as it is.
+ *
+ * @param locate - The {@link Locator} that finds the town. The coordinates stay
+ * the position when it does not find one.
+ */
+export function locateStops(rows: readonly StopRow[], locate: Locator): Promise<StopRow[]> {
+	return Promise.all(
+		rows.map(async (row) =>
+			isPositionMatch(row.match)
+				? { ...row, match: (await locate({ place: row.match, address: '' })) ?? row.match }
+				: row,
+		),
+	)
+}
+
+/**
  * Turns the rows of the Places field into the stops the store takes: a visit
- * to a place on record, or a new place with its one visit. A visit of a new
- * trip has no score, review, or photos yet; the reader adds them per visit.
- * Mimir sets the trip of each visit.
+ * to a place on record, or a new place with its one visit. A place that the
+ * reader gave the coordinates of has the name of the row, and its coordinates as
+ * the address. A visit of a new trip has no score, review, or photos yet; the
+ * reader adds them per visit. Mimir sets the trip of each visit.
  */
 export function toTripStops(rows: readonly StopRow[]): TripStop[] {
 	return rows.flatMap((row): TripStop[] => {
@@ -138,11 +164,13 @@ export function toTripStops(rows: readonly StopRow[]): TripStop[] {
 
 		if (row.placeId !== undefined) return [{ placeId: row.placeId, visit }]
 
+		const named = isPositionMatch(match)
+
 		return [
 			{
 				place: {
-					...toLocationDraft(addressLine(match), match, null),
-					name: match.name ?? match.label,
+					...toLocationDraft(named ? '' : addressLine(match), match, null),
+					name: (named && row.name?.trim()) || (match.name ?? match.label),
 					category: row.category ?? 'other',
 					visits: [visit],
 				},

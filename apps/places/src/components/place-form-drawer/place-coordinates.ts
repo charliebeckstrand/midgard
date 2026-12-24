@@ -8,10 +8,11 @@ const COORDINATES_ID = 'coordinates'
 
 /**
  * One coordinate: a number of degrees, then minutes and seconds where the text
- * has them. A sign or one compass letter, before or after, gives the side.
+ * has them. A sign or one compass letter, before or after, gives the side. The
+ * degrees can end in a point, because the reader types it before the decimals.
  */
 const COORDINATE =
-	/^([NSEW])?\s*([+-]?)(\d+(?:\.\d+)?)\s*°?\s*(?:(\d+(?:\.\d+)?)\s*['′’]\s*)?(?:(\d+(?:\.\d+)?)\s*["″”]\s*)?([NSEW])?$/i
+	/^([NSEW])?\s*([+-]?)(\d+(?:\.\d*)?)\s*°?\s*(?:(\d+(?:\.\d+)?)\s*['′’]\s*)?(?:(\d+(?:\.\d+)?)\s*["″”]\s*)?([NSEW])?$/i
 
 /** Two coordinates that end in a compass letter, such as `45.7184° N 123.9351° W`. */
 const LETTERS_LAST = /^(.*[NS])\s+(.*[EW])$/i

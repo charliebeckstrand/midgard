@@ -7,9 +7,11 @@ import { Input } from 'ui/input'
 import { ColumnsItem } from 'ui/structure/columns'
 import type { Place, TripDraft, TripStop } from '../../types'
 import { FormDrawer } from './form-drawer'
+import { createLocator } from './location-form'
+import { placeSearch } from './place-geocoder'
 import { PlacePhotosField } from './place-photos-field'
 import type { TripFormTarget, TripValues } from './trip-form'
-import { toTripDraft, toTripStops, tripValidators, tripValues } from './trip-form'
+import { locateStops, toTripDraft, toTripStops, tripValidators, tripValues } from './trip-form'
 import { TripLocationField } from './trip-location-field'
 import { TripStopsField } from './trip-stops-field'
 import { usePhotoUploads } from './use-photo-uploads'
@@ -30,6 +32,9 @@ export type TripFormDrawerProps = {
 	/** The places on record, which lead the search of each row of the Places field. */
 	places: readonly Place[]
 }
+
+/** Finds the town of the coordinates in a row of the Places field. */
+const locate = createLocator(placeSearch)
 
 /** The target of a closed drawer, which seeds nothing. */
 const NEW_TRIP: TripFormTarget = { trip: null }
@@ -72,10 +77,12 @@ export function TripFormDrawer({
 			defaultValues={tripValues(seed)}
 			validate={tripValidators}
 			onSubmit={async (values) => {
-				await onSubmit(
-					toTripDraft(values, await uploads.upload(values.photos), seed.trip),
-					toTripStops(values.stops),
-				)
+				const [photos, stops] = await Promise.all([
+					uploads.upload(values.photos),
+					locateStops(values.stops, locate),
+				])
+
+				await onSubmit(toTripDraft(values, photos, seed.trip), toTripStops(stops))
 
 				return undefined
 			}}
