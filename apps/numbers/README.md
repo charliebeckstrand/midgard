@@ -77,6 +77,7 @@ While the board shows a run with a placed number, a cookie holds the slot of eac
 The deck comes from the seed, so the cookie does not hold the numbers.
 The page reads the cookie of the request, so the server renders the restored board, and the first paint is the final layout (CONVENTIONS §3.13).
 An ended run also comes back, and it does not count a second time.
+Its dashed line does not scroll into view, because a load does not move the first paint.
 
 Each run has its own cookie, by its mode and its seed, so two tabs keep two runs.
 Two tabs on the same address share one cookie, so a Reset in one tab removes the saved run of the other.
@@ -155,6 +156,7 @@ With Auto-draw on, the first state of the run holds the first draw, so the serve
 A write also puts a copy in `localStorage`, and the `storage` event of the copy gives the change to the other tabs.
 
 The draw when Auto-draw comes on comes from the change of the setting, not from its value (`useGameSettingChange`).
+The one exception is a restored run that waits for a draw while Auto-draw is on: the board draws after the load.
 Cache Components holds a route that the reader leaves, and the held route has no subscription.
 Thus a change on another page does not draw in the run that the reader left, and that run does not count.
 Back starts the run again from its start, with its first draw when Auto-draw is on.
@@ -224,7 +226,7 @@ Standard has no Win %, because a run that fills all 20 slots is rare.
 A run counts when it ends in a bust or a win, and when a Reset ends it after its first placement, with its score at that step (`isUnfinished`).
 A link to the other mode, Back, or Forward leaves the run, and the run does not count.
 The item of the mode of the page in the menu is a Reset, so it counts the run as Reset does.
-`useGame` gives an ended run to its `onEnd` in the action, not in an effect, so a held route that shows again does not count its run a second time.
+`useGame` gives an ended run to its `onEnd` in the action, not in an effect on the status, so a held route that shows again does not count its run a second time.
 A run counts only for a user with a verified email.
 Only the first run of each seed counts in each mode (Charlie, 2026-11-18): a seed always draws the same numbers in the same order, so a later run of it changes no stat.
 Mimir keeps the seeds of the counted runs from that day, so a seed played only before then counts once more.

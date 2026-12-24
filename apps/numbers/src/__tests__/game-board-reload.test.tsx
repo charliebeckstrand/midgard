@@ -168,6 +168,12 @@ describe('GameBoard reload', () => {
 		)
 	})
 
+	it('does not scroll to the mark of a restored bust, so the first paint stays in place', () => {
+		load({ saved: { game: playCpu('charlie', SLOTS, 'hard'), difficulty: 'normal' } })
+
+		expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+	})
+
 	it('starts the run from its start when a link renders the page', () => {
 		writeCookie(COOKIE, formatSavedRun(run))
 

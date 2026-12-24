@@ -44,8 +44,8 @@ export type GameControls = {
  * result of an ended run.
  *
  * `onEnd` gets the game and its level once when a draw or a placement ends the
- * run in a bust or a win. It runs in the action, not in an effect, so a route
- * that shows again does not end its run a second time.
+ * run in a bust or a win. It runs in the action, not in an effect on the status,
+ * so a route that shows again does not end its run a second time.
  *
  * `saved` is the run that the page restores after a reload, or none. The first
  * state takes its game and its level, and `onEnd` does not get a restored run

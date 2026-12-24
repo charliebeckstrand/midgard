@@ -5,6 +5,7 @@ import { Fragment, useEffect, useRef } from 'react'
 import type { ButtonProps } from 'ui/button'
 import { Button } from 'ui/button'
 import { cn } from 'ui/core'
+import { useHydrated } from 'ui/hooks'
 import { useIntl } from 'ui/primitives/intl'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
@@ -67,15 +68,20 @@ const DASH = 'flex-1 border-t-2 border-dashed border-red-600 dark:border-red-500
  * bust. In the column of the player, it then scrolls into view, because the box
  * of the slots can have it out of view. The scroll margin keeps about one slot
  * on each side of it in view, so the reader sees the two numbers around it. A
- * mark that is in view does not move.
+ * mark that is in view does not move. A bust that a load of the page restores
+ * does not scroll, because the hydration keeps the first paint in place
+ * (CONVENTIONS §3.13).
  */
 function GameBoardGap({ value, reveal }: { value: number; reveal: boolean }) {
 	const intl = useIntl()
 
 	const ref = useRef<HTMLDivElement>(null)
 
+	// The server rendered the mark, so its first render in the browser hydrates.
+	const fromServer = useRef(!useHydrated())
+
 	useEffect(() => {
-		if (reveal) ref.current?.scrollIntoView({ block: 'nearest' })
+		if (reveal && !fromServer.current) ref.current?.scrollIntoView({ block: 'nearest' })
 	}, [reveal])
 
 	return (
