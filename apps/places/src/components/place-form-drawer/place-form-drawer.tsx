@@ -7,7 +7,7 @@ import { Rating } from 'ui/rating'
 import { ColumnsItem } from 'ui/structure/columns'
 import type { PlaceDraft, Trip } from '../../types'
 import { FormDrawer } from './form-drawer'
-import { LOCATE_TIMEOUT_MS, locatePlace } from './location-form'
+import { ADDRESS_NOT_FOUND, createLocator, locationChecks } from './location-form'
 import { PlaceAddressField } from './place-address-field'
 import { PlaceCategoryField } from './place-category-field'
 import type { PlaceFormTarget, PlaceValues } from './place-form'
@@ -39,6 +39,12 @@ export type PlaceFormDrawerProps = {
 	/** The trips of the reader, which the Trip field of a visit picks from. */
 	trips: readonly Trip[]
 }
+
+/** Finds the position of a place, for the check of its address and for the save. */
+const locate = createLocator(placeSearch)
+
+/** The check of the typed address. A visit keeps the match of its place, so its form asks nothing. */
+const ADDRESS_CHECKS = locationChecks(locate)
 
 /**
  * What the panel calls itself and what its submit button says for a target, and
@@ -77,7 +83,8 @@ function targetKey(target: PlaceFormTarget): string {
  * The search field resolves a business name to its address and position, so a
  * place usually reaches the map with no coordinates to type. See
  * {@link PlaceSearchField} for what one pick fills in. For a place that the
- * search does not find, the reader types the address, and a submit finds the
+ * search does not find, the reader types the address. The form asks the
+ * geocoder for it when the reader leaves the field, and a submit finds the
  * position from it. Where the geocoder does not find the address either, the
  * reader types the latitude and the longitude in the search.
  *
@@ -124,6 +131,7 @@ export function PlaceFormDrawer({
 			draft={`${userId}:${targetKey(seed)}`}
 			defaultValues={defaultValues}
 			validate={placeValidators(trips)}
+			checks={ADDRESS_CHECKS}
 			onSubmit={async (values) => {
 				if (seed.kind === 'visit') {
 					await onSubmit(
@@ -133,19 +141,10 @@ export function PlaceFormDrawer({
 					return undefined
 				}
 
-				const located = await locatePlace(
-					values,
-					placeSearch,
-					AbortSignal.timeout(LOCATE_TIMEOUT_MS),
-				)
+				const located = await locate(values)
 
 				if (located === null) {
-					return {
-						fieldErrors: {
-							address:
-								'That address was not found. Check it, search for the place, or input its coordinates.',
-						},
-					}
+					return { fieldErrors: { address: ADDRESS_NOT_FOUND } }
 				}
 
 				await onSubmit(
