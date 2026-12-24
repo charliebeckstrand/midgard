@@ -159,11 +159,13 @@ export function FormDrawer<V extends Record<string, unknown>>({
 
 					<DrawerFooter>
 						{/* Only the browser can read the draft, so its line comes in after the
-						hydration. In the footer, it takes a free place. On a phone, it makes a
-						row of its own, and a short form moves up. A row that waits for the
-						line there would be empty on each other open. */}
-						<Flex gap="sm" align="center" justify="end" wrap full>
-							<FormDraft name={draft} className="me-auto" />
+						hydration. It takes the free place of the row, so nothing moves. A phone
+						has no room for its Discard there, and Cancel gives the same choice. */}
+						<Flex gap="sm" align="center" justify="end" full>
+							<FormDraft
+								name={draft}
+								className="me-auto min-w-0 max-sm:-my-2 max-sm:[&_button]:hidden max-sm:[&_p]:text-xs"
+							/>
 
 							<DrawerClose>
 								<Button type="button" variant="plain">
