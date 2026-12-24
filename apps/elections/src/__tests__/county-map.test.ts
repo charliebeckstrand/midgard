@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
 import type { MapFeatureCollection } from 'ui/modules/map'
 import { describe, expect, it, vi } from 'vitest'
@@ -43,5 +43,29 @@ describe('CountyMap', () => {
 		expect(pulses(false)).toBe(true)
 
 		expect(pulses(true)).toBe(false)
+	})
+
+	it('shows no zoom buttons, and the keys still zoom', async () => {
+		render(
+			h(QueryClientProvider, {
+				client: new QueryClient(),
+				children: h(CountyMap, {
+					label: 'Georgia Senate',
+					state: 'ga',
+					statewide: true,
+					counties: undefined,
+					failed: true,
+					shapes,
+				}),
+			}),
+		)
+
+		expect(screen.queryByRole('group', { name: 'Zoom' })).toBeNull()
+
+		fireEvent.keyDown(screen.getByRole('img', { name: 'Georgia Senate results by county' }), {
+			key: '+',
+		})
+
+		expect(await screen.findByText('Zoom 160%')).toBeDefined()
 	})
 })
