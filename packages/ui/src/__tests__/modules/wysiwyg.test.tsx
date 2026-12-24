@@ -494,6 +494,16 @@ describe('Wysiwyg', () => {
 		expect(bold).toBeUnpressed()
 	})
 
+	it('has no tab stop while disabled, also when it is read-only', async () => {
+		renderUI(<Wysiwyg aria-label="Guide" defaultValue="Text" disabled readOnly />)
+
+		const field = await loadEditor()
+
+		expect(field).toHaveAttribute('aria-disabled', 'true')
+
+		expect(field).not.toHaveAttribute('tabindex')
+	})
+
 	it.for([
 		['disabled', { disabled: true }],
 		['read-only', { readOnly: true }],

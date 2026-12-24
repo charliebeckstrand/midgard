@@ -391,6 +391,27 @@ describe('FileUpload + Control', () => {
 		expect(input).toBeRequired()
 	})
 
+	it('refuses a submit with no file in a required Control', async () => {
+		const onSubmit = vi.fn()
+
+		const { container } = renderUI(
+			<Form defaultValues={{ resume: [] }} onSubmit={onSubmit}>
+				<Control required>
+					<FileUploadDrop name="resume">Upload</FileUploadDrop>
+					<Message name="resume" />
+				</Control>
+			</Form>,
+		)
+
+		await act(async () => {
+			fireEvent.submit(getSlot(container, 'form'))
+		})
+
+		expect(screen.getByText('Fill in this field.')).toBeInTheDocument()
+
+		expect(onSubmit).not.toHaveBeenCalled()
+	})
+
 	it('takes `required` and `invalid={false}` as props over the Control', () => {
 		const { container } = renderUI(
 			<Control severity="error">
@@ -785,6 +806,20 @@ describe('FileUpload constraints', () => {
 		])
 
 		expect(onReject).not.toHaveBeenCalled()
+	})
+
+	it('takes one dropped file without `multiple`, also with a higher maxCount', () => {
+		const onAccept = vi.fn()
+
+		const { container } = renderUI(
+			<FileUploadDrop maxCount={2} onAccept={onAccept}>
+				Upload
+			</FileUploadDrop>,
+		)
+
+		dropFiles(container, [fileOfSize('a.txt', 1), fileOfSize('b.txt', 1)])
+
+		expect(onAccept).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ name: 'a.txt' })])
 	})
 })
 
