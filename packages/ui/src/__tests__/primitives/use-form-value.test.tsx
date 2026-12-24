@@ -59,7 +59,7 @@ describe('useFormValue', () => {
 
 		const { result } = renderHook(
 			() => ({
-				bound: useFormValue<number>('amount', {}),
+				bound: useFormValue<number>('amount'),
 				field: useFormField('amount'),
 			}),
 			{ wrapper },
@@ -160,7 +160,7 @@ describe('useFormValue', () => {
 
 		const { result } = renderHook(
 			() => ({
-				bound: useFormValue<number>('amount', {}),
+				bound: useFormValue<number>('amount'),
 				field: useFormField('amount'),
 			}),
 			{ wrapper },
