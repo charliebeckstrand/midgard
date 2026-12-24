@@ -83,7 +83,7 @@ function MatchingRegions({ regionNames }: { regionNames: readonly string[] }) {
  * so an empty pick unsets the field.
  */
 function ShowField({ name }: { name?: string }) {
-	const { value: kinds, setValue: setKinds } = useFormValue<RecordKind[]>(name, {})
+	const { value: kinds, setValue: setKinds } = useFormValue<RecordKind[]>(name)
 
 	return (
 		<Listbox<RecordKind>
@@ -116,14 +116,14 @@ function ShowField({ name }: { name?: string }) {
  * means to stop filtering.
  */
 function CategoriesField({ name }: { name?: string }) {
-	const { value: categories, setValue: setCategories } = useFormValue<PlaceCategory[]>(name, {})
+	const { value: categories, setValue: setCategories } = useFormValue<PlaceCategory[]>(name)
 
 	return <CategoryPicker value={categories ?? []} onValueChange={setCategories} />
 }
 
 /** When the reader visited the places that the map draws, as relative ranges. */
 function VisitedWhenField({ name }: { name?: string }) {
-	const { value: visited, setValue: setVisited } = useFormValue<DatePickerRelativeValue[]>(name, {})
+	const { value: visited, setValue: setVisited } = useFormValue<DatePickerRelativeValue[]>(name)
 
 	return (
 		<DatePicker

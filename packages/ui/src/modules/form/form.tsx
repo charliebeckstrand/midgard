@@ -31,6 +31,12 @@ const messages = defineMessages({
 		defaultMessage: 'Submitting',
 		description: 'Spoken while a form sends its values, after the reader submits it.',
 	},
+	submitFailed: {
+		id: 'ui.form.submitFailed',
+		defaultMessage: 'Submitting did not complete. Try again.',
+		description:
+			'The error of a form whose submit failed for a reason that the form does not know. The server can have saved the values.',
+	},
 })
 
 /**
@@ -148,8 +154,11 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  * stable `values` reference, and the form syncs to each new reference. Each
  * field subscribes to its own part of the state through an external store. A
  * keystroke thus renders only that field again, not the whole tree. A submit
- * waits for `onSubmit`. It shows a returned `{ fieldErrors }`, a returned
- * `{ formError }` (an issue of the whole form), or a thrown error. A token that only goes up tells the submit when a newer reset, an
+ * waits for `onSubmit`. It shows a returned `{ fieldErrors }` or a returned
+ * `{ formError }` (an issue of the whole form). For a handler that throws, it
+ * shows a default message in the language of the reader. The form never shows
+ * the text of the error. The error goes to `onSettled`. An issue that the handler set
+ * before the throw stays in its place. A token that only goes up tells the submit when a newer reset, an
  * unmount, or a hide by `<Activity>` superseded it. A native reset of the `<form>` does not change the
  * inputs: the form cancels it and resets its bound fields. The form acts only
  * on the submit and the reset of its own `<form>`. React sends the events of a
@@ -170,6 +179,11 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  * of the document. In a set of radios, the focus goes to the checked radio,
  * as for Tab. A mounted {@link FormErrorSummary} takes the focus in its
  * place, and an `onInvalidSubmit` that moves the focus wins.
+ *
+ * A control that holds text it cannot read, such as half a date in a
+ * `DateInput`, also refuses the submit. Its field then has the issue of the
+ * control. The issue of a rule wins over it, unless the text left the value of
+ * the field empty and the control shows a message of its own.
  *
  * While a submit runs, the form announces it politely and locks its parts. It
  * locks the Control scope, so each field is read-only and each `Button` is
@@ -213,7 +227,9 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  *
  * The parts of the module act on the state of the form. Put a
  * {@link FormSubmit}, a {@link FormReset}, a {@link FormError}, or a
- * {@link FormErrorSummary} anywhere inside the form.
+ * {@link FormErrorSummary} anywhere inside the form. A {@link FormGuard} asks
+ * before the reader loses unsaved edits, and a {@link FormDraft} keeps them
+ * through a refresh.
  *
  * The store holds the values of the fields. A submit gives `onSubmit` the
  * output of `validate`. For a {@link schemaResolver} map, the output is the
@@ -271,6 +287,7 @@ export function Form<T extends Record<string, unknown>, O = never>({
 		onSettled,
 		onInvalidSubmit,
 		onReset,
+		failureMessage: intl.formatMessage(messages.submitFailed),
 		targets,
 	})
 

@@ -12,6 +12,7 @@ import {
 	hasFieldIssues,
 	invalidFields,
 	isRefused,
+	refuseUnread,
 	settleSubmit,
 	toError,
 	validateSubmit,
@@ -56,6 +57,8 @@ type FormSubmissionOptions<T extends Record<string, unknown>, O> = Pick<
 	countFormError: () => void
 	/** Resets the store only, and leaves an in-flight submit live. */
 	resetForm: (nextDefaults?: Record<string, unknown>) => void
+	/** The issue of the whole form after an `onSubmit` that throws. */
+	failureMessage?: string
 	/** The control ids of the fields. A refused submit focuses the first invalid control by them. */
 	targets?: FormFieldTargets
 }
@@ -65,7 +68,7 @@ type FormSubmissionResult = {
 	handleSubmit: (event: SyntheticEvent<HTMLFormElement>) => Promise<void>
 	/** Discards the in-flight submit, and clears `submitting`. */
 	supersede: () => void
-	/** How many submit attempts have failed: a refused submit, or a handler that returns or sets a field issue or an issue of the whole form. */
+	/** How many submit attempts have failed. A refused submit fails. So does a handler that throws, or that returns or sets a field issue or an issue of the whole form. */
 	failures: number
 }
 
@@ -110,6 +113,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 	onSubmit,
 	onSettled,
 	onInvalidSubmit,
+	failureMessage = '',
 	targets,
 }: FormSubmissionOptions<T, O>): FormSubmissionResult {
 	const [failures, setFailures] = useState(0)
@@ -187,12 +191,20 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 	useEffect(() => supersede, [supersede])
 
 	// Runs `onSubmit` with the output of a submit that passes, and applies its
-	// outcome. `held` is the token of a submit that waited for its checks.
+	// outcome. `submitValues` is the values object that the submit started from,
+	// and `held` the token of a submit that waited for its checks.
 	const runHandler = useCallback(
-		async (submitOutput: SubmitValues<T, O>, held: number | undefined, doc: Document) => {
+		async (
+			submitValues: T,
+			submitOutput: SubmitValues<T, O>,
+			held: number | undefined,
+			doc: Document,
+		) => {
 			// With no handler, the passed validation is the terminal outcome.
 			if (!onSubmit) {
 				release()
+
+				store.settle(submitValues)
 
 				reportSettled({ ok: true, values: submitOutput })
 
@@ -216,19 +228,15 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 
 			const helpers: FormHelpers<T> = {
 				setErrors: (fieldErrors) => {
-					if (tokenRef.current !== token) return
-
-					setErrors(fieldErrors)
-
 					helperFieldErrors = { ...helperFieldErrors, ...fieldErrors }
+
+					if (tokenRef.current === token) setErrors(fieldErrors)
 				},
 				setFormError: (message) => {
-					if (tokenRef.current !== token) return
-
-					setFormError(message)
-
 					// An empty message clears the issue, as it does in the store.
 					helperFormError = message !== null && message !== ''
+
+					if (tokenRef.current === token) setFormError(message)
 				},
 				reset: (nextDefaults) => {
 					if (tokenRef.current !== token) supersede()
@@ -241,10 +249,25 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 				},
 			}
 
-			// A reset, an unmount, a hide, or a newer submit supersedes the submit, and the handler discards its result.
-			const applyOutcome = (raw: unknown) => {
-				if (tokenRef.current !== token) return
+			// Writes the issues of a failed attempt. The write flushes with the end of
+			// the lock, so the focus lands on a control that already shows its error
+			// and is not read-only, as on a refused submit. The later `done` call then
+			// changes nothing.
+			const failAttempt = (write: () => void) => {
+				flushSync(() => {
+					write()
 
+					fail()
+
+					release()
+				})
+
+				focusInvalid(doc, store.getState().errors, targets)
+			}
+
+			// A reset, an unmount, a hide, or a newer submit supersedes the submit, and
+			// the handler then writes nothing to the form.
+			const applyOutcome = (raw: unknown) => {
 				const fieldErrors = extractFieldErrors(raw)
 
 				const formError = extractFormError(raw)
@@ -258,26 +281,28 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 					formError !== null ||
 					hasFieldIssues({ ...helperFieldErrors, ...fieldErrors })
 
+				if (tokenRef.current !== token) {
+					// The save is still good when the form is gone or hidden, so a draft
+					// of these values must go. Other values belong to a later edit.
+					if (!failed && store.getState().values === submitValues) store.settle(submitValues)
+
+					return
+				}
+
 				if (failed) {
-					// The write flushes with the end of the lock, so the focus lands on a
-					// control that already shows its error and is not read-only, as on a
-					// refused submit. The later `done` call then changes nothing.
-					flushSync(() => {
+					failAttempt(() => {
 						if (fieldErrors) setErrors(fieldErrors)
 
 						if (formError !== null) setFormError(formError)
-
-						fail()
-
-						release()
 					})
-
-					focusInvalid(doc, store.getState().errors, targets)
 
 					return
 				}
 
 				if (fieldErrors) setErrors(fieldErrors)
+
+				// Before the report, because `onSettled` can close the form.
+				store.settle(submitValues)
 
 				// The outcome carries the values that `onSubmit` got, not the values
 				// after a reset or a write while the handler waited.
@@ -287,6 +312,15 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			const applyError = (error: unknown) => {
 				if (tokenRef.current !== token) return
 
+				// An issue that the handler set before the throw says more than the
+				// default message, so it stays.
+				const explained = helperFormError || hasFieldIssues(helperFieldErrors)
+
+				failAttempt(() => {
+					if (!explained) setFormError(failureMessage)
+				})
+
+				// Last, so a reset or an issue from `onSettled` wins.
 				reportSettled({ ok: false, error: toError(error) })
 			}
 
@@ -322,6 +356,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			resetForm,
 			supersede,
 			fail,
+			failureMessage,
 			reportSettled,
 			targets,
 		],
@@ -382,9 +417,9 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 				submitValues,
 			)
 
-			const { errors, formError } = validation
+			const { errors, formError } = refuseUnread(validation, targets?.getRefusals())
 
-			const write: FormAction<T> = { type: 'submit-validate', ...validation }
+			const write: FormAction<T> = { type: 'submit-validate', ...validation, formError }
 
 			if (isRefused(errors, formError)) {
 				refuse(errors, formError, write)
@@ -413,7 +448,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			// A submit that passes has an output: the values, or the output of a schema.
 			const submitOutput = runFormOutput(validate, submitValues) as SubmitValues<T, O>
 
-			await runHandler(submitOutput, waited?.held, doc)
+			await runHandler(submitValues, submitOutput, waited?.held, doc)
 		},
 		[
 			store,

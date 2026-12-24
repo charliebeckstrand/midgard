@@ -29,7 +29,7 @@ export type FormStateValue = {
 	submitting: boolean
 	/**
 	 * The issue of the whole form, which is about no one field, or `null`. A
-	 * `{ formError }` return of `onSubmit`, `setFormError`, and the rule of the
+	 * `{ formError }` return of `onSubmit`, an `onSubmit` that throws, `setFormError`, and the rule of the
 	 * whole form of `schemaResolver` set it. The next submit and a reset clear it.
 	 */
 	formError: string | null
@@ -94,11 +94,71 @@ export type FormStore = {
 	subscribeField: (name: string, listener: () => void) => () => void
 	getState: () => FormStateValue
 	getServerState: () => FormStateValue
+	/**
+	 * Whether the form holds edits that a leave loses: a field differs from its
+	 * baseline, and no {@link FormStore.settle} call named the current values.
+	 */
+	isUnsaved: () => boolean
+	/**
+	 * Marks `values` as values that need no protection: a submit saved them, or
+	 * the reader discarded them. Each write of a field gives a new values object,
+	 * so the next edit is unsaved again. The call takes effect at once, because
+	 * the form can unmount in the commit that follows it.
+	 */
+	settle: (values: FormStateValue['values']) => void
+	/**
+	 * Marks a field whose value must not go to storage, such as a password. The
+	 * mark stays after the control unmounts, because the form keeps the value.
+	 */
+	markPrivate: (name: string) => void
+	/** Whether {@link FormStore.markPrivate} marked the field, or a field in a row of the list `name`. */
+	isPrivate: (name: string) => boolean
 }
 
 const [FormStoreContext, useFormStoreContext] = createContext<FormStore | undefined>('FormStore', {
 	default: undefined,
 })
+
+/**
+ * Returns the store of the enclosing form, or `undefined` outside a `Form`. A
+ * part reads it to act on the state outside a render, such as in a listener.
+ *
+ * @internal
+ */
+export function useFormStoreHandle(): FormStore | undefined {
+	return useFormStoreContext()
+}
+
+/**
+ * Subscribes to whether the enclosing form holds edits that a leave loses
+ * ({@link FormStore.isUnsaved}).
+ *
+ * @returns `false` outside a `Form` and on the server.
+ * @internal
+ */
+export function useFormUnsaved(): boolean {
+	const store = useFormStoreContext()
+
+	return useSyncExternalStore(
+		store?.subscribe ?? noopSubscribe,
+		() => store?.isUnsaved() ?? false,
+		() => false,
+	)
+}
+
+/**
+ * Marks a field of the enclosing form as private while `name` is set, so
+ * `FormDraft` never stores its value ({@link FormStore.markPrivate}).
+ *
+ * @internal
+ */
+export function useFormPrivateField(name: string | undefined): void {
+	const store = useFormStoreContext()
+
+	useEffect(() => {
+		if (name) store?.markPrivate(name)
+	}, [store, name])
+}
 
 const formActions = createContext<FormActions | undefined>('FormActions', { default: undefined })
 
@@ -137,8 +197,8 @@ const [FormFailureContext, useFormFailureContext] = createContext<number>('FormF
 
 /**
  * Returns how many submit attempts of the enclosing form have failed. A
- * refused submit fails. So does a handler that returns or sets a field issue or
- * an issue of the whole form.
+ * refused submit fails. So does a handler that throws, or that returns or sets a
+ * field issue or an issue of the whole form.
  *
  * @returns The failure count, or `0` outside a `Form`.
  * @remarks The count goes up for each failure, and a reset does not set it back.
@@ -544,6 +604,26 @@ export function useFormFieldTargets(): Readonly<Record<string, FormFieldTarget>>
 		targets?.subscribe ?? noopSubscribe,
 		() => targets?.getSnapshot() ?? NO_TARGETS,
 		() => NO_TARGETS,
+	)
+}
+
+/**
+ * The issue that the control of a field shows itself, because it cannot read
+ * its text. A form-bound `Message` does not repeat it.
+ *
+ * @internal
+ */
+export function useFormFieldShownIssue(name: string | undefined): string | undefined {
+	const targets = useFormFieldTargetsContext()
+
+	return useSyncExternalStore(
+		targets?.subscribe ?? noopSubscribe,
+		() => {
+			const refusal = name === undefined ? undefined : targets?.getRefusals()[name]
+
+			return refusal?.shown ? refusal.issue : undefined
+		},
+		() => undefined,
 	)
 }
 

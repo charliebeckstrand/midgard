@@ -39,6 +39,8 @@ export type TripValues = {
 	 */
 	location?: AddressSuggestion
 	name: string
+	/** The name that the last pick of a match wrote (`useNameFill`). No control shows it, and the record does not hold it. */
+	filledName?: string
 	/** The first and the last day of the trip. */
 	days?: [Date, Date]
 	/** The photos of the trip, in their order, as the photos of a visit are. */

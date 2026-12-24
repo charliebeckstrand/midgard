@@ -12,6 +12,23 @@ export type FormFieldTarget = {
 }
 
 /**
+ * The refusal of one control: it holds text that it cannot read as a value,
+ * such as half a date.
+ *
+ * @internal
+ */
+export type FormFieldRefusal = {
+	/** The name of the field. */
+	name: string
+	/** The issue that the form shows for the field. */
+	issue: string
+	/** Whether the control shows the issue itself, so a form-bound `Message` does not repeat it. */
+	shown: boolean
+	/** Whether the value of the field is empty in place of the text. A rule then cannot judge the text. */
+	dropped: boolean
+}
+
+/**
  * The control ids and the labels of the fields of one form, by field name. A
  * control that binds a field registers the id of its control, and so does a
  * form-bound `Message`. A field `Label` registers its text by the id of its
@@ -27,6 +44,21 @@ export type FormFieldTargets = {
 	register: (name: string, id: string) => () => void
 	/** Registers the label text of a control by its id, and returns the function that removes it. */
 	registerLabel: (id: string, label: string) => () => void
+	/**
+	 * Sets the refusal of one control by an id of the control, or ends it with
+	 * `undefined`. The form refuses a submit while a control has a refusal.
+	 */
+	setRefusal: (control: string, refusal: FormFieldRefusal | undefined) => void
+	/**
+	 * Holds the refusal of a control whose effects stopped, because an
+	 * `<Activity>` hides it or it unmounts. The refusal stays until
+	 * `endHeldRefusals` ends it, or the control sets it again.
+	 */
+	holdRefusal: (control: string) => void
+	/** Ends each held refusal that `ends` accepts. A live control ends its own. */
+	endHeldRefusals: (ends: (control: string, refusal: FormFieldRefusal) => boolean) => void
+	/** The refusals by field name. A new object on each change. */
+	getRefusals: () => Readonly<Record<string, FormFieldRefusal>>
 	/**
 	 * Registers a mounted `FormErrorSummary`, and returns the function that
 	 * removes it. A summary takes the focus after a failed submit, so the form
@@ -87,6 +119,12 @@ export function createFormFieldTargets(): FormFieldTargets {
 
 	let targets: Readonly<Record<string, FormFieldTarget>> = {}
 
+	const refusing = new Map<string, FormFieldRefusal>()
+
+	const held = new Set<string>()
+
+	let refusals: Readonly<Record<string, FormFieldRefusal>> = {}
+
 	const { subscribe, emit } = createEmitter()
 
 	// The count of mounted summaries. A count, so the end of one does not hide another.
@@ -123,6 +161,13 @@ export function createFormFieldTargets(): FormFieldTargets {
 		emit()
 	}
 
+	/** Writes the snapshot of the refusals, and emits. */
+	function publishRefusals() {
+		refusals = Object.fromEntries([...refusing.values()].map((entry) => [entry.name, entry]))
+
+		emit()
+	}
+
 	/** The names whose registered control id is `id`. */
 	function findNames(id: string): string[] {
 		return [...ids.keys()].filter((name) => ids.get(name) === id)
@@ -140,6 +185,35 @@ export function createFormFieldTargets(): FormFieldTargets {
 				if (ids.remove(name, id)) publish([name])
 			}
 		},
+		setRefusal: (control, refusal) => {
+			held.delete(control)
+
+			if (refusal) refusing.set(control, refusal)
+			else if (!refusing.delete(control)) return
+
+			publishRefusals()
+		},
+		holdRefusal: (control) => {
+			if (refusing.has(control)) held.add(control)
+		},
+		endHeldRefusals: (ends) => {
+			let ended = false
+
+			for (const control of held) {
+				const refusal = refusing.get(control)
+
+				if (!refusal || !ends(control, refusal)) continue
+
+				held.delete(control)
+
+				refusing.delete(control)
+
+				ended = true
+			}
+
+			if (ended) publishRefusals()
+		},
+		getRefusals: () => refusals,
 		registerSummary: () => {
 			summaries += 1
 

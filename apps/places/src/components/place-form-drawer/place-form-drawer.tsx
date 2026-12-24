@@ -7,7 +7,7 @@ import { Rating } from 'ui/rating'
 import { ColumnsItem } from 'ui/structure/columns'
 import type { PlaceDraft, Trip } from '../../types'
 import { FormDrawer } from './form-drawer'
-import { LOCATE_TIMEOUT_MS, locatePlace } from './location-form'
+import { ADDRESS_NOT_FOUND, createLocator, locationChecks } from './location-form'
 import { PlaceAddressField } from './place-address-field'
 import { PlaceCategoryField } from './place-category-field'
 import type { PlaceFormTarget, PlaceValues } from './place-form'
@@ -27,6 +27,8 @@ export type PlaceFormDrawerProps = {
 	 * which fields show, and names the panel.
 	 */
 	target: PlaceFormTarget | null
+	/** The id of the signed-in user, which keeps the drafts of two users apart. */
+	userId: string
 	onOpenChange: (open: boolean) => void
 	/**
 	 * Writes the place, with the visit of the form in it where the target is a
@@ -37,6 +39,12 @@ export type PlaceFormDrawerProps = {
 	/** The trips of the reader, which the Trip field of a visit picks from. */
 	trips: readonly Trip[]
 }
+
+/** Finds the position of a place, for the check of its address and for the save. */
+const locate = createLocator(placeSearch)
+
+/** The check of the typed address. A visit keeps the match of its place, so its form asks nothing. */
+const ADDRESS_CHECKS = locationChecks(locate)
 
 /**
  * What the panel calls itself and what its submit button says for a target, and
@@ -75,13 +83,20 @@ function targetKey(target: PlaceFormTarget): string {
  * The search field resolves a business name to its address and position, so a
  * place usually reaches the map with no coordinates to type. See
  * {@link PlaceSearchField} for what one pick fills in. For a place that the
- * search does not find, the reader types the address, and a submit finds the
+ * search does not find, the reader types the address. The form asks the
+ * geocoder for it when the reader leaves the field, and a submit finds the
  * position from it. Where the geocoder does not find the address either, the
  * reader types the latitude and the longitude in the search.
  *
  * The Trip field shows among the visit fields while the reader has a trip.
  */
-export function PlaceFormDrawer({ target, onOpenChange, onSubmit, trips }: PlaceFormDrawerProps) {
+export function PlaceFormDrawer({
+	target,
+	userId,
+	onOpenChange,
+	onSubmit,
+	trips,
+}: PlaceFormDrawerProps) {
 	// The target of the last open, so that the fields stay while the drawer
 	// slides out after a close clears the target.
 	const seed = useHeldOnClose(target, target !== null) ?? { kind: 'place', place: null }
@@ -113,8 +128,10 @@ export function PlaceFormDrawer({ target, onOpenChange, onSubmit, trips }: Place
 			// Whether today is known is in the key. A form that the address opens
 			// thus takes the day of the reader after hydration (`useToday` of ui).
 			formKey={`${targetKey(seed)}:${today === null ? 'pending' : 'known'}`}
+			draft={`${userId}:${targetKey(seed)}`}
 			defaultValues={defaultValues}
 			validate={placeValidators(trips)}
+			checks={ADDRESS_CHECKS}
 			onSubmit={async (values) => {
 				if (seed.kind === 'visit') {
 					await onSubmit(
@@ -124,19 +141,10 @@ export function PlaceFormDrawer({ target, onOpenChange, onSubmit, trips }: Place
 					return undefined
 				}
 
-				const located = await locatePlace(
-					values,
-					placeSearch,
-					AbortSignal.timeout(LOCATE_TIMEOUT_MS),
-				)
+				const located = await locate(values)
 
 				if (located === null) {
-					return {
-						fieldErrors: {
-							address:
-								'That address was not found. Check it, search for the place, or input its coordinates.',
-						},
-					}
+					return { fieldErrors: { address: ADDRESS_NOT_FOUND } }
 				}
 
 				await onSubmit(

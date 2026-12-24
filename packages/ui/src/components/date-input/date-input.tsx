@@ -25,6 +25,7 @@ import { Icon } from '../icon'
 import type { InputProps } from '../input'
 import { Input } from '../input'
 import type { ClearableOptions } from '../input/input-clearable'
+import { useDateInputNameContext } from './context'
 import { dateInputMessages } from './date-input-messages'
 import type { DateInputFormat } from './date-input-utilities'
 import {
@@ -154,6 +155,9 @@ export type DateInputProps = Omit<
  * day that it leaves with one digit gets its zero when the entry closes.
  * An ISO date, such as `2026-01-05`, that a paste or an autofill puts in place of
  * the whole text reads as that date in each `format`.
+ * A `Form` refuses a submit while the bound field marks its own text invalid,
+ * and gives the field the issue of the text. With `invalidMessage={false}`, the
+ * issue of a rule of the form wins.
  * Enter commits or renormalizes the current entry, as a blur does. The focus
  * stays in the input, and Enter still submits an enclosing form.
  * A blur of the window, such as a change of the browser tab, keeps the entry open.
@@ -198,7 +202,7 @@ export function DateInput({
 
 	// Field order follows the ambient locale unless the caller pins it, so the
 	// masked field agrees with the Calendar it pairs with inside a DatePicker.
-	const { format, invalidMessage } = resolveDateInputFormat(
+	const { format, invalidMessage, defaultMessage } = resolveDateInputFormat(
 		intl,
 		formatProp,
 		ambient.locale,
@@ -232,11 +236,36 @@ export function DateInput({
 
 	const labelled = useControlLabelRef(intl.formatMessage(dateInputMessages.name), ref, ariaLabel)
 
+	const typedMessage = resolveInvalidMessage(
+		intl,
+		text,
+		format,
+		invalidMessage,
+		min,
+		max,
+		isDayDisabled,
+	)
+
+	// The rule of Input for its clear button. Any text counts, also a partial
+	// entry that has no complete `Date` yet. The lock of the Input comes from
+	// `useControlProps`, so a locked scope, such as a Form that submits, counts.
+	const control = useControlProps({ autoComplete, disabled, readOnly })
+
+	const locked = control.disabled || control.readOnly
+
+	const pickerName = useDateInputNameContext()
+
 	const verdict = useControlTypedVerdict({
 		describedBy: ariaDescribedBy,
 		// Resolved eagerly though only an invalid verdict shows it: gating it buys
 		// one skipped parse of a ≤10-character text.
-		message: resolveInvalidMessage(intl, text, format, invalidMessage, min, max, isDayDisabled),
+		message: typedMessage,
+		unread: {
+			name: name ?? pickerName,
+			issue: typeof typedMessage === 'string' ? typedMessage : defaultMessage,
+			dropped: true,
+			disabled: control.disabled,
+		},
 		reportCleared: () => {
 			onValidityChange?.({ isValid: date !== undefined, isPotentiallyValid: true })
 		},
@@ -279,13 +308,6 @@ export function DateInput({
 	const joinedRef = useComposedRefs(resetRef, labelled.ref)
 
 	const { ref: setRefs, setCaret } = usePendingCaret(joinedRef)
-
-	// The rule of Input for its clear button. Any text counts, also a partial
-	// entry that has no complete `Date` yet. The lock of the Input comes from
-	// `useControlProps`, so a locked scope, such as a Form that submits, counts.
-	const control = useControlProps({ autoComplete, disabled, readOnly })
-
-	const locked = control.disabled || control.readOnly
 
 	const clear = resolveOption(clearable, { label: intl.formatMessage(dateInputMessages.clear) })
 

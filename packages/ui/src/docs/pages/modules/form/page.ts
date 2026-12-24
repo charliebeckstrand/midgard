@@ -16,6 +16,8 @@ export default {
 			controls: { fail: { label: 'Simulate a server error', start: false } },
 		},
 		'unsaved-changes',
+		'guard',
+		'draft',
 		'controlled-values',
 	],
 } satisfies PageSource

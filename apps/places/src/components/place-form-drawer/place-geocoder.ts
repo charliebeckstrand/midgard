@@ -12,8 +12,8 @@ export const placeGeocoder = createPhotonProvider({ limit: 8 })
 
 /**
  * The geocoder of a place's form, which also takes coordinates. The search field
- * asks it for matches, and a submit asks it for the position of an address that
- * the reader typed.
+ * asks it for matches. The check of the address and a submit ask it for the
+ * position of an address that the reader typed.
  */
 export const placeSearch = withPositions(placeGeocoder)
 

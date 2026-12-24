@@ -1,16 +1,38 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useEffect, useEffectEvent, useId, useState } from 'react'
+import {
+	useEffect,
+	useEffectEvent,
+	useId,
+	useInsertionEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from 'react'
 import { useAriaIds } from '../../hooks/use-aria-ids'
 import { Message } from '../fieldset'
-import { useControl } from './context'
+import { useControl, useControlTargets } from './context'
 
 type ControlTypedVerdictOptions = {
 	/** The `aria-describedby` of the caller. The ids of the caller come first. */
 	describedBy: string | undefined
 	/** The text of the built-in Message. A falsy value shows no Message. */
 	message: ReactNode
+	/**
+	 * The form field whose value the typed text gives, and the issue that the
+	 * form shows for it. While the field refuses its text, the form refuses a
+	 * submit. Leave it out for a refused addition, which leaves a good value.
+	 * `dropped` tells that the value of the field is empty in place of the text. A
+	 * disabled field takes no edit, so it does not refuse.
+	 */
+	unread?: {
+		name: string | undefined
+		issue: string
+		dropped: boolean
+		disabled: boolean | undefined
+	}
 	/** Reports the verdict that a {@link ControlTypedVerdict.clear} leaves behind. Runs in an effect. A field that does not call `clear` can omit it. */
 	reportCleared?: () => void
 }
@@ -45,6 +67,7 @@ type ControlTypedVerdict = {
 export function useControlTypedVerdict({
 	describedBy,
 	message,
+	unread,
 	reportCleared,
 }: ControlTypedVerdictOptions): ControlTypedVerdict {
 	const control = useControl()
@@ -63,6 +86,8 @@ export function useControlTypedVerdict({
 
 	const messageId = useId()
 
+	useRefusal(messageId, invalid ? unread : undefined, shown)
+
 	const ids = useAriaIds(describedBy, shown && control === undefined ? messageId : undefined)
 
 	return {
@@ -80,4 +105,58 @@ export function useControlTypedVerdict({
 			</Message>
 		) : null,
 	}
+}
+
+/**
+ * Tells the form that the control `id` cannot read its text.
+ *
+ * @remarks A hidden `<Activity>`, such as the closed panel of a tab, runs the
+ * cleanup of a layout effect, but the field keeps its text. Thus that cleanup
+ * only holds the refusal. An insertion effect also runs in a hidden tree, so it
+ * ends a held refusal when the field unmounts or becomes disabled, and sets it
+ * again when a hidden field is enabled again. It must not set state, so each
+ * change waits for a microtask.
+ */
+function useRefusal(
+	id: string,
+	unread: ControlTypedVerdictOptions['unread'],
+	shown: boolean,
+): void {
+	const targets = useControlTargets()
+
+	const { name, issue = '', dropped = false, disabled } = unread ?? {}
+
+	const refusal = useMemo(
+		() => (name && !disabled ? { name, issue, shown, dropped } : undefined),
+		[name, issue, shown, dropped, disabled],
+	)
+
+	// Whether the layout effect is live, thus whether the field is not hidden.
+	const live = useRef(false)
+
+	useLayoutEffect(() => {
+		live.current = true
+
+		targets?.setRefusal(id, refusal)
+
+		return () => {
+			live.current = false
+
+			targets?.holdRefusal(id)
+		}
+	}, [targets, id, refusal])
+
+	useInsertionEffect(() => {
+		if (!refusal) return
+
+		queueMicrotask(() => {
+			if (live.current) return
+
+			targets?.setRefusal(id, refusal)
+
+			targets?.holdRefusal(id)
+		})
+
+		return () => queueMicrotask(() => targets?.endHeldRefusals((control) => control === id))
+	}, [targets, id, refusal])
 }

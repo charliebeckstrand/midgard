@@ -81,8 +81,7 @@ function findBreaks(line: SVGLineElement | null): [number, number][] {
 }
 
 /**
- * The animated rule wraps its lines in a motion group; the mock surfaces its
- * value-axis enter offset as `data-initial-x` / `data-initial-y`. Absent under a
+ * The motion group that an animated rule wraps its lines in. Absent under a
  * static chart, where the lines sit directly in the rule group.
  */
 function riseWrapper(container: HTMLElement): SVGGElement | null {
@@ -542,8 +541,7 @@ describe('reference lines', () => {
 	})
 
 	it('draws two lines at one value on two axes, with no duplicate React key', () => {
-		const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-
+		// The console guard fails the case on the message of React for a repeated key.
 		const { container } = renderUI(
 			<LineChart
 				aria-label="Dual"
@@ -561,12 +559,6 @@ describe('reference lines', () => {
 		)
 
 		expect(allBySlot(container, 'chart-reference-line')).toHaveLength(2)
-
-		const duplicate = error.mock.calls.some((call) =>
-			String(call[0]).includes('Encountered two children with the same key'),
-		)
-
-		expect(duplicate).toBe(false)
 	})
 
 	it('leaves the rule static without animate, no motion wrapper', () => {

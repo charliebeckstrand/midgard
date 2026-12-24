@@ -73,7 +73,7 @@ function stopProvider(saved: readonly SavedMatch[]): AddressProvider {
 export function TripStopsField({ places }: { places: readonly Place[] }) {
 	const { rows, append, remove } = useFormList<StopRow>('stops')
 
-	const { value: days } = useFormValue<[Date, Date]>('days', {})
+	const { value: days } = useFormValue<[Date, Date]>('days')
 
 	const id = useId()
 

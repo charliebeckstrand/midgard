@@ -7,6 +7,7 @@ import { useIntl } from '../../primitives/intl/context'
 import { formatIntlDatePattern } from '../../primitives/intl/intl-date-pattern'
 import { isWindowBlur } from '../../utilities/is-window-blur'
 import type { FieldValidity } from '../control/types'
+import { useControlProps } from '../control/use-control-props'
 import { useControlTypedVerdict } from '../control/use-control-typed-verdict'
 import type { InputProps } from '../input'
 import { Input } from '../input'
@@ -102,7 +103,8 @@ export type CreditCardInputExpiryProps = Omit<
  * `invalidMessage`, when a complete entry can't be valid (a bad month or a past
  * date). It does the same when blur leaves a partial entry behind, but not on a
  * blur of the window, such as a change of the browser tab. A value from
- * outside, such as a form reset, clears that mark. Sets `autoComplete="cc-exp"`
+ * outside, such as a form reset, clears that mark. An entry with the mark makes
+ * the enclosing `Form` refuse a submit. Sets `autoComplete="cc-exp"`
  * and defaults an "Expiration date" aria-label, in the language of the reader,
  * yielding to a Field `<Label>` or a native `<label>`.
  *
@@ -125,17 +127,25 @@ export function CreditCardInputExpiry({
 }: CreditCardInputExpiryProps) {
 	const intl = useIntl()
 
+	const defaultMessage = intl.formatMessage(invalidExpiryMessage, {
+		format: formatIntlDatePattern(intl, EXPIRY_PATTERN),
+	})
+
 	// Only an absent message takes the default; `null`/`false` suppress it.
-	const invalidMessage =
-		invalidMessageProp === undefined
-			? intl.formatMessage(invalidExpiryMessage, {
-					format: formatIntlDatePattern(intl, EXPIRY_PATTERN),
-				})
-			: invalidMessageProp
+	const invalidMessage = invalidMessageProp === undefined ? defaultMessage : invalidMessageProp
+
+	const control = useControlProps({ disabled: props.disabled })
 
 	const verdict = useControlTypedVerdict({
 		describedBy: ariaDescribedBy,
 		message: invalidMessage,
+		unread: {
+			name,
+			issue: typeof invalidMessage === 'string' ? invalidMessage : defaultMessage,
+			// The field holds the text itself, so a rule can judge it.
+			dropped: false,
+			disabled: control.disabled,
+		},
 		// Runs after the render, so it reads the value that cleared the verdict.
 		reportCleared: () => {
 			onValidityChange?.(validateCardExpiry(maskedValue))

@@ -1086,6 +1086,7 @@ export function PlacesApp({
 				<PlaceFormDrawer
 					key={formKey}
 					target={formTarget}
+					userId={user.id}
 					trips={trips}
 					onOpenChange={closeForms}
 					onSubmit={(draft) => {
@@ -1102,6 +1103,7 @@ export function PlacesApp({
 				<TripFormDrawer
 					key={tripKey}
 					target={tripTarget}
+					userId={user.id}
 					places={places}
 					onOpenChange={closeForms}
 					onSubmit={(draft, stops) => {

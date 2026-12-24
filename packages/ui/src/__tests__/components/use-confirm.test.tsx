@@ -51,6 +51,48 @@ describe('useConfirm', () => {
 		expect(() => renderUI(<Probe />)).toThrow('useConfirm must be used within a UIProvider')
 	})
 
+	it('closes the question when its signal aborts, and answers false', async () => {
+		const { ask } = setup()
+
+		const controller = new AbortController()
+
+		const { answer } = await ask({ title: 'Delete?', signal: controller.signal })
+
+		act(() => controller.abort())
+
+		await expect(answer).resolves.toBe(false)
+
+		await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+	})
+
+	it('shows no question for a signal that is aborted', async () => {
+		const { held } = setup()
+
+		let answer: Promise<boolean> | undefined
+
+		act(() => {
+			answer = held.confirm?.({ title: 'Delete?', signal: AbortSignal.abort() })
+		})
+
+		await expect(answer).resolves.toBe(false)
+
+		expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+	})
+
+	it('keeps a new question when the signal of the old one aborts', async () => {
+		const { ask } = setup()
+
+		const controller = new AbortController()
+
+		await ask({ title: 'First?', signal: controller.signal })
+
+		await ask({ title: 'Second?' })
+
+		act(() => controller.abort())
+
+		expect(screen.getByText('Second?')).toBeInTheDocument()
+	})
+
 	it('rejects the question when the dialog does not load', async () => {
 		// The setup loads the dialog before each file, so the case stands in for a
 		// page that has not loaded it, and for a load that fails, as when the
