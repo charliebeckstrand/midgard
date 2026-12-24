@@ -8,7 +8,7 @@ import { TripStopsField } from '../../components/place-form-drawer/trip-stops-fi
 import { place } from '../fixtures'
 
 vi.mock('../../components/place-form-drawer/place-geocoder', () => ({
-	placeGeocoder: async () => [],
+	placeGeocoder: async () => [{ id: 'g1', label: 'Pier 4', latitude: 3, longitude: 4 }],
 }))
 
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
@@ -34,9 +34,63 @@ describe('TripStopsField', () => {
 
 		expect(screen.getAllByText('Day is required.')).toHaveLength(2)
 
-		press('Remove place 1')
+		// The focus stays in the rows after a row goes, and then goes to Add place.
+		act(() => screen.getByRole('button', { name: 'Remove place 1' }).focus())
+
+		await act(async () => press('Remove place 1'))
 
 		expect(screen.getAllByText('Day is required.')).toHaveLength(1)
+
+		expect(screen.getByRole('button', { name: 'Remove place 1' })).toHaveFocus()
+
+		await act(async () => press('Remove place 1'))
+
+		expect(screen.getByRole('button', { name: 'Add place' })).toHaveFocus()
+	})
+
+	it('starts a row on the first day, and asks for the category of a new place', async () => {
+		const onSubmit = vi.fn()
+
+		const day = new Date(2026, 8, 25)
+
+		render(
+			<Form<TripValues>
+				defaultValues={{ ...tripValues({ trip: null }), days: [day, new Date(2026, 8, 27)] }}
+				validate={{ stops: tripValidators.stops }}
+				onSubmit={onSubmit}
+			>
+				<TripStopsField places={[]} />
+				<button type="submit">Save</button>
+			</Form>,
+		)
+
+		press('Add place')
+
+		const search = screen.getByRole('combobox', { name: 'Place 1' })
+
+		fireEvent.focus(search)
+
+		fireEvent.change(search, { target: { value: 'pier' } })
+
+		fireEvent.click(await screen.findByRole('option', { name: /Pier 4/ }))
+
+		await act(async () => press('Save'))
+
+		expect(screen.getByText('Category is required.')).toBeVisible()
+
+		expect(onSubmit).not.toHaveBeenCalled()
+
+		fireEvent.click(screen.getByRole('combobox', { name: 'Category of place 1' }))
+
+		fireEvent.click(await screen.findByRole('option', { name: 'Food' }))
+
+		await act(async () => press('Save'))
+
+		expect(onSubmit.mock.calls[0]?.[0].stops[0]).toMatchObject({
+			category: 'food',
+			match: { label: 'Pier 4' },
+			day,
+		})
 	})
 
 	it('visits a saved place that the reader selects, and asks for no category', async () => {
