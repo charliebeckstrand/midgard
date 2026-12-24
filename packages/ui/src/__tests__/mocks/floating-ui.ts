@@ -1,15 +1,8 @@
 import type { FocusEvent, ReactNode, RefObject } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { vi } from 'vitest'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { noop } from '../../utilities/noop'
-
-// Passed through unmocked: ref merging is pure React wiring with no floating
-// engine behind it, so the real hook keeps its genuine semantics (memoized on
-// the ref list, React 19 cleanup refs, `null` when every ref is absent).
-const { useMergeRefs } =
-	await vi.importActual<typeof import('@floating-ui/react')>('@floating-ui/react')
 
 const identity = <T>(x: T) => x
 
@@ -291,7 +284,6 @@ const floatingUIMock = {
 					},
 				},
 	useHover: (): MockInteraction => ({}),
-	useMergeRefs,
 	useFloatingRootContext: useMockContext,
 	useFloating: useMockFloating,
 	useInteractions: (interactions: MockInteraction[] = []) => ({
