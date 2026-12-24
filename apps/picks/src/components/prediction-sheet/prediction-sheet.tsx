@@ -6,7 +6,7 @@ import { Button } from 'ui/button'
 import { useConfirm } from 'ui/confirm'
 import { cn } from 'ui/core'
 import type { SubmitResult } from 'ui/modules/form'
-import { Form, FormError } from 'ui/modules/form'
+import { Form, FormError, FormSubmit } from 'ui/modules/form'
 import { Sheet, SheetBody, SheetFooter, SheetHeader, SheetPanel, SheetTitle } from 'ui/sheet'
 import { Columns } from 'ui/structure/columns'
 import { Flex } from 'ui/structure/flex'
@@ -136,9 +136,7 @@ function PredictionForm({
 						Cancel
 					</Button>
 
-					<Button type="submit" color={editing ? 'blue' : undefined}>
-						{action}
-					</Button>
+					<FormSubmit color={editing ? 'blue' : undefined}>{action}</FormSubmit>
 				</Flex>
 			</SheetFooter>
 		</Form>
