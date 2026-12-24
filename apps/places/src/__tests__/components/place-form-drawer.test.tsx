@@ -1,0 +1,108 @@
+// @vitest-environment jsdom
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import type { AddressProvider, AddressSuggestion } from 'ui/address-input'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { PlaceFormDrawer } from '../../components/place-form-drawer'
+import { ADDRESS_NOT_FOUND } from '../../components/place-form-drawer/location-form'
+import type { PlaceFormTarget } from '../../components/place-form-drawer/place-form'
+import { place, visitWith } from '../fixtures'
+
+const { geocode } = vi.hoisted(() => ({ geocode: vi.fn<AddressProvider>() }))
+
+vi.mock('../../components/place-form-drawer/place-geocoder', async (original) => ({
+	...(await original<object>()),
+	placeSearch: geocode,
+}))
+
+const HOUSE: AddressSuggestion = {
+	id: 'W1:house',
+	label: '16020 SW Tualatin-Sherwood Rd',
+	address: { street: '16020 SW Tualatin-Sherwood Rd', city: 'Sherwood' },
+	latitude: 45.36,
+	longitude: -122.84,
+}
+
+/** Renders the drawer that is open on `target`. */
+function renderDrawer(target: PlaceFormTarget) {
+	const onSubmit = vi.fn(async () => undefined)
+
+	render(<PlaceFormDrawer target={target} onOpenChange={vi.fn()} onSubmit={onSubmit} trips={[]} />)
+
+	return { onSubmit }
+}
+
+/** Types an address and leaves the field. */
+async function leaveWith(text: string) {
+	const address = screen.getByLabelText('Address')
+
+	await act(async () => {
+		fireEvent.focus(address)
+
+		fireEvent.change(address, { target: { value: text } })
+
+		fireEvent.blur(address)
+	})
+}
+
+/** Presses the submit button. */
+async function save(name: string) {
+	await act(async () => {
+		fireEvent.click(screen.getByRole('button', { name }))
+	})
+}
+
+describe('PlaceFormDrawer', () => {
+	beforeEach(() => {
+		geocode.mockReset().mockResolvedValue([])
+	})
+
+	it('says that a typed address was not found when the reader leaves the field', async () => {
+		renderDrawer({ kind: 'place', place: null })
+
+		await leaveWith(' 1 Nowhere St ')
+
+		expect(geocode).toHaveBeenCalledExactlyOnceWith('1 Nowhere St', {
+			signal: expect.any(AbortSignal),
+		})
+
+		expect(screen.getByText(ADDRESS_NOT_FOUND)).toBeInTheDocument()
+	})
+
+	it('says nothing of an address that the geocoder finds', async () => {
+		geocode.mockResolvedValue([HOUSE])
+
+		renderDrawer({ kind: 'place', place: null })
+
+		await leaveWith('16020 SW Tualatin-Sherwood Rd')
+
+		expect(geocode).toHaveBeenCalledOnce()
+
+		expect(screen.queryByText(ADDRESS_NOT_FOUND)).toBeNull()
+	})
+
+	it('saves an edit of a stored place with no question to the geocoder', async () => {
+		const { onSubmit } = renderDrawer({ kind: 'place', place: place('p1') })
+
+		await save('Save changes')
+
+		expect(onSubmit).toHaveBeenCalledOnce()
+
+		expect(geocode).not.toHaveBeenCalled()
+	})
+
+	it('saves a visit with no question to the geocoder', async () => {
+		const visit = visitWith('v1', [])
+
+		const { onSubmit } = renderDrawer({
+			kind: 'visit',
+			place: place('p1', { visits: [visit] }),
+			visit,
+		})
+
+		await save('Save visit')
+
+		expect(onSubmit).toHaveBeenCalledOnce()
+
+		expect(geocode).not.toHaveBeenCalled()
+	})
+})

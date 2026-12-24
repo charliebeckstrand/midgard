@@ -1,6 +1,10 @@
 import type { AddressProvider, AddressSuggestion } from 'ui/address-input'
 import { describe, expect, it, vi } from 'vitest'
-import { locatePlace } from '../../components/place-form-drawer/location-form'
+import {
+	ADDRESS_NOT_FOUND,
+	locatePlace,
+	locationChecks,
+} from '../../components/place-form-drawer/location-form'
 import { positionMatch } from '../../components/place-form-drawer/place-coordinates'
 import type { PlaceValues } from '../../components/place-form-drawer/place-form'
 import {
@@ -240,6 +244,31 @@ describe('locatePlace', () => {
 		await expect(
 			locatePlace(typed({ place: coordinates }), geocode, signal),
 		).resolves.toMatchObject({ latitude: 45.5, longitude: -122.5 })
+	})
+})
+
+describe('locationChecks', () => {
+	it.each([
+		['the typed address without its spaces', { address: ' 1 Main St ' }, '1 Main St'],
+		['nothing while a match gives the position', { place: sherwood }, undefined],
+		['nothing while coordinates give the position', { place: coordinates }, undefined],
+	])('asks about %s', (_name, fields, about) => {
+		const values = typed(fields)
+
+		expect(locationChecks(vi.fn()).address.about(values.address, values)).toBe(about)
+	})
+
+	it('gives an issue only for an address that the geocoder does not find', async () => {
+		const geocode = vi
+			.fn<AddressProvider>()
+			.mockResolvedValueOnce([])
+			.mockResolvedValueOnce([sherwood])
+
+		const { ask } = locationChecks(geocode).address
+
+		await expect(ask('1 Nowhere St', signal)).resolves.toBe(ADDRESS_NOT_FOUND)
+
+		await expect(ask('16020 SW Tualatin', signal)).resolves.toBeUndefined()
 	})
 })
 

@@ -45,6 +45,8 @@ export type FormDrawerProps<V extends Record<string, unknown>> = {
 	formKey: string
 	defaultValues: V
 	validate: FormProps<V>['validate']
+	/** The questions to a server about the fields, where a field has one. */
+	checks?: FormProps<V>['checks']
 	/**
 	 * Writes the values. A result with field errors keeps the drawer open on
 	 * those errors, and a rejection keeps it open with its message. Otherwise
@@ -74,6 +76,7 @@ export function FormDrawer<V extends Record<string, unknown>>({
 	formKey,
 	defaultValues,
 	validate,
+	checks,
 	onSubmit,
 	children,
 }: FormDrawerProps<V>) {
@@ -112,6 +115,7 @@ export function FormDrawer<V extends Record<string, unknown>>({
 					key={`${String(open)}:${formKey}`}
 					defaultValues={defaultValues}
 					validate={validate}
+					checks={checks}
 					// Why a write failed is the issue of the whole form. The route refuses a
 					// write for reasons that no field shows, such as an email that is not
 					// verified or a full list. Without the message, a refused write only left

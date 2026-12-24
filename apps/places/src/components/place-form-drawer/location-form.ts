@@ -48,6 +48,30 @@ export const locationValidators = {
 		value.trim() === '' && !isPositionMatch(values.place) ? required('Address') : undefined,
 } satisfies NonNullable<FormProps<LocationValues>['validate']>
 
+/** What the address field says of an address that the geocoder does not find. */
+export const ADDRESS_NOT_FOUND =
+	'That address was not found. Check it, search for the place, or input its coordinates.'
+
+/**
+ * The check of the address that the reader typed: the geocoder finds it, or the
+ * field shows {@link ADDRESS_NOT_FOUND} before a submit. A match in the search
+ * is the position, so the form then asks nothing.
+ *
+ * @param geocode - The provider that a submit also finds the position with.
+ */
+export function locationChecks(geocode: AddressProvider) {
+	return {
+		address: {
+			about: (address, values) => (values.place === undefined ? address.trim() : undefined),
+			ask: async (address, signal) => {
+				const located = await locatePlace({ address }, geocode, signal)
+
+				return located === null ? ADDRESS_NOT_FOUND : undefined
+			},
+		},
+	} satisfies NonNullable<FormProps<LocationValues>['checks']>
+}
+
 /** The location fields of an empty form. */
 export function emptyLocation(): LocationValues {
 	return { place: undefined, address: '' }
