@@ -166,7 +166,8 @@ The CPU difficulty setting gives the rule:
 On average, each level fills more slots than the level below it, and `game.test.ts` holds that order.
 The game of the CPU comes from the seed, the count of the draws, and the level only (`playCpu`), so the page keeps only the level.
 The first placement of a run holds its level (`useGame`).
-A change of the setting after that applies from the next run, so it does not change a run in progress or the result of an ended run.
+A change of the setting after that applies from the next run.
+Thus it does not change a run in progress or the result of an ended run.
 The score of the stats is the score of the player only, so the level changes only Win % (see [Stats](#stats)).
 
 The bar at the bottom has the score of the player above the score of the CPU.
