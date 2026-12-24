@@ -31,6 +31,11 @@ const messages = defineMessages({
 		defaultMessage: 'Submitting',
 		description: 'Spoken while a form sends its values, after the reader submits it.',
 	},
+	required: {
+		id: 'ui.form.required',
+		defaultMessage: 'Fill in this field.',
+		description: 'The error of a required form field that the reader left empty.',
+	},
 	submitFailed: {
 		id: 'ui.form.submitFailed',
 		defaultMessage: 'Submitting did not complete. Try again.',
@@ -63,7 +68,8 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
 	 */
 	values?: T
 	/**
-	 * A validator for each field: a rule that answers at once. A question to the
+	 * A validator for each field: a rule that answers at once. A field that must
+	 * only hold a value needs none: give its control `required`. A question to the
 	 * server goes in `checks`. Make the map from a schema with
 	 * {@link schemaResolver}, and a submit gives the output of the schema to
 	 * `onSubmit` and `onSettled`.
@@ -205,8 +211,24 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  * The `<form>` sets `noValidate`, so a native constraint such as `type="url"` or
  * `required` never stops a submit before the validators run. Otherwise the
  * browser bubble takes the place of the app message, and the other fields show
- * no error. Each constraint therefore needs a validator. Pass
+ * no error. Each constraint except `required` therefore needs a validator. Pass
  * `noValidate={false}` to turn native validation back on.
+ *
+ * A control that is `required` needs no validator. The form refuses its field
+ * while it is empty, and shows "Fill in this field." in the language of the
+ * reader. The validator and the check of the field run only for a value that is
+ * not empty. Empty is no value, blank text, an empty list, an unticked
+ * `Checkbox`, a `Switch` that is off, and a `Rating` with no star. `0` is a
+ * value, and so is `false` that the reader selects from a set of options. The form
+ * reads the value of its field, also for a control with a `value` prop. When a
+ * control starts or stops being required, the form checks a field that shows its
+ * result again.
+ *
+ * Only a control that is mounted makes its field required, also in a closed tab
+ * that keeps its state. A form that mounts one step at a time therefore needs a
+ * validator for a field of another step. A `CheckboxGroup` does not take
+ * `required`, so it needs a validator too, and so does a field that needs words
+ * of its own.
  *
  * A field can hold a list of objects, and {@link useFormList} gives its rows. A
  * field of a row has its path as its name, such as `stops.1.day`, in a control,
@@ -291,6 +313,7 @@ export function Form<T extends Record<string, unknown>, O = never>({
 		onInvalidSubmit,
 		onReset,
 		failureMessage: intl.formatMessage(messages.submitFailed),
+		requiredMessage: intl.formatMessage(messages.required),
 		targets,
 	})
 

@@ -1,4 +1,5 @@
 import { createEmitter } from '../../utilities/emitter'
+import type { FormEmptyTest } from './form-empty'
 
 /**
  * The refusal of one control: it holds text that it cannot read as a value,
@@ -30,6 +31,14 @@ export type FormFieldTargets = {
 	getSnapshot: () => Readonly<Record<string, string>>
 	/** Registers the control id of a field, and returns the function that removes it. */
 	register: (name: string, id: string) => () => void
+	/**
+	 * Registers a required control of a field with the test for its empty value,
+	 * and returns the function that removes it. An insertion effect calls both,
+	 * and it must not set state, so the listeners run in a microtask.
+	 */
+	registerRequired: (name: string, isEmpty: FormEmptyTest) => () => void
+	/** The test for the empty value of each required field, by field name. A new object on each change. */
+	getRequired: () => Readonly<Record<string, FormEmptyTest>>
 	/** Registers a form-bound error `Message` of a field, and returns the function that removes it. */
 	registerMessage: (name: string) => () => void
 	/** Whether the page shows the field: it has a control or a mounted error `Message`. */
@@ -59,16 +68,16 @@ export type FormFieldTargets = {
  *
  * @internal
  */
-function createRegistrations() {
-	const entries = new Map<string, string[]>()
+function createRegistrations<V>() {
+	const entries = new Map<string, V[]>()
 
 	return {
 		get: (key: string) => entries.get(key)?.at(-1),
-		add: (key: string, value: string) => {
+		add: (key: string, value: V) => {
 			entries.set(key, [...(entries.get(key) ?? []), value])
 		},
 		/** Removes one registration of `value` under `key`. Returns false when there is none. */
-		remove: (key: string, value: string) => {
+		remove: (key: string, value: V) => {
 			const values = entries.get(key) ?? []
 
 			const index = values.lastIndexOf(value)
@@ -83,6 +92,9 @@ function createRegistrations() {
 			return true
 		},
 		keys: () => entries.keys(),
+		/** The value of each key. */
+		snapshot: (): Readonly<Record<string, V>> =>
+			Object.fromEntries([...entries].map(([key, values]) => [key, values.at(-1) as V])),
 	}
 }
 
@@ -96,13 +108,17 @@ function createRegistrations() {
  * @internal
  */
 export function createFormFieldTargets(): FormFieldTargets {
-	const ids = createRegistrations()
+	const ids = createRegistrations<string>()
 
 	let targets: Readonly<Record<string, string>> = {}
 
-	const messages = createRegistrations()
+	const messages = createRegistrations<string>()
 
 	let messageNames: Readonly<Record<string, true>> = {}
+
+	const required = createRegistrations<FormEmptyTest>()
+
+	let requiredTests: Readonly<Record<string, FormEmptyTest>> = {}
 
 	const refusing = new Map<string, FormFieldRefusal>()
 
@@ -138,6 +154,13 @@ export function createFormFieldTargets(): FormFieldTargets {
 		emit()
 	}
 
+	/** Writes the snapshot of the required fields, and emits after the commit. */
+	function publishRequired() {
+		requiredTests = required.snapshot()
+
+		queueMicrotask(emit)
+	}
+
 	return {
 		subscribe,
 		getSnapshot: () => targets,
@@ -150,6 +173,16 @@ export function createFormFieldTargets(): FormFieldTargets {
 				if (ids.remove(name, id)) publish(name)
 			}
 		},
+		registerRequired: (name, isEmpty) => {
+			required.add(name, isEmpty)
+
+			publishRequired()
+
+			return () => {
+				if (required.remove(name, isEmpty)) publishRequired()
+			}
+		},
+		getRequired: () => requiredTests,
 		registerMessage: (name) => {
 			messages.add(name, name)
 

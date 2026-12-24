@@ -89,7 +89,7 @@ export function useWysiwygField(options: WysiwygFieldOptions) {
 		'aria-describedby': options['aria-describedby'],
 	})
 
-	const scope = useControlScope(options.name, shared.id)
+	const scope = useControlScope(options.name, shared.id, shared.required)
 
 	const disabled = Boolean(shared.disabled)
 

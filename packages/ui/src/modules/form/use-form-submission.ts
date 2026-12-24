@@ -24,6 +24,7 @@ import type {
 	FormAction,
 	FormChecks,
 	FormHelpers,
+	RequiredFields,
 	SchemaValidators,
 	SettledCheck,
 	SubmitOutcome,
@@ -44,6 +45,8 @@ type FormSubmissionOptions<T extends Record<string, unknown>, O> = Pick<
 	validateRef: RefObject<Validators<T> | SchemaValidators<T, O> | undefined>
 	/** The newest questions. Only the handlers read it. */
 	questionsRef: RefObject<FormChecks<T> | undefined>
+	/** Reads the required fields of the page. */
+	readRequired: () => RequiredFields
 	/** The checks of the committed state. */
 	checksRef: RefObject<Record<string, FieldCheck>>
 	/** Asks the open checks, and waits for their results. */
@@ -104,6 +107,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 	dispatch,
 	validateRef,
 	questionsRef,
+	readRequired,
 	checksRef,
 	askChecks,
 	setSubmitting,
@@ -439,6 +443,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 				questionsRef.current,
 				checksRef.current,
 				submitValues,
+				readRequired(),
 			)
 
 			const { errors, formError } = refuseUnread(validation, targets?.getRefusals())
@@ -484,6 +489,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			dispatch,
 			validateRef,
 			questionsRef,
+			readRequired,
 			checksRef,
 			awaitChecks,
 			runHandler,

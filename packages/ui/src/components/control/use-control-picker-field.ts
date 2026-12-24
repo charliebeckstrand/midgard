@@ -79,7 +79,7 @@ export function useControlPickerField<T>({
 		'aria-describedby': ariaDescribedBy,
 	})
 
-	const scope = useControlScope(name, controlProps.id)
+	const scope = useControlScope(name, controlProps.id, controlProps.required)
 
 	const resolvedReadOnly = controlProps.readOnly === true
 

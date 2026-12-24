@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
+import { isUnset } from '../../primitives/form/form-empty'
 import { useFormToggle } from '../../primitives/form/use-form-toggle'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { TouchTarget } from '../../primitives/touch'
@@ -153,7 +154,7 @@ export function Checkbox({
 
 	const resolvedDescribedBy = groupField ? ariaDescribedBy : controlledDescribedBy
 
-	const scope = useControlScope(name, resolvedId)
+	const scope = useControlScope(name, resolvedId, resolvedRequired, isUnset)
 
 	const inputRef = useRef<HTMLInputElement>(null)
 

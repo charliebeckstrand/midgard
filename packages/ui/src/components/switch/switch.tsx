@@ -8,6 +8,7 @@ import { dataAttr } from '../../core/data-attr'
 import { useControllableFlag } from '../../hooks/use-controllable'
 import { useControlledLatch } from '../../hooks/use-controlled-latch'
 import { useFormResetSync } from '../../hooks/use-form-reset-sync'
+import { isUnset } from '../../primitives/form/form-empty'
 import { useFormToggle } from '../../primitives/form/use-form-toggle'
 import { Mark, MarkScope } from '../../primitives/mark'
 import { TouchTarget } from '../../primitives/touch'
@@ -132,7 +133,7 @@ export function Switch({
 		explicitInvalid: invalid,
 	})
 
-	const scope = useControlScope(name, resolvedId)
+	const scope = useControlScope(name, resolvedId, resolvedRequired, isUnset)
 
 	// A read-only switch undoes the toggle and does not call the resolved handler.
 	// The write goes through the setter, so the change tracker of React keeps the

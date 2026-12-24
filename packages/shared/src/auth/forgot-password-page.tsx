@@ -13,7 +13,7 @@ import { Text } from 'ui/text'
 import { AuthCard } from './auth-card'
 import { authMessages } from './auth-messages'
 import { bifrost } from './bifrost'
-import { chain, email, required } from './form-validators'
+import { email } from './form-validators'
 
 type ForgotPasswordValues = { email: string }
 
@@ -64,7 +64,7 @@ export function ForgotPasswordPage() {
 		<AuthLayout>
 			<Form<ForgotPasswordValues>
 				defaultValues={{ email: '' }}
-				validate={{ email: chain(required(intl), email(intl)) }}
+				validate={{ email: email(intl) }}
 				onSubmit={handleSubmit}
 			>
 				<AuthCard title={intl.formatMessage(authMessages.forgotTitle)}>
@@ -78,7 +78,7 @@ export function ForgotPasswordPage() {
 
 					<Field>
 						<Label>{intl.formatMessage(authMessages.email)}</Label>
-						<Input type="email" name="email" autoComplete="email" />
+						<Input type="email" name="email" required autoComplete="email" />
 						<Message name="email" />
 					</Field>
 

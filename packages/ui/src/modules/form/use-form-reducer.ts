@@ -19,6 +19,7 @@ import type {
 	FormStateValue,
 	FormStore,
 } from '../../primitives/form/context'
+import type { FormEmptyTest } from '../../primitives/form/form-empty'
 import type { FormFieldRefusal, FormFieldTargets } from '../../primitives/form/form-field-targets'
 import { hasFormIssues } from '../../primitives/form/form-issues'
 import { readField } from '../../primitives/form/form-path'
@@ -28,7 +29,7 @@ import { formReducer } from './engine/form-reducer'
 import { seedRows } from './engine/form-rows'
 import { invalidFields, mergeRefusals } from './engine/form-submission'
 import { normalizeErrors } from './engine/form-validate'
-import type { Errors, FieldCheck, FormAction, FormState } from './engine/types'
+import type { Errors, FieldCheck, FormAction, FormState, RequiredFields } from './engine/types'
 import type { FormProps } from './form'
 import { useFormChecks } from './use-form-checks'
 import { useFormStore } from './use-form-store'
@@ -50,6 +51,8 @@ type FormReducerOptions<T extends Record<string, unknown>, O> = Pick<
 	Required<Pick<FormProps<T, O>, 'validateOn'>> & {
 		/** The issue of the whole form after an `onSubmit` that throws. */
 		failureMessage?: string
+		/** The issue of a required field that is empty. */
+		requiredMessage?: string
 		/** The control ids of the fields, which a refused submit reads to move the focus. */
 		targets?: FormFieldTargets
 	}
@@ -71,6 +74,9 @@ type FormReducerResult = {
 
 // The refusals of a form with no registry. One object, so the snapshot keeps its identity.
 const NO_REFUSALS: Readonly<Record<string, FormFieldRefusal>> = {}
+
+// The required fields of a form with no registry.
+const NO_REQUIRED: Readonly<Record<string, FormEmptyTest>> = {}
 
 /** The `validatingFields` map of the form state: each field whose check is open. @internal */
 function validatingFieldsFor(checks: Record<string, FieldCheck>): Record<string, boolean> {
@@ -110,6 +116,40 @@ function useHeldRefusals(
 }
 
 /**
+ * Calls `onChange` with the names of the fields that became required, or that
+ * are no longer required. A message of a field that is no longer required then
+ * goes.
+ *
+ * @internal
+ */
+function useRequiredChanges(
+	targets: FormFieldTargets | undefined,
+	onChange: (names: string[]) => void,
+): void {
+	const report = useStableEvent(onChange)
+
+	const required = useSyncExternalStore(
+		targets?.subscribe ?? noopSubscribe,
+		() => targets?.getRequired() ?? NO_REQUIRED,
+		() => NO_REQUIRED,
+	)
+
+	const last = useRef(required)
+
+	useLayoutEffect(() => {
+		const previous = last.current
+
+		last.current = required
+
+		const names = Object.keys({ ...previous, ...required }).filter(
+			(name) => previous[name] !== required[name],
+		)
+
+		if (names.length > 0) report(names)
+	}, [required, report])
+}
+
+/**
  * Drives the state of `Form` through the form reducer of the engine. It
  * derives `dirty`, `valid`, `touched`, and `validating`, gives the value, touched, and error
  * setters and `reset`, and builds the submit and reset handlers. {@link useFormSubmission}
@@ -130,6 +170,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	onInvalidSubmit,
 	onReset,
 	failureMessage,
+	requiredMessage = '',
 	targets,
 }: FormReducerOptions<T, O>): FormReducerResult {
 	const initialValues = controlledValues ?? defaultValues
@@ -167,11 +208,36 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 
 	const questionsRef = useRef(questions)
 
+	const requiredMessageRef = useRef(requiredMessage)
+
 	useLayoutEffect(() => {
 		validateRef.current = validate
 
 		questionsRef.current = questions
-	}, [validate, questions])
+
+		requiredMessageRef.current = requiredMessage
+	}, [validate, questions, requiredMessage])
+
+	// Reads the registry at the call, so a submit right after a commit sees the
+	// controls of that commit.
+	const readRequired = useCallback(
+		(): RequiredFields => ({
+			fields: targets?.getRequired() ?? NO_REQUIRED,
+			issue: requiredMessageRef.current,
+		}),
+		[targets],
+	)
+
+	useRequiredChanges(targets, (names) =>
+		dispatch({
+			type: 'check-required',
+			names,
+			validate: validateRef.current,
+			questions: questionsRef.current,
+			required: readRequired(),
+			validateOn,
+		}),
+	)
 
 	// A stable event, so `reset` and `actions` keep one identity when the
 	// consumer gives a new `onReset` on each render.
@@ -289,10 +355,11 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 				value,
 				validate: validateRef.current,
 				questions: questionsRef.current,
+				required: readRequired(),
 				validateOn,
 			})
 		},
-		[validateOn],
+		[validateOn, readRequired],
 	)
 
 	// The touched marks that wait for the end of a press. A reset drops them.
@@ -309,10 +376,11 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 				change,
 				validate: validateRef.current,
 				questions: questionsRef.current,
+				required: readRequired(),
 				validateOn,
 			})
 		},
-		[validateOn],
+		[validateOn, readRequired],
 	)
 
 	const setTouched = useCallback(
@@ -327,6 +395,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 					names: typeof names === 'string' ? [names] : names,
 					validate: validateRef.current,
 					questions: questionsRef.current,
+					required: readRequired(),
 					validateOn,
 				})
 			}
@@ -336,7 +405,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			// The issue that the mark shows moves the page.
 			afterPress(mark)
 		},
-		[validateOn],
+		[validateOn, readRequired],
 	)
 
 	// Counts each write of an issue that `FormError` shows: an issue of the whole
@@ -408,6 +477,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		dispatch,
 		validateRef,
 		questionsRef,
+		readRequired,
 		checksRef,
 		askChecks,
 		setSubmitting,

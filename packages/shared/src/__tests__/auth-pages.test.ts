@@ -1,7 +1,9 @@
 import { createElement } from 'react'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { ForgotPasswordPage } from '../auth/forgot-password-page'
 import { LoginPage } from '../auth/login-page'
 import { RegisterPage } from '../auth/register-page'
+import { ResetPasswordPage } from '../auth/reset-password-page'
 import { SecondStep } from '../auth/second-step'
 import { renderInLocale } from './helpers/intl'
 
@@ -59,6 +61,33 @@ describe('RegisterPage', () => {
 			password: 'new-password',
 			confirmPassword: 'new-password',
 		})
+	})
+})
+
+// An empty required field is refused by the form, and a screen reader says that it is required.
+describe('the fields of each auth form', () => {
+	it.each([
+		['LoginPage', createElement(LoginPage, { providers: [] }), 2],
+		['RegisterPage', createElement(RegisterPage, {}), 4],
+		['ForgotPasswordPage', createElement(ForgotPasswordPage, {}), 1],
+		['ResetPasswordPage', createElement(ResetPasswordPage, {}), 2],
+		[
+			'SecondStep',
+			createElement(SecondStep, {
+				methods: ['totp' as const],
+				onVerified: vi.fn(),
+				onCancel: vi.fn(),
+				cancelLabel: 'Cancel',
+				render: (_title, form) => form,
+			}),
+			1,
+		],
+	])('are required on %s', (_, page, count) => {
+		const inputs = renderInLocale('en', page).match(/<input[^>]*>/g) ?? []
+
+		expect(inputs).toHaveLength(count)
+
+		for (const input of inputs) expect(input).toContain(' required=""')
 	})
 })
 

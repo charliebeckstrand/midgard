@@ -174,6 +174,7 @@ export function RadioGroup<T extends string | number = string>({
 	const {
 		id: resolvedId,
 		readOnly: resolvedReadOnly,
+		required: resolvedRequired,
 		invalid: resolvedInvalid,
 		'aria-labelledby': resolvedLabelledBy,
 		'aria-describedby': resolvedDescribedBy,
@@ -194,7 +195,7 @@ export function RadioGroup<T extends string | number = string>({
 
 	// The id of the group, and the native grouping name of its radios. It is
 	// the group's own, and never the bound field's, as on SwitchChoice.
-	const scope = useControlScope(name, resolvedId)
+	const scope = useControlScope(name, resolvedId, resolvedRequired)
 
 	const select = useCallback(
 		(next: unknown) => {

@@ -130,6 +130,31 @@ describe('PlaceFormDrawer', () => {
 		expect(geocode).not.toHaveBeenCalled()
 	})
 
+	it('requires each field of a new place, and no address where the search has coordinates', async () => {
+		const { onSubmit } = renderDrawer({ kind: 'place', place: null })
+
+		await save('Add place')
+
+		// The name, the category, and the address. The visit starts on today.
+		expect(screen.getAllByText('Fill in this field.')).toHaveLength(3)
+
+		expect(screen.getByLabelText('Address')).toBeRequired()
+
+		const search = screen.getByLabelText('Search')
+
+		await act(async () => {
+			fireEvent.focus(search)
+
+			fireEvent.change(search, { target: { value: '45.5, -122.5' } })
+		})
+
+		expect(screen.getByLabelText('Address')).not.toBeRequired()
+
+		expect(screen.getAllByText('Fill in this field.')).toHaveLength(2)
+
+		expect(onSubmit).not.toHaveBeenCalled()
+	})
+
 	it('saves a visit with no question to the geocoder', async () => {
 		const visit = visitWith('v1', [])
 

@@ -9,7 +9,6 @@ export default function ServerErrors() {
 	return (
 		<Form
 			defaultValues={{ username: 'wade' }}
-			validate={{ username: (value) => (value ? undefined : 'Enter a username.') }}
 			onSubmit={async ({ username }) => {
 				await new Promise((resolve) => setTimeout(resolve, 1000))
 
@@ -21,7 +20,7 @@ export default function ServerErrors() {
 			<Stack gap="lg">
 				<Field autoComplete="username">
 					<Label>Username</Label>
-					<Input name="username" />
+					<Input name="username" required />
 					<Message name="username" />
 				</Field>
 				<FormSubmit>Register</FormSubmit>

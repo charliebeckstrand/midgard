@@ -30,16 +30,15 @@ describe('TripStopsField', () => {
 
 		await act(async () => press('Save'))
 
-		expect(screen.getAllByText('Place is required.')).toHaveLength(2)
-
-		expect(screen.getAllByText('Day is required.')).toHaveLength(2)
+		// The place and the day of each row.
+		expect(screen.getAllByText('Fill in this field.')).toHaveLength(4)
 
 		// The focus stays in the rows after a row goes, and then goes to Add place.
 		act(() => screen.getByRole('button', { name: 'Remove place 1' }).focus())
 
 		await act(async () => press('Remove place 1'))
 
-		expect(screen.getAllByText('Day is required.')).toHaveLength(1)
+		expect(screen.getAllByText('Fill in this field.')).toHaveLength(2)
 
 		expect(screen.getByRole('button', { name: 'Remove place 1' })).toHaveFocus()
 
@@ -76,7 +75,7 @@ describe('TripStopsField', () => {
 
 		await act(async () => press('Save'))
 
-		expect(screen.getByText('Category is required.')).toBeVisible()
+		expect(screen.getByText('Fill in this field.')).toBeVisible()
 
 		expect(onSubmit).not.toHaveBeenCalled()
 
@@ -177,7 +176,7 @@ describe('TripStopsField', () => {
 
 		await act(async () => press('Save'))
 
-		expect(screen.getByText('Name is required.')).toBeVisible()
+		expect(screen.getByText('Fill in this field.')).toBeVisible()
 
 		expect(onSubmit).not.toHaveBeenCalled()
 
@@ -223,9 +222,11 @@ describe('TripStopsField', () => {
 
 		const match = { id: 'p1', label: 'Harbor Cafe', latitude: 1, longitude: 2 }
 
+		const day = new Date(2026, 8, 25)
+
 		render(
 			<Form<TripValues>
-				defaultValues={{ ...tripValues({ trip: null }), stops: [{ match, placeId: 'p1' }] }}
+				defaultValues={{ ...tripValues({ trip: null }), stops: [{ match, placeId: 'p1', day }] }}
 				onSubmit={onSubmit}
 			>
 				<TripStopsField places={[]} />
@@ -261,6 +262,6 @@ describe('TripStopsField', () => {
 
 		await act(async () => press('Save'))
 
-		expect(onSubmit.mock.calls[0]?.[0].stops).toEqual([{ match, placeId: 'p1' }])
+		expect(onSubmit.mock.calls[0]?.[0].stops).toEqual([{ match, placeId: 'p1', day }])
 	})
 })

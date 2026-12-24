@@ -18,7 +18,6 @@ import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { authMessages } from './auth-messages'
 import { bifrost } from './bifrost'
-import { chain, required } from './form-validators'
 import type { SecondFactorMethod } from './second-step-request'
 import { useLeaving } from './use-leaving'
 import { useServerError } from './use-server-error'
@@ -259,16 +258,11 @@ export function SecondStep({
 				)}
 
 				{shown && (
-					<Form<CodeValues>
-						ref={codeForm}
-						defaultValues={{ code: '' }}
-						validate={{ code: chain(required(intl)) }}
-						onSubmit={handleSubmit}
-					>
+					<Form<CodeValues> ref={codeForm} defaultValues={{ code: '' }} onSubmit={handleSubmit}>
 						<Stack gap="xl">
 							<Field>
 								<Label>{intl.formatMessage(shown.label)}</Label>
-								<Input name="code" {...shown.input} />
+								<Input name="code" required {...shown.input} />
 								<Message name="code" />
 							</Field>
 

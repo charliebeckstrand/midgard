@@ -1,4 +1,5 @@
 import type { FormRowChange } from '../../../primitives/form/context'
+import type { FormEmptyTest } from '../../../primitives/form/form-empty'
 import type { FORM_OUTPUT } from './form-validate'
 
 /** Per-field issue map: field key to its issue list, or `undefined` when the field is clean. */
@@ -148,6 +149,17 @@ export type SchemaValidators<T, O> = Validators<T> & {
  */
 export type SubmitValues<T, O> = [O] extends [never] ? T : O
 
+/**
+ * The fields whose control on the page is `required`: the test for the empty
+ * value of each one, by field name, and the issue that an empty one shows.
+ *
+ * @internal
+ */
+export type RequiredFields = {
+	fields: Readonly<Record<string, FormEmptyTest>>
+	issue: string
+}
+
 /** When the reducer runs validators: on a field's first blur (`'touched'`), on each change of a field (`'change'`), or only on submit (`'submit'`). A change validates that field and the fields that are touched or have a result already, so that a cross-field rule (a confirmation) stays current. It does not validate a field that the user has not used. After the rule of a field passes, the form asks its check, unless it holds the answer to the same question. A change of one field does not replace an issue of another field that came from `setErrors` or a `{ fieldErrors }` return. A change of a field in a row is also a change of its list. A change of the field itself replaces its issue with the result of its validator, or clears the issue when the field has no validator. Under `'submit'`, the issue stays until the next submit. */
 export type ValidateOn = 'touched' | 'change' | 'submit'
 
@@ -217,6 +229,7 @@ export type FormAction<T> =
 			value: unknown
 			validate: Validators<T> | undefined
 			questions: FormChecks<T> | undefined
+			required?: RequiredFields
 			validateOn: ValidateOn
 	  }
 	| {
@@ -225,6 +238,7 @@ export type FormAction<T> =
 			change: FormRowChange
 			validate: Validators<T> | undefined
 			questions: FormChecks<T> | undefined
+			required?: RequiredFields
 			validateOn: ValidateOn
 	  }
 	| {
@@ -232,6 +246,15 @@ export type FormAction<T> =
 			names: readonly string[]
 			validate: Validators<T> | undefined
 			questions: FormChecks<T> | undefined
+			required?: RequiredFields
+			validateOn: ValidateOn
+	  }
+	| {
+			type: 'check-required'
+			names: readonly string[]
+			validate: Validators<T> | undefined
+			questions: FormChecks<T> | undefined
+			required?: RequiredFields
 			validateOn: ValidateOn
 	  }
 	| { type: 'set-errors-external'; errors: Errors }

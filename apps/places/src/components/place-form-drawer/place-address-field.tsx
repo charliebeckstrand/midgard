@@ -3,7 +3,7 @@
 import type { AddressSuggestion } from 'ui/address-input'
 import { Field, Label, Message } from 'ui/fieldset'
 import { Input } from 'ui/input'
-import { useFormActions } from 'ui/modules/form'
+import { useFormActions, useFormValue } from 'ui/modules/form'
 import { isPositionMatch } from './place-coordinates'
 
 /**
@@ -16,10 +16,12 @@ import { isPositionMatch } from './place-coordinates'
  * different address.
  *
  * Coordinates in the search stay, because they are the exact position. The
- * address is then only the address line of the place.
+ * address is then only the address line of the place, and it is not required.
  */
 export function PlaceAddressField() {
 	const actions = useFormActions()
+
+	const { value: place } = useFormValue<AddressSuggestion>('place')
 
 	return (
 		<Field>
@@ -27,11 +29,10 @@ export function PlaceAddressField() {
 
 			<Input
 				name="address"
+				required={!isPositionMatch(place)}
 				autoComplete="street-address"
 				placeholder="Street, city, state, zip"
 				onChange={() => {
-					const place = actions?.getValue('place') as AddressSuggestion | undefined
-
 					if (!isPositionMatch(place)) actions?.setValue('place', undefined)
 				}}
 			/>

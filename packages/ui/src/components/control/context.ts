@@ -2,6 +2,7 @@
 
 import { createContext } from '../../core/create-context'
 import type { Severity } from '../../core/severity'
+import type { FormEmptyTest } from '../../primitives/form/form-empty'
 
 /**
  * The surface that a Control's fields share: `default` (filled), `outline` (a
@@ -90,6 +91,8 @@ export const useControl = control[1]
 export type ControlTargets = {
 	/** Registers the control id of a field, and returns the function that removes it. */
 	register: (name: string, id: string) => () => void
+	/** Registers a required control of a field, and returns the function that removes it. An insertion effect can call both. */
+	registerRequired: (name: string, isEmpty: FormEmptyTest) => () => void
 	/** Registers a form-bound error `Message` of a field, and returns the function that removes it. */
 	registerMessage: (name: string) => () => void
 	/** Sets the refusal of a control that cannot read its text, by an id of the control. `undefined` ends it. */

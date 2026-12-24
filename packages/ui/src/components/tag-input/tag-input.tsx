@@ -297,7 +297,7 @@ export function TagInput({
 	const ambient = useControlProps({ id: props.id, disabled, readOnly, required })
 
 	// The inner Input is nameless, so the field registers the id that it renders.
-	const scope = useControlScope(name, ambient.id)
+	const scope = useControlScope(name, ambient.id, ambient.required)
 
 	const locked = ambient.disabled === true || ambient.readOnly === true
 

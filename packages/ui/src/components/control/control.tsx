@@ -29,7 +29,8 @@ export type ControlProps = {
 	 */
 	readOnly?: boolean
 	/**
-	 * Marks the control-aware descendants required.
+	 * Marks the control-aware descendants required. An enclosing `Form` refuses an
+	 * empty value of their fields.
 	 * @defaultValue `false`, or the state of the enclosing Control.
 	 */
 	required?: boolean

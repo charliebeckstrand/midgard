@@ -1,11 +1,9 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
-	chain,
 	email,
 	matches,
 	minLength,
 	newPasswordRules,
-	required,
 	validationMessages,
 } from '../auth/form-validators'
 import { intlFor } from './helpers/intl'
@@ -14,25 +12,9 @@ const en = intlFor('en')
 
 const mismatch = en.formatMessage(validationMessages.passwordMismatch)
 
-describe('required', () => {
-	it('fails on an empty or whitespace-only value', () => {
-		expect(required(en)('', {})).toBe('Fill in this field.')
-
-		expect(required(en)('   ', {})).toBe('Fill in this field.')
-	})
-
-	it('passes a value with content', () => {
-		expect(required(en)(' a ', {})).toBeNull()
-	})
-
-	it('uses a given message', () => {
-		expect(required(en, 'Enter a name')('', {})).toBe('Enter a name')
-	})
-})
-
 describe('email', () => {
 	it.each(['ada@example.com', 'a.b+c@mail.example.org'])('passes %s', (value) => {
-		expect(email(en)(value, {})).toBeNull()
+		expect(email(en)(value, {})).toBeUndefined()
 	})
 
 	it.each(['', 'ada', 'ada@example', '@example.com', 'ada @example.com'])('fails %j', (value) => {
@@ -42,7 +24,7 @@ describe('email', () => {
 
 describe('minLength', () => {
 	it('passes a value at the minimum length', () => {
-		expect(minLength(en, 8)('12345678', {})).toBeNull()
+		expect(minLength(en, 8)('12345678', {})).toBeUndefined()
 	})
 
 	it('fails a shorter value with the default message', () => {
@@ -56,33 +38,13 @@ describe('minLength', () => {
 
 describe('matches', () => {
 	it('passes when the value equals the other field', () => {
-		expect(matches('password', mismatch)('secret', { password: 'secret' })).toBeNull()
+		expect(matches('password', mismatch)('secret', { password: 'secret' })).toBeUndefined()
 	})
 
 	it('fails when the value differs from the other field', () => {
 		expect(matches('password', mismatch)('secre', { password: 'secret' })).toBe(
 			'Enter the same password again.',
 		)
-	})
-})
-
-describe('chain', () => {
-	it('returns undefined when each validator passes', () => {
-		expect(chain(required(en), email(en))('ada@example.com', {})).toBeUndefined()
-	})
-
-	it('returns the first error, and does not run the validators after it', () => {
-		const later = vi.fn(() => 'later')
-
-		expect(chain(required(en), later)('', {})).toBe('Fill in this field.')
-
-		expect(later).not.toHaveBeenCalled()
-	})
-
-	it('gives each validator the form values', () => {
-		const validate = chain(required(en), matches('password', mismatch))
-
-		expect(validate('secret', { password: 'other' })).toBe('Enter the same password again.')
 	})
 })
 

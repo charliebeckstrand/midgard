@@ -187,6 +187,7 @@ function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
 				<Control>
 					<AddressInput
 						name={row.name('match')}
+						required
 						aria-label={`Place ${position}`}
 						placeholder="Search or enter coordinates"
 						provider={provider}
@@ -204,6 +205,7 @@ function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
 			<Control>
 				<DatePicker
 					name={row.name('day')}
+					required
 					aria-label={`Day of place ${position}`}
 					min={days?.[0]}
 					max={days?.[1]}
@@ -216,6 +218,7 @@ function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
 				<Control>
 					<Input
 						name={row.name('name')}
+						required
 						aria-label={`Name of place ${position}`}
 						placeholder="What is it called?"
 					/>
@@ -229,6 +232,7 @@ function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
 					<Control>
 						<Listbox<PlaceCategory>
 							name={row.name('category')}
+							required
 							aria-label={`Category of place ${position}`}
 							placeholder="Pick a category"
 							displayValue={categoryDisplayValue}
