@@ -133,7 +133,7 @@ export type PlacePhotosFieldProps = {
  * fills the list and disables the button.
  */
 export function PlacePhotosField({ progress }: PlacePhotosFieldProps) {
-	const { value: photos = [], setValue } = useFormValue<PhotoEntry[]>('photos', {})
+	const { value: photos = [], setValue } = useFormValue<PhotoEntry[]>('photos')
 
 	const [rejected, setRejected] = useState<FileRejection[]>([])
 

@@ -72,9 +72,9 @@ function stopProvider(saved: readonly SavedMatch[]): AddressProvider {
  * between two rows is then not the only mark of where a row ends.
  */
 export function TripStopsField({ places }: { places: readonly Place[] }) {
-	const { value: rows = [], setValue } = useFormValue<StopRow[]>('stops', {})
+	const { value: rows = [], setValue } = useFormValue<StopRow[]>('stops')
 
-	const { value: days } = useFormValue<[Date, Date]>('days', {})
+	const { value: days } = useFormValue<[Date, Date]>('days')
 
 	const id = useId()
 

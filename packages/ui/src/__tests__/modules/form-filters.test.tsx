@@ -148,7 +148,7 @@ describe('FormFiltersField', () => {
 		const onValueChange = vi.fn()
 
 		function Rating({ name }: { name?: string }) {
-			const { value, setValue } = useFormValue<number>(name, {})
+			const { value, setValue } = useFormValue<number>(name)
 
 			return [3, 4].map((option) => (
 				<Radio
@@ -257,7 +257,7 @@ describe('FormFiltersField', () => {
 
 	it('binds a custom control through the name that it gets', async () => {
 		function RawInput({ name }: { name?: string }) {
-			const { value, setValue } = useFormValue<string>(name, {})
+			const { value, setValue } = useFormValue<string>(name)
 
 			return (
 				<input

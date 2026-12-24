@@ -16,7 +16,7 @@ import { isWebsite } from '../../schemas/place'
  * The link is an anchor, so a tap opens the address the same as a click does.
  */
 export function PlaceWebsiteField() {
-	const { value = '' } = useFormValue<string>('url', {})
+	const { value = '' } = useFormValue<string>('url')
 
 	const address = value.trim()
 

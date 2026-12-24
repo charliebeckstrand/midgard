@@ -54,7 +54,8 @@ export type FormValueResult<T> = {
  * @param name - Field key to bind; undefined leaves the hook unbound (plain
  * controlled/uncontrolled state).
  * @param options - `value` (controlled), `defaultValue` (uncontrolled seed,
- * can be a lazy initializer), `onValueChange`, and `onReset`.
+ * can be a lazy initializer), `onValueChange`, and `onReset`. A control that only
+ * reads and writes its field needs none of them.
  * @returns A {@link FormValueResult} with `value`, `controlled`, `resetRef`, `setValue`,
  * `setTouched`, and `invalid`.
  * @typeParam T - The control's value type.
@@ -70,7 +71,7 @@ export type FormValueResult<T> = {
  */
 export function useFormValue<T>(
 	name: string | undefined,
-	{ value, defaultValue, onValueChange, onReset }: FormValueOptions<T>,
+	{ value, defaultValue, onValueChange, onReset }: FormValueOptions<T> = {},
 ): FormValueResult<T> {
 	const field = useFormField(name)
 

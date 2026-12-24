@@ -47,6 +47,11 @@ The search in the form of a place finds a business, a place, or an address, and 
 Coordinates are the exact position of the place, so the address is then not required.
 The geocoder gives only the town near them, and the place saves without it.
 
+A reader can also type the address with no pick in the search.
+The form then asks the geocoder for the address when the reader leaves the field.
+An address that the geocoder does not find thus shows its message before a save.
+The save takes the match that the form found, and asks the geocoder only when it has none.
+
 ## The address
 
 Where the reader is lives in the address bar, not in React state: the view, the filter, the open place or trip, and an open form for a new place or trip.
