@@ -9,7 +9,7 @@ import { useControlTarget } from './use-control-target'
  *
  * The scope id is `id`, the id that `useControlProps` resolves, or a generated
  * id when no Field, Control, or prop gives one. The hook registers the id that
- * the control renders, so a bare control also links from a `FormErrorSummary`.
+ * the control renders, so a refused submit also moves the focus to a bare control.
  *
  * @param name - The field name. Pass `undefined` to register nothing.
  * @param id - The id that `useControlProps` resolves.

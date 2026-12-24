@@ -88,9 +88,8 @@ export type ColorPanelProps = ColorPanelNativeProps &
 		 * §7.2). Seed `Form.defaultValues` in the panel's own `format`. A bound
 		 * panel ignores `defaultValue`. While the field is empty, the panel paints
 		 * black. The panel puts no value in a native form. The root is the control
-		 * of the field: an error of the field marks it `aria-invalid`, a
-		 * `FormErrorSummary` links to it, and a refused submit moves the focus to
-		 * its first tabbable part.
+		 * of the field. An error of the field marks it `aria-invalid`, and a refused submit
+		 * moves the focus to its first tabbable part.
 		 */
 		name?: string
 	}
@@ -157,8 +156,7 @@ export function ColorPanel({
 	})
 
 	// The root is the control of the field. It registers its id under `name`, so
-	// an error summary links to it, and a refused submit focuses its first
-	// tabbable part.
+	// a refused submit focuses its first tabbable part.
 	const scope = useControlScope(name, control.id)
 
 	const { setValue, setTouched } = bound

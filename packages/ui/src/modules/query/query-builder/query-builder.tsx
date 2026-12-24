@@ -59,8 +59,8 @@ export type QueryBuilderProps = Omit<
 	/**
 	 * Binds the query tree to the enclosing Form field of this name (CONVENTIONS
 	 * §7.2). An explicit `value` wins over the field. The builder registers its
-	 * root under the name, so a refused submit and a link of a `FormErrorSummary`
-	 * move the focus to the first part of the builder. The root `<fieldset>`
+	 * root under the name, so a refused submit
+	 * moves the focus to the first part of the builder. The root `<fieldset>`
 	 * does not take the name.
 	 */
 	name?: string

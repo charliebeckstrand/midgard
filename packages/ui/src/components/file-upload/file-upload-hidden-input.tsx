@@ -45,8 +45,7 @@ export type FileUploadHiddenInputProps = {
  * supplies a name drawn from its visible trigger.
  *
  * Focus that reaches the input, such as the focus that a `Form` gives the
- * first invalid field or a link of a `FormErrorSummary`, moves on to the
- * visible trigger (WCAG 2.4.7).
+ * first invalid field, moves on to the visible trigger (WCAG 2.4.7).
  *
  * @internal
  */

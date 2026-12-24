@@ -2,7 +2,7 @@ import { act } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { Input } from '../../components/input'
 import type { FormProps } from '../../modules/form'
-import { Form, FormErrorSummary, FormReset, FormSubmit } from '../../modules/form'
+import { Form, FormError, FormReset, FormSubmit } from '../../modules/form'
 import { deferred, fireEvent, getSlot, renderUI, screen } from '../helpers'
 
 describe('FormSubmit', () => {
@@ -107,13 +107,23 @@ describe('FormReset', () => {
 		expect(button).toHaveAttribute('aria-disabled', 'true')
 	})
 
-	it.each<[string, Partial<FormProps<{ name: string }>>]>([
-		['a field', { validate: { name: () => 'Enter a name.' } }],
-		['the whole form', { onSubmit: () => ({ formError: 'Not saved.' }) }],
-	])('clears the issue of %s on a form with no change', async (_, props) => {
+	it.each<
+		[string, Partial<FormProps<{ name: string }>>, shown: (container: HTMLElement) => boolean]
+	>([
+		[
+			'a field',
+			{ validate: { name: () => 'Enter a name.' } },
+			(container) => getSlot(container, 'input').matches('[aria-invalid="true"]'),
+		],
+		[
+			'the whole form',
+			{ onSubmit: () => ({ formError: 'Not saved.' }) },
+			() => screen.queryByRole('alert') !== null,
+		],
+	])('clears the issue of %s on a form with no change', async (_, props, shown) => {
 		const { container } = renderUI(
 			<Form defaultValues={{ name: '' }} {...props}>
-				<FormErrorSummary />
+				<FormError />
 				<Input name="name" />
 				<FormReset>Discard</FormReset>
 			</Form>,
@@ -123,7 +133,7 @@ describe('FormReset', () => {
 			fireEvent.submit(getSlot(container, 'form'))
 		})
 
-		expect(screen.getByRole('alert')).toBeInTheDocument()
+		expect(shown(container)).toBe(true)
 
 		const button = getSlot(container, 'form-reset')
 
@@ -131,9 +141,7 @@ describe('FormReset', () => {
 
 		fireEvent.click(button)
 
-		expect(screen.queryByRole('alert')).toBeNull()
-
-		expect(getSlot(container, 'input')).toBeValid()
+		expect(shown(container)).toBe(false)
 
 		expect(button).toHaveAttribute('aria-disabled', 'true')
 	})

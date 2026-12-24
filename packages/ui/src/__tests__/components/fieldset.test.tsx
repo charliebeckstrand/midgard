@@ -1,5 +1,6 @@
 import { act } from '@testing-library/react'
 import type { ReactElement } from 'react'
+import { createRef } from 'react'
 import { createPortal } from 'react-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
@@ -613,6 +614,18 @@ describe('Field', () => {
 })
 
 describe('Label', () => {
+	it.each(['label', 'span'] as const)('gives its ref the <%s> that it renders', (as) => {
+		const ref = createRef<HTMLElement>()
+
+		const { container } = renderUI(
+			<Label as={as as 'span'} ref={ref}>
+				Name
+			</Label>,
+		)
+
+		expect(ref.current).toBe(getSlot(container, 'label'))
+	})
+
 	it('renders with data-slot="label"', () => {
 		const { container } = renderUI(<Label>Name</Label>)
 

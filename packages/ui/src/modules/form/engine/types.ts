@@ -251,8 +251,7 @@ export type FormAction<T> =
  * @remarks
  * An entry of `''` is an issue. An entry of `undefined` or `[]` clears the
  * field. A non-empty `formError` is an issue of the whole form, such as
- * "Invalid credentials", which `FormError` and `FormErrorSummary` show. When
- * no entry has an issue and `formError` is empty or absent, the return counts
+ * "Invalid credentials", which `FormError` shows. When no entry has an issue and `formError` is empty or absent, the return counts
  * as a success.
  */
 export type SubmitResult<T> = {

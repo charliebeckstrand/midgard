@@ -10,7 +10,6 @@ import {
 	useFormMessages,
 } from '../../primitives/form/context'
 import { keyByOccurrence } from '../../utilities/key-by-occurrence'
-import { summarizeErrors } from './engine/form-error-summary'
 import { useFormFailed } from './use-form-failed'
 
 /** Props for {@link FormError}: the `title` of the alert, atop the native attributes of its `<div>`. */
@@ -36,9 +35,9 @@ function useUnplacedIssues(): string[] {
 
 	if (!failed) return []
 
-	return summarizeErrors(errors)
-		.filter(({ name }) => !targets[name] && !messages[name])
-		.map(({ issue }) => issue)
+	return Object.entries(errors).flatMap(([name, issues]) =>
+		targets[name] || messages[name] ? [] : (issues?.slice(0, 1) ?? []),
+	)
 }
 
 /**
@@ -63,13 +62,6 @@ function useUnplacedIssues(): string[] {
  * reader speaks the issue again when a second submit fails with the same issue.
  * A handler that sets the issue and then waits for more work gets one
  * announcement, not a second one when the attempt settles.
- *
- * After a failed submit, a `FormErrorSummary` lists the issue of the whole
- * form as its first row. Thus a form with a summary needs no `FormError` when
- * only a failed submit sets the issue. The summary shows nothing until a
- * submit fails, so a form that sets the issue at another time needs a
- * `FormError`. An example is a call of `setFormError` from a control outside
- * the submit.
  */
 export function FormError({ title, ...props }: FormErrorProps) {
 	const formError = useFormError()

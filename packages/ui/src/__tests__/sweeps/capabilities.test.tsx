@@ -7,7 +7,7 @@ import { Control } from '../../components/control'
 import { useControlProps } from '../../components/control/use-control-props'
 import { Field, Message } from '../../components/fieldset'
 import { composeEventHandlers } from '../../core'
-import { Form, FormErrorSummary, useFormActions, useFormField } from '../../modules/form'
+import { Form, useFormActions, useFormField } from '../../modules/form'
 import { Density } from '../../primitives/density/context'
 import { corpus } from '../a11y/cases'
 import type {
@@ -439,21 +439,20 @@ function SweptField({
 }
 
 /**
- * The form-field sweep: a refused submit, or a link of the error summary,
- * moves the focus to the Tab stop of the control. The control, or the group
- * that holds it, is invalid and has the error in its description.
+ * The form-field sweep: a refused submit moves the focus to the Tab stop of
+ * the control. The control, or the group that holds it, is invalid and has the
+ * error in its description.
  *
  * Tab is the oracle of the Tab stop: Shift+Tab from the focused element leaves
  * the control, and Tab comes back to it. A radio that is not the Tab stop of
  * its set fails, because Tab comes back to the checked radio.
  */
 const focusesOnRefusedSubmit = vi.defineHelper(
-	async ({ render, defaultValue, invalidFromField }: FormFieldSubject, summary: boolean) => {
+	async ({ render, defaultValue, invalidFromField }: FormFieldSubject) => {
 		const user = setupUser()
 
 		const { container } = renderUI(
 			<Form defaultValues={{ [FIELD]: defaultValue }} validate={{ [FIELD]: () => FIELD_ERROR }}>
-				{summary && <FormErrorSummary />}
 				<button type="button">Before</button>
 				<SweptField name={FIELD} severityFromErrors={invalidFromField}>
 					{render({ name: FIELD })}
@@ -469,12 +468,6 @@ const focusesOnRefusedSubmit = vi.defineHelper(
 		await act(async () => {
 			fireEvent.submit(getSlot(container, 'form'))
 		})
-
-		if (summary) {
-			const summaryElement = getSlot(container, 'form-error-summary')
-
-			fireEvent.click(within(summaryElement).getByRole('link'))
-		}
 
 		const field = getSlot(container, 'field')
 
@@ -608,10 +601,7 @@ describe('component lock during a submit', () => {
 describe('component form fields', () => {
 	for (const subject of formFields) {
 		it(`${subject.title} takes the focus on a refused submit`, () =>
-			focusesOnRefusedSubmit(subject, false))
-
-		it(`${subject.title} takes the focus from a link of the error summary`, () =>
-			focusesOnRefusedSubmit(subject, true))
+			focusesOnRefusedSubmit(subject))
 	}
 
 	it('has subjects to sweep', () => {
@@ -790,25 +780,18 @@ describe('capability sweeps: teeth checks', () => {
 	})
 
 	it('fails a control in a field that renders no id', async () => {
-		for (const summary of [false, true]) {
-			await expect(
-				focusesOnRefusedSubmit(
-					{ render: () => <UnidentifiedControl />, defaultValue: '' },
-					summary,
-				),
-			).rejects.toThrow('the focus is in the field')
-		}
+		await expect(
+			focusesOnRefusedSubmit({ render: () => <UnidentifiedControl />, defaultValue: '' }),
+		).rejects.toThrow('the focus is in the field')
 	})
 
 	it('fails a control whose focus target is no Tab stop', async () => {
-		for (const summary of [false, true]) {
-			await expect(
-				focusesOnRefusedSubmit(
-					{ render: (props) => <UntabbableWrapper {...props} />, defaultValue: '' },
-					summary,
-				),
-			).rejects.toThrow('the focused element is the Tab stop of the control')
-		}
+		await expect(
+			focusesOnRefusedSubmit({
+				render: (props) => <UntabbableWrapper {...props} />,
+				defaultValue: '',
+			}),
+		).rejects.toThrow('the focused element is the Tab stop of the control')
 	})
 
 	it('fails a text input that drops the autoComplete of its Control', () => {

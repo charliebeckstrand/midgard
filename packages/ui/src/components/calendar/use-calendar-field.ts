@@ -34,8 +34,8 @@ export function useCalendarField(
 	const bound = name !== undefined
 
 	// The day listbox of a bound calendar is the control of the field. It
-	// registers its id under `name`, so an error summary links to it, and a
-	// refused submit focuses the Tab stop of its days.
+	// registers its id under `name`, so a refused submit focuses
+	// the Tab stop of its days.
 	const scope = useControlScope(name, listboxId ?? (bound ? control.id : undefined))
 
 	if (!bound) {

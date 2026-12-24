@@ -177,8 +177,7 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  *
  * A refused submit moves the focus to the first invalid control, in the order
  * of the document. In a set of radios, the focus goes to the checked radio,
- * as for Tab. A mounted {@link FormErrorSummary} takes the focus in its
- * place, and an `onInvalidSubmit` that moves the focus wins.
+ * as for Tab. An `onInvalidSubmit` that moves the focus wins.
  *
  * A control that holds text it cannot read, such as half a date in a
  * `DateInput`, also refuses the submit. Its field then has the issue of the
@@ -226,9 +225,8 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  * place before hydration.
  *
  * The parts of the module act on the state of the form. Put a
- * {@link FormSubmit}, a {@link FormReset}, a {@link FormError}, or a
- * {@link FormErrorSummary} anywhere inside the form. A {@link FormGuard} asks
- * before the reader loses unsaved edits, and a {@link FormDraft} keeps them
+ * {@link FormSubmit}, a {@link FormReset}, or a {@link FormError}
+ * anywhere inside the form. A {@link FormGuard} asks before the reader loses unsaved edits, and a {@link FormDraft} keeps them
  * through a refresh.
  *
  * The store holds the values of the fields. A submit gives `onSubmit` the
@@ -264,7 +262,7 @@ export function Form<T extends Record<string, unknown>, O = never>({
 
 	useFormEarlyEdits(formRef)
 
-	// The controls of the form register their ids here. FormErrorSummary reads
+	// The controls of the form register their ids here. FormError reads
 	// them, and a refused submit focuses the first invalid control by them.
 	const [targets] = useState(createFormFieldTargets)
 

@@ -76,13 +76,13 @@ type FormSubmissionResult = {
 
 /**
  * Focuses the first control of `errors`, so the reader does not stay on the
- * submit button. A mounted summary takes the focus itself. An `onInvalidSubmit`
- * that moves the focus runs after this and wins.
+ * submit button. An `onInvalidSubmit` that moves the focus runs after
+ * this and wins.
  *
  * @internal
  */
 function focusInvalid(doc: Document, errors: Errors, targets: FormFieldTargets | undefined) {
-	if (!targets || targets.hasSummary()) return
+	if (!targets) return
 
 	focusFirstControl(doc, Object.keys(invalidFields(errors)), targets.getSnapshot())
 }

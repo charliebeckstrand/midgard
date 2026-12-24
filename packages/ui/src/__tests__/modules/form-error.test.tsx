@@ -6,25 +6,18 @@ import { Field, Label, Message } from '../../components/fieldset'
 import { FileUploadInput } from '../../components/file-upload'
 import { Input } from '../../components/input'
 import type { FormProps, FormSchema } from '../../modules/form'
-import {
-	Form,
-	FormError,
-	FormErrorSummary,
-	schemaResolver,
-	useFormActions,
-	useFormStatus,
-} from '../../modules/form'
+import { Form, FormError, schemaResolver, useFormActions, useFormStatus } from '../../modules/form'
 import { bySlot, deferred, fireEvent, getSlot, renderUI, screen } from '../helpers'
 
 type Values = { email: string; password: string }
 
 const defaults: Values = { email: 'a@b.c', password: 'x' }
 
-/** A form with the issue of the whole form, two bound fields, and an optional summary. */
-function renderLogin(props: Partial<FormProps<Values>> = {}, summary = false) {
+/** A form with the issue of the whole form, and two bound fields. */
+function renderLogin(props: Partial<FormProps<Values>> = {}) {
 	return renderUI(
 		<Form<Values> defaultValues={defaults} {...props}>
-			{summary ? <FormErrorSummary /> : <FormError />}
+			<FormError />
 			<Field>
 				<Label>Email</Label>
 				<Input name="email" />
@@ -51,60 +44,51 @@ function Valid() {
 const FAILED = 'Submitting did not complete. Try again.'
 
 describe('FormError', () => {
-	it.each([false, true])(
-		'shows the default message for a throw, with a summary: %s',
-		async (summary) => {
-			const failure = new Error('ECONNREFUSED 10.0.0.1')
+	it('shows the default message for a throw', async () => {
+		const failure = new Error('ECONNREFUSED 10.0.0.1')
 
-			const onSettled = vi.fn()
+		const onSettled = vi.fn()
 
-			const { container } = renderLogin(
-				{ onSubmit: () => Promise.reject(failure), onSettled },
-				summary,
-			)
+		const { container } = renderLogin({ onSubmit: () => Promise.reject(failure), onSettled })
 
-			await submit(container)
+		await submit(container)
 
-			expect(screen.getByRole('alert')).toHaveTextContent(FAILED)
+		expect(screen.getByRole('alert')).toHaveTextContent(FAILED)
 
-			expect(screen.queryByText(/ECONNREFUSED/)).toBeNull()
+		expect(screen.queryByText(/ECONNREFUSED/)).toBeNull()
 
-			expect(onSettled).toHaveBeenCalledExactlyOnceWith({ ok: false, error: failure })
-		},
-	)
+		expect(onSettled).toHaveBeenCalledExactlyOnceWith({ ok: false, error: failure })
+	})
 
-	it('leaves the summary closed when onSettled resets the form', async () => {
-		let reset = () => {}
+	it('shows no issue of a field after onSettled resets the form', async () => {
+		let actions: ReturnType<typeof useFormActions>
 
-		function Reset() {
-			const actions = useFormActions()
+		function Actions() {
+			const current = useFormActions()
 
 			useEffect(() => {
-				reset = () => actions?.reset()
-			}, [actions])
+				actions = current
+			}, [current])
 
 			return null
 		}
 
 		const { container } = renderUI(
-			<Form<Values>
-				defaultValues={defaults}
-				validate={{ email: (value) => (value === 'b' ? 'Enter an email.' : undefined) }}
-				validateOn="change"
+			<Form
+				defaultValues={{ token: '' }}
 				onSubmit={() => Promise.reject(new Error('x'))}
-				onSettled={() => reset()}
+				onSettled={() => actions?.reset()}
 			>
-				<FormErrorSummary />
-				<Input name="email" aria-label="Email" />
-				<Reset />
+				<FormError />
+				<Actions />
 			</Form>,
 		)
 
 		await submit(container)
 
-		fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'b' } })
+		act(() => actions?.setErrors({ token: 'Expired.' }))
 
-		expect(bySlot(container, 'form-error-summary')).toBeNull()
+		expect(bySlot(container, 'form-error')).toBeNull()
 	})
 
 	it('keeps an issue that the handler set before it threw', async () => {
@@ -399,29 +383,6 @@ describe('FormError', () => {
 	})
 })
 
-describe('FormErrorSummary with an issue of the whole form', () => {
-	it('lists the issue first, as text, and takes the focus', async () => {
-		const { container } = renderLogin(
-			{ onSubmit: () => ({ formError: 'Invalid credentials', fieldErrors: { email: 'Unknown' } }) },
-			true,
-		)
-
-		await submit(container)
-
-		const summary = getSlot(container, 'form-error-summary')
-
-		const rows = summary.querySelectorAll('li')
-
-		expect(rows[0]).toHaveTextContent('Invalid credentials')
-
-		expect(rows[0]?.querySelector('a')).toBeNull()
-
-		expect(rows[1]).toHaveTextContent('Unknown')
-
-		expect(summary).toHaveFocus()
-	})
-})
-
 describe('FormError with an issue of a field that is not on the page', () => {
 	const refusal = { fieldErrors: { token: 'The invite expired.' } }
 
@@ -460,6 +421,16 @@ describe('FormError with an issue of a field that is not on the page', () => {
 		})
 
 		expect(alert()).toBeNull()
+	})
+
+	it('shows only the first issue of a field', async () => {
+		const { container } = renderInvite(undefined, () => ({
+			fieldErrors: { token: ['The invite expired.', 'The invite is not yours.'] },
+		}))
+
+		await submit(container)
+
+		expect(alert()).toHaveTextContent(/^The invite expired\.$/)
 	})
 
 	it('speaks an issue once when the handler writes it and then waits', async () => {
