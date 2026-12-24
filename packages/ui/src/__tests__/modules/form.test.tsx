@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import type { ReactNode, SyntheticEvent } from 'react'
-import { Activity, useLayoutEffect, useState } from 'react'
+import { Activity, createRef, useLayoutEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
@@ -139,6 +139,18 @@ describe('Form', () => {
 		expect(el).toBeInTheDocument()
 
 		expect(el?.tagName).toBe('FORM')
+	})
+
+	it('gives the form element to the ref of the caller', () => {
+		const ref = createRef<HTMLFormElement>()
+
+		const { container } = renderUI(
+			<Form ref={ref} defaultValues={{ name: '' }}>
+				<input name="name" />
+			</Form>,
+		)
+
+		expect(ref.current).toBe(getSlot(container, 'form'))
 	})
 
 	it('re-renders only the typed field, not its siblings', () => {

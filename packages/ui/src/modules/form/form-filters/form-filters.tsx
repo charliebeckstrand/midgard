@@ -10,6 +10,7 @@ import { useControllable } from '../../../hooks/use-controllable'
 import { ControlScope } from '../../../primitives/control/context'
 import type { FormActions } from '../../../primitives/form/context'
 import { FormProvider } from '../../../primitives/form/context'
+import { useFormEarlyEdits } from '../../../primitives/form/use-form-early-edits'
 import { useIntl } from '../../../primitives/intl/context'
 import { k } from '../../../recipes/kata/form-filters'
 import type { AccessibleName } from '../../../types/accessible-name'
@@ -111,6 +112,8 @@ export function FormFilters<T extends FilterValue = FilterValue>({
 
 	const setRef = useComposedRefs(rootRef, ref)
 
+	useFormEarlyEdits(rootRef)
+
 	const [state, setState] = useControllable<T>({
 		value: valueProp,
 		defaultValue,
@@ -157,6 +160,7 @@ export function FormFilters<T extends FilterValue = FilterValue>({
 		() => ({
 			getValue: (name) => store.getState().values[name],
 			setValue,
+			changeRows: noop,
 			setErrors: noop,
 			setFormError: noop,
 			setTouched: noop,

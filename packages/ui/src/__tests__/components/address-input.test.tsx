@@ -200,13 +200,11 @@ describe('AddressInput', () => {
 		// Photon does this: one OSM object is several documents in its index, so a
 		// search can return the same `osm_type`/`osm_id` pair twice. Keyed by the
 		// id alone, React warned and was free to drop or duplicate a row on the
-		// next update.
+		// next update. The console guard fails the case on that message.
 		const colliding: AddressProvider = async () => [
 			{ id: 'R192205', label: 'Clearwater', description: 'South Carolina' },
 			{ id: 'R192205', label: 'Clearwater', description: 'Clearwater, South Carolina' },
 		]
-
-		const warn = vi.spyOn(console, 'error').mockImplementation(() => {})
 
 		const { container } = renderUI(
 			<AddressInput provider={colliding} debounce={0} minQueryLength={1} />,
@@ -219,12 +217,6 @@ describe('AddressInput', () => {
 		await clock.advance(0)
 
 		expect(screen.getAllByRole('option')).toHaveLength(2)
-
-		const keyWarnings = warn.mock.calls.filter((call) =>
-			call.some((arg) => typeof arg === 'string' && arg.includes('same key')),
-		)
-
-		expect(keyWarnings).toEqual([])
 	})
 
 	it('binds the selection to a Form field by name', async ({ clock }) => {

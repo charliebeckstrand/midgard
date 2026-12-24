@@ -1,4 +1,5 @@
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { setNativeValue } from '../../utilities/set-native-value'
 
 /**
  * Clears `input` through the native value setter and a bubbling `input` event,
@@ -8,7 +9,7 @@ import { focusFromInput } from '../../primitives/focus/focus-from-input'
 export function clearNativeInput(input: HTMLInputElement | null) {
 	if (!input) return
 
-	Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, '')
+	setNativeValue(input, '')
 
 	input.dispatchEvent(new Event('input', { bubbles: true }))
 

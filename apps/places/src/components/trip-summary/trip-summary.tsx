@@ -8,13 +8,16 @@ import { Divider } from 'ui/structure/divider'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import type { Place, Trip } from '../../types'
-import { placeCount } from '../../utilities/places-trips'
+import { placeCount, tripVisits } from '../../utilities/places-trips'
 import { PLACE_ROW_CONTENT, PlaceRow } from '../place-summary'
 import { DaySpan, SummaryFact, SummaryPhotos, SummaryRow } from '../summary-drawer'
 
 /**
  * The body of the panel over one trip: its destination and its days, its
- * photos, and its places. A place row opens that place, so the browser's Back
+ * photos, and its places in the order of the trip.
+ *
+ * A place row reads only the visits of this trip. Thus a later visit does not
+ * change its rating or its day. The row opens the place, so the browser's Back
  * button returns to the trip.
  */
 export function TripDetails({
@@ -52,7 +55,12 @@ export function TripDetails({
 				<Text tone="muted">No places on this trip yet.</Text>
 			) : (
 				<List items={places} getKey={(place) => place.id} className={PLACE_ROW_CONTENT}>
-					{(place) => <PlaceRow place={place} onOpen={() => onOpenPlace(place)} />}
+					{(place) => (
+						<PlaceRow
+							place={{ ...place, visits: tripVisits(place, trip.id) }}
+							onOpen={() => onOpenPlace(place)}
+						/>
+					)}
 				</List>
 			)}
 		</Stack>

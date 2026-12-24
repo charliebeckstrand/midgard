@@ -39,6 +39,12 @@ export default defineConfig({
 		// Playwright, before the limit of the case.
 		testTimeout: 60_000,
 		hookTimeout: 60_000,
+		// The page sweeps open one tab for each concurrent case, and the tabs share
+		// the processor. The time of a case is thus its own work and its wait for
+		// the other tabs. With the default of 5 tabs, the keyboard walk of a page
+		// with many Tab stops came near the limit of the case on a CI runner. With
+		// 3 tabs, the wait is shorter, and the suite takes about the same time.
+		maxConcurrency: 3,
 		// The assertion rule and the cleanup of each suite (`vitest.shared.mts`).
 		// A poll waits for the page with the limit of a wait of Playwright. The page does
 		// work for each step, such as the render of a sheet, and a busy machine

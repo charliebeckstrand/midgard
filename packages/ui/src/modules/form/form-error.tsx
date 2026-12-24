@@ -52,7 +52,7 @@ function useUnplacedIssues(): string[] {
  * example is an issue that the server gives for a value that has no control. The
  * issue goes when the field gets a control, becomes valid, or a reset runs.
  *
- * A `{ formError }` return of `onSubmit`, `helpers.setFormError`,
+ * A `{ formError }` return of `onSubmit`, an `onSubmit` that throws, `helpers.setFormError`,
  * `useFormActions().setFormError`, and the issue of the whole form of a
  * `schemaResolver` schema set the issue. The next submit and a reset clear it.
  * The alert has no close button: a closed alert unmounts with the focus in it,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BubbleChart } from '../../../modules/chart/bubble-chart'
 import { renderUI, waitFor } from '../../helpers'
-import { sampleMotionFrames } from '../helpers/motion-frame'
+import { holdTweens, sampleMotionFrames } from '../helpers/motion-frame'
 import { budget } from '../helpers/wall-clock'
 
 /** Long enough for the mount pop to end. */
@@ -37,12 +37,15 @@ function bubbles(width: number, data = STOPS, chrome = false) {
 	)
 }
 
+/** The disc of a stop. */
+const DISC = '[data-slot="chart-scatter-point"]'
+
 /**
  * The drawn radius of the disc of each stop, in the order of the data. It reads
  * the box of the disc, so it holds the radius and the scale of the pop.
  */
 function drawn(container: HTMLElement): number[] {
-	return [...container.querySelectorAll<SVGCircleElement>('[data-slot="chart-scatter-point"]')].map(
+	return [...container.querySelectorAll<SVGCircleElement>(DISC)].map(
 		(disc) => disc.getBoundingClientRect().width / 2,
 	)
 }
@@ -129,9 +132,12 @@ describe('BubbleChart radius', () => {
 		// explicit width, the first render draws the full `width / ratio` height,
 		// and the measured height replaces it before the paint. The ceiling of the
 		// frame thus changes before the pop starts.
-		const growing = await sampleMotionFrames(
-			() => (container ? drawn(container)[1] : undefined) ?? 0,
-			(radius) => radius > 1 && radius < 14,
+		//
+		// The hold stops the pop in the frame that starts it. A long frame thus
+		// cannot take the pop to its end before the read.
+		const pop = await holdTweens(
+			() => container?.querySelectorAll(DISC)[1]?.getAnimations() ?? [],
+			0.5,
 			{
 				during: async () => {
 					container = renderUI(bubbles(900, STOPS, true)).container
@@ -139,8 +145,16 @@ describe('BubbleChart radius', () => {
 			},
 		)
 
-		expect(growing).toBeGreaterThan(1)
+		if (!container) throw new Error('expected the chart')
 
-		if (container) await rests(container, 1, largestRest(container))
+		const rest = largestRest(container)
+
+		expect(drawn(container)[1]).toBeGreaterThan(1)
+
+		expect(drawn(container)[1]).toBeLessThan(rest - 1)
+
+		for (const tween of pop) tween.play()
+
+		await rests(container, 1, rest)
 	})
 })

@@ -52,8 +52,8 @@ const messages = defineMessages({
  * and takes the focus. Each row names its field and links to its control.
  *
  * @remarks
- * A refused submit fails, and so does a handler that returns a field issue or
- * an issue of the whole form. After a failure, the summary shows the issue of
+ * A refused submit fails, and so does a handler that throws, or that returns a
+ * field issue or an issue of the whole form. After a failure, the summary shows the issue of
  * the whole form first, as text, and then each field that has an issue, with
  * the first issue of the field. The rows follow the order of the controls in
  * the document. A row goes when its field becomes valid, and

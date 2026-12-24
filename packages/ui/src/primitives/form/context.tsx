@@ -8,13 +8,14 @@ import { sameElements, sameShallow } from '../../utilities/same-elements'
 import { ControlSubmitLock, useControlLock } from '../control/context'
 import type { FormFieldTarget, FormFieldTargets } from './form-field-targets'
 import { hasFormIssues } from './form-issues'
+import { parseFormPath, readField } from './form-path'
 
 /** Snapshot of a form's reactive state: field values, per-field errors/touched/dirty/validating maps, the derived `dirty`/`valid`/`touched`/`validating`/`submitting` flags, and the issue of the whole form. */
 export type FormStateValue = {
 	values: Record<string, unknown>
 	errors: Record<string, string[] | undefined>
 	touchedFields: Record<string, boolean>
-	/** The fields whose value differs from its default. A clean field has no entry. */
+	/** The fields whose value differs from its default. A field in a row compares to the first value of its row. A clean field has no entry. */
 	dirtyFields: Record<string, boolean>
 	/** The fields that wait for an answer from the server. */
 	validatingFields: Record<string, boolean>
@@ -28,16 +29,44 @@ export type FormStateValue = {
 	submitting: boolean
 	/**
 	 * The issue of the whole form, which is about no one field, or `null`. A
-	 * `{ formError }` return of `onSubmit`, `setFormError`, and the rule of the
+	 * `{ formError }` return of `onSubmit`, an `onSubmit` that throws, `setFormError`, and the rule of the
 	 * whole form of `schemaResolver` set it. The next submit and a reset clear it.
 	 */
 	formError: string | null
+	/**
+	 * The key of each row of each list in `values`, by the name of the list.
+	 * `useFormList` gives them. A key stays with its row when the row moves.
+	 */
+	rowKeys: Record<string, readonly string[]>
 }
+
+/**
+ * One change of the rows of a list. An index is a position in the list at the
+ * time of the change. An insert with no `index` adds the row at the end.
+ *
+ * @internal
+ */
+export type FormRowChange =
+	| { type: 'insert'; index?: number; row: object }
+	| { type: 'remove'; index: number }
+	| { type: 'move'; from: number; to: number }
 
 /** Imperative form mutators. Stable across renders, so reading them never forces a re-render. */
 export type FormActions = {
 	getValue: (name: string) => unknown
+	/**
+	 * Writes the value of a field. A name such as `stops.1.day` writes the field
+	 * `day` of the row at the index `1` of the list `stops`, and a write to an
+	 * absent row does nothing. A write of the whole list makes new rows, so the
+	 * issues of the old rows go. To change the rows, use `useFormList`.
+	 */
 	setValue: (name: string, value: unknown) => void
+	/**
+	 * Adds, removes, or moves a row of a list. `useFormList` calls it.
+	 *
+	 * @internal
+	 */
+	changeRows: (list: string, change: FormRowChange) => void
 	setErrors: (errors: Record<string, string | string[] | undefined>) => void
 	/** Sets the issue of the whole form, or clears it with `null` or `''`. */
 	setFormError: (formError: string | null) => void
@@ -45,7 +74,8 @@ export type FormActions = {
 	 * Marks one field, or each field of a list, as touched. Under
 	 * `validateOn: 'touched'`, it validates each field that it marks, so a step
 	 * that the reader skips shows its issues when a Next button marks its fields.
-	 * A field that is already touched keeps its issues.
+	 * A field that is already touched keeps its issues. The name of a list also
+	 * marks each field of its rows.
 	 */
 	setTouched: (names: string | readonly string[]) => void
 	reset: (nextDefaults?: Record<string, unknown>) => void
@@ -107,8 +137,8 @@ const [FormFailureContext, useFormFailureContext] = createContext<number>('FormF
 
 /**
  * Returns how many submit attempts of the enclosing form have failed. A
- * refused submit fails. So does a handler that returns or sets a field issue or
- * an issue of the whole form.
+ * refused submit fails. So does a handler that throws, or that returns or sets a
+ * field issue or an issue of the whole form.
  *
  * @returns The failure count, or `0` outside a `Form`.
  * @remarks The count goes up for each failure, and a reset does not set it back.
@@ -144,6 +174,17 @@ export function useFormErrorWrites(): number {
 const [FormFieldTargetsContext, useFormFieldTargetsContext] = createContext<
 	FormFieldTargets | undefined
 >('FormFieldTargets', { default: undefined })
+
+/**
+ * Returns the registry of the control ids of the enclosing form, or undefined
+ * outside a `Form`. A part that moves the focus reads it after a commit. To
+ * render from the ids, use {@link useFormFieldTargets}.
+ *
+ * @internal
+ */
+export function useFormFieldRegistry(): FormFieldTargets | undefined {
+	return useFormFieldTargetsContext()
+}
 
 /**
  * Wires the form store and actions into context for descendant field hooks.
@@ -238,7 +279,8 @@ export type FormFieldState = {
  * Subscribes to a single named field's slice (value, errors, touched, dirty, validating)
  * and returns it alongside bound mutators.
  *
- * @param name - Field key to track; pass undefined to opt out (returns undefined).
+ * @param name - Field key to track, or a field of a row, such as `stops.1.day`
+ * (see `useFormList`). Pass undefined to opt out (returns undefined).
  * @returns The field's {@link FormFieldState}, or undefined when `name` is
  * absent or there is no enclosing `Form`.
  * @remarks Re-renders only when this field's slice changes by content. The
@@ -260,7 +302,7 @@ export function useFormField(name: string | undefined): FormFieldState | undefin
 		(state): FieldSlice | null =>
 			name
 				? {
-						value: state.values[name],
+						value: readField(state.values, name),
 						errors: state.errors[name],
 						touched: state.touchedFields[name] ?? false,
 						dirty: state.dirtyFields[name] ?? false,
@@ -320,7 +362,8 @@ export type FormStatus = {
  *
  * @param names - The fields of a group, such as the fields of a step or of a
  * tab. With names, `dirty`, `valid`, `touched`, and `validating` read only
- * these fields. Without names, they read each field of the form.
+ * these fields. The name of a list covers each field of its rows. Without
+ * names, they read each field of the form.
  * @returns The current {@link FormStatus}, or undefined outside a `Form`.
  * @remarks Re-renders only when a flag flips. The snapshot is cached and
  * returned by reference while the flags hold, so per-keystroke value changes do
@@ -345,12 +388,23 @@ function formStatus(state: FormStateValue): FormStatus {
 }
 
 function groupStatus(state: FormStateValue, names: readonly string[]): FormStatus {
+	// The name of a list covers the fields of its rows.
+	const some = <V,>(map: Record<string, V>, holds: (entry: V) => boolean) =>
+		Object.keys(map).some((name) => {
+			if (!holds(map[name] as V)) return false
+
+			const list = parseFormPath(state.values, name)?.list
+
+			return names.includes(name) || (list !== undefined && names.includes(list))
+		})
+
 	return {
 		submitting: state.submitting,
+		// The flag of a list compares the whole list, so it stands for its rows.
 		dirty: names.some((name) => state.dirtyFields[name] === true),
-		valid: !names.some((name) => hasFormIssues(state.errors[name])),
-		touched: names.some((name) => state.touchedFields[name] === true),
-		validating: names.some((name) => state.validatingFields[name] === true),
+		valid: !some(state.errors, hasFormIssues),
+		touched: some(state.touchedFields, Boolean),
+		validating: some(state.validatingFields, Boolean),
 	}
 }
 

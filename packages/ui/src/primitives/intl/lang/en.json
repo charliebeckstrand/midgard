@@ -823,6 +823,10 @@
 		"defaultMessage": "Upload file",
 		"description": "The name of the file input of a drop zone."
 	},
+	"ui.form.submitFailed": {
+		"defaultMessage": "Submitting did not complete. Try again.",
+		"description": "The error of a form whose submit failed for a reason that the form does not know. The server can have saved the values."
+	},
 	"ui.form.submitting": {
 		"defaultMessage": "Submitting",
 		"description": "Spoken while a form sends its values, after the reader submits it."
