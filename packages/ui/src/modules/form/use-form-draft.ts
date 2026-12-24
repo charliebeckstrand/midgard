@@ -1,6 +1,6 @@
 'use client'
 
-import { useLayoutEffect, useState } from 'react'
+import { useLayoutEffect } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { FormStore } from '../../primitives/form/context'
 import { useFormActions, useFormStoreHandle } from '../../primitives/form/context'
@@ -40,16 +40,11 @@ function writeDraft(key: string, text: string | null) {
 /**
  * Keeps the draft of `store` under `key`: writes the edits after a pause, and
  * at once when the page hides or the caller stops it. It deletes the draft
- * and calls `onEnd` when the form has no unsaved edit any more.
+ * when the form has no unsaved edit any more.
  *
  * @returns The function that stops it.
  */
-function keepDraft(
-	store: FormStore,
-	key: string,
-	keeps: (field: string) => boolean,
-	onEnd: () => void,
-): () => void {
+function keepDraft(store: FormStore, key: string, keeps: (field: string) => boolean): () => void {
 	let timer: ReturnType<typeof setTimeout> | undefined
 
 	let seen = store.getState().values
@@ -81,11 +76,7 @@ function keepDraft(
 
 			timer = undefined
 
-			if (unsaved) {
-				writeDraft(key, null)
-
-				onEnd()
-			}
+			if (unsaved) writeDraft(key, null)
 
 			unsaved = false
 		} else if (values !== seen || !unsaved) {
@@ -137,22 +128,26 @@ function keepDraft(
  *
  * @param name - The name of the draft.
  * @param omit - The fields that the draft leaves out.
- * @returns Whether the form holds a draft that the mount put back.
+ * @param onRestore - Runs after the mount puts a draft back.
  * @remarks The restore is in a layout effect. A form that mounts on the client
  * thus shows the edits in its first paint. A form in server markup shows them
  * after the hydration, because a server cannot read the storage.
  * @internal
  */
-export function useFormDraft(name: string, omit: readonly string[] | undefined): boolean {
+export function useFormDraft(
+	name: string,
+	omit: readonly string[] | undefined,
+	onRestore: () => void,
+): void {
 	const store = useFormStoreHandle()
 
 	const actions = useFormActions()
 
-	const [restored, setRestored] = useState(false)
-
 	const keeps = useStableEvent(
 		(field: string) => !omit?.includes(field) && store?.isPrivate(field) !== true,
 	)
+
+	const reportRestore = useStableEvent(onRestore)
 
 	useLayoutEffect(() => {
 		if (!store || !actions) return
@@ -163,10 +158,8 @@ export function useFormDraft(name: string, omit: readonly string[] | undefined):
 
 		for (const [field, value] of draft) actions.setValue(field, value)
 
-		setRestored(draft.length > 0)
+		if (draft.length > 0) reportRestore()
 
-		return keepDraft(store, key, keeps, () => setRestored(false))
-	}, [store, actions, name, keeps])
-
-	return restored
+		return keepDraft(store, key, keeps)
+	}, [store, actions, name, keeps, reportRestore])
 }

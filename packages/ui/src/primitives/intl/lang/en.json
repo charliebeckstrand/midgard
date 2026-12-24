@@ -837,7 +837,7 @@
 	},
 	"ui.form.restored": {
 		"defaultMessage": "Your unsaved changes are restored.",
-		"description": "Shown and spoken when a form fills in the edits that the reader had not saved before a refresh."
+		"description": "Spoken by a screen reader when a form fills in the edits that the reader had not saved before a refresh."
 	},
 	"ui.form.submitting": {
 		"defaultMessage": "Submitting",

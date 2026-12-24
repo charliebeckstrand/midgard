@@ -5,7 +5,7 @@ import { Input } from '../../components/input'
 import { PasswordInput } from '../../components/password-input'
 import type { FormDraftProps, FormProps } from '../../modules/form'
 import { Form, FormDraft, FormReset } from '../../modules/form'
-import { bySlot, deferred, fireEvent, getSlot, renderUI, screen } from '../helpers'
+import { deferred, fireEvent, getSlot, renderUI, screen } from '../helpers'
 import { it } from '../helpers/fake-clock'
 
 type Values = Record<string, unknown>
@@ -90,49 +90,15 @@ describe('FormDraft', () => {
 
 		unmount()
 
-		const { container } = renderDraft()
+		renderDraft()
 
 		expect(field('Name').value).toBe('Cafe')
 
 		expect(field('City').value).toBe('Oslo')
 
-		expect(getSlot(container, 'form-draft')).toHaveTextContent('Your unsaved changes are restored.')
-
 		fireEvent.click(screen.getByText('Reset'))
 
 		expect(field('Name').value).toBe('')
-
-		expect(bySlot(container, 'form-draft')).toBeNull()
-
-		expect(stored()).toBeNull()
-	})
-
-	it('shows no line for edits that it did not put back', () => {
-		const { container } = renderDraft()
-
-		type('Name', 'Cafe')
-
-		expect(bySlot(container, 'form-draft')).toBeNull()
-	})
-
-	it('drops the edits on Discard, and moves the focus to the first field', () => {
-		sessionStorage.setItem(KEY, '{"name":"Cafe"}')
-
-		const onSubmit = vi.fn()
-
-		const { container, unmount } = renderDraft({ onSubmit })
-
-		fireEvent.click(screen.getByText('Discard'))
-
-		expect(onSubmit).not.toHaveBeenCalled()
-
-		expect(field('Name').value).toBe('')
-
-		expect(field('Name')).toHaveFocus()
-
-		expect(bySlot(container, 'form-draft')).toBeNull()
-
-		unmount()
 
 		expect(stored()).toBeNull()
 	})
@@ -342,40 +308,14 @@ describe('FormDraft', () => {
 		)
 	})
 
-	it('says nothing when the record already holds the edits of the draft', async ({ clock }) => {
-		sessionStorage.setItem(KEY, '{"name":"Cafe"}')
+	it('announces nothing when there is no draft', async ({ clock }) => {
+		renderDraft()
 
-		const { container } = renderDraft({ defaultValues: { name: 'Cafe', city: 'Oslo' } })
+		type('Name', 'Cafe')
 
 		await clock.advance(1000)
 
-		expect(bySlot(container, 'form-draft')).toBeNull()
-
 		expect(document.body).not.toHaveTextContent('Your unsaved changes are restored.')
-	})
-
-	it('takes the layout props of the caller', () => {
-		sessionStorage.setItem(KEY, '{"name":"Cafe"}')
-
-		const { container } = renderDraft({}, { className: 'mt-4', id: 'draft' })
-
-		expect(getSlot(container, 'form-draft')).toHaveAttribute('id', 'draft')
-
-		expect(getSlot(container, 'form-draft')).toHaveClass('mt-4')
-	})
-
-	it('does not show the line again for a new edit after a save', async () => {
-		sessionStorage.setItem(KEY, '{"name":"Cafe"}')
-
-		const { container } = renderDraft()
-
-		await act(async () => {
-			fireEvent.submit(getSlot(container, 'form'))
-		})
-
-		type('Name', 'Cafe 2')
-
-		expect(bySlot(container, 'form-draft')).toBeNull()
 	})
 
 	it('deletes the draft when the reader puts the default back', async ({ clock }) => {

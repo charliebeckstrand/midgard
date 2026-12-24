@@ -145,6 +145,8 @@ export function FormDrawer<V extends Record<string, unknown>>({
 				>
 					<FormGuard />
 
+					<FormDraft name={draft} />
+
 					<DrawerBody>
 						{/* Two columns from `sm`, which is what keeps the form short enough for
 					    the panel to hold all of it: stacked, these fields run past any
@@ -158,15 +160,7 @@ export function FormDrawer<V extends Record<string, unknown>>({
 					</DrawerBody>
 
 					<DrawerFooter>
-						{/* Only the browser can read the draft, so its line comes in after the
-						hydration. It takes the free place of the row, so nothing moves. A phone
-						has no room for its Discard there, and Cancel gives the same choice. */}
-						<Flex gap="sm" align="center" justify="end" full>
-							<FormDraft
-								name={draft}
-								className="me-auto min-w-0 max-sm:-my-2 max-sm:[&_button]:hidden max-sm:[&_p]:text-xs"
-							/>
-
+						<Flex gap="sm" justify="end" full>
 							<DrawerClose>
 								<Button type="button" variant="plain">
 									Cancel

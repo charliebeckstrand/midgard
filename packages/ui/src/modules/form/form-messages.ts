@@ -22,6 +22,6 @@ export const formMessages = defineMessages({
 		id: 'ui.form.restored',
 		defaultMessage: 'Your unsaved changes are restored.',
 		description:
-			'Shown and spoken when a form fills in the edits that the reader had not saved before a refresh.',
+			'Spoken by a screen reader when a form fills in the edits that the reader had not saved before a refresh.',
 	},
 })
