@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { useEffect, useEffectEvent, useId, useState } from 'react'
 import { useAriaIds } from '../../hooks/use-aria-ids'
+import { afterPress } from '../../utilities/after-press'
 import { Message } from '../fieldset'
 import { useControl } from './context'
 
@@ -18,6 +19,7 @@ type ControlTypedVerdictOptions = {
 type ControlTypedVerdict = {
 	/** True while the field refuses its typed text. */
 	invalid: boolean
+	/** Sets the verdict. A press that is down holds the change until its end, because the Message moves the page. */
 	setInvalid: (invalid: boolean) => void
 	/** Drops the verdict for a value from outside. Safe to call during render. */
 	clear: () => void
@@ -67,7 +69,7 @@ export function useControlTypedVerdict({
 
 	return {
 		invalid,
-		setInvalid,
+		setInvalid: (next) => afterPress(() => setInvalid(next)),
 		clear: () => {
 			setInvalid(false)
 

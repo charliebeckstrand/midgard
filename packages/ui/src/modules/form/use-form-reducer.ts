@@ -15,6 +15,7 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import type { FormActions, FormStateValue, FormStore } from '../../primitives/form/context'
 import type { FormFieldTargets } from '../../primitives/form/form-field-targets'
 import { hasFormIssues } from '../../primitives/form/form-issues'
+import { afterPress } from '../../utilities/after-press'
 import { formReducer } from './engine/form-reducer'
 import { normalizeErrors } from './engine/form-validate'
 import type { FieldCheck, FormAction, FormState } from './engine/types'
@@ -223,13 +224,16 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 
 	const setTouched = useCallback(
 		(names: string | readonly string[]) => {
-			dispatch({
-				type: 'set-touched',
-				names: typeof names === 'string' ? [names] : names,
-				validate: validateRef.current,
-				questions: questionsRef.current,
-				validateOn,
-			})
+			// The issue that the mark shows moves the page.
+			afterPress(() =>
+				dispatch({
+					type: 'set-touched',
+					names: typeof names === 'string' ? [names] : names,
+					validate: validateRef.current,
+					questions: questionsRef.current,
+					validateOn,
+				}),
+			)
 		},
 		[validateOn],
 	)
