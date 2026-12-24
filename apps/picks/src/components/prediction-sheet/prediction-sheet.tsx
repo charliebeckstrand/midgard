@@ -208,10 +208,10 @@ export function PredictionSheet({
 
 	const games = useWeekGames(season, shown?.number ?? null, open)
 
-	// Saves the picks. Gives the message of a refused save
-	// as the issue of the whole form, or nothing after a success. A refusal with
-	// no message gets fixed words, because `Form` reads an empty issue as no
-	// issue, and the sheet would stay open with no reason.
+	// Saves the picks. Gives the message of a refused save as the issue of the
+	// whole form, or nothing after a success. A refusal with no message gets
+	// fixed words, because `Form` reads an empty issue as a success, and the
+	// sheet would close with the picks not saved.
 	const save = async (next: TeamPicks): Promise<SubmitResult<PickValues> | undefined> => {
 		if (shown === null) return undefined
 

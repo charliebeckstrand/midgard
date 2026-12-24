@@ -156,6 +156,18 @@ it('shows the message of a refused save outside the list that scrolls', async ()
 	expect(onOpenChange).not.toHaveBeenCalled()
 })
 
+it('stays open after a refused save that has no message', async () => {
+	const { onOpenChange } = await changePick({ favorite: '12', points: 3 }, async () => {
+		throw new Error('')
+	})
+
+	await press('Save changes')
+
+	expect(screen.getByRole('alert')).toHaveTextContent('The save did not complete. Try again.')
+
+	expect(onOpenChange).not.toHaveBeenCalled()
+})
+
 it('closes after a save', async () => {
 	const { onOpenChange } = await changePick({ favorite: '12', points: 3 })
 
