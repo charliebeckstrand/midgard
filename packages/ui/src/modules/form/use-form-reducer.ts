@@ -26,9 +26,9 @@ import { afterPress } from '../../utilities/after-press'
 import { noopSubscribe } from '../../utilities/noop'
 import { formReducer } from './engine/form-reducer'
 import { seedRows } from './engine/form-rows'
-import { mergeRefusals } from './engine/form-submission'
+import { invalidFields, mergeRefusals } from './engine/form-submission'
 import { normalizeErrors } from './engine/form-validate'
-import type { FieldCheck, FormAction, FormState } from './engine/types'
+import type { Errors, FieldCheck, FormAction, FormState } from './engine/types'
 import type { FormProps } from './form'
 import { useFormChecks } from './use-form-checks'
 import { useFormStore } from './use-form-store'
@@ -65,7 +65,7 @@ type FormReducerResult = {
 	resets: number
 	/** How many submit attempts have failed. */
 	failures: number
-	/** How many times the form has written an issue of the whole form. */
+	/** How many times the form has written an issue that `FormError` shows. */
 	formErrorWrites: number
 }
 
@@ -338,16 +338,37 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		[validateOn],
 	)
 
-	const setErrors = useCallback((fieldErrors: Record<string, string | string[] | undefined>) => {
-		dispatch({ type: 'set-errors-external', errors: normalizeErrors(fieldErrors) })
-	}, [])
-
-	// Counts each write of an issue of the whole form. `FormError` shows a new
-	// alert for each write, so a screen reader speaks each write once, also when
-	// the text does not change.
+	// Counts each write of an issue that `FormError` shows: an issue of the whole
+	// form, or an issue of a field that the page does not show. `FormError` shows
+	// a new alert for each write, so a screen reader speaks each write once, also
+	// when the text does not change.
 	const [formErrorWrites, setFormErrorWrites] = useState(0)
 
-	const countFormError = useCallback(() => setFormErrorWrites((count) => count + 1), [])
+	// Whether a submit has failed since the last reset, as `useFormFailed` tells it.
+	const failedRef = useRef(false)
+
+	const countWrite = useCallback(
+		(errors: Errors, formError: string | null) => {
+			const unplaced = Object.keys(invalidFields(errors)).some(
+				(name) => targets?.isShown(name) === false,
+			)
+
+			if (formError !== null || unplaced) setFormErrorWrites((count) => count + 1)
+		},
+		[targets],
+	)
+
+	const setErrors = useCallback(
+		(fieldErrors: Record<string, string | string[] | undefined>) => {
+			const errors = normalizeErrors(fieldErrors)
+
+			dispatch({ type: 'set-errors-external', errors })
+
+			// `FormError` shows the issue of a field only after a failed submit.
+			if (failedRef.current) countWrite(errors, null)
+		},
+		[countWrite],
+	)
 
 	const setFormError = useCallback(
 		(message: string | null) => {
@@ -355,9 +376,9 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 
 			dispatch({ type: 'set-form-error', formError })
 
-			if (formError !== null) countFormError()
+			countWrite({}, formError)
 		},
-		[countFormError],
+		[countWrite],
 	)
 
 	// Resets the store only, and leaves an in-flight submit live.
@@ -369,6 +390,8 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 
 			// No `nextDefaults` resets to the defaults the reducer holds.
 			dispatch({ type: 'reset', defaults: nextDefaults as T | undefined })
+
+			failedRef.current = false
 
 			waitingRef.current.clear()
 
@@ -389,7 +412,8 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		setSubmitting,
 		setErrors,
 		setFormError,
-		countFormError,
+		countWrite,
+		failedRef,
 		resetForm,
 		onSubmit,
 		onSettled,

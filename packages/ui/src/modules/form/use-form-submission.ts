@@ -53,8 +53,10 @@ type FormSubmissionOptions<T extends Record<string, unknown>, O> = Pick<
 	setErrors: (errors: Record<string, string | string[] | undefined>) => void
 	/** Sets the issue of the whole form, or clears it with `null`. */
 	setFormError: (formError: string | null) => void
-	/** Counts a write of an issue of the whole form that does not go through `setFormError`. */
-	countFormError: () => void
+	/** Counts a write that does not go through `setErrors` or `setFormError`, when `FormError` shows one of its issues. */
+	countWrite: (errors: Errors, formError: string | null) => void
+	/** Whether a submit has failed since the last reset. Each failure sets it. */
+	failedRef: RefObject<boolean>
 	/** Resets the store only, and leaves an in-flight submit live. */
 	resetForm: (nextDefaults?: Record<string, unknown>) => void
 	/** The issue of the whole form after an `onSubmit` that throws. */
@@ -108,7 +110,8 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 	setSubmitting,
 	setErrors,
 	setFormError,
-	countFormError,
+	countWrite,
+	failedRef,
 	resetForm,
 	onSubmit,
 	onSettled,
@@ -118,7 +121,11 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 }: FormSubmissionOptions<T, O>): FormSubmissionResult {
 	const [failures, setFailures] = useState(0)
 
-	const fail = useCallback(() => setFailures((count) => count + 1), [])
+	const fail = useCallback(() => {
+		failedRef.current = true
+
+		setFailures((count) => count + 1)
+	}, [failedRef])
 
 	const reportSettled = useStableEvent((outcome: SubmitOutcome<SubmitValues<T, O>>) =>
 		onSettled?.(outcome),
@@ -393,7 +400,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 				flushSync(() => {
 					dispatch(write)
 
-					if (formError !== null) countFormError()
+					countWrite(errors, formError)
 
 					fail()
 
@@ -458,7 +465,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			checksRef,
 			awaitChecks,
 			runHandler,
-			countFormError,
+			countWrite,
 			release,
 			fail,
 			reportInvalid,

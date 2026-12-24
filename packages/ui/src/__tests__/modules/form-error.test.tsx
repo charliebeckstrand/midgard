@@ -1,7 +1,9 @@
 import { act } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Field, Label } from '../../components/fieldset'
+import { Field, Label, Message } from '../../components/fieldset'
+import { FileUploadInput } from '../../components/file-upload'
 import { Input } from '../../components/input'
 import type { FormProps, FormSchema } from '../../modules/form'
 import {
@@ -417,5 +419,251 @@ describe('FormErrorSummary with an issue of the whole form', () => {
 		expect(rows[1]).toHaveTextContent('Unknown')
 
 		expect(summary).toHaveFocus()
+	})
+})
+
+describe('FormError with an issue of a field that is not on the page', () => {
+	const refusal = { fieldErrors: { token: 'The invite expired.' } }
+
+	const alert = () => screen.queryByRole('alert')
+
+	function renderInvite(field?: ReactNode, onSubmit: () => unknown = () => refusal) {
+		const form = (child?: ReactNode) => (
+			<Form defaultValues={{ email: '', token: '' }} onSubmit={onSubmit}>
+				<FormError />
+				{child}
+			</Form>
+		)
+
+		const view = renderUI(form(field))
+
+		return { ...view, show: (child?: ReactNode) => view.rerender(form(child)) }
+	}
+
+	it('shows the issue, and speaks it again for each failure', async () => {
+		const { container } = renderInvite()
+
+		await submit(container)
+
+		expect(alert()).toHaveTextContent('The invite expired.')
+
+		const first = alert()
+
+		await submit(container)
+
+		expect(alert()).toHaveTextContent('The invite expired.')
+
+		expect(alert()).not.toBe(first)
+
+		await act(async () => {
+			fireEvent.reset(getSlot(container, 'form'))
+		})
+
+		expect(alert()).toBeNull()
+	})
+
+	it('speaks an issue once when the handler writes it and then waits', async () => {
+		let pending = deferred<void>()
+
+		const { container } = renderUI(
+			<Form
+				defaultValues={{ token: '' }}
+				onSubmit={(_, helpers) => {
+					helpers.setErrors({ token: 'Expired.' })
+
+					return pending.promise
+				}}
+			>
+				<FormError />
+			</Form>,
+		)
+
+		await submit(container)
+
+		await act(async () => pending.resolve())
+
+		pending = deferred<void>()
+
+		await submit(container)
+
+		const written = alert()
+
+		expect(written).toHaveTextContent('Expired.')
+
+		await act(async () => pending.resolve())
+
+		expect(alert()).toBe(written)
+	})
+
+	it('keeps the alert when a write before the first failure adds an issue that it does not show', async () => {
+		const written = deferred<void>()
+
+		const { container } = renderUI(
+			<Form
+				defaultValues={{ token: '' }}
+				onSubmit={async (_, helpers) => {
+					helpers.setFormError('Not saved.')
+
+					await written.promise
+
+					helpers.setErrors({ token: 'Expired.' })
+
+					await new Promise(() => {})
+				}}
+			>
+				<FormError />
+			</Form>,
+		)
+
+		await submit(container)
+
+		const first = alert()
+
+		await act(async () => written.resolve())
+
+		expect(alert()).toBe(first)
+	})
+
+	it.each<[string, ReactNode, boolean]>([
+		['of a field with a control', <Input key="f" name="token" aria-label="Token" />, false],
+		['of a field with a Message and no control', <Message key="f" name="token" />, false],
+		['after a reset of the handler', null, true],
+	])('keeps the alert at a write %s', async (_, field, reset) => {
+		const written = deferred<void>()
+
+		let attempts = 0
+
+		const { container } = renderUI(
+			<Form
+				defaultValues={{ token: '' }}
+				onSubmit={async (_values, helpers) => {
+					attempts += 1
+
+					if (attempts === 1) return { formError: 'Not saved.' }
+
+					if (reset) helpers.reset()
+
+					helpers.setFormError('Not saved.')
+
+					await written.promise
+
+					helpers.setErrors({ token: 'Expired.' })
+
+					return new Promise(() => {})
+				}}
+			>
+				<FormError />
+				{field}
+			</Form>,
+		)
+
+		await submit(container)
+
+		await submit(container)
+
+		const second = alert()
+
+		expect(second).toHaveTextContent('Not saved.')
+
+		await act(async () => written.resolve())
+
+		expect(alert()).toBe(second)
+	})
+
+	it('speaks the same issue again when it is written after a failed submit', async () => {
+		function Expire() {
+			const actions = useFormActions()
+
+			return (
+				<button type="button" onClick={() => actions?.setErrors(refusal.fieldErrors)}>
+					Expire
+				</button>
+			)
+		}
+
+		const { container } = renderInvite(<Expire />)
+
+		await submit(container)
+
+		const first = alert()
+
+		fireEvent.click(screen.getByRole('button'))
+
+		expect(alert()).toHaveTextContent('The invite expired.')
+
+		expect(alert()).not.toBe(first)
+	})
+
+	it('speaks the issue of a rule again for each refusal', async () => {
+		const { container } = renderUI(
+			<Form defaultValues={{ token: '' }} validate={{ token: () => 'No invite.' }}>
+				<FormError />
+			</Form>,
+		)
+
+		await submit(container)
+
+		const first = alert()
+
+		expect(first).toHaveTextContent('No invite.')
+
+		await submit(container)
+
+		expect(alert()).not.toBe(first)
+	})
+
+	it.each<[string, ReactNode]>([
+		['control', <Input key="f" name="token" aria-label="Token" />],
+		['FileUploadInput with no Field', <FileUploadInput key="f" name="token" />],
+		['Message with no control', <Message key="f" name="token" />],
+	])('leaves the issue to a %s of the field', async (_, field) => {
+		const { container, show } = renderInvite(field)
+
+		await submit(container)
+
+		expect(bySlot(container, 'form-error')).toBeNull()
+
+		show()
+
+		expect(alert()).toHaveTextContent('The invite expired.')
+	})
+
+	it('moves the focus of a refused submit to a FileUploadInput with no Field', async () => {
+		const { container } = renderInvite(<FileUploadInput name="token" />)
+
+		await submit(container)
+
+		expect(getSlot(container, 'control-frame')).toContainElement(
+			document.activeElement as HTMLElement,
+		)
+	})
+
+	it('lists the issue of the whole form first', async () => {
+		const { container } = renderInvite(undefined, () => ({ ...refusal, formError: 'Not saved.' }))
+
+		await submit(container)
+
+		expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+			'Not saved.',
+			'The invite expired.',
+		])
+	})
+
+	it('shows no issue of a hidden field before a submit fails', () => {
+		function SetIssue() {
+			const actions = useFormActions()
+
+			return (
+				<button type="button" onClick={() => actions?.setErrors({ token: 'Expired.' })}>
+					Set
+				</button>
+			)
+		}
+
+		renderInvite(<SetIssue />)
+
+		fireEvent.click(screen.getByRole('button'))
+
+		expect(alert()).toBeNull()
 	})
 })

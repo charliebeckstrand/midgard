@@ -2,7 +2,16 @@
 
 import type { ComponentProps, ReactNode } from 'react'
 import { Alert } from '../../components/alert'
-import { useFormError, useFormErrorWrites } from '../../primitives/form/context'
+import {
+	useFormError,
+	useFormErrorWrites,
+	useFormErrors,
+	useFormFieldTargets,
+	useFormMessages,
+} from '../../primitives/form/context'
+import { keyByOccurrence } from '../../utilities/key-by-occurrence'
+import { summarizeErrors } from './engine/form-error-summary'
+import { useFormFailed } from './use-form-failed'
 
 /** Props for {@link FormError}: the `title` of the alert, atop the native attributes of its `<div>`. */
 export type FormErrorProps = Omit<ComponentProps<'div'>, 'title' | 'color' | 'children'> & {
@@ -11,11 +20,38 @@ export type FormErrorProps = Omit<ComponentProps<'div'>, 'title' | 'color' | 'ch
 }
 
 /**
+ * The first issue of each field that has no control and no error `Message` to
+ * show it, after a failed submit.
+ *
+ * @internal
+ */
+function useUnplacedIssues(): string[] {
+	const failed = useFormFailed()
+
+	const errors = useFormErrors()
+
+	const targets = useFormFieldTargets()
+
+	const messages = useFormMessages()
+
+	if (!failed) return []
+
+	return summarizeErrors(errors)
+		.filter(({ name }) => !targets[name] && !messages[name])
+		.map(({ issue }) => issue)
+}
+
+/**
  * The issue of the whole form of the enclosing `Form`: an issue that is about
  * no one field, such as "Invalid credentials". It shows as an error `Alert`
- * while the form holds the issue, and renders nothing otherwise.
+ * while the form holds the issue. With no issue to show, it renders nothing.
  *
  * @remarks
+ * After a failed submit, it also shows the first issue of each field that the
+ * page does not show: a field with no control and no form-bound `Message`. An
+ * example is an issue that the server gives for a value that has no control. The
+ * issue goes when the field gets a control, becomes valid, or a reset runs.
+ *
  * A `{ formError }` return of `onSubmit`, an `onSubmit` that throws, `helpers.setFormError`,
  * `useFormActions().setFormError`, and the issue of the whole form of a
  * `schemaResolver` schema set the issue. The next submit and a reset clear it.
@@ -38,13 +74,17 @@ export type FormErrorProps = Omit<ComponentProps<'div'>, 'title' | 'color' | 'ch
 export function FormError({ title, ...props }: FormErrorProps) {
 	const formError = useFormError()
 
-	// A refusal by the rule of the whole form keeps the same issue from the last
-	// refusal, and a live region does not speak text that does not change. A new
-	// key for each write mounts a new alert, which the screen reader speaks. The
-	// failure of the attempt is not a write, so it does not speak the issue again.
+	// A refusal by the same rule keeps the issue from the last refusal, and a live
+	// region does not speak text that does not change. A new key for each write
+	// mounts a new alert, which the screen reader speaks. The failure of the
+	// attempt is not a write, so it does not speak the issue again.
 	const writes = useFormErrorWrites()
 
-	if (formError === null) return null
+	const unplaced = useUnplacedIssues()
+
+	const issues = formError === null ? unplaced : [formError, ...unplaced]
+
+	if (issues.length === 0) return null
 
 	return (
 		<Alert
@@ -53,7 +93,17 @@ export function FormError({ title, ...props }: FormErrorProps) {
 			{...props}
 			severity="error"
 			title={title}
-			description={formError}
+			description={
+				issues.length === 1 ? (
+					issues[0]
+				) : (
+					<ul className="flex flex-col gap-2">
+						{keyByOccurrence(issues).map(({ key, value }) => (
+							<li key={key}>{value}</li>
+						))}
+					</ul>
+				)
+			}
 		/>
 	)
 }

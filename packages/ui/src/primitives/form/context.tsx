@@ -218,9 +218,11 @@ const [FormErrorWritesContext, useFormErrorWritesContext] = createContext<number
 )
 
 /**
- * Returns how many times the enclosing form has written an issue of the whole
- * form: a refusal by the rule of the whole form, a `{ formError }` return, and
- * each call of `setFormError` with an issue.
+ * Returns how many times the enclosing form has written an issue that
+ * `FormError` shows. Such an issue is about the whole form, or about a field with
+ * no control and no `Message`. A refused submit, a returned issue, and a call of
+ * `setFormError` or `setErrors` each write one. An issue of a field that is
+ * returned or set counts only after a failed submit, with no reset after it.
  *
  * @returns The write count, or `0` outside a `Form`.
  * @remarks `FormError` keys its alert by the count, so each write shows a new
@@ -268,7 +270,7 @@ export function FormProvider({
 	resets: number
 	/** How many submit attempts have failed. A provider with no submit leaves it at `0`. */
 	failures?: number
-	/** How many times the form has written an issue of the whole form. A provider with no submit leaves it at `0`. */
+	/** How many times the form has written an issue that `FormError` shows. A provider with no submit leaves it at `0`. */
 	formErrorWrites?: number
 	/**
 	 * Whether a submit of this form runs. It sets the submit lock of
@@ -277,7 +279,7 @@ export function FormProvider({
 	 * leaves it at `false`.
 	 */
 	submitting?: boolean
-	/** The registry of the control ids and the labels of the fields, which a `FormErrorSummary` reads. A provider with no summary leaves it out. */
+	/** The registry of the control ids and the labels of the fields, which a `FormErrorSummary` and a `FormError` read. A provider with neither leaves it out. */
 	targets?: FormFieldTargets
 	children: ReactNode
 }) {
@@ -606,6 +608,26 @@ export function useFormFieldTargets(): Readonly<Record<string, FormFieldTarget>>
 		targets?.subscribe ?? noopSubscribe,
 		() => targets?.getSnapshot() ?? NO_TARGETS,
 		() => NO_TARGETS,
+	)
+}
+
+// The messages of no form. One object, so the snapshot keeps its identity.
+const NO_MESSAGES: Readonly<Record<string, true>> = {}
+
+/**
+ * Subscribes to the fields of the enclosing form that have a mounted error
+ * `Message`.
+ *
+ * @returns `true` for each such field, by field name.
+ * @internal
+ */
+export function useFormMessages(): Readonly<Record<string, true>> {
+	const targets = useFormFieldTargetsContext()
+
+	return useSyncExternalStore(
+		targets?.subscribe ?? noopSubscribe,
+		() => targets?.getMessages() ?? NO_MESSAGES,
+		() => NO_MESSAGES,
 	)
 }
 

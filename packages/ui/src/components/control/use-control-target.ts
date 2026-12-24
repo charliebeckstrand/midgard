@@ -23,3 +23,22 @@ export function useControlTarget(name: string | undefined, id: string | undefine
 		return targets.register(name, id)
 	}, [targets, name, id])
 }
+
+/**
+ * Tells the nearest registry of control ids, such as a form, that a `Message`
+ * shows the issue of the field `name`. The message can have no control around it.
+ * `FormError` then does not show that issue.
+ *
+ * @param name - The field name. Pass `undefined` to register nothing.
+ * @param shows - Whether the message shows the issues of the field.
+ * @internal
+ */
+export function useControlMessageTarget(name: string | undefined, shows: boolean): void {
+	const targets = useControlTargets()
+
+	useLayoutEffect(() => {
+		if (!targets || !name || !shows) return
+
+		return targets.registerMessage(name)
+	}, [targets, name, shows])
+}

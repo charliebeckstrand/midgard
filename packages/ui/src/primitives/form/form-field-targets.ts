@@ -44,6 +44,12 @@ export type FormFieldTargets = {
 	register: (name: string, id: string) => () => void
 	/** Registers the label text of a control by its id, and returns the function that removes it. */
 	registerLabel: (id: string, label: string) => () => void
+	/** Registers a form-bound error `Message` of a field, and returns the function that removes it. */
+	registerMessage: (name: string) => () => void
+	/** Whether the page shows the field: it has a control or a mounted error `Message`. */
+	isShown: (name: string) => boolean
+	/** The fields that have a mounted error `Message`. A new object on each change. */
+	getMessages: () => Readonly<Record<string, true>>
 	/**
 	 * Sets the refusal of one control by an id of the control, or ends it with
 	 * `undefined`. The form refuses a submit while a control has a refusal.
@@ -119,6 +125,10 @@ export function createFormFieldTargets(): FormFieldTargets {
 
 	let targets: Readonly<Record<string, FormFieldTarget>> = {}
 
+	const messages = createRegistrations()
+
+	let messageNames: Readonly<Record<string, true>> = {}
+
 	const refusing = new Map<string, FormFieldRefusal>()
 
 	const held = new Set<string>()
@@ -173,6 +183,12 @@ export function createFormFieldTargets(): FormFieldTargets {
 		return [...ids.keys()].filter((name) => ids.get(name) === id)
 	}
 
+	function publishMessages() {
+		messageNames = Object.fromEntries([...messages.keys()].map((name) => [name, true]))
+
+		emit()
+	}
+
 	return {
 		subscribe,
 		getSnapshot: () => targets,
@@ -185,6 +201,17 @@ export function createFormFieldTargets(): FormFieldTargets {
 				if (ids.remove(name, id)) publish([name])
 			}
 		},
+		registerMessage: (name) => {
+			messages.add(name, name)
+
+			publishMessages()
+
+			return () => {
+				if (messages.remove(name, name)) publishMessages()
+			}
+		},
+		isShown: (name) => ids.get(name) !== undefined || messages.get(name) !== undefined,
+		getMessages: () => messageNames,
 		setRefusal: (control, refusal) => {
 			held.delete(control)
 
