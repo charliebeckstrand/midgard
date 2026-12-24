@@ -1,13 +1,15 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode } from 'react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ControlTargetsContext } from '../../components/control/context'
 import { Fieldset } from '../../components/fieldset'
 import { cn } from '../../core/cn'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
 import { FormProvider } from '../../primitives/form/context'
 import { createFormFieldTargets } from '../../primitives/form/form-field-targets'
+import { useFormEarlyEdits } from '../../primitives/form/use-form-early-edits'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import type { FORM_OUTPUT } from './engine/form-validate'
@@ -187,6 +189,10 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  * Before hydration, the browser submits the `<form>` itself. The form
  * therefore sets `method="post"`, so the values go in the body of the request.
  * In the URL, the history and the server logs keep each value, a password too.
+ * Text and checks that the reader enters before hydration go into the store
+ * after it. A chosen file does not, nor an edit in a `Suspense` boundary that
+ * hydrates after the form. React puts back the text of a `Textarea` that has a
+ * default.
  * After hydration, the form always cancels the native submit. Thus it takes no
  * `action` or `method`, because they can only send the values to a different
  * place before hydration.
@@ -221,6 +227,12 @@ export function Form<T extends Record<string, unknown>, O = never>({
 	...props
 }: FormProps<T, O>) {
 	const intl = useIntl()
+
+	const formRef = useRef<HTMLFormElement>(null)
+
+	const setRef = useComposedRefs(formRef, ref)
+
+	useFormEarlyEdits(formRef)
 
 	// The controls of the form register their ids here. FormErrorSummary reads
 	// them, and a refused submit focuses the first invalid control by them.
@@ -264,7 +276,7 @@ export function Form<T extends Record<string, unknown>, O = never>({
 			targets={targets}
 		>
 			<form
-				ref={ref}
+				ref={setRef}
 				data-slot="form"
 				noValidate
 				onSubmit={handleSubmit}
