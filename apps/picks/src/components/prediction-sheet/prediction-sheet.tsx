@@ -6,8 +6,16 @@ import { Button } from 'ui/button'
 import { useConfirm } from 'ui/confirm'
 import { cn } from 'ui/core'
 import type { SubmitResult } from 'ui/modules/form'
-import { Form, FormError, FormSubmit } from 'ui/modules/form'
-import { Sheet, SheetBody, SheetFooter, SheetHeader, SheetPanel, SheetTitle } from 'ui/sheet'
+import { Form, FormError, FormGuard, FormSubmit } from 'ui/modules/form'
+import {
+	Sheet,
+	SheetBody,
+	SheetClose,
+	SheetFooter,
+	SheetHeader,
+	SheetPanel,
+	SheetTitle,
+} from 'ui/sheet'
 import { Columns } from 'ui/structure/columns'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
@@ -86,9 +94,10 @@ function linelessCopy(count: number): { title: string; body: string } {
 }
 
 /**
- * The fields of a prediction: a note on the points, the issue of the whole
- * form, such as a refused save, and a {@link PickField} for each game, over
- * the buttons of the sheet.
+ * The fields of a prediction: a note on the points and a {@link PickField} for
+ * each game, over the buttons of the sheet. The issue of the whole form, such as
+ * a refused save, shows at the buttons, because the list of games scrolls. A
+ * close asks before it loses new picks.
  */
 function PredictionForm({
 	games,
@@ -96,7 +105,6 @@ function PredictionForm({
 	editing,
 	action,
 	onSubmit,
-	onCancel,
 }: {
 	games: Game[]
 	picks: WeekPicks | undefined
@@ -104,7 +112,6 @@ function PredictionForm({
 	/** The label of the button that saves. */
 	action: string
 	onSubmit: (values: PickValues) => Promise<SubmitResult<PickValues> | undefined>
-	onCancel: () => void
 }) {
 	const defaultValues = Object.fromEntries(
 		Object.entries(picks ?? {}).map(([id, pick]) => [id, pick.team]),
@@ -112,14 +119,14 @@ function PredictionForm({
 
 	return (
 		<Form<PickValues> defaultValues={defaultValues} onSubmit={onSubmit}>
+			<FormGuard />
+
 			<SheetBody>
 				<Stack gap="lg" className="pb-6">
 					<Text tone="muted" size="sm">
 						Pick the winner of each game. A favorite is worth 1 point. An underdog is worth 1 more
 						for each 3 points, or part of 3, that it gets.
 					</Text>
-
-					<FormError />
 
 					{/* One grid for all the games, so their sides line up. A week with a game that is off adds a column for its badge. */}
 					<Columns gap="md" className={cn(games.some(isOff) && 'grid-cols-[1fr_auto]')}>
@@ -131,13 +138,19 @@ function PredictionForm({
 			</SheetBody>
 
 			<SheetFooter>
-				<Flex gap="sm" justify="end" full>
-					<Button variant="plain" type="button" onClick={onCancel}>
-						Cancel
-					</Button>
+				<Stack gap="md" className="w-full">
+					<FormError />
 
-					<FormSubmit color={editing ? 'blue' : undefined}>{action}</FormSubmit>
-				</Flex>
+					<Flex gap="sm" justify="end" full>
+						<SheetClose>
+							<Button variant="plain" type="button">
+								Cancel
+							</Button>
+						</SheetClose>
+
+						<FormSubmit color={editing ? 'blue' : undefined}>{action}</FormSubmit>
+					</Flex>
+				</Stack>
 			</SheetFooter>
 		</Form>
 	)
@@ -234,7 +247,7 @@ export function PredictionSheet({
 			cancel: { label: 'Keep editing' },
 		})
 
-		return confirmed ? save(next) : undefined
+		return confirmed ? save(next) : { saved: false }
 	}
 
 	return (
@@ -264,7 +277,6 @@ export function PredictionSheet({
 						editing={editing}
 						action={action}
 						onSubmit={submit}
-						onCancel={() => onOpenChange(false)}
 					/>
 				)}
 			</SheetPanel>

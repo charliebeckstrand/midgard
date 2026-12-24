@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
 import { expect, it, vi } from 'vitest'
 import { PredictionSheet } from '../components/prediction-sheet'
-import type { Week } from '../types'
+import type { Spread, Week } from '../types'
 import { game } from './fixtures'
 
 const upcoming = game({ id: 'g1', kickoff: '2099-09-10T00:20Z' })
@@ -76,4 +76,66 @@ it('shows that the save button is busy while a save is in flight', async () => {
 	await act(async () => finish())
 
 	expect(button).not.toHaveAttribute('aria-busy')
+})
+
+/** Opens the sheet on one game with a stored pick, and picks the other side. */
+async function changePick(spread: Spread | null) {
+	const onOpenChange = vi.fn()
+
+	const onSubmit = vi.fn(async () => undefined)
+
+	upcoming.spread = spread
+
+	render(
+		<UIProvider>
+			<PredictionSheet
+				season={2026}
+				week={week}
+				picks={{ 1: { g1: { team: '12', line: -3 } } }}
+				onOpenChange={onOpenChange}
+				onSubmit={onSubmit}
+			/>
+		</UIProvider>,
+	)
+
+	await act(async () => {
+		fireEvent.click(screen.getByRole('button', { name: /BUF/ }))
+	})
+
+	return { onOpenChange, onSubmit }
+}
+
+const press = (name: string) =>
+	act(async () => {
+		fireEvent.click(await screen.findByRole('button', { name }))
+	})
+
+it('asks before Cancel loses a new pick', async () => {
+	const { onOpenChange } = await changePick({ favorite: '12', points: 3 })
+
+	await press('Cancel')
+
+	expect(screen.getByText('Discard unsaved changes?')).toBeInTheDocument()
+
+	expect(onOpenChange).not.toHaveBeenCalled()
+
+	await press('Discard')
+
+	expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+})
+
+it('still asks after the reader keeps editing picks with no line', async () => {
+	const { onOpenChange, onSubmit } = await changePick(null)
+
+	await press('Save changes')
+
+	await press('Keep editing')
+
+	expect(onSubmit).not.toHaveBeenCalled()
+
+	await press('Cancel')
+
+	expect(await screen.findByText('Discard unsaved changes?')).toBeInTheDocument()
+
+	expect(onOpenChange).not.toHaveBeenCalled()
 })
