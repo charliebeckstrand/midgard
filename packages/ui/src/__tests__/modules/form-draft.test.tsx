@@ -433,7 +433,7 @@ describe('FormDraft', () => {
 		expect(stored()).not.toBeNull()
 	})
 
-	it('holds null under a text in a field that had no date', () => {
+	it('holds null under a text in a field that had no date', async () => {
 		const { unmount } = renderUI(
 			<Form<Values> defaultValues={{ stops: [{ city: 'Oslo', day: null }] }}>
 				<FormDraft name="place:new" />
@@ -442,7 +442,7 @@ describe('FormDraft', () => {
 			</Form>,
 		)
 
-		type('Day 0', '05/0')
+		await act(async () => type('Day 0', '05/0'))
 
 		type('City 0', 'Rome')
 
