@@ -162,7 +162,9 @@ export function FormDrawer<V extends Record<string, unknown>>({
 					<DrawerFooter>
 						<Flex gap="sm" justify="end" full>
 							<DrawerClose>
-								<Button variant="plain">Cancel</Button>
+								<Button type="button" variant="plain">
+									Cancel
+								</Button>
 							</DrawerClose>
 
 							<Button type="submit" color={editing ? 'blue' : undefined}>

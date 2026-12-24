@@ -152,9 +152,11 @@ describe('FormDrawer', () => {
 	it('asks before Cancel drops an entry, and closes on Discard', async () => {
 		const onOpenChange = vi.fn()
 
+		const onSubmit = vi.fn(async () => undefined)
+
 		const children = h(Input, { name: 'name', 'aria-label': 'Name' })
 
-		render(h(FormDrawer<Values>, props('a', { onOpenChange, children })))
+		render(h(FormDrawer<Values>, props('a', { onOpenChange, onSubmit, children })))
 
 		fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Cafe' } })
 
@@ -169,6 +171,8 @@ describe('FormDrawer', () => {
 		})
 
 		expect(onOpenChange).toHaveBeenCalledWith(false)
+
+		expect(onSubmit).not.toHaveBeenCalled()
 	})
 
 	it('keeps the entry of a record for the next mount, apart from other records', () => {

@@ -124,9 +124,13 @@ describe('FormDraft', () => {
 	it('drops the edits on Discard, and moves the focus to the first field', () => {
 		sessionStorage.setItem(KEY, '{"name":"Cafe"}')
 
-		const { container, unmount } = renderDraft()
+		const onSubmit = vi.fn()
+
+		const { container, unmount } = renderDraft({ onSubmit })
 
 		fireEvent.click(screen.getByText('Discard'))
+
+		expect(onSubmit).not.toHaveBeenCalled()
 
 		expect(field('Name').value).toBe('')
 

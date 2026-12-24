@@ -71,6 +71,7 @@ export function FormDraft({ name, omit, ...props }: FormDraftProps) {
 				{message}
 			</Text>
 			<Button
+				type="button"
 				variant="plain"
 				size="sm"
 				onClick={(event) => {

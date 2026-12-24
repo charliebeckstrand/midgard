@@ -35,7 +35,9 @@ export default function Guard() {
 					<DrawerFooter>
 						<Flex gap="sm" justify="end" full>
 							<DrawerClose>
-								<Button variant="plain">Cancel</Button>
+								<Button type="button" variant="plain">
+									Cancel
+								</Button>
 							</DrawerClose>
 							<FormSubmit>Save</FormSubmit>
 						</Flex>
