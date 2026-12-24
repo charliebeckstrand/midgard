@@ -52,6 +52,7 @@ function renderDialog(props: Partial<FormProps<Values>> = {}) {
 	return onOpenChange
 }
 
+/** Whether the page asks the browser to hold the unload. */
 const holdsUnload = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
 
 describe('FormGuard in a panel', () => {
@@ -217,6 +218,44 @@ describe('FormGuard with text that a control cannot read', () => {
 		await act(async () => save.resolve())
 
 		expect(holdsUnload()).toBe(true)
+	})
+
+	it('holds a text over a field that holds null', async () => {
+		renderUI(
+			<UIProvider>
+				<Form<{ day: Date | null }> defaultValues={{ day: null }}>
+					<FormGuard />
+					<DateInput name="day" aria-label="Day" />
+				</Form>
+			</UIProvider>,
+		)
+
+		await typeDate('05/0')
+
+		expect(holdsUnload()).toBe(true)
+	})
+
+	it('does not ask after a save of a disabled date that held a text', async () => {
+		const form = (disabled: boolean) => (
+			<UIProvider>
+				<Form<{ day?: Date }> defaultValues={{ day: new Date(2026, 4, 1) }}>
+					<FormGuard />
+					<DateInput name="day" aria-label="Day" disabled={disabled} />
+				</Form>
+			</UIProvider>
+		)
+
+		const { rerender } = renderUI(form(false))
+
+		await typeDate('05/01/20')
+
+		await act(async () => rerender(form(true)))
+
+		await act(async () => {
+			fireEvent.submit(getSlot(document.body, 'form'))
+		})
+
+		expect(holdsUnload()).toBe(false)
 	})
 
 	it('does not ask when another part writes the first value over a hidden text', async () => {
@@ -440,7 +479,6 @@ describe('FormGuard on a link', () => {
 })
 
 describe('FormGuard on a page unload', () => {
-	/** Whether the page asks the browser to hold the unload. */
 	it('holds the unload only while the form has an unsaved edit', async () => {
 		render(<GuardedForm />)
 

@@ -69,6 +69,7 @@ function keepDraft(store: FormStore, key: string, keeps: (field: string) => bool
 		// clear the field, so the draft holds the last value.
 		const values = store
 			.getUnread()
+			.filter(({ last }) => last !== undefined)
 			.reduce((read, { name, last }) => writeField(read, name, last), held)
 
 		// A name with no value in `values` is a path in a field, not a field.

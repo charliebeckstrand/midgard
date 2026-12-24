@@ -275,12 +275,12 @@ export function DateInput({
 	})
 
 	// Text with no date leaves the field empty, and the form must not take that
-	// for a cleared field.
-	const unread = text !== '' && date === undefined
+	// for a cleared field. A disabled field takes no edit, so its text does not count.
+	const unread = isTextUnread(text, date)
 
 	const [lastDate, setLastDate] = useState<Date>()
 
-	useFormUnreadText(unread ? fieldName : undefined, text, lastDate)
+	useFormUnreadText(unread && !control.disabled ? fieldName : undefined, text, lastDate)
 
 	// Drops the typed text and its verdict, so the field shows the value again.
 	const dropEntry = () => {
@@ -432,6 +432,11 @@ export function DateInput({
 			{verdict.message}
 		</>
 	)
+}
+
+/** Whether the field holds text that gives no date. @internal */
+function isTextUnread(text: string, date: Date | undefined): boolean {
+	return text !== '' && date === undefined
 }
 
 /**

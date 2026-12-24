@@ -120,7 +120,7 @@ export type FormStore = {
 	getServerState: () => FormStateValue
 	/**
 	 * Whether the form holds edits that a leave loses: a field differs from its
-	 * baseline, and no {@link FormStore.settle} call named the current values. Text
+	 * baseline, and no `settle` or `discard` call named the current values. Text
 	 * that a control cannot read is such an edit too.
 	 */
 	isUnsaved: () => boolean

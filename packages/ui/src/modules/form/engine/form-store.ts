@@ -46,7 +46,7 @@ export function createFormStore(initial: FormStateValue): {
 
 	const { subscribe, emit } = createEmitter()
 
-	// The values that the last `settle` call named, or `null` before one.
+	// The values that the last `settle` or `discard` call named, or `null` before one.
 	let settled: FormStateValue['values'] | null = null
 
 	// The text of each control that its value does not hold, by an id of the control.
@@ -59,7 +59,7 @@ export function createFormStore(initial: FormStateValue): {
 
 	const readTexts = () => {
 		unreadTexts = [...unread.values()].filter(
-			({ name }) => hasRow(state.values, name) && readField(state.values, name) === undefined,
+			({ name }) => hasRow(state.values, name) && (readField(state.values, name) ?? null) === null,
 		)
 	}
 
