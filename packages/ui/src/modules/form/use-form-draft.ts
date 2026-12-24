@@ -154,11 +154,19 @@ export function useFormDraft(
 
 		const key = `ui.form-draft.${name}`
 
-		const draft = Object.entries(readDraft(key) ?? {}).filter(([field]) => keeps(field))
+		const { values } = store.getState()
+
+		// A save that the page did not see end can leave a draft that the record
+		// already holds. Such a field has nothing to put back.
+		const draft = Object.entries(readDraft(key) ?? {}).filter(
+			([field, value]) =>
+				keeps(field) && encodeDraft({ [field]: value }) !== encodeDraft({ [field]: values[field] }),
+		)
 
 		for (const [field, value] of draft) actions.setValue(field, value)
 
 		if (draft.length > 0) reportRestore()
+		else if (!store.isUnsaved()) writeDraft(key, null)
 
 		return keepDraft(store, key, keeps)
 	}, [store, actions, name, keeps, reportRestore])

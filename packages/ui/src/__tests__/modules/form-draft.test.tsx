@@ -308,6 +308,18 @@ describe('FormDraft', () => {
 		)
 	})
 
+	it('drops a draft that the record already holds, and announces nothing', async ({ clock }) => {
+		sessionStorage.setItem(KEY, '{"name":"Cafe"}')
+
+		renderDraft({ defaultValues: { name: 'Cafe', city: 'Oslo' } })
+
+		await clock.advance(1000)
+
+		expect(stored()).toBeNull()
+
+		expect(document.body).not.toHaveTextContent('Your unsaved changes are restored.')
+	})
+
 	it('announces nothing when there is no draft', async ({ clock }) => {
 		renderDraft()
 
