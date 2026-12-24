@@ -24,3 +24,13 @@ it('gives the status and then the pick in the footer', () => {
 
 	expect(html.indexOf('+7')).toBeGreaterThan(html.indexOf('TBD'))
 })
+
+it('rules off the status under the teams with no pick, as with one', () => {
+	const html = renderToStaticMarkup(
+		createElement(GameCard, { game: game({ kickoff: null }), pick: undefined }),
+	)
+
+	expect(html.indexOf('border-t')).toBeGreaterThan(-1)
+
+	expect(html.indexOf('TBD')).toBeGreaterThan(html.indexOf('border-t'))
+})
