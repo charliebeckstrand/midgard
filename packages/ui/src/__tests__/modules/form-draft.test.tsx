@@ -1,10 +1,11 @@
 import { act } from '@testing-library/react'
+import { Fragment } from 'react'
 import { beforeEach, describe, expect, vi } from 'vitest'
 import { CreditCardInputCvv } from '../../components/credit-card-input'
 import { Input } from '../../components/input'
 import { PasswordInput } from '../../components/password-input'
 import type { FormDraftProps, FormProps } from '../../modules/form'
-import { Form, FormDraft, FormReset } from '../../modules/form'
+import { Form, FormDraft, FormReset, useFormList } from '../../modules/form'
 import { deferred, fireEvent, getSlot, renderUI, screen } from '../helpers'
 import { it } from '../helpers/fake-clock'
 
@@ -24,6 +25,33 @@ function renderDraft(form: Partial<FormProps<Values>> = {}, draft: Partial<FormD
 			<PasswordInput name="secret" defaultVisible aria-label="Secret" />
 			<CreditCardInputCvv name="cvv" aria-label="Code" />
 			<FormReset>Reset</FormReset>
+		</Form>,
+	)
+}
+
+function Rows({ pinType }: { pinType: string }) {
+	const stops = useFormList<Values>('stops')
+
+	return (
+		<>
+			{stops.rows.map((row, index) => (
+				<Fragment key={row.key}>
+					<Input name={`stops.${index}.city`} aria-label={`City ${index}`} />
+					<Input name={`stops.${index}.pin`} type={pinType} aria-label={`Pin ${index}`} />
+				</Fragment>
+			))}
+			<button type="button" onClick={() => stops.append({ city: '', pin: '' })}>
+				Add
+			</button>
+		</>
+	)
+}
+
+function renderRows(pinType = 'text') {
+	return renderUI(
+		<Form<Values> defaultValues={{ stops: [{ city: 'Oslo', pin: '' }] }}>
+			<FormDraft name="place:new" />
+			<Rows pinType={pinType} />
 		</Form>,
 	)
 }
@@ -294,6 +322,51 @@ describe('FormDraft', () => {
 		expect(field('Name').value).toBe('Cafe')
 
 		expect(field('City').value).toBe('Oslo')
+	})
+
+	it('keeps the rows of a list, and puts them back', () => {
+		const { unmount } = renderRows()
+
+		type('City 0', 'Rome')
+
+		fireEvent.click(screen.getByText('Add'))
+
+		type('City 1', 'Bari')
+
+		unmount()
+
+		expect(stored()).toEqual({
+			stops: [
+				{ city: 'Rome', pin: '' },
+				{ city: 'Bari', pin: '' },
+			],
+		})
+
+		renderRows()
+
+		expect(field('City 0').value).toBe('Rome')
+
+		expect(field('City 1').value).toBe('Bari')
+	})
+
+	it('keeps an edit of one row', () => {
+		const { unmount } = renderRows()
+
+		type('City 0', 'Rome')
+
+		unmount()
+
+		expect(stored()).toEqual({ stops: [{ city: 'Rome', pin: '' }] })
+	})
+
+	it('never stores a list with a password in a row', () => {
+		const { unmount } = renderRows('password')
+
+		type('Pin 0', '1234')
+
+		unmount()
+
+		expect(stored()).toBeNull()
 	})
 
 	it('announces the restored edits', async ({ clock }) => {

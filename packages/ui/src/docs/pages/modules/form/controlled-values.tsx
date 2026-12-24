@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from 'ui/button'
-import { Field, Label } from 'ui/fieldset'
+import { Field, Fieldset, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
-import { Form } from 'ui/modules/form'
+import { Form, useFormSelector } from 'ui/modules/form'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 
@@ -10,10 +10,24 @@ type Profile = { name: string; email: string }
 
 const empty: Profile = { name: '', email: '' }
 
+function Clear({ onClear }: { onClear: () => void }) {
+	const filled = useFormSelector((state) => Object.values(state.values).some(Boolean))
+
+	return (
+		filled && (
+			<Button type="button" variant="plain" onClick={onClear}>
+				Clear
+			</Button>
+		)
+	)
+}
+
 export default function ControlledValues() {
 	const [profile, setProfile] = useState(empty)
 
 	const [loading, setLoading] = useState(false)
+
+	const loadRef = useRef<HTMLButtonElement>(null)
 
 	async function load() {
 		setLoading(true)
@@ -25,29 +39,36 @@ export default function ControlledValues() {
 		setLoading(false)
 	}
 
+	function clear() {
+		// A new reference on each press, because the form syncs only on a change of reference.
+		setProfile({ ...empty })
+
+		// Clear goes from view, so the focus moves to the button that stays.
+		loadRef.current?.focus()
+	}
+
 	return (
-		<Stack gap="lg">
-			<Form defaultValues={empty} values={profile} disabled={loading}>
-				<Stack gap="lg">
-					<Field autoComplete="name">
-						<Label>Name</Label>
-						<Input name="name" />
-					</Field>
-					<Field autoComplete="email">
-						<Label>Email</Label>
-						<Input name="email" type="email" />
-					</Field>
-				</Stack>
-			</Form>
-			<Flex gap="sm">
-				<Button loading={loading} onClick={load}>
-					Load profile
-				</Button>
-				{/* A new reference on each press, because the form syncs only on a change of reference. */}
-				<Button variant="plain" onClick={() => setProfile({ ...empty })}>
-					Clear
-				</Button>
-			</Flex>
-		</Stack>
+		<Form defaultValues={empty} values={profile}>
+			<Stack gap="lg">
+				<Fieldset aria-label="Profile" disabled={loading}>
+					<Stack gap="lg">
+						<Field autoComplete="name">
+							<Label>Name</Label>
+							<Input name="name" />
+						</Field>
+						<Field autoComplete="email">
+							<Label>Email</Label>
+							<Input name="email" type="email" />
+						</Field>
+					</Stack>
+				</Fieldset>
+				<Flex gap="sm">
+					<Button ref={loadRef} type="button" loading={loading} onClick={load}>
+						Load profile
+					</Button>
+					<Clear onClear={clear} />
+				</Flex>
+			</Stack>
+		</Form>
 	)
 }

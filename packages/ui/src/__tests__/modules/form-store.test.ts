@@ -16,6 +16,7 @@ function makeState(values: Record<string, unknown>): FormStateValue {
 		validating: false,
 		submitting: false,
 		formError: null,
+		rowKeys: {},
 	}
 }
 
@@ -62,6 +63,20 @@ describe('createFormStore', () => {
 		publish(makeState({ name: 'Jane' }))
 
 		expect(listener).not.toHaveBeenCalled()
+	})
+
+	it('tells the listeners of a field in a row only when the value of that field changes', () => {
+		const { store, publish } = createFormStore(makeState({ stops: [{ day: 1 }, { day: 2 }] }))
+
+		const listeners = [vi.fn(), vi.fn()]
+
+		for (const [index, listener] of listeners.entries()) {
+			store.subscribeField(`stops.${index}.day`, listener)
+		}
+
+		publish(makeState({ stops: [{ day: 1 }, { day: 3 }] }))
+
+		expect(listeners.map((listener) => listener.mock.calls.length)).toEqual([0, 1])
 	})
 
 	it('tells the listeners of a field only when an entry of that field changes', () => {

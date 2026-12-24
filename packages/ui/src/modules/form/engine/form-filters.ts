@@ -101,6 +101,9 @@ const NO_ERRORS: FormStateValue['errors'] = {}
 
 const NO_FLAGS: Record<string, boolean> = {}
 
+// A filter bar has no rows to change (`useFormList`).
+const NO_ROW_KEYS: FormStateValue['rowKeys'] = {}
+
 /**
  * The form state of a filter bar, from its record. A control in the bar binds
  * the slot that its `name` gives, as it binds a field of a `Form`. A filter has
@@ -122,5 +125,6 @@ export function filtersFormState(record: Record<string, unknown>): FormStateValu
 		validating: false,
 		submitting: false,
 		formError: null,
+		rowKeys: NO_ROW_KEYS,
 	}
 }

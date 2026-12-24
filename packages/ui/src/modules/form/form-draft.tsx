@@ -32,8 +32,9 @@ export type FormDraftProps = {
  *
  * The draft leaves out a field whose value text cannot hold, such as a list
  * with a `File` in it. It never holds the field of a `PasswordInput`, of an
- * `Input` with the type `password`, or of a card input. Use `omit` for each
- * other field that must not go to storage.
+ * `Input` with the type `password`, or of a card input. When a row of a list
+ * has such a field, the draft leaves out the list. Use `omit` for each other
+ * field that must not go to storage.
  *
  * A form in server markup shows its edits after the hydration.
  */

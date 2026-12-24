@@ -1,5 +1,11 @@
 import { hasFormIssues } from '../../../primitives/form/form-issues'
-import { normalizeIssues, runFormRule, validateFields, validatedFields } from './form-validate'
+import {
+	normalizeIssues,
+	rowFields,
+	runFormRule,
+	validateFields,
+	validatedFields,
+} from './form-validate'
 import type { Errors, FieldCheck, FormChecks, SchemaValidators, Touched, Validators } from './types'
 
 /**
@@ -32,9 +38,13 @@ export function validateSubmit<T extends Record<string, unknown>, O>(
 ): SubmitValidation {
 	const touched: Touched = {}
 
-	for (const key in values) touched[key] = true
+	for (const key in values) {
+		touched[key] = true
 
-	const names = validatedFields(validate, questions)
+		for (const name of rowFields(validate, questions, values, key)) touched[name] = true
+	}
+
+	const names = validatedFields(validate, questions, values)
 
 	const run = validateFields(validate, questions, held, values, names, false)
 

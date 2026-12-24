@@ -39,7 +39,8 @@ const roundedWash = [
 
 export const k = defineKata(
 	{
-		base: [flex.col, 'm-0 p-0'],
+		// An empty list takes no box, so its parent adds no gap around it.
+		base: [flex.col, 'm-0 p-0 empty:hidden'],
 		variant: {
 			separated: [dan.gap.scale.sm],
 			outline: ['overflow-hidden', rounded.lg, ...border.default, ...divider.between],
@@ -95,7 +96,7 @@ export const k = defineKata(
 			// The scroll container of a horizontal list. While the row overflows, the
 			// edge with more rows behind it fades. dnd-kit scrolls this box when a
 			// dragged row comes near its edge.
-			rail: [...rail],
+			rail: [...rail, 'has-[>ul:empty]:hidden'],
 			item: {
 				// `list-none` is stated, not inherited from the flex display: a row only avoids
 				// drawing a marker today because `display: flex` generates no marker box, so a

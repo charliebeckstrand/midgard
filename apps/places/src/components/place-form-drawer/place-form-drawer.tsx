@@ -12,7 +12,7 @@ import { PlaceAddressField } from './place-address-field'
 import { PlaceCategoryField } from './place-category-field'
 import type { PlaceFormTarget, PlaceValues } from './place-form'
 import { placeValidators, targetValues, toPlaceDraft, toVisitPlaceDraft } from './place-form'
-import { placeGeocoder } from './place-geocoder'
+import { placeSearch } from './place-geocoder'
 import { PlacePhotosField } from './place-photos-field'
 import { PlaceReviewField } from './place-review-field'
 import { PlaceSearchField } from './place-search-field'
@@ -75,11 +75,11 @@ function targetKey(target: PlaceFormTarget): string {
  * two would have to be kept in step by hand.
  *
  * The search field resolves a business name to its address and position, so a
- * place reaches the map without the reader ever typing coordinates. See
+ * place usually reaches the map with no coordinates to type. See
  * {@link PlaceSearchField} for what one pick fills in. For a place that the
  * search does not find, the reader types the address, and a submit finds the
  * position from it. Where the geocoder does not find the address either, the
- * reader types the latitude and the longitude ({@link PlaceAddressField}).
+ * reader types the latitude and the longitude in the search.
  *
  * The Trip field shows among the visit fields while the reader has a trip.
  */
@@ -135,7 +135,7 @@ export function PlaceFormDrawer({
 
 				const located = await locatePlace(
 					values,
-					placeGeocoder,
+					placeSearch,
 					AbortSignal.timeout(LOCATE_TIMEOUT_MS),
 				)
 

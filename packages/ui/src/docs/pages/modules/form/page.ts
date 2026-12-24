@@ -6,6 +6,7 @@ export default {
 	examples: [
 		'validation',
 		'server-checks',
+		'repeating-fields',
 		'error-summary',
 		'checkboxes',
 		'server-errors',

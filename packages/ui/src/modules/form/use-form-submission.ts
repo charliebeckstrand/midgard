@@ -20,6 +20,7 @@ import { answeredIssues, runFormOutput } from './engine/form-validate'
 import type {
 	Errors,
 	FieldCheck,
+	FieldName,
 	FormAction,
 	FormChecks,
 	FormHelpers,
@@ -123,7 +124,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 	const reportInvalid = useStableEvent((errors: Errors, formError: string | null) => {
 		if (!onInvalidSubmit) return
 
-		onInvalidSubmit(invalidFields(errors) as Partial<Record<keyof T, string[]>>, formError)
+		onInvalidSubmit(invalidFields(errors) as Partial<Record<FieldName<T>, string[]>>, formError)
 	})
 
 	// Monotonic token identifying the current submit. An outside reset, unmount,

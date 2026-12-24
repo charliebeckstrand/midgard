@@ -24,6 +24,8 @@ function initialState(): FormState<Values> {
 		dirty: {},
 		checks: {},
 		settledIssues: {},
+		rows: {},
+		nextRow: 0,
 		formError: null,
 	}
 }
@@ -42,11 +44,13 @@ describe('validatedFields', () => {
 	it('names each field with a rule or a question one time', () => {
 		const ask = async () => undefined
 
+		const { values } = initialState()
+
 		expect(
-			validatedFields<Values>({ name: validators.name }, { name: { ask }, age: { ask } }),
+			validatedFields<Values>({ name: validators.name }, { name: { ask }, age: { ask } }, values),
 		).toEqual(['name', 'age'])
 
-		expect(validatedFields<Values>(undefined, undefined)).toEqual([])
+		expect(validatedFields<Values>(undefined, undefined, values)).toEqual([])
 	})
 })
 
@@ -432,6 +436,8 @@ describe('formReducer', () => {
 				dirty: {},
 				checks: {},
 				settledIssues: {},
+				rows: {},
+				nextRow: 0,
 				formError: null,
 			}
 
@@ -498,6 +504,8 @@ describe('formReducer', () => {
 				dirty: {},
 				checks: {},
 				settledIssues: {},
+				rows: {},
+				nextRow: 0,
 				formError: null,
 			}
 
@@ -524,6 +532,8 @@ describe('formReducer', () => {
 					dirty: {},
 					checks: {},
 					settledIssues: {},
+					rows: {},
+					nextRow: 0,
 					formError: null,
 				}
 			}
@@ -633,6 +643,8 @@ describe('formReducer', () => {
 				dirty: {},
 				checks: {},
 				settledIssues: {},
+				rows: {},
+				nextRow: 0,
 				formError: null,
 			}
 
@@ -672,6 +684,8 @@ describe('formReducer', () => {
 				dirty: {},
 				checks: {},
 				settledIssues: {},
+				rows: {},
+				nextRow: 0,
 				formError: null,
 			}
 
@@ -698,6 +712,8 @@ describe('formReducer', () => {
 				dirty: {},
 				checks: {},
 				settledIssues: {},
+				rows: {},
+				nextRow: 0,
 				formError: null,
 			}
 
@@ -726,6 +742,8 @@ describe('formReducer', () => {
 				dirty: {},
 				checks: {},
 				settledIssues: {},
+				rows: {},
+				nextRow: 0,
 				formError: null,
 			}
 
@@ -764,6 +782,8 @@ describe('formReducer', () => {
 				dirty: {},
 				checks: {},
 				settledIssues: {},
+				rows: {},
+				nextRow: 0,
 				formError: null,
 			}
 
@@ -817,6 +837,8 @@ describe('formReducer', () => {
 				dirty: { name: true, age: true },
 				checks: {},
 				settledIssues: {},
+				rows: {},
+				nextRow: 0,
 				formError: null,
 			}
 
@@ -834,6 +856,8 @@ describe('formReducer', () => {
 				dirty: {},
 				checks: {},
 				settledIssues: {},
+				rows: {},
+				nextRow: 0,
 				formError: null,
 			})
 		})
@@ -850,6 +874,8 @@ describe('formReducer', () => {
 				dirty: {},
 				checks: {},
 				settledIssues: {},
+				rows: {},
+				nextRow: 0,
 				formError: null,
 			}
 
@@ -874,6 +900,8 @@ describe('formReducer', () => {
 				dirty: { name: true, age: true },
 				checks: {},
 				settledIssues: {},
+				rows: {},
+				nextRow: 0,
 				formError: null,
 			}
 
@@ -908,6 +936,8 @@ describe('formReducer', () => {
 				dirty: {},
 				checks: {},
 				settledIssues: {},
+				rows: {},
+				nextRow: 0,
 				formError: null,
 			}
 
@@ -932,6 +962,8 @@ describe('formReducer', () => {
 				dirty: {},
 				checks: {},
 				settledIssues: {},
+				rows: {},
+				nextRow: 0,
 				formError: null,
 			}
 
