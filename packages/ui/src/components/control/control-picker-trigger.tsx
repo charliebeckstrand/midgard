@@ -1,7 +1,7 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import type { KeyboardEvent, ReactNode, Ref, RefObject } from 'react'
+import type { FocusEvent, KeyboardEvent, ReactNode, Ref, RefObject } from 'react'
 import { useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
@@ -48,6 +48,8 @@ export type ControlPickerTriggerState = {
 	validation?: ValidationAttrs
 	/** The keys of the closed trigger. */
 	onTriggerKeyDown: (event: KeyboardEvent<HTMLElement>) => void
+	/** The blur of the frame, which marks the bound field touched. */
+	onReferenceBlur: (event: FocusEvent<HTMLElement>) => void
 }
 
 type ControlPickerTriggerProps = {
@@ -120,6 +122,7 @@ export function ControlPickerTrigger({
 		required = false,
 		validation,
 		onTriggerKeyDown,
+		onReferenceBlur,
 	} = state
 
 	const ownRef = useRef<HTMLButtonElement>(null)
@@ -156,6 +159,13 @@ export function ControlPickerTrigger({
 				onClick: () => {
 					if (!disabled) onOpenChange(!open)
 				},
+				// A press on an affix takes the focus from the button before the click
+				// opens the panel, and so does a press on the button in Safari. That is
+				// no blur of the field, so a button with the focus keeps it.
+				onMouseDown: (event) => {
+					if (ref.current === document.activeElement) event.preventDefault()
+				},
+				onBlur: onReferenceBlur,
 			}}
 		>
 			<HeadlessProvider>

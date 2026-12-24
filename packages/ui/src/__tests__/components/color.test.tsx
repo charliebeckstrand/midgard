@@ -1347,6 +1347,23 @@ describe('ColorPicker', () => {
 		expect(button).toHaveAttribute('aria-invalid', 'true')
 	})
 
+	it('marks the bound field touched when the focus leaves the closed trigger', () => {
+		const { container } = renderUI(
+			<Form<{ color?: string }> defaultValues={{}}>
+				<ColorPicker name="color" />
+				<FieldProbe name="color" />
+			</Form>,
+		)
+
+		const button = getSlot(container, 'color-picker-button')
+
+		act(() => button.focus())
+
+		act(() => button.blur())
+
+		expect(getFieldProbe('color')).toHaveAttribute('data-touched', 'true')
+	})
+
 	it('renders a dialog trigger with a color swatch', () => {
 		const { container } = renderUI(<ColorPicker defaultValue="#ef4444" />)
 
