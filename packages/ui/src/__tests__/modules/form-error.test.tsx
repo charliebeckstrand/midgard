@@ -367,6 +367,51 @@ describe('FormError with an issue of a field that is not on the page', () => {
 		expect(alert()).toBe(first)
 	})
 
+	it.each<[string, ReactNode, boolean]>([
+		['of a field with a control', <Input key="f" name="token" aria-label="Token" />, false],
+		['after a reset of the handler', null, true],
+	])('keeps the alert at a write %s', async (_, field, reset) => {
+		const written = deferred<void>()
+
+		let attempts = 0
+
+		const { container } = renderUI(
+			<Form
+				defaultValues={{ token: '' }}
+				onSubmit={async (_values, helpers) => {
+					attempts += 1
+
+					if (attempts === 1) return { formError: 'Not saved.' }
+
+					if (reset) helpers.reset()
+
+					helpers.setFormError('Not saved.')
+
+					await written.promise
+
+					helpers.setErrors({ token: 'Expired.' })
+
+					return new Promise(() => {})
+				}}
+			>
+				<FormError />
+				{field}
+			</Form>,
+		)
+
+		await submit(container)
+
+		await submit(container)
+
+		const second = alert()
+
+		expect(second).toHaveTextContent('Not saved.')
+
+		await act(async () => written.resolve())
+
+		expect(alert()).toBe(second)
+	})
+
 	it('speaks the issue of a rule again for each refusal', async () => {
 		const { container } = renderUI(
 			<Form defaultValues={{ token: '' }} validate={{ token: () => 'No invite.' }}>

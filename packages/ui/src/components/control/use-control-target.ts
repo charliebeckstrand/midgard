@@ -25,8 +25,8 @@ export function useControlTarget(name: string | undefined, id: string | undefine
 }
 
 /**
- * Tells the nearest registry of control ids, such as a form, that an error
- * `Message` shows the issue of the field `name`, also with no control around it.
+ * Tells the nearest registry of control ids, such as a form, that a `Message`
+ * shows the issue of the field `name`. The message can have no control around it.
  * `FormError` then does not show that issue.
  *
  * @param name - The field name. Pass `undefined` to register nothing.

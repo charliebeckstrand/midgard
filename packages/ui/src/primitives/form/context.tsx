@@ -129,7 +129,8 @@ const [FormErrorWritesContext, useFormErrorWritesContext] = createContext<number
  * Returns how many times the enclosing form has written an issue that
  * `FormError` shows. Such an issue is about the whole form, or about a field with
  * no control and no `Message`. A refused submit, a returned issue, and a call of
- * `setFormError` or `setErrors` each write one.
+ * `setFormError` or `setErrors` each write one. An issue of a field that is
+ * returned or set counts only after a failed submit, with no reset after it.
  *
  * @returns The write count, or `0` outside a `Form`.
  * @remarks `FormError` keys its alert by the count, so each write shows a new

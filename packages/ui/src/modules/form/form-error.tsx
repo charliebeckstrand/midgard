@@ -20,8 +20,8 @@ export type FormErrorProps = Omit<ComponentProps<'div'>, 'title' | 'color' | 'ch
 }
 
 /**
- * The first issue of each field that has an issue after a failed submit, and
- * that has no control and no error `Message` to show it.
+ * The first issue of each field that has no control and no error `Message` to
+ * show it, after a failed submit.
  *
  * @internal
  */
