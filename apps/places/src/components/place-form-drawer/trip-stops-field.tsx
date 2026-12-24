@@ -152,8 +152,9 @@ type StopFieldsProps = {
  * The controls of one row: a search, a day, and a category where the match is a
  * new place. The search and the day share a line, and the category takes the line
  * under them. A place that the reader gave the coordinates of has no name, so
- * its name shares the line of the category. On a phone, each control takes a
- * line of its own. A place on record keeps its own category.
+ * its name shares the line of the category. The two come as soon as the text of
+ * the search is coordinates. On a phone, each control takes a line of its own.
+ * A place on record keeps its own category.
  *
  * Each control is in a Control of its own, so each takes an id of its own
  * rather than the id of the Field.
@@ -165,13 +166,13 @@ function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
 
 	const position = row.index + 1
 
-	const named = isPositionMatch(match)
-
 	const entry = usePositionEntry((next) => {
 		setMatch(next)
 
 		placeId?.setValue(undefined)
 	})
+
+	const named = entry.entered || isPositionMatch(match)
 
 	return (
 		<Columns columns={{ initial: 1, sm: 2 }} gap="sm" align="start" className="min-w-0 flex-1">
@@ -183,7 +184,7 @@ function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
 						placeholder="Search or enter coordinates"
 						provider={provider}
 						onValueChange={(next) => {
-							entry.reset()
+							entry.settle(next)
 
 							placeId?.setValue(next !== null && savedMatches.has(next) ? next.id : undefined)
 						}}
@@ -216,7 +217,7 @@ function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
 				</Control>
 			) : null}
 
-			{match !== undefined && placeId?.value === undefined ? (
+			{named || (match !== undefined && placeId?.value === undefined) ? (
 				<ColumnsItem span={named ? undefined : 'full'}>
 					<Control>
 						<Listbox<PlaceCategory>

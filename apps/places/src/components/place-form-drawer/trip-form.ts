@@ -56,8 +56,8 @@ export type TripValues = {
 
 /**
  * The rules of one row of the Places field. Each row needs a match with a
- * position, a category where the match is a new place, a name where the match is
- * coordinates, and a day of the trip.
+ * position and a day of the trip. A new place also needs a category, and
+ * coordinates need a name.
  */
 const stopRules = {
 	match: (match: StopRow['match']) => {

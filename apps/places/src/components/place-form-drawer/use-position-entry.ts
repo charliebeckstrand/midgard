@@ -1,11 +1,11 @@
 'use client'
 
 import type { ChangeEvent, FocusEvent, KeyboardEvent } from 'react'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import type { AddressSuggestion } from 'ui/address-input'
-import { parsePosition, positionMatch } from './place-coordinates'
+import { isPositionMatch, parsePosition, positionMatch } from './place-coordinates'
 
-/** The handlers of the field around a search, and the end of an entry. */
+/** The handlers of the field around a search, the state of an entry, and its end. */
 type PositionEntry = {
 	/** The handlers for the element that holds the search. */
 	fieldProps: {
@@ -13,8 +13,18 @@ type PositionEntry = {
 		onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
 		onBlur: (event: FocusEvent<HTMLElement>) => void
 	}
-	/** Forgets the typed text. Call it when the search reports a pick or a clear. */
-	reset: () => void
+	/**
+	 * Whether the last text or match of the search is coordinates. Show from it
+	 * each control that coordinates add. A control that comes at the blur moves
+	 * the button that the reader presses, and the browser then sends that button
+	 * no click.
+	 *
+	 * It stays after `onPick`, because the form can hold the match one render
+	 * later. A control that goes for that render drops the focus.
+	 */
+	entered: boolean
+	/** Forgets the typed text. Call it with the match when the search reports a pick or a clear. */
+	settle: (match: AddressSuggestion | null) => void
 }
 
 /**
@@ -31,14 +41,24 @@ type PositionEntry = {
 export function usePositionEntry(onPick: (match: AddressSuggestion) => void): PositionEntry {
 	const typed = useRef('')
 
-	function reset() {
+	const [entered, setEntered] = useState(false)
+
+	function hold(text: string) {
+		typed.current = text
+
+		setEntered(parsePosition(text) !== undefined)
+	}
+
+	function settle(match: AddressSuggestion | null) {
 		typed.current = ''
+
+		setEntered(isPositionMatch(match))
 	}
 
 	function commit() {
 		const position = parsePosition(typed.current)
 
-		reset()
+		typed.current = ''
 
 		if (position !== undefined) onPick(positionMatch(position))
 	}
@@ -46,12 +66,12 @@ export function usePositionEntry(onPick: (match: AddressSuggestion) => void): Po
 	return {
 		fieldProps: {
 			onChange: (event) => {
-				if (event.target instanceof HTMLInputElement) typed.current = event.target.value
+				if (event.target instanceof HTMLInputElement) hold(event.target.value)
 			},
 			onKeyDown: (event) => {
 				if (event.key === 'Enter') commit()
 
-				if (event.key === 'Escape') reset()
+				if (event.key === 'Escape') settle(null)
 			},
 			onBlur: (event) => {
 				// The window lost the focus, as at a change of the browser tab. The input
@@ -59,6 +79,7 @@ export function usePositionEntry(onPick: (match: AddressSuggestion) => void): Po
 				if (document.activeElement !== event.target) commit()
 			},
 		},
-		reset,
+		entered,
+		settle,
 	}
 }

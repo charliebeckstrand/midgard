@@ -56,7 +56,7 @@ export function PlaceSearchField() {
 	}
 
 	function fill(place: AddressSuggestion | null) {
-		entry.reset()
+		entry.settle(place)
 
 		if (place === null) return
 

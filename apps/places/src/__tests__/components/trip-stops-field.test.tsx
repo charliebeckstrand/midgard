@@ -156,11 +156,24 @@ describe('TripStopsField', () => {
 
 		const search = screen.getByRole('combobox', { name: 'Place 1' })
 
-		fireEvent.focus(search)
+		act(() => search.focus())
+
+		fireEvent.change(search, { target: { value: '45.7184' } })
+
+		expect(screen.queryByRole('textbox', { name: 'Name of place 1' })).toBeNull()
 
 		fireEvent.change(search, { target: { value: '45.7184, -123.9351' } })
 
-		fireEvent.blur(search)
+		// The new controls come before the reader leaves the search. If the blur
+		// added them, they would move the button that the reader presses.
+		const name = screen.getByRole('textbox', { name: 'Name of place 1' })
+
+		expect(screen.getByRole('combobox', { name: 'Category of place 1' })).toBeVisible()
+
+		act(() => name.focus())
+
+		// The same field stays, so the press on it keeps the focus.
+		expect(name).toHaveFocus()
 
 		await act(async () => press('Save'))
 
@@ -168,9 +181,7 @@ describe('TripStopsField', () => {
 
 		expect(onSubmit).not.toHaveBeenCalled()
 
-		fireEvent.change(screen.getByRole('textbox', { name: 'Name of place 1' }), {
-			target: { value: 'Lookout' },
-		})
+		fireEvent.change(name, { target: { value: 'Lookout' } })
 
 		await act(async () => press('Save'))
 
