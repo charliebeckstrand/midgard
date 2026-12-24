@@ -180,6 +180,11 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  * as for Tab. A mounted {@link FormErrorSummary} takes the focus in its
  * place, and an `onInvalidSubmit` that moves the focus wins.
  *
+ * A control that holds text it cannot read, such as half a date in a
+ * `DateInput`, also refuses the submit. Its field then has the issue of the
+ * control. The issue of a rule wins over it, unless the text left the value of
+ * the field empty and the control shows a message of its own.
+ *
  * While a submit runs, the form announces it politely and locks its parts. It
  * locks the Control scope, so each field is read-only and each `Button` is
  * inert, and a bound control cannot write its field. Nothing is disabled, so
@@ -222,7 +227,9 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  *
  * The parts of the module act on the state of the form. Put a
  * {@link FormSubmit}, a {@link FormReset}, a {@link FormError}, or a
- * {@link FormErrorSummary} anywhere inside the form.
+ * {@link FormErrorSummary} anywhere inside the form. A {@link FormGuard} asks
+ * before the reader loses unsaved edits, and a {@link FormDraft} keeps them
+ * through a refresh.
  *
  * The store holds the values of the fields. A submit gives `onSubmit` the
  * output of `validate`. For a {@link schemaResolver} map, the output is the

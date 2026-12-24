@@ -23,6 +23,26 @@ export const [PanelStateContext, usePanelState] = createContext<PanelState>('Pan
 	error: 'A panel part must be rendered inside a Dialog, Sheet, or Drawer',
 })
 
+/**
+ * Tells whether the panel can close: at once, or after a question to the
+ * reader. `false` keeps the panel open.
+ *
+ * @internal
+ */
+export type PanelCloseCheck = () => boolean | Promise<boolean>
+
+/**
+ * Carries the function that adds a {@link PanelCloseCheck} to the nearest panel
+ * root and gives the function that removes it. `undefined` outside a root. It
+ * is a context of its own, because a part that can also be outside a panel
+ * reads it.
+ *
+ * @internal
+ */
+export const [PanelCloseCheckContext, usePanelCloseCheck] = createContext<
+	((check: PanelCloseCheck) => () => void) | undefined
+>('PanelCloseCheck', { default: undefined })
+
 export type PanelA11yContextValue = {
 	titleId?: string
 	descriptionId?: string

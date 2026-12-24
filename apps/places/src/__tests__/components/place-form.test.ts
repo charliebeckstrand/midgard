@@ -1,6 +1,11 @@
 import type { AddressProvider, AddressSuggestion } from 'ui/address-input'
 import { describe, expect, it, vi } from 'vitest'
-import { locatePlace } from '../../components/place-form-drawer/location-form'
+import {
+	ADDRESS_NOT_FOUND,
+	createLocator,
+	locatePlace,
+	locationChecks,
+} from '../../components/place-form-drawer/location-form'
 import { positionMatch } from '../../components/place-form-drawer/place-coordinates'
 import type { PlaceValues } from '../../components/place-form-drawer/place-form'
 import {
@@ -240,6 +245,103 @@ describe('locatePlace', () => {
 		await expect(
 			locatePlace(typed({ place: coordinates }), geocode, signal),
 		).resolves.toMatchObject({ latitude: 45.5, longitude: -122.5 })
+	})
+})
+
+describe('createLocator', () => {
+	it('holds the match of the last typed address that it found', async () => {
+		const geocode = vi.fn<AddressProvider>().mockResolvedValue([sherwood])
+
+		const locate = createLocator(geocode)
+
+		await locate({ address: '1 Main St' })
+
+		await expect(locate({ address: ' 1 Main St ' })).resolves.toBe(sherwood)
+
+		expect(geocode).toHaveBeenCalledOnce()
+
+		await locate({ address: '2 Main St' })
+
+		await locate({ address: '1 Main St' })
+
+		expect(geocode).toHaveBeenCalledTimes(3)
+	})
+
+	it('asks again for an address that it did not find', async () => {
+		const geocode = vi.fn<AddressProvider>().mockResolvedValue([])
+
+		const locate = createLocator(geocode)
+
+		await locate({ address: '1 Main St' })
+
+		await expect(locate({ address: '1 Main St' })).resolves.toBeNull()
+
+		expect(geocode).toHaveBeenCalledTimes(2)
+	})
+
+	it('gives a match in the search in place of the typed address that it holds', async () => {
+		const locate = createLocator(vi.fn<AddressProvider>().mockResolvedValue([sherwood]))
+
+		await locate({ address: '1 Main St' })
+
+		const picked = { ...sherwood, id: 'picked' }
+
+		await expect(locate({ address: '1 Main St', place: picked })).resolves.toBe(picked)
+	})
+
+	it('ends a look-up on the signal of the caller, and after its own limit', async () => {
+		const limit = new AbortController()
+
+		const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal)
+
+		const signals: (AbortSignal | undefined)[] = []
+
+		const locate = createLocator(async (_query, options) => {
+			signals.push(options?.signal)
+
+			return [sherwood]
+		})
+
+		const caller = new AbortController()
+
+		await locate({ address: '1 Main St' }, caller.signal)
+
+		await locate({ address: '2 Main St' })
+
+		caller.abort()
+
+		expect(signals.map((held) => held?.aborted)).toEqual([true, false])
+
+		limit.abort()
+
+		expect(signals.map((held) => held?.aborted)).toEqual([true, true])
+
+		expect(timeout).toHaveBeenCalledWith(5_000)
+	})
+})
+
+describe('locationChecks', () => {
+	it.each([
+		['the typed address without its spaces', { address: ' 1 Main St ' }, '1 Main St'],
+		['nothing while a match gives the position', { place: sherwood }, undefined],
+		['nothing while coordinates give the position', { place: coordinates }, undefined],
+	])('asks about %s', (_name, fields, about) => {
+		const values = typed(fields)
+
+		expect(locationChecks(vi.fn()).address.about(values.address, values)).toBe(about)
+	})
+
+	it('gives an issue only for an address that the geocoder does not find', async () => {
+		const geocode = vi
+			.fn<AddressProvider>()
+			.mockResolvedValueOnce([])
+			.mockResolvedValueOnce([sherwood])
+
+		const { ask } = locationChecks(createLocator(geocode)).address
+
+		await expect(ask('1 Nowhere St', signal)).resolves.toBe(ADDRESS_NOT_FOUND)
+
+		await expect(ask('16020 SW Tualatin', signal)).resolves.toBeUndefined()
 	})
 })
 

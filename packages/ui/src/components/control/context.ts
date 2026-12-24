@@ -95,6 +95,15 @@ export type ControlTargets = {
 	registerLabel: (id: string, label: string) => () => void
 	/** Registers a form-bound error `Message` of a field, and returns the function that removes it. */
 	registerMessage: (name: string) => () => void
+	/** Sets the refusal of a control that cannot read its text, by an id of the control. `undefined` ends it. */
+	setRefusal: (
+		control: string,
+		refusal: { name: string; issue: string; shown: boolean; dropped: boolean } | undefined,
+	) => void
+	/** Holds the refusal of a control whose effects stopped, because an `<Activity>` hides it or it unmounts. */
+	holdRefusal: (control: string) => void
+	/** Ends each held refusal that `ends` accepts. */
+	endHeldRefusals: (ends: (control: string) => boolean) => void
 }
 
 /**

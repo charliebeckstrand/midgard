@@ -18,6 +18,7 @@ export type {
 	SubmitResult,
 } from './engine/types'
 export { Form, type FormProps } from './form'
+export { FormDraft, type FormDraftProps } from './form-draft'
 export { FormError, type FormErrorProps } from './form-error'
 export { FormErrorSummary, type FormErrorSummaryProps } from './form-error-summary'
 export {
@@ -40,6 +41,7 @@ export {
 	type FormFiltersSuffixProps,
 	useFormFilters,
 } from './form-filters'
+export { FormGuard } from './form-guard'
 export { FormReset, type FormResetProps } from './form-reset'
 export { FormSubmit, type FormSubmitProps } from './form-submit'
 export { type FormList, type FormListItem, useFormList } from './use-form-list'

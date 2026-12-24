@@ -7,6 +7,7 @@ import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { useFormResetSync } from '../../hooks/use-form-reset-sync'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { useFormPrivateField } from '../../primitives/form/context'
 import { useHeadlessSlots } from '../../primitives/headless/use-headless-slots'
 import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
@@ -166,6 +167,8 @@ export function Input({
 	...rest
 }: InputProps) {
 	const intl = useIntl()
+
+	useFormPrivateField(type === 'password' ? name : undefined)
 
 	const field = useInputControl({
 		id,

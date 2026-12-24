@@ -1,0 +1,267 @@
+import { act } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { Dialog, DialogClose, DialogPanel, DialogTitle } from '../../components/dialog'
+import { Input } from '../../components/input'
+import type { FormProps } from '../../modules/form'
+import { Form, FormGuard } from '../../modules/form'
+import { UIProvider } from '../../providers/ui'
+import { deferred, fireEvent, getSlot, renderUI, screen, waitFor } from '../helpers'
+
+type Values = { name: string }
+
+const TITLE = 'Discard unsaved changes?'
+
+function GuardedForm({ children, ...props }: Partial<FormProps<Values>>) {
+	return (
+		<Form<Values> defaultValues={{ name: '' }} {...props}>
+			<FormGuard />
+			<Input name="name" aria-label="Name" />
+			{children}
+		</Form>
+	)
+}
+
+const render = (ui: ReactNode) => renderUI(<UIProvider>{ui}</UIProvider>)
+
+const edit = (value = 'Cafe') =>
+	fireEvent.change(screen.getByLabelText('Name'), { target: { value } })
+
+const answer = async (name: string) =>
+	act(async () => {
+		fireEvent.click(await screen.findByRole('button', { name }))
+	})
+
+function renderDialog(props: Partial<FormProps<Values>> = {}) {
+	const onOpenChange = vi.fn()
+
+	render(
+		<Dialog open onOpenChange={onOpenChange}>
+			<DialogPanel>
+				<DialogTitle>Place</DialogTitle>
+				<GuardedForm {...props} />
+				<DialogClose>
+					<button type="button">Cancel</button>
+				</DialogClose>
+			</DialogPanel>
+		</Dialog>,
+	)
+
+	return onOpenChange
+}
+
+describe('FormGuard in a panel', () => {
+	it('closes at once while the form is clean', () => {
+		const onOpenChange = renderDialog()
+
+		fireEvent.click(screen.getByText('Cancel'))
+
+		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+	})
+
+	it('keeps the panel open when the reader keeps editing', async () => {
+		const onOpenChange = renderDialog()
+
+		edit()
+
+		fireEvent.click(screen.getByText('Cancel'))
+
+		expect(await screen.findByText(TITLE)).toBeInTheDocument()
+
+		await answer('Keep editing')
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+	})
+
+	it('asks on Escape, and closes on Discard', async () => {
+		const onOpenChange = renderDialog()
+
+		edit()
+
+		fireEvent.keyDown(screen.getByLabelText('Name'), { key: 'Escape' })
+
+		expect(await screen.findByText(TITLE)).toBeInTheDocument()
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+
+		await answer('Discard')
+
+		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+	})
+
+	it('closes at once after a submit saves the values', async () => {
+		const onOpenChange = renderDialog({ onSubmit: () => {} })
+
+		edit()
+
+		await act(async () => {
+			fireEvent.submit(getSlot(document.body, 'form'))
+		})
+
+		fireEvent.click(screen.getByText('Cancel'))
+
+		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+	})
+})
+
+describe('FormGuard with an open question', () => {
+	it('drops the question and closes when a submit saves the edits', async () => {
+		const save = deferred<undefined>()
+
+		const onOpenChange = renderDialog({ onSubmit: () => save.promise })
+
+		edit()
+
+		await act(async () => {
+			fireEvent.submit(getSlot(document.body, 'form'))
+		})
+
+		fireEvent.click(screen.getByText('Cancel'))
+
+		expect(await screen.findByText(TITLE)).toBeInTheDocument()
+
+		await act(async () => save.resolve(undefined))
+
+		await waitFor(() => expect(screen.queryByText(TITLE)).not.toBeInTheDocument())
+
+		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+	})
+
+	it('drops the question when the form goes away', async () => {
+		const tree = (open: boolean) => (
+			<UIProvider>
+				<a href="/other">Go</a>
+				{open && <GuardedForm />}
+			</UIProvider>
+		)
+
+		const { rerender } = renderUI(tree(true))
+
+		edit()
+
+		fireEvent.click(screen.getByText('Go'))
+
+		expect(await screen.findByText(TITLE)).toBeInTheDocument()
+
+		rerender(tree(false))
+
+		await waitFor(() => expect(screen.queryByText(TITLE)).not.toBeInTheDocument())
+	})
+})
+
+describe('FormGuard on a link', () => {
+	/** Renders the link beside the form, and reports the clicks that the guard lets pass. */
+	function renderLinks(link: ReactNode) {
+		// The test page cannot navigate, so the click stops here.
+		const reached = vi.fn((event: Event) => event.preventDefault())
+
+		document.addEventListener('click', reached)
+
+		onTestFinished(() => document.removeEventListener('click', reached))
+
+		render(
+			<>
+				{link}
+				<GuardedForm />
+			</>,
+		)
+
+		return reached
+	}
+
+	it('holds the click, and follows the link after Discard', async () => {
+		const reached = renderLinks(<a href="/other">Go</a>)
+
+		edit()
+
+		fireEvent.click(screen.getByText('Go'))
+
+		expect(reached).not.toHaveBeenCalled()
+
+		await answer('Discard')
+
+		await waitFor(() => expect(reached).toHaveBeenCalledOnce())
+	})
+
+	it('stays when the reader keeps editing, and asks the next time', async () => {
+		const reached = renderLinks(<a href="/other">Go</a>)
+
+		edit()
+
+		fireEvent.click(screen.getByText('Go'))
+
+		await answer('Keep editing')
+
+		expect(reached).not.toHaveBeenCalled()
+
+		fireEvent.click(screen.getByText('Go'))
+
+		expect(reached).not.toHaveBeenCalled()
+	})
+
+	it('lets a click pass while the form is clean', () => {
+		const reached = renderLinks(<a href="/other">Go</a>)
+
+		fireEvent.click(screen.getByText('Go'))
+
+		expect(reached).toHaveBeenCalledOnce()
+	})
+
+	it.each([
+		['a new tab', { target: '_blank', href: '/other' }],
+		['a download', { download: true, href: '/other' }],
+		['a mail address', { href: 'mailto:a@b.c' }],
+		['a hash of the page', { href: '#part' }],
+		['a query of the page', { href: '?step=2' }],
+	])('lets a link to %s pass', (_, props) => {
+		const reached = renderLinks(<a {...props}>Go</a>)
+
+		edit()
+
+		fireEvent.click(screen.getByText('Go'))
+
+		expect(reached).toHaveBeenCalledOnce()
+	})
+
+	it.each([{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { button: 1 }])(
+		'lets a click for the browser pass: %o',
+		(init) => {
+			const reached = renderLinks(<a href="/other">Go</a>)
+
+			edit()
+
+			fireEvent.click(screen.getByText('Go'), init)
+
+			expect(reached).toHaveBeenCalledOnce()
+		},
+	)
+})
+
+describe('FormGuard on a page unload', () => {
+	/** Whether the page asks the browser to hold the unload. */
+	const holds = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+
+	it('holds the unload only while the form has an unsaved edit', async () => {
+		render(<GuardedForm />)
+
+		expect(holds()).toBe(false)
+
+		edit()
+
+		expect(holds()).toBe(true)
+
+		await act(async () => {
+			fireEvent.submit(getSlot(document.body, 'form'))
+		})
+
+		expect(holds()).toBe(false)
+
+		edit('Cafe 2')
+
+		expect(holds()).toBe(true)
+
+		edit('')
+
+		expect(holds()).toBe(false)
+	})
+})

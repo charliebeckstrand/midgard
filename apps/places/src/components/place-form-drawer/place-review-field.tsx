@@ -25,7 +25,7 @@ import { toggleList, toggleMarker } from './place-review'
  * reader can type on after a press.
  */
 export function PlaceReviewField() {
-	const { setValue } = useFormValue<string>('review', {})
+	const { setValue } = useFormValue<string>('review')
 
 	const ref = useRef<HTMLTextAreaElement>(null)
 

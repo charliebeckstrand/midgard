@@ -40,7 +40,7 @@ export type FormFiltersFieldProps = Omit<FieldProps, 'children'> & {
  * @example
  * ```tsx
  * function Rating({ name }: { name?: string }) {
- * 	const { value, setValue } = useFormValue<number>(name, {})
+ * 	const { value, setValue } = useFormValue<number>(name)
  *
  * 	return <RatingPicker value={value} onValueChange={setValue} />
  * }

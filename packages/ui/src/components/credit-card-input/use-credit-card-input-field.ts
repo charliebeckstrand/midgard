@@ -2,6 +2,7 @@
 
 import type { FocusEventHandler, Ref } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
+import { useFormPrivateField } from '../../primitives/form/context'
 import { isDecimalDigit } from '../../utilities/caret'
 import { useControlLabelRef } from '../control/use-control-label-ref'
 import { useMaskInput } from '../mask-input/use-mask-input'
@@ -24,8 +25,8 @@ type CreditCardInputFieldOptions = {
 
 /**
  * The shared wiring of the card fields: the `aria-label` with the input ref
- * ({@link useControlLabelRef}), the digit mask, and the blur that marks the
- * field touched.
+ * ({@link useControlLabelRef}), the digit mask, the private mark of the field,
+ * and the blur that marks the field touched.
  *
  * @remarks
  * The returned `onBlur` runs the handler of the caller first. The touched mark
@@ -45,6 +46,8 @@ export function useCreditCardInputField({
 	format,
 	onBlur,
 }: CreditCardInputFieldOptions) {
+	useFormPrivateField(name)
+
 	const labelled = useControlLabelRef(fallbackLabel, ref, ariaLabel)
 
 	const mask = useMaskInput({

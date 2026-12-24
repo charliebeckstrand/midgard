@@ -22,6 +22,7 @@ import { MapPlat } from 'ui/modules/map'
 - `chat`: a transcript, message bubbles, a prompt, citations into views beside the chat, a log of what an agent did, and the AG-UI adapters.
 - `dashboard`: a board of tiles that a reader can move and resize, with cross-filter bindings.
 - `form`: `Form`, its submit and error parts, the hooks that read its state (`useFormStatus`, `useFormSelector`), `useFormList`, and the `FormFilters` bar.
+  `FormGuard` and `FormDraft` protect unsaved edits.
 - `grid`: `Grid`, a data table with sort, edit, group, and export, and `useGridExportActions`.
 - `kanban`: a board of columns and cards that a reader can move.
 - `map`: `MapPlat` and the marks that draw over it.

@@ -15,7 +15,7 @@ const STORED: AddressSuggestion = {
 
 /** The match that the form holds, as its id and its label. */
 function Held() {
-	const { value } = useFormValue<AddressSuggestion>('place', {})
+	const { value } = useFormValue<AddressSuggestion>('place')
 
 	return (
 		<output aria-label="Held match">

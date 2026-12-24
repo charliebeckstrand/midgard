@@ -181,7 +181,7 @@ describe('FormErrorSummary', () => {
 	it('shows the issue of a field with no registered control as text', async () => {
 		/** A field that binds through useFormValue, and renders no library control. */
 		function CustomField() {
-			const { value, setValue } = useFormValue<string>('name', {})
+			const { value, setValue } = useFormValue<string>('name')
 
 			return (
 				<input
