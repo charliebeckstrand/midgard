@@ -102,11 +102,12 @@ export function recordMatch(record: LocatedRecord): AddressSuggestion {
  * coordinates of, the coordinates are the address line.
  *
  * `base` is the record an edit started from. The store holds only three parts
- * of the address, so a record dressed back up as a match by
- * {@link toLocationValues} carries those three and nothing else. While the
- * match is still that one, the record answers for its own parts. The match
- * wears the record's own id, and a geocoder's ids are its own, so a search of
- * any kind replaces the id and the record stops answering.
+ * of the address, so a record dressed back up as a match by {@link recordMatch}
+ * carries none of them. While the match is still that one, the record answers
+ * for its own parts. The match wears the record's own id, and a geocoder's ids
+ * are its own, so a search of any kind replaces the id and the record stops
+ * answering. The match of a record that was saved by its coordinates
+ * ({@link toLocationValues}) carries the three parts itself.
  */
 export function toLocationDraft(
 	address: string,
