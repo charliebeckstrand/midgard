@@ -63,8 +63,9 @@ watchPresses()
  *
  * A press blurs the focused field before its release. A message that the blur
  * shows then moves the control under the pointer. The release misses that
- * control, and the browser sends it no click. Use this function for a change of
- * a blur that can move the page.
+ * control, and the browser sends it no click. Use this function for a message
+ * that a blur shows or ends. Do not use it for a value that a blur commits: a
+ * late value can write over a value from outside.
  *
  * At a release, a browser finds the target of the click before it sends
  * `mouseup`. Thus a change at the `mouseup` can move the page, and it comes

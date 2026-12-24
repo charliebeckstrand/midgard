@@ -222,18 +222,25 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		[validateOn],
 	)
 
+	// Counts resets for a touched mark that waits, which a reset drops.
+	const resetsRef = useRef(0)
+
 	const setTouched = useCallback(
 		(names: string | readonly string[]) => {
+			const count = resetsRef.current
+
 			// The issue that the mark shows moves the page.
-			afterPress(() =>
+			afterPress(() => {
+				if (resetsRef.current !== count) return
+
 				dispatch({
 					type: 'set-touched',
 					names: typeof names === 'string' ? [names] : names,
 					validate: validateRef.current,
 					questions: questionsRef.current,
 					validateOn,
-				}),
-			)
+				})
+			})
 		},
 		[validateOn],
 	)
@@ -265,6 +272,8 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		(nextDefaults?: Record<string, unknown>) => {
 			// No `nextDefaults` resets to the defaults the reducer holds.
 			dispatch({ type: 'reset', defaults: nextDefaults as T | undefined })
+
+			resetsRef.current += 1
 
 			setResets((count) => count + 1)
 

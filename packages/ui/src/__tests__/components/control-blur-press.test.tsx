@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { DateInput } from '../../components/date-input'
-import { allBySlot, fireEvent, renderUI, screen } from '../helpers'
+import { Message } from '../../components/fieldset'
+import { Input } from '../../components/input'
+import { Form } from '../../modules/form'
+import { allBySlot, fireEvent, getSlot, renderUI, screen } from '../helpers'
 
 // jsdom has no layout, so these cases read the order of the changes. The
 // browser half is in `browser/floating-ui/blur-press.test.tsx`.
@@ -23,6 +26,29 @@ describe('a blur while a press is down', () => {
 		expect(allBySlot(container, 'message')).toHaveLength(0)
 
 		fireEvent.mouseUp(document.body)
+
+		expect(allBySlot(container, 'message')).toHaveLength(1)
+	})
+
+	it('leaves no mark on a form that resets during the press', () => {
+		const { container } = renderUI(
+			<Form<{ f: string }> defaultValues={{ f: '' }} validate={{ f: () => 'Enter a value.' }}>
+				<Input name="f" />
+				<Message name="f" />
+			</Form>,
+		)
+
+		fireEvent.pointerDown(document.body)
+
+		fireEvent.blur(screen.getByRole('textbox'))
+
+		fireEvent.reset(getSlot(container, 'form'))
+
+		fireEvent.mouseUp(document.body)
+
+		expect(allBySlot(container, 'message')).toHaveLength(0)
+
+		fireEvent.blur(screen.getByRole('textbox'))
 
 		expect(allBySlot(container, 'message')).toHaveLength(1)
 	})

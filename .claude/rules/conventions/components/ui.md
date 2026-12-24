@@ -75,7 +75,7 @@ When a second component needs a behavior that one component holds, move it to a 
 | The scroll margin of a windowed list that does not own its scroller | `useVirtualScrollMargin` in `primitives/virtual/use-virtual-scroll-margin.ts` | `virtual-scroll-margin-boundary.test.ts` |
 | Content in the clear hole of a chart (fit or hide) | `ChartHole` in `modules/chart/engine/chart-hole.tsx` | `chart-hole-boundary.test.ts` |
 | The keyboard reveal of a title that takes no focus | `useKeyboardFocusWithin` | `dashboard-title-truncate-tooltip.test.tsx`, `kanban-column-title-truncate-tooltip.test.tsx` |
-| A change of a blur that can move the page | `afterPress` in `utilities/after-press.ts` | `floating-ui/blur-press.test.tsx`, `coarse/blur-tap.test.tsx` |
+| A message that a blur shows, but not a value that it commits | `afterPress` in `utilities/after-press.ts` | `floating-ui/blur-press.test.tsx`, `coarse/blur-tap.test.tsx` |
 | A half-typed entry on a blur of the window | `isWindowBlur` in `utilities/is-window-blur.ts` | `is-window-blur.test.tsx` |
 | The place of a value that comes back into a multiple choice | `useToggleOrder` in `hooks/use-toggle-order.ts` | `use-toggle-order.test.ts` |
 | One sound at a time (a play pauses the other) | `claimSound` in `utilities/sounding-playback.ts` | `audio.test.tsx`, `highlight-speech.test.tsx` |
