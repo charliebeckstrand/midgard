@@ -156,7 +156,8 @@ export type DateInputProps = Omit<
  * An ISO date, such as `2026-01-05`, that a paste or an autofill puts in place of
  * the whole text reads as that date in each `format`.
  * A `Form` refuses a submit while the bound field marks its own text invalid,
- * and gives the field the issue of the text.
+ * and gives the field the issue of the text. With `invalidMessage={false}`, the
+ * issue of a rule of the form wins.
  * Enter commits or renormalizes the current entry, as a blur does. The focus
  * stays in the input, and Enter still submits an enclosing form.
  * A blur of the window, such as a change of the browser tab, keeps the entry open.

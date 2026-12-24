@@ -49,8 +49,14 @@ export type FormFieldTargets = {
 	 * `undefined`. The form refuses a submit while a control has a refusal.
 	 */
 	setRefusal: (control: string, refusal: FormFieldRefusal | undefined) => void
-	/** Ends each refusal at a reset, which drops the text of each field. A control in a hidden `<Activity>` cannot end its own yet. */
-	clearRefusals: () => void
+	/**
+	 * Holds the refusal of a control whose effects stopped, because an
+	 * `<Activity>` hides it or it unmounts. The refusal stays until
+	 * `endHeldRefusals` ends it, or the control sets it again.
+	 */
+	holdRefusal: (control: string) => void
+	/** Ends each held refusal that `ends` accepts. A live control ends its own. */
+	endHeldRefusals: (ends: (control: string, refusal: FormFieldRefusal) => boolean) => void
 	/** The refusals by field name. A new object on each change. */
 	getRefusals: () => Readonly<Record<string, FormFieldRefusal>>
 	/**
@@ -115,6 +121,8 @@ export function createFormFieldTargets(): FormFieldTargets {
 
 	const refusing = new Map<string, FormFieldRefusal>()
 
+	const held = new Set<string>()
+
 	let refusals: Readonly<Record<string, FormFieldRefusal>> = {}
 
 	const { subscribe, emit } = createEmitter()
@@ -153,6 +161,13 @@ export function createFormFieldTargets(): FormFieldTargets {
 		emit()
 	}
 
+	/** Writes the snapshot of the refusals, and emits. */
+	function publishRefusals() {
+		refusals = Object.fromEntries([...refusing.values()].map((entry) => [entry.name, entry]))
+
+		emit()
+	}
+
 	/** The names whose registered control id is `id`. */
 	function findNames(id: string): string[] {
 		return [...ids.keys()].filter((name) => ids.get(name) === id)
@@ -171,21 +186,32 @@ export function createFormFieldTargets(): FormFieldTargets {
 			}
 		},
 		setRefusal: (control, refusal) => {
+			held.delete(control)
+
 			if (refusal) refusing.set(control, refusal)
 			else if (!refusing.delete(control)) return
 
-			refusals = Object.fromEntries([...refusing.values()].map((entry) => [entry.name, entry]))
-
-			emit()
+			publishRefusals()
 		},
-		clearRefusals: () => {
-			if (refusing.size === 0) return
+		holdRefusal: (control) => {
+			if (refusing.has(control)) held.add(control)
+		},
+		endHeldRefusals: (ends) => {
+			let ended = false
 
-			refusing.clear()
+			for (const control of held) {
+				const refusal = refusing.get(control)
 
-			refusals = {}
+				if (!refusal || !ends(control, refusal)) continue
 
-			emit()
+				held.delete(control)
+
+				refusing.delete(control)
+
+				ended = true
+			}
+
+			if (ended) publishRefusals()
 		},
 		getRefusals: () => refusals,
 		registerSummary: () => {

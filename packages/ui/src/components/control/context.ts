@@ -98,6 +98,10 @@ export type ControlTargets = {
 		control: string,
 		refusal: { name: string; issue: string; shown: boolean; dropped: boolean } | undefined,
 	) => void
+	/** Holds the refusal of a control whose effects stopped, because an `<Activity>` hides it or it unmounts. */
+	holdRefusal: (control: string) => void
+	/** Ends each held refusal that `ends` accepts. */
+	endHeldRefusals: (ends: (control: string) => boolean) => void
 }
 
 /**

@@ -72,6 +72,32 @@ function validatingFieldsFor(checks: Record<string, FieldCheck>): Record<string,
 }
 
 /**
+ * Ends the refusal of a hidden control when the form drops the text of its
+ * field: at a reset, or at a new value from another part of the form. A hidden
+ * control runs no effect, so it cannot tell the form itself.
+ *
+ * @internal
+ */
+function useHeldRefusals(
+	targets: FormFieldTargets | undefined,
+	values: Record<string, unknown>,
+	resets: number,
+): void {
+	const last = useRef({ values, resets })
+
+	useLayoutEffect(() => {
+		const previous = last.current
+
+		last.current = { values, resets }
+
+		targets?.endHeldRefusals(
+			(_, { name }) =>
+				resets !== previous.resets || !Object.is(values[name], previous.values[name]),
+		)
+	}, [targets, values, resets])
+}
+
+/**
  * Drives the state of `Form` through the form reducer of the engine. It
  * derives `dirty`, `valid`, `touched`, and `validating`, gives the value, touched, and error
  * setters and `reset`, and builds the submit and reset handlers. {@link useFormSubmission}
@@ -145,6 +171,8 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	)
 
 	const errors = useMemo(() => mergeRefusals(state.errors, refusals), [state.errors, refusals])
+
+	useHeldRefusals(targets, values, resets)
 
 	const askChecks = useFormChecks(checks, submitting, dispatch)
 
@@ -276,13 +304,11 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			// No `nextDefaults` resets to the defaults the reducer holds.
 			dispatch({ type: 'reset', defaults: nextDefaults as T | undefined })
 
-			targets?.clearRefusals()
-
 			setResets((count) => count + 1)
 
 			reportReset()
 		},
-		[reportReset, targets],
+		[reportReset],
 	)
 
 	const { handleSubmit, supersede, failures } = useFormSubmission({

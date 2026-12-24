@@ -109,9 +109,10 @@ export function useControlTypedVerdict({
  * Tells the form that the control `id` cannot read its text.
  *
  * @remarks A hidden `<Activity>`, such as the closed panel of a tab, runs the
- * cleanup of a layout effect, but the field keeps its text. Thus the refusal
- * ends in the cleanup of an insertion effect, which runs only at an unmount. An
- * insertion effect must not set state, so the end waits for a microtask.
+ * cleanup of a layout effect, but the field keeps its text. Thus that cleanup
+ * only holds the refusal. An insertion effect also runs in a hidden tree, so
+ * its cleanup ends a held refusal when the field unmounts or takes no edit. It
+ * must not set state, so the end waits for a microtask.
  */
 function useRefusal(
 	id: string,
@@ -122,12 +123,17 @@ function useRefusal(
 
 	const { name, issue = '', dropped = false, disabled } = unread ?? {}
 
-	useLayoutEffect(() => {
-		targets?.setRefusal(id, name && !disabled ? { name, issue, shown, dropped } : undefined)
-	}, [targets, id, name, issue, shown, dropped, disabled])
+	const refuses = Boolean(name) && !disabled
 
-	useInsertionEffect(
-		() => () => queueMicrotask(() => targets?.setRefusal(id, undefined)),
-		[targets, id],
-	)
+	useLayoutEffect(() => {
+		targets?.setRefusal(id, name && refuses ? { name, issue, shown, dropped } : undefined)
+
+		return () => targets?.holdRefusal(id)
+	}, [targets, id, name, issue, shown, dropped, refuses])
+
+	useInsertionEffect(() => {
+		if (!refuses) return
+
+		return () => queueMicrotask(() => targets?.endHeldRefusals((control) => control === id))
+	}, [targets, id, refuses])
 }

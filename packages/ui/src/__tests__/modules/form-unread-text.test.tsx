@@ -10,6 +10,7 @@ import {
 	FormErrorSummary,
 	FormReset,
 	schemaResolver,
+	useFormActions,
 	useFormStatus,
 } from '../../modules/form'
 import type { FormSchema } from '../../modules/form/engine/form-schema-resolver'
@@ -36,6 +37,17 @@ function enter(text: string) {
 }
 
 const day = new Date(2026, 4, 1)
+
+/** Writes the field from another part of the form. */
+function SetDay() {
+	const actions = useFormActions()
+
+	return (
+		<button type="button" onClick={() => actions?.setValue('f', day)}>
+			Set
+		</button>
+	)
+}
 
 const messages = (container: HTMLElement) =>
 	getAllSlots(container, 'message').map((message) => message.textContent)
@@ -197,11 +209,10 @@ describe('Form with text that a control cannot read', () => {
 		const onSubmit = vi.fn()
 
 		const form = (mode: 'visible' | 'hidden') => (
-			<Form<{ f?: Date }> defaultValues={{ f: day }} onSubmit={onSubmit}>
+			<Form<{ f?: Date }> defaultValues={{ f: undefined }} onSubmit={onSubmit}>
 				<Activity mode={mode}>
 					<DateInput name="f" />
 				</Activity>
-				<FormReset>Reset</FormReset>
 			</Form>
 		)
 
@@ -215,7 +226,7 @@ describe('Form with text that a control cannot read', () => {
 
 		expect(onSubmit).not.toHaveBeenCalled()
 
-		fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+		fireEvent.reset(getSlot(container, 'form'))
 
 		await submit(container)
 
@@ -319,5 +330,58 @@ describe('Form with text that a control cannot read', () => {
 		await submit(container)
 
 		expect(onInvalidSubmit).toHaveBeenCalledWith({ f: ['Not a date.'] }, null)
+	})
+
+	it.each<[string, (disabled: boolean) => ReactNode, () => void]>([
+		['gets a value', () => <DateInput name="f" />, () => fireEvent.click(screen.getByText('Set'))],
+		['becomes disabled', (disabled) => <DateInput name="f" disabled={disabled} />, () => {}],
+	])('drops the refusal of a hidden field that %s', async (_, control, change) => {
+		const onSubmit = vi.fn()
+
+		const form = (mode: 'visible' | 'hidden', disabled: boolean) => (
+			<Form<{ f?: Date }> defaultValues={{ f: undefined }} onSubmit={onSubmit}>
+				<Activity mode={mode}>{control(disabled)}</Activity>
+				<SetDay />
+			</Form>
+		)
+
+		const { container, rerender } = renderUI(form('visible', false))
+
+		enter('02/30/2026')
+
+		rerender(form('hidden', false))
+
+		await submit(container)
+
+		expect(onSubmit).not.toHaveBeenCalled()
+
+		rerender(form('hidden', true))
+
+		// The end of the refusal waits for a microtask after the commit.
+		await act(async () => change())
+
+		await submit(container)
+
+		expect(onSubmit).toHaveBeenCalledOnce()
+	})
+
+	it('refuses after a reset that keeps the refused text', async () => {
+		const onSubmit = vi.fn()
+
+		const { container } = renderUI(
+			<Form defaultValues={{ f: '01/20' }} onSubmit={onSubmit}>
+				<CreditCardInputExpiry name="f" />
+			</Form>,
+		)
+
+		fireEvent.blur(screen.getByRole('textbox'))
+
+		fireEvent.reset(getSlot(container, 'form'))
+
+		expect(screen.getByRole('textbox')).toBeInvalid()
+
+		await submit(container)
+
+		expect(onSubmit).not.toHaveBeenCalled()
 	})
 })
