@@ -21,11 +21,11 @@ const { focus, forced } = sen
 export const hidden = ['absolute inset-0', 'opacity-0', ...cursor, forced.control]
 
 /**
- * Validation ring keyed off the overlaid input's `data-*` state: red / amber /
- * green, mirroring the framed-control kasane layers, each in the shade of its
- * series slot (`zu.palette.series`). The native input sits
- * inside the surface, so the box / circle / track `has` the attribute. Literal
- * class strings; Tailwind's scanner extracts them statically.
+ * Validation ring of a Switch and a SignaturePad, keyed off the `data-*` state
+ * of the control inside: red / amber / green, each in the shade of its series
+ * slot (`zu.palette.series`). The control sits inside the surface, so the
+ * track / pad `has` the attribute. Literal class strings; Tailwind's scanner
+ * extracts them statically.
  *
  * Forced colors remove the ring, so an invalid control takes the outline of
  * `forced.invalid` there.
@@ -49,8 +49,29 @@ export const rest = mode(
 )
 
 /**
- * Custom check surface (the visible box / circle): the resting box and its
- * hover border.
+ * Validation border of the box / circle: red / amber / green, each in the shade
+ * of its series slot. It replaces the resting border, as the validation ring of
+ * a framed control (`kasane.layers`) replaces its base ring, so the control
+ * shows one edge. The state sets `--check-border`, so the checked border and the
+ * disc of a Radio, which covers the circle, take the color too.
+ *
+ * Forced colors give each border one color, so an invalid control takes the
+ * outline of `forced.invalid` there.
+ */
+export const validationBorder = [
+	'has-[[data-invalid],[data-warning],[data-valid]]:border-(--check-border)',
+	...mode(
+		'has-[[data-invalid]]:[--check-border:var(--color-red-600)]',
+		'dark:has-[[data-invalid]]:[--check-border:var(--color-red-500)]',
+	),
+	'has-[[data-warning]]:[--check-border:var(--color-amber-600)]',
+	'has-[[data-valid]]:[--check-border:var(--color-green-600)]',
+	forced.invalid.within,
+]
+
+/**
+ * Custom check surface (the visible box / circle): the resting box, its hover
+ * border, and its validation border.
  *
  * The neutral hover border skips a checked control and an indeterminate
  * checkbox. It has a higher specificity than the checked border of the kata, so
@@ -63,16 +84,17 @@ export const rest = mode(
  * does not change it. A Checkbox sets `aria-readonly`, and a Radio sets
  * `data-readonly`. The hover border also skips a control that has
  * `aria-disabled`: a control that must stay focusable while it is unavailable
- * sets only that attribute.
+ * sets only that attribute. It also skips a validation state, so the
+ * validation border keeps its color on hover.
  */
 const surface = [
 	...rest,
 	...mode(
-		'not-has-[:disabled,[aria-disabled=true],:checked,[data-indeterminate],[aria-readonly=true],[data-readonly]]:hover:border-zinc-950/70 not-has-[:disabled,[aria-disabled=true],:checked,[data-indeterminate],[aria-readonly=true],[data-readonly]]:group-has-[[data-slot=label]:hover]/field:border-zinc-950/70',
-		'dark:not-has-[:disabled,[aria-disabled=true],:checked,[data-indeterminate],[aria-readonly=true],[data-readonly]]:hover:border-white/50 dark:not-has-[:disabled,[aria-disabled=true],:checked,[data-indeterminate],[aria-readonly=true],[data-readonly]]:group-has-[[data-slot=label]:hover]/field:border-white/50',
+		'not-has-[:disabled,[aria-disabled=true],:checked,[data-indeterminate],[aria-readonly=true],[data-readonly],[data-invalid],[data-warning],[data-valid]]:hover:border-zinc-950/70 not-has-[:disabled,[aria-disabled=true],:checked,[data-indeterminate],[aria-readonly=true],[data-readonly],[data-invalid],[data-warning],[data-valid]]:group-has-[[data-slot=label]:hover]/field:border-zinc-950/70',
+		'dark:not-has-[:disabled,[aria-disabled=true],:checked,[data-indeterminate],[aria-readonly=true],[data-readonly],[data-invalid],[data-warning],[data-valid]]:hover:border-white/50 dark:not-has-[:disabled,[aria-disabled=true],:checked,[data-indeterminate],[aria-readonly=true],[data-readonly],[data-invalid],[data-warning],[data-valid]]:group-has-[[data-slot=label]:hover]/field:border-white/50',
 	),
 	disabled.host,
-	...validation,
+	...validationBorder,
 ]
 
 /**

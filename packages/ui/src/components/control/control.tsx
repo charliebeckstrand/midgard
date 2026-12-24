@@ -35,7 +35,7 @@ export type ControlProps = {
 	required?: boolean
 	/**
 	 * Validation / status severity broadcast to control-aware descendants: `error` (also `aria-invalid`), `warning`, or `success`. Pass `severity="error"` to mark the field invalid.
-	 * @defaultValue No severity: the field shows no validation ring. An enclosing Control or Field can set one.
+	 * @defaultValue No severity: the field shows no validation color. An enclosing Control or Field can set one.
 	 */
 	severity?: ControlSeverity
 	/**

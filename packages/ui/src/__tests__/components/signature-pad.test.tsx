@@ -578,7 +578,7 @@ describe('SignaturePad + Control', () => {
 
 		expect(canvas).toHaveAttribute('data-invalid')
 
-		// The pad paints the ring from the canvas state, as a checkbox does.
+		// The pad paints the ring from the canvas state, as a switch does.
 		expect(bySlot(container, 'signature-pad')).toHaveClass('has-[[data-invalid]]:ring-red-600')
 	})
 

@@ -113,7 +113,7 @@ function labelledByIds(
  * A nested `<Message>` is presentational and never marks the control
  * invalid. `validation` collapses the resolved state into a single spreadable
  * attribute object: invalid wins, then a `warning` / `success` severity. The
- * three validation rings therefore stay mutually exclusive.
+ * three validation colors therefore stay mutually exclusive.
  *
  * An explicit `id` that differs from the `<Control>` / `<Field>` id warns in
  * development, and the explicit id still wins. A `<Label>` takes its `htmlFor`
@@ -146,7 +146,7 @@ export function useControlProps(input: ControlPropsOptions = {}): ControlPropsRe
 
 	// The `invalid` prop of the field sets the state on or off. Else a form
 	// binding or an ambient `error` severity marks the control invalid. A nested
-	// `<Message>` is presentational: it never drives the chrome (the ring comes
+	// `<Message>` is presentational: it never drives the chrome (the color comes
 	// from severity).
 	const invalid =
 		explicitInvalid === undefined
@@ -155,7 +155,7 @@ export function useControlProps(input: ControlPropsOptions = {}): ControlPropsRe
 
 	// Invalid wins the validation chrome; otherwise reflect a warning / success
 	// severity. The three states are mutually exclusive. The `invalid` prop of the
-	// field also turns off a warning or success ring.
+	// field also turns off a warning or success color.
 	const reflectedSeverity =
 		explicitInvalid === undefined && (severity === 'warning' || severity === 'success')
 			? severity

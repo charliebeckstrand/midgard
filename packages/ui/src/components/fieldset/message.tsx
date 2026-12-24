@@ -124,7 +124,7 @@ function resolveElementId(
  * while its control has the focus.
  *
  * @remarks A nested `<Message>` is presentational: it does not mark the control
- * invalid. Drive the validation ring (and, for `error`, `aria-invalid`) with
+ * invalid. Drive the validation color (and, for `error`, `aria-invalid`) with
  * `<Field severity>` / `<Control severity>`, an explicit `invalid`, or a form
  * binding. Its type scale takes the step of the nearest density scope.
  *

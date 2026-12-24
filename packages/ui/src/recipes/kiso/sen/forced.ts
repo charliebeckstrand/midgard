@@ -77,7 +77,7 @@ export const forced = {
 		outset: [...ringOutline, 'forced-colors:focus-visible:outline-offset-2'],
 	},
 	/**
-	 * Invalid fallback: the 2 px outline that replaces a red validation ring.
+	 * Invalid fallback: the 2 px outline that replaces the red of a validation state.
 	 * Forced colors make red, amber, and green one color, so only the invalid
 	 * state keeps a mark. The outline takes the text color, and a focus
 	 * fallback paints it in `Highlight`.
