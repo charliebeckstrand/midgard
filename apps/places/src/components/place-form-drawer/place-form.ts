@@ -65,6 +65,8 @@ export type PlaceValues = LocationValues & {
 	 */
 	photos: PhotoEntry[]
 	name: string
+	/** The name that the last pick of a match wrote (`useNameFill`). No control shows it, and the record does not hold it. */
+	filledName?: string
 	category?: PlaceCategory
 	url: string
 	visitedAt?: Date

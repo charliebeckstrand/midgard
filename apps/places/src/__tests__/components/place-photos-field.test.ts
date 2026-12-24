@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
+import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it } from 'vitest'
 import { FormDrawer } from '../../components/place-form-drawer/form-drawer'
 import { PlacePhotosField } from '../../components/place-form-drawer/place-photos-field'
@@ -29,11 +30,13 @@ function renderField() {
 			submit: 'Save',
 			editing: true,
 			formKey: 'a',
+			draft: 'user:a',
 			defaultValues: { photos: [] },
 			validate: undefined,
 			onSubmit: async () => undefined,
 			children: h(PlacePhotosField, { progress: new Map() }),
 		}),
+		{ wrapper: UIProvider },
 	)
 }
 

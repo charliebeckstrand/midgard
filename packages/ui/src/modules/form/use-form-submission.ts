@@ -190,12 +190,20 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 	useEffect(() => supersede, [supersede])
 
 	// Runs `onSubmit` with the output of a submit that passes, and applies its
-	// outcome. `held` is the token of a submit that waited for its checks.
+	// outcome. `submitValues` is the values object that the submit started from,
+	// and `held` the token of a submit that waited for its checks.
 	const runHandler = useCallback(
-		async (submitOutput: SubmitValues<T, O>, held: number | undefined, doc: Document) => {
+		async (
+			submitValues: T,
+			submitOutput: SubmitValues<T, O>,
+			held: number | undefined,
+			doc: Document,
+		) => {
 			// With no handler, the passed validation is the terminal outcome.
 			if (!onSubmit) {
 				release()
+
+				store.settle(submitValues)
 
 				reportSettled({ ok: true, values: submitOutput })
 
@@ -219,19 +227,15 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 
 			const helpers: FormHelpers<T> = {
 				setErrors: (fieldErrors) => {
-					if (tokenRef.current !== token) return
-
-					setErrors(fieldErrors)
-
 					helperFieldErrors = { ...helperFieldErrors, ...fieldErrors }
+
+					if (tokenRef.current === token) setErrors(fieldErrors)
 				},
 				setFormError: (message) => {
-					if (tokenRef.current !== token) return
-
-					setFormError(message)
-
 					// An empty message clears the issue, as it does in the store.
 					helperFormError = message !== null && message !== ''
+
+					if (tokenRef.current === token) setFormError(message)
 				},
 				reset: (nextDefaults) => {
 					if (tokenRef.current !== token) supersede()
@@ -260,10 +264,9 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 				focusInvalid(doc, store.getState().errors, targets)
 			}
 
-			// A reset, an unmount, a hide, or a newer submit supersedes the submit, and the handler discards its result.
+			// A reset, an unmount, a hide, or a newer submit supersedes the submit, and
+			// the handler then writes nothing to the form.
 			const applyOutcome = (raw: unknown) => {
-				if (tokenRef.current !== token) return
-
 				const fieldErrors = extractFieldErrors(raw)
 
 				const formError = extractFormError(raw)
@@ -277,6 +280,14 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 					formError !== null ||
 					hasFieldIssues({ ...helperFieldErrors, ...fieldErrors })
 
+				if (tokenRef.current !== token) {
+					// The save is still good when the form is gone or hidden, so a draft
+					// of these values must go. Other values belong to a later edit.
+					if (!failed && store.getState().values === submitValues) store.settle(submitValues)
+
+					return
+				}
+
 				if (failed) {
 					failAttempt(() => {
 						if (fieldErrors) setErrors(fieldErrors)
@@ -288,6 +299,9 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 				}
 
 				if (fieldErrors) setErrors(fieldErrors)
+
+				// Before the report, because `onSettled` can close the form.
+				store.settle(submitValues)
 
 				// The outcome carries the values that `onSubmit` got, not the values
 				// after a reset or a write while the handler waited.
@@ -433,7 +447,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			// A submit that passes has an output: the values, or the output of a schema.
 			const submitOutput = runFormOutput(validate, submitValues) as SubmitValues<T, O>
 
-			await runHandler(submitOutput, waited?.held, doc)
+			await runHandler(submitValues, submitOutput, waited?.held, doc)
 		},
 		[
 			store,

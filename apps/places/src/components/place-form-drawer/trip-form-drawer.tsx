@@ -18,6 +18,8 @@ import { usePhotoUploads } from './use-photo-uploads'
 export type TripFormDrawerProps = {
 	/** What the drawer writes, or `null` to close it. */
 	target: TripFormTarget | null
+	/** The id of the signed-in user, which keeps the drafts of two users apart. */
+	userId: string
 	onOpenChange: (open: boolean) => void
 	/**
 	 * Writes the trip, with the stops of a new one. A rejection leaves the
@@ -41,7 +43,13 @@ const NEW_TRIP: TripFormTarget = { trip: null }
  * The location is a search for a town, a city, a region, or a country, not an
  * address: a trip often goes to a city before it has an address in it.
  */
-export function TripFormDrawer({ target, onOpenChange, onSubmit, places }: TripFormDrawerProps) {
+export function TripFormDrawer({
+	target,
+	userId,
+	onOpenChange,
+	onSubmit,
+	places,
+}: TripFormDrawerProps) {
 	// The target of the last open, so that the fields stay while the drawer
 	// slides out after a close clears the target.
 	const seed = useHeldOnClose(target, target !== null) ?? NEW_TRIP
@@ -50,6 +58,8 @@ export function TripFormDrawer({ target, onOpenChange, onSubmit, places }: TripF
 
 	const uploads = usePhotoUploads()
 
+	const formKey = `trip:${seed.trip?.id ?? 'new'}`
+
 	return (
 		<FormDrawer<TripValues>
 			open={target !== null}
@@ -57,7 +67,8 @@ export function TripFormDrawer({ target, onOpenChange, onSubmit, places }: TripF
 			title={editing ? 'Edit trip' : 'Add trip'}
 			submit={editing ? 'Save changes' : 'Add trip'}
 			editing={editing}
-			formKey={`trip:${seed.trip?.id ?? 'new'}`}
+			formKey={formKey}
+			draft={`${userId}:${formKey}`}
 			defaultValues={tripValues(seed)}
 			validate={tripValidators}
 			onSubmit={async (values) => {

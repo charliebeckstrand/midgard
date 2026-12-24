@@ -54,6 +54,14 @@ export function ConfirmHost({ children }: { children: ReactNode }) {
 	const ask = useCallback<ConfirmFunction>(
 		(options) =>
 			new Promise<boolean>((resolve, reject) => {
+				const { signal } = options
+
+				if (signal?.aborted) {
+					resolve(false)
+
+					return
+				}
+
 				settleRef.current?.resolve(false)
 
 				const current = { resolve, reject }
@@ -61,6 +69,14 @@ export function ConfirmHost({ children }: { children: ReactNode }) {
 				settleRef.current = current
 
 				setQuestion({ options, loading: false })
+
+				signal?.addEventListener(
+					'abort',
+					() => {
+						if (settleRef.current === current) settle()?.resolve(false)
+					},
+					{ once: true },
+				)
 
 				// The module caches, so a question after the first load waits for
 				// nothing. A failed load rejects this question while it is open.

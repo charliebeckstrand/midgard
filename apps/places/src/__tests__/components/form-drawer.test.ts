@@ -1,11 +1,22 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render as renderBare, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { createElement as h } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { Input } from 'ui/input'
+import { UIProvider } from 'ui/providers/ui'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FormDrawerProps } from '../../components/place-form-drawer/form-drawer'
 import { FormDrawer } from '../../components/place-form-drawer/form-drawer'
 
 type Values = { name: string }
+
+/** Renders in the provider that holds the question of the drawer. */
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: UIProvider })
+
+// Not after each test, because the unmount of the cleanup writes a draft.
+beforeEach(() => {
+	sessionStorage.clear()
+})
 
 /** A promise and the functions that settle it. */
 function deferred() {
@@ -34,6 +45,7 @@ function props(
 		submit: 'Save',
 		editing: true,
 		formKey,
+		draft: `user:${formKey}`,
 		defaultValues: { name: formKey },
 		validate: undefined,
 		onSubmit: async () => undefined,
@@ -154,5 +166,51 @@ describe('FormDrawer', () => {
 		await act(async () => save.reject(new Error('The list is full.')))
 
 		expect(screen.queryByText('The list is full.')).toBeNull()
+	})
+
+	it('asks before Cancel drops an entry, and closes on Discard', async () => {
+		const onOpenChange = vi.fn()
+
+		const onSubmit = vi.fn(async () => undefined)
+
+		const children = h(Input, { name: 'name', 'aria-label': 'Name' })
+
+		render(h(FormDrawer<Values>, props('a', { onOpenChange, onSubmit, children })))
+
+		fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Cafe' } })
+
+		fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+
+		const discard = await screen.findByRole('button', { name: 'Discard' })
+
+		await act(async () => {
+			fireEvent.click(discard)
+		})
+
+		expect(onOpenChange).toHaveBeenCalledWith(false)
+
+		expect(onSubmit).not.toHaveBeenCalled()
+	})
+
+	it('keeps the entry of a record for the next mount, apart from other records', () => {
+		const children = h(Input, { name: 'name', 'aria-label': 'Name' })
+
+		const { unmount } = render(h(FormDrawer<Values>, props('a', { children })))
+
+		fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Cafe' } })
+
+		unmount()
+
+		const { unmount: unmountOther } = render(h(FormDrawer<Values>, props('b', { children })))
+
+		expect(screen.getByLabelText('Name')).toHaveValue('b')
+
+		unmountOther()
+
+		render(h(FormDrawer<Values>, props('a', { children })))
+
+		expect(screen.getByLabelText('Name')).toHaveValue('Cafe')
 	})
 })

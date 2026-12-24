@@ -823,6 +823,22 @@
 		"defaultMessage": "Upload file",
 		"description": "The name of the file input of a drop zone."
 	},
+	"ui.form.discard": {
+		"defaultMessage": "Discard",
+		"description": "The button that drops the unsaved changes of a form."
+	},
+	"ui.form.discardTitle": {
+		"defaultMessage": "Discard unsaved changes?",
+		"description": "The title of the dialog that asks before the reader closes a panel or follows a link and loses the edits of a form."
+	},
+	"ui.form.keepEditing": {
+		"defaultMessage": "Keep editing",
+		"description": "The button that closes the question about unsaved changes and stays in the form."
+	},
+	"ui.form.restored": {
+		"defaultMessage": "Your unsaved changes are restored.",
+		"description": "Spoken by a screen reader when a form fills in the edits that the reader had not saved before a refresh."
+	},
 	"ui.form.submitFailed": {
 		"defaultMessage": "Submitting did not complete. Try again.",
 		"description": "The error of a form whose submit failed for a reason that the form does not know. The server can have saved the values."
