@@ -190,8 +190,9 @@ export type SubmitResult<T> = {
  * issue is a success. On success, `values` are the values that `onSubmit` got,
  * not the values after a later write or reset. From a `schemaResolver` map,
  * they are the output of the schema. A handler that throws fires it with the
- * error, after the form sets its default issue of the whole form. Thus a call of
- * `setFormError` from `onSettled` replaces that issue.
+ * error, after the form shows the failure. The form sets a default issue of the
+ * whole form, unless the handler left an issue of its own. A call of
+ * `setFormError` from `onSettled` replaces it.
  */
 export type SubmitOutcome<T> = { ok: true; values: T } | { ok: false; error: Error }
 

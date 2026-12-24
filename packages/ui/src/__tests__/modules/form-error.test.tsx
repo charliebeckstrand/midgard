@@ -65,18 +65,38 @@ describe('FormError', () => {
 		},
 	)
 
-	it('reports the error of a throw when no onSettled gets it', async () => {
-		const reportError = vi.fn()
+	it('leaves the summary closed when onSettled resets the form', async () => {
+		let reset = () => {}
 
-		vi.stubGlobal('reportError', reportError)
+		function Reset() {
+			const actions = useFormActions()
 
-		const failure = new Error('offline')
+			useEffect(() => {
+				reset = () => actions?.reset()
+			}, [actions])
 
-		const { container } = renderLogin({ onSubmit: () => Promise.reject(failure) })
+			return null
+		}
+
+		const { container } = renderUI(
+			<Form<Values>
+				defaultValues={defaults}
+				validate={{ email: (value) => (value === 'b' ? 'Enter an email.' : undefined) }}
+				validateOn="change"
+				onSubmit={() => Promise.reject(new Error('x'))}
+				onSettled={() => reset()}
+			>
+				<FormErrorSummary />
+				<Input name="email" aria-label="Email" />
+				<Reset />
+			</Form>,
+		)
 
 		await submit(container)
 
-		expect(reportError).toHaveBeenCalledExactlyOnceWith(failure)
+		fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'b' } })
+
+		expect(bySlot(container, 'form-error-summary')).toBeNull()
 	})
 
 	it('keeps an issue that the handler set before it threw', async () => {
@@ -86,7 +106,6 @@ describe('FormError', () => {
 
 				throw new Error('declined')
 			},
-			onSettled: vi.fn(),
 		})
 
 		await submit(container)
@@ -101,12 +120,13 @@ describe('FormError', () => {
 
 				throw new Error('taken')
 			},
-			onSettled: vi.fn(),
 		})
 
 		await submit(container)
 
 		expect(screen.getByLabelText('Email')).toBeInvalid()
+
+		expect(screen.getByLabelText('Email')).toHaveFocus()
 
 		expect(bySlot(container, 'form-error')).toBeNull()
 	})
