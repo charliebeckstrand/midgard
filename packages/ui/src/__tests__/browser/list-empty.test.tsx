@@ -101,3 +101,39 @@ describe('List with no items (real browser)', () => {
 		expect(height()).toBe(without)
 	})
 })
+
+// A reorderable list puts the hidden live region of its drag between the list
+// and the button, so the button is not the next sibling of the list.
+describe('List with items (real browser)', () => {
+	it('gives the gap of a control to the button under it in a Field', () => {
+		const gap = (above: ReactNode, name: string) => {
+			const { unmount } = renderUI(
+				<Field>
+					<Label as="span">Places</Label>
+					{above}
+					<button type="button" data-slot="button">
+						Add
+					</button>
+				</Field>,
+			)
+
+			const { top } = screen.getByRole('button', { name: 'Add' }).getBoundingClientRect()
+
+			const { bottom } = screen.getByTestId(name).getBoundingClientRect()
+
+			unmount()
+
+			return top - bottom
+		}
+
+		const list = (
+			<List data-testid="list" items={['a']} getKey={(item) => item} onReorder={() => {}}>
+				{(item) => <ListItem>{item}</ListItem>}
+			</List>
+		)
+
+		const control = <div data-testid="control" data-slot="control" className="h-10" />
+
+		expect(gap(list, 'list')).toBe(gap(control, 'control'))
+	})
+})
