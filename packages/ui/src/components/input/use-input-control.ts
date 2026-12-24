@@ -92,10 +92,7 @@ export function useInputControl<E extends HTMLInputElement | HTMLTextAreaElement
 		explicitInvalid: invalid,
 	})
 
-	const scope = useControlScope(name, shared.id, {
-		required: shared.required,
-		disabled: shared.disabled,
-	})
+	const scope = useControlScope(name, shared.id, shared)
 
 	return {
 		attrs: {
