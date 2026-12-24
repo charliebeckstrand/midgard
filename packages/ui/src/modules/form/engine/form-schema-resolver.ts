@@ -1,6 +1,7 @@
+import { formatFormPath } from '../../../primitives/form/form-path'
 import { isThenable } from '../../../utilities/is-thenable'
 import { FORM_OUTPUT, FORM_RULE } from './form-validate'
-import type { Errors, SchemaValidators, Validator } from './types'
+import type { Errors, FormListRow, SchemaValidators, ValidatorResult } from './types'
 
 /**
  * A schema that gives the [Standard Schema](https://standardschema.dev) v1
@@ -69,21 +70,45 @@ type ParsedResult<O> = {
 }
 
 /**
- * The key of the first segment of a path, or `undefined` when the path is
- * empty or missing.
- *
- * @internal
+ * A blank row for each list whose rows have fields of their own. The keys of
+ * the row are the names of the fields, so each key must be there. A field that
+ * starts empty holds `undefined`.
  */
-function headKey(path: FormSchemaIssue['path']): PropertyKey | undefined {
-	const head = path?.[0]
-
-	return typeof head === 'object' ? head.key : head
+export type FormSchemaRows<T> = {
+	[K in keyof T as [FormListRow<T[K]>] extends [never] ? never : K]?: {
+		[F in keyof Required<FormListRow<T[K]>>]: FormListRow<T[K]>[F] | undefined
+	}
 }
 
 /**
- * Groups issues by the first segment of the path, keeps the order of the
+ * The name of the field that an issue is about, or `undefined` for an issue
+ * about no field. The first segment of the path is the field. When the path
+ * goes on to a field of a row in `rows`, that field takes the issue.
+ *
+ * @internal
+ */
+function issueField(
+	path: FormSchemaIssue['path'],
+	fields: ReadonlySet<string>,
+	rows: Readonly<Record<string, object | undefined>>,
+): string | undefined {
+	const [list, index, field] = (path ?? []).map((segment) =>
+		String(typeof segment === 'object' ? segment.key : segment),
+	)
+
+	if (list === undefined || !fields.has(list)) return undefined
+
+	const row = rows[list]
+
+	if (!row || field === undefined || !Object.hasOwn(row, field)) return list
+
+	return formatFormPath({ list, index: Number(index), field })
+}
+
+/**
+ * Groups issues by their field ({@link issueField}), keeps the order of the
  * schema, and removes a message that a field already has. The first issue
- * that is about no field of `fields` is the issue of the whole form. Such an
+ * that is about no field is the issue of the whole form. Such an
  * issue has an empty or missing path, or a path that starts at a key that the
  * defaults do not hold, which no field shows.
  *
@@ -92,17 +117,16 @@ function headKey(path: FormSchemaIssue['path']): PropertyKey | undefined {
 function bucketIssues(
 	issues: ReadonlyArray<FormSchemaIssue>,
 	fields: ReadonlySet<string>,
+	rows: Readonly<Record<string, object | undefined>>,
 ): Pick<ParsedResult<never>, 'fields' | 'form'> {
 	const buckets: Record<string, string[] | undefined> = {}
 
 	let form: string | undefined
 
 	for (const issue of issues) {
-		const head = headKey(issue.path)
+		const key = issueField(issue.path, fields, rows)
 
-		const key = head === undefined ? undefined : String(head)
-
-		if (key === undefined || !fields.has(key)) {
+		if (key === undefined) {
 			form ??= issue.message
 
 			continue
@@ -126,6 +150,10 @@ function bucketIssues(
  * @param schema - A {@link FormSchema} that validates the whole value record.
  * @param defaultValues - The defaults of the form. Their keys tell which field
  * validators the resolver makes.
+ * @param rows - A blank row for each list whose issues go to the fields of a
+ * row, such as `{ stops: { place: '', day: undefined } }`. Its keys tell which
+ * fields a row has. An issue of the list that is about no such field goes to
+ * the list. Without a blank row, each issue of the list goes to the list.
  * @returns A `SchemaValidators<T, O>` map with one validator for each field,
  * for the `validate` prop of `Form`. The map also gives the output of the
  * schema, so a submit gives `onSubmit` and `onSettled` the output, not the
@@ -160,6 +188,7 @@ function bucketIssues(
 export function schemaResolver<T extends Record<string, unknown>, S extends FormSchema>(
 	schema: S,
 	defaultValues: T,
+	rows: FormSchemaRows<NoInfer<T>> = {},
 ): SchemaValidators<T, FormSchemaOutput<S>> {
 	type O = FormSchemaOutput<S>
 
@@ -191,14 +220,34 @@ export function schemaResolver<T extends Record<string, unknown>, S extends Form
 	// result has no `value`, so its output is the values, as with no schema.
 	function parse(result: FormSchemaResult, values: T): ParsedResult<O> {
 		return result.issues?.length
-			? { ...bucketIssues(result.issues, fields), output: undefined }
+			? { ...bucketIssues(result.issues, fields, rows), output: undefined }
 			: { fields: {}, form: undefined, output: ('value' in result ? result.value : values) as O }
 	}
 
-	const validators: Record<string, Validator<T, keyof T>> = {}
+	const validators: Record<string, unknown> = {}
 
-	for (const key of keys)
-		validators[key] = (_value: T[keyof T], values: T) => resultFor(values).fields[key]
+	for (const key of keys) {
+		const validate = (_value: unknown, values: T) => resultFor(values).fields[key]
+
+		const blank = (rows as Record<string, object | undefined>)[key]
+
+		validators[key] = blank ? { validate, row: rowValidators(key, blank) } : validate
+	}
+
+	// The rule of each field of a row of `list`. The keys of `blank` name the fields.
+	function rowValidators(list: string, blank: object) {
+		const row: Record<
+			string,
+			(value: unknown, values: T, row: unknown, index: number) => ValidatorResult
+		> = {}
+
+		for (const field in blank) {
+			row[field] = (_value, values, _row, index) =>
+				resultFor(values).fields[formatFormPath({ list, index, field })]
+		}
+
+		return row
+	}
 
 	return Object.assign(validators, {
 		[FORM_RULE]: (values: T, errors: Errors) => {

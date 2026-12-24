@@ -78,6 +78,7 @@ When a second component needs a behavior that one component holds, move it to a 
 | A message that a blur shows, but not a value that it commits | `afterPress` in `utilities/after-press.ts` | `floating-ui/blur-press.test.tsx`, `coarse/blur-tap.test.tsx` |
 | A half-typed entry on a blur of the window | `isWindowBlur` in `utilities/is-window-blur.ts` | `is-window-blur.test.tsx` |
 | The place of a value that comes back into a multiple choice | `useToggleOrder` in `hooks/use-toggle-order.ts` | `use-toggle-order.test.ts` |
+| A write to a native field that React must see | `setNativeValue` in `utilities/set-native-value.ts` | `form-early-edits.test.tsx`, `slider.test.tsx` |
 | One sound at a time (a play pauses the other) | `claimSound` in `utilities/sounding-playback.ts` | `audio.test.tsx`, `highlight-speech.test.tsx` |
 
 A focus that waits for an animation goes through `delayFocus` and the event that ends the animation, never a timer or a frame count.

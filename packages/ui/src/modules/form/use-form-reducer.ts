@@ -12,11 +12,18 @@ import {
 } from 'react'
 import { announce } from '../../core/announcer'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import type { FormActions, FormStateValue, FormStore } from '../../primitives/form/context'
+import type {
+	FormActions,
+	FormRowChange,
+	FormStateValue,
+	FormStore,
+} from '../../primitives/form/context'
 import type { FormFieldTargets } from '../../primitives/form/form-field-targets'
 import { hasFormIssues } from '../../primitives/form/form-issues'
+import { readField } from '../../primitives/form/form-path'
 import { afterPress } from '../../utilities/after-press'
 import { formReducer } from './engine/form-reducer'
+import { seedRows } from './engine/form-rows'
 import { normalizeErrors } from './engine/form-validate'
 import type { FieldCheck, FormAction, FormState } from './engine/types'
 import type { FormProps } from './form'
@@ -38,6 +45,8 @@ type FormReducerOptions<T extends Record<string, unknown>, O> = Pick<
 	| 'onReset'
 > &
 	Required<Pick<FormProps<T, O>, 'validateOn'>> & {
+		/** The issue of the whole form after an `onSubmit` that throws. */
+		failureMessage?: string
 		/** The control ids of the fields, which a refused submit reads to move the focus. */
 		targets?: FormFieldTargets
 	}
@@ -86,6 +95,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	onSettled,
 	onInvalidSubmit,
 	onReset,
+	failureMessage,
 	targets,
 }: FormReducerOptions<T, O>): FormReducerResult {
 	const initialValues = controlledValues ?? defaultValues
@@ -103,6 +113,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			checks: {},
 			settledIssues: {},
 			formError: null,
+			...seedRows(initialValues, 0),
 		}),
 	)
 
@@ -159,7 +170,12 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		}
 	}, [settledIssues, targets])
 
-	const dirty = useMemo(() => Object.keys(dirtyFields).length > 0, [dirtyFields])
+	// The flag of a list compares the whole list, so the flags of the fields of
+	// its rows do not count. A row that comes back to its place can leave one.
+	const dirty = useMemo(
+		() => Object.keys(dirtyFields).some((name) => Object.hasOwn(values, name)),
+		[dirtyFields, values],
+	)
 
 	// Derived from the live `errors` map, which includes server / external errors
 	// from `setErrors` or an `onSubmit` `{ fieldErrors }` return. The reducer
@@ -170,6 +186,16 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	const touched = useMemo(() => Object.values(touchedFields).some(Boolean), [touchedFields])
 
 	const validatingFields = useMemo(() => validatingFieldsFor(checks), [checks])
+
+	const { rows } = state
+
+	const rowKeys = useMemo(
+		() =>
+			Object.fromEntries(
+				Object.entries(rows).map(([list, items]) => [list, items.map((row) => row.key)]),
+			),
+		[rows],
+	)
 
 	const validating = useMemo(() => Object.keys(validatingFields).length > 0, [validatingFields])
 
@@ -186,6 +212,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			validating,
 			submitting,
 			formError,
+			rowKeys,
 		}),
 		[
 			values,
@@ -199,6 +226,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			validating,
 			submitting,
 			formError,
+			rowKeys,
 		],
 	)
 
@@ -206,7 +234,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	// committed values from it.
 	const store = useFormStore(formState)
 
-	const getValue = useCallback((name: string) => store.getState().values[name], [store])
+	const getValue = useCallback((name: string) => readField(store.getState().values, name), [store])
 
 	const setValue = useCallback(
 		(name: string, value: unknown) => {
@@ -222,16 +250,32 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		[validateOn],
 	)
 
-	// Counts resets for a touched mark that waits, which a reset drops.
-	const resetsRef = useRef(0)
+	// The touched marks that wait for the end of a press. A reset drops them.
+	const waitingRef = useRef(new Set<() => void>())
+
+	const changeRows = useCallback(
+		(list: string, change: FormRowChange) => {
+			// The change gives the rows new names, and a waiting mark holds an old one.
+			for (const mark of waitingRef.current) mark()
+
+			dispatch({
+				type: 'change-rows',
+				list,
+				change,
+				validate: validateRef.current,
+				questions: questionsRef.current,
+				validateOn,
+			})
+		},
+		[validateOn],
+	)
 
 	const setTouched = useCallback(
 		(names: string | readonly string[]) => {
-			const count = resetsRef.current
+			const waiting = waitingRef.current
 
-			// The issue that the mark shows moves the page.
-			afterPress(() => {
-				if (resetsRef.current !== count) return
+			const mark = () => {
+				if (!waiting.delete(mark)) return
 
 				dispatch({
 					type: 'set-touched',
@@ -240,7 +284,12 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 					questions: questionsRef.current,
 					validateOn,
 				})
-			})
+			}
+
+			waiting.add(mark)
+
+			// The issue that the mark shows moves the page.
+			afterPress(mark)
 		},
 		[validateOn],
 	)
@@ -273,7 +322,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			// No `nextDefaults` resets to the defaults the reducer holds.
 			dispatch({ type: 'reset', defaults: nextDefaults as T | undefined })
 
-			resetsRef.current += 1
+			waitingRef.current.clear()
 
 			setResets((count) => count + 1)
 
@@ -297,6 +346,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		onSubmit,
 		onSettled,
 		onInvalidSubmit,
+		failureMessage,
 		targets,
 	})
 
@@ -327,8 +377,8 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	)
 
 	const actions = useMemo<FormActions>(
-		() => ({ getValue, setValue, setErrors, setFormError, setTouched, reset }),
-		[getValue, setValue, setErrors, setFormError, setTouched, reset],
+		() => ({ getValue, setValue, changeRows, setErrors, setFormError, setTouched, reset }),
+		[getValue, setValue, changeRows, setErrors, setFormError, setTouched, reset],
 	)
 
 	return {

@@ -20,6 +20,7 @@ import { answeredIssues, runFormOutput } from './engine/form-validate'
 import type {
 	Errors,
 	FieldCheck,
+	FieldName,
 	FormAction,
 	FormChecks,
 	FormHelpers,
@@ -55,6 +56,8 @@ type FormSubmissionOptions<T extends Record<string, unknown>, O> = Pick<
 	countFormError: () => void
 	/** Resets the store only, and leaves an in-flight submit live. */
 	resetForm: (nextDefaults?: Record<string, unknown>) => void
+	/** The issue of the whole form after an `onSubmit` that throws. */
+	failureMessage?: string
 	/** The control ids of the fields. A refused submit focuses the first invalid control by them. */
 	targets?: FormFieldTargets
 }
@@ -64,7 +67,7 @@ type FormSubmissionResult = {
 	handleSubmit: (event: SyntheticEvent<HTMLFormElement>) => Promise<void>
 	/** Discards the in-flight submit, and clears `submitting`. */
 	supersede: () => void
-	/** How many submit attempts have failed: a refused submit, or a handler that returns or sets a field issue or an issue of the whole form. */
+	/** How many submit attempts have failed. A refused submit fails. So does a handler that throws, or that returns or sets a field issue or an issue of the whole form. */
 	failures: number
 }
 
@@ -109,6 +112,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 	onSubmit,
 	onSettled,
 	onInvalidSubmit,
+	failureMessage = '',
 	targets,
 }: FormSubmissionOptions<T, O>): FormSubmissionResult {
 	const [failures, setFailures] = useState(0)
@@ -123,7 +127,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 	const reportInvalid = useStableEvent((errors: Errors, formError: string | null) => {
 		if (!onInvalidSubmit) return
 
-		onInvalidSubmit(invalidFields(errors) as Partial<Record<keyof T, string[]>>, formError)
+		onInvalidSubmit(invalidFields(errors) as Partial<Record<FieldName<T>, string[]>>, formError)
 	})
 
 	// Monotonic token identifying the current submit. An outside reset, unmount,
@@ -240,6 +244,22 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 				},
 			}
 
+			// Writes the issues of a failed attempt. The write flushes with the end of
+			// the lock, so the focus lands on a control that already shows its error
+			// and is not read-only, as on a refused submit. The later `done` call then
+			// changes nothing.
+			const failAttempt = (write: () => void) => {
+				flushSync(() => {
+					write()
+
+					fail()
+
+					release()
+				})
+
+				focusInvalid(doc, store.getState().errors, targets)
+			}
+
 			// A reset, an unmount, a hide, or a newer submit supersedes the submit, and the handler discards its result.
 			const applyOutcome = (raw: unknown) => {
 				if (tokenRef.current !== token) return
@@ -258,20 +278,11 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 					hasFieldIssues({ ...helperFieldErrors, ...fieldErrors })
 
 				if (failed) {
-					// The write flushes with the end of the lock, so the focus lands on a
-					// control that already shows its error and is not read-only, as on a
-					// refused submit. The later `done` call then changes nothing.
-					flushSync(() => {
+					failAttempt(() => {
 						if (fieldErrors) setErrors(fieldErrors)
 
 						if (formError !== null) setFormError(formError)
-
-						fail()
-
-						release()
 					})
-
-					focusInvalid(doc, store.getState().errors, targets)
 
 					return
 				}
@@ -286,6 +297,15 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			const applyError = (error: unknown) => {
 				if (tokenRef.current !== token) return
 
+				// An issue that the handler set before the throw says more than the
+				// default message, so it stays.
+				const explained = helperFormError || hasFieldIssues(helperFieldErrors)
+
+				failAttempt(() => {
+					if (!explained) setFormError(failureMessage)
+				})
+
+				// Last, so a reset or an issue from `onSettled` wins.
 				reportSettled({ ok: false, error: toError(error) })
 			}
 
@@ -321,6 +341,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			resetForm,
 			supersede,
 			fail,
+			failureMessage,
 			reportSettled,
 			targets,
 		],

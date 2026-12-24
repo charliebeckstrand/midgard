@@ -14,6 +14,7 @@ import { k } from '../../recipes/kata/slider'
 import { clamp } from '../../utilities/clamp'
 import { invalidAttrs } from '../../utilities/invalid-attrs'
 import { pct } from '../../utilities/pct'
+import { setNativeValue } from '../../utilities/set-native-value'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { useSliderPress } from './use-slider-press'
@@ -30,7 +31,7 @@ const ungated = { checkForDefaultPrevented: false }
 function writeNativeValue(input: HTMLInputElement, value: string) {
 	const prev = input.value
 
-	Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value)
+	setNativeValue(input, value)
 
 	if (input.value !== prev) input.dispatchEvent(new Event('input', { bubbles: true }))
 }

@@ -33,7 +33,7 @@ export type NearbyDrawerProps = SummaryFrame<MapRecord> & {
 	tripActions: TripActions
 	/** The way from a visit to its trip. */
 	tripLink: TripLink
-	/** The places of each trip, by the trip's id, newest visit first. */
+	/** The places of each trip, by the trip's id, in the order of the trip. */
 	placesByTrip: ReadonlyMap<string, readonly Place[]>
 	/** Opens a place of an open trip, as a step the reader can walk back out of. */
 	onOpenPlace: (place: Place) => void

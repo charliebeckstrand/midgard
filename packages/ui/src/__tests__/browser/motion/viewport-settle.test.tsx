@@ -1,9 +1,14 @@
 import { rootProjectionNode } from 'motion'
-import { motion } from 'motion/react'
+import { motion, preloadFeatures } from 'motion/react'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { renderUI } from '../../helpers'
 import { frame, nextPaint } from '../../helpers/frames'
 import { settleViewport } from '../setup/viewport'
+
+// `motion.div` fetches the layout code of Motion on the first render that needs
+// it, and the page has no root layout node before that code arrives. The load
+// before the case gives the case a root in its first render.
+await preloadFeatures()
 
 /**
  * Real-browser check of `settleViewport` (`browser/setup/viewport.ts`), the

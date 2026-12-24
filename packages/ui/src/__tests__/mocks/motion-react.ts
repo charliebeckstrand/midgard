@@ -55,20 +55,15 @@ function stripMotionProps(props: Record<string, unknown>) {
 	}
 
 	// Surfaces the `layout` prop as `data-layout`, making the FLIP opt-in observable
-	// (e.g. the grid's animated sort rows). Like the offsets below, it appears only
-	// when the prop is present, and nothing asserts its absence.
+	// (e.g. the grid's animated sort rows). Like the transform below, it appears only
+	// when the prop is present.
 	if (props.layout !== undefined) clean['data-layout'] = String(props.layout)
 
-	// Surfaces the enter offset as `data-initial-x` / `data-initial-y`, and a whole
-	// enter transform as `data-initial-transform`, making the position →
-	// slide-direction mapping observable (e.g. the vertical slide of ToastAlert and
-	// Drawer, the chart reference rules' value-axis rise). Harmless elsewhere: each
-	// is emitted only when that `initial` value is present.
-	const initial = props.initial as { x?: unknown; y?: unknown; transform?: unknown } | undefined
-
-	if (initial?.x !== undefined) clean['data-initial-x'] = String(initial.x)
-
-	if (initial?.y !== undefined) clean['data-initial-y'] = String(initial.y)
+	// Surfaces a whole enter transform as `data-initial-transform`, making the
+	// position → slide-direction mapping observable (e.g. the vertical slide of
+	// ToastAlert and Drawer). Harmless elsewhere: it is emitted only when that
+	// `initial` value is present.
+	const initial = props.initial as { transform?: unknown } | undefined
 
 	if (initial?.transform !== undefined) clean['data-initial-transform'] = String(initial.transform)
 
@@ -301,10 +296,6 @@ function useIsPresent(): true {
 	return true
 }
 
-function LayoutGroup({ children }: { children: ReactNode }) {
-	return children
-}
-
 // `LazyMotion` renders its children. The mock elements run no animation, so they
 // need no features, and the bundles are empty.
 function LazyMotion({ children }: { children: ReactNode }) {
@@ -333,20 +324,17 @@ function MotionConfig({
 // The real motion values, so a value an animation drives reaches what reads it,
 // as the Odometer readout does. They need no animation runtime: a `set` notifies
 // the subscribers at once, and a `useTransform` output follows on the next frame.
-// The real `useComposedRefs` and the real `frame` scheduler need no runtime. The
-// real `visualElementStore` holds no element, because the mock elements make no
-// visual element.
-const { frame, useComposedRefs, useMotionValue, useTransform, visualElementStore } =
+// The real `useComposedRefs` needs no runtime. The real `visualElementStore` holds
+// no element, because the mock elements make no visual element.
+const { useComposedRefs, useMotionValue, useTransform, visualElementStore } =
 	await vi.importActual<typeof import('motion/react')>('motion/react')
 
 export default {
-	frame,
 	motion,
 	AnimatePresence,
 	PresenceContext,
 	usePresence,
 	useIsPresent,
-	LayoutGroup,
 	LazyMotion,
 	domAnimation,
 	domMax,

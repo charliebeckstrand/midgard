@@ -100,6 +100,7 @@ export function Checkbox({
 	checked,
 	defaultChecked,
 	onChange,
+	onBlur,
 	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
 	...props
@@ -114,8 +115,9 @@ export function Checkbox({
 	const {
 		checked: resolvedChecked,
 		onChange: resolvedOnChange,
+		onBlur: resolvedOnBlur,
 		invalid: boundInvalid,
-	} = useFormToggle({ name, ...followGroup(selection, value, checked, onChange) })
+	} = useFormToggle({ name, onBlur, ...followGroup(selection, value, checked, onChange) })
 
 	// A bare checkbox of a group in a `<Field>` sees the Control of the Field. The
 	// id, the label, and the description of that Control are for the group, so
@@ -224,6 +226,7 @@ export function Checkbox({
 					checked={resolvedChecked}
 					defaultChecked={resolvedChecked === undefined ? defaultChecked : undefined}
 					onChange={handleChange}
+					onBlur={resolvedOnBlur}
 					aria-readonly={ariaAttr(resolvedReadOnly)}
 					aria-labelledby={resolvedLabelledBy}
 					aria-describedby={resolvedDescribedBy}

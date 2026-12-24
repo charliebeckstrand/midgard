@@ -1,6 +1,7 @@
 import type { AddressProvider, AddressSuggestion } from 'ui/address-input'
 import { describe, expect, it, vi } from 'vitest'
 import { locatePlace } from '../../components/place-form-drawer/location-form'
+import { positionMatch } from '../../components/place-form-drawer/place-coordinates'
 import type { PlaceValues } from '../../components/place-form-drawer/place-form'
 import {
 	placeValidators,
@@ -20,9 +21,6 @@ function typed(fields: Partial<PlaceValues> = {}): PlaceValues {
 		place: undefined,
 		name: "Stella's Ice Cream",
 		address: '16020 SW Tualatin-Sherwood Rd, Sherwood, OR',
-		locateBy: 'address',
-		latitude: '',
-		longitude: '',
 		category: 'food',
 		url: '',
 		visitedAt: new Date(2026, 8, 27),
@@ -40,6 +38,9 @@ const sherwood: AddressSuggestion = {
 	latitude: 45.36,
 	longitude: -122.84,
 }
+
+/** The match of coordinates that the reader typed and did not pick. */
+const coordinates = positionMatch({ latitude: 45.5, longitude: -122.5 })
 
 const signal = new AbortController().signal
 
@@ -60,30 +61,10 @@ describe('placeValidators', () => {
 		expect(validators.address?.('  ', typed())).toBe('Address is required.')
 	})
 
-	it('requires the coordinates and not the address where the coordinates give the position', () => {
-		const values = typed({ locateBy: 'coordinates', address: '' })
+	it('does not require the address where the match is coordinates', () => {
+		expect(validators.address?.('', typed({ place: coordinates }))).toBeUndefined()
 
-		expect(validators.address?.('', values)).toBeUndefined()
-
-		expect(validators.latitude?.(' ', values)).toBe('Latitude is required.')
-
-		expect(validators.longitude?.('', values)).toBe('Longitude is required.')
-	})
-
-	it('refuses a coordinate that is not a number or is out of range', () => {
-		const values = typed({ locateBy: 'coordinates' })
-
-		expect(validators.latitude?.('0x10', values)).toBe('Latitude is not a number.')
-
-		expect(validators.latitude?.('-90.5', values)).toBe('Latitude is not between -90 and 90.')
-
-		expect(validators.longitude?.('-122.84', values)).toBeUndefined()
-
-		expect(validators.longitude?.('181', values)).toBe('Longitude is not between -180 and 180.')
-	})
-
-	it('does not check the coordinates where the address gives the position', () => {
-		expect(validators.latitude?.('', typed())).toBeUndefined()
+		expect(validators.address?.('', typed({ place: sherwood }))).toBe('Address is required.')
 	})
 
 	it('takes a visit on a day of its trip, and refuses one outside', () => {
@@ -115,6 +96,32 @@ describe('targetValues', () => {
 
 	it('starts a new place on today', () => {
 		expect(targetValues({ kind: 'place', place: null }, TODAY).visitedAt).toEqual(TODAY)
+	})
+
+	it('reads a place that was saved by its coordinates back as those coordinates', () => {
+		const base = place('p1', {
+			address: '45.5, -122.5',
+			latitude: 45.5,
+			longitude: -122.5,
+			city: 'Sherwood',
+			state: 'Oregon',
+			country: 'United States',
+		})
+
+		const values = targetValues({ kind: 'place', place: base }, TODAY)
+
+		expect(values.place).toEqual({
+			...coordinates,
+			address: { city: 'Sherwood', state: 'Oregon', country: 'United States' },
+		})
+
+		expect(toPlaceDraft({ ...values, address: 'Trailhead' }, values.place, [], base)).toMatchObject(
+			{
+				address: 'Trailhead',
+				city: 'Sherwood',
+				latitude: 45.5,
+			},
+		)
 	})
 
 	it('reads the trip of a stored visit', () => {
@@ -208,29 +215,31 @@ describe('locatePlace', () => {
 		expect(geocode).toHaveBeenCalledTimes(2)
 	})
 
-	it('takes the typed coordinates and does not geocode', async () => {
+	it('asks for the town of coordinates that have none, and keeps their position', async () => {
+		const geocode = vi.fn<AddressProvider>().mockResolvedValue([sherwood])
+
+		await expect(locatePlace(typed({ place: coordinates }), geocode, signal)).resolves.toEqual({
+			...coordinates,
+			address: sherwood.address,
+		})
+	})
+
+	it('does not ask again for coordinates that have their town', async () => {
 		const geocode = vi.fn<AddressProvider>()
 
-		const located = await locatePlace(
-			typed({ locateBy: 'coordinates', latitude: ' 45.3584 ', longitude: '-122.8406' }),
-			geocode,
-			signal,
-		)
+		const picked = { ...coordinates, address: { city: 'Sherwood' } }
 
-		expect(located).toMatchObject({ latitude: 45.3584, longitude: -122.8406 })
+		await expect(locatePlace(typed({ place: picked }), geocode, signal)).resolves.toBe(picked)
 
 		expect(geocode).not.toHaveBeenCalled()
 	})
 
-	it('keeps the match where the coordinates are its position', async () => {
-		const values = typed({
-			locateBy: 'coordinates',
-			place: sherwood,
-			latitude: '45.36',
-			longitude: '-122.84',
-		})
+	it('keeps the coordinates where the geocoder fails', async () => {
+		const geocode = vi.fn<AddressProvider>().mockRejectedValue(new Error('down'))
 
-		await expect(locatePlace(values, vi.fn<AddressProvider>(), signal)).resolves.toBe(sherwood)
+		await expect(
+			locatePlace(typed({ place: coordinates }), geocode, signal),
+		).resolves.toMatchObject({ latitude: 45.5, longitude: -122.5 })
 	})
 })
 
@@ -247,17 +256,8 @@ describe('toPlaceDraft', () => {
 		})
 	})
 
-	it('stores the coordinates as the address line where there is no address', async () => {
-		const values = typed({
-			locateBy: 'coordinates',
-			address: ' ',
-			latitude: '45.5',
-			longitude: '-122.5',
-		})
-
-		const located = await locatePlace(values, vi.fn<AddressProvider>(), signal)
-
-		expect(toPlaceDraft(values, located ?? undefined, [])).toMatchObject({
+	it('stores the coordinates as the address line where there is no address', () => {
+		expect(toPlaceDraft(typed({ address: ' ' }), coordinates, [])).toMatchObject({
 			address: '45.5, -122.5',
 			latitude: 45.5,
 			longitude: -122.5,
