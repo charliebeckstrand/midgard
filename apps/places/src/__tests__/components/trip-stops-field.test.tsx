@@ -1,0 +1,128 @@
+// @vitest-environment jsdom
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { Form } from 'ui/modules/form'
+import { describe, expect, it, vi } from 'vitest'
+import type { TripValues } from '../../components/place-form-drawer/trip-form'
+import { tripValidators, tripValues } from '../../components/place-form-drawer/trip-form'
+import { TripStopsField } from '../../components/place-form-drawer/trip-stops-field'
+import { place } from '../fixtures'
+
+vi.mock('../../components/place-form-drawer/place-geocoder', () => ({
+	placeGeocoder: async () => [{ id: 'g1', label: 'Pier 4', latitude: 3, longitude: 4 }],
+}))
+
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+describe('TripStopsField', () => {
+	it('shows each problem at its own field, and moves it with the row', async () => {
+		render(
+			<Form<TripValues> defaultValues={tripValues({ trip: null })} validate={tripValidators}>
+				<TripStopsField places={[]} />
+				<button type="submit">Save</button>
+			</Form>,
+		)
+
+		press('Add place')
+
+		expect(screen.getByRole('combobox', { name: 'Place 1' })).toHaveFocus()
+
+		press('Add place')
+
+		await act(async () => press('Save'))
+
+		expect(screen.getAllByText('Place is required.')).toHaveLength(2)
+
+		expect(screen.getAllByText('Day is required.')).toHaveLength(2)
+
+		// The focus stays in the rows after a row goes, and then goes to Add place.
+		act(() => screen.getByRole('button', { name: 'Remove place 1' }).focus())
+
+		await act(async () => press('Remove place 1'))
+
+		expect(screen.getAllByText('Day is required.')).toHaveLength(1)
+
+		expect(screen.getByRole('button', { name: 'Remove place 1' })).toHaveFocus()
+
+		await act(async () => press('Remove place 1'))
+
+		expect(screen.getByRole('button', { name: 'Add place' })).toHaveFocus()
+	})
+
+	it('starts a row on the first day, and asks for the category of a new place', async () => {
+		const onSubmit = vi.fn()
+
+		const day = new Date(2026, 8, 25)
+
+		render(
+			<Form<TripValues>
+				defaultValues={{ ...tripValues({ trip: null }), days: [day, new Date(2026, 8, 27)] }}
+				validate={{ stops: tripValidators.stops }}
+				onSubmit={onSubmit}
+			>
+				<TripStopsField places={[]} />
+				<button type="submit">Save</button>
+			</Form>,
+		)
+
+		press('Add place')
+
+		const search = screen.getByRole('combobox', { name: 'Place 1' })
+
+		fireEvent.focus(search)
+
+		fireEvent.change(search, { target: { value: 'pier' } })
+
+		fireEvent.click(await screen.findByRole('option', { name: /Pier 4/ }))
+
+		await act(async () => press('Save'))
+
+		expect(screen.getByText('Category is required.')).toBeVisible()
+
+		expect(onSubmit).not.toHaveBeenCalled()
+
+		fireEvent.click(screen.getByRole('combobox', { name: 'Category of place 1' }))
+
+		fireEvent.click(await screen.findByRole('option', { name: 'Food' }))
+
+		await act(async () => press('Save'))
+
+		expect(onSubmit.mock.calls[0]?.[0].stops[0]).toMatchObject({
+			category: 'food',
+			match: { label: 'Pier 4' },
+			day,
+		})
+	})
+
+	it('visits a saved place that the reader selects, and asks for no category', async () => {
+		const onSubmit = vi.fn()
+
+		const saved = place('p1', { name: 'Harbor Cafe', latitude: 1, longitude: 2 })
+
+		render(
+			<Form<Pick<TripValues, 'stops'>>
+				defaultValues={{ stops: [{ day: new Date(2026, 8, 25) }] }}
+				onSubmit={onSubmit}
+			>
+				<TripStopsField places={[saved]} />
+				<button type="submit">Save</button>
+			</Form>,
+		)
+
+		const search = screen.getByRole('combobox', { name: 'Place 1' })
+
+		fireEvent.focus(search)
+
+		fireEvent.change(search, { target: { value: 'harbor' } })
+
+		fireEvent.click(await screen.findByRole('option', { name: /Harbor Cafe/ }))
+
+		expect(screen.queryByRole('combobox', { name: 'Category of place 1' })).toBeNull()
+
+		await act(async () => press('Save'))
+
+		expect(onSubmit.mock.calls[0]?.[0].stops[0]).toMatchObject({
+			placeId: 'p1',
+			match: { label: 'Harbor Cafe' },
+		})
+	})
+})

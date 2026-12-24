@@ -2,7 +2,6 @@ import type { AddressSuggestion } from 'ui/address-input'
 import { describe, expect, it } from 'vitest'
 import type { StopRow, TripValues } from '../../components/place-form-drawer/trip-form'
 import {
-	stopRow,
 	toTripDraft,
 	toTripStops,
 	tripValidators,
@@ -44,8 +43,10 @@ function filled(fields: Partial<TripValues> = {}): TripValues {
 
 /** A row on `day` that holds `match`. */
 function row(match: AddressSuggestion | undefined, day: string, fields: Partial<StopRow> = {}) {
-	return { ...stopRow(fromDay(day)), match, ...fields }
+	return { day: fromDay(day), match, ...fields }
 }
+
+const { match, category, day } = tripValidators.stops.row
 
 describe('tripValidators', () => {
 	it('requires a location with a position', () => {
@@ -62,34 +63,36 @@ describe('tripValidators', () => {
 		expect(tripValidators.days?.(undefined)).toBe('Dates are required.')
 	})
 
-	it('takes a trip with no places, because its places can come later', () => {
-		expect(tripValidators.stops?.([], filled())).toBeUndefined()
+	it('requires a place with a position in each row', () => {
+		expect(match(undefined)).toBe('Place is required.')
+
+		expect(match({ id: 'x', label: 'Nowhere' })).toBe('That match has no position. Pick another.')
+
+		expect(match(cafe)).toBeUndefined()
 	})
 
-	it('names the first row that is empty, unplaced, uncategorized, or off the days', () => {
-		const values = filled()
+	it('requires a category for a new place only', () => {
+		expect(category(undefined, filled(), row(cafe, '2026-09-25'))).toBe('Category is required.')
 
-		expect(tripValidators.stops?.([row(undefined, '2026-09-25')], values)).toBe(
-			'Place 1 is empty. Search for it, or remove its row.',
-		)
-
-		expect(tripValidators.stops?.([row({ id: 'x', label: 'Nowhere' }, '2026-09-25')], values)).toBe(
-			'Place 1 has no position. Pick another match.',
-		)
-
-		expect(tripValidators.stops?.([row(cafe, '2026-09-25')], values)).toBe(
-			'Place 1 needs a category.',
-		)
-
-		expect(tripValidators.stops?.([row(cafe, '2026-09-29', { category: 'food' })], values)).toBe(
-			'Place 1 is not on a day of the trip.',
-		)
-	})
-
-	it('takes a place on record without a category', () => {
 		expect(
-			tripValidators.stops?.([row(cafe, '2026-09-26', { placeId: 'p1' })], filled()),
+			category(undefined, filled(), row(cafe, '2026-09-25', { placeId: 'p1' })),
 		).toBeUndefined()
+
+		// The field shows no category before the row has a place.
+		expect(category(undefined, filled(), row(undefined, '2026-09-25'))).toBeUndefined()
+
+		expect(category('food', filled(), row(cafe, '2026-09-25'))).toBeUndefined()
+	})
+
+	it('requires a day of the trip in each row', () => {
+		expect(day(undefined, filled())).toBe('Day is required.')
+
+		expect(day(fromDay('2026-09-29'), filled())).toBe('This day is not in the trip.')
+
+		expect(day(fromDay('2026-09-28'), filled())).toBeUndefined()
+
+		// The dates field says that the trip has no days yet.
+		expect(day(fromDay('2026-09-29'), filled({ days: undefined }))).toBeUndefined()
 	})
 })
 

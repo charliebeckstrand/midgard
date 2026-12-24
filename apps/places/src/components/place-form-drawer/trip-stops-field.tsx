@@ -13,7 +13,8 @@ import { Field, Label, Message } from 'ui/fieldset'
 import { Icon } from 'ui/icon'
 import { List, ListItem } from 'ui/list'
 import { Listbox } from 'ui/listbox'
-import { useFormValue } from 'ui/modules/form'
+import type { FormListItem } from 'ui/modules/form'
+import { useFormField, useFormList, useFormValue } from 'ui/modules/form'
 import { Columns, ColumnsItem } from 'ui/structure/columns'
 import { Flex } from 'ui/structure/flex'
 import type { Place, PlaceCategory } from '../../types'
@@ -21,7 +22,6 @@ import { CategoryOptions, categoryDisplayValue } from '../category-picker'
 import { recordMatch } from './location-form'
 import { placeGeocoder } from './place-geocoder'
 import type { StopRow } from './trip-form'
-import { stopRow } from './trip-form'
 
 /** How many places on record lead the matches of a row. */
 const SAVED_MATCHES = 5
@@ -62,17 +62,16 @@ function stopProvider(saved: readonly SavedMatch[]): AddressProvider {
 }
 
 /**
- * The places of a new trip: one row per place, each with a search, a category
- * where the match is a new place, and a day. The calendar of a row offers the
- * days of the trip, and a new row starts on its first day. Rating, review, and
- * photos are added per visit afterwards.
+ * The places of a new trip: one row per place ({@link StopFields}). A new row
+ * starts on the first day of the trip. Rating, review, and photos are added per
+ * visit afterwards.
  *
  * The field holds no row at first, because a trip can start before its places.
  * A row holds up to three controls, so each row is an outlined card: the space
  * between two rows is then not the only mark of where a row ends.
  */
 export function TripStopsField({ places }: { places: readonly Place[] }) {
-	const { value: rows = [], setValue } = useFormValue<StopRow[]>('stops')
+	const { rows, append, remove } = useFormList<StopRow>('stops')
 
 	const { value: days } = useFormValue<[Date, Date]>('days')
 
@@ -87,115 +86,124 @@ export function TripStopsField({ places }: { places: readonly Place[] }) {
 
 	const provider = useMemo(() => stopProvider(saved), [saved])
 
-	const write = (key: string, change: Partial<StopRow>) =>
-		setValue(rows.map((row) => (row.key === key ? { ...row, ...change } : row)))
-
 	return (
 		<Field htmlFor={`${id}list`}>
 			<Label as="span" id={`${id}label`}>
 				Places
 			</Label>
 
-			{rows.length === 0 ? null : (
-				<List
-					id={`${id}list`}
-					items={rows}
-					getKey={(row) => row.key}
-					variant="bare"
-					aria-labelledby={`${id}label`}
-				>
-					{(row) => {
-						const position = rows.indexOf(row) + 1
+			<List
+				id={`${id}list`}
+				items={rows}
+				getKey={(row) => row.key}
+				variant="bare"
+				keepFocusOnRemove
+				aria-labelledby={`${id}label`}
+			>
+				{(row) => (
+					<ListItem>
+						{/* An outlined card per row, with no fill, so each row reads as
+						    one group without a tint behind its controls. */}
+						<Card className="w-full">
+							<Flex gap="sm" align="center">
+								<StopFields row={row} days={days} provider={provider} savedMatches={savedMatches} />
 
-						return (
-							<ListItem>
-								{/* An outlined card per row, with no fill, so each row reads as
-								    one group without a tint behind its controls. Each control is
-								    in a Control of its own, so each takes an id of its own rather
-								    than the id of the Field. The search takes the row; the
-								    category of a new place and the day share the line under it.
-								    A place on record keeps its own category. */}
-								<Card className="w-full">
-									<Flex gap="sm" align="center">
-										<Columns
-											columns={{ initial: 1, sm: 2 }}
-											gap="sm"
-											align="start"
-											className="min-w-0 flex-1"
-										>
-											<ColumnsItem span="full">
-												<Control>
-													<AddressInput
-														aria-label={`Place ${position}`}
-														placeholder="Search for a place"
-														provider={provider}
-														value={row.match ?? null}
-														onValueChange={(match) =>
-															write(row.key, {
-																match: match ?? undefined,
-																placeId:
-																	match !== null && savedMatches.has(match) ? match.id : undefined,
-															})
-														}
-													/>
-												</Control>
-											</ColumnsItem>
-
-											{row.match !== undefined && row.placeId === undefined ? (
-												<Control>
-													<Listbox<PlaceCategory>
-														aria-label={`Category of place ${position}`}
-														placeholder="Pick a category"
-														displayValue={categoryDisplayValue}
-														value={row.category ?? null}
-														onValueChange={(category) =>
-															write(row.key, { category: category ?? undefined })
-														}
-													>
-														<CategoryOptions />
-													</Listbox>
-												</Control>
-											) : null}
-
-											<Control>
-												<DatePicker
-													aria-label={`Day of place ${position}`}
-													min={days?.[0]}
-													max={days?.[1]}
-													value={row.day ?? null}
-													onValueChange={(day: Date | null) =>
-														write(row.key, { day: day ?? undefined })
-													}
-												/>
-											</Control>
-										</Columns>
-
-										<Button
-											type="button"
-											variant="bare"
-											aria-label={`Remove place ${position}`}
-											onClick={() => setValue(rows.filter((held) => held.key !== row.key))}
-										>
-											<Icon icon={<Trash />} />
-										</Button>
-									</Flex>
-								</Card>
-							</ListItem>
-						)
-					}}
-				</List>
-			)}
+								<Button
+									type="button"
+									variant="bare"
+									aria-label={`Remove place ${row.index + 1}`}
+									onClick={() => remove(row.index)}
+								>
+									<Icon icon={<Trash />} />
+								</Button>
+							</Flex>
+						</Card>
+					</ListItem>
+				)}
+			</List>
 
 			<Button
 				type="button"
 				variant="plain"
 				prefix={<Icon icon={<Plus />} />}
-				onClick={() => setValue([...rows, stopRow(days?.[0])])}
+				onClick={() => append({ day: days?.[0] })}
 			>
 				Add place
 			</Button>
-
-			<Message name="stops" />
 		</Field>
+	)
+}
+
+/** Props for {@link StopFields}. */
+type StopFieldsProps = {
+	row: FormListItem<StopRow>
+	/** The days of the trip, which the calendar of the row offers. */
+	days: [Date, Date] | undefined
+	/** The search of the row. */
+	provider: AddressProvider
+	/** The matches of `provider` that are places on record. */
+	savedMatches: ReadonlySet<AddressSuggestion>
+}
+
+/**
+ * The controls of one row: a search, a day, and a category where the match is a
+ * new place. The search and the day share a line, and the category takes the line
+ * under them. On a phone, each takes a line of its own. A place on record keeps
+ * its own category.
+ *
+ * Each control is in a Control of its own, so each takes an id of its own
+ * rather than the id of the Field.
+ */
+function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
+	const match = useFormField(row.name('match'))
+
+	const placeId = useFormField(row.name('placeId'))
+
+	const position = row.index + 1
+
+	return (
+		<Columns columns={{ initial: 1, sm: 2 }} gap="sm" align="start" className="min-w-0 flex-1">
+			<Control>
+				<AddressInput
+					name={row.name('match')}
+					aria-label={`Place ${position}`}
+					placeholder="Search for a place"
+					provider={provider}
+					onValueChange={(next) =>
+						placeId?.setValue(next !== null && savedMatches.has(next) ? next.id : undefined)
+					}
+				/>
+
+				<Message name={row.name('match')} />
+			</Control>
+
+			<Control>
+				<DatePicker
+					name={row.name('day')}
+					aria-label={`Day of place ${position}`}
+					min={days?.[0]}
+					max={days?.[1]}
+				/>
+
+				<Message name={row.name('day')} />
+			</Control>
+
+			{match?.value !== undefined && placeId?.value === undefined ? (
+				<ColumnsItem span="full">
+					<Control>
+						<Listbox<PlaceCategory>
+							name={row.name('category')}
+							aria-label={`Category of place ${position}`}
+							placeholder="Pick a category"
+							displayValue={categoryDisplayValue}
+						>
+							<CategoryOptions />
+						</Listbox>
+
+						<Message name={row.name('category')} />
+					</Control>
+				</ColumnsItem>
+			) : null}
+		</Columns>
 	)
 }
