@@ -1,73 +1,20 @@
 import { hasFormIssues } from '../../../primitives/form/form-issues'
 import { sameValues } from '../../../utilities/same-values'
-import type { ValidationRun } from './form-validate'
-import { isSharedValidator, runValidators } from './form-validate'
-import type { Errors, FieldCheck, FormAction, FormState, SettledCheck, Validators } from './types'
-
-/**
- * Gives `checks` after a validation run: a field that the run validated at once
- * drops its check, and a field whose validation waits takes its new check. It
- * gives the same reference when the run changes no check.
- *
- * @internal
- */
-function nextChecks(
-	checks: Record<string, FieldCheck>,
-	run: ValidationRun,
-): Record<string, FieldCheck> {
-	let next = checks
-
-	for (const key in run.errors) {
-		if (!Object.hasOwn(next, key)) continue
-
-		if (next === checks) next = { ...checks }
-
-		delete next[key]
-	}
-
-	for (const key in run.checks) {
-		if (next === checks) next = { ...checks }
-
-		next[key] = run.checks[key] as FieldCheck
-	}
-
-	return next
-}
-
-/**
- * Gives `waits` after a validation run: a field whose validation waits joins
- * it, and a field that the run validated at once leaves it. It gives the same
- * reference when the run changes no entry.
- *
- * @internal
- */
-function nextWaits(waits: Record<string, true>, run: ValidationRun): Record<string, true> {
-	let next = waits
-
-	for (const key in run.errors) {
-		if (!Object.hasOwn(next, key)) continue
-
-		if (next === waits) next = { ...waits }
-
-		delete next[key]
-	}
-
-	for (const key in run.checks) {
-		if (Object.hasOwn(next, key)) continue
-
-		if (next === waits) next = { ...waits }
-
-		next[key] = true
-	}
-
-	return next
-}
+import { answeredIssues, findQuestion, validateFields, validatedFields } from './form-validate'
+import type {
+	Errors,
+	FieldCheck,
+	FormAction,
+	FormChecks,
+	FormState,
+	SettledCheck,
+	Validators,
+} from './types'
 
 /**
  * Applies the `set-touched` action: marks the named fields touched, then
  * validates each field that it marks unless `validateOn` is `'submit'`. A field
- * that is already touched keeps its result, and a field whose check is in
- * flight keeps its check, which already validates the current value.
+ * that is already touched keeps its result.
  *
  * @internal
  */
@@ -83,102 +30,72 @@ function touchFields<T extends Record<string, unknown>>(
 
 	for (const name of names) nextTouched[name] = true
 
-	// The `fields` argument below forces the run, so guard the submit mode here.
 	if (action.validateOn === 'submit') {
 		return { ...state, touched: nextTouched }
 	}
 
-	const fields = names.filter((name) => !Object.hasOwn(state.checks, name))
-
-	const run = runValidators(action.validate, state.values, nextTouched, action.validateOn, fields)
+	const run = validateFields(
+		action.validate,
+		action.questions,
+		state.checks,
+		state.values,
+		names,
+		false,
+	)
 
 	return {
 		...state,
 		errors: { ...state.errors, ...run.errors },
 		touched: nextTouched,
-		checks: nextChecks(state.checks, run),
-		waits: nextWaits(state.waits, run),
+		checks: run.checks,
 	}
 }
 
 /**
- * Whether the validator of `key` runs again only on a change of its own field,
- * and so not on a change of `name`. Such a validator waited on its last run, so
- * a check on the server does not run on each keystroke in another field. A
- * field validator of `schemaResolver` reads one validation of the schema for
- * each values object, so a run for another field costs no new validation, and
- * it always runs.
- *
- * @internal
- */
-function isOwnChangeOnly<T>(
-	validate: Validators<T>,
-	key: string,
-	name: string,
-	waits: Record<string, true>,
-): boolean {
-	return key !== name && Object.hasOwn(waits, key) && !isSharedValidator(validate[key as keyof T])
-}
-
-/**
  * The fields that a change of `name` validates. In the `'change'` mode they are
- * that field, and each field that is touched, already has a result in `errors`,
- * or has a check in flight. In the `'touched'` mode they are the touched
+ * that field, and each field that is touched or already has a result in
+ * `errors`. In the `'touched'` mode they are the touched
  * fields. A validator gets all the values, so a change can make the result of a
  * validated field stale (a confirmation that compares to a password). A field
  * that the user has not used gets no result. A field in `external` keeps its
- * issue from `set-errors-external`, so it does not run. A validator that
- * {@link isOwnChangeOnly} runs only for its own field.
+ * issue from `set-errors-external`, so it does not run.
  *
  * @internal
  */
 function changeValidationFields<T>(
-	validate: Validators<T>,
+	validate: Validators<T> | undefined,
+	questions: FormChecks<T> | undefined,
 	name: string,
 	validateOn: 'touched' | 'change',
 	state: FormState<T>,
 	external: Record<string, true>,
 ): string[] {
-	return Object.keys(validate).filter((key) => {
+	return validatedFields(validate, questions).filter((key) => {
 		if (Object.hasOwn(external, key)) return false
 
-		if (isOwnChangeOnly(validate, key, name, state.waits)) return false
+		if (state.touched[key]) return true
 
-		if (validateOn === 'touched') return state.touched[key] === true
-
-		return (
-			key === name ||
-			state.touched[key] === true ||
-			Object.hasOwn(state.errors, key) ||
-			Object.hasOwn(state.checks, key)
-		)
+		return validateOn === 'change' && (key === name || Object.hasOwn(state.errors, key))
 	})
 }
 
 /**
- * Gives `checks` without the check of each field whose value changes from
- * `prev` to `next`. Such a check validates the old value, so its result must
- * not land. A field that keeps its value keeps its check, as it keeps its
- * issues. Gives the same reference when no check drops.
+ * Gives `checks` without each check whose question changes with `values`. Its
+ * answer is about the old values, so it must not land. Gives the same
+ * reference when no check drops.
  *
  * @internal
  */
-function keepSameValueChecks<T>(
+function keepSameQuestions<T>(
 	checks: Record<string, FieldCheck>,
-	prev: T,
-	next: T,
+	questions: FormChecks<T> | undefined,
+	values: T,
 ): Record<string, FieldCheck> {
-	let kept = checks
+	const kept = Object.entries(checks).filter(([name, check]) =>
+		sameValues(check.about, findQuestion(questions?.[name as keyof T], name as keyof T, values)),
+	)
 
-	for (const key in checks) {
-		if (Object.is(prev[key as keyof T], next[key as keyof T])) continue
-
-		if (kept === checks) kept = { ...checks }
-
-		delete kept[key]
-	}
-
-	return kept
+	return kept.length === Object.keys(checks).length ? checks : Object.fromEntries(kept)
 }
 
 /** Gives `external` without `name`, or the same reference when `name` is not in it. @internal */
@@ -233,11 +150,23 @@ function setFieldValue<T extends Record<string, unknown>>(
 		return { ...state, values: nextValues, external, dirty }
 	}
 
-	const fields = action.validate
-		? changeValidationFields(action.validate, action.name, action.validateOn, state, external)
-		: undefined
+	const fields = changeValidationFields(
+		action.validate,
+		action.questions,
+		action.name,
+		action.validateOn,
+		state,
+		external,
+	)
 
-	const run = runValidators(action.validate, nextValues, state.touched, action.validateOn, fields)
+	const run = validateFields(
+		action.validate,
+		action.questions,
+		state.checks,
+		nextValues,
+		fields,
+		true,
+	)
 
 	const { errors } = run
 
@@ -254,8 +183,7 @@ function setFieldValue<T extends Record<string, unknown>>(
 		errors: Object.keys(errors).length > 0 ? { ...state.errors, ...errors } : state.errors,
 		external,
 		dirty,
-		checks: nextChecks(state.checks, run),
-		waits: nextWaits(state.waits, run),
+		checks: run.checks,
 	}
 }
 
@@ -282,7 +210,7 @@ function setExternalErrors<T>(state: FormState<T>, errors: Errors): FormState<T>
 
 			nextExternal[key] = true
 
-			// The external issue replaces the result of a check in flight.
+			// The external issue replaces the answer of a check.
 			delete nextChecks[key]
 		} else {
 			if (Object.hasOwn(nextErrors, key)) nextErrors[key] = errors[key]
@@ -302,39 +230,39 @@ function setExternalErrors<T>(state: FormState<T>, errors: Errors): FormState<T>
 
 /**
  * Applies the `settle-checks` action: lands the result of each check that its
- * field still holds, and drops the check. A later validation of the field
- * replaced each other check, so its result does not land. A check that
- * rejected leaves the issues of its field as they were. `settledIssues` gets
- * each field whose first issue the action changes to a new issue.
+ * field still holds. A later question of the field replaced each other check,
+ * so its result does not land. `settledIssues` gets the first issue of each
+ * field that the action gives an issue.
  *
  * @internal
  */
 function settleChecks<T>(state: FormState<T>, settled: readonly SettledCheck[]): FormState<T> {
-	let errors = state.errors
-	let checks = state.checks
+	const results = new Map(settled.map(({ check, result }) => [check, result]))
+
+	// The object finds the field, not a name: the name of a field can change.
+	const landed = Object.entries(state.checks).filter(([, check]) => results.has(check))
+
+	if (landed.length === 0) return state
+
+	const errors = { ...state.errors }
+	const checks = { ...state.checks }
 
 	const settledIssues: Record<string, string> = {}
 
-	for (const { name, check, issues } of settled) {
-		if (checks[name] !== check) continue
+	for (const [name, check] of landed) {
+		const result = results.get(check)
 
-		if (checks === state.checks) checks = { ...checks }
+		const issues = answeredIssues(result)
 
-		delete checks[name]
-
-		if (issues === null) continue
-
-		// The message of a field shows its first issue.
-		const issue = issues?.[0]
-
-		if (issue && issue !== errors[name]?.[0]) settledIssues[name] = issue
-
-		if (errors === state.errors) errors = { ...errors }
+		checks[name] = { ...check, result }
 
 		errors[name] = issues
+
+		// The message of a field shows its first issue.
+		if (issues?.[0]) settledIssues[name] = issues[0]
 	}
 
-	return checks === state.checks ? state : { ...state, errors, checks, settledIssues }
+	return { ...state, errors, checks, settledIssues }
 }
 
 /** Reducer for `Form` state: applies value/touched/error/form-error/sync/reset/submit/settle actions, re-validating per `validateOn`. A submit sets the issue of the whole form to the result of its client rule, and so clears an issue of the last attempt. @internal */
@@ -361,7 +289,7 @@ export function formReducer<T extends Record<string, unknown>>(
 				values: action.values,
 				defaults: action.values,
 				dirty: {},
-				checks: keepSameValueChecks(state.checks, state.values, action.values),
+				checks: keepSameQuestions(state.checks, action.questions, action.values),
 			}
 		case 'reset': {
 			const defaults = action.defaults ?? state.defaults
@@ -374,20 +302,17 @@ export function formReducer<T extends Record<string, unknown>>(
 				external: {},
 				dirty: {},
 				checks: {},
-				waits: {},
 				settledIssues: {},
 				formError: null,
 			}
 		}
 		case 'submit-validate':
-			// The submit validated each field, so it drops each check in flight.
 			return {
 				...state,
 				errors: action.errors,
 				touched: action.touched,
 				external: {},
-				checks: {},
-				waits: action.waits,
+				checks: action.checks,
 				formError: action.formError,
 			}
 		case 'settle-checks':

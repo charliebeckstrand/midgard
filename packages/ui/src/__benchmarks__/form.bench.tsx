@@ -3,9 +3,9 @@
  * `validateOn: 'touched'`, each keystroke runs the validator of each touched
  * field. Under `'submit'`, a keystroke runs no validator. The difference
  * between the two rows of one size is thus the cost of the validators on a
- * keystroke. The async row gives each field a validator that returns a
- * promise, so each keystroke starts a check for each touched field. A change
- * to the validation lands with a row here and shows the delta.
+ * keystroke. The checks row gives each field a question to the server, which
+ * each other field keeps while the reader types in the first one. A change to
+ * the validation lands with a row here and shows the delta.
  */
 
 import { fireEvent } from '@testing-library/react'
@@ -18,11 +18,11 @@ import { persistentTree } from './harness'
 /** The field counts of the form. */
 const SIZES = [10, 100, 500]
 
-/** The validation trigger and the kind of validator of each row. */
-const ROWS: Array<{ validateOn: ValidateOn; async: boolean }> = [
-	{ validateOn: 'touched', async: false },
-	{ validateOn: 'submit', async: false },
-	{ validateOn: 'touched', async: true },
+/** The validation trigger of each row, and whether each field has a check. */
+const ROWS: Array<{ validateOn: ValidateOn; checked: boolean }> = [
+	{ validateOn: 'touched', checked: false },
+	{ validateOn: 'submit', checked: false },
+	{ validateOn: 'touched', checked: true },
 ]
 
 /** Requires a value. */
@@ -30,29 +30,31 @@ function required(value: unknown) {
 	return value ? undefined : 'Required'
 }
 
-/** Requires a value, and gives the result as a promise. */
-async function requiredAsync(value: unknown) {
-	return required(value)
+/** Asks a server that finds no issue. */
+async function ask() {
+	return undefined
 }
 
 /** A form of `size` text fields, each with a value and a required validator. */
 function KeystrokeForm({
 	size,
 	validateOn,
-	async,
+	checked,
 }: {
 	size: number
 	validateOn: ValidateOn
-	async: boolean
+	checked: boolean
 }) {
 	const names = Array.from({ length: size }, (_, index) => `f${index}`)
 
 	const defaultValues = Object.fromEntries(names.map((name) => [name, 'value']))
 
-	const validate = Object.fromEntries(names.map((name) => [name, async ? requiredAsync : required]))
+	const validate = Object.fromEntries(names.map((name) => [name, required]))
+
+	const checks = checked ? Object.fromEntries(names.map((name) => [name, { ask }])) : undefined
 
 	return (
-		<Form defaultValues={defaultValues} validate={validate} validateOn={validateOn}>
+		<Form defaultValues={defaultValues} validate={validate} checks={checks} validateOn={validateOn}>
 			{names.map((name) => (
 				<Input key={name} name={name} aria-label={name} />
 			))}
@@ -74,14 +76,14 @@ function touchAll(container: HTMLElement): HTMLInputElement {
 
 compareBenches('Form · keystroke with each field touched', (bench) => {
 	for (const size of SIZES) {
-		for (const { validateOn, async } of ROWS) {
+		for (const { validateOn, checked } of ROWS) {
 			let keystroke = 0
 
 			persistentTree(
 				bench,
-				<KeystrokeForm size={size} validateOn={validateOn} async={async} />,
+				<KeystrokeForm size={size} validateOn={validateOn} checked={checked} />,
 				touchAll,
-			).bench(`${size} fields · validateOn ${validateOn}${async ? ' · async' : ''}`, (input) => {
+			).bench(`${size} fields · validateOn ${validateOn}${checked ? ' · checks' : ''}`, (input) => {
 				keystroke++
 
 				fireEvent.change(input, { target: { value: `value ${keystroke}` } })

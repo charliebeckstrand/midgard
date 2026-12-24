@@ -2,8 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { FormSchema } from '../../modules/form/engine/form-schema-resolver'
 import { schemaResolver } from '../../modules/form/engine/form-schema-resolver'
-import { runFormOutput, runFormRule, runValidators } from '../../modules/form/engine/form-validate'
-import { deferred } from '../helpers/deferred'
+import { runFormOutput, runFormRule, validateFields } from '../../modules/form/engine/form-validate'
 
 type Values = { name: string; age: number; passwordConfirm: string }
 
@@ -87,14 +86,14 @@ describe('schemaResolver', () => {
 
 		expect(validators.age?.(0, defaults)).toBeUndefined()
 
-		expect(runFormRule(validators, defaults)).toBe('global')
+		expect(runFormRule(validators, defaults, {})).toBe('global')
 
 		// The rule is under a symbol, so a field loop never runs it.
 		expect(Object.keys(validators)).toEqual(['name', 'age', 'passwordConfirm'])
 	})
 
 	it('gives no issue of the whole form when the schema passes', () => {
-		expect(runFormRule(schemaResolver(makeSchema([]), defaults), defaults)).toBeNull()
+		expect(runFormRule(schemaResolver(makeSchema([]), defaults), defaults, {})).toBeNull()
 	})
 
 	it('parses once per values identity and caches across fields', () => {
@@ -128,7 +127,7 @@ describe('schemaResolver', () => {
 		expect(schema['~standard'].validate).toHaveBeenCalledTimes(2)
 	})
 
-	it('plugs into runValidators end-to-end with one parse per pass', () => {
+	it('plugs into validateFields end-to-end with one parse per pass', () => {
 		const schema = makeSchema([
 			{ path: ['name'], message: 'required' },
 			{ path: ['age'], message: 'too young' },
@@ -136,7 +135,14 @@ describe('schemaResolver', () => {
 
 		const validators = schemaResolver(schema, defaults)
 
-		const { errors } = runValidators(validators, defaults, {}, 'change')
+		const { errors } = validateFields(
+			validators,
+			undefined,
+			{},
+			defaults,
+			Object.keys(validators),
+			true,
+		)
 
 		expect(errors).toEqual({
 			name: ['required'],
@@ -168,7 +174,7 @@ describe('schemaResolver', () => {
 	it('gives an issue with no path to the rule of the whole form', () => {
 		const validators = schemaResolver(makeSchema([{ message: 'global' }]), defaults)
 
-		expect(runFormRule(validators, defaults)).toBe('global')
+		expect(runFormRule(validators, defaults, {})).toBe('global')
 
 		expect(validators.name?.('', defaults)).toBeUndefined()
 	})
@@ -182,7 +188,7 @@ describe('schemaResolver', () => {
 			defaults,
 		)
 
-		expect(runFormRule(validators, defaults)).toBe('Accept the terms')
+		expect(runFormRule(validators, defaults, {})).toBe('Accept the terms')
 
 		expect(validators.name?.('', defaults)).toEqual(['required'])
 	})
@@ -216,7 +222,7 @@ describe('schemaResolver', () => {
 
 		const validators = schemaResolver(schema, defaults)
 
-		expect(runFormRule(validators, defaults)).toBeNull()
+		expect(runFormRule(validators, defaults, {})).toBeNull()
 
 		expect(runFormOutput(validators, defaults)).toBe(defaults)
 	})
@@ -225,84 +231,24 @@ describe('schemaResolver', () => {
 		expect(runFormOutput({}, defaults)).toBe(defaults)
 	})
 
-	it('passes the promise of a schema that validates asynchronously to each field, the rule, and the output', async () => {
-		const validate = vi.fn(async (value: unknown) =>
-			(value as Values).name
-				? { value: { ...(value as Values), age: 1 } }
-				: { issues: [{ path: ['name'], message: 'required' }, { message: 'global' }] },
-		)
-
+	it('gives the rule of the whole form the issue that its field does not show', () => {
 		const validators = schemaResolver(
-			{ '~standard': { version: 1, vendor: 'test', validate } } satisfies FormSchema,
+			makeSchema([
+				{ path: ['name'], message: 'required' },
+				{ path: ['age'], message: 'too young' },
+			]),
 			defaults,
 		)
 
-		await expect(validators.name?.('', defaults)).resolves.toEqual(['required'])
+		expect(runFormRule(validators, defaults, { name: ['Enter a name.'] })).toBe('too young')
 
-		await expect(validators.age?.(0, defaults)).resolves.toBeUndefined()
-
-		await expect(runFormRule(validators, defaults)).resolves.toBe('global')
-
-		const values: Values = { ...defaults, name: 'Ada' }
-
-		await expect(runFormRule(validators, values)).resolves.toBeNull()
-
-		await expect(runFormOutput(validators, values)).resolves.toEqual({ ...values, age: 1 })
-
-		// One validation for each values object, shared by the fields, the rule, and the output.
-		expect(validate).toHaveBeenCalledTimes(2)
+		// Another issue of the field covers the issue of the schema.
+		expect(
+			runFormRule(validators, defaults, { name: ['Enter a name.'], age: ['Too low.'] }),
+		).toBeNull()
 	})
 
-	it('validates the same values again after an async validation rejects', async () => {
-		const validate = vi
-			.fn<(value: unknown) => Promise<unknown>>()
-			.mockRejectedValueOnce(new Error('offline'))
-			.mockResolvedValue({ issues: [{ path: ['name'], message: 'taken' }] })
-
-		const validators = schemaResolver(
-			{ '~standard': { version: 1, vendor: 'test', validate } },
-			defaults,
-		)
-
-		await expect(validators.name?.('', defaults)).rejects.toThrow('offline')
-
-		await expect(validators.name?.('', defaults)).resolves.toEqual(['taken'])
-
-		// A validation that resolves stays shared.
-		await validators.age?.(0, defaults)
-
-		expect(validate).toHaveBeenCalledTimes(2)
-	})
-
-	it('keeps the validation of newer values when an older one rejects', async () => {
-		const older = deferred<unknown>()
-
-		const validate = vi
-			.fn<(value: unknown) => Promise<unknown>>()
-			.mockReturnValueOnce(older.promise)
-			.mockResolvedValue({ issues: [{ path: ['name'], message: 'taken' }] })
-
-		const validators = schemaResolver(
-			{ '~standard': { version: 1, vendor: 'test', validate } },
-			defaults,
-		)
-
-		const first = validators.name?.('', defaults)
-
-		const newer = { ...defaults, name: 'Ada' }
-
-		await validators.name?.('Ada', newer)
-
-		older.reject(new Error('offline'))
-
-		await expect(first).rejects.toThrow('offline')
-
-		await expect(validators.name?.('Ada', newer)).resolves.toEqual(['taken'])
-
-		expect(validate).toHaveBeenCalledTimes(2)
-	})
-
-	it('gives each async validation the output of its own values', async () => {
+	it('throws for a schema that validates asynchronously', () => {
 		const validators = schemaResolver(
 			{
 				'~standard': { version: 1, vendor: 'test', validate: async () => ({ issues: [] }) },
@@ -310,13 +256,6 @@ describe('schemaResolver', () => {
 			defaults,
 		)
 
-		const first: Values = { ...defaults, name: 'Ada' }
-
-		const output = runFormOutput(validators, first)
-
-		// New values come before the first validation settles.
-		runFormOutput(validators, { ...defaults, name: 'Grace' })
-
-		await expect(output).resolves.toBe(first)
+		expect(() => validators.name?.('', defaults)).toThrow(TypeError)
 	})
 })

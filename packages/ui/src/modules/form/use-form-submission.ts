@@ -6,22 +6,25 @@ import { flushSync } from 'react-dom'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { FormStore } from '../../primitives/form/context'
 import type { FormFieldTargets } from '../../primitives/form/form-field-targets'
-import { isThenable } from '../../utilities/is-thenable'
-import type { SubmitValidation } from './engine/form-submission'
 import {
 	extractFieldErrors,
 	extractFormError,
 	hasFieldIssues,
 	invalidFields,
+	isRefused,
 	settleSubmit,
 	toError,
 	validateSubmit,
 } from './engine/form-submission'
+import { answeredIssues, runFormOutput } from './engine/form-validate'
 import type {
 	Errors,
+	FieldCheck,
 	FormAction,
+	FormChecks,
 	FormHelpers,
 	SchemaValidators,
+	SettledCheck,
 	SubmitOutcome,
 	SubmitValues,
 	Validators,
@@ -38,6 +41,12 @@ type FormSubmissionOptions<T extends Record<string, unknown>, O> = Pick<
 	dispatch: Dispatch<FormAction<T>>
 	/** The newest validators. Only the handlers read it. */
 	validateRef: RefObject<Validators<T> | SchemaValidators<T, O> | undefined>
+	/** The newest questions. Only the handlers read it. */
+	questionsRef: RefObject<FormChecks<T> | undefined>
+	/** The checks of the committed state. */
+	checksRef: RefObject<Record<string, FieldCheck>>
+	/** Asks the open checks, and waits for their results. */
+	askChecks: (open: readonly FieldCheck[]) => Promise<SettledCheck[]>
 	setSubmitting: (submitting: boolean) => void
 	setErrors: (errors: Record<string, string | string[] | undefined>) => void
 	/** Sets the issue of the whole form, or clears it with `null`. */
@@ -60,10 +69,23 @@ type FormSubmissionResult = {
 }
 
 /**
- * Drives the submit of a form. A submit validates every field, runs
- * `onSubmit`, and routes a `{ fieldErrors }` return back into the error map or
- * settles through `onSettled`. A monotonic token discards a superseded
- * in-flight submit.
+ * Focuses the first control of `errors`, so the reader does not stay on the
+ * submit button. A mounted summary takes the focus itself. An `onInvalidSubmit`
+ * that moves the focus runs after this and wins.
+ *
+ * @internal
+ */
+function focusInvalid(doc: Document, errors: Errors, targets: FormFieldTargets | undefined) {
+	if (!targets || targets.hasSummary()) return
+
+	focusFirstControl(doc, Object.keys(invalidFields(errors)), targets.getSnapshot())
+}
+
+/**
+ * Drives the submit of a form. A submit validates every field, waits for the
+ * open checks, runs `onSubmit`, and routes a `{ fieldErrors }` return back into
+ * the error map or settles through `onSettled`. A monotonic token discards a
+ * superseded in-flight submit.
  *
  * @remarks An outside reset, an unmount, and a hide by `<Activity>` each
  * supersede the current submit, and clear `submitting`.
@@ -76,6 +98,9 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 	store,
 	dispatch,
 	validateRef,
+	questionsRef,
+	checksRef,
+	askChecks,
 	setSubmitting,
 	setErrors,
 	setFormError,
@@ -134,33 +159,26 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 		release()
 	}, [release])
 
-	// Waits for a validation that waits, and holds the submit from its start:
-	// the fields lock, so the values do not change under the check, and the form
-	// ignores a second submit. Gives `null` when a reset, an unmount, a hide, or
-	// a rejected validator ends the wait.
-	const awaitValidation = useCallback(
-		async (
-			validation: Promise<SubmitValidation<O>>,
-		): Promise<{ held: number; verdict: SubmitValidation<O> } | null> => {
+	// Waits for the open checks, and holds the submit from its start: the fields
+	// lock, so they do not change under the checks, and the form ignores a second
+	// submit. A check that fails gives no issue, because the server decides again
+	// on the write. Gives `null` when a reset, an unmount, or a hide ends the wait.
+	const awaitChecks = useCallback(
+		async (open: ReadonlyArray<[name: string, check: FieldCheck]>) => {
 			const held = claim()
 
-			let verdict: SubmitValidation<O>
+			const settled = await askChecks(open.map(([, check]) => check))
 
-			try {
-				verdict = await validation
-			} catch (error) {
-				if (tokenRef.current === held) {
-					release()
+			if (tokenRef.current !== held) return null
 
-					reportSettled({ ok: false, error: toError(error) })
-				}
+			const errors: Errors = {}
 
-				return null
-			}
+			for (const [index, [name]] of open.entries())
+				errors[name] = answeredIssues(settled[index]?.result)
 
-			return tokenRef.current === held ? { held, verdict } : null
+			return { held, settled, errors }
 		},
-		[claim, release, reportSettled],
+		[claim, askChecks],
 	)
 
 	// The cleanup supersedes the submit in full, not only the token. A hidden
@@ -168,79 +186,12 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 	// clears nothing, so the form must not keep the lock of that submit.
 	useEffect(() => supersede, [supersede])
 
-	const handleSubmit = useCallback(
-		async (event: SyntheticEvent<HTMLFormElement>) => {
-			// React sends the event up the tree of components, so the submit of a
-			// form in a portal also gets here. It belongs to that form.
-			if (event.target !== event.currentTarget) return
-
-			event.preventDefault()
-
-			// The buttons stay enabled while a submit runs, so a second click or an
-			// Enter in a field can start a submit here. The first submit continues.
-			if (inFlightRef.current !== null) return
-
-			const submitValues = store.getState().values as T
-
-			// Read before the handler runs: React clears `currentTarget` after the
-			// event, and a returned issue moves the focus after an `await`.
-			const doc = event.currentTarget.ownerDocument
-
-			// The focus goes to the first invalid control, so the reader does not stay
-			// on the submit button. A mounted summary takes the focus itself, and an
-			// `onInvalidSubmit` that moves the focus runs after this and wins.
-			const focusInvalid = (errors: Errors) => {
-				if (!targets || targets.hasSummary()) return
-
-				focusFirstControl(doc, Object.keys(invalidFields(errors)), targets.getSnapshot())
-			}
-
-			const validation = validateSubmit(validateRef.current, submitValues)
-
-			// A validation that gives its verdict at once keeps it in this task.
-			const settled = isThenable(validation)
-				? await awaitValidation(validation)
-				: { held: null, verdict: validation }
-
-			if (!settled) return
-
-			const { held } = settled
-
-			const { touched, errors, formError, refused, output, waits } = settled.verdict
-
-			// A refused submit returns here and never reaches `onSubmit`, so no other
-			// callback fires. Without this report the caller cannot tell a refused
-			// submit from a submit that never happened.
-			//
-			// The refusal flushes, so the focus move and the report come after the
-			// commit that marks the fields. On the first refused submit, nothing
-			// carries `aria-invalid` until this dispatch commits, and the focus must
-			// land on a control that already shows its error. Only the refusal pays
-			// the synchronous render.
-			if (refused) {
-				flushSync(() => {
-					dispatch({ type: 'submit-validate', touched, errors, formError, waits })
-
-					if (formError !== null) countFormError()
-
-					fail()
-
-					// Ends the hold of a validation that waited.
-					release()
-				})
-
-				focusInvalid(errors)
-
-				reportInvalid(errors, formError)
-
-				return
-			}
-
-			// The submit clears the issue of the whole form of the last attempt.
-			dispatch({ type: 'submit-validate', touched, errors, formError, waits })
-
+	// Runs `onSubmit` for values that pass, and applies its outcome. `held` is the
+	// token of a submit that waited for its checks.
+	const runHandler = useCallback(
+		async (submitValues: T, held: number | undefined, doc: Document) => {
 			// A submit that passes has an output: the values, or the output of a schema.
-			const submitOutput = output as SubmitValues<T, O>
+			const submitOutput = runFormOutput(validateRef.current, submitValues) as SubmitValues<T, O>
 
 			// With no handler, the passed validation is the terminal outcome.
 			if (!onSubmit) {
@@ -324,7 +275,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 						release()
 					})
 
-					focusInvalid(store.getState().errors)
+					focusInvalid(doc, store.getState().errors, targets)
 
 					return
 				}
@@ -366,20 +317,113 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 		},
 		[
 			store,
-			dispatch,
 			validateRef,
 			onSubmit,
 			setErrors,
 			setFormError,
-			countFormError,
 			claim,
 			release,
-			awaitValidation,
 			resetForm,
 			supersede,
 			fail,
-			reportInvalid,
 			reportSettled,
+			targets,
+		],
+	)
+
+	const handleSubmit = useCallback(
+		async (event: SyntheticEvent<HTMLFormElement>) => {
+			// React sends the event up the tree of components, so the submit of a
+			// form in a portal also gets here. It belongs to that form.
+			if (event.target !== event.currentTarget) return
+
+			event.preventDefault()
+
+			// The buttons stay enabled while a submit runs, so a second click or an
+			// Enter in a field can start a submit here. The first submit continues.
+			if (inFlightRef.current !== null) return
+
+			const submitValues = store.getState().values as T
+
+			// Read before the handler runs: React clears `currentTarget` after the
+			// event, and a returned issue moves the focus after an `await`.
+			const doc = event.currentTarget.ownerDocument
+
+			// A refused submit never reaches `onSubmit`, so no other callback fires.
+			// Without this report the caller cannot tell a refused submit from a
+			// submit that never happened.
+			//
+			// The refusal flushes, so the focus move and the report come after the
+			// commit that marks the fields. On the first refused submit, nothing
+			// carries `aria-invalid` until this dispatch commits, and the focus must
+			// land on a control that already shows its error. Only the refusal pays
+			// the synchronous render.
+			const refuse = (errors: Errors, formError: string | null, write: FormAction<T>) => {
+				flushSync(() => {
+					dispatch(write)
+
+					if (formError !== null) countFormError()
+
+					fail()
+
+					// Ends the hold of a submit that waited for its checks.
+					release()
+				})
+
+				focusInvalid(doc, errors, targets)
+
+				reportInvalid(errors, formError)
+			}
+
+			const validation = validateSubmit(
+				validateRef.current,
+				questionsRef.current,
+				checksRef.current,
+				submitValues,
+			)
+
+			const { errors, formError } = validation
+
+			const write: FormAction<T> = { type: 'submit-validate', ...validation }
+
+			if (isRefused(errors, formError)) {
+				refuse(errors, formError, write)
+
+				return
+			}
+
+			// The submit clears the issue of the whole form of the last attempt.
+			dispatch(write)
+
+			const open = Object.entries(validation.checks).filter(
+				([, check]) => typeof check.result !== 'object',
+			)
+
+			// A submit with no open check stays in this task.
+			const waited = open.length > 0 ? await awaitChecks(open) : undefined
+
+			if (waited === null) return
+
+			if (waited && isRefused(waited.errors, null)) {
+				refuse(waited.errors, null, { type: 'settle-checks', settled: waited.settled })
+
+				return
+			}
+
+			await runHandler(submitValues, waited?.held, doc)
+		},
+		[
+			store,
+			dispatch,
+			validateRef,
+			questionsRef,
+			checksRef,
+			awaitChecks,
+			runHandler,
+			countFormError,
+			release,
+			fail,
+			reportInvalid,
 			targets,
 		],
 	)

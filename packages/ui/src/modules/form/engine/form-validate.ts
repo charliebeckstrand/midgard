@@ -1,13 +1,11 @@
-import { isThenable } from '../../../utilities/is-thenable'
-import { noop } from '../../../utilities/noop'
+import { sameValues } from '../../../utilities/same-values'
 import type {
+	CheckResult,
 	Errors,
 	FieldCheck,
+	FormCheck,
+	FormChecks,
 	SchemaValidators,
-	Touched,
-	ValidateOn,
-	Validator,
-	ValidatorResult,
 	Validators,
 } from './types'
 
@@ -30,66 +28,37 @@ export const FORM_RULE: unique symbol = Symbol('formRule')
  */
 export const FORM_OUTPUT: unique symbol = Symbol('formOutput')
 
-/**
- * The field validators of {@link schemaResolver}. Each one reads one
- * validation of the whole schema for each values object.
- *
- * @internal
- */
-const sharedValidators = new WeakSet<object>()
-
-/**
- * Marks `validator` as a reader of one validation that the fields share, such
- * as a field validator of {@link schemaResolver}. A run of it for another field
- * starts no new validation.
- *
- * @internal
- */
-export function shareValidation<V extends object>(validator: V): V {
-	sharedValidators.add(validator)
-
-	return validator
-}
-
-/** Whether `entry` reads a validation that the fields share ({@link shareValidation}). @internal */
-export function isSharedValidator(entry: unknown): boolean {
-	return typeof entry === 'function' && sharedValidators.has(entry)
-}
-
-/** A validators map that can carry the rule of the whole form under {@link FORM_RULE}. @internal */
+/** A validators map that can carry the rule of the whole form under {@link FORM_RULE}. The rule also gets the issues that the fields show. @internal */
 export type WithFormRule<T> = Validators<T> & {
-	[FORM_RULE]?: (values: T) => string | undefined | Promise<string | undefined>
+	[FORM_RULE]?: (values: T, errors: Errors) => string | undefined
 }
 
 /**
  * The issue of the whole form from the rule under {@link FORM_RULE}, or `null`
- * when the map has no rule or the rule passes. A rule that waits gives a
- * promise of the issue.
+ * when the map has no rule or the rule passes.
  *
+ * @param errors - The issues that the fields show.
  * @internal
  */
 export function runFormRule<T>(
 	validate: Validators<T> | undefined,
 	values: T,
-): string | null | Promise<string | null> {
-	const rule = (validate as WithFormRule<T> | undefined)?.[FORM_RULE]
-
-	const out = rule?.(values)
-
-	return isThenable(out) ? Promise.resolve(out).then((issue) => issue ?? null) : (out ?? null)
+	errors: Errors,
+): string | null {
+	return (validate as WithFormRule<T> | undefined)?.[FORM_RULE]?.(values, errors) ?? null
 }
 
 /**
  * The output of the whole form from the function under {@link FORM_OUTPUT}, or
  * `values` when the map has no such function. Read it only for values that
- * pass validation. An output that waits gives a promise.
+ * pass validation.
  *
  * @internal
  */
 export function runFormOutput<T, O>(
 	validate: Validators<T> | SchemaValidators<T, O> | undefined,
 	values: T,
-): O | Promise<O> {
+): O {
 	const output = (validate as Partial<SchemaValidators<T, O>> | undefined)?.[FORM_OUTPUT]
 
 	return output ? output(values) : (values as unknown as O)
@@ -122,107 +91,110 @@ export function normalizeErrors(errors: Record<string, string | string[] | undef
 	return normalized
 }
 
-/**
- * The {@link FieldCheck} of a validator that returned a promise. The check
- * holds the started promise. Its rejection is handled at once, so a check that
- * no field holds, such as the check of a render that React discards, gives no
- * unhandled rejection. The runner of a held check still sees the rejection.
- *
- * @internal
- */
-function startedCheck(out: PromiseLike<ValidatorResult>): FieldCheck {
-	const issues = Promise.resolve(out).then(normalizeIssues)
+/** The wait of a question after a change, in milliseconds, when its {@link FormCheck} sets none. */
+const DEBOUNCE = 400
 
-	issues.catch(noop)
-
-	return { run: () => issues, wait: 0 }
-}
-
-/**
- * The {@link FieldCheck} of a debounced validator. Its `run` calls the
- * validator with the values of the change. The runner of a field waits `wait`
- * before it calls `run`, and a submit calls it at once.
- *
- * @internal
- */
-function deferredCheck<T>(
-	validate: Validator<T, never>,
-	key: string,
-	values: T,
-	wait: number,
-): FieldCheck {
-	return {
-		run: () =>
-			Promise.resolve()
-				.then(() => (validate as Validator<T, keyof T>)(values[key as keyof T], values))
-				.then(normalizeIssues),
-		wait,
-	}
-}
-
-/** The issues of the validators that gave them at once, and the checks of the validators that wait. @internal */
+/** The issues of each field that ran, and the checks of the form after the run. @internal */
 export type ValidationRun = {
 	errors: Errors
 	checks: Record<string, FieldCheck>
 }
 
-/**
- * Runs one entry of a {@link Validators} map into `run`: the issues of a
- * validator that gives them at once, or a check for a validation that waits.
- *
- * @internal
- */
-function runEntry<T>(
-	entry: NonNullable<Validators<T>[keyof T]>,
-	key: string,
+/** The names of the fields that have a rule or a question. @internal */
+export function validatedFields<T>(
+	validate: Validators<T> | undefined,
+	questions: FormChecks<T> | undefined,
+): string[] {
+	const names = Object.keys(validate ?? {})
+
+	for (const name in questions) if (!validate?.[name]) names.push(name)
+
+	return names
+}
+
+/** The issues that the server gave for a check, or `undefined` for none or for no answer yet. @internal */
+export function answeredIssues(result: CheckResult | undefined): string[] | undefined {
+	return typeof result === 'object' ? result.issues : undefined
+}
+
+/** The value that the question of a field is about, or `undefined` for no question. @internal */
+export function findQuestion<T, K extends keyof T>(
+	question: FormCheck<T, K> | undefined,
+	name: K,
 	values: T,
-	run: ValidationRun,
-): void {
-	if (typeof entry !== 'function') {
-		run.checks[key] = deferredCheck(entry.validate, key, values, entry.debounce)
+): T[K] | undefined {
+	if (!question) return undefined
 
-		return
-	}
-
-	const out = (entry as Validator<T, keyof T>)(values[key as keyof T], values)
-
-	if (isThenable(out)) run.checks[key] = startedCheck(out)
-	else run.errors[key] = normalizeIssues(out)
+	return question.about ? question.about(values[name], values) : values[name]
 }
 
 /**
- * Runs the applicable field validators. It gives the normalized issues of each
- * validator that gives them at once, and a {@link FieldCheck} for each
- * validation that waits. Runs a field when `fields` forces it, when
- * `validateOn` is `'change'`, or when `'touched'` and the field is touched.
+ * The check of a field whose rule passes: the check that it holds while the
+ * question stays the same, a new check for a new question, or `undefined` for
+ * no question.
  *
- * @param fields - The field keys to run, each of them even when its trigger has not come. Leave it out to consider each validator.
  * @internal
  */
-export function runValidators<T extends Record<string, unknown>>(
-	validate: Validators<T> | undefined,
+function nextCheck<T, K extends keyof T>(
+	held: FieldCheck | undefined,
+	question: FormCheck<T, K> | undefined,
+	name: K,
 	values: T,
-	touched: Touched,
-	validateOn: ValidateOn,
-	fields?: string[],
+	typing: boolean,
+): FieldCheck | undefined {
+	const about = findQuestion(question, name, values)
+
+	if (!question || about === undefined) return undefined
+
+	if (held && sameValues(held.about, about)) return held
+
+	return {
+		about,
+		ask: async (signal) => normalizeIssues(await question.ask(about, signal)),
+		wait: typing ? (question.debounce ?? DEBOUNCE) : 0,
+	}
+}
+
+/**
+ * Validates `names`: runs the rule of each field, then finds its question. A
+ * field shows the issue of its rule, or else the issue that the server gave for
+ * the question that it holds, or else nothing. A field keeps its check while
+ * its rule passes and its question stays the same. It gives the same `checks`
+ * reference when no field changes its check. It asks nothing: `useFormChecks`
+ * asks the checks of the committed state.
+ *
+ * @param held - The checks of the form state.
+ * @param typing - Whether a new question waits for its debounce.
+ * @internal
+ */
+export function validateFields<T extends Record<string, unknown>>(
+	validate: Validators<T> | undefined,
+	questions: FormChecks<T> | undefined,
+	held: Record<string, FieldCheck>,
+	values: T,
+	names: readonly string[],
+	typing: boolean,
 ): ValidationRun {
-	const run: ValidationRun = { errors: {}, checks: {} }
+	const errors: Errors = {}
 
-	if (!validate) return run
+	let checks = held
 
-	const forced = fields !== undefined
+	for (const name of names) {
+		const key: keyof T = name
 
-	const keys = fields ?? Object.keys(validate)
+		const issues = normalizeIssues(validate?.[key]?.(values[key], values))
 
-	for (const key of keys) {
-		const entry = validate[key as keyof T]
+		const check = issues ? undefined : nextCheck(held[name], questions?.[key], key, values, typing)
 
-		if (!entry) continue
+		if (check !== held[name]) {
+			if (checks === held) checks = { ...held }
 
-		if (forced || validateOn === 'change' || (validateOn === 'touched' && touched[key])) {
-			runEntry(entry, key, values, run)
+			if (check) checks[name] = check
+			else delete checks[name]
 		}
+
+		errors[name] = issues ?? answeredIssues(check?.result)
 	}
 
-	return run
+	return { errors, checks }
 }

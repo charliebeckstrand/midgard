@@ -1,6 +1,6 @@
 import { isThenable } from '../../../utilities/is-thenable'
-import { FORM_OUTPUT, FORM_RULE, shareValidation } from './form-validate'
-import type { SchemaValidators, Validator } from './types'
+import { FORM_OUTPUT, FORM_RULE } from './form-validate'
+import type { Errors, SchemaValidators, Validator } from './types'
 
 /**
  * A schema that gives the [Standard Schema](https://standardschema.dev) v1
@@ -49,7 +49,7 @@ export type FormSchemaOutput<S extends FormSchema> = NonNullable<
 		: O
 	: never
 
-/** The result of one validation, which `validate` gives or a promise of `validate` holds. @internal */
+/** The result of one validation. @internal */
 type FormSchemaResult = Exclude<ReturnType<FormSchema['~standard']['validate']>, Promise<unknown>>
 
 /** One issue of a validation. @internal */
@@ -146,11 +146,13 @@ function bucketIssues(
  * issue a path that starts at the field, as Zod does with
  * `.refine(..., { path: ['…'] })`.
  *
- * A schema that validates asynchronously, such as a schema with an async
- * refinement, gives each field validator, the rule, and the output a promise
- * of the one validation. `Form` waits for it, as for each validator that
- * returns a promise. The resolver keeps no rejected promise, so a retry with
- * the same values validates again.
+ * When a validator of your own replaces the validator of a field, the field
+ * does not show the issue of the schema. On a submit, that issue is then the
+ * issue of the form.
+ *
+ * A schema validates synchronously. A schema with an async refinement throws a
+ * `TypeError`, because each keystroke would send a request. Put the question in
+ * the `checks` prop of `Form`.
  *
  * The store keeps the values of the fields, so a field never shows the
  * output, such as a trimmed string, while the reader types.
@@ -166,29 +168,23 @@ export function schemaResolver<T extends Record<string, unknown>, S extends Form
 	const fields: ReadonlySet<string> = new Set(keys)
 
 	let cachedValues: T | undefined
-	let cachedResult: ParsedResult<O> | Promise<ParsedResult<O>> | undefined
+	let cachedResult: ParsedResult<O> | undefined
 
-	function resultFor(values: T): ParsedResult<O> | Promise<ParsedResult<O>> {
+	function resultFor(values: T): ParsedResult<O> {
 		if (cachedResult && cachedValues === values) return cachedResult
 
 		const result = schema['~standard'].validate(values)
 
-		const parsed = isThenable(result)
-			? Promise.resolve(result).then((settled) => parse(settled as FormSchemaResult, values))
-			: parse(result, values)
-
-		cachedValues = values
-		cachedResult = parsed
-
-		// A rejected validation, such as a request that fails, is no result. The
-		// next submit of the same values validates again.
-		if (isThenable(parsed)) {
-			parsed.then(undefined, () => {
-				if (cachedResult === parsed) cachedResult = undefined
-			})
+		if (isThenable(result)) {
+			throw new TypeError(
+				'Form takes a schema that validates synchronously. Ask the server through the `checks` prop.',
+			)
 		}
 
-		return parsed
+		cachedValues = values
+		cachedResult = parse(result, values)
+
+		return cachedResult
 	}
 
 	// A result with no issue passes, also with an empty list of issues. Such a
@@ -199,23 +195,19 @@ export function schemaResolver<T extends Record<string, unknown>, S extends Form
 			: { fields: {}, form: undefined, output: ('value' in result ? result.value : values) as O }
 	}
 
-	// Reads one part of the result, and waits with it when the schema waits.
-	function read<R>(values: T, part: (result: ParsedResult<O>) => R): R | Promise<R> {
-		const result = resultFor(values)
-
-		return isThenable(result) ? result.then(part) : part(result)
-	}
-
 	const validators: Record<string, Validator<T, keyof T>> = {}
 
 	for (const key of keys)
-		validators[key] = shareValidation((_value: T[keyof T], values: T) =>
-			read(values, (result) => result.fields[key]),
-		)
+		validators[key] = (_value: T[keyof T], values: T) => resultFor(values).fields[key]
 
 	return Object.assign(validators, {
-		[FORM_RULE]: (values: T) => read(values, (result) => result.form),
+		[FORM_RULE]: (values: T, errors: Errors) => {
+			const { form, fields } = resultFor(values)
+
+			// An issue that its field does not show is an issue of the whole form.
+			return form ?? Object.entries(fields).find(([key]) => !errors[key])?.[1]?.[0]
+		},
 		// A submit reads the output only for values that pass, so it is set.
-		[FORM_OUTPUT]: (values: T) => read(values, (result) => result.output as O),
+		[FORM_OUTPUT]: (values: T) => resultFor(values).output as O,
 	}) as SchemaValidators<T, O>
 }
