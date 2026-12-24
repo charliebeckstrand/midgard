@@ -93,8 +93,11 @@ export type ControlTargets = {
 	register: (name: string, id: string) => () => void
 	/** Registers the label text of a control by its id, and returns the function that removes it. */
 	registerLabel: (id: string, label: string) => () => void
-	/** Registers text that the control of a field cannot read, and returns the function that removes it. */
-	refuse: (name: string, refusal: { issue: string; shown: boolean }) => () => void
+	/** Sets the refusal of a control that cannot read its text, by an id of the control. `undefined` ends it. */
+	setRefusal: (
+		control: string,
+		refusal: { name: string; issue: string; shown: boolean; dropped: boolean } | undefined,
+	) => void
 }
 
 /**

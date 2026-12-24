@@ -7,6 +7,7 @@ import { useIntl } from '../../primitives/intl/context'
 import { formatIntlDatePattern } from '../../primitives/intl/intl-date-pattern'
 import { isWindowBlur } from '../../utilities/is-window-blur'
 import type { FieldValidity } from '../control/types'
+import { useControlProps } from '../control/use-control-props'
 import { useControlTypedVerdict } from '../control/use-control-typed-verdict'
 import type { InputProps } from '../input'
 import { Input } from '../input'
@@ -133,12 +134,17 @@ export function CreditCardInputExpiry({
 	// Only an absent message takes the default; `null`/`false` suppress it.
 	const invalidMessage = invalidMessageProp === undefined ? defaultMessage : invalidMessageProp
 
+	const control = useControlProps({ disabled: props.disabled })
+
 	const verdict = useControlTypedVerdict({
 		describedBy: ariaDescribedBy,
 		message: invalidMessage,
 		unread: {
 			name,
 			issue: typeof invalidMessage === 'string' ? invalidMessage : defaultMessage,
+			// The field holds the text itself, so a rule can judge it.
+			dropped: false,
+			disabled: control.disabled,
 		},
 		// Runs after the render, so it reads the value that cleared the verdict.
 		reportCleared: () => {

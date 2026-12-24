@@ -162,7 +162,7 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  *
  * A control that holds text it cannot read, such as half a date in a
  * `DateInput`, also refuses the submit. Its field then has the issue of the
- * control, in place of the issue of its rule.
+ * control. A rule judges an empty value there, so its issue does not show.
  *
  * While a submit runs, the form announces it politely and locks its parts. It
  * locks the Control scope, so each field is read-only and each `Button` is

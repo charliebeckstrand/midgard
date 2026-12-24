@@ -245,6 +245,13 @@ export function DateInput({
 		isDayDisabled,
 	)
 
+	// The rule of Input for its clear button. Any text counts, also a partial
+	// entry that has no complete `Date` yet. The lock of the Input comes from
+	// `useControlProps`, so a locked scope, such as a Form that submits, counts.
+	const control = useControlProps({ autoComplete, disabled, readOnly })
+
+	const locked = control.disabled || control.readOnly
+
 	const pickerName = useDateInputNameContext()
 
 	const verdict = useControlTypedVerdict({
@@ -255,6 +262,8 @@ export function DateInput({
 		unread: {
 			name: name ?? pickerName,
 			issue: typeof typedMessage === 'string' ? typedMessage : defaultMessage,
+			dropped: true,
+			disabled: control.disabled,
 		},
 		reportCleared: () => {
 			onValidityChange?.({ isValid: date !== undefined, isPotentiallyValid: true })
@@ -298,13 +307,6 @@ export function DateInput({
 	const joinedRef = useComposedRefs(resetRef, labelled.ref)
 
 	const { ref: setRefs, setCaret } = usePendingCaret(joinedRef)
-
-	// The rule of Input for its clear button. Any text counts, also a partial
-	// entry that has no complete `Date` yet. The lock of the Input comes from
-	// `useControlProps`, so a locked scope, such as a Form that submits, counts.
-	const control = useControlProps({ autoComplete, disabled, readOnly })
-
-	const locked = control.disabled || control.readOnly
 
 	const clear = resolveOption(clearable, { label: intl.formatMessage(dateInputMessages.clear) })
 

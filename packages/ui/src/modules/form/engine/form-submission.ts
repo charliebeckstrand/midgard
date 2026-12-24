@@ -43,9 +43,10 @@ export function validateSubmit<T extends Record<string, unknown>, O>(
 }
 
 /**
- * Puts the issue of each field whose control holds text that it cannot read in
- * place of the other issues of that field. A rule read an empty value there, so
- * its issue is not about the text.
+ * Adds the issue of each field whose control cannot read its text. The issue of
+ * a rule wins over it, with one exception. When the text left the value empty,
+ * the rule judged a value that the reader did not enter, so the issue that the
+ * control shows wins.
  *
  * @returns `errors` itself when no control refuses its text.
  * @internal
@@ -54,15 +55,31 @@ export function mergeRefusals(
 	errors: Errors,
 	refusals: Readonly<Record<string, FormFieldRefusal>>,
 ): Errors {
-	const names = Object.keys(refusals)
+	let merged = errors
 
-	if (names.length === 0) return errors
+	for (const { name, issue, shown, dropped } of Object.values(refusals)) {
+		if (hasFormIssues(errors[name]) && !(dropped && shown)) continue
 
-	const merged = { ...errors }
-
-	for (const name of names) merged[name] = [refusals[name]?.issue ?? '']
+		merged = { ...merged, [name]: [issue] }
+	}
 
 	return merged
+}
+
+/**
+ * The issues of a submit with the refusals of the controls. The rule of the
+ * whole form reads the values, so its issue waits while a control dropped the
+ * text of its field: the reader did not enter that empty value.
+ *
+ * @internal
+ */
+export function refuseUnread(
+	{ errors, formError }: Pick<SubmitValidation, 'errors' | 'formError'>,
+	refusals: Readonly<Record<string, FormFieldRefusal>> = {},
+): Pick<SubmitValidation, 'errors' | 'formError'> {
+	const dropped = Object.values(refusals).some((refusal) => refusal.dropped)
+
+	return { errors: mergeRefusals(errors, refusals), formError: dropped ? null : formError }
 }
 
 /** Whether an issue of a field or of the whole form refuses a submit. @internal */

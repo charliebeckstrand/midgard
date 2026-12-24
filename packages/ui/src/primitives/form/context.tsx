@@ -494,18 +494,22 @@ export function useFormFieldTargets(): Readonly<Record<string, FormFieldTarget>>
 }
 
 /**
- * Whether the control of a field shows the issue of its unread text itself, so
- * a form-bound `Message` does not repeat it.
+ * The issue that the control of a field shows itself, because it cannot read
+ * its text. A form-bound `Message` does not repeat it.
  *
  * @internal
  */
-export function useFormFieldRefusalShown(name: string | undefined): boolean {
+export function useFormFieldShownIssue(name: string | undefined): string | undefined {
 	const targets = useFormFieldTargetsContext()
 
 	return useSyncExternalStore(
 		targets?.subscribe ?? noopSubscribe,
-		() => (name !== undefined && targets?.getRefusals()[name]?.shown) || false,
-		() => false,
+		() => {
+			const refusal = name === undefined ? undefined : targets?.getRefusals()[name]
+
+			return refusal?.shown ? refusal.issue : undefined
+		},
+		() => undefined,
 	)
 }
 

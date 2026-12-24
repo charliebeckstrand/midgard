@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import type { Severity } from '../../core/severity'
 import { useAnnounceOnAppear } from '../../hooks/a11y/use-announce-on-appear'
-import { useFormField, useFormFieldRefusalShown } from '../../primitives/form/context'
+import { useFormField, useFormFieldShownIssue } from '../../primitives/form/context'
 import { hasFormIssues } from '../../primitives/form/form-issues'
 import { k } from '../../recipes/kata/fieldset'
 import { hasContent } from '../../utilities/children'
@@ -26,7 +26,11 @@ export type MessageProps = {
 	 */
 	severity?: MessageSeverity
 	className?: string
-	/** The name of a field of the enclosing `Form`. The message then shows the errors of that field. */
+	/**
+	 * The name of a field of the enclosing `Form`. The message then shows the
+	 * errors of that field. An error that the control shows itself, such as the
+	 * invalid date of a `DateInput`, does not show two times.
+	 */
 	name?: string
 	/**
 	 * Renders every error of a form-bound field as a list, when it has more than one. Defaults to the first error only.
@@ -57,8 +61,8 @@ function shouldRenderError(
 }
 
 /**
- * The issues that a form-bound message shows: the `errors` of the field
- * `name`, or none while the control of the field shows its issue itself, because it
+ * The issues that a form-bound message shows: the `errors` of the field `name`,
+ * or none while the control of the field shows the first one itself, because it
  * cannot read its text.
  *
  * @internal
@@ -67,7 +71,9 @@ function useMessageIssues(
 	name: string | undefined,
 	errors: string[] | undefined,
 ): string[] | undefined {
-	return useFormFieldRefusalShown(name) ? undefined : errors
+	const shownIssue = useFormFieldShownIssue(name)
+
+	return shownIssue !== undefined && errors?.[0] === shownIssue ? undefined : errors
 }
 
 /**
@@ -93,7 +99,9 @@ function resolveElementId(
  * Validation or status feedback for a form control. The `error` severity
  * registers its id into the field's `aria-describedby`. Bound to a form field by
  * `name`, it auto-renders that field's first error, or every error as a `<ul>`
- * inside a `<div>` with `all`. It suppresses itself when there are none. The
+ * inside a `<div>` with `all`. It suppresses itself when there are none, or
+ * when the control shows the error itself, such as a `DateInput` that cannot read
+ * its text. The
  * `warning` severity renders its children and also registers into
  * `aria-describedby`, because it tells about the value of the field. The
  * `success` severity renders its children and does not register as a

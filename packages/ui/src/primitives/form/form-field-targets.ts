@@ -18,10 +18,14 @@ export type FormFieldTarget = {
  * @internal
  */
 export type FormFieldRefusal = {
+	/** The name of the field. */
+	name: string
 	/** The issue that the form shows for the field. */
 	issue: string
 	/** Whether the control shows the issue itself, so a form-bound `Message` does not repeat it. */
 	shown: boolean
+	/** Whether the value of the field is empty in place of the text. A rule then cannot judge the text. */
+	dropped: boolean
 }
 
 /**
@@ -41,10 +45,12 @@ export type FormFieldTargets = {
 	/** Registers the label text of a control by its id, and returns the function that removes it. */
 	registerLabel: (id: string, label: string) => () => void
 	/**
-	 * Registers the refusal of the control of a field, and returns the function
-	 * that removes it. The form refuses a submit while one is registered.
+	 * Sets the refusal of one control by an id of the control, or ends it with
+	 * `undefined`. The form refuses a submit while a control has a refusal.
 	 */
-	refuse: (name: string, refusal: FormFieldRefusal) => () => void
+	setRefusal: (control: string, refusal: FormFieldRefusal | undefined) => void
+	/** Ends each refusal at a reset, which drops the text of each field. A control in a hidden `<Activity>` cannot end its own yet. */
+	clearRefusals: () => void
 	/** The refusals by field name. A new object on each change. */
 	getRefusals: () => Readonly<Record<string, FormFieldRefusal>>
 	/**
@@ -107,6 +113,8 @@ export function createFormFieldTargets(): FormFieldTargets {
 
 	let targets: Readonly<Record<string, FormFieldTarget>> = {}
 
+	const refusing = new Map<string, FormFieldRefusal>()
+
 	let refusals: Readonly<Record<string, FormFieldRefusal>> = {}
 
 	const { subscribe, emit } = createEmitter()
@@ -162,20 +170,22 @@ export function createFormFieldTargets(): FormFieldTargets {
 				if (ids.remove(name, id)) publish([name])
 			}
 		},
-		refuse: (name, refusal) => {
-			refusals = { ...refusals, [name]: refusal }
+		setRefusal: (control, refusal) => {
+			if (refusal) refusing.set(control, refusal)
+			else if (!refusing.delete(control)) return
+
+			refusals = Object.fromEntries([...refusing.values()].map((entry) => [entry.name, entry]))
 
 			emit()
+		},
+		clearRefusals: () => {
+			if (refusing.size === 0) return
 
-			return () => {
-				if (refusals[name] !== refusal) return
+			refusing.clear()
 
-				const { [name]: _, ...rest } = refusals
+			refusals = {}
 
-				refusals = rest
-
-				emit()
-			}
+			emit()
 		},
 		getRefusals: () => refusals,
 		registerSummary: () => {

@@ -1,10 +1,18 @@
 import type { ReactNode } from 'react'
+import { Activity } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { CreditCardInputExpiry } from '../../components/credit-card-input'
 import { DateInput } from '../../components/date-input'
 import { DatePicker } from '../../components/date-picker'
 import { Field, Label, Message } from '../../components/fieldset'
-import { Form, FormErrorSummary, FormReset, useFormStatus } from '../../modules/form'
+import {
+	Form,
+	FormErrorSummary,
+	FormReset,
+	schemaResolver,
+	useFormStatus,
+} from '../../modules/form'
+import type { FormSchema } from '../../modules/form/engine/form-schema-resolver'
 import { act, fireEvent, getAllSlots, getSlot, renderUI, screen } from '../helpers'
 
 // A control that cannot read its text gives its field no value. The form
@@ -177,8 +185,139 @@ describe('Form with text that a control cannot read', () => {
 
 		rerender(form(false))
 
+		// The end of the refusal waits for a microtask after the commit.
+		await act(async () => {})
+
 		await submit(container)
 
 		expect(onSubmit).toHaveBeenCalledOnce()
+	})
+
+	it('keeps the refusal while a tab hides the field, and drops it at a reset', async () => {
+		const onSubmit = vi.fn()
+
+		const form = (mode: 'visible' | 'hidden') => (
+			<Form<{ f?: Date }> defaultValues={{ f: day }} onSubmit={onSubmit}>
+				<Activity mode={mode}>
+					<DateInput name="f" />
+				</Activity>
+				<FormReset>Reset</FormReset>
+			</Form>
+		)
+
+		const { container, rerender } = renderUI(form('visible'))
+
+		enter('05/01/20')
+
+		rerender(form('hidden'))
+
+		await submit(container)
+
+		expect(onSubmit).not.toHaveBeenCalled()
+
+		fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+
+		await submit(container)
+
+		expect(onSubmit).toHaveBeenCalledOnce()
+	})
+
+	it.each<[string, (disabled: boolean) => ReactNode, string]>([
+		['DateInput', (disabled) => <DateInput name="f" disabled={disabled} />, '05/01/20'],
+		[
+			'CreditCardInputExpiry',
+			(disabled) => <CreditCardInputExpiry name="f" disabled={disabled} />,
+			'01/20',
+		],
+	])('lets a submit pass a disabled %s', async (_, control, text) => {
+		const onSubmit = vi.fn()
+
+		const form = (disabled: boolean) => (
+			<Form<{ f?: unknown }> defaultValues={{ f: undefined }} onSubmit={onSubmit}>
+				{control(disabled)}
+			</Form>
+		)
+
+		const { container, rerender } = renderUI(form(false))
+
+		enter(text)
+
+		rerender(form(true))
+
+		await submit(container)
+
+		expect(onSubmit).toHaveBeenCalledOnce()
+	})
+
+	it('shows the issue of the rule when the control shows none', async () => {
+		const { container } = renderUI(
+			<Form<{ f?: Date }>
+				defaultValues={{ f: undefined }}
+				validate={{ f: (value) => (value ? undefined : 'Enter a date.') }}
+			>
+				<DateInput name="f" invalidMessage={false} />
+				<Message name="f" />
+			</Form>,
+		)
+
+		enter('02/30/2026')
+
+		await submit(container)
+
+		expect(messages(container)).toEqual(['Enter a date.'])
+	})
+
+	it('keeps the issue of a rule that judges the text of the field', async () => {
+		const onInvalidSubmit = vi.fn()
+
+		const { container } = renderUI(
+			<Form
+				defaultValues={{ f: '' }}
+				validate={{ f: () => 'This card has expired.' }}
+				onInvalidSubmit={onInvalidSubmit}
+			>
+				<CreditCardInputExpiry name="f" />
+				<Message name="f" />
+			</Form>,
+		)
+
+		enter('01/20')
+
+		await submit(container)
+
+		expect(onInvalidSubmit).toHaveBeenCalledWith({ f: ['This card has expired.'] }, null)
+
+		expect(messages(container)).toContain('This card has expired.')
+	})
+
+	it('gives no issue of the whole form for a value that the reader did not enter', async () => {
+		const onInvalidSubmit = vi.fn()
+
+		const defaults: { f: Date | undefined } = { f: undefined }
+
+		// The issue has no path, so it is about the whole form.
+		const schema = {
+			'~standard': {
+				version: 1,
+				vendor: 'test',
+				validate: () => ({ issues: [{ message: 'Enter a start or an end date.' }] }),
+			},
+		} satisfies FormSchema
+
+		const { container } = renderUI(
+			<Form
+				defaultValues={defaults}
+				validate={schemaResolver(schema, defaults)}
+				onInvalidSubmit={onInvalidSubmit}
+			>
+				<DateInput name="f" invalidMessage="Not a date." />
+			</Form>,
+		)
+
+		enter('02/30/2026')
+
+		await submit(container)
+
+		expect(onInvalidSubmit).toHaveBeenCalledWith({ f: ['Not a date.'] }, null)
 	})
 })

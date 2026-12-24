@@ -276,11 +276,13 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			// No `nextDefaults` resets to the defaults the reducer holds.
 			dispatch({ type: 'reset', defaults: nextDefaults as T | undefined })
 
+			targets?.clearRefusals()
+
 			setResets((count) => count + 1)
 
 			reportReset()
 		},
-		[reportReset],
+		[reportReset, targets],
 	)
 
 	const { handleSubmit, supersede, failures } = useFormSubmission({
