@@ -1,13 +1,23 @@
 'use client'
 
 import { useState } from 'react'
-import type { Game, Status } from '../utilities/game'
-import { createGame, drawNumber, getStatus, isEnded, placeNumber } from '../utilities/game'
+import type { Difficulty, Game, Status } from '../utilities/game'
+import {
+	countPlaced,
+	createGame,
+	drawNumber,
+	getStatus,
+	isEnded,
+	placeNumber,
+} from '../utilities/game'
+import type { SavedRun } from '../utilities/saved-run'
 
 /** What {@link useGame} gives. */
 export type GameControls = {
 	game: Game
 	status: Status
+	/** The level of the CPU in the run. */
+	level: Difficulty
 	/** Draws the next number. */
 	draw: () => void
 	/** Puts the drawn number in the slot at `index`. */
@@ -28,19 +38,36 @@ export type GameControls = {
  * seed, so the server render and the hydration have the same drawn number, and
  * the first paint shows it.
  *
- * `onEnd` gets the game once when a draw or a placement ends the run in a bust
- * or a win. It runs in the action, not in an effect, so a route that shows
- * again does not end its run a second time.
+ * `difficulty` is the setting of the level of the CPU. The first placement holds
+ * the level of the run, and a later change of the setting applies from the next
+ * run. Thus a change does not replay the CPU of a run in progress, or change the
+ * result of an ended run.
+ *
+ * `onEnd` gets the game and its level once when a draw or a placement ends the
+ * run in a bust or a win. It runs in the action, not in an effect on the status,
+ * so a route that shows again does not end its run a second time.
+ *
+ * `saved` is the run that the page restores after a reload, or none. The first
+ * state takes its game and its level, and `onEnd` does not get a restored run
+ * that ended before the reload. The first state does not draw in a restored
+ * run, because that draw can end the run, and `onEnd` must then get it.
  */
 export function useGame(
 	seed: string,
 	autoDraw: boolean,
-	onEnd?: (game: Game) => void,
+	difficulty: Difficulty,
+	onEnd?: (game: Game, level: Difficulty) => void,
+	saved?: SavedRun,
 ): GameControls {
 	/** Draws the next number of `next` when the setting is on and `next` waits for a draw. */
 	const settle = (next: Game) => (autoDraw && getStatus(next) === 'ready' ? drawNumber(next) : next)
 
-	const [game, setGame] = useState(() => settle(createGame(seed)))
+	const [game, setGame] = useState(() => saved?.game ?? settle(createGame(seed)))
+
+	// The level of the last placement. A run with no placement takes the setting.
+	const [heldLevel, setHeldLevel] = useState(saved?.difficulty ?? difficulty)
+
+	const level = countPlaced(game.slots) > 0 ? heldLevel : difficulty
 
 	const status = getStatus(game)
 
@@ -48,14 +75,19 @@ export function useGame(
 	const advance = (next: Game) => {
 		setGame(next)
 
-		if (isEnded(getStatus(next))) onEnd?.(next)
+		if (isEnded(getStatus(next))) onEnd?.(next, level)
 	}
 
 	return {
 		game,
 		status,
+		level,
 		draw: () => advance(drawNumber(game)),
-		place: (index) => advance(settle(placeNumber(game, index))),
+		place: (index) => {
+			setHeldLevel(level)
+
+			advance(settle(placeNumber(game, index)))
+		},
 		reset: (next) => setGame(settle(createGame(next))),
 	}
 }

@@ -34,8 +34,8 @@ export function SettingField({ name, label }: SettingFieldProps) {
 
 /**
  * The level of the CPU in Vs CPU: a Label above a Listbox, as the pickers of
- * the appearance fields. A change applies at once, also during a run: the
- * column of the CPU plays the same numbers again at the new level.
+ * the appearance fields. After the first placement of a run, a change applies
+ * from the next run.
  */
 export function DifficultyField() {
 	const [difficulty, setDifficulty] = useGameSetting('difficulty')

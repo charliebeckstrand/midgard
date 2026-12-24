@@ -2,6 +2,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { useGame } from '../hooks/use-game'
+import type { Difficulty } from '../utilities/game'
 import { SLOTS, createGame } from '../utilities/game'
 
 /** The deck of the seed `charlie`. */
@@ -12,7 +13,7 @@ const findRank = (value: number) => [...deck].sort((a, b) => a - b).indexOf(valu
 
 describe('useGame', () => {
 	it('waits for a draw when Auto-draw is off', () => {
-		const { result } = renderHook(() => useGame('charlie', false))
+		const { result } = renderHook(() => useGame('charlie', false, 'normal'))
 
 		expect(result.current.status).toBe('ready')
 
@@ -24,7 +25,7 @@ describe('useGame', () => {
 	})
 
 	it('does not draw after a placement when Auto-draw is off', () => {
-		const { result } = renderHook(() => useGame('charlie', false))
+		const { result } = renderHook(() => useGame('charlie', false, 'normal'))
 
 		act(() => result.current.draw())
 		act(() => result.current.place(findRank(deck[0] ?? 0)))
@@ -38,7 +39,7 @@ describe('useGame', () => {
 		const drawn: Array<number | null> = []
 
 		renderHook(() => {
-			const controls = useGame('charlie', true)
+			const controls = useGame('charlie', true, 'normal')
 
 			drawn.push(controls.game.drawn)
 
@@ -49,7 +50,7 @@ describe('useGame', () => {
 	})
 
 	it('draws the next number in the update of a placement when Auto-draw is on', () => {
-		const { result } = renderHook(() => useGame('charlie', true))
+		const { result } = renderHook(() => useGame('charlie', true, 'normal'))
 
 		act(() => result.current.place(findRank(deck[0] ?? 0)))
 
@@ -59,7 +60,7 @@ describe('useGame', () => {
 	})
 
 	it('draws the first number of the new seed after a reset when Auto-draw is on', () => {
-		const { result } = renderHook(() => useGame('charlie', true))
+		const { result } = renderHook(() => useGame('charlie', true, 'normal'))
 
 		act(() => result.current.reset('k3x9q2'))
 
@@ -69,7 +70,7 @@ describe('useGame', () => {
 	})
 
 	it('starts the same seed again from its start at a reset', () => {
-		const { result } = renderHook(() => useGame('charlie', false))
+		const { result } = renderHook(() => useGame('charlie', false, 'normal'))
 
 		act(() => result.current.draw())
 		act(() => result.current.reset('charlie'))
@@ -78,7 +79,7 @@ describe('useGame', () => {
 	})
 
 	it('does not draw after a reset when Auto-draw is off', () => {
-		const { result } = renderHook(() => useGame('charlie', false))
+		const { result } = renderHook(() => useGame('charlie', false, 'normal'))
 
 		act(() => result.current.draw())
 		act(() => result.current.reset('k3x9q2'))
@@ -89,7 +90,7 @@ describe('useGame', () => {
 	})
 
 	it('does not draw after the last placement when Auto-draw is on', () => {
-		const { result } = renderHook(() => useGame('charlie', true))
+		const { result } = renderHook(() => useGame('charlie', true, 'normal'))
 
 		for (const value of deck) act(() => result.current.place(findRank(value)))
 
@@ -105,7 +106,7 @@ describe('useGame', () => {
 	it('gives the run to onEnd once when it ends in a win', () => {
 		const onEnd = vi.fn()
 
-		const { result } = renderHook(() => useGame('charlie', true, onEnd))
+		const { result } = renderHook(() => useGame('charlie', true, 'normal', onEnd))
 
 		for (const value of deck) act(() => result.current.place(findRank(value)))
 
@@ -125,7 +126,7 @@ describe('useGame', () => {
 
 		const onEnd = vi.fn()
 
-		const { result } = renderHook(() => useGame(seed ?? '', true, onEnd))
+		const { result } = renderHook(() => useGame(seed ?? '', true, 'normal', onEnd))
 
 		act(() => result.current.place(0))
 
@@ -137,12 +138,53 @@ describe('useGame', () => {
 	it('does not give a run to onEnd that has not ended', () => {
 		const onEnd = vi.fn()
 
-		const { result } = renderHook(() => useGame('charlie', true, onEnd))
+		const { result } = renderHook(() => useGame('charlie', true, 'normal', onEnd))
 
 		act(() => result.current.place(findRank(deck[0] ?? 0)))
 
 		act(() => result.current.reset('other'))
 
 		expect(onEnd).not.toHaveBeenCalled()
+	})
+
+	it('holds the level of the run from its first placement until the next run', () => {
+		const { result, rerender } = renderHook(
+			({ difficulty }: { difficulty: Difficulty }) => useGame('charlie', true, difficulty),
+			{ initialProps: { difficulty: 'normal' } },
+		)
+
+		// The run has no placement, so it takes the change.
+		rerender({ difficulty: 'easy' })
+
+		expect(result.current.level).toBe('easy')
+
+		act(() => result.current.place(findRank(deck[0] ?? 0)))
+
+		rerender({ difficulty: 'hard' })
+
+		act(() => result.current.place(findRank(deck[1] ?? 0)))
+
+		expect(result.current.level).toBe('easy')
+
+		act(() => result.current.reset('k3x9q2'))
+
+		expect(result.current.level).toBe('hard')
+	})
+
+	it('gives onEnd the level that the run holds', () => {
+		const onEnd = vi.fn()
+
+		const { result, rerender } = renderHook(
+			({ difficulty }: { difficulty: Difficulty }) => useGame('charlie', true, difficulty, onEnd),
+			{ initialProps: { difficulty: 'easy' } },
+		)
+
+		act(() => result.current.place(findRank(deck[0] ?? 0)))
+
+		rerender({ difficulty: 'hard' })
+
+		for (const value of deck.slice(1)) act(() => result.current.place(findRank(value)))
+
+		expect(onEnd).toHaveBeenCalledWith(result.current.game, 'easy')
 	})
 })

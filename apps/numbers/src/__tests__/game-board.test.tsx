@@ -5,12 +5,13 @@ import type { User } from 'auth'
 import { Activity } from 'react'
 import { writeCookie } from 'ui/core'
 import { UIProvider } from 'ui/providers/ui'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { recordResult } from '../api/stats-api'
 import { GameBoard } from '../components/game-board'
 import { GameSettingsProvider } from '../components/game-settings'
 import { useGameSetting } from '../hooks/use-game-setting'
-import { createGame } from '../utilities/game'
+import type { Difficulty } from '../utilities/game'
+import { SLOTS, countPlaced, createGame, playCpu } from '../utilities/game'
 
 const address = vi.hoisted(() => ({ pathname: '/charlie' }))
 
@@ -483,5 +484,79 @@ describe('GameBoard Auto-draw', () => {
 		act(() => setter.set(true))
 
 		expect(readout()).toBe(String(deck[0]))
+	})
+})
+
+describe('GameBoard CPU difficulty', () => {
+	it('keeps the CPU of an ended run when the setting changes, and takes the setting at the next run', () => {
+		// jsdom has no `scrollIntoView`, and the bust mark scrolls into view.
+		Element.prototype.scrollIntoView = vi.fn()
+
+		writeCookie('numbers-auto-draw', 'on')
+
+		writeCookie('numbers-difficulty', 'easy')
+
+		onTestFinished(() => writeCookie('numbers-difficulty', 'normal'))
+
+		address.pathname = '/vs/charlie'
+
+		window.history.replaceState(null, '', address.pathname)
+
+		let setDifficulty: (value: Difficulty) => void = () => {}
+
+		function Settings() {
+			setDifficulty = useGameSetting('difficulty')[1]
+
+			return null
+		}
+
+		render(
+			<QueryClientProvider client={new QueryClient()}>
+				<UIProvider>
+					<GameSettingsProvider
+						settings={{
+							autoDraw: true,
+							showScore: true,
+							placementOrder: true,
+							difficulty: 'easy',
+						}}
+					>
+						<GameBoard seed="charlie" vsCpu />
+
+						<Settings />
+					</GameSettingsProvider>
+				</UIProvider>
+			</QueryClientProvider>,
+		)
+
+		// Each number goes in the first slot that can take it, so the run ends in a bust.
+		for (let turn = 0; turn < SLOTS; turn++) {
+			const slot = screen
+				.queryAllByRole('button', { name: /^Slot \d+$/ })
+				.find((button) => !(button as HTMLButtonElement).disabled)
+
+			if (!slot) break
+
+			fireEvent.click(slot)
+		}
+
+		const score = (difficulty: Difficulty) =>
+			`${countPlaced(playCpu('charlie', SLOTS, difficulty).slots)} / ${SLOTS}`
+
+		// The two levels give different scores on this seed.
+		expect(score('hard')).not.toBe(score('easy'))
+
+		act(() => setDifficulty('hard'))
+
+		expect(screen.getByText('CPU (Easy)')).toBeInTheDocument()
+
+		// The score and its total are two elements, so the match reads the text of both.
+		expect(
+			screen.getByText((_, element) => element?.textContent === score('easy')),
+		).toBeInTheDocument()
+
+		fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+
+		expect(screen.getByText('CPU (Hard)')).toBeInTheDocument()
 	})
 })

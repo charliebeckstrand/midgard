@@ -59,6 +59,7 @@ The item of the mode of the page in the menu, such as Standard on a solo run, is
 While the run goes on and has a placed number, Reset asks the reader to confirm (`useConfirm` of `ui`).
 After a bust or a win, or before the first placement, Reset does not ask.
 A link, Back, and Forward start the run of the seed of the address again, from its start.
+A load of the page, such as a reload, continues the run (see [A reload](#a-reload)).
 The question stays open across a navigation, so a Reset that the reader confirms after a link, Back, or Forward does nothing: the run that it names is gone.
 
 Share seed in the share menu of the bottom bar copies the address of the run.
@@ -68,6 +69,21 @@ Share screenshot in the same menu draws the page, as the screen shows it, to a P
 It gives the image to the share sheet of the device, or saves it where the browser cannot share a file.
 
 `src/hooks/use-game.ts` holds the state of one game and its actions: Draw, place, and Reset.
+
+### A reload
+
+A reload restores the run on the screen: its placed numbers, its drawn number, and the level of the CPU that it holds.
+While the board shows a run with a placed number, a cookie holds the slot of each number (`src/utilities/saved-run.ts`).
+The deck comes from the seed, so the cookie does not hold the numbers.
+The page reads the cookie of the request, so the server renders the restored board, and the first paint is the final layout (CONVENTIONS §3.13).
+An ended run also comes back, and it does not count a second time.
+Its dashed line does not scroll into view, because a load does not move the first paint.
+
+Each run has its own cookie, by its mode and its seed, so two tabs keep two runs.
+Two tabs on the same address share one cookie, so a Reset in one tab removes the saved run of the other.
+The board removes the cookie when a Reset, a link, Back, or Forward leaves the run in the app.
+A closed tab, or a move to another page that the browser loads, leaves the cookie, which expires after one day.
+Until then, a load of the same address in that browser continues the run.
 
 ## The page
 
@@ -140,6 +156,7 @@ With Auto-draw on, the first state of the run holds the first draw, so the serve
 A write also puts a copy in `localStorage`, and the `storage` event of the copy gives the change to the other tabs.
 
 The draw when Auto-draw comes on comes from the change of the setting, not from its value (`useGameSettingChange`).
+The one exception is a restored run that waits for a draw while Auto-draw is on: the board draws after the load.
 Cache Components holds a route that the reader leaves, and the held route has no subscription.
 Thus a change on another page does not draw in the run that the reader left, and that run does not count.
 Back starts the run again from its start, with its first draw when Auto-draw is on.
@@ -164,9 +181,11 @@ The CPU difficulty setting gives the rule:
 | Hard | The slot that gives the best chance that each side of the number has room for the numbers that the rest of the draws put there. |
 
 On average, each level fills more slots than the level below it, and `game.test.ts` holds that order.
-The game of the CPU comes from the seed, the count of the draws, and the level only (`playCpu`), so the page keeps no state for it.
-A change of the level applies at once, also during a run: the column of the CPU plays the same numbers again at the new level.
-The stats keep the score of the player only, and the CPU does not change the game of the player, so the level does not change the stats.
+The game of the CPU comes from the seed, the count of the draws, and the level only (`playCpu`), so the page keeps only the level.
+The first placement of a run holds its level (`useGame`).
+A change of the setting after that applies from the next run.
+Thus it does not change a run in progress or the result of an ended run.
+The score of the stats is the score of the player only, so the level changes only Win % (see [Stats](#stats)).
 
 The bar at the bottom has the score of the player above the score of the CPU.
 At Easy and Hard, the label of the CPU names its level, such as "CPU (Hard)", so a screenshot shows the level.
@@ -207,7 +226,7 @@ Standard has no Win %, because a run that fills all 20 slots is rare.
 A run counts when it ends in a bust or a win, and when a Reset ends it after its first placement, with its score at that step (`isUnfinished`).
 A link to the other mode, Back, or Forward leaves the run, and the run does not count.
 The item of the mode of the page in the menu is a Reset, so it counts the run as Reset does.
-`useGame` gives an ended run to its `onEnd` in the action, not in an effect, so a held route that shows again does not count its run a second time.
+`useGame` gives an ended run to its `onEnd` in the action, not in an effect on the status, so a held route that shows again does not count its run a second time.
 A run counts only for a user with a verified email.
 Only the first run of each seed counts in each mode (Charlie, 2026-11-18): a seed always draws the same numbers in the same order, so a later run of it changes no stat.
 Mimir keeps the seeds of the counted runs from that day, so a seed played only before then counts once more.

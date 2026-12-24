@@ -6,7 +6,8 @@ import type { MouseEvent } from 'react'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { useConfirm } from 'ui/confirm'
-import { useA11yAnnouncements } from 'ui/hooks'
+import { writeCookie } from 'ui/core'
+import { useA11yAnnouncements, useHydrated } from 'ui/hooks'
 import { useIntl } from 'ui/primitives/intl'
 import { Columns } from 'ui/structure/columns'
 import { useGame } from '../../hooks/use-game'
@@ -21,6 +22,8 @@ import {
 	isUnfinished,
 	playCpu,
 } from '../../utilities/game'
+import type { SavedRun } from '../../utilities/saved-run'
+import { SAVED_RUN_MAX_AGE, formatSavedRun, savedRunCookie } from '../../utilities/saved-run'
 import { createSeed, isSeed, runPath } from '../../utilities/seed'
 import { useProvideRunReset } from '../run-reset'
 import { describeStatus } from './describe-status'
@@ -32,6 +35,8 @@ import { GameBoardToolbar } from './game-board-toolbar'
 export type GameBoardProps = {
 	/** The seed of the address, which the run of the page starts from. */
 	seed: string
+	/** The run that a reload restores, or none. Only a load of the page uses it. */
+	saved?: SavedRun
 	/** Plays against the CPU: the page of a `/vs` address. */
 	vsCpu?: boolean
 	/** The signed-in user, whose stats count each finished run, or none. */
@@ -56,6 +61,11 @@ export type GameBoardProps = {
  * (`useProvideRunReset`). A link, Back, and Forward go to the run of the seed of
  * the address, from its start.
  *
+ * A reload restores the run. While the board shows a run with a placed number,
+ * a cookie holds the run (`saved-run.ts`), and the server renders it. The board
+ * removes the cookie when a Reset, a link, Back, or Forward leaves the run in
+ * the app. A navigation that loads a page does not, so the run then goes on.
+ *
  * @remarks
  * An action can turn off the control that the reader pressed: Draw is off
  * while a number waits, and a filled slot is off. The focus then moves to the
@@ -67,7 +77,7 @@ export type GameBoardProps = {
  * the pressed control. A key press (`detail` 0) scrolls the next control into
  * view.
  */
-export function GameBoard({ seed, user, vsCpu = false }: GameBoardProps) {
+export function GameBoard({ seed, saved, user, vsCpu = false }: GameBoardProps) {
 	const [autoDraw] = useGameSetting('autoDraw')
 
 	const [showScore] = useGameSetting('showScore')
@@ -78,9 +88,37 @@ export function GameBoard({ seed, user, vsCpu = false }: GameBoardProps) {
 
 	const mode = vsCpu ? 'vsCpu' : 'solo'
 
-	const recordRun = useRunRecorder(user, mode, difficulty)
+	const recordRun = useRunRecorder(user, mode)
 
-	const { game, status, draw, place, reset } = useGame(seed, autoDraw, recordRun)
+	// Only a load of the page hydrates. A link, Back, and Forward render the board
+	// in the browser, and start the run from its start.
+	const hydrated = useHydrated()
+
+	const { game, status, level, draw, place, reset } = useGame(
+		seed,
+		autoDraw,
+		difficulty,
+		recordRun,
+		hydrated ? undefined : saved,
+	)
+
+	// The cookie holds the run on the screen. The cleanup runs when the reader
+	// leaves the run in the app, and not when the browser unloads the page.
+	useEffect(() => {
+		const cookie = savedRunCookie(game.seed, vsCpu)
+
+		const remove = () => writeCookie(cookie, '', 0)
+
+		if (countPlaced(game.slots) === 0) {
+			remove()
+
+			return
+		}
+
+		writeCookie(cookie, formatSavedRun({ game, difficulty: level }), SAVED_RUN_MAX_AGE)
+
+		return remove
+	}, [game, level, vsCpu])
 
 	// When Auto-draw comes on during a run, the run draws. The change comes from
 	// the store of the settings, so a held route that shows again does not draw
@@ -93,9 +131,8 @@ export function GameBoard({ seed, user, vsCpu = false }: GameBoardProps) {
 
 	// The CPU places each number after the player places it, so the player
 	// chooses first. When the game of the player ends, the CPU plays the rest of
-	// its deck. The game of the CPU comes from the seed, so a change of the level
-	// plays the same numbers again at the new level.
-	const cpu = vsCpu ? playCpu(game.seed, ended ? SLOTS : countPlaced(game.slots), difficulty) : null
+	// its deck.
+	const cpu = vsCpu ? playCpu(game.seed, ended ? SLOTS : countPlaced(game.slots), level) : null
 
 	const outcome = cpu && ended ? getOutcome(game, cpu) : null
 
@@ -138,7 +175,7 @@ export function GameBoard({ seed, user, vsCpu = false }: GameBoardProps) {
 		// A bust or a win counted when it ended. A Reset after the first placement
 		// counts the run with its score. A link to the other mode, Back, or Forward
 		// leaves the run, and the run does not count.
-		if (isUnfinished(game)) recordRun(game)
+		if (isUnfinished(game)) recordRun(game, level)
 
 		const next = createSeed()
 
@@ -192,15 +229,25 @@ export function GameBoard({ seed, user, vsCpu = false }: GameBoardProps) {
 	// Forward, and the `pushState` of a Reset.
 	const pathname = usePathname()
 
+	// The game that the load of the page restored, until the reader leaves its address.
+	const restored = useRef(hydrated || !saved ? null : game)
+
 	/**
-	 * Starts the run of the seed of the address from its start. A board that
-	 * holds that run with no placement already is at its start, so it keeps
-	 * its run: the mount keeps the run of the server render. A run with no draw
+	 * Starts the run of the seed of the address from its start. A run that the
+	 * load of the page restored goes on, with its next draw when Auto-draw came
+	 * on after the save. A board that holds that run with no
+	 * placement already is at its start, so it keeps its run: the mount keeps the run of the server render. A run with no draw
 	 * while Auto-draw is on is not at its start: the setting came on while its
 	 * route was held, so the run starts again with its first draw.
 	 */
 	const follow = useEffectEvent((next: string) => {
 		if (!isSeed(next)) return
+
+		if (next === game.seed && game === restored.current) {
+			if (autoDraw && status === 'ready') draw()
+
+			return
+		}
 
 		const atStart = countPlaced(game.slots) === 0 && (!autoDraw || game.drawn !== null)
 
@@ -211,7 +258,14 @@ export function GameBoard({ seed, user, vsCpu = false }: GameBoardProps) {
 	// route that the reader leaves, and shows it again on a return. The effect
 	// also runs at each show, so a return to a held route starts its run again.
 	// The seed is the last segment, also of a `/vs` address.
-	useEffect(() => follow(pathname.split('/').at(-1) ?? ''), [pathname])
+	useEffect(() => {
+		follow(pathname.split('/').at(-1) ?? '')
+
+		return () => {
+			// Strict Mode also runs this cleanup, with the address in place.
+			if (window.location.pathname !== pathname) restored.current = null
+		}
+	}, [pathname])
 
 	return (
 		<div className="flex min-h-0 grow flex-col">
@@ -248,7 +302,7 @@ export function GameBoard({ seed, user, vsCpu = false }: GameBoardProps) {
 				game={game}
 				showScore={showScore}
 				cpu={cpu}
-				difficulty={difficulty}
+				difficulty={level}
 				outcome={outcome}
 			/>
 		</div>
