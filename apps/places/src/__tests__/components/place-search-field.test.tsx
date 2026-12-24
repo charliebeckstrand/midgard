@@ -134,7 +134,7 @@ describe('PlaceSearchField', () => {
 
 		fireEvent.click(option)
 
-		fireEvent.blur(search)
+		fireEvent.keyDown(search, { key: 'Escape' })
 
 		expect(screen.getByRole('status', { name: 'Held match' })).toHaveTextContent('Harbor Inn')
 	})
@@ -170,6 +170,28 @@ describe('PlaceSearchField', () => {
 		)
 
 		expect(search).toHaveValue('45.7184, -123.9351')
+	})
+
+	it('puts the address back when the reader deletes the coordinates at once', () => {
+		const { search, address } = renderFields({ place: STORED, address: STORED.label })
+
+		fireEvent.change(search, { target: { value: '45.7184, -123.9351' } })
+
+		fireEvent.change(search, { target: { value: '' } })
+
+		expect(address).toHaveValue(STORED.label)
+
+		expect(screen.getByRole('status', { name: 'Held match' })).toHaveTextContent('none')
+	})
+
+	it('keeps coordinates that the reader left, on a later Escape', () => {
+		const { search } = renderFields({ place: STORED, address: STORED.label })
+
+		leaveWith(search, '45.7184, -123.9351')
+
+		fireEvent.keyDown(search, { key: 'Escape' })
+
+		expect(screen.getByRole('status', { name: 'Held match' })).toHaveTextContent('coordinates')
 	})
 
 	it('takes typed coordinates before the menu opens', () => {

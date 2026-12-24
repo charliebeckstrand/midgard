@@ -211,7 +211,7 @@ describe('TripStopsField', () => {
 
 		fireEvent.click(await screen.findByRole('option', { name: /Pier 4/ }))
 
-		fireEvent.blur(search)
+		fireEvent.keyDown(search, { key: 'Escape' })
 
 		expect(search).toHaveValue('Pier 4')
 

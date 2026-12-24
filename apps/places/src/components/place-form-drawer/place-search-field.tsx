@@ -56,9 +56,17 @@ export function PlaceSearchField() {
 	}
 
 	function fill(place: AddressSuggestion | null) {
-		entry.settle()
+		if (place === null) {
+			// The address that the coordinates cleared comes back. The match does not,
+			// because the reader cleared it.
+			entry.drop()
 
-		if (place === null) return
+			actions?.setValue('place', undefined)
+
+			return
+		}
+
+		entry.settle()
 
 		fillAddress(place)
 

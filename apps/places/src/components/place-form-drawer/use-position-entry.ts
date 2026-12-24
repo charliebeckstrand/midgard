@@ -21,8 +21,10 @@ type PositionEntry = {
 		onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
 		onBlur: (event: FocusEvent<HTMLElement>) => void
 	}
-	/** Ends the entry, and keeps its match. Call it when the search reports a pick or a clear. */
+	/** Ends the entry, and keeps the values. Call it when the search reports a new match. */
 	settle: () => void
+	/** Ends the entry, and puts the earlier values back. */
+	drop: () => void
 }
 
 /**
@@ -77,5 +79,6 @@ export function usePositionEntry({ write, hold }: PositionEntryOptions): Positio
 			},
 		},
 		settle,
+		drop,
 	}
 }
