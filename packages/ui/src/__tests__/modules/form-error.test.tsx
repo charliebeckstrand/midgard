@@ -10,6 +10,7 @@ import {
 	FormErrorSummary,
 	schemaResolver,
 	useFormActions,
+	useFormStatus,
 } from '../../modules/form'
 import { bySlot, deferred, fireEvent, getSlot, renderUI, screen } from '../helpers'
 
@@ -38,6 +39,11 @@ async function submit(container: HTMLElement) {
 	await act(async () => {
 		fireEvent.submit(getSlot(container, 'form'))
 	})
+}
+
+/** Renders the form-level `valid` flag. */
+function Valid() {
+	return <span data-testid="valid">{String(useFormStatus()?.valid)}</span>
 }
 
 const FAILED = 'Submitting did not complete. Try again.'
@@ -174,6 +180,21 @@ describe('FormError', () => {
 		expect(screen.getAllByRole('alert')).toHaveLength(1)
 
 		expect(screen.getByRole('alert')).toHaveTextContent('Offline.')
+	})
+
+	it('stays valid with an issue of the whole form, because no field has an issue', async () => {
+		const { container } = renderUI(
+			<Form<Values> defaultValues={defaults} onSubmit={() => Promise.reject(new Error('x'))}>
+				<FormError />
+				<Valid />
+			</Form>,
+		)
+
+		await submit(container)
+
+		expect(screen.getByRole('alert')).toBeInTheDocument()
+
+		expect(screen.getByTestId('valid')).toHaveTextContent('true')
 	})
 
 	it('renders nothing while the form has no issue of the whole form', () => {

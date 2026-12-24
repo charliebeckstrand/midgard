@@ -243,7 +243,8 @@ export type FormHelpers<T> = {
  * `SubmitResult<T>`, sync or async, to surface server-side validation
  * issues without going through `helpers.setErrors`. A `SubmitResult<T>` with
  * no issue applies its clears and counts as a success. Throw or reject to show
- * the default issue of the whole form and to trigger
+ * the default issue of the whole form, unless the handler set an issue first,
+ * and to trigger
  * `onSettled({ ok: false, error })`. Annotate the return as
  * `satisfies SubmitResult<T>` for autocomplete on the shape.
  */
