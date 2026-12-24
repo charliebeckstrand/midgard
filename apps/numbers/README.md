@@ -164,9 +164,10 @@ The CPU difficulty setting gives the rule:
 | Hard | The slot that gives the best chance that each side of the number has room for the numbers that the rest of the draws put there. |
 
 On average, each level fills more slots than the level below it, and `game.test.ts` holds that order.
-The game of the CPU comes from the seed, the count of the draws, and the level only (`playCpu`), so the page keeps no state for it.
-A change of the level applies at once, also during a run: the column of the CPU plays the same numbers again at the new level.
-The stats keep the score of the player only, and the CPU does not change the game of the player, so the level does not change the stats.
+The game of the CPU comes from the seed, the count of the draws, and the level only (`playCpu`), so the page keeps only the level.
+The first placement of a run holds its level (`useGame`).
+A change of the setting after that applies from the next run, so it does not change a run in progress or the result of an ended run.
+The score of the stats is the score of the player only, so the level changes only Win % (see [Stats](#stats)).
 
 The bar at the bottom has the score of the player above the score of the CPU.
 At Easy and Hard, the label of the CPU names its level, such as "CPU (Hard)", so a screenshot shows the level.

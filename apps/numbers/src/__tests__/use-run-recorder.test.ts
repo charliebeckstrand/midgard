@@ -21,9 +21,9 @@ afterEach(() => {
 
 describe('useRunRecorder', () => {
 	it('sends the solo run of a verified user, with its score and mode', () => {
-		const { result } = renderHook(() => useRunRecorder(makeUser(true), 'solo', 'normal'))
+		const { result } = renderHook(() => useRunRecorder(makeUser(true), 'solo'))
 
-		result.current(game)
+		result.current(game, 'normal')
 
 		expect(mutate).toHaveBeenCalledWith({
 			seed: 'charlie',
@@ -41,17 +41,17 @@ describe('useRunRecorder', () => {
 		['a loss', playCpu('charlie', SLOTS, 'hard'), 'easy', false],
 		['a run that a Reset ends', game, 'easy', false],
 	] as const)('sends whether a vs CPU run beat the CPU: %s', (_, run, difficulty, beatCpu) => {
-		const { result } = renderHook(() => useRunRecorder(makeUser(true), 'vsCpu', difficulty))
+		const { result } = renderHook(() => useRunRecorder(makeUser(true), 'vsCpu'))
 
-		result.current(run)
+		result.current(run, difficulty)
 
 		expect(mutate).toHaveBeenCalledWith(expect.objectContaining({ mode: 'vsCpu', beatCpu }))
 	})
 
 	it('sends nothing for a user with no verified email, or for no user', () => {
-		renderHook(() => useRunRecorder(makeUser(false), 'solo', 'normal')).result.current(game)
+		renderHook(() => useRunRecorder(makeUser(false), 'solo')).result.current(game, 'normal')
 
-		renderHook(() => useRunRecorder(undefined, 'solo', 'normal')).result.current(game)
+		renderHook(() => useRunRecorder(undefined, 'solo')).result.current(game, 'normal')
 
 		expect(mutate).not.toHaveBeenCalled()
 	})

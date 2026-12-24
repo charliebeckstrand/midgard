@@ -78,9 +78,9 @@ export function GameBoard({ seed, user, vsCpu = false }: GameBoardProps) {
 
 	const mode = vsCpu ? 'vsCpu' : 'solo'
 
-	const recordRun = useRunRecorder(user, mode, difficulty)
+	const recordRun = useRunRecorder(user, mode)
 
-	const { game, status, draw, place, reset } = useGame(seed, autoDraw, recordRun)
+	const { game, status, level, draw, place, reset } = useGame(seed, autoDraw, difficulty, recordRun)
 
 	// When Auto-draw comes on during a run, the run draws. The change comes from
 	// the store of the settings, so a held route that shows again does not draw
@@ -93,9 +93,8 @@ export function GameBoard({ seed, user, vsCpu = false }: GameBoardProps) {
 
 	// The CPU places each number after the player places it, so the player
 	// chooses first. When the game of the player ends, the CPU plays the rest of
-	// its deck. The game of the CPU comes from the seed, so a change of the level
-	// plays the same numbers again at the new level.
-	const cpu = vsCpu ? playCpu(game.seed, ended ? SLOTS : countPlaced(game.slots), difficulty) : null
+	// its deck.
+	const cpu = vsCpu ? playCpu(game.seed, ended ? SLOTS : countPlaced(game.slots), level) : null
 
 	const outcome = cpu && ended ? getOutcome(game, cpu) : null
 
@@ -138,7 +137,7 @@ export function GameBoard({ seed, user, vsCpu = false }: GameBoardProps) {
 		// A bust or a win counted when it ended. A Reset after the first placement
 		// counts the run with its score. A link to the other mode, Back, or Forward
 		// leaves the run, and the run does not count.
-		if (isUnfinished(game)) recordRun(game)
+		if (isUnfinished(game)) recordRun(game, level)
 
 		const next = createSeed()
 
@@ -248,7 +247,7 @@ export function GameBoard({ seed, user, vsCpu = false }: GameBoardProps) {
 				game={game}
 				showScore={showScore}
 				cpu={cpu}
-				difficulty={difficulty}
+				difficulty={level}
 				outcome={outcome}
 			/>
 		</div>
