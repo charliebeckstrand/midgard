@@ -179,6 +179,11 @@ describe('ElectionDrawer', () => {
 
 		fireEvent.change(await field(), { target: { value: 'georgia' } })
 
+		// Only a group that hides matches gives the counts, in the name of the group.
+		expect(await screen.findByRole('group', { name: 'House (8 of 14)' })).toBeInTheDocument()
+
+		expect(screen.getByRole('group', { name: 'Senate' })).toBeInTheDocument()
+
 		fireEvent.click(await screen.findByRole('option', { name: /Georgia.*Ossoff/ }))
 
 		fireEvent.click(await screen.findByRole('button', { name: 'Back to search' }))
@@ -192,6 +197,26 @@ describe('ElectionDrawer', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Search races' }))
 
 		expect((await field()).value).toBe('')
+	})
+
+	it('gives the counts of a group that hides matches in the search of every election', async () => {
+		render(
+			h(RaceSearchProvider, {
+				children: h(RaceSearch, {
+					elections: [{ election: { ...election, status: 'live' }, races }],
+				}),
+			}),
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Search elections' }))
+
+		fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'georgia' } })
+
+		expect(
+			await screen.findByRole('group', { name: 'House, 2026 Midterms (8 of 14)' }),
+		).toBeInTheDocument()
+
+		expect(screen.getByRole('group', { name: 'Senate, 2026 Midterms' })).toBeInTheDocument()
 	})
 
 	it('opens a race on its overview again after the Drawer leaves the race', () => {

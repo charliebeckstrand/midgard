@@ -45,10 +45,11 @@ type CountyRow = { fips: string; winner: string }
  * The counties of a race on a map of its state, colored by the side that leads
  * each county. A district race draws only the counties of the district. A click
  * on a county opens it. A county with no result is disabled, so it takes no
- * click, no pointer cursor, and no hover. The reader can zoom and pan the map. In the Drawer, the map is the entry of a lazy chunk,
- * which the Drawer loads with the shapes when it opens on a state. A reload on
- * the map takes the map from the page instead (`CountyMapSeed`). The page of a
- * state shows the map of each office.
+ * click, no pointer cursor, and no hover. The reader can zoom and pan the map
+ * with gestures and keys, and it has no zoom buttons. In the Drawer, the map is
+ * the entry of a lazy chunk, which the Drawer loads with the shapes when it
+ * opens on a state. A reload on the map takes the map from the page instead
+ * (`CountyMapSeed`). The page of a state shows the map of each office.
  *
  * Until the counties of the race load, a statewide race draws the shapes of its
  * state, and they pulse. The counties of a district are known only from the
@@ -112,7 +113,7 @@ export function CountyMap({
 			// The page and the Drawer scroll under the map, so the default modifier
 			// stays: shift and the wheel zoom, and two fingers pinch. One finger
 			// scrolls at the fit and pans a zoomed map.
-			zoom
+			zoom={{ controls: false }}
 		/>
 	)
 }

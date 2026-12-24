@@ -13,6 +13,7 @@ import {
 	entryName,
 	entryStep,
 	matchesWords,
+	placeTexts,
 	searchWords,
 } from './results'
 
@@ -42,12 +43,18 @@ export type SearchRow = {
 }
 
 /** One group of the search: a heading, and the rows under it. */
-export type SearchGroup = { heading: string; rows: SearchRow[] }
+export type SearchGroup = {
+	heading: string
+	/** The rows that show, at most {@link SEARCH_LIMIT}. */
+	rows: SearchRow[]
+	/** The count of the rows that match, which includes the rows that do not show. */
+	total: number
+}
 
 /** The most rows of a group that show for a query. */
 export const SEARCH_LIMIT = 8
 
-/** The states with a race of any office, by name, each with the labels of its offices. */
+/** The states with a race of any office, each with the labels of its offices. */
 function stateOffices(races: readonly OfficeRaces[]): { state: UsState; offices: string[] }[] {
 	const byKey = new Map<string, { state: UsState; offices: string[] }>()
 
@@ -61,7 +68,21 @@ function stateOffices(races: readonly OfficeRaces[]): { state: UsState; offices:
 		}
 	}
 
-	return [...byKey.values()].sort((a, b) => a.state.name.localeCompare(b.state.name))
+	return [...byKey.values()]
+}
+
+/**
+ * The matches of a group in the order of their rows. A state whose postal code
+ * is a word of the query comes first, so `in` lists Indiana before Illinois. Then
+ * the order is by the name of the state. The races of one state keep their
+ * order, which is by district.
+ */
+function sortMatches<T extends { state: UsState }>(matches: readonly T[], query: string): T[] {
+	const words = searchWords(query)
+
+	const rank = ({ state }: T) => (words.includes(state.key) ? 0 : 1)
+
+	return matches.toSorted((a, b) => rank(a) - rank(b) || a.state.name.localeCompare(b.state.name))
 }
 
 /** The most leaders of a race that its row names. */
@@ -72,18 +93,18 @@ const LEADERS = 2
  * name of each other candidate that a word of the query needs, in the order of
  * the votes.
  *
- * A word needs a candidate when the office, the name of the race, and the two
- * leaders do not hold it. Then the match of the race is on a candidate that the
- * row does not name, so the row names that candidate too. Thus `fox` names a
- * third candidate `Fox-Spencer`, but `georgia` adds no name to a race of
- * Georgia, because the name of the race holds it.
+ * A word needs a candidate when the office, the name and the codes of the
+ * race, and the two leaders do not hold it. Then the match of the race is on a
+ * candidate that the row does not name, so the row names that candidate too.
+ * Thus `fox` names a third candidate `Fox-Spencer`, but `georgia` adds no name
+ * to a race of Georgia, because the name of the race holds it.
  */
 function raceDescription(entry: RaceEntry, query: string): string {
 	const names = candidateNames(entry)
 
 	const leaders = names.slice(0, LEADERS)
 
-	const shown = foldText([entry.contest.label, entryName(entry), ...leaders].join(' '))
+	const shown = foldText([entry.contest.label, ...placeTexts(entry), ...leaders].join(' '))
 
 	const words = searchWords(query).filter((word) => !shown.includes(word))
 
@@ -98,42 +119,48 @@ function raceDescription(entry: RaceEntry, query: string): string {
  * The groups of the search for a query: the states, then the races of each
  * office in the order of the registry. A group with no match is left out.
  *
- * A state matches by its name. A race matches as in the search of the Drawer
- * (`matchesSearch`), and by its office too, so `georgia senate` finds the race.
+ * A state matches by its name or its postal code. A race matches as in the
+ * search of the Drawer (`matchesSearch`), and by its office too, so
+ * `georgia senate` finds the race.
  * An empty query gives no group, so the search opens on the search field
- * alone. A query gives at most {@link SEARCH_LIMIT} rows of each group.
+ * alone. A query gives at most {@link SEARCH_LIMIT} rows of each group, in the
+ * order of `sortMatches`, and the count of all the matches of the group.
  */
 export function searchGroups(races: readonly OfficeRaces[], query: string): SearchGroup[] {
 	if (query.trim() === '') return []
 
-	const states: SearchRow[] = stateOffices(races)
-		.filter(({ state }) => matchesWords([state.name], query))
-		.slice(0, SEARCH_LIMIT)
-		.map(({ state, offices }) => ({
-			key: `state:${state.key}`,
-			label: state.name,
-			description: offices.join(', '),
-			slot: null,
-			step: { region: state, office: null, district: null, view: 'overview', county: null },
-		}))
+	const states = sortMatches(
+		stateOffices(races).filter(({ state }) => matchesWords([state.name, state.key], query)),
+		query,
+	)
 
-	const groups: SearchGroup[] = [{ heading: 'States', rows: states }]
+	const stateRows: SearchRow[] = states.slice(0, SEARCH_LIMIT).map(({ state, offices }) => ({
+		key: `state:${state.key}`,
+		label: state.name,
+		description: offices.join(', '),
+		slot: null,
+		step: { region: state, office: null, district: null, view: 'overview', county: null },
+	}))
+
+	const groups: SearchGroup[] = [{ heading: 'States', rows: stateRows, total: states.length }]
 
 	for (const { contest, entries } of races) {
-		const rows = entries
-			.filter((entry) =>
-				matchesWords([contest.label, entryName(entry), ...candidateNames(entry)], query),
-			)
-			.slice(0, SEARCH_LIMIT)
-			.map((entry) => ({
-				key: entryKey(entry),
-				label: entryName(entry),
-				description: raceDescription(entry, query),
-				slot: entry.candidates[0]?.slot ?? null,
-				step: entryStep(entry),
-			}))
+		const matches = sortMatches(
+			entries.filter((entry) =>
+				matchesWords([contest.label, ...placeTexts(entry), ...candidateNames(entry)], query),
+			),
+			query,
+		)
 
-		groups.push({ heading: contest.label, rows })
+		const rows = matches.slice(0, SEARCH_LIMIT).map((entry) => ({
+			key: entryKey(entry),
+			label: entryName(entry),
+			description: raceDescription(entry, query),
+			slot: entry.candidates[0]?.slot ?? null,
+			step: entryStep(entry),
+		}))
+
+		groups.push({ heading: contest.label, rows, total: matches.length })
 	}
 
 	return groups.filter((group) => group.rows.length > 0)
@@ -150,7 +177,7 @@ export type ElectionRaces = {
 export type LinkRow = Omit<SearchRow, 'step'> & { href: string }
 
 /** One group of the search of every election. */
-export type LinkGroup = { heading: string; rows: LinkRow[] }
+export type LinkGroup = Omit<SearchGroup, 'rows'> & { rows: LinkRow[] }
 
 /**
  * The groups of the search of every election for a query: the elections, then
@@ -179,13 +206,14 @@ export function electionsSearchGroups(
 			href: electionPath(election),
 		}))
 
-	const groups: LinkGroup[] = [{ heading: 'Elections', rows }]
+	const groups: LinkGroup[] = [{ heading: 'Elections', rows, total: rows.length }]
 
 	// An empty query gives no group of an election (`searchGroups`).
 	for (const { election, races } of elections) {
 		for (const group of searchGroups(races, query)) {
 			groups.push({
 				heading: `${group.heading}, ${electionName(election)}`,
+				total: group.total,
 				rows: group.rows.map(({ step, ...row }) => ({
 					...row,
 					href: drawerHref(electionPath(election), step),

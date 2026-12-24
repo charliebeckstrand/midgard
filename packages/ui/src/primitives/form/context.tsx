@@ -16,14 +16,14 @@ export type FormStateValue = {
 	touchedFields: Record<string, boolean>
 	/** The fields whose value differs from its default. A clean field has no entry. */
 	dirtyFields: Record<string, boolean>
-	/** The fields whose validation waits, such as a check on the server. */
+	/** The fields that wait for an answer from the server. */
 	validatingFields: Record<string, boolean>
 	dirty: boolean
 	/** Whether no field has an issue. The issue of the whole form does not count. */
 	valid: boolean
 	/** Whether the reader touched a field. */
 	touched: boolean
-	/** Whether the validation of a field waits. */
+	/** Whether a field waits for an answer from the server. */
 	validating: boolean
 	submitting: boolean
 	/**
@@ -286,8 +286,8 @@ export type FormFieldState = {
 	touched: boolean
 	dirty: boolean
 	/**
-	 * Whether the validation of the field waits, such as a check on the server.
-	 * The field keeps its last issues until the result lands.
+	 * Whether the field waits for an answer from the server.
+	 * Meanwhile the field shows no issue, because the answer to the old value is not about the new one.
 	 */
 	validating: boolean
 }
@@ -368,7 +368,7 @@ export type FormStatus = {
 	valid: boolean
 	/** Whether the reader touched a field. */
 	touched: boolean
-	/** Whether the validation of a field waits, such as a check on the server. */
+	/** Whether a field waits for an answer from the server. */
 	validating: boolean
 }
 

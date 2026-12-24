@@ -13,10 +13,25 @@ import {
 import { Swatch } from 'ui/swatch'
 import type { Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
-import type { ElectionRaces, SearchRow } from '../../utilities/race-search'
+import type { ElectionRaces, LinkGroup, SearchGroup, SearchRow } from '../../utilities/race-search'
 import { electionsSearchGroups, searchGroups } from '../../utilities/race-search'
 import { useElectionRaces } from '../election-drawer/context'
 import { useRaceSearch } from './context'
+
+/**
+ * The heading of a group. When the group holds more matches than it shows, the
+ * heading gives the two counts, such as `House (8 of 38)`. The heading names
+ * the group, so a screen reader speaks the counts too.
+ */
+function GroupHeading({ group }: { group: LinkGroup | SearchGroup }) {
+	const { heading, rows, total } = group
+
+	return (
+		<CommandPaletteHeading>
+			{total > rows.length ? `${heading} (${rows.length} of ${total})` : heading}
+		</CommandPaletteHeading>
+	)
+}
 
 /** The content of a row: the color of the leader of a race, the name, and the description. */
 function RowContent({ row }: { row: Omit<SearchRow, 'step'> }) {
@@ -47,7 +62,7 @@ function SearchResults({ election }: { election: Election }) {
 
 	return searchGroups(races, query).map((group) => (
 		<CommandPaletteGroup key={group.heading}>
-			<CommandPaletteHeading>{group.heading}</CommandPaletteHeading>
+			<GroupHeading group={group} />
 
 			{group.rows.map((row) => (
 				<CommandPaletteItem
@@ -107,7 +122,7 @@ function ElectionsResults({ elections }: { elections: readonly ElectionRaces[] }
 
 	return electionsSearchGroups(elections, query).map((group) => (
 		<CommandPaletteGroup key={group.heading}>
-			<CommandPaletteHeading>{group.heading}</CommandPaletteHeading>
+			<GroupHeading group={group} />
 
 			{group.rows.map((row) => (
 				<CommandPaletteItem key={row.key} href={row.href}>

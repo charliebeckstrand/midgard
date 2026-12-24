@@ -11,79 +11,81 @@ export type Errors = Record<string, string[] | undefined>
  */
 export type Touched = Record<string, boolean>
 
-/** What a validator gives: an issue (or issues), or `undefined` when the value is valid. @internal */
+/** What a rule or the server gives: an issue (or issues), or `undefined` for none. @internal */
 export type ValidatorResult = string | string[] | undefined
 
 /**
- * Validates one field against its value and the whole record. It returns a
- * {@link ValidatorResult}, or a promise of one for a check that waits, such as
- * a check on the server.
+ * The rule of one field. It answers at once, from the value of the field and
+ * the whole record. A question to the server is a {@link FormCheck}.
  *
  * @internal
  */
-export type Validator<T, K extends keyof T> = (
-	value: T[K],
-	values: T,
-) => ValidatorResult | Promise<ValidatorResult>
-
-/**
- * A {@link Validator} that runs `debounce` milliseconds after the last change
- * that validates its field. `validateOn` sets these changes, and only a change
- * of the field itself is one of them (see {@link ValidateOn}). A submit runs
- * it at once.
- *
- * @internal
- */
-export type DebouncedValidator<T, K extends keyof T> = {
-	validate: Validator<T, K>
-	debounce: number
-}
+export type Validator<T, K extends keyof T> = (value: T[K], values: T) => ValidatorResult
 
 /**
  * A map of the {@link Validator} of each field of `T`. Each field is optional.
- * An entry is a validator, or `{ validate, debounce }` for a validator that
- * runs `debounce` milliseconds after the last change that validates its field.
  * `Form` reads the map through its `validate` prop. Make one from a schema with `schemaResolver`.
  */
-export type Validators<T> = { [K in keyof T]?: Validator<T, K> | DebouncedValidator<T, K> }
+export type Validators<T> = { [K in keyof T]?: Validator<T, K> }
+
+/** One question to the server about the value of a field, such as "is this name taken?". */
+export type FormCheck<T, K extends keyof T> = {
+	/**
+	 * Asks the server about `value`. It gives an issue, or `undefined` for none.
+	 * The form aborts `signal` when the question changes, or after 10 seconds
+	 * with no answer.
+	 */
+	ask: (value: T[K], signal: AbortSignal) => Promise<ValidatorResult>
+	/**
+	 * Gives the value to ask about, or `undefined` to ask nothing. The form holds
+	 * the answer while this value stays the same. Without it, the question is
+	 * about the value of the field.
+	 */
+	about?: (value: T[K], values: T) => T[K] | undefined
+	/**
+	 * The wait after a change before the form asks, in milliseconds. A submit
+	 * ends the wait. A question that starts on a blur has no wait.
+	 * @defaultValue 400
+	 */
+	debounce?: number
+}
+
+/** A map of the {@link FormCheck} of each field of `T`. Each field is optional. */
+export type FormChecks<T> = { [K in keyof T]?: FormCheck<T, K> }
 
 /**
- * A validation of one field that waits: a validator that returned a promise,
- * or a debounced validator. `run` starts it after `wait` milliseconds. The
- * object is the token of the check. A later validation of the field replaces
- * it, and the result of a check that the field no longer holds does not land.
+ * One question about one value, and its answer once it lands. The object is
+ * the token of the question. A result lands only while its field holds the object.
  *
  * @internal
  */
 export type FieldCheck = {
-	run: () => Promise<string[] | undefined>
+	/** The value that the question is about. */
+	about: unknown
+	ask: (signal: AbortSignal) => Promise<string[] | undefined>
+	/** The wait before the question, in milliseconds. */
 	wait: number
+	/** The result, or `undefined` while the check is open. */
+	result?: CheckResult | undefined
 }
 
-/**
- * A check that ended: the issues of its field, or `null` when the validator
- * rejected, and the field keeps its issues.
- *
- * @internal
- */
-export type SettledCheck = {
-	name: string
-	check: FieldCheck
-	issues: string[] | undefined | null
-}
+/** The issues that the server gave, or `'failed'` for a check with no answer. A submit and the first blur of the field ask a failed question again. @internal */
+export type CheckResult = { issues: string[] | undefined } | 'failed'
+
+/** A check that ended, with its result. @internal */
+export type SettledCheck = { check: FieldCheck; result: CheckResult }
 
 /**
  * The {@link Validators} map that `schemaResolver` makes, with a plain
  * {@link Validator} for each field. It also gives the output of the schema,
- * which a submit gives to `onSubmit` in place of the values of the fields. A
- * schema that validates asynchronously gives a promise of the output.
+ * which a submit gives to `onSubmit` in place of the values of the fields.
  *
  * @typeParam T - The shape of the value record.
  * @typeParam O - The shape of the output of the schema, or `never` when the
  * schema gives no type for its output. Then the type of the output is `T`.
  */
 export type SchemaValidators<T, O> = { [K in keyof T]?: Validator<T, K> } & {
-	readonly [FORM_OUTPUT]: (values: T) => O | Promise<O>
+	readonly [FORM_OUTPUT]: (values: T) => O
 }
 
 /**
@@ -94,7 +96,7 @@ export type SchemaValidators<T, O> = { [K in keyof T]?: Validator<T, K> } & {
  */
 export type SubmitValues<T, O> = [O] extends [never] ? T : O
 
-/** When the reducer runs validators: on a field's first blur (`'touched'`), on each change of a field (`'change'`), or only on submit (`'submit'`). A change validates that field and the fields that are touched or have a result already, so that a cross-field rule (a confirmation) stays current. It does not validate a field that the user has not used. A validator that waits runs again only on a change of its own field, so a check on the server does not run on each keystroke in another field. A debounced validator always waits, and a plain validator waits when its last run returned a promise. The field validators of `schemaResolver` share one validation of the schema, so they run again on each change. A change of one field does not replace an issue of another field that came from `setErrors` or a `{ fieldErrors }` return. A change of the field itself replaces its issue with the result of its validator, or clears the issue when the field has no validator. Under `'submit'`, the issue stays until the next submit. The result of a validator that waits lands when it settles. */
+/** When the reducer runs validators: on a field's first blur (`'touched'`), on each change of a field (`'change'`), or only on submit (`'submit'`). A change validates that field and the fields that are touched or have a result already, so that a cross-field rule (a confirmation) stays current. It does not validate a field that the user has not used. After the rule of a field passes, the form asks its check, unless it holds the answer to the same question. A change of one field does not replace an issue of another field that came from `setErrors` or a `{ fieldErrors }` return. A change of the field itself replaces its issue with the result of its validator, or clears the issue when the field has no validator. Under `'submit'`, the issue stays until the next submit. */
 export type ValidateOn = 'touched' | 'change' | 'submit'
 
 /**
@@ -112,19 +114,11 @@ export type FormState<T> = {
 	external: Record<string, true>
 	/** The fields whose value differs from its default. */
 	dirty: Record<string, true>
-	/** The {@link FieldCheck} of each field whose validation waits. */
+	/** The {@link FieldCheck} of each field that has a question, open or with its result. */
 	checks: Record<string, FieldCheck>
 	/**
-	 * The fields whose validator waited on its last run. A change of another
-	 * field does not run such a validator again, unless it is a field validator
-	 * of `schemaResolver`.
-	 */
-	waits: Record<string, true>
-	/**
-	 * The first issue of each field that the last `settle-checks` action gave a
-	 * new first issue. A field that the action cleared, or whose first issue
-	 * stayed the same, is not in it. The form announces the issue of a field
-	 * whose control has the focus.
+	 * The first issue of each field that the last `settle-checks` action gave an
+	 * issue. The form announces the issue of a field whose control has the focus.
 	 */
 	settledIssues: Record<string, string>
 	/** The issue of the whole form, which is about no one field, or `null`. */
@@ -139,7 +133,7 @@ export type FormState<T> = {
  * - sync the controlled values and their defaults.
  * - reset the form to new defaults or to the held ones.
  * - commit the validation of all the fields for a submit.
- * - land the results of the checks that waited.
+ * - land the results of the checks that ended.
  *
  * @internal
  */
@@ -149,24 +143,26 @@ export type FormAction<T> =
 			name: string
 			value: unknown
 			validate: Validators<T> | undefined
+			questions: FormChecks<T> | undefined
 			validateOn: ValidateOn
 	  }
 	| {
 			type: 'set-touched'
 			names: readonly string[]
 			validate: Validators<T> | undefined
+			questions: FormChecks<T> | undefined
 			validateOn: ValidateOn
 	  }
 	| { type: 'set-errors-external'; errors: Errors }
 	| { type: 'set-form-error'; formError: string | null }
-	| { type: 'sync-values'; values: T }
+	| { type: 'sync-values'; values: T; questions: FormChecks<T> | undefined }
 	| { type: 'reset'; defaults?: T }
 	| {
 			type: 'submit-validate'
 			touched: Touched
 			errors: Errors
 			formError: string | null
-			waits: Record<string, true>
+			checks: Record<string, FieldCheck>
 	  }
 	| { type: 'settle-checks'; settled: readonly SettledCheck[] }
 

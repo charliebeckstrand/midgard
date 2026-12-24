@@ -88,6 +88,24 @@ export function entryName(entry: Pick<RaceEntry, 'state' | 'district'>): string 
 		: `${entry.state.name} ${districtName(entry.district)}`
 }
 
+/**
+ * The texts that name the place of a race in a search: its name, then its codes.
+ * A statewide race has the postal code of its state, such as `ga`. A district
+ * has its code with and without the leading zero, such as `la-05` and `la-5`,
+ * and each of them holds the postal code.
+ */
+export function placeTexts(entry: Pick<RaceEntry, 'state' | 'district'>): string[] {
+	const { state, district } = entry
+
+	if (district === null) return [entryName(entry), state.key]
+
+	return [
+		entryName(entry),
+		`${state.key}-${district}`,
+		`${state.key}-${district.replace(/^0/, '')}`,
+	]
+}
+
 /** The words of a query, each folded for a search (`foldText`). */
 export function searchWords(query: string): string[] {
 	return foldText(query).split(/\s+/).filter(Boolean)
@@ -118,12 +136,12 @@ export function candidateNames(entry: RaceEntry): string[] {
 }
 
 /**
- * Whether a race matches a search: each word of the query is in the name of
- * the race or in the name of one of its candidates (`candidateNames`). An empty
- * query matches each race.
+ * Whether a race matches a search: each word of the query is in the name or
+ * the codes of its place (`placeTexts`), or in the name of one of its
+ * candidates (`candidateNames`). An empty query matches each race.
  */
 export function matchesSearch(entry: RaceEntry, query: string): boolean {
-	return matchesWords([entryName(entry), ...candidateNames(entry)], query)
+	return matchesWords([...placeTexts(entry), ...candidateNames(entry)], query)
 }
 
 /** A key of a race that is unique in an election, such as `senate:ga` or `house:ga-06`. */

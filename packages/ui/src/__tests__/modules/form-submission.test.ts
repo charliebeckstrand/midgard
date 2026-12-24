@@ -1,17 +1,17 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
-import type { SubmitValidation } from '../../modules/form/engine/form-submission'
+import { describe, expect, it, vi } from 'vitest'
 import {
 	extractFieldErrors,
 	hasFieldIssues,
 	invalidFields,
+	isRefused,
 	settleSubmit,
 	toError,
 	validateSubmit,
 } from '../../modules/form/engine/form-submission'
-import { FORM_OUTPUT, FORM_RULE } from '../../modules/form/engine/form-validate'
-import type { SchemaValidators, Validators } from '../../modules/form/engine/types'
-import { isThenable } from '../../utilities/is-thenable'
+import type { WithFormRule } from '../../modules/form/engine/form-validate'
+import { FORM_RULE } from '../../modules/form/engine/form-validate'
+import type { FieldCheck, Validators } from '../../modules/form/engine/types'
 
 type Values = { name: string; age: number }
 
@@ -20,94 +20,68 @@ const validators: Validators<Values> = {
 	age: (value) => (value >= 18 ? undefined : ['Too young.', 'Ask a parent.']),
 }
 
-/** The verdict of a validation that gives it at once. Fails on a verdict that waits. */
-function verdictNow<O>(
-	validation: SubmitValidation<O> | Promise<SubmitValidation<O>>,
-): SubmitValidation<O> {
-	if (isThenable(validation)) throw new Error('The validation waits.')
-
-	return validation
-}
-
 describe('validateSubmit', () => {
-	it('runs each validator', () => {
-		const { errors, refused } = verdictNow(validateSubmit(validators, { name: '', age: 20 }))
-
-		expect(errors).toEqual({ name: ['Enter a name.'], age: undefined })
-
-		expect(refused).toBe(true)
+	it('runs each rule, and marks each field touched', () => {
+		expect(validateSubmit(validators, undefined, {}, { name: '', age: 20 })).toEqual({
+			touched: { name: true, age: true },
+			errors: { name: ['Enter a name.'], age: undefined },
+			formError: null,
+			checks: {},
+		})
 	})
 
-	it('does not refuse a submit with no issue', () => {
-		const result = verdictNow(validateSubmit(validators, { name: 'Jane', age: 30 }))
-
-		expect(result.refused).toBe(false)
-	})
-
-	it('does not refuse a form with no validators', () => {
-		const values = { name: '', age: 0 }
-
-		const result = validateSubmit(undefined, values)
-
-		expect(result).toEqual({
+	it('gives no issue for a form with no rules', () => {
+		expect(validateSubmit(undefined, undefined, {}, { name: '', age: 0 })).toEqual({
 			touched: { name: true, age: true },
 			errors: {},
 			formError: null,
-			refused: false,
-			output: values,
-			waits: {},
+			checks: {},
 		})
 	})
 
-	it('gives no output for a refused submit', () => {
-		expect(verdictNow(validateSubmit(validators, { name: '', age: 20 })).output).toBeUndefined()
-	})
-})
+	it('keeps the answer of a check, and opens the others with no debounce', () => {
+		const ask = async () => undefined
 
-describe('validateSubmit with checks that wait', () => {
-	it('runs a debounced validator at once, and waits for each promise', async () => {
-		const validation = validateSubmit<Values, never>(
-			{
-				name: { validate: async () => 'Taken.', debounce: 300 },
-				age: validators.age,
-			},
+		const name: FieldCheck = { about: 'ada', ask, wait: 300, result: { issues: ['Taken.'] } }
+
+		const { errors, checks } = validateSubmit<Values, never>(
+			undefined,
+			{ name: { ask }, age: { ask, debounce: 300 } },
+			{ name },
 			{ name: 'ada', age: 30 },
 		)
 
-		await expect(validation).resolves.toEqual({
-			touched: { name: true, age: true },
-			errors: { name: ['Taken.'], age: undefined },
-			formError: null,
-			refused: true,
-			output: undefined,
-			waits: { name: true },
-		})
+		expect(errors).toEqual({ name: ['Taken.'], age: undefined })
+
+		expect(checks.name).toBe(name)
+
+		expect(checks.age).toMatchObject({ about: 30, wait: 0 })
 	})
 
-	it('keeps the issues of the validators that give them at once', async () => {
-		const validation = validateSubmit<Values, never>(
-			{ name: validators.name, age: async () => undefined },
-			{ name: '', age: 30 },
-		)
+	it('gives the rule of the whole form the values and the issues of the fields', () => {
+		const rule = vi.fn(() => 'Accept the terms.')
 
-		await expect(validation).resolves.toMatchObject({
-			errors: { name: ['Enter a name.'], age: undefined },
-			refused: true,
-		})
+		const validate: WithFormRule<Values> = { ...validators, [FORM_RULE]: rule }
+
+		const values = { name: '', age: 30 }
+
+		const { formError } = validateSubmit(validate, undefined, {}, values)
+
+		expect(formError).toBe('Accept the terms.')
+
+		expect(rule).toHaveBeenCalledWith(values, { name: ['Enter a name.'], age: undefined })
 	})
+})
 
-	it('waits for the rule of the whole form and the output', async () => {
-		const values = { name: 'ada', age: 30 }
-
-		const map = {
-			[FORM_RULE]: async () => undefined,
-			[FORM_OUTPUT]: async () => 'output',
-		} as unknown as SchemaValidators<Values, string>
-
-		await expect(validateSubmit(map, values)).resolves.toMatchObject({
-			refused: false,
-			output: 'output',
-		})
+describe('isRefused', () => {
+	it.each([
+		['no issue', {}, null, false],
+		['a field that passes', { name: undefined }, null, false],
+		['the issue of a field', { name: ['Taken.'] }, null, true],
+		['the issue of the whole form', {}, 'Busy.', true],
+		['an empty issue of the whole form', {}, '', true],
+	])('decides on %s', (_label, errors, formError, refused) => {
+		expect(isRefused(errors, formError)).toBe(refused)
 	})
 })
 

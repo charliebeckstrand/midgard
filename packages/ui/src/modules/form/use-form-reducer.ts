@@ -27,7 +27,14 @@ import { useFormSync } from './use-form-sync'
 /** Options for {@link useFormReducer}: the state props of `Form`, with `validateOn` resolved. @internal */
 type FormReducerOptions<T extends Record<string, unknown>, O> = Pick<
 	FormProps<T, O>,
-	'defaultValues' | 'values' | 'validate' | 'onSubmit' | 'onSettled' | 'onInvalidSubmit' | 'onReset'
+	| 'defaultValues'
+	| 'values'
+	| 'validate'
+	| 'checks'
+	| 'onSubmit'
+	| 'onSettled'
+	| 'onInvalidSubmit'
+	| 'onReset'
 > &
 	Required<Pick<FormProps<T, O>, 'validateOn'>> & {
 		/** The control ids of the fields, which a refused submit reads to move the focus. */
@@ -49,11 +56,11 @@ type FormReducerResult = {
 	formErrorWrites: number
 }
 
-/** The `validatingFields` map of the form state: each field that holds a check. @internal */
+/** The `validatingFields` map of the form state: each field whose check is open. @internal */
 function validatingFieldsFor(checks: Record<string, FieldCheck>): Record<string, boolean> {
 	const fields: Record<string, boolean> = {}
 
-	for (const name in checks) fields[name] = true
+	for (const name in checks) if (checks[name]?.result === undefined) fields[name] = true
 
 	return fields
 }
@@ -72,6 +79,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	defaultValues,
 	values: controlledValues,
 	validate,
+	checks: questions,
 	validateOn,
 	onSubmit,
 	onSettled,
@@ -92,13 +100,12 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			external: {},
 			dirty: {},
 			checks: {},
-			waits: {},
 			settledIssues: {},
 			formError: null,
 		}),
 	)
 
-	useFormSync(controlledValues, defaultValues, dispatch)
+	useFormSync(controlledValues, defaultValues, questions, dispatch)
 
 	const [submitting, setSubmitting] = useState(false)
 
@@ -111,9 +118,13 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	// only the dispatching handlers read it.
 	const validateRef = useRef(validate)
 
+	const questionsRef = useRef(questions)
+
 	useLayoutEffect(() => {
 		validateRef.current = validate
-	}, [validate])
+
+		questionsRef.current = questions
+	}, [validate, questions])
 
 	// A stable event, so `reset` and `actions` keep one identity when the
 	// consumer gives a new `onReset` on each render.
@@ -121,7 +132,14 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 
 	const { values, dirty: dirtyFields, errors, touched: touchedFields, checks, formError } = state
 
-	useFormChecks(checks, dispatch)
+	const askChecks = useFormChecks(checks, submitting, dispatch)
+
+	// The checks of the committed state, which a submit reads.
+	const checksRef = useRef(checks)
+
+	useLayoutEffect(() => {
+		checksRef.current = checks
+	}, [checks])
 
 	const { settledIssues } = state
 
@@ -191,7 +209,14 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 
 	const setValue = useCallback(
 		(name: string, value: unknown) => {
-			dispatch({ type: 'set-value', name, value, validate: validateRef.current, validateOn })
+			dispatch({
+				type: 'set-value',
+				name,
+				value,
+				validate: validateRef.current,
+				questions: questionsRef.current,
+				validateOn,
+			})
 		},
 		[validateOn],
 	)
@@ -202,6 +227,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 				type: 'set-touched',
 				names: typeof names === 'string' ? [names] : names,
 				validate: validateRef.current,
+				questions: questionsRef.current,
 				validateOn,
 			})
 		},
@@ -251,6 +277,9 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		store,
 		dispatch,
 		validateRef,
+		questionsRef,
+		checksRef,
+		askChecks,
 		setSubmitting,
 		setErrors,
 		setFormError,
