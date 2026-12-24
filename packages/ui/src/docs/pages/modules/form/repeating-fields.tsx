@@ -1,4 +1,4 @@
-import { Plus, X } from 'lucide-react'
+import { Plus, Trash } from 'lucide-react'
 import { Button } from 'ui/button'
 import { Field, Label, Message } from 'ui/fieldset'
 import { Icon } from 'ui/icon'
@@ -26,7 +26,7 @@ function Guests() {
 			>
 				{(row) => (
 					<ListItem>
-						<Flex gap="sm" align="start" className="flex-1">
+						<Flex gap="sm" align="center" className="flex-1">
 							<Columns columns={{ initial: 1, sm: 2 }} gap="sm" className="flex-1">
 								<Field>
 									<Label>Name</Label>
@@ -41,9 +41,10 @@ function Guests() {
 							</Columns>
 							<IconButton
 								variant="plain"
+								color="red"
 								aria-label={`Remove guest ${row.index + 1}`}
 								onClick={() => guests.remove(row.index)}
-								icon={<X />}
+								icon={<Trash />}
 							/>
 						</Flex>
 					</ListItem>
