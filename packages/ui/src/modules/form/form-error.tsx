@@ -6,7 +6,6 @@ import {
 	useFormError,
 	useFormErrorWrites,
 	useFormErrors,
-	useFormFailures,
 	useFormFieldTargets,
 	useFormMessages,
 } from '../../primitives/form/context'
@@ -45,7 +44,7 @@ function useUnplacedIssues(): string[] {
 /**
  * The issue of the whole form of the enclosing `Form`: an issue that is about
  * no one field, such as "Invalid credentials". It shows as an error `Alert`
- * while the form holds the issue, and renders nothing otherwise.
+ * while the form holds the issue. With no issue to show, it renders nothing.
  *
  * @remarks
  * After a failed submit, it also shows the first issue of each field that the
@@ -75,15 +74,13 @@ function useUnplacedIssues(): string[] {
 export function FormError({ title, ...props }: FormErrorProps) {
 	const formError = useFormError()
 
-	// A refusal by the rule of the whole form keeps the same issue from the last
-	// refusal, and a live region does not speak text that does not change. A new
-	// key for each write mounts a new alert, which the screen reader speaks. The
-	// failure of the attempt is not a write, so it does not speak the issue again.
+	// A refusal by the same rule keeps the issue from the last refusal, and a live
+	// region does not speak text that does not change. A new key for each write
+	// mounts a new alert, which the screen reader speaks. The failure of the
+	// attempt is not a write, so it does not speak the issue again.
 	const writes = useFormErrorWrites()
 
 	const unplaced = useUnplacedIssues()
-
-	const failures = useFormFailures()
 
 	const issues = formError === null ? unplaced : [formError, ...unplaced]
 
@@ -91,8 +88,7 @@ export function FormError({ title, ...props }: FormErrorProps) {
 
 	return (
 		<Alert
-			// An issue of a field has no write of its own, so each failure speaks it.
-			key={unplaced.length === 0 ? writes : `${writes}-${failures}`}
+			key={writes}
 			data-slot="form-error"
 			{...props}
 			severity="error"

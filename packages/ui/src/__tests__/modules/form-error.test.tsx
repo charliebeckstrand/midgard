@@ -2,6 +2,7 @@ import { act } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Field, Label, Message } from '../../components/fieldset'
+import { FileUploadInput } from '../../components/file-upload'
 import { Input } from '../../components/input'
 import type { FormProps, FormSchema } from '../../modules/form'
 import {
@@ -304,6 +305,39 @@ describe('FormError with an issue of a field that is not on the page', () => {
 		expect(alert()).toBeNull()
 	})
 
+	it('speaks an issue once when the handler writes it and then waits', async () => {
+		let pending = deferred<void>()
+
+		const { container } = renderUI(
+			<Form
+				defaultValues={{ token: '' }}
+				onSubmit={(_, helpers) => {
+					helpers.setErrors({ token: 'Expired.' })
+
+					return pending.promise
+				}}
+			>
+				<FormError />
+			</Form>,
+		)
+
+		await submit(container)
+
+		await act(async () => pending.resolve())
+
+		pending = deferred<void>()
+
+		await submit(container)
+
+		const written = alert()
+
+		expect(written).toHaveTextContent('Expired.')
+
+		await act(async () => pending.resolve())
+
+		expect(alert()).toBe(written)
+	})
+
 	it('speaks the issue of a rule again for each refusal', async () => {
 		const { container } = renderUI(
 			<Form defaultValues={{ token: '' }} validate={{ token: () => 'No invite.' }}>
@@ -324,6 +358,7 @@ describe('FormError with an issue of a field that is not on the page', () => {
 
 	it.each<[string, ReactNode]>([
 		['control', <Input key="f" name="token" aria-label="Token" />],
+		['FileUploadInput with no Field', <FileUploadInput key="f" name="token" />],
 		['Message with no control', <Message key="f" name="token" />],
 	])('leaves the issue to a %s of the field', async (_, field) => {
 		const { container, show } = renderInvite(field)

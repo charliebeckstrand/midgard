@@ -16,8 +16,9 @@ import type { FormActions, FormStateValue, FormStore } from '../../primitives/fo
 import type { FormFieldTargets } from '../../primitives/form/form-field-targets'
 import { hasFormIssues } from '../../primitives/form/form-issues'
 import { formReducer } from './engine/form-reducer'
+import { invalidFields } from './engine/form-submission'
 import { normalizeErrors } from './engine/form-validate'
-import type { FieldCheck, FormAction, FormState } from './engine/types'
+import type { Errors, FieldCheck, FormAction, FormState } from './engine/types'
 import type { FormProps } from './form'
 import { useFormChecks } from './use-form-checks'
 import { useFormStore } from './use-form-store'
@@ -234,16 +235,33 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		[validateOn],
 	)
 
-	const setErrors = useCallback((fieldErrors: Record<string, string | string[] | undefined>) => {
-		dispatch({ type: 'set-errors-external', errors: normalizeErrors(fieldErrors) })
-	}, [])
-
-	// Counts each write of an issue of the whole form. `FormError` shows a new
-	// alert for each write, so a screen reader speaks each write once, also when
-	// the text does not change.
+	// Counts each write of an issue that `FormError` shows: an issue of the whole
+	// form, or an issue of a field that the page does not show. `FormError` shows
+	// a new alert for each write, so a screen reader speaks each write once, also
+	// when the text does not change.
 	const [formErrorWrites, setFormErrorWrites] = useState(0)
 
-	const countFormError = useCallback(() => setFormErrorWrites((count) => count + 1), [])
+	const countWrite = useCallback(
+		(errors: Errors, formError: string | null) => {
+			const unplaced = Object.keys(invalidFields(errors)).some(
+				(name) => targets?.isShown(name) === false,
+			)
+
+			if (formError !== null || unplaced) setFormErrorWrites((count) => count + 1)
+		},
+		[targets],
+	)
+
+	const setErrors = useCallback(
+		(fieldErrors: Record<string, string | string[] | undefined>) => {
+			const errors = normalizeErrors(fieldErrors)
+
+			dispatch({ type: 'set-errors-external', errors })
+
+			countWrite(errors, null)
+		},
+		[countWrite],
+	)
 
 	const setFormError = useCallback(
 		(message: string | null) => {
@@ -251,9 +269,9 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 
 			dispatch({ type: 'set-form-error', formError })
 
-			if (formError !== null) countFormError()
+			countWrite({}, formError)
 		},
-		[countFormError],
+		[countWrite],
 	)
 
 	// Resets the store only, and leaves an in-flight submit live.
@@ -279,7 +297,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		setSubmitting,
 		setErrors,
 		setFormError,
-		countFormError,
+		countWrite,
 		resetForm,
 		onSubmit,
 		onSettled,

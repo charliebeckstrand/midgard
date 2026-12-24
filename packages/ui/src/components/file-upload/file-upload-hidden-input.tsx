@@ -13,6 +13,8 @@ import { useControlFallbackLabel } from '../control/use-control-fallback-label'
  */
 export type FileUploadHiddenInputProps = {
 	ariaLabel: string
+	/** The id of the Control, or a generated one outside a Control. */
+	id: string
 	control: ControlContextValue | undefined
 	/** The ids of the Control, and the id of the refusal Message outside a Control. */
 	describedBy: string | undefined
@@ -50,6 +52,7 @@ export type FileUploadHiddenInputProps = {
  */
 export function FileUploadHiddenInput({
 	ariaLabel,
+	id,
 	control,
 	describedBy,
 	inputRef,
@@ -69,7 +72,7 @@ export function FileUploadHiddenInput({
 		<input
 			ref={inputRef}
 			type="file"
-			id={control?.id}
+			id={id}
 			// `aria-label` wins over `<label for>`, so it is written only when no
 			// Field Label can name the control, from the first render on.
 			aria-labelledby={control?.labelledBy}

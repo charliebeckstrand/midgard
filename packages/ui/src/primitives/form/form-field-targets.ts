@@ -29,6 +29,8 @@ export type FormFieldTargets = {
 	registerLabel: (id: string, label: string) => () => void
 	/** Registers a form-bound error `Message` of a field, and returns the function that removes it. */
 	registerMessage: (name: string) => () => void
+	/** Whether the page shows the field: it has a control or a mounted error `Message`. */
+	isShown: (name: string) => boolean
 	/** The fields that have a mounted error `Message`. A new object on each change. */
 	getMessages: () => Readonly<Record<string, true>>
 	/**
@@ -163,6 +165,7 @@ export function createFormFieldTargets(): FormFieldTargets {
 				if (messages.remove(name, name)) publishMessages()
 			}
 		},
+		isShown: (name) => ids.get(name) !== undefined || messages.get(name) !== undefined,
 		getMessages: () => messageNames,
 		registerSummary: () => {
 			summaries += 1

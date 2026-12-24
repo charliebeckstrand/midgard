@@ -51,8 +51,8 @@ type FormSubmissionOptions<T extends Record<string, unknown>, O> = Pick<
 	setErrors: (errors: Record<string, string | string[] | undefined>) => void
 	/** Sets the issue of the whole form, or clears it with `null`. */
 	setFormError: (formError: string | null) => void
-	/** Counts a write of an issue of the whole form that does not go through `setFormError`. */
-	countFormError: () => void
+	/** Counts a write that does not go through `setErrors` or `setFormError`, when `FormError` shows one of its issues. */
+	countWrite: (errors: Errors, formError: string | null) => void
 	/** Resets the store only, and leaves an in-flight submit live. */
 	resetForm: (nextDefaults?: Record<string, unknown>) => void
 	/** The control ids of the fields. A refused submit focuses the first invalid control by them. */
@@ -104,7 +104,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 	setSubmitting,
 	setErrors,
 	setFormError,
-	countFormError,
+	countWrite,
 	resetForm,
 	onSubmit,
 	onSettled,
@@ -357,7 +357,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 				flushSync(() => {
 					dispatch(write)
 
-					if (formError !== null) countFormError()
+					countWrite(errors, formError)
 
 					fail()
 
@@ -422,7 +422,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			checksRef,
 			awaitChecks,
 			runHandler,
-			countFormError,
+			countWrite,
 			release,
 			fail,
 			reportInvalid,

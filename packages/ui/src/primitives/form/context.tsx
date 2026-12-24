@@ -126,9 +126,10 @@ const [FormErrorWritesContext, useFormErrorWritesContext] = createContext<number
 )
 
 /**
- * Returns how many times the enclosing form has written an issue of the whole
- * form: a refusal by the rule of the whole form, a `{ formError }` return, and
- * each call of `setFormError` with an issue.
+ * Returns how many times the enclosing form has written an issue that
+ * `FormError` shows. Such an issue is about the whole form, or about a field with
+ * no control and no `Message`. A refused submit, a returned issue, and a call of
+ * `setFormError` or `setErrors` each write one.
  *
  * @returns The write count, or `0` outside a `Form`.
  * @remarks `FormError` keys its alert by the count, so each write shows a new
@@ -174,7 +175,7 @@ export function FormProvider({
 	 * leaves it at `false`.
 	 */
 	submitting?: boolean
-	/** The registry of the control ids and the labels of the fields, which a `FormErrorSummary` reads. A provider with no summary leaves it out. */
+	/** The registry of the control ids and the labels of the fields, which a `FormErrorSummary` and a `FormError` read. A provider with neither leaves it out. */
 	targets?: FormFieldTargets
 	children: ReactNode
 }) {
