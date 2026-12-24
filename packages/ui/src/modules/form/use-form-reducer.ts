@@ -208,24 +208,19 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 
 	const questionsRef = useRef(questions)
 
-	const requiredMessageRef = useRef(requiredMessage)
-
 	useLayoutEffect(() => {
 		validateRef.current = validate
 
 		questionsRef.current = questions
-
-		requiredMessageRef.current = requiredMessage
-	}, [validate, questions, requiredMessage])
+	}, [validate, questions])
 
 	// Reads the registry at the call, so a submit right after a commit sees the
 	// controls of that commit.
-	const readRequired = useCallback(
+	const readRequired = useStableEvent(
 		(): RequiredFields => ({
 			fields: targets?.getRequired() ?? NO_REQUIRED,
-			issue: requiredMessageRef.current,
+			issue: requiredMessage,
 		}),
-		[targets],
 	)
 
 	useRequiredChanges(targets, (names) =>

@@ -249,8 +249,8 @@ function setFieldValue<T extends Record<string, unknown>>(
 
 /**
  * Applies the `check-required` action: validates again each named field that
- * became required, or that is no longer required. As a change does, it leaves a
- * field that the reader has not used, and a field in `external`.
+ * became required, or that is no longer required. It leaves a field that has no
+ * result yet, and a field in `external`.
  *
  * @internal
  */
@@ -269,9 +269,7 @@ function checkRequired<T extends Record<string, unknown>>(
 	const fields = names.filter((name) => {
 		if (!hasRow(state.values, name) || Object.hasOwn(state.external, name)) return false
 
-		if (state.touched[name]) return true
-
-		return validateOn === 'change' && Object.hasOwn(state.errors, name)
+		return state.touched[name] || Object.hasOwn(state.errors, name)
 	})
 
 	if (fields.length === 0) return state

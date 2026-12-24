@@ -17,7 +17,11 @@ import { Switch, SwitchChoice } from '../../components/switch'
 import { TagInput } from '../../components/tag-input'
 import { Textarea } from '../../components/textarea'
 import type { FormProps } from '../../modules/form'
-import { Form, FormFilters, useFormList, useFormValue } from '../../modules/form'
+import { Form, FormFilters, useFormActions, useFormList, useFormValue } from '../../modules/form'
+import { rowFields, validatedFields } from '../../modules/form/engine/form-validate'
+import type { Validators } from '../../modules/form/engine/types'
+import { Wysiwyg } from '../../modules/wysiwyg'
+import { createFormFieldTargets } from '../../primitives/form/form-field-targets'
 import { act, fireEvent, getSlot, renderUI, screen } from '../helpers'
 
 const ISSUE = 'Fill in this field.'
@@ -71,6 +75,7 @@ describe('a required field', () => {
 		['Input with blank text', <Input key="f" name="f" required {...label} />, '  ', ' a '],
 		['Textarea', <Textarea key="f" name="f" required {...label} />, '', 'Ada'],
 		['NumberInput', <NumberInput key="f" name="f" required {...label} />, undefined, 0],
+		['NumberInput with null', <NumberInput key="f" name="f" required {...label} />, null, 1],
 		['DateInput', <DateInput key="f" name="f" required {...label} />, undefined, day],
 		['DatePicker', <DatePicker key="f" name="f" required {...label} />, undefined, day],
 		[
@@ -89,6 +94,7 @@ describe('a required field', () => {
 			undefined,
 			'a',
 		],
+		['Wysiwyg', <Wysiwyg key="f" name="f" required {...label} />, '', 'Ada'],
 		['TagInput', <TagInput key="f" name="f" required {...label} />, [], ['a']],
 		['FileUploadInput', <FileUploadInput key="f" name="f" required {...label} />, [], files],
 		['Rating', <Rating key="f" name="f" required {...label} />, 0, 1],
@@ -141,6 +147,10 @@ describe('a required field', () => {
 		expect(screen.getByText(ISSUE)).toBeVisible()
 
 		expect(screen.getByRole('textbox')).toHaveFocus()
+
+		fireEvent.change(screen.getByRole('textbox'), { target: { value: 'a' } })
+
+		expect(screen.queryByText(ISSUE)).not.toBeInTheDocument()
 	})
 
 	it('runs the rule and the check of the field only for an answer', async () => {
@@ -354,6 +364,8 @@ type Row = { code?: string }
 function Rows() {
 	const { rows, append, remove } = useFormList<Row>('rows')
 
+	const actions = useFormActions()
+
 	return (
 		<>
 			{rows.map((row) => (
@@ -368,14 +380,22 @@ function Rows() {
 			<button type="button" onClick={() => append({})}>
 				Add
 			</button>
+			<button type="button" onClick={() => actions?.setTouched('rows')}>
+				Check
+			</button>
 		</>
 	)
 }
 
 describe('a required field of a row', () => {
-	const rows = (onInvalidSubmit: () => void, onSubmit: () => void) => (
+	const rows = (
+		onInvalidSubmit: () => void,
+		onSubmit: () => void,
+		validate?: Validators<{ rows: Row[] }>,
+	) => (
 		<Form<{ rows: Row[] }>
-			defaultValues={{ rows: [{ code: 'a' }, {}] }}
+			defaultValues={{ rows: [{ code: 'a' }, {}, { code: 'b' }] }}
+			validate={validate}
 			onInvalidSubmit={onInvalidSubmit}
 			onSubmit={onSubmit}
 		>
@@ -414,13 +434,26 @@ describe('a required field of a row', () => {
 			fireEvent.click(screen.getByText('Add'))
 		})
 
-		expect(screen.getAllByRole('textbox')).toHaveLength(3)
+		expect(screen.getAllByRole('textbox')).toHaveLength(4)
 
 		expect(screen.queryByText(ISSUE)).not.toBeInTheDocument()
 	})
 
-	it('keeps the issue on its row when a row before it goes', async () => {
+	it('shows the issue of each empty row when the list is marked touched', async () => {
 		renderUI(rows(vi.fn(), vi.fn()))
+
+		await act(async () => {
+			fireEvent.click(screen.getByText('Check'))
+		})
+
+		expect(screen.getAllByText(ISSUE)).toHaveLength(1)
+	})
+
+	it.each([
+		['no rule', undefined],
+		['a rule', { rows: { row: { code: () => undefined } } }],
+	])('keeps the issue on its row when a row before it goes, with %s', async (_, validate) => {
+		renderUI(rows(vi.fn(), vi.fn(), validate))
 
 		await submit(document.body)
 
@@ -429,5 +462,49 @@ describe('a required field of a row', () => {
 		})
 
 		expect(screen.getAllByText(ISSUE)).toHaveLength(1)
+	})
+})
+
+describe('the names of the required fields', () => {
+	const values = { name: '', rows: [{}], other: [{}] }
+
+	const required = (...names: string[]) => ({
+		fields: Object.fromEntries(names.map((name) => [name, () => true])),
+		issue: ISSUE,
+	})
+
+	it('names a field once, and leaves out a field of an absent row', () => {
+		expect(
+			validatedFields(
+				{ name: () => undefined },
+				undefined,
+				values,
+				required('name', 'rows.0.code', 'rows.1.code'),
+			),
+		).toEqual(['name', 'rows.0.code'])
+	})
+
+	it('gives a list only the fields of its own rows', () => {
+		expect(
+			rowFields(undefined, undefined, values, 'rows', required('rows.0.code', 'other.0.code')),
+		).toEqual(['rows.0.code'])
+	})
+
+	it('takes the test of the last control of a field', () => {
+		const targets = createFormFieldTargets()
+
+		const first = () => true
+
+		const last = () => false
+
+		targets.registerRequired('f', first)
+
+		const end = targets.registerRequired('f', last)
+
+		expect(targets.getRequired()).toEqual({ f: last })
+
+		end()
+
+		expect(targets.getRequired()).toEqual({ f: first })
 	})
 })
