@@ -171,10 +171,9 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 
 			if (tokenRef.current !== held) return null
 
-			const errors: Errors = {}
-
-			for (const [index, [name]] of open.entries())
-				errors[name] = answeredIssues(settled[index]?.result)
+			const errors: Errors = Object.fromEntries(
+				open.map(([name], index) => [name, answeredIssues(settled[index]?.result)]),
+			)
 
 			return { held, settled, errors }
 		},
