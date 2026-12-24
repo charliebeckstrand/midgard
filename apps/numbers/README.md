@@ -59,7 +59,7 @@ The item of the mode of the page in the menu, such as Standard on a solo run, is
 While the run goes on and has a placed number, Reset asks the reader to confirm (`useConfirm` of `ui`).
 After a bust or a win, or before the first placement, Reset does not ask.
 A link, Back, and Forward start the run of the seed of the address again, from its start.
-A reload keeps the run (see [A reload](#a-reload)).
+A load of the page, such as a reload, continues the run (see [A reload](#a-reload)).
 The question stays open across a navigation, so a Reset that the reader confirms after a link, Back, or Forward does nothing: the run that it names is gone.
 
 Share seed in the share menu of the bottom bar copies the address of the run.
@@ -79,8 +79,9 @@ The page reads the cookie of the request, so the server renders the restored boa
 An ended run also comes back, and it does not count a second time.
 
 Each run has its own cookie, by its mode and its seed, so two tabs keep two runs.
-The board removes the cookie when the reader leaves the run.
-A closed tab leaves its cookie, which expires after one day.
+Two tabs on the same address share one cookie, so a Reset in one tab removes the saved run of the other.
+The board removes the cookie when a Reset, a link, Back, or Forward leaves the run in the app.
+A closed tab, or a move to another page that the browser loads, leaves the cookie, which expires after one day.
 Until then, a load of the same address in that browser continues the run.
 
 ## The page

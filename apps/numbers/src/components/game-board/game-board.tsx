@@ -63,7 +63,8 @@ export type GameBoardProps = {
  *
  * A reload restores the run. While the board shows a run with a placed number,
  * a cookie holds the run (`saved-run.ts`), and the server renders it. The board
- * removes the cookie when the reader leaves the run, but a reload does not.
+ * removes the cookie when a Reset, a link, Back, or Forward leaves the run in
+ * the app. A navigation that loads a page does not, so the run then goes on.
  *
  * @remarks
  * An action can turn off the control that the reader pressed: Draw is off
@@ -102,7 +103,7 @@ export function GameBoard({ seed, saved, user, vsCpu = false }: GameBoardProps) 
 	)
 
 	// The cookie holds the run on the screen. The cleanup runs when the reader
-	// leaves the run, and not at a reload.
+	// leaves the run in the app, and not when the browser unloads the page.
 	useEffect(() => {
 		const cookie = savedRunCookie(game.seed, vsCpu)
 
@@ -233,13 +234,20 @@ export function GameBoard({ seed, saved, user, vsCpu = false }: GameBoardProps) 
 
 	/**
 	 * Starts the run of the seed of the address from its start. A run that the
-	 * load of the page restored goes on. A board that holds that run with no
+	 * load of the page restored goes on, with its next draw when Auto-draw came
+	 * on after the save. A board that holds that run with no
 	 * placement already is at its start, so it keeps its run: the mount keeps the run of the server render. A run with no draw
 	 * while Auto-draw is on is not at its start: the setting came on while its
 	 * route was held, so the run starts again with its first draw.
 	 */
 	const follow = useEffectEvent((next: string) => {
-		if (!isSeed(next) || (next === game.seed && game === restored.current)) return
+		if (!isSeed(next)) return
+
+		if (next === game.seed && game === restored.current) {
+			if (autoDraw && status === 'ready') draw()
+
+			return
+		}
 
 		const atStart = countPlaced(game.slots) === 0 && (!autoDraw || game.drawn !== null)
 

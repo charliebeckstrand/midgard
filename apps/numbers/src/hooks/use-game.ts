@@ -49,7 +49,8 @@ export type GameControls = {
  *
  * `saved` is the run that the page restores after a reload, or none. The first
  * state takes its game and its level, and `onEnd` does not get a restored run
- * that ended before the reload.
+ * that ended before the reload. The first state does not draw in a restored
+ * run, because that draw can end the run, and `onEnd` must then get it.
  */
 export function useGame(
 	seed: string,
@@ -61,7 +62,7 @@ export function useGame(
 	/** Draws the next number of `next` when the setting is on and `next` waits for a draw. */
 	const settle = (next: Game) => (autoDraw && getStatus(next) === 'ready' ? drawNumber(next) : next)
 
-	const [game, setGame] = useState(() => settle(saved?.game ?? createGame(seed)))
+	const [game, setGame] = useState(() => saved?.game ?? settle(createGame(seed)))
 
 	// The level of the last placement. A run with no placement takes the setting.
 	const [heldLevel, setHeldLevel] = useState(saved?.difficulty ?? difficulty)

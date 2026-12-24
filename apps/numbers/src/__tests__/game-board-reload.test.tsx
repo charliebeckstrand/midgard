@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { User } from 'auth'
 import { Activity, StrictMode } from 'react'
 import { renderToString } from 'react-dom/server'
@@ -36,12 +36,14 @@ function go(pathname: string) {
 	window.history.replaceState(null, '', pathname)
 }
 
-/** The page of the seed `charlie`, which Cache Components holds while `held` is on. */
+/** The page of `seed`, which Cache Components holds while `held` is on. */
 function page({
+	seed = 'charlie',
 	saved,
 	vsCpu = false,
 	held = false,
 }: {
+	seed?: string
 	saved?: SavedRun
 	vsCpu?: boolean
 	held?: boolean
@@ -60,7 +62,7 @@ function page({
 					>
 						<Activity mode={held ? 'hidden' : 'visible'}>
 							<GameBoard
-								seed="charlie"
+								seed={seed}
 								saved={saved}
 								vsCpu={vsCpu}
 								user={{ id: 'user-1', is_verified: true } as User}
@@ -144,6 +146,26 @@ describe('GameBoard reload', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
 
 		expect(recordResult).not.toHaveBeenCalled()
+	})
+
+	it('counts a restored run that waited for a draw when its next number has no slot', async () => {
+		// A seed whose second number is smaller than its first, so the first number
+		// in the lowest slot leaves the second no slot.
+		const seed = ['a', 'b', 'c', 'd', 'e', 'f'].find((name) => {
+			const [first = 0, second = 0] = createGame(name).deck
+
+			return second < first
+		})
+
+		go(`/${seed}`)
+
+		const game = placeNumber(drawNumber(createGame(seed ?? '')), 0)
+
+		load({ seed, saved: { game, difficulty: 'normal' } })
+
+		await waitFor(() =>
+			expect(vi.mocked(recordResult).mock.calls[0]?.[0]).toMatchObject({ seed, score: 1 }),
+		)
 	})
 
 	it('starts the run from its start when a link renders the page', () => {

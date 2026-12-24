@@ -2,8 +2,8 @@
  * The run on the screen, kept through a reload. The browser holds the run in a
  * cookie, so the server renders the board with its placed numbers, and the
  * first paint is the final layout (CONVENTIONS §3.13). The deck comes from the
- * seed, so the cookie holds only the slot of each placed number, in the order
- * of the deck, and the level of the CPU.
+ * seed, so the cookie does not hold the numbers. It holds the slot of each
+ * placed number, in the order of the deck, and the level of the CPU.
  */
 
 import type { Difficulty, Game } from './game'
