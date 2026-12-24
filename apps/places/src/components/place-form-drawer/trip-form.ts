@@ -18,23 +18,16 @@ import type { PhotoEntry } from './place-form'
 export type TripFormTarget = { trip: Trip | null }
 
 /**
- * One place of a new trip, as a row of the Places field. The key is the
- * identity of the row, because two rows can hold the same place.
+ * One place of a new trip, as a row of the Places field.
  *
  * `placeId` is set where the match is a place on record, which the trip then
  * visits. A match from the geocoder is a new place, and it takes a category.
  */
 export type StopRow = {
-	key: string
 	match?: AddressSuggestion
 	placeId?: string
 	category?: PlaceCategory
 	day?: Date
-}
-
-/** A stop row with a key of its own, on `day`. */
-export function stopRow(day?: Date): StopRow {
-	return { key: crypto.randomUUID(), day }
 }
 
 /** What the trip form holds while it is being filled. */
@@ -55,30 +48,28 @@ export type TripValues = {
 }
 
 /**
- * The first problem of the Places field, or `undefined`. Each row needs a
- * match with a position, a category where the match is a new place, and a day
- * of the trip.
+ * The rules of one row of the Places field. Each row needs a match with a
+ * position, a category where the match is a new place, and a day of the trip.
  */
-function stopIssue(rows: readonly StopRow[], days: [Date, Date] | undefined): string | undefined {
-	const span = days === undefined ? undefined : { startsOn: toDay(days[0]), endsOn: toDay(days[1]) }
+const stopRules = {
+	match: (match: StopRow['match']) => {
+		if (match === undefined) return required('Place')
 
-	for (const [index, row] of rows.entries()) {
-		const name = `Place ${index + 1}`
+		return hasPosition(match) ? undefined : NO_POSITION
+	},
+	category: (category: StopRow['category'], _values: TripValues, row: StopRow) =>
+		row.match !== undefined && row.placeId === undefined && category === undefined
+			? required('Category')
+			: undefined,
+	day: (day: StopRow['day'], { days }: TripValues) => {
+		if (day === undefined) return required('Day')
 
-		if (row.match === undefined) return `${name} is empty. Search for it, or remove its row.`
+		const inside =
+			days === undefined ||
+			withinTrip({ startsOn: toDay(days[0]), endsOn: toDay(days[1]) }, toDay(day))
 
-		if (!hasPosition(row.match)) return `${name} has no position. Pick another match.`
-
-		if (row.placeId === undefined && row.category === undefined) return `${name} needs a category.`
-
-		if (row.day === undefined) return `${name} needs a day.`
-
-		if (span !== undefined && !withinTrip(span, toDay(row.day))) {
-			return `${name} is not on a day of the trip.`
-		}
-	}
-
-	return undefined
+		return inside ? undefined : 'This day is not in the trip.'
+	},
 }
 
 /** Per-field validators, in the shape `Form` takes. */
@@ -93,7 +84,7 @@ export const tripValidators = {
 		value === undefined || value.some((day) => Number.isNaN(day.getTime()))
 			? required('Dates', 'are')
 			: undefined,
-	stops: (rows, values) => stopIssue(rows, values.days),
+	stops: { row: stopRules },
 } satisfies NonNullable<FormProps<TripValues>['validate']>
 
 /** The fields that the form opens with for a target. */
