@@ -887,8 +887,7 @@ describe('BubbleChart', () => {
 	it('keeps a prop that the scatter does not take off the plot region', () => {
 		// `BubbleChart` hands every prop to the scatter, and the scatter takes no
 		// `texture`. The frame picks the accessible name alone for its plot region.
-		const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-
+		// The console guard fails the case when React warns of the prop.
 		const { container } = renderUI(
 			<BubbleChart
 				aria-label="Dwell against distance, sized by weight"
@@ -907,8 +906,6 @@ describe('BubbleChart', () => {
 		expect(plot?.getAttribute('aria-label')).toBe('Dwell against distance, sized by weight')
 
 		expect(plot).not.toHaveAttribute('data-stray')
-
-		expect(error.mock.calls.flat().join(' ')).not.toContain('texture')
 	})
 })
 

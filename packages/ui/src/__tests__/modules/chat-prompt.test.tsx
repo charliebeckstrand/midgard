@@ -641,8 +641,7 @@ describe('ChatPrompt', () => {
 	)
 
 	it('keys a chip per pick when the user picks the same file two times', async () => {
-		const error = vi.spyOn(console, 'error').mockImplementation(noop)
-
+		// The console guard fails the case on the message of React for a repeated key.
 		function Harness() {
 			const [files, setFiles] = useState<File[]>([])
 
@@ -684,12 +683,6 @@ describe('ChatPrompt', () => {
 		)
 
 		expect(screen.getAllByRole('listitem')).toHaveLength(1)
-
-		const duplicate = error.mock.calls.some((call) =>
-			String(call[0]).includes('Encountered two children with the same key'),
-		)
-
-		expect(duplicate).toBe(false)
 	})
 
 	describe('paste and drop', () => {
