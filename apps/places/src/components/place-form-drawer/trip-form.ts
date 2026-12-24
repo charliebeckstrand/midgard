@@ -150,9 +150,9 @@ export function locateStops(rows: readonly StopRow[], locate: Locator): Promise<
 /**
  * Turns the rows of the Places field into the stops the store takes: a visit
  * to a place on record, or a new place with its one visit. A place that the
- * reader gave the coordinates of has the name of the row, and no address. A
- * visit of a new trip has no score, review, or photos yet; the reader adds them
- * per visit. Mimir sets the trip of each visit.
+ * reader gave the coordinates of has the name of the row, and its coordinates as
+ * the address. A visit of a new trip has no score, review, or photos yet; the
+ * reader adds them per visit. Mimir sets the trip of each visit.
  */
 export function toTripStops(rows: readonly StopRow[]): TripStop[] {
 	return rows.flatMap((row): TripStop[] => {
