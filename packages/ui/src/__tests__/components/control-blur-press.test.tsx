@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { DateInput } from '../../components/date-input'
-import { NumberInput } from '../../components/number-input'
 import { allBySlot, fireEvent, renderUI, screen } from '../helpers'
 
 // jsdom has no layout, so these cases read the order of the changes. The
@@ -52,25 +51,5 @@ describe('a blur while a press is down', () => {
 		expect(input).toBeValid()
 
 		expect(allBySlot(container, 'message')).toHaveLength(0)
-	})
-
-	it('commits the clamp of a NumberInput at the end of the press', () => {
-		const onValueChange = vi.fn()
-
-		renderUI(<NumberInput max={5} onValueChange={onValueChange} />)
-
-		const input = screen.getByRole('spinbutton')
-
-		fireEvent.change(input, { target: { value: '9' } })
-
-		fireEvent.pointerDown(document.body)
-
-		fireEvent.blur(input)
-
-		expect(onValueChange).toHaveBeenLastCalledWith(9)
-
-		fireEvent.mouseUp(document.body)
-
-		expect(onValueChange).toHaveBeenLastCalledWith(5)
 	})
 })

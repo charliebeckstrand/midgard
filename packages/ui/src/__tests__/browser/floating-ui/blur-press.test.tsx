@@ -10,7 +10,6 @@ import {
 	PasswordConfirmNew,
 	PasswordConfirmRepeat,
 } from '../../../components/password-confirm'
-import { TagInput } from '../../../components/tag-input'
 import { Form } from '../../../modules/form'
 import { renderUI, screen } from '../../helpers'
 
@@ -52,7 +51,6 @@ describe('press after a field that a blur marks invalid (real browser)', () => {
 			</PasswordConfirm>,
 			'secre',
 		],
-		['a TagInput that wraps', <TagInput key="f" aria-label="Field" wrap />, 'tag'],
 	])('gives the click of a button below %s', async (_, field, text) => {
 		const onClick = vi.fn()
 

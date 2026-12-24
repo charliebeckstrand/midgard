@@ -15,10 +15,12 @@ function endPress() {
 	for (const run of runs) run()
 }
 
-/** A new press also ends a press that got no end. */
+/**
+ * Starts a press. A press can get no end, such as the drag of a finger that
+ * scrolls nothing. A change that still waits then waits for the end of the new
+ * press, because it moves the page under that press too.
+ */
 function startPress() {
-	endPress()
-
 	down = true
 }
 

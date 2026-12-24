@@ -25,7 +25,6 @@ describe('afterPress', () => {
 		['release', () => fireEvent.mouseUp(body)],
 		['click, when a handler prevents the pointerdown', () => fireEvent.click(body)],
 		['start of a scroll or a native drag', () => fireEvent.pointerCancel(body)],
-		['next press, when the press got no end', () => fireEvent.pointerDown(body)],
 		['next key, when the press got no end', () => fireEvent.keyDown(body)],
 	])('waits for the %s, and runs once in order', (_, end) => {
 		const runs: string[] = []
@@ -48,5 +47,21 @@ describe('afterPress', () => {
 		fireEvent.mouseUp(body)
 
 		expect(runs).toEqual(['first', 'second'])
+	})
+
+	it('waits for the end of the next press when a press got no end', () => {
+		const run = vi.fn()
+
+		fireEvent.pointerDown(body)
+
+		afterPress(run)
+
+		fireEvent.pointerDown(body)
+
+		expect(run).not.toHaveBeenCalled()
+
+		fireEvent.mouseUp(body)
+
+		expect(run).toHaveBeenCalledOnce()
 	})
 })

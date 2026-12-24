@@ -8,7 +8,6 @@ import { useFormattedInput } from '../../hooks/use-formatted-input'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useLocale } from '../../providers/locale/context'
 import type { CurrencyText } from '../../server/currency-text'
-import { afterPress } from '../../utilities/after-press'
 import { clamp } from '../../utilities/clamp'
 import { isComposing } from '../../utilities/is-composing'
 import { isWindowBlur } from '../../utilities/is-window-blur'
@@ -270,7 +269,7 @@ export function CurrencyInput({
 			onBlur={composeEventHandlers(
 				onBlur,
 				(event) => {
-					if (!isWindowBlur(event)) afterPress(commitBuffer)
+					if (!isWindowBlur(event)) commitBuffer()
 
 					setTouched()
 				},
