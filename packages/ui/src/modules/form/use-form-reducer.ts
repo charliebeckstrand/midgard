@@ -37,6 +37,8 @@ type FormReducerOptions<T extends Record<string, unknown>, O> = Pick<
 	| 'onReset'
 > &
 	Required<Pick<FormProps<T, O>, 'validateOn'>> & {
+		/** The issue of the whole form after an `onSubmit` that throws. */
+		failureMessage?: string
 		/** The control ids of the fields, which a refused submit reads to move the focus. */
 		targets?: FormFieldTargets
 	}
@@ -85,6 +87,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	onSettled,
 	onInvalidSubmit,
 	onReset,
+	failureMessage,
 	targets,
 }: FormReducerOptions<T, O>): FormReducerResult {
 	const initialValues = controlledValues ?? defaultValues
@@ -284,6 +287,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		onSubmit,
 		onSettled,
 		onInvalidSubmit,
+		failureMessage,
 		targets,
 	})
 

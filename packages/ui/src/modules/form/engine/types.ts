@@ -189,7 +189,9 @@ export type SubmitResult<T> = {
  * least one issue, are mid-flow and do not fire `onSettled`. A `{ fieldErrors }` return with no
  * issue is a success. On success, `values` are the values that `onSubmit` got,
  * not the values after a later write or reset. From a `schemaResolver` map,
- * they are the output of the schema.
+ * they are the output of the schema. A handler that throws fires it with the
+ * error, after the form sets its default issue of the whole form. Thus a call of
+ * `setFormError` from `onSettled` replaces that issue.
  */
 export type SubmitOutcome<T> = { ok: true; values: T } | { ok: false; error: Error }
 
@@ -239,8 +241,9 @@ export type FormHelpers<T> = {
  * Return nothing (or `Promise<void>`) for success. Optionally return a
  * `SubmitResult<T>`, sync or async, to surface server-side validation
  * issues without going through `helpers.setErrors`. A `SubmitResult<T>` with
- * no issue applies its clears and counts as a success. Throw or reject to
- * trigger `onSettled({ ok: false, error })`. Annotate the return as
+ * no issue applies its clears and counts as a success. Throw or reject to show
+ * the default issue of the whole form and to trigger
+ * `onSettled({ ok: false, error })`. Annotate the return as
  * `satisfies SubmitResult<T>` for autocomplete on the shape.
  */
 export type FormSubmitHandler<T, O = T> = (values: O, helpers: FormHelpers<T>) => unknown

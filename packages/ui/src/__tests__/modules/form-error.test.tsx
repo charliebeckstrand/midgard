@@ -1,4 +1,5 @@
 import { act } from '@testing-library/react'
+import { useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Field, Label } from '../../components/fieldset'
 import { Input } from '../../components/input'
@@ -39,7 +40,122 @@ async function submit(container: HTMLElement) {
 	})
 }
 
+const FAILED = 'Submitting did not complete. Try again.'
+
 describe('FormError', () => {
+	it.each([false, true])(
+		'shows the default message for a throw, with a summary: %s',
+		async (summary) => {
+			const failure = new Error('ECONNREFUSED 10.0.0.1')
+
+			const onSettled = vi.fn()
+
+			const { container } = renderLogin(
+				{ onSubmit: () => Promise.reject(failure), onSettled },
+				summary,
+			)
+
+			await submit(container)
+
+			expect(screen.getByRole('alert')).toHaveTextContent(FAILED)
+
+			expect(screen.queryByText(/ECONNREFUSED/)).toBeNull()
+
+			expect(onSettled).toHaveBeenCalledExactlyOnceWith({ ok: false, error: failure })
+		},
+	)
+
+	it('reports the error of a throw when no onSettled gets it', async () => {
+		const reportError = vi.fn()
+
+		vi.stubGlobal('reportError', reportError)
+
+		const failure = new Error('offline')
+
+		const { container } = renderLogin({ onSubmit: () => Promise.reject(failure) })
+
+		await submit(container)
+
+		expect(reportError).toHaveBeenCalledExactlyOnceWith(failure)
+	})
+
+	it('keeps an issue that the handler set before it threw', async () => {
+		const { container } = renderLogin({
+			onSubmit: (_, helpers) => {
+				helpers.setFormError('The card was declined.')
+
+				throw new Error('declined')
+			},
+			onSettled: vi.fn(),
+		})
+
+		await submit(container)
+
+		expect(screen.getByRole('alert')).toHaveTextContent('The card was declined.')
+	})
+
+	it('keeps a field issue that the handler set before it threw, and adds none', async () => {
+		const { container } = renderLogin({
+			onSubmit: (_, helpers) => {
+				helpers.setErrors({ email: 'Taken.' })
+
+				throw new Error('taken')
+			},
+			onSettled: vi.fn(),
+		})
+
+		await submit(container)
+
+		expect(screen.getByLabelText('Email')).toBeInvalid()
+
+		expect(bySlot(container, 'form-error')).toBeNull()
+	})
+
+	it('shows no message for a throw of a submit that a reset superseded', async () => {
+		const pending = deferred<void>()
+
+		const { container } = renderLogin({ onSubmit: () => pending.promise })
+
+		await submit(container)
+
+		fireEvent.reset(getSlot(container, 'form'))
+
+		await act(async () => pending.reject(new Error('late')))
+
+		expect(bySlot(container, 'form-error')).toBeNull()
+	})
+
+	it('lets onSettled replace the default message', async () => {
+		function Replace() {
+			const actions = useFormActions()
+
+			useEffect(() => {
+				replace = () => actions?.setFormError('Offline.')
+			}, [actions])
+
+			return null
+		}
+
+		let replace = () => {}
+
+		const { container } = renderUI(
+			<Form<Values>
+				defaultValues={defaults}
+				onSubmit={() => Promise.reject(new Error('x'))}
+				onSettled={() => replace()}
+			>
+				<FormError />
+				<Replace />
+			</Form>,
+		)
+
+		await submit(container)
+
+		expect(screen.getAllByRole('alert')).toHaveLength(1)
+
+		expect(screen.getByRole('alert')).toHaveTextContent('Offline.')
+	})
+
 	it('renders nothing while the form has no issue of the whole form', () => {
 		const { container } = renderLogin()
 

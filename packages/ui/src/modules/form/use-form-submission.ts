@@ -55,6 +55,8 @@ type FormSubmissionOptions<T extends Record<string, unknown>, O> = Pick<
 	countFormError: () => void
 	/** Resets the store only, and leaves an in-flight submit live. */
 	resetForm: (nextDefaults?: Record<string, unknown>) => void
+	/** The issue of the whole form after an `onSubmit` that throws. */
+	failureMessage?: string
 	/** The control ids of the fields. A refused submit focuses the first invalid control by them. */
 	targets?: FormFieldTargets
 }
@@ -64,7 +66,7 @@ type FormSubmissionResult = {
 	handleSubmit: (event: SyntheticEvent<HTMLFormElement>) => Promise<void>
 	/** Discards the in-flight submit, and clears `submitting`. */
 	supersede: () => void
-	/** How many submit attempts have failed: a refused submit, or a handler that returns or sets a field issue or an issue of the whole form. */
+	/** How many submit attempts have failed: a refused submit, a handler that throws, or a handler that returns or sets a field issue or an issue of the whole form. */
 	failures: number
 }
 
@@ -109,6 +111,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 	onSubmit,
 	onSettled,
 	onInvalidSubmit,
+	failureMessage = '',
 	targets,
 }: FormSubmissionOptions<T, O>): FormSubmissionResult {
 	const [failures, setFailures] = useState(0)
@@ -286,6 +289,17 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			const applyError = (error: unknown) => {
 				if (tokenRef.current !== token) return
 
+				// An issue that the handler set before the throw says more than the
+				// default message, so it stays.
+				if (!helperFormError && !hasFieldIssues(helperFieldErrors)) setFormError(failureMessage)
+
+				fail()
+
+				// The message does not tell the cause. With no `onSettled` to get the
+				// error, the global error handler gets it, as for a check that fails.
+				if (!onSettled) reportError(error)
+
+				// After the write, so an `onSettled` that sets its own issue wins.
 				reportSettled({ ok: false, error: toError(error) })
 			}
 
@@ -314,6 +328,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 		[
 			store,
 			onSubmit,
+			onSettled,
 			setErrors,
 			setFormError,
 			claim,
@@ -321,6 +336,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			resetForm,
 			supersede,
 			fail,
+			failureMessage,
 			reportSettled,
 			targets,
 		],

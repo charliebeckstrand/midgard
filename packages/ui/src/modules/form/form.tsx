@@ -28,6 +28,12 @@ const messages = defineMessages({
 		defaultMessage: 'Submitting',
 		description: 'Spoken while a form sends its values, after the reader submits it.',
 	},
+	submitFailed: {
+		id: 'ui.form.submitFailed',
+		defaultMessage: 'Submitting did not complete. Try again.',
+		description:
+			'The error of a form whose submit failed for a reason that the form does not know. The server can have saved the values.',
+	},
 })
 
 /**
@@ -137,8 +143,12 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  * stable `values` reference, and the form syncs to each new reference. Each
  * field subscribes to its own part of the state through an external store. A
  * keystroke thus renders only that field again, not the whole tree. A submit
- * waits for `onSubmit`. It shows a returned `{ fieldErrors }`, a returned
- * `{ formError }` (an issue of the whole form), or a thrown error. A token that only goes up tells the submit when a newer reset, an
+ * waits for `onSubmit`. It shows a returned `{ fieldErrors }` or a returned
+ * `{ formError }` (an issue of the whole form). A handler that throws gives the
+ * issue of the whole form a default message in the language of the reader, and
+ * the form never shows the text of the error. The error goes to `onSettled`, or to
+ * the global error handler when there is no `onSettled`. An issue that the handler set
+ * before the throw stays in its place. A token that only goes up tells the submit when a newer reset, an
  * unmount, or a hide by `<Activity>` superseded it. A native reset of the `<form>` does not change the
  * inputs: the form cancels it and resets its bound fields. The form acts only
  * on the submit and the reset of its own `<form>`. React sends the events of a
@@ -245,6 +255,7 @@ export function Form<T extends Record<string, unknown>, O = never>({
 		onSettled,
 		onInvalidSubmit,
 		onReset,
+		failureMessage: intl.formatMessage(messages.submitFailed),
 		targets,
 	})
 
