@@ -254,6 +254,7 @@ They tell whether a press landed in a surface that opened from inside a containe
 | `crossAxisDelta` | Cross-axis arrow delta for an orientation: the pair the main axis doesn't use. |
 | `wrap` | Wraps an index into `[0, count)`, so a step past either end lands at the other. |
 | `NavigationConfig` *(type)* | Navigation mode for `nextIndexForKey`: 2D grid when `cols` set, else single-axis along `orientation`. |
+| `writeNativeValue` | Sets the value of a native text field or range input as an edit of the reader, so React and each listener see it. |
 | `isComposing` | Whether an input method composes a key press. It accepts a React or a DOM keyboard event. |
 | `isWindowBlur` | Whether a blur comes from the window, such as a change of the browser tab, and not from a move of the focus. |
 | `isApplePlatform` | Whether a platform is Apple, where the `$mod` key of a shortcut is Command. Elsewhere it is Control. The default is the platform of the reader, and a server can give the `User-Agent` header. It is the test that tinykeys and ProseMirror use. Import it from `utilities/apple-platform`. |

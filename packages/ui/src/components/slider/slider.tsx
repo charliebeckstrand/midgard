@@ -14,26 +14,13 @@ import { k } from '../../recipes/kata/slider'
 import { clamp } from '../../utilities/clamp'
 import { invalidAttrs } from '../../utilities/invalid-attrs'
 import { pct } from '../../utilities/pct'
+import { writeNativeValue } from '../../utilities/write-native-value'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { useSliderPress } from './use-slider-press'
 
 /** A consumer pointer handler does not cancel the press, so each press keeps exactly one end. */
 const ungated = { checkForDefaultPrevented: false }
-
-/**
- * Sets the value of a native input as the browser does for a person: through
- * the native setter, which snaps a range value to its step grid and clamps it,
- * and with a bubbling `input` event when the value changes. React and each
- * listener of the form see the change.
- */
-function writeNativeValue(input: HTMLInputElement, value: string) {
-	const prev = input.value
-
-	Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value)
-
-	if (input.value !== prev) input.dispatchEvent(new Event('input', { bubbles: true }))
-}
 
 /**
  * The value that a native range input shows for `value`. The input clamps the
