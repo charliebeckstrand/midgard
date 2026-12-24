@@ -571,8 +571,12 @@ export const space = {
 		/** The gap from a control to the slot under it. */
 		control:
 			'[&>:is([data-slot=control],[data-slot=control-frame],[data-slot=field])+[data-slot]]:density-mt-[1,1.5,2,2.5,3]',
-		/** The gap from a list of controls to the slots under it. */
-		list: '[&>[data-slot=list]~[data-slot]]:density-mt-[1,1.5,2,2.5,3]',
+		/**
+		 * The gap from a list of controls to the slots under it. An empty list
+		 * takes no box, so right under a label or a label row it gives none: the
+		 * label gives the gap.
+		 */
+		list: '[&>[data-slot=list]:not(:is([data-slot=label],:has(>[data-slot=label]))+:empty)~[data-slot]]:density-mt-[1,1.5,2,2.5,3]',
 		/** The gap above a message or an alert that is not under a label or a description. */
 		message:
 			'[&>:not([data-slot=label]):not([data-slot=description])+:is([data-slot=message],[role=alert])]:density-mt-[1,1.5,2,2.5,3]',
