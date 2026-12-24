@@ -101,7 +101,7 @@ describe('the search of an election', () => {
 	})
 
 	it('names no other candidate when a postal code of the race holds the word', () => {
-		// The Senate race of Rhode Island has a third candidate `Write-in`, which holds `ri`.
+		// The Senate race of Rhode Island has a fourth candidate `Write-in`, which holds `ri`.
 		const row = searchGroups(races, 'RI')
 			.flatMap((group) => group.rows)
 			.find((found) => found.key === 'senate:ri')

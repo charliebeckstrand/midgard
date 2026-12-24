@@ -113,7 +113,8 @@ The search in the header of each level page finds each election and the states a
 A state also matches by its postal code, such as `TX`, and a district by its code, such as `LA-05` or `LA-5`.
 The search for a district in the Drawer matches the same codes.
 A state whose postal code is in the query comes first, and then the order is by the name of the state.
-A group shows at most eight rows, and its heading gives the count of all its matches when it hides some, such as "House (8 of 38)".
+A group shows at most eight rows.
+When it hides some, its heading gives the count of all its matches, such as "House (8 of 38)".
 The row of a race names its two leaders.
 When the query finds a candidate that the row does not show, the row names that candidate after the leaders, so that each row shows why it matches.
 An empty query shows no rows, so the search of an election opens on the search field alone.
