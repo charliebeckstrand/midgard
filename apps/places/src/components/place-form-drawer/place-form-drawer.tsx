@@ -27,6 +27,8 @@ export type PlaceFormDrawerProps = {
 	 * which fields show, and names the panel.
 	 */
 	target: PlaceFormTarget | null
+	/** The id of the signed-in user, which keeps the drafts of two users apart. */
+	userId: string
 	onOpenChange: (open: boolean) => void
 	/**
 	 * Writes the place, with the visit of the form in it where the target is a
@@ -81,7 +83,13 @@ function targetKey(target: PlaceFormTarget): string {
  *
  * The Trip field shows among the visit fields while the reader has a trip.
  */
-export function PlaceFormDrawer({ target, onOpenChange, onSubmit, trips }: PlaceFormDrawerProps) {
+export function PlaceFormDrawer({
+	target,
+	userId,
+	onOpenChange,
+	onSubmit,
+	trips,
+}: PlaceFormDrawerProps) {
 	// The target of the last open, so that the fields stay while the drawer
 	// slides out after a close clears the target.
 	const seed = useHeldOnClose(target, target !== null) ?? { kind: 'place', place: null }
@@ -113,6 +121,7 @@ export function PlaceFormDrawer({ target, onOpenChange, onSubmit, trips }: Place
 			// Whether today is known is in the key. A form that the address opens
 			// thus takes the day of the reader after hydration (`useToday` of ui).
 			formKey={`${targetKey(seed)}:${today === null ? 'pending' : 'known'}`}
+			draft={`${userId}:${targetKey(seed)}`}
 			defaultValues={defaultValues}
 			validate={placeValidators(trips)}
 			onSubmit={async (values) => {

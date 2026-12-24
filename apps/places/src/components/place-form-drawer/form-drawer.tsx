@@ -2,9 +2,17 @@
 
 import type { ReactNode } from 'react'
 import { Button } from 'ui/button'
-import { Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
+import {
+	Drawer,
+	DrawerBody,
+	DrawerClose,
+	DrawerFooter,
+	DrawerHeader,
+	DrawerPanel,
+	DrawerTitle,
+} from 'ui/drawer'
 import type { FormProps, SubmitResult } from 'ui/modules/form'
-import { Form, FormError } from 'ui/modules/form'
+import { Form, FormDraft, FormError, FormGuard } from 'ui/modules/form'
 import { Columns } from 'ui/structure/columns'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
@@ -43,6 +51,8 @@ export type FormDrawerProps<V extends Record<string, unknown>> = {
 	 * the fields again, so a second edit does not keep the entry of the first.
 	 */
 	formKey: string
+	/** The name of the draft that keeps the unsaved entry through a refresh. Each user and each record has its own. */
+	draft: string
 	defaultValues: V
 	validate: FormProps<V>['validate']
 	/**
@@ -58,7 +68,8 @@ export type FormDrawerProps<V extends Record<string, unknown>> = {
 /**
  * The half-height drawer that a record form sits in: the title and the
  * close, the fields in two columns from `sm`, the message of a refused write,
- * and Cancel and the submit button.
+ * and Cancel and the submit button. A close asks before it drops an entry, and
+ * a refresh keeps the entry.
  *
  * The place form and the trip form are each one of these, so the two panels
  * answer the same corner, grow the same way, and say a refused write the same
@@ -72,6 +83,7 @@ export function FormDrawer<V extends Record<string, unknown>>({
 	submit,
 	editing,
 	formKey,
+	draft,
 	defaultValues,
 	validate,
 	onSubmit,
@@ -106,7 +118,7 @@ export function FormDrawer<V extends Record<string, unknown>>({
 
 				<Form<V>
 					// The drawer unmounts its children while closed, so the form re-seeds
-					// from `defaultValues` on each open and an abandoned entry never comes
+					// from `defaultValues` on each open and a discarded entry never comes
 					// back. Keyed on the open state as well, which covers the one case the
 					// unmount misses: a reopen while the close is still animating out.
 					key={`${String(open)}:${formKey}`}
@@ -131,12 +143,16 @@ export function FormDrawer<V extends Record<string, unknown>>({
 						if (outcome.ok && open) onOpenChange(false)
 					}}
 				>
+					<FormGuard />
+
 					<DrawerBody>
 						{/* Two columns from `sm`, which is what keeps the form short enough for
 					    the panel to hold all of it: stacked, these fields run past any
 					    screen and the reader scrolls to reach the button they are aiming
 					    for. */}
 						<Columns columns={{ initial: 1, sm: 2 }} gap="xl" align="start" className="pb-6">
+							<FormDraft name={draft} className="sm:col-span-2" />
+
 							{children}
 
 							<FormError className="sm:col-span-2" />
@@ -145,9 +161,9 @@ export function FormDrawer<V extends Record<string, unknown>>({
 
 					<DrawerFooter>
 						<Flex gap="sm" justify="end" full>
-							<Button variant="plain" type="button" onClick={() => onOpenChange(false)}>
-								Cancel
-							</Button>
+							<DrawerClose>
+								<Button variant="plain">Cancel</Button>
+							</DrawerClose>
 
 							<Button type="submit" color={editing ? 'blue' : undefined}>
 								{submit}

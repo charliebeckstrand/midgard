@@ -187,7 +187,9 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  *
  * The parts of the module act on the state of the form. Put a
  * {@link FormSubmit}, a {@link FormReset}, a {@link FormError}, or a
- * {@link FormErrorSummary} anywhere inside the form.
+ * {@link FormErrorSummary} anywhere inside the form. A {@link FormGuard} asks
+ * before the reader loses unsaved edits, and a {@link FormDraft} keeps them
+ * through a refresh.
  *
  * The store holds the values of the fields. A submit gives `onSubmit` the
  * output of `validate`. For a {@link schemaResolver} map, the output is the

@@ -1,8 +1,11 @@
-import { renderHook } from '@testing-library/react'
+import { act, fireEvent, renderHook, screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
+import { useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { PanelA11yContext, usePanelA11y } from '../../primitives/panel/context'
+import type { PanelCloseCheck } from '../../primitives/panel/context'
+import { PanelA11yContext, usePanelA11y, usePanelCloseCheck } from '../../primitives/panel/context'
 import { PanelClose } from '../../primitives/panel/panel-close'
+import { PanelRoot } from '../../primitives/panel/panel-root'
 import { createPanel } from '../../primitives/panel/slots'
 import { k } from '../../recipes/kata/panel'
 import { bySlot, renderUI } from '../helpers'
@@ -116,5 +119,86 @@ describe('PanelClose', () => {
 				</PanelClose>,
 			),
 		).toThrow('A panel part must be rendered inside a Dialog, Sheet, or Drawer')
+	})
+})
+
+describe('PanelRoot close checks', () => {
+	function Check({ check }: { check: PanelCloseCheck }) {
+		const addCheck = usePanelCloseCheck()
+
+		useEffect(() => addCheck?.(check), [addCheck, check])
+
+		return null
+	}
+
+	/** Renders an open root with `checks`, clicks its close part, and gives the change handler. */
+	function closeWith(...checks: PanelCloseCheck[]) {
+		const onOpenChange = vi.fn()
+
+		const tree = (shown: PanelCloseCheck[]) => (
+			<PanelRoot open onOpenChange={onOpenChange}>
+				{shown.map((check) => (
+					<Check key={checks.indexOf(check)} check={check} />
+				))}
+				<PanelClose>
+					<button type="button">Close</button>
+				</PanelClose>
+			</PanelRoot>
+		)
+
+		const { rerender } = renderUI(tree(checks))
+
+		const close = () => fireEvent.click(screen.getByText('Close'))
+
+		close()
+
+		return { onOpenChange, close, dropChecks: () => rerender(tree([])) }
+	}
+
+	it('closes at once when each check passes', () => {
+		const { onOpenChange } = closeWith(
+			() => true,
+			() => true,
+		)
+
+		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+	})
+
+	it('stays open on a refusal, and closes after the check goes', () => {
+		const { onOpenChange, close, dropChecks } = closeWith(() => false)
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+
+		dropChecks()
+
+		close()
+
+		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+	})
+
+	it('asks the checks after a question that passes', async () => {
+		let asked = false
+
+		const answer = Promise.withResolvers<boolean>()
+
+		const first = () => {
+			if (asked) return true
+
+			asked = true
+
+			return answer.promise
+		}
+
+		const second = vi.fn(() => false)
+
+		const { onOpenChange } = closeWith(first, second)
+
+		expect(second).not.toHaveBeenCalled()
+
+		await act(async () => answer.resolve(true))
+
+		expect(second).toHaveBeenCalledOnce()
+
+		expect(onOpenChange).not.toHaveBeenCalled()
 	})
 })

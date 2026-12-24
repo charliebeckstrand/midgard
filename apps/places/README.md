@@ -45,6 +45,9 @@ The world also opens for a place that no country holds, and for one in the Unite
 Where the reader is lives in the address bar, not in React state: the view, the filter, the open place or trip, and an open form for a new place or trip.
 `src/utilities/places-url.ts` is the codec and `src/components/places-app/use-place-location.ts` binds it to the address bar, so a reload keeps the map, the Back button walks the drills, and a place is a link.
 
+The unsaved entry of a form is not in the address.
+`FormDraft` keeps it in the storage of the tab under the id of the user and of the record, so a reload fills the form in again, without its new photos.
+
 The hook writes the address with `history.pushState` and `replaceState`, not with the router.
 A router step runs the server page again, and the page reads the session, the places, the trips, and (while `flags.visitedRegions` is on) the visits from the gateway.
 Each open and each close of a place then waited on those reads.

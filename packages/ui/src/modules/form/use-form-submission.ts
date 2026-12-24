@@ -246,6 +246,8 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			if (!onSubmit) {
 				release()
 
+				store.settle(submitValues)
+
 				reportSettled({ ok: true, values: submitOutput })
 
 				return
@@ -330,6 +332,9 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 				}
 
 				if (fieldErrors) setErrors(fieldErrors)
+
+				// Before the report, because `onSettled` can close the form.
+				store.settle(submitValues)
 
 				// The outcome carries the values that `onSubmit` got, not the values
 				// after a reset or a write while the handler waited.

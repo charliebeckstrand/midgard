@@ -233,6 +233,10 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	// Resets the store only, and leaves an in-flight submit live.
 	const resetForm = useCallback(
 		(nextDefaults?: Record<string, unknown>) => {
+			// The caller gives up the edits now, and can unmount the form in the
+			// commit of this reset.
+			store.settle(store.getState().values)
+
 			// No `nextDefaults` resets to the defaults the reducer holds.
 			dispatch({ type: 'reset', defaults: nextDefaults as T | undefined })
 
@@ -240,7 +244,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 
 			reportReset()
 		},
-		[reportReset],
+		[store, reportReset],
 	)
 
 	const { handleSubmit, supersede, failures } = useFormSubmission({
