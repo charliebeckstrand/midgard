@@ -146,8 +146,8 @@ function nextCheck<T, K extends keyof T>(
 
 	if (!question || about === undefined) return undefined
 
-	// A blur or a submit asks a failed question again. A keystroke does not, so
-	// an outage gets no request for each key.
+	// A submit and the first blur of a field ask a failed question again. A
+	// keystroke does not, so an outage gets no request for each key.
 	const holds = typing || held?.result !== 'failed'
 
 	if (held && holds && sameValues(held.about, about)) return held

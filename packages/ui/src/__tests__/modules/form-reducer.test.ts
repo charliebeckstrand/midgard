@@ -196,6 +196,39 @@ describe('formReducer', () => {
 			expect(next.checks.age).toBe(age)
 		})
 
+		it('opens a failed check again on the first blur, and not on a change of another field', () => {
+			const name = makeCheck('', 'failed')
+
+			const prior: FormState<Values> = {
+				...initialState(),
+				errors: { name: undefined },
+				checks: { name },
+			}
+
+			const changed = formReducer(prior, {
+				type: 'set-value',
+				name: 'age',
+				value: 30,
+				validate: undefined,
+				questions: { name: questions.name },
+				validateOn: 'change',
+			})
+
+			expect(changed.checks.name).toBe(name)
+
+			const touched = formReducer(prior, {
+				type: 'set-touched',
+				names: ['name'],
+				validate: undefined,
+				questions,
+				validateOn: 'change',
+			})
+
+			expect(touched.checks.name).toMatchObject({ about: '', wait: 0 })
+
+			expect(touched.checks.name?.result).toBeUndefined()
+		})
+
 		it('opens no check for another field whose issue is external', () => {
 			const prior: FormState<Values> = {
 				...initialState(),

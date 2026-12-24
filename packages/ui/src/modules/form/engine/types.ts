@@ -69,7 +69,7 @@ export type FieldCheck = {
 	result?: CheckResult | undefined
 }
 
-/** The issues that the server gave, or `'failed'` for a check with no answer. A blur or a submit asks a failed check again. @internal */
+/** The issues that the server gave, or `'failed'` for a check with no answer. A submit and the first blur of the field ask a failed question again. @internal */
 export type CheckResult = { issues: string[] | undefined } | 'failed'
 
 /** A check that ended, with its result. @internal */
