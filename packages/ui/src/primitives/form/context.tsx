@@ -608,6 +608,26 @@ export function useFormFieldTargets(): Readonly<Record<string, FormFieldTarget>>
 }
 
 /**
+ * The issue that the control of a field shows itself, because it cannot read
+ * its text. A form-bound `Message` does not repeat it.
+ *
+ * @internal
+ */
+export function useFormFieldShownIssue(name: string | undefined): string | undefined {
+	const targets = useFormFieldTargetsContext()
+
+	return useSyncExternalStore(
+		targets?.subscribe ?? noopSubscribe,
+		() => {
+			const refusal = name === undefined ? undefined : targets?.getRefusals()[name]
+
+			return refusal?.shown ? refusal.issue : undefined
+		},
+		() => undefined,
+	)
+}
+
+/**
  * Marks a `FormErrorSummary` as mounted in the enclosing form, for the life of
  * the component. The form then leaves the focus to the summary after a refused
  * submit.

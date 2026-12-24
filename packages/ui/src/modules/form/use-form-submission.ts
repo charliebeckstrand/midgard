@@ -12,6 +12,7 @@ import {
 	hasFieldIssues,
 	invalidFields,
 	isRefused,
+	refuseUnread,
 	settleSubmit,
 	toError,
 	validateSubmit,
@@ -416,9 +417,9 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 				submitValues,
 			)
 
-			const { errors, formError } = validation
+			const { errors, formError } = refuseUnread(validation, targets?.getRefusals())
 
-			const write: FormAction<T> = { type: 'submit-validate', ...validation }
+			const write: FormAction<T> = { type: 'submit-validate', ...validation, formError }
 
 			if (isRefused(errors, formError)) {
 				refuse(errors, formError, write)
