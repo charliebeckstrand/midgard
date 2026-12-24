@@ -4,7 +4,7 @@ import type { ReactElement } from 'react'
 import { createElement as h } from 'react'
 import { Input } from 'ui/input'
 import { UIProvider } from 'ui/providers/ui'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FormDrawerProps } from '../../components/place-form-drawer/form-drawer'
 import { FormDrawer } from '../../components/place-form-drawer/form-drawer'
 
@@ -13,7 +13,8 @@ type Values = { name: string }
 /** Renders in the provider that holds the question of the drawer. */
 const render = (ui: ReactElement) => renderBare(ui, { wrapper: UIProvider })
 
-afterEach(() => {
+// Not after each test, because the unmount of the cleanup writes a draft.
+beforeEach(() => {
 	sessionStorage.clear()
 })
 

@@ -161,7 +161,14 @@ describe('createFormStore', () => {
 
 		expect(listener).toHaveBeenCalledOnce()
 
+		const saved = store.getState().values
+
 		publish({ ...makeState({ name: 'Joan' }), dirty: true })
+
+		expect(store.isUnsaved()).toBe(true)
+
+		// A submit that ends after a later edit names the values that it saved.
+		store.settle(saved)
 
 		expect(store.isUnsaved()).toBe(true)
 	})

@@ -9,6 +9,7 @@ import { PanelRoot } from '../../primitives/panel/panel-root'
 import { createPanel } from '../../primitives/panel/slots'
 import { k } from '../../recipes/kata/panel'
 import { bySlot, renderUI } from '../helpers'
+import { deferred } from '../helpers/deferred'
 
 describe('createPanel', () => {
 	const { Title, Description, Header, Body, Footer, Content } = createPanel('dialog', k())
@@ -179,7 +180,7 @@ describe('PanelRoot close checks', () => {
 	it('asks the checks after a question that passes', async () => {
 		let asked = false
 
-		const answer = Promise.withResolvers<boolean>()
+		const answer = deferred<boolean>()
 
 		const first = () => {
 			if (asked) return true

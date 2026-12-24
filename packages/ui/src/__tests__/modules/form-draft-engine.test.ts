@@ -27,7 +27,7 @@ describe('encodeDraft', () => {
 	})
 
 	it('gives back a record whose own keys look like a tag', () => {
-		const values = { price: { $date: 1 }, other: { $undefined: { $object: 2 } } }
+		const values = { price: { $date: 1, label: 'a' }, other: { $undefined: { $object: 2 } } }
 
 		expect(roundTrip(values)).toStrictEqual(values)
 	})

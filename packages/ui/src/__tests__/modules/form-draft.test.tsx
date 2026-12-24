@@ -36,12 +36,13 @@ const pause = (ms: number) => act(() => vi.advanceTimersByTime(ms))
 
 beforeEach(() => {
 	vi.useFakeTimers()
+
+	// Not after each test, because the unmount of the cleanup writes a draft.
+	sessionStorage.clear()
 })
 
 afterEach(() => {
 	vi.useRealTimers()
-
-	sessionStorage.clear()
 })
 
 describe('FormDraft', () => {
@@ -192,6 +193,74 @@ describe('FormDraft', () => {
 		pause(300)
 
 		expect(stored()).toEqual({ name: 'Cafe 2' })
+	})
+
+	it('puts back the draft of a new name, and deletes it after a reset', () => {
+		const form = (name: string) => (
+			<Form<Values> defaultValues={{ name: '' }}>
+				<FormDraft name={name} />
+				<Input name="name" aria-label="Name" />
+				<FormReset>Reset</FormReset>
+			</Form>
+		)
+
+		const { rerender } = renderUI(form('place:old'))
+
+		type('Name', 'Cafe')
+
+		sessionStorage.setItem(KEY, '{"name":"Bar"}')
+
+		rerender(form('place:new'))
+
+		expect(field('Name').value).toBe('Bar')
+
+		fireEvent.click(screen.getByText('Reset'))
+
+		expect(stored()).toBeNull()
+	})
+
+	it('does not put back a field that the draft now omits', () => {
+		sessionStorage.setItem(KEY, '{"name":"Cafe","city":"Rome"}')
+
+		renderDraft({}, { omit: ['city'] })
+
+		expect(field('Name').value).toBe('Cafe')
+
+		expect(field('City').value).toBe('Oslo')
+	})
+
+	it('announces the restored edits', () => {
+		sessionStorage.setItem(KEY, '{"name":"Cafe"}')
+
+		renderDraft()
+
+		pause(1000)
+
+		expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
+			'Your unsaved changes are restored.',
+		)
+	})
+
+	it('says nothing when the record already holds the edits of the draft', () => {
+		sessionStorage.setItem(KEY, '{"name":"Cafe"}')
+
+		const { container } = renderDraft({ defaultValues: { name: 'Cafe', city: 'Oslo' } })
+
+		pause(1000)
+
+		expect(bySlot(container, 'form-draft')).toBeNull()
+
+		expect(document.body).not.toHaveTextContent('Your unsaved changes are restored.')
+	})
+
+	it('takes the layout props of the caller', () => {
+		sessionStorage.setItem(KEY, '{"name":"Cafe"}')
+
+		const { container } = renderDraft({}, { className: 'mt-4', id: 'draft' })
+
+		expect(getSlot(container, 'form-draft')).toHaveAttribute('id', 'draft')
+
+		expect(getSlot(container, 'form-draft')).toHaveClass('mt-4')
 	})
 
 	it('does not show the line again for a new edit after a save', async () => {
