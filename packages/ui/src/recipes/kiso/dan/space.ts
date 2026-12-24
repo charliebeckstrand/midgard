@@ -566,16 +566,17 @@ export const space = {
 			/** The gap from a label row (a child that holds the label) to the control under it. */
 			row: '[&>:has(>[data-slot=label]):has(+*:not([data-slot=description]))]:density-mb-[0.5,0.75,1,1.25,1.5]',
 		},
-		/** The gap from a description to the slot under it. */
-		description: '[&>[data-slot=description]+[data-slot]]:density-mt-[0.5,0.75,1,1.25,1.5]',
-		/** The gap from a control to the slot under it. */
+		/** The gap from a description to the slot under it, past an empty list. */
+		description:
+			'[&>:is([data-slot=description],[data-slot=description]+[data-slot=list]:empty)+[data-slot]]:density-mt-[0.5,0.75,1,1.25,1.5]',
+		/** The gap from a control to the slot under it, past an empty list. */
 		control:
-			'[&>:is([data-slot=control],[data-slot=control-frame],[data-slot=field])+[data-slot]]:density-mt-[1,1.5,2,2.5,3]',
-		/** The gap from a list of controls to the slots under it. An empty list takes no box, so it gives no gap. */
+			'[&>:is([data-slot=control],[data-slot=control-frame],[data-slot=field],:is([data-slot=control],[data-slot=control-frame],[data-slot=field])+[data-slot=list]:empty)+[data-slot]]:density-mt-[1,1.5,2,2.5,3]',
+		/** The gap from a list of controls to the slots under it. An empty list takes no box, so it gives none. */
 		list: '[&>[data-slot=list]:not(:empty)~[data-slot]]:density-mt-[1,1.5,2,2.5,3]',
-		/** The gap above a message or an alert that is not under a label or a description. */
+		/** The gap above a message or an alert that is not under a label or a description, past an empty list. */
 		message:
-			'[&>:not([data-slot=label]):not([data-slot=description])+:is([data-slot=message],[role=alert])]:density-mt-[1,1.5,2,2.5,3]',
+			'[&>:not([data-slot=label]):not([data-slot=description]):not(:is([data-slot=label],[data-slot=description])+[data-slot=list]:empty)+:is([data-slot=message],[role=alert])]:density-mt-[1,1.5,2,2.5,3]',
 	},
 	fieldset: {
 		/** The gap from a legend to the slot under it. */

@@ -33,6 +33,8 @@ export const field = [
 	// a single control takes to the slots under it. The rule names the later
 	// slots with `~`, not `+`, because a reorderable list puts the hidden live
 	// region and instructions of its drag behind the `<ul>`, and they have no slot.
+	// An empty list takes no box, and a margin on it does nothing. Thus this rule
+	// skips it, and each other rule gives its gap to the slot after it.
 	space.field.list,
 	// Gap from a control to the message or the alert under it, named by the
 	// message or the alert rather than by what precedes it. The rules above name
