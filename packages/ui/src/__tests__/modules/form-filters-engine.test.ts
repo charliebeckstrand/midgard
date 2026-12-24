@@ -99,6 +99,8 @@ describe('filtersFormState', () => {
 		expect(second.errors).toBe(first.errors)
 
 		expect(second.touchedFields).toBe(first.touchedFields)
+
+		expect(second.rowKeys).toBe(first.rowKeys)
 	})
 })
 
