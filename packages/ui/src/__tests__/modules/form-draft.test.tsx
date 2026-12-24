@@ -1,11 +1,12 @@
 import { act } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, vi } from 'vitest'
 import { CreditCardInputCvv } from '../../components/credit-card-input'
 import { Input } from '../../components/input'
 import { PasswordInput } from '../../components/password-input'
 import type { FormDraftProps, FormProps } from '../../modules/form'
 import { Form, FormDraft, FormReset } from '../../modules/form'
 import { bySlot, fireEvent, getSlot, renderUI, screen } from '../helpers'
+import { it } from '../helpers/fake-clock'
 
 type Values = Record<string, unknown>
 
@@ -32,34 +33,26 @@ const type = (label: string, value: string) =>
 
 const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label)
 
-const pause = (ms: number) => act(() => vi.advanceTimersByTime(ms))
-
 beforeEach(() => {
-	vi.useFakeTimers()
-
 	// Not after each test, because the unmount of the cleanup writes a draft.
 	sessionStorage.clear()
 })
 
-afterEach(() => {
-	vi.useRealTimers()
-})
-
 describe('FormDraft', () => {
-	it('stores the changed fields after a pause in the edits', () => {
+	it('stores the changed fields after a pause in the edits', async ({ clock }) => {
 		renderDraft()
 
 		type('Name', 'Ca')
 
-		pause(200)
+		await clock.advance(200)
 
 		type('Name', 'Cafe')
 
-		pause(200)
+		await clock.advance(200)
 
 		expect(stored()).toBeNull()
 
-		pause(100)
+		await clock.advance(100)
 
 		expect(stored()).toEqual({ name: 'Cafe' })
 	})
@@ -144,7 +137,7 @@ describe('FormDraft', () => {
 		expect(stored()).toBeNull()
 	})
 
-	it('deletes the draft when a submit saves, also when the form then closes', async () => {
+	it('deletes the draft when a submit saves, also when the form then closes', async ({ clock }) => {
 		let close = () => {}
 
 		const { unmount } = renderDraft({ onSubmit: () => {}, onSettled: () => close() })
@@ -153,7 +146,7 @@ describe('FormDraft', () => {
 
 		type('Name', 'Cafe')
 
-		pause(300)
+		await clock.advance(300)
 
 		await act(async () => {
 			fireEvent.submit(getSlot(document.body, 'form'))
@@ -162,7 +155,9 @@ describe('FormDraft', () => {
 		expect(stored()).toBeNull()
 	})
 
-	it('keeps the draft when a submit fails, and starts a new one after a save', async () => {
+	it('keeps the draft when a submit fails, and starts a new one after a save', async ({
+		clock,
+	}) => {
 		let fails = true
 
 		const { container } = renderDraft({
@@ -176,7 +171,7 @@ describe('FormDraft', () => {
 
 		type('Name', 'Cafe')
 
-		pause(300)
+		await clock.advance(300)
 
 		await submit()
 
@@ -190,7 +185,7 @@ describe('FormDraft', () => {
 
 		type('Name', 'Cafe 2')
 
-		pause(300)
+		await clock.advance(300)
 
 		expect(stored()).toEqual({ name: 'Cafe 2' })
 	})
@@ -229,24 +224,24 @@ describe('FormDraft', () => {
 		expect(field('City').value).toBe('Oslo')
 	})
 
-	it('announces the restored edits', () => {
+	it('announces the restored edits', async ({ clock }) => {
 		sessionStorage.setItem(KEY, '{"name":"Cafe"}')
 
 		renderDraft()
 
-		pause(1000)
+		await clock.advance(1000)
 
 		expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
 			'Your unsaved changes are restored.',
 		)
 	})
 
-	it('says nothing when the record already holds the edits of the draft', () => {
+	it('says nothing when the record already holds the edits of the draft', async ({ clock }) => {
 		sessionStorage.setItem(KEY, '{"name":"Cafe"}')
 
 		const { container } = renderDraft({ defaultValues: { name: 'Cafe', city: 'Oslo' } })
 
-		pause(1000)
+		await clock.advance(1000)
 
 		expect(bySlot(container, 'form-draft')).toBeNull()
 
@@ -277,19 +272,19 @@ describe('FormDraft', () => {
 		expect(bySlot(container, 'form-draft')).toBeNull()
 	})
 
-	it('deletes the draft when the reader puts the default back', () => {
+	it('deletes the draft when the reader puts the default back', async ({ clock }) => {
 		renderDraft()
 
 		type('Name', 'Cafe')
 
-		pause(300)
+		await clock.advance(300)
 
 		type('Name', '')
 
 		expect(stored()).toBeNull()
 	})
 
-	it('never stores a password, a card field, or an omitted field', () => {
+	it('never stores a password, a card field, or an omitted field', async ({ clock }) => {
 		renderDraft({}, { omit: ['city'] })
 
 		type('Name', 'Cafe')
@@ -302,12 +297,12 @@ describe('FormDraft', () => {
 
 		type('Code', '123')
 
-		pause(300)
+		await clock.advance(300)
 
 		expect(stored()).toEqual({ name: 'Cafe' })
 	})
 
-	it('works with no draft when the storage throws', () => {
+	it('works with no draft when the storage throws', async ({ clock }) => {
 		vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
 			throw new Error('blocked')
 		})
@@ -320,7 +315,7 @@ describe('FormDraft', () => {
 
 		type('Name', 'Cafe')
 
-		pause(300)
+		await clock.advance(300)
 
 		expect(field('Name').value).toBe('Cafe')
 	})

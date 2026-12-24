@@ -12,7 +12,6 @@ import {
 import { Field, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import { Form, FormGuard, FormSubmit } from 'ui/modules/form'
-import { Flex } from 'ui/structure/flex'
 
 export default function Guard() {
 	return (
@@ -33,14 +32,12 @@ export default function Guard() {
 						</Field>
 					</DrawerBody>
 					<DrawerFooter>
-						<Flex gap="sm" justify="end" full>
-							<DrawerClose>
-								<Button type="button" variant="plain">
-									Cancel
-								</Button>
-							</DrawerClose>
-							<FormSubmit>Save</FormSubmit>
-						</Flex>
+						<DrawerClose>
+							<Button type="button" variant="plain">
+								Cancel
+							</Button>
+						</DrawerClose>
+						<FormSubmit>Save</FormSubmit>
 					</DrawerFooter>
 				</Form>
 			</DrawerPanel>

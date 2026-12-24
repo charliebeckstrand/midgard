@@ -1,12 +1,13 @@
 'use client'
 
 import { useCallback, useEffect } from 'react'
-import { useConfirm } from '../../components/confirm'
+import { useConfirm } from '../../components/confirm/use-confirm'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useFormStoreHandle, useFormUnsaved } from '../../primitives/form/context'
 import { useIntl } from '../../primitives/intl/context'
 import { usePanelCloseCheck } from '../../primitives/panel/context'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
+import { isPrimaryPress } from '../../utilities/primary-press'
 import { formMessages } from './form-messages'
 
 /**
@@ -15,7 +16,7 @@ import { formMessages } from './form-messages'
  * page can hold the form there.
  */
 function leavingLink(event: MouseEvent): HTMLAnchorElement | null {
-	if (event.button !== 0 || hasBrowserModifier(event) || event.shiftKey) return null
+	if (!isPrimaryPress(event) || hasBrowserModifier(event) || event.shiftKey) return null
 
 	const link =
 		event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null
