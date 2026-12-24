@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
 import { Checkbox } from '../../components/checkbox'
@@ -21,6 +22,7 @@ import {
 	FormFiltersSuffix,
 	useFormFilters,
 } from '../../modules/form'
+import { useFormFiltersRegions } from '../../modules/form/form-filters/context'
 import { useFormActions, useFormResets } from '../../primitives/form/context'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import {
@@ -570,6 +572,31 @@ describe('FormFiltersClear', () => {
 		expect(bySlot(container, 'form-filters-clear')).toBeNull()
 	})
 
+	it('moves the focus when the caller commits the clear at once', async () => {
+		renderUI(
+			<FormFilters aria-label="Filters" onClear={() => flushSync(() => {})}>
+				<FormFiltersField name="name">
+					<Input aria-label="Name" />
+				</FormFiltersField>
+				<FormFiltersClear>Clear</FormFiltersClear>
+			</FormFilters>,
+		)
+
+		const user = setupUser()
+
+		const input = screen.getByRole('textbox', { name: 'Name' })
+
+		await user.type(input, 'a')
+
+		await user.tab()
+
+		await user.keyboard('{Enter}')
+
+		expect(screen.queryByText('Clear')).not.toBeInTheDocument()
+
+		expect(input).toHaveFocus()
+	})
+
 	it('moves the focus to the first control after a clear from the keyboard', async () => {
 		renderUI(
 			<FormFilters aria-label="Filters" defaultValue={{ name: 'hello' }} value={{ name: 'hi' }}>
@@ -873,6 +900,35 @@ describe('FormFilters context', () => {
 		rerender(<FormFilters aria-label="Open orders">{children}</FormFilters>)
 
 		expect(renders).toHaveBeenCalledOnce()
+	})
+
+	it('gives a new layout and a new name to the regions', () => {
+		function Probe() {
+			const { rail, name } = useFormFiltersRegions()
+
+			return <output>{`${rail ? 'rail' : 'stack'}, ${name.label}`}</output>
+		}
+
+		// Created once, so the probe follows the context and not its parent.
+		const children = <Probe />
+
+		const { rerender } = renderUI(<FormFilters aria-label="Orders">{children}</FormFilters>)
+
+		rerender(
+			<FormFilters aria-label="Orders" layout="rail">
+				{children}
+			</FormFilters>,
+		)
+
+		expect(screen.getByRole('status')).toHaveTextContent('rail, Orders')
+
+		rerender(
+			<FormFilters aria-label="Open orders" layout="rail">
+				{children}
+			</FormFilters>,
+		)
+
+		expect(screen.getByRole('status')).toHaveTextContent('rail, Open orders')
 	})
 })
 

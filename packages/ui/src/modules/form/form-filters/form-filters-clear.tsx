@@ -84,11 +84,12 @@ export function FormFiltersClear({
 
 		const focused = trigger.contains(document.activeElement)
 
+		// Read before the clear, which can remove the trigger at once.
+		const bar = trigger.closest<HTMLElement>('[data-slot="form-filters"]')
+
 		clear()
 
 		if (!focused) return
-
-		const bar = trigger.closest<HTMLElement>('[data-slot="form-filters"]')
 
 		// A click from the keyboard has no press count. A pointer press moves the
 		// focus to the bar, which opens no keyboard.
