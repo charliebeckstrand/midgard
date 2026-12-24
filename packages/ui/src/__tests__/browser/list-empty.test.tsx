@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { Field, Label } from '../../components/fieldset'
 import { Input } from '../../components/input'
 import { List, ListItem } from '../../components/list'
+import { Flex } from '../../structure/flex'
 import { Stack } from '../../structure/stack'
 import { renderUI, screen } from '../helpers'
 
@@ -35,7 +36,6 @@ describe('List with no items (real browser)', () => {
 	/** A Field with an empty list between `above` and a button. */
 	const field = (above: ReactNode, list: ReactNode) => (
 		<Field data-testid="field">
-			<Label as="span">Places</Label>
 			{above}
 			{list}
 			<button type="button" data-slot="button">
@@ -44,19 +44,29 @@ describe('List with no items (real browser)', () => {
 		</Field>
 	)
 
+	const label = <Label as="span">Places</Label>
+
+	const labelRow = (
+		<Flex>
+			{label}
+			<button type="button">Help</button>
+		</Flex>
+	)
+
 	const height = () => screen.getByTestId('field').getBoundingClientRect().height
 
 	it.each([
-		['read-only', undefined],
-		['reorderable', () => {}],
-	])('adds no gap under the label of a Field when %s', (_, onReorder) => {
-		const { rerender } = renderUI(field(null, null))
+		['a label', 'read-only', label, undefined],
+		['a label', 'reorderable', label, () => {}],
+		['a label row', 'read-only', labelRow, undefined],
+	])('adds no gap under %s of a Field when %s', (_label, _kind, above, onReorder) => {
+		const { rerender } = renderUI(field(above, null))
 
 		const without = height()
 
 		rerender(
 			field(
-				null,
+				above,
 				<List items={[] as string[]} getKey={(item) => item} onReorder={onReorder}>
 					{(item) => <ListItem>{item}</ListItem>}
 				</List>,
@@ -68,7 +78,12 @@ describe('List with no items (real browser)', () => {
 
 	// The gap of the control goes to the list, which takes no box.
 	it('keeps the gap under a control of a Field', () => {
-		const input = <Input aria-label="Search" />
+		const input = (
+			<>
+				{label}
+				<Input aria-label="Search" />
+			</>
+		)
 
 		const { rerender } = renderUI(field(input, null))
 
