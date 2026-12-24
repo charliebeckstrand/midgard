@@ -13,7 +13,7 @@ export type FormResetProps = Omit<ButtonProps & { href?: never }, 'href' | 'type
 
 /**
  * The reset button of a `Form`. It sets each field back to its default value,
- * or to the value that the last submit saved, and clears the errors and the touched marks.
+ * or to the value that the last submit saved. It also clears the errors and the touched marks.
  *
  * @remarks
  * While each field holds that value and the form has no issue, a reset

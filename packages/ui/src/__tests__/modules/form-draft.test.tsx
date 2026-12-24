@@ -1,12 +1,12 @@
 import { act } from '@testing-library/react'
-import { Fragment } from 'react'
+import { Activity, Fragment } from 'react'
 import { beforeEach, describe, expect, vi } from 'vitest'
 import { CreditCardInputCvv } from '../../components/credit-card-input'
 import { DateInput } from '../../components/date-input'
 import { Input } from '../../components/input'
 import { PasswordInput } from '../../components/password-input'
 import type { FormDraftProps, FormProps } from '../../modules/form'
-import { Form, FormDraft, FormReset, useFormList } from '../../modules/form'
+import { Form, FormDraft, FormReset, useFormActions, useFormList } from '../../modules/form'
 import { deferred, fireEvent, getSlot, renderUI, screen } from '../helpers'
 import { it } from '../helpers/fake-clock'
 
@@ -389,6 +389,52 @@ describe('FormDraft', () => {
 		await clock.advance(300)
 
 		expect(stored().day).toEqual({ $undefined: true })
+	})
+
+	it('holds a value that another part writes over the text of a hidden date', async ({ clock }) => {
+		const next = new Date(2026, 5, 1)
+
+		function Actions() {
+			const actions = useFormActions()
+
+			return (
+				<>
+					<button type="button" onClick={() => actions?.setValue('day', next)}>
+						Set
+					</button>
+					<button type="button" onClick={() => actions?.setValue('stops', [])}>
+						Empty
+					</button>
+				</>
+			)
+		}
+
+		const form = (mode: 'visible' | 'hidden') => (
+			<Form<Values> defaultValues={{ day: undefined, stops: [{ day: undefined }] }}>
+				<FormDraft name="place:new" />
+				<Actions />
+				<Activity mode={mode}>
+					<DateInput name="day" aria-label="Day" />
+					<DateInput name="stops.0.day" aria-label="Day 0" />
+				</Activity>
+			</Form>
+		)
+
+		const { rerender } = renderUI(form('visible'))
+
+		await act(async () => type('Day', '05/0'))
+
+		await act(async () => type('Day 0', '05/0'))
+
+		await act(async () => rerender(form('hidden')))
+
+		fireEvent.click(screen.getByText('Set'))
+
+		fireEvent.click(screen.getByText('Empty'))
+
+		await clock.advance(300)
+
+		expect(stored()).toEqual({ day: { $date: next.getTime() }, stops: [] })
 	})
 
 	it('never stores a list with a password in a row', () => {

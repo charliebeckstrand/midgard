@@ -54,6 +54,13 @@ export function seedRows(
 	return { rows, nextRow: next }
 }
 
+/** Whether `name` is not the path of a field in an absent row. @internal */
+export function hasRow(values: Record<string, unknown>, name: string): boolean {
+	const path = parseFormPath(values, name)
+
+	return !path || path.index < readRows(values, path).length
+}
+
 /**
  * Gives `values` with `value` at the field `name`. The caller makes sure that
  * the row of a path is there.

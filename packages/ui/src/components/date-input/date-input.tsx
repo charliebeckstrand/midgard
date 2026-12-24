@@ -283,8 +283,10 @@ export function DateInput({
 	useFormUnreadText(
 		useMemo(
 			() =>
-				unread && fieldName && !control.disabled ? { name: fieldName, last: lastDate } : undefined,
-			[unread, fieldName, control.disabled, lastDate],
+				unread && fieldName && !control.disabled
+					? { name: fieldName, text, last: lastDate }
+					: undefined,
+			[unread, fieldName, control.disabled, text, lastDate],
 		),
 	)
 

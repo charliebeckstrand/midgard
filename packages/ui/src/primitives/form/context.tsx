@@ -22,7 +22,7 @@ export type FormStateValue = {
 	values: Record<string, unknown>
 	errors: Record<string, string[] | undefined>
 	touchedFields: Record<string, boolean>
-	/** The fields whose value differs from its default. A field in a row compares to the first value of its row. A clean field has no entry. */
+	/** The fields whose value differs from its default. A field in a row compares to the start value of its row. A clean field has no entry. */
 	dirtyFields: Record<string, boolean>
 	/** The fields that wait for an answer from the server. */
 	validatingFields: Record<string, boolean>
@@ -99,6 +99,8 @@ export type FormActions = {
 export type FormUnreadText = {
 	/** The name of the field. */
 	name: string
+	/** The text. A new text is a new edit, also when the reader discarded the last one. */
+	text: string
 	/** The value that the field had before the text. */
 	last: unknown
 }

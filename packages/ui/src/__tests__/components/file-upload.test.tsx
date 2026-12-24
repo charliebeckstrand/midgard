@@ -1448,9 +1448,12 @@ describe('FileUpload value binding', () => {
 			expect.anything(),
 		)
 
+		selectFiles(container, [new File(['x'], 'other.pdf')])
+
 		fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
 
-		expect(display(container)).toHaveTextContent('Select a file')
+		// The reset goes back to the files that the submit saved.
+		expect(display(container)).toHaveTextContent('resume.pdf')
 	})
 
 	it('marks the field invalid from a bound Form error', async () => {

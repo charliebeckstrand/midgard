@@ -1,4 +1,5 @@
 import { act } from '@testing-library/react'
+import { Activity } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Input } from '../../components/input'
 import type { FormProps } from '../../modules/form'
@@ -193,6 +194,62 @@ describe('FormReset', () => {
 		expect(input).toHaveValue('')
 
 		expect(screen.getByText('Reset').closest('button')).toHaveAttribute('aria-disabled', 'true')
+	})
+
+	it('goes back to the first values when onSettled resets the form', async () => {
+		const { container } = renderUI(
+			<Form<{ name: string }>
+				defaultValues={{ name: '' }}
+				onSettled={() => (getSlot(document.body, 'form') as HTMLFormElement).reset()}
+			>
+				<Input name="name" aria-label="Name" />
+			</Form>,
+		)
+
+		const input = screen.getByLabelText('Name')
+
+		fireEvent.change(input, { target: { value: 'B' } })
+
+		await act(async () => {
+			fireEvent.submit(getSlot(container, 'form'))
+		})
+
+		expect(input).toHaveValue('')
+	})
+
+	it('goes back to the values that a submit saved while the form was hidden', async () => {
+		const save = deferred<void>()
+
+		const form = (mode: 'visible' | 'hidden') => (
+			<Activity mode={mode}>
+				<Form<{ name: string }> defaultValues={{ name: 'A' }} onSubmit={() => save.promise}>
+					<Input name="name" aria-label="Name" />
+					<FormReset>Reset</FormReset>
+				</Form>
+			</Activity>
+		)
+
+		const { container, rerender } = renderUI(form('visible'))
+
+		const input = screen.getByLabelText('Name')
+
+		fireEvent.change(input, { target: { value: 'B' } })
+
+		await act(async () => {
+			fireEvent.submit(getSlot(container, 'form'))
+		})
+
+		rerender(form('hidden'))
+
+		await act(async () => save.resolve())
+
+		rerender(form('visible'))
+
+		fireEvent.change(input, { target: { value: 'C' } })
+
+		fireEvent.click(screen.getByText('Reset'))
+
+		expect(input).toHaveValue('B')
 	})
 
 	it('is aria-disabled while a submit runs, and does not reset the form', async () => {

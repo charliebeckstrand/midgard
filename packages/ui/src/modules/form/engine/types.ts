@@ -165,7 +165,7 @@ export type FormState<T> = {
 	errors: Errors
 	touched: Touched
 	external: Record<string, true>
-	/** The fields whose value differs from its default. A field in a row compares to the first value of its row. */
+	/** The fields whose value differs from its default. A field in a row compares to the start value of its row. */
 	dirty: Record<string, true>
 	/** The {@link FieldCheck} of each field that has a question, open or with its result. */
 	checks: Record<string, FieldCheck>
@@ -193,7 +193,7 @@ export type FormState<T> = {
 export type FormRow = {
 	/** The identity of the row, which stays when the row moves. */
 	key: string
-	/** The first value of the row. A field of the row is dirty when it differs from it. */
+	/** The value of the row when it came in, or at the last save. A field of the row is dirty when it differs from it. */
 	start: unknown
 }
 
@@ -270,10 +270,10 @@ export type SubmitResult<T> = {
 	/** An issue of the whole form, which is about no one field. */
 	formError?: string
 	/**
-	 * Give `false` when the handler did not save the values and the form has no
-	 * issue to show, such as after the reader answers a question with "Keep
-	 * editing". The attempt then ends with no outcome: `onSettled` does not fire,
-	 * and the edits stay unsaved.
+	 * Give `false` when the handler did not save the values and has no issue to
+	 * show. An example is a reader who answers a question with "Keep editing". The
+	 * attempt then ends with no outcome: `onSettled` does not fire, and the edits
+	 * stay unsaved.
 	 */
 	saved?: false
 }

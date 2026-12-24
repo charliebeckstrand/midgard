@@ -183,6 +183,25 @@ describe('FormGuard with text that a control cannot read', () => {
 		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
 	})
 
+	it('asks again for a new text after a discard that kept the form', async () => {
+		// The parent keeps the panel open.
+		renderDialog({ children: <DateInput name="day" aria-label="Day" /> })
+
+		await typeDate('05/0')
+
+		fireEvent.click(screen.getByText('Cancel'))
+
+		await answer('Discard')
+
+		await waitFor(() => expect(screen.queryByText(TITLE)).not.toBeInTheDocument())
+
+		await typeDate('05/01')
+
+		fireEvent.click(screen.getByText('Cancel'))
+
+		expect(await screen.findByText(TITLE)).toBeInTheDocument()
+	})
+
 	it.each(['the reader deletes it', 'the field goes'])('does not ask after %s', async (end) => {
 		const onOpenChange = vi.fn()
 
