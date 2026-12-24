@@ -1,5 +1,6 @@
 import { act } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { Activity } from 'react'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { DateInput } from '../../components/date-input'
 import { Dialog, DialogClose, DialogPanel, DialogTitle } from '../../components/dialog'
@@ -181,6 +182,47 @@ describe('FormGuard with text that a control cannot read', () => {
 		await answer('Discard')
 
 		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+	})
+
+	it('holds a text that came after a submit that ends late', async () => {
+		const save = deferred<void>()
+
+		const form = (mode: 'visible' | 'hidden') => (
+			<UIProvider>
+				<Activity mode={mode}>
+					<GuardedForm onSubmit={() => save.promise}>
+						<DateInput name="day" aria-label="Day" />
+					</GuardedForm>
+				</Activity>
+			</UIProvider>
+		)
+
+		const { rerender } = renderUI(form('visible'))
+
+		edit('B')
+
+		await act(async () => {
+			fireEvent.submit(getSlot(document.body, 'form'))
+		})
+
+		// The hide supersedes the submit, and the reader edits again.
+		rerender(form('hidden'))
+
+		rerender(form('visible'))
+
+		edit('C')
+
+		edit('B')
+
+		await typeDate('05/0')
+
+		await act(async () => save.resolve())
+
+		const event = new Event('beforeunload', { cancelable: true })
+
+		window.dispatchEvent(event)
+
+		expect(event.defaultPrevented).toBe(true)
 	})
 
 	it('asks again for a new text after a discard that kept the form', async () => {

@@ -217,6 +217,30 @@ describe('FormReset', () => {
 		expect(input).toHaveValue('')
 	})
 
+	it('is aria-disabled after a return that takes back the issue of a helper', async () => {
+		const { container } = renderUI(
+			<Form<{ name: string }>
+				defaultValues={{ name: 'A' }}
+				onSubmit={(_, helpers) => {
+					helpers.setErrors({ name: 'Taken.' })
+
+					return { fieldErrors: { name: undefined } }
+				}}
+			>
+				<Input name="name" aria-label="Name" />
+				<FormReset>Reset</FormReset>
+			</Form>,
+		)
+
+		fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'B' } })
+
+		await act(async () => {
+			fireEvent.submit(getSlot(container, 'form'))
+		})
+
+		expect(screen.getByText('Reset').closest('button')).toHaveAttribute('aria-disabled', 'true')
+	})
+
 	it('goes back to the values that a submit saved while the form was hidden', async () => {
 		const save = deferred<void>()
 

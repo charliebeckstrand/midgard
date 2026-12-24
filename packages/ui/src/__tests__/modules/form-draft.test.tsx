@@ -414,6 +414,25 @@ describe('FormDraft', () => {
 		expect(stored().day).toEqual({ $undefined: true })
 	})
 
+	it('stores the last date on time when the reader leaves the field', async ({ clock }) => {
+		renderUI(
+			<Form<Values> defaultValues={{ day: new Date(2026, 4, 1) }}>
+				<FormDraft name="place:new" />
+				<DateInput name="day" aria-label="Day" />
+			</Form>,
+		)
+
+		await act(async () => type('Day', '05/01/20'))
+
+		await clock.advance(200)
+
+		await act(async () => fireEvent.blur(field('Day')))
+
+		await clock.advance(100)
+
+		expect(stored()).not.toBeNull()
+	})
+
 	it('holds a value that another part writes over the text of a hidden date', async ({ clock }) => {
 		const next = new Date(2026, 5, 1)
 
