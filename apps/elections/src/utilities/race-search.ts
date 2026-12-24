@@ -54,7 +54,7 @@ export type SearchGroup = {
 /** The most rows of a group that show for a query. */
 export const SEARCH_LIMIT = 8
 
-/** The states with a race of any office, by name, each with the labels of its offices. */
+/** The states with a race of any office, each with the labels of its offices. */
 function stateOffices(races: readonly OfficeRaces[]): { state: UsState; offices: string[] }[] {
 	const byKey = new Map<string, { state: UsState; offices: string[] }>()
 
@@ -73,7 +73,7 @@ function stateOffices(races: readonly OfficeRaces[]): { state: UsState; offices:
 
 /**
  * The matches of a group in the order of their rows. A state whose postal code
- * is a word of the query comes first, so `in` lists Indiana before Maine. Then
+ * is a word of the query comes first, so `in` lists Indiana before Illinois. Then
  * the order is by the name of the state. The races of one state keep their
  * order, which is by district.
  */

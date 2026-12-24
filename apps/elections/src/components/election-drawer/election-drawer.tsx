@@ -189,7 +189,7 @@ function StateOverview({
 /**
  * The delegation of a state, then a card of each district, which leads to the
  * district. Above {@link SEARCH_ABOVE} districts, a search over the cards finds a
- * district by its name or by the name of a candidate.
+ * district by its name, by its code, such as `ga-06`, or by the name of a candidate.
  */
 function StateDelegation({
 	office,

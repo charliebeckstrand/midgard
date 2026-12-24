@@ -199,6 +199,26 @@ describe('ElectionDrawer', () => {
 		expect((await field()).value).toBe('')
 	})
 
+	it('gives the counts of a group that hides matches in the search of every election', async () => {
+		render(
+			h(RaceSearchProvider, {
+				children: h(RaceSearch, {
+					elections: [{ election: { ...election, status: 'live' }, races }],
+				}),
+			}),
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Search elections' }))
+
+		fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'georgia' } })
+
+		expect(
+			await screen.findByRole('group', { name: 'House, 2026 Midterms (8 of 14)' }),
+		).toBeInTheDocument()
+
+		expect(screen.getByRole('group', { name: 'Senate, 2026 Midterms' })).toBeInTheDocument()
+	})
+
 	it('opens a race on its overview again after the Drawer leaves the race', () => {
 		const race = '/2026/us/midterms?region=ga&office=senate'
 
