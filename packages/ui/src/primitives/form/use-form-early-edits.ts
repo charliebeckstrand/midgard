@@ -3,7 +3,7 @@
 import type { RefObject } from 'react'
 import { useEffect } from 'react'
 import { useHydrated } from '../../hooks/use-hydrated'
-import { writeNativeValue } from '../../utilities/write-native-value'
+import { setNativeValue } from '../../utilities/set-native-value'
 
 /**
  * Gives the form the edits that the reader made before the hydration.
@@ -19,10 +19,11 @@ import { writeNativeValue } from '../../utilities/write-native-value'
  * the default that the server HTML gave it. A form that only the client renders
  * does nothing here.
  *
- * React itself puts back the text of a `<textarea>` that the server HTML filled,
- * so an early edit of that text is lost.
+ * Two edits stay lost. React itself puts back the text of a `<textarea>` that
+ * the server HTML filled. A script cannot choose a file again.
  *
- * The effect is passive, so the handlers of each control are ready.
+ * The events wait for a microtask after the commit. React can then hydrate a
+ * `Suspense` boundary that still waits, before the event reaches its field.
  * @internal
  */
 export function useFormEarlyEdits(
@@ -31,18 +32,19 @@ export function useFormEarlyEdits(
 	const hydrated = useHydrated()
 
 	useEffect(() => {
-		if (hydrated || !root.current) return
+		if (hydrated) return
 
-		for (const field of root.current.elements) {
-			if (field instanceof HTMLTextAreaElement) repeatText(field)
-			else if (field instanceof HTMLInputElement) repeatInput(field)
-		}
+		queueMicrotask(() => {
+			for (const field of root.current?.elements ?? []) {
+				if (field instanceof HTMLTextAreaElement) repeatText(field)
+				else if (field instanceof HTMLInputElement) repeatInput(field)
+			}
+		})
 	}, [hydrated, root])
 }
 
 function repeatInput(input: HTMLInputElement) {
 	if (input.type === 'checkbox' || input.type === 'radio') repeatCheck(input)
-	// A script cannot write a chosen file.
 	else if (input.type !== 'file') repeatText(input)
 }
 
@@ -57,23 +59,29 @@ function repeatCheck(input: HTMLInputElement) {
 	input.click()
 }
 
-/** Writes changed text again. A focused field keeps its caret. */
+/**
+ * Writes changed text again. A focused field keeps its caret, when its type has
+ * a text selection. A field that the reader left gets its blur too, so a
+ * control ends the entry, such as the open menu of a Combobox.
+ */
 function repeatText(field: HTMLInputElement | HTMLTextAreaElement) {
 	const { value, defaultValue, selectionStart, selectionEnd } = field
 
 	if (value === defaultValue) return
 
+	const focused = document.activeElement === field
+
+	// The write goes through the setter of React first, so its change tracker
+	// holds the default and sees the text as new.
 	field.value = defaultValue
 
-	writeNativeValue(field, value)
+	setNativeValue(field, value)
 
 	// A type with no text selection, such as `email`, reads a null
 	// `selectionStart`, and `setSelectionRange` throws on it.
-	if (document.activeElement !== field || selectionStart === null) return
+	if (focused && selectionStart !== null) field.setSelectionRange(selectionStart, selectionEnd)
 
-	// React writes the value again after this effect, which moves the caret to the
-	// end. A control that formats the text puts the caret in place itself.
-	queueMicrotask(() => {
-		if (field.value === value) field.setSelectionRange(selectionStart, selectionEnd)
-	})
+	field.dispatchEvent(new Event('input', { bubbles: true }))
+
+	if (!focused) field.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
 }

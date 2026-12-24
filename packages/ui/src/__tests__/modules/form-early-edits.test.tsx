@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react'
+import { Suspense } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Checkbox } from '../../components/checkbox'
+import { Combobox, ComboboxOption } from '../../components/combobox'
 import { CurrencyInput } from '../../components/currency-input'
 import { DateInput } from '../../components/date-input'
 import { Input } from '../../components/input'
+import { MaskInput } from '../../components/mask-input'
 import { NumberInput } from '../../components/number-input'
 import { PasswordInput } from '../../components/password-input'
 import { Radio, RadioGroup } from '../../components/radio'
@@ -20,7 +23,7 @@ import { hydrate, serverMarkup } from '../helpers/hydrate'
 type Field = HTMLInputElement | HTMLTextAreaElement
 
 /** Renders `element` on the server, edits the markup with `edit`, and then hydrates it. */
-function hydrateAfter(element: ReactNode, edit: (fields: Field[]) => void) {
+async function hydrateAfter(element: ReactNode, edit: (fields: Field[]) => void) {
 	const container = attach(serverMarkup(element))
 
 	const fields = [...container.querySelectorAll<Field>('input, textarea')]
@@ -28,6 +31,9 @@ function hydrateAfter(element: ReactNode, edit: (fields: Field[]) => void) {
 	edit(fields)
 
 	const { onRecoverableError } = hydrate(container, element)
+
+	// The edits wait for a microtask after the commit.
+	await act(async () => {})
 
 	expect(onRecoverableError).not.toHaveBeenCalled()
 
@@ -45,6 +51,9 @@ function type(text: string) {
 		if (field) field.value = text
 	}
 }
+
+/** Puts a dash after the third digit. */
+const dashed = (raw: string) => raw.replace(/-/g, '').replace(/^(\d{3})(?=\d)/, '$1-')
 
 const check =
 	(at = 0) =>
@@ -87,7 +96,7 @@ describe('Form: edits before the hydration', () => {
 	])('submits the edit of %s', async (_, control, initial, edit, expected) => {
 		const onSubmit = vi.fn()
 
-		const { container } = hydrateAfter(
+		const { container } = await hydrateAfter(
 			<Form<{ f: unknown }> defaultValues={{ f: initial }} onSubmit={onSubmit}>
 				{control}
 			</Form>,
@@ -102,7 +111,7 @@ describe('Form: edits before the hydration', () => {
 	})
 
 	it('keeps the text in the field after a refused submit', async () => {
-		const { container, fields } = hydrateAfter(
+		const { container, fields } = await hydrateAfter(
 			<Form defaultValues={{ f: '', g: '' }} validate={{ g: () => 'Enter it.' }}>
 				<Input name="f" />
 				<Input name="g" />
@@ -116,7 +125,7 @@ describe('Form: edits before the hydration', () => {
 	})
 
 	it('keeps the caret of the focused field', async () => {
-		const { fields } = hydrateAfter(
+		const { fields } = await hydrateAfter(
 			<Form defaultValues={{ f: '' }}>
 				<Input name="f" />
 			</Form>,
@@ -131,15 +140,103 @@ describe('Form: edits before the hydration', () => {
 			},
 		)
 
-		await act(async () => {})
-
 		expect(fields[0]?.selectionStart).toBe(2)
 	})
 
-	it('reports no edit for an unchanged field', () => {
+	it('keeps the text of a focused email field', async () => {
+		const { fields } = await hydrateAfter(
+			<Form defaultValues={{ f: '' }}>
+				<Input name="f" type="email" />
+			</Form>,
+			([field]) => {
+				if (!field) return
+
+				field.focus()
+
+				field.value = 'a@b.co'
+			},
+		)
+
+		expect(fields[0]?.value).toBe('a@b.co')
+	})
+
+	it('keeps the caret in text that the control formats', async () => {
+		const { fields } = await hydrateAfter(
+			<Form defaultValues={{ f: '' }}>
+				<MaskInput name="f" mask={dashed} meaningful={(char) => char !== '-'} />
+			</Form>,
+			([field]) => {
+				if (!field) return
+
+				field.focus()
+
+				field.value = '5551234567'
+
+				field.setSelectionRange(5, 5)
+			},
+		)
+
+		expect(fields[0]?.value).toBe('555-1234567')
+
+		expect(fields[0]?.selectionStart).toBe(6)
+	})
+
+	it('reads an edit in a Suspense boundary', async () => {
+		const onSubmit = vi.fn()
+
+		const { container } = await hydrateAfter(
+			<Form defaultValues={{ f: '' }} onSubmit={onSubmit}>
+				<Suspense>
+					<Input name="f" />
+				</Suspense>
+			</Form>,
+			type('jane'),
+		)
+
+		await submit(container)
+
+		expect(onSubmit.mock.calls[0]?.[0]).toEqual({ f: 'jane' })
+	})
+
+	it('opens no menu for a Combobox that the reader left', async () => {
+		const { fields } = await hydrateAfter(
+			<Form defaultValues={{ f: undefined }}>
+				<Combobox<string> name="f" displayValue={(value) => value}>
+					<ComboboxOption value="France">France</ComboboxOption>
+				</Combobox>
+			</Form>,
+			type('Fra'),
+		)
+
+		expect(fields[0]).toBeCollapsed()
+	})
+
+	it('leaves a file input', async () => {
 		const onChange = vi.fn()
 
-		hydrateAfter(
+		await hydrateAfter(
+			<Form defaultValues={{}}>
+				<input type="file" onChange={onChange} />
+			</Form>,
+			([field]) => {
+				// A chosen file gives the input a value that no script can write.
+				if (field)
+					Object.defineProperty(field, 'value', {
+						get: () => 'C:\\fakepath\\a.png',
+						set: () => {
+							throw new Error('write')
+						},
+					})
+			},
+		)
+
+		expect(onChange).not.toHaveBeenCalled()
+	})
+
+	it('reports no edit for an unchanged field', async () => {
+		const onChange = vi.fn()
+
+		await hydrateAfter(
 			<Form defaultValues={{ f: 'jane', g: true }}>
 				<Input name="f" onChange={onChange} />
 				<Checkbox name="g" onChange={onChange} />
@@ -164,10 +261,10 @@ describe('Form: edits before the hydration', () => {
 	})
 })
 
-it('FormFilters reports an edit before the hydration', () => {
+it('FormFilters reports an edit before the hydration', async () => {
 	const onValueChange = vi.fn()
 
-	hydrateAfter(
+	await hydrateAfter(
 		<FormFilters aria-label="Filters" defaultValue={{}} onValueChange={onValueChange}>
 			<Input name="q" />
 		</FormFilters>,

@@ -183,7 +183,9 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  * Before hydration, the browser submits the `<form>` itself. The form
  * therefore sets `method="post"`, so the values go in the body of the request.
  * In the URL, the history and the server logs keep each value, a password too.
- * An edit that the reader makes before hydration goes into the store after it.
+ * Text and checks that the reader enters before hydration go into the store
+ * after it. A chosen file does not, and React puts back the text of a
+ * `Textarea` that has a default.
  * After hydration, the form always cancels the native submit. Thus it takes no
  * `action` or `method`, because they can only send the values to a different
  * place before hydration.
