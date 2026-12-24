@@ -2,16 +2,16 @@ import { Field, Label, Message } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import { Form, FormSubmit, useFormField } from 'ui/modules/form'
 import { Stack } from 'ui/structure/stack'
-import { SwitchChoice } from 'ui/switch'
+import { Switch, SwitchField } from 'ui/switch'
 
 /** The address is required only for a delivery. */
 function AddressField() {
-	const method = useFormField('method')
+	const delivery = useFormField('delivery')
 
 	return (
 		<Field>
 			<Label>Address</Label>
-			<Input name="address" required={method?.value === 'delivery'} />
+			<Input name="address" required={delivery?.value === true} />
 			<Message name="address" />
 		</Field>
 	)
@@ -20,7 +20,7 @@ function AddressField() {
 export default function RequiredFields() {
 	return (
 		<Form
-			defaultValues={{ name: '', method: 'delivery', address: '' }}
+			defaultValues={{ name: '', delivery: true, address: '' }}
 			onSubmit={() => new Promise((resolve) => setTimeout(resolve, 1000))}
 		>
 			<Stack gap="lg">
@@ -29,14 +29,10 @@ export default function RequiredFields() {
 					<Input name="name" required />
 					<Message name="name" />
 				</Field>
-				<SwitchChoice
-					name="method"
-					aria-label="Method"
-					options={[
-						{ value: 'delivery', label: 'Delivery' },
-						{ value: 'pickup', label: 'Pickup' },
-					]}
-				/>
+				<SwitchField>
+					<Switch name="delivery" />
+					<Label>Deliver my order</Label>
+				</SwitchField>
 				<AddressField />
 				<FormSubmit>Place order</FormSubmit>
 			</Stack>
