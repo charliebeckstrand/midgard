@@ -98,6 +98,32 @@ describe('targetValues', () => {
 		expect(targetValues({ kind: 'place', place: null }, TODAY).visitedAt).toEqual(TODAY)
 	})
 
+	it('reads a place that was saved by its coordinates back as those coordinates', () => {
+		const base = place('p1', {
+			address: '45.5, -122.5',
+			latitude: 45.5,
+			longitude: -122.5,
+			city: 'Sherwood',
+			state: 'Oregon',
+			country: 'United States',
+		})
+
+		const values = targetValues({ kind: 'place', place: base }, TODAY)
+
+		expect(values.place).toEqual({
+			...coordinates,
+			address: { city: 'Sherwood', state: 'Oregon', country: 'United States' },
+		})
+
+		expect(toPlaceDraft({ ...values, address: 'Trailhead' }, values.place, [], base)).toMatchObject(
+			{
+				address: 'Trailhead',
+				city: 'Sherwood',
+				latitude: 45.5,
+			},
+		)
+	})
+
 	it('reads the trip of a stored visit', () => {
 		const base = place('p1', {
 			visits: [{ id: 'v1', visitedAt: '2026-09-26', rating: 0, photos: [], tripId: 't1' }],

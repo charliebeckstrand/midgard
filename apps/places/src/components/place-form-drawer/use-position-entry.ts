@@ -1,6 +1,6 @@
 'use client'
 
-import type { ChangeEvent, KeyboardEvent } from 'react'
+import type { ChangeEvent, FocusEvent, KeyboardEvent } from 'react'
 import { useRef } from 'react'
 import type { AddressSuggestion } from 'ui/address-input'
 import { parsePosition, positionMatch } from './place-coordinates'
@@ -11,7 +11,7 @@ type PositionEntry = {
 	fieldProps: {
 		onChange: (event: ChangeEvent<HTMLElement>) => void
 		onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
-		onBlur: () => void
+		onBlur: (event: FocusEvent<HTMLElement>) => void
 	}
 	/** Forgets the typed text. Call it when the search reports a pick or a clear. */
 	reset: () => void
@@ -53,7 +53,11 @@ export function usePositionEntry(onPick: (match: AddressSuggestion) => void): Po
 
 				if (event.key === 'Escape') reset()
 			},
-			onBlur: commit,
+			onBlur: (event) => {
+				// The window lost the focus, as at a change of the browser tab. The input
+				// stays the active element, so the reader did not leave the search.
+				if (document.activeElement !== event.target) commit()
+			},
 		},
 		reset,
 	}

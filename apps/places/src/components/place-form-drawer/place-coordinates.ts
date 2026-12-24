@@ -13,8 +13,11 @@ const COORDINATES_ID = 'coordinates'
 const COORDINATE =
 	/^([NSEW])?\s*([+-]?)(\d+(?:\.\d+)?)\s*°?\s*(?:(\d+(?:\.\d+)?)\s*['′’]\s*)?(?:(\d+(?:\.\d+)?)\s*["″”]\s*)?([NSEW])?$/i
 
-/** Two coordinates that a compass letter parts, such as `45.7184° N 123.9351° W`. */
-const LETTERED = /^(.*[NS])\s+(.*[EW])$/i
+/** Two coordinates that end in a compass letter, such as `45.7184° N 123.9351° W`. */
+const LETTERS_LAST = /^(.*[NS])\s+(.*[EW])$/i
+
+/** Two coordinates that start with a compass letter, such as `N 45.7184 W 123.9351`. */
+const LETTERS_FIRST = /^([NS].*)\s+([EW].*)$/i
 
 /**
  * How many decimal places a position keeps, which is about a tenth of a meter.
@@ -50,7 +53,9 @@ function parseCoordinate(text: string, sides: string, limit: number): number | u
 function splitPair(text: string): string[] {
 	if (text.includes(',')) return text.split(',')
 
-	return LETTERED.exec(text)?.slice(1) ?? text.split(/\s+/)
+	const lettered = LETTERS_LAST.exec(text) ?? LETTERS_FIRST.exec(text)
+
+	return lettered?.slice(1) ?? text.split(/\s+/)
 }
 
 /**
@@ -80,8 +85,13 @@ export function positionLine({ latitude, longitude }: Position): string {
 }
 
 /** A position that the reader gave, as a match of the search. */
-export function positionMatch(position: Position): AddressSuggestion {
-	return { id: COORDINATES_ID, label: positionLine(position), ...position }
+export function positionMatch({ latitude, longitude }: Position): AddressSuggestion {
+	return {
+		id: COORDINATES_ID,
+		label: positionLine({ latitude, longitude }),
+		latitude,
+		longitude,
+	}
 }
 
 /** Whether a match is a position that the reader gave, and not a place that the geocoder found. */

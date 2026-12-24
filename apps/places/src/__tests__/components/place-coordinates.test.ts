@@ -14,6 +14,7 @@ describe('parsePosition', () => {
 		'45.7184° N, 123.9351° W',
 		'45.7184N 123.9351W',
 		'N 45.7184, W 123.9351',
+		'N 45.7184 W 123.9351',
 		'45.7184 n 123.9351 w',
 	])('reads %j', (text) => {
 		expect(parsePosition(text)).toEqual(manzanita)

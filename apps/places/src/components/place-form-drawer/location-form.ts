@@ -2,7 +2,7 @@ import type { AddressProvider, AddressSuggestion } from 'ui/address-input'
 import type { FormProps } from 'ui/modules/form'
 import type { LocationDraft } from '../../types'
 import { addressQueries } from './place-address-query'
-import { isPositionMatch, positionLine } from './place-coordinates'
+import { isPositionMatch, positionLine, positionMatch } from './place-coordinates'
 
 /**
  * The fields of the place form that say where a place is: the match and the
@@ -62,12 +62,20 @@ export function emptyLocation(): LocationValues {
  * again replaces the lot. Without it, a save would find the position from the
  * stored address again, and could move a record that is already in the correct
  * position.
+ *
+ * A record that has its coordinates as its address line was saved with no
+ * address. Its match is those coordinates again, so an address that the reader
+ * then types does not move it.
  */
 export function toLocationValues(record: LocatedRecord): LocationValues {
-	return {
-		place: recordMatch(record),
-		address: record.address,
-	}
+	const { address, city, state, country } = record
+
+	const place =
+		address === positionLine(record)
+			? { ...positionMatch(record), address: { city, state, country } }
+			: recordMatch(record)
+
+	return { place, address }
 }
 
 /**
