@@ -612,6 +612,87 @@ describe('Form checks on a submit', () => {
 		expect(result.current.status?.submitting).toBe(false)
 	})
 
+	it('marks the field validating while a submit asks a failed question again', async () => {
+		vi.stubGlobal('reportError', vi.fn())
+
+		const ask = vi
+			.fn<() => Promise<Answer>>()
+			.mockRejectedValueOnce(new Error('offline'))
+			.mockReturnValue(never())
+
+		const { result } = renderFieldHooks({ checks: { name: { ask, debounce: 0 } } })
+
+		await write(result, 'name', 'ada')
+
+		// A change of another field does not ask again, so an outage gets no request for each key.
+		await write(result, 'email', 'a')
+
+		expect(ask).toHaveBeenCalledOnce()
+
+		await submit()
+
+		expect(ask).toHaveBeenCalledTimes(2)
+
+		expect(result.current.name?.validating).toBe(true)
+	})
+
+	it('aborts the check of a refused submit when its question changes in the submit mode', async () => {
+		const signals: AbortSignal[] = []
+
+		const ask = (_value: string, signal: AbortSignal) => {
+			signals.push(signal)
+
+			return never()
+		}
+
+		const { result } = renderFieldHooks({
+			validateOn: 'submit',
+			validate: { email: () => 'Enter an email.' },
+			checks: { name: { ask } },
+		})
+
+		await submit()
+
+		await write(result, 'name', 'ada')
+
+		expect(signals.map((signal) => signal.aborted)).toEqual([true])
+
+		expect(result.current.name?.validating).toBe(false)
+	})
+
+	it('gives onSubmit the output of the schema that validated, when the schema changes meanwhile', async () => {
+		const answer = deferred<Answer>()
+
+		const onSubmit = vi.fn()
+
+		const passes = {
+			'~standard': { version: 1, vendor: 'test', validate: (value: unknown) => ({ value }) },
+		} satisfies FormSchema
+
+		const Host = ({ schema }: { schema: FormSchema }) => (
+			<Form
+				defaultValues={defaultValues}
+				validate={schemaResolver(schema, defaultValues)}
+				checks={{ name: { ask: () => answer.promise } }}
+				onSubmit={onSubmit}
+			>
+				{null}
+			</Form>
+		)
+
+		const { rerender } = renderUI(<Host schema={passes} />)
+
+		await submit()
+
+		rerender(<Host schema={shortNameSchema} />)
+
+		await act(async () => {
+			answer.resolve(undefined)
+		})
+
+		expect(onSubmit).toHaveBeenCalledExactlyOnceWith(defaultValues, expect.anything())
+	})
+
 	it('drops a submit that a reset ends, and aborts its check', async () => {
 		const signals: AbortSignal[] = []
 

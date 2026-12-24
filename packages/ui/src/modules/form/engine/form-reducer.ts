@@ -147,7 +147,11 @@ function setFieldValue<T extends Record<string, unknown>>(
 	const dirty = nextDirty(state, action.name, action.value)
 
 	if (action.validateOn === 'submit') {
-		return { ...state, values: nextValues, external, dirty }
+		// The issues stay until the next submit, but the answer to an old question
+		// must not land on the new value.
+		const checks = keepSameQuestions(state.checks, action.questions, nextValues)
+
+		return { ...state, values: nextValues, external, dirty, checks }
 	}
 
 	const fields = changeValidationFields(

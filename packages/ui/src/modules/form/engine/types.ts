@@ -43,8 +43,8 @@ export type FormCheck<T, K extends keyof T> = {
 	 */
 	about?: (value: T[K], values: T) => T[K] | undefined
 	/**
-	 * The wait after a change before the form asks, in milliseconds. The first
-	 * blur and a submit do not wait.
+	 * The wait after a change before the form asks, in milliseconds. A submit
+	 * ends the wait. A question that starts on a blur has no wait.
 	 * @defaultValue 400
 	 */
 	debounce?: number
@@ -69,7 +69,7 @@ export type FieldCheck = {
 	result?: CheckResult | undefined
 }
 
-/** The issues that the server gave, or `'failed'` for a check with no answer. A submit asks a failed check again. @internal */
+/** The issues that the server gave, or `'failed'` for a check with no answer. A blur or a submit asks a failed check again. @internal */
 export type CheckResult = { issues: string[] | undefined } | 'failed'
 
 /** A check that ended, with its result. @internal */

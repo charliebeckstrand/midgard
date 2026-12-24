@@ -64,8 +64,8 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
 	 * One question to the server for each field that needs one, such as "is this
 	 * name taken?". The form asks after the validator of the field passes. The
 	 * field shows `validating` until the answer lands. The form holds the answer
-	 * until the question changes, so it never asks the same question twice. The
-	 * server must still refuse the value on the write.
+	 * until the question changes, so a change of another field and a submit do not
+	 * ask again. The server must still refuse the value on the write.
 	 */
 	checks?: FormChecks<NoInfer<T>>
 	/**

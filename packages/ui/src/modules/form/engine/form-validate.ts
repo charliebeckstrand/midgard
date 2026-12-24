@@ -130,8 +130,8 @@ export function findQuestion<T, K extends keyof T>(
 
 /**
  * The check of a field whose rule passes: the check that it holds while the
- * question stays the same, a new check for a new question, or `undefined` for
- * no question.
+ * question stays the same, a new check for a new or a failed question, or
+ * `undefined` for no question.
  *
  * @internal
  */
@@ -146,7 +146,11 @@ function nextCheck<T, K extends keyof T>(
 
 	if (!question || about === undefined) return undefined
 
-	if (held && sameValues(held.about, about)) return held
+	// A blur or a submit asks a failed question again. A keystroke does not, so
+	// an outage gets no request for each key.
+	const holds = typing || held?.result !== 'failed'
+
+	if (held && holds && sameValues(held.about, about)) return held
 
 	return {
 		about,

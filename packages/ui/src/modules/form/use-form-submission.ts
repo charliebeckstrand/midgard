@@ -185,13 +185,10 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 	// clears nothing, so the form must not keep the lock of that submit.
 	useEffect(() => supersede, [supersede])
 
-	// Runs `onSubmit` for values that pass, and applies its outcome. `held` is the
-	// token of a submit that waited for its checks.
+	// Runs `onSubmit` with the output of a submit that passes, and applies its
+	// outcome. `held` is the token of a submit that waited for its checks.
 	const runHandler = useCallback(
-		async (submitValues: T, held: number | undefined, doc: Document) => {
-			// A submit that passes has an output: the values, or the output of a schema.
-			const submitOutput = runFormOutput(validateRef.current, submitValues) as SubmitValues<T, O>
-
+		async (submitOutput: SubmitValues<T, O>, held: number | undefined, doc: Document) => {
 			// With no handler, the passed validation is the terminal outcome.
 			if (!onSubmit) {
 				release()
@@ -316,7 +313,6 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 		},
 		[
 			store,
-			validateRef,
 			onSubmit,
 			setErrors,
 			setFormError,
@@ -374,8 +370,12 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 				reportInvalid(errors, formError)
 			}
 
+			// Read one time: the prop can change while the submit waits, and the output
+			// comes from the map that passed the values.
+			const validate = validateRef.current
+
 			const validation = validateSubmit(
-				validateRef.current,
+				validate,
 				questionsRef.current,
 				checksRef.current,
 				submitValues,
@@ -395,7 +395,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			dispatch(write)
 
 			const open = Object.entries(validation.checks).filter(
-				([, check]) => typeof check.result !== 'object',
+				([, check]) => check.result === undefined,
 			)
 
 			// A submit with no open check stays in this task.
@@ -409,7 +409,10 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 				return
 			}
 
-			await runHandler(submitValues, waited?.held, doc)
+			// A submit that passes has an output: the values, or the output of a schema.
+			const submitOutput = runFormOutput(validate, submitValues) as SubmitValues<T, O>
+
+			await runHandler(submitOutput, waited?.held, doc)
 		},
 		[
 			store,
