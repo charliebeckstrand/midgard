@@ -32,7 +32,8 @@ export type NationalMapProps = {
  * winner of each state. A click on a state with a race opens the Drawer on the
  * office in the state. A state with no race of the office is disabled: it takes
  * no click, no pointer cursor, and no hover. The reader can zoom and pan the
- * map. Under the map, the closest races open the Drawer on their race.
+ * map with gestures and keys, and it has no zoom buttons. Under the map, the
+ * closest races open the Drawer on their race.
  */
 export function NationalMap({
 	election,
@@ -86,7 +87,7 @@ export function NationalMap({
 				// The page scrolls under the map, so the default modifier stays: shift
 				// and the wheel zoom, and two fingers pinch. One finger scrolls the page
 				// at the fit and pans a zoomed map.
-				zoom
+				zoom={{ controls: false }}
 			/>
 
 			<ClosestRaces election={election} entries={closest} />
