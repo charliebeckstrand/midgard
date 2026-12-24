@@ -29,7 +29,7 @@ export type ControlContextValue = {
 	disabled?: boolean
 	readOnly?: boolean
 	required?: boolean
-	/** Validation / status severity from `<Control severity>` / `<Field severity>`; control-aware fields map it to the matching `data-*` validation ring (and `error` additionally to `aria-invalid`). */
+	/** Validation / status severity from `<Control severity>` / `<Field severity>`; control-aware fields map it to the matching `data-*` validation color (and `error` additionally to `aria-invalid`). */
 	severity?: ControlSeverity
 	variant?: ControlVariant
 	/** Composed `aria-describedby` for fields: registered Description / error or warning Message ids, or undefined when none are rendered. */

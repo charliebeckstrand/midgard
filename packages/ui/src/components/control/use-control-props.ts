@@ -113,7 +113,7 @@ function labelledByIds(
  * A nested `<Message>` is presentational and never marks the control
  * invalid. `validation` collapses the resolved state into a single spreadable
  * attribute object: invalid wins, then a `warning` / `success` severity. The
- * three validation rings therefore stay mutually exclusive.
+ * three validation colors therefore stay mutually exclusive.
  *
  * An explicit `id` that differs from the `<Control>` / `<Field>` id warns in
  * development, and the explicit id still wins. A `<Label>` takes its `htmlFor`

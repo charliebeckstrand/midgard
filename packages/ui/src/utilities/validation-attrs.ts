@@ -27,7 +27,7 @@ const ATTRS = {
  *
  * The states are mutually exclusive. `error` reuses the {@link invalidAttrs}
  * pair (`data-invalid` + `aria-invalid`), `warning` emits `data-warning`, and
- * `success` emits `data-valid`. Each keys the matching kasane validation ring,
+ * `success` emits `data-valid`. Each keys the matching validation color,
  * red, amber, or green. Returns frozen singletons, so spreads stay
  * referentially stable across renders.
  *

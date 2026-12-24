@@ -26,7 +26,7 @@ export type FieldProps = {
 	htmlFor?: string
 	/**
 	 * Validation / status severity broadcast to the nested control (driving its ring and, for `error`, `aria-invalid`) and used as the tone of a nested `<Message>` that sets no `severity` and has no form binding.
-	 * @defaultValue No severity: the field shows no validation ring. An enclosing Control or Field can set one.
+	 * @defaultValue No severity: the field shows no validation color. An enclosing Control or Field can set one.
 	 */
 	severity?: ControlSeverity
 } & ComponentProps<'div'>
