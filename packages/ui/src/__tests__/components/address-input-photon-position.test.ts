@@ -24,6 +24,22 @@ describe('createPhotonProvider with a position', () => {
 		expect(matches.map((match) => match.label)).toEqual(['Inn'])
 	})
 
+	it.each(['90, 180', '-90, -180'])('takes the end of the range in %s', async (query) => {
+		const fetchMock = stubFeatures()
+
+		await createPhotonProvider()(query, { signal })
+
+		expect(requested(fetchMock)[0]).toContain('/reverse?')
+	})
+
+	it('answers with nothing, and does not search the text, where nothing is near', async () => {
+		const fetchMock = stubFeatures()
+
+		await expect(createPhotonProvider()('0, -140', { signal })).resolves.toEqual([])
+
+		expect(requested(fetchMock)).toHaveLength(1)
+	})
+
 	it('keeps the limit, the language, and the filters of the provider', async () => {
 		const fetchMock = stubFeatures()
 
@@ -58,7 +74,9 @@ describe('createPhotonProvider with a position', () => {
 
 	it.each([
 		['a path that does not end in api', '/api/photon', '1, 2'],
+		['a path that ends in a longer word', '/photon-api', '1, 2'],
 		['a latitude out of range', undefined, '91, 2'],
+		['a south latitude out of range', undefined, '-91, 2'],
 		['a longitude out of range', undefined, '1, 181'],
 		['a number with no comma', undefined, '1 2'],
 		['three numbers', undefined, '1, 2, 3'],
