@@ -42,10 +42,11 @@ The world also opens for a place that no country holds, and for one in the Unite
 
 ## The search of a place
 
-The search in the form of a place finds a business, a place, or an address, and it also takes coordinates.
+The search in the form of a place, and in each place of a new trip, finds a business, a place, or an address, and it also takes coordinates.
 `place-coordinates.ts` reads the forms that a reader copies from a map: decimal degrees with a sign or a compass letter, and degrees, minutes, and seconds.
 Coordinates are the exact position of the place, so the address is then not required.
 The geocoder gives only the town near them, and the place saves without it.
+Coordinates have no name either, so a new trip asks for the name of such a place.
 
 A reader can also type the address with no pick in the search.
 The form then asks the geocoder for the address when the reader leaves the field.
