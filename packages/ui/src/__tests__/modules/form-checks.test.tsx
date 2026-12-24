@@ -225,6 +225,34 @@ describe('Form checks', () => {
 		expect(result.current.name).toMatchObject({ errors: undefined, validating: false })
 	})
 
+	it('asks the newest check of the prop', async () => {
+		const older = vi.fn(async () => undefined)
+
+		const newer = vi.fn(async () => undefined)
+
+		const Host = ({ ask }: { ask: () => Promise<Answer> }) => (
+			<Form
+				defaultValues={defaultValues}
+				validateOn="change"
+				checks={{ name: { ask, debounce: 0 } }}
+			>
+				<Input name="name" aria-label="Name" />
+			</Form>
+		)
+
+		const { rerender } = renderUI(<Host ask={older} />)
+
+		rerender(<Host ask={newer} />)
+
+		await act(async () => {
+			fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'ada' } })
+		})
+
+		expect(older).not.toHaveBeenCalled()
+
+		expect(newer).toHaveBeenCalledOnce()
+	})
+
 	it('lets an external issue replace the answer of a check in flight', async () => {
 		const answer = deferred<Answer>()
 

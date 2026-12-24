@@ -79,6 +79,7 @@ describe('isRefused', () => {
 		['a field that passes', { name: undefined }, null, false],
 		['the issue of a field', { name: ['Taken.'] }, null, true],
 		['the issue of the whole form', {}, 'Busy.', true],
+		['an empty issue of the whole form', {}, '', true],
 	])('decides on %s', (_label, errors, formError, refused) => {
 		expect(isRefused(errors, formError)).toBe(refused)
 	})
