@@ -81,8 +81,7 @@ function findBreaks(line: SVGLineElement | null): [number, number][] {
 }
 
 /**
- * The animated rule wraps its lines in a motion group; the mock surfaces its
- * value-axis enter offset as `data-initial-x` / `data-initial-y`. Absent under a
+ * The motion group that an animated rule wraps its lines in. Absent under a
  * static chart, where the lines sit directly in the rule group.
  */
 function riseWrapper(container: HTMLElement): SVGGElement | null {
