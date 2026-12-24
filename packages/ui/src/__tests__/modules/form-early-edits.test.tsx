@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
-import { Suspense } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Checkbox } from '../../components/checkbox'
+import { Checkbox, CheckboxField } from '../../components/checkbox'
 import { Combobox, ComboboxOption } from '../../components/combobox'
 import { CurrencyInput } from '../../components/currency-input'
 import { DateInput } from '../../components/date-input'
+import { Description, Field, Label } from '../../components/fieldset'
 import { Input } from '../../components/input'
 import { MaskInput } from '../../components/mask-input'
 import { NumberInput } from '../../components/number-input'
@@ -20,13 +20,13 @@ import { hydrate, serverMarkup } from '../helpers/hydrate'
 // The server HTML takes edits before React listens. The form reads them after
 // the hydration, so no render erases them and a submit holds them.
 
-type Field = HTMLInputElement | HTMLTextAreaElement
+type NativeField = HTMLInputElement | HTMLTextAreaElement
 
 /** Renders `element` on the server, edits the markup with `edit`, and then hydrates it. */
-async function hydrateAfter(element: ReactNode, edit: (fields: Field[]) => void) {
+async function hydrateAfter(element: ReactNode, edit: (fields: NativeField[]) => void) {
 	const container = attach(serverMarkup(element))
 
-	const fields = [...container.querySelectorAll<Field>('input, textarea')]
+	const fields = [...container.querySelectorAll<NativeField>('input, textarea')]
 
 	edit(fields)
 
@@ -47,7 +47,7 @@ async function submit(container: HTMLElement) {
 }
 
 function type(text: string) {
-	return ([field]: Field[]) => {
+	return ([field]: NativeField[]) => {
 		if (field) field.value = text
 	}
 }
@@ -57,14 +57,14 @@ const dashed = (raw: string) => raw.replace(/-/g, '').replace(/^(\d{3})(?=\d)/, 
 
 const check =
 	(at = 0) =>
-	(fields: Field[]) => {
+	(fields: NativeField[]) => {
 		const box = fields[at] as HTMLInputElement
 
 		box.checked = !box.checked
 	}
 
 describe('Form: edits before the hydration', () => {
-	it.each<[string, ReactNode, unknown, (fields: Field[]) => void, unknown]>([
+	it.each<[string, ReactNode, unknown, (fields: NativeField[]) => void, unknown]>([
 		['Input', <Input key="f" name="f" />, '', type('jane'), 'jane'],
 		['an email Input', <Input key="f" name="f" type="email" />, '', type('a@b.co'), 'a@b.co'],
 		['a cleared Input', <Input key="f" name="f" />, 'old', type(''), ''],
@@ -143,9 +143,11 @@ describe('Form: edits before the hydration', () => {
 		expect(fields[0]?.selectionStart).toBe(2)
 	})
 
-	it('keeps the text of a focused email field', async () => {
-		const { fields } = await hydrateAfter(
-			<Form defaultValues={{ f: '' }}>
+	it('submits the text of a focused email field', async () => {
+		const onSubmit = vi.fn()
+
+		const { container } = await hydrateAfter(
+			<Form defaultValues={{ f: '' }} onSubmit={onSubmit}>
 				<Input name="f" type="email" />
 			</Form>,
 			([field]) => {
@@ -157,7 +159,9 @@ describe('Form: edits before the hydration', () => {
 			},
 		)
 
-		expect(fields[0]?.value).toBe('a@b.co')
+		await submit(container)
+
+		expect(onSubmit.mock.calls[0]?.[0]).toEqual({ f: 'a@b.co' })
 	})
 
 	it('keeps the caret in text that the control formats', async () => {
@@ -181,21 +185,36 @@ describe('Form: edits before the hydration', () => {
 		expect(fields[0]?.selectionStart).toBe(6)
 	})
 
-	it('reads an edit in a Suspense boundary', async () => {
+	it.each<[string, ReactNode]>([
+		['a Label', null],
+		['a Description', <Description key="d">Your full name.</Description>],
+	])('reads an edit in a Field with %s', async (_, description) => {
 		const onSubmit = vi.fn()
 
+		// The label and the description register after the commit, which renders the
+		// control again.
 		const { container } = await hydrateAfter(
-			<Form defaultValues={{ f: '' }} onSubmit={onSubmit}>
-				<Suspense>
+			<Form defaultValues={{ f: '', g: false }} onSubmit={onSubmit}>
+				<Field>
+					<Label>Name</Label>
 					<Input name="f" />
-				</Suspense>
+					{description}
+				</Field>
+				<CheckboxField>
+					<Checkbox name="g" />
+					<Label>Agree</Label>
+				</CheckboxField>
 			</Form>,
-			type('jane'),
+			(fields) => {
+				type('jane')(fields)
+
+				check(1)(fields)
+			},
 		)
 
 		await submit(container)
 
-		expect(onSubmit.mock.calls[0]?.[0]).toEqual({ f: 'jane' })
+		expect(onSubmit.mock.calls[0]?.[0]).toEqual({ f: 'jane', g: true })
 	})
 
 	it('opens no menu for a Combobox that the reader left', async () => {
@@ -211,26 +230,27 @@ describe('Form: edits before the hydration', () => {
 		expect(fields[0]).toBeCollapsed()
 	})
 
-	it('leaves a file input', async () => {
+	it('passes over a chosen file', async () => {
 		const onChange = vi.fn()
 
-		await hydrateAfter(
-			<Form defaultValues={{}}>
+		const { container } = await hydrateAfter(
+			<Form defaultValues={{ f: '' }}>
 				<input type="file" onChange={onChange} />
+				<Input name="f" />
 			</Form>,
-			([field]) => {
-				// A chosen file gives the input a value that no script can write.
-				if (field)
-					Object.defineProperty(field, 'value', {
-						get: () => 'C:\\fakepath\\a.png',
-						set: () => {
-							throw new Error('write')
-						},
-					})
+			([file, text]) => {
+				// A script can only empty the value of a file input.
+				if (file) Object.defineProperty(file, 'value', { value: 'C:\\fakepath\\a.png' })
+
+				if (text) text.value = 'jane'
 			},
 		)
 
+		await submit(container)
+
 		expect(onChange).not.toHaveBeenCalled()
+
+		expect(getSlot<HTMLInputElement>(container, 'input').value).toBe('jane')
 	})
 
 	it('reports no edit for an unchanged field', async () => {

@@ -1,8 +1,9 @@
 'use client'
 
 import type { RefObject } from 'react'
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useHydrated } from '../../hooks/use-hydrated'
+import { noop } from '../../utilities/noop'
 import { setNativeValue } from '../../utilities/set-native-value'
 
 /**
@@ -19,11 +20,13 @@ import { setNativeValue } from '../../utilities/set-native-value'
  * the default that the server HTML gave it. A form that only the client renders
  * does nothing here.
  *
- * Two edits stay lost. React itself puts back the text of a `<textarea>` that
- * the server HTML filled. A script cannot choose a file again.
+ * Three edits stay lost. React itself puts back the text of a `<textarea>`
+ * that the server HTML filled. A script cannot choose a file again. A field in
+ * a `Suspense` boundary that hydrates after the form does not listen yet.
  *
- * The events wait for a microtask after the commit. React can then hydrate a
- * `Suspense` boundary that still waits, before the event reaches its field.
+ * A layout effect reads the fields, because the next render writes the default
+ * over the text. The events wait for a microtask after the passive effects, so
+ * the handlers of each control are ready and React renders each event at once.
  * @internal
  */
 export function useFormEarlyEdits(
@@ -31,32 +34,41 @@ export function useFormEarlyEdits(
 ): void {
 	const hydrated = useHydrated()
 
+	const edits = useRef<(() => void)[]>([])
+
+	useLayoutEffect(() => {
+		if (!hydrated) edits.current = Array.from(root.current?.elements ?? [], readEdit)
+	}, [hydrated, root])
+
 	useEffect(() => {
 		if (hydrated) return
 
 		queueMicrotask(() => {
-			for (const field of root.current?.elements ?? []) {
-				if (field instanceof HTMLTextAreaElement) repeatText(field)
-				else if (field instanceof HTMLInputElement) repeatInput(field)
-			}
+			for (const repeat of edits.current) repeat()
 		})
-	}, [hydrated, root])
+	}, [hydrated])
 }
 
-function repeatInput(input: HTMLInputElement) {
-	if (input.type === 'checkbox' || input.type === 'radio') repeatCheck(input)
-	else if (input.type !== 'file') repeatText(input)
+/** Reads the edit of a field. Gives the function that does the edit again, which does nothing for a field with no edit. */
+function readEdit(field: Element): () => void {
+	if (field instanceof HTMLTextAreaElement) return readText(field)
+
+	if (!(field instanceof HTMLInputElement) || field.type === 'file') return noop
+
+	return field.type === 'checkbox' || field.type === 'radio' ? readCheck(field) : readText(field)
 }
 
 /** Clicks a changed box again. The check of a radio clears its old radio, so only the checked one clicks. */
-function repeatCheck(input: HTMLInputElement) {
-	if (input.checked === input.defaultChecked) return
+function readCheck(input: HTMLInputElement): () => void {
+	const { checked, defaultChecked } = input
 
-	if (input.type === 'radio' && !input.checked) return
+	if (checked === defaultChecked || (input.type === 'radio' && !checked)) return noop
 
-	input.checked = input.defaultChecked
+	return () => {
+		input.checked = defaultChecked
 
-	input.click()
+		input.click()
+	}
 }
 
 /**
@@ -64,24 +76,26 @@ function repeatCheck(input: HTMLInputElement) {
  * a text selection. A field that the reader left gets its blur too, so a
  * control ends the entry, such as the open menu of a Combobox.
  */
-function repeatText(field: HTMLInputElement | HTMLTextAreaElement) {
+function readText(field: HTMLInputElement | HTMLTextAreaElement): () => void {
 	const { value, defaultValue, selectionStart, selectionEnd } = field
 
-	if (value === defaultValue) return
+	if (value === defaultValue) return noop
 
-	const focused = document.activeElement === field
+	return () => {
+		const focused = document.activeElement === field
 
-	// The write goes through the setter of React first, so its change tracker
-	// holds the default and sees the text as new.
-	field.value = defaultValue
+		// The write goes through the setter of React first, so its change tracker
+		// holds the default and sees the text as new.
+		field.value = defaultValue
 
-	setNativeValue(field, value)
+		setNativeValue(field, value)
 
-	// A type with no text selection, such as `email`, reads a null
-	// `selectionStart`, and `setSelectionRange` throws on it.
-	if (focused && selectionStart !== null) field.setSelectionRange(selectionStart, selectionEnd)
+		// A type with no text selection, such as `email`, reads a null
+		// `selectionStart`, and `setSelectionRange` throws on it.
+		if (focused && selectionStart !== null) field.setSelectionRange(selectionStart, selectionEnd)
 
-	field.dispatchEvent(new Event('input', { bubbles: true }))
+		field.dispatchEvent(new Event('input', { bubbles: true }))
 
-	if (!focused) field.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+		if (!focused) field.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+	}
 }
