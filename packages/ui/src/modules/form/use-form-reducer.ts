@@ -53,7 +53,7 @@ type FormReducerResult = {
 	resets: number
 	/** How many submit attempts have failed. */
 	failures: number
-	/** How many times the form has written an issue of the whole form. */
+	/** How many times the form has written an issue that `FormError` shows. */
 	formErrorWrites: number
 }
 
@@ -241,6 +241,9 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	// when the text does not change.
 	const [formErrorWrites, setFormErrorWrites] = useState(0)
 
+	// Whether a submit has failed since the last reset, as `useFormFailed` tells it.
+	const failedRef = useRef(false)
+
 	const countWrite = useCallback(
 		(errors: Errors, formError: string | null) => {
 			const unplaced = Object.keys(invalidFields(errors)).some(
@@ -258,7 +261,8 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 
 			dispatch({ type: 'set-errors-external', errors })
 
-			countWrite(errors, null)
+			// `FormError` shows the issue of a field only after a failed submit.
+			if (failedRef.current) countWrite(errors, null)
 		},
 		[countWrite],
 	)
@@ -280,6 +284,8 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			// No `nextDefaults` resets to the defaults the reducer holds.
 			dispatch({ type: 'reset', defaults: nextDefaults as T | undefined })
 
+			failedRef.current = false
+
 			setResets((count) => count + 1)
 
 			reportReset()
@@ -298,6 +304,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		setErrors,
 		setFormError,
 		countWrite,
+		failedRef,
 		resetForm,
 		onSubmit,
 		onSettled,

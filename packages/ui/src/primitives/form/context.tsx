@@ -166,7 +166,7 @@ export function FormProvider({
 	resets: number
 	/** How many submit attempts have failed. A provider with no submit leaves it at `0`. */
 	failures?: number
-	/** How many times the form has written an issue of the whole form. A provider with no submit leaves it at `0`. */
+	/** How many times the form has written an issue that `FormError` shows. A provider with no submit leaves it at `0`. */
 	formErrorWrites?: number
 	/**
 	 * Whether a submit of this form runs. It sets the submit lock of

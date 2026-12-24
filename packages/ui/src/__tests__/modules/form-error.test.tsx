@@ -338,6 +338,35 @@ describe('FormError with an issue of a field that is not on the page', () => {
 		expect(alert()).toBe(written)
 	})
 
+	it('keeps the alert when a write before the first failure adds an issue that it does not show', async () => {
+		const written = deferred<void>()
+
+		const { container } = renderUI(
+			<Form
+				defaultValues={{ token: '' }}
+				onSubmit={async (_, helpers) => {
+					helpers.setFormError('Not saved.')
+
+					await written.promise
+
+					helpers.setErrors({ token: 'Expired.' })
+
+					await new Promise(() => {})
+				}}
+			>
+				<FormError />
+			</Form>,
+		)
+
+		await submit(container)
+
+		const first = alert()
+
+		await act(async () => written.resolve())
+
+		expect(alert()).toBe(first)
+	})
+
 	it('speaks the issue of a rule again for each refusal', async () => {
 		const { container } = renderUI(
 			<Form defaultValues={{ token: '' }} validate={{ token: () => 'No invite.' }}>
@@ -370,6 +399,16 @@ describe('FormError with an issue of a field that is not on the page', () => {
 		show()
 
 		expect(alert()).toHaveTextContent('The invite expired.')
+	})
+
+	it('moves the focus of a refused submit to a FileUploadInput with no Field', async () => {
+		const { container } = renderInvite(<FileUploadInput name="token" />)
+
+		await submit(container)
+
+		expect(getSlot(container, 'control-frame')).toContainElement(
+			document.activeElement as HTMLElement,
+		)
 	})
 
 	it('lists the issue of the whole form first', async () => {

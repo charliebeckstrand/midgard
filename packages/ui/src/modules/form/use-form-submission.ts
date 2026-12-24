@@ -53,6 +53,8 @@ type FormSubmissionOptions<T extends Record<string, unknown>, O> = Pick<
 	setFormError: (formError: string | null) => void
 	/** Counts a write that does not go through `setErrors` or `setFormError`, when `FormError` shows one of its issues. */
 	countWrite: (errors: Errors, formError: string | null) => void
+	/** Whether a submit has failed since the last reset. Each failure sets it. */
+	failedRef: RefObject<boolean>
 	/** Resets the store only, and leaves an in-flight submit live. */
 	resetForm: (nextDefaults?: Record<string, unknown>) => void
 	/** The control ids of the fields. A refused submit focuses the first invalid control by them. */
@@ -105,6 +107,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 	setErrors,
 	setFormError,
 	countWrite,
+	failedRef,
 	resetForm,
 	onSubmit,
 	onSettled,
@@ -113,7 +116,11 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 }: FormSubmissionOptions<T, O>): FormSubmissionResult {
 	const [failures, setFailures] = useState(0)
 
-	const fail = useCallback(() => setFailures((count) => count + 1), [])
+	const fail = useCallback(() => {
+		failedRef.current = true
+
+		setFailures((count) => count + 1)
+	}, [failedRef])
 
 	const reportSettled = useStableEvent((outcome: SubmitOutcome<SubmitValues<T, O>>) =>
 		onSettled?.(outcome),
