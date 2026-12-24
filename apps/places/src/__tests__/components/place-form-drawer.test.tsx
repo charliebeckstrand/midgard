@@ -80,6 +80,27 @@ describe('PlaceFormDrawer', () => {
 		expect(screen.queryByText(ADDRESS_NOT_FOUND)).toBeNull()
 	})
 
+	it('finds the position on the save when the geocoder failed before', async () => {
+		vi.stubGlobal('reportError', vi.fn())
+
+		geocode
+			.mockRejectedValueOnce(new Error('down'))
+			.mockRejectedValueOnce(new Error('down'))
+			.mockResolvedValue([HOUSE])
+
+		const { onSubmit } = renderDrawer({ kind: 'place', place: place('p1') })
+
+		await leaveWith('16020 SW Tualatin-Sherwood Rd')
+
+		expect(screen.queryByText(ADDRESS_NOT_FOUND)).toBeNull()
+
+		await save('Save changes')
+
+		expect(onSubmit).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ latitude: HOUSE.latitude, longitude: HOUSE.longitude }),
+		)
+	})
+
 	it('saves an edit of a stored place with no question to the geocoder', async () => {
 		const { onSubmit } = renderDrawer({ kind: 'place', place: place('p1') })
 
