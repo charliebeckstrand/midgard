@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useEffect, useEffectEvent, useId, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useId, useState } from 'react'
 import { useAriaIds } from '../../hooks/use-aria-ids'
 import { afterPress } from '../../utilities/after-press'
 import { Message } from '../fieldset'
@@ -19,7 +19,7 @@ type ControlTypedVerdictOptions = {
 type ControlTypedVerdict = {
 	/** True while the field refuses its typed text. */
 	invalid: boolean
-	/** Sets the verdict. A press that is down holds the change until its end, because the Message moves the page. */
+	/** Sets the verdict. While a press is down, the Message waits for its end, because it moves the page. */
 	setInvalid: (invalid: boolean) => void
 	/** Drops the verdict for a value from outside. Safe to call during render. */
 	clear: () => void
@@ -51,9 +51,21 @@ export function useControlTypedVerdict({
 }: ControlTypedVerdictOptions): ControlTypedVerdict {
 	const control = useControl()
 
-	const [invalid, setInvalid] = useState(false)
+	// `held` keeps the last verdict that the Message shows while a press is down.
+	const [{ invalid, held }, setVerdict] = useState({ invalid: false, held: false })
 
 	const [clears, setClears] = useState(0)
+
+	const setInvalid = useCallback((next: boolean) => {
+		setVerdict((verdict) => (verdict.invalid === next ? verdict : { ...verdict, invalid: next }))
+
+		// The Message moves the page, so it follows the verdict at the end of the press.
+		afterPress(() =>
+			setVerdict((verdict) =>
+				verdict.held === verdict.invalid ? verdict : { ...verdict, held: verdict.invalid },
+			),
+		)
+	}, [])
 
 	const report = useEffectEvent(() => reportCleared?.())
 
@@ -61,7 +73,7 @@ export function useControlTypedVerdict({
 		if (clears > 0) report()
 	}, [clears])
 
-	const shown = invalid && Boolean(message)
+	const shown = held && Boolean(message)
 
 	const messageId = useId()
 
@@ -69,9 +81,9 @@ export function useControlTypedVerdict({
 
 	return {
 		invalid,
-		setInvalid: (next) => afterPress(() => setInvalid(next)),
+		setInvalid,
 		clear: () => {
-			setInvalid(false)
+			setVerdict({ invalid: false, held: false })
 
 			setClears((count) => count + 1)
 		},

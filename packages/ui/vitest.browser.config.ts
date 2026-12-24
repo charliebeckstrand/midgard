@@ -76,7 +76,7 @@ const PRESS_FILES = [
 	'src/__tests__/browser/floating-ui/overlay-open-press-focus.test.tsx',
 	'src/__tests__/browser/floating-ui/close-press-focus.test.tsx',
 	'src/__tests__/browser/grid-select-shift-press.test.tsx',
-	'src/__tests__/browser/blur-press.test.tsx',
+	'src/__tests__/browser/floating-ui/blur-press.test.tsx',
 ]
 
 /**

@@ -1,4 +1,4 @@
-/** Whether a press is between its `mousedown` and its `mouseup`. */
+/** Whether a press is down. */
 let down = false
 
 /** The changes that wait for the end of the press, in order. */
@@ -15,32 +15,43 @@ function endPress() {
 	for (const run of runs) run()
 }
 
-/** A new press or a key also ends a press that got no `mouseup`. */
+/** A new press also ends a press that got no end. */
 function startPress() {
 	endPress()
 
 	down = true
 }
 
+/** A new key also ends a press that got no end. The repeat of a held key, such as Ctrl in a Ctrl+click, does not. */
+function recordKey(event: KeyboardEvent) {
+	if (!event.repeat) endPress()
+}
+
 /**
- * Follows the mouse events and not the pointer events. A tap sends its
- * `mousedown`, its blur, and its `mouseup` after its `pointerup`. The listeners
- * attach once, when the module loads, in the capture phase, so that they know a
- * press before its blur, and a handler that stops the event does not hide it.
+ * A press lasts from its `pointerdown`, which closes an open panel, to its
+ * `mouseup`. The `pointerup` does not end it, because a tap sends its
+ * `mousedown`, its blur, and its `mouseup` after that event. A press whose
+ * `pointerdown` a handler prevents gets no `mouseup`, so its click ends it.
+ *
+ * The listeners attach once, when the module loads. They know a press before
+ * its blur. They listen in the capture phase, so a handler that stops the event
+ * does not hide it.
  */
 function watchPresses() {
 	if (typeof window === 'undefined') return
 
 	const options = { capture: true, passive: true }
 
-	window.addEventListener('mousedown', startPress, options)
+	window.addEventListener('pointerdown', startPress, options)
 
 	window.addEventListener('mouseup', endPress, options)
 
-	// A native drag gets no `mouseup`.
+	window.addEventListener('click', endPress, options)
+
+	// A scroll, and a native drag.
 	window.addEventListener('pointercancel', endPress, options)
 
-	window.addEventListener('keydown', endPress, options)
+	window.addEventListener('keydown', recordKey, options)
 }
 
 watchPresses()

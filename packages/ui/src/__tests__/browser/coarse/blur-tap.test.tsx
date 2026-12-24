@@ -7,7 +7,7 @@ import { renderUI, screen } from '../../helpers'
 
 // A tap sends its blur after its `pointerup`, between its `mousedown` and its
 // `mouseup`. The message of the blur moves the button, and the tap must still
-// give its click. The mouse half is in `browser/blur-press.test.tsx`.
+// give its click. The mouse half is in `browser/floating-ui/blur-press.test.tsx`.
 it('gives the click of a tap below a field that the tap marks invalid', async () => {
 	const onClick = vi.fn()
 

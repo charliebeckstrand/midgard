@@ -55,9 +55,8 @@ export function installSingletonResets(): void {
 	// later case cancels it.
 	afterEach(__resetAbandonedTouches)
 
-	// The page records the press that is down. A case that presses a mouse button
-	// and never releases it leaves the press, and the message of a blur in a later
-	// case then waits for its end.
+	// The page records the press that is down. A case that never ends its press
+	// leaves it, and the message of a blur in a later case then waits.
 	afterEach(__resetPress)
 
 	// The PDF document cache holds each document that a case loads. A reset in

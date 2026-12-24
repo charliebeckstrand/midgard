@@ -10,6 +10,7 @@ import { useFormValue } from '../../primitives/form/use-form-value'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { k } from '../../recipes/kata/number-input'
+import { afterPress } from '../../utilities/after-press'
 import { clamp } from '../../utilities/clamp'
 import { isWindowBlur } from '../../utilities/is-window-blur'
 import { useControlProps } from '../control/use-control-props'
@@ -207,7 +208,7 @@ export function NumberInput({
 			// A blur that leaves the value as it is emits nothing.
 			const next = clampValue(roundOnBlur ? round(current) : current)
 
-			if (next !== current) setCurrent(next)
+			if (next !== current) afterPress(() => setCurrent(next))
 		},
 		{ checkForDefaultPrevented: false },
 	)

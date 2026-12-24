@@ -17,6 +17,7 @@ import type { IntlShape } from '../../primitives/intl/types'
 import type { Color } from '../../recipes'
 import { k } from '../../recipes/kata/tag-input'
 import { Flex } from '../../structure/flex'
+import { afterPress } from '../../utilities/after-press'
 import { isWindowBlur } from '../../utilities/is-window-blur'
 import { keyByOccurrence } from '../../utilities/key-by-occurrence'
 import { BadgeRemovableInternal } from '../badge/badge-removable'
@@ -406,7 +407,7 @@ export function TagInput({
 
 			if (isWindowBlur(event)) return
 
-			commit(inputValue)
+			afterPress(() => commit(inputValue))
 		},
 		[commit, inputValue, onBlur, setTouched],
 	)
@@ -419,7 +420,7 @@ export function TagInput({
 
 			if (isWindowBlur(event)) return
 
-			commit(inputValue)
+			afterPress(() => commit(inputValue))
 		},
 		[commit, inputValue],
 	)

@@ -4,15 +4,17 @@ import { fireEvent } from '../helpers'
 
 afterEach(__resetPress)
 
+const { body } = document
+
 describe('afterPress', () => {
 	it('runs now with no press down', () => {
 		const run = vi.fn()
 
 		afterPress(run)
 
-		fireEvent.mouseDown(document.body)
+		fireEvent.pointerDown(body)
 
-		fireEvent.mouseUp(document.body)
+		fireEvent.mouseUp(body)
 
 		afterPress(run)
 
@@ -20,24 +22,30 @@ describe('afterPress', () => {
 	})
 
 	it.each([
-		['release', () => fireEvent.mouseUp(document.body)],
-		['start of a native drag', () => fireEvent.pointerCancel(document.body)],
-		['next press, when the press got no release', () => fireEvent.mouseDown(document.body)],
-		['next key, when the press got no release', () => fireEvent.keyDown(document.body)],
+		['release', () => fireEvent.mouseUp(body)],
+		['click, when a handler prevents the pointerdown', () => fireEvent.click(body)],
+		['start of a scroll or a native drag', () => fireEvent.pointerCancel(body)],
+		['next press, when the press got no end', () => fireEvent.pointerDown(body)],
+		['next key, when the press got no end', () => fireEvent.keyDown(body)],
 	])('waits for the %s, and runs once in order', (_, end) => {
 		const runs: string[] = []
 
-		fireEvent.mouseDown(document.body)
+		fireEvent.pointerDown(body)
 
 		afterPress(() => runs.push('first'))
 
 		afterPress(() => runs.push('second'))
 
+		// The lift of a tap and the repeat of a held Ctrl do not end the press.
+		fireEvent.pointerUp(body)
+
+		fireEvent.keyDown(body, { key: 'Control', repeat: true })
+
 		expect(runs).toEqual([])
 
 		end()
 
-		fireEvent.mouseUp(document.body)
+		fireEvent.mouseUp(body)
 
 		expect(runs).toEqual(['first', 'second'])
 	})
