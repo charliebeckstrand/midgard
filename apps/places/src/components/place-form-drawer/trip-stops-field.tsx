@@ -166,13 +166,20 @@ function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
 
 	const position = row.index + 1
 
-	const entry = usePositionEntry((next) => {
-		setMatch(next)
+	const named = isPositionMatch(match)
 
-		placeId?.setValue(undefined)
+	const entry = usePositionEntry({
+		write: (next) => {
+			setMatch(next)
+
+			placeId?.setValue(undefined)
+		},
+		hold: () => () => {
+			setMatch(match)
+
+			placeId?.setValue(placeId.value)
+		},
 	})
-
-	const named = entry.entered || isPositionMatch(match)
 
 	return (
 		<Columns columns={{ initial: 1, sm: 2 }} gap="sm" align="start" className="min-w-0 flex-1">
@@ -184,7 +191,7 @@ function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
 						placeholder="Search or enter coordinates"
 						provider={provider}
 						onValueChange={(next) => {
-							entry.settle(next)
+							entry.settle()
 
 							placeId?.setValue(next !== null && savedMatches.has(next) ? next.id : undefined)
 						}}
@@ -217,7 +224,7 @@ function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
 				</Control>
 			) : null}
 
-			{named || (match !== undefined && placeId?.value === undefined) ? (
+			{match !== undefined && placeId?.value === undefined ? (
 				<ColumnsItem span={named ? undefined : 'full'}>
 					<Control>
 						<Listbox<PlaceCategory>

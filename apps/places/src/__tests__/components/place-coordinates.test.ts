@@ -52,6 +52,10 @@ describe('parsePosition', () => {
 		expect(parsePosition(text)).toBeUndefined()
 	})
 
+	it('reads a number that ends in a point, as the reader types it', () => {
+		expect(parsePosition('45.7184, -123.')).toEqual({ latitude: 45.7184, longitude: -123 })
+	})
+
 	it('takes the ends of the range', () => {
 		expect(parsePosition('-90, 180')).toEqual({ latitude: -90, longitude: 180 })
 	})

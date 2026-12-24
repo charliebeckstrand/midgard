@@ -139,17 +139,25 @@ describe('PlaceSearchField', () => {
 		expect(screen.getByRole('status', { name: 'Held match' })).toHaveTextContent('Harbor Inn')
 	})
 
-	it('waits while only the window loses the focus', () => {
-		const { search } = renderFields({ place: STORED, address: STORED.label })
+	it('puts the match and the address back when the text stops being coordinates', () => {
+		const { search, address } = renderFields({ place: STORED, address: STORED.label })
 
 		search.focus()
 
 		fireEvent.change(search, { target: { value: '45.7184, -12' } })
 
+		fireEvent.change(search, { target: { value: '45.7184, -123' } })
+
+		expect(address).toHaveValue('')
+
 		// The input stays the active element, as at a change of the browser tab.
 		fireEvent.blur(search)
 
+		fireEvent.change(search, { target: { value: '45.7184, -123 pier' } })
+
 		expect(screen.getByRole('status', { name: 'Held match' })).toHaveTextContent('p1')
+
+		expect(address).toHaveValue(STORED.label)
 	})
 
 	it('keeps typed coordinates when the reader leaves the search', () => {
@@ -164,12 +172,10 @@ describe('PlaceSearchField', () => {
 		expect(search).toHaveValue('45.7184, -123.9351')
 	})
 
-	it('keeps typed coordinates on Enter before the menu opens', () => {
+	it('takes typed coordinates before the menu opens', () => {
 		const { search } = renderFields({ address: '' })
 
 		fireEvent.change(search, { target: { value: '45.7184, -123.9351' } })
-
-		fireEvent.keyDown(search, { key: 'Enter' })
 
 		expect(screen.getByRole('status', { name: 'Held match' })).toHaveTextContent(
 			'coordinates: 45.7184, -123.9351',

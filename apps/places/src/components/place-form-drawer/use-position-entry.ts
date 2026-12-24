@@ -1,11 +1,19 @@
 'use client'
 
 import type { ChangeEvent, FocusEvent, KeyboardEvent } from 'react'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import type { AddressSuggestion } from 'ui/address-input'
-import { isPositionMatch, parsePosition, positionMatch } from './place-coordinates'
+import { parsePosition, positionMatch } from './place-coordinates'
 
-/** The handlers of the field around a search, the state of an entry, and its end. */
+/** What {@link usePositionEntry} does with the coordinates that the reader types. */
+type PositionEntryOptions = {
+	/** Writes the match of the coordinates. It runs at each key that changes them. */
+	write: (match: AddressSuggestion) => void
+	/** Reads what `write` replaces, and returns the function that puts it back. */
+	hold: () => () => void
+}
+
+/** The handlers of the field around a search, and the end of an entry. */
 type PositionEntry = {
 	/** The handlers for the element that holds the search. */
 	fieldProps: {
@@ -13,73 +21,61 @@ type PositionEntry = {
 		onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
 		onBlur: (event: FocusEvent<HTMLElement>) => void
 	}
-	/**
-	 * Whether the last text or match of the search is coordinates. Show from it
-	 * each control that coordinates add. A control that comes at the blur moves
-	 * the button that the reader presses, and the browser then sends that button
-	 * no click.
-	 *
-	 * It stays after `onPick`, because the form can hold the match one render
-	 * later. A control that goes for that render drops the focus.
-	 */
-	entered: boolean
-	/** Forgets the typed text. Call it with the match when the search reports a pick or a clear. */
-	settle: (match: AddressSuggestion | null) => void
+	/** Ends the entry, and keeps its match. Call it when the search reports a pick or a clear. */
+	settle: () => void
 }
 
 /**
- * Keeps coordinates that the reader typed in a search and did not pick.
+ * Takes coordinates as the reader types them in a search, with no pick.
  *
- * The search clears a text that is not picked when the reader leaves it. The
- * text of a name is only a question, but coordinates are the full answer. Thus
- * `onPick` gets their match when the reader leaves the search, or presses Enter
- * before the menu opens. Escape drops the text, as it does in the search.
+ * The text of a name is only a question, but coordinates are the full answer.
+ * Thus `write` gets their match when the text becomes coordinates. When the text
+ * stops being coordinates, or on Escape, the earlier values come back.
  *
- * The hook holds the text from the change event, because a press outside the
- * open menu clears the input before the blur.
+ * The write does not wait for the blur. A press on a button blurs the search
+ * before its release. A field or a message that comes or goes at that blur moves
+ * the button, and the browser then sends the button no click.
  */
-export function usePositionEntry(onPick: (match: AddressSuggestion) => void): PositionEntry {
-	const typed = useRef('')
+export function usePositionEntry({ write, hold }: PositionEntryOptions): PositionEntry {
+	// Puts back the values from before the entry, while there is one.
+	const undo = useRef<(() => void) | null>(null)
 
-	const [entered, setEntered] = useState(false)
-
-	function hold(text: string) {
-		typed.current = text
-
-		setEntered(parsePosition(text) !== undefined)
+	function settle() {
+		undo.current = null
 	}
 
-	function settle(match: AddressSuggestion | null) {
-		typed.current = ''
+	function drop() {
+		undo.current?.()
 
-		setEntered(isPositionMatch(match))
-	}
-
-	function commit() {
-		const position = parsePosition(typed.current)
-
-		typed.current = ''
-
-		if (position !== undefined) onPick(positionMatch(position))
+		settle()
 	}
 
 	return {
 		fieldProps: {
 			onChange: (event) => {
-				if (event.target instanceof HTMLInputElement) hold(event.target.value)
+				if (!(event.target instanceof HTMLInputElement)) return
+
+				const position = parsePosition(event.target.value)
+
+				if (position === undefined) {
+					drop()
+
+					return
+				}
+
+				undo.current ??= hold()
+
+				write(positionMatch(position))
 			},
 			onKeyDown: (event) => {
-				if (event.key === 'Enter') commit()
-
-				if (event.key === 'Escape') settle(null)
+				if (event.key === 'Escape') drop()
 			},
 			onBlur: (event) => {
 				// The window lost the focus, as at a change of the browser tab. The input
 				// stays the active element, so the reader did not leave the search.
-				if (document.activeElement !== event.target) commit()
+				if (document.activeElement !== event.target) settle()
 			},
 		},
-		entered,
 		settle,
 	}
 }

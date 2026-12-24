@@ -217,4 +217,50 @@ describe('TripStopsField', () => {
 
 		expect(screen.queryByRole('textbox', { name: 'Name of place 1' })).toBeNull()
 	})
+
+	it('visits the place on record again when the text stops being coordinates', async () => {
+		const onSubmit = vi.fn()
+
+		const match = { id: 'p1', label: 'Harbor Cafe', latitude: 1, longitude: 2 }
+
+		render(
+			<Form<TripValues>
+				defaultValues={{ ...tripValues({ trip: null }), stops: [{ match, placeId: 'p1' }] }}
+				onSubmit={onSubmit}
+			>
+				<TripStopsField places={[]} />
+				<button type="submit">Save</button>
+			</Form>,
+		)
+
+		const search = screen.getByRole('combobox', { name: 'Place 1' })
+
+		const type = (value: string) => fireEvent.change(search, { target: { value } })
+
+		const names = () => screen.queryAllByRole('textbox', { name: 'Name of place 1' })
+
+		act(() => search.focus())
+
+		type('45.7184, -123.9351')
+
+		expect(names()).toHaveLength(1)
+
+		type('45.7184, -123.9351 pier')
+
+		expect(names()).toHaveLength(0)
+
+		type('45.7184, -123.9351')
+
+		expect(names()).toHaveLength(1)
+
+		fireEvent.keyDown(search, { key: 'Escape' })
+
+		expect(names()).toHaveLength(0)
+
+		expect(screen.queryByRole('combobox', { name: 'Category of place 1' })).toBeNull()
+
+		await act(async () => press('Save'))
+
+		expect(onSubmit.mock.calls[0]?.[0].stops).toEqual([{ match, placeId: 'p1' }])
+	})
 })
