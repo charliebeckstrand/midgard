@@ -1,3 +1,4 @@
+import type { FormRowChange } from '../../../primitives/form/context'
 import type { FORM_OUTPUT } from './form-validate'
 
 /** Per-field issue map: field key to its issue list, or `undefined` when the field is clean. */
@@ -22,11 +23,31 @@ export type ValidatorResult = string | string[] | undefined
  */
 export type Validator<T, K extends keyof T> = (value: T[K], values: T) => ValidatorResult
 
+/** The type of the rows of the field `V`, or `never` when the field holds no list of objects. @internal */
+export type FormListRow<V> =
+	NonNullable<V> extends readonly (infer R)[] ? (R extends object ? R : never) : never
+
+/**
+ * The rules of a list: `validate` for the list, such as a rule that wants one
+ * row or more, and `row` for each field of a row. A rule of a row field gets
+ * the value of the field, all the values, its row, and the index of the row.
+ */
+export type ListValidator<T, K extends keyof T, R = FormListRow<T[K]>> = [R] extends [never]
+	? never
+	: {
+			validate?: Validator<T, K>
+			row: {
+				[F in keyof R]?: (value: R[F], values: T, row: R, index: number) => ValidatorResult
+			}
+		}
+
 /**
  * A map of the {@link Validator} of each field of `T`. Each field is optional.
- * `Form` reads the map through its `validate` prop. Make one from a schema with `schemaResolver`.
+ * An entry of a list is a rule for the whole list, or a {@link ListValidator}
+ * with a rule for each field of its rows. `Form` reads the map through its
+ * `validate` prop. Make one from a schema with `schemaResolver`.
  */
-export type Validators<T> = { [K in keyof T]?: Validator<T, K> }
+export type Validators<T> = { [K in keyof T]?: Validator<T, K> | ListValidator<T, K> }
 
 /** One question to the server about the value of a field, such as "is this name taken?". */
 export type FormCheck<T, K extends keyof T> = {
@@ -50,8 +71,40 @@ export type FormCheck<T, K extends keyof T> = {
 	debounce?: number
 }
 
-/** A map of the {@link FormCheck} of each field of `T`. Each field is optional. */
-export type FormChecks<T> = { [K in keyof T]?: FormCheck<T, K> }
+/**
+ * The questions about the rows of a list: a {@link FormCheck} for each field of
+ * a row. Its `about` also gets the row and the index of the row.
+ */
+export type ListCheck<T, K extends keyof T, R = FormListRow<T[K]>> = [R] extends [never]
+	? never
+	: {
+			row: {
+				[F in keyof R]?: Omit<FormCheck<R, F>, 'about'> & {
+					about?: (value: R[F], values: T, row: R, index: number) => R[F] | undefined
+				}
+			}
+		}
+
+/**
+ * A map of the {@link FormCheck} of each field of `T`. Each field is optional.
+ * An entry of a list is a {@link FormCheck} of the whole list, or a
+ * {@link ListCheck} with a question for each field of its rows.
+ */
+export type FormChecks<T> = { [K in keyof T]?: FormCheck<T, K> | ListCheck<T, K> }
+
+/**
+ * The name of a field: a key of the values, or the path of a field in a row of
+ * a list, such as `stops.1.day`.
+ */
+export type FieldName<T> =
+	| (keyof T & string)
+	| {
+			[K in keyof T & string]: FormListRow<T[K]> extends infer R
+				? [R] extends [never]
+					? never
+					: `${K}.${number}.${keyof R & string}`
+				: never
+	  }[keyof T & string]
 
 /**
  * One question about one value, and its answer once it lands. The object is
@@ -76,15 +129,14 @@ export type CheckResult = { issues: string[] | undefined } | 'failed'
 export type SettledCheck = { check: FieldCheck; result: CheckResult }
 
 /**
- * The {@link Validators} map that `schemaResolver` makes, with a plain
- * {@link Validator} for each field. It also gives the output of the schema,
- * which a submit gives to `onSubmit` in place of the values of the fields.
+ * The {@link Validators} map that `schemaResolver` makes, with a rule for each
+ * field. It also gives the output of the schema, which a submit gives to `onSubmit` in place of the values of the fields.
  *
  * @typeParam T - The shape of the value record.
  * @typeParam O - The shape of the output of the schema, or `never` when the
  * schema gives no type for its output. Then the type of the output is `T`.
  */
-export type SchemaValidators<T, O> = { [K in keyof T]?: Validator<T, K> } & {
+export type SchemaValidators<T, O> = Validators<T> & {
 	readonly [FORM_OUTPUT]: (values: T) => O
 }
 
@@ -96,14 +148,15 @@ export type SchemaValidators<T, O> = { [K in keyof T]?: Validator<T, K> } & {
  */
 export type SubmitValues<T, O> = [O] extends [never] ? T : O
 
-/** When the reducer runs validators: on a field's first blur (`'touched'`), on each change of a field (`'change'`), or only on submit (`'submit'`). A change validates that field and the fields that are touched or have a result already, so that a cross-field rule (a confirmation) stays current. It does not validate a field that the user has not used. After the rule of a field passes, the form asks its check, unless it holds the answer to the same question. A change of one field does not replace an issue of another field that came from `setErrors` or a `{ fieldErrors }` return. A change of the field itself replaces its issue with the result of its validator, or clears the issue when the field has no validator. Under `'submit'`, the issue stays until the next submit. */
+/** When the reducer runs validators: on a field's first blur (`'touched'`), on each change of a field (`'change'`), or only on submit (`'submit'`). A change validates that field and the fields that are touched or have a result already, so that a cross-field rule (a confirmation) stays current. It does not validate a field that the user has not used. After the rule of a field passes, the form asks its check, unless it holds the answer to the same question. A change of one field does not replace an issue of another field that came from `setErrors` or a `{ fieldErrors }` return. A change of a field in a row is also a change of its list. A change of the field itself replaces its issue with the result of its validator, or clears the issue when the field has no validator. Under `'submit'`, the issue stays until the next submit. */
 export type ValidateOn = 'touched' | 'change' | 'submit'
 
 /**
  * Reducer state for one form: current `values`, the `defaults` that `values`
  * compare against for dirtiness, and the {@link Errors} and {@link Touched} maps.
  * `external` holds the keys whose current issue came from `set-errors-external`.
- * A change of another field does not replace those issues.
+ * A change of another field does not replace those issues, but a change of a
+ * field in a row replaces the issue of its list.
  * @internal
  */
 export type FormState<T> = {
@@ -112,7 +165,7 @@ export type FormState<T> = {
 	errors: Errors
 	touched: Touched
 	external: Record<string, true>
-	/** The fields whose value differs from its default. */
+	/** The fields whose value differs from its default. A field in a row compares to the first value of its row. */
 	dirty: Record<string, true>
 	/** The {@link FieldCheck} of each field that has a question, open or with its result. */
 	checks: Record<string, FieldCheck>
@@ -123,12 +176,29 @@ export type FormState<T> = {
 	settledIssues: Record<string, string>
 	/** The issue of the whole form, which is about no one field, or `null`. */
 	formError: string | null
+	/** The rows of each list in `values`, by the name of the list. */
+	rows: Record<string, readonly FormRow[]>
+	/** The number that gives the next row its key. */
+	nextRow: number
+}
+
+/**
+ * One row of a list. The state holds it beside the values, never in them, so a
+ * submit and a saved draft hold plain rows.
+ *
+ * @internal
+ */
+export type FormRow = {
+	/** The identity of the row, which stays when the row moves. */
+	key: string
+	/** The first value of the row. A field of the row is dirty when it differs from it. */
+	start: unknown
 }
 
 /**
  * The actions of the form reducer, told apart by their `type`. An action can:
  *
- * - write a value or mark a field touched.
+ * - write a value, change the rows of a list, or mark a field touched.
  * - merge external errors, or set the issue of the whole form.
  * - sync the controlled values and their defaults.
  * - reset the form to new defaults or to the held ones.
@@ -142,6 +212,14 @@ export type FormAction<T> =
 			type: 'set-value'
 			name: string
 			value: unknown
+			validate: Validators<T> | undefined
+			questions: FormChecks<T> | undefined
+			validateOn: ValidateOn
+	  }
+	| {
+			type: 'change-rows'
+			list: string
+			change: FormRowChange
 			validate: Validators<T> | undefined
 			questions: FormChecks<T> | undefined
 			validateOn: ValidateOn
@@ -178,7 +256,12 @@ export type FormAction<T> =
  * as a success.
  */
 export type SubmitResult<T> = {
-	fieldErrors?: Partial<Record<keyof T, string | string[] | undefined>>
+	/**
+	 * The issues by the name of their field. The issue of a field in a row has
+	 * its path as the name, such as `stops.1.day`, with the index that the row
+	 * had in the values of the submit.
+	 */
+	fieldErrors?: Partial<Record<FieldName<T>, string | string[] | undefined>>
 	/** An issue of the whole form, which is about no one field. */
 	formError?: string
 }
@@ -196,15 +279,18 @@ export type SubmitOutcome<T> = { ok: true; values: T } | { ok: false; error: Err
 /** Second argument to a {@link FormSubmitHandler}: imperatively set field errors or the issue of the whole form (e.g. from a server response), or reset the form, optionally to new defaults. */
 export type FormHelpers<T> = {
 	/**
-	 * Sets field errors, such as the errors of a server response.
+	 * Sets field errors, such as the errors of a server response. A field in a
+	 * row takes its path as the name, such as `stops.1.day`.
 	 *
 	 * @remarks
+	 * The list takes an issue of a row that is not there.
+	 *
 	 * An issue that a call sets fails the attempt, as a `{ fieldErrors }`
 	 * return does, so `onSettled` does not fire. A later clear of the field, or
 	 * `reset`, in the same attempt takes the issue back. A call from the handler of an attempt that a newer submit or an outside
 	 * reset superseded writes nothing.
 	 */
-	setErrors: (errors: Partial<Record<keyof T, string | string[]>>) => void
+	setErrors: (errors: Partial<Record<FieldName<T>, string | string[]>>) => void
 	/**
 	 * Sets the issue of the whole form, such as "Invalid credentials", or
 	 * clears it with `null` or `''`. The next submit and a reset clear it too.

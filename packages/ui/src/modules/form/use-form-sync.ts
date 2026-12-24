@@ -7,8 +7,8 @@ import type { FormAction, FormChecks } from './engine/types'
 /**
  * Tracks the controlled `values` prop of a form. A reference change replaces
  * `values` and shifts the dirty baseline. The `touched`, `errors`, and
- * `submitting` state stays. A change to `undefined` syncs to the
- * `defaultValues` of the mount.
+ * `submitting` state stays, except that the state of a removed row goes. A
+ * change to `undefined` syncs to the `defaultValues` of the mount.
  *
  * @param values - The controlled `values` prop.
  * @param defaultValues - The `defaultValues` prop. The hook keeps the value of

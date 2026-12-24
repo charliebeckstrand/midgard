@@ -71,17 +71,18 @@ function findOwner(element: Element, root: Element): Element {
 	return element.closest(`[${KEEP}]`) ?? root
 }
 
+/** The root of the nearest keep around `root`, or `null` for none. @internal */
+export function outerFocusKeep(root: Element): Element | null {
+	return root.parentElement?.closest(`[${KEEP}]`) ?? null
+}
+
 /**
  * Gives the focus to the first target of the keeps from `root` outward. The
  * keep at `root` asks its own target first. When a keep has no target, the
  * nearest keep around it asks next.
  */
 function giveBack(root: Element, lost: Element): void {
-	for (
-		let keep: Element | null | undefined = root;
-		keep;
-		keep = keep.parentElement?.closest(`[${KEEP}]`)
-	) {
+	for (let keep: Element | null = root; keep; keep = outerFocusKeep(keep)) {
 		const target = keeps.get(keep)?.target(lost)
 
 		if (target) {

@@ -87,6 +87,7 @@ describe('filtersFormState', () => {
 			validating: false,
 			submitting: false,
 			formError: null,
+			rowKeys: {},
 		})
 	})
 
