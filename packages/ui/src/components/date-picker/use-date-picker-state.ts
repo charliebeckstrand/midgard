@@ -59,7 +59,7 @@ function dateLabel(
  * `setReference`, `setFloating`, `floatingStyles`, floating-ui prop getters,
  * `context`). It also returns the keyboard handler `onTriggerKeyDown`, the
  * `calendar`/`footer` prop bundles for the open dialog, `entryFocusRef`, and
- * `setTouched`, which marks the bound field touched.
+ * `onReferenceBlur`, which marks the bound field touched.
  * @internal
  */
 export function useDatePickerState({
@@ -132,6 +132,7 @@ export function useDatePickerState({
 		openPicker: openCalendar,
 		closePicker: closeCalendar,
 		onOpenChange,
+		onReferenceBlur,
 		triggerRef,
 		refs,
 		getReference,
@@ -277,7 +278,6 @@ export function useDatePickerState({
 		returnFocusRef,
 		value,
 		setValue,
-		setTouched,
 		hasValue: value != null,
 		onClear: handleClear,
 		// A pinned `format` writes the label as the typed field writes the date.
@@ -285,6 +285,7 @@ export function useDatePickerState({
 		pending,
 		open,
 		onOpenChange,
+		onReferenceBlur,
 		onTriggerKeyDown,
 		listboxId,
 		entryFocusRef,

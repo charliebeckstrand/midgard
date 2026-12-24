@@ -58,6 +58,28 @@ describe('validateSubmit', () => {
 		expect(checks.age).toMatchObject({ about: 30, wait: 0 })
 	})
 
+	it('runs the rule and the question of each field in a row, and marks each field touched', () => {
+		type Trip = { stops: { place: string; day?: number; note?: string }[] }
+
+		const { touched, errors, checks } = validateSubmit<Trip, never>(
+			{ stops: { row: { day: (day) => (day ? undefined : 'Enter a day.') } } },
+			{ stops: { row: { place: { ask: async () => undefined } } } },
+			{},
+			{ stops: [{ place: 'a', note: '' }] },
+		)
+
+		expect(touched).toEqual({
+			stops: true,
+			'stops.0.place': true,
+			'stops.0.day': true,
+			'stops.0.note': true,
+		})
+
+		expect(errors).toEqual({ 'stops.0.day': ['Enter a day.'], 'stops.0.place': undefined })
+
+		expect(checks).toMatchObject({ 'stops.0.place': { about: 'a', wait: 0 } })
+	})
+
 	it('gives the rule of the whole form the values and the issues of the fields', () => {
 		const rule = vi.fn(() => 'Accept the terms.')
 

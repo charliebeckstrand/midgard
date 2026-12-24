@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { PlaceList } from '../../components/place-summary'
 import { TripDetails, TripList } from '../../components/trip-summary'
 import { place, trip } from '../fixtures'
@@ -39,7 +39,11 @@ describe('summary rows in a windowed list', () => {
 		const { container } = render(
 			<TripDetails
 				trip={trip('lisbon', { name: 'Lisbon' })}
-				places={[place('a', { name: 'A' })]}
+				places={[
+					place('a', {
+						visits: [{ id: 'v', visitedAt: '2026-09-26', rating: 4, photos: [], tripId: 'lisbon' }],
+					}),
+				]}
 				onOpenPlace={() => {}}
 			/>,
 		)
@@ -63,5 +67,41 @@ describe('summary rows in a windowed list', () => {
 		)
 
 		expect(screen.getByText('A trip')).toHaveClass('truncate')
+	})
+})
+
+describe('TripDetails', () => {
+	it('shows the rating and the day of the visit on the trip, not of a later visit', () => {
+		const delicatessen = place('delicatessen', {
+			visits: [
+				{ id: 'later', visitedAt: '2026-11-28', rating: 2, photos: [] },
+				{ id: 'on-trip', visitedAt: '2026-09-26', rating: 4.5, photos: [], tripId: 'lisbon' },
+			],
+		})
+
+		render(<TripDetails trip={trip('lisbon')} places={[delicatessen]} onOpenPlace={() => {}} />)
+
+		expect(screen.getByText('Sep 26, 2026')).toBeInTheDocument()
+
+		expect(screen.getByLabelText('From your visit on Sep 26, 2026')).toBeInTheDocument()
+
+		expect(screen.queryByText('2 visits')).toBeNull()
+	})
+
+	it('opens the place with all its visits', () => {
+		const onOpenPlace = vi.fn()
+
+		const twice = place('twice', {
+			visits: [
+				{ id: 'later', visitedAt: '2026-11-28', rating: 2, photos: [] },
+				{ id: 'on-trip', visitedAt: '2026-09-26', rating: 4, photos: [], tripId: 'lisbon' },
+			],
+		})
+
+		render(<TripDetails trip={trip('lisbon')} places={[twice]} onOpenPlace={onOpenPlace} />)
+
+		fireEvent.click(screen.getByRole('button'))
+
+		expect(onOpenPlace).toHaveBeenCalledWith(twice)
 	})
 })

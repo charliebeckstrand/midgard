@@ -5,7 +5,8 @@ import type { FormatNumber, MapRecord, Place, Trip, Visit } from '../types'
  * its visits names the trip, so the trip stores no list of its own that could
  * fall out of step with the visits.
  *
- * Each list is newest visit first, by the visit that names the trip.
+ * Each list is in the order of the trip: by the first visit of each place that
+ * names the trip, then by name.
  */
 export function placesByTrip(places: readonly Place[]): Map<string, Place[]> {
 	const byTrip = new Map<string, Place[]>()
@@ -23,25 +24,23 @@ export function placesByTrip(places: readonly Place[]): Map<string, Place[]> {
 
 	for (const [id, list] of byTrip) {
 		list.sort((a, b) => {
-			const left = tripVisit(a, id)?.visitedAt ?? ''
+			// Mimir stores the visits newest first, so the last one is the first of the trip.
+			const left = tripVisits(a, id).at(-1)?.visitedAt ?? ''
 
-			const right = tripVisit(b, id)?.visitedAt ?? ''
+			const right = tripVisits(b, id).at(-1)?.visitedAt ?? ''
 
 			if (left === right) return a.name.localeCompare(b.name)
 
-			return left < right ? 1 : -1
+			return left < right ? -1 : 1
 		})
 	}
 
 	return byTrip
 }
 
-/**
- * The newest visit of a place that names a trip, or `undefined`. Mimir stores
- * the visits newest first, so the first match is the newest.
- */
-function tripVisit(place: Place, tripId: string): Visit | undefined {
-	return place.visits.find((visit) => visit.tripId === tripId)
+/** The visits of a place that name a trip, newest first, as Mimir stores them. */
+export function tripVisits(place: Place, tripId: string): Visit[] {
+	return place.visits.filter((visit) => visit.tripId === tripId)
 }
 
 /** Trips newest first, by their first day, and by name where two start on one day. */

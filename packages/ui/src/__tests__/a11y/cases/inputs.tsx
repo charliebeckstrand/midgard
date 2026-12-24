@@ -312,6 +312,9 @@ export const inputCases: readonly Case[] = [
 		),
 		skeleton: [{ element: <CheckboxSkeleton />, absentSlot: 'checkbox' }],
 		density: [{ render: (size) => <Checkbox size={size} />, slot: 'control' }],
+		touchOnBlur: [
+			{ render: (props) => <Checkbox {...props} />, defaultValue: false, slot: 'checkbox' },
+		],
 		writeOnChange: [
 			{
 				render: (props) => <Checkbox {...props} />,
@@ -338,6 +341,9 @@ export const inputCases: readonly Case[] = [
 		),
 		skeleton: [{ element: <SwitchSkeleton />, absentSlot: 'switch' }],
 		density: [{ render: (size) => <Switch size={size} />, slot: 'control' }],
+		touchOnBlur: [
+			{ render: (props) => <Switch {...props} />, defaultValue: false, slot: 'switch' },
+		],
 		writeOnChange: [
 			{
 				render: (props) => <Switch {...props} />,

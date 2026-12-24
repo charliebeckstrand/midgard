@@ -365,6 +365,45 @@ describe('Form with text that a control cannot read', () => {
 		expect(onSubmit).toHaveBeenCalledOnce()
 	})
 
+	it('drops the refusal of a hidden field of a row at a value from another part of the form', async () => {
+		const onSubmit = vi.fn()
+
+		function SetRowDay() {
+			const actions = useFormActions()
+
+			return (
+				<button type="button" onClick={() => actions?.setValue('stops.0.day', day)}>
+					Set
+				</button>
+			)
+		}
+
+		const form = (mode: 'visible' | 'hidden') => (
+			<Form<{ stops: { day?: Date }[] }> defaultValues={{ stops: [{}] }} onSubmit={onSubmit}>
+				<Activity mode={mode}>
+					<DateInput name="stops.0.day" />
+				</Activity>
+				<SetRowDay />
+			</Form>
+		)
+
+		const { container, rerender } = renderUI(form('visible'))
+
+		enter('05/01/20')
+
+		rerender(form('hidden'))
+
+		await submit(container)
+
+		expect(onSubmit).not.toHaveBeenCalled()
+
+		fireEvent.click(screen.getByRole('button'))
+
+		await submit(container)
+
+		expect(onSubmit).toHaveBeenCalledOnce()
+	})
+
 	it.each(['visible', 'hidden'] as const)(
 		'refuses after a reset that keeps the refused text of a %s field',
 		async (mode) => {

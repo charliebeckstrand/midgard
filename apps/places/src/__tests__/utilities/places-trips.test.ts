@@ -11,7 +11,7 @@ import {
 import { place, trip } from '../fixtures'
 
 describe('placesByTrip', () => {
-	it('lists the places of each trip by the visits that name it, newest visit first', () => {
+	it('lists the places of each trip by the visits that name it, in the order of the trip', () => {
 		const early = place('early', {
 			visits: [{ id: 'v1', visitedAt: '2026-09-25', rating: 0, photos: [], tripId: 't1' }],
 		})
@@ -25,9 +25,9 @@ describe('placesByTrip', () => {
 
 		const home = place('home')
 
-		const byTrip = placesByTrip([early, home, late])
+		const byTrip = placesByTrip([late, home, early])
 
-		expect(byTrip.get('t1')).toEqual([late, early])
+		expect(byTrip.get('t1')).toEqual([early, late])
 
 		expect([...byTrip.keys()]).toEqual(['t1'])
 	})
@@ -41,6 +41,27 @@ describe('placesByTrip', () => {
 		})
 
 		expect(placesByTrip([twice]).get('t1')).toEqual([twice])
+	})
+
+	it('puts a place at its first visit of the trip, then by name', () => {
+		const on = (id: string, ...days: string[]) =>
+			place(id, {
+				visits: days.map((visitedAt, index) => ({
+					id: `${id}-${index}`,
+					visitedAt,
+					rating: 0,
+					photos: [],
+					tripId: 't1',
+				})),
+			})
+
+		const hotel = on('hotel', '2026-09-28', '2026-09-25')
+
+		const market = on('market', '2026-09-26')
+
+		const cafe = on('cafe', '2026-09-26')
+
+		expect(placesByTrip([market, cafe, hotel]).get('t1')).toEqual([hotel, cafe, market])
 	})
 })
 

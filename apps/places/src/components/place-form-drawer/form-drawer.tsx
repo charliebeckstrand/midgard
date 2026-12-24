@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Button } from 'ui/button'
 import { Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
 import type { FormProps, SubmitResult } from 'ui/modules/form'
-import { Form, FormError } from 'ui/modules/form'
+import { Form, FormError, FormSubmit } from 'ui/modules/form'
 import { Columns } from 'ui/structure/columns'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
@@ -149,9 +149,7 @@ export function FormDrawer<V extends Record<string, unknown>>({
 								Cancel
 							</Button>
 
-							<Button type="submit" color={editing ? 'blue' : undefined}>
-								{submit}
-							</Button>
+							<FormSubmit color={editing ? 'blue' : undefined}>{submit}</FormSubmit>
 						</Flex>
 					</DrawerFooter>
 				</Form>

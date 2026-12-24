@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { useFormField } from '../../primitives/form/context'
 import { useFormToggle } from '../../primitives/form/use-form-toggle'
-import { makeChangeEvent } from '../helpers'
+import { makeChangeEvent, makeFocusEvent } from '../helpers'
 import { makeFormWrapper } from '../helpers/form-wrapper'
 
 describe('useFormToggle', () => {
@@ -101,5 +101,39 @@ describe('useFormToggle', () => {
 		expect(onChange).toHaveBeenCalled()
 
 		expect(result.current.field?.value).toBe(true)
+	})
+
+	it('chains the consumer onBlur while bound, and marks the field touched also after its preventDefault', () => {
+		const onBlur = vi.fn()
+
+		const wrapper = makeFormWrapper({ defaultValues: { agree: false } })
+
+		const { result } = renderHook(
+			() => ({
+				toggle: useFormToggle({ name: 'agree', onBlur }),
+				field: useFormField('agree'),
+			}),
+			{ wrapper },
+		)
+
+		act(() => {
+			result.current.toggle.onBlur?.(makeFocusEvent<HTMLInputElement>({ defaultPrevented: true }))
+		})
+
+		expect(onBlur).toHaveBeenCalledOnce()
+
+		expect(result.current.field?.touched).toBe(true)
+	})
+
+	it('passes onBlur through while an explicit checked prop wins', () => {
+		const onBlur = vi.fn()
+
+		const wrapper = makeFormWrapper({ defaultValues: { agree: false } })
+
+		const { result } = renderHook(() => useFormToggle({ name: 'agree', checked: true, onBlur }), {
+			wrapper,
+		})
+
+		expect(result.current.onBlur).toBe(onBlur)
 	})
 })

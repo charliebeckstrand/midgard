@@ -45,3 +45,35 @@ it('sends no pick of a game that left the week', async () => {
 
 	expect(onSubmit).toHaveBeenCalledExactlyOnceWith(1, { g1: '12' })
 })
+
+it('shows that the save button is busy while a save is in flight', async () => {
+	let finish: () => void = () => {}
+
+	const save = new Promise<void>((resolve) => {
+		finish = resolve
+	})
+
+	render(
+		<UIProvider>
+			<PredictionSheet
+				season={2026}
+				week={week}
+				picks={{ 1: { g1: { team: '12', line: -3 } } }}
+				onOpenChange={() => {}}
+				onSubmit={() => save}
+			/>
+		</UIProvider>,
+	)
+
+	const button = screen.getByRole('button', { name: 'Save changes' })
+
+	await act(async () => {
+		fireEvent.click(button)
+	})
+
+	expect(button).toHaveAttribute('aria-busy', 'true')
+
+	await act(async () => finish())
+
+	expect(button).not.toHaveAttribute('aria-busy')
+})

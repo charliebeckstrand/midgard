@@ -1,11 +1,18 @@
+import {
+	formatFormPath,
+	parseFormPath,
+	readField,
+	readRows,
+} from '../../../primitives/form/form-path'
+import { isPlainObject } from '../../../utilities/is-record'
 import { sameValues } from '../../../utilities/same-values'
 import type {
 	CheckResult,
 	Errors,
 	FieldCheck,
-	FormCheck,
 	FormChecks,
 	SchemaValidators,
+	ValidatorResult,
 	Validators,
 } from './types'
 
@@ -100,14 +107,91 @@ export type ValidationRun = {
 	checks: Record<string, FieldCheck>
 }
 
-/** The names of the fields that have a rule or a question. @internal */
-export function validatedFields<T>(
+/** What a rule and an `about` get after the value. A field in a row also gets its row and the index of the row. */
+type RuleContext = [values: unknown, row?: unknown, index?: number]
+
+/** The rule of one field. */
+type Rule = (value: unknown, ...rest: RuleContext) => ValidatorResult
+
+/** The question of one field. */
+type Question = {
+	ask: (about: unknown, signal: AbortSignal) => Promise<ValidatorResult>
+	about?: (value: unknown, ...rest: RuleContext) => unknown
+	debounce?: number
+}
+
+/** An entry of a {@link Validators} map: a rule, or the rules of a list. */
+type RuleEntry = Rule | { validate?: Rule; row: Record<string, Rule | undefined> } | undefined
+
+/** An entry of a {@link FormChecks} map: a question, or the questions of a list. */
+type QuestionEntry = Question | { row: Record<string, Question | undefined> } | undefined
+
+/** The entries of one key of the values. */
+function entriesFor<T>(
 	validate: Validators<T> | undefined,
 	questions: FormChecks<T> | undefined,
-): string[] {
-	const names = Object.keys(validate ?? {})
+	key: string,
+): { rule: RuleEntry; question: QuestionEntry } {
+	return {
+		rule: validate?.[key as keyof T] as RuleEntry,
+		question: questions?.[key as keyof T] as QuestionEntry,
+	}
+}
 
-	for (const name in questions) if (!validate?.[name]) names.push(name)
+/** The rule and the question of the whole field `key`, not of the fields of its rows. */
+function ownRules({ rule, question }: ReturnType<typeof entriesFor>): {
+	rule: Rule | undefined
+	question: Question | undefined
+} {
+	return {
+		rule: typeof rule === 'function' ? rule : rule?.validate,
+		question: question && 'ask' in question ? question : undefined,
+	}
+}
+
+/** The rules and the questions of the fields of a row, by the name of the field. */
+function rowRules({ rule, question }: ReturnType<typeof entriesFor>): {
+	rules: Record<string, Rule | undefined>
+	questions: Record<string, Question | undefined>
+} {
+	return {
+		rules: rule && 'row' in rule ? rule.row : {},
+		questions: question && 'row' in question ? question.row : {},
+	}
+}
+
+/**
+ * The names of the fields that have a rule or a question. A list gives the name
+ * of each such field in each of its rows.
+ *
+ * @internal
+ */
+export function validatedFields<T extends Record<string, unknown>>(
+	validate: Validators<T> | undefined,
+	questions: FormChecks<T> | undefined,
+	values: T,
+): string[] {
+	const names: string[] = []
+
+	for (const key of new Set([...Object.keys(validate ?? {}), ...Object.keys(questions ?? {})])) {
+		const entries = entriesFor(validate, questions, key)
+
+		const own = ownRules(entries)
+
+		if (own.rule || own.question) names.push(key)
+
+		const items = values[key]
+
+		if (!Array.isArray(items)) continue
+
+		const row = rowRules(entries)
+
+		const fields = new Set([...Object.keys(row.rules), ...Object.keys(row.questions)])
+
+		for (const index of items.keys()) {
+			for (const field of fields) names.push(formatFormPath({ list: key, index, field }))
+		}
+	}
 
 	return names
 }
@@ -117,15 +201,82 @@ export function answeredIssues(result: CheckResult | undefined): string[] | unde
 	return typeof result === 'object' ? result.issues : undefined
 }
 
-/** The value that the question of a field is about, or `undefined` for no question. @internal */
-export function findQuestion<T, K extends keyof T>(
-	question: FormCheck<T, K> | undefined,
-	name: K,
+/**
+ * The names of the fields in the rows of `list`: each key of a row, and each
+ * field that has a rule or a question. It is empty for a field that holds no
+ * list of plain objects and has no such rule.
+ *
+ * @internal
+ */
+export function rowFields<T extends Record<string, unknown>>(
+	validate: Validators<T> | undefined,
+	questions: FormChecks<T> | undefined,
 	values: T,
-): T[K] | undefined {
+	list: string,
+): string[] {
+	const items = values[list]
+
+	if (!Array.isArray(items)) return []
+
+	const { rules, questions: asked } = rowRules(entriesFor(validate, questions, list))
+
+	return items.flatMap((row, index) => {
+		const fields = { ...(isPlainObject(row) ? row : undefined), ...rules, ...asked }
+
+		return Object.keys(fields).map((field) => formatFormPath({ list, index, field }))
+	})
+}
+
+/**
+ * The rule and the question of the field `name`, with the arguments that each
+ * one gets after the value.
+ */
+function resolveRules<T extends Record<string, unknown>>(
+	validate: Validators<T> | undefined,
+	questions: FormChecks<T> | undefined,
+	values: T,
+	name: string,
+): {
+	rule: Rule | undefined
+	question: Question | undefined
+	rest: RuleContext
+} {
+	const path = parseFormPath(values, name)
+
+	if (!path) return { ...ownRules(entriesFor(validate, questions, name)), rest: [values] }
+
+	const { list, index, field } = path
+
+	const row = rowRules(entriesFor(validate, questions, list))
+
+	return {
+		rule: row.rules[field],
+		question: row.questions[field],
+		rest: [values, readRows(values, path)[index], index],
+	}
+}
+
+/** The value that `question` is about, or `undefined` for no question. */
+function questionAbout(question: Question | undefined, value: unknown, rest: RuleContext): unknown {
 	if (!question) return undefined
 
-	return question.about ? question.about(values[name], values) : values[name]
+	return question.about ? question.about(value, ...rest) : value
+}
+
+/**
+ * The value that the question of the field `name` is about, or `undefined` for
+ * no question.
+ *
+ * @internal
+ */
+export function findQuestion<T extends Record<string, unknown>>(
+	questions: FormChecks<T> | undefined,
+	values: T,
+	name: string,
+): unknown {
+	const { question, rest } = resolveRules(undefined, questions, values, name)
+
+	return questionAbout(question, readField(values, name), rest)
 }
 
 /**
@@ -135,15 +286,12 @@ export function findQuestion<T, K extends keyof T>(
  *
  * @internal
  */
-function nextCheck<T, K extends keyof T>(
+function nextCheck(
 	held: FieldCheck | undefined,
-	question: FormCheck<T, K> | undefined,
-	name: K,
-	values: T,
+	question: Question | undefined,
+	about: unknown,
 	typing: boolean,
 ): FieldCheck | undefined {
-	const about = findQuestion(question, name, values)
-
 	if (!question || about === undefined) return undefined
 
 	// A submit and the first blur of a field ask a failed question again. A
@@ -184,11 +332,15 @@ export function validateFields<T extends Record<string, unknown>>(
 	let checks = held
 
 	for (const name of names) {
-		const key: keyof T = name
+		const value = readField(values, name)
 
-		const issues = normalizeIssues(validate?.[key]?.(values[key], values))
+		const { rule, question, rest } = resolveRules(validate, questions, values, name)
 
-		const check = issues ? undefined : nextCheck(held[name], questions?.[key], key, values, typing)
+		const issues = normalizeIssues(rule?.(value, ...rest))
+
+		const about = issues ? undefined : questionAbout(question, value, rest)
+
+		const check = nextCheck(held[name], question, about, typing)
 
 		if (check !== held[name]) {
 			if (checks === held) checks = { ...held }

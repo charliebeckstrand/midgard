@@ -1,8 +1,9 @@
 import { act } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { Input } from '../../components/input'
-import { Form, FormReset, FormSubmit } from '../../modules/form'
-import { deferred, fireEvent, getSlot, renderUI } from '../helpers'
+import type { FormProps } from '../../modules/form'
+import { Form, FormErrorSummary, FormReset, FormSubmit } from '../../modules/form'
+import { deferred, fireEvent, getSlot, renderUI, screen } from '../helpers'
 
 describe('FormSubmit', () => {
 	it('renders a submit button with data-slot="form-submit"', () => {
@@ -102,6 +103,37 @@ describe('FormReset', () => {
 		expect(onReset).toHaveBeenCalledOnce()
 
 		expect(input.value).toBe('')
+
+		expect(button).toHaveAttribute('aria-disabled', 'true')
+	})
+
+	it.each<[string, Partial<FormProps<{ name: string }>>]>([
+		['a field', { validate: { name: () => 'Enter a name.' } }],
+		['the whole form', { onSubmit: () => ({ formError: 'Not saved.' }) }],
+	])('clears the issue of %s on a form with no change', async (_, props) => {
+		const { container } = renderUI(
+			<Form defaultValues={{ name: '' }} {...props}>
+				<FormErrorSummary />
+				<Input name="name" />
+				<FormReset>Discard</FormReset>
+			</Form>,
+		)
+
+		await act(async () => {
+			fireEvent.submit(getSlot(container, 'form'))
+		})
+
+		expect(screen.getByRole('alert')).toBeInTheDocument()
+
+		const button = getSlot(container, 'form-reset')
+
+		expect(button).not.toHaveAttribute('aria-disabled')
+
+		fireEvent.click(button)
+
+		expect(screen.queryByRole('alert')).toBeNull()
+
+		expect(getSlot(container, 'input')).toBeValid()
 
 		expect(button).toHaveAttribute('aria-disabled', 'true')
 	})

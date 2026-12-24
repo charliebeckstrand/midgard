@@ -1,9 +1,31 @@
 import type { FormStateValue, FormStore } from '../../../primitives/form/context'
+import { readField } from '../../../primitives/form/form-path'
 import { createEmitter } from '../../../utilities/emitter'
 import { getOrCompute } from '../../../utilities/get-or-compute'
 
-/** The maps of the form state that the slice of a field reads (`useFormField`), by field name. */
-const FIELD_MAPS = ['values', 'errors', 'touchedFields', 'dirtyFields', 'validatingFields'] as const
+/** The maps of the form state that hold an entry of a field by its name (`useFormField`). */
+const FIELD_MAPS = ['errors', 'touchedFields', 'dirtyFields', 'validatingFields'] as const
+
+/**
+ * Tells for a field name if an entry of the field differs between two states,
+ * or `undefined` when no entry can differ. A map that keeps its reference
+ * changes no entry, so the function compares the entries of the new maps only.
+ */
+function changedEntry(
+	prev: FormStateValue,
+	next: FormStateValue,
+): ((name: string) => boolean) | undefined {
+	const maps = FIELD_MAPS.filter((key) => prev[key] !== next[key])
+
+	const written = prev.values !== next.values
+
+	if (!written && maps.length === 0) return undefined
+
+	// A field of a row has its value in the list, not under its own name.
+	return (name) =>
+		maps.some((key) => prev[key][name] !== next[key][name]) ||
+		(written && readField(prev.values, name) !== readField(next.values, name))
+}
 
 /**
  * Makes the store for one form, and the function that publishes a committed
@@ -49,13 +71,11 @@ export function createFormStore(initial: FormStateValue): {
 
 			state = next
 
-			// A map that keeps its reference changes no entry, so the publish compares
-			// the entries of the new maps only.
-			const changed = FIELD_MAPS.filter((key) => prev[key] !== next[key])
+			const changed = changedEntry(prev, next)
 
-			if (changed.length > 0) {
+			if (changed) {
 				for (const [name, listeners] of fieldListeners) {
-					if (!changed.some((key) => prev[key][name] !== next[key][name])) continue
+					if (!changed(name)) continue
 
 					for (const listener of [...listeners]) listener()
 				}

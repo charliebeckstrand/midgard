@@ -1328,11 +1328,8 @@ describe('Grid new row', () => {
 		})
 
 		it('does not warn for a row that can show', () => {
-			const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-
-			renderNewRow()
-
-			expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('newRow'))
+			// The console guard fails the case on a warning.
+			expect(renderNewRow().slot()).not.toBeNull()
 		})
 	})
 

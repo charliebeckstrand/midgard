@@ -79,6 +79,7 @@ export function Switch({
 	checked,
 	defaultChecked,
 	onChange,
+	onBlur,
 	animate = true,
 	ref,
 	'aria-labelledby': ariaLabelledBy,
@@ -88,8 +89,9 @@ export function Switch({
 	const {
 		checked: resolvedChecked,
 		onChange: resolvedOnChange,
+		onBlur: resolvedOnBlur,
 		invalid: boundInvalid,
-	} = useFormToggle({ name, checked, onChange })
+	} = useFormToggle({ name, checked, onChange, onBlur })
 
 	// `role="switch"` requires `aria-checked` to track the live value. Owning
 	// the state here keeps it in sync for controlled and uncontrolled usage.
@@ -183,6 +185,7 @@ export function Switch({
 					aria-checked={on}
 					aria-readonly={ariaAttr(resolvedReadOnly)}
 					onChange={handleChange}
+					onBlur={resolvedOnBlur}
 					aria-labelledby={labelledBy}
 					aria-describedby={describedBy}
 					{...validation}
