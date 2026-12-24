@@ -10,6 +10,7 @@ import {
 	isEnded,
 	placeNumber,
 } from '../utilities/game'
+import type { SavedRun } from '../utilities/saved-run'
 
 /** What {@link useGame} gives. */
 export type GameControls = {
@@ -45,20 +46,25 @@ export type GameControls = {
  * `onEnd` gets the game and its level once when a draw or a placement ends the
  * run in a bust or a win. It runs in the action, not in an effect, so a route
  * that shows again does not end its run a second time.
+ *
+ * `saved` is the run that the page restores after a reload, or none. The first
+ * state takes its game and its level, and `onEnd` does not get a restored run
+ * that ended before the reload.
  */
 export function useGame(
 	seed: string,
 	autoDraw: boolean,
 	difficulty: Difficulty,
 	onEnd?: (game: Game, level: Difficulty) => void,
+	saved?: SavedRun,
 ): GameControls {
 	/** Draws the next number of `next` when the setting is on and `next` waits for a draw. */
 	const settle = (next: Game) => (autoDraw && getStatus(next) === 'ready' ? drawNumber(next) : next)
 
-	const [game, setGame] = useState(() => settle(createGame(seed)))
+	const [game, setGame] = useState(() => settle(saved?.game ?? createGame(seed)))
 
 	// The level of the last placement. A run with no placement takes the setting.
-	const [heldLevel, setHeldLevel] = useState(difficulty)
+	const [heldLevel, setHeldLevel] = useState(saved?.difficulty ?? difficulty)
 
 	const level = countPlaced(game.slots) > 0 ? heldLevel : difficulty
 

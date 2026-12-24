@@ -1,6 +1,7 @@
 import type { User } from 'auth'
 import { StackedLayout } from 'ui/layouts'
 import { FRAME_ID } from '../../utilities/frame'
+import type { SavedRun } from '../../utilities/saved-run'
 import type { GameSettings } from '../../utilities/settings'
 import { GameBoard } from '../game-board'
 import { GameSettingsProvider } from '../game-settings'
@@ -14,6 +15,8 @@ export type GameFrameProps = {
 	seed: string
 	/** The settings of the cookies of the request. */
 	settings: GameSettings
+	/** The run of the cookie of the request, which a reload restores, or none. */
+	saved?: SavedRun
 	/** Plays against the CPU: the page of a `/vs` address. */
 	vsCpu?: boolean
 	/** The signed-in user, or none. Sign-in is optional. */
@@ -30,7 +33,7 @@ export type GameFrameProps = {
  * A link of the header to the mode of the page goes through the Reset of the
  * board (`RunResetProvider`).
  */
-export function GameFrame({ seed, settings, vsCpu = false, user }: GameFrameProps) {
+export function GameFrame({ seed, settings, saved, vsCpu = false, user }: GameFrameProps) {
 	return (
 		<GameSettingsProvider settings={settings}>
 			<RunResetProvider>
@@ -43,7 +46,7 @@ export function GameFrame({ seed, settings, vsCpu = false, user }: GameFrameProp
 						</RunPreloadProvider>
 					}
 				>
-					<GameBoard seed={seed} user={user} vsCpu={vsCpu} />
+					<GameBoard seed={seed} saved={saved} user={user} vsCpu={vsCpu} />
 				</StackedLayout>
 			</RunResetProvider>
 		</GameSettingsProvider>

@@ -59,6 +59,7 @@ The item of the mode of the page in the menu, such as Standard on a solo run, is
 While the run goes on and has a placed number, Reset asks the reader to confirm (`useConfirm` of `ui`).
 After a bust or a win, or before the first placement, Reset does not ask.
 A link, Back, and Forward start the run of the seed of the address again, from its start.
+A reload keeps the run (see [A reload](#a-reload)).
 The question stays open across a navigation, so a Reset that the reader confirms after a link, Back, or Forward does nothing: the run that it names is gone.
 
 Share seed in the share menu of the bottom bar copies the address of the run.
@@ -68,6 +69,19 @@ Share screenshot in the same menu draws the page, as the screen shows it, to a P
 It gives the image to the share sheet of the device, or saves it where the browser cannot share a file.
 
 `src/hooks/use-game.ts` holds the state of one game and its actions: Draw, place, and Reset.
+
+### A reload
+
+A reload restores the run on the screen: its placed numbers, its drawn number, and the level of the CPU that it holds.
+While the board shows a run with a placed number, a cookie holds the slot of each number (`src/utilities/saved-run.ts`).
+The deck comes from the seed, so the cookie does not hold the numbers.
+The page reads the cookie of the request, so the server renders the restored board, and the first paint is the final layout (CONVENTIONS §3.13).
+An ended run also comes back, and it does not count a second time.
+
+Each run has its own cookie, by its mode and its seed, so two tabs keep two runs.
+The board removes the cookie when the reader leaves the run.
+A closed tab leaves its cookie, which expires after one day.
+Until then, a load of the same address in that browser continues the run.
 
 ## The page
 
