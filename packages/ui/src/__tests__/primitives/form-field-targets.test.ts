@@ -147,6 +147,26 @@ describe('createFormFieldTargets', () => {
 		expect(listener).toHaveBeenCalledOnce()
 	})
 
+	it('notifies when the Message of a field mounts and unmounts', () => {
+		const targets = createFormFieldTargets()
+
+		const listener = vi.fn()
+
+		targets.subscribe(listener)
+
+		const remove = targets.registerMessage('token')
+
+		expect(targets.getMessages()).toEqual({ token: true })
+
+		expect(listener).toHaveBeenCalledTimes(1)
+
+		remove()
+
+		expect(targets.getMessages()).toEqual({})
+
+		expect(listener).toHaveBeenCalledTimes(2)
+	})
+
 	// A second end of one summary is a no-op, so it does not end another summary.
 	it('counts each mounted summary, and each summary ends one time', () => {
 		const targets = createFormFieldTargets()

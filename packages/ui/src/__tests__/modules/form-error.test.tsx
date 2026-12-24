@@ -369,6 +369,7 @@ describe('FormError with an issue of a field that is not on the page', () => {
 
 	it.each<[string, ReactNode, boolean]>([
 		['of a field with a control', <Input key="f" name="token" aria-label="Token" />, false],
+		['of a field with a Message and no control', <Message key="f" name="token" />, false],
 		['after a reset of the handler', null, true],
 	])('keeps the alert at a write %s', async (_, field, reset) => {
 		const written = deferred<void>()
@@ -410,6 +411,30 @@ describe('FormError with an issue of a field that is not on the page', () => {
 		await act(async () => written.resolve())
 
 		expect(alert()).toBe(second)
+	})
+
+	it('speaks the same issue again when it is written after a failed submit', async () => {
+		function Expire() {
+			const actions = useFormActions()
+
+			return (
+				<button type="button" onClick={() => actions?.setErrors(refusal.fieldErrors)}>
+					Expire
+				</button>
+			)
+		}
+
+		const { container } = renderInvite(<Expire />)
+
+		await submit(container)
+
+		const first = alert()
+
+		fireEvent.click(screen.getByRole('button'))
+
+		expect(alert()).toHaveTextContent('The invite expired.')
+
+		expect(alert()).not.toBe(first)
 	})
 
 	it('speaks the issue of a rule again for each refusal', async () => {
