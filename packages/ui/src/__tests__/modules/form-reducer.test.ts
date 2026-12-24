@@ -6,6 +6,7 @@ import type {
 	CheckResult,
 	Errors,
 	FieldCheck,
+	FormAction,
 	FormChecks,
 	FormState,
 	ValidateOn,
@@ -27,6 +28,7 @@ function initialState(): FormState<Values> {
 		rows: {},
 		nextRow: 0,
 		formError: null,
+		submitted: null,
 	}
 }
 
@@ -407,6 +409,7 @@ describe('formReducer', () => {
 				...initialState(),
 				values: { tags: ['a'], when: new Date(0) },
 				defaults: { tags: ['a'], when: new Date(0) },
+				submitted: null,
 			}
 
 			const set = (name: keyof Tagged, value: unknown) =>
@@ -439,6 +442,7 @@ describe('formReducer', () => {
 				rows: {},
 				nextRow: 0,
 				formError: null,
+				submitted: null,
 			}
 
 			const next = formReducer(prior, {
@@ -507,6 +511,7 @@ describe('formReducer', () => {
 				rows: {},
 				nextRow: 0,
 				formError: null,
+				submitted: null,
 			}
 
 			const next = formReducer(prior, {
@@ -535,6 +540,7 @@ describe('formReducer', () => {
 					rows: {},
 					nextRow: 0,
 					formError: null,
+					submitted: null,
 				}
 			}
 
@@ -646,6 +652,7 @@ describe('formReducer', () => {
 				rows: {},
 				nextRow: 0,
 				formError: null,
+				submitted: null,
 			}
 
 			const next = formReducer(prior, {
@@ -687,6 +694,7 @@ describe('formReducer', () => {
 				rows: {},
 				nextRow: 0,
 				formError: null,
+				submitted: null,
 			}
 
 			const next = formReducer(prior, {
@@ -715,6 +723,7 @@ describe('formReducer', () => {
 				rows: {},
 				nextRow: 0,
 				formError: null,
+				submitted: null,
 			}
 
 			const next = formReducer(prior, {
@@ -745,6 +754,7 @@ describe('formReducer', () => {
 				rows: {},
 				nextRow: 0,
 				formError: null,
+				submitted: null,
 			}
 
 			const next = formReducer(prior, {
@@ -785,6 +795,7 @@ describe('formReducer', () => {
 				rows: {},
 				nextRow: 0,
 				formError: null,
+				submitted: null,
 			}
 
 			const next = formReducer(prior, {
@@ -840,6 +851,7 @@ describe('formReducer', () => {
 				rows: {},
 				nextRow: 0,
 				formError: null,
+				submitted: null,
 			}
 
 			const next = formReducer(prior, {
@@ -859,6 +871,7 @@ describe('formReducer', () => {
 				rows: {},
 				nextRow: 0,
 				formError: null,
+				submitted: null,
 			})
 		})
 
@@ -877,6 +890,7 @@ describe('formReducer', () => {
 				rows: {},
 				nextRow: 0,
 				formError: null,
+				submitted: null,
 			}
 
 			const next = formReducer(prior, { type: 'reset' })
@@ -903,6 +917,7 @@ describe('formReducer', () => {
 				rows: {},
 				nextRow: 0,
 				formError: null,
+				submitted: null,
 			}
 
 			const next = formReducer(prior, {
@@ -939,6 +954,7 @@ describe('formReducer', () => {
 				rows: {},
 				nextRow: 0,
 				formError: null,
+				submitted: null,
 			}
 
 			const next = formReducer(prior, {
@@ -965,10 +981,12 @@ describe('formReducer', () => {
 				rows: {},
 				nextRow: 0,
 				formError: null,
+				submitted: null,
 			}
 
 			const next = formReducer(prior, {
 				type: 'submit-validate',
+				values: initialState().values,
 				formError: null,
 				errors: { age: ['too young'] },
 				touched: { name: true, age: true },
@@ -984,5 +1002,94 @@ describe('formReducer', () => {
 			// The submit result replaces each external issue.
 			expect(next.external).toEqual({})
 		})
+	})
+})
+
+describe('formReducer save', () => {
+	type Trip = { stops: { city: string }[] }
+
+	const run = { touched: {}, errors: {}, formError: null, checks: {} }
+
+	const edit = { validate: undefined, questions: undefined, validateOn: 'submit' } as const
+
+	function submitted(): FormState<Trip> {
+		const state: FormState<Trip> = {
+			...initialState(),
+			values: { stops: [{ city: 'Oslo' }] },
+			defaults: { stops: [{ city: 'Oslo' }] },
+			rows: { stops: [{ key: '0', start: { city: 'Oslo' } }] },
+			nextRow: 1,
+			submitted: null,
+		}
+
+		const next = formReducer(state, {
+			type: 'set-value',
+			name: 'stops.0.city',
+			value: 'Rome',
+			...edit,
+		})
+
+		return formReducer(next, { type: 'submit-validate', values: next.values, ...run })
+	}
+
+	it('compares the fields of the rows to the saved values', () => {
+		const state = submitted()
+
+		const saved = formReducer(state, { type: 'save', values: state.values })
+
+		expect(saved.dirty).toEqual({})
+
+		const back = formReducer(saved, {
+			type: 'set-value',
+			name: 'stops.0.city',
+			value: 'Oslo',
+			...edit,
+		})
+
+		expect(back.dirty).toEqual({ stops: true, 'stops.0.city': true })
+	})
+
+	it('marks a field that changed while the submit ran', () => {
+		const state = submitted()
+
+		const changed = formReducer(state, {
+			type: 'change-rows',
+			list: 'stops',
+			change: { type: 'remove', index: 0 },
+			...edit,
+		})
+
+		const saved = formReducer(changed, { type: 'save', values: state.values })
+
+		expect(saved.defaults).toBe(state.values)
+
+		expect(saved.dirty).toEqual({ stops: true })
+	})
+
+	it('keeps the start value of a row when the rows changed while the submit ran', () => {
+		const state = submitted()
+
+		const changed = formReducer(state, {
+			type: 'change-rows',
+			list: 'stops',
+			change: { type: 'insert', index: 0, row: { city: '' } },
+			...edit,
+		})
+
+		const saved = formReducer(changed, { type: 'save', values: state.values })
+
+		expect(saved.rows.stops?.map((row) => row.start)).toEqual([{ city: '' }, { city: 'Oslo' }])
+	})
+
+	it.each<[string, FormAction<Trip>]>([
+		['reset', { type: 'reset' }],
+		['sync', { type: 'sync-values', values: { stops: [] }, questions: undefined }],
+		['newer submit', { type: 'submit-validate', values: { stops: [] }, ...run }],
+	])('changes nothing after a %s', (_, action) => {
+		const state = submitted()
+
+		const later = formReducer(state, action)
+
+		expect(formReducer(later, { type: 'save', values: state.values })).toBe(later)
 	})
 })

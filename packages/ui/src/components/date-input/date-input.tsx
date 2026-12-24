@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { isForwardDelete } from '../../hooks/use-formatted-input'
 import { usePendingCaret } from '../../hooks/use-pending-caret'
+import { useFormUnreadText } from '../../primitives/form/context'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useIntl } from '../../primitives/intl/context'
 import { formatIntlDatePattern } from '../../primitives/intl/intl-date-pattern'
@@ -255,13 +256,15 @@ export function DateInput({
 
 	const pickerName = useDateInputNameContext()
 
+	const fieldName = name ?? pickerName
+
 	const verdict = useControlTypedVerdict({
 		describedBy: ariaDescribedBy,
 		// Resolved eagerly though only an invalid verdict shows it: gating it buys
 		// one skipped parse of a ≤10-character text.
 		message: typedMessage,
 		unread: {
-			name: name ?? pickerName,
+			name: fieldName,
 			issue: typeof typedMessage === 'string' ? typedMessage : defaultMessage,
 			dropped: true,
 			disabled: control.disabled,
@@ -270,6 +273,14 @@ export function DateInput({
 			onValidityChange?.({ isValid: date !== undefined, isPotentiallyValid: true })
 		},
 	})
+
+	// Text with no date leaves the field empty, and the form must not take that
+	// for a cleared field. A disabled field takes no edit, so its text does not count.
+	const unread = isTextUnread(text, date)
+
+	const [lastDate, setLastDate] = useState<Date>()
+
+	useFormUnreadText(unread && !control.disabled ? fieldName : undefined, text, lastDate)
 
 	// Drops the typed text and its verdict, so the field shows the value again.
 	const dropEntry = () => {
@@ -388,6 +399,8 @@ export function DateInput({
 
 					setEditingText(next)
 
+					if (!unread) setLastDate(date)
+
 					// A complete entry the parser refuses is the only wrong one; a
 					// growing entry can still become a date.
 					settle(commit(next), next.length === format.length)
@@ -419,6 +432,11 @@ export function DateInput({
 			{verdict.message}
 		</>
 	)
+}
+
+/** Whether the field holds text that gives no date. @internal */
+function isTextUnread(text: string, date: Date | undefined): boolean {
+	return text !== '' && date === undefined
 }
 
 /**

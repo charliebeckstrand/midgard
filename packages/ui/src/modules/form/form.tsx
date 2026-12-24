@@ -224,6 +224,11 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  * `action` or `method`, because they can only send the values to a different
  * place before hydration.
  *
+ * A submit that saves makes its values the new defaults. The form is then clean,
+ * and a reset goes back to these values. To go back to other values, such as an
+ * empty form after each save, call `helpers.reset` in `onSubmit`. A handler that
+ * did not save, and has no issue to show, returns `{ saved: false }`.
+ *
  * The parts of the module act on the state of the form. Put a
  * {@link FormSubmit}, a {@link FormReset}, or a {@link FormError}
  * anywhere inside the form. A {@link FormGuard} asks before the reader loses unsaved edits, and a {@link FormDraft} keeps them

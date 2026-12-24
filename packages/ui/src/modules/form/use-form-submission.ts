@@ -7,11 +7,10 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import type { FormStore } from '../../primitives/form/context'
 import type { FormFieldTargets } from '../../primitives/form/form-field-targets'
 import {
-	extractFieldErrors,
-	extractFormError,
 	hasFieldIssues,
 	invalidFields,
 	isRefused,
+	readSubmitResult,
 	refuseUnread,
 	settleSubmit,
 	toError,
@@ -197,6 +196,32 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 	// clears nothing, so the form must not keep the lock of that submit.
 	useEffect(() => supersede, [supersede])
 
+	// Reports a submit that saved `values`. The store settles before the report,
+	// because `onSettled` can close the form. The defaults move after it, so a
+	// reset from `onSettled` still goes back to the earlier ones.
+	const settleSaved = useCallback(
+		(values: T, output: SubmitValues<T, O>) => {
+			store.settle(values)
+
+			reportSettled({ ok: true, values: output })
+
+			dispatch({ type: 'save', values })
+		},
+		[store, reportSettled, dispatch],
+	)
+
+	// Settles a submit that saved `values` after it was superseded. The save is
+	// still good when the form is gone or hidden, so a draft of these values must
+	// go. Other values belong to a later edit.
+	const settleLate = useCallback(
+		(values: T) => {
+			if (store.getState().values === values) store.settle(values)
+
+			dispatch({ type: 'save', values })
+		},
+		[store, dispatch],
+	)
+
 	// Runs `onSubmit` with the output of a submit that passes, and applies its
 	// outcome. `submitValues` is the values object that the submit started from,
 	// and `held` the token of a submit that waited for its checks.
@@ -211,9 +236,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			if (!onSubmit) {
 				release()
 
-				store.settle(submitValues)
-
-				reportSettled({ ok: true, values: submitOutput })
+				settleSaved(submitValues, submitOutput)
 
 				return
 			}
@@ -275,45 +298,37 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			// A reset, an unmount, a hide, or a newer submit supersedes the submit, and
 			// the handler then writes nothing to the form.
 			const applyOutcome = (raw: unknown) => {
-				const fieldErrors = extractFieldErrors(raw)
-
-				const formError = extractFormError(raw)
-
-				// Apply the returned entries. This also clears each field whose entry
-				// has no issue. An entry with an issue, an issue of the whole form, or a
-				// helper issue that stays keeps the attempt mid-flow, and `onSettled`
-				// does not fire. `''` normalizes to `['']`, an issue.
-				const failed =
-					helperFormError ||
-					formError !== null ||
-					hasFieldIssues({ ...helperFieldErrors, ...fieldErrors })
+				const { fieldErrors, formError, failed, saved } = readSubmitResult(raw, {
+					fieldErrors: helperFieldErrors,
+					formError: helperFormError,
+				})
 
 				if (tokenRef.current !== token) {
-					// The save is still good when the form is gone or hidden, so a draft
-					// of these values must go. Other values belong to a later edit.
-					if (!failed && store.getState().values === submitValues) store.settle(submitValues)
+					if (saved) settleLate(submitValues)
 
 					return
 				}
 
+				// Applies the returned entries. This also clears each field whose entry
+				// has no issue.
+				const write = () => {
+					if (fieldErrors) setErrors(fieldErrors)
+
+					if (formError !== null) setFormError(formError)
+				}
+
+				// A failed attempt is mid-flow, and `onSettled` does not fire.
 				if (failed) {
-					failAttempt(() => {
-						if (fieldErrors) setErrors(fieldErrors)
-
-						if (formError !== null) setFormError(formError)
-					})
+					failAttempt(write)
 
 					return
 				}
 
-				if (fieldErrors) setErrors(fieldErrors)
-
-				// Before the report, because `onSettled` can close the form.
-				store.settle(submitValues)
+				write()
 
 				// The outcome carries the values that `onSubmit` got, not the values
 				// after a reset or a write while the handler waited.
-				reportSettled({ ok: true, values: submitOutput })
+				if (saved) settleSaved(submitValues, submitOutput)
 			}
 
 			const applyError = (error: unknown) => {
@@ -365,6 +380,8 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			fail,
 			failureMessage,
 			reportSettled,
+			settleSaved,
+			settleLate,
 			targets,
 		],
 	)
@@ -426,7 +443,12 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 
 			const { errors, formError } = refuseUnread(validation, targets?.getRefusals())
 
-			const write: FormAction<T> = { type: 'submit-validate', ...validation, formError }
+			const write: FormAction<T> = {
+				type: 'submit-validate',
+				...validation,
+				values: submitValues,
+				formError,
+			}
 
 			if (isRefused(errors, formError)) {
 				refuse(errors, formError, write)

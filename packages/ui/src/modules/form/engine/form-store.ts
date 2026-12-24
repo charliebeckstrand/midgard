@@ -1,7 +1,8 @@
-import type { FormStateValue, FormStore } from '../../../primitives/form/context'
+import type { FormStateValue, FormStore, FormUnreadText } from '../../../primitives/form/context'
 import { readField } from '../../../primitives/form/form-path'
 import { createEmitter } from '../../../utilities/emitter'
 import { getOrCompute } from '../../../utilities/get-or-compute'
+import { hasRow } from './form-rows'
 
 /** The maps of the form state that hold an entry of a field by its name (`useFormField`). */
 const FIELD_MAPS = ['errors', 'touchedFields', 'dirtyFields', 'validatingFields'] as const
@@ -45,8 +46,24 @@ export function createFormStore(initial: FormStateValue): {
 
 	const { subscribe, emit } = createEmitter()
 
-	// The values that the last `settle` call named, or `null` before one.
+	// The values that the last `settle` or `discard` call named, or `null` before one.
 	let settled: FormStateValue['values'] | null = null
+
+	// The text of each control that its value does not hold, by an id of the control.
+	const unread = new Map<string, FormUnreadText>()
+
+	// The texts whose field is still empty. A hidden control keeps its text when
+	// another part of the form writes the field or removes its row. Such a text
+	// no longer stands for the value.
+	let unreadTexts: readonly FormUnreadText[] = []
+
+	const readTexts = () => {
+		unreadTexts = [...unread.values()].filter(
+			({ name }) => hasRow(state.values, name) && (readField(state.values, name) ?? null) === null,
+		)
+	}
+
+	let settledUnread = new Set<FormUnreadText>()
 
 	const privateFields = new Set<string>()
 
@@ -70,12 +87,32 @@ export function createFormStore(initial: FormStateValue): {
 			},
 			getState: () => state,
 			getServerState: () => initial,
-			isUnsaved: () => state.dirty && state.values !== settled,
+			isUnsaved: () =>
+				(state.dirty && state.values !== settled) ||
+				unreadTexts.some((text) => !settledUnread.has(text)),
 			settle: (values) => {
 				settled = values
 
 				emit()
 			},
+			discard: () => {
+				settled = state.values
+
+				settledUnread = new Set(unreadTexts)
+
+				emit()
+			},
+			setUnread: (control, text) => {
+				if (unread.get(control) === text) return
+
+				if (text) unread.set(control, text)
+				else unread.delete(control)
+
+				readTexts()
+
+				emit()
+			},
+			getUnread: () => unreadTexts,
 			markPrivate: (name) => {
 				privateFields.add(name)
 			},
@@ -88,6 +125,8 @@ export function createFormStore(initial: FormStateValue): {
 			const prev = state
 
 			state = next
+
+			if (prev.values !== next.values) readTexts()
 
 			const changed = changedEntry(prev, next)
 

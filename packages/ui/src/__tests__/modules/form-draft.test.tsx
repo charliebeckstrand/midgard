@@ -1,11 +1,12 @@
 import { act } from '@testing-library/react'
-import { Fragment } from 'react'
+import { Activity, Fragment } from 'react'
 import { beforeEach, describe, expect, vi } from 'vitest'
 import { CreditCardInputCvv } from '../../components/credit-card-input'
+import { DateInput } from '../../components/date-input'
 import { Input } from '../../components/input'
 import { PasswordInput } from '../../components/password-input'
 import type { FormDraftProps, FormProps } from '../../modules/form'
-import { Form, FormDraft, FormReset, useFormList } from '../../modules/form'
+import { Form, FormDraft, FormReset, useFormActions, useFormList } from '../../modules/form'
 import { deferred, fireEvent, getSlot, renderUI, screen } from '../helpers'
 import { it } from '../helpers/fake-clock'
 
@@ -188,6 +189,27 @@ describe('FormDraft', () => {
 		expect(stored()).toEqual(name === null ? null : { name })
 	})
 
+	it.each<[string, unknown]>([
+		['did not save', { saved: false }],
+		['gave an issue', { fieldErrors: { name: 'Taken.' } }],
+	])('keeps the draft when a submit that %s ends after the form closed', async (_, result) => {
+		const save = deferred<unknown>()
+
+		const { container, unmount } = renderDraft({ onSubmit: () => save.promise })
+
+		type('Name', 'Cafe')
+
+		await act(async () => {
+			fireEvent.submit(getSlot(container, 'form'))
+		})
+
+		unmount()
+
+		await act(async () => save.resolve(result))
+
+		expect(stored()).toEqual({ name: 'Cafe' })
+	})
+
 	it('keeps the draft of a new form when the submit of the old one saves', async ({ signal }) => {
 		const save = deferred<undefined>()
 
@@ -357,6 +379,122 @@ describe('FormDraft', () => {
 		unmount()
 
 		expect(stored()).toEqual({ stops: [{ city: 'Rome', pin: '' }] })
+	})
+
+	it('holds the last date while the reader types a new one', async ({ clock }) => {
+		const day = new Date(2026, 4, 1)
+
+		renderUI(
+			<Form<Values> defaultValues={{ day, stops: [{ city: 'Oslo', day }] }}>
+				<FormDraft name="place:new" />
+				<DateInput name="day" aria-label="Day" />
+				<Input name="stops.0.city" aria-label="City 0" />
+				<DateInput name="stops.0.day" aria-label="Day 0" />
+			</Form>,
+		)
+
+		await act(async () => type('Day', '05/01/202'))
+
+		await act(async () => type('Day', '05/01/20'))
+
+		await act(async () => type('Day 0', '05/01/20'))
+
+		type('City 0', 'Rome')
+
+		await clock.advance(300)
+
+		const date = { $date: day.getTime() }
+
+		expect(stored()).toEqual({ day: date, stops: [{ city: 'Rome', day: date }] })
+
+		await act(async () => type('Day', ''))
+
+		await clock.advance(300)
+
+		expect(stored().day).toEqual({ $undefined: true })
+	})
+
+	it('stores the last date on time when the reader leaves the field', async ({ clock }) => {
+		renderUI(
+			<Form<Values> defaultValues={{ day: new Date(2026, 4, 1) }}>
+				<FormDraft name="place:new" />
+				<DateInput name="day" aria-label="Day" />
+			</Form>,
+		)
+
+		await act(async () => type('Day', '05/01/20'))
+
+		await clock.advance(200)
+
+		await act(async () => fireEvent.blur(field('Day')))
+
+		await clock.advance(100)
+
+		expect(stored()).not.toBeNull()
+	})
+
+	it('holds null under a text in a field that had no date', async () => {
+		const { unmount } = renderUI(
+			<Form<Values> defaultValues={{ stops: [{ city: 'Oslo', day: null }] }}>
+				<FormDraft name="place:new" />
+				<Input name="stops.0.city" aria-label="City 0" />
+				<DateInput name="stops.0.day" aria-label="Day 0" />
+			</Form>,
+		)
+
+		await act(async () => type('Day 0', '05/0'))
+
+		type('City 0', 'Rome')
+
+		unmount()
+
+		expect(stored()).toEqual({ stops: [{ city: 'Rome', day: null }] })
+	})
+
+	it('holds a value that another part writes over the text of a hidden date', async ({ clock }) => {
+		const next = new Date(2026, 5, 1)
+
+		function Actions() {
+			const actions = useFormActions()
+
+			return (
+				<>
+					<button type="button" onClick={() => actions?.setValue('day', next)}>
+						Set
+					</button>
+					<button type="button" onClick={() => actions?.setValue('stops', [])}>
+						Empty
+					</button>
+				</>
+			)
+		}
+
+		const form = (mode: 'visible' | 'hidden') => (
+			<Form<Values> defaultValues={{ day: undefined, stops: [{ day: next }] }}>
+				<FormDraft name="place:new" />
+				<Actions />
+				<Activity mode={mode}>
+					<DateInput name="day" aria-label="Day" />
+					<DateInput name="stops.0.day" aria-label="Day 0" />
+				</Activity>
+			</Form>
+		)
+
+		const { rerender } = renderUI(form('visible'))
+
+		await act(async () => type('Day', '05/0'))
+
+		await act(async () => type('Day 0', '05/0'))
+
+		await act(async () => rerender(form('hidden')))
+
+		fireEvent.click(screen.getByText('Set'))
+
+		fireEvent.click(screen.getByText('Empty'))
+
+		await clock.advance(300)
+
+		expect(stored()).toEqual({ day: { $date: next.getTime() }, stops: [] })
 	})
 
 	it('never stores a list with a password in a row', () => {

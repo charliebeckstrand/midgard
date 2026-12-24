@@ -7,7 +7,7 @@ import type { FormRow, FormState } from './types'
 /** The maps of the form state that hold an entry for each field, by its name. @internal */
 type FieldMap = Exclude<
 	keyof FormState<unknown>,
-	'values' | 'defaults' | 'rows' | 'nextRow' | 'settledIssues' | 'formError'
+	'values' | 'defaults' | 'rows' | 'nextRow' | 'settledIssues' | 'formError' | 'submitted'
 >
 
 /**
@@ -52,6 +52,13 @@ export function seedRows(
 	}
 
 	return { rows, nextRow: next }
+}
+
+/** Whether `name` is not the path of a field in an absent row. @internal */
+export function hasRow(values: Record<string, unknown>, name: string): boolean {
+	const path = parseFormPath(values, name)
+
+	return !path || path.index < readRows(values, path).length
 }
 
 /**

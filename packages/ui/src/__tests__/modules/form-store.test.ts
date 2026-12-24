@@ -187,4 +187,45 @@ describe('createFormStore', () => {
 
 		expect(store.isUnsaved()).toBe(true)
 	})
+
+	it('holds the text of an empty field as unsaved until a discard', () => {
+		const { store, publish } = createFormStore(makeState({ day: null }))
+
+		store.setUnread('a', { name: 'day', text: '05', last: undefined })
+
+		expect(store.isUnsaved()).toBe(true)
+
+		// A save does not hold the text.
+		store.settle(store.getState().values)
+
+		expect(store.isUnsaved()).toBe(true)
+
+		store.discard()
+
+		expect(store.isUnsaved()).toBe(false)
+
+		store.setUnread('a', { name: 'day', text: '05/0', last: undefined })
+
+		expect(store.isUnsaved()).toBe(true)
+
+		publish(makeState({ day: new Date(0) }))
+
+		expect(store.getUnread()).toEqual([])
+
+		expect(store.isUnsaved()).toBe(false)
+	})
+
+	it('drops the text of a row that is gone', () => {
+		const { store, publish } = createFormStore(makeState({ stops: [{ day: undefined }] }))
+
+		store.setUnread('a', { name: 'stops.0.day', text: '05', last: new Date(0) })
+
+		expect(store.getUnread()).toHaveLength(1)
+
+		publish(makeState({ stops: [] }))
+
+		expect(store.getUnread()).toEqual([])
+
+		expect(store.isUnsaved()).toBe(false)
+	})
 })

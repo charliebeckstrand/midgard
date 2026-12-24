@@ -1,7 +1,7 @@
 import { hasFormIssues } from '../../../primitives/form/form-issues'
-import { parseFormPath, readField, readRows } from '../../../primitives/form/form-path'
+import { parseFormPath, readField } from '../../../primitives/form/form-path'
 import { sameValues } from '../../../utilities/same-values'
-import { changeRows, replaceRows, seedRows, syncRows, writeField } from './form-rows'
+import { changeRows, hasRow, replaceRows, seedRows, syncRows, writeField } from './form-rows'
 import {
 	answeredIssues,
 	findQuestion,
@@ -14,6 +14,7 @@ import type {
 	FieldCheck,
 	FormAction,
 	FormChecks,
+	FormRow,
 	FormState,
 	SettledCheck,
 	Validators,
@@ -39,7 +40,7 @@ function touchFields<T extends Record<string, unknown>>(
 		...rowFields(validate, questions, state.values, name),
 	])
 
-	const names = covered.filter((name) => !state.touched[name] && hasRow(state, name))
+	const names = covered.filter((name) => !state.touched[name] && hasRow(state.values, name))
 
 	if (names.length === 0) return state
 
@@ -109,7 +110,7 @@ function keepSameQuestions<T extends Record<string, unknown>>(
 
 /**
  * The value that `name` starts from, which its `dirty` flag compares to. A field
- * of a row starts from the first value of its row, because the row of the
+ * of a row starts from the start value of its row, because the row of the
  * defaults at that index can be a different one.
  *
  * @internal
@@ -222,20 +223,13 @@ function setFieldValue<T extends Record<string, unknown>>(
 
 	const path = parseFormPath(state.values, name)
 
-	if (path && !hasRow(state, name)) return state
+	if (path && !hasRow(state.values, name)) return state
 
 	const base = path ? state : replaceRows(state, name, value)
 
 	const next = { ...base, values: writeField(state.values, name, value) }
 
 	return commitChange(next, path ? [name, path.list] : [name], action)
-}
-
-/** Whether `name` is not the path of a field in an absent row. @internal */
-function hasRow<T extends Record<string, unknown>>(state: FormState<T>, name: string): boolean {
-	const path = parseFormPath(state.values, name)
-
-	return !path || path.index < readRows(state.values, path).length
 }
 
 /**
@@ -274,7 +268,7 @@ function placeErrors<T extends Record<string, unknown>>(
 
 	const absent: Errors = {}
 
-	for (const name in errors) (hasRow(state, name) ? placed : absent)[name] = errors[name]
+	for (const name in errors) (hasRow(state.values, name) ? placed : absent)[name] = errors[name]
 
 	for (const name in absent) {
 		const path = parseFormPath(state.values, name)
@@ -390,10 +384,46 @@ function syncValues<T extends Record<string, unknown>>(
 		defaults: values,
 		dirty: {},
 		checks: keepSameQuestions(next.checks, questions, values),
+		submitted: null,
 	}
 }
 
-/** Reducer for `Form` state: applies value/touched/error/form-error/sync/reset/submit/settle actions, re-validating per `validateOn`. A submit sets the issue of the whole form to the result of its client rule, and so clears an issue of the last attempt. @internal */
+/**
+ * Applies the `save` action: the values that a submit saved become the
+ * defaults, and each field compares to them. A reset, a sync, or a newer submit
+ * since that submit set a newer baseline, so the action then changes nothing.
+ *
+ * @internal
+ */
+function saveValues<T extends Record<string, unknown>>(
+	state: FormState<T>,
+	values: T,
+): FormState<T> {
+	if (state.submitted !== values) return state
+
+	const rows = { ...state.rows }
+
+	for (const list in rows) {
+		// A list that changed after the submit does not tell which row is which.
+		if (state.values[list] !== values[list]) continue
+
+		const items = values[list] as readonly unknown[]
+
+		rows[list] = (rows[list] as readonly FormRow[]).map((row, index) => ({
+			...row,
+			start: items[index],
+		}))
+	}
+
+	const next = { ...state, defaults: values, rows, submitted: null }
+
+	return {
+		...next,
+		dirty: nextDirty(next, [...Object.keys(state.values), ...Object.keys(state.dirty)]),
+	}
+}
+
+/** Reducer for `Form` state: applies value/touched/error/form-error/sync/reset/submit/settle/save actions, re-validating per `validateOn`. A submit sets the issue of the whole form to the result of its client rule, and so clears an issue of the last attempt. @internal */
 export function formReducer<T extends Record<string, unknown>>(
 	state: FormState<T>,
 	action: FormAction<T>,
@@ -428,6 +458,7 @@ export function formReducer<T extends Record<string, unknown>>(
 				checks: {},
 				settledIssues: {},
 				formError: null,
+				submitted: null,
 				...seedRows(defaults, state.nextRow),
 			}
 		}
@@ -439,8 +470,11 @@ export function formReducer<T extends Record<string, unknown>>(
 				external: {},
 				checks: action.checks,
 				formError: action.formError,
+				submitted: action.values,
 			}
 		case 'settle-checks':
 			return settleChecks(state, action.settled)
+		case 'save':
+			return saveValues(state, action.values)
 	}
 }

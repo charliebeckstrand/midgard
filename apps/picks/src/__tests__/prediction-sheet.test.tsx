@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
 import { expect, it, vi } from 'vitest'
 import { PredictionSheet } from '../components/prediction-sheet'
-import type { Week } from '../types'
+import type { Spread, Week } from '../types'
 import { game } from './fixtures'
 
 const upcoming = game({ id: 'g1', kickoff: '2099-09-10T00:20Z' })
@@ -76,4 +76,134 @@ it('shows that the save button is busy while a save is in flight', async () => {
 	await act(async () => finish())
 
 	expect(button).not.toHaveAttribute('aria-busy')
+})
+
+/** Opens the sheet on one game with a stored pick, and picks the other side. */
+async function changePick(spread: Spread | null, save: () => Promise<unknown> = async () => {}) {
+	const onOpenChange = vi.fn()
+
+	const onSubmit = vi.fn(save)
+
+	upcoming.spread = spread
+
+	render(
+		<UIProvider>
+			<PredictionSheet
+				season={2026}
+				week={week}
+				picks={{ 1: { g1: { team: '12', line: -3 } } }}
+				onOpenChange={onOpenChange}
+				onSubmit={onSubmit}
+			/>
+		</UIProvider>,
+	)
+
+	await act(async () => {
+		fireEvent.click(screen.getByRole('button', { name: /BUF/ }))
+	})
+
+	return { onOpenChange, onSubmit }
+}
+
+const press = (name: string) =>
+	act(async () => {
+		fireEvent.click(await screen.findByRole('button', { name }))
+	})
+
+it('asks before Cancel loses a new pick', async () => {
+	const { onOpenChange } = await changePick({ favorite: '12', points: 3 })
+
+	await press('Cancel')
+
+	expect(screen.getByText('Discard unsaved changes?')).toBeInTheDocument()
+
+	expect(onOpenChange).not.toHaveBeenCalled()
+
+	await press('Discard')
+
+	expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+})
+
+it('still asks after the reader keeps editing picks with no line', async () => {
+	const { onOpenChange, onSubmit } = await changePick(null)
+
+	await press('Save changes')
+
+	await press('Keep editing')
+
+	expect(onSubmit).not.toHaveBeenCalled()
+
+	await press('Cancel')
+
+	expect(await screen.findByText('Discard unsaved changes?')).toBeInTheDocument()
+
+	expect(onOpenChange).not.toHaveBeenCalled()
+})
+
+it('shows the message of a refused save outside the list that scrolls', async () => {
+	const { onOpenChange } = await changePick({ favorite: '12', points: 3 }, async () => {
+		throw new Error('The picks did not save.')
+	})
+
+	await press('Save changes')
+
+	const alert = screen.getByRole('alert')
+
+	expect(alert).toHaveTextContent('The picks did not save.')
+
+	expect(alert.closest('[data-slot="sheet-footer"]')).not.toBeNull()
+
+	expect(onOpenChange).not.toHaveBeenCalled()
+})
+
+it('stays open after a refused save that has no message', async () => {
+	const { onOpenChange } = await changePick({ favorite: '12', points: 3 }, async () => {
+		throw new Error('')
+	})
+
+	await press('Save changes')
+
+	expect(screen.getByRole('alert')).toHaveTextContent('The save did not complete. Try again.')
+
+	expect(onOpenChange).not.toHaveBeenCalled()
+})
+
+it('closes after a save', async () => {
+	const { onOpenChange } = await changePick({ favorite: '12', points: 3 })
+
+	await press('Save changes')
+
+	expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+})
+
+it('keeps the sheet of another week open when an earlier save ends', async () => {
+	let finish: () => void = () => {}
+
+	const save = new Promise<void>((resolve) => {
+		finish = resolve
+	})
+
+	const onOpenChange = vi.fn()
+
+	const sheet = (shown: Week) => (
+		<UIProvider>
+			<PredictionSheet
+				season={2026}
+				week={shown}
+				picks={{ 1: { g1: { team: '12', line: -3 } } }}
+				onOpenChange={onOpenChange}
+				onSubmit={() => save}
+			/>
+		</UIProvider>
+	)
+
+	const { rerender } = render(sheet(week))
+
+	await press('Save changes')
+
+	rerender(sheet({ ...week, number: 2, label: 'Week 2' }))
+
+	await act(async () => finish())
+
+	expect(onOpenChange).not.toHaveBeenCalled()
 })

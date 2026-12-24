@@ -165,7 +165,7 @@ export type FormState<T> = {
 	errors: Errors
 	touched: Touched
 	external: Record<string, true>
-	/** The fields whose value differs from its default. A field in a row compares to the first value of its row. */
+	/** The fields whose value differs from its default. A field in a row compares to the start value of its row. */
 	dirty: Record<string, true>
 	/** The {@link FieldCheck} of each field that has a question, open or with its result. */
 	checks: Record<string, FieldCheck>
@@ -180,6 +180,8 @@ export type FormState<T> = {
 	rows: Record<string, readonly FormRow[]>
 	/** The number that gives the next row its key. */
 	nextRow: number
+	/** The values of the last submit, until a `save` action, a reset, or a sync takes them. */
+	submitted: T | null
 }
 
 /**
@@ -191,7 +193,7 @@ export type FormState<T> = {
 export type FormRow = {
 	/** The identity of the row, which stays when the row moves. */
 	key: string
-	/** The first value of the row. A field of the row is dirty when it differs from it. */
+	/** The value of the row when it came in, or at the last save. A field of the row is dirty when it differs from it. */
 	start: unknown
 }
 
@@ -204,6 +206,7 @@ export type FormRow = {
  * - reset the form to new defaults or to the held ones.
  * - commit the validation of all the fields for a submit.
  * - land the results of the checks that ended.
+ * - move the defaults to the values that a submit saved.
  *
  * @internal
  */
@@ -237,12 +240,15 @@ export type FormAction<T> =
 	| { type: 'reset'; defaults?: T }
 	| {
 			type: 'submit-validate'
+			/** The values that the submit started from. */
+			values: T
 			touched: Touched
 			errors: Errors
 			formError: string | null
 			checks: Record<string, FieldCheck>
 	  }
 	| { type: 'settle-checks'; settled: readonly SettledCheck[] }
+	| { type: 'save'; values: T }
 
 /**
  * Optional shape returned from `onSubmit` to surface server-side validation
@@ -252,7 +258,7 @@ export type FormAction<T> =
  * An entry of `''` is an issue. An entry of `undefined` or `[]` clears the
  * field. A non-empty `formError` is an issue of the whole form, such as
  * "Invalid credentials", which `FormError` shows. When no entry has an issue and `formError` is empty or absent, the return counts
- * as a success.
+ * as a success, unless `saved` is `false`.
  */
 export type SubmitResult<T> = {
 	/**
@@ -263,13 +269,20 @@ export type SubmitResult<T> = {
 	fieldErrors?: Partial<Record<FieldName<T>, string | string[] | undefined>>
 	/** An issue of the whole form, which is about no one field. */
 	formError?: string
+	/**
+	 * Give `false` when the handler did not save the values and has no issue to
+	 * show. An example is a reader who answers a question with "Keep editing". The
+	 * attempt then ends with no outcome: `onSettled` does not fire, and the edits
+	 * stay unsaved.
+	 */
+	saved?: false
 }
 
 /**
  * Terminal outcome of one submit attempt, delivered to `onSettled`. Client
  * validation failures, and `{ fieldErrors }` or `{ formError }` returns with at
  * least one issue, are mid-flow and do not fire `onSettled`. A `{ fieldErrors }` return with no
- * issue is a success. On success, `values` are the values that `onSubmit` got,
+ * issue is a success, and a `{ saved: false }` return has no outcome. On success, `values` are the values that `onSubmit` got,
  * not the values after a later write or reset. From a `schemaResolver` map,
  * they are the output of the schema. A handler that throws fires it with the
  * error, after the form shows the failure. The form sets a default issue of the
@@ -327,7 +340,7 @@ export type FormHelpers<T> = {
  * Return nothing (or `Promise<void>`) for success. Optionally return a
  * `SubmitResult<T>`, sync or async, to surface server-side validation
  * issues without going through `helpers.setErrors`. A `SubmitResult<T>` with
- * no issue applies its clears and counts as a success. Throw or reject to show
+ * no issue applies its clears and counts as a success, unless `saved` is `false`. Throw or reject to show
  * the default issue of the whole form, unless the handler set an issue first,
  * and to trigger
  * `onSettled({ ok: false, error })`. Annotate the return as

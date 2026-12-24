@@ -147,6 +147,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			checks: {},
 			settledIssues: {},
 			formError: null,
+			submitted: null,
 			...seedRows(initialValues, 0),
 		}),
 	)
@@ -386,7 +387,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		(nextDefaults?: Record<string, unknown>) => {
 			// The caller gives up the edits now, and can unmount the form in the
 			// commit of this reset.
-			store.settle(store.getState().values)
+			store.discard()
 
 			// No `nextDefaults` resets to the defaults the reducer holds.
 			dispatch({ type: 'reset', defaults: nextDefaults as T | undefined })

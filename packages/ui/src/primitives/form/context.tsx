@@ -1,7 +1,14 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
+import {
+	useCallback,
+	useEffect,
+	useId,
+	useInsertionEffect,
+	useRef,
+	useSyncExternalStore,
+} from 'react'
 import { createContext } from '../../core/create-context'
 import { noopSubscribe } from '../../utilities/noop'
 import { sameElements, sameShallow } from '../../utilities/same-elements'
@@ -15,7 +22,7 @@ export type FormStateValue = {
 	values: Record<string, unknown>
 	errors: Record<string, string[] | undefined>
 	touchedFields: Record<string, boolean>
-	/** The fields whose value differs from its default. A field in a row compares to the first value of its row. A clean field has no entry. */
+	/** The fields whose value differs from its default. A field in a row compares to the start value of its row. A clean field has no entry. */
 	dirtyFields: Record<string, boolean>
 	/** The fields that wait for an answer from the server. */
 	validatingFields: Record<string, boolean>
@@ -84,6 +91,21 @@ export type FormActions = {
 }
 
 /**
+ * Text that a control holds and that leaves its field with no value, such as
+ * half a date.
+ *
+ * @internal
+ */
+export type FormUnreadText = {
+	/** The name of the field. */
+	name: string
+	/** The text. A new text is a new edit, also when the reader discarded the last one. */
+	text: string
+	/** The value that the field had before the text. */
+	last: unknown
+}
+
+/**
  * External-store interface over the reducer's `formState`. Lets fields
  * subscribe to a single slice instead of the whole state. Built in
  * {@link useFormStore}; provided through `FormStoreContext`.
@@ -98,16 +120,26 @@ export type FormStore = {
 	getServerState: () => FormStateValue
 	/**
 	 * Whether the form holds edits that a leave loses: a field differs from its
-	 * baseline, and no {@link FormStore.settle} call named the current values.
+	 * baseline, and no `settle` or `discard` call named the current values. Text
+	 * that a control cannot read is such an edit too.
 	 */
 	isUnsaved: () => boolean
 	/**
-	 * Marks `values` as values that need no protection: a submit saved them, or
-	 * the reader discarded them. Each write of a field gives a new values object,
+	 * Marks `values` as values that a submit saved. Text that a control cannot
+	 * read is not in them, so it stays unsaved. Each write of a field gives a new values object,
 	 * so the next edit is unsaved again. The call takes effect at once, because
 	 * the form can unmount in the commit that follows it.
 	 */
 	settle: (values: FormStateValue['values']) => void
+	/** Marks the current values and texts as edits that the reader gave up. Like {@link FormStore.settle}, it takes effect at once. */
+	discard: () => void
+	/**
+	 * Sets the text of a control that the value of its field does not hold, by an
+	 * id of the control, or ends it with `undefined`.
+	 */
+	setUnread: (control: string, text: FormUnreadText | undefined) => void
+	/** The texts of {@link FormStore.setUnread} whose field is still empty. A new array on each change. */
+	getUnread: () => readonly FormUnreadText[]
 	/**
 	 * Marks a field whose value must not go to storage, such as a password. The
 	 * mark stays after the control unmounts, because the form keeps the value.
@@ -160,6 +192,41 @@ export function useFormPrivateField(name: string | undefined): void {
 	useEffect(() => {
 		if (name) store?.markPrivate(name)
 	}, [store, name])
+}
+
+/**
+ * Tells the enclosing form that a control holds `text`, which leaves its field
+ * with no value ({@link FormStore.setUnread}).
+ *
+ * @param name - The name of the field, or `undefined` while its value holds the text.
+ * @param text - The text.
+ * @param last - The value that the field had before the text, with a stable identity.
+ * @remarks An `<Activity>` that hides the control keeps the text, and an
+ * insertion effect also stays live in a hidden tree. It must not set state, so
+ * each change waits for a microtask. The next text of a control replaces the
+ * last one, so the form is never clean between the two.
+ * @internal
+ */
+export function useFormUnreadText(name: string | undefined, text: string, last: unknown): void {
+	const store = useFormStoreContext()
+
+	const id = useId()
+
+	const current = useRef<FormUnreadText | undefined>(undefined)
+
+	useInsertionEffect(() => {
+		if (!store || !name) return
+
+		current.current = { name, text, last }
+
+		queueMicrotask(() => store.setUnread(id, current.current))
+
+		return () => {
+			current.current = undefined
+
+			queueMicrotask(() => store.setUnread(id, current.current))
+		}
+	}, [store, id, name, text, last])
 }
 
 const formActions = createContext<FormActions | undefined>('FormActions', { default: undefined })

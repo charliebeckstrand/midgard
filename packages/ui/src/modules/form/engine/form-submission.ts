@@ -162,6 +162,36 @@ export function hasFieldIssues(
 	return Object.values(fieldErrors).some((entry) => hasFormIssues(normalizeIssues(entry)))
 }
 
+/** The issues that the helpers of one attempt left. @internal */
+type HelperIssues = {
+	fieldErrors: Record<string, string | string[] | undefined>
+	/** Whether the helpers left an issue of the whole form. */
+	formError: boolean
+}
+
+/**
+ * Reads the return of a submit handler. An entry with an issue, an issue of the
+ * whole form, or a helper issue that stays fails the attempt. `''` normalizes to
+ * `['']`, an issue. An attempt with no issue saved the values, unless the
+ * handler gives `{ saved: false }`.
+ *
+ * @internal
+ */
+export function readSubmitResult(raw: unknown, helpers: HelperIssues) {
+	const fieldErrors = extractFieldErrors(raw)
+
+	const formError = extractFormError(raw)
+
+	const failed =
+		helpers.formError ||
+		formError !== null ||
+		hasFieldIssues({ ...helpers.fieldErrors, ...fieldErrors })
+
+	const refused = raw !== null && typeof raw === 'object' && 'saved' in raw && raw.saved === false
+
+	return { fieldErrors, formError, failed, saved: !failed && !refused }
+}
+
 /**
  * Gives an `Error` for a value that a submit handler threw. A thrown `Error`
  * stays as it is.

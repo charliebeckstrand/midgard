@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Button } from 'ui/button'
 import {
 	Drawer,
@@ -14,8 +15,10 @@ import { Input } from 'ui/input'
 import { Form, FormGuard, FormSubmit } from 'ui/modules/form'
 
 export default function Guard() {
+	const [open, setOpen] = useState(false)
+
 	return (
-		<Drawer>
+		<Drawer open={open} onOpenChange={setOpen}>
 			<DrawerTrigger>
 				<Button>Edit profile</Button>
 			</DrawerTrigger>
@@ -23,7 +26,7 @@ export default function Guard() {
 				<DrawerHeader closable>
 					<DrawerTitle>Edit profile</DrawerTitle>
 				</DrawerHeader>
-				<Form defaultValues={{ username: 'wade' }}>
+				<Form defaultValues={{ username: 'wade' }} onSettled={() => setOpen(false)}>
 					<FormGuard />
 					<DrawerBody>
 						<Field autoComplete="username">
