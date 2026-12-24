@@ -103,6 +103,10 @@ The Drawer shows a race from the national results at once, and reads the race fo
 When that read fails, an alert under the view switch says so, and its Retry button reads the race again.
 The county map then stops its pulse.
 
+A race that a runoff decides shows the runoff, with a "Runoff" badge after the trail.
+Its first round is in a closed section under the facts, with the share of each candidate.
+The search also finds a candidate of only the first round.
+
 The search in the header of an election finds its states and races, and a pick opens the Drawer on the page.
 The search in the header of each level page finds each election and the states and races of each, and a pick opens the page of the election with the Drawer on the state or the race.
 `src/utilities/race-search.ts` gives the rows of both.

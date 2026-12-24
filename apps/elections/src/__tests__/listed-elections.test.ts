@@ -22,6 +22,7 @@ describe('listedElections', () => {
 			nationalRace.mockImplementation(async (id) => ({
 				id,
 				name: 'Race',
+				day: null,
 				reporting,
 				updated: '2026-12-04T05:49:52.190Z',
 				parties: [],

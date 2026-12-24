@@ -97,6 +97,20 @@ function raceTime(value: unknown, zone: string): DateText | null {
 	return at === null ? null : formatDateText(at, { ...WHEN, timeZone: zone })
 }
 
+/** The format of an election day with no year. A day is a date, so it reads in UTC: each zone shows the same day. */
+const DAY = {
+	month: 'long',
+	day: 'numeric',
+	timeZone: 'UTC',
+} as const satisfies Intl.DateTimeFormatOptions
+
+/** The election day of a race, such as `November 3`, or `null` where civicAPI gives none that parses. */
+function raceDay(value: unknown): DateText | null {
+	const at = optionalText(value)
+
+	return at === null ? null : formatDateText(at, DAY)
+}
+
 /**
  * The color of a party in the US: Democratic is blue, Republican is red, a
  * candidate with no party is zinc, and any other party is amber. Green stays
@@ -381,6 +395,7 @@ function readRegion(key: string, value: unknown): RegionRace {
 		raceId: count(raw.election_id, `${path}.election_id`),
 		reporting: count(raw.percent_reporting, `${path}.percent_reporting`),
 		candidates: readCandidates(raw.candidates, `${path}.candidates`),
+		firstRound: null,
 	}
 }
 
@@ -394,6 +409,7 @@ export function readNationalRace(id: number, value: unknown): NationalRace {
 	return {
 		id,
 		name: text(raw.election_name, 'race.election_name'),
+		day: raceDay(raw.election_date),
 		reporting: count(raw.percent_reporting, 'race.percent_reporting'),
 		updated: text(raw.last_updated, 'race.last_updated'),
 		parties: readParties(raw.candidates),

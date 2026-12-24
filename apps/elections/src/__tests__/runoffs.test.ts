@@ -49,11 +49,21 @@ describe('applyRunoffs', () => {
 			raceId: 192000,
 			reporting: runoff.reporting,
 			candidates: runoff.candidates,
+			firstRound: {
+				day: { at: '2026-11-03T05:00:00.000Z', locale: 'en', text: 'November 3' },
+				candidates: findDistrict(national)?.candidates,
+			},
 		})
 
 		const others = (race: NationalRace) => race.regions.filter((region) => region.key !== 'la-05')
 
 		expect(others(result)).toEqual(others(national))
+	})
+
+	it('gives a first round with no day when civicAPI gives none', () => {
+		const undated = readNationalRace(87524, { ...house, election_date: null })
+
+		expect(findDistrict(applyRunoffs(undated, runoffs))?.firstRound?.day).toBeNull()
 	})
 
 	it('gives the seat to the party of the winner of the runoff', () => {

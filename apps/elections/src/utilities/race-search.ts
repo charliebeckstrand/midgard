@@ -7,7 +7,14 @@ import type { DrawerStep } from './elections-url'
 import { drawerHref } from './elections-url'
 import type { ListedElection } from './levels'
 import type { OfficeRaces, RaceEntry } from './results'
-import { entryKey, entryName, entryStep, matchesWords, searchWords } from './results'
+import {
+	candidateNames,
+	entryKey,
+	entryName,
+	entryStep,
+	matchesWords,
+	searchWords,
+} from './results'
 
 /**
  * The search of an election, in the header of each of its pages. A row is a
@@ -72,19 +79,19 @@ const LEADERS = 2
  * Georgia, because the name of the race holds it.
  */
 function raceDescription(entry: RaceEntry, query: string): string {
-	const leaders = entry.candidates.slice(0, LEADERS)
+	const names = candidateNames(entry)
 
-	const names = [entry.contest.label, entryName(entry), ...leaders.map((leader) => leader.name)]
+	const leaders = names.slice(0, LEADERS)
 
-	const shown = foldText(names.join(' '))
+	const shown = foldText([entry.contest.label, entryName(entry), ...leaders].join(' '))
 
 	const words = searchWords(query).filter((word) => !shown.includes(word))
 
-	const found = entry.candidates
+	const found = names
 		.slice(LEADERS)
-		.filter((candidate) => words.some((word) => foldText(candidate.name).includes(word)))
+		.filter((name) => words.some((word) => foldText(name).includes(word)))
 
-	return [...leaders, ...found].map((candidate) => candidate.name).join(', ')
+	return [...leaders, ...found].join(', ')
 }
 
 /**
@@ -115,10 +122,7 @@ export function searchGroups(races: readonly OfficeRaces[], query: string): Sear
 	for (const { contest, entries } of races) {
 		const rows = entries
 			.filter((entry) =>
-				matchesWords(
-					[contest.label, entryName(entry), ...entry.candidates.map((candidate) => candidate.name)],
-					query,
-				),
+				matchesWords([contest.label, entryName(entry), ...candidateNames(entry)], query),
 			)
 			.slice(0, SEARCH_LIMIT)
 			.map((entry) => ({

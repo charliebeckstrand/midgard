@@ -4,6 +4,7 @@ import type { ComponentType } from 'react'
 import { Activity, Suspense, lazy } from 'react'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
+import { Collapse, CollapseIndicator, CollapsePanel, CollapseTrigger } from 'ui/collapse'
 import { DateTime } from 'ui/date-time'
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
 import type { MapFeatureCollection } from 'ui/modules/map'
@@ -11,14 +12,15 @@ import { Odometer } from 'ui/odometer'
 import { Placeholder } from 'ui/placeholder'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import type { DateText } from 'ui/server'
+import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
-import type { Candidate, Race } from '../../types'
+import type { Candidate, FirstRound, Race } from '../../types'
 import type { RaceView } from '../../utilities/elections-url'
 import { isCalled } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
 import { entryName } from '../../utilities/results'
-import { RaceSummary } from '../race-summary'
+import { CandidateList, RaceSummary } from '../race-summary'
 import type { CountyMapProps } from './county-map'
 import { loadCountyMap } from './load-county-map'
 
@@ -47,7 +49,10 @@ export type RaceError = {
 /** Props for {@link RaceDetail}. */
 export type RaceDetailProps = {
 	/** The race of the national results, which the Drawer has before the race loads. */
-	entry: Pick<RaceEntry, 'candidates' | 'reporting' | 'called' | 'state' | 'district' | 'contest'>
+	entry: Pick<
+		RaceEntry,
+		'candidates' | 'reporting' | 'called' | 'state' | 'district' | 'contest' | 'firstRound'
+	>
 	/** The race with its counties, or `undefined` while it loads or after it fails. */
 	race: Race | undefined
 	/**
@@ -161,11 +166,32 @@ function RaceFacts({
 }
 
 /**
+ * The first round of a race that a runoff decides, in a section that opens on a
+ * click: each candidate with the share. The result over it is the runoff.
+ */
+function FirstRoundSection({ round }: { round: FirstRound }) {
+	return (
+		<Collapse>
+			<CollapseTrigger>
+				<Flex as="span" gap="sm" className="text-base/6 font-semibold">
+					{round.day === null ? 'First round' : `First round, ${round.day.text}`}
+					<CollapseIndicator />
+				</Flex>
+			</CollapseTrigger>
+
+			<CollapsePanel className="pt-4">
+				<CandidateList candidates={round.candidates} />
+			</CollapsePanel>
+		</Collapse>
+	)
+}
+
+/**
  * One race in full, the body of the Drawer on a statewide race or a district.
  * A Segment at the top switches between two views:
  *
  * - Overview: the candidates with their party and votes, then the facts of the
- *   race.
+ *   race. A race that a runoff decides then has its first round, closed.
  * - By county: the counties of the race on a map, and a county opens the county.
  *
  * The candidates and the facts show from the national results at once. The
@@ -233,6 +259,8 @@ export function RaceDetail({
 					/>
 
 					<RaceFacts candidates={candidates} called={called} race={race} />
+
+					{entry.firstRound === null ? null : <FirstRoundSection round={entry.firstRound} />}
 				</>
 			) : null}
 

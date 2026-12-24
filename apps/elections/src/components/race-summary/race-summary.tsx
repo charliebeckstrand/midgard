@@ -102,6 +102,24 @@ function CandidateRow({ candidate, detail }: { candidate: Candidate; detail: boo
 }
 
 /**
+ * A list of candidates, each with the share and a bar. The first round of a
+ * race with a runoff uses it alone, and {@link RaceSummary} puts the percent
+ * reporting under it.
+ */
+export function CandidateList({
+	candidates,
+	detail = false,
+}: Pick<RaceSummaryProps, 'candidates' | 'detail'>) {
+	return (
+		<Stack gap="md" role="list">
+			{candidates.map((candidate) => (
+				<CandidateRow key={candidate.name} candidate={candidate} detail={detail} />
+			))}
+		</Stack>
+	)
+}
+
+/**
  * A race in an office card of the overview of a state, in the Drawer and on
  * the page of the state. It also shows in the Drawer on the step of a race and
  * on the step of a county. It lists the leading candidates, each with the
@@ -118,11 +136,7 @@ export function RaceSummary({
 
 	return (
 		<Stack gap="lg">
-			<Stack gap="md" role="list">
-				{shown.map((candidate) => (
-					<CandidateRow key={candidate.name} candidate={candidate} detail={detail} />
-				))}
-			</Stack>
+			<CandidateList candidates={shown} detail={detail} />
 
 			<ReportingRow reporting={reporting} called={called} />
 		</Stack>
