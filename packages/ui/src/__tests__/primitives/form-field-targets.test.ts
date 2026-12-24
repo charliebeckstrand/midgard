@@ -36,7 +36,7 @@ describe('createFormFieldTargets', () => {
 
 		unregister()
 
-		expect(targets.getSnapshot()).toEqual({})
+		expect(targets.getSnapshot()).toStrictEqual({})
 	})
 
 	it('keeps a later registration of the same name when the earlier one ends', () => {

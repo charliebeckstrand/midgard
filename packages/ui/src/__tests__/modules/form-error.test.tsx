@@ -423,6 +423,16 @@ describe('FormError with an issue of a field that is not on the page', () => {
 		expect(alert()).toBeNull()
 	})
 
+	it('shows only the first issue of a field', async () => {
+		const { container } = renderInvite(undefined, () => ({
+			fieldErrors: { token: ['The invite expired.', 'The invite is not yours.'] },
+		}))
+
+		await submit(container)
+
+		expect(alert()).toHaveTextContent(/^The invite expired\.$/)
+	})
+
 	it('speaks an issue once when the handler writes it and then waits', async () => {
 		let pending = deferred<void>()
 
