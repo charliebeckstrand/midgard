@@ -70,13 +70,13 @@ describe('one graphic shade for each hue', () => {
 				.filter((name) => /(?:^|:)bg-zinc-/.test(name))
 				.map((name) => name.replace('before:', ''))
 
-		const { marker } = timeline({ lineBefore: 'zinc', variant: 'solid' })
+		const { marker } = timeline({ lineBefore: 'zinc' })
 
 		const rail = fills(marker.base).filter((name) => !name.includes('after:'))
 
 		expect(rail).toHaveLength(2)
 
-		expect(fills(marker.disc)).toEqual(rail)
+		expect(fills(timeline.tint.solid.zinc)).toEqual(rail)
 	})
 
 	// A checked control marks its state as a graphic, so its fill takes the slot shade. The zinc

@@ -1,4 +1,6 @@
+import { Check } from 'lucide-react'
 import { Avatar } from 'ui/avatar'
+import { Icon } from 'ui/icon'
 import { Timeline, TimelineItem, TimelineTimestamp, TimelineTitle } from 'ui/timeline'
 import { person } from '../../../data/people.ts'
 
@@ -6,7 +8,7 @@ const wade = person(1)
 
 const arlene = person(2)
 
-// The build has no person, so its row keeps the dot.
+// The build has no person, so its row shows an icon in the color of its status.
 export default function WithAvatar() {
 	return (
 		<Timeline>
@@ -14,7 +16,7 @@ export default function WithAvatar() {
 				<TimelineTimestamp>9:02 AM</TimelineTimestamp>
 				<TimelineTitle>{wade.name} opened the request</TimelineTitle>
 			</TimelineItem>
-			<TimelineItem status="active">
+			<TimelineItem status="active" marker={<Icon icon={<Check />} />}>
 				<TimelineTimestamp>9:05 AM</TimelineTimestamp>
 				<TimelineTitle>Build passed</TimelineTitle>
 			</TimelineItem>

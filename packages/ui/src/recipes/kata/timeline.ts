@@ -3,7 +3,7 @@
  * `item`, `marker`, `dot`, `disc`, `title`, `description`, and `timestamp` slots are
  * the parts of a row. The root and `marker` have an `orientation` axis. The `lineBefore` and
  * `lineAfter` axes of `marker` paint the connector rails, and `color` is the
- * fill of a decorative dot in each hue. `skeleton` is the form of the
+ * fill of a decorative dot in each hue. `tint` is the colors of a disc. `skeleton` is the form of the
  * `TimelineSkeleton` rows.
  */
 import type { Color, VariantProps } from '../../core/recipe'
@@ -155,8 +155,9 @@ export const k = defineKata(
 						},
 					},
 					/**
-					 * The disc of an icon. `plain` keeps its space and paints nothing. An
-					 * avatar fills it, so the disc then paints nothing too. Forced colors show the transparent border.
+					 * The disc of an icon. Its colors are in `tint`. `plain` keeps the space
+					 * of the disc and paints nothing. An avatar fills the disc, so the disc
+					 * then paints nothing too. Forced colors show the transparent border.
 					 */
 					disc: {
 						base: [
@@ -166,13 +167,14 @@ export const k = defineKata(
 							'has-data-[slot=avatar]:border-0 has-data-[slot=avatar]:bg-transparent',
 						],
 						variant: {
-							// The fill is the color of the zinc rail, so the disc and the line read as one.
-							solid: [
-								'border border-transparent',
-								...mode('bg-zinc-200 text-zinc-800', 'dark:bg-zinc-700 dark:text-zinc-100'),
-							],
-							outline: ['border-2 border-current', palette.plain.zinc, ...bg.surface],
-							plain: palette.plain.zinc,
+							solid: 'border border-transparent',
+							outline: ['border-2 border-current', ...bg.surface],
+							plain: '',
+						},
+						/** The pulse animation of a disc. */
+						pulse: {
+							true: css.pulse,
+							false: '',
 						},
 					},
 				},
@@ -196,8 +198,23 @@ export const k = defineKata(
 			pulse: false,
 		},
 	},
-	// The fill of a decorative dot in each hue is the `zu.marker` shade.
-	{ color: marker, skeleton: kokkaku.timeline },
+	{
+		/** The fill of a decorative dot in each hue: the `zu.marker` shade. */
+		color: marker,
+		/**
+		 * The colors of a disc in each hue. The zinc fill is the color of the zinc
+		 * rail, so a neutral disc and its line read as one.
+		 */
+		tint: {
+			solid: {
+				...palette.soft,
+				zinc: mode('bg-zinc-200 text-zinc-800', 'dark:bg-zinc-700 dark:text-zinc-100'),
+			},
+			outline: palette.plain,
+			plain: palette.plain,
+		},
+		skeleton: kokkaku.timeline,
+	},
 )
 
 /** Recipe variant props for {@link Timeline}: the `orientation` axis of its kata, and the `variant` style of its markers, for consumers composing custom slots. */

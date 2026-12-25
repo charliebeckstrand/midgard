@@ -263,6 +263,40 @@ describe('TimelineItem marker content', () => {
 		expect(marker).toHaveClass('before:bg-blue-600', 'after:bg-amber-600')
 	})
 
+	it('gives the disc the color and the name of the status', () => {
+		const { container } = renderUI(
+			<Timeline>
+				<TimelineItem status="error" marker={<Icon icon={Package} />} />
+				<TimelineItem color="blue" marker={<Icon icon={Package} />} />
+			</Timeline>,
+		)
+
+		const [status, color] = container.querySelectorAll('[data-disc] > *')
+
+		expect(status).toHaveClass('bg-red-500/15')
+
+		expect(status).toHaveTextContent('Error')
+
+		expect(color).toHaveClass('bg-blue-500/15')
+
+		expect(color).toHaveTextContent('')
+	})
+
+	it('pulses the disc', () => {
+		const { container } = renderUI(
+			<Timeline>
+				<TimelineItem pulse marker={<Icon icon={Package} />} />
+				<TimelineItem marker={<Icon icon={Package} />} />
+			</Timeline>,
+		)
+
+		const [pulsing, still] = container.querySelectorAll('[data-disc] > *')
+
+		expect(pulsing).toHaveClass('motion-safe:animate-pulse')
+
+		expect(still).not.toHaveClass('motion-safe:animate-pulse')
+	})
+
 	it('keeps the name of the content', () => {
 		renderUI(
 			<Timeline>

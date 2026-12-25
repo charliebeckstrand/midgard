@@ -5,6 +5,7 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useIntl } from '../../primitives/intl/context'
 import type { Color } from '../../recipes'
+import { k as statusKata } from '../../recipes/kata/status'
 import { k } from '../../recipes/kata/timeline'
 import { hasContent } from '../../utilities/children'
 import type { StatusDotProps } from '../status'
@@ -15,13 +16,13 @@ import type { TimelineVariant } from './context'
 import { useTimeline } from './context'
 
 /**
- * The marker keys of {@link TimelineItem}. `status`, `color`, and `marker` are
- * mutually exclusive: `status` drives a semantic `<StatusDot>` (and names it),
- * `color` paints a decorative dot, and `marker` takes the place of the dot.
+ * The marker keys of {@link TimelineItem}. `status` and `color` are mutually exclusive:
+ * `status` gives the marker the color and the name of a status, and `color` is
+ * decorative. `marker` takes the place of the dot, in that color.
  */
 export type TimelineMarkerConfig = {
 	/**
-	 * Animates the status dot.
+	 * Animates the marker.
 	 * @defaultValue false
 	 */
 	pulse?: StatusDotProps['pulse']
@@ -29,40 +30,34 @@ export type TimelineMarkerConfig = {
 	lineBefore?: Color
 	/** Connector-line color leading out of the marker. @defaultValue 'zinc' */
 	lineAfter?: Color
+	/**
+	 * An `<Icon>` or an `<Avatar>` in place of the dot. The icon sits in a disc in
+	 * the color of the `status` or of the `color`, and the avatar covers the disc.
+	 * Give them no `size`. When the marker tells something that the text does not,
+	 * give the icon a `label`, or the avatar an `alt`.
+	 *
+	 * @defaultValue No marker: the row shows a dot.
+	 */
+	marker?: ReactNode
 } & (
 	| {
 			/**
-			 * The status of the dot. The dot is a named StatusDot in the color of the status.
+			 * The status of the row. The marker takes the color of the status, and the
+			 * name of the status for a screen reader.
 			 *
-			 * @defaultValue No status: the dot has no name and takes the color of `'inactive'`.
+			 * @defaultValue No status: the marker has no name and takes the color of `'inactive'`.
 			 */
 			status?: StatusDotProps['status']
 			color?: never
-			marker?: never
 	  }
 	| {
 			/**
-			 * The color of a decorative dot with no name. Set it in place of `status`.
+			 * The color of a decorative marker with no name. Set it in place of `status`.
 			 *
-			 * @defaultValue No color: the dot is a StatusDot in the color of the `status`.
+			 * @defaultValue No color: the marker takes the color of the `status`.
 			 */
 			color?: Color
 			status?: never
-			marker?: never
-	  }
-	| {
-			/**
-			 * An `<Icon>` or an `<Avatar>` in place of the dot. The icon sits in a
-			 * disc, and the avatar fills the disc. Give them no `size`. When the marker
-			 * tells something that the text does not, give the icon a `label`, or the
-			 * avatar an `alt`.
-			 *
-			 * @defaultValue No marker: the row shows a dot.
-			 */
-			marker?: ReactNode
-			status?: never
-			color?: never
-			pulse?: never
 	  }
 )
 
@@ -73,7 +68,7 @@ type TimelineMarkerProps = Pick<TimelineMarkerConfig, keyof TimelineMarkerConfig
 
 /**
  * Marker and connector lines for a timeline row. A `marker` with content
- * renders in a disc. A `color` renders a decorative `<Swatch>` dot in that hue.
+ * renders in a disc, in the color of the `status` or of the `color`. A `color` renders a decorative `<Swatch>` dot in that hue.
  * Without them, the row renders a `<StatusDot>`, with a name when `status` is
  * set. Each one is styled to the orientation from context, and to the
  * `variant` of the row or else of the context. ARIA stays on the parent `<li>`.
@@ -98,6 +93,9 @@ export function TimelineMarker({
 
 	const intl = useIntl()
 
+	// Names a marker that carries a semantic status. A marker with a `color` stays decorative.
+	const statusName = status ? intl.formatMessage(statusMessages[status]) : undefined
+
 	const disc = hasContent(marker)
 
 	return (
@@ -111,8 +109,15 @@ export function TimelineMarker({
 		>
 			{disc && (
 				// The step of an avatar with the size of the disc.
-				<span data-density="sm" className={k({ variant }).marker.disc}>
+				<span
+					data-density="sm"
+					className={cn(
+						k({ variant, pulse }).marker.disc,
+						k.tint[variant][color ?? statusKata.hue[status ?? 'inactive']],
+					)}
+				>
 					{marker}
+					{statusName && <span className="sr-only">{statusName}</span>}
 				</span>
 			)}
 			{!disc && color != null && (
@@ -130,8 +135,7 @@ export function TimelineMarker({
 					variant={fill}
 					status={status}
 					pulse={pulse}
-					// Names the dot when it carries a semantic status; a color-only marker stays decorative.
-					label={status ? intl.formatMessage(statusMessages[status]) : undefined}
+					label={statusName}
 					className={k().marker.dot}
 				/>
 			)}
