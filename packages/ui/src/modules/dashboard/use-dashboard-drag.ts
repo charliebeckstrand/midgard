@@ -316,9 +316,11 @@ export function useDashboardDrag({
 		() => ({
 			draggable: {
 				measure: (node) => {
-					boxRef.current ??= getClientRect(node, { ignoreTransform: true })
+					const box = boxRef.current ?? getClientRect(node, { ignoreTransform: true })
 
-					return boxRef.current
+					boxRef.current = box
+
+					return box
 				},
 			},
 		}),
