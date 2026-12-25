@@ -56,7 +56,7 @@ function TeamRow({ team, final, mark }: { team: Team; final: boolean; mark: Reac
 	)
 }
 
-/** The solid badge of a game that is off. */
+/** The badge of a game that is off. */
 const OFF_BADGES = {
 	postponed: { label: 'Postponed', color: 'zinc' },
 	canceled: { label: 'Canceled', color: 'red' },
@@ -64,7 +64,7 @@ const OFF_BADGES = {
 
 /**
  * The status of a game: its kickoff, its clock with a live mark, `Final`, or
- * a solid badge that says why it is off: `Postponed`, or `Canceled` in red.
+ * a badge that says why it is off: `Postponed`, or `Canceled` in red.
  * The kickoff reads `TBD` while the league has not set the time.
  */
 export function GameStatus({ game }: { game: Game }) {
@@ -87,7 +87,7 @@ export function GameStatus({ game }: { game: Game }) {
 		const badge = OFF_BADGES[game.state]
 
 		return (
-			<Badge variant="solid" color={badge.color}>
+			<Badge variant="soft" color={badge.color}>
 				{badge.label}
 			</Badge>
 		)
@@ -97,10 +97,27 @@ export function GameStatus({ game }: { game: Game }) {
 }
 
 /**
+ * The last line of a game card, under a rule. Its height is one line of
+ * text, and a badge goes over it, so a game that is off keeps the height of its card.
+ */
+export function GameCardFooter({ children }: { children: ReactNode }) {
+	return (
+		<Flex
+			justify="between"
+			align="center"
+			gap="md"
+			className="h-8.25 border-t border-zinc-950/5 pt-3 text-sm dark:border-white/10"
+		>
+			{children}
+		</Flex>
+	)
+}
+
+/**
  * One game of a week: the away team over the home team, then a footer with the
- * pick and its line and the status of the game. Without a pick, the card has
- * no footer, and the status is at the end beside the teams. A mark beside the
- * picked team shows whether it won, and its tooltip gives the points.
+ * status of the game and the pick with its line. Without a pick, the footer
+ * holds only the status, so each card of a week has the same shape. A mark
+ * beside the picked team shows whether it won, and its tooltip gives the points.
  */
 export function GameCard({ game, pick }: { game: Game; pick: Pick | undefined }) {
 	const final = game.state === 'final'
@@ -114,54 +131,31 @@ export function GameCard({ game, pick }: { game: Game; pick: Pick | undefined })
 
 	const mark = <PickMark grade={gradePick(game, pick)} points={points} />
 
-	const teams = (
-		<Stack gap="sm" className="min-w-0 flex-1">
-			<TeamRow team={game.away} final={final} mark={picked === game.away ? mark : null} />
-
-			<TeamRow team={game.home} final={final} mark={picked === game.home ? mark : null} />
-		</Stack>
-	)
-
-	const status = (
-		<Text as="span" tone="muted" className="min-w-0 text-end text-sm">
-			<GameStatus game={game} />
-		</Text>
-	)
-
-	if (picked === undefined || pick === undefined) {
-		return (
-			<Card>
-				{/* A wide gap keeps the status apart from the scores beside it. */}
-				<Flex align="center" gap="xl">
-					{teams}
-					{status}
-				</Flex>
-			</Card>
-		)
-	}
-
 	return (
 		<Card>
 			<Stack gap="md">
-				{teams}
+				<Stack gap="sm">
+					<TeamRow team={game.away} final={final} mark={picked === game.away ? mark : null} />
 
-				<Flex
-					justify="between"
-					align="center"
-					gap="md"
-					className="border-t border-zinc-950/5 pt-3 text-sm dark:border-white/10"
-				>
-					<Flex
-						as="span"
-						align="center"
-						gap="sm"
-						className="shrink-0 whitespace-nowrap tabular-nums"
-					>
-						<PickLine game={game} pick={pick} team={picked.abbreviation} />
-					</Flex>
+					<TeamRow team={game.home} final={final} mark={picked === game.home ? mark : null} />
+				</Stack>
 
-					{status}
-				</Flex>
+				<GameCardFooter>
+					<Text as="span" tone="muted" className="min-w-0 text-sm">
+						<GameStatus game={game} />
+					</Text>
+
+					{picked === undefined || pick === undefined ? null : (
+						<Flex
+							as="span"
+							align="center"
+							gap="sm"
+							className="shrink-0 whitespace-nowrap tabular-nums"
+						>
+							<PickLine game={game} pick={pick} team={picked.abbreviation} />
+						</Flex>
+					)}
+				</GameCardFooter>
 			</Stack>
 		</Card>
 	)

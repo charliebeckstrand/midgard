@@ -2,6 +2,7 @@ import { Card } from 'ui/card'
 import { Placeholder } from 'ui/placeholder'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
+import { GameCardFooter } from './game-card'
 
 /** One side of a game while it loads: a logo and a name. */
 function TeamRowSkeleton({ width }: { width: string }) {
@@ -18,15 +19,17 @@ function TeamRowSkeleton({ width }: { width: string }) {
 export function GameCardSkeleton() {
 	return (
 		<Card>
-			<Flex align="center" gap="md">
-				<Stack gap="sm" className="min-w-0 flex-1">
+			<Stack gap="md">
+				<Stack gap="sm">
 					<TeamRowSkeleton width="w-40" />
 
 					<TeamRowSkeleton width="w-32" />
 				</Stack>
 
-				<Placeholder className="w-20" />
-			</Flex>
+				<GameCardFooter>
+					<Placeholder className="w-20" />
+				</GameCardFooter>
+			</Stack>
 		</Card>
 	)
 }
