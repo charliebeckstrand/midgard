@@ -54,6 +54,7 @@ export function PdfViewerPageNavigation({
 			{/* A bare control: the number reads as text, and the glyph after it says that it opens. */}
 			<Control variant="bare">
 				<Listbox<number>
+					placement="bottom"
 					ref={ref}
 					aria-label={intl.formatMessage(pdfViewerMessages.currentPage)}
 					value={page}
