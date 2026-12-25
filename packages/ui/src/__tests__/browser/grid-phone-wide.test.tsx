@@ -1,0 +1,114 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
+import { ariaTarget, getSlot, present, renderUI, waitFor } from '../helpers'
+
+/**
+ * A grid with `phoneColumns` on a wide screen is the same table as a grid with
+ * none. Each class of the phone layout goes back from the `sm` breakpoint, so
+ * the computed style of each part must be equal.
+ */
+describe('Grid phoneColumns on a wide screen (real browser)', () => {
+	beforeAll(() => page.viewport(1100, 700))
+
+	type Row = { id: number; name: string; city: string }
+
+	const columns: GridColumn<Row>[] = [
+		{ id: 'pick', selectable: true },
+		{ id: 'name', title: 'Name', width: 200, cell: (row) => row.name },
+		{ id: 'city', title: 'City', cell: (row) => row.city },
+		{ id: 'hidden', title: 'Hidden', cell: (row) => row.id },
+		{ id: 'do', actions: () => <button type="button">Do</button> },
+	]
+
+	const rows: Row[] = [
+		{ id: 1, name: 'Bea', city: 'Oslo' },
+		{ id: 2, name: 'Abe', city: 'Rome' },
+	]
+
+	/** The computed style of the table and each part of it, by property. */
+	function styles(props: { phoneColumns?: string[] }, outline: boolean) {
+		const { container, unmount } = renderUI(
+			<Grid<Row>
+				columns={columns}
+				rows={rows}
+				getKey={(row) => row.id}
+				pinning={{ defaultValue: { name: 'left' } }}
+				striped
+				outline={outline}
+				{...props}
+			/>,
+		)
+
+		const table = present(getSlot(container, 'table').querySelector('table'), 'the table')
+
+		const parts = [
+			table,
+			...table.querySelectorAll<HTMLElement>('colgroup, thead, tbody, tr, td, td *'),
+		]
+
+		const read = parts.map((part) => {
+			const style = getComputedStyle(part)
+
+			// A custom property and an `order` have no effect on a table cell.
+			return Object.fromEntries(
+				[...style]
+					.filter((name) => !name.startsWith('--'))
+					.map((name) => [name, style.getPropertyValue(name)]),
+			)
+		})
+
+		unmount()
+
+		return read
+	}
+
+	/**
+	 * The flex and margin properties, which a table part does not read, and the
+	 * border color of a row, whose border has no width.
+	 */
+	const INERT = /^(?:border-.*color$|order|flex-|align-self|margin-|clip-path|contain$)/
+
+	it.each([false, true])('has the style of a grid with none, outline %s', (outline) => {
+		const plain = styles({}, outline)
+
+		const phone = styles({ phoneColumns: ['name', 'city'] }, outline)
+
+		expect(phone).toHaveLength(plain.length)
+
+		const moved = phone.flatMap((style, part) =>
+			Object.keys(style)
+				.filter((name) => !INERT.test(name) && style[name] !== plain[part]?.[name])
+				.map((name) => `${part} ${name}: ${plain[part]?.[name]} -> ${style[name]}`),
+		)
+
+		expect(moved).toEqual([])
+	})
+
+	it('moves the cursor over each column and to the header', async () => {
+		const { container } = renderUI(
+			<Grid<Row>
+				columns={columns.filter((column) => column.title)}
+				rows={rows}
+				getKey={(row) => row.id}
+				phoneColumns={['name']}
+				onRowClick={() => {}}
+			/>,
+		)
+
+		const table = present(container.querySelector('table'), 'the table')
+
+		const active = () => ariaTarget(table, 'aria-activedescendant')
+
+		table.focus()
+
+		await userEvent.keyboard('{ArrowDown}{Home}{ArrowRight}')
+
+		await waitFor(() => expect(active()).toHaveTextContent(/Oslo|Rome/))
+
+		await userEvent.keyboard('{ArrowUp}{ArrowUp}')
+
+		await waitFor(() => expect(active().closest('thead')).not.toBeNull())
+	})
+})

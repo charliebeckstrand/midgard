@@ -66,6 +66,19 @@ export const [GridUnselectableContext, useGridUnselectable] = createContext<
 >('GridUnselectable', { default: new Set() })
 
 /**
+ * The ids of the columns that a row shows on a phone (see
+ * {@link GridDataProps.phoneColumns}), or `null` for a grid with no phone
+ * layout. The list keeps its identity while its ids stay the same, so a render
+ * of the grid does not render the cells.
+ *
+ * @internal
+ */
+export const [GridPhoneContext, useGridPhone] = createContext<readonly string[] | null>(
+	'GridPhone',
+	{ default: null },
+)
+
+/**
  * Reads the store of settled column widths (see {@link GridSettleStore}). A
  * visited body cell subscribes to its own column in it, and measures its
  * overflow again when that width settles.

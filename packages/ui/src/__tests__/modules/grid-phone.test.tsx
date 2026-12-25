@@ -1,0 +1,246 @@
+import '../setup/grid-modules'
+import { describe, expect, it, vi } from 'vitest'
+import type { GridColumn, GridProps } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
+import { NEW_ROW_ADD_COLUMN_ID } from '../../modules/grid/engine/grid-new-row-column'
+import { phonePlace } from '../../modules/grid/engine/grid-phone'
+import { bySlot, getSlot, renderUI, screen, setupUser, within } from '../helpers'
+
+type Row = { id: number; name: string; city: string; count: number }
+
+const rows: Row[] = [
+	{ id: 1, name: 'Bea', city: 'Oslo', count: 2 },
+	{ id: 2, name: 'Abe', city: 'Rome', count: 1 },
+]
+
+const columns: GridColumn<Row>[] = [
+	{ id: 'name', title: 'Name', value: (row) => row.name, cell: (row) => row.name },
+	{ id: 'city', title: 'City', value: (row) => row.city, cell: (row) => row.city },
+	{ id: 'count', title: 'Count', value: (row) => row.count, cell: (row) => row.count },
+	{ id: 'note', title: 'Note', sortable: false, cell: () => 'Note' },
+]
+
+function PhoneGrid(props: Partial<GridProps<Row>>) {
+	return (
+		<Grid<Row>
+			columns={columns}
+			rows={rows}
+			getKey={(row) => row.id}
+			phoneColumns={['name', 'count']}
+			{...props}
+		/>
+	)
+}
+
+const names = () => screen.getAllByText(/^(Abe|Bea)$/).map((cell) => cell.textContent)
+
+/** The sort button of the phone menu. The hidden header has a button of the same name. */
+const sortButton = () =>
+	within(getSlot(document.body, 'grid-phone-menu')).getByRole('button', { name: 'Sort by Name' })
+
+describe('phonePlace', () => {
+	it.each([
+		[{ id: 'name' }, 'title'],
+		[{ id: 7 }, 'value'],
+		[{ id: 'city' }, 'hidden'],
+		[{ id: 'pick', selectable: true }, 'start'],
+		[{ id: 'open', expander: true }, 'start'],
+		[{ id: 'grip', handle: true }, 'start'],
+		[{ id: 'do', actions: () => null }, 'end'],
+		[{ id: NEW_ROW_ADD_COLUMN_ID, actions: () => null }, 'hidden'],
+	])('puts %o at %s', (column, place) => {
+		expect(phonePlace(column as GridColumn<Row>, ['name', '7'])).toBe(place)
+	})
+})
+
+describe('Grid phoneColumns: the sort menu', () => {
+	it('names the sorted column, and sorts by the column that the reader picks', async () => {
+		const user = setupUser()
+
+		renderUI(<PhoneGrid sort={{ defaultValue: [{ column: 'name', direction: 'desc' }] }} />)
+
+		expect(names()).toEqual(['Bea', 'Abe'])
+
+		const menu = getSlot(document.body, 'grid-phone-menu')
+
+		expect(menu).toHaveTextContent('Name')
+
+		await user.click(sortButton())
+
+		// A column that does not sort has no item.
+		expect(screen.getAllByRole('menuitemcheckbox').map((item) => item.textContent)).toEqual([
+			'Name',
+			'City',
+			'Count',
+			'Sort ascending',
+			'Sort descending',
+		])
+
+		expect(screen.getByRole('menuitemcheckbox', { name: 'Name' })).toBeChecked()
+
+		expect(screen.getByRole('menuitemcheckbox', { name: 'Sort descending' })).toBeChecked()
+
+		await user.click(screen.getByRole('menuitemcheckbox', { name: 'Sort ascending' }))
+
+		expect(names()).toEqual(['Abe', 'Bea'])
+	})
+
+	it('keeps the direction when the column changes', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		renderUI(<PhoneGrid sort={{ value: [{ column: 'name', direction: 'desc' }], onValueChange }} />)
+
+		await user.click(sortButton())
+
+		await user.click(screen.getByRole('menuitemcheckbox', { name: 'Count' }))
+
+		expect(onValueChange).toHaveBeenCalledWith([{ column: 'count', direction: 'desc' }])
+	})
+
+	it('offers no direction while nothing sorts', async () => {
+		const user = setupUser()
+
+		renderUI(<PhoneGrid />)
+
+		await user.click(screen.getByRole('button', { name: 'Sort' }))
+
+		expect(screen.queryByRole('menuitemcheckbox', { name: 'Sort ascending' })).toBeNull()
+	})
+
+	it('opens the filter of a column from the filter menu', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<PhoneGrid
+				columns={columns.map((column) =>
+					column.id === 'city' ? { ...column, filterable: true } : column,
+				)}
+			/>,
+		)
+
+		await user.click(screen.getByRole('button', { name: 'Filter' }))
+
+		await user.click(screen.getByRole('menuitemcheckbox', { name: 'City' }))
+
+		expect(await screen.findByRole('dialog', { name: /City/ })).toBeInTheDocument()
+	})
+
+	it('shows one menu, beside the content of the toolbar', () => {
+		renderUI(<PhoneGrid search={{}} toolbar={<button type="button">Region</button>} />)
+
+		expect(screen.getAllByRole('button', { name: 'Sort' })).toHaveLength(1)
+	})
+
+	it('sorts by one column when no other column sorts', () => {
+		renderUI(
+			<PhoneGrid
+				columns={columns.map((column) => ({ ...column, sortable: column.id === 'name' }))}
+			/>,
+		)
+
+		expect(screen.getByRole('button', { name: 'Sort' })).toBeInTheDocument()
+	})
+
+	it('keeps the batch actions of a toolbar with no other row on a wide screen', () => {
+		const props = { batchActions: () => <button type="button">Delete</button> }
+
+		const { container, rerender } = renderUI(
+			<PhoneGrid selection={{ value: new Set(), ...props }} />,
+		)
+
+		// The menus are the only content, so the toolbar leaves with them.
+		expect(getSlot(container, 'grid-toolbar')).toHaveClass('sm:hidden')
+
+		rerender(<PhoneGrid selection={{ value: new Set([1]), ...props }} />)
+
+		expect(getSlot(container, 'grid-toolbar')).not.toHaveClass('sm:hidden')
+	})
+
+	it('has no filter menu when no column filters', () => {
+		renderUI(<PhoneGrid />)
+
+		expect(screen.queryByRole('button', { name: 'Filter' })).toBeNull()
+	})
+
+	it('checks the column whose filter is on, and no other', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<PhoneGrid
+				columns={columns.map((column) =>
+					column.id === 'note' ? column : { ...column, filterable: true },
+				)}
+			/>,
+		)
+
+		await user.click(screen.getByRole('button', { name: 'Filter' }))
+
+		expect(screen.getAllByRole('menuitemcheckbox', { checked: false })).toHaveLength(3)
+	})
+
+	it('renders no menu when no column sorts or filters', () => {
+		const { container } = renderUI(
+			<PhoneGrid columns={columns.map((column) => ({ ...column, sortable: false }))} />,
+		)
+
+		expect(bySlot(container, 'grid-toolbar')).toBeNull()
+	})
+})
+
+describe('Grid phoneColumns: the table', () => {
+	const phoneTable = (container: HTMLElement) => container.querySelector('table[data-grid-phone]')
+
+	it('states the roles that a change of the display can drop', () => {
+		const { container } = renderUI(<PhoneGrid />)
+
+		expect(container.querySelectorAll('table[role="table"]')).toHaveLength(1)
+
+		expect(container.querySelectorAll('tbody tr[role="row"]')).toHaveLength(2)
+
+		expect(container.querySelectorAll('tbody td[role="cell"]')).toHaveLength(8)
+	})
+
+	it('keeps the gridcell role of a grid with a cursor', () => {
+		const { container } = renderUI(<PhoneGrid onRowClick={() => {}} />)
+
+		expect(phoneTable(container)).toHaveRole('grid')
+
+		expect(container.querySelectorAll('tbody td[role="gridcell"]')).toHaveLength(8)
+	})
+
+	it('keeps the gridcell role in a grid whose columns move', () => {
+		const { container } = renderUI(<PhoneGrid onRowClick={() => {}} columnReorder />)
+
+		expect(container.querySelectorAll('tbody td[role="gridcell"]')).toHaveLength(8)
+	})
+
+	it('follows a new list of columns', () => {
+		const { container, rerender } = renderUI(<PhoneGrid phoneColumns={['name', 'count']} />)
+
+		const cell = (id: string) => container.querySelector(`tbody [data-grid-col="${id}"]`)
+
+		expect(cell('city')).toHaveClass('hidden')
+
+		rerender(<PhoneGrid phoneColumns={['name', 'city']} />)
+
+		expect(cell('city')).not.toHaveClass('hidden')
+
+		expect(cell('count')).toHaveClass('hidden')
+	})
+
+	it.each<[string, Partial<GridProps<Row>>]>([
+		['no phoneColumns', { phoneColumns: undefined }],
+		['expandable rows', { expandable: { render: () => 'Detail' } }],
+		['editing', { editable: { rows: new Set(), onCommit: () => {} } }],
+		['a grand total', { grandTotalRow: true }],
+		['grouped rows', { groupBy: { defaultValue: 'city' } }],
+	])('has no phone layout with %s', (_, props) => {
+		const { container } = renderUI(<PhoneGrid {...props} />)
+
+		expect(phoneTable(container)).toBeNull()
+
+		expect(bySlot(container, 'grid-phone-menu')).toBeNull()
+	})
+})

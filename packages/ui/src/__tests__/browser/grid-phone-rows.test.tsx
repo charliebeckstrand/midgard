@@ -1,0 +1,206 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
+import type { GridColumn, GridProps } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
+import { ariaTarget, getSlot, present, renderUI, waitFor } from '../helpers'
+
+/**
+ * The rows of `phoneColumns` at the width of a phone. The CSS sets the layout,
+ * so the claims need a real browser.
+ */
+describe('Grid phoneColumns on a phone (real browser)', () => {
+	beforeAll(() => page.viewport(390, 700))
+
+	type Row = { id: number; name: string; city: string; count: number }
+
+	const rows: Row[] = Array.from({ length: 6 }, (_, index) => ({
+		id: index + 1,
+		name: `A long name that does not fit beside the button of the row ${index + 1}`,
+		city: 'Oslo',
+		count: index,
+	}))
+
+	const columns: GridColumn<Row>[] = [
+		{ id: 'city', title: 'City', value: (row) => row.city, cell: (row) => row.city },
+		{ id: 'name', title: 'Name', value: (row) => row.name, cell: (row) => row.name },
+		{ id: 'gap', title: 'Gap', cell: () => 'Gap' },
+		{ id: 'id', title: 'Id', cell: (row) => `Id ${row.id}` },
+		{
+			id: 'count',
+			title: 'Count',
+			value: (row) => row.count,
+			cell: (row) => `${row.count} visits`,
+		},
+		{ id: 'last', title: 'Last', cell: () => 'Last' },
+		{ id: 'do', actions: () => <button type="button">Do</button> },
+	]
+
+	function renderPhone(props: Partial<GridProps<Row>> = {}) {
+		const { container } = renderUI(
+			<Grid<Row>
+				columns={columns}
+				rows={rows}
+				getKey={(row) => row.id}
+				phoneColumns={['name', 'id', 'count']}
+				pinning={{ defaultValue: { name: 'left' } }}
+				{...props}
+			/>,
+		)
+
+		const row = present(container.querySelector('tr[data-grid-row="2"]'), 'the row')
+
+		const cell = (id: string) => present(row.querySelector(`[data-grid-col="${id}"]`), id)
+
+		return { container, row, cell, table: present(container.querySelector('table'), 'the table') }
+	}
+
+	it('fits the width, with the title and the button over the values', () => {
+		const { container, row, cell, table } = renderPhone()
+
+		// The rows have no columns, so nothing measures them.
+		expect(table.querySelectorAll('col[style*="width"]')).toHaveLength(0)
+
+		const region = getSlot(container, 'table')
+
+		expect(region.scrollWidth).toBe(region.clientWidth)
+
+		expect(getComputedStyle(present(table.querySelector('thead'), 'the header')).display).toBe(
+			'none',
+		)
+
+		expect(getComputedStyle(cell('city')).display).toBe('none')
+
+		// The title is pinned. A fill on it would cover the values that move up to it.
+		expect(getComputedStyle(cell('name')).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+
+		const title = cell('name').getBoundingClientRect()
+
+		const button = present(row.querySelector('button'), 'the button').getBoundingClientRect()
+
+		const [id, count] = [cell('id'), cell('count')].map((value) => value.getBoundingClientRect())
+
+		expect(button.left).toBeGreaterThanOrEqual(title.right)
+
+		expect(id?.left).toBe(title.left)
+
+		expect(id?.top).toBeGreaterThan(title.top)
+
+		expect(count?.top).toBe(id?.top)
+
+		expect(count?.left).toBeGreaterThanOrEqual(id?.right ?? Number.POSITIVE_INFINITY)
+	})
+
+	it('moves the cursor over the cells on screen only', async () => {
+		const { table } = renderPhone({ onRowClick: () => {} })
+
+		const active = () => ariaTarget(table, 'aria-activedescendant').dataset.gridCol
+
+		table.focus()
+
+		// The first column is hidden, so the cursor starts at the next one.
+		await userEvent.keyboard('{ArrowDown}')
+
+		await waitFor(() => expect(active()).toBe('name'))
+
+		await userEvent.keyboard('{ArrowRight}')
+
+		await waitFor(() => expect(active()).toBe('id'))
+
+		// A hidden column is between the two, in each direction.
+		await userEvent.keyboard('{ArrowLeft}')
+
+		await waitFor(() => expect(active()).toBe('name'))
+
+		await userEvent.keyboard('{Home}')
+
+		await waitFor(() => expect(active()).toBe('name'))
+
+		// The header row is hidden, so the cursor stays in the body.
+		await userEvent.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}')
+
+		await waitFor(() => expect(active()).toBe('name'))
+
+		expect(ariaTarget(table, 'aria-activedescendant').closest('tbody')).not.toBeNull()
+	})
+
+	it('gives the free space of a loading row to the title and the values', () => {
+		const { container } = renderUI(
+			<Grid<Row>
+				columns={columns}
+				rows={[]}
+				getKey={(row) => row.id}
+				phoneColumns={['name', 'id', 'count']}
+				loading
+			/>,
+		)
+
+		const cells = [...present(container.querySelector('tbody tr'), 'a loading row').children]
+
+		// In the order of the columns. A hidden cell has no size to give.
+		expect(
+			cells
+				.filter((cell) => getComputedStyle(cell).display !== 'none')
+				.map((cell) => getComputedStyle(cell).flexGrow),
+		).toEqual(['1', '1', '1', '0'])
+	})
+
+	it('keeps the cursor on a shown column when the row is not mounted yet', async () => {
+		const many = Array.from({ length: 400 }, (_, index) => ({
+			id: index + 1,
+			name: `Row ${index + 1}`,
+			city: 'Oslo',
+			count: index,
+		}))
+
+		const { table } = renderPhone({
+			rows: many,
+			columns: columns.filter((column) => !column.actions),
+			maxHeight: '300px',
+			onRowClick: () => {},
+		})
+
+		const active = () => ariaTarget(table, 'aria-activedescendant')
+
+		table.focus()
+
+		await userEvent.keyboard('{Control>}{End}{/Control}')
+
+		await waitFor(() => expect(active().closest('tr')).toHaveTextContent('Row 400'))
+
+		// The last column is hidden, so the end of the row is the one before it.
+		expect(active().dataset.gridCol).toBe('count')
+
+		// The first column is hidden, and the first row left the window.
+		await userEvent.keyboard('{Control>}{Home}{/Control}')
+
+		await waitFor(() => expect(active()).toHaveTextContent('Row 1'))
+
+		expect(active().dataset.gridCol).toBe('name')
+	})
+
+	it('moves the focus to a control on screen when a batch action clears the selection', async () => {
+		const { container } = renderUI(
+			<Grid<Row>
+				columns={[{ id: 'pick', selectable: true }, ...columns]}
+				rows={rows}
+				getKey={(row) => row.id}
+				phoneColumns={['name']}
+				selection={{
+					defaultValue: new Set([1]),
+					batchActions: ({ setSelection }) => (
+						<button type="button" onClick={() => setSelection(new Set())}>
+							Clear
+						</button>
+					),
+				}}
+			/>,
+		)
+
+		await userEvent.click(page.getByRole('button', { name: 'Clear' }))
+
+		// The select-all checkbox comes first, but its header row is hidden.
+		await waitFor(() => expect(document.activeElement?.closest('tbody')).not.toBeNull())
+
+		expect(container).toContainElement(document.activeElement as HTMLElement)
+	})
+})

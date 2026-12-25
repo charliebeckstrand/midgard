@@ -32,6 +32,7 @@ function props(open: boolean, items: readonly Place[]): IndexSheetProps<Place> {
 		regionByItem,
 		region: 'Oregon',
 		columns: [{ id: 'name', title: 'Name', value: (item) => item.name, cell: (item) => item.name }],
+		phoneColumns: ['name'],
 		sort: undefined,
 		searchPlaceholder: 'Search',
 		empty: EMPTY,

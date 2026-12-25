@@ -1075,6 +1075,10 @@
 		"defaultMessage": "Fill up",
 		"description": "The menu item that fills a cell range of a grid up from its bottom rows."
 	},
+	"ui.grid.filter": {
+		"defaultMessage": "Filter",
+		"description": "The name of the button that opens the list of the columns that filter, in the phone layout of a grid."
+	},
 	"ui.grid.filterActive": {
 		"defaultMessage": "Filter {column}, active",
 		"description": "The name of the header button of a grid column whose filter is on."

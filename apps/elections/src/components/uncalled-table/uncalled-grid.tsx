@@ -82,6 +82,7 @@ export function UncalledGrid({
 	return (
 		<Grid
 			columns={COLUMNS}
+			phoneColumns={['race', 'leader', 'lead', 'reporting']}
 			rows={entries}
 			getKey={entryKey}
 			sort={{ value: sort, onValueChange: onSortChange }}

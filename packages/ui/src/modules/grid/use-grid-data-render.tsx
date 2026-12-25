@@ -167,6 +167,7 @@ export function useGridDataRender<T>(
 
 	const {
 		density,
+		phone,
 		overlayScope,
 		step,
 		stickyHeader,
@@ -751,6 +752,7 @@ export function useGridDataRender<T>(
 		<GridDataTable<T>
 			columns={visibleColumns}
 			pinning={pinning}
+			phone={phone}
 			density={density}
 			loading={loading}
 			showsMessage={showsMessage}
@@ -917,6 +919,8 @@ export function useGridDataRender<T>(
 
 						<GridToolbar
 							filter={globalFilter}
+							phone={phone !== null}
+							phoneMenu={{ columns: visibleColumns, sort, setSort, filters }}
 							content={toolbar}
 							showColumnManager={showButton}
 							columnManagerLabel={managerLabel}

@@ -53,6 +53,8 @@ export type GridCursorInput<T> = {
 	scrollContainerRef: RefObject<HTMLElement | null>
 	/** The grid `<table>`, the cursor's tab stop. The editing layer reseats focus on it. */
 	tableRef: RefObject<HTMLTableElement | null>
+	/** The ids of the columns of the phone layout, or `null` with none (see {@link GridDataProps.phoneColumns}). */
+	phone: readonly string[] | null
 	refs: GridCursorRefs<T>
 	/**
 	 * The grid's own inputs in this render, the value that `editSourceRef` holds.
@@ -148,6 +150,7 @@ export function useGridCursor<T>({
 	scrollRowIntoViewRef,
 	scrollContainerRef,
 	tableRef,
+	phone,
 	refs,
 }: GridCursorInput<T>): GridCursor<T> {
 	// A read-only grid shows no new-row slot, so the cursor clamps to no slot.
@@ -165,6 +168,7 @@ export function useGridCursor<T>({
 		scrollRowIntoViewRef,
 		scrollContainerRef,
 		tableRef,
+		phone,
 		refs,
 		newRowRef,
 		editsAt: editsNowhere,

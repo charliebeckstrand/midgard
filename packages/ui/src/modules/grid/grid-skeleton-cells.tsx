@@ -6,9 +6,12 @@ import { memo } from 'react'
 import { TableCell, TableRow } from '../../components/table'
 import { TextSkeleton } from '../../components/text'
 import { cn } from '../../core/cn'
+import { k } from '../../recipes/kata/grid'
 import { rangeKeys } from '../../utilities/range-keys'
+import { useGridPhone } from './context'
 import { GRID_LOADING_ROWS } from './engine/grid-constants'
 import { isNewRowAddColumn } from './engine/grid-new-row-column'
+import { phoneCellClass, phonePlace } from './engine/grid-phone'
 import { pinnedCellProps } from './engine/grid-pin/styles'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import type { GridColumn } from './types'
@@ -51,6 +54,8 @@ function GridSkeletonCellsImpl<T>({
 	pinning,
 	leadingClassName,
 }: GridSkeletonCellsProps<T>): ReactElement {
+	const phone = useGridPhone()
+
 	return (
 		<>
 			{columns.map((col, index) => {
@@ -59,7 +64,12 @@ function GridSkeletonCellsImpl<T>({
 				return (
 					<TableCell
 						key={col.id}
-						className={index === 0 ? cn(leadingClassName, pinned.className) : pinned.className}
+						className={cn(
+							index === 0 && leadingClassName,
+							pinned.className,
+							phoneCellClass(col, phone, pinned.pin !== undefined),
+							phone && phonePlace(col, phone) === 'value' && k.phone.cell.loading,
+						)}
 						style={pinned.style}
 						data-grid-pin={pinned.pin}
 					>
@@ -101,10 +111,17 @@ type GridSkeletonRowsProps<T> = {
  * @internal
  */
 export function GridSkeletonRows<T>({ columns, pinning }: GridSkeletonRowsProps<T>): ReactElement {
+	const phone = useGridPhone()
+
 	return (
 		<>
 			{LOADING_ROW_KEYS.map((rowKey) => (
-				<TableRow key={rowKey} data-grid-placeholder="" aria-hidden="true">
+				<TableRow
+					key={rowKey}
+					data-grid-placeholder=""
+					aria-hidden="true"
+					className={cn(phone && k.phone.row)}
+				>
 					<GridSkeletonCells columns={columns} pinning={pinning} />
 				</TableRow>
 			))}

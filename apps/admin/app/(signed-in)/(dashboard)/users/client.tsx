@@ -64,6 +64,12 @@ function usersColumns(action: (user: User) => ReactNode): GridColumn<User>[] {
 	]
 }
 
+/** What a user shows on a phone. The loading grid takes the same columns. @internal */
+const PHONE_COLUMNS = ['email', 'role', 'status', 'created']
+
+/** The search of the users grid. The loading grid holds its place. @internal */
+const SEARCH = { placeholder: 'Find a user' }
+
 /**
  * Users grid, sortable by each column (newest first by default), with an action that deactivates or reactivates each user.
  *
@@ -115,6 +121,8 @@ export function UsersClient({ users: initialUsers }: UsersClientProps) {
 			<Card>
 				<Grid
 					columns={columns}
+					phoneColumns={PHONE_COLUMNS}
+					search={SEARCH}
 					rows={users}
 					getKey={(user) => user.id}
 					// A click that cleared the default sort would show the order of the
@@ -133,7 +141,14 @@ export function UsersClient({ users: initialUsers }: UsersClientProps) {
 export function UsersLoading() {
 	return (
 		<Card>
-			<Grid columns={usersColumns(() => null)} rows={[]} getKey={(user) => user.id} loading />
+			<Grid
+				columns={usersColumns(() => null)}
+				phoneColumns={PHONE_COLUMNS}
+				search={SEARCH}
+				rows={[]}
+				getKey={(user) => user.id}
+				loading
+			/>
 		</Card>
 	)
 }

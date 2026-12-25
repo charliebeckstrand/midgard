@@ -279,6 +279,40 @@ function createActiveCursor() {
 }
 
 /**
+ * The cell on screen that a move to `coord` goes to, or `null` when its row is
+ * hidden. A hidden column gives the next shown column in the direction of the
+ * move, else the nearest one on the other side. A grid with no column has no
+ * cell. `hidden` tells which columns the
+ * phone layout hides. It is `null` while the grid shows its table, which hides none.
+ *
+ * @internal
+ */
+function shownCoord(
+	hidden: ((col: number) => boolean) | null,
+	coord: Coord,
+	from: Coord | null,
+	colCount: number,
+): Coord | null {
+	if (colCount === 0) return null
+
+	if (!hidden) return coord
+
+	if (coord.row === HEADER_ROW_INDEX) return null
+
+	const start = clamp(coord.col, 0, colCount - 1)
+
+	const step = from && coord.col < from.col ? -1 : 1
+
+	for (const direction of [step, -step]) {
+		for (let col = start; col >= 0 && col < colCount; col += direction) {
+			if (!hidden(col)) return { row: coord.row, col }
+		}
+	}
+
+	return null
+}
+
+/**
  * Owns the read-only grid's keyboard cursor: a single active cell mirrored into
  * an external store. Only the cells whose active flag flips re-render, and the
  * cursor is exposed to assistive tech through `aria-activedescendant`. Arrow
@@ -328,6 +362,7 @@ export function useGridNavigation({
 	editsAt,
 	range,
 	rangeCols,
+	hiddenCols,
 }: {
 	enabled: boolean
 	/** Live rendered rows; backs cursor bounds and the Enter/Space row lookup. */
@@ -370,6 +405,11 @@ export function useGridNavigation({
 	 * data, so a range does not reach it.
 	 */
 	rangeCols: () => number
+	/**
+	 * Which columns the phone layout hides, or `null` while the grid shows its
+	 * table. Read at event time, so it must be stable.
+	 */
+	hiddenCols: () => ((col: number) => boolean) | null
 }): {
 	active: Coord | null
 	store: GridNavStore
@@ -624,13 +664,21 @@ export function useGridNavigation({
 				? extendRow(coord.row, readActive()?.row, rows, slot)
 				: clampRow(coord.row, rows, slot)
 
-			if (row === null || colCount === 0) return
+			if (row === null) return
+
+			// A move that extends the range stays in the columns that it can hold.
+			const cols = extending ? Math.min(colCount, rangeCols()) : colCount
+
+			// The phone layout hides the header row and some columns, so the cursor
+			// goes to the next cell on screen in the direction of the move.
+			const to = shownCoord(hiddenCols(), { row, col: coord.col }, readActive(), cols)
+
+			if (!to) return
 
 			if (extending) holdAnchor()
 			else setAnchor(null)
 
-			// A move that extends the range stays in the columns that it can hold.
-			const col = clamp(coord.col, 0, (extending ? Math.min(colCount, rangeCols()) : colCount) - 1)
+			const col = clamp(to.col, 0, cols - 1)
 
 			// Bring the target row into the virtualized window so its cell mounts
 			// before `aria-activedescendant` points at it; a no-op when unwindowed.
@@ -656,6 +704,7 @@ export function useGridNavigation({
 			setActive,
 			setAnchor,
 			rangeCols,
+			hiddenCols,
 		],
 	)
 

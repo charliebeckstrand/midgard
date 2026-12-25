@@ -16,7 +16,7 @@ const { size } = ji
 const { rounded } = kasane
 const { flex, touch } = narabi
 const { backdrop, popover } = omote
-const { focus, forced, ring } = sen
+const { border, focus, forced, ring } = sen
 const { css, instant, spring } = ugoki
 
 /**
@@ -344,6 +344,83 @@ export const k = {
 		// of the tools, so with both present the free space opens once (here) and
 		// the two clusters stay together at the row's end.
 		content: '@lg:ms-auto',
+	},
+	// The phone layout (`phoneColumns`), below the first breakpoint. Each row is a
+	// flex box in place of a table row. The classes are on the same elements that
+	// the table has, so no element mounts twice, and the first paint is right.
+	// From `sm`, each class goes back to the table. A margin, an `order`, and a
+	// flex size do nothing on a table cell, so they need no class to go back.
+	phone: {
+		// On the `<table>`. The grid can write a width for the columns inline, so the
+		// limits, not the width, give the table the width of its container.
+		table: [
+			'block min-w-full max-w-full',
+			'sm:table sm:min-w-0 sm:max-w-none',
+			'[&>thead]:hidden sm:[&>thead]:table-header-group',
+			'[&>colgroup]:hidden sm:[&>colgroup]:table-column-group',
+			'[&>tbody]:block sm:[&>tbody]:table-row-group',
+			// Each row, the spacers of a window and the empty state included. A cell
+			// that spans the columns fills its row.
+			'[&>tbody>tr]:flex sm:[&>tbody>tr]:table-row',
+			'[&>tbody>tr>[colspan]]:min-w-0 [&>tbody>tr>[colspan]]:flex-1',
+		],
+		// The cell rules of an `outline` table do not show. The rule of the row does.
+		outline: '[--table-rule:0px] sm:[--table-rule:1px]',
+		// A data row: the title line, then the values on the lines below it. The
+		// `::before` takes a full line between the two, which breaks the line. The row
+		// paints the wash of its stripe and its hover, because the space between two
+		// cells holds no cell.
+		row: [
+			'flex-wrap',
+			"before:order-2 before:basis-full before:content-[''] sm:before:content-none",
+			'border-b last:border-b-0 sm:border-b-0',
+			...border.color.subtle,
+			'bg-[image:linear-gradient(var(--row-wash),var(--row-wash))] sm:bg-none',
+		],
+		cell: {
+			// The wash is on the row (see `row`), and the width rules of the columns do
+			// not apply (see `fit.scope`).
+			base: [
+				'[--row-wash:initial] sm:[--row-wash:inherit]',
+				'[--grid-unfit:none] sm:[--grid-unfit:inherit]',
+				'[--grid-held:none] sm:[--grid-held:inherit]',
+			],
+			title: ['order-1 min-w-0 flex-1', 'font-medium sm:[font-weight:inherit]'],
+			// The values wrap. Each value moves up by the padding of the two cells, less
+			// 4px, so that 4px stays between two lines.
+			value: [
+				'order-3 min-w-0 max-w-full self-center sm:max-w-none',
+				'-mt-[calc(var(--grid-row-padding)-var(--spacing))]',
+				size.sm,
+				'sm:[font-size:inherit] sm:[line-height:inherit]',
+				...mode('text-zinc-600 sm:text-zinc-950', 'dark:text-zinc-400 dark:sm:text-white'),
+			],
+			start: 'order-0 w-auto sm:w-px',
+			// A control is higher than the title. The negative margin lets it reach
+			// into the line of the values, so it does not add space above them.
+			end: 'order-1 w-auto -mb-(--grid-row-padding) sm:w-px',
+			hidden: 'hidden sm:table-cell',
+			// A cell of a loading row has no content to give it a width, so the values
+			// share their line.
+			loading: 'flex-1',
+			// A pinned cell does not stick here, so it needs no fill to cover the cells
+			// under it (see `hostSurface`). The containment keeps the cell the
+			// containing block of its layers, and the clip hides its edge shadow.
+			pinned: [
+				'[--surface-fill:transparent] sm:[--surface-fill:inherit]',
+				'static [clip-path:inset(0)] [contain:layout] after:hidden',
+				'sm:sticky sm:[clip-path:none] sm:after:block',
+			],
+		},
+		toolbar: {
+			// The sort and filter menus, in one row with the field before them. From
+			// `sm`, the two boxes lay out nothing.
+			row: [flex.row, 'items-center', dan.gap.scale.sm, 'sm:contents'],
+			lead: 'min-w-0 flex-1 sm:contents',
+			menu: [flex.row, 'shrink-0 items-center', dan.gap.scale.sm, 'sm:hidden'],
+			// A toolbar that holds only the menus.
+			only: 'sm:hidden',
+		},
 	},
 	// Group-by icon button in a column header (see `GridGroupByButton`): press to
 	// group the rows by the column, press again to ungroup.

@@ -8,7 +8,7 @@ import type { ScaleStep } from '../../core/density/scale'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/grid'
 import type { scale } from '../../recipes/kata/table'
-import { GridHighlightContext, GridNavContext } from './context'
+import { GridHighlightContext, GridNavContext, GridPhoneContext } from './context'
 import type { GridNewRowPosition } from './engine/grid-cursor/position'
 import type { GridFitMode } from './engine/grid-sizing/fit-layout'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
@@ -35,6 +35,8 @@ type GridDataTableProps<T> = {
 	columns: GridColumn<T>[]
 	/** Frozen-column controls for the head, the body, and the new-row slot. */
 	pinning: GridColumnPinning | null
+	/** The ids of the columns of the phone layout, or `null` with none. */
+	phone: readonly string[] | null
 	/** The explicit density of the table, or `undefined` to follow the nearest scope. */
 	density: ScaleStep<typeof scale> | undefined
 	loading: boolean
@@ -115,6 +117,7 @@ type GridDataTableProps<T> = {
 export function GridDataTable<T>({
 	columns,
 	pinning,
+	phone,
 	density,
 	loading,
 	showsMessage,
@@ -168,6 +171,8 @@ export function GridDataTable<T>({
 				// the `<table>` casts onto the cells (see `kata/grid` `condensed`).
 				className={cn(
 					k.table,
+					phone && k.phone.table,
+					phone && table.outline && k.phone.outline,
 					table.className,
 					table.settling && k.body.settling,
 					table.condensed && k.condensed.font,
@@ -175,6 +180,7 @@ export function GridDataTable<T>({
 				tableProps={resolveTableProps({
 					intl,
 					tableProps: table.props,
+					phone: phone !== null,
 					// The cursor's tab stop, active-cell pointer, and key/focus handlers.
 					navTableProps: cursor.navTableProps,
 					loading,
@@ -204,14 +210,16 @@ export function GridDataTable<T>({
 
 				{slotAt(newRow.place, 'top', newRowSlot)}
 
-				<GridBody<T>
-					{...body}
-					loading={loading}
-					visibleColumns={columns}
-					pinning={pinning}
-					gridSemantics={semantics.enabled}
-					rowIndexOffset={semantics.rowIndexOffset}
-				/>
+				<GridPhoneContext value={phone}>
+					<GridBody<T>
+						{...body}
+						loading={loading}
+						visibleColumns={columns}
+						pinning={pinning}
+						gridSemantics={semantics.enabled}
+						rowIndexOffset={semantics.rowIndexOffset}
+					/>
+				</GridPhoneContext>
 
 				{slotAt(newRow.place, 'bottom', newRowSlot)}
 

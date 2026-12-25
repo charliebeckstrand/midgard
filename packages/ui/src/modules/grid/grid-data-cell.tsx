@@ -6,7 +6,8 @@ import { TableCell } from '../../components/table'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { k } from '../../recipes/kata/grid'
-import { GridReorderContext } from './context'
+import { GridReorderContext, useGridPhone } from './context'
+import { phoneCellClass } from './engine/grid-phone'
 import { isFrozen } from './engine/grid-pin/overrides'
 import { pinnedCellProps } from './engine/grid-pin/styles'
 import { columnShiftStyle } from './engine/grid-reorder-compute'
@@ -59,6 +60,8 @@ function GridDataCellImpl<T>({
 	// The width rules of the fit layout (see `fitCellProps`).
 	const fit = fitCellProps(col)
 
+	const phone = useGridPhone()
+
 	if (reorderable && !isFrozen(col)) {
 		return (
 			<GridReorderableCell
@@ -66,8 +69,9 @@ function GridDataCellImpl<T>({
 				columnIndex={columnIndex}
 				ariaColIndex={ariaColIndex}
 				className={cn(fit.className, col.className)}
+				phoneClass={phoneCellClass(col, phone, false)}
 				fitStyle={fit.style}
-				cellProps={cellProps}
+				cellProps={phone ? { role: 'cell', ...cellProps } : cellProps}
 			>
 				{content}
 			</GridReorderableCell>
@@ -81,9 +85,15 @@ function GridDataCellImpl<T>({
 	return (
 		<TableCell
 			aria-colindex={ariaColIndex}
+			role={phone ? 'cell' : undefined}
 			{...cellProps}
 			data-grid-col={col.id}
-			className={cn(fit.className, pinned.className, cellProps?.className)}
+			className={cn(
+				fit.className,
+				pinned.className,
+				cellProps?.className,
+				phoneCellClass(col, phone, pinned.pin !== undefined),
+			)}
 			style={{ ...fit.style, ...cellProps?.style, ...pinned.style }}
 			data-grid-pin={pinned.pin}
 		>
@@ -107,6 +117,8 @@ type GridReorderableCellProps = {
 	columnIndex: number
 	ariaColIndex: number | undefined
 	className: string | undefined
+	/** The classes of the phone layout (see `phoneCellClass`). */
+	phoneClass: string | undefined
 	/** The custom properties of the fit layout (see `fitCellProps`). */
 	fitStyle: CSSProperties | undefined
 	cellProps: Omit<ComponentProps<'td'>, 'children'> | undefined
@@ -131,6 +143,7 @@ function GridReorderableCell({
 	columnIndex,
 	ariaColIndex,
 	className,
+	phoneClass,
 	fitStyle,
 	cellProps,
 	children,
@@ -143,7 +156,13 @@ function GridReorderableCell({
 			{...cellProps}
 			data-dragging={dataAttr(dragging)}
 			data-grid-col={id}
-			className={cn(k.reorder.cell.base, k.reorder.cell.shift, className, cellProps?.className)}
+			className={cn(
+				k.reorder.cell.base,
+				k.reorder.cell.shift,
+				className,
+				cellProps?.className,
+				phoneClass,
+			)}
 			style={{ ...fitStyle, ...cellProps?.style, ...columnShiftStyle(columnIndex) }}
 		>
 			{children}

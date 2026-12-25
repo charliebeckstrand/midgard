@@ -1,7 +1,7 @@
 'use client'
 
 import { Download, SlidersHorizontal } from 'lucide-react'
-import type { ReactElement, ReactNode } from 'react'
+import type { ReactElement, ReactNode, RefObject } from 'react'
 import { useRef, useState } from 'react'
 import { Button } from '../../components/button'
 import { Icon } from '../../components/icon'
@@ -25,6 +25,8 @@ import { exportIcon } from './grid-context-menu-utilities'
 import { preloadDataDialogs } from './grid-data-dialogs'
 import type { GridSelectionOptions } from './grid-data-types'
 import { GridFilter } from './grid-filter'
+import type { GridPhoneMenuProps } from './grid-phone-menu'
+import { GridPhoneLine, hasPhoneMenu } from './grid-phone-menu'
 import type { GridToolbarButtonOptions } from './types'
 
 /** Props for {@link GridToolbar}. @internal */
@@ -34,6 +36,10 @@ type GridToolbarProps = {
 	 * the start of the top row. `null` drops the field.
 	 */
 	filter: GridGlobalFilterView | null
+	/** Whether the grid has a phone layout (see {@link GridDataProps.phoneColumns}). */
+	phone: boolean
+	/** What the sort and filter menus of the phone layout read. */
+	phoneMenu: GridPhoneMenuProps
 	/** The consumer's own content for the top row. @see {@link GridDataProps.toolbar} */
 	content: ReactNode
 	/** Render the column-manager trigger in the tools cluster at the end of the top row. */
@@ -161,11 +167,99 @@ function GridExportMenu({ exportActions, exportButton, exporting }: GridExportMe
 	)
 }
 
+/** Props for {@link GridBatchBar}. @internal */
+type GridBatchBarProps = Pick<GridToolbarProps, 'batchActions' | 'selection' | 'setSelection'> & {
+	toolbarRef: RefObject<HTMLDivElement | null>
+}
+
+/** The "Batch actions" row of the toolbar, shown while a row is selected. @internal */
+function GridBatchBar({ toolbarRef, batchActions, selection, setSelection }: GridBatchBarProps) {
+	const intl = useIntl()
+
+	const batchRef = useRef<HTMLDivElement>(null)
+
+	// An empty selection unmounts the batch row. Move focus out of it first, as
+	// "Clear filters" does. A stable event, because the batch actions get it in
+	// render and it reads refs.
+	const setBatchSelection = useStableEvent((next: Set<string | number>) => {
+		const toolbar = toolbarRef.current
+
+		if (next.size === 0 && toolbar && batchRef.current?.contains(document.activeElement)) {
+			focusFromInput(toolbarFocusFallback(toolbar))
+		}
+
+		setSelection(next)
+	})
+
+	return (
+		<Toolbar ref={batchRef} aria-label={intl.formatMessage(gridMessages.batchActions)}>
+			{batchActions?.({ selection, setSelection: setBatchSelection })}
+		</Toolbar>
+	)
+}
+
+/** The "Clear filters" button of the toolbar, shown while a filter constrains rows. @internal */
+function GridClearFilters({ onClear }: { onClear: () => void }) {
+	const intl = useIntl()
+
+	return (
+		<Button type="button" variant="soft" color="amber" onClick={onClear}>
+			{intl.formatMessage(gridMessages.clearFilters)}
+		</Button>
+	)
+}
+
+/** Props for {@link GridTools}. @internal */
+type GridToolsProps = GridExportMenuProps &
+	Pick<
+		GridToolbarProps,
+		'showColumnManager' | 'columnManagerLabel' | 'columnManagerButton' | 'onManageColumns'
+	> & {
+		className: string
+	}
+
+/**
+ * The "Table tools" cluster: the column-manager trigger, and the "Export"
+ * dropdown when an export type is active. @internal
+ */
+function GridTools({
+	className,
+	showColumnManager,
+	columnManagerLabel,
+	columnManagerButton,
+	onManageColumns,
+	...exportMenu
+}: GridToolsProps) {
+	const intl = useIntl()
+
+	return (
+		<Toolbar aria-label={intl.formatMessage(gridMessages.tableTools)} className={className}>
+			{showColumnManager && (
+				<GridToolTooltip button={columnManagerButton}>
+					<Button
+						type="button"
+						variant="plain"
+						aria-haspopup="dialog"
+						onClick={onManageColumns}
+						onPointerEnter={preloadDataDialogs}
+						onFocus={preloadDataDialogs}
+					>
+						<Icon icon={SlidersHorizontal} />
+						{toolLabel(columnManagerLabel, columnManagerButton)}
+					</Button>
+				</GridToolTooltip>
+			)}
+
+			{exportMenu.exportActions.length > 0 && <GridExportMenu {...exportMenu} />}
+		</Toolbar>
+	)
+}
+
 /**
  * The element that takes focus from a control that unmounts: "Clear filters",
  * or a batch action that empties the selection. It is the search field of the
- * toolbar when it has one, else the first Tab stop of the table that follows
- * the toolbar. The control unmounts in the commit that clears the filters or
+ * toolbar when it has one, else the first Tab stop on screen of the table that
+ * follows the toolbar. The phone layout hides the header row. The control unmounts in the commit that clears the filters or
  * the selection, so the browser drops focus to `body` unless it moves first
  * (WCAG 2.4.3).
  *
@@ -179,8 +273,80 @@ function toolbarFocusFallback(toolbar: HTMLElement): HTMLElement | undefined {
 	return getTabbableElements(toolbar.closest('[data-slot="grid"]')).find(
 		(element) =>
 			element.closest('table') !== null &&
+			element.checkVisibility() &&
 			Boolean(toolbar.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING),
 	)
+}
+
+/** Props for {@link GridToolbarRow}. @internal */
+type GridToolbarRowProps = Omit<
+	GridToolbarProps,
+	'phone' | 'phoneMenu' | 'batchActions' | 'hasSelection' | 'selection' | 'setSelection'
+> & {
+	/** What the menus of the phone layout read, or `null` with no menus. */
+	menu: GridPhoneMenuProps | null
+	/** Moves the focus out of a control of the row before the control unmounts. */
+	releaseFocus: () => void
+}
+
+/** The top row of the toolbar: the search, the content of the consumer, and the tools. @internal */
+function GridToolbarRow({
+	filter,
+	menu,
+	content,
+	columnFilters,
+	releaseFocus,
+	...tools
+}: GridToolbarRowProps) {
+	const showContent = hasContent(content)
+
+	return (
+		<div className={cn(k.toolbar.bar)}>
+			{/* The menus of the phone layout share a line with the content of the
+			    consumer, else with the search. */}
+			<GridPhoneLine menu={showContent ? null : menu}>
+				{filter && <GridFilter filter={filter} />}
+			</GridPhoneLine>
+
+			{/* Grouped with the search on the row's start (filter-related), across
+			    from the table tools; surfaces only while a filter constrains rows. */}
+			{columnFilters?.active && (
+				<GridClearFilters
+					onClear={() => {
+						releaseFocus()
+
+						columnFilters.clear()
+					}}
+				/>
+			)}
+
+			{/* The consumer's own, across from the search and ahead of the tools.
+			    It is the grid's row to lay out. A filter the consumer adds belongs
+			    beside the one the grid renders, rather than under it. */}
+			{showContent && (
+				<GridPhoneLine menu={menu}>
+					<div className={cn(k.toolbar.content)}>{content}</div>
+				</GridPhoneLine>
+			)}
+
+			{showsTools(tools) && (
+				<GridTools
+					{...tools}
+					// The content ahead already takes the free space. A second auto
+					// margin would split it and open a gap between the two.
+					className={cn(!showContent && k.toolbar.actions)}
+				/>
+			)}
+		</div>
+	)
+}
+
+/** Whether the "Table tools" cluster has a tool to show. @internal */
+function showsTools({
+	showColumnManager,
+	exportActions,
+}: Pick<GridToolbarProps, 'showColumnManager' | 'exportActions'>): boolean {
+	return showColumnManager || exportActions.length > 0
 }
 
 /**
@@ -206,122 +372,52 @@ function toolbarFocusFallback(toolbar: HTMLElement): HTMLElement | undefined {
  * @internal
  */
 export function GridToolbar({
-	filter,
-	content,
-	showColumnManager,
-	columnManagerLabel,
-	columnManagerButton,
-	onManageColumns,
-	exportActions,
-	exportButton,
-	exporting,
-	columnFilters,
+	phone,
+	phoneMenu,
 	batchActions,
 	hasSelection,
 	selection,
 	setSelection,
+	...row
 }: GridToolbarProps) {
-	const intl = useIntl()
-
 	const toolbarRef = useRef<HTMLDivElement>(null)
-
-	const batchRef = useRef<HTMLDivElement>(null)
-
-	// An empty selection unmounts the batch row. Move focus out of it first, as
-	// "Clear filters" does. A stable event, because the batch actions get it in
-	// render and it reads refs.
-	const setBatchSelection = useStableEvent((next: Set<string | number>) => {
-		const toolbar = toolbarRef.current
-
-		if (next.size === 0 && toolbar && batchRef.current?.contains(document.activeElement)) {
-			focusFromInput(toolbarFocusFallback(toolbar))
-		}
-
-		setSelection(next)
-	})
-
-	const showExport = exportActions.length > 0
-
-	const showTools = showColumnManager || showExport
 
 	const showBatch = Boolean(batchActions) && hasSelection
 
-	const hasActiveFilters = columnFilters?.active ?? false
+	const showRow =
+		Boolean(row.filter) ||
+		row.columnFilters?.active === true ||
+		showsTools(row) ||
+		hasContent(row.content)
 
-	const showContent = hasContent(content)
+	const menu = phone && hasPhoneMenu(phoneMenu) ? phoneMenu : null
 
-	const showTopRow = Boolean(filter) || hasActiveFilters || showTools || showContent
-
-	if (!showTopRow && !showBatch) return null
+	if (!showRow && !showBatch && !menu) return null
 
 	return (
-		<div ref={toolbarRef} data-slot="grid-toolbar" className={cn(k.toolbar.base)}>
-			{showTopRow && (
-				<div className={cn(k.toolbar.bar)}>
-					{filter && <GridFilter filter={filter} />}
-
-					{/* Grouped with the search on the row's start (filter-related), across
-					    from the table tools; surfaces only while a filter constrains rows. */}
-					{hasActiveFilters && (
-						<Button
-							type="button"
-							variant="soft"
-							color="amber"
-							onClick={() => {
-								// Move focus before the clear unmounts this button.
-								if (toolbarRef.current) focusFromInput(toolbarFocusFallback(toolbarRef.current))
-
-								columnFilters?.clear()
-							}}
-						>
-							{intl.formatMessage(gridMessages.clearFilters)}
-						</Button>
-					)}
-
-					{/* The consumer's own, across from the search and ahead of the tools.
-					    It is the grid's row to lay out. A filter the consumer adds belongs
-					    beside the one the grid renders, rather than under it. */}
-					{showContent && <div className={cn(k.toolbar.content)}>{content}</div>}
-
-					{showTools && (
-						<Toolbar
-							aria-label={intl.formatMessage(gridMessages.tableTools)}
-							// The content ahead already takes the free space. A second auto
-							// margin would split it and open a gap between the two.
-							className={cn(!showContent && k.toolbar.actions)}
-						>
-							{showColumnManager && (
-								<GridToolTooltip button={columnManagerButton}>
-									<Button
-										type="button"
-										variant="plain"
-										aria-haspopup="dialog"
-										onClick={onManageColumns}
-										onPointerEnter={preloadDataDialogs}
-										onFocus={preloadDataDialogs}
-									>
-										<Icon icon={SlidersHorizontal} />
-										{toolLabel(columnManagerLabel, columnManagerButton)}
-									</Button>
-								</GridToolTooltip>
-							)}
-
-							{showExport && (
-								<GridExportMenu
-									exportActions={exportActions}
-									exportButton={exportButton}
-									exporting={exporting}
-								/>
-							)}
-						</Toolbar>
-					)}
-				</div>
+		<div
+			ref={toolbarRef}
+			data-slot="grid-toolbar"
+			// A toolbar that holds only the menus of the phone layout leaves with them.
+			className={cn(k.toolbar.base, !showRow && !showBatch && k.phone.toolbar.only)}
+		>
+			{(showRow || menu) && (
+				<GridToolbarRow
+					{...row}
+					menu={menu}
+					releaseFocus={() => {
+						if (toolbarRef.current) focusFromInput(toolbarFocusFallback(toolbarRef.current))
+					}}
+				/>
 			)}
 
 			{showBatch && (
-				<Toolbar ref={batchRef} aria-label={intl.formatMessage(gridMessages.batchActions)}>
-					{batchActions?.({ selection, setSelection: setBatchSelection })}
-				</Toolbar>
+				<GridBatchBar
+					toolbarRef={toolbarRef}
+					batchActions={batchActions}
+					selection={selection}
+					setSelection={setSelection}
+				/>
 			)}
 		</div>
 	)

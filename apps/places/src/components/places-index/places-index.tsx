@@ -130,6 +130,8 @@ export function PlacesIndex({
 			regionByItem={regionByPlace}
 			region={region}
 			columns={columns}
+			// The city and the visits are in the drawer that the row opens.
+			phoneColumns={['name', 'category', 'region', 'rating']}
 			sort={{ defaultValue: [{ column: 'name', direction: 'asc' }] }}
 			searchPlaceholder="Find a place"
 			empty="No places match."
