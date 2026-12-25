@@ -123,6 +123,7 @@ export type PdfViewerHighlight = {
  *
  * @remarks The run is the unit of the OCR engine: a word, a line, or a paragraph. A match
  * marks the whole box of each run that it touches, so word-level data gives word-level marks.
+ * A match in the text that a `src` document holds needs no `data`, and marks its characters.
  * A match can cross from one run to the next run on the same page, because the search joins
  * the runs of a page with a space, in the order of `data`.
  */

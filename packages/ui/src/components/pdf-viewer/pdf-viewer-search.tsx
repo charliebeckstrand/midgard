@@ -36,7 +36,8 @@ type PdfViewerSearchProps = {
  * @internal
  */
 export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
-	const { offered, query, setQuery, total, current, next, previous } = usePdfViewerSearchContext()
+	const { offered, query, setQuery, reading, textless, total, current, next, previous } =
+		usePdfViewerSearchContext()
 
 	const intl = useIntl()
 
@@ -58,12 +59,19 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 		else next()
 	}
 
-	const noMatch = total === 0
+	// The steps wrap at each end of the document, so they wait for the last page.
+	const noStep = reading || current === null
 
-	const statusText =
-		current === null
-			? intl.formatMessage(pdfViewerMessages.noMatches)
-			: intl.formatMessage(pdfViewerMessages.matchOfTotal, { current: current + 1, total })
+	// The total grows while the search reads, so the live region speaks it once, at the end.
+	function statusText() {
+		if (reading) return intl.formatMessage(pdfViewerMessages.searching)
+
+		if (textless) return intl.formatMessage(pdfViewerMessages.noText)
+
+		if (current === null) return intl.formatMessage(pdfViewerMessages.noMatches)
+
+		return intl.formatMessage(pdfViewerMessages.matchOfTotal, { current: current + 1, total })
+	}
 
 	return (
 		<Popover
@@ -92,7 +100,7 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 				<div className={k().search.bar}>
 					<SearchInput
 						ref={fieldRef}
-						variant="soft"
+						variant="outline"
 						aria-label={intl.formatMessage(pdfViewerMessages.searchQuery)}
 						value={query}
 						onValueChange={setQuery}
@@ -102,24 +110,28 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 					<div className={k().search.steps}>
 						{/* The live region is always in the tree, so the first change of its text is spoken. */}
 						<span data-slot="pdf-viewer-search-status" {...status}>
-							{query === '' ? null : statusText}
+							{query === '' ? null : statusText()}
 						</span>
 						<IconButton
 							variant="plain"
+							size="xs"
+							className={k().search.step}
 							lockable={false}
 							tooltip
 							aria-label={intl.formatMessage(pdfViewerMessages.previousMatch)}
 							icon={<Glyph icon={ChevronUp} />}
-							disabled={noMatch}
+							disabled={noStep}
 							onClick={previous}
 						/>
 						<IconButton
 							variant="plain"
+							size="xs"
+							className={k().search.step}
 							lockable={false}
 							tooltip
 							aria-label={intl.formatMessage(pdfViewerMessages.nextMatch)}
 							icon={<Glyph icon={ChevronDown} />}
-							disabled={noMatch}
+							disabled={noStep}
 							onClick={next}
 						/>
 					</div>

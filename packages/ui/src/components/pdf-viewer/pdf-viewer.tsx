@@ -217,10 +217,11 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 * text, with its page and its box. The search reads it, and so does a screen reader: the
 	 * runs of the page on screen follow the page image as visually hidden text.
 	 *
-	 * @remarks The search reads no text of its own, from a `src` or from `pages`. Give the runs
-	 * in reading order, because the search and the hidden text join the runs of a page in the
-	 * order of `data`. A page with no run in `data`, such as a page that the OCR skipped, takes
-	 * its text from a `src` document, and takes none on the `pages` path.
+	 * @remarks A `src` document that holds its own text needs no `data`. Give `data` for a scan,
+	 * and for `pages`, which hold no text. Give the runs in reading order, because the search and
+	 * the hidden text join the runs of a page in the order of `data`. A page with no run in
+	 * `data`, such as a page that the OCR skipped, takes its text from a `src` document, and takes
+	 * none on the `pages` path.
 	 * Each `rect` is in the unit named by `highlightUnit`, as a highlight is.
 	 *
 	 * Identity need not be stable, but a stable array is cheaper. The search folds the text
@@ -228,11 +229,11 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 */
 	data?: readonly PdfViewerTextItem[]
 	/**
-	 * Adds a Search control to the toolbar, which finds a text in `data` and marks each match
-	 * on the page.
+	 * Adds a Search control to the toolbar, which finds a text in `data` and in the text of a
+	 * `src` document, and marks each match on the page.
 	 *
-	 * @remarks On whenever `data` holds a run, so `false` is the way to turn it off. `true`
-	 * takes the defaults. Pass {@link PdfViewerSearchOptions} to set the color of the matches,
+	 * @remarks On whenever there is a `src` to read or `data` holds a run, so `false` is the way
+	 * to turn it off. `true` takes the defaults. Pass {@link PdfViewerSearchOptions} to set the color of the matches,
 	 * paint no matches, or keep the page where it is.
 	 *
 	 * The search folds case and diacritics, so `cafe` finds `Café`. A new query makes the first
@@ -241,8 +242,13 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 * each end. The matches stay on the page while the query is there, also when the panel is
 	 * closed.
 	 *
-	 * Without `data` there is nothing to search, and the toolbar has no Search control.
-	 * @defaultValue `true`, where `data` holds a run.
+	 * A page with a run in `data` matches the runs alone, and a match marks the box of each run
+	 * that it touches. Any other page of a `src` document matches the text of the document, and a
+	 * match marks its own characters. The viewer reads that text with the first query, page by
+	 * page. A document with no text, such as a scan with no `data`, says "No text to search".
+	 *
+	 * With `pages` and no `data` there is nothing to search, and the toolbar has no Search control.
+	 * @defaultValue `true`, where there is a `src` or a run in `data`.
 	 */
 	search?: boolean | PdfViewerSearchOptions
 	/**
@@ -278,8 +284,8 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 /**
  * A viewer for a PDF document. It renders the pages from `pages`, or from `src`
  * through pdf.js. Toolbar controls cover zoom, rotation, download, and print,
- * and an optional overlay draws highlighted regions over the page. With OCR
- * `data`, the toolbar also searches the text.
+ * and an optional overlay draws highlighted regions over the page. The toolbar also searches
+ * the text of a `src` document, and OCR `data`.
  *
  * @remarks The viewer fills the width of its host. In a host that sizes to its content (for
  * example `w-max`), the page area takes the width of the page at 100%: 96 px for each inch of
@@ -298,8 +304,7 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
  * the page picker takes the focus. While the document opens, the picker is disabled, and the
  * focus goes to the surface that holds the viewer, where that surface keeps the focus.
  *
- * `highlights` is a controlled projection, and the viewer never changes it. The search reads
- * the OCR `data` that the consumer gives, not the text of the document. The viewer has no
+ * `highlights` is a controlled projection, and the viewer never changes it. The viewer has no
  * annotation authoring, no form fields, and no continuous scroll, and it finds no regions of
  * its own.
  *
@@ -344,6 +349,9 @@ export function PdfViewer({
 
 	const ariaLabel = ariaLabelProp ?? intl.formatMessage(pdfViewerMessages.viewer)
 
+	// The document that the viewer loads: none where `pages` drives it.
+	const loadSrc = pages ? undefined : src
+
 	const context = usePdfViewer({
 		pages,
 		src,
@@ -360,7 +368,7 @@ export function PdfViewer({
 		pageSize,
 		thumbnails,
 		hasHighlights: !!highlights?.length,
-		searchOffered: isSearchOffered(data, search),
+		searchOffered: isSearchOffered(data, loadSrc, search),
 		magnifier,
 		onHighlightsVisibleChange,
 		data,
@@ -373,6 +381,9 @@ export function PdfViewer({
 		activePage,
 		safePage,
 		goToPage,
+		loading,
+		total,
+		rotation,
 		thumbsOpen,
 		setThumbsOpen,
 	} = context
@@ -410,6 +421,9 @@ export function PdfViewer({
 						data={data}
 						search={search}
 						highlightUnit={highlightUnit}
+						src={loadSrc}
+						pageCount={loading ? 0 : total}
+						rotation={rotation}
 						activePage={activePage}
 						safePage={safePage}
 						goToPage={goToPage}

@@ -466,11 +466,13 @@ async function rasterizeDocument(src: string, report: PdfLoadReport): Promise<vo
 
 			if (!page) throw new RangeError(`The document has no page at index ${index}`)
 
-			const content = await page.getTextContent()
+			const { items } = await page.getTextContent()
 
+			// The cache keeps the text of each page that a search reads. The places of its runs are
+			// many times larger, so the draw of a page reads them again.
 			return {
-				text: pageText(content.items),
-				draw: () => drawPageText(page, content),
+				text: pageText(items),
+				draw: async () => drawPageText(page, await page.getTextContent()),
 			}
 		})
 

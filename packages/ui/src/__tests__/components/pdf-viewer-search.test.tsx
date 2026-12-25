@@ -1,8 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { PdfViewerPage, PdfViewerProps, PdfViewerTextItem } from '../../components/pdf-viewer'
 import { PdfViewer } from '../../components/pdf-viewer'
+import type { PdfPageText } from '../../components/pdf-viewer/pdf-viewer-document-cache'
+import {
+	ensureDocumentLoad,
+	resetDocumentCache,
+} from '../../components/pdf-viewer/pdf-viewer-document-cache'
 import { BREAKPOINT_WIDTHS } from '../../utilities/responsive'
-import { bySlot, renderUI, screen, setupUser, stubMatchMedia, waitFor } from '../helpers'
+import { bySlot, deferred, renderUI, screen, setupUser, stubMatchMedia, waitFor } from '../helpers'
 
 beforeEach(() => {
 	stubMatchMedia((query) => query === `(min-width: ${BREAKPOINT_WIDTHS.lg})`)
@@ -51,6 +56,7 @@ describe('PdfViewer search', () => {
 
 	it.for([
 		{ name: 'without data', props: { data: undefined } },
+		{ name: 'for a src that pages replace', props: { data: undefined, src: '/a.pdf' } },
 		{ name: 'with search false', props: { search: false } },
 	] satisfies { name: string; props: Partial<PdfViewerProps> }[])(
 		'offers no search $name',
@@ -128,9 +134,12 @@ describe('PdfViewer search', () => {
 	})
 
 	it('says when nothing matches, and disables the steps', async () => {
-		renderSearch()
+		const { baseElement } = renderSearch()
 
 		const { user, field } = await openSearch()
+
+		// With no query there is nothing to say.
+		expect(bySlot(baseElement, 'pdf-viewer-search-status')).toBeEmptyDOMElement()
 
 		await user.type(field, 'refund')
 
@@ -140,6 +149,77 @@ describe('PdfViewer search', () => {
 			'aria-disabled',
 			'true',
 		)
+	})
+
+	it('says that it searches, and then that a document has no text', async () => {
+		const read = deferred<PdfPageText>()
+
+		onTestFinished(() => resetDocumentCache())
+
+		ensureDocumentLoad('/scan.pdf', async (report) => {
+			report.open([{ id: 1, src: 'page.png', width: 850, height: 1100 }])
+
+			report.read(() => read.promise)
+		})
+
+		renderSearch({ pages: undefined, src: '/scan.pdf', data: undefined })
+
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Search' })).toBeEnabled())
+
+		const { user, field } = await openSearch()
+
+		await user.type(field, 'total')
+
+		expect(screen.getByText('Searching…')).toBeInTheDocument()
+
+		expect(screen.getByRole('button', { name: 'Next match' })).toHaveAttribute(
+			'aria-disabled',
+			'true',
+		)
+
+		read.resolve({ text: '', draw: async () => document.createElement('div') })
+
+		expect(await screen.findByText('No text to search')).toBeInTheDocument()
+	})
+
+	it('holds the steps until each page is read', async () => {
+		const last = deferred<void>()
+
+		onTestFinished(() => resetDocumentCache())
+
+		const ids = Array.from({ length: 17 }, (_, index) => index + 1)
+
+		ensureDocumentLoad('/long.pdf', async (report) => {
+			report.open(ids.map((id) => ({ id, src: 'page.png', width: 850, height: 1100 })))
+
+			// The search reads 16 pages at a time, so page 17 is alone in the last read.
+			report.read(async (index) => {
+				if (index === 16) await last.promise
+
+				return { text: 'total', draw: async () => document.createElement('div') }
+			})
+		})
+
+		renderSearch({ pages: undefined, src: '/long.pdf', data: undefined })
+
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Search' })).toBeEnabled())
+
+		const { user, field } = await openSearch()
+
+		await user.type(field, 'total')
+
+		// The pages of the first read have their matches, and the last page has none yet.
+		await waitFor(() => expect(screen.getAllByText('1 match')).toHaveLength(16))
+
+		const next = screen.getByRole('button', { name: 'Next match' })
+
+		expect(next).toHaveAttribute('aria-disabled', 'true')
+
+		last.resolve()
+
+		expect(await screen.findByText('1 of 17')).toBeInTheDocument()
+
+		expect(next).not.toHaveAttribute('aria-disabled', 'true')
 	})
 
 	it('keeps the page with navigate false', async () => {

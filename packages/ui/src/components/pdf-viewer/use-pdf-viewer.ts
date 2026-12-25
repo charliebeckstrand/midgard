@@ -168,6 +168,8 @@ export type PdfViewerResult = PdfViewerPageTextResult & {
 	targetPage: number
 	goToPage: (page: number) => void
 	zoom: PdfViewerZoom
+	/** The turn of the page on screen by the reader, in degrees clockwise. It only grows. */
+	rotation: number
 	rotate: () => void
 	scale: PageScaleResult
 	/** Source for download / print: the same-origin blob URL when loaded from `src`, else the raw `src`. */
@@ -715,6 +717,7 @@ export function usePdfViewer({
 			ocrText,
 			documentText,
 			zoom,
+			rotation,
 			rotate,
 			scale,
 			fit,
@@ -765,6 +768,7 @@ export function usePdfViewer({
 			ocrText,
 			documentText,
 			zoom,
+			rotation,
 			rotate,
 			scale,
 			fit,

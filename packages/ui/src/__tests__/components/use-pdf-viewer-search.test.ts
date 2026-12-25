@@ -1,5 +1,9 @@
-import { act, renderHook } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import {
+	ensureDocumentLoad,
+	resetDocumentCache,
+} from '../../components/pdf-viewer/pdf-viewer-document-cache'
 import type { PdfViewerPage, PdfViewerTextItem } from '../../components/pdf-viewer/types'
 import type { PdfViewerSearchInput } from '../../components/pdf-viewer/use-pdf-viewer-search'
 import {
@@ -87,7 +91,10 @@ const data: PdfViewerTextItem[] = [
 ]
 
 function search(query: string, items: readonly PdfViewerTextItem[] = data) {
-	return matchText(indexText(items), query)
+	return matchText(indexText(items), query).map((match) => ({
+		page: match.page,
+		items: match.items,
+	}))
 }
 
 function renderSearch(props: Partial<PdfViewerSearchInput> = {}) {
@@ -411,6 +418,84 @@ describe('usePdfViewerSearch', () => {
 		act(() => result.current.reveal(layer(false)))
 
 		expect(scrollTo).toHaveBeenCalledTimes(1)
+
+		act(() => result.current.reveal(layer(true)))
+
+		expect(scrollTo).toHaveBeenCalledTimes(2)
+	})
+
+	it('scrolls again when the match in the text of the document is a new one', async () => {
+		onTestFinished(() => resetDocumentCache())
+
+		const documents = { '/a.pdf': 'total', '/b.pdf': 'total', '/c.pdf': 'net total' }
+
+		for (const [src, text] of Object.entries(documents)) {
+			ensureDocumentLoad(src, async (report) => {
+				report.open([{ id: 1, src: 'page.png' }])
+
+				report.read(async () => ({ text, draw: async () => document.createElement('div') }))
+			})
+		}
+
+		const { scrollTo, layer } = zoomedViewport()
+
+		const scan = { data: undefined, pageCount: 1 }
+
+		const { result, rerender } = renderSearch({ ...scan, src: '/a.pdf' })
+
+		act(() => result.current.setQuery('total'))
+
+		let scrolls = 0
+
+		for (const src of Object.keys(documents)) {
+			rerender({ src })
+
+			await waitFor(() => expect(result.current.current).toBe(0))
+
+			act(() => result.current.reveal(layer(true)))
+
+			scrolls++
+
+			expect(scrollTo).toHaveBeenCalledTimes(scrolls)
+		}
+
+		// OCR data that arrives late gives the same text on the page another place.
+		rerender({ src: '/c.pdf', data: [{ page: 1, text: 'total', rect: box }] })
+
+		act(() => result.current.reveal(layer(true)))
+
+		expect(scrollTo).toHaveBeenCalledTimes(scrolls + 1)
+	})
+
+	it('scrolls again when late OCR data makes another match of the same page current', async () => {
+		onTestFinished(() => resetDocumentCache())
+
+		ensureDocumentLoad('/a.pdf', async (report) => {
+			report.open([1, 2].map((id) => ({ id, src: 'page.png' })))
+
+			report.read(async (index) => ({
+				text: index === 0 ? 'total' : 'total, total',
+				draw: async () => document.createElement('div'),
+			}))
+		})
+
+		const { scrollTo, layer } = zoomedViewport()
+
+		const { result, rerender } = renderSearch({ src: '/a.pdf', pageCount: 2, data: undefined })
+
+		act(() => result.current.setQuery('total'))
+
+		await waitFor(() => expect(result.current.total).toBe(3))
+
+		// The last match: the second one on page 2.
+		act(() => result.current.previous())
+
+		act(() => result.current.reveal(layer(true)))
+
+		expect(scrollTo).toHaveBeenCalledOnce()
+
+		// Page 1 now has two matches, so the third match is the first one on page 2.
+		rerender({ data: [{ page: 1, text: 'total total', rect: box }] })
 
 		act(() => result.current.reveal(layer(true)))
 

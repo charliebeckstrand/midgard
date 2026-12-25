@@ -1,7 +1,7 @@
 import type { PageSource } from '../../../plugin/page-source.ts'
 
 export default {
-	playground: { box: 'ratio', omit: ['highlightUnit', 'search'] },
+	playground: { box: 'ratio', omit: ['highlightUnit'] },
 	examples: [
 		{ file: 'highlights', box: 'ratio' },
 		{ file: 'driven-from-a-list', box: 'ratio' },

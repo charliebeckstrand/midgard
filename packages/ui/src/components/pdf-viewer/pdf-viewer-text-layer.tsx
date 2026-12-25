@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { noop } from '../../utilities/noop'
-import { usePdfViewerContext } from './context'
+import { usePdfViewerContext, usePdfViewerSearchContext } from './context'
 import type { PdfPageText } from './pdf-viewer-document-cache'
 import { steadySelection } from './pdf-viewer-text-selection'
 
@@ -35,6 +35,8 @@ export function PdfViewerTextLayer() {
 function PdfViewerPageRuns({ documentText }: { documentText: PdfPageText }) {
 	const { ocrText, activePage, scale, magnifierSettings } = usePdfViewerContext()
 
+	const { showRuns } = usePdfViewerSearchContext()
+
 	const ref = useRef<HTMLDivElement>(null)
 
 	useEffect(() => {
@@ -53,6 +55,9 @@ function PdfViewerPageRuns({ documentText }: { documentText: PdfPageText }) {
 				layer.replaceChildren(runs)
 
 				release = steadySelection(runs)
+
+				// The search measures its matches in the runs.
+				showRuns(runs)
 			},
 			// A page whose text does not draw keeps its image, and has no selection.
 			noop,
@@ -62,8 +67,10 @@ function PdfViewerPageRuns({ documentText }: { documentText: PdfPageText }) {
 			current = false
 
 			release()
+
+			showRuns(null)
 		}
-	}, [documentText])
+	}, [documentText, showRuns])
 
 	return (
 		<div

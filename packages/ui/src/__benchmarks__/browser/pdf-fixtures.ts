@@ -51,18 +51,22 @@ function invoicePage(pageNumber: number, pageCount: number) {
 	return lines.join('\n')
 }
 
+/** The turn that a document gives a page, in degrees clockwise. */
+export type PageTurn = 0 | 90 | 180 | 270
+
 /**
  * Builds a PDF of `pageCount` invoice pages.
  *
  * @param size - The size of each page in points. The invoice stays at the bottom-left corner.
- * @param rotate - The turn that the document gives each page, in degrees clockwise.
+ * @param rotate - The turn that the document gives its pages, in degrees clockwise. A list gives
+ * the turn of each page.
  * @param userUnit - The size of one unit of the page in points, for a page larger than 200 inches.
  * @returns The bytes of the file, with a correct cross-reference table.
  */
 export function makeInvoicePdf(
 	pageCount: number,
 	size: { width: number; height: number } = { width: 612, height: 792 },
-	rotate: 0 | 90 | 180 | 270 = 0,
+	rotate: PageTurn | readonly PageTurn[] = 0,
 	userUnit = 1,
 ): Uint8Array {
 	// Object 1 is the catalog, 2 the page tree, 3 the font. Each page takes two
@@ -81,10 +85,12 @@ export function makeInvoicePdf(
 
 		const stream = invoicePage(index + 1, pageCount)
 
+		const turn = typeof rotate === 'number' ? rotate : (rotate[index] ?? 0)
+
 		kids.push(`${pageId} 0 R`)
 
 		objects[pageId] =
-			`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${size.width} ${size.height}] /Rotate ${rotate} /UserUnit ${userUnit} ` +
+			`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${size.width} ${size.height}] /Rotate ${turn} /UserUnit ${userUnit} ` +
 			`/Resources << /Font << /F1 3 0 R >> >> /Contents ${contentId} 0 R >>`
 
 		objects[contentId] = `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`

@@ -66,6 +66,8 @@ type PdfViewerValues = {
 	nextMatch: Record<never, never>
 	matchOfTotal: { current: number; total: number }
 	noMatches: Record<never, never>
+	searching: Record<never, never>
+	noText: Record<never, never>
 	pageMatches: { count: number }
 }
 
@@ -403,6 +405,16 @@ export const pdfViewerMessages: MessageSet<PdfViewerValues> = defineMessages<Pdf
 		id: 'ui.pdfViewer.noMatches',
 		defaultMessage: 'No matches',
 		description: 'Shown when the search text is not in the PDF.',
+	},
+	searching: {
+		id: 'ui.pdfViewer.searching',
+		defaultMessage: 'Searching…',
+		description: 'Shown while a search reads the text of a PDF.',
+	},
+	noText: {
+		id: 'ui.pdfViewer.noText',
+		defaultMessage: 'No text to search',
+		description: 'Shown when a PDF holds no text, such as a scan, so a search can find nothing.',
 	},
 	pageMatches: {
 		id: 'ui.pdfViewer.pageMatches',
