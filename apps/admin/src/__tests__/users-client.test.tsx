@@ -22,20 +22,24 @@ function emails(): (string | null)[] {
 	return screen.getAllByRole('link').map((link) => link.textContent)
 }
 
+/** Renders the grid over `data`. The seed stays fresh, so no query calls the gateway. */
+function renderUsers(data: User[]) {
+	const client = new QueryClient({
+		defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY } },
+	})
+
+	render(
+		<QueryClientProvider client={client}>
+			<UIProvider>
+				<UsersClient users={{ data, readAt: Date.now() }} />
+			</UIProvider>
+		</QueryClientProvider>,
+	)
+}
+
 describe('UsersClient', () => {
 	it('puts the oldest user first after one click on the created date', () => {
-		// The seed stays fresh, so no query calls the gateway.
-		const client = new QueryClient({
-			defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY } },
-		})
-
-		render(
-			<QueryClientProvider client={client}>
-				<UIProvider>
-					<UsersClient users={{ data: users, readAt: Date.now() }} />
-				</UIProvider>
-			</QueryClientProvider>,
-		)
+		renderUsers(users)
 
 		expect(emails()).toEqual(['c@example.com', 'b@example.com', 'a@example.com'])
 
@@ -44,5 +48,16 @@ describe('UsersClient', () => {
 		fireEvent.click(within(header).getAllByRole('button')[0] as HTMLElement)
 
 		expect(emails()).toEqual(['a@example.com', 'b@example.com', 'c@example.com'])
+	})
+
+	it('filters by role and by status, and by no other column', () => {
+		renderUsers(users)
+
+		const filters = screen.getAllByRole('button', { name: /^Filter / })
+
+		expect(filters.map((button) => button.getAttribute('aria-label'))).toEqual([
+			'Filter Role',
+			'Filter Status',
+		])
 	})
 })

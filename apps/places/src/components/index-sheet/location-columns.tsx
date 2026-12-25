@@ -26,6 +26,7 @@ export function locationColumns<T extends Located>(
 		{
 			id: 'region',
 			title: 'Region',
+			filterable: { type: 'select' },
 			value: (record) => regionBy.get(record.id) ?? '',
 			cell: (record) => regionBy.get(record.id) ?? <Text tone="warning">Unplaced</Text>,
 		},

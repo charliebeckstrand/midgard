@@ -5,10 +5,16 @@ import { isBlank } from '../../../query/engine/query-evaluate'
 import { isQueryGroup } from '../../../query/engine/query-node'
 import type { QueryGroup, QueryNode } from '../../../query/engine/types'
 import type { GridColumn, GridColumnFilterState } from '../../types'
-import type { ColumnTests, RowTest } from '../grid-filter/filter'
-import { uniqueValues } from '../grid-filter/filter'
+import type { CellTally, ColumnTests, RowTest } from '../grid-filter/filter'
+import { tallyValues } from '../grid-filter/filter'
 import { compileSearch } from '../grid-search/search'
 import { compareSmart, naturalCollator } from '../grid-sort/utilities'
+
+/** One faceted value of a column, and what its rows give. @internal */
+export type GridColumnFacet = CellTally & {
+	/** The text of the value. */
+	value: string
+}
 
 /**
  * The faceted values of a column: the values its cells hold in the rows that the
@@ -21,14 +27,13 @@ export type GridColumnFacets = {
 	 * The distinct cell values, sorted and de-duplicated: what a `select` filter
 	 * offers when it declares no explicit `filterable.options`. Two values that differ
 	 * only in case or accents are one value, because the filter matches them
-	 * alike. Empty under server-side (manual) filtering or for a column without
-	 * a value accessor.
+	 * alike. The items of a cell that is a list are each a value. Empty for a
+	 * column without a value accessor.
 	 */
-	values: string[]
+	values: GridColumnFacet[]
 	/**
 	 * The `[min, max]` of the numeric cell values, or `undefined` when there is
-	 * none. A `number` filter's `between` editor clamps to it. It is `undefined`
-	 * under server-side (manual) filtering, as `values` is empty there.
+	 * none. A `number` filter's `between` editor clamps to it.
 	 */
 	span: readonly [number, number] | undefined
 }
@@ -64,9 +69,11 @@ export type GridColumnFilter = {
 	 * its own rows (see {@link columnFilterActions}). The facets change with the
 	 * rows and the other filters, so a sheet reads them when it opens. `applied`
 	 * is the query that the sheet opens on. Each text value of its rules is the
-	 * spelling of its fold among the facets, so the sheet shows the value.
+	 * spelling of its fold among the facets, so the sheet shows the value. It
+	 * gives `null` under server-side (manual) filtering, because the grid then
+	 * holds only the server page.
 	 */
-	facets: (id: string | number, applied?: QueryGroup) => GridColumnFacets
+	facets: (id: string | number, applied?: QueryGroup) => GridColumnFacets | null
 	/**
 	 * How a filterable column surfaces its filter. `'header'` (default) shows the
 	 * funnel button in every filterable column header. `'menu'` drops the resting
@@ -121,16 +128,13 @@ export function facetSpan(values: Iterable<unknown>): readonly [number, number] 
 	return min <= max ? [min, max] : undefined
 }
 
-/** The facets of a column with none. @internal */
-const NO_FACETS: GridColumnFacets = { values: [], span: undefined }
-
 /**
  * The text values of the rules of a query, the members of a set included. A
  * select filter writes its options as these values.
  *
  * @internal
  */
-function queryTexts(node: QueryNode | undefined): string[] {
+export function queryTexts(node: QueryNode | undefined): string[] {
 	if (!node) return []
 
 	if (isQueryGroup(node)) return node.children.flatMap(queryTexts)
@@ -141,8 +145,34 @@ function queryTexts(node: QueryNode | undefined): string[] {
 }
 
 /**
+ * The texts of a cell that are not blank, by their folds: one for each item of a
+ * list, else one for the value. A row that holds two spellings of one item then
+ * counts one time, in the spelling that comes first.
+ *
+ * @internal
+ */
+function cellTexts(cell: unknown): Map<string, string> {
+	const texts = new Map<string, string>()
+
+	for (const item of Array.isArray(cell) ? cell : [cell]) {
+		if (isBlank(item)) continue
+
+		const text = String(item)
+
+		const folded = foldText(text)
+
+		if (!texts.has(folded)) texts.set(folded, text)
+	}
+
+	return texts
+}
+
+/**
  * The facets of a column from the distinct values of its cells. The facets
  * hold each value that is not blank as text, and the span of the numbers.
+ * A cell that is a list, such as the tags of a row, gives one facet for each
+ * item, because the `in` operator tests each item. The content of that cell
+ * shows every item, so those facets take none.
  * Two texts with one fold ({@link foldText}) are one facet, because the
  * `equals` and `in` operators of a filter fold the text too. An option for
  * each spelling would select the same rows. The facet takes the spelling of
@@ -150,38 +180,41 @@ function queryTexts(node: QueryNode | undefined): string[] {
  * by {@link compareSmart}, as the column sort of the grid does, so "2" comes
  * before "10", and "-10" and "$900" sort by their numbers.
  *
- * @param values - The distinct cell values, in the order of the rows.
+ * @param cells - The distinct cell values and their tallies, in the order of the rows.
  * @param locale - The locale that the values collate in.
  * @param preferred - The spellings that win their fold, such as the values of
  *   the applied filter. A spelling whose fold no cell holds adds no facet.
  * @internal
  */
 export function toColumnFacets(
-	values: Iterable<unknown>,
+	cells: ReadonlyMap<unknown, CellTally>,
 	locale?: string,
 	preferred: readonly string[] = [],
 ): GridColumnFacets {
-	const all = [...values]
-
 	const spellings = new Map(preferred.map((text) => [foldText(text), text] as const))
 
-	const texts = new Map<string, string>()
+	const facets = new Map<string, GridColumnFacet>()
 
-	for (const value of all) {
-		if (isBlank(value)) continue
+	for (const [cell, { count, content }] of cells) {
+		for (const [folded, text] of cellTexts(cell)) {
+			const facet = facets.get(folded)
 
-		const text = String(value)
-
-		const folded = foldText(text)
-
-		if (!texts.has(folded)) texts.set(folded, spellings.get(folded) ?? text)
+			if (facet) facet.count += count
+			else {
+				facets.set(folded, {
+					value: spellings.get(folded) ?? text,
+					count,
+					content: Array.isArray(cell) ? undefined : content,
+				})
+			}
+		}
 	}
 
 	const collator = naturalCollator(locale)
 
 	return {
-		values: [...texts.values()].sort((a, b) => compareSmart(a, b, collator)),
-		span: facetSpan(all),
+		values: [...facets.values()].sort((a, b) => compareSmart(a.value, b.value, collator)),
+		span: facetSpan(cells.keys()),
 	}
 }
 
@@ -238,7 +271,7 @@ export function withColumnQuery(
  * @param filterable - The ids of the columns that filter.
  * @param manual - Whether the consumer filters. A manual grid holds only the
  *   server page, so its columns have no facets.
- * @param facetValues - The distinct cell values that the facets of a column
+ * @param facetCells - The distinct cell values that the facets of a column
  *   read, which the grid collects itself (see `useFacetSource`).
  * @param locale - The locale that the facet values collate in.
  * @internal
@@ -247,16 +280,16 @@ export function columnFilterActions(
 	write: (update: (prev: GridColumnFilterState[]) => GridColumnFilterState[]) => void,
 	filterable: ReadonlySet<string>,
 	manual: boolean,
-	facetValues: (id: string) => Iterable<unknown>,
+	facetCells: (id: string) => ReadonlyMap<unknown, CellTally>,
 	locale?: string,
 ): GridColumnFilterActions {
 	return {
 		setQuery: (id, query) => write((prev) => withColumnQuery(prev, String(id), query, filterable)),
 		clear: () => write(() => []),
 		facets: (id, applied) => {
-			if (manual) return NO_FACETS
+			if (manual) return null
 
-			return toColumnFacets(facetValues(String(id)), locale, queryTexts(applied))
+			return toColumnFacets(facetCells(String(id)), locale, queryTexts(applied))
 		},
 	}
 }
@@ -278,20 +311,20 @@ export function facetSource<T>(
 	columns: readonly GridColumn<T>[],
 	columnTests: ColumnTests<T>,
 	query: string,
-): (id: string) => Set<unknown> {
+): (id: string) => ReadonlyMap<unknown, CellTally> {
 	const byId = new Map(columns.map((col) => [String(col.id), col] as const))
 
-	const cache = new Map<string, Set<unknown>>()
+	const cache = new Map<string, ReadonlyMap<unknown, CellTally>>()
 
 	// Compiled on the first read. A source that no sheet reads, such as each
 	// source of a manual search, builds no haystack.
 	let search: RowTest<T> | null | undefined
 
 	return (id) => {
-		let values = cache.get(id)
+		let cells = cache.get(id)
 
-		if (!values) {
-			const read = byId.get(id)?.value
+		if (!cells) {
+			const column = byId.get(id)
 
 			const tests = [...columnTests].flatMap(([other, test]) => (other === id ? [] : [test]))
 
@@ -299,12 +332,12 @@ export function facetSource<T>(
 
 			if (search) tests.push(search)
 
-			values = read ? uniqueValues(rows, read, tests) : new Set()
+			cells = column?.value ? tallyValues(rows, column.value, tests, column.cell) : new Map()
 
-			cache.set(id, values)
+			cache.set(id, cells)
 		}
 
-		return values
+		return cells
 	}
 }
 

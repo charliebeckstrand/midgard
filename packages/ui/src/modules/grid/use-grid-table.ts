@@ -24,6 +24,7 @@ import {
 	columnWidths,
 	resizeBounds,
 } from './engine/grid-column/width'
+import type { CellTally } from './engine/grid-filter/filter'
 import { compileColumnFilters } from './engine/grid-filter/filter'
 import { applyRowKeyOrder } from './engine/grid-group/row-manager'
 import type { GridGroup, GridLeaf, GroupExpansion } from './engine/grid-group/tree'
@@ -468,10 +469,10 @@ function useFilterView<T>(args: {
 	columns: GridColumn<T>[]
 	applied: GridColumnFilterState[]
 	affordance: GridColumnFilter['affordance'] | undefined
-	/** The facet values of each column (see {@link useFacetSource}). */
-	facetValues: (id: string) => Iterable<unknown>
+	/** The faceted cells of each column (see {@link useFacetSource}). */
+	facetCells: (id: string) => ReadonlyMap<unknown, CellTally>
 }): GridColumnFilter | null {
-	const { write, enabled, manual, columns, applied, facetValues } = args
+	const { write, enabled, manual, columns, applied, facetCells } = args
 
 	const affordance = args.affordance ?? 'header'
 
@@ -484,8 +485,8 @@ function useFilterView<T>(args: {
 	const { locale } = useLocale()
 
 	const actions = useMemo(
-		() => columnFilterActions(write, filterableIds(columns), manual, facetValues, locale),
-		[write, columns, manual, facetValues, locale],
+		() => columnFilterActions(write, filterableIds(columns), manual, facetCells, locale),
+		[write, columns, manual, facetCells, locale],
 	)
 
 	return useMemo(
@@ -963,7 +964,7 @@ export function useGridTable<T>({
 		[globalConfigured, resolvedGlobalFilter, globalFilterConfig, setGlobalFilter],
 	)
 
-	const facetValues = useFacetSource({ rows, columns, columnTests, query: searchQuery })
+	const facetCells = useFacetSource({ rows, columns, columnTests, query: searchQuery })
 
 	const filters = useFilterView({
 		write: writeColumnFilters,
@@ -972,7 +973,7 @@ export function useGridTable<T>({
 		columns,
 		applied: resolvedColumnFilters,
 		affordance: columnFiltersConfig?.affordance,
-		facetValues,
+		facetCells,
 	})
 
 	const pinning = useGridPinningView({

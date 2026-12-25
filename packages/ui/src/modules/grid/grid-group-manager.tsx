@@ -59,10 +59,10 @@ import {
 	isGroupDragId,
 	zoneDropId,
 } from './engine/grid-zone/map'
+import { GridCheckboxRow } from './grid-checkbox-row'
 import { GridColumnPinControl } from './grid-column-pin-control'
 import type { PinColumn } from './grid-context-menu-utilities'
 import type { GridColumnGroup } from './grid-group-types'
-import { GridManagerCheckboxRow } from './grid-manager-checkbox-row'
 import { GridManagerColorMenu } from './grid-manager-color-menu'
 import { GridManagerGrip, GridManagerOverlayGrip } from './grid-manager-grip'
 import { managerMoveItems } from './grid-manager-moves'
@@ -879,9 +879,9 @@ const GridGroupManagerColumnRow = memo(function GridGroupManagerColumnRow({
 				/>
 			)}
 
-			<GridManagerCheckboxRow
+			<GridCheckboxRow
 				className={k().manager.row.control}
-				columnTitle={item.title}
+				label={item.title}
 				checked={isColumnShown(item, hidden)}
 				// Held disabled through a drag so it stays put (visible, not toggled)
 				// rather than hiding the row and snapping on drop.
@@ -965,9 +965,9 @@ function GridGroupManagerColumnRowOverlay({
 			{/* The pointer rides the overlay, so its grip shows the held hand. */}
 			<GridManagerOverlayGrip />
 
-			<GridManagerCheckboxRow
+			<GridCheckboxRow
 				className={k().manager.row.control}
-				columnTitle={item.title}
+				label={item.title}
 				checked={checked}
 				disabled
 				aria-label={intl.formatMessage(gridMessages.showColumn, { column: label })}

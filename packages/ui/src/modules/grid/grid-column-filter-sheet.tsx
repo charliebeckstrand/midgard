@@ -1,6 +1,7 @@
 'use client'
 
 import type { SubmitEvent } from 'react'
+import { useMemo } from 'react'
 import { Button } from '../../components/button'
 import { Sheet, SheetBody, SheetFooter, SheetPanel, SheetTitle } from '../../components/sheet'
 import { keepFocusOnClosePress } from '../../primitives/focus/focus-press'
@@ -8,7 +9,9 @@ import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { QueryBuilder } from '../query'
 import type { QueryField, QueryGroup } from '../query/engine/types'
+import type { GridFilterChoice } from './engine/grid-filter/choices'
 import { gridMessages } from './engine/grid-messages'
+import { GridColumnFilterChecklist } from './grid-column-filter-checklist'
 import { GridOverlayDensity } from './grid-region'
 
 /** Props for {@link GridColumnFilterSheet}. @internal */
@@ -18,17 +21,20 @@ type GridColumnFilterSheetProps = {
 	/** The column name, which the title and the dialog name quote. */
 	label: string
 	/** The one field of the column. */
-	fields: QueryField[]
+	field: QueryField
+	/** The values of a `select` column, which the sheet lists in place of the query builder. */
+	choices: readonly GridFilterChoice[] | null
 	/** The query that the sheet edits. Nothing reaches the grid until Apply. */
 	draft: QueryGroup
 	onDraftChange: (draft: QueryGroup) => void
-	/** Settles the draft onto the grid. Apply and Enter in a rule input call it. */
+	/** Settles the draft onto the grid. Apply and Enter in a control call it. */
 	onApply: () => void
 }
 
 /**
- * The sheet of {@link GridColumnFilterButton}: a single-field
- * {@link QueryBuilder} with Cancel and Apply. The button owns the draft and the
+ * The sheet of {@link GridColumnFilterButton}: a
+ * {@link GridColumnFilterChecklist} for a `select` column, else a single-field
+ * {@link QueryBuilder}, with Cancel and Apply. The button owns the draft and the
  * open state.
  *
  * It is a module of its own because the query builder carries the date picker
@@ -41,12 +47,15 @@ export function GridColumnFilterSheet({
 	open,
 	onOpenChange,
 	label,
-	fields,
+	field,
+	choices,
 	draft,
 	onDraftChange,
 	onApply,
 }: GridColumnFilterSheetProps) {
 	const intl = useIntl()
+
+	const fields = useMemo(() => [field], [field])
 
 	// The sheet body + footer form a `<form>`, so Enter in any rule input settles
 	// the draft: the same commit as the Apply submit button. preventDefault stops
@@ -79,14 +88,24 @@ export function GridColumnFilterSheet({
 						<SheetTitle>{title}</SheetTitle>
 
 						<SheetBody>
-							<QueryBuilder
-								fields={fields}
-								fieldSelector={false}
-								allowGroups={false}
-								requireRule
-								value={draft}
-								onValueChange={onDraftChange}
-							/>
+							{choices ? (
+								<GridColumnFilterChecklist
+									label={label}
+									field={field}
+									choices={choices}
+									draft={draft}
+									onDraftChange={onDraftChange}
+								/>
+							) : (
+								<QueryBuilder
+									fields={fields}
+									fieldSelector={false}
+									allowGroups={false}
+									requireRule
+									value={draft}
+									onValueChange={onDraftChange}
+								/>
+							)}
 						</SheetBody>
 
 						<SheetFooter>

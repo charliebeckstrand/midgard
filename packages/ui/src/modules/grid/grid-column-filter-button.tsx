@@ -23,6 +23,8 @@ import { isQueryActive } from '../query/engine/query-active'
 import { createGroup, createRule } from '../query/engine/query-node'
 import type { QueryField, QueryFieldType, QueryGroup } from '../query/engine/types'
 import { columnLabel } from './engine/grid-column/label'
+import type { GridFilterChoice } from './engine/grid-filter/choices'
+import { choicesQuery, filterChoices } from './engine/grid-filter/choices'
 import { gridMessages } from './engine/grid-messages'
 import type { GridColumnFacets, GridColumnFilter } from './engine/grid-table/filter-view'
 import { GridOverlayDensity } from './grid-region'
@@ -51,28 +53,27 @@ function filterOptions(column: FilterColumn): GridColumnFilterOptions & { type: 
 	return resolveOption(column.filterable, FILTER_DEFAULTS) ?? FILTER_DEFAULTS
 }
 
-/** Whether the column's sheet offers facets: a `select` without explicit options, or a `number`. @internal */
+/**
+ * Whether the sheet of the column reads facets: a `select` lists the values with
+ * their row counts, and a `number` clamps to their span.
+ *
+ * @internal
+ */
 function takesFacets(column: FilterColumn): boolean {
-	const { type, options } = filterOptions(column)
+	const { type } = filterOptions(column)
 
-	return (type === 'select' && !options) || type === 'number'
+	return type === 'select' || type === 'number'
 }
 
 /**
- * The single query field that the sheet of a column edits. The options of a
- * `select` field are the explicit {@link GridColumnFilterOptions.options} of
- * the column, else the faceted values of the data of the column, else none. The
- * `span` of a `number` field is the faceted `[min, max]` of the data of the
- * column, and its `between` editor clamps to it.
+ * The single query field that the sheet of a column edits. The `span` of a
+ * `number` field is the faceted `[min, max]` of the data of the column, and its
+ * `between` editor clamps to it.
  *
  * @internal
  */
 function sheetField(column: FilterColumn, facets: GridColumnFacets | null): QueryField {
-	const { type, options: declared } = filterOptions(column)
-
-	const options =
-		declared ??
-		(type === 'select' ? facets?.values.map((value) => ({ label: value, value })) : undefined)
+	const { type } = filterOptions(column)
 
 	const span = type === 'number' ? facets?.span : undefined
 
@@ -80,13 +81,19 @@ function sheetField(column: FilterColumn, facets: GridColumnFacets | null): Quer
 		name: String(column.id),
 		label: columnLabel(column),
 		type,
-		...(options ? { options } : {}),
 		...(span ? { span } : {}),
 	}
 }
 
-/** The query a sheet opens on with no applied query: one new rule of the field, `contains` for text. @internal */
+/**
+ * The query a sheet opens on with no applied query: one new rule of the field,
+ * `contains` for text. The checklist of a `select` opens with no value checked.
+ *
+ * @internal
+ */
 function seedQuery(field: QueryField): QueryGroup {
+	if (field.type === 'select') return choicesQuery(field, [])
+
 	const rule = createRule(field)
 
 	return createGroup('and', [field.type === 'text' ? { ...rule, operator: 'contains' } : rule])
@@ -154,8 +161,9 @@ type GridColumnFilterButtonProps = {
 
 /**
  * Filter affordance for a filterable column header: an icon button opening a
- * right-side sheet ({@link GridColumnFilterSheet}) that hosts a single-field
- * query builder. The sheet loads on the first open. There
+ * right-side sheet ({@link GridColumnFilterSheet}). The sheet loads on the first
+ * open. A `select` column gets a checklist of its values. Each other column gets
+ * a single-field query builder. There
  * is no field selector and no nested groups, just operator + value rules joined
  * by AND/OR.
  *
@@ -188,7 +196,9 @@ export function GridColumnFilterButton({
 
 	const field = useMemo(() => sheetField(column, facets), [column, facets])
 
-	const fields = useMemo(() => [field], [field])
+	// The values that the checklist of a `select` offers, or `null` for the query
+	// builder. Read on each open with the facets, for the same reason.
+	const [choices, setChoices] = useState<GridFilterChoice[] | null>(null)
 
 	const [open, setOpen] = useState(false)
 
@@ -207,7 +217,11 @@ export function GridColumnFilterButton({
 	function openSheet() {
 		const next = takesFacets(column) ? filter.facets(column.id, query) : null
 
+		const { type, options } = filterOptions(column)
+
 		setFacets(next)
+
+		setChoices(type === 'select' ? filterChoices(options, next, query) : null)
 
 		setDraft(query ?? seedQuery(sheetField(column, next)))
 
@@ -366,14 +380,15 @@ export function GridColumnFilterButton({
 
 			{/* The sheet suspends on its first open, while its code loads. The
 			    boundary keeps that wait here. The sheet then mounts open, and its
-			    focus moves into the query builder as on every later open. */}
+			    focus moves into the sheet as on every later open. */}
 			{sheetMounted ? (
 				<Suspense fallback={null}>
 					<GridColumnFilterSheet
 						open={open}
 						onOpenChange={handleOpenChange}
 						label={label}
-						fields={fields}
+						field={field}
+						choices={choices}
 						draft={draft}
 						onDraftChange={setDraft}
 						onApply={apply}

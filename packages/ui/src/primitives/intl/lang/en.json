@@ -1091,6 +1091,10 @@
 		"defaultMessage": "Filter {column}",
 		"description": "The name of the header button that opens the filter of a grid column."
 	},
+	"ui.grid.findValue": {
+		"defaultMessage": "Find a value",
+		"description": "The hint text and the name of the field that searches the values of a grid column in its filter."
+	},
 	"ui.grid.forRow": {
 		"defaultMessage": "{cells} for {row}",
 		"description": "Adds the row to a save announcement of the grid, such as \"Name updated for Alice\"."
@@ -1506,6 +1510,10 @@
 	"ui.grid.unpinned": {
 		"defaultMessage": "Unpinned {column}",
 		"description": "Spoken when the reader unpins a column of the grid."
+	},
+	"ui.grid.valuesSelected": {
+		"defaultMessage": "{selected, number} of {total, number} selected",
+		"description": "How many values of a grid column its filter selects, above the list of the values."
 	},
 	"ui.grid.width": {
 		"defaultMessage": "Width",
