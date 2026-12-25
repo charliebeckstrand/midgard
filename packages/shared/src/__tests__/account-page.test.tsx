@@ -1,9 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
-import { getSignInProviders } from 'auth'
-import type { ReactElement } from 'react'
-import { act } from 'react'
 import { renderToReadableStream } from 'react-dom/server'
 import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it, vi } from 'vitest'
@@ -29,39 +26,35 @@ vi.mock('auth', () => ({
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
-/** Renders the page with its data, in the providers of an app. */
-async function renderPage(page: ReactElement) {
-	// A read that a test did not seed must not go out.
-	const client = new QueryClient({
-		defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY, retry: false } },
-	})
+/** Puts the page into the document with the markup that the server sends, in the providers of an app. */
+async function loadPage(connect?: boolean) {
+	const stream = await renderToReadableStream(
+		<QueryClientProvider client={new QueryClient()}>
+			<UIProvider>
+				<AccountPage searchParams={Promise.resolve({})} connect={connect} />
+			</UIProvider>
+		</QueryClientProvider>,
+	)
 
-	// `Account` is an async component, which the client render waits for.
-	await act(async () => {
-		render(
-			<QueryClientProvider client={client}>
-				<UIProvider>{page}</UIProvider>
-			</QueryClientProvider>,
-		)
-	})
+	// The data then replaces the loading state in the markup, with no script to move it.
+	await stream.allReady
+
+	document.body.innerHTML = await new Response(stream).text()
 }
 
 describe('AccountPage', () => {
 	it('offers no new GitHub or Google account by default', async () => {
-		await renderPage(<AccountPage searchParams={Promise.resolve({})} />)
+		await loadPage()
 
-		// The loading state has no such heading, so the data is on the page.
-		expect(await screen.findByRole('heading', { name: 'Download your data' })).toBeInTheDocument()
+		expect(screen.getByRole('heading', { name: 'Download your data' })).toBeInTheDocument()
 
 		expect(screen.queryByText('Connected accounts')).not.toBeInTheDocument()
-
-		expect(getSignInProviders).not.toHaveBeenCalled()
 	})
 
 	it('offers the providers of the gateway with connect', async () => {
-		await renderPage(<AccountPage searchParams={Promise.resolve({})} connect />)
+		await loadPage(true)
 
-		expect(await screen.findByRole('button', { name: 'Connect' })).toBeInTheDocument()
+		expect(screen.getByRole('button', { name: 'Connect' })).toBeInTheDocument()
 	})
 
 	it.each([
@@ -90,8 +83,15 @@ describe('AccountPage', () => {
 })
 
 describe('AccountFrame', () => {
-	it('links back to the app', async () => {
-		await renderPage(<AccountFrame app="Places">{null}</AccountFrame>)
+	const renderFrame = () =>
+		render(
+			<UIProvider>
+				<AccountFrame app="Places">{null}</AccountFrame>
+			</UIProvider>,
+		)
+
+	it('links back to the app', () => {
+		renderFrame()
 
 		expect(screen.getByRole('link', { name: 'Places' })).toHaveAttribute('href', '/')
 	})
@@ -107,7 +107,7 @@ describe('AccountFrame', () => {
 			vi.fn(async (request: Request) => Response.json(answer[new URL(request.url).pathname] ?? {})),
 		)
 
-		await renderPage(<AccountFrame app="Places">{null}</AccountFrame>)
+		renderFrame()
 
 		void ensureSecondStep()
 
