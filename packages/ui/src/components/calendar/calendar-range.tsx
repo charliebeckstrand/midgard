@@ -418,8 +418,7 @@ export function CalendarRangeInternal({
 				color: isInnerRange || isEdge ? 'blue' : undefined,
 				className: cn(
 					k({ inner: isInnerRange, start: isStartEdge, end: isEndEdge }).day.range,
-					// An end that can move takes the drag of a finger, and shows the grab cursor.
-					!locked && !picking && isEdge && 'cursor-grab touch-none',
+					!locked && !picking && isEdge && k().day.grab,
 				),
 				...hoverHandlers(onHover, date),
 			}

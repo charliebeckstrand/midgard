@@ -72,6 +72,8 @@ const PRESS_ELEMENTS: Record<string, string[]> = {
 
 /** A press whose element does not hold the page, with the reason. */
 const HOLD_EXEMPT: Record<string, string> = {
+	'components/calendar/use-calendar-range-drag.ts':
+		'An end of a range moves along both axes, and its day takes `touch-none`.',
 	'components/signature-pad/use-signature-pad-drawing.ts':
 		'A signature is a stroke along both axes, and the canvas takes `touch-none`.',
 	'components/lightbox/use-lightbox-track.ts':

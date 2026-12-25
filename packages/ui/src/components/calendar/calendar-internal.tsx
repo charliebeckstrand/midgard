@@ -435,20 +435,24 @@ export function CalendarInternal({
 			{second ? (
 				// One roving zone over the two listboxes.
 				<Box ref={gridRef} onKeyDown={handleGridKeyDown} className={k().pair}>
-					<CalendarGrid
-						{...grid}
-						days={shownDays}
-						firstDayColumn={firstDayColumn}
-						monthLabel={gridLabel}
-						listboxId={field.listboxId}
-					/>
-					<CalendarGrid
-						{...grid}
-						days={shown ? secondDays : NO_DAYS}
-						firstDayColumn={getFirstDayColumn(second.getFullYear(), second.getMonth(), localeTag)}
-						monthLabel={hydrated ? formatMonthName(second, localeTag) : ''}
-						dayIdPrefix={field.listboxId}
-					/>
+					<div className={k().month}>
+						<CalendarGrid
+							{...grid}
+							days={shownDays}
+							firstDayColumn={firstDayColumn}
+							monthLabel={gridLabel}
+							listboxId={field.listboxId}
+						/>
+					</div>
+					<div className={k().month}>
+						<CalendarGrid
+							{...grid}
+							days={shown ? secondDays : NO_DAYS}
+							firstDayColumn={getFirstDayColumn(second.getFullYear(), second.getMonth(), localeTag)}
+							monthLabel={hydrated ? formatMonthName(second, localeTag) : ''}
+							dayIdPrefix={field.listboxId}
+						/>
+					</div>
 				</Box>
 			) : (
 				<CalendarGrid

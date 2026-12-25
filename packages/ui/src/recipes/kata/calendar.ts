@@ -11,7 +11,7 @@
  */
 import { defineScale } from '../../core/density'
 import { defineKata, mode } from '../../core/recipe'
-import { dan, iro, kasane, kokkaku, narabi, sen } from '../kiso'
+import { dan, hannou, iro, kasane, kokkaku, narabi, sen } from '../kiso'
 
 const { hover, palette, text } = iro
 const { travel } = kasane
@@ -70,9 +70,6 @@ const days = [
 	touch.flush.y,
 ]
 
-/** The width of each month of a pair. */
-const pairWidth = ['*:density-w-[56,56,68,80,80]', 'pointer-coarse:*:density-w-[70,70,77,84,84]']
-
 const weekday = [
 	flex.row,
 	'justify-center',
@@ -92,7 +89,8 @@ export const k = defineKata(
 			// A calendar of two months: the header row spans the two, and each month
 			// keeps the width of a calendar.
 			wide: 'w-max!',
-			pair: ['flex gap-6', pairWidth],
+			pair: 'flex gap-6',
+			month: [dan.size.calendar.width, dan.size.calendar.touch],
 			header2: 'grid flex-1 grid-cols-2 items-center justify-items-center',
 			monthTitle: 'font-medium',
 			footer,
@@ -141,6 +139,8 @@ export const k = defineKata(
 					// takes the ink of the fill. Under forced colors, it keeps the
 					// `HighlightText` of the selected day.
 					label: ['relative z-1', 'not-forced-colors:data-marked:text-white'],
+					// An end of a range that a drag can move.
+					grab: hannou.grab.default,
 					// The ring of the active cell or control. Focus stays on the grid, so the
 					// ring is virtual. Under forced colors, the ring stays outside the day in
 					// `CanvasText`, so it does not take the outline of a day in a range.
