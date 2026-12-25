@@ -260,44 +260,41 @@ export function useFormResets(): number {
 	return useFormResetContext()
 }
 
-const [FormFailureContext, useFormFailureContext] = createContext<number>('FormFailure', {
-	default: 0,
-})
-
-/**
- * Returns how many submit attempts of the enclosing form have failed. A
- * refused submit fails. So does a handler that throws, or that returns or sets a
- * field issue or an issue of the whole form.
- *
- * @returns The failure count, or `0` outside a `Form`.
- * @remarks The count goes up for each failure, and a reset does not set it back.
- * A part that answers a failure, such as `FormError`, compares the count with
- * the count that it saw last.
- * @internal
- */
-export function useFormFailures(): number {
-	return useFormFailureContext()
+/** What `FormError` must know about the issues that it shows, beside the issues themselves. @internal */
+export type FormErrorNotice = {
+	/**
+	 * Whether a submit has failed, with no reset after it. A refused submit
+	 * fails. So does a handler that throws, or that returns or sets a field issue
+	 * or an issue of the whole form.
+	 */
+	failed: boolean
+	/**
+	 * How many times the form has written an issue that `FormError` shows. Such
+	 * an issue is about the whole form, or about a field with no control and no
+	 * `Message`. A refused submit, a returned issue, and a call of `setFormError`
+	 * or `setErrors` each write one. An issue of a field counts only after a
+	 * failed submit, with no reset after it. `FormError` keys its alert by the
+	 * count, so each write shows a new alert, which a screen reader speaks once.
+	 */
+	writes: number
 }
 
-const [FormErrorWritesContext, useFormErrorWritesContext] = createContext<number>(
-	'FormErrorWrites',
-	{ default: 0 },
+// The notice of a provider with no submit. One object, so the context keeps its identity.
+const NO_NOTICE: FormErrorNotice = { failed: false, writes: 0 }
+
+const [FormErrorNoticeContext, useFormErrorNoticeContext] = createContext<FormErrorNotice>(
+	'FormErrorNotice',
+	{ default: NO_NOTICE },
 )
 
 /**
- * Returns how many times the enclosing form has written an issue that
- * `FormError` shows. Such an issue is about the whole form, or about a field with
- * no control and no `Message`. A refused submit, a returned issue, and a call of
- * `setFormError` or `setErrors` each write one. An issue of a field that is
- * returned or set counts only after a failed submit, with no reset after it.
+ * Returns the {@link FormErrorNotice} of the enclosing form. Outside a `Form`,
+ * no submit has failed and the form has written no issue.
  *
- * @returns The write count, or `0` outside a `Form`.
- * @remarks `FormError` keys its alert by the count, so each write shows a new
- * alert, which a screen reader speaks once.
  * @internal
  */
-export function useFormErrorWrites(): number {
-	return useFormErrorWritesContext()
+export function useFormErrorNotice(): FormErrorNotice {
+	return useFormErrorNoticeContext()
 }
 
 const [FormFieldTargetsContext, useFormFieldTargetsContext] = createContext<
@@ -326,8 +323,7 @@ export function FormProvider({
 	store,
 	actions,
 	resets,
-	failures = 0,
-	formErrorWrites = 0,
+	notice = NO_NOTICE,
 	submitting = false,
 	targets,
 	children,
@@ -335,10 +331,8 @@ export function FormProvider({
 	store: FormStore
 	actions: FormActions
 	resets: number
-	/** How many submit attempts have failed. A provider with no submit leaves it at `0`. */
-	failures?: number
-	/** How many times the form has written an issue that `FormError` shows. A provider with no submit leaves it at `0`. */
-	formErrorWrites?: number
+	/** What `FormError` must know about its issues. A provider with no submit leaves it out. */
+	notice?: FormErrorNotice
 	/**
 	 * Whether a submit of this form runs. It sets the submit lock of
 	 * {@link useControlLock} for the parts of this form only, so the submit
@@ -354,13 +348,11 @@ export function FormProvider({
 		<FormActionsContext value={actions}>
 			<FormStoreContext value={store}>
 				<FormResetContext value={resets}>
-					<FormFailureContext value={failures}>
-						<FormErrorWritesContext value={formErrorWrites}>
-							<ControlSubmitLock submitting={submitting}>
-								<FormFieldTargetsContext value={targets}>{children}</FormFieldTargetsContext>
-							</ControlSubmitLock>
-						</FormErrorWritesContext>
-					</FormFailureContext>
+					<FormErrorNoticeContext value={notice}>
+						<ControlSubmitLock submitting={submitting}>
+							<FormFieldTargetsContext value={targets}>{children}</FormFieldTargetsContext>
+						</ControlSubmitLock>
+					</FormErrorNoticeContext>
 				</FormResetContext>
 			</FormStoreContext>
 		</FormActionsContext>

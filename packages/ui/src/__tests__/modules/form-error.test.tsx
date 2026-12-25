@@ -1,6 +1,6 @@
 import { act } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Field, Label, Message } from '../../components/fieldset'
 import { FileUploadInput } from '../../components/file-upload'
@@ -618,6 +618,32 @@ describe('FormError with an issue of a field that is not on the page', () => {
 			'Not saved.',
 			'The invite expired.',
 		])
+	})
+
+	it('shows the issue when it mounts after the submit failed', async () => {
+		function Late() {
+			const [open, setOpen] = useState(false)
+
+			return open ? (
+				<FormError />
+			) : (
+				<button type="button" onClick={() => setOpen(true)}>
+					Open
+				</button>
+			)
+		}
+
+		const { container } = renderUI(
+			<Form defaultValues={{ token: '' }} onSubmit={() => refusal}>
+				<Late />
+			</Form>,
+		)
+
+		await submit(container)
+
+		fireEvent.click(screen.getByRole('button'))
+
+		expect(alert()).toHaveTextContent('The invite expired.')
 	})
 
 	it('shows no issue of a hidden field before a submit fails', () => {

@@ -295,16 +295,7 @@ export function Form<T extends Record<string, unknown>, O = never>({
 	// them, and a refused submit focuses the first invalid control by them.
 	const [targets] = useState(createFormFieldTargets)
 
-	const {
-		formState,
-		store,
-		actions,
-		handleSubmit,
-		handleReset,
-		resets,
-		failures,
-		formErrorWrites,
-	} = useFormReducer({
+	const { formState, store, actions, handleSubmit, handleReset, resets, notice } = useFormReducer({
 		defaultValues,
 		values,
 		validate,
@@ -329,8 +320,7 @@ export function Form<T extends Record<string, unknown>, O = never>({
 			store={store}
 			actions={actions}
 			resets={resets}
-			failures={failures}
-			formErrorWrites={formErrorWrites}
+			notice={notice}
 			submitting={formState.submitting}
 			targets={targets}
 		>

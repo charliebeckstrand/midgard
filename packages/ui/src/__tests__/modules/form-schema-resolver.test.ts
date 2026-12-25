@@ -136,8 +136,7 @@ describe('schemaResolver', () => {
 		const validators = schemaResolver(schema, defaults)
 
 		const { errors } = validateFields(
-			validators,
-			undefined,
+			{ validate: validators, questions: undefined },
 			{},
 			defaults,
 			Object.keys(validators),

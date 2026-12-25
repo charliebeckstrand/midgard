@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import {
-	extractFieldErrors,
 	hasFieldIssues,
 	invalidFields,
 	isRefused,
+	readSubmitResult,
 	settleSubmit,
 	toError,
 	validateSubmit,
@@ -22,7 +22,9 @@ const validators: Validators<Values> = {
 
 describe('validateSubmit', () => {
 	it('runs each rule, and marks each field touched', () => {
-		expect(validateSubmit(validators, undefined, {}, { name: '', age: 20 })).toEqual({
+		expect(
+			validateSubmit({ validate: validators, questions: undefined }, {}, { name: '', age: 20 }),
+		).toEqual({
 			touched: { name: true, age: true },
 			errors: { name: ['Enter a name.'], age: undefined },
 			formError: null,
@@ -31,7 +33,9 @@ describe('validateSubmit', () => {
 	})
 
 	it('gives no issue for a form with no rules', () => {
-		expect(validateSubmit(undefined, undefined, {}, { name: '', age: 0 })).toEqual({
+		expect(
+			validateSubmit({ validate: undefined, questions: undefined }, {}, { name: '', age: 0 }),
+		).toEqual({
 			touched: { name: true, age: true },
 			errors: {},
 			formError: null,
@@ -44,9 +48,8 @@ describe('validateSubmit', () => {
 
 		const name: FieldCheck = { about: 'ada', ask, wait: 300, result: { issues: ['Taken.'] } }
 
-		const { errors, checks } = validateSubmit<Values, never>(
-			undefined,
-			{ name: { ask }, age: { ask, debounce: 300 } },
+		const { errors, checks } = validateSubmit<Values>(
+			{ validate: undefined, questions: { name: { ask }, age: { ask, debounce: 300 } } },
 			{ name },
 			{ name: 'ada', age: 30 },
 		)
@@ -61,9 +64,11 @@ describe('validateSubmit', () => {
 	it('runs the rule and the question of each field in a row, and marks each field touched', () => {
 		type Trip = { stops: { place: string; day?: number; note?: string }[] }
 
-		const { touched, errors, checks } = validateSubmit<Trip, never>(
-			{ stops: { row: { day: (day) => (day ? undefined : 'Enter a day.') } } },
-			{ stops: { row: { place: { ask: async () => undefined } } } },
+		const { touched, errors, checks } = validateSubmit<Trip>(
+			{
+				validate: { stops: { row: { day: (day) => (day ? undefined : 'Enter a day.') } } },
+				questions: { stops: { row: { place: { ask: async () => undefined } } } },
+			},
 			{},
 			{ stops: [{ place: 'a', note: '' }] },
 		)
@@ -87,7 +92,7 @@ describe('validateSubmit', () => {
 
 		const values = { name: '', age: 30 }
 
-		const { formError } = validateSubmit(validate, undefined, {}, values)
+		const { formError } = validateSubmit({ validate, questions: undefined }, {}, values)
 
 		expect(formError).toBe('Accept the terms.')
 
@@ -115,20 +120,38 @@ describe('invalidFields', () => {
 	})
 })
 
-describe('extractFieldErrors', () => {
-	it('reads the fieldErrors of a result', () => {
-		expect(extractFieldErrors({ fieldErrors: { name: 'Taken.' } })).toEqual({ name: 'Taken.' })
+describe('readSubmitResult', () => {
+	const none = { fieldErrors: {}, formError: false }
+
+	it('reads the issues of a result', () => {
+		const raw = { fieldErrors: { name: 'Taken.' }, formError: 'Busy.' }
+
+		expect(readSubmitResult(raw, none)).toEqual({ ...raw, failed: true, saved: false })
 	})
 
 	it.each([
 		['undefined', undefined],
 		['null', null],
 		['a string', 'done'],
-		['an object with no fieldErrors', { ok: true }],
-		['a null fieldErrors', { fieldErrors: null }],
-		['a string fieldErrors', { fieldErrors: 'Taken.' }],
-	])('gives undefined for %s', (_label, raw) => {
-		expect(extractFieldErrors(raw)).toBeUndefined()
+		['an object with no issues', { ok: true }],
+		['null issues', { fieldErrors: null, formError: null }],
+		['a string in place of the field issues', { fieldErrors: 'Taken.' }],
+		['an empty issue of the whole form', { formError: '' }],
+	])('counts %s as a save', (_label, raw) => {
+		expect(readSubmitResult(raw, none)).toEqual({
+			fieldErrors: undefined,
+			formError: null,
+			failed: false,
+			saved: true,
+		})
+	})
+
+	it('fails for a list in place of the field issues', () => {
+		expect(readSubmitResult({ fieldErrors: ['Taken.'] }, none)).toMatchObject({ failed: true })
+	})
+
+	it('counts neither a failure nor a save for a result that did not save', () => {
+		expect(readSubmitResult({ saved: false }, none)).toMatchObject({ failed: false, saved: false })
 	})
 })
 

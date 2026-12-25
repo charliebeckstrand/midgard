@@ -15,6 +15,7 @@ import { announce } from '../../core/announcer'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type {
 	FormActions,
+	FormErrorNotice,
 	FormRowChange,
 	FormStateValue,
 	FormStore,
@@ -29,7 +30,7 @@ import { formReducer } from './engine/form-reducer'
 import { seedRows } from './engine/form-rows'
 import { invalidFields, mergeRefusals } from './engine/form-submission'
 import { normalizeErrors } from './engine/form-validate'
-import type { Errors, FieldCheck, FormAction, FormState, RequiredFields } from './engine/types'
+import type { Errors, FieldCheck, FormAction, FormRules, FormState } from './engine/types'
 import type { FormProps } from './form'
 import { useFormChecks } from './use-form-checks'
 import { useFormStore } from './use-form-store'
@@ -66,10 +67,7 @@ type FormReducerResult = {
 	handleReset: (event: SyntheticEvent<HTMLFormElement>) => void
 	/** How many times the form has reset. */
 	resets: number
-	/** How many submit attempts have failed. */
-	failures: number
-	/** How many times the form has written an issue that `FormError` shows. */
-	formErrorWrites: number
+	notice: FormErrorNotice
 }
 
 // The refusals of a form with no registry. One object, so the snapshot keeps its identity.
@@ -201,37 +199,19 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	// reset that leaves a value as it was does not change the field slice.
 	const [resets, setResets] = useState(0)
 
-	// A ref, not an effect event: the reducer runs the validators during render,
-	// and an effect event throws when render calls it. Synced before paint, and
-	// only the dispatching handlers read it.
-	const validateRef = useRef(validate)
-
-	const questionsRef = useRef(questions)
-
-	useLayoutEffect(() => {
-		validateRef.current = validate
-
-		questionsRef.current = questions
-	}, [validate, questions])
-
-	// Reads the registry at the call, so a submit right after a commit sees the
-	// controls of that commit.
-	const readRequired = useStableEvent(
-		(): RequiredFields => ({
-			fields: targets?.getRequired() ?? NO_REQUIRED,
-			issue: requiredMessage,
+	// Reads the props and the registry at the call, so a write or a submit right
+	// after a commit sees the rules and the controls of that commit.
+	const readRules = useStableEvent(
+		(): FormRules<T> => ({
+			validate,
+			questions,
+			required: { fields: targets?.getRequired() ?? NO_REQUIRED, issue: requiredMessage },
+			validateOn,
 		}),
 	)
 
 	useRequiredChanges(targets, (names) =>
-		dispatch({
-			type: 'check-required',
-			names,
-			validate: validateRef.current,
-			questions: questionsRef.current,
-			required: readRequired(),
-			validateOn,
-		}),
+		dispatch({ type: 'check-required', names, ...readRules() }),
 	)
 
 	// A stable event, so `reset` and `actions` keep one identity when the
@@ -344,17 +324,9 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 
 	const setValue = useCallback(
 		(name: string, value: unknown) => {
-			dispatch({
-				type: 'set-value',
-				name,
-				value,
-				validate: validateRef.current,
-				questions: questionsRef.current,
-				required: readRequired(),
-				validateOn,
-			})
+			dispatch({ type: 'set-value', name, value, ...readRules() })
 		},
-		[validateOn, readRequired],
+		[readRules],
 	)
 
 	// The touched marks that wait for the end of a press. A reset drops them.
@@ -365,17 +337,9 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			// The change gives the rows new names, and a waiting mark holds an old one.
 			for (const mark of waitingRef.current) mark()
 
-			dispatch({
-				type: 'change-rows',
-				list,
-				change,
-				validate: validateRef.current,
-				questions: questionsRef.current,
-				required: readRequired(),
-				validateOn,
-			})
+			dispatch({ type: 'change-rows', list, change, ...readRules() })
 		},
-		[validateOn, readRequired],
+		[readRules],
 	)
 
 	const setTouched = useCallback(
@@ -388,10 +352,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 				dispatch({
 					type: 'set-touched',
 					names: typeof names === 'string' ? [names] : names,
-					validate: validateRef.current,
-					questions: questionsRef.current,
-					required: readRequired(),
-					validateOn,
+					...readRules(),
 				})
 			}
 
@@ -400,17 +361,16 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			// The issue that the mark shows moves the page.
 			afterPress(mark)
 		},
-		[validateOn, readRequired],
+		[readRules],
 	)
 
-	// Counts each write of an issue that `FormError` shows: an issue of the whole
-	// form, or an issue of a field that the page does not show. `FormError` shows
-	// a new alert for each write, so a screen reader speaks each write once, also
-	// when the text does not change.
-	const [formErrorWrites, setFormErrorWrites] = useState(0)
+	// `FormError` shows the issue of a field that the page does not show only
+	// after a failed submit. It shows a new alert for each write of an issue that
+	// it shows, so a screen reader speaks each write once, also when the text does
+	// not change.
+	const [notice, setNotice] = useState<FormErrorNotice>({ failed: false, writes: 0 })
 
-	// Whether a submit has failed since the last reset, as `useFormFailed` tells it.
-	const failedRef = useRef(false)
+	const markFailed = useCallback(() => setNotice((last) => ({ ...last, failed: true })), [])
 
 	const countWrite = useCallback(
 		(errors: Errors, formError: string | null) => {
@@ -418,7 +378,11 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 				(name) => targets?.isShown(name) === false,
 			)
 
-			if (formError !== null || unplaced) setFormErrorWrites((count) => count + 1)
+			setNotice((last) =>
+				formError !== null || (last.failed && unplaced)
+					? { ...last, writes: last.writes + 1 }
+					: last,
+			)
 		},
 		[targets],
 	)
@@ -429,8 +393,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 
 			dispatch({ type: 'set-errors-external', errors })
 
-			// `FormError` shows the issue of a field only after a failed submit.
-			if (failedRef.current) countWrite(errors, null)
+			countWrite(errors, null)
 		},
 		[countWrite],
 	)
@@ -456,7 +419,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			// No `nextDefaults` resets to the defaults the reducer holds.
 			dispatch({ type: 'reset', defaults: nextDefaults as T | undefined })
 
-			failedRef.current = false
+			setNotice((last) => ({ ...last, failed: false }))
 
 			waitingRef.current.clear()
 
@@ -467,19 +430,17 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		[store, reportReset],
 	)
 
-	const { handleSubmit, supersede, failures } = useFormSubmission({
+	const { handleSubmit, supersede } = useFormSubmission<T, O>({
 		store,
 		dispatch,
-		validateRef,
-		questionsRef,
-		readRequired,
+		readRules,
 		checksRef,
 		askChecks,
 		setSubmitting,
 		setErrors,
 		setFormError,
 		countWrite,
-		failedRef,
+		markFailed,
 		resetForm,
 		onSubmit,
 		onSettled,
@@ -526,7 +487,6 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		handleSubmit,
 		handleReset,
 		resets,
-		failures,
-		formErrorWrites,
+		notice,
 	}
 }

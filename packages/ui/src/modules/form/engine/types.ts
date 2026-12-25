@@ -210,6 +210,22 @@ export type FormRow = {
 }
 
 /**
+ * What the form checks its fields with, as it stands at one action. The
+ * required fields change while the form is mounted, so each action reads them.
+ *
+ * @internal
+ */
+export type FieldRules<T> = {
+	validate: Validators<T> | undefined
+	/** The `checks` prop of `Form`. */
+	questions: FormChecks<T> | undefined
+	required?: RequiredFields
+}
+
+/** The {@link FieldRules} of an action that changes a field, and when they run. @internal */
+export type FormRules<T> = FieldRules<T> & { validateOn: ValidateOn }
+
+/**
  * The actions of the form reducer, told apart by their `type`. An action can:
  *
  * - write a value, change the rows of a list, or mark a field touched.
@@ -223,40 +239,24 @@ export type FormRow = {
  * @internal
  */
 export type FormAction<T> =
-	| {
+	| (FormRules<T> & {
 			type: 'set-value'
 			name: string
 			value: unknown
-			validate: Validators<T> | undefined
-			questions: FormChecks<T> | undefined
-			required?: RequiredFields
-			validateOn: ValidateOn
-	  }
-	| {
+	  })
+	| (FormRules<T> & {
 			type: 'change-rows'
 			list: string
 			change: FormRowChange
-			validate: Validators<T> | undefined
-			questions: FormChecks<T> | undefined
-			required?: RequiredFields
-			validateOn: ValidateOn
-	  }
-	| {
+	  })
+	| (FormRules<T> & {
 			type: 'set-touched'
 			names: readonly string[]
-			validate: Validators<T> | undefined
-			questions: FormChecks<T> | undefined
-			required?: RequiredFields
-			validateOn: ValidateOn
-	  }
-	| {
+	  })
+	| (FormRules<T> & {
 			type: 'check-required'
 			names: readonly string[]
-			validate: Validators<T> | undefined
-			questions: FormChecks<T> | undefined
-			required?: RequiredFields
-			validateOn: ValidateOn
-	  }
+	  })
 	| { type: 'set-errors-external'; errors: Errors }
 	| { type: 'set-form-error'; formError: string | null }
 	| { type: 'sync-values'; values: T; questions: FormChecks<T> | undefined }

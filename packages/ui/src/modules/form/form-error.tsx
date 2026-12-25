@@ -4,13 +4,12 @@ import type { ComponentProps, ReactNode } from 'react'
 import { Alert } from '../../components/alert'
 import {
 	useFormError,
-	useFormErrorWrites,
+	useFormErrorNotice,
 	useFormErrors,
 	useFormFieldTargets,
 	useFormMessages,
 } from '../../primitives/form/context'
 import { keyByOccurrence } from '../../utilities/key-by-occurrence'
-import { useFormFailed } from './use-form-failed'
 
 /** Props for {@link FormError}: the `title` of the alert, atop the native attributes of its `<div>`. */
 export type FormErrorProps = Omit<ComponentProps<'div'>, 'title' | 'color' | 'children'> & {
@@ -24,9 +23,7 @@ export type FormErrorProps = Omit<ComponentProps<'div'>, 'title' | 'color' | 'ch
  *
  * @internal
  */
-function useUnplacedIssues(): string[] {
-	const failed = useFormFailed()
-
+function useUnplacedIssues(failed: boolean): string[] {
 	const errors = useFormErrors()
 
 	const targets = useFormFieldTargets()
@@ -70,9 +67,9 @@ export function FormError({ title, ...props }: FormErrorProps) {
 	// region does not speak text that does not change. A new key for each write
 	// mounts a new alert, which the screen reader speaks. The failure of the
 	// attempt is not a write, so it does not speak the issue again.
-	const writes = useFormErrorWrites()
+	const { failed, writes } = useFormErrorNotice()
 
-	const unplaced = useUnplacedIssues()
+	const unplaced = useUnplacedIssues(failed)
 
 	const issues = formError === null ? unplaced : [formError, ...unplaced]
 
