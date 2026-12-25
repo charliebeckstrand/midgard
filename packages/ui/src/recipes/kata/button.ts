@@ -23,8 +23,14 @@ const bare = [
 	'forced-colors:data-active:outline-solid forced-colors:data-active:outline-1',
 ]
 
-/** The `inherit` entry of a variant that does not fill the button: the text around it, with a wash of that text on hover. */
-const inherit = 'text-inherit not-disabled:not-data-disabled:hover:bg-current/15'
+/**
+ * The `inherit` entry of a variant that does not fill the button: the text
+ * around it, with a wash of that text on hover. A surface whose text loses
+ * contrast on that wash sets its own wash in `--ui-inherit-wash`, as a solid
+ * Alert does.
+ */
+const inherit =
+	'text-inherit not-disabled:not-data-disabled:hover:bg-(--ui-inherit-wash,color-mix(in_oklab,currentColor_15%,transparent))'
 
 /** The colors of a flush button: those of a bare button, at rest and on hover. */
 const flush = [{ flush: { ...palette.bare, ...extended.bare } }, { flush: hover.bare }] as const

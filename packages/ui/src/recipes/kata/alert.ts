@@ -8,6 +8,29 @@ const { flex } = narabi
 const { forced, ring } = sen
 
 /**
+ * The hover of a button in a solid alert. A wash of white text brings the fill
+ * nearer to the text of the button (3.81:1 on green). A dark wash keeps 4.5:1 on
+ * each fill (WCAG 1.4.3).
+ */
+const wash = '[--ui-inherit-wash:color-mix(in_oklab,var(--color-black)_15%,transparent)]'
+
+/** The colors that a solid alert with white text gives its buttons: `focusInk` and `wash`. */
+const white = ['[--ui-alert-ink:var(--color-white)]', wash]
+
+/** The same colors on amber, whose text is dark. */
+const amber = ['[--ui-alert-ink:var(--color-amber-950)]', wash]
+
+/**
+ * The focus color of the buttons of a solid alert. The colors of the Focus
+ * setting are too near to the fills: blue on blue is 1:1. Thus with each setting,
+ * the ring takes the text color of the fill (WCAG 1.4.11). The color is on the
+ * slots of the buttons, not on the alert. The body can hold a part with a fill of
+ * its own, such as a white field, and a white ring does not show there. The other variants set no `--ui-alert-ink`, so
+ * their buttons keep the color of the Focus setting.
+ */
+const focusInk = '[--focus-ink:var(--ui-alert-ink)]'
+
+/**
  * Alert kata. The padding, the text, and the title take the step of the
  * nearest density scope, and Icon takes the same step. The close button is
  * centered on the height of the alert. At `md` the alert is `p-4` with
@@ -32,7 +55,13 @@ export const k = defineKata({
 	},
 	// The colors at rest, from the palette of iro. An alert takes no hover.
 	palette: definePalette({
-		solid: palette.solid,
+		solid: {
+			zinc: [palette.solid.zinc, ...white],
+			red: [palette.solid.red, ...white],
+			amber: [palette.solid.amber, ...amber],
+			green: [palette.solid.green, ...white],
+			blue: [palette.solid.blue, ...white],
+		},
 		soft: palette.soft,
 		outline: palette.outline,
 		plain: palette.plain,
@@ -54,8 +83,8 @@ export const k = defineKata({
 			columns: { true: ['grid grid-cols-[auto_minmax(0,1fr)]', dan.gap.x.sm], false: flex.col },
 		},
 		body: 'col-start-2',
-		actions: [flex.row, dan.gap.scale.xs, 'col-start-2'],
-		close: [flex.row, 'shrink-0 self-center'],
+		actions: [flex.row, dan.gap.scale.xs, 'col-start-2', focusInk],
+		close: [flex.row, 'shrink-0 self-center', focusInk],
 	},
 	defaults: { variant: 'soft', color: 'zinc', columns: false },
 })

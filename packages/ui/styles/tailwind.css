@@ -237,11 +237,13 @@
  * (`sen.focus`). `core/focus/base.ts` sets `--focus-600` and `--focus-500` on
  * the root element, from the Focus setting of the reader. With the `aurora`
  * setting, the `focus-hue` utility of that plugin gives a painter the two
- * aurora colors, which come first.
+ * aurora colors, which come before them. A box on a fill that hides these
+ * colors, such as the actions of a solid Alert, sets `--focus-ink`, which comes
+ * first.
  */
 @theme inline {
-	--color-focus-600: var(--focus-aurora-600, var(--focus-600));
-	--color-focus-500: var(--focus-aurora-500, var(--focus-500));
+	--color-focus-600: var(--focus-ink, var(--focus-aurora-600, var(--focus-600)));
+	--color-focus-500: var(--focus-ink, var(--focus-aurora-500, var(--focus-500)));
 }
 
 /*
