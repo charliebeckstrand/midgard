@@ -1,7 +1,10 @@
 import { renderHook } from '@testing-library/react'
 import { act } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { usePainted } from '../../hooks/use-painted'
+
+// The setup gives each jsdom suite an instant double, so the test loads the real hook.
+const { usePainted } =
+	await vi.importActual<typeof import('../../hooks/use-painted')>('../../hooks/use-painted')
 
 describe('usePainted', () => {
 	let callbacks: Map<number, () => void>

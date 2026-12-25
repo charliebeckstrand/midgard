@@ -58,8 +58,8 @@ export function motionFeatures(set: MotionFeatureSet): FeatureBundle | LazyFeatu
 
 /**
  * Loads the animation features when the browser is idle. A surface that opens
- * on the first press, such as a menu or a dialog, then finds them ready. Its
- * enter animation starts in its first frame. Safari has no
+ * on the first press, such as a menu or a dialog, then finds them ready, so
+ * its enter animation does not wait for the load. Safari has no
  * `requestIdleCallback`. There, the load starts after a timeout of 1 ms.
  *
  * @returns A function that cancels the load if it has not started.
