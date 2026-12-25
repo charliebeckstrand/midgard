@@ -83,6 +83,12 @@ Hooks export the option and return shapes consumers thread through their own pro
 | `useLayer` | Puts an open surface on the layer stack, so that stacked surfaces close one per Escape press or outside press, innermost first. |
 | `useScrollLock` | Locks body overflow while active; nested locks reference-counted, scrollbar gap compensated. |
 
+### Motion
+
+| Hook | Summary |
+|---|---|
+| `usePainted` | Gives a value one frame after the commit that changes it, when the browser has painted that commit. The panel of Dialog, Sheet, and Drawer starts its enter and its exit on it. |
+
 ### Interaction
 
 | Hook | Summary |

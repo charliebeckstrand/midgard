@@ -12,6 +12,7 @@ import { useA11yScope } from '../../hooks/a11y/use-a11y-scope'
 import { useAriaIds } from '../../hooks/use-aria-ids'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { useOpenComplete } from '../../hooks/use-open-complete'
+import { usePainted } from '../../hooks/use-painted'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import type { DelayedFocus } from '../focus/focus-delay'
 import { delayFocus } from '../focus/focus-delay'
@@ -86,9 +87,27 @@ function splitRoot<T extends object>(props: T): { root: Record<string, unknown>;
  * the move of an overlay that was open in the server render into its portal.
  * It is in its place at the mount, so it calls `onRest` then. The call waits for hydration, because the
  * move remounts the panel.
+ *
+ * The enter and the exit each start one frame after the commit that asks for
+ * them (`usePainted`). Motion sets the start time of an animation in script. The
+ * first frame after an open mounts and paints the panel, and the first frame
+ * after a close can render the page. Thus an animation that starts in the commit
+ * is almost done when that frame shows, and the reader sees a jump. The panel
+ * waits at the start of its motion for that frame.
  */
-function PanelPane({ onRest, ...props }: HTMLMotionProps<'div'> & { onRest: () => void }) {
-	const atRest = use(PresenceContext)?.initial === false
+function PanelPane({
+	onRest,
+	animate,
+	children,
+	...props
+}: Omit<HTMLMotionProps<'div'>, 'children'> & { onRest: () => void; children: ReactNode }) {
+	const presence = use(PresenceContext)
+
+	const atRest = presence?.initial === false
+
+	const present = presence?.isPresent ?? true
+
+	const painted = usePainted(present, atRest || null)
 
 	const hydrated = useHydrated()
 
@@ -98,7 +117,19 @@ function PanelPane({ onRest, ...props }: HTMLMotionProps<'div'> & { onRest: () =
 		if (atRest && hydrated) rest()
 	}, [atRest, hydrated])
 
-	return <m.div {...props} />
+	// Motion reads the presence to start the exit. A panel that closes before its
+	// enter starts has no exit to show, so it does not wait. The content reads the
+	// real presence, so a surface in it closes at once with the panel.
+	const held =
+		presence && !present && painted === true ? { ...presence, isPresent: true } : presence
+
+	return (
+		<PresenceContext value={held}>
+			<m.div {...props} animate={painted === null ? undefined : animate}>
+				<PresenceContext value={presence}>{children}</PresenceContext>
+			</m.div>
+		</PresenceContext>
+	)
 }
 
 /**

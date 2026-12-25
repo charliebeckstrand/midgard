@@ -562,10 +562,8 @@ export function usePanelSwipe(
 	const exit = useStableEvent(() => {
 		if (!panel || isOpen()) return null
 
-		// Motion reads the exit in a layout effect of the panel, which runs before the
-		// effect above. A close by another way thus starts its throw here.
-		if (!running.current?.thrown) throwAway(panel)
-
+		// Motion reads the exit one frame after the close (`PanelPane`). The effect above
+		// thus ran before, and it started the throw of a close by another way.
 		if (!running.current?.thrown) return null
 
 		const duration = Number(running.current.animation.effect?.getComputedTiming().duration)

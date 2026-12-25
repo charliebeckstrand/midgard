@@ -1,0 +1,70 @@
+import { renderHook } from '@testing-library/react'
+import { act } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { usePainted } from '../../hooks/use-painted'
+
+describe('usePainted', () => {
+	let callbacks: Map<number, () => void>
+
+	/** Runs the callbacks of one frame. A callback that they request is in the next frame. */
+	function runFrame() {
+		const due = [...callbacks.values()]
+
+		callbacks.clear()
+
+		act(() => {
+			for (const callback of due) callback()
+		})
+	}
+
+	beforeEach(() => {
+		let id = 0
+
+		callbacks = new Map()
+
+		vi.stubGlobal('requestAnimationFrame', (callback: () => void) => {
+			id += 1
+
+			callbacks.set(id, callback)
+
+			return id
+		})
+
+		vi.stubGlobal('cancelAnimationFrame', (handle: number) => callbacks.delete(handle))
+	})
+
+	it('gives a value in the frame after the one that paints its commit', () => {
+		const { result } = renderHook(() => usePainted(true, null))
+
+		expect(result.current).toBeNull()
+
+		runFrame()
+
+		expect(result.current).toBeNull()
+
+		runFrame()
+
+		expect(result.current).toBe(true)
+	})
+
+	it('drops a change that goes back before its paint', () => {
+		const { result, rerender } = renderHook(
+			({ value }: { value: boolean }) => usePainted(value, true),
+			{ initialProps: { value: true } },
+		)
+
+		rerender({ value: false })
+
+		runFrame()
+
+		rerender({ value: true })
+
+		runFrame()
+
+		runFrame()
+
+		expect(result.current).toBe(true)
+
+		expect(callbacks.size).toBe(0)
+	})
+})
