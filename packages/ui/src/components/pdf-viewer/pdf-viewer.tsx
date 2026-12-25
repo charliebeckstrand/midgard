@@ -220,7 +220,7 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 * @remarks The search reads no text of its own, from a `src` or from `pages`. Give the runs
 	 * in reading order, because the search and the hidden text join the runs of a page in the
 	 * order of `data`. A page with no run in `data`, such as a page that the OCR skipped, takes
-	 * its hidden text from the text of a `src` document, and takes none on the `pages` path.
+	 * its text from a `src` document, and takes none on the `pages` path.
 	 * Each `rect` is in the unit named by `highlightUnit`, as a highlight is.
 	 *
 	 * Identity need not be stable, but a stable array is cheaper. The search folds the text
@@ -299,12 +299,16 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
  * focus goes to the surface that holds the viewer, where that surface keeps the focus.
  *
  * `highlights` is a controlled projection, and the viewer never changes it. The search reads
- * the OCR `data` that the consumer gives, not a text layer of the document. The page is an
- * image, so the text of the page on screen follows it as visually hidden text, for a screen
- * reader (WCAG 1.1.1). It comes from `data`, else from the text of a `src` document. A scan
- * with no `data` has no text. The viewer has no annotation authoring, no form fields, and no
- * continuous scroll, and it finds no regions of its own. A positioned text layer, for
- * selection and copy, needs the page surface in a component of its own first.
+ * the OCR `data` that the consumer gives, not the text of the document. The viewer has no
+ * annotation authoring, no form fields, and no continuous scroll, and it finds no regions of
+ * its own.
+ *
+ * The page is an image. The text of a `src` document sits over it as clear text, so the reader
+ * selects and copies it as in any page, and a screen reader reads it (WCAG 1.1.1). On a page
+ * with a run in `data`, the screen reader reads the runs in its place. The text of `data` takes
+ * no selection, so a scan and the `pages` path have none. A press on a highlighted region
+ * selects the region, and not the text under it. On touch, a hold selects text while the
+ * magnifier is off, and opens the lens while it is on.
  */
 export function PdfViewer({
 	pages,

@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PdfViewerPage, PdfViewerTextItem } from '../../components/pdf-viewer'
 import { PdfViewer } from '../../components/pdf-viewer'
-import type { PdfLoadReport } from '../../components/pdf-viewer/pdf-viewer-document-cache'
+import type {
+	PdfLoadReport,
+	PdfPageText,
+} from '../../components/pdf-viewer/pdf-viewer-document-cache'
 import {
 	ensureDocumentLoad,
 	readPageText,
@@ -11,10 +14,9 @@ import { pageText } from '../../components/pdf-viewer/use-pdf-viewer-document'
 import { bySlot, deferred, renderUI, waitFor } from '../helpers'
 
 /**
- * A page of the viewer is an image named "Page N". The text of the page that the viewer
- * shows follows the image, visually hidden, so a screen reader reads the content of the
- * page too (WCAG 1.1.1). The text comes from the OCR `data`, else from the text that pdf.js
- * reads off a `src` document.
+ * A page of the viewer is an image named "Page N". A screen reader reads the content of the
+ * page too (WCAG 1.1.1): the text of the OCR `data`, which follows the image, visually hidden,
+ * else the text layer of a `src` document.
  */
 
 const pages: PdfViewerPage[] = [
@@ -30,6 +32,23 @@ const data: PdfViewerTextItem[] = [
 	{ page: 1, text: ' Total due: $310 ', rect },
 	{ page: 2, text: 'Terms and conditions', rect },
 ]
+
+/** The text of a page that a document holds, with one run. */
+function pdfText(text: string): PdfPageText {
+	return {
+		text,
+		draw: async () => {
+			const runs = document.createElement('div')
+
+			runs.append(Object.assign(document.createElement('span'), { textContent: text }))
+
+			return runs
+		},
+	}
+}
+
+/** The text layer of the page, or `null`. */
+const textLayer = (container: HTMLElement) => bySlot(container, 'pdf-viewer-text-layer')
 
 /** The visually hidden text of the page, or `null`. */
 function shownText(container: HTMLElement) {
@@ -65,65 +84,135 @@ describe('PdfViewer page text', () => {
 	})
 
 	it('gives the text that the document reads on the src path', async () => {
-		const read = vi.fn(async (index: number) => (index === 0 ? 'Chapter one' : 'Chapter two'))
+		const read = vi.fn(async (index: number) =>
+			pdfText(index === 0 ? 'Chapter one' : 'Chapter two'),
+		)
 
 		ensureDocumentLoad('/book.pdf', async (report) => {
-			report.open([1, 2].map((id) => ({ id, src: '', width: 918, height: 1188 })))
+			report.open([1, 2].map((id) => ({ id, src: 'page.png', width: 918, height: 1188 })))
 
 			report.read(read)
 		})
 
 		const { container, rerender } = renderUI(<PdfViewer src="/book.pdf" page={1} />)
 
-		await waitFor(() => expect(shownText(container)).toBe('Chapter one'))
+		await waitFor(() => expect(textLayer(container)?.textContent).toBe('Chapter one'))
 
 		rerender(<PdfViewer src="/book.pdf" page={2} />)
 
-		await waitFor(() => expect(shownText(container)).toBe('Chapter two'))
+		await waitFor(() => expect(textLayer(container)?.textContent).toBe('Chapter two'))
 
 		rerender(<PdfViewer src="/book.pdf" page={1} />)
 
-		await waitFor(() => expect(shownText(container)).toBe('Chapter one'))
+		await waitFor(() => expect(textLayer(container)?.textContent).toBe('Chapter one'))
 
 		// The entry keeps each read, so the page that comes back reads no text again.
 		expect(read.mock.calls.map(([index]) => index)).toEqual([0, 1])
 	})
 
-	it('prefers the OCR data to the text of a src document', async () => {
-		const read = vi.fn(async () => 'pdf.js text')
+	it.each([
+		{ change: 'a page turn', src: '/one.pdf', page: 2 },
+		{ change: 'a new src', src: '/two.pdf', page: 1 },
+	])('drops the text of a page at once on $change', async (next) => {
+		const late = deferred<PdfPageText>()
+
+		for (const src of ['/one.pdf', '/two.pdf']) {
+			ensureDocumentLoad(src, async (report) => {
+				report.open([1, 2].map((id) => ({ id, src: 'page.png', width: 918, height: 1188 })))
+
+				report.read((index) =>
+					src === '/one.pdf' && index === 0
+						? Promise.resolve(pdfText('Chapter one'))
+						: late.promise,
+				)
+			})
+		}
+
+		const { container, rerender } = renderUI(<PdfViewer src="/one.pdf" page={1} />)
+
+		await waitFor(() => expect(textLayer(container)?.textContent).toBe('Chapter one'))
+
+		rerender(<PdfViewer src={next.src} page={next.page} />)
+
+		expect(textLayer(container)).toBeNull()
+
+		late.resolve(pdfText('Chapter two'))
+
+		await waitFor(() => expect(textLayer(container)?.textContent).toBe('Chapter two'))
+	})
+
+	it('drops the late runs of a page after a page turn', async () => {
+		const draws = [deferred<HTMLElement>(), deferred<HTMLElement>()]
+
+		const texts = ['Chapter one', 'Chapter two'].map((text, index) => ({
+			text,
+			draw: () => draws[index]?.promise as Promise<HTMLElement>,
+		}))
+
+		ensureDocumentLoad('/draws.pdf', async (report) => {
+			report.open([1, 2].map((id) => ({ id, src: 'page.png', width: 918, height: 1188 })))
+
+			report.read(async (index) => texts[index] as PdfPageText)
+		})
+
+		const { container, rerender } = renderUI(<PdfViewer src="/draws.pdf" page={1} />)
+
+		await waitFor(() => expect(textLayer(container)).not.toBeNull())
+
+		rerender(<PdfViewer src="/draws.pdf" page={2} />)
+
+		await waitFor(() => expect(textLayer(container)).not.toBeNull())
+
+		draws[1]?.resolve(await pdfText('Chapter two').draw())
+
+		await waitFor(() => expect(textLayer(container)?.textContent).toBe('Chapter two'))
+
+		draws[0]?.resolve(await pdfText('Chapter one').draw())
+
+		await draws[0]?.promise
+
+		expect(textLayer(container)?.textContent).toBe('Chapter two')
+	})
+
+	it('draws no layer for a document page with no text', async () => {
+		const read = vi.fn(async () => pdfText(''))
 
 		ensureDocumentLoad('/scan.pdf', async (report) => {
-			report.open([{ id: 1, src: '', width: 918, height: 1188 }])
+			report.open([{ id: 1, src: 'page.png', width: 918, height: 1188 }])
 
 			report.read(read)
 		})
 
-		const { container } = renderUI(<PdfViewer src="/scan.pdf" data={data} />)
+		const { container } = renderUI(<PdfViewer src="/scan.pdf" />)
 
-		await waitFor(() => expect(shownText(container)).toBe('Invoice 1042 Total due: $310'))
+		await waitFor(() => expect(read).toHaveBeenCalled())
 
-		expect(read).not.toHaveBeenCalled()
+		expect(textLayer(container)).toBeNull()
 	})
 
-	it('reads the text of a src document for a page with no run in the data', async () => {
-		const read = vi.fn(async (index: number) => `pdf.js text ${index + 1}`)
-
+	it('reads the OCR data to a screen reader, and keeps the text layer for a selection', async () => {
 		ensureDocumentLoad('/partial.pdf', async (report) => {
-			report.open([1, 2, 3].map((id) => ({ id, src: '', width: 918, height: 1188 })))
+			report.open([1, 2, 3].map((id) => ({ id, src: 'page.png', width: 918, height: 1188 })))
 
-			report.read(read)
+			report.read(async (index) => pdfText(`pdf.js text ${index + 1}`))
 		})
 
 		const { container, rerender } = renderUI(<PdfViewer src="/partial.pdf" data={data} page={1} />)
 
-		await waitFor(() => expect(shownText(container)).toBe('Invoice 1042 Total due: $310'))
+		await waitFor(() => expect(textLayer(container)?.textContent).toBe('pdf.js text 1'))
 
-		// The OCR skipped page 3, so it takes the text of the document.
+		expect(shownText(container)).toBe('Invoice 1042 Total due: $310')
+
+		expect(textLayer(container)).toHaveAttribute('aria-hidden', 'true')
+
+		// The OCR skipped page 3, so a screen reader reads the text of the document.
 		rerender(<PdfViewer src="/partial.pdf" data={data} page={3} />)
 
-		await waitFor(() => expect(shownText(container)).toBe('pdf.js text 3'))
+		await waitFor(() => expect(textLayer(container)?.textContent).toBe('pdf.js text 3'))
 
-		expect(read.mock.calls.map(([index]) => index)).toEqual([2])
+		expect(shownText(container)).toBeNull()
+
+		expect(textLayer(container)).not.toHaveAttribute('aria-hidden')
 	})
 })
 
@@ -133,7 +222,7 @@ describe('readPageText', () => {
 	afterEach(() => resetDocumentCache())
 
 	/** Opens `src` with a reader, and returns the reader. */
-	async function open(src: string, reader: (index: number) => Promise<string>) {
+	async function open(src: string, reader: (index: number) => Promise<PdfPageText>) {
 		const settled = deferred()
 
 		let report: PdfLoadReport | undefined
@@ -163,7 +252,7 @@ describe('readPageText', () => {
 		const reader = vi.fn(async (index: number) => {
 			if (fail) throw new Error('read failed')
 
-			return `Page ${index + 1} text`
+			return pdfText(`Page ${index + 1} text`)
 		})
 
 		await open('/flaky.pdf', reader)
@@ -172,9 +261,9 @@ describe('readPageText', () => {
 
 		fail = false
 
-		await expect(readPageText('/flaky.pdf', 0)).resolves.toBe('Page 1 text')
+		await expect(readPageText('/flaky.pdf', 0)).resolves.toMatchObject({ text: 'Page 1 text' })
 
-		await expect(readPageText('/flaky.pdf', 0)).resolves.toBe('Page 1 text')
+		await expect(readPageText('/flaky.pdf', 0)).resolves.toMatchObject({ text: 'Page 1 text' })
 
 		expect(reader).toHaveBeenCalledTimes(2)
 	})

@@ -14,6 +14,7 @@ import { PdfViewerMagnifier } from './pdf-viewer-magnifier'
 import { pageLabel, pdfViewerMessages } from './pdf-viewer-messages'
 import { PdfViewerPageImage } from './pdf-viewer-page-image'
 import { PdfViewerSearchHits } from './pdf-viewer-search-hits'
+import { PdfViewerTextLayer } from './pdf-viewer-text-layer'
 
 /**
  * The text of the status live region: "Page X of Y" once the document has a page, else
@@ -46,9 +47,11 @@ function statusText(
  * and it grows to the height of its message.
  *
  * A visually hidden live region announces "Loading PDF" while a document loads, and
- * "Page X of Y" when it is ready and on navigation. The text of the page follows the image, visually hidden, for a screen reader
- * (`usePdfViewerPageText`). While the page overflows the viewport, the viewport is a tab
- * stop, so a keyboard user can scroll it. A failure speaks through its `role="alert"`; loading shows an
+ * "Page X of Y" when it is ready and on navigation. The text of a `src` document sits over the
+ * image, where the reader selects it ({@link PdfViewerTextLayer}). The text of OCR `data`
+ * follows the image, visually hidden, for a screen reader.
+ *
+ * While the page overflows the viewport, the viewport is a tab stop, so a keyboard user can scroll it. A failure speaks through its `role="alert"`; loading shows an
  * `aria-label`'d placeholder.
  * @internal
  */
@@ -69,7 +72,7 @@ export function PdfViewerViewport() {
 		visible,
 		zoom,
 		measureImage,
-		pageText,
+		ocrText,
 	} = usePdfViewerContext()
 
 	const { setReference, referenceProps } = usePdfViewerMagnifierContext()
@@ -167,6 +170,7 @@ export function PdfViewerViewport() {
 									style={{ ...page, visibility: visible ? 'visible' : 'hidden' }}
 									onMeasure={measureImage}
 								/>
+								<PdfViewerTextLayer />
 								<PdfViewerHighlights />
 								<PdfViewerSearchHits />
 								<PdfViewerMagnifier />
@@ -175,12 +179,12 @@ export function PdfViewerViewport() {
 							standIn
 						)}
 					</div>
-					{/* The text of the page, after its image in the reading order, so a screen reader
-					    reads the content of the page and not only its name (WCAG 1.1.1). Not live: a
-					    page turn speaks "Page X of Y", and the reader goes on into the text. */}
-					{pageText && (
+					{/* The OCR text of the page, after its image in the reading order, so a screen
+					    reader reads the content of the page and not only its name (WCAG 1.1.1). Not
+					    live: a page turn speaks "Page X of Y", and the reader goes on into the text. */}
+					{ocrText && (
 						<div data-slot="pdf-viewer-page-text" className="sr-only">
-							{pageText}
+							{ocrText}
 						</div>
 					)}
 				</div>
