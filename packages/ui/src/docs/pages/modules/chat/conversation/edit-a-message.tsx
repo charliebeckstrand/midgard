@@ -120,7 +120,7 @@ export default function EditAMessage() {
 		!sameDraft(editing.from, { text: revision.value, citations: revision.citations })
 
 	// Each close of the drawer that drops a changed draft asks first: Escape,
-	// the backdrop, and the close button. "Keep editing" gives the focus back
+	// the backdrop, a swipe down, and the close button. "Keep editing" gives the focus back
 	// to the field of the drawer.
 	const close = async () => {
 		if (

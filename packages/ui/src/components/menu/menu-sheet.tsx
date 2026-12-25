@@ -49,8 +49,8 @@ function triggerName(trigger: HTMLElement | null): string | undefined {
  * The panel of a dropdown menu on a phone: a bottom sheet in place of the
  * popover. It holds the same rows, at the full width of the screen, and grows
  * to them up to the stop of the drawer, where its body scrolls. The Close button
- * in its footer, a press on the backdrop, `Escape`, or a selected row closes
- * it. It has no handle, because the rows set its height. It is glass when the
+ * in its footer, a press on the backdrop, `Escape`, a swipe down, or a selected
+ * row closes it. It has no handle, because the rows set its height. It is glass when the
  * popover is glass, or when the Surfaces setting of the reader is `'glass'`.
  *
  * @remarks

@@ -42,7 +42,7 @@ function leavingLink(event: MouseEvent): HTMLAnchorElement | null {
  * The guard asks in these cases:
  *
  * - The reader closes the `Dialog`, `Sheet`, or `Drawer` around the form with
- *   Escape, the backdrop, or a close part. A Cancel button in a close part asks
+ *   Escape, the backdrop, a close part, or a swipe. A Cancel button in a close part asks
  *   too. When the app sets `open` itself, such as after a save, the guard does
  *   not ask.
  * - The reader clicks a link to another path. The guard holds the click, and
