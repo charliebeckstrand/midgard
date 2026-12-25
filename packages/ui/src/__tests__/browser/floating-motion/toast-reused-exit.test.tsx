@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { Toast, ToastProvider, useToast } from '../../../components/toast'
 import type { ToastContextValue } from '../../../components/toast/context'
 import { act, fireEvent, present, renderUI, screen, waitFor } from '../../helpers'
-import { sampleWindow } from '../helpers/sample'
+import { hasIntermediate, sampleTravel } from '../helpers/sample'
 
 /**
  * Toasts that leave, with real exits (real Motion). The jsdom Motion mock ends
@@ -102,12 +102,9 @@ describe('toasts in their exit (real browser)', () => {
 
 		const full = item.getBoundingClientRect().height
 
-		const heights = await sampleWindow(
-			() => (item.isConnected ? item.getBoundingClientRect().height : 0),
-			async () => waitFor(() => expect(item.isConnected).toBe(false)),
-		)
+		const samples = await sampleTravel(item, full, 0)
 
-		expect(heights.some((height) => height > full * 0.25 && height < full * 0.75)).toBe(true)
+		expect(hasIntermediate(samples, 0, full)).toBe(true)
 	})
 
 	it('shows a toast that takes the id of a toast in its exit at its own height', async () => {
