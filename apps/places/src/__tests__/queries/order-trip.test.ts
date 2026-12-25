@@ -125,7 +125,7 @@ describe('orderTripMutation', () => {
 
 		vi.mocked(orderTrip).mockReturnValueOnce(first.promise).mockReturnValueOnce(pending().promise)
 
-		const { move, order } = setup()
+		const { move, order, isStale } = setup()
 
 		const done = move('lisbon', ['b', 'a', 'c'])
 
@@ -140,5 +140,8 @@ describe('orderTripMutation', () => {
 		expect(order('lisbon')).toEqual(['a', 'b', 'c'])
 
 		expect(order('porto')).toEqual(['y', 'x'])
+
+		// A read of the trips now would put back the old order of the other trip.
+		expect(isStale()).toBe(false)
 	})
 })

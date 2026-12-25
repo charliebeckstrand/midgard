@@ -135,17 +135,20 @@ function orderCached(client: QueryClient, id: string, visitOrder: string[] | und
 }
 
 /**
- * Puts the visits of a trip in an order. The cache takes the order at once, so a
- * dropped row stays where the reader put it.
+ * Puts the visits of a trip in an order. The cache takes the order before the
+ * request answers, so each surface that lists the places shows it.
  *
  * Each step of a keyboard move is a mutation. The mutations share one scope, so
  * their requests run one at a time, in the order of the moves. Only the answer
  * to the last move of a trip in flight changes the cache, because each request
  * carries the full order. A failure of that move puts back the order from before
- * it. An earlier move can have failed too, so the trips are then read again.
+ * it. An earlier move can have failed too, so the trips are then read again,
+ * unless a move of another trip is in flight: the read would hide that move.
  */
 export function orderTripMutation(client: QueryClient) {
-	// This mutation is still in flight, so 1 is this move alone.
+	// The mutation that asks is still in flight, so 1 is that move alone.
+	const isOnlyMove = () => client.isMutating({ mutationKey: placesKeys.tripOrder }) === 1
+
 	const isLastMove = (id: string) =>
 		client.isMutating({
 			mutationKey: placesKeys.tripOrder,
@@ -173,7 +176,7 @@ export function orderTripMutation(client: QueryClient) {
 
 			orderCached(client, id, context.before)
 
-			void client.invalidateQueries({ queryKey: placesKeys.trips })
+			if (isOnlyMove()) void client.invalidateQueries({ queryKey: placesKeys.trips })
 		},
 		onSuccess: (trip) => {
 			if (isLastMove(trip.id)) orderCached(client, trip.id, trip.visitOrder)

@@ -72,11 +72,11 @@ export function firstTripVisit(place: Place, trip: Trip): Visit | undefined {
 /** One day of a trip, and the places whose first visit of the trip is on that day. */
 export type TripDay = { day: string; places: Place[] }
 
-/** The days of a trip that have places, from its places in the order of {@link placesByTrip}. */
+/** The days of a trip that have places, first to last, with the places of each day in the order of the trip. */
 export function tripDays(places: readonly Place[], trip: Trip): TripDay[] {
 	const days: TripDay[] = []
 
-	for (const place of places) {
+	for (const place of placesByTrip(places, [trip]).get(trip.id) ?? []) {
 		const day = firstTripVisit(place, trip)?.visitedAt
 
 		if (day === undefined) continue

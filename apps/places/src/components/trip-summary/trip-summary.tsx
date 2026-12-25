@@ -1,7 +1,7 @@
 'use client'
 
 import { CalendarDays, MapPin } from 'lucide-react'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { Heading } from 'ui/heading'
 import { List } from 'ui/list'
 import { useIntl } from 'ui/primitives/intl'
@@ -18,7 +18,7 @@ import { DaySpan, SummaryFact, SummaryPhotos, SummaryRow } from '../summary-draw
 /**
  * The places of one day of a trip, under the day. The reader puts them in the
  * order that they went, by a drag of the grip, the menu of the grip, or the
- * keyboard. A day with one place has no order, so its row shows no grip.
+ * keyboard. A day with one place has no order, so its list does not reorder.
  */
 function TripDayPlaces({
 	trip,
@@ -42,7 +42,7 @@ function TripDayPlaces({
 			<List
 				items={places}
 				getKey={(place) => place.id}
-				onReorder={onReorder}
+				onReorder={places.length > 1 ? onReorder : undefined}
 				aria-labelledby={headingId}
 			>
 				{(place) => (
@@ -73,21 +73,35 @@ export function TripDetails({
 	onOrder,
 }: {
 	trip: Trip
-	/** The places of the trip, in the order of `placesByTrip`. */
 	places: readonly Place[]
 	onOpenPlace: (place: Place) => void
 	/** Stores the order of the visits of the trip, by their ids. */
 	onOrder: (visitIds: string[]) => void
 }) {
-	const days = tripDays(places, trip)
+	// The cached trip gets a new order in a later task than the drop. The panel
+	// thus holds the order in state, so the row takes its new place in the render
+	// that ends the drag. Each change of the cached order replaces the held one,
+	// also the order that a failed save puts back.
+	const [order, setOrder] = useState({ cached: trip.visitOrder, shown: trip.visitOrder })
 
-	// The order holds every day, so a move in one day keeps the order of the others.
-	const reorder = (day: string, next: Place[]) =>
-		onOrder(
-			days
-				.flatMap((held) => (held.day === day ? next : held.places))
-				.flatMap((place) => firstTripVisit(place, trip)?.id ?? []),
-		)
+	if (order.cached !== trip.visitOrder) {
+		setOrder({ cached: trip.visitOrder, shown: trip.visitOrder })
+	}
+
+	const shown = { ...trip, visitOrder: order.shown }
+
+	const days = tripDays(places, shown)
+
+	const reorder = (day: string, next: Place[]) => {
+		// The order holds every day, so a move in one day keeps the order of the others.
+		const visitIds = days
+			.flatMap((held) => (held.day === day ? next : held.places))
+			.flatMap((place) => firstTripVisit(place, shown)?.id ?? [])
+
+		setOrder({ cached: trip.visitOrder, shown: visitIds })
+
+		onOrder(visitIds)
+	}
 
 	return (
 		<Stack gap="md" className="pb-6">

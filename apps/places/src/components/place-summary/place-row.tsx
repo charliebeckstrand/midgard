@@ -11,7 +11,8 @@ import { PlaceRating } from './place-rating'
 /**
  * The lines under a place's name: the score of the newest rated visit, then the
  * date of the newest visit, or the number of visits where there is more than
- * one. They are spans, because a list row puts them inside a button.
+ * one. With `day` off, the date is left out. They are spans, because a list row
+ * puts them inside a button.
  */
 function PlaceMeta({ place, day }: { place: Place; day: boolean }) {
 	const intl = useIntl()

@@ -213,6 +213,8 @@ export function NearbyDrawer({
 			details={(record) =>
 				isTrip(record) ? (
 					<TripDetails
+						// The panel holds an order of its trip, so another trip starts a new one.
+						key={record.id}
 						trip={record}
 						places={placesByTrip.get(record.id) ?? NO_PLACES}
 						onOpenPlace={onOpenPlace}

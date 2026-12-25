@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlaceList } from '../../components/place-summary'
 import { TripDetails, TripList } from '../../components/trip-summary'
 import { place, trip } from '../fixtures'
@@ -53,6 +53,11 @@ describe('summary rows in a windowed list', () => {
 })
 
 describe('TripDetails', () => {
+	// jsdom has no `scrollIntoView`, and a moved row scrolls into view.
+	beforeEach(() => {
+		Element.prototype.scrollIntoView = vi.fn()
+	})
+
 	// The reorderable list starts the load of its drag layer on mount. A load that
 	// is still open at the end of the file fails the run.
 	afterEach(() => vi.dynamicImportSettled())
@@ -138,9 +143,51 @@ describe('TripDetails', () => {
 		fireEvent.keyDown(museum, { key: 'ArrowUp' })
 
 		expect(onOrder).toHaveBeenCalledExactlyOnceWith(['hotel-visit', 'museum-visit', 'lunch-visit'])
+
+		// The rows move in the same render, before the cached trip changes.
+		expect(within(day).getAllByRole('listitem')[0]).toHaveTextContent('museum')
 	})
 
-	it('shows no grip on the one place of a day', () => {
+	it('shows the order of the trip again when the cached order changes', () => {
+		const stop = (id: string) =>
+			place(id, {
+				visits: [
+					{ id: `${id}-visit`, visitedAt: '2026-09-26', rating: 0, photos: [], tripId: 'lisbon' },
+				],
+			})
+
+		const details = (visitOrder: string[] | undefined) => (
+			<TripDetails
+				trip={trip('lisbon', { visitOrder })}
+				places={[stop('lunch'), stop('museum')]}
+				onOpenPlace={() => {}}
+				onOrder={() => {}}
+			/>
+		)
+
+		const first = () => screen.getAllByRole('listitem')[0]
+
+		const { rerender } = render(details(undefined))
+
+		const museum = screen.getByRole('button', { name: 'museumFood' })
+
+		fireEvent.keyDown(museum, { key: ' ' })
+
+		fireEvent.keyDown(museum, { key: 'ArrowUp' })
+
+		expect(first()).toHaveTextContent('museum')
+
+		// The cache takes the move, and then a failed save puts the old order back.
+		rerender(details(['museum-visit', 'lunch-visit']))
+
+		expect(first()).toHaveTextContent('museum')
+
+		rerender(details(undefined))
+
+		expect(first()).toHaveTextContent('lunch')
+	})
+
+	it('has no reorder in a day with one place', () => {
 		const only = place('only', {
 			visits: [{ id: 'v', visitedAt: '2026-09-26', rating: 0, photos: [], tripId: 'lisbon' }],
 		})
@@ -155,5 +202,8 @@ describe('TripDetails', () => {
 		)
 
 		expect(screen.queryByRole('button', { name: /^Move/ })).toBeNull()
+
+		// The list cancels the Space that lifts a row, and the row then does not open.
+		expect(fireEvent.keyDown(screen.getByRole('button'), { key: ' ' })).toBe(true)
 	})
 })
