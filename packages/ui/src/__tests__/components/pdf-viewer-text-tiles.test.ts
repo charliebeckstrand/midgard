@@ -78,6 +78,26 @@ describe('tileRuns', () => {
 		])
 	})
 
+	it('sees a high run that starts far above the line of a run beside it', () => {
+		// The search stops at the lowest bottom of the runs above, and not at the first one.
+		const high = { ...run(10, 20, 20), height: 100 }
+
+		const [, , beside] = tile(high, run(60, 40, 30), run(60, 100, 30))
+
+		// Half of the gap to the high run, which is 30 wide.
+		expect(beside?.[3]).toBe(15)
+	})
+
+	it('grows no run on a page with too many of them', () => {
+		const drawing = Array.from({ length: 3001 }, (_, index) => run(index % 90, index % 190, 1))
+
+		expect(
+			tile(...drawing)
+				.flat()
+				.every((size) => size === 0),
+		).toBe(true)
+	})
+
 	it('keeps the box of a run at a different angle, and stops at it', () => {
 		const [, watermark, line] = tile(
 			run(10, 20, 80),
