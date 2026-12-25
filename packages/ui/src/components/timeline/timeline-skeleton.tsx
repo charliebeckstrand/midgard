@@ -27,8 +27,9 @@ export type TimelineSkeletonProps = {
 }
 
 /**
- * A placeholder for a Timeline while it loads. It holds `items` rows, each with
- * a marker dot, or a disc with `marker`, on the real connector rail, a title line, and a timestamp line.
+ * A placeholder for a Timeline while it loads. It holds `items` rows. Each row has
+ * a marker dot on the real connector rail, a title line, and a timestamp line.
+ * With `marker`, a disc takes the place of each dot.
  * The root, the items, the marker, and the place of each line come from the
  * timeline recipes, so each orientation matches the real timeline. Keyed off
  * the item count, so it does not use the size-driven `createSkeleton` factory.

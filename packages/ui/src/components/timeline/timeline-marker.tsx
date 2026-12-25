@@ -53,9 +53,9 @@ export type TimelineMarkerConfig = {
 	| {
 			/**
 			 * An `<Icon>` or an `<Avatar>` in place of the dot. The icon sits in a
-			 * disc, and the avatar fills the disc. Give them no `size`. Give the icon
-			 * a `label`, or the avatar an `alt`, when it tells something that the text
-			 * of the row does not.
+			 * disc, and the avatar fills the disc. Give them no `size`. When the marker
+			 * tells something that the text does not, give the icon a `label`, or the
+			 * avatar an `alt`.
 			 *
 			 * @defaultValue No marker: the row shows a dot.
 			 */
@@ -100,7 +100,7 @@ export function TimelineMarker({
 	return (
 		<span
 			data-slot="timeline-marker"
-			// The list reads the mark to give each row a marker of one size.
+			// The list reads the mark to give each dot the space of a disc.
 			data-disc={dataAttr(disc)}
 			// ARIA stays on the TimelineItem <li>, which announces aria-current; the
 			// marker carries none.

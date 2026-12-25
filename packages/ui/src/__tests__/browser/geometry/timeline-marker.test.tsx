@@ -14,8 +14,8 @@ import { DensityProvider, densityLevels } from '../../../providers/density'
 import { getSlot, present, renderUI, screen } from '../../helpers'
 
 /**
- * The `marker` of a Timeline row is a 28px disc, twice the size of a dot. The rows of one list keep
- * one marker column, so a row with a disc and a row with a dot start their titles on one line.
+ * The `marker` of a Timeline row is a 28px disc, twice the size of a dot. When one row
+ * has a disc, each dot of the list keeps the space of a disc, so the titles start on one line.
  */
 
 const levels = densityLevels.map(({ value }) => value)
