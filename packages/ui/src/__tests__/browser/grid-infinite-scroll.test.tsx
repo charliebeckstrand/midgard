@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import type { GridColumn, GridInfiniteScrollOptions } from '../../modules/grid'
+import { userEvent } from 'vitest/browser'
+import type { GridColumn, GridInfiniteScrollOptions, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { fireEvent, frames, getSlot, present, renderUI, screen, waitFor } from '../helpers'
 import { nextPaint } from '../helpers/frames'
@@ -37,6 +38,48 @@ describe('grid infinite scroll (real browser)', () => {
 	}))
 
 	const getKey = (row: Row) => row.id
+
+	/** Renders the last 20 rows in reverse, as the loaded part of a set of 200. */
+	function renderLoaded(props: Partial<GridProps<Row>>) {
+		renderUI(
+			<Grid
+				columns={[{ id: 'name', title: 'Name', cell: (row) => row.name, value: (row) => row.name }]}
+				rows={LOADED}
+				getKey={getKey}
+				maxHeight="180px"
+				infiniteScroll={{ rowCount: 200, loadingMore: true, onLoadMore: () => {} }}
+				{...props}
+			/>,
+		)
+	}
+
+	const LOADED = allRows.slice(180).reverse()
+
+	const firstRow = () => screen.getAllByText(/^Name \d+$/)[0]
+
+	it('gives a sort to its handler, and keeps the order of the loaded rows', async () => {
+		const onValueChange = vi.fn()
+
+		renderLoaded({ sort: { onValueChange } })
+
+		await waitFor(() => expect(firstRow()).toHaveTextContent('Name 200'))
+
+		await userEvent.click(screen.getByRole('button', { name: 'Sort by Name' }))
+
+		expect(onValueChange).toHaveBeenCalledWith([{ column: 'name', direction: 'asc' }])
+
+		expect(firstRow()).toHaveTextContent('Name 200')
+	})
+
+	it('searches the loaded rows on the client, also with a handler', async () => {
+		renderLoaded({ search: { onValueChange: () => {} } })
+
+		await waitFor(() => expect(firstRow()).toHaveTextContent('Name 200'))
+
+		await userEvent.fill(screen.getByRole('searchbox'), '185')
+
+		await waitFor(() => expect(firstRow()).toHaveTextContent('Name 185'))
+	})
 
 	/** Local infinite scroll: the grid renders a growing slice of `allRows`. */
 	function InfiniteGrid({

@@ -24,7 +24,7 @@ import { MapPlat } from 'ui/modules/map'
 - `form`: `Form`, its submit and error parts, the hooks that read its state (`useFormStatus`, `useFormSelector`), `useFormList`, and the `FormFilters` bar.
   `FormGuard` and `FormDraft` protect unsaved edits.
 - `grid`: `Grid`, a data table with sort, edit, group, and export, and `useGridExportActions`.
-- `kanban`: a board of columns and cards that a reader can move.
+- `kanban`: a board of columns and cards that a reader can move, with a rule for the columns that a card can enter.
 - `map`: `MapPlat` and the marks that draw over it.
 - `query`: `QueryBuilder`, its chips and summary, and the engine that evaluates a query.
 - `wysiwyg`: `Wysiwyg`, a rich text field whose value is Markdown, and `WysiwygToolbar`.

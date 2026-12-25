@@ -2,8 +2,6 @@
 
 import type { RefObject } from 'react'
 import { useCallback, useId, useMemo } from 'react'
-import { useStableValue } from '../../hooks/use-stable-value'
-import { sameElements } from '../../utilities/same-elements'
 import { assertProps } from './engine/grid-data/guards'
 import { seedColumnManager, seedDefault } from './engine/grid-data/seeds'
 import {
@@ -88,14 +86,9 @@ export function useGridDataColumns<T>({
 		expandable: expandableConfig != null,
 	})
 
-	// A fresh array of the same columns holds the previous reference, as a
-	// consumer that builds the array in render passes it. Each column phase then
-	// keeps its output, and the rows and cells hold their memo.
-	const heldColumns = useStableValue(columns, sameElements)
-
 	// Columns sort by default; bake that into each data column that doesn't set
 	// its own `sortable`, so head and engine read one resolved flag.
-	const resolvedColumns = useMemo(() => resolveSortable(heldColumns), [heldColumns])
+	const resolvedColumns = useMemo(() => resolveSortable(columns), [columns])
 
 	// Column groups: the controllable binding, the collapse state, and the
 	// band-row resolver. The column view resolves the ids that the collapse hides.

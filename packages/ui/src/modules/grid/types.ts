@@ -103,7 +103,13 @@ export type GridColumn<T> = {
 	 * column does not show it.
 	 */
 	suffix?: ReactNode
-	/** Lets the user sort this data column. Set `false` to opt a column out; sorting flows through the grid's `sort` binding. @defaultValue true */
+	/**
+	 * Lets the user sort this data column. Set `false` to opt a column out;
+	 * sorting flows through the grid's `sort` binding. A grid with server pages or
+	 * infinite scroll sorts no column unless `sort` has an `onValueChange` or a
+	 * `manual`.
+	 * @defaultValue true
+	 */
 	sortable?: boolean
 	/**
 	 * Client-side comparator for this column, overriding the smart default (which
@@ -118,7 +124,8 @@ export type GridColumn<T> = {
 	 * Adds a filter button to this column's header that opens a filter
 	 * sheet (settled with Apply); requires {@link GridColumn.value}. `true` takes
 	 * a text editor. A {@link GridColumnFilterOptions} is itself the opt-in, and
-	 * chooses the editor and its options.
+	 * chooses the editor and its options. A grid with server pages shows the
+	 * button only when `columnFilters` has an `onValueChange` or a `manual`.
 	 * @defaultValue false
 	 */
 	filterable?: boolean | GridColumnFilterOptions
@@ -507,9 +514,9 @@ export type GridColumnSizingOptions = {
  *
  * @remarks Searches the columns that declare a {@link GridColumn.value}
  * accessor, with the case and the accents ignored: the query "cafe" finds the
- * cell "Café". Client-side by default: the client view of the grid filters
- * `rows`. Set `manual` for server-side, where the consumer refetches from the
- * emitted query and feeds back `rows`.
+ * cell "Café". In client mode, the client view of the grid filters `rows`. In
+ * server mode, the consumer refetches from the emitted query and feeds back
+ * `rows`. {@link GridSearchOptions.manual} gives the mode and its default.
  */
 export type GridSearchOptions = {
 	value?: string
@@ -523,7 +530,8 @@ export type GridSearchOptions = {
 	 * and the column filters ({@link GridColumnFiltersOptions.manual}), so set both the
 	 * same. If they disagree the grid runs manual for both (a dev warning fires)
 	 * and the client-side surface won't filter.
-	 * @defaultValue false
+	 * @defaultValue `true` with server pages, except in `'highlight'` mode, else `false`. With server
+	 * pages, a filter search with no `onValueChange` and no `manual` shows no search box.
 	 */
 	manual?: boolean
 	/**
@@ -565,7 +573,7 @@ export type GridColumnFilterState = { id: string; value: QueryGroup }
  * @remarks Columns opt in with {@link GridColumn.filterable} (which needs a
  * {@link GridColumn.value} accessor). Each filterable column shows a filter
  * button in its header. The button opens a filter sheet.
- * Client-side by default; `manual` defers filtering to the consumer, which
+ * {@link GridColumnFiltersOptions.manual} gives the mode, which
  * shares the table-wide filter mode with {@link GridSearchOptions}.
  *
  * A client filter applies only to a filterable column with a `value`. An
@@ -585,7 +593,8 @@ export type GridColumnFiltersOptions = {
 	 * they disagree the grid runs manual for both (a dev warning fires) and the
 	 * client-side surface won't filter. With no filterable column, this flag has
 	 * no effect, and the search keeps its own mode.
-	 * @defaultValue false
+	 * @defaultValue `true` with server pages, else `false`. With server pages and no
+	 * `onValueChange` or `manual`, no column shows a filter.
 	 */
 	manual?: boolean
 	/**

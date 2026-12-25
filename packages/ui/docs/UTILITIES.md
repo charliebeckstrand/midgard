@@ -56,12 +56,10 @@ Import them from `utilities/responsive`, unless a row names another file.
 | `BREAKPOINT_WIDTHS` | The minimum width of each breakpoint in `rem`, as Tailwind writes it. A JS reader of the viewport uses it in place of a pixel literal. |
 | `SIZE_CLASSES` | The one table that ties a size class (`compact`, `medium`, `expanded`) to the breakpoint where it starts. |
 | `adaptive` | Turns a value for each size class into a per-breakpoint map. A component default that changes with the viewport uses it. |
-| `resolveResponsive` | Calls a resolver once for each breakpoint that a value names, in ascending order, and returns the classes. |
 | `atBreakpoint` | Puts the prefix of a breakpoint on each class of a list. |
 | `valueAt` | The value of a responsive prop at a breakpoint. |
 | `withInitial` | A copy of a per-breakpoint map that names `initial`, so CSS and JS agree below the first breakpoint. |
 | `mapResponsive` | Maps each value of a responsive prop through a function, and keeps the breakpoint of each. |
-| `resolveVariant` | The classes of a responsive variant axis of a recipe, with the prefix of each breakpoint. |
 | `Breakpoint`, `MinBreakpoint`, `Responsive`, `SizeClass`, `SizeClassMap`, `Adaptive` *(types)* | The shapes of the values above. |
 | `OFFCANVAS_LAYOUT`, `OffcanvasLayout` | The default `layout` of an offcanvas panel, which `SidebarLayout` and `DashboardLayout` take, and its values. Import them from `utilities/offcanvas-layout`. |
 
@@ -89,7 +87,6 @@ The sequential-scale primitives the data-driven color charts share: the chorople
 | `resolveColorBins` | Quantizes a `[min, max]` domain into equal-interval `ColorBin`s sampled from a color range, the last bin pinned to the max. |
 | `binIndex` | The equal-interval bin a value falls in: top edge clamped into the last bin, flat domain to bin `0`, non-finite to `null`. |
 | `resolveQuantileBins` | Splits values into equal-count (quantile) `ColorBin`s by rank (the skew-aware counterpart to `resolveColorBins`), with the thresholds rows assign by. |
-| `quantileThresholds` | The interior cut points splitting values into equal-count quantile buckets, at most `count - 1`: a value that fills more than one bucket keeps one. Empty for a flat domain (a single bin). |
 | `quantileBinIndex` | The quantile bin a value falls in: the count of thresholds it meets or exceeds; non-finite to `null`, bin `0` with no thresholds. |
 | `valueExtent` | The `[min, max]` of the finite values, an explicit override, or `null` when nothing spans a domain. |
 | `resolveBinScale` | Resolves one color scale: the painted `ColorBin`s and the `assign` rule its marks read, from one resolution per `Binning` (`'linear'` or `'quantile'`). |

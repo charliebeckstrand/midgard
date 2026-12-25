@@ -74,7 +74,7 @@ import type {
  * fill the viewport, the grid loads batch after batch until they fill it or
  * `hasMore` is `false`. A search with few or no matches thus loads the whole
  * set, with no scroll. For a large server set, search and filter on the server
- * (`manual`), or set `hasMore` to `false` while a client search is active.
+ * (`manual: true`), or set `hasMore` to `false` while a client search is active.
  *
  * Seed the first page as `rows`. An empty `rows` shows the `empty` slot, or the
  * `error` of a failed first load, rather than auto-fetching. Use
@@ -180,10 +180,11 @@ export type GridSortOptions = {
 	onValueChange?: (sort: GridSortState[]) => void
 	/**
 	 * Server-side (manual) sorting: the consumer sorts `rows` and the grid leaves
-	 * their order untouched. When omitted, the grid sorts client-side by each
+	 * their order untouched. In client mode, the grid sorts by each
 	 * sortable column's value. That value is its {@link GridColumn.value}
 	 * accessor, or the row field named by the column id when none is given.
-	 * @defaultValue false
+	 * @defaultValue `true` with server pages or infinite scroll, because the grid does not hold each
+	 * row, else `false`.
 	 */
 	manual?: boolean
 	/**
@@ -313,7 +314,8 @@ export type GridGroupByOptions<T = unknown> = {
 	 * and skips a row that `getKey` gives no key. Sorting the grouped column reorders
 	 * the group blocks client-side, by group value, and each header's
 	 * children move with it. Sorting any other column stays manual, emitted
-	 * through the `sort` binding for the backend to honor. Under manual
+	 * through the `sort` binding for the backend to honor. With server pages, no
+	 * column sorts unless `sort` has an `onValueChange` or a `manual`. Under manual
 	 * pagination the backend pages the grouped sequence, so each row takes its
 	 * `aria-rowindex` from the page offset. The page size and `rowCount` then
 	 * count the rows of that sequence, headers included.
@@ -1122,9 +1124,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 
 	/**
 	 * Quick-search binding; renders a search field above the table that searches
-	 * columns declaring a {@link GridColumn.value} accessor. Client-side by
-	 * default, where the client view of the grid filters the rows; set `manual`
-	 * for server-side.
+	 * columns declaring a {@link GridColumn.value} accessor. The client view of
+	 * the grid filters the rows, or the consumer does it on the server (see
+	 * {@link GridSearchOptions.manual}).
 	 *
 	 * @see {@link GridSearchOptions}
 	 */
@@ -1193,6 +1195,12 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * supply {@link GridExportOptions.rows} to export the full list instead.
 	 * Each row reads a column's {@link GridColumn.value}, falling back to the row
 	 * field named by the column id; columns without either export an empty field.
+	 *
+	 * An Excel file has a bold, frozen header, and columns that fit their content
+	 * up to a limit. A `Date`, an ISO date (`2026-11-30`), or an ISO date with a
+	 * time becomes a date cell in the time zone of the reader. Excel then sorts
+	 * and filters it as a date. A date before March 1900 stays text, because
+	 * Excel does not count those days correctly.
 	 *
 	 * Print stays opt-in: add it through the `true` shorthand or an explicit entry.
 	 * It opens the browser print dialog and downloads no file.

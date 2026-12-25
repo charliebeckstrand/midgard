@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { GridPaginationState } from 'ui/modules/grid'
 import { Grid } from 'ui/modules/grid'
-import { manyPeople, serverColumns } from '../data.tsx'
+import { columns, manyPeople } from '../data.tsx'
 
 export default function ServerPagination() {
 	const [pagination, setPagination] = useState<GridPaginationState>({ pageIndex: 0, pageSize: 10 })
@@ -13,7 +13,7 @@ export default function ServerPagination() {
 
 	return (
 		<Grid
-			columns={serverColumns}
+			columns={columns}
 			rows={page}
 			getKey={(row) => row.id}
 			tableProps={{ 'aria-label': 'People, server pages' }}

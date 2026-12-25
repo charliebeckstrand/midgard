@@ -69,7 +69,8 @@ export type KanbanCardHandleProps = HTMLAttributes<HTMLElement> & {
  * path with one pointer and no drag (WCAG 2.2 SC 2.5.7). The menu offers "Move
  * up", "Move down", "Move to top", and "Move to bottom" in the column. It shows
  * only the moves that change the place of the card. It also offers "Move to" for
- * each other column, which puts the card at the end of that column. The card
+ * each other column, which puts the card at the end of that column. The item of a
+ * column that refuses the card (`canMove`) is disabled. The card
  * holds the handle at its start edge, centered on the height of the card, beside
  * its other children.
  *
@@ -160,6 +161,7 @@ export function KanbanCardHandle({
 					key: `to-${column.id}`,
 					label: intl.formatMessage(messages.moveTo, { column: columnLabel(column) }),
 					icon: <Glyph icon={Columns2} />,
+					disabled: column.disabled,
 					onAction: () => moveCard(cardId, { columnId: column.id }, moves.cardName),
 				})),
 			],

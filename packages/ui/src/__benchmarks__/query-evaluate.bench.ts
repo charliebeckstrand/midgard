@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { isQueryActive } from '../modules/query/engine/query-active'
-import { compileQuery, evaluateQuery, matchQueryRule } from '../modules/query/engine/query-evaluate'
+import { compileQuery, evaluateQuery } from '../modules/query/engine/query-evaluate'
 import { formatQuerySummary, summarizeQuery } from '../modules/query/engine/query-summary'
 import type { QueryGroup, QueryNode } from '../modules/query/engine/types'
 import { compareBenches } from './compare'
@@ -107,25 +107,39 @@ compareBenches('query-evaluate · a client-side filter pass (1,000 rows)', (benc
 	}
 })
 
-compareBenches('query-evaluate · matchQueryRule (per rule, per row)', (bench) => {
+compareBenches('query-evaluate · one rule (per row)', (bench) => {
 	// The leaf the walk repeats: a Map-free object lookup, an empty-value gate,
 	// then the matcher. The three bars are its distinct exits: an unknown
 	// operator answers immediately, an empty rule value answers after the gate,
 	// and a real comparison runs the matcher.
+	const rule = (operator: string, value: string): QueryGroup => ({
+		id: 'root',
+		type: 'group',
+		children: [{ id: 'rule', type: 'rule', field: 'cell', operator, value }],
+	})
+
+	const unknown = rule('__absent__', 'x')
+
+	const empty = rule('equals', '')
+
+	const equals = rule('equals', 'delivered')
+
+	const contains = rule('contains', 'Denver')
+
 	bench('unknown operator (returns true immediately)', () => {
-		matchQueryRule('__absent__', 'delivered', 'x')
+		evaluateQuery(unknown, () => 'delivered')
 	})
 
 	bench('empty rule value (gated before the matcher)', () => {
-		matchQueryRule('equals', 'delivered', '')
+		evaluateQuery(empty, () => 'delivered')
 	})
 
 	bench('equals · matcher runs', () => {
-		matchQueryRule('equals', 'delivered', 'delivered')
+		evaluateQuery(equals, () => 'delivered')
 	})
 
 	bench('contains · matcher runs', () => {
-		matchQueryRule('contains', 'Seattle → Denver', 'Denver')
+		evaluateQuery(contains, () => 'Seattle → Denver')
 	})
 })
 

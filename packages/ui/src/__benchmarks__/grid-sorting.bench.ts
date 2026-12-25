@@ -8,7 +8,6 @@ import {
 	computeSortOrder,
 	materializeSort,
 	naturalCollator,
-	sortRowsSmart,
 	toSortKey,
 } from '../modules/grid/engine/grid-sort/utilities'
 import { parseNumeric } from '../utilities/parse-numeric'
@@ -136,7 +135,7 @@ const numberField: SmartSortField<Shipment> = {
 	compare: null,
 }
 
-compareBenches('grid-sort · sortRowsSmart split (compute vs materialize)', (bench) => {
+compareBenches('grid-sort · a client sort (compute vs materialize)', (bench) => {
 	for (const count of [10_000, 100_000]) {
 		const rows = shipments(count)
 
@@ -156,12 +155,9 @@ compareBenches('grid-sort · sortRowsSmart split (compute vs materialize)', (ben
 			materializeSort(rows, order, shipmentKey)
 		})
 
-		bench(
-			`${count.toLocaleString()} · sortRowsSmart · string column (compute + materialize)`,
-			() => {
-				sortRowsSmart(rows, shipmentKey, [stringField], collator)
-			},
-		)
+		bench(`${count.toLocaleString()} · string column (compute + materialize)`, () => {
+			materializeSort(rows, computeSortOrder(rows, [stringField], collator), shipmentKey)
+		})
 	}
 })
 

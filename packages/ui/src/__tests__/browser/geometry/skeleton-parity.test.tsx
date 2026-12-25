@@ -31,6 +31,7 @@ import {
 	DescriptionListSkeleton,
 	DescriptionTerm,
 } from '../../../components/description-list'
+import { Field } from '../../../components/fieldset'
 import { HeadingSkeleton } from '../../../components/heading'
 import { IconButton, IconButtonSkeleton } from '../../../components/icon-button'
 import { Input } from '../../../components/input'
@@ -96,7 +97,6 @@ import { ChatTranscript, ChatTranscriptSkeleton } from '../../../modules/chat'
 import {
 	FormFilters,
 	FormFiltersBar,
-	FormFiltersField,
 	FormFiltersRow,
 	FormFiltersSkeleton,
 } from '../../../modules/form'
@@ -950,9 +950,9 @@ describe('skeleton parity (real browser)', () => {
 						<FormFiltersBar>
 							<FormFiltersRow>
 								{['a', 'b', 'c'].map((name) => (
-									<FormFiltersField key={name} name={name} className="w-52">
-										<Input aria-label={name} />
-									</FormFiltersField>
+									<Field key={name} className="w-52">
+										<Input name={name} aria-label={name} />
+									</Field>
 								))}
 							</FormFiltersRow>
 						</FormFiltersBar>

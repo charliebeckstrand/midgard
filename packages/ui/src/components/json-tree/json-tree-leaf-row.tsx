@@ -7,6 +7,8 @@ import type { JsonValue } from './types'
 
 type JsonTreeLeafRowProps = {
 	depth: number
+	/** The node path of the row. The copy of the tree finds the value of the row by it. */
+	path: string
 	keyName?: string | number
 	value: JsonValue
 	highlighted: boolean
@@ -27,6 +29,7 @@ type JsonTreeLeafRowProps = {
  */
 export function JsonTreeLeafRow({
 	depth,
+	path,
 	keyName,
 	value,
 	highlighted,
@@ -41,7 +44,7 @@ export function JsonTreeLeafRow({
 
 	return (
 		<div data-highlighted={dataAttr(highlighted)}>
-			<div className={k().row}>
+			<div data-path={path} className={k().row}>
 				<div
 					id={id}
 					role="treeitem"

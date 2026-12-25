@@ -1,15 +1,8 @@
 import { useState } from 'react'
 import { DatePicker } from 'ui/date-picker'
-import { Label } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
-import {
-	FormFilters,
-	FormFiltersBar,
-	FormFiltersClear,
-	FormFiltersField,
-	FormFiltersRow,
-	FormFiltersSuffix,
-} from 'ui/modules/form'
+import { FormFilters, FormFiltersBar, FormFiltersClear, FormFiltersRow } from 'ui/modules/form'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
 import { FilterValue } from './parts.tsx'
 
@@ -46,30 +39,28 @@ export default function WithDatePicker() {
 		>
 			<FormFiltersBar>
 				<FormFiltersRow>
-					<FormFiltersField name="search">
+					<Field>
 						<Label>Search</Label>
-						<Input placeholder="Search" />
-					</FormFiltersField>
-					<FormFiltersField name="dateRange">
+						<Input name="search" placeholder="Search" />
+					</Field>
+					<Field>
 						<Label>Date range</Label>
-						<DatePicker range />
-					</FormFiltersField>
-					<FormFiltersField name="category">
+						<DatePicker name="dateRange" range />
+					</Field>
+					<Field>
 						<Label>Category</Label>
-						<Select nullable placeholder="All categories" displayValue={getLabel}>
+						<Select name="category" nullable placeholder="All categories" displayValue={getLabel}>
 							{categories.map((category) => (
 								<SelectOption key={category.value} value={category.value}>
 									<SelectLabel>{category.label}</SelectLabel>
 								</SelectOption>
 							))}
 						</Select>
-					</FormFiltersField>
+					</Field>
 				</FormFiltersRow>
 				<FormFiltersClear>Clear</FormFiltersClear>
 			</FormFiltersBar>
-			<FormFiltersSuffix>
-				<FilterValue expanded={expanded} onExpandedChange={setExpanded} />
-			</FormFiltersSuffix>
+			<FilterValue expanded={expanded} onExpandedChange={setExpanded} />
 		</FormFilters>
 	)
 }

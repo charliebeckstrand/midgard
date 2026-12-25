@@ -11,26 +11,31 @@ import { PlaceRating } from './place-rating'
 /**
  * The lines under a place's name: the score of the newest rated visit, then the
  * date of the newest visit, or the number of visits where there is more than
- * one. They are spans, because a list row puts them inside a button.
+ * one. With `day` off, the date is left out. They are spans, because a list row
+ * puts them inside a button.
  */
-function PlaceMeta({ place }: { place: Place }) {
+function PlaceMeta({ place, day }: { place: Place; day: boolean }) {
 	const intl = useIntl()
 
 	const latest = latestVisit(place)
+
+	const several = place.visits.length > 1
 
 	return (
 		<>
 			<PlaceRating place={place} tooltip={false} />
 
-			{place.visits.length > 1 ? (
+			{several ? (
 				<Text as="span" tone="muted">
 					{intl.formatNumber(place.visits.length)} visits
 				</Text>
-			) : (
+			) : null}
+
+			{day && !several ? (
 				<Text as="span" tone="muted">
 					<DayText value={latest.visitedAt} />
 				</Text>
-			)}
+			) : null}
 		</>
 	)
 }
@@ -53,12 +58,23 @@ export const PLACE_ROW_CONTENT =
 /**
  * One place as a row of a list: its name, the lines under it, and its category
  * badge. A press opens the place.
+ *
+ * Set `day` to `false` in a list under the heading of a day, which gives the day
+ * of each row.
  */
-export function PlaceRow({ place, onOpen }: { place: Place; onOpen: (id: string) => void }) {
+export function PlaceRow({
+	place,
+	day = true,
+	onOpen,
+}: {
+	place: Place
+	day?: boolean
+	onOpen: (id: string) => void
+}) {
 	return (
 		<SummaryRow
 			name={place.name}
-			meta={<PlaceMeta place={place} />}
+			meta={<PlaceMeta place={place} day={day} />}
 			end={<PlaceCategoryBadge category={place.category} />}
 			onOpen={() => onOpen(place.id)}
 		/>

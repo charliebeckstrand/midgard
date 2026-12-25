@@ -64,10 +64,10 @@ export type AppearanceSettingsProps = {
 	 */
 	tabs?: readonly AppearanceSettingsTab[]
 	/**
-	 * The switch of the tabs, as the `animate` of `TabContents`: `'fade'`,
-	 * `'slide'`, or `false` for no animation.
+	 * The switch of the tabs, as the `animate` of `TabContents`: `'slide'`,
+	 * `'fade'`, or `false` for no animation.
 	 *
-	 * @defaultValue 'fade'
+	 * @defaultValue 'slide'
 	 */
 	animate?: TabContentsProps['animate']
 }
@@ -99,7 +99,7 @@ export type AppearanceSettingsProps = {
  * allows. When it allows one mode, the dialog has no "Mark" tab. A dialog with
  * one tab has no segment.
  * The dialog opens on the "UI" tab. `animate` sets how the panels switch: a
- * fade by default, or a slide. The dialog takes the height of the active tab,
+ * slide by default, a fade, or no animation. The dialog takes the height of the active tab,
  * and its body scrolls only when the screen has no more room for it.
  *
  * @remarks The dialog module loads in idle time after the hydration. The
@@ -115,7 +115,7 @@ export function AppearanceSettings({
 	trigger,
 	children,
 	tabs,
-	animate,
+	animate = 'slide',
 }: AppearanceSettingsProps) {
 	const [open, setOpen] = useState(false)
 

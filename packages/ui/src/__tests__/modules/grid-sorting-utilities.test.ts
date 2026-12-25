@@ -8,7 +8,6 @@ import {
 	computeSortOrder,
 	materializeSort,
 	naturalCollator,
-	sortRowsSmart,
 } from '../../modules/grid/engine/grid-sort/utilities'
 import { mirrorSignature, sortSignature } from '../../modules/grid/engine/grid-table/client-view'
 
@@ -89,10 +88,8 @@ describe('compareSmart', () => {
 	})
 })
 
-describe('sortRowsSmart', () => {
+describe('computeSortOrder', () => {
 	type Row = { id: string; amount?: unknown; group?: unknown; flag?: boolean }
-
-	const getKey = (row: Row) => row.id
 
 	/** A smart field over a row key, ascending unless `descending`. */
 	const field = (key: keyof Row, descending = false): SmartSortField<Row> => ({
@@ -103,7 +100,7 @@ describe('sortRowsSmart', () => {
 
 	/** The resulting id order. */
 	const order = (rows: Row[], fields: SmartSortField<Row>[]) =>
-		sortRowsSmart(rows, getKey, fields, collator).rows.map((row) => row.id)
+		computeSortOrder(rows, fields, collator).map((index) => rows[index]?.id)
 
 	it('orders one column by the smart comparator, not lexically', () => {
 		const rows: Row[] = [
@@ -160,6 +157,15 @@ describe('sortRowsSmart', () => {
 		expect(order(rows, [byLength])).toEqual(['ccc', 'bb', 'a'])
 	})
 
+	it('orders rows with equal infinities by the next field', () => {
+		const rows: Row[] = [
+			{ id: 'a', amount: Infinity, group: 2 },
+			{ id: 'b', amount: Infinity, group: 1 },
+		]
+
+		expect(order(rows, [field('amount'), field('group')])).toEqual(['b', 'a'])
+	})
+
 	it('keys each row at its original index, not its sorted position', () => {
 		const rows: Row[] = [
 			{ id: 'a', amount: 3 },
@@ -169,7 +175,11 @@ describe('sortRowsSmart', () => {
 
 		const keyedByIndex = (row: Row, index: number) => `${row.id}@${index}`
 
-		const { keys } = sortRowsSmart(rows, keyedByIndex, [field('amount')], collator)
+		const { keys } = materializeSort(
+			rows,
+			computeSortOrder(rows, [field('amount')], collator),
+			keyedByIndex,
+		)
 
 		// Sorted order is b, c, a, but each key carries the row's *source* index.
 		expect(keys).toEqual(['b@1', 'c@2', 'a@0'])
@@ -427,6 +437,25 @@ describe('cachedSortOrder · properties', () => {
 	})
 })
 
+describe('cachedSortOrder', () => {
+	it('keeps an order for each locale', () => {
+		const rows = [{ name: 'z' }, { name: 'ö' }]
+
+		const columns = {}
+
+		const byName: SmartSortField<(typeof rows)[number]> = {
+			descending: false,
+			accessor: (row) => row.name,
+			compare: null,
+		}
+
+		// Swedish puts `ö` after `z`, and English puts it with `o`.
+		expect(cachedSortOrder(rows, columns, 'name', [byName], undefined, 'sv')).toEqual([0, 1])
+
+		expect(cachedSortOrder(rows, columns, 'name', [byName], undefined, 'en')).toEqual([1, 0])
+	})
+})
+
 describe('mirrorSignature', () => {
 	// The key that a flip reads its cached order under, so a flip of one column
 	// sorts nothing.
@@ -453,18 +482,7 @@ describe('mirrorSignature', () => {
 	})
 })
 
-describe('sortRowsSmart · properties', () => {
-	test.prop([anyRows(), fc.boolean()])(
-		'is its permutation half followed by its materialize half',
-		(rows, descending) => {
-			const fields = [field('a', descending)]
-
-			expect(sortRowsSmart(rows, rowKey, fields, collator)).toEqual(
-				materializeSort(rows, computeSortOrder(rows, fields, collator), rowKey),
-			)
-		},
-	)
-
+describe('materializeSort · properties', () => {
 	// A key is read at the row's original index, so it matches the engine path's
 	// `rowKeys` whatever the sort did with the row.
 	test.prop([anyRows(), fc.boolean()])('keys a row at its original index', (rows, descending) => {
@@ -472,7 +490,7 @@ describe('sortRowsSmart · properties', () => {
 
 		const order = computeSortOrder(rows, fields, collator)
 
-		const { rows: sorted, keys } = sortRowsSmart(rows, rowKey, fields, collator)
+		const { rows: sorted, keys } = materializeSort(rows, order, rowKey)
 
 		order.forEach((index, at) => {
 			expect(sorted[at]).toBe(rows[index])
@@ -484,7 +502,7 @@ describe('sortRowsSmart · properties', () => {
 	test.prop([anyRows()])('leaves the rows it was handed untouched', (rows) => {
 		const before = [...rows]
 
-		sortRowsSmart(rows, rowKey, [field('a', false)], collator)
+		materializeSort(rows, computeSortOrder(rows, [field('a', false)], collator), rowKey)
 
 		expect(rows).toEqual(before)
 	})

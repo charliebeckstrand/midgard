@@ -86,7 +86,7 @@ describe('mark in a list that moves (real Motion)', () => {
 						<SegmentItem value="short">Short</SegmentItem>
 						<SegmentItem value="tall">Tall</SegmentItem>
 					</SegmentControl>
-					<TabContents>
+					<TabContents animate="fade">
 						<TabContent value="short">
 							<div className="h-20" />
 						</TabContent>

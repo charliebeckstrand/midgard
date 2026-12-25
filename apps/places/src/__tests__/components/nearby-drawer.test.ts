@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { NearbyDrawerProps } from '../../components/nearby-drawer'
 import { NearbyDrawer } from '../../components/nearby-drawer'
 import type { Place } from '../../types'
 import { PANEL_START } from '../../utilities/places-url'
-import { place } from '../fixtures'
+import { place, trip } from '../fixtures'
 
 const a = place('a')
 
@@ -36,6 +36,7 @@ function props(picked: readonly string[], items: readonly Place[]): NearbyDrawer
 		tripLink: { trips: new Map(), href: () => '#', open: vi.fn() },
 		placesByTrip: new Map(),
 		onOpenPlace: vi.fn(),
+		onOrderTrip: vi.fn(),
 	}
 }
 
@@ -60,6 +61,10 @@ async function sortBy(label: string) {
 }
 
 describe('NearbyDrawer', () => {
+	// A trip starts the load of the drag layer of its lists. A load that is still
+	// open at the end of the file fails the run.
+	afterEach(() => vi.dynamicImportSettled())
+
 	it('shows one Close button, in the header', () => {
 		render(h(NearbyDrawer, props(['a', 'b', 'c'], [a, b, c])))
 
@@ -87,5 +92,36 @@ describe('NearbyDrawer', () => {
 		rerender(h(NearbyDrawer, props(['a', 'b', 'c'], [a, b])))
 
 		expect(sort()).toContain('Rating')
+	})
+
+	it('gives the open trip with the new order of its visits', () => {
+		const stop = (id: string) =>
+			place(id, {
+				visits: [
+					{ id: `${id}-visit`, visitedAt: '2026-09-26', rating: 0, photos: [], tripId: 'lisbon' },
+				],
+			})
+
+		const lisbon = trip('lisbon')
+
+		const drawer = {
+			...props(['lisbon'], []),
+			items: [lisbon],
+			regionItems: [lisbon],
+			placesByTrip: new Map([['lisbon', [stop('lunch'), stop('museum')]]]),
+		}
+
+		render(h(NearbyDrawer, drawer))
+
+		const museum = screen.getByRole('button', { name: 'museumFood' })
+
+		fireEvent.keyDown(museum, { key: ' ' })
+
+		fireEvent.keyDown(museum, { key: 'ArrowUp' })
+
+		expect(drawer.onOrderTrip).toHaveBeenCalledExactlyOnceWith(lisbon, [
+			'museum-visit',
+			'lunch-visit',
+		])
 	})
 })
