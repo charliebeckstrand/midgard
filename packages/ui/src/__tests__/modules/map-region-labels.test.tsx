@@ -1,7 +1,7 @@
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import type { MapFeature, MapFeatureCollection } from '../../modules/map'
-import { MapPlat } from '../../modules/map'
+import { MapMarker, MapPlat } from '../../modules/map'
 import { k } from '../../recipes/kata/map'
 import { allBySlot, bySlot, fireEvent, getSlot, present, renderUI } from '../helpers'
 import { categoricalPlat } from '../helpers/map-plat'
@@ -124,6 +124,24 @@ describe('MapPlat regionText', () => {
 		expect(dimmed).toEqual([false, true, true])
 	})
 
+	it('dims each text while a marker is pointed', () => {
+		const { container } = renderUI(
+			categoricalPlat({
+				regionText: regionCode,
+				children: <MapMarker id="run" label="Run" start={[2, 5]} end={[15, 5]} />,
+			}),
+		)
+
+		fireEvent.pointerEnter(getSlot(container, 'map-marker-hit'), { clientX: 40, clientY: 20 })
+
+		const dimmed = Array.from(
+			getSlot(container, 'map-region-labels').querySelectorAll('text'),
+			(text) => (text.getAttribute('class') ?? '').includes('opacity-25'),
+		)
+
+		expect(dimmed).toEqual([true, true, true])
+	})
+
 	it('dims each text outside the emphasized legend entry', () => {
 		const { container } = renderUI(categoricalPlat({ regionText: regionCode }))
 
@@ -149,6 +167,23 @@ describe('a text beside its region', () => {
 		expect(callouts.map((callout) => callout.textContent)).toEqual(['S'])
 
 		expect(callouts[0]?.querySelector('path')?.getAttribute('d')).toMatch(/^M[\d.]+ [\d.]+L/)
+	})
+
+	it('takes the same place after a resize as on a map that starts at that width', () => {
+		const long = { regionText: ({ id }: MapFeature) => `${id} long name` }
+
+		const { container, rerender } = renderUI(coastPlat({ ...long, width: 1000 }))
+
+		// The narrow map draws its texts in the small size.
+		rerender(coastPlat({ ...long, width: 400 }))
+
+		const { container: fresh } = renderUI(coastPlat({ ...long, width: 400 }))
+
+		expect(getSlot(container, 'map-region-callout')).toBeInTheDocument()
+
+		expect(getSlot(container, 'map-region-labels').innerHTML).toBe(
+			getSlot(fresh, 'map-region-labels').innerHTML,
+		)
 	})
 
 	it('reports a click as a click on the region', () => {

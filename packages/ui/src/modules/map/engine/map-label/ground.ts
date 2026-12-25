@@ -28,8 +28,8 @@ export type MapLabelGround = {
 type Grid = Pick<MapLabelGround, 'cell' | 'columns' | 'rows' | 'regions'>
 
 /**
- * Marks the cells of the outline of a region, and collects where each scan line
- * crosses it. An outline cell is ground even where the scan line misses it.
+ * Marks the cell of each corner of a region, and collects where each scan line
+ * crosses the region. A region that no scan line crosses still marks its corners.
  */
 function traceRegion({ cell, columns, rows, regions }: Grid, rings: MapDrawnRings, region: number) {
 	const crossings: number[][] = Array.from({ length: rows }, () => [])

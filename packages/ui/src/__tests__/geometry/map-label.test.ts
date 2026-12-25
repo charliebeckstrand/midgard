@@ -9,6 +9,7 @@ import {
 	calloutTarget,
 	labelCallouts,
 } from '../../modules/map/engine/map-label/callout'
+import { groundAt, isOpen, labelGround } from '../../modules/map/engine/map-label/ground'
 import type { MapLabelBox } from '../../modules/map/engine/map-label/room'
 import { labelRooms, labelShapes } from '../../modules/map/engine/map-label/room'
 import type { MapPoint2D } from '../../modules/map/engine/types'
@@ -82,6 +83,18 @@ describe('labelRooms', () => {
 		expect(rooms[0]?.y).toBeNear(200, FLOAT)
 	})
 
+	it('finds the center of a ring of each direction', () => {
+		const ring = rect(0, 0, 300, 300)
+
+		const wide = rect(900, 0, 100, 10)
+
+		const { rooms } = readRooms([[ring], [[...ring].reverse()], [wide]], 1)
+
+		expect(rooms[0]?.x).toBeNear(150, FLOAT)
+
+		expect(rooms[1]?.x).toBeNear(150, FLOAT)
+	})
+
 	it('leaves a center that cannot hold the text, only as far as the text needs', () => {
 		// An L: its center of area is at the inner corner, outside the shape.
 		const corner: [number, number][] = [
@@ -125,6 +138,28 @@ describe('labelRooms', () => {
 		expect(rooms[0]?.reach).toBeGreaterThan(roomy[0]?.reach ?? 0)
 	})
 
+	it('keeps the text of a tight region toward its center', () => {
+		const wedge: Rings = [
+			[
+				[0, 0],
+				[1000, 0],
+				[1000, 100],
+			],
+		]
+
+		const widest = readRooms([wedge], 50).rooms[0]
+
+		if (widest == null) throw new Error('The wedge has no room.')
+
+		// The widest point has 1.3 times the room that the text needs.
+		const room = readRooms([wedge], widest.reach / 1.3).rooms[0]
+
+		// The center of area of the wedge is on the left side of its widest point.
+		expect(room?.x).toBeLessThan(widest.x)
+
+		expect(room?.reach).toBeGreaterThan(widest.reach / 1.3)
+	})
+
 	it('gives no place to a region with no text', () => {
 		const statics = makeGeometry([[rect(0, 0, 500, 500)], [rect(500, 0, 500, 500)]])
 
@@ -139,6 +174,51 @@ describe('labelRooms', () => {
 		const statics = staticMapGeometry(null, undefined, 'identity')
 
 		expect(labelShapes(statics, [TEXT])).toEqual([null])
+	})
+})
+
+describe('labelGround', () => {
+	// The frame is 1000 by 602, and a cell is 4 units.
+	const ground = labelGround(
+		makeGeometry([
+			[rect(0, 0, 402, 300)],
+			// No scan line crosses it: the center of its row is at 402.
+			[rect(600, 400, 1, 1)],
+			[rect(0, 600.5, 1000, 1.5)],
+		]),
+	)
+
+	if (ground === null) throw new Error('The geometry has no ground.')
+
+	const boxAt = (left: number, top: number) => ({ left, top, right: left + 4, bottom: top + 4 })
+
+	it('holds the cell that a region covers only in part', () => {
+		expect(groundAt(ground, 401, 150)).toBe(1)
+
+		expect(isOpen(ground, boxAt(400, 150))).toBe(false)
+
+		expect(isOpen(ground, boxAt(404, 150))).toBe(true)
+	})
+
+	it('holds a region that is smaller than a cell', () => {
+		expect(groundAt(ground, 600.5, 400.5)).toBe(2)
+
+		expect(isOpen(ground, { left: 580, top: 380, right: 620, bottom: 420 })).toBe(false)
+	})
+
+	it('takes a box that ends inside a drawn cell as covered', () => {
+		expect(isOpen(ground, { left: 590, top: 400, right: 601, bottom: 404 })).toBe(false)
+	})
+
+	it('holds the last row of a frame that ends inside a cell', () => {
+		expect(groundAt(ground, 2, 601)).toBe(3)
+	})
+
+	it('is open past the frame', () => {
+		// The first cell of the next row is drawn.
+		expect(groundAt(ground, 1001, 150)).toBe(0)
+
+		expect(groundAt(ground, -1, 150)).toBe(0)
 	})
 })
 
@@ -249,6 +329,54 @@ describe('the states of the US at 900px', () => {
 
 		// The atlas holds the territories too, which the projection does not draw.
 		expect(missed.map((state) => Number(state.id)).filter((fips) => fips < 60)).toEqual([])
+	})
+
+	/** Whether a segment goes through a box, by points a small step apart. */
+	const goesThrough = (a: MapPoint2D, b: MapPoint2D, at: MapPoint2D, box: MapLabelBox) =>
+		Array.from({ length: 401 }, (_, step) => step / 400).some(
+			(share) =>
+				Math.abs(a.x + (b.x - a.x) * share - at.x) < (box.width / 2) * unitsPerPixel &&
+				Math.abs(a.y + (b.y - a.y) * share - at.y) < (box.height / 2) * unitsPerPixel,
+		)
+
+	it('keeps each inside text clear of the border of its state', () => {
+		const shapes = labelShapes(statics, boxes)
+
+		const covered = rooms.flatMap((room, index) => {
+			const edges = shapes[index]?.edges
+
+			if (room === null || edges === undefined || room.reach < unitsPerPixel) return []
+
+			// The edges are in units of half the text box.
+			const toFrame = (at: number): MapPoint2D => ({
+				x: (edges[at] as number) * 9,
+				y: (edges[at + 1] as number) * 5.5,
+			})
+
+			for (let at = 0; at < edges.length; at += 4) {
+				if (goesThrough(toFrame(at), toFrame(at + 2), room, { width: 18, height: 11 }))
+					return [index]
+			}
+
+			return []
+		})
+
+		expect(covered).toEqual([])
+	})
+
+	it('keeps each line clear of the target and of the start of each other callout', () => {
+		const placed = callouts.flatMap((callout) => callout ?? [])
+
+		const covered = placed.flatMap((line) =>
+			placed.filter(
+				(other) =>
+					other !== line &&
+					(goesThrough(line.from, line, other, calloutTarget({ width: 18, height: 11 })) ||
+						goesThrough(line.from, line, other.from, { width: 6, height: 6 })),
+			),
+		)
+
+		expect(covered).toEqual([])
 	})
 
 	it('crosses no two lines', () => {

@@ -78,6 +78,16 @@ describe('MapPlat regionDetail', () => {
 		])
 	})
 
+	it('follows a new regionDetail over the same rows', () => {
+		const { container, rerender } = renderUI(categoricalPlat(DETAILED))
+
+		rerender(categoricalPlat({ ...DETAILED, regionDetail: () => [{ value: 'Called' }] }))
+
+		expect(getSlot(container, 'map-table').textContent).toContain('East, Called')
+
+		expect(openTooltip(container, 0)?.textContent).toMatch(/East.*Called/)
+	})
+
 	it('speaks the lines at a step of the keyboard cursor', async () => {
 		const { plot } = renderNavigable(categoricalPlat(DETAILED))
 
