@@ -115,6 +115,7 @@ The search for a district in the Drawer matches the same codes.
 A state whose postal code is in the query comes first, and then the order is by the name of the state.
 A group shows at most eight rows.
 When it hides some, its heading gives the count of all its matches, such as "House (8 of 38)".
+The row of a state starts with the shape of the state, which the browser draws from the atlas of the national map (`src/components/state-icon`).
 The row of a race names its two leaders.
 At its end, the row shows the lead, such as `D+18.1`, after a head-to-head bar of the two leaders.
 A narrow screen shows the lead with no bar.
