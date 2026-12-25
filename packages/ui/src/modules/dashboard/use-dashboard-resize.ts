@@ -18,6 +18,7 @@ import {
 	samePreview,
 } from './engine/dashboard-resize'
 import type { DashboardStore } from './engine/dashboard-store'
+import type { DashboardLimits } from './engine/dashboard-tiling'
 import type {
 	DashboardGestureEnd,
 	DashboardGestureStart,
@@ -39,6 +40,39 @@ export type DashboardResizeOptions = {
 	onResizeEnd?: (event: DashboardGestureEnd) => void
 }
 
+/** The narrowest column span that a reorder in the re-pack gives a tile with no `minSize`. */
+const LEAST_WIDTH = 5
+
+/** The lowest row span that a tile keeps when another tile takes its room. */
+const LEAST_HEIGHT = 14
+
+/**
+ * The limits of each tile, or `undefined` when the board does not make room.
+ *
+ * @internal
+ */
+export function tilingLimits(store: DashboardStore, pitch: number): DashboardLimits | undefined {
+	const { columns, gap, demands, room } = store.getState()
+
+	if (!room) return undefined
+
+	// The re-pack is too narrow for each legible width, so there only the span limits count.
+	const { projected } = store.getView()
+
+	return new Map(
+		[...demands].map(([id, demand]) => [
+			id,
+			{
+				minW: projected
+					? (demand.minSize?.w ?? LEAST_WIDTH)
+					: resizeFloor(demand, { columns, gap, pitch }),
+				minH: demand.minSize?.h ?? LEAST_HEIGHT,
+				ratio: demand.ratio,
+			},
+		]),
+	)
+}
+
 /**
  * The pitch and the limits of one resize of the tile `id`, or `null` when the tile cannot resize.
  *
@@ -53,23 +87,14 @@ export function resizeContext(store: DashboardStore, canvas: HTMLElement | null,
 
 	const { pitch, inline, snapshot } = measure
 
-	const { columns, gap, demands, room } = store.getState()
+	const { columns, gap, demands } = store.getState()
 
 	const demand = demands.get(id)
 
-	const measured = { columns, gap, pitch }
-
-	// The tiles that make room keep the width that a resize of their own keeps.
-	const neighbors = room
-		? new Map(
-				[...demands].map(([key, other]) => [
-					key,
-					{ minW: resizeFloor(other, measured), ratio: other.ratio },
-				]),
-			)
-		: undefined
-
-	const limits = { ...resizeLimits(demand, columns, resizeFloor(demand, measured)), neighbors }
+	const limits = {
+		...resizeLimits(demand, columns, resizeFloor(demand, { columns, gap, pitch })),
+		tiles: tilingLimits(store, pitch),
+	}
 
 	return { origin, pitch, inline, snapshot, limits }
 }

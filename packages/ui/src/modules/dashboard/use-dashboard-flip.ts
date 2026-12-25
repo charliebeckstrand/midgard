@@ -23,7 +23,12 @@ export type DashboardFlipOptions = {
 	 * that the tile measures.
 	 */
 	stacked: boolean
+	/** Whether a change of size glides too, on a board that stays full. */
+	sized?: boolean
 }
+
+/** The width and the height of a box, in px. */
+type Size = { width: number; height: number }
 
 /** The translate that an element paints now, which a running animation can hold. */
 function paintedOffset(el: HTMLElement): DashboardOffset {
@@ -78,16 +83,21 @@ function glideFrom(
 	cell: DashboardCell,
 	snap: boolean,
 	el: HTMLElement,
+	sized: boolean,
 ): DashboardOffset | null {
 	if (snap || prev.snap) return null
 
-	if (prev.cell.w !== cell.w || prev.cell.h !== cell.h) return null
+	const resized = prev.cell.w !== cell.w || prev.cell.h !== cell.h
+
+	if (resized && !sized) return null
 
 	const { carried } = prev
 
-	if (prev.cell.x === cell.x && prev.cell.y === cell.y && carried === null) return null
+	if (prev.cell.x === cell.x && prev.cell.y === cell.y && carried === null) {
+		return resized ? { x: 0, y: 0 } : null
+	}
 
-	const pitch = el.offsetWidth / cell.w
+	const pitch = measurePitch(el)
 
 	// The columns turn into px on the screen, which run the other way in a right-to-left board.
 	const inline = inlineSign(getComputedStyle(el).direction)
@@ -96,7 +106,38 @@ function glideFrom(
 
 	const y = ((prev.cell.y - cell.y) * pitch) / ROW_SUBDIVISION + (carried?.y ?? 0)
 
-	return x === 0 && y === 0 ? null : { x, y }
+	return x === 0 && y === 0 && !resized ? null : { x, y }
+}
+
+/** The column pitch in px. A glide can hold the width of the tile, so the canvas gives it. */
+function measurePitch(el: HTMLElement): number {
+	const canvas = el.parentElement ?? el
+
+	const columns = Number(getComputedStyle(canvas).getPropertyValue('--dashboard-columns'))
+
+	return canvas.clientWidth / columns
+}
+
+/** The px size of the tile before and after a change of its span, or `null` when the span stays. */
+function readSizes(
+	prev: DashboardCell,
+	next: DashboardCell,
+	el: HTMLElement,
+	gliding: boolean,
+): [Size, Size] | null {
+	if (!gliding && prev.w === next.w && prev.h === next.h) return null
+
+	const pitch = measurePitch(el)
+
+	const toSize = ({ w, h }: DashboardCell): Size => ({
+		width: w * pitch,
+		height: (h * pitch) / ROW_SUBDIVISION,
+	})
+
+	// A glide that runs holds the painted size.
+	const from = gliding ? { width: el.offsetWidth, height: el.offsetHeight } : toSize(prev)
+
+	return [from, toSize(next)]
 }
 
 /** The position of the layout box of `el` in px, in a gesture in the re-pack, else `null`. */
@@ -113,11 +154,12 @@ function glideOffset(
 	next: Painted,
 	el: HTMLElement,
 	reduce: boolean,
+	sized: boolean,
 ): DashboardOffset | null {
 	if (reduce) return null
 
 	return next.at === null
-		? glideFrom(prev, next.cell, next.snap, el)
+		? glideFrom(prev, next.cell, next.snap, el, sized)
 		: stackGlideFrom(prev, next.cell, next.at)
 }
 
@@ -134,10 +176,19 @@ function endGlide(el: HTMLElement, running: Running): void {
 	running.current = null
 
 	delete el.dataset.gliding
+
+	el.style.removeProperty('width')
+
+	el.style.removeProperty('height')
 }
 
 /** Plays one glide from `offset` to rest, from the painted position of any glide that runs. */
-function glide(el: HTMLElement, offset: DashboardOffset, running: Running): void {
+function glide(
+	el: HTMLElement,
+	offset: DashboardOffset,
+	running: Running,
+	sizes: [Size, Size] | null,
+): void {
 	const painted = paintedOffset(el)
 
 	endGlide(el, running)
@@ -153,6 +204,10 @@ function glide(el: HTMLElement, offset: DashboardOffset, running: Running): void
 				`translate(${offset.x + painted.x}px, ${offset.y + painted.y}px)`,
 				'translate(0px, 0px)',
 			],
+			...(sizes && {
+				width: [sizes[0].width, sizes[1].width],
+				height: [sizes[0].height, sizes[1].height],
+			}),
 			transitionEnd: { transform: 'none' },
 		},
 		k.motion.glide,
@@ -164,6 +219,23 @@ function glide(el: HTMLElement, offset: DashboardOffset, running: Running): void
 	controls.finished.then(() => {
 		if (running.current === controls) endGlide(el, running)
 	})
+}
+
+/** Glides a tile from `prev` to `next`, or leaves it in place when the change snaps. */
+function startGlide(
+	el: HTMLElement,
+	prev: Painted,
+	next: Painted,
+	running: Running,
+	{ reduce, sized }: { reduce: boolean; sized: boolean },
+): void {
+	const offset = glideOffset(prev, next, el, reduce, sized)
+
+	if (offset === null) return
+
+	const sizes = sized ? readSizes(prev.cell, next.cell, el, running.current !== null) : null
+
+	glide(el, offset, running, sizes)
 }
 
 /**
@@ -189,7 +261,7 @@ function glide(el: HTMLElement, offset: DashboardOffset, running: Running): void
  */
 export function useDashboardFlip(
 	ref: RefObject<HTMLElement | null>,
-	{ cell, carried, snap, stacked }: DashboardFlipOptions,
+	{ cell, carried, snap, stacked, sized = false }: DashboardFlipOptions,
 ): void {
 	const prevRef = useRef<Painted | null>(null)
 
@@ -204,7 +276,7 @@ export function useDashboardFlip(
 
 		const next = cell === undefined ? null : { cell, carried, snap, at: layoutAt(el, stacked) }
 
-		if (next !== null) prevRef.current = next
+		prevRef.current = next
 
 		if (el === null || prev === null || next === null) return
 
@@ -216,8 +288,6 @@ export function useDashboardFlip(
 			return
 		}
 
-		const offset = glideOffset(prev, next, el, readReducedMotion())
-
-		if (offset !== null) glide(el, offset, running)
-	}, [ref, cell, carried, snap, stacked, readReducedMotion])
+		startGlide(el, prev, next, running, { reduce: readReducedMotion(), sized })
+	}, [ref, cell, carried, snap, stacked, sized, readReducedMotion])
 }

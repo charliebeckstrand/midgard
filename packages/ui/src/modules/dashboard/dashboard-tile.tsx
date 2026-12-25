@@ -408,8 +408,16 @@ export function DashboardTile(props: DashboardTileProps) {
 
 	const setRef = useComposedRefs(setNodeRef, ref)
 
+	const sized = useDashboardStore((_, state) => state.room === true)
+
 	// A step of a keyboard lift snaps, so the scroll that follows it reads the new cell.
-	useDashboardFlip(node, { cell, carried: drag.carried, snap: projected || drag.lifted, stacked })
+	useDashboardFlip(node, {
+		cell,
+		carried: drag.carried,
+		snap: projected || drag.lifted,
+		stacked,
+		sized,
+	})
 
 	const { reportError } = useDashboardActions()
 

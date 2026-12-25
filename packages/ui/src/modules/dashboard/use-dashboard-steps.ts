@@ -22,7 +22,7 @@ import { fits, moveCell, readingOrder } from './engine/dashboard-layout'
 import { stepSpan } from './engine/dashboard-resize'
 import type { DashboardStore } from './engine/dashboard-store'
 import type { DashboardStepHandlers, DashboardTileStep } from './types'
-import { resizeContext } from './use-dashboard-resize'
+import { resizeContext, tilingLimits } from './use-dashboard-resize'
 
 /** The items of the menu of a tile, in menu order. @internal */
 export const TILE_STEPS: readonly DashboardTileStep[] = [
@@ -121,7 +121,7 @@ function planMove(
 
 	const { snapshot, view } = measure
 
-	const { columns, room } = store.getState()
+	const { columns } = store.getState()
 
 	if (view.projected) {
 		if (move.axis !== 'y') return null
@@ -130,14 +130,14 @@ function planMove(
 
 		const index = order.indexOf(id) + move.sign
 
-		const cells = stackPreview(snapshot, id, index, columns)
+		const cells = stackPreview(snapshot, id, index, columns, tilingLimits(store, measure.pitch))
 
 		const place = { position: index + 1, total: order.length }
 
 		return cells && { cells, say: () => describeStackMove(intl, label, place) }
 	}
 
-	const preview = stepPreview(snapshot, id, move, columns, room)
+	const preview = stepPreview(snapshot, id, move, columns, tilingLimits(store, measure.pitch))
 
 	const cell = preview?.cells.find((item) => item.id === id)
 

@@ -7,6 +7,7 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
 import { useSortableContext } from '../../primitives/sortable/use-sortable-context'
+import { clamp } from '../../utilities/clamp'
 import type { DashboardCommit } from './dashboard-gesture'
 import { endGesture, measureGesture, startGesture } from './dashboard-gesture'
 import type { DashboardStackPlace } from './engine/dashboard-announcements'
@@ -28,6 +29,7 @@ import type { DashboardCell } from './engine/dashboard-layout'
 import { ROW_SUBDIVISION, readingOrder } from './engine/dashboard-layout'
 import type { DashboardStore } from './engine/dashboard-store'
 import type { DashboardGestureEnd, DashboardGestureStart } from './types'
+import { tilingLimits } from './use-dashboard-resize'
 
 /** Options for {@link useDashboardDrag}. @internal */
 export type DashboardDragOptions = {
@@ -153,7 +155,12 @@ function moveOnGrid(
 	const offset = travelOffset(origin, delta, travel, pitch, inline)
 
 	// In a right-to-left board a travel to the right moves toward column 0.
-	const x = Math.round(origin.x + (inline * offset.x) / pitch)
+	const x = room
+		? // The center of the tile can reach each column, so a tile as wide as the board can join a row.
+			Math.round(
+				clamp(origin.x + (inline * delta.x) / pitch, -origin.w / 2, columns - origin.w / 2),
+			)
+		: Math.round(origin.x + (inline * offset.x) / pitch)
 
 	const y = Math.round(origin.y + (offset.y * ROW_SUBDIVISION) / pitch)
 
@@ -163,7 +170,14 @@ function moveOnGrid(
 
 	target.current = { x, y }
 
-	const preview = dragPreview(gesture.snapshot, gesture.id, x, y, columns, room)
+	const preview = dragPreview(
+		gesture.snapshot,
+		gesture.id,
+		x,
+		y,
+		columns,
+		tilingLimits(store, pitch),
+	)
 
 	// A step from no change to no change changes nothing that a reader sees.
 	if (preview === null && gesture.preview === null) return
@@ -205,7 +219,13 @@ function moveInStack(store: DashboardStore, stack: StackDrag, delta: DashboardOf
 
 	stack.index = index
 
-	const preview = stackPreview(gesture.snapshot, gesture.id, index, columns)
+	const preview = stackPreview(
+		gesture.snapshot,
+		gesture.id,
+		index,
+		columns,
+		tilingLimits(store, gesture.pitch),
+	)
 
 	// A step from no change to no change changes nothing that a reader sees.
 	if (preview === null && gesture.preview === null) return

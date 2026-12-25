@@ -7,8 +7,8 @@
 import { clamp } from '../../../utilities/clamp'
 import type { DashboardCell, DashboardTileDemands } from './dashboard-layout'
 import { clampSpan, fits, heightAt, minColumns, sameGeometry } from './dashboard-layout'
-import type { DashboardNeighbor } from './dashboard-room'
-import { growCell } from './dashboard-room'
+import type { DashboardLimits } from './dashboard-tiling'
+import { tilingResize } from './dashboard-tiling'
 
 /** The edge that a resize handle drives. The corner drives both axes. */
 export type DashboardResizeEdge = 'e' | 's' | 'se'
@@ -27,8 +27,8 @@ export type DashboardResizeLimits = {
 	maxH?: number
 	/** The fixed ratio of the tile, which makes its height follow its width. */
 	ratio?: number
-	/** The limits of the other tiles, when they make room for the resize. */
-	neighbors?: ReadonlyMap<string, DashboardNeighbor>
+	/** The limits of each tile, on a board that stays full. */
+	tiles?: DashboardLimits
 }
 
 /** The measure of the canvas that the width floor of a resize reads. */
@@ -136,39 +136,74 @@ export function resizePreview(
 
 	if (origin === undefined || origin.static) return null
 
-	const { columns, ratio, neighbors } = limits
+	const { columns, ratio } = limits
 
 	const { minW, maxW, minH, maxH } = resizeRange(limits, origin.x)
 
-	// The tile grows into its neighbors, and only a static tile stops it.
-	const holds = (next: DashboardCell) =>
-		neighbors
-			? growCell(snapshot, origin, next, columns, neighbors) !== null
-			: fits(snapshot, next, columns)
+	if (limits.tiles) {
+		const tiled = tilingPreview(snapshot, origin, w, h, limits, limits.tiles)
+
+		if (tiled !== undefined) return tiled
+	}
 
 	let width = clampSpan(Math.round(w), minW, maxW)
 
-	while (width > minW && !holds({ ...origin, w: width, h: heightAt(width, origin.h, ratio) })) {
+	while (
+		width > minW &&
+		!fits(snapshot, { ...origin, w: width, h: heightAt(width, origin.h, ratio) }, columns)
+	) {
 		width -= 1
 	}
 
 	let height = heightAt(width, clampSpan(Math.round(h), minH, maxH), ratio)
 
 	if (ratio === undefined) {
-		while (height > minH && !holds({ ...origin, w: width, h: height })) {
+		while (height > minH && !fits(snapshot, { ...origin, w: width, h: height }, columns)) {
 			height -= 1
 		}
 	}
 
 	const next = { ...origin, w: width, h: height }
 
-	if (!holds(next)) return null
+	if (!fits(snapshot, next, columns)) return null
 
 	if (next.w === origin.w && next.h === origin.h) return null
 
-	if (neighbors) return growCell(snapshot, origin, next, columns, neighbors)
-
 	return snapshot.map((cell) => (cell.id === id ? next : cell))
+}
+
+/**
+ * The resize on a board that stays full, or `undefined` when the board has no rows
+ * to read. The edge goes as near to the target as the tiles around it allow.
+ */
+function tilingPreview(
+	snapshot: readonly DashboardCell[],
+	origin: DashboardCell,
+	w: number,
+	h: number,
+	limits: DashboardResizeLimits,
+	tiles: DashboardLimits,
+): DashboardCell[] | null | undefined {
+	const { columns, ratio } = limits
+
+	const { minW, maxW, minH, maxH } = resizeRange(limits, origin.x)
+
+	const resize = (width: number, height: number) =>
+		tilingResize(snapshot, origin.id, width, height, columns, tiles)
+
+	if (resize(origin.w, origin.h) === null) return undefined
+
+	let width = clampSpan(Math.round(w), minW, maxW)
+
+	while (width !== origin.w && resize(width, origin.h) === null) width += width < origin.w ? 1 : -1
+
+	let height = ratio === undefined ? clampSpan(Math.round(h), minH, maxH) : origin.h
+
+	while (height !== origin.h && resize(width, height) === null) {
+		height += height < origin.h ? 1 : -1
+	}
+
+	return width === origin.w && height === origin.h ? null : resize(width, height)
 }
 
 /** Whether two previews paint the same board. Two `null` previews are the same. */
