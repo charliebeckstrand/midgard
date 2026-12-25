@@ -1,0 +1,308 @@
+import { useState } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
+import type { KanbanColumnReorderDetail, KanbanMove } from '../../modules/kanban'
+import {
+	Kanban,
+	KanbanCard,
+	KanbanCardHandle,
+	KanbanColumn,
+	KanbanColumnBody,
+	KanbanColumnHandle,
+	KanbanColumnHeader,
+	KanbanColumnTitle,
+} from '../../modules/kanban'
+import { getSlot, present, renderUI } from '../helpers'
+import { getCenter } from '../helpers/geometry/box'
+import { drag } from './helpers/drag'
+
+/**
+ * Pointer drags of a board with a column rule and a column order (real layout).
+ * One `<DndContext>` holds the drag of the cards and the drag of the columns, so
+ * the cases read that each drag moves only its own kind. jsdom lays nothing out
+ * for the collision detection, so only a real browser finds the column.
+ */
+
+type Item = { id: string }
+
+type Column = { id: string; items: Item[] }
+
+const start: Column[] = [
+	{ id: 'todo', items: [{ id: 'a' }] },
+	{ id: 'full', items: [{ id: 'b' }] },
+	{ id: 'done', items: [{ id: 'c' }] },
+]
+
+function Board({
+	canMove,
+	onReorder,
+	onColumnReorder,
+	fits = false,
+}: {
+	/** Whether the columns are narrow, so the board does not scroll during a drag. */
+	fits?: boolean
+	canMove?: (item: Item, move: KanbanMove<Column>) => boolean
+	onReorder?: (next: Column[]) => void
+	onColumnReorder?: (next: Column[], detail: KanbanColumnReorderDetail) => void
+}) {
+	const [columns, setColumns] = useState(start)
+
+	return (
+		<Kanban
+			columns={columns}
+			getKey={(item: Item) => item.id}
+			canMove={canMove}
+			onReorder={(next) => {
+				setColumns(next)
+
+				onReorder?.(next)
+			}}
+			onColumnReorder={(next, detail) => {
+				setColumns(next)
+
+				onColumnReorder?.(next, detail)
+			}}
+			aria-label="Board"
+		>
+			{columns.map((column) => (
+				<KanbanColumn key={column.id} value={column.id} className={fits ? 'w-28' : undefined}>
+					<KanbanColumnHeader>
+						<KanbanColumnHandle />
+						<KanbanColumnTitle>{column.id}</KanbanColumnTitle>
+					</KanbanColumnHeader>
+					<KanbanColumnBody>
+						{column.items.map((item) => (
+							<KanbanCard key={item.id} value={item.id}>
+								<KanbanCardHandle />
+								{item.id}
+							</KanbanCard>
+						))}
+					</KanbanColumnBody>
+				</KanbanColumn>
+			))}
+		</Kanban>
+	)
+}
+
+function query(container: HTMLElement) {
+	const get = (selector: string) =>
+		present(container.querySelector<HTMLElement>(selector), selector)
+
+	return {
+		column: (id: string) => get(`[data-slot="kanban-column"][data-column-id="${id}"]`),
+		card: (id: string) => get(`[data-slot="kanban-card"][data-card-id="${id}"]`),
+		grip: (id: string) => get(`[data-slot="kanban-card-handle"][data-card-id="${id}"]`),
+		columnGrip: (id: string) => get(`[data-slot="kanban-column-handle"][data-column-id="${id}"]`),
+	}
+}
+
+describe('Kanban column rule under a pointer drag (real browser)', () => {
+	const notFull = (_item: Item, { to }: KanbanMove<Column>) => to.id !== 'full'
+
+	it('dims the column that refuses the card, and a drop there changes nothing', async () => {
+		const onReorder = vi.fn()
+
+		const { container } = renderUI(<Board fits canMove={notFull} onReorder={onReorder} />)
+
+		const { column, card, grip } = query(container)
+
+		const from = getCenter(grip('a'))
+
+		const held = await drag(grip('a'), from, [{ x: from.x, y: from.y + 20 }, getCenter(grip('b'))])
+
+		await expect.poll(() => getComputedStyle(column('full')).opacity).toBe('0.5')
+
+		expect(column('full')).not.toHaveAttribute('data-over')
+
+		expect(getComputedStyle(column('done')).opacity).toBe('1')
+
+		await held.release()
+
+		expect(column('todo')).toContainElement(card('a'))
+
+		expect(onReorder).not.toHaveBeenCalled()
+
+		expect(column('full')).not.toHaveAttribute('data-refused')
+	})
+
+	it('puts a card that entered another column back at its start over a column that refuses it', async () => {
+		const onReorder = vi.fn<(next: Column[]) => void>()
+
+		const { container } = renderUI(<Board fits canMove={notFull} onReorder={onReorder} />)
+
+		const { column, card, grip } = query(container)
+
+		const from = getCenter(grip('a'))
+
+		const over = getCenter(grip('c'))
+
+		const back = getCenter(grip('b'))
+
+		const held = await drag(grip('a'), from, [
+			{ x: from.x, y: from.y + 20 },
+			over,
+			{ x: over.x, y: over.y + 4 },
+			back,
+			{ x: back.x, y: back.y + 4 },
+		])
+
+		await held.release()
+
+		expect(onReorder.mock.calls[0]?.[0][2]?.items.map((item) => item.id)).toContain('a')
+
+		expect(onReorder.mock.lastCall?.[0]).toEqual(start)
+
+		expect(column('todo')).toContainElement(card('a'))
+	})
+})
+
+describe('Kanban column reorder under a pointer drag (real browser)', () => {
+	it('moves the column on the row, and reports it once, on the drop', async () => {
+		const onReorder = vi.fn()
+
+		const onColumnReorder = vi.fn<(next: Column[], detail: KanbanColumnReorderDetail) => void>()
+
+		const { container } = renderUI(
+			<Board onReorder={onReorder} onColumnReorder={onColumnReorder} />,
+		)
+
+		const { column, columnGrip } = query(container)
+
+		const from = getCenter(columnGrip('todo'))
+
+		const { top } = column('todo').getBoundingClientRect()
+
+		const held = await drag(columnGrip('todo'), from, [
+			{ x: from.x + 20, y: from.y },
+			{ x: getCenter(columnGrip('full')).x + 20, y: from.y + 60 },
+		])
+
+		await expect.poll(() => column('todo').hasAttribute('data-dragging')).toBe(true)
+
+		// The column follows the pointer along the row only.
+		expect(column('todo').getBoundingClientRect().top).toBeCloseTo(top, 0)
+
+		expect(onColumnReorder).not.toHaveBeenCalled()
+
+		await held.release()
+
+		await expect.poll(() => onColumnReorder.mock.calls.length).toBe(1)
+
+		expect(onColumnReorder.mock.lastCall?.[0].map((next) => next.id)).toEqual([
+			'full',
+			'todo',
+			'done',
+		])
+
+		expect(onReorder).not.toHaveBeenCalled()
+	})
+
+	it('leaves a column that the board shows in part in place when its drag starts', async () => {
+		const onColumnReorder = vi.fn()
+
+		const { container } = renderUI(<Board onColumnReorder={onColumnReorder} />)
+
+		const { column, columnGrip } = query(container)
+
+		const board = getSlot(container, 'kanban')
+
+		const { left, right } = column('full').getBoundingClientRect()
+
+		// The case needs a column that the edge of the board cuts.
+		expect(right).toBeGreaterThan(board.getBoundingClientRect().right)
+
+		const from = getCenter(columnGrip('full'))
+
+		const held = await drag(columnGrip('full'), from, [{ x: from.x + 12, y: from.y }])
+
+		await expect.poll(() => column('full').hasAttribute('data-dragging')).toBe(true)
+
+		expect(column('full').getBoundingClientRect().left).toBeGreaterThanOrEqual(left)
+
+		await held.release()
+
+		expect(onColumnReorder).not.toHaveBeenCalled()
+	})
+
+	it('does not make the row wider when a column goes past its end', async () => {
+		const { container } = renderUI(<Board />)
+
+		const { columnGrip } = query(container)
+
+		const board = getSlot(container, 'kanban')
+
+		const width = board.scrollWidth
+
+		const from = getCenter(columnGrip('todo'))
+
+		const held = await drag(columnGrip('todo'), from, [
+			{ x: from.x + 20, y: from.y },
+			{ x: from.x + 2000, y: from.y },
+		])
+
+		await expect.poll(() => board.scrollLeft).toBe(width - board.clientWidth)
+
+		expect(board.scrollWidth).toBe(width)
+
+		await held.release()
+	})
+
+	it('hides the columns under a dragged column', async () => {
+		const { container } = renderUI(<Board />)
+
+		const { column, columnGrip } = query(container)
+
+		// The tint of a column at rest is translucent.
+		expect(getComputedStyle(column('todo')).backgroundColor).toMatch(/ \/ |rgba/)
+
+		const from = getCenter(columnGrip('todo'))
+
+		const held = await drag(columnGrip('todo'), from, [{ x: from.x + 40, y: from.y }])
+
+		await expect.poll(() => column('todo').hasAttribute('data-dragging')).toBe(true)
+
+		expect(getComputedStyle(column('todo')).backgroundColor).not.toMatch(/ \/ |rgba/)
+
+		await held.release()
+	})
+
+	it('scrolls a column into view when the keyboard moves it', async () => {
+		const { container } = renderUI(<Board />)
+
+		const { column, columnGrip } = query(container)
+
+		const board = getSlot(container, 'kanban')
+
+		columnGrip('todo').focus()
+
+		await userEvent.keyboard(' {End}')
+
+		await expect
+			.poll(() => column('todo').getBoundingClientRect().right)
+			.toBeLessThanOrEqual(board.getBoundingClientRect().right + 1)
+
+		expect(columnGrip('todo')).toHaveFocus()
+
+		await userEvent.keyboard('{Escape}')
+
+		await expect.poll(() => board.scrollLeft).toBe(0)
+	})
+
+	it('moves no column when a card crosses the board', async () => {
+		const onColumnReorder = vi.fn()
+
+		const { container } = renderUI(<Board fits onColumnReorder={onColumnReorder} />)
+
+		const { column, card, grip } = query(container)
+
+		const from = getCenter(grip('a'))
+
+		const held = await drag(grip('a'), from, [{ x: from.x, y: from.y + 20 }, getCenter(grip('c'))])
+
+		await held.release()
+
+		await expect.poll(() => column('done').contains(card('a'))).toBe(true)
+
+		expect(onColumnReorder).not.toHaveBeenCalled()
+	})
+})

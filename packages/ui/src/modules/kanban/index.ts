@@ -7,6 +7,12 @@ export {
 	KanbanColumnBody,
 	type KanbanColumnBodyProps,
 } from './kanban-column-body'
+export { KanbanColumnHandle, type KanbanColumnHandleProps } from './kanban-column-handle'
 export { KanbanColumnHeader, type KanbanColumnHeaderProps } from './kanban-column-header'
 export { KanbanColumnTitle, type KanbanColumnTitleProps } from './kanban-column-title'
-export type { KanbanColumnBase, KanbanReorderDetail } from './types'
+export type {
+	KanbanColumnBase,
+	KanbanColumnReorderDetail,
+	KanbanMove,
+	KanbanReorderDetail,
+} from './types'

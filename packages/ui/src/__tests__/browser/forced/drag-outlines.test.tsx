@@ -66,6 +66,13 @@ const lifts: [name: string, ui: ReactElement, state: string, host: string, offse
 		'2px',
 	],
 	[
+		'a Kanban column',
+		<Card key="column" bg="tint" className={cn(kanban().column.base)} />,
+		'data-dragging',
+		'[data-slot="card"]',
+		'-4px',
+	],
+	[
 		'the copy of a Kanban card',
 		<Card key="card" bg="surface" className={cn(kanban().card.active)} />,
 		'data-overlay',

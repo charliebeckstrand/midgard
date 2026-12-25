@@ -1,17 +1,27 @@
 'use client'
 
-import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps } from 'react'
-import { useCallback, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Card } from '../../components/card'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useDevWarning } from '../../hooks/use-dev-warning'
+import { useKeyedValue } from '../../hooks/use-keyed-value'
+import { useSortableItem } from '../../primitives/sortable/use-sortable-item'
 import { k } from '../../recipes/kata/kanban'
-import { KanbanColumnContext, useKanbanContext, useKanbanDragState } from './context'
+import { scrollWithin } from '../../utilities/scroll-within'
+import {
+	KanbanColumnContext,
+	KanbanColumnDragContext,
+	useKanbanColumnReorderContext,
+	useKanbanContext,
+	useKanbanDragState,
+} from './context'
+import { columnName } from './kanban-names'
 
 // One frozen array for every column that names nothing, so a mis-keyed column
 // does not mint a new identity per render and miss the memo below.
@@ -44,6 +54,9 @@ export type KanbanColumnProps = ComponentProps<'div'> & {
  * after the live move on drag-over. The column that the drag started in does
  * not highlight.
  *
+ * While the reader holds a card that the column refuses (`canMove`), the column
+ * dims and takes `aria-disabled`.
+ *
  * On a disabled board, the group takes `aria-disabled`. AT then reads each
  * card of the column as inactive, as the dimmed body shows it. WCAG 1.4.3
  * exempts the text of an inactive component from the contrast minimum, and
@@ -53,8 +66,10 @@ export type KanbanColumnProps = ComponentProps<'div'> & {
  */
 export function KanbanColumn({
 	value: columnId,
+	id,
 	children,
 	className,
+	style,
 	'aria-label': ariaLabel,
 	'aria-labelledby': ariaLabelledby,
 	ref,
@@ -62,7 +77,9 @@ export function KanbanColumn({
 }: KanbanColumnProps) {
 	const { interactive, disabled } = useKanbanContext()
 
-	const { dropColumnId, columnItemIds } = useKanbanDragState()
+	const { interactive: reorderable, liftedStore } = useKanbanColumnReorderContext()
+
+	const { dropColumnId, refusedColumnIds, columnItemIds } = useKanbanDragState()
 
 	const known = columnItemIds[columnId]
 
@@ -76,9 +93,35 @@ export function KanbanColumn({
 		`Kanban: <KanbanColumn value="${columnId}"> names no column in the board's \`columns\`. The column renders, takes no drop, and holds no cards.`,
 	)
 
-	const { setNodeRef } = useDroppable({ id: columnId, disabled: !interactive })
+	// The column is the drop target of a card, and also an item in the row of the
+	// columns.
+	const {
+		setNodeRef,
+		setActivatorNodeRef,
+		attributes,
+		listeners,
+		transform,
+		transition,
+		dragging,
+		index,
+	} = useSortableItem({
+		id: columnId,
+		disabled: { draggable: !reorderable, droppable: !interactive && !reorderable },
+	})
+
+	const lifted = useKeyedValue(liftedStore, columnId)
 
 	const columnRef = useRef<HTMLDivElement | null>(null)
+
+	// A keyboard move keeps the focus on the handle, so the browser does not scroll
+	// the column into view. A column that holds the focus scrolls when it moves.
+	useEffect(() => {
+		if (index < 0) return
+
+		const column = columnRef.current
+
+		if (column?.contains(document.activeElement)) scrollWithin(column, { inline: 'nearest' })
+	}, [index])
 
 	// The droppable and the title read the node, so a consumer `ref` joins them.
 	const setColumn = useComposedRefs(setNodeRef, columnRef, ref)
@@ -104,6 +147,31 @@ export function KanbanColumn({
 		[registerTitle, titleId, knownIds],
 	)
 
+	const refused = refusedColumnIds.includes(columnId)
+
+	const generatedId = useId()
+
+	const groupId = id ?? generatedId
+
+	const labelledBy = ariaLabelledby ?? (!ariaLabel && hasTitle ? titleId : undefined)
+
+	// A group with an `aria-label` gives its name through its own id.
+	const nameId = labelledBy ?? (ariaLabel ? groupId : undefined)
+
+	const drag = useMemo(
+		() => ({
+			columnId,
+			nameId,
+			readName: () => columnName(columnRef.current?.parentElement ?? null, columnId),
+			setActivatorNodeRef,
+			attributes,
+			listeners,
+			dragging,
+			lifted,
+		}),
+		[columnId, nameId, setActivatorNodeRef, attributes, listeners, dragging, lifted],
+	)
+
 	return (
 		<KanbanColumnContext value={value}>
 			<SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
@@ -113,6 +181,7 @@ export function KanbanColumn({
 				<Card
 					{...props}
 					ref={setColumn}
+					id={groupId}
 					bg="tint"
 					role="group"
 					// The move announcements read this anchor, so it comes after the
@@ -120,15 +189,24 @@ export function KanbanColumn({
 					data-slot="kanban-column"
 					data-column-id={columnId}
 					data-over={dataAttr(columnId === dropColumnId)}
-					// The dimmed body shows the disabled board, and this state tells AT.
-					aria-disabled={ariaAttr(disabled)}
+					data-refused={dataAttr(refused)}
+					data-dragging={dataAttr(dragging)}
+					data-lifted={dataAttr(lifted)}
+					// The dimmed body shows the disabled board, and a dimmed column refuses
+					// the held card. This state tells AT.
+					aria-disabled={ariaAttr(disabled || refused)}
 					// Names the column from its rendered title; an explicit name wins,
 					// and the reference appears only while a title is mounted.
 					aria-label={ariaLabel}
-					aria-labelledby={ariaLabelledby ?? (!ariaLabel && hasTitle ? titleId : undefined)}
-					className={cn(k().column.base, className)}
+					aria-labelledby={labelledBy}
+					style={{
+						...style,
+						transform: CSS.Translate.toString(transform) ?? style?.transform,
+						transition: transition ?? style?.transition,
+					}}
+					className={cn(k({ lifted }).column.base, className)}
 				>
-					{children}
+					<KanbanColumnDragContext value={drag}>{children}</KanbanColumnDragContext>
 				</Card>
 			</SortableContext>
 		</KanbanColumnContext>

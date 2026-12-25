@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Fragment, createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import type { KanbanReorderDetail } from '../../modules/kanban'
+import type { KanbanMove, KanbanReorderDetail } from '../../modules/kanban'
 import {
 	Kanban,
 	KanbanCard,
@@ -9,6 +9,7 @@ import {
 	KanbanCardSkeleton,
 	KanbanColumn,
 	KanbanColumnBody,
+	KanbanColumnHandle,
 	KanbanColumnHeader,
 	KanbanColumnTitle,
 } from '../../modules/kanban'
@@ -1500,5 +1501,305 @@ describe('the move menu of KanbanCardHandle', () => {
 		expect(items.map((item) => item.textContent)).toEqual(['No move'])
 
 		expect(items[0]).toHaveAttribute('aria-disabled', 'true')
+	})
+})
+
+/** Three columns, a card in the first, and a limit of one card on the second. */
+const threeColumns: Column[] = [
+	{ id: 'todo', title: 'Todo', items: [{ id: 'a', title: 'A' }] },
+	{ id: 'doing', title: 'Doing', items: [{ id: 'b', title: 'B' }] },
+	{ id: 'done', title: 'Done', items: [] },
+]
+
+function FullBoard({
+	initial = threeColumns,
+	canMove,
+	onReorder,
+	onColumnReorder,
+	disabled,
+	label,
+}: {
+	initial?: Column[]
+	canMove?: (item: Item, move: KanbanMove<Column>) => boolean
+	onReorder?: (next: Column[]) => void
+	onColumnReorder?: (next: Column[], detail: { from: number; to: number }) => void
+	disabled?: boolean
+	/** The `aria-label` of each column handle. */
+	label?: string
+}) {
+	const [cols, setCols] = useState(initial)
+
+	return (
+		<Kanban
+			columns={cols}
+			getKey={(item: Item) => item.id}
+			aria-label="Board"
+			canMove={canMove}
+			disabled={disabled}
+			onReorder={(next) => {
+				setCols(next)
+
+				onReorder?.(next)
+			}}
+			onColumnReorder={
+				onColumnReorder &&
+				((next, detail) => {
+					setCols(next)
+
+					onColumnReorder(next, detail)
+				})
+			}
+		>
+			{cols.map((column) => (
+				<KanbanColumn key={column.id} value={column.id}>
+					<KanbanColumnHeader>
+						<KanbanColumnHandle aria-label={label} />
+						<KanbanColumnTitle>{column.title}</KanbanColumnTitle>
+					</KanbanColumnHeader>
+					<KanbanColumnBody empty="Empty">
+						{column.items.map((item) => (
+							<KanbanCard key={item.id} value={item.id}>
+								<KanbanCardHandle />
+								{item.title}
+							</KanbanCard>
+						))}
+					</KanbanColumnBody>
+				</KanbanColumn>
+			))}
+		</Kanban>
+	)
+}
+
+const getColumn = (root: HTMLElement, id: string) =>
+	present(
+		root.querySelector<HTMLElement>(`[data-slot="kanban-column"][data-column-id="${id}"]`),
+		`column ${id}`,
+	)
+
+describe('Kanban canMove', () => {
+	const oneEach = (_item: Item, { to }: KanbanMove<Column>) => to.items.length < 1
+
+	it('dims only the columns that refuse the lifted card, until the drop', () => {
+		const { container } = renderUI(<FullBoard canMove={oneEach} />)
+
+		expect(getColumn(container, 'doing')).not.toHaveAttribute('data-refused')
+
+		const handle = liftedCard(container)
+
+		expect(getColumn(container, 'doing')).toHaveAttribute('data-refused')
+
+		expect(getColumn(container, 'doing')).toHaveAttribute('aria-disabled', 'true')
+
+		expect(getColumn(container, 'todo')).not.toHaveAttribute('data-refused')
+
+		expect(getColumn(container, 'done')).not.toHaveAttribute('data-refused')
+
+		fireEvent.keyDown(handle, { key: ' ' })
+
+		expect(getColumn(container, 'doing')).not.toHaveAttribute('data-refused')
+	})
+
+	it('steps a lifted card past a column that refuses it, and back to its start', () => {
+		const onReorder = vi.fn()
+
+		// The rule refuses each move into the first column too, so only the start
+		// of the lift lets the card go back.
+		const { container } = renderUI(
+			<FullBoard canMove={(_item, { to }) => to.id === 'done'} onReorder={onReorder} />,
+		)
+
+		liftedCard(container)
+
+		fireEvent.keyDown(getHandle(container, 'a'), { key: 'ArrowRight' })
+
+		expect(getColumn(container, 'done')).toContainElement(getCard(container, 'a') as HTMLElement)
+
+		fireEvent.keyDown(getHandle(container, 'a'), { key: 'ArrowLeft' })
+
+		expect(getColumn(container, 'todo')).toContainElement(getCard(container, 'a') as HTMLElement)
+
+		expect(onReorder).toHaveBeenCalledTimes(2)
+	})
+
+	it('gives the rule the column of the lift start, also after a step', () => {
+		const canMove = vi.fn((_item: Item, _move: KanbanMove<Column>) => true)
+
+		const { container } = renderUI(<FullBoard canMove={canMove} />)
+
+		liftedCard(container)
+
+		fireEvent.keyDown(getHandle(container, 'a'), { key: 'ArrowRight' })
+
+		canMove.mockClear()
+
+		fireEvent.keyDown(getHandle(container, 'a'), { key: 'ArrowRight' })
+
+		expect(canMove).toHaveBeenCalled()
+
+		expect(new Set(canMove.mock.calls.map(([, { from }]) => from.id))).toEqual(new Set(['todo']))
+	})
+
+	it('disables the menu item of a column that refuses the card', () => {
+		const { container } = renderUI(<FullBoard canMove={oneEach} />)
+
+		fireEvent.click(getHandle(container, 'a'))
+
+		expect(screen.getByRole('menuitem', { name: 'Move to “Doing”' })).toHaveAttribute(
+			'aria-disabled',
+			'true',
+		)
+
+		expect(screen.getByRole('menuitem', { name: 'Move to “Done”' })).not.toHaveAttribute(
+			'aria-disabled',
+			'true',
+		)
+	})
+
+	it('moves no card when the rule changes under an open menu', async () => {
+		let open = true
+
+		const onReorder = vi.fn()
+
+		const { container } = renderUI(<FullBoard canMove={() => open} onReorder={onReorder} />)
+
+		const user = setupUser()
+
+		fireEvent.click(getHandle(container, 'a'))
+
+		open = false
+
+		await user.click(screen.getByRole('menuitem', { name: 'Move to “Done”' }))
+
+		expect(onReorder).not.toHaveBeenCalled()
+	})
+})
+
+describe('KanbanColumnHandle', () => {
+	const getColumnHandle = (root: HTMLElement, id: string) =>
+		getSlot<HTMLElement>(getColumn(root, id), 'kanban-column-handle')
+
+	const order = (root: HTMLElement) =>
+		allBySlot(root, 'kanban-column').map((column) => column.getAttribute('data-column-id'))
+
+	/** Focuses the handle of the column of `id`, and lifts the column with Space. */
+	const liftColumn = (root: HTMLElement, id: string) => {
+		act(() => getColumnHandle(root, id).focus())
+
+		fireEvent.keyDown(getColumnHandle(root, id), { key: ' ' })
+	}
+
+	it('is named after its column', () => {
+		renderUI(<FullBoard onColumnReorder={vi.fn()} />)
+
+		expect(screen.getByRole('button', { name: 'Move Todo' })).toBeInTheDocument()
+	})
+
+	it('takes its own aria-label', () => {
+		renderUI(<FullBoard onColumnReorder={vi.fn()} label="Reorder" />)
+
+		expect(screen.getAllByRole('button', { name: 'Reorder' })).toHaveLength(3)
+	})
+
+	it('moves a lifted column with the arrows, keeps its focus, and announces the move', async () => {
+		const onColumnReorder = vi.fn()
+
+		const { container } = renderUI(<FullBoard onColumnReorder={onColumnReorder} />)
+
+		liftColumn(container, 'todo')
+
+		expect(getColumn(container, 'todo')).toHaveAttribute('data-lifted')
+
+		fireEvent.keyDown(getColumnHandle(container, 'todo'), { key: 'ArrowRight' })
+
+		expect(order(container)).toEqual(['doing', 'todo', 'done'])
+
+		expect(onColumnReorder.mock.lastCall?.[1]).toMatchObject({ from: 0, to: 1 })
+
+		await waitFor(() => expect(getColumnHandle(container, 'todo')).toHaveFocus())
+
+		await expectAnnouncement('Todo moved to position 2 of 3', 'assertive')
+	})
+
+	it('puts a lifted column back on Escape', () => {
+		const { container } = renderUI(<FullBoard onColumnReorder={vi.fn()} />)
+
+		liftColumn(container, 'todo')
+
+		fireEvent.keyDown(getColumnHandle(container, 'todo'), { key: 'End' })
+
+		expect(order(container)).toEqual(['doing', 'done', 'todo'])
+
+		fireEvent.keyDown(getColumnHandle(container, 'todo'), { key: 'Escape' })
+
+		expect(order(container)).toEqual(['todo', 'doing', 'done'])
+
+		expect(getColumn(container, 'todo')).not.toHaveAttribute('data-lifted')
+	})
+
+	it('moves the column one step left with ArrowRight in a right-to-left layout', () => {
+		const { container } = renderUI(
+			<div dir="rtl">
+				<FullBoard onColumnReorder={vi.fn()} />
+			</div>,
+		)
+
+		liftColumn(container, 'doing')
+
+		fireEvent.keyDown(getColumnHandle(container, 'doing'), { key: 'ArrowRight' })
+
+		expect(order(container)).toEqual(['doing', 'todo', 'done'])
+	})
+
+	it('moves the column from its menu, which offers only the moves that change its place', async () => {
+		const { container } = renderUI(<FullBoard onColumnReorder={vi.fn()} />)
+
+		const user = setupUser()
+
+		fireEvent.click(getColumnHandle(container, 'todo'))
+
+		expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+			'Move right',
+			'Move to end',
+		])
+
+		await user.click(screen.getByRole('menuitem', { name: 'Move to end' }))
+
+		expect(order(container)).toEqual(['doing', 'done', 'todo'])
+	})
+
+	it('ends the lift of a card when a column lifts', () => {
+		const { container } = renderUI(<FullBoard onColumnReorder={vi.fn()} />)
+
+		liftedCard(container)
+
+		liftColumn(container, 'done')
+
+		expect(getCard(container, 'a')).not.toHaveAttribute('data-lifted')
+
+		expect(getColumn(container, 'done')).toHaveAttribute('data-lifted')
+	})
+
+	it.each([
+		['a board with no onColumnReorder', <FullBoard key="none" />],
+		[
+			'a board with one column',
+			<FullBoard key="one" initial={threeColumns.slice(0, 1)} onColumnReorder={() => {}} />,
+		],
+	])('renders nothing on %s', (_name, ui) => {
+		const { container } = renderUI(ui)
+
+		expect(bySlot(container, 'kanban-column-handle')).toBeNull()
+	})
+
+	it('is a picture with no button on a disabled board', () => {
+		const { container } = renderUI(<FullBoard onColumnReorder={vi.fn()} disabled />)
+
+		const handle = getColumnHandle(container, 'todo')
+
+		expect(handle).toHaveAttribute('aria-hidden', 'true')
+
+		expect(handle).toHaveAttribute('data-disabled')
+
+		expect(screen.queryByRole('button')).toBeNull()
 	})
 })

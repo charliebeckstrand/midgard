@@ -1,7 +1,7 @@
 'use client'
 
 import type { KeyboardEvent, RefObject } from 'react'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { announce } from '../../core/announcer'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import type { KeyboardLiftBracket } from '../../hooks/use-keyboard-lifted'
@@ -14,10 +14,12 @@ import { useIntl } from '../../primitives/intl/context'
 import type {
 	BoardMove,
 	BoardReorderDetail,
+	BoardRule,
 	SortableBoard,
 	SortableContainer,
 } from '../../primitives/sortable/sortable-board'
 import {
+	canEnter,
 	currentSlot,
 	describeItem,
 	describeMove,
@@ -73,13 +75,15 @@ type KanbanLiftedActions<C> = {
 	drop: () => void
 	cancel: () => void
 	commit: ((move: BoardMove<C>) => void) | undefined
+	/** Whether a column takes the card. */
+	canTake: (columnId: string) => boolean
 }
 
-/** The move of each step of a lifted card. */
-const moves = { slot: stepInColumn, end: stepToColumnEnd, column: stepAcrossColumns }
+/** The move of each step in the column of a card. */
+const moves = { slot: stepInColumn, end: stepToColumnEnd }
 
 /** The step of each move that the menu of a card offers in its column. */
-const menuSteps: Record<ReorderMove, KanbanStep> = {
+const menuSteps: Record<ReorderMove, KanbanStep & { to: 'slot' | 'end' }> = {
 	previous: { to: 'slot', direction: -1 },
 	next: { to: 'slot', direction: 1 },
 	first: { to: 'end', direction: -1 },
@@ -109,7 +113,7 @@ function carryCard<T, C extends SortableContainer<T>>(
 	cardId: string,
 	key: string,
 	event: KeyboardEvent,
-	{ drop, cancel, commit }: KanbanLiftedActions<C>,
+	{ drop, cancel, commit, canTake }: KanbanLiftedActions<C>,
 ) {
 	if (key === 'Escape' || key === 'Enter') {
 		event.preventDefault()
@@ -128,7 +132,10 @@ function carryCard<T, C extends SortableContainer<T>>(
 
 	if (!commit) return
 
-	const move = moves[step.to](board, cardId, step.direction)
+	const move =
+		step.to === 'column'
+			? stepAcrossColumns(board, cardId, step.direction, canTake)
+			: moves[step.to](board, cardId, step.direction)
 
 	if (move) commit(move)
 }
@@ -140,8 +147,9 @@ function carryCard<T, C extends SortableContainer<T>>(
  * Enter keeps the moves, and Escape reports the move of the card back to its place
  * at the lift start. While a card is lifted, the arrow keys move it in its column and across columns. While no card is lifted, the arrow keys,
  * Home, and End move the focus between cards. Emits the next columns
- * through `onReorder`. Home and End move a lifted card to the ends of its column.
- * Returns the lifted-card state and the card
+ * through `onReorder`. A step across columns goes past each column that `rule`
+ * refuses. Home and End move a lifted card to the ends of its column.
+ * Returns the lifted-card state, the columns at the start of the lift, and the card
  * `keydown`/`blur` handlers. The handlers keep their identity: `onCardKeyDown`
  * reads the lift and the columns of the last commit through a ref.
  */
@@ -149,6 +157,7 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 	columns,
 	getKey,
 	onReorder,
+	rule,
 	bracket,
 	enabled,
 	containerRef,
@@ -156,6 +165,8 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 	columns: C[]
 	getKey: (item: T) => string
 	onReorder?: (next: C[], detail: BoardReorderDetail) => void
+	/** The rule of the columns that a card can enter. */
+	rule?: BoardRule<T, C>
 	/** Called when a lift starts and when it ends. See `useKeyboardLifted`. */
 	bracket?: KeyboardLiftBracket
 	/** Whether the surface takes a lift. See `useKeyboardLifted`. */
@@ -183,6 +194,7 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 	const {
 		liftedId: liftedCardId,
 		readLifted,
+		readOrigin,
 		setLiftedId: setLiftedCardId,
 		toggleLift,
 		drop,
@@ -194,6 +206,19 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 	} = useKeyboardLifted<C[]>(focusCard, enabled, orderKey, bracket, (cardId) =>
 		columns.some((column) => column.items.some((item) => getKey(item) === cardId)),
 	)
+
+	// The columns at the start of the last lift, for the render.
+	const [liftOrigin, setLiftOrigin] = useState(columns)
+
+	// A surface that takes no lift, such as a locked board, ignores Space. The
+	// arrows still move the focus between the cards.
+	const toggleCard = (cardId: string, describe: () => string) => {
+		if (!enabled) return
+
+		setLiftOrigin(columns)
+
+		toggleLift(cardId, describe, columns)
+	}
 
 	// A stable event, so that the key handler keeps one identity. With `columns`
 	// in its dependencies, the handler, and through it the board context, took a
@@ -223,9 +248,7 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 		if (event.key === ' ') {
 			event.preventDefault()
 
-			// A surface that takes no lift, such as a locked board, ignores Space.
-			// The arrows still move the focus between the cards.
-			if (enabled) toggleLift(cardId, describe, columns)
+			toggleCard(cardId, describe)
 
 			return
 		}
@@ -241,7 +264,10 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 			return
 		}
 
+		const start = indexBoard(readOrigin() ?? columns, getKey)
+
 		carryCard(board, cardId, key, event, {
+			canTake: (columnId) => canEnter(rule, board, start, cardId, columnId),
 			drop: () => drop(describe),
 			// Escape puts the card back at its place at the lift, as a pointer cancel
 			// does. A lift with no move only drops.
@@ -285,7 +311,14 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 			columns: board.containers.flatMap((column, index) =>
 				index === from?.containerIndex
 					? []
-					: [{ id: column.id, name: names.container(column.id), position: index + 1 }],
+					: [
+							{
+								id: column.id,
+								name: names.container(column.id),
+								position: index + 1,
+								disabled: !canEnter(rule, board, board, cardId, column.id),
+							},
+						],
 			),
 		}
 	})
@@ -297,6 +330,9 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 		if (!onReorder || !enabled) return
 
 		const board = indexBoard(columns, getKey)
+
+		// The rule can change while the menu is open.
+		if ('columnId' in target && !canEnter(rule, board, board, cardId, target.columnId)) return
 
 		const move =
 			'columnId' in target
@@ -314,5 +350,13 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 		refocusCard(cardId)
 	})
 
-	return { liftedCardId, setLiftedCardId, onCardKeyDown, onCardBlur, cardMoves, moveCard }
+	return {
+		liftedCardId,
+		liftOrigin,
+		setLiftedCardId,
+		onCardKeyDown,
+		onCardBlur,
+		cardMoves,
+		moveCard,
+	}
 }

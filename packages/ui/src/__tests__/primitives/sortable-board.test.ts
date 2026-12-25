@@ -4,6 +4,7 @@ import { intlEn } from '../../primitives/intl/intl-catalog'
 import type { BoardMove } from '../../primitives/sortable/sortable-board'
 import {
 	boardMove,
+	canEnter,
 	currentSlot,
 	describeItem,
 	describeMove,
@@ -13,6 +14,7 @@ import {
 	indexBoard,
 	overSlot,
 	reuseContainerIds,
+	ruledOverMove,
 	targetContainerIndex,
 } from '../../primitives/sortable/sortable-board'
 
@@ -199,6 +201,69 @@ describe('dragOverMove', () => {
 		expect(dragOverMove(board, 'missing', 'd')).toBeNull()
 
 		expect(dragOverMove(board, 'a', 'missing')).toBeNull()
+	})
+})
+
+describe('canEnter', () => {
+	it('asks the rule with the item, its container at the start, and the container to enter', () => {
+		const calls: [string, string, string][] = []
+
+		const allowed = canEnter(
+			(item, { from, to }) => {
+				calls.push([item.id, from.id, to.id])
+
+				return false
+			},
+			board,
+			board,
+			'a',
+			'done',
+		)
+
+		expect(allowed).toBe(false)
+
+		expect(calls).toEqual([['a', 'todo', 'done']])
+	})
+
+	it('lets the item stay in its container, and go back to the container of its start', () => {
+		const moved = indexBoard(dragOverMove(board, 'a', 'later')?.containers ?? [], getKey)
+
+		expect(canEnter(() => false, moved, board, 'a', 'later')).toBe(true)
+
+		expect(canEnter(() => false, moved, board, 'a', 'todo')).toBe(true)
+
+		expect(canEnter(() => false, moved, board, 'a', 'done')).toBe(false)
+	})
+
+	it('lets the item go into each container with no rule', () => {
+		expect(canEnter(undefined, board, board, 'a', 'done')).toBe(true)
+	})
+})
+
+describe('ruledOverMove', () => {
+	const notDone = (_item: Item, { to }: { to: Container }) => to.id !== 'done'
+
+	it('is the move of the drag over a container that takes the item', () => {
+		expect(ruledOverMove(notDone, board, board, 'a', 'later')).toEqual({
+			refused: false,
+			move: dragOverMove(board, 'a', 'later'),
+		})
+	})
+
+	it('puts the item back at its start over a container that refuses it, or over its item', () => {
+		const moved = indexBoard(dragOverMove(board, 'b', 'later')?.containers ?? [], getKey)
+
+		for (const over of ['done', 'd']) {
+			const { refused, move } = ruledOverMove(notDone, moved, board, 'b', over)
+
+			expect(refused).toBe(true)
+
+			expect(keys(move)).toEqual([['a', 'b', 'c'], ['d'], []])
+		}
+	})
+
+	it('has no move over a container that refuses an item that is at its start', () => {
+		expect(ruledOverMove(notDone, board, board, 'a', 'done')).toEqual({ refused: true, move: null })
 	})
 })
 
