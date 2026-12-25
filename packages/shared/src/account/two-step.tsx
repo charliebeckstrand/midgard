@@ -1,6 +1,6 @@
 'use client'
 
-import { Trash } from 'lucide-react'
+import { Smartphone, Trash } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
@@ -12,6 +12,7 @@ import { CopyButton } from 'ui/copy-button'
 import { Field, Label } from 'ui/fieldset'
 import { Icon } from 'ui/icon'
 import { Input } from 'ui/input'
+import { List, ListItem, ListLabel } from 'ui/list'
 import type { FormSubmitHandler } from 'ui/modules/form'
 import { Form, FormSubmit } from 'ui/modules/form'
 import { Columns } from 'ui/structure/columns'
@@ -136,29 +137,42 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 				<Divider soft />
 
 				{factors.totp ? (
-					<Section
-						title="Authenticator app"
-						description="Your authenticator app is on."
-						action={
-							<Button
-								variant="plain"
-								color="red"
-								aria-label="Remove the authenticator app"
-								disabled={removeApp.isPending}
-								onClick={async () => {
-									const confirmed = await confirm({
-										title: 'Remove the authenticator app?',
-										description: 'Its codes stop working when you remove it.',
-										confirm: { label: 'Remove', color: 'red' },
-									})
+					<Section title="Authenticator app">
+						<List
+							items={[{ id: 'totp' }]}
+							getKey={(item) => item.id}
+							variant="outline"
+							aria-label="Authenticator app"
+						>
+							{() => (
+								<ListItem
+									prefix={<Icon icon={<Smartphone />} />}
+									suffix={
+										<Button
+											variant="plain"
+											color="red"
+											size="sm"
+											aria-label="Remove the authenticator app"
+											disabled={removeApp.isPending}
+											onClick={async () => {
+												const confirmed = await confirm({
+													title: 'Remove the authenticator app?',
+													description: 'Its codes stop working when you remove it.',
+													confirm: { label: 'Remove', color: 'red' },
+												})
 
-									if (confirmed) removeApp.mutate()
-								}}
-							>
-								<Icon icon={<Trash />} />
-							</Button>
-						}
-					/>
+												if (confirmed) removeApp.mutate()
+											}}
+										>
+											<Icon icon={<Trash />} />
+										</Button>
+									}
+								>
+									<ListLabel>Your authenticator app</ListLabel>
+								</ListItem>
+							)}
+						</List>
+					</Section>
 				) : setup ? (
 					<Section
 						title="Authenticator app"

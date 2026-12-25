@@ -425,9 +425,9 @@ describe('AccountClient', () => {
 
 		expect(screen.queryAllByText('No passwords added.')).toHaveLength(hasPassword ? 0 : 1)
 
-		expect(screen.queryAllByRole('listitem').map((item) => item.textContent)).toEqual(
-			hasPassword ? ['Your password'] : [],
-		)
+		expect(
+			screen.queryAllByRole('list', { name: 'Password' }).map((list) => list.textContent),
+		).toEqual(hasPassword ? ['Your password'] : [])
 
 		press(action)
 

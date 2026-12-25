@@ -43,6 +43,11 @@ export function Passkeys({ passkeys }: PasskeysProps) {
 					? 'You have no passkeys. A passkey signs you in with your device.'
 					: undefined
 			}
+			action={
+				<Button variant="solid" color="blue" disabled={add.isPending} onClick={() => add.mutate()}>
+					Add
+				</Button>
+			}
 		>
 			{error && <Alert severity="error" title={error.message} />}
 
@@ -104,11 +109,6 @@ export function Passkeys({ passkeys }: PasskeysProps) {
 					}}
 				</List>
 			)}
-			<Flex>
-				<Button variant="solid" color="blue" disabled={add.isPending} onClick={() => add.mutate()}>
-					Add
-				</Button>
-			</Flex>
 		</Section>
 	)
 }
