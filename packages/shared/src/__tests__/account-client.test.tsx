@@ -163,7 +163,7 @@ describe('AccountClient', () => {
 
 	it.each([
 		['Sign out', 'Sign out'],
-		['Remove', 'Remove'],
+		['Remove Passkey 1', 'Remove'],
 	])('shows why the gateway refused, after %s', async (name, confirmName) => {
 		vi.stubGlobal(
 			'fetch',
@@ -172,8 +172,7 @@ describe('AccountClient', () => {
 
 		renderAccount({ passkeys: [{ id: '1', created_at: '2026-01-01T00:00:00Z' }] as Passkey[] })
 
-		// "Remove" of the passkey comes before "Remove" of the authenticator app.
-		fireEvent.click(screen.getAllByRole('button', { name })[0] as HTMLElement)
+		fireEvent.click(screen.getByRole('button', { name }))
 
 		const confirm = await screen.findByRole('alertdialog')
 
@@ -457,6 +456,14 @@ describe('AccountClient', () => {
 		renderAccount({ passkeys: [passkey] })
 
 		expect(screen.getByText(/Last used/)).toHaveTextContent('Last used Feb 1, 2026')
+
+		for (const name of ['Rename Passkey 1', 'Remove Passkey 1']) {
+			const button = screen.getByRole('button', { name })
+
+			expect(button).toHaveTextContent(/^$/)
+
+			expect(button.querySelector('svg')).toBeInTheDocument()
+		}
 
 		press('Rename Passkey 1')
 

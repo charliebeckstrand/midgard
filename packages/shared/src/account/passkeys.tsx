@@ -22,7 +22,7 @@ type PasskeysProps = {
 }
 
 /**
- * The passkeys of the signed-in user, in the card of the two-step sign-in.
+ * The passkeys of the signed-in user, in the card of the two-factor authentication.
  *
  * @remarks
  * The user owns the passkeys, and no admin can change them. A removal asks for
