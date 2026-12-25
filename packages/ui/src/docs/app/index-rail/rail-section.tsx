@@ -25,9 +25,9 @@ const REVEAL_STAGGER = 0.012
 
 /**
  * The height of the letters of an open section. On a short rail, the letters
- * of all sections shrink by the same ratio, and the rail hides them before a
- * dot is smaller than `MIN_DOT` (`railHeightRules`). Thus they have no
- * `minHeight`, which Motion moves also for a reader who asks for reduced motion.
+ * of all sections shrink by the same ratio. The rail hides them before a dot
+ * is smaller than `MIN_DOT` (`railHeightRules`). Thus they have no `minHeight`,
+ * which Motion moves also for a reader who asks for reduced motion.
  */
 const open = (letters: number) => ({ height: `${letters * DOT}rem` })
 

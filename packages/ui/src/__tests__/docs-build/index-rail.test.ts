@@ -124,9 +124,9 @@ describe('the index rail of the docs build', () => {
 		expect(await rail.evaluate((element) => element.getBoundingClientRect().width)).toBe(0)
 	})
 
-	// Motion skips `height` for a reader who asks for reduced motion, and it
-	// plays each other length, such as `minHeight`. A length that plays moves
-	// the marks of the sections after the letters (WCAG 2.3.3).
+	// Motion skips `height` for a reader who asks for reduced motion, but it
+	// plays `minHeight`. A `minHeight` that plays moves the marks of the sections
+	// after the letters (WCAG 2.3.3).
 	it.for([
 		{ reducedMotion: 'no-preference', slides: true },
 		{ reducedMotion: 'reduce', slides: false },
