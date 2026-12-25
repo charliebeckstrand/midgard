@@ -22,10 +22,10 @@ describe('Grid phoneColumns on a wide screen (real browser)', () => {
 			title: 'City',
 			cell: (row) => row.city,
 			// A style of the column wins over the style that the phone layout gives.
-			className: 'text-xs text-red-600',
+			className: 'min-w-40 text-xs text-red-600',
 		},
 		{ id: 'hidden', title: 'Hidden', cell: (row) => row.id },
-		{ id: 'do', actions: () => <button type="button">Do</button> },
+		{ id: 'do', className: 'w-24', actions: () => <button type="button">Do</button> },
 	]
 
 	const rows: Row[] = [

@@ -52,8 +52,9 @@ export function phonePlace<T>(col: GridColumn<T>, phone: readonly string[]): Gri
 
 /**
  * The classes of the cell of `col` in the phone layout, or `undefined` for a
- * grid with none. They go last in the class list of the cell, so they win over
- * the other classes of the cell below the first breakpoint.
+ * grid with none. They go last in the class list of the cell. The recipe
+ * (`k.phone.cell`) writes each class that a column can also set so that the
+ * `className` of the column wins.
  *
  * @internal
  */
@@ -68,17 +69,23 @@ export function phoneCellClass<T>(
 }
 
 /**
- * The ink of the cell of `col` in the phone layout, or `undefined` for a cell
- * that keeps its own. It goes before the `className` of the column in the class
- * list, so an ink of the column wins.
+ * The classes of the cell of `col` that take the place of a class of the cell
+ * itself: the ink of a value, and the width of a control. They go before the
+ * `className` of the column in the class list, so the column wins.
  *
  * @internal
  */
-export function phoneInkClass<T>(
+export function phoneOwnClass<T>(
 	col: GridColumn<T>,
 	phone: readonly string[] | null,
 ): string | undefined {
-	return phone && phonePlace(col, phone) === 'value' ? cn(k.phone.ink) : undefined
+	if (!phone) return undefined
+
+	const place = phonePlace(col, phone)
+
+	if (place === 'value') return cn(k.phone.own.value)
+
+	return place === 'start' || place === 'end' ? k.phone.own.control : undefined
 }
 
 /**

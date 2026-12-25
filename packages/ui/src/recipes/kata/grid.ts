@@ -377,15 +377,22 @@ export const k = {
 			...border.color.subtle,
 			'bg-[image:linear-gradient(var(--row-wash),var(--row-wash))] sm:bg-none',
 		],
-		// The ink of a value: muted, then the ink of a cell from `sm`. The two classes
-		// that read it go before the `className` of the column, so its ink wins.
-		ink: [
-			'[--phone-ink:var(--color-zinc-600)] sm:[--phone-ink:var(--color-zinc-950)]',
-			'dark:[--phone-ink:var(--color-zinc-400)] dark:sm:[--phone-ink:var(--color-white)]',
-			...mode('text-(color:--phone-ink)', 'dark:text-(color:--phone-ink)'),
-		],
-		// The type and the display take no specificity (`:where`), so the `className`
-		// of a column wins over them at each width.
+		// The classes that take the place of a class of the cell itself. They go before
+		// the `className` of the column, which thus wins over them. Each reads one
+		// property that changes at `sm`, so the column drops the two values with it.
+		own: {
+			// The ink of a value: muted, then the ink of a cell.
+			value: [
+				'[--phone-ink:var(--color-zinc-600)] sm:[--phone-ink:var(--color-zinc-950)]',
+				'dark:[--phone-ink:var(--color-zinc-400)] dark:sm:[--phone-ink:var(--color-white)]',
+				...mode('text-(color:--phone-ink)', 'dark:text-(color:--phone-ink)'),
+			],
+			// The width of a control column: its content, then the least width.
+			control: '[--phone-width:auto] sm:[--phone-width:1px] w-(--phone-width)',
+		},
+		// The classes that go last. The type, the least and the most width, and the
+		// display take no specificity (`:where`), so the `className` of a column wins
+		// over them at each width.
 		cell: {
 			// The wash is on the row (see `row`), and the width rules of the columns do
 			// not apply (see `fit.scope`).
@@ -395,22 +402,22 @@ export const k = {
 				'[--grid-held:none] sm:[--grid-held:inherit]',
 			],
 			title: [
-				'order-1 min-w-0 flex-1',
+				'order-1 flex-1 [:where(&)]:min-w-0',
 				'[:where(&)]:font-medium sm:[:where(&)]:[font-weight:inherit]',
 			],
 			// The values wrap. Each value moves up by the padding of the two cells, less
 			// 4px, so that 4px stays between two lines.
 			value: [
-				'order-3 min-w-0 self-center',
+				'order-3 self-center [:where(&)]:min-w-0',
 				'[:where(&)]:max-w-full sm:[:where(&)]:max-w-none',
 				'-mt-[calc(var(--grid-row-padding)-var(--spacing))]',
 				'[:where(&)]:text-sm',
 				'sm:[:where(&)]:[font-size:inherit] sm:[:where(&)]:[line-height:inherit]',
 			],
-			start: 'order-0 w-auto sm:w-px',
+			start: 'order-0',
 			// A control is higher than the title. The negative margin lets it reach
 			// into the line of the values, so it does not add space above them.
-			end: 'order-1 w-auto -mb-(--grid-row-padding) sm:w-px',
+			end: 'order-1 -mb-(--grid-row-padding)',
 			hidden: '[:where(&)]:hidden sm:[:where(&)]:table-cell',
 			// A cell of a loading row has no content to give it a width, so the values
 			// share their line.
