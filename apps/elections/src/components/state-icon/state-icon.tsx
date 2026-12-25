@@ -16,9 +16,28 @@ type StateFeature = {
 }
 
 /**
+ * The smallest part of a state that the icon draws, as a share of the area of
+ * its largest part. A smaller island is a speck at the size of an icon, but it
+ * makes the bounds wider and the state smaller: the Aleutian Islands take a
+ * large part of the width of Alaska. The share keeps the main islands of Hawaii.
+ */
+const SMALLEST_PART = 0.01
+
+/** The area inside a closed ring, by the shoelace formula. */
+function ringArea(ring: readonly Point[]): number {
+	const doubled = ring.reduce((sum, [x, y], index) => {
+		const [nextX, nextY] = ring[index + 1] ?? [x, y]
+
+		return sum + x * nextY - nextX * y
+	}, 0)
+
+	return Math.abs(doubled) / 2
+}
+
+/**
  * The outline of a state from the atlas, as the path and the `viewBox` of an
  * SVG. The atlas is already projected, so the path keeps its coordinates, and
- * the `viewBox` is the bounds of the state.
+ * the `viewBox` is the bounds of the parts that show ({@link SMALLEST_PART}).
  */
 function stateOutline(fips: string): { path: string; viewBox: string } | null {
 	const state = statesAtlas.objects.states.geometries.find(({ id }) => id === fips)
@@ -30,7 +49,13 @@ function stateOutline(fips: string): { path: string; viewBox: string } | null {
 		state as unknown as Parameters<typeof feature>[1],
 	) as unknown as StateFeature
 
-	const rings = geometry.type === 'Polygon' ? geometry.coordinates : geometry.coordinates.flat()
+	const parts = (geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates).map(
+		(rings) => ({ rings, area: ringArea(rings[0] ?? []) }),
+	)
+
+	const smallest = SMALLEST_PART * Math.max(...parts.map(({ area }) => area))
+
+	const rings = parts.filter(({ area }) => area >= smallest).flatMap((part) => part.rings)
 
 	const points = rings.flat()
 
