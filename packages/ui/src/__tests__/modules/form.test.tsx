@@ -33,7 +33,6 @@ import type { FormHelpers, FormSchema, SubmitOutcome } from '../../modules/form'
 import {
 	Form,
 	FormFilters,
-	FormFiltersField,
 	FormSubmit,
 	schemaResolver,
 	useFormActions,
@@ -493,10 +492,10 @@ describe('Form', () => {
 			const { container } = renderUI(
 				<Form defaultValues={{ name: '' }} onSubmit={() => pending.promise}>
 					<FormFilters aria-label="Filters" defaultValue={{ search: undefined }}>
-						<FormFiltersField name="search">
+						<Field>
 							<Label>Search</Label>
-							<Input />
-						</FormFiltersField>
+							<Input name="search" />
+						</Field>
 						<Button type="button">Clear</Button>
 					</FormFilters>
 					<SubmittingProbe />
@@ -2752,10 +2751,10 @@ describe('Form focus on a refused submit', () => {
 		await refuseField(
 			'',
 			<FormFilters aria-label="Filters" defaultValue={{ field: undefined }}>
-				<FormFiltersField name="field">
+				<Field>
 					<Label>Search</Label>
-					<Input />
-				</FormFiltersField>
+					<Input name="field" />
+				</Field>
 			</FormFilters>,
 		)
 

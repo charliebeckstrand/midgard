@@ -1,13 +1,7 @@
 import { useState } from 'react'
-import { Label } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
-import {
-	FormFilters,
-	FormFiltersBar,
-	FormFiltersClear,
-	FormFiltersField,
-	FormFiltersRow,
-} from 'ui/modules/form'
+import { FormFilters, FormFiltersBar, FormFiltersClear, FormFiltersRow } from 'ui/modules/form'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
 
 const statuses = [
@@ -30,20 +24,20 @@ export default function Controlled() {
 		<FormFilters aria-label="Filters" value={filters} onValueChange={setFilters}>
 			<FormFiltersBar>
 				<FormFiltersRow>
-					<FormFiltersField name="search">
+					<Field>
 						<Label>Search</Label>
-						<Input placeholder="Search" />
-					</FormFiltersField>
-					<FormFiltersField name="status">
+						<Input name="search" placeholder="Search" />
+					</Field>
+					<Field>
 						<Label>Status</Label>
-						<Select nullable placeholder="All statuses" displayValue={getLabel}>
+						<Select name="status" nullable placeholder="All statuses" displayValue={getLabel}>
 							{statuses.map((status) => (
 								<SelectOption key={status.value} value={status.value}>
 									<SelectLabel>{status.label}</SelectLabel>
 								</SelectOption>
 							))}
 						</Select>
-					</FormFiltersField>
+					</Field>
 				</FormFiltersRow>
 				<FormFiltersClear>Clear</FormFiltersClear>
 			</FormFiltersBar>

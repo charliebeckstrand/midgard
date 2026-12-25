@@ -13,7 +13,7 @@ import { Rating } from '../../components/rating'
 import { Select } from '../../components/select'
 import { SignaturePad } from '../../components/signature-pad'
 import { RangeSlider } from '../../components/slider'
-import { Form, FormFilters, FormFiltersField, FormSubmit, useFormField } from '../../modules/form'
+import { Form, FormFilters, FormSubmit, useFormField } from '../../modules/form'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import {
 	bySlot,
@@ -243,9 +243,9 @@ describe('Fieldset', () => {
 			<Fieldset readOnly>
 				<Form defaultValues={{}} onSubmit={() => {}}>
 					<FormFilters aria-label="Filters" defaultValue={{ search: undefined }}>
-						<FormFiltersField name="search">
-							<Input aria-label="Search" />
-						</FormFiltersField>
+						<Field>
+							<Input name="search" aria-label="Search" />
+						</Field>
 					</FormFilters>
 				</Form>
 			</Fieldset>,
@@ -258,9 +258,9 @@ describe('Fieldset', () => {
 		renderUI(
 			<Fieldset readOnly>
 				<FormFilters aria-label="Filters" defaultValue={{ search: undefined }}>
-					<FormFiltersField name="search">
-						<Input aria-label="Search" />
-					</FormFiltersField>
+					<Field>
+						<Input name="search" aria-label="Search" />
+					</Field>
 				</FormFilters>
 			</Fieldset>,
 		)
@@ -357,9 +357,9 @@ describe('Fieldset', () => {
 		const { container } = renderUI(
 			<Form defaultValues={{ name: 'Ada' }} onSubmit={() => pending.promise}>
 				<FormFilters aria-label="Filters" defaultValue={{ search: 'a' }}>
-					<FormFiltersField name="search">
-						<Input aria-label="Search" />
-					</FormFiltersField>
+					<Field>
+						<Input name="search" aria-label="Search" />
+					</Field>
 					<ContractWrite name="search" />
 					<FieldProbe name="search" />
 				</FormFilters>

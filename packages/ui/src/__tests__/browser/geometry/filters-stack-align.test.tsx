@@ -1,13 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { Label } from '../../../components/fieldset'
+import { Combobox, ComboboxOption } from '../../../components/combobox'
+import { Field, Label } from '../../../components/fieldset'
 import { Input } from '../../../components/input'
 import {
 	FormFilters,
 	FormFiltersBar,
 	FormFiltersClear,
-	FormFiltersField,
 	FormFiltersRow,
+	FormFiltersSkeleton,
 } from '../../../modules/form'
 import { getSlot, renderUI } from '../../helpers'
 import { PIXEL } from '../../helpers/geometry/tolerance'
@@ -27,10 +28,10 @@ describe('FormFilters stack alignment (real browser)', () => {
 			<FormFilters aria-label="Filters" value={{ search: 'a' }}>
 				<FormFiltersBar>
 					<FormFiltersRow>
-						<FormFiltersField name="search">
+						<Field>
 							<Label>Search</Label>
-							<Input placeholder="Search" />
-						</FormFiltersField>
+							<Input name="search" placeholder="Search" />
+						</Field>
 					</FormFiltersRow>
 					<FormFiltersClear>Clear</FormFiltersClear>
 				</FormFiltersBar>
@@ -52,10 +53,10 @@ describe('FormFilters stack alignment (real browser)', () => {
 			<FormFilters aria-label="Filters">
 				<FormFiltersBar>
 					<FormFiltersRow>
-						<FormFiltersField name="search">
+						<Field>
 							<Label>Search</Label>
-							<Input placeholder="Search" />
-						</FormFiltersField>
+							<Input name="search" placeholder="Search" />
+						</Field>
 					</FormFiltersRow>
 					<FormFiltersClear>Clear</FormFiltersClear>
 				</FormFiltersBar>
@@ -71,6 +72,52 @@ describe('FormFilters stack alignment (real browser)', () => {
 		await page.getByRole('textbox').fill('a')
 
 		expect(input.getBoundingClientRect().width).toBeLessThan(bar.getBoundingClientRect().width)
+	})
+
+	it('fills the row with each control, and lets a width class win', () => {
+		const { container } = renderUI(
+			<FormFilters aria-label="Filters">
+				<FormFiltersBar>
+					<FormFiltersRow>
+						<Input name="search" aria-label="Search" />
+						<Field className="w-48 shrink-0">
+							<Input name="status" aria-label="Status" />
+						</Field>
+					</FormFiltersRow>
+				</FormFiltersBar>
+			</FormFilters>,
+		)
+
+		const [search, status] = [...getSlot(container, 'form-filters-row').children].map((child) =>
+			child.getBoundingClientRect(),
+		)
+
+		const row = getSlot(container, 'form-filters-row').getBoundingClientRect()
+
+		expect(status?.width).toBeNear(192, PIXEL)
+
+		// The bare control takes the rest of the row, without the 192px and the gap.
+		expect(search?.left).toBeNear(row.left, PIXEL)
+
+		expect(status?.right).toBeNear(row.right, PIXEL)
+
+		expect(search?.width).toBeGreaterThan(400)
+	})
+
+	it('fits the placeholders of a skeleton with no layout in the row', () => {
+		const { container } = renderUI(
+			<div className="w-80">
+				<FormFiltersSkeleton />
+			</div>,
+		)
+
+		const placeholders = [...container.querySelectorAll('[data-slot="placeholder"]')]
+
+		expect(placeholders).toHaveLength(3)
+
+		for (const placeholder of placeholders) {
+			expect(placeholder.getBoundingClientRect().width).toBeLessThan(320 / 3)
+		}
 	})
 })
 
@@ -89,14 +136,14 @@ describe('FormFilters rail alignment (real browser)', () => {
 			<FormFilters aria-label="Filters" layout="rail" value={{ search: 'a' }}>
 				<FormFiltersBar>
 					<FormFiltersRow>
-						<FormFiltersField name="search" className="w-48">
+						<Field className="w-48">
 							<Label>Search</Label>
-							<Input placeholder="Search" />
-						</FormFiltersField>
-						<FormFiltersField name="status" className="w-48">
+							<Input name="search" placeholder="Search" />
+						</Field>
+						<Field className="w-48">
 							<Label>Status</Label>
-							<Input placeholder="Status" />
-						</FormFiltersField>
+							<Input name="status" placeholder="Status" />
+						</Field>
 					</FormFiltersRow>
 					<FormFiltersClear>Clear</FormFiltersClear>
 				</FormFiltersBar>
@@ -113,5 +160,58 @@ describe('FormFilters rail alignment (real browser)', () => {
 			middle(input.getBoundingClientRect()),
 			PIXEL,
 		)
+	})
+
+	it('keeps the width of a Field, and of a Combobox beside it', () => {
+		const { container } = renderUI(
+			<div className="w-80">
+				<FormFilters aria-label="Filters" layout="rail">
+					<FormFiltersBar>
+						<FormFiltersRow>
+							<Combobox<string>
+								name="region"
+								aria-label="Region"
+								className="w-52"
+								displayValue={(value) => value}
+							>
+								<ComboboxOption value="north">North</ComboboxOption>
+							</Combobox>
+							<Field className="w-52">
+								<Input name="status" aria-label="Status" />
+							</Field>
+						</FormFiltersRow>
+					</FormFiltersBar>
+				</FormFilters>
+			</div>,
+		)
+
+		const widths = [...getSlot(container, 'form-filters-row').children].map(
+			(child) => child.getBoundingClientRect().width,
+		)
+
+		expect(widths[0]).toBeNear(208, PIXEL)
+
+		expect(widths[1]).toBeNear(208, PIXEL)
+	})
+
+	it('keeps the width of each placeholder of its skeleton', () => {
+		const { container } = renderUI(
+			<div className="w-80">
+				<FormFiltersSkeleton layout="rail" fieldClassName="w-52" />
+			</div>,
+		)
+
+		const placeholders = container.querySelectorAll('.w-52')
+
+		expect(placeholders).toHaveLength(3)
+
+		for (const placeholder of placeholders) {
+			expect(placeholder.getBoundingClientRect().width).toBeNear(208, PIXEL)
+		}
+
+		// The bar clips the fields that do not fit, so its parent does not overflow.
+		const parent = container.querySelector('.w-80')
+
+		expect(parent?.scrollWidth).toBe(parent?.clientWidth)
 	})
 })
