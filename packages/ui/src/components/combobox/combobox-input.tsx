@@ -175,50 +175,50 @@ export function ComboboxInput({
 	const setRefs = useComposedRefs(ref, resetRef, consumerRef)
 
 	const input = (inputRef: Ref<HTMLInputElement>) => (
-		<ControlUnnamed>
-			<Input
-				invalid={invalid}
-				id={id}
-				ref={inputRef}
-				type={type}
-				role="combobox"
-				aria-haspopup="listbox"
-				aria-expanded={open}
-				aria-controls={open ? controlsId : undefined}
-				aria-autocomplete="list"
-				aria-label={ariaLabel}
-				aria-labelledby={ariaLabelledby}
-				aria-describedby={ariaDescribedBy}
-				title={title}
-				// role="combobox" overrides the native textbox semantics, so the
-				// required/readOnly host-language attributes need explicit ARIA to
-				// reach assistive tech.
-				aria-readonly={ariaAttr(readOnly)}
-				aria-required={ariaAttr(required)}
-				data-slot="combobox-input"
-				data-open={dataAttr(open)}
-				data-disabled={dataAttr(disabled)}
-				autoComplete={autoComplete}
-				disabled={disabled}
-				readOnly={readOnly}
-				required={required && !selected}
-				value={display}
-				placeholder={placeholder}
-				className={cn(k({ variant: surface }).field)}
-				{...handlers}
-			/>
-		</ControlUnnamed>
+		<Input
+			invalid={invalid}
+			id={id}
+			ref={inputRef}
+			type={type}
+			role="combobox"
+			aria-haspopup="listbox"
+			aria-expanded={open}
+			aria-controls={open ? controlsId : undefined}
+			aria-autocomplete="list"
+			aria-label={ariaLabel}
+			aria-labelledby={ariaLabelledby}
+			aria-describedby={ariaDescribedBy}
+			title={title}
+			// role="combobox" overrides the native textbox semantics, so the
+			// required/readOnly host-language attributes need explicit ARIA to
+			// reach assistive tech.
+			aria-readonly={ariaAttr(readOnly)}
+			aria-required={ariaAttr(required)}
+			data-slot="combobox-input"
+			data-open={dataAttr(open)}
+			data-disabled={dataAttr(disabled)}
+			autoComplete={autoComplete}
+			disabled={disabled}
+			readOnly={readOnly}
+			required={required && !selected}
+			value={display}
+			placeholder={placeholder}
+			className={cn(k({ variant: surface }).field)}
+			{...handlers}
+		/>
 	)
 
 	return (
 		<HeadlessProvider>
-			{truncateTooltip ? (
-				<ComboboxTruncateTooltip inputRef={setRefs} text={display} suppressed={open || editing}>
-					{input}
-				</ComboboxTruncateTooltip>
-			) : (
-				input(setRefs)
-			)}
+			<ControlUnnamed>
+				{truncateTooltip ? (
+					<ComboboxTruncateTooltip inputRef={setRefs} text={display} suppressed={open || editing}>
+						{input}
+					</ComboboxTruncateTooltip>
+				) : (
+					input(setRefs)
+				)}
+			</ControlUnnamed>
 		</HeadlessProvider>
 	)
 }

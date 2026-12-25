@@ -9,6 +9,8 @@ import { ControlContext, useControl } from './context'
  * the text input of a Combobox. The composite binds the name, and the inner
  * control keeps each other key of the cascade.
  *
+ * @remarks Put it around a `TooltipTrigger`, not in one. The trigger clones its
+ * child with a ref and handlers, and this provider drops them.
  * @internal
  */
 export function ControlUnnamed({ children }: { children: ReactNode }) {
