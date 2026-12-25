@@ -5,7 +5,7 @@ import { Grid } from 'ui/modules/grid'
 import { ProgressBar } from 'ui/progress'
 import { Flex } from 'ui/structure/flex'
 import { Swatch } from 'ui/swatch'
-import { marginLabel } from '../../utilities/race-math'
+import { marginLabel, voteLeader } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
 import { entryKey, entryName } from '../../utilities/results'
 import { PercentOdometer } from '../percent-odometer'
@@ -37,7 +37,7 @@ const COLUMNS: GridColumn<RaceEntry>[] = [
 		id: 'leader',
 		title: 'Leader',
 		cell: (entry) => {
-			const leader = entry.candidates[0]
+			const leader = voteLeader(entry.candidates)
 
 			return leader === undefined ? null : (
 				<Flex as="span" gap="sm">
@@ -46,12 +46,12 @@ const COLUMNS: GridColumn<RaceEntry>[] = [
 				</Flex>
 			)
 		},
-		value: (entry) => entry.candidates[0]?.name ?? '',
+		value: (entry) => voteLeader(entry.candidates)?.name ?? '',
 	},
 	{
 		id: 'lead',
 		title: 'Lead',
-		// The lead sorts by its number, not by its label.
+		// The lead sorts by its number, not by its label. A race with no lead sorts as the widest.
 		cell: (entry) => <span className="tabular-nums">{marginLabel(entry.candidates)}</span>,
 		value: (entry) => entry.lead ?? Number.POSITIVE_INFINITY,
 	},

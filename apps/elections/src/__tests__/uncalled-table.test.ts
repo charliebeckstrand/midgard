@@ -52,4 +52,33 @@ describe('UncalledTable', () => {
 		// The rows of a phone have no header, so a menu sorts them.
 		expect(container.querySelector('[data-slot="grid-phone-menu"]')).toHaveTextContent('Sort')
 	})
+
+	it('shows no leader and no lead for a race with no votes', () => {
+		const contest = election && findContest(election, 'senate')
+
+		if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
+
+		const [race] = readEntries(contest, readNationalRace(87528, senate))
+
+		const leader = race?.candidates[0]
+
+		if (race === undefined || leader === undefined) throw new Error('The fixture has no race.')
+
+		const candidates = race.candidates.map((candidate) => ({ ...candidate, votes: 0, percent: 0 }))
+
+		const { container } = render(
+			h(UncalledGrid, {
+				entries: [{ ...race, called: false, reporting: 0, lead: null, candidates }],
+				sort: [],
+				onSortChange: () => {},
+				onPick: () => {},
+			}),
+		)
+
+		expect(container).toHaveTextContent(race.state.name)
+
+		expect(container).not.toHaveTextContent('+')
+
+		expect(container).not.toHaveTextContent(leader.name)
+	})
 })

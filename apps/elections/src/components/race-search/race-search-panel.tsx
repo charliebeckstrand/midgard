@@ -14,7 +14,7 @@ import { Flex } from 'ui/structure/flex'
 import { Swatch } from 'ui/swatch'
 import type { Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
-import { leaders, marginLabel } from '../../utilities/race-math'
+import { leaders, marginLabel, voteLeader } from '../../utilities/race-math'
 import type { ElectionRaces, LinkGroup, SearchGroup, SearchRow } from '../../utilities/race-search'
 import { electionsSearchGroups, searchGroups } from '../../utilities/race-search'
 import type { RaceEntry } from '../../utilities/results'
@@ -48,10 +48,9 @@ function GroupHeading({ group }: { group: LinkGroup | SearchGroup }) {
 function RowResult({ race }: { race: RaceEntry }) {
 	const { leader, runnerUp } = leaders(race.candidates)
 
-	if (leader === undefined) return null
+	const margin = marginLabel(race.candidates)
 
-	// With no votes, the first of two candidates leads nothing.
-	if (runnerUp !== undefined && leader.votes === 0) return null
+	if (leader === undefined || margin === null) return null
 
 	return (
 		<Flex as="span" gap="md" className="shrink-0">
@@ -64,19 +63,20 @@ function RowResult({ race }: { race: RaceEntry }) {
 				</span>
 			)}
 
-			<span className="min-w-14 text-right text-sm font-medium tabular-nums">
-				{marginLabel(race.candidates)}
-			</span>
+			<span className="min-w-14 text-right text-sm font-medium tabular-nums">{margin}</span>
 		</Flex>
 	)
 }
 
 /**
- * The content of a row: the color of the leader of a race, the name, the
- * description, and the result of a race.
+ * The content of a row: the color of the winner or the leader of a race, the
+ * name, the description, and the result of a race. A race with neither, such as
+ * a race with no votes, has no color.
  */
 function RowContent({ row }: { row: Omit<SearchRow, 'step'> }) {
-	const slot = row.race?.candidates[0]?.slot
+	const candidates = row.race?.candidates ?? []
+
+	const slot = (candidates.find((candidate) => candidate.winner) ?? voteLeader(candidates))?.slot
 
 	return (
 		<>

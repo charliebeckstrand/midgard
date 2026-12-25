@@ -15,7 +15,7 @@ import type {
 import type { DrawerStep } from './elections-url'
 import { districtName, districtOfKey } from './elections-url'
 import type { Delegation } from './race-math'
-import { SHARE_DIGITS, delegation, isCalled, lead, leaders } from './race-math'
+import { SHARE_DIGITS, delegation, isCalled, lead, leaders, voteLeader } from './race-math'
 
 /**
  * The races of a contest as the screens read them: each race with its office,
@@ -35,7 +35,7 @@ export type RaceEntry = {
 	/** The first round, for a race that a runoff decides, or `null`. */
 	firstRound: FirstRound | null
 	called: boolean
-	/** The lead in points, or `null` for an unopposed race. */
+	/** The lead in points, or `null` for an unopposed race or a race with no votes. */
 	lead: number | null
 }
 
@@ -152,8 +152,8 @@ export function entryKey(entry: RaceEntry): string {
 }
 
 /**
- * The races with the smallest lead, closest first. An unopposed race has no
- * lead, so it is never close.
+ * The races with the smallest lead, closest first. An unopposed race and a
+ * race with no votes have no lead, so they are never close.
  *
  * @param entries - The races to pick from.
  * @param count - The most races to give.
@@ -317,12 +317,13 @@ export function raceDetail({
 
 /**
  * The category of a statewide race on the Winner map: the side of the winner,
- * or the lead of the side of the leader while the race is not called.
+ * or the lead of the side of the leader while the race is not called. A race
+ * that is not called has no category before its first votes.
  */
 export function raceWinner(entry: Pick<RaceEntry, 'candidates' | 'called'>): string | null {
 	const leader = entry.called
 		? entry.candidates.find((candidate) => candidate.winner)
-		: entry.candidates[0]
+		: voteLeader(entry.candidates)
 
 	const side = leader === undefined ? undefined : SIDE[leader.slot]
 
@@ -337,9 +338,9 @@ export function raceWinner(entry: Pick<RaceEntry, 'candidates' | 'called'>): str
  * counts. A county with no votes has no category.
  */
 export function countyWinner(county: Pick<CountyResult, 'candidates' | 'counted'>): string | null {
-	const [leader] = county.candidates
+	const leader = voteLeader(county.candidates)
 
-	const side = leader === undefined || leader.votes === 0 ? undefined : SIDE[leader.slot]
+	const side = leader === undefined ? undefined : SIDE[leader.slot]
 
 	if (side === undefined) return null
 
