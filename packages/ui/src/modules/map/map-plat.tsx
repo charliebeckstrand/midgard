@@ -1032,9 +1032,10 @@ const MEASURED_SVG = {
  * measurement lands. The box of the SVG is the box that the frame readers
  * (`frameToClient`) measure, so it is an inset and not a padding.
  *
- * The content overflows into the band of the inset, and the plot box clips it
- * at the edge where the measured SVG clips it. The chrome and the marks
- * therefore draw to the edge in both states. The canonical frame scales to
+ * The content overflows into the band of the inset, and the plot box clips it.
+ * The measured SVG clips at the same edge, less the part of a pixel that it
+ * rounds off. The chrome and the marks therefore draw to the edge in both
+ * states. The canonical frame scales to
  * meet the box, so a stroke keeps its width in px, as the measured frame draws
  * it.
  */

@@ -274,6 +274,10 @@ describe('MapPlat edge of the plot SVG (real browser)', () => {
 
 		await waitFor(() => expect(plotViewBox(container, 'map-plot').width).toBe(390))
 
+		const svg = present(getSlot(container, 'map-plot').querySelector('svg'), 'the plot svg')
+
 		expect(plotViewBox(container, 'map-plot').height).toBe(244)
+
+		expect(svg.getBoundingClientRect().height).toBeNear(244, LAYOUT_UNIT)
 	})
 })
