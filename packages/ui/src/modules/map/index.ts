@@ -7,6 +7,7 @@
 export type { MapSeriesColor } from '../../recipes/kata/map'
 export type { MapLegendInput } from './engine/map-legend/plan'
 export { binEmphasisId } from './engine/map-region/category'
+export type { MapRegionDetail } from './engine/map-region/data'
 export type { MapRouteFailure, MapRouteFailureKind } from './engine/map-routing/failure'
 export { type FetchOsrmRouteOptions, fetchOsrmRoute } from './engine/map-routing/osrm'
 export type { MapRouteAnswer, MapRouteResult } from './engine/map-routing/result'

@@ -109,6 +109,66 @@ export const timezones: StateZone[] = [
 	{ state: 'Maine', zone: zones.eastern },
 ]
 
+/** The postal code of each state that has a timezone row. */
+export const stateCodes: Record<string, string> = {
+	Washington: 'WA',
+	Oregon: 'OR',
+	California: 'CA',
+	Nevada: 'NV',
+	Montana: 'MT',
+	Idaho: 'ID',
+	Wyoming: 'WY',
+	Utah: 'UT',
+	Colorado: 'CO',
+	Arizona: 'AZ',
+	'New Mexico': 'NM',
+	'North Dakota': 'ND',
+	'South Dakota': 'SD',
+	Nebraska: 'NE',
+	Kansas: 'KS',
+	Oklahoma: 'OK',
+	Texas: 'TX',
+	Minnesota: 'MN',
+	Iowa: 'IA',
+	Missouri: 'MO',
+	Arkansas: 'AR',
+	Louisiana: 'LA',
+	Wisconsin: 'WI',
+	Illinois: 'IL',
+	Mississippi: 'MS',
+	Alabama: 'AL',
+	Tennessee: 'TN',
+	Michigan: 'MI',
+	Indiana: 'IN',
+	Ohio: 'OH',
+	Kentucky: 'KY',
+	Florida: 'FL',
+	Georgia: 'GA',
+	'South Carolina': 'SC',
+	'North Carolina': 'NC',
+	Virginia: 'VA',
+	'West Virginia': 'WV',
+	Maryland: 'MD',
+	Delaware: 'DE',
+	'New Jersey': 'NJ',
+	Pennsylvania: 'PA',
+	'New York': 'NY',
+	Connecticut: 'CT',
+	'Rhode Island': 'RI',
+	Massachusetts: 'MA',
+	Vermont: 'VT',
+	'New Hampshire': 'NH',
+	Maine: 'ME',
+}
+
+/** The hours that each zone is behind UTC, in standard time and in daylight saving time. */
+export const zoneOffsets: Record<string, { standard: string; daylight: string }> = {
+	[zones.pacific]: { standard: 'UTC−8', daylight: 'UTC−7' },
+	[zones.mountain]: { standard: 'UTC−7', daylight: 'UTC−6' },
+	[zones.central]: { standard: 'UTC−6', daylight: 'UTC−5' },
+	[zones.eastern]: { standard: 'UTC−5', daylight: 'UTC−4' },
+}
+
 /** The order and the colors of the zones, so that the legend reads from west to east. */
 export const zoneCategories: MapCategory[] = [
 	{ value: zones.pacific, color: 'blue' },

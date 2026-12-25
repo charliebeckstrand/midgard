@@ -6,6 +6,7 @@
  * have one definition.
  */
 
+import type { MapSeriesColor } from '../../../../recipes/kata/map'
 import type { Binning } from '../../../../utilities/color-scale'
 import type { MapLegendInput, MapRangeLegendInput } from '../map-legend/plan'
 import { isRangeLegend } from '../map-legend/plan'
@@ -63,6 +64,22 @@ type MapRegionRows<T> = {
 	 * @defaultValue `'Detail'`, in the language of the reader.
 	 */
 	colorName?: string
+	/**
+	 * The lines that the tooltip of a region shows under its category or value,
+	 * from the row of the region. The data table and the keyboard cursor say the
+	 * same lines. A row with no listed category shows them under the name alone.
+	 */
+	regionDetail?: (row: T) => readonly MapRegionDetail[]
+}
+
+/** One line of the detail of a region: a value, its name, and its color. */
+export type MapRegionDetail = {
+	/** The value, such as `'59.03%'`. */
+	value: string
+	/** What the value measures, after it. */
+	label?: string
+	/** The color of the swatch. Omitted, the line shows no swatch. */
+	color?: MapSeriesColor
 }
 
 /**
@@ -162,6 +179,7 @@ export type MapNoData = MapNumericAbsent &
 		categoryKey?: undefined
 		categories?: undefined
 		colorName?: undefined
+		regionDetail?: undefined
 	}
 
 /**

@@ -1,5 +1,5 @@
 import { foldText } from 'ui/core'
-import type { MapCategory } from 'ui/modules/map'
+import type { MapCategory, MapRegionDetail } from 'ui/modules/map'
 import type { Contest } from '../elections/registry'
 import type { UsState } from '../elections/us-states'
 import { stateOfKey } from '../elections/us-states'
@@ -15,7 +15,7 @@ import type {
 import type { DrawerStep } from './elections-url'
 import { districtName, districtOfKey } from './elections-url'
 import type { Delegation } from './race-math'
-import { delegation, isCalled, lead } from './race-math'
+import { SHARE_DIGITS, delegation, isCalled, lead, leaders } from './race-math'
 
 /**
  * The races of a contest as the screens read them: each race with its office,
@@ -286,6 +286,34 @@ export const WINNER_CATEGORIES: readonly MapCategory[] = [
 	{ value: 'Republican lead', color: 'red', tone: 'soft' },
 	{ value: 'Republican', color: 'red' },
 ]
+
+/**
+ * What a map says of a race or a county: its two leaders with their shares,
+ * and the percent reporting, cut to a whole number so that a count short of
+ * 100 never shows `100%`. A candidate with no votes does not lead, so a race
+ * with no votes gives the reporting alone.
+ */
+export function raceDetail({
+	candidates,
+	reporting,
+}: Pick<RaceEntry, 'candidates' | 'reporting'>): MapRegionDetail[] {
+	const { leader, runnerUp } = leaders(candidates)
+
+	return [
+		...[leader, runnerUp].flatMap((candidate) =>
+			candidate === undefined || candidate.votes === 0
+				? []
+				: [
+						{
+							value: `${candidate.percent.toFixed(SHARE_DIGITS)}%`,
+							label: candidate.name,
+							color: candidate.slot,
+						},
+					],
+		),
+		{ value: `${Math.trunc(reporting)}%`, label: 'reporting' },
+	]
+}
 
 /**
  * The category of a statewide race on the Winner map: the side of the winner,

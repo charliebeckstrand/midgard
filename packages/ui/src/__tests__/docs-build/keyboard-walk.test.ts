@@ -143,7 +143,7 @@ const KEPT: readonly Entry[] = [
 	},
 	{
 		finding: 'role image map-plot-box/map-plot',
-		paths: ['/modules/map/point'],
+		paths: ['/modules/map', '/modules/map/point'],
 		reason: 'The plot of a map is a `role="img"` Tab stop, as the plot of a chart is.',
 	},
 	{

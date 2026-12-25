@@ -1,11 +1,11 @@
 'use client'
 
 import { useMemo } from 'react'
-import type { MapFeatureCollection } from 'ui/modules/map'
+import type { MapFeature, MapFeatureCollection, MapRegionDetail } from 'ui/modules/map'
 import { MapPlat } from 'ui/modules/map'
 import { useCountyShapes } from '../../queries/county-queries'
 import type { CountyResult } from '../../types'
-import { WINNER_CATEGORIES, countyWinner } from '../../utilities/results'
+import { WINNER_CATEGORIES, countyWinner, raceDetail } from '../../utilities/results'
 
 /** Props for {@link CountyMap}. */
 export type CountyMapProps = {
@@ -38,8 +38,15 @@ export type CountyMapProps = {
 	shapes?: MapFeatureCollection | null
 }
 
-/** One county of the map: its FIPS code and its category. */
-type CountyRow = { fips: string; winner: string }
+/** One county of the map: its FIPS code, its category, or `null` with no votes yet, and its tooltip lines. */
+type CountyRow = { fips: string; winner: string | null; detail: MapRegionDetail[] }
+
+/** What the map says of a county after its leader. */
+const countyDetail = (row: CountyRow) => row.detail
+
+/** The name of a county, which the map draws on it. */
+const countyText = (feature: MapFeature) =>
+	typeof feature.properties?.name === 'string' ? feature.properties.name : undefined
 
 /**
  * The counties of a race on a map of its state, colored by the side that leads
@@ -70,11 +77,13 @@ export function CountyMap({
 
 	const rows = useMemo(
 		() =>
-			(counties ?? []).flatMap((county): CountyRow[] => {
-				const winner = countyWinner(county)
-
-				return winner === null ? [] : [{ fips: county.fips, winner }]
-			}),
+			(counties ?? []).map(
+				(county): CountyRow => ({
+					fips: county.fips,
+					winner: countyWinner(county),
+					detail: raceDetail(county),
+				}),
+			),
 		[counties],
 	)
 
@@ -109,6 +118,8 @@ export function CountyMap({
 			data={rows}
 			categoryKey="winner"
 			colorName="Leader"
+			regionText={countyText}
+			regionDetail={countyDetail}
 			categories={WINNER_CATEGORIES.filter((category) => present.has(category.value))}
 			// The page and the Drawer scroll under the map, so the default modifier
 			// stays: shift and the wheel zoom, and two fingers pinch. One finger

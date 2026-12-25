@@ -20,6 +20,12 @@ const { palette, ink, touch, legend } = zu
 /** A named map mark color: the eight categorical data-viz slots plus `zinc`. */
 export type MapSeriesColor = SeriesSlot
 
+/** The inks of one slot at one tone: its fill, its swatch text, and the text of a region on it. */
+type MapTone = { fill: string[]; text: string[]; label: string[] }
+
+/** The text on a tinted region: the ink of the surface, which shows through the tint. */
+const tintLabel = mode('fill-zinc-900', 'dark:fill-white')
+
 export const k = {
 	/** The gap of the map frame, and of the map and its legend panel. */
 	frame: dan.gap.scale.lg,
@@ -87,46 +93,56 @@ export const k = {
 	 * step of the same hue for a region and its swatch: the 300 step in light
 	 * and dark mode, so it reads lighter than the solid step on each surface.
 	 * `zinc` takes 400 and 600, because its 300 and 800 steps are too near the
-	 * no-data fill ({@link k.region.empty}).
+	 * no-data fill ({@link k.region.empty}). The label of `zinc` turns white in
+	 * dark mode, because its 600 step is a dark fill.
 	 */
 	soft: {
 		blue: {
 			fill: mode('fill-blue-300', 'dark:fill-blue-300'),
 			text: mode('text-blue-300', 'dark:text-blue-300'),
+			label: ['fill-zinc-950'],
 		},
 		orange: {
 			fill: mode('fill-orange-300', 'dark:fill-orange-300'),
 			text: mode('text-orange-300', 'dark:text-orange-300'),
+			label: ['fill-zinc-950'],
 		},
 		violet: {
 			fill: mode('fill-violet-300', 'dark:fill-violet-300'),
 			text: mode('text-violet-300', 'dark:text-violet-300'),
+			label: ['fill-zinc-950'],
 		},
 		green: {
 			fill: mode('fill-green-300', 'dark:fill-green-300'),
 			text: mode('text-green-300', 'dark:text-green-300'),
+			label: ['fill-zinc-950'],
 		},
 		red: {
 			fill: mode('fill-red-300', 'dark:fill-red-300'),
 			text: mode('text-red-300', 'dark:text-red-300'),
+			label: ['fill-zinc-950'],
 		},
 		sky: {
 			fill: mode('fill-sky-300', 'dark:fill-sky-300'),
 			text: mode('text-sky-300', 'dark:text-sky-300'),
+			label: ['fill-zinc-950'],
 		},
 		amber: {
 			fill: mode('fill-amber-300', 'dark:fill-amber-300'),
 			text: mode('text-amber-300', 'dark:text-amber-300'),
+			label: ['fill-zinc-950'],
 		},
 		rose: {
 			fill: mode('fill-rose-300', 'dark:fill-rose-300'),
 			text: mode('text-rose-300', 'dark:text-rose-300'),
+			label: ['fill-zinc-950'],
 		},
 		zinc: {
 			fill: mode('fill-zinc-400', 'dark:fill-zinc-600'),
 			text: mode('text-zinc-400', 'dark:text-zinc-600'),
+			label: mode('fill-zinc-950', 'dark:fill-white'),
 		},
-	} satisfies Record<MapSeriesColor, { fill: string[]; text: string[] }>,
+	} satisfies Record<MapSeriesColor, MapTone>,
 	/**
 	 * The tint of each slot, for a category with `tone: 'tint'`: the solid step
 	 * of the slot at 35% alpha, so a region reads as tinted ground under the
@@ -138,40 +154,49 @@ export const k = {
 		blue: {
 			fill: mode('fill-blue-600/35', 'dark:fill-blue-500/35'),
 			text: mode('text-blue-600/35', 'dark:text-blue-500/35'),
+			label: tintLabel,
 		},
 		orange: {
 			fill: mode('fill-orange-600/35', 'dark:fill-orange-600/35'),
 			text: mode('text-orange-600/35', 'dark:text-orange-600/35'),
+			label: tintLabel,
 		},
 		violet: {
 			fill: mode('fill-violet-600/35', 'dark:fill-violet-500/35'),
 			text: mode('text-violet-600/35', 'dark:text-violet-500/35'),
+			label: tintLabel,
 		},
 		green: {
 			fill: mode('fill-green-600/35', 'dark:fill-green-600/35'),
 			text: mode('text-green-600/35', 'dark:text-green-600/35'),
+			label: tintLabel,
 		},
 		red: {
 			fill: mode('fill-red-600/35', 'dark:fill-red-500/35'),
 			text: mode('text-red-600/35', 'dark:text-red-500/35'),
+			label: tintLabel,
 		},
 		sky: {
 			fill: mode('fill-sky-600/35', 'dark:fill-sky-600/35'),
 			text: mode('text-sky-600/35', 'dark:text-sky-600/35'),
+			label: tintLabel,
 		},
 		amber: {
 			fill: mode('fill-amber-600/35', 'dark:fill-amber-600/35'),
 			text: mode('text-amber-600/35', 'dark:text-amber-600/35'),
+			label: tintLabel,
 		},
 		rose: {
 			fill: mode('fill-rose-600/35', 'dark:fill-rose-500/35'),
 			text: mode('text-rose-600/35', 'dark:text-rose-500/35'),
+			label: tintLabel,
 		},
 		zinc: {
 			fill: mode('fill-zinc-600/35', 'dark:fill-zinc-400/35'),
 			text: mode('text-zinc-600/35', 'dark:text-zinc-400/35'),
+			label: tintLabel,
 		},
-	} satisfies Record<MapSeriesColor, { fill: string[]; text: string[] }>,
+	} satisfies Record<MapSeriesColor, MapTone>,
 	/**
 	 * The stripes of a category with `stripes`. On a region, a pattern in the
 	 * region layer draws them. On a swatch, this layer draws them over the
@@ -200,6 +225,14 @@ export const k = {
 		empty: mode('fill-zinc-200', 'dark:fill-zinc-800'),
 		/** Region boundary seam: the surface color, so shared borders read as gaps. */
 		border: ink.surface,
+		/** The text of a region (`MapPlat`'s `regionText`). */
+		label: {
+			text: ['select-none', 'font-semibold'],
+			/** The ink on the surface, and on the neutral fill of a region with no category. */
+			ground: mode('fill-zinc-900', 'dark:fill-white'),
+			/** The ink on a numeric bin: the pole that contrasts with its fill, in both modes. */
+			bin: { dark: 'fill-zinc-900', light: 'fill-white' },
+		},
 		/**
 		 * Pointer emphasis on the hovered region. Light mode darkens and dark mode
 		 * brightens, so the hovered region always moves away from the surface. A

@@ -5,6 +5,7 @@ import { useMemo } from 'react'
 import type { FrameReserve } from '../../plot/use-plot-frame'
 import { usePlotFrame } from '../../plot/use-plot-frame'
 import { DEFAULT_MAP_ASPECT, MAP_CANONICAL_WIDTH } from './engine/map-constants'
+import type { StaticMapGeometry } from './engine/map-geometry/cache'
 import {
 	cachedCanonicalPaths,
 	cachedChromePaths,
@@ -73,6 +74,8 @@ export type MapFrameShape = {
 	/** The graticule and frame `d`s under the active fit ({@link MapChromePaths}). */
 	chrome: MapChromePaths
 	features: MapFeature[]
+	/** The geometry entry of the frame, for the places of the region texts. */
+	statics: StaticMapGeometry
 	project: MapProjector
 	/**
 	 * How much reach the regions of this frame leave a dot at a frame position:
@@ -239,6 +242,7 @@ export function useMapShape({
 		regionFrame: frame,
 		chrome,
 		features: statics.features,
+		statics,
 		project,
 		regionRoom,
 	}
