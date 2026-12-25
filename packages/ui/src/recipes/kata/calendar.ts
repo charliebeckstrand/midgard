@@ -86,6 +86,18 @@ export const k = defineKata(
 			grid: 'grid grid-cols-7',
 			days,
 			header,
+			// A calendar of two months. Each month keeps the width of a calendar, so
+			// the root takes the width of the pair, and `!` wins over its own step.
+			pair: {
+				slots: {
+					root: 'w-max!',
+					// The month names in the header row, each over its month.
+					header: 'grid flex-1 grid-cols-2 items-center justify-items-center',
+					title: 'font-medium',
+					months: ['flex', dan.gap.scale.xl],
+					month: [dan.size.calendar.width, dan.size.calendar.touch],
+				},
+			},
 			footer,
 			picker: {
 				slots: {

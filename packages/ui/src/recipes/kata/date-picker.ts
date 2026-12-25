@@ -3,7 +3,7 @@
  * picker group, and the extras of its popover. The `field` slot is the button
  * that opens the calendar, and the `value` slot, with a `truncate` axis, is the
  * text in it. A stepped `content.body` gives the popover inset. `control`
- * (the input-mode field adjacency), `icon`, `placeholder`, and the `content`
+ * (the input-mode field adjacency), `range` (its two fields), `icon`, `placeholder`, and the `content`
  * group are extras.
  * `relative` adds the layout of the relative popover: the preset `list`, the
  * `custom` range affordance, and the trigger chip row. The group gives the base
@@ -32,6 +32,15 @@ const extras = {
 	// the nested message. Reuse that same adjacency here to space the message
 	// from the input exactly as a <Field> would.
 	control: field,
+	// The two typed fields of a range, side by side at one width. In a narrow
+	// form, each keeps the width of a full date and its buttons, and the end field
+	// has one button more. Where the two do not fit, the end field wraps below.
+	range: {
+		group: ['flex flex-wrap items-start', dan.gap.default],
+		start: [dan.size.dateRange.start, 'min-w-[min(100%,var(--date-range-start))] flex-1'],
+		end: [dan.size.dateRange.end, 'min-w-[min(100%,var(--date-range-end))] flex-1'],
+		message: 'w-full',
+	},
 	icon: [flex.row, 'pointer-events-none', text.muted],
 	placeholder: text.muted,
 	/** The positioned wrapper of the popover. The floating surface gives it the focus ring. */

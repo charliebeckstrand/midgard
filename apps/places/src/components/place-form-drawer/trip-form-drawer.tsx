@@ -100,7 +100,7 @@ export function TripFormDrawer({
 			<Field name="days" required>
 				<Label>Dates</Label>
 
-				<DatePicker range />
+				<DatePicker range input />
 			</Field>
 
 			<ColumnsItem span="full">

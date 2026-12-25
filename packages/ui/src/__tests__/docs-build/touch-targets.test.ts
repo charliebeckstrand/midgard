@@ -69,6 +69,7 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 			'/column-picker',
 			'/copy-button',
 			'/currency-input',
+			'/date-picker',
 			'/hold-button',
 			'/modules/dashboard',
 			'/modules/query',
@@ -87,7 +88,7 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 			'/tooltip',
 		],
 		reason:
-			'The steppers of NumberInput are 28 px wide and touch. Most of these pages have one in an example.',
+			'The steppers of NumberInput are 28 px wide and touch. Most of these pages have one in an example. The clear and calendar buttons of a typed range are 26 px wide and touch.',
 	},
 	{
 		finding: 'crowded textarea-actions/icon-button',
@@ -126,8 +127,14 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 	},
 	{
 		finding: 'overlap control-frame/date-input | suffix/icon-button',
-		paths: ['/date-input'],
-		reason: 'The hit area of the clear button grows into the input.',
+		paths: ['/date-input', '/date-picker'],
+		reason:
+			'The hit area of the clear button, or of the calendar button of a range, grows into the input.',
+	},
+	{
+		finding: 'overlap control-frame/datepicker-button | suffix/icon-button',
+		paths: ['/date-picker'],
+		reason: 'The hit area of the clear button grows into the trigger.',
 	},
 	{
 		finding: 'overlap control-frame/datepicker-input | suffix/icon-button',

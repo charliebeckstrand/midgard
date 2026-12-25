@@ -27,13 +27,14 @@ const FOCUSABLE = 'button:not(:disabled)'
  * else today when no enabled day is selected. When neither is an enabled day,
  * the roving hook puts the stop on the first enabled day. The hook takes the
  * first day in DOM order that matches, so the `:has()` term keeps the stop off
- * today when a selected day comes after today. {@link dayTabStop} states the
+ * today when a selected day comes after today. The second `:has()` term does the
+ * same across the two listboxes of a calendar of two months. {@link dayTabStop} states the
  * same rule from the date model. When you change one, change the other.
  *
  * @internal
  */
 const DAY_TAB_STOP =
-	'[aria-selected="true"], :not(:has(> [aria-selected="true"]:not(:disabled))) > [aria-current="date"]'
+	'[aria-selected="true"], :not(:has(> [aria-selected="true"]:not(:disabled))) > [aria-current="date"]:not([data-slot="calendar-months"]:has([aria-selected="true"]:not(:disabled)) *)'
 
 /**
  * The day that holds the Tab stop of the grid, from the date model. It states
@@ -43,7 +44,7 @@ const DAY_TAB_STOP =
  * more than one day, as for a range, the first selected day in `days` is the
  * earlier one.
  *
- * @param days - The days of the shown month, in order.
+ * @param days - The days of each shown month, in order.
  * @param today - Today, or `null` before hydration.
  * @returns The day from `days`, or `null` when `days` holds no enabled day.
  * @internal
@@ -86,7 +87,7 @@ export const NAVIGATION_KEYS = new Set([
  * @internal
  */
 type CalendarDayGrid = {
-	/** The days of the shown month, in order. The grid holds one button for each day. */
+	/** The days of each shown month, in order. The grid holds one button for each day. */
 	days: Date[]
 	min?: Date
 	max?: Date
@@ -130,8 +131,8 @@ type CalendarFocusOptions = {
 	steered?: boolean
 	/**
 	 * The date model of a day grid that no parent steers, as in the WAI-ARIA APG
-	 * date grid. An arrow that leaves the shown month, and PageUp or PageDown,
-	 * move the view through `navigateTo` and focus the new day. When the view
+	 * date grid. An arrow that leaves the month, and PageUp or PageDown, focus the
+	 * new day. When no shown month holds it, the view first moves through `navigateTo`. When the view
 	 * stays, as a controlled month that its owner keeps, the focus stays. Shift
 	 * with a Page key moves a year. Leave it unset when a parent steers the grid, and for the
 	 * month and year picker.
@@ -240,17 +241,24 @@ function preventAndStop(event: KeyboardEvent, stopPropagation: boolean): void {
 /** Every day button of a day grid, the disabled days too. @internal */
 const DAY_BUTTON = 'button'
 
+/** Finds the button of `date` in `grid`, or `undefined` when no shown month holds it. @internal */
+function findDayButton(grid: HTMLElement | null, date: Date): HTMLElement | undefined {
+	const day = toIsoDay(date)
+
+	return queryItems(grid, DAY_BUTTON).find((button) => button.dataset.date === day)
+}
+
 /**
  * Moves the focus of a day grid by the date model of the key. Each arrow and
  * each Page key move the focus to the target day, held between `min` and
- * `max`. When the held day is the focused day, the focus stays. When the held
- * day is in another month, the view moves there in a synchronous commit
+ * `max`. When the held day is the focused day, the focus stays. When no shown
+ * month holds the held day, the view moves there in a synchronous commit
  * first, so that its button is in the DOM. The owner of a controlled month can
  * keep the month, or move it in a later commit. Then the button is not in the
  * DOM, and `pendingDay` holds the day until a month mounts.
  *
  * @returns `true` when the key is such a move, or when the focus stays. An
- * arrow to a day of the shown month between `min` and `max` returns `false`,
+ * arrow to a day of the same month between `min` and `max` returns `false`,
  * because the roving grid does that move.
  * @internal
  */
@@ -290,8 +298,11 @@ function moveDay(
 
 	const date = fromCalendarDate(to)
 
-	if (isSameMonth(to, from)) {
-		focusFromInput(buttons[to.day - 1])
+	// A calendar of two months can show a day of another month.
+	const shown = findDayButton(grid, date)
+
+	if (shown) {
+		focusFromInput(shown)
 
 		return true
 	}
@@ -301,12 +312,10 @@ function moveDay(
 	// The owner of a controlled month can keep the month, or move it later, so
 	// the focus goes to the day only when the grid shows it. Else it stays on the
 	// focused day, and the day waits for the next month that mounts.
-	const day = toIsoDay(date)
-
-	const target = queryItems(grid, DAY_BUTTON).find((button) => button.dataset.date === day)
+	const target = findDayButton(grid, date)
 
 	if (target) focusFromInput(target)
-	else pendingDay.current = day
+	else pendingDay.current = toIsoDay(date)
 
 	return true
 }
@@ -364,7 +373,7 @@ const STEERED_HANDLERS = Object.freeze({
  * header. No arrow moves the focus from the grid to the footer.
  *
  * With `dayGrid`, the arrows move by date and never leave the grid. An arrow
- * that leaves the month steps the month, and so do the Page keys. That
+ * or a Page key that leaves the shown months steps the view. That
  * includes ArrowUp on the top row and ArrowDown on the bottom row. The target
  * day is held between `min` and `max`, and the focus stays when the held day is
  * the focused day. Tab and Shift+Tab reach the header and the footer.

@@ -13,8 +13,10 @@ type Values = {
 	customRange: Record<never, never>
 	backToPresets: Record<never, never>
 	start: Record<never, never>
+	clearStart: Record<never, never>
 	rangeStartSet: { date: string }
 	end: Record<never, never>
+	clearEnd: Record<never, never>
 }
 
 /**
@@ -78,6 +80,11 @@ export const datePickerMessages: MessageSet<Values> = defineMessages<Values>({
 		defaultMessage: 'Start',
 		description: 'The label of the field of the first date of a custom range.',
 	},
+	clearStart: {
+		id: 'ui.datePicker.clearStart',
+		defaultMessage: 'Clear start date',
+		description: 'The name of the button that clears the field of the first date of a range.',
+	},
 	rangeStartSet: {
 		id: 'ui.datePicker.rangeStartSet',
 		defaultMessage: 'Start date {date}. Select the end date.',
@@ -88,5 +95,10 @@ export const datePickerMessages: MessageSet<Values> = defineMessages<Values>({
 		id: 'ui.datePicker.end',
 		defaultMessage: 'End',
 		description: 'The label of the field of the last date of a custom range.',
+	},
+	clearEnd: {
+		id: 'ui.datePicker.clearEnd',
+		defaultMessage: 'Clear end date',
+		description: 'The name of the button that clears the field of the last date of a range.',
 	},
 })

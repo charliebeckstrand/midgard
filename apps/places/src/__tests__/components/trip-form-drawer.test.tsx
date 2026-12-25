@@ -81,7 +81,13 @@ it('saves typed coordinates with the town that the geocoder finds at the submit'
 
 	fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Coast' } })
 
-	await pickOption('Dates', '15', '17')
+	fireEvent.change(screen.getByRole('textbox', { name: 'Dates Start' }), {
+		target: { value: '09152026' },
+	})
+
+	fireEvent.change(screen.getByRole('textbox', { name: 'Dates End' }), {
+		target: { value: '09172026' },
+	})
 
 	await press('Add place')
 

@@ -141,6 +141,18 @@ export const size = {
 		/** The minimum width of a control skeleton that is a direct child of a group. */
 		min: '[[data-slot=group]>&]:density-min-w-[8,16,24,32,40]',
 	},
+	dateRange: {
+		/**
+		 * The width of the typed start field of a range as `--date-range-start`: a
+		 * full date, the padding, and the clear button.
+		 */
+		start: 'density-set-[28,32,36,41.5,45.5]/[--date-range-start]',
+		/**
+		 * The width of the typed end field as `--date-range-end`: the start field
+		 * and the calendar button.
+		 */
+		end: 'density-set-[33.5,38,42.5,49.5,54]/[--date-range-end]',
+	},
 	line: {
 		/** The bar of heading level 4 in a heading skeleton, as tall as the rung of that level. */
 		subtitle: 'density-h-[3,4,5,6,7]',

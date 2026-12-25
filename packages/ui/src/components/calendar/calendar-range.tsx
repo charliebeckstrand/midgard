@@ -124,6 +124,8 @@ export type CalendarRangeInternalProps = Omit<CalendarRangeProps, 'ref'> & {
 	footerRef?: RefObject<HTMLElement | null>
 	/** Id for the day listbox, which also gives each day its id. The prop passes through to `<Calendar>`. */
 	listboxId?: string
+	/** How many months show, side by side. The prop passes through to `<Calendar>`. @defaultValue 1 */
+	months?: 1 | 2
 	/** The imperative handle of the calendar (`CalendarInternalHandle`). */
 	ref?: Ref<CalendarInternalHandle>
 }
@@ -260,6 +262,7 @@ export function CalendarRangeInternal({
 	active,
 	footerRef,
 	listboxId,
+	months,
 	ref,
 	locale,
 	size,
@@ -370,6 +373,7 @@ export function CalendarRangeInternal({
 		<CalendarInternal
 			{...props}
 			ref={ref}
+			months={months}
 			// The first endpoint anchors the view, so the grid follows a parent that
 			// moves the range to another month. `getDayProps` owns the selection.
 			value={rangeStart ?? rangeEnd ?? null}

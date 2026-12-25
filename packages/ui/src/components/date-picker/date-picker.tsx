@@ -80,6 +80,12 @@ export type DatePickerSingleProps = {
 
 /** Range arm of {@link DatePickerProps} (`range: true`); value is a `[Date, Date]` pair. */
 export type DatePickerRangeProps = {
+	/**
+	 * Selects a `[Date, Date]` range. The popover shows two months on a viewport
+	 * of the `md` breakpoint or wider, and one month below it. The arrow keys and
+	 * the Page keys cross the two months, and Home and End go to the first and the
+	 * last day of the two.
+	 */
 	range: true
 	relative?: false
 	/** Controlled range: the start and the end. `undefined` leaves the picker uncontrolled; `null` keeps it controlled with no range. */
@@ -97,10 +103,34 @@ export type DatePickerRangeProps = {
 	/** Fires when the value changes, with the new value. */
 	onValueChange?: (value: [Date, Date] | null) => void
 	/**
-	 * The ref of the element that takes the focus: the trigger button. Give it as
-	 * the `initialFocus` of a `DialogPanel`, or focus it on mount.
+	 * Renders a typed start field and a typed end field in place of the popover
+	 * trigger. The button in the end field opens the calendar, and so do ArrowDown
+	 * and ArrowUp in a field. The open moves the focus to the calendar.
+	 *
+	 * The value changes when the two fields hold a date. Dates in the wrong order
+	 * make the same range, and the fields show them in order when the focus leaves
+	 * them. While only one field holds a date, the value is empty. When the focus
+	 * then leaves the fields, the empty field shows an error, and an enclosing
+	 * `Form` refuses a submit.
+	 *
+	 * Each field has its own clear button (`clearable`). The fields show the
+	 * pattern of the date as their placeholder, so `placeholder`, `truncate`, and
+	 * `dateText` have no effect.
+	 * @defaultValue false
 	 */
-	ref?: Ref<HTMLButtonElement>
+	input?: boolean
+	/**
+	 * Pattern of the typed dates while `input` is set. The trigger label does not
+	 * read it.
+	 * @defaultValue the layout of the locale, as on {@link DateInput}.
+	 */
+	format?: DateInputFormat
+	/**
+	 * The ref of the element that takes the focus: the trigger button, or the
+	 * start field while `input` is set. Give it as the `initialFocus` of a
+	 * `DialogPanel`, or focus it on mount.
+	 */
+	ref?: Ref<HTMLButtonElement | HTMLInputElement>
 }
 
 /**
@@ -261,7 +291,11 @@ export type DatePickerBaseProps = {
 	 * names the button, by default `'Clear selection'`, or `'Clear date'` in
 	 * `input` mode, in the language of the reader.
 	 *
-	 * @defaultValue false
+	 * With `range` and `input`, each of the two fields has its own clear button,
+	 * by default `'Clear start date'` and `'Clear end date'`. A `label` takes the
+	 * name of the field after it.
+	 *
+	 * @defaultValue `true` for a `range`, else `false`.
 	 */
 	clearable?: boolean | ClearableOptions
 	/**
@@ -278,9 +312,11 @@ export type DatePickerBaseProps = {
 	 * to `false` hides that button (e.g. `footer={{ today: false }}` keeps Clear
 	 * but drops the Today shortcut). Honored across variants, though `today`
 	 * only renders in the single-date variant. The relative variant also gives it
-	 * to the calendars of its Start and End fields.
+	 * to the calendars of its Start and End fields. The field of a `range` has
+	 * its own clear button, so its calendar shows no footer by default; `true`
+	 * shows Clear there.
 	 *
-	 * @defaultValue true
+	 * @defaultValue `false` for a `range`, else `true`.
 	 */
 	footer?: boolean | DatePickerFooterOptions
 	className?: string
@@ -361,8 +397,8 @@ export type DatePickerProps = DatePickerBaseProps &
  * `value`. The picker takes the step of the nearest density scope, and an
  * explicit `size` opens a scope. With `input`, a typed DateInput replaces the
  * trigger and the calendar opens from its suffix button. A `clearable` clear
- * button replaces the calendar icon once a value is set, mirroring
- * Listbox/Combobox, which default it off as well.
+ * button replaces the calendar icon once a value is set, as on Listbox and
+ * Combobox. It is on by default for a `range`, and off for the other variants.
  *
  * The trigger fills its parent, as each other control does. The parent, such
  * as a form column, sets the width. With `input`, the DateInput also fills its
@@ -391,7 +427,8 @@ export type DatePickerProps = DatePickerBaseProps &
  * therefore never loses the field. It also keeps the reference group out of
  * the modal trap's `aria-hidden` marking, and closes its own Tab cycle. On a
  * phone, the dialog covers the field, so the dialog takes the focus as the
- * calendar variants do. The `relative` variant's preset list uses real focusable toggle
+ * calendar variants do. A `range` with `input` has two fields, so its open
+ * always moves the focus to the calendar. The `relative` variant's preset list uses real focusable toggle
  * buttons, shown as chips in the trigger. It swaps to Start/End `input`-mode
  * date fields for a custom range.
  *

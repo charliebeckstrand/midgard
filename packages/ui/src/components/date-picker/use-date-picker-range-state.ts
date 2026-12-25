@@ -11,6 +11,7 @@ import { resolveLocale } from '../../utilities/resolve-locale'
 import type { CalendarInternalHandle } from '../calendar/calendar-internal'
 import { formatDayName } from '../calendar/calendar-utilities'
 import { useCalendarRangeSelection } from '../calendar/use-calendar-range-selection'
+import { useControlName } from '../control/use-control-name'
 import { useControlPickerField } from '../control/use-control-picker-field'
 import { useControlPickerPopover } from '../control/use-control-picker-popover'
 import type { DatePickerBaseProps, DatePickerRangeProps } from './date-picker'
@@ -19,6 +20,7 @@ import { formatRange, resolveFooter, serverLabel } from './date-picker-utilities
 import { useDatePickerGridEntryFocus } from './use-date-picker-grid-entry'
 import type { FooterButton } from './use-date-picker-keyboard'
 import { handleClosedKey } from './use-date-picker-keyboard'
+import { useDatePickerRangeDraft } from './use-date-picker-range-draft'
 
 /**
  * The trigger label of a range: empty with no range, and else the range in the
@@ -40,7 +42,8 @@ function rangeLabel(
  * Range state for {@link DatePicker}: a two-tap start/end selection by the
  * rules of `useCalendarRangeSelection`, committed as `[Date, Date]` through
  * the Form/Control binding. It also holds popover wiring, the key handler of
- * the closed trigger, and the clear footer. In the open dialog, DOM focus moves through the days, and the
+ * the closed trigger, and the clear footer. With `input`, `draft` holds the
+ * typed ends ({@link useDatePickerRangeDraft}). In the open dialog, DOM focus moves through the days, and the
  * calendar owns the keys. The focus of a day previews the end of the range, as
  * a hover does. The first press announces the start and asks for the end.
  *
@@ -60,7 +63,7 @@ function rangeLabel(
  * @internal
  */
 export function useDatePickerRangeState({
-	name,
+	name: nameProp,
 	value: valueProp,
 	defaultValue,
 	onValueChange,
@@ -77,7 +80,16 @@ export function useDatePickerRangeState({
 	defaultOpen,
 	onOpenChange: onOpenChangeProp,
 	dateText,
-}: DatePickerBaseProps & DatePickerRangeProps) {
+	input = false,
+	format,
+	onReset,
+}: DatePickerBaseProps &
+	DatePickerRangeProps & {
+		/** Fires on a reset of the field. */
+		onReset?: () => void
+	}) {
+	const name = useControlName(nameProp)
+
 	// The trigger label reads the same ambient locale the Calendar beside it does.
 	const ambient = useLocale()
 
@@ -89,6 +101,11 @@ export function useDatePickerRangeState({
 		value: valueProp,
 		defaultValue,
 		onValueChange,
+		onReset: () => {
+			draft.drop()
+
+			onReset?.()
+		},
 		disabled,
 		readOnly,
 		required,
@@ -102,6 +119,8 @@ export function useDatePickerRangeState({
 
 	const footerRef = useRef<HTMLDivElement>(null)
 
+	const endInputRef = useRef<HTMLInputElement>(null)
+
 	// The id of the day listbox. Each day takes an id from it, and the open finds
 	// the day to focus by that id.
 	const listboxId = useId()
@@ -113,6 +132,15 @@ export function useDatePickerRangeState({
 	// start and previewed end survive the exit animation rather than collapsing
 	// onto the committed value mid-fade.
 	const { rangeStart, select, reset: resetSelection, endpoints } = useCalendarRangeSelection(value)
+
+	const draft = useDatePickerRangeDraft({
+		name,
+		value,
+		setValue,
+		format,
+		disabled: field.disabled,
+		endRef: endInputRef,
+	})
 
 	const {
 		open,
@@ -137,6 +165,9 @@ export function useDatePickerRangeState({
 		readOnly: field.readOnly,
 		setTouched,
 		onOpen: resetSelection,
+		onClose: draft.close,
+		// The button that opens the calendar is in the end field.
+		returnFocusTo: input ? endInputRef : undefined,
 	})
 
 	const handleClear = useCallback(() => {
@@ -165,10 +196,11 @@ export function useDatePickerRangeState({
 		[closeCalendar, field.readOnly, select, setValue],
 	)
 
-	// `footer.clear` (default on) gates the only footer button this variant has.
+	// The field has its own clear button, so the footer is off by default. Its
+	// `clear` gates the only footer button this variant has.
 	// readOnly drops it, because the button cannot write a value.
 	const showClear =
-		!field.readOnly && resolveFooter(footer).clear && rangeStart === null && value != null
+		!field.readOnly && resolveFooter(footer ?? false).clear && rangeStart === null && value != null
 
 	const footerButtons = useMemo<FooterButton[]>(() => (showClear ? ['clear'] : []), [showClear])
 
@@ -176,9 +208,9 @@ export function useDatePickerRangeState({
 	// the focus.
 	const onTriggerKeyDown = useCallback(
 		(event: KeyboardEvent<HTMLElement>) => {
-			if (!field.disabled && !open) handleClosedKey(event, openCalendar, false)
+			if (!field.disabled && !open) handleClosedKey(event, openCalendar, input)
 		},
-		[field.disabled, open, openCalendar],
+		[field.disabled, input, open, openCalendar],
 	)
 
 	// The first press sets the start and the dialog stays open. A screen reader
@@ -229,6 +261,7 @@ export function useDatePickerRangeState({
 			footerRef,
 		},
 		entryFocusRef,
+		draft,
 		footer: {
 			active: null,
 			footerButtons,

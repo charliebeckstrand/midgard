@@ -8,6 +8,7 @@ import { k } from '../../recipes/kata/calendar'
 import { calendarMessages } from './calendar-messages'
 import { CalendarPicker } from './calendar-picker'
 import { CalendarToolbar } from './calendar-toolbar'
+import { formatMonthName } from './calendar-utilities'
 
 type CalendarHeaderProps = {
 	headerRef: RefObject<HTMLDivElement | null>
@@ -17,6 +18,8 @@ type CalendarHeaderProps = {
 	month: number
 	today: Date | null
 	monthLabel: string
+	/** The first of the second month, for a calendar that shows two. */
+	secondMonth?: Date | null
 	/** Whether the month label is the text of its skeleton, before hydration. */
 	pending: boolean
 	/** Short month labels for the year/month picker, in the active locale. */
@@ -51,6 +54,7 @@ export const CalendarHeader = memo(function CalendarHeader({
 	month,
 	today,
 	monthLabel,
+	secondMonth,
 	pending,
 	monthLabels,
 	localeTag,
@@ -78,21 +82,26 @@ export const CalendarHeader = memo(function CalendarHeader({
 			nextIndex={2}
 			disabled={disabled}
 		>
-			<CalendarPicker
-				year={year}
-				month={month}
-				today={today}
-				onNavigate={onPickerNavigate}
-				monthLabel={monthLabel}
-				pending={pending}
-				monthLabels={monthLabels}
-				localeTag={localeTag}
-				open={pickerOpen}
-				onOpenChange={onPickerOpenChange}
-				triggerClassName={cn(activeIndex === 1 && k().day.active)}
-				triggerIndex={1}
-				disabled={disabled}
-			/>
+			<div className={secondMonth ? k().pair.header : 'contents'}>
+				<CalendarPicker
+					year={year}
+					month={month}
+					today={today}
+					onNavigate={onPickerNavigate}
+					monthLabel={monthLabel}
+					pending={pending}
+					monthLabels={monthLabels}
+					localeTag={localeTag}
+					open={pickerOpen}
+					onOpenChange={onPickerOpenChange}
+					triggerClassName={cn(activeIndex === 1 && k().day.active)}
+					triggerIndex={1}
+					disabled={disabled}
+				/>
+				{secondMonth ? (
+					<span className={k().pair.title}>{formatMonthName(secondMonth, localeTag)}</span>
+				) : null}
+			</div>
 		</CalendarToolbar>
 	)
 })
