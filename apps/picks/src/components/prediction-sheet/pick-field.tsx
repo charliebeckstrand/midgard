@@ -11,16 +11,16 @@ import { Text } from 'ui/text'
 import type { Game } from '../../types'
 import { formatLine, pickLine } from '../../utilities/grade'
 import { isLocked, isOff } from '../../utilities/locks'
-import { GameStatus } from '../game-card'
 import { LinePending, PendingDot } from '../pick-line'
 
 /**
- * The pick of one game, as a row of the grid of the prediction form. Each
+ * The pick of one game, as a row of the prediction form. Each
  * side is a button with its logo and its line, and the pressed side is the
  * pick. A game that has kicked off is locked. A game without a line takes a
  * pick all the same. Each side then shows {@link PendingDot} in the place of
  * the line, and a tooltip on hover says so. A postponed or a canceled game is
- * locked, and a badge after its sides says so.
+ * locked too, and it shows no dot, because no line scores it. The card of the
+ * game on the week page says that it is off.
  *
  * The sides are the control of the field, so a refused save moves the focus to
  * the first game with no pick.
@@ -35,8 +35,7 @@ export function PickField({ game }: { game: Game }) {
 	const messageId = `${id}message`
 
 	return (
-		// The sides take the first column of the grid, and the badge takes the second.
-		<Field htmlFor={id} className="col-span-full grid grid-cols-subgrid items-center">
+		<Field htmlFor={id}>
 			<fieldset id={id} aria-describedby={invalid ? messageId : undefined} className="min-w-0">
 				<legend className="sr-only">
 					{game.away.name} at {game.home.name}
@@ -47,6 +46,9 @@ export function PickField({ game }: { game: Game }) {
 						const picked = value === team.id
 
 						const line = pickLine(game, team.id)
+
+						// No line scores a game that is off, so none is pending.
+						const pending = line === null && !isOff(game)
 
 						const side = (
 							<Button
@@ -75,9 +77,8 @@ export function PickField({ game }: { game: Game }) {
 								<span className={cn('font-medium', !picked && 'text-zinc-700 dark:text-zinc-300')}>
 									{team.abbreviation}
 								</span>
-								{line === null ? (
-									<PendingDot className="ms-auto" />
-								) : (
+								{pending ? <PendingDot className="ms-auto" /> : null}
+								{line === null ? null : (
 									<Text as="span" tone="muted" className="ms-auto tabular-nums">
 										{formatLine(line)}
 									</Text>
@@ -85,16 +86,10 @@ export function PickField({ game }: { game: Game }) {
 							</Button>
 						)
 
-						return line === null ? <LinePending key={team.id}>{side}</LinePending> : side
+						return pending ? <LinePending key={team.id}>{side}</LinePending> : side
 					})}
 				</Columns>
 			</fieldset>
-
-			{isOff(game) ? (
-				<span className="flex justify-self-end">
-					<GameStatus game={game} />
-				</span>
-			) : null}
 
 			<Message id={messageId} name={game.id} className="sr-only" />
 		</Field>
