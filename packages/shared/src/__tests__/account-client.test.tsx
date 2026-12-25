@@ -318,7 +318,7 @@ describe('AccountClient', () => {
 		expect(sent).toEqual([])
 	})
 
-	const CODE = 'Code'
+	const CODE = 'Verification code'
 
 	it('changes the email with the code from the new inbox', async () => {
 		const sent = stubGateway({
