@@ -29,9 +29,9 @@ export default function Guard() {
 				<Form defaultValues={{ username: 'wade' }} onSettled={() => setOpen(false)}>
 					<FormGuard />
 					<DrawerBody>
-						<Field autoComplete="username">
+						<Field name="username" autoComplete="username">
 							<Label>Username</Label>
-							<Input name="username" />
+							<Input />
 						</Field>
 					</DrawerBody>
 					<DrawerFooter>

@@ -1,4 +1,4 @@
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { Form, FormSubmit } from 'ui/modules/form'
 import { PasswordConfirm, PasswordConfirmNew, PasswordConfirmRepeat } from 'ui/password-confirm'
 import { Flex } from 'ui/structure/flex'
@@ -16,15 +16,13 @@ export default function InAForm() {
 		>
 			<Stack gap="lg">
 				<PasswordConfirm warning="Enter the same password again.">
-					<Field>
+					<Field name="password">
 						<Label>Password</Label>
-						<PasswordConfirmNew name="password" autoComplete="new-password" />
-						<Message name="password" />
+						<PasswordConfirmNew autoComplete="new-password" />
 					</Field>
-					<Field>
+					<Field name="confirm">
 						<Label>Confirm password</Label>
-						<PasswordConfirmRepeat name="confirm" autoComplete="new-password" />
-						<Message name="confirm" />
+						<PasswordConfirmRepeat autoComplete="new-password" />
 					</Field>
 				</PasswordConfirm>
 				<Flex>

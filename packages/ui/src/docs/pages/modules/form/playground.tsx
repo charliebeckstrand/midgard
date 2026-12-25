@@ -1,4 +1,4 @@
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import { Form, FormSubmit } from 'ui/modules/form'
 import { Stack } from 'ui/structure/stack'
@@ -13,15 +13,13 @@ export default function FormPlayground() {
 			onSubmit={() => new Promise((resolve) => setTimeout(resolve, 1000))}
 		>
 			<Stack gap="lg">
-				<Field>
+				<Field name="name" required>
 					<Label>Name</Label>
-					<Input name="name" required placeholder="Wade Cooper" />
-					<Message name="name" />
+					<Input placeholder="Wade Cooper" />
 				</Field>
-				<Field>
+				<Field name="email" required>
 					<Label>Email</Label>
-					<Input name="email" required type="email" placeholder="wade@example.com" />
-					<Message name="email" />
+					<Input type="email" placeholder="wade@example.com" />
 				</Field>
 				<FormSubmit>Send invite</FormSubmit>
 			</Stack>

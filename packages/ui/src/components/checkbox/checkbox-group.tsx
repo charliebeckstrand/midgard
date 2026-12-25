@@ -7,6 +7,7 @@ import { useToggleOrder } from '../../hooks/use-toggle-order'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { ToggleGroup } from '../../primitives/toggle/toggle-group'
 import { useControl } from '../control/context'
+import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { CheckboxGroupContext } from './context'
@@ -17,7 +18,8 @@ import { CheckboxGroupContext } from './context'
  *
  * @remarks
  * The group holds the values of its checkboxes when it sets `value`,
- * `defaultValue`, `onValueChange`, or `name`.
+ * `defaultValue`, `onValueChange`, or `name`, or takes the `name` of the
+ * enclosing Field.
  */
 // An enclosing `<fieldset>`'s `<legend>` does not name a `group` div.
 export type CheckboxGroupProps<T extends string | number = string> = {
@@ -49,7 +51,8 @@ export type CheckboxGroupProps<T extends string | number = string> = {
  * `<fieldset>` legend does not name the group.
  *
  * The group holds the values of its checkboxes when it sets `value`,
- * `defaultValue`, `onValueChange`, or `name`. Then each checkbox with a
+ * `defaultValue`, `onValueChange`, or `name`, or takes the `name` of the
+ * enclosing Field. Then each checkbox with a
  * `value` and no `checked` follows the group. It is checked when the value of
  * the group holds its `value`. A toggle calls its `onChange`, and then adds the
  * `value` to the group or removes it. A value that comes back goes to the place
@@ -57,7 +60,7 @@ export type CheckboxGroupProps<T extends string | number = string> = {
  * `name`. It marks the field touched on a toggle and on a blur. An error of
  * that field makes each box invalid. An uncontrolled group goes back to
  * `defaultValue` on a native form reset, and `onValueChange` reports it. A
- * group with none of these props holds no value, and each checkbox keeps its
+ * group with none of these holds no value, and each checkbox keeps its
  * own state.
  *
  * @remarks It adds no roving-focus or arrow-key handling. Each checkbox stays
@@ -82,13 +85,15 @@ export function CheckboxGroup<T extends string | number = string>({
 	value,
 	defaultValue,
 	onValueChange,
-	name,
+	name: nameProp,
 	id,
 	onBlur,
 	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: CheckboxGroupProps<T>) {
+	const name = useControlName(nameProp)
+
 	const fieldId = useControl()?.id
 
 	const valued =

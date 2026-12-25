@@ -2,7 +2,7 @@
 
 import { ControlSkeleton } from 'ui/control'
 import { DatePicker } from 'ui/date-picker'
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { Listbox, ListboxDescription, ListboxLabel, ListboxOption } from 'ui/listbox'
 import { useFormValue } from 'ui/modules/form'
 import { Reveal } from 'ui/primitives/reveal'
@@ -20,11 +20,10 @@ import { DaySpan } from '../summary-drawer/summary-parts'
  */
 export function PlaceTripField({ trips }: { trips: readonly Trip[] }) {
 	return (
-		<Field>
+		<Field name="tripId">
 			<Label>Trip</Label>
 
 			<Listbox<string>
-				name="tripId"
 				placeholder="No trip"
 				clearable
 				displayValue={(id) => trips.find((trip) => trip.id === id)?.name ?? ''}
@@ -39,8 +38,6 @@ export function PlaceTripField({ trips }: { trips: readonly Trip[] }) {
 					</ListboxOption>
 				))}
 			</Listbox>
-
-			<Message name="tripId" />
 		</Field>
 	)
 }
@@ -69,19 +66,15 @@ export function PlaceVisitedField({ trips, pending }: PlaceVisitedFieldProps) {
 	const trip = trips.find((held) => held.id === tripId)
 
 	return (
-		<Field>
+		<Field name="visitedAt" required>
 			<Label>Visited</Label>
 
 			<Reveal loading={pending} fallback={<ControlSkeleton />}>
 				<DatePicker
-					name="visitedAt"
-					required
 					min={trip === undefined ? undefined : fromDay(trip.startsOn)}
 					max={trip === undefined ? undefined : fromDay(trip.endsOn)}
 				/>
 			</Reveal>
-
-			<Message name="visitedAt" />
 		</Field>
 	)
 }

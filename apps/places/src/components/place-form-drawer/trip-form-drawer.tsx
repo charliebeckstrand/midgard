@@ -1,7 +1,7 @@
 'use client'
 
 import { DatePicker } from 'ui/date-picker'
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { useHeldOnClose } from 'ui/hooks'
 import { Input } from 'ui/input'
 import { ColumnsItem } from 'ui/structure/columns'
@@ -91,20 +91,16 @@ export function TripFormDrawer({
 				<TripLocationField />
 			</ColumnsItem>
 
-			<Field>
+			<Field name="name" required>
 				<Label>Name</Label>
 
-				<Input name="name" required placeholder="What is the trip called?" />
-
-				<Message name="name" />
+				<Input placeholder="What is the trip called?" />
 			</Field>
 
-			<Field>
+			<Field name="days" required>
 				<Label>Dates</Label>
 
-				<DatePicker name="days" range required />
-
-				<Message name="days" />
+				<DatePicker range />
 			</Field>
 
 			<ColumnsItem span="full">

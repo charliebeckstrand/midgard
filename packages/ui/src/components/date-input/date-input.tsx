@@ -20,6 +20,7 @@ import { toAsciiDigits } from '../../utilities/to-ascii-digits'
 import { isDayInRange, sameDayOrEmpty } from '../calendar/calendar-utilities'
 import type { FieldValidity } from '../control/types'
 import { useControlLabelRef } from '../control/use-control-label-ref'
+import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
 import { useControlTypedVerdict } from '../control/use-control-typed-verdict'
 import { Icon } from '../icon'
@@ -189,7 +190,7 @@ export function DateInput({
 	autoComplete,
 	disabled,
 	readOnly,
-	name,
+	name: nameProp,
 	ref,
 	onBlur,
 	onKeyDown,
@@ -197,6 +198,8 @@ export function DateInput({
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: DateInputProps) {
+	const name = useControlName(nameProp)
+
 	const ambient = useLocale()
 
 	const intl = useIntl()

@@ -1,6 +1,7 @@
 'use client'
 
 import { composeEventHandlers } from '../../core/compose-event-handlers'
+import { useControlName } from '../control/use-control-name'
 import type { InputProps } from '../input'
 import { Input } from '../input'
 import type { MaskInputFormat, MaskInputPreset } from './mask-input-utilities'
@@ -60,11 +61,13 @@ export function MaskInput({
 	autoComplete,
 	placeholder,
 	prefix,
-	name,
+	name: nameProp,
 	onBlur,
 	ref,
 	...props
 }: MaskInputProps) {
+	const name = useControlName(nameProp)
+
 	const preset: MaskInputPreset = typeof mask === 'function' ? { format: mask } : mask
 
 	const {

@@ -12,6 +12,7 @@ import { defineMessages } from '../../primitives/intl/intl-messages'
 import { k } from '../../recipes/kata/number-input'
 import { clamp } from '../../utilities/clamp'
 import { isWindowBlur } from '../../utilities/is-window-blur'
+import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
 import { IconButton } from '../icon-button'
 import type { InputProps } from '../input'
@@ -125,11 +126,13 @@ export function NumberInput({
 	readOnly,
 	size,
 	className,
-	name,
+	name: nameProp,
 	ref,
 	onBlur,
 	...props
 }: NumberInputProps) {
+	const name = useControlName(nameProp)
+
 	// The steppers follow the field: a disabled or read-only field, set here, on
 	// an enclosing Control or Field, or by a locked scope, takes no step.
 	const lock = useControlProps({ disabled, readOnly })

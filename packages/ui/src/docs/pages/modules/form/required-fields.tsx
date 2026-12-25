@@ -1,4 +1,4 @@
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import { Form, FormSubmit, useFormField } from 'ui/modules/form'
 import { Stack } from 'ui/structure/stack'
@@ -9,10 +9,9 @@ function AddressField() {
 	const delivery = useFormField('delivery')
 
 	return (
-		<Field>
+		<Field name="address" required={delivery?.value === true}>
 			<Label>Address</Label>
-			<Input name="address" required={delivery?.value === true} />
-			<Message name="address" />
+			<Input />
 		</Field>
 	)
 }
@@ -24,10 +23,9 @@ export default function RequiredFields() {
 			onSubmit={() => new Promise((resolve) => setTimeout(resolve, 1000))}
 		>
 			<Stack gap="lg">
-				<Field>
+				<Field name="name" required>
 					<Label>Name</Label>
-					<Input name="name" required />
-					<Message name="name" />
+					<Input />
 				</Field>
 				<SwitchField>
 					<Switch name="delivery" />

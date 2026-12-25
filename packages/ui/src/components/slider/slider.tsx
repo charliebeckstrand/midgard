@@ -15,6 +15,7 @@ import { clamp } from '../../utilities/clamp'
 import { invalidAttrs } from '../../utilities/invalid-attrs'
 import { pct } from '../../utilities/pct'
 import { setNativeValue } from '../../utilities/set-native-value'
+import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { useSliderPress } from './use-slider-press'
@@ -197,7 +198,7 @@ export function Slider({
 	disabled,
 	readOnly,
 	invalid,
-	name,
+	name: nameProp,
 	onBlur,
 	onDragStart,
 	onDragEnd,
@@ -211,6 +212,8 @@ export function Slider({
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: SliderProps) {
+	const name = useControlName(nameProp)
+
 	const {
 		value: bound,
 		resetRef,

@@ -43,9 +43,9 @@ export default function CustomControl() {
 		>
 			<FormFiltersBar>
 				<FormFiltersRow>
-					<Field>
+					<Field name="search">
 						<Label>Search</Label>
-						<Input name="search" placeholder="Search" />
+						<Input placeholder="Search" />
 					</Field>
 					<Field>
 						<Label>Minimum rating</Label>

@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button } from 'ui/button'
 import { Dialog, DialogBody, DialogHeader, DialogPanel, DialogTitle } from 'ui/dialog'
-import { Field, Fieldset, Label, Message } from 'ui/fieldset'
+import { Field, Fieldset, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import type { FormSubmitHandler } from 'ui/modules/form'
 import { Form, FormSubmit } from 'ui/modules/form'
@@ -260,10 +260,9 @@ export function SecondStep({
 				{shown && (
 					<Form<CodeValues> ref={codeForm} defaultValues={{ code: '' }} onSubmit={handleSubmit}>
 						<Stack gap="xl">
-							<Field>
+							<Field name="code" required>
 								<Label>{intl.formatMessage(shown.label)}</Label>
-								<Input name="code" required {...shown.input} />
-								<Message name="code" />
+								<Input {...shown.input} />
 							</Field>
 
 							<FormSubmit className="w-full">

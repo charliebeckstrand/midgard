@@ -38,7 +38,7 @@ export type CheckboxGroupContextValue = {
 	invalid: boolean | undefined
 	/**
 	 * The value of the group, when it sets `value`, `defaultValue`,
-	 * `onValueChange`, or `name`. A checkbox with a `value` and no `checked` is
+	 * `onValueChange`, or `name`, or takes the name of its Field. A checkbox with a `value` and no `checked` is
 	 * checked when the value of the group holds its `value`. When it is
 	 * `undefined`, each checkbox keeps its own state.
 	 */

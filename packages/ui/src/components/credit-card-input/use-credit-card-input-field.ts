@@ -5,6 +5,7 @@ import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useFormPrivateField } from '../../primitives/form/context'
 import { isDecimalDigit } from '../../utilities/caret'
 import { useControlLabelRef } from '../control/use-control-label-ref'
+import { useControlName } from '../control/use-control-name'
 import { useMaskInput } from '../mask-input/use-mask-input'
 
 type CreditCardInputFieldOptions = {
@@ -39,13 +40,15 @@ export function useCreditCardInputField({
 	fallbackLabel,
 	ariaLabel,
 	ref,
-	name,
+	name: nameProp,
 	value,
 	defaultValue,
 	onValueChange,
 	format,
 	onBlur,
 }: CreditCardInputFieldOptions) {
+	const name = useControlName(nameProp)
+
 	useFormPrivateField(name)
 
 	const labelled = useControlLabelRef(fallbackLabel, ref, ariaLabel)

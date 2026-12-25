@@ -1,4 +1,4 @@
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
 import { Form, FormSubmit } from 'ui/modules/form'
 import { Flex } from 'ui/structure/flex'
@@ -16,21 +16,15 @@ export default function InAForm() {
 			onSubmit={() => new Promise((resolve) => setTimeout(resolve, 1000))}
 		>
 			<Stack gap="lg">
-				<Field>
+				<Field name="tag" required>
 					<Label>Tag</Label>
-					<Listbox
-						name="tag"
-						required
-						placeholder="Select a tag"
-						displayValue={(tag: string) => tag}
-					>
+					<Listbox placeholder="Select a tag" displayValue={(tag: string) => tag}>
 						{tags.map((tag) => (
 							<ListboxOption key={tag} value={tag}>
 								<ListboxLabel>{tag}</ListboxLabel>
 							</ListboxOption>
 						))}
 					</Listbox>
-					<Message name="tag" />
 				</Field>
 				<Flex>
 					<FormSubmit>Save issue</FormSubmit>

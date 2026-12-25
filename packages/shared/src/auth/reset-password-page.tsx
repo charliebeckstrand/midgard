@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { AuthLayout } from 'ui/layouts'
 import { Link } from 'ui/link'
 import type { FormSubmitHandler } from 'ui/modules/form'
@@ -68,16 +68,14 @@ export function ResetPasswordPage() {
 				<AuthCard title={intl.formatMessage(authMessages.resetTitle)}>
 					<FormError className="w-full" />
 
-					<Field>
+					<Field name="password" required>
 						<Label>{intl.formatMessage(authMessages.newPassword)}</Label>
-						<PasswordInput name="password" required autoComplete="new-password" />
-						<Message name="password" />
+						<PasswordInput autoComplete="new-password" />
 					</Field>
 
-					<Field>
+					<Field name="confirmPassword" required>
 						<Label>{intl.formatMessage(authMessages.confirmPassword)}</Label>
-						<PasswordInput name="confirmPassword" required autoComplete="new-password" />
-						<Message name="confirmPassword" />
+						<PasswordInput autoComplete="new-password" />
 					</Field>
 
 					<FormSubmit className="w-full">{intl.formatMessage(authMessages.setPassword)}</FormSubmit>

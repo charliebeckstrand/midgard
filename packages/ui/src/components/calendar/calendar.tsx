@@ -3,6 +3,7 @@
 import type { ComponentProps, ReactNode, Ref } from 'react'
 import type { ScaleStep } from '../../core/density/scale'
 import type { scale } from '../../recipes/kata/calendar'
+import { useControlName } from '../control/use-control-name'
 import { CalendarInternal } from './calendar-internal'
 
 /** Imperative handle exposed via {@link Calendar}'s `ref`: month navigation and the picker, for a parent that steps the calendar with its own controls. */
@@ -23,8 +24,9 @@ export type CalendarProps = Omit<
 	 * An error of the field marks it `aria-invalid`, and a refused submit moves
 	 * the focus to the Tab stop of its days. The listbox takes the id of the
 	 * Field, and the Label, the description, and the error of the Field name and
-	 * describe it, and the month label stays in the name. A calendar with no `name` takes no validation state and no
+	 * describe it, and the month label stays in the name. A calendar that binds no field takes no validation state and no
 	 * identity of the Field.
+	 * @defaultValue The `name` of the enclosing Field.
 	 */
 	name?: string
 	/**
@@ -157,6 +159,9 @@ export type CalendarProps = Omit<
 	size?: ScaleStep<typeof scale>
 }
 
+// The internal calendar with the public props: its handle holds more than `CalendarHandle`.
+const CalendarRoot = CalendarInternal as (props: CalendarProps) => ReactNode
+
 /**
  * A month grid that selects one date. Binds to an enclosing Form field by
  * `name` (value-typed cascade) or falls back to controlled/uncontrolled
@@ -230,4 +235,6 @@ export type CalendarProps = Omit<
  * which hydration does not correct, so it waits for hydration. The day numbers
  * do not wait.
  */
-export const Calendar = CalendarInternal as (props: CalendarProps) => ReactNode
+export function Calendar({ name, ...props }: CalendarProps) {
+	return <CalendarRoot {...props} name={useControlName(name)} />
+}

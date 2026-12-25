@@ -20,7 +20,9 @@ import { Flex } from '../../structure/flex'
 import { isWindowBlur } from '../../utilities/is-window-blur'
 import { keyByOccurrence } from '../../utilities/key-by-occurrence'
 import { BadgeRemovableInternal } from '../badge/badge-removable'
+import { ControlUnnamed } from '../control/control-unnamed'
 import { useControlFallbackLabel } from '../control/use-control-fallback-label'
+import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { useControlTypedVerdict } from '../control/use-control-typed-verdict'
@@ -262,7 +264,7 @@ export type TagInputProps = Omit<
  * once and lost (WCAG 3.3.1).
  */
 export function TagInput({
-	name,
+	name: nameProp,
 	size,
 	tag,
 	value,
@@ -287,6 +289,8 @@ export function TagInput({
 	wrap = false,
 	...props
 }: TagInputProps) {
+	const name = useControlName(nameProp)
+
 	const inputRef = useRef<HTMLInputElement>(null)
 
 	const addRef = useRef<HTMLButtonElement>(null)
@@ -535,54 +539,56 @@ export function TagInput({
 
 	return (
 		<>
-			<Input
-				{...props}
-				id={scope.id}
-				aria-describedby={joinAriaIds([verdict.describedBy, tagsDescription.id])}
-				ref={setRefs}
-				size={size}
-				disabled={disabled}
-				// `false` keeps an ambient `required` off the draft too. The custom
-				// validity above enforces it on the tag list.
-				required={false}
-				aria-required={ariaAttr(ambient.required)}
-				// At the cap the input is read-only, not disabled: a disabled child trips
-				// the frame's has-[>:disabled] chrome and grays the whole control, so
-				// read-only blocks new entries while existing tags stay removable. The
-				// prop goes as given, so the Input resolves it against the Control as
-				// the field does.
-				readOnly={atMax || readOnly}
-				// The `invalid` prop wins. Else a field error or a refused draft forces
-				// invalid, and otherwise the Input inherits ambient Control/Field
-				// state. The inner Input is intentionally nameless.
-				invalid={invalidProp ?? (invalid || verdict.invalid || undefined)}
-				placeholder={tags.length === 0 ? placeholder : undefined}
-				// Yields to a wrapping `<Field>`/`<Label>`: an own name shadows it, and a
-				// placeholder is not a programmatic name. Names the field only when
-				// nothing else does.
-				aria-label={ariaLabel ?? fallbackLabel}
-				value={inputValue}
-				onChange={(event) => {
-					setInputValue(event.target.value)
+			<ControlUnnamed>
+				<Input
+					{...props}
+					id={scope.id}
+					aria-describedby={joinAriaIds([verdict.describedBy, tagsDescription.id])}
+					ref={setRefs}
+					size={size}
+					disabled={disabled}
+					// `false` keeps an ambient `required` off the draft too. The custom
+					// validity above enforces it on the tag list.
+					required={false}
+					aria-required={ariaAttr(ambient.required)}
+					// At the cap the input is read-only, not disabled: a disabled child trips
+					// the frame's has-[>:disabled] chrome and grays the whole control, so
+					// read-only blocks new entries while existing tags stay removable. The
+					// prop goes as given, so the Input resolves it against the Control as
+					// the field does.
+					readOnly={atMax || readOnly}
+					// The `invalid` prop wins. Else a field error or a refused draft forces
+					// invalid, and otherwise the Input inherits ambient Control/Field
+					// state. The inner Input is intentionally nameless.
+					invalid={invalidProp ?? (invalid || verdict.invalid || undefined)}
+					placeholder={tags.length === 0 ? placeholder : undefined}
+					// Yields to a wrapping `<Field>`/`<Label>`: an own name shadows it, and a
+					// placeholder is not a programmatic name. Names the field only when
+					// nothing else does.
+					aria-label={ariaLabel ?? fallbackLabel}
+					value={inputValue}
+					onChange={(event) => {
+						setInputValue(event.target.value)
 
-					setRefused(false)
-				}}
-				onKeyDown={handleKeyDown}
-				onPaste={handlePaste}
-				onBlur={handleBlur}
-				prefix={badges}
-				suffix={
-					// With `wrap`, the button sits in a box with the height of one row of
-					// tags, so it aligns with the first row. The box is always there, and
-					// the strut holds its place in the children, so the first tag does
-					// not remount the button and take its focus.
-					<span className={cn(addBox && k().add.row)}>
-						{addBox && <span aria-hidden data-density="inner" className={k().add.strut} />}
-						{addButton}
-					</span>
-				}
-				className={cn(k().input, className, atMax && 'cursor-not-allowed')}
-			/>
+						setRefused(false)
+					}}
+					onKeyDown={handleKeyDown}
+					onPaste={handlePaste}
+					onBlur={handleBlur}
+					prefix={badges}
+					suffix={
+						// With `wrap`, the button sits in a box with the height of one row of
+						// tags, so it aligns with the first row. The box is always there, and
+						// the strut holds its place in the children, so the first tag does
+						// not remount the button and take its focus.
+						<span className={cn(addBox && k().add.row)}>
+							{addBox && <span aria-hidden data-density="inner" className={k().add.strut} />}
+							{addButton}
+						</span>
+					}
+					className={cn(k().input, className, atMax && 'cursor-not-allowed')}
+				/>
+			</ControlUnnamed>
 
 			{verdict.message}
 

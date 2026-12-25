@@ -78,28 +78,22 @@ function ChatActionFieldControl({ field }: { field: ChatActionField }) {
 	switch (field.kind) {
 		case 'text':
 			return (
-				<Field>
+				<Field name={field.name}>
 					<Label>{field.label}</Label>
-					{field.multiline ? (
-						<Textarea name={field.name} rows={3} />
-					) : (
-						<Input name={field.name} type={field.type ?? 'text'} />
-					)}
-					<Message name={field.name} />
+					{field.multiline ? <Textarea rows={3} /> : <Input type={field.type ?? 'text'} />}
 				</Field>
 			)
 		case 'choice':
 			return (
-				<Field>
+				<Field name={field.name}>
 					<Label>{field.label}</Label>
-					<Select name={field.name} displayValue={optionLabels(field.options)}>
+					<Select displayValue={optionLabels(field.options)}>
 						{field.options.map((option) => (
 							<SelectOption key={option.value} value={option.value}>
 								<SelectLabel>{option.label}</SelectLabel>
 							</SelectOption>
 						))}
 					</Select>
-					<Message name={field.name} />
 				</Field>
 			)
 		case 'checkbox':

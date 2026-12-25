@@ -6,6 +6,7 @@ import { keepFocusOnPress } from '../../primitives/focus/focus-press'
 import { useFormPrivateField } from '../../primitives/form/context'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
+import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
 import { IconButton } from '../icon-button'
 import type { InputProps } from '../input'
@@ -97,7 +98,7 @@ export function PasswordInput({
 }: PasswordInputProps) {
 	const intl = useIntl()
 
-	useFormPrivateField(props.name)
+	useFormPrivateField(useControlName(props.name))
 
 	const [visible, setVisible] = useControllableFlag({
 		value: visibleProp,

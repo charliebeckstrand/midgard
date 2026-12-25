@@ -51,7 +51,7 @@ export function PlaceReviewField() {
 
 	return (
 		<ColumnsItem span="full">
-			<Field>
+			<Field name="review">
 				<Label>Your review</Label>
 
 				<Stack gap="xs">
@@ -87,7 +87,7 @@ export function PlaceReviewField() {
 						</ToolbarGroup>
 					</Toolbar>
 
-					<Textarea ref={ref} name="review" rows={3} resize="auto" placeholder="How was it?" />
+					<Textarea ref={ref} rows={3} resize="auto" placeholder="How was it?" />
 				</Stack>
 			</Field>
 		</ColumnsItem>

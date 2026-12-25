@@ -11,6 +11,7 @@ import type { CurrencyText } from '../../server/currency-text'
 import { clamp } from '../../utilities/clamp'
 import { isComposing } from '../../utilities/is-composing'
 import { isWindowBlur } from '../../utilities/is-window-blur'
+import { useControlName } from '../control/use-control-name'
 import type { InputProps } from '../input'
 import { Input } from '../input'
 import {
@@ -146,12 +147,14 @@ export function CurrencyInput({
 	suffix,
 	onBlur,
 	onKeyDown,
-	name,
+	name: nameProp,
 	className,
 	ref,
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: CurrencyInputProps) {
+	const name = useControlName(nameProp)
+
 	const ambient = useLocale()
 
 	const resolvedCurrency = currency ?? ambient.currency ?? 'USD'

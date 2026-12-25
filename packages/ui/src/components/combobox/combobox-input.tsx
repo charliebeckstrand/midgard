@@ -23,6 +23,7 @@ import { defineMessages } from '../../primitives/intl/intl-messages'
 import { HeadlessProvider } from '../../providers/headless'
 import { k } from '../../recipes/kata/combobox'
 import { capitalizeFirst } from '../../utilities/capitalize-first'
+import { ControlUnnamed } from '../control/control-unnamed'
 import { useControlSurface } from '../control/use-control-surface'
 import { Input } from '../input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../tooltip'
@@ -209,13 +210,15 @@ export function ComboboxInput({
 
 	return (
 		<HeadlessProvider>
-			{truncateTooltip ? (
-				<ComboboxTruncateTooltip inputRef={setRefs} text={display} suppressed={open || editing}>
-					{input}
-				</ComboboxTruncateTooltip>
-			) : (
-				input(setRefs)
-			)}
+			<ControlUnnamed>
+				{truncateTooltip ? (
+					<ComboboxTruncateTooltip inputRef={setRefs} text={display} suppressed={open || editing}>
+						{input}
+					</ComboboxTruncateTooltip>
+				) : (
+					input(setRefs)
+				)}
+			</ControlUnnamed>
 		</HeadlessProvider>
 	)
 }

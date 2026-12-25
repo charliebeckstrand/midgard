@@ -1,4 +1,4 @@
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import { Form, FormSubmit } from 'ui/modules/form'
 import { Stack } from 'ui/structure/stack'
@@ -18,10 +18,9 @@ export default function ServerErrors() {
 			}}
 		>
 			<Stack gap="lg">
-				<Field autoComplete="username">
+				<Field name="username" required autoComplete="username">
 					<Label>Username</Label>
-					<Input name="username" required />
-					<Message name="username" />
+					<Input />
 				</Field>
 				<FormSubmit>Register</FormSubmit>
 			</Stack>
