@@ -1,6 +1,6 @@
 'use client'
 
-import { Maximize, Maximize2, ScanSearch, ZoomIn, ZoomOut } from 'lucide-react'
+import { Maximize2, Scan, SearchX, ZoomIn, ZoomOut } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useMemo, useState } from 'react'
 import { Glyph } from '../../primitives/glyph/glyph'
@@ -52,7 +52,7 @@ function ZoomMenu({ disabled, children }: { disabled: boolean; children: ReactNo
 					lockable={false}
 					tooltip
 					aria-label={intl.formatMessage(pdfViewerMessages.zoom)}
-					icon={<Glyph icon={ScanSearch} />}
+					icon={<Glyph icon={Scan} />}
 					disabled={disabled}
 					data-slot="pdf-viewer-zoom-trigger"
 				/>
@@ -116,7 +116,7 @@ export function PdfViewerZoomControls({
 					<MenuLabel>{intl.formatMessage(pdfViewerMessages.zoomOut)}</MenuLabel>
 				</MenuItem>
 				<MenuItem disabled={atReset} onAction={resetZoom}>
-					<Icon icon={<Glyph icon={Maximize} />} />
+					<Icon icon={<Glyph icon={SearchX} />} />
 					<MenuLabel>{intl.formatMessage(pdfViewerMessages.resetZoom)}</MenuLabel>
 				</MenuItem>
 				{fitToWidth && (
@@ -160,7 +160,7 @@ export function PdfViewerZoomControls({
 				lockable={false}
 				tooltip
 				aria-label={intl.formatMessage(pdfViewerMessages.resetZoom)}
-				icon={<Glyph icon={Maximize} />}
+				icon={<Glyph icon={SearchX} />}
 				disabled={disabled || atReset}
 				onClick={resetZoom}
 			/>
