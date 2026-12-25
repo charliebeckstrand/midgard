@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import type { JsonTreeProps } from '../../../components/json-tree'
 import { JsonTree } from '../../../components/json-tree'
-import { present, renderUI, screen, waitFor } from '../../helpers'
+import { getSlot, present, renderUI, screen, waitFor } from '../../helpers'
 import { makeLongJson } from '../../helpers/json-tree'
 
 /**
@@ -50,6 +50,23 @@ describe.for(VARIANTS)('JsonTree copy with %s', ([, props]) => {
 		expect(document.activeElement).toBe(row)
 	})
 
+	it('gives the focus to the branch from its closing bracket', async () => {
+		await mountTree(props)
+
+		const tree = screen.getByRole('tree')
+
+		// The bracket of the item that holds the name.
+		const bracket = getSlot(tree, 'json-close')
+
+		await userEvent.click(bracket, { button: 'right' })
+
+		expect(await pick('Copy path')).toBe('items[0]')
+
+		await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+
+		expect(document.activeElement).toBe(screen.getByRole('treeitem', { name: /^0\W*\{/ }))
+	})
+
 	it('opens from the focused row with Shift+F10', async () => {
 		const row = await mountTree(props)
 
@@ -77,4 +94,29 @@ describe.for(VARIANTS)('JsonTree copy with %s', ([, props]) => {
 
 		expect(await copied).toBe('Ada')
 	})
+})
+
+it('gives the focus to the tree when the window holds the bracket without its branch', async () => {
+	await mountTree({ maxHeight: '240px' })
+
+	const tree = screen.getByRole('tree')
+
+	tree.scrollTop = tree.scrollHeight
+
+	// The closing bracket of the root is the last row, and the window drops the first.
+	const bracket = await waitFor(() => {
+		const last = [...tree.querySelectorAll<HTMLElement>('[data-slot="json-close"]')].at(-1)
+
+		expect(last).toHaveAttribute('data-path', '$')
+
+		return present(last, 'the closing bracket')
+	})
+
+	await userEvent.click(bracket, { button: 'right' })
+
+	await pick('Copy value')
+
+	await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+
+	expect(document.activeElement).toBe(tree)
 })

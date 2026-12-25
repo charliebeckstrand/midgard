@@ -77,7 +77,7 @@ export function useJsonTreeCopy({
 }: JsonTreeCopyOptions): JsonTreeCopy {
 	const intl = useIntl()
 
-	const [target, setTarget] = useState<(JsonTreeCopyTarget & { row: HTMLElement }) | null>(null)
+	const [target, setTarget] = useState<(JsonTreeCopyTarget & { nodePath: string }) | null>(null)
 
 	const findTarget = (row: HTMLElement | null) => {
 		const path = row?.dataset.path
@@ -90,29 +90,39 @@ export function useJsonTreeCopy({
 
 		const row = closestRow(event.target)
 
+		const nodePath = row?.dataset.path
+
 		const found = findTarget(row)
 
 		// The menu is above the tree, so an event that stops here does not open it.
 		// The native menu opens between the rows, and a menu of the consumer opens
 		// alone.
-		if (event.defaultPrevented || !row || !found) {
+		if (event.defaultPrevented || nodePath === undefined || !found) {
 			event.stopPropagation()
 
 			return
 		}
 
-		setTarget({ ...found, row })
+		setTarget({ ...found, nodePath })
 	}
 
 	const items = useMemo<ContextMenuItem[]>(() => {
 		const copy = (text: string) => {
 			copyText(text)
 
+			const tree = ref.current
+
+			if (!tree) return
+
+			const item = [...tree.querySelectorAll<HTMLElement>(TREE_ITEM_SELECTOR)].find(
+				(candidate) => closestRow(candidate)?.dataset.path === target?.nodePath,
+			)
+
 			// A menu that the pointer opened gives the focus back to no element. The
-			// row takes it, so the next key moves on from that row.
-			focusFromInput(target?.row.querySelector<HTMLElement>(TREE_ITEM_SELECTOR) ?? null, {
-				preventScroll: true,
-			})
+			// row takes it, so the next key moves on from that row. A closing bracket
+			// takes no focus, so the row of its branch does. A window can hold the
+			// bracket without that row, and then the tree takes the focus.
+			focusFromInput(item ?? tree, { preventScroll: true })
 		}
 
 		const copyValue: ContextMenuItem = {
@@ -135,7 +145,7 @@ export function useJsonTreeCopy({
 				onAction: () => copy(target.path),
 			},
 		]
-	}, [target, intl])
+	}, [ref, target, intl])
 
 	// The native event needs no clipboard permission. The browser sends it to the
 	// text selection or to the body, not to the focused row, so the document hears

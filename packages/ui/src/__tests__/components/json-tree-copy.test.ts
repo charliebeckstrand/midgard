@@ -59,7 +59,7 @@ describe('findCopyTarget', () => {
 		])
 	})
 
-	it.for(['user', 'a.b', '', '$'])('leaves the root key %j out of the path', (rootKey) => {
+	it.for(['user', 'a.b', 'a..b', '', '$'])('leaves the root key %j out of the path', (rootKey) => {
 		expect(targets({ name: { first: 'Ada' } }, rootKey)).toEqual([
 			['', true],
 			['name', true],

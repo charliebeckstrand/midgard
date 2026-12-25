@@ -92,6 +92,36 @@ describe('JsonTree context menu', () => {
 		expect(pick('Copy value')).toBe('plain')
 	})
 
+	it('gives the focus to the row, and to the branch of a closing bracket', () => {
+		const { container } = renderTree()
+
+		fireEvent.contextMenu(screen.getByText('"Ada"'))
+
+		pick('Copy value')
+
+		expect(row(/"name"/)).toHaveFocus()
+
+		fireEvent.contextMenu(
+			present(container.querySelectorAll('[data-slot="json-close"]')[1], 'the closing bracket'),
+		)
+
+		pick('Copy path')
+
+		expect(row(/"items"/)).toHaveFocus()
+	})
+
+	it('finds the value of a key that holds a dot', () => {
+		renderTree({ data: { 'a.b': 1, 'c.d': { e: 2 } } })
+
+		fireEvent.contextMenu(screen.getByText('"a.b"'))
+
+		expect(pick('Copy path')).toBe('["a.b"]')
+
+		fireEvent.contextMenu(screen.getByText('"e"'))
+
+		expect(pick('Copy path')).toBe('["c.d"].e')
+	})
+
 	it('leaves an empty root key out of the path', () => {
 		renderTree({ rootKey: '' })
 

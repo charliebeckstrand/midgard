@@ -54,8 +54,8 @@ export function findCopyTarget(
 }
 
 /**
- * The text that a copy of a value gives: formatted JSON for an object or an
- * array, and the plain text of a scalar, so a string has no quotes.
+ * The text that a copy of a value gives. An object or an array gives formatted
+ * JSON. A scalar gives its plain text, so a string has no quotes.
  *
  * @internal
  */
