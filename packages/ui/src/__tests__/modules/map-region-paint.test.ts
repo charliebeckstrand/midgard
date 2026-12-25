@@ -5,6 +5,8 @@ import type { MapReadoutPaint } from '../../modules/map/engine/map-region/catego
 import { resolveCategories } from '../../modules/map/engine/map-region/category'
 import { emphasisOutline, resolveRegionPaints } from '../../modules/map/engine/map-region/paint'
 import { k } from '../../recipes/kata/map'
+import { WCAG_NON_TEXT, parseColor } from '../../utilities/contrast'
+import { getContrast } from '../helpers/contrast'
 
 describe('emphasisOutline', () => {
 	it('gives a light fill the dark outline and a dark fill the white one, in both modes', () => {
@@ -50,6 +52,16 @@ describe('the ink of a text on a region', () => {
 		expect(inkOn({ kind: 'value', color: '#451a03' })).toBe('fill-white')
 	})
 
+	it('clears the non-text 3:1 floor on a bin of any lightness', () => {
+		for (let level = 0; level <= 255; level++) {
+			const color = `rgb(${level} ${level} ${level})`
+
+			const ink = inkOn({ kind: 'value', color })
+
+			expect(getContrast(ink ?? '', parseColor(color))).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
+		}
+	})
+
 	it('takes the ink of the surface on a color that it cannot measure', () => {
 		expect(inkOn({ kind: 'value', color: 'steelblue' })).toBe(k.region.label.ground.join(' '))
 	})
@@ -59,7 +71,10 @@ describe('the ink of a text on a region', () => {
 
 		expect(inkOn(paintWith({}))).toBe(solid)
 
-		expect(inkOn(paintWith({ stripes: 'red' }))).toBe(solid)
+		// The label of `zinc` differs from the label of `blue`.
+		expect(k.series.zinc.label.join(' ')).not.toBe(solid)
+
+		expect(inkOn(paintWith({ stripes: 'zinc' }))).toBe(solid)
 
 		expect(inkOn(paintWith({ tone: 'soft' }))).toBe(k.soft.blue.label.join(' '))
 

@@ -109,6 +109,37 @@ describe('MapPlat regionText', () => {
 		expect(none).toContain(k.region.label.ground[0])
 	})
 
+	it('draws the texts a step smaller on a map under 500px wide', () => {
+		const sizes = (width: number) => {
+			const { container } = renderUI(coastPlat({ width }))
+
+			return Array.from(
+				getSlot(container, 'map-region-labels').querySelectorAll('text'),
+				(text) => /\btext-(?:2xs|xs)\b/.exec(text.getAttribute('class') ?? '')?.[0],
+			)
+		}
+
+		expect(new Set(sizes(1000))).toEqual(new Set(['text-xs']))
+
+		expect(new Set(sizes(400))).toEqual(new Set(['text-2xs']))
+	})
+
+	it('gives the smaller text room in a region that the full size does not fit', () => {
+		// 27 units are 10.8px at a width of 400: over the 9.2px of the small text, under the 11px of the full one.
+		const geography = {
+			...COAST,
+			features: [...COAST.features, square('N', 500, 600, 27)],
+		}
+
+		const { container } = renderUI(coastPlat({ geography, width: 400 }))
+
+		expect(
+			allBySlot(container, 'map-region-callout').map((callout) => callout.textContent),
+		).not.toContain('N')
+
+		expect(drawnTexts(container)).toContain('N')
+	})
+
 	it('dims each text but the one of the pointed region', () => {
 		const { container } = renderUI(categoricalPlat({ regionText: regionCode }))
 
