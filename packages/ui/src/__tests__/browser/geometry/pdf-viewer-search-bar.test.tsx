@@ -82,11 +82,6 @@ describe('PdfViewer search bar (real browser)', () => {
 
 		expect(style.userSelect).toBe('none')
 
-		// The steps have the text color of the panel, so they do not look disabled.
-		const panel = getComputedStyle(getSlot(container, 'pdf-viewer-search'))
-
-		for (const step of [previous, next]) expect(getComputedStyle(step).color).toBe(panel.color)
-
 		// The steps touch.
 		expect(next.getBoundingClientRect().left).toBe(previous.getBoundingClientRect().right)
 
@@ -97,6 +92,47 @@ describe('PdfViewer search bar (real browser)', () => {
 
 		// No space between the steps gives a hit area room to grow.
 		expect(getComputedStyle(next).getPropertyValue('--touch-target-gap-x')).toBe('0px')
+	})
+
+	it('mutes the other step while the pointer is on one', async () => {
+		const { container } = renderUI(
+			<PdfViewer
+				pages={[{ src: whitePage(), width: 612, height: 792 }]}
+				data={[0.1, 0.3].map((y) => ({
+					page: 1,
+					text: 'Total',
+					rect: { x: 0.1, y, width: 0.1, height: 0.03 },
+				}))}
+			/>,
+		)
+
+		const { field, status, steps } = await openSearch(container, 'total')
+
+		const [previous, next] = steps
+
+		if (!previous || !next) throw new Error('expected the two steps')
+
+		const colors = () => [previous, next].map((step) => getComputedStyle(step).color)
+
+		const strong = getComputedStyle(getSlot(container, 'pdf-viewer-search')).color
+
+		// The position has the muted color.
+		const muted = getComputedStyle(status).color
+
+		await userEvent.hover(field)
+
+		expect(colors()).toEqual([strong, strong])
+
+		await userEvent.hover(next)
+
+		expect(colors()).toEqual([muted, strong])
+
+		await userEvent.hover(previous)
+
+		expect(colors()).toEqual([strong, muted])
+
+		// No wash: only the color shows the hover.
+		expect(getComputedStyle(previous).backgroundColor).toBe('rgba(0, 0, 0, 0)')
 	})
 
 	it('gives the field the whole row before a query', async () => {

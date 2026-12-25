@@ -127,10 +127,9 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 							{query === '' ? null : statusContent()}
 						</span>
 						{stepped && (
-							<>
+							<div className={k().search.pair}>
 								<IconButton
-									variant="plain"
-									color="inherit"
+									variant="bare"
 									size="xs"
 									className={k().search.step}
 									lockable={false}
@@ -140,8 +139,7 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 									onClick={previous}
 								/>
 								<IconButton
-									variant="plain"
-									color="inherit"
+									variant="bare"
 									size="xs"
 									className={k().search.step}
 									lockable={false}
@@ -150,7 +148,7 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 									icon={<Glyph icon={ChevronDown} />}
 									onClick={next}
 								/>
-							</>
+							</div>
 						)}
 					</div>
 				</div>

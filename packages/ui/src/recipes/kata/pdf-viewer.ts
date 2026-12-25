@@ -197,18 +197,23 @@ export const k = defineKata({
 		 * position to the glyph of the first step is near to the gap of the bar plus the padding
 		 * of the position: the space from the field to the position. The hit areas of the steps
 		 * touch, so they do not overlap, and the pointer meets no dead space between them. The
-		 * steps are at the `xs` stop, so their glyphs are near. A finger needs more room, so a step
-		 * is wider on a coarse pointer.
+		 * steps are at the `xs` stop, so their glyphs are near. A bare button is small, so a
+		 * step has a floor of 26 px for a mouse. A finger needs more room, so a step is wider on a
+		 * coarse pointer.
 		 *
-		 * The steps take the text color of the panel. The position next to them is muted, and a
-		 * step in the zinc of a plain button is as muted in dark mode, so it looks disabled.
+		 * The steps are bare buttons, which are muted at rest and strong on hover. The position next
+		 * to them is muted too, so a muted step looks disabled. Thus `pair` gives both steps the
+		 * strong color while the pointer is not on the pair. On the pair, that color goes, and the
+		 * bare colors show: the step under the pointer is strong, and the other step is muted.
+		 * `not-hover` also matches each device with no hover, where a tap can leave `:hover` on.
 		 */
 		search: {
 			slots: {
 				bar: [flex.row, dan.gap.scale.md, 'w-80 max-w-full'],
 				field: ['min-w-0 flex-1'],
 				steps: [flex.row, touch.flush.x],
-				step: ['pointer-coarse:min-w-8'],
+				pair: [flex.row, 'not-hover:*:text-zinc-950', 'dark:not-hover:*:text-white'],
+				step: ['min-h-6.5 min-w-6.5 pointer-coarse:min-w-8'],
 				count: [
 					size.sm,
 					text.muted,
