@@ -64,7 +64,8 @@ function sameRange(a: RangeValue, b: RangeValue): boolean {
  * with a close of the calendar. When only one field then holds a date, the
  * picker refuses the empty one, as {@link DateInput} refuses a date that is not
  * complete. An enclosing `Form` then refuses a submit, so it does not lose the
- * date of the other field.
+ * date of the other field. When the owner of a controlled value kept its range,
+ * the fields show that range again, with no error.
  *
  * @returns The date of each field, `missing` (the field that the picker
  * refuses), `setEnd`, `settle` for the blur of the group, `close` for each
@@ -110,9 +111,9 @@ export function useDatePickerRangeDraft({
 		setClosed(false)
 	}
 
-	// The store of a Form gives the new value one render after the draft. So the
-	// draft yields only to a new value, which came from outside the two fields, and
-	// at the close of the entry to a value that its owner did not change.
+	// The store of a Form gives the new value one render after the draft. So an
+	// old value does not drop the draft. A new value from outside the two fields
+	// does. A range that its owner kept does too, at the close of the entry.
 	const [seen, setSeen] = useState(value)
 
 	const changed = !sameRange(value, seen)

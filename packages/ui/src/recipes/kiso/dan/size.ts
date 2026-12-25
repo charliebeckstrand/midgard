@@ -146,12 +146,12 @@ export const size = {
 		 * The width of the typed start field of a range as `--date-range-start`: a
 		 * full date, the padding, and the clear button.
 		 */
-		start: 'density-set-[28,31.5,36,40.5,45.5]/[--date-range-start]',
+		start: 'density-set-[28,32,36,41,46]/[--date-range-start]',
 		/**
 		 * The width of the typed end field as `--date-range-end`: the start field
 		 * and the calendar button.
 		 */
-		end: 'density-set-[33.5,37,42.5,48,54]/[--date-range-end]',
+		end: 'density-set-[33.5,38,42.5,48.5,54.5]/[--date-range-end]',
 	},
 	line: {
 		/** The bar of heading level 4 in a heading skeleton, as tall as the rung of that level. */
