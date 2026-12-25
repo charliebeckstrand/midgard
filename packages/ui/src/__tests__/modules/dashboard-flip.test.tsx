@@ -41,18 +41,29 @@ function Board({ dir = 'ltr' }: { dir?: 'ltr' | 'rtl' }) {
 /** One glide that a tile plays: its transform keyframes, and the spy of its cancel. */
 type Glide = { transform: unknown; cancel: Mock<() => void> }
 
+/** The spy of the stop of each change of size. */
+const sizeStops: Mock<() => void>[] = []
+
 /** The glides of each watched shell, which the stub of `animate` records. */
 const watched = new Map<Element, Glide[]>()
 
 // `animate` is the shared module spy (setup/module-mocks.ts). The stub records
 // each glide and runs none, and a glide that never finishes holds its layer.
 beforeEach(() => {
-	vi.mocked(animate).mockImplementation(((element: Element, keyframes: { transform: unknown }) => {
+	vi.mocked(animate).mockImplementation(((
+		element: Element | number,
+		keyframes: { transform: unknown },
+	) => {
 		const glide: Glide = { transform: keyframes.transform, cancel: vi.fn() }
 
-		watched.get(element)?.push(glide)
+		if (typeof element !== 'number') watched.get(element)?.push(glide)
 
-		return { cancel: glide.cancel, stop: vi.fn(), finished: new Promise(() => {}) }
+		const stop = vi.fn()
+
+		// The change of size animates a number, and not the element.
+		if (typeof element === 'number') sizeStops.push(stop)
+
+		return { cancel: glide.cancel, stop, finished: new Promise(() => {}) }
 	}) as unknown as typeof animate)
 })
 
@@ -61,6 +72,8 @@ afterEach(() => {
 	vi.mocked(animate).mockRestore()
 
 	watched.clear()
+
+	sizeStops.length = 0
 })
 
 /**
@@ -137,6 +150,34 @@ describe('the glide of a dashboard tile', () => {
 		expect(traffic.glides).toMatchObject([
 			{ transform: ['translate(50px, 0px)', 'translate(0px, 0px)'] },
 		])
+	})
+
+	it('gives a tile the size of its cell when a pickup ends its change of size', async () => {
+		renderUI(<Board />)
+
+		const traffic = watchGlides('Traffic')
+
+		pressSplitter('Revenue', 0, 'ArrowLeft')
+
+		fireEvent.pointerDown(screen.getByRole('button', { name: 'Move Traffic' }), {
+			...PRIMARY,
+			clientX: 0,
+			clientY: 0,
+		})
+
+		fireEvent.pointerMove(document, { ...PRIMARY, clientX: 10, clientY: 0 })
+
+		const { width, height } = traffic.shell.style
+
+		const stopped = sizeStops.filter((stop) => stop.mock.calls.length > 0)
+
+		fireEvent.pointerUp(document, { ...PRIMARY, clientX: 10, clientY: 0 })
+
+		await pointerSensorDetached()
+
+		expect([width, height]).toEqual(['', ''])
+
+		expect(stopped).toHaveLength(1)
 	})
 
 	it('snaps each move under reduced motion', async () => {

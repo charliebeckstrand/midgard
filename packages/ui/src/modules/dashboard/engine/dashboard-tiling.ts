@@ -143,11 +143,32 @@ function readBoard(
 	return item.kind === 'stack' ? item : { kind: 'stack', items: [item], w: item.w, h: item.h }
 }
 
+/** The last answer of {@link readsAsRows} for each board. */
+const readable = new WeakMap<readonly DashboardCell[], { columns: number; value: boolean }>()
+
+/** Whether straight lines divide the board into rows, so that it stays full after a move. */
+export function readsAsRows(cells: readonly DashboardCell[], columns: number): boolean {
+	const known = readable.get(cells)
+
+	if (known?.columns === columns) return known.value
+
+	const value = readBoard(cells, columns, new Map()) !== null
+
+	readable.set(cells, { columns, value })
+
+	return value
+}
+
 // Measure
 
 /** Whether an item holds no tile. */
 function isGap(item: Item): boolean {
 	return item.kind === 'gap'
+}
+
+/** Whether an item holds a tile. */
+function hasTile(item: Item): boolean {
+	return item.kind === 'tile' || (item.kind !== 'gap' && item.items.some(hasTile))
 }
 
 /** Whether an item is a static tile, which keeps its size. */
@@ -705,6 +726,9 @@ function moveTo(
 
 	replaceItem(holder, from, ...(partner ? [{ ...partner, ...space }] : left))
 
+	// A row that loses its last tile closes, with the gaps in it.
+	if (!open) board.items = board.items.filter((item) => isGap(item) || hasTile(item))
+
 	// A stack stays inside the height of its row, so the rows under it do not move.
 	return settle(board, snapshot, columns, landing.kind === 'stacked')
 }
@@ -721,6 +745,13 @@ export type DashboardTilingPlace = {
 	line?: number
 }
 
+/** Whether no other tile is beside `origin`, so that it has a row of its own. */
+function hasOwnRow(snapshot: readonly DashboardCell[], origin: DashboardCell): boolean {
+	const end = origin.y + origin.h
+
+	return snapshot.every(({ id, y, h }) => id === origin.id || y >= end || y + h <= origin.y)
+}
+
 /** Each place that the tile `id` can take, or `null` when the board has no rows to read. */
 export function tilingPlaces(
 	snapshot: readonly DashboardCell[],
@@ -732,8 +763,10 @@ export function tilingPlaces(
 
 	if (board === null) return null
 
+	const origin = snapshot.find((cell) => cell.id === id)
+
 	// A tile that has a row of its own already moves as a row, center to center.
-	const alone = findTile(board, id)?.length === 2
+	const alone = origin !== undefined && hasOwnRow(snapshot, origin)
 
 	const move = (landing: Landing) =>
 		moveTo(board, snapshot, id, landing, columns, false) ??
@@ -844,7 +877,7 @@ export function stepRow(
 	sign: 1 | -1,
 	columns: number,
 ): DashboardTilingPlace | null {
-	const alone = origin.w === columns
+	const alone = hasOwnRow(snapshot, origin)
 
 	const rank = ({ cells, landing, line }: DashboardTilingPlace): number | null => {
 		if (!alone) {
@@ -976,9 +1009,22 @@ function moveEndEdge(path: readonly Item[], dw: number): boolean {
 	const rest = dw > 0 ? takeFrom(after, dw, 'w', leastWidth) : giveTo(after, -dw, 'w', mostWidth)
 
 	// Each group between the edge and the tile takes the change, so the tile takes all of it.
-	for (const part of path.slice(path.indexOf(item))) part.w += dw
+	const parts = path.slice(path.indexOf(item))
 
-	return rest === 0 && item.w >= leastWidth(item) && item.w <= mostWidth(item)
+	for (const part of parts) part.w += dw
+
+	return (
+		rest === 0 &&
+		parts.every((part) => (dw > 0 ? part.w <= mostWidth(part) : part.w >= leastWidth(part)))
+	)
+}
+
+/**
+ * Whether each of `parts` allows its height after a change by `dh`. The tile takes
+ * all of the change, so each group around it has to allow it too.
+ */
+function allowsHeight(parts: readonly Item[], dh: number): boolean {
+	return parts.every((part) => (dh > 0 ? part.h <= mostHeight(part) : part.h >= leastHeight(part)))
 }
 
 /**
@@ -996,10 +1042,7 @@ function moveBottomEdge(path: readonly Item[], dh: number): boolean {
 
 		for (const part of parts) part.h += dh
 
-		// The tile takes all of the change, so each group around it has to allow it.
-		return parts.every((part) =>
-			dh > 0 ? part.h <= mostHeight(part) : part.h >= leastHeight(part),
-		)
+		return allowsHeight(parts, dh)
 	}
 
 	const { group, index } = edge
@@ -1010,12 +1053,14 @@ function moveBottomEdge(path: readonly Item[], dh: number): boolean {
 
 	const rest = dh > 0 ? takeFrom(after, dh, 'h', leastHeight) : giveTo(after, -dh, 'h', mostHeight)
 
-	for (const part of path.slice(path.indexOf(item))) part.h += dh
+	const parts = path.slice(path.indexOf(item))
+
+	for (const part of parts) part.h += dh
 
 	// A stack with no more room makes its row taller.
 	if (dh > 0) row.h += rest
 
-	return (dh > 0 || rest === 0) && item.h >= leastHeight(item)
+	return (dh > 0 || rest === 0) && allowsHeight(parts, dh)
 }
 
 /**

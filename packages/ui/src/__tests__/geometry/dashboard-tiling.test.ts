@@ -211,6 +211,22 @@ it('keeps a tile in its low row when it moves along the row', () => {
 	}
 })
 
+it('steps a narrow tile with a row of its own into the next row, and closes its row', () => {
+	const cells = [cell('a', 0, 0, 10, 20), cell('b', 0, 20, 24, 20), cell('c', 0, 40, 24, 20)]
+
+	const tiles = new Map([['a', { minW: 5, minH: 14, maxW: 10 }]])
+
+	const step = (sign: 1 | -1) => stepPreview(cells, 'a', { axis: 'y', sign }, 24, tiles)
+
+	expect(boxes(step(1)?.cells ?? null)).toEqual({
+		a: [0, 0, 7, 20],
+		b: [7, 0, 17, 20],
+		c: [0, 20, 24, 20],
+	})
+
+	expect(step(-1)).toBeNull()
+})
+
 it('steps along a row, and never into a row of its own', () => {
 	const step = (sign: 1 | -1) =>
 		boxes(stepPreview(board, 'b', { axis: 'x', sign }, 24, limits(board))?.cells ?? null).b
@@ -263,6 +279,18 @@ describe('a resize on a full board', () => {
 		expect(boxes(low)).toMatchObject({ b: [12, 0, 12, 20], c: [12, 20, 12, 14] })
 
 		expect(resize(low ?? [], 'c', 12, 1)).toBeNull()
+	})
+
+	it('stops the edge of a tile in a nested stack at its lowest height', () => {
+		const cells = [
+			cell('a', 0, 0, 12, 60),
+			cell('b', 12, 0, 6, 20),
+			cell('c', 12, 20, 6, 14),
+			cell('d', 18, 0, 6, 34),
+			cell('e', 12, 34, 12, 26),
+		]
+
+		expect(boxes(resize(cells, 'c', 6, 1))).toEqual({})
 	})
 
 	it('undoes a step with the opposite step', () => {
