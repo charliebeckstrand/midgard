@@ -72,10 +72,10 @@ type TimelineMarkerProps = Pick<TimelineMarkerConfig, keyof TimelineMarkerConfig
 }
 
 /**
- * Marker and connector lines for a timeline row. It renders a semantic, labeled
- * `<StatusDot>` when `status` is set, a decorative `<Swatch>` dot in the
- * requested hue when `color` is set, and a disc around `marker` when that has
- * content. Each one is styled to the orientation from context, and to the
+ * Marker and connector lines for a timeline row. A `marker` with content
+ * renders in a disc. A `color` renders a decorative `<Swatch>` dot in that hue.
+ * Without them, the row renders a `<StatusDot>`, with a name when `status` is
+ * set. Each one is styled to the orientation from context, and to the
  * `variant` of the row or else of the context. ARIA stays on the parent `<li>`.
  *
  * @internal

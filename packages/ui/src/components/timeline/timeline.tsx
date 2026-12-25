@@ -34,8 +34,8 @@ export type TimelineProps = ComponentProps<'ol'> & {
  * The item spacing and the text take the step of the nearest density scope.
  * At `md` an item has `pb-8` below it, with a `text-lg` title.
  *
- * When one row has a `marker`, each row keeps the space of its disc, so a row
- * with a dot and a row with a disc start their titles on one line.
+ * When one row has a `marker`, each dot of the list keeps the space of a disc.
+ * Thus the titles start on one line.
  *
  * @remarks
  * A horizontal timeline scrolls its row inside the root. While the row

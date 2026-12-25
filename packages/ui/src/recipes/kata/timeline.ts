@@ -45,8 +45,8 @@ export const k = defineKata(
 	{
 		/**
 		 * `--timeline-inset` is the space around a dot that gives it the box of a
-		 * disc. It is 0 until a row of the list holds a disc, so then each row has
-		 * a marker of one size and the titles start on one line. Each list sets it,
+		 * disc. It is 0 until a row of the list holds a disc. The space then puts the
+		 * titles of the list on one line. Each list sets it,
 		 * so a nested timeline does not take the value of the list around it.
 		 */
 		base: [
@@ -62,8 +62,9 @@ export const k = defineKata(
 		 * the last item has the specificity of one class, below a `last:` class
 		 * that a consumer gives the item. The item
 		 * spacing takes the step of the nearest density scope. At `md` an item is
-		 * `pb-8` (`pt-8` when horizontal) with a `gap-x-4` column gap. The
-		 * marker and the gap between horizontal columns keep one size.
+		 * `pb-8` (`pt-8` when horizontal) with a `gap-x-4` column gap. A disc in a
+		 * row adds its extra height to the top padding of each horizontal item.
+		 * The dot, the disc, and the gap between horizontal columns keep one size.
 		 */
 		orientation: {
 			// The first column of an item takes the width of the marker, which is the
@@ -199,8 +200,9 @@ export type TimelineVariants = {
 	/** The axis of the timeline. @defaultValue 'vertical' */
 	orientation?: VariantProps<typeof k>['orientation']
 	/**
-	 * The style of the markers and the connector lines: the `solid` or the
-	 * `outline` fill of {@link Swatch}. The root takes no class for it.
+	 * The style of the markers. A dot takes the `solid` or the `outline` fill of
+	 * {@link Swatch}. The disc of an icon takes a soft fill or an outline. The
+	 * root takes no class for it.
 	 * @defaultValue 'solid'
 	 */
 	variant?: Extract<SwatchVariants['variant'], 'solid' | 'outline'>
