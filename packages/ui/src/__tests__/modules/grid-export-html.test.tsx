@@ -227,6 +227,26 @@ describe('rowsToXlsxInSteps, the format', () => {
 		expect(patterns).toEqual([undefined, undefined, 'mmm d, yyyy', 'mmm d, yyyy h:mm AM/PM'])
 	})
 
+	it('links the style sheet to the workbook, and gives its content type', async () => {
+		const parts = unzipSync(await rowsToXlsxInSteps(columns, rows))
+
+		const element = (path: string, selector: string) =>
+			new DOMParser()
+				.parseFromString(strFromU8(parts[path] as Uint8Array), 'application/xml')
+				.querySelector(selector)
+
+		expect(element('xl/_rels/workbook.xml.rels', '[Type$="/styles"]')?.getAttribute('Target')).toBe(
+			'styles.xml',
+		)
+
+		expect(
+			element('[Content_Types].xml', '[PartName="/xl/styles.xml"]')?.getAttribute('ContentType'),
+		).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml')
+
+		// The frozen pane names workbook view 0, so the workbook has one.
+		expect(element('xl/workbook.xml', 'bookViews > workbookView')).not.toBeNull()
+	})
+
 	it('freezes the header row', async () => {
 		expect(await valueSheet('a')).toContain(
 			'<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>',
