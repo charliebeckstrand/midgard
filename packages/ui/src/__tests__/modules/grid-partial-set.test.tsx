@@ -175,6 +175,41 @@ describe('Grid with a part of its set', () => {
 		expect(shownRows()).toEqual(['A'])
 	})
 
+	it('keeps the client column filters of infinite scroll', () => {
+		renderGrid({ infiniteScroll, columns: filterableColumns })
+
+		expect(filterButton()).toBeVisible()
+	})
+
+	it('follows a change of the pages, the columns, or the filter alone', () => {
+		const columnFilters = { value: [], manual: false }
+
+		const props = { rows: page, getKey: (row: Row) => row.id, columns, columnFilters }
+
+		const { rerender } = renderUI(<Grid {...props} pagination={{}} />)
+
+		expect(sortButton()).toBeVisible()
+
+		rerender(<Grid {...props} pagination={pagination} />)
+
+		expect(sortButton()).toBeNull()
+
+		rerender(<Grid {...props} pagination={pagination} columns={filterableColumns} />)
+
+		expect(filterButton()).toBeVisible()
+
+		rerender(
+			<Grid
+				{...props}
+				pagination={pagination}
+				columns={filterableColumns}
+				columnFilters={{ value: [{ id: 'id', value: onlyA }], manual: false }}
+			/>,
+		)
+
+		expect(shownRows()).toEqual(['A'])
+	})
+
 	it('keeps the client defaults of a grid that holds each row', () => {
 		renderGrid({ pagination: {}, search: {}, columns: filterableColumns })
 
