@@ -51,10 +51,10 @@ function flip({ left, top, right, bottom }: Box): Box {
 const TOUCH = 0.01
 
 /**
- * Grows `box` to the left and to the right: to the middle of the gap to the nearest box that is
+ * Grows `box` to the left and to the right: by `share` of the gap to the nearest box that is
  * level with it, or to the page edge.
  */
-function widen(box: Box, boxes: Box[], page: Box): Box {
+function widen(box: Box, boxes: Box[], page: Box, share: number): Box {
 	const before: number[] = []
 
 	const after: number[] = []
@@ -72,11 +72,11 @@ function widen(box: Box, boxes: Box[], page: Box): Box {
 
 	const next = Math.min(...after)
 
-	return {
-		...box,
-		left: Math.min(box.left, before.length > 0 ? (last + box.left) / 2 : page.left),
-		right: Math.max(box.right, after.length > 0 ? (next + box.right) / 2 : page.right),
-	}
+	const left = before.length > 0 ? box.left + (last - box.left) * share : page.left
+
+	const right = after.length > 0 ? box.right + (next - box.right) * share : page.right
+
+	return { ...box, left: Math.min(box.left, left), right: Math.max(box.right, right) }
 }
 
 /** The angle that the most runs have. */
@@ -104,13 +104,14 @@ function mainAngle(runs: TextRun[]): number {
  * Divides the clear space of a page among its runs of text, so a point between two runs belongs
  * to the nearest one.
  *
- * Each run grows along its line to the middle of the gap to the next run, and then up and down
- * to the middle of the gap to the next line. A run at the edge of the text grows to the edge of
- * the page.
+ * Each run grows up and down to the middle of the gap to the next line, and then along its line
+ * to the middle of the gap to the next run. A run at the edge of the text grows to the edge of
+ * the page. The lines come first, so a blank line in one column goes to that column, and not to
+ * the text beside it. Then each run takes the space that is left beside it.
  *
  * @remarks Only the runs at the most common angle grow. A run at a different angle, such as a
- * watermark, keeps its box, and the others stop at it. Lines of unequal width can leave small
- * holes between their tiles. A hole takes no selection (the `text` slot of the kata).
+ * watermark, keeps its box, and the others stop at it. A few small holes can stay between the
+ * tiles. A hole takes no selection (the `text` slot of the kata).
  *
  * @param runs - The runs that have ink.
  * @param width - The width of the page in points.
@@ -125,13 +126,28 @@ export function tileRuns(runs: TextRun[], width: number, height: number): TilePa
 
 	const ink = runs.map((run) => frameBox(run, angle))
 
-	/** Widens each box whose run is at the main angle. */
-	const pass = (boxes: Box[], edges: Box) =>
-		boxes.map((box, index) => (runs[index]?.angle === angle ? widen(box, boxes, edges) : box))
+	/** Widens each box whose run is at the main angle, by its half of each gap. */
+	const halve = (boxes: Box[], edges: Box) =>
+		boxes.map((box, index) => (runs[index]?.angle === angle ? widen(box, boxes, edges, 0.5) : box))
 
-	const lines = pass(ink, page)
+	/** Widens these boxes one by one, by the whole of each gap that is left. */
+	const fill = (boxes: Box[], edges: Box) => {
+		const filled = [...boxes]
 
-	const tiles = pass(lines.map(flip), flip(page)).map(flip)
+		for (const [index, box] of boxes.entries()) {
+			if (runs[index]?.angle === angle) filled[index] = widen(box, filled, edges, 1)
+		}
+
+		return filled
+	}
+
+	let tiles = ink
+
+	for (const pass of [halve, fill]) {
+		const columns = pass(tiles.map(flip), flip(page)).map(flip)
+
+		tiles = pass(columns, page)
+	}
 
 	return ink.map((box, index) => {
 		const tile = tiles[index] ?? box

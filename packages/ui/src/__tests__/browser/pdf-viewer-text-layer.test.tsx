@@ -156,7 +156,7 @@ describe('pdf viewer text layer (real browser)', () => {
 				}
 			}
 
-			// Lines of unequal width leave a few small holes, which take no selection.
+			// A few small holes can stay, which take no selection.
 			expect(missed.length / points).toBeLessThan(0.01)
 
 			expect(getComputedStyle(present(layer.firstElementChild, 'the runs')).userSelect).toBe('none')
@@ -182,11 +182,11 @@ describe('pdf viewer text layer (real browser)', () => {
 
 		await waitFor(() => expect(selected().trim()).toBe('Linehaul segment 1, lane 0 to 0'))
 
-		// The space beside the page.
 		await userEvent.hover(run('Linehaul segment 3, lane 62 to 34'))
 
 		await waitFor(() => expect(selected()).toContain('Linehaul segment 2, lane 31 to 17'))
 
+		// The space beside the page.
 		await userEvent.hover(getSlot(container, 'pdf-viewer-viewport'), {
 			force: true,
 			position: { x: 3, y: 200 },

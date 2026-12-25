@@ -32,16 +32,28 @@ describe('tileRuns', () => {
 		])
 	})
 
-	it('stops each run at the nearest line above and below it', () => {
+	it('leaves no space beside a line that is higher than its neighbor', () => {
 		const small = { ...run(60, 30, 30), height: 4 }
 
 		const [high, low, below] = tile({ ...run(10, 20, 30), height: 20 }, small, run(10, 60, 80))
 
 		expect(high).toEqual([20, 10, 10, 10])
 
-		expect(low).toEqual([30, 10, 13, 10])
+		// The space under the small run is all its own, down to the middle of the gap of the high one.
+		expect(low).toEqual([30, 10, 16, 10])
 
 		expect(below).toEqual([10, 10, 130, 10])
+	})
+
+	it('gives a blank line in one column to that column, and not to the text beside it', () => {
+		const [left, above, below] = tile(run(10, 30, 30), run(60, 10, 30), run(60, 60, 30))
+
+		// The two runs of the right column share its blank line, from 20 to 60.
+		expect(above).toEqual([10, 10, 20, 10])
+
+		expect(below).toEqual([20, 10, 130, 10])
+
+		expect(left).toEqual([30, 10, 160, 10])
 	})
 
 	it('grows along the text of a page that is written on its side', () => {
@@ -63,7 +75,8 @@ describe('tileRuns', () => {
 
 		expect(watermark).toEqual([0, 0, 0, 0])
 
-		expect(line).toEqual([25, 10, 40, 10])
+		// The watermark takes none of the gap.
+		expect(line).toEqual([50, 10, 40, 10])
 	})
 
 	it('grows both runs of a text that is drawn twice', () => {
