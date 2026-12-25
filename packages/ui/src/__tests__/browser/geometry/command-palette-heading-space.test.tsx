@@ -11,11 +11,11 @@ import {
 import { allBySlot, getSlot, noop, present, renderUI } from '../../helpers'
 
 /**
- * Command palette heading space (real layout). Each group heading must have the
- * same space above it. The first heading sits below the search input, across
- * the `gap-4` of the panel. A later heading sits below the last row of the
- * group before it. jsdom lays nothing out, so only a real browser can compare
- * the two.
+ * Command palette heading space (real layout). The text of each group heading
+ * must have the same space above it as below it. The first heading sits below
+ * the search input, across the slot gap of the panel. A later heading sits below
+ * the last row of the group before it. jsdom lays nothing out, so only a real
+ * browser can compare the spaces.
  */
 describe('Command palette heading space (real browser)', () => {
 	function row(label: string, description: string) {
@@ -29,7 +29,13 @@ describe('Command palette heading space (real browser)', () => {
 		)
 	}
 
-	it('puts the same space above each group heading', () => {
+	const contentTop = (el: Element) =>
+		el.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(el).paddingTop)
+
+	const contentBottom = (el: Element) =>
+		el.getBoundingClientRect().bottom - Number.parseFloat(getComputedStyle(el).paddingBottom)
+
+	it('puts the same space above and below the text of each group heading', () => {
 		renderUI(
 			<CommandPalette open onOpenChange={noop}>
 				<CommandPaletteGroup>
@@ -54,18 +60,18 @@ describe('Command palette heading space (real browser)', () => {
 
 		const second = present(titles[1], 'the second heading')
 
-		const lastRowOfFirstGroup = present(
-			first.parentElement?.lastElementChild,
-			'the last row of the first group',
-		)
+		const rows = allBySlot(document.body, 'command-palette-item')
 
-		const above = (element: Element, previous: Element) =>
-			element.getBoundingClientRect().top - previous.getBoundingClientRect().bottom
+		const inputBottom = input.getBoundingClientRect().bottom
 
-		const spaceAboveFirst = above(first, input)
+		const space = contentTop(first) - inputBottom
 
-		expect(spaceAboveFirst).toBeGreaterThan(0)
+		expect(space).toBeGreaterThan(0)
 
-		expect(above(second, lastRowOfFirstGroup)).toBe(spaceAboveFirst)
+		expect(contentTop(present(rows[0], 'the first row')) - contentBottom(first)).toBe(space)
+
+		expect(contentTop(second) - contentBottom(present(rows[0], 'the first row'))).toBe(space)
+
+		expect(contentTop(present(rows[1], 'the second row')) - contentBottom(second)).toBe(space)
 	})
 })

@@ -57,11 +57,19 @@ export const k = defineKata(
 			// The search field takes the free width, and the X close stays at the end.
 			search: [flex.row, dan.gap.scale.sm],
 			field: ['min-w-0', 'flex-1'],
-			// A group after any sibling takes the slot gap of the panel, which is the
-			// space between the search input and the first group. Each heading
-			// therefore has the same space above it.
-			group: [flex.col, 'gap-0.5', dan.space.panel.above],
-			title: ['p-2', size.xs, text.muted, 'font-medium'],
+			// The gap between two groups is the gap between two rows, so a heading has
+			// the same space above its text as below it: its padding, the gap, and the
+			// padding of a row.
+			group: ['group/palette-group', flex.col, 'gap-0.5', 'not-first:mt-0.5'],
+			// The first heading follows the slot gap of the panel and no row, so its
+			// top padding is the rest of that same space.
+			title: [
+				'p-2',
+				'group-first/palette-group:pt-1 sm:group-first/palette-group:pt-0',
+				size.xs,
+				text.muted,
+				'font-medium',
+			],
 			// The no-results status after the body: a persistent `<output>`
 			// (role=status). It never hides, because a live region speaks only while it
 			// is in the accessibility tree. The palette writes its text on zero results.

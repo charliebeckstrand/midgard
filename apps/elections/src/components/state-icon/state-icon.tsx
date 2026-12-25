@@ -19,7 +19,7 @@ type StateFeature = {
  * The smallest part of a state that the icon draws, as a share of the area of
  * its largest part. A smaller island is a speck at the size of an icon, but it
  * makes the bounds wider and the state smaller: the Aleutian Islands take a
- * large part of the width of Alaska. The share keeps the main islands of Hawaii.
+ * large part of the width of Alaska. The share keeps the larger islands of Hawaii.
  */
 const SMALLEST_PART = 0.01
 

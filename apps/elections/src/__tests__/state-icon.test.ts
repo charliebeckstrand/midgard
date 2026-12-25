@@ -51,7 +51,7 @@ describe('StateIcon', () => {
 	// small islands does not make the state small in its box.
 	it.each([
 		['ak', 'the mainland of Alaska with no Aleutian Islands', 1],
-		['hi', 'the main islands of Hawaii', 7],
+		['hi', 'the larger islands of Hawaii', 7],
 		['va', 'Virginia with its Eastern Shore', 2],
 		['mi', 'the two peninsulas of Michigan', 2],
 	])('draws for %s %s', (key, _what, parts) => {

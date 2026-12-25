@@ -153,13 +153,6 @@ export const space = {
 		 */
 		flush: 'density-mb-[-2,-3,-4,-5,-6]',
 		/**
-		 * The slot gap of a panel (`gap.scale.lg`) above a child that follows a
-		 * sibling. A list in the body takes it to keep the rhythm of the panel
-		 * slots, such as the groups of a command palette below its search input.
-		 * The ramp is the gap, for the reason that `flush` gives.
-		 */
-		above: 'not-first:density-mt-[2,3,4,5,6]',
-		/**
 		 * The inset above the first slot, on the panel or on the slot. It is the one
 		 * space above the heading of each panel: a dialog, a drawer, a sheet, and the
 		 * sheet of a menu on a phone. Thus a heading has the same position in each panel.
