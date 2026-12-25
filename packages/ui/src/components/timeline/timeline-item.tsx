@@ -19,7 +19,8 @@ export type TimelineItemProps = Omit<ComponentProps<'li'>, 'color'> & {
 	current?: boolean
 	/**
 	 * Overrides the marker treatment inherited from `<Timeline>` for this row only.
-	 * It sets the fill of the dot, or of the disc behind an icon.
+	 * It sets the fill of the dot, or of the disc behind an icon. `plain` shows
+	 * the icon with no disc.
 	 *
 	 * @defaultValue `'solid'`, or the `variant` of the enclosing `<Timeline>`.
 	 */

@@ -153,6 +153,27 @@ describe('Timeline marker', () => {
 		expect(paint(<Icon icon={Package} />, 'Icon')).not.toEqual(clear)
 	})
 
+	it('paints no disc behind an icon of a plain list, and keeps its space', () => {
+		renderUI(
+			<Timeline variant="plain" aria-label="Plain">
+				<TimelineItem marker={<Icon icon={Package} />} />
+			</Timeline>,
+		)
+
+		const disc = present(
+			screen.getByRole('list', { name: 'Plain' }).querySelector('[data-disc] > *'),
+			'disc',
+		)
+
+		const { backgroundColor, borderTopWidth, width } = getComputedStyle(disc)
+
+		expect({ backgroundColor, borderTopWidth, width }).toEqual({
+			backgroundColor: 'rgba(0, 0, 0, 0)',
+			borderTopWidth: '0px',
+			width: '28px',
+		})
+	})
+
 	it.each(['vertical', 'horizontal'] as const)(
 		'keeps the place of the dots of a %s list around a list with a disc',
 		(orientation) => {

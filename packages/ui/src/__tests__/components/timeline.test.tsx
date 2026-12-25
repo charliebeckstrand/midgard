@@ -232,6 +232,19 @@ describe('TimelineItem marker', () => {
 })
 
 describe('TimelineItem marker content', () => {
+	it('keeps a solid dot in a plain list, because only a disc can go', () => {
+		const { container } = renderUI(
+			<Timeline variant="plain">
+				<TimelineItem status="active" />
+				<TimelineItem color="blue" />
+			</Timeline>,
+		)
+
+		expect(bySlot(container, 'status-dot')).toHaveClass('bg-current')
+
+		expect(bySlot(container, 'swatch')).toHaveClass('bg-current')
+	})
+
 	it('shows the content in place of the dot, and paints the lines of the row', () => {
 		const { container } = renderUI(
 			<Timeline>

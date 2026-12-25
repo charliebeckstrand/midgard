@@ -93,6 +93,9 @@ export function TimelineMarker({
 
 	const variant = variantProp ?? contextVariant
 
+	// A dot with no fill does not show, so `plain` changes only a disc.
+	const fill = variant === 'plain' ? 'solid' : variant
+
 	const intl = useIntl()
 
 	const disc = hasContent(marker)
@@ -118,13 +121,13 @@ export function TimelineMarker({
 				// omits `color`, so the requested hue can reach the dot only this way.
 				<Swatch
 					shape="circle"
-					variant={variant}
+					variant={fill}
 					className={cn(k.color[color], k({ pulse }).marker.dot)}
 				/>
 			)}
 			{!disc && color == null && (
 				<StatusDot
-					variant={variant}
+					variant={fill}
 					status={status}
 					pulse={pulse}
 					// Names the dot when it carries a semantic status; a color-only marker stays decorative.

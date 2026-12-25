@@ -155,8 +155,8 @@ export const k = defineKata(
 						},
 					},
 					/**
-					 * The disc of an icon. An avatar fills it, so the disc then paints
-					 * nothing. Forced colors show the transparent border.
+					 * The disc of an icon. `plain` keeps its space and paints nothing. An
+					 * avatar fills it, so the disc then paints nothing too. Forced colors show the transparent border.
 					 */
 					disc: {
 						base: [
@@ -166,8 +166,13 @@ export const k = defineKata(
 							'has-data-[slot=avatar]:border-0 has-data-[slot=avatar]:bg-transparent',
 						],
 						variant: {
-							solid: ['border border-transparent', palette.soft.zinc],
+							// The fill is the color of the zinc rail, so the disc and the line read as one.
+							solid: [
+								'border border-transparent',
+								...mode('bg-zinc-200 text-zinc-800', 'dark:bg-zinc-700 dark:text-zinc-100'),
+							],
 							outline: ['border-2 border-current', palette.plain.zinc, ...bg.surface],
+							plain: palette.plain.zinc,
 						},
 					},
 				},
@@ -201,9 +206,10 @@ export type TimelineVariants = {
 	orientation?: VariantProps<typeof k>['orientation']
 	/**
 	 * The style of the markers. A dot takes the `solid` or the `outline` fill of
-	 * {@link Swatch}. The disc of an icon takes a soft fill or an outline. The
+	 * {@link Swatch}. The disc of an icon takes the color of the line, or an
+	 * outline. `plain` shows an icon with no disc, and a dot stays `solid`. The
 	 * root takes no class for it.
 	 * @defaultValue 'solid'
 	 */
-	variant?: Extract<SwatchVariants['variant'], 'solid' | 'outline'>
+	variant?: Extract<SwatchVariants['variant'], 'solid' | 'outline'> | 'plain'
 }

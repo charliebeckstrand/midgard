@@ -63,6 +63,22 @@ describe('one graphic shade for each hue', () => {
 		},
 	)
 
+	it('gives the disc of a timeline icon the fill of the zinc rail', () => {
+		const fills = (classes: ClassValue) =>
+			clsx(classes)
+				.split(' ')
+				.filter((name) => /(?:^|:)bg-zinc-/.test(name))
+				.map((name) => name.replace('before:', ''))
+
+		const { marker } = timeline({ lineBefore: 'zinc', variant: 'solid' })
+
+		const rail = fills(marker.base).filter((name) => !name.includes('after:'))
+
+		expect(rail).toHaveLength(2)
+
+		expect(fills(marker.disc)).toEqual(rail)
+	})
+
 	// A checked control marks its state as a graphic, so its fill takes the slot shade. The zinc
 	// fill is a neutral accent that each control sets on its own.
 	it.each(colors.filter((hue) => hue !== 'zinc'))(

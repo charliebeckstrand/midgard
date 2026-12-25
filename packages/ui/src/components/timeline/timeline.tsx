@@ -18,6 +18,7 @@ export type TimelineProps = ComponentProps<'ol'> & {
 	orientation?: TimelineOrientation
 	/**
 	 * Marker/line treatment shared with the markers via context; `<TimelineItem>` can override per row.
+	 * `plain` shows each icon with no disc. A dot stays `solid`.
 	 * @defaultValue 'solid'
 	 */
 	variant?: TimelineVariant
