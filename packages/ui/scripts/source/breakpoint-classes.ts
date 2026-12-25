@@ -38,7 +38,7 @@ function splitList(text: string): string[] {
 }
 
 /** Each class that a pattern of `@source inline(...)` gives, as Tailwind expands its braces. */
-export function expandPattern(pattern: string): string[] {
+function expandPattern(pattern: string): string[] {
 	const open = pattern.indexOf('{')
 
 	if (open === -1) return [pattern]

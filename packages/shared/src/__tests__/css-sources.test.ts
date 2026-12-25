@@ -230,6 +230,9 @@ describe('css sources of each app', () => {
 	it.each(lists)('$app keeps each breakpoint class that it can make', ({ excluded, made }) => {
 		expect(made).toContain('sm:grid-cols-2')
 
+		// No app names this breakpoint, so an empty list fails here.
+		expect(excluded).toContain('2xl:grid-cols-2')
+
 		expect(made.filter((name) => excluded.has(name))).toEqual([])
 	})
 
