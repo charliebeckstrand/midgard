@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { Toast, ToastProvider, useToast } from '../../../components/toast'
 import type { ToastContextValue } from '../../../components/toast/context'
 import { act, fireEvent, present, renderUI, screen, waitFor } from '../../helpers'
-import { hasIntermediate, sampleTravel } from '../helpers/sample'
+import { hasIntermediate, sampleTravel, sampleUntil } from '../helpers/sample'
 
 /**
  * Toasts that leave, with real exits (real Motion). The jsdom Motion mock ends
@@ -11,7 +11,7 @@ import { hasIntermediate, sampleTravel } from '../helpers/sample'
  * `../reduced-motion/toast-timeout.test.tsx` holds the timeout under reduced motion.
  */
 describe('toasts in their exit (real browser)', () => {
-	function renderToasts(): ToastContextValue {
+	function renderToasts(position?: 'top' | 'bottom'): ToastContextValue {
 		let api = {} as ToastContextValue
 
 		function Api() {
@@ -27,7 +27,7 @@ describe('toasts in their exit (real browser)', () => {
 		renderUI(
 			<ToastProvider>
 				<Api />
-				<Toast />
+				<Toast position={position} />
 			</ToastProvider>,
 		)
 
@@ -105,6 +105,29 @@ describe('toasts in their exit (real browser)', () => {
 		const samples = await sampleTravel(item, full, 0)
 
 		expect(hasIntermediate(samples, 0, full)).toBe(true)
+	})
+
+	// The gap is on the side that faces the next toast, so each edge closes its own side.
+	it.each([
+		['top', 'paddingBottom'],
+		['bottom', 'paddingTop'],
+	] as const)('closes the gap of a toast whose time is up at the %s edge', async (edge, side) => {
+		const api = renderToasts(edge)
+
+		act(() => {
+			api.toast({ id: 'a', title: 'Alpha', duration: 50 })
+		})
+
+		const item = present(document.querySelector('[data-slot="toast-viewport"] li'), 'the item')
+
+		const gap = () => Number.parseFloat(getComputedStyle(item)[side])
+
+		const full = gap()
+
+		expect(full).toBeGreaterThan(0)
+
+		// A toast that left the page has no computed padding, so only a gap that closes ends the wait.
+		expect(await sampleUntil(gap, (value) => value < full)).toBeLessThan(full)
 	})
 
 	it('shows a toast that takes the id of a toast in its exit at its own height', async () => {

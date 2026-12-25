@@ -9,14 +9,14 @@ import { sampleWindow } from '../helpers/sample'
 const EDGES = ['top', 'bottom'] as const
 
 /**
- * Real-browser check of a toast whose time is up, for a reader who asks for
- * reduced motion (WCAG 2.3.3). The toast fades out at its full size, and its
- * neighbor goes to its new place in one step.
+ * Real-browser check of a toast that enters and whose time is up, for a reader
+ * who asks for reduced motion (WCAG 2.3.3). The toast enters with no slide. It
+ * fades out at its full size, and its neighbor goes to its new place in one step.
  * `../floating-motion/toast-reused-exit.test.tsx` holds the collapse with full
  * motion.
  */
-describe('toast timeout under reduced motion (real browser)', () => {
-	it.each(EDGES)('fades the toast and slides no neighbor at the %s edge', async (edge) => {
+describe('toast under reduced motion (real browser)', () => {
+	function renderToasts(edge: (typeof EDGES)[number]): ToastContextValue {
 		let api = {} as ToastContextValue
 
 		function Api() {
@@ -36,6 +36,31 @@ describe('toast timeout under reduced motion (real browser)', () => {
 			</ToastProvider>,
 		)
 
+		return api
+	}
+
+	const item = (title: string) => present(screen.getByText(title).closest('li'), title)
+
+	it.each(EDGES)('enters with no slide at the %s edge', async (edge) => {
+		const api = renderToasts(edge)
+
+		act(() => {
+			api.toast({ title: 'Enters', duration: Infinity })
+		})
+
+		const card = present(item('Enters').firstElementChild, 'the card')
+
+		const offsets = await sampleWindow(
+			() => new DOMMatrix(getComputedStyle(card).transform).m42,
+			() => {},
+		)
+
+		expect(new Set(offsets)).toEqual(new Set([0]))
+	})
+
+	it.each(EDGES)('fades the toast and slides no neighbor at the %s edge', async (edge) => {
+		const api = renderToasts(edge)
+
 		// The newer toast is at the edge, so the older toast moves when it leaves.
 		act(() => {
 			api.toast({ id: 'stays', title: 'Stays', duration: Infinity })
@@ -44,8 +69,6 @@ describe('toast timeout under reduced motion (real browser)', () => {
 		act(() => {
 			api.toast({ id: 'leaves', title: 'Leaves', duration: 300 })
 		})
-
-		const item = (title: string) => present(screen.getByText(title).closest('li'), title)
 
 		const leaving = item('Leaves')
 
