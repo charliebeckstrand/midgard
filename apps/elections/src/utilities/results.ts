@@ -165,6 +165,14 @@ export function closestRaces(entries: readonly RaceEntry[], count: number): Race
 		.slice(0, count)
 }
 
+/** Every race of a list, closest first, then each race with no lead in the order of the list. */
+export function closestFirst(entries: readonly RaceEntry[]): RaceEntry[] {
+	return [
+		...closestRaces(entries, entries.length),
+		...entries.filter((entry) => entry.lead === null),
+	]
+}
+
 /** One group of seats of a seat chart. */
 export type SeatGroup = {
 	label: string

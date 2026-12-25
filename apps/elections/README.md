@@ -183,6 +183,7 @@ Each other party is amber.
 The margin of a race is the lead of the leader over the runner-up, of any party.
 A candidate with no votes does not lead.
 Thus a race with no votes has no margin, and it is not a closest race.
+The page of an office in a state still lists it, after the closest races.
 It has no color on a map until its call.
 
 A map shows the winner of each region.

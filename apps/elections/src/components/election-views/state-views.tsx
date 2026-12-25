@@ -4,7 +4,7 @@ import type { UsState } from '../../elections/us-states'
 import type { StateOffice } from '../../server/state'
 import { statePath } from '../../utilities/elections-url'
 import { isCounting } from '../../utilities/race-math'
-import { closestRaces, newestUpdate } from '../../utilities/results'
+import { closestFirst, newestUpdate } from '../../utilities/results'
 import type { StateScope } from '../../utilities/trail'
 import { OVERVIEW, officeItems } from '../../utilities/trail'
 import { ClosestRaces } from '../closest-races'
@@ -67,9 +67,9 @@ export function StateOverviewView({
 
 /**
  * An office of an election in a state: the map of its counties, then its races
- * that are not called, closest first, and its called races. A race that is not
- * called shows only when it has a lead (`closestRaces`). Each group shows only
- * when it holds a race. A card opens its race in the Drawer.
+ * that are not called, closest first, and its called races. A race with no lead,
+ * such as a race with no votes, comes after the closest races. Each group shows
+ * only when it holds a race. A card opens its race in the Drawer.
  */
 export function StateOfficeView({
 	election,
@@ -106,7 +106,7 @@ export function StateOfficeView({
 				aspect={aspect}
 			/>
 
-			<ClosestRaces election={election} entries={closestRaces(uncalled, uncalled.length)} />
+			<ClosestRaces election={election} entries={closestFirst(uncalled)} />
 
 			<ClosestRaces
 				election={election}
