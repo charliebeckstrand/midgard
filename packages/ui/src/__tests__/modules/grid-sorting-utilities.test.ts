@@ -157,6 +157,15 @@ describe('computeSortOrder', () => {
 		expect(order(rows, [byLength])).toEqual(['ccc', 'bb', 'a'])
 	})
 
+	it('orders rows with equal infinities by the next field', () => {
+		const rows: Row[] = [
+			{ id: 'a', amount: Infinity, group: 2 },
+			{ id: 'b', amount: Infinity, group: 1 },
+		]
+
+		expect(order(rows, [field('amount'), field('group')])).toEqual(['b', 'a'])
+	})
+
 	it('keys each row at its original index, not its sorted position', () => {
 		const rows: Row[] = [
 			{ id: 'a', amount: 3 },
@@ -425,6 +434,25 @@ describe('cachedSortOrder · properties', () => {
 		expect(cachedSortOrder(rows, columns, 'desc', fields(true), 'asc', 'en-US')).toEqual(
 			computeSortOrder(rows, fields(true), collator),
 		)
+	})
+})
+
+describe('cachedSortOrder', () => {
+	it('keeps an order for each locale', () => {
+		const rows = [{ name: 'z' }, { name: 'ö' }]
+
+		const columns = {}
+
+		const byName: SmartSortField<(typeof rows)[number]> = {
+			descending: false,
+			accessor: (row) => row.name,
+			compare: null,
+		}
+
+		// Swedish puts `ö` after `z`, and English puts it with `o`.
+		expect(cachedSortOrder(rows, columns, 'name', [byName], undefined, 'sv')).toEqual([0, 1])
+
+		expect(cachedSortOrder(rows, columns, 'name', [byName], undefined, 'en')).toEqual([1, 0])
 	})
 })
 
