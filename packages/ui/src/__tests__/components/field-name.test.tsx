@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { cloneElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { AddressInput } from '../../components/address-input'
 import { Calendar, CalendarRange } from '../../components/calendar'
@@ -91,7 +92,7 @@ function trackTargets() {
 	return { held, targets }
 }
 
-const CONTROLS: [string, ReactElement][] = [
+const CONTROLS: [string, ReactElement<{ name?: string }>][] = [
 	['AddressInput', <AddressInput key="c" provider={async () => []} />],
 	['Calendar', <Calendar key="c" />],
 	['Checkbox', <Checkbox key="c" />],
@@ -178,6 +179,57 @@ describe('Field name', () => {
 		await act(async () => {})
 
 		expect(held).toEqual(['city'])
+	})
+
+	it.each(CONTROLS)(
+		'%s binds its own name before the name of the Field',
+		async (_name, control) => {
+			const { held, targets } = trackTargets()
+
+			renderUI(
+				<ControlTargetsContext value={targets}>
+					<Field name="city">{cloneElement(control, { name: 'zip' })}</Field>
+				</ControlTargetsContext>,
+			)
+
+			await act(async () => {})
+
+			expect(held).toEqual(['zip'])
+		},
+	)
+
+	it('gives the value of the field to the boxes of a CheckboxGroup', () => {
+		renderUI(
+			<Form defaultValues={{ via: ['air'] }} onSubmit={() => {}}>
+				<Field name="via">
+					<CheckboxGroup>
+						<Checkbox value="air" aria-label="Air" />
+						<Checkbox value="sea" aria-label="Sea" />
+					</CheckboxGroup>
+				</Field>
+			</Form>,
+		)
+
+		fireEvent.click(screen.getByRole('checkbox', { name: 'Sea' }))
+
+		expect(screen.getByRole('checkbox', { name: 'Air' })).toBeChecked()
+
+		expect(screen.getByRole('checkbox', { name: 'Sea' })).toBeChecked()
+	})
+
+	it('gives the value of the field to the radios of a RadioGroup', () => {
+		renderUI(
+			<Form defaultValues={{ plan: 'pro' }} onSubmit={() => {}}>
+				<Field name="plan">
+					<RadioGroup>
+						<Radio value="free" aria-label="Free" />
+						<Radio value="pro" aria-label="Pro" />
+					</RadioGroup>
+				</Field>
+			</Form>,
+		)
+
+		expect(screen.getByRole('radio', { name: 'Pro' })).toBeChecked()
 	})
 
 	it('binds the control, and describes it with the error of the field', async () => {
