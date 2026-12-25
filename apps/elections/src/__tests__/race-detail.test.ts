@@ -65,6 +65,39 @@ describe('RaceDetail', () => {
 		expect(pulses({ onRetry: () => {}, retrying: false })).toBe(false)
 	})
 
+	it('disables the search of the counties when the race does not load', () => {
+		/** The search takes no text once the read of the race failed. */
+		const disabled = (error: RaceError | null) => {
+			const view = render(
+				h(QueryClientProvider, {
+					client: new QueryClient(),
+					children: h(RaceDetail, {
+						entry,
+						race: undefined,
+						error,
+						onCounty: () => {},
+						view: 'counties',
+						onViewChange: () => {},
+						shapes,
+						CountyMap,
+					}),
+				}),
+			)
+
+			const search = screen.getByRole<HTMLInputElement>('combobox', { name: 'Search counties' })
+
+			const state = search.disabled
+
+			view.unmount()
+
+			return state
+		}
+
+		expect(disabled(null)).toBe(false)
+
+		expect(disabled({ onRetry: () => {}, retrying: false })).toBe(true)
+	})
+
 	it('names the first round with no day when civicAPI gives none', () => {
 		render(
 			h(QueryClientProvider, {

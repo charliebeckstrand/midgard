@@ -22,6 +22,7 @@ import type { RaceEntry } from '../../utilities/results'
 import { entryName } from '../../utilities/results'
 import { CandidateList, RaceSummary } from '../race-summary'
 import type { CountyMapProps } from './county-map'
+import { CountySearch } from './county-search'
 import { loadCountyMap } from './load-county-map'
 
 /**
@@ -192,7 +193,8 @@ function FirstRoundSection({ round }: { round: FirstRound }) {
  *
  * - Overview: the candidates with their party and votes, then the facts of the
  *   race. A race that a runoff decides then has its first round, closed.
- * - By county: the counties of the race on a map, and a county opens the county.
+ * - By county: a search of the counties of the race over their map. A pick in
+ *   the search or a click on the map opens the county.
  *
  * The candidates and the facts show from the national results at once. The
  * times of the facts and the colors of the map show when the race loads. When
@@ -262,7 +264,9 @@ export function RaceDetail({
 
 					{entry.firstRound === null ? null : <FirstRoundSection round={entry.firstRound} />}
 				</>
-			) : null}
+			) : (
+				<CountySearch counties={race?.counties} failed={error !== null} onCounty={onCounty} />
+			)}
 
 			<Activity mode={view === 'counties' ? 'visible' : 'hidden'}>
 				{CountyMap === null ? (

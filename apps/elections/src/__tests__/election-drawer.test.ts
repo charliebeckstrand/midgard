@@ -18,6 +18,7 @@ import { readEntries } from '../utilities/results'
 import gaSenate from './fixtures/ga-senate.json'
 import house from './fixtures/house.json'
 import runoff from './fixtures/la-05-runoff.json'
+import { stubBox } from './fixtures/measured-box'
 import senate from './fixtures/senate.json'
 
 // A press on Search races loads the search panel (`race-search.tsx`), which
@@ -271,6 +272,31 @@ describe('ElectionDrawer', () => {
 		expect(screen.getByRole('radio', { name: 'By county' }).getAttribute('aria-checked')).toBe(
 			'true',
 		)
+	})
+
+	it('finds a county by its name over the map, and opens it on a pick', async () => {
+		// A panel hides while its anchor has no box.
+		stubBox(400, 400)
+
+		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate&view=counties')
+
+		render(drawer(new QueryClient()))
+
+		fireEvent.change(screen.getByRole('combobox', { name: 'Search counties' }), {
+			target: { value: 'fult' },
+		})
+
+		fireEvent.click(await screen.findByRole('option', { name: 'Fulton' }))
+
+		expect(window.location.search).toBe('?region=ga&office=senate&view=counties&county=13121')
+	})
+
+	it('shows the search of the counties only over the map', () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate')
+
+		render(drawer(new QueryClient()))
+
+		expect(screen.queryByRole('combobox', { name: 'Search counties' })).toBeNull()
 	})
 
 	it('shows a county in detail, and holds the layout across counties', () => {
