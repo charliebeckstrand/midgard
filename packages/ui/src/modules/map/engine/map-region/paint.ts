@@ -13,7 +13,7 @@
 import { cn } from '../../../../core/cn'
 import { k } from '../../../../recipes/kata/map'
 import { contrastRatio } from '../../../../utilities/contrast'
-import type { MapCategoryMeta } from './category'
+import type { MapCategoryMeta, MapReadoutPaint } from './category'
 import { activeCategory, categoryLegendId, paintColor, paintFill } from './category'
 
 /**
@@ -45,6 +45,8 @@ type RegionPaint = {
 	 * cursor. The same as {@link className} on a layer that takes no click.
 	 */
 	disabledClassName: string
+	/** The fill classes of a text on the region. */
+	label: string
 	/** The classes of the outline a legend emphasis draws on the region ({@link emphasisOutline}). */
 	outline: string
 }
@@ -70,24 +72,47 @@ export type MapRegionLayer = {
 }
 
 /**
+ * The pole that contrasts more with a CSS color: `dark` on a light fill, and
+ * `light` on a dark one. `undefined` for a stop that {@link contrastRatio}
+ * cannot parse. A stop passes through verbatim, so a CSS color name can reach
+ * here.
+ */
+function contrastPole(fillColor: string): 'dark' | 'light' | undefined {
+	try {
+		return contrastRatio(fillColor, 'black') >= contrastRatio(fillColor, 'white') ? 'dark' : 'light'
+	} catch {
+		return undefined
+	}
+}
+
+/**
  * The outline classes for a lit region's fill. A numeric bin's fill is a CSS
- * color, so the outline takes the pole of greater contrast with it. That is dark
- * on a light fill, and light on a dark fill. A class fill (a categorical slot), or a
- * stop that {@link contrastRatio} cannot parse, takes the selection ink.
+ * color, so the outline takes the pole of greater contrast with it
+ * ({@link contrastPole}). A class fill (a categorical slot), or a stop with no
+ * pole, takes the selection ink.
  *
  * @internal
  */
 export function emphasisOutline(fillColor: string | undefined): string {
-	const { dark, light } = k.region.emphasized
+	const pole = fillColor === undefined ? undefined : contrastPole(fillColor)
 
-	if (fillColor === undefined) return cn(...k.selected)
+	return pole === undefined ? cn(...k.selected) : k.region.emphasized[pole]
+}
 
-	try {
-		return contrastRatio(fillColor, 'black') >= contrastRatio(fillColor, 'white') ? dark : light
-	} catch {
-		// A stop passes through verbatim, so a CSS color name can reach here.
-		return cn(...k.selected)
-	}
+/** The ink of a text on a region: the one that holds its contrast over the fill. */
+function labelInk(paint: MapReadoutPaint | null): readonly string[] {
+	const { label } = k.region
+
+	if (paint === null) return label.ground
+
+	if (paint.kind === 'class') return paint.label
+
+	// The stripes are narrow, so the text reads on the first color.
+	if (paint.kind === 'stripes') return paint.first.label
+
+	const pole = contrastPole(paint.color)
+
+	return pole === undefined ? label.ground : [label.bin[pole]]
 }
 
 /**
@@ -146,6 +171,7 @@ function categoryPaint(
 	return {
 		groupId: active ? categoryLegendId(shown.value) : null,
 		fillColor,
+		label: cn(...labelInk(applied)),
 		outline: emphasisOutline(color),
 		className,
 		disabledClassName: clickable

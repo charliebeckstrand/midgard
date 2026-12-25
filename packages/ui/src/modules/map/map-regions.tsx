@@ -24,6 +24,7 @@ import {
 	REGION_STROKE_WIDTH,
 	STRIPE_TILE,
 } from './engine/map-constants'
+import type { StaticMapGeometry } from './engine/map-geometry/cache'
 import { regionIndexAt } from './engine/map-hover/anchor'
 import { pixelScale } from './engine/map-projection/frame'
 import type { MapCategoryMeta } from './engine/map-region/category'
@@ -31,6 +32,7 @@ import type { MapRegionLayer } from './engine/map-region/paint'
 import { regionPaint, resolveRegionPaints, stripePatternId } from './engine/map-region/paint'
 import type { MapTransform } from './engine/map-zoom/transform'
 import { transformAttribute } from './engine/map-zoom/transform'
+import { MapRegionLabels } from './map-region-labels'
 import { MapRegionsLit } from './map-regions-lit'
 
 /**
@@ -140,6 +142,10 @@ export type MapRegionsProps = Omit<MapRegionLayer, 'paints'> & {
 	 * cannot honor.
 	 */
 	selected: readonly number[]
+	/** The text of each region, `null` where none draws. */
+	texts: readonly (string | null)[] | null
+	/** The geometry that the texts find their place on. */
+	statics: StaticMapGeometry
 }
 
 /**
@@ -175,8 +181,7 @@ type RegionProps = {
 	fillColor: string | undefined
 	/** The sweep delay of the wash, `undefined` where the region washes at once. */
 	style: CSSProperties | undefined
-	/** `undefined` on a map with nothing to read out, which answers no pointer. */
-	onTrack: ((event: PointerEvent<SVGPathElement>) => void) | undefined
+	onTrack: MapRegionsBaseProps['onTrack']
 }
 
 /**
@@ -241,8 +246,9 @@ function drawnRegions(paths: (string | null)[]): { index: number; d: string }[] 
 /** Props for {@link MapRegionsBase}: the layer's own inputs, none of the shared emphasis. @internal */
 type MapRegionsBaseProps = MapRegionLayer & {
 	delay: WashDelay
-	interactive: boolean
 	disabled: readonly boolean[] | undefined
+	/** `undefined` on a map with nothing to read out, which answers no pointer. */
+	onTrack: ((event: PointerEvent<SVGElement>) => void) | undefined
 }
 
 /**
@@ -261,30 +267,9 @@ const MapRegionsBase = memo(function MapRegionsBase({
 	regionCategory,
 	paints,
 	delay,
-	interactive,
 	disabled,
+	onTrack,
 }: MapRegionsBaseProps) {
-	const { set } = useMapHoverActions()
-
-	// One stable handler for every region, reading the pointed index off the
-	// path's own anchor attribute: a layer re-render allocates no per-region
-	// closures, and the memoized Region's props hold their identity.
-	const track = useCallback(
-		(event: PointerEvent<SVGPathElement>) => {
-			// A touch reads nothing from the map. See `useMapTouchTap`.
-			if (event.pointerType === 'touch') return
-
-			set(
-				{ kind: 'region', index: Number(event.currentTarget.getAttribute('data-region-index')) },
-				{ x: event.clientX, y: event.clientY },
-			)
-		},
-		[set],
-	)
-
-	// Fixed across the pass, so it is resolved once rather than per region.
-	const handleTrack = interactive ? track : undefined
-
 	const drawn = useMemo(() => drawnRegions(paths), [paths])
 
 	return (
@@ -300,7 +285,7 @@ const MapRegionsBase = memo(function MapRegionsBase({
 						className={disabled?.[index] === true ? paint.disabledClassName : paint.className}
 						fillColor={paint.fillColor}
 						style={delay(index)}
-						onTrack={handleTrack}
+						onTrack={onTrack}
 					/>
 				)
 			})}
@@ -366,8 +351,30 @@ export const MapRegions = memo(function MapRegions({
 	onRegionContextMenu,
 	selected,
 	loading,
+	texts,
+	statics,
 }: MapRegionsProps) {
 	const { set } = useMapHoverActions()
+
+	// One stable handler for every region, reading the pointed index off the
+	// mark's own anchor attribute: a layer re-render allocates no per-region
+	// closures, and the memoized Region's props hold their identity. A text beside
+	// its region carries the same anchor, and takes the same handler.
+	const track = useCallback(
+		(event: PointerEvent<SVGElement>) => {
+			// A touch reads nothing from the map. See `useMapTouchTap`.
+			if (event.pointerType === 'touch') return
+
+			set(
+				{ kind: 'region', index: Number(event.currentTarget.getAttribute('data-region-index')) },
+				{ x: event.clientX, y: event.clientY },
+			)
+		},
+		[set],
+	)
+
+	// Fixed across the pass, so it is resolved once rather than per region.
+	const handleTrack = interactive ? track : undefined
 
 	// A plat that does not recede reads no pointed mark here, so a crossing
 	// renders nothing in this layer.
@@ -399,6 +406,8 @@ export const MapRegions = memo(function MapRegions({
 	// With no recede, the layer never dims, and no lit copy renders.
 	const receded = recede && (pointed !== null || emphasis !== null)
 
+	const lit = receded ? { pointed, emphasis } : { pointed: null, emphasis: null }
+
 	// One path for every ring: the ring takes no fill, so the outlines of two
 	// neighbors stroke their shared border twice in one ink, which does not show.
 	// A region that the geometry dropped has a `null` path, and rings nothing.
@@ -407,6 +416,20 @@ export const MapRegions = memo(function MapRegions({
 
 		return drawn.length === 0 ? null : drawn.join('')
 	}, [selected, paths])
+
+	const labels =
+		texts === null || frame === null ? null : (
+			<MapRegionLabels
+				texts={texts}
+				statics={statics}
+				fit={1 / frame.k}
+				regionCategory={regionCategory}
+				paints={paints}
+				{...lit}
+				disabled={disabled}
+				onTrack={handleTrack}
+			/>
+		)
 
 	return (
 		<MapRegionsGroup
@@ -435,18 +458,14 @@ export const MapRegions = memo(function MapRegions({
 					regionCategory={regionCategory}
 					paints={paints}
 					delay={delay}
-					interactive={interactive}
 					disabled={disabled}
+					onTrack={handleTrack}
 				/>
 			</g>
 
-			<MapRegionsLit
-				pointed={receded ? pointed : null}
-				emphasis={receded ? emphasis : null}
-				paths={paths}
-				regionCategory={regionCategory}
-				paints={paints}
-			/>
+			<MapRegionsLit {...lit} paths={paths} regionCategory={regionCategory} paints={paints} />
+
+			{labels}
 
 			{selectedPath !== null && <MapRegionSelected d={selectedPath} />}
 			<MapRegionCursor paths={paths} />

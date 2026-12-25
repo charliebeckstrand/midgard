@@ -5,7 +5,7 @@ import { useLocale } from '../../providers/locale/context'
 import { readoutFormat } from '../../utilities/format-number'
 import type { MapCategoryMeta } from './engine/map-region/category'
 import { regionCategoryIndexes, resolveCategories } from './engine/map-region/category'
-import type { MapRegionData } from './engine/map-region/data'
+import type { MapRegionData, MapRegionDetail } from './engine/map-region/data'
 import { rowsByRegion } from './engine/map-region/data'
 import { defaultRegionLabel } from './engine/map-region/identity'
 import { regionValueJoin, resolveValueBins } from './engine/map-region/value'
@@ -28,6 +28,8 @@ type MapRegionReadout = {
 	 * legend's arrow marks it on the continuous bar. It is `null` in categorical
 	 * mode, and wherever no datum matches. */
 	regionNumbers: (number | null)[]
+	/** The detail lines of each region, `null` on a map with no `regionDetail`. */
+	regionDetails: (readonly MapRegionDetail[])[] | null
 	/** The numeric value extent in the numeric (choropleth) mode; `null` otherwise. Feeds the range legend. */
 	domain: [number, number] | null
 	/** The class edges the bins assign by under `'quantile'` binning; absent otherwise. Feeds the range legend. */
@@ -79,6 +81,7 @@ export function useMapRegionReadout<T>(
 		binning,
 		colorDomain,
 		formatValue,
+		regionDetail,
 	}: MapRegionData<T>,
 	/** Region identities, resolved by the caller: the join key every branch below matches rows on. */
 	regionIds: string[],
@@ -116,7 +119,9 @@ export function useMapRegionReadout<T>(
 	// categorical branch resolves slot colors, and a data-less map leaves every
 	// region on the neutral fill. Both branches emit the same meta + index shape,
 	// so the regions, legend, tooltip, and table read either unchanged.
-	const readout = useMemo<Omit<MapRegionReadout, 'regionNames' | 'format'>>(() => {
+	const readout = useMemo<
+		Omit<MapRegionReadout, 'regionNames' | 'regionDetails' | 'format'>
+	>(() => {
 		// The all-null column, shared by every field a branch leaves empty:
 		// nothing downstream mutates the readout arrays, so one allocation
 		// serves them all.
@@ -189,5 +194,17 @@ export function useMapRegionReadout<T>(
 		regionIds,
 	])
 
-	return { ...readout, regionNames, format }
+	const regionDetails = useMemo(() => {
+		if (data === undefined || regionDetail === undefined) return null
+
+		const rows = rowsByRegion(data, regionKey)
+
+		return regionIds.map((id) => {
+			const row = rows.get(id)
+
+			return row === undefined ? [] : regionDetail(row)
+		})
+	}, [data, regionKey, regionDetail, regionIds])
+
+	return { ...readout, regionNames, regionDetails, format }
 }

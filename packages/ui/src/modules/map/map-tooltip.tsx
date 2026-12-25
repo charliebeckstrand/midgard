@@ -11,6 +11,7 @@ import { markReadout } from './engine/map-overlay/readout'
 import { targetParts } from './engine/map-overlay/selection'
 import type { MapCategoryMeta } from './engine/map-region/category'
 import { activeCategory, paintSwatch } from './engine/map-region/category'
+import type { MapRegionDetail } from './engine/map-region/data'
 import type { MapSwatchKey } from './engine/types'
 import { MapSwatch } from './map-swatch'
 
@@ -29,6 +30,8 @@ export type MapTooltipProps = {
 	/** Each region's own formatted value (numeric mode); shown instead of the bin
 	 * range. `null` in categorical mode, where the category label reads instead. */
 	regionValues: (string | null)[]
+	/** The detail lines of each region (`regionDetail`), `null` on a map with none. */
+	regionDetails: (readonly MapRegionDetail[])[] | null
 	categories: MapCategoryMeta[]
 	/** Registered overlay entries by mark id. */
 	entries: ReadonlyMap<string, MapTooltipEntry>
@@ -43,10 +46,16 @@ export type MapTooltipProps = {
 	formatNumber: MapNumberFormat
 }
 
-/** What the tooltip shows for the current target: a title and an optional swatch row. @internal */
+/** One detail line as text, in the order that the tooltip shows it. @internal */
+export function detailText({ label, value }: MapRegionDetail): string {
+	return label === undefined ? value : `${value} ${label}`
+}
+
+/** What the tooltip shows for the current target: a title, an optional swatch row, and the detail lines. @internal */
 type MapTooltipContent = {
 	title: string
 	row?: { swatch: MapSwatchKey; text: string }
+	detail?: readonly MapRegionDetail[]
 }
 
 /** A name-only readout, for a region carrying no value the tooltip could show. @internal */
@@ -142,7 +151,15 @@ function resolveCard(
 /** Resolves the tooltip content for the region at `index`, or `null` to stay away. @internal */
 function regionContent(
 	index: number,
-	{ regionNames, regionCategory, regionValues, categories, hidden, nameRegions }: MapTooltipProps,
+	{
+		regionNames,
+		regionCategory,
+		regionValues,
+		regionDetails,
+		categories,
+		hidden,
+		nameRegions,
+	}: MapTooltipProps,
 ): MapTooltipContent | null {
 	const meta = activeCategory(regionCategory[index], categories, hidden)
 
@@ -150,24 +167,35 @@ function regionContent(
 	// asked for one, and silence otherwise. The shape under the pointer is still a
 	// place, and naming it is the whole of what a navigation map has to say; the
 	// silence is what keeps a backdrop map from raising an empty tooltip over
-	// every region it draws.
-	if (meta === null) return nameOnly(regionNames[index], nameRegions)
+	// every region it draws. A row with no listed category can still carry a
+	// detail, which reads under the name. A category that the legend toggled off
+	// takes its detail with it.
+	const title = regionNames[index] ?? ''
+
+	const detail = regionDetails?.[index]
+
+	if (meta === null) {
+		return regionCategory[index] == null && detail?.length
+			? { title, detail }
+			: nameOnly(title, nameRegions)
+	}
 
 	return {
-		title: regionNames[index] ?? '',
+		title,
 		row: {
 			swatch: paintSwatch(meta.paint),
 			// A region's own value in numeric mode (its bin only drives the color);
 			// the category label otherwise.
 			text: regionValues[index] ?? meta.label,
 		},
+		detail,
 	}
 }
 
 /**
  * The readout for `target` as one line of text, for the announcement of a
  * keyboard cursor step. It reads what {@link MapTooltip} shows: the title, then
- * the row text, for each block. Returns `null` where the tooltip stays away.
+ * the row text and the detail lines, for each block. Returns `null` where the tooltip stays away.
  *
  * @internal
  */
@@ -178,7 +206,11 @@ export function describeMapTarget(target: MapHoverTarget, props: MapTooltipProps
 
 	return (
 		card
-			.map(({ content }) => [content.title, content.row?.text].filter(Boolean).join(', '))
+			.map(({ content }) =>
+				[content.title, content.row?.text, ...(content.detail ?? []).map(detailText)]
+					.filter(Boolean)
+					.join(', '),
+			)
 			.filter(Boolean)
 			.join('; ') || null
 	)
@@ -247,6 +279,23 @@ export function MapTooltip(props: MapTooltipProps) {
 									value={content.row.text}
 								/>
 							)}
+
+							{content.detail?.map((line) => (
+								<ReadoutRow
+									key={detailText(line)}
+									// The row of a line with no color holds the place of its swatch, so
+									// the values align.
+									swatch={
+										<MapSwatch
+											shape="dot"
+											className={line.color ? seriesSwatchClass(line.color) : 'invisible'}
+											size="sm"
+										/>
+									}
+									value={line.value}
+									label={line.label}
+								/>
+							))}
 						</ReadoutCard>
 					))}
 				</div>

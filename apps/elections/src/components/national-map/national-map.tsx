@@ -1,5 +1,6 @@
 'use client'
 
+import type { MapFeature } from 'ui/modules/map'
 import { MapPlat } from 'ui/modules/map'
 import { Stack } from 'ui/structure/stack'
 import statesAtlas from 'us-atlas/states-albers-10m.json'
@@ -27,6 +28,12 @@ export type NationalMapProps = {
 	items: readonly OfficeItem[]
 }
 
+/** The postal code of a state, which the map draws on it. */
+const stateCode = (feature: MapFeature) => stateOfFips(String(feature.id))?.key.toUpperCase()
+
+/** What the map says of a state after its winner. */
+const stateDetail = (row: StateRow) => row.detail
+
 /**
  * The national map of an office under the title of its page, colored by the
  * winner of each state. A click on a state with a race opens the Drawer on the
@@ -47,9 +54,7 @@ export function NationalMap({
 
 	// The map colors the states with a category. A state with a race and no
 	// category yet stays neutral, and a click still opens it.
-	const data = rows.filter((row): row is { fips: string; winner: string } => row.winner !== null)
-
-	const present = new Set(data.map((row) => row.winner))
+	const present = new Set(rows.map((row) => row.winner))
 
 	// A state with no race of the office has no row, so the map disables it.
 	const raced = new Set(rows.map((row) => row.fips))
@@ -79,9 +84,11 @@ export function NationalMap({
 					}
 				}}
 				isRegionDisabled={(fips: string) => !raced.has(fips)}
-				data={data}
+				data={rows}
 				categoryKey="winner"
 				colorName="Winner"
+				regionText={stateCode}
+				regionDetail={stateDetail}
 				categories={WINNER_CATEGORIES.filter((category) => present.has(category.value))}
 				legend="right"
 				// The page scrolls under the map, so the default modifier stays: shift

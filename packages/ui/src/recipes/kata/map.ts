@@ -200,6 +200,18 @@ export const k = {
 		empty: mode('fill-zinc-200', 'dark:fill-zinc-800'),
 		/** Region boundary seam: the surface color, so shared borders read as gaps. */
 		border: ink.surface,
+		/** The text of a region (`MapPlat`'s `regionText`). */
+		label: {
+			text: ['select-none', 'font-semibold'],
+			/** The ink on the surface, and on the neutral fill of a region with no category. */
+			ground: mode('fill-zinc-900', 'dark:fill-white'),
+			/** The ink on a soft region, which is a light fill in both modes. A solid slot has its own (`series`). */
+			soft: ['fill-zinc-950'],
+			/** The ink on a tinted region, which the surface shows through. */
+			tint: mode('fill-zinc-900', 'dark:fill-white'),
+			/** The ink on a numeric bin: the pole that contrasts with its fill, in both modes. */
+			bin: { dark: 'fill-zinc-900', light: 'fill-white' },
+		},
 		/**
 		 * Pointer emphasis on the hovered region. Light mode darkens and dark mode
 		 * brightens, so the hovered region always moves away from the surface. A

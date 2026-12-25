@@ -25,7 +25,7 @@ describe('NationalMap', () => {
 			h(NationalMap, {
 				election,
 				contest,
-				rows: [{ fips: '13', winner: null }],
+				rows: [{ fips: '13', winner: null, detail: [] }],
 				closest: [],
 				heading: contest.plural,
 				items: officeItems(election),
@@ -39,5 +39,32 @@ describe('NationalMap', () => {
 		})
 
 		expect(await screen.findByText('Zoom 160%')).toBeDefined()
+	})
+
+	it('says the detail of each state in the data table, also of a state with no winner yet', () => {
+		render(
+			h(NationalMap, {
+				election,
+				contest,
+				rows: [
+					{
+						fips: '13',
+						winner: 'Democratic',
+						detail: [{ value: '59.03%', label: 'Jon Ossoff', color: 'blue' }],
+					},
+					{ fips: '02', winner: null, detail: [{ value: '0%', label: 'reporting' }] },
+				],
+				closest: [],
+				heading: contest.plural,
+				items: officeItems(election),
+			}),
+		)
+
+		const cell = (state: string) =>
+			screen.getByRole('rowheader', { name: state }).closest('tr')?.querySelector('td')?.textContent
+
+		expect(cell('Georgia')).toBe('Democratic, 59.03% Jon Ossoff')
+
+		expect(cell('Alaska')).toBe('0% reporting')
 	})
 })

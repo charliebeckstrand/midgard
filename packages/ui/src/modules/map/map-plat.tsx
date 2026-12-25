@@ -121,6 +121,17 @@ type MapPlatBaseProps = AccessibleName &
 		 */
 		regionLabel?: (feature: MapFeature) => string
 		/**
+		 * The short text that draws on a region, such as a postal code. It holds one
+		 * size in CSS pixels, and draws at the center of the region where it fits. A
+		 * region too small for it takes the text beside it on open ground, with a
+		 * line to the region, and a press on that text is a press on the region. A
+		 * text with neither place shows once a zoom gives it room.
+		 *
+		 * @remarks A map where fewer than half of the texts fit, such as a map of
+		 * counties, draws no text beside a region.
+		 */
+		regionText?: (feature: MapFeature) => string | undefined
+		/**
 		 * Frame width in px. Omitted, the map measures its container and fills
 		 * it; pass a width for a fixed frame (and for deterministic SSR output).
 		 * The frame is never narrower than 12rem (`min-w-48`), whatever its
@@ -1119,6 +1130,8 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		data: _data,
 		regionKey: _regionKey,
 		formatValue: _formatValue,
+		regionDetail: _regionDetail,
+		regionText,
 		categories: _categories,
 		bins: _bins,
 		binning: _binning,
@@ -1181,11 +1194,22 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		regionNames,
 		regionCategory,
 		regionValues,
+		regionDetails,
 		regionNumbers,
 		domain: valueExtent,
 		thresholds: valueThresholds,
 		format: formatRegionValue,
 	} = useMapRegionReadout(shape.features, props, regionIds, regionLabel, needsRegionNames(props))
+
+	// Held by content, so an inline `regionText` does not place the texts again on
+	// each render.
+	const regionTexts = useStableValue(
+		useMemo(
+			() => (regionText ? shape.features.map((feature) => regionText(feature) || null) : null),
+			[shape.features, regionText],
+		),
+		(prev, next) => sameElements(prev ?? undefined, next ?? undefined),
+	)
 
 	// The group of the region paths. The legend reads the color wash of a toggle
 	// from it.
@@ -1707,6 +1731,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 			regionNames,
 			regionCategory,
 			regionValues,
+			regionDetails,
 			categories: categoryMetas,
 			entries: tooltipEntries,
 			hidden,
@@ -1717,6 +1742,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 			regionNames,
 			regionCategory,
 			regionValues,
+			regionDetails,
 			categoryMetas,
 			tooltipEntries,
 			hidden,
@@ -1880,6 +1906,8 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 							onRegionContextMenu={regions.contextMenu}
 							selected={selected}
 							loading={loading}
+							texts={regionTexts}
+							statics={shape.statics}
 						/>
 
 						{overlays.children}
@@ -1902,6 +1930,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 					regionNames={regionNames}
 					regionCategory={regionCategory}
 					regionValues={regionValues}
+					regionDetails={regionDetails}
 					categories={categoryMetas}
 					entries={entries}
 					selected={selected}
@@ -1917,6 +1946,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 			regionNames,
 			regionCategory,
 			regionValues,
+			regionDetails,
 			categoryMetas,
 			entries,
 			selected,
