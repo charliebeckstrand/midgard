@@ -84,9 +84,10 @@ afterEach(() => {
 
 /**
  * The buttons of a solid alert on each fill. The colors of the Focus setting are
- * too near to the fills, and a wash of the text on hover brings the fill nearer
- * to the text, so the alert gives its buttons colors of its own. The body of the alert keeps the
- * color of the Focus setting, because it can hold a part with a white fill.
+ * too near to the fills, so the alert gives the ring the text color of the fill.
+ * A wash of white text on hover brings the fill nearer to the text, so the hover
+ * is dark. The body of the alert keeps the color of the Focus setting, because it
+ * can hold a part with a white fill.
  */
 describe.each(['light', 'dark'])('the buttons of a solid alert on %s (real browser)', (mode) => {
 	describe.each([undefined, ...FOCUS_ROOT_CLASSES])('with the Focus class %s', (focus) => {

@@ -9,8 +9,8 @@ const { forced, ring } = sen
 
 /**
  * The hover of a button in a solid alert. A wash of white text brings the fill
- * nearer to the text of the button (3.81:1 on green), so the wash is dark, which
- * keeps 4.5:1 on each fill (WCAG 1.4.3).
+ * nearer to the text of the button (3.81:1 on green). A dark wash keeps 4.5:1 on
+ * each fill (WCAG 1.4.3).
  */
 const wash = '[--ui-inherit-wash:color-mix(in_oklab,var(--color-black)_15%,transparent)]'
 
@@ -22,10 +22,10 @@ const amber = ['[--ui-alert-ink:var(--color-amber-950)]', wash]
 
 /**
  * The focus color of the buttons of a solid alert. The colors of the Focus
- * setting are too near to the fills (blue on blue is 1:1), so with each setting
- * the ring takes the text color of the fill (WCAG 1.4.11). It is on the slots of
- * the buttons, not on the alert, because the body can hold a part with a fill of
- * its own, such as a white field. The other variants set no `--ui-alert-ink`, so
+ * setting are too near to the fills: blue on blue is 1:1. Thus with each setting,
+ * the ring takes the text color of the fill (WCAG 1.4.11). The color is on the
+ * slots of the buttons, not on the alert. The body can hold a part with a fill of
+ * its own, such as a white field, and a white ring does not show there. The other variants set no `--ui-alert-ink`, so
  * their buttons keep the color of the Focus setting.
  */
 const focusInk = '[--focus-ink:var(--ui-alert-ink)]'
