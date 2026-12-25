@@ -615,7 +615,7 @@ export function resolveLayout(
 			y: edge,
 			w: clampSpan(size?.w ?? DEFAULT_CELL_WIDTH, min?.w, max?.w),
 			h:
-				demand.ratio === undefined
+				usableRatio(demand.ratio) === undefined
 					? clampSpan(size?.h ?? DEFAULT_CELL_HEIGHT, min?.h, max?.h)
 					: undefined,
 		}

@@ -73,6 +73,17 @@ describe('resolveCell and toLayoutItem', () => {
 		}
 	})
 
+	it('gives a new tile its default and lowest height when its ratio is not usable', () => {
+		for (const ratio of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+			const place = (demands: object) =>
+				resolveLayout([], new Map([['a', { ratio, ...demands }]]), 24)
+
+			expect(place({ defaultSize: { w: 8, h: 30 } })).toEqual([cell('a', 0, 0, 8, 30)])
+
+			expect(place({ minSize: { h: 24 } })[0]).toMatchObject({ h: 24 })
+		}
+	})
+
 	it('writes h for a ratio tile only when its row stretches it', () => {
 		expect(toLayoutItem(cell('a', 0, 0, 12, 40), { ratio: 16 / 9 })).toHaveProperty('h', 40)
 

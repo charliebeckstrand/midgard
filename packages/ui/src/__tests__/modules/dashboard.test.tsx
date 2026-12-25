@@ -1150,6 +1150,27 @@ describe('Dashboard', () => {
 			expect(board.layout.find((item) => item.id === 'a')).toMatchObject({ x: 0, y: 10 })
 		})
 
+		it.each([
+			['to the nearest free cell', { h: 12 }, { x: 0, y: 12 }],
+			['in the cell of the step when that is the nearest one', {}, { x: 0, y: 10 }],
+		])('gives the tile its start span back, %s', (_, change, place) => {
+			const row = GRID.map((item) => (item.id === 'c' ? { ...item, x: 16, y: 0 } : item))
+
+			const { board, press } = renderLive(row)
+
+			press(' ')
+
+			press('ArrowDown')
+
+			expect(board.layout.find((item) => item.id === 'a')).toMatchObject({ y: 10, w: 24 })
+
+			act(() => board.change?.({ x: 0, y: 0, ...change }))
+
+			press('Escape')
+
+			expect(board.layout.find((item) => item.id === 'a')).toMatchObject({ ...place, w: 8, h: 10 })
+		})
+
 		// A minimum width wider than the canvas puts the board in the re-pack.
 		it('puts the tile back in reading order in the re-pack', () => {
 			// Traffic has a span of its own, so a drag to its cell does not change places with it.
