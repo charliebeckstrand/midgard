@@ -112,6 +112,50 @@ describe('the races of a contest', () => {
 	})
 })
 
+describe('a race with no votes', () => {
+	const [race] = senateEntries
+
+	if (race === undefined) throw new Error('The fixture has no race.')
+
+	const candidates = race.candidates.map((candidate) => ({
+		...candidate,
+		votes: 0,
+		percent: 0,
+		winner: false,
+	}))
+
+	it('is never a closest race', () => {
+		const national = readNationalRace(87528, senate)
+
+		const [region] = national.regions
+
+		if (region === undefined) throw new Error('The fixture has no region.')
+
+		const [entry] = readEntries(senateContest, {
+			...national,
+			regions: [{ ...region, candidates }],
+		})
+
+		if (entry === undefined) throw new Error('The region gives no race.')
+
+		expect(entry.lead).toBeNull()
+
+		expect(closestRaces([entry], 6)).toEqual([])
+	})
+
+	it('takes no category on the Winner map until it is called', () => {
+		expect(raceWinner({ candidates, called: false })).toBeNull()
+
+		const [first, ...others] = candidates
+
+		if (first === undefined) throw new Error('The race has no candidate.')
+
+		const called = [{ ...first, slot: 'red' as const, winner: true }, ...others]
+
+		expect(raceWinner({ candidates: called, called: true })).toBe('Republican')
+	})
+})
+
 describe('the race of a step of the Drawer', () => {
 	const results = [
 		{ contest: senateContest, entries: senateEntries },
@@ -277,7 +321,7 @@ describe('the Winner map', () => {
 
 	it('keeps a row for a state with a race and no category, so the map opens it', () => {
 		const leader = (party: string, slot: 'blue' | 'red') => [
-			{ name: party, party, slot, votes: 0, percent: 0, winner: false, incumbent: false },
+			{ name: party, party, slot, votes: 1, percent: 100, winner: false, incumbent: false },
 		]
 
 		const ak = houseEntries.find((entry) => entry.state.key === 'ak')

@@ -7,6 +7,10 @@ pnpm install
 pnpm --filter admin dev
 ```
 
+The app does not deploy.
+[`.do/app.yaml`](../../.do/app.yaml) has no `admin` component, so a push to `main` does not build it.
+To deploy it, add an `admin` service, the `admin.ivoryimage.dev` domain, and its ingress rule, as for `places`.
+
 ## 2. Commands
 
 | Goal | Command |

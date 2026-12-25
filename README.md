@@ -95,11 +95,12 @@ The spec holds one app, `midgard`, with one component for each subdomain:
 
 | Subdomain | Component | Build |
 |---|---|---|
-| `admin.ivoryimage.dev` | `apps/admin` | [`Dockerfile`](Dockerfile), with `APP=admin` |
 | `places.ivoryimage.dev` | `apps/places` | [`Dockerfile`](Dockerfile), with `APP=places` |
 | `elections.ivoryimage.dev` | `apps/elections` | [`Dockerfile`](Dockerfile), with `APP=elections` |
 | `numbers.ivoryimage.dev` | `apps/numbers` | [`Dockerfile`](Dockerfile), with `APP=numbers` |
 | `ui.ivoryimage.dev` | The docs site of `ui`, served in the language of the reader | [`Dockerfile.docs`](Dockerfile.docs) |
+
+`apps/admin` and `apps/picks` have no component, so a push does not deploy them.
 
 The Next apps build with `output: 'standalone'`.
 To build one image locally:

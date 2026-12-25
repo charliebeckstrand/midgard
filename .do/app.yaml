@@ -1,6 +1,6 @@
-# App Platform spec for midgard: one app that serves the admin app, the places
-# app, the elections app, the numbers app, and the docs site of `ui`, each on
-# its own subdomain. The deploy workflow applies it on each push to main, and
+# App Platform spec for midgard: one app that serves the places app, the
+# elections app, the numbers app, and the docs site of `ui`, each on its own
+# subdomain. The deploy workflow applies it on each push to main, and
 # the first run creates the app. The Next apps build from the Dockerfile at the
 # repository root, which gets each build-time variable below as a build
 # argument. The docs site builds from Dockerfile.docs.
@@ -10,8 +10,7 @@ region: nyc
 # The edge of App Platform changes each email address in an HTML response to
 # "[email protected]" and adds a script that puts the address back. The first
 # paint then shows the stand-in text and not the address, such as in the Grid
-# demos of the docs and the user lists of admin. The setting applies to all the
-# domains of the app.
+# demos of the docs. The setting applies to all the domains of the app.
 disable_email_obfuscation: true
 
 alerts:
@@ -20,11 +19,8 @@ alerts:
 
 # `zone` lets App Platform manage the DNS records in the ivoryimage.dev domain.
 domains:
-  - domain: admin.ivoryimage.dev
-    type: PRIMARY
-    zone: ivoryimage.dev
   - domain: places.ivoryimage.dev
-    type: ALIAS
+    type: PRIMARY
     zone: ivoryimage.dev
   - domain: ui.ivoryimage.dev
     type: ALIAS
@@ -40,13 +36,6 @@ domains:
 # the host of the request.
 ingress:
   rules:
-    - component:
-        name: admin
-      match:
-        authority:
-          exact: admin.ivoryimage.dev
-        path:
-          prefix: /
     - component:
         name: places
       match:
@@ -77,7 +66,7 @@ ingress:
           prefix: /
 
 services:
-  - name: admin
+  - name: places
     github:
       repo: charliebeckstrand/midgard
       branch: main
@@ -109,7 +98,7 @@ services:
     envs:
       - key: APP
         scope: BUILD_TIME
-        value: admin
+        value: places
       # `next build` writes the gateway origin into the rewrites, and the server
       # reads it at start, so the build and the run both need it.
       - key: BIFROST_URL
@@ -117,46 +106,6 @@ services:
         value: https://auth.ivoryimage.dev
       # The app signs each request to the gateway with this key, and the
       # gateway refuses a request with no signature. It holds the same value.
-      - key: APP_SIGNING_KEY
-        scope: RUN_TIME
-        type: SECRET
-        value: ${APP_SIGNING_KEY}
-
-  - name: places
-    github:
-      repo: charliebeckstrand/midgard
-      branch: main
-      deploy_on_push: false
-    dockerfile_path: Dockerfile
-    http_port: 3000
-    instance_count: 1
-    instance_size_slug: apps-s-1vcpu-0.5gb
-    # The same reason as for admin.
-    alerts:
-      - rule: RESTART_COUNT
-        operator: GREATER_THAN
-        value: 2
-        window: FIVE_MINUTES
-      - rule: MEM_UTILIZATION
-        operator: GREATER_THAN
-        value: 80
-        window: TEN_MINUTES
-      - rule: CPU_UTILIZATION
-        operator: GREATER_THAN
-        value: 80
-        window: TEN_MINUTES
-    # The same reason as for admin.
-    health_check:
-      http_path: /
-    envs:
-      - key: APP
-        scope: BUILD_TIME
-        value: places
-      # The same reason as for admin.
-      - key: BIFROST_URL
-        scope: RUN_AND_BUILD_TIME
-        value: https://auth.ivoryimage.dev
-      # The same reason as for admin.
       - key: APP_SIGNING_KEY
         scope: RUN_TIME
         type: SECRET
@@ -174,7 +123,7 @@ services:
     http_port: 3000
     instance_count: 1
     instance_size_slug: apps-s-1vcpu-0.5gb
-    # The same reason as for admin.
+    # The same reason as for places.
     alerts:
       - rule: RESTART_COUNT
         operator: GREATER_THAN
@@ -206,7 +155,7 @@ services:
     http_port: 3000
     instance_count: 1
     instance_size_slug: apps-s-1vcpu-0.5gb
-    # The same reason as for admin.
+    # The same reason as for places.
     alerts:
       - rule: RESTART_COUNT
         operator: GREATER_THAN
@@ -226,11 +175,11 @@ services:
       - key: APP
         scope: BUILD_TIME
         value: numbers
-      # The same reason as for admin.
+      # The same reason as for places.
       - key: BIFROST_URL
         scope: RUN_AND_BUILD_TIME
         value: https://auth.ivoryimage.dev
-      # The same reason as for admin.
+      # The same reason as for places.
       - key: APP_SIGNING_KEY
         scope: RUN_TIME
         type: SECRET
@@ -251,7 +200,7 @@ services:
     http_port: 8080
     instance_count: 1
     instance_size_slug: apps-s-1vcpu-0.5gb
-    # The same reason as for admin.
+    # The same reason as for places.
     alerts:
       - rule: RESTART_COUNT
         operator: GREATER_THAN
