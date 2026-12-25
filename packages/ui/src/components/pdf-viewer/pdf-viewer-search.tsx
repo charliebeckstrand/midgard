@@ -100,7 +100,7 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 				<div className={k().search.bar}>
 					<SearchInput
 						ref={fieldRef}
-						variant="soft"
+						variant="outline"
 						aria-label={intl.formatMessage(pdfViewerMessages.searchQuery)}
 						value={query}
 						onValueChange={setQuery}
@@ -114,6 +114,8 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 						</span>
 						<IconButton
 							variant="plain"
+							size="xs"
+							className={k().search.step}
 							lockable={false}
 							tooltip
 							aria-label={intl.formatMessage(pdfViewerMessages.previousMatch)}
@@ -123,6 +125,8 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 						/>
 						<IconButton
 							variant="plain"
+							size="xs"
+							className={k().search.step}
 							lockable={false}
 							tooltip
 							aria-label={intl.formatMessage(pdfViewerMessages.nextMatch)}

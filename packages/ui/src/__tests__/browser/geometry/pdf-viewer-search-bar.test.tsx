@@ -69,6 +69,11 @@ describe('PdfViewer search bar (real browser)', () => {
 		// The steps touch.
 		expect(next.getBoundingClientRect().left).toBe(previous.getBoundingClientRect().right)
 
+		// The glyphs read as one pair: the space between them is at most 2.5 times a glyph.
+		const glyph = glyphBox(previous)
+
+		expect(glyphBox(next).left - glyph.right).toBeLessThanOrEqual(glyph.width * 2.5)
+
 		// No space between the steps gives a hit area room to grow.
 		expect(getComputedStyle(next).getPropertyValue('--touch-target-gap-x')).toBe('0px')
 	})
