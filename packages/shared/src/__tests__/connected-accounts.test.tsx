@@ -7,8 +7,14 @@ import type { Provider } from '../account/account-api'
 import { unlinkIdentity } from '../account/account-api'
 import { useIdentities } from '../account/account-queries'
 import { ConnectedAccounts } from '../account/connected-accounts'
+import { ensureSecondStep } from '../auth'
 
 vi.mock('../account/account-api', () => ({ unlinkIdentity: vi.fn() }))
+
+vi.mock('../auth', async (original) => ({
+	...(await original<typeof import('../auth')>()),
+	ensureSecondStep: vi.fn(),
+}))
 
 const connectMessage = 'Disconnect your other account of that provider first.'
 
@@ -91,5 +97,23 @@ describe('ConnectedAccounts', () => {
 		expect(screen.getByRole('button', { name: 'Disconnect' })).toBeInTheDocument()
 
 		expect(screen.queryByText(/^Sign in with one of these/)).not.toBeInTheDocument()
+	})
+
+	it('comes back to the security tab after a connect', async () => {
+		vi.mocked(ensureSecondStep).mockResolvedValue(true)
+
+		const assign = vi.fn()
+
+		vi.stubGlobal('location', { assign })
+
+		renderCard(['github', 'google'])
+
+		fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+
+		await waitFor(() => expect(assign).toHaveBeenCalledOnce())
+
+		const start = new URL(assign.mock.calls[0]?.[0], 'http://localhost')
+
+		expect(start.searchParams.get('return_to')).toBe('/account?tab=security')
 	})
 })

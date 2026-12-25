@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import type { User } from 'auth'
 import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it, vi } from 'vitest'
-import type { Passkey } from '../account/account-api'
+import type { Identity, Passkey } from '../account/account-api'
 import { AccountClient } from '../account/account-client'
 import type { AccountTab } from '../account/account-tab'
 import { accountTabPath } from '../account/account-tab'
@@ -15,11 +15,18 @@ const user = { id: '1', email: 'a@example.com', is_verified: true, roles: ['admi
 
 const factors = { enabled: true, email: true, passkeys: 1, recovery_codes: 8 }
 
-type Options = { passkeys?: Passkey[]; name?: string | null; tab?: AccountTab; totp?: boolean }
+type Options = {
+	passkeys?: Passkey[]
+	identities?: Identity[]
+	name?: string | null
+	tab?: AccountTab
+	totp?: boolean
+}
 
 /** Renders the account page of an admin, on the security tab by default. */
 function renderAccount({
 	passkeys = [],
+	identities = [],
 	name = null,
 	tab = 'security',
 	totp = true,
@@ -40,7 +47,7 @@ function renderAccount({
 					user={{ ...user, name }}
 					passkeys={{ data: passkeys, readAt }}
 					factors={{ data: { ...factors, totp }, readAt }}
-					identities={{ data: [], readAt }}
+					identities={{ data: identities, readAt }}
 					activity={[]}
 					providers={[]}
 				/>
@@ -165,6 +172,26 @@ describe('AccountClient', () => {
 		fireEvent.click(within(confirm).getByRole('button', { name: confirmName }))
 
 		expect(await screen.findByText('Sign in again.')).toBeInTheDocument()
+	})
+
+	it('removes a connected account from the card after its disconnect', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response(null, { status: 204 })),
+		)
+
+		renderAccount({
+			identities: [{ provider: 'github', email: null, created_at: '2026-01-01T00:00:00Z' }],
+		})
+
+		fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+
+		const confirm = await screen.findByRole('alertdialog')
+
+		fireEvent.click(within(confirm).getByRole('button', { name: 'Disconnect' }))
+
+		// The app connects no account, so the card goes away with the last one.
+		await waitFor(() => expect(screen.queryByText('Connected accounts')).not.toBeInTheDocument())
 	})
 
 	it('ends the other sessions only after the confirmation', async () => {
