@@ -153,6 +153,14 @@ export const space = {
 		 */
 		flush: 'density-mb-[-2,-3,-4,-5,-6]',
 		/**
+		 * The top margin that takes the change of the slot gap (`gap.scale.lg`) by
+		 * density away from the first child of a slot. A list whose rows have one
+		 * size at each density takes it, such as the groups of a command palette.
+		 * Its first child then stays at the `md` gap below the slot before it. Each
+		 * step is the `md` gap less the gap of the step.
+		 */
+		level: 'first:density-mt-[2,1,0,-1,-2]',
+		/**
 		 * The inset above the first slot, on the panel or on the slot. It is the one
 		 * space above the heading of each panel: a dialog, a drawer, a sheet, and the
 		 * sheet of a menu on a phone. Thus a heading has the same position in each panel.

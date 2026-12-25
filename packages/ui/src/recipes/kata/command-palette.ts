@@ -57,10 +57,16 @@ export const k = defineKata(
 			// The search field takes the free width, and the X close stays at the end.
 			search: [flex.row, dan.gap.scale.sm],
 			field: ['min-w-0', 'flex-1'],
-			// The gap between two groups is the gap between two rows, so a heading has
+			// The gap between two groups is the gap between two rows. A heading thus has
 			// the same space above its text as below it: its padding, the gap, and the
 			// padding of a row.
-			group: ['group/palette-group', flex.col, 'gap-0.5', 'not-first:mt-0.5'],
+			group: [
+				'group/palette-group',
+				flex.col,
+				'gap-0.5',
+				'not-first:mt-0.5',
+				dan.space.panel.level,
+			],
 			// The first heading follows the slot gap of the panel and no row, so its
 			// top padding is the rest of that same space.
 			title: [

@@ -312,6 +312,12 @@ const toolbarRamps = {
 	'gap.touch.toolbar.group.y': dan.gap.touch.toolbar.group.y,
 } as const
 
+/**
+ * The margin that holds the first child of a slot at the `md` slot gap. At each
+ * step, it is the `md` gap less the gap of the step, so it goes through 0.
+ */
+const LEVEL_RAMP = 'space.panel.level'
+
 /** The stops of `ramp` at each step, in px, before a ring utility removes its ring. */
 const parseStops = (ramp: string) => parseValues(ramp).map((value) => Number(value) * 4)
 
@@ -357,6 +363,14 @@ describe('every ramp of dan', () => {
 		},
 	)
 
+	it('gives dan.space.panel.level the md slot gap less the slot gap of the step', () => {
+		const gap = parseStops(dan.gap.scale.lg)
+
+		const { md } = parsePx(dan.gap.scale.lg)
+
+		expect(parseStops(dan.space.panel.level)).toStrictEqual(gap.map((stop) => md - stop))
+	})
+
 	// Two rows of tags put the `xs` gap of the row and the `py-ring-1` pad of two
 	// chips (3 px each) between their remove buttons. The touch gap of the row
 	// caps the hit areas at that space, so the areas meet and do not overlap.
@@ -373,7 +387,10 @@ describe('every ramp of dan', () => {
 	// reads the stops, before a ring utility removes its ring.
 	const spaced = own.filter(
 		([path, ramp]) =>
-			!(path in geometry) && !(path in toolbarRamps) && !/(?:^|:)density-text-/.test(ramp),
+			!(path in geometry) &&
+			!(path in toolbarRamps) &&
+			path !== LEVEL_RAMP &&
+			!/(?:^|:)density-text-/.test(ramp),
 	)
 
 	it.each(spaced)('extends dan.%s by the rule of its inner steps', (_, ramp) => {
