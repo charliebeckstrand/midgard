@@ -30,8 +30,8 @@ const DAY_ZERO = Date.UTC(1899, 11, 30)
 
 /**
  * The day counts that a date cell can hold: from March 1, 1900 through December
- * 31, 9999. Excel counts a February 29 in 1900, so an earlier day shows as the
- * day before it, and a day before 1900 shows as an error.
+ * 31, 9999. Excel counts a February 29 in 1900, so an earlier day in 1900 shows
+ * as the day after it. A day before December 30, 1899 shows as an error.
  */
 const FIRST_DAY = 61
 const LAST_DAY = 2_958_465
