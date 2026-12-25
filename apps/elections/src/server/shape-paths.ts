@@ -8,6 +8,8 @@ type Topology = Parameters<typeof feature>[0]
 /** The shapes of a map as SVG path data, for a picture that no browser draws. */
 export type ShapePaths = {
 	viewBox: string
+	/** The ratio of the width to the height of the box. */
+	aspect: number
 	/** The width of the line between two regions, in the units of the box: the same share of each map. */
 	unit: number
 	/** The path data of each region, by FIPS code. */
@@ -33,6 +35,7 @@ function shapePaths(collection: MapFeatureCollection): ShapePaths {
 
 	return {
 		viewBox: `${x0} ${y0} ${x1 - x0} ${y1 - y0}`,
+		aspect: (x1 - x0) / (y1 - y0),
 		unit: Math.max(x1 - x0, y1 - y0) / 500,
 		paths: new Map(collection.features.map((shape) => [String(shape.id), pathData(shape)])),
 	}

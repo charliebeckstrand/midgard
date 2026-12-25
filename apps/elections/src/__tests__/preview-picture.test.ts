@@ -87,6 +87,28 @@ describe('OfficePicture', () => {
 	})
 })
 
+describe('the size of a map', () => {
+	it.each([
+		['Nebraska, which is wide', countyPaths('31')],
+		['Idaho, which is tall', countyPaths('16')],
+		['the nation', statePaths()],
+	])('keeps the shape of %s, and fits its box', (_name, shapes) => {
+		const markup = renderToStaticMarkup(
+			h(OfficePicture, { title: 'House', parties: [], shapes, winners: new Map(), mapWidth: 430 }),
+		)
+
+		const [, width, height] = markup.match(/<svg[^>]* width="([\d.]+)" height="([\d.]+)"/) ?? []
+
+		const [, , boxWidth, boxHeight] = shapes.viewBox.split(' ').map(Number)
+
+		expect(Number(width) / Number(height)).toBeCloseTo(Number(boxWidth) / Number(boxHeight))
+
+		expect(Number(width)).toBeLessThanOrEqual(430)
+
+		expect(Number(height)).toBeLessThanOrEqual(500)
+	})
+})
+
 describe('countyPaths', () => {
 	it('gives each county of a state a closed path', () => {
 		const { paths, viewBox } = countyPaths('13')

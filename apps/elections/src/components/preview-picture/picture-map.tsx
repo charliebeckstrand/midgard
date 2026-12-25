@@ -25,7 +25,8 @@ export type PictureMapProps = {
  * with no race is fainter than a region with no call.
  *
  * `ImageResponse` colors text only, so each color is one layer whose shapes
- * take the color of its text.
+ * take the color of its text. It also stretches a shape to the size of its
+ * `<svg>`, so that size has the ratio of the shapes.
  */
 export function PictureMap({ shapes, winners, width, height }: PictureMapProps) {
 	const categories = WINNER_CATEGORIES.filter((category) => category.tone !== 'soft')
@@ -57,35 +58,41 @@ export function PictureMap({ shapes, winners, width, height }: PictureMapProps) 
 		),
 	]
 
-	return (
-		<div tw="flex relative" style={{ width, height }}>
-			{layers
-				.filter((layer) => layer.path !== '')
-				.map(({ key, ink, path, fill = 'currentColor', opacity }) => (
-					<div key={key} tw={`flex absolute ${ink}`}>
-						<svg aria-hidden="true" width={width} height={height} viewBox={shapes.viewBox}>
-							<defs>
-								<pattern
-									id="stripes"
-									width="12"
-									height="12"
-									patternUnits="userSpaceOnUse"
-									patternTransform="rotate(45)"
-								>
-									<rect width="6" height="12" fill="currentColor" />
-								</pattern>
-							</defs>
+	const mapWidth = Math.min(width, height * shapes.aspect)
 
-							<path
-								d={path}
-								fill={fill}
-								fillOpacity={opacity}
-								stroke="white"
-								strokeWidth={shapes.unit}
-							/>
-						</svg>
-					</div>
-				))}
+	const mapHeight = mapWidth / shapes.aspect
+
+	return (
+		<div tw="flex items-center justify-center" style={{ width, height }}>
+			<div tw="flex relative" style={{ width: mapWidth, height: mapHeight }}>
+				{layers
+					.filter((layer) => layer.path !== '')
+					.map(({ key, ink, path, fill = 'currentColor', opacity }) => (
+						<div key={key} tw={`flex absolute ${ink}`}>
+							<svg aria-hidden="true" width={mapWidth} height={mapHeight} viewBox={shapes.viewBox}>
+								<defs>
+									<pattern
+										id="stripes"
+										width="12"
+										height="12"
+										patternUnits="userSpaceOnUse"
+										patternTransform="rotate(45)"
+									>
+										<rect width="6" height="12" fill="currentColor" />
+									</pattern>
+								</defs>
+
+								<path
+									d={path}
+									fill={fill}
+									fillOpacity={opacity}
+									stroke="white"
+									strokeWidth={shapes.unit}
+								/>
+							</svg>
+						</div>
+					))}
+			</div>
 		</div>
 	)
 }
