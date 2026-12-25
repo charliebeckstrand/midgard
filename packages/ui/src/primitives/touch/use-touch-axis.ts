@@ -126,7 +126,8 @@ export function useTouchAxis(
 	// The pointer that drives the press. A palm that lands during a drag does nothing.
 	const [owner] = useState(createPressOwner)
 
-	// Whether the press acts: a mouse press, or a drag of a finger or a pen.
+	// Whether the press acts: a mouse press, or a drag of a finger or a pen. With
+	// `clicks`, a mouse press acts only at its drag.
 	const actingRef = useRef(false)
 
 	// The press that runs, until its end.
