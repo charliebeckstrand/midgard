@@ -18,7 +18,7 @@ function AccordionPanelProbe() {
 			<TabList aria-label="Sections">
 				<Tab value="a">A</Tab>
 			</TabList>
-			<TabContents data-testid="box">
+			<TabContents animate="fade" data-testid="box">
 				<TabContent value="a">
 					<Accordion data-testid="content">
 						<AccordionItem value="more">
@@ -53,7 +53,7 @@ function ReflowProbe() {
 					<Tab value="a">A</Tab>
 					<Tab value="b">B</Tab>
 				</TabList>
-				<TabContents data-testid="box">
+				<TabContents animate="fade" data-testid="box">
 					<TabContent value="a">
 						<div style={{ height: 100 }} />
 					</TabContent>

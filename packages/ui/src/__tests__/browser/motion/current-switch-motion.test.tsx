@@ -8,7 +8,8 @@ import { budget } from '../helpers/wall-clock'
 /**
  * Real-Motion check of a tab switch under a fading container. The other suites
  * mock `motion/react`, and the mock moves nothing. These cases read the two
- * panels on each frame of a switch, under `fade` and under `slide`.
+ * panels on each frame of a switch, under `fade`, under `slide`, and with no
+ * `animate`.
  */
 describe('CurrentContents switch (real Motion)', () => {
 	const getPanel = (testId: string) =>
@@ -20,7 +21,7 @@ describe('CurrentContents switch (real Motion)', () => {
 	const landed = ([incoming, outgoing]: (HTMLElement | null)[]) =>
 		!outgoing && opacity(incoming ?? null) >= 1
 
-	function renderTabs(animate: 'fade' | 'slide') {
+	function renderTabs(animate?: 'fade' | 'slide') {
 		renderUI(
 			<Tabs defaultValue="a">
 				<TabList aria-label="Sections">
@@ -78,6 +79,20 @@ describe('CurrentContents switch (real Motion)', () => {
 
 		return frames
 	}
+
+	it('swaps the panels at once by default', async () => {
+		renderTabs()
+
+		await waitFor(() => expect(getPanel('a')).not.toBeNull())
+
+		const frames = await switchTo(1, 'b', 'a')
+
+		const switched = frames.filter((sample) => sample.incoming)
+
+		expect(switched.length).toBeGreaterThan(0)
+
+		expect(switched.filter((sample) => sample.outgoing || sample.shown < 1)).toEqual([])
+	})
 
 	it('fades the outgoing panel out, then the incoming panel in, with no double image', async () => {
 		renderTabs('fade')
