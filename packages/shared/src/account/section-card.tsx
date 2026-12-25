@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Card, CardDescription, CardHeader, CardTitle } from 'ui/card'
+import { Flex } from 'ui/structure/flex'
 
 /** Props for {@link SectionCard}. */
 export type SectionCardProps = {
@@ -19,25 +20,25 @@ export type SectionCardProps = {
  * @remarks
  * The title is a second-level heading, under the title of the page. It is larger
  * than the headings of the parts of a card.
- * With an `action`, the title and the description keep to the column at its
- * start, so neither goes below the action. Without one, they fill the card.
+ * The title and the description share a column beside the action, so the
+ * description wraps before the action at each width.
  * Static: renders in React Server Components and in client pages.
  */
 export function SectionCard({ title, description, action, children }: SectionCardProps) {
 	return (
 		<Card>
 			<CardHeader>
-				<div
-					className={
-						action ? 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4' : undefined
-					}
-				>
-					<CardTitle level={2} size="xl">
-						{title}
-					</CardTitle>
+				<Flex align="baseline" justify="between" gap="md">
+					<div className="min-w-0">
+						<CardTitle level={2} size="xl">
+							{title}
+						</CardTitle>
+						{description && (
+							<CardDescription className="text-pretty">{description}</CardDescription>
+						)}
+					</div>
 					{action}
-					{description && <CardDescription className="text-pretty">{description}</CardDescription>}
-				</div>
+				</Flex>
 			</CardHeader>
 			{children}
 		</Card>

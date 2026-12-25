@@ -458,6 +458,8 @@ describe('AccountClient', () => {
 
 		expect(screen.getByText(/Last used/)).toHaveTextContent('Last used Feb 1, 2026')
 
+		expect(screen.getByRole('button', { name: 'Rename Passkey 1' })).toHaveTextContent('Rename')
+
 		press('Rename Passkey 1')
 
 		await screen.findByRole('dialog')
