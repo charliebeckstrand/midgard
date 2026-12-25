@@ -165,7 +165,7 @@ function EditDetails({ user, sentTo, onSent, onDone }: EditDetailsProps) {
 				{notice && <Alert severity="warning" title={notice} />}
 
 				<Field name="code" required>
-					<Label>Code from your email</Label>
+					<Label>Code</Label>
 					<Input inputMode="numeric" autoComplete="one-time-code" autoFocus />
 				</Field>
 			</DialogForm>
