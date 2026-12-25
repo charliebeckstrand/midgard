@@ -543,6 +543,74 @@ export interface paths {
 		patch?: never
 		trace?: never
 	}
+	'/auth/session/confirm': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		get?: never
+		put?: never
+		/**
+		 * Confirm that it is still you
+		 * @description Checks the password or a passkey of the signed-in user, so that this session may make the changes that need a sign-in from the last ten minutes. The session stays the same. Passkey options come from `/session/verify/options`. A passkey also passes the second step. The fifth wrong try ends the session.
+		 */
+		post: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody: {
+				content: {
+					'application/json': components['schemas']['ConfirmRequest']
+				}
+			}
+			responses: {
+				/** @description Confirmed */
+				204: {
+					headers: {
+						[name: string]: unknown
+					}
+					content?: never
+				}
+				/** @description Password or passkey not accepted */
+				400: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not authenticated */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Too many tries; the session ended */
+				410: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
 	'/auth/register/options': {
 		parameters: {
 			query?: never
@@ -929,7 +997,36 @@ export interface paths {
 			path?: never
 			cookie?: never
 		}
-		get?: never
+		/** Get your account */
+		get: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody?: never
+			responses: {
+				/** @description Your account */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Account']
+					}
+				}
+				/** @description Not authenticated */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
 		put?: never
 		post?: never
 		/**
@@ -981,6 +1078,265 @@ export interface paths {
 				}
 			}
 		}
+		options?: never
+		head?: never
+		/** Change your name */
+		patch: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody: {
+				content: {
+					'application/json': components['schemas']['AccountUpdate']
+				}
+			}
+			responses: {
+				/** @description Your account */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['User']
+					}
+				}
+				/** @description Not authenticated */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		trace?: never
+	}
+	'/auth/account/password': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		get?: never
+		/**
+		 * Set your password
+		 * @description Replaces the password, or sets the first one, ends every other session, and emails the owner. Needs the second step, when the user has a second factor. A replacement needs the current password, and the fifth wrong one ends the session. A first password needs a verified email and a sign-in or a confirmation from the last ten minutes.
+		 */
+		put: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody: {
+				content: {
+					'application/json': components['schemas']['PasswordChange']
+				}
+			}
+			responses: {
+				/** @description Password set */
+				204: {
+					headers: {
+						[name: string]: unknown
+					}
+					content?: never
+				}
+				/** @description Wrong current password, or a password known from a data breach */
+				400: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not authenticated */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Second step, a new sign-in or a verified email needed */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description The account has a password, so the current one is needed */
+				409: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Too many tries; the session ended */
+				410: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		post?: never
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
+	'/auth/account/email': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		get?: never
+		put?: never
+		/**
+		 * Start changing your email
+		 * @description Sends a six-digit code to the new email. The email stays as it is until `POST /email/confirm` gets the code. Needs the second step, when the user has a second factor, and a sign-in from the last ten minutes. When the current email is verified and the session has not passed a second step, the current email gets a code too. The answer is the same when another account has the email.
+		 */
+		post: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody: {
+				content: {
+					'application/json': components['schemas']['EmailChangeRequest']
+				}
+			}
+			responses: {
+				/** @description Code sent */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['EmailChange']
+					}
+				}
+				/** @description Not authenticated */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Second step or a new sign-in needed */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description That is already your email */
+				409: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description An email was just sent, or too many were sent today */
+				429: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
+	'/auth/account/email/confirm': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		get?: never
+		put?: never
+		/**
+		 * Change your email
+		 * @description Finishes the change that this session started, within ten minutes. The new email counts as verified, every other session ends, and the old email gets a notice when it was verified. The fifth wrong try ends the change.
+		 */
+		post: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody: {
+				content: {
+					'application/json': components['schemas']['EmailChangeConfirm']
+				}
+			}
+			responses: {
+				/** @description Your account */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['User']
+					}
+				}
+				/** @description A code is not correct, or it has expired */
+				400: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not authenticated */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		delete?: never
 		options?: never
 		head?: never
 		patch?: never
@@ -1205,7 +1561,51 @@ export interface paths {
 		}
 		options?: never
 		head?: never
-		patch?: never
+		/** Rename a passkey */
+		patch: {
+			parameters: {
+				query?: never
+				header?: never
+				path: {
+					id: string
+				}
+				cookie?: never
+			}
+			requestBody: {
+				content: {
+					'application/json': components['schemas']['PasskeyUpdate']
+				}
+			}
+			responses: {
+				/** @description Your passkey */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Passkey']
+					}
+				}
+				/** @description Not authenticated */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Passkey not found */
+				404: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
 		trace?: never
 	}
 	'/auth/mfa': {
@@ -2227,6 +2627,12 @@ export interface components {
 			created_at: string
 			/**
 			 * Format: date-time
+			 * @description When the user last confirmed that it is them with `/session/confirm`, or null when they have not since they signed in
+			 * @example 2026-01-01T00:00:00.000Z
+			 */
+			confirmed_at: string | null
+			/**
+			 * Format: date-time
 			 * @description ISO 8601 datetime
 			 * @example 2026-01-01T00:00:00.000Z
 			 */
@@ -2328,7 +2734,10 @@ export interface components {
 			| 'signed_in'
 			| 'signed_out_elsewhere'
 			| 'email_verified'
+			| 'email_changed'
 			| 'password_reset'
+			| 'password_added'
+			| 'password_changed'
 			| 'passkey_added'
 			| 'passkey_removed'
 			| 'authenticator_added'
@@ -2355,6 +2764,14 @@ export interface components {
 			| {
 					/** @description An unused recovery code */
 					recovery_code: string
+			  }
+			| {
+					passkey: components['schemas']['PasskeyCredential']
+			  }
+		ConfirmRequest:
+			| {
+					/** @description Login password */
+					password: string
 			  }
 			| {
 					passkey: components['schemas']['PasskeyCredential']
@@ -2415,12 +2832,20 @@ export interface components {
 		Passkey: {
 			/** @description Credential ID, base64url */
 			id: string
+			/** @description What the user calls it, or null */
+			name: string | null
 			/**
 			 * Format: date-time
 			 * @description ISO 8601 datetime
 			 * @example 2026-01-01T00:00:00.000Z
 			 */
 			created_at: string
+			/**
+			 * Format: date-time
+			 * @description When it last signed the user in or confirmed that it is them, or null
+			 * @example 2026-01-01T00:00:00.000Z
+			 */
+			last_used_at: string | null
 		}
 		Identity: {
 			/** @enum {string} */
@@ -2429,10 +2854,49 @@ export interface components {
 			email: string | null
 			created_at: string
 		}
+		Account: {
+			user: components['schemas']['User']
+			/** @description Whether a password signs in. An account made with GitHub or Google has none */
+			has_password: boolean
+		}
+		PasswordChange: {
+			/** @description Password (8 to 128 characters) */
+			password: string
+			/** @description The password to replace. Leave it out when the account has none */
+			current_password?: string
+		}
+		AccountUpdate: {
+			/** @description The new name, or null for none */
+			name: string | null
+		}
+		EmailChange: {
+			/** @description Whether the current email also got a code, which the confirmation needs */
+			current_code_required: boolean
+		}
+		EmailChangeRequest: {
+			/**
+			 * Format: email
+			 * @example user@example.com
+			 */
+			email: string
+		}
+		EmailChangeConfirm: {
+			/** @description The code sent to the new email */
+			code: string
+			/** @description The code sent to the current email, when `current_code_required` */
+			current_code?: string
+		}
 		PasskeyList: {
 			data: components['schemas']['Passkey'][]
 			/** @description Total number of items */
 			total: number
+		}
+		PasskeyUpdate: {
+			/**
+			 * @description What the user calls the passkey
+			 * @example Work laptop
+			 */
+			name: string
 		}
 		Factors: {
 			/** @description Whether sign-in takes a second step */

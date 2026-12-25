@@ -28,6 +28,9 @@ const providerNames: Record<string, string> = { github: 'GitHub', google: 'Googl
 const actionLabels: Record<string, string> = {
 	signed_out_elsewhere: 'Signed out on the other devices',
 	email_verified: 'Verified the email',
+	email_changed: 'Changed the email',
+	password_added: 'Set a password',
+	password_changed: 'Changed the password',
 	password_reset: 'Reset the password',
 	passkey_added: 'Added a passkey',
 	passkey_removed: 'Removed a passkey',

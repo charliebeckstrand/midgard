@@ -11,6 +11,7 @@ import { AccountPage } from '../account/account-page'
 import { ensureSecondStep } from '../auth'
 
 const answers: Record<string, unknown> = {
+	'/auth/account': { has_password: true },
 	'/auth/passkeys': { data: [] },
 	'/auth/mfa': { enabled: false, email: false, passkeys: 0, totp: false, recovery_codes: 0 },
 	'/auth/oauth/identities': { identities: [] },

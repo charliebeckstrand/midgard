@@ -30,12 +30,12 @@ function loadPanel(): Promise<void> {
 }
 
 /**
- * Dialog of the second step, for `ensureSecondStep` and
- * `fetchWithSecondStep`. Mount it one time on a page: in the providers of the
+ * Dialog of the second step, and of the confirmation that it is still the user,
+ * for `ensureSecondStep`, `ensureRecentSignIn`, and `fetchWithSecondStep`. Mount it one time on a page: in the providers of the
  * app, or in the `AccountFrame` of `shared/account`.
  *
  * @remarks
- * The dialog module loads when the gateway first asks for the second step.
+ * The dialog module loads when the gateway first asks for a proof.
  * The dialog opens after the load, so it opens with its form in it. After the
  * second step, the dialog refreshes the Server Components, so they read the
  * new session. After the fifth wrong try, the gateway ends the session, and
@@ -47,12 +47,12 @@ export function SecondStepDialog() {
 	const [pending, setPending] = useState<SecondStepPending>()
 
 	useEffect(() => {
-		setSecondStepDialog(async (methods) => {
+		setSecondStepDialog(async (request) => {
 			await loadPanel()
 
 			return new Promise<boolean>((resolve) => {
 				setPending({
-					methods,
+					request,
 					resolve: (verified) => {
 						setPending(undefined)
 

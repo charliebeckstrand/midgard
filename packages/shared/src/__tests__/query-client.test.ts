@@ -106,6 +106,18 @@ describe('createAppQueryClient', () => {
 		})
 	})
 
+	it('says on the sign-in page that too many wrong tries ended the session', async () => {
+		const { toast, assign, run } = setup()
+
+		await run({
+			mutationFn: () => Promise.reject(new RequestError('Too many tries', 410, 'sign_in_expired')),
+		})
+
+		expect(assign).toHaveBeenCalledExactlyOnceWith('/login?expired=true')
+
+		expect(toast).not.toHaveBeenCalled()
+	})
+
 	it('sends an ended session to the sign-in page from a mutation, with no toast', async () => {
 		const { toast, assign, run } = setup()
 

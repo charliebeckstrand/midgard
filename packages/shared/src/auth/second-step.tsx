@@ -18,7 +18,9 @@ import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { authMessages } from './auth-messages'
 import { bifrost } from './bifrost'
-import type { SecondFactorMethod } from './second-step-request'
+import { ConfirmSignIn } from './confirm-sign-in'
+import { expireSession } from './return-path'
+import type { SecondFactorMethod, SecondStepRequest } from './second-step-request'
 import { useLeaving } from './use-leaving'
 import { useServerError } from './use-server-error'
 
@@ -90,9 +92,6 @@ const codeMethods: Record<
  */
 const switches = ['first', 'second'] as const
 
-/** Opens the sign-in page with the notice that the session ended (`QueryNotice`). */
-const expire = () => window.location.assign('/login?expired=true')
-
 /**
  * Form of the second step: an emailed code, a code from an authenticator app, a
  * recovery code, or a passkey. It sends the proof to `/auth/session/verify`,
@@ -162,7 +161,7 @@ export function SecondStep({
 
 			// The gateway ends the session after too many wrong tries. A full page load
 			// opens the expired sign-in, so that no state of the second step stays.
-			if (response.status === 410) return leave(expire)
+			if (response.status === 410) return leave(expireSession)
 
 			setServerError(error?.message || intl.formatMessage(authMessages.codeRejected))
 		} catch {
@@ -320,15 +319,16 @@ export function SecondStep({
 	)
 }
 
-/** A request for the second step, from `ensureSecondStep`. */
+/** A request for a proof, from the checks of `second-step-request`. */
 export type SecondStepPending = {
-	methods: SecondFactorMethod[]
+	request: SecondStepRequest
 	resolve: (verified: boolean) => void
 }
 
 /**
- * Dialog of the second step. The `SecondStepDialog` host loads this module
- * when the gateway first asks for the second step, and then renders it.
+ * Dialog of the second step, or of the confirmation that it is still the user.
+ * The `SecondStepDialog` host loads this module when the gateway first asks for
+ * one, and then renders it.
  *
  * @internal
  * @remarks
@@ -338,29 +338,37 @@ export type SecondStepPending = {
 export function SecondStepPanel({ pending }: { pending: SecondStepPending | undefined }) {
 	const intl = useIntl()
 
+	const request = pending?.request
+
+	const answers = {
+		onVerified: () => pending?.resolve(true),
+		onCancel: () => pending?.resolve(false),
+		render: (title: string, form: ReactNode) => (
+			<>
+				<DialogHeader>
+					<DialogTitle>{title}</DialogTitle>
+				</DialogHeader>
+
+				<DialogBody>{form}</DialogBody>
+			</>
+		),
+	}
+
 	return (
 		<Dialog open={pending !== undefined} onOpenChange={(open) => open || pending?.resolve(false)}>
 			<DialogPanel
 				// The Cancel button of the form closes the dialog, so it has no Close row.
 				footer={false}
 			>
-				{pending && (
+				{request?.kind === 'second-step' && (
 					<SecondStep
-						methods={pending.methods}
-						onVerified={() => pending.resolve(true)}
-						onCancel={() => pending.resolve(false)}
+						methods={request.methods}
 						cancelLabel={intl.formatMessage(authMessages.cancel)}
-						render={(title, form) => (
-							<>
-								<DialogHeader>
-									<DialogTitle>{title}</DialogTitle>
-								</DialogHeader>
-
-								<DialogBody>{form}</DialogBody>
-							</>
-						)}
+						{...answers}
 					/>
 				)}
+
+				{request?.kind === 'sign-in' && <ConfirmSignIn {...request} {...answers} />}
 			</DialogPanel>
 		</Dialog>
 	)

@@ -1,11 +1,16 @@
 import type { ReactNode } from 'react'
-import { Card, CardHeader, CardTitle } from 'ui/card'
+import { Card, CardDescription, CardHeader, CardTitle } from 'ui/card'
+import { Flex } from 'ui/structure/flex'
 
 /** Props for {@link SectionCard}. */
 export type SectionCardProps = {
 	/** The title of the section. */
 	title: string
-	children: ReactNode
+	/** A line under the title. */
+	description?: ReactNode
+	/** The main control of the card. It shows across from the title. */
+	action?: ReactNode
+	children?: ReactNode
 }
 
 /**
@@ -17,13 +22,17 @@ export type SectionCardProps = {
  * than the headings of the parts of a card.
  * Static: renders in React Server Components and in client pages.
  */
-export function SectionCard({ title, children }: SectionCardProps) {
+export function SectionCard({ title, description, action, children }: SectionCardProps) {
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle level={2} size="xl">
-					{title}
-				</CardTitle>
+				<Flex align="center" justify="between" gap="md">
+					<CardTitle level={2} size="xl">
+						{title}
+					</CardTitle>
+					{action}
+				</Flex>
+				{description && <CardDescription>{description}</CardDescription>}
 			</CardHeader>
 			{children}
 		</Card>

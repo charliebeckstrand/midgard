@@ -6,7 +6,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from 'ui/card'
 import { useConfirm } from 'ui/confirm'
 import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
 import { Stack } from 'ui/structure/stack'
-import { ensureSecondStep, oauthStartPath, signInProviderNames } from '../auth'
+import { ensureRecentSignIn, ensureSecondStep, oauthStartPath, signInProviderNames } from '../auth'
 import type { Identity, Provider } from './account-api'
 import { useUnlinkIdentity } from './account-queries'
 import { accountTabPath } from './account-tab'
@@ -38,7 +38,7 @@ const connectErrors: Record<string, string> = {
  * back to the security tab, or to `/account?error=<code>` when the connect fails. The
  * gateway accepts a connect or a disconnect only with a verified email, soon
  * after the sign-in, and after the second step. It keeps the last way to sign in. Before a connect,
- * the page asks for the second step when the session did not pass it. A disconnect asks for confirmation first.
+ * the page asks for each proof that the session lacks. A disconnect asks for confirmation first.
  */
 export function ConnectedAccounts({ providers, identities, connectError }: ConnectedAccountsProps) {
 	const unlink = useUnlinkIdentity()
@@ -110,7 +110,7 @@ export function ConnectedAccounts({ providers, identities, connectError }: Conne
 											size="sm"
 											// A full page load: the gateway answers with a redirect to the provider.
 											onClick={async () => {
-												if (!(await ensureSecondStep())) return
+												if (!(await ensureSecondStep()) || !(await ensureRecentSignIn())) return
 
 												window.location.assign(
 													oauthStartPath(provider, {

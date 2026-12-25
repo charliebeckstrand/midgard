@@ -5,7 +5,6 @@ import { useSearchParams } from 'next/navigation'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { Heading } from 'ui/heading'
-import { Divider } from 'ui/structure/divider'
 import { Stack } from 'ui/structure/stack'
 import { Tab, TabContent, TabContents, TabList, Tabs } from 'ui/tabs'
 import type { Seed } from '../queries'
@@ -18,13 +17,16 @@ import { ActivityTable } from './activity-table'
 import { ConnectedAccounts } from './connected-accounts'
 import { OtherSessions } from './other-sessions'
 import { Passkeys } from './passkeys'
-import { Section } from './section'
+import { Password } from './password'
 import { SectionCard } from './section-card'
 import { TwoStep } from './two-step'
 import { YourData } from './your-data'
+import { YourDetails } from './your-details'
 
 type AccountClientProps = {
 	user: User
+	/** Whether the user can sign in with a password. */
+	hasPassword: boolean
 	passkeys: Seed<Passkey[]>
 	factors: Seed<Factors>
 	identities: Seed<Identity[]>
@@ -38,7 +40,7 @@ type AccountClientProps = {
 
 /**
  * Account page, in two tabs. Profile has the name, the email, and the data of
- * the signed-in user. Security has everything about the sign-in: the second
+ * the signed-in user. Security has everything about the sign-in: the password, the second
  * step, the GitHub and Google accounts, the other sessions, and the recent
  * activity. The notice of an email that is not verified shows above both tabs.
  * The menu of the app holds sign-out.
@@ -48,7 +50,7 @@ type AccountClientProps = {
  * queries. This component reads them, and not the security tab, because a
  * hidden tab reads nothing, and a seeded query with no reader loses its data.
  * The gateway accepts a change of the sign-in only soon after the
- * sign-in, and shows why when it refuses.
+ * sign-in. After that, the `SecondStepDialog` asks the user to confirm that it is them.
  *
  * A tab that the user opened stays mounted, so a switch of the tabs keeps the
  * setup of an authenticator app. New recovery codes go away with the switch, as
@@ -57,6 +59,7 @@ type AccountClientProps = {
  */
 export function AccountClient({
 	user,
+	hasPassword,
 	passkeys: initialPasskeys,
 	factors: initialFactors,
 	identities: initialIdentities,
@@ -110,18 +113,7 @@ export function AccountClient({
 				<TabContents mount="lazy" className="pt-6">
 					<TabContent value="profile">
 						<Stack gap="xl">
-							<SectionCard title="Your details">
-								<Stack gap="lg">
-									<Section title="Name" description={user.name || 'No name'} />
-
-									<Divider soft />
-
-									<Section
-										title="Email"
-										description={<span className="wrap-anywhere">{user.email}</span>}
-									/>
-								</Stack>
-							</SectionCard>
+							<YourDetails user={user} />
 
 							<YourData admin={admin} />
 						</Stack>
@@ -129,6 +121,8 @@ export function AccountClient({
 
 					<TabContent value="security">
 						<Stack gap="xl">
+							<Password hasPassword={hasPassword} />
+
 							<TwoStep factors={factors} admin={admin}>
 								<Passkeys passkeys={passkeys} />
 							</TwoStep>

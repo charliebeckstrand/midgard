@@ -2,7 +2,7 @@ import type { DefaultOptions } from '@tanstack/react-query'
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 import type { ToastInput } from 'ui/toast'
 import { RequestError } from '../auth/request-error'
-import { signInPath } from '../auth/return-path'
+import { expireSession, signInPath } from '../auth/return-path'
 import { hasSecondStepDialog } from '../auth/second-step-request'
 import { keepSeededEntries } from '../queries/seed'
 
@@ -50,6 +50,13 @@ function needsSignIn(error: Error): boolean {
 
 // Goes to the sign-in page, which brings the user back.
 function redirectSignedOut(error: Error): boolean {
+	// Too many wrong passwords ended the session, and the sign-in page says so.
+	if (error instanceof RequestError && error.code === 'sign_in_expired') {
+		expireSession()
+
+		return true
+	}
+
 	if (!needsSignIn(error)) return false
 
 	window.location.assign(signInPath())

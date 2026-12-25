@@ -47,6 +47,34 @@ export async function removePasskey(id: string): Promise<void> {
 	await unwrap(bifrost.DELETE('/auth/passkeys/{id}', { params: { path: { id } } }))
 }
 
+/** Names one passkey of the signed-in user, and returns the passkey. */
+export async function renamePasskey({ id, name }: { id: string; name: string }): Promise<Passkey> {
+	return unwrap(bifrost.PATCH('/auth/passkeys/{id}', { params: { path: { id } }, body: { name } }))
+}
+
+/** Changes the name of the signed-in user. `null` removes it. */
+export async function updateName(name: string | null): Promise<void> {
+	await unwrap(bifrost.PATCH('/auth/account', { body: { name } }))
+}
+
+/**
+ * Starts the change of the email of the signed-in user. The gateway sends a code
+ * to the new email. The answer says whether the current email got a code too.
+ */
+export async function startEmailChange(email: string): Promise<Schema<'EmailChange'>> {
+	return unwrap(bifrost.POST('/auth/account/email', { body: { email } }))
+}
+
+/** Changes the email with the codes of {@link startEmailChange}. */
+export async function confirmEmailChange(codes: Schema<'EmailChangeConfirm'>): Promise<void> {
+	await unwrap(bifrost.POST('/auth/account/email/confirm', { body: codes }))
+}
+
+/** Changes the password of the signed-in user, or sets the first one. */
+export async function setPassword(change: Schema<'PasswordChange'>): Promise<void> {
+	await unwrap(bifrost.PUT('/auth/account/password', { body: change }))
+}
+
 /** The second factors of the signed-in user, as the gateway reports them. */
 export type Factors = Schema<'Factors'>
 
